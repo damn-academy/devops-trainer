@@ -23,6 +23,12 @@ const LABS = {
     [':helpgrep upper case<CR>', 4000], ['open', 'helpgrep'], [':copen<CR>'], ['done', 'helpgrep'],
     [':set smartcase<CR>'], ['open', 'docfind'], [':set ignorecase<CR>'], ['done', 'docfind'],
   ],
+  // The same lesson in Neovim (its help comes from the neovim-doc package).
+  'vim.help@nvim': [
+    ['nvim<CR>', 8000], [':help CTRL-W<CR>'], ['open', 'tag'], [':help i_CTRL-W<CR>'], ['done', 'tag'],
+    [':helpgrep upper case<CR>', 4000], ['open', 'helpgrep'], [':copen<CR>'], ['done', 'helpgrep'],
+    [':set smartcase<CR>'], ['open', 'docfind'], [':set ignorecase<CR>'], ['done', 'docfind'],
+  ],
   'vim.grammar': [
     [`vim ${D}/grammar.conf<CR>`, 6000], ['jwwcwnginx:1.29<Esc>'], ['open', 'image'], ['u'], ['cWnginx:1.29<Esc>'], ['done', 'image'],
     ['j0Wd2w'], ['open', 'restart'], ['u'], ['d2W'], ['done', 'restart'],
@@ -57,6 +63,9 @@ const EXAMS = {
   'vim.exam.m0': [
     [`vim /srv/exam/m0/crypt.txt<CR>`, 6000], ['jlrx'], ['ok', 'feature'], ['nok', 'docfind'], [':set list<CR>'], ['ok', 'docfind'], [':help c_CTRL-R<CR>'], ['ok', 'helpkey'],
   ],
+  'vim.exam.m0@nvim': [
+    [`nvim /srv/exam/m0/crypt.txt<CR>`, 8000], ['jjlrx'], ['ok', 'feature'], ['nok', 'docfind'], [':set list<CR>'], ['ok', 'docfind'], [':help c_CTRL-R<CR>'], ['ok', 'helpkey'],
+  ],
   'vim.exam.m1': [
     [`vim /srv/exam/m1/deploy.yaml<CR>`, 6000], ["3j0f'ci'orders-api<Esc>G0f\"ci\"registry.lab/shop/api:2.4.0<Esc>:w<CR>"], ['ok', 'yaml'],
     [`:e /srv/exam/m1/regions.sql<CR>`], [`jA,<Esc>${n('j.', 10)}:w<CR>`, 3000], ['ok', 'dot'],
@@ -81,7 +90,7 @@ try {
     const page = await (await browser.newContext({ viewport: { width: 1400, height: 1000 } })).newPage();
     page.on('pageerror', (e) => console.error(id, e.message));
     const t0 = Date.now();
-    await page.goto(`${server.resolvedUrls.local[0]}#/${exam ? 'exam' : 'lesson'}/${id}`);
+    await page.goto(`${server.resolvedUrls.local[0]}#/${exam ? 'exam' : 'lesson'}/${id.split('@')[0]}`);
     if (exam) await page.locator('.ex2 button.btn.ghost').first().click();
     const lab = page.locator('.ed-lab').first();
     await lab.scrollIntoViewIfNeeded();
