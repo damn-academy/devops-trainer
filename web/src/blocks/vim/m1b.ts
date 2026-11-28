@@ -295,6 +295,7 @@ export const UNDO_TASKS: Task[] = [
       when: fromHistory(DRAFT, DRAFT_BRANCH),
       fail: [
         ...fileFails(DRAFT),
+        { if: either((e) => `${e}.buffers[file=${lit(DRAFT)}].text = ${lit(DRAFT_BRANCH)} && ${e}.undo.seq_last < 2`), say: bi('Второй абзац удалён, это первый шаг. Теперь отмените удаление клавишей `u` и исправьте опечатку `tpyo`, а потом верните это состояние из истории.', 'The second paragraph is deleted; that is the first step. Now undo the deletion with `u` and fix the typo `tpyo`, and then bring this state back from the history.') },
         { if: bufIs(DRAFT, DRAFT_BRANCH), say: bi('Текст нужный, но он получен новой правкой, а не из истории. Нажмите «Сбросить машину» и повторите шаги, а в конце вернитесь к удалённому абзацу клавишей `g-`.', 'The text is right, but it came from a new change, not from the history. Press “Reset the machine”, repeat the steps and at the end go back to the deleted paragraph with `g-`.') },
         { if: bufHas(DRAFT, 'typo.') && bufHas(DRAFT, 'Second'), say: bi('Опечатка исправлена, и второй абзац на месте. Теперь отступите по истории назад клавишей `g-`: `u` только отменит исправление.', 'The typo is fixed and the second paragraph is in place. Now step back through the history with `g-`: `u` would only undo the fix.') },
       ],
