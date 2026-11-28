@@ -42,6 +42,8 @@ export interface LabOptions {
   quietGoals?: boolean;
   onAllDone?(): void;
   onTaskPass?(task: Task): void;
+  /** After every check of an unpassed task: the reason its check names for the current state, if any. */
+  onTaskCheck?(task: Task, say: Bi | undefined): void;
 }
 
 const TL = {
@@ -234,7 +236,10 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
         const hl = hintsOpened.get(task.id) ?? 0;
         store.record({ kind: 'task.pass', task: taskKey(task), lesson: o.lessonId, hintLevel: hl, docStep: step, docOpened: docOpenedFor(task), concepts: task.concepts ?? [], source: task.docRef ? sourceOf(task.docRef) : undefined });
         o.onTaskPass?.(task);
-      } else if (r.say) failures.push({ task, say: t(r.say) });
+      } else {
+        o.onTaskCheck?.(task, r.say);
+        if (r.say) failures.push({ task, say: t(r.say) });
+      }
     }
     clear(status);
     if (attempted && !o.exam) for (const failure of failures) status.append(h('p.lab-fail', { 'data-task': failure.task.id }, h('strong', {}, t(failure.task.prompt)), ' ', h('span', {}, ...renderInline(failure.say))));
@@ -299,6 +304,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     await machine.restore(startSnap);
     store.saveSnapshot(o.key, startSnap, 0);
     term?.reset();
+    void check();
     if (o.lessonId) lessonGoalSources.changed(o.lessonId, o.key);
     toast(t(TL.resetDone));
   });
