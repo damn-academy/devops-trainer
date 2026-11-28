@@ -98,6 +98,9 @@ export function mountEditorLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx)
   let checkTimer = 0;
   let editorOpen = false;
   let lastArea: EditorArea | null = null;
+  /** Re-checks left after the agent of a running editor did not answer (busy loading a large file in emulation). */
+  let retries = 0;
+  let retryLater = false;
 
   const status = h('div.v86-status', { 'aria-live': 'polite' });
   const bootLine = h('span.v86-boot.muted.small');
@@ -299,6 +302,16 @@ export function mountEditorLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx)
       const open = tasks.filter((x) => !passed.has(x.id));
       const facts = await withProbes(m, open, await factsFor(m, open, light && open.every(editorOnly)));
       drawMode(facts as unknown as EditorArea);
+      // An editor with the agent can miss the state request (its answer timed out). No stamp moves
+      // afterwards when the learner just waits, so ask again a few times instead of keeping the stale verdict.
+      const area = facts as unknown as Partial<EditorArea>;
+      const active = area.editor?.active;
+      // (An editor started without the agent looks the same; it costs five extra checks.)
+      const missed = !!active && !!area[active]?.running && (area[active]?.source !== 'socket' || !area[active]?.instrumented);
+      if (missed && retries < 5) {
+        retries++;
+        retryLater = true;
+      } else if (!missed) retries = 0;
       ctx?.reportFacts?.({ [props.machine ?? 'lab']: facts });
       let changed = false;
       let say: string | null = null;
@@ -322,12 +335,19 @@ export function mountEditorLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx)
       }
       root.dispatchEvent(new CustomEvent('dt:editor-check', { detail: { passed: [...passed], area: lastArea && { editor: lastArea.editor }, probe: (facts as { probe?: unknown }).probe } }));
     } catch {
-      /* the machine went away mid-check: the next event checks again */
+      // The machine went away mid-check, or a fact script failed while an editor starts: try again shortly.
+      if (retries < 5) {
+        retries++;
+        retryLater = true;
+      }
     } finally {
       checking = false;
       if (again) {
         again = false;
         schedule(150, light);
+      } else if (retryLater) {
+        retryLater = false;
+        schedule(2000);
       }
     }
   };
