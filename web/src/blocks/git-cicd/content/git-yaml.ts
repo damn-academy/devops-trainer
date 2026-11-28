@@ -838,7 +838,14 @@ const placement: PlacementTask[] = [
     task: {
       id: 'p1',
       prompt: bi('В каталоге `~/site` изменён файл `index.html` и появился новый файл `notes.txt`. Запишите коммитом только `index.html` с сообщением `Fix title`.', 'In `~/site`, `index.html` is changed and there is a new `notes.txt`. Commit only `index.html` with the message `Fix title`.'),
-      check: { when: (f) => head(f)?.message === 'Fix title' && !('notes.txt' in (head(f)?.files ?? {})) && (head(f)?.files['index.html'] ?? '').includes('Edu Cafe Bar') && (repo(f)?.status.untracked ?? []).includes('notes.txt') },
+      check: {
+        when: (f) => head(f)?.message === 'Fix title' && !('notes.txt' in (head(f)?.files ?? {})) && (head(f)?.files['index.html'] ?? '').includes('Edu Cafe Bar') && (repo(f)?.status.untracked ?? []).includes('notes.txt'),
+        fail: [
+          { if: (f) => 'notes.txt' in (head(f)?.files ?? {}), say: bi('В коммит попал и `notes.txt`, а записать нужно было только `index.html`. Посмотрите, что вошло в последний коммит, командой `git show --stat`.', '`notes.txt` got into the commit too, and only `index.html` had to be recorded. Look at what went into the last commit with `git show --stat`.') },
+          { if: (f) => head(f)?.message.trim() === 'Add pages', say: bi('Нового коммита нет, и история по-прежнему заканчивается коммитом «Add pages». Посмотрите в `git status`, что сейчас лежит в индексе.', 'There is no new commit, and the history still ends with “Add pages”. Look in `git status` at what is in the index now.') },
+          { if: (f) => head(f)?.message.trim() !== 'Fix title', say: bi('Коммит записан, но с другим сообщением, а по условию оно должно быть `Fix title`. Сравните его с выводом `git log -1`.', 'The commit is recorded, but with another message, and the task wants `Fix title`. Compare it with the output of `git log -1`.') },
+        ],
+      },
     },
   },
   {
@@ -851,7 +858,14 @@ const placement: PlacementTask[] = [
     task: {
       id: 'p2',
       prompt: bi('Создайте ветку `feature/contacts`, добавьте в ней коммитом файл `contacts.html`, вернитесь на ветку `main` и влейте в неё новую ветку.', 'Create a branch `feature/contacts`, add `contacts.html` in it with a commit, go back to `main` and merge the branch.'),
-      check: { when: (f) => repo(f)?.branch === 'main' && !!repo(f)?.branches['feature/contacts'] && 'contacts.html' in (head(f)?.files ?? {}) },
+      check: {
+        when: (f) => repo(f)?.branch === 'main' && !!repo(f)?.branches['feature/contacts'] && 'contacts.html' in (head(f)?.files ?? {}),
+        fail: [
+          { if: (f) => repo(f)?.branch === 'feature/contacts', say: bi('Вы по-прежнему стоите на ветке `feature/contacts`, а вливают ветку, стоя на той ветке, которая должна получить изменения.', 'You are still on `feature/contacts`, and a branch is merged while you stand on the branch that should receive the changes.') },
+          { if: (f) => { const r = repo(f); const tip = r?.commits.find((c) => c.oid === r.branches['feature/contacts']); return !!tip && 'contacts.html' in tip.files; }, say: bi('В ветке `feature/contacts` есть коммит с файлом `contacts.html`, но в `main` эта ветка не влита: в последнем коммите `main` такого файла нет.', '`feature/contacts` has a commit with `contacts.html`, but the branch is not merged into `main`: the last commit of `main` has no such file.') },
+          { if: (f) => !!repo(f)?.branches['feature/contacts'], say: bi('Ветка `feature/contacts` создана, но файл `contacts.html` не записан в ней коммитом. Посмотрите `git status` и `git log feature/contacts`.', '`feature/contacts` exists, but `contacts.html` is not committed in it. Look at `git status` and `git log feature/contacts`.') },
+        ],
+      },
     },
   },
   { id: 'git-yaml.place.markers', level: 'intermediate', key: false, concepts: ['git.conflict'], kind: 'quiz', item: { ...(quiz.find((q) => q.id === 'git.q.markers') as QuizItem), id: 'git-yaml.place.q.markers' } },
@@ -865,7 +879,14 @@ const placement: PlacementTask[] = [
     task: {
       id: 'p3',
       prompt: bi('Влейте ветку `team-text` в `main` так, чтобы в файле `about.html` остались обе версии спорной строки, и завершите слияние.', 'Merge `team-text` into `main` keeping both versions of the disputed line in `about.html`, and finish the merge.'),
-      check: { when: (f) => (head(f)?.parents.length ?? 0) === 2 && !/^(<{7}|={7}|>{7})/m.test(head(f)?.files['about.html'] ?? '') && (head(f)?.files['about.html'] ?? '').includes('baristas') && (head(f)?.files['about.html'] ?? '').includes('Open daily') },
+      check: {
+        when: (f) => (head(f)?.parents.length ?? 0) === 2 && !/^(<{7}|={7}|>{7})/m.test(head(f)?.files['about.html'] ?? '') && (head(f)?.files['about.html'] ?? '').includes('baristas') && (head(f)?.files['about.html'] ?? '').includes('Open daily'),
+        fail: [
+          { if: (f) => !!repo(f)?.merging, say: bi('Слияние начато, но не завершено, и коммита слияния в истории нет. Посмотрите `git status`: он пишет, что осталось сделать с файлом `about.html`.', 'The merge was started but not finished, and there is no merge commit in the history. Look at `git status`: it says what is left to do with `about.html`.') },
+          { if: (f) => (head(f)?.parents.length ?? 0) === 2 && /^(<{7}|={7}|>{7})/m.test(head(f)?.files['about.html'] ?? ''), say: bi('Слияние завершено, но в коммит попали маркеры конфликта <<<<<<<, ======= и >>>>>>>, и они теперь видны на странице.', 'The merge is finished, but the conflict markers <<<<<<<, ======= and >>>>>>> went into the commit, and they now show on the page.') },
+          { if: (f) => (head(f)?.parents.length ?? 0) === 2, say: bi('Слияние завершено, но в `about.html` осталась только одна версия спорной строки, а задание просит сохранить обе.', 'The merge is finished, but only one version of the disputed line stayed in `about.html`, and the task asks to keep both.') },
+        ],
+      },
     },
   },
   {
@@ -878,7 +899,14 @@ const placement: PlacementTask[] = [
     task: {
       id: 'p4',
       prompt: bi('В каталоге `~/site` появились зависимости, результат сборки, журнал и файл `.env` с паролем. Сделайте так, чтобы из новых файлов команда `git status` показывала только `.gitignore` и `.env.example`, и запишите эти два файла коммитом.', 'In `~/site` there are now dependencies, a build, a log and `.env` with a password. Make `git status` show only `.gitignore` and `.env.example` among the new files, and commit those two files.'),
-      check: { when: ignoreDone },
+      check: {
+        when: ignoreDone,
+        fail: [
+          { if: (f) => '.env' in (head(f)?.files ?? {}), say: bi('Файл `.env` с паролем попал в коммит, и пароль теперь хранится в истории репозитория.', '`.env` with the password got into a commit, and the password is now kept in the repository’s history.') },
+          { if: (f) => (repo(f)?.status.untracked ?? []).some((p) => p === '.env' || p.startsWith('node_modules/') || p.startsWith('dist/') || p.endsWith('.log')), say: bi('Не для всех лишних файлов в `.gitignore` есть правило: `git status` всё ещё показывает зависимости, сборку, журнал или `.env`.', 'Not every unwanted file has a rule in `.gitignore`: `git status` still shows the dependencies, the build, the log or `.env`.') },
+          { if: (f) => !('.gitignore' in (head(f)?.files ?? {})) || !('.env.example' in (head(f)?.files ?? {})), say: bi('Файлы `.gitignore` и `.env.example` не оба записаны коммитом. Посмотрите `git status`, а если `.env.example` пропал и оттуда, значит, его скрыло одно из правил `.gitignore`.', '`.gitignore` and `.env.example` are not both committed. Look at `git status`, and if `.env.example` is gone from there too, one of the rules in `.gitignore` hid it.') },
+        ],
+      },
     },
   },
   {
@@ -891,7 +919,14 @@ const placement: PlacementTask[] = [
     task: {
       id: 'p5',
       prompt: bi('Почините файл `~/cfg/site.yaml` так, чтобы команда `yamllint --strict site.yaml` завершалась кодом 0, а парсер получал имя сайта, порт 8080 и страну, записанную строкой NO.', 'Fix `~/cfg/site.yaml` so that `yamllint --strict site.yaml` exits with code 0 and the parser gets the site name, the port 8080 and the country as the string NO.'),
-      check: { when: (f) => yamlCheck(f.files[`${HOME}/cfg/site.yaml`]?.text ?? '', { site: { name: 'edu-cafe', port: 8080, country: 'NO' } }) && !lintYaml(f.files[`${HOME}/cfg/site.yaml`]?.text ?? '').length },
+      check: {
+        when: (f) => yamlCheck(f.files[`${HOME}/cfg/site.yaml`]?.text ?? '', { site: { name: 'edu-cafe', port: 8080, country: 'NO' } }) && !lintYaml(f.files[`${HOME}/cfg/site.yaml`]?.text ?? '').length,
+        fail: [
+          { if: (f) => { try { yamlParse(f.files[`${HOME}/cfg/site.yaml`]?.text ?? '', { uniqueKeys: true }); return false; } catch { return true; } }, say: bi('Парсер по-прежнему не может разобрать файл. Запустите `yamllint site.yaml` и посмотрите, на какой строке он останавливается.', 'The parser still cannot read the file. Run `yamllint site.yaml` and see at which line it stops.') },
+          { if: (f) => !yamlCheck(f.files[`${HOME}/cfg/site.yaml`]?.text ?? '', { site: { name: 'edu-cafe', port: 8080, country: 'NO' } }), say: bi('Файл разбирается, но парсер получает не те данные, которые просит задание. Сравните каждое значение: имя сайта, порт числом 8080 и страну строкой NO.', 'The file parses, but the parser gets other data than the task asks for. Compare each value: the site name, the port as the number 8080 and the country as the string NO.') },
+          { if: (f) => yamlCheck(f.files[`${HOME}/cfg/site.yaml`]?.text ?? '', { site: { name: 'edu-cafe', port: 8080, country: 'NO' } }), say: bi('Данные разбираются правильно, но `yamllint --strict site.yaml` всё ещё находит замечания и завершается не кодом 0.', 'The data parse correctly, but `yamllint --strict site.yaml` still finds issues and does not exit with code 0.') },
+        ],
+      },
     },
   },
   undoPlacement,

@@ -207,3 +207,104 @@ describe('cicd labs', () => {
     expect(await passes(m, t.task)).toBe(true);
   });
 });
+
+describe('git-yaml placement tasks name what is wrong', () => {
+  const task = (id: string) => {
+    const t = registry.blocks.get('git-yaml')!.placement.find((p) => p.id === id)!;
+    if (t.kind !== 'task') throw new Error('task expected');
+    return t;
+  };
+  const say = async (m: SimMachine, id: string) => {
+    const r = evaluateCheck(task(id).task.check, await m.facts());
+    expect(r.pass).toBe(false);
+    return r.say?.ru ?? '';
+  };
+  const fresh = (id: string) => machine(task(id).setup);
+
+  it('commit-one', async () => {
+    let m = await fresh('git-yaml.place.commit-one');
+    await sh(m, 'cd ~/site', 'git add .', 'git commit -m "Fix title"');
+    expect(await say(m, 'git-yaml.place.commit-one')).toContain('попал и `notes.txt`');
+    m = await fresh('git-yaml.place.commit-one');
+    await sh(m, 'cd ~/site', 'git add index.html');
+    expect(await say(m, 'git-yaml.place.commit-one')).toContain('Нового коммита нет');
+    await sh(m, 'git commit -m "Fix the title"');
+    expect(await say(m, 'git-yaml.place.commit-one')).toContain('с другим сообщением');
+    m = await fresh('git-yaml.place.commit-one');
+    await sh(m, 'cd ~/site', 'git add index.html', 'git commit -m "Fix title"');
+    expect(await passes(m, task('git-yaml.place.commit-one').task)).toBe(true);
+  });
+
+  it('branch-merge', async () => {
+    const start = ['cd ~/site', 'git switch -c feature/contacts', "echo '<h1>Contacts</h1>' > contacts.html"];
+    let m = await fresh('git-yaml.place.branch-merge');
+    await sh(m, ...start, 'git add contacts.html', 'git commit -m "Add contacts"');
+    expect(await say(m, 'git-yaml.place.branch-merge')).toContain('по-прежнему стоите на ветке');
+    await sh(m, 'git switch main');
+    expect(await say(m, 'git-yaml.place.branch-merge')).toContain('не влита');
+    await sh(m, 'git merge feature/contacts');
+    expect(await passes(m, task('git-yaml.place.branch-merge').task)).toBe(true);
+    m = await fresh('git-yaml.place.branch-merge');
+    await sh(m, ...start, 'git switch main');
+    expect(await say(m, 'git-yaml.place.branch-merge')).toContain('не записан в ней коммитом');
+  });
+
+  it('conflict', async () => {
+    const m = await fresh('git-yaml.place.conflict');
+    await sh(m, 'cd ~/site', 'git merge team-text');
+    expect(await say(m, 'git-yaml.place.conflict')).toContain('не завершено');
+    const merged = (await sh(m, 'cat about.html')).split('\n').filter((l) => !/^(<{7}|={7}|>{7})/.test(l)).join('\n');
+    const m2 = await fresh('git-yaml.place.conflict');
+    await sh(m2, 'cd ~/site', 'git merge team-text');
+    write(m2, `${SITE}/about.html`, merged.split('\n').filter((l) => !l.includes('Open daily')).join('\n'));
+    await sh(m2, 'git add about.html', 'git commit -m "Merge team-text"');
+    expect(await say(m2, 'git-yaml.place.conflict')).toContain('только одна версия');
+    write(m, `${SITE}/about.html`, merged);
+    await sh(m, 'git add about.html', 'git commit -m "Merge team-text"');
+    expect(await passes(m, task('git-yaml.place.conflict').task)).toBe(true);
+  });
+
+  it('ignore', async () => {
+    const commit = ['git add .gitignore .env.example', 'git commit -m "Ignore local files"'];
+    let m = await fresh('git-yaml.place.ignore');
+    write(m, `${SITE}/.gitignore`, 'node_modules/\n*.log\n.env*\n');
+    await sh(m, 'cd ~/site');
+    expect(await say(m, 'git-yaml.place.ignore')).toContain('Не для всех лишних файлов');
+    write(m, `${SITE}/.gitignore`, 'node_modules/\ndist/\n*.log\n.env*\n');
+    await sh(m, 'git add .gitignore', 'git commit -m "Ignore local files"');
+    expect(await say(m, 'git-yaml.place.ignore')).toContain('скрыло одно из правил');
+    m = await fresh('git-yaml.place.ignore');
+    await sh(m, 'cd ~/site', 'git add -A', 'git commit -m all');
+    expect(await say(m, 'git-yaml.place.ignore')).toContain('`.env` с паролем попал');
+    m = await fresh('git-yaml.place.ignore');
+    write(m, `${SITE}/.gitignore`, 'node_modules/\ndist/\n*.log\n.env\n');
+    await sh(m, 'cd ~/site', ...commit);
+    expect(await passes(m, task('git-yaml.place.ignore').task)).toBe(true);
+  });
+
+  it('yaml', async () => {
+    const path = '/home/learner/cfg/site.yaml';
+    const m = await fresh('git-yaml.place.yaml');
+    expect(await say(m, 'git-yaml.place.yaml')).toContain('не может разобрать');
+    write(m, path, '---\nsite:\n  name: edu-cafe\n  port: "8080"\n  country: "NO"\n');
+    expect(await say(m, 'git-yaml.place.yaml')).toContain('не те данные');
+    write(m, path, '---\nsite:\n  name: edu-cafe\n  port: 8080\n  country: NO\n');
+    expect(await say(m, 'git-yaml.place.yaml')).toContain('всё ещё находит замечания');
+    write(m, path, '---\nsite:\n  name: edu-cafe\n  port: 8080\n  country: "NO"\n');
+    expect(await passes(m, task('git-yaml.place.yaml').task)).toBe(true);
+  });
+
+  it('reflog', async () => {
+    let m = await fresh('git-yaml.place.reflog');
+    await sh(m, 'cd ~/site');
+    expect(await say(m, 'git-yaml.place.reflog')).toContain('по-прежнему стоит на коммите «Add pages»');
+    await sh(m, 'git reset --hard HEAD@{1}');
+    expect(await say(m, 'git-yaml.place.reflog')).toContain('самый последний коммит');
+    m = await fresh('git-yaml.place.reflog');
+    await sh(m, 'cd ~/site', 'git checkout HEAD@{2}');
+    expect(await say(m, 'git-yaml.place.reflog')).toContain('осталась на прежнем месте');
+    m = await fresh('git-yaml.place.reflog');
+    await sh(m, 'cd ~/site', 'git reset --hard HEAD@{2}');
+    expect(await passes(m, task('git-yaml.place.reflog').task)).toBe(true);
+  });
+});
