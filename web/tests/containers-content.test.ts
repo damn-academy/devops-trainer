@@ -286,6 +286,50 @@ describe('containers: second persona round', () => {
     expect(await place('containers.place.cache-x', [`printf 'FROM python:3.13-slim\\nWORKDIR /app\\nCOPY requirements.txt .\\nRUN pip install -r requirements.txt\\nCOPY . .\\nCMD ["python", "main.py"]\\n' > ~/app/Dockerfile`, 'docker build -t app:1 ~/app', "echo 'print(2)' > ~/app/main.py", 'docker build -t app:2 ~/app'])).toBe(true);
   });
 
+  async function placeSay(id: string, lines: string[]) {
+    const t = block.blocks![0].placement.find((x) => x.id === id)!;
+    if (t.kind !== 'task') throw new Error(`${id} is not a task`);
+    const m = await createSimMachine(fast(t.setup));
+    for (const line of lines) await m.exec(line);
+    return evaluateCheck(t.task.check, await m.facts());
+  }
+
+  it('the placement tasks name what is still wrong in the final state', async () => {
+    const say = async (id: string, lines: string[]) => {
+      const r = await placeSay(id, lines);
+      expect(r.pass).toBe(false);
+      return r.say?.ru ?? '';
+    };
+    expect(await say('containers.place.web', ['docker run -d --name web nginx'])).toContain('порт 8080 машины к нему не ведёт');
+    expect(await say('containers.place.web', ['docker run -d --name web -p 8080:8080 nginx'])).toContain('ведёт не на тот порт');
+    expect(await say('containers.place.web', ['docker run -d --name site -p 8080:80 nginx'])).toContain('Работающего контейнера с именем `web` нет');
+    expect((await placeSay('containers.place.web', ['docker run -d --name web -p 8080:80 nginx'])).pass).toBe(true);
+
+    const fixed = `printf 'FROM python:3.13-slim\\nWORKDIR /app\\nCOPY requirements.txt .\\nRUN pip install -r requirements.txt\\nCOPY . .\\nCMD ["python", "main.py"]\\n' > ~/app/Dockerfile`;
+    for (const id of ['containers.place.cache', 'containers.place.cache-x']) {
+      expect(await say(id, [fixed, 'docker build -t app:1 ~/app'])).toContain('меньше двух раз');
+      expect(await say(id, ['docker build -t app:1 ~/app', "echo 'print(2)' > ~/app/main.py", 'docker build -t app:2 ~/app'])).toContain('выполнился заново');
+      expect(await say(id, [fixed, 'docker build -t app:1 ~/app', 'docker build -t app:2 ~/app'])).toContain('все шаги взяты из кэша');
+      expect((await placeSay(id, [fixed, 'docker build -t app:1 ~/app', "echo 'print(2)' > ~/app/main.py", 'docker build -t app:2 ~/app'])).pass).toBe(true);
+    }
+
+    expect(await say('containers.place.env', ['docker start db'])).toContain('по-прежнему завершается');
+    expect(await say('containers.place.env', ['docker run -d --name db2 -e POSTGRES_PASSWORD=pw postgres:17-alpine'])).toContain('с другим именем');
+
+    for (const id of ['containers.place.dns', 'containers.place.dns-x']) {
+      expect(await say(id, ['docker network create app', 'docker network connect app api'])).toContain('только один из двух');
+      expect(await say(id, ['docker network create front', 'docker network create back', 'docker network connect front api', 'docker network connect back db'])).toContain('но к разным');
+      expect(await say(id, ['docker network create app'])).toContain('только в сети по умолчанию');
+      expect((await placeSay(id, ['docker network create app', 'docker network connect app db', 'docker network connect app api'])).pass).toBe(true);
+    }
+
+    expect(await say('containers.place.small', ['docker build -t goapp:small ~/go'])).toContain('собран в один этап');
+    expect(await say('containers.place.small', [`printf 'FROM golang:1.25 AS build\\nWORKDIR /src\\nCOPY . .\\nRUN CGO_ENABLED=0 go build -o /out/app .\\nFROM golang:1.25\\nCOPY --from=build /out/app /app\\nCMD ["/app"]\\n' > ~/go/Dockerfile`, 'docker build -t goapp:small ~/go'])).toContain('всё равно весит');
+
+    expect(await say('containers.place.stop', ['docker build -t stopper:1.0 ~/stop', 'docker run -d --name app stopper:1.0', 'docker stop app'])).toContain('PID 1');
+    expect(await say('containers.place.stop', [`printf 'FROM python:3.13-slim\\nCOPY app.py /app/\\nCMD ["python", "/app/app.py"]\\n' > ~/stop/Dockerfile`, 'docker build -t stopper:1.0 ~/stop', 'docker run -d --init --name app stopper:1.0'])).toContain('ещё не останавливали');
+  });
+
   it('the net-path model: localhost from a container stays in the container, names need a user network', () => {
     const run = (p: Record<string, unknown>, b: string[] = []) => netPathModel.run({ request: 'published', userNet: true, netHost: false, addHost: true, hostLocalOnly: false, ...p } as never, new Set(b));
     const fails = (p: Record<string, unknown>, b: string[] = []) => run(p, b).some((s) => s.broken);
