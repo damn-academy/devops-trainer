@@ -28,6 +28,8 @@ export interface DrillProps {
   drills?: string[];
   /** All sample drills of an engine (the dev page). */
   set?: 'vim' | 'emacs';
+  /** A course's own drills, inline (of one engine); they need not be in the sample catalog. */
+  items?: Drill[];
   intro?: Bi;
 }
 
@@ -55,6 +57,7 @@ const L = {
 };
 
 function pickDrills(p: DrillProps): Drill[] {
+  if (p.items?.length) return p.items;
   if (p.drill) return [drillById(p.drill)].filter((d): d is Drill => !!d);
   if (p.drills) return p.drills.map(drillById).filter((d): d is Drill => !!d);
   if (p.set === 'vim') return VIM_DRILLS;
@@ -82,7 +85,7 @@ export function mountEditorDrill(root: HTMLElement, props: unknown, ctx: WidgetC
   const drills = pickDrills(p);
   clear(root);
   if (!drills.length) {
-    root.append(h('p.err', {}, `${t(L.noDrill)}: ${p.drill ?? p.drills?.join(', ') ?? p.set ?? ''}`));
+    root.append(h('p.err', {}, `${t(L.noDrill)}: ${p.drill ?? p.drills?.join(', ') ?? p.set ?? p.items?.map((d) => d.id).join(', ') ?? ''}`));
     return { dispose() {} };
   }
   const engine = drills[0].engine;
