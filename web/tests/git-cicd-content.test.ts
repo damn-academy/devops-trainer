@@ -308,3 +308,65 @@ describe('git-yaml placement tasks name what is wrong', () => {
     expect(await passes(m, task('git-yaml.place.reflog').task)).toBe(true);
   });
 });
+
+describe('CI/CD placement tasks name what is wrong', () => {
+  const task = (block: string, id: string) => {
+    const t = registry.blocks.get(block)!.placement.find((p) => p.id === id)!;
+    if (t.kind !== 'task') throw new Error('task expected');
+    return t;
+  };
+  const say = async (m: SimMachine, block: string, id: string) => {
+    const r = evaluateCheck(task(block, id).task.check, await m.facts());
+    expect(r.pass).toBe(false);
+    return r.say?.ru ?? '';
+  };
+  const staged = (order: string) => `stages: [${order}]\n\nbuild:\n  stage: build\n  image: alpine:3.22\n  script: [./build.sh]\n\ntest:\n  stage: test\n  image: alpine:3.22\n  script: [./test.sh]\n\ndeploy:\n  stage: deploy\n  image: alpine:3.22\n  script: [echo deploy]\n`;
+
+  it('cicd.place.stages', async () => {
+    const m = await machine(task('cicd', 'cicd.place.stages').setup);
+    write(m, `${SITE}/.gitlab-ci.yml`, staged('build, test, deploy'));
+    await sh(m, 'git commit -am stages');
+    expect(await say(m, 'cicd', 'cicd.place.stages')).toContain('нет пайплайна');
+    write(m, `${SITE}/.gitlab-ci.yml`, 'build:\n  stage: build\n image: alpine:3.22\n');
+    expect(await say(m, 'cicd', 'cicd.place.stages')).toContain('не разбирается');
+    write(m, `${SITE}/.gitlab-ci.yml`, staged('build, deploy, test'));
+    await sh(m, 'git commit -am order', 'git push');
+    expect(await say(m, 'cicd', 'cicd.place.stages')).toContain('не в том порядке');
+    write(m, `${SITE}/.gitlab-ci.yml`, staged('build, test, deploy'));
+    await sh(m, 'git commit -am order', 'git push');
+    expect(await passes(m, task('cicd', 'cicd.place.stages').task)).toBe(true);
+  });
+
+  it('cicd.place.stuck', async () => {
+    const m = await machine(task('cicd', 'cicd.place.stuck').setup);
+    write(m, `${SITE}/.gitlab-ci.yml`, 'test:\n  image: alpine:3.22\n  tags: [docker-runner]\n  script: [./test.sh]\n');
+    await sh(m, 'git commit -am "Fix the runner tag"', 'git push');
+    expect(await say(m, 'cicd', 'cicd.place.stuck')).toContain('pending');
+    write(m, `${SITE}/.gitlab-ci.yml`, 'test:\n  image: alpine:3.22\n  tags: [docker]\n  script: [./missing.sh]\n');
+    await sh(m, 'git commit -am "Fix the runner tag"', 'git push');
+    expect(await say(m, 'cicd', 'cicd.place.stuck')).toContain('пайплайн ветки main упал');
+  });
+
+  it('cicd.place.mr', async () => {
+    const checks = '  rules:\n    - if: $CI_PIPELINE_SOURCE == "merge_request_event"\n    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\n';
+    const base = (needs: boolean, deployRule: boolean) => (ci: string) => {
+      let out = ci
+        .replace('build:\n  stage: build\n  image: node:24-alpine\n', `build:\n  stage: build\n  image: node:24-alpine\n${checks}`)
+        .replace('lint:\n  stage: build\n  image: node:24-alpine\n', `lint:\n  stage: build\n  image: node:24-alpine\n${checks}`)
+        .replace('test:\n  stage: test\n  image: node:24-alpine\n', `test:\n  stage: test\n  image: node:24-alpine\n${needs ? '  needs: [build]\n' : ''}${checks}`);
+      out = out.replace('  environment: staging\n', `  environment: staging\n${deployRule ? '  rules:\n    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\n' : checks}`);
+      return out;
+    };
+    const run = async (edit: (ci: string) => string, mr = true) => {
+      const m = await machine(task('cicd', 'cicd.place.mr').setup);
+      write(m, `${SITE}/.gitlab-ci.yml`, edit(await sh(m, 'cat .gitlab-ci.yml')));
+      await sh(m, 'git commit -am rules', 'git push', 'git switch -c feature/menu', 'git commit --allow-empty -m menu', 'git push -u origin feature/menu');
+      if (mr) await sh(m, 'glab mr create --fill --target-branch main');
+      return m;
+    };
+    expect(await say(await run(base(true, true), false), 'cicd', 'cicd.place.mr')).toContain('Пайплайна merge request нет');
+    expect(await say(await run(base(true, false)), 'cicd', 'cicd.place.mr')).toContain('есть выкладка `deploy_staging`');
+    expect(await say(await run(base(false, true)), 'cicd', 'cicd.place.mr')).toContain('дождалась конца медленного');
+    expect(await passes(await run(base(true, true)), task('cicd', 'cicd.place.mr').task)).toBe(true);
+  });
+});
