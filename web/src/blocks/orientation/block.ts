@@ -89,9 +89,9 @@ const placement: PlacementTask[] = [
     item: {
       id: 'orient.place.q.exp.load',
       kind: 'mcq',
-      prompt: bi('Сервер успевает ответить на 200 запросов в секунду. Его загрузка выросла с 50 до 95%. Что стало с ожиданием в очереди?', 'A server answers 200 requests a second. The load rose from 50% to 95%. What about the queue wait?'),
+      prompt: bi('Сервер успевает ответить на 200 запросов в секунду, а запросы приходят в случайные моменты, независимо друг от друга. Его загрузка выросла с 50 до 95%. Что стало со средним ожиданием в очереди?', 'A server answers 200 requests a second, and requests arrive at random moments, independently of each other. The load rose from 50% to 95%. What happened to the average queue wait?'),
       options: [
-        { id: 'many', text: bi('Выросло примерно в двадцать раз', 'It grew about twentyfold'), correct: true, why: bi('Ожидание растёт пропорционально величине ρ/(1−ρ), где буквой ρ обозначена загрузка. При загрузке 50% эта величина равна 1, а при 95% она равна уже 19.', 'The wait grows in proportion to ρ/(1−ρ), where ρ stands for the load. At 50% load this value is 1, and at 95% it is already 19.') },
+        { id: 'many', text: bi('Выросло примерно в двадцать раз', 'It grew about twentyfold'), correct: true, why: bi('Когда запросы приходят случайно, ожидание растёт пропорционально величине ρ/(1−ρ), где буквой ρ обозначена загрузка. При загрузке 50% эта величина равна 1, а при 95% она равна уже 19. Здесь это около 5 мс против 95 мс.', 'When requests arrive at random, the wait grows in proportion to ρ/(1−ρ), where ρ stands for the load. At 50% load this value is 1, and at 95% it is already 19. Here that is about 5 ms against 95 ms.') },
         { id: 'twice', text: bi('Почти удвоилось, как и загрузка', 'Almost doubled, like the load'), why: bi('Ожидание в очереди растёт гораздо быстрее загрузки, и чем ближе загрузка к ста процентам, тем круче становится этот рост.', 'The queue wait grows much faster than the load, and the closer the load gets to one hundred per cent, the steeper that growth becomes.') },
         { id: 'same', text: bi('Не изменилось, пока загрузка ниже 100%', 'Unchanged while the load is under 100%'), why: bi('Запросы начинают ждать друг друга задолго до ста процентов.', 'Long before 100% requests start waiting for each other.') },
       ],
