@@ -271,7 +271,7 @@ export const OBJECT_TASKS: Task[] = [
       when: bufHas(HTML, '  <tr><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>\n'),
       fail: [
         ...fileFails(HTML),
-        { if: either((e) => `${e}.buffers[file=${lit(HTML)}].text ~ '<td></td>' || !(${e}.buffers[file=${lit(HTML)}].text ~ '</td></tr>')`), say: bi('Теги ячеек повреждены или одна ячейка пуста. Отмените правки командой `u` столько раз, сколько нужно, и меняйте только содержимое, через `cit`.', 'The cell tags are damaged or a cell is empty. Undo with `u` as many times as needed and change only the contents, with `cit`.') },
+        { if: either((e) => `${e}.buffers[file=${lit(HTML)}].text ~ '<td></td>' || (${e}.buffers[file=${lit(HTML)}].text && !(${e}.buffers[file=${lit(HTML)}].text ~ '</td></tr>'))`), say: bi('Теги ячеек повреждены или одна ячейка пуста. Отмените правки командой `u` столько раз, сколько нужно, и меняйте только содержимое, через `cit`.', 'The cell tags are damaged or a cell is empty. Undo with `u` as many times as needed and change only the contents, with `cit`.') },
       ],
     },
     solutionTokens: ['cit'],

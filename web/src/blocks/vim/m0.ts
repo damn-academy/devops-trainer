@@ -45,7 +45,8 @@ export const WHICH_TASKS: Task[] = [
     ),
     chips: 'vim --clean',
     check: {
-      when: '(vim.running && !vim.instrumented) || (nvim.running && !nvim.instrumented)',
+      // The agent's stamp appears a moment after an ordinary start too, so the flag itself is what tells.
+      when: "(vim.running && !vim.instrumented && procs[cmd=vim].argv has '--clean') || (nvim.running && !nvim.instrumented && procs[cmd=nvim].argv has '--clean')",
       fail: [{ if: 'vim.running || nvim.running', say: bi('Этот редактор прочитал настройки и модули при запуске. Выйдите из него командой `:q!` и запустите с ключом `--clean`.', 'This editor read its config and plugins at startup. Leave it with `:q!` and start it with `--clean`.') }],
     },
   },

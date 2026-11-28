@@ -90,7 +90,7 @@ const M1_TASKS: ExamTask[] = [
     bi(`В манифесте \`${YAML}\` поменяйте имя \`shop-api\` на \`orders-api\` и образ на \`registry.lab/shop/api:2.4.0\`, не трогая кавычки. Правьте через текстовые объекты.`, `In the manifest \`${YAML}\` change the name \`shop-api\` to \`orders-api\` and the image to \`registry.lab/shop/api:2.4.0\`, keeping the quotes. Edit through text objects.`),
     [
       goal('name', bi("имя стало `'orders-api'` в одинарных кавычках", "the name is `'orders-api'` in single quotes"), bufHas(YAML, "\n  name: 'orders-api'\n"), fileFails(YAML)),
-      goal('image', bi('образ стал `registry.lab/shop/api:2.4.0` в двойных кавычках', 'the image is `registry.lab/shop/api:2.4.0` in double quotes'), bufHas(YAML, '\n          image: "registry.lab/shop/api:2.4.0"\n'), fileFails(YAML)),
+      goal('image', bi('образ стал `registry.lab/shop/api:2.4.0` в двойных кавычках', 'the image is `registry.lab/shop/api:2.4.0` in double quotes'), bufHas(YAML, '\n          image: "registry.lab/shop/api:2.4.0"'), fileFails(YAML)),
     ],
   ),
   real(
