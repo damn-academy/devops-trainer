@@ -7,6 +7,7 @@
 // lessons open even at the claimed level), never a silent downgrade; a retake
 // in 72 hours with another variant, two attempts, then module by module.
 
+import type { Bi } from '../../core/i18n';
 import type { ConceptId, Level, PlacementTask } from '../../core/types';
 
 export const PASS_SHARE = 0.8;
@@ -67,6 +68,8 @@ export interface PlacementAnswer {
   right: boolean;
   /** Confidence was "guessing" (quiz only). */
   guessed?: boolean;
+  /** Why a sandbox task failed in its final state, when its check names a reason; shown only on the results page. */
+  say?: Bi;
 }
 
 export interface PlacementScore {

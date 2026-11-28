@@ -11,7 +11,7 @@ import { referenceAnswer } from '../engine/quiz/review';
 import { readDraft, writeDraft, clearDraft } from '../core/draft';
 import { renderInline } from '../core/markdown';
 import { clear, put, h, icon } from '../core/dom';
-import { bi, count, fmt, lang, t, UI } from '../core/i18n';
+import { bi, count, fmt, lang, t, UI, type Bi } from '../core/i18n';
 import { registry } from '../core/registry';
 import { href, navigate } from '../core/router';
 import { store } from '../core/store';
@@ -126,8 +126,10 @@ export function placementPage(id: string): Page {
       if (i >= tasks.length) return done(claimed, tasks, [...answers.values()], Date.now() - started);
       const p = tasks[i];
       const host = h('div.pl-host');
-      const nextBtn = h('button.btn.primary', { type: 'button', onclick: () => { if (p.kind === 'task' && !answers.has(p.id)) answers.set(p.id, { id: p.id, right: false, guessed: false }); i++; step(); } }, i === tasks.length - 1 ? t(P.finish) : t(P.next), icon('next')) as HTMLButtonElement;
-      const skipBtn = h('button.btn.ghost', { type: 'button', onclick: () => (answers.set(p.id, { id: p.id, right: false }), i++, step()) }, t(P.skip));
+      // The reason the sandbox check names for the machine's latest state; kept for the results page only.
+      let say: Bi | undefined;
+      const nextBtn = h('button.btn.primary', { type: 'button', onclick: () => { if (p.kind === 'task' && !answers.has(p.id)) answers.set(p.id, { id: p.id, right: false, guessed: false, say }); i++; step(); } }, i === tasks.length - 1 ? t(P.finish) : t(P.next), icon('next')) as HTMLButtonElement;
+      const skipBtn = h('button.btn.ghost', { type: 'button', onclick: () => (answers.set(p.id, { id: p.id, right: false, say }), i++, step()) }, t(P.skip));
       if (p.kind === 'quiz') {
         nextBtn.disabled = true;
         mounts.push(
@@ -173,6 +175,7 @@ export function placementPage(id: string): Page {
             index: 0,
             count: 1,
             exam: true,
+            onTaskCheck: (_, reason) => { say = reason; },
             onTaskPass: () => {
               answers.set(p.id, { id: p.id, right: true });
               save();
@@ -214,6 +217,7 @@ export function placementPage(id: string): Page {
       return;
     }
     const r = scorePlacement(tasks, answers);
+    const reasons = new Map(answers.flatMap(a => (a.say && r.failed.includes(a.id) ? [[a.id, a.say] as const] : [])));
     const prior = history().filter((x) => x.claimed === claimed && !x.passed).length;
     if (!replay) {
       store.record({ kind: 'placement.result', block: b.id, claimed, passed: r.passed, score: r.score, failed: r.failed, concepts: r.concepts, gaps: r.gaps });
@@ -230,7 +234,7 @@ export function placementPage(id: string): Page {
       h('button.btn.ghost.small', { type: 'button', onclick: choose }, t(bi('Выбрать новую проверку', 'Choose a new check'))),
       h('p.small', {}, `${r.counted} / ${r.total} (${Math.round(r.score * 100)}%), ${t(bi('нужно', 'needed'))} ${r.needed}; ${r.keysOk ? t(bi('все обязательные выполнены', 'every required task done')) : t(bi('не все обязательные выполнены', 'not every required task done'))}; ${t(P.time)} ${Math.max(1, Math.round(ms / 60000))} ${t(bi('мин', 'min'))}`),
       r.guessed.length ? h('p.small', {}, t(P.guessedLine), ' ', r.guessed.map((x) => taskPrompt(tasks.find((y) => y.id === x)!)).join('; ')) : null,
-      h('ul.placement-results', {}, ...tasks.map((x) => h('li', { class: r.failed.includes(x.id) ? 'err' : 'ok' }, h('span.st-icon', { 'aria-hidden': 'true' }, r.failed.includes(x.id) ? '·' : '✓'), h('div', {}, ...renderInline(taskPrompt(x)), x.kind === 'quiz' ? referenceAnswer(x.item) : null)))),
+      h('ul.placement-results', {}, ...tasks.map((x) => h('li', { class: r.failed.includes(x.id) ? 'err' : 'ok' }, h('span.st-icon', { 'aria-hidden': 'true' }, r.failed.includes(x.id) ? '·' : '✓'), h('div', {}, ...renderInline(taskPrompt(x)), x.kind === 'quiz' ? referenceAnswer(x.item) : null, reasons.has(x.id) ? h('p.small.pl-why', {}, ...renderInline(t(reasons.get(x.id)!))) : null)))),
     );
     if (r.passed) {
       put(root, 

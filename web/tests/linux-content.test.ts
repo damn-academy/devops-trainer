@@ -302,6 +302,18 @@ describe('linux placement and exam', () => {
     expect(evaluateCheck(p.task.check, await m.facts()).pass).toBe(true);
   });
 
+  it('the experienced service task names what is still wrong', async () => {
+    const p = registry.blocks.get('linux')!.placement.find((x) => x.id === 'linux.place.service')!;
+    if (p.kind !== 'task') throw new Error('expected a task');
+    const m = await createSimMachine(p.setup);
+    await sh(m, 'sudo chmod +x /usr/local/bin/report', 'sudo systemctl start report');
+    const r = evaluateCheck(p.task.check, await m.facts());
+    expect(r.pass).toBe(false);
+    expect(r.say?.ru).toContain('не включили');
+    await sh(m, 'sudo systemctl enable report');
+    expect(evaluateCheck(p.task.check, await m.facts()).pass).toBe(true);
+  });
+
   it('the exam tasks are solvable', async () => {
     const ex = registry.exams.get('linux.exam.service')!;
     const t = (id: string) => ex.tasks.find((x) => x.id === id)!;

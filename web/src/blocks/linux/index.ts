@@ -162,6 +162,20 @@ const placement: PlacementTask[] = [
           const u = units(f)['report.service'];
           return !!u && u.active === 'active' && u.enabled === 'enabled' && u.props.ExecStart === '/usr/local/bin/report';
         },
+        fail: [
+          {
+            if: (f) => { const u = units(f)['report.service']; return !!u && u.props.ExecStart !== '/usr/local/bin/report'; },
+            say: bi('Строку ExecStart по условию менять нельзя: исправить нужно то, на что она указывает.', 'The task says the ExecStart line must not change: fix what it points to instead.'),
+          },
+          {
+            if: (f) => { const u = units(f)['report.service']; return !!u && u.active === 'active' && u.enabled !== 'enabled'; },
+            say: bi('Служба работает, но при загрузке не запустится: её не включили командой `systemctl enable`.', 'The service runs, but it will not start at boot: it was not enabled with `systemctl enable`.'),
+          },
+          {
+            if: (f) => { const u = units(f)['report.service']; return !!u && u.enabled === 'enabled' && u.active !== 'active'; },
+            say: bi('Служба включена в автозагрузку, но сейчас не работает. Посмотрите `systemctl status report` и журнал службы.', 'The service is enabled at boot, but it is not running now. Look at `systemctl status report` and the service’s journal.'),
+          },
+        ],
       },
     },
   },
