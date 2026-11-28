@@ -319,7 +319,14 @@ const block: Block = {
       concepts: ['demo.pipe'],
       kind: 'task',
       setup: lab,
-      task: { id: 'p2', prompt: bi('Покажите из `/srv/demo` только имена с `conf`.', 'Show only the names in `/srv/demo` with `conf`.'), check: { stdout: /^alpha\.conf\ngamma\.conf\n?$/ } },
+      task: { id: 'p2', prompt: bi('Покажите из `/srv/demo` только имена с `conf`.', 'Show only the names in `/srv/demo` with `conf`.'), check: {
+        stdout: /^alpha\.conf\ngamma\.conf\n?$/,
+        fail: [
+          { if: "term['main'][last].out~'beta.txt'", say: bi('В выводе остался `beta.txt`, в имени которого нет `conf`: имена нужно было пропустить через фильтр.', 'The output still has `beta.txt`, whose name has no `conf`: the names had to go through a filter.') },
+          { if: "term['main'][last].out~'/srv/demo/'", say: bi('Последняя команда напечатала полные пути, а задание просит только имена файлов.', 'The last command printed full paths, and the task asks only for the file names.') },
+          { if: "!(term['main'][last].out~'conf')", say: bi('Последняя команда не напечатала ни одного имени с `conf`. Проверьте, что она смотрит в каталог `/srv/demo`.', 'The last command printed no name with `conf`. Check that it looks into the `/srv/demo` directory.') },
+        ],
+      } },
     },
   ],
 };
