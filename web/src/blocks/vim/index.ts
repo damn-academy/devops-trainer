@@ -10,6 +10,7 @@ import { defineModule } from '../../core/define';
 import { bi } from '../../core/i18n';
 import type { Block } from '../../core/types';
 import { VIM_CONCEPTS } from './concepts';
+import { VIM_EXAMS } from './exams';
 import { M0_LESSONS, M0_QUIZ } from './m0';
 import { M1A_LESSONS, M1A_QUIZ } from './m1a';
 import { M1B_LESSONS, M1B_QUIZ } from './m1b';
@@ -43,4 +44,5 @@ export default defineModule({
   lessons: LESSONS,
   concepts: VIM_CONCEPTS,
   quiz: [...M0_QUIZ, ...M1A_QUIZ, ...M1B_QUIZ],
+  exams: VIM_EXAMS,
 });
