@@ -138,17 +138,18 @@ const which: Lesson = {
 
 // ── vim.help ────────────────────────────────────────────────────────────────
 
-const helpIn = (file: string, from: number, to: number) => `vim.buf.buftype = help && vim.buf.name ~ '/doc/${file}' && vim.cursor.lnum >= ${from} && vim.cursor.lnum <= ${to}`;
-
-/** In the course machine Neovim's help is not installed (Alpine's neovim-doc package), so help goals run in Vim. */
-const NVIM_NO_DOC = { if: 'nvim.running', say: bi('Справка Neovim в учебную машину не установлена, поэтому это задание выполняется в Vim: выйдите из Neovim и запустите `vim`.', 'Neovim’s help is not installed on the course machine, so this task is done in Vim: leave Neovim and start `vim`.') };
+/** Where help files live and where the tags of the help goals start, per editor (Vim 9.2.1352, Neovim 0.12.2 with neovim-doc). */
+export const HELP_LINES: Record<'vim' | 'nvim', Record<string, number>> = { vim: { 'insert.txt': 78, 'cmdline.txt': 148 }, nvim: { 'insert.txt': 64, 'cmdline.txt': 140 } };
+/** The help window shows `file`, and the cursor stands at the tag's article (a little slack for later patch levels). */
+export const helpIn = (file: string) => either((e) => `${e}.buf.buftype = help && ${e}.buf.name ~ '/doc/${file}' && ${e}.cursor.lnum >= ${HELP_LINES[e][file] - 8} && ${e}.cursor.lnum <= ${HELP_LINES[e][file] + 12}`);
+const inHelp = (file: string) => either((e) => `${e}.buf.buftype = help && ${e}.buf.name ~ '/doc/${file}'`);
 
 export const HELP_TASKS: Task[] = [
   {
     id: 'tag',
     prompt: bi(
-      'Запустите `vim` и откройте статью справки о сочетании Ctrl-W в режиме вставки. Курсор должен остаться в окне справки, на начале этой статьи.',
-      'Start `vim` and open the help article about Ctrl-W in Insert mode. Leave the cursor in the help window, at the start of that article.',
+      'Запустите `vim` или `nvim` и откройте статью справки о сочетании Ctrl-W в режиме вставки. Курсор должен остаться в окне справки, на начале этой статьи.',
+      'Start `vim` or `nvim` and open the help article about Ctrl-W in Insert mode. Leave the cursor in the help window, at the start of that article.',
     ),
     chips: 'vim',
     hints: {
@@ -156,13 +157,12 @@ export const HELP_TASKS: Task[] = [
       H2: bi('Целиком команда выглядит так: `:help i_CTRL-W`.', 'The whole command: `:help i_CTRL-W`.'),
     },
     check: {
-      when: helpIn('insert.txt', 70, 90),
+      when: helpIn('insert.txt'),
       fail: [
-        NVIM_NO_DOC,
-        { if: "vim.buf.buftype = help && vim.buf.name ~ '/doc/index.txt'", say: bi('Открылся список всех команд, где Ctrl-W описан для нормального режима. Нужна статья о режиме вставки: у её имени приставка `i_`.', 'You opened the index of all commands, where Ctrl-W is listed for Normal mode. You need the Insert-mode article, whose name has the prefix `i_`.') },
-        { if: "vim.buf.buftype = help && vim.buf.name ~ '/doc/windows.txt'", say: bi('Это статья о командах окон в нормальном режиме. Нужна статья о Ctrl-W в режиме вставки.', 'This is the article on window commands in Normal mode. You need Ctrl-W in Insert mode.') },
-        { if: "vim.buf.buftype = help && vim.buf.name ~ '/doc/insert.txt'", say: bi('Это нужный файл справки, но курсор ушёл от статьи о Ctrl-W. Откройте её снова командой `:help`.', 'This is the right help file, but the cursor has left the Ctrl-W article. Open it again with `:help`.') },
-        { if: 'vim.running && vim.buf.buftype != help', say: bi('Курсор стоит не в окне справки. Откройте статью командой `:help` или вернитесь в её окно сочетанием Ctrl-W и `w`.', 'The cursor is not in a help window. Open the article with `:help`, or go back to its window with Ctrl-W then `w`.') },
+        { if: inHelp('index.txt'), say: bi('Открылся список всех команд, где Ctrl-W описан для нормального режима. Нужна статья о режиме вставки: у её имени приставка `i_`.', 'You opened the index of all commands, where Ctrl-W is listed for Normal mode. You need the Insert-mode article, whose name has the prefix `i_`.') },
+        { if: inHelp('windows.txt'), say: bi('Это статья о командах окон в нормальном режиме. Нужна статья о Ctrl-W в режиме вставки.', 'This is the article on window commands in Normal mode. You need Ctrl-W in Insert mode.') },
+        { if: inHelp('insert.txt'), say: bi('Это нужный файл справки, но курсор ушёл от статьи о Ctrl-W. Откройте её снова командой `:help`.', 'This is the right help file, but the cursor has left the Ctrl-W article. Open it again with `:help`.') },
+        { if: either((e) => `${e}.running && ${e}.buf.buftype != help`), say: bi('Курсор стоит не в окне справки. Откройте статью командой `:help` или вернитесь в её окно сочетанием Ctrl-W и `w`.', 'The cursor is not in a help window. Open the article with `:help`, or go back to its window with Ctrl-W then `w`.') },
       ],
     },
     solutionTokens: ['i_CTRL-W'],
@@ -170,19 +170,18 @@ export const HELP_TASKS: Task[] = [
   {
     id: 'helpgrep',
     prompt: bi(
-      'Найдите во всей справке Vim места, где встречается выражение `upper case`, и откройте список найденного в отдельном окне.',
-      'Find every place in Vim’s help where the phrase `upper case` occurs, and open the list of matches in a window of its own.',
+      'Найдите во всей справке редактора места, где встречается выражение `upper case`, и откройте список найденного в отдельном окне.',
+      'Find every place in the editor’s help where the phrase `upper case` occurs, and open the list of matches in a window of its own.',
     ),
     hints: {
       H1: bi('Поиск по всей справке делает команда `:helpgrep`, а список найденного открывает `:copen`.', '`:helpgrep` searches the whole help, and `:copen` opens the list of matches.'),
       H2: bi('Сначала выполните `:helpgrep upper case`, а затем `:copen`.', 'First `:helpgrep upper case`, then `:copen`.'),
     },
     check: {
-      when: "vim.qf.count >= 5 && vim.qf.title ~ 'helpgrep' && vim.qf.title ~ 'upper case' && vim.windows[quickfix=true]",
+      when: either((e) => `${e}.qf.count >= 5 && ${e}.qf.title ~ 'helpgrep' && ${e}.qf.title ~ 'upper case' && ${e}.windows[quickfix=true]`),
       fail: [
-        NVIM_NO_DOC,
-        { if: "vim.qf.count >= 1 && vim.qf.title ~ 'helpgrep' && !(vim.qf.title ~ 'upper case')", say: bi('Поиск по справке был, но с другими словами. Повторите его с выражением `upper case`.', 'You searched the help, but for other words. Repeat it with `upper case`.') },
-        { if: "vim.qf.count >= 1 && vim.qf.title ~ 'upper case'", say: bi('Список найденного готов, осталось открыть его окно командой `:copen`.', 'The list of matches is ready; now open its window with `:copen`.') },
+        { if: either((e) => `${e}.qf.count >= 1 && ${e}.qf.title ~ 'helpgrep' && !(${e}.qf.title ~ 'upper case')`), say: bi('Поиск по справке был, но с другими словами. Повторите его с выражением `upper case`.', 'You searched the help, but for other words. Repeat it with `upper case`.') },
+        { if: either((e) => `${e}.qf.count >= 1 && ${e}.qf.title ~ 'upper case'`), say: bi('Список найденного готов, осталось открыть его окно командой `:copen`.', 'The list of matches is ready; now open its window with `:copen`.') },
       ],
     },
     solutionTokens: [':helpgrep', ':copen'],
@@ -190,8 +189,8 @@ export const HELP_TASKS: Task[] = [
   {
     id: 'docfind',
     prompt: bi(
-      'Вы хотите, чтобы поиск `/` не различал заглавные и строчные буквы, но различал их, как только в образце появляется заглавная. Найдите в справке опцию, которая включает такое поведение, и включите её в открытом редакторе. Подойдёт и Vim, и Neovim, а читать справку удобнее в Vim.',
-      'You want the `/` search to ignore case, but to respect it as soon as the pattern contains an uppercase letter. Find in the help the option that gives this behaviour and turn it on in the open editor. Either Vim or Neovim will do; the help is easier to read in Vim.',
+      'Вы хотите, чтобы поиск `/` не различал заглавные и строчные буквы, но различал их, как только в образце появляется заглавная. Найдите в справке опцию, которая включает такое поведение, и включите её в открытом редакторе. Подойдёт и Vim, и Neovim.',
+      'You want the `/` search to ignore case, but to respect it as soon as the pattern contains an uppercase letter. Find in the help the option that gives this behaviour and turn it on in the open editor. Either Vim or Neovim will do.',
     ),
     hints: {
       H1: bi('Найдите статьи со словами `upper case` через `:helpgrep` и посмотрите, какие из них — опции: имена опций в справке стоят в апострофах.', 'Find the articles with `upper case` through `:helpgrep` and see which of them are options: option names in the help are in apostrophes.'),
@@ -249,8 +248,8 @@ const help: Lesson = {
       step: 'explain',
       title: bi('Как вывести имя статьи, а не угадывать его', 'How to derive an article’s name instead of guessing it'),
       body: bi(
-        'Одна и та же клавиша в разных режимах Vim делает разные вещи. Ctrl-W в нормальном режиме начинает команды окон, в режиме вставки стирает слово перед курсором, а в командной строке стирает слово перед курсором уже там. Поэтому имя статьи о клавише начинается с приставки режима, и, если вы знаете правило, имя можно вывести самому:\n\n- без приставки — нормальный режим: `:help CTRL-W`, `:help dd`;\n- `i_` — режим вставки: `:help i_CTRL-W`;\n- `c_` — командная строка: `:help c_CTRL-R`;\n- `v_` — визуальный режим: `:help v_o`;\n- двоеточие — команда командной строки: `:help :substitute`, а флаги этой команды описаны в статье `:help :s_flags`;\n- апострофы — опция: `:help \'textwidth\'` или короче `:help \'tw\'`.\n\nКогда имени не знаете вовсе, помогают три способа. Команда `:help` дополняет имя по клавише Tab, так что можно набрать начало и посмотреть варианты. Команда `:helpgrep` ищет образец по всей справке и складывает найденные места в список, который открывает `:copen`, а `:cnext` переходит к следующему месту. Наконец, `:help quickref` открывает краткий справочник всех команд по темам, а `:help pattern-overview` — сводную таблицу регулярных выражений. В Neovim всё это работает так же, а `:help!` открывает статью о слове под курсором.\n\nВ учебной машине справка установлена только для Vim, поэтому задания этого урока выполняются в Vim. На своей машине в Neovim всё то же самое работает, если установлен пакет его документации; в Alpine Linux он называется `neovim-doc`.',
-        'The same key does different things in different Vim modes. Ctrl-W in Normal mode starts the window commands, in Insert mode it deletes the word before the cursor, and on the command line it deletes the word before the cursor there. So the name of an article about a key starts with the mode’s prefix, and once you know the rule you can derive the name yourself:\n\n- no prefix: Normal mode, `:help CTRL-W`, `:help dd`;\n- `i_`: Insert mode, `:help i_CTRL-W`;\n- `c_`: the command line, `:help c_CTRL-R`;\n- `v_`: Visual mode, `:help v_o`;\n- a colon: a command-line command, `:help :substitute`, and the flags of that command are in `:help :s_flags`;\n- apostrophes: an option, `:help \'textwidth\'` or shorter `:help \'tw\'`.\n\nWhen you do not know the name at all, three ways help. `:help` completes the name with Tab, so you can type the start and look at the choices. `:helpgrep` searches the whole help for a pattern and puts the matches into a list that `:copen` opens and `:cnext` steps through. Finally, `:help quickref` opens a short reference of all commands by topic, and `:help pattern-overview` a summary table of regular expressions. In Neovim all this works the same, and `:help!` opens the article about the word under the cursor.\n\nOn the course machine the help is installed for Vim only, so the tasks of this lesson are done in Vim. On your own machine all of it works in Neovim too when its documentation package is installed; in Alpine Linux it is called `neovim-doc`.',
+        'Одна и та же клавиша в разных режимах Vim делает разные вещи. Ctrl-W в нормальном режиме начинает команды окон, в режиме вставки стирает слово перед курсором, а в командной строке стирает слово перед курсором уже там. Поэтому имя статьи о клавише начинается с приставки режима, и, если вы знаете правило, имя можно вывести самому:\n\n- без приставки — нормальный режим: `:help CTRL-W`, `:help dd`;\n- `i_` — режим вставки: `:help i_CTRL-W`;\n- `c_` — командная строка: `:help c_CTRL-R`;\n- `v_` — визуальный режим: `:help v_o`;\n- двоеточие — команда командной строки: `:help :substitute`, а флаги этой команды описаны в статье `:help :s_flags`;\n- апострофы — опция: `:help \'textwidth\'` или короче `:help \'tw\'`.\n\nКогда имени не знаете вовсе, помогают три способа. Команда `:help` дополняет имя по клавише Tab, так что можно набрать начало и посмотреть варианты. Команда `:helpgrep` ищет образец по всей справке и складывает найденные места в список, который открывает `:copen`, а `:cnext` переходит к следующему месту. Наконец, `:help quickref` открывает краткий справочник всех команд по темам, а `:help pattern-overview` — сводную таблицу регулярных выражений. В Neovim всё это работает так же, а `:help!` открывает статью о слове под курсором.\n\nВ Neovim справка устроена так же и открывается теми же командами. В некоторых дистрибутивах её ставят отдельным пакетом: в Alpine Linux он называется `neovim-doc`, и без него вместо статей Neovim показывает заглушку. В учебной машине этот пакет установлен.',
+        'The same key does different things in different Vim modes. Ctrl-W in Normal mode starts the window commands, in Insert mode it deletes the word before the cursor, and on the command line it deletes the word before the cursor there. So the name of an article about a key starts with the mode’s prefix, and once you know the rule you can derive the name yourself:\n\n- no prefix: Normal mode, `:help CTRL-W`, `:help dd`;\n- `i_`: Insert mode, `:help i_CTRL-W`;\n- `c_`: the command line, `:help c_CTRL-R`;\n- `v_`: Visual mode, `:help v_o`;\n- a colon: a command-line command, `:help :substitute`, and the flags of that command are in `:help :s_flags`;\n- apostrophes: an option, `:help \'textwidth\'` or shorter `:help \'tw\'`.\n\nWhen you do not know the name at all, three ways help. `:help` completes the name with Tab, so you can type the start and look at the choices. `:helpgrep` searches the whole help for a pattern and puts the matches into a list that `:copen` opens and `:cnext` steps through. Finally, `:help quickref` opens a short reference of all commands by topic, and `:help pattern-overview` a summary table of regular expressions. In Neovim all this works the same, and `:help!` opens the article about the word under the cursor.\n\nIn Neovim the help is built the same way and opens with the same commands. Some distributions ship it as a separate package: in Alpine Linux it is called `neovim-doc`, and without it Neovim shows a stub instead of the articles. The course machine has that package installed.',
       ),
     },
     {
@@ -269,7 +268,7 @@ const help: Lesson = {
       step: 'practice',
       widget: 'v86.editor',
       props: lab(
-        bi('### Справка в настоящем Vim\n\nВсе три цели проверяются по состоянию Vim: какое окно открыто и на какой строке стоит курсор, что лежит в списке найденного, какие опции включены. Текст файлов в этом уроке не меняется.', '### Help in real Vim\n\nAll three goals are checked by Vim’s state: which window is open and which line the cursor is on, what is in the list of matches, which options are on. No file text changes in this lesson.'),
+        bi('### Справка в настоящем редакторе\n\nВсе три цели проверяются по состоянию Vim или Neovim: какое окно открыто и на какой строке стоит курсор, что лежит в списке найденного, какие опции включены. Текст файлов в этом уроке не меняется.', '### Help in a real editor\n\nAll three goals are checked by the state of Vim or Neovim: which window is open and which line the cursor is on, what is in the list of matches, which options are on. No file text changes in this lesson.'),
         HELP_TASKS,
         [],
       ),

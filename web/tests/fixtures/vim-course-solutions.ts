@@ -25,6 +25,8 @@ export const GOAL_SOLUTIONS: GoalSolution[] = [
   ...S('vim.which', 'clipboard', 'vim', `${D}/why.txt`, [['Vim: B marked', 'jlrx', true], ['Vim: C marked', 'jjlrx', false], ['Vim: two marked', 'jlrxjrx', false]]),
   ...S('vim.which', 'clipboard', 'nvim', `${D}/why.txt`, [['Neovim: C marked', 'jjlrx', true], ['Neovim: B marked', 'jlrx', false]]),
   ...S('vim.help', 'tag', 'vim', '', [[':help i_CTRL-W', ':help i_CTRL-W<CR>', true], [':help CTRL-W (Normal mode)', ':help CTRL-W<CR>', false], [':help insert.txt', ':help insert.txt<CR>', false]]),
+  ...S('vim.help', 'tag', 'nvim', '', [['Neovim: :help i_CTRL-W', ':help i_CTRL-W<CR>', true], ['Neovim: :help CTRL-W', ':help CTRL-W<CR>', false]]),
+  ...S('vim.help', 'helpgrep', 'nvim', '', [['Neovim: :helpgrep and :copen', ':helpgrep upper case<CR>:copen<CR>', true], ['Neovim: :helpgrep without :copen', ':helpgrep upper case<CR>', false]]),
   ...S('vim.help', 'helpgrep', 'vim', '', [[':helpgrep and :copen', ':helpgrep upper case<CR>:copen<CR>', true], [':helpgrep without :copen', ':helpgrep upper case<CR>', false]]),
   ...S('vim.help', 'docfind', 'vim', '', [['ignorecase and smartcase', ':set ignorecase smartcase<CR>', true], ['smartcase only', ':set smartcase<CR>', false], ['ignorecase only', ':set ignorecase<CR>', false]]),
   ...S('vim.help', 'docfind', 'nvim', '', [['Neovim: ignorecase and smartcase', ':set ic scs<CR>', true], ['Neovim: smartcase only', ':set scs<CR>', false]]),

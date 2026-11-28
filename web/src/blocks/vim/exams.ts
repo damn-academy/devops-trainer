@@ -7,6 +7,7 @@
 import { bi } from '../../core/i18n';
 import type { Exam, ExamTask, RealGoal } from '../../core/types';
 import { predicates } from '../../engine/v86/editor-keys';
+import { helpIn } from './m0';
 import { bufHas, bufIs, either, fileFails, lit, optOn, put } from './shared';
 
 const EXAM_DIR = '/srv/exam';
@@ -43,8 +44,8 @@ const M0_TASKS: ExamTask[] = [
   real(
     'helpkey',
     1,
-    bi('Запустите `vim` и откройте статью справки о сочетании Ctrl-R в командной строке, то есть там, куда вы набираете команды после двоеточия. Курсор оставьте в окне справки на этой статье.', 'Start `vim` and open the help article about Ctrl-R on the command line, where you type commands after a colon. Leave the cursor in the help window on that article.'),
-    [goal('tag', bi('в Vim открыта статья о Ctrl-R в командной строке', 'Vim shows the article about Ctrl-R on the command line'), "vim.buf.buftype = help && vim.buf.name ~ '/doc/cmdline.txt' && vim.cursor.lnum >= 140 && vim.cursor.lnum <= 160")],
+    bi('Запустите `vim` или `nvim` и откройте статью справки о сочетании Ctrl-R в командной строке, то есть там, куда вы набираете команды после двоеточия. Курсор оставьте в окне справки на этой статье.', 'Start `vim` or `nvim` and open the help article about Ctrl-R on the command line, where you type commands after a colon. Leave the cursor in the help window on that article.'),
+    [goal('tag', bi('открыта статья о Ctrl-R в командной строке', 'the article about Ctrl-R on the command line is open'), helpIn('cmdline.txt'))],
   ),
 ];
 
@@ -53,8 +54,8 @@ export const M0_EXAM: Exam = {
   block: 'vim',
   title: bi('Экзамен модуля: какой у вас редактор и как пользоваться справкой', 'Module exam: which editor you have and how to use the help'),
   intro: bi(
-    'Три задачи в настоящем редакторе на учебной машине в этой вкладке. Засчитывается состояние редактора: отмеченный ответ, включённая опция, открытая статья справки. Подсказок нет, а справка Vim открыта внутри редактора командой `:help`; справка Neovim в учебную машину не установлена, поэтому статьи читайте в Vim. Экзамен засчитан, если решены две задачи из трёх, причём задача на поиск опции обязательна.',
-    'Three tasks in a real editor on the course machine in this tab. The editor’s state counts: the marked answer, the option turned on, the help article opened. There are no hints, and Vim’s help is open inside the editor with `:help`; Neovim’s help is not installed on the course machine, so read the articles in Vim. The exam passes with two tasks of three, and the option task is required.',
+    'Три задачи в настоящем редакторе на учебной машине в этой вкладке. Засчитывается состояние редактора: отмеченный ответ, включённая опция, открытая статья справки. Подсказок нет, а справка открыта внутри редактора командой `:help`, и в Vim, и в Neovim. Экзамен засчитан, если решены две задачи из трёх, причём задача на поиск опции обязательна.',
+    'Three tasks in a real editor on the course machine in this tab. The editor’s state counts: the marked answer, the option turned on, the help article opened. There are no hints, and the help is open inside the editor with `:help`, in Vim and in Neovim alike. The exam passes with two tasks of three, and the option task is required.',
   ),
   minutes: 15,
   pass: 0.66,
@@ -127,8 +128,8 @@ export const M1_EXAM: Exam = {
   block: 'vim',
   title: bi('Экзамен модуля: грамматика правки', 'Module exam: the grammar of editing'),
   intro: bi(
-    'Пять задач в настоящем редакторе на учебной машине в этой вкладке, на файлах, которых не было в уроках. Засчитывается текст буфера и, в последней задаче, история правок; какими клавишами вы пришли к результату, не проверяется. Подсказок нет, справка Vim открыта внутри редактора. Экзамен засчитан, если решены четыре задачи из пяти, и задача на историю правок среди них обязательна.',
-    'Five tasks in a real editor on the course machine in this tab, on files the lessons did not have. The buffer’s text counts and, in the last task, the history of changes; which keys got you there is not checked. There are no hints, and Vim’s help is open inside the editor. The exam passes with four tasks of five, and the history task must be among them.',
+    'Пять задач в настоящем редакторе на учебной машине в этой вкладке, на файлах, которых не было в уроках. Засчитывается текст буфера и, в последней задаче, история правок; какими клавишами вы пришли к результату, не проверяется. Подсказок нет, справка открыта внутри редактора. Экзамен засчитан, если решены четыре задачи из пяти, и задача на историю правок среди них обязательна.',
+    'Five tasks in a real editor on the course machine in this tab, on files the lessons did not have. The buffer’s text counts and, in the last task, the history of changes; which keys got you there is not checked. There are no hints, and the help is open inside the editor. The exam passes with four tasks of five, and the history task must be among them.',
   ),
   minutes: 25,
   pass: 0.8,
