@@ -16,6 +16,8 @@ const route = ROUTE.find((r) => r.id === 'k8s-3')!;
 const q = (id: string, as: string): QuizItem => ({ ...QUIZ.find((x) => x.id === id)!, id: as });
 const opsCfg = [{ path: `${OPS}/ansible.cfg`, content: ANSIBLE_CFG }];
 const inv = `${OPS}/inventory.ini`;
+const cp1 = (f: Facts) => (f.kcode as { hosts: { name: string; swapOff: boolean; ipForward: boolean }[] } | undefined)?.hosts.find((h) => h.name === 'cp-1');
+const selfHeal = (f: Facts) => (app(f)?.spec as { syncPolicy?: { automated?: { selfHeal?: boolean } } } | undefined)?.syncPolicy?.automated?.selfHeal === true;
 
 // ── placement (01 §4.1): 8 tasks, 4 practical keys ──
 
@@ -32,7 +34,14 @@ const placement: PlacementTask[] = [
     task: {
       id: 'p-count',
       prompt: bi('В файле `~/infra/main.tf` описан только control plane. Добавьте два рабочих узла, `worker-1` и `worker-2`, одним ресурсом и создайте все три ВМ так, чтобы на каждой стояла метка `trainer = "devops"`.', '`~/infra/main.tf` describes only the control plane. Add two workers `worker-1` and `worker-2` as one resource and create all three VMs, each with the label `trainer = "devops"`.'),
-      check: { when: (f: Facts) => threeNodesLabelled(f) && (tf(f)?.state.some((s) => s.address === 'edu_vm.worker[1]') ?? false) },
+      check: {
+        when: (f: Facts) => threeNodesLabelled(f) && (tf(f)?.state.some((s) => s.address === 'edu_vm.worker[1]') ?? false),
+        fail: [
+          { if: (f) => vms(f).map((x) => x.name).sort().join(',') !== 'cp-1,worker-1,worker-2', say: bi('В облаке нет ровно трёх ВМ с именами cp-1, worker-1 и worker-2. Посмотрите `edu vm list` и выражение, из которого Terraform собирает имя рабочего узла.', 'The cloud does not have exactly three VMs named cp-1, worker-1 and worker-2. Look at `edu vm list` and at the expression Terraform builds a worker’s name from.') },
+          { if: (f) => !threeNodesLabelled(f), say: bi('Все три ВМ созданы, но метка `trainer = "devops"` стоит не на каждой из них. Посмотрите метки в выводе `edu vm list`.', 'All three VMs exist, but not every one of them has the label `trainer = "devops"`. Look at the labels in the output of `edu vm list`.') },
+          { if: () => true, say: bi('Три ВМ созданы, но рабочие узлы описаны не одним ресурсом на оба узла, как просит задание. Посмотрите адреса в выводе `terraform state list`.', 'The three VMs exist, but the workers are not described by one resource for both nodes, as the task asks. Look at the addresses in `terraform state list`.') },
+        ],
+      },
     },
   },
   {
@@ -45,7 +54,14 @@ const placement: PlacementTask[] = [
     task: {
       id: 'p-preflight',
       prompt: bi('Команда `ansible cp-1 -b -a "kubeadm init"` останавливается на проверках с ошибкой. Приведите узел в порядок средствами Ansible, не отключая проверки, и запустите control plane.', '`ansible cp-1 -b -a "kubeadm init"` fails its checks. Put the node in order with Ansible, without switching the checks off, and start the control plane.'),
-      check: { when: (f: Facts) => !!cluster(f)?.initialized && !!vms(f).length && (cluster(f)?.nodes.length ?? 0) >= 1 && !!(f.kcode as { hosts: { name: string; swapOff: boolean; ipForward: boolean }[] }).hosts.find((h) => h.name === 'cp-1' && h.swapOff && h.ipForward) },
+      check: {
+        when: (f: Facts) => !!cluster(f)?.initialized && !!vms(f).length && (cluster(f)?.nodes.length ?? 0) >= 1 && !!(f.kcode as { hosts: { name: string; swapOff: boolean; ipForward: boolean }[] }).hosts.find((h) => h.name === 'cp-1' && h.swapOff && h.ipForward),
+        fail: [
+          { if: (f) => !!cluster(f)?.initialized && !(cp1(f)?.swapOff && cp1(f)?.ipForward), say: bi('Control plane запущен, но проверки обошли: на cp-1 по-прежнему включён swap или выключена пересылка пакетов, а задание просит привести узел в порядок, не отключая проверки.', 'The control plane is running, but the checks were bypassed: cp-1 still has swap on or packet forwarding off, and the task asks to put the node in order without switching the checks off.') },
+          { if: (f) => !!cp1(f)?.swapOff && !!cp1(f)?.ipForward, say: bi('Узел cp-1 приведён в порядок, но control plane не запущен: после исправлений `kubeadm init` не выполнили заново или он остановился по другой причине. Посмотрите его вывод.', 'cp-1 is in order, but the control plane is not running: `kubeadm init` was not run again after the fixes, or it stopped for another reason. Look at its output.') },
+          { if: () => true, say: bi('На cp-1 осталась по крайней мере одна причина, из-за которой kubeadm не запускает control plane. Запустите `kubeadm init` ещё раз и прочитайте его вывод.', 'cp-1 still has at least one reason for kubeadm not to start the control plane. Run `kubeadm init` again and read its output.') },
+        ],
+      },
     },
   },
   { id: 'k8s-3.place.creates', level: 'intermediate', key: false, concepts: ['iac.creates'], kind: 'quiz', item: q('k8s-3.q.creates', 'k8s-3.place.q.creates') },
@@ -59,7 +75,14 @@ const placement: PlacementTask[] = [
     task: {
       id: 'p-token',
       prompt: bi('Кластер запустили вчера, срок действия токена из вывода init истёк, а рабочие узлы так и не присоединили. Присоедините оба рабочих узла.', 'The cluster was started yesterday, the token from the init output has expired, and the workers were never joined. Join both workers.'),
-      check: { when: (f: Facts) => readyNodes(f) === 3 },
+      check: {
+        when: (f: Facts) => readyNodes(f) === 3,
+        fail: [
+          { if: (f) => (cluster(f)?.nodes.length ?? 0) <= 1, say: bi('Ни один рабочий узел не присоединился к кластеру: токен из вчерашнего вывода init больше не принимается. Посмотрите, что ответила команда join на рабочих узлах.', 'No worker joined the cluster: the token from yesterday’s init output is no longer accepted. Look at what the join command answered on the workers.') },
+          { if: (f) => (cluster(f)?.nodes.length ?? 0) === 2, say: bi('К кластеру присоединён только один рабочий узел из двух. Посмотрите `kubectl get nodes`.', 'Only one of the two workers joined the cluster. Look at `kubectl get nodes`.') },
+          { if: () => true, say: bi('Оба рабочих узла присоединены, но не все узлы в состоянии Ready. Посмотрите `kubectl get nodes` и описание узла, который не готов.', 'Both workers joined, but not every node is Ready. Look at `kubectl get nodes` and at the description of the node that is not ready.') },
+        ],
+      },
       docRef: { page: 'help/kubeadm-token', anchor: 'OPTIONS' },
       docStep: 3,
     },
@@ -74,7 +97,14 @@ const placement: PlacementTask[] = [
     task: {
       id: 'p-drift',
       prompt: bi('Application `shop` в namespace `argocd` находится в состоянии OutOfSync, потому что кто-то поменял число реплик руками. Верните кластер к Git и сделайте так, чтобы следующая ручная правка не продержалась и минуты.', 'The Application `shop` in the `argocd` namespace shows OutOfSync: someone changed the replica count by hand. Bring the cluster back to Git and make sure the next manual edit does not survive a minute.'),
-      check: { when: (f: Facts) => synced(f) && deployment(f)?.spec?.replicas === 2 && (app(f)?.spec as { syncPolicy?: { automated?: { selfHeal?: boolean } } } | undefined)?.syncPolicy?.automated?.selfHeal === true },
+      check: {
+        when: (f: Facts) => synced(f) && deployment(f)?.spec?.replicas === 2 && (app(f)?.spec as { syncPolicy?: { automated?: { selfHeal?: boolean } } } | undefined)?.syncPolicy?.automated?.selfHeal === true,
+        fail: [
+          { if: (f) => !selfHeal(f) && synced(f) && deployment(f)?.spec?.replicas === 2, say: bi('Кластер вернулся к Git, но в Application `shop` не включено автоматическое исправление, поэтому следующая ручная правка продержится до чьей-нибудь ручной синхронизации.', 'The cluster is back to Git, but automatic self-healing is not on in the Application `shop`, so the next manual edit will last until someone syncs by hand.') },
+          { if: (f) => selfHeal(f), say: bi('Автоматическое исправление включено, но кластер ещё не вернулся к Git: Application `shop` не в состоянии Synced или у Deployment не столько реплик, сколько записано в Git. Посмотрите `kubectl get application shop -n argocd`.', 'Self-healing is on, but the cluster is not back to Git yet: the Application `shop` is not Synced, or the Deployment does not have the replica count written in Git. Look at `kubectl get application shop -n argocd`.') },
+          { if: () => true, say: bi('Application `shop` по-прежнему в состоянии OutOfSync, и у Deployment не столько реплик, сколько записано в Git.', 'The Application `shop` is still OutOfSync, and the Deployment does not have the replica count written in Git.') },
+        ],
+      },
     },
   },
   { id: 'k8s-3.place.skew', level: 'experienced', key: false, concepts: ['k8s.version-skew'], kind: 'quiz', item: q('k8s-3.q.skew', 'k8s-3.place.q.skew') },
