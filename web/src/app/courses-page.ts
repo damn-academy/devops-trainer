@@ -11,7 +11,7 @@ export function coursesPage(): Page {
     h('nav.crumbs', {}, h('a', { href: '#/' }, t(bi('Начало', 'Start'))), ' › ', t(bi('Курсы', 'Courses'))),
     h('h1', {}, t(bi('Курсы', 'Courses'))),
     h('p.lede', {}, t(bi('Курс учит отдельному навыку или области работы, которую можно освоить без смены профессии.', 'A course teaches one skill or area of work you can learn without changing your profession.'))),
-    courseCatalog(PRODUCTS.filter(p => p.kind === 'course'), productTile)) };
+    courseCatalog(PRODUCTS.filter(p => p.kind === 'course' && !p.hidden), productTile)) };
 }
 
 export function professionsPage(): Page {

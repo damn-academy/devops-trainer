@@ -183,6 +183,13 @@ export interface EditorLabProps {
   rows?: number;
   /** Behaviour probes (editor-probes.ts): a goal reads `probe['id']`. */
   probes?: EditorProbeSpec[];
+  /**
+   * Exam mode (Exam.inTab): the goals live in the exam, not in `tasks`. These
+   * predicates name the files and editor facts to collect; every probe runs,
+   * and the facts are reported as the machine `machine` (default 'lab').
+   */
+  watch?: string[];
+  machine?: string;
 }
 
 /** Predicates of a task, strings only. */

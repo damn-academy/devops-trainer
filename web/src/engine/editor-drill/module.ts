@@ -1,6 +1,6 @@
 // editor-drill: the key trainer of the Vim and Emacs courses (Vim §6.2
 // item 7, Emacs §6.2 item 14). It registers the lesson widget
-// `editor.drill` (props: `{ drill }`, `{ drills }` or `{ set: 'vim' | 'emacs' }`)
+// `editor.drill` (props: `{ drill }`, `{ drills }`, `{ items }` or `{ set: 'vim' | 'emacs' }`)
 // and the dev page `#/lab/editor-keys` with the sample drills. CodeMirror and
 // the Vim layer load only when one of them mounts.
 

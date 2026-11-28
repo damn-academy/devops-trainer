@@ -82,6 +82,7 @@ export function mountEditorLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx)
   const props = (raw ?? {}) as EditorLabProps;
   const tasks = props.tasks ?? [];
   const editors = props.editors ?? ['vim'];
+  const examMode = !!ctx?.exam && !tasks.length;
   const key = ctx?.lessonId ? `${ctx.lessonId}/${ctx.sectionId ?? 'editor'}` : 'page/editors';
   const passed = new Set(tasks.filter((x) => store.state.tasks[`${key}/${x.id}`]).map((x) => x.id));
   const hintsShown = new Map<string, number>();
@@ -97,6 +98,9 @@ export function mountEditorLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx)
   let checkTimer = 0;
   let editorOpen = false;
   let lastArea: EditorArea | null = null;
+  /** Re-checks left after the agent of a running editor did not answer (busy loading a large file in emulation). */
+  let retries = 0;
+  let retryLater = false;
 
   const status = h('div.v86-status', { 'aria-live': 'polite' });
   const bootLine = h('span.v86-boot.muted.small');
@@ -256,6 +260,8 @@ export function mountEditorLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx)
    * trip when they read files too; the general facts otherwise.
    */
   const factsFor = async (m: V86Machine, open: Task[], light: boolean): Promise<Facts> => {
+    // An exam judges its own goals on the reported facts: named files and the editor area, always fresh.
+    if (examMode) return m.focusedFacts();
     if (light && lastFull) {
       const area = await m.editorFacts();
       return { ...lastFull, ...area, env: { ...lastFull.env, at: new Date().toISOString() } } as Facts;
@@ -268,7 +274,7 @@ export function mountEditorLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx)
   // Behaviour probes: run once per macro (or config) and input, then served from the cache.
   const probeCache = new Map<string, ProbeResult>();
   const withProbes = async (m: V86Machine, open: Task[], facts: Facts): Promise<Facts> => {
-    const named = new Set(open.flatMap((x) => probesNamed(predicates(x))));
+    const named = new Set(examMode ? (props.probes ?? []).map((p) => p.id) : open.flatMap((x) => probesNamed(predicates(x))));
     const specs = (props.probes ?? []).filter((p) => named.has(p.id));
     if (!specs.length) return facts;
     const probe: Record<string, ProbeResult> = {};
@@ -296,6 +302,17 @@ export function mountEditorLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx)
       const open = tasks.filter((x) => !passed.has(x.id));
       const facts = await withProbes(m, open, await factsFor(m, open, light && open.every(editorOnly)));
       drawMode(facts as unknown as EditorArea);
+      // An editor with the agent can miss the state request (its answer timed out). No stamp moves
+      // afterwards when the learner just waits, so ask again a few times instead of keeping the stale verdict.
+      const area = facts as unknown as Partial<EditorArea>;
+      const active = area.editor?.active;
+      // (An editor started without the agent looks the same; it costs five extra checks.)
+      const missed = !!active && !!area[active]?.running && (area[active]?.source !== 'socket' || !area[active]?.instrumented);
+      if (missed && retries < 5) {
+        retries++;
+        retryLater = true;
+      } else if (!missed) retries = 0;
+      ctx?.reportFacts?.({ [props.machine ?? 'lab']: facts });
       let changed = false;
       let say: string | null = null;
       for (const task of open) {
@@ -318,12 +335,19 @@ export function mountEditorLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx)
       }
       root.dispatchEvent(new CustomEvent('dt:editor-check', { detail: { passed: [...passed], area: lastArea && { editor: lastArea.editor }, probe: (facts as { probe?: unknown }).probe } }));
     } catch {
-      /* the machine went away mid-check: the next event checks again */
+      // The machine went away mid-check, or a fact script failed while an editor starts: try again shortly.
+      if (retries < 5) {
+        retries++;
+        retryLater = true;
+      }
     } finally {
       checking = false;
       if (again) {
         again = false;
         schedule(150, light);
+      } else if (retryLater) {
+        retryLater = false;
+        schedule(2000);
       }
     }
   };
@@ -346,9 +370,9 @@ export function mountEditorLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx)
     if (disposed) return;
     const m = new V86Machine({ profile: 'lab-editors', memoryMB, stateKey: ctx?.lessonId ? `lab-${key}` : undefined, editorWatch: true });
     machine = m;
-    m.watchPredicates(tasks.flatMap(predicates));
+    m.watchPredicates([...tasks.flatMap(predicates), ...(props.watch ?? [])]);
     // The mode line reads the editor area even when no goal names it.
-    if (!tasks.some((x) => editorScopesOf(predicates(x)).length)) m.watchPredicates(['editor.active']);
+    if (!tasks.some((x) => editorScopesOf(predicates(x)).length) && !editorScopesOf(props.watch ?? []).length) m.watchPredicates(['editor.active']);
     m.onPhase(showPhase);
     con = await mountConsole(termBox, m, { rows: props.rows ?? 20, macOptionIsMeta: metaBox.checked });
     // Emacs takes non-Latin letters as text: only chords (M-, C-x, C-c + a non-Latin letter) give the layout away.

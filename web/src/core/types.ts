@@ -13,7 +13,7 @@
 // Conventions (01 §0):
 //  - ids are slugs. Concept ids are `<prefix>.<name>`, prefix one of
 //    orient, method, linux, git, yaml, net, proto, docker, cicd, k8s, iac,
-//    obs, pet, career. Lesson ids are `<block>.<slug>`.
+//    obs, pet, career, vim. Lesson ids are `<block>.<slug>`.
 //  - levels are 'beginner' | 'intermediate' | 'experienced' (never L0/L1/L2).
 //  - every learner-facing string is a Bi { ru, en }; commands, terminal output
 //    and documentation pages are plain English strings.

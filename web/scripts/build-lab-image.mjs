@@ -117,7 +117,7 @@ const INSTALLER_WORLD = [
  * plus the editors and what their lessons lean on. `EDITORS_OPTIONAL` are
  * taken when the release has them for x86 and reported otherwise.
  */
-const EDITORS_WORLD = [...NODE_WORLD, 'neovim', 'vim-tutor', 'xxd', 'emacs-nox', 'tmux', 'ripgrep', 'make'];
+const EDITORS_WORLD = [...NODE_WORLD, 'neovim', 'neovim-doc', 'vim-tutor', 'xxd', 'emacs-nox', 'tmux', 'ripgrep', 'make'];
 const EDITORS_OPTIONAL = ['universal-ctags', 'shellcheck', 'yq-go'];
 
 /** The editors' agents and training files (scripts/lab-editors), installed by the editors profile. */
