@@ -12,6 +12,9 @@ import { DEPLOY_LAB, NETPOL_LAB, SCALING_LAB, SERVICE_BROKEN, STORAGE_LAB, TROUB
 
 const k8s = (f: Facts) => f.k8s as K8sFacts;
 const reach = (f: Facts, from: string, to: string) => k8s(f).reach?.find((r) => r.from === from && r.to === to)?.status ?? 0;
+const dep = (f: Facts, name: string, ns = 'default') => k8s(f).deployments.find((d) => d.ns === ns && d.name === name);
+const kobj = (f: Facts, kind: string, name: string, ns = 'default') => k8s(f).objects.find((o) => o.kind === kind && o.metadata?.name === name && (o.metadata?.namespace ?? 'default') === ns);
+const podUids = (f: Facts, ns: string, app: string) => k8s(f).pods.filter((p) => p.ns === ns && p.labels.app === app).map((p) => p.uid).sort().join();
 
 /** The bank, looked up by id; placement items get ids of their own so answers are not mixed with lesson answers. */
 export function placementFor(quiz: QuizItem[]) {
@@ -65,7 +68,14 @@ export function placementFor(quiz: QuizItem[]) {
       task: {
         id: 'shop',
         prompt: bi('Создайте в namespace `shop` Deployment `web` из образа `trainer/web:1.0` на три реплики и Service `web` на порту 80. Под `client` должен получать ответ по адресу `http://web.shop`.', 'In namespace `shop`: Deployment `web` from `trainer/web:1.0` with 3 replicas and Service `web` on port 80. Pod `client` must get an answer from `http://web.shop`.'),
-        check: { when: "k8s.deployments[ns=shop][name=web].ready=3 && k8s.reach[from='shop/client'][to='web.shop'].status=200" },
+        check: {
+          when: "k8s.deployments[ns=shop][name=web].ready=3 && k8s.reach[from='shop/client'][to='web.shop'].status=200",
+          fail: [
+            { if: (f) => !dep(f, 'web', 'shop') && k8s(f).deployments.some((d) => d.name === 'web'), say: bi('Deployment `web` создан не в namespace `shop`, а под `client` ищет его сервис по имени `web.shop`.', 'The Deployment `web` was created outside the `shop` namespace, and the `client` pod looks for its service by the name `web.shop`.') },
+            { if: (f) => (dep(f, 'web', 'shop')?.ready ?? 0) !== 3, say: bi('У Deployment `web` в namespace `shop` не три готовые реплики. Посмотрите `kubectl -n shop get deploy web` и, если поды не запускаются, их события.', 'The Deployment `web` in `shop` does not have three ready replicas. Look at `kubectl -n shop get deploy web` and, if the pods do not start, at their events.') },
+            { if: () => true, say: bi('Поды работают, но `client` не получает ответа по адресу `http://web.shop`: Service `web` в namespace `shop` отсутствует или его порты не ведут к подам. Посмотрите `kubectl -n shop get svc,endpointslices`.', 'The pods run, but `client` gets no answer from `http://web.shop`: the Service `web` in `shop` is missing or its ports do not lead to the pods. Look at `kubectl -n shop get svc,endpointslices`.') },
+          ],
+        },
       },
     },
     {
@@ -79,7 +89,14 @@ export function placementFor(quiz: QuizItem[]) {
       task: {
         id: 'rollout',
         prompt: bi('Примените файл `~/web.yaml` и переведите Deployment `web` на образ `trainer/web:1.1`: все четыре пода должны работать на новой версии.', 'Apply `~/web.yaml` and move Deployment `web` to `trainer/web:1.1`: all 4 pods must run the new version.'),
-        check: { when: "k8s.deployments[ns=default][name=web].image='trainer/web:1.1' && k8s.deployments[ns=default][name=web].updated=4 && k8s.deployments[ns=default][name=web].ready=4" },
+        check: {
+          when: "k8s.deployments[ns=default][name=web].image='trainer/web:1.1' && k8s.deployments[ns=default][name=web].updated=4 && k8s.deployments[ns=default][name=web].ready=4",
+          fail: [
+            { if: (f) => !dep(f, 'web'), say: bi('Deployment `web` в кластере нет: файл `~/web.yaml` так и не применили.', 'There is no Deployment `web` in the cluster: `~/web.yaml` was never applied.') },
+            { if: (f) => dep(f, 'web')?.image !== 'trainer/web:1.1', say: bi('Deployment `web` по-прежнему запускает поды не из образа `trainer/web:1.1`. Посмотрите столбец IMAGES в выводе `kubectl get deploy web -o wide`.', 'The Deployment `web` still runs its pods from an image other than `trainer/web:1.1`. Look at the IMAGES column of `kubectl get deploy web -o wide`.') },
+            { if: () => true, say: bi('Новый образ записан в Deployment, но обновлены и готовы ещё не все четыре пода. Посмотрите, чем закончилась выкладка, командой `kubectl rollout status deployment/web`.', 'The new image is in the Deployment, but not all four pods are updated and ready yet. Use `kubectl rollout status deployment/web` to see how the rollout ended.') },
+          ],
+        },
       },
     },
     {
@@ -93,7 +110,14 @@ export function placementFor(quiz: QuizItem[]) {
       task: {
         id: 'undo',
         prompt: bi('Deployment `web` обновили до версии, контейнеры которой аварийно завершаются сразу после запуска. Верните последнюю работавшую версию так, чтобы были готовы четыре пода.', 'Deployment `web` was rolled out to a version that crashes. Bring back the last working version: 4 ready pods.'),
-        check: { when: "k8s.deployments[ns=default][name=web].image='trainer/web:1.1' && k8s.deployments[ns=default][name=web].ready>=4" },
+        check: {
+          when: "k8s.deployments[ns=default][name=web].image='trainer/web:1.1' && k8s.deployments[ns=default][name=web].ready>=4",
+          fail: [
+            { if: (f) => dep(f, 'web')?.image === 'trainer/web:2.0', say: bi('Deployment `web` по-прежнему работает на сломанной версии. Список прежних версий показывает `kubectl rollout history deployment/web`.', 'The Deployment `web` still runs the broken version. `kubectl rollout history deployment/web` lists the earlier versions.') },
+            { if: (f) => dep(f, 'web')?.image !== 'trainer/web:1.1', say: bi('Deployment `web` вернули не на последнюю работавшую версию, а на другую. Сравните ревизии в выводе `kubectl rollout history deployment/web`.', 'The Deployment `web` went back to some other version, not the last one that worked. Compare the revisions in `kubectl rollout history deployment/web`.') },
+            { if: () => true, say: bi('Нужная версия возвращена, но готовых подов пока меньше четырёх. Посмотрите `kubectl get pods`.', 'The right version is back, but fewer than four pods are ready so far. Look at `kubectl get pods`.') },
+          ],
+        },
       },
     },
     { id: 'k8s.place.i5', level: 'intermediate', key: false, concepts: ['k8s.cluster-dns'], kind: 'quiz', item: pick('k8s.q.dns.name', 'k8s.place.q.dns') },
@@ -116,6 +140,11 @@ export function placementFor(quiz: QuizItem[]) {
             const uids = (x?: Facts) => (x ? k8s(x).pods.filter((p) => p.ns === 'prod' && p.labels.app === 'api-v2').map((p) => p.uid).sort().join() : '');
             return !!s && s.endpoints >= 2 && (!start || uids(f) === uids(start));
           },
+          fail: [
+            { if: (f: Facts, start?: Facts) => !!start && podUids(f, 'prod', 'api-v2') !== podUids(start, 'prod', 'api-v2'), say: bi('Поды `api` пересоздали или поменяли им метки, а задание просит починить Service, не трогая поды.', 'The `api` pods were recreated or relabelled, and the task asks to fix the Service without touching the pods.') },
+            { if: (f) => !k8s(f).services.some((x) => x.ns === 'prod' && x.name === 'api'), say: bi('Service `api` в namespace `prod` удалён и не создан заново.', 'The Service `api` in `prod` was deleted and not created again.') },
+            { if: () => true, say: bi('В EndpointSlice сервиса `api` по-прежнему меньше двух подов, потому что его селектор не находит поды приложения. Сравните `kubectl -n prod get svc api -o wide` с выводом `kubectl -n prod get pods --show-labels`.', 'The EndpointSlice of the `api` Service still has fewer than two pods, because its selector does not find the application pods. Compare `kubectl -n prod get svc api -o wide` with `kubectl -n prod get pods --show-labels`.') },
+          ],
         },
       },
     },
@@ -130,7 +159,14 @@ export function placementFor(quiz: QuizItem[]) {
       task: {
         id: 'ladder',
         prompt: bi('Под `client` в namespace `shop` не может обратиться ни к `web` в namespace shop, ни к `pay` в namespace pay. Почините оба пути, не пересоздавая поды и не удаляя политику в namespace pay.', 'Pod `client` in namespace `shop` reaches neither `web` (shop) nor `pay` (namespace pay). Fix both paths without recreating pods and without deleting the policy in pay.'),
-        check: { when: "k8s.reach[from='shop/client'][to='web.shop'].status=200 && k8s.reach[from='shop/client'][to='pay.pay'].status=200 && k8s.objects[kind=NetworkPolicy][metadata.name=only-shop-frontend]#=1" },
+        check: {
+          when: "k8s.reach[from='shop/client'][to='web.shop'].status=200 && k8s.reach[from='shop/client'][to='pay.pay'].status=200 && k8s.objects[kind=NetworkPolicy][metadata.name=only-shop-frontend]#=1",
+          fail: [
+            { if: "k8s.objects[kind=NetworkPolicy][metadata.name=only-shop-frontend]#=0", say: bi('Политику `only-shop-frontend` в namespace `pay` удалили, а по условию её нужно было сохранить.', 'The policy `only-shop-frontend` in `pay` was deleted, and the task says it must stay.') },
+            { if: (f) => reach(f, 'shop/client', 'web.shop') !== 200, say: bi('Путь от `client` до `web` в namespace shop по-прежнему не работает. Посмотрите в `kubectl -n shop describe svc web`, на какой порт Service направляет запросы, и сравните его с портом, который слушают поды.', 'The path from `client` to `web` in shop still does not work. Look in `kubectl -n shop describe svc web` at the port the Service sends requests to and compare it with the port the pods listen on.') },
+            { if: () => true, say: bi('Путь от `client` до `pay` по-прежнему закрыт политикой `only-shop-frontend`: под `client` не подходит под её правило. Сравните метки пода с тем, что разрешает политика.', 'The path from `client` to `pay` is still closed by `only-shop-frontend`: the `client` pod does not match its rule. Compare the pod’s labels with what the policy allows.') },
+          ],
+        },
       },
     },
     { id: 'k8s.place.e3', level: 'experienced', key: false, concepts: ['k8s.resources'], kind: 'quiz', item: pick('k8s.q.h.reason', 'k8s.place.q.oom') },
@@ -149,6 +185,11 @@ export function placementFor(quiz: QuizItem[]) {
             const k = k8s(f);
             return !!k.nodes.find((n) => n.name === 'worker-2')?.unschedulable && !k.pods.some((p) => p.ns === 'default' && p.node === 'worker-2' && p.owner) && (k.deployments.find((d) => d.name === 'web')?.ready ?? 0) >= 3;
           },
+          fail: [
+            { if: (f) => !k8s(f).nodes.find((n) => n.name === 'worker-2')?.unschedulable, say: bi('Узел `worker-2` по-прежнему принимает новые поды, потому что его не пометили недоступным для планирования. Посмотрите столбец STATUS в выводе `kubectl get nodes`.', '`worker-2` still accepts new pods, because it was not marked unschedulable. Look at the STATUS column of `kubectl get nodes`.') },
+            { if: (f) => k8s(f).pods.some((p) => p.ns === 'default' && p.node === 'worker-2' && p.owner), say: bi('Узел `worker-2` закрыт для новых подов, но рабочие поды из namespace `default` на нём остались. Посмотрите `kubectl get pods -o wide`.', '`worker-2` is closed to new pods, but workload pods of `default` are still on it. Look at `kubectl get pods -o wide`.') },
+            { if: () => true, say: bi('Узел освобождён, но сейчас у Deployment `web` меньше трёх готовых подов. Посмотрите `kubectl get deploy web` и события подов, которые не готовы.', 'The node is cleared, but right now the Deployment `web` has fewer than three ready pods. Look at `kubectl get deploy web` and at the events of the pods that are not ready.') },
+          ],
         },
       },
     },
@@ -167,6 +208,11 @@ export function placementFor(quiz: QuizItem[]) {
             reach(f, 'shop/client', 'pay.pay') === 200 &&
             reach(f, 'dev/client', 'pay.pay') !== 200 &&
             k8s(f).objects.some((o) => o.kind === 'NetworkPolicy' && o.metadata?.namespace === 'pay' && (o.spec?.ingress ?? []).some((r: Obj) => (r.from ?? []).some((p: Obj) => p.namespaceSelector && p.podSelector))),
+          fail: [
+            { if: (f) => reach(f, 'shop/client', 'pay.pay') !== 200, say: bi('Клиент из namespace `shop` тоже не проходит в `pay`: разрешающее правило не подходит ни под его namespace, ни под его метки. Посмотрите `kubectl -n pay describe networkpolicy`.', 'The client from `shop` cannot get into `pay` either: the allowing rule matches neither its namespace nor its labels. Look at `kubectl -n pay describe networkpolicy`.') },
+            { if: (f) => reach(f, 'dev/client', 'pay.pay') === 200, say: bi('Клиент из namespace `dev` с той же меткой по-прежнему проходит в `pay`. Посмотрите, закрыт ли namespace для всех остальных и как в правиле from сочетаются условие на namespace и условие на метку пода.', 'The client from `dev` with the same label still gets into `pay`. Look at whether the namespace is closed to everyone else and how the rule’s from combines the namespace condition with the pod label condition.') },
+            { if: () => true, say: bi('Пути работают так, как нужно, но правило пропускает любой под из namespace `shop`, а не только поды с меткой role=frontend.', 'The paths work as they should, but the rule lets in any pod from `shop`, not only pods labelled role=frontend.') },
+          ],
         },
       },
     },
@@ -189,6 +235,11 @@ export function placementFor(quiz: QuizItem[]) {
             const pvc = k8s(f).objects.find((o) => o.kind === 'PersistentVolumeClaim' && o.metadata?.name === 'reports');
             return pvc?.status?.phase === 'Bound' && k8s(f).pods.some((p) => p.labels.app === 'reports' && p.ready) && !!uid(f) && (!start || uid(f) === uid(start));
           },
+          fail: [
+            { if: (f: Facts, start?: Facts) => !kobj(f, 'Deployment', 'reports') || (!!start && kobj(f, 'Deployment', 'reports')?.metadata?.uid !== kobj(start, 'Deployment', 'reports')?.metadata?.uid), say: bi('Deployment `reports` удалили или пересоздали, а задание просит починить под, не удаляя Deployment.', 'The Deployment `reports` was deleted or recreated, and the task asks to fix the pod without deleting it.') },
+            { if: (f) => kobj(f, 'PersistentVolumeClaim', 'reports')?.status?.phase !== 'Bound', say: bi('Заявка PVC `reports` не привязана к тому: её нет или она по-прежнему ждёт в состоянии Pending. Посмотрите `kubectl describe pvc reports` и список классов хранилища `kubectl get storageclass`.', 'The PVC `reports` is not bound to a volume: it is missing or still Pending. Look at `kubectl describe pvc reports` and the list of storage classes, `kubectl get storageclass`.') },
+            { if: () => true, say: bi('Заявка PVC привязана к тому, но под `reports` пока не готов. Посмотрите `kubectl get pods` и события пода.', 'The PVC is bound, but the `reports` pod is not ready yet. Look at `kubectl get pods` and at the pod’s events.') },
+          ],
         },
       },
     },
@@ -202,7 +253,14 @@ export function placementFor(quiz: QuizItem[]) {
       task: {
         id: 'hpa',
         prompt: bi('У HPA `web` в столбце TARGETS стоит «<unknown>». Добейтесь, чтобы он показывал загрузку в процентах.', 'HPA `web` shows “<unknown>” in TARGETS. Make it show the load in percent.'),
-        check: { when: (f) => (k8s(f).objects.find((o) => o.kind === 'HorizontalPodAutoscaler' && o.metadata?.name === 'web')?.status?.currentMetrics ?? []).length > 0 },
+        check: {
+          when: (f) => (k8s(f).objects.find((o) => o.kind === 'HorizontalPodAutoscaler' && o.metadata?.name === 'web')?.status?.currentMetrics ?? []).length > 0,
+          fail: [
+            { if: (f) => !kobj(f, 'HorizontalPodAutoscaler', 'web'), say: bi('HPA `web` удалён, а задание просит добиться, чтобы загрузку в процентах показывал он.', 'The HPA `web` was deleted, and the task asks for it to show the load in percent.') },
+            { if: (f) => !(kobj(f, 'Deployment', 'web')?.spec?.template?.spec?.containers ?? []).every((c: Obj) => c.resources?.requests?.cpu), say: bi('HPA по-прежнему не может посчитать загрузку в процентах, потому что ему не от чего их считать: у контейнеров Deployment `web` не хватает одной настройки ресурсов. Посмотрите события в `kubectl describe hpa web`.', 'The HPA still cannot compute the load in percent, because it has nothing to count the percentage from: the containers of the Deployment `web` lack one resource setting. Look at the events in `kubectl describe hpa web`.') },
+            { if: () => true, say: bi('У контейнеров задан запрос процессора, но HPA ещё не получил метрики: они появляются, когда поды с новой настройкой поработают некоторое время.', 'The containers have a CPU request, but the HPA has not received metrics yet: they appear once the pods with the new setting have run for a while.') },
+          ],
+        },
       },
     },
     { id: 'k8s.place.e10', level: 'experienced', key: false, concepts: ['k8s.rbac'], kind: 'quiz', item: pick('k8s.q.acc.binding', 'k8s.place.q.rbac') },
