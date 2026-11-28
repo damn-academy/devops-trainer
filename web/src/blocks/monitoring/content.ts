@@ -641,6 +641,10 @@ const incidentLesson: Lesson = {
 
 export const lessons: Lesson[] = [seriesLesson, promqlLesson, histLesson, alertsLesson, incidentLesson];
 
+/** Result lines of the last `promtool query instant` in the terminal. */
+const promLines = (f: Facts) => ((f.term.main ?? []).at(-1)?.out ?? '').split('\n').filter((l) => /^\S*\{[^}]*\} => /.test(l));
+const oneTotal = (f: Facts) => { const ls = promLines(f); return ls.length === 1 && ls[0].startsWith('{} => '); };
+
 const placement: PlacementTask[] = [
   { id: 'monitoring.place.series', level: 'intermediate', key: true, concepts: ['obs.series'], kind: 'quiz', item: { ...(quiz.find((q) => q.id === 'obs.q.series') as QuizItem), id: 'monitoring.place.q.series' } },
   { id: 'monitoring.place.rate', level: 'intermediate', key: true, concepts: ['obs.rate'], kind: 'quiz', item: { ...(quiz.find((q) => q.id === 'obs.q.rate-order') as QuizItem), id: 'monitoring.place.q.rate' } },
@@ -651,7 +655,14 @@ const placement: PlacementTask[] = [
     concepts: ['obs.aggregation'],
     kind: 'task',
     setup: { cwd: '~/mon', ext: { prom: { incident: 'none' } } },
-    task: { id: 'p1', prompt: bi('Командой `promtool query instant http://localhost:9090` выведите, сколько запросов в секунду получает api на каждом маршруте.', 'With `promtool query instant http://localhost:9090` print how many requests per second api gets on each route.'), check: { stdout: /^\{route="\/[^"]*"\} => [\d.]+ @[\s\S]*\{route=[\s\S]*\{route=[\s\S]*\{route=/ } },
+    task: { id: 'p1', prompt: bi('Командой `promtool query instant http://localhost:9090` выведите, сколько запросов в секунду получает api на каждом маршруте.', 'With `promtool query instant http://localhost:9090` print how many requests per second api gets on each route.'), check: {
+      stdout: /^\{route="\/[^"]*"\} => [\d.]+ @[\s\S]*\{route=[\s\S]*\{route=[\s\S]*\{route=/,
+      fail: [
+        { if: (f) => !promLines(f).length, say: bi('Последний запрос не вернул ни одной строки. Посмотрите, какие метки и значения есть у ряда `http_requests_total`, и сравните их с фильтром запроса.', 'The last query returned no lines. Look at which labels and values the `http_requests_total` series has and compare them with the query’s filter.') },
+        { if: oneTotal, say: bi('Запрос сложил все маршруты в одно число, а нужно отдельное значение для каждого маршрута.', 'The query added all routes into one number, and a separate value is needed for each route.') },
+        { if: (f) => promLines(f).some((l) => /[{,]\s*(instance|method|code|job)=/.test(l)), say: bi('Запрос вернул по строке на каждый набор меток, то есть на каждый экземпляр, метод и код ответа, а значения не сложены по маршрутам.', 'The query returned a line for every set of labels, that is for every instance, method and status code, and the values are not added up by route.') },
+      ],
+    } },
   },
   {
     id: 'monitoring.place.errshare',
@@ -671,6 +682,11 @@ const placement: PlacementTask[] = [
           const vals = lines.map((l) => Number(/=> ([\d.e+-]+|NaN)/.exec(l)?.[1] ?? NaN));
           return lines.length === 4 && routes.size === 4 && vals.every((v) => v >= 0 && v <= 1) && vals.some((v) => v > 0.02);
         },
+        fail: [
+          { if: (f) => !promLines(f).length, say: bi('Последний запрос не вернул ни одной строки. Так бывает, когда условие на код ответа не находит ни одного ответа 5xx или когда метки слева и справа от знака деления не совпадают.', 'The last query returned no lines. That happens when the status code condition finds no 5xx answers, or when the labels on the left and on the right of the division do not match.') },
+          { if: oneTotal, say: bi('Запрос вернул одно число на весь сервис, а нужна доля ошибок отдельно для каждого маршрута.', 'The query returned one number for the whole service, and the error share is needed separately for each route.') },
+          { if: (f) => promLines(f).some((l) => Number(/=> ([\d.e+-]+)/.exec(l)?.[1] ?? 0) > 1), say: bi('Значения больше единицы, значит, это не доля, а число запросов в секунду: результат не поделён на все запросы маршрута.', 'The values are above one, so this is not a share but a number of requests per second: the result is not divided by all requests of the route.') },
+        ],
       },
     },
   },
