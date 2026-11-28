@@ -142,6 +142,40 @@ describe('placement tasks of the networks block are solvable', () => {
   }
 });
 
+describe('placement tasks of the networks block name what is wrong', () => {
+  const block = registry.blocks.get('networks')!;
+  const say = async (id: string, lines: string[]) => {
+    const p = block.placement.find((x) => x.id === id)!;
+    if (p.kind !== 'task') throw new Error(`${id} is not a task`);
+    const m = await createSimMachine(p.setup);
+    for (const l of lines) await m.exec(l);
+    const r = evaluateCheck(p.task.check, await m.facts());
+    expect(r.pass).toBe(false);
+    return r.say?.ru ?? '';
+  };
+  it('net.place.gw', async () => {
+    expect(await say('net.place.gw', [])).toContain('по-прежнему нет пути');
+    expect(await say('net.place.gw', ['ip route add default via 10.0.1.20'])).toContain('не принадлежит маршрутизатору');
+  });
+  it('net.place.resolv', async () => {
+    expect(await say('net.place.resolv', ['echo "198.51.100.20 shop.example" >> /etc/hosts'])).toContain('в `/etc/hosts`');
+    expect(await say('net.place.resolv', ['echo "search home.lan" >> /etc/resolv.conf'])).toContain('по-прежнему указан сервер 192.168.1.54');
+    expect(await say('net.place.resolv', ['echo "nameserver 192.168.1.11" > /etc/resolv.conf'])).toContain('Сравните строку nameserver');
+  });
+  it('net.place.dnat', async () => {
+    const masq = 'iptables -t nat -A POSTROUTING -s 10.0.2.0/24 -o eth1 -j MASQUERADE';
+    const dnat = 'iptables -t nat -A PREROUTING -i eth1 -p tcp --dport 80 -j DNAT --to-destination 10.0.2.20:8080';
+    expect(await say('net.place.dnat', [masq, dnat])).toContain('ip_forward');
+    expect(await say('net.place.dnat', ['sysctl -w net.ipv4.ip_forward=1', dnat])).toContain('подменяет адрес отправителя');
+    expect(await say('net.place.dnat', ['sysctl -w net.ipv4.ip_forward=1', masq])).toContain('PREROUTING');
+  });
+  it('net.place.dig', async () => {
+    expect(await say('net.place.dig', ['dig +short shop.example'])).toContain('только адрес');
+    expect(await say('net.place.dig', ['dig shop.example'])).toContain('служебные строки');
+    expect(await say('net.place.dig', ['dig +noall +answer example.org'])).toContain('не напечатала ответ');
+  });
+});
+
 describe('a predict-output item takes its reference from the simulator', () => {
   it('net.q.env.dstmac: the frame to another network is addressed to the gateway', async () => {
     const q = registry.quiz.get('net.q.env.dstmac') as PredictOutputItem;
