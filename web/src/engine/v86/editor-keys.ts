@@ -5,6 +5,7 @@
 import { bi, type Bi } from '../../core/i18n';
 import type { Task } from '../../core/types';
 import { EDITOR_SCOPES, type EditorArea, type EditorFacts, type EditorKind } from './editor-facts';
+import type { EditorProbeSpec } from './editor-probes';
 
 export interface PanelKey {
   /** What the button says: the key in the editors' own notation. */
@@ -104,6 +105,53 @@ function short(s: string): string {
   return one.length > 24 ? one.slice(0, 23) + '…' : one;
 }
 
+/** How to leave the editor in front, shown under the terminal at every step (no hint level hides it). */
+export function exitHint(active: EditorKind | null, editors: readonly EditorKind[]): Bi {
+  const vim = bi('Выйти из Vim без сохранения: Esc, затем `:q!` и Enter; с сохранением: `:wq`.', 'Leave Vim without saving: Esc, then `:q!` and Enter; with saving: `:wq`.');
+  const nvim = bi('Выйти из Neovim без сохранения: Esc, затем `:q!` и Enter; с сохранением: `:wq`.', 'Leave Neovim without saving: Esc, then `:q!` and Enter; with saving: `:wq`.');
+  const emacs = bi('Выйти из Emacs: `C-x C-c`; на вопрос о сохранении ответьте `y` или `n`. Отменить начатую команду: `C-g`.', 'Leave Emacs: `C-x C-c`, then answer `y` or `n` to the question about saving. Cancel a command in progress: `C-g`.');
+  if (active === 'vim') return vim;
+  if (active === 'nvim') return nvim;
+  if (active === 'emacs') return emacs;
+  const parts = [...new Set(editors)].map((e) => (e === 'emacs' ? emacs : e === 'nvim' ? nvim : vim));
+  return bi(parts.map((x) => x.ru).join(' '), parts.map((x) => x.en).join(' '));
+}
+
+/** A letter outside ASCII: what a Russian (or another non-Latin) layout sends instead of a command key. */
+const NON_LATIN = /[^\x00-\x7f]/u;
+
+/**
+ * Emacs takes non-Latin letters as text, so only chords give a wrong layout
+ * away: Meta (ESC) or the C-x and C-c prefixes followed by a non-Latin letter
+ * (`M-ч` for `M-x`, `C-x л` for `C-x k`). `prev` is the last character of the
+ * previous input chunk. Returns the chord, or null.
+ */
+export function nonLatinChord(prev: string, data: string): string | null {
+  const s = [...(prev + data)];
+  for (let i = 1; i < s.length; i++) {
+    if (!NON_LATIN.test(s[i]) || !/\p{L}/u.test(s[i])) continue;
+    const before = s[i - 1];
+    if (before === '\x1b') return `M-${s[i]}`;
+    if (before === '\x18') return `C-x ${s[i]}`;
+    if (before === '\x03') return `C-c ${s[i]}`;
+  }
+  return null;
+}
+
+/** The gentle notice about the layout. */
+export function nonLatinNotice(kind: EditorKind, key: string): Bi {
+  if (kind === 'emacs')
+    return bi(
+      `Похоже, включена русская или другая нелатинская раскладка: Emacs получил \`${key}\`, а сочетания клавиш в нём набираются латинскими буквами. Переключите раскладку на английскую и повторите сочетание.`,
+      `It looks like a Russian or another non-Latin layout is on: Emacs received \`${key}\`, while its key bindings use Latin letters. Switch the layout to English and repeat the keys.`,
+    );
+  const name = kind === 'nvim' ? 'Neovim' : 'Vim';
+  return bi(
+    `Похоже, включена русская или другая нелатинская раскладка: ${name} получил \`${key}\` в нормальном режиме, а команды в нём набираются латинскими буквами. Переключите раскладку на английскую. Текст на русском можно набирать в режиме вставки.`,
+    `It looks like a Russian or another non-Latin layout is on: ${name} received \`${key}\` in Normal mode, while its commands use Latin letters. Switch the layout to English. Russian text can be typed in Insert mode.`,
+  );
+}
+
 export interface KeyboardLockSupport {
   fullscreen: boolean;
   lock: boolean;
@@ -133,6 +181,8 @@ export interface EditorLabProps {
   memoryMB?: number;
   autostart?: boolean;
   rows?: number;
+  /** Behaviour probes (editor-probes.ts): a goal reads `probe['id']`. */
+  probes?: EditorProbeSpec[];
 }
 
 /** Predicates of a task, strings only. */
@@ -140,7 +190,25 @@ export function predicates(task: Task): string[] {
   return [task.check.when, ...(task.check.fail ?? []).map((f) => f.if)].filter((x): x is string => typeof x === 'string');
 }
 
-/** A predicate that reads only the editor area can skip the machine's general facts (seconds in emulation). */
+/** Scopes of the string predicates of a task, or null when a check is a function or reads the output. */
+function scopesOfTask(task: Task): string[] | null {
+  const all = [task.check.when, ...(task.check.fail ?? []).map((f) => f.if)].filter((x) => x !== undefined);
+  const preds = predicates(task);
+  if (preds.length !== all.length || task.check.stdout !== undefined) return null;
+  return preds.flatMap((p) => [...p.replace(/'(?:\\.|[^'])*'|"(?:\\.|[^"])*"/g, "''").matchAll(/(?:^|[\s(!&|#])(?:@start\.)?([a-z]+)(?=[.[#])/g)].map((m) => m[1]));
+}
+
+/**
+ * A goal that reads only named files, the editor area and probes can be
+ * judged on `focusedFacts()`: one service-channel round trip instead of the
+ * general facts (the process list forks per process, seconds in emulation).
+ */
+export function focusedOnly(task: Task): boolean {
+  const scopes = scopesOfTask(task);
+  return !!scopes && scopes.every((s) => s === 'files' || s === 'probe' || (EDITOR_SCOPES as readonly string[]).includes(s));
+}
+
+/** A predicate that reads only the editor area (and behaviour probes, which need only the editor's facts) can skip the machine's general facts (seconds in emulation). */
 export function editorOnly(task: Task): boolean {
   const all = [task.check.when, ...(task.check.fail ?? []).map((f) => f.if)].filter((x) => x !== undefined);
   const preds = predicates(task);
@@ -148,7 +216,59 @@ export function editorOnly(task: Task): boolean {
   return preds.every((p) => {
     const code = p.replace(/'(?:\\.|[^'])*'|"(?:\\.|[^"])*"/g, "''");
     const scopes = [...code.matchAll(/(?:^|[\s(!&|#])(?:@start\.)?([a-z]+)(?=[.[#])/g)].map((m) => m[1]);
-    return scopes.length > 0 && scopes.every((s) => (EDITOR_SCOPES as readonly string[]).includes(s));
+    return scopes.length > 0 && scopes.every((s) => s === 'probe' || (EDITOR_SCOPES as readonly string[]).includes(s));
   });
 }
 
+// ── what the tutor sees while an editor is open ───────────────────────────
+
+const cutLine = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+
+/**
+ * The compact state of the editor in front for the tutor: mode, buffer,
+ * cursor, a few lines around it, registers or the kill ring head, the last
+ * error message. Bounded to about 1.5 KB.
+ */
+export function mentorEditorState(area: EditorArea | null): Record<string, unknown> | null {
+  const kind = area?.editor.active;
+  if (!area || !kind) return null;
+  const f = area[kind];
+  if (!f.instrumented || f.source === 'none') return { editor: kind, instrumented: false };
+  const buf = (f.buf ?? {}) as Record<string, unknown>;
+  const text = typeof buf.text === 'string' ? buf.text.split('\n') : [];
+  const cursor = kind === 'emacs' ? { line: Number(buf.line) || 1, col: Number(buf.column) || 0 } : { line: Number((f.cursor as { lnum?: number })?.lnum) || 1, col: Number((f.cursor as { col?: number })?.col) || 1 };
+  const from = Math.max(0, cursor.line - 6);
+  const around = text.slice(from, cursor.line + 5).map((l, i) => `${from + i + 1}${from + i + 1 === cursor.line ? '>' : ':'} ${cutLine(l, 120)}`);
+  const out: Record<string, unknown> = {
+    editor: kind,
+    buffer: buf.file || buf.name || '',
+    modified: buf.modified === true,
+    cursor,
+    around,
+  };
+  if (kind === 'emacs') {
+    out.major = f.major;
+    out.killhead = typeof f.killhead === 'string' ? cutLine(f.killhead, 120) : null;
+    out.minibuffer = f.minibuffer;
+    if (typeof f.message === 'string') out.message = cutLine(f.message, 200);
+  } else {
+    out.mode = f.mode;
+    if (f.recording) out.recording = f.recording;
+    const reg = (f.reg ?? {}) as Record<string, string>;
+    const regs: Record<string, string> = {};
+    for (const r of ['"', '0', '.', '/', ...'abcdefghijklmnopqrstuvwxyz']) if (reg[r]) regs[r] = cutLine(reg[r], 60);
+    out.registers = regs;
+    if (typeof f.errmsg === 'string' && f.errmsg) out.error = cutLine(f.errmsg, 200);
+  }
+  return out;
+}
+
+/** The tutor's terminal context while an editor is open: the rendered screen, then the state line. */
+export function mentorEditorContext(screen: string[], area: EditorArea | null): string[] | null {
+  const state = mentorEditorState(area);
+  if (!state) return null;
+  const rows = screen.map((l) => cutLine(l.replace(/\s+$/, ''), 160));
+  while (rows.length && !rows[rows.length - 1]) rows.pop();
+  const json = JSON.stringify(state);
+  return ['[editor screen]', ...rows.slice(-40), '[editor state]', json.length > 1600 ? json.slice(0, 1599) + '…' : json];
+}

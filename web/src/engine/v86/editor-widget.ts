@@ -27,9 +27,11 @@ import { formatMB, labDownloadBytes, loadLabManifest } from './assets';
 import { shouldAutostart } from './component';
 import type { ConsoleHandle } from './console';
 import { editorScopesOf, type EditorArea, type EditorKind } from './editor-facts';
-import { editorOnly, isMac, keyboardLockSupport, PANEL_KEYS, panelsFor, predicates, statusLine, type EditorLabProps } from './editor-keys';
+import { registerTerminalContext } from '../ai/context';
+import { editorOnly, exitHint, focusedOnly, mentorEditorContext, isMac, keyboardLockSupport, nonLatinChord, nonLatinNotice, PANEL_KEYS, panelsFor, predicates, statusLine, type EditorLabProps } from './editor-keys';
 
 export type { EditorLabProps };
+import { parseProbe, probeKey, probeScript, probesNamed, type ProbeResult } from './editor-probes';
 import type { BootPhase, V86Machine } from './machine';
 import { PROFILES } from './profiles';
 import './v86.css';
@@ -71,7 +73,7 @@ const T = {
   meta: bi('Option работает как Meta', 'Option acts as Meta'),
   metaWhy: bi('Нужно для команд Emacs вроде `M-x`. Пока переключатель включён, символы, которые набираются с Option, не вводятся.', 'Needed for Emacs commands like `M-x`. While it is on, characters typed with Option are not entered.'),
   leave: bi('Редактор ещё открыт, и несохранённые изменения пропадут.', 'An editor is still open; unsaved changes will be lost.'),
-  exitHow: bi('Выйти из Vim: Esc, затем `:q!` и Enter. Выйти из Emacs: `C-x C-c`.', 'To leave Vim: Esc, then `:q!` and Enter. To leave Emacs: `C-x C-c`.'),
+  gotIt: bi('Понятно', 'Got it'),
 };
 
 const sec = (ms: number) => (ms / 1000).toFixed(1).replace('.', t(bi(',', '.')));
@@ -109,12 +111,16 @@ export function mountEditorLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx)
   const panel = h('div.ed-keys', { role: 'toolbar', 'aria-label': t(T.keys) });
   const mode = h('div.ed-mode.small', { 'aria-live': 'polite' });
   const honest = h('p.ed-honest.small.muted');
+  const exitLine = h('p.ed-exit.small');
+  const layoutText = h('span');
+  const layoutBtn = h('button.btn.ghost.small', { type: 'button' }, t(T.gotIt));
+  const layoutNote = h('p.ed-layout.small', { role: 'status', hidden: true }, icon('warn'), layoutText, layoutBtn);
   const lockLine = h('p.ed-lock.small.muted', {}, support.lock ? '' : t(T.noLock));
   const termBox = h('div.lab-term-box.v86-term.ed-term');
-  const shell = h('div.ed-shell', {}, panel, termBox, mode);
+  const shell = h('div.ed-shell', {}, panel, layoutNote, termBox, mode, exitLine);
   const goals = h('ol.lab-goals');
   const checkLine = h('div.lab-status', { 'aria-live': 'polite' });
-  const left = h('div.lab-left', {}, props.intro ? prose(props.intro) : null, tasks.length ? h('h4.lab-h', {}, t(T.goals)) : null, tasks.length ? goals : null, checkLine, prose(T.exitHow, 'small muted'));
+  const left = h('div.lab-left', {}, props.intro ? prose(props.intro) : null, tasks.length ? h('h4.lab-h', {}, t(T.goals)) : null, tasks.length ? goals : null, checkLine);
   const right = h('div.lab-right', {}, h('div.lab-bar', {}, h('span.lab-env.v86-env', {}, icon('bolt'), t(T.env), bootLine), h('span.rl-actions', {}, checkBtn, fullBtn, resetBtn)), metaRow, shell, honest, lockLine, status);
   clear(root);
   root.append(h('div.lab.v86-lab.ed-lab', {}, left, right));
@@ -138,7 +144,48 @@ export function mountEditorLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx)
   };
   drawPanel(null);
 
+  // The layout notice: shown when a non-Latin letter arrives where commands are expected; it fades out on its own.
+  let layoutTimer = 0;
+  const showLayout = (text: Bi) => {
+    clear(layoutText);
+    layoutText.append(...renderInline(t(text)));
+    layoutNote.hidden = false;
+    clearTimeout(layoutTimer);
+    layoutTimer = window.setTimeout(() => (layoutNote.hidden = true), 15000);
+  };
+  layoutBtn.addEventListener('click', () => {
+    layoutNote.hidden = true;
+    con?.focus();
+  });
+  /** Non-Latin letters each Vim or Neovim process has reported (its agent counts them in Normal and Visual mode). */
+  const layoutSeen = new Map<string, number>();
+  const checkLayout = (area: EditorArea | null) => {
+    for (const kind of ['vim', 'nvim'] as const) {
+      const f = area?.[kind];
+      const n = f?.nonlatin as { count?: number; last?: string } | undefined;
+      if (!f?.running || !n?.count) continue;
+      const id = `${kind}:${f.pid}`;
+      if (n.count > (layoutSeen.get(id) ?? 0)) showLayout(nonLatinNotice(kind, n.last ?? ''));
+      layoutSeen.set(id, n.count);
+    }
+  };
+  // The tutor: while an editor is open it sees the rendered screen and the editor state, not the command tail.
+  const unregisterTutor = registerTerminalContext(() => {
+    if (!con || !lastArea?.editor.active) return null;
+    const b = con.terminal.buffer.active;
+    const screen = Array.from({ length: con.terminal.rows }, (_, i) => b.getLine(b.viewportY + i)?.translateToString(true) ?? '');
+    return mentorEditorContext(screen, lastArea);
+  });
+
+  const drawExit = (active: EditorKind | null) => {
+    clear(exitLine);
+    exitLine.append(...renderInline(t(exitHint(active, editors))));
+  };
+  drawExit(null);
+
   const drawMode = (area: EditorArea | null) => {
+    checkLayout(area);
+    drawExit(area?.editor.active ?? null);
     lastArea = area;
     const s = statusLine(area);
     mode.textContent = s ? t(s.text) : '';
@@ -203,14 +250,41 @@ export function mountEditorLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx)
     }
   };
 
-  /** Facts for the open goals: the editor area alone when that is all they read. */
+  /**
+   * Facts for the open goals, as cheap as they allow: the editor area alone
+   * when that is all they read; named files and the editor area in one round
+   * trip when they read files too; the general facts otherwise.
+   */
   const factsFor = async (m: V86Machine, open: Task[], light: boolean): Promise<Facts> => {
     if (light && lastFull) {
       const area = await m.editorFacts();
       return { ...lastFull, ...area, env: { ...lastFull.env, at: new Date().toISOString() } } as Facts;
     }
+    if (open.length && open.every(focusedOnly)) return m.focusedFacts();
     lastFull = await m.facts(open.length ? undefined : ['editor']);
     return lastFull;
+  };
+
+  // Behaviour probes: run once per macro (or config) and input, then served from the cache.
+  const probeCache = new Map<string, ProbeResult>();
+  const withProbes = async (m: V86Machine, open: Task[], facts: Facts): Promise<Facts> => {
+    const named = new Set(open.flatMap((x) => probesNamed(predicates(x))));
+    const specs = (props.probes ?? []).filter((p) => named.has(p.id));
+    if (!specs.length) return facts;
+    const probe: Record<string, ProbeResult> = {};
+    for (const spec of specs) {
+      const k = probeKey(spec, facts);
+      const script = k ? probeScript(spec, facts) : null;
+      if (!k || !script) continue;
+      let r = probeCache.get(k);
+      if (!r) {
+        const t0 = performance.now();
+        r = { ...parseProbe((await m.exec(script)).out), ms: Math.round(performance.now() - t0) };
+        probeCache.set(k, r);
+      }
+      probe[spec.id] = r;
+    }
+    return { ...facts, probe } as Facts;
   };
 
   const check = async (light = false) => {
@@ -220,7 +294,7 @@ export function mountEditorLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx)
     checking = true;
     try {
       const open = tasks.filter((x) => !passed.has(x.id));
-      const facts = await factsFor(m, open, light && open.every(editorOnly));
+      const facts = await withProbes(m, open, await factsFor(m, open, light && open.every(editorOnly)));
       drawMode(facts as unknown as EditorArea);
       let changed = false;
       let say: string | null = null;
@@ -242,7 +316,7 @@ export function mountEditorLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx)
           ctx?.complete();
         }
       }
-      root.dispatchEvent(new CustomEvent('dt:editor-check', { detail: { passed: [...passed], area: lastArea && { editor: lastArea.editor } } }));
+      root.dispatchEvent(new CustomEvent('dt:editor-check', { detail: { passed: [...passed], area: lastArea && { editor: lastArea.editor }, probe: (facts as { probe?: unknown }).probe } }));
     } catch {
       /* the machine went away mid-check: the next event checks again */
     } finally {
@@ -277,6 +351,15 @@ export function mountEditorLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx)
     if (!tasks.some((x) => editorScopesOf(predicates(x)).length)) m.watchPredicates(['editor.active']);
     m.onPhase(showPhase);
     con = await mountConsole(termBox, m, { rows: props.rows ?? 20, macOptionIsMeta: metaBox.checked });
+    // Emacs takes non-Latin letters as text: only chords (M-, C-x, C-c + a non-Latin letter) give the layout away.
+    let tail = '';
+    con.terminal.onData((d) => {
+      if (lastArea?.editor.active === 'emacs') {
+        const chord = nonLatinChord(tail, d);
+        if (chord) showLayout(nonLatinNotice('emacs', chord));
+      }
+      tail = d.slice(-1);
+    });
     m.on((ev) => {
       if (ev.t === 'cmd.done') schedule(150);
       else if (ev.t === 'editor.change') schedule(50, true);
@@ -330,6 +413,8 @@ export function mountEditorLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx)
     dispose() {
       disposed = true;
       clearTimeout(checkTimer);
+      clearTimeout(layoutTimer);
+      unregisterTutor();
       window.removeEventListener('beforeunload', onBeforeUnload);
       document.removeEventListener('fullscreenchange', onFullscreen);
       con?.dispose();

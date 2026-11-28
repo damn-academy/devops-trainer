@@ -105,6 +105,13 @@ try {
     const changeLatency = await waitEvent(since);
     await keys(':w\r', 800);
     step('vim.word', { changeEventMs: changeLatency, ...(await judge('vim-word')) });
+    // The same goal on focused facts: named files and the editor area in one round trip.
+    {
+      const fs = performance.now();
+      const f = await m.focusedFacts();
+      const r = evaluateCheck(EDITOR_DEMO_TASKS.find((t) => t.id === 'vim-word').check, f);
+      step('vim.word.focused', { pass: r.pass, factsMs: Math.round(performance.now() - fs) });
+    }
     raw.vimSaved = (await m.exec(editorStateScript())).out;
 
     // (b) Vim: a macro into register a.
@@ -116,6 +123,15 @@ try {
     await waitArea((a) => (a.vim.buf?.text ?? '').split(';').length > 4, 10000).catch(() => null);
     step('vim.macro', await judge('vim-macro'));
     raw.vimMacro = (await m.exec(editorStateScript())).out;
+    // A behaviour probe: the macro of register a on a hidden file, in a fresh batch Vim.
+    {
+      const { probeScript, parseProbe } = await import('/src/engine/v86/editor-probes.ts');
+      const spec = { id: 'macro-a', editor: 'vim', input: 'one\ntwo\nthree\nfour\nfive\n', run: { macro: 'a' } };
+      const facts = await m.facts();
+      const ps = performance.now();
+      const r = parseProbe((await m.exec(probeScript(spec, facts))).out);
+      step('vim.probe', { ms: Math.round(performance.now() - ps), ok: r.ok, text: r.text, error: r.error });
+    }
     await keys(':qa!\r', 1500);
     // Honesty: Vim without plugins.
     await keys('vim -u NONE /srv/train/app.conf\r', 0);
