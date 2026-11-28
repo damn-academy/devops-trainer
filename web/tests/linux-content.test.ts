@@ -314,6 +314,22 @@ describe('linux placement and exam', () => {
     expect(evaluateCheck(p.task.check, await m.facts()).pass).toBe(true);
   });
 
+  it('the intermediate cd task names a missed level and a missing path', async () => {
+    const p = registry.blocks.get('linux')!.placement.find((x) => x.id === 'linux.place.cd')!;
+    if (p.kind !== 'task') throw new Error('expected a task');
+    const m = await createSimMachine(p.setup);
+    await sh(m, 'cd ..', 'pwd');
+    let r = evaluateCheck(p.task.check, await m.facts());
+    expect(r.pass).toBe(false);
+    expect(r.say?.ru).toContain('только на один уровень');
+    await sh(m, 'cd ..');
+    r = evaluateCheck(p.task.check, await m.facts());
+    expect(r.pass).toBe(false);
+    expect(r.say?.ru).toContain('не напечатала его путь');
+    await sh(m, 'pwd');
+    expect(evaluateCheck(p.task.check, await m.facts()).pass).toBe(true);
+  });
+
   it('the exam tasks are solvable', async () => {
     const ex = registry.exams.get('linux.exam.service')!;
     const t = (id: string) => ex.tasks.find((x) => x.id === id)!;
