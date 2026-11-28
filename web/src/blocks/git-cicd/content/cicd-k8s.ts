@@ -441,7 +441,14 @@ const placement: PlacementTask[] = [
     task: {
       id: 'p1',
       prompt: bi('Пайплайн main зелёный, а версия на тестовом стенде не меняется уже неделю. Добейтесь, чтобы пайплайн выкладывал в Deployment `web` образ своего коммита.', 'The main pipeline is green, yet the version on staging has not changed for a week. Make the pipeline deploy the image of its own commit into the Deployment `web`.'),
-      check: { when: (f) => deployOk(f) && !!tipImage(f) && web(f)?.image === tipImage(f) },
+      check: {
+        when: (f) => deployOk(f) && !!tipImage(f) && web(f)?.image === tipImage(f),
+        fail: [
+          { if: (f) => (web(f)?.image ?? '').endsWith(':latest'), say: bi('В Deployment `web` по-прежнему записан образ с тегом `:latest`, а повторный apply того же манифеста ничего в кластере не меняет, даже если образ под этим тегом уже другой.', 'The Deployment `web` still has the image with the `:latest` tag, and applying the same manifest again changes nothing in the cluster, even when the image behind that tag is already different.') },
+          { if: (f) => !!web(f)?.image && !!tipImage(f) && web(f)?.image !== tipImage(f), say: bi('В Deployment `web` записан образ не с тем тегом, с которым пайплайн собрал последний коммит main. Сравните тег в джобе сборки с тегом в джобе выкладки.', 'The Deployment `web` has an image with another tag than the one the pipeline built for the last commit of main. Compare the tag in the build job with the tag in the deploy job.') },
+          { if: (f) => !deployOk(f), say: bi('Джоба `deploy_staging` в последнем пайплайне ветки main не завершилась успешно, или пайплайна с вашей правкой ещё нет. Посмотрите `glab ci status` и журнал джобы выкладки.', 'The `deploy_staging` job in the last main pipeline did not succeed, or there is no pipeline with your change yet. Look at `glab ci status` and the deploy job’s log.') },
+        ],
+      },
     },
   },
   { id: 'cicd-k8s.place.models', level: 'experienced', key: false, concepts: ['cicd.gitops-pull'], kind: 'quiz', item: { ...(quiz.find((q) => q.id === 'cicd-k8s.q.models-push') as QuizItem), id: 'cicd-k8s.place.q.models' } },
@@ -460,6 +467,11 @@ const placement: PlacementTask[] = [
           const img = web(f)?.image ?? '';
           return (mainTip(f)?.files.Dockerfile ?? '').includes('trainer/web:2.0') && jobOf(f, 'deploy_staging', { ref: 'main' })?.status === 'failed' && /:[0-9a-f]{8}$/.test(img) && img !== tipImage(f);
         },
+        fail: [
+          { if: (f) => !(mainTip(f)?.files.Dockerfile ?? '').includes('trainer/web:2.0'), say: bi('В ветке main на сервере Dockerfile по-прежнему собирает сайт на старом базовом образе: замена на `trainer/web:2.0` не записана коммитом или не отправлена.', 'In main on the server the Dockerfile still builds the site on the old base image: the change to `trainer/web:2.0` is not committed or not pushed.') },
+          { if: (f) => deployOk(f), say: bi('Пайплайн коммита с `trainer/web:2.0` по-прежнему зелёный, хотя поды новой версии аварийно завершаются при старте: джоба выкладки заканчивается, не дождавшись, чем кончится выкладка.', 'The pipeline of the commit with `trainer/web:2.0` is still green, although the pods of the new version crash on start: the deploy job ends without waiting for the outcome of the rollout.') },
+          { if: (f) => jobOf(f, 'deploy_staging', { ref: 'main' })?.status === 'failed' && web(f)?.image === tipImage(f), say: bi('Пайплайн красный, как и нужно, но на тестовом стенде осталась сломанная версия: стенд сам не вернулся к прежнему образу.', 'The pipeline is red, as it should be, but the broken version stayed on staging: staging did not return to the previous image by itself.') },
+        ],
       },
     },
   },

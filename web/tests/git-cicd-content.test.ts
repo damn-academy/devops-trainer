@@ -369,4 +369,28 @@ describe('CI/CD placement tasks name what is wrong', () => {
     expect(await say(await run(base(false, true)), 'cicd', 'cicd.place.mr')).toContain('дождалась конца медленного');
     expect(await passes(await run(base(true, true)), task('cicd', 'cicd.place.mr').task)).toBe(true);
   });
+
+  it('cicd-k8s.place.tag', async () => {
+    const { A7_GOOD_CI } = await import('../src/blocks/git-cicd/content/cicd-k8s');
+    const run = async (ci?: string) => {
+      const m = await machine(task('cicd-k8s', 'cicd-k8s.place.tag').setup);
+      if (ci) write(m, `${SITE}/.gitlab-ci.yml`, ci);
+      await sh(m, 'git commit --allow-empty -am deploy', 'git push');
+      return m;
+    };
+    expect(await say(await run(), 'cicd-k8s', 'cicd-k8s.place.tag')).toContain('тегом `:latest`');
+    const noWait = A7_GOOD_CI.replace('    - kubectl rollout status deployment/web --timeout=120s\n', '').replace(/\nrollback_staging:[\s\S]*$/, '\n').replace('stages: [build, deploy, rollback]', 'stages: [build, deploy]');
+    expect(await say(await run(noWait.replace('web=$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA', 'web=$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA')), 'cicd-k8s', 'cicd-k8s.place.tag')).toContain('не с тем тегом');
+    expect(await passes(await run(A7_GOOD_CI), task('cicd-k8s', 'cicd-k8s.place.tag').task)).toBe(true);
+  });
+
+  it('cicd-k8s.place.wait', async () => {
+    const t = task('cicd-k8s', 'cicd-k8s.place.wait');
+    const m = await machine(t.setup);
+    await sh(m, 'git commit --allow-empty -m first', 'git push');
+    expect(await say(m, 'cicd-k8s', 'cicd-k8s.place.wait')).toContain('старом базовом образе');
+    write(m, `${SITE}/Dockerfile`, 'FROM trainer/web:2.0\nCOPY src/ /usr/share/web/\n');
+    await sh(m, 'git commit -am base', 'git push');
+    expect(await say(m, 'cicd-k8s', 'cicd-k8s.place.wait')).toContain('по-прежнему зелёный');
+  });
 });
