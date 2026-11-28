@@ -16,6 +16,10 @@ const T = {
     'Наставник работает на вашей собственной нейросети. Запросы идут прямо из этого браузера к провайдеру, которого вы выберете; сервер курса не видит ни ключа, ни вопросов. Весь курс обычно стоит меньше доллара.',
     'The tutor runs on your own AI. Requests go straight from this browser to the provider you choose; the course server sees neither the key nor the questions. The whole course usually costs less than a dollar.',
   ),
+  subscription: bi(
+    'Этот раздел нужен не всем. Если у вас подписка на ChatGPT, Claude или другой чат, например за 20 долларов в месяц, подключать здесь ничего не надо: подписка открывает только сам чат. В уроке нажмите «Спросить нейросеть», и курс соберёт готовый запрос с заданием и вашей попыткой, а вы вставите его в свой чат.\n\nКлюч API нужен, только если вы хотите, чтобы наставник отвечал прямо на странице урока. API — это способ, которым программа, в данном случае этот курс, обращается к нейросети без чата. Ключ выдаёт тот же провайдер в отдельном разделе для разработчиков, и платят за него отдельно от подписки, по числу запросов.',
+    'Not everyone needs this section. If you have a subscription to ChatGPT, Claude or another chat, for example for 20 dollars a month, there is nothing to connect here: a subscription only opens the chat itself. In a lesson press “Ask the AI”, and the course builds a ready prompt with the task and your attempt for you to paste into your chat.\n\nAn API key is needed only if you want the tutor to answer right on the lesson page. An API is the way a program, here this course, talks to an AI without a chat. The same provider issues the key in a separate section for developers, and it is paid separately from the subscription, by the number of requests.',
+  ),
   provider: bi('Провайдер', 'Provider'),
   where: bi('Где взять ключ', 'Where to get a key'),
   install: bi('Скачать', 'Download'),
@@ -162,6 +166,7 @@ export function mountAiSettings(el: HTMLElement): Mounted {
 
     el.append(
       prose(T.intro),
+      prose(T.subscription),
       h('h3.ai-h', {}, t(T.provider)),
       cards,
       extra,
