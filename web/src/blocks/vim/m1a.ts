@@ -27,7 +27,7 @@ export const GRAMMAR_TASKS: Task[] = [
     chips: `vim ${GRAMMAR}`,
     hints: {
       H1: bi('Курсор ставится на начало образа, а оператор `c` с движением до конца СЛОВА, то есть до пробела, заменяет образ целиком.', 'Put the cursor at the start of the image; the `c` operator with a motion to the end of the WORD, that is, up to a space, changes the whole image.'),
-      H2: bi('Команда целиком: `cW`, затем `nginx:1.29` и Esc.', 'The whole command: `cW`, then `nginx:1.29` and Esc.'),
+      H2: bi('Целиком команда выглядит так: `cW`, затем `nginx:1.29` и Esc.', 'The whole command: `cW`, then `nginx:1.29` and Esc.'),
     },
     check: {
       when: line(GRAMMAR, 'image: nginx:1.29'),
@@ -104,7 +104,7 @@ const grammar: Lesson = {
       step: 'explain',
       title: bi('Оператор говорит, что сделать, а движение говорит, с чем', 'The operator says what to do, the motion says to what'),
       body: bi(
-        'Большая часть команд правки в нормальном режиме устроена как короткое предложение. Сначала вы набираете [[vim.operator|оператор]], то есть глагол: что сделать с текстом. Операторов немного, и каждый из них обозначается одной или двумя клавишами:\n\n- `d` удаляет;\n- `c` удаляет и сразу переводит в режим вставки, то есть заменяет;\n- `y` копирует, в терминах Vim «вытягивает» (yank);\n- `>` и `<` сдвигают строки вправо и влево на ширину отступа;\n- `=` выравнивает отступы по правилам языка файла;\n- `gu`, `gU` и `g~` переводят текст в строчные, в заглавные и меняют регистр букв на противоположный;\n- `gq` переносит длинные строки по ширине текста.\n\nНабрав оператор, Vim ничего не делает, а ждёт, к какому куску текста его применить. Это состояние называется ожиданием оператора (operator-pending), и курсор в нём часто меняет форму. Теперь нужно назвать кусок текста, и проще всего сделать это [[vim.motion|движением]], то есть той же командой, которой вы двигаете курсор. Оператор действует на текст от курсора до того места, куда привело бы движение: `dw` удаляет до начала следующего слова, `d$` до конца строки, `y}` копирует до конца абзаца.\n\nПеред движением можно поставить число, и тогда движение повторится столько раз: `d3w` удаляет три слова. Если удвоить оператор, он подействует на всю текущую строку: `dd` удаляет строку, `yy` копирует её, `>>` сдвигает её вправо. Ошиблись — нажмите Esc посреди команды, и Vim забудет начатое.',
+        'Большая часть команд правки в нормальном режиме устроена как короткое предложение. Сначала вы набираете [[vim.operator|оператор]], то есть глагол: что сделать с текстом. Операторов немного, и каждый из них обозначается одной или двумя клавишами:\n\n- `d` удаляет;\n- `c` удаляет и сразу переводит в режим вставки, то есть заменяет;\n- `y` копирует, в терминах Vim «вытягивает» (yank);\n- `>` и `<` сдвигают строки вправо и влево на ширину отступа;\n- `=` выравнивает отступы по правилам языка файла;\n- `gu`, `gU` и `g~` переводят текст в строчные, в заглавные и меняют регистр букв на противоположный;\n- `gq` переносит длинные строки по ширине текста.\n\nКогда оператор набран, Vim ещё ничего не делает и ждёт, к какому куску текста его применить. Это состояние называется ожиданием оператора (operator-pending), и курсор в нём часто меняет форму. Теперь нужно назвать кусок текста, и проще всего сделать это [[vim.motion|движением]], то есть той же командой, которой вы двигаете курсор. Оператор действует на текст от курсора до того места, куда привело бы движение: `dw` удаляет до начала следующего слова, `d$` до конца строки, `y}` копирует до конца абзаца.\n\nПеред движением можно поставить число, и тогда движение повторится столько раз: `d3w` удаляет три слова. Если удвоить оператор, он подействует на всю текущую строку: `dd` удаляет строку, `yy` копирует её, `>>` сдвигает её вправо. Если вы ошиблись, нажмите Esc посреди команды, и Vim забудет начатое.',
         'Most editing commands in Normal mode are built like a short sentence. First you type an [[vim.operator|operator]], a verb: what to do with the text. Operators are few, each written as one or two keys:\n\n- `d` deletes;\n- `c` deletes and goes straight to Insert mode, that is, changes;\n- `y` copies, in Vim’s words “yanks”;\n- `>` and `<` shift lines right and left by one indent;\n- `=` reindents by the rules of the file’s language;\n- `gu`, `gU` and `g~` make text lowercase, uppercase and flip its case;\n- `gq` wraps long lines to the text width.\n\nAfter an operator Vim does nothing yet: it waits for the piece of text to apply it to. This state is called operator-pending, and the cursor often changes shape in it. Now you name the piece of text, and the simplest way is a [[vim.motion|motion]], the same command you move the cursor with. The operator acts on the text from the cursor to where the motion would take it: `dw` deletes to the start of the next word, `d$` to the end of the line, `y}` copies to the end of the paragraph.\n\nA number before the motion repeats it: `d3w` deletes three words. Doubling the operator makes it act on the whole current line: `dd` deletes the line, `yy` copies it, `>>` shifts it right. Made a mistake? Press Esc in the middle of a command, and Vim forgets what you started.',
       ),
     },
@@ -114,7 +114,7 @@ const grammar: Lesson = {
       step: 'explain',
       title: bi('Где для Vim кончается слово', 'Where a word ends for Vim'),
       body: bi(
-        'Движений по словам шесть, и они различаются по двум признакам: куда встаёт курсор и что считается словом. Движение `w` переходит на начало следующего слова, `e` на конец текущего или следующего, `b` назад на начало слова, а `ge` назад на конец предыдущего.\n\nСловом Vim считает непрерывную цепочку букв, цифр и знаков подчёркивания или непрерывную цепочку остальных знаков, кроме пробелов. Поэтому в строке `image: nginx:1.27-alpine` для `w` целых девять слов: `image`, двоеточие, `nginx`, ещё одно двоеточие, `1`, точка, `27`, дефис, `alpine`. Какие символы входят в слово, задаёт опция `iskeyword`, и в разных типах файлов она разная: в файлах на языке Lisp в слово входит дефис, а в обычном тексте нет.\n\nЗаглавные буквы `W`, `E`, `B` и `gE` делают то же самое, но словом считают всё, что стоит между пробелами. Справка называет такое слово СЛОВОМ (WORD), заглавными буквами. Для `W` вся запись `nginx:1.27-alpine` — одно СЛОВО, и команда `cW` заменяет её целиком. Отсюда простое правило: если текст выглядит как одно слово, но в нём есть точки, двоеточия, дефисы или косые черты, берите движение с заглавной буквой.\n\nУ команды `cw` есть одна давняя особенность. Если курсор стоит на слове, `cw` ведёт себя как `ce` и не трогает пробел после слова. Так сделано ещё в редакторе vi, и справка описывает это отдельно, в статье `:help cw`.',
+        'Движений по словам шесть, и они различаются по двум признакам: куда встаёт курсор и что считается словом. Движение `w` переходит на начало следующего слова, `e` на конец текущего или следующего, `b` назад на начало слова, а `ge` назад на конец предыдущего.\n\nСловом Vim считает непрерывную цепочку букв, цифр и знаков подчёркивания или непрерывную цепочку остальных знаков, кроме пробелов. Поэтому в строке `image: nginx:1.27-alpine` для `w` целых девять слов: `image`, двоеточие, `nginx`, ещё одно двоеточие, `1`, точка, `27`, дефис, `alpine`. Какие символы входят в слово, задаёт опция `iskeyword`, и в разных типах файлов она разная: в файлах на языке Lisp в слово входит дефис, а в обычном тексте нет.\n\nЗаглавные буквы `W`, `E`, `B` и `gE` делают то же самое, но словом считают всё, что стоит между пробелами. Справка называет такое слово СЛОВОМ (WORD), заглавными буквами. Для `W` вся запись `nginx:1.27-alpine` — одно СЛОВО, и команда `cW` заменяет её целиком. Из этого следует простое правило: если текст выглядит как одно слово, но в нём есть точки, двоеточия, дефисы или косые черты, берите движение с заглавной буквой.\n\nУ команды `cw` есть одна давняя особенность. Если курсор стоит на слове, `cw` ведёт себя как `ce` и не трогает пробел после слова. Так сделано ещё в редакторе vi, и справка описывает это отдельно, в статье `:help cw`.',
         'There are six word motions, and they differ in two ways: where the cursor lands and what counts as a word. `w` goes to the start of the next word, `e` to the end of the current or next one, `b` back to the start of a word, and `ge` back to the end of the previous one.\n\nVim takes a word to be an unbroken run of letters, digits and underscores, or an unbroken run of other characters except spaces. So in the line `image: nginx:1.27-alpine` there are nine words for `w`: `image`, a colon, `nginx`, another colon, `1`, a dot, `27`, a hyphen, `alpine`. Which characters belong to a word is set by the `iskeyword` option, and it differs between file types: in Lisp files the hyphen belongs to a word, in plain text it does not.\n\nThe capitals `W`, `E`, `B` and `gE` do the same, but take as a word everything between spaces. The help calls such a word a WORD, in capitals. For `W` the whole `nginx:1.27-alpine` is one WORD, and `cW` changes it whole. Hence a simple rule: if the text looks like one word but has dots, colons, hyphens or slashes in it, take the motion with a capital letter.\n\n`cw` has one old peculiarity. When the cursor is on a word, `cw` acts like `ce` and leaves the space after the word alone. It has been so since the vi editor, and the help describes it separately, in `:help cw`.',
       ),
     },
@@ -160,7 +160,8 @@ export const LINE_TASKS: Task[] = [
         ...fileFails(JSONF),
         { if: either((e) => `${e}.buf.file = ${lit(JSONF)} && ${e}.cursor.lnum = 3 && ${e}.cursor.col in [3, 11]`), say: bi('Курсор стоит на кавычке, но не на третьей: на строке их четыре, и нужна открывающая кавычка значения.', 'The cursor is on a quote, but not the third: the line has four, and you need the opening quote of the value.') },
         { if: either((e) => `${e}.buf.file = ${lit(JSONF)} && ${e}.cursor.lnum = 3 && ${e}.cursor.col = 18`), say: bi('Это последняя, четвёртая кавычка. Вернитесь на одну назад: `,` повторяет поиск в обратную сторону.', 'This is the last, fourth quote. Go back one: `,` repeats the search in the other direction.') },
-        { if: either((e) => `${e}.buf.file = ${lit(JSONF)} && ${e}.cursor.lnum = 3 && ${e}.cursor.col = 15`), say: bi('Курсор стоит на один символ правее кавычки. Похоже, что вы использовали `t`, а не `f`: `t` останавливается перед символом, `f` на нём самом. Или наоборот, проверьте направление.', 'The cursor is one character right of the quote. `t` stops before the character and `f` on it; check which one you used and in which direction.') },
+        { if: either((e) => `${e}.buf.file = ${lit(JSONF)} && ${e}.cursor.lnum = 3 && ${e}.cursor.col = 13`), say: bi('Курсор стоит на символ левее кавычки. Так останавливается `t"`: этот поиск встаёт перед символом. Нужна сама кавычка, а на неё ставит `f"`.', 'The cursor is one character left of the quote. That is where `t"` stops: it lands before the character. You need the quote itself, which `f"` lands on.') },
+        { if: either((e) => `${e}.buf.file = ${lit(JSONF)} && ${e}.cursor.lnum = 3 && ${e}.cursor.col = 15`), say: bi('Курсор стоит на символ правее кавычки. Так останавливается `T"`, поиск назад: он встаёт сразу за символом. Нужна сама кавычка, а на неё ставят `f"` и `F"`.', 'The cursor is one character right of the quote. That is where `T"`, the backward search, stops: it lands just after the character. You need the quote itself, which `f"` and `F"` land on.') },
         { if: either((e) => `${e}.buf.file = ${lit(JSONF)} && ${e}.cursor.lnum != 3`), say: bi('Курсор не на строке с `"timeout"`, а это третья строка файла.', 'The cursor is not on the `"timeout"` line, which is the third line of the file.') },
       ],
     },
@@ -265,7 +266,7 @@ export const OBJECT_TASKS: Task[] = [
     chips: `vim ${HTML}`,
     hints: {
       H1: bi('Объект `it` — содержимое тега. Встаньте внутрь первой ячейки и замените её содержимое через `cit`.', 'The `it` object is the inside of a tag. Get inside the first cell and change its contents with `cit`.'),
-      H2: bi('`cit1` и Esc в первой ячейке; затем `f>` дважды, чтобы попасть в следующую, и снова `cit`.', '`cit1` and Esc in the first cell; then `f>` twice to get into the next one, and `cit` again.'),
+      H2: bi('В первой ячейке наберите `cit1` и нажмите Esc; затем дважды нажмите `f>`, чтобы попасть в следующую ячейку, и снова наберите `cit`.', '`cit1` and Esc in the first cell; then `f>` twice to get into the next one, and `cit` again.'),
     },
     check: {
       when: bufHas(HTML, '  <tr><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>\n'),
@@ -279,7 +280,7 @@ export const OBJECT_TASKS: Task[] = [
   {
     id: 'class',
     prompt: bi('Замените значение атрибута `class` таблицы на `report`, чтобы получилось `<table class="report">`.', 'Replace the value of the table’s `class` attribute with `report`, so that it reads `<table class="report">`.'),
-    hints: { H1: bi('Объект `i"` — то, что стоит внутри кавычек; курсору не обязательно стоять в кавычках, Vim найдёт их на строке сам.', 'The `i"` object is what is inside the quotes; the cursor need not be inside them, Vim finds them on the line by itself.'), H2: bi('На первой строке: `ci"report` и Esc.', 'On the first line: `ci"report` and Esc.') },
+    hints: { H1: bi('Объект `i"` — то, что стоит внутри кавычек; курсору не обязательно стоять в кавычках, Vim найдёт их на строке сам.', 'The `i"` object is what is inside the quotes; the cursor need not be inside them, Vim finds them on the line by itself.'), H2: bi('На первой строке наберите `ci"report` и нажмите Esc.', 'On the first line: `ci"report` and Esc.') },
     check: {
       when: bufHas(HTML, '<table class="report">\n'),
       fail: [...fileFails(HTML), { if: bufHas(HTML, '<table class=report>') || bufHas(HTML, '<table report>'), say: bi('Вместе со значением удалились кавычки: `a"` берёт и их. Для значения нужен `i"`.', 'The quotes went with the value: `a"` takes them too. For the value you need `i"`.') }],
@@ -373,7 +374,7 @@ export const M1A_QUIZ: QuizItem[] = [
     id: 'vim.q.dw-de',
     kind: 'mcq',
     concepts: ['vim.motion'],
-    prompt: bi('Строка `deploy staging now`, курсор на первой букве. Что останется после `de`?', 'The line `deploy staging now`, the cursor on the first letter. What is left after `de`?'),
+    prompt: bi('Дана строка `deploy staging now`, и курсор стоит на первой букве. Что останется после `de`?', 'The line `deploy staging now`, the cursor on the first letter. What is left after `de`?'),
     options: [
       opt('de', shown(keyCase('q.dw-de').target.text), undefined, true),
       opt('dw', 'staging now', bi('Так было бы после `dw`: движение `w` идёт до начала следующего слова и забирает пробел, а `e` останавливается на конце текущего.', 'That is what `dw` leaves: `w` runs to the start of the next word and takes the space, while `e` stops at the end of the current one.')),
@@ -385,7 +386,7 @@ export const M1A_QUIZ: QuizItem[] = [
     id: 'vim.q.w-vs-W',
     kind: 'mcq',
     concepts: ['vim.motion'],
-    prompt: bi('Курсор в начале `nginx:1.27-alpine`. Какая команда заменит всю запись целиком?', 'The cursor is at the start of `nginx:1.27-alpine`. Which command changes the whole entry?'),
+    prompt: bi('Курсор стоит в начале `nginx:1.27-alpine`. Какая команда заменит всю запись целиком?', 'The cursor is at the start of `nginx:1.27-alpine`. Which command changes the whole entry?'),
     options: [
       opt('cW', 'cW', undefined, true),
       opt('cw', 'cw', bi('Для `w` двоеточие разрывает слово, и `cw` заменит только `nginx`.', 'For `w` the colon breaks the word, and `cw` changes only `nginx`.')),
@@ -410,7 +411,7 @@ export const M1A_QUIZ: QuizItem[] = [
     id: 'vim.q.f-semicolon',
     kind: 'mcq',
     concepts: ['vim.char-search'],
-    prompt: bi('Строка `key=a,b,c`, курсор в её начале. Что останется после `f,;x`?', 'The line `key=a,b,c`, the cursor at its start. What is left after `f,;x`?'),
+    prompt: bi('Дана строка `key=a,b,c`, и курсор стоит в её начале. Что останется после `f,;x`?', 'The line `key=a,b,c`, the cursor at its start. What is left after `f,;x`?'),
     options: [
       opt('right', keyCase('q.f-semicolon').target.text, undefined, true),
       opt('first', 'key=ab,c', bi('Так было бы без `;`: `f,` встаёт на первую запятую, а `;` переносит курсор на вторую.', 'That would be without `;`: `f,` lands on the first comma, and `;` moves the cursor to the second.')),
@@ -454,7 +455,7 @@ export const M1A_QUIZ: QuizItem[] = [
     id: 'vim.q.iw-aw',
     kind: 'mcq',
     concepts: ['vim.text-object'],
-    prompt: bi('В строке `the quick quick fox` курсор на втором `quick`. Почему лучше `daw`, а не `diw`?', 'In `the quick quick fox` the cursor is on the second `quick`. Why is `daw` better than `diw`?'),
+    prompt: bi('В строке `the quick quick fox` курсор стоит на втором `quick`. Почему лучше `daw`, а не `diw`?', 'In `the quick quick fox` the cursor is on the second `quick`. Why is `daw` better than `diw`?'),
     options: [
       opt('space', bi('`aw` забирает и пробел за словом, а после `diw` остались бы два пробела подряд', '`aw` takes the space after the word too, while `diw` would leave two spaces in a row'), undefined, true),
       opt('both', bi('`diw` удалило бы оба слова `quick`, потому что они стоят рядом и одинаковы', '`diw` would delete both words `quick`, because they are equal and stand side by side'), bi('Объект всегда один, тот, на котором стоит курсор.', 'The object is always one, the one under the cursor.')),

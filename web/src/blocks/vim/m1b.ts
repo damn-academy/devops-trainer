@@ -53,7 +53,7 @@ export const DOT_TASKS: Task[] = [
     chips: `vim ${RENAME}`,
     hints: {
       H1: bi('`*` на слове `tmp` ищет его целиком, как отдельное слово, поэтому `tmp_dir` и `mktemp` не совпадут. `cgn` заменяет следующее совпадение поиска, а точка повторяет замену на следующем.', '`*` on the word `tmp` searches for it as a whole word, so `tmp_dir` and `mktemp` do not match. `cgn` changes the next match of the search, and the dot repeats the change on the following one.'),
-      H2: bi('На первом `tmp`: `*`, затем `cgnwork` и Esc, затем пять раз `.`.', 'On the first `tmp`: `*`, then `cgnwork` and Esc, then `.` five times.'),
+      H2: bi('На первом `tmp` нажмите `*`, затем наберите `cgnwork` и нажмите Esc, а потом пять раз нажмите `.`.', 'On the first `tmp`: `*`, then `cgnwork` and Esc, then `.` five times.'),
     },
     check: {
       when: bufIs(RENAME, RENAME_DONE),
@@ -107,7 +107,7 @@ const dot: Lesson = {
       step: 'explain',
       title: bi('Формула точки: одна повторяемая правка и одно движение', 'The dot formula: one repeatable change and one motion'),
       body: bi(
-        '[[vim.dot|Команда точка]] повторяет последнее изменение текста. Изменением Vim считает всё от команды, начавшей правку, до возвращения в нормальный режим: `dw` — изменение, `A;` с нажатием Esc — тоже одно изменение, вместе с тем, что вы набрали в режиме вставки. Движения курсора изменениями не считаются, поэтому их можно делать между правкой и точкой сколько угодно.\n\nОтсюда то, что Дрю Нейл в книге «Practical Vim» называет формулой точки: одна правка, которую точка может повторить, и одно движение, которое ведёт к следующему месту правки. Если правка — это `A;` и Esc, то движение — `j` для соседних строк или `n` для следующего совпадения поиска. Повторяя пару `j.` или `n.`, вы правите файл почти так же быстро, как читаете его, и в каждом месте видите, что делаете, а там, где правка не нужна, нажимаете движение ещё раз.\n\nЧтобы правку можно было повторить, она не должна зависеть от того, где стоит курсор. Команда `A;` годится всегда, потому что `A` сама уходит в конец строки, а `$a;` — две команды, и точка повторит только `a;`, то есть вставит точку с запятой там, где стоит курсор. По той же причине для замены слова лучше `ciw`, чем `cw`: `ciw` берёт слово целиком, где бы внутри него ни был курсор.',
+        '[[vim.dot|Команда точка]] повторяет последнее изменение текста. Изменением Vim считает всё от команды, начавшей правку, до возвращения в нормальный режим: `dw` — изменение, `A;` с нажатием Esc — тоже одно изменение, вместе с тем, что вы набрали в режиме вставки. Движения курсора изменениями не считаются, поэтому их можно делать между правкой и точкой сколько угодно.\n\nИз этого вытекает приём, который Дрю Нейл в книге «Practical Vim» называет формулой точки: одна правка, которую точка может повторить, и одно движение, которое ведёт к следующему месту правки. Если правка — это `A;` и Esc, то движение — `j` для соседних строк или `n` для следующего совпадения поиска. Повторяя пару `j.` или `n.`, вы правите файл почти так же быстро, как читаете его, и в каждом месте видите, что делаете, а там, где правка не нужна, нажимаете движение ещё раз.\n\nЧтобы правку можно было повторить, она не должна зависеть от того, где стоит курсор. Команда `A;` годится всегда, потому что `A` сама уходит в конец строки, а `$a;` — две команды, и точка повторит только `a;`, то есть вставит точку с запятой там, где стоит курсор. По той же причине для замены слова лучше `ciw`, чем `cw`: `ciw` берёт слово целиком, где бы внутри него ни был курсор.',
         'The [[vim.dot|dot command]] repeats the last change to the text. Vim takes a change to be everything from the command that started the edit to the return to Normal mode: `dw` is a change, and `A;` with Esc is one change too, together with what you typed in Insert mode. Cursor motions are not changes, so you may make as many as you like between the edit and the dot.\n\nHence what Drew Neil in “Practical Vim” calls the dot formula: one change the dot can repeat and one motion that leads to the next place to change. If the change is `A;` and Esc, the motion is `j` for adjacent lines or `n` for the next search match. Repeating the pair `j.` or `n.`, you edit a file almost as fast as you read it, see what you do at every place, and where no change is needed you just press the motion once more.\n\nTo be repeatable, a change must not depend on where the cursor is. `A;` always works, because `A` itself goes to the end of the line, while `$a;` is two commands, and the dot repeats only `a;`, inserting the semicolon wherever the cursor is. For the same reason `ciw` is better than `cw` for changing a word: `ciw` takes the whole word wherever the cursor is inside it.',
       ),
     },
@@ -117,7 +117,7 @@ const dot: Lesson = {
       step: 'explain',
       title: bi('Звёздочка, `cgn` и точка: переименование без замены по всему файлу', 'Star, `cgn` and dot: renaming without a file-wide substitution'),
       body: bi(
-        'Переименовать переменную можно командой замены по всему файлу, `:%s/tmp/work/g`, но у неё есть подвох: она заменит `tmp` и внутри других слов, например в `tmp_dir` и `mktemp`. Безопаснее связка из трёх команд. Клавиша `*` ищет слово под курсором целиком: Vim добавляет к образцу границы слова, поэтому `tmp_dir` не совпадёт, ведь знак подчёркивания входит в слово. Команда `gn` выделяет следующее совпадение последнего поиска, а с оператором работает как объект, так что `cgn` заменяет следующее совпадение. Самое полезное начинается после этого: точка повторяет `cgn` целиком, то есть сама находит следующее совпадение и заменяет его.\n\nПолучается так: курсор на `tmp`, затем `*`, затем `cgnwork` и Esc, а потом точка столько раз, сколько осталось вхождений. Если какое-то вхождение менять не нужно, перед точкой нажмите `n`, чтобы перешагнуть через него. В отличие от `:%s`, вы видите каждое место перед правкой, а в отличие от `n` и `ciw`, на каждое место уходит одна клавиша. Команда `dgn` таким же образом удаляет совпадения одно за другим.',
+        'Переименовать переменную можно командой замены по всему файлу, `:%s/tmp/work/g`, но у неё есть подвох: она заменит `tmp` и внутри других слов, например в `tmp_dir` и `mktemp`. Безопаснее связка из трёх команд. Клавиша `*` ищет слово под курсором целиком: Vim добавляет к образцу границы слова, поэтому `tmp_dir` не совпадёт, ведь знак подчёркивания входит в слово. Команда `gn` выделяет следующее совпадение последнего поиска, а с оператором работает как объект, так что `cgn` заменяет следующее совпадение. Самое полезное начинается после этого: точка повторяет `cgn` целиком, то есть сама находит следующее совпадение и заменяет его.\n\nПорядок действий такой: поставьте курсор на `tmp`, нажмите `*`, наберите `cgnwork` и Esc, а потом нажимайте точку столько раз, сколько осталось вхождений. Если какое-то вхождение менять не нужно, перед точкой нажмите `n`, чтобы перешагнуть через него. В отличие от `:%s`, вы видите каждое место перед правкой, а в отличие от `n` и `ciw`, на каждое место уходит одна клавиша. Команда `dgn` таким же образом удаляет совпадения одно за другим.',
         'A variable can be renamed with a file-wide substitution, `:%s/tmp/work/g`, but it has a catch: it replaces `tmp` inside other words as well, such as `tmp_dir` and `mktemp`. A trio of commands is safer. `*` searches for the word under the cursor as a whole word: Vim adds word boundaries to the pattern, so `tmp_dir` does not match, since the underscore belongs to the word. `gn` selects the next match of the last search, and with an operator it acts as an object, so `cgn` changes the next match. The useful part comes after that: the dot repeats `cgn` whole, that is, finds the next match by itself and changes it.\n\nSo it goes: cursor on `tmp`, then `*`, then `cgnwork` and Esc, and then the dot as many times as there are occurrences left. If some occurrence must stay, press `n` before the dot to step over it. Unlike `:%s`, you see every place before the change, and unlike `n` and `ciw`, every place costs one key. `dgn` deletes matches one after another the same way.',
       ),
     },
@@ -165,7 +165,7 @@ export const VISUAL_TASKS: Task[] = [
     chips: `vim ${HOSTS}`,
     hints: {
       H1: bi('В блочном выделении `$` растягивает блок до конца каждой строки, а `A` дописывает текст после блока на всех его строках.', 'In a block selection `$` stretches the block to the end of every line, and `A` appends text after the block on all its lines.'),
-      H2: bi('На первой строке: Ctrl-V, `3j`, `$`, `A.lab` и Esc.', 'On the first line: Ctrl-V, `3j`, `$`, `A.lab` and Esc.'),
+      H2: bi('На первой строке нажмите Ctrl-V, затем `3j` и `$`, наберите `A.lab` и нажмите Esc.', 'On the first line: Ctrl-V, `3j`, `$`, `A.lab` and Esc.'),
     },
     check: {
       when: bufIs(HOSTS, HOSTS_DONE),
@@ -179,7 +179,7 @@ export const VISUAL_TASKS: Task[] = [
     chips: `vim ${OLD}`,
     hints: {
       H1: bi('`I` в блочном выделении вставляет текст перед блоком на всех его строках.', '`I` in a block selection inserts text before the block on all its lines.'),
-      H2: bi('На строке `mode = compat`: Ctrl-V, `3j`, `I# ` (решётка и пробел) и Esc.', 'On the `mode = compat` line: Ctrl-V, `3j`, `I# ` (a hash and a space) and Esc.'),
+      H2: bi('На строке `mode = compat` нажмите Ctrl-V и `3j`, наберите `I# ` (решётку и пробел) и нажмите Esc.', 'On the `mode = compat` line: Ctrl-V, `3j`, `I# ` (a hash and a space) and Esc.'),
     },
     check: {
       when: bufIs(OLD, OLD_DONE),
@@ -229,7 +229,7 @@ const visual: Lesson = {
       step: 'explain',
       title: bi('Почему визуальный режим — запасной выход и как его повторяет точка', 'Why Visual mode is a fallback and how the dot repeats it'),
       body: bi(
-        'Визуальный режим нагляден, и новичкам он нравится больше всего. Но правка через выделение хуже повторяется. Точка после команды вроде `vjd` повторяет удаление не того же текста, а куска того же размера: столько же строк или символов, начиная от текущего места курсора. Поэтому после `Vjd`, удалившего две строки, точка удалит ещё две строки там, где стоит курсор, какими бы они ни были. Правка через оператор и объект, вроде `dap`, повторяется точнее: точка снова найдёт абзац, сколько бы в нём ни было строк.\n\nОтсюда простое правило. Если кусок текста можно назвать движением или объектом, называйте его: такую правку легче повторить точкой и проще записать в макрос. Визуальный режим берите, когда кусок проще показать, чем назвать, и прежде всего для столбцов: блочному выделению замены нет.',
+        'Визуальный режим нагляден, и новичкам он нравится больше всего. Но правка через выделение хуже повторяется. Точка после команды вроде `vjd` повторяет удаление не того же текста, а куска того же размера: столько же строк или символов, начиная от текущего места курсора. Поэтому после `Vjd`, удалившего две строки, точка удалит ещё две строки там, где стоит курсор, какими бы они ни были. Правка через оператор и объект, вроде `dap`, повторяется точнее: точка снова найдёт абзац, сколько бы в нём ни было строк.\n\nИз этого следует простое правило. Если кусок текста можно назвать движением или объектом, называйте его: такую правку легче повторить точкой и проще записать в макрос. Визуальный режим берите, когда кусок проще показать, чем назвать, и прежде всего для столбцов: блочному выделению замены нет.',
         'Visual mode is easy to see, and beginners like it best. But an edit through a selection repeats worse. The dot after a command like `vjd` does not repeat the deletion of the same text but of a piece of the same size: as many lines or characters, starting where the cursor is now. So after `Vjd` has deleted two lines, the dot deletes two more lines where the cursor is, whatever they are. An edit through an operator and an object, like `dap`, repeats more precisely: the dot finds a paragraph again, however many lines it has.\n\nHence a simple rule. If a piece of text can be named with a motion or an object, name it: such an edit is easier to repeat with the dot and simpler to record into a macro. Take Visual mode when a piece is easier to show than to name, and above all for columns: the block selection has no substitute.',
       ),
     },
@@ -409,7 +409,7 @@ export const M1B_QUIZ: QuizItem[] = [
     id: 'vim.q.dw-dot',
     kind: 'mcq',
     concepts: ['vim.dot'],
-    prompt: bi('Строка `alpha beta gamma delta`, курсор на первой букве. Что останется после `dw.`?', 'The line `alpha beta gamma delta`, the cursor on the first letter. What is left after `dw.`?'),
+    prompt: bi('Дана строка `alpha beta gamma delta`, и курсор стоит на первой букве. Что останется после `dw.`?', 'The line `alpha beta gamma delta`, the cursor on the first letter. What is left after `dw.`?'),
     options: [
       opt('right', keyCase('q.dw-dot').target.text, undefined, true),
       opt('one', 'beta gamma delta', bi('Это результат одного `dw`; точка повторяет удаление слова ещё раз.', 'That is the result of one `dw`; the dot repeats the word deletion once more.')),
@@ -421,7 +421,7 @@ export const M1B_QUIZ: QuizItem[] = [
     id: 'vim.q.counts',
     kind: 'mcq',
     concepts: ['vim.count'],
-    prompt: bi('Строка `one two three four five`, курсор на первой букве. Что останется после `2d2w`?', 'The line `one two three four five`, the cursor on the first letter. What is left after `2d2w`?'),
+    prompt: bi('Дана строка `one two three four five`, и курсор стоит на первой букве. Что останется после `2d2w`?', 'The line `one two three four five`, the cursor on the first letter. What is left after `2d2w`?'),
     options: [
       opt('right', keyCase('q.counts').target.text, undefined, true),
       opt('two', 'three four five', bi('Так было бы после `d2w`. Два счётчика перемножаются: два раза по два слова.', 'That would be `d2w`. Two counts multiply: twice two words.')),
@@ -456,7 +456,7 @@ export const M1B_QUIZ: QuizItem[] = [
     id: 'vim.q.visual-dot',
     kind: 'mcq',
     concepts: ['vim.visual', 'vim.dot'],
-    prompt: bi('В файле шесть строк: `a`, `b`, `c`, `d`, `e`, `f`. Курсор на первой. Вы набираете `Vjd`, затем `j` и точку. Какие строки останутся?', 'A file has six lines: `a`, `b`, `c`, `d`, `e`, `f`. The cursor is on the first. You type `Vjd`, then `j` and the dot. Which lines remain?'),
+    prompt: bi('В файле шесть строк: `a`, `b`, `c`, `d`, `e`, `f`. Курсор стоит на первой строке. Вы набираете `Vjd`, затем `j` и точку. Какие строки останутся?', 'A file has six lines: `a`, `b`, `c`, `d`, `e`, `f`. The cursor is on the first. You type `Vjd`, then `j` and the dot. Which lines remain?'),
     options: [
       opt('right', keyCase('q.visual-dot').target.text.split('\n').join(', '), undefined, true),
       opt('one', 'c, e, f', bi('Точка после визуального режима удаляет кусок того же размера, две строки, а не одну.', 'The dot after Visual mode deletes a piece of the same size, two lines, not one.')),
@@ -491,7 +491,7 @@ export const M1B_QUIZ: QuizItem[] = [
     id: 'vim.q.undo-branch',
     kind: 'mcq',
     concepts: ['vim.undo-tree'],
-    prompt: bi('Строка `abc`, курсор на первой букве. Вы нажимаете `x`, затем `u`, затем `$x` и, наконец, `g-`. Какой текст на строке?', 'The line `abc`, the cursor on the first letter. You press `x`, then `u`, then `$x` and finally `g-`. What text is on the line?'),
+    prompt: bi('Дана строка `abc`, и курсор стоит на первой букве. Вы нажимаете `x`, затем `u`, затем `$x` и, наконец, `g-`. Какой текст на строке?', 'The line `abc`, the cursor on the first letter. You press `x`, then `u`, then `$x` and finally `g-`. What text is on the line?'),
     options: [
       opt('right', keyCase('q.undo-branch').target.text, undefined, true),
       opt('abc', 'abc', bi('Так было бы после `u`: она идёт вверх по текущей ветке. `g-` идёт по состояниям в порядке их появления и приходит в ветку с первым `x`.', 'That is what `u` would give: it goes up the current branch. `g-` walks the states in the order they appeared and reaches the branch with the first `x`.')),
