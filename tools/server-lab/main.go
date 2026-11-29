@@ -58,6 +58,7 @@ type Config struct {
 	UbuntuDisk       string
 	UbuntuRootGB     int
 	AlpineDisk       string
+	InstallerDisk    string
 	AlpinePackages   string
 	GatewayURL       string
 	AgentDir         string
@@ -145,6 +146,7 @@ func loadConfig() Config {
 		UbuntuDisk:    env("SL_UBUNTU_DISK", "quay.io/containerdisks/ubuntu:24.04"),
 		UbuntuRootGB:  atoi("SL_UBUNTU_ROOT_GB", "12"),
 		AlpineDisk:    env("SL_ALPINE_DISK", "ghcr.io/damn-academy/alpine-disk:0.1.0"),
+		InstallerDisk: env("SL_INSTALLER_DISK", ""),
 		// The lab-node image's packages (images/build.sh NODE_PACKAGES) without the manuals.
 		AlpinePackages:   env("SL_ALPINE_PACKAGES", "openrc bash bash-completion coreutils util-linux util-linux-misc findutils grep sed gawk diffutils procps-ng psmisc shadow sudo less nano vim file tar gzip xz tzdata sfdisk lsblk blkid parted gptfdisk sgdisk lvm2 e2fsprogs e2fsprogs-extra dosfstools openssh openssh-server openssh-keygen nginx curl wget ca-certificates openssl iproute2 bridge-utils iptables ip6tables nftables dnsmasq tcpdump bind-tools iputils ethtool socat netcat-openbsd iperf3 lsof strace rsync git git-daemon jq"),
 		GatewayURL:       os.Getenv("SL_GATEWAY_URL"),
@@ -179,6 +181,7 @@ type Server struct {
 	mu      sync.Mutex
 	touched map[string]time.Time
 	terms   map[string]int
+	hubs    map[string]*consoleHub
 }
 
 func (s *Server) log(f string, a ...any) { log.Printf(f, a...) }
@@ -250,6 +253,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("DELETE /api/v1/spaces/{id}", s.authed(s.owned(s.deleteSpace)))
 	mux.HandleFunc("POST /api/v1/spaces/{id}/exec", s.authed(s.owned(s.exec)))
 	mux.HandleFunc("GET /api/v1/spaces/{id}/terminal", s.authed(s.owned(s.terminal)))
+	mux.HandleFunc("GET /api/v1/spaces/{id}/console", s.authed(s.owned(s.console)))
 	return s.cors(mux)
 }
 

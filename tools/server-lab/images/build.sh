@@ -223,6 +223,41 @@ alpine_disk() {
 	index alpine-disk
 }
 
+# installer_disk: the media of the lesson on installing an OS, as a KubeVirt
+# containerDisk (amd64: the lesson writes a BIOS GRUB). It is Alpine's virt
+# ISO, its own boot and package repository untouched, with the course's
+# repository added at /apks/main and /apks/community: the packages the
+# browser's lab-installer has (web/scripts/build-lab-image.mjs
+# INSTALLER_WORLD) and those setup-disk puts on the new system, with their
+# dependencies, next to Alpine's signed indexes, as in the browser's media.
+INSTALLER_PACKAGES="bash less nano sfdisk lsblk blkid parted gptfdisk lvm2 e2fsprogs dosfstools
+util-linux-misc syslinux grub grub-bios openssh curl iproute2 man-pages mandoc
+alpine-base linux-virt linux-firmware-none mkinitfs"
+installer_disk() {
+	arch=amd64
+	a=$(apkarch "$arch")
+	d="$OUT/installer-disk"
+	rm -rf "$d" && mkdir -p "$d/disk" "$d/all" "$d/main/$a" "$d/community/$a"
+	iso="alpine-virt-$ALPINE_CLOUD-$a.iso"
+	curl -fsSL -o "$d/virt.iso" "$MIRROR/$ALPINE/releases/$a/$iso"
+	echo "$(curl -fsSL "$MIRROR/$ALPINE/releases/$a/$iso.sha256" | cut -d' ' -f1)  $d/virt.iso" | sha256sum -c - >/dev/null
+	for r in main community; do curl -fsSL -o "$d/$r/$a/APKINDEX.tar.gz" "$MIRROR/$ALPINE/$r/$a/APKINDEX.tar.gz"; done
+	# shellcheck disable=SC2086
+	apk fetch --arch "$a" --allow-untrusted --no-cache -R -o "$d/all" \
+		-X "$MIRROR/$ALPINE/main" -X "$MIRROR/$ALPINE/community" $INSTALLER_PACKAGES >/dev/null
+	tar -xzOf "$d/main/$a/APKINDEX.tar.gz" APKINDEX | awk -F: '/^P:/{p=$2} /^V:/{print p"-"$2".apk"}' >"$d/main.list"
+	for f in "$d"/all/*.apk; do
+		if grep -qxF "$(basename "$f")" "$d/main.list"; then mv "$f" "$d/main/$a/"; else mv "$f" "$d/community/$a/"; fi
+	done
+	xorriso -indev "$d/virt.iso" -outdev "$d/disk/installer.iso" -boot_image any replay \
+		-map "$d/main" /apks/main -map "$d/community" /apks/community >/dev/null 2>&1
+	tar -C "$d" --numeric-owner --owner=107 --group=107 -cf "$d.tar" disk
+	ref="$REG/installer-disk:$VERSION-$arch"
+	crane append --oci-empty-base -f "$d.tar" -t "$ref" >/dev/null
+	crane mutate "$ref" --set-platform "linux/$arch" -t "$ref" >/dev/null
+	ARCHES=$arch index installer-disk
+}
+
 lab_node() {
 	for arch in $ARCHES; do
 		r="$OUT/lab-node-$arch"
@@ -300,6 +335,7 @@ for t in $targets; do
 	server-lab) server_lab ;;
 	server-lab-agent) server_lab_agent ;;
 	alpine-disk) alpine_disk ;;
+	installer-disk) installer_disk ;;
 	lab-node) lab_node ;;
 	kuberoot-host) kuberoot_host ;;
 	*) echo "unknown image $t" >&2; exit 2 ;;

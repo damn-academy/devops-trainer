@@ -4,7 +4,7 @@ image:
   # The gateway and controller (tools/server-lab).
   repository: ghcr.io/damn-academy/server-lab
   tag: "0.3.0"
-  digest: sha256:dc7b7e768a745b09162c8cfa4da567fbae3cf8303db5dc4416ab32b03d75ef11
+  digest: sha256:ea34414c125f7190704284907c54d5efdf27642ed49cf00099dfab90a52e976f
   pullPolicy: IfNotPresent
 
 # Where the course site lives: the browser calls the lab from there (CORS),
@@ -76,6 +76,9 @@ kubevirt:
   # Ubuntu machines boot a copy of the image on a disk of this size (CDI), room for containerd and images.
   ubuntuRootGB: 12
   alpineDisk: ghcr.io/damn-academy/alpine-disk:0.1.0@sha256:18cd13b2a054cda0fd5f9c02fa2b00cf9172f3e5d7317bbc35f7aefc36c54d23
+  # The installer media of the lesson on installing an OS: Alpine's virt ISO
+  # with the course's package repository added (amd64; the lesson's BIOS GRUB).
+  installerDisk: ghcr.io/damn-academy/installer-disk:0.1.0@sha256:251c7fc7901c51a1dbfa490a000175d091d02fbac88f81cc72121f2a910dc134
   # Guest memory of a VM unless the lesson says; the request is a quarter of it.
   memoryMB: 1024
   quota: {pods: "16", count/virtualmachineinstances.kubevirt.io: "6"}
@@ -89,6 +92,10 @@ kuberoot:
   # Extra kernel arguments of the node.
   kernelArgs: ""
   memoryMB: 2560
+
+# The cluster's DNS domain. VMs resolve the gateway by its full name: their
+# resolver, unlike a pod's, has no ndots option for short service names.
+clusterDomain: cluster.local
 
 service:
   port: 80

@@ -18,6 +18,7 @@ export function serverProvider(kind: 'kubernetes' | 'byo', signIn: () => Promise
     async supports(spec: LabSpec) {
       if (!(await serverLabConfig())) return 'this site has no server lab';
       if (kind === 'byo' && spec.cluster) return 'a cluster runs in the lab’s Kubernetes, not on registered servers';
+      if (kind === 'byo' && spec.machines.some((m) => m.os === 'installer')) return 'installer media boots in the lab’s Kubernetes, not on registered servers';
       return true;
     },
     async start(spec, o) {
@@ -26,11 +27,11 @@ export function serverProvider(kind: 'kubernetes' | 'byo', signIn: () => Promise
       progress({ phase: 'create' });
       const first = await lab.space(o.fresh ? `${o.key}/fresh-${Date.now()}` : o.key, spec, kind);
       const space = await lab.ready(first.id, (s) => progress({ phase: 'create', detail: s.machines.map((m) => `${m.name} ${m.ready ? '✓' : '…'}`).join(', ') }));
-      const machines = new Map(space.machines.map((m) => [m.name, new ServerMachine(lab, space.id, m.name)]));
+      const machines = new Map(space.machines.map((m) => [m.name, new ServerMachine(lab, space.id, m.name, m.bootFrom)]));
       // Setup runs once per machine: a returning learner finds the machines as they left them.
       for (const m of spec.machines) {
         const sm = machines.get(m.name);
-        if (!sm || !m.setup?.length) continue;
+        if (!sm || !m.setup?.length || sm.bootFrom === 'disk') continue;
         if ((await sm.exec(`test -e ${SETUP_DONE}`)).exit === 0) continue;
         for (const [i, cmd] of m.setup.entries()) {
           progress({ phase: 'setup', machine: m.name, detail: `${i + 1}/${m.setup.length}` });

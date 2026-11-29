@@ -29,13 +29,16 @@ type SpecMachine struct {
 	NICs     []SpecNIC `json:"nics,omitempty"`
 }
 
+// SpecDisk is one extra disk of a machine.
+type SpecDisk struct {
+	SizeMB int `json:"sizeMB"`
+}
+
 // SpecNeeds is what a container cannot give.
 type SpecNeeds struct {
-	Kernel bool `json:"kernel,omitempty"`
-	Disks  []struct {
-		SizeMB int `json:"sizeMB"`
-	} `json:"disks,omitempty"`
-	Nested bool `json:"nested,omitempty"`
+	Kernel bool       `json:"kernel,omitempty"`
+	Disks  []SpecDisk `json:"disks,omitempty"`
+	Nested bool       `json:"nested,omitempty"`
 }
 
 // SpecNIC is a machine's card on a lab network.

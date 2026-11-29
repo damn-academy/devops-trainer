@@ -59,6 +59,8 @@ type MachineStatus struct {
 	IP    string `json:"ip,omitempty"`
 	Phase string `json:"phase"`
 	Note  string `json:"note,omitempty"`
+	// BootFrom is set for an installer machine: "image" on its live media, "disk" once it runs the installed system.
+	BootFrom string `json:"bootFrom,omitempty"`
 }
 
 // Space is the answer about a space.
@@ -146,8 +148,8 @@ func (s *Server) validate(r *SpaceRequest) error {
 			if !m.container() && !s.cfg.KubeVirt {
 				return fmt.Errorf("machine %s needs a virtual machine (%s with its own kernel or disks), and this lab's Kubernetes has no KubeVirt", m.Name, m.OS)
 			}
-			if m.OS == "installer" {
-				return fmt.Errorf("machine %s boots installer media, which the lab's Kubernetes does not offer yet", m.Name)
+			if m.OS == "installer" && s.cfg.InstallerDisk == "" {
+				return fmt.Errorf("machine %s boots installer media, and this lab has none (kubevirt.installerDisk)", m.Name)
 			}
 		}
 		if s.cfg.Kuberoot && r.Spec.Cluster != nil && r.Spec.Cluster.Flavour == "kuberoot" && !s.cfg.KubeVirt {
@@ -370,6 +372,10 @@ func (s *Server) spaceObjects(ns string, r SpaceRequest, token string) []object 
 		if m.container() {
 			objs = append(objs, object{base + "/pods", s.linuxPod(m.Name, len(m.NICs) > 0)}, service(m.Name))
 		} else {
+			if m.OS == "installer" {
+				objs = append(append(objs, s.installerObjects(ns, m, token)...), service(m.Name))
+				continue
+			}
 			objs = append(append(objs, s.vmObjects(ns, m, token)...), service(m.Name))
 		}
 	}
@@ -395,6 +401,15 @@ func vmMachines(sp LabSpec) []SpecMachine {
 		}
 	}
 	return out
+}
+
+func osOf(sp LabSpec, name string) string {
+	for _, m := range sp.Machines {
+		if m.Name == name {
+			return m.OS
+		}
+	}
+	return ""
 }
 
 func hasNetwork(sp LabSpec, name string) bool {
@@ -530,7 +545,14 @@ func (s *Server) status(ctx context.Context, id string) (*Space, error) {
 				m.Note = strings.TrimSpace(w.Reason + " " + w.Message)
 			}
 		}
-		if agent := assigned[name]; agent != "" && m.Ready {
+		if os := osOf(specOf(ns), name); os == "installer" && m.Ready {
+			// Its console is read from the start, so a reboot and the installed system's login are seen.
+			s.hub(id, name)
+			m.BootFrom = s.installerState(ctx, ns, name, assigned[name])
+			if m.BootFrom == "" {
+				m.Ready, m.Note = false, "booting the installer media"
+			}
+		} else if agent := assigned[name]; agent != "" && m.Ready {
 			// A VM is ready for the lesson once its agent has dialled in.
 			if _, err := s.agents.conn(agent); err != nil {
 				m.Ready, m.Note = false, "booting: the machine's agent has not connected yet"
@@ -650,6 +672,7 @@ func (s *Server) touch(id string) {
 // remove deletes a space: the namespace and everything in it.
 func (s *Server) remove(ctx context.Context, id string) error {
 	s.agents.release(id)
+	s.dropHubs(id)
 	err := s.kube.Do(ctx, http.MethodDelete, "/api/v1/namespaces/"+id, map[string]any{"propagationPolicy": "Background"}, nil)
 	if err == ErrNotFound {
 		return nil

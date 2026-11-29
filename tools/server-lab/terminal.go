@@ -38,7 +38,10 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	var ex termConn
 	agent, err := s.agentFor(ctx, id, machine)
-	if err == nil && agent != "" {
+	if err == nil && s.isInstaller(ctx, id, machine) {
+		// An installer machine's terminal is its serial console, in both its lives.
+		ex = s.hub(id, machine).open()
+	} else if err == nil && agent != "" {
 		var t *agentTerm
 		if t, err = s.agents.openTerm(ctx, agent); err == nil {
 			ex = t

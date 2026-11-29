@@ -11,14 +11,32 @@ import { factsScript, hideService, parseFacts, PromptTracker, watchedPaths } fro
 import type { ServerLab } from './client';
 
 export class ServerMachine {
-  readonly bootFrom = 'image' as const;
+  private boot: 'image' | 'disk';
+  /** An installer machine: its live media, then its own disk, judged by the console. */
+  readonly installer: boolean;
   readonly tracker = new PromptTracker();
   private watch = new Set<string>();
   private scopes = new Set<string>();
   private listeners = new Set<(ev: SimEvent) => void>();
   private outputs = new Set<(text: string) => void>();
 
-  constructor(readonly lab: ServerLab, readonly space: string, readonly id: string) {}
+  constructor(readonly lab: ServerLab, readonly space: string, readonly id: string, bootFrom?: 'image' | 'disk') {
+    this.installer = !!bootFrom;
+    this.boot = bootFrom ?? 'image';
+  }
+
+  get bootFrom(): 'image' | 'disk' {
+    return this.boot;
+  }
+
+  /** Asks the gateway how an installer machine runs now. */
+  async refresh(): Promise<'image' | 'disk'> {
+    if (!this.installer) return this.boot;
+    const s = await this.lab.get(this.space).catch(() => null);
+    const b = s?.machines.find((m) => m.name === this.id)?.bootFrom;
+    if (b) this.boot = b;
+    return this.boot;
+  }
 
   get name(): string {
     return this.id;
@@ -31,6 +49,7 @@ export class ServerMachine {
 
   /** A root command in the learner's current directory, outside the terminal. */
   async exec(cmd: string): Promise<{ out: string; exit: number }> {
+    if (this.boot === 'disk') throw new Error('this machine runs the system installed on its disk; the trainer has no service channel into it');
     const cwd = this.tracker.last?.cwd;
     const line = cwd ? `cd '${cwd.replace(/'/g, `'\\''`)}' 2>/dev/null; ${cmd}` : cmd;
     const r = await this.lab.exec(this.space, this.id, line);
@@ -63,6 +82,14 @@ export class ServerMachine {
     const { text, marks } = this.tracker.output(chunk);
     const record = this.tracker.count > before ? this.tracker.records.at(-1) : undefined;
     for (const fn of this.outputs) fn(text);
+    // A login prompt on an installer machine may be its installed system: once the
+    // gateway confirms the boot from disk, the prompt is told again, as the tab's machines do.
+    if (this.installer && this.boot === 'image' && /login:\s*$/.test(text)) {
+      void (async () => {
+        for (let i = 0; i < 10 && (await this.refresh()) === 'image'; i++) await new Promise((r) => setTimeout(r, 2000));
+        if (this.boot === 'disk') for (const fn of this.outputs) fn(text);
+      })();
+    }
     for (const mk of marks) this.emit('cmd.done', { exit: mk.exit, cwd: mk.cwd, record });
     return text;
   }
@@ -78,6 +105,7 @@ export class ServerMachine {
   }
 
   async facts(scope?: string[]): Promise<Facts> {
+    if (this.installer && (await this.refresh()) === 'disk') return this.diskBootFacts();
     const scopes = [...new Set([...this.scopes, ...(scope ?? [])])].filter((s) => (LAB_SCOPES as readonly string[]).includes(s));
     // The script's own shell is the service process: its pid goes first, so that
     // it and its children are hidden from the learner's process list.
@@ -106,6 +134,25 @@ export class ServerMachine {
       users: r.users,
       groups: r.groups,
       ...lab,
+    } as Facts;
+  }
+
+  /** After a boot from its own disk the trainer sees only the console, like a monitor (engine/v86/machine.ts). */
+  private async diskBootFacts(): Promise<Facts> {
+    const { text } = await this.lab.console(this.space, this.id);
+    // The screen after the last boot: the installed system's banner and login.
+    const screen = text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\r/g, '');
+    return {
+      schema: 'dt.facts/v1',
+      env: { kind: 'vm', machine: this.id, kernel: '', at: new Date().toISOString(), engine: 'server-lab', bootFrom: 'disk' },
+      user: { name: 'root', uid: 0, gid: 0 },
+      cwd: '/',
+      hostname: /^(\S+) login: ?$/m.exec(screen)?.[1] ?? '',
+      vars: {},
+      procs: [],
+      files: {},
+      term: { main: [] },
+      console: { text: screen.slice(-2048), login: /login:\s*$/.test(screen) },
     } as Facts;
   }
 }

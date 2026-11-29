@@ -66,3 +66,7 @@ rules:
   - apiGroups: [cdi.kubevirt.io]
     resources: [datavolumes]
     verbs: [get, list, create, delete]
+  # An installer machine's terminal is its serial console.
+  - apiGroups: [subresources.kubevirt.io]
+    resources: [virtualmachineinstances/console]
+    verbs: [get]

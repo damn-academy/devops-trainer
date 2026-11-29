@@ -25,6 +25,8 @@ export interface SpaceMachine {
   ip?: string;
   phase: string;
   note?: string;
+  /** An installer machine: "image" on its live media, "disk" once it runs the installed system. */
+  bootFrom?: 'image' | 'disk';
 }
 
 export interface Space {
@@ -145,6 +147,11 @@ export class ServerLab {
   /** A root command on a machine of the space, outside the learner's terminal. */
   exec(id: string, machine: string, cmd: string, stdin?: string, timeout?: number): Promise<ExecResult> {
     return this.call(`/api/v1/spaces/${encodeURIComponent(id)}/exec`, { method: 'POST', body: JSON.stringify({ machine, cmd, stdin, timeout }) });
+  }
+
+  /** A machine's serial console as the gateway has read it (installer machines). */
+  console(id: string, machine: string): Promise<{ text: string }> {
+    return this.call(`/api/v1/spaces/${encodeURIComponent(id)}/console?machine=${encodeURIComponent(machine)}`);
   }
 
   /** The WebSocket address of a machine's terminal. */

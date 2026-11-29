@@ -55,9 +55,10 @@ spec:
             - {name: SL_UBUNTU_DISK, value: {{ .Values.kubevirt.ubuntuDisk | quote }}}
             - {name: SL_UBUNTU_ROOT_GB, value: {{ .Values.kubevirt.ubuntuRootGB | quote }}}
             - {name: SL_ALPINE_DISK, value: {{ .Values.kubevirt.alpineDisk | quote }}}
+            - {name: SL_INSTALLER_DISK, value: {{ .Values.kubevirt.installerDisk | quote }}}
             - {name: SL_VM_MEMORY_MB, value: {{ .Values.kubevirt.memoryMB | quote }}}
             - {name: SL_VM_QUOTA, value: {{ .Values.kubevirt.quota | toJson | quote }}}
-            - {name: SL_GATEWAY_URL, value: "http://{{ include "server-lab.name" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}"}
+            - {name: SL_GATEWAY_URL, value: "http://{{ include "server-lab.name" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}:{{ .Values.service.port }}"}
             - {name: SL_SESSION_TTL, value: {{ .Values.auth.sessionTTL | quote }}}
             - {name: SL_SESSION_KEY, valueFrom: {secretKeyRef: {name: {{ include "server-lab.name" . }}-session, key: key}}}
             {{- with .Values.auth.oidc }}
