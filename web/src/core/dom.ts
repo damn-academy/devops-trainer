@@ -101,7 +101,7 @@ export function icon(name: IconName, cls = 'ic'): SVGElement {
 
 let toastTimer = 0;
 /** One-line status message at the bottom of the screen, read by screen readers. */
-export function toast(msg: string): void {
+export function toast(msg: string, ms = 2600): void {
   let el = document.querySelector<HTMLElement>('.toast');
   if (!el) {
     el = h('div.toast', { role: 'status', 'aria-live': 'polite' });
@@ -110,7 +110,7 @@ export function toast(msg: string): void {
   el.textContent = msg;
   el.classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => el!.classList.remove('on'), 2600);
+  toastTimer = window.setTimeout(() => el!.classList.remove('on'), ms);
 }
 
 export async function copyText(text: string): Promise<boolean> {
@@ -133,7 +133,7 @@ export function downloadFile(name: string, text: string, type = 'application/jso
 }
 
 /** Ask the learner for a file and read it as text. */
-export function pickFile(accept = 'application/json,.json'): Promise<string | null> {
+export function pickFile(accept = '.json,application/json,text/plain'): Promise<string | null> {
   return new Promise((resolve) => {
     const input = h('input', { type: 'file', accept, style: 'display:none' }) as HTMLInputElement;
     input.addEventListener('change', async () => {
