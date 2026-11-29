@@ -10,7 +10,9 @@ One static Go program (`trainer/`) behaves as kube-lite simulates each
 image (`web/src/engine/kube-lite/images.ts`); `/etc/trainer-image` in each
 tag says which role it plays. Started as `curl` or `dig` (links in
 `/usr/local/bin`) it is a subset of those tools with their messages and exit
-codes. The base is `busybox:1.37`, which gives `sh`, `wget`, `nslookup`, `nc`
+codes; as `kubectl` it is the in-pod kubectl of kube-lite (`pod-api.ts`):
+`get` and `auth can-i` as the pod's service account, against
+`$KUBERNETES_SERVICE_HOST` (the tab's node has no CoreDNS). The base is `busybox:1.37`, which gives `sh`, `wget`, `nslookup`, `nc`
 and the rest of what lessons run through `kubectl exec`.
 
 | Image | Behaviour |

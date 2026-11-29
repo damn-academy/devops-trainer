@@ -1,6 +1,6 @@
 // trainer is the one program behind the course's trainer/* images. It is a
-// multi-call binary: started as curl or dig (through a link) it is that
-// tool; otherwise it reads the image's role from /etc/trainer-image and
+// multi-call binary: started as curl, dig or kubectl (through a link) it is
+// that tool; otherwise it reads the image's role from /etc/trainer-image and
 // behaves as kube-lite simulates that image (web/src/engine/kube-lite/images.ts).
 package main
 
@@ -56,13 +56,19 @@ func main() {
 		os.Exit(curlMain(args))
 	case "dig":
 		os.Exit(digMain(args))
+	case "kubectl":
+		os.Exit(kubectlMain(args))
 	}
-	// `trainer curl ...` and `trainer dig ...` work without the links too.
-	if len(args) > 0 && (args[0] == "curl" || args[0] == "dig") {
-		if args[0] == "curl" {
+	// `trainer curl ...` and the others work without the links too.
+	if len(args) > 0 {
+		switch args[0] {
+		case "curl":
 			os.Exit(curlMain(args[1:]))
+		case "dig":
+			os.Exit(digMain(args[1:]))
+		case "kubectl":
+			os.Exit(kubectlMain(args[1:]))
 		}
-		os.Exit(digMain(args[1:]))
 	}
 	path := imageFile
 	if p := os.Getenv("TRAINER_IMAGE_FILE"); p != "" { // tests outside an image

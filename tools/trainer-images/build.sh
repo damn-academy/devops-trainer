@@ -6,8 +6,8 @@
 #                                              -> ghcr.io/damn-academy/trainer/web:1.0
 #
 # Every image is busybox:1.37 (pinned below: the shell and tools of
-# `kubectl exec`), one layer with the trainer binary and its curl and dig
-# links (the same bytes in every image, so it is stored once), and one tiny
+# `kubectl exec`), one layer with the trainer binary and its curl, dig and
+# kubectl links (the same bytes in every image, so it is stored once), and one tiny
 # layer with /etc/trainer-image (the role and tag). Same sources, same Go,
 # same images: the layers are reproducible tars and Go builds with
 # -trimpath and no build ID.
@@ -61,6 +61,7 @@ for arch in $ARCHES; do
     -ldflags='-s -w -buildid=' -o "$root/usr/local/bin/trainer" .)
   ln -s trainer "$root/usr/local/bin/curl"
   ln -s trainer "$root/usr/local/bin/dig"
+  ln -s trainer "$root/usr/local/bin/kubectl"
   chmod 755 "$root/usr/local/bin/trainer"
   reprotar "$root" "$work/bin-$arch.tar"
   echo "BINARY $arch $(stat -c %s "$root/usr/local/bin/trainer") bytes"
