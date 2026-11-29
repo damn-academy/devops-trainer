@@ -71,7 +71,7 @@ kuberoot:
   # QEMU, UEFI firmware, dtlab, a kuberoot release, kubectl and (from 0.2.0)
   # an image archive the node pulls through: dtlab up --offline boots the
   # node, and its pods start, without any download.
-  image: ghcr.io/damn-academy/kuberoot-host:0.1.1@sha256:9627478db50f451d605ff1f5ab78a17c5a5313fdd6bfaf4fd8816be284734691
+  image: ghcr.io/damn-academy/kuberoot-host:0.2.0@sha256:cd953ff2ef2c2765e7f432cd0b21a5cb5f98775f688103338360f9b9331106c4
   # Extra dtlab up flags.
   dtlabArgs: ""
   # The device plugin's resource for /dev/kvm (KubeVirt's, or squat's generic-device-plugin: squat.ai/kvm).

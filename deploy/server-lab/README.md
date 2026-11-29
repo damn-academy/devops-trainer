@@ -139,9 +139,10 @@ then reach only each other and DNS.
   package manager pull from it. An image outside the archive still needs the
   internet; add it to `ARCHIVE_IMAGES` in `build.sh`.
 - On the workshop cluster with `spaces.internet=false` a kuberoot space was
-  ready in 96 seconds, the node Ready at 97, CoreDNS running at 137, and the
+  ready in 98 seconds, the node Ready at 100, CoreDNS running at 141, and the
   kubectl task (a Deployment of `trainer/web:1.0` with two ready pods and a
-  Service with both endpoints) done at 139.
+  Service with both endpoints) done at 143, on kuberoot-host 0.2.0 (kuberoot
+  v0.2.0).
 
 ## Security
 
