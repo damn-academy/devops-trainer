@@ -298,6 +298,7 @@ export const firstPodLesson: Lesson = {
         setup: { hostname: 'laptop', ext: { k8s: {} } },
         task: {
           id: 'once',
+          real: {},
           prompt: bi('Запустите под `once` из образа `busybox:1.37`, который не перезапускается.', 'Pod `once` from `busybox:1.37` that is not restarted.'),
           check: { when: "k8s.objects[kind=Pod][metadata.name=once].spec.restartPolicy=Never" },
           chips: 'kubectl run once --image=busybox:1.37 --restart=Never',

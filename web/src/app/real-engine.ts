@@ -49,8 +49,8 @@ export const ENGINE_L = {
   starting: bi('Запускаю настоящий кластер…', 'Starting the real cluster…'),
   preparing: bi('Готовлю кластер к упражнению…', 'Preparing the cluster for the exercise…'),
   failed: bi('Настоящий кластер не запустился. Задания по-прежнему можно выполнить в симуляторе.', 'The real cluster did not start. The tasks can still be done in the simulator.'),
-  nodeWait: bi('Узел подключается: поды запустятся, когда он ответит', 'The node is joining: pods start once it answers'),
-  nodeUp: bi('Узел готов', 'The node is ready'),
+  nodeWait: bi('Узел подключается к кластеру, и поды запустятся, когда он ответит', 'The node is joining the cluster, and pods start once it answers'),
+  nodeUp: bi('Узел подключился к кластеру и запускает поды', 'The node has joined the cluster and runs pods'),
   simOnly: bi('Только в симуляторе', 'Simulator only'),
   needsImages: bi('Нужен набор учебных образов', 'Needs the training image set'),
   simOnlyDefault: bi('Это задание проверяется только в симуляторе.', 'This task is checked in the simulator only.'),
@@ -63,7 +63,7 @@ export function realCapability(): { ok: boolean; why?: Bi; warn?: Bi } {
     return { ok: false, why: bi('Этот браузер не даёт странице общую память между потоками, а без неё кластер не запустится. Откройте урок в свежем Chrome, Edge или Firefox на компьютере.', 'This browser does not give the page memory shared between threads, and the cluster cannot start without it. Open the lesson in a recent Chrome, Edge or Firefox on a computer.') };
   const nav = navigator as Navigator & { deviceMemory?: number };
   const phone = window.matchMedia?.('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
-  if (phone) return { ok: false, why: bi('Настоящему кластеру нужен компьютер: на телефоне или планшете вкладке не хватит памяти. Здесь задания выполняются в симуляторе.', 'The real cluster needs a computer: on a phone or a tablet the tab does not get enough memory. Here the tasks run in the simulator.') };
+  if (phone) return { ok: false, why: bi('Настоящему кластеру нужен компьютер, потому что на телефоне или планшете вкладке не хватит памяти. Здесь задания выполняются в симуляторе.', 'The real cluster needs a computer: on a phone or a tablet the tab does not get enough memory. Here the tasks run in the simulator.') };
   if (nav.deviceMemory !== undefined && nav.deviceMemory < 8)
     return { ok: false, why: bi('Браузер сообщает, что памяти у этого компьютера меньше 8 ГБ, а вкладке с кластером нужно около 3 ГБ. Задания выполняются в симуляторе.', 'The browser reports less than 8 GB of memory on this computer, and the tab with the cluster needs about 3 GB. The tasks run in the simulator.') };
   if (nav.deviceMemory === undefined)
