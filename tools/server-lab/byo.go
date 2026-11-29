@@ -308,7 +308,8 @@ func (g *Agents) release(space string) {
 // hostsMark ends the /etc/hosts lines a space adds to its servers.
 const hostsMark = "# server-lab"
 
-var unhosts = `sed -i '/` + hostsMark + `$/d' /etc/hosts`
+// Rewritten in place, not by sed -i: in a container /etc/hosts is a mount that cannot be replaced.
+var unhosts = `h=$(grep -v '` + hostsMark + `$' /etc/hosts); printf '%s\n' "$h" > /etc/hosts`
 
 // nameServers lets the machines of a byo space find each other by the spec's
 // names, as in every other provider: each server gets /etc/hosts lines that
@@ -335,8 +336,12 @@ func (g *Agents) nameServers(ctx context.Context, assigned map[string]string) er
 			return fmt.Errorf("server %s: /etc/hosts: %s", n, r.Err)
 		}
 		// What the space changes from here on is undone when it lets the server go.
-		if r, err := g.call(ctx, n, agentMsg{Op: "checkpoint"}); err != nil || r.Exit != 0 {
-			return fmt.Errorf("server %s: saving its state: %v %s", n, err, r.Err)
+		// An agent older than 0.3 does not answer it: the bounded wait says so.
+		cctx, cancel := context.WithTimeout(ctx, time.Minute)
+		r, err = g.call(cctx, n, agentMsg{Op: "checkpoint"})
+		cancel()
+		if err != nil || r.Exit != 0 {
+			return fmt.Errorf("server %s: saving its state (server-lab-agent 0.3 or newer): %v %s", n, err, r.Err)
 		}
 	}
 	return nil

@@ -47,7 +47,9 @@ const ckDir = "/var/lib/server-lab"
 
 const ckPaths = "etc srv home root opt usr/local var/spool/cron var/www"
 
-const ckExclude = "--exclude=etc/hostname --exclude=etc/hosts --exclude=etc/resolv.conf --exclude=etc/server-lab-agent --exclude=etc/dt --exclude=usr/local/bin/server-lab-agent --exclude=usr/local/sbin/server-lab-agent-run"
+const ckKeep = "etc/hostname etc/hosts etc/resolv.conf etc/server-lab-agent etc/dt usr/local/bin/server-lab-agent usr/local/sbin/server-lab-agent-run var/lib/server-lab"
+
+var ckExclude = "--exclude=" + strings.ReplaceAll(ckKeep, " ", " --exclude=")
 
 var checkpointScript = `set -e
 mkdir -p ` + ckDir + `
@@ -69,8 +71,10 @@ for svc in $(echo "$now" | comm -23 - ` + ckDir + `/services); do
 done
 rm -rf ` + ckDir + `/ck && mkdir -p ` + ckDir + `/ck && tar -xzf ` + ckDir + `/checkpoint.tgz -C ` + ckDir + `/ck
 for p in $(cat ` + ckDir + `/paths); do
-  if command -v rsync >/dev/null; then rsync -a --delete ` + ckExclude + ` ` + ckDir + `/ck/$p/ /$p/
-  else cp -a ` + ckDir + `/ck/$p/. /$p/; fi
+  # The kept files, relative to this tree, so --delete leaves them alone.
+  ex=""; for k in ` + ckKeep + `; do case $k in $p/*) ex="$ex --exclude=/${k#$p/}";; esac; done
+  if command -v rsync >/dev/null; then rsync -a --delete $ex ` + ckDir + `/ck/$p/ /$p/ || echo "restore: $p: rsync $?" >&2
+  else cp -a ` + ckDir + `/ck/$p/. /$p/ || true; fi
 done
 # Processes of accounts the lesson made, which are gone now.
 for u in $(ps -eo user= | sort -u); do id "$u" >/dev/null 2>&1 || pkill -KILL -u "$u" 2>/dev/null || true; done
