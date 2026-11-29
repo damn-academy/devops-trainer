@@ -19,7 +19,7 @@ Each kind of practice describes machines in its own words. The `linux.lab` widge
 | `cluster` | whether a Kubernetes cluster is needed: `nodes`, `flavour` (`kuberoot`: a ready cluster; `kubeadm`: nodes the learner turns into one) and the machine kubectl runs on |
 | `facts` | what checks read: `dt.facts/v1` scopes (`net`, `listen`, `svc`, `blk`, `lvm`, `fw`…), files, probes between machines, the exam collector (`trainer-check-host.sh` or `trainer-check.sh`) |
 
-Existing descriptions are not rewritten: `fromRealLabProps`, `fromNetLab`, `fromRealExam` and `fromClusterCheck` turn them into a `LabSpec`, so lessons stay as they are. The `dtlabUp` string no longer decides anything about machines; it stays as a hint for those who run `dtlab` by hand.
+Existing descriptions are not rewritten: `labSpecOf` beside `RealLabProps` and `NetLabSpec`, and `labSpecOfExam` for exams (`web/src/app/real/spec.ts`), turn them into a `LabSpec`, so lessons stay as they are. The `dtlabUp` string no longer decides anything about machines; it stays as a hint for those who run `dtlab` by hand.
 
 ## The provider interface
 

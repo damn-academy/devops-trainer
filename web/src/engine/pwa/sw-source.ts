@@ -17,6 +17,8 @@ export function strategyFor(url: string, scope: string, mode: string, method: st
   const path = url.slice(scope.length).split('?')[0].split('#')[0];
   if (path.startsWith('media/')) return 'network'; // Avoid unbounded large-media caches.
   if (path.startsWith('api/')) return 'network';
+  // The server lab's settings and sign-in page change with the company's install, never cached.
+  if (path === 'server-lab.json' || path === 'server-lab-signin.html') return 'network';
   if (mode === 'navigate' || path === '' || path === 'index.html') return 'navigate';
   if (path.startsWith('v86/') || /(^|\/)v86[^/]*\.(wasm|js)$/.test(path)) return 'v86';
   if (path.startsWith('assets/')) return 'precached';
