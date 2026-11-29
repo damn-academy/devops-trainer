@@ -15,12 +15,21 @@ placeholder's bytes in the HTTP block device (HTTPDisk.overlay), so one medium
 serves every tab, each with its own cluster CA and token. The placeholder's
 offset and size are written to the manifest.
 
-The stage-two wrapper also switches the root's loop device to direct I/O,
-so that the root image is not cached twice (see loop-direct-io/main.go).
+containerd pulls docker.io images from registry.lab, the site's static
+registry behind the lab host (tools/trainer-images): a wrapper in place of
+/usr/bin/containerd adds a hosts directory to the configuration kinit
+writes, with docker.io's server set to http://registry.lab.
+
+With --loop-direct-io the stage-two wrapper also switches the root's loop
+device to direct I/O, so that the root image is not cached twice (see
+loop-direct-io/main.go). That made the node much slower (README, round 10:
+the r20 medium); without it the medium is the published r19 plus the
+registry (r21).
 
 Run on the build pod (needs mtools and squashfs-tools; writes only under OUT):
-  GOOS=linux GOARCH=riscv64 CGO_ENABLED=0 go build -ldflags='-s -w' -o loop-direct-io loop-direct-io/main.go
-  node-media.py --source r16.img --loop-direct-io loop-direct-io --out /work/kube-wasm/node/r20
+  node-media.py --source r16.img --out /work/kube-wasm/node/r21
+  # r20: GOOS=linux GOARCH=riscv64 CGO_ENABLED=0 go build -ldflags='-s -w' -o loop-direct-io loop-direct-io/main.go
+  #      node-media.py --source r16.img --loop-direct-io loop-direct-io --name r20-kubewasm-worker --out ...
 """
 import argparse
 import hashlib
@@ -31,18 +40,19 @@ import subprocess
 from pathlib import Path
 
 R16 = 'd2f8e658c74a8c4b2d132783eb80030a3f5334f6251cc1f188588da50fb58f95'
-NAME = 'r20-kubewasm-worker'
+NAME = 'r21-kubewasm-worker'
 JOIN_BYTES = 32 * 1024
 PLACEHOLDER = b'{"kubewasm":"join placeholder; the page lays a Membership over these bytes"}'
 FAT = '@@1048576'  # the boot partition starts at 1 MiB
 
 PROBE_LINE = '/bin/sh /usr/share/kuberoot/rv64-probe.sh >/dev/console 2>&1 &\n'
-JOIN_BLOCK = '''# kube-wasm: read the root image past the page cache of the FAT file that
+DIRECT_IO = '''# kube-wasm: read the root image past the page cache of the FAT file that
 # holds it (loop-direct-io/main.go), so that its blocks are cached once.
 if /usr/lib/kuberoot/loop-direct-io /dev/loop0 >/dev/console 2>&1; then
   echo 1 >/proc/sys/vm/drop_caches
 fi
-join=/run/kuberoot/media/kuberoot/join.json
+'''
+JOIN_BLOCK = '''join=/run/kuberoot/media/kuberoot/join.json
 if /bin/busybox grep -q '"role"' "$join" 2>/dev/null; then
   # kube-wasm: join the control plane that runs in the browser tab.
   /bin/busybox mkdir -p /var/lib/kuberoot
@@ -82,6 +92,25 @@ exec /usr/lib/kuberoot/kubelet "$@"
 '''
 
 
+CONTAINERD_WRAPPER = '''#!/bin/sh
+# kube-wasm worker: pull docker.io images (trainer/web, nginx, redis…) from
+# registry.lab, the site's static registry that the lab host answers.
+cfg=/etc/containerd/config.toml
+prev=
+for arg in "$@"; do
+  case "$prev" in --config|-c) cfg=$arg;; esac
+  case "$arg" in --config=*) cfg=${arg#--config=};; esac
+  prev=$arg
+done
+if [ -f "$cfg" ] && ! /bin/busybox grep -q config_path "$cfg"; then
+  printf '\\n[plugins.%s.registry]\\n  config_path = "/etc/containerd/certs.d"\\n' "'io.containerd.cri.v1.images'" >>"$cfg"
+fi
+/bin/busybox mkdir -p /etc/containerd/certs.d/docker.io
+echo 'server = "http://registry.lab"' >/etc/containerd/certs.d/docker.io/hosts.toml
+exec /usr/lib/kuberoot/containerd "$@"
+'''
+
+
 def sha(path):
     with Path(path).open('rb') as f:
         return hashlib.file_digest(f, 'sha256').hexdigest()
@@ -95,13 +124,14 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--source', type=Path, required=True)
     p.add_argument('--out', type=Path, required=True)
-    p.add_argument('--loop-direct-io', type=Path, required=True,
-                   help='loop-direct-io built for linux/riscv64 (go build ./loop-direct-io)')
+    p.add_argument('--loop-direct-io', type=Path,
+                   help='loop-direct-io built for linux/riscv64 (go build ./loop-direct-io); the r20 variant')
+    p.add_argument('--name', default=NAME, help='medium name (default %(default)s)')
     a = p.parse_args()
     if sha(a.source) != R16:
         raise SystemExit('source is not the pinned R16 medium')
     a.out.mkdir()  # refuse to reuse an existing output directory
-    root, squash, img = a.out / 'root', a.out / 'rootfs.squashfs', a.out / (NAME + '.img')
+    root, squash, img = a.out / 'root', a.out / 'rootfs.squashfs', a.out / (a.name + '.img')
 
     run('mcopy', '-i', str(a.source) + FAT, '::/kuberoot/rootfs.squashfs', str(a.out / 'source.squashfs'))
     run('unsquashfs', '-processors', '2', '-q', '-d', str(root), str(a.out / 'source.squashfs'))
@@ -111,7 +141,7 @@ def main():
     text = wrapper.read_text()
     if text.count(PROBE_LINE) != 1 or 'kube-wasm' in text:
         raise SystemExit('unexpected stage-two wrapper')
-    text = text.replace(PROBE_LINE, JOIN_BLOCK)
+    text = text.replace(PROBE_LINE, (DIRECT_IO if a.loop_direct_io else '') + JOIN_BLOCK)
     subprocess.run(['sh', '-n'], input=text, text=True, check=True)
     wrapper.write_text(text)
 
@@ -127,11 +157,22 @@ def main():
     kubelet.unlink()
     (root / 'usr/lib/kuberoot').mkdir(parents=True, exist_ok=True)
     os.symlink('/usr/bin/kuberoot-control.real', root / 'usr/lib/kuberoot/kubelet')
-    shutil.copyfile(a.loop_direct_io, root / 'usr/lib/kuberoot/loop-direct-io')
-    (root / 'usr/lib/kuberoot/loop-direct-io').chmod(0o755)
+    if a.loop_direct_io:
+        shutil.copyfile(a.loop_direct_io, root / 'usr/lib/kuberoot/loop-direct-io')
+        (root / 'usr/lib/kuberoot/loop-direct-io').chmod(0o755)
     kubelet.write_text(KUBELET_WRAPPER)
     kubelet.chmod(0o755)
     subprocess.run(['sh', '-n'], input=KUBELET_WRAPPER, text=True, check=True)
+
+    # containerd: the real binary moves next to the kubelet's, the wrapper
+    # takes its place (kinit starts /usr/bin/containerd --config ...).
+    containerd = root / 'usr/bin/containerd'
+    if containerd.is_symlink() or not containerd.is_file() or containerd.stat().st_size < 1 << 20:
+        raise SystemExit('unexpected containerd binary')
+    shutil.move(containerd, root / 'usr/lib/kuberoot/containerd')
+    containerd.write_text(CONTAINERD_WRAPPER)
+    containerd.chmod(0o755)
+    subprocess.run(['sh', '-n'], input=CONTAINERD_WRAPPER, text=True, check=True)
 
     # Uncompressed, like R16: the emulator reads it through 256 KiB HTTP chunks.
     run('mksquashfs', str(root), str(squash), '-noappend', '-noI', '-noD', '-noF', '-noX',
