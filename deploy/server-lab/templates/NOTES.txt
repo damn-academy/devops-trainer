@@ -1,0 +1,10 @@
+The server lab runs as {{ include "server-lab.name" . }} in {{ .Release.Namespace }}.
+
+{{- if .Values.site.url }}
+1. Mount the ConfigMap {{ include "server-lab.name" . }}-site into the course site's nginx
+   as server-lab.json next to index.html (see deploy/server-lab/README.md).
+{{- else }}
+1. Set site.url to the lab's address so that the chart renders server-lab.json for the course site.
+{{- end }}
+2. Course origins allowed to call the lab: {{ join ", " .Values.courseOrigins | default "none yet: set courseOrigins" }}.
+3. Learners' spaces: kubectl get ns -l app.kubernetes.io/managed-by=damn-server-lab

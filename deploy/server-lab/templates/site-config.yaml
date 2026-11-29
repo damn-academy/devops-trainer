@@ -1,0 +1,11 @@
+{{- if .Values.site.url }}
+# Mount this file as server-lab.json next to the course's index.html.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "server-lab.name" . }}-site
+  labels: {{- include "server-lab.labels" . | nindent 4 }}
+data:
+  server-lab.json: |
+    {{- dict "url" .Values.site.url "auth" .Values.auth.mode "name" .Values.site.name | toJson | nindent 4 }}
+{{- end }}

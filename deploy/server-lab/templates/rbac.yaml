@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "server-lab.name" . }}
+  labels: {{- include "server-lab.labels" . | nindent 4 }}
+---
+# The controller creates and removes learners' namespaces and what is in
+# them, and opens exec sessions into their pods. It only touches namespaces
+# it labelled (app.kubernetes.io/managed-by=damn-server-lab); Kubernetes RBAC
+# cannot scope a ClusterRole to labels, so the code checks the label.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "server-lab.name" . }}
+  labels: {{- include "server-lab.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    verbs: [get, list, create, delete, patch]
+  - apiGroups: [""]
+    resources: [pods, services, resourcequotas]
+    verbs: [get, list, create, delete]
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [get, create]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [get, list, create, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "server-lab.name" . }}
+  labels: {{- include "server-lab.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "server-lab.name" . }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "server-lab.name" . }}
+    namespace: {{ .Release.Namespace }}

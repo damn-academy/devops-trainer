@@ -1,0 +1,89 @@
+# The gateway and controller (tools/server-lab).
+image:
+  repository: ghcr.io/damn-academy/server-lab
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+# Development only: run this binary in a stock Alpine image instead of the
+# image above (the URL must serve a linux/amd64 build of tools/server-lab).
+dev:
+  binaryURL: ""
+
+# Where the course site lives: the browser calls the lab from there (CORS).
+courseOrigins: []   # e.g. ["https://academy.example.com"]
+
+# How learners sign in.
+auth:
+  # invite: tokens in a Secret, one "token learner-name" per line.
+  mode: invite
+  # Tokens to put into the Secret the chart creates (at least 16 characters each).
+  invites: []        # - {token: "…", user: "maria"}
+  # Or the name of a Secret you manage, with the key "invites".
+  existingSecret: ""
+  # oidc: the company's SSO. A hook in this version, not a finished sign-in.
+  oidc:
+    issuer: ""
+
+spaces:
+  # Namespaces of learners' spaces are <prefix>-<learner>-<hash>.
+  prefix: dsl
+  # A space nobody used for this long is removed with its machines.
+  idle: 30m
+  maxPerLearner: 3
+  maxMachines: 4
+  # Pod user namespaces (hostUsers: false) for Linux machines. Needs Linux
+  # 6.3+, containerd 2.0+ and user namespaces allowed on the nodes (Talos
+  # disables them by default).
+  userNamespaces: false
+  nodeSelector: {}
+
+# Linux machines: Alpine with the package set of the course's lab-node image
+# (web/scripts/build-lab-image.mjs), OpenRC as PID 1.
+linux:
+  image: alpine:3.24
+  # Installed when a machine starts. With a prebuilt image leave it empty.
+  packages: >-
+    openrc bash bash-completion coreutils util-linux findutils grep sed gawk
+    diffutils procps-ng psmisc shadow sudo less nano vim file tar gzip xz tzdata
+    openssh openssh-server nginx curl wget ca-certificates openssl iproute2
+    iptables nftables bind-tools iputils socat netcat-openbsd lsof strace rsync
+    git jq man-pages mandoc
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: "1", memory: 512Mi}
+  quota: {pods: "8", limits.cpu: "4", limits.memory: 3Gi}
+
+# Kubernetes lessons: a real kuberoot node booted by dtlab in QEMU with KVM.
+kuberoot:
+  enabled: false
+  image: debian:bookworm
+  dtlabURL: https://github.com/damn-academy/devops-trainer/releases/download/dtlab-v0.2.1/dtlab-linux-amd64
+  # Extra dtlab up flags, e.g. "--kuberoot http://mirror.internal/kuberoot/" without internet.
+  dtlabArgs: ""
+  kubectlURL: https://dl.k8s.io/release/v1.37.3/bin/linux/amd64/kubectl
+  # The device plugin's resource for /dev/kvm (KubeVirt's, or squat's generic-device-plugin: squat.ai/kvm).
+  kvmResource: devices.kubevirt.io/kvm
+  resources:
+    requests: {cpu: 500m, memory: 2560Mi}
+    limits: {cpu: "2", memory: 3584Mi}
+  quota: {pods: "4", limits.cpu: "4", limits.memory: 5Gi}
+
+service:
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  host: ""            # lab.example.com
+  tlsSecret: ""
+  annotations: {}
+
+# The settings file the course site reads (server-lab.json). The chart
+# renders it into the ConfigMap "<release>-site"; mount it next to the
+# site's index.html (see README.md).
+site:
+  url: ""             # the lab's address as the browser sees it: https://lab.example.com
+  name: ""            # shown on the run choice
+
+resources:
+  requests: {cpu: 50m, memory: 64Mi}
+  limits: {cpu: "1", memory: 256Mi}
