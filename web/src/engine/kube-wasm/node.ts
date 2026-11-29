@@ -294,6 +294,16 @@ async function main() {
     // Checkpoints taken before the zero file was removed keep it in /run, a
     // tmpfs: up to half of the guest's RAM. Free it; its pages are zero.
     workers[0].postMessage({ input: new TextEncoder().encode('busybox rm -f /run/kubewasm-zero\n') });
+    // Checkpoints of media before r21 have no registry: point containerd at
+    // registry.lab (as r21's containerd wrapper does) and restart it; kinit
+    // brings it back within seconds and running containers keep running.
+    // A medium that already has the registry is left alone. (busybox pkill -x
+    // does not match containerd: it is killed by its pid.)
+    workers[0].postMessage({ input: new TextEncoder().encode(
+      "busybox grep -q config_path /etc/containerd/config.toml || { busybox mkdir -p /etc/containerd/certs.d/docker.io && " +
+      "echo 'server = \"http://registry.lab\"' > /etc/containerd/certs.d/docker.io/hosts.toml && " +
+      "printf '\\n[plugins.%s.registry]\\n  config_path = \"/etc/containerd/certs.d\"\\n' \"'io.containerd.cri.v1.images'\" >> /etc/containerd/config.toml && " +
+      'kill $(busybox pidof containerd); }\n') });
   }
   if (savedTcp.length) {
     // Without this the restored kubelet waits on connections whose far end
