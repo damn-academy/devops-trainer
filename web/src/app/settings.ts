@@ -3,13 +3,14 @@ import { exportWithFeedback, importFeedback } from '../engine/feedback/threads';
 // Settings: language, theme, calm mode, progress export/import, storage,
 // and sections registered by modules (the AI builder adds "Your AI" here).
 
-import { downloadFile, h, icon, pickFile, toast } from '../core/dom';
+import { downloadFile, h, icon, toast } from '../core/dom';
 import { bi, lang, LANGS, setLang, t, UI } from '../core/i18n';
 import { registry } from '../core/registry';
 import { href } from '../core/router';
 import { store } from '../core/store';
 import type { Mounted } from '../core/types';
 import { setTitle, type Page } from './common';
+import { exportProgressFile, importProgressFile, MOVE_HINT } from './progress-io';
 import { LOCAL_LAB_LINK } from './help';
 import { getTheme, isCalm, setCalm, setTheme, type Theme } from './theme';
 
@@ -47,9 +48,7 @@ export function settingsPage(): Page {
 
   const exportBtn = h('button.btn', { type: 'button' }, icon('download'), t(UI.export));
   exportBtn.addEventListener('click', async () => {
-    const date = new Date().toISOString().slice(0, 10);
-    downloadFile(`devops-trainer-progress-${date}.json`, await exportWithFeedback(store.exportJSON()));
-    toast(t(bi('Файл прогресса сохранён', 'Progress file saved')));
+    await exportProgressFile();
   });
   const transferBox = h('div.progress-transfer', { 'aria-live': 'polite' });
   const transferBtn = h('button.btn', { type: 'button' }, t(bi('Перенести на другое устройство', 'Transfer to another device')));
@@ -88,15 +87,7 @@ export function settingsPage(): Page {
   }
   const importBtn = h('button.btn.ghost', { type: 'button' }, icon('upload'), t(UI.import));
   importBtn.addEventListener('click', async () => {
-    const text = await pickFile();
-    if (!text) return;
-    try {
-      const r = await store.importJSON(text);
-      await importFeedback(text);
-      toast(t(bi(`Добавлено событий: ${r.added}`, `Events added: ${r.added}`)));
-    } catch (e) {
-      toast((e as Error).message);
-    }
+    await importProgressFile();
   });
   const resetBtn = h('button.btn.danger', { type: 'button' }, t(bi('Стереть прогресс в этом браузере', 'Erase progress in this browser')));
   resetBtn.addEventListener('click', async () => {
@@ -146,7 +137,7 @@ export function settingsPage(): Page {
       ),
       h('p.small.muted', {}, persistLine, store.volatile ? ' ' + t(bi('Хранилище недоступно: прогресс живёт до закрытия вкладки.', 'Storage is unavailable: progress lives until the tab is closed.')) : ''),
       h('p.small.muted', {}, `${t(bi('Событий в журнале', 'Events in the log'))}: ${p.meta.events}${p.meta.lastExportAt ? ` · ${t(bi('последняя выгрузка', 'last export'))}: ${p.meta.lastExportAt.slice(0, 10)}` : ''}`),
-      h('div.row', {}, transferBtn, exportBtn, importBtn), h('p', {}, t(bi('Отправьте ссылку на другое устройство и откройте её в течение 15 минут, чтобы загрузить прогресс.', 'Send the link to the other device and open it within 15 minutes to import progress.'))), transferBox,
+      h('div.row', {}, exportBtn, importBtn, transferBtn), h('p', {}, t(MOVE_HINT)), h('p', {}, t(bi('Можно обойтись и без файла: кнопка «Перенести на другое устройство» создаёт ссылку, которую нужно открыть на другом устройстве в течение 15 минут.', 'You can also do without a file: “Transfer to another device” makes a link to open on the other device within 15 minutes.'))), transferBox,
       h('p.small.muted', {}, t(bi('Вход по ссылке на почту, через GitHub или Google появится позже — тогда журнал будет синхронизироваться.', 'Sign-in by e-mail link, GitHub or Google comes later; then the log will sync.'))),
     ),
     h(

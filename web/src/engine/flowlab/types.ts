@@ -245,6 +245,9 @@ export interface Scenario {
   /** Custom names for columns (S0 calls dev "In progress"). */
   columnNames?: Partial<Record<Stage, Bi>>;
   hasOps: boolean;
+  /** The board has no testing or deployment (S0): a card in "done" is a task the
+   *  developer finished, so texts say "finished" instead of "with customers". */
+  finishedOnly?: boolean;
   people: Person[];
   backlog: CardSpec[];
   /** Cards arriving each morning from day 2 on. */

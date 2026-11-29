@@ -1,15 +1,15 @@
 import { loadDraft, saveDraft } from '../engine/trainers/storage';
-import { exportWithFeedback } from '../engine/feedback/threads';
 import { mountFeedback } from '../engine/feedback/ui';
 // The app shell: top bar (course name, route, review, settings, help,
 // language, theme), the weekly "export or sign in" line, and the page outlet.
 
-import { clear, h, icon, downloadFile } from '../core/dom';
+import { clear, h, icon } from '../core/dom';
 import { bi, lang, onLangChange, setLang, t, UI } from '../core/i18n';
 import { loadRegistry, registry } from '../core/registry';
 import { href, onRoute, type Route } from '../core/router';
 import { store } from '../core/store';
 import type { Page } from './common';
+import { exportProgressFile, importProgressFile } from './progress-io';
 import { helpButton } from './help';
 import { homePage } from './home';
 import { getTheme, setTheme, shownTheme } from './theme';
@@ -40,7 +40,7 @@ function topBar(current: Route): HTMLElement {
   );
   const exportBtn = h('button.icon-btn', { type: 'button', 'aria-label': t(UI.exportProgress), title: t(UI.exportProgress) }, icon('download'));
   exportBtn.addEventListener('click', async () => {
-    downloadFile(`devops-trainer-progress-${new Date().toISOString().slice(0, 10)}.json`, await exportWithFeedback(store.exportJSON()));
+    await exportProgressFile();
   });
   return h(
     'header.topbar',
@@ -66,7 +66,7 @@ function reminder(): HTMLElement | null {
   const bar = h('div.reminder', { role: 'status' });
   const exp = h('button.btn.small', { type: 'button' }, icon('download'), t(UI.export));
   exp.addEventListener('click', async () => {
-    downloadFile(`devops-trainer-progress-${new Date().toISOString().slice(0, 10)}.json`, await exportWithFeedback(store.exportJSON()));
+    await exportProgressFile();
     bar.remove();
   });
   const dismiss = h('button.btn.ghost.small', { type: 'button' }, t(UI.dismiss));
@@ -74,7 +74,9 @@ function reminder(): HTMLElement | null {
     store.record({ kind: 'reminder.dismissed' });
     bar.remove();
   });
-  bar.append(h('span', {}, t(UI.reminder)), exp, dismiss);
+  const imp = h('button.btn.ghost.small', { type: 'button' }, icon('upload'), t(UI.import));
+  imp.addEventListener('click', () => void importProgressFile());
+  bar.append(h('span', {}, t(UI.reminder)), exp, imp, dismiss);
   return bar;
 }
 
@@ -155,13 +157,14 @@ export function startApp(root: HTMLElement): void {
     );
     const exportBtn = h('button.btn.ghost', { type: 'button' }, icon('download'), t(UI.export));
     exportBtn.addEventListener('click', async () => {
-      downloadFile(`devops-trainer-progress-${new Date().toISOString().slice(0, 10)}.json`, await exportWithFeedback(store.exportJSON()));
+      await exportProgressFile();
     });
     footer.append(
       h(
         'div.foot-actions',
         {},
         exportBtn,
+        h('button.btn.ghost', { type: 'button', onclick: () => void importProgressFile() }, icon('upload'), t(UI.import)),
         h('button.btn.ghost', { type: 'button', onclick: () => window.dispatchEvent(new Event('feedback-contact')) }, t(bi('Написать автору', 'Contact the author'))),
       ),
     );

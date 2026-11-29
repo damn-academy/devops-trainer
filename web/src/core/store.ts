@@ -88,7 +88,15 @@ export interface AccountProvider {
   push?(e: StoreEvent): void;
 }
 
-export const EXPORT_FORMAT = 'devops-trainer/progress@1';
+export const EXPORT_FAMILY = 'devops-trainer/progress@';
+export const EXPORT_FORMAT = `${EXPORT_FAMILY}1`;
+
+/** Why a progress file was refused: not JSON, not our file, or a version this build cannot read. */
+export class ImportError extends Error {
+  constructor(readonly code: 'json' | 'format' | 'version', message: string) {
+    super(message);
+  }
+}
 
 let seq = 0;
 function newId(): string {
@@ -208,9 +216,10 @@ export class Store {
     try {
       data = JSON.parse(text);
     } catch {
-      throw new Error('not a JSON file');
+      throw new ImportError('json', 'not a JSON file');
     }
-    if (data.format !== EXPORT_FORMAT || !Array.isArray(data.events)) throw new Error('not a DevOps Trainer progress file');
+    if (typeof data?.format === 'string' && data.format.startsWith(EXPORT_FAMILY) && data.format !== EXPORT_FORMAT) throw new ImportError('version', `unsupported progress file version ${data.format}`);
+    if (data?.format !== EXPORT_FORMAT || !Array.isArray(data.events)) throw new ImportError('format', 'not a DevOps Trainer progress file');
     const known = new Set(this.events.map((e) => e.id));
     const fresh = data.events.filter((e) => e && typeof e.id === 'string' && typeof e.t === 'string' && typeof e.kind === 'string' && !known.has(e.id));
     const merged = [...this.events, ...fresh].sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : a.id < b.id ? -1 : 1));
