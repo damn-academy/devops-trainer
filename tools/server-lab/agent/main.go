@@ -38,6 +38,45 @@ const bashrc = `[ -r /etc/profile ] && . /etc/profile
 PS1='\[\e]777;dt;$?;$PWD\a\]\u@\h:\w\$ '
 `
 
+// The state a space may change on a lent server, saved when the space takes
+// the server and put back when it lets it go: configuration and accounts
+// (/etc), the lessons' places (/srv, /home, /root, /opt, /usr/local, cron),
+// and which services run. The agent's own files and the files the container
+// or the host manages are left alone.
+const ckDir = "/var/lib/server-lab"
+
+const ckPaths = "etc srv home root opt usr/local var/spool/cron var/www"
+
+const ckExclude = "--exclude=etc/hostname --exclude=etc/hosts --exclude=etc/resolv.conf --exclude=etc/server-lab-agent --exclude=etc/dt --exclude=usr/local/bin/server-lab-agent --exclude=usr/local/sbin/server-lab-agent-run"
+
+var checkpointScript = `set -e
+mkdir -p ` + ckDir + `
+cd /
+ls -d ` + ckPaths + ` 2>/dev/null > ` + ckDir + `/paths
+tar -czf ` + ckDir + `/checkpoint.tgz ` + ckExclude + ` $(cat ` + ckDir + `/paths)
+if command -v systemctl >/dev/null; then systemctl list-units --type=service --state=running --no-legend | awk '{print $1}' | sort > ` + ckDir + `/services
+else ls /run/openrc/started 2>/dev/null | sort > ` + ckDir + `/services; fi
+`
+
+var restoreScript = `set -e
+[ -f ` + ckDir + `/checkpoint.tgz ] || exit 0
+# Services the lesson started are stopped first, so their files can go.
+if command -v systemctl >/dev/null; then now=$(systemctl list-units --type=service --state=running --no-legend | awk '{print $1}' | sort)
+else now=$(ls /run/openrc/started 2>/dev/null | sort); fi
+for svc in $(echo "$now" | comm -23 - ` + ckDir + `/services); do
+  case $svc in server-lab-agent*) continue;; esac
+  if command -v systemctl >/dev/null; then systemctl stop "$svc" || true; else rc-service "$svc" stop || true; fi
+done
+rm -rf ` + ckDir + `/ck && mkdir -p ` + ckDir + `/ck && tar -xzf ` + ckDir + `/checkpoint.tgz -C ` + ckDir + `/ck
+for p in $(cat ` + ckDir + `/paths); do
+  if command -v rsync >/dev/null; then rsync -a --delete ` + ckExclude + ` ` + ckDir + `/ck/$p/ /$p/
+  else cp -a ` + ckDir + `/ck/$p/. /$p/; fi
+done
+# Processes of accounts the lesson made, which are gone now.
+for u in $(ps -eo user= | sort -u); do id "$u" >/dev/null 2>&1 || pkill -KILL -u "$u" 2>/dev/null || true; done
+rm -rf ` + ckDir + `/ck ` + ckDir + `/checkpoint.tgz
+`
+
 type msg struct {
 	Op    string `json:"op,omitempty"`
 	ID    string `json:"id,omitempty"`
@@ -166,14 +205,20 @@ func (a *agent) run() error {
 					log.Printf("terminal: %v", err)
 				}
 			}()
+		case "checkpoint":
+			go func() { a.send(execute(msg{ID: m.ID, Cmd: checkpointScript})) }()
 		case "release":
-			if a.reset != "" {
-				go func() {
+			go func() {
+				// Put back what the lesson changed, then the company's own reset.
+				if out, err := exec.Command("/bin/sh", "-c", restoreScript).CombinedOutput(); err != nil {
+					log.Printf("restore: %v: %s", err, out)
+				}
+				if a.reset != "" {
 					if out, err := exec.Command("/bin/sh", "-c", a.reset).CombinedOutput(); err != nil {
 						log.Printf("reset: %v: %s", err, out)
 					}
-				}()
-			}
+				}
+			}()
 		}
 	}
 }

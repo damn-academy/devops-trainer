@@ -18,7 +18,7 @@
 # in for the target's, and the target's busybox is put back afterwards.
 #
 # Needs apk, busybox-static, curl, jq, tar, go and crane logged in to $REG.
-# Usage: tools/server-lab/images/build.sh [server-lab|server-lab-agent|lab-node|kuberoot-host ...]
+# Usage: tools/server-lab/images/build.sh [server-lab|server-lab-agent|alpine-disk|lab-node|kuberoot-host ...]
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 src=$(cd "$here/.." && pwd)
@@ -178,6 +178,12 @@ server_lab() {
 		d="$OUT/server-lab-$arch"
 		rm -rf "$d" && mkdir -p "$d"
 		(cd "$src" && CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags="-s -w" -o "$d/server-lab" .)
+		# The agent for both architectures: the gateway hands it to the space's
+		# VMs and to companies' servers (/agent/download/<arch>).
+		mkdir -p "$d/opt/server-lab/agent"
+		for a in amd64 arm64; do
+			(cd "$src" && CGO_ENABLED=0 GOOS=linux GOARCH="$a" go build -trimpath -ldflags="-s -w" -o "$d/opt/server-lab/agent/server-lab-agent-$a" ./agent)
+		done
 		layer "$d" "$d.tar"
 		push server-lab "$arch" "$d.tar" /server-lab gcr.io/distroless/static-debian12:nonroot
 	done
@@ -195,6 +201,26 @@ server_lab_agent() {
 		push server-lab-agent "$arch" "$d.tar" /server-lab-agent gcr.io/distroless/static-debian12
 	done
 	index server-lab-agent
+}
+
+# A KubeVirt containerDisk of Alpine's cloud image, for machines of the
+# alpine class that need their own kernel or disks; cloud-init installs the
+# lesson packages and the agent at the first boot (tools/server-lab/vm.go).
+ALPINE_CLOUD=${ALPINE_CLOUD:-3.24.2}
+alpine_disk() {
+	for arch in $ARCHES; do
+		a=$(apkarch "$arch")
+		d="$OUT/alpine-disk-$arch"
+		rm -rf "$d" && mkdir -p "$d/disk"
+		f="alpine-$ALPINE_CLOUD-$a-cloudinit-r2.qcow2"
+		curl -fsSL -o "$d/disk/alpine.qcow2" "$MIRROR/$ALPINE/releases/cloud/$f"
+		echo "$(curl -fsSL "$MIRROR/$ALPINE/releases/cloud/$f.sha512" | cut -d' ' -f1)  $d/disk/alpine.qcow2" | sha512sum -c - >/dev/null
+		tar -C "$d" --numeric-owner --owner=107 --group=107 -cf "$d.tar" disk
+		ref="$REG/alpine-disk:$VERSION-$arch"
+		crane append --oci-empty-base -f "$d.tar" -t "$ref" >/dev/null
+		crane mutate "$ref" --set-platform "linux/$arch" -t "$ref" >/dev/null
+	done
+	index alpine-disk
 }
 
 lab_node() {
@@ -273,6 +299,7 @@ for t in $targets; do
 	case $t in
 	server-lab) server_lab ;;
 	server-lab-agent) server_lab_agent ;;
+	alpine-disk) alpine_disk ;;
 	lab-node) lab_node ;;
 	kuberoot-host) kuberoot_host ;;
 	*) echo "unknown image $t" >&2; exit 2 ;;
