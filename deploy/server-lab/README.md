@@ -17,11 +17,16 @@ and why: [design/12-server-lab.md](../../design/12-server-lab.md).
   The chart installs a ValidatingAdmissionPolicy, GA since 1.30.
 - Nodes, amd64 or arm64, that can pull from ghcr.io, or a mirror of the
   three images below in your own registry.
-- For Kubernetes lessons only: `/dev/kvm` on the nodes, offered to pods by a
-  device plugin. KubeVirt's (`devices.kubevirt.io/kvm`) works, and so does
-  squat's generic-device-plugin (`squat.ai/kvm`). Without KVM leave
-  `kuberoot.enabled=false`: Linux lessons still run on the server, and
-  Kubernetes lessons stay in the browser or on the learner's laptop.
+- For machines that need more than a container (Ubuntu exams, lesson disks
+  and LVM, kubeadm nodes, the kuberoot node): KubeVirt with CDI on the
+  cluster, and `kubevirt.enabled=true`. Any KubeVirt works, a plain
+  upstream install as well as Cozystack's: the lab creates
+  VirtualMachineInstances on the pod network with masquerade, container
+  disks and empty disks, a DataVolume per Ubuntu machine, and nothing that
+  needs Multus or a second network. CDI needs a default StorageClass with
+  ReadWriteOnce volumes. Without KubeVirt leave both `kubevirt.enabled` and
+  `kuberoot.enabled` false: Linux and network lessons still run on the
+  server in pods, and the rest stays in the browser or on the learner's laptop.
 - A copy of the course site you serve yourself (`deploy/`).
 - For SSO: an OIDC client at your issuer (Keycloak, Entra ID, Google, Dex)
   with the redirect URI `<lab address>/auth/callback`; a public client is
@@ -108,12 +113,23 @@ Alpine host without Docker, BuildKit or emulation and pushes them with crane.
 
 | Template | Per learner (request / limit) | 20 learners | 100 learners |
 |---|---|---|---|
-| Linux, two machines | 50m CPU, 64 MiB / 1 CPU, 512 MiB per machine | 4 CPU, 6 GiB | 16 CPU, 26 GiB |
-| kuberoot | 0.5 CPU, 2.5 GiB / 2 CPU, 3.5 GiB | 20 CPU, 50 GiB | 100 CPU, 250 GiB |
+| Linux, two machines (pods) | 50m CPU, 64 MiB / 1 CPU, 512 MiB per machine | 4 CPU, 6 GiB | 16 CPU, 26 GiB |
+| A VM machine (Alpine with disks, Ubuntu exam) | 0.1 CPU, 256 MiB / 1 CPU, 1.5 GiB; Ubuntu also a 12 GB volume | 20 CPU, 30 GiB | 100 CPU, 150 GiB |
+| kubeadm, three Ubuntu VMs | 0.3 CPU, 1.7 GiB / 6 CPU, 8 GiB; three 12 GB volumes | 120 CPU, 160 GiB | 600 CPU, 800 GiB |
+| kuberoot VM | 0.1 CPU, 640 MiB / 2 CPU, 3 GiB; a 2 GB volume | 40 CPU, 60 GiB | 200 CPU, 300 GiB |
 
-On the workshop cluster a two-machine Linux space was ready in 8 seconds
-with the image already on the node, and a kuberoot space in about 95
-seconds, 18 of them the first pull of its image on that node.
+Limits matter more than requests here: the guests are mostly idle, but a
+kubeadm cluster pulling its images does use its cores. The 20 and 100
+columns are the limits summed, the worst case.
+
+Timings on the workshop cluster, images already on the node: a two-machine
+Linux space of pods in 8 seconds; an Alpine VM with a lesson disk and a lab
+network, together with a pod on the same network, in 52 seconds; an Ubuntu
+exam machine in about 90 seconds; three kubeadm nodes in about two minutes
+(the CDI copies of the image take most of it), after which the lesson's
+preparation took 29 seconds and `kubeadm init` 17; a kuberoot node,
+from writing its media to an installed node with the learner's kubeconfig,
+in about two minutes.
 
 ## Without internet
 
@@ -153,7 +169,7 @@ What the lab's ServiceAccount may do, exactly:
 | cluster | namespaces: get, list, create, patch, delete | create spaces, mark activity, remove idle ones |
 | cluster | rolebindings: create | bind the space role in a new space |
 | cluster | clusterroles: bind, only `<release>-space` | the same, without holding that role anywhere |
-| each space, through its RoleBinding | pods, services, resourcequotas: get, list, create, delete; pods/exec: get, create; networkpolicies: get, list, create, delete | run the machines, open terminals, collect facts |
+| each space, through its RoleBinding | pods, services, resourcequotas: get, list, create, delete; pods/exec: get, create; networkpolicies: get, list, create, delete; secrets: create, delete; KubeVirt virtualmachineinstances and CDI datavolumes: get, list, create, delete | run the machines and VMs (a Secret carries a VM's first-boot script), open terminals, collect facts |
 
 RBAC cannot limit a ClusterRole to some namespaces, so the
 ValidatingAdmissionPolicy `<release>-spaces` does it: requests from the

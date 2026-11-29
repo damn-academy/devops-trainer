@@ -4,7 +4,7 @@ image:
   # The gateway and controller (tools/server-lab).
   repository: ghcr.io/damn-academy/server-lab
   tag: "0.3.0"
-  digest: sha256:2e46a10f897d9dff02962e94e82ff211787ee1dc1f031ec33fc35a545cbed22c
+  digest: sha256:dc7b7e768a745b09162c8cfa4da567fbae3cf8303db5dc4416ab32b03d75ef11
   pullPolicy: IfNotPresent
 
 # Where the course site lives: the browser calls the lab from there (CORS),
