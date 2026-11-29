@@ -1000,7 +1000,11 @@ the last import (`capture=1` waits for `images loaded`).
 
 nginx and redis are not imported: a medium with `nginx.tar` and `redis.tar`
 as well (made the same way, gzip layers: the FAT partition has ~130 MB to
-spare) was captured once, and its checkpoint grew from ~130 to 422 MB
+spare) was captured once, and its checkpoint objects grew to 422 MB
 compressed (guest RAM with the unpacked layers, and a 176 MB device blob
 of the disk chunks the import wrote), which is what a learner downloads on a
-first visit. They come from registry.lab instead, with the slow unpack above.
+first visit (the published lean r21, kube-node-499726aeaea2db87, has 262 MB:
+965 MB of guest RAM against r19's 697 MB, and a 71 MB device blob against
+13 MB; where the extra RAM and disk writes of r21's boot come from is not
+measured yet). nginx and redis come from registry.lab instead, with the slow
+unpack above.
