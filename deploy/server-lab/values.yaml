@@ -66,20 +66,27 @@ linux:
   quota: {pods: "8", limits.cpu: "4", limits.memory: 3Gi}
 
 # Kubernetes lessons: a real kuberoot node booted by dtlab in QEMU with KVM.
+# Machines that need more than a container (Ubuntu, their own disks or
+# kernel, kubeadm nodes) become KubeVirt virtual machines in the space.
+# Needs KubeVirt (and CDI for the kuberoot node) in the cluster.
+kubevirt:
+  enabled: false
+  # containerDisks the VMs boot; cloud-init installs the agent from the lab.
+  ubuntuDisk: quay.io/containerdisks/ubuntu:24.04
+  alpineDisk: ghcr.io/damn-academy/alpine-disk:0.1.0@ALPINE_DISK_DIGEST
+  # Guest memory of a VM unless the lesson says; the request is a quarter of it.
+  memoryMB: 1024
+  quota: {pods: "16", count/virtualmachineinstances.kubevirt.io: "6"}
+
+# Kubernetes lessons' ready cluster: a kuberoot node as a KubeVirt VM booted
+# from media the space writes with kuberoot's mkimage (needs kubevirt.enabled).
 kuberoot:
   enabled: false
-  # QEMU, UEFI firmware, dtlab, a kuberoot release, kubectl and (from 0.2.0)
-  # an image archive the node pulls through: dtlab up --offline boots the
-  # node, and its pods start, without any download.
+  # kuberoot's release and mkimage, from which each space writes its boot media.
   image: ghcr.io/damn-academy/kuberoot-host:0.2.0@sha256:cd953ff2ef2c2765e7f432cd0b21a5cb5f98775f688103338360f9b9331106c4
-  # Extra dtlab up flags.
-  dtlabArgs: ""
-  # The device plugin's resource for /dev/kvm (KubeVirt's, or squat's generic-device-plugin: squat.ai/kvm).
-  kvmResource: devices.kubevirt.io/kvm
-  resources:
-    requests: {cpu: 500m, memory: 2560Mi}
-    limits: {cpu: "2", memory: 3584Mi}
-  quota: {pods: "4", limits.cpu: "4", limits.memory: 5Gi}
+  # Extra kernel arguments of the node.
+  kernelArgs: ""
+  memoryMB: 2560
 
 service:
   port: 80

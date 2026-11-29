@@ -1,5 +1,4 @@
 {{- $kr := .Values.kuberoot }}
-{{- $krLimits := merge (dict $kr.kvmResource "1") $kr.resources.limits }}
 {{- if and (include "server-lab.oidc" .) (not .Values.site.url) }}{{ fail "auth.oidc needs site.url: the lab's address, where the issuer sends learners back" }}{{ end }}
 apiVersion: apps/v1
 kind: Deployment
@@ -50,9 +49,14 @@ spec:
             - {name: SL_LINUX_QUOTA, value: {{ .Values.linux.quota | toJson | quote }}}
             - {name: SL_KUBEROOT, value: {{ $kr.enabled | quote }}}
             - {name: SL_KUBEROOT_IMAGE, value: {{ $kr.image | quote }}}
-            - {name: SL_KUBEROOT_ARGS, value: {{ $kr.dtlabArgs | quote }}}
-            - {name: SL_KUBEROOT_RESOURCES, value: {{ dict "requests" $kr.resources.requests "limits" $krLimits | toJson | quote }}}
-            - {name: SL_KUBEROOT_QUOTA, value: {{ $kr.quota | toJson | quote }}}
+            - {name: SL_KUBEROOT_ARGS, value: {{ $kr.kernelArgs | quote }}}
+            - {name: SL_KUBEROOT_MEMORY_MB, value: {{ $kr.memoryMB | quote }}}
+            - {name: SL_KUBEVIRT, value: {{ .Values.kubevirt.enabled | quote }}}
+            - {name: SL_UBUNTU_DISK, value: {{ .Values.kubevirt.ubuntuDisk | quote }}}
+            - {name: SL_ALPINE_DISK, value: {{ .Values.kubevirt.alpineDisk | quote }}}
+            - {name: SL_VM_MEMORY_MB, value: {{ .Values.kubevirt.memoryMB | quote }}}
+            - {name: SL_VM_QUOTA, value: {{ .Values.kubevirt.quota | toJson | quote }}}
+            - {name: SL_GATEWAY_URL, value: "http://{{ include "server-lab.name" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}"}
             - {name: SL_SESSION_TTL, value: {{ .Values.auth.sessionTTL | quote }}}
             - {name: SL_SESSION_KEY, valueFrom: {secretKeyRef: {name: {{ include "server-lab.name" . }}-session, key: key}}}
             {{- with .Values.auth.oidc }}
