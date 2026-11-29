@@ -25,7 +25,7 @@ export const REAL_RESOURCES = [
 export const NODE_IMAGES = [
   // offline in the medium (tools/kube-wasm/node/node-media.py)
   'docker.io/library/busybox:1.37.0',
-  // the site registry; nginx:1.29, nginx:latest, redis:8, redis:latest and trainer/web:1.0 are offline too
+  // the site registry; trainer/web:1.0 is offline too
   'docker.io/library/busybox:1.37', 'docker.io/library/busybox:latest',
   'docker.io/library/nginx:1.29', 'docker.io/library/nginx:latest', 'docker.io/library/nginx:1.27',
   'docker.io/library/redis:8', 'docker.io/library/redis:latest',

@@ -26,14 +26,15 @@ loop-direct-io/main.go). That made the node much slower (README, round 10:
 the r20 medium); without it the medium is the published r19 plus the
 registry (r21).
 
-r21 also imports nginx, redis and trainer/web at boot (--offline-image,
-archives from tools/trainer-images/offline-image.py), so that a checkpoint
-taken once they are loaded has them unpacked: pulling them in the emulator
-takes minutes (README, "Images").
+r21 also imports trainer/web at boot (--offline-image, an archive from
+tools/trainer-images/offline-image.py), so that a checkpoint taken once it
+is loaded has the trainer images' shared layers unpacked: pulling them in the
+emulator takes minutes (README, "Images"). nginx and redis made the
+checkpoint three times bigger and stay on registry.lab.
 
 Run on the build pod (needs mtools and squashfs-tools; writes only under OUT):
   node-media.py --source r16.img --out /work/kube-wasm/node/r21 \
-    --offline-image nginx.tar --offline-image redis.tar --offline-image trainer-web.tar
+    --offline-image trainer-web.tar
   # r20: GOOS=linux GOARCH=riscv64 CGO_ENABLED=0 go build -ldflags='-s -w' -o loop-direct-io loop-direct-io/main.go
   #      node-media.py --source r16.img --loop-direct-io loop-direct-io --name r20-kubewasm-worker --out ...
 """

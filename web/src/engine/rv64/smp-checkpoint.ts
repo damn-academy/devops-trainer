@@ -23,7 +23,7 @@ export async function storeObject(data: Uint8Array, write: (name: string, data: 
   await write(`${ref.sha256}.bin`, data); return ref;
 }
 /** The largest object of a checkpoint. The device blob holds the disk chunks
- * the guest wrote: ~13 MB for r19, ~180 MB for r21, whose boot imports
+ * the guest wrote: ~13 MB for r19, ~180 MB for an r21 whose boot imports
  * nginx, redis and trainer/web. */
 const MAX_OBJECT_BYTES = 512 * 1048576;
 export function validateCheckpoint(m: SMPCheckpoint, harts: number, bytes: number, wasm: string, disk: HTTPDisk) {

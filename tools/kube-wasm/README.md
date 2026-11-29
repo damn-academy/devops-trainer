@@ -991,11 +991,16 @@ node (rv64-perf, 3 CPUs), seconds:
 | `redis:8` (24 MB: 8-alpine) | blobs in the guest within a minute; unpacking unfinished after 20 minutes of guest time |
 | `trainer/web:typo` | `ErrImagePull`: `docker.io/trainer/web:typo: not found`, then `ImagePullBackOff` |
 
-So r21 also imports `nginx:1.29` (and `latest`, from 1.29-alpine), `redis:8`
-(and `latest`, from 8-alpine) and `trainer/web:1.0` at boot, from
-docker-archives made by `tools/trainer-images/offline-image.py` (`--offline-image`;
-gzip layers as the registry serves them: the medium's FAT partition has ~130
-MB to spare). The node drops their layer blobs once they are unpacked, and
-the checkpoint is taken after the last import (`capture=1` waits for
-`images loaded`), so a restored node has them ready. The other trainer images
-share trainer/web's layers and pull only their own few hundred bytes.
+So the published r21 node imports `trainer/web:1.0` at boot (`--offline-image`,
+a docker-archive from `tools/trainer-images/offline-image.py`): busybox's
+and the trainer binary's layers are then unpacked in the checkpoint, and every
+trainer image pulls only its own few hundred bytes. The node drops the layer
+blobs once they are unpacked (`/var` is guest RAM), and the capture waits for
+the last import (`capture=1` waits for `images loaded`).
+
+nginx and redis are not imported: a medium with `nginx.tar` and `redis.tar`
+as well (made the same way, gzip layers: the FAT partition has ~130 MB to
+spare) was captured once, and its checkpoint grew from ~130 to 422 MB
+compressed (guest RAM with the unpacked layers, and a 176 MB device blob
+of the disk chunks the import wrote), which is what a learner downloads on a
+first visit. They come from registry.lab instead, with the slow unpack above.
