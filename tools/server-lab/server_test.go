@@ -230,9 +230,12 @@ func TestVMI(t *testing.T) {
 	m.Needs.Disks = append(m.Needs.Disks, struct {
 		SizeMB int `json:"sizeMB"`
 	}{2048})
-	v := s.vmi("dsl-x", m, "tok")
-	b, _ := json.Marshal(v)
-	for _, want := range []string{`"image":"a"`, `"capacity":"2048Mi"`, `"guest":"1024Mi"`, `/agent/download/`, `--name app-01`, `"masquerade":{}`} {
+	var objs []any
+	for _, o := range s.vmObjects("dsl-x", m, "tok") {
+		objs = append(objs, o.obj)
+	}
+	b, _ := json.Marshal(objs)
+	for _, want := range []string{`"image":"a"`, `"capacity":"2048Mi"`, `"guest":"1024Mi"`, `/agent/download/`, `--name app-01`, `"masquerade":{}`, `app-01-cloudinit`} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("VMI lacks %s: %s", want, b)
 		}

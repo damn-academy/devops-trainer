@@ -47,7 +47,7 @@ func (s *Server) vmImage(os string) string {
 // needs for lessons, then the agent, started now and at every boot.
 func (s *Server) vmUserData(m SpecMachine, space, token string) string {
 	var b strings.Builder
-	b.WriteString("#!/bin/sh\nset -x\n")
+	b.WriteString("#!/bin/sh\nmkdir -p /usr/local/bin /usr/local/sbin\n")
 	fmt.Fprintf(&b, "hostname %s; echo %s > /etc/hostname\n", m.Name, m.Name)
 	switch m.OS {
 	case "alpine":
@@ -55,6 +55,11 @@ func (s *Server) vmUserData(m SpecMachine, space, token string) string {
 		fmt.Fprintf(&b, "apk add --no-cache %s || apk add --no-cache %s\n", s.cfg.AlpinePackages, s.cfg.AlpinePackages)
 	default:
 		b.WriteString("command -v curl >/dev/null || (apt-get update && apt-get install -y curl)\n")
+		if len(m.NICs) > 0 && m.NICs[0].Address != "" {
+			// Behind the VM's NAT every node has the same uplink address: a
+			// kubelet installed later registers the lab card's address instead.
+			fmt.Fprintf(&b, "echo 'KUBELET_EXTRA_ARGS=--node-ip=%s' > /etc/default/kubelet\n", strings.SplitN(m.NICs[0].Address, "/", 2)[0])
+		}
 	}
 	gw := s.cfg.GatewayURL
 	fmt.Fprintf(&b, `arch=$(uname -m); case $arch in x86_64) arch=amd64;; aarch64) arch=arm64;; esac
@@ -78,8 +83,33 @@ fi
 	return b.String()
 }
 
+// vmObjects are a machine's first-boot Secret and its VMI.
+func (s *Server) vmObjects(space string, m SpecMachine, token string) []object {
+	objs := []object{
+		{"/api/v1/namespaces/" + space + "/secrets", map[string]any{
+			"apiVersion": "v1", "kind": "Secret",
+			"metadata":   map[string]any{"name": m.Name + "-cloudinit"},
+			"stringData": map[string]string{"userdata": s.vmUserData(m, space, token)},
+		}},
+	}
+	if m.OS != "alpine" {
+		// Ubuntu's image leaves a 2.5 GB root, too small for containerd and
+		// a cluster's images: the root is a copy of the image on a disk of
+		// its own size, which cloud-init grows the root partition into.
+		objs = append(objs, object{"/apis/cdi.kubevirt.io/v1beta1/namespaces/" + space + "/datavolumes", map[string]any{
+			"apiVersion": "cdi.kubevirt.io/v1beta1", "kind": "DataVolume",
+			"metadata": map[string]any{"name": m.Name + "-root"},
+			"spec": map[string]any{
+				"source":  map[string]any{"registry": map[string]any{"url": "docker://" + s.cfg.UbuntuDisk}},
+				"storage": map[string]any{"accessModes": []string{"ReadWriteOnce"}, "resources": map[string]any{"requests": map[string]string{"storage": fmt.Sprintf("%dGi", s.cfg.UbuntuRootGB)}}},
+			},
+		}})
+	}
+	return append(objs, object{"/apis/kubevirt.io/v1/namespaces/" + space + "/virtualmachineinstances", s.vmi(space, m)})
+}
+
 // vmi is a machine as a KubeVirt VirtualMachineInstance.
-func (s *Server) vmi(space string, m SpecMachine, token string) map[string]any {
+func (s *Server) vmi(space string, m SpecMachine) map[string]any {
 	cpus := m.CPUs
 	if cpus == 0 {
 		cpus = 1
@@ -94,11 +124,16 @@ func (s *Server) vmi(space string, m SpecMachine, token string) map[string]any {
 	}
 	volumes := []any{
 		map[string]any{"name": "root", "containerDisk": map[string]any{"image": s.vmImage(m.OS)}},
-		map[string]any{"name": "cloudinit", "cloudInitNoCloud": map[string]any{"userData": s.vmUserData(m, space, token)}},
+		// The first-boot script is longer than KubeVirt takes inline: it is a Secret of the space.
+		map[string]any{"name": "cloudinit", "cloudInitNoCloud": map[string]any{"secretRef": map[string]string{"name": m.Name + "-cloudinit"}}},
+	}
+	if m.OS != "alpine" {
+		volumes[0] = map[string]any{"name": "root", "dataVolume": map[string]any{"name": m.Name + "-root"}}
 	}
 	for i, d := range m.Needs.Disks {
 		name := fmt.Sprintf("data%d", i+1)
-		disks = append(disks, map[string]any{"name": name, "disk": map[string]any{"bus": "virtio"}})
+		// SATA, so the lesson's disks are /dev/sda, /dev/sdb… as in the browser's machines.
+		disks = append(disks, map[string]any{"name": name, "disk": map[string]any{"bus": "sata"}})
 		volumes = append(volumes, map[string]any{"name": name, "emptyDisk": map[string]any{"capacity": fmt.Sprintf("%dMi", d.SizeMB)}})
 	}
 	return s.vmiObject(m.Name, cpus, mem, disks, volumes, false)
@@ -138,11 +173,19 @@ func (s *Server) vmiObject(name string, cpus, memMB int, disks, volumes []any, e
 	}
 }
 
-// kubeadmMachines are the Ubuntu nodes of a kubeadm cluster: cp-1 and workers.
+// kubeadmNet is the lessons' private network (f-kubeadm: cp-1 is 10.10.1.11), as dtlab has it.
+const kubeadmNet = "lab"
+
+// kubeadmMachines are the Ubuntu nodes of a kubeadm cluster: cp-1 and
+// workers, on the lessons' addresses, so `kubeadm init` advertises an
+// address the other nodes reach and lesson commands work as written.
 func kubeadmMachines(c *SpecCluster) []SpecMachine {
-	out := []SpecMachine{{Name: "cp-1", OS: "ubuntu", CPUs: 2, MemoryMB: 2560, Needs: SpecNeeds{Kernel: true}}}
+	nic := func(host int) []SpecNIC {
+		return []SpecNIC{{Network: kubeadmNet, Address: fmt.Sprintf("10.10.1.%d/24", host), MAC: fmt.Sprintf("52:54:00:d7:01:%02x", host)}}
+	}
+	out := []SpecMachine{{Name: "cp-1", OS: "ubuntu", CPUs: 2, MemoryMB: 2560, Needs: SpecNeeds{Kernel: true}, NICs: nic(11)}}
 	for i := 1; i < c.Nodes; i++ {
-		out = append(out, SpecMachine{Name: fmt.Sprintf("worker-%d", i), OS: "ubuntu", CPUs: 2, MemoryMB: 2048, Needs: SpecNeeds{Kernel: true}})
+		out = append(out, SpecMachine{Name: fmt.Sprintf("worker-%d", i), OS: "ubuntu", CPUs: 2, MemoryMB: 2048, Needs: SpecNeeds{Kernel: true}, NICs: nic(20 + i)})
 	}
 	return out
 }

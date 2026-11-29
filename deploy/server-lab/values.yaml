@@ -3,8 +3,8 @@
 image:
   # The gateway and controller (tools/server-lab).
   repository: ghcr.io/damn-academy/server-lab
-  tag: "0.2.0"
-  digest: sha256:7cfcfe77fd92ed9238904e351dde742e2b1d3fd6104dfd97f884fa245621eacc
+  tag: "0.3.0"
+  digest: sha256:2e46a10f897d9dff02962e94e82ff211787ee1dc1f031ec33fc35a545cbed22c
   pullPolicy: IfNotPresent
 
 # Where the course site lives: the browser calls the lab from there (CORS),
@@ -73,7 +73,9 @@ kubevirt:
   enabled: false
   # containerDisks the VMs boot; cloud-init installs the agent from the lab.
   ubuntuDisk: quay.io/containerdisks/ubuntu:24.04
-  alpineDisk: ghcr.io/damn-academy/alpine-disk:0.1.0@ALPINE_DISK_DIGEST
+  # Ubuntu machines boot a copy of the image on a disk of this size (CDI), room for containerd and images.
+  ubuntuRootGB: 12
+  alpineDisk: ghcr.io/damn-academy/alpine-disk:0.1.0@sha256:18cd13b2a054cda0fd5f9c02fa2b00cf9172f3e5d7317bbc35f7aefc36c54d23
   # Guest memory of a VM unless the lesson says; the request is a quarter of it.
   memoryMB: 1024
   quota: {pods: "16", count/virtualmachineinstances.kubevirt.io: "6"}

@@ -83,8 +83,9 @@ func (s *Server) krObjects(ns string) []object {
 		"apiVersion": "cdi.kubevirt.io/v1beta1", "kind": "DataVolume",
 		"metadata": map[string]any{"name": "kr-1-media"},
 		"spec": map[string]any{
-			"source":  map[string]any{"http": map[string]any{"url": "http://" + krMedia + "." + ns + ".svc:8080/media.img"}},
-			"storage": map[string]any{"resources": map[string]any{"requests": map[string]string{"storage": "2Gi"}}},
+			"source": map[string]any{"http": map[string]any{"url": "http://" + krMedia + "." + ns + ".svc:8080/media.img"}},
+			// One VM reads it: ReadWriteOnce, which every storage class gives.
+			"storage": map[string]any{"accessModes": []string{"ReadWriteOnce"}, "resources": map[string]any{"requests": map[string]string{"storage": "2Gi"}}},
 		},
 	}
 	disks := []any{

@@ -56,6 +56,7 @@ type Config struct {
 	KuberootQuota    map[string]string
 	KubeVirt         bool
 	UbuntuDisk       string
+	UbuntuRootGB     int
 	AlpineDisk       string
 	AlpinePackages   string
 	GatewayURL       string
@@ -142,6 +143,7 @@ func loadConfig() Config {
 		KuberootQuota:    jsonEnv("SL_KUBEROOT_QUOTA", map[string]string{"pods": "4", "limits.cpu": "4", "limits.memory": "5Gi"}),
 		KubeVirt:         env("SL_KUBEVIRT", "false") == "true",
 		UbuntuDisk:       env("SL_UBUNTU_DISK", "quay.io/containerdisks/ubuntu:24.04"),
+		UbuntuRootGB:     atoi("SL_UBUNTU_ROOT_GB", "12"),
 		AlpineDisk:       env("SL_ALPINE_DISK", "ghcr.io/damn-academy/alpine-disk:0.1.0"),
 		AlpinePackages:   env("SL_ALPINE_PACKAGES", "openrc bash coreutils util-linux util-linux-misc findutils grep sed gawk procps-ng psmisc shadow sudo less nano vim file tar gzip sfdisk lsblk blkid parted gptfdisk lvm2 e2fsprogs e2fsprogs-extra dosfstools mdadm openssh nginx curl wget ca-certificates iproute2 iptables nftables bind-tools rsync"),
 		GatewayURL:       os.Getenv("SL_GATEWAY_URL"),

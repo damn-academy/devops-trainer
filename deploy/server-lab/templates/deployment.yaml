@@ -53,6 +53,7 @@ spec:
             - {name: SL_KUBEROOT_MEMORY_MB, value: {{ $kr.memoryMB | quote }}}
             - {name: SL_KUBEVIRT, value: {{ .Values.kubevirt.enabled | quote }}}
             - {name: SL_UBUNTU_DISK, value: {{ .Values.kubevirt.ubuntuDisk | quote }}}
+            - {name: SL_UBUNTU_ROOT_GB, value: {{ .Values.kubevirt.ubuntuRootGB | quote }}}
             - {name: SL_ALPINE_DISK, value: {{ .Values.kubevirt.alpineDisk | quote }}}
             - {name: SL_VM_MEMORY_MB, value: {{ .Values.kubevirt.memoryMB | quote }}}
             - {name: SL_VM_QUOTA, value: {{ .Values.kubevirt.quota | toJson | quote }}}

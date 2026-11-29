@@ -56,6 +56,10 @@ rules:
     resources: [networkpolicies]
     verbs: [get, list, create, delete]
   # Machines that need a kernel or disks, and the kuberoot node's media import.
+  # A VM's first-boot script (cloud-init), with the space's agent token.
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [create, delete]
   - apiGroups: [kubevirt.io]
     resources: [virtualmachineinstances]
     verbs: [get, list, create, delete]

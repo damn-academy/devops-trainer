@@ -131,7 +131,10 @@ func (s *Server) validate(r *SpaceRequest) error {
 			case c.Flavour == "kubeadm" && (c.Nodes < 1 || c.Nodes > 4):
 				return fmt.Errorf("a kubeadm cluster here has 1–4 nodes")
 			case c.Flavour == "kubeadm":
-				// The nodes are ordinary machines of the spec: Ubuntu VMs.
+				// The nodes are ordinary machines of the spec: Ubuntu VMs on the lessons' network.
+				if !hasNetwork(r.Spec, kubeadmNet) {
+					r.Spec.Networks = append(r.Spec.Networks, SpecNetwork{Name: kubeadmNet, CIDR: "10.10.1.0/24"})
+				}
 				for _, n := range kubeadmMachines(c) {
 					if !hasMachine(r.Spec, n.Name) {
 						r.Spec.Machines = append(r.Spec.Machines, n)
@@ -367,7 +370,7 @@ func (s *Server) spaceObjects(ns string, r SpaceRequest, token string) []object 
 		if m.container() {
 			objs = append(objs, object{base + "/pods", s.linuxPod(m.Name, len(m.NICs) > 0)}, service(m.Name))
 		} else {
-			objs = append(objs, object{"/apis/kubevirt.io/v1/namespaces/" + ns + "/virtualmachineinstances", s.vmi(ns, m, token)}, service(m.Name))
+			objs = append(append(objs, s.vmObjects(ns, m, token)...), service(m.Name))
 		}
 	}
 	if c := r.Spec.Cluster; c != nil && c.Flavour == "kuberoot" {
@@ -392,6 +395,15 @@ func vmMachines(sp LabSpec) []SpecMachine {
 		}
 	}
 	return out
+}
+
+func hasNetwork(sp LabSpec, name string) bool {
+	for _, n := range sp.Networks {
+		if n.Name == name {
+			return true
+		}
+	}
+	return false
 }
 
 func hasMachine(sp LabSpec, name string) bool {
@@ -553,6 +565,9 @@ func (s *Server) status(ctx context.Context, id string) (*Space, error) {
 // buildNetworks runs each machine's network script once (network.go) and
 // marks the space; a machine that already has its cards is left alone.
 func (s *Server) buildNetworks(ctx context.Context, id string, spec *LabSpec, ips map[string]string) error {
+	// A machine whose agent dropped mid-way must not hold the status call: the next poll tries again.
+	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	defer cancel()
 	for _, m := range spec.Machines {
 		if len(m.NICs) == 0 {
 			continue

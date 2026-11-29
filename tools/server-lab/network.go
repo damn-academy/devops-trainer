@@ -35,14 +35,28 @@ func networkScript(sp *LabSpec, m SpecMachine, ips map[string]string) string {
 	}
 	var b strings.Builder
 	b.WriteString("set -e\n")
-	// The pod's own interface keeps carrying the pod network under another
-	// name; a link that goes down loses its routes, so they are put back.
-	b.WriteString(`if [ -e /sys/class/net/eth0 ] && [ ! -e /sys/class/net/pod0 ]; then
-  routes=$(ip -4 route show | grep ' dev eth0' || true)
+	// The lab cards are eth0, eth1… When the uplink holds that name (a
+	// pod, an Alpine VM) it keeps carrying the pod network as pod0; a link
+	// that goes down loses its routes, so they are put back. An uplink with
+	// another name (enp1s0 of an Ubuntu VM, which its network manager
+	// watches) stays as it is. ul is the uplink the VXLANs ride on.
+	b.WriteString(`up=$(ip -4 route show default | awk '{print $5; exit}')
+if [ -e /sys/class/net/pod0 ]; then ul=pod0
+elif [ "$up" = eth0 ]; then
+  # The link's own subnet first: the default route needs its gateway reachable.
+  routes=$( (ip -4 route show | grep -v '^default'; ip -4 route show | grep '^default') | grep ' dev eth0' || true)
+  # A VM's DHCP client would take the address and resolv.conf away with the
+  # link: it stops without a word, and the address, routes and DNS go back by hand.
+  addrs=$(ip -o -4 addr show dev eth0 | awk '{print $4}'); cp /etc/resolv.conf /run/dt-resolv.conf 2>/dev/null || true
+  pkill -9 -x dhcpcd 2>/dev/null || true; pkill -9 -x udhcpc 2>/dev/null || true
   ip link set eth0 down && ip link set eth0 name pod0 && ip link set pod0 up
+  for a in $addrs; do ip addr add $a dev pod0 2>/dev/null || true; done
+  grep -q nameserver /etc/resolv.conf 2>/dev/null || cp /run/dt-resolv.conf /etc/resolv.conf 2>/dev/null || true
   echo "$routes" | sed 's/ dev eth0/ dev pod0/' | while read -r r; do [ -n "$r" ] && ip route replace $r || true; done
+  ul=pod0
+else ul=$up
 fi
-mtu=$(( $(cat /sys/class/net/pod0/mtu) - 50 ))
+mtu=$(( $(cat /sys/class/net/$ul/mtu) - 50 ))
 `)
 	for i, nic := range m.NICs {
 		card := cardName(i)
@@ -69,7 +83,7 @@ mtu=$(( $(cat /sys/class/net/pod0/mtu) - 50 ))
 			return out
 		}
 		vxlan := func(dev string, vlan int) {
-			fmt.Fprintf(&b, "ip link add %s mtu $mtu type vxlan id %d dstport 4789 dev pod0\n", dev, vni(ni, vlan))
+			fmt.Fprintf(&b, "ip link add %s mtu $mtu type vxlan id %d dstport 4789 dev $ul\n", dev, vni(ni, vlan))
 			for _, p := range peers(vlan) {
 				fmt.Fprintf(&b, "bridge fdb append 00:00:00:00:00:00 dev %s dst %s\n", dev, p)
 			}
