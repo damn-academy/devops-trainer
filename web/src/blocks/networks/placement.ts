@@ -14,6 +14,8 @@ const reach = (f: Facts) => (f.reach ?? {}) as Reach;
 /** Routes that could carry h1's packets to 10.0.2.10. */
 const toLan2 = (f: Facts) => net(f).routes.filter((r) => r.dst === 'default' || r.dst === '10.0.2.0/24');
 const fileText = (f: Facts, path: string) => f.files[path]?.text ?? '';
+/** The first nameserver of /etc/resolv.conf: the one clients ask first and wait for before trying the next. */
+const firstNameserver = (f: Facts) => /^\s*nameserver\s+(\S+)/m.exec(fileText(f, '/etc/resolv.conf'))?.[1] ?? '';
 const lastOut = (f: Facts) => f.term?.main?.[f.term.main.length - 1]?.out ?? '';
 
 const bank = (id: string, newId: string): QuizItem => ({ ...(quiz.find((q) => q.id === id) as QuizItem), id: newId });
@@ -56,10 +58,11 @@ export const placement: PlacementTask[] = [
       id: 'resolv',
       prompt: bi('Команда curl https://shop.example/ пишет «Could not resolve host». Сервер DNS этой сети имеет адрес 192.168.1.1. Найдите причину и исправьте её.', 'curl https://shop.example/ says “Could not resolve host”. The network’s DNS server is 192.168.1.1. Find the cause and fix it.'),
       check: {
-        when: "reach.d.answer has '198.51.100.20'",
+        when: (f) => (reach(f).d?.answer ?? []).includes('198.51.100.20') && firstNameserver(f) === '192.168.1.1',
         fail: [
           { if: (f) => /shop\.example/.test(fileText(f, '/etc/hosts')), say: bi('Вы записали shop.example в `/etc/hosts`, и curl на этой машине теперь найдёт адрес, но причина осталась: резолвер по-прежнему спрашивает не тот сервер DNS, и любое другое имя снова не найдётся.', 'You wrote shop.example into `/etc/hosts`, so curl on this machine will now find the address, but the cause remains: the resolver still asks the wrong DNS server, and any other name will fail again.') },
-          { if: (f) => /^\s*nameserver\s+192\.168\.1\.54\b/m.test(fileText(f, '/etc/resolv.conf')), say: bi('В `/etc/resolv.conf` по-прежнему указан сервер 192.168.1.54, который на вопросы не отвечает, и резолвер спрашивает его первым.', '`/etc/resolv.conf` still lists the server 192.168.1.54, which does not answer, and the resolver asks it first.') },
+          { if: (f) => firstNameserver(f) === '192.168.1.54' && /^\s*nameserver\s+192\.168\.1\.1\s*$/m.test(fileText(f, '/etc/resolv.conf')), say: bi('Рабочий сервер 192.168.1.1 в `/etc/resolv.conf` есть, но первым по-прежнему стоит 192.168.1.54. Резолвер спрашивает серверы по порядку, поэтому каждый запрос имени сначала ждёт ответа от мёртвого сервера и проходит только после таймаута.', 'The working server 192.168.1.1 is in `/etc/resolv.conf`, but 192.168.1.54 still comes first. The resolver asks the servers in order, so every name lookup first waits for the dead server and gets through only after a timeout.') },
+          { if: (f) => firstNameserver(f) === '192.168.1.54', say: bi('В `/etc/resolv.conf` по-прежнему указан сервер 192.168.1.54, который на вопросы не отвечает, и резолвер спрашивает его первым.', '`/etc/resolv.conf` still lists the server 192.168.1.54, which does not answer, and the resolver asks it first.') },
           { if: () => true, say: bi('Резолвер машины по-прежнему не получает адрес shop.example. Сравните строку nameserver в `/etc/resolv.conf` с адресом сервера DNS из условия.', 'The machine’s resolver still gets no address for shop.example. Compare the nameserver line in `/etc/resolv.conf` with the DNS server address in the task.') },
         ],
       },

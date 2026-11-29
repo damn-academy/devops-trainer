@@ -161,6 +161,14 @@ describe('placement tasks of the networks block name what is wrong', () => {
     expect(await say('net.place.resolv', ['echo "198.51.100.20 shop.example" >> /etc/hosts'])).toContain('в `/etc/hosts`');
     expect(await say('net.place.resolv', ['echo "search home.lan" >> /etc/resolv.conf'])).toContain('по-прежнему указан сервер 192.168.1.54');
     expect(await say('net.place.resolv', ['echo "nameserver 192.168.1.11" > /etc/resolv.conf'])).toContain('Сравните строку nameserver');
+    expect(await say('net.place.resolv', ['echo "nameserver 192.168.1.1" >> /etc/resolv.conf'])).toContain('первым по-прежнему стоит 192.168.1.54');
+    for (const fix of [['echo "nameserver 192.168.1.1" > /etc/resolv.conf'], ['printf "nameserver 192.168.1.1\\nnameserver 192.168.1.54\\n" > /etc/resolv.conf']]) {
+      const p = block.placement.find((x) => x.id === 'net.place.resolv')!;
+      if (p.kind !== 'task') throw new Error('not a task');
+      const m = await createSimMachine(p.setup);
+      for (const l of fix) await m.exec(l);
+      expect(evaluateCheck(p.task.check, await m.facts()).pass, fix.join()).toBe(true);
+    }
   });
   it('net.place.dnat', async () => {
     const masq = 'iptables -t nat -A POSTROUTING -s 10.0.2.0/24 -o eth1 -j MASQUERADE';
