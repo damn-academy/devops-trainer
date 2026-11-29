@@ -14,18 +14,35 @@ and why: [design/12-server-lab.md](../../design/12-server-lab.md).
 
 - Kubernetes 1.30 or newer (a single-node k3s will do for a small group),
   with a NetworkPolicy-aware network plugin (Cilium, Calico, k3s's own).
-- Nodes that can pull `alpine:3.24` and reach the Alpine package mirror,
-  or your own mirror of both (see "Without internet").
+  The chart installs a ValidatingAdmissionPolicy, GA since 1.30.
+- Nodes, amd64 or arm64, that can pull from ghcr.io, or a mirror of the
+  three images below in your own registry.
 - For Kubernetes lessons only: `/dev/kvm` on the nodes, offered to pods by a
   device plugin. KubeVirt's (`devices.kubevirt.io/kvm`) works, and so does
   squat's generic-device-plugin (`squat.ai/kvm`). Without KVM leave
   `kuberoot.enabled=false`: Linux lessons still run on the server, and
   Kubernetes lessons stay in the browser or on the learner's laptop.
 - A copy of the course site you serve yourself (`deploy/`).
+- For SSO: an OIDC client at your issuer (Keycloak, Entra ID, Google, Dex)
+  with the redirect URI `<lab address>/auth/callback`; a public client is
+  enough, the lab uses PKCE.
+
+## Images
+
+All three are multi-arch (linux/amd64, linux/arm64) and pinned by digest in
+`values.yaml`. `tools/server-lab/images/build.sh` builds them on an amd64
+Alpine host without Docker, BuildKit or emulation and pushes them with crane.
+
+| Image | What it is | Size (amd64) |
+|---|---|---|
+| `ghcr.io/damn-academy/server-lab` | the controller and gateway, on distroless | 9 MB |
+| `ghcr.io/damn-academy/lab-node` | a lab machine: Alpine 3.24, OpenRC as PID 1, the lesson packages and kubectl preinstalled | 235 MB |
+| `ghcr.io/damn-academy/kuberoot-host` | the `kr-1` pod: QEMU, UEFI firmware, dtlab and a kuberoot release | 400 MB |
 
 ## Install
 
-1. Invitations. Make one token per learner (at least 16 characters):
+1. Sign-in. With SSO, create the OIDC client (see above). Without it, or in
+   addition, make one invitation token per learner (at least 16 characters):
 
    ```sh
    for u in maria ivan; do echo "$(openssl rand -hex 16) $u"; done > invites
@@ -36,14 +53,19 @@ and why: [design/12-server-lab.md](../../design/12-server-lab.md).
 2. The chart:
 
    ```sh
-   helm install server-lab deploy/server-lab -n server-lab \
-     --set auth.existingSecret=server-lab-invites \
+   helm install server-lab deploy/server-lab -n server-lab --create-namespace \
      --set 'courseOrigins={https://academy.example.com}' \
-     --set ingress.enabled=true --set ingress.host=lab.example.com \
-     --set ingress.tlsSecret=lab-tls \
      --set site.url=https://lab.example.com \
+     --set ingress.enabled=true --set ingress.host=lab.example.com --set ingress.tlsSecret=lab-tls \
+     --set auth.oidc.issuer=https://sso.example.com/realms/academy \
+     --set auth.oidc.clientID=server-lab \
+     --set auth.existingSecret=server-lab-invites \
      --set kuberoot.enabled=true          # only with KVM
    ```
+
+   If pods cannot reach the issuer at its public address (split-horizon
+   DNS), set `auth.oidc.internalURL` to the address they can reach; the
+   issuer name in tokens stays the public one.
 
 3. Tell the course site about the lab. The chart renders the ConfigMap
    `server-lab-site` with `server-lab.json`; mount it next to the site's
@@ -58,14 +80,15 @@ and why: [design/12-server-lab.md](../../design/12-server-lab.md).
      - {name: server-lab, configMap: {name: server-lab-site}}
    ```
 
-4. Send each learner the site address with their token:
-   `https://academy.example.com/?lab-invite=<token>`. The page keeps the token
-   in the browser and removes it from the address bar. A learner who opens
-   the site without the link is asked for the code when starting a lab.
+4. Learners sign in from the lesson: with SSO the page opens the company's
+   login in a window and gets the lab's session back (12 hours by default,
+   `auth.sessionTTL`). With invitations, send each learner
+   `https://academy.example.com/?lab-invite=<token>`; the page keeps the
+   token in the browser and removes it from the address bar.
 
 5. Check: open a lesson with machines (Linux → "How to serve a site to the
    neighbouring machine through nginx"), press "Run on the company's
-   server", and in a minute the terminals of `web` and `client` open.
+   server", sign in, and the terminals of `web` and `client` open.
 
 ## Day to day
 
@@ -75,7 +98,9 @@ and why: [design/12-server-lab.md](../../design/12-server-lab.md).
 - A space nobody used for `spaces.idle` (30 minutes) is removed; an open
   terminal keeps it alive. A learner who returns earlier finds the machines
   as they left them.
-- Adding or revoking a learner: edit the Secret; the lab rereads it.
+- Adding or revoking an invitation: edit the Secret; the lab rereads it.
+  With SSO, access is whatever the issuer allows for the client; a space
+  belongs to the token's subject, and the name shown is `auth.oidc.nameClaim`.
 - Upgrades: `helm upgrade`. Running spaces keep their pods; new spaces use
   the new settings.
 
@@ -86,25 +111,38 @@ and why: [design/12-server-lab.md](../../design/12-server-lab.md).
 | Linux, two machines | 50m CPU, 64 MiB / 1 CPU, 512 MiB per machine | 4 CPU, 6 GiB | 16 CPU, 26 GiB |
 | kuberoot | 0.5 CPU, 2.5 GiB / 2 CPU, 3.5 GiB | 20 CPU, 50 GiB | 100 CPU, 250 GiB |
 
-A Linux machine is ready in 20–40 seconds while it installs its packages
-(seconds with a prebuilt image); a kuberoot space in about two minutes.
+On the workshop cluster a two-machine Linux space was ready in 8 seconds
+with the image already on the node, and a kuberoot space in about 95
+seconds, 18 of them the first pull of its image on that node.
 
 ## Without internet
 
-Mirror into your registry: the chart's image, `alpine:3.24` (or a prebuilt
-machine image with `linux.packages` empty), `debian:bookworm` (or an image
-with `qemu-system-x86 qemu-utils ovmf socat curl`), and serve the dtlab
-binary, kubectl and a kuberoot release from an internal web server; then set
-`linux.image`, `kuberoot.image`, `kuberoot.dtlabURL`, `kuberoot.kubectlURL`
-and `kuberoot.dtlabArgs="--kuberoot http://mirror.internal/kuberoot/"`.
+Copy the three images into your registry (`crane copy` keeps both
+architectures) and point `image.repository`, `linux.image` and
+`kuberoot.image` at the copies. The machines need nothing else; the
+kuberoot image carries its release. One download is left: dtlab fetches
+kubectl from dl.k8s.io when it starts the node, so without internet the
+kuberoot template does not start yet.
 
 ## Security
 
-- The lab's ServiceAccount can create and delete namespaces and exec into
-  pods cluster-wide, because Kubernetes RBAC cannot limit a ClusterRole to
-  namespaces with a label; the program itself only touches namespaces it
-  labelled. Install it in a cluster (or vcluster) dedicated to training if
-  that is not acceptable.
+What the lab's ServiceAccount may do, exactly:
+
+| Where | Permissions | Why |
+|---|---|---|
+| cluster | namespaces: get, list, create, patch, delete | create spaces, mark activity, remove idle ones |
+| cluster | rolebindings: create | bind the space role in a new space |
+| cluster | clusterroles: bind, only `<release>-space` | the same, without holding that role anywhere |
+| each space, through its RoleBinding | pods, services, resourcequotas: get, list, create, delete; pods/exec: get, create; networkpolicies: get, list, create, delete | run the machines, open terminals, collect facts |
+
+RBAC cannot limit a ClusterRole to some namespaces, so the
+ValidatingAdmissionPolicy `<release>-spaces` does it: requests from the
+lab's account to create, change or delete a namespace pass only for names
+starting with `<spaces.prefix>-` that carry the label
+`app.kubernetes.io/managed-by=damn-server-lab`, and RoleBindings only in
+such namespaces and only to the space role. The account cannot exec into,
+read or create pods anywhere else, read Secrets, or bind any other role.
+
 - Learners are root inside their machines, not on the nodes: machines are
   ordinary unprivileged pods; the kuberoot pod gets `/dev/kvm` only. With
   `spaces.userNamespaces=true` (Linux 6.3+, containerd 2+, user namespaces
@@ -113,5 +151,8 @@ and `kuberoot.dtlabArgs="--kuberoot http://mirror.internal/kuberoot/"`.
 - The network policy lets a space's machines talk to each other, to DNS and
   to the internet, and not to private networks: other spaces, cluster
   services and the API server are out of reach.
-- OIDC sign-in is a hook in this version (`auth.mode=oidc` refuses to
-  start); use invitations.
+- SSO: the gateway verifies the ID token's signature (RS256 or ES256, keys
+  from the issuer's JWKS), issuer, audience, expiry and nonce, and posts its
+  own session token only to the course origins in `courseOrigins`. The
+  session is signed with a key the chart generates once and keeps in the
+  Secret `<release>-session`.
