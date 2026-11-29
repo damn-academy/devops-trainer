@@ -381,7 +381,10 @@ describe('CI/CD placement tasks name what is wrong', () => {
     expect(await say(await run(), 'cicd-k8s', 'cicd-k8s.place.tag')).toContain('тегом `:latest`');
     const noWait = A7_GOOD_CI.replace('    - kubectl rollout status deployment/web --timeout=120s\n', '').replace(/\nrollback_staging:[\s\S]*$/, '\n').replace('stages: [build, deploy, rollback]', 'stages: [build, deploy]');
     expect(await say(await run(noWait.replace('web=$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA', 'web=$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA')), 'cicd-k8s', 'cicd-k8s.place.tag')).toContain('не с тем тегом');
+    const latestBuild = noWait.replace('docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA .', 'docker build -t $CI_REGISTRY_IMAGE:latest .').replace('docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA', 'docker push $CI_REGISTRY_IMAGE:latest');
+    expect(await say(await run(latestBuild), 'cicd-k8s', 'cicd-k8s.place.tag')).toContain('в реестре образа с таким тегом нет');
     expect(await passes(await run(A7_GOOD_CI), task('cicd-k8s', 'cicd-k8s.place.tag').task)).toBe(true);
+    expect(await passes(await run(noWait), task('cicd-k8s', 'cicd-k8s.place.tag').task)).toBe(true);
   });
 
   it('cicd-k8s.place.wait', async () => {
