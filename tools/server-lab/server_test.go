@@ -160,3 +160,20 @@ func TestVerifyIDToken(t *testing.T) {
 		t.Error("a bad signature passed")
 	}
 }
+
+func TestSpacePolicyInternet(t *testing.T) {
+	t.Setenv("SL_INTERNET", "")
+	if !loadConfig().Internet {
+		t.Fatal("internet is on by default")
+	}
+	t.Setenv("SL_INTERNET", "false")
+	if loadConfig().Internet {
+		t.Fatal("SL_INTERNET=false is ignored")
+	}
+	rules := func(internet bool) int {
+		return len(spacePolicy(internet)["spec"].(map[string]any)["egress"].([]any))
+	}
+	if rules(true) != 3 || rules(false) != 2 {
+		t.Fatalf("egress rules: %d with internet, %d without", rules(true), rules(false))
+	}
+}

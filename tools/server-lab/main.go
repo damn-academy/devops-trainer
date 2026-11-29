@@ -120,6 +120,7 @@ func loadConfig() Config {
 		MaxMachines:      atoi("SL_MAX_MACHINES", "4"),
 		MachineImage:     env("SL_MACHINE_IMAGE", "ghcr.io/damn-academy/lab-node:0.1.1"),
 		UserNamespaces:   env("SL_USER_NAMESPACES", "false") == "true",
+		Internet:         env("SL_INTERNET", "true") == "true",
 		Kuberoot:         env("SL_KUBEROOT", "false") == "true",
 		KuberootImage:    env("SL_KUBEROOT_IMAGE", "ghcr.io/damn-academy/kuberoot-host:0.1.1"),
 		KuberootArgs:     os.Getenv("SL_KUBEROOT_ARGS"),
