@@ -170,6 +170,53 @@ describe('placement', () => {
   }
 });
 
+describe('placement tasks name what is wrong', () => {
+  const task = (id: string) => {
+    const p = registry.blocks.get('k8s-1')!.placement.find((x) => x.id === id)!;
+    if (p.kind !== 'task') throw new Error('not a task');
+    return p;
+  };
+  const say = async (id: string, lines: string[]) => {
+    const p = task(id);
+    const r = await solve(p.setup, lines, p.task.check);
+    const res = evaluateCheck(p.task.check, r.end, r.start);
+    expect(res.pass, id).toBe(false);
+    return res.say?.ru ?? '';
+  };
+  it('i3', async () => {
+    expect(await say('k8s.place.i3', ['kubectl create deployment web --image=trainer/web:1.0 --replicas=3', 'cluster ff 30s'])).toContain('не в namespace `shop`');
+    expect(await say('k8s.place.i3', ['kubectl -n shop create deployment web --image=trainer/web:1.0 --replicas=2', 'kubectl -n shop expose deployment web --port=80', 'cluster ff 30s'])).toContain('не три готовые реплики');
+    expect(await say('k8s.place.i3', ['kubectl -n shop create deployment web --image=trainer/web:1.0 --replicas=3', 'cluster ff 30s'])).toContain('Service `web` в namespace `shop` отсутствует');
+  });
+  it('i4 and i4b', async () => {
+    expect(await say('k8s.place.i4', [])).toContain('так и не применили');
+    expect(await say('k8s.place.i4', ['kubectl apply -f web.yaml', 'cluster ff 20s'])).toContain('не из образа `trainer/web:1.1`');
+    expect(await say('k8s.place.i4b', ['cluster ff 10s'])).toContain('сломанной версии');
+    expect(await say('k8s.place.i4b', ['kubectl rollout undo deployment/web --to-revision=1', 'cluster ff 90s'])).toContain('не на последнюю работавшую');
+  });
+  it('e2 and e2b', async () => {
+    expect(await say('k8s.place.e2', ['kubectl -n prod label pods -l app=api-v2 app=api --overwrite', 'cluster ff 3s'])).toContain('поменяли им метки');
+    expect(await say('k8s.place.e2', ['kubectl -n prod delete svc api', 'cluster ff 3s'])).toContain('удалён и не создан');
+    expect(await say('k8s.place.e2', ['cluster ff 3s'])).toContain('селектор не находит');
+    expect(await say('k8s.place.e2b', ['kubectl -n pay delete networkpolicy only-shop-frontend', 'cluster ff 3s'])).toContain('удалили');
+    expect(await say('k8s.place.e2b', ['kubectl -n shop label pod client role=frontend', 'cluster ff 3s'])).toContain('до `web` в namespace shop');
+    expect(await say('k8s.place.e2b', ['kubectl -n shop patch svc web -p \'{"spec":{"ports":[{"port":80,"targetPort":80}]}}\'', 'cluster ff 3s'])).toContain('не подходит под её правило');
+  });
+  it('e4 and e5', async () => {
+    expect(await say('k8s.place.e4', [])).toContain('по-прежнему принимает новые поды');
+    expect(await say('k8s.place.e4', ['kubectl cordon worker-2'])).toContain('на нём остались');
+    expect(await say('k8s.place.e5', ['kubectl apply -f deny.yaml', 'cluster ff 2s'])).toContain('тоже не проходит');
+    expect(await say('k8s.place.e5', [])).toContain('по-прежнему проходит в `pay`');
+    expect(await say('k8s.place.e5', ['kubectl apply -f deny.yaml', 'kubectl apply -f ns.yaml', 'cluster ff 2s'])).toContain('любой под из namespace `shop`');
+  });
+  it('e8 and e9', async () => {
+    expect(await say('k8s.place.e8', ['cluster ff 30s'])).toContain('не привязана к тому');
+    expect(await say('k8s.place.e8', ['kubectl delete deployment reports', 'kubectl delete pvc reports', "sed -i 's/storageClassName: fast/storageClassName: csi-hostpath-sc/' reports.yaml", 'kubectl apply -f reports.yaml', 'cluster ff 30s'])).toContain('удалили или пересоздали');
+    expect(await say('k8s.place.e9', ['cluster ff 1m'])).toContain('не от чего их считать');
+    expect(await say('k8s.place.e9', ['kubectl delete hpa web'])).toContain('HPA `web` удалён');
+  });
+});
+
 describe('the new explainers compute what the lessons say', () => {
   it('NetworkPolicy: AND, OR, typo, port, flannel, egress', () => {
     const p = { policy: 'and', egress: false, dns: false, cni: 'kube-router' };

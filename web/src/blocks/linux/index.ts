@@ -87,7 +87,15 @@ const placement: PlacementTask[] = [
     concepts: ['linux.abs-path'],
     kind: 'task',
     setup: { files: [{ path: '/home/anna/projects/site/index.html', content: 'x\n', owner: 'root' }], cwd: '/home/anna/projects/site' },
-    task: { id: 'up2', prompt: bi('Вы находитесь в каталоге `/home/anna/projects/site`. Перейдите на два уровня выше и выведите путь каталога, в котором оказались.', 'You are in `/home/anna/projects/site`. Go two levels up and print the path of the directory where you ended up.'), check: { when: "cwd='/home/anna'", stdout: /^\/home\/anna\n$/ } },
+    task: { id: 'up2', prompt: bi('Вы находитесь в каталоге `/home/anna/projects/site`. Перейдите на два уровня выше и выведите путь каталога, в котором оказались.', 'You are in `/home/anna/projects/site`. Go two levels up and print the path of the directory where you ended up.'), check: {
+        when: "cwd='/home/anna'",
+        stdout: /^\/home\/anna\n$/,
+        fail: [
+          { if: "cwd='/home/anna/projects'", say: bi('Вы поднялись только на один уровень и оказались в `/home/anna/projects`, а подняться нужно было на два.', 'You went up only one level and ended up in `/home/anna/projects`, but you had to go up two.') },
+          { if: "cwd!='/home/anna'", say: bi('Вы оказались не в том каталоге, который на два уровня выше `site`. Посмотрите командой `pwd`, где вы сейчас, и посчитайте, сколько раз поднимались вверх.', 'You ended up somewhere other than the directory two levels above `site`. Check with `pwd` where you are now and count how many times you went up.') },
+          { if: "cwd='/home/anna'", say: bi('Вы пришли в нужный каталог, но последняя команда не напечатала его путь, а задание просит вывести путь в конце.', 'You reached the right directory, but the last command did not print its path, and the task asks you to print the path at the end.') },
+        ],
+      } },
   },
   {
     id: 'linux.place.rm',

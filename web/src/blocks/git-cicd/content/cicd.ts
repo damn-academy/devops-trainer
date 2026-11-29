@@ -65,6 +65,11 @@ const localCiBroken = (f: Facts) => {
   const text = f.files[`${SITE}/.gitlab-ci.yml`]?.text;
   return !!text && parseCi(text).errors.length > 0;
 };
+/** The short form of lintFail for the level check, where the learner gets no lesson-style advice. */
+const placeLintFail = {
+  if: localCiBroken,
+  say: bi('Файл `.gitlab-ci.yml` в `~/site` не разбирается, поэтому GitLab не может построить по нему пайплайн. Команда `glab ci lint` назовёт строку с ошибкой.', '`.gitlab-ci.yml` in `~/site` does not parse, so GitLab cannot build a pipeline from it. `glab ci lint` names the line with the mistake.'),
+};
 const lintFail = {
   if: localCiBroken,
   say: bi('Проверка нашла в файле .gitlab-ci.yml ошибку, и команда glab ci lint назовёт номер строки. Чаще всего дело в отступе: image, script и stage стоят на два пробела правее имени джобы, а строки команд с дефисом ещё на два пробела правее script. Сообщение вида «config should be a hash» значит, что под ключом, который назван в начале сообщения, ожидался вложенный блок со сдвигом вправо.', 'The check found a mistake in .gitlab-ci.yml, and glab ci lint names the line. Most often it is the indentation: image, script and stage stand two spaces right of the job name, and the command lines with a dash two more spaces right of script. A message like “config should be a hash” means a nested, indented block was expected under that word.'),
@@ -999,6 +1004,11 @@ const placement: PlacementTask[] = [
           const j = (n: string) => p?.jobs.find((x) => x.name === n);
           return p?.status === 'success' && (j('build')?.end ?? 1e9) <= (j('test')?.start ?? -1) && (j('test')?.end ?? 1e9) <= (j('deploy')?.start ?? -1);
         },
+        fail: [
+          placeLintFail,
+          { if: (f) => new Set((lastPipeline(f, { ref: 'main' })?.jobs ?? []).map((j) => j.stage)).size < 2, say: bi('В ветке main нет пайплайна, в котором джобы разнесены по разным стадиям. Проверьте, что правка `.gitlab-ci.yml` записана коммитом и отправлена в main.', 'There is no pipeline on main whose jobs are split into different stages. Check that the change to `.gitlab-ci.yml` is committed and pushed to main.') },
+          { if: (f) => lastPipeline(f, { ref: 'main' })?.status === 'success', say: bi('Джобы разнесены по стадиям, но стадии идут не в том порядке: build должна закончиться до начала test, а deploy должна начаться после test. Посмотрите порядок в списке stages.', 'The jobs are split into stages, but the stages run in the wrong order: build must end before test starts, and deploy must start after test. Look at the order in the stages list.') },
+        ],
       },
     },
   },
@@ -1012,7 +1022,14 @@ const placement: PlacementTask[] = [
     task: {
       id: 'p2',
       prompt: bi('Джоба test в ветке main висит в состоянии pending. Найдите причину и добейтесь зелёного пайплайна.', 'The test job on main hangs in pending. Find the cause and get a green pipeline.'),
-      check: { when: (f) => mainOk(f) },
+      check: {
+        when: (f) => mainOk(f),
+        fail: [
+          placeLintFail,
+          { if: (f) => !!lastPipeline(f, { ref: 'main' })?.jobs.some((j) => j.status === 'pending'), say: bi('Джоба в последнем пайплайне ветки main по-прежнему ждёт в состоянии pending: ни один раннер не берёт джобы с такими тегами. Сравните теги джобы с тегами раннеров и проверьте, что исправление отправлено в main.', 'A job in the last pipeline of main still waits in pending: no runner takes jobs with such tags. Compare the job’s tags with the runners’ tags and check that the fix is pushed to main.') },
+          { if: (f) => lastPipeline(f, { ref: 'main' })?.status === 'failed', say: bi('Раннер взял джобу, но пайплайн ветки main упал. Посмотрите журнал упавшей джобы.', 'A runner took the job, but the main pipeline failed. Look at the log of the failed job.') },
+        ],
+      },
     },
   },
   {
@@ -1052,6 +1069,11 @@ const placement: PlacementTask[] = [
           const t = mrp?.jobs.find((j) => j.name === 'test');
           return names === 'build,lint,test' && !!b && !!l && !!t && (t.start ?? 0) >= (b.end ?? 0) && (t.start ?? 0) < (l.end ?? 0);
         },
+        fail: [
+          { if: (f) => !lastPipeline(f, { source: 'merge_request_event' }), say: bi('Пайплайна merge request нет: либо merge request не открыт, либо джобы не запускаются для события `merge_request_event`. Посмотрите в `glab mr view`, откуда взялся пайплайн merge request.', 'There is no merge request pipeline: either the merge request is not open, or the jobs do not run for the `merge_request_event` event. Look in `glab mr view` at where the merge request’s pipeline came from.') },
+          { if: (f) => !!lastPipeline(f, { source: 'merge_request_event' })?.jobs.some((j) => j.name === 'deploy_staging'), say: bi('В пайплайне merge request есть выкладка `deploy_staging`, а она должна идти только из main. Посмотрите правила rules этой джобы.', 'The merge request pipeline has the `deploy_staging` deploy, and it must run only from main. Look at that job’s rules.') },
+          { if: (f) => { const p = lastPipeline(f, { source: 'merge_request_event' }); const l = p?.jobs.find((j) => j.name === 'lint'); const t = p?.jobs.find((j) => j.name === 'test'); return !!l && !!t && (t.start ?? 0) >= (l.end ?? 0); }, say: bi('Джоба `test` в пайплайне merge request дождалась конца медленного `lint`, а должна стартовать сразу после `build`. Посмотрите, от каких джоб она зависит.', 'The `test` job in the merge request pipeline waited for the slow `lint` to end, and it must start right after `build`. Look at which jobs it depends on.') },
+        ],
       },
     },
   },

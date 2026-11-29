@@ -10,7 +10,7 @@
 import { defineModule } from '../../core/define';
 import { bi } from '../../core/i18n';
 import { ROUTE } from '../../core/route';
-import type { Block, Exam, PlacementTask, QuizItem, TerminalSetup } from '../../core/types';
+import type { Block, Check, Exam, Facts, PlacementTask, QuizItem, TerminalSetup } from '../../core/types';
 import { fromModel } from '../../engine/explainer/render';
 import { concepts } from './concepts';
 import { docs } from './docs';
@@ -43,6 +43,27 @@ const findSlow = bi(
   'On day 1 there are no queues yet, and without limits the autopilot, which pulls cards every morning by itself, pulls them all into the first column, so the bottleneck seems to be there. So set column limits first, run two or three days and see with `flow status` in which column the cards marked ✓ pile up. A tick marks a card its stage has finished; if such cards pile up, the next stage cannot take them fast enough, and that stage is the bottleneck. `flow reset` takes the board back to day 1 at any moment.',
 );
 
+type FlowFacts = { daysDone: number; people: Record<string, { station: string }>; policies: { wip: Record<string, number | null> } };
+const flowOf = (f: Facts) => f.flow as FlowFacts | undefined;
+const noLimits = (f: Facts) => Object.values(flowOf(f)?.policies.wip ?? {}).every((x) => x === null);
+const daysShort = (days: number): NonNullable<Check['fail']>[number] => ({
+  if: (f) => (flowOf(f)?.daysDone ?? 0) < days,
+  say: bi(`Доска прогнана меньше чем на ${days === 5 ? 'пять' : 'десять'} дней, а проверка смотрит на итог последнего дня. Сколько дней уже прошло, показывает \`flow status\`.`, `The board ran fewer than ${days} days, and the check looks at the result of the last day. \`flow status\` shows how many days have passed.`),
+});
+const limitsMissing: NonNullable<Check['fail']>[number] = {
+  if: noLimits,
+  say: bi('Колонкам не поставлены лимиты WIP, поэтому автопилот затянул в работу все карточки сразу, люди переключались между ними, и почти ничего не дошло до конца.', 'The columns have no WIP limits, so the autopilot pulled every card into work at once, people switched between them, and almost nothing reached the end.'),
+};
+/** Ten days on the p10 board: run them all, limit the columns, keep someone on every stage. */
+const p10Fail: Check['fail'] = [
+  daysShort(10),
+  limitsMissing,
+  {
+    if: (f) => ['analysis', 'dev', 'test'].some((col) => !Object.values(flowOf(f)?.people ?? {}).some((p) => p.station === col)),
+    say: bi('Один из этапов остался без людей, поэтому карточки дальше него не идут. Посмотрите в `flow status`, кто на каком этапе работает.', 'One of the stages was left without people, so the cards do not get past it. Look in `flow status` at who works on which stage.'),
+  },
+];
+
 const placement: PlacementTask[] = [
   // Intermediate (07 §2.3): count, read, decide, sort, order, and two runs on the board.
   { id: 'method.place.little', level: 'intermediate', key: true, concepts: ['method.little'], kind: 'quiz', item: copy('method.q.little-calc', 'place') },
@@ -64,7 +85,14 @@ const placement: PlacementTask[] = [
         'Перед вами пять дней работы доски, на которой мощность не меняется: четыре человека, четырнадцать одинаковых задач, а карточки вытягивает автопилот. Поставьте лимиты WIP так, чтобы к концу пятого дня готовыми были не меньше 6 карточек, и прогоните все пять дней. ' + flowIntro.ru,
         'Five days of a board with fixed capacity: four people, fourteen equal tasks, the autopilot pulls the cards. Set the WIP limits so that at least 6 cards are done by the end of day 5, and run the five days. ' + flowIntro.en,
       ),
-      check: { when: 'flow.daysDone>=5 && flow.done.count>=6' },
+      check: {
+        when: 'flow.daysDone>=5 && flow.done.count>=6',
+        fail: [
+          daysShort(5),
+          limitsMissing,
+          { if: () => true, say: bi('Лимиты стоят, но к концу пятого дня готово меньше шести карточек: лимиты либо слишком велики, либо поставлены не с первого дня, когда затор уже успел набраться. Посмотрите `flow metrics`.', 'The limits are set, but fewer than six cards are done by the end of day 5: the limits are either too large or were set after day 1, when the jam had already built up. Look at `flow metrics`.') },
+        ],
+      },
       concepts: ['method.wip'],
     },
   },
@@ -81,7 +109,7 @@ const placement: PlacementTask[] = [
         'Перед вами доска на 10 дней, и один этап на ней медленнее остальных. Найдите этот этап и распределите людей и лимиты так, чтобы за 10 дней закончить не меньше задач, чем требует проходная линия для этого прогона (её показывает команда `flow goal`). ' + findSlow.ru + ' ' + flowIntro.ru,
         'A 10-day board with one stage slower than the others. Find it and arrange people and limits so that in 10 days you finish at least as many tasks as the pass line on this run (`flow goal`). ' + findSlow.en + ' ' + flowIntro.en,
       ),
-      check: { when: 'flow.daysDone>=10 && flow.pass.done=1' },
+      check: { when: 'flow.daysDone>=10 && flow.pass.done=1', fail: p10Fail },
       concepts: ['method.bottleneck'],
     },
   },
@@ -105,7 +133,7 @@ const placement: PlacementTask[] = [
         'Перед вами доска на 10 дней, и один этап на ней медленнее остальных. Добейтесь, чтобы за 10 дней было закончено не меньше задач, чем требует проходная линия (её показывает команда `flow goal`). ' + findSlow.ru + ' ' + flowIntro.ru,
         'A 10-day board with one stage slower than the others. Make sure that in 10 days at least as many tasks are finished as the pass line (`flow goal`). ' + findSlow.en + ' ' + flowIntro.en,
       ),
-      check: { when: 'flow.daysDone>=10 && flow.pass.done=1' },
+      check: { when: 'flow.daysDone>=10 && flow.pass.done=1', fail: p10Fail },
       concepts: ['method.bottleneck'],
     },
   },

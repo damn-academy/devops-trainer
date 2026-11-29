@@ -24,13 +24,45 @@ const userNet = (n: string) => !['bridge', 'host', 'none'].includes(n);
 
 /** api and db on the default network: the name `db` does not resolve until both share a user-defined network. */
 const twoOnDefault = dockerHost({}, { pull: ['alpine:3.22', 'postgres:17-alpine'], run: ['docker run -d --name api alpine:3.22 sleep 3600', 'docker run -d --name db -e POSTGRES_PASSWORD=pw postgres:17-alpine'] });
+const userNets = (f: Facts, name: string) => cs(f).find((c) => c.name === name)?.networkNames.filter(userNet) ?? [];
 const sameUserNet: Task['check'] = {
   when: (f: Facts) => {
     const a = cs(f).find((c) => c.name === 'api');
     const d = cs(f).find((c) => c.name === 'db');
     return !!a && !!d && a.networkNames.some((n) => userNet(n) && d.networkNames.includes(n));
   },
+  fail: [
+    {
+      if: (f) => (userNets(f, 'api').length > 0) !== (userNets(f, 'db').length > 0),
+      say: bi('К пользовательской сети подключён только один из двух контейнеров, а по имени Docker находит соседа, только когда оба контейнера состоят в одной такой сети. Посмотрите `docker network inspect` для вашей сети.', 'Only one of the two containers is attached to a user-defined network, and Docker resolves a neighbour by name only when both containers are on the same such network. Look at `docker network inspect` for your network.'),
+    },
+    {
+      if: (f) => userNets(f, 'api').length > 0 && userNets(f, 'db').length > 0,
+      say: bi('Оба контейнера подключены к пользовательским сетям, но к разным, а имя соседа видно только внутри общей сети. Сравните сети в выводе `docker inspect api` и `docker inspect db`.', 'Both containers are attached to user-defined networks, but to different ones, and a neighbour’s name is visible only inside a shared network. Compare the networks in `docker inspect api` and `docker inspect db`.'),
+    },
+    {
+      if: (f) => !userNets(f, 'api').length && !userNets(f, 'db').length,
+      say: bi('Оба контейнера по-прежнему состоят только в сети по умолчанию `bridge`, а в ней Docker не отвечает на запросы по именам контейнеров. Посмотрите `docker network ls` и раздел Networks в `docker inspect api`.', 'Both containers are still only on the default `bridge` network, where Docker does not answer queries for container names. Look at `docker network ls` and the Networks section of `docker inspect api`.'),
+    },
+  ],
 };
+
+type Bld = { builds?: B[] };
+/** Two builds with an edit of main.py between them; the second must take `pip install` from the cache. */
+const cacheFail: NonNullable<Task['check']['fail']> = [
+  {
+    if: (f) => (((f as Bld).builds ?? []).filter((b) => b.ok)).length < 2,
+    say: bi('Образ собран успешно меньше двух раз, а проверка сравнивает две сборки, между которыми поменялся `main.py`.', 'The image was built successfully fewer than two times, and the check compares two builds with an edit of `main.py` between them.'),
+  },
+  {
+    if: (f) => { const bs = ((f as Bld).builds ?? []).filter((b) => b.ok); return !bs[bs.length - 1]?.steps.find((x) => x.text.startsWith('RUN pip'))?.cached; },
+    say: bi('В последней сборке шаг `pip install` выполнился заново, а не взят из кэша. Посмотрите, какие файлы копирует инструкция COPY перед этим шагом и не менялся ли сам Dockerfile между двумя сборками.', 'In the last build the `pip install` step ran again instead of coming from the cache. Look at which files the COPY before that step copies and whether the Dockerfile itself changed between the two builds.'),
+  },
+  {
+    if: (f) => { const bs = ((f as Bld).builds ?? []).filter((b) => b.ok); return !bs[bs.length - 1]?.steps.some((x) => x.text.startsWith('COPY') && !x.cached); },
+    say: bi('В последней сборке все шаги взяты из кэша, значит, `main.py` между сборками не менялся, и проверка не видит, переживает ли кэш зависимостей правку кода.', 'In the last build every step came from the cache, so `main.py` did not change between the builds, and the check cannot see whether the dependency cache survives an edit of the code.'),
+  },
+];
 
 const placement: PlacementTask[] = [
   { id: 'containers.place.vm', level: 'beginner', key: true, concepts: ['docker.container'], kind: 'quiz', item: pick(whyQuiz, 'containers.q.windows', 'containers.place.q.windows') },
@@ -41,7 +73,14 @@ const placement: PlacementTask[] = [
     concepts: ['docker.lifecycle', 'docker.publish'],
     kind: 'task',
     setup: dockerHost(),
-    task: { id: 'p-web', prompt: bi('Запустите nginx в фоне с именем `web` так, чтобы адрес `http://localhost:8080` открывал его стартовую страницу.', 'Run nginx in the background named `web` so that `http://localhost:8080` opens its start page.'), check: { when: "containers[name=web].state=running && http['localhost:8080'].status=200" } },
+    task: { id: 'p-web', prompt: bi('Запустите nginx в фоне с именем `web` так, чтобы адрес `http://localhost:8080` открывал его стартовую страницу.', 'Run nginx in the background named `web` so that `http://localhost:8080` opens its start page.'), check: {
+        when: "containers[name=web].state=running && http['localhost:8080'].status=200",
+        fail: [
+          { if: '!containers[name=web] || containers[name=web].state!=running', say: bi('Работающего контейнера с именем `web` нет. Посмотрите `docker ps -a`: контейнер мог получить другое имя или уже завершиться.', 'There is no running container named `web`. Look at `docker ps -a`: the container may have got another name or may have exited already.') },
+          { if: '!containers[name=web].ports[hostPort=8080]', say: bi('Контейнер `web` работает, но порт 8080 машины к нему не ведёт, поэтому `localhost:8080` до nginx не достаёт. Посмотрите столбец PORTS в `docker ps`.', 'The `web` container runs, but port 8080 of the machine does not lead to it, so `localhost:8080` does not reach nginx. Look at the PORTS column of `docker ps`.') },
+          { if: 'containers[name=web].ports[hostPort=8080]', say: bi('Порт 8080 машины опубликован, но ведёт не на тот порт контейнера, который слушает nginx. Сравните правую часть флага `-p` с портом nginx внутри контейнера.', 'Port 8080 of the machine is published, but it leads to a container port nginx does not listen on. Compare the right side of the `-p` flag with nginx’s port inside the container.') },
+        ],
+      } },
   },
   {
     id: 'containers.place.cache',
@@ -59,6 +98,7 @@ const placement: PlacementTask[] = [
           const last = bs[bs.length - 1];
           return bs.length >= 2 && !!last?.steps.find((s) => s.text.startsWith('RUN pip'))?.cached && last.steps.some((s) => s.text.startsWith('COPY') && !s.cached);
         },
+        fail: cacheFail,
       },
     },
   },
@@ -72,7 +112,14 @@ const placement: PlacementTask[] = [
     task: {
       id: 'p-env',
       prompt: bi('Контейнер с базой данных `db` завершился сразу после запуска. Выясните причину и добейтесь, чтобы база с именем `db` работала.', 'The database container `db` exited right after it started. Find out why and get a database named `db` running.'),
-      check: { when: (f: Facts) => cs(f).some((c) => c.name === 'db' && c.state === 'running' && c.config.Env.some((e) => /^POSTGRES_PASSWORD=.+/.test(e))) },
+      check: {
+        when: (f: Facts) => cs(f).some((c) => c.name === 'db' && c.state === 'running' && c.config.Env.some((e) => /^POSTGRES_PASSWORD=.+/.test(e))),
+        fail: [
+          { if: (f) => !cs(f).some((c) => c.name === 'db' && c.state === 'running') && cs(f).some((c) => c.name !== 'db' && c.state === 'running' && c.config.Env.some((e) => /^POSTGRES_PASSWORD=.+/.test(e))), say: bi('База работает, но в контейнере с другим именем, а по условию контейнер должен называться `db`.', 'The database runs, but in a container with another name, and the task wants the container to be named `db`.') },
+          { if: (f) => cs(f).some((c) => c.name === 'db' && c.state === 'running'), say: bi('Контейнер `db` работает, но пароль базы в нём не задан переменной POSTGRES_PASSWORD, хотя именно её требует сообщение в `docker logs`.', 'The `db` container runs, but the database password is not set in it with the POSTGRES_PASSWORD variable, which is what the message in `docker logs` asks for.') },
+          { if: (f) => cs(f).some((c) => c.name === 'db'), say: bi('Контейнер `db` по-прежнему завершается сразу после запуска. Причина записана в его журнале `docker logs db`, и простой перезапуск её не устраняет.', 'The `db` container still exits right after it starts. The reason is in its log, `docker logs db`, and a plain restart does not remove it.') },
+        ],
+      },
     },
   },
   {
@@ -104,6 +151,11 @@ const placement: PlacementTask[] = [
           const img = ((f.images as { ref: string; size: number }[] | undefined) ?? []).find((i) => i.ref === 'goapp:small');
           return !!img && img.size < 30_000_000 && ((f.builds as B[] | undefined) ?? []).some((b) => b.ok && b.tags.some((t) => t.endsWith('goapp:small')) && new Set(b.steps.map((x) => x.stage)).size >= 2);
         },
+        fail: [
+          { if: (f) => !((f.images as { ref: string }[] | undefined) ?? []).some((i) => i.ref === 'goapp:small'), say: bi('Образа с тегом `goapp:small` нет: либо сборка не прошла, либо образ получил другой тег. Посмотрите `docker images` и вывод последней сборки.', 'There is no image tagged `goapp:small`: either the build failed or the image got another tag. Look at `docker images` and the output of the last build.') },
+          { if: (f) => !((f.builds as B[] | undefined) ?? []).some((b) => b.ok && b.tags.some((t) => t.endsWith('goapp:small')) && new Set(b.steps.map((x) => x.stage)).size >= 2), say: bi('Образ `goapp:small` собран в один этап, поэтому в нём остались компилятор Go и всё, что нужно только для сборки.', 'The `goapp:small` image was built in a single stage, so the Go compiler and everything needed only for the build stayed in it.') },
+          { if: () => true, say: bi('Сборка многоэтапная, но образ `goapp:small` всё равно весит 30 МБ или больше. Посмотрите, от какого образа начинается последний этап и что в него копируется.', 'The build is multi-stage, but the `goapp:small` image still weighs 30 MB or more. Look at which image the last stage starts from and what is copied into it.') },
+        ],
       },
     },
   },
@@ -117,7 +169,14 @@ const placement: PlacementTask[] = [
     task: {
       id: 'p-stop',
       prompt: bi('Сервис из `~/stop` при каждой выкладке останавливается ровно 10 секунд. Соберите из него образ, запустите контейнер `app` и добейтесь, чтобы `docker stop app` занимал меньше двух секунд.', 'The service from `~/stop` takes exactly 10 seconds to stop on every rollout. Build an image from it, run an `app` container and make `docker stop app` take under two seconds.'),
-      check: { when: 'containers[name=app].stopDurationMs<2000 && containers[name=app].exitCode in [0, 130, 143]' },
+      check: {
+        when: 'containers[name=app].stopDurationMs<2000 && containers[name=app].exitCode in [0, 130, 143]',
+        fail: [
+          { if: '!containers[name=app]', say: bi('Контейнера с именем `app` нет, поэтому измерять нечего. Посмотрите `docker ps -a`, под каким именем запущен ваш контейнер.', 'There is no container named `app`, so there is nothing to measure. Look at `docker ps -a` to see which name your container runs under.') },
+          { if: 'containers[name=app].state=running', say: bi('Контейнер `app` работает, но его ещё не останавливали командой `docker stop app`, а проверка смотрит, сколько длилась эта остановка.', 'The `app` container runs, but it has not been stopped with `docker stop app` yet, and the check looks at how long that stop took.') },
+          { if: 'containers[name=app].exitCode=137', say: bi('Остановка по-прежнему заняла около 10 секунд, и контейнер завершился с кодом 137: сигнал TERM до программы не дошёл, и Docker завершил её сигналом KILL. Посмотрите, какой процесс в контейнере работает как PID 1.', 'The stop still took about 10 seconds, and the container exited with code 137: the TERM signal did not reach the program, and Docker ended it with KILL. Look at which process runs as PID 1 in the container.') },
+        ],
+      },
     },
   },
   {
@@ -136,6 +195,7 @@ const placement: PlacementTask[] = [
           const last = bs[bs.length - 1];
           return bs.length >= 2 && !!last?.steps.find((x) => x.text.startsWith('RUN pip'))?.cached && last.steps.some((x) => x.text.startsWith('COPY') && !x.cached);
         },
+        fail: cacheFail,
       },
     },
   },

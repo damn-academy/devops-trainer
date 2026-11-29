@@ -262,3 +262,35 @@ describe('the practices of the block', () => {
     for (const [lesson, section] of practices) for (const t of lab(lesson, section).tasks) expect(t.chips!.length).toBeLessThanOrEqual(28);
   });
 });
+
+describe('the placement tasks on the board name what is wrong', () => {
+  const task = (id: string) => {
+    const p = registry.blocks.get('methodology')!.placement.find((x) => x.id === id)!;
+    if (p.kind !== 'task') throw new Error('not a task');
+    return p;
+  };
+  const run = async (id: string, lines: string[]) => {
+    const p = task(id);
+    const m = await createSimMachine(p.setup, { registry: reg });
+    for (const l of lines) await m.exec(l);
+    return evaluateCheck(p.task.check, await m.facts());
+  };
+  const say = async (id: string, lines: string[]) => {
+    const r = await run(id, lines);
+    expect(r.pass, id).toBe(false);
+    return r.say?.ru ?? '';
+  };
+  const LIMITS = ['flow wip analysis 2', 'flow wip dev 2', 'flow wip test 2'];
+  it('wip5', async () => {
+    expect(await say('method.place.wip5', [...LIMITS, 'flow next 3'])).toContain('меньше чем на пять дней');
+    expect(await say('method.place.wip5', ['flow next 5'])).toContain('не поставлены лимиты WIP');
+    expect(await say('method.place.wip5', ['flow next 2', ...LIMITS, 'flow next 3'])).toContain('не с первого дня');
+    expect((await run('method.place.wip5', [...LIMITS, 'flow next 5'])).pass).toBe(true);
+  });
+  it.each(['method.place.bottleneck10', 'method.place.exp10'])('%s', async (id) => {
+    expect(await say(id, [...LIMITS, 'flow next 6'])).toContain('меньше чем на десять дней');
+    expect(await say(id, ['flow station DEV-2 test', 'flow next 10'])).toContain('не поставлены лимиты WIP');
+    expect(await say(id, [...LIMITS, 'flow station DEV-1 test', 'flow station DEV-2 test', 'flow next 10'])).toContain('остался без людей');
+    expect((await run(id, [...LIMITS, 'flow station DEV-2 test', 'flow next 10'])).pass).toBe(true);
+  });
+});

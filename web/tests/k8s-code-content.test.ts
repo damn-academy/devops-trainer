@@ -226,6 +226,48 @@ describe('block 9 content', () => {
     expect(await passes(d, by('k8s-3.place.drift').task)).toBe(true);
   });
 
+  it('placement tasks name what is wrong', async () => {
+    const pl = registry.blocks.get('k8s-3')!.placement.filter((p): p is Extract<PlacementTask, { kind: 'task' }> => p.kind === 'task');
+    const by = (id: string) => pl.find((p) => p.id === id)!;
+    const say = async (m: SimMachine, id: string) => {
+      const r = evaluateCheck(by(id).task.check, await m.facts());
+      expect(r.pass).toBe(false);
+      return r.say?.ru ?? '';
+    };
+    const count = async (workers: string) => {
+      const m = await createSimMachine(by('k8s-3.place.count').setup);
+      write(m, `${INFRA}/main.tf`, TF_HEAD + TF_CP + workers);
+      await sh(m, 'terraform init', 'terraform apply -auto-approve');
+      return say(m, 'k8s-3.place.count');
+    };
+    expect(await count(TF_WORKERS.replace('${count.index + 1}', '${count.index}'))).toContain('нет ровно трёх ВМ');
+    expect(await count(TF_WORKERS.replace('  labels     = { trainer = "devops", role = "worker" }\n', ''))).toContain('стоит не на каждой');
+    const one = (n: number) => TF_WORKERS.replace('resource "edu_vm" "worker" {\n  count      = 2\n', `resource "edu_vm" "worker${n}" {\n`).replace('${count.index + 1}', String(n));
+    expect(await count(one(1) + one(2))).toContain('не одним ресурсом');
+
+    const fixSwap = "ansible cp-1 -b -m ansible.builtin.lineinfile -a \"path=/etc/fstab regexp='\\sswap\\s' state=absent\"";
+    const fixFwd = 'ansible cp-1 -b -m ansible.builtin.copy -a "dest=/etc/sysctl.d/99-kubernetes.conf content=\'net.ipv4.ip_forward = 1\'"';
+    let b = await createSimMachine(by('k8s-3.place.preflight').setup);
+    await sh(b, fixSwap, 'ansible cp-1 -b -a "kubeadm init"');
+    expect(await say(b, 'k8s-3.place.preflight')).toContain('осталась по крайней мере одна причина');
+    await sh(b, fixFwd);
+    expect(await say(b, 'k8s-3.place.preflight')).toContain('control plane не запущен');
+    b = await createSimMachine(by('k8s-3.place.preflight').setup);
+    await sh(b, fixSwap, 'ansible cp-1 -b -a "kubeadm init --ignore-preflight-errors=all"');
+    expect(await say(b, 'k8s-3.place.preflight')).toContain('проверки обошли');
+
+    const c = await createSimMachine(by('k8s-3.place.token').setup);
+    expect(await say(c, 'k8s-3.place.token')).toContain('Ни один рабочий узел');
+    const fresh = (await sh(c, 'ansible cp-1 -b -a "kubeadm token create --print-join-command"')).match(/kubeadm join \S+ --token \S+ --discovery-token-ca-cert-hash \S+/)![0];
+    await sh(c, `ansible worker-1 -b -a "${fresh}"`);
+    expect(await say(c, 'k8s-3.place.token')).toContain('только один рабочий узел');
+
+    const d = await createSimMachine(by('k8s-3.place.drift').setup);
+    expect(await say(d, 'k8s-3.place.drift')).toContain('по-прежнему в состоянии OutOfSync');
+    await sh(d, 'kubectl scale deployment shop -n shop --replicas=2', 'kubectl get deploy -n shop');
+    expect(await say(d, 'k8s-3.place.drift')).toContain('не включено автоматическое исправление');
+  });
+
   it('exam tasks are solvable', async () => {
     const exam = registry.exams.get('k8s-3.exam.rebuild') as Exam;
     const t = (id: string) => exam.tasks.find((x) => x.id === id)! as Extract<Exam['tasks'][number], { kind: 'task' }>;
