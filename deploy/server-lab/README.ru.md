@@ -37,8 +37,8 @@ Kubernetes, настоящий кластер kuberoot из одного узл�
 | Образ | Что это | Размер (amd64) |
 |---|---|---|
 | `ghcr.io/damn-academy/server-lab` | контроллер и шлюз на основе distroless | 9 МБ |
-| `ghcr.io/damn-academy/lab-node` | учебная машина: Alpine 3.24, OpenRC в роли PID 1, заранее поставленные пакеты уроков и kubectl | 235 МБ |
-| `ghcr.io/damn-academy/kuberoot-host` | под `kr-1`: QEMU, прошивка UEFI, dtlab и выпуск kuberoot | 400 МБ |
+| `ghcr.io/damn-academy/lab-node` | учебная машина: Alpine 3.24, OpenRC в роли PID 1, заранее поставленные пакеты уроков и kubectl той версии Kubernetes, что в выпуске kuberoot | 240 МБ |
+| `ghcr.io/damn-academy/kuberoot-host` | под `kr-1`: QEMU, прошивка UEFI, dtlab, выпуск kuberoot и kubectl в кэше dtlab | 420 МБ |
 
 ## Установка
 
@@ -120,10 +120,24 @@ Kubernetes, настоящий кластер kuberoot из одного узл�
 ## Без интернета
 
 Скопируйте три образа в свой реестр (`crane copy` сохраняет обе
-архитектуры) и укажите копии в `image.repository`, `linux.image` и
-`kuberoot.image`. Машинам больше ничего не нужно, а образ kuberoot несёт свой
-выпуск с собой. Одна загрузка пока остаётся: при старте узла dtlab скачивает
-kubectl с dl.k8s.io, поэтому без интернета шаблон kuberoot ещё не запускается.
+архитектуры), укажите копии в `image.repository`, `linux.image` и
+`kuberoot.image` и задайте `spaces.internet=false`: тогда машины видят
+только друг друга и DNS.
+
+- Машинам Linux больше ничего не нужно: их пакеты лежат в образе.
+- Узел kuberoot загружается без единой загрузки из сети: образ несёт выпуск
+  kuberoot и, в кэше dtlab, kubectl той версии Kubernetes, что в выпуске, а
+  `kr-init` запускает `dtlab up --offline` (то же делает `DTLAB_OFFLINE=1`).
+  В этом режиме dtlab отказывается что-либо скачивать и называет файл,
+  которого не хватает. На кластере воркшопов с запрещённым интернетом узел
+  стал Ready через 96 секунд.
+- Внутри кластера без интернета пока не работает вот что: kuberoot ставит
+  свои платформенные пакеты (CoreDNS, local-path, metrics-server) менеджером
+  пакетов и скачивает каждый образ, включая pause, из публичных реестров, а
+  настройки зеркала реестра у него пока нет. Поэтому без интернета узел
+  Ready и API отвечает, но ни один под не запускается. Чтобы это закрыть,
+  kuberoot должен брать зеркало реестра (`config_path` у containerd) из
+  аргументов загрузки, а dtlab передаст их через `mkimage --args`.
 
 ## Безопасность
 

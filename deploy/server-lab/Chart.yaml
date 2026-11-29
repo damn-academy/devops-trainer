@@ -2,8 +2,8 @@ apiVersion: v2
 name: server-lab
 description: Learners' practice spaces for the damn.academy course on your own Kubernetes
 type: application
-version: 0.2.0
-appVersion: "0.1.0"
+version: 0.3.0
+appVersion: "0.1.1"
 home: https://damn.academy
 sources:
   - https://github.com/damn-academy/devops-trainer

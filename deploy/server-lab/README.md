@@ -36,8 +36,8 @@ Alpine host without Docker, BuildKit or emulation and pushes them with crane.
 | Image | What it is | Size (amd64) |
 |---|---|---|
 | `ghcr.io/damn-academy/server-lab` | the controller and gateway, on distroless | 9 MB |
-| `ghcr.io/damn-academy/lab-node` | a lab machine: Alpine 3.24, OpenRC as PID 1, the lesson packages and kubectl preinstalled | 235 MB |
-| `ghcr.io/damn-academy/kuberoot-host` | the `kr-1` pod: QEMU, UEFI firmware, dtlab and a kuberoot release | 400 MB |
+| `ghcr.io/damn-academy/lab-node` | a lab machine: Alpine 3.24, OpenRC as PID 1, the lesson packages and upstream kubectl of the kuberoot release's Kubernetes version | 240 MB |
+| `ghcr.io/damn-academy/kuberoot-host` | the `kr-1` pod: QEMU, UEFI firmware, dtlab, a kuberoot release and kubectl in dtlab's cache | 420 MB |
 
 ## Install
 
@@ -118,11 +118,25 @@ seconds, 18 of them the first pull of its image on that node.
 ## Without internet
 
 Copy the three images into your registry (`crane copy` keeps both
-architectures) and point `image.repository`, `linux.image` and
-`kuberoot.image` at the copies. The machines need nothing else; the
-kuberoot image carries its release. One download is left: dtlab fetches
-kubectl from dl.k8s.io when it starts the node, so without internet the
-kuberoot template does not start yet.
+architectures), point `image.repository`, `linux.image` and
+`kuberoot.image` at the copies, and set `spaces.internet=false`: machines
+then reach only each other and DNS.
+
+- Linux machines need nothing else: their packages are in the image.
+- The kuberoot node boots without any download: the image carries the
+  kuberoot release and, in dtlab's cache, kubectl of the release's
+  Kubernetes version, and `kr-init` runs `dtlab up --offline` (also
+  `DTLAB_OFFLINE=1`), which refuses every download and names the file it
+  misses. On the workshop cluster with internet denied the node was Ready
+  in 96 seconds.
+- What does not work offline yet is inside the cluster: kuberoot installs
+  its platform packages (CoreDNS, local-path, metrics-server) with the
+  package manager and pulls every image, the pause image included, from
+  public registries, and it has no setting for a registry mirror yet. So
+  without internet the node is Ready and the API answers, but no pod can
+  start. Closing this needs kuberoot to read a registry mirror (containerd
+  `config_path`) from its boot arguments, which dtlab can pass through
+  `mkimage --args`.
 
 ## Security
 

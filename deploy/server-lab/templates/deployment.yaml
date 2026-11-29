@@ -40,6 +40,7 @@ spec:
             - {name: SL_MAX_SPACES, value: {{ .Values.spaces.maxPerLearner | quote }}}
             - {name: SL_MAX_MACHINES, value: {{ .Values.spaces.maxMachines | quote }}}
             - {name: SL_USER_NAMESPACES, value: {{ .Values.spaces.userNamespaces | quote }}}
+            - {name: SL_INTERNET, value: {{ .Values.spaces.internet | quote }}}
             - {name: SL_NODE_SELECTOR, value: {{ .Values.spaces.nodeSelector | toJson | quote }}}
             - {name: SL_MACHINE_IMAGE, value: {{ .Values.linux.image | quote }}}
             - {name: SL_LINUX_RESOURCES, value: {{ .Values.linux.resources | toJson | quote }}}

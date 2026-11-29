@@ -3,8 +3,8 @@
 image:
   # The gateway and controller (tools/server-lab).
   repository: ghcr.io/damn-academy/server-lab
-  tag: "0.1.0"
-  digest: sha256:1167ef125f127409eec3a07a01a9647a53508fcc586f8507cc2cfc125b1aaff1
+  tag: "0.1.1"
+  digest: sha256:f2dc272ffc9235c68e836c7d4feb94799c6dbddbaa76d848e7518951574fab0c
   pullPolicy: IfNotPresent
 
 # Where the course site lives: the browser calls the lab from there (CORS),
@@ -42,12 +42,16 @@ spaces:
   # 6.3+, containerd 2.0+ and user namespaces allowed on the nodes (Talos
   # disables them by default).
   userNamespaces: false
+  # Whether machines may reach the internet. Off for an air-gapped install:
+  # machines then reach only each other and DNS, and kuberoot still boots
+  # from what its image carries.
+  internet: true
   nodeSelector: {}
 
 # Linux machines: Alpine with OpenRC as PID 1 and the lesson packages of the
 # course's lab-node image preinstalled.
 linux:
-  image: ghcr.io/damn-academy/lab-node:0.1.0@sha256:216bd43b6f1c150e88fbbef7abfa714f829b8803786bb89f89dc24a7dcd3ac30
+  image: ghcr.io/damn-academy/lab-node:0.1.1@sha256:cfc518d4f01f8faca5a4add74c49571243a20275fc7e9f5c6398bc2234de5146
   resources:
     requests: {cpu: 50m, memory: 64Mi}
     limits: {cpu: "1", memory: 512Mi}
@@ -56,8 +60,9 @@ linux:
 # Kubernetes lessons: a real kuberoot node booted by dtlab in QEMU with KVM.
 kuberoot:
   enabled: false
-  # QEMU, UEFI firmware, dtlab and a kuberoot release: no downloads at start.
-  image: ghcr.io/damn-academy/kuberoot-host:0.1.0@sha256:ba5f0e5c357cac491e2ca426aac933f89cdd6f66ead0319710a78dd417ace928
+  # QEMU, UEFI firmware, dtlab, a kuberoot release and kubectl: dtlab up
+  # --offline boots the node without any download.
+  image: ghcr.io/damn-academy/kuberoot-host:0.1.1@sha256:9627478db50f451d605ff1f5ab78a17c5a5313fdd6bfaf4fd8816be284734691
   # Extra dtlab up flags.
   dtlabArgs: ""
   # The device plugin's resource for /dev/kvm (KubeVirt's, or squat's generic-device-plugin: squat.ai/kvm).
