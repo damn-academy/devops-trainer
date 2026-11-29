@@ -26,6 +26,7 @@ import { labSpec } from './registry';
 import { factsFor, gather, type LabFactsAll, type LabRunner, type NetLabSpec, type NetLabTask, type Scope } from './spec';
 import { frameLine, SwitchTap, toPcap } from './tap';
 import { sessionRunner, v86Runner } from './v86-runner';
+import { serverTap } from './server-tap';
 import { labSpecOf } from './spec';
 import type { LabProvider, LabSession } from '../../../engine/lab/provider';
 import { serverLabConfig } from '../../../engine/serverlab/client';
@@ -50,7 +51,7 @@ const L = {
   resumed: bi('Продолжаем с того места, где вы остановились', 'Continuing where you left off'),
   failed: bi('Машины не запустились из-за ошибки: {e}', 'The machines did not start: {e}'),
   serverStart: bi('Сервер компании готовит машины и сеть.', 'The company’s server is preparing the machines and the network.'),
-  serverReady: bi('Машины работают на сервере компании с теми же адресами и VLAN. Записи трафика на коммутаторе там нет.', 'The machines run on the company’s server with the same addresses and VLANs. The switch there records no traffic.'),
+  serverReady: bi('Машины работают на сервере компании с теми же адресами и VLAN.', 'The machines run on the company’s server with the same addresses and VLANs.'),
   missing: bi('Файл с системой для машин недоступен, поэтому лаборатория не запустилась. Перезагрузите страницу, чтобы повторить загрузку. Если вы открыли курс без интернета через `dtlab serve`, машинам во вкладке нужен отдельный пакет. Подключитесь к интернету, выполните `dtlab course install v86` (пакет занимает около 325 МБ) и перезагрузите страницу: после этого сеть машинам больше не понадобится. В остальных случаях, если сообщение осталось, нажмите «Сообщить о проблеме». Подготовить машины на своём компьютере можно по [инструкции по установке dtlab](#/local-lab).', 'The machine system image is unavailable, so the lab has not started. Reload this page to retry. If you opened the course offline with `dtlab serve`, the in-tab machines need a separate package. Connect to the internet, run `dtlab course install v86` (about 325 MB) and reload the page: after that the machines no longer need the network. Otherwise, if the message remains, press “Report a problem”. To prepare machines on your computer, follow [the dtlab setup guide](#/local-lab).'),
   reset: bi('Сбросить лабораторию', 'Reset the lab'),
   resetDone: bi('Все машины возвращены к началу упражнения.', 'Every machine is back at the start of the exercise'),
@@ -107,6 +108,7 @@ export function mountNetLab(root: HTMLElement, props: NetLabProps, ctx?: WidgetC
   let lab: V86Lab | null = null;
   /** The lab on the company's servers (design/13-lab-contract.md); null in the tab. */
   let session: LabSession | null = null;
+  let serverTapDispose: (() => void) | null = null;
   let tap: SwitchTap | null = null;
   const consoles = new Map<string, ConsoleHandle>();
   let current = spec.machines[0].name;
@@ -215,7 +217,7 @@ export function mountNetLab(root: HTMLElement, props: NetLabProps, ctx?: WidgetC
     }
   };
 
-  const runner = (): LabRunner => (session ? sessionRunner(session) : v86Runner(lab!, tap ?? undefined));
+  const runner = (): LabRunner => (session ? sessionRunner(session, tap ?? undefined) : v86Runner(lab!, tap ?? undefined));
 
   const check = async () => {
     if ((!lab && !session) || exam) return;
@@ -409,6 +411,12 @@ export function mountNetLab(root: HTMLElement, props: NetLabProps, ctx?: WidgetC
       const s = await provider.start(labSpecOf(spec), { key, fresh: exam, progress: (p) => (status.textContent = `${t(L.serverStart)} ${p.detail ?? ''}`) });
       if (disposed) return s.dispose();
       session = s;
+      if (spec.capture || spec.line) {
+        // The switch is spread over the machines there: tcpdump and tc netem on each (server-tap.ts).
+        const st = serverTap(s, spec.machines.map((m) => m.name), () => schedule());
+        tap = st.tap;
+        serverTapDispose = st.dispose;
+      }
       for (const m of spec.machines) {
         s.machine(m.name).on((ev) => {
           if (ev.t === 'cmd.done') schedule();
@@ -420,6 +428,7 @@ export function mountNetLab(root: HTMLElement, props: NetLabProps, ctx?: WidgetC
       }
       status.textContent = t(L.serverReady);
       checkBtn.removeAttribute('disabled');
+      renderTap();
       ctx?.record({ kind: 'x.netlab.start', lab: spec.id, machines: spec.machines.length, provider: provider.id });
       await showTab(tasks.find((x) => !passed.has(x.id))?.on ?? spec.machines[0].name);
       void check();
@@ -478,7 +487,8 @@ export function mountNetLab(root: HTMLElement, props: NetLabProps, ctx?: WidgetC
       clearTimeout(checkTimer);
       clearInterval(clock);
       for (const c of consoles.values()) c.dispose();
-      tap?.dispose();
+      if (serverTapDispose) serverTapDispose();
+      else tap?.dispose();
       session?.dispose();
       const l = lab;
       if (l) void l.persist().finally(() => l.dispose());

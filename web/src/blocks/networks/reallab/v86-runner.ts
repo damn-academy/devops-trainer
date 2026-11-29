@@ -55,8 +55,9 @@ export async function scopedFacts(exec: (cmd: string) => Promise<{ out: string }
 }
 
 /** The LabRunner over any provider's session (design/13-lab-contract.md). */
-export function sessionRunner(session: LabSession): LabRunner {
+export function sessionRunner(session: LabSession, tap?: SwitchTap): LabRunner {
   return {
+    switchFacts: tap ? () => tap.facts() : undefined,
     exec: (name, cmd) => session.machine(name).exec(cmd),
     facts: async (name, scopes: Scope[], files: string[], full?: boolean) => {
       const m = session.machine(name);

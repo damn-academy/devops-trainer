@@ -67,3 +67,23 @@ describe('ServerMachine', () => {
     expect(m.tracker.records.at(-1)).toMatchObject({ line: 'echo hi', exit: 0 });
   });
 });
+
+describe('server tap', () => {
+  it('reads pcap records in pieces, the header only once', async () => {
+    const { pcapRecords } = await import('../src/blocks/networks/reallab/server-tap');
+    const rec = (sec: number, bytes: number[]) => {
+      const b = new Uint8Array(16 + bytes.length);
+      const v = new DataView(b.buffer);
+      v.setUint32(0, sec, true);
+      v.setUint32(8, bytes.length, true);
+      v.setUint32(12, bytes.length, true);
+      b.set(bytes, 16);
+      return b;
+    };
+    const file = new Uint8Array([...new Uint8Array(24), ...rec(1, [1, 2, 3]), ...rec(2, [4, 5])]);
+    const first = pcapRecords(file.slice(0, 24 + 16 + 3 + 4), false);
+    expect(first.frames.map((f) => [...f.bytes])).toEqual([[1, 2, 3]]);
+    const rest = pcapRecords(file.slice(first.used), true);
+    expect(rest.frames.map((f) => [f.at, [...f.bytes]])).toEqual([[2000, [4, 5]]]);
+  });
+});

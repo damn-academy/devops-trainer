@@ -12,6 +12,7 @@ import collectorText from './trainer-check-host.sh?raw';
 import { collectorCommand, decodeHostBlob, heredoc, hostFacts, hostProblems, judgePaste, judgeReal, type MachinesFacts } from './facts';
 import { detectLab, LAB_VM_ADDR, mayProbeLab, vmForMachine, type LabStatus } from '../../engine/locallab/client';
 import { dtlabSession } from '../../engine/locallab/provider';
+import { serverExamSection } from './server';
 import './real.css';
 
 export const COLLECTOR_NAME = 'trainer-check-host.sh';
@@ -152,6 +153,8 @@ export function mountRealLab(exam: Exam & { real: RealLab }, key: string, onChan
       return h('label.rl-addr-row', {}, h('strong', {}, m.id), h('span.muted.small', {}, t(m.role)), input);
     }),
   );
+  /** Puts a block into a machine's box and judges it, for providers that collect themselves. */
+  const takers = new Map<string, (block: string) => Promise<void>>();
   const perMachine = lab.machines.map((m) => {
     const box = codeBox(() => collectorCommand(m, { nonce, track: lab.track, addresses, collector: lab.collector?.name }));
     boxes.push(box);
@@ -204,6 +207,10 @@ export function mountRealLab(exam: Exam & { real: RealLab }, key: string, onChan
         };
       },
     });
+    takers.set(m.id, async (block) => {
+      paste.value = block;
+      await verify();
+    });
     return h('section.rl-machine', {}, h('h3', {}, m.id, ' ', h('span.muted.small', {}, t(m.role))), box.el, paste, h('div.row', {}, h('button.btn.primary.small', { type: 'button', onclick: () => void verify() }, t(L.verify)), fromLab, h('span.small.muted', {}, t(L.privacy))), status);
   });
   // Which lab VM plays which exam machine, and how to get into it: without
@@ -232,6 +239,9 @@ export function mountRealLab(exam: Exam & { real: RealLab }, key: string, onChan
     scriptBlock(lab.collector?.name ?? COLLECTOR_NAME, '', null, lab.collector?.text ?? COLLECTOR_TEXT),
     ...perMachine,
   );
+  void serverExamSection({ exam, key, nonce, collector: { name: lab.collector?.name ?? COLLECTOR_NAME, text: lab.collector?.text ?? COLLECTOR_TEXT }, take: (m, b) => takers.get(m)?.(b) ?? Promise.resolve() }).then((sec) => {
+    if (sec && !exam.inTab) el.querySelector('.rl-order')?.after(sec);
+  });
   let alive = true;
   // Exams whose machines run in this tab have nothing to take from a lab.
   const found = (labStatus: LabStatus | null) => {

@@ -52,13 +52,29 @@ export function serverCheckSection(o: ServerCheckOptions): HTMLElement {
     try {
       const lab = await signInServerLab(status);
       say(t(L.wait) + '…');
-      const sp = await lab.space(o.key, { id: `cluster.${o.track}`, machines: [], cluster: { flavour: 'kuberoot', nodes: 1, client: 'learner' } }, 'kubernetes');
+      // r1: a ready kuberoot node; r3: three Ubuntu nodes the learner makes a kubeadm cluster of.
+      const kubeadm = o.track === 'r3';
+      const client = kubeadm ? 'cp-1' : 'learner';
+      const sp = await lab.space(o.key, { id: `cluster.${o.track}`, machines: [], cluster: kubeadm ? { flavour: 'kubeadm', nodes: 3, client } : { flavour: 'kuberoot', nodes: 1, client } }, 'kubernetes');
       const t0 = Date.now();
       const ready = await lab.ready(sp.id, (s) => say(t(L.wait) + s.machines.map((m) => `${m.name} ${m.ready ? '✓' : '…'}`).join(', ') + ` · ${Math.round((Date.now() - t0) / 1000)} s`));
-      const learner = new ServerMachine(lab, ready.id, 'learner');
       start.remove();
-      box.append(term);
-      await mountServerConsole(term, learner, { rows: 16 });
+      // A terminal per machine the learner works on: the kubectl machine, or every kubeadm node.
+      const names = kubeadm ? ready.machines.map((m) => m.name) : [client];
+      const tabs = h('div.kx-row');
+      const consoles = new Map<string, Awaited<ReturnType<typeof mountServerConsole>>>();
+      const show = async (name: string) => {
+        if (!consoles.has(name)) {
+          term.replaceChildren();
+          for (const c of consoles.values()) c.dispose();
+          consoles.clear();
+          consoles.set(name, await mountServerConsole(term, new ServerMachine(lab, ready.id, name), { rows: 16 }));
+        }
+        for (const b of tabs.children) b.setAttribute('aria-selected', String((b as HTMLElement).dataset.m === name));
+      };
+      if (names.length > 1) for (const n of names) tabs.append(h('button.btn.ghost.small', { type: 'button', 'data-m': n, onclick: () => void show(n) }, n));
+      box.append(tabs, term);
+      await show(client);
       const take = h('button.btn.primary.small', { type: 'button' }, icon('download'), t(L.take));
       const close = h('button.btn.ghost.small', { type: 'button' }, icon('close'), t(L.close));
       take.addEventListener('click', async () => {
@@ -66,7 +82,9 @@ export function serverCheckSection(o: ServerCheckOptions): HTMLElement {
         say(t(L.taking));
         try {
           const script = await (await fetch(o.scriptUrl, { cache: 'no-store' })).text();
-          const r = await lab.exec(ready.id, 'learner', `bash -s -- --track ${o.track} --nonce ${o.nonce}`, script, 120);
+          // On a kubeadm node the check reads the cluster as root with its admin kubeconfig.
+          const env = kubeadm ? 'KUBECONFIG=/etc/kubernetes/admin.conf ' : '';
+          const r = await lab.exec(ready.id, client, `${env}bash -s -- --track ${o.track} --nonce ${o.nonce}`, script, 120);
           // The script prints a line of instructions before the block; the box takes the block alone.
           const block = /-----BEGIN TRAINER[^\n]*-----[\s\S]*?-----END TRAINER[^\n]*-----/.exec(r.out)?.[0];
           if (!block) throw new Error((r.err || r.out).trim().slice(-400) || `exit ${r.exit}`);
@@ -81,6 +99,7 @@ export function serverCheckSection(o: ServerCheckOptions): HTMLElement {
       close.addEventListener('click', async () => {
         close.setAttribute('disabled', '');
         await lab.remove(ready.id).catch(() => undefined);
+        for (const c of consoles.values()) c.dispose();
         term.remove();
         say(t(L.closed));
         toast(t(L.closed));
