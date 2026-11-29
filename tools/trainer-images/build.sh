@@ -16,12 +16,14 @@
 # throwaway in-memory registry (crane registry serve), so the target only
 # gets the indexes and their manifests, no per-architecture tags.
 # Env: WORK (scratch dir, default mktemp), ARCHES (default below),
-# TARGET_FLAGS (crane flags for the target, e.g. --insecure for a local registry).
+# TARGET_FLAGS (crane flags for the target, e.g. --insecure for a local registry),
+# HUB (where to read Docker Hub images: docker.io, or a mirror such as
+# mirror.gcr.io when Docker Hub's anonymous pull limit is reached).
 set -euo pipefail
 [[ $# == 1 ]] || { echo "usage: $0 <registry prefix>" >&2; exit 2; }
 prefix=${1%/}
 here=$(cd "$(dirname "$0")" && pwd)
-BUSYBOX=docker.io/library/busybox@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec # 1.37
+BUSYBOX=${HUB:-docker.io}/library/busybox@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec # 1.37
 ARCHES=${ARCHES:-amd64 arm64 riscv64}
 SOURCE=https://github.com/damn-academy/devops-trainer
 work=${WORK:-$(mktemp -d)}
@@ -45,6 +47,11 @@ stage_pid=$!
 trap 'kill $stage_pid 2>/dev/null || true' EXIT
 stage=127.0.0.1:$port
 for _ in $(seq 50); do crane catalog --insecure "$stage" >/dev/null 2>&1 && break; sleep 0.2; done
+
+# The base of each architecture, read once.
+for arch in $ARCHES; do
+  crane copy --insecure "${BUSYBOX%@*}@$(crane digest --platform "linux/$arch" "$BUSYBOX")" "$stage/busybox:$arch" >/dev/null
+done
 
 for arch in $ARCHES; do
   root=$work/bin-$arch
@@ -74,9 +81,8 @@ grep -v '^\s*\(#\|$\)' "$here/images.txt" | while read -r repo tags conf; do
   fi
   manifests=()
   for arch in $ARCHES; do
-    base=$(crane digest --platform "linux/$arch" "$BUSYBOX")
     ref=$stage/$repo:$tag-$arch
-    crane append --insecure -b "${BUSYBOX%@*}@$base" -f "$work/bin-$arch.tar" -f "$etc.tar" -t "$ref" >/dev/null
+    crane append --insecure -b "$stage/busybox:$arch" -f "$work/bin-$arch.tar" -f "$etc.tar" -t "$ref" >/dev/null
     crane mutate --insecure "$ref" --cmd /usr/local/bin/trainer "${ports[@]}" \
       -l "org.opencontainers.image.source=$SOURCE" \
       -l "org.opencontainers.image.title=$repo:$tag" \
@@ -84,7 +90,13 @@ grep -v '^\s*\(#\|$\)' "$here/images.txt" | while read -r repo tags conf; do
     manifests+=(-m "$(crane digest --insecure "$ref" | sed "s|^|$stage/$repo@|")")
   done
   crane index append --insecure "${manifests[@]}" -t "$stage/$repo:$tag" >/dev/null
-  crane copy --insecure "$stage/$repo:$tag" "$prefix/$repo:$tag" >/dev/null
+  # ghcr.io creates a package on its first push and refuses manifests
+  # pushed alongside meanwhile (DENIED); a second try goes through.
+  for try in 1 2 3; do
+    crane copy --insecure "$stage/$repo:$tag" "$prefix/$repo:$tag" >/dev/null && break
+    [[ $try == 3 ]] && exit 1
+    sleep 5
+  done
   for alias in ${tags//,/ }; do
     [[ $alias == "$tag" ]] || crane tag "${target[@]}" "$prefix/$repo:$tag" "$alias" >/dev/null
   done

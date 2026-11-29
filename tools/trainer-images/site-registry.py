@@ -99,6 +99,7 @@ def main():
     p.add_argument('--trainer', required=True, help='prefix of the trainer images, as given to build.sh')
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--insecure', action='store_true', help='plain HTTP sources (a local test registry)')
+    p.add_argument('--hub', default='docker.io', help='read docker.io sources from this mirror (mirror.gcr.io past the pull limit)')
     a = p.parse_args()
     a.out.mkdir()  # refuse to reuse an existing output directory
     flags = ['--insecure'] if a.insecure else []
@@ -111,6 +112,8 @@ def main():
             continue
         target, source = line.split()
         source = source.replace('{trainer}', a.trainer.rstrip('/'))
+        if source.startswith('docker.io/'):
+            source = a.hub.rstrip('/') + source[len('docker.io'):]
         name, _, tag = target.rpartition(':')
         if not NAME.match(name) or not TAG.match(tag):
             raise SystemExit(f'bad name {target}')

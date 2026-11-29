@@ -1,7 +1,8 @@
 # The site's static registry (/registry/): what the node in the browser tab
 # can pull, riscv64 only. One line per tag: the name as the node asks for it
 # (docker.io/<name>:<tag>), then the source, pinned by digest. {trainer} is
-# the prefix the trainer images were pushed to (build.sh).
+# the prefix the trainer images were pushed to (build.sh); their digests are
+# what build.sh prints, the same on every build of the same sources.
 #
 # Upstream substitutions, for size (the node is an emulator: every MB is
 # pulled through the tab and unpacked by an emulated CPU):
@@ -20,15 +21,15 @@ library/nginx:latest        docker.io/library/nginx:1.29-alpine@sha256:561687829
 library/nginx:1.27          docker.io/library/nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
 library/redis:8             docker.io/library/redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
 library/redis:latest        docker.io/library/redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
-trainer/web:1.0             {trainer}/trainer/web:1.0
-trainer/web:1.1             {trainer}/trainer/web:1.1
-trainer/web:2.0             {trainer}/trainer/web:2.0
-trainer/web:2.1             {trainer}/trainer/web:2.1
-trainer/web:8080            {trainer}/trainer/web:8080
-trainer/client:1.0          {trainer}/trainer/client:1.0
-trainer/client:latest       {trainer}/trainer/client:latest
-trainer/hog:1.0             {trainer}/trainer/hog:1.0
-trainer/hog:latest          {trainer}/trainer/hog:latest
-trainer/job:1.0             {trainer}/trainer/job:1.0
-trainer/job:latest          {trainer}/trainer/job:latest
+trainer/web:1.0             {trainer}/trainer/web:1.0@sha256:dacba3eed159eb7ae3aac9f6a4e8d4c6a72414995abca73512b21d0191d1c7b5
+trainer/web:1.1             {trainer}/trainer/web:1.1@sha256:2857dce4dfe45a042423cadc1a61936e69ecce8970ef815ae9276668b34d3965
+trainer/web:2.0             {trainer}/trainer/web:2.0@sha256:2ecd136004eab4ba4b0bd69ec759fba72303e5a0e5a282680d18c31a30805ffc
+trainer/web:2.1             {trainer}/trainer/web:2.1@sha256:ab14f07114b206e16bf5d684a7388a2f24aea86a10bf83bb81fcd327765caee4
+trainer/web:8080            {trainer}/trainer/web:8080@sha256:db591abda8494c2cc0b1dd7a0c93adc7298b9cc33bde1d94f36fbdcfb29c3fb4
+trainer/client:1.0          {trainer}/trainer/client:1.0@sha256:2c70664d1481effec883d95bfa675bb0c1d40775e7107510a52cd550aad0ccfb
+trainer/client:latest       {trainer}/trainer/client:latest@sha256:2c70664d1481effec883d95bfa675bb0c1d40775e7107510a52cd550aad0ccfb
+trainer/hog:1.0             {trainer}/trainer/hog:1.0@sha256:2000db8eaaacfa4324243a4366c1a87ed50f2ae0189f9530a9c7e579d2cf5214
+trainer/hog:latest          {trainer}/trainer/hog:latest@sha256:2000db8eaaacfa4324243a4366c1a87ed50f2ae0189f9530a9c7e579d2cf5214
+trainer/job:1.0             {trainer}/trainer/job:1.0@sha256:a2940126f5c751f077b44a110a52e240bc6fd2771d851374c2d4331c8218ccfd
+trainer/job:latest          {trainer}/trainer/job:latest@sha256:a2940126f5c751f077b44a110a52e240bc6fd2771d851374c2d4331c8218ccfd
 # library/postgres:17-alpine  docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
