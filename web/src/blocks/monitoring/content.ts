@@ -682,6 +682,10 @@ const perSecondByRoute = (f: Facts) => {
   const got = perRoute(f);
   return ['1m', '2m', '3m', '5m', '10m', '15m', '30m', '1h'].some((w) => sameValues(got, perRoute(f, API_RATE(w))) || sameValues(got, perRoute(f, API_RATE(w, 'irate'))));
 };
+const ERRORS_5M = API_RATE('5m', 'rate', ',code=~"5.."');
+const ERR_SHARE = `${ERRORS_5M} / ${API_RATE('5m')}`;
+/** The last query gives the 5xx share of api per route over five minutes: errors divided by all requests. */
+const errShareByRoute = (f: Facts) => sameValues(perRoute(f), perRoute(f, ERR_SHARE));
 
 const placement: PlacementTask[] = [
   { id: 'monitoring.place.series', level: 'intermediate', key: true, concepts: ['obs.series'], kind: 'quiz', item: { ...(quiz.find((q) => q.id === 'obs.q.series') as QuizItem), id: 'monitoring.place.q.series' } },
@@ -720,12 +724,13 @@ const placement: PlacementTask[] = [
           const lines = ((f.term.main ?? []).at(-1)?.out ?? '').split('\n').filter((l) => /^\{[^}]*\broute="\/[^"]*"[^}]*\} => /.test(l));
           const routes = new Set(lines.map((l) => /\broute="([^"]*)"/.exec(l)?.[1]));
           const vals = lines.map((l) => Number(/=> ([\d.e+-]+|NaN)/.exec(l)?.[1] ?? NaN));
-          return lines.length === 4 && routes.size === 4 && vals.every((v) => v >= 0 && v <= 1) && vals.some((v) => v > 0.02);
+          return lines.length === 4 && routes.size === 4 && vals.every((v) => v >= 0 && v <= 1) && vals.some((v) => v > 0.02) && errShareByRoute(f);
         },
         fail: [
           { if: (f) => !promLines(f).length, say: bi('Последний запрос не вернул ни одной строки. Так бывает, когда условие на код ответа не находит ни одного ответа 5xx или когда метки слева и справа от знака деления не совпадают.', 'The last query returned no lines. That happens when the status code condition finds no 5xx answers, or when the labels on the left and on the right of the division do not match.') },
           { if: oneTotal, say: bi('Запрос вернул одно число на весь сервис, а нужна доля ошибок отдельно для каждого маршрута.', 'The query returned one number for the whole service, and the error share is needed separately for each route.') },
-          { if: (f) => promLines(f).some((l) => Number(/=> ([\d.e+-]+)/.exec(l)?.[1] ?? 0) > 1), say: bi('Значения больше единицы, значит, это не доля, а число запросов в секунду: результат не поделён на все запросы маршрута.', 'The values are above one, so this is not a share but a number of requests per second: the result is not divided by all requests of the route.') },
+          { if: (f) => promLines(f).some((l) => Number(/=> ([\d.e+-]+)/.exec(l)?.[1] ?? 0) > 1) || sameValues(perRoute(f), perRoute(f, ERRORS_5M)), say: bi('Запрос выводит число запросов в секунду, а не долю: результат не поделён на все запросы маршрута.', 'The query prints requests per second, not a share: the result is not divided by all requests of the route.') },
+          { if: () => true, say: bi('Значения по маршрутам не совпадают с долей ответов 5xx за последние пять минут. Проверьте, что и ошибки, и все запросы взяты как скорость за `[5m]` и что делится одно на другое по каждому маршруту.', 'The per-route values do not match the share of 5xx answers over the last five minutes. Check that both the errors and all requests are taken as a rate over `[5m]` and that one is divided by the other per route.') },
         ],
       },
     },
