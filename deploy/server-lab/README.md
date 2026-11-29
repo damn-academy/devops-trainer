@@ -18,7 +18,7 @@ and why: [design/12-server-lab.md](../../design/12-server-lab.md).
 - Nodes, amd64 or arm64, that can pull from ghcr.io, or a mirror of the
   three images below in your own registry.
 - For machines that need more than a container (Ubuntu exams, lesson disks
-  and LVM, kubeadm nodes, the kuberoot node): KubeVirt with CDI on the
+  and LVM, installing an OS from media, kubeadm nodes, the kuberoot node): KubeVirt with CDI on the
   cluster, and `kubevirt.enabled=true`. Any KubeVirt works, a plain
   upstream install as well as Cozystack's: the lab creates
   VirtualMachineInstances on the pod network with masquerade, container
@@ -117,6 +117,7 @@ Alpine host without Docker, BuildKit or emulation and pushes them with crane.
 | A VM machine (Alpine with disks, Ubuntu exam) | 0.1 CPU, 256 MiB / 1 CPU, 1.5 GiB; Ubuntu also a 12 GB volume | 20 CPU, 30 GiB | 100 CPU, 150 GiB |
 | kubeadm, three Ubuntu VMs | 0.3 CPU, 1.7 GiB / 6 CPU, 8 GiB; three 12 GB volumes | 120 CPU, 160 GiB | 600 CPU, 800 GiB |
 | kuberoot VM | 0.1 CPU, 640 MiB / 2 CPU, 3 GiB; a 2 GB volume | 40 CPU, 60 GiB | 200 CPU, 300 GiB |
+| Installer machine (amd64 nodes) | 0.1 CPU, 128 MiB / 1 CPU, 1 GiB | 20 CPU, 20 GiB | 100 CPU, 100 GiB |
 
 Limits matter more than requests here: the guests are mostly idle, but a
 kubeadm cluster pulling its images does use its cores. The 20 and 100
@@ -129,36 +130,47 @@ exam machine in about 90 seconds; three kubeadm nodes in about two minutes
 (the CDI copies of the image take most of it), after which the lesson's
 preparation took 29 seconds and `kubeadm init` 17; a kuberoot node,
 from writing its media to an installed node with the learner's kubeconfig,
-in about two minutes.
+in about two minutes; an installer machine on its live media in about 45
+seconds, its installation by the lesson's commands in under a minute, and
+the reboot into the installed system's `login:` in about 20 seconds.
 
 ## Without internet
 
-Copy the three images into your registry (`crane copy` keeps both
-architectures), point `image.repository`, `linux.image` and
-`kuberoot.image` at the copies, and set `spaces.internet=false`: machines
-then reach only each other and DNS.
+Copy the images into your registry (`crane copy` keeps both
+architectures): server-lab, lab-node, kuberoot-host, and for KubeVirt
+machines alpine-disk, installer-disk and the Ubuntu container disk. Point
+the chart's image values at the copies and set `spaces.internet=false`:
+machines then reach only each other, the gateway and DNS.
 
-- Linux machines need nothing else: their packages are in the image.
-- The kuberoot node boots without any download: the image carries the
-  kuberoot release and, in dtlab's cache, kubectl of the release's
-  Kubernetes version, and `kr-init` runs `dtlab up --offline` (also
-  `DTLAB_OFFLINE=1`), which refuses every download and names the file it
-  misses.
-- Its pods start without internet too (kuberoot-host 0.2.0 and later). The
-  image carries an image archive for its architecture
+- Linux machines need nothing else: their packages are in the image, and
+  an installer machine installs from its own media.
+- The kuberoot node needs no download either. kuberoot-host carries the
+  kuberoot release, from which the space's media pod writes the boot media,
+  and an image archive for its architecture
   (`tools/server-lab/images/mirror-pack`): the pause image, the
-  distribution's packages (CoreDNS, local-path, metrics-server) with their
-  charts, images and signed index, the course's images
-  (`ghcr.io/damn-academy/trainer/{web,client,hog,job}`) and `nginx:alpine`
-  and `redis:8-alpine`. dtlab's agent serves it as a read-only registry and
-  boots the node with `kuberoot.registry-mirror`, so containerd and the
-  package manager pull from it. An image outside the archive still needs the
-  internet; add it to `ARCHIVE_IMAGES` in `build.sh`.
-- On the workshop cluster with `spaces.internet=false` a kuberoot space was
-  ready in 98 seconds, the node Ready at 100, CoreDNS running at 141, and the
-  kubectl task (a Deployment of `trainer/web:1.0` with two ready pods and a
-  Service with both endpoints) done at 143, on kuberoot-host 0.2.0 (kuberoot
-  v0.2.0).
+  distribution's packages with their charts, images and signed index, the
+  course's images (`ghcr.io/damn-academy/trainer/{web,client,hog,job}`),
+  and what the cluster lessons pull (`nginx:alpine`, `redis:8-alpine`,
+  `redis:8`, `traefik:v3.8.0`, `podinfo:6.17.0`). The media pod serves the
+  archive as a read-only registry and writes `kuberoot.registry-mirror`
+  onto the media itself, so containerd and the package manager pull from
+  it; `kuberoot.kernelArgs` stays for arguments of your own.
+- The lessons' Helm repositories and the files they fetch by URL (Traefik
+  and podinfo charts, the Gateway API definitions) are copied into
+  kuberoot-host as well (`OFFLINE_CHARTS` and `OFFLINE_FILES` in
+  `build.sh`). The media pod serves them over HTTPS under their public host
+  names with a certificate from a CA made in the space, and in a space
+  without internet the gateway points those names on `learner` at it and
+  adds the CA to its trust store. The lesson's `helm repo add` and
+  `kubectl apply -f https://...` commands therefore run as written, and
+  lab-node carries Helm. Something a new lesson fetches still needs adding
+  to those lists.
+- On the workshop cluster with `spaces.internet=false` (kuberoot-host
+  0.2.1, kuberoot v0.2.0) the kuberoot space handed the learner its
+  kubeconfig after about 160 seconds, and the stage's steps, from the
+  Gateway API definitions and Traefik to podinfo and the database in a
+  StatefulSet, took about a minute more; all nine checks of
+  `k8s-2.single-node` passed.
 
 ## Security
 

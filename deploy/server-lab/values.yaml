@@ -88,8 +88,8 @@ kubevirt:
 kuberoot:
   enabled: false
   # kuberoot's release and mkimage, from which each space writes its boot media.
-  image: ghcr.io/damn-academy/kuberoot-host:0.2.1@sha256:3abfb5b2eeca9abdf2fe7433fb5fe13c0f07f2fa225aa99119f47a1162a99a4f
-  # Extra kernel arguments of the node.
+  image: ghcr.io/damn-academy/kuberoot-host:0.2.1@sha256:34cc274a69382366ba22588cbdf91524ea566cadbc948ffa7a6f1f364fe3c2dc
+  # Extra kernel arguments of the node; the registry mirror is set by the lab itself.
   kernelArgs: ""
   memoryMB: 2560
 
