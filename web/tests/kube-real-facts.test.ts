@@ -11,7 +11,7 @@ import { registry } from '../src/core/registry';
 import type { Facts, Section, Task } from '../src/core/types';
 import { auditDecisions, fullImageName, missingImages, NODE_IMAGES, realK8sFacts } from '../src/engine/kube-lite/real-facts';
 import type { Obj } from '../src/engine/kube-lite/util';
-import { taskOnReal } from '../src/app/real-engine';
+import { taskOnReal, withoutLeakedWarnings } from '../src/app/real-engine';
 
 interface Fixture { list: Obj; audit: Obj[]; transcript: { line: string; stdout: string; stderr: string; code: number }[] }
 const fixture = (name: string): Fixture => JSON.parse(readFileSync(new URL(`./fixtures/kube-real/${name}.json`, import.meta.url), 'utf8'));
@@ -64,6 +64,13 @@ describe('real-facts: mapping', () => {
     expect(fullImageName('ghcr.io/x/y')).toBe('ghcr.io/x/y:latest');
     expect(missingImages(['busybox:1.37.0', 'trainer/web:1.0', 'trainer/hog'])).toEqual([]);
     expect(missingImages(['trainer/web:typo', 'postgres:17'])).toEqual(['trainer/web:typo', 'postgres:17']);
+  });
+
+  it('drops the endpoints warning that leaks into other commands', () => {
+    const w = 'Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice\n';
+    expect(withoutLeakedWarnings(w, ['exec', 'deploy/web', '--', 'printenv', 'GREETING'])).toBe('');
+    expect(withoutLeakedWarnings(`${w}error: x\n`, ['exec', 'web'])).toBe('error: x\n');
+    expect(withoutLeakedWarnings(w, ['get', 'endpoints'])).toBe(w);
   });
 
   it('lists exactly the tags of the site registry, plus the offline busybox', () => {

@@ -234,6 +234,7 @@ spec:
       - name: config
         configMap:
           name: web-config
+          optional: true
 `,
     },
   ],

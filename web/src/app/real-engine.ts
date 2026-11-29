@@ -116,6 +116,19 @@ function stageFiles(args: string[], ctx: CmdContext, cluster: TabCluster): void 
 }
 
 /** Keeps a command that would wait forever (a watch, a follow, a rollout) from blocking the terminal. */
+/**
+ * kubectl's warning printer is process-wide in kube.wasm (tools/kube-wasm
+ * README, "Known limitations"): while a long command such as exec runs, the
+ * endpoints controller's deprecation warning lands in its stderr, and a
+ * learner's `kubectl exec … -- printenv X` would print it after the value.
+ * Kept for commands that are about Endpoints themselves.
+ */
+const ENDPOINTS_WARNING = /^Warning: v1 Endpoints is deprecated in v1\.33\+; use discovery\.k8s\.io\/v1 EndpointSlice\n?/gm;
+export function withoutLeakedWarnings(stderr: string, args: string[]): string {
+  if (args.some((a) => /^(endpoints?|ep)(\/|$)/.test(a))) return stderr;
+  return stderr.replace(ENDPOINTS_WARNING, '');
+}
+
 function bounded(args: string[]): string[] {
   const has = (...flags: string[]) => args.some((a) => flags.some((f) => a === f || a.startsWith(`${f}=`)));
   const out = args.flatMap((a) => (a === '-it' || a === '-ti' ? ['-i'] : a === '-t' || a === '--tty' ? [] : [a]));
@@ -199,7 +212,8 @@ function realKubectl(cluster: TabCluster): ShellCommand {
       }
       const r = await cluster.kubectl(bounded(args), ctx.stdin);
       if (r.stdout) ctx.out(r.stdout);
-      if (r.stderr) ctx.err(r.stderr);
+      const stderr = withoutLeakedWarnings(r.stderr, args);
+      if (stderr) ctx.err(stderr);
       return r.code;
     },
   };
