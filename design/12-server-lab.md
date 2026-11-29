@@ -34,11 +34,11 @@ VMs are run not by KubeVirt but by `dtlab` inside a pod: the same program, the s
 
 | Template | Per learner (request / limit) | 20 learners at once | 100 learners |
 |---|---|---|---|
-| `linux`, two machines | 0.1 CPU, 128 MiB / 1 CPU, 512 MiB per machine | 4 CPU, 6 GiB | 16 CPU, 26 GiB |
-| `kuberoot` | 1 CPU, 2.5 GiB / 2 CPU, 3 GiB | 20 CPU, 50 GiB | 100 CPU, 250 GiB |
+| `linux`, two machines | 50m CPU, 64 MiB / 1 CPU, 512 MiB per machine | 4 CPU, 6 GiB | 16 CPU, 26 GiB |
+| `kuberoot` | 0.5 CPU, 2.5 GiB / 2 CPU, 3.5 GiB | 20 CPU, 50 GiB | 100 CPU, 250 GiB |
 | `dtlab`, three kubeadm nodes | 3 CPU, 6.5 GiB / 6 CPU, 7 GiB | 60 CPU, 130 GiB | usually not needed: exams are scheduled |
 
-The figures for 20 and 100 learners are requests with a third added for peaks. The gateway needs 0.2 CPU and 128 MiB for a hundred open terminals.
+The figures for 20 and 100 learners are requests with a third added for peaks. The gateway needs 0.2 CPU and 128 MiB for a hundred open terminals. On the workshop cluster a Linux machine was ready in 20–40 seconds (packages are installed at start), and a kuberoot space in one and a half to two minutes.
 
 ## What to ask an adopter
 
