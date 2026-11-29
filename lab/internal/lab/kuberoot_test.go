@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/damn-academy/devops-trainer/lab/internal/kuberoot"
+	"github.com/damn-academy/devops-trainer/lab/internal/profile"
 )
 
 // release serves a kuberoot release's assets as GitHub does, flat, with
@@ -254,5 +255,40 @@ func TestOfflineUsesOnlyLocalFiles(t *testing.T) {
 	lab.fetchKubectl(context.Background())
 	if len(said) != 1 || !strings.Contains(said[0], "DTLAB_OFFLINE") || !strings.Contains(said[0], "kubectl-linux-amd64") {
 		t.Errorf("kubectl offline: %q", said)
+	}
+}
+
+// With an image archive in the lab, the node's media sends its pulls to
+// the agent, and the agent serves the archive under /v2/.
+func TestKuberootMediaUsesTheImageArchive(t *testing.T) {
+	media := func(lab *Lab) []string {
+		dir := t.TempDir()
+		for _, f := range kuberoot.Artifacts {
+			p := filepath.Join(dir, "amd64", f)
+			_ = os.MkdirAll(filepath.Dir(p), 0o700)
+			_ = os.WriteFile(p, []byte(f), 0o600)
+		}
+		_ = os.MkdirAll(filepath.Join(dir, "bin"), 0o700)
+		_ = os.WriteFile(filepath.Join(dir, "bin", "mkimage-linux-amd64"), []byte("mk"), 0o700)
+		lab.Src.Kuberoot = dir
+		st, _ := lab.State()
+		_ = os.MkdirAll(lab.L.VM("kr-1"), 0o700)
+		_, _ = lab.kuberootMedia(context.Background(), st, &VMState{VM: profile.VM{Name: "kr-1"}})
+		runs := lab.R.(*nopRunner).runs
+		return runs[len(runs)-1]
+	}
+	lab, _, _ := testLab(t)
+	if cmd := strings.Join(media(lab), " "); strings.Contains(cmd, "registry-mirror") || lab.mirror() != nil {
+		t.Errorf("no archive, yet: %s", cmd)
+	}
+	lab, _, _ = testLab(t)
+	_ = os.MkdirAll(lab.L.Mirror(), 0o700)
+	_ = os.WriteFile(filepath.Join(lab.L.Mirror(), "index.json"), []byte(`{"manifests":[]}`), 0o600)
+	cmd := media(lab)
+	if cmd[len(cmd)-2] != "-args" || cmd[len(cmd)-1] != "kuberoot.registry-mirror=http://10.10.1.254:7788" {
+		t.Errorf("mkimage: %v", cmd)
+	}
+	if lab.mirror() == nil {
+		t.Error("the agent serves no mirror")
 	}
 }

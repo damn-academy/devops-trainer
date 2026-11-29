@@ -5,6 +5,8 @@
 //	/check/<script>     the course's read-only check scripts
 //	/seed/<vm>/...      cloud-init NoCloud seeds, read by the VMs at boot
 //	/files/<name>       the offline file cache (kubectl for the learner VM)
+//	/v2/...             the image archive as a read-only registry mirror,
+//	                    for the kuberoot node without internet
 //	/api/v1/status      the lab's VMs, for the course page
 //	/api/v1/facts       runs a check script in a VM and returns its block
 //
@@ -44,6 +46,8 @@ type Server struct {
 	Seed      func(vm, file string) (string, bool)
 	Status    func(ctx context.Context) any
 	Facts     func(ctx context.Context, r FactsRequest) (string, error)
+	// Registry serves the image archive under /v2/; nil: no mirror.
+	Registry http.Handler
 	// AllowOrigins: a hosted copy of the course (https://...) allowed to
 	// call the API besides DefaultOrigins; the local copy is same-origin.
 	AllowOrigins []string
@@ -62,6 +66,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/seed/", s.seed)
 	mux.HandleFunc("/check/", s.check)
 	mux.HandleFunc("/files/", s.files)
+	if s.Registry != nil {
+		mux.Handle("/v2/", s.Registry)
+	}
 	mux.HandleFunc("/", s.course)
 	return hostOnly(s.Port, mux)
 }
