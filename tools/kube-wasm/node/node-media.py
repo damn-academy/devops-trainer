@@ -26,8 +26,14 @@ loop-direct-io/main.go). That made the node much slower (README, round 10:
 the r20 medium); without it the medium is the published r19 plus the
 registry (r21).
 
+r21 also imports nginx, redis and trainer/web at boot (--offline-image,
+archives from tools/trainer-images/offline-image.py), so that a checkpoint
+taken once they are loaded has them unpacked: pulling them in the emulator
+takes minutes (README, "Images").
+
 Run on the build pod (needs mtools and squashfs-tools; writes only under OUT):
-  node-media.py --source r16.img --out /work/kube-wasm/node/r21
+  node-media.py --source r16.img --out /work/kube-wasm/node/r21 \
+    --offline-image nginx.tar --offline-image redis.tar --offline-image trainer-web.tar
   # r20: GOOS=linux GOARCH=riscv64 CGO_ENABLED=0 go build -ldflags='-s -w' -o loop-direct-io loop-direct-io/main.go
   #      node-media.py --source r16.img --loop-direct-io loop-direct-io --name r20-kubewasm-worker --out ...
 """
@@ -62,8 +68,12 @@ if /bin/busybox grep -q '"role"' "$join" 2>/dev/null; then
   (
     while [ ! -S /run/containerd/containerd.sock ]; do /bin/busybox sleep 5; done
     # busybox first: it is what the first exercises run; then the others.
-    for archive in /usr/share/kuberoot/rv64-images/busybox.tar /usr/share/kuberoot/rv64-images/coredns.tar /usr/share/kuberoot/rv64-images/local-path.tar; do
+    for archive in @ARCHIVES@; do
       if /usr/bin/ctr -n k8s.io images import --digests "$archive" >/dev/null 2>&1; then
+        # Unpacked now: drop the layer blobs, /var is a tmpfs in guest RAM.
+        if [ -f "$archive.layers" ]; then
+          /usr/bin/ctr -n k8s.io content rm $(/bin/busybox cat "$archive.layers") >/dev/null 2>&1
+        fi
         echo "RV64_KUBEWASM_IMAGE ${archive##*/}"
       else
         echo "RV64_KUBEWASM_IMAGE_FAILED ${archive##*/}"
@@ -129,6 +139,9 @@ def main():
     p.add_argument('--loop-direct-io', type=Path,
                    help='loop-direct-io built for linux/riscv64 (go build ./loop-direct-io); the r20 variant')
     p.add_argument('--name', default=NAME, help='medium name (default %(default)s)')
+    p.add_argument('--offline-image', type=Path, action='append', default=[],
+                   help='a docker-archive (tools/trainer-images/offline-image.py) imported at boot, '
+                        'so that a checkpoint holds it unpacked (repeatable)')
     a = p.parse_args()
     if sha(a.source) != R16:
         raise SystemExit('source is not the pinned R16 medium')
@@ -143,7 +156,21 @@ def main():
     text = wrapper.read_text()
     if text.count(PROBE_LINE) != 1 or 'kube-wasm' in text:
         raise SystemExit('unexpected stage-two wrapper')
-    text = text.replace(PROBE_LINE, (DIRECT_IO if a.loop_direct_io else '') + JOIN_BLOCK)
+    # busybox first, then the medium's other images and the added ones.
+    images = root / 'usr/share/kuberoot/rv64-images'
+    names = ['busybox.tar', 'coredns.tar', 'local-path.tar']
+    for extra in a.offline_image:
+        if extra.name in names or not extra.name.endswith('.tar'):
+            raise SystemExit(f'offline image {extra.name}: name taken or not a .tar')
+        shutil.copyfile(extra, images / extra.name)
+        (images / extra.name).chmod(0o644)
+        layers = extra.with_name(extra.name + '.layers')
+        if layers.exists():
+            shutil.copyfile(layers, images / layers.name)
+            (images / layers.name).chmod(0o644)
+        names.append(extra.name)
+    block = JOIN_BLOCK.replace('@ARCHIVES@', ' '.join(f'/usr/share/kuberoot/rv64-images/{n}' for n in names))
+    text = text.replace(PROBE_LINE, (DIRECT_IO if a.loop_direct_io else '') + block)
     subprocess.run(['sh', '-n'], input=text, text=True, check=True)
     wrapper.write_text(text)
 
