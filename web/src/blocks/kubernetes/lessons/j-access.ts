@@ -183,9 +183,10 @@ export const accessLesson: Lesson = {
       tasks: [
         {
           id: 'mine',
+          real: {},
           prompt: bi('Выясните, что в этом кластере можно вам самим.', 'Find out what you yourself may do in this cluster.'),
           check: {
-            stdout: /^\*\s+\[\]\s+\[\]\s+\[\*\]\s*$/m,
+            stdout: /^\*(\.\*)?\s+\[\]\s+\[\]\s+\[\*\]\s*$/m,
             fail: [{ if: (f) => /--as/.test(lastLine(f)), say: bi('С флагом `--as` команда отвечает за другого человека. Здесь нужны ваши собственные права, поэтому выполните её без этого флага.', 'With `--as` the command answers for another person. Here your own rights are wanted, so run it without that flag.') }],
           },
           chips: 'kubectl auth can-i --list',
@@ -198,6 +199,7 @@ export const accessLesson: Lesson = {
         },
         {
           id: 'dev-list',
+          real: {},
           prompt: bi('Теперь выясните, что можно разработчику `developer` в namespace prod.', 'Now find out what the developer `developer` may do in namespace prod.'),
           check: {
             stdout: /^(?![\s\S]*^\*\.\*)Resources\s+Non-Resource URLs\s+Resource Names\s+Verbs[\s\S]*selfsubject/m,
@@ -213,6 +215,7 @@ export const accessLesson: Lesson = {
         },
         {
           id: 'forbidden',
+          real: {},
           prompt: bi('Попробуйте от имени разработчика посмотреть поды в namespace prod и прочитайте ответ API-сервера целиком.', 'As the developer, try to list the pods in namespace prod and read the API server’s answer in full.'),
           check: {
             stdout: /Error from server \(Forbidden\): pods is forbidden: User "developer" cannot list resource "pods" in API group "" in the namespace "prod"/,
@@ -255,6 +258,7 @@ export const accessLesson: Lesson = {
       tasks: [
         {
           id: 'role',
+          real: {},
           prompt: bi(
             'Создайте в namespace prod роль `pod-reader`, которая разрешает читать поды и их логи, и выдайте её пользователю `developer` привязкой `developer-pod-reader` в том же namespace.',
             'Create in namespace prod a role `pod-reader` that allows reading pods and their logs, and grant it to user `developer` with a binding `developer-pod-reader` in the same namespace.',
@@ -280,6 +284,7 @@ export const accessLesson: Lesson = {
         },
         {
           id: 'verify',
+          real: {},
           prompt: bi('Убедитесь от имени разработчика, что поды в prod он теперь видит, а удалить под по-прежнему не может.', 'Make sure, as the developer, that they now see the pods in prod and still cannot delete a pod.'),
           check: {
             when: (f) => devReadsProd(f) && decided(f, DEV, 'list', 'pods', true, 'prod') && decided(f, DEV, 'delete', 'pods', false, 'prod'),
@@ -318,6 +323,7 @@ export const accessLesson: Lesson = {
       tasks: [
         {
           id: 'sa',
+          real: {},
           prompt: bi(
             'Создайте в prod сервисный аккаунт `ci-deployer` для конвейера и выдайте ему наименьшие права: читать Deployment в prod, следить за ним и менять его. Удалять и создавать Deployment, читать Secret и работать в других namespace аккаунт не должен.',
             'Create in prod a service account `ci-deployer` for the pipeline and give it the least privilege: read, watch and change Deployments in prod. The account must not delete or create Deployments, read Secrets or work in other namespaces.',
@@ -343,6 +349,7 @@ export const accessLesson: Lesson = {
         },
         {
           id: 'sa-run',
+          real: { images: ['trainer/web:1.0', 'trainer/web:1.1'] },
           prompt: bi(
             'Выполните выкладку так, как её выполнит конвейер: от имени `ci-deployer` обновите образ `web` в prod до `trainer/web:1.1` и дождитесь окончания выкладки. Затем убедитесь, что удалить Deployment этот аккаунт не может.',
             'Run the rollout the way the pipeline will: as `ci-deployer`, update the image of `web` in prod to `trainer/web:1.1` and wait for the rollout to finish. Then make sure this account cannot delete the Deployment.',
@@ -364,6 +371,7 @@ export const accessLesson: Lesson = {
         },
         {
           id: 'pod-token',
+          real: { images: ['trainer/client:1.0'] },
           prompt: bi(
             'Запустите страницу состояния из файла `status.yaml` так, чтобы она работала от имени сервисного аккаунта `status-reader` и могла только читать список подов в prod. Затем изнутри пода `status-page` получите этот список через API.',
             'Start the status page from `status.yaml` so that it runs as service account `status-reader` and can only read the list of pods in prod. Then, from inside pod `status-page`, get that list through the API.',
@@ -442,6 +450,7 @@ export const accessLesson: Lesson = {
       tasks: [
         {
           id: 'wrong-ns',
+          real: {},
           prompt: bi('Добейтесь, чтобы разработчик `developer` читал поды и логи в prod, а в остальных namespace по-прежнему не мог ничего.', 'Make the developer `developer` able to read pods and logs in prod, while still unable to do anything in other namespaces.'),
           check: {
             when: (f) => may(f, DEV, 'get', 'pods/log', 'prod') && may(f, DEV, 'list', 'pods', 'prod') && !may(f, DEV, 'list', 'pods', 'dev') && !may(f, DEV, 'delete', 'pods', 'prod'),
@@ -460,6 +469,7 @@ export const accessLesson: Lesson = {
         },
         {
           id: 'cluster-wide',
+          real: {},
           prompt: bi('Добейтесь, чтобы аккаунт мониторинга `pod-watcher` видел поды во всех namespace кластера и не получил ничего, кроме этого.', 'Make the monitoring account `pod-watcher` see pods in every namespace of the cluster and get nothing besides.'),
           check: {
             when: (f) => ['prod', 'dev', 'default', 'kube-system', 'monitoring'].every((n) => may(f, WATCHER, 'list', 'pods', n)) && !may(f, WATCHER, 'delete', 'pods', 'prod') && !may(f, WATCHER, 'get', 'secrets', 'prod') && !may(f, WATCHER, 'list', 'configmaps', 'prod'),

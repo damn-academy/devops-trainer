@@ -4,6 +4,7 @@ import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
 import { FIRST_POD, RS_LAB } from '../setups';
 import { R, S, src } from '../sources';
+import { whereToRun } from '../real-engine';
 
 // ── KM00 ────────────────────────────────────────────────────────────────────
 
@@ -76,6 +77,7 @@ export const whyLesson: Lesson = {
         'By hand you did three different things, even though it felt like one.\n\n- **You chose a place.** For every container, a server with enough memory. Get it wrong and the container does not start or pushes out its neighbour.\n- **You watched.** Someone has to notice that a server went dark and move its containers. At night that "someone" is a customer’s phone call.\n- **You remembered the list.** To restore what disappeared you have to know what must run at all, and in how many copies.\n\nA system that does these three jobs for you is called an orchestrator, and the machines it runs as one are a [[k8s.cluster|cluster]]. Each machine of the cluster is a [[k8s.node|node]]. The most important item is the third. You no longer say "start a container on the second server". You write down the [[k8s.desired-state|desired state]] — "the shop in two copies, 512 MB each" — and the system compares it with what is there and fixes the difference. A server goes dark — a difference appears — the containers are restarted elsewhere. Nobody gave an order: a description took its place.\n\nKubernetes is the most widely used container orchestrator. Google built it on the experience of its internal system Borg and opened it in 2014; since 2016 the project has lived in the CNCF foundation. In the next lessons the three jobs get names and places: the API server keeps the list, controllers watch, the scheduler picks the place.',
       ),
     },
+    whereToRun(1),
     { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Проверьте себя', 'Check yourself'), items: whyQuiz.map((q) => q.id) },
     { id: 'note', kind: 'callout', tone: 'why', step: 'review', body: bi('Kubernetes не делает приложение надёжным сам по себе. Он только поддерживает желаемое состояние: если программа аварийно завершается из-за ошибки, Kubernetes будет терпеливо перезапускать её снова и снова, и вы заметите это по растущему счётчику перезапусков.\n\nПо той же причине Kubernetes не даёт готовой платформы. Сам он не копирует базу данных на запасной сервер, не снимает резервных копий, не выпускает сертификатов HTTPS и не следит за тем, что сайт отвечает пользователям. Каждую из этих задач решает отдельная программа, которую ставят в кластер: оператор базы данных, менеджер сертификатов, система мониторинга. Как они устроены и почему все работают по той же схеме, что и сам Kubernetes, вы увидите дальше в этом блоке.', 'Kubernetes does not make an application reliable by itself. It holds the desired state: if a program crashes because of a bug, it patiently restarts it — and you see that in a growing restart counter.\n\nFor the same reason Kubernetes does not give you a ready platform. By itself it does not copy a database to a standby server, take backups, issue HTTPS certificates or watch whether the site answers its users. Each of these jobs is done by a separate program installed into the cluster: a database operator, a certificate manager, a monitoring system. How they are built, and why they all work the same way as Kubernetes itself, you will see later in this block.') },
   ],
@@ -296,6 +298,7 @@ export const firstPodLesson: Lesson = {
         setup: { hostname: 'laptop', ext: { k8s: {} } },
         task: {
           id: 'once',
+          real: {},
           prompt: bi('Запустите под `once` из образа `busybox:1.37`, который не перезапускается.', 'Pod `once` from `busybox:1.37` that is not restarted.'),
           check: { when: "k8s.objects[kind=Pod][metadata.name=once].spec.restartPolicy=Never" },
           chips: 'kubectl run once --image=busybox:1.37 --restart=Never',

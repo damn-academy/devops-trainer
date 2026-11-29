@@ -2,7 +2,7 @@
 // GOOS=js, see tools/kube-wasm) into the current tab. Dev-only for now: the
 // demo page uses it; nothing in the site imports it yet.
 
-import { createMemFs } from './memfs';
+import { createMemFs, type MemFs } from './memfs';
 import { fetchObject, OBJECT_CACHE, objectName, type Encoding } from '../rv64/objects';
 
 export interface KubectlResult {
@@ -75,6 +75,8 @@ export interface LoadOptions {
 
 export interface Loaded {
   api: KubeWasm;
+  /** The in-memory file system the Go program sees (PKI, kubeconfigs, files for kubectl -f). */
+  memfs: MemFs;
   /** Bytes of the Go linear memory right now. */
   wasmMemoryBytes(): number;
   /** Fetch + streaming compile, and instantiate + Go runtime init, in ms. */
@@ -112,7 +114,8 @@ export async function loadKubeWasm(o: LoadOptions): Promise<Loaded> {
 
   // wasm_exec.js only installs its own stubs when these are missing. The
   // stub fs fails every call with ENOSYS; the control plane needs files.
-  g.fs = createMemFs(out).fs;
+  const memfs = createMemFs(out);
+  g.fs = memfs.fs;
   (g as unknown as { process: unknown }).process = {
     getuid: () => 0, getgid: () => 0, geteuid: () => 0, getegid: () => 0,
     getgroups: () => [0], pid: 1, ppid: 0, umask: () => 0o022,
@@ -138,6 +141,7 @@ export async function loadKubeWasm(o: LoadOptions): Promise<Loaded> {
   const mem = instance.exports.mem as WebAssembly.Memory;
   return {
     api: g.kubeWasm!,
+    memfs,
     wasmMemoryBytes: () => mem.buffer.byteLength,
     timings: { compileMs: t1 - t0, initMs: t2 - t1 },
   };

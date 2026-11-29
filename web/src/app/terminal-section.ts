@@ -20,6 +20,9 @@ import { mountTerminal, type TerminalHandle } from '../engine/terminal/widget';
 import { prose } from './common';
 import { externalButton } from '../engine/ai/external-panel';
 import { askBox } from './mentor';
+import { attachReal, ENGINE_L, enginePref, loadEnginePref, offersReal, onEnginePref, realCapability, realFacts, setEnginePref, taskOnReal, type K8sEngine } from './real-engine';
+import type { ClusterStatus, TabCluster } from '../engine/kube-wasm/tab-cluster';
+import type { K8sSetup } from '../engine/kube-lite/state';
 
 export interface LabOptions {
   /** Storage key of this lab: lesson id + section id. */
@@ -44,6 +47,8 @@ export interface LabOptions {
   onTaskPass?(task: Task): void;
   /** After every check of an unpassed task: the reason its check names for the current state, if any. */
   onTaskCheck?(task: Task, say: Bi | undefined): void;
+  /** A terminal on the real cluster in the tab without the engine switch (the lesson's free practice). */
+  freeReal?: boolean;
 }
 
 const TL = {
@@ -71,6 +76,14 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
   const sourceKey = typeof o.setup.ext?.goalSource === 'string' ? o.setup.ext.goalSource : undefined;
   let unregisterSource: (() => void) | undefined;
   let unsubscribeSource: (() => void) | undefined;
+  // The Kubernetes engine of this terminal: the simulator or the real cluster in the tab (real-engine.ts).
+  const realOffered = realCapability().ok && (!!o.freeReal || (!o.exam && !o.quietGoals && !sourceKey && offersReal(o.tasks, o.setup.ext?.k8s)));
+  let engine: K8sEngine = o.freeReal ? 'real' : realOffered ? enginePref() : 'sim';
+  let cluster: TabCluster | undefined;
+  let unsubscribeCluster: (() => void) | undefined;
+  let acquiring = false;
+  let generation = 0;
+  const onReal = () => engine === 'real';
 
   const goals = h('ol.lab-goals');
   // Why number 1 is lit and 2 is not: tasks run in order, the caption says which one is now.
@@ -84,13 +97,29 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
   const goalsMiniList = h('ol.lab-goals-mini-list');
   // A single goal is short: show it at once instead of behind a tap.
   const goalsMini = h('details.lab-goals-mini', { open: o.tasks.length === 1 }, goalsMiniTitle, goalsMiniList);
+  const simBtn = h('button.lab-engine-btn', { type: 'button', 'aria-pressed': 'true' }, t(ENGINE_L.sim));
+  const realBtn = h('button.lab-engine-btn', { type: 'button', 'aria-pressed': 'false' }, t(ENGINE_L.real));
+  const nodeLine = h('p.small.muted.lab-node', { 'aria-live': 'polite', hidden: true });
+  function engineBar(): HTMLElement {
+    if (o.freeReal) return h('span.lab-env', {}, icon('term'), t(ENGINE_L.real));
+    if (!realOffered) return h('span.lab-env', {}, icon('term'), t(TL.sim));
+    simBtn.addEventListener('click', () => setEnginePref('sim'));
+    realBtn.addEventListener('click', () => setEnginePref('real'));
+    return h('div.lab-engine', { role: 'group', 'aria-label': t(ENGINE_L.choose) }, icon('term'), simBtn, realBtn);
+  }
+  const showEngine = () => {
+    simBtn.setAttribute('aria-pressed', String(!onReal()));
+    realBtn.setAttribute('aria-pressed', String(onReal()));
+    el.dataset.engine = engine;
+    nodeLine.hidden = !onReal();
+  };
   const el = h(
     'div.lab',
     { 'data-exam': o.exam ? 'true' : undefined },
     h('div.lab-left', {}, o.intro ? prose(o.intro) : null, o.guide === false ? null : prose(sourceKey ? bi('Выполняйте цели в связанном терминале этого урока. Проверка получает состояние той машины после каждой команды; выполненная цель отмечается зелёной галочкой.', 'Complete the goals in the linked terminal in this lesson. Its machine state is checked after each command; a completed goal gets a green check mark.') : o.exam
       ? bi('Выполняйте цели в терминале этой задачи: наберите команду и нажмите Enter. После каждой команды тренажёр проверяет состояние машины и отмечает выполненные цели зелёной галочкой.', 'Complete the goals in this task’s terminal: type a command and press Enter. After every command the trainer checks the machine state and marks completed goals with a green check mark.')
-      : bi('Выполняйте цели в терминале этого упражнения. Наберите команду и нажмите Enter. После каждой команды тренажёр проверяет состояние машины и отмечает выполненные цели зелёной галочкой. Когда все цели выполнены, появится «Все цели выполнены».', 'Complete the goals in this exercise’s terminal. Type a command and press Enter. After every command the trainer checks the machine state and marks completed goals with a green check mark. When all goals pass, “All goals are done” appears.'), 'task-guide'), h('h4.lab-h', {}, t(UI.goals)), progress, goals, status),
-    h('div.lab-right', {}, h('div.lab-bar', {}, h('span.lab-env', {}, icon('term'), t(TL.sim)), expandBtn, resetBtn), goalsMini, termBox),
+      : bi('Выполняйте цели в терминале этого упражнения. Наберите команду и нажмите Enter. После каждой команды тренажёр проверяет состояние машины и отмечает выполненные цели зелёной галочкой. Когда все цели выполнены, появится «Все цели выполнены».', 'Complete the goals in this exercise’s terminal. Type a command and press Enter. After every command the trainer checks the machine state and marks completed goals with a green check mark. When all goals pass, “All goals are done” appears.'), 'task-guide'), o.tasks.length ? h('h4.lab-h', {}, t(UI.goals)) : null, o.tasks.length ? progress : null, goals, status),
+    h('div.lab-right', {}, h('div.lab-bar', {}, engineBar(), expandBtn, resetBtn), goalsMini, nodeLine, termBox),
   );
   clear(root);
   root.append(el);
@@ -150,6 +179,11 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
         body.append(h('span.sr-only', {}, t(TL.passed)));
         goals.append(li);
         continue;
+      }
+      if (onReal()) {
+        const r = taskOnReal(task);
+        if (!r.runs) body.append(h('p.goal-engine.small', { 'data-real': 'sim-only' }, h('strong', {}, t(ENGINE_L.simOnly)), '. ', t(r.why!)));
+        else if (r.missing) body.append(h('p.goal-engine.small', { 'data-real': 'images' }, h('strong', {}, t(ENGINE_L.needsImages)), '. ', t(bi(`Узел этой вкладки пока запускает только busybox, а заданию нужны образы ${r.missing.join(', ')}. Пока их нет, поды останутся в ImagePullBackOff, и задание можно выполнить в симуляторе.`, `The node of this tab runs only busybox so far, and the task needs ${r.missing.join(', ')}. Until those images arrive, its pods stay in ImagePullBackOff, and the task can be done in the simulator.`))));
       }
       const meta = h('div.goal-meta');
       if (task.docRef && pol.docref) meta.append(docChip({ ...task.docRef, gloss: task.docRef.gloss ?? task.hints?.H3 ?? task.hints?.H2 }));
@@ -221,13 +255,21 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     if (!machine) return;
     const source = sourceKey && o.lessonId ? lessonGoalSources.get(o.lessonId, sourceKey) : undefined;
     if (sourceKey && !source) return;
-    const facts = await (source ? source.facts() : machine.facts());
-    if (disposed) return;
+    const gen = generation;
+    let facts: Facts;
+    try {
+      facts = await (source ? source.facts() : onReal() && cluster ? realFacts(machine, cluster) : machine.facts());
+    } catch (e) {
+      if (onReal()) { status.replaceChildren(h('p.lab-fail', {}, String(e))); return; }
+      throw e;
+    }
+    if (disposed || gen !== generation) return;
     const initial = source?.initial ?? startFacts;
     let changed = false;
     const failures: { task: Task; say: string }[] = [];
     for (const task of o.tasks) {
       if (passed.has(task.id)) continue;
+      if (onReal() && !taskOnReal(task).runs) continue;
       const r = evaluateCheck(task.check, facts, initial);
       if (r.pass) {
         passed.add(task.id);
@@ -255,7 +297,97 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     }
   };
 
+  const teardown = () => {
+    unregisterSource?.();
+    unregisterSource = undefined;
+    term?.dispose();
+    machine?.dispose();
+    term = null;
+    machine = null;
+    clear(termBox);
+  };
+
+  const mountTerm = async (fresh: SimMachine, real: boolean) => {
+    machine = fresh;
+    if (o.lessonId) unregisterSource = lessonGoalSources.register(o.lessonId, o.key, { facts: () => (real && cluster ? realFacts(fresh, cluster) : fresh.facts()), initial: startFacts! });
+    clear(termBox);
+    term = await mountTerminal(termBox, {
+      machine: fresh,
+      rows: 14,
+      onCommand: () => {
+        if (!real) void fresh.snapshot().then((sn) => store.saveSnapshot(o.key, sn));
+        void check(true);
+        if (o.lessonId) lessonGoalSources.changed(o.lessonId, o.key);
+      },
+      onDoc: (ref) => openDoc(ref, { mode: 'page', via: 'terminal', keepFocus: true }),
+    });
+    // A blinking cursor in the box that just appeared answers "where do I type?" before it is asked.
+    // Keep hands off when the learner has deliberately focused something else on the page.
+    if (!document.activeElement || document.activeElement === document.body) term.focus();
+    if (passed.size === o.tasks.length && o.tasks.length) o.onAllDone?.();
+    void check();
+  };
+
+  // ── the real cluster in the tab ──
+  const panel = (...children: (Node | string | null)[]) => {
+    clear(termBox);
+    termBox.append(h('div.lab-real-panel', {}, ...children));
+  };
+  const backBtn = () => (o.freeReal ? null : h('button.btn.ghost.small', { type: 'button', onclick: () => setEnginePref('sim') }, t(ENGINE_L.back)));
+  const MARK_L: Record<string, Bi> = {
+    'checkpoint loaded': bi('узел загружен из снимка', 'the node is loaded from its snapshot'),
+    'apiserver ready': bi('API-сервер отвечает', 'the API server answers'),
+    'emulator started': bi('эмулятор узла запущен', 'the node emulator runs'),
+    'fresh heartbeat': bi('узел подключился к кластеру', 'the node has joined the cluster'),
+  };
+  const marksText = (m: Record<string, number>) => Object.entries(m).filter(([k]) => k in MARK_L).map(([k, v]) => `${t(MARK_L[k])} (${Math.round(v / 1000)} с)`).join(', ');
+  const take = async () => {
+    if (!cluster || acquiring) return;
+    acquiring = true;
+    const gen = ++generation;
+    teardown();
+    panel(h('p.muted.small', {}, t(cluster.status.phase === 'ready' ? ENGINE_L.preparing : ENGINE_L.starting)));
+    try {
+      await cluster.acquire(o.key, (o.setup.ext?.k8s ?? {}) as K8sSetup);
+      if (gen !== generation || disposed || !onReal()) return;
+      const fresh = await createSimMachine(o.setup);
+      attachReal(fresh, cluster);
+      startSnap = null;
+      startFacts = await realFacts(fresh, cluster);
+      if (gen !== generation || disposed || !onReal()) { fresh.dispose(); return; }
+      await mountTerm(fresh, true);
+    } catch (e) {
+      panel(h('p.lab-fail', {}, t(ENGINE_L.failed), ' ', String(e)), backBtn());
+    } finally {
+      acquiring = false;
+    }
+  };
+  const onClusterStatus = (s: ClusterStatus) => {
+    nodeLine.textContent = s.phase === 'ready' ? `${t(s.nodeUp ? ENGINE_L.nodeUp : ENGINE_L.nodeWait)}. ${marksText(s.marks)}` : marksText(s.marks);
+    if (!onReal() || acquiring) return;
+    if (s.phase === 'starting') panel(h('p.muted.small', {}, t(ENGINE_L.starting), ' ', marksText(s.marks)));
+    else if (s.phase === 'failed') panel(h('p.lab-fail', {}, t(ENGINE_L.failed), ' ', s.error ?? ''), backBtn());
+    else if (s.phase === 'idle') {
+      const cap = realCapability();
+      panel(prose(ENGINE_L.cost), cap.warn ? prose(cap.warn) : null, h('div.kx-row', {}, h('button.btn.primary.small', { type: 'button', onclick: () => void take() }, t(ENGINE_L.start)), backBtn()));
+    } else if (s.owner !== o.key) {
+      teardown();
+      panel(prose(ENGINE_L.busy), h('div.kx-row', {}, h('button.btn.primary.small', { type: 'button', onclick: () => void take() }, t(ENGINE_L.take)), backBtn()));
+    } else if (!machine) void take();
+  };
+  const startReal = async () => {
+    if (!cluster) {
+      cluster = (await import('../engine/kube-wasm/tab-cluster')).tabCluster();
+      unsubscribeCluster = cluster.subscribe(onClusterStatus);
+    } else onClusterStatus(cluster.status);
+  };
+
   const start = async () => {
+    const gen = ++generation;
+    teardown();
+    showEngine();
+    renderGoals();
+    if (onReal()) return startReal();
     termBox.append(h('p.muted.small', {}, t(TL.loading)));
     const fresh = await createSimMachine(o.setup);
     startSnap = await fresh.snapshot();
@@ -269,25 +401,8 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
         await fresh.restore(startSnap);
       }
     }
-    if (disposed) return;
-    machine = fresh;
-    if (o.lessonId) unregisterSource = lessonGoalSources.register(o.lessonId, o.key, { facts: () => fresh.facts(), initial: startFacts! });
-    clear(termBox);
-    term = await mountTerminal(termBox, {
-      machine,
-      rows: 14,
-      onCommand: () => {
-        void machine!.snapshot().then((sn) => store.saveSnapshot(o.key, sn));
-        void check(true);
-        if (o.lessonId) lessonGoalSources.changed(o.lessonId, o.key);
-      },
-      onDoc: (ref) => openDoc(ref, { mode: 'page', via: 'terminal', keepFocus: true }),
-    });
-    // A blinking cursor in the box that just appeared answers "where do I type?" before it is asked.
-    // Keep hands off when the learner has deliberately focused something else on the page.
-    if (!document.activeElement || document.activeElement === document.body) term.focus();
-    if (passed.size === o.tasks.length && o.tasks.length) o.onAllDone?.();
-    void check();
+    if (disposed || gen !== generation) { fresh.dispose(); return; }
+    await mountTerm(fresh, false);
   };
 
   expandBtn.addEventListener('click', () => {
@@ -299,6 +414,10 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
   });
 
   resetBtn.addEventListener('click', async () => {
+    if (onReal()) {
+      if (machine && window.confirm(t(bi('Вернуть настоящий кластер к началу этого упражнения? Всё, что вы в нём создали, будет удалено.', 'Return the real cluster to the start of this exercise? Everything you created in it will be deleted.')))) await take();
+      return;
+    }
     if (!machine || !startSnap) return;
     if (!window.confirm(t(bi('Вернуть машину к исходному состоянию? Изменения файлов и настроек будут потеряны.', 'Restore the initial machine state? File and configuration changes will be lost.')))) return;
     await machine.restore(startSnap);
@@ -310,6 +429,8 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
   });
 
   if (sourceKey && o.lessonId) unsubscribeSource = lessonGoalSources.subscribe(o.lessonId, sourceKey, () => { void check(); });
+  const unsubscribeEngine = realOffered && !o.freeReal ? onEnginePref((e) => { if (e !== engine) { engine = e; void start(); } }) : undefined;
+  if (realOffered && !o.freeReal) void loadEnginePref().then((e) => { if (e !== engine) { engine = e; void start(); } });
   renderGoals();
   void start();
 
@@ -318,6 +439,8 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
       unregisterFeedback();
       unregisterSource?.();
       unsubscribeSource?.();
+      unsubscribeEngine?.();
+      unsubscribeCluster?.();
       disposed = true;
       if (el.classList.contains('lab-expanded')) document.documentElement.classList.remove('lab-fullscreen');
       term?.dispose();

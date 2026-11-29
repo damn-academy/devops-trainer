@@ -8,6 +8,7 @@ import type { Facts, Lesson, QuizItem } from '../../../core/types';
 import type { K8sFacts } from '../../../engine/kube-lite/facts';
 import { DNS_BROKEN, DNS_LAB, GATEWAY_LAB, INGRESS_LAB, SERVICE_BROKEN, SERVICE_LAB, TROUBLE_LAB } from '../setups';
 import { R, S, src } from '../sources';
+import { REACH_SIM_ONLY } from '../real-engine';
 
 const k8s = (f: Facts) => f.k8s as K8sFacts;
 
@@ -778,6 +779,7 @@ export const troubleshootLesson: Lesson = {
       tasks: [
         {
           id: 'web',
+          real: { simOnly: REACH_SIM_ONLY },
           prompt: bi('Добейтесь, чтобы `client` получал ответ от `web` в namespace `shop`. Поды не пересоздавайте.', 'Make `client` get an answer from `web` in namespace `shop`. Do not recreate the pods.'),
           check: { when: "k8s.reach[from='shop/client'][to='web.shop'].status=200" },
           chips: 'kubectl -n shop get svc web -o wide',
@@ -789,6 +791,7 @@ export const troubleshootLesson: Lesson = {
         },
         {
           id: 'pay',
+          real: { simOnly: REACH_SIM_ONLY },
           prompt: bi('Добейтесь, чтобы `client` получал ответ от `pay` из namespace `pay`. Политику не удаляйте, потому что она защищает платёжный сервис.', 'Make `client` get an answer from `pay` in namespace `pay`. Do not delete the policy: it protects the payment service.'),
           check: {
             when: "k8s.reach[from='shop/client'][to='pay.pay'].status=200 && k8s.objects[kind=NetworkPolicy][metadata.name=only-shop-frontend]#=1",

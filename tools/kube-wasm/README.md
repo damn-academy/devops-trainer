@@ -8,8 +8,9 @@ machine, which is ~100x slower than native and never gets to Ready.
 
 Status: prototype. Dev pages live in `web/src/engine/kube-wasm/`
 (`demo.html`: control plane and kubectl; `node.html`: plus a kuberoot worker
-node in the RV64 emulator, see "A node in the tab"); nothing in the site uses
-them yet.
+node in the RV64 emulator, see "A node in the tab"). The Kubernetes lesson
+terminals of the site can run on the same engine instead of the simulator,
+see "In lesson pages".
 
 ## Layout
 
@@ -285,12 +286,42 @@ while constructing its storage, retrying a read until it gives up; it
 does not happen natively, where the read finishes first, and has no
 effect.
 
+## In lesson pages
+
+`node-engine.ts` is the engine of `node.html` as a module: kube.wasm, the
+lab host bridges, the emulator workers and the node maintenance (serving CSR
+approval, the Ready and heartbeat marks). `tab-cluster.ts` starts it once
+per tab from the published node (`/rv64/node/node.json`) when a learner
+switches a lesson terminal to the real cluster, with an audit log of the API
+server in the tab's memory (`AUDIT_ARGS` in `kube-lite/real-facts.ts`). One
+terminal owns the cluster at a time: taking it over deletes what earlier
+exercises created (namespaces, objects in default, cluster-wide roles and
+bindings added since the start) and applies the exercise's manifests and
+kubectl commands. The learner's kubeconfig (`/root/.kube/config` in memfs)
+has the contexts of the simulator: default (admin), developer and deployer
+(impersonated with `as:`).
+
+In the terminal the shell, files and pipes stay the simulator's; only
+`kubectl` goes to kube.wasm, with the files it names copied into memfs at
+the path Go resolves from `/`. After every command the page reads
+`kubectl get <every kind the checks use> -A -o json` and the new audit
+events, and `real-facts.ts` maps them to the facts the kube-lite checks
+use, so the same checks judge both engines (tests:
+`web/tests/kube-real-facts.test.ts`, fixtures recorded with
+`test/record-facts.mjs`; end to end: `web/scripts/k8s-real-engine-e2e.mjs`).
+
 ## Known limitations
 
 - One tab, one cluster; state is lost on reload.
 - `kubectl exec/logs/attach` work only with a node and the kubelet client
   certificate (see "A node in the tab"); `port-forward` is untested.
 - kubectl plugins and `kubectl edit` (no editor) do not work.
+- `kubectl auth can-i VERB TYPE` answers "no" with `os.Exit(1)`
+  (`staging/src/k8s.io/kubectl/pkg/cmd/auth/cani.go`), which ends the Go
+  program and with it the whole control plane. Lesson terminals answer it
+  with a SelfSubjectAccessReview themselves (`web/src/app/real-engine.ts`);
+  `--list` is not affected. A patch that turns this exit into the fatal
+  handler's panic would fix it for every caller.
 - kubectl's warning printer is process-wide while a command runs, so a
   controller warning could appear in that command's stderr.
 - The plain listener makes every in-process client an admin.
