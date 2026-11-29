@@ -38,6 +38,9 @@ openssh openssh-server openssh-keygen nginx curl wget ca-certificates openssl
 iproute2 bridge-utils iptables ip6tables nftables dnsmasq tcpdump bind-tools iputils ethtool socat
 netcat-openbsd iperf3 lsof strace rsync git git-daemon jq man-pages mandoc mandoc-apropos docs kubectl"
 
+# elf_machine ARCH: the e_machine byte of the architecture's ELF binaries.
+elf_machine() { case $1 in x86_64) echo 3e ;; aarch64) echo b7 ;; esac; }
+
 apkarch() { case $1 in amd64) echo x86_64 ;; arm64) echo aarch64 ;; *) echo "unknown arch $1" >&2; exit 1 ;; esac; }
 
 # rootfs ARCH DIR PACKAGES...: an Alpine root with these packages.
@@ -52,16 +55,46 @@ rootfs() {
 	if [ "$a" = "$(apk --print-arch)" ]; then
 		apk --root "$r" --arch "$a" --initdb --no-cache add alpine-base "$@"
 	else
+		# apk runs each install script in the new root, where the host's static
+		# busybox stands in for the target's; scripts that call another binary
+		# of the target fail there and are replayed with busybox applets first.
 		apk --root "$r" --arch "$a" --initdb --no-cache add --no-scripts alpine-baselayout busybox
 		cp /bin/busybox.static "$r/bin/busybox"
 		chroot "$r" /bin/busybox --install -s
-		# Scripts that call a binary of the target architecture fail and are
-		# reported; the packages are installed all the same.
-		apk --root "$r" --arch "$a" --no-cache add alpine-base "$@" || echo "rootfs $a: some install scripts failed"
-		apk --root "$r" --arch "$a" --no-cache fix --no-scripts busybox
+		apk --root "$r" --arch "$a" --no-cache add alpine-base "$@" >/dev/null 2>&1 || true
+		run_scripts "$r"
+		# apk counts the scripts that failed in the first pass as errors from now
+		# on; what matters is that the target's busybox is back.
+		apk --root "$r" --arch "$a" --no-cache fix --no-scripts busybox || true
+		[ "$(od -An -tx1 -j18 -N1 "$r/bin/busybox" | tr -d ' ')" = "$(elf_machine "$a")" ] || { echo "rootfs $a: busybox is not for $a" >&2; exit 1; }
 	fi
 	for p in "$@"; do apk --root "$r" --arch "$a" info -e "$p" >/dev/null || { echo "rootfs $a: $p is missing" >&2; exit 1; }; done
 	rm -rf "$r"/dev/* "$r"/var/cache/apk/* "$r"/tmp/*
+}
+
+# run_scripts DIR: the packages' install scripts, replayed in a root of
+# another architecture with the host's static busybox and its applets first
+# on PATH, so no binary of the target runs (the scripts are idempotent).
+# Triggers are left out: they rebuild caches (man index, setuid wrappers)
+# a lab machine does without.
+run_scripts() {
+	r=$1
+	bb=/tmp/.dt-bb
+	mkdir -p "$r$bb/applets" "$r$bb/scripts"
+	cp /bin/busybox.static "$r$bb/busybox"
+	chroot "$r" $bb/busybox --install -s $bb/applets
+	# apk 3 keeps the scripts in scripts.tar.gz, apk 2 in scripts.tar.
+	for t in "$r"/lib/apk/db/scripts.tar*; do tar -xf "$t" -C "$r$bb/scripts"; done
+	# apk's own order: packages as installed, each pre- then post-install.
+	for phase in pre-install post-install; do
+		awk '/^P:/{p=$0; sub(/^P:/,"",p)} /^V:/{v=$0; sub(/^V:/,"",v); print p "-" v}' "$r/lib/apk/db/installed" | while read -r pv; do
+			for f in "$r$bb/scripts/$pv".*"$phase"; do
+				[ -f "$f" ] || continue
+				chroot "$r" $bb/busybox env PATH="$bb/applets:/usr/sbin:/usr/bin:/sbin:/bin" $bb/busybox sh "${f#"$r"}" >/dev/null 2>&1 || echo "rootfs: ${f##*/} failed" >&2
+			done
+		done
+	done
+	rm -rf "$r$bb"
 }
 
 # push NAME ARCH TAR ENTRYPOINT [BASE]: one platform's image, tagged NAME:VERSION-ARCH.
