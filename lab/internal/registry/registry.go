@@ -27,6 +27,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 )
 
 // RefAnnotation names an index.json entry's place in the mirror.
@@ -37,7 +38,7 @@ type Registry struct {
 	Dir string
 
 	mu     sync.Mutex
-	loaded bool
+	loaded time.Time             // index.json's modification time when it was read
 	tags   map[string]descriptor // "<repository>:<tag>"
 }
 
@@ -70,7 +71,12 @@ func (r *Registry) Refs() ([]string, error) {
 func (r *Registry) load() error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.loaded {
+	// An archive replaced while the lab runs is read again.
+	st, err := os.Stat(filepath.Join(r.Dir, "index.json"))
+	if err != nil {
+		return err
+	}
+	if st.ModTime().Equal(r.loaded) {
 		return nil
 	}
 	raw, err := os.ReadFile(filepath.Join(r.Dir, "index.json"))
@@ -89,7 +95,7 @@ func (r *Registry) load() error {
 			r.tags[name] = d
 		}
 	}
-	r.loaded = true
+	r.loaded = st.ModTime()
 	return nil
 }
 

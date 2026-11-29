@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 // archive writes an OCI layout with one manifest named name and returns
@@ -98,5 +99,20 @@ func TestNoArchive(t *testing.T) {
 	r := &Registry{Dir: t.TempDir()}
 	if w := get(t, r, "GET", "/v2/docker.io/library/nginx/manifests/alpine"); w.Code != http.StatusServiceUnavailable {
 		t.Fatalf("%d", w.Code)
+	}
+}
+
+func TestReadsAReplacedArchive(t *testing.T) {
+	dir, _, _ := archive(t, "docker.io/library/nginx:alpine")
+	r := &Registry{Dir: dir}
+	if w := get(t, r, "GET", "/v2/docker.io/library/redis/manifests/alpine"); w.Code != http.StatusNotFound {
+		t.Fatalf("before: %d", w.Code)
+	}
+	other, _, _ := archive(t, "docker.io/library/redis:alpine")
+	raw, _ := os.ReadFile(filepath.Join(other, "index.json"))
+	_ = os.WriteFile(filepath.Join(dir, "index.json"), raw, 0o644)
+	_ = os.Chtimes(filepath.Join(dir, "index.json"), time.Now().Add(time.Minute), time.Now().Add(time.Minute))
+	if refs, _ := r.Refs(); len(refs) != 1 || refs[0] != "docker.io/library/redis:alpine" {
+		t.Fatalf("refs after replacing the archive: %v", refs)
 	}
 }
