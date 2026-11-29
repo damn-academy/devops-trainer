@@ -42,14 +42,15 @@ type agentMsg struct {
 	// Hello.
 	Name string `json:"name,omitempty"`
 	OS   string `json:"os,omitempty"`
+	Addr string `json:"addr,omitempty"`
 }
 
 type agentConn struct {
-	name, os string
-	ws       *websocket.Conn
-	wm       sync.Mutex
-	pending  map[string]chan agentMsg
-	pm       sync.Mutex
+	name, os, addr string
+	ws             *websocket.Conn
+	wm             sync.Mutex
+	pending        map[string]chan agentMsg
+	pm             sync.Mutex
 }
 
 func (a *agentConn) send(m agentMsg) error {
@@ -65,13 +66,13 @@ type Agents struct {
 	mu         sync.Mutex
 	conns      map[string]*agentConn
 	lent       map[string]string // agent name → space
-	streams    map[string]chan *websocket.Conn
+	streams    map[string]chan *agentTerm
 	seq        int
 }
 
 // NewAgents is the registry; tokens are "token pool-note" lines in a mounted Secret.
 func NewAgents(tokensFile string) *Agents {
-	return &Agents{tokensFile: tokensFile, conns: map[string]*agentConn{}, lent: map[string]string{}, streams: map[string]chan *websocket.Conn{}}
+	return &Agents{tokensFile: tokensFile, conns: map[string]*agentConn{}, lent: map[string]string{}, streams: map[string]chan *agentTerm{}}
 }
 
 func (g *Agents) tokenOK(tok string) bool {
@@ -108,7 +109,7 @@ func (s *Server) agentConnect(w http.ResponseWriter, r *http.Request) {
 	if err := ws.ReadJSON(&hello); err != nil || !machineName.MatchString(hello.Name) {
 		return
 	}
-	a := &agentConn{name: hello.Name, os: hello.OS, ws: ws, pending: map[string]chan agentMsg{}}
+	a := &agentConn{name: hello.Name, os: hello.OS, addr: hello.Addr, ws: ws, pending: map[string]chan agentMsg{}}
 	g.mu.Lock()
 	if old := g.conns[a.name]; old != nil {
 		_ = old.ws.Close()
@@ -158,18 +159,11 @@ func (s *Server) agentStream(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	done := make(chan struct{})
-	ch <- ws
-	// The terminal's handler owns the connection now; keep the request alive with it.
-	go func() {
-		for {
-			if _, _, err := ws.NextReader(); err != nil {
-				break
-			}
-		}
-		close(done)
-	}()
-	<-done
+	t := &agentTerm{ws: ws, done: make(chan struct{})}
+	ch <- t
+	// The terminal's handler owns the connection now and reads it alone;
+	// this request lives until that handler closes it.
+	<-t.done
 }
 
 func (g *Agents) conn(name string) (*agentConn, error) {
@@ -215,13 +209,13 @@ func (g *Agents) call(ctx context.Context, name string, m agentMsg) (agentMsg, e
 }
 
 // openTerm asks the agent for a terminal and returns its stream.
-func (g *Agents) openTerm(ctx context.Context, name string) (*websocket.Conn, error) {
+func (g *Agents) openTerm(ctx context.Context, name string) (*agentTerm, error) {
 	a, err := g.conn(name)
 	if err != nil {
 		return nil, err
 	}
 	sid := g.nextID()
-	ch := make(chan *websocket.Conn, 1)
+	ch := make(chan *agentTerm, 1)
 	g.mu.Lock()
 	g.streams[sid] = ch
 	g.mu.Unlock()
@@ -229,8 +223,8 @@ func (g *Agents) openTerm(ctx context.Context, name string) (*websocket.Conn, er
 		return nil, err
 	}
 	select {
-	case ws := <-ch:
-		return ws, nil
+	case t := <-ch:
+		return t, nil
 	case <-ctx.Done():
 		g.mu.Lock()
 		delete(g.streams, sid)
@@ -285,10 +279,46 @@ func (g *Agents) release(space string) {
 	}
 	g.mu.Unlock()
 	for _, n := range names {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		_, _ = g.call(ctx, n, agentMsg{Op: "exec", Cmd: unhosts})
+		cancel()
 		if a, err := g.conn(n); err == nil {
 			_ = a.send(agentMsg{Op: "release"})
 		}
 	}
+}
+
+// hostsMark ends the /etc/hosts lines a space adds to its servers.
+const hostsMark = "# server-lab"
+
+var unhosts = `sed -i '/` + hostsMark + `$/d' /etc/hosts`
+
+// nameServers lets the machines of a byo space find each other by the spec's
+// names, as in every other provider: each server gets /etc/hosts lines that
+// point the machine names at the servers playing them.
+func (g *Agents) nameServers(ctx context.Context, assigned map[string]string) error {
+	var lines []string
+	for m, n := range assigned {
+		a, err := g.conn(n)
+		if err != nil {
+			return err
+		}
+		if a.addr != "" {
+			lines = append(lines, a.addr+" "+m+" "+hostsMark)
+		}
+	}
+	sort.Strings(lines)
+	cmd := unhosts + "; printf '%s\\n' " + shellWords(lines) + " >> /etc/hosts"
+	for _, n := range assigned {
+		r, err := g.call(ctx, n, agentMsg{Op: "exec", Cmd: cmd})
+		if err != nil {
+			return err
+		}
+		if r.Exit != 0 {
+			return fmt.Errorf("server %s: /etc/hosts: %s", n, r.Err)
+		}
+	}
+	return nil
 }
 
 // status is the machines of a byo space: ready while their agents are connected.

@@ -244,6 +244,10 @@ func (s *Server) ensure(ctx context.Context, user Identity, r SpaceRequest) (str
 		return "", err
 	}
 	if r.Provider == "byo" {
+		if err := s.agents.nameServers(ctx, assignedOf(namespace{Metadata: objMeta{Annotations: ann}})); err != nil {
+			_ = s.remove(context.Background(), id)
+			return "", err
+		}
 		return id, nil
 	}
 	// The controller may act inside a space only through this binding: its

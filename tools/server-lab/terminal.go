@@ -39,9 +39,9 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 	var ex termConn
 	agent, err := s.byoMachine(ctx, id, machine)
 	if err == nil && agent != "" {
-		var ws *websocket.Conn
-		if ws, err = s.agents.openTerm(ctx, agent); err == nil {
-			ex = &agentTerm{ws: ws}
+		var t *agentTerm
+		if t, err = s.agents.openTerm(ctx, agent); err == nil {
+			ex = t
 		}
 	} else if err == nil {
 		ex, err = s.kube.Exec(ctx, id, machine, container, []string{"/bin/sh", "-c", shellCmd}, true, true)
@@ -126,8 +126,10 @@ type termConn interface {
 // agentTerm is a registered server's terminal: binary frames are pty bytes,
 // a text frame resizes it.
 type agentTerm struct {
-	ws *websocket.Conn
-	wm sync.Mutex
+	ws   *websocket.Conn
+	wm   sync.Mutex
+	once sync.Once
+	done chan struct{}
 }
 
 func (a *agentTerm) Write(p []byte) (int, error) {
@@ -154,4 +156,7 @@ func (a *agentTerm) Pump(out func(byte, []byte)) (int, error) {
 	}
 }
 
-func (a *agentTerm) Close() error { return a.ws.Close() }
+func (a *agentTerm) Close() error {
+	a.once.Do(func() { close(a.done) })
+	return a.ws.Close()
+}

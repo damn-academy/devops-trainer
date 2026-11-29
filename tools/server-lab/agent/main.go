@@ -19,6 +19,7 @@ import (
 	"fmt"
 
 	"log"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -47,6 +48,7 @@ type msg struct {
 	Exit  int    `json:"exit"`
 	Name  string `json:"name,omitempty"`
 	OS    string `json:"os,omitempty"`
+	Addr  string `json:"addr,omitempty"`
 }
 
 type agent struct {
@@ -108,6 +110,18 @@ func detectOS() string {
 	return "linux"
 }
 
+// address is this machine's first IPv4 address that is not loopback: the
+// other machines of a space reach it there by the spec's names.
+func address() string {
+	addrs, _ := net.InterfaceAddrs()
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok && !n.IP.IsLoopback() && n.IP.To4() != nil {
+			return n.IP.String()
+		}
+	}
+	return ""
+}
+
 func (a *agent) dial(path string) (*websocket.Conn, error) {
 	u, err := url.Parse(a.base + path)
 	if err != nil {
@@ -136,7 +150,7 @@ func (a *agent) run() error {
 	}
 	defer ws.Close()
 	a.ws = ws
-	a.send(msg{Name: a.name, OS: a.os})
+	a.send(msg{Name: a.name, OS: a.os, Addr: address()})
 	log.Printf("connected to %s as %s (%s)", a.base, a.name, a.os)
 	for {
 		var m msg
