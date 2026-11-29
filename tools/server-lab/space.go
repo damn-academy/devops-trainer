@@ -233,7 +233,7 @@ func (s *Server) ensure(ctx context.Context, user Identity, r SpaceRequest) (str
 		"apiVersion": "v1", "kind": "Namespace",
 		"metadata": map[string]any{
 			"name":        id,
-			"labels":      map[string]string{labelManaged: managedBy, labelOwner: ownerLabel(user)},
+			"labels":      s.namespaceLabels(user, r.Spec),
 			"annotations": ann,
 		},
 	})
@@ -259,10 +259,27 @@ func (s *Server) ensure(ctx context.Context, user Identity, r SpaceRequest) (str
 	}
 	for _, o := range s.spaceObjects(id, r) {
 		if err := s.createBound(ctx, o); err != nil {
+			// A half-made space is no use to anyone: remove it with what it holds.
+			_ = s.remove(context.Background(), id)
 			return "", fmt.Errorf("create %s: %w", o.path, err)
 		}
 	}
 	return id, nil
+}
+
+// namespaceLabels are a space's labels. A space with lab networks runs pods
+// that add NET_ADMIN (network.go), which Pod Security's baseline level
+// refuses, so such a namespace is marked privileged; the controller still
+// adds no other capability and never runs a privileged container there.
+func (s *Server) namespaceLabels(user Identity, sp LabSpec) map[string]string {
+	l := map[string]string{labelManaged: managedBy, labelOwner: ownerLabel(user)}
+	for _, m := range sp.Machines {
+		if len(m.NICs) > 0 {
+			l["pod-security.kubernetes.io/enforce"] = "privileged"
+			break
+		}
+	}
+	return l
 }
 
 // createBound creates an object in a new space, waiting for the API server's

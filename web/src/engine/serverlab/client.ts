@@ -175,28 +175,27 @@ export async function connectServerLab(): Promise<{ lab: ServerLab; user: string
 }
 
 /**
- * SSO sign-in in a popup: the lab runs the OIDC flow and posts its session
- * token back to this page (only to an origin it serves).
+ * SSO sign-in in a window: the lab runs the OIDC flow and sends the window
+ * to the course's server-lab-signin.html with its session, which that page
+ * stores here. The course runs with Cross-Origin-Opener-Policy same-origin,
+ * so the window cannot talk to this page; the shared storage carries the token.
  */
 export function oidcSignIn(cfg: ServerLabConfig): Promise<void> {
   return new Promise((resolve, reject) => {
-    const labOrigin = new URL(cfg.url).origin;
-    const popup = window.open(`${cfg.url}/auth/login?origin=${encodeURIComponent(location.origin)}`, 'server-lab-login', 'width=520,height=680');
-    if (!popup) return reject(new Error('the browser blocked the sign-in window: allow pop-ups for this site'));
-    const onMessage = (ev: MessageEvent) => {
-      const d = ev.data as { type?: string; token?: string } | null;
-      if (ev.origin !== labOrigin || d?.type !== 'server-lab-token' || !d.token) return;
-      window.removeEventListener('message', onMessage);
-      clearInterval(closed);
-      setLabToken(d.token);
-      resolve();
-    };
-    const closed = window.setInterval(() => {
-      if (!popup.closed) return;
-      clearInterval(closed);
-      window.removeEventListener('message', onMessage);
-      reject(new Error('the sign-in window was closed'));
+    const before = labToken();
+    const back = new URL('server-lab-signin.html', document.baseURI).href;
+    const w = window.open(`${cfg.url}/auth/login?return=${encodeURIComponent(back)}`, 'server-lab-login', 'width=520,height=680');
+    if (!w) return reject(new Error('the browser blocked the sign-in window: allow pop-ups for this site'));
+    const t0 = Date.now();
+    const timer = window.setInterval(() => {
+      const now = labToken();
+      if (now && now !== before) {
+        clearInterval(timer);
+        resolve();
+      } else if (Date.now() - t0 > 5 * 60_000) {
+        clearInterval(timer);
+        reject(new Error('the sign-in did not finish within five minutes'));
+      }
     }, 500);
-    window.addEventListener('message', onMessage);
   });
 }

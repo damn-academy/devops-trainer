@@ -2,13 +2,16 @@ package main
 
 // OIDC sign-in: the authorization code flow with PKCE (RFC 7636).
 //
-//	page ──popup──▶ /auth/login?origin=<course origin>
+//	page ──popup──▶ /auth/login?return=<the course's server-lab-signin.html>
 //	     ◀─302── the issuer's authorization endpoint (state, nonce, S256 challenge)
 //	issuer ──302──▶ /auth/callback?code&state
 //	gateway ──POST──▶ token endpoint (code + verifier) → ID token, verified
 //	        with the issuer's JWKS (RS256, ES256), iss, aud, exp and nonce
-//	callback page ──postMessage──▶ the course page (only to an allowed origin):
-//	        the gateway's own session token; the learner is the subject.
+//	popup ──302──▶ <return>#token=… (only on an allowed course origin): that
+//	        page of the course stores the gateway's own session token where
+//	        the lesson finds it; the learner is the subject. A redirect, not
+//	        postMessage: the course runs with Cross-Origin-Opener-Policy
+//	        same-origin, which cuts a cross-origin popup off from its opener.
 
 import (
 	"context"
@@ -58,8 +61,8 @@ type discovery struct {
 }
 
 type pendingLogin struct {
-	verifier, nonce, origin string
-	exp                     time.Time
+	verifier, nonce, ret string
+	exp                  time.Time
 }
 
 // NewOIDC checks the configuration; the issuer is contacted on the first login.
@@ -135,9 +138,9 @@ func randomString(n int) string {
 // login starts the flow: PKCE verifier, state and nonce, then the issuer.
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	o := s.auth.oidc
-	origin := r.URL.Query().Get("origin")
-	if !s.allowed(origin) || origin == "*" {
-		writeErr(w, http.StatusBadRequest, fmt.Errorf("origin %q is not a course site of this lab", origin))
+	ret, err := url.Parse(r.URL.Query().Get("return"))
+	if err != nil || ret.Scheme == "" || ret.Host == "" || ret.Fragment != "" || !s.allowed(ret.Scheme+"://"+ret.Host) {
+		writeErr(w, http.StatusBadRequest, fmt.Errorf("%q is not a page of a course site of this lab", r.URL.Query().Get("return")))
 		return
 	}
 	d, err := o.discover(r.Context())
@@ -153,7 +156,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 			delete(o.pending, k)
 		}
 	}
-	o.pending[state] = pendingLogin{verifier: verifier, nonce: nonce, origin: origin, exp: time.Now().Add(10 * time.Minute)}
+	o.pending[state] = pendingLogin{verifier: verifier, nonce: nonce, ret: ret.String(), exp: time.Now().Add(10 * time.Minute)}
 	o.mu.Unlock()
 	q := url.Values{
 		"response_type":         {"code"},
@@ -174,15 +177,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 
 var callbackPage = template.Must(template.New("cb").Parse(`<!doctype html>
 <html><head><meta charset="utf-8"><title>Server lab</title></head>
-<body style="font-family:sans-serif;padding:2rem">
-<p id="m">{{if .Error}}Sign-in failed: {{.Error}}{{else}}Signed in as {{.Name}}. You can close this window.{{end}}</p>
-{{if not .Error}}<script>
-(function () {
-  var msg = {type: "server-lab-token", token: {{.Token}}, user: {{.Name}}};
-  if (window.opener) { window.opener.postMessage(msg, {{.Origin}}); window.close(); }
-})();
-</script>{{end}}
-</body></html>`))
+<body style="font-family:sans-serif;padding:2rem"><p>Sign-in failed: {{.Error}}</p></body></html>`))
 
 // callback finishes the flow and hands the session to the page that opened it.
 func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
@@ -213,7 +208,8 @@ func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.log("oidc: %s signed in", id.Name)
-	_ = callbackPage.Execute(w, map[string]string{"Token": s.auth.Session(id), "Name": id.Name, "Origin": p.origin})
+	frag := url.Values{"token": {s.auth.Session(id)}, "user": {id.Name}}
+	http.Redirect(w, r, p.ret+"#"+frag.Encode(), http.StatusFound)
 }
 
 // exchange trades the code for tokens and verifies the ID token.
