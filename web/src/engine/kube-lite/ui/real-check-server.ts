@@ -18,10 +18,14 @@ const L = {
     'Вместо своей машины можно взять настоящий узел kuberoot на сервере компании. Сервер создаст ваше учебное пространство с машиной `learner`, на которой уже настроен kubectl, и узлом `kr-1`. Первый запуск занимает две-три минуты, а пространство удалится само, если долго им не пользоваться.',
     'Instead of your own machine you can take a real kuberoot node on the company’s server. The server creates your learning space with the `learner` machine, where kubectl is already set up, and the node `kr-1`. The first start takes two or three minutes, and the space removes itself after a long idle time.',
   ),
+  whatKubeadm: bi(
+    'Вместо своих машин можно взять три машины Ubuntu на сервере компании: `cp-1`, `worker-1` и `worker-2` с адресами урока в сети 10.10.1.0/24. Кластер на них вы ставите сами по шагам урока, в терминалах ниже. Машины готовы через две-три минуты, а пространство удалится само, если долго им не пользоваться.',
+    'Instead of machines of your own you can take three Ubuntu machines on the company’s server: `cp-1`, `worker-1` and `worker-2`, with the lesson’s addresses on 10.10.1.0/24. You install the cluster on them yourself, following the lesson, in the terminals below. The machines are ready in two or three minutes, and the space removes itself after a long idle time.',
+  ),
   start: bi('Запустить кластер на сервере', 'Start a cluster on the server'),
   wait: bi('Сервер готовит пространство: ', 'The server is preparing the space: '),
   take: bi('Забрать с сервера', 'Take from the server'),
-  taking: bi('Проверка кластера выполняется на машине learner…', 'The cluster check runs on the learner machine…'),
+  taking: bi('Проверка кластера выполняется на сервере…', 'The cluster check runs on the server…'),
   close: bi('Закрыть пространство', 'Close the space'),
   closed: bi('Пространство удалено вместе с кластером.', 'The space and its cluster are removed.'),
   failed: bi('Не получилось: ', 'It did not work: '),
@@ -42,7 +46,7 @@ export function serverCheckSection(o: ServerCheckOptions): HTMLElement {
   const status = h('div.small', { 'aria-live': 'polite' });
   const term = h('div.lab-term-box.v86-term.sl-term');
   const start = h('button.btn.primary.small', { type: 'button' }, icon('play'), t(L.start));
-  box.append(h('h4.kx-h', {}, t(L.title)), h('p.task-guide', {}, ...renderInline(t(L.what))), h('div.kx-row', {}, start), status);
+  box.append(h('h4.kx-h', {}, t(L.title)), h('p.task-guide', {}, ...renderInline(t(o.track === 'r3' ? L.whatKubeadm : L.what))), h('div.kx-row', {}, start), status);
   const say = (text: string, err = false) => {
     clear(status);
     status.append(h(err ? 'p.err' : 'p', {}, text));
@@ -84,6 +88,8 @@ export function serverCheckSection(o: ServerCheckOptions): HTMLElement {
           const script = await (await fetch(o.scriptUrl, { cache: 'no-store' })).text();
           // On a kubeadm node the check reads the cluster as root with its admin kubeconfig.
           const env = kubeadm ? 'KUBECONFIG=/etc/kubernetes/admin.conf ' : '';
+          // The one-time code the check reads from the cluster, as the learner would put it there.
+          await lab.exec(ready.id, client, `${env}kubectl create configmap trainer-proof -n default --from-literal=nonce=${o.nonce} --dry-run=client -o yaml | ${env}kubectl apply -f - >/dev/null`, '', 60);
           const r = await lab.exec(ready.id, client, `${env}bash -s -- --track ${o.track} --nonce ${o.nonce}`, script, 120);
           // The script prints a line of instructions before the block; the box takes the block alone.
           const block = /-----BEGIN TRAINER[^\n]*-----[\s\S]*?-----END TRAINER[^\n]*-----/.exec(r.out)?.[0];
