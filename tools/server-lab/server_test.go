@@ -67,10 +67,19 @@ func TestValidateSpec(t *testing.T) {
 			t.Errorf("%s: passed", name)
 		}
 	}
-	s.cfg.Kuberoot = true
+	s.cfg.Kuberoot, s.cfg.KubeVirt = true, true
 	kr := SpaceRequest{Key: "k", Spec: LabSpec{Cluster: &SpecCluster{Flavour: "kuberoot", Nodes: 1}}}
 	if err := s.validate(&kr); err != nil {
 		t.Fatal(err)
+	}
+	s.cfg.MaxMachines = 4
+	ka := SpaceRequest{Key: "k", Spec: LabSpec{Cluster: &SpecCluster{Flavour: "kubeadm", Nodes: 3}}}
+	if err := s.validate(&ka); err != nil || len(ka.Spec.Machines) != 3 || ka.Spec.Machines[0].Name != "cp-1" {
+		t.Fatalf("kubeadm: %v %+v", err, ka.Spec.Machines)
+	}
+	d := SpaceRequest{Key: "k", Spec: LabSpec{Machines: []SpecMachine{disk}}}
+	if err := s.validate(&d); err != nil {
+		t.Fatal("disks with KubeVirt:", err)
 	}
 }
 
@@ -207,9 +216,25 @@ func TestSpacePolicyInternet(t *testing.T) {
 		t.Fatal("SL_INTERNET=false is ignored")
 	}
 	rules := func(internet bool) int {
-		return len(spacePolicy(internet)["spec"].(map[string]any)["egress"].([]any))
+		s := &Server{cfg: Config{Internet: internet, Namespace: "lab"}}
+		return len(s.spacePolicy()["spec"].(map[string]any)["egress"].([]any))
 	}
-	if rules(true) != 3 || rules(false) != 2 {
+	if rules(true) != 4 || rules(false) != 3 {
 		t.Fatalf("egress rules: %d with internet, %d without", rules(true), rules(false))
+	}
+}
+
+func TestVMI(t *testing.T) {
+	s := &Server{cfg: Config{UbuntuDisk: "u", AlpineDisk: "a", VMMemoryMB: 1024, GatewayURL: "http://gw"}}
+	m := SpecMachine{Name: "app-01", OS: "alpine"}
+	m.Needs.Disks = append(m.Needs.Disks, struct {
+		SizeMB int `json:"sizeMB"`
+	}{2048})
+	v := s.vmi("dsl-x", m, "tok")
+	b, _ := json.Marshal(v)
+	for _, want := range []string{`"image":"a"`, `"capacity":"2048Mi"`, `"guest":"1024Mi"`, `/agent/download/`, `--name app-01`, `"masquerade":{}`} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("VMI lacks %s: %s", want, b)
+		}
 	}
 }

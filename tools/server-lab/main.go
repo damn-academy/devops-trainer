@@ -25,37 +25,45 @@ import (
 
 // Config is read from the environment (the Helm chart sets it).
 type Config struct {
-	Listen            string
-	Origins           []string
-	InvitesFile       string
-	AgentTokensFile   string
-	OIDCIssuer        string
-	OIDCInternalURL   string
-	OIDCClientID      string
-	OIDCClientSecret  string
-	OIDCScopes        string
-	OIDCClaim         string
-	PublicURL         string
-	SessionKey        string
-	SessionTTL        time.Duration
-	SpaceRole         string
-	ServiceAccount    string
-	Namespace         string
-	Prefix            string
-	Idle              time.Duration
-	MaxSpaces         int
-	MaxMachines       int
-	MachineImage      string
-	UserNamespaces    bool
-	Internet          bool
-	Kuberoot          bool
-	KuberootImage     string
-	KuberootArgs      string
-	LinuxResources    map[string]any
-	KuberootResources map[string]any
-	LinuxQuota        map[string]string
-	KuberootQuota     map[string]string
-	NodeSelector      map[string]string
+	Listen           string
+	Origins          []string
+	InvitesFile      string
+	AgentTokensFile  string
+	OIDCIssuer       string
+	OIDCInternalURL  string
+	OIDCClientID     string
+	OIDCClientSecret string
+	OIDCScopes       string
+	OIDCClaim        string
+	PublicURL        string
+	SessionKey       string
+	SessionTTL       time.Duration
+	SpaceRole        string
+	ServiceAccount   string
+	Namespace        string
+	Prefix           string
+	Idle             time.Duration
+	MaxSpaces        int
+	MaxMachines      int
+	MachineImage     string
+	UserNamespaces   bool
+	Internet         bool
+	Kuberoot         bool
+	KuberootImage    string
+	KuberootArgs     string
+	LinuxResources   map[string]any
+	LinuxQuota       map[string]string
+	KuberootQuota    map[string]string
+	KubeVirt         bool
+	UbuntuDisk       string
+	AlpineDisk       string
+	AlpinePackages   string
+	GatewayURL       string
+	AgentDir         string
+	VMMemoryMB       int
+	KuberootMemoryMB int
+	VMQuota          map[string]string
+	NodeSelector     map[string]string
 }
 
 func env(k, def string) string {
@@ -130,13 +138,18 @@ func loadConfig() Config {
 			"requests": map[string]string{"cpu": "50m", "memory": "64Mi"},
 			"limits":   map[string]string{"cpu": "1", "memory": "512Mi"},
 		}),
-		KuberootResources: jsonEnv("SL_KUBEROOT_RESOURCES", map[string]any{
-			"requests": map[string]string{"cpu": "500m", "memory": "2560Mi"},
-			"limits":   map[string]string{"cpu": "2", "memory": "3584Mi", "devices.kubevirt.io/kvm": "1"},
-		}),
-		LinuxQuota:    jsonEnv("SL_LINUX_QUOTA", map[string]string{"pods": "8", "limits.cpu": "4", "limits.memory": "3Gi"}),
-		KuberootQuota: jsonEnv("SL_KUBEROOT_QUOTA", map[string]string{"pods": "4", "limits.cpu": "4", "limits.memory": "5Gi"}),
-		NodeSelector:  jsonEnv[map[string]string]("SL_NODE_SELECTOR", nil),
+		LinuxQuota:       jsonEnv("SL_LINUX_QUOTA", map[string]string{"pods": "8", "limits.cpu": "4", "limits.memory": "3Gi"}),
+		KuberootQuota:    jsonEnv("SL_KUBEROOT_QUOTA", map[string]string{"pods": "4", "limits.cpu": "4", "limits.memory": "5Gi"}),
+		KubeVirt:         env("SL_KUBEVIRT", "false") == "true",
+		UbuntuDisk:       env("SL_UBUNTU_DISK", "quay.io/containerdisks/ubuntu:24.04"),
+		AlpineDisk:       env("SL_ALPINE_DISK", "ghcr.io/damn-academy/alpine-disk:0.1.0"),
+		AlpinePackages:   env("SL_ALPINE_PACKAGES", "openrc bash coreutils util-linux util-linux-misc findutils grep sed gawk procps-ng psmisc shadow sudo less nano vim file tar gzip sfdisk lsblk blkid parted gptfdisk lvm2 e2fsprogs e2fsprogs-extra dosfstools mdadm openssh nginx curl wget ca-certificates iproute2 iptables nftables bind-tools rsync"),
+		GatewayURL:       os.Getenv("SL_GATEWAY_URL"),
+		AgentDir:         env("SL_AGENT_DIR", "/opt/server-lab/agent"),
+		VMMemoryMB:       atoi("SL_VM_MEMORY_MB", "1024"),
+		KuberootMemoryMB: atoi("SL_KUBEROOT_MEMORY_MB", "2560"),
+		VMQuota:          jsonEnv("SL_VM_QUOTA", map[string]string{"pods": "16", "count/virtualmachineinstances.kubevirt.io": "6"}),
+		NodeSelector:     jsonEnv[map[string]string]("SL_NODE_SELECTOR", nil),
 	}
 }
 
@@ -187,9 +200,7 @@ func main() {
 		log.Fatal(err)
 	}
 	s := &Server{cfg: cfg, kube: kube, auth: auth, touched: map[string]time.Time{}, terms: map[string]int{}}
-	if cfg.AgentTokensFile != "" {
-		s.agents = NewAgents(cfg.AgentTokensFile)
-	}
+	s.agents = NewAgents(cfg.AgentTokensFile)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go func() {
@@ -226,10 +237,9 @@ func (s *Server) routes() http.Handler {
 		mux.HandleFunc("GET /auth/login", s.login)
 		mux.HandleFunc("GET /auth/callback", s.callback)
 	}
-	if s.agents != nil {
-		mux.HandleFunc("GET /agent/connect", s.agentConnect)
-		mux.HandleFunc("GET /agent/stream/{sid}", s.agentStream)
-	}
+	mux.HandleFunc("GET /agent/connect", s.agentConnect)
+	mux.HandleFunc("GET /agent/stream/{sid}", s.agentStream)
+	mux.HandleFunc("GET /agent/download/{arch}", s.agentDownload)
 	mux.HandleFunc("GET /api/v1/whoami", s.authed(s.whoami))
 	mux.HandleFunc("GET /api/v1/spaces", s.authed(s.listSpaces))
 	mux.HandleFunc("POST /api/v1/spaces", s.authed(s.createSpace))
@@ -321,7 +331,7 @@ func writeErr(w http.ResponseWriter, code int, err error) {
 
 func (s *Server) whoami(w http.ResponseWriter, r *http.Request) {
 	providers := []string{"kubernetes"}
-	if s.agents != nil && s.agents.count() > 0 {
+	if s.agents.count() > 0 {
 		providers = append(providers, "byo")
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"user": userOf(r).Name, "providers": providers, "kuberoot": s.cfg.Kuberoot, "idleMinutes": int(s.cfg.Idle.Minutes())})
@@ -411,7 +421,7 @@ func (s *Server) exec(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), min(to, 5*time.Minute))
 	defer cancel()
-	if agent, err := s.byoMachine(r.Context(), r.PathValue("id"), req.Machine); err != nil {
+	if agent, err := s.agentFor(r.Context(), r.PathValue("id"), req.Machine); err != nil {
 		writeErr(w, http.StatusBadRequest, err)
 		return
 	} else if agent != "" {
@@ -441,18 +451,15 @@ func (s *Server) exec(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"out": out, "err": errOut, "exit": code})
 }
 
-// byoMachine is the registered server that plays a machine of a byo space,
-// or "" for a space on Kubernetes.
-func (s *Server) byoMachine(ctx context.Context, id, machine string) (string, error) {
+// agentFor is the agent that serves a machine of a space — a registered
+// server (byo) or a VM's own — or "" for a machine that is a pod.
+func (s *Server) agentFor(ctx context.Context, id, machine string) (string, error) {
 	var ns namespace
 	if err := s.kube.Do(ctx, http.MethodGet, "/api/v1/namespaces/"+url.PathEscape(id), nil, &ns); err != nil {
 		return "", err
 	}
-	if ns.Metadata.Annotations[annProvider] != "byo" {
-		return "", nil
-	}
 	agent := assignedOf(ns)[machine]
-	if agent == "" || s.agents == nil {
+	if agent == "" && ns.Metadata.Annotations[annProvider] == "byo" {
 		return "", fmt.Errorf("no machine %s in the space", machine)
 	}
 	return agent, nil

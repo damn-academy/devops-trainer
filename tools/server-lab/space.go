@@ -122,21 +122,36 @@ func (s *Server) validate(r *SpaceRequest) error {
 	}
 	switch r.Provider {
 	case "kubernetes":
-		for _, m := range r.Spec.Machines {
-			if !m.container() {
-				return fmt.Errorf("machine %s needs a virtual machine (%s with its own kernel or disks); this lab runs container machines only so far", m.Name, m.OS)
+		if c := r.Spec.Cluster; c != nil {
+			switch {
+			case c.Flavour == "kuberoot" && c.Nodes > 1:
+				return fmt.Errorf("the lab gives a kuberoot cluster of one node")
+			case c.Flavour == "kuberoot" && !s.cfg.Kuberoot:
+				return fmt.Errorf("this lab has no kuberoot cluster")
+			case c.Flavour == "kubeadm" && (c.Nodes < 1 || c.Nodes > 4):
+				return fmt.Errorf("a kubeadm cluster here has 1–4 nodes")
+			case c.Flavour == "kubeadm":
+				// The nodes are ordinary machines of the spec: Ubuntu VMs.
+				for _, n := range kubeadmMachines(c) {
+					if !hasMachine(r.Spec, n.Name) {
+						r.Spec.Machines = append(r.Spec.Machines, n)
+					}
+				}
 			}
 		}
-		if c := r.Spec.Cluster; c != nil {
-			if c.Flavour != "kuberoot" || c.Nodes > 1 {
-				return fmt.Errorf("a %s cluster of %d nodes needs virtual machines; this lab gives a one-node kuberoot cluster", c.Flavour, c.Nodes)
+		for _, m := range r.Spec.Machines {
+			if !m.container() && !s.cfg.KubeVirt {
+				return fmt.Errorf("machine %s needs a virtual machine (%s with its own kernel or disks), and this lab's Kubernetes has no KubeVirt", m.Name, m.OS)
 			}
-			if !s.cfg.Kuberoot {
-				return fmt.Errorf("this lab has no kuberoot cluster: its nodes have no KVM")
+			if m.OS == "installer" {
+				return fmt.Errorf("machine %s boots installer media, which the lab's Kubernetes does not offer yet", m.Name)
 			}
+		}
+		if s.cfg.Kuberoot && r.Spec.Cluster != nil && r.Spec.Cluster.Flavour == "kuberoot" && !s.cfg.KubeVirt {
+			return fmt.Errorf("a kuberoot node is a virtual machine, and this lab's Kubernetes has no KubeVirt")
 		}
 	case "byo":
-		if s.agents == nil {
+		if s.agents.count() == 0 {
 			return fmt.Errorf("this lab has no registered servers")
 		}
 		if r.Spec.Cluster != nil {
@@ -217,6 +232,19 @@ func (s *Server) ensure(ctx context.Context, user Identity, r SpaceRequest) (str
 	now := time.Now().UTC().Format(time.RFC3339)
 	specJSON, _ := json.Marshal(r.Spec)
 	ann := map[string]string{annKey: r.Key, annProvider: r.Provider, annSpec: string(specJSON), annLastActive: now, annUserID: user.ID, annUserName: user.Name}
+	labels := s.namespaceLabels(user, r.Spec)
+	token := ""
+	if vms := vmMachines(r.Spec); r.Provider == "kubernetes" && len(vms) > 0 {
+		// The space's VMs dial the gateway with this token; the label finds the space by it.
+		token = spaceToken()
+		labels[labelAgent] = tokenLabel(token)
+		assigned := map[string]string{}
+		for _, m := range vms {
+			assigned[m.Name] = vmAgentName(id, m.Name)
+		}
+		b, _ := json.Marshal(assigned)
+		ann[annAssigned] = string(b)
+	}
 	if r.Provider == "byo" {
 		busy, err := s.busyAgents(ctx)
 		if err != nil {
@@ -233,7 +261,7 @@ func (s *Server) ensure(ctx context.Context, user Identity, r SpaceRequest) (str
 		"apiVersion": "v1", "kind": "Namespace",
 		"metadata": map[string]any{
 			"name":        id,
-			"labels":      s.namespaceLabels(user, r.Spec),
+			"labels":      labels,
 			"annotations": ann,
 		},
 	})
@@ -261,7 +289,7 @@ func (s *Server) ensure(ctx context.Context, user Identity, r SpaceRequest) (str
 	if err != nil {
 		return "", fmt.Errorf("bind the space role: %w", err)
 	}
-	for _, o := range s.spaceObjects(id, r) {
+	for _, o := range s.spaceObjects(id, r, token) {
 		if err := s.createBound(ctx, o); err != nil {
 			// A half-made space is no use to anyone: remove it with what it holds.
 			_ = s.remove(context.Background(), id)
@@ -316,41 +344,54 @@ type object struct {
 	obj  any
 }
 
-// spaceObjects are the policy, per machine a pod and a headless Service,
-// the kuberoot cluster's pods when the spec asks for one, and the quota.
-func (s *Server) spaceObjects(ns string, r SpaceRequest) []object {
+// spaceObjects are the policy, per machine a pod or a VM and a headless
+// Service, the kuberoot node when the spec asks for one, and the quota.
+func (s *Server) spaceObjects(ns string, r SpaceRequest, token string) []object {
 	base := "/api/v1/namespaces/" + ns
 	quota := s.cfg.LinuxQuota
-	if r.Spec.Cluster != nil {
-		quota = s.cfg.KuberootQuota
+	if r.Spec.Cluster != nil || len(vmMachines(r.Spec)) > 0 {
+		// VMs and CDI's importer pods carry no limits of their own: count them instead.
+		quota = s.cfg.VMQuota
 	}
 	// The policy comes first, so no machine runs unfenced; the quota comes last,
 	// because a quota whose usage is not counted yet makes the API refuse pods.
-	objs := []object{{"/apis/networking.k8s.io/v1/namespaces/" + ns + "/networkpolicies", spacePolicy(s.cfg.Internet)}}
-	add := func(name string, pod map[string]any) {
-		objs = append(objs,
-			object{base + "/pods", pod},
-			object{base + "/services", map[string]any{
-				"apiVersion": "v1", "kind": "Service",
-				"metadata": map[string]any{"name": name},
-				"spec":     map[string]any{"clusterIP": "None", "selector": map[string]string{labelMachine: name}},
-			}},
-		)
+	objs := []object{{"/apis/networking.k8s.io/v1/namespaces/" + ns + "/networkpolicies", s.spacePolicy()}}
+	service := func(name string) object {
+		return object{base + "/services", map[string]any{
+			"apiVersion": "v1", "kind": "Service",
+			"metadata": map[string]any{"name": name},
+			"spec":     map[string]any{"clusterIP": "None", "selector": map[string]string{labelMachine: name}},
+		}}
 	}
 	for _, m := range r.Spec.Machines {
-		add(m.Name, s.linuxPod(m.Name, len(m.NICs) > 0))
-	}
-	if r.Spec.Cluster != nil {
-		if !hasMachine(r.Spec, learnerVM) {
-			add(learnerVM, s.linuxPod(learnerVM, false))
+		if m.container() {
+			objs = append(objs, object{base + "/pods", s.linuxPod(m.Name, len(m.NICs) > 0)}, service(m.Name))
+		} else {
+			objs = append(objs, object{"/apis/kubevirt.io/v1/namespaces/" + ns + "/virtualmachineinstances", s.vmi(ns, m, token)}, service(m.Name))
 		}
-		add(kuberootVM, s.kuberootPod())
+	}
+	if c := r.Spec.Cluster; c != nil && c.Flavour == "kuberoot" {
+		if !hasMachine(r.Spec, learnerVM) {
+			objs = append(objs, object{base + "/pods", s.linuxPod(learnerVM, false)}, service(learnerVM))
+		}
+		objs = append(objs, s.krObjects(ns)...)
 	}
 	return append(objs, object{base + "/resourcequotas", map[string]any{
 		"apiVersion": "v1", "kind": "ResourceQuota",
 		"metadata": map[string]any{"name": "space"},
 		"spec":     map[string]any{"hard": quota},
 	}})
+}
+
+// vmMachines are the spec's machines that run as virtual machines.
+func vmMachines(sp LabSpec) []SpecMachine {
+	var out []SpecMachine
+	for _, m := range sp.Machines {
+		if !m.container() {
+			out = append(out, m)
+		}
+	}
+	return out
 }
 
 func hasMachine(sp LabSpec, name string) bool {
@@ -365,8 +406,15 @@ func hasMachine(sp LabSpec, name string) bool {
 // spacePolicy lets machines of the space talk to each other, to DNS and, when
 // the lab allows it, to the internet, but never to other namespaces or the
 // cluster's own networks.
-func spacePolicy(internet bool) map[string]any {
+func (s *Server) spacePolicy() map[string]any {
+	gateway := map[string]any{
+		"namespaceSelector": map[string]any{"matchLabels": map[string]string{"kubernetes.io/metadata.name": s.cfg.Namespace}},
+		"podSelector":       map[string]any{"matchLabels": map[string]string{"app.kubernetes.io/name": "server-lab"}},
+	}
+	internet := s.cfg.Internet
 	egress := []any{
+		// VMs fetch the agent from the gateway and dial it back.
+		map[string]any{"to": []any{gateway}},
 		map[string]any{"to": []any{map[string]any{"podSelector": map[string]any{}}}},
 		map[string]any{
 			"to":    []any{map[string]any{"namespaceSelector": map[string]any{}, "podSelector": map[string]any{"matchLabels": map[string]string{"k8s-app": "kube-dns"}}}},
@@ -382,8 +430,9 @@ func spacePolicy(internet bool) map[string]any {
 		"spec": map[string]any{
 			"podSelector": map[string]any{},
 			"policyTypes": []string{"Ingress", "Egress"},
-			"ingress":     []any{map[string]any{"from": []any{map[string]any{"podSelector": map[string]any{}}}}},
-			"egress":      egress,
+			// The gateway reaches a kuberoot node's API to install it.
+			"ingress": []any{map[string]any{"from": []any{map[string]any{"podSelector": map[string]any{}}, gateway}}},
+			"egress":  egress,
 		},
 	}
 }
@@ -423,30 +472,6 @@ func (s *Server) linuxPod(name string, netAdmin bool) map[string]any {
 	return map[string]any{"apiVersion": "v1", "kind": "Pod", "metadata": s.podMeta(name), "spec": spec}
 }
 
-// kuberootPod runs the kuberoot-host image: dtlab boots a real kuberoot node in QEMU with KVM
-// and publishes its API server on the pod's address.
-func (s *Server) kuberootPod() map[string]any {
-	spec := map[string]any{
-		"hostname":                      kuberootVM,
-		"enableServiceLinks":            false,
-		"automountServiceAccountToken":  false,
-		"terminationGracePeriodSeconds": 5,
-		"volumes":                       []any{map[string]any{"name": "lab", "emptyDir": map[string]any{"sizeLimit": "8Gi"}}},
-		"containers": []any{map[string]any{
-			"name":           container,
-			"image":          s.cfg.KuberootImage,
-			"env":            []map[string]string{{"name": "DT_KUBEROOT_ARGS", "value": s.cfg.KuberootArgs}},
-			"volumeMounts":   []any{map[string]any{"name": "lab", "mountPath": "/lab"}},
-			"readinessProbe": map[string]any{"exec": map[string]any{"command": []string{"test", "-e", "/lab/ready"}}, "periodSeconds": 5},
-			"resources":      s.cfg.KuberootResources,
-		}},
-	}
-	if s.cfg.NodeSelector != nil {
-		spec["nodeSelector"] = s.cfg.NodeSelector
-	}
-	return map[string]any{"apiVersion": "v1", "kind": "Pod", "metadata": s.podMeta(kuberootVM), "spec": spec}
-}
-
 // specOf reads the spec a space was made from.
 func specOf(ns namespace) LabSpec {
 	var sp LabSpec
@@ -475,8 +500,13 @@ func (s *Server) status(ctx context.Context, id string) (*Space, error) {
 	}
 	sp.Ready = len(pods.Items) > 0
 	ips := map[string]string{}
+	assigned := assignedOf(ns)
 	for _, p := range pods.Items {
-		m := MachineStatus{Name: p.Metadata.Labels[labelMachine], IP: p.Status.PodIP, Phase: p.Status.Phase}
+		name := p.Metadata.Labels[labelMachine]
+		if name == "" || name == krMedia || p.Status.Phase == "Succeeded" || p.Status.Phase == "Failed" {
+			continue // CDI's importer, the media server, a launcher that ended
+		}
+		m := MachineStatus{Name: name, IP: p.Status.PodIP, Phase: p.Status.Phase}
 		ips[m.Name] = p.Status.PodIP
 		for _, c := range p.Status.Conditions {
 			if c.Type == "Ready" && c.Status == "True" {
@@ -486,6 +516,12 @@ func (s *Server) status(ctx context.Context, id string) (*Space, error) {
 		for _, c := range p.Status.Containers {
 			if w := c.State.Waiting; w != nil {
 				m.Note = strings.TrimSpace(w.Reason + " " + w.Message)
+			}
+		}
+		if agent := assigned[name]; agent != "" && m.Ready {
+			// A VM is ready for the lesson once its agent has dialled in.
+			if _, err := s.agents.conn(agent); err != nil {
+				m.Ready, m.Note = false, "booting: the machine's agent has not connected yet"
 			}
 		}
 		if !m.Ready {
@@ -501,8 +537,8 @@ func (s *Server) status(ctx context.Context, id string) (*Space, error) {
 			sp.Machines = append(sp.Machines, MachineStatus{Name: "network", Phase: "Pending", Note: err.Error()})
 		}
 	}
-	if sp.Ready && spec.Cluster != nil {
-		if err := s.linkKubeconfig(ctx, id); err != nil {
+	if sp.Ready && spec.Cluster != nil && spec.Cluster.Flavour == "kuberoot" {
+		if err := s.linkKubeconfig(ctx, id, ips[kuberootVM]); err != nil {
 			sp.Ready = false
 			for i := range sp.Machines {
 				if sp.Machines[i].Name == learnerVM {
@@ -521,10 +557,10 @@ func (s *Server) buildNetworks(ctx context.Context, id string, spec *LabSpec, ip
 		if len(m.NICs) == 0 {
 			continue
 		}
-		if _, _, code, err := s.kube.Run(ctx, id, m.Name, container, []string{"test", "-e", "/etc/dt/network-done"}, nil); err == nil && code == 0 {
+		if _, _, code, err := s.runOn(ctx, id, m.Name, "test -e /etc/dt/network-done", ""); err == nil && code == 0 {
 			continue
 		}
-		_, se, code, err := s.kube.Run(ctx, id, m.Name, container, []string{"/bin/sh", "-c", networkScript(spec, m, ips)}, nil)
+		_, se, code, err := s.runOn(ctx, id, m.Name, networkScript(spec, m, ips), "")
 		if err != nil {
 			return fmt.Errorf("%s: %w", m.Name, err)
 		}
@@ -535,20 +571,25 @@ func (s *Server) buildNetworks(ctx context.Context, id string, spec *LabSpec, ip
 	return s.kube.Do(ctx, http.MethodPatch, "/api/v1/namespaces/"+id, map[string]any{"metadata": map[string]any{"annotations": map[string]string{annNetwork: "done"}}}, nil)
 }
 
-// linkKubeconfig copies the kuberoot node's admin kubeconfig into the
-// learner machine once, pointed at the kr-1 Service.
-func (s *Server) linkKubeconfig(ctx context.Context, id string) error {
+// linkKubeconfig installs the kuberoot node when it is new (krnode.go) and
+// copies its admin kubeconfig into the learner machine once, pointed at the
+// kr-1 Service; the API server's certificate names "kubernetes".
+func (s *Server) linkKubeconfig(ctx context.Context, id, nodeIP string) error {
 	if _, _, code, err := s.kube.Run(ctx, id, learnerVM, container, []string{"test", "-s", "/root/.kube/config"}, nil); err == nil && code == 0 {
 		return nil
 	}
-	cfg, _, code, err := s.kube.Run(ctx, id, kuberootVM, container, []string{"cat", "/lab/config/kuberoot.kubeconfig"}, nil)
+	if nodeIP == "" {
+		return fmt.Errorf("the kuberoot node has no address yet")
+	}
+	cfg, err := s.krInstall(ctx, id, nodeIP)
 	if err != nil {
 		return err
 	}
-	if code != 0 || !strings.Contains(cfg, "server:") {
-		return fmt.Errorf("the kuberoot node has no kubeconfig yet")
+	if cfg == "" {
+		return fmt.Errorf("the kuberoot node is installing")
 	}
-	cfg = regexp.MustCompile(`server: https://[^\s]+`).ReplaceAllString(cfg, "server: https://"+kuberootVM+":6443")
+	cfg = regexp.MustCompile(`(?m)^\s*tls-server-name:.*\n`).ReplaceAllString(cfg, "")
+	cfg = regexp.MustCompile(`(?m)^(\s*)server: https://\S+`).ReplaceAllString(cfg, "${1}server: https://"+kuberootVM+":6443\n${1}tls-server-name: kubernetes")
 	_, se, code, err := s.kube.Run(ctx, id, learnerVM, container, []string{"/bin/sh", "-c", "mkdir -p /root/.kube && cat > /root/.kube/config && chmod 600 /root/.kube/config"}, []byte(cfg))
 	if err != nil {
 		return err
@@ -557,6 +598,23 @@ func (s *Server) linkKubeconfig(ctx context.Context, id string) error {
 		return fmt.Errorf("write kubeconfig: %s", se)
 	}
 	return nil
+}
+
+// runOn runs a root command on a machine of a space: through its agent for a
+// VM or a registered server, through the API server's exec for a pod.
+func (s *Server) runOn(ctx context.Context, id, machine, cmd, stdin string) (string, string, int, error) {
+	agent, err := s.agentFor(ctx, id, machine)
+	if err != nil {
+		return "", "", -1, err
+	}
+	if agent != "" {
+		r, err := s.agents.call(ctx, agent, agentMsg{Op: "exec", Cmd: cmd, Stdin: stdin})
+		return r.Out, r.Err, r.Exit, err
+	}
+	if stdin != "" {
+		cmd = fmt.Sprintf("head -c %d | { %s\n}", len(stdin), cmd)
+	}
+	return s.kube.Run(ctx, id, machine, container, []string{"/bin/sh", "-c", cmd}, []byte(stdin))
 }
 
 // touch moves a space's idle deadline forward (at most once a minute).
@@ -576,9 +634,7 @@ func (s *Server) touch(id string) {
 
 // remove deletes a space: the namespace and everything in it.
 func (s *Server) remove(ctx context.Context, id string) error {
-	if s.agents != nil {
-		s.agents.release(id)
-	}
+	s.agents.release(id)
 	err := s.kube.Do(ctx, http.MethodDelete, "/api/v1/namespaces/"+id, map[string]any{"propagationPolicy": "Background"}, nil)
 	if err == ErrNotFound {
 		return nil

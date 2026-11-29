@@ -76,6 +76,9 @@ func NewAgents(tokensFile string) *Agents {
 }
 
 func (g *Agents) tokenOK(tok string) bool {
+	if g.tokensFile == "" {
+		return false
+	}
 	f, err := os.Open(g.tokensFile)
 	if err != nil || tok == "" {
 		return false
@@ -96,9 +99,15 @@ var agentUpgrader = websocket.Upgrader{CheckOrigin: func(*http.Request) bool { r
 // connect is an agent's control connection.
 func (s *Server) agentConnect(w http.ResponseWriter, r *http.Request) {
 	g := s.agents
-	if !g.tokenOK(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")) {
-		writeErr(w, http.StatusUnauthorized, errors.New("unknown agent token"))
-		return
+	tok := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	// A registered server's token, or a space's own, given to its VMs.
+	space := ""
+	if !g.tokenOK(tok) {
+		var err error
+		if space, err = s.spaceOfToken(r.Context(), tok); err != nil {
+			writeErr(w, http.StatusUnauthorized, errors.New("unknown agent token"))
+			return
+		}
 	}
 	ws, err := agentUpgrader.Upgrade(w, r, nil)
 	if err != nil {
@@ -109,7 +118,11 @@ func (s *Server) agentConnect(w http.ResponseWriter, r *http.Request) {
 	if err := ws.ReadJSON(&hello); err != nil || !machineName.MatchString(hello.Name) {
 		return
 	}
-	a := &agentConn{name: hello.Name, os: hello.OS, addr: hello.Addr, ws: ws, pending: map[string]chan agentMsg{}}
+	name := hello.Name
+	if space != "" {
+		name = vmAgentName(space, hello.Name)
+	}
+	a := &agentConn{name: name, os: hello.OS, addr: hello.Addr, ws: ws, pending: map[string]chan agentMsg{}}
 	g.mu.Lock()
 	if old := g.conns[a.name]; old != nil {
 		_ = old.ws.Close()
@@ -143,7 +156,8 @@ func (s *Server) agentConnect(w http.ResponseWriter, r *http.Request) {
 // agentStream is the agent's side of one terminal, dialled back on request.
 func (s *Server) agentStream(w http.ResponseWriter, r *http.Request) {
 	g := s.agents
-	if !g.tokenOK(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")) {
+	tok := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if _, err := s.spaceOfToken(r.Context(), tok); !g.tokenOK(tok) && err != nil {
 		writeErr(w, http.StatusUnauthorized, errors.New("unknown agent token"))
 		return
 	}
@@ -249,6 +263,9 @@ func (g *Agents) lease(space string, spec LabSpec, busy map[string]bool) (map[st
 	for _, m := range spec.Machines {
 		found := ""
 		for _, n := range names {
+			if strings.Contains(n, "/") {
+				continue // a space's own VM, never lent
+			}
 			if busy[n] || taken[n] || (g.lent[n] != "" && g.lent[n] != space) || g.conns[n].os != m.OS {
 				continue
 			}
@@ -317,6 +334,10 @@ func (g *Agents) nameServers(ctx context.Context, assigned map[string]string) er
 		if r.Exit != 0 {
 			return fmt.Errorf("server %s: /etc/hosts: %s", n, r.Err)
 		}
+		// What the space changes from here on is undone when it lets the server go.
+		if r, err := g.call(ctx, n, agentMsg{Op: "checkpoint"}); err != nil || r.Exit != 0 {
+			return fmt.Errorf("server %s: saving its state: %v %s", n, err, r.Err)
+		}
 	}
 	return nil
 }
@@ -339,9 +360,47 @@ func (g *Agents) status(assigned map[string]string) ([]MachineStatus, bool) {
 
 // connected lists the servers and their classes, for whoami.
 func (g *Agents) count() int {
+	if g == nil {
+		return 0
+	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	return len(g.conns)
+	n := 0
+	for name := range g.conns {
+		if !strings.Contains(name, "/") {
+			n++
+		}
+	}
+	return n
+}
+
+// spaceOfToken is the live space whose VMs were given this agent token.
+func (s *Server) spaceOfToken(ctx context.Context, tok string) (string, error) {
+	if len(tok) < 32 {
+		return "", errors.New("no such token")
+	}
+	var l struct{ Items []namespace }
+	sel := labelManaged + "=" + managedBy + "," + labelAgent + "=" + tokenLabel(tok)
+	if err := s.kube.Do(ctx, http.MethodGet, "/api/v1/namespaces?labelSelector="+urlq(sel), nil, &l); err != nil {
+		return "", err
+	}
+	for _, ns := range l.Items {
+		if ns.Metadata.Deletion == nil {
+			return ns.Metadata.Name, nil
+		}
+	}
+	return "", errors.New("no such token")
+}
+
+// agentDownload serves the agent binary for VMs and for companies' servers.
+func (s *Server) agentDownload(w http.ResponseWriter, r *http.Request) {
+	arch := r.PathValue("arch")
+	if arch != "amd64" && arch != "arm64" {
+		writeErr(w, http.StatusNotFound, errors.New("amd64 or arm64"))
+		return
+	}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	http.ServeFile(w, r, s.cfg.AgentDir+"/server-lab-agent-"+arch)
 }
 
 // assignedOf reads which server plays which machine of a byo space.

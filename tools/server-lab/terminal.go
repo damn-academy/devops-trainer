@@ -37,7 +37,7 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	var ex termConn
-	agent, err := s.byoMachine(ctx, id, machine)
+	agent, err := s.agentFor(ctx, id, machine)
 	if err == nil && agent != "" {
 		var t *agentTerm
 		if t, err = s.agents.openTerm(ctx, agent); err == nil {
