@@ -13,6 +13,7 @@ import type { Facts, Task } from '../../../core/types';
 import type { PortConfig } from '../../../engine/v86/switch';
 import { runProbes, type ProbeResult, type ProbeSpec } from './probes';
 import type { SwitchFacts } from './tap';
+import { defaultAddress, defaultMac, type LabSpec } from '../../../core/lab-spec';
 
 export type Scope = 'net' | 'listen' | 'svc' | 'fw' | 'dns' | 'mounts';
 
@@ -153,3 +154,31 @@ export const link = (f: Facts | undefined, name: string) => net(f).links.find((l
 
 /** IPv4 as a number, for range checks. */
 export const ip4 = (s: string): number => s.split('.').reduce((n, x) => n * 256 + (Number(x) & 255), 0);
+
+/**
+ * The lab as a backend-neutral spec (design/13-lab-contract.md): Alpine
+ * machines on one switch, each port an access VLAN or a trunk, at the
+ * addresses and MACs the browser's lab gives them.
+ */
+export function labSpecOf(spec: NetLabSpec): LabSpec {
+  return {
+    id: `net.${spec.id}`,
+    networks: [{ name: 'lan', cidr: '10.0.0.0/24' }],
+    machines: spec.machines.map((m, i) => ({
+      name: m.name,
+      role: m.role,
+      os: 'alpine',
+      nics: [
+        {
+          network: 'lan',
+          ...(m.dhcp ? { dhcp: true } : { address: m.ip ?? defaultAddress(i) }),
+          mac: m.mac ?? defaultMac(i),
+          gateway: m.gateway,
+          port: m.port?.mode === 'trunk' ? { mode: 'trunk', vlan: m.port.vlan ?? 1, vlans: m.port.vlans ?? [] } : { mode: 'access', vlan: m.port?.vlan ?? 1 },
+        },
+      ],
+      setup: m.setup,
+    })),
+    facts: { files: spec.files as Record<string, string[]> | undefined },
+  };
+}
