@@ -18,7 +18,7 @@
 # in for the target's, and the target's busybox is put back afterwards.
 #
 # Needs apk, busybox-static, curl, jq, tar, go and crane logged in to $REG.
-# Usage: tools/server-lab/images/build.sh [server-lab|lab-node|kuberoot-host ...]
+# Usage: tools/server-lab/images/build.sh [server-lab|server-lab-agent|lab-node|kuberoot-host ...]
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 src=$(cd "$here/.." && pwd)
@@ -184,6 +184,19 @@ server_lab() {
 	index server-lab
 }
 
+# The agent a company runs on its own Linux servers (the byo provider): a
+# static binary, in an image for hosts that run containers and as a file to copy.
+server_lab_agent() {
+	for arch in $ARCHES; do
+		d="$OUT/server-lab-agent-$arch"
+		rm -rf "$d" && mkdir -p "$d"
+		(cd "$src" && CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags="-s -w" -o "$d/server-lab-agent" ./agent)
+		layer "$d" "$d.tar"
+		push server-lab-agent "$arch" "$d.tar" /server-lab-agent gcr.io/distroless/static-debian12
+	done
+	index server-lab-agent
+}
+
 lab_node() {
 	for arch in $ARCHES; do
 		r="$OUT/lab-node-$arch"
@@ -259,6 +272,7 @@ targets=${*:-server-lab lab-node kuberoot-host}
 for t in $targets; do
 	case $t in
 	server-lab) server_lab ;;
+	server-lab-agent) server_lab_agent ;;
 	lab-node) lab_node ;;
 	kuberoot-host) kuberoot_host ;;
 	*) echo "unknown image $t" >&2; exit 2 ;;

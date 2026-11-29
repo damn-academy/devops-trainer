@@ -1,0 +1,341 @@
+package main
+
+// The byo backend (design/13-lab-contract.md): a company's own Linux
+// servers. Each runs server-lab-agent, which dials the gateway, says its
+// name and OS class, and serves root commands and terminals over that
+// connection. A space borrows servers of the classes its spec asks for; a
+// server belongs to one space at a time, and the agent's reset command
+// runs when the space lets it go.
+//
+//	agent ──WS /agent/connect (Bearer agent token)──▶ gateway   hello {name, os}
+//	gateway ──{op: exec, id, cmd, stdin}──▶ agent ──{id, out, err, exit}──▶
+//	gateway ──{op: term, id}──▶ agent ──WS /agent/stream/{id}──▶ gateway (pty bytes)
+//	gateway ──{op: release}──▶ agent (runs its reset command)
+
+import (
+	"bufio"
+	"context"
+	"crypto/subtle"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"os"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/gorilla/websocket"
+)
+
+// agentMsg is one message on an agent's control connection.
+type agentMsg struct {
+	Op    string `json:"op,omitempty"`
+	ID    string `json:"id,omitempty"`
+	Cmd   string `json:"cmd,omitempty"`
+	Stdin string `json:"stdin,omitempty"`
+	// Replies.
+	Out  string `json:"out,omitempty"`
+	Err  string `json:"err,omitempty"`
+	Exit int    `json:"exit"`
+	// Hello.
+	Name string `json:"name,omitempty"`
+	OS   string `json:"os,omitempty"`
+}
+
+type agentConn struct {
+	name, os string
+	ws       *websocket.Conn
+	wm       sync.Mutex
+	pending  map[string]chan agentMsg
+	pm       sync.Mutex
+}
+
+func (a *agentConn) send(m agentMsg) error {
+	a.wm.Lock()
+	defer a.wm.Unlock()
+	_ = a.ws.SetWriteDeadline(time.Now().Add(15 * time.Second))
+	return a.ws.WriteJSON(m)
+}
+
+// Agents is the registry of connected servers and who borrowed them.
+type Agents struct {
+	tokensFile string
+	mu         sync.Mutex
+	conns      map[string]*agentConn
+	lent       map[string]string // agent name → space
+	streams    map[string]chan *websocket.Conn
+	seq        int
+}
+
+// NewAgents is the registry; tokens are "token pool-note" lines in a mounted Secret.
+func NewAgents(tokensFile string) *Agents {
+	return &Agents{tokensFile: tokensFile, conns: map[string]*agentConn{}, lent: map[string]string{}, streams: map[string]chan *websocket.Conn{}}
+}
+
+func (g *Agents) tokenOK(tok string) bool {
+	f, err := os.Open(g.tokensFile)
+	if err != nil || tok == "" {
+		return false
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		t, _, _ := strings.Cut(strings.TrimSpace(sc.Text()), " ")
+		if len(t) >= 16 && subtle.ConstantTimeCompare([]byte(t), []byte(tok)) == 1 {
+			return true
+		}
+	}
+	return false
+}
+
+var agentUpgrader = websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }}
+
+// connect is an agent's control connection.
+func (s *Server) agentConnect(w http.ResponseWriter, r *http.Request) {
+	g := s.agents
+	if !g.tokenOK(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")) {
+		writeErr(w, http.StatusUnauthorized, errors.New("unknown agent token"))
+		return
+	}
+	ws, err := agentUpgrader.Upgrade(w, r, nil)
+	if err != nil {
+		return
+	}
+	defer ws.Close()
+	var hello agentMsg
+	if err := ws.ReadJSON(&hello); err != nil || !machineName.MatchString(hello.Name) {
+		return
+	}
+	a := &agentConn{name: hello.Name, os: hello.OS, ws: ws, pending: map[string]chan agentMsg{}}
+	g.mu.Lock()
+	if old := g.conns[a.name]; old != nil {
+		_ = old.ws.Close()
+	}
+	g.conns[a.name] = a
+	g.mu.Unlock()
+	s.log("agent %s (%s) connected", a.name, a.os)
+	defer func() {
+		g.mu.Lock()
+		if g.conns[a.name] == a {
+			delete(g.conns, a.name)
+		}
+		g.mu.Unlock()
+		s.log("agent %s gone", a.name)
+	}()
+	for {
+		var m agentMsg
+		if err := ws.ReadJSON(&m); err != nil {
+			return
+		}
+		a.pm.Lock()
+		ch := a.pending[m.ID]
+		delete(a.pending, m.ID)
+		a.pm.Unlock()
+		if ch != nil {
+			ch <- m
+		}
+	}
+}
+
+// agentStream is the agent's side of one terminal, dialled back on request.
+func (s *Server) agentStream(w http.ResponseWriter, r *http.Request) {
+	g := s.agents
+	if !g.tokenOK(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")) {
+		writeErr(w, http.StatusUnauthorized, errors.New("unknown agent token"))
+		return
+	}
+	g.mu.Lock()
+	ch := g.streams[r.PathValue("sid")]
+	delete(g.streams, r.PathValue("sid"))
+	g.mu.Unlock()
+	if ch == nil {
+		writeErr(w, http.StatusNotFound, errors.New("no such terminal"))
+		return
+	}
+	ws, err := agentUpgrader.Upgrade(w, r, nil)
+	if err != nil {
+		return
+	}
+	done := make(chan struct{})
+	ch <- ws
+	// The terminal's handler owns the connection now; keep the request alive with it.
+	go func() {
+		for {
+			if _, _, err := ws.NextReader(); err != nil {
+				break
+			}
+		}
+		close(done)
+	}()
+	<-done
+}
+
+func (g *Agents) conn(name string) (*agentConn, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	a := g.conns[name]
+	if a == nil {
+		return nil, fmt.Errorf("the server %s is not connected", name)
+	}
+	return a, nil
+}
+
+func (g *Agents) nextID() string {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.seq++
+	return fmt.Sprintf("r%d-%d", time.Now().UnixNano(), g.seq)
+}
+
+// call sends a request to an agent and waits for its reply.
+func (g *Agents) call(ctx context.Context, name string, m agentMsg) (agentMsg, error) {
+	a, err := g.conn(name)
+	if err != nil {
+		return agentMsg{}, err
+	}
+	m.ID = g.nextID()
+	ch := make(chan agentMsg, 1)
+	a.pm.Lock()
+	a.pending[m.ID] = ch
+	a.pm.Unlock()
+	if err := a.send(m); err != nil {
+		return agentMsg{}, err
+	}
+	select {
+	case r := <-ch:
+		return r, nil
+	case <-ctx.Done():
+		a.pm.Lock()
+		delete(a.pending, m.ID)
+		a.pm.Unlock()
+		return agentMsg{}, ctx.Err()
+	}
+}
+
+// openTerm asks the agent for a terminal and returns its stream.
+func (g *Agents) openTerm(ctx context.Context, name string) (*websocket.Conn, error) {
+	a, err := g.conn(name)
+	if err != nil {
+		return nil, err
+	}
+	sid := g.nextID()
+	ch := make(chan *websocket.Conn, 1)
+	g.mu.Lock()
+	g.streams[sid] = ch
+	g.mu.Unlock()
+	if err := a.send(agentMsg{Op: "term", ID: sid, Cmd: shellCmd}); err != nil {
+		return nil, err
+	}
+	select {
+	case ws := <-ch:
+		return ws, nil
+	case <-ctx.Done():
+		g.mu.Lock()
+		delete(g.streams, sid)
+		g.mu.Unlock()
+		return nil, ctx.Err()
+	case <-time.After(15 * time.Second):
+		return nil, fmt.Errorf("the server %s did not open a terminal", name)
+	}
+}
+
+// lease lends a space connected servers of the spec's OS classes, one per machine.
+func (g *Agents) lease(space string, spec LabSpec, busy map[string]bool) (map[string]string, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	names := make([]string, 0, len(g.conns))
+	for n := range g.conns {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	out := map[string]string{}
+	taken := map[string]bool{}
+	for _, m := range spec.Machines {
+		found := ""
+		for _, n := range names {
+			if busy[n] || taken[n] || (g.lent[n] != "" && g.lent[n] != space) || g.conns[n].os != m.OS {
+				continue
+			}
+			found = n
+			break
+		}
+		if found == "" {
+			return nil, fmt.Errorf("no free %s server for machine %s: all registered servers of that class are in use", m.OS, m.Name)
+		}
+		taken[found] = true
+		out[m.Name] = found
+	}
+	for _, n := range out {
+		g.lent[n] = space
+	}
+	return out, nil
+}
+
+// release gives a space's servers back and asks each agent to reset its machine.
+func (g *Agents) release(space string) {
+	g.mu.Lock()
+	var names []string
+	for n, sp := range g.lent {
+		if sp == space {
+			names = append(names, n)
+			delete(g.lent, n)
+		}
+	}
+	g.mu.Unlock()
+	for _, n := range names {
+		if a, err := g.conn(n); err == nil {
+			_ = a.send(agentMsg{Op: "release"})
+		}
+	}
+}
+
+// status is the machines of a byo space: ready while their agents are connected.
+func (g *Agents) status(assigned map[string]string) ([]MachineStatus, bool) {
+	ready := len(assigned) > 0
+	var out []MachineStatus
+	for m, n := range assigned {
+		_, err := g.conn(n)
+		st := MachineStatus{Name: m, Ready: err == nil, Phase: "Running", Note: "server " + n}
+		if err != nil {
+			st.Phase, st.Note, ready = "Pending", err.Error(), false
+		}
+		out = append(out, st)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, ready
+}
+
+// connected lists the servers and their classes, for whoami.
+func (g *Agents) count() int {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return len(g.conns)
+}
+
+// assignedOf reads which server plays which machine of a byo space.
+func assignedOf(ns namespace) map[string]string {
+	out := map[string]string{}
+	_ = json.Unmarshal([]byte(ns.Metadata.Annotations[annAssigned]), &out)
+	return out
+}
+
+// busyAgents are servers lent to any live byo space (the registry forgets
+// its leases when the gateway restarts; the namespaces remember).
+func (s *Server) busyAgents(ctx context.Context) (map[string]bool, error) {
+	var l struct{ Items []namespace }
+	if err := s.kube.Do(ctx, http.MethodGet, "/api/v1/namespaces?labelSelector="+urlq(labelManaged+"="+managedBy), nil, &l); err != nil {
+		return nil, err
+	}
+	busy := map[string]bool{}
+	for _, ns := range l.Items {
+		if ns.Metadata.Deletion != nil || ns.Metadata.Annotations[annProvider] != "byo" {
+			continue
+		}
+		for _, n := range assignedOf(ns) {
+			busy[n] = true
+		}
+	}
+	return busy, nil
+}

@@ -1,0 +1,240 @@
+// server-lab-agent lends a company's own Linux server to the server lab
+// (design/13-lab-contract.md, the byo provider). It dials the lab's gateway,
+// says the machine's name and OS class, and serves what a lesson needs from
+// a machine: root commands (facts are collected with them) and terminals.
+// It opens no port: every connection goes out to the gateway.
+//
+//	server-lab-agent --gateway https://lab.example.com --token-file /etc/server-lab-agent/token \
+//	    [--name web-01] [--os alpine|ubuntu] [--reset /usr/local/sbin/lab-reset]
+//
+// Run it as root, on a machine reserved for learners: they are root there.
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+
+	"log"
+	"net/http"
+	"net/url"
+	"os"
+	"os/exec"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/creack/pty"
+	"github.com/gorilla/websocket"
+)
+
+// The learner's shell rc: the prompt carries the trainer's invisible OSC 777
+// marker (web/src/engine/v86/protocol.ts), as on every lab machine.
+const bashrc = `[ -r /etc/profile ] && . /etc/profile
+PS1='\[\e]777;dt;$?;$PWD\a\]\u@\h:\w\$ '
+`
+
+type msg struct {
+	Op    string `json:"op,omitempty"`
+	ID    string `json:"id,omitempty"`
+	Cmd   string `json:"cmd,omitempty"`
+	Stdin string `json:"stdin,omitempty"`
+	Out   string `json:"out,omitempty"`
+	Err   string `json:"err,omitempty"`
+	Exit  int    `json:"exit"`
+	Name  string `json:"name,omitempty"`
+	OS    string `json:"os,omitempty"`
+}
+
+type agent struct {
+	base, token, name, os, reset string
+	wm                           sync.Mutex
+	ws                           *websocket.Conn
+}
+
+func main() {
+	gw := flag.String("gateway", "", "the server lab's address, e.g. https://lab.example.com")
+	tokenFile := flag.String("token-file", "", "file with the agent token (or SL_AGENT_TOKEN)")
+	name := flag.String("name", "", "the machine's name in the lab (default: the host name)")
+	class := flag.String("os", "", "the OS class: alpine or ubuntu (default: from /etc/os-release)")
+	reset := flag.String("reset", "", "command run when a space gives the machine back")
+	flag.Parse()
+	a := &agent{base: strings.TrimRight(*gw, "/"), name: *name, os: *class, reset: *reset, token: os.Getenv("SL_AGENT_TOKEN")}
+	if *tokenFile != "" {
+		b, err := os.ReadFile(*tokenFile)
+		if err != nil {
+			log.Fatal(err)
+		}
+		a.token = strings.TrimSpace(string(b))
+	}
+	if a.base == "" || a.token == "" {
+		log.Fatal("--gateway and a token are required")
+	}
+	if a.name == "" {
+		h, _ := os.Hostname()
+		a.name = strings.ToLower(strings.SplitN(h, ".", 2)[0])
+	}
+	if a.os == "" {
+		a.os = detectOS()
+	}
+	if err := os.MkdirAll("/etc/dt", 0o755); err == nil {
+		_ = os.WriteFile("/etc/dt/bashrc", []byte(bashrc), 0o644)
+	}
+	for wait := time.Second; ; {
+		err := a.run()
+		log.Printf("disconnected: %v; again in %s", err, wait)
+		time.Sleep(wait)
+		if wait < 30*time.Second {
+			wait *= 2
+		}
+	}
+}
+
+// detectOS reads the class of this system from /etc/os-release.
+func detectOS() string {
+	b, _ := os.ReadFile("/etc/os-release")
+	for _, l := range strings.Split(string(b), "\n") {
+		if strings.HasPrefix(l, "ID=") {
+			id := strings.Trim(strings.TrimPrefix(l, "ID="), `"`)
+			if id == "debian" {
+				return "ubuntu"
+			}
+			return id
+		}
+	}
+	return "linux"
+}
+
+func (a *agent) dial(path string) (*websocket.Conn, error) {
+	u, err := url.Parse(a.base + path)
+	if err != nil {
+		return nil, err
+	}
+	u.Scheme = map[string]string{"https": "wss", "http": "ws"}[u.Scheme]
+	h := http.Header{}
+	h.Set("Authorization", "Bearer "+a.token)
+	ws, resp, err := websocket.DefaultDialer.Dial(u.String(), h)
+	if err != nil && resp != nil {
+		return nil, fmt.Errorf("%s: %s", path, resp.Status)
+	}
+	return ws, err
+}
+
+func (a *agent) send(m msg) {
+	a.wm.Lock()
+	defer a.wm.Unlock()
+	_ = a.ws.WriteJSON(m)
+}
+
+func (a *agent) run() error {
+	ws, err := a.dial("/agent/connect")
+	if err != nil {
+		return err
+	}
+	defer ws.Close()
+	a.ws = ws
+	a.send(msg{Name: a.name, OS: a.os})
+	log.Printf("connected to %s as %s (%s)", a.base, a.name, a.os)
+	for {
+		var m msg
+		if err := ws.ReadJSON(&m); err != nil {
+			return err
+		}
+		switch m.Op {
+		case "exec":
+			go func() { a.send(execute(m)) }()
+		case "term":
+			go func() {
+				if err := a.terminal(m); err != nil {
+					log.Printf("terminal: %v", err)
+				}
+			}()
+		case "release":
+			if a.reset != "" {
+				go func() {
+					if out, err := exec.Command("/bin/sh", "-c", a.reset).CombinedOutput(); err != nil {
+						log.Printf("reset: %v: %s", err, out)
+					}
+				}()
+			}
+		}
+	}
+}
+
+// execute runs one root command with its standard input, at most five minutes.
+func execute(m msg) msg {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	c := exec.CommandContext(ctx, "/bin/sh", "-c", m.Cmd)
+	c.Stdin = strings.NewReader(m.Stdin)
+	var so, se bytes.Buffer
+	c.Stdout, c.Stderr = &so, &se
+	err := c.Run()
+	code := 0
+	var ee *exec.ExitError
+	if errors.As(err, &ee) {
+		code = ee.ExitCode()
+	} else if err != nil {
+		code, se = -1, *bytes.NewBufferString(err.Error())
+	}
+	return msg{ID: m.ID, Out: so.String(), Err: se.String(), Exit: code}
+}
+
+// terminal dials the stream the gateway asked for and joins it to a shell on a pty.
+func (a *agent) terminal(m msg) error {
+	ws, err := a.dial("/agent/stream/" + url.PathEscape(m.ID))
+	if err != nil {
+		return err
+	}
+	defer ws.Close()
+	c := exec.Command("/bin/sh", "-c", m.Cmd)
+	c.Env = append(os.Environ(), "TERM=xterm-256color")
+	f, err := pty.Start(c)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		_ = f.Close()
+		_ = c.Process.Kill()
+		_ = c.Wait()
+	}()
+	var wm sync.Mutex
+	go func() {
+		buf := make([]byte, 32<<10)
+		for {
+			n, err := f.Read(buf)
+			if n > 0 {
+				wm.Lock()
+				werr := ws.WriteMessage(websocket.BinaryMessage, buf[:n])
+				wm.Unlock()
+				if werr != nil {
+					return
+				}
+			}
+			if err != nil {
+				_ = ws.Close()
+				return
+			}
+		}
+	}()
+	for {
+		t, p, err := ws.ReadMessage()
+		if err != nil {
+			return nil
+		}
+		switch t {
+		case websocket.BinaryMessage:
+			if _, err := f.Write(p); err != nil {
+				return err
+			}
+		case websocket.TextMessage:
+			var sz struct{ Cols, Rows int }
+			if json.Unmarshal(p, &sz) == nil && sz.Cols > 0 && sz.Rows > 0 {
+				_ = pty.Setsize(f, &pty.Winsize{Cols: uint16(sz.Cols), Rows: uint16(sz.Rows)})
+			}
+		}
+	}
+}
