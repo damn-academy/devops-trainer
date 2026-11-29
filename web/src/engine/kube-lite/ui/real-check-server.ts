@@ -7,6 +7,7 @@
 
 import { clear, h, icon, toast } from '../../../core/dom';
 import { bi, t } from '../../../core/i18n';
+import { renderInline } from '../../../core/markdown';
 import { connectServerLab, setLabToken, type ServerLab } from '../../serverlab/client';
 import { mountServerConsole } from '../../serverlab/console';
 import { ServerMachine } from '../../serverlab/machine';
@@ -43,7 +44,7 @@ export function serverCheckSection(o: ServerCheckOptions): HTMLElement {
   const status = h('div.small', { 'aria-live': 'polite' });
   const term = h('div.lab-term-box.v86-term.sl-term');
   const start = h('button.btn.primary.small', { type: 'button' }, icon('play'), t(L.start));
-  box.append(h('h4.kx-h', {}, t(L.title)), h('p.task-guide', {}, t(L.what)), h('div.kx-row', {}, start), status);
+  box.append(h('h4.kx-h', {}, t(L.title)), h('p.task-guide', {}, ...renderInline(t(L.what))), h('div.kx-row', {}, start), status);
   const say = (text: string, err = false) => {
     clear(status);
     status.append(h(err ? 'p.err' : 'p', {}, text));
@@ -81,9 +82,11 @@ export function serverCheckSection(o: ServerCheckOptions): HTMLElement {
         try {
           const script = await (await fetch(o.scriptUrl, { cache: 'no-store' })).text();
           const r = await lab.exec(ready.id, 'learner', `bash -s -- --track ${o.track} --nonce ${o.nonce}`, script, 120);
-          if (!r.out.includes('-----BEGIN TRAINER')) throw new Error((r.err || r.out).trim().slice(-400) || `exit ${r.exit}`);
+          // The script prints a line of instructions before the block; the box takes the block alone.
+          const block = /-----BEGIN TRAINER[^\n]*-----[\s\S]*?-----END TRAINER[^\n]*-----/.exec(r.out)?.[0];
+          if (!block) throw new Error((r.err || r.out).trim().slice(-400) || `exit ${r.exit}`);
           clear(status);
-          o.verify(r.out);
+          o.verify(block);
         } catch (e) {
           say(t(L.failed) + (e as Error).message, true);
         } finally {

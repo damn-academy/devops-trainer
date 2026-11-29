@@ -288,8 +288,12 @@ func (k *Kube) Run(ctx context.Context, ns, pod, container string, cmd []string,
 		_ = c.ws.SetReadDeadline(dl)
 	}
 	go func() {
-		if len(stdin) > 0 {
-			_, _ = c.Write(stdin)
+		for len(stdin) > 0 {
+			n := min(len(stdin), 4096)
+			if _, err := c.Write(stdin[:n]); err != nil {
+				return
+			}
+			stdin = stdin[n:]
 		}
 		_ = c.CloseStdin()
 	}()

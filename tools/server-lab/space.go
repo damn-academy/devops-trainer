@@ -348,7 +348,7 @@ exec /sbin/init
 `
 
 // kuberootBoot installs QEMU and dtlab, starts the kuberoot VM and forwards
-// its API server to the pod's address.
+// its API server to the pod's address; socat is the container's main process.
 const kuberootBoot = `set -e
 export DEBIAN_FRONTEND=noninteractive DTLAB_HOME=/lab
 if ! command -v qemu-system-x86_64 >/dev/null; then
@@ -357,9 +357,9 @@ fi
 [ -x /usr/local/bin/dtlab ] || { curl -fsSLo /usr/local/bin/dtlab "$DT_DTLAB"; chmod +x /usr/local/bin/dtlab; }
 mkdir -p /tmp/course && echo '<!doctype html>' > /tmp/course/index.html
 dtlab up --profile light --with kuberoot --course /tmp/course $DT_KUBEROOT_ARGS
-socat TCP-LISTEN:6443,fork,reuseaddr TCP:127.0.0.1:6443 &
 touch /lab/ready
-wait
+# dtlab publishes the API server on 127.0.0.1:6443 only; bind the pod's own address beside it.
+exec socat TCP-LISTEN:6443,bind="$(hostname -i | cut -d' ' -f1)",fork,reuseaddr TCP:127.0.0.1:6443
 `
 
 // status reads a space's machines.

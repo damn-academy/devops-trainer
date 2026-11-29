@@ -366,7 +366,13 @@ func (s *Server) exec(w http.ResponseWriter, r *http.Request) {
 	if req.Machine == kuberootVM {
 		shell = "/bin/bash"
 	}
-	out, errOut, code, err := s.kube.Run(ctx, r.PathValue("id"), req.Machine, container, []string{shell, "-c", req.Cmd}, []byte(req.Stdin))
+	cmd := req.Cmd
+	if req.Stdin != "" {
+		// The API server may close the command's stdin before all of it is
+		// delivered; reading an exact byte count does not depend on that close.
+		cmd = fmt.Sprintf("head -c %d | { %s\n}", len(req.Stdin), req.Cmd)
+	}
+	out, errOut, code, err := s.kube.Run(ctx, r.PathValue("id"), req.Machine, container, []string{shell, "-c", cmd}, []byte(req.Stdin))
 	if err != nil {
 		writeErr(w, http.StatusBadGateway, err)
 		return
