@@ -1,0 +1,4 @@
+# A container has no consoles to start: OpenRC only.
+::sysinit:/sbin/openrc sysinit
+::wait:/sbin/openrc default
+::shutdown:/sbin/openrc shutdown

@@ -20,7 +20,9 @@ import (
 const (
 	labelManaged  = "app.kubernetes.io/managed-by"
 	managedBy     = "damn-server-lab"
-	labelUser     = "server-lab.damn.academy/user"
+	labelOwner    = "server-lab.damn.academy/owner"
+	annUserID     = "server-lab.damn.academy/user-id"
+	annUserName   = "server-lab.damn.academy/user-name"
 	labelMachine  = "server-lab.damn.academy/machine"
 	annKey        = "server-lab.damn.academy/key"
 	annTemplate   = "server-lab.damn.academy/template"
@@ -92,9 +94,15 @@ func slug(s string, max int) string {
 }
 
 // spaceID is the namespace of a learner's space for a key.
-func (s *Server) spaceID(user, key string) string {
-	h := sha256.Sum256([]byte(user + "\x00" + key))
-	return fmt.Sprintf("%s-%s-%s", s.cfg.Prefix, slug(user, 20), hex.EncodeToString(h[:])[:8])
+func (s *Server) spaceID(user Identity, key string) string {
+	h := sha256.Sum256([]byte(user.ID + "\x00" + key))
+	return fmt.Sprintf("%s-%s-%s", s.cfg.Prefix, slug(user.Name, 20), hex.EncodeToString(h[:])[:8])
+}
+
+// ownerLabel is a label value for a learner's identity, which may hold any characters.
+func ownerLabel(user Identity) string {
+	h := sha256.Sum256([]byte(user.ID))
+	return hex.EncodeToString(h[:])[:32]
 }
 
 // validate checks a request against the templates this lab offers.
@@ -155,12 +163,12 @@ type podList struct {
 }
 
 // ensure creates the space (or finds it) and returns its namespace.
-func (s *Server) ensure(ctx context.Context, user string, r SpaceRequest) (string, error) {
+func (s *Server) ensure(ctx context.Context, user Identity, r SpaceRequest) (string, error) {
 	id := s.spaceID(user, r.Key)
 	var ns namespace
 	err := s.kube.Do(ctx, http.MethodGet, "/api/v1/namespaces/"+id, nil, &ns)
 	if err == nil {
-		if ns.Metadata.Annotations["server-lab.damn.academy/user-name"] != user {
+		if ns.Metadata.Annotations[annUserID] != user.ID {
 			return "", fmt.Errorf("space %s belongs to someone else", id)
 		}
 		if ns.Metadata.Deletion != nil {
@@ -181,24 +189,51 @@ func (s *Server) ensure(ctx context.Context, user string, r SpaceRequest) (strin
 		"apiVersion": "v1", "kind": "Namespace",
 		"metadata": map[string]any{
 			"name":        id,
-			"labels":      map[string]string{labelManaged: managedBy, labelUser: slug(user, 63)},
-			"annotations": map[string]string{annKey: r.Key, annTemplate: r.Template, annLastActive: now, "server-lab.damn.academy/user-name": user},
+			"labels":      map[string]string{labelManaged: managedBy, labelOwner: ownerLabel(user)},
+			"annotations": map[string]string{annKey: r.Key, annTemplate: r.Template, annLastActive: now, annUserID: user.ID, annUserName: user.Name},
 		},
 	})
 	if err != nil {
 		return "", err
 	}
+	// The controller may act inside a space only through this binding: its
+	// ClusterRole gives it no pods, exec or services anywhere else.
+	err = s.kube.Create(ctx, "/apis/rbac.authorization.k8s.io/v1/namespaces/"+id+"/rolebindings", map[string]any{
+		"apiVersion": "rbac.authorization.k8s.io/v1", "kind": "RoleBinding",
+		"metadata": map[string]any{"name": "server-lab"},
+		"roleRef":  map[string]string{"apiGroup": "rbac.authorization.k8s.io", "kind": "ClusterRole", "name": s.cfg.SpaceRole},
+		"subjects": []map[string]string{{"kind": "ServiceAccount", "name": s.cfg.ServiceAccount, "namespace": s.cfg.Namespace}},
+	})
+	if err != nil {
+		return "", fmt.Errorf("bind the space role: %w", err)
+	}
 	for _, o := range s.spaceObjects(id, r) {
-		if err := s.kube.Create(ctx, o.path, o.obj); err != nil {
+		if err := s.createBound(ctx, o); err != nil {
 			return "", fmt.Errorf("create %s: %w", o.path, err)
 		}
 	}
 	return id, nil
 }
 
-func (s *Server) countSpaces(ctx context.Context, user string) (int, error) {
+// createBound creates an object in a new space, waiting for the API server's
+// authorizer to see the space's RoleBinding (it does within a second or two).
+func (s *Server) createBound(ctx context.Context, o object) error {
+	for i := 0; ; i++ {
+		err := s.kube.Create(ctx, o.path, o.obj)
+		if !IsForbidden(err) || i == 20 {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(250 * time.Millisecond):
+		}
+	}
+}
+
+func (s *Server) countSpaces(ctx context.Context, user Identity) (int, error) {
 	var l struct{ Items []namespace }
-	sel := labelManaged + "=" + managedBy + "," + labelUser + "=" + slug(user, 63)
+	sel := labelManaged + "=" + managedBy + "," + labelOwner + "=" + ownerLabel(user)
 	if err := s.kube.Do(ctx, http.MethodGet, "/api/v1/namespaces?labelSelector="+urlq(sel), nil, &l); err != nil {
 		return 0, err
 	}
@@ -221,7 +256,7 @@ func (s *Server) spaceObjects(ns string, r SpaceRequest) []object {
 	// because a quota whose usage is not counted yet makes the API refuse pods.
 	objs := []object{{"/apis/networking.k8s.io/v1/namespaces/" + ns + "/networkpolicies", spacePolicy()}}
 	for _, m := range r.Machines {
-		pod := s.linuxPod(m.Name, r.Template == "kuberoot")
+		pod := s.linuxPod(m.Name)
 		if m.Name == kuberootVM {
 			pod = s.kuberootPod()
 		}
@@ -267,14 +302,9 @@ func (s *Server) podMeta(name string) map[string]any {
 	return map[string]any{"name": name, "labels": map[string]string{labelMachine: name, labelManaged: managedBy}}
 }
 
-// linuxPod is a machine of the linux template: Alpine with the lab-node
-// package set and OpenRC as PID 1, as the machines in the browser.
-func (s *Server) linuxPod(name string, kubectl bool) map[string]any {
-	pkgs := s.cfg.Packages
-	env := []map[string]string{{"name": "DT_PACKAGES", "value": pkgs}, {"name": "DT_BOOT", "value": linuxBoot}}
-	if kubectl {
-		env = append(env, map[string]string{"name": "DT_KUBECTL", "value": s.cfg.KubectlURL})
-	}
+// linuxPod is a machine of the linux template: the lab-node image, Alpine
+// with the lesson packages and OpenRC as PID 1, as the machines in the browser.
+func (s *Server) linuxPod(name string) map[string]any {
 	spec := map[string]any{
 		"hostname":                      name,
 		"enableServiceLinks":            false,
@@ -284,10 +314,8 @@ func (s *Server) linuxPod(name string, kubectl bool) map[string]any {
 		"containers": []any{map[string]any{
 			"name":           container,
 			"image":          s.cfg.MachineImage,
-			"command":        []string{"/bin/sh", "-c", `eval "$DT_BOOT"`},
-			"env":            env,
 			"volumeMounts":   []any{map[string]any{"name": "run", "mountPath": "/run"}},
-			"readinessProbe": map[string]any{"exec": map[string]any{"command": []string{"test", "-e", "/etc/dt/ready"}}, "periodSeconds": 2},
+			"readinessProbe": map[string]any{"exec": map[string]any{"command": []string{"test", "-e", "/etc/dt/ready"}}, "periodSeconds": 1},
 			"resources":      s.cfg.LinuxResources,
 		}},
 	}
@@ -300,7 +328,7 @@ func (s *Server) linuxPod(name string, kubectl bool) map[string]any {
 	return map[string]any{"apiVersion": "v1", "kind": "Pod", "metadata": s.podMeta(name), "spec": spec}
 }
 
-// kuberootPod runs dtlab, which boots a real kuberoot node in QEMU with KVM
+// kuberootPod runs the kuberoot-host image: dtlab boots a real kuberoot node in QEMU with KVM
 // and publishes its API server on the pod's address.
 func (s *Server) kuberootPod() map[string]any {
 	spec := map[string]any{
@@ -312,8 +340,7 @@ func (s *Server) kuberootPod() map[string]any {
 		"containers": []any{map[string]any{
 			"name":           container,
 			"image":          s.cfg.KuberootImage,
-			"command":        []string{"/bin/bash", "-c", `eval "$DT_BOOT"`},
-			"env":            []map[string]string{{"name": "DT_BOOT", "value": kuberootBoot}, {"name": "DT_DTLAB", "value": s.cfg.DtlabURL}, {"name": "DT_KUBEROOT_ARGS", "value": s.cfg.KuberootArgs}},
+			"env":            []map[string]string{{"name": "DT_KUBEROOT_ARGS", "value": s.cfg.KuberootArgs}},
 			"volumeMounts":   []any{map[string]any{"name": "lab", "mountPath": "/lab"}},
 			"readinessProbe": map[string]any{"exec": map[string]any{"command": []string{"test", "-e", "/lab/ready"}}, "periodSeconds": 5},
 			"resources":      s.cfg.KuberootResources,
@@ -324,43 +351,6 @@ func (s *Server) kuberootPod() map[string]any {
 	}
 	return map[string]any{"apiVersion": "v1", "kind": "Pod", "metadata": s.podMeta(kuberootVM), "spec": spec}
 }
-
-// linuxBoot prepares an Alpine container as a lab machine and hands PID 1 to
-// OpenRC. The prompt carries the trainer's OSC 777 marker (web/src/engine/v86/protocol.ts).
-const linuxBoot = `set -e
-if [ -n "$DT_PACKAGES" ]; then
-  apk add --no-cache $DT_PACKAGES >/tmp/.dt-apk.log 2>&1 || { cat /tmp/.dt-apk.log; exit 1; }
-fi
-if [ -n "$DT_KUBECTL" ] && ! command -v kubectl >/dev/null; then
-  wget -qO /usr/local/bin/kubectl "$DT_KUBECTL" && chmod +x /usr/local/bin/kubectl
-fi
-printf '::sysinit:/sbin/openrc sysinit\n::wait:/sbin/openrc default\n::shutdown:/sbin/openrc shutdown\n' > /etc/inittab
-sed -i -e 's/^#\{0,1\}rc_sys=.*/rc_sys="docker"/' -e 's/^#\{0,1\}rc_controller_cgroups=.*/rc_controller_cgroups="NO"/' /etc/rc.conf
-mkdir -p /etc/dt
-cat > /etc/dt/bashrc <<'EOF'
-[ -r /etc/profile ] && . /etc/profile
-PS1='\[\e]777;dt;$?;$PWD\a\]\u@\h:\w\$ '
-EOF
-hostname > /etc/hostname 2>/dev/null || true
-echo '{"profile":"lab-node","engine":"server-lab"}' > /etc/dt/image
-touch /etc/dt/ready
-exec /sbin/init
-`
-
-// kuberootBoot installs QEMU and dtlab, starts the kuberoot VM and forwards
-// its API server to the pod's address; socat is the container's main process.
-const kuberootBoot = `set -e
-export DEBIAN_FRONTEND=noninteractive DTLAB_HOME=/lab
-if ! command -v qemu-system-x86_64 >/dev/null; then
-  apt-get update -qq && apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils ovmf socat curl ca-certificates >/tmp/apt.log 2>&1 || { cat /tmp/apt.log; exit 1; }
-fi
-[ -x /usr/local/bin/dtlab ] || { curl -fsSLo /usr/local/bin/dtlab "$DT_DTLAB"; chmod +x /usr/local/bin/dtlab; }
-mkdir -p /tmp/course && echo '<!doctype html>' > /tmp/course/index.html
-dtlab up --profile light --with kuberoot --course /tmp/course $DT_KUBEROOT_ARGS
-touch /lab/ready
-# dtlab publishes the API server on 127.0.0.1:6443 only; bind the pod's own address beside it.
-exec socat TCP-LISTEN:6443,bind="$(hostname -i | cut -d' ' -f1)",fork,reuseaddr TCP:127.0.0.1:6443
-`
 
 // status reads a space's machines.
 func (s *Server) status(ctx context.Context, id string) (*Space, error) {

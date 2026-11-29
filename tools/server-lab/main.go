@@ -29,17 +29,25 @@ type Config struct {
 	Origins           []string
 	InvitesFile       string
 	OIDCIssuer        string
+	OIDCInternalURL   string
+	OIDCClientID      string
+	OIDCClientSecret  string
+	OIDCScopes        string
+	OIDCClaim         string
+	PublicURL         string
+	SessionKey        string
+	SessionTTL        time.Duration
+	SpaceRole         string
+	ServiceAccount    string
+	Namespace         string
 	Prefix            string
 	Idle              time.Duration
 	MaxSpaces         int
 	MaxMachines       int
 	MachineImage      string
-	Packages          string
-	KubectlURL        string
 	UserNamespaces    bool
 	Kuberoot          bool
 	KuberootImage     string
-	DtlabURL          string
 	KuberootArgs      string
 	LinuxResources    map[string]any
 	KuberootResources map[string]any
@@ -72,6 +80,10 @@ func loadConfig() Config {
 	if err != nil {
 		log.Fatalf("SL_IDLE: %v", err)
 	}
+	sessionTTL, err := time.ParseDuration(env("SL_SESSION_TTL", "12h"))
+	if err != nil {
+		log.Fatalf("SL_SESSION_TTL: %v", err)
+	}
 	atoi := func(k, def string) int {
 		n, err := strconv.Atoi(env(k, def))
 		if err != nil {
@@ -86,22 +98,30 @@ func loadConfig() Config {
 		}
 	}
 	return Config{
-		Listen:         env("SL_LISTEN", ":8080"),
-		Origins:        origins,
-		InvitesFile:    env("SL_INVITES_FILE", "/etc/server-lab/invites/invites"),
-		OIDCIssuer:     os.Getenv("SL_OIDC_ISSUER"),
-		Prefix:         env("SL_PREFIX", "dsl"),
-		Idle:           idle,
-		MaxSpaces:      atoi("SL_MAX_SPACES", "3"),
-		MaxMachines:    atoi("SL_MAX_MACHINES", "4"),
-		MachineImage:   env("SL_MACHINE_IMAGE", "alpine:3.24"),
-		Packages:       os.Getenv("SL_MACHINE_PACKAGES"),
-		KubectlURL:     env("SL_KUBECTL_URL", "https://dl.k8s.io/release/v1.37.3/bin/linux/amd64/kubectl"),
-		UserNamespaces: env("SL_USER_NAMESPACES", "false") == "true",
-		Kuberoot:       env("SL_KUBEROOT", "false") == "true",
-		KuberootImage:  env("SL_KUBEROOT_IMAGE", "debian:bookworm"),
-		DtlabURL:       env("SL_DTLAB_URL", "https://github.com/damn-academy/devops-trainer/releases/download/dtlab-v0.2.1/dtlab-linux-amd64"),
-		KuberootArgs:   os.Getenv("SL_KUBEROOT_ARGS"),
+		Listen:           env("SL_LISTEN", ":8080"),
+		Origins:          origins,
+		InvitesFile:      env("SL_INVITES_FILE", "/etc/server-lab/invites/invites"),
+		OIDCIssuer:       os.Getenv("SL_OIDC_ISSUER"),
+		OIDCInternalURL:  os.Getenv("SL_OIDC_INTERNAL_URL"),
+		OIDCClientID:     os.Getenv("SL_OIDC_CLIENT_ID"),
+		OIDCClientSecret: os.Getenv("SL_OIDC_CLIENT_SECRET"),
+		OIDCScopes:       env("SL_OIDC_SCOPES", "openid profile email"),
+		OIDCClaim:        env("SL_OIDC_NAME_CLAIM", "preferred_username"),
+		PublicURL:        os.Getenv("SL_PUBLIC_URL"),
+		SessionKey:       os.Getenv("SL_SESSION_KEY"),
+		SessionTTL:       sessionTTL,
+		SpaceRole:        env("SL_SPACE_ROLE", "server-lab-space"),
+		ServiceAccount:   env("SL_SERVICE_ACCOUNT", "server-lab"),
+		Namespace:        ownNamespace(),
+		Prefix:           env("SL_PREFIX", "dsl"),
+		Idle:             idle,
+		MaxSpaces:        atoi("SL_MAX_SPACES", "3"),
+		MaxMachines:      atoi("SL_MAX_MACHINES", "4"),
+		MachineImage:     env("SL_MACHINE_IMAGE", "ghcr.io/damn-academy/lab-node:0.1.0"),
+		UserNamespaces:   env("SL_USER_NAMESPACES", "false") == "true",
+		Kuberoot:         env("SL_KUBEROOT", "false") == "true",
+		KuberootImage:    env("SL_KUBEROOT_IMAGE", "ghcr.io/damn-academy/kuberoot-host:0.1.0"),
+		KuberootArgs:     os.Getenv("SL_KUBEROOT_ARGS"),
 		LinuxResources: jsonEnv("SL_LINUX_RESOURCES", map[string]any{
 			"requests": map[string]string{"cpu": "50m", "memory": "64Mi"},
 			"limits":   map[string]string{"cpu": "1", "memory": "512Mi"},
@@ -116,11 +136,23 @@ func loadConfig() Config {
 	}
 }
 
+// ownNamespace is the lab's own namespace, where its ServiceAccount lives.
+func ownNamespace() string {
+	if v := os.Getenv("SL_NAMESPACE"); v != "" {
+		return v
+	}
+	b, err := os.ReadFile(saDir + "/namespace")
+	if err != nil {
+		return "default"
+	}
+	return strings.TrimSpace(string(b))
+}
+
 // Server is the lab's API and gateway.
 type Server struct {
 	cfg  Config
 	kube *Kube
-	auth Authenticator
+	auth *Auth
 
 	mu      sync.Mutex
 	touched map[string]time.Time
@@ -144,7 +176,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	auth, err := NewAuthenticator(cfg)
+	auth, err := NewAuth(cfg)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -181,6 +213,10 @@ func main() {
 func (s *Server) routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok\n")) })
+	if s.auth.oidc != nil {
+		mux.HandleFunc("GET /auth/login", s.login)
+		mux.HandleFunc("GET /auth/callback", s.callback)
+	}
 	mux.HandleFunc("GET /api/v1/whoami", s.authed(s.whoami))
 	mux.HandleFunc("GET /api/v1/spaces", s.authed(s.listSpaces))
 	mux.HandleFunc("POST /api/v1/spaces", s.authed(s.createSpace))
@@ -236,7 +272,7 @@ func (s *Server) authed(h http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-func userOf(r *http.Request) string { return r.Context().Value(ctxKey{}).(string) }
+func userOf(r *http.Request) Identity { return r.Context().Value(ctxKey{}).(Identity) }
 
 // owned checks that the space belongs to the learner.
 func (s *Server) owned(h http.HandlerFunc) http.HandlerFunc {
@@ -251,7 +287,7 @@ func (s *Server) owned(h http.HandlerFunc) http.HandlerFunc {
 			}
 			return
 		}
-		if ns.Metadata.Labels[labelManaged] != managedBy || ns.Metadata.Annotations["server-lab.damn.academy/user-name"] != userOf(r) {
+		if ns.Metadata.Labels[labelManaged] != managedBy || ns.Metadata.Annotations[annUserID] != userOf(r).ID {
 			writeErr(w, http.StatusNotFound, errors.New("no such space"))
 			return
 		}
@@ -275,19 +311,19 @@ func (s *Server) whoami(w http.ResponseWriter, r *http.Request) {
 	if s.cfg.Kuberoot {
 		tpl = append(tpl, "kuberoot")
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"user": userOf(r), "templates": tpl, "idleMinutes": int(s.cfg.Idle.Minutes())})
+	writeJSON(w, http.StatusOK, map[string]any{"user": userOf(r).Name, "templates": tpl, "idleMinutes": int(s.cfg.Idle.Minutes())})
 }
 
 func (s *Server) listSpaces(w http.ResponseWriter, r *http.Request) {
 	var l struct{ Items []namespace }
-	sel := labelManaged + "=" + managedBy + "," + labelUser + "=" + slug(userOf(r), 63)
+	sel := labelManaged + "=" + managedBy + "," + labelOwner + "=" + ownerLabel(userOf(r))
 	if err := s.kube.Do(r.Context(), http.MethodGet, "/api/v1/namespaces?labelSelector="+urlq(sel), nil, &l); err != nil {
 		writeErr(w, http.StatusBadGateway, err)
 		return
 	}
 	out := []map[string]string{}
 	for _, ns := range l.Items {
-		if ns.Metadata.Annotations["server-lab.damn.academy/user-name"] == userOf(r) {
+		if ns.Metadata.Annotations[annUserID] == userOf(r).ID {
 			out = append(out, map[string]string{"id": ns.Metadata.Name, "key": ns.Metadata.Annotations[annKey], "template": ns.Metadata.Annotations[annTemplate]})
 		}
 	}
@@ -309,7 +345,7 @@ func (s *Server) createSpace(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusConflict, err)
 		return
 	}
-	s.log("space %s for %s (%s, %s)", id, userOf(r), req.Template, req.Key)
+	s.log("space %s for %s (%s, %s)", id, userOf(r).Name, req.Template, req.Key)
 	sp, err := s.status(r.Context(), id)
 	if err != nil {
 		writeErr(w, http.StatusBadGateway, err)
@@ -333,7 +369,7 @@ func (s *Server) deleteSpace(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadGateway, err)
 		return
 	}
-	s.log("space %s removed by %s", id, userOf(r))
+	s.log("space %s removed by %s", id, userOf(r).Name)
 	writeJSON(w, http.StatusOK, map[string]string{"removed": id})
 }
 

@@ -139,6 +139,12 @@ func IsConflict(err error) bool {
 	return errors.As(err, &e) && e.Code == http.StatusConflict
 }
 
+// IsForbidden reports an RBAC refusal.
+func IsForbidden(err error) bool {
+	var e *APIError
+	return errors.As(err, &e) && e.Code == http.StatusForbidden
+}
+
 // Create posts an object, treating "already exists" as success.
 func (k *Kube) Create(ctx context.Context, path string, obj any) error {
 	err := k.Do(ctx, http.MethodPost, path, obj, nil)

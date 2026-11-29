@@ -1,0 +1,5 @@
+# The learner's shell in a server-lab terminal. The prompt carries the
+# trainer's invisible OSC 777 marker (web/src/engine/v86/protocol.ts): the
+# page learns from it where each command ends, its exit code and directory.
+[ -r /etc/profile ] && . /etc/profile
+PS1='\[\e]777;dt;$?;$PWD\a\]\u@\h:\w\$ '
