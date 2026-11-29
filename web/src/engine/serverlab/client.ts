@@ -8,6 +8,8 @@
 // runs root commands; the page collects facts with the same scripts it sends
 // into v86 and judges them with the same code.
 
+import { wireSpec, type LabSpec } from '../../core/lab-spec';
+
 export interface ServerLabConfig {
   /** The lab's API, e.g. https://lab.example.com (no trailing slash). */
   url: string;
@@ -28,7 +30,7 @@ export interface SpaceMachine {
 export interface Space {
   id: string;
   key: string;
-  template: 'linux' | 'kuberoot';
+  provider: 'kubernetes' | 'byo';
   ready: boolean;
   machines: SpaceMachine[];
   idleEnds?: string;
@@ -107,13 +109,17 @@ export class ServerLab {
     return body;
   }
 
-  whoami(): Promise<{ user: string; templates: string[]; idleMinutes: number }> {
+  whoami(): Promise<{ user: string; providers: ('kubernetes' | 'byo')[]; idleMinutes: number }> {
     return this.call('/api/v1/whoami');
   }
 
-  /** Creates the space for this key, or returns the one that exists. */
-  space(key: string, template: Space['template'], machines: string[]): Promise<Space> {
-    return this.call('/api/v1/spaces', { method: 'POST', body: JSON.stringify({ key, template, machines: machines.map((name) => ({ name })) }) });
+  /**
+   * Creates the space for a lab spec under this key, or returns the one that
+   * exists. `provider` picks the lab's backend (its Kubernetes or the
+   * company's own servers) when it has both.
+   */
+  space(key: string, spec: LabSpec, provider?: 'kubernetes' | 'byo'): Promise<Space> {
+    return this.call('/api/v1/spaces', { method: 'POST', body: JSON.stringify({ key, spec: wireSpec(spec), provider }) });
   }
 
   get(id: string): Promise<Space> {

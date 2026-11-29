@@ -19,13 +19,16 @@ import type { Facts, Mounted, WidgetCtx } from '../../../core/types';
 import { formatMB, labDownloadBytes, loadLabManifest } from '../../../engine/v86/assets';
 import { shouldAutostart } from '../../../engine/v86/component';
 import type { ConsoleHandle } from '../../../engine/v86/console';
-import { labCapacity, type V86Lab } from '../../../engine/v86/lab';
-import type { V86Machine } from '../../../engine/v86/machine';
+import { labCapacity } from '../../../engine/v86/lab';
+import { browserProvider } from '../../../engine/lab/browser';
+import type { LabProvider, LabSession, StartProgress } from '../../../engine/lab/provider';
+import { serverProvider } from '../../../engine/serverlab/provider';
+import { signInServerLab } from '../../../engine/serverlab/signin';
 import '../../../engine/v86/v86.css';
 import './reallab.css';
-import { goalFacts, goalMachine, goalPredicates, labMemoryMB, labScore, probeOnly, type JudgedMachine, type LabGoal, type RealLabProps } from './spec';
+import { goalFacts, goalMachine, goalPredicates, labMemoryMB, labScore, labSpecOf, probeOnly, type LabGoal, type RealLabProps } from './spec';
 import { serverLabConfig } from '../../../engine/serverlab/client';
-import { serverOffer, startServerLab } from './server';
+import { serverKinds, serverOffer } from './server';
 
 const T = {
   env: bi('Настоящий Alpine Linux в этой вкладке', 'Real Alpine Linux in this tab'),
@@ -46,6 +49,13 @@ const T = {
   cold: bi('первая загрузка заняла {s} с', 'the first boot took {s} s'),
   restored: bi('запуск из снимка занял {s} с', 'starting from a snapshot took {s} s'),
   error: bi('Машины не запустились', 'The machines did not start'),
+  creating: bi('Сервер готовит машины: {list}', 'The server is preparing the machines: {list}'),
+  setupStep: bi('Машина {m} выполняет команды подготовки ({n}).', '{m} is running its setup commands ({n}).'),
+  timeout: bi('Машины не запустились вовремя. Перезагрузите страницу и повторите запуск.', 'The machines did not start in time. Reload the page and try again.'),
+  envServer: bi('Настоящий Alpine Linux на сервере компании', 'Real Alpine Linux on the company’s server'),
+  envByo: bi('Настоящий Linux на серверах компании', 'Real Linux on the company’s own servers'),
+  close: bi('Закрыть пространство', 'Close the space'),
+  closed: bi('Пространство удалено вместе с машинами.', 'The space and its machines are removed.'),
   goals: bi('Цели упражнения', 'Goals of the exercise'),
   on: bi('на машине {m}', 'on machine {m}'),
   hint: bi('Подсказка', 'Hint'),
@@ -67,8 +77,6 @@ const T = {
   critical: bi('обязательная цель', 'required goal'),
 };
 
-const sec = (ms: number) => (ms / 1000).toFixed(1).replace('.', t(bi(',', '.')));
-
 export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): Mounted {
   const props = raw as RealLabProps;
   const exam = props.mode === 'exam';
@@ -79,13 +87,10 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
   const consoles = new Map<string, ConsoleHandle>();
   const boxes = new Map<string, HTMLElement>();
   const tabs = new Map<string, HTMLElement>();
-  const startSnaps = new Map<string, Awaited<ReturnType<V86Machine['snapshot']>>>();
   const startFacts = new Map<string, Facts>();
-  let lab: V86Lab | null = null;
-  /** The machines goals are judged on: the tab's v86 lab or a space on the company's server. */
-  let judged: ((name: string) => JudgedMachine) | null = null;
-  let persist = (): void => void lab?.persist();
-  let onServer = false;
+  /** The running lab, on whichever provider (design/13-lab-contract.md). */
+  let session: LabSession | null = null;
+  const spec = labSpecOf(props, key);
   let ready = false;
   let disposed = false;
   let finished = false;
@@ -180,10 +185,10 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
     }
   };
 
-  const factsOf = (name: string, pending: LabGoal[]) => goalFacts(props, name, judged!(name), pending);
+  const factsOf = (name: string, pending: LabGoal[]) => goalFacts(props, name, session!.machine(name), pending);
 
   const check = async () => {
-    if (!judged || !ready || finished) return;
+    if (!session || !ready || finished) return;
     if (checking) return void (again = true);
     checking = true;
     try {
@@ -212,7 +217,7 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
       if (say) checkLine.append(h('p.lab-fail', {}, h('span.st-icon.warn', { 'aria-hidden': 'true' }, '!'), h('span', {}, ...renderInline(say))));
       if (changed) {
         renderGoals();
-        persist();
+        void session?.persist();
         if (passed.size === tasks.length && !exam) {
           checkLine.append(h('p.lab-ok', {}, h('span.st-icon.ok', { 'aria-hidden': 'true' }, '✓'), t(T.allDone)));
           ctx?.complete();
@@ -257,85 +262,63 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
     tick();
   }
 
-  const start = async () => {
+  /** Starts the lab on a provider (the tab, the company's Kubernetes, its servers): one path for all. */
+  const start = async (provider: LabProvider, envLabel: string) => {
     clear(status);
-    status.append(h('p.v86-phase', {}, h('span.v86-spinner', { 'aria-hidden': 'true' }), h('span', {}, t(fmt(T.booting, { name: props.machines[0].name })))));
-    const [{ V86Lab }, { mountConsole }] = await Promise.all([import('../../../engine/v86/lab'), import('../../../engine/v86/console')]);
-    if (disposed) return;
-    const l = new V86Lab({
-      nodes: props.machines.map((m, i) => ({
-        name: m.name,
-        profile: m.profile ?? 'lab-node',
-        ip: m.ip ?? `10.0.0.${11 + i}/24`,
-        memoryMB: m.memoryMB,
-        disks: m.disks,
-        stateKey: exam ? undefined : `lab-${key}-${m.name}`,
-      })),
-    });
-    lab = l;
-    judged = (name) => l.machine(name);
-    // Attach a console as soon as each machine exists, so its kernel log shows while it boots.
-    const attach = async (name: string) => {
-      if (consoles.has(name) || !l.nodes.has(name)) return;
-      const m = l.machine(name);
-      consoles.set(name, null as unknown as ConsoleHandle);
-      m.watchPredicates(tasks.filter((g) => goalMachine(props, g) === name).flatMap(goalPredicates));
-      for (const g of tasks) if (goalMachine(props, g) === name) m.watchPaths((props.watch?.[g.id] ?? []).filter((w) => w.startsWith('/')));
-      m.on((ev) => {
-        if (ev.t === 'cmd.done' || ev.t === 'machine.reboot') schedule(ev.t === 'machine.reboot' ? 3000 : exam ? 1500 : 250);
-      });
-      m.onOutput((text) => {
-        if (/login:\s*$/.test(text) && m.bootFrom === 'disk') schedule(500);
-      });
-      consoles.set(name, await mountConsole(boxes.get(name)!, m, { rows: props.rows ?? 18, inputReady: () => ready }));
+    const say = (text: string) => {
+      clear(status);
+      status.append(h('p.v86-phase', {}, h('span.v86-spinner', { 'aria-hidden': 'true' }), h('span', {}, text)));
     };
-    const poll = window.setInterval(() => props.machines.forEach((m) => void attach(m.name)), 80);
+    say(t(fmt(T.booting, { name: props.machines[0].name })));
+    const onProgress = (p: StartProgress) => {
+      if (p.phase === 'boot' && p.machine) say(t(fmt(T.booting, { name: p.machine })));
+      else if (p.phase === 'create') say(t(fmt(T.creating, { list: p.detail ?? props.machines.map((m) => m.name).join(', ') })));
+      else if (p.phase === 'setup' && p.machine) say(t(fmt(T.setupStep, { m: p.machine, n: p.detail ?? '' })));
+    };
+    const limit = provider.id === 'browser' ? 180_000 : 600_000;
     try {
-      const boots = await deadline(l.start((name) => {
-        void attach(name);
-        const next = props.machines[props.machines.findIndex((m) => m.name === name) + 1];
-        if (next) {
+      const s = await deadline(provider.start(spec, { key, fresh: exam, progress: onProgress }), limit, t(T.timeout));
+      if (disposed) return s.dispose();
+      session = s;
+      say(t(T.setup));
+      for (const m of props.machines) {
+        const lm = s.machine(m.name);
+        lm.watchPredicates(tasks.filter((g) => goalMachine(props, g) === m.name).flatMap(goalPredicates));
+        for (const g of tasks) if (goalMachine(props, g) === m.name) lm.watchPaths((props.watch?.[g.id] ?? []).filter((w) => w.startsWith('/')));
+        lm.on((ev) => {
+          if (ev.t === 'cmd.done' || ev.t === 'machine.reboot') schedule(ev.t === 'machine.reboot' ? 3000 : exam ? 1500 : 250);
+        });
+        lm.onOutput?.((text) => {
+          if (/login:\s*$/.test(text) && lm.bootFrom === 'disk') schedule(500);
+        });
+        if (lm.bootFrom === 'image') startFacts.set(m.name, await lm.facts());
+        consoles.set(m.name, await lm.mountTerminal(boxes.get(m.name)!, { rows: props.rows ?? 18, inputReady: () => ready }));
+      }
+      clear(status);
+      envText.textContent = envLabel;
+      const addr = s.addresses();
+      status.append(h('p.small.muted', {}, t(fmt(T.ready, { list: props.machines.map((m) => `${m.name} ${addr[m.name] ?? ''}`.trim()).join(', ') }))));
+      if (provider.id !== 'browser') {
+        const closeBtn = h('button.btn.ghost.small', { type: 'button' }, icon('close'), t(T.close));
+        closeBtn.addEventListener('click', async () => {
+          closeBtn.setAttribute('disabled', '');
+          await s.destroy().catch(() => undefined);
+          for (const c of consoles.values()) c?.dispose();
+          ready = false;
           clear(status);
-          status.append(h('p.v86-phase', {}, h('span.v86-spinner', { 'aria-hidden': 'true' }), h('span', {}, t(fmt(T.booting, { name: next.name })))));
-        }
-      }), 180_000, t(bi('Машины не загрузились за три минуты. Перезагрузите страницу и повторите запуск.', 'The machines did not boot within three minutes. Reload the page and try again.')));
-      window.clearInterval(poll);
-      await Promise.all(props.machines.map((m) => attach(m.name)));
-      if (disposed) return l.dispose();
-      clear(status);
-      status.append(h('p.v86-phase', {}, h('span.v86-spinner', { 'aria-hidden': 'true' }), h('span', {}, t(T.setup))));
-      status.append(h('p', {}, t(bi('Терминалы начнут принимать команды, когда подготовка всех машин завершится.', 'Terminals will accept commands once all machines are prepared.'))));
-      await Promise.all(props.machines.map(async m => {
-        const progress = h('p', { 'data-machine': m.name });
-        status.append(progress);
-        const mm = l.machine(m.name);
-        const bounded = <T>(operation: Promise<T>) => deadline(operation, 90_000, t(bi(`Подготовка машины ${m.name} заняла больше 90 секунд. Перезагрузите страницу и повторите запуск.`, `Preparing ${m.name} exceeded 90 seconds. Reload and try again.`)));
-        if (!mm.resumed) for (const [i, cmd] of (m.setup ?? []).entries()) {
-          progress.textContent = t(bi(`Машина ${m.name} выполняет команду подготовки ${i + 1} из ${m.setup!.length}.`, `${m.name} is running setup command ${i + 1} of ${m.setup!.length}.`));
-          await bounded(l.exec(m.name, cmd));
-        }
-        if (mm.bootFrom === 'image') {
-          progress.textContent = t(bi(`Для машины ${m.name} сохраняется начальное состояние.`, `Saving the initial state of ${m.name}.`));
-          startSnaps.set(m.name, await bounded(mm.snapshot()));
-          startFacts.set(m.name, await bounded(mm.facts()));
-        }
-        progress.textContent = t(bi(`Машина ${m.name} готова к работе.`, `${m.name} is ready.`));
-      }));
-      const first = boots[props.machines[0].name];
-      clear(status);
-      bootLine.textContent = first ? ` · ${t(fmt(first.kind === 'cold' ? T.cold : T.restored, { s: sec(first.ms) }))}` : '';
-      status.append(h('p.small.muted', {}, t(fmt(T.ready, { list: props.machines.map((m) => `${m.name} ${m.ip ?? `10.0.0.${11 + props.machines.indexOf(m)}`}`.replace(/\/\d+$/, '')).join(', ') }))));
+          status.append(prose(T.closed, 'small muted'));
+        });
+        status.append(closeBtn);
+      }
       ready = true;
       resetBtn.removeAttribute('disabled');
       checkBtn.removeAttribute('disabled');
       finishBtn.removeAttribute('disabled');
-      ctx?.record({ kind: 'x.v86.lab', machines: props.machines.length, boot: first?.kind, ms: first?.ms });
+      ctx?.record({ kind: 'x.lab.start', provider: provider.id, machines: props.machines.length });
       consoles.get(active)?.focus();
       schedule(0);
     } catch (e) {
       ready = false;
-      l.dispose();
-      window.clearInterval(poll);
       clear(status);
       status.append(h('p.v86-phase', { 'data-phase': 'error' }, h('span.st-icon.err', { 'aria-hidden': 'true' }, '⨯'), h('span', {}, t(T.error))), h('p.small.err', {}, (e as Error).message));
     }
@@ -343,47 +326,13 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
 
   checkBtn.addEventListener('click', () => schedule(0));
   resetBtn.addEventListener('click', async () => {
-    if (onServer) return void toast(t(bi('Машины на сервере не сбрасываются: закройте пространство кнопкой «Закрыть пространство» и запустите его заново.', 'Server machines cannot be reset: close the space with “Close the space” and start it again.')));
-    if (!lab) return;
+    if (!session) return;
     resetBtn.setAttribute('disabled', '');
-    for (const m of props.machines) {
-      const mm = lab.machine(m.name);
-      const snap = startSnaps.get(m.name);
-      if (mm.bootFrom === 'disk' || !snap) toast(t(fmt(T.resetDisk, { m: m.name })));
-      else await mm.restore(snap);
-    }
-    void lab.persist();
+    const why = await session.reset();
     resetBtn.removeAttribute('disabled');
-    toast(t(T.resetDone));
+    if (typeof why === 'string') toast(props.machines.some((m) => m.name === why) ? t(fmt(T.resetDisk, { m: why })) : why);
+    else toast(t(T.resetDone));
   });
-
-  const runOnServer = async () => {
-    onServer = true;
-    const r = await startServerLab({
-      props,
-      key,
-      exam,
-      status,
-      boxes,
-      consoles,
-      startFacts,
-      inputReady: () => ready,
-      isDisposed: () => disposed,
-      onCommand: (ms) => schedule(ms),
-    });
-    if (!r) return;
-    judged = r.judged;
-    persist = () => {};
-    envText.textContent = t(bi('Настоящий Alpine Linux на сервере компании', 'Real Alpine Linux on the company’s server'));
-    bootLine.textContent = '';
-    ready = true;
-    resetBtn.removeAttribute('disabled');
-    checkBtn.removeAttribute('disabled');
-    finishBtn.removeAttribute('disabled');
-    ctx?.record({ kind: 'x.serverlab.lab', machines: props.machines.length });
-    consoles.get(active)?.focus();
-    schedule(0);
-  };
 
   const offer = async () => {
     const manifest = await loadLabManifest();
@@ -393,10 +342,16 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
     const server = await serverLabConfig();
     if (disposed) return;
     if (server) {
-      card.append(serverOffer(server, () => {
-        card.remove();
-        void runOnServer();
-      }));
+      const signIn = () => signInServerLab(status);
+      for (const kind of await serverKinds()) {
+        const provider = serverProvider(kind, signIn);
+        const why = await provider.supports(spec);
+        if (why !== true) continue;
+        card.append(serverOffer(server, kind, () => {
+          card.remove();
+          void start(provider, t(kind === 'byo' ? T.envByo : T.envServer));
+        }));
+      }
     }
     if (!manifest) card.append(prose(T.missing, 'muted small'));
     else {
@@ -405,12 +360,12 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
       const btn = h('button.btn.primary', { type: 'button' }, icon('play'), t(T.start));
       btn.addEventListener('click', () => {
         card.remove();
-        void start();
+        void start(browserProvider, t(T.env));
       });
       card.append(h('div.v86-offer-row', {}, btn, h('span.small.muted', {}, t(fmt(T.cost, { mb, ram: labMemoryMB(props) })))));
       const cap = labCapacity((navigator as Navigator & { deviceMemory?: number }).deviceMemory);
       if (cap < props.machines.length) card.append(prose(fmt(T.tight, { n: props.machines.length, cap }), 'small muted'));
-      else if (shouldAutostart(props.autostart) && !server) return void start();
+      else if (shouldAutostart(props.autostart) && !server) return void start(browserProvider, t(T.env));
     }
     box.append(card);
   };
@@ -423,8 +378,7 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
       disposed = true;
       clearTimeout(checkTimer);
       for (const c of consoles.values()) c?.dispose();
-      const l = lab;
-      if (l) void l.persist().finally(() => l.dispose());
+      session?.dispose();
     },
     describe: () => {
       const current = tasks.find((x) => !passed.has(x.id));

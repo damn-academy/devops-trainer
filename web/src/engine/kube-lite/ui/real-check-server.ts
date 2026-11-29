@@ -52,7 +52,7 @@ export function serverCheckSection(o: ServerCheckOptions): HTMLElement {
     try {
       const lab = await signInServerLab(status);
       say(t(L.wait) + '…');
-      const sp = await lab.space(o.key, 'kuberoot', []);
+      const sp = await lab.space(o.key, { id: `cluster.${o.track}`, machines: [], cluster: { flavour: 'kuberoot', nodes: 1, client: 'learner' } }, 'kubernetes');
       const t0 = Date.now();
       const ready = await lab.ready(sp.id, (s) => say(t(L.wait) + s.machines.map((m) => `${m.name} ${m.ready ? '✓' : '…'}`).join(', ') + ` · ${Math.round((Date.now() - t0) / 1000)} s`));
       const learner = new ServerMachine(lab, ready.id, 'learner');

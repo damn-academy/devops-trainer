@@ -1,109 +1,34 @@
-// `linux.lab` on the company's server (design/12-server-lab.md): the same
-// machines, goals and probes, but each machine is a pod of the learner's
-// space in the company's Kubernetes, reached through the server lab's
-// gateway. The widget judges them with the same code as the tab's machines.
+// The run choices on the company's servers for `linux.lab`
+// (design/13-lab-contract.md): one button per backend the server lab offers
+// (its Kubernetes, the company's own registered servers). Starting goes
+// through the same provider interface as the tab's machines.
 
-import { clear, h, icon, toast } from '../../../core/dom';
-import { bi, fmt, t } from '../../../core/i18n';
+import { h, icon } from '../../../core/dom';
+import { bi, t } from '../../../core/i18n';
 import { prose } from '../../../app/common';
-import type { Facts } from '../../../core/types';
-import type { ConsoleHandle } from '../../../engine/v86/console';
-import type { ServerLabConfig } from '../../../engine/serverlab/client';
-import { signInServerLab } from '../../../engine/serverlab/signin';
-import { mountServerConsole } from '../../../engine/serverlab/console';
-import { ServerMachine } from '../../../engine/serverlab/machine';
-import { goalMachine, goalPredicates, type JudgedMachine, type RealLabProps } from './spec';
+import { connectServerLab, serverLabConfig, type ServerLabConfig } from '../../../engine/serverlab/client';
 
 const T = {
   what: bi(
-    'Машины можно запустить и на сервере компании: тогда каждая из них работает в отдельном контейнере вашего учебного пространства, браузер не тратит на них память, а пространство само удалится, если долго им не пользоваться.',
-    'The machines can also run on the company’s server: each one then runs in a container of your own learning space, the browser spends no memory on them, and the space removes itself after a long idle time.',
+    'Машины можно запустить и на серверах компании: тогда они работают в вашем учебном пространстве, браузер не тратит на них память, а пространство само удалится, если долго им не пользоваться.',
+    'The machines can also run on the company’s servers: they then run in your own learning space, the browser spends no memory on them, and the space removes itself after a long idle time.',
   ),
-  start: bi('Запустить на сервере компании', 'Run on the company’s server'),
-  creating: bi('Сервер готовит пространство: {list}', 'The server is preparing the space: {list}'),
-  setup: bi('Машина {m} выполняет команду подготовки {i} из {n}.', '{m} is running setup command {i} of {n}.'),
-  ready: bi('На сервере работают машины {list}. Они находят друг друга по именам.', 'The server runs the machines {list}. They find each other by name.'),
-  error: bi('Пространство на сервере не запустилось: ', 'The space on the server did not start: '),
-  close: bi('Закрыть пространство', 'Close the space'),
-  closed: bi('Пространство удалено вместе с машинами.', 'The space and its machines are removed.'),
+  kubernetes: bi('Запустить на сервере компании', 'Run on the company’s server'),
+  byo: bi('Запустить на серверах компании (свои машины)', 'Run on the company’s own machines'),
 };
 
+/** The backends the lab offers; without a sign-in yet, the one the lab names first. */
+export async function serverKinds(): Promise<('kubernetes' | 'byo')[]> {
+  if (!(await serverLabConfig())) return [];
+  const c = await connectServerLab();
+  if ('error' in c) return ['kubernetes'];
+  const me = await c.lab.whoami().catch(() => null);
+  return me?.providers?.length ? me.providers : ['kubernetes'];
+}
+
 /** The run choice for the offer card. */
-export function serverOffer(cfg: ServerLabConfig, start: () => void): HTMLElement {
-  const btn = h('button.btn.primary', { type: 'button' }, icon('play'), t(T.start));
+export function serverOffer(cfg: ServerLabConfig, kind: 'kubernetes' | 'byo', start: () => void): HTMLElement {
+  const btn = h('button.btn.primary', { type: 'button' }, icon('play'), t(kind === 'byo' ? T.byo : T.kubernetes));
   btn.addEventListener('click', start);
   return h('div.v86-offer-row.sl-offer', {}, prose(T.what, 'small'), btn, cfg.name ? h('span.small.muted', {}, cfg.name) : null);
-}
-
-export interface ServerStart {
-  props: RealLabProps;
-  key: string;
-  exam: boolean;
-  status: HTMLElement;
-  boxes: Map<string, HTMLElement>;
-  consoles: Map<string, ConsoleHandle>;
-  startFacts: Map<string, Facts>;
-  inputReady: () => boolean;
-  isDisposed: () => boolean;
-  onCommand: (ms: number) => void;
-}
-
-const marker = '/etc/dt/setup-done';
-
-/** Creates (or resumes) the learner's space, prepares the machines and mounts their terminals. */
-export async function startServerLab(o: ServerStart): Promise<{ judged: (name: string) => JudgedMachine } | null> {
-  const phase = (text: string) => {
-    clear(o.status);
-    o.status.append(h('p.v86-phase', {}, h('span.v86-spinner', { 'aria-hidden': 'true' }), h('span', {}, text)));
-  };
-  try {
-    const lab = await signInServerLab(o.status);
-    const names = o.props.machines.map((m) => m.name);
-    phase(t(fmt(T.creating, { list: names.join(', ') })));
-    const first = await lab.space(o.exam ? `${o.key}/exam-${Date.now()}` : o.key, 'linux', names);
-    const space = await lab.ready(first.id, (s) => phase(t(fmt(T.creating, { list: s.machines.map((m) => `${m.name} ${m.ready ? '✓' : '…'}`).join(', ') }))));
-    if (o.isDisposed()) return null;
-    const machines = new Map(names.map((n) => [n, new ServerMachine(lab, space.id, n)]));
-    for (const m of o.props.machines) {
-      const sm = machines.get(m.name)!;
-      sm.watchPredicates(o.props.tasks.filter((g) => goalMachine(o.props, g) === m.name).flatMap(goalPredicates));
-      for (const g of o.props.tasks) if (goalMachine(o.props, g) === m.name) sm.watchPaths((o.props.watch?.[g.id] ?? []).filter((w) => w.startsWith('/')));
-      sm.on((ev) => {
-        if (ev.t === 'cmd.done') o.onCommand(o.exam ? 1500 : 250);
-      });
-    }
-    // Setup runs once per space: a returning learner finds the machines as they left them.
-    await Promise.all(
-      o.props.machines.map(async (m) => {
-        const sm = machines.get(m.name)!;
-        const done = (await sm.exec(`test -e ${marker}`)).exit === 0;
-        if (!done) {
-          for (const [i, cmd] of (m.setup ?? []).entries()) {
-            phase(t(fmt(T.setup, { m: m.name, i: i + 1, n: m.setup!.length })));
-            await sm.exec(cmd);
-          }
-          await sm.exec(`touch ${marker}`);
-        }
-        o.startFacts.set(m.name, await sm.facts());
-      }),
-    );
-    for (const m of o.props.machines) o.consoles.set(m.name, await mountServerConsole(o.boxes.get(m.name)!, machines.get(m.name)!, { rows: o.props.rows ?? 18, inputReady: o.inputReady }));
-    clear(o.status);
-    const closeBtn = h('button.btn.ghost.small', { type: 'button' }, icon('close'), t(T.close));
-    closeBtn.addEventListener('click', async () => {
-      closeBtn.setAttribute('disabled', '');
-      await lab.remove(space.id).catch(() => undefined);
-      for (const c of o.consoles.values()) c?.dispose();
-      clear(o.status);
-      o.status.append(prose(T.closed, 'small muted'));
-      toast(t(T.closed));
-    });
-    const list = space.machines.map((m) => `${m.name}${m.ip ? ` ${m.ip}` : ''}`).join(', ');
-    o.status.append(h('p.small.muted', {}, t(fmt(T.ready, { list }))), closeBtn);
-    return { judged: (name) => machines.get(name)! };
-  } catch (e) {
-    clear(o.status);
-    o.status.append(h('p.v86-phase', { 'data-phase': 'error' }, h('span.st-icon.err', { 'aria-hidden': 'true' }, '⨯'), h('span', {}, t(T.error) + (e as Error).message)));
-    return null;
-  }
 }

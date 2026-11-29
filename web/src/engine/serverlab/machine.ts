@@ -20,6 +20,15 @@ export class ServerMachine {
 
   constructor(readonly lab: ServerLab, readonly space: string, readonly id: string) {}
 
+  get name(): string {
+    return this.id;
+  }
+
+  async mountTerminal(el: HTMLElement, o: { rows?: number; inputReady?: () => boolean } = {}) {
+    const { mountServerConsole } = await import('./console');
+    return mountServerConsole(el, this, o);
+  }
+
   /** A root command in the learner's current directory, outside the terminal. */
   async exec(cmd: string): Promise<{ out: string; exit: number }> {
     const cwd = this.tracker.last?.cwd;

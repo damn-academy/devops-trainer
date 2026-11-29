@@ -10,7 +10,8 @@ import { renderInline } from '../../core/markdown';
 import type { Exam, RealLab, RealTask } from '../../core/types';
 import collectorText from './trainer-check-host.sh?raw';
 import { collectorCommand, decodeHostBlob, heredoc, hostFacts, hostProblems, judgePaste, judgeReal, type MachinesFacts } from './facts';
-import { collectFacts, detectLab, LAB_VM_ADDR, mayProbeLab, vmForMachine, type LabStatus } from '../../engine/locallab/client';
+import { detectLab, LAB_VM_ADDR, mayProbeLab, vmForMachine, type LabStatus } from '../../engine/locallab/client';
+import { dtlabSession } from '../../engine/locallab/provider';
 import './real.css';
 
 export const COLLECTOR_NAME = 'trainer-check-host.sh';
@@ -192,7 +193,7 @@ export function mountRealLab(exam: Exam & { real: RealLab }, key: string, onChan
           const byId = Object.fromEntries(lab.machines.map((x) => [x.id, x.dtlab]));
           const fill = (a: string) => a.replace(/\{([a-z0-9-]+)\}/gi, (_, id: string) => addresses[id]?.trim() || ips[vmForMachine(id, labStatus, byId[id]) ?? ''] || `${id.toUpperCase()}_ADDR`);
           try {
-            paste.value = await collectFacts({ vm, nonce, machine: m.id, track: lab.track, script: lab.collector?.name ?? COLLECTOR_NAME, args: m.collect.map(fill) });
+            paste.value = await dtlabSession(labStatus, byId).machine(m.id).collect!({ nonce, machine: m.id, track: lab.track, script: lab.collector?.name ?? COLLECTOR_NAME, args: m.collect.map(fill) });
             await verify();
           } catch (e) {
             status.textContent = t(L.fromLabFail) + (e as Error).message;

@@ -25,7 +25,13 @@ import '../../../engine/v86/v86.css';
 import { labSpec } from './registry';
 import { factsFor, gather, type LabFactsAll, type LabRunner, type NetLabSpec, type NetLabTask, type Scope } from './spec';
 import { frameLine, SwitchTap, toPcap } from './tap';
-import { v86Runner } from './v86-runner';
+import { sessionRunner, v86Runner } from './v86-runner';
+import { labSpecOf } from './spec';
+import type { LabProvider, LabSession } from '../../../engine/lab/provider';
+import { serverLabConfig } from '../../../engine/serverlab/client';
+import { serverProvider } from '../../../engine/serverlab/provider';
+import { signInServerLab } from '../../../engine/serverlab/signin';
+import { serverKinds, serverOffer } from '../../linux/reallab/server';
 
 export interface NetLabProps {
   lab: string;
@@ -43,6 +49,8 @@ const L = {
   ready: bi('Машины работают уже {s} с', 'The machines are running: {s} s'),
   resumed: bi('Продолжаем с того места, где вы остановились', 'Continuing where you left off'),
   failed: bi('Машины не запустились из-за ошибки: {e}', 'The machines did not start: {e}'),
+  serverStart: bi('Сервер компании готовит машины и сеть.', 'The company’s server is preparing the machines and the network.'),
+  serverReady: bi('Машины работают на сервере компании с теми же адресами и VLAN. Записи трафика на коммутаторе там нет.', 'The machines run on the company’s server with the same addresses and VLANs. The switch there records no traffic.'),
   missing: bi('Файл с системой для машин недоступен, поэтому лаборатория не запустилась. Перезагрузите страницу, чтобы повторить загрузку. Если вы открыли курс без интернета через `dtlab serve`, машинам во вкладке нужен отдельный пакет. Подключитесь к интернету, выполните `dtlab course install v86` (пакет занимает около 325 МБ) и перезагрузите страницу: после этого сеть машинам больше не понадобится. В остальных случаях, если сообщение осталось, нажмите «Сообщить о проблеме». Подготовить машины на своём компьютере можно по [инструкции по установке dtlab](#/local-lab).', 'The machine system image is unavailable, so the lab has not started. Reload this page to retry. If you opened the course offline with `dtlab serve`, the in-tab machines need a separate package. Connect to the internet, run `dtlab course install v86` (about 325 MB) and reload the page: after that the machines no longer need the network. Otherwise, if the message remains, press “Report a problem”. To prepare machines on your computer, follow [the dtlab setup guide](#/local-lab).'),
   reset: bi('Сбросить лабораторию', 'Reset the lab'),
   resetDone: bi('Все машины возвращены к началу упражнения.', 'Every machine is back at the start of the exercise'),
@@ -97,6 +105,8 @@ export function mountNetLab(root: HTMLElement, props: NetLabProps, ctx?: WidgetC
   const passed = new Set(tasks.filter((x) => store.state.tasks[`${key}/${x.id}`]).map((x) => x.id));
   const hintsShown = new Map<string, number>();
   let lab: V86Lab | null = null;
+  /** The lab on the company's servers (design/13-lab-contract.md); null in the tab. */
+  let session: LabSession | null = null;
   let tap: SwitchTap | null = null;
   const consoles = new Map<string, ConsoleHandle>();
   let current = spec.machines[0].name;
@@ -147,11 +157,14 @@ export function mountNetLab(root: HTMLElement, props: NetLabProps, ctx?: WidgetC
     for (const b of tabs.querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.m === name));
     for (const box of terms.children) (box as HTMLElement).hidden = (box as HTMLElement).dataset.m !== name;
     const m = machineOf(name);
-    if (m && !consoles.has(name)) {
+    if ((m || session) && !consoles.has(name)) {
       const box = terms.querySelector<HTMLElement>(`[data-m="${name}"]`)!;
-      const { mountConsole } = await import('../../../engine/v86/console');
-      if (disposed) return;
-      consoles.set(name, await mountConsole(box, m, { rows: props.rows ?? 14 }));
+      if (session) consoles.set(name, await session.machine(name).mountTerminal(box, { rows: props.rows ?? 14 }));
+      else {
+        const { mountConsole } = await import('../../../engine/v86/console');
+        if (disposed) return;
+        consoles.set(name, await mountConsole(box, m!, { rows: props.rows ?? 14 }));
+      }
     }
     consoles.get(name)?.focus();
   };
@@ -202,10 +215,10 @@ export function mountNetLab(root: HTMLElement, props: NetLabProps, ctx?: WidgetC
     }
   };
 
-  const runner = (): LabRunner => v86Runner(lab!, tap ?? undefined);
+  const runner = (): LabRunner => (session ? sessionRunner(session) : v86Runner(lab!, tap ?? undefined));
 
   const check = async () => {
-    if (!lab || exam) return;
+    if ((!lab && !session) || exam) return;
     if (checking) {
       again = true;
       return;
@@ -232,7 +245,7 @@ export function mountNetLab(root: HTMLElement, props: NetLabProps, ctx?: WidgetC
       if (say) checkLine.append(h('p.lab-fail', {}, h('span.st-icon.warn', { 'aria-hidden': 'true' }, '!'), h('span', {}, ...renderInline(say))));
       if (changed) {
         renderGoals();
-        void lab.persist();
+        void lab?.persist();
         if (passed.size === tasks.length) {
           checkLine.append(h('p.lab-ok', {}, h('span.st-icon.ok', { 'aria-hidden': 'true' }, '✓'), t(L.allDone)));
           ctx?.complete();
@@ -388,6 +401,33 @@ export function mountNetLab(root: HTMLElement, props: NetLabProps, ctx?: WidgetC
     }
   };
 
+  // ── the company's servers: the same machines through the provider interface ──
+  const startOnServer = async (provider: LabProvider) => {
+    clear(terms);
+    status.textContent = t(L.serverStart);
+    try {
+      const s = await provider.start(labSpecOf(spec), { key, fresh: exam, progress: (p) => (status.textContent = `${t(L.serverStart)} ${p.detail ?? ''}`) });
+      if (disposed) return s.dispose();
+      session = s;
+      for (const m of spec.machines) {
+        s.machine(m.name).on((ev) => {
+          if (ev.t === 'cmd.done') schedule();
+        });
+        const b = h('button.nl-tab', { type: 'button', role: 'tab', 'data-m': m.name }, m.name);
+        b.addEventListener('click', () => void showTab(m.name));
+        tabs.append(b);
+        terms.append(h('div.lab-term-box.v86-term.nl-term', { 'data-m': m.name, role: 'tabpanel', hidden: true }));
+      }
+      status.textContent = t(L.serverReady);
+      checkBtn.removeAttribute('disabled');
+      ctx?.record({ kind: 'x.netlab.start', lab: spec.id, machines: spec.machines.length, provider: provider.id });
+      await showTab(tasks.find((x) => !passed.has(x.id))?.on ?? spec.machines[0].name);
+      void check();
+    } catch (e) {
+      status.textContent = t(fmt(L.failed, { e: (e as Error).message }));
+    }
+  };
+
   resetBtn.addEventListener('click', async () => {
     if (!lab) return;
     resetBtn.setAttribute('disabled', '');
@@ -415,6 +455,17 @@ export function mountNetLab(root: HTMLElement, props: NetLabProps, ctx?: WidgetC
       const dm = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
       if (labCapacity(dm) < spec.machines.length && typeof dm === 'number') card.append(prose(fmt(L.tooMany, { n: spec.machines.length }), 'small muted'));
     }
+    const server = await serverLabConfig();
+    if (server && !disposed) {
+      for (const kind of await serverKinds()) {
+        const provider = serverProvider(kind, () => signInServerLab(status));
+        if ((await provider.supports(labSpecOf(spec))) !== true) continue;
+        card.append(serverOffer(server, kind, () => {
+          card.remove();
+          void startOnServer(provider);
+        }));
+      }
+    }
     terms.append(card);
   };
 
@@ -428,6 +479,7 @@ export function mountNetLab(root: HTMLElement, props: NetLabProps, ctx?: WidgetC
       clearInterval(clock);
       for (const c of consoles.values()) c.dispose();
       tap?.dispose();
+      session?.dispose();
       const l = lab;
       if (l) void l.persist().finally(() => l.dispose());
     },

@@ -12,6 +12,7 @@ import type { V86Lab } from '../../../engine/v86/lab';
 import { labFactsScript, parseLabFacts } from '../../../engine/v86/lab-facts';
 import { parseFacts } from '../../../engine/v86/protocol';
 import type { LabRunner, Scope } from './spec';
+import type { LabSession } from '../../../engine/lab/provider';
 import type { SwitchTap } from './tap';
 
 const q = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
@@ -34,13 +35,36 @@ export function v86Runner(lab: V86Lab, tap?: SwitchTap): LabRunner {
         m.watchPaths(files);
         return m.facts(scopes);
       }
-      const script = [labFactsScript(scopes), files.length ? `printf '\\036Sfiles\\n'; ${filesScript(files)}` : ''].filter(Boolean).join('\n');
-      const out = script ? (await lab.exec(name, script)).out : '';
-      const at = out.indexOf('\x1eSfiles\n');
-      const f = parseLabFacts(at >= 0 ? out.slice(0, at) : out);
-      const fileFacts = at >= 0 ? parseFacts(out.slice(at + 8)).files : {};
-      return { schema: 'dt.facts/v1', env: { kind: 'v86', machine: name, at: new Date().toISOString() }, files: fileFacts, procs: [], term: { main: [] }, ...f } as unknown as Facts;
+      return scopedFacts((cmd) => lab.exec(name, cmd), name, scopes, files);
     },
     switchFacts: tap ? () => tap.facts() : undefined,
+  };
+}
+
+/**
+ * Lab scopes and files of a machine in one root command, without the
+ * process table: what network goals read. Any provider's exec will do.
+ */
+export async function scopedFacts(exec: (cmd: string) => Promise<{ out: string }>, name: string, scopes: Scope[], files: string[]): Promise<Facts> {
+  const script = [labFactsScript(scopes), files.length ? `printf '\\036Sfiles\\n'; ${filesScript(files)}` : ''].filter(Boolean).join('\n');
+  const out = script ? (await exec(script)).out : '';
+  const at = out.indexOf('\x1eSfiles\n');
+  const f = parseLabFacts(at >= 0 ? out.slice(0, at) : out);
+  const fileFacts = at >= 0 ? parseFacts(out.slice(at + 8)).files : {};
+  return { schema: 'dt.facts/v1', env: { kind: 'v86', machine: name, at: new Date().toISOString() }, files: fileFacts, procs: [], term: { main: [] }, ...f } as unknown as Facts;
+}
+
+/** The LabRunner over any provider's session (design/13-lab-contract.md). */
+export function sessionRunner(session: LabSession): LabRunner {
+  return {
+    exec: (name, cmd) => session.machine(name).exec(cmd),
+    facts: async (name, scopes: Scope[], files: string[], full?: boolean) => {
+      const m = session.machine(name);
+      if (full) {
+        m.watchPaths(files);
+        return m.facts(scopes);
+      }
+      return scopedFacts((cmd) => m.exec(cmd), name, scopes, files);
+    },
   };
 }
