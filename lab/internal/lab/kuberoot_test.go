@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -209,5 +210,49 @@ func TestKuberootReleaseDirectory(t *testing.T) {
 func TestInstallDisk(t *testing.T) {
 	if installDisk("qemu") != "vda" || installDisk("hyperv") != "sda" {
 		t.Error(installDisk("qemu"), installDisk("hyperv"))
+	}
+}
+
+// With Offline the lab takes a release from the cache or a local directory
+// and refuses, naming the file, what it would have to download.
+func TestOfflineUsesOnlyLocalFiles(t *testing.T) {
+	lab, _, _ := testLab(t)
+	rel := newRelease("1.2.3")
+	srv := httptest.NewServer(rel)
+	lab.Src.Kuberoot = srv.URL + "/"
+	if _, _, err := lab.kuberootArtifacts(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	srv.Close()
+
+	// The same release from a URL is refused offline, before any request.
+	lab.Src.Offline = true
+	_, _, err := lab.kuberootArtifacts(context.Background())
+	if !errors.Is(err, ErrOffline) {
+		t.Fatalf("a remote release offline: %v", err)
+	}
+
+	// A local directory with the release's files works offline.
+	dir := t.TempDir()
+	for name, body := range rel.files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(dir, kuberoot.ManifestName), []byte(rel.manifest), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	lab.Src.Kuberoot = dir
+	if _, _, err := lab.kuberootArtifacts(context.Background()); err != nil {
+		t.Fatalf("a local release offline: %v", err)
+	}
+
+	// kubectl is not cached: offline, the lab says so and goes on.
+	var said []string
+	lab.Log = func(f string, a ...any) { said = append(said, fmt.Sprintf(f, a...)) }
+	lab.Src.Kubectl = DefaultSources().Kubectl
+	lab.fetchKubectl(context.Background())
+	if len(said) != 1 || !strings.Contains(said[0], "DTLAB_OFFLINE") || !strings.Contains(said[0], "kubectl-linux-amd64") {
+		t.Errorf("kubectl offline: %q", said)
 	}
 }

@@ -142,6 +142,7 @@ type UpOptions struct {
 	KuberootVersion        string // the release when Kuberoot is empty: a version or "latest"
 	Course                 string // web/dist to serve
 	Timeout                time.Duration
+	Offline                bool // use only the cache and local directories (also DTLAB_OFFLINE=1)
 }
 
 // Up brings the lab up and waits until every VM is usable.
@@ -164,6 +165,9 @@ func (lab *Lab) Up(ctx context.Context, o UpOptions) error {
 	}
 	if o.KuberootVersion != "" {
 		lab.Src.KuberootVersion = o.KuberootVersion
+	}
+	if o.Offline {
+		lab.Src.Offline = true
 	}
 	st, err := lab.State()
 	if err != nil {
@@ -298,6 +302,10 @@ func (lab *Lab) fetchKubectl(ctx context.Context) {
 	if _, err := os.Stat(dst); err == nil {
 		return
 	}
+	if err := lab.Src.remote(lab.Src.Kubectl, dst); err != nil {
+		lab.Log("kubectl not cached: %v; the learner VM will have no kubectl from the lab", err)
+		return
+	}
 	c, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	ver, err := httpGet(c, lab.Src.Kubectl+"stable.txt")
@@ -348,7 +356,7 @@ func (lab *Lab) prepareDisks(ctx context.Context, st *State, be backend.Backend,
 			if err != nil && strings.Contains(src, "://") {
 				return d, fmt.Errorf("Ubuntu image checksum: %w", err)
 			}
-			if err := fetch(ctx, joinURL(src, name), base, sum, lab.Log); err != nil {
+			if err := lab.get(ctx, joinURL(src, name), base, sum); err != nil {
 				return d, err
 			}
 		}

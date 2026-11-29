@@ -35,6 +35,21 @@ type Sources struct {
 	KuberootVersion string
 	// Kubectl: where the learner VM's kubectl comes from.
 	Kubectl string
+	// Offline: never use the network (DTLAB_OFFLINE=1 or `up --offline`).
+	// Everything must already be in the cache or come from a local
+	// directory, and a missing file is an error that names where it goes.
+	Offline bool
+}
+
+// ErrOffline is returned for a download the lab may not make offline.
+var ErrOffline = errors.New("offline")
+
+// remote refuses a network address when the lab is offline.
+func (s Sources) remote(url, want string) error {
+	if s.Offline && strings.Contains(url, "://") {
+		return fmt.Errorf("%w (DTLAB_OFFLINE): %s is not available without the network; put it at %s, or give a local directory", ErrOffline, url, want)
+	}
+	return nil
 }
 
 // DefaultSources: Canonical's images, kuberoot's releases, dl.k8s.io.
@@ -52,6 +67,10 @@ func DefaultSources() Sources {
 	}
 	if v := os.Getenv("DTLAB_KUBEROOT_URL"); v != "" {
 		s.Kuberoot = v
+	}
+	switch strings.ToLower(os.Getenv("DTLAB_OFFLINE")) {
+	case "1", "true", "yes":
+		s.Offline = true
 	}
 	return s
 }
@@ -132,6 +151,17 @@ func fetch(ctx context.Context, url, dst, sha string, log func(string, ...any)) 
 		return fmt.Errorf("%s: checksum mismatch", url)
 	}
 	return os.Rename(part, dst)
+}
+
+// get is fetch for the lab: offline, a file that is not cached yet is an
+// error naming where it belongs instead of a download.
+func (lab *Lab) get(ctx context.Context, url, dst, sha string) error {
+	if _, err := os.Stat(dst); err != nil {
+		if err := lab.Src.remote(url, dst); err != nil {
+			return err
+		}
+	}
+	return fetch(ctx, url, dst, sha, lab.Log)
 }
 
 func copyLocal(src, dst, sha string) error {
