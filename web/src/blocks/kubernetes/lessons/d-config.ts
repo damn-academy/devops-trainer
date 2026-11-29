@@ -80,6 +80,7 @@ export const configLesson: Lesson = {
       tasks: [
         {
           id: 'early',
+          real: { images: ['trainer/web:1.0'] },
           prompt: bi('Создайте Deployment из файла `web-env.yaml`, пока ConfigMap ещё не создан, и посмотрите, какой статус у пода.', 'Create the Deployment from `web-env.yaml` before the ConfigMap exists and look at the pod status.'),
           check: { stdout: /CreateContainerConfigError/ },
           chips: 'kubectl apply -f web-env.yaml && kubectl get pods',
@@ -87,6 +88,7 @@ export const configLesson: Lesson = {
         },
         {
           id: 'cm',
+          real: {},
           prompt: bi('Создайте ConfigMap `web-config` из файла `app.env` так, чтобы каждая строка файла стала отдельным ключом.', 'Create ConfigMap `web-config` from the file `app.env` so that every line becomes a separate key.'),
           check: { when: "k8s.objects[kind=ConfigMap][metadata.name=web-config].data.GREETING='Привет' && k8s.objects[kind=ConfigMap][metadata.name=web-config].data.LOG_LEVEL=info", fail: [{ if: "k8s.objects[kind=ConfigMap][metadata.name=web-config].data['app.env']", say: bi('Получился один ключ app.env, в котором лежит весь файл. Нужен другой флаг, тот, что читает строки вида KEY=value.', 'You got one key app.env holding the whole file. Another flag is needed — the one that reads KEY=value lines.') }] },
           chips: 'kubectl create configmap web-config --from-env-file=app.env',
@@ -96,6 +98,7 @@ export const configLesson: Lesson = {
         },
         {
           id: 'env',
+          real: { images: ['trainer/web:1.0'] },
           prompt: bi('Когда под запустится, выведите изнутри него значение переменной GREETING.', 'Once the pod is running, print the value of the GREETING variable from inside it.'),
           check: { stdout: /^Привет\n?$/ },
           chips: 'kubectl exec deploy/web -- printenv GREETING',
@@ -103,6 +106,7 @@ export const configLesson: Lesson = {
         },
         {
           id: 'file',
+          real: { images: ['trainer/web:1.0'] },
           prompt: bi('Прочитайте тот же ключ как файл тома, смонтированного в каталог `/etc/web`.', 'Read the same key as a file of the volume mounted at `/etc/web`.'),
           check: { stdout: /^Привет$/ },
           chips: 'kubectl exec deploy/web -- cat /etc/web/GREETING',
@@ -111,6 +115,7 @@ export const configLesson: Lesson = {
         },
         {
           id: 'secret',
+          real: {},
           prompt: bi('Создайте Secret `db` с ключом `password` и значением `s3cr3t`, а потом посмотрите его в YAML: что там записано на самом деле?', 'Create Secret `db` with key `password` and value `s3cr3t`, then look at it in YAML: what is really there?'),
           check: { when: "k8s.objects[kind=Secret][metadata.name=db].data.password=czNjcjN0", stdout: /password: czNjcjN0/ },
           chips: 'kubectl create secret generic db --from-literal=password=s3cr3t && kubectl get secret db -o yaml',
@@ -251,6 +256,7 @@ export const healthLesson: Lesson = {
       tasks: [
         {
           id: 'previous',
+          real: { images: ['trainer/web:2.0'] },
           prompt: bi('Под `crash` в состоянии CrashLoopBackOff. Найдите в справке `kubectl logs`, как прочитать вывод предыдущего запуска, и сохраните последнюю строку этого вывода в файл `~/crash.txt`.', 'Pod `crash` is in CrashLoopBackOff. Find in the `kubectl logs` help how to read the output of the previous run, and save its last line to `~/crash.txt`.'),
           check: { when: "files['/home/learner/crash.txt'].text~'panic: config not found'" },
           chips: 'kubectl logs crash --previous --tail=1 > crash.txt',
@@ -261,6 +267,7 @@ export const healthLesson: Lesson = {
         },
         {
           id: 'ready',
+          real: { images: ['trainer/web:1.0'] },
           prompt: bi('Service `shop` не получает запросов, потому что поды находятся в состоянии Running, но не готовы. Найдите причину и почините Deployment так, чтобы оба пода стали готовыми.', 'Service `shop` gets no traffic: the pods are Running but not Ready. Find the cause and fix the Deployment so that both pods become ready.'),
           check: { when: 'k8s.deployments[name=shop].ready=2 && k8s.services[name=shop].endpoints=2' },
           chips: 'kubectl describe pod -l app=shop | grep Readiness',
@@ -273,6 +280,7 @@ export const healthLesson: Lesson = {
         },
         {
           id: 'oom',
+          real: { images: ['trainer/hog:1.0'] },
           prompt: bi('Запустите под из файла `hog.yaml` (он занимает 300 МБ при лимите 256Mi) и запишите в файл `~/exit.txt` код, с которым ядро завершило контейнер.', 'Run `hog.yaml` (it eats 300 MB with a 256Mi limit) and write into `~/exit.txt` the code the kernel ended the container with.'),
           check: { when: "files['/home/learner/exit.txt'].text~'137' && k8s.objects[kind=Pod][metadata.name=hog].status.containerStatuses.lastState.terminated.reason=OOMKilled" },
           chips: 'kubectl apply -f hog.yaml && kubectl describe pod hog',

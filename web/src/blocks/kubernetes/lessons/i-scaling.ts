@@ -9,6 +9,7 @@ import type { K8sFacts } from '../../../engine/kube-lite/facts';
 import type { Obj } from '../../../engine/kube-lite/util';
 import { SCALING_LAB } from '../setups';
 import { R, S, src } from '../sources';
+import { HPA_SIM_ONLY, METRICS_SIM_ONLY } from '../real-engine';
 
 const k8s = (f: Facts) => f.k8s as K8sFacts;
 const hpaOf = (f: Facts): Obj | undefined => k8s(f).objects.find((o) => o.kind === 'HorizontalPodAutoscaler' && o.metadata?.namespace === 'default' && o.metadata?.name === 'web');
@@ -143,6 +144,7 @@ export const scalingLesson: Lesson = {
       tasks: [
         {
           id: 'top',
+          real: { simOnly: METRICS_SIM_ONLY },
           prompt: bi('Посмотрите, сколько процессора и памяти сейчас тратят поды.', 'Look at how much CPU and memory the pods use right now.'),
           check: { stdout: /CPU\(cores\)\s+MEMORY\(bytes\)/ },
           chips: 'kubectl top pods',
@@ -151,6 +153,7 @@ export const scalingLesson: Lesson = {
         },
         {
           id: 'unknown',
+          real: { simOnly: HPA_SIM_ONLY },
           prompt: bi('Создайте HPA из файла `hpa.yaml` и добейтесь, чтобы в столбце TARGETS вместо «<unknown>» появились проценты.', 'Create the HPA from `hpa.yaml` and get percentages instead of “<unknown>” in the TARGETS column.'),
           check: {
             when: (f) => !!hpaOf(f) && hasCpuRequest(f) && measuring(f),
@@ -165,6 +168,7 @@ export const scalingLesson: Lesson = {
         },
         {
           id: 'load',
+          real: { simOnly: HPA_SIM_ONLY },
           prompt: bi('Дайте подам нагрузку командой `cluster load web 300m`, промотайте время и дождитесь, пока HPA увеличит число реплик хотя бы до четырёх.', 'Load the pods with `cluster load web 300m`, fast-forward and wait until the HPA raises the replicas to at least four.'),
           check: { when: (f) => measuring(f) && (k8s(f).deployments.find((d) => d.ns === 'default' && d.name === 'web')?.ready ?? 0) >= 4 },
           chips: 'cluster load web 300m && cluster ff 2m && kubectl get hpa,deploy',
