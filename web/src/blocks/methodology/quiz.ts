@@ -60,7 +60,7 @@ export const quiz: QuizItem[] = [
     id: 'method.q.longest-wait',
     kind: 'mcq',
     concepts: ['method.value-stream'],
-    prompt: bi('Задача ждёт разработчика 8 часов, ревьюера 4 часа, тестировщика 6 часов и дня выкладки 40 часов, а работают над ней 12 часов. Что сократит её путь сильнее всего?', 'On a task’s path: it waits 8 h for a developer, 4 h for a reviewer, 6 h for the tester, 40 h for the deployment window. Work: 12 h. What shortens the path most?'),
+    prompt: bi('На пути задачи от идеи до выкладки она 8 часов ждёт, пока её возьмёт разработчик, 4 часа ждёт ревьюера, 6 часов ждёт тестировщика и 40 часов ждёт дня выкладки. Сама работа над ней, то есть код, ревью и тесты вместе, занимает 12 часов. Что сократит её путь сильнее всего?', 'On its way from idea to release a task waits 8 hours for a developer to pick it up, 4 hours for a reviewer, 6 hours for the tester and 40 hours for the deployment day. The work on it itself, code, review and tests together, takes 12 hours. What shortens its path most?'),
     options: [
       { id: 'window', text: bi('Выкладывать чаще, чем раз в неделю', 'Deploy more often than once a week'), correct: true },
       { id: 'faster', text: bi('Попросить разработчиков писать код быстрее', 'Ask the developers to code faster'), why: bi('Работы на всём пути 12 часов, и даже вдвое более быстрая работа сэкономит лишь несколько часов, а день выкладки задача ждёт 40 часов.', 'There are 12 hours of work on the whole path; even twice as fast saves a few hours. The wait for the window is 40.') },
