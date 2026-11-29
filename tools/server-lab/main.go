@@ -28,6 +28,7 @@ type Config struct {
 	Listen            string
 	Origins           []string
 	InvitesFile       string
+	AgentTokensFile   string
 	OIDCIssuer        string
 	OIDCInternalURL   string
 	OIDCClientID      string
@@ -102,6 +103,7 @@ func loadConfig() Config {
 		Listen:           env("SL_LISTEN", ":8080"),
 		Origins:          origins,
 		InvitesFile:      env("SL_INVITES_FILE", "/etc/server-lab/invites/invites"),
+		AgentTokensFile:  os.Getenv("SL_AGENT_TOKENS_FILE"),
 		OIDCIssuer:       os.Getenv("SL_OIDC_ISSUER"),
 		OIDCInternalURL:  os.Getenv("SL_OIDC_INTERNAL_URL"),
 		OIDCClientID:     os.Getenv("SL_OIDC_CLIENT_ID"),
@@ -155,6 +157,8 @@ type Server struct {
 	cfg  Config
 	kube *Kube
 	auth *Auth
+	// agents are the company\'s registered servers (byo); nil without agent tokens.
+	agents *Agents
 
 	mu      sync.Mutex
 	touched map[string]time.Time
@@ -183,6 +187,9 @@ func main() {
 		log.Fatal(err)
 	}
 	s := &Server{cfg: cfg, kube: kube, auth: auth, touched: map[string]time.Time{}, terms: map[string]int{}}
+	if cfg.AgentTokensFile != "" {
+		s.agents = NewAgents(cfg.AgentTokensFile)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go func() {
@@ -218,6 +225,10 @@ func (s *Server) routes() http.Handler {
 	if s.auth.oidc != nil {
 		mux.HandleFunc("GET /auth/login", s.login)
 		mux.HandleFunc("GET /auth/callback", s.callback)
+	}
+	if s.agents != nil {
+		mux.HandleFunc("GET /agent/connect", s.agentConnect)
+		mux.HandleFunc("GET /agent/stream/{sid}", s.agentStream)
 	}
 	mux.HandleFunc("GET /api/v1/whoami", s.authed(s.whoami))
 	mux.HandleFunc("GET /api/v1/spaces", s.authed(s.listSpaces))
@@ -309,11 +320,11 @@ func writeErr(w http.ResponseWriter, code int, err error) {
 }
 
 func (s *Server) whoami(w http.ResponseWriter, r *http.Request) {
-	tpl := []string{"linux"}
-	if s.cfg.Kuberoot {
-		tpl = append(tpl, "kuberoot")
+	providers := []string{"kubernetes"}
+	if s.agents != nil && s.agents.count() > 0 {
+		providers = append(providers, "byo")
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"user": userOf(r).Name, "templates": tpl, "idleMinutes": int(s.cfg.Idle.Minutes())})
+	writeJSON(w, http.StatusOK, map[string]any{"user": userOf(r).Name, "providers": providers, "kuberoot": s.cfg.Kuberoot, "idleMinutes": int(s.cfg.Idle.Minutes())})
 }
 
 func (s *Server) listSpaces(w http.ResponseWriter, r *http.Request) {
@@ -326,7 +337,7 @@ func (s *Server) listSpaces(w http.ResponseWriter, r *http.Request) {
 	out := []map[string]string{}
 	for _, ns := range l.Items {
 		if ns.Metadata.Annotations[annUserID] == userOf(r).ID {
-			out = append(out, map[string]string{"id": ns.Metadata.Name, "key": ns.Metadata.Annotations[annKey], "template": ns.Metadata.Annotations[annTemplate]})
+			out = append(out, map[string]string{"id": ns.Metadata.Name, "key": ns.Metadata.Annotations[annKey], "provider": ns.Metadata.Annotations[annProvider]})
 		}
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -347,7 +358,7 @@ func (s *Server) createSpace(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusConflict, err)
 		return
 	}
-	s.log("space %s for %s (%s, %s)", id, userOf(r).Name, req.Template, req.Key)
+	s.log("space %s for %s (%s, %s)", id, userOf(r).Name, req.Provider, req.Key)
 	sp, err := s.status(r.Context(), id)
 	if err != nil {
 		writeErr(w, http.StatusBadGateway, err)
@@ -400,6 +411,18 @@ func (s *Server) exec(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), min(to, 5*time.Minute))
 	defer cancel()
+	if agent, err := s.byoMachine(r.Context(), r.PathValue("id"), req.Machine); err != nil {
+		writeErr(w, http.StatusBadRequest, err)
+		return
+	} else if agent != "" {
+		res, err := s.agents.call(ctx, agent, agentMsg{Op: "exec", Cmd: req.Cmd, Stdin: req.Stdin})
+		if err != nil {
+			writeErr(w, http.StatusBadGateway, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"out": res.Out, "err": res.Err, "exit": res.Exit})
+		return
+	}
 	shell := "/bin/sh"
 	if req.Machine == kuberootVM {
 		shell = "/bin/bash"
@@ -416,4 +439,21 @@ func (s *Server) exec(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"out": out, "err": errOut, "exit": code})
+}
+
+// byoMachine is the registered server that plays a machine of a byo space,
+// or "" for a space on Kubernetes.
+func (s *Server) byoMachine(ctx context.Context, id, machine string) (string, error) {
+	var ns namespace
+	if err := s.kube.Do(ctx, http.MethodGet, "/api/v1/namespaces/"+url.PathEscape(id), nil, &ns); err != nil {
+		return "", err
+	}
+	if ns.Metadata.Annotations[annProvider] != "byo" {
+		return "", nil
+	}
+	agent := assignedOf(ns)[machine]
+	if agent == "" || s.agents == nil {
+		return "", fmt.Errorf("no machine %s in the space", machine)
+	}
+	return agent, nil
 }

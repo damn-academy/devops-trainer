@@ -1,13 +1,17 @@
 package main
 
 // Learners' spaces. A space is a namespace of its own with a quota, a
-// network policy and the machines of one template; the namespace's labels
-// and annotations are the whole record, so there is no CRD and no database.
+// network policy and the machines of a lab spec (design/13-lab-contract.md);
+// the namespace's labels and annotations are the whole record, so there is
+// no CRD and no database. On the Kubernetes backend the machines are pods
+// in the namespace; on the byo backend they are registered servers, and the
+// namespace only records the space.
 
 import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -25,7 +29,10 @@ const (
 	annUserName   = "server-lab.damn.academy/user-name"
 	labelMachine  = "server-lab.damn.academy/machine"
 	annKey        = "server-lab.damn.academy/key"
-	annTemplate   = "server-lab.damn.academy/template"
+	annProvider   = "server-lab.damn.academy/provider"
+	annSpec       = "server-lab.damn.academy/spec"
+	annNetwork    = "server-lab.damn.academy/network"
+	annAssigned   = "server-lab.damn.academy/machines"
 	annLastActive = "server-lab.damn.academy/last-active"
 	container     = "machine"
 	kuberootVM    = "kr-1"
@@ -36,17 +43,13 @@ var errBadMachine = errors.New("bad machine name")
 
 var machineName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,14}[a-z0-9])?$`)
 
-// MachineSpec is one machine a page asks for.
-type MachineSpec struct {
-	Name string `json:"name"`
-}
-
 // SpaceRequest is the body of POST /api/v1/spaces.
 type SpaceRequest struct {
 	// Key names the lesson section or exam; the same key gives the same space back.
-	Key      string        `json:"key"`
-	Template string        `json:"template"`
-	Machines []MachineSpec `json:"machines"`
+	Key  string  `json:"key"`
+	Spec LabSpec `json:"spec"`
+	// Provider is the backend: kubernetes (default) or byo, the company's registered servers.
+	Provider string `json:"provider,omitempty"`
 }
 
 // MachineStatus is one machine of a space as the page sees it.
@@ -62,7 +65,7 @@ type MachineStatus struct {
 type Space struct {
 	ID       string          `json:"id"`
 	Key      string          `json:"key"`
-	Template string          `json:"template"`
+	Provider string          `json:"provider"`
 	Ready    bool            `json:"ready"`
 	Machines []MachineStatus `json:"machines"`
 	Created  time.Time       `json:"created"`
@@ -105,32 +108,59 @@ func ownerLabel(user Identity) string {
 	return hex.EncodeToString(h[:])[:32]
 }
 
-// validate checks a request against the templates this lab offers.
+// validate checks a request and decides how each machine runs, refusing
+// what this lab's backend cannot do with a reason the page can show.
 func (s *Server) validate(r *SpaceRequest) error {
 	if r.Key == "" || len(r.Key) > 200 {
 		return fmt.Errorf("key must be 1–200 characters")
 	}
-	switch r.Template {
-	case "linux":
-		if len(r.Machines) == 0 || len(r.Machines) > s.cfg.MaxMachines {
-			return fmt.Errorf("a linux space has 1–%d machines", s.cfg.MaxMachines)
-		}
-	case "kuberoot":
-		if !s.cfg.Kuberoot {
-			return fmt.Errorf("this lab has no kuberoot template: its nodes have no KVM")
-		}
-		r.Machines = []MachineSpec{{Name: learnerVM}, {Name: kuberootVM}}
-	default:
-		return fmt.Errorf("unknown template %q", r.Template)
+	if r.Provider == "" {
+		r.Provider = "kubernetes"
 	}
-	seen := map[string]bool{}
-	for _, m := range r.Machines {
-		if !machineName.MatchString(m.Name) || seen[m.Name] {
-			return fmt.Errorf("bad or repeated machine name %q", m.Name)
+	if err := r.Spec.check(s.cfg.MaxMachines); err != nil {
+		return err
+	}
+	switch r.Provider {
+	case "kubernetes":
+		for _, m := range r.Spec.Machines {
+			if !m.container() {
+				return fmt.Errorf("machine %s needs a virtual machine (%s with its own kernel or disks); this lab runs container machines only so far", m.Name, m.OS)
+			}
 		}
-		seen[m.Name] = true
+		if c := r.Spec.Cluster; c != nil {
+			if c.Flavour != "kuberoot" || c.Nodes > 1 {
+				return fmt.Errorf("a %s cluster of %d nodes needs virtual machines; this lab gives a one-node kuberoot cluster", c.Flavour, c.Nodes)
+			}
+			if !s.cfg.Kuberoot {
+				return fmt.Errorf("this lab has no kuberoot cluster: its nodes have no KVM")
+			}
+		}
+	case "byo":
+		if s.agents == nil {
+			return fmt.Errorf("this lab has no registered servers")
+		}
+		if r.Spec.Cluster != nil {
+			return fmt.Errorf("a cluster runs in the lab's Kubernetes, not on registered servers")
+		}
+		if len(r.Spec.Networks) > 0 && hasPorts(r.Spec) {
+			return fmt.Errorf("switch ports and VLANs need the lab's Kubernetes: registered servers keep their own network")
+		}
+	default:
+		return fmt.Errorf("unknown provider %q", r.Provider)
 	}
 	return nil
+}
+
+// hasPorts reports whether a spec asks for VLANs on its switch.
+func hasPorts(sp LabSpec) bool {
+	for _, m := range sp.Machines {
+		for _, n := range m.NICs {
+			if v := n.vlans(); len(v) > 1 || v[0] != 1 {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 type objMeta struct {
@@ -185,16 +215,36 @@ func (s *Server) ensure(ctx context.Context, user Identity, r SpaceRequest) (str
 		return "", fmt.Errorf("you already have %d spaces; close one first", n)
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
+	specJSON, _ := json.Marshal(r.Spec)
+	ann := map[string]string{annKey: r.Key, annProvider: r.Provider, annSpec: string(specJSON), annLastActive: now, annUserID: user.ID, annUserName: user.Name}
+	if r.Provider == "byo" {
+		busy, err := s.busyAgents(ctx)
+		if err != nil {
+			return "", err
+		}
+		assigned, err := s.agents.lease(id, r.Spec, busy)
+		if err != nil {
+			return "", err
+		}
+		b, _ := json.Marshal(assigned)
+		ann[annAssigned] = string(b)
+	}
 	err = s.kube.Create(ctx, "/api/v1/namespaces", map[string]any{
 		"apiVersion": "v1", "kind": "Namespace",
 		"metadata": map[string]any{
 			"name":        id,
 			"labels":      map[string]string{labelManaged: managedBy, labelOwner: ownerLabel(user)},
-			"annotations": map[string]string{annKey: r.Key, annTemplate: r.Template, annLastActive: now, annUserID: user.ID, annUserName: user.Name},
+			"annotations": ann,
 		},
 	})
 	if err != nil {
+		if r.Provider == "byo" {
+			s.agents.release(id)
+		}
 		return "", err
+	}
+	if r.Provider == "byo" {
+		return id, nil
 	}
 	// The controller may act inside a space only through this binding: its
 	// ClusterRole gives it no pods, exec or services anywhere else.
@@ -245,35 +295,50 @@ type object struct {
 	obj  any
 }
 
-// spaceObjects are the quota, the policy, and per machine a pod and a headless Service.
+// spaceObjects are the policy, per machine a pod and a headless Service,
+// the kuberoot cluster's pods when the spec asks for one, and the quota.
 func (s *Server) spaceObjects(ns string, r SpaceRequest) []object {
 	base := "/api/v1/namespaces/" + ns
 	quota := s.cfg.LinuxQuota
-	if r.Template == "kuberoot" {
+	if r.Spec.Cluster != nil {
 		quota = s.cfg.KuberootQuota
 	}
 	// The policy comes first, so no machine runs unfenced; the quota comes last,
 	// because a quota whose usage is not counted yet makes the API refuse pods.
 	objs := []object{{"/apis/networking.k8s.io/v1/namespaces/" + ns + "/networkpolicies", spacePolicy(s.cfg.Internet)}}
-	for _, m := range r.Machines {
-		pod := s.linuxPod(m.Name)
-		if m.Name == kuberootVM {
-			pod = s.kuberootPod()
-		}
+	add := func(name string, pod map[string]any) {
 		objs = append(objs,
 			object{base + "/pods", pod},
 			object{base + "/services", map[string]any{
 				"apiVersion": "v1", "kind": "Service",
-				"metadata": map[string]any{"name": m.Name},
-				"spec":     map[string]any{"clusterIP": "None", "selector": map[string]string{labelMachine: m.Name}},
+				"metadata": map[string]any{"name": name},
+				"spec":     map[string]any{"clusterIP": "None", "selector": map[string]string{labelMachine: name}},
 			}},
 		)
+	}
+	for _, m := range r.Spec.Machines {
+		add(m.Name, s.linuxPod(m.Name, len(m.NICs) > 0))
+	}
+	if r.Spec.Cluster != nil {
+		if !hasMachine(r.Spec, learnerVM) {
+			add(learnerVM, s.linuxPod(learnerVM, false))
+		}
+		add(kuberootVM, s.kuberootPod())
 	}
 	return append(objs, object{base + "/resourcequotas", map[string]any{
 		"apiVersion": "v1", "kind": "ResourceQuota",
 		"metadata": map[string]any{"name": "space"},
 		"spec":     map[string]any{"hard": quota},
 	}})
+}
+
+func hasMachine(sp LabSpec, name string) bool {
+	for _, m := range sp.Machines {
+		if m.Name == name {
+			return true
+		}
+	}
+	return false
 }
 
 // spacePolicy lets machines of the space talk to each other, to DNS and, when
@@ -308,7 +373,7 @@ func (s *Server) podMeta(name string) map[string]any {
 
 // linuxPod is a machine of the linux template: the lab-node image, Alpine
 // with the lesson packages and OpenRC as PID 1, as the machines in the browser.
-func (s *Server) linuxPod(name string) map[string]any {
+func (s *Server) linuxPod(name string, netAdmin bool) map[string]any {
 	spec := map[string]any{
 		"hostname":                      name,
 		"enableServiceLinks":            false,
@@ -322,6 +387,11 @@ func (s *Server) linuxPod(name string) map[string]any {
 			"readinessProbe": map[string]any{"exec": map[string]any{"command": []string{"test", "-e", "/etc/dt/ready"}}, "periodSeconds": 1},
 			"resources":      s.cfg.LinuxResources,
 		}},
+	}
+	if netAdmin {
+		// Lab networks: the controller builds the VXLAN cards, and the learner
+		// configures them (addresses, VLANs, bridges, nftables) as root of the machine.
+		spec["containers"].([]any)[0].(map[string]any)["securityContext"] = map[string]any{"capabilities": map[string]any{"add": []string{"NET_ADMIN"}}}
 	}
 	if s.cfg.UserNamespaces {
 		spec["hostUsers"] = false
@@ -356,22 +426,37 @@ func (s *Server) kuberootPod() map[string]any {
 	return map[string]any{"apiVersion": "v1", "kind": "Pod", "metadata": s.podMeta(kuberootVM), "spec": spec}
 }
 
-// status reads a space's machines.
+// specOf reads the spec a space was made from.
+func specOf(ns namespace) LabSpec {
+	var sp LabSpec
+	_ = json.Unmarshal([]byte(ns.Metadata.Annotations[annSpec]), &sp)
+	return sp
+}
+
+// status reads a space's machines; on Kubernetes, once every pod is ready,
+// it builds the lab networks and links the kuberoot cluster's kubeconfig.
 func (s *Server) status(ctx context.Context, id string) (*Space, error) {
 	var ns namespace
 	if err := s.kube.Do(ctx, http.MethodGet, "/api/v1/namespaces/"+id, nil, &ns); err != nil {
 		return nil, err
 	}
+	sp := &Space{ID: id, Key: ns.Metadata.Annotations[annKey], Provider: ns.Metadata.Annotations[annProvider], Created: ns.Metadata.Created}
+	if t, err := time.Parse(time.RFC3339, ns.Metadata.Annotations[annLastActive]); err == nil {
+		sp.IdleEnds = t.Add(s.cfg.Idle)
+	}
+	if sp.Provider == "byo" {
+		sp.Machines, sp.Ready = s.agents.status(assignedOf(ns))
+		return sp, nil
+	}
 	var pods podList
 	if err := s.kube.Do(ctx, http.MethodGet, "/api/v1/namespaces/"+id+"/pods", nil, &pods); err != nil {
 		return nil, err
 	}
-	sp := &Space{ID: id, Key: ns.Metadata.Annotations[annKey], Template: ns.Metadata.Annotations[annTemplate], Created: ns.Metadata.Created, Ready: len(pods.Items) > 0}
-	if t, err := time.Parse(time.RFC3339, ns.Metadata.Annotations[annLastActive]); err == nil {
-		sp.IdleEnds = t.Add(s.cfg.Idle)
-	}
+	sp.Ready = len(pods.Items) > 0
+	ips := map[string]string{}
 	for _, p := range pods.Items {
 		m := MachineStatus{Name: p.Metadata.Labels[labelMachine], IP: p.Status.PodIP, Phase: p.Status.Phase}
+		ips[m.Name] = p.Status.PodIP
 		for _, c := range p.Status.Conditions {
 			if c.Type == "Ready" && c.Status == "True" {
 				m.Ready = true
@@ -388,7 +473,14 @@ func (s *Server) status(ctx context.Context, id string) (*Space, error) {
 		sp.Machines = append(sp.Machines, m)
 	}
 	sort.Slice(sp.Machines, func(i, j int) bool { return sp.Machines[i].Name < sp.Machines[j].Name })
-	if sp.Ready && sp.Template == "kuberoot" {
+	spec := specOf(ns)
+	if sp.Ready && len(spec.Networks) > 0 && ns.Metadata.Annotations[annNetwork] != "done" {
+		if err := s.buildNetworks(ctx, id, &spec, ips); err != nil {
+			sp.Ready = false
+			sp.Machines = append(sp.Machines, MachineStatus{Name: "network", Phase: "Pending", Note: err.Error()})
+		}
+	}
+	if sp.Ready && spec.Cluster != nil {
 		if err := s.linkKubeconfig(ctx, id); err != nil {
 			sp.Ready = false
 			for i := range sp.Machines {
@@ -399,6 +491,27 @@ func (s *Server) status(ctx context.Context, id string) (*Space, error) {
 		}
 	}
 	return sp, nil
+}
+
+// buildNetworks runs each machine's network script once (network.go) and
+// marks the space; a machine that already has its cards is left alone.
+func (s *Server) buildNetworks(ctx context.Context, id string, spec *LabSpec, ips map[string]string) error {
+	for _, m := range spec.Machines {
+		if len(m.NICs) == 0 {
+			continue
+		}
+		if _, _, code, err := s.kube.Run(ctx, id, m.Name, container, []string{"test", "-e", "/etc/dt/network-done"}, nil); err == nil && code == 0 {
+			continue
+		}
+		_, se, code, err := s.kube.Run(ctx, id, m.Name, container, []string{"/bin/sh", "-c", networkScript(spec, m, ips)}, nil)
+		if err != nil {
+			return fmt.Errorf("%s: %w", m.Name, err)
+		}
+		if code != 0 {
+			return fmt.Errorf("%s: network: %s", m.Name, strings.TrimSpace(se))
+		}
+	}
+	return s.kube.Do(ctx, http.MethodPatch, "/api/v1/namespaces/"+id, map[string]any{"metadata": map[string]any{"annotations": map[string]string{annNetwork: "done"}}}, nil)
 }
 
 // linkKubeconfig copies the kuberoot node's admin kubeconfig into the
@@ -442,6 +555,9 @@ func (s *Server) touch(id string) {
 
 // remove deletes a space: the namespace and everything in it.
 func (s *Server) remove(ctx context.Context, id string) error {
+	if s.agents != nil {
+		s.agents.release(id)
+	}
 	err := s.kube.Do(ctx, http.MethodDelete, "/api/v1/namespaces/"+id, map[string]any{"propagationPolicy": "Background"}, nil)
 	if err == ErrNotFound {
 		return nil

@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -35,7 +36,16 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 	defer page.Close()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	ex, err := s.kube.Exec(ctx, id, machine, container, []string{"/bin/sh", "-c", shellCmd}, true, true)
+	var ex termConn
+	agent, err := s.byoMachine(ctx, id, machine)
+	if err == nil && agent != "" {
+		var ws *websocket.Conn
+		if ws, err = s.agents.openTerm(ctx, agent); err == nil {
+			ex = &agentTerm{ws: ws}
+		}
+	} else if err == nil {
+		ex, err = s.kube.Exec(ctx, id, machine, container, []string{"/bin/sh", "-c", shellCmd}, true, true)
+	}
 	if err != nil {
 		_ = page.WriteMessage(websocket.TextMessage, mustJSON(map[string]string{"error": err.Error()}))
 		return
@@ -104,3 +114,44 @@ func mustJSON(v any) []byte {
 	b, _ := json.Marshal(v)
 	return b
 }
+
+// termConn is a terminal's far end: an exec in a pod, or an agent's pty stream.
+type termConn interface {
+	Write(p []byte) (int, error)
+	Resize(cols, rows int) error
+	Pump(out func(ch byte, p []byte)) (int, error)
+	Close() error
+}
+
+// agentTerm is a registered server's terminal: binary frames are pty bytes,
+// a text frame resizes it.
+type agentTerm struct {
+	ws *websocket.Conn
+	wm sync.Mutex
+}
+
+func (a *agentTerm) Write(p []byte) (int, error) {
+	a.wm.Lock()
+	defer a.wm.Unlock()
+	return len(p), a.ws.WriteMessage(websocket.BinaryMessage, p)
+}
+
+func (a *agentTerm) Resize(cols, rows int) error {
+	a.wm.Lock()
+	defer a.wm.Unlock()
+	return a.ws.WriteMessage(websocket.TextMessage, mustJSON(map[string]int{"cols": cols, "rows": rows}))
+}
+
+func (a *agentTerm) Pump(out func(byte, []byte)) (int, error) {
+	for {
+		t, msg, err := a.ws.ReadMessage()
+		if err != nil {
+			return 0, nil
+		}
+		if t == websocket.BinaryMessage {
+			out(chStdout, msg)
+		}
+	}
+}
+
+func (a *agentTerm) Close() error { return a.ws.Close() }

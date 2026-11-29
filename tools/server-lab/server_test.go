@@ -41,27 +41,63 @@ func TestSpaceIDIsStableAndValid(t *testing.T) {
 	}
 }
 
-func TestValidate(t *testing.T) {
-	s := &Server{cfg: Config{MaxMachines: 2}}
-	ok := SpaceRequest{Key: "k", Template: "linux", Machines: []MachineSpec{{Name: "web"}, {Name: "client"}}}
-	if err := s.validate(&ok); err != nil {
-		t.Fatal(err)
+func TestValidateSpec(t *testing.T) {
+	s := &Server{cfg: Config{MaxMachines: 3}}
+	alpine := func(n string) SpecMachine { return SpecMachine{Name: n, OS: "alpine"} }
+	ok := SpaceRequest{Key: "k", Spec: LabSpec{ID: "x", Machines: []SpecMachine{alpine("web"), alpine("client")}}}
+	if err := s.validate(&ok); err != nil || ok.Provider != "kubernetes" {
+		t.Fatal(err, ok.Provider)
 	}
-	for _, bad := range []SpaceRequest{
-		{Key: "k", Template: "linux"},
-		{Key: "k", Template: "linux", Machines: []MachineSpec{{Name: "Web"}}},
-		{Key: "k", Template: "linux", Machines: []MachineSpec{{Name: "a"}, {Name: "a"}}},
-		{Key: "k", Template: "kuberoot"},
-		{Key: "", Template: "linux", Machines: []MachineSpec{{Name: "a"}}},
+	disk := alpine("d")
+	disk.Needs.Disks = append(disk.Needs.Disks, struct {
+		SizeMB int `json:"sizeMB"`
+	}{2048})
+	for name, bad := range map[string]SpaceRequest{
+		"empty":      {Key: "k"},
+		"name":       {Key: "k", Spec: LabSpec{Machines: []SpecMachine{alpine("Web")}}},
+		"twice":      {Key: "k", Spec: LabSpec{Machines: []SpecMachine{alpine("a"), alpine("a")}}},
+		"no key":     {Spec: LabSpec{Machines: []SpecMachine{alpine("a")}}},
+		"disks":      {Key: "k", Spec: LabSpec{Machines: []SpecMachine{disk}}},
+		"ubuntu":     {Key: "k", Spec: LabSpec{Machines: []SpecMachine{{Name: "u", OS: "ubuntu"}}}},
+		"kubeadm":    {Key: "k", Spec: LabSpec{Cluster: &SpecCluster{Flavour: "kubeadm", Nodes: 3}}},
+		"no network": {Key: "k", Spec: LabSpec{Machines: []SpecMachine{{Name: "a", OS: "alpine", NICs: []SpecNIC{{Network: "lan"}}}}}},
+		"byo":        {Key: "k", Provider: "byo", Spec: LabSpec{Machines: []SpecMachine{alpine("a")}}},
 	} {
 		if err := s.validate(&bad); err == nil {
-			t.Errorf("validate(%+v) passed", bad)
+			t.Errorf("%s: passed", name)
 		}
 	}
 	s.cfg.Kuberoot = true
-	kr := SpaceRequest{Key: "k", Template: "kuberoot"}
-	if err := s.validate(&kr); err != nil || len(kr.Machines) != 2 {
-		t.Fatalf("kuberoot: %v %+v", err, kr.Machines)
+	kr := SpaceRequest{Key: "k", Spec: LabSpec{Cluster: &SpecCluster{Flavour: "kuberoot", Nodes: 1}}}
+	if err := s.validate(&kr); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestNetworkScript(t *testing.T) {
+	sp := &LabSpec{
+		Networks: []SpecNetwork{{Name: "lan", CIDR: "10.0.0.0/24"}},
+		Machines: []SpecMachine{
+			{Name: "a", OS: "alpine", NICs: []SpecNIC{{Network: "lan", Address: "10.0.0.21/24", MAC: "02:64:74:00:00:01", Port: &SpecPort{Mode: "access", VLAN: 10}}}},
+			{Name: "b", OS: "alpine", NICs: []SpecNIC{{Network: "lan", Address: "10.0.0.22/24", Port: &SpecPort{Mode: "access", VLAN: 20}}}},
+			{Name: "sw", OS: "alpine", NICs: []SpecNIC{{Network: "lan", Address: "10.0.0.23/24", Port: &SpecPort{Mode: "trunk", VLAN: 1, VLANs: []int{10, 20}}}}},
+		},
+	}
+	ips := map[string]string{"a": "10.244.0.1", "b": "10.244.0.2", "sw": "10.244.0.3"}
+	a := networkScript(sp, sp.Machines[0], ips)
+	for _, want := range []string{"ip link add eth0 mtu $mtu type vxlan id 4106", "dst 10.244.0.3", "address 02:64:74:00:00:01", "ip addr add 10.0.0.21/24 dev eth0", "'10.0.0.22 b'"} {
+		if !strings.Contains(a, want) {
+			t.Errorf("a lacks %q:\n%s", want, a)
+		}
+	}
+	if strings.Contains(a, "10.244.0.2") {
+		t.Error("a floods VLAN 10 to b, whose port is VLAN 20")
+	}
+	sw := networkScript(sp, sp.Machines[2], ips)
+	for _, want := range []string{"type bridge vlan_filtering 1", "vx0-10 mtu $mtu type vxlan id 4106", "vx0-20 mtu $mtu type vxlan id 4116", "bridge vlan add dev eth0 vid 10 self", "bridge vlan add dev eth0 vid 1 pvid untagged self"} {
+		if !strings.Contains(sw, want) {
+			t.Errorf("sw lacks %q:\n%s", want, sw)
+		}
 	}
 }
 
