@@ -1,13 +1,13 @@
 #!/bin/bash
 # PID 1 of the kr-1 pod: dtlab boots a real kuberoot node in QEMU with KVM
-# (from the release baked into the image when there is one), then socat
-# publishes its API server, which dtlab keeps on 127.0.0.1, on the pod's address.
+# from what the image carries (the kuberoot release, kubectl in dtlab's
+# cache) without touching the network, then socat publishes its API server,
+# which dtlab keeps on 127.0.0.1, on the pod's address.
 set -e
 export DTLAB_HOME=/lab
-mkdir -p /tmp/course && echo '<!doctype html>' > /tmp/course/index.html
-release=()
-[ -f /opt/kuberoot/kuberoot-edge.json ] && release=(--kuberoot /opt/kuberoot)
+mkdir -p /tmp/course /lab/cache/files && echo '<!doctype html>' > /tmp/course/index.html
+cp -n /opt/dtlab-cache/files/* /lab/cache/files/ 2>/dev/null || true
 # shellcheck disable=SC2086 # extra flags from the chart, word-split on purpose
-dtlab up --profile light --with kuberoot --course /tmp/course "${release[@]}" $DT_KUBEROOT_ARGS
+dtlab up --offline --profile light --with kuberoot --course /tmp/course --kuberoot /opt/kuberoot $DT_KUBEROOT_ARGS
 touch /lab/ready
 exec socat TCP-LISTEN:6443,bind="$(hostname -i | cut -d' ' -f1)",fork,reuseaddr TCP:127.0.0.1:6443

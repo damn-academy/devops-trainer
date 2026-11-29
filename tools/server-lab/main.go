@@ -46,6 +46,7 @@ type Config struct {
 	MaxMachines       int
 	MachineImage      string
 	UserNamespaces    bool
+	Internet          bool
 	Kuberoot          bool
 	KuberootImage     string
 	KuberootArgs      string
@@ -117,10 +118,10 @@ func loadConfig() Config {
 		Idle:             idle,
 		MaxSpaces:        atoi("SL_MAX_SPACES", "3"),
 		MaxMachines:      atoi("SL_MAX_MACHINES", "4"),
-		MachineImage:     env("SL_MACHINE_IMAGE", "ghcr.io/damn-academy/lab-node:0.1.0"),
+		MachineImage:     env("SL_MACHINE_IMAGE", "ghcr.io/damn-academy/lab-node:0.1.1"),
 		UserNamespaces:   env("SL_USER_NAMESPACES", "false") == "true",
 		Kuberoot:         env("SL_KUBEROOT", "false") == "true",
-		KuberootImage:    env("SL_KUBEROOT_IMAGE", "ghcr.io/damn-academy/kuberoot-host:0.1.0"),
+		KuberootImage:    env("SL_KUBEROOT_IMAGE", "ghcr.io/damn-academy/kuberoot-host:0.1.1"),
 		KuberootArgs:     os.Getenv("SL_KUBEROOT_ARGS"),
 		LinuxResources: jsonEnv("SL_LINUX_RESOURCES", map[string]any{
 			"requests": map[string]string{"cpu": "50m", "memory": "64Mi"},

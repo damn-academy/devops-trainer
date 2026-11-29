@@ -7,8 +7,9 @@
 #   lab-node       a lab machine: Alpine, OpenRC as PID 1 and the lesson
 #                  packages of web/scripts/build-lab-image.mjs (NODE_WORLD),
 #                  so a machine starts in seconds and needs no Alpine mirror
-#   kuberoot-host  the kr-1 pod: QEMU, UEFI firmware, dtlab and a kuberoot
-#                  release, so a kuberoot node boots without downloads
+#   kuberoot-host  the kr-1 pod: QEMU, UEFI firmware, dtlab, a kuberoot
+#                  release and kubectl in dtlab's cache, so dtlab up --offline
+#                  boots a node with no network at all
 #
 # Packages of the other architecture are unpacked by the host's apk; while
 # their install scripts run in the new root, the host's static busybox stands
@@ -20,26 +21,59 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 src=$(cd "$here/.." && pwd)
 REG=${REG:-ghcr.io/damn-academy}
-VERSION=${VERSION:-0.1.0}
+VERSION=${VERSION:-0.1.1}
 ALPINE=${ALPINE:-v3.24}
 MIRROR=${MIRROR:-https://dl-cdn.alpinelinux.org/alpine}
 DTLAB=${DTLAB:-0.2.1}
+# A checkout's lab/ to build dtlab from instead of the release DTLAB (needed
+# until a release has `up --offline`).
+DTLAB_SRC=${DTLAB_SRC:-}
 KUBEROOT=${KUBEROOT:-latest}
 OUT=${OUT:-/tmp/server-lab-images}
 ARCHES=${ARCHES:-amd64 arm64}
 
 # The lab-node package set: NODE_WORLD without the kernel and the boot
-# loaders, which a container does not use, plus kubectl for the kuberoot
-# template's learner machine.
+# loaders, which a container does not use. kubectl comes from upstream in
+# the version of the kuberoot release's Kubernetes (see fetch_kubectl).
 NODE_PACKAGES="openrc bash bash-completion coreutils util-linux util-linux-misc findutils grep sed gawk
 diffutils procps-ng psmisc shadow sudo less nano vim file tar gzip xz tzdata
 sfdisk lsblk blkid parted gptfdisk sgdisk lvm2 e2fsprogs e2fsprogs-extra dosfstools
 openssh openssh-server openssh-keygen nginx curl wget ca-certificates openssl
 iproute2 bridge-utils iptables ip6tables nftables dnsmasq tcpdump bind-tools iputils ethtool socat
-netcat-openbsd iperf3 lsof strace rsync git git-daemon jq man-pages mandoc mandoc-apropos docs kubectl"
+netcat-openbsd iperf3 lsof strace rsync git git-daemon jq man-pages mandoc mandoc-apropos docs"
 
 # elf_machine ARCH: the e_machine byte of the architecture's ELF binaries.
 elf_machine() { case $1 in x86_64) echo 3e ;; aarch64) echo b7 ;; esac; }
+
+# release: the kuberoot release's manifest and where its assets are.
+release() {
+	[ -f "$OUT/kuberoot-edge.json" ] && return
+	base=https://github.com/kuberoot-dev/kuberoot/releases/latest/download
+	[ "$KUBEROOT" = latest ] || base="https://github.com/kuberoot-dev/kuberoot/releases/download/v${KUBEROOT#v}"
+	echo "$base" >"$OUT/kuberoot-base"
+	curl -fsSL -o "$OUT/kuberoot-edge.json" "$base/kuberoot-edge.json"
+}
+
+# fetch_kubectl ARCH DEST: upstream kubectl of the release's Kubernetes version, checked.
+fetch_kubectl() {
+	release
+	v=$(jq -r .kubernetes "$OUT/kuberoot-edge.json")
+	url="https://dl.k8s.io/release/$v/bin/linux/$1/kubectl"
+	mkdir -p "$(dirname "$2")"
+	curl -fsSL -o "$2" "$url"
+	echo "$(curl -fsSL "$url.sha256")  $2" | sha256sum -c - >/dev/null
+	chmod 0755 "$2"
+}
+
+# get_dtlab ARCH DEST: dtlab built from DTLAB_SRC, or the release's binary.
+get_dtlab() {
+	if [ -n "$DTLAB_SRC" ]; then
+		(cd "$DTLAB_SRC" && CGO_ENABLED=0 GOOS=linux GOARCH="$1" go build -trimpath -ldflags="-s -w -X main.version=$VERSION-server-lab" -o "$2" ./cmd/dtlab)
+	else
+		curl -fsSL -o "$2" "https://github.com/damn-academy/devops-trainer/releases/download/dtlab-v$DTLAB/dtlab-linux-$1"
+	fi
+	chmod 0755 "$2"
+}
 
 apkarch() { case $1 in amd64) echo x86_64 ;; arm64) echo aarch64 ;; *) echo "unknown arch $1" >&2; exit 1 ;; esac; }
 
@@ -138,6 +172,7 @@ lab_node() {
 		install -m 0644 "$here/lab-node/inittab" "$r/etc/inittab"
 		install -D -m 0644 "$here/lab-node/bashrc" "$r/etc/dt/bashrc"
 		install -D -m 0755 "$here/lab-node/dt-init" "$r/usr/local/sbin/dt-init"
+		fetch_kubectl "$arch" "$r/usr/bin/kubectl"
 		sed -i -e 's/^#\{0,1\}rc_sys=.*/rc_sys="docker"/' -e 's/^#\{0,1\}rc_controller_cgroups=.*/rc_controller_cgroups="NO"/' "$r/etc/rc.conf"
 		printf '{"profile":"lab-node","engine":"server-lab","release":"%s","arch":"%s"}\n' "$ALPINE" "$arch" >"$r/etc/dt/image"
 		layer "$r" "$r.tar"
@@ -147,17 +182,18 @@ lab_node() {
 }
 
 kuberoot_host() {
-	base=https://github.com/kuberoot-dev/kuberoot/releases/latest/download
-	[ "$KUBEROOT" = latest ] || base="https://github.com/kuberoot-dev/kuberoot/releases/download/v${KUBEROOT#v}"
+	release
+	base=$(cat "$OUT/kuberoot-base")
 	manifest="$OUT/kuberoot-edge.json"
-	curl -fsSL -o "$manifest" "$base/kuberoot-edge.json"
 	for arch in $ARCHES; do
 		r="$OUT/kuberoot-host-$arch"
 		case $arch in amd64) qemu="qemu-system-x86_64 ovmf" ;; arm64) qemu="qemu-system-aarch64 aavmf" ;; esac
 		# shellcheck disable=SC2086
 		rootfs "$arch" "$r" bash socat curl ca-certificates qemu-img $qemu
-		curl -fsSL -o "$r/usr/local/bin/dtlab" "https://github.com/damn-academy/devops-trainer/releases/download/dtlab-v$DTLAB/dtlab-linux-$arch"
-		chmod 0755 "$r/usr/local/bin/dtlab"
+		get_dtlab "$arch" "$r/usr/local/bin/dtlab"
+		# What dtlab up would download besides the release: the learner VM's
+		# kubectl, under the name dtlab caches it by (kr-init copies it in).
+		fetch_kubectl "$arch" "$r/opt/dtlab-cache/files/kubectl-linux-$arch"
 		install -D -m 0755 "$here/kuberoot-host/kr-init" "$r/usr/local/sbin/kr-init"
 		# The release's files for this architecture, by asset name beside the manifest:
 		# dtlab up --kuberoot reads such a directory as it reads a download.
@@ -174,6 +210,7 @@ kuberoot_host() {
 }
 
 mkdir -p "$OUT"
+rm -f "$OUT/kuberoot-edge.json" "$OUT/kuberoot-base"
 targets=${*:-server-lab lab-node kuberoot-host}
 for t in $targets; do
 	case $t in

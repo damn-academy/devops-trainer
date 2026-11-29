@@ -254,7 +254,7 @@ func (s *Server) spaceObjects(ns string, r SpaceRequest) []object {
 	}
 	// The policy comes first, so no machine runs unfenced; the quota comes last,
 	// because a quota whose usage is not counted yet makes the API refuse pods.
-	objs := []object{{"/apis/networking.k8s.io/v1/namespaces/" + ns + "/networkpolicies", spacePolicy()}}
+	objs := []object{{"/apis/networking.k8s.io/v1/namespaces/" + ns + "/networkpolicies", spacePolicy(s.cfg.Internet)}}
 	for _, m := range r.Machines {
 		pod := s.linuxPod(m.Name)
 		if m.Name == kuberootVM {
@@ -276,9 +276,20 @@ func (s *Server) spaceObjects(ns string, r SpaceRequest) []object {
 	}})
 }
 
-// spacePolicy lets machines of the space talk to each other, to DNS and to
-// the internet, but not to other namespaces or the cluster's own networks.
-func spacePolicy() map[string]any {
+// spacePolicy lets machines of the space talk to each other, to DNS and, when
+// the lab allows it, to the internet, but never to other namespaces or the
+// cluster's own networks.
+func spacePolicy(internet bool) map[string]any {
+	egress := []any{
+		map[string]any{"to": []any{map[string]any{"podSelector": map[string]any{}}}},
+		map[string]any{
+			"to":    []any{map[string]any{"namespaceSelector": map[string]any{}, "podSelector": map[string]any{"matchLabels": map[string]string{"k8s-app": "kube-dns"}}}},
+			"ports": []any{map[string]any{"protocol": "UDP", "port": 53}, map[string]any{"protocol": "TCP", "port": 53}},
+		},
+	}
+	if internet {
+		egress = append(egress, map[string]any{"to": []any{map[string]any{"ipBlock": map[string]any{"cidr": "0.0.0.0/0", "except": []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "169.254.0.0/16"}}}}})
+	}
 	return map[string]any{
 		"apiVersion": "networking.k8s.io/v1", "kind": "NetworkPolicy",
 		"metadata": map[string]any{"name": "space"},
@@ -286,14 +297,7 @@ func spacePolicy() map[string]any {
 			"podSelector": map[string]any{},
 			"policyTypes": []string{"Ingress", "Egress"},
 			"ingress":     []any{map[string]any{"from": []any{map[string]any{"podSelector": map[string]any{}}}}},
-			"egress": []any{
-				map[string]any{"to": []any{map[string]any{"podSelector": map[string]any{}}}},
-				map[string]any{
-					"to":    []any{map[string]any{"namespaceSelector": map[string]any{}, "podSelector": map[string]any{"matchLabels": map[string]string{"k8s-app": "kube-dns"}}}},
-					"ports": []any{map[string]any{"protocol": "UDP", "port": 53}, map[string]any{"protocol": "TCP", "port": 53}},
-				},
-				map[string]any{"to": []any{map[string]any{"ipBlock": map[string]any{"cidr": "0.0.0.0/0", "except": []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "169.254.0.0/16"}}}}},
-			},
+			"egress":      egress,
 		},
 	}
 }
