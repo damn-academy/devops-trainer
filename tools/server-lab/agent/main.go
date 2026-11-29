@@ -106,7 +106,24 @@ func main() {
 	name := flag.String("name", "", "the machine's name in the lab (default: the host name)")
 	class := flag.String("os", "", "the OS class: alpine or ubuntu (default: from /etc/os-release)")
 	reset := flag.String("reset", "", "command run when a space gives the machine back")
+	mirror := flag.String("mirror", "", "serve this OCI image layout as a read-only registry at /v2/ instead of dialling a gateway")
+	files := flag.String("files", "", "with --mirror: serve this directory's files at every other path")
+	listen := flag.String("listen", ":5000", "with --mirror: the address to listen on")
+	charts := flag.String("charts", "", "with --mirror: serve <dir>/<host>/... over HTTPS as those hosts (Helm repositories without internet)")
+	caOut := flag.String("ca-out", "", "with --charts: write the CA that signs the hosts' certificate here")
 	flag.Parse()
+	if *mirror != "" {
+		mux := http.NewServeMux()
+		mux.Handle("/v2/", &Registry{Dir: *mirror})
+		if *files != "" {
+			mux.Handle("/", http.FileServer(http.Dir(*files)))
+		}
+		if *charts != "" {
+			go func() { log.Fatal(serveCharts(*charts, *caOut)) }()
+		}
+		log.Printf("mirror %s on %s", *mirror, *listen)
+		log.Fatal(http.ListenAndServe(*listen, mux))
+	}
 	a := &agent{base: strings.TrimRight(*gw, "/"), name: *name, os: *class, reset: *reset, token: os.Getenv("SL_AGENT_TOKEN")}
 	if *tokenFile != "" {
 		b, err := os.ReadFile(*tokenFile)

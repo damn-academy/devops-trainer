@@ -4,7 +4,7 @@ image:
   # The gateway and controller (tools/server-lab).
   repository: ghcr.io/damn-academy/server-lab
   tag: "0.3.0"
-  digest: sha256:ea34414c125f7190704284907c54d5efdf27642ed49cf00099dfab90a52e976f
+  digest: sha256:097a47be6d1a0562aff3cd3aa7f5e2dd22068b0a605188c4b1f896b6a7e2e6a2
   pullPolicy: IfNotPresent
 
 # Where the course site lives: the browser calls the lab from there (CORS),
@@ -59,7 +59,7 @@ spaces:
 # Linux machines: Alpine with OpenRC as PID 1 and the lesson packages of the
 # course's lab-node image preinstalled.
 linux:
-  image: ghcr.io/damn-academy/lab-node:0.1.1@sha256:cfc518d4f01f8faca5a4add74c49571243a20275fc7e9f5c6398bc2234de5146
+  image: ghcr.io/damn-academy/lab-node:0.1.2@sha256:08b28d363249bc649a60e6b060d0efb9b4c5a78b8014831e0671f2336c5aaa1e
   resources:
     requests: {cpu: 50m, memory: 64Mi}
     limits: {cpu: "1", memory: 512Mi}
@@ -88,7 +88,7 @@ kubevirt:
 kuberoot:
   enabled: false
   # kuberoot's release and mkimage, from which each space writes its boot media.
-  image: ghcr.io/damn-academy/kuberoot-host:0.2.0@sha256:cd953ff2ef2c2765e7f432cd0b21a5cb5f98775f688103338360f9b9331106c4
+  image: ghcr.io/damn-academy/kuberoot-host:0.2.1@sha256:3abfb5b2eeca9abdf2fe7433fb5fe13c0f07f2fa225aa99119f47a1162a99a4f
   # Extra kernel arguments of the node.
   kernelArgs: ""
   memoryMB: 2560

@@ -41,9 +41,58 @@ ARCHIVE_IMAGES=${ARCHIVE_IMAGES:-"registry.k8s.io/pause:3.10.2
 ghcr.io/damn-academy/trainer/web:1.0 ghcr.io/damn-academy/trainer/web:1.1
 ghcr.io/damn-academy/trainer/web:2.0 ghcr.io/damn-academy/trainer/web:2.1
 ghcr.io/damn-academy/trainer/client:1.0 ghcr.io/damn-academy/trainer/hog:1.0 ghcr.io/damn-academy/trainer/job:1.0
-docker.io/library/nginx:alpine docker.io/library/redis:8-alpine"}
+docker.io/library/nginx:alpine docker.io/library/redis:8-alpine docker.io/library/redis:8
+docker.io/library/traefik:v3.8.0 ghcr.io/stefanprodan/podinfo:6.17.0"}
+# The Helm charts the cluster lessons install by their public repositories
+# (k8s-2.single-node: Traefik with the Gateway API, podinfo), kept for a
+# space without internet: repository URL, chart, version. Their images are
+# in ARCHIVE_IMAGES above.
+OFFLINE_CHARTS=${OFFLINE_CHARTS:-"https://traefik.github.io/charts traefik 43.0.0
+https://stefanprodan.github.io/podinfo podinfo 6.17.0"}
+# Other files the lessons fetch by URL, kept the same way (k8s-2.single-node:
+# the Gateway API definitions Traefik's chart no longer carries).
+OFFLINE_FILES=${OFFLINE_FILES:-"https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml"}
+# Helm on the lab-node machines, as the learner has it on a laptop.
+HELM=${HELM:-v3.19.0}
 OUT=${OUT:-/tmp/server-lab-images}
 ARCHES=${ARCHES:-amd64 arm64}
+
+# offline_charts DEST: each chart of OFFLINE_CHARTS under DEST/<host>/<path>,
+# with an index.yaml of that one version, where the upstream index puts it.
+offline_charts() {
+	echo "$OFFLINE_CHARTS" | while read -r repo name ver; do
+		[ -n "$repo" ] || continue
+		curl -fsSL -o "$OUT/index-$name.yaml" "$repo/index.yaml"
+		url=$(grep -o "https://[^ ]*/$name-$ver\.tgz" "$OUT/index-$name.yaml" | head -1)
+		[ -n "$url" ] || { echo "$repo: no $name $ver" >&2; exit 1; }
+		app=$(awk -v v="$ver" '$1=="appVersion:"{a=$2} $1=="version:" && $2==v {print a; exit}' "$OUT/index-$name.yaml")
+		d="$1/${repo#https://}"
+		f="$1/${url#https://}"
+		mkdir -p "$d" "$(dirname "$f")"
+		curl -fsSL -o "$f" "$url"
+		printf 'apiVersion: v1\nentries:\n  %s:\n  - apiVersion: v2\n    name: %s\n    version: %s\n    appVersion: %s\n    urls:\n    - %s\n    digest: %s\n    created: "2026-01-01T00:00:00Z"\ngenerated: "2026-01-01T00:00:00Z"\n' \
+			"$name" "$name" "$ver" "$app" "$url" "$(sha256sum "$f" | cut -d' ' -f1)" >"$d/index.yaml"
+	done
+}
+
+# offline_files DEST: each URL of OFFLINE_FILES at DEST/<host>/<path>.
+offline_files() {
+	for u in $OFFLINE_FILES; do
+		f="$1/${u#https://}"
+		mkdir -p "$(dirname "$f")"
+		curl -fsSL -o "$f" "$u"
+	done
+}
+
+# fetch_helm ARCH DEST: Helm, checked against its published sha256.
+fetch_helm() {
+	t="$OUT/helm-$1.tgz"
+	curl -fsSL -o "$t" "https://get.helm.sh/helm-$HELM-linux-$1.tar.gz"
+	echo "$(curl -fsSL "https://get.helm.sh/helm-$HELM-linux-$1.tar.gz.sha256sum" | cut -d' ' -f1)  $t" | sha256sum -c - >/dev/null
+	mkdir -p "$(dirname "$2")"
+	tar -xzOf "$t" "linux-$1/helm" >"$2"
+	chmod 0755 "$2"
+}
 
 # The lab-node package set: NODE_WORLD without the kernel and the boot
 # loaders, which a container does not use. kubectl comes from upstream in
@@ -267,6 +316,7 @@ lab_node() {
 		install -D -m 0644 "$here/lab-node/bashrc" "$r/etc/dt/bashrc"
 		install -D -m 0755 "$here/lab-node/dt-init" "$r/usr/local/sbin/dt-init"
 		fetch_kubectl "$arch" "$r/usr/bin/kubectl"
+		fetch_helm "$arch" "$r/usr/bin/helm"
 		sed -i -e 's/^#\{0,1\}rc_sys=.*/rc_sys="docker"/' -e 's/^#\{0,1\}rc_controller_cgroups=.*/rc_controller_cgroups="NO"/' "$r/etc/rc.conf"
 		printf '{"profile":"lab-node","engine":"server-lab","release":"%s","arch":"%s"}\n' "$ALPINE" "$arch" >"$r/etc/dt/image"
 		layer "$r" "$r.tar"
@@ -321,6 +371,10 @@ kuberoot_host() {
 		# shellcheck disable=SC2086
 		"$OUT/bin/mirror-pack" -o "$r/opt/dtlab-mirror" -platform "linux/$arch" -kubepkg "$OUT/bin/kubepkg" \
 			-bundle "$OUT/edge-packages.tar" -public-key "$OUT/kubepkg-recipes.pub" $ARCHIVE_IMAGES
+		# The lessons' chart repositories, served over HTTPS as their own hosts in
+		# a space without internet (server-lab-agent --charts).
+		offline_charts "$r/opt/dtlab-charts"
+		offline_files "$r/opt/dtlab-charts"
 		layer "$r" "$r.tar"
 		push kuberoot-host "$arch" "$r.tar" /usr/local/sbin/kr-init
 	done

@@ -36,28 +36,36 @@ const (
 	krNodeGroup = "/apis/node.kuberoot.dev/v1alpha1"
 )
 
-// krMediaScript writes the media and serves it; ready once both files are there.
+// krMediaScript writes the media and serves it; ready once both files are
+// there. The same server is the node's registry mirror: the image archive
+// kuberoot-host carries (/opt/dtlab-mirror), served at /v2/ by
+// server-lab-agent --mirror, and named on the node's kernel command line,
+// so the node needs no internet (its containerd still falls back to the
+// registries themselves when it has one).
 const krMediaScript = `set -e
 mkdir -p /srv/trust
+a=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
 art=/tmp/art; mkdir -p $art
 for f in vmlinuz.efi initrd.cpio rootfs.squashfs systemd-boot.efi VERSION; do
-  src=$(ls /opt/kuberoot/*-$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')-$f 2>/dev/null | head -1)
+  src=$(ls /opt/kuberoot/*-$a-$f 2>/dev/null | head -1)
   ln -sf "$src" $art/$f
 done
+args="$DT_KERNEL_ARGS"
+if [ -d /opt/dtlab-mirror ]; then args="kuberoot.registry-mirror=http://$(hostname -i | cut -d' ' -f1):8080 $args"; fi
 mk=$(ls /opt/kuberoot/mkimage-linux-* | head -1); chmod +x "$mk"
-"$mk" -arch "$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')" -artifacts $art -trust /srv/trust -out /srv/media.img $DT_KERNEL_ARGS
-command -v busybox-extras >/dev/null || apk add --no-cache busybox-extras >/dev/null
+if [ -n "$args" ]; then "$mk" -arch "$a" -artifacts $art -trust /srv/trust -out /srv/media.img -args "$args"
+else "$mk" -arch "$a" -artifacts $art -trust /srv/trust -out /srv/media.img; fi
+for i in $(seq 1 60); do wget -qO /tmp/server-lab-agent "$DT_GATEWAY/agent/download/$a" && break; sleep 2; done
+chmod +x /tmp/server-lab-agent
 touch /srv/ready
-exec busybox-extras httpd -f -p 8080 -h /srv
+mirror=/opt/dtlab-mirror; [ -d $mirror ] || mirror=/var/empty
+charts=""; [ -d /opt/dtlab-charts ] && charts="--charts /opt/dtlab-charts --ca-out /srv/charts-ca.crt"
+exec /tmp/server-lab-agent --mirror $mirror --files /srv --listen :8080 $charts
 `
 
 // krObjects are the media pod and its Service, the media import, and the node VM.
 func (s *Server) krObjects(ns string) []object {
 	base := "/api/v1/namespaces/" + ns
-	args := ""
-	if s.cfg.KuberootArgs != "" {
-		args = "-args '" + strings.ReplaceAll(s.cfg.KuberootArgs, "'", "") + "'"
-	}
 	pod := map[string]any{
 		"apiVersion": "v1", "kind": "Pod",
 		"metadata": map[string]any{"name": krMedia, "labels": map[string]string{labelMachine: krMedia, labelManaged: managedBy}},
@@ -68,7 +76,7 @@ func (s *Server) krObjects(ns string) []object {
 				"name":           container,
 				"image":          s.cfg.KuberootImage,
 				"command":        []string{"/bin/sh", "-c", krMediaScript},
-				"env":            []map[string]string{{"name": "DT_KERNEL_ARGS", "value": args}},
+				"env":            []map[string]string{{"name": "DT_KERNEL_ARGS", "value": s.cfg.KuberootArgs}, {"name": "DT_GATEWAY", "value": s.cfg.GatewayURL}},
 				"readinessProbe": map[string]any{"exec": map[string]any{"command": []string{"test", "-e", "/srv/ready"}}, "periodSeconds": 2},
 				"resources":      map[string]any{"requests": map[string]string{"cpu": "100m", "memory": "128Mi"}, "limits": map[string]string{"cpu": "1", "memory": "512Mi"}},
 			}},
@@ -77,7 +85,7 @@ func (s *Server) krObjects(ns string) []object {
 	svc := map[string]any{
 		"apiVersion": "v1", "kind": "Service",
 		"metadata": map[string]any{"name": krMedia},
-		"spec":     map[string]any{"selector": map[string]string{labelMachine: krMedia}, "ports": []any{map[string]any{"port": 8080}}},
+		"spec":     map[string]any{"selector": map[string]string{labelMachine: krMedia}, "ports": []any{map[string]any{"name": "http", "port": 8080}, map[string]any{"name": "https", "port": 443}}},
 	}
 	dv := map[string]any{
 		"apiVersion": "cdi.kubevirt.io/v1beta1", "kind": "DataVolume",
@@ -216,4 +224,41 @@ func (s *Server) krInstall(ctx context.Context, id, nodeIP string) (string, erro
 		return "", fmt.Errorf("kubeconfig: %v", err)
 	}
 	return k.Kubeconfig, nil
+}
+
+// offlineCharts points the learner machine of a space without internet at
+// the Helm repositories the media pod serves: their hosts resolve to its
+// Service, and the CA of their certificate is trusted.
+func (s *Server) offlineCharts(ctx context.Context, id string) error {
+	hosts, _, code, err := s.kube.Run(ctx, id, krMedia, container, []string{"sh", "-c", "ls /opt/dtlab-charts 2>/dev/null"}, nil)
+	if err != nil || code != 0 || strings.TrimSpace(hosts) == "" {
+		return nil // an image without charts
+	}
+	ca, _, code, err := s.kube.Run(ctx, id, krMedia, container, []string{"cat", "/srv/charts-ca.crt"}, nil)
+	if err != nil || code != 0 {
+		return fmt.Errorf("the chart repositories are not up yet")
+	}
+	var svc struct {
+		Spec struct {
+			ClusterIP string `json:"clusterIP"`
+		} `json:"spec"`
+	}
+	if err := s.kube.Do(ctx, http.MethodGet, "/api/v1/namespaces/"+id+"/services/"+krMedia, nil, &svc); err != nil {
+		return err
+	}
+	var lines []string
+	for _, h := range strings.Fields(hosts) {
+		lines = append(lines, svc.Spec.ClusterIP+" "+h+" # server-lab charts")
+	}
+	// /etc/hosts of a pod is a mount: rewritten in place, not replaced.
+	script := "h=$(grep -v '# server-lab charts$' /etc/hosts); printf '%s\\n' \"$h\" > /etc/hosts; printf '%s\\n' " + shellWords(lines) +
+		" >> /etc/hosts; head -c " + fmt.Sprint(len(ca)) + " >> /etc/ssl/certs/ca-certificates.crt"
+	_, se, code, err := s.kube.Run(ctx, id, learnerVM, container, []string{"/bin/sh", "-c", script}, []byte(ca))
+	if err != nil {
+		return err
+	}
+	if code != 0 {
+		return fmt.Errorf("charts on learner: %s", se)
+	}
+	return nil
 }
