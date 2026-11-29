@@ -127,16 +127,21 @@ then reach only each other and DNS.
   kuberoot release and, in dtlab's cache, kubectl of the release's
   Kubernetes version, and `kr-init` runs `dtlab up --offline` (also
   `DTLAB_OFFLINE=1`), which refuses every download and names the file it
-  misses. On the workshop cluster with internet denied the node was Ready
-  in 96 seconds.
-- What does not work offline yet is inside the cluster: kuberoot installs
-  its platform packages (CoreDNS, local-path, metrics-server) with the
-  package manager and pulls every image, the pause image included, from
-  public registries, and it has no setting for a registry mirror yet. So
-  without internet the node is Ready and the API answers, but no pod can
-  start. Closing this needs kuberoot to read a registry mirror (containerd
-  `config_path`) from its boot arguments, which dtlab can pass through
-  `mkimage --args`.
+  misses.
+- Its pods start without internet too (kuberoot-host 0.2.0 and later). The
+  image carries an image archive for its architecture
+  (`tools/server-lab/images/mirror-pack`): the pause image, the
+  distribution's packages (CoreDNS, local-path, metrics-server) with their
+  charts, images and signed index, the course's images
+  (`ghcr.io/damn-academy/trainer/{web,client,hog,job}`) and `nginx:alpine`
+  and `redis:8-alpine`. dtlab's agent serves it as a read-only registry and
+  boots the node with `kuberoot.registry-mirror`, so containerd and the
+  package manager pull from it. An image outside the archive still needs the
+  internet; add it to `ARCHIVE_IMAGES` in `build.sh`.
+- On the workshop cluster with `spaces.internet=false` a kuberoot space was
+  ready in 96 seconds, the node Ready at 97, CoreDNS running at 137, and the
+  kubectl task (a Deployment of `trainer/web:1.0` with two ready pods and a
+  Service with both endpoints) done at 139.
 
 ## Security
 

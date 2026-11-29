@@ -8,8 +8,10 @@
 #                  packages of web/scripts/build-lab-image.mjs (NODE_WORLD),
 #                  so a machine starts in seconds and needs no Alpine mirror
 #   kuberoot-host  the kr-1 pod: QEMU, UEFI firmware, dtlab, a kuberoot
-#                  release and kubectl in dtlab's cache, so dtlab up --offline
-#                  boots a node with no network at all
+#                  release, kubectl in dtlab's cache and an image archive
+#                  (mirror-pack) that dtlab's agent serves as the node's
+#                  registry mirror, so dtlab up --offline boots a node with no
+#                  network at all and its pods start
 #
 # Packages of the other architecture are unpacked by the host's apk; while
 # their install scripts run in the new root, the host's static busybox stands
@@ -28,7 +30,18 @@ DTLAB=${DTLAB:-0.2.1}
 # A checkout's lab/ to build dtlab from instead of the release DTLAB (needed
 # until a release has `up --offline`).
 DTLAB_SRC=${DTLAB_SRC:-}
-KUBEROOT=${KUBEROOT:-latest}
+KUBEROOT=${KUBEROOT:-0.2.0}
+# The kubepkg the archive's bundle is made with; default: the one the
+# kuberoot release pins.
+KUBEPKG=${KUBEPKG:-}
+# Images the kuberoot node's archive carries besides the packages of its
+# distribution: the pause image of the release's containerd (2.4 takes
+# registry.k8s.io/pause:3.10.2) and what the course's cluster lessons run.
+ARCHIVE_IMAGES=${ARCHIVE_IMAGES:-"registry.k8s.io/pause:3.10.2
+ghcr.io/damn-academy/trainer/web:1.0 ghcr.io/damn-academy/trainer/web:1.1
+ghcr.io/damn-academy/trainer/web:2.0 ghcr.io/damn-academy/trainer/web:2.1
+ghcr.io/damn-academy/trainer/client:1.0 ghcr.io/damn-academy/trainer/hog:1.0 ghcr.io/damn-academy/trainer/job:1.0
+docker.io/library/nginx:alpine docker.io/library/redis:8-alpine"}
 OUT=${OUT:-/tmp/server-lab-images}
 ARCHES=${ARCHES:-amd64 arm64}
 
@@ -45,9 +58,16 @@ netcat-openbsd iperf3 lsof strace rsync git git-daemon jq man-pages mandoc mando
 # elf_machine ARCH: the e_machine byte of the architecture's ELF binaries.
 elf_machine() { case $1 in x86_64) echo 3e ;; aarch64) echo b7 ;; esac; }
 
-# release: the kuberoot release's manifest and where its assets are.
+# release: the kuberoot release's manifest and where its assets are. A
+# directory in KUBEROOT holds a release's assets (hack/release/lab-assets.sh)
+# for an image made before the release is published.
 release() {
 	[ -f "$OUT/kuberoot-edge.json" ] && return
+	if [ -d "$KUBEROOT" ]; then
+		echo "file://$(cd "$KUBEROOT" && pwd)" >"$OUT/kuberoot-base"
+		cp "$KUBEROOT/kuberoot-edge.json" "$OUT/kuberoot-edge.json"
+		return
+	fi
 	base=https://github.com/kuberoot-dev/kuberoot/releases/latest/download
 	[ "$KUBEROOT" = latest ] || base="https://github.com/kuberoot-dev/kuberoot/releases/download/v${KUBEROOT#v}"
 	echo "$base" >"$OUT/kuberoot-base"
@@ -181,8 +201,26 @@ lab_node() {
 	index lab-node
 }
 
+# kubepkg_bundle: the packages of the release's distribution in a kubepkg
+# bundle, made with the kubepkg the release pins, and that kubepkg and
+# mirror-pack for this host.
+kubepkg_bundle() {
+	[ -f "$OUT/edge-packages.tar" ] && return
+	v=$(jq -r .version "$OUT/kuberoot-edge.json")
+	pin=${KUBEPKG:-$(curl -fsSL "https://raw.githubusercontent.com/kuberoot-dev/kuberoot/v${v#v}/build/kubepkg/go.mod" | awk '$1 == "require" && $2 == "github.com/kuberoot-dev/kubepkg" {print $3}')}
+	[ -n "$pin" ] || { echo "kuberoot $v: no kubepkg pin" >&2; exit 1; }
+	mkdir -p "$OUT/bin"
+	GOBIN="$OUT/bin" CGO_ENABLED=0 go install "github.com/kuberoot-dev/kubepkg/cmd/kubepkg@$pin"
+	(cd "$here/mirror-pack" && CGO_ENABLED=0 go build -trimpath -o "$OUT/bin/mirror-pack" .)
+	curl -fsSL -o "$OUT/kubepkg-recipes.pub" https://raw.githubusercontent.com/kuberoot-dev/kubepkg-recipes/main/keys/index.pub
+	"$OUT/bin/kubepkg" bundle create "kuberoot-$(jq -r .distro "$OUT/kuberoot-edge.json")" \
+		--repo https://kuberoot-dev.github.io/kubepkg-recipes/index.yaml --public-key "$OUT/kubepkg-recipes.pub" \
+		-o "$OUT/edge-packages.tar"
+}
+
 kuberoot_host() {
 	release
+	kubepkg_bundle
 	base=$(cat "$OUT/kuberoot-base")
 	manifest="$OUT/kuberoot-edge.json"
 	for arch in $ARCHES; do
@@ -203,6 +241,12 @@ kuberoot_host() {
 			curl -fsSL -o "$r/opt/kuberoot/$name" "$base/$name"
 			echo "$sum  $r/opt/kuberoot/$name" | sha256sum -c - >/dev/null
 		done
+		# The node's registry mirror: the distribution's packages and the
+		# images above, for this architecture only (kr-init links it to
+		# <root>/mirror, where dtlab serves it).
+		# shellcheck disable=SC2086
+		"$OUT/bin/mirror-pack" -o "$r/opt/dtlab-mirror" -platform "linux/$arch" -kubepkg "$OUT/bin/kubepkg" \
+			-bundle "$OUT/edge-packages.tar" -public-key "$OUT/kubepkg-recipes.pub" $ARCHIVE_IMAGES
 		layer "$r" "$r.tar"
 		push kuberoot-host "$arch" "$r.tar" /usr/local/sbin/kr-init
 	done
@@ -210,7 +254,7 @@ kuberoot_host() {
 }
 
 mkdir -p "$OUT"
-rm -f "$OUT/kuberoot-edge.json" "$OUT/kuberoot-base"
+rm -f "$OUT/kuberoot-edge.json" "$OUT/kuberoot-base" "$OUT/edge-packages.tar"
 targets=${*:-server-lab lab-node kuberoot-host}
 for t in $targets; do
 	case $t in

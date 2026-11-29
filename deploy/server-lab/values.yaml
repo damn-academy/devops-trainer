@@ -44,7 +44,7 @@ spaces:
   userNamespaces: false
   # Whether machines may reach the internet. Off for an air-gapped install:
   # machines then reach only each other and DNS, and kuberoot still boots
-  # from what its image carries.
+  # and runs its pods from what its image carries.
   internet: true
   nodeSelector: {}
 
@@ -60,8 +60,9 @@ linux:
 # Kubernetes lessons: a real kuberoot node booted by dtlab in QEMU with KVM.
 kuberoot:
   enabled: false
-  # QEMU, UEFI firmware, dtlab, a kuberoot release and kubectl: dtlab up
-  # --offline boots the node without any download.
+  # QEMU, UEFI firmware, dtlab, a kuberoot release, kubectl and (from 0.2.0)
+  # an image archive the node pulls through: dtlab up --offline boots the
+  # node, and its pods start, without any download.
   image: ghcr.io/damn-academy/kuberoot-host:0.1.1@sha256:9627478db50f451d605ff1f5ab78a17c5a5313fdd6bfaf4fd8816be284734691
   # Extra dtlab up flags.
   dtlabArgs: ""
