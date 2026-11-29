@@ -4,10 +4,9 @@ metadata:
   name: {{ include "server-lab.name" . }}
   labels: {{- include "server-lab.labels" . | nindent 4 }}
 ---
-# The controller creates and removes learners' namespaces and what is in
-# them, and opens exec sessions into their pods. It only touches namespaces
-# it labelled (app.kubernetes.io/managed-by=damn-server-lab); Kubernetes RBAC
-# cannot scope a ClusterRole to labels, so the code checks the label.
+# Cluster-wide, the controller only manages namespaces and binds the space
+# role inside them. templates/policy.yaml narrows both to the namespaces of
+# learners' spaces ({{ .Values.spaces.prefix }}-*, labelled by the lab).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -17,15 +16,13 @@ rules:
   - apiGroups: [""]
     resources: [namespaces]
     verbs: [get, list, create, delete, patch]
-  - apiGroups: [""]
-    resources: [pods, services, resourcequotas]
-    verbs: [get, list, create, delete]
-  - apiGroups: [""]
-    resources: [pods/exec]
-    verbs: [get, create]
-  - apiGroups: [networking.k8s.io]
-    resources: [networkpolicies]
-    verbs: [get, list, create, delete]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [rolebindings]
+    verbs: [create]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterroles]
+    verbs: [bind]
+    resourceNames: [{{ include "server-lab.spaceRole" . }}]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -40,3 +37,21 @@ subjects:
   - kind: ServiceAccount
     name: {{ include "server-lab.name" . }}
     namespace: {{ .Release.Namespace }}
+---
+# What the controller may do inside one space. It is never bound
+# cluster-wide: each space gets a RoleBinding to it when it is created.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "server-lab.spaceRole" . }}
+  labels: {{- include "server-lab.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [pods, services, resourcequotas]
+    verbs: [get, list, create, delete]
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [get, create]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [get, list, create, delete]

@@ -1,12 +1,14 @@
 {{- $kr := .Values.kuberoot }}
 {{- $krLimits := merge (dict $kr.kvmResource "1") $kr.resources.limits }}
+{{- if and (include "server-lab.oidc" .) (not .Values.site.url) }}{{ fail "auth.oidc needs site.url: the lab's address, where the issuer sends learners back" }}{{ end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: {{ include "server-lab.name" . }}
   labels: {{- include "server-lab.labels" . | nindent 4 }}
 spec:
-  # One replica: the idle reaper and the open-terminal count live in memory.
+  # One replica: the idle reaper, sign-ins in progress and the open-terminal
+  # count live in memory.
   replicas: 1
   strategy: {type: Recreate}
   selector:
@@ -22,27 +24,17 @@ spec:
         runAsNonRoot: true
         runAsUser: 65532
         seccompProfile: {type: RuntimeDefault}
-      {{- if .Values.dev.binaryURL }}
-      initContainers:
-        - name: fetch
-          image: alpine:3.24
-          command: [sh, -c, 'wget -qO /bin-dir/server-lab "$URL" && chmod +x /bin-dir/server-lab']
-          env: [{name: URL, value: {{ .Values.dev.binaryURL | quote }}}]
-          volumeMounts: [{name: bin, mountPath: /bin-dir}]
-          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
-      {{- end }}
       containers:
         - name: server-lab
-          {{- if .Values.dev.binaryURL }}
-          image: alpine:3.24
-          command: [/bin-dir/server-lab]
-          {{- else }}
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}{{ with .Values.image.digest }}@{{ . }}{{ end }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-          {{- end }}
           ports: [{name: http, containerPort: 8080}]
           env:
+            - {name: SL_NAMESPACE, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}
+            - {name: SL_SERVICE_ACCOUNT, value: {{ include "server-lab.name" . | quote }}}
+            - {name: SL_SPACE_ROLE, value: {{ include "server-lab.spaceRole" . | quote }}}
             - {name: SL_ORIGINS, value: {{ join "," .Values.courseOrigins | quote }}}
+            - {name: SL_PUBLIC_URL, value: {{ .Values.site.url | quote }}}
             - {name: SL_PREFIX, value: {{ .Values.spaces.prefix | quote }}}
             - {name: SL_IDLE, value: {{ .Values.spaces.idle | quote }}}
             - {name: SL_MAX_SPACES, value: {{ .Values.spaces.maxPerLearner | quote }}}
@@ -50,18 +42,24 @@ spec:
             - {name: SL_USER_NAMESPACES, value: {{ .Values.spaces.userNamespaces | quote }}}
             - {name: SL_NODE_SELECTOR, value: {{ .Values.spaces.nodeSelector | toJson | quote }}}
             - {name: SL_MACHINE_IMAGE, value: {{ .Values.linux.image | quote }}}
-            - {name: SL_MACHINE_PACKAGES, value: {{ .Values.linux.packages | quote }}}
             - {name: SL_LINUX_RESOURCES, value: {{ .Values.linux.resources | toJson | quote }}}
             - {name: SL_LINUX_QUOTA, value: {{ .Values.linux.quota | toJson | quote }}}
             - {name: SL_KUBEROOT, value: {{ $kr.enabled | quote }}}
             - {name: SL_KUBEROOT_IMAGE, value: {{ $kr.image | quote }}}
-            - {name: SL_DTLAB_URL, value: {{ $kr.dtlabURL | quote }}}
             - {name: SL_KUBEROOT_ARGS, value: {{ $kr.dtlabArgs | quote }}}
-            - {name: SL_KUBECTL_URL, value: {{ $kr.kubectlURL | quote }}}
             - {name: SL_KUBEROOT_RESOURCES, value: {{ dict "requests" $kr.resources.requests "limits" $krLimits | toJson | quote }}}
             - {name: SL_KUBEROOT_QUOTA, value: {{ $kr.quota | toJson | quote }}}
-            {{- if eq .Values.auth.mode "oidc" }}
-            - {name: SL_OIDC_ISSUER, value: {{ .Values.auth.oidc.issuer | quote }}}
+            - {name: SL_SESSION_TTL, value: {{ .Values.auth.sessionTTL | quote }}}
+            - {name: SL_SESSION_KEY, valueFrom: {secretKeyRef: {name: {{ include "server-lab.name" . }}-session, key: key}}}
+            {{- with .Values.auth.oidc }}
+            {{- if .issuer }}
+            - {name: SL_OIDC_ISSUER, value: {{ .issuer | quote }}}
+            - {name: SL_OIDC_INTERNAL_URL, value: {{ .internalURL | quote }}}
+            - {name: SL_OIDC_CLIENT_ID, value: {{ required "auth.oidc.clientID is required" .clientID | quote }}}
+            - {name: SL_OIDC_CLIENT_SECRET, valueFrom: {secretKeyRef: {name: {{ include "server-lab.name" $ }}-session, key: oidc-client-secret}}}
+            - {name: SL_OIDC_SCOPES, value: {{ .scopes | quote }}}
+            - {name: SL_OIDC_NAME_CLAIM, value: {{ .nameClaim | quote }}}
+            {{- end }}
             {{- end }}
           readinessProbe:
             httpGet: {path: /healthz, port: http}
@@ -75,14 +73,8 @@ spec:
             capabilities: {drop: [ALL]}
           volumeMounts:
             - {name: invites, mountPath: /etc/server-lab/invites, readOnly: true}
-            {{- if .Values.dev.binaryURL }}
-            - {name: bin, mountPath: /bin-dir}
-            {{- end }}
       volumes:
         - name: invites
           secret:
             secretName: {{ include "server-lab.secret" . }}
             optional: true
-        {{- if .Values.dev.binaryURL }}
-        - {name: bin, emptyDir: {}}
-        {{- end }}

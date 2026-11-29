@@ -1,30 +1,38 @@
-# The gateway and controller (tools/server-lab).
+# Images are multi-arch (linux/amd64, linux/arm64), built by
+# tools/server-lab/images/build.sh and pinned by digest.
 image:
+  # The gateway and controller (tools/server-lab).
   repository: ghcr.io/damn-academy/server-lab
   tag: "0.1.0"
+  digest: sha256:1167ef125f127409eec3a07a01a9647a53508fcc586f8507cc2cfc125b1aaff1
   pullPolicy: IfNotPresent
-# Development only: run this binary in a stock Alpine image instead of the
-# image above (the URL must serve a linux/amd64 build of tools/server-lab).
-dev:
-  binaryURL: ""
 
-# Where the course site lives: the browser calls the lab from there (CORS).
+# Where the course site lives: the browser calls the lab from there (CORS),
+# and SSO sign-in hands its session only to these origins.
 courseOrigins: []   # e.g. ["https://academy.example.com"]
 
-# How learners sign in.
+# How learners sign in. OIDC (the company's SSO) when an issuer is set;
+# invitations work in any case for those listed.
 auth:
-  # invite: tokens in a Secret, one "token learner-name" per line.
-  mode: invite
-  # Tokens to put into the Secret the chart creates (at least 16 characters each).
-  invites: []        # - {token: "…", user: "maria"}
+  oidc:
+    issuer: ""            # https://sso.example.com/realms/academy
+    clientID: ""          # a public or confidential client with the redirect URI <site.url>/auth/callback
+    clientSecret: ""      # empty for a public client (PKCE alone)
+    scopes: "openid profile email"
+    # The claim shown as the learner's name; spaces belong to the token's subject.
+    nameClaim: preferred_username
+    # The issuer's address from inside the cluster, when its public one is not reachable from pods.
+    internalURL: ""
+  # How long a sign-in lasts before the page asks again.
+  sessionTTL: 12h
+  # Invitations: one "token learner-name" per line (tokens of 16+ characters).
+  invites: []             # - {token: "…", user: "maria"}
   # Or the name of a Secret you manage, with the key "invites".
   existingSecret: ""
-  # oidc: the company's SSO. A hook in this version, not a finished sign-in.
-  oidc:
-    issuer: ""
 
 spaces:
-  # Namespaces of learners' spaces are <prefix>-<learner>-<hash>.
+  # Learners' spaces are namespaces named <prefix>-<learner>-<hash>; the
+  # controller may create, change and delete only these (see templates/policy.yaml).
   prefix: dsl
   # A space nobody used for this long is removed with its machines.
   idle: 30m
@@ -36,17 +44,10 @@ spaces:
   userNamespaces: false
   nodeSelector: {}
 
-# Linux machines: Alpine with the package set of the course's lab-node image
-# (web/scripts/build-lab-image.mjs), OpenRC as PID 1.
+# Linux machines: Alpine with OpenRC as PID 1 and the lesson packages of the
+# course's lab-node image preinstalled.
 linux:
-  image: alpine:3.24
-  # Installed when a machine starts. With a prebuilt image leave it empty.
-  packages: >-
-    openrc bash bash-completion coreutils util-linux findutils grep sed gawk
-    diffutils procps-ng psmisc shadow sudo less nano vim file tar gzip xz tzdata
-    openssh openssh-server nginx curl wget ca-certificates openssl iproute2
-    iptables nftables bind-tools iputils socat netcat-openbsd lsof strace rsync
-    git jq man-pages mandoc
+  image: ghcr.io/damn-academy/lab-node:0.1.0@sha256:216bd43b6f1c150e88fbbef7abfa714f829b8803786bb89f89dc24a7dcd3ac30
   resources:
     requests: {cpu: 50m, memory: 64Mi}
     limits: {cpu: "1", memory: 512Mi}
@@ -55,11 +56,10 @@ linux:
 # Kubernetes lessons: a real kuberoot node booted by dtlab in QEMU with KVM.
 kuberoot:
   enabled: false
-  image: debian:bookworm
-  dtlabURL: https://github.com/damn-academy/devops-trainer/releases/download/dtlab-v0.2.1/dtlab-linux-amd64
-  # Extra dtlab up flags, e.g. "--kuberoot http://mirror.internal/kuberoot/" without internet.
+  # QEMU, UEFI firmware, dtlab and a kuberoot release: no downloads at start.
+  image: ghcr.io/damn-academy/kuberoot-host:0.1.0@sha256:ba5f0e5c357cac491e2ca426aac933f89cdd6f66ead0319710a78dd417ace928
+  # Extra dtlab up flags.
   dtlabArgs: ""
-  kubectlURL: https://dl.k8s.io/release/v1.37.3/bin/linux/amd64/kubectl
   # The device plugin's resource for /dev/kvm (KubeVirt's, or squat's generic-device-plugin: squat.ai/kvm).
   kvmResource: devices.kubevirt.io/kvm
   resources:

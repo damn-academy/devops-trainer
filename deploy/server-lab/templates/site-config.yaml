@@ -7,5 +7,5 @@ metadata:
   labels: {{- include "server-lab.labels" . | nindent 4 }}
 data:
   server-lab.json: |
-    {{- dict "url" .Values.site.url "auth" .Values.auth.mode "name" .Values.site.name | toJson | nindent 4 }}
+    {{- dict "url" .Values.site.url "auth" (ternary "oidc" "invite" (eq (include "server-lab.oidc" .) "true")) "name" .Values.site.name | toJson | nindent 4 }}
 {{- end }}

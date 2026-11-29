@@ -1,0 +1,55 @@
+# RBAC cannot scope a ClusterRole to some namespaces, so this admission
+# policy does: the controller's account may create, change and delete only
+# namespaces named {{ .Values.spaces.prefix }}-* that carry the lab's label, and may
+# create RoleBindings only in those, and only to the space role. Without it
+# the account could bind the space role (pods/exec) in any namespace.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: {{ include "server-lab.name" . }}-spaces
+  labels: {{- include "server-lab.labels" . | nindent 4 }}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE, DELETE]
+        resources: [namespaces]
+      - apiGroups: [rbac.authorization.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE, DELETE]
+        resources: [rolebindings]
+  matchConditions:
+    - name: the-lab-controller
+      expression: request.userInfo.username == "system:serviceaccount:{{ .Release.Namespace }}:{{ include "server-lab.name" . }}"
+  variables:
+    - name: ns
+      expression: 'request.operation == "DELETE" ? oldObject : object'
+    - name: ours
+      expression: >-
+        "{{ .Values.spaces.prefix }}-"
+  validations:
+    - expression: >-
+        request.resource.resource != "namespaces" ||
+        (variables.ns.metadata.name.startsWith(variables.ours) &&
+         has(variables.ns.metadata.labels) &&
+         variables.ns.metadata.labels.exists(k, k == "app.kubernetes.io/managed-by" && variables.ns.metadata.labels[k] == "damn-server-lab"))
+      message: the server lab manages only namespaces of learners' spaces
+    - expression: >-
+        request.resource.resource != "rolebindings" ||
+        (request.namespace.startsWith(variables.ours) &&
+         has(namespaceObject.metadata.labels) &&
+         namespaceObject.metadata.labels.exists(k, k == "app.kubernetes.io/managed-by" && namespaceObject.metadata.labels[k] == "damn-server-lab") &&
+         (request.operation == "DELETE" ||
+          (object.roleRef.kind == "ClusterRole" && object.roleRef.name == "{{ include "server-lab.spaceRole" . }}")))
+      message: the server lab binds only its space role, only in learners' spaces
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: {{ include "server-lab.name" . }}-spaces
+  labels: {{- include "server-lab.labels" . | nindent 4 }}
+spec:
+  policyName: {{ include "server-lab.name" . }}-spaces
+  validationActions: [Deny]
