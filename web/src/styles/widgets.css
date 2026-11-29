@@ -365,3 +365,9 @@
   .lab-goals-mini-list li.done .goal-mark { background: var(--c-ok); color: var(--bg); }
   .lab-goals-mini-list .goal-text { font-size: 0.95rem; }
 }
+.lab-engine { display: inline-flex; gap: 4px; align-items: center; font-size: 0.82rem; color: var(--muted); flex-wrap: wrap; }
+.lab-engine-btn { font: inherit; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.lab-engine-btn[aria-pressed="true"] { color: var(--ink); border-color: var(--focus); background: var(--surface); font-weight: 600; }
+.lab-real-panel { display: grid; gap: 8px; padding: 10px 0; }
+.lab-node { margin: 0 0 6px; }
+.goal-engine { margin: 4px 0; color: var(--muted); }
