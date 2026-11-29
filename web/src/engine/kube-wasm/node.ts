@@ -301,7 +301,7 @@ async function main() {
     // does not match containerd: it is killed by its pid.)
     workers[0].postMessage({ input: new TextEncoder().encode(
       "busybox grep -q config_path /etc/containerd/config.toml || { busybox mkdir -p /etc/containerd/certs.d/docker.io && " +
-      "echo 'server = \"http://registry.lab\"' > /etc/containerd/certs.d/docker.io/hosts.toml && " +
+      "echo 'server = \"http://10.0.0.1\"' > /etc/containerd/certs.d/docker.io/hosts.toml && " +
       "printf '\\n[plugins.%s.registry]\\n  config_path = \"/etc/containerd/certs.d\"\\n' \"'io.containerd.cri.v1.images'\" >> /etc/containerd/config.toml && " +
       'kill $(busybox pidof containerd); }\n') });
   }

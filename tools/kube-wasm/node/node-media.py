@@ -18,7 +18,7 @@ offset and size are written to the manifest.
 containerd pulls docker.io images from registry.lab, the site's static
 registry behind the lab host (tools/trainer-images): a wrapper in place of
 /usr/bin/containerd adds a hosts directory to the configuration kinit
-writes, with docker.io's server set to http://registry.lab.
+writes, with docker.io's server set to http://10.0.0.1 (registry.lab).
 
 With --loop-direct-io the stage-two wrapper also switches the root's loop
 device to direct I/O, so that the root image is not cached twice (see
@@ -106,7 +106,9 @@ if [ -f "$cfg" ] && ! /bin/busybox grep -q config_path "$cfg"; then
   printf '\\n[plugins.%s.registry]\\n  config_path = "/etc/containerd/certs.d"\\n' "'io.containerd.cri.v1.images'" >>"$cfg"
 fi
 /bin/busybox mkdir -p /etc/containerd/certs.d/docker.io
-echo 'server = "http://registry.lab"' >/etc/containerd/certs.d/docker.io/hosts.toml
+# registry.lab by its address: under load the guest's DNS lookups of the
+# lab host time out now and then, and a failed lookup fails the pull.
+echo 'server = "http://10.0.0.1"' >/etc/containerd/certs.d/docker.io/hosts.toml
 exec /usr/lib/kuberoot/containerd "$@"
 '''
 
