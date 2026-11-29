@@ -33,7 +33,12 @@ function fsError(code: string, path = ''): Error {
 
 export interface MemFs {
   fs: Record<string, unknown>;
-  readFile(path: string): Uint8Array | undefined;
+  /** The file's bytes from `from` on (a copy), or undefined if there is no such file. */
+  readFile(path: string, from?: number): Uint8Array | undefined;
+  /** Removes a file, if there is one. */
+  remove(path: string): void;
+  /** Writes a whole file from JavaScript, creating missing parent directories. */
+  writeFile(path: string, data: Uint8Array | string): void;
 }
 
 export function createMemFs(onOutput: (fd: number, text: string) => void): MemFs {
@@ -268,9 +273,34 @@ export function createMemFs(onOutput: (fd: number, text: string) => void): MemFs
 
   return {
     fs,
-    readFile(path) {
+    readFile(path, from = 0) {
       const n = lookup(path);
-      return n && !n.dir ? n.data.slice(0, n.size) : undefined;
+      return n && !n.dir ? n.data.slice(Math.min(from, n.size), n.size) : undefined;
+    },
+    remove(path) {
+      const parts = split(path);
+      const name = parts.pop();
+      const dir = lookup('/' + parts.join('/'));
+      if (name && dir?.dir && !dir.children!.get(name)?.dir) dir.children!.delete(name);
+    },
+    writeFile(path, data) {
+      const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+      let dir = root;
+      const parts = split(path);
+      const name = parts.pop();
+      if (!name) throw fsError('EISDIR', path);
+      for (const part of parts) {
+        let next = dir.children!.get(part);
+        if (!next) dir.children!.set(part, (next = mk(true, 0o755)));
+        if (!next.dir) throw fsError('ENOTDIR', path);
+        dir = next;
+      }
+      let n = dir.children!.get(name);
+      if (n?.dir) throw fsError('EISDIR', path);
+      if (!n) dir.children!.set(name, (n = mk(false, 0o644)));
+      n.data = bytes.slice();
+      n.size = bytes.length;
+      n.mtimeMs = Date.now();
     },
   };
 }
