@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluateCheck } from '../src/core/check';
 import { registry } from '../src/core/registry';
 import type { Facts, Section, Task } from '../src/core/types';
-import { auditDecisions, fullImageName, missingImages, realK8sFacts } from '../src/engine/kube-lite/real-facts';
+import { auditDecisions, fullImageName, missingImages, NODE_IMAGES, realK8sFacts } from '../src/engine/kube-lite/real-facts';
 import type { Obj } from '../src/engine/kube-lite/util';
 import { taskOnReal } from '../src/app/real-engine';
 
@@ -62,7 +62,14 @@ describe('real-facts: mapping', () => {
     expect(fullImageName('busybox:1.37.0')).toBe('docker.io/library/busybox:1.37.0');
     expect(fullImageName('trainer/web:1.0')).toBe('docker.io/trainer/web:1.0');
     expect(fullImageName('ghcr.io/x/y')).toBe('ghcr.io/x/y:latest');
-    expect(missingImages(['busybox:1.37.0', 'trainer/web:1.0'])).toEqual(['trainer/web:1.0']);
+    expect(missingImages(['busybox:1.37.0', 'trainer/web:1.0', 'trainer/hog'])).toEqual([]);
+    expect(missingImages(['trainer/web:typo', 'postgres:17'])).toEqual(['trainer/web:typo', 'postgres:17']);
+  });
+
+  it('lists exactly the tags of the site registry, plus the offline busybox', () => {
+    const list = readFileSync(new URL('../../tools/trainer-images/site-registry.txt', import.meta.url), 'utf8');
+    const tags = list.split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean).map((l) => `docker.io/${l.split(/\s+/)[0]}`);
+    expect([...NODE_IMAGES].sort()).toEqual(['docker.io/library/busybox:1.37.0', ...tags].sort());
   });
 });
 
@@ -109,6 +116,7 @@ describe('real-facts: which k8s-1 tasks run on the real engine', () => {
       }
     }
     expect(taskOnReal(task('k8s-1.config', 'lab', 'cm'))).toEqual({ runs: true });
-    expect(taskOnReal(task('k8s-1.config', 'lab', 'env')).missing).toEqual(['trainer/web:1.0']);
+    expect(taskOnReal(task('k8s-1.config', 'lab', 'env'))).toEqual({ runs: true });
+    expect(taskOnReal({ ...task('k8s-1.config', 'lab', 'env'), real: { images: ['postgres:17'] } }).missing).toEqual(['postgres:17']);
   });
 });

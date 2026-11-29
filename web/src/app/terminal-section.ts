@@ -183,7 +183,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
       if (onReal()) {
         const r = taskOnReal(task);
         if (!r.runs) body.append(h('p.goal-engine.small', { 'data-real': 'sim-only' }, h('strong', {}, t(ENGINE_L.simOnly)), '. ', t(r.why!)));
-        else if (r.missing) body.append(h('p.goal-engine.small', { 'data-real': 'images' }, h('strong', {}, t(ENGINE_L.needsImages)), '. ', t(bi(`Узел этой вкладки пока запускает только busybox, а заданию нужны образы ${r.missing.join(', ')}. Пока их нет, поды останутся в ImagePullBackOff, и задание можно выполнить в симуляторе.`, `The node of this tab runs only busybox so far, and the task needs ${r.missing.join(', ')}. Until those images arrive, its pods stay in ImagePullBackOff, and the task can be done in the simulator.`))));
+        else if (r.missing) body.append(h('p.goal-engine.small', { 'data-real': 'images' }, h('strong', {}, t(ENGINE_L.needsImages)), '. ', t(bi(`Заданию нужны образы ${r.missing.join(', ')}, а узлу этой вкладки их взять негде: в его наборе образов их нет. Поды останутся в ImagePullBackOff, поэтому задание лучше выполнить в симуляторе.`, `The task needs ${r.missing.join(', ')}, and the node of this tab has nowhere to get them: they are not in its image set. Its pods would stay in ImagePullBackOff, so do the task in the simulator.`))));
       }
       const meta = h('div.goal-meta');
       if (task.docRef && pol.docref) meta.append(docChip({ ...task.docRef, gloss: task.docRef.gloss ?? task.hints?.H3 ?? task.hints?.H2 }));

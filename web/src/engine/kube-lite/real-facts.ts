@@ -17,8 +17,23 @@ export const REAL_RESOURCES = [
   'storageclasses.storage.k8s.io', 'ingresses.networking.k8s.io', 'ingressclasses.networking.k8s.io', 'networkpolicies.networking.k8s.io',
 ].join(',');
 
-/** Images the node of the tab holds offline (the medium's image set); anything else cannot be pulled yet. */
-export const NODE_IMAGES = ['docker.io/library/busybox:1.37.0'];
+/**
+ * Images the node of the tab can run: the r21 medium's offline images
+ * (unpacked in the checkpoint) and every tag of the site's registry
+ * (tools/trainer-images/site-registry.txt, pulled through registry.lab).
+ */
+export const NODE_IMAGES = [
+  // offline in the medium (tools/kube-wasm/node/node-media.py)
+  'docker.io/library/busybox:1.37.0',
+  // the site registry; nginx:1.29, nginx:latest, redis:8, redis:latest and trainer/web:1.0 are offline too
+  'docker.io/library/busybox:1.37', 'docker.io/library/busybox:latest',
+  'docker.io/library/nginx:1.29', 'docker.io/library/nginx:latest', 'docker.io/library/nginx:1.27',
+  'docker.io/library/redis:8', 'docker.io/library/redis:latest',
+  'docker.io/trainer/web:1.0', 'docker.io/trainer/web:1.1', 'docker.io/trainer/web:2.0', 'docker.io/trainer/web:2.1', 'docker.io/trainer/web:8080',
+  'docker.io/trainer/client:1.0', 'docker.io/trainer/client:latest',
+  'docker.io/trainer/hog:1.0', 'docker.io/trainer/hog:latest',
+  'docker.io/trainer/job:1.0', 'docker.io/trainer/job:latest',
+];
 
 /** docker.io/library/busybox:1.37.0 for busybox:1.37.0, as containerd names images. */
 export function fullImageName(ref: string): string {
