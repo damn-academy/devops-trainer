@@ -11,7 +11,7 @@ import { registry } from '../src/core/registry';
 import type { Facts, Section, Task } from '../src/core/types';
 import { auditDecisions, fullImageName, missingImages, NODE_IMAGES, realK8sFacts } from '../src/engine/kube-lite/real-facts';
 import type { Obj } from '../src/engine/kube-lite/util';
-import { taskOnReal, withoutLeakedWarnings } from '../src/app/real-engine';
+import { bounded, taskOnReal, withoutLeakedWarnings } from '../src/app/real-engine';
 
 interface Fixture { list: Obj; audit: Obj[]; transcript: { line: string; stdout: string; stderr: string; code: number }[] }
 const fixture = (name: string): Fixture => JSON.parse(readFileSync(new URL(`./fixtures/kube-real/${name}.json`, import.meta.url), 'utf8'));
@@ -64,6 +64,12 @@ describe('real-facts: mapping', () => {
     expect(fullImageName('ghcr.io/x/y')).toBe('ghcr.io/x/y:latest');
     expect(missingImages(['busybox:1.37.0', 'trainer/web:1.0', 'trainer/hog'])).toEqual([]);
     expect(missingImages(['trainer/web:typo', 'postgres:17'])).toEqual(['trainer/web:typo', 'postgres:17']);
+  });
+
+  it('bounds long commands with flags before the container command', () => {
+    expect(bounded(['exec', 'deploy/web', '--', 'printenv', 'GREETING'])).toEqual(['exec', 'deploy/web', '--request-timeout=60s', '--', 'printenv', 'GREETING']);
+    expect(bounded(['exec', '-it', 'web', '--', 'sh', '-t'])).toEqual(['exec', '-i', 'web', '--request-timeout=60s', '--', 'sh', '-t']);
+    expect(bounded(['logs', 'web'])).toEqual(['logs', 'web', '--request-timeout=60s']);
   });
 
   it('drops the endpoints warning that leaks into other commands', () => {

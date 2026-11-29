@@ -129,12 +129,16 @@ export function withoutLeakedWarnings(stderr: string, args: string[]): string {
   return stderr.replace(ENDPOINTS_WARNING, '');
 }
 
-function bounded(args: string[]): string[] {
-  const has = (...flags: string[]) => args.some((a) => flags.some((f) => a === f || a.startsWith(`${f}=`)));
-  const out = args.flatMap((a) => (a === '-it' || a === '-ti' ? ['-i'] : a === '-t' || a === '--tty' ? [] : [a]));
+export function bounded(args: string[]): string[] {
+  const own = args.includes('--') ? args.slice(0, args.indexOf('--')) : args;
+  const has = (...flags: string[]) => own.some((a) => flags.some((f) => a === f || a.startsWith(`${f}=`)));
+  const out = [...own.flatMap((a) => (a === '-it' || a === '-ti' ? ['-i'] : a === '-t' || a === '--tty' ? [] : [a])), ...args.slice(own.length)];
   const sub = out.find((a) => !a.startsWith('-'));
-  if (sub === 'rollout' && out.includes('status') && !has('--timeout')) out.push('--timeout=5m');
-  if (!has('--request-timeout') && (has('-w', '--watch', '--follow') || (sub === 'logs' && has('-f')) || sub === 'exec' || sub === 'logs')) out.push('--request-timeout=60s');
+  // Flags go before `--`: what follows is the command run in the container.
+  const dash = out.indexOf('--');
+  const add = (flag: string) => (dash < 0 ? out.push(flag) : out.splice(out.indexOf('--'), 0, flag));
+  if (sub === 'rollout' && out.includes('status') && !has('--timeout')) add('--timeout=5m');
+  if (!has('--request-timeout') && (has('-w', '--watch', '--follow') || (sub === 'logs' && has('-f')) || sub === 'exec' || sub === 'logs')) add('--request-timeout=60s');
   return out;
 }
 
