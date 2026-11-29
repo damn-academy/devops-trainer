@@ -294,16 +294,6 @@ async function main() {
     // Checkpoints taken before the zero file was removed keep it in /run, a
     // tmpfs: up to half of the guest's RAM. Free it; its pages are zero.
     workers[0].postMessage({ input: new TextEncoder().encode('busybox rm -f /run/kubewasm-zero\n') });
-    // Checkpoints of media before r21 have no registry: point containerd at
-    // registry.lab (as r21's containerd wrapper does) and restart it; kinit
-    // brings it back within seconds and running containers keep running.
-    // A medium that already has the registry is left alone. (busybox pkill -x
-    // does not match containerd: it is killed by its pid.)
-    workers[0].postMessage({ input: new TextEncoder().encode(
-      "busybox grep -q config_path /etc/containerd/config.toml || { busybox mkdir -p /etc/containerd/certs.d/docker.io && " +
-      "echo 'server = \"http://10.0.0.1\"' > /etc/containerd/certs.d/docker.io/hosts.toml && " +
-      "printf '\\n[plugins.%s.registry]\\n  config_path = \"/etc/containerd/certs.d\"\\n' \"'io.containerd.cri.v1.images'\" >> /etc/containerd/config.toml && " +
-      'kill $(busybox pidof containerd); }\n') });
   }
   if (savedTcp.length) {
     // Without this the restored kubelet waits on connections whose far end
@@ -314,6 +304,17 @@ async function main() {
       mark(`reset ${savedTcp.length} saved connections`);
     }, 1000);
   }
+  // Checkpoints of media before r21 have no registry: point containerd at
+  // registry.lab (10.0.0.1, as r21's containerd wrapper does) and restart
+  // it; kinit brings it back in ~20 s and running containers keep running.
+  // A medium that already has the registry is left alone. Sent once the
+  // restored guest runs: input sent before that overflows its console.
+  // (busybox pkill -x does not match containerd: it is killed by its pid.)
+  const configureRegistry = () => workers[0].postMessage({ input: new TextEncoder().encode(
+    "busybox grep -q config_path /etc/containerd/config.toml || { busybox mkdir -p /etc/containerd/certs.d/docker.io && " +
+    "echo 'server = \"http://10.0.0.1\"' > /etc/containerd/certs.d/docker.io/hosts.toml && " +
+    "printf '\\n[plugins.%s.registry]\\n  config_path = \"/etc/containerd/certs.d\"\\n' \"'io.containerd.cri.v1.images'\" >> /etc/containerd/config.toml && " +
+    'kill $(busybox pidof containerd); }\n') });
   const leaseRenewed = async () => {
     const r = await k.api.kubectl(['get', 'lease', NODE_NAME, '-n', 'kube-node-lease', '-o', 'jsonpath={.spec.renewTime}']);
     return Date.parse(r.stdout) || 0;
@@ -400,6 +401,10 @@ async function main() {
       // moves with status reports, every 5 minutes). With the continuous
       // clock the guest's timestamps lag, so compare with the saved lease.
       if (await leaseRenewed() > restoredHeartbeat) mark('fresh heartbeat');
+      if ('fresh heartbeat' in marks && !('registry configured' in marks)) {
+        mark('registry configured');
+        configureRegistry();
+      }
     }
     const csrs = await k.api.kubectl(['get', 'csr', '-o', 'jsonpath={range .items[?(@.spec.signerName=="kubernetes.io/kubelet-serving")]}{.metadata.name}{" "}{.status.certificate}{"\\n"}{end}']);
     for (const line of csrs.stdout.split('\n')) {
