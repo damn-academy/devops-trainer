@@ -8,7 +8,8 @@ import { bi, fmt, t } from '../../../core/i18n';
 import { prose } from '../../../app/common';
 import type { Facts } from '../../../core/types';
 import type { ConsoleHandle } from '../../../engine/v86/console';
-import { connectServerLab, setLabToken, type ServerLabConfig } from '../../../engine/serverlab/client';
+import type { ServerLabConfig } from '../../../engine/serverlab/client';
+import { signInServerLab } from '../../../engine/serverlab/signin';
 import { mountServerConsole } from '../../../engine/serverlab/console';
 import { ServerMachine } from '../../../engine/serverlab/machine';
 import { goalMachine, goalPredicates, type JudgedMachine, type RealLabProps } from './spec';
@@ -19,8 +20,6 @@ const T = {
     'The machines can also run on the company’s server: each one then runs in a container of your own learning space, the browser spends no memory on them, and the space removes itself after a long idle time.',
   ),
   start: bi('Запустить на сервере компании', 'Run on the company’s server'),
-  token: bi('Вставьте код из приглашения в лабораторию, который вам прислал администратор курса.', 'Paste the code from your lab invitation, which the course administrator sent you.'),
-  tokenSave: bi('Войти', 'Sign in'),
   creating: bi('Сервер готовит пространство: {list}', 'The server is preparing the space: {list}'),
   setup: bi('Машина {m} выполняет команду подготовки {i} из {n}.', '{m} is running setup command {i} of {n}.'),
   ready: bi('На сервере работают машины {list}. Они находят друг друга по именам.', 'The server runs the machines {list}. They find each other by name.'),
@@ -51,22 +50,6 @@ export interface ServerStart {
 
 const marker = '/etc/dt/setup-done';
 
-/** Asks for the invitation code in the status area; resolves once it is saved. */
-function askToken(status: HTMLElement): Promise<void> {
-  return new Promise((resolve) => {
-    clear(status);
-    const input = h('input.sl-token', { type: 'password', autocomplete: 'off', 'aria-label': t(T.token) }) as HTMLInputElement;
-    const ok = h('button.btn.primary.small', { type: 'button' }, t(T.tokenSave));
-    ok.addEventListener('click', () => {
-      if (!input.value.trim()) return;
-      setLabToken(input.value);
-      clear(status);
-      resolve();
-    });
-    status.append(prose(T.token, 'small'), h('div.kx-row', {}, input, ok));
-  });
-}
-
 /** Creates (or resumes) the learner's space, prepares the machines and mounts their terminals. */
 export async function startServerLab(o: ServerStart): Promise<{ judged: (name: string) => JudgedMachine } | null> {
   const phase = (text: string) => {
@@ -74,13 +57,7 @@ export async function startServerLab(o: ServerStart): Promise<{ judged: (name: s
     o.status.append(h('p.v86-phase', {}, h('span.v86-spinner', { 'aria-hidden': 'true' }), h('span', {}, text)));
   };
   try {
-    let conn = await connectServerLab();
-    while ('error' in conn && (conn.error === 'token' || /invitation/.test(conn.error))) {
-      await askToken(o.status);
-      conn = await connectServerLab();
-    }
-    if ('error' in conn) throw new Error(conn.error);
-    const { lab } = conn;
+    const lab = await signInServerLab(o.status);
     const names = o.props.machines.map((m) => m.name);
     phase(t(fmt(T.creating, { list: names.join(', ') })));
     const first = await lab.space(o.exam ? `${o.key}/exam-${Date.now()}` : o.key, 'linux', names);

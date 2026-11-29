@@ -103,7 +103,7 @@ export class ServerLab {
     if (init.body) headers.set('Content-Type', 'application/json');
     const r = await fetch(`${this.cfg.url}${path}`, { ...init, headers, cache: 'no-store' });
     const body = (await r.json().catch(() => ({}))) as T & { error?: string };
-    if (!r.ok) throw new Error(body.error || `HTTP ${r.status}`);
+    if (!r.ok) throw Object.assign(new Error(body.error || `HTTP ${r.status}`), { status: r.status });
     return body;
   }
 
@@ -162,6 +162,35 @@ export async function connectServerLab(): Promise<{ lab: ServerLab; user: string
     const me = await lab.whoami();
     return { lab, user: me.user };
   } catch (e) {
+    // A token the lab no longer accepts (expired sign-in, revoked invitation): sign in again.
+    if ((e as { status?: number }).status === 401) return { error: 'token' };
     return { error: (e as Error).message };
   }
+}
+
+/**
+ * SSO sign-in in a popup: the lab runs the OIDC flow and posts its session
+ * token back to this page (only to an origin it serves).
+ */
+export function oidcSignIn(cfg: ServerLabConfig): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const labOrigin = new URL(cfg.url).origin;
+    const popup = window.open(`${cfg.url}/auth/login?origin=${encodeURIComponent(location.origin)}`, 'server-lab-login', 'width=520,height=680');
+    if (!popup) return reject(new Error('the browser blocked the sign-in window: allow pop-ups for this site'));
+    const onMessage = (ev: MessageEvent) => {
+      const d = ev.data as { type?: string; token?: string } | null;
+      if (ev.origin !== labOrigin || d?.type !== 'server-lab-token' || !d.token) return;
+      window.removeEventListener('message', onMessage);
+      clearInterval(closed);
+      setLabToken(d.token);
+      resolve();
+    };
+    const closed = window.setInterval(() => {
+      if (!popup.closed) return;
+      clearInterval(closed);
+      window.removeEventListener('message', onMessage);
+      reject(new Error('the sign-in window was closed'));
+    }, 500);
+    window.addEventListener('message', onMessage);
+  });
 }

@@ -8,7 +8,7 @@
 import { clear, h, icon, toast } from '../../../core/dom';
 import { bi, t } from '../../../core/i18n';
 import { renderInline } from '../../../core/markdown';
-import { connectServerLab, setLabToken, type ServerLab } from '../../serverlab/client';
+import { signInServerLab } from '../../serverlab/signin';
 import { mountServerConsole } from '../../serverlab/console';
 import { ServerMachine } from '../../serverlab/machine';
 
@@ -22,8 +22,6 @@ const L = {
   wait: bi('Сервер готовит пространство: ', 'The server is preparing the space: '),
   take: bi('Забрать с сервера', 'Take from the server'),
   taking: bi('Проверка кластера выполняется на машине learner…', 'The cluster check runs on the learner machine…'),
-  token: bi('Вставьте код из приглашения в лабораторию, который вам прислал администратор курса.', 'Paste the code from your lab invitation, which the course administrator sent you.'),
-  signIn: bi('Войти', 'Sign in'),
   close: bi('Закрыть пространство', 'Close the space'),
   closed: bi('Пространство удалено вместе с кластером.', 'The space and its cluster are removed.'),
   failed: bi('Не получилось: ', 'It did not work: '),
@@ -49,23 +47,10 @@ export function serverCheckSection(o: ServerCheckOptions): HTMLElement {
     clear(status);
     status.append(h(err ? 'p.err' : 'p', {}, text));
   };
-  const signIn = async (): Promise<ServerLab> => {
-    for (;;) {
-      const c = await connectServerLab();
-      if (!('error' in c)) return c.lab;
-      if (c.error !== 'token' && !/invitation/.test(c.error)) throw new Error(c.error);
-      await new Promise<void>((resolve) => {
-        clear(status);
-        const input = h('input.sl-token', { type: 'password', autocomplete: 'off', 'aria-label': t(L.token) }) as HTMLInputElement;
-        const ok = h('button.btn.primary.small', { type: 'button', onclick: () => input.value.trim() && (setLabToken(input.value), resolve()) }, t(L.signIn));
-        status.append(h('p', {}, t(L.token)), h('div.kx-row', {}, input, ok));
-      });
-    }
-  };
   start.addEventListener('click', async () => {
     start.setAttribute('disabled', '');
     try {
-      const lab = await signIn();
+      const lab = await signInServerLab(status);
       say(t(L.wait) + '…');
       const sp = await lab.space(o.key, 'kuberoot', []);
       const t0 = Date.now();
