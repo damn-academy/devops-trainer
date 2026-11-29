@@ -225,7 +225,7 @@ export function canMove(s: State, sc: Scenario, cardId: string, to: Stage): Move
   const c = s.cards.find((x) => x.id === cardId);
   if (!c || !visible(s, c)) return { ok: false, reason: bi('Такой карточки нет на доске.', 'There is no such card on the board.') };
   if (c.lane === 'ops') return { ok: false, reason: bi('Карточки дорожки эксплуатации не двигают по колонкам: их берёт тот, кто стоит на дорожке.', 'Operations-lane cards do not move between columns: whoever works the lane takes them.') };
-  if (c.stage === 'done') return { ok: false, reason: bi('Карточка уже у покупателей.', 'The card is already with the customers.') };
+  if (c.stage === 'done') return { ok: false, reason: sc.finishedOnly ? bi('Задача уже закончена.', 'The task is already finished.') : bi('Карточка уже у покупателей.', 'The card is already with the customers.') };
   const cols = sc.columns;
   const i = cols.indexOf(c.stage);
   if (cols[i + 1] !== to) return { ok: false, reason: bi('Карточку можно вытянуть только в следующую колонку.', 'A card can only be pulled into the next column.') };

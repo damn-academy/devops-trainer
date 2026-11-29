@@ -255,7 +255,7 @@ export function mountBoard(root: HTMLElement, props: unknown, ctx: WidgetCtx): M
         'div.fl-cards',
         { class: sub ?? '' },
         ...(col === 'done'
-          ? [h('p.fl-done-count', {}, `${cards.length}`, h('span', {}, ` ${t(bi('у покупателей', 'with customers'))}`)), ...cards.slice(-3).reverse().map((c) => cardEl(c, col))]
+          ? [h('p.fl-done-count', {}, `${cards.length}`, h('span', {}, ` ${t(sc.finishedOnly ? bi('закончено', 'finished') : bi('у покупателей', 'with customers'))}`)), ...cards.slice(-3).reverse().map((c) => cardEl(c, col))]
           : cards
               .filter((c) => !sub || c.sub === sub || (col === 'deploy' && sub === 'doing'))
               .sort((a, b) => (a.lane === 'expedite' ? -1 : 0) - (b.lane === 'expedite' ? -1 : 0))
@@ -372,7 +372,7 @@ export function mountBoard(root: HTMLElement, props: unknown, ctx: WidgetCtx): M
         {},
         h('div', {}, h('dt', {}, t(bi('потери от задержки', 'cost of delay'))), h('dd', {}, money(m.codLost))),
         sc.hasOps ? h('div', {}, h('dt', {}, t(bi('потери от сбоев', 'outage losses'))), h('dd', {}, money(m.downtimeLost))) : null,
-        h('div', {}, h('dt', {}, t(bi('у покупателей', 'delivered'))), h('dd', {}, String(s.history[s.history.length - 1]?.doneTotal ?? 0))),
+        h('div', {}, h('dt', {}, t(sc.finishedOnly ? bi('закончено', 'finished') : bi('у покупателей', 'delivered'))), h('dd', {}, String(s.history[s.history.length - 1]?.doneTotal ?? 0))),
       ),
       h(
         'div.fl-actions',

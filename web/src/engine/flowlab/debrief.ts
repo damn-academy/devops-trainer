@@ -40,7 +40,7 @@ export function mountDebrief(root: HTMLElement, sc: Scenario, s: State, o: Debri
   let day = s.history.length;
 
   const rows: Row[] = [
-    { label: bi('Готово у покупателей', 'Delivered'), key: 'doneCount', fmt: String, better: 'high' },
+    { label: sc.finishedOnly ? bi('Закончено задач', 'Finished') : bi('Готово у покупателей', 'Delivered'), key: 'doneCount', fmt: String, better: 'high' },
     { label: bi('Время цикла, 85-й процентиль', 'Cycle time, 85th percentile'), key: 'cycleP85', fmt: (v) => `${v} ${t(bi('дн.', 'd'))}`, better: 'low' },
     { label: bi('Незавершённая работа, в среднем', 'Work in progress, average'), key: 'wipAvg', fmt: String, better: 'low' },
     { label: bi('Потери от задержки', 'Cost of delay'), key: 'codLost', fmt: money, better: 'low' },
@@ -152,7 +152,7 @@ export function mountDebrief(root: HTMLElement, sc: Scenario, s: State, o: Debri
         ),
       ),
       h('p.fl-diff', {}, t(diffSentence())),
-      h('div.fl-d-charts', {}, linesChart(bi('Готово у покупателей, накопительно', 'Delivered, cumulative'), deliveredSeries, sc.days), linesChart(bi('Потери, накопительно', 'Losses, cumulative'), lossSeries, sc.days, lang() === 'ru' ? bi('₽', '₽') : bi('$', '$'))),
+      h('div.fl-d-charts', {}, linesChart(sc.finishedOnly ? bi('Закончено задач, накопительно', 'Finished, cumulative') : bi('Готово у покупателей, накопительно', 'Delivered, cumulative'), deliveredSeries, sc.days), linesChart(bi('Потери, накопительно', 'Losses, cumulative'), lossSeries, sc.days, lang() === 'ru' ? bi('₽', '₽') : bi('$', '$'))),
     ),
     h(
       'section.fl-d-sec',
