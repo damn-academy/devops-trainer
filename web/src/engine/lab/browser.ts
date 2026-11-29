@@ -1,0 +1,111 @@
+// The browser provider (design/13-lab-contract.md): a lab spec's machines as
+// v86 machines of the lab images on the page's switch (engine/v86/lab.ts).
+// Alpine machines boot lab-node, installer machines lab-installer; ports and
+// addresses come from the spec's network cards. Nothing leaves the tab.
+
+import type { LabSpec } from '../../core/lab-spec';
+import type { V86Lab } from '../v86/lab';
+import type { V86Machine } from '../v86/machine';
+import type { LabMachine, LabProvider, LabSession } from './provider';
+
+type Snapshot = Awaited<ReturnType<V86Machine['snapshot']>>;
+
+function asLabMachine(m: V86Machine): LabMachine {
+  return {
+    name: m.id,
+    get bootFrom() {
+      return m.bootFrom;
+    },
+    exec: (cmd) => m.exec(cmd),
+    facts: (scopes) => m.facts(scopes),
+    watchPredicates: (p) => m.watchPredicates(p),
+    watchPaths: (p) => m.watchPaths(p),
+    on: (fn) => m.on(fn),
+    onOutput: (fn) => m.onOutput(fn),
+    async mountTerminal(el, o) {
+      const { mountConsole } = await import('../v86/console');
+      return mountConsole(el, m, o);
+    },
+  };
+}
+
+export const browserProvider: LabProvider = {
+  id: 'browser',
+  async supports(spec: LabSpec) {
+    if (spec.cluster) return 'a Kubernetes cluster of machines does not fit in a tab';
+    if (spec.machines.some((m) => m.os === 'ubuntu')) return 'the tab runs Alpine machines, not Ubuntu';
+    return true;
+  },
+  async start(spec, o) {
+    const progress = o.progress ?? (() => {});
+    const { V86Lab } = await import('../v86/lab');
+    const lab: V86Lab = new V86Lab({
+      nodes: spec.machines.map((m) => {
+        const nic = m.nics?.[0];
+        return {
+          name: m.name,
+          profile: m.os === 'installer' ? 'lab-installer' : 'lab-node',
+          ip: nic?.address,
+          dhcp: nic?.dhcp,
+          mac: nic?.mac,
+          gateway: nic?.gateway,
+          port: nic?.port,
+          memoryMB: m.memoryMB,
+          disks: m.needs?.disks,
+          stateKey: o.fresh ? undefined : `lab-${o.key}-${m.name}`,
+        };
+      }),
+    });
+    const machines = new Map<string, LabMachine>();
+    const snaps = new Map<string, Snapshot>();
+    const attach = (name: string) => {
+      if (!machines.has(name) && lab.nodes.has(name)) machines.set(name, asLabMachine(lab.machine(name)));
+      return machines.get(name);
+    };
+    progress({ phase: 'boot', machine: spec.machines[0]?.name });
+    try {
+      await lab.start((name) => {
+        attach(name);
+        const next = spec.machines[spec.machines.findIndex((m) => m.name === name) + 1];
+        if (next) progress({ phase: 'boot', machine: next.name });
+      });
+      for (const m of spec.machines) {
+        const vm = lab.machine(m.name);
+        attach(m.name);
+        if (!vm.resumed) {
+          for (const [i, cmd] of (m.setup ?? []).entries()) {
+            progress({ phase: 'setup', machine: m.name, detail: `${i + 1}/${m.setup!.length}` });
+            await lab.exec(m.name, cmd);
+          }
+        }
+        if (vm.bootFrom === 'image') snaps.set(m.name, await vm.snapshot());
+      }
+    } catch (e) {
+      lab.dispose();
+      throw e;
+    }
+    progress({ phase: 'ready' });
+    const session: LabSession = {
+      provider: 'browser',
+      machine: (name) => attach(name) ?? (() => { throw new Error(`no machine ${name}`); })(),
+      addresses: () => Object.fromEntries(spec.machines.map((m, i) => [m.name, (m.nics?.[0]?.address ?? `10.0.0.${11 + i}/24`).replace(/\/\d+$/, '')])),
+      async reset() {
+        for (const m of spec.machines) {
+          const vm = lab.machine(m.name);
+          const snap = snaps.get(m.name);
+          if (vm.bootFrom === 'disk' || !snap) return m.name;
+          await vm.restore(snap);
+        }
+        await lab.persist();
+      },
+      persist: () => lab.persist(),
+      async destroy() {
+        lab.dispose();
+      },
+      dispose() {
+        void lab.persist().finally(() => lab.dispose());
+      },
+    };
+    return session;
+  },
+};

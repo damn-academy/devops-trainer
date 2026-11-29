@@ -43,6 +43,10 @@ func KernelArgs(staticIface, ip string, prefix int, nameserver string) string {
 	return strings.Join(a, " ")
 }
 
+// MirrorArg is the kernel argument that sends every image and package
+// pull of the node to the registry mirror at url (kuberoot 0.2 and later).
+func MirrorArg(url string) string { return "kuberoot.registry-mirror=" + url }
+
 // MkimageArgs is the command that writes the lab's media.
 func MkimageArgs(mkimage, arch, artifacts, version, trust, out, kernelArgs string) []string {
 	a := []string{mkimage, "-arch", arch, "-artifacts", artifacts, "-trust", trust, "-out", out}

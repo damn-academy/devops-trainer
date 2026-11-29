@@ -12,6 +12,7 @@
 
 import type { Bi } from '../../../core/i18n';
 import type { Facts, Task } from '../../../core/types';
+import { defaultAddress, defaultMac, type LabSpec } from '../../../core/lab-spec';
 
 export type LabProfile = 'lab-node' | 'lab-installer';
 
@@ -141,4 +142,25 @@ export async function goalFacts(p: RealLabProps, name: string, m: JudgedMachine,
     results[probe.id] = await m.exec(probe.cmd);
   }
   return withProbes(f, results);
+}
+
+/**
+ * The lab as a backend-neutral spec (design/13-lab-contract.md): Alpine
+ * machines (installer media for lab-installer), their disks, and one network
+ * at the addresses the browser's lab gives them.
+ */
+export function labSpecOf(p: RealLabProps, id: string): LabSpec {
+  return {
+    id,
+    networks: [{ name: 'lab', cidr: '10.0.0.0/24' }],
+    machines: p.machines.map((m, i) => ({
+      name: m.name,
+      role: m.role,
+      os: m.profile === 'lab-installer' ? 'installer' : 'alpine',
+      ...(m.disks?.length ? { needs: { disks: m.disks } } : {}),
+      memoryMB: m.memoryMB,
+      nics: [{ network: 'lab', address: m.ip ?? defaultAddress(i), mac: defaultMac(i) }],
+      setup: m.setup,
+    })),
+  };
 }

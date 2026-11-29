@@ -9,6 +9,8 @@ import { clear, copyText, h, toast } from '../../../core/dom';
 import { bi, t, type Bi } from '../../../core/i18n';
 import type { Mounted, WidgetCtx, WidgetReg } from '../../../core/types';
 import { blobFacts, decodeBlob, realityProblems } from '../checkblob';
+import { serverLabConfig } from '../../serverlab/client';
+import { serverCheckSection } from './real-check-server';
 
 export interface RealCheckProps {
   track: 'r1' | 'r3';
@@ -98,6 +100,21 @@ function mountRealCheck(root: HTMLElement, props: unknown, ctx: WidgetCtx): Moun
       results,
     ),
   );
+  void serverLabConfig().then((cfg) => {
+    if (!cfg) return;
+    root.querySelector('.kx')?.before(
+      serverCheckSection({
+        key: `${ctx.lessonId}/${ctx.sectionId}`,
+        track: p.track,
+        nonce,
+        scriptUrl,
+        verify: (block) => {
+          paste.value = block;
+          void verify();
+        },
+      }),
+    );
+  });
   return { dispose() {}, describe: () => `Real cluster check (${p.track}): ${results.textContent ?? ''}` };
 }
 

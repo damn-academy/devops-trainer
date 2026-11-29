@@ -53,6 +53,7 @@ func (lab *Lab) RunAgent(ctx context.Context, course string, allow []string) err
 	}
 	srv := &agent.Server{
 		Port: st.AgentPort, CourseDir: course, FilesDir: lab.L.Files(), AllowOrigins: allow,
+		Registry: lab.mirror(),
 		Seed: func(vm, file string) (string, bool) {
 			cur, err := lab.State()
 			if err != nil {

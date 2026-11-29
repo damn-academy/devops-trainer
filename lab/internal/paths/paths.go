@@ -58,9 +58,13 @@ func (l Layout) Files() string         { return filepath.Join(l.Root, "cache", "
 func (l Layout) VMs() string           { return filepath.Join(l.Root, "vms") }
 func (l Layout) VM(name string) string { return filepath.Join(l.Root, "vms", name) }
 func (l Layout) Course() string        { return filepath.Join(l.Root, "course") }
-func (l Layout) Backends() string      { return filepath.Join(l.Root, "backends") }
-func (l Layout) Logs() string          { return filepath.Join(l.Root, "logs") }
-func (l Layout) AgentPID() string      { return filepath.Join(l.Root, "agent.pid") }
+
+// Mirror is the image archive the agent serves as the kuberoot node's
+// registry mirror (an OCI image layout), when there is one.
+func (l Layout) Mirror() string   { return filepath.Join(l.Root, "mirror") }
+func (l Layout) Backends() string { return filepath.Join(l.Root, "backends") }
+func (l Layout) Logs() string     { return filepath.Join(l.Root, "logs") }
+func (l Layout) AgentPID() string { return filepath.Join(l.Root, "agent.pid") }
 
 // Ensure creates the root and its directories, owner-only.
 func (l Layout) Ensure() error {

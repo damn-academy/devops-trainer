@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -24,6 +25,7 @@ import (
 	"github.com/damn-academy/devops-trainer/lab/internal/manifest"
 	"github.com/damn-academy/devops-trainer/lab/internal/paths"
 	"github.com/damn-academy/devops-trainer/lab/internal/profile"
+	"github.com/damn-academy/devops-trainer/lab/internal/registry"
 	"github.com/damn-academy/devops-trainer/lab/internal/sshkey"
 )
 
@@ -142,6 +144,7 @@ type UpOptions struct {
 	KuberootVersion        string // the release when Kuberoot is empty: a version or "latest"
 	Course                 string // web/dist to serve
 	Timeout                time.Duration
+	Offline                bool // use only the cache and local directories (also DTLAB_OFFLINE=1)
 }
 
 // Up brings the lab up and waits until every VM is usable.
@@ -164,6 +167,9 @@ func (lab *Lab) Up(ctx context.Context, o UpOptions) error {
 	}
 	if o.KuberootVersion != "" {
 		lab.Src.KuberootVersion = o.KuberootVersion
+	}
+	if o.Offline {
+		lab.Src.Offline = true
 	}
 	st, err := lab.State()
 	if err != nil {
@@ -298,6 +304,10 @@ func (lab *Lab) fetchKubectl(ctx context.Context) {
 	if _, err := os.Stat(dst); err == nil {
 		return
 	}
+	if err := lab.Src.remote(lab.Src.Kubectl, dst); err != nil {
+		lab.Log("kubectl not cached: %v; the learner VM will have no kubectl from the lab", err)
+		return
+	}
 	c, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	ver, err := httpGet(c, lab.Src.Kubectl+"stable.txt")
@@ -348,7 +358,7 @@ func (lab *Lab) prepareDisks(ctx context.Context, st *State, be backend.Backend,
 			if err != nil && strings.Contains(src, "://") {
 				return d, fmt.Errorf("Ubuntu image checksum: %w", err)
 			}
-			if err := fetch(ctx, joinURL(src, name), base, sum, lab.Log); err != nil {
+			if err := lab.get(ctx, joinURL(src, name), base, sum); err != nil {
 				return d, err
 			}
 		}
@@ -395,6 +405,19 @@ func imgCreateArgs(disk, base string, sizeGiB int, format string) []string {
 	return backend.ImgCreate("qemu-img", disk, base, sizeGiB)[1:]
 }
 
+// mirror serves the lab's image archive, or nil without one.
+func (lab *Lab) mirror() http.Handler {
+	if !registry.Present(lab.L.Mirror()) {
+		return nil
+	}
+	return &registry.Registry{Dir: lab.L.Mirror()}
+}
+
+// agentURL is the agent as the VMs reach it.
+func (lab *Lab) agentURL(st *State) string {
+	return "http://" + net.JoinHostPort(profile.HostIP, strconv.Itoa(st.AgentPort))
+}
+
 // kuberootMedia writes the node's boot media with the lab's own trust
 // directory, so only this lab's credentials reach the node API.
 func (lab *Lab) kuberootMedia(ctx context.Context, st *State, v *VMState) (string, error) {
@@ -407,9 +430,14 @@ func (lab *Lab) kuberootMedia(ctx context.Context, st *State, v *VMState) (strin
 		return "", err
 	}
 	version, _ := os.ReadFile(filepath.Join(art, "VERSION"))
-	// No kernel arguments: on both backends the lab's DHCP gives the node
-	// its address, the router and resolvers.
+	// On both backends the lab's DHCP gives the node its address, the
+	// router and resolvers. With an image archive the node pulls its
+	// images and packages from the agent, so it runs without internet.
 	args := ""
+	if registry.Present(lab.L.Mirror()) {
+		args = kuberoot.MirrorArg(lab.agentURL(st))
+		lab.Log("kuberoot pulls through the image archive %s", lab.L.Mirror())
+	}
 	raw := filepath.Join(lab.L.VM(v.Name), "media.raw.img")
 	cmd := kuberoot.MkimageArgs(mkPath, lab.Arch, art, strings.TrimSpace(string(version)), lab.L.Trust(), raw, args)
 	if out, err := lab.R.Run(ctx, cmd[0], cmd[1:]...); err != nil {
