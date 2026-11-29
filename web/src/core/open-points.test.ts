@@ -70,15 +70,15 @@ it('offers a direct document pointer without an AI mentor', () => {
   expect(box.textContent).toContain('нужному разделу и строке');
   expect(box.textContent).toContain('ps');
 });
-it('requires lessons introducing a placement gap, not every core or dependent lesson', () => {
+it('recommends lessons introducing a placement gap, not every core or dependent lesson', () => {
   const original = store.state.placement.linux;
   const level = store.state.levels.linux;
   store.state.levels.linux = 'experienced';
   store.state.placement.linux = [{ claimed: 'experienced', passed: false, gaps: ['gap'] } as never];
   try {
     const base = { ...registry.lessons.get('linux.terminal')!, introduces: [], uses: ['gap'] };
-    expect(placementDisposition(base)).toBe('optional');
-    expect(placementDisposition({ ...base, introduces: ['gap'] })).toBe('required');
+    expect(placementDisposition(base)).toBeUndefined();
+    expect(placementDisposition({ ...base, introduces: ['gap'] })).toBe('recommended');
   } finally { store.state.placement.linux = original; store.state.levels.linux = level; }
 });
 it('prints each sale goal verdict and exposes sale downtime and spending', () => {

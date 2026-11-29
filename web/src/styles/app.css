@@ -92,6 +92,7 @@
 .lesson-list p { margin: 4px 0 0; }
 .lesson-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line-2); font-size: 0.78rem; }
 .st-done .lesson-mark { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.st-credited .lesson-mark { color: var(--ink); border-color: var(--ink); }
 .explainer-list li { margin: 6px 0; }
 
 /* ── lesson ── */

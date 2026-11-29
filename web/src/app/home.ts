@@ -14,7 +14,7 @@ import { store } from '../core/store';
 import { LEVELS, type Block, type Level } from '../core/types';
 import type { Page } from './common';
 import { infoTip } from './common';
-import { chosenLevel, lessonStatus, remainingShare, setDescription, setTitle } from './status';
+import { chosenLevel, lessonComplete, lessonStatus, remainingShare, setDescription, setTitle } from './status';
 
 // Level tiles double as the level picker: choosing here is the same record as
 // the chooser on the block page, and it opens the block right away — there is
@@ -53,7 +53,7 @@ function staticLevelsTable(levels: Record<Level, import('../core/i18n').Bi>): HT
 
 function blockItem(b: Block, entry: RouteEntry | undefined): HTMLElement {
   const lessons = b.lessons.map((id) => registry.lessons.get(id)).filter(Boolean) as NonNullable<ReturnType<typeof registry.lessons.get>>[];
-  const doneN = lessons.filter((l) => lessonStatus(l) === 'done').length;
+  const doneN = lessons.filter(lessonComplete).length;
   const started = !!store.state.placement[b.id]?.length || lessons.some((l) => lessonStatus(l) !== 'new');
   const chosen = chosenLevel(b.id);
   const hasPlacement = !!registry.placementCount(b.id);

@@ -20,6 +20,7 @@ import { emptyState, levelBadge, levelFor, setDescription, setTitle, sourcesBloc
 import { renderSection } from './sections';
 import { blockCrumbs } from './common';
 import { selfReviewedWidgets } from './task-guidance';
+import { lessonComplete, lessonStatus } from './status';
 
 /** Experienced learners start with the challenge: the first practice section moves up after the hook. */
 export function orderSections(sections: Section[], level: Level): Section[] {
@@ -51,13 +52,24 @@ export function lessonPage(id: string, focusSection?: string): Page {
   const showSummary = summary && !(hook?.kind === 'text' && t(hook.body).trim() === summary.trim());
   const doneSet = new Set(store.state.lessons[lesson.id]?.sections ?? []);
   const bar = h('div.lesson-progress', { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': sections.length, 'aria-label': t(UI.progress) }, h('span'));
+  const finished = () => store.state.lessons[lesson.id]?.status === 'done';
+  // Progress belongs to the lesson, not to the level: a lesson finished at
+  // another level, or credited by the level check, shows as complete here too.
   const updateBar = () => {
-    const n = sections.filter((s) => doneSet.has(s.id)).length;
+    const n = lessonComplete(lesson) ? sections.length : sections.filter((s) => doneSet.has(s.id)).length;
     bar.setAttribute('aria-valuenow', String(n));
     (bar.firstChild as HTMLElement).style.width = `${sections.length ? (n / sections.length) * 100 : 0}%`;
   };
-  const finished = () => store.state.lessons[lesson.id]?.status === 'done';
-  const doneBanner = h('div.lesson-done', { hidden: !finished() }, h('span.st-icon.ok', { 'aria-hidden': 'true' }, '✓'), t(bi('Урок пройден. Понятия ушли в повторение.', 'Lesson done. Its concepts are now in your review queue.')));
+  const doneText = h('span');
+  const doneBanner = h('div.lesson-done', {}, h('span.st-icon.ok', { 'aria-hidden': 'true' }, '✓'), doneText);
+  const updateBanner = () => {
+    const st = lessonStatus(lesson);
+    doneBanner.hidden = st !== 'done' && st !== 'credited';
+    doneText.textContent = t(st === 'credited'
+      ? bi('Урок зачтён проверкой уровня. Его можно пройти, чтобы повторить тему: прогресс от этого не изменится.', 'This lesson is credited by the level check. You can take it as a refresher; your progress stays the same.')
+      : bi('Урок пройден. Понятия ушли в повторение.', 'Lesson done. Its concepts are now in your review queue.'));
+  };
+  updateBanner();
   const markDone = (sid: string) => {
     if (!doneSet.has(sid)) {
       doneSet.add(sid);
@@ -66,7 +78,8 @@ export function lessonPage(id: string, focusSection?: string): Page {
     }
     if (!finished() && sections.every((s) => doneSet.has(s.id))) {
       store.record({ kind: 'lesson.done', lesson: lesson.id, concepts: lesson.introduces });
-      doneBanner.hidden = false;
+      updateBanner();
+      updateBar();
     }
   };
 

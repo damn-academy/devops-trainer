@@ -125,11 +125,11 @@ it('retains placement lesson status in the light home manifest', async () => {
   const lesson = lessons.find(l => l.introduces.length)!;
   store.record({ kind: 'level.set', block: 'orient', level: 'experienced', via: 'choice' });
   store.record({ kind: 'placement.result', block: 'orient', claimed: 'experienced', passed: true, score: 1, failed: [], concepts: lessons.flatMap(l => l.introduces), gaps: [] });
-  expect(placementDisposition(lesson)).toBe('covered'); expect(lessonStatus(lesson)).toBe('done'); expect(remainingShare('orient')).toBe(0);
+  expect(placementDisposition(lesson)).toBe('credited'); expect(lessonStatus(lesson)).toBe('credited'); expect(remainingShare('orient')).toBe(0);
   const light = fromManifest(toManifest(registry)).lessons.find(l => l.id === lesson.id)!;
   expect(light.introduces).toEqual(lesson.introduces);
   store.record({ kind: 'placement.result', block: 'orient', claimed: 'experienced', passed: true, score: .9, failed: ['gap'], concepts: [], gaps: lesson.introduces });
-  expect(placementDisposition(light)).toBe('required');
+  expect(placementDisposition(light)).toBe('recommended');
 });
 it('passes the effective documentation step to the tutor without an internal label', async () => {
   const { currentTask } = await import('../src/engine/ai/context');
