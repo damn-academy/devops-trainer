@@ -1,0 +1,375 @@
+// server-lab: the course's practice environments on a company's own
+// Kubernetes (design/12-server-lab.md). One program creates learners'
+// spaces, opens terminals into their machines over WebSocket, runs the
+// service commands the course page collects facts with, and removes spaces
+// that stayed idle.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"log"
+	"net/http"
+	"net/url"
+	"os"
+	"os/signal"
+	"strconv"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+)
+
+// Config is read from the environment (the Helm chart sets it).
+type Config struct {
+	Listen            string
+	Origins           []string
+	InvitesFile       string
+	OIDCIssuer        string
+	Prefix            string
+	Idle              time.Duration
+	MaxSpaces         int
+	MaxMachines       int
+	MachineImage      string
+	Packages          string
+	KubectlURL        string
+	UserNamespaces    bool
+	Kuberoot          bool
+	KuberootImage     string
+	DtlabURL          string
+	KuberootArgs      string
+	LinuxResources    map[string]any
+	KuberootResources map[string]any
+	LinuxQuota        map[string]string
+	KuberootQuota     map[string]string
+	NodeSelector      map[string]string
+}
+
+func env(k, def string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
+	}
+	return def
+}
+
+func jsonEnv[T any](k string, def T) T {
+	v := os.Getenv(k)
+	if v == "" {
+		return def
+	}
+	var out T
+	if err := json.Unmarshal([]byte(v), &out); err != nil {
+		log.Fatalf("%s: %v", k, err)
+	}
+	return out
+}
+
+func loadConfig() Config {
+	idle, err := time.ParseDuration(env("SL_IDLE", "30m"))
+	if err != nil {
+		log.Fatalf("SL_IDLE: %v", err)
+	}
+	atoi := func(k, def string) int {
+		n, err := strconv.Atoi(env(k, def))
+		if err != nil {
+			log.Fatalf("%s: %v", k, err)
+		}
+		return n
+	}
+	var origins []string
+	for _, o := range strings.Split(env("SL_ORIGINS", ""), ",") {
+		if o = strings.TrimSpace(o); o != "" {
+			origins = append(origins, strings.TrimRight(o, "/"))
+		}
+	}
+	return Config{
+		Listen:         env("SL_LISTEN", ":8080"),
+		Origins:        origins,
+		InvitesFile:    env("SL_INVITES_FILE", "/etc/server-lab/invites/invites"),
+		OIDCIssuer:     os.Getenv("SL_OIDC_ISSUER"),
+		Prefix:         env("SL_PREFIX", "dsl"),
+		Idle:           idle,
+		MaxSpaces:      atoi("SL_MAX_SPACES", "3"),
+		MaxMachines:    atoi("SL_MAX_MACHINES", "4"),
+		MachineImage:   env("SL_MACHINE_IMAGE", "alpine:3.24"),
+		Packages:       os.Getenv("SL_MACHINE_PACKAGES"),
+		KubectlURL:     env("SL_KUBECTL_URL", "https://dl.k8s.io/release/v1.37.3/bin/linux/amd64/kubectl"),
+		UserNamespaces: env("SL_USER_NAMESPACES", "false") == "true",
+		Kuberoot:       env("SL_KUBEROOT", "false") == "true",
+		KuberootImage:  env("SL_KUBEROOT_IMAGE", "debian:bookworm"),
+		DtlabURL:       env("SL_DTLAB_URL", "https://github.com/damn-academy/devops-trainer/releases/download/dtlab-v0.2.1/dtlab-linux-amd64"),
+		KuberootArgs:   os.Getenv("SL_KUBEROOT_ARGS"),
+		LinuxResources: jsonEnv("SL_LINUX_RESOURCES", map[string]any{
+			"requests": map[string]string{"cpu": "50m", "memory": "64Mi"},
+			"limits":   map[string]string{"cpu": "1", "memory": "512Mi"},
+		}),
+		KuberootResources: jsonEnv("SL_KUBEROOT_RESOURCES", map[string]any{
+			"requests": map[string]string{"cpu": "500m", "memory": "2560Mi"},
+			"limits":   map[string]string{"cpu": "2", "memory": "3584Mi", "devices.kubevirt.io/kvm": "1"},
+		}),
+		LinuxQuota:    jsonEnv("SL_LINUX_QUOTA", map[string]string{"pods": "8", "limits.cpu": "4", "limits.memory": "3Gi"}),
+		KuberootQuota: jsonEnv("SL_KUBEROOT_QUOTA", map[string]string{"pods": "4", "limits.cpu": "4", "limits.memory": "5Gi"}),
+		NodeSelector:  jsonEnv[map[string]string]("SL_NODE_SELECTOR", nil),
+	}
+}
+
+// Server is the lab's API and gateway.
+type Server struct {
+	cfg  Config
+	kube *Kube
+	auth Authenticator
+
+	mu      sync.Mutex
+	touched map[string]time.Time
+	terms   map[string]int
+}
+
+func (s *Server) log(f string, a ...any) { log.Printf(f, a...) }
+
+func (s *Server) openTerminals(id string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.terms[id]
+}
+
+func urlq(s string) string { return url.QueryEscape(s) }
+
+func main() {
+	flag.Parse()
+	cfg := loadConfig()
+	kube, err := InCluster()
+	if err != nil {
+		log.Fatal(err)
+	}
+	auth, err := NewAuthenticator(cfg)
+	if err != nil {
+		log.Fatal(err)
+	}
+	s := &Server{cfg: cfg, kube: kube, auth: auth, touched: map[string]time.Time{}, terms: map[string]int{}}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		t := time.NewTicker(time.Minute)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				c, cancel := context.WithTimeout(ctx, 50*time.Second)
+				s.reap(c)
+				cancel()
+			}
+		}
+	}()
+	srv := &http.Server{Addr: cfg.Listen, Handler: s.routes(), ReadHeaderTimeout: 10 * time.Second}
+	go func() {
+		<-ctx.Done()
+		c, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(c)
+	}()
+	log.Printf("server-lab on %s, idle %s, kuberoot %v, origins %v", cfg.Listen, cfg.Idle, cfg.Kuberoot, cfg.Origins)
+	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Fatal(err)
+	}
+}
+
+func (s *Server) routes() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok\n")) })
+	mux.HandleFunc("GET /api/v1/whoami", s.authed(s.whoami))
+	mux.HandleFunc("GET /api/v1/spaces", s.authed(s.listSpaces))
+	mux.HandleFunc("POST /api/v1/spaces", s.authed(s.createSpace))
+	mux.HandleFunc("GET /api/v1/spaces/{id}", s.authed(s.owned(s.getSpace)))
+	mux.HandleFunc("DELETE /api/v1/spaces/{id}", s.authed(s.owned(s.deleteSpace)))
+	mux.HandleFunc("POST /api/v1/spaces/{id}/exec", s.authed(s.owned(s.exec)))
+	mux.HandleFunc("GET /api/v1/spaces/{id}/terminal", s.authed(s.owned(s.terminal)))
+	return s.cors(mux)
+}
+
+func (s *Server) allowed(origin string) bool {
+	for _, o := range s.cfg.Origins {
+		if o == "*" || o == origin {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Server) cors(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if o := r.Header.Get("Origin"); o != "" && s.allowed(o) {
+			w.Header().Set("Access-Control-Allow-Origin", o)
+			w.Header().Set("Vary", "Origin")
+			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+			w.Header().Set("Access-Control-Max-Age", "600")
+		}
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+type ctxKey struct{}
+
+// authed rejects requests without a valid learner; the token comes in the
+// Authorization header or, for WebSockets, which cannot set headers, in access_token.
+func (s *Server) authed(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		tok := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if tok == "" {
+			tok = r.URL.Query().Get("access_token")
+		}
+		user, err := s.auth.User(r.Context(), tok)
+		if err != nil {
+			writeErr(w, http.StatusUnauthorized, err)
+			return
+		}
+		h(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, user)))
+	}
+}
+
+func userOf(r *http.Request) string { return r.Context().Value(ctxKey{}).(string) }
+
+// owned checks that the space belongs to the learner.
+func (s *Server) owned(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		var ns namespace
+		if err := s.kube.Do(r.Context(), http.MethodGet, "/api/v1/namespaces/"+url.PathEscape(id), nil, &ns); err != nil {
+			if err == ErrNotFound {
+				writeErr(w, http.StatusNotFound, errors.New("no such space"))
+			} else {
+				writeErr(w, http.StatusBadGateway, err)
+			}
+			return
+		}
+		if ns.Metadata.Labels[labelManaged] != managedBy || ns.Metadata.Annotations["server-lab.damn.academy/user-name"] != userOf(r) {
+			writeErr(w, http.StatusNotFound, errors.New("no such space"))
+			return
+		}
+		go s.touch(id)
+		h(w, r)
+	}
+}
+
+func writeJSON(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeErr(w http.ResponseWriter, code int, err error) {
+	writeJSON(w, code, map[string]string{"error": err.Error()})
+}
+
+func (s *Server) whoami(w http.ResponseWriter, r *http.Request) {
+	tpl := []string{"linux"}
+	if s.cfg.Kuberoot {
+		tpl = append(tpl, "kuberoot")
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"user": userOf(r), "templates": tpl, "idleMinutes": int(s.cfg.Idle.Minutes())})
+}
+
+func (s *Server) listSpaces(w http.ResponseWriter, r *http.Request) {
+	var l struct{ Items []namespace }
+	sel := labelManaged + "=" + managedBy + "," + labelUser + "=" + slug(userOf(r), 63)
+	if err := s.kube.Do(r.Context(), http.MethodGet, "/api/v1/namespaces?labelSelector="+urlq(sel), nil, &l); err != nil {
+		writeErr(w, http.StatusBadGateway, err)
+		return
+	}
+	out := []map[string]string{}
+	for _, ns := range l.Items {
+		if ns.Metadata.Annotations["server-lab.damn.academy/user-name"] == userOf(r) {
+			out = append(out, map[string]string{"id": ns.Metadata.Name, "key": ns.Metadata.Annotations[annKey], "template": ns.Metadata.Annotations[annTemplate]})
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (s *Server) createSpace(w http.ResponseWriter, r *http.Request) {
+	var req SpaceRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, err)
+		return
+	}
+	if err := s.validate(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, err)
+		return
+	}
+	id, err := s.ensure(r.Context(), userOf(r), req)
+	if err != nil {
+		writeErr(w, http.StatusConflict, err)
+		return
+	}
+	s.log("space %s for %s (%s, %s)", id, userOf(r), req.Template, req.Key)
+	sp, err := s.status(r.Context(), id)
+	if err != nil {
+		writeErr(w, http.StatusBadGateway, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, sp)
+}
+
+func (s *Server) getSpace(w http.ResponseWriter, r *http.Request) {
+	sp, err := s.status(r.Context(), r.PathValue("id"))
+	if err != nil {
+		writeErr(w, http.StatusBadGateway, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, sp)
+}
+
+func (s *Server) deleteSpace(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if err := s.remove(r.Context(), id); err != nil {
+		writeErr(w, http.StatusBadGateway, err)
+		return
+	}
+	s.log("space %s removed by %s", id, userOf(r))
+	writeJSON(w, http.StatusOK, map[string]string{"removed": id})
+}
+
+// ExecRequest runs one root command on a machine, without a terminal.
+type ExecRequest struct {
+	Machine string `json:"machine"`
+	Cmd     string `json:"cmd"`
+	Stdin   string `json:"stdin,omitempty"`
+	// Timeout in seconds (default 60, at most 300).
+	Timeout int `json:"timeout,omitempty"`
+}
+
+func (s *Server) exec(w http.ResponseWriter, r *http.Request) {
+	var req ExecRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, err)
+		return
+	}
+	if !machineName.MatchString(req.Machine) {
+		writeErr(w, http.StatusBadRequest, fmt.Errorf("bad machine %q", req.Machine))
+		return
+	}
+	to := time.Duration(req.Timeout) * time.Second
+	if to <= 0 {
+		to = time.Minute
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), min(to, 5*time.Minute))
+	defer cancel()
+	shell := "/bin/sh"
+	if req.Machine == kuberootVM {
+		shell = "/bin/bash"
+	}
+	out, errOut, code, err := s.kube.Run(ctx, r.PathValue("id"), req.Machine, container, []string{shell, "-c", req.Cmd}, []byte(req.Stdin))
+	if err != nil {
+		writeErr(w, http.StatusBadGateway, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"out": out, "err": errOut, "exit": code})
+}

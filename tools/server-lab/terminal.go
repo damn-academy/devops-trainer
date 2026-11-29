@@ -1,0 +1,106 @@
+package main
+
+// The terminal: a WebSocket from the lesson page, joined to an interactive
+// shell in the machine's pod through the API server's exec. Binary frames
+// carry the bytes both ways; a text frame {"cols":..,"rows":..} resizes.
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"time"
+
+	"github.com/gorilla/websocket"
+)
+
+// shellCmd records the shell's pid where the facts script looks for it
+// (/tmp/.dt-shell, as in web/src/engine/v86/machine.ts) and starts bash
+// with the trainer's prompt.
+const shellCmd = `echo $$ > /tmp/.dt-shell; cd /root 2>/dev/null || cd /; export TERM=xterm-256color; exec bash --rcfile /etc/dt/bashrc -i`
+
+func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
+	id, machine := r.PathValue("id"), r.URL.Query().Get("machine")
+	if !machineName.MatchString(machine) {
+		writeErr(w, http.StatusBadRequest, errBadMachine)
+		return
+	}
+	up := websocket.Upgrader{CheckOrigin: func(r *http.Request) bool {
+		o := r.Header.Get("Origin")
+		return o == "" || s.allowed(o)
+	}}
+	page, err := up.Upgrade(w, r, nil)
+	if err != nil {
+		return
+	}
+	defer page.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	ex, err := s.kube.Exec(ctx, id, machine, container, []string{"/bin/sh", "-c", shellCmd}, true, true)
+	if err != nil {
+		_ = page.WriteMessage(websocket.TextMessage, mustJSON(map[string]string{"error": err.Error()}))
+		return
+	}
+	defer ex.Close()
+	s.mu.Lock()
+	s.terms[id]++
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		s.terms[id]--
+		s.mu.Unlock()
+	}()
+	var wm = make(chan struct{}, 1)
+	wm <- struct{}{}
+	send := func(t int, b []byte) error {
+		<-wm
+		defer func() { wm <- struct{}{} }()
+		_ = page.SetWriteDeadline(time.Now().Add(30 * time.Second))
+		return page.WriteMessage(t, b)
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		code, err := ex.Pump(func(_ byte, p []byte) { _ = send(websocket.BinaryMessage, p) })
+		msg := map[string]any{"exit": code}
+		if err != nil {
+			msg["error"] = err.Error()
+		}
+		_ = send(websocket.TextMessage, mustJSON(msg))
+		_ = page.Close()
+	}()
+	go func() {
+		t := time.NewTicker(30 * time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-t.C:
+				_ = send(websocket.PingMessage, nil)
+				s.touch(id)
+			}
+		}
+	}()
+	for {
+		t, msg, err := page.ReadMessage()
+		if err != nil {
+			return
+		}
+		switch t {
+		case websocket.BinaryMessage:
+			if _, err := ex.Write(msg); err != nil {
+				return
+			}
+		case websocket.TextMessage:
+			var sz struct{ Cols, Rows int }
+			if json.Unmarshal(msg, &sz) == nil && sz.Cols > 0 && sz.Rows > 0 {
+				_ = ex.Resize(sz.Cols, sz.Rows)
+			}
+		}
+	}
+}
+
+func mustJSON(v any) []byte {
+	b, _ := json.Marshal(v)
+	return b
+}
