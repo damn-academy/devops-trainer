@@ -324,7 +324,7 @@ export const quiz: QuizItem[] = [
     pairs: [
       { id: 'bp', left: bi('Новая страница скидок', 'A new discount page'), right: bi('бизнес-проект', 'business project') },
       { id: 'ip', left: bi('Переезд сайта на новый сервер', 'Moving the site to a new server'), right: bi('внутренний проект', 'internal project') },
-      { id: 'ch', left: bi('Продление договора хостинга по графику', 'Renew the hosting contract on schedule'), right: bi('изменение', 'change'), why: bi('Продление договора по графику относится к плановой текущей работе. Если бы договор уже истёк и сайт перестал работать, продление стало бы незапланированной работой.', 'Planned routine work. Had the contract already expired and the site gone down, it would have become unplanned work.') },
+      { id: 'ch', left: bi('Продление договора хостинга по графику', 'Renew the hosting contract on schedule'), right: bi('плановое изменение', 'planned change'), why: bi('Продление договора по графику относится к плановым изменениям, то есть к текущей работе, которую делают по расписанию. Если бы договор уже истёк и сайт перестал работать, продление стало бы незапланированной работой.', 'Renewing on schedule is a planned change, routine work done to a timetable. Had the contract already expired and the site gone down, the renewal would have become unplanned work.') },
       { id: 'up', left: bi('Сайт не открывается у покупателей', 'The site does not open for customers'), right: bi('незапланированная работа', 'unplanned work') },
     ],
   },
