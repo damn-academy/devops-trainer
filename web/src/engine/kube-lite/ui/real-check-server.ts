@@ -1,0 +1,108 @@
+// The real-stage check on the company's server (design/12-server-lab.md): a
+// kuberoot space gives the learner a real one-node cluster (`kr-1`, booted by
+// dtlab in a pod) and a `learner` machine with kubectl pointed at it. The
+// terminal opens here, and "Take from the server" runs the same read-only
+// trainer-check.sh on the learner machine, as dtlab does over SSH, and puts
+// its block into the box for the usual verification.
+
+import { clear, h, icon, toast } from '../../../core/dom';
+import { bi, t } from '../../../core/i18n';
+import { connectServerLab, setLabToken, type ServerLab } from '../../serverlab/client';
+import { mountServerConsole } from '../../serverlab/console';
+import { ServerMachine } from '../../serverlab/machine';
+
+const L = {
+  title: bi('Кластер на сервере компании', 'A cluster on the company’s server'),
+  what: bi(
+    'Вместо своей машины можно взять настоящий узел kuberoot на сервере компании. Сервер создаст ваше учебное пространство с машиной `learner`, на которой уже настроен kubectl, и узлом `kr-1`. Первый запуск занимает две-три минуты, а пространство удалится само, если долго им не пользоваться.',
+    'Instead of your own machine you can take a real kuberoot node on the company’s server. The server creates your learning space with the `learner` machine, where kubectl is already set up, and the node `kr-1`. The first start takes two or three minutes, and the space removes itself after a long idle time.',
+  ),
+  start: bi('Запустить кластер на сервере', 'Start a cluster on the server'),
+  wait: bi('Сервер готовит пространство: ', 'The server is preparing the space: '),
+  take: bi('Забрать с сервера', 'Take from the server'),
+  taking: bi('Проверка кластера выполняется на машине learner…', 'The cluster check runs on the learner machine…'),
+  token: bi('Вставьте код из приглашения в лабораторию, который вам прислал администратор курса.', 'Paste the code from your lab invitation, which the course administrator sent you.'),
+  signIn: bi('Войти', 'Sign in'),
+  close: bi('Закрыть пространство', 'Close the space'),
+  closed: bi('Пространство удалено вместе с кластером.', 'The space and its cluster are removed.'),
+  failed: bi('Не получилось: ', 'It did not work: '),
+};
+
+export interface ServerCheckOptions {
+  key: string;
+  track: string;
+  nonce: string;
+  scriptUrl: string;
+  /** Puts the block into the paste box and verifies it. */
+  verify(block: string): void;
+}
+
+/** The server section of the real-check widget. */
+export function serverCheckSection(o: ServerCheckOptions): HTMLElement {
+  const box = h('div.kx.sl-cluster');
+  const status = h('div.small', { 'aria-live': 'polite' });
+  const term = h('div.lab-term-box.v86-term.sl-term');
+  const start = h('button.btn.primary.small', { type: 'button' }, icon('play'), t(L.start));
+  box.append(h('h4.kx-h', {}, t(L.title)), h('p.task-guide', {}, t(L.what)), h('div.kx-row', {}, start), status);
+  const say = (text: string, err = false) => {
+    clear(status);
+    status.append(h(err ? 'p.err' : 'p', {}, text));
+  };
+  const signIn = async (): Promise<ServerLab> => {
+    for (;;) {
+      const c = await connectServerLab();
+      if (!('error' in c)) return c.lab;
+      if (c.error !== 'token' && !/invitation/.test(c.error)) throw new Error(c.error);
+      await new Promise<void>((resolve) => {
+        clear(status);
+        const input = h('input.sl-token', { type: 'password', autocomplete: 'off', 'aria-label': t(L.token) }) as HTMLInputElement;
+        const ok = h('button.btn.primary.small', { type: 'button', onclick: () => input.value.trim() && (setLabToken(input.value), resolve()) }, t(L.signIn));
+        status.append(h('p', {}, t(L.token)), h('div.kx-row', {}, input, ok));
+      });
+    }
+  };
+  start.addEventListener('click', async () => {
+    start.setAttribute('disabled', '');
+    try {
+      const lab = await signIn();
+      say(t(L.wait) + '…');
+      const sp = await lab.space(o.key, 'kuberoot', []);
+      const t0 = Date.now();
+      const ready = await lab.ready(sp.id, (s) => say(t(L.wait) + s.machines.map((m) => `${m.name} ${m.ready ? '✓' : '…'}`).join(', ') + ` · ${Math.round((Date.now() - t0) / 1000)} s`));
+      const learner = new ServerMachine(lab, ready.id, 'learner');
+      start.remove();
+      box.append(term);
+      await mountServerConsole(term, learner, { rows: 16 });
+      const take = h('button.btn.primary.small', { type: 'button' }, icon('download'), t(L.take));
+      const close = h('button.btn.ghost.small', { type: 'button' }, icon('close'), t(L.close));
+      take.addEventListener('click', async () => {
+        take.setAttribute('disabled', '');
+        say(t(L.taking));
+        try {
+          const script = await (await fetch(o.scriptUrl, { cache: 'no-store' })).text();
+          const r = await lab.exec(ready.id, 'learner', `bash -s -- --track ${o.track} --nonce ${o.nonce}`, script, 120);
+          if (!r.out.includes('-----BEGIN TRAINER')) throw new Error((r.err || r.out).trim().slice(-400) || `exit ${r.exit}`);
+          clear(status);
+          o.verify(r.out);
+        } catch (e) {
+          say(t(L.failed) + (e as Error).message, true);
+        } finally {
+          take.removeAttribute('disabled');
+        }
+      });
+      close.addEventListener('click', async () => {
+        close.setAttribute('disabled', '');
+        await lab.remove(ready.id).catch(() => undefined);
+        term.remove();
+        say(t(L.closed));
+        toast(t(L.closed));
+      });
+      clear(status);
+      box.append(h('div.kx-row', {}, take, close));
+    } catch (e) {
+      say(t(L.failed) + (e as Error).message, true);
+      start.removeAttribute('disabled');
+    }
+  });
+  return box;
+}

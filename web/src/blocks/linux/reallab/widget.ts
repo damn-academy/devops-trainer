@@ -23,7 +23,9 @@ import { labCapacity, type V86Lab } from '../../../engine/v86/lab';
 import type { V86Machine } from '../../../engine/v86/machine';
 import '../../../engine/v86/v86.css';
 import './reallab.css';
-import { goalFacts, goalMachine, goalPredicates, labMemoryMB, labScore, probeOnly, type LabGoal, type RealLabProps } from './spec';
+import { goalFacts, goalMachine, goalPredicates, labMemoryMB, labScore, probeOnly, type JudgedMachine, type LabGoal, type RealLabProps } from './spec';
+import { serverLabConfig } from '../../../engine/serverlab/client';
+import { serverOffer, startServerLab } from './server';
 
 const T = {
   env: bi('Настоящий Alpine Linux в этой вкладке', 'Real Alpine Linux in this tab'),
@@ -80,6 +82,10 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
   const startSnaps = new Map<string, Awaited<ReturnType<V86Machine['snapshot']>>>();
   const startFacts = new Map<string, Facts>();
   let lab: V86Lab | null = null;
+  /** The machines goals are judged on: the tab's v86 lab or a space on the company's server. */
+  let judged: ((name: string) => JudgedMachine) | null = null;
+  let persist = (): void => void lab?.persist();
+  let onServer = false;
   let ready = false;
   let disposed = false;
   let finished = false;
@@ -91,6 +97,7 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
 
   const status = h('div.v86-status', { 'aria-live': 'polite' });
   const bootLine = h('span.v86-boot.muted.small');
+  const envText = document.createTextNode(t(T.env));
   const resetBtn = h('button.btn.ghost.small', { type: 'button', disabled: true }, icon('repeat'), t(T.reset));
   const checkBtn = h('button.btn.ghost.small', { type: 'button', disabled: true }, icon('check'), t(T.check));
   const tabBar = h('div.rl-tabs', { role: 'tablist' });
@@ -109,7 +116,7 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
     checkLine,
     exam ? h('div.rl-exam', {}, timerLine, finishBtn) : null,
   );
-  const right = h('div.lab-right', {}, h('div.lab-bar', {}, h('span.lab-env.v86-env', {}, icon('bolt'), t(T.env), bootLine), h('span.rl-actions', {}, checkBtn, resetBtn)), tabBar, termArea, status);
+  const right = h('div.lab-right', {}, h('div.lab-bar', {}, h('span.lab-env.v86-env', {}, icon('bolt'), envText, bootLine), h('span.rl-actions', {}, checkBtn, resetBtn)), tabBar, termArea, status);
   root.replaceChildren(h('div.lab.v86-lab.rl-lab', {}, left, right));
 
   for (const m of props.machines) {
@@ -173,10 +180,10 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
     }
   };
 
-  const factsOf = (name: string, pending: LabGoal[]) => goalFacts(props, name, lab!.machine(name), pending);
+  const factsOf = (name: string, pending: LabGoal[]) => goalFacts(props, name, judged!(name), pending);
 
   const check = async () => {
-    if (!lab || !ready || finished) return;
+    if (!judged || !ready || finished) return;
     if (checking) return void (again = true);
     checking = true;
     try {
@@ -205,7 +212,7 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
       if (say) checkLine.append(h('p.lab-fail', {}, h('span.st-icon.warn', { 'aria-hidden': 'true' }, '!'), h('span', {}, ...renderInline(say))));
       if (changed) {
         renderGoals();
-        void lab.persist();
+        persist();
         if (passed.size === tasks.length && !exam) {
           checkLine.append(h('p.lab-ok', {}, h('span.st-icon.ok', { 'aria-hidden': 'true' }, '✓'), t(T.allDone)));
           ctx?.complete();
@@ -266,6 +273,7 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
       })),
     });
     lab = l;
+    judged = (name) => l.machine(name);
     // Attach a console as soon as each machine exists, so its kernel log shows while it boots.
     const attach = async (name: string) => {
       if (consoles.has(name) || !l.nodes.has(name)) return;
@@ -335,6 +343,7 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
 
   checkBtn.addEventListener('click', () => schedule(0));
   resetBtn.addEventListener('click', async () => {
+    if (onServer) return void toast(t(bi('Машины на сервере не сбрасываются: закройте пространство кнопкой «Закрыть пространство» и запустите его заново.', 'Server machines cannot be reset: close the space with “Close the space” and start it again.')));
     if (!lab) return;
     resetBtn.setAttribute('disabled', '');
     for (const m of props.machines) {
@@ -348,11 +357,47 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
     toast(t(T.resetDone));
   });
 
+  const runOnServer = async () => {
+    onServer = true;
+    const r = await startServerLab({
+      props,
+      key,
+      exam,
+      status,
+      boxes,
+      consoles,
+      startFacts,
+      inputReady: () => ready,
+      isDisposed: () => disposed,
+      onCommand: (ms) => schedule(ms),
+    });
+    if (!r) return;
+    judged = r.judged;
+    persist = () => {};
+    envText.textContent = t(bi('Настоящий Alpine Linux на сервере компании', 'Real Alpine Linux on the company’s server'));
+    bootLine.textContent = '';
+    ready = true;
+    resetBtn.removeAttribute('disabled');
+    checkBtn.removeAttribute('disabled');
+    finishBtn.removeAttribute('disabled');
+    ctx?.record({ kind: 'x.serverlab.lab', machines: props.machines.length });
+    consoles.get(active)?.focus();
+    schedule(0);
+  };
+
   const offer = async () => {
     const manifest = await loadLabManifest();
     if (disposed) return;
     const box = boxes.get(active)!;
     const card = h('div.v86-offer', {}, prose(T.what));
+    const server = await serverLabConfig();
+    if (disposed) return;
+    if (server) {
+      card.append(serverOffer(server, () => {
+        card.remove();
+        void runOnServer();
+      }));
+    }
     if (!manifest) card.append(prose(T.missing, 'muted small'));
     else {
       const profiles = [...new Set(props.machines.map((m) => m.profile ?? 'lab-node'))];
@@ -365,7 +410,7 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
       card.append(h('div.v86-offer-row', {}, btn, h('span.small.muted', {}, t(fmt(T.cost, { mb, ram: labMemoryMB(props) })))));
       const cap = labCapacity((navigator as Navigator & { deviceMemory?: number }).deviceMemory);
       if (cap < props.machines.length) card.append(prose(fmt(T.tight, { n: props.machines.length, cap }), 'small muted'));
-      else if (shouldAutostart(props.autostart)) return void start();
+      else if (shouldAutostart(props.autostart) && !server) return void start();
     }
     box.append(card);
   };
