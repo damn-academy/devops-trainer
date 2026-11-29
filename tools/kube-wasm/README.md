@@ -932,4 +932,39 @@ site is built without a node.
 - Node name and address are fixed (`kuberoot-000001`, 10.0.0.10: the
   emulator's MAC and the first DHCP lease); one node per tab.
 - No CoreDNS addon is installed and no route leads out of the tab, so
-  pods have no DNS and no network beyond the node.
+  pods have no DNS and no network beyond the node. Images come from the
+  site's own registry only (see "Images").
+- **Large images.** Pulling is slow in the emulator, and not for the
+  network: see "Images".
+
+### Images
+
+The node pulls `docker.io` images from the site's static registry
+(`tools/trainer-images`): containerd's hosts directory sends docker.io to
+`http://10.0.0.1`, the lab host, which answers `/v2/` from `/registry/` on
+the site (`web/src/engine/labhost/registry.ts`). The r21 medium writes that
+configuration itself (`node/node-media.py`); on a restored checkpoint of an
+older medium (the published one is r19) the page writes it through the
+console once the guest runs and restarts containerd (kinit brings it back
+in ~20 s; running containers keep running).
+
+Measured on rv64-perf (3 CPUs), restores of the published node, seconds:
+
+| Step | Time |
+|---|---|
+| containerd back after the restart (`containerd successfully booted`) | 18 |
+| a 2.8 MB blob from registry.lab to the guest (`wget`) | 5 (~0.55 MB/s) |
+| first trainer image (`trainer/client:1.0`, 2.8 MB to fetch: busybox's layer is already on the node), kubelet's pull | 154 |
+| next trainer image (`trainer/web:1.0`: only its own 171-byte layer is new) | 16 |
+| `kubectl run` of both right after the heartbeat to both Running (includes the containerd restart and the kubelet's back-off after the failed sandbox) | 366–382 |
+| `kubectl exec client -- curl -s http://<web pod IP>/` | `Hello from tweb (10.244.0.4), version 1.0` |
+| `redis:8` (24 MB: 8-alpine) | the blobs are in the guest within a minute; unpacking had not finished after 20 minutes of guest time |
+| `trainer/web:typo` | `ErrImagePull`: `docker.io/trainer/web:typo: not found`, then `ImagePullBackOff` |
+
+The time goes into containerd's unpacking on two emulated harts that the
+kubelet also keeps busy, not into the network: the browser fetches every
+blob of redis from the site in under 20 s. `/var` is a tmpfs of half the
+guest's RAM (485 MiB), which holds both the compressed blobs and the
+unpacked layers. Images beyond the trainer ones are therefore better
+imported into the medium (like busybox, coredns, local-path) and taken
+into the checkpoint already unpacked.
