@@ -181,7 +181,21 @@ class TabCluster {
       await this.admin(`delete pods --all -n ${ns} --force --grace-period=0 --wait=false`);
     }
     const inDefault = gone.filter((o) => o.metadata.namespace === 'default' && o.kind !== 'Pod').map((o) => `${o.kind.toLowerCase()}/${o.metadata.name}`);
-    if (inDefault.length) await this.admin(`delete ${inDefault.join(' ')} -n default --wait=false --ignore-not-found`);
+    if (inDefault.length) {
+      await this.admin(`delete ${inDefault.join(' ')} -n default --wait=false --ignore-not-found`);
+      // Their ReplicaSets go by garbage collection and meanwhile recreate the
+      // pods just deleted: a Deployment of the exercise with the same name
+      // and labels (the checkpoint's own web, for one) would then share its
+      // selector with them. Wait until the old pods are gone.
+      for (let i = 0; i < 120; i++) {
+        const old = new Set(gone.map((g) => g.metadata.uid as string));
+        const left = (await this.items('pods,replicasets.apps')).filter((o) => o.metadata.namespace === 'default' &&
+          (old.has(o.metadata.uid) || (o.metadata.ownerReferences ?? []).some((r: { uid: string }) => old.has(r.uid))));
+        if (!left.length) break;
+        await this.admin('delete pods --all -n default --force --grace-period=0 --wait=false');
+        await new Promise((r) => setTimeout(r, 500));
+      }
+    }
     const clusterWide = (await this.items(CLUSTER_RESET, '')).filter((o) => !this.baseline!.has(`${o.kind}/${o.metadata.name}`)).map((o) => `${o.kind.toLowerCase()}/${o.metadata.name}`);
     if (clusterWide.length) await this.admin(`delete ${clusterWide.join(' ')} --wait=false --ignore-not-found`);
     if (namespaces.length) {

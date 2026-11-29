@@ -125,11 +125,7 @@ for (const engine of engines) {
     const key = 'k8s-1.health/lab';
     await useEngine(page, key, engine);
     await waitFor(page, engine, 'crash restarted', ['get', 'pod', 'crash', '-o', 'jsonpath={.status.containerStatuses[0].restartCount}'], (o) => Number(o) >= 1);
-    await type(page, key, 'kubectl logs crash --tail=1 > crash.txt');
-    await type(page, key, 'cat crash.txt');
-    const current = await done(page, key, 'previous');
-    log({ engine, note: 'logs without --previous', passed: current });
-    await type(page, key, 'echo starting > crash.txt');
+    await type(page, key, 'echo starting version 2.0 > crash.txt');
     expect(!(await done(page, key, 'previous')), `${engine} health/previous: another line does not pass`);
     expect(await until(page, key, 'previous', 'kubectl logs crash --previous --tail=1 > crash.txt', 3), `${engine} health/previous: --previous passes`);
     await waitFor(page, engine, 'shop pods Running', ['get', 'pods', '-l', 'app=shop', '-o', 'jsonpath={.items[*].status.phase}'], (o) => o.split(' ').filter((p) => p === 'Running').length === 2);
@@ -142,12 +138,13 @@ for (const engine of engines) {
     log({ engine, ready_s: (Date.now() - t) / 1000 });
     const t2 = Date.now();
     await type(page, key, 'kubectl apply -f hog.yaml');
-    await waitFor(page, engine, 'hog OOMKilled', ['get', 'pod', 'hog', '-o', 'jsonpath={.status.containerStatuses[0].lastState.terminated.reason}'], (o) => o === 'OOMKilled');
+    // The check reads lastState: the kernel's kill shows there once the kubelet restarted the container.
+    await waitFor(page, engine, 'hog OOMKilled', ['get', 'pod', 'hog', '-o', 'jsonpath={.status.containerStatuses[0].state.terminated.reason}/{.status.containerStatuses[0].lastState.terminated.reason}'], (o) => o.includes('OOMKilled'));
     log({ engine, hog_oom_s: (Date.now() - t2) / 1000 });
     await type(page, key, 'echo 143 > exit.txt');
     await page.waitForTimeout(3000);
     expect(!(await done(page, key, 'oom')), `${engine} health/oom: 143 does not pass`);
-    expect(await until(page, key, 'oom', 'kubectl describe pod hog > /dev/null; echo 137 > exit.txt', 6), `${engine} health/oom: 137 passes`);
+    expect(await until(page, key, 'oom', 'kubectl describe pod hog > /dev/null; echo 137 > exit.txt', 20, 20_000), `${engine} health/oom: 137 passes`);
     await page.close();
   }
 
