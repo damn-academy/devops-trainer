@@ -56,6 +56,24 @@ describe('monitoring placement tasks name what is wrong', () => {
     expect(await say('monitoring.place.errshare', 'sum(rate(http_requests_total{job="api",code=~"5.."}[5m])) / sum(rate(http_requests_total{job="api"}[5m]))')).toContain('одно число на весь сервис');
     expect(await say('monitoring.place.errshare', ok)).toContain('не доля');
   });
+  const passes = async (id: string, q: string) => {
+    const t = registry.blocks.get('monitoring')!.placement.find((x) => x.id === id) as Extract<PlacementTask, { kind: 'task' }>;
+    const m = await createSimMachine(t.setup);
+    await m.exec(`promtool query instant http://localhost:9090 '${q}'`);
+    const r = evaluateCheck(t.task.check, await m.facts());
+    m.dispose?.();
+    return r.pass;
+  };
+  it('a raw counter is not a rate, and every equivalent rate form passes', async () => {
+    expect(await say('monitoring.place.query', 'sum by (route) (http_requests_total{job="api"})')).toContain('накопленное значение счётчика');
+    expect(await say('monitoring.place.query', 'sum by (route) (rate(http_requests_total[5m]))')).toContain('не совпадают с числом запросов');
+    for (const q of [
+      'sum by (route) (rate(http_requests_total{job="api"}[5m]))',
+      'sum(rate(http_requests_total{job="api"}[1m])) by (route)',
+      'sum by (route) (irate(http_requests_total{job="api"}[5m]))',
+      'sum by (route) (increase(http_requests_total{job="api"}[10m])) / 600',
+    ]) expect(await passes('monitoring.place.query', q), q).toBe(true);
+  });
 });
 
 describe('a target that answers with HTML', () => {

@@ -3,13 +3,25 @@
 // by the setup hook `prom` and kept in /etc/prometheus/.dataset.
 
 import { parse as parseYaml } from 'yaml';
-import type { CmdContext, SetupHook, ShellCommand } from '../../../core/types';
+import type { CmdContext, FactsProvider, SetupHook, ShellCommand } from '../../../core/types';
 import { bi } from '../../../core/i18n';
 import { dataset, type Incident } from './data';
 import { parseAm, parseRules, routeAlert, type Route } from './alerts';
 import { formatLabels, query } from './promql';
 
 const DATASET = '/etc/prometheus/.dataset';
+/** The query log of the training Prometheus (like `query_log_file`): the last instant query it answered. */
+const QUERY_LOG = '/etc/prometheus/.last-query';
+
+/** facts.prom: which dataset the server serves and the last instant query it answered, so checks can evaluate it. */
+export const promFacts: FactsProvider = {
+  scope: 'prom',
+  collect(m) {
+    const fs = m.rootFs;
+    const read = (p: string) => (fs.exists(p) ? fs.readFile(p) : null);
+    return { incident: (read(DATASET)?.trim() ?? 'none') as Incident, lastQuery: read(QUERY_LOG) };
+  },
+};
 
 export function datasetOf(ctx: CmdContext): Incident {
   const fs = ctx.machine.rootFs;
@@ -132,6 +144,7 @@ Commands:
       try {
         if (b === 'instant') {
           const r = query(db, expr);
+          ctx.machine.rootFs.writeFile(QUERY_LOG, expr);
           if (r.type === 'scalar') ctx.out(`scalar: ${r.value} @[${db.end / 1000}]\n`);
           else if (r.type === 'vector') for (const s of r.data) ctx.out(`${formatLabels(s.labels)} => ${Number.isInteger(s.value) ? s.value : +s.value.toFixed(6)} @[${db.end / 1000}]\n`);
           return 0;
