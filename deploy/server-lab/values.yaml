@@ -3,8 +3,8 @@
 image:
   # The gateway and controller (tools/server-lab).
   repository: ghcr.io/damn-academy/server-lab
-  tag: "0.1.1"
-  digest: sha256:2ce8220f412b661698c62f6f3a6d585438ee3cb6d47b0511d3191b3011170a69
+  tag: "0.2.0"
+  digest: sha256:c65906754aab5e7c59b1b152ae2fae7c284225a99766a3b580d927eab04475c8
   pullPolicy: IfNotPresent
 
 # Where the course site lives: the browser calls the lab from there (CORS),
@@ -29,6 +29,14 @@ auth:
   invites: []             # - {token: "…", user: "maria"}
   # Or the name of a Secret you manage, with the key "invites".
   existingSecret: ""
+
+# The company's own Linux servers (the byo provider, design/13-lab-contract.md):
+# each runs server-lab-agent (ghcr.io/damn-academy/server-lab-agent, or the
+# binary from that image) with one of these tokens and dials the lab; spaces
+# borrow them by OS class. Empty: no registered servers.
+agents:
+  tokens: []              # - {token: "…", note: "rack 3"}
+  existingSecret: ""      # or a Secret with the key "tokens": "token note" per line
 
 spaces:
   # Learners' spaces are namespaces named <prefix>-<learner>-<hash>; the

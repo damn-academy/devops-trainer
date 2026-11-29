@@ -41,6 +41,9 @@ spec:
             - {name: SL_MAX_MACHINES, value: {{ .Values.spaces.maxMachines | quote }}}
             - {name: SL_USER_NAMESPACES, value: {{ .Values.spaces.userNamespaces | quote }}}
             - {name: SL_INTERNET, value: {{ .Values.spaces.internet | quote }}}
+            {{- if or .Values.agents.tokens .Values.agents.existingSecret }}
+            - {name: SL_AGENT_TOKENS_FILE, value: /etc/server-lab/agents/tokens}
+            {{- end }}
             - {name: SL_NODE_SELECTOR, value: {{ .Values.spaces.nodeSelector | toJson | quote }}}
             - {name: SL_MACHINE_IMAGE, value: {{ .Values.linux.image | quote }}}
             - {name: SL_LINUX_RESOURCES, value: {{ .Values.linux.resources | toJson | quote }}}
@@ -74,7 +77,15 @@ spec:
             capabilities: {drop: [ALL]}
           volumeMounts:
             - {name: invites, mountPath: /etc/server-lab/invites, readOnly: true}
+            {{- if or .Values.agents.tokens .Values.agents.existingSecret }}
+            - {name: agents, mountPath: /etc/server-lab/agents, readOnly: true}
+            {{- end }}
       volumes:
+        {{- if or .Values.agents.tokens .Values.agents.existingSecret }}
+        - name: agents
+          secret:
+            secretName: {{ .Values.agents.existingSecret | default (printf "%s-agents" (include "server-lab.name" .)) }}
+        {{- end }}
         - name: invites
           secret:
             secretName: {{ include "server-lab.secret" . }}
