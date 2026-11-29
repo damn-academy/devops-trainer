@@ -55,6 +55,8 @@ const clusterEl = $<HTMLPreElement>('#cluster');
 const consoleEl = $<HTMLPreElement>('#console');
 const t0 = performance.now();
 const marks: Record<string, number> = {};
+/** Registry requests the node made (?logs prints them too). */
+const pulls: { path: string; status: number; bytes: number; ms: number }[] = [];
 const mark = (name: string) => {
   if (!(name in marks)) marks[name] = Math.round(performance.now() - t0);
   statusEl.textContent = Object.entries(marks).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)} s`).join(' · ');
@@ -176,7 +178,15 @@ async function main() {
     httpDisk = { ...httpDisk, overlay: [{ offset: media.join.offset, data }] };
   }
 
-  const services = createRV64Network(fetchSource(new URL('/mirror/', location.href).href));
+  // registry.lab: the site's static registry (/registry/), where the node's
+  // containerd pulls docker.io images (tools/trainer-images/README.md).
+  const services = createRV64Network(fetchSource(new URL('/mirror/', location.href).href), undefined, {
+    source: fetchSource(new URL(params.get('registry') ?? '/registry/', location.href).href),
+    onServe: (e) => {
+      pulls.push(e);
+      if (params.has('logs')) appendConsole(`[registry] ${e.status} ${e.path} ${e.bytes} B ${e.ms} ms\n`);
+    },
+  });
   let conns = 0;
   services.host.listen({ port: 6443, onConn: (c) => { conns++; bridge(k, c, '127.0.0.1:6443'); } });
   // apiserver → kubelet (logs, exec): kube.wasm dials 10.0.0.10:10250, the
@@ -441,7 +451,7 @@ async function main() {
         await upload(`heap-${at}.pprof`, await k.api.heapProfile());
       }
     }
-    (window as unknown as { kubeNode: unknown }).kubeNode = { marks, conns, wasmMemoryBytes: k.wasmMemoryBytes(), go: k.api.memStats(), emu: Object.values(emu).map(({ mips, jitShare, clock, compiled }) => ({ mips, jitShare, clock, compiled })) };
+    (window as unknown as { kubeNode: unknown }).kubeNode = { marks, conns, pulls, wasmMemoryBytes: k.wasmMemoryBytes(), go: k.api.memStats(), emu: Object.values(emu).map(({ mips, jitShare, clock, compiled }) => ({ mips, jitShare, clock, compiled })) };
     await new Promise((r) => setTimeout(r, 5000));
   }
 }
