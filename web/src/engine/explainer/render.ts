@@ -168,7 +168,7 @@ export function mountModel(root: HTMLElement, model: ProcessModel<Record<string,
   const hasParams = model.params.some((p) => !p.levels || p.levels.includes(ctx.level));
   // Questions come only from knob predictions and breaks; without them the guide does not promise any.
   const asks = model.params.some((p) => p.predict) || model.breaks.length > 0;
-  const question = asks ? bi(' Если появится вопрос, выберите ответ, чтобы продолжить.', ' If a question appears, select an answer to continue.') : bi('', '');
+  const question = asks ? bi(' Если появится вопрос, ответьте на него, чтобы проверить себя, а любое другое действие на схеме его пропустит.', ' If a question appears, answer it to check yourself; any other action on the diagram skips it.') : bi('', '');
   const finish = bi(' Последний шаг завершает просмотр; под схемой появится «Просмотр завершён».', ' The last step completes the walkthrough; “Walkthrough complete” appears below the diagram.');
   const completion = h('p.task-completion.lab-ok', { role: 'status', hidden: true }, t(hasParams ? bi('Просмотр завершён. Можно продолжить сравнивать параметры.', 'Walkthrough complete. You can continue comparing parameters.') : bi('Просмотр завершён.', 'Walkthrough complete.')));
   const el = h(
@@ -880,8 +880,23 @@ export function mountModel(root: HTMLElement, model: ProcessModel<Record<string,
     });
   }
 
+  /**
+   * A question about a change is an invitation, not a lock: any other action
+   * (a step, another knob, a break) counts as skipping it, applies the change
+   * and goes on. Before, the whole explainer silently ignored the learner
+   * until the question was answered (learner report, 30.11.2026).
+   */
+  function settlePending() {
+    if (!pending) return;
+    const p = pending;
+    pending = null;
+    p.apply();
+    predictBox.hidden = true;
+    clear(predictBox);
+  }
+
   function go(i: number, animate = true) {
-    if (pending) return;
+    settlePending();
     const prev = idx;
     idx = Math.max(0, Math.min(steps.length - 1, i));
     el.dataset.feedbackStep = steps[idx]?.id ?? String(idx);
@@ -930,7 +945,7 @@ export function mountModel(root: HTMLElement, model: ProcessModel<Record<string,
     return Math.min(22000, Math.max(4500, ms)) / speed;
   }
   function play() {
-    if (pending) return;
+    settlePending();
     if (playing) return stop();
     if (idx >= steps.length - 1) go(0, false);
     playBtn.replaceChildren(icon('pause'), h('span', {}, t(L.pause)));
@@ -1042,10 +1057,7 @@ export function mountModel(root: HTMLElement, model: ProcessModel<Record<string,
   }
 
   function setParam(spec: ParamSpec, value: unknown, revertUi: () => void) {
-    if (pending) {
-      revertUi();
-      return;
-    }
+    settlePending();
     predictBox.hidden = true;
     clear(predictBox);
     const prevParams = { ...params };
@@ -1163,10 +1175,7 @@ export function mountModel(root: HTMLElement, model: ProcessModel<Record<string,
       const input = h('input', { type: 'checkbox', role: 'switch', 'aria-label': t(b.label) }) as HTMLInputElement;
       input.addEventListener('change', () => {
         const on = input.checked;
-        if (pending) {
-          input.checked = !on;
-          return;
-        }
+        settlePending();
         const change: ModelChange = { kind: 'break', id: b.id, on };
         const apply = () => {
           if (on) broken.add(b.id);
