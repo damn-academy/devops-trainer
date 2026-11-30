@@ -16,7 +16,11 @@ export const nodeCmdline = () =>
 
 /** The slim kernel and initrd a booting node starts from. */
 export const fetchBootFiles = () => Promise.all(['/rv64/slim-vmlinuz.efi', '/rv64/slim-initrd.cpio']
-  .map((u) => fetch(u).then((r) => r.arrayBuffer()).then((b) => new Uint8Array(b)))) as Promise<[Uint8Array, Uint8Array]>;
+  .map((u) => fetch(u).then((r) => {
+    // Without this check a missing file (the site's index page) booted as a kernel and the node stayed silent.
+    if (!r.ok || r.headers.get('content-type')?.startsWith('text/html')) throw new Error(`${u}: ${r.status}`);
+    return r.arrayBuffer();
+  }).then((b) => new Uint8Array(b)))) as Promise<[Uint8Array, Uint8Array]>;
 
 export interface HartsOptions {
   harts: number;
