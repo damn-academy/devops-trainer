@@ -12,6 +12,8 @@ import type { K8sFacts } from '../../engine/kube-lite/facts';
 import type { Obj } from '../../engine/kube-lite/util';
 import { deploymentsInCoreGroup, may, podOf, sa } from './rbac-facts';
 import { WEB_DEPLOY, client, deploy, ns, statefulWeb, svc } from './setups';
+import { CONTROL_PLANE_SIM_ONLY, STORAGE_SIM_ONLY } from './real-engine';
+import { nodeNamed } from '../../engine/kube-lite/real-facts';
 
 const k8s = (f: Facts) => f.k8s as K8sFacts;
 const obj = (f: Facts | undefined, kind: string, nsName: string | undefined, name: string): Obj | undefined =>
@@ -137,7 +139,7 @@ export const CKA_SETUPS = {
   image: setup([ns('orders'), deploy('orders-api', 'orders', 2, 'trainer/web:1.10', { app: 'orders-api' })]),
   ingress: setup([deploy('web', 'default', 2, 'trainer/web:1.0', { app: 'web' }), svc('web', 'default', { app: 'web' })]),
   slow: setup([SLOW_START], { k8s: { settle: 30_000 } }),
-  batch: setup([]),
+  batch: setup([], { k8s: { workers: 2 } }),
   deadline: setup([], { files: [{ path: '~/import.yaml', content: IMPORT_JOB }] }),
   limit: setup(history(['trainer/web:8080', 'trainer/web:2.1', 'trainer/web:1.0', 'trainer/web:1.1']), { k8s: { settle: 180_000 } }),
   team: setup([ns('app-team1'), ns('app-team2')]),
@@ -266,11 +268,12 @@ export const ckaExam: Exam = {
         ),
         check: {
           when: (f) => {
-            const node = obj(f, 'Node', undefined, 'worker-1');
+            const w1 = nodeNamed(k8s(f), 'worker-1');
+            const node = obj(f, 'Node', undefined, w1);
             const pod = obj(f, 'Pod', 'default', 'fast');
             const p = k8s(f).pods.find((x) => x.ns === 'default' && x.name === 'fast');
             const pinned = pod?.spec?.nodeSelector?.disk === 'ssd' || JSON.stringify(pod?.spec?.affinity ?? {}).includes('"disk"');
-            return node?.metadata?.labels?.disk === 'ssd' && pinned && p?.node === 'worker-1' && p.ready;
+            return node?.metadata?.labels?.disk === 'ssd' && pinned && p?.node === w1 && p.ready;
           },
           fail: [{ if: (f) => !!obj(f, 'Pod', 'default', 'fast') && !obj(f, 'Pod', 'default', 'fast')?.spec?.nodeSelector && !obj(f, 'Pod', 'default', 'fast')?.spec?.affinity, say: bi('Под мог попасть на worker-1 случайно, потому что в его spec ничто не привязывает его к метке disk=ssd.', 'The pod may have landed on worker-1 by chance: nothing in its spec ties it to the disk=ssd label.') }],
         },
@@ -284,6 +287,7 @@ export const ckaExam: Exam = {
       setup: CKA_SETUPS.daemon,
       task: {
         id: 'cka-daemonset',
+        real: { simOnly: CONTROL_PLANE_SIM_ONLY },
         prompt: bi(
           'Команде наблюдения нужен агент на каждом узле, включая управляющий: DaemonSet `node-agent` в namespace `kube-system` из образа `trainer/client:1.0` с командой `sleep infinity`. Под агента должен работать на всех трёх узлах.',
           'The observability team needs an agent on every node, the control plane included: a DaemonSet `node-agent` in namespace `kube-system` from the image `trainer/client:1.0` with the command `sleep infinity`. An agent pod must run on all three nodes.',
@@ -455,7 +459,11 @@ export const ckaExam: Exam = {
             const cts = containers(obj(f, 'Deployment', 'default', 'catalog'));
             const d = dep(f, 'default', 'catalog');
             const pods = k8s(f).pods.filter((p) => p.ns === 'default' && p.labels.app === 'catalog' && p.ready && p.restarts === 0);
-            return cts.some((c) => !!c.livenessProbe) && !!d && d.ready >= 2 && d.updated >= 2 && pods.length >= 2;
+            // The pods must stay ready, not just be ready for a moment after a restart:
+            // the template has to let the 40 s warm-up pass before liveness may kill.
+            const lp = (c: Obj) => c.livenessProbe ?? {};
+            const waits = cts.some((c) => !!c.startupProbe || (lp(c).initialDelaySeconds ?? 0) + (lp(c).periodSeconds ?? 10) * (lp(c).failureThreshold ?? 3) >= 40);
+            return cts.some((c) => !!c.livenessProbe) && waits && !!d && d.ready >= 2 && d.updated >= 2 && pods.length >= 2;
           },
           fail: [{ if: (f) => !containers(obj(f, 'Deployment', 'default', 'catalog')).some((c) => !!c.livenessProbe), say: bi('Проверка жизнеспособности пропала, и каталог, который зависнет после запуска, теперь никто не перезапустит.', 'The liveness probe is gone: nobody will restart the catalogue now if it hangs after the start.') }],
         },
@@ -493,6 +501,7 @@ export const ckaExam: Exam = {
       setup: CKA_SETUPS.db,
       task: {
         id: 'cka-sts',
+        real: { simOnly: STORAGE_SIM_ONLY },
         prompt: bi(
           'Новую версию базы `db` проверяют на одной реплике. Обновите StatefulSet `db` до образа `trainer/web:1.1` так, чтобы новую версию получила только реплика `db-2`, а `db-0` и `db-1` остались на `trainer/web:1.0`. StatefulSet не пересоздавайте, заявки не удаляйте.',
           'The new version of database `db` is tested on one replica. Update StatefulSet `db` to the image `trainer/web:1.1` so that only replica `db-2` gets the new version, and `db-0` and `db-1` stay on `trainer/web:1.0`. Do not recreate the StatefulSet or delete the claims.',
@@ -524,7 +533,7 @@ export const ckaExam: Exam = {
             const pods = k8s(f).pods.filter((p) => p.ns === 'default' && p.labels.app === 'batch' && p.ready);
             const labelsKept = !start || k8s(f).nodes.every((n) => JSON.stringify(obj(f, 'Node', undefined, n.name)?.metadata?.labels) === JSON.stringify(obj(start, 'Node', undefined, n.name)?.metadata?.labels));
             const tainted = k8s(f).nodes.some((n) => n.taints.some((t) => !t.startsWith('node-role') && !t.startsWith('node.kubernetes.io')));
-            return pods.length >= 3 && pods.every((p) => p.node !== 'worker-2') && !!tmpl.affinity?.nodeAffinity && !tmpl.nodeName && labelsKept && !tainted;
+            return pods.length >= 3 && pods.every((p) => p.node !== nodeNamed(k8s(f), 'worker-2')) && !!tmpl.affinity?.nodeAffinity && !tmpl.nodeName && labelsKept && !tainted;
           },
         },
         docStep: 5,

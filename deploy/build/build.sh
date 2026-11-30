@@ -60,18 +60,22 @@ images)
   # The kube-wasm node and its RV64 core (tools/kube-wasm/pack-node.sh) are
   # not in git: deploy/kube-node.ref names a one-layer image in the registry,
   # and its layer goes in as it is, so an unchanged node is stored once.
+  # The same for the node's image registry (tools/trainer-images,
+  # deploy/kube-registry.ref): its own layer, stored once while unchanged.
   layers=(-f "$stage/v86.tar")
-  if [[ -s $src/deploy/kube-node.ref ]]; then
-    ref=$(tr -d '[:space:]' < "$src/deploy/kube-node.ref")
-    [[ $ref =~ ^sankofa/devops-trainer-node@sha256:[0-9a-f]{64}$ ]] || { echo "bad deploy/kube-node.ref: $ref" >&2; exit 1; }
+  for part in node registry; do
+    file=$src/deploy/kube-$part.ref
+    [[ -s $file ]] || continue
+    ref=$(tr -d '[:space:]' < "$file")
+    [[ $ref =~ ^sankofa/devops-trainer-$part@sha256:[0-9a-f]{64}$ ]] || { echo "bad deploy/kube-$part.ref: $ref" >&2; exit 1; }
     blob=$(crane manifest "$first:5000/$ref" | node -e '
       const m = JSON.parse(require("fs").readFileSync(0, "utf8"));
-      if (m.layers?.length !== 1) throw new Error("the node image must have one layer");
+      if (m.layers?.length !== 1) throw new Error("the image must have one layer");
       console.log(m.layers[0].digest);')
-    crane blob "$first:5000/${ref%@*}@$blob" > "$stage/node.tar.gz"
-    [[ sha256:$(sha256sum "$stage/node.tar.gz" | cut -d' ' -f1) == "$blob" ]] || { echo "node layer digest mismatch" >&2; exit 1; }
-    layers+=(-f "$stage/node.tar.gz")
-  fi
+    crane blob "$first:5000/${ref%@*}@$blob" > "$stage/$part.tar.gz"
+    [[ sha256:$(sha256sum "$stage/$part.tar.gz" | cut -d' ' -f1) == "$blob" ]] || { echo "$part layer digest mismatch" >&2; exit 1; }
+    layers+=(-f "$stage/$part.tar.gz")
+  done
   layers+=(-f "$stage/site.tar")
   web="$first:5000/sankofa/devops-trainer-web"
   crane append --platform linux/amd64 -b nginxinc/nginx-unprivileged:1.29-alpine \

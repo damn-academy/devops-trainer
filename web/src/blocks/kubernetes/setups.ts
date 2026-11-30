@@ -155,7 +155,7 @@ export const ARCH_LAB: TerminalSetup = {
   files: [
     { path: '~/big.yaml', content: 'apiVersion: v1\nkind: Pod\nmetadata:\n  name: big\nspec:\n  containers:\n  - name: big\n    image: trainer/web:1.0\n    resources:\n      requests:\n        memory: 6Gi\n' },
   ],
-  ext: { k8s: { manifests: [deploy('web', 'default', 3, 'trainer/web:1.0', { app: 'web' })] } },
+  ext: { k8s: { workers: 2, manifests: [deploy('web', 'default', 3, 'trainer/web:1.0', { app: 'web' })] } },
 };
 
 export const SERVICE_LAB: TerminalSetup = {
@@ -234,6 +234,7 @@ spec:
       - name: config
         configMap:
           name: web-config
+          optional: true
 `,
     },
   ],

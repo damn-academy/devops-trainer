@@ -12,6 +12,7 @@ describe('service worker strategies', () => {
     expect(strategyFor(`${scope}v86/buildroot-bzimage.bin`, scope, 'cors', 'GET')).toBe('v86');
     expect(strategyFor(`${scope}assets/v86-Df3x.wasm`, scope, 'cors', 'GET')).toBe('v86');
     expect(strategyFor(`${scope}api/sync`, scope, 'cors', 'GET')).toBe('network');
+    expect(strategyFor(`${scope}registry/v2/trainer/web/manifests/1.0`, scope, 'cors', 'GET')).toBe('network');
     expect(strategyFor(`${scope}assets/x.js`, scope, 'cors', 'POST')).toBe('skip');
     expect(strategyFor('https://api.deepseek.com/chat/completions', scope, 'cors', 'GET')).toBe('skip');
     expect(strategyFor(`${scope}manifest.webmanifest`, scope, 'cors', 'GET')).toBe('runtime');

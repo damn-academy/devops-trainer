@@ -13,6 +13,7 @@ import type { Obj } from '../../engine/kube-lite/util';
 import { parseCi } from '../git-cicd/ci/config';
 import { A7_CI, A7_GOOD_CI, a7Setup } from '../git-cicd/content/cicd-k8s';
 import { ci, forge, jobOf, lastPipeline } from '../git-cicd/content/common';
+import { CI_SIM_ONLY } from './real-engine';
 
 const IMAGE = 'registry.forge.edu/team/site';
 
@@ -137,6 +138,7 @@ export const cicdExam: Exam = {
       setup: CICD_EXAM_SETUPS.noKey,
       task: {
         id: 'x-key-missing',
+        real: { simOnly: CI_SIM_ONLY },
         prompt: bi(
           'Пришла заявка «Выкладка на staging красная с первого дня». Отправьте пустой коммит в main и прочитайте лог джобы `deploy_staging`. Администратор оставил ключ сервисного аккаунта в файле `~/deployer.kubeconfig`. Передайте его джобе так, как положено передавать ключ кластера, и добейтесь зелёной выкладки. В репозиторий ключ попасть не должен.',
           'The ticket says: “The staging deployment has been red since day one”. Push an empty commit to main and read the `deploy_staging` log. The administrator left the service account’s key in `~/deployer.kubeconfig`. Give it to the job the way a cluster key should be given and get a green deployment; the key must not get into the repository.',
@@ -154,6 +156,7 @@ export const cicdExam: Exam = {
       setup: CICD_EXAM_SETUPS.plainKey,
       task: {
         id: 'x-key-plain',
+        real: { simOnly: CI_SIM_ONLY },
         prompt: bi(
           'Пришла заявка «Выкладка на staging красная с первого дня». Ключ сервисного аккаунта уже лежит в настройках проекта, а джоба `deploy_staging` всё равно завершается с ошибкой. Отправьте пустой коммит в main, прочитайте лог джобы и почините настройку так, чтобы выкладка стала зелёной. Исходный ключ лежит в файле `~/deployer.kubeconfig`.',
           'The ticket says: “The staging deployment has been red since day one”. The service account’s key is already in the project settings, and `deploy_staging` still fails. Push an empty commit to main, read the job’s log and fix the setting so the deployment turns green. The original key is in `~/deployer.kubeconfig`.',
@@ -170,6 +173,7 @@ export const cicdExam: Exam = {
       setup: CICD_EXAM_SETUPS.latest,
       task: {
         id: 'x-tag',
+        real: { simOnly: CI_SIM_ONLY },
         prompt: bi(
           'Пришла заявка «На staging неделю работает одна и та же версия». Конвейер на main каждый раз зелёный, а `kubectl get deploy,rs -o wide` показывает старый образ. Сделайте так, чтобы каждый конвейер на main выкладывал образ того коммита, на котором он запущен, и отправьте изменение.',
           'The ticket says: “Staging has run the same version for a week”. The main pipeline is green every time, while `kubectl get deploy,rs -o wide` shows the old image. Make every main pipeline deploy the image of exactly its own commit, and push the change.',
@@ -189,6 +193,7 @@ export const cicdExam: Exam = {
       setup: CICD_EXAM_SETUPS.noWait,
       task: {
         id: 'x-gate',
+        real: { simOnly: CI_SIM_ONLY },
         prompt: bi(
           'Пришла заявка «Зелёный конвейер выложил сломанную версию». Разработчики переводят сайт на базовый образ `FROM trainer/web:2.0`, а контейнер из этого образа аварийно завершается сразу после запуска. Сначала сделайте конвейер честным: выкладка ждёт результата не дольше двух минут, при неудаче конвейер становится красным и сам возвращает staging к прежней версии. Потом отправьте смену базового образа в `Dockerfile`.',
           'The ticket says: “A green pipeline deployed a broken version”. The developers move the site to the base `FROM trainer/web:2.0`, and it crashes on start. First make the pipeline honest: the deployment waits for the result for no more than two minutes, on failure the pipeline is red and returns staging to the previous version by itself. Then push the base change in the `Dockerfile`.',
@@ -214,6 +219,7 @@ export const cicdExam: Exam = {
       setup: CICD_EXAM_SETUPS.production,
       task: {
         id: 'x-production',
+        real: { simOnly: CI_SIM_ONLY },
         prompt: bi(
           'Пришла заявка «Production только по кнопке». В namespace `production` работает свой Deployment `web`. Добавьте в конвейер джобу `deploy_production` с окружением `production`, которая после staging выкладывает туда тот же образ коммита и ждёт результата, но запускается только вручную. Отправьте изменение, убедитесь, что production сам не обновился, и запустите выкладку.',
           'The ticket says: “Production only by a button”. Namespace `production` has its own Deployment `web`. Add a job `deploy_production` with the environment `production` to the pipeline that, after staging, deploys the same commit image there and waits for the result, but starts only by hand. Push the change, make sure production did not update by itself, and start the deployment.',
@@ -241,6 +247,7 @@ export const cicdExam: Exam = {
       setup: CICD_EXAM_SETUPS.cause,
       task: {
         id: 'x-cause',
+        real: { simOnly: CI_SIM_ONLY },
         prompt: bi(
           'Пришла заявка «Какой коммит в какой ревизии?». Дежурный хочет видеть в выводе `kubectl rollout history deployment/web` напротив каждой ревизии короткий хеш коммита, который её выложил, а не `<none>`. Сделайте так, чтобы конвейер сам записывал эту причину при каждой выкладке, и отправьте изменение. В уроке об этом не рассказывали, поэтому найдите стандартную аннотацию Kubernetes для причины изменения.',
           'The ticket says: “Which commit is in which revision?”. The on-call engineer wants `kubectl rollout history deployment/web` to show, against every revision, the short hash of the commit that deployed it instead of `<none>`. Make the pipeline record this cause by itself on every deployment, and push the change. The lesson did not show this: find the standard Kubernetes annotation for the cause of a change.',

@@ -1,0 +1,26 @@
+diff --git a/internal/cri/server/events.go b/internal/cri/server/events.go
+index 4de59dc..34cde9e 100644
+--- a/internal/cri/server/events.go
++++ b/internal/cri/server/events.go
+@@ -48,7 +48,7 @@ const (
+ 	// other events can be handled.
+ 	// Add a timeout for each event handling, events that timeout will be requeued and
+ 	// handled again in the future.
+-	handleEventTimeout = 10 * time.Second
++	handleEventTimeout = 2 * time.Minute
+ )
+ 
+ // startSandboxExitMonitor starts an exit monitor for a given sandbox.
+diff --git a/internal/cri/server/podsandbox/events.go b/internal/cri/server/podsandbox/events.go
+index b176fe1..403d17b 100644
+--- a/internal/cri/server/podsandbox/events.go
++++ b/internal/cri/server/podsandbox/events.go
+@@ -33,7 +33,7 @@ const (
+ 	// other events can be handled.
+ 	// Add a timeout for each event handling, events that timeout will be requeued and
+ 	// handled again in the future.
+-	handleEventTimeout = 10 * time.Second
++	handleEventTimeout = 2 * time.Minute
+ )
+ 
+ type podSandboxEventHandler struct {

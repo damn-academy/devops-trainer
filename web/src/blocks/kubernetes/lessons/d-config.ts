@@ -7,6 +7,7 @@ import type { Facts, Lesson, QuizItem } from '../../../core/types';
 import { deploymentOf, releaseOf, revisionsOf } from '../rbac-facts';
 import { CONFIG_LAB, HEALTH_LAB, HELM_LAB } from '../setups';
 import { R, S, src } from '../sources';
+import { HELM_SIM_ONLY } from '../real-engine';
 
 // ── KM05 ────────────────────────────────────────────────────────────────────
 
@@ -80,6 +81,7 @@ export const configLesson: Lesson = {
       tasks: [
         {
           id: 'early',
+          real: { images: ['trainer/web:1.0'] },
           prompt: bi('Создайте Deployment из файла `web-env.yaml`, пока ConfigMap ещё не создан, и посмотрите, какой статус у пода.', 'Create the Deployment from `web-env.yaml` before the ConfigMap exists and look at the pod status.'),
           check: { stdout: /CreateContainerConfigError/ },
           chips: 'kubectl apply -f web-env.yaml && kubectl get pods',
@@ -87,6 +89,7 @@ export const configLesson: Lesson = {
         },
         {
           id: 'cm',
+          real: {},
           prompt: bi('Создайте ConfigMap `web-config` из файла `app.env` так, чтобы каждая строка файла стала отдельным ключом.', 'Create ConfigMap `web-config` from the file `app.env` so that every line becomes a separate key.'),
           check: { when: "k8s.objects[kind=ConfigMap][metadata.name=web-config].data.GREETING='Привет' && k8s.objects[kind=ConfigMap][metadata.name=web-config].data.LOG_LEVEL=info", fail: [{ if: "k8s.objects[kind=ConfigMap][metadata.name=web-config].data['app.env']", say: bi('Получился один ключ app.env, в котором лежит весь файл. Нужен другой флаг, тот, что читает строки вида KEY=value.', 'You got one key app.env holding the whole file. Another flag is needed — the one that reads KEY=value lines.') }] },
           chips: 'kubectl create configmap web-config --from-env-file=app.env',
@@ -96,6 +99,7 @@ export const configLesson: Lesson = {
         },
         {
           id: 'env',
+          real: { images: ['trainer/web:1.0'] },
           prompt: bi('Когда под запустится, выведите изнутри него значение переменной GREETING.', 'Once the pod is running, print the value of the GREETING variable from inside it.'),
           check: { stdout: /^Привет\n?$/ },
           chips: 'kubectl exec deploy/web -- printenv GREETING',
@@ -103,6 +107,7 @@ export const configLesson: Lesson = {
         },
         {
           id: 'file',
+          real: { images: ['trainer/web:1.0'] },
           prompt: bi('Прочитайте тот же ключ как файл тома, смонтированного в каталог `/etc/web`.', 'Read the same key as a file of the volume mounted at `/etc/web`.'),
           check: { stdout: /^Привет$/ },
           chips: 'kubectl exec deploy/web -- cat /etc/web/GREETING',
@@ -111,6 +116,7 @@ export const configLesson: Lesson = {
         },
         {
           id: 'secret',
+          real: {},
           prompt: bi('Создайте Secret `db` с ключом `password` и значением `s3cr3t`, а потом посмотрите его в YAML: что там записано на самом деле?', 'Create Secret `db` with key `password` and value `s3cr3t`, then look at it in YAML: what is really there?'),
           check: { when: "k8s.objects[kind=Secret][metadata.name=db].data.password=czNjcjN0", stdout: /password: czNjcjN0/ },
           chips: 'kubectl create secret generic db --from-literal=password=s3cr3t && kubectl get secret db -o yaml',
@@ -251,6 +257,7 @@ export const healthLesson: Lesson = {
       tasks: [
         {
           id: 'previous',
+          real: { images: ['trainer/web:2.0'] },
           prompt: bi('Под `crash` в состоянии CrashLoopBackOff. Найдите в справке `kubectl logs`, как прочитать вывод предыдущего запуска, и сохраните последнюю строку этого вывода в файл `~/crash.txt`.', 'Pod `crash` is in CrashLoopBackOff. Find in the `kubectl logs` help how to read the output of the previous run, and save its last line to `~/crash.txt`.'),
           check: { when: "files['/home/learner/crash.txt'].text~'panic: config not found'" },
           chips: 'kubectl logs crash --previous --tail=1 > crash.txt',
@@ -261,6 +268,7 @@ export const healthLesson: Lesson = {
         },
         {
           id: 'ready',
+          real: { images: ['trainer/web:1.0'] },
           prompt: bi('Service `shop` не получает запросов, потому что поды находятся в состоянии Running, но не готовы. Найдите причину и почините Deployment так, чтобы оба пода стали готовыми.', 'Service `shop` gets no traffic: the pods are Running but not Ready. Find the cause and fix the Deployment so that both pods become ready.'),
           check: { when: 'k8s.deployments[name=shop].ready=2 && k8s.services[name=shop].endpoints=2' },
           chips: 'kubectl describe pod -l app=shop | grep Readiness',
@@ -273,6 +281,7 @@ export const healthLesson: Lesson = {
         },
         {
           id: 'oom',
+          real: { images: ['trainer/hog:1.0'] },
           prompt: bi('Запустите под из файла `hog.yaml` (он занимает 300 МБ при лимите 256Mi) и запишите в файл `~/exit.txt` код, с которым ядро завершило контейнер.', 'Run `hog.yaml` (it eats 300 MB with a 256Mi limit) and write into `~/exit.txt` the code the kernel ended the container with.'),
           check: { when: "files['/home/learner/exit.txt'].text~'137' && k8s.objects[kind=Pod][metadata.name=hog].status.containerStatuses.lastState.terminated.reason=OOMKilled" },
           chips: 'kubectl apply -f hog.yaml && kubectl describe pod hog',
@@ -375,6 +384,7 @@ export const helmLesson: Lesson = {
       tasks: [
         {
           id: 'repo',
+          real: { simOnly: HELM_SIM_ONLY },
           prompt: bi('Подключите репозиторий учебных чартов под именем `training` и найдите в нём чарт podinfo.', 'Add the training chart repository under the name `training` and find the podinfo chart in it.'),
           check: { stdout: /training\/podinfo\s+1\.0\.0/, fail: [{ if: (f) => /repo training not found|no repositories/.test(lastOut(f)?.out ?? ''), say: bi('Репозиторий training ещё не подключён. Сначала выполните `helm repo add training https://charts.example.test`.', 'Repository training is not added yet. First run `helm repo add training https://charts.example.test`.') }] },
           chips: 'helm repo add training https://charts.example.test && helm search repo training',
@@ -387,6 +397,7 @@ export const helmLesson: Lesson = {
         },
         {
           id: 'template',
+          real: { simOnly: HELM_SIM_ONLY },
           prompt: bi('Ничего не устанавливая в кластер, посмотрите, какие манифесты получатся из чарта `training/podinfo` для релиза `shop` с двумя репликами.', 'Without installing anything into the cluster, look at the manifests the chart `training/podinfo` gives for release `shop` with two replicas.'),
           check: {
             stdout: /kind: Deployment[\s\S]*name: shop[\s\S]*replicas: 2/,
@@ -405,6 +416,7 @@ export const helmLesson: Lesson = {
         },
         {
           id: 'install',
+          real: { simOnly: HELM_SIM_ONLY },
           prompt: bi('Установите релиз `shop` из того же чарта с двумя репликами и дождитесь, пока оба пода будут готовы.', 'Install release `shop` from the same chart with two replicas and wait until both pods are ready.'),
           check: {
             when: (f) => shopRelease(f)?.status === 'deployed' && shopRelease(f)?.values?.replicaCount === 2 && (deploymentOf(f, 'default', 'shop')?.ready ?? 0) >= 2,
@@ -423,6 +435,7 @@ export const helmLesson: Lesson = {
         },
         {
           id: 'values-file',
+          real: { simOnly: HELM_SIM_ONLY },
           prompt: bi('Обновите релиз `shop` с настройками из файла `prod.yaml` и посмотрите, с какими значениями он теперь работает.', 'Upgrade release `shop` with the settings from `prod.yaml` and look at which values it runs with now.'),
           check: {
             when: (f) => (shopRelease(f)?.revision ?? 0) >= 2 && shopRelease(f)?.status === 'deployed' && shopRelease(f)?.values?.replicaCount === 3 && String(shopRelease(f)?.values?.image?.tag) === '1.1' && deploymentOf(f, 'default', 'shop')?.image === 'trainer/web:1.1' && (deploymentOf(f, 'default', 'shop')?.ready ?? 0) >= 3,
@@ -441,6 +454,7 @@ export const helmLesson: Lesson = {
         },
         {
           id: 'rollback',
+          real: { simOnly: HELM_SIM_ONLY },
           prompt: bi(
             'Коллега просит проверить версию образа 2.0. Обновите релиз с теми же настройками из `prod.yaml`, но с образом `2.0`, дождитесь, чем закончится выкладка, и средствами Helm верните последнюю работавшую ревизию.',
             'A colleague asks to try image version 2.0. Upgrade the release with the same settings from `prod.yaml` but with image `2.0`, wait to see how the rollout ends, and with Helm bring back the last revision that worked.',
@@ -495,6 +509,7 @@ export const helmLesson: Lesson = {
       tasks: [
         {
           id: 'precedence',
+          real: { simOnly: HELM_SIM_ONLY },
           prompt: bi('Ничего не устанавливая, выясните, сколько реплик получится у релиза `shop`, если передать и файл `prod.yaml`, и флаг `--set replicaCount=5`.', 'Without installing anything, find out how many replicas release `shop` gets if both `prod.yaml` and `--set replicaCount=5` are passed.'),
           check: {
             stdout: /kind: Deployment[\s\S]*replicas: 5/,
@@ -510,6 +525,7 @@ export const helmLesson: Lesson = {
         },
         {
           id: 'secrets',
+          real: { simOnly: HELM_SIM_ONLY },
           prompt: bi('Установите релиз `shop`, обновите его один раз и найдите объекты кластера, в которых Helm хранит обе ревизии.', 'Install release `shop`, upgrade it once and find the cluster objects where Helm keeps both revisions.'),
           check: {
             when: (f) => revisionsOf(f, 'default', 'shop').length >= 2,

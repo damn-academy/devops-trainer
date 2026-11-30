@@ -1,0 +1,13 @@
+# The trainer/* images: repository, tags (the first is the image, the rest
+# point at the same manifest), then the lines of /etc/trainer-image.
+# Behaviour must match web/src/engine/kube-lite/images.ts. Tags that the
+# lessons use as deliberate mistakes (trainer/web:typo, 1.O, 1.2, 1.10,
+# trainer/web:latest) are left out on purpose: pulling them must fail.
+trainer/web     1.0           role=web tag=1.0
+trainer/web     1.1           role=web tag=1.1
+trainer/web     2.0           role=web tag=2.0 mode=crash
+trainer/web     2.1           role=web tag=2.1 mode=warmup
+trainer/web     8080          role=web tag=8080 version=1.0 port=8080
+trainer/client  1.0,latest    role=client
+trainer/hog     1.0,latest    role=hog
+trainer/job     1.0,latest    role=job

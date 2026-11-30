@@ -8,8 +8,9 @@ machine, which is ~100x slower than native and never gets to Ready.
 
 Status: prototype. Dev pages live in `web/src/engine/kube-wasm/`
 (`demo.html`: control plane and kubectl; `node.html`: plus a kuberoot worker
-node in the RV64 emulator, see "A node in the tab"); nothing in the site uses
-them yet.
+node in the RV64 emulator, see "A node in the tab"). The Kubernetes lesson
+terminals of the site can run on the same engine instead of the simulator,
+see "In lesson pages".
 
 ## Layout
 
@@ -24,7 +25,7 @@ them yet.
 | `src/join.go` | Bootstrap token and kuberoot worker Membership for a node |
 | `src/bridge_js.go` | TCP streams between JavaScript and listeners in the process |
 | `node/node-media.py` | Derives the worker boot medium from the RV64 R16 medium |
-| `patches/` | Patches to the Kubernetes tree: js/wasm build (0001), size (0002, 0003) |
+| `patches/` | Patches to the Kubernetes tree: js/wasm build (0001), size (0002, 0003), `auth can-i` without `os.Exit` (0004) |
 | `overlay.py` | Writes the `go build -overlay` that re-enables method dead-code elimination |
 | `build.sh` | Build script (Linux build host) |
 
@@ -285,12 +286,72 @@ while constructing its storage, retrying a read until it gives up; it
 does not happen natively, where the read finishes first, and has no
 effect.
 
+## In lesson pages
+
+`node-engine.ts` is the engine of `node.html` as a module: kube.wasm, the
+lab host bridges, the emulator workers and the node maintenance (serving CSR
+approval, the Ready and heartbeat marks). `tab-cluster.ts` starts it once
+per tab from the published node (`/rv64/node/node.json`) when a learner
+switches a lesson terminal to the real cluster, with an audit log of the API
+server in the tab's memory (`AUDIT_ARGS` in `kube-lite/real-facts.ts`). One
+terminal owns the cluster at a time: taking it over deletes what earlier
+exercises created (namespaces, objects in default, cluster-wide roles and
+bindings added since the start) and applies the exercise's manifests and
+kubectl commands. The learner's kubeconfig (`/root/.kube/config` in memfs)
+has the contexts of the simulator: default (admin), developer and deployer
+(impersonated with `as:`).
+
+In the terminal the shell, files and pipes stay the simulator's; only
+`kubectl` goes to kube.wasm, with the files it names copied into memfs at
+the path Go resolves from `/`. After every command the page reads
+`kubectl get <every kind the checks use> -A -o json` and the new audit
+events, and `real-facts.ts` maps them to the facts the kube-lite checks
+use, so the same checks judge both engines (tests:
+`web/tests/kube-real-facts.test.ts`, fixtures recorded with
+`test/record-facts.mjs`; end to end: `web/scripts/k8s-real-engine-e2e.mjs`).
+
+### What the lesson terminals add on the real cluster
+
+- **k8s.timeline**: the object lists taken after successive commands are
+  compared (`RealTimeline` in `kube-lite/real-facts.ts`), giving ADDED,
+  MODIFIED and DELETED in the simulator's shape.
+- **k8s.reach**: for terminals whose checks read it, each running pod named
+  `client` curls every Service by its full DNS name, one `kubectl exec` per
+  client (`TabCluster.reach`).
+- **Cluster DNS**: CoreDNS's image (21 MB) takes many minutes to unpack on
+  the emulated node, so a Deployment `coredns` in kube-system runs busybox's
+  `dnsd` from the image already on the node, behind Service `kube-dns` at
+  10.96.0.10; the page writes the Services' names into ConfigMap
+  `coredns-hosts` after every command and the pod watches it
+  (`kube-lite/real-dns.ts`). dnsd answers A queries only (AAAA gets
+  NOTIMP).
+- **More nodes**: a setup with `workers: N` gets N worker nodes
+  (`extra-node.ts`): the restored first node and further ones booted from
+  the medium with MAC 02:44:54:00:00:0N, so kinit names them
+  kuberoot-00000N, a fixed lease 10.0.0.(9+N) and a Membership of their
+  own. Measured with a second tab running beside it: the second node Ready
+  12 minutes after it was started, a pod scheduled there Running 10 minutes
+  later, pod-to-pod traffic across the nodes through kuberoot-node's
+  routes; the tab's renderer at 5.4 GB with two nodes (about 3 GB with one).
+  Lesson prompts and chips name the real nodes (`withRealNodeNames`), and
+  checks name nodes through `nodeNamed()`.
+- The sweep of every lesson terminal on both engines:
+  `web/scripts/k8s-sweep.mjs` with the steps in
+  `web/scripts/k8s-sweep/catalog.mjs` (proven on the simulator by
+  `web/tests/k8s-sweep-catalog.test.ts`); `web/scripts/k8s-tab-repl.mjs`
+  keeps a cluster in a headless tab for exploration.
+
 ## Known limitations
 
 - One tab, one cluster; state is lost on reload.
 - `kubectl exec/logs/attach` work only with a node and the kubelet client
   certificate (see "A node in the tab"); `port-forward` is untested.
 - kubectl plugins and `kubectl edit` (no editor) do not work.
+- `kubectl auth can-i VERB TYPE` upstream answers "no" with `os.Exit(1)`
+  (`staging/src/k8s.io/kubectl/pkg/cmd/auth/cani.go`), which in one process
+  would end the whole control plane. Patch 0004 sends that exit through the
+  fatal handler instead, so the command returns exit code 1 like any other
+  failure.
 - kubectl's warning printer is process-wide while a command runs, so a
   controller warning could appear in that command's stderr.
 - The plain listener makes every in-process client an admin.
@@ -858,6 +919,123 @@ while the just-resumed guest did not answer yet; the next try worked.
 The renderer's memory at the end is ~0.2 GB lower in the zstd runs; where
 the difference comes from was not measured.
 
+### Round 16: a quiet node, crun, a small checkpoint (r22)
+
+**Where the time of a new pod went.** On the restored r21 node a busybox pod
+took ~95 s from creation to Running (guest clock, containerd's log):
+~28 s until the sandbox's shim ran, ~28 s more for the pause container and
+the pod network, ~31 s to start the container. A single Go program starts
+in ~0.6 s in the guest, so the steps themselves were not the problem: the
+idle node was ~92 % busy (per-process ticks from `/proc/<pid>/stat` over
+30 s, two harts), and every step waited for CPU. A CPU profile of the
+kubelet (`/debug/pprof/profile` from inside the guest) and switching
+settings one at a time in the running guest showed who used it:
+
+| Idle node, share of both harts | Before | After |
+|---|---|---|
+| containerd-shim, each pod | ~12 % | <1 % |
+| containerd | ~24 % | ~15 % |
+| kubelet | ~38 % | ~24 % |
+| whole node | ~92 % | ~46 % |
+
+- containerd's CRI plugin collects stats of every container from its shim
+  every second (`stats_collect_period` of `io.containerd.cri.v1.runtime`,
+  empty = 1 s); every running pod cost ~12 % of the node. r22 sets it to
+  10 minutes, the snapshot usage scan (`cri.v1.images`) to 600 s and the
+  restart monitor, unused by CRI, to 10 minutes.
+- The kubelet listed the pod cgroups every 2 s (17 % of its profile, readdir
+  in the guest's cgroupfs is slow), ran cAdvisor housekeeping every 10 s
+  (13 %) and eviction summaries every 10 s. r22 runs it with
+  `cgroupsPerQOS: false` (the container's own cgroup still has its
+  `memory.max`), no eviction thresholds, `--housekeeping-interval=1m` and
+  `GOMAXPROCS=1`. `EventedPLEG` changed nothing measurable and is not used.
+- runc, a Go program, starts three times for every container (create, its
+  init, start) and twice more to stop it. r22 runs crun (Alpine's riscv64
+  build; the root is musl already), which made the container start ~4 s
+  instead of ~14 s, and drops portmap from the pod network (no lesson uses
+  hostPort).
+
+The same pod on the restored r22 node: ~13 s for the sandbox, ~4 s for the
+container, ~20 s from RunPodSandbox to Running.
+
+**OOM.** The hog of `health/oom` (300 MiB in a 256 MiB limit) never got
+OOMKilled: the kuberoot emulator profile adds a 485 MiB zram swap, and the
+kubelet configures no swap limit for containers when it finds no swap
+controller in its own cgroup (`/kuberoot/kubelet` has no `memory.swap.max`),
+so the hog's mostly-zero pages went into compressed swap; the eviction
+manager (`memory.available: 20Mi`) could also evict it instead. The r22
+worker turns swap off at boot and has no eviction thresholds; the kernel
+kills the hog about a minute after it starts.
+
+**Size.** The r21 checkpoint was 262 MB of objects against r19's 127 MB:
+
+- The device state was 71 MB of random bytes: the device engine queued 4 KiB
+  of host entropy every 100 ms whether or not the guest read it
+  (`smp-cpu.worker.ts`), and r21's boot to the capture was 5.5 times longer
+  in guest ticks than r19's. The worker now seeds 64 KiB and then adds
+  4 KiB every 30 s; r22's device state is 0.14 MB.
+- Guest RAM held 172 MB more data that was neither zero nor a file of the
+  root: coredns and local-path, unpacked in `/var` (a tmpfs) with their
+  layer blobs. r19 had been captured before their import finished, r21
+  waited for it. No lesson runs them; r22 imports only busybox and
+  trainer/web and removes every layer blob once unpacked.
+
+| Checkpoint | Nonzero RAM | Device state | Objects (zstd) |
+|---|---|---|---|
+| r19 (kube-node-2743ecf6…) | 408 MB | 12.9 MB | 127 MB |
+| r21 (kube-node-499726ae…) | 584 MB | 71.2 MB | 262 MB |
+| r22 (kube-node-401b696d…) | ~380 MB | 0.13 MB | 108 MB |
+
+From a cold boot the r22 node is Ready 137 s after page load and has
+imported its images at 244 s; the capture is saved at ~310 s. Counted at the web server for one first visit (empty
+browser profile) until node.html's new pod runs: r21 312 MB, the new pod
+Running at 143 s; r22 152 MB (checkpoint 108 MB, kube.wasm 24 MB, the
+medium chunks the node read and the page), the new pod Running at 69 s. The
+kernel and initrd that further nodes boot (43 MB) are fetched only when a
+lesson starts a second node.
+
+**Deleting pods.** containerd's CRI plugin handles each task or sandbox exit
+event within 10 s and otherwise retries it with back-off; on the emulated node
+under load, stopping a container takes longer, and deleted pods stayed
+Terminating for minutes ("failed to handle container TaskExit event: context
+deadline exceeded"). r22 runs containerd v2.4.2 rebuilt with a 2-minute limit
+(`node/containerd/`). Deleting six pods at once on a restored node: 16 such
+failures with the stock build, none with the patched one. The kubelet keeps
+two dead containers per container, so `kubectl logs --previous` still finds
+the last run while a crashing container waits out its back-off (the pod
+status names that run as current until the next restart).
+
+**kube.wasm.** `kubectl auth can-i` no longer ends the process (patch 0004).
+
+**The full sweep** (`web/scripts/k8s-sweep.mjs`, ENGINES=real): 139 tasks,
+83 run on the real cluster and pass, 56 marked simulator-only; median 69 s
+per task, 50 under two minutes, the slowest the exam's rollout tasks with
+several replicas (5–12 minutes). Fixes it led to: the kernel and initrd of
+further nodes in the site's node layer, custom resources in the facts,
+uncordoning and powering on nodes when an exercise takes the cluster, nodes
+joined before the exercise's manifests are applied.
+
+End to end (`web/scripts/k8s-real-images-e2e.mjs`, the tab engine, seconds):
+
+| Step | r21 | r22 |
+|---|---|---|
+| config/early: CreateContainerConfigError after apply | 178 | 24 |
+| config: web Running after the ConfigMap | 41 | 21 |
+| health: crash restarted once | – | 91 |
+| health/ready: the fixed probe rolled out (2 pods) | 421 | 115 |
+| health/oom: hog OOMKilled after apply | not within 15 min | 59 |
+| access: rollout to trainer/web:1.1 (2 pods) | 385 | 122 |
+| access: the same rollout as ci-deployer | – | 52 |
+| access: rollout back to 1.0 | 162 | 46 |
+| access: status-page Running | 218 | 51 |
+| whole run, 8 tasks | 1420 (7 passed) | 754–830 (8 passed) |
+
+The first rollout starts while the lab's own two prod/web pods are still
+coming up and waits for them as well; the later rollouts of the same two
+pods take 45–55 s. A run with every trainer/* tag imported at boot (122 MB
+of checkpoint objects) was not faster: pulling a trainer image's own layer
+costs only seconds now.
+
 ### Publishing a node
 
 ```bash
@@ -932,4 +1110,45 @@ site is built without a node.
 - Node name and address are fixed (`kuberoot-000001`, 10.0.0.10: the
   emulator's MAC and the first DHCP lease); one node per tab.
 - No CoreDNS addon is installed and no route leads out of the tab, so
-  pods have no DNS and no network beyond the node.
+  pods have no DNS and no network beyond the node. Images come from the
+  site's own registry only (see "Images").
+- **Large images.** Pulling is slow in the emulator, and not for the
+  network: see "Images".
+
+### Images
+
+The node pulls `docker.io` images from the site's static registry
+(`tools/trainer-images`): containerd's hosts directory sends docker.io
+(and with it `trainer/*`) to `http://10.0.0.1`, the lab host, which answers
+`/v2/` from `/registry/` on the site (`web/src/engine/labhost/registry.ts`).
+The r21 medium writes that configuration itself (a wrapper in place of
+`/usr/bin/containerd`, `node/node-media.py`).
+
+Pulling in the emulator is slow, and not for the network: the browser
+fetches every blob of redis from the site in under 20 s, while containerd
+unpacks them on two emulated harts that the kubelet also keeps busy, into
+`/var`, a tmpfs of half the guest's RAM (485 MiB). Measured on a restored r19
+node (rv64-perf, 3 CPUs), seconds:
+
+| Step | Time |
+|---|---|
+| a 2.8 MB blob from registry.lab to the guest (`wget`) | 5 (~0.55 MB/s) |
+| first trainer image (`trainer/client:1.0`, 2.8 MB to fetch: busybox's layer is already on the node), kubelet's pull | 154 |
+| next trainer image (`trainer/web:1.0`: only its own 171-byte layer is new) | 16 |
+| `redis:8` (24 MB: 8-alpine) | blobs in the guest within a minute; unpacking unfinished after 20 minutes of guest time |
+| `trainer/web:typo` | `ErrImagePull`: `docker.io/trainer/web:typo: not found`, then `ImagePullBackOff` |
+
+So the published node (r21 and r22) imports `trainer/web:1.0` at boot (`--offline-image`,
+a docker-archive from `tools/trainer-images/offline-image.py`): busybox's
+and the trainer binary's layers are then unpacked in the checkpoint, and every
+trainer image pulls only its own few hundred bytes. The node drops the layer
+blobs once they are unpacked (`/var` is guest RAM), and the capture waits for
+the last import (`capture=1` waits for `images loaded`).
+
+nginx and redis are not imported: a medium with `nginx.tar` and `redis.tar`
+as well (made the same way, gzip layers: the FAT partition has ~130 MB to
+spare) was captured once, and its checkpoint objects grew to 422 MB
+compressed (guest RAM with the unpacked layers, and a 176 MB device blob).
+Why the lean r21 still had 262 MB, and how r22 got to 104 MB, is in
+"Round 16". nginx and redis come from registry.lab instead, with the slow
+unpack above.

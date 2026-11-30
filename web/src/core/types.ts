@@ -329,7 +329,16 @@ export interface Task {
   /** Tokens the AI mentor must never say for this task (09 §4.5). */
   solutionTokens?: string[];
   concepts?: ConceptId[];
+  /**
+   * Kubernetes terminals: how the task runs on the real cluster in the tab
+   * (kube.wasm and a worker node in the RV64 emulator). `images` are the
+   * images its pods need; `simOnly` says why it is checked in the simulator
+   * only. Absent: it runs on the real cluster as on the simulator.
+   */
+  real?: RealSupport;
 }
+
+export type RealSupport = { images?: string[] } | { simOnly: Bi };
 
 /**
  * A check over facts. `when` is a predicate in the language of 09 §2.3

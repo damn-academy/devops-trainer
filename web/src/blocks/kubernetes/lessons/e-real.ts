@@ -7,6 +7,7 @@
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
 import { S, R, src } from '../sources';
+import { whereToRun } from '../real-engine';
 
 export const realQuiz: QuizItem[] = [
   {
@@ -84,6 +85,7 @@ export const singleNodeLesson: Lesson = {
         'kuberoot is not the only way to get a cluster on one machine, and job ads and interviews mention others. [[k8s.k3s|k3s]] packs all of Kubernetes into one binary, installs with a script onto ordinary Linux, ships with the Traefik ingress controller, and the browser cluster model was built after it. kind runs cluster nodes as Docker containers and is handy for tests in a pipeline. minikube brings up a one-node cluster in a virtual machine or a container on a developer laptop. Managed cloud clusters such as EKS, GKE or Yandex Managed Service for Kubernetes take the control plane on themselves. Everything you learned works the same in each of them, because they share one API and differ in what comes out of the box and who looks after the nodes.',
       ),
     },
+    whereToRun(2),
     { id: 'cost', kind: 'callout', tone: 'cost', step: 'hook', title: bi('Сколько это стоит', 'What it costs'), body: bi('В локальной лаборатории курса весь этап бесплатен. Для профиля light, то есть машины ученика и узла kuberoot, компьютеру нужно 8 ГБ памяти, два ядра процессора и 10 ГБ свободного диска, а сам узел kuberoot с небольшой нагрузкой занимает около 0,5 ГиБ памяти. Если вы запускаете kuberoot на облачной машине, счёт растёт каждый час, пока машина не удалена, даже когда вы закрыли ноутбук.', 'In the course’s local lab the whole stage is free. The light profile, the learner machine plus a kuberoot node, needs 8 GB of memory, two CPU cores and 10 GB of free disk, and the kuberoot node itself uses about 0.5 GiB of memory with a small load. If you run kuberoot on a cloud machine, the bill grows every hour until the machine is deleted, even when you have closed your laptop.') },
     {
       id: 'local',

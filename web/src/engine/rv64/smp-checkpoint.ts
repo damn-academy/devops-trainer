@@ -22,6 +22,10 @@ export async function storeObject(data: Uint8Array, write: (name: string, data: 
   const ref = { sha256: await sha256(data), bytes: data.length };
   await write(`${ref.sha256}.bin`, data); return ref;
 }
+/** The largest object of a checkpoint. The device blob holds the disk chunks
+ * the guest wrote: ~13 MB for r19, ~180 MB for an r21 whose boot imports
+ * nginx, redis and trainer/web. */
+const MAX_OBJECT_BYTES = 512 * 1048576;
 export function validateCheckpoint(m: SMPCheckpoint, harts: number, bytes: number, wasm: string, disk: HTTPDisk) {
   if (m.format !== 'dt.rv64.smp/v1' || m.harts !== harts || m.bytes !== bytes || m.wasmSha256 !== wasm ||
     m.disk.version !== disk.version || m.disk.bytes !== disk.bytes || m.cpus.length !== harts ||
@@ -35,7 +39,7 @@ export function validateCheckpoint(m: SMPCheckpoint, harts: number, bytes: numbe
     if (end > bytes) throw Error('SMP RAM exceeds memory');
   }
   for (const ref of [...m.cpus, m.device, m.control, m.mail, ...m.ram.map(c => c.object)]) {
-    if (!/^[a-f0-9]{64}$/.test(ref.sha256) || !Number.isSafeInteger(ref.bytes) || ref.bytes <= 0 || ref.bytes > 128 * 1048576) throw Error('Invalid SMP object');
+    if (!/^[a-f0-9]{64}$/.test(ref.sha256) || !Number.isSafeInteger(ref.bytes) || ref.bytes <= 0 || ref.bytes > MAX_OBJECT_BYTES) throw Error('Invalid SMP object');
   }
   if (m.control.bytes !== harts * 64 || m.mail.bytes !== harts * 32) throw Error('Invalid SMP host state');
   if ((m.encoding !== undefined && !isEncoding(m.encoding)) ||

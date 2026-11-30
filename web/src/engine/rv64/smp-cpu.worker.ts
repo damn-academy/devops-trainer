@@ -19,6 +19,8 @@ interface Init {
   /** Snapshot coordination: [0]=requestEpoch, [1]=resumeEpoch, [2+hart]=captured. */
   snap?: SharedArrayBuffer;
   initialRestore?: { blob: Uint8Array; deviceBlob?: Uint8Array };
+  /** The network card's MAC (a booting machine; a restored one keeps its own). Default 02:44:54:00:00:01. */
+  mac?: Uint8Array;
 }
 // ES2024 Atomics.waitAsync (Chrome 87+); the project's TypeScript lib is ES2022.
 const waitAsync = (Atomics as unknown as { waitAsync(a: Int32Array, i: number, v: number, ms: number): { async: boolean; value: Promise<string> | string } }).waitAsync;
@@ -58,6 +60,7 @@ self.onmessage = async ({ data: d }: MessageEvent<Init>) => {
     if (profileActive) { core.profile_configure(profileInterval); core.profile_task_comm(d.guestProfileTaskCommOffset ?? 0); }
     const device = d.hart === 0 ? new mod.Engine(32) : undefined;
     device?.smp_configure(0, d.bytes);
+    if (device && d.mac && !d.initialRestore) device.set_mac(d.mac);
     if (device && (d.snap || d.initialRestore) && typeof device.disk_trim_clean !== 'function') throw Error('Rebuild R17 WASM: disk_trim_clean missing');
     const disk = device && d.httpDisk ? new HTTPBlockDevice(d.httpDisk) : undefined;
     if (disk) device.lazy_disk(disk.image.bytes);
@@ -138,7 +141,7 @@ self.onmessage = async ({ data: d }: MessageEvent<Init>) => {
     }
     self.postMessage({ type: 'ready', hart: d.hart });
     let pending: FenceTicket[] | undefined;
-    let lastReport = performance.now(), lastEntropy = -Infinity;
+    let lastReport = performance.now(), lastEntropy = -Infinity, entropyFed = 0;
     // All-hart snapshot barrier state: quiesce, capture, wait for the host to
     // re-install the shared image and blobs, then restore and resume.
     let snapEpoch = 0; let restore: { blob?: Uint8Array; deviceBlob?: Uint8Array } | undefined;
@@ -274,7 +277,10 @@ self.onmessage = async ({ data: d }: MessageEvent<Init>) => {
         } else if ((status & 3) === 2) { Atomics.store(words, 15, 1); self.postMessage({ type: 'stopped', hart: d.hart }); }
         if (status & 8) { const out: Uint8Array = core.output(); if (out.length) self.postMessage({ type: 'console', hart: d.hart, bytes: out }); }
       }
-      if (device && now - lastEntropy > 100) { device.entropy(d.trace ? new Uint8Array(4096) : crypto.getRandomValues(new Uint8Array(4096))); lastEntropy = now; }
+      // The device queues whatever it is given and the guest reads little of
+      // it, so an unbounded feed grew into tens of MB of device state in every
+      // checkpoint. Seed 64 KiB quickly, then add 4 KiB every 30 s.
+      if (device && now - lastEntropy > (entropyFed < 64 * 1024 ? 100 : 30_000)) { device.entropy(d.trace ? new Uint8Array(4096) : crypto.getRandomValues(new Uint8Array(4096))); entropyFed += 4096; lastEntropy = now; }
       if (now - lastReport > 1000) {
         self.postMessage({ type: 'metrics', hart: d.hart, wasmMemoryBytes: wasm.memory.buffer.byteLength, retired: core.retired(), jitRetired: core.jit_retired(), compiled: jitRuntime.compiled, compiler: jitRuntime.stats(), counters: JSON.parse(core.metrics()), remote: { ...remote }, pc: String(core.pc()), state: Atomics.load(words, base), idleMs, guestTicks: core.guest_ticks(), hostMonotonicMs: performance.timeOrigin + performance.now(), guestProfile: profileActive ? JSON.parse(core.profile_drain()) : undefined }); lastReport = performance.now();
       }

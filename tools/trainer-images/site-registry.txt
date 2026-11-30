@@ -1,0 +1,35 @@
+# The site's static registry (/registry/): what the node in the browser tab
+# can pull, riscv64 only. One line per tag: the name as the node asks for it
+# (docker.io/<name>:<tag>), then the source, pinned by digest. {trainer} is
+# the prefix the trainer images were pushed to (build.sh); their digests are
+# what build.sh prints, the same on every build of the same sources.
+#
+# Upstream substitutions, for size (the node is an emulator: every MB is
+# pulled through the tab and unpacked by an emulated CPU):
+#   nginx:1.27, 1.29, latest -> the -alpine variant of the same version
+#     (nginx:1.27 has no riscv64 build at all; the Debian 1.29 is 58 MB,
+#     1.29-alpine 24 MB)
+#   redis:8, latest          -> redis:8-alpine (24 MB instead of 45 MB)
+# postgres is left out: no Kubernetes lesson pulls it (kube-lite has no
+# behaviour for it), and its smallest riscv64 build, postgres:17-alpine (the
+# tag of the containers course), is 122 MB, more than everything else
+# together. Uncomment its line at the end to serve it.
+library/busybox:1.37        docker.io/library/busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+library/busybox:latest      docker.io/library/busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+library/nginx:1.29          docker.io/library/nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+library/nginx:latest        docker.io/library/nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+library/nginx:1.27          docker.io/library/nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+library/redis:8             docker.io/library/redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+library/redis:latest        docker.io/library/redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+trainer/web:1.0             {trainer}/trainer/web:1.0@sha256:22d8ae8243c3a0216e252e9c578e37d39681a1f0c2332d844944f79c4da7acd2
+trainer/web:1.1             {trainer}/trainer/web:1.1@sha256:eadecfa52828664e98edb16b61a803ce3b33c1e34b553f045bc8e5689e0cecfd
+trainer/web:2.0             {trainer}/trainer/web:2.0@sha256:140be0c2c33ad8bf8acc4db091166de1018b8380c14f1a13782e3f61714e8692
+trainer/web:2.1             {trainer}/trainer/web:2.1@sha256:8913d8eaee90fd9d84d003fcf14e4f129295f2edf53b989a829dce5b2f9df890
+trainer/web:8080            {trainer}/trainer/web:8080@sha256:5bee92a22085815c5e5732a3f80a7ce6d024745ff86fa0bff83495f0fa5f82a5
+trainer/client:1.0          {trainer}/trainer/client:1.0@sha256:a39ab08cc9c3ad591354092aa185552f64240638c3a5301d45ec73c153d7286c
+trainer/client:latest       {trainer}/trainer/client:latest@sha256:a39ab08cc9c3ad591354092aa185552f64240638c3a5301d45ec73c153d7286c
+trainer/hog:1.0             {trainer}/trainer/hog:1.0@sha256:11f62769b38c9f3f79c500b6d430916ea8ff43454273bfc1245e8b52a4c3fcdd
+trainer/hog:latest          {trainer}/trainer/hog:latest@sha256:11f62769b38c9f3f79c500b6d430916ea8ff43454273bfc1245e8b52a4c3fcdd
+trainer/job:1.0             {trainer}/trainer/job:1.0@sha256:22e4980a9ca03064868a2fd6ffa33d38dee87585573c6d374db70b16fc29004f
+trainer/job:latest          {trainer}/trainer/job:latest@sha256:22e4980a9ca03064868a2fd6ffa33d38dee87585573c6d374db70b16fc29004f
+# library/postgres:17-alpine  docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
