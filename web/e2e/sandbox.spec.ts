@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { EMULATORS } from '../src/app/sandbox/registry';
 
 const SHOTS = process.env.SHOTS;
-const WIDTHS = [320, 360, 390, 414, 600, 760, 761, 900, 1024, 1179, 1180, 1280, 1366, 1440];
+const WIDTHS = [320, 360, 390, 414, 600, 760, 780, 820, 859, 860, 900, 1024, 1179, 1180, 1280, 1366, 1440];
 
 async function open(page: Page, hash: string, lang: 'ru' | 'en' = 'ru') {
   await page.addInitScript((l) => localStorage.setItem('dt.lang', l), lang);

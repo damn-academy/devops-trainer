@@ -24,14 +24,12 @@
 .lang-switch { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--r); overflow: hidden; }
 .lang-switch button { font: 600 0.78rem/1 var(--font-ui); letter-spacing: 0.04em; padding: 8px 9px; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; }
 .lang-switch button[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
-/* Below the full width the links move to a row of their own under the brand and the tools. */
-@media (max-width: 1179px) {
-  .topbar { flex-wrap: wrap; row-gap: 2px; padding-bottom: 6px; }
-  .top-tools { margin-left: auto; }
-  .topnav { order: 3; flex: 1 0 100%; margin-left: -8px; }
-}
-/* On a phone the links keep only their icons, spread over the row; the words stay for screen readers. */
-@media (max-width: 760px) {
+/* The links take a row of their own under the brand and the tools: with the Sandbox they no longer fit beside the tools even in the full 1180 px bar. */
+.topbar { flex-wrap: wrap; row-gap: 2px; padding-bottom: 6px; }
+.top-tools { margin-left: auto; }
+.topnav { order: 3; flex: 1 0 100%; margin-left: -8px; }
+/* Narrower than the labelled row (about 810 px), the links keep only their icons, spread over the row; the words stay for screen readers. */
+@media (max-width: 859px) {
   .topnav { margin-left: 0; justify-content: space-between; }
   .nav-link { padding: 8px 10px; }
   .nav-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
