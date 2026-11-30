@@ -625,10 +625,10 @@ func (s *Server) linkKubeconfig(ctx context.Context, id, nodeIP string) error {
 	if cfg == "" {
 		return fmt.Errorf("the kuberoot node is installing")
 	}
-	if !s.cfg.Internet {
-		if err := s.offlineCharts(ctx, id); err != nil {
-			return err
-		}
+	// The course's own repository (charts.example.test) is served in every
+	// space; with no internet, the copies of the public ones too.
+	if err := s.offlineCharts(ctx, id, !s.cfg.Internet); err != nil {
+		return err
 	}
 	cfg = regexp.MustCompile(`(?m)^\s*tls-server-name:.*\n`).ReplaceAllString(cfg, "")
 	cfg = regexp.MustCompile(`(?m)^(\s*)server: https://\S+`).ReplaceAllString(cfg, "${1}server: https://"+kuberootVM+":6443\n${1}tls-server-name: kubernetes")

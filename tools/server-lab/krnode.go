@@ -34,7 +34,26 @@ import (
 const (
 	krMedia     = "kr-media"
 	krNodeGroup = "/apis/node.kuberoot.dev/v1alpha1"
+	// krMAC is the node's MAC. kuberoot names a node after the last three
+	// bytes of its MAC, so the node is kuberoot-000001: the name the
+	// course's checks give the simulator's worker-1 on a real cluster, as
+	// the cluster in the browser tab names its first node
+	// (web/src/engine/kube-lite/real-facts.ts, realNodeName).
+	krMAC = "02:6b:72:00:00:01"
 )
+
+// withMAC gives a VMI's interfaces this MAC (a VM with one card).
+func withMAC(vmi map[string]any, mac string) map[string]any {
+	spec, _ := vmi["spec"].(map[string]any)
+	domain, _ := spec["domain"].(map[string]any)
+	devices, _ := domain["devices"].(map[string]any)
+	if ifs, ok := devices["interfaces"].([]any); ok && len(ifs) == 1 {
+		if i, ok := ifs[0].(map[string]any); ok {
+			i["macAddress"] = mac
+		}
+	}
+	return vmi
+}
 
 // krMediaScript writes the media and serves it; ready once both files are
 // there. The same server is the node's registry mirror: the image archive
@@ -108,7 +127,7 @@ func (s *Server) krObjects(ns string) []object {
 		{base + "/pods", pod},
 		{base + "/services", svc},
 		{"/apis/cdi.kubevirt.io/v1beta1/namespaces/" + ns + "/datavolumes", dv},
-		{"/apis/kubevirt.io/v1/namespaces/" + ns + "/virtualmachineinstances", s.vmiObject(kuberootVM, 2, s.cfg.KuberootMemoryMB, disks, volumes, true)},
+		{"/apis/kubevirt.io/v1/namespaces/" + ns + "/virtualmachineinstances", withMAC(s.vmiObject(kuberootVM, 2, s.cfg.KuberootMemoryMB, disks, volumes, true), krMAC)},
 		{base + "/services", map[string]any{
 			"apiVersion": "v1", "kind": "Service",
 			"metadata": map[string]any{"name": kuberootVM},
@@ -226,13 +245,19 @@ func (s *Server) krInstall(ctx context.Context, id, nodeIP string) (string, erro
 	return k.Kubeconfig, nil
 }
 
-// offlineCharts points the learner machine of a space without internet at
-// the Helm repositories the media pod serves: their hosts resolve to its
-// Service, and the CA of their certificate is trusted.
-func (s *Server) offlineCharts(ctx context.Context, id string) error {
-	hosts, _, code, err := s.kube.Run(ctx, id, krMedia, container, []string{"sh", "-c", "ls /opt/dtlab-charts 2>/dev/null"}, nil)
-	if err != nil || code != 0 || strings.TrimSpace(hosts) == "" {
+// offlineCharts points the learner machine at the Helm repositories the
+// media pod serves: their hosts resolve to its Service, and the CA of their
+// certificate is trusted. Hosts under the reserved .test domain (the
+// course's own charts.example.test) are served always; the copies of public
+// repositories only when all is set, in a space without internet.
+func (s *Server) offlineCharts(ctx context.Context, id string, all bool) error {
+	listed, _, code, err := s.kube.Run(ctx, id, krMedia, container, []string{"sh", "-c", "ls /opt/dtlab-charts 2>/dev/null"}, nil)
+	if err != nil || code != 0 {
 		return nil // an image without charts
+	}
+	hosts := servedHosts(listed, all)
+	if len(hosts) == 0 {
+		return nil
 	}
 	ca, _, code, err := s.kube.Run(ctx, id, krMedia, container, []string{"cat", "/srv/charts-ca.crt"}, nil)
 	if err != nil || code != 0 {
@@ -247,7 +272,7 @@ func (s *Server) offlineCharts(ctx context.Context, id string) error {
 		return err
 	}
 	var lines []string
-	for _, h := range strings.Fields(hosts) {
+	for _, h := range hosts {
 		lines = append(lines, svc.Spec.ClusterIP+" "+h+" # server-lab charts")
 	}
 	// /etc/hosts of a pod is a mount: rewritten in place, not replaced.
@@ -261,4 +286,16 @@ func (s *Server) offlineCharts(ctx context.Context, id string) error {
 		return fmt.Errorf("charts on learner: %s", se)
 	}
 	return nil
+}
+
+// servedHosts are the chart hosts of the media pod's listing the learner
+// machine is pointed at: all of them, or those under .test alone.
+func servedHosts(listing string, all bool) []string {
+	var out []string
+	for _, h := range strings.Fields(listing) {
+		if all || strings.HasSuffix(h, ".test") {
+			out = append(out, h)
+		}
+	}
+	return out
 }

@@ -241,3 +241,30 @@ func TestVMI(t *testing.T) {
 		}
 	}
 }
+
+func TestKuberootNodeMAC(t *testing.T) {
+	s := &Server{cfg: Config{KuberootMemoryMB: 2560, KuberootImage: "k"}}
+	var vmi map[string]any
+	for _, o := range s.krObjects("ns") {
+		if strings.HasSuffix(o.path, "/virtualmachineinstances") {
+			vmi = o.obj.(map[string]any)
+		}
+	}
+	if vmi == nil {
+		t.Fatal("no VMI")
+	}
+	ifs := vmi["spec"].(map[string]any)["domain"].(map[string]any)["devices"].(map[string]any)["interfaces"].([]any)
+	if mac := ifs[0].(map[string]any)["macAddress"]; mac != krMAC || !strings.HasSuffix(krMAC, ":00:00:01") {
+		t.Fatalf("node MAC %v: the node must be named kuberoot-000001", mac)
+	}
+}
+
+func TestServedChartHosts(t *testing.T) {
+	ls := "charts.example.test\ngithub.com\ntraefik.github.io\n"
+	if got := servedHosts(ls, false); len(got) != 1 || got[0] != "charts.example.test" {
+		t.Fatalf("online: %v", got)
+	}
+	if got := servedHosts(ls, true); len(got) != 3 {
+		t.Fatalf("offline: %v", got)
+	}
+}
