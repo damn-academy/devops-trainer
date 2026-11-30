@@ -13,6 +13,14 @@
 .nav-link:hover { background: var(--bg-2); color: var(--ink); }
 .nav-link[aria-current='page'] { color: var(--ink); background: var(--bg-2); }
 .top-tools { display: flex; align-items: center; gap: 4px; }
+.progress-tools { display: flex; align-items: center; gap: 4px; }
+.progress-menu { position: relative; display: none; }
+.progress-menu > summary { list-style: none; cursor: pointer; }
+.progress-menu > summary::-webkit-details-marker { display: none; }
+.progress-menu[open] > summary { background: var(--bg-2); border-color: var(--line); }
+.progress-menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; display: grid; min-width: 220px; padding: 6px; background: var(--bg); border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: 0 8px 24px color-mix(in oklch, var(--ink) 14%, transparent); }
+.progress-menu-list button { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 0; border-radius: var(--r); background: transparent; color: var(--ink); font: inherit; font-size: 0.92rem; text-align: left; cursor: pointer; }
+.progress-menu-list button:hover, .progress-menu-list button:focus-visible { background: var(--bg-2); }
 .lang-switch { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--r); overflow: hidden; }
 .lang-switch button { font: 600 0.78rem/1 var(--font-ui); letter-spacing: 0.04em; padding: 8px 9px; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; }
 .lang-switch button[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
@@ -20,6 +28,8 @@
   .nav-link span { display: none; }
   .topnav { margin-left: 0; justify-content: flex-end; }
   .brand span:last-child { display: none; }
+  .progress-tools > .icon-btn { display: none; }
+  .progress-menu { display: block; }
 }
 
 .reminder { max-width: 1180px; margin: 0 auto; padding: 6px var(--gutter) 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.9rem; color: var(--ink-2); }
