@@ -16,6 +16,10 @@ import { emptyState, prose, setDescription, setTitle, type Page } from '../commo
 import { inPageCluster, mountKubeSandbox, nodeImages, workersPicker } from './kube-real';
 import { emulator, EMULATORS, GROUPS, sourceUrl, type SandboxEmulator, type SandboxNeeds, type Variant } from './registry';
 import { mountSimSandbox } from './sim';
+import { drillName } from '../../engine/editor-drill/naming';
+
+/** The title of an emulator; the drills are named by the input the learner has. */
+const titleOf = (e: SandboxEmulator): Bi => (e.id === 'editor-drill' ? drillName() : e.title);
 
 const L = {
   title: bi('Песочница', 'Sandbox'),
@@ -88,7 +92,7 @@ export function sandboxPage(): Page {
                 'a.sb-card',
                 { href: href({ name: 'sandbox', id: e.id }), 'data-emulator': e.id },
                 h('span.sb-card-icon', { 'aria-hidden': 'true' }, icon(e.icon)),
-                h('span.sb-card-title', {}, t(e.title)),
+                h('span.sb-card-title', {}, t(titleOf(e))),
                 h('span.sb-card-text', {}, t(e.tagline)),
                 h('span.sb-card-needs', {}, needsLine(e.needs)),
               ),
@@ -133,7 +137,7 @@ function kubeHow(): HTMLElement {
 export function sandboxEmulatorPage(id: string): Page {
   const e = emulator(id);
   if (!e) return { el: emptyState(UI.notFound, undefined, { label: L.back, href: href({ name: 'sandbox' }) }) };
-  setTitle(t(e.title), t(L.title));
+  setTitle(t(titleOf(e)), t(L.title));
   setDescription(t(e.tagline));
   const run = e.run;
   const explainerVariants: Variant<unknown>[] | undefined = run.kind === 'explainer' ? [...registry.explainers.values()].map((x) => ({ id: x.id, label: x.title, value: x.id })).sort((a, b) => t(a.label).localeCompare(t(b.label))) : undefined;
@@ -183,7 +187,7 @@ export function sandboxEmulatorPage(id: string): Page {
     'div.sandbox-page',
     { 'data-emulator': e.id },
     h('nav.crumbs', {}, h('a', { href: href({ name: 'sandbox' }) }, t(L.title))),
-    h('h1', {}, t(e.title)),
+    h('h1', {}, t(titleOf(e))),
     prose(e.intro),
     h('section.sb-section', {}, h('h2', {}, t(L.limits)), prose(e.limits)),
     run.kind === 'info' ? null : h('section.sb-section', {}, h('h2', {}, t(L.needs)), h('p', {}, needsText(e.needs))),
