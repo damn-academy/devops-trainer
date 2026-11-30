@@ -75,7 +75,7 @@ export const S0: Scenario = {
           id: 'all',
           label: bi('Начать все задачи сразу', 'Start all the tasks at once'),
           baseline: true,
-          explain: bi('Двенадцать задач в работе у одного человека: из каждого часа полезна четверть, на каждую задачу приходится 0,06 очка в день. За восемь дней не закончится ни одна.', 'Twelve tasks in progress for one person: a quarter of each hour is useful, each task gets 0.06 points a day. Not one finishes in eight days.'),
+          explain: bi('Двенадцать задач в работе у одного человека: из его дня полезна только четверть, то есть 3 × 0,25 = 0,75 очка работы, и эти 0,75 очка делятся на двенадцать задач, по 0,06 очка каждой. Задаче нужно 3 очка, поэтому за восемь дней не закончится ни одна.', 'Twelve tasks in progress for one person: only a quarter of the day is useful, that is 3 × 0.25 = 0.75 points of work, and those 0.75 points are split between twelve tasks, 0.06 points each. A task needs 3 points, so not one finishes in eight days.'),
           effects: [{ addCards: s0More }, { start: ['tag:s0'] }],
           why: 'switching',
         },

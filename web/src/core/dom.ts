@@ -149,7 +149,13 @@ export function pickFile(accept = '.json,application/json,text/plain'): Promise<
   });
 }
 
-/** Called once when the element enters the viewport (or immediately without IntersectionObserver). */
+/**
+ * Called once when the element is seen: when `threshold` of it is in the
+ * viewport, or, for an element taller than the viewport can show at that
+ * share, when it fills half of the viewport. Without the second rule a long
+ * section on a short screen could never be counted as read.
+ * Without IntersectionObserver it is called at once.
+ */
 export function onVisible(el: Element, fn: () => void, threshold = 0.4): () => void {
   if (typeof IntersectionObserver === 'undefined') {
     fn();
@@ -157,13 +163,22 @@ export function onVisible(el: Element, fn: () => void, threshold = 0.4): () => v
   }
   const io = new IntersectionObserver(
     (entries) => {
-      if (entries.some((e) => e.isIntersecting)) {
+      if (entries.some((e) => seenEnough(e, threshold))) {
         io.disconnect();
         fn();
       }
     },
-    { threshold },
+    // fine steps up to the threshold, so a tall element reports how much of it is in view as it scrolls
+    { threshold: Array.from({ length: Math.floor(threshold * 100) + 1 }, (_, i) => i / 100).concat(threshold) },
   );
   io.observe(el);
   return () => io.disconnect();
+}
+
+/** The share of the element, or half of the viewport, is in view. */
+export function seenEnough(e: Pick<IntersectionObserverEntry, 'isIntersecting' | 'intersectionRatio' | 'intersectionRect' | 'rootBounds'>, threshold: number): boolean {
+  if (!e.isIntersecting) return false;
+  if (e.intersectionRatio >= threshold - 1e-3) return true;
+  const root = e.rootBounds?.height ?? (typeof innerHeight === 'number' ? innerHeight : 0);
+  return root > 0 && e.intersectionRect.height >= root * 0.5;
 }

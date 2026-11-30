@@ -10,8 +10,8 @@ const isSpreadsheet = (props: unknown) => { const file = props && typeof props =
 // challenge comes first, 08 §5.2), progress auto-saved after every section.
 
 import { renderInline } from '../core/markdown';
-import { h, icon } from '../core/dom';
-import { bi, t, UI } from '../core/i18n';
+import { clear, h, icon } from '../core/dom';
+import { bi, lang, t, UI } from '../core/i18n';
 import { registry } from '../core/registry';
 import { href } from '../core/router';
 import { store } from '../core/store';
@@ -33,6 +33,28 @@ export function orderSections(sections: Section[], level: Level): Section[] {
   const [p] = out.splice(pi, 1);
   out.splice(hook >= 0 ? hook + 1 : 0, 0, p);
   return out;
+}
+
+/** What a section is called in the "what is left" note at the end of a lesson. */
+export function sectionName(s: Section, n: number): string {
+  const [open, close] = lang() === 'ru' ? ['«', '»'] : ['“', '”'];
+  if ('title' in s && s.title) return `${open}${t(s.title)}${close}`;
+  switch (s.kind) {
+    case 'terminal':
+      return t(bi('задания в терминале', 'the terminal tasks'));
+    case 'docs':
+      return t(bi('задание со справкой', 'the documentation task'));
+    case 'quiz':
+      return t(bi('вопросы для самопроверки', 'the check questions'));
+    case 'explainer': {
+      const title = registry.explainers.get(s.explainer)?.title;
+      return title ? `${open}${t(title)}${close}` : t(bi('схема', 'the diagram'));
+    }
+    case 'widget':
+      return t(bi('тренажёр', 'the trainer'));
+    default:
+      return t(bi(`раздел ${n}`, `section ${n}`));
+  }
 }
 
 export function lessonPage(id: string, focusSection?: string): Page {
@@ -70,12 +92,28 @@ export function lessonPage(id: string, focusSection?: string): Page {
       : bi('Урок пройден. Понятия ушли в повторение.', 'Lesson done. Its concepts are now in your review queue.'));
   };
   updateBanner();
+  // A lesson counts once every section is done, and before, it says at the
+  // end which sections are left: a learner who reached the summary saw no
+  // sign of what kept the lesson open (learner report, 30.11.2026).
+  const leftList = h('span.lesson-left-list');
+  const leftNote = h('p.lesson-left', { role: 'status', hidden: true }, t(bi('Урок засчитывается, когда пройдены все его разделы. Осталось пройти: ', 'A lesson counts once all its sections are done. Still to do: ')), leftList);
+  const updateLeft = () => {
+    const left = lessonComplete(lesson) ? [] : sections.filter((s) => !doneSet.has(s.id));
+    leftNote.hidden = !left.length || doneSet.size === 0;
+    clear(leftList);
+    left.forEach((s, i) => {
+      if (i) leftList.append(', ');
+      leftList.append(h('a', { href: `#s-${s.id}`, onclick: (e: Event) => { e.preventDefault(); document.getElementById(`s-${s.id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, sectionName(s, sections.indexOf(s) + 1)));
+    });
+    if (left.length) leftList.append('.');
+  };
   const markDone = (sid: string) => {
     if (!doneSet.has(sid)) {
       doneSet.add(sid);
       store.record({ kind: 'section.done', lesson: lesson.id, section: sid });
       updateBar();
     }
+    updateLeft();
     if (!finished() && sections.every((s) => doneSet.has(s.id))) {
       store.record({ kind: 'lesson.done', lesson: lesson.id, concepts: lesson.introduces });
       updateBanner();
@@ -134,6 +172,7 @@ export function lessonPage(id: string, focusSection?: string): Page {
       bar,
     ),
     body,
+    leftNote,
     doneBanner,
     sourcesBlock(lesson.sources),
     lesson.verifiedVersion ? h('footer.small.muted', {}, t(bi(`Сверено с версией ${lesson.verifiedVersion}.`, `Verified with version ${lesson.verifiedVersion}.`))) : null,
@@ -167,6 +206,7 @@ export function lessonPage(id: string, focusSection?: string): Page {
     return () => { disposed = true; cancelAnimationFrame(frameId); observer?.disconnect(); window.removeEventListener('resize', update); scroll.removeEventListener('scroll', onScroll); };
   });
   updateBar();
+  updateLeft();
   if (focusSection) requestAnimationFrame(() => el.querySelector(`#s-${CSS.escape(focusSection)}`)?.scrollIntoView({ block: 'start' }));
   return { el, dispose: () => { tableCleanups.forEach(clean => clean()); mounts.forEach(m => m.dispose()); } };
 }
