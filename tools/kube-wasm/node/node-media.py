@@ -42,8 +42,9 @@ blob dropped once unpacked.
 Run on the build pod (needs mtools and squashfs-tools; writes only under OUT):
   # crun: the packages of CRUN_APKS from https://dl-cdn.alpinelinux.org/alpine/v3.22/
   mkdir crun && for f in crun-*.apk libcap2-*.apk libseccomp-*.apk yajl-*.apk; do tar xzf $f -C crun; done
+  containerd/build.sh /work/ctrd   # Go 1.27.4 on PATH
   node-media.py --source r16.img --out /work/kube-wasm/node/r22 \
-    --offline-image trainer-web.tar --crun crun
+    --offline-image trainer-web.tar --crun crun --containerd /work/ctrd/containerd
   # r20: GOOS=linux GOARCH=riscv64 CGO_ENABLED=0 go build -ldflags='-s -w' -o loop-direct-io loop-direct-io/main.go
   #      node-media.py --source r16.img --loop-direct-io loop-direct-io --name r20-kubewasm-worker --out ...
 """
@@ -61,6 +62,8 @@ JOIN_BYTES = 32 * 1024
 # crun from Alpine v3.22 (community/riscv64), with libcap2 2.78-r0,
 # libseccomp 2.6.1-r0 and yajl 2.1.0-r9 from main; the medium's root already
 # has musl's loader.
+# containerd v2.4.2 with containerd/*.patch, built by containerd/build.sh (Go 1.27.4).
+CONTAINERD = '67654c750e4345e9e03bcff86f90dc1ba29309d363be6cb6e412f206169c3a17'
 CRUN_VERSION = '1.23.1-r0'
 CRUN = '999b77315f9f147a598ecf9de006997905f410e9022307e9b7583ebbbd027d4d'  # usr/bin/crun
 CRUN_APKS = {
@@ -137,7 +140,11 @@ fi
 # One P: idle Ps of a second one spin for work, which costs the emulator more
 # than it gains.
 export GOMAXPROCS=1
-exec /usr/lib/kuberoot/kubelet "$@" --housekeeping-interval=1m
+# Two dead containers per container: while a crashing container waits out
+# its back-off, the pod status still names the last run as current, so
+# `kubectl logs --previous` reads the run before it, which the default of one
+# had already garbage-collected.
+exec /usr/lib/kuberoot/kubelet "$@" --housekeeping-interval=1m --maximum-dead-containers-per-container=2
 '''
 
 
@@ -202,10 +209,14 @@ def main():
     p.add_argument('--offline-image', type=Path, action='append', default=[],
                    help='a docker-archive (tools/trainer-images/offline-image.py) imported at boot, '
                         'so that a checkpoint holds it unpacked (repeatable)')
+    p.add_argument('--containerd', type=Path, required=True,
+                   help='containerd built by containerd/build.sh (CONTAINERD is its SHA-256)')
     p.add_argument('--crun', type=Path, required=True,
                    help='a directory with the Alpine riscv64 packages of CRUN_APKS unpacked into it '
                         '(usr/bin/crun and its libraries in usr/lib)')
     a = p.parse_args()
+    if sha(a.containerd) != CONTAINERD:
+        raise SystemExit(f'{a.containerd} is not the containerd of containerd/build.sh')
     crun = a.crun / 'usr/bin/crun'
     if sha(crun) != CRUN:
         raise SystemExit(f'{crun} is not crun {CRUN_VERSION}')
@@ -267,7 +278,14 @@ def main():
     containerd = root / 'usr/bin/containerd'
     if containerd.is_symlink() or not containerd.is_file() or containerd.stat().st_size < 1 << 20:
         raise SystemExit('unexpected containerd binary')
-    shutil.move(containerd, root / 'usr/lib/kuberoot/containerd')
+    # The real binary moves next to the kubelet's, replaced by the patched
+    # build: containerd handles each runtime event within 10 s and otherwise
+    # retries it with back-off, and in the emulator stopping a container under
+    # load takes longer, so a deleted pod could stay Terminating for minutes
+    # (containerd/0001-cri-event-timeout.patch: 2 minutes).
+    containerd.unlink()
+    shutil.copyfile(a.containerd, root / 'usr/lib/kuberoot/containerd')
+    (root / 'usr/lib/kuberoot/containerd').chmod(0o755)
     containerd.write_text(CONTAINERD_WRAPPER)
     containerd.chmod(0o755)
     subprocess.run(['sh', '-n'], input=CONTAINERD_WRAPPER, text=True, check=True)
