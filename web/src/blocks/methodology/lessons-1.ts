@@ -482,6 +482,18 @@ export const little: Lesson = {
       ),
     },
     {
+      id: 'cfd-model-howto',
+      kind: 'text',
+      role: 'howto',
+      step: 'explain',
+      title: bi('Как пользоваться моделью диаграммы', 'How to use the diagram model'),
+      body: bi(
+        'Ниже накопительная диаграмма той же команды, что и в тренажёре: владелец продукта, двое разработчиков и тестировщик, каждое утро две новые задачи, 15 дней. Пройдите пять шагов сверху: каждый показывает на диаграмме один способ её читать. Пунктирная линия — выбранный день: тяните её мышью или пальцем, двигайте ползунком или стрелками. На этом дне модель рисует WIP по вертикали и время цикла по горизонтали и проверяет их законом Литтла. Переключите лимит WIP и посмотрите, как сужаются полосы, а затем включите «Тестировщик заболел». Щелчок по полосе, скобке или стрелке открывает пояснение.',
+        'Below is the cumulative flow diagram of the same team as in the trainer: a product owner, two developers and a tester, two new tasks every morning, 15 days. Walk through the five steps at the top: each shows one way of reading the diagram. The dashed line is the chosen day: drag it with the mouse or a finger, or move it with the slider or the arrow keys. On that day the model draws WIP as the vertical distance and cycle time as the horizontal one, and checks them with Little’s law. Switch the WIP limit and watch the bands get thinner, then turn on “The tester is ill”. Click a band, the bracket or the arrow to read what it means.',
+      ),
+    },
+    { id: 'cfd-model', kind: 'widget', step: 'explain', widget: 'flowlab.cfd', props: { day: 10 } },
+    {
       id: 'practice-howto',
       kind: 'text',
       role: 'howto',
