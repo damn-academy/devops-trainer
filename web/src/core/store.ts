@@ -42,12 +42,14 @@ export class MemoryBackend implements Backend {
   }
 }
 
-const DB = 'devops-trainer';
+/** The learner's progress database. Renaming it or changing its stores loses progress: a new version needs an upgrade step that keeps 'events' and 'kv' (tests/storage-compat.test.ts). */
+export const DB = 'devops-trainer';
+export const DB_VERSION = 1;
 
 export class IdbBackend implements Backend {
   private db: Promise<IDBPDatabase>;
   constructor() {
-    this.db = openDB(DB, 1, {
+    this.db = openDB(DB, DB_VERSION, {
       upgrade(db) {
         db.createObjectStore('events', { keyPath: 'id' });
         db.createObjectStore('kv');

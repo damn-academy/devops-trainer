@@ -57,6 +57,7 @@ const usage = `dtlab — the DevOps Trainer's local lab
   dtlab destroy [--yes]           delete the VMs and their disks (asks first); downloads stay
   dtlab uninstall [--yes]         remove everything the lab ever added, dtlab included
   dtlab install                   put dtlab on your PATH, with completion
+  dtlab self-update [--check]     update dtlab and the installed courses to the newest release
 
 Everything lives in %s.
 `
@@ -79,6 +80,7 @@ const usageRU = `dtlab — лаборатория курса DevOps на ваш�
   dtlab destroy [--yes]           удалить машины и их диски (сначала спросит); скачанное остаётся
   dtlab uninstall [--yes]         удалить всё, что лаборатория добавила, вместе с самой dtlab
   dtlab install                   добавить dtlab в PATH с автодополнением команд
+  dtlab self-update [--check]     обновить dtlab и установленные курсы до нового выпуска
 
 Всё хранится в %s.
 `
@@ -138,6 +140,8 @@ func main() {
 	case "install":
 		home, _ := os.UserHomeDir()
 		err = l.Install(ctx, home, os.Getenv("SHELL"))
+	case "self-update":
+		err = selfUpdateCmd(ctx, args, os.Stdout)
 	case "version", "--version":
 		fmt.Println("dtlab", version)
 	case "help", "-h", "--help":

@@ -1,0 +1,48 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}-web
+  labels: {{- include "da.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingress.tlsSecret }}
+  tls: [{hosts: [{{ $.Values.host | quote }}], secretName: {{ . }}}]
+  {{- end }}
+  rules:
+    - host: {{ .Values.host | quote }}
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: {{ .Release.Name }}-web, port: {name: http}}}}
+{{- if .Values.feedback.enabled }}
+---
+# Separate object so the access log can be off: thread URLs carry ?token=.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}-feedback
+  labels: {{- include "da.labels" . | nindent 4 }}
+  {{- $ann := merge (deepCopy .Values.ingress.feedbackAnnotations) .Values.ingress.annotations }}
+  {{- with $ann }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingress.tlsSecret }}
+  tls: [{hosts: [{{ $.Values.host | quote }}], secretName: {{ . }}}]
+  {{- end }}
+  rules:
+    - host: {{ .Values.host | quote }}
+      http:
+        paths:
+          - {path: /api/feedback, pathType: Prefix, backend: {service: {name: {{ .Release.Name }}-feedback, port: {name: http}}}}
+          - {path: /admin, pathType: Prefix, backend: {service: {name: {{ .Release.Name }}-feedback, port: {name: http}}}}
+{{- end }}
+{{- end }}

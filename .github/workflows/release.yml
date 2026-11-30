@@ -1,0 +1,169 @@
+name: release
+
+# A tag v1.2.3 publishes platform release 1.2.3: the site and feedback
+# images (multi-arch) and the Helm chart on ghcr.io, and a GitHub release
+# with dtlab, the course packages, release.json, mirror.py and SHA256SUMS.
+# deploy/damn-academy/Chart.yaml must already carry version and appVersion
+# 1.2.3; lab/VERSION is the dtlab version the release builds.
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          chart=$(sed -n 's/^version: *//p' deploy/damn-academy/Chart.yaml)
+          app=$(sed -n 's/^appVersion: *"*\([^"]*\)"*$/\1/p' deploy/damn-academy/Chart.yaml)
+          if [[ $chart != "$version" || $app != "$version" ]]; then
+            echo "::error::tag $GITHUB_REF_NAME, but deploy/damn-academy/Chart.yaml has version $chart and appVersion $app"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  images:
+    name: site and feedback images, course packages
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      site: ${{ steps.images.outputs.site }}
+      feedback: ${{ steps.images.outputs.feedback }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: service/feedback/go.mod
+          cache-dependency-path: '**/go.sum'
+      - name: Chromium for the boot snapshots
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - run: deploy/release/build-site.sh
+      - name: crane
+        run: |
+          go install github.com/google/go-containerregistry/cmd/crane@v0.20.3
+          echo "${{ secrets.GITHUB_TOKEN }}" | crane auth login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - id: images
+        env:
+          REG: ghcr.io/damn-academy
+          GIT_SHA: ${{ github.sha }}
+        run: |
+          deploy/release/images.sh "${{ needs.version.outputs.version }}" web/dist | tee images.log
+          echo "site=$(awk '$1 == "IMAGE" && $2 == "site" {sub(/.*@/, "", $3); print $3}' images.log)" >> "$GITHUB_OUTPUT"
+          echo "feedback=$(awk '$1 == "IMAGE" && $2 == "feedback" {sub(/.*@/, "", $3); print $3}' images.log)" >> "$GITHUB_OUTPUT"
+      - run: lab/release-courses.sh "${{ needs.version.outputs.version }}" web/dist out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: courses
+          path: out/
+          retention-days: 3
+
+  dtlab:
+    name: dtlab binaries and installers
+    needs: version
+    # macOS: lab/release.sh builds the .pkg installers only there.
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: lab/go.mod
+          cache-dependency-path: lab/go.sum
+      - run: |
+          brew install makensis
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.41.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - run: lab/release.sh "$(tr -d '[:space:]' < lab/VERSION)" "$PWD/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dtlab
+          path: out/
+          retention-days: 3
+
+  chart:
+    name: Helm chart
+    needs: [version, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: |
+          helm dependency build deploy/damn-academy
+          helm lint deploy/damn-academy --set host=academy.example.com
+          mkdir out
+          helm package deploy/damn-academy -d out
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          helm push out/damn-academy-${{ needs.version.outputs.version }}.tgz oci://ghcr.io/damn-academy/charts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chart
+          path: out/
+          retention-days: 3
+
+  publish:
+    name: GitHub release
+    needs: [version, images, dtlab, chart]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - run: deploy/release/assemble.sh "${{ needs.version.outputs.version }}" out "${{ needs.images.outputs.site }}" "${{ needs.images.outputs.feedback }}"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          dtlab=$(tr -d '[:space:]' < lab/VERSION)
+          cat > notes.md <<NOTES
+          damn.academy $VERSION: the course site, the feedback service and the server lab, with dtlab $dtlab.
+
+          Install on Kubernetes:
+
+              helm install academy oci://ghcr.io/damn-academy/charts/damn-academy --version $VERSION -n academy --create-namespace --set host=academy.example.com
+
+          Update an installation:
+
+              helm upgrade academy oci://ghcr.io/damn-academy/charts/damn-academy --version $VERSION -n academy --reuse-values
+              dtlab self-update
+
+          Images: ghcr.io/damn-academy/site:$VERSION, ghcr.io/damn-academy/feedback:$VERSION (linux/amd64, linux/arm64).
+          Without internet: python3 mirror.py registry.example.com/academy (deploy/damn-academy/README.md).
+          Installers are unsigned; see lab/README.md. Verify downloads with SHA256SUMS.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "damn.academy $VERSION" --notes-file notes.md --verify-tag

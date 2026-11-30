@@ -40,7 +40,7 @@ Each new report carries a random 256-bit follow token, kept in IndexedDB separat
 
 ### Configuring the endpoint
 
-In production set `VITE_FEEDBACK_URL=https://feedback.example/api/feedback` at build time; the build embeds the current Git commit. Without an endpoint, reports remain in the local queue, so configure one before shipping. `VITE_AUTHOR_EMAIL` optionally adds an email link to the **Contact the author** form. Secrets must never go into `VITE_*` variables, because they end up in the page's code.
+A copy of the course can also set the address at run time: `feedbackUrl` in `site-config.json` next to `index.html` (`web/src/core/site-config.ts`, rendered by the Helm chart `deploy/damn-academy`) takes precedence over the build's value, and an empty string turns sending off. In production set `VITE_FEEDBACK_URL=https://feedback.example/api/feedback` at build time; the build embeds the current Git commit. Without an endpoint, reports remain in the local queue, so configure one before shipping. `VITE_AUTHOR_EMAIL` optionally adds an email link to the **Contact the author** form. Secrets must never go into `VITE_*` variables, because they end up in the page's code.
 
 ### Development receiver
 

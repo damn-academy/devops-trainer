@@ -8,6 +8,7 @@ import { bi, lang, onLangChange, setLang, t, UI } from '../core/i18n';
 import { loadRegistry, registry } from '../core/registry';
 import { href, onRoute, type Route } from '../core/router';
 import { store } from '../core/store';
+import { checkForUpdate, type Update } from '../core/site-version';
 import type { Page } from './common';
 import { exportProgressFile, importProgressFile } from './progress-io';
 import { helpLink } from './help';
@@ -103,6 +104,17 @@ function reminder(): HTMLElement | null {
   return bar;
 }
 
+// A self-hosted copy looks for a newer platform release once per page load (cached for a day).
+let updateCheck: Promise<Update | null> | null = null;
+function updateLine(u: Update): HTMLElement {
+  return h(
+    'p.foot-update',
+    { role: 'status' },
+    t(bi(`Вышла версия платформы ${u.latest}, а здесь работает ${u.current}. `, `Platform version ${u.latest} is out; this copy runs ${u.current}. `)),
+    h('a', { href: u.url, rel: 'noopener', target: '_blank' }, t(bi('Что нового и как обновить', 'What is new and how to update'))),
+  );
+}
+
 export function startApp(root: HTMLElement): void {
   let page: Page | null = null;
   let route: Route = { name: 'home' };
@@ -194,6 +206,10 @@ export function startApp(root: HTMLElement): void {
         h('button.btn.ghost', { type: 'button', onclick: () => window.dispatchEvent(new Event('feedback-contact')) }, t(bi('Написать автору', 'Contact the author'))),
       ),
     );
+    updateCheck ??= checkForUpdate();
+    void updateCheck.then((u) => {
+      if (u && !footer.querySelector('.foot-update')) footer.append(updateLine(u));
+    });
     window.dispatchEvent(new Event('feedback-page'));
     readingKey = r.name === 'lesson' ? `reading.${r.id}` : undefined;
     if (!keepScroll) {

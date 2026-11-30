@@ -78,7 +78,7 @@ jobs:
       - run: go test ./...
 
   helm:
-    name: helm / server-lab
+    name: helm / charts
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -86,3 +86,18 @@ jobs:
       - uses: azure/setup-helm@v4
       - run: helm lint deploy/server-lab
       - run: helm template server-lab deploy/server-lab > /dev/null
+      - run: helm dependency build deploy/damn-academy
+      - run: helm lint deploy/damn-academy --set host=academy.example.com
+      - name: helm template deploy/damn-academy (defaults, backups, server lab)
+        run: |
+          helm template academy deploy/damn-academy --set host=academy.example.com > /dev/null
+          helm template academy deploy/damn-academy --set host=academy.example.com \
+            --set feedback.backup.enabled=true --set feedback.backup.restoreWhenEmpty=true > /dev/null
+          helm template academy deploy/damn-academy --set host=academy.example.com \
+            --set feedback.backup.enabled=true --set feedback.backup.s3.bucket=b \
+            --set feedback.backup.s3.accessKeyId=k --set feedback.backup.s3.secretAccessKey=s \
+            --set server-lab.enabled=true --set server-lab.site.url=https://lab.example.com > /dev/null
+      - name: every image of the charts is found for mirroring
+        run: |
+          python3 deploy/damn-academy/scripts/mirror.py --list | tee images.txt
+          test "$(wc -l < images.txt)" -ge 8

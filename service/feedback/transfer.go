@@ -39,12 +39,6 @@ var transferIDPattern = regexp.MustCompile(`^[a-z0-9]{10}$`)
 // clock is replaced in tests.
 var clock = time.Now
 
-func transferSchema(db *sql.DB) error {
-	_, e := db.Exec(`CREATE TABLE IF NOT EXISTS transfers (id TEXT PRIMARY KEY, blob TEXT NOT NULL, expires TEXT NOT NULL);
- CREATE INDEX IF NOT EXISTS transfers_expires ON transfers(expires);`)
-	return e
-}
-
 func transferID() string {
 	b := make([]byte, transferIDLength)
 	out := make([]byte, 0, transferIDLength)
