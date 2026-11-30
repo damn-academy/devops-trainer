@@ -23,8 +23,8 @@ const IMPORT_ERRORS: Record<ImportError['code'], Bi> = {
   version: bi('Файл выгружен более новой версией курса. Обновите страницу и попробуйте ещё раз.', 'The file was saved by a newer version of the course. Reload the page and try again.'),
 };
 
-/** The learner-facing outcome of importing a progress file's text. */
-export async function importProgressText(text: string): Promise<{ ok: boolean; message: string }> {
+/** The learner-facing outcome of importing a progress file's text (or of a transfer link, `from: 'link'`). */
+export async function importProgressText(text: string, from: 'file' | 'link' = 'file'): Promise<{ ok: boolean; message: string }> {
   try {
     const r = await store.importJSON(text);
     await importFeedback(text);
@@ -32,7 +32,9 @@ export async function importProgressText(text: string): Promise<{ ok: boolean; m
       ok: true,
       message: r.added
         ? t(fmt(bi('Прогресс загружен: добавлено записей журнала {n}. То, что уже было на этом устройстве, сохранилось.', 'Progress imported: {n} log entries added. What was already on this device is kept.'), { n: r.added }))
-        : t(bi('Всё из этого файла уже есть на этом устройстве, поэтому ничего не изменилось.', 'Everything in this file is already on this device, so nothing has changed.')),
+        : from === 'link'
+          ? t(bi('Всё, что передано по этой ссылке, уже есть на этом устройстве, поэтому ничего не изменилось.', 'Everything this link carries is already on this device, so nothing has changed.'))
+          : t(bi('Всё из этого файла уже есть на этом устройстве, поэтому ничего не изменилось.', 'Everything in this file is already on this device, so nothing has changed.')),
     };
   } catch (e) {
     return { ok: false, message: t(e instanceof ImportError ? IMPORT_ERRORS[e.code] : IMPORT_ERRORS.format) };

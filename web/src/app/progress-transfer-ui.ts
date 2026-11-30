@@ -162,7 +162,7 @@ export function incomingTransfer(code: string): HTMLElement {
       if (offline) accept.removeAttribute('disabled');
       return;
     }
-    const r = await importProgressText(json);
+    const r = await importProgressText(json, 'link');
     result.textContent = r.message;
     if (r.ok) {
       accept.remove();
