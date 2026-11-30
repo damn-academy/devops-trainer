@@ -73,6 +73,9 @@ type SpecCluster struct {
 
 var macRE = regexp.MustCompile(`^([0-9a-f]{2}:){5}[0-9a-f]{2}$`)
 
+// krMachine names the kuberoot nodes, which a spec's own machines may not use.
+var krMachine = regexp.MustCompile(`^kr-[0-9]+$`)
+
 // container reports whether a container serves the machine: Alpine with
 // nothing a container cannot give.
 func (m SpecMachine) container() bool {
@@ -108,7 +111,7 @@ func (sp *LabSpec) check(maxMachines int) error {
 	}
 	seen := map[string]bool{}
 	for _, m := range sp.Machines {
-		if !machineName.MatchString(m.Name) || seen[m.Name] || m.Name == kuberootVM {
+		if !machineName.MatchString(m.Name) || seen[m.Name] || krMachine.MatchString(m.Name) {
 			return fmt.Errorf("bad or repeated machine name %q", m.Name)
 		}
 		seen[m.Name] = true
