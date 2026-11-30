@@ -32,7 +32,7 @@ const L = {
   source: bi('Исходный код', 'Source code'),
   license: bi('Эмулятор открыт под лицензией Apache 2.0, как и вся платформа.', 'The emulator is open source under Apache 2.0, like the whole platform.'),
   back: bi('Все эмуляторы', 'All emulators'),
-  noDownload: bi('Ничего дополнительно скачивать не нужно: симулятор приходит вместе со страницей и занимает около {ram} памяти вкладки.', 'Nothing extra to download: the simulator comes with the page and takes about {ram} of tab memory.'),
+  noDownload: bi('Ничего дополнительно скачивать не нужно: всё приходит вместе со страницей и занимает около {ram} памяти вкладки.', 'Nothing extra to download: everything comes with the page and takes about {ram} of tab memory.'),
   download: bi('При первом запуске загрузится около {mb} МБ, а вкладка займёт около {ram} памяти. В следующий раз почти всё возьмётся из кэша браузера.', 'The first start downloads about {mb} MB, and the tab takes about {ram} of memory. Next time almost everything comes from the browser cache.'),
   any: bi('Подойдёт любое устройство, в том числе телефон.', 'Any device will do, a phone included.'),
   computer: bi('Нужен компьютер: телефону не хватит памяти или клавиатуры.', 'It needs a computer: a phone lacks the memory or the keyboard.'),
@@ -43,6 +43,8 @@ const L = {
   cardComputer: bi('компьютер', 'a computer'),
   k8sHow: bi('Как работать с кластером', 'Working with the cluster'),
   k8sImages: bi('Образы на узле', 'Images on the node'),
+  where: bi('Где это работает', 'Where it works'),
+  explainer: bi('Объяснялка', 'Explainer'),
 };
 
 const ramText = (mb: number) => (mb >= 1000 ? `${(mb / 1000).toFixed(1).replace('.', t(bi(',', '.')))} ${t(bi('ГБ', 'GB'))}` : `${mb} ${t(bi('МБ', 'MB'))}`);
@@ -134,7 +136,8 @@ export function sandboxEmulatorPage(id: string): Page {
   setTitle(t(e.title), t(L.title));
   setDescription(t(e.tagline));
   const run = e.run;
-  const variants = variantPicker<unknown>(run.kind === 'kube-real' ? undefined : (run.variants as Variant<unknown>[] | undefined));
+  const explainerVariants: Variant<unknown>[] | undefined = run.kind === 'explainer' ? [...registry.explainers.values()].map((x) => ({ id: x.id, label: x.title, value: x.id })).sort((a, b) => t(a.label).localeCompare(t(b.label))) : undefined;
+  const variants = variantPicker<unknown>(run.kind === 'sim' || run.kind === 'widget' ? (run.variants as Variant<unknown>[] | undefined) : explainerVariants);
   const workers = run.kind === 'kube-real' && inPageCluster() ? workersPicker() : null;
   const stage = h('div.sb-stage', { 'data-emulator': e.id });
   const startBtn = h('button.btn.primary', { type: 'button' }, icon('play'), t(L.start)) as HTMLButtonElement;
@@ -147,6 +150,14 @@ export function sandboxEmulatorPage(id: string): Page {
     const v = variants.value();
     if (run.kind === 'sim') mounted = mountSimSandbox(stage, (v?.value as typeof run.setup | undefined) ?? run.setup);
     else if (run.kind === 'kube-real') mounted = mountKubeSandbox(stage, workers?.value() ?? 1);
+    else if (run.kind === 'explainer') {
+      const reg = v ? registry.explainers.get(String(v.value)) : undefined;
+      if (!reg) return;
+      const host = h('div.ex-host');
+      stage.append(host);
+      mounted = reg.mount(host, { level: 'experienced', onComplete: () => {}, record: () => {}, openDoc: (r) => openDoc(r) });
+    } else if (run.kind === 'ai') mounted = mountAi(stage);
+    else if (run.kind === 'info') return;
     else {
       const w = registry.widgets.get(run.widget);
       if (!w) {
@@ -175,9 +186,11 @@ export function sandboxEmulatorPage(id: string): Page {
     h('h1', {}, t(e.title)),
     prose(e.intro),
     h('section.sb-section', {}, h('h2', {}, t(L.limits)), prose(e.limits)),
-    h('section.sb-section', {}, h('h2', {}, t(L.needs)), h('p', {}, needsText(e.needs))),
+    run.kind === 'info' ? null : h('section.sb-section', {}, h('h2', {}, t(L.needs)), h('p', {}, needsText(e.needs))),
     run.kind === 'kube-real' ? kubeHow() : null,
-    h('div.sb-controls', {}, variants.el, workers?.el ?? null, startBtn, resetBtn),
+    run.kind === 'info'
+      ? h('section.sb-section', {}, h('h2', {}, t(L.where)), h('ul.sb-links', {}, ...run.links.map((l) => h('li', {}, h('a', { href: l.href }, t(l.label))))))
+      : h('div.sb-controls', {}, variants.el, workers?.el ?? null, startBtn, resetBtn),
     stage,
     sourceLine(e),
   );
@@ -185,6 +198,24 @@ export function sandboxEmulatorPage(id: string): Page {
     el,
     dispose: () => mounted?.dispose(),
   };
+}
+
+/** The mentor's connection settings and a button that opens its panel in free mode. */
+function mountAi(stage: HTMLElement): Mounted {
+  const parts: Mounted[] = [];
+  const section = registry.settings.find((x) => x.id === 'ai');
+  if (section) {
+    const box = h('section.sb-section', {}, h('h2', {}, t(section.title)));
+    stage.append(box);
+    parts.push(section.mount(box));
+  }
+  const tutor = registry.widgets.get('ai.tutor');
+  if (tutor) {
+    const box = h('div.sb-tutor');
+    stage.append(box);
+    parts.push(tutor.mount(box, { mode: 'free', label: bi('Открыть панель наставника', 'Open the mentor panel') }, sandboxCtx('sandbox.ai')));
+  }
+  return { dispose: () => parts.forEach((p) => p.dispose()) };
 }
 
 function sourceLine(e: SandboxEmulator): HTMLElement {

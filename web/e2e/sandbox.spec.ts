@@ -58,12 +58,13 @@ test('every emulator page shows its needs and starts nothing before the click', 
     await page.goto(`/#/sandbox/${e.id}`);
     await page.locator('.sandbox-page h1').waitFor();
     await expect(page.locator('.sb-stage')).toBeEmpty();
+    if (e.run.kind === 'info') continue;
     await expect(page.locator('.sb-source a').first()).toHaveAttribute('href', /github\.com\/damn-academy\/devops-trainer/);
   }
 });
 
 test('the light simulators start on the click', async ({ page }) => {
-  for (const id of ['linux-sim', 'docker', 'kube-lite', 'net-sim', 'git-ci']) {
+  for (const id of ['terminal', 'dsim', 'kube-lite', 'sim-net', 'git-ci']) {
     await open(page, `#/sandbox/${id}`);
     await page.locator('.sb-controls .btn.primary').click();
     await page.locator('.sb-stage .xterm').waitFor();
@@ -90,7 +91,7 @@ test('screenshots of the section and every page', async ({ page }) => {
   // A started simulator, as a learner sees it after the click.
   await page.emulateMedia({ colorScheme: 'light' });
   await page.setViewportSize({ width: 1440, height: 900 });
-  for (const [id, cmd] of [['kube-lite', 'kubectl get nodes'], ['docker', 'docker images']] as const) {
+  for (const [id, cmd] of [['kube-lite', 'kubectl get nodes'], ['dsim', 'docker images']] as const) {
     await open(page, `#/sandbox/${id}`);
     await page.locator('.sb-controls .btn.primary').click();
     await page.locator('.sb-stage .xterm').waitFor();

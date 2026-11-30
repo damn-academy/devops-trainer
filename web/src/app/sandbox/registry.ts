@@ -16,7 +16,7 @@ import { SCENARIOS } from '../../engine/flowlab/scenarios';
 
 export const REPO = 'https://github.com/damn-academy/devops-trainer';
 
-export type SandboxGroup = 'linux' | 'containers' | 'network' | 'cloud' | 'editors' | 'process';
+export type SandboxGroup = 'linux' | 'containers' | 'network' | 'cloud' | 'editors' | 'process' | 'learning';
 
 export interface Variant<T> {
   id: string;
@@ -30,7 +30,13 @@ export type SandboxRun =
   /** A widget an engine or block registered; `sectionId` keeps its saved state apart from lessons. */
   | { kind: 'widget'; widget: string; props?: unknown; variants?: Variant<unknown>[] }
   /** The real Kubernetes cluster of the tab (engine/kube-wasm). */
-  | { kind: 'kube-real' };
+  | { kind: 'kube-real' }
+  /** Any registered process explainer, picked before the start. */
+  | { kind: 'explainer' }
+  /** The AI mentor: its settings (the learner's own key) and the tutor panel. */
+  | { kind: 'ai' }
+  /** An engine that works only inside lessons or on a company's servers: where to see it. */
+  | { kind: 'info'; links: { href: string; label: Bi }[] };
 
 export interface SandboxNeeds {
   /** Megabytes downloaded on the first start; 0 when everything comes with the page. */
@@ -64,8 +70,12 @@ export const GROUPS: { id: SandboxGroup; title: Bi }[] = [
   { id: 'containers', title: bi('Контейнеры и Kubernetes', 'Containers and Kubernetes') },
   { id: 'cloud', title: bi('Облако, Git и CI', 'Cloud, Git and CI') },
   { id: 'editors', title: bi('Редакторы', 'Editors') },
-  { id: 'process', title: bi('Процессы команды', 'Team processes') },
+  { id: 'process', title: bi('Процессы команды и деловые курсы', 'Team processes and business courses') },
+  { id: 'learning', title: bi('Учебные движки', 'Learning engines') },
 ];
+
+/** Other names that lead to an emulator's page. */
+export const ALIASES: Record<string, string> = { linux: 'v86', alpine: 'v86', docker: 'dsim', kubernetes: 'kube-wasm', network: 'sim-net', 'editor-keys': 'editor-drill', 'lab-editors': 'vim' };
 
 const NET_PRESETS: { id: string; host: string; label: Bi }[] = [
   { id: 'home', host: 'laptop', label: bi('Домашняя сеть: ноутбук, роутер и провайдер', 'A home network: a laptop, a router and the provider') },
@@ -100,7 +110,7 @@ const editorRun = (editor: 'vim' | 'nvim' | 'emacs'): SandboxRun => ({ kind: 'wi
 
 export const EMULATORS: SandboxEmulator[] = [
   {
-    id: 'linux-sim',
+    id: 'terminal',
     group: 'linux',
     icon: 'term',
     title: bi('Симулятор Linux', 'Linux simulator'),
@@ -118,7 +128,7 @@ export const EMULATORS: SandboxEmulator[] = [
     run: { kind: 'sim', setup: { hostname: 'trainer' } },
   },
   {
-    id: 'alpine',
+    id: 'v86',
     group: 'linux',
     icon: 'bolt',
     title: bi('Настоящий Alpine Linux', 'Real Alpine Linux'),
@@ -179,7 +189,7 @@ export const EMULATORS: SandboxEmulator[] = [
     run: { kind: 'widget', widget: 'net.reallab', props: { lab: SANDBOX_VLAN_LAB.id, rows: 18 } },
   },
   {
-    id: 'net-sim',
+    id: 'sim-net',
     group: 'network',
     icon: 'search',
     title: bi('Симулятор сети', 'Network simulator'),
@@ -197,7 +207,7 @@ export const EMULATORS: SandboxEmulator[] = [
     run: { kind: 'sim', setup: netSetup(NET_PRESETS[0]), variants: NET_PRESETS.map((p) => ({ id: p.id, label: p.label, value: netSetup(p) })) },
   },
   {
-    id: 'docker',
+    id: 'dsim',
     group: 'containers',
     icon: 'doc',
     title: bi('Симулятор Docker', 'Docker simulator'),
@@ -233,7 +243,7 @@ export const EMULATORS: SandboxEmulator[] = [
     run: { kind: 'sim', setup: { hostname: 'laptop', files: [{ path: '~/web.yaml', content: WEB_DEPLOY }, { path: '~/svc.yaml', content: WEB_SVC }], ext: { k8s: {} } } },
   },
   {
-    id: 'kubernetes',
+    id: 'kube-wasm',
     group: 'containers',
     icon: 'gear',
     title: bi('Настоящий Kubernetes во вкладке', 'Real Kubernetes in the tab'),
@@ -341,7 +351,7 @@ export const EMULATORS: SandboxEmulator[] = [
     run: editorRun('emacs'),
   },
   {
-    id: 'editor-drills',
+    id: 'editor-drill',
     group: 'editors',
     icon: 'check',
     title: bi('Тренажёр сочетаний клавиш Vim и Emacs', 'Vim and Emacs keyboard shortcut trainer'),
@@ -359,7 +369,7 @@ export const EMULATORS: SandboxEmulator[] = [
     run: { kind: 'widget', widget: 'lab:editor-keys' },
   },
   {
-    id: 'flow',
+    id: 'flowlab',
     group: 'process',
     icon: 'updown',
     title: bi('Симулятор потока работ', 'Flow of work simulator'),
@@ -376,10 +386,137 @@ export const EMULATORS: SandboxEmulator[] = [
     source: ['web/src/engine/flowlab'],
     run: { kind: 'widget', widget: 'flowlab.board', props: { scenario: 's0' }, variants: ['s0', 's1', 's2'].map((id) => ({ id, label: SCENARIOS[id].title, value: { scenario: id } })) },
   },
+  {
+    id: 'docs',
+    group: 'learning',
+    icon: 'book',
+    title: bi('Встроенная документация', 'Built-in documentation'),
+    tagline: bi('Страницы man, справка --help и документация инструментов прямо в терминале, без сети.', 'man pages, --help and tool documentation right in the terminal, offline.'),
+    intro: bi(
+      'Уроки и экзамены отсылают не к пересказу, а к настоящей документации: к страницам `man`, к выводу `--help` и к снимкам документации Docker, Kubernetes и GitLab. Всё это хранится в самой платформе и открывается без сети. Здесь работает терминал симулятора Linux: наберите `man ls`, `ls --help`, `docker run --help` или `kubectl explain pod`, и страница откроется в панели рядом с терминалом, где по ней можно искать.',
+      'Lessons and exams refer not to a retelling but to the real documentation: `man` pages, the output of `--help` and snapshots of the Docker, Kubernetes and GitLab documentation. All of it is stored in the platform itself and opens offline. Here the Linux simulator’s terminal runs: type `man ls`, `ls --help`, `docker run --help` or `kubectl explain pod`, and the page opens in a panel beside the terminal, where it can be searched.',
+    ),
+    limits: bi(
+      'В корпус входят страницы, которые нужны курсам, а не вся документация мира, поэтому для редкой команды страницы может не оказаться.',
+      'The corpus holds the pages the courses need, not all the documentation in the world, so a rare command may have no page.',
+    ),
+    needs: { downloadMB: 0, ramMB: 60, device: 'any' },
+    source: ['web/src/engine/docs'],
+    run: { kind: 'sim', setup: { hostname: 'docs', ext: { docker: {}, k8s: {} } } },
+  },
+  {
+    id: 'explainer',
+    group: 'learning',
+    icon: 'eye',
+    title: bi('Объяснялки процессов', 'Process explainers'),
+    tagline: bi('Схемы процессов, которые идут по шагам и меняются от ваших параметров.', 'Process diagrams that run step by step and change with your parameters.'),
+    intro: bi(
+      'Объяснялка показывает процесс как живую модель: что происходит при запуске программы, как кадр проходит через коммутатор, как планировщик Kubernetes выбирает узел или как конвейер CI передаёт артефакты. Её проходят по шагам вперёд и назад, перед некоторыми шагами она просит предсказать, что будет дальше, а параметры и поломки модели можно менять и смотреть, как меняется весь процесс. Перед запуском выберите любую из объяснялок курсов.',
+      'An explainer shows a process as a live model: what happens when a program starts, how a frame passes a switch, how the Kubernetes scheduler picks a node or how a CI pipeline hands artefacts on. You step through it forwards and backwards, before some steps it asks you to predict what comes next, and the model’s parameters and faults can be changed to watch the whole process change. Choose any explainer of the courses before the start.',
+    ),
+    limits: bi(
+      'Объяснялка показывает модель процесса, а не настоящую систему, поэтому в ней видны только те детали, которые автор счёл важными для понимания.',
+      'An explainer shows a model of a process, not the real system, so it shows only the details the author found important for understanding.',
+    ),
+    needs: { downloadMB: 0, ramMB: 40, device: 'any' },
+    source: ['web/src/engine/explainer'],
+    run: { kind: 'explainer' },
+  },
+  {
+    id: 'ai',
+    group: 'learning',
+    icon: 'ask',
+    title: bi('ИИ-наставник', 'AI mentor'),
+    tagline: bi('Наставник на вашем собственном ключе, который ведёт вопросами, а не готовым ответом.', 'A mentor on your own key that leads with questions rather than a ready answer.'),
+    intro: bi(
+      'Наставник работает через вашего собственного поставщика нейросети: DeepSeek, OpenRouter, OpenAI, Google Gemini, Anthropic, локальную Ollama или любой сервер с API в стиле OpenAI. Запросы идут прямо из браузера к выбранному поставщику, поэтому сервер курса не видит ни ключа, ни вопросов, а ключ хранится зашифрованным в этом браузере. После запуска здесь появятся настройки подключения и кнопка, которая открывает панель наставника в свободном режиме.',
+      'The mentor works through your own AI provider: DeepSeek, OpenRouter, OpenAI, Google Gemini, Anthropic, a local Ollama or any server with an OpenAI-style API. Requests go straight from the browser to the chosen provider, so the course server sees neither the key nor the questions, and the key is stored encrypted in this browser. After the start the connection settings and a button that opens the mentor panel in free mode appear here.',
+    ),
+    limits: bi(
+      'Без подключённого ключа наставник не отвечает сам, а только собирает вопрос в текст, который можно вставить в любой открытый чат. Качество ответов зависит от выбранной модели.',
+      'Without a connected key the mentor does not answer itself and only packs the question into a text that can be pasted into any public chat. The quality of the answers depends on the chosen model.',
+    ),
+    needs: { downloadMB: 0, ramMB: 40, device: 'any' },
+    source: ['web/src/engine/ai'],
+    run: { kind: 'ai' },
+  },
+  {
+    id: 'quiz',
+    group: 'learning',
+    icon: 'repeat',
+    title: bi('Вопросы и повторение', 'Questions and review'),
+    tagline: bi('Вопросы восьми видов и очередь повторения с растущими промежутками.', 'Eight kinds of questions and a review queue with growing intervals.'),
+    intro: bi(
+      'Этот движок задаёт вопросы восьми видов: выбор одного и нескольких ответов, порядок шагов, сопоставление, ввод команды, предсказание вывода, поиск ошибки и подписи на схеме. Каждый ответ он запоминает и по нему решает, когда вернуть понятие на повторение: промежутки растут, а понятие с ошибкой возвращается раньше. Вопросы есть в конце уроков, в проверках уровня и в экзаменах, а очередь повторения открывается разделом «Повторение».',
+      'This engine asks eight kinds of questions: one or several answers, the order of steps, matching, typing a command, predicting the output, finding the bug and labels on a diagram. It remembers every answer and decides from it when to bring a concept back for review: the intervals grow, and a concept with a mistake comes back sooner. Questions are at the end of lessons, in level checks and in exams, and the review queue opens in the Review section.',
+    ),
+    limits: bi(
+      'Каждый ответ меняет расписание повторения, поэтому отдельного запуска в песочнице у движка нет: вопросы работают там, где их ответы что-то значат.',
+      'Every answer changes the review schedule, so the engine has no separate run in the Sandbox: the questions work where their answers mean something.',
+    ),
+    needs: { downloadMB: 0, ramMB: 20, device: 'any' },
+    source: ['web/src/engine/quiz'],
+    run: { kind: 'info', links: [{ href: '#/review', label: bi('Очередь повторения', 'The review queue') }, { href: '#/professions', label: bi('Профессии и их уроки', 'Professions and their lessons') }] },
+  },
+  {
+    id: 'trainers',
+    group: 'process',
+    icon: 'check',
+    title: bi('Тренажёры деловых курсов', 'Business course trainers'),
+    tagline: bi('Разбор текста по рубрике, ролевая игра у стенда, классификация сигналов и модели воронки.', 'Grading a text against a rubric, a booth role-play, classifying signals and funnel models.'),
+    intro: bi(
+      'В деловых курсах задание проверяют не по состоянию машины, а по письменной работе, решениям и расчётам. Нейросеть оценивает текст по рубрике автора или играет посетителя у стенда на конференции, ученик раскладывает сигналы и функции по ключу ответов, собирает `GOVERNANCE.md` из вариантов, считает воронку или скачивает шаблон таблицы. Эти тренажёры встроены в уроки курсов продаж, PR, продукта, событий, open source, маркетинга, финансов и метрик.',
+      'In the business courses a task is checked not by the state of a machine but by written work, decisions and calculations. A model grades a text against the author’s rubric or plays a visitor at a conference booth, the learner sorts signals and features against an answer key, builds a `GOVERNANCE.md` from options, works a funnel or downloads a spreadsheet template. These trainers are built into the lessons of the sales, PR, product, events, open source, marketing, finance and metrics courses.',
+    ),
+    limits: bi(
+      'Каждый тренажёр работает с заданием своего урока и сохраняет попытки вместе с ним, поэтому запускаются они из уроков деловых курсов.',
+      'Each trainer works with the task of its lesson and keeps the attempts with it, so they start from the lessons of the business courses.',
+    ),
+    needs: { downloadMB: 0, ramMB: 30, device: 'any' },
+    source: ['web/src/engine/trainers'],
+    run: { kind: 'info', links: [{ href: '#/courses', label: bi('Деловые курсы', 'Business courses') }] },
+  },
+  {
+    id: 'deptsim',
+    group: 'process',
+    icon: 'map',
+    title: bi('Симулятор отдела', 'Department simulator'),
+    tagline: bi('Текстовая игра, где вы руководите отделом, а ведущим выступает нейросеть.', 'A text game where you lead a department and a language model is the game master.'),
+    intro: bi(
+      'Симулятор отдела — это текстовая игра деловых курсов. Вы руководите маркетингом, PR, продуктом или продажами компании с открытым продуктом, а нейросеть ведёт игру: описывает компанию, рынок и людей, отвечает на ваши решения и в конце разбирает квартал. Сценариев семь, от квартала в отделе маркетинга до года проекта в инкубаторе CNCF. Играть можно через подключённого ИИ-наставника или скопировать готовый текст ведущего в любой чат.',
+      'The department simulator is a text game of the business courses. You lead the marketing, PR, product or sales of a company with an open product, and a language model runs the game: it describes the company, the market and the people, answers your decisions and reviews the quarter at the end. There are seven scenarios, from a quarter in the marketing department to a year of a project in CNCF incubation. You play through the connected AI mentor or copy the ready game-master text into any chat.',
+    ),
+    limits: bi(
+      'Игра хранит партию вместе с уроком, к которому относится сценарий, поэтому запускается она из уроков деловых курсов. Ведущим всегда выступает нейросеть, и без ключа или открытого чата игра не пойдёт.',
+      'The game keeps a session with the lesson its scenario belongs to, so it starts from the lessons of the business courses. The game master is always a language model, and without a key or a public chat the game cannot run.',
+    ),
+    needs: { downloadMB: 0, ramMB: 30, device: 'any' },
+    source: ['web/src/engine/deptsim', 'web/src/sims'],
+    run: { kind: 'info', links: [{ href: '#/courses', label: bi('Деловые курсы', 'Business courses') }] },
+  },
+  {
+    id: 'serverlab',
+    group: 'cloud',
+    icon: 'gear',
+    title: bi('Лаборатория на серверах компании', 'The lab on a company’s servers'),
+    tagline: bi('Те же машины уроков в Kubernetes компании или на её собственных Linux-серверах.', 'The same lesson machines in a company’s Kubernetes or on its own Linux servers.'),
+    intro: bi(
+      'Компания может запускать машины уроков не во вкладке браузера, а в своём Kubernetes или на своих Linux-серверах. Для этого она устанавливает серверную лабораторию Helm-чартом `deploy/server-lab`, а сайт курса узнаёт о ней из файла `server-lab.json`. Ученик входит по приглашению или через единый вход компании, и урок предлагает запустить машины на сервере. Для урока такая машина ничем не отличается от машины во вкладке: те же адреса, те же проверки, те же факты.',
+      'A company can run the lesson machines not in a browser tab but in its own Kubernetes or on its own Linux servers. It installs the server lab with the Helm chart `deploy/server-lab`, and the course site learns about it from the file `server-lab.json`. The learner signs in with an invitation or through the company’s single sign-on, and the lesson offers to start the machines on the server. To a lesson such a machine is no different from one in the tab: the same addresses, the same checks, the same facts.',
+    ),
+    limits: bi(
+      'На damn.academy серверная лаборатория выключена, потому что её разворачивает компания у себя. Машины во вкладке на этом сайте открываются на странице настоящего Alpine Linux.',
+      'The server lab is off on damn.academy, because a company deploys it on its own premises. On this site the machines in the tab open on the real Alpine Linux page.',
+    ),
+    needs: { downloadMB: 0, ramMB: 30, device: 'any' },
+    source: ['web/src/engine/serverlab', 'tools/server-lab', 'deploy/server-lab'],
+    run: { kind: 'info', links: [{ href: '#/sandbox/v86', label: bi('Настоящий Alpine Linux во вкладке', 'Real Alpine Linux in the tab') }, { href: '#/about/deploy', label: bi('Как развернуть платформу у себя', 'How to run the platform yourself') }] },
+  },
 ];
 
 export function emulator(id: string): SandboxEmulator | undefined {
-  return EMULATORS.find((e) => e.id === id);
+  const real = ALIASES[id] ?? id;
+  return EMULATORS.find((e) => e.id === real);
 }
 
 /** A source path on GitHub: folders open as trees, files as blobs. */

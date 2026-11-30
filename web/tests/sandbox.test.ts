@@ -45,8 +45,8 @@ describe('sandbox registry', () => {
     }
   });
 
-  it('covers every emulator the brief names', () => {
-    for (const id of ['linux-sim', 'alpine', 'multinode', 'vlan', 'cloud', 'docker', 'kube-lite', 'kubernetes', 'net-sim', 'git-ci', 'vim', 'neovim', 'emacs', 'editor-drills', 'flow']) expect(EMULATORS.some((e) => e.id === id), id).toBe(true);
+  it('has a page for every engine the READMEs link and every emulator the brief names', () => {
+    for (const id of ['v86', 'editor-drill', 'terminal', 'dsim', 'kube-lite', 'sim-net', 'cloud', 'serverlab', 'ai', 'flowlab', 'deptsim', 'explainer', 'quiz', 'trainers', 'docs', 'kube-wasm', 'multinode', 'vlan', 'git-ci', 'vim', 'neovim', 'emacs']) expect(EMULATORS.some((e) => e.id === id), id).toBe(true);
   });
 
   it('names widgets that are registered', () => {
@@ -66,7 +66,7 @@ describe('sandbox registry', () => {
   });
 
   it('starts every simulator setup and its commands answer', async () => {
-    const probe: Record<string, string> = { 'linux-sim': 'ls /', 'net-sim': 'ip addr', docker: 'docker images', 'kube-lite': 'kubectl get nodes', 'git-ci': 'cd ~/site && git log --oneline' };
+    const probe: Record<string, string> = { terminal: 'ls /', 'sim-net': 'ip addr', dsim: 'docker images', 'kube-lite': 'kubectl get nodes', 'git-ci': 'cd ~/site && git log --oneline', docs: 'kubectl explain pod' };
     for (const e of EMULATORS) {
       if (e.run.kind !== 'sim') continue;
       const setups = [e.run.setup, ...(e.run.variants ?? []).map((v) => v.value)];
@@ -92,7 +92,8 @@ describe('sandbox pages', () => {
     for (const e of EMULATORS) {
       const p = sandboxEmulatorPage(e.id);
       expect(p.el.querySelector('.sb-stage')!.childElementCount, e.id).toBe(0);
-      expect(p.el.textContent, e.id).toContain(needsText(e.needs));
+      if (e.run.kind === 'info') expect(p.el.querySelector('.sb-controls'), e.id).toBeNull();
+      else expect(p.el.textContent, e.id).toContain(needsText(e.needs));
       expect(p.el.querySelector('.sb-source a')?.getAttribute('href')).toMatch(/github\.com\/damn-academy\/devops-trainer/);
       expect(p.el.textContent).toContain('Apache 2.0');
       p.dispose?.();
@@ -102,7 +103,7 @@ describe('sandbox pages', () => {
   it('records nothing in the progress store while a simulator runs', async () => {
     const spy = vi.spyOn(store, 'record');
     const snap = vi.spyOn(store, 'saveSnapshot');
-    const p = sandboxEmulatorPage('linux-sim');
+    const p = sandboxEmulatorPage('terminal');
     document.body.append(p.el);
     p.el.querySelector<HTMLButtonElement>('.sb-controls .btn.primary')!.click();
     for (let i = 0; i < 40 && !p.el.querySelector('.sb-stage .xterm, .sb-stage .term'); i++) await new Promise((r) => setTimeout(r, 25));
@@ -122,6 +123,10 @@ describe('sandbox pages', () => {
     expect(ctx.lessonId).toBeUndefined();
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
+  });
+
+  it('opens an emulator by an alias', () => {
+    expect(sandboxEmulatorPage('kubernetes').el.dataset.emulator).toBe('kube-wasm');
   });
 
   it('says nothing is found for an unknown emulator', () => {
