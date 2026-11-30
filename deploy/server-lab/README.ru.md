@@ -27,6 +27,7 @@
 | `ghcr.io/damn-academy/server-lab` | контроллер и шлюз на основе distroless | 9 МБ |
 | `ghcr.io/damn-academy/lab-node` | учебная машина: Alpine 3.24, OpenRC в роли PID 1, заранее установленные пакеты уроков и kubectl той версии Kubernetes, которая входит в выпуск kuberoot | 240 МБ |
 | `ghcr.io/damn-academy/kuberoot-host` | под `kr-1`: QEMU, прошивка UEFI, dtlab, выпуск kuberoot и kubectl в кэше dtlab | 420 МБ |
+| `ghcr.io/damn-academy/lab-netpol` | агент NetworkPolicy, который запускают кластеры уроков Kubernetes (`tools/server-lab/netpol`); узлы kuberoot берут его из архива kuberoot-host | 10 МБ |
 
 Для виртуальных машин KubeVirt лаборатория использует ещё `ghcr.io/damn-academy/alpine-disk`, `ghcr.io/damn-academy/installer-disk` и контейнерный диск Ubuntu `quay.io/containerdisks/ubuntu:24.04`. На зарегистрированных серверах работает `ghcr.io/damn-academy/server-lab-agent` или двоичный файл из этого образа.
 
@@ -118,6 +119,7 @@
 - `POST /api/v1/spaces/{id}/power` с телом `{"machine": "kr-2", "on": false}` приостанавливает виртуальную машину дополнительного узла, а `"on": true` запускает её снова; так работает команда тренажёра `cluster power off|on worker-2`. Для этого роли пространства нужно новое правило на `virtualmachineinstances/pause` и `/unpause`, которое добавляет `helm upgrade`; существующие пространства привязаны к той же роли и тоже его получают.
 - Собственный репозиторий Helm курса, `https://charts.example.test` (tools/trainer-charts), раздаётся в каждом пространстве, с интернетом и без него. Он входит в kuberoot-host 0.3.0, а более старый образ без него просто пропускается.
 - В kuberoot-host 0.3.0 образы уроков лежат под теми именами, которые используют уроки (`docker.io/trainer/web:1.0` и другие, скопированные из `ghcr.io/damn-academy/trainer`), вместе с тегами Docker Hub, которые есть у узла вкладки, и образами дополнений, которые ставит кластер на сервере (драйвер CSI hostpath и kube-network-policies).
+- Новый образ `ghcr.io/damn-academy/lab-netpol` применяет NetworkPolicy на узлах kuberoot обычными правилами nftables, потому что в ядре kuberoot нет NFQUEUE, без которой не работают обычные агенты. Страница ставит его в каждый кластер, а kuberoot-host 0.3.0 несёт его в своём архиве, так что реестр узлам для него не нужен.
 - Стандартный ввод `POST /api/v1/spaces/{id}/exec` длиннее 4 КиБ терял по байту на каждой границе 4 КиБ, а теперь шлюз отправляет его кадрами по 1 КиБ.
 
 Терминалам Kubernetes на странице нужен шлюз 0.4.0. С версией 0.3.0 упражнения на одном узле запускаются, но имя узла не совпадает с тем, что ждут проверки, а упражнения на нескольких узлах лаборатория отклоняет.
