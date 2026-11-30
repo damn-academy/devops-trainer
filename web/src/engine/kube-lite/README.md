@@ -1,18 +1,33 @@
-# src/engine/kube-lite
+# kube-lite: the Kubernetes simulator
 
-**What lives here:** kube-lite: store with watch, apiserver-lite, controllers, scheduler, cni/kube-proxy/coredns lite, kubectl and kubectl explain pages.
+English · [Русский](README.ru.md)
 
-**Design source:** `design/05-kubernetes.md §5`.
+kube-lite is a model of a Kubernetes cluster that runs in the browser, inside the simulated Linux machine of the [terminal engine](../terminal/README.md). It has an object store with watch, a small API server with defaulting and validation, controllers, a scheduler, kubelets, a cluster network with CoreDNS, kube-proxy and NetworkPolicy, and the `kubectl` and `helm` commands with the output of the real tools. A learner works with it as with a three-node k3s cluster, and the course checks the result through the `k8s` fact scope, which has the same shape for the simulator and for a real cluster. kube-lite exists so that the Kubernetes block can be taught without a cluster, while the same checks also judge the learner's own cluster on the real stage.
 
-**Owner:** the Kubernetes builder. Other builders do not edit files in this folder; if you need
-something from it, ask through the lead or add a backwards-compatible extension
-point in your own folder.
+## What it can do
 
-**How it plugs in:** create `module.ts` here with `export default defineModule({ commands, facts, setup, widgets, docs, settings, mentor })` — engine modules are discovered automatically (before block modules) by `src/core/registry.ts`.
+- **The control plane.** The store keeps objects with a `resourceVersion` from one monotonic counter, a change log and watch subscribers; optimistic locking gives a real `Conflict` on a stale write. The API server creates, applies, replaces, patches and deletes objects with mutating admission (defaults that make `kubectl get -o yaml` look as on a real cluster) and validation messages in the format of kube-apiserver (`The Deployment "web" is invalid: spec.selector: Required value`).
+- **Controllers** as level-triggered reconcile loops: each one reads the desired state, compares it with what exists and makes one step towards it, so a missed change costs nothing. Deployments, ReplicaSets, DaemonSets, Jobs, StatefulSets, Services and EndpointSlices, the PV binder and the HPA controller are covered; the PV binder and the HPA controller run only while kube-controller-manager runs.
+- **The scheduler** filters, scores and binds with the real plugin names and the real `FailedScheduling` message, for example `0/3 nodes are available: 1 node(s) had untolerated taint {k: v}, 2 Insufficient memory.`
+- **Kubelets**, one per node: each renews its Lease every 10 s, reports the node condition, pulls images (an unknown tag gives `ErrImagePull` and then `ImagePullBackOff`), runs probes, restarts crashing containers with `CrashLoopBackOff` (10 s doubling to 300 s), kills a container with `OOMKilled` at its memory limit and terminates pods gracefully. Kubelets write only pod status and events, through the API.
+- **The network:** pod IPs from the node `podCIDR`, ClusterIPs from `10.43.0.0/16`, CoreDNS as the `kube-dns` Service at `10.43.0.10`, kube-proxy as a table of DNAT rules (printed in the real `iptables-save` format with the real chain-name hashes), and NetworkPolicy evaluated as kube-router does. A request from a pod walks the ladder a learner debugs: DNS, Service, EndpointSlice, pod, NetworkPolicy.
+- **Resource types:** Pod, Service, Endpoints, EndpointSlice, ConfigMap, Secret, Namespace, Node, Event, Lease, ServiceAccount, Deployment, ReplicaSet, DaemonSet, StatefulSet, ControllerRevision, Job, HorizontalPodAutoscaler, Ingress, IngressClass, NetworkPolicy, PersistentVolume, PersistentVolumeClaim, StorageClass, CSIDriver, CustomResourceDefinition, the four RBAC kinds and the self-subject review kinds. Custom resources from a CRD are added at runtime.
+- **The images** of the course registry are described as behaviour, not bytes (`images.ts`): what a container from `trainer/web`, `trainer/client`, `trainer/hog`, `trainer/job`, `busybox`, `nginx`, `redis` or one of the add-on images does on a node. A tag that is not listed does not exist in the registry.
+- **`kubectl`** with the subcommands `get`, `describe`, `apply`, `create`, `run`, `expose`, `scale`, `delete`, `logs`, `exec`, `rollout`, `set`, `label`, `annotate`, `patch`, `explain`, `config`, `wait`, `cordon`, `uncordon`, `drain`, `taint`, `events`, `version`, `top`, `edit`, `auth`, `cluster-info`, `api-resources` and `api-versions`. Output follows kubectl v1.37: table columns for each kind with `-o wide`, `-o yaml|json|name`, JSONPath and custom columns, and the `describe` layout with Events at the bottom. A flag that exists in kubectl but is not modelled gets a trainer line instead of "unknown flag", and a resource the training cluster lacks gets the real "the server doesn't have a resource type" plus a trainer line. `kubectl exec` runs the tools of the image (for `trainer/client`: `curl`, `nslookup`, `dig`, `nc`, `ss`) over the pod's view: its environment, `/etc/resolv.conf` with the cluster search list, mounted ConfigMaps and Secrets and the service account files.
+- **`kubectl explain` and `--help`.** Field descriptions are condensed from the Kubernetes v1.37 OpenAPI schema, and every field path becomes a page `explain/<kind>.<path>` of the offline documentation. `--help` texts follow kubectl v1.37. `docs.ts` holds excerpts of kubernetes.io pages for v1.37 with links to the originals.
+- **`cluster`**, the trainer's own control panel, which says that it is not part of Kubernetes: `status`, `ff DURATION` (fast-forward virtual time), `power off|on NODE`, `stop|start COMPONENT [NODE]` (etcd, kube-apiserver, kube-scheduler, kube-controller-manager, kube-proxy, coredns, cni; kubelet and containerd take a node), `iptables [NODE]`, `ip addr|route [NODE]`, `open URL` (a port-forward opened like a browser), `etcd [PREFIX]`, `timeline [N]`, `curl` from a computer on the office network `192.168.56.0/24`, `git push|rm|log` against the team's Git repository and `load DEPLOYMENT CPU`.
+- **Add-ons** (`addons.ts`), installed the way they are in life, as a namespace, CRDs, workloads and a Service. Each controller works only while its pod runs: remove the add-on and the objects it served stay in the API, but nobody acts on them, so the symptom is the real one.
+  - `metallb` gives Services of type LoadBalancer an EXTERNAL-IP from `192.168.56.240`–`192.168.56.250` and answers ARP on the office network.
+  - `traefik` routes HTTP by host and path for Gateway API (Gateway, HTTPRoute) and Ingress, with TLS from Secrets.
+  - `csi-hostpath` adds the StorageClass and the CSI provisioner, so a PVC gets a PV.
+  - `cert-manager` turns a Certificate into a Secret of type `kubernetes.io/tls` signed by the office CA.
+  - `metrics-server` provides the Metrics API for `kubectl top` and the HPA controller.
+  - `flux` runs source-controller and kustomize-controller: the cluster follows the Git repository and drift is reverted.
+  - `prometheus`, `node-exporter` and `kube-state-metrics` provide scrape targets and alerts.
+- **A kubeadm cluster** of a given version instead of the default k3s one, and Cilium's kube-proxy replacement (`proxyReplacement`), both through the setup.
+- **Widgets** registered by the module (`ui/`): "Kubernetes from blocks" (`k8s.constructor`, the layered cluster constructor with its scenarios), the controller lab (`k8s.controller-lab`, where the learner writes `reconcile(obj, k)` and the trainer runs it against a live cluster), the real-stage check (`k8s.real-check`), the cost screen of paid-resource lessons (`k8s.cost`), self-check by pasted output (`k8s.output-check`) and an optional real cluster on the kube-wasm control plane (`k8s.real-cluster`).
 
-See `web/CONTRACTS.md` for the contracts (types in `src/core/types.ts`).
-
-## RBAC, StatefulSets and Helm
+The version reported is `v1.37.1+k3s1` (`K8S_VERSION` in `cluster.ts`), and the default nodes are `cp-1`, `worker-1` and `worker-2`.
 
 ### API identities and RBAC
 
@@ -137,20 +152,7 @@ NAME  NAMESPACE  REVISION  UPDATED  STATUS  CHART  APP VERSION
 REVISION  UPDATED  STATUS  CHART  APP VERSION  DESCRIPTION
 ```
 
-### Lesson facts
-
-`clusterFacts(c)` / `facts.k8s` adds:
-
-- `rbac.objects`: ServiceAccounts and all four RBAC kinds;
-  `rbac.decisions`: user/groups, verb, resource, API group, namespace, name, allowed.
-- `statefulsets`: namespace/name, replicas/ready, current/update revisions,
-  ordinal pod names/readiness/PVC references, plus retained PVC names/phases/volumes.
-- `helm.releases`: latest record per namespace/name;
-  `helm.revisions`: all retained records with values, manifests and status.
-
-The existing `objects` fact also includes every new kind and Helm Secret.
-
-### Deliberate limits
+### Limits
 
 RBAC aggregation and non-resource URL authorization are not implemented. Bootstrap
 roles cover simulated resources, not Kubernetes' entire discovery surface. The
@@ -170,5 +172,119 @@ Go templates/hooks/dependencies, or implement atomic transactions. CLI tables ke
 the real column order but timestamps/padding are simplified. Helm --wait uses
 simulated workload readiness, not the full upstream readiness suite.
 
+Containers run no real code: their behaviour comes from the image table in `images.ts`.
+
 References: [kubectl auth can-i](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/),
 [Helm 3 lifecycle](https://helm.sh/docs/v3/intro/using_helm/).
+
+## How it works
+
+`cluster.ts` holds `Cluster`, the model of the control plane: the store, the API server and the loop. Time is virtual. `advance(ms)` moves the clock forward one second at a time and runs the controllers, the scheduler and the kubelets on every tick until nothing changes; `syncReal()` lets real seconds pass as virtual ones, at most a minute at a time. Every piece of state is plain JSON, so the cluster is `Snapshotable`, and "reset this screen" and saved progress work without special code.
+
+The other files:
+
+- `admission.ts`: defaults and validation; `kinds.ts`: the resource types and their kubectl names; `manifests.ts`: multi-document YAML, JSON and `kind: List`, with kubectl's parse errors.
+- `controllers.ts`, `statefulset.ts`, `scheduler.ts`, `kubelet.ts`, `network.ts`, `addons.ts`: the components described above.
+- `rbac.ts`: identities, rule matching, `apiClient` and the bootstrap roles; `pod-api.ts`: the in-pod API and the simulator's service account tokens.
+- `helm.ts`: the chart renderers, the release lifecycle and the `helm` command.
+- `kubectl/`: `index.ts` (the command and `runKubectl`), `args.ts` (cobra/pflag-like flag parsing that recognises real flags kube-lite does not model), `printers.ts`, `describe.ts`, `explain.ts`, `help.ts` and `podshell.ts` (what `kubectl exec` runs).
+- `trainer-cmd.ts`: the `cluster` panel.
+- `state.ts`: the cluster attached to a machine (`machine.ext('k8s')`), the kubeconfig at `~/.kube/config` and the `k8s` setup hook.
+- `facts.ts`: the `k8s` fact scope; `checkblob.ts`: decoding the block printed by `trainer-check.sh` on a real cluster into the same facts.
+- `sandbox.ts`: running learner-written controller code. The code never gets a live client: for each reconcile call it receives a JSON snapshot of the objects it may read and returns actions (create, update, delete) that the trainer validates and sends to the API server with the controller's narrow permissions. In the browser the call runs in a dedicated Worker built from a Blob, which removes `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `importScripts`, `indexedDB`, `caches`, `navigator`, `BroadcastChannel` and nested Workers from its global scope and prototype chain before the code is evaluated. Each call has a 200 ms budget (`SandboxRunner`), and a worker that does not answer in time is terminated.
+- `ui/`: the widgets.
+- `module.ts`: registers `kubectl`, `helm` and `cluster`, the `k8s` fact scope, the `k8s` setup hook, the documentation pages and the widgets.
+
+### Setup
+
+`TerminalSetup.ext.k8s` (`K8sSetup` in `state.ts`) accepts `nodes`, `components`, `controlPlaneTaint`, `manifests` (YAML applied before the prompt), `kubectl` (commands run as the cluster admin), `settle` (virtual time after the manifests, 30 s by default), `namespace`, `trainingDeployer`, `contexts` (extra kubeconfig contexts), `after` (power, component and kubelet changes for "the cluster you are given is broken"), `bare` (start without CoreDNS), `addons`, `proxyReplacement`, `kubeadmVersion` and `seed`.
+
+### Lesson facts
+
+`clusterFacts(c)` / `facts.k8s` returns `objects`, `pods`, `nodes`, `deployments`, `services`, `components`, the change `timeline` and, on the simulator only, `reach` (an HTTP probe from every pod named `client` to every Service), in the same shape as the facts decoded from a real cluster, so one predicate checks both:
+
+```text
+k8s.objects[kind=Deployment][metadata.name=web].status.readyReplicas>=3
+k8s.pods[ns=shop][ready=true]#>=3
+k8s.nodes[ready=true]#>=3
+```
+
+It also adds:
+
+- `rbac.objects`: ServiceAccounts and all four RBAC kinds;
+  `rbac.decisions`: user/groups, verb, resource, API group, namespace, name, allowed.
+- `statefulsets`: namespace/name, replicas/ready, current/update revisions,
+  ordinal pod names/readiness/PVC references, plus retained PVC names/phases/volumes.
+- `helm.releases`: latest record per namespace/name;
+  `helm.revisions`: all retained records with values, manifests and status.
+
+The `objects` fact includes every kind, Helm Secrets among them.
+
+### How the module plugs in
+
+`module.ts` exports `defineModule({ commands, facts, setup, docs, widgets })`. Engine modules are discovered automatically by `src/core/registry.ts` (before block modules); the contracts are in [`web/CONTRACTS.md`](../../../CONTRACTS.md) and the types in `src/core/types.ts`. The design source is [`design/05-kubernetes.md`](../../../../design/05-kubernetes.md) §5.
+
+## Using it on its own
+
+Run the course locally from `web/`:
+
+```sh
+cd web
+npm ci
+npm run dev      # http://localhost:5173
+```
+
+The simulator has its own page in the site's Sandbox section, [https://damn.academy/#/sandbox/kube-lite](https://damn.academy/#/sandbox/kube-lite), and it runs in every Kubernetes lesson, for example `http://localhost:5173/#/lesson/k8s-1.first-pod`.
+
+From code there are two levels. A machine with `kubectl` follows the pattern of `tests/kubernetes-kube-lite.test.ts`:
+
+```ts
+import { createTerminalRegistry } from './src/engine/terminal/registry';
+import { createSimMachine, stripAnsi } from './src/engine/terminal/shell';
+import { ALL_COMMANDS } from './src/engine/terminal/module';
+import kubeModule from './src/engine/kube-lite/module';
+import { k8sState } from './src/engine/kube-lite/state';
+
+const reg = createTerminalRegistry();
+for (const c of [...ALL_COMMANDS, ...(kubeModule.commands ?? [])]) reg.commands.add(c);
+reg.facts.push(...(kubeModule.facts ?? []));
+reg.setup.push(...(kubeModule.setup ?? []));
+
+const m = await createSimMachine({ ext: { k8s: { nodes: ['cp-1', 'worker-1'] } } }, { registry: reg });
+await m.exec('kubectl create deployment web --image=trainer/web:1.0 --replicas=3');
+k8sState(m).cluster!.advance(30_000);            // let 30 virtual seconds pass
+console.log(stripAnsi((await m.exec('kubectl get pods')).out));
+const facts = await m.facts();                   // facts.k8s.pods, facts.k8s.objects …
+```
+
+The cluster can also be used without a machine, as in `tests/kube-lite-depth.test.ts`: `new Cluster({ nodes: ['a'] })`, then `create`, `apply`, `patch`, `delete`, `get`, `list`, `advance`, `snapshot` and `restore`, with `apiClient(cluster, identity('developer'))` from `rbac.ts` for requests that must pass authorization, `runHelm(cluster, argv, readFile)` for Helm and `clusterFacts(cluster)` for facts.
+
+The real-stage check script that produces the same facts on a real cluster is `web/public/check/trainer-check.sh`.
+
+## Tests
+
+All of these run with `npm test`; none of them is gated by an environment variable. `tests/kubernetes-realcheck.test.ts` and `tests/kubernetes-exams.test.ts` run `trainer-check.sh` through `bash` with a stub `kubectl` on `PATH`, so they need `bash`.
+
+- `tests/kubernetes-kube-lite.test.ts`: utilities (hashes, quantities, ages) and the cluster: store, controllers, scheduler, kubelets, network, kubectl output.
+- `tests/kube-lite-depth.test.ts`: the RBAC API boundary and CLI, StatefulSet reconciliation, the Helm release lifecycle, authorization and rollout failure cases.
+- `tests/kube-lite-fidelity.test.ts`: lesson fidelity regressions.
+- `tests/kubernetes-addons.test.ts`: every add-on works only while it is installed and its pod runs, and every constructor scenario shows its real symptom.
+- `tests/kubernetes-access-storage-helm.test.ts`, `tests/kubernetes-content.test.ts`, `tests/kubernetes-beginner-solutions.test.ts`, `tests/kubernetes-round2.test.ts`, `tests/kubernetes-w4.test.ts`, `tests/kubernetes-exams.test.ts`: every Kubernetes task is false at the start and passes after its reference solution.
+- `tests/kubernetes-realcheck.test.ts`: `trainer-check.sh` and the decoding of its block.
+- `tests/k8s-code-engine.test.ts`, `tests/git-cicd-a7.test.ts`, `tests/monitoring-round2.test.ts`, `tests/career-round2.test.ts`, `tests/platform-round2.test.ts`: other blocks that run on kube-lite.
+- `e2e/smoke.spec.ts` (`npm run test:e2e`, Playwright): `kubectl apply -f pod.yaml` in `#/lesson/k8s-1.first-pod` creates a running pod.
+
+## Contributing
+
+The code lives in `web/src/engine/kube-lite/`. Before sending a change, run from `web/`:
+
+```sh
+npm run typecheck
+npm test
+```
+
+Output and error messages should follow kubectl v1.37 and kube-apiserver, so that what a learner reads here is recognisable on a real cluster. A new API entry point must go through `apiClient`. See [CONTRIBUTING.md](../../../../CONTRIBUTING.md) for the workflow.
+
+## License
+
+Apache License 2.0, see [LICENSE](../../../../LICENSE). The project lives in the [damn-academy](https://github.com/damn-academy) GitHub organization, and contributions are welcome. The `kubectl explain` and `--help` texts are condensed from kubernetes/kubernetes and kubernetes/kubectl (Apache-2.0); the kubernetes.io excerpts are from kubernetes/website (CC BY 4.0, © The Kubernetes Authors).
