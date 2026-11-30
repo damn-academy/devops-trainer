@@ -288,6 +288,9 @@ class TabCluster {
   ensureWorkers(n: number, onMark?: (node: string, mark: string, ms: number) => void): Promise<void> {
     const run = async () => {
       await this.start();
+      // A node an earlier exercise powered off (cluster power off) comes back:
+      // this exercise counts on it, and a node left off is never Ready.
+      for (const x of this.extra) if (!x.on) await x.power(true);
       while (this.extra.length + 1 < n) {
         const n = this.extra.length + 2;
         const node = await startExtraNode(this.engine!, n, { onMark: (m, ms) => onMark?.(nodeIdentity(n).name, m, ms), onError: (t) => console.warn(`[tab cluster] ${t}`) });
