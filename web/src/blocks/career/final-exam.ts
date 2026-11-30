@@ -11,7 +11,7 @@ import type { Exam, Facts, QuizItem } from '../../core/types';
 import { orderAsMatch } from './order-fallback';
 import { app, deployment, forgeHead, healthy, hostFile, idempotentRun, image, readyNodes, synced, tf, vms } from '../k8s-code/content/checks';
 import { APP, clusterStand, DEPLOY_FILES, DEPLOYMENT, gitopsStand, opsFiles, stand } from '../k8s-code/content/setups';
-import { GITOPS_SIM_ONLY } from '../kubernetes/real-engine';
+import { GITOPS_SERVER_SIM_ONLY, GITOPS_SIM_ONLY } from '../kubernetes/real-engine';
 
 const NODES = ['cp-1', 'worker-1', 'worker-2'];
 const keysOnly = (f: Facts) => NODES.every((h) => /^PasswordAuthentication no\s*$/m.test(hostFile(f, h, '/etc/ssh/sshd_config')) && !/^PasswordAuthentication yes/m.test(hostFile(f, h, '/etc/ssh/sshd_config')));
@@ -106,7 +106,7 @@ export const ONCALL_EXAM: Exam = {
       setup: brokenRelease(),
       task: {
         id: 'o-checkout',
-        real: { simOnly: GITOPS_SIM_ONLY },
+        real: { simOnly: GITOPS_SIM_ONLY, onServer: { simOnly: GITOPS_SERVER_SIM_ONLY } },
         prompt: bi('Пришёл алерт «Оплата отвечает ошибкой 503», и вам нужно вернуть сервис. Выкладка идёт через Git, поэтому и откат должен пройти через Git, ведь ручную правку в кластере система отменит через несколько секунд.', 'An alert has fired, “Checkout answers 503”, and you need to restore the service. Releases go through Git, so the rollback must go through Git too, because the system undoes a manual edit in the cluster within seconds.'),
         check: {
           when: (f: Facts) => healthy(f) && synced(f) && appRevision(f) === forgeHead(f) && ['trainer/web:1.0', 'trainer/web:1.1'].includes(image(f) ?? ''),
@@ -173,7 +173,7 @@ export const CAPSTONE_EXAM: Exam = {
       setup: gitopsStand({ apps: [APP({ selfHeal: true, prune: true })] }),
       task: {
         id: 'f-release',
-        real: { simOnly: GITOPS_SIM_ONLY },
+        real: { simOnly: GITOPS_SIM_ONLY, onServer: { simOnly: GITOPS_SERVER_SIM_ONLY } },
         prompt: bi('**А2. Выкладка через Git.** Магазин уже синхронизируется из репозитория `~/shop-deploy`. Выложите версию `trainer/web:1.1` на три реплики так, чтобы история выкладок совпадала с историей репозитория.', '**A2. A release through Git.** The shop already syncs from `~/shop-deploy`. Roll out version `trainer/web:1.1` on three replicas so that the release history is the repository history.'),
         check: { when: (f: Facts) => image(f) === 'trainer/web:1.1' && deployment(f)?.spec?.replicas === 3 && synced(f) && healthy(f) && appRevision(f) === forgeHead(f) },
         concepts: ['cicd.gitops-pull', 'k8s.sync-policy'],
@@ -200,7 +200,7 @@ export const CAPSTONE_EXAM: Exam = {
       setup: gitopsStand({ files: DEPLOY_FILES('trainer/web:1.1', 2), apps: [APP({ selfHeal: true, prune: true })] }),
       task: {
         id: 'f-pin',
-        real: { simOnly: GITOPS_SIM_ONLY },
+        real: { simOnly: GITOPS_SIM_ONLY, onServer: { simOnly: GITOPS_SERVER_SIM_ONLY } },
         prompt: bi('**А5. Задача, которой не было в курсе.** Рабочие серверы не должны следовать за веткой `main`, иначе каждый коммит в неё сразу попадает к пользователям. Поставьте на текущий коммит тег `v1.1`, отправьте его на сервер forge и сделайте так, чтобы Application `shop` выкладывал этот тег.', '**A5. A task beyond the course.** Production must not follow the `main` branch: every commit to it goes straight to users. Put the tag `v1.1` on the current commit, send it to the forge and make the Application `shop` release exactly this tag.'),
         check: { when: (f: Facts) => targetRevision(f) === 'v1.1' && synced(f) && image(f) === 'trainer/web:1.1' && !!forgeHead(f, 'team/shop-deploy', 'main') && ((f.git as { forge?: { project: string; tags: Record<string, string> }[] } | undefined)?.forge?.find((p) => p.project === 'team/shop-deploy')?.tags['v1.1'] ?? '') !== '' },
         docStep: 5,
@@ -231,7 +231,7 @@ export const CAPSTONE_EXAM: Exam = {
       setup: brokenRelease(),
       task: {
         id: 'f-fault',
-        real: { simOnly: GITOPS_SIM_ONLY },
+        real: { simOnly: GITOPS_SIM_ONLY, onServer: { simOnly: GITOPS_SERVER_SIM_ONLY } },
         prompt: bi('**Б. Починить.** Во время смены что-то сломалось, и алерты говорят, что магазин отвечает ошибками. Найдите поломку по уликам и верните сервис так, чтобы состояние кластера снова совпадало с Git.', '**B. Fix.** The shift threw a failure at you: the alerts say “the shop answers with errors”. Find it from evidence and restore the service so that the cluster and Git match again.'),
         check: { when: (f: Facts) => healthy(f) && synced(f) && appRevision(f) === forgeHead(f) && ['trainer/web:1.0', 'trainer/web:1.1'].includes(image(f) ?? '') },
         concepts: ['cicd.gitops-pull'],

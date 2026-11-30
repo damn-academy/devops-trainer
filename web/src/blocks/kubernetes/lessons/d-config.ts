@@ -384,7 +384,7 @@ export const helmLesson: Lesson = {
       tasks: [
         {
           id: 'repo',
-          real: { simOnly: HELM_SIM_ONLY },
+          real: { simOnly: HELM_SIM_ONLY, onServer: true },
           prompt: bi('Подключите репозиторий учебных чартов под именем `training` и найдите в нём чарт podinfo.', 'Add the training chart repository under the name `training` and find the podinfo chart in it.'),
           check: { stdout: /training\/podinfo\s+1\.0\.0/, fail: [{ if: (f) => /repo training not found|no repositories/.test(lastOut(f)?.out ?? ''), say: bi('Репозиторий training ещё не подключён. Сначала выполните `helm repo add training https://charts.example.test`.', 'Repository training is not added yet. First run `helm repo add training https://charts.example.test`.') }] },
           chips: 'helm repo add training https://charts.example.test && helm search repo training',
@@ -397,7 +397,7 @@ export const helmLesson: Lesson = {
         },
         {
           id: 'template',
-          real: { simOnly: HELM_SIM_ONLY },
+          real: { simOnly: HELM_SIM_ONLY, onServer: true },
           prompt: bi('Ничего не устанавливая в кластер, посмотрите, какие манифесты получатся из чарта `training/podinfo` для релиза `shop` с двумя репликами.', 'Without installing anything into the cluster, look at the manifests the chart `training/podinfo` gives for release `shop` with two replicas.'),
           check: {
             stdout: /kind: Deployment[\s\S]*name: shop[\s\S]*replicas: 2/,
@@ -416,7 +416,7 @@ export const helmLesson: Lesson = {
         },
         {
           id: 'install',
-          real: { simOnly: HELM_SIM_ONLY },
+          real: { simOnly: HELM_SIM_ONLY, onServer: true },
           prompt: bi('Установите релиз `shop` из того же чарта с двумя репликами и дождитесь, пока оба пода будут готовы.', 'Install release `shop` from the same chart with two replicas and wait until both pods are ready.'),
           check: {
             when: (f) => shopRelease(f)?.status === 'deployed' && shopRelease(f)?.values?.replicaCount === 2 && (deploymentOf(f, 'default', 'shop')?.ready ?? 0) >= 2,
@@ -435,7 +435,7 @@ export const helmLesson: Lesson = {
         },
         {
           id: 'values-file',
-          real: { simOnly: HELM_SIM_ONLY },
+          real: { simOnly: HELM_SIM_ONLY, onServer: true },
           prompt: bi('Обновите релиз `shop` с настройками из файла `prod.yaml` и посмотрите, с какими значениями он теперь работает.', 'Upgrade release `shop` with the settings from `prod.yaml` and look at which values it runs with now.'),
           check: {
             when: (f) => (shopRelease(f)?.revision ?? 0) >= 2 && shopRelease(f)?.status === 'deployed' && shopRelease(f)?.values?.replicaCount === 3 && String(shopRelease(f)?.values?.image?.tag) === '1.1' && deploymentOf(f, 'default', 'shop')?.image === 'trainer/web:1.1' && (deploymentOf(f, 'default', 'shop')?.ready ?? 0) >= 3,
@@ -454,7 +454,7 @@ export const helmLesson: Lesson = {
         },
         {
           id: 'rollback',
-          real: { simOnly: HELM_SIM_ONLY },
+          real: { simOnly: HELM_SIM_ONLY, onServer: true },
           prompt: bi(
             'Коллега просит проверить версию образа 2.0. Обновите релиз с теми же настройками из `prod.yaml`, но с образом `2.0`, дождитесь, чем закончится выкладка, и средствами Helm верните последнюю работавшую ревизию.',
             'A colleague asks to try image version 2.0. Upgrade the release with the same settings from `prod.yaml` but with image `2.0`, wait to see how the rollout ends, and with Helm bring back the last revision that worked.',
@@ -509,7 +509,7 @@ export const helmLesson: Lesson = {
       tasks: [
         {
           id: 'precedence',
-          real: { simOnly: HELM_SIM_ONLY },
+          real: { simOnly: HELM_SIM_ONLY, onServer: true },
           prompt: bi('Ничего не устанавливая, выясните, сколько реплик получится у релиза `shop`, если передать и файл `prod.yaml`, и флаг `--set replicaCount=5`.', 'Without installing anything, find out how many replicas release `shop` gets if both `prod.yaml` and `--set replicaCount=5` are passed.'),
           check: {
             stdout: /kind: Deployment[\s\S]*replicas: 5/,
@@ -525,7 +525,7 @@ export const helmLesson: Lesson = {
         },
         {
           id: 'secrets',
-          real: { simOnly: HELM_SIM_ONLY },
+          real: { simOnly: HELM_SIM_ONLY, onServer: true },
           prompt: bi('Установите релиз `shop`, обновите его один раз и найдите объекты кластера, в которых Helm хранит обе ревизии.', 'Install release `shop`, upgrade it once and find the cluster objects where Helm keeps both revisions.'),
           check: {
             when: (f) => revisionsOf(f, 'default', 'shop').length >= 2,
