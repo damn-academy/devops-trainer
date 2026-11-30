@@ -127,7 +127,7 @@
         "h2": "Симулятор Linux",
         "body": [
           "Это командная строка Linux, которую тренажёр выполняет сам, без эмулятора процессора. В ней есть файловая система с правами и владельцами, пользователи и группы, процессы и сигналы, systemd с журналом, пакетный менеджер, конвейеры и перенаправления, а также более полутора сотен команд от ls и grep до find, tar и sed. Справку по любой команде показывают man и --help. Симулятор открывается за долю секунды и подходит для первого знакомства с Linux, в том числе на телефоне.",
-          "Ядра здесь нет, поэтому программ, которых тренажёр не знает, запустить нельзя, а редкие ключи известных команд могут отсутствовать. Для работы с настоящим ядром есть машина Alpine Linux ниже."
+          "Ядра здесь нет, поэтому программ, которых тренажёр не знает, запустить нельзя, а редкие ключи известных команд могут отсутствовать. Настоящее ядро работает в песочнице «Настоящий Alpine Linux»."
         ]
       },
       {
@@ -169,7 +169,7 @@
         "h2": "Симулятор Kubernetes",
         "body": [
           "Симулятор Kubernetes держит в памяти вкладки кластер из управляющего узла и двух рабочих: планировщик, контроллеры Deployment, ReplicaSet, StatefulSet, DaemonSet и Job, сервисы, DNS, RBAC и admission. В терминале работают kubectl и helm, а kubectl explain и --help показывают справку. В домашнем каталоге лежат манифесты web.yaml и svc.yaml: примените их командой kubectl apply -f, а свои манифесты создайте командой edit или cat > файл.yaml. Поды здесь запускаются за секунды.",
-          "Контейнеры в подах не выполняют настоящих программ, а поля и ресурсы, которых симулятор не знает, он отклоняет с ошибкой. Настоящий Kubernetes запускается в соседней карточке."
+          "Контейнеры в подах не выполняют настоящих программ, а поля и ресурсы, которых симулятор не знает, он отклоняет с ошибкой. Настоящий Kubernetes работает в песочнице «Настоящий Kubernetes во вкладке»."
         ]
       },
       {
@@ -218,7 +218,7 @@
         "h2": "Тренажёр сочетаний клавиш Vim и Emacs",
         "body": [
           "Каждое упражнение показывает текст и курсор, а цель описывает, каким текст должен стать. За клавиатурой вы набираете команды Vim или Emacs настоящими нажатиями и вырабатываете привычку к сочетаниям. На телефоне те же упражнения становятся разбором команд: Esc, Ctrl, Meta и стрелки вынесены на экранные кнопки. В обоих случаях изменение текста сверяется с ожидаемым результатом, а не с тем, какие клавиши были нажаты.",
-          "Упражнения выполняет эмуляция Vim и Emacs в редакторе CodeMirror, а не сами редакторы, поэтому в ней нет дерева отмен, плагинов и части команд. Настоящие Vim, Neovim и Emacs запускаются в соседних карточках."
+          "Упражнения выполняет эмуляция Vim и Emacs в редакторе CodeMirror, а не сами редакторы, поэтому в ней нет дерева отмен, плагинов и части команд. Настоящие Vim, Neovim и Emacs работают в соседних песочницах раздела «Редакторы»."
         ]
       },
       {
@@ -289,7 +289,7 @@
         "h2": "Linux simulator",
         "body": [
           "This is a Linux command line that the trainer runs itself, without a processor emulator. It has a file system with permissions and owners, users and groups, processes and signals, systemd with its journal, a package manager, pipes and redirections, and more than a hundred and fifty commands from ls and grep to find, tar and sed. man and --help show the help of any command. The simulator opens in a fraction of a second and suits a first acquaintance with Linux, a phone included.",
-          "There is no kernel here, so programs the trainer does not know cannot run, and rare options of known commands may be missing. The Alpine Linux machine below runs a real kernel."
+          "There is no kernel here, so programs the trainer does not know cannot run, and rare options of known commands may be missing. A real kernel runs in the “Real Alpine Linux” sandbox."
         ]
       },
       {
@@ -331,7 +331,7 @@
         "h2": "Kubernetes simulator",
         "body": [
           "The Kubernetes simulator keeps in the tab’s memory a cluster of a control-plane node and two workers: the scheduler, the Deployment, ReplicaSet, StatefulSet, DaemonSet and Job controllers, services, DNS, RBAC and admission. The terminal has kubectl and helm, and kubectl explain and --help show the help. The home directory holds the manifests web.yaml and svc.yaml: apply them with kubectl apply -f, and create your own with edit or cat > file.yaml. Pods start here in seconds.",
-          "The containers in the pods run no real programs, and the simulator rejects fields and resources it does not know with an error. Real Kubernetes runs in the next card."
+          "The containers in the pods run no real programs, and the simulator rejects fields and resources it does not know with an error. Real Kubernetes runs in the “Real Kubernetes in the tab” sandbox."
         ]
       },
       {
@@ -380,7 +380,7 @@
         "h2": "Vim and Emacs keyboard shortcut trainer",
         "body": [
           "Each drill shows a text and a cursor, and the goal says what the text must become. At a keyboard you type Vim or Emacs commands with real key presses and build the shortcut habit. On a phone the same drills become a command walkthrough, with Esc, Ctrl, Meta and the arrows as on-screen buttons. Either way the change of the text is checked against the expected result, not against the keys pressed.",
-          "The drills run on an emulation of Vim and Emacs in the CodeMirror editor, not on the editors themselves, so it lacks the undo tree, plugins and some commands. Real Vim, Neovim and Emacs run in the neighbouring cards."
+          "The drills run on an emulation of Vim and Emacs in the CodeMirror editor, not on the editors themselves, so it lacks the undo tree, plugins and some commands. Real Vim, Neovim and Emacs run in the other sandboxes of the Editors group."
         ]
       },
       {

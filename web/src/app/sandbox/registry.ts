@@ -120,8 +120,8 @@ export const EMULATORS: SandboxEmulator[] = [
       'This is a Linux command line that the trainer runs itself, without a processor emulator. It has a file system with permissions and owners, users and groups, processes and signals, systemd with its journal, a package manager, pipes and redirections, and more than a hundred and fifty commands from `ls` and `grep` to `find`, `tar` and `sed`. `man` and `--help` show the help of any command. The simulator opens in a fraction of a second and suits a first acquaintance with Linux, a phone included.',
     ),
     limits: bi(
-      'Ядра здесь нет, поэтому программ, которых тренажёр не знает, запустить нельзя, а редкие ключи известных команд могут отсутствовать. Для работы с настоящим ядром есть машина Alpine Linux ниже.',
-      'There is no kernel here, so programs the trainer does not know cannot run, and rare options of known commands may be missing. The Alpine Linux machine below runs a real kernel.',
+      'Ядра здесь нет, поэтому программ, которых тренажёр не знает, запустить нельзя, а редкие ключи известных команд могут отсутствовать. Настоящее ядро работает в песочнице «Настоящий Alpine Linux».',
+      'There is no kernel here, so programs the trainer does not know cannot run, and rare options of known commands may be missing. A real kernel runs in the “Real Alpine Linux” sandbox.',
     ),
     needs: { downloadMB: 0, ramMB: 50, device: 'any' },
     source: ['web/src/engine/terminal'],
@@ -235,8 +235,8 @@ export const EMULATORS: SandboxEmulator[] = [
       'The Kubernetes simulator keeps in the tab’s memory a cluster of a control-plane node and two workers: the scheduler, the Deployment, ReplicaSet, StatefulSet, DaemonSet and Job controllers, services, DNS, RBAC and admission. The terminal has `kubectl` and `helm`, and `kubectl explain` and `--help` show the help. The home directory holds the manifests `web.yaml` and `svc.yaml`: apply them with `kubectl apply -f`, and create your own with `edit` or `cat > file.yaml`. Pods start here in seconds.',
     ),
     limits: bi(
-      'Контейнеры в подах не выполняют настоящих программ, а поля и ресурсы, которых симулятор не знает, он отклоняет с ошибкой. Настоящий Kubernetes запускается в соседней карточке.',
-      'The containers in the pods run no real programs, and the simulator rejects fields and resources it does not know with an error. Real Kubernetes runs in the next card.',
+      'Контейнеры в подах не выполняют настоящих программ, а поля и ресурсы, которых симулятор не знает, он отклоняет с ошибкой. Настоящий Kubernetes работает в песочнице «Настоящий Kubernetes во вкладке».',
+      'The containers in the pods run no real programs, and the simulator rejects fields and resources it does not know with an error. Real Kubernetes runs in the “Real Kubernetes in the tab” sandbox.',
     ),
     needs: { downloadMB: 0, ramMB: 80, device: 'any' },
     source: ['web/src/engine/kube-lite'],
@@ -361,8 +361,8 @@ export const EMULATORS: SandboxEmulator[] = [
       'Each drill shows a text and a cursor, and the goal says what the text must become. At a keyboard you type Vim or Emacs commands with real key presses and build the shortcut habit. On a phone the same drills become a command walkthrough, with Esc, Ctrl, Meta and the arrows as on-screen buttons. Either way the change of the text is checked against the expected result, not against the keys pressed.',
     ),
     limits: bi(
-      'Упражнения выполняет эмуляция Vim и Emacs в редакторе CodeMirror, а не сами редакторы, поэтому в ней нет дерева отмен, плагинов и части команд. Настоящие Vim, Neovim и Emacs запускаются в соседних карточках.',
-      'The drills run on an emulation of Vim and Emacs in the CodeMirror editor, not on the editors themselves, so it lacks the undo tree, plugins and some commands. Real Vim, Neovim and Emacs run in the neighbouring cards.',
+      'Упражнения выполняет эмуляция Vim и Emacs в редакторе CodeMirror, а не сами редакторы, поэтому в ней нет дерева отмен, плагинов и части команд. Настоящие Vim, Neovim и Emacs работают в соседних песочницах раздела «Редакторы».',
+      'The drills run on an emulation of Vim and Emacs in the CodeMirror editor, not on the editors themselves, so it lacks the undo tree, plugins and some commands. Real Vim, Neovim and Emacs run in the other sandboxes of the Editors group.',
     ),
     needs: { downloadMB: 1, ramMB: 40, device: 'any' },
     source: ['web/src/engine/editor-drill'],
