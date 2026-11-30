@@ -25,7 +25,7 @@ see "In lesson pages".
 | `src/join.go` | Bootstrap token and kuberoot worker Membership for a node |
 | `src/bridge_js.go` | TCP streams between JavaScript and listeners in the process |
 | `node/node-media.py` | Derives the worker boot medium from the RV64 R16 medium |
-| `patches/` | Patches to the Kubernetes tree: js/wasm build (0001), size (0002, 0003) |
+| `patches/` | Patches to the Kubernetes tree: js/wasm build (0001), size (0002, 0003), `auth can-i` without `os.Exit` (0004) |
 | `overlay.py` | Writes the `go build -overlay` that re-enables method dead-code elimination |
 | `build.sh` | Build script (Linux build host) |
 
@@ -316,12 +316,11 @@ use, so the same checks judge both engines (tests:
 - `kubectl exec/logs/attach` work only with a node and the kubelet client
   certificate (see "A node in the tab"); `port-forward` is untested.
 - kubectl plugins and `kubectl edit` (no editor) do not work.
-- `kubectl auth can-i VERB TYPE` answers "no" with `os.Exit(1)`
-  (`staging/src/k8s.io/kubectl/pkg/cmd/auth/cani.go`), which ends the Go
-  program and with it the whole control plane. Lesson terminals answer it
-  with a SelfSubjectAccessReview themselves (`web/src/app/real-engine.ts`);
-  `--list` is not affected. A patch that turns this exit into the fatal
-  handler's panic would fix it for every caller.
+- `kubectl auth can-i VERB TYPE` upstream answers "no" with `os.Exit(1)`
+  (`staging/src/k8s.io/kubectl/pkg/cmd/auth/cani.go`), which in one process
+  would end the whole control plane. Patch 0004 sends that exit through the
+  fatal handler instead, so the command returns exit code 1 like any other
+  failure.
 - kubectl's warning printer is process-wide while a command runs, so a
   controller warning could appear in that command's stderr.
 - The plain listener makes every in-process client an admin.

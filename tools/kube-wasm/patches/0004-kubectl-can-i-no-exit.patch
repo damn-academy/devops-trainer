@@ -1,0 +1,24 @@
+diff --git a/staging/src/k8s.io/kubectl/pkg/cmd/auth/cani.go b/staging/src/k8s.io/kubectl/pkg/cmd/auth/cani.go
+index 6eb37b09..57ac2a60 100644
+--- a/staging/src/k8s.io/kubectl/pkg/cmd/auth/cani.go
++++ b/staging/src/k8s.io/kubectl/pkg/cmd/auth/cani.go
+@@ -21,7 +21,6 @@ import (
+ 	"errors"
+ 	"fmt"
+ 	"io"
+-	"os"
+ 	"sort"
+ 	"strings"
+ 
+@@ -133,7 +132,10 @@ func NewCmdCanI(f cmdutil.Factory, streams genericiooptions.IOStreams) *cobra.Co
+ 				allowed, err = o.RunAccessCheck()
+ 				if err == nil {
+ 					if !allowed {
+-						os.Exit(1)
++						// kube-wasm: exit 1 through the fatal handler (CheckErr below),
++						// which kube.wasm turns into the command's exit code; os.Exit
++						// would end the whole control plane in the process.
++						err = cmdutil.ErrExit
+ 					}
+ 				}
+ 			}
