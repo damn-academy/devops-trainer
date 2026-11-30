@@ -3,8 +3,10 @@
 image:
   # The gateway and controller (tools/server-lab).
   repository: ghcr.io/damn-academy/server-lab
-  tag: "0.3.0"
-  digest: sha256:097a47be6d1a0562aff3cd3aa7f5e2dd22068b0a605188c4b1f896b6a7e2e6a2
+  tag: "0.4.0"
+  # The digest of 0.4.0 is pinned here once the release is published
+  # (tools/server-lab/images/build.sh prints it).
+  digest: ""
   pullPolicy: IfNotPresent
 
 # Where the course site lives: the browser calls the lab from there (CORS),
@@ -83,12 +85,15 @@ kubevirt:
   memoryMB: 1024
   quota: {pods: "16", count/virtualmachineinstances.kubevirt.io: "6"}
 
-# Kubernetes lessons' ready cluster: a kuberoot node as a KubeVirt VM booted
-# from media the space writes with kuberoot's mkimage (needs kubevirt.enabled).
+# Kubernetes lessons' ready cluster: kuberoot nodes as KubeVirt VMs booted
+# from media the space writes with kuberoot's mkimage (needs kubevirt.enabled);
+# one node, or up to three for exercises with several workers.
 kuberoot:
   enabled: false
   # kuberoot's release and mkimage, from which each space writes its boot media.
-  image: ghcr.io/damn-academy/kuberoot-host:0.2.1@sha256:34cc274a69382366ba22588cbdf91524ea566cadbc948ffa7a6f1f364fe3c2dc
+  # 0.3.0 carries the lessons' images under their docker.io names, the add-on
+  # images and the course's chart repository; its digest is pinned once published.
+  image: ghcr.io/damn-academy/kuberoot-host:0.3.0
   # Extra kernel arguments of the node; the registry mirror is set by the lab itself.
   kernelArgs: ""
   memoryMB: 2560
