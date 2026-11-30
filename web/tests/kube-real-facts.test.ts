@@ -163,3 +163,17 @@ describe('dnsHosts', () => {
     expect(hosts.trim().split('\n')).toEqual(['db-0.db.default.svc.cluster.local 10.244.0.7', 'db.default.svc.cluster.local 10.244.0.7', 'web.shop.svc.cluster.local 10.96.4.2']);
   });
 });
+
+describe('real-facts: StatefulSets as the simulator has them', () => {
+  it('lists the pods by ordinal with the claims they mount, and the template claims with their volume', () => {
+    const sts = { kind: 'StatefulSet', metadata: { namespace: 'default', name: 'web', uid: 's1' }, spec: { replicas: 2, volumeClaimTemplates: [{ metadata: { name: 'data' } }] }, status: { readyReplicas: 1 } };
+    const pod = (n: number, ready: boolean) => ({ kind: 'Pod', metadata: { namespace: 'default', name: `web-${n}`, labels: { 'apps.kubernetes.io/pod-index': String(n) }, ownerReferences: [{ controller: true, uid: 's1' }] }, spec: { volumes: [{ name: 'data', persistentVolumeClaim: { claimName: `data-web-${n}` } }, { name: 'cache', emptyDir: {} }] }, status: { conditions: [{ type: 'Ready', status: ready ? 'True' : 'False' }] } });
+    const claim = (name: string, volume?: string) => ({ kind: 'PersistentVolumeClaim', metadata: { namespace: 'default', name }, spec: { volumeName: volume }, status: { phase: volume ? 'Bound' : 'Pending' } });
+    const f = realK8sFacts({ items: [sts, pod(0, true), pod(1, false), claim('data-web-0', 'pv-a'), claim('data-web-1'), claim('data-other-0', 'pv-x')] });
+    expect(f.statefulsets).toEqual([{
+      ns: 'default', name: 'web', replicas: 2, ready: 1, currentRevision: undefined, updateRevision: undefined,
+      ordinals: [{ name: 'web-0', ordinal: 0, ready: true, pvcs: ['data-web-0'] }, { name: 'web-1', ordinal: 1, ready: false, pvcs: ['data-web-1'] }],
+      pvcs: [{ name: 'data-web-0', phase: 'Bound', volume: 'pv-a' }, { name: 'data-web-1', phase: 'Pending', volume: undefined }],
+    }]);
+  });
+});
