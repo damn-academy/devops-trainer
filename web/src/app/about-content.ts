@@ -206,11 +206,11 @@ const USE: AboutPageDef = {
       bi('Сообщения автору и раздел «Мои сообщения»', 'Messages to the author and “My messages”'),
       p(
         'Если в уроке ошибка, что-то непонятно или не работает, нажмите кнопку «Сообщить о проблеме» в правом нижнем углу экрана или выделите текст и нажмите появившуюся кнопку «Комментировать». Перед отправкой можно раскрыть строку под полем сообщения и увидеть всё, что уйдёт вместе с ним: место на сайте и вывод терминала, в котором пароли и ключи заранее скрыты. Написать автору о чём-то другом можно кнопкой «Написать автору» внизу любой страницы.',
-        'Ответы автора появляются на странице [«Мои сообщения»](#/messages) в верхнем меню. Аккаунт для этого не нужен: переписка хранится в этом браузере и переносится на другое устройство вместе с файлом прогресса.',
+        'Ответы автора появляются на странице [«Мои сообщения»](#/messages), которую открывает значок облачка в верхней панели. Аккаунт для этого не нужен: переписка хранится в этом браузере и переносится на другое устройство вместе с файлом прогресса.',
       ),
       p(
         'If something in a lesson is wrong, unclear or broken, press “Report a problem” in the bottom right corner of the screen, or select some text and press the “Comment” button that appears. Before sending you can open the line under the message box and see everything that goes with it: the place on the site and the terminal output, with passwords and keys hidden beforehand. To write to the author about something else, use the “Contact the author” button at the bottom of any page.',
-        'The author’s replies appear on the [“My messages”](#/messages) page in the top menu. No account is needed for that: the conversation is kept in this browser and moves to another device together with the progress file.',
+        'The author’s replies appear on the [“My messages”](#/messages) page, opened by the speech bubble icon in the top bar. No account is needed for that: the conversation is kept in this browser and moves to another device together with the progress file.',
       ),
     ),
     sec(

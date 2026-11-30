@@ -139,7 +139,9 @@ export function mountFeedback(): void {
     const entries = await follows();
     document.querySelectorAll('.feedback-menu').forEach(el => {
       el.classList.toggle('has-unread', entries.some(unread));
-      el.setAttribute('aria-label', entries.some(unread) ? 'Мои сообщения. Есть новые ответы.' : 'Мои сообщения');
+      const label = entries.some(unread) ? word('Мои сообщения. Есть новые ответы.', 'My messages. There are new replies.') : word('Мои сообщения', 'My messages');
+      el.setAttribute('aria-label', label);
+      el.setAttribute('title', label);
     });
     for (const f of entries) {
       if (f.fixedSeen || f.thread?.status !== 'fixed' || String(f.context.route).split('/').slice(0,3).join('/') !== location.hash.split('?')[0].split('/').slice(0,3).join('/')) continue;

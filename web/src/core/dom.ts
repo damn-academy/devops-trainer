@@ -89,6 +89,7 @@ export const ICONS = {
   cube: 'M12 3 4 7.5v9L12 21l8-4.5v-9L12 3ZM4 7.5l8 4.5 8-4.5M12 12v9',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+  chat: 'M4 5h16v11H9l-5 4V5Zm4 4h8m-8 3h5',
   ask: 'M4 5h16v11H9l-5 4V5Zm6 4a2 2 0 1 1 2.5 2c-.3.1-.5.4-.5.7V12m0 2v.01',
 } as const;
 export type IconName = keyof typeof ICONS;

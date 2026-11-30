@@ -1,7 +1,7 @@
 import { loadDraft, saveDraft } from '../engine/trainers/storage';
 import { mountFeedback } from '../engine/feedback/ui';
-// The app shell: top bar (course name, route, review, settings, help,
-// language, theme), the weekly "export or sign in" line, and the page outlet.
+// The app shell: top bar (course name, professions, courses, sandbox, review;
+// then the tools: messages, settings, quick help, progress, language, theme), the weekly "export or sign in" line, and the page outlet.
 
 import { clear, h, icon } from '../core/dom';
 import { bi, lang, onLangChange, setLang, t, UI } from '../core/i18n';
@@ -27,6 +27,9 @@ async function loadContent(): Promise<ContentPages> {
 function topBar(current: Route): HTMLElement {
   const nav = (r: Route, label: string, ic: Parameters<typeof icon>[0], also: Route['name'][] = []) =>
     h('a.nav-link', { href: href(r), 'aria-current': current.name === r.name || also.includes(current.name) ? 'page' : undefined }, icon(ic), h('span', {}, label));
+  // My messages and Settings are icons among the tools; the full name is in the tooltip and for screen readers.
+  const tool = (r: Route, label: string, ic: Parameters<typeof icon>[0], also: Route['name'][] = [], cls = '') =>
+    h(`a.icon-btn.tool-link${cls ? '.' + cls : ''}`, { href: href(r), title: label, 'aria-label': label, 'aria-current': current.name === r.name || also.includes(current.name) ? 'page' : undefined }, icon(ic));
   const themeBtn = h('button.icon-btn', { type: 'button', 'aria-label': t(UI.theme), title: t(UI.theme) }, icon(shownTheme() === 'dark' ? 'moon' : 'sun'));
   themeBtn.addEventListener('click', () => {
     const next = getTheme() === 'auto' ? (shownTheme() === 'dark' ? 'light' : 'dark') : getTheme() === 'dark' ? 'light' : 'dark';
@@ -66,11 +69,17 @@ function topBar(current: Route): HTMLElement {
       nav({ name: 'courses' }, t(bi('Курсы', 'Courses')), 'doc', ['course']),
       nav({ name: 'sandbox' }, t(bi('Песочница', 'Sandbox')), 'cube'),
       nav({ name: 'review' }, t(UI.review), 'repeat'),
-      nav({ name: 'about' }, t(bi('Справка', 'Help')), 'book'),
-      nav({ name: 'settings' }, t(UI.settings), 'gear', ['transfer']),
-      h('a.nav-link.feedback-menu', { href: '#/messages' }, icon('ask'), h('span', {}, t(bi('Мои сообщения', 'My messages')))),
     ),
-    h('div.top-tools', {}, helpButton(), h('div.progress-tools', {}, exportBtn, importBtn, menu), langBtn, themeBtn),
+    h(
+      'div.top-tools',
+      {},
+      tool({ name: 'messages' }, t(bi('Мои сообщения', 'My messages')), 'chat', [], 'feedback-menu'),
+      tool({ name: 'settings' }, t(UI.settings), 'gear', ['transfer']),
+      helpButton(),
+      h('div.progress-tools', {}, exportBtn, importBtn, menu),
+      langBtn,
+      themeBtn,
+    ),
   );
 }
 

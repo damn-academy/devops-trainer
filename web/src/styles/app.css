@@ -24,12 +24,20 @@
 .lang-switch { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--r); overflow: hidden; }
 .lang-switch button { font: 600 0.78rem/1 var(--font-ui); letter-spacing: 0.04em; padding: 8px 9px; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; }
 .lang-switch button[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
-/* The links take a row of their own under the brand and the tools: with the Sandbox they no longer fit beside the tools even in the full 1180 px bar. */
-.topbar { flex-wrap: wrap; row-gap: 2px; padding-bottom: 6px; }
+/* My messages and Settings sit among the tools as icons; the open page keeps its highlight there too. */
+.tool-link { position: relative; color: var(--ink-2); }
+.tool-link:hover, .tool-link[aria-current='page'] { color: var(--ink); }
+.tool-link[aria-current='page'] { background: var(--bg-2); border-color: var(--line); }
+.top-tools .feedback-menu.has-unread::after { position: absolute; top: 5px; right: 5px; margin: 0; box-shadow: 0 0 0 2px var(--bg); }
+/* Brand, links and tools share one row while they fit: the row needs 934 px of window in English and 976 px in Russian, so it holds from 1000 px. */
 .top-tools { margin-left: auto; }
-.topnav { order: 3; flex: 1 0 100%; margin-left: -8px; }
-/* Narrower than the labelled row (about 810 px), the links keep only their icons, spread over the row; the words stay for screen readers. */
-@media (max-width: 859px) {
+@media (max-width: 999px) {
+  /* Narrower, the links take a row of their own under the brand and the tools. */
+  .topbar { flex-wrap: wrap; row-gap: 2px; padding-bottom: 6px; }
+  .topnav { order: 3; flex: 1 0 100%; margin-left: -8px; }
+}
+/* The labelled row of links needs 442 px of window in English and 482 px in Russian; below 520 px the links keep only their icons, spread over the row; the words stay for screen readers. */
+@media (max-width: 519px) {
   .topnav { margin-left: 0; justify-content: space-between; }
   .nav-link { padding: 8px 10px; }
   .nav-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
