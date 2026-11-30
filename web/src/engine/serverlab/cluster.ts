@@ -499,7 +499,7 @@ rm -f $t.*`;
    * and the terminal's files, and applies the exercise's manifests and
    * commands. Returns what of the setup this cluster does not do.
    */
-  async acquire(owner: string, setup: K8sSetup = {}, files: { path: string; content?: string }[] = []): Promise<string[]> {
+  async acquire(owner: string, setup: K8sSetup = {}, files: { path: string; content?: string }[] = [], user = 'learner'): Promise<string[]> {
     await this.start();
     this.emit({ owner });
     const t0 = performance.now();
@@ -516,7 +516,9 @@ rm -f $t.*`;
     this.timeline.reset();
     const config = JSON.stringify(learnerKubeconfig(this.adminConfig ?? {}, setup.namespace, setup.contexts), null, 1);
     // The terminal's files (manifests the setup's commands apply, for one) where the simulated machine has them.
-    for (const f of files) if (f.content !== undefined) this.write(f.path, f.content);
+    // ~ is the simulated learner's home, as the terminal's shell expands it.
+    const home = user === 'root' ? '/root' : `/home/${user}`;
+    for (const f of files) if (f.content !== undefined) this.write(f.path.replace(/^~(?=\/|$)/, home), f.content);
     // The learner machine starts each exercise as the simulator's does: no Helm repositories, no port-forwards.
     const w = await this.exec(`${this.flush()}\nrm -rf ${WORK} /root/.config/helm /root/.cache/helm && pkill -f '[k]ubectl port-forward' ; mkdir -p ${WORK} && umask 077 && cat > ${LEARNER}`, config);
     if (w.exit) throw new Error(`learner kubeconfig: ${w.err}`);
@@ -539,8 +541,9 @@ kubectl -n traefik rollout status deployment/traefik --timeout=4m`, '', 300);
     }
     // The cluster's DNS as at its start: an earlier exercise may have scaled it to nothing (the tab re-applies its own).
     await this.admin('-n kube-system scale deployment coredns --replicas=1');
-    // kuberoot's local-path class, installed by its package manager in its own time, is never the default one here.
-    await this.admin('annotate storageclass local-path storageclass.kubernetes.io/is-default-class=false --overwrite');
+    // kuberoot's local-path classes, installed by its package manager in its own time, are never the default one here.
+    const localPath = (await listItems(this.adminLine, 'storageclasses.storage.k8s.io', '')).filter((o) => o.provisioner === 'rancher.io/local-path').map((o) => o.metadata.name as string);
+    if (localPath.length) await this.admin(`annotate storageclass ${localPath.join(' ')} storageclass.kubernetes.io/is-default-class=false --overwrite`);
     mark('add-ons');
     await applySetup(this.adminLine, setup);
     await this.relaxPodSecurity();

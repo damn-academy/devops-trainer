@@ -372,7 +372,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     panel(h('p.muted.small', {}, t(cluster.status.phase === 'ready' ? ENGINE_L.preparing : onServer() ? ENGINE_L.serverStarting : ENGINE_L.starting)), onServer() ? signIn : null);
     if (onServer()) serverSignInHost = signIn;
     try {
-      await cluster.acquire(o.key, (o.setup.ext?.k8s ?? {}) as K8sSetup, o.setup.files);
+      await cluster.acquire(o.key, (o.setup.ext?.k8s ?? {}) as K8sSetup, o.setup.files, o.setup.user);
       if (gen !== generation || disposed || !onReal()) return;
       const fresh = await createSimMachine(o.setup);
       attachReal(fresh, cluster);
