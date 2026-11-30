@@ -14,6 +14,9 @@ import type { Mounted, Section, Task, WidgetCtx, WidgetReg } from '../../../core
 import { ENGINE_L, enginePref, loadEnginePref, onEnginePref, realCapability, setEnginePref, taskOnReal } from '../../../app/real-engine';
 import type { Bi } from '../../../core/i18n';
 
+/** The published node's own page (kubectl prompt and node console), which the Sandbox frames. */
+export const REAL_CLUSTER_PATH = 'src/engine/kube-wasm/node.html?node=/rv64/node/node.json';
+
 // The lesson page's terminal (its modules touch the document when loaded).
 const page = () => Promise.all([import('../../../app/terminal-section')]);
 const para = (text: Bi) => h('p', {}, t(text));
