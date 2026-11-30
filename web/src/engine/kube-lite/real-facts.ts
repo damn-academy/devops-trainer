@@ -18,7 +18,7 @@ export const REAL_RESOURCES = [
 ].join(',');
 
 /**
- * Images the node of the tab can run: the r21 medium's offline images
+ * Images the node of the tab can run: the r22 medium's offline images
  * (unpacked in the checkpoint) and every tag of the site's registry
  * (tools/trainer-images/site-registry.txt, pulled through registry.lab).
  */

@@ -1,7 +1,7 @@
 // kube.wasm (control plane, main thread) and an RV64 kuberoot worker node
 // (emulator workers) in one tab, as a module: the dev page node.html and the
 // lesson pages (tab-cluster.ts) start the same engine. The node boots the
-// r21-kubewasm-worker medium (tools/kube-wasm/node/node-media.py) with a
+// r22-kubewasm-worker medium (tools/kube-wasm/node/node-media.py) with a
 // Membership the control plane issued laid over the medium's placeholder,
 // or resumes from a checkpoint, and reaches the apiserver at 10.0.0.1:6443
 // on the tab's emulated network; the lab host accepts those connections and
@@ -41,7 +41,7 @@ export interface NodeEngineOptions {
   node?: string | null;
   /** Base URL of a raw checkpoint: smp.json, kube-state.json, <sha256>.bin. */
   restore?: string | null;
-  /** Medium manifest when booting (default /rv64/r21-kubewasm-worker.json). */
+  /** Medium manifest when booting (default /rv64/r22-kubewasm-worker.json). */
   media?: string | null;
   /** Dev build of kube.wasm and wasm_exec.js when no node.json is given. */
   wasm?: string;
@@ -119,7 +119,7 @@ export async function startNodeEngine(o: NodeEngineOptions): Promise<NodeEngine>
   if (bundle && (bundle.format !== 'dt.kube-node/v1' || (bundle.encoding !== undefined && !isEncoding(bundle.encoding)))) throw new Error('unsupported node.json');
   const inBundle = (path: string) => new URL(path, bundleUrl!).href;
   const restoreBase = bundle ? inBundle(bundle.checkpoint) : o.restore ? new URL(o.restore, location.href).href : null;
-  const mediaUrl = new URL(bundle ? inBundle(bundle.media) : o.media ?? '/rv64/r21-kubewasm-worker.json', location.href).href;
+  const mediaUrl = new URL(bundle ? inBundle(bundle.media) : o.media ?? '/rv64/r22-kubewasm-worker.json', location.href).href;
   const mediaLoaded = fetch(mediaUrl).then((r) => r.json()) as Promise<Media>;
   const coreSha256 = () => fetch('/rv64/rv64_core_bg.wasm').then((r) => r.arrayBuffer()).then((b) => sha256(new Uint8Array(b)));
   const emulated = o.emulator !== false;
