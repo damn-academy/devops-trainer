@@ -131,7 +131,7 @@ function mountInner(root: HTMLElement, props: unknown, ctx: WidgetCtx, snap: Sna
   // ── texts that depend on the numbers ──
 
   const limitsText = (r: CfdRun): string => {
-    if (Object.values(r.limits).every((x) => x == null)) return t(bi('Лимитов нет: каждый держит в работе до трёх карточек, а в проверку разработчики передают всё, что закончили.', 'No limits: everybody keeps up to three cards going, and developers hand over to testing whatever they have finished.'));
+    if (Object.values(r.limits).every((x) => x == null)) return t(bi('Лимитов нет: каждый ведёт до трёх карточек сразу, а разработчики передают в проверку всё, что закончили.', 'No limits: everybody keeps up to three cards going, and developers hand over to testing whatever they have finished.'));
     return r.work.map((c) => `${name(c)} ${r.limits[c]}`).join(' · ');
   };
 
@@ -141,7 +141,7 @@ function mountInner(root: HTMLElement, props: unknown, ctx: WidgetCtx, snap: Sna
       return t(
         fmt(
           bi(
-            'Каждая полоса — колонка доски, её толщина в какой-то день равна числу карточек в этой колонке в конце дня. Внизу «{done}»: законченные карточки остаются там, поэтому эта полоса только растёт. На {d}-й день в «{done}» {n}.',
+            'Каждая полоса изображает одну колонку доски, а её толщина в любой день равна числу карточек, которые лежали в этой колонке к концу дня. Внизу лежит полоса «{done}». Законченные карточки остаются в ней навсегда, поэтому она только растёт. На {d}-й день в «{done}» {n}.',
             'Each band is a column of the board; its thickness on a day is the number of cards in that column at the end of the day. {done} is at the bottom: finished cards stay there, so this band only grows. On day {d} there are {n} in {done}.',
           ),
           { done: name('done'), d: r.day, n: cards(r.done) },
@@ -151,7 +151,7 @@ function mountInner(root: HTMLElement, props: unknown, ctx: WidgetCtx, snap: Sna
       return t(
         fmt(
           bi(
-            'Отмерьте по вертикали от верха «{done}» до верха полос «{a}», «{dev}» и «{test}»: это вся начатая и не законченная работа. На {d}-й день WIP = {n}.',
+            'Отмерьте расстояние по вертикали от верха полосы «{done}» до верха полос «{a}», «{dev}» и «{test}». Между ними лежит вся работа, которую начали, но ещё не закончили. На {d}-й день WIP = {n}.',
             'Measure vertically from the top of {done} to the top of the {a}, {dev} and {test} bands: that is all the work started and not yet finished. On day {d}, WIP = {n}.',
           ),
           { done: name('done'), a: name('analysis'), dev: name('dev'), test: name('test'), d: r.day, n: cards(r.wip) },
@@ -162,7 +162,7 @@ function mountInner(root: HTMLElement, props: unknown, ctx: WidgetCtx, snap: Sna
       return t(
         fmt(
           bi(
-            'На {d}-й день в «{done}» {n}. Верх полос в работе поднялся до той же высоты около {from}-го дня: карточки, которые заканчиваются сейчас, начали тогда. Расстояние по горизонтали — время цикла, около {ct}.',
+            'На {d}-й день в «{done}» {n}. До той же высоты верх полос в работе поднялся около {from}-го дня, а значит, карточки, которые заканчивают сейчас, начали тогда. Расстояние между этими днями по горизонтали и есть время цикла, около {ct}.',
             'On day {d} there are {n} in {done}. The top of the work bands reached the same height around day {from}: the cards finishing now were started then. The horizontal distance is the cycle time, about {ct}.',
           ),
           { d: r.day, done: name('done'), n: cards(r.done), from: num(r.cycleFrom!), ct: days(r.cycle!) },
@@ -171,12 +171,12 @@ function mountInner(root: HTMLElement, props: unknown, ctx: WidgetCtx, snap: Sna
     }
     if (step === 3) {
       const w = widest(run, e, HEALTHY, 15);
-      if (w.grew <= 1) return t(bi('Здесь ни одна полоса заметно не расширяется: работа уходит так же быстро, как приходит. Включите «Тестировщик заболел», чтобы увидеть затор.', 'No band widens noticeably here: work leaves as fast as it arrives. Turn on “The tester is ill” to see a jam.'));
+      if (w.grew <= 1) return t(bi('Здесь ни одна полоса заметно не расширяется: работа уходит так же быстро, как приходит. Включите «Тестировщик заболел» и посмотрите на затор.', 'No band widens noticeably here: work leaves as fast as it arrives. Turn on “The tester is ill” to see a jam.'));
       const c = e.counts[w.stage];
       return t(
         fmt(
           bi(
-            'Полоса «{band}» выросла с {a} на {from}-й день до {b} на 15-й: туда приходит больше, чем уходит, и в этой колонке копится работа. {why}',
+            'Полоса «{band}» выросла с {a} на {from}-й день до {b} на 15-й. В эту колонку приходит больше карточек, чем уходит, и работа копится в ней. {why}',
             'The {band} band grew from {a} on day {from} to {b} on day 15: more comes in than goes out, so work piles up in this column. {why}',
           ),
           {
@@ -187,18 +187,18 @@ function mountInner(root: HTMLElement, props: unknown, ctx: WidgetCtx, snap: Sna
             why: ill
               ? w.stage === 'test'
                 ? t(bi('Тестировщик заболел, а разработчики продолжают передавать ему карточки.', 'The tester is ill, and developers keep handing cards over.'))
-                : t(bi('Тестировщик заболел, проверка заполнена до лимита, и очередь встала раньше, перед ней.', 'The tester is ill, testing is full up to its limit, and the queue stops earlier, in front of it.'))
+                : t(bi('Тестировщик заболел, проверка заполнилась до лимита, и очередь встала раньше, перед ней.', 'The tester is ill, testing is full up to its limit, and the queue stops earlier, in front of it.'))
               : '',
           },
         ),
       ).trim();
     }
     const f = flatDone(e);
-    if (!f) return t(bi('Здесь верх «Готово» поднимается почти каждый день: карточки доходят до покупателей. Включите «Тестировщик заболел», чтобы увидеть, как он замирает.', 'Here the top of Done rises almost every day: cards reach the customers. Turn on “The tester is ill” to see it stop.'));
+    if (!f) return t(bi('Здесь верх «Готово» поднимается почти каждый день, то есть карточки доходят до покупателей. Включите «Тестировщик заболел» и посмотрите, как он замрёт.', 'Here the top of Done rises almost every day: cards reach the customers. Turn on “The tester is ill” to see it stop.'));
     return t(
       fmt(
         bi(
-          'С {a}-го по {b}-й день верх «{done}» идёт горизонтально: до покупателей не дошла ни одна карточка, хотя WIP по вертикали растёт. Раз пропускная способность упала до нуля, время цикла по горизонтали растёт с каждым днём.',
+          'С {a}-го по {b}-й день верх полосы «{done}» идёт горизонтально: до покупателей не дошла ни одна карточка, хотя WIP по вертикали растёт. Пропускная способность упала до нуля, поэтому время цикла по горизонтали удлиняется с каждым днём.',
           'From day {a} to day {b} the top of {done} is flat: not one card reached the customers, although the WIP bracket keeps growing. With throughput down to zero, the horizontal cycle time grows every day.',
         ),
         { a: f[0], b: f[1], done: name('done') },
@@ -220,7 +220,7 @@ function mountInner(root: HTMLElement, props: unknown, ctx: WidgetCtx, snap: Sna
       }),
     );
     if (r.cycle !== null && Math.abs(r.little - r.cycle) > Math.max(1.5, 0.4 * r.cycle))
-      return `${base} ${t(bi('Числа расходятся, потому что поток неустойчив: начинают больше, чем заканчивают, а закон Литтла верен для потока, в котором уходит столько же, сколько приходит.', 'The numbers differ because the flow is unstable: more is started than finished, and Little’s law holds for a flow where as much leaves as arrives.'))}`;
+      return `${base} ${t(bi('Числа расходятся, потому что поток неустойчив: работы начинают больше, чем заканчивают. Закон Литтла верен только для потока, из которого уходит столько же, сколько приходит.', 'The numbers differ because the flow is unstable: more is started than finished, and Little’s law holds for a flow where as much leaves as arrives.'))}`;
     return base;
   }
 
@@ -232,7 +232,7 @@ function mountInner(root: HTMLElement, props: unknown, ctx: WidgetCtx, snap: Sna
         body: t(
           fmt(
             bi(
-              'Верх «Готово» — сколько карточек закончено к этому дню, верх полос в работе — сколько начато. Разница между ними — карточки, которые начали и ещё не закончили, то есть незавершённая работа (WIP). На {d}-й день это {n}. Чем больше WIP при той же пропускной способности, тем дольше каждая карточка ждёт своей очереди.',
+              'Верх полосы «Готово» показывает, сколько карточек закончено к этому дню, а верх полос в работе показывает, сколько начато. Разница между ними и есть незавершённая работа (WIP), то есть карточки, которые начали, но ещё не закончили. На {d}-й день это {n}. Чем больше WIP при той же пропускной способности, тем дольше каждая карточка ждёт своей очереди.',
               'The top of Done is how many cards have been finished by this day; the top of the work bands is how many have been started. The difference is the cards started and not yet finished, the work in progress (WIP). On day {d} it is {n}. The more WIP at the same throughput, the longer each card waits for its turn.',
             ),
             { d: r.day, n: cards(r.wip) },
@@ -247,7 +247,7 @@ function mountInner(root: HTMLElement, props: unknown, ctx: WidgetCtx, snap: Sna
             ? bi('До этого дня ни одна карточка не закончена, поэтому отмерить время цикла пока нельзя.', 'No card is finished by this day, so the cycle time cannot be measured yet.')
             : fmt(
                 bi(
-                  'Карточки идут по доске по очереди, поэтому {n}-я законченная карточка — примерно {n}-я начатая. Верх полос в работе дошёл до высоты {n} на {from}-й день, верх «Готово» — на {d}-й. Между началом и концом прошло около {ct}: это и есть среднее время цикла, приблизительно, потому что карточки иногда обгоняют друг друга.',
+                  'Карточки идут по доске по очереди, поэтому {n}-я законченная карточка примерно совпадает с {n}-й начатой. Верх полос в работе дошёл до высоты {n} на {from}-й день, а верх «Готово» — на {d}-й. Между началом и концом прошло около {ct}. Это и есть среднее время цикла, хотя и приблизительное, потому что карточки иногда обгоняют друг друга.',
                   'Cards move through the board in turn, so the {n}th card to finish is roughly the {n}th card started. The top of the work bands reached height {n} on day {from}, the top of Done on day {d}. About {ct} passed between the start and the finish: that is the average cycle time, roughly, because cards sometimes overtake each other.',
                 ),
                 { n: r.done, from: num(r.cycleFrom!), d: r.day, ct: days(r.cycle) },
@@ -552,8 +552,8 @@ function mountInner(root: HTMLElement, props: unknown, ctx: WidgetCtx, snap: Sna
         }),
       );
       const reason = tighter
-        ? bi('Когда карточек в работе меньше, каждый доводит начатое до конца, а не делит день между несколькими задачами, и карточки меньше ждут в очередях: полосы сужаются.', 'With fewer cards in progress, people finish what they started instead of splitting the day between several tasks, and cards wait less in queues: the bands get thinner.')
-        : bi('Когда карточек в работе больше, люди делят день между ними, каждая карточка движется медленнее и дольше ждёт: полосы расширяются.', 'With more cards in progress, people split the day between them, each card moves slower and waits longer: the bands get wider.');
+        ? bi('Когда карточек в работе меньше, каждый доводит начатое до конца, а не делит день между несколькими задачами, и карточки меньше ждут в очередях. Поэтому полосы сужаются.', 'With fewer cards in progress, people finish what they started instead of splitting the day between several tasks, and cards wait less in queues: the bands get thinner.')
+        : bi('Когда карточек в работе больше, люди делят день между ними, и каждая карточка движется медленнее и дольше ждёт. Поэтому полосы расширяются.', 'With more cards in progress, people split the day between them, each card moves slower and waits longer: the bands get wider.');
       return `${head} ${t(reason)}`;
     };
   }
@@ -569,8 +569,8 @@ function mountInner(root: HTMLElement, props: unknown, ctx: WidgetCtx, snap: Sna
     const flat = f ? t(fmt(bi('Верх «Готово» стоит на {n} с {a}-го дня: до покупателей ничего не доходит.', 'The top of Done stays at {n} from day {a}: nothing reaches the customers.'), { n: e.done[f[0] - 1], a: f[0] })) : '';
     const cause =
       w.stage === 'test'
-        ? bi('Сбой: тестировщик заболел с 8-го дня до конца. Лимита у проверки нет, разработчики передают туда всё, что закончили, а проверять некому.', 'The failure: the tester is ill from day 8 to the end. Testing has no limit, so developers hand over everything they finish, and nobody checks it.')
-        : bi('Сбой: тестировщик заболел с 8-го дня до конца. Проверка заполнена до лимита, поэтому очередь встаёт раньше, а работа копится перед командой.', 'The failure: the tester is ill from day 8 to the end. Testing is full up to its limit, so the queue stops earlier and work piles up in front of the team.');
+        ? bi('Сбой: тестировщик заболел с 8-го дня до конца. Лимита у проверки нет, поэтому разработчики передают туда всё, что закончили, а проверять некому.', 'The failure: the tester is ill from day 8 to the end. Testing has no limit, so developers hand over everything they finish, and nobody checks it.')
+        : bi('Сбой: тестировщик заболел с 8-го дня до конца. Проверка заполнилась до лимита, поэтому очередь встаёт раньше, и работа копится в начале доски.', 'The failure: the tester is ill from day 8 to the end. Testing is full up to its limit, so the queue stops earlier and work piles up in front of the team.');
     void a;
     void b;
     return `${t(cause)} ${sign} ${flat}`.trim();
@@ -639,7 +639,7 @@ function mountInner(root: HTMLElement, props: unknown, ctx: WidgetCtx, snap: Sna
       'div.cm-knobs',
       {},
       h('div.knob', { 'data-kind': 'choice' }, h('div.knob-head', {}, h('span.knob-label', {}, t(bi('Лимит WIP на колонку', 'WIP limit per column')))), modeGroup, limitsEl),
-      h('div.cm-break', {}, h('h4', {}, icon('bolt'), ' ', t(bi('Сломайте', 'Break it'))), h('label.break-toggle', {}, illInput, h('span.switch-track', { 'aria-hidden': 'true' }), h('span', {}, t(bi('Тестировщик заболел с 8-го дня', 'The tester is ill from day 8'))))),
+      h('div.cm-break', {}, h('h4', {}, icon('bolt'), ' ', t(bi('Сломать', 'Break it'))), h('label.break-toggle', {}, illInput, h('span.switch-track', { 'aria-hidden': 'true' }), h('span', {}, t(bi('Тестировщик заболел с 8-го дня', 'The tester is ill from day 8'))))),
     ),
     deltaEl,
     cardEl,
