@@ -7,14 +7,12 @@
 // the tab's control plane as a new node. kuberoot-node routes the pod
 // subnets between the nodes.
 //
-// The emulator start mirrors the boot path of startNodeEngine; it is kept
-// apart so that the first node's engine stays as it is.
+// Its harts start as the first node's do (harts.ts).
 
 import type { HTTPDisk } from '../rv64/block';
 import type { Encoding } from '../rv64/objects';
-import { sharedTable, atomicModule, HartMailboxes, granuleTableBytes } from '../rv64/smp';
-import { createSharedCompiler } from '../rv64/shared-compiler';
-import { hartBudget, jitCeilingBytes, MiB } from '../rv64/host-memory';
+import { MiB } from '../rv64/host-memory';
+import { fetchBootFiles, startHarts } from './harts';
 import { ipToNum } from '../labhost/wire';
 import type { NodeEngine } from './node-engine';
 
@@ -44,7 +42,7 @@ export function nodeIdentity(n: number) {
 export async function startExtraNode(engine: NodeEngine, n: number, o: { memoryMb?: number; harts?: number; onMark?(name: string, ms: number): void; onError?(text: string): void } = {}): Promise<ExtraNode> {
   const { name, ip, mac } = nodeIdentity(n);
   const harts = o.harts ?? 2;
-  const bytes = (o.memoryMb ?? 1024) * MiB, pages = bytes / 65536 + 1;
+  const bytes = (o.memoryMb ?? 1024) * MiB;
   const t0 = performance.now();
   const marks: Record<string, number> = {};
   const mark = (m: string) => { if (!(m in marks)) { marks[m] = Math.round(performance.now() - t0); o.onMark?.(m, marks[m]); } };
@@ -71,50 +69,29 @@ export async function startExtraNode(engine: NodeEngine, n: number, o: { memoryM
   const disk = { url: media.chunks ? new URL(media.url, mediaUrl).href : media.url, bytes: media.bytes, version: media.version };
   const httpDisk: HTTPDisk = { ...(media.chunks ? { ...disk, chunks: media.chunks, encoding: media.encoding } : disk), overlay: [{ offset: media.join.offset, data: join }] };
 
-  const [kernel, initrd] = await Promise.all(['/rv64/slim-vmlinuz.efi', '/rv64/slim-initrd.cpio'].map((u) => fetch(u).then((r) => r.arrayBuffer()).then((b) => new Uint8Array(b))));
-  const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
-  const module = atomicModule(pages), mail = new HartMailboxes(harts).words.buffer as SharedArrayBuffer;
-  const control = new SharedArrayBuffer(harts * 64), ctl = new Int32Array(control);
-  for (let h = 0; h < harts; h++) ctl[h * 16] = 1;
-  const generations = sharedTable(bytes / 4096 * 4);
-  const granules = sharedTable(granuleTableBytes(memory.buffer.byteLength));
-  const snap = new SharedArrayBuffer((2 + 2 * harts) * 4);
-  const ceiling = jitCeilingBytes(null, import.meta.env.VITE_RV64_JIT_BUDGET_MB);
-  const hostBudget = Math.min(ceiling, hartBudget(memory.buffer.byteLength + generations.buffer.byteLength + granules.buffer.byteLength, Array(harts).fill(128 * MiB)));
-  const compiler = createSharedCompiler(harts * hostBudget, harts, harts);
-  const workers: Worker[] = [];
-  const port = `kube-wasm-node-${n}`;
-  services.network.addPort(port, { mode: 'access' }, (frame) => workers[0]?.postMessage({ frame }));
+  const [kernel, initrd] = await fetchBootFiles();
   const decoder = new TextDecoder();
   let log = '';
   // Power off: the harts stop at the snapshot barrier (epoch e) until resumed.
-  const sv = new Int32Array(snap);
   const held = new Set<number>();
   let heldAll: (() => void) | undefined, epoch = 0, on = true;
   const macBytes = new Uint8Array(mac.split(':').map((x) => parseInt(x, 16)));
-  for (let hart = 0; hart < harts; hart++) {
-    const w = new Worker(new URL('../rv64/smp-cpu.worker.ts', import.meta.url), { type: 'module' });
-    workers.push(w);
-    w.onerror = (e) => o.onError?.(`${name} hart ${hart} worker error: ${e.message}`);
-    w.onmessage = ({ data }) => {
-      if (data.type === 'net') services.network.receive(port, data.frame);
-      else if (data.type === 'snapshot') { held.add(data.hart); if (held.size === harts) heldAll?.(); }
+  const { workers, snap } = startHarts({
+    harts, bytes, services, port: `kube-wasm-node-${n}`, httpDisk, epoch: performance.timeOrigin + performance.now(),
+    boot: { kernel, initrd, mac: macBytes },
+    onError: (text) => o.onError?.(`${name} ${text}`),
+    onMessage: (data, hart) => {
+      if (data.type === 'snapshot') { held.add(data.hart as number); if (held.size === harts) heldAll?.(); }
       else if (data.type === 'error') o.onError?.(`${name} hart ${hart}: ${data.error}`);
       else if (data.type === 'console') {
-        const text = decoder.decode(data.bytes).replace(/\r/g, '');
+        const text = decoder.decode(data.bytes as Uint8Array).replace(/\r/g, '');
         log = (log + text).slice(-32768);
         if (text.includes('RV64_KUBEWASM_JOIN')) mark('membership read');
         if (text.includes('RV64_KUBEWASM_IMAGES')) mark('images loaded');
       }
-    };
-    const compilerPort = compiler.connect(hart);
-    w.postMessage({
-      snap, compilerPort, hostBudget, hart, harts, bytes, memory, module, mail, control, generations, granules, epoch: performance.timeOrigin + performance.now(), httpDisk,
-      guestProfile: 0, guestProfileDeferred: false, guestProfileTaskCommOffset: 0, mac: hart === 0 ? macBytes : undefined,
-      kernel: hart ? undefined : kernel, initrd: hart ? undefined : initrd,
-      cmdline: 'earlycon=sbi console=hvc0 nokaslr initcall_blacklist=jent_mod_init kuberoot.root=PARTLABEL=KUBEROOT-MEDIA:/kuberoot/rootfs.squashfs kuberoot.verbose kuberoot.profile=emulator rv64.epoch=' + Math.floor(Date.now() / 1000),
-    }, hart === 0 ? [compilerPort, kernel.buffer, initrd.buffer] : [compilerPort]);
-  }
+    },
+  });
+  const sv = new Int32Array(snap);
   mark('emulator started');
   return {
     name, ip, bytes, marks, console: () => log, stop: () => { for (const w of workers) w.terminate(); },

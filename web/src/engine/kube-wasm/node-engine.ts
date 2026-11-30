@@ -11,9 +11,8 @@ import { loadKubeWasm, type Loaded } from './loader';
 import { createRV64Network } from '../rv64/network';
 import { fetchSource } from '../labhost/mirror';
 import type { RegistryEvent } from '../labhost/registry';
-import { sharedTable, atomicModule, HartMailboxes, granuleTableBytes } from '../rv64/smp';
-import { createSharedCompiler } from '../rv64/shared-compiler';
-import { hartBudget, jitCeilingBytes, MiB } from '../rv64/host-memory';
+import { MiB } from '../rv64/host-memory';
+import { fetchBootFiles, startHarts } from './harts';
 import type { TcpConn } from '../labhost/tcp';
 import { checkpointStore, readObject, restoreRam, validateCheckpoint, type SMPCheckpoint } from '../rv64/smp-checkpoint';
 import { isEncoding, type Encoding } from '../rv64/objects';
@@ -226,53 +225,32 @@ export async function startNodeEngine(o: NodeEngineOptions): Promise<NodeEngine>
   // The emulator, as in rv64/smp-kuberoot.ts, without checkpoints or profiling.
   // A restored node never boots: no kernel or initrd. A booting one hands
   // them to hart 0 (transferred, not copied).
-  const [kernel, initrd] = restoreBase ? [undefined, undefined] : await Promise.all(['/rv64/slim-vmlinuz.efi', '/rv64/slim-initrd.cpio']
-    .map((u) => fetch(u).then((r) => r.arrayBuffer()).then((b) => new Uint8Array(b))));
+  const bootFiles = restoreBase ? undefined : await fetchBootFiles();
   const restored = await guest;
   pool?.dispose();
-  const memory = restored?.memory ?? new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
-  const module = atomicModule(pages), mail = new HartMailboxes(harts).words.buffer as SharedArrayBuffer;
-  const control = new SharedArrayBuffer(harts * 64), ctl = new Int32Array(control);
-  const generations = sharedTable(bytes / 4096 * 4);
-  const granules = sharedTable(granuleTableBytes(memory.buffer.byteLength));
-  const snap = new SharedArrayBuffer((2 + 2 * harts) * 4);
   const wasmSha256 = restored?.wasmSha256 ?? await coreSha256();
   let checkpoint: SMPCheckpoint | undefined;
-  const initialBlobs: Uint8Array[] = [];
-  let initialDevice: Uint8Array | undefined;
   let epoch = performance.timeOrigin + performance.now();
   if (restored) {
     checkpoint = restored.checkpoint;
-    new Uint8Array(control).set(restored.control);
-    new Uint8Array(mail).set(restored.mail);
-    initialBlobs.push(...restored.cpus);
-    initialDevice = restored.device;
     // continuous (default) resumes the guest clock where it stopped, so
     // containerd and the kubelet see no jump; the node lifecycle controller
     // times node heartbeats with its own clock. elapsed moves the guest
     // clock forward by the time the checkpoint lay unused.
     epoch = -restoreTimeOffset(checkpoint.ticks, checkpoint.capturedAt, o.clock ?? 'continuous', Date.now(), performance.timeOrigin + performance.now()) / 10000;
-  } else {
-    for (let h = 0; h < harts; h++) ctl[h * 16] = 1;
   }
-  const ceiling = jitCeilingBytes(o.jitBudgetMb ?? null, import.meta.env.VITE_RV64_JIT_BUDGET_MB);
-  const hostBudget = Math.min(ceiling, hartBudget(memory.buffer.byteLength + generations.buffer.byteLength + granules.buffer.byteLength, Array(harts).fill(128 * MiB)));
-  // One code cache for all harts (blocks are shared between them, least
-  // recently used ones evicted).
-  const compiler = createSharedCompiler(harts * hostBudget, harts, o.compilePool ?? harts);
-  const workers: Worker[] = [];
-  services.network.addPort('kube-wasm-node', { mode: 'access' }, (frame) => workers[0]?.postMessage({ frame }));
   const snapshots = new Map<number, HartSnapshot>();
   let captured: (() => void) | undefined;
   const decoder = new TextDecoder();
   const emu: Record<number, { retired: number; jit: number; host: number; ticks: number } & EmuMetrics> = {};
-  for (let hart = 0; hart < harts; hart++) {
-    const w = new Worker(new URL('../rv64/smp-cpu.worker.ts', import.meta.url), { type: 'module' });
-    workers.push(w);
-    w.onerror = (e) => o.onError?.(`hart ${hart} worker error: ${e.message}`);
-    w.onmessage = ({ data }) => {
-      if (data.type === 'net') services.network.receive('kube-wasm-node', data.frame);
-      else if (data.type === 'metrics') {
+  const { workers, memory, control, mail, snap, sendConsole } = startHarts({
+    harts, bytes, services, port: 'kube-wasm-node', httpDisk, epoch,
+    memory: restored?.memory,
+    restore: restored ? { control: restored.control, mail: restored.mail, cpus: restored.cpus, device: restored.device } : undefined,
+    boot: bootFiles ? { kernel: bootFiles[0], initrd: bootFiles[1] } : undefined,
+    jitBudgetMb: o.jitBudgetMb, compilePool: o.compilePool, onError: o.onError,
+    onMessage: (data, hart) => {
+      if (data.type === 'metrics') {
         // Emulator speed per hart: millions of guest instructions per host
         // second, the share run by compiled blocks, and guest vs host time.
         const prev = emu[data.hart];
@@ -284,30 +262,21 @@ export async function startNodeEngine(o: NodeEngineOptions): Promise<NodeEngine>
         } else emu[data.hart] = now;
       }
       else if (data.type === 'snapshot') {
-        snapshots.set(data.hart, data);
+        snapshots.set(data.hart, data as unknown as HartSnapshot);
         if (snapshots.size === harts) captured?.();
       }
       else if (data.type === 'error') o.onError?.(`hart ${hart}: ${data.error}`);
       else if (data.type === 'console') {
-        const text = decoder.decode(data.bytes).replace(/\r/g, '');
+        const text = decoder.decode(data.bytes as Uint8Array).replace(/\r/g, '');
         if (text.includes('RV64_KUBEWASM_JOIN')) mark('membership read');
         if (text.includes('RV64_KUBEWASM_IMAGE busybox.tar')) mark('busybox image loaded');
         if (text.includes('RV64_KUBEWASM_IMAGE_FAILED')) mark('image import failed');
         if (text.includes('RV64_KUBEWASM_IMAGES')) mark('images loaded');
         o.onConsole?.(text);
       }
-    };
-    const compilerPort = compiler.connect(hart);
-    w.postMessage({
-      initialRestore: checkpoint ? { blob: initialBlobs[hart], deviceBlob: hart === 0 ? initialDevice : undefined } : undefined,
-      snap, compilerPort, hostBudget, hart, harts, bytes, memory, module, mail, control, generations, granules, epoch, httpDisk,
-      guestProfile: 0, guestProfileDeferred: false, guestProfileTaskCommOffset: 0,
-      kernel: hart ? undefined : kernel, initrd: hart ? undefined : initrd,
-      cmdline: 'earlycon=sbi console=hvc0 nokaslr initcall_blacklist=jent_mod_init kuberoot.root=PARTLABEL=KUBEROOT-MEDIA:/kuberoot/rootfs.squashfs kuberoot.verbose kuberoot.profile=emulator rv64.epoch=' + Math.floor(Date.now() / 1000),
-    }, hart === 0 && kernel && initrd ? [compilerPort, kernel.buffer, initrd.buffer] : [compilerPort]);
-  }
+    },
+  });
   mark('emulator started');
-  const sendConsole = (text: string) => workers[0]?.postMessage({ input: new TextEncoder().encode(text) });
   if (checkpoint) {
     // Checkpoints taken before the zero file was removed keep it in /run, a
     // tmpfs: up to half of the guest's RAM. Free it; its pages are zero.
