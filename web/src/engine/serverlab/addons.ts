@@ -1,7 +1,7 @@
 // What the cluster on the company's server adds to a kuberoot node so that
 // the Kubernetes lessons find there what the simulator's cluster has
-// (kube-lite/addons.ts): a NetworkPolicy agent, since kuberoot's own pod
-// network does not enforce policies, and the CSI hostpath driver with its
+// (kube-lite/addons.ts): a NetworkPolicy agent (lab-netpol), since
+// kuberoot's own pod network does not enforce policies, and the CSI hostpath driver with its
 // StorageClass csi-hostpath-sc. kuberoot brings CoreDNS, metrics-server and
 // the local-path provisioner itself; local-path stops being the default
 // class, as a cluster of the lessons has no default class but csi-hostpath-sc.
@@ -11,64 +11,60 @@
 // pinned; tools/server-lab/images/build.sh carries the same tags in the
 // node's archive (ADDON_IMAGES) for a lab without internet.
 
-export const NETPOL_IMAGE = 'registry.k8s.io/networking/kube-network-policies:v1.1.3';
+/**
+ * The NetworkPolicy agent (tools/server-lab/netpol): kuberoot's kernel has
+ * nftables but no NFQUEUE, which the usual agents (kube-network-policies)
+ * need, so policies become plain nftables filter rules.
+ */
+export const NETPOL_IMAGE = 'ghcr.io/damn-academy/lab-netpol:0.4.0';
 export const CSI_IMAGES = {
   plugin: 'registry.k8s.io/sig-storage/hostpathplugin:v1.19.0',
   provisioner: 'registry.k8s.io/sig-storage/csi-provisioner:v6.4.1',
   registrar: 'registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.18.1',
 };
 
-/** kube-network-policies (sigs.k8s.io), as its install.yaml has it. */
+/** lab-netpol on every node, reading pods, namespaces and policies. */
 const NETPOL = `apiVersion: v1
 kind: ServiceAccount
-metadata: {name: kube-network-policies, namespace: kube-system}
+metadata: {name: lab-netpol, namespace: kube-system}
 ---
 kind: ClusterRole
 apiVersion: rbac.authorization.k8s.io/v1
-metadata: {name: kube-network-policies}
+metadata: {name: lab-netpol}
 rules:
 - apiGroups: [""]
   resources: [pods, namespaces]
-  verbs: [list, watch]
+  verbs: [list]
 - apiGroups: [networking.k8s.io]
   resources: [networkpolicies]
-  verbs: [list, watch]
+  verbs: [list]
 ---
 kind: ClusterRoleBinding
 apiVersion: rbac.authorization.k8s.io/v1
-metadata: {name: kube-network-policies}
-roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: kube-network-policies}
-subjects: [{kind: ServiceAccount, name: kube-network-policies, namespace: kube-system}]
+metadata: {name: lab-netpol}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: lab-netpol}
+subjects: [{kind: ServiceAccount, name: lab-netpol, namespace: kube-system}]
 ---
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
-  name: kube-network-policies
+  name: lab-netpol
   namespace: kube-system
-  labels: {app: kube-network-policies, k8s-app: kube-network-policies, tier: node}
+  labels: {app: lab-netpol, tier: node}
 spec:
-  selector: {matchLabels: {app: kube-network-policies}}
+  selector: {matchLabels: {app: lab-netpol}}
   template:
     metadata:
-      labels: {app: kube-network-policies, k8s-app: kube-network-policies, tier: node}
+      labels: {app: lab-netpol, tier: node}
     spec:
       hostNetwork: true
-      nodeSelector: {kubernetes.io/os: linux}
-      tolerations: [{operator: Exists, effect: NoSchedule}]
-      serviceAccountName: kube-network-policies
+      tolerations: [{operator: Exists}]
+      serviceAccountName: lab-netpol
       containers:
-      - name: kube-network-policies
+      - name: lab-netpol
         image: ${NETPOL_IMAGE}
-        args: [/bin/netpol, --hostname-override=$(MY_NODE_NAME), --v=2, --nfqueue-id=98]
-        env: [{name: MY_NODE_NAME, valueFrom: {fieldRef: {fieldPath: spec.nodeName}}}]
-        resources: {requests: {cpu: 50m, memory: 50Mi}}
+        resources: {requests: {cpu: 20m, memory: 20Mi}}
         securityContext: {privileged: true, capabilities: {add: [NET_ADMIN]}}
-        volumeMounts:
-        - {name: nri-plugin, mountPath: /var/run/nri}
-        - {name: netns, mountPath: /var/run/netns, mountPropagation: HostToContainer}
-      volumes:
-      - {name: nri-plugin, hostPath: {path: /var/run/nri}}
-      - {name: netns, hostPath: {path: /var/run/netns}}
 `;
 
 /**

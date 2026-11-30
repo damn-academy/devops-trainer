@@ -7,6 +7,8 @@
 #   lab-node       a lab machine: Alpine, OpenRC as PID 1 and the lesson
 #                  packages of web/scripts/build-lab-image.mjs (NODE_WORLD),
 #                  so a machine starts in seconds and needs no Alpine mirror
+#   lab-netpol     the NetworkPolicy agent of the server's kuberoot clusters
+#                  (tools/server-lab/netpol): Alpine with nft and the agent
 #   kuberoot-host  the kr-1 pod: QEMU, UEFI firmware, dtlab, a kuberoot
 #                  release, kubectl in dtlab's cache and an image archive
 #                  (mirror-pack) that dtlab's agent serves as the node's
@@ -18,7 +20,7 @@
 # in for the target's, and the target's busybox is put back afterwards.
 #
 # Needs apk, busybox-static, curl, jq, tar, go and crane logged in to $REG.
-# Usage: tools/server-lab/images/build.sh [server-lab|server-lab-agent|alpine-disk|lab-node|kuberoot-host ...]
+# Usage: tools/server-lab/images/build.sh [server-lab|server-lab-agent|alpine-disk|lab-node|lab-netpol|kuberoot-host ...]
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 src=$(cd "$here/.." && pwd)
@@ -36,10 +38,10 @@ KUBEROOT=${KUBEROOT:-0.2.0}
 KUBEPKG=${KUBEPKG:-}
 # The images of the cluster add-ons the Kubernetes lessons install on the
 # company's server (web/src/engine/serverlab/addons.ts): the CSI hostpath
-# driver and the NetworkPolicy agent.
+# driver and the NetworkPolicy agent (target lab-netpol below).
 ADDON_IMAGES=${ADDON_IMAGES:-"registry.k8s.io/sig-storage/hostpathplugin:v1.19.0
 registry.k8s.io/sig-storage/csi-provisioner:v6.4.1 registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.18.1
-registry.k8s.io/networking/kube-network-policies:v1.1.3"}
+ghcr.io/damn-academy/lab-netpol:0.4.0"}
 # Docker Hub's images are copied from this mirror of it (Docker Hub limits
 # anonymous pulls); they keep their docker.io names in the archive.
 HUB=${HUB:-mirror.gcr.io}
@@ -365,6 +367,19 @@ lab_node() {
 	index lab-node
 }
 
+# The NetworkPolicy agent the server's kuberoot clusters run as a DaemonSet:
+# kuberoot's kernel has nftables but no NFQUEUE, which the usual agents need.
+lab_netpol() {
+	for arch in $ARCHES; do
+		r="$OUT/lab-netpol-$arch"
+		rootfs "$arch" "$r" nftables
+		(cd "$src" && CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags="-s -w" -o "$r/usr/local/bin/lab-netpol" ./netpol)
+		layer "$r" "$r.tar"
+		push lab-netpol "$arch" "$r.tar" /usr/local/bin/lab-netpol
+	done
+	index lab-netpol
+}
+
 # kubepkg_bundle: the packages of the release's distribution in a kubepkg
 # bundle, made with the kubepkg the release pins, and that kubepkg and
 # mirror-pack for this host.
@@ -409,7 +424,7 @@ kuberoot_host() {
 		# images above, for this architecture only (kr-init links it to
 		# <root>/mirror, where dtlab serves it).
 		# shellcheck disable=SC2086
-		"$OUT/bin/mirror-pack" -o "$r/opt/dtlab-mirror" -platform "linux/$arch" -kubepkg "$OUT/bin/kubepkg" \
+		"$OUT/bin/mirror-pack" ${INSECURE:+-insecure} -o "$r/opt/dtlab-mirror" -platform "linux/$arch" -kubepkg "$OUT/bin/kubepkg" \
 			-bundle "$OUT/edge-packages.tar" -public-key "$OUT/kubepkg-recipes.pub" $ARCHIVE_IMAGES
 		# The lessons' chart repositories, served over HTTPS as their own hosts in
 		# a space without internet (server-lab-agent --charts).
@@ -432,6 +447,7 @@ for t in $targets; do
 	alpine-disk) alpine_disk ;;
 	installer-disk) installer_disk ;;
 	lab-node) lab_node ;;
+	lab-netpol) lab_netpol ;;
 	kuberoot-host) kuberoot_host ;;
 	*) echo "unknown image $t" >&2; exit 2 ;;
 	esac

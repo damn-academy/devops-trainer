@@ -44,6 +44,7 @@ func main() {
 	bundle := flag.String("bundle", "", "kubepkg bundle to import")
 	key := flag.String("public-key", "", "key the bundle's repositories are signed with")
 	kubepkg := flag.String("kubepkg", "kubepkg", "kubepkg CLI")
+	insecure := flag.Bool("insecure", false, "read the images named on the command line over plain HTTP too (a test registry)")
 	flag.Parse()
 	if *out == "" {
 		log.Fatal("-o is required")
@@ -87,7 +88,11 @@ func main() {
 	}
 	for _, r := range flag.Args() {
 		dst, from := splitAlias(r)
-		src, err := name.ParseReference(from)
+		var opts []name.Option
+		if *insecure {
+			opts = append(opts, name.Insecure)
+		}
+		src, err := name.ParseReference(from, opts...)
 		if err != nil {
 			log.Fatal(err)
 		}
