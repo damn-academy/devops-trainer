@@ -1,6 +1,7 @@
-// The key trainer on the page (lazy chunk: CodeMirror and the Vim layer load
+// The Vim and Emacs shortcut trainer on the page (lazy chunk: CodeMirror and the Vim layer load
 // only when a trainer mounts). One trainer shows a set of drills of one
-// engine, one at a time; it is always labelled as a key trainer, never as
+// engine, one at a time; it is always labelled as a trainer (naming.ts: the
+// shortcut trainer at a keyboard, the command walkthrough on touch), never as
 // Vim or Emacs, and says that the real editor is in the lesson's terminal.
 //
 // Phones: the on-screen keyboard has no Esc, Ctrl or Meta, so a key bar sits
@@ -20,6 +21,7 @@ import { chordFromEvent } from './emacs';
 import { parseKeys } from './keys';
 import { createSession, type Session } from './session';
 import type { Drill, DrillEngine, DrillStart } from './types';
+import { drillName, onTouchInput, touchOnly, TOUCH_HABIT } from './naming';
 
 export interface DrillProps {
   /** One drill by id. */
@@ -31,13 +33,18 @@ export interface DrillProps {
   /** A course's own drills, inline (of one engine); they need not be in the sample catalog. */
   items?: Drill[];
   intro?: Bi;
+  /** Say on a touch device that the shortcut habit is built at a keyboard (default true; a page with several trainers says it once). */
+  habitNote?: boolean;
 }
 
+/** The trainer's name for this device and the engine it is not. */
+const label = (engine: DrillEngine) => `${t(drillName())}, ${t(L.notReal[engine])}`;
+
 const L = {
-  label: { 'cm-vim': bi('Тренажёр клавиш, не настоящий Vim', 'Key trainer, not real Vim'), 'cm-emacs': bi('Тренажёр клавиш, не настоящий Emacs', 'Key trainer, not real Emacs') } as Record<DrillEngine, Bi>,
+  notReal: { 'cm-vim': bi('не настоящий Vim', 'not real Vim'), 'cm-emacs': bi('не настоящий Emacs', 'not real Emacs') } as Record<DrillEngine, Bi>,
   real: {
-    'cm-vim': bi('Здесь только упражнения на клавиши. Настоящий Vim — в терминале урока: там работает всё, чего тут нет.', 'Only key drills here. The real Vim is in the lesson’s terminal: everything missing here works there.'),
-    'cm-emacs': bi('Здесь только упражнения на сочетания. Настоящий Emacs — в терминале урока: там работает всё, чего тут нет.', 'Only key drills here. The real Emacs is in the lesson’s terminal: everything missing here works there.'),
+    'cm-vim': bi('Здесь только упражнения на команды. Настоящий Vim — в терминале урока: там работает всё, чего тут нет.', 'Only command drills here. The real Vim is in the lesson’s terminal: everything missing here works there.'),
+    'cm-emacs': bi('Здесь только упражнения на сочетания. Настоящий Emacs — в терминале урока: там работает всё, чего тут нет.', 'Only command drills here. The real Emacs is in the lesson’s terminal: everything missing here works there.'),
   } as Record<DrillEngine, Bi>,
   how: bi('Проверяется результат — текст, курсор, регистры, — а не то, какими клавишами вы к нему пришли.', 'The result is checked — text, cursor, registers — not the keys that got you there.'),
   steal: bi('Если браузер забирает сочетание (Ctrl-W закрывает вкладку), нажмите Ctrl на панели, а потом букву.', 'If the browser takes a shortcut (Ctrl-W closes the tab), tap Ctrl on the bar, then the letter.'),
@@ -181,7 +188,7 @@ export function mountEditorDrill(root: HTMLElement, props: unknown, ctx: WidgetC
     EditorView.updateListener.of((u) => {
       if (u.docChanged || u.selectionSet) queueMicrotask(after);
     }),
-    EditorView.contentAttributes.of({ 'aria-label': t(L.label[engine]), autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }),
+    EditorView.contentAttributes.of({ 'aria-label': label(engine), autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }),
   ]);
 
   session = createSession(engine, drills[0].start, { parent: host, extensions: [hooks], vimStatus: true });
@@ -271,12 +278,20 @@ export function mountEditorDrill(root: HTMLElement, props: unknown, ctx: WidgetC
     engine === 'cm-emacs' ? metaBtn : null,
   );
 
+  const labelEl = h('span.ed-label');
+  const noteEl = h('p.ed-note.small');
+  const name = () => {
+    labelEl.textContent = label(engine);
+    noteEl.textContent = `${t(L.real[engine])} ${t(L.how)}${p.habitNote !== false && touchOnly() ? ` ${t(TOUCH_HABIT)}` : ''}`;
+  };
+  name();
+  const stopTouch = onTouchInput(name);
   root.append(
     h(
       'section.ed',
       { 'data-engine': engine },
-      h('div.ed-head', {}, h('span.ed-label', {}, t(L.label[engine])), h('code.ed-engine', { title: t(L.engineTag) }, engine)),
-      h('p.ed-note.small', {}, t(L.real[engine]), ' ', t(L.how)),
+      h('div.ed-head', {}, labelEl, h('code.ed-engine', { title: t(L.engineTag) }, engine)),
+      noteEl,
       p.intro ? h('p.small', {}, t(p.intro)) : null,
       counter,
       title,
@@ -294,11 +309,12 @@ export function mountEditorDrill(root: HTMLElement, props: unknown, ctx: WidgetC
 
   return {
     dispose() {
+      stopTouch();
       session.destroy();
     },
     describe() {
       const d = drills[index];
-      return `${t(L.label[engine])}. ${t(d.title)}: ${t(d.task)}`;
+      return `${label(engine)}. ${t(d.title)}: ${t(d.task)}`;
     },
   };
 }
@@ -308,18 +324,25 @@ export function mountDrillsPage(root: HTMLElement, _props: unknown, ctx: WidgetC
   clear(root);
   const vimEl = h('div');
   const emacsEl = h('div');
-  root.append(
-    h('h1', {}, t(bi('Тренажёр клавиш: образцы упражнений', 'Key trainer: sample drills'))),
-    h('p.muted', {}, t(bi(`Образцы для курсов Vim и Emacs: ${DRILLS.length} упражнений. Работает и на телефоне.`, `Samples for the Vim and Emacs courses: ${DRILLS.length} drills. Works on a phone too.`))),
-    h('h2', {}, 'Vim'),
-    vimEl,
-    h('h2', {}, 'Emacs'),
-    emacsEl,
-  );
+  const title = h('h1');
+  const lede = h('p.muted');
+  const name = () => {
+    const touch = touchOnly();
+    title.textContent = `${t(drillName(touch))}: ${t(bi('образцы упражнений', 'sample drills'))}`;
+    lede.textContent = t(
+      touch
+        ? bi(`Здесь видно, что делает каждая команда Vim и Emacs, а изменение текста сверяется с ожидаемым результатом. Это образцы для курсов Vim и Emacs, всего ${DRILLS.length} упражнений.`, `Here you see what each Vim and Emacs command does, and the change of the text is checked against the expected result. These are samples for the Vim and Emacs courses, ${DRILLS.length} drills in all.`)
+        : bi(`Здесь вы набираете команды редакторов настоящими нажатиями клавиш и вырабатываете привычку к сочетаниям, а изменение текста сверяется с ожидаемым результатом. Это образцы для курсов Vim и Emacs, всего ${DRILLS.length} упражнений.`, `Here you type the editors' commands with real key presses and build the shortcut habit, and the change of the text is checked against the expected result. These are samples for the Vim and Emacs courses, ${DRILLS.length} drills in all.`),
+    );
+  };
+  name();
+  const stopTouch = onTouchInput(name);
+  root.append(title, lede, h('h2', {}, 'Vim'), vimEl, h('h2', {}, 'Emacs'), emacsEl);
   const a = mountEditorDrill(vimEl, { set: 'vim' }, ctx);
-  const b = mountEditorDrill(emacsEl, { set: 'emacs' }, ctx);
+  const b = mountEditorDrill(emacsEl, { set: 'emacs', habitNote: false }, ctx);
   return {
     dispose() {
+      stopTouch();
       a.dispose();
       b.dispose();
     },

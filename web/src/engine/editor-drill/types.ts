@@ -1,4 +1,4 @@
-// The shapes of the editor key trainer (Vim course §6.2 item 7, Emacs
+// The shapes of the editor shortcut trainer (Vim course §6.2 item 7, Emacs
 // course §6.2 item 14). Pure data: no CodeMirror here, so the drill catalog
 // and the checks load in Node and in the route manifest without the editor.
 

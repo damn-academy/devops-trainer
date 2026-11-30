@@ -64,6 +64,7 @@ function topBar(current: Route): HTMLElement {
       {},
       nav({ name: 'professions' }, t(bi('Профессии', 'Professions')), 'map', ['profession', 'block', 'placement', 'exam']),
       nav({ name: 'courses' }, t(bi('Курсы', 'Courses')), 'doc', ['course']),
+      nav({ name: 'sandbox' }, t(bi('Песочница', 'Sandbox')), 'cube'),
       nav({ name: 'review' }, t(UI.review), 'repeat'),
       nav({ name: 'about' }, t(bi('Справка', 'Help')), 'book'),
       nav({ name: 'settings' }, t(UI.settings), 'gear', ['transfer']),

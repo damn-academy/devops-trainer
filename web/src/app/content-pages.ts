@@ -18,6 +18,7 @@ import { coursesPage, professionsPage } from './courses-page';
 import { coursePage } from './course-page';
 import { professionPage } from './home';
 import { settingsPage } from './settings';
+import { sandboxEmulatorPage, sandboxPage } from './sandbox/page';
 
 export { closeDoc } from '../engine/docs/viewer';
 
@@ -53,6 +54,8 @@ export function renderPage(r: Exclude<Route, { name: 'home' }>): Page {
       return labPage(r.id);
     case 'local-lab':
       return localLabPage();
+    case 'sandbox':
+      return r.id ? sandboxEmulatorPage(r.id) : sandboxPage();
     case 'about':
       return aboutPage(r.page);
     case 'notfound':

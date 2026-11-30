@@ -11,6 +11,7 @@
 //   #/review               the review queue
 //   #/course/<id>          a hidden pilot course on its own page
 //   #/lab/<id>             a standalone lab page (widget `lab:<id>`, e.g. the multi-machine lab)
+//   #/sandbox              every emulator on its own (optionally #/sandbox/<id>: one emulator)
 //   #/local-lab            how to install the local lab dtlab on your own computer
 //   #/about                the «Справка» section (optionally #/about/<page>: use, how, deploy, contribute, projects)
 
@@ -31,6 +32,7 @@ export type Route =
   | { name: 'course'; id: string }
   | { name: 'lab'; id: string }
   | { name: 'local-lab' }
+  | { name: 'sandbox'; id?: string }
   | { name: 'about'; page?: string }
   | { name: 'notfound'; path: string };
 
@@ -60,6 +62,10 @@ export function parseRoute(hash: string): Route {
     case 'exam':
     case 'lab':
       if (id && parts.length === 2) return { name: head, id };
+      break;
+    case 'sandbox':
+      if (parts.length === 1) return { name: 'sandbox' };
+      if (id && parts.length === 2) return { name: 'sandbox', id };
       break;
     case 'about':
       if (parts.length === 1) return { name: 'about' };
@@ -118,6 +124,8 @@ export function href(r: Route): string {
       return `#/lab/${e(r.id)}`;
     case 'local-lab':
       return '#/local-lab';
+    case 'sandbox':
+      return r.id ? `#/sandbox/${e(r.id)}` : '#/sandbox';
     case 'about':
       return r.page ? `#/about/${e(r.page)}` : '#/about';
     case 'notfound':
