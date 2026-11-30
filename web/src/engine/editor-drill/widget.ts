@@ -1,6 +1,6 @@
-// The key trainer on the page (lazy chunk: CodeMirror and the Vim layer load
+// The Vim and Emacs command trainer on the page (lazy chunk: CodeMirror and the Vim layer load
 // only when a trainer mounts). One trainer shows a set of drills of one
-// engine, one at a time; it is always labelled as a key trainer, never as
+// engine, one at a time; it is always labelled as a command trainer, never as
 // Vim or Emacs, and says that the real editor is in the lesson's terminal.
 //
 // Phones: the on-screen keyboard has no Esc, Ctrl or Meta, so a key bar sits
@@ -34,10 +34,10 @@ export interface DrillProps {
 }
 
 const L = {
-  label: { 'cm-vim': bi('Тренажёр клавиш, не настоящий Vim', 'Key trainer, not real Vim'), 'cm-emacs': bi('Тренажёр клавиш, не настоящий Emacs', 'Key trainer, not real Emacs') } as Record<DrillEngine, Bi>,
+  label: { 'cm-vim': bi('Тренажёр команд Vim и Emacs, не настоящий Vim', 'Vim and Emacs command trainer, not real Vim'), 'cm-emacs': bi('Тренажёр команд Vim и Emacs, не настоящий Emacs', 'Vim and Emacs command trainer, not real Emacs') } as Record<DrillEngine, Bi>,
   real: {
-    'cm-vim': bi('Здесь только упражнения на клавиши. Настоящий Vim — в терминале урока: там работает всё, чего тут нет.', 'Only key drills here. The real Vim is in the lesson’s terminal: everything missing here works there.'),
-    'cm-emacs': bi('Здесь только упражнения на сочетания. Настоящий Emacs — в терминале урока: там работает всё, чего тут нет.', 'Only key drills here. The real Emacs is in the lesson’s terminal: everything missing here works there.'),
+    'cm-vim': bi('Здесь только упражнения на команды. Настоящий Vim — в терминале урока: там работает всё, чего тут нет.', 'Only command drills here. The real Vim is in the lesson’s terminal: everything missing here works there.'),
+    'cm-emacs': bi('Здесь только упражнения на сочетания. Настоящий Emacs — в терминале урока: там работает всё, чего тут нет.', 'Only command drills here. The real Emacs is in the lesson’s terminal: everything missing here works there.'),
   } as Record<DrillEngine, Bi>,
   how: bi('Проверяется результат — текст, курсор, регистры, — а не то, какими клавишами вы к нему пришли.', 'The result is checked — text, cursor, registers — not the keys that got you there.'),
   steal: bi('Если браузер забирает сочетание (Ctrl-W закрывает вкладку), нажмите Ctrl на панели, а потом букву.', 'If the browser takes a shortcut (Ctrl-W closes the tab), tap Ctrl on the bar, then the letter.'),
@@ -309,8 +309,8 @@ export function mountDrillsPage(root: HTMLElement, _props: unknown, ctx: WidgetC
   const vimEl = h('div');
   const emacsEl = h('div');
   root.append(
-    h('h1', {}, t(bi('Тренажёр клавиш: образцы упражнений', 'Key trainer: sample drills'))),
-    h('p.muted', {}, t(bi(`Образцы для курсов Vim и Emacs: ${DRILLS.length} упражнений. Работает и на телефоне.`, `Samples for the Vim and Emacs courses: ${DRILLS.length} drills. Works on a phone too.`))),
+    h('h1', {}, t(bi('Тренажёр команд Vim и Emacs: образцы упражнений', 'Vim and Emacs command trainer: sample drills'))),
+    h('p.muted', {}, t(bi(`Здесь отрабатываются команды редакторов на любом устройстве, в том числе на телефоне: особые клавиши вроде Esc, Ctrl и Meta вынесены на экранные кнопки, а изменение текста сверяется с ожидаемым результатом. Это образцы для курсов Vim и Emacs, всего ${DRILLS.length} упражнений.`, `Practise the editors’ commands on any device, a phone included: special keys such as Esc, Ctrl and Meta are on-screen buttons, and the change of the text is checked against the expected result. These are samples for the Vim and Emacs courses, ${DRILLS.length} drills in all.`))),
     h('h2', {}, 'Vim'),
     vimEl,
     h('h2', {}, 'Emacs'),

@@ -1,6 +1,6 @@
 // Module M1 of the Vim and Neovim course, lessons 4–6: counts and the dot
 // command, Visual mode, undo and the undo tree. These run only in the real
-// editors (the key trainer has no undo tree and no `:earlier`), judged by the
+// editors (the command trainer has no undo tree and no `:earlier`), judged by the
 // buffer and, for undo, by the editor's undo history (`undotree()`).
 
 import { bi } from '../../core/i18n';

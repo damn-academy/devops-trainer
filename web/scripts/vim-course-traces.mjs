@@ -1,4 +1,4 @@
-// Replays the key-trainer drills and the "what happens after these keys"
+// Replays the command-trainer drills and the "what happens after these keys"
 // quiz items of the Vim course in the real Vim and Neovim, as typed keys
 // (`-s`), and compares text, cursor and the unnamed register with the
 // reference. Run where the lab-editors editors are installed, or point
