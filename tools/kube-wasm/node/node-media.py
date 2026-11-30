@@ -36,14 +36,16 @@ r22 makes the idle node cheap and the checkpoint small (README, "Round 16"):
 containerd without its per-second CRI stats collector, the kubelet without
 QoS/pod cgroups, eviction thresholds and the 10 s cAdvisor housekeeping, one
 Go P for the kubelet; crun instead of runc and no portmap; no swap, so that a container over its memory limit is
-OOM-killed; only busybox and the added images imported, with every layer
+OOM-killed; only busybox and the added images (every trainer/* tag) imported, with every layer
 blob dropped once unpacked.
 
 Run on the build pod (needs mtools and squashfs-tools; writes only under OUT):
   # crun: the packages of CRUN_APKS from https://dl-cdn.alpinelinux.org/alpine/v3.22/
   mkdir crun && for f in crun-*.apk libcap2-*.apk libseccomp-*.apk yajl-*.apk; do tar xzf $f -C crun; done
-  node-media.py --source r16.img --out /work/kube-wasm/node/r22 \
-    --offline-image trainer-web.tar --crun crun
+  # every trainer/* tag of the site registry (offline-image.py, one archive each:
+  # trainer-web.tar for web:1.0, trainer-web-1.1.tar … trainer-client/hog/job.tar)
+  node-media.py --source r16.img --out /work/kube-wasm/node/r22 --crun crun \
+    $(for f in trainer-*.tar; do echo --offline-image $f; done)
   # r20: GOOS=linux GOARCH=riscv64 CGO_ENABLED=0 go build -ldflags='-s -w' -o loop-direct-io loop-direct-io/main.go
   #      node-media.py --source r16.img --loop-direct-io loop-direct-io --name r20-kubewasm-worker --out ...
 """

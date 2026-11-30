@@ -927,6 +927,13 @@ settings one at a time in the running guest showed who used it:
 The same pod on the restored r22 node: ~13 s for the sandbox, ~4 s for the
 container, ~20 s from RunPodSandbox to Running.
 
+Pulls cost as much again: even with busybox's and the trainer binary's
+layers on the node, pulling `trainer/web:1.1` for the first rollout of
+`access/sa-run` took about a minute. r22 imports every `trainer/*` tag of
+the site registry at boot (eight archives, 39 MB on the medium; they share
+those two layers, so the checkpoint holds only their own few hundred bytes
+each).
+
 **OOM.** The hog of `health/oom` (300 MiB in a 256 MiB limit) never got
 OOMKilled: the kuberoot emulator profile adds a 485 MiB zram swap, and the
 kubelet configures no swap limit for containers when it finds no swap
@@ -1081,7 +1088,7 @@ node (rv64-perf, 3 CPUs), seconds:
 | `redis:8` (24 MB: 8-alpine) | blobs in the guest within a minute; unpacking unfinished after 20 minutes of guest time |
 | `trainer/web:typo` | `ErrImagePull`: `docker.io/trainer/web:typo: not found`, then `ImagePullBackOff` |
 
-So the published node (r21 and r22) imports `trainer/web:1.0` at boot (`--offline-image`,
+So the published node imports `trainer/web:1.0` (r22: every `trainer/*` tag) at boot (`--offline-image`,
 a docker-archive from `tools/trainer-images/offline-image.py`): busybox's
 and the trainer binary's layers are then unpacked in the checkpoint, and every
 trainer image pulls only its own few hundred bytes. The node drops the layer
