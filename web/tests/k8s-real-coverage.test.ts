@@ -8,12 +8,26 @@ import { describe, expect, it } from 'vitest';
 import { registry } from '../src/core/registry';
 import type { Section, Task, TerminalSetup } from '../src/core/types';
 import { k8sTerminals } from '../src/blocks/kubernetes/inventory';
+import { offersReal } from '../src/app/real-engine';
 
 describe('Kubernetes terminals and the real cluster in the tab', () => {
   const terminals = k8sTerminals(registry);
 
   it('finds the terminals', () => {
     expect(terminals.length).toBeGreaterThan(30);
+  });
+
+  it('every task that stays in the simulator says why, in both languages', () => {
+    for (const x of terminals) for (const t of x.tasks) {
+      if (t.real && 'simOnly' in t.real) expect(t.real.simOnly.ru.length > 40 && t.real.simOnly.en.length > 40, `${x.key}/${t.id}`).toBe(true);
+    }
+  });
+
+  it('every terminal with a task for the real cluster offers the engine choice', () => {
+    for (const x of terminals) {
+      const runs = x.tasks.some((t) => !t.real || !('simOnly' in t.real));
+      expect(offersReal(x.tasks, x.setup.ext?.k8s), x.key).toBe(runs);
+    }
   });
 
   if (process.env.INVENTORY) {

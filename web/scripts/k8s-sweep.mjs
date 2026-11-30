@@ -76,11 +76,9 @@ async function awaitState(page, engine, w) {
       if (re.test(last)) return true;
       await page.waitForTimeout(5000);
     } else {
-      await type(page, 'cluster ff 5s');
-      const before = (await termText(page)).length;
-      await type(page, `kubectl ${w.args.map((a) => (/[\s{}()$*'"|]/.test(a) ? `'${a}'` : a)).join(' ')}`);
-      last = (await termText(page)).slice(before);
-      if (re.test(last)) return true;
+      // The simulator's clock: let a minute pass; the checks below retry.
+      await type(page, 'cluster ff 60s');
+      return true;
     }
   }
   log({ await_timeout: w.args.join(' '), last: last.slice(-200) });

@@ -476,7 +476,7 @@ export const CATALOG = {
   'k8s-1.dns/lab': [
     { task: 'resolv', needs: ['dns'], wrong: ['kubectl exec client -- cat /etc/resolv.conf'], do: ['kubectl -n shop exec client -- cat /etc/resolv.conf'], look: 'kubectl -n shop exec client -- cat /etc/resolv.conf' },
     { task: 'other-ns', needs: ['dns'], wrong: ['kubectl -n shop exec client -- curl -s http://api'], do: ['kubectl -n shop exec client -- curl -s http://api.prod'], look: 'kubectl -n shop exec client -- curl -s http://api.prod' },
-    { task: 'nslookup', needs: ['dns', 'sim-addressing'], wrong: ['kubectl get svc kubernetes'], do: ['kubectl -n shop exec client -- nslookup kubernetes.default'], look: 'kubectl -n shop exec client -- nslookup kubernetes.default' },
+    { task: 'nslookup', needs: ['dns', 'sim-addressing'], wrong: ['kubectl get svc kubernetes'], do: ['kubectl -n shop exec client -- nslookup kubernetes.default.svc.cluster.local'], look: 'kubectl -n shop exec client -- nslookup kubernetes.default.svc.cluster.local' },
   ],
   'k8s-1.dns/broken': [
     { task: 'fix', needs: ['dns', 'reach'], wrong: ['kubectl -n kube-system rollout restart deployment coredns'], do: ['kubectl -n kube-system scale deployment coredns --replicas=1'] },

@@ -5,10 +5,6 @@
 import { bi } from '../../core/i18n';
 import type { Section } from '../../core/types';
 
-export const REACH_SIM_ONLY = bi(
-  'Чтобы проверить это задание, тренажёр отправляет запрос из пода `client` к сервису и смотрит, дошёл ли ответ. Такой проверочный запрос пока умеет делать только симулятор, поэтому задание выполняется в нём.',
-  'To check this task, the trainer sends a request from pod `client` to the Service and looks whether the answer arrives. Only the simulator can send such a check request so far, so the task runs there.',
-);
 export const METRICS_SIM_ONLY = bi(
   'Команде `kubectl top` нужен сервер метрик (metrics-server), который собирает с узлов потребление процессора и памяти. В настоящем кластере вкладки его нет, поэтому задание выполняется в симуляторе.',
   '`kubectl top` needs the metrics server (metrics-server), which collects CPU and memory usage from the nodes. The real cluster of the tab has none, so the task runs in the simulator.',
@@ -16,6 +12,35 @@ export const METRICS_SIM_ONLY = bi(
 export const HPA_SIM_ONLY = bi(
   'В настоящем кластере вкладки работает облегчённый набор контроллеров, и контроллера, который пересчитывает HPA, среди них нет. К тому же нагрузку и ход времени в этом задании задаёт команда `cluster`, а она есть только в симуляторе.',
   'The real cluster of the tab runs a reduced set of controllers, and the one that computes HPAs is not among them. Besides, the load and the passing of time in this task come from the `cluster` command, which exists only in the simulator.',
+);
+
+export const CI_SIM_ONLY = bi(
+  'Это задание проверяет конвейер CI: тренажёр принимает `git push` на учебный сервер Git и запускает задания конвейера, которые уже выкатывают приложение в кластер. Учебный сервер Git и исполнитель заданий есть только в симуляторе, поэтому задание выполняется в нём.',
+  'This task checks a CI pipeline: the trainer takes a `git push` to the training Git server and runs the pipeline’s jobs, which then roll the application out to the cluster. The training Git server and the job runner exist only in the simulator, so the task runs there.',
+);
+export const GITOPS_SIM_ONLY = bi(
+  'Задание идёт на кластере kubeadm, где установлен Argo CD, и Argo CD следит за учебным репозиторием Git. В настоящем кластере вкладки нет ни Argo CD, ни такого репозитория, поэтому задание выполняется в симуляторе.',
+  'The task runs on a kubeadm cluster with Argo CD installed, and Argo CD watches a training Git repository. The real cluster of the tab has neither Argo CD nor such a repository, so the task runs in the simulator.',
+);
+export const CLUSTER_CMD_SIM_ONLY = bi(
+  'Задание выполняется командой тренажёра `cluster`, которая показывает или меняет то, к чему у kubectl доступа нет: маршруты и правила в ядре узла, питание узла, адрес, открытый в браузере. Эта команда есть только в симуляторе, поэтому задание выполняется в нём.',
+  'The task is done with the trainer’s `cluster` command, which shows or changes what kubectl has no access to: the routes and rules in the node’s kernel, the node’s power, an address opened in the browser. The command exists only in the simulator, so the task runs there.',
+);
+export const MULTINODE_SIM_ONLY = bi(
+  'Заданию нужны несколько узлов с именами worker-1 и worker-2, как в учебном кластере симулятора. В настоящем кластере вкладки один рабочий узел, поэтому задание выполняется в симуляторе.',
+  'The task needs several nodes named worker-1 and worker-2, as in the simulator’s training cluster. The real cluster of the tab has one worker node, so the task runs in the simulator.',
+);
+export const HELM_SIM_ONLY = bi(
+  'Команды helm в настоящем кластере вкладки нет: в браузере работает только kubectl, а учебный репозиторий чартов есть только в симуляторе. Поэтому задания с Helm выполняются в симуляторе.',
+  'The real cluster of the tab has no helm command: only kubectl runs in the browser, and the training chart repository exists only in the simulator. So the Helm tasks run in the simulator.',
+);
+export const STORAGE_SIM_ONLY = bi(
+  'Заданию нужен драйвер хранилища csi-hostpath, который создаёт тома по заявкам, и контроллер, который привязывает заявки к томам. В облегчённом наборе контроллеров настоящего кластера вкладки такого контроллера нет, и драйвера на узле тоже нет, поэтому задание выполняется в симуляторе.',
+  'The task needs the csi-hostpath storage driver, which creates volumes for claims, and the controller that binds claims to volumes. The reduced set of controllers of the real cluster in the tab lacks that controller, and the node has no such driver either, so the task runs in the simulator.',
+);
+export const NETPOL_SIM_ONLY = bi(
+  'Сеть узла в настоящем кластере вкладки не применяет NetworkPolicy: политику можно создать, но пакеты она не останавливает. Проверить, как политика действует на трафик, можно только в симуляторе.',
+  'The node network of the real cluster in the tab does not enforce NetworkPolicy: a policy can be created, but it stops no packets. How a policy acts on traffic can be checked only in the simulator.',
 );
 
 /**
@@ -56,3 +81,9 @@ const STAGE2 = bi(
       '**dtlab on your computer** runs a real kuberoot node in a virtual machine, following the [setup guide](#/local-lab). It runs at the computer’s own speed, takes Helm charts and ingress controllers, and the check is a script that reads the state of the cluster and hands it to the trainer. The learner’s machine and one node need 8 GB of memory, two processor cores and 10 GB of free disk space. The second stage of the block is practised on such a node.\n\n' +
       '**Your own or a rented cluster** is needed when you build Kubernetes whole: three virtual machines at a cloud provider or at home, kubeadm, the Cilium network and restoring the cluster from a backup. It is the closest to real work, but the machines are yours and cost money until deleted, so the second stage of the block ends with a mandatory cleanup.',
 );
+
+// Addresses in output checks: the simulator models a k3s cluster (pods in
+// 10.42.0.0/16, Services in 10.43.0.0/16, nodes cp-1 and worker-N), the real
+// cluster in the tab kubeadm's defaults (10.244.0.0/16, 10.96.0.0/12) and
+// kuberoot's node names (kuberoot-<last bytes of the MAC>). A check that
+// reads an address accepts the plan of either engine, never any address.

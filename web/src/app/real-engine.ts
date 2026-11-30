@@ -53,7 +53,6 @@ export const ENGINE_L = {
   nodeUp: bi('Узел подключился к кластеру и запускает поды', 'The node has joined the cluster and runs pods'),
   simOnly: bi('Только в симуляторе', 'Simulator only'),
   needsImages: bi('Нужен набор учебных образов', 'Needs the training image set'),
-  simOnlyDefault: bi('Это задание проверяется только в симуляторе.', 'This task is checked in the simulator only.'),
 };
 
 /** Can this browser run the real cluster? `warn` when it may, but memory is unknown. */
@@ -73,15 +72,17 @@ export function realCapability(): { ok: boolean; why?: Bi; warn?: Bi } {
 
 /** How a task fares on the real engine: runs, runs but its images are missing, or simulator only (with the reason). */
 export function taskOnReal(task: Task): { runs: boolean; why?: Bi; missing?: string[] } {
-  const r: RealSupport | undefined = task.real;
-  if (!r) return { runs: false, why: ENGINE_L.simOnlyDefault };
+  // Unmarked tasks of a Kubernetes terminal run on the real cluster too: the
+  // sweep (scripts/k8s-sweep.mjs) proves them there; a task that cannot run
+  // says why with simOnly.
+  const r: RealSupport = task.real ?? {};
   if ('simOnly' in r) return { runs: false, why: r.simOnly };
   const missing = missingImages(r.images);
   return missing.length ? { runs: true, missing } : { runs: true };
 }
 
 /** Does a terminal offer the real cluster at all? */
-export const offersReal = (tasks: Task[], k8s: unknown) => !!k8s && tasks.some((x) => x.real && !('simOnly' in x.real));
+export const offersReal = (tasks: Task[], k8s: unknown) => !!k8s && tasks.some((x) => !x.real || !('simOnly' in x.real));
 
 // ── the terminal on the real cluster ──
 

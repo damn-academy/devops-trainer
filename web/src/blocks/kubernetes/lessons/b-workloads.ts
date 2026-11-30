@@ -9,6 +9,7 @@ import { WEBSITE_CRD } from '../../../engine/kube-lite/ui/controller-lab';
 import { ARCH_LAB, DEPLOY_HISTORY, DEPLOY_LAB } from '../setups';
 import { R, S, src } from '../sources';
 import YAML from 'yaml';
+import { MULTINODE_SIM_ONLY } from '../real-engine';
 
 // ── KM03: Deployment ─────────────────────────────────────────────────────────
 
@@ -403,6 +404,7 @@ export const architectureLesson: Lesson = {
         },
         {
           id: 'failover',
+          real: { simOnly: MULTINODE_SIM_ONLY },
           prompt: bi('Выключите питание `worker-2` и проматывайте время, пока все три пода `web` снова не станут готовыми на других узлах.', 'Cut the power of `worker-2` and fast-forward until all three `web` pods are ready again on other nodes.'),
           check: {
             when: "k8s.pods[labels.app=web][ready=true][node!=worker-2]#=3 && k8s.nodes[name=worker-2][ready=false]#=1",
