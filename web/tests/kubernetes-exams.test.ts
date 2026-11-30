@@ -262,8 +262,9 @@ const FAKES: Record<string, string> = {
   kubeadm: '#!/usr/bin/env bash\necho "$KUBEADM_VERSION"\n',
   kubelet: '#!/usr/bin/env bash\necho "Kubernetes $KUBEADM_VERSION"\n',
   systemctl: '#!/usr/bin/env bash\ncase "$1" in show) printf "ActiveState=active\\nSubState=running\\nUnitFileState=enabled\\nNRestarts=0\\n" ;; list-timers) ;; esac\n',
-  // GNU stat -c on the trainer's own (macOS) test machine.
-  stat: '#!/usr/bin/env bash\nif [ "$1" = "-c" ]; then f="$3"; case "$2" in %s) exec /usr/bin/stat -f %z "$f" 2>/dev/null || exec /usr/bin/env -i stat -c %s "$f" ;; %Y) exec /usr/bin/stat -f %m "$f" 2>/dev/null || exec /usr/bin/env -i stat -c %Y "$f" ;; esac; fi\nexec /usr/bin/stat "$@"\n',
+  // GNU stat -c on a BSD (macOS) test machine; GNU stat (Linux, CI) runs as is.
+  // GNU stat -f means --file-system and would print file-system details first.
+  stat: '#!/usr/bin/env bash\nif ! /usr/bin/stat --version >/dev/null 2>&1 && [ "$1" = "-c" ]; then case "$2" in %s) exec /usr/bin/stat -f %z "$3" ;; %Y) exec /usr/bin/stat -f %m "$3" ;; esac; fi\nexec /usr/bin/stat "$@"\n',
 };
 
 const ETCD_YAML = (dir: string) => `apiVersion: v1\nkind: Pod\nmetadata:\n  name: etcd\n  namespace: kube-system\nspec:\n  containers:\n  - name: etcd\n    command:\n    - etcd\n    - --data-dir=/var/lib/etcd\n  volumes:\n  - hostPath:\n      path: ${dir}\n      type: DirectoryOrCreate\n    name: etcd-data\n`;
