@@ -68,7 +68,7 @@ API по HTTP, все адреса — на адресе шлюза:
 | `POST /api/v1/spaces/{id}/exec` | `{ machine, cmd, stdin?, timeout? }` выполняет команду от root и возвращает `{ out, err, exit }`; таймаут по умолчанию 60 с, наибольший — 300 с |
 | `GET /api/v1/spaces/{id}/terminal?machine=` | WebSocket терминала: двоичные кадры несут байты, текстовый кадр `{"cols":..,"rows":..}` меняет размер |
 | `GET /api/v1/spaces/{id}/console?machine=` | последовательная консоль машины-установщика в том виде, в каком её прочитал шлюз |
-| `POST /api/v1/spaces/{id}/power` | `{ machine, on }` приостанавливает или запускает снова виртуальную машину дополнительного узла kuberoot (`kr-2`, `kr-3`), как это делает команды тренажёра `cluster power off worker-N` и `cluster power on worker-N` |
+| `POST /api/v1/spaces/{id}/power` | `{ machine, on }` приостанавливает или запускает снова виртуальную машину дополнительного узла kuberoot (`kr-2`, `kr-3`), как это делают команды тренажёра `cluster power off worker-N` и `cluster power on worker-N` |
 | `GET /agent/connect`, `GET /agent/stream/{sid}`, `GET /agent/download/{arch}` | сторона агентов |
 
 Запросам к `/api/v1` нужен заголовок `Authorization: Bearer <токен>`, а WebSocket терминала, который не может задавать заголовки, принимает токен в параметре `?access_token=`. На запрос к пространству другого ученика лаборатория отвечает `404`.
