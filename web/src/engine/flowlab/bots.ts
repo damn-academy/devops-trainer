@@ -263,8 +263,8 @@ function candidatesMods(sc: Scenario, played: State, trace: TraceDay[]): Mod[] {
   return mods.slice(0, 12);
 }
 
-const SCALE: Partial<Record<keyof FlowMetrics, number>> = { moneyNet: 20000, cycleP85: 2, cfr: 0.2, budgetLeftRatio: 0.5 };
-const BETTER_HIGH: Partial<Record<keyof FlowMetrics, boolean>> = { moneyNet: true, cycleP85: false, cfr: false, budgetLeftRatio: true };
+const SCALE: Partial<Record<keyof FlowMetrics, number>> = { moneyNet: 20000, cycleP85: 2, cfr: 0.2, budgetLeftRatio: 0.5, doneCount: 2 };
+const BETTER_HIGH: Partial<Record<keyof FlowMetrics, boolean>> = { moneyNet: true, cycleP85: false, cfr: false, budgetLeftRatio: true, doneCount: true };
 
 function scales(sc: Scenario, seed: number): Record<string, number> {
   const { baseline, reference } = bots(sc, seed);
@@ -274,7 +274,8 @@ function scales(sc: Scenario, seed: number): Record<string, number> {
 }
 
 function keysFor(sc: Scenario): (keyof FlowMetrics)[] {
-  const k: (keyof FlowMetrics)[] = ['moneyNet', 'cycleP85'];
+  // a run without money is judged by what it measures: finished tasks and cycle time
+  const k: (keyof FlowMetrics)[] = sc.finishedOnly ? ['doneCount', 'cycleP85'] : ['moneyNet', 'cycleP85'];
   if (sc.columns.includes('deploy')) k.push('cfr');
   if (sc.features.budget) k.push('budgetLeftRatio');
   return k;
@@ -288,6 +289,8 @@ export function effectSentence(key: keyof FlowMetrics, you: number, other: numbe
       return fmt(bi('время цикла p85 было бы {o} дн. вместо {y}', 'cycle time p85 would have been {o} d instead of {y}'), { o: other, y: you });
     case 'moneyNet':
       return fmt(bi('итог по деньгам был бы {o} вместо {y}', 'the money result would have been {oe} instead of {ye}'), { o: money(other), y: money(you), oe: usd(other), ye: usd(you) });
+    case 'doneCount':
+      return fmt(bi('законченных задач было бы {o} вместо {y}', 'there would have been {o} finished tasks instead of {y}'), { o: other, y: you });
     case 'cfr':
       return fmt(bi('доля неудачных выкладок была бы {o}% вместо {y}%', 'the change failure rate would have been {o}% instead of {y}%'), { o: Math.round(other * 100), y: Math.round(you * 100) });
     case 'budgetLeftRatio':
@@ -320,7 +323,8 @@ export function counterfactuals(sc: Scenario, played: State, top = 3): Counterfa
     }
     if (bestAbs < 0.05) continue;
     const sent = effectSentence(bestKey, you[bestKey], other[bestKey]);
-    const effect = fmt(bi('Если бы {a}: {s}.', 'Had you chosen {ae}: {se}.'), { a: m.alt.ru, s: sent.ru, ae: m.alt.en, se: sent.en });
+    const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
+    const effect = fmt(bi('Если бы {a}: {s}.', 'Had you chosen {ae}: {se}.'), { a: lower(m.alt.ru), s: sent.ru, ae: lower(m.alt.en), se: sent.en });
     out.push({ id: m.id, day: m.day, did: m.did, alt: m.alt, effect, score: Math.round(score * 100) / 100, you, other, why: m.why });
   }
   return out.sort((a, b) => Math.abs(b.score) - Math.abs(a.score)).slice(0, top);

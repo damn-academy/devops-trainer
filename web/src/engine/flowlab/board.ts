@@ -43,6 +43,17 @@ const TYPE_NAME: Record<Card['type'], Bi> = {
 };
 
 /** Rebuild a state from a run log (also used by tests and the debrief). */
+
+/**
+ * What the points of the board are and how a day of work is counted (sim.ts,
+ * endDay): capacity × the useful share by Weinberg, split evenly between the
+ * person's started cards. A learner asked what the points are and what the
+ * formula is made of (30.11.2026).
+ */
+export const POINTS = bi(
+  'Очки здесь — единица объёма работы, а не оценка ваших решений: каждой карточке нужно определённое число очков работы на каждом этапе, а человек за день делает столько очков, сколько составляет его мощность. Если у человека начато несколько карточек, полезной остаётся только часть дня (при одной карточке весь день, при двух 80 %, при трёх 60 %, при четырёх 40 %, при пяти и больше 25 %), и эта часть делится между карточками поровну, поэтому за день каждая карточка продвигается на мощность × полезную долю ÷ число начатых карточек.',
+  'Points here are a unit of work, not a score for your decisions: every card needs a set number of points of work at each stage, and a person does as many points a day as their capacity. When a person has several cards started, only part of the day stays useful (all of it with one card, 80% with two, 60% with three, 40% with four, 25% with five or more), and that part is split evenly between the cards, so each card moves forward by capacity × useful share ÷ number of started cards a day.',
+);
 export function replayLog(sc: Scenario, run: RunLog): State {
   const s = createState(sc, run.seed);
   run.days.forEach((d, i) => {
@@ -188,7 +199,7 @@ export function mountBoard(root: HTMLElement, props: unknown, ctx: WidgetCtx): M
         ...stages.map((st) => {
           const w = c.work[st] ?? 0;
           const d = Math.min(w, c.done[st] ?? 0);
-          return h('span.fl-dot-row', { title: `${t(colName(sc, st))}: ${Math.round(d * 10) / 10} / ${w}` }, h('span.fl-dot-fill', { style: `width:${(d / w) * 100}%` }));
+          return h('span.fl-dot-row', { title: t(fmt(bi('{c}: сделано {d} из {w} очк. работы', '{c}: {d} of {w} points of work done'), { c: t(colName(sc, st)), d: Math.round(d * 10) / 10, w })) }, h('span.fl-dot-fill', { style: `width:${(d / w) * 100}%` }));
         }),
       ),
       h(
@@ -573,7 +584,7 @@ export function mountBoard(root: HTMLElement, props: unknown, ctx: WidgetCtx): M
     put(
       el,
       topEl(),
-      h('div.fl-brief', {}, h('p', {}, t(sc.brief)), h('p.fl-goal', {}, t(sc.goal)), h('ul.fl-goal-conditions', {}, ...goalConditions(sc, s).map(goal => h('li', {}, t(goal.text))))),
+      h('div.fl-brief', {}, h('p', {}, t(sc.brief)), h('p.fl-points.small', {}, t(POINTS)), h('p.fl-goal', {}, t(sc.goal)), h('ul.fl-goal-conditions', {}, ...goalConditions(sc, s).map(goal => h('li', {}, t(goal.text))))),
       noteEl(),
       predictEl(),
       policyEl(),
