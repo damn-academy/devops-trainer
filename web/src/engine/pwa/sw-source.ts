@@ -21,6 +21,8 @@ export function strategyFor(url: string, scope: string, mode: string, method: st
   if (path.startsWith('registry/')) return 'network';
   // The server lab's settings and sign-in page change with the company's install, never cached.
   if (path === 'server-lab.json' || path === 'server-lab-signin.html') return 'network';
+  // This copy's settings and version (deploy/damn-academy) change without a new build.
+  if (path === 'site-config.json' || path === 'version.json') return 'network';
   if (mode === 'navigate' || path === '' || path === 'index.html') return 'navigate';
   if (path.startsWith('v86/') || /(^|\/)v86[^/]*\.(wasm|js)$/.test(path)) return 'v86';
   if (path.startsWith('assets/')) return 'precached';

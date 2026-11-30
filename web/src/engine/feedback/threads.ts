@@ -1,10 +1,12 @@
 import { openDB } from 'idb';
 import type { Report } from './data';
+import { siteConfig } from '../../core/site-config';
 export interface Reply { id: string; author: 'author' | 'learner'; message: string; time: string }
 export interface Thread { status: string; fixedBuild: string; fixedAt: string; merged: boolean; replies: Reply[] }
 export interface Follow { id: string; token: string; message: string; type: string; context: Record<string, unknown>; thread?: Thread; seen?: string; fixedSeen?: boolean; checked?: number }
 const db = () => openDB('dt-feedback-threads', 1, { upgrade(d) { d.createObjectStore('threads', { keyPath: 'id' }); } });
-export const endpoint = () => (import.meta.env.VITE_FEEDBACK_URL ?? (import.meta.env.DEV ? '/api/feedback' : '')).replace(/\/$/, '');
+/** The feedback service: site-config.json's feedbackUrl when set, else the build's VITE_FEEDBACK_URL. */
+export const endpoint = () => (siteConfig().feedbackUrl ?? import.meta.env.VITE_FEEDBACK_URL ?? (import.meta.env.DEV ? '/api/feedback' : '')).replace(/\/$/, '');
 export const follows = async (): Promise<Follow[]> => (await db()).getAll('threads');
 export const saveFollow = async (f: Follow) => { await (await db()).put('threads', f); window.dispatchEvent(new Event('feedback-updated')); };
 export const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');

@@ -16,13 +16,15 @@ import './styles/explainer.css';
 import manifest from 'virtual:dt-manifest';
 import { startApp } from './app/shell';
 import { initLang } from './core/i18n';
+import { loadSiteConfig } from './core/site-config';
 import { useManifest } from './core/registry';
 import { store } from './core/store';
 
 async function boot(): Promise<void> {
   initLang();
   useManifest(manifest);
-  await store.init();
+  // The operator's settings (feedback address) are read before anything sends a report.
+  await Promise.all([store.init(), loadSiteConfig().catch(() => undefined)]);
   void store.requestPersist();
   const root = document.getElementById('app');
   if (root) startApp(root);
