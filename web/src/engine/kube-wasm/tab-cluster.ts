@@ -151,13 +151,29 @@ class TabCluster {
     if (this.decisions.length > 500) this.decisions.splice(0, this.decisions.length - 500);
   }
 
+  /**
+   * Every object the checks may look at: the kinds of REAL_RESOURCES and the
+   * custom resources of every CRD (k8s.objects[kind=Website] of the operators
+   * lesson, for one), as one List.
+   */
+  private async listAll(): Promise<{ items?: Obj[] } & Obj> {
+    const r = await this.admin(`get ${REAL_RESOURCES},customresourcedefinitions.apiextensions.k8s.io -A -o json`);
+    if (r.code) throw new Error(r.stderr);
+    const list = JSON.parse(r.stdout);
+    const plurals = (list.items ?? []).filter((o: Obj) => o.kind === 'CustomResourceDefinition' && o.status?.acceptedNames?.plural)
+      .map((o: Obj) => `${o.status.acceptedNames.plural}.${o.spec.group}`);
+    if (plurals.length) {
+      const c = await this.admin(`get ${plurals.join(',')} -A -o json`);
+      if (!c.code) list.items = [...(list.items ?? []), ...(JSON.parse(c.stdout).items ?? [])];
+    }
+    return list;
+  }
+
   /** facts.k8s of the cluster now. */
   async facts(): Promise<K8sFacts> {
-    const r = await this.admin(`get ${REAL_RESOURCES} -A -o json`);
-    if (r.code) throw new Error(r.stderr);
+    const list = await this.listAll();
     this.readAudit();
     const ctx = await this.kubectl(['config', 'current-context']);
-    const list = JSON.parse(r.stdout);
     this.timeline.observe(list);
     await this.syncDns(list.items ?? []);
     return realK8sFacts(list, this.decisions, ctx.stdout.trim() || 'default', this.timeline.events);
@@ -206,9 +222,9 @@ class TabCluster {
 
   /** Raw lists for recording fixtures (tests of real-facts.ts). */
   async dump(): Promise<{ list: Obj; audit: string }> {
-    const r = await this.admin(`get ${REAL_RESOURCES} -A -o json`);
+    const list = await this.listAll();
     const audit = new TextDecoder().decode(this.k.memfs.readFile(AUDIT_LOG) ?? new Uint8Array());
-    return { list: JSON.parse(r.stdout), audit };
+    return { list, audit };
   }
 
   /**
