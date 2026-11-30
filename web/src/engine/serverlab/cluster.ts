@@ -534,9 +534,14 @@ helm upgrade --install traefik traefik/traefik --version ${TRAEFIK.version} -n t
         if (r.exit) throw new Error(`traefik: ${r.err || r.out}`);
       } else if (!BUILT_IN.has(id)) skipped.push(`addon:${id}`);
     }
+    // The cluster's DNS as at its start: an earlier exercise may have scaled it to nothing (the tab re-applies its own).
+    await this.admin('-n kube-system scale deployment coredns --replicas=1');
     mark('add-ons');
     await applySetup(this.adminLine, setup);
     await this.relaxPodSecurity();
+    // A setup that breaks something (CoreDNS scaled to zero, for one) is broken before the prompt:
+    // pods it stopped finish terminating first, as the simulator's settle time lets them.
+    if (setup.kubectl?.length || setup.manifests?.length) await this.settle(90);
     mark('set up');
     // How long taking the cluster over took, for whoever reads the console.
     console.info(`[server cluster] ${owner}: ${took.join(', ')}`);
@@ -548,6 +553,16 @@ helm upgrade --install traefik traefik/traefik --version ${TRAEFIK.version} -n t
     for (let n = 2; n <= this.nodes; n++) await this.lab!.power(this.spaceId, `kr-${n}`, true).catch(() => undefined);
     if (this.nodes > 1) await this.waitNodes(300);
     return skipped;
+  }
+
+  /** Waits until no pod is terminating, for at most this many seconds. */
+  private async settle(seconds: number) {
+    const end = Date.now() + seconds * 1000;
+    while (Date.now() < end) {
+      const pods = await listItems(this.adminLine, 'pods');
+      if (!pods.some((p) => p.metadata.deletionTimestamp)) return;
+      await new Promise((res) => setTimeout(res, 2000));
+    }
   }
 
   /** Waits until every node is Ready (a node switched back on takes a while to report). */
