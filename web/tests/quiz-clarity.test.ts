@@ -14,7 +14,7 @@ it.each(['mcq', 'multi', 'order', 'match', 'fill-command', 'predict-output', 'bu
   const mounted = mountQuiz(root, item, { context: 'lesson' });
   const guide = root.querySelector('.task-guide')!;
   expect(guide.textContent).toContain('Проверить');
-  expect(guide.textContent).toContain('зелёная галочка');
+  expect(guide.textContent).not.toContain('зелёная галочка');
   expect(guide.compareDocumentPosition(root.querySelector('.q-body')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   mounted.dispose();
 });

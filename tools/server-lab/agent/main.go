@@ -111,6 +111,7 @@ func main() {
 	listen := flag.String("listen", ":5000", "with --mirror: the address to listen on")
 	charts := flag.String("charts", "", "with --mirror: serve <dir>/<host>/... over HTTPS as those hosts (Helm repositories without internet)")
 	caOut := flag.String("ca-out", "", "with --charts: write the CA that signs the hosts' certificate here")
+	update := flag.Bool("self-update", true, "replace this binary with the gateway's agent when they differ")
 	flag.Parse()
 	if *mirror != "" {
 		mux := http.NewServeMux()
@@ -146,6 +147,9 @@ func main() {
 		_ = os.WriteFile("/etc/dt/bashrc", []byte(bashrc), 0o644)
 	}
 	for wait := time.Second; ; {
+		if *update {
+			a.selfUpdate()
+		}
 		err := a.run()
 		log.Printf("disconnected: %v; again in %s", err, wait)
 		time.Sleep(wait)

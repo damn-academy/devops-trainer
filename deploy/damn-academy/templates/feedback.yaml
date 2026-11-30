@@ -1,0 +1,117 @@
+{{- if .Values.feedback.enabled }}
+{{- $fb := .Values.feedback }}
+{{- $name := printf "%s-feedback" .Release.Name }}
+{{- if not $fb.existingSecret }}
+# The admin token, made once and kept across upgrades.
+{{- $old := lookup "v1" "Secret" .Release.Namespace $name }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}
+  labels: {{- include "da.labels" . | nindent 4 }}
+type: Opaque
+data:
+  ADMIN_TOKEN: {{ if $fb.adminToken }}{{ $fb.adminToken | b64enc }}{{ else if $old }}{{ index $old.data "ADMIN_TOKEN" }}{{ else }}{{ randAlphaNum 48 | b64enc }}{{ end }}
+---
+{{- end }}
+{{- if not $fb.persistence.existingClaim }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}
+  labels: {{- include "da.labels" . | nindent 4 }}
+  annotations:
+    # Learners' reports outlive the release: helm uninstall keeps the volume.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with $fb.persistence.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests: {storage: {{ $fb.persistence.size }}}
+---
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "da.labels" . | nindent 4 }}
+    app.kubernetes.io/name: feedback
+spec:
+  replicas: 1 # SQLite: one writer.
+  revisionHistoryLimit: 5
+  # The new pod migrates the schema only after the old one has stopped.
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {{- include "da.selector" (dict "root" . "name" "feedback") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "da.selector" (dict "root" . "name" "feedback") | nindent 8 }}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, fsGroup: 65532, seccompProfile: {type: RuntimeDefault}}
+      {{- with $fb.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $fb.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if and $fb.backup.enabled $fb.backup.restoreWhenEmpty }}
+      initContainers:
+        # A new or lost volume starts from the newest backup instead of empty.
+        - name: restore
+          image: {{ include "da.image" (dict "root" . "image" $fb.image) | quote }}
+          imagePullPolicy: {{ $fb.image.pullPolicy }}
+          args: [restore, --from, {{ include "da.backupTarget" . | quote }}, --to, /data/feedback.sqlite, --if-empty]
+          env: {{- include "da.s3Env" . | nindent 12 }}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources: {{- toYaml $fb.resources | nindent 12 }}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            {{- if not $fb.backup.s3.bucket }}
+            - {name: backup, mountPath: /backup, readOnly: true}
+            {{- end }}
+      {{- end }}
+      containers:
+        - name: feedback
+          image: {{ include "da.image" (dict "root" . "image" $fb.image) | quote }}
+          imagePullPolicy: {{ $fb.image.pullPolicy }}
+          ports: [{name: http, containerPort: 6101}]
+          env:
+            - {name: ADDR, value: ':6101'}
+            - {name: DATABASE_URL, value: /data/feedback.sqlite}
+            - {name: ALLOWED_ORIGINS, value: {{ include "da.origins" . | quote }}}
+            - {name: BUILD_ID, value: {{ .Chart.AppVersion | quote }}}
+            - {name: REPORT_LIMIT_PER_HOUR, value: {{ $fb.limits.reports | quote }}}
+            - {name: FOLLOW_LIMIT_PER_HOUR, value: {{ $fb.limits.follows | quote }}}
+            - {name: TRANSFER_LIMIT_PER_HOUR, value: {{ $fb.limits.transfers | quote }}}
+            - {name: TMPDIR, value: /tmp}
+            {{- with $fb.env }}{{ toYaml . | nindent 12 }}{{ end }}
+          envFrom:
+            - secretRef: {name: {{ include "da.feedbackSecret" . }}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources: {{- toYaml $fb.resources | nindent 12 }}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+          readinessProbe: {httpGet: {path: /healthz, port: http}}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 20}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: {{ $fb.persistence.existingClaim | default $name }}}
+        - name: tmp
+          emptyDir: {sizeLimit: 256Mi}
+        {{- if and $fb.backup.enabled $fb.backup.restoreWhenEmpty (not $fb.backup.s3.bucket) }}
+        - name: backup
+          persistentVolumeClaim: {claimName: {{ $name }}-backup}
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "da.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "da.selector" (dict "root" . "name" "feedback") | nindent 4 }}
+  ports: [{name: http, port: 6101, targetPort: http}]
+{{- end }}

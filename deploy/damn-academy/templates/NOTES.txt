@@ -1,0 +1,19 @@
+damn.academy {{ .Chart.AppVersion }} is installed as {{ .Release.Name }} in {{ .Release.Namespace }}.
+
+1. The course: {{ if .Values.ingress.tlsSecret }}https{{ else }}http{{ end }}://{{ .Values.host }}/
+{{- if not .Values.ingress.enabled }}
+   (ingress.enabled=false: kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Release.Name }}-web 8080:80)
+{{- end }}
+{{- if .Values.feedback.enabled }}
+2. Learners' reports: {{ if .Values.ingress.tlsSecret }}https{{ else }}http{{ end }}://{{ .Values.host }}/admin, user "token" and the admin token:
+   kubectl -n {{ .Release.Namespace }} get secret {{ include "da.feedbackSecret" . }} -o jsonpath='{.data.ADMIN_TOKEN}' | base64 -d
+{{- if not .Values.feedback.backup.enabled }}
+   Backups are off: set feedback.backup.enabled=true (S3 or a second volume).
+{{- end }}
+{{- end }}
+{{- if include "da.serverLab" . }}
+3. The server lab runs as {{ .Release.Name }}; its courseOrigins must include https://{{ .Values.host }}.
+{{- end }}
+
+Updates: helm upgrade {{ .Release.Name }} oci://ghcr.io/damn-academy/charts/damn-academy -n {{ .Release.Namespace }} --reuse-values
+(the feedback service migrates its database on start; learners' progress stays in their browsers).

@@ -69,7 +69,7 @@ API по HTTP, все адреса — на адресе шлюза:
 | `GET /api/v1/spaces/{id}/terminal?machine=` | WebSocket терминала: двоичные кадры несут байты, текстовый кадр `{"cols":..,"rows":..}` меняет размер |
 | `GET /api/v1/spaces/{id}/console?machine=` | последовательная консоль машины-установщика в том виде, в каком её прочитал шлюз |
 | `POST /api/v1/spaces/{id}/power` | `{ machine, on }` приостанавливает или запускает снова виртуальную машину дополнительного узла kuberoot (`kr-2`, `kr-3`), как это делают команды тренажёра `cluster power off worker-N` и `cluster power on worker-N` |
-| `GET /agent/connect`, `GET /agent/stream/{sid}`, `GET /agent/download/{arch}` | сторона агентов |
+| `GET /agent/connect`, `GET /agent/stream/{sid}`, `GET /agent/download/{arch}`, `GET /agent/version` | сторона агентов |
 
 Запросам к `/api/v1` нужен заголовок `Authorization: Bearer <токен>`, а WebSocket терминала, который не может задавать заголовки, принимает токен в параметре `?access_token=`. На запрос к пространству другого ученика лаборатория отвечает `404`.
 
@@ -81,6 +81,8 @@ server-lab-agent --gateway https://lab.example.com --token-file /etc/server-lab-
 ```
 
 Токен можно передать и переменной `SL_AGENT_TOKEN`. Имя по умолчанию берётся из имени хоста, а класс ОС — из `/etc/os-release`. Шлюз принимает токены, перечисленные в файле `SL_AGENT_TOKENS_FILE`.
+
+Агент обновляется сам. Перед каждым подключением он запрашивает у шлюза `/agent/version` с контрольными суммами SHA-256 агентов, которые раздаёт шлюз, и если его собственный файл отличается, скачивает `/agent/download/<arch>`, сверяет сумму, заменяет свой файл и перезапускается с теми же аргументами. После `helm upgrade` шлюз перезапускается, агенты подключаются заново и переходят на новую версию. Флаг `--self-update=false` выключает обновление.
 
 Основные настройки (`main.go`, функция `loadConfig`): `SL_LISTEN` (`:8080`), `SL_ORIGINS`, `SL_PUBLIC_URL`, `SL_INVITES_FILE`, `SL_AGENT_TOKENS_FILE`, `SL_OIDC_ISSUER`, `SL_OIDC_INTERNAL_URL`, `SL_OIDC_CLIENT_ID`, `SL_OIDC_CLIENT_SECRET`, `SL_OIDC_SCOPES` (`openid profile email`), `SL_OIDC_NAME_CLAIM` (`preferred_username`), `SL_SESSION_KEY`, `SL_SESSION_TTL` (`12h`), `SL_PREFIX` (`dsl`), `SL_IDLE` (`30m`), `SL_MAX_SPACES` (3), `SL_MAX_MACHINES` (4), `SL_INTERNET` (`true`), `SL_USER_NAMESPACES`, `SL_MACHINE_IMAGE`, `SL_LINUX_RESOURCES`, `SL_LINUX_QUOTA`, `SL_KUBEVIRT`, `SL_UBUNTU_DISK`, `SL_UBUNTU_ROOT_GB` (12), `SL_ALPINE_DISK`, `SL_INSTALLER_DISK`, `SL_VM_MEMORY_MB` (1024), `SL_VM_QUOTA`, `SL_KUBEROOT`, `SL_KUBEROOT_IMAGE`, `SL_KUBEROOT_ARGS`, `SL_KUBEROOT_MEMORY_MB` (2560), `SL_KUBEROOT_QUOTA`, `SL_GATEWAY_URL` и `SL_NODE_SELECTOR`. Если ключ сессий короче 32 байт или не задан, шлюз создаёт случайный ключ, и тогда сессии единого входа заканчиваются при его перезапуске.
 

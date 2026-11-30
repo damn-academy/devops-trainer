@@ -17,6 +17,8 @@
   --fl-you: oklch(0.45 0.12 250);
   --fl-base: oklch(0.6 0.02 260);
   --fl-ref: oklch(0.5 0.07 150);
+  --cm-wip: oklch(0.55 0.16 45);
+  --cm-cycle: oklch(0.48 0.13 150);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
@@ -34,6 +36,8 @@
     --fl-you: oklch(0.76 0.11 250);
     --fl-base: oklch(0.65 0.02 260);
     --fl-ref: oklch(0.76 0.08 150);
+    --cm-wip: oklch(0.8 0.14 60);
+    --cm-cycle: oklch(0.82 0.14 150);
   }
 }
 :root[data-theme='dark'] {
@@ -51,6 +55,8 @@
   --fl-you: oklch(0.76 0.11 250);
   --fl-base: oklch(0.65 0.02 260);
   --fl-ref: oklch(0.76 0.08 150);
+  --cm-wip: oklch(0.8 0.14 60);
+  --cm-cycle: oklch(0.82 0.14 150);
 }
 
 .flowlab { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); padding: 16px; display: grid; gap: 12px; font-family: var(--font-ui); min-width: 0; }
@@ -257,3 +263,74 @@
   .fl-dot-fill, .fl-col, .fl-band { transition: none; }
 }
 :root[data-calm] .fl-card.moved .fl-dot-fill { animation: none; }
+
+/* CFD live model (cfd-live.ts): the flowlab chart with readings drawn on top */
+.cfd-model { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); padding: 12px 16px 16px; display: grid; gap: 10px; font-family: var(--font-ui); min-width: 0; }
+.cm-steps { position: sticky; top: var(--top-h, 54px); z-index: 5; background: color-mix(in oklch, var(--surface) 94%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); padding: 6px 0 8px; margin: 0 -4px; display: grid; gap: 6px; }
+.cm-step-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.cm-step { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 10px 4px 6px; border: 1px solid var(--line-2); border-radius: var(--r); background: transparent; color: var(--ink-2); font: 500 0.84rem/1.2 var(--font-ui); cursor: pointer; }
+.cm-step-n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-2); font: 600 0.78rem/1 var(--font-mono); }
+.cm-step.seen .cm-step-n { border-color: var(--ink-2); }
+.cm-step.on { border-color: var(--ink); color: var(--ink); background: var(--bg-2); }
+.cm-step.on .cm-step-n { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.cm-step:focus-visible, .cm-el:focus-visible, .cm-band-label:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.cm-caption { margin: 0; font-size: 0.92rem; line-height: 1.45; color: var(--ink); min-height: 2.9em; }
+.cm-chart { margin: 0; touch-action: pan-y; }
+.cm-svg { max-width: 760px; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+.cm-cursor-line { stroke: var(--ink); stroke-width: 1.25; stroke-dasharray: 3 3; }
+.cm-cursor-hit, .cm-hitbox { fill: transparent; stroke: none; }
+.cm-label { font: 600 11px/1 var(--font-ui); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.cm-cursor-label { fill: var(--ink); font: 500 10px/1 var(--font-mono); }
+.cm-wip-line { fill: none; stroke: var(--cm-wip); stroke-width: 2.5; }
+.cm-wip-label { fill: var(--cm-wip); }
+.cm-cycle-line, .cm-cycle-head { fill: none; stroke: var(--cm-cycle); stroke-width: 2.5; }
+.cm-cycle-dot { fill: var(--cm-cycle); }
+.cm-cycle-label { fill: var(--cm-cycle); }
+.cm-flat-line { stroke: var(--c-err); stroke-width: 3.5; stroke-linecap: round; }
+.cm-flat-label { fill: var(--c-err); }
+.cm-el { cursor: pointer; transition: opacity var(--t-step) var(--ease); }
+.cm-band-label { cursor: pointer; }
+.fl-label.hl { fill: var(--ink); font-weight: 700; }
+/* one thought per step: a reading appears on its step, earlier ones stay, later ones wait */
+.cfd-model[data-step='0'] .cm-wip, .cfd-model[data-step='0'] .cm-cycle, .cfd-model[data-step='1'] .cm-cycle { display: none; }
+.cfd-model[data-step='2'] .cm-wip, .cfd-model[data-step='3'] .cm-wip, .cfd-model[data-step='3'] .cm-cycle { opacity: 0.45; }
+.cfd-model[data-step='0'] .cm-read.wip, .cfd-model[data-step='0'] .cm-read.cycle, .cfd-model[data-step='1'] .cm-read.cycle { opacity: 0.45; }
+.cfd-model[data-step='1'] .cm-read.wip, .cfd-model[data-step='2'] .cm-read.cycle { border-color: var(--ink-2); }
+.cm-dayrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.cm-dayrow label { display: flex; align-items: center; gap: 10px; flex: 1 1 240px; }
+.cm-k { font-size: 0.86rem; color: var(--ink-2); }
+.cm-day { flex: 1; min-height: 32px; }
+.cm-day-out { font: 500 0.86rem/1 var(--font-mono); color: var(--ink-2); }
+.cm-readout { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.cm-read { border: 1px solid var(--line); border-radius: var(--r); padding: 6px 10px; transition: opacity var(--t-step) var(--ease); }
+.cm-read dt { font-size: 0.8rem; color: var(--ink-2); }
+.cm-read dd { margin: 2px 0 0; font: 600 1rem/1.2 var(--font-mono); }
+.cm-read.wip dd:not(.cm-read-hint) { color: var(--cm-wip); }
+.cm-read.cycle dd:not(.cm-read-hint) { color: var(--cm-cycle); }
+.cm-read dd.cm-read-hint { font: 400 0.76rem/1.2 var(--font-ui); color: var(--muted); }
+.cm-little { margin: 0; font-size: 0.88rem; color: var(--ink-2); line-height: 1.45; }
+.cm-knobs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 18px; align-items: start; border-top: 1px solid var(--line); padding-top: 10px; }
+.cm-knobs .segmented span { padding: 7px 10px; min-height: 32px; display: flex; align-items: center; }
+.cm-limits { margin: 6px 0 0; font-size: 0.82rem; color: var(--ink-2); }
+.cm-break h4 { margin: 0 0 6px; font-size: 0.86rem; display: flex; align-items: center; gap: 4px; }
+.cm-break .break-toggle { min-height: 32px; }
+.cm-delta { margin: 0; padding: 8px 12px; border-left: 3px solid var(--ink-2); background: var(--bg-2); font-size: 0.9rem; line-height: 1.45; }
+.cm-delta[hidden] { display: none; }
+.cm-card .icon-btn { min-width: 32px; min-height: 32px; }
+.cm-caption-title { display: none; }
+@media (max-width: 520px) {
+  .cfd-model { padding: 10px; }
+  /* on a phone the long caption would cover the chart: the steps scroll with the page */
+  .cm-steps { position: static; }
+  .cm-step-row { flex-wrap: nowrap; }
+  .cm-step { flex: 1 1 0; justify-content: center; padding: 4px; min-width: 40px; }
+  .cm-step-t { display: none; }
+  .cm-readout { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .cm-read { padding: 6px 8px; }
+  .cm-read dt { font-size: 0.74rem; overflow-wrap: anywhere; }
+  .cm-read dd { font-size: 0.9rem; }
+  .cm-caption-title { display: inline; font-weight: 600; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-el, .cm-read { transition: none; }
+}

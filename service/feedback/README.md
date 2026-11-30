@@ -25,6 +25,8 @@ The limits are these. Rate limits are kept in memory per process and reset on re
 | `notify.go` | Optional reply notifications to the learner by email (SMTP with STARTTLS) or Telegram. |
 | `hints.go` | Optional public hints with aggregate counters. |
 | `transfer.go` | Short codes for progress transfer. |
+| `migrate.go` | Versioned schema migrations, applied on start. |
+| `backup.go` | `/admin/backup`, `/admin/schema` and the `backup` and `restore` commands (to a directory or an S3-compatible bucket). |
 | `Dockerfile`, `kubernetes.yaml` | A container image and a Kubernetes example (PersistentVolumeClaim, one-replica Deployment with `Recreate`). |
 
 The HTTP routes are:
@@ -36,6 +38,7 @@ The HTTP routes are:
 | `GET`, `POST /api/feedback/hint` | Public hints, when `PUBLIC_HINTS=1`. |
 | `POST /api/feedback/transfer`, `GET /api/feedback/transfer/{id}` | Progress transfer short codes. |
 | `/admin`, `/admin/export` | The admin page and the export. |
+| `/admin/backup`, `/admin/schema` | A consistent copy of the SQLite database, and the schema version of the database and of the build (admin auth). |
 | `/healthz` | Checks database connectivity. |
 
 **Receiving reports.** Both compressed and decompressed bodies are capped at 256 KiB (`maxSize` in `main.go`). The honeypot field `website` must be empty. By default twenty reports per client address per hour are allowed, with bounded in-memory buckets. The service uses the socket peer and does not trust forwarded headers, so at an ingress a client-IP rate limit must be added there; otherwise all clients share the proxy's bucket. CORS rejects browser origins that are not listed in `ALLOWED_ORIGINS`.
@@ -96,6 +99,10 @@ Build the course with `VITE_FEEDBACK_URL=https://feedback.example/api/feedback`.
 ### Operations and privacy
 
 Apply the provided `Dockerfile` and `kubernetes.yaml` only after choosing hosting, registry, TLS, storage and credentials; the image listens on `:6101` and keeps its database at `/data/feedback.sqlite`. SQLite requires one replica and a persistent writable `/data`, so use Postgres for shared storage. Back up SQLite with its online backup API, or stop the service and copy the database together with its WAL files; Postgres uses ordinary database backup tooling. Configure retention and deletion according to the owner's policy. Anyone with admin access can read contact details and attachments, so keep that circle small. The browser masks known secrets and previews the exact payload, while server-side clients are responsible for sanitizing their own submissions. Do not log query strings or request bodies at the reverse proxy, particularly for the thread route; the application itself emits no request access log. HTTPS is required in production. SIGINT and SIGTERM stop the HTTP server gracefully.
+
+**Schema migrations.** The schema is versioned in the table `schema_migrations`. On start the service applies the migrations of `migrate.go` it has not applied yet, forward only, each in a transaction with the row that records it; version 1 adopts a database made before versioning as it is. Before migrating a SQLite database that holds data it writes `<file>.before-v<N>` next to it with `VACUUM INTO`. A database at a version newer than the build is refused, and the service exits with a message saying so. A change to the schema is a new migration at the end of the list, never an edit of a released one, with a test in `migrate_test.go`.
+
+**Backups.** `feedback backup --source http://feedback:6101 --to <dir|s3://bucket/prefix> --keep 14` (with `ADMIN_TOKEN`) fetches `/admin/backup`, checks that the copy opens and passes `PRAGMA integrity_check`, stores it as `feedback-<time>.sqlite` and removes copies beyond `--keep`. `feedback restore --from <dir|file|s3://…> --to /data/feedback.sqlite` writes the newest (or the named) copy with the service stopped; `--if-empty` does nothing when a database exists, `--force` moves an existing one aside. S3 settings come from `S3_ENDPOINT`, `S3_REGION`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` (Signature V4, path-style). The Helm chart [deploy/damn-academy](../../deploy/damn-academy/README.md) runs both. `feedback version` prints the build and schema versions.
 
 ### In the Sandbox
 

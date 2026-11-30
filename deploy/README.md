@@ -1,5 +1,7 @@
 # Deployment
 
+This page describes how damn.academy itself is deployed from `main`. To run your own copy of the platform, install the Helm chart [deploy/damn-academy](damn-academy/README.md), which uses the released images and updates with `helm upgrade`.
+
 The course and the feedback service run on the Sankofa stand (the `museum`
 cluster in the workshop Cozystack) at
 <https://damn.academy>.

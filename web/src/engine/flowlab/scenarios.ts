@@ -138,7 +138,7 @@ export const S1: Scenario = {
     'Команда из четырёх человек: владелец продукта разбирает задачи, двое разработчиков пишут код, тестировщик проверяет. Каждое утро приходят две новые задачи. Мощность каждого — бросок кубика 1–6. Пятнадцать дней.',
     'A team of four: the product owner analyses the tasks, two developers write the code, a tester checks it. Two new tasks arrive every morning. Everyone’s capacity is a roll of a 1–6 die. Fifteen days.',
   ),
-  goal: bi('За 20 дней снизьте 85-й процентиль времени цикла и потери от задержки ниже результатов команды без методологии; численные пороги показаны ниже.', 'In 20 days, reduce cycle time p85 and cost of delay below the baseline; numeric thresholds are shown below.'),
+  goal: bi('Цель: за 15 дней обогнать такую же команду, которая работает без лимитов и сразу хватается за всё срочное. Обогнать значит, что задачи доходят у вас до покупателей быстрее, а денег, пока они ждут, магазин теряет меньше. Точные пороги приведены в табличке ниже.', 'Goal: in 15 days, beat an identical team that works without limits and grabs every urgent task at once. Beating it means your tasks reach the customers sooner and the shop loses less money while they wait. The exact thresholds are in the table below.'),
   days: 15,
   defaultSeed: 7,
   columns: ['backlog', 'analysis', 'dev', 'test', 'done'],

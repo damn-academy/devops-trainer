@@ -304,8 +304,8 @@ export const flow: Lesson = {
       step: 'explain',
       mode: 'anatomy',
       prompt: bi(
-        'Эти определения взяты из Kanban Guide, короткого руководства, которое написали авторы метода. Откройте его и найдите раздел, где перечислены четыре обязательные метрики потока. Нажмите на этот раздел.',
-        'These definitions come from the Kanban Guide, a short guide by the authors of the method. Open it and find the section that lists the four mandatory flow measures. Click that section.',
+        'Эти определения взяты из Kanban Guide, короткого руководства, которое написали авторы метода. Руководство дано на английском намеренно: первоисточники в профессии почти всегда англоязычные, и привычка читать их в оригинале пригодится вам с первого рабочего дня. Откройте его и найдите раздел, где перечислены четыре обязательные метрики потока. Нажмите на этот раздел.',
+        'These definitions come from the Kanban Guide, a short guide by the authors of the method. It is given in the original on purpose: the primary sources of the profession are almost always in English, and the habit of reading them pays off from the first working day. Open it and find the section that lists the four mandatory flow measures. Click that section.',
       ),
       ref: { page: 'web/kanbanguides.org/kanban-guide' },
       answer: 'MEASURES',
@@ -481,6 +481,18 @@ export const little: Lesson = {
         'A [[method.cfd|cumulative flow diagram]] (CFD) shows, for each day, how many cards are in which column. The columns stack up as bands, one above another: “done” at the bottom, “testing” above it, “development” higher, and so on. How to read it:\n\n- the **vertical distance** between the top edge of “done” and the top edge of the in-progress columns is the WIP on that day;\n- the **horizontal distance** between the moment the work edge reached some height and the moment the “done” edge reached the same height is roughly the cycle time;\n- a **widening band** is a column where work piles up: more comes in than goes out;\n- a **flat “done” edge** means nothing reaches the customers.',
       ),
     },
+    {
+      id: 'cfd-model-howto',
+      kind: 'text',
+      role: 'howto',
+      step: 'explain',
+      title: bi('Как пользоваться диаграммой', 'How to use the diagram model'),
+      body: bi(
+        'Ниже показана накопительная диаграмма той же команды, с которой вы будете работать в тренажёре: владелец продукта, двое разработчиков и тестировщик, каждое утро две новые задачи, 15 дней. Пройдите пять шагов в верхней строке, каждый из них показывает на диаграмме одно правило чтения. Пунктирная линия отмечает выбранный день: её можно тянуть мышью или пальцем, двигать ползунком или стрелками на клавиатуре. На этом дне модель отмеряет WIP по вертикали и время цикла по горизонтали и сверяет их с законом Литтла. Потом переключите лимит WIP и посмотрите, как сужаются полосы, а затем включите поломку «Тестировщик заболел». Щелчок по полосе, скобке или стрелке открывает пояснение.',
+        'Below is the cumulative flow diagram of the same team as in the trainer: a product owner, two developers and a tester, two new tasks every morning, 15 days. Walk through the five steps at the top: each shows one way of reading the diagram. The dashed line is the chosen day: drag it with the mouse or a finger, or move it with the slider or the arrow keys. On that day the model draws WIP as the vertical distance and cycle time as the horizontal one, and checks them with Little’s law. Switch the WIP limit and watch the bands get thinner, then turn on “The tester is ill”. Click a band, the bracket or the arrow to read what it means.',
+      ),
+    },
+    { id: 'cfd-model', kind: 'widget', step: 'explain', widget: 'flowlab.cfd', props: { day: 10 } },
     {
       id: 'practice-howto',
       kind: 'text',

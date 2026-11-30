@@ -153,7 +153,7 @@ export function renderSection(s: Section, c: SectionCtx): { el: HTMLElement; mou
 function renderDocs(s: DocsSection, c: SectionCtx, el: HTMLElement, done: () => void): { el: HTMLElement; mounted?: Mounted } {
   el.append(h('p.docs-tag', {}, icon('doc'), t(bi('Документация', 'Documentation'))), prose(s.prompt));
   if (s.mode === 'anatomy') {
-    el.append(h('p.task-guide', {}, t(bi('Нажмите на нужный раздел документации ниже. Ответ проверяется сразу; под документом появится «Верно» с зелёной галочкой или пояснение, какой раздел вы выбрали.', 'Click the requested documentation section below. Your choice is checked immediately; a green check mark with “Right” or an explanation of the selected section appears below the document.'))));
+    el.append(h('p.task-guide', {}, t(bi('Нажмите на нужный раздел документации ниже. Ответ проверяется сразу; под документом появится «Верно» или пояснение, какой раздел вы выбрали.', 'Click the requested documentation section below. Your choice is checked immediately; “Right” or an explanation of the selected section appears below the document.'))));
     const page = s.ref.page ? corpus.get(s.ref.page) : undefined;
     if (!page) {
       el.append(h('p.err', {}, `Unknown page: ${s.ref.page}`));
