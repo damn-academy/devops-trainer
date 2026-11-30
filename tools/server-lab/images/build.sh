@@ -226,7 +226,7 @@ server_lab() {
 	for arch in $ARCHES; do
 		d="$OUT/server-lab-$arch"
 		rm -rf "$d" && mkdir -p "$d"
-		(cd "$src" && CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags="-s -w" -o "$d/server-lab" .)
+		(cd "$src" && CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o "$d/server-lab" .)
 		# The agent for both architectures: the gateway hands it to the space's
 		# VMs and to companies' servers (/agent/download/<arch>).
 		mkdir -p "$d/opt/server-lab/agent"

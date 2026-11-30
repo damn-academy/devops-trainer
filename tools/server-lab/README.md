@@ -68,7 +68,7 @@ The HTTP API, all under the gateway's address:
 | `POST /api/v1/spaces/{id}/exec` | `{ machine, cmd, stdin?, timeout? }` runs a root command and returns `{ out, err, exit }`; the timeout is 60 s by default and at most 300 s |
 | `GET /api/v1/spaces/{id}/terminal?machine=` | the terminal WebSocket: binary frames carry the bytes, a text frame `{"cols":..,"rows":..}` resizes |
 | `GET /api/v1/spaces/{id}/console?machine=` | an installer machine's serial console as the gateway has read it |
-| `GET /agent/connect`, `GET /agent/stream/{sid}`, `GET /agent/download/{arch}` | the agents' side |
+| `GET /agent/connect`, `GET /agent/stream/{sid}`, `GET /agent/download/{arch}`, `GET /agent/version` | the agents' side |
 
 Calls under `/api/v1` need `Authorization: Bearer <token>`; the terminal WebSocket, which cannot set headers, takes `?access_token=`. A space that belongs to another learner answers `404`.
 
@@ -80,6 +80,8 @@ server-lab-agent --gateway https://lab.example.com --token-file /etc/server-lab-
 ```
 
 The token can also come from `SL_AGENT_TOKEN`; the name defaults to the host name and the OS class to `/etc/os-release`. The gateway accepts the tokens listed in `SL_AGENT_TOKENS_FILE`.
+
+The agent keeps itself up to date. Before every connection it asks the gateway for `/agent/version`, which lists the SHA-256 of the agent binaries the gateway carries, and when its own binary differs it downloads `/agent/download/<arch>`, checks the checksum, replaces its file and restarts with the same arguments. Upgrading the lab (`helm upgrade`) restarts the gateway, every agent reconnects and so moves to the new agent; nothing has to be done on the servers. The agent's file must be writable by it (it runs as root); `--self-update=false` turns this off.
 
 The main settings (`main.go`, `loadConfig`) are `SL_LISTEN` (`:8080`), `SL_ORIGINS`, `SL_PUBLIC_URL`, `SL_INVITES_FILE`, `SL_AGENT_TOKENS_FILE`, `SL_OIDC_ISSUER`, `SL_OIDC_INTERNAL_URL`, `SL_OIDC_CLIENT_ID`, `SL_OIDC_CLIENT_SECRET`, `SL_OIDC_SCOPES` (`openid profile email`), `SL_OIDC_NAME_CLAIM` (`preferred_username`), `SL_SESSION_KEY`, `SL_SESSION_TTL` (`12h`), `SL_PREFIX` (`dsl`), `SL_IDLE` (`30m`), `SL_MAX_SPACES` (3), `SL_MAX_MACHINES` (4), `SL_INTERNET` (`true`), `SL_USER_NAMESPACES`, `SL_MACHINE_IMAGE`, `SL_LINUX_RESOURCES`, `SL_LINUX_QUOTA`, `SL_KUBEVIRT`, `SL_UBUNTU_DISK`, `SL_UBUNTU_ROOT_GB` (12), `SL_ALPINE_DISK`, `SL_INSTALLER_DISK`, `SL_VM_MEMORY_MB` (1024), `SL_VM_QUOTA`, `SL_KUBEROOT`, `SL_KUBEROOT_IMAGE`, `SL_KUBEROOT_ARGS`, `SL_KUBEROOT_MEMORY_MB` (2560), `SL_KUBEROOT_QUOTA`, `SL_GATEWAY_URL` and `SL_NODE_SELECTOR`. Without a session key of at least 32 bytes the gateway makes a random one, and SSO sessions then end when it restarts.
 

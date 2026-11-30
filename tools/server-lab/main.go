@@ -246,6 +246,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /agent/connect", s.agentConnect)
 	mux.HandleFunc("GET /agent/stream/{sid}", s.agentStream)
 	mux.HandleFunc("GET /agent/download/{arch}", s.agentDownload)
+	mux.HandleFunc("GET /agent/version", s.agentVersion)
 	mux.HandleFunc("GET /api/v1/whoami", s.authed(s.whoami))
 	mux.HandleFunc("GET /api/v1/spaces", s.authed(s.listSpaces))
 	mux.HandleFunc("POST /api/v1/spaces", s.authed(s.createSpace))
