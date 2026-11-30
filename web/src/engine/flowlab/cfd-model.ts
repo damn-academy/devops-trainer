@@ -7,7 +7,8 @@
 import { peopleAt } from './bots';
 import { S1 } from './scenarios';
 import { act, createState, endDay, workColumns } from './sim';
-import type { Scenario, Stage, State } from './types';
+import { randInt } from './rng';
+import type { CardSpec, Scenario, Stage, State, WorkStage } from './types';
 
 /** The seed of the model: fixed, so the picture is the same for every learner. */
 export const CFD_SEED = 7;
@@ -36,23 +37,39 @@ export interface CfdRun {
   limits: Partial<Record<Stage, number | null>>;
 }
 
-/**
- * Points a day per role. Chosen so that the team keeps up with two new cards a
- * day when people finish before they start, and falls behind when everybody
- * juggles three cards (the useful share of a day drops, see sim.ts weinberg).
- */
-export const CAPACITY: Record<string, number> = { PO: 5, 'DEV-1': 4, 'DEV-2': 4, QA: 5 };
+/** Tunables of the model; PARAMS are the values the lesson uses. */
+export interface CfdParams {
+  /** Points a day per role (fixed, no dice). */
+  capacity: Record<string, number>;
+  seed: number;
+  /** Without limits, the cards each person keeps going at once (the habit of a team without limits). */
+  offPerPerson: number;
+  /** Without limits, testing takes whatever developers hand over (true) or also keeps offPerPerson cards per tester. */
+  offOpenTest: boolean;
+  /** Points of work per stage for every card (initial backlog and arrivals), drawn by seed. */
+  work: Partial<Record<WorkStage, [number, number]>>;
+}
+
+export const PARAMS: CfdParams = { capacity: { PO: 5, 'DEV-1': 4.5, 'DEV-2': 4.5, QA: 5 }, seed: 1, offPerPerson: 3, offOpenTest: true, work: { analysis: [1, 1], dev: [3, 4], test: [1, 2] } };
 
 /** The S1 team without dilemmas; with `ill` the tester is away from ILL_FROM to the end. */
-export function cfdScenario(ill: boolean): Scenario {
+export function cfdScenario(ill: boolean, prm: CfdParams = PARAMS): Scenario {
   return {
     ...S1,
     id: 'cfd-model',
     dilemmas: [],
     // Fixed capacities instead of dice: the bands come out smooth enough to read the distances by eye.
     deterministic: true,
-    people: S1.people.map((p) => ({ ...p, die: [CAPACITY[p.role] ?? 3], ...(ill && p.role === 'QA' ? { away: [[ILL_FROM, S1.days]] as [number, number][] } : {}) })),
+    backlog: S1.backlog.map((c, i) => ({ ...c, work: drawWork(prm, `bk:${i}`) })),
+    arrivals: { ...S1.arrivals!, work: prm.work },
+    people: S1.people.map((p) => ({ ...p, die: [prm.capacity[p.role] ?? 3], ...(ill && p.role === 'QA' ? { away: [[ILL_FROM, S1.days]] as [number, number][] } : {}) })),
   };
+}
+
+function drawWork(prm: CfdParams, key: string): CardSpec['work'] {
+  const w: CardSpec['work'] = {};
+  for (const [st, [lo, hi]] of Object.entries(prm.work) as [WorkStage, [number, number]][]) w[st] = randInt(prm.seed, `${key}:${st}`, lo, hi);
+  return w;
 }
 
 export function limitFor(sc: Scenario, stage: Stage, mode: WipMode): number | null {
@@ -63,23 +80,23 @@ export function limitFor(sc: Scenario, stage: Stage, mode: WipMode): number | nu
 const cache = new Map<string, CfdRun>();
 
 /** Run the model (deterministic and cached). */
-export function runCfd(o: CfdOpts): CfdRun {
-  const key = `${o.wip}:${o.ill}`;
+export function runCfd(o: CfdOpts, prm: CfdParams = PARAMS): CfdRun {
+  const key = `${o.wip}:${o.ill}:${JSON.stringify(prm)}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const sc = cfdScenario(o.ill);
-  const s = createState(sc, CFD_SEED);
+  const sc = cfdScenario(o.ill, prm);
+  const s = createState(sc, prm.seed);
   const work = workColumns(sc);
   const limits: CfdRun['limits'] = {};
   for (const col of work) {
     limits[col] = limitFor(sc, col, o.wip);
     act(s, sc, { k: 'wip', stage: col, limit: limits[col] ?? null });
   }
-  // Without limits people still do not start everything: each keeps up to three
-  // cards (the flowlab baseline habit). Testing takes whatever developers hand
-  // over: nothing stops a card at the door of a column without a limit.
+  // Without limits people still do not start everything: each keeps a few
+  // cards going. Testing takes whatever developers hand over: nothing stops a
+  // card at the door of a column without a limit.
   const cap: Partial<Record<Stage, number>> = {};
-  if (o.wip === 'off') for (const col of work) cap[col] = col === 'test' ? Infinity : Math.max(3, 3 * peopleAt(sc, col));
+  if (o.wip === 'off') for (const col of work) cap[col] = col === 'test' && prm.offOpenTest ? Infinity : prm.offPerPerson * Math.max(1, peopleAt(sc, col));
   while (!s.finished) endDay(s, sc, { autopull: { cap } });
   const run = { sc, state: s, work, limits };
   cache.set(key, run);
@@ -173,13 +190,13 @@ export function widest(run: CfdRun, e: Edges, from: number, to: number): { stage
   return best;
 }
 
-/** The longest run of days on which Done did not rise: [first, last] day, or null. */
+/** The longest run of days on which Done did not rise: [first such day, last day], or null if shorter than 3 days. */
 export function flatDone(e: Edges): [number, number] | null {
   let best: [number, number] | null = null;
   let start = -1;
   for (let i = 1; i < e.done.length; i++) {
     if (e.done[i] === e.done[i - 1]) {
-      if (start < 0) start = i - 1;
+      if (start < 0) start = i;
       if (!best || i - start > best[1] - best[0]) best = [start + 1, i + 1];
     } else start = -1;
   }

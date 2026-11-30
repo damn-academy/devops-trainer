@@ -23,6 +23,8 @@ export interface CfdModelProps {
 }
 
 type Step = 0 | 1 | 2 | 3 | 4;
+/** The last day before the break: widening is measured from here. */
+const HEALTHY = ILL_FROM - 1;
 type CardId = 'wip' | 'cycle' | 'cursor' | 'flat' | `band:${string}`;
 
 const STEPS: { title: Bi }[] = [
@@ -168,19 +170,19 @@ function mountInner(root: HTMLElement, props: unknown, ctx: WidgetCtx, snap: Sna
       );
     }
     if (step === 3) {
-      const w = widest(run, e, ILL_FROM, 15);
+      const w = widest(run, e, HEALTHY, 15);
       if (w.grew <= 1) return t(bi('Здесь ни одна полоса заметно не расширяется: работа уходит так же быстро, как приходит. Включите «Тестировщик заболел», чтобы увидеть затор.', 'No band widens noticeably here: work leaves as fast as it arrives. Turn on “The tester is ill” to see a jam.'));
       const c = e.counts[w.stage];
       return t(
         fmt(
           bi(
-            'Полоса «{band}» с {from}-го по 15-й день выросла с {a} до {b}: туда приходит больше, чем уходит, и в этой колонке копится работа. {why}',
-            'The {band} band grew from {a} to {b} between day {from} and day 15: more comes in than goes out, so work piles up in this column. {why}',
+            'Полоса «{band}» выросла с {a} на {from}-й день до {b} на 15-й: туда приходит больше, чем уходит, и в этой колонке копится работа. {why}',
+            'The {band} band grew from {a} on day {from} to {b} on day 15: more comes in than goes out, so work piles up in this column. {why}',
           ),
           {
             band: name(w.stage),
-            from: ILL_FROM,
-            a: cards(c[ILL_FROM - 1]),
+            from: HEALTHY,
+            a: cards(c[HEALTHY - 1]),
             b: cards(c[14]),
             why: ill
               ? w.stage === 'test'
@@ -366,7 +368,7 @@ function mountInner(root: HTMLElement, props: unknown, ctx: WidgetCtx, snap: Sna
     // Bands the current step talks about.
     for (const b of svg.querySelectorAll('.fl-band, .fl-label')) b.classList.remove('hl', 'cm-dim');
     if (step === 3) {
-      const w = widest(run, e, ILL_FROM, 15);
+      const w = widest(run, e, HEALTHY, 15);
       if (w.grew > 1) for (const b of svg.querySelectorAll(`[data-stage="${w.stage}"]`)) b.classList.add('hl');
     }
     // The day cursor.
@@ -415,9 +417,9 @@ function mountInner(root: HTMLElement, props: unknown, ctx: WidgetCtx, snap: Sna
       layer.append(
         hit(
           'flat',
-          s('line', { class: 'cm-flat-line', x1: g.x(f[0]), x2: g.x(f[1]), y1: yy, y2: yy }),
-          s('rect', { class: 'cm-hitbox', x: g.x(f[0]), y: yy - 10, width: g.x(f[1]) - g.x(f[0]), height: 20 }),
-          label(g.x(f[0]), yy - 8, t(fmt(bi('«Готово» стоит: дни {a}–{b}', 'Done is flat: days {a}–{b}'), { a: f[0], b: f[1] })), 'cm-flat-label'),
+          s('line', { class: 'cm-flat-line', x1: g.x(f[0] - 1), x2: g.x(f[1]), y1: yy, y2: yy }),
+          s('rect', { class: 'cm-hitbox', x: g.x(f[0] - 1), y: yy - 10, width: g.x(f[1]) - g.x(f[0] - 1), height: 20 }),
+          label(g.x(f[0] - 1), yy - 8, t(fmt(bi('«Готово» стоит: дни {a}–{b}', 'Done is flat: days {a}–{b}'), { a: f[0], b: f[1] })), 'cm-flat-label'),
         ),
       );
     }
@@ -558,11 +560,11 @@ function mountInner(root: HTMLElement, props: unknown, ctx: WidgetCtx, snap: Sna
 
   function illWhy(a: Reading, b: Reading, prevEdges: Edges): string {
     if (!ill) return t(fmt(bi('Тестировщик снова работает все 15 дней: к 15-му дню в «Готово» {n} вместо {m}.', 'The tester works all 15 days again: by day 15 Done holds {n} instead of {m}.'), { n: cards(e.done[14]), m: cards(prevEdges.done[14]) }));
-    const w = widest(run, e, ILL_FROM, 15);
+    const w = widest(run, e, HEALTHY, 15);
     const f = flatDone(e);
     const c = e.counts[w.stage];
     const sign = t(
-      fmt(bi('Расширяется полоса «{band}»: {x} → {y} с {from}-го по 15-й день.', 'The {band} band widens: {x} → {y} from day {from} to day 15.'), { band: name(w.stage), x: c[ILL_FROM - 1], y: c[14], from: ILL_FROM }),
+      fmt(bi('Расширяется полоса «{band}»: {x} на {from}-й день → {y} на 15-й.', 'The {band} band widens: {x} on day {from} → {y} on day 15.'), { band: name(w.stage), x: c[HEALTHY - 1], y: c[14], from: HEALTHY }),
     );
     const flat = f ? t(fmt(bi('Верх «Готово» стоит на {n} с {a}-го дня: до покупателей ничего не доходит.', 'The top of Done stays at {n} from day {a}: nothing reaches the customers.'), { n: e.done[f[0] - 1], a: f[0] })) : '';
     const cause =

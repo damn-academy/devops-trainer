@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { setLang } from '../src/core/i18n';
 import { mountCfdModel } from '../src/engine/flowlab/cfd-live';
-import { edges, flatDone, readAt, runCfd, widest } from '../src/engine/flowlab/cfd-model';
+import { edges, flatDone, ILL_FROM, readAt, runCfd, widest, WIP_MODES } from '../src/engine/flowlab/cfd-model';
 
 const ctx = () => {
   const c = { done: 0 };
@@ -22,17 +22,32 @@ describe('CFD model numbers', () => {
     const tight = at('tight');
     expect(off.wip).toBeGreaterThan(loose.wip);
     expect(loose.wip).toBeGreaterThan(tight.wip);
-    expect(off.cycle!).toBeGreaterThan(tight.cycle!);
+    expect(off.cycle!).toBeGreaterThan(loose.cycle!);
+    expect(loose.cycle!).toBeGreaterThan(tight.cycle!);
+    expect(Math.abs(off.little! - off.cycle!)).toBeLessThanOrEqual(0.5);
     expect(Math.abs(loose.little! - loose.cycle!)).toBeLessThanOrEqual(0.5);
     expect(Math.abs(tight.little! - tight.cycle!)).toBeLessThanOrEqual(0.5);
   });
-  it('the ill tester widens Testing and flattens Done when there are no limits', () => {
+  it('without the break Done grows every day from day 3 in every mode', () => {
+    for (const wip of WIP_MODES) {
+      const e = edges(runCfd({ wip, ill: false }));
+      for (let d = 3; d <= 15; d++) expect(e.done[d - 1], `${wip}, day ${d}`).toBeGreaterThan(e.done[d - 2]);
+      expect(flatDone(e)).toBeNull();
+    }
+  });
+  it('with the break Done is flat exactly from the break day, and without limits Testing widens from then on', () => {
+    for (const wip of WIP_MODES) {
+      const e = edges(runCfd({ wip, ill: true }));
+      for (let d = 3; d < ILL_FROM; d++) expect(e.done[d - 1], `${wip}, day ${d}`).toBeGreaterThan(e.done[d - 2]);
+      expect(flatDone(e)).toEqual([ILL_FROM, 15]);
+    }
     const run = runCfd({ wip: 'off', ill: true });
     const e = edges(run);
-    expect(widest(run, e, 8, 15).stage).toBe('test');
-    const f = flatDone(e)!;
-    expect(f[0]).toBeLessThanOrEqual(8);
-    expect(f[1]).toBe(15);
+    expect(widest(run, e, ILL_FROM - 1, 15).stage).toBe('test');
+    const test = e.counts.test;
+    expect(test[ILL_FROM - 2]).toBe(0);
+    for (let d = ILL_FROM + 1; d <= 15; d++) expect(test[d - 1]).toBeGreaterThanOrEqual(test[d - 2]);
+    expect(test[14]).toBeGreaterThan(test[ILL_FROM - 1] + 5);
   });
 });
 
@@ -102,7 +117,8 @@ describe('CFD live model widget', () => {
     expect(el.querySelector('.fl-band.hl')!.getAttribute('data-stage')).toBe('test');
     steps[4].click();
     expect(el.querySelector('.cm-flat-line')).not.toBeNull();
-    expect(text(el, '.cm-caption')).toMatch(/From day \d+ to day 15 the top of Done is flat/);
+    expect(text(el, '.cm-caption')).toContain('From day 8 to day 15 the top of Done is flat');
+    expect(text(el, '.cm-flat-label')).toBe('Done is flat: days 8–15');
     expect(c.done).toBe(1);
     steps[0].click();
     expect(el.querySelector<HTMLInputElement>('.break-toggle input')!.checked).toBe(false);
