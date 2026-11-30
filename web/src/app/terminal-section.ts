@@ -412,7 +412,8 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
       if (engine === 'server') {
         const [{ serverCluster }, { signInServerLab }] = await Promise.all([import('../engine/serverlab/cluster'), import('../engine/serverlab/signin')]);
         // The page's one server cluster signs in where the terminal that started it shows its panel.
-        cluster = serverCluster(() => signInServerLab(serverSignInHost ?? signIn));
+        // An exercise that needs several worker nodes gets a cluster of that many.
+        cluster = serverCluster(() => signInServerLab(serverSignInHost ?? signIn), Math.max(1, ((o.setup.ext?.k8s ?? {}) as K8sSetup).workers ?? 1));
         serverSignInHost = signIn;
       } else cluster = (await import('../engine/kube-wasm/tab-cluster')).tabCluster();
       unsubscribeCluster = cluster.subscribe(onClusterStatus);

@@ -37,8 +37,13 @@ export interface ServerClusterStatus {
   progress?: string;
 }
 
-/** The space every Kubernetes terminal of a learner shares (one per learner and lab). */
-export const SPACE_KEY = 'k8s/kuberoot';
+/**
+ * The space the Kubernetes terminals of a learner share: one per number of
+ * nodes, so an exercise that needs two worker nodes gets a cluster of two
+ * (kr-1 and kr-2, the simulator's worker-1 and worker-2) and the others
+ * keep the one-node cluster.
+ */
+export const spaceKey = (nodes: number) => (nodes > 1 ? `k8s/kuberoot-${nodes}` : 'k8s/kuberoot');
 /** The machine kubectl runs on, and the node. */
 export const CLIENT = 'learner';
 /** The admin's kubeconfig the lab writes on the client; the trainer's own calls use it. */
@@ -147,7 +152,7 @@ export class ServerCluster {
   /** The kuberoot node's name, for diagnostics. */
   nodeName = '';
 
-  constructor(private connect: () => Promise<ServerLab>) {}
+  constructor(private connect: () => Promise<ServerLab>, readonly nodes = 1) {}
 
   subscribe(fn: (s: ServerClusterStatus) => void): () => void {
     this.listeners.add(fn);
@@ -167,7 +172,9 @@ export class ServerCluster {
       const t0 = Date.now();
       try {
         this.lab = await this.connect();
-        const sp = await this.lab.space(SPACE_KEY, { id: 'k8s.server', machines: [], cluster: { flavour: 'kuberoot', nodes: 1, client: CLIENT } }, 'kubernetes');
+        const sp = await this.lab.space(spaceKey(this.nodes), { id: 'k8s.server', machines: [], cluster: { flavour: 'kuberoot', nodes: this.nodes, client: CLIENT } }, 'kubernetes');
+        // A node an exercise switched off before the page was reloaded keeps the space from being ready.
+        for (let n = 2; n <= this.nodes; n++) await this.lab.power(sp.id, `kr-${n}`, true).catch(() => undefined);
         this.space = await this.lab.ready(sp.id, (s) => {
           const marks = { ...this.status.marks };
           for (const m of s.machines) if (m.ready && !(`${m.name} ready` in marks)) marks[`${m.name} ready`] = Date.now() - t0;
@@ -177,7 +184,7 @@ export class ServerCluster {
         for (let i = 0; ; i++) {
           const r = await this.exec(`KUBECONFIG=${ADMIN} kubectl get nodes -o jsonpath='{range .items[*]}{.metadata.name}={.status.conditions[?(@.type=="Ready")].status} {end}'`);
           const ready = r.out.trim().split(/\s+/).filter((x) => x.endsWith('=True'));
-          if (ready.length) { this.nodeName = ready[0].split('=')[0]; break; }
+          if (ready.length >= this.nodes) { this.nodeName = ready[0].split('=')[0]; break; }
           if (i > 150) throw new Error(`the node did not become Ready: ${r.out}${r.err}`);
           await new Promise((res) => setTimeout(res, 2000));
         }
@@ -444,9 +451,24 @@ rm -f $t.*`;
     return { list: JSON.parse(json), context: (ctx ?? '').trim() || 'default', helm: { releases: [...new Map(revisions.map((x) => [`${x.namespace}/${x.name}`, x])).values()], revisions } };
   }
 
+  /**
+   * kuberoot enforces the baseline Pod Security level and warns at the
+   * restricted one in every namespace but kube-system; the simulator and
+   * the tab's cluster check neither, so a lesson's pod would be refused or
+   * answered with warnings there only. Namespaces get the privileged level,
+   * as on a cluster without Pod Security admission.
+   */
+  private async relaxPodSecurity(names?: string[]) {
+    const which = names?.length ? names.join(' ') : '--all';
+    await this.admin(`label namespace ${which} pod-security.kubernetes.io/enforce=privileged pod-security.kubernetes.io/warn=privileged pod-security.kubernetes.io/audit=privileged --overwrite`);
+  }
+
   /** facts.k8s of the cluster now. */
   async facts(): Promise<K8sFacts> {
     const { list, context, helm } = await this.listAll();
+    // A namespace the learner created since gets the same level as the others.
+    const plain = (list.items ?? []).filter((o) => o.kind === 'Namespace' && o.metadata?.labels?.['pod-security.kubernetes.io/warn'] !== 'privileged').map((o) => o.metadata.name as string);
+    if (plain.length) void this.relaxPodSecurity(plain);
     this.timeline.observe(list);
     return { ...realK8sFacts(list, this.decisions, context, this.timeline.events), helm };
   }
@@ -507,16 +529,40 @@ helm upgrade --install traefik traefik/traefik --version ${TRAEFIK.version} -n t
       } else if (!BUILT_IN.has(id)) skipped.push(`addon:${id}`);
     }
     await applySetup(this.adminLine, setup);
+    await this.relaxPodSecurity();
     for (const key of ['nodes', 'components', 'after', 'bare', 'kubeadmVersion', 'proxyReplacement'] as const) {
       if (setup[key] !== undefined && !(Array.isArray(setup[key]) && !(setup[key] as unknown[]).length)) skipped.push(key);
     }
-    if ((setup.workers ?? 1) > 1) skipped.push('workers');
+    if ((setup.workers ?? 1) > this.nodes) skipped.push('workers');
+    // A node an earlier exercise switched off comes back: this exercise counts on it.
+    for (let n = 2; n <= this.nodes; n++) await this.lab!.power(this.spaceId, `kr-${n}`, true).catch(() => undefined);
+    if (this.nodes > 1) await this.waitNodes(300);
     return skipped;
   }
 
-  /** The tab can hold a node; a kuberoot node on the server cannot be switched off from the lesson. */
-  async power(node: string, _on?: boolean): Promise<string> {
-    throw new Error(`${node}: switching a node off is not offered on the company's server`);
+  /** Waits until every node is Ready (a node switched back on takes a while to report). */
+  private async waitNodes(seconds: number) {
+    const end = Date.now() + seconds * 1000;
+    while (Date.now() < end) {
+      const r = await this.exec(`KUBECONFIG=${ADMIN} kubectl get nodes -o jsonpath='{range .items[*]}{.status.conditions[?(@.type=="Ready")].status} {end}'`);
+      if (r.out.trim().split(/\s+/).filter((x) => x === 'True').length >= this.nodes) return;
+      await new Promise((res) => setTimeout(res, 3000));
+    }
+  }
+
+  /**
+   * Switches a node off or on (the trainer's `cluster power` on the real
+   * cluster): the gateway pauses or resumes its VM, so it stops answering
+   * as a machine switched off does. kuberoot-00000N is kr-N; the control
+   * plane kr-1 stays on.
+   */
+  async power(node: string, on = false): Promise<string> {
+    const m = /^kuberoot-0*([0-9a-f]+)$/.exec(node);
+    const n = m ? parseInt(m[1], 16) : NaN;
+    if (n === 1) throw new Error(`${node} is the control plane; only the nodes added for the exercise can be switched off`);
+    if (!(n >= 2 && n <= this.nodes)) throw new Error(`no such node: ${node}`);
+    await this.lab!.power(this.spaceId, `kr-${n}`, on);
+    return node;
   }
 
   /** Raw lists for recording fixtures (tests of real-facts.ts). */
@@ -535,12 +581,21 @@ helm upgrade --install traefik traefik/traefik --version ${TRAEFIK.version} -n t
   }
 }
 
-let instance: ServerCluster | undefined;
-/** The page's cluster on the company's server (created on first use; started by start()). */
-export function serverCluster(connect?: () => Promise<ServerLab>): ServerCluster {
-  if (!instance) {
+const instances = new Map<number, ServerCluster>();
+let active: ServerCluster | undefined;
+/**
+ * The page's cluster on the company's server with this many nodes (created
+ * on first use; started by start()). The last one asked for is the active one.
+ */
+export function serverCluster(connect?: () => Promise<ServerLab>, nodes = 1): ServerCluster {
+  let c = instances.get(nodes);
+  if (!c) {
     if (!connect) throw new Error('the server cluster needs a way to sign in');
-    instance = new ServerCluster(connect);
+    c = new ServerCluster(connect, nodes);
+    instances.set(nodes, c);
   }
-  return instance;
+  active = c;
+  return c;
 }
+/** The cluster on the server the last terminal took (scripts/k8s-sweep.mjs). */
+export const activeServerCluster = () => active;
