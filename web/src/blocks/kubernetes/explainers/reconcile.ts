@@ -97,7 +97,7 @@ const EVENT: Record<string, { cmd: string; api: string; say: Bi; caption: Bi }> 
     cmd: 'kubectl run extra --labels app=web',
     api: 'ADDED pod',
     say: bi('Вы создаёте отдельный под с меткой app=web, у которого нет хозяина.', 'You create a separate pod with app=web and no owner.'),
-    caption: bi('Вы создаёте отдельный под с меткой app=web. Хозяина у него нет, но под селектор ReplicaSet он подходит, поэтому подов с меткой становится четыре.', 'You create a pod with app=web and no owner; it matches the selector, so there are four.'),
+    caption: bi('Вы создаёте отдельный под с меткой app=web. Хозяина у него нет, но селектору ReplicaSet он соответствует, поэтому подов с меткой становится четыре.', 'You create a pod with app=web and no owner; it matches the selector, so there are four.'),
   },
   unlabel: {
     cmd: 'kubectl label pod web-x7k2p app-',
@@ -394,7 +394,7 @@ export const reconcileModel = defineModel<P>({
         id: 'owner',
         label: 'ownerReferences',
         caption: plan.adopted
-          ? bi('Сначала контроллер принимает новый под в свои. Под подходит под селектор и хозяина не имеет, поэтому контроллер дописывает ему в `ownerReferences` ReplicaSet web. Теперь своих подов четыре.', 'First the controller adopts the new pod: it matches the selector and has no owner, so ReplicaSet web is written into its `ownerReferences`. Now there are four.')
+          ? bi('Сначала контроллер принимает новый под в свои. Под соответствует селектору и хозяина не имеет, поэтому контроллер дописывает ему в `ownerReferences` ReplicaSet web. Теперь своих подов четыре.', 'First the controller adopts the new pod: it matches the selector and has no owner, so ReplicaSet web is written into its `ownerReferences`. Now there are four.')
           : bi('Сначала контроллер отказывается от пода без метки и стирает себя из его `ownerReferences`. Под продолжает работать, но хозяина у него больше нет, и ReplicaSet за него не отвечает.', 'First the controller releases the unlabelled pod: it removes itself from `ownerReferences`. The pod keeps running without an owner.'),
         focus: ['ctrl', 'e-act'],
         reveal: ['e-act'],
@@ -459,7 +459,7 @@ export const reconcileModel = defineModel<P>({
         return b.event === 'image'
           ? bi('Смена образа не меняет число подов, поэтому ReplicaSet её не замечает и работающие поды не трогает. Чтобы заменить поды на новый образ, нужен Deployment, о котором следующий урок.', 'An image change does not change the count, so the ReplicaSet ignores it; replacing pods needs a Deployment.')
           : b.event === 'unlabel'
-            ? fmtb(bi('Под без метки продолжает работать, но под селектор подходят только {c} из трёх работающих. Желаемых подов {w}, поэтому контроллер {d}.', 'The unlabelled pod keeps running, but only {c} of the three running pods match the selector. {w} are wanted, so the controller {d}.'), { c: num(pl.actual, ...PODS), w: b.replicas as number, d: act })
+            ? fmtb(bi('Под без метки продолжает работать, но селектору соответствуют только {c} из трёх работающих. Желаемых подов {w}, поэтому контроллер {d}.', 'The unlabelled pod keeps running, but only {c} of the three running pods match the selector. {w} are wanted, so the controller {d}.'), { c: num(pl.actual, ...PODS), w: b.replicas as number, d: act })
             : fmtb(bi('После вмешательства работает {c}, а желаемых подов {w}, поэтому контроллер {d}.', 'After the intervention {c} run, {w} wanted: the controller {d}.'), { c: num(pl.actual, ...PODS), w: b.replicas as number, d: act });
       case 'paused':
         return b.paused

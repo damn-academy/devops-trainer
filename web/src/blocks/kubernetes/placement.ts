@@ -164,7 +164,7 @@ export function placementFor(quiz: QuizItem[]) {
           fail: [
             { if: "k8s.objects[kind=NetworkPolicy][metadata.name=only-shop-frontend]#=0", say: bi('Политику `only-shop-frontend` в namespace `pay` удалили, а по условию её нужно было сохранить.', 'The policy `only-shop-frontend` in `pay` was deleted, and the task says it must stay.') },
             { if: (f) => reach(f, 'shop/client', 'web.shop') !== 200, say: bi('Путь от `client` до `web` в namespace shop по-прежнему не работает. Посмотрите в `kubectl -n shop describe svc web`, на какой порт Service направляет запросы, и сравните его с портом, который слушают поды.', 'The path from `client` to `web` in shop still does not work. Look in `kubectl -n shop describe svc web` at the port the Service sends requests to and compare it with the port the pods listen on.') },
-            { if: () => true, say: bi('Путь от `client` до `pay` по-прежнему закрыт политикой `only-shop-frontend`: под `client` не подходит под её правило. Сравните метки пода с тем, что разрешает политика.', 'The path from `client` to `pay` is still closed by `only-shop-frontend`: the `client` pod does not match its rule. Compare the pod’s labels with what the policy allows.') },
+            { if: () => true, say: bi('Путь от `client` до `pay` по-прежнему закрыт политикой `only-shop-frontend`: под `client` её правилу не соответствует. Сравните метки пода с тем, что разрешает политика.', 'The path from `client` to `pay` is still closed by `only-shop-frontend`: the `client` pod does not match its rule. Compare the pod’s labels with what the policy allows.') },
           ],
         },
       },

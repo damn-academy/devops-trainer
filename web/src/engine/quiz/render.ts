@@ -348,7 +348,7 @@ export function mountQuiz(root: HTMLElement, item: QuizItem, ctx: QuizCtx): Moun
     label: bi('Выберите подпись для каждого номера на схеме в списках ниже.', 'Choose a label for each diagram number in the lists below.'),
   };
   const guide = h('p.task-guide', {}, t(actions[item.kind]), ' ', t(showFeedback
-    ? bi('Затем нажмите «Проверить». Под ответом появятся результат и объяснение; зелёная галочка означает верный ответ, красный крестик — ошибку.', 'Then press “Check”. The result and explanation appear below; a green check mark means correct, a red cross means incorrect.')
+    ? bi('Затем нажмите «Проверить». Под ответом появятся результат и объяснение.', 'Then press “Check”. The result and explanation appear below.')
     : bi('Затем нажмите «Проверить». Появится «Ответ записан», после чего можно перейти дальше. Оценка появится в итогах проверки.' , 'Then press “Check”. “Answer saved” confirms submission and you can continue. Your grade appears in the final results.')));
   const prompt = h('div.q-prompt', {}, md(item.prompt));
   clear(root);

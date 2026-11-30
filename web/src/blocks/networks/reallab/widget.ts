@@ -138,7 +138,7 @@ export function mountNetLab(root: HTMLElement, props: NetLabProps, ctx?: WidgetC
     'div.lab-left',
     {},
     prose(spec.intro),
-    prose(bi('Запустите машины кнопкой под терминалом и дождитесь подготовки. Выбирайте машину по вкладке с её именем и выполняйте цели в терминале на этой странице. После команд проверка обновляет цели автоматически; зелёная галочка означает выполненную цель. Проверка сетевого ответа может занять несколько секунд.', 'Start the machines with the button below the terminal and wait for setup. Select a machine by its named tab and complete the goals in its terminal on this page. Checks update goals automatically after commands; a green check mark means a completed goal. Network response checks can take a few seconds.'), 'task-guide'),
+    prose(bi('Запустите машины кнопкой под терминалом и дождитесь подготовки. Выбирайте машину по вкладке с её именем и выполняйте цели в терминале на этой странице. После команд проверка обновляет цели автоматически. Проверка сетевого ответа может занять несколько секунд.', 'Start the machines with the button below the terminal and wait for setup. Select a machine by its named tab and complete the goals in its terminal on this page. Checks update goals automatically after commands. Network response checks can take a few seconds.'), 'task-guide'),
     topo,
     tasks.length ? h('h4.lab-h', {}, t(L.goals)) : null,
     tasks.length ? goals : null,

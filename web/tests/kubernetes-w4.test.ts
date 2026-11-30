@@ -200,7 +200,7 @@ describe('placement tasks name what is wrong', () => {
     expect(await say('k8s.place.e2', ['cluster ff 3s'])).toContain('селектор не находит');
     expect(await say('k8s.place.e2b', ['kubectl -n pay delete networkpolicy only-shop-frontend', 'cluster ff 3s'])).toContain('удалили');
     expect(await say('k8s.place.e2b', ['kubectl -n shop label pod client role=frontend', 'cluster ff 3s'])).toContain('до `web` в namespace shop');
-    expect(await say('k8s.place.e2b', ['kubectl -n shop patch svc web -p \'{"spec":{"ports":[{"port":80,"targetPort":80}]}}\'', 'cluster ff 3s'])).toContain('не подходит под её правило');
+    expect(await say('k8s.place.e2b', ['kubectl -n shop patch svc web -p \'{"spec":{"ports":[{"port":80,"targetPort":80}]}}\'', 'cluster ff 3s'])).toContain('её правилу не соответствует');
   });
   it('e4 and e5', async () => {
     expect(await say('k8s.place.e4', [])).toContain('по-прежнему принимает новые поды');

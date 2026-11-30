@@ -304,8 +304,8 @@ export const flow: Lesson = {
       step: 'explain',
       mode: 'anatomy',
       prompt: bi(
-        'Эти определения взяты из Kanban Guide, короткого руководства, которое написали авторы метода. Откройте его и найдите раздел, где перечислены четыре обязательные метрики потока. Нажмите на этот раздел.',
-        'These definitions come from the Kanban Guide, a short guide by the authors of the method. Open it and find the section that lists the four mandatory flow measures. Click that section.',
+        'Эти определения взяты из Kanban Guide, короткого руководства, которое написали авторы метода. Руководство дано на английском намеренно: первоисточники в профессии почти всегда англоязычные, и привычка читать их в оригинале пригодится вам с первого рабочего дня. Откройте его и найдите раздел, где перечислены четыре обязательные метрики потока. Нажмите на этот раздел.',
+        'These definitions come from the Kanban Guide, a short guide by the authors of the method. It is given in the original on purpose: the primary sources of the profession are almost always in English, and the habit of reading them pays off from the first working day. Open it and find the section that lists the four mandatory flow measures. Click that section.',
       ),
       ref: { page: 'web/kanbanguides.org/kanban-guide' },
       answer: 'MEASURES',

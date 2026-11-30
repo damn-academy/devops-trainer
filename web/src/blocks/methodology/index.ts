@@ -82,8 +82,8 @@ const placement: PlacementTask[] = [
     task: {
       id: 'wip5',
       prompt: bi(
-        'Перед вами пять дней работы доски, на которой мощность не меняется: четыре человека, четырнадцать одинаковых задач, а карточки вытягивает автопилот. Поставьте лимиты WIP так, чтобы к концу пятого дня готовыми были не меньше 6 карточек, и прогоните все пять дней. ' + flowIntro.ru,
-        'Five days of a board with fixed capacity: four people, fourteen equal tasks, the autopilot pulls the cards. Set the WIP limits so that at least 6 cards are done by the end of day 5, and run the five days. ' + flowIntro.en,
+        'Перед вами пять дней работы доски, на которой мощность не меняется: четыре человека, четырнадцать одинаковых задач, а карточки вытягивает автопилот. Лимит WIP говорит, сколько начатых, но ещё не законченных карточек может одновременно стоять в колонке. Поставьте лимиты WIP так, чтобы к концу пятого дня готовыми были не меньше 6 карточек, и прогоните все пять дней. ' + flowIntro.ru,
+        'Five days of a board with fixed capacity: four people, fourteen equal tasks, the autopilot pulls the cards. A WIP limit is how many started but unfinished cards a column may hold at once. Set the WIP limits so that at least 6 cards are done by the end of day 5, and run the five days. ' + flowIntro.en,
       ),
       check: {
         when: 'flow.daysDone>=5 && flow.done.count>=6',

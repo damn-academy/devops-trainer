@@ -115,7 +115,7 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
     'div.lab-left',
     {},
     props.intro ? prose(props.intro) : null,
-    prose(bi('Запустите лабораторию кнопкой под терминалом. После подготовки выберите вкладку машины, указанной в цели, и вводите команды в её терминале на этой странице. Проверка состояния идёт автоматически; кнопка «Проверить» запускает её ещё раз. Зелёная галочка у цели означает, что цель выполнена.', 'Start the lab using the button below the terminal. Once setup finishes, select the machine named in the goal and enter commands in its terminal on this page. State checks run automatically; “Check” runs them again. A green check mark means the goal is complete.'), 'task-guide'),
+    prose(bi('Запустите лабораторию кнопкой под терминалом. После подготовки выберите вкладку машины, указанной в цели, и вводите команды в её терминале на этой странице. Проверка состояния идёт автоматически; кнопка «Проверить» запускает её ещё раз.', 'Start the lab using the button below the terminal. Once setup finishes, select the machine named in the goal and enter commands in its terminal on this page. State checks run automatically; “Check” runs them again.'), 'task-guide'),
     h('h4.lab-h', {}, t(T.goals)),
     goals,
     checkLine,
