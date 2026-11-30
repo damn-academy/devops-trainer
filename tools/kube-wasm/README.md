@@ -971,13 +971,17 @@ End to end (`web/scripts/k8s-real-images-e2e.mjs`, the tab engine, seconds):
 | health: crash restarted once | – | 91 |
 | health/ready: the fixed probe rolled out (2 pods) | 421 | 115 |
 | health/oom: hog OOMKilled after apply | not within 15 min | 59 |
-| access: rollout to trainer/web:1.1 (2 pods, 1.1 pulled) | 385 | 122 |
+| access: rollout to trainer/web:1.1 (2 pods) | 385 | 122 |
+| access: the same rollout as ci-deployer | – | 52 |
 | access: rollout back to 1.0 | 162 | 46 |
 | access: status-page Running | 218 | 51 |
 | whole run, 8 tasks | 1420 (7 passed) | 754 (8 passed) |
 
-The first rollout includes pulling trainer/web:1.1's own layer from
-registry.lab; the next ones take under a minute.
+The first rollout starts while the lab's own two prod/web pods are still
+coming up and waits for them as well; the later rollouts of the same two
+pods take 45–55 s. A run with every trainer/* tag imported at boot (122 MB
+of checkpoint objects) was not faster: pulling a trainer image's own layer
+costs only seconds now.
 
 ### Publishing a node
 
