@@ -26,9 +26,9 @@ export const CLUSTER_CMD_SIM_ONLY = bi(
   'Задание выполняется командой тренажёра `cluster`, которая показывает или меняет то, к чему у kubectl доступа нет: маршруты и правила в ядре узла, питание узла, адрес, открытый в браузере. Эта команда есть только в симуляторе, поэтому задание выполняется в нём.',
   'The task is done with the trainer’s `cluster` command, which shows or changes what kubectl has no access to: the routes and rules in the node’s kernel, the node’s power, an address opened in the browser. The command exists only in the simulator, so the task runs there.',
 );
-export const MULTINODE_SIM_ONLY = bi(
-  'Заданию нужны несколько узлов с именами worker-1 и worker-2, как в учебном кластере симулятора. В настоящем кластере вкладки один рабочий узел, поэтому задание выполняется в симуляторе.',
-  'The task needs several nodes named worker-1 and worker-2, as in the simulator’s training cluster. The real cluster of the tab has one worker node, so the task runs in the simulator.',
+export const CONTROL_PLANE_SIM_ONLY = bi(
+  'Заданию нужен управляющий узел с kubelet, потому что агент должен работать и на нём. В настоящем кластере вкладки управляющие компоненты работают прямо в браузере и узлом кластера не являются, поэтому задание выполняется в симуляторе.',
+  'The task needs a control-plane node with a kubelet, because the agent must run there too. In the real cluster of the tab the control-plane components run right in the browser and are not a node of the cluster, so the task runs in the simulator.',
 );
 export const HELM_SIM_ONLY = bi(
   'Команды helm в настоящем кластере вкладки нет: в браузере работает только kubectl, а учебный репозиторий чартов есть только в симуляторе. Поэтому задания с Helm выполняются в симуляторе.',

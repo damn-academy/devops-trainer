@@ -10,7 +10,8 @@ import type { K8sFacts } from '../../engine/kube-lite/facts';
 import type { Obj } from '../../engine/kube-lite/util';
 import { claimOf, may, objOf, podOf, stsOf } from './rbac-facts';
 import { CLIENT_POD, DNS_BROKEN, EXAM_LIKE, NETPOL_LAB, SERVICE_BROKEN, WEB_DEPLOY, client, deploy, ns, svc } from './setups';
-import { MULTINODE_SIM_ONLY, NETPOL_SIM_ONLY, STORAGE_SIM_ONLY } from './real-engine';
+import { NETPOL_SIM_ONLY, STORAGE_SIM_ONLY } from './real-engine';
+import { nodeNamed } from '../../engine/kube-lite/real-facts';
 
 const k8s = (f: Facts) => f.k8s as K8sFacts;
 const reach = (f: Facts, from: string, to: string) => k8s(f).reach?.find((r) => r.from === from && r.to === to)?.status ?? 0;
@@ -21,7 +22,7 @@ export const EXAM_SETUPS = {
   store: { hostname: 'laptop', ext: { k8s: { manifests: [ns('store'), client('store')] } } } as TerminalSetup,
   svcPort: { hostname: 'laptop', ext: { k8s: { manifests: [ns('prod'), deploy('api', 'prod', 2, 'trainer/web:1.0', { app: 'api' }), svc('api', 'prod', { app: 'api' }, 80, 8080), client('prod')] } } } as TerminalSetup,
   rollback: { hostname: 'laptop', ext: { k8s: { manifests: [WEB_DEPLOY, WEB_DEPLOY.replace('trainer/web:1.0', 'trainer/web:1.1'), WEB_DEPLOY.replace('trainer/web:1.0', 'trainer/web:2.0')], settle: 120_000 } } } as TerminalSetup,
-  drain: { hostname: 'laptop', ext: { k8s: { manifests: [deploy('web', 'default', 3, 'trainer/web:1.0', { app: 'web' }), CLIENT_POD] } } } as TerminalSetup,
+  drain: { hostname: 'laptop', ext: { k8s: { workers: 2, manifests: [deploy('web', 'default', 3, 'trainer/web:1.0', { app: 'web' }), CLIENT_POD] } } } as TerminalSetup,
   config: { hostname: 'laptop', ext: { k8s: { manifests: [deploy('web', 'default', 2, 'trainer/web:1.0', { app: 'web' })] } } } as TerminalSetup,
   access: { hostname: 'laptop', ext: { k8s: { manifests: [ns('shop'), ns('dev'), deploy('web', 'shop', 2, 'trainer/web:1.0', { app: 'web' }), deploy('web', 'dev', 1, 'trainer/web:1.0', { app: 'web' })] } } } as TerminalSetup,
   queue: { hostname: 'laptop', ext: { k8s: { addons: ['csi-hostpath'], manifests: [CLIENT_POD] } } } as TerminalSetup,
@@ -112,13 +113,13 @@ export const k8sExam: Exam = {
       setup: EXAM_SETUPS.drain,
       task: {
         id: 'x-drain',
-        real: { simOnly: MULTINODE_SIM_ONLY },
         prompt: bi('Пришла заявка «Плановая замена диска на worker-2». Выведите узел на обслуживание. Новых подов на нём быть не должно, рабочих подов из namespace `default` тоже, а у `web` при этом должно оставаться три готовых пода.', 'The ticket says: “A planned disk replacement on worker-2”. Take the node out for maintenance — no new pods may land on it, and no workload pods of namespace `default` may stay there. `web` must keep three ready pods meanwhile.'),
         check: {
           when: (f) => {
             const k = k8s(f);
-            const node = k.nodes.find((n) => n.name === 'worker-2');
-            return !!node?.unschedulable && !k.pods.some((p) => p.ns === 'default' && p.node === 'worker-2' && p.owner) && (k.deployments.find((d) => d.name === 'web')?.ready ?? 0) >= 3;
+            const w2 = nodeNamed(k, 'worker-2');
+            const node = k.nodes.find((n) => n.name === w2);
+            return !!node?.unschedulable && !k.pods.some((p) => p.ns === 'default' && p.node === w2 && p.owner) && (k.deployments.find((d) => d.name === 'web')?.ready ?? 0) >= 3;
           },
         },
         concepts: ['k8s.node', 'k8s.scheduler'],

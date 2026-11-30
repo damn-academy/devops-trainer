@@ -37,6 +37,7 @@ let failed = 0;
 const HOST = '#k8s-sweep-host';
 const termText = (page) => page.evaluate((sel) => document.querySelector(`${sel} .xterm-rows`)?.textContent ?? '', HOST);
 async function type(page, line, timeout = 600_000) {
+  if (process.env.TRACE) log({ type: line.slice(0, 120) });
   const term = page.locator(`${HOST} .xterm`).first();
   await term.click();
   await page.keyboard.type(line, { delay: 1 });
@@ -131,12 +132,21 @@ for (const engine of engines) {
     const steps = CATALOG[key];
     let info;
     try { info = await mount(page, key, engine); } catch (e) { log({ engine, key, error: String(e).slice(0, 300) }); failed++; continue; }
+    if (engine === 'real' && process.env.ALL !== '1' && !Object.values(info.marks).some((m) => m !== 'sim-only')) {
+      for (const step of steps) log({ engine, key, task: step.task, result: 'sim-only', mark: 'sim-only' });
+      continue;
+    }
     const ready_s = await startTerminal(page, engine).catch((e) => { log({ engine, key, error: `start: ${e}` }); return -1; });
     if (ready_s < 0) { failed++; continue; }
     log({ engine, key, ready_s });
     for (const step of steps) {
       const mark = info.marks[step.task];
-      if (engine === 'real' && mark !== 'real' && process.env.ALL !== '1') { log({ engine, key, task: step.task, result: 'skipped', mark }); continue; }
+      if (engine === 'real' && mark === 'sim-only' && process.env.ALL !== '1') {
+        // Later tasks may build on its state: run the solution's kubectl lines, judge nothing.
+        for (const line of step.do ?? []) if (!/^(cluster|helm|git|glab)\b/.test(line)) await type(page, line);
+        log({ engine, key, task: step.task, result: 'sim-only', mark });
+        continue;
+      }
       const t = Date.now();
       let wrongOk = true;
       for (const line of step.wrong ?? []) await type(page, line);
@@ -146,11 +156,14 @@ for (const engine of engines) {
       for (const line of lines) await type(page, line);
       if (step.await) await awaitState(page, engine, step.await);
       let ok = await waitDone(page, step.task, 3000);
-      const tries = engine === 'real' ? (step.tries ?? 12) : 6;
-      for (let i = 0; !ok && i < tries; i++) {
+      // The emulated node starts a pod in minutes: on the real cluster keep looking for up to 15 minutes.
+      const deadline = Date.now() + (engine === 'real' ? (step.s ?? 900) * 1000 : 0);
+      for (let i = 0; !ok && (i < 6 || Date.now() < deadline); i++) {
         if (engine === 'sim') await type(page, 'cluster ff 10s');
         else await page.waitForTimeout(10_000);
+        // The page checks after every command: without a look of its own, a harmless read.
         if (step.look) await type(page, step.look);
+        else if (engine === 'real') await type(page, 'kubectl get pods');
         ok = await waitDone(page, step.task, 3000);
       }
       const pass = ok && wrongOk;

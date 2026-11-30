@@ -8,7 +8,8 @@ import type { Facts, Lesson, QuizItem } from '../../../core/types';
 import type { K8sFacts } from '../../../engine/kube-lite/facts';
 import { DNS_BROKEN, DNS_LAB, GATEWAY_LAB, INGRESS_LAB, SERVICE_BROKEN, SERVICE_LAB, TROUBLE_LAB } from '../setups';
 import { R, S, src } from '../sources';
-import { CLUSTER_CMD_SIM_ONLY, MULTINODE_SIM_ONLY, NETPOL_SIM_ONLY } from '../real-engine';
+import { CLUSTER_CMD_SIM_ONLY, NETPOL_SIM_ONLY } from '../real-engine';
+import { nodeNamed } from '../../../engine/kube-lite/real-facts';
 
 const k8s = (f: Facts) => f.k8s as K8sFacts;
 
@@ -141,9 +142,9 @@ export const networkLesson: Lesson = {
         },
         {
           id: 'cidr',
-          real: { simOnly: MULTINODE_SIM_ONLY },
           prompt: bi('Узнайте podCIDR узла `worker-1` и сохраните его в файл `~/cidr.txt`.', 'Find the podCIDR of node `worker-1` and save it to `~/cidr.txt`.'),
-          check: { when: "files['/home/learner/cidr.txt'].text~'10.42.1.0/24'" },
+          // worker-1's podCIDR is 10.42.1.0/24 in the simulator; on the real cluster the node is kuberoot-000001.
+          check: { when: (f: Facts) => { const cidr = k8s(f).nodes.find((n) => n.name === nodeNamed(k8s(f), 'worker-1'))?.podCIDR; return !!cidr && String((f.files?.['/home/learner/cidr.txt'] as { text?: string } | undefined)?.text ?? '').includes(cidr); } },
           chips: "kubectl get node worker-1 -o jsonpath='{.spec.podCIDR}' > cidr.txt",
           concepts: ['k8s.podcidr'],
           docRef: { page: 'explain/node.spec', anchor: 'FIELDS', line: 'podCIDR' },
@@ -151,7 +152,7 @@ export const networkLesson: Lesson = {
         },
         {
           id: 'route',
-          real: { simOnly: MULTINODE_SIM_ONLY },
+          real: { simOnly: CLUSTER_CMD_SIM_ONLY },
           prompt: bi('Посмотрите маршруты узла `worker-1` и выясните, как он отправляет пакеты в диапазоны адресов других узлов.', 'Look at the routes of `worker-1`: how does it send packets to the other nodes’ podCIDRs?'),
           check: { stdout: /10\.42\.0\.0\/24 via 10\.42\.0\.0 dev flannel\.1/ },
           chips: 'cluster ip route worker-1',

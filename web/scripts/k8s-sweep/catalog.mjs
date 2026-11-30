@@ -606,7 +606,7 @@ export const CATALOG = {
     { task: 'secrets', needs: ['helm'], wrong: ['helm install shop training/podinfo', 'kubectl get secrets -l owner=helm'], do: ['helm upgrade shop training/podinfo -f prod.yaml'], look: 'kubectl get secrets -l owner=helm' },
   ],
   'k8s-1.access/lab-who': [
-    { task: 'mine', wrong: ['kubectl auth can-i --list --as=developer'], do: ['kubectl auth can-i --list'], look: 'kubectl auth can-i --list' },
+    { task: 'mine', wrong: ['kubectl auth can-i get pods'], do: ['kubectl auth can-i --list'], look: 'kubectl auth can-i --list' },
     { task: 'dev-list', wrong: ['kubectl auth can-i --list -n prod'], do: ['kubectl auth can-i --list --as=developer -n prod'], look: 'kubectl auth can-i --list --as=developer -n prod' },
     { task: 'forbidden', wrong: ['kubectl --as=developer get pods'], do: ['kubectl --as=developer -n prod get pods'], look: 'kubectl --as=developer -n prod get pods' },
   ],
