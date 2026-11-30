@@ -13,6 +13,9 @@ import type { TabCluster } from '../engine/kube-wasm/tab-cluster';
 import type { K8sSetup } from '../engine/kube-lite/state';
 
 export type K8sEngine = 'sim' | 'real';
+/** Measured in headless Chromium (k8s-tab-repl.mjs): an extra worker's boot until Ready, and its share of the tab's memory. */
+const WORKER_BOOT_MIN = 12;
+const WORKER_GB = 2.4;
 const PREF = 'pref:k8s-engine';
 let pref: K8sEngine = 'sim';
 let loaded: Promise<K8sEngine> | undefined;
@@ -52,6 +55,11 @@ export const ENGINE_L = {
   nodeWait: bi('Узел подключается к кластеру, и поды запустятся, когда он ответит', 'The node is joining the cluster, and pods start once it answers'),
   nodeUp: bi('Узел подключился к кластеру и запускает поды', 'The node has joined the cluster and runs pods'),
   simOnly: bi('Только в симуляторе', 'Simulator only'),
+  /** An exercise that needs more than the restored worker node. */
+  workers: (n: number) => bi(
+    `Этому упражнению нужно ${n} рабочих узла. Первый узел вкладка восстанавливает из снимка, а каждый следующий загружается в своём эмуляторе с нуля, примерно за ${WORKER_BOOT_MIN} минут, и добавляет к памяти вкладки около ${WORKER_GB.toLocaleString('ru')} ГБ. Всего вкладка займёт около ${(3 + (n - 1) * WORKER_GB).toLocaleString('ru')} ГБ, поэтому на компьютере с 8 ГБ памяти лучше закрыть другие программы.`,
+    `This exercise needs ${n} worker nodes. The tab restores the first one from its snapshot, and every further one boots from scratch in its own emulator, in about ${WORKER_BOOT_MIN} minutes, adding about ${WORKER_GB} GB to the tab’s memory. The tab then takes about ${3 + (n - 1) * WORKER_GB} GB in all, so on a computer with 8 GB of memory close other programs first.`,
+  ),
   needsImages: bi('Нужен набор учебных образов', 'Needs the training image set'),
 };
 

@@ -19,6 +19,8 @@ interface Init {
   /** Snapshot coordination: [0]=requestEpoch, [1]=resumeEpoch, [2+hart]=captured. */
   snap?: SharedArrayBuffer;
   initialRestore?: { blob: Uint8Array; deviceBlob?: Uint8Array };
+  /** The network card's MAC (a booting machine; a restored one keeps its own). Default 02:44:54:00:00:01. */
+  mac?: Uint8Array;
 }
 // ES2024 Atomics.waitAsync (Chrome 87+); the project's TypeScript lib is ES2022.
 const waitAsync = (Atomics as unknown as { waitAsync(a: Int32Array, i: number, v: number, ms: number): { async: boolean; value: Promise<string> | string } }).waitAsync;
@@ -58,6 +60,7 @@ self.onmessage = async ({ data: d }: MessageEvent<Init>) => {
     if (profileActive) { core.profile_configure(profileInterval); core.profile_task_comm(d.guestProfileTaskCommOffset ?? 0); }
     const device = d.hart === 0 ? new mod.Engine(32) : undefined;
     device?.smp_configure(0, d.bytes);
+    if (device && d.mac && !d.initialRestore) device.set_mac(d.mac);
     if (device && (d.snap || d.initialRestore) && typeof device.disk_trim_clean !== 'function') throw Error('Rebuild R17 WASM: disk_trim_clean missing');
     const disk = device && d.httpDisk ? new HTTPBlockDevice(d.httpDisk) : undefined;
     if (disk) device.lazy_disk(disk.image.bytes);

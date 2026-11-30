@@ -6,6 +6,7 @@
 
 import { splitArgs, type KubectlResult, type Loaded } from './loader';
 import { NODE_NAME, startNodeEngine, type NodeEngine } from './node-engine';
+import { nodeIdentity, startExtraNode, type ExtraNode } from './extra-node';
 import { AUDIT_ARGS, AUDIT_LOG, AUDIT_POLICY, AUDIT_POLICY_PATH, auditDecisions, realK8sFacts, RealTimeline, REAL_RESOURCES, type Decision } from '../kube-lite/real-facts';
 import type { K8sFacts } from '../kube-lite/facts';
 import { DNS_MANIFEST, dnsHosts } from '../kube-lite/real-dns';
@@ -27,6 +28,8 @@ export interface ClusterStatus {
   error?: string;
   /** Storage key of the terminal that owns the cluster. */
   owner?: string;
+  /** Worker nodes started so far (1: the restored one). */
+  workers?: number;
 }
 
 const SYSTEM_NAMESPACES = ['default', 'kube-system', 'kube-public', 'kube-node-lease'];
@@ -265,11 +268,38 @@ class TabCluster {
       const r = await this.admin('apply -f -', setup.manifests.map((m) => m.trim()).join('\n---\n') + '\n');
       if (r.code) throw new Error(`setup manifests: ${r.stderr}`);
     }
+    if ((setup.workers ?? 1) > 1) await this.ensureWorkers(setup.workers!);
     for (const line of setup.kubectl ?? []) await this.admin(line.replace(/^kubectl\s+/, ''));
     for (const key of ['addons', 'nodes', 'components', 'after', 'bare', 'kubeadmVersion', 'proxyReplacement'] as const) {
       if (setup[key] !== undefined && !(Array.isArray(setup[key]) && !(setup[key] as unknown[]).length)) skipped.push(key);
     }
     return skipped;
+  }
+
+  readonly extra: ExtraNode[] = [];
+  private adding?: Promise<void>;
+  /**
+   * Makes the cluster have `n` worker nodes (extra-node.ts): boots the
+   * missing ones and resolves when they report Ready. Nodes are not removed.
+   */
+  ensureWorkers(n: number, onMark?: (node: string, mark: string, ms: number) => void): Promise<void> {
+    const run = async () => {
+      await this.start();
+      while (this.extra.length + 1 < n) {
+        const n = this.extra.length + 2;
+        const node = await startExtraNode(this.engine!, n, { onMark: (m, ms) => onMark?.(nodeIdentity(n).name, m, ms), onError: (t) => console.warn(`[tab cluster] ${t}`) });
+        this.extra.push(node);
+        this.emit({ workers: this.extra.length + 1 });
+      }
+      for (;;) {
+        const r = await this.run(['get', 'nodes', '-o', 'jsonpath={range .items[*]}{.metadata.name}={.status.conditions[?(@.type=="Ready")].status}{" "}{end}']);
+        const ready = r.stdout.split(' ').filter((x) => x.endsWith('=True')).length;
+        if (ready >= n) break;
+        await new Promise((res) => setTimeout(res, 5000));
+      }
+    };
+    this.adding = (this.adding ?? Promise.resolve()).then(run);
+    return this.adding;
   }
 
   /** Node name, for a status line. */

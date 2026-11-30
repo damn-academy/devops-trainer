@@ -195,3 +195,14 @@ export class RealTimeline {
     this.last = next;
   }
 }
+
+/**
+ * The simulator's worker-N as the real cluster in the tab names it: kuberoot
+ * names a node after the last bytes of its MAC, and the tab's N-th node has
+ * MAC …:00:00:0N (kube-wasm/extra-node.ts).
+ */
+export const realNodeName = (simName: string) => simName.replace(/^worker-(\d+)$/, (_, n: string) => `kuberoot-${Number(n).toString(16).padStart(6, '0')}`);
+/** A text naming the simulator's worker nodes, with the real cluster's names. */
+export const withRealNodeNames = (text: string) => text.replace(/\bworker-(\d+)\b/g, (w) => realNodeName(w));
+/** The node a check means by the simulator's name, on the engine the facts come from. */
+export const nodeNamed = (k8s: { env: string }, simName: string) => (k8s.env === 'real' ? realNodeName(simName) : simName);
