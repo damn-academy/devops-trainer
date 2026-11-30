@@ -590,9 +590,9 @@ export const CATALOG = {
       do: ['kubectl apply -f hpa.yaml', `kubectl patch deployment web -p ${containerPatch('web', { resources: { requests: { cpu: '100m' } } })}`] },
     { task: 'load', needs: ['addon:metrics-server', 'metrics', 'cluster-cmd'],
       wrong: ['kubectl get hpa,deploy'],
-      // On a real cluster the load comes from outside (a load generator).
-      do: ['kubectl get hpa web'],
-      simDo: ['cluster load web 300m', 'cluster ff 2m'] },
+      // On the company's server `cluster load` makes the pods busy for real; then the HPA needs real minutes.
+      do: ['cluster load web 300m', 'kubectl get hpa web'],
+      simDo: ['cluster load web 300m', 'cluster ff 2m'], look: 'kubectl get hpa,deploy', s: 600 },
   ],
   'k8s-1.helm/lab': [
     { task: 'repo', needs: ['helm'], wrong: ['helm search repo training'], do: [HELM_REPO], look: 'helm search repo training' },

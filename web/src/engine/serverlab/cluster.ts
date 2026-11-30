@@ -300,7 +300,8 @@ export class ServerCluster {
     const script = [
       `mkdir -p ${WORK} && cd ${WORK}`,
       this.flush(),
-      ...ports.map((p) => `pkill -f 'kubectl port-forward.* ${p}(:| |$)' 2>/dev/null`),
+      // [k]: the pattern must not match this script's own command line.
+      ...ports.map((p) => `pkill -f '[k]ubectl port-forward.* ${p}(:| |$)' 2>/dev/null`),
       `${own}setsid nohup kubectl ${args.map(q).join(' ')} > ${log} 2>&1 < /dev/null &`,
       'for i in 1 2 3 4 5 6 7 8 9 10; do grep -q "Forwarding from" ' + log + ' 2>/dev/null && break; sleep 0.5; done',
       `cat ${log}; grep -q "Forwarding from" ${log}`,
@@ -502,17 +503,21 @@ rm -f $t.*`;
   async acquire(owner: string, setup: K8sSetup = {}, files: { path: string; content?: string }[] = []): Promise<string[]> {
     await this.start();
     this.emit({ owner });
+    const t0 = performance.now();
+    const took: string[] = [];
+    const mark = (what: string) => took.push(`${what} ${((performance.now() - t0) / 1000).toFixed(1)}s`);
     this.baseline ??= await clusterBaseline(this.adminLine);
     // kuberoot's own packages (metrics-server, local-path) live in namespaces of their own, which stay.
     const keep = (await listItems(this.adminLine, 'namespaces -l kubepkg.dev/image-policy', '')).map((o) => o.metadata.name as string);
     await clearExercises(this.adminLine, this.baseline, keep);
+    mark('cleared');
     this.decisions = [];
     this.timeline.reset();
     const config = JSON.stringify(learnerKubeconfig(this.adminConfig ?? {}, setup.namespace, setup.contexts), null, 1);
     // The terminal's files (manifests the setup's commands apply, for one) where the simulated machine has them.
     for (const f of files) if (f.content !== undefined) this.write(f.path, f.content);
     // The learner machine starts each exercise as the simulator's does: no Helm repositories, no port-forwards.
-    const w = await this.exec(`${this.flush()}\nrm -rf ${WORK} /root/.config/helm /root/.cache/helm && pkill -f 'kubectl port-forward' ; mkdir -p ${WORK} && umask 077 && cat > ${LEARNER}`, config);
+    const w = await this.exec(`${this.flush()}\nrm -rf ${WORK} /root/.config/helm /root/.cache/helm && pkill -f '[k]ubectl port-forward' ; mkdir -p ${WORK} && umask 077 && cat > ${LEARNER}`, config);
     if (w.exit) throw new Error(`learner kubeconfig: ${w.err}`);
     // The control plane's taint, as the simulator's cp-1 has it when the exercise asks (the node is the control plane too).
     await this.admin(`taint nodes --all node-role.kubernetes.io/control-plane:NoSchedule${setup.controlPlaneTaint ? ' --overwrite' : '-'}`);
@@ -529,8 +534,12 @@ helm upgrade --install traefik traefik/traefik --version ${TRAEFIK.version} -n t
         if (r.exit) throw new Error(`traefik: ${r.err || r.out}`);
       } else if (!BUILT_IN.has(id)) skipped.push(`addon:${id}`);
     }
+    mark('add-ons');
     await applySetup(this.adminLine, setup);
     await this.relaxPodSecurity();
+    mark('set up');
+    // How long taking the cluster over took, for whoever reads the console.
+    console.info(`[server cluster] ${owner}: ${took.join(', ')}`);
     for (const key of ['nodes', 'components', 'after', 'bare', 'kubeadmVersion', 'proxyReplacement'] as const) {
       if (setup[key] !== undefined && !(Array.isArray(setup[key]) && !(setup[key] as unknown[]).length)) skipped.push(key);
     }
