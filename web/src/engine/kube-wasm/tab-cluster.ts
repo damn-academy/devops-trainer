@@ -302,6 +302,18 @@ class TabCluster {
     return this.adding;
   }
 
+  /**
+   * Switches a node off or on (the trainer's `cluster power` on the real
+   * cluster): its emulator holds or resumes all harts. Only nodes added
+   * for an exercise can be switched off; the restored first node cannot.
+   */
+  async power(node: string, on: boolean): Promise<string> {
+    const x = this.extra.find((n) => n.name === node);
+    if (!x) throw new Error(node === NODE_NAME ? `${node} is the node restored from the snapshot; only nodes added for the exercise can be switched off` : `no such node: ${node}`);
+    await x.power(on);
+    return x.name;
+  }
+
   /** Node name, for a status line. */
   readonly nodeName = NODE_NAME;
 }

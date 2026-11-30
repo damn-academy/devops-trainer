@@ -3,13 +3,13 @@
 // failure; an operator as the same loop for your own kind.
 
 import { bi } from '../../../core/i18n';
-import type { Lesson, QuizItem } from '../../../core/types';
+import type { Facts, Lesson, QuizItem } from '../../../core/types';
 import type { K8sFacts } from '../../../engine/kube-lite/facts';
 import { WEBSITE_CRD } from '../../../engine/kube-lite/ui/controller-lab';
 import { ARCH_LAB, DEPLOY_HISTORY, DEPLOY_LAB } from '../setups';
 import { R, S, src } from '../sources';
 import YAML from 'yaml';
-import { CLUSTER_CMD_SIM_ONLY } from '../real-engine';
+import { nodeNamed } from '../../../engine/kube-lite/real-facts';
 
 // ── KM03: Deployment ─────────────────────────────────────────────────────────
 
@@ -404,11 +404,14 @@ export const architectureLesson: Lesson = {
         },
         {
           id: 'failover',
-          real: { simOnly: CLUSTER_CMD_SIM_ONLY },
-          prompt: bi('Выключите питание `worker-2` и проматывайте время, пока все три пода `web` снова не станут готовыми на других узлах.', 'Cut the power of `worker-2` and fast-forward until all three `web` pods are ready again on other nodes.'),
+          prompt: bi('Выключите питание `worker-2` и дождитесь, пока все три пода `web` снова станут готовыми на других узлах. В симуляторе ждать не нужно: время проматывает команда `cluster ff`.', 'Cut the power of `worker-2` and wait until all three `web` pods are ready again on other nodes. In the simulator there is no need to wait: `cluster ff` fast-forwards time.'),
           check: {
-            when: "k8s.pods[labels.app=web][ready=true][node!=worker-2]#=3 && k8s.nodes[name=worker-2][ready=false]#=1",
-            fail: [{ if: "k8s.nodes[name=worker-2][ready=false]#=1", say: bi('Узел уже помечен недоступным, но поды ещё ждут, пока истечёт tolerationSeconds, то есть 300 секунд. Промотайте время ещё раз командой `cluster ff 5m`.', 'The node is marked already, but the pods still wait for tolerationSeconds (300 s). Fast-forward more: `cluster ff 5m`.') }],
+            when: (f: Facts) => {
+              const k = f.k8s as K8sFacts;
+              const w2 = nodeNamed(k, 'worker-2');
+              return k.pods.filter((p) => p.labels.app === 'web' && p.ready && p.node !== w2).length === 3 && k.nodes.some((n) => n.name === w2 && !n.ready);
+            },
+            fail: [{ if: (f: Facts) => (f.k8s as K8sFacts).nodes.some((n) => n.name === nodeNamed(f.k8s as K8sFacts, 'worker-2') && !n.ready), say: bi('Узел уже помечен недоступным, но поды ещё ждут, пока истечёт tolerationSeconds, то есть 300 секунд. В симуляторе промотайте время ещё раз командой `cluster ff 5m`, а в настоящем кластере подождите.', 'The node is marked already, but the pods still wait for tolerationSeconds (300 s). In the simulator fast-forward more with `cluster ff 5m`; on the real cluster, wait.') }],
           },
           chips: 'cluster power off worker-2 && cluster ff 6m && kubectl get pods -o wide',
           concepts: ['k8s.kubelet'],

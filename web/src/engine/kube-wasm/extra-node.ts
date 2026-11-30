@@ -30,6 +30,9 @@ export interface ExtraNode {
   console(): string;
   /** Stops the emulator (the node goes NotReady, as a powered-off machine). */
   stop(): void;
+  /** Holds every hart at the snapshot barrier: the node is off until power(true). */
+  power(on: boolean): Promise<void>;
+  readonly on: boolean;
 }
 
 /** The n-th node (n ≥ 2): name, address and MAC. */
@@ -84,6 +87,10 @@ export async function startExtraNode(engine: NodeEngine, n: number, o: { memoryM
   services.network.addPort(port, { mode: 'access' }, (frame) => workers[0]?.postMessage({ frame }));
   const decoder = new TextDecoder();
   let log = '';
+  // Power off: the harts stop at the snapshot barrier (epoch e) until resumed.
+  const sv = new Int32Array(snap);
+  const held = new Set<number>();
+  let heldAll: (() => void) | undefined, epoch = 0, on = true;
   const macBytes = new Uint8Array(mac.split(':').map((x) => parseInt(x, 16)));
   for (let hart = 0; hart < harts; hart++) {
     const w = new Worker(new URL('../rv64/smp-cpu.worker.ts', import.meta.url), { type: 'module' });
@@ -91,6 +98,7 @@ export async function startExtraNode(engine: NodeEngine, n: number, o: { memoryM
     w.onerror = (e) => o.onError?.(`${name} hart ${hart} worker error: ${e.message}`);
     w.onmessage = ({ data }) => {
       if (data.type === 'net') services.network.receive(port, data.frame);
+      else if (data.type === 'snapshot') { held.add(data.hart); if (held.size === harts) heldAll?.(); }
       else if (data.type === 'error') o.onError?.(`${name} hart ${hart}: ${data.error}`);
       else if (data.type === 'console') {
         const text = decoder.decode(data.bytes).replace(/\r/g, '');
@@ -108,5 +116,22 @@ export async function startExtraNode(engine: NodeEngine, n: number, o: { memoryM
     }, hart === 0 ? [compilerPort, kernel.buffer, initrd.buffer] : [compilerPort]);
   }
   mark('emulator started');
-  return { name, ip, bytes, marks, console: () => log, stop: () => { for (const w of workers) w.terminate(); } };
+  return {
+    name, ip, bytes, marks, console: () => log, stop: () => { for (const w of workers) w.terminate(); },
+    get on() { return on; },
+    async power(want: boolean) {
+      if (want === on) return;
+      if (!want) {
+        held.clear();
+        const done = new Promise<void>((r) => { heldAll = r; });
+        Atomics.store(sv, 0, ++epoch);
+        for (const w of workers) w.postMessage({ snapshot: epoch });
+        await done;
+        on = false;
+      } else {
+        Atomics.store(sv, 1, epoch);
+        on = true;
+      }
+    },
+  };
 }

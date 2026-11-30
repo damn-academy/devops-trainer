@@ -431,12 +431,14 @@ export const CATALOG = {
   'k8s-1.architecture/lab': [
     { task: 'pending', wrong: ['kubectl apply -f big.yaml', 'kubectl get pod big > reason.txt'], do: ['kubectl describe pod big | grep FailedScheduling > reason.txt'], look: 'kubectl describe pod big | grep FailedScheduling > reason.txt' },
     { task: 'nodes', wrong: ['kubectl get nodes'], do: ['kubectl get nodes -o wide'], look: 'kubectl get nodes -o wide' },
-    { task: 'failover', needs: ['cluster-cmd', 'multinode', 'sim-addressing'],
+    { task: 'failover', needs: ['multinode'],
       // Cordoning does not move running pods.
       wrong: ['kubectl cordon worker-2'],
-      // On a real cluster the node is powered off from outside; kubectl only watches.
-      do: ['kubectl get pods -l app=web -o wide'],
-      simDo: ['cluster power off worker-2', 'cluster ff 6m'] },
+      // On the real cluster `cluster power off` holds the node's emulator; the node goes NotReady after the
+      // controller manager's 5-minute grace period and its pods are evicted 300 s later.
+      do: ['cluster power off worker-2'],
+      simDo: ['cluster power off worker-2', 'cluster ff 6m'],
+      look: 'kubectl get pods -l app=web -o wide', s: 1500 },
   ],
   'k8s-1.operators/lab': [
     { task: 'crd', wrong: ['kubectl apply -f blog.yaml'], do: ['kubectl apply -f website-crd.yaml', 'kubectl apply -f blog.yaml'], look: 'kubectl get websites' },

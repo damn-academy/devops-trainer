@@ -36,7 +36,11 @@ let failed = 0;
 
 const HOST = '#k8s-sweep-host';
 const termText = (page) => page.evaluate((sel) => document.querySelector(`${sel} .xterm-rows`)?.textContent ?? '', HOST);
+/** The simulator's worker-N as the real cluster names it (kube-lite/real-facts.ts, realNodeName). */
+const realNames = (line) => line.replace(/\bworker-(\d+)\b/g, (_, n) => `kuberoot-${Number(n).toString(16).padStart(6, '0')}`);
+let currentEngine = 'sim';
 async function type(page, line, timeout = 600_000) {
+  if (currentEngine === 'real') line = realNames(line);
   if (process.env.TRACE) log({ type: line.slice(0, 120) });
   const term = page.locator(`${HOST} .xterm`).first();
   await term.click();
@@ -73,7 +77,7 @@ async function awaitState(page, engine, w) {
   let last = '';
   while (Date.now() < end) {
     if (engine === 'real') {
-      last = await tabKubectl(page, w.args);
+      last = await tabKubectl(page, w.args.map(realNames));
       if (re.test(last)) return true;
       await page.waitForTimeout(5000);
     } else {
@@ -120,6 +124,7 @@ async function startTerminal(page, engine) {
 
 const keys = Object.keys(CATALOG).filter((k) => (!only || only.some((p) => k.startsWith(p))) && !skip.some((p) => k.startsWith(p)));
 for (const engine of engines) {
+  currentEngine = engine;
   // One profile per engine: passed tasks and the engine choice are stored per learner.
   const context = await browser.newContext();
   const page = await context.newPage();

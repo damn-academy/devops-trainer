@@ -7,7 +7,7 @@
 import { bi, t, type Bi } from '../core/i18n';
 import { store } from '../core/store';
 import type { CmdContext, Facts, RealSupport, ShellCommand, Task } from '../core/types';
-import { missingImages } from '../engine/kube-lite/real-facts';
+import { missingImages, realNodeName } from '../engine/kube-lite/real-facts';
 import type { SimMachine } from '../engine/terminal/shell';
 import type { TabCluster } from '../engine/kube-wasm/tab-cluster';
 import type { K8sSetup } from '../engine/kube-lite/state';
@@ -242,11 +242,42 @@ const simOnlyCommand = (name: string): ShellCommand => ({
   },
 });
 
+/**
+ * The trainer's `cluster` on the real cluster: `cluster power off|on NODE`
+ * holds or resumes a node's emulator (worker-N is the real kuberoot-00000N);
+ * everything else it does exists only in the simulator.
+ */
+function realClusterCommand(cluster: TabCluster): ShellCommand {
+  const simOnly = simOnlyCommand('cluster');
+  return {
+    name: 'cluster',
+    override: true,
+    summary: bi('Команда тренажёра: выключает и включает узлы', 'The trainer’s command: switches nodes off and on'),
+    async run(ctx) {
+      const [, sub, state, node] = ctx.argv;
+      if (sub === 'ff') {
+        // Real time cannot be fast-forwarded: say so, and let a chain such as `cluster ff 6m && kubectl get pods` go on.
+        ctx.out(`${TRAINER} ${t(bi('В настоящем кластере время не проматывается: контроллеры и kubelet работают в настоящем времени, поэтому подождите столько, сколько нужно, и посмотрите снова.', 'Time cannot be fast-forwarded on the real cluster: the controllers and the kubelet run in real time, so wait as long as needed and look again.'))}\n`);
+        return 0;
+      }
+      if (sub !== 'power' || (state !== 'off' && state !== 'on') || !node) return simOnly.run(ctx);
+      try {
+        const name = await cluster.power(realNodeName(node), state === 'on');
+        ctx.out(`${TRAINER} ${t(state === 'off' ? bi(`Узел ${name} выключен.`, `Node ${name} is off.`) : bi(`Узел ${name} включён.`, `Node ${name} is on.`))}\n`);
+        return 0;
+      } catch (e) {
+        ctx.err(`${TRAINER} ${String((e as Error).message ?? e)}\n`);
+        return 1;
+      }
+    },
+  };
+}
+
 /** Points a simulated machine's kubectl at the real cluster (the shell, files and pipes stay the machine's). */
 export function attachReal(machine: SimMachine, cluster: TabCluster) {
   machine.addLocalCommand(realKubectl(cluster));
   machine.addLocalCommand(simOnlyCommand('helm'));
-  machine.addLocalCommand(simOnlyCommand('cluster'));
+  machine.addLocalCommand(realClusterCommand(cluster));
 }
 
 /** The machine's facts with facts.k8s read from the real cluster. */
