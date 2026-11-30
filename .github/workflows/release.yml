@@ -21,7 +21,7 @@ jobs:
   version:
     name: version
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
@@ -36,6 +36,17 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: every image the chart pins besides site and feedback is published
+        # The release builds site and feedback; the server lab's images come from
+        # the server-lab images workflow and must be pinned and public by now.
+        run: |
+          go install github.com/google/go-containerregistry/cmd/crane@v0.20.3
+          python3 deploy/damn-academy/scripts/mirror.py --list | grep '^ghcr.io/damn-academy/' \
+            | grep -v -e '/site:' -e '/feedback:' | while read -r ref; do
+            case $ref in *@sha256:*) ;; *) echo "::error::$ref has no pinned digest"; exit 1 ;; esac
+            "$(go env GOPATH)/bin/crane" manifest "$ref" >/dev/null || { echo "::error::$ref cannot be pulled anonymously"; exit 1; }
+            echo "ok $ref"
+          done
 
   images:
     name: site and feedback images, course packages
