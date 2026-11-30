@@ -550,6 +550,8 @@ kubectl -n traefik rollout status deployment/traefik --timeout=4m`, '', 300);
     // A setup that breaks something (CoreDNS scaled to zero, for one) is broken before the prompt:
     // pods it stopped finish terminating first, as the simulator's settle time lets them.
     if (setup.kubectl?.length || setup.manifests?.length) await this.settle(90);
+    // The simulator lets the setup's settle time pass before the prompt, so its workloads are up when the exercise starts.
+    if (setup.settle) await this.waitWorkloads(Math.min(setup.settle / 1000, 150));
     mark('set up');
     // How long taking the cluster over took, for whoever reads the console.
     console.info(`[server cluster] ${owner}: ${took.join(', ')}`);
@@ -569,6 +571,16 @@ kubectl -n traefik rollout status deployment/traefik --timeout=4m`, '', 300);
     while (Date.now() < end) {
       const pods = await listItems(this.adminLine, 'pods');
       if (!pods.some((p) => p.metadata.deletionTimestamp)) return;
+      await new Promise((res) => setTimeout(res, 2000));
+    }
+  }
+
+  /** Waits until the Deployments and StatefulSets outside kube-system have all their replicas ready, for at most this many seconds. */
+  private async waitWorkloads(seconds: number) {
+    const end = Date.now() + seconds * 1000;
+    while (Date.now() < end) {
+      const items = (await listItems(this.adminLine, 'deployments.apps,statefulsets.apps')).filter((o) => o.metadata.namespace !== 'kube-system' && !(o.metadata.namespace as string).startsWith('kube'));
+      if (items.every((o) => (o.status?.readyReplicas ?? 0) >= (o.spec?.replicas ?? 1))) return;
       await new Promise((res) => setTimeout(res, 2000));
     }
   }
