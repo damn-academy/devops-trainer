@@ -7,6 +7,7 @@
 import type { K8sFacts } from './facts';
 import { summarizeObjects } from './facts';
 import type { Obj } from './util';
+import { summarize } from './cluster';
 
 /** Every kind a k8s-1 check looks at, in one `kubectl get … -A -o json`. */
 export const REAL_RESOURCES = [
@@ -139,7 +140,7 @@ function tidy(o: Obj): Obj {
  * facts.k8s of the real cluster from the items of `kubectl get REAL_RESOURCES
  * -A -o json` (a List; each item carries its kind) and the decisions so far.
  */
-export function realK8sFacts(list: Obj, decisions: Decision[] = [], context = 'default'): K8sFacts {
+export function realK8sFacts(list: Obj, decisions: Decision[] = [], context = 'default', timeline?: K8sFacts['timeline']): K8sFacts {
   const objects = ((list.items ?? []) as Obj[]).filter((o) => o.kind && o.kind !== 'Event' && o.kind !== 'Lease').map(tidy);
   return {
     env: 'real',
@@ -149,5 +150,48 @@ export function realK8sFacts(list: Obj, decisions: Decision[] = [], context = 'd
     objects,
     ...summarizeObjects(objects),
     components: { 'kube-apiserver': true, 'kube-controller-manager': true, 'kube-scheduler': true, etcd: true },
+    ...(timeline ? { timeline: timeline.slice(-300) } : {}),
   };
+}
+
+type Entry = { kind: string; ns: string; name: string; rv: string; obj: Obj };
+
+/**
+ * k8s.timeline of the real cluster: the simulator records every change in
+ * its store; here successive lists (one after every command) are compared,
+ * so an object that appeared, changed or disappeared between two commands
+ * gives ADDED, MODIFIED or DELETED, in the simulator's shape. An object
+ * created and deleted between two lists leaves no trace, which no check
+ * needs: each looks at the result of the learner's commands.
+ */
+export class RealTimeline {
+  events: NonNullable<K8sFacts['timeline']> = [];
+  private last?: Map<string, Entry>;
+  private rv = 0;
+
+  /** Forget the history: the next list is the new starting point. */
+  reset() {
+    this.events = [];
+    this.last = undefined;
+  }
+
+  /** Compares a list of `kubectl get … -A -o json` with the previous one. */
+  observe(list: Obj, now = Date.now()) {
+    const next = new Map<string, Entry>();
+    for (const o of (list.items ?? []) as Obj[]) {
+      if (!o.kind || o.kind === 'Event' || o.kind === 'Lease' || !o.metadata?.uid) continue;
+      next.set(o.metadata.uid, { kind: o.kind, ns: o.metadata.namespace ?? '', name: o.metadata.name, rv: o.metadata.resourceVersion ?? '', obj: o });
+    }
+    if (this.last) {
+      const push = (type: string, e: Entry) => this.events.push({ rv: ++this.rv, at: now, type, kind: e.kind, ns: e.ns, name: e.name, summary: summarize(e.obj) });
+      for (const [uid, e] of next) {
+        const before = this.last.get(uid);
+        if (!before) push('ADDED', e);
+        else if (before.rv !== e.rv) push('MODIFIED', e);
+      }
+      for (const [uid, e] of this.last) if (!next.has(uid)) push('DELETED', e);
+      if (this.events.length > 600) this.events.splice(0, this.events.length - 600);
+    }
+    this.last = next;
+  }
 }

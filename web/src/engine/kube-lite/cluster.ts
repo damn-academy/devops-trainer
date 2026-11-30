@@ -882,7 +882,7 @@ function crdKind(crd: Obj): KindInfo | undefined {
   };
 }
 
-function summarize(o: Obj): Record<string, unknown> | undefined {
+export function summarize(o: Obj): Record<string, unknown> | undefined {
   switch (o.kind) {
     case 'Pod':
       return { phase: o.status?.phase, node: o.spec?.nodeName, ready: o.status?.conditions?.find((c: Obj) => c.type === 'Ready')?.status === 'True', terminating: !!o.metadata.deletionTimestamp };

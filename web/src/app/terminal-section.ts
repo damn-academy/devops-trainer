@@ -20,7 +20,7 @@ import { mountTerminal, type TerminalHandle } from '../engine/terminal/widget';
 import { prose } from './common';
 import { externalButton } from '../engine/ai/external-panel';
 import { askBox } from './mentor';
-import { attachReal, ENGINE_L, enginePref, loadEnginePref, offersReal, onEnginePref, realCapability, realFacts, setEnginePref, taskOnReal, type K8sEngine } from './real-engine';
+import { attachReal, ENGINE_L, enginePref, loadEnginePref, offersReal, onEnginePref, realCapability, realFacts, needsReach, setEnginePref, taskOnReal, type K8sEngine } from './real-engine';
 import type { ClusterStatus, TabCluster } from '../engine/kube-wasm/tab-cluster';
 import type { K8sSetup } from '../engine/kube-lite/state';
 
@@ -77,13 +77,14 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
   let unregisterSource: (() => void) | undefined;
   let unsubscribeSource: (() => void) | undefined;
   // The Kubernetes engine of this terminal: the simulator or the real cluster in the tab (real-engine.ts).
-  const realOffered = realCapability().ok && (!!o.freeReal || (!o.exam && !o.quietGoals && !sourceKey && offersReal(o.tasks, o.setup.ext?.k8s)));
+  const realOffered = realCapability().ok && (!!o.freeReal || (!o.quietGoals && !sourceKey && offersReal(o.tasks, o.setup.ext?.k8s)));
   let engine: K8sEngine = o.freeReal ? 'real' : realOffered ? enginePref() : 'sim';
   let cluster: TabCluster | undefined;
   let unsubscribeCluster: (() => void) | undefined;
   let acquiring = false;
   let generation = 0;
   const onReal = () => engine === 'real';
+  const probeReach = needsReach(o.tasks);
 
   const goals = h('ol.lab-goals');
   // Why number 1 is lit and 2 is not: tasks run in order, the caption says which one is now.
@@ -258,7 +259,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     const gen = generation;
     let facts: Facts;
     try {
-      facts = await (source ? source.facts() : onReal() && cluster ? realFacts(machine, cluster) : machine.facts());
+      facts = await (source ? source.facts() : onReal() && cluster ? realFacts(machine, cluster, { reach: probeReach }) : machine.facts());
     } catch (e) {
       if (onReal()) { status.replaceChildren(h('p.lab-fail', {}, String(e))); return; }
       throw e;
@@ -309,7 +310,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
 
   const mountTerm = async (fresh: SimMachine, real: boolean) => {
     machine = fresh;
-    if (o.lessonId) unregisterSource = lessonGoalSources.register(o.lessonId, o.key, { facts: () => (real && cluster ? realFacts(fresh, cluster) : fresh.facts()), initial: startFacts! });
+    if (o.lessonId) unregisterSource = lessonGoalSources.register(o.lessonId, o.key, { facts: () => (real && cluster ? realFacts(fresh, cluster, { reach: probeReach }) : fresh.facts()), initial: startFacts! });
     clear(termBox);
     term = await mountTerminal(termBox, {
       machine: fresh,
@@ -353,7 +354,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
       const fresh = await createSimMachine(o.setup);
       attachReal(fresh, cluster);
       startSnap = null;
-      startFacts = await realFacts(fresh, cluster);
+      startFacts = await realFacts(fresh, cluster, { reach: probeReach });
       if (gen !== generation || disposed || !onReal()) { fresh.dispose(); return; }
       await mountTerm(fresh, true);
     } catch (e) {

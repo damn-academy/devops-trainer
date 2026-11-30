@@ -6,7 +6,7 @@
 
 import { splitArgs, type KubectlResult, type Loaded } from './loader';
 import { NODE_NAME, startNodeEngine, type NodeEngine } from './node-engine';
-import { AUDIT_ARGS, AUDIT_LOG, AUDIT_POLICY, AUDIT_POLICY_PATH, auditDecisions, realK8sFacts, REAL_RESOURCES, type Decision } from '../kube-lite/real-facts';
+import { AUDIT_ARGS, AUDIT_LOG, AUDIT_POLICY, AUDIT_POLICY_PATH, auditDecisions, realK8sFacts, RealTimeline, REAL_RESOURCES, type Decision } from '../kube-lite/real-facts';
 import type { K8sFacts } from '../kube-lite/facts';
 import type { K8sSetup } from '../kube-lite/state';
 import type { Obj } from '../kube-lite/util';
@@ -62,6 +62,7 @@ class TabCluster {
   private started?: Promise<void>;
   private listeners = new Set<(s: ClusterStatus) => void>();
   private decisions: Decision[] = [];
+  private timeline = new RealTimeline();
   private auditOffset = 0;
   private baseline?: Set<string>;
   private queue: Promise<unknown> = Promise.resolve();
@@ -147,7 +148,36 @@ class TabCluster {
     if (r.code) throw new Error(r.stderr);
     this.readAudit();
     const ctx = await this.kubectl(['config', 'current-context']);
-    return realK8sFacts(JSON.parse(r.stdout), this.decisions, ctx.stdout.trim() || 'default');
+    const list = JSON.parse(r.stdout);
+    this.timeline.observe(list);
+    return realK8sFacts(list, this.decisions, ctx.stdout.trim() || 'default', this.timeline.events);
+  }
+
+  /**
+   * k8s.reach of the simulator on the real cluster: an HTTP request from
+   * every running pod named client to every Service by its full DNS name,
+   * with curl inside the pod (trainer/client), as the simulator's probe
+   * does. Status 0 when no answer came; exit is curl's exit code.
+   */
+  async reach(): Promise<NonNullable<K8sFacts['reach']>> {
+    const objs = await this.items('pods,services');
+    const clients = objs.filter((o) => o.kind === 'Pod' && o.metadata.name === 'client' && !o.metadata.deletionTimestamp && o.status?.phase === 'Running');
+    const services = objs.filter((o) => o.kind === 'Service' && o.metadata.namespace !== 'kube-system' && o.metadata.name !== 'kubernetes');
+    const out: NonNullable<K8sFacts['reach']> = [];
+    // One exec per client (each costs seconds on the emulated node): curl
+    // every Service in a loop and print "status exit" per line.
+    for (const cl of clients) {
+      if (!services.length) break;
+      const urls = services.map((s) => `http://${s.metadata.name}.${s.metadata.namespace}.svc.cluster.local:${s.spec?.ports?.[0]?.port ?? 80}/`);
+      const script = `for u in ${urls.join(' ')}; do c=$(curl -s -o /dev/null -m 4 -w %{http_code} $u); echo "$c $?"; done`;
+      const r = await this.run(['exec', '-n', cl.metadata.namespace, 'client', '--request-timeout=90s', '--', 'sh', '-c', script]);
+      const rows = r.stdout.trim().split('\n');
+      services.forEach((s, i) => {
+        const [code, exit] = (rows[i] ?? '').trim().split(/\s+/);
+        out.push({ from: `${cl.metadata.namespace}/client`, to: `${s.metadata.name}.${s.metadata.namespace}`, status: Number(code) || 0, exit: rows[i] ? Number(exit) : 7 });
+      });
+    }
+    return out;
   }
 
   /** Raw lists for recording fixtures (tests of real-facts.ts). */
@@ -210,6 +240,7 @@ class TabCluster {
     this.decisions = [];
     this.readAudit();
     this.decisions = [];
+    this.timeline.reset();
     this.write(KUBECONFIG, kubeconfigFor(setup.namespace, setup.contexts));
     if (setup.manifests?.length) {
       const r = await this.admin('apply -f -', setup.manifests.map((m) => m.trim()).join('\n---\n') + '\n');

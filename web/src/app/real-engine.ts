@@ -241,9 +241,13 @@ export function attachReal(machine: SimMachine, cluster: TabCluster) {
 }
 
 /** The machine's facts with facts.k8s read from the real cluster. */
-export async function realFacts(machine: SimMachine, cluster: TabCluster): Promise<Facts> {
+export async function realFacts(machine: SimMachine, cluster: TabCluster, o: { reach?: boolean } = {}): Promise<Facts> {
   const [base, k8s] = await Promise.all([machine.facts(), cluster.facts()]);
+  if (o.reach) k8s.reach = await cluster.reach();
   return { ...base, k8s };
 }
+
+/** Do the checks of these tasks read k8s.reach (the simulator's HTTP probe from pod client)? Then the real cluster runs that probe after every command. */
+export const needsReach = (tasks: Task[]) => tasks.some((x) => /\breach\b/.test([x.check.when, ...(x.check.fail ?? []).map((f) => f.if)].map((v) => String(v ?? '')).join(' ')));
 
 export type { K8sSetup };

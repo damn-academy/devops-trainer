@@ -133,3 +133,18 @@ describe('real-facts: which k8s-1 tasks run on the real engine', () => {
     expect(taskOnReal({ ...task('k8s-1.config', 'lab', 'env'), real: { images: ['postgres:17'] } }).missing).toEqual(['postgres:17']);
   });
 });
+
+describe('RealTimeline', () => {
+  it('turns successive lists into ADDED, MODIFIED and DELETED changes', async () => {
+    const { RealTimeline } = await import('../src/engine/kube-lite/real-facts');
+    const pod = (uid: string, rv: string, name = 'web') => ({ kind: 'Pod', metadata: { uid, resourceVersion: rv, name, namespace: 'default' }, status: { phase: 'Running' } });
+    const tl = new RealTimeline();
+    tl.observe({ items: [pod('a', '1')] });
+    expect(tl.events).toEqual([]);
+    tl.observe({ items: [pod('a', '2'), pod('b', '3', 'api')] });
+    tl.observe({ items: [pod('b', '3', 'api')] });
+    expect(tl.events.map((e) => `${e.type} ${e.name}`)).toEqual(['MODIFIED web', 'ADDED api', 'DELETED web']);
+    tl.reset();
+    expect(tl.events).toEqual([]);
+  });
+});
