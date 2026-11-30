@@ -1,9 +1,13 @@
-// #/about and #/about/<page>: the «Справка» section. Five pages (what the
-// course is, how to use it, how it is built, how to run it yourself, how to
-// contribute) share one navigation; the texts are in about-content.ts. The
-// «How it is built» page carries a diagram of the three kinds of machines in
-// which every element is a button that opens its card under the diagram.
-// The «?» panel of the top bar stays the quick help and links here.
+// #/about: the «Справка» page, all the help of the platform on one page. A
+// table of contents opens it: first the questions a newcomer asks most (where
+// progress is kept, levels, lessons and diagrams, the AI button, messages to
+// the author, the local lab), then every part (what the platform is, how to use
+// it, how it is built, how to run it yourself, how to contribute, our other
+// projects) with its sections. #/about/<part> and #/about/<part>/<section> open
+// the same page scrolled to that place, so old links to the parts still work;
+// the texts are in about-content.ts. The «How it is built» part carries a
+// diagram of the three kinds of machines in which every element is a button
+// that opens its card under the diagram. The «?» button of the top bar leads here.
 
 import './about.css';
 import { h } from '../core/dom';
@@ -16,9 +20,18 @@ export { ABOUT_PAGES, ABOUT_TITLE } from './about-content';
 
 export const ABOUT_LINK = bi('Справка о платформе', 'About the platform');
 
-export function aboutHref(page?: AboutPageId): string {
-  return href({ name: 'about', page: page && page !== 'what' ? page : undefined });
+const ABOUT_LEDE = bi(
+  'Здесь собрана вся справка о платформе: как проходить профессии и курсы и где хранится прогресс, как устроены симуляторы и настоящие машины, как развернуть платформу в своей компании или школе и как предложить в неё исправление.',
+  'All the help about the platform is gathered here: how to take professions and courses and where progress is kept, how the simulators and real machines are built, how to run the platform in your own company or school, and how to propose a fix to it.',
+);
+
+/** The link to the help page, or to one of its parts or sections. */
+export function aboutHref(page?: AboutPageId, section?: string): string {
+  return href({ name: 'about', page, section: page ? section : undefined });
 }
+
+/** The questions a newcomer asks most, answered by these sections of «How to use it». */
+export const FAQ: string[] = ['progress', 'route', 'lesson', 'ai', 'feedback', 'lab'];
 
 // ── The diagram of «How it is built» ──
 
@@ -185,66 +198,76 @@ export function tiersDiagram(): HTMLElement {
 
 // ── The page ──
 
-function navBar(current: AboutPageId): HTMLElement {
+const anchor = (part: AboutPageId, section?: string) => (section ? `ab-${part}-${section}` : `ab-${part}`);
+
+/** A link inside the page: it changes the route, and on the route already open it only scrolls. */
+function jump(part: AboutPageId | undefined, section: string | undefined, label: string, root: () => HTMLElement): HTMLElement {
+  const target = aboutHref(part, section);
   return h(
-    'nav.ab-nav',
-    { 'aria-label': t(ABOUT_TITLE) },
-    ...ABOUT_PAGES.map((pg) => h('a.ab-tab', { href: aboutHref(pg.id), 'aria-current': pg.id === current ? 'page' : undefined, 'data-page': pg.id }, t(pg.nav))),
+    'a',
+    {
+      href: target,
+      onclick: (e: Event) => {
+        if (location.hash !== target) return;
+        e.preventDefault();
+        const el = part ? root().querySelector<HTMLElement>(`#${anchor(part, section)}`) : root();
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      },
+    },
+    label,
   );
 }
 
-function contents(pg: AboutPageDef, root: () => HTMLElement): HTMLElement {
+function contents(root: () => HTMLElement): HTMLElement {
+  const use = ABOUT_PAGES.find((pg) => pg.id === 'use')!;
   return h(
-    'details.ab-toc',
-    {},
-    h('summary', {}, t(bi('Разделы этой страницы', 'Sections of this page'))),
+    'nav.ab-toc',
+    { 'aria-label': t(bi('Содержание справки', 'Help contents')) },
+    h('h2.ab-toc-title', {}, t(bi('Частые вопросы', 'Common questions'))),
+    h('ul.ab-faq', {}, ...FAQ.map((id) => h('li', {}, jump('use', id, t(use.sections.find((s) => s.id === id)!.title), root)))),
+    h('h2.ab-toc-title', {}, t(bi('Содержание', 'Contents'))),
     h(
-      'ol',
+      'ol.ab-parts',
       {},
-      ...pg.sections.map((s) =>
-        h(
-          'li',
-          {},
-          h(
-            'button.ab-toc-link',
-            {
-              type: 'button',
-              onclick: () => root().querySelector<HTMLElement>(`#ab-${s.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-            },
-            t(s.title),
-          ),
-        ),
+      ...ABOUT_PAGES.map((pg) =>
+        h('li', { 'data-part': pg.id }, jump(pg.id, undefined, t(pg.title), root), h('ul', {}, ...pg.sections.map((s) => h('li', {}, jump(pg.id, s.id, t(s.title), root))))),
       ),
     ),
   );
 }
 
-export function aboutPage(id: string | undefined): Page {
-  const pg = ABOUT_PAGES.find((x) => x.id === (id ?? 'what'));
-  if (!pg) return { el: emptyState(bi('Такой страницы справки нет', 'There is no such help page'), undefined, { label: bi('Открыть справку', 'Open help'), href: aboutHref() }) };
-  setTitle(`${t(pg.title)} · ${t(ABOUT_TITLE)}`);
-  const index = ABOUT_PAGES.indexOf(pg);
-  const prev = ABOUT_PAGES[index - 1];
-  const next = ABOUT_PAGES[index + 1];
-  let el!: HTMLElement;
-  const sections = pg.sections.map((s) =>
-    h('section.ab-sec', { id: `ab-${s.id}`, 'data-section': s.id }, h('h2', {}, t(s.title)), prose(s.body), pg.id === 'how' && s.id === 'tiers' ? tiersDiagram() : null),
+function part(pg: AboutPageDef): HTMLElement {
+  return h(
+    'section.ab-part',
+    { id: anchor(pg.id), 'data-page': pg.id },
+    h('h2', {}, t(pg.title)),
+    prose(pg.lede),
+    ...pg.sections.map((s) =>
+      h('section.ab-sec', { id: anchor(pg.id, s.id), 'data-section': s.id }, h('h3', {}, t(s.title)), prose(s.body), pg.id === 'how' && s.id === 'tiers' ? tiersDiagram() : null),
+    ),
+    h('p.ab-up', {}, h('a', { href: aboutHref() }, t(bi('↑ К содержанию', '↑ Back to contents')))),
   );
+}
+
+export function aboutPage(id: string | undefined, section?: string): Page {
+  const pg = id ? ABOUT_PAGES.find((x) => x.id === id) : undefined;
+  if (id && !pg) return { el: emptyState(bi('Такого раздела справки нет', 'There is no such part of the help'), undefined, { label: bi('Открыть справку', 'Open help'), href: aboutHref() }) };
+  // #/help is the same page; the address bar shows the canonical #/about.
+  if (typeof location !== 'undefined' && location.hash.startsWith('#/help')) history.replaceState(null, '', aboutHref(pg?.id, section));
+  setTitle(pg ? `${t(pg.title)} · ${t(ABOUT_TITLE)}` : t(ABOUT_TITLE));
+  let el!: HTMLElement;
   el = h(
     'div.about',
-    { 'data-page': pg.id },
-    h('p.ab-kicker', {}, t(ABOUT_TITLE)),
-    navBar(pg.id),
-    h('h1', {}, t(pg.title)),
-    prose(pg.lede, 'prose.lede'),
-    contents(pg, () => el),
-    ...sections,
-    h(
-      'nav.ab-pager',
-      { 'aria-label': t(bi('Соседние страницы справки', 'Neighbouring help pages')) },
-      prev ? h('a.btn.ghost', { href: aboutHref(prev.id), rel: 'prev' }, `← ${t(prev.nav)}`) : h('span'),
-      next ? h('a.btn', { href: aboutHref(next.id), rel: 'next' }, `${t(next.nav)} →`) : null,
-    ),
+    { 'data-page': pg?.id ?? 'all' },
+    h('h1', {}, t(ABOUT_TITLE)),
+    prose(ABOUT_LEDE, 'prose.lede'),
+    contents(() => el),
+    ...ABOUT_PAGES.map(part),
   );
+  if (pg) {
+    const target = (section && el.querySelector<HTMLElement>(`#${anchor(pg.id, section)}`)) || el.querySelector<HTMLElement>(`#${anchor(pg.id)}`);
+    // The shell scrolls a new page to the top in the next frame; the jump to the part comes after it.
+    if (target && typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(() => requestAnimationFrame(() => target.scrollIntoView({ block: 'start' })));
+  }
   return { el };
 }

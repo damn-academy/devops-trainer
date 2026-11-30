@@ -57,7 +57,7 @@ export function renderPage(r: Exclude<Route, { name: 'home' }>): Page {
     case 'sandbox':
       return r.id ? sandboxEmulatorPage(r.id) : sandboxPage();
     case 'about':
-      return aboutPage(r.page);
+      return aboutPage(r.page, r.section);
     case 'notfound':
       return { el: emptyState(UI.notFound, undefined, { label: UI.backHome, href: href({ name: 'home' }) }) };
   }

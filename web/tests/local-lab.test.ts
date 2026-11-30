@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
-// The «?» help panel of the top bar and the #/local-lab page: the route
-// round-trips, the panel opens with every section, closes on Esc and on
-// navigation and gives focus back, and the lab page carries the requirements
+// The #/local-lab page: the route round-trips, and the page carries the requirements
 // table, the three systems, the three ways out and either the download links
 // or the build-from-source steps.
 
@@ -9,7 +7,6 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { setLang } from '../src/core/i18n';
 import { href, parseRoute } from '../src/core/router';
 import { MemoryBackend, store } from '../src/core/store';
-import { closeHelp, helpButton, HELP_SECTIONS } from '../src/app/help';
 import { assetUrl, DTLAB_RELEASE, guessOS, localLabPage } from '../src/app/local-lab';
 
 const text = (el: Element) => (el.textContent ?? '').replace(/\u00a0/g, ' ');
@@ -23,55 +20,6 @@ describe('local lab route', () => {
     expect(parseRoute('#/local-lab')).toEqual({ name: 'local-lab' });
     expect(href({ name: 'local-lab' })).toBe('#/local-lab');
     expect(parseRoute('#/local-lab/x').name).toBe('notfound');
-  });
-});
-
-describe('help panel', () => {
-  it('opens with every section, closes on Esc and returns focus', () => {
-    setLang('ru');
-    const btn = helpButton();
-    document.body.append(btn);
-    expect(btn.textContent).toBe('?');
-    expect(btn.getAttribute('aria-label')).toMatch(/справк/i);
-    btn.click();
-    const dialog = document.querySelector<HTMLDialogElement>('dialog.help-dialog')!;
-    expect(dialog).toBeTruthy();
-    expect(btn.getAttribute('aria-expanded')).toBe('true');
-    expect(dialog.querySelectorAll('.help-sec')).toHaveLength(HELP_SECTIONS.length);
-    const words = text(dialog);
-    for (const w of ['без логина и пароля', 'приватном окне', 'Перенести на другое устройство', 'Выгрузить прогресс', 'пока не планируется', 'Определить уровень', 'Мои сообщения', 'Спросить нейросеть', 'ничего нейросетям не отправляет'])
-      expect(words).toContain(w);
-    expect(dialog.querySelector('details.help-more summary')!.textContent).toBe('Подробнее');
-    expect(dialog.querySelector<HTMLAnchorElement>('a[href="#/local-lab"]')).toBeTruthy();
-    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    expect(document.querySelector('dialog.help-dialog')).toBeNull();
-    expect(btn.getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(btn);
-  });
-
-  it('closes when the page changes and toggles from the button', () => {
-    const btn = helpButton();
-    document.body.append(btn);
-    btn.click();
-    expect(document.querySelector('dialog.help-dialog')).toBeTruthy();
-    window.dispatchEvent(new HashChangeEvent('hashchange'));
-    expect(document.querySelector('dialog.help-dialog')).toBeNull();
-    btn.click();
-    btn.click();
-    expect(document.querySelector('dialog.help-dialog')).toBeNull();
-    closeHelp();
-  });
-
-  it('speaks English too', () => {
-    setLang('en');
-    const btn = helpButton();
-    document.body.append(btn);
-    btn.click();
-    const en = text(document.querySelector('dialog.help-dialog')!);
-    expect(en).toContain('without a login and password');
-    expect(en).toContain('sends nothing to any AI');
-    closeHelp();
-    setLang('ru');
   });
 });
 

@@ -24,12 +24,20 @@
 .lang-switch { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--r); overflow: hidden; }
 .lang-switch button { font: 600 0.78rem/1 var(--font-ui); letter-spacing: 0.04em; padding: 8px 9px; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; }
 .lang-switch button[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
-/* The links take a row of their own under the brand and the tools: with the Sandbox they no longer fit beside the tools even in the full 1180 px bar. */
-.topbar { flex-wrap: wrap; row-gap: 2px; padding-bottom: 6px; }
+/* My messages and Settings sit among the tools as icons; the open page keeps its highlight there too. */
+.tool-link { position: relative; color: var(--ink-2); text-decoration: none; }
+.tool-link:hover, .tool-link[aria-current='page'] { color: var(--ink); }
+.tool-link[aria-current='page'] { background: var(--bg-2); border-color: var(--line); }
+.top-tools .feedback-menu.has-unread::after { position: absolute; top: 5px; right: 5px; margin: 0; box-shadow: 0 0 0 2px var(--bg); }
+/* Brand, links and tools share one row while they fit: the row needs 934 px of window in English and 976 px in Russian, so it holds from 1000 px. */
 .top-tools { margin-left: auto; }
-.topnav { order: 3; flex: 1 0 100%; margin-left: -8px; }
-/* Narrower than the labelled row (about 810 px), the links keep only their icons, spread over the row; the words stay for screen readers. */
-@media (max-width: 859px) {
+@media (max-width: 999px) {
+  /* Narrower, the links take a row of their own under the brand and the tools. */
+  .topbar { flex-wrap: wrap; row-gap: 2px; padding-bottom: 6px; }
+  .topnav { order: 3; flex: 1 0 100%; margin-left: -8px; }
+}
+/* The labelled row of links needs 442 px of window in English and 482 px in Russian; below 520 px the links keep only their icons, spread over the row; the words stay for screen readers. */
+@media (max-width: 519px) {
   .topnav { margin-left: 0; justify-content: space-between; }
   .nav-link { padding: 8px 10px; }
   .nav-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -187,23 +195,7 @@
 
 /* The «?» help panel of the top bar and the local lab page. */
 .help-btn { font: 650 1rem/1 var(--font-ui); color: var(--ink-2); border-color: var(--line-2); border-radius: 50%; width: 32px; height: 32px; }
-.help-btn[aria-expanded='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.help-dialog { width: min(520px, calc(100vw - 2 * var(--gutter))); max-height: calc(100vh - 84px); margin: 64px max(var(--gutter), calc((100vw - 1180px) / 2 + var(--gutter))) auto auto; padding: 0; overflow: hidden; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: 0 12px 40px #0003; display: flex; flex-direction: column; }
-.help-dialog:not([open]) { display: none; }
-.help-dialog::backdrop { background: #0003; }
-.help-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px 8px 20px; border-bottom: 1px solid var(--line); }
-.help-head h2 { margin: 0; font-size: 1.2rem; }
-.help-close { font-size: 1.4rem; line-height: 1; }
-.help-body { overflow: auto; padding: 4px 20px 16px; }
-.help-sec { padding: 12px 0; border-bottom: 1px solid var(--line); }
-.help-sec:last-of-type { border-bottom: 0; }
-.help-sec h3 { margin: 0 0 6px; font-size: 1rem; }
-.help-sec .prose p { margin: 0 0 8px; font-size: 0.93rem; line-height: 1.5; }
-.help-more summary { cursor: pointer; color: var(--link); font-size: 0.9rem; }
-.help-more[open] summary { margin-bottom: 6px; }
-@media (max-width: 640px) {
-  .help-dialog { margin: 56px auto auto; max-height: calc(100vh - 72px); }
-}
+.help-btn[aria-current='page'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 
 .local-lab { max-width: 820px; }
 .ll-sec { margin: 32px 0; }
