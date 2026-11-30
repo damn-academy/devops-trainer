@@ -35,7 +35,7 @@ checkpoint three times bigger and stay on registry.lab.
 r22 makes the idle node cheap and the checkpoint small (README, "Round 16"):
 containerd without its per-second CRI stats collector, the kubelet without
 QoS/pod cgroups, eviction thresholds and the 10 s cAdvisor housekeeping, one
-Go P for the kubelet; no swap, so that a container over its memory limit is
+Go P for the kubelet; crun instead of runc and no portmap; no swap, so that a container over its memory limit is
 OOM-killed; only busybox and the added images imported, with every layer
 blob dropped once unpacked.
 

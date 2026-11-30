@@ -888,6 +888,97 @@ while the just-resumed guest did not answer yet; the next try worked.
 The renderer's memory at the end is ~0.2 GB lower in the zstd runs; where
 the difference comes from was not measured.
 
+### Round 16: a quiet node, crun, a small checkpoint (r22)
+
+**Where the time of a new pod went.** On the restored r21 node a busybox pod
+took ~95 s from creation to Running (guest clock, containerd's log):
+~28 s until the sandbox's shim ran, ~28 s more for the pause container and
+the pod network, ~31 s to start the container. A single Go program starts
+in ~0.6 s in the guest, so the steps themselves were not the problem: the
+idle node was ~92 % busy (per-process ticks from `/proc/<pid>/stat` over
+30 s, two harts), and every step waited for CPU. A CPU profile of the
+kubelet (`/debug/pprof/profile` from inside the guest) and switching
+settings one at a time in the running guest showed who used it:
+
+| Idle node, share of both harts | Before | After |
+|---|---|---|
+| containerd-shim, each pod | ~12 % | <1 % |
+| containerd | ~24 % | ~15 % |
+| kubelet | ~38 % | ~24 % |
+| whole node | ~92 % | ~46 % |
+
+- containerd's CRI plugin collects stats of every container from its shim
+  every second (`stats_collect_period` of `io.containerd.cri.v1.runtime`,
+  empty = 1 s); every running pod cost ~12 % of the node. r22 sets it to
+  10 minutes, the snapshot usage scan (`cri.v1.images`) to 600 s and the
+  restart monitor, unused by CRI, to 10 minutes.
+- The kubelet listed the pod cgroups every 2 s (17 % of its profile, readdir
+  in the guest's cgroupfs is slow), ran cAdvisor housekeeping every 10 s
+  (13 %) and eviction summaries every 10 s. r22 runs it with
+  `cgroupsPerQOS: false` (the container's own cgroup still has its
+  `memory.max`), no eviction thresholds, `--housekeeping-interval=1m` and
+  `GOMAXPROCS=1`. `EventedPLEG` changed nothing measurable and is not used.
+- runc, a Go program, starts three times for every container (create, its
+  init, start) and twice more to stop it. r22 runs crun (Alpine's riscv64
+  build; the root is musl already), which made the container start ~4 s
+  instead of ~14 s, and drops portmap from the pod network (no lesson uses
+  hostPort).
+
+The same pod on the restored r22 node: ~13 s for the sandbox, ~4 s for the
+container, ~20 s from RunPodSandbox to Running.
+
+**OOM.** The hog of `health/oom` (300 MiB in a 256 MiB limit) never got
+OOMKilled: the kuberoot emulator profile adds a 485 MiB zram swap, and the
+kubelet configures no swap limit for containers when it finds no swap
+controller in its own cgroup (`/kuberoot/kubelet` has no `memory.swap.max`),
+so the hog's mostly-zero pages went into compressed swap; the eviction
+manager (`memory.available: 20Mi`) could also evict it instead. The r22
+worker turns swap off at boot and has no eviction thresholds; the kernel
+kills the hog about a minute after it starts.
+
+**Size.** The r21 checkpoint was 262 MB of objects against r19's 127 MB:
+
+- The device state was 71 MB of random bytes: the device engine queued 4 KiB
+  of host entropy every 100 ms whether or not the guest read it
+  (`smp-cpu.worker.ts`), and r21's boot to the capture was 5.5 times longer
+  in guest ticks than r19's. The worker now seeds 64 KiB and then adds
+  4 KiB every 30 s; r22's device state is 0.14 MB.
+- Guest RAM held 172 MB more data that was neither zero nor a file of the
+  root: coredns and local-path, unpacked in `/var` (a tmpfs) with their
+  layer blobs. r19 had been captured before their import finished, r21
+  waited for it. No lesson runs them; r22 imports only busybox and
+  trainer/web and removes every layer blob once unpacked.
+
+| Checkpoint | Nonzero RAM | Device state | Objects (zstd) |
+|---|---|---|---|
+| r19 (kube-node-2743ecf6…) | 408 MB | 12.9 MB | 127 MB |
+| r21 (kube-node-499726ae…) | 584 MB | 71.2 MB | 262 MB |
+| r22 (kube-node-ac401873…) | 378 MB | 0.13 MB | 104 MB |
+
+From a cold boot the r22 node is Ready 137 s after page load and has
+imported its images at 244 s; the capture is saved at ~310 s. A first visit reads the whole checkpoint, so it now
+downloads 158 MB less than with r21; the medium is still read by chunks on
+demand.
+
+**kube.wasm.** `kubectl auth can-i` no longer ends the process (patch 0004).
+
+End to end (`web/scripts/k8s-real-images-e2e.mjs`, the tab engine, seconds):
+
+| Step | r21 | r22 |
+|---|---|---|
+| config/early: CreateContainerConfigError after apply | 178 | 24 |
+| config: web Running after the ConfigMap | 41 | 21 |
+| health: crash restarted once | – | 91 |
+| health/ready: the fixed probe rolled out (2 pods) | 421 | 115 |
+| health/oom: hog OOMKilled after apply | not within 15 min | 59 |
+| access: rollout to trainer/web:1.1 (2 pods, 1.1 pulled) | 385 | 122 |
+| access: rollout back to 1.0 | 162 | 46 |
+| access: status-page Running | 218 | 51 |
+| whole run, 8 tasks | 1420 (7 passed) | 754 (8 passed) |
+
+The first rollout includes pulling trainer/web:1.1's own layer from
+registry.lab; the next ones take under a minute.
+
 ### Publishing a node
 
 ```bash
@@ -990,7 +1081,7 @@ node (rv64-perf, 3 CPUs), seconds:
 | `redis:8` (24 MB: 8-alpine) | blobs in the guest within a minute; unpacking unfinished after 20 minutes of guest time |
 | `trainer/web:typo` | `ErrImagePull`: `docker.io/trainer/web:typo: not found`, then `ImagePullBackOff` |
 
-So the published r21 node imports `trainer/web:1.0` at boot (`--offline-image`,
+So the published node (r21 and r22) imports `trainer/web:1.0` at boot (`--offline-image`,
 a docker-archive from `tools/trainer-images/offline-image.py`): busybox's
 and the trainer binary's layers are then unpacked in the checkpoint, and every
 trainer image pulls only its own few hundred bytes. The node drops the layer
@@ -1000,10 +1091,7 @@ the last import (`capture=1` waits for `images loaded`).
 nginx and redis are not imported: a medium with `nginx.tar` and `redis.tar`
 as well (made the same way, gzip layers: the FAT partition has ~130 MB to
 spare) was captured once, and its checkpoint objects grew to 422 MB
-compressed (guest RAM with the unpacked layers, and a 176 MB device blob
-of the disk chunks the import wrote), which is what a learner downloads on a
-first visit (the published lean r21, kube-node-499726aeaea2db87, has 262 MB:
-965 MB of guest RAM against r19's 697 MB, and a 71 MB device blob against
-13 MB; where the extra RAM and disk writes of r21's boot come from is not
-measured yet). nginx and redis come from registry.lab instead, with the slow
+compressed (guest RAM with the unpacked layers, and a 176 MB device blob).
+Why the lean r21 still had 262 MB, and how r22 got to 104 MB, is in
+"Round 16". nginx and redis come from registry.lab instead, with the slow
 unpack above.
