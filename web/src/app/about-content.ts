@@ -1,4 +1,4 @@
-// The texts of the «Справка» section (#/about): what the platform is, how to use
+// The texts of the «Справка» page (#/about): what the platform is, how to use
 // it, how it is built, how to run it in a company or a school, and how to
 // contribute. Facts come from design/00-DESIGN.md, web/README.md,
 // web/CONTRACTS.md, web/STATUS.md, lab/README.md, deploy/README.md,
@@ -115,8 +115,8 @@ const USE: AboutPageDef = {
   nav: bi('Как пользоваться', 'How to use it'),
   title: bi('Как пользоваться платформой', 'How to use the platform'),
   lede: bi(
-    'Эта страница рассказывает, как пройти профессию или курс от первого урока до экзамена, где хранится ваш прогресс и какие возможности платформы пригодятся по дороге. Часть разделов относится только к профессии DevOps-инженера, где практика идёт на настоящих машинах, а раздел о деловых курсах — только к ним.',
-    'This page explains how to go through a profession or course from the first lesson to the exam, where your progress is kept and which platform features come in handy along the way. Some sections apply only to the DevOps engineer profession, where practice runs on real machines, while the section on business courses applies only to those courses.',
+    'Этот раздел рассказывает, как пройти профессию или курс от первого урока до экзамена, где хранится ваш прогресс и какие возможности платформы пригодятся по дороге. Часть разделов относится только к профессии DevOps-инженера, где практика идёт на настоящих машинах, а раздел о деловых курсах — только к ним.',
+    'This part explains how to go through a profession or course from the first lesson to the exam, where your progress is kept and which platform features come in handy along the way. Some sections apply only to the DevOps engineer profession, where practice runs on real machines, while the section on business courses applies only to those courses.',
   ),
   sections: [
     sec(
@@ -124,11 +124,11 @@ const USE: AboutPageDef = {
       bi('Маршрут профессии, уровни и проверка уровня', 'The profession’s route, levels and the level check'),
       p(
         'Главная страница показывает профессии и курсы. Страница профессии DevOps-инженера показывает маршрут, то есть все её блоки в том порядке, в котором их стоит проходить. Каждый следующий блок опирается на предыдущие, поэтому перепрыгивать через блоки не стоит. Если тема знакома, её быстрее закрыть проверкой уровня.',
-        'На странице блока вы выбираете один из трёх уровней, «Новичок», «Средний» или «Опытный». От уровня зависит, какие разделы уроков вы увидите: новичку уроки объясняют больше и подробнее, а опытному пропускает вводные разделы. Кнопка «Покажите, что уже умеете» открывает короткую проверку без подсказок и без наставника. Если проверка пройдена, платформа подтверждает уровень и засчитывает уроки, которые она покрыла. Если нет, платформа предложит пройти только уроки по найденным пробелам или выбрать уровень ниже, а повторить проверку с другими заданиями можно через 72 часа, то есть через трое суток.',
+        'На странице блока вы выбираете один из трёх уровней, «Новичок», «Средний» или «Опытный». От уровня зависит, какие разделы уроков вы увидите: новичку уроки объясняют больше и подробнее, а опытному пропускает вводные разделы. Кнопка «Определить уровень» открывает короткую проверку без подсказок и без наставника. Если проверка пройдена, платформа подтверждает уровень и засчитывает уроки, которые она покрыла. Если нет, платформа предложит пройти только уроки по найденным пробелам или выбрать уровень ниже, а повторить проверку с другими заданиями можно через 72 часа, то есть через трое суток.',
       ),
       p(
         'The home page shows professions and courses. The DevOps engineer profession page shows the route, that is, all its blocks in the order in which they are best taken. Each block relies on the previous ones, so skipping blocks is a bad idea. If a topic is familiar, it is quicker to close it with the level check.',
-        'On a block’s page you choose one of three levels: “Beginner”, “Intermediate” or “Experienced”. The level decides which parts of the lessons you see: a beginner gets more and fuller explanations, an experienced learner skips the introductory parts. The button “Show what you already know” opens a short check without hints and without the mentor. If the check is passed, the platform confirms the level and credits the lessons it covered. If not, the platform offers to take only the lessons on the gaps it found or to choose a lower level, and the check can be retaken with other tasks after 72 hours, that is, three days.',
+        'On a block’s page you choose one of three levels: “Beginner”, “Intermediate” or “Experienced”. The level decides which parts of the lessons you see: a beginner gets more and fuller explanations, an experienced learner skips the introductory parts. The “Check your level” button opens a short check without hints and without the mentor. If the check is passed, the platform confirms the level and credits the lessons it covered. If not, the platform offers to take only the lessons on the gaps it found or to choose a lower level, and the check can be retaken with other tasks after 72 hours, that is, three days.',
       ),
     ),
     sec(
@@ -136,12 +136,12 @@ const USE: AboutPageDef = {
       bi('Как устроен урок', 'How a lesson works'),
       p(
         'Урок начинается с рабочей ситуации, в которой его знание выручает, а дальше чередует части разных видов. Теорию вы читаете, как главу учебника, и щелчок по термину, оформленному ссылкой, открывает его короткое определение.',
-        'Схема показывает процесс по шагам. Кнопки «Шаг вперёд» и «Проиграть» ведут процесс дальше, в «Параметрах» меняются условия, при которых он идёт, а переключатели «Сломать» включают настоящие неисправности, и схема останавливается на том шаге, где остановилась бы настоящая система. Перед изменением схема иногда спрашивает «Что будет?» и после него показывает, совпало ли ваше предположение. Инструкция к каждой схеме открывается строкой «Как пользоваться схемой».',
+        'Схема показывает процесс по шагам. Кнопки «Шаг вперёд» и «Проиграть» ведут процесс дальше, щелчок по любому элементу схемы открывает карточку с его объяснением, в «Параметрах» меняются условия, при которых он идёт, а переключатели «Сломать» включают настоящие неисправности, и схема останавливается на том шаге, где остановилась бы настоящая система. Перед изменением схема иногда спрашивает «Что будет?» и после него показывает, совпало ли ваше предположение. Инструкция к каждой схеме открывается строкой «Как пользоваться схемой».',
         'В профессии DevOps-инженера практика проходит в терминале. Над ним перечислены цели, и цель отмечается выполненной, как только машина пришла в нужное состояние, причём неважно, какой командой вы этого добились. Если цель не даётся, подсказки открываются по одной, от общего направления к конкретному месту в документации. Вопросы проверки закрепляют понятия урока, а после ответа платформа объясняет, почему верный вариант верен и в чём ошибка неверного. Урок считается пройденным, когда пройдены все его части, которые показаны на вашем уровне.',
       ),
       p(
         'A lesson begins with a work situation in which its knowledge helps, and then alternates parts of different kinds. You read the theory like a chapter of a textbook, and a click on a term shown as a link opens its short definition.',
-        'A diagram shows a process step by step. The buttons “Step forward” and “Play” move the process on, “Parameters” change the conditions it runs in, and the “Break it” switches turn on real faults, so the diagram stops at the step where a real system would stop. Before a change the diagram sometimes asks “What will happen?” and afterwards shows whether your guess was right. Each diagram’s instructions open from the line “How to use the diagram”.',
+        'A diagram shows a process step by step. The buttons “Step forward” and “Play” move the process on, a click on any element of the diagram opens a card that explains it, “Parameters” change the conditions it runs in, and the “Break it” switches turn on real faults, so the diagram stops at the step where a real system would stop. Before a change the diagram sometimes asks “What will happen?” and afterwards shows whether your guess was right. Each diagram’s instructions open from the line “How to use the diagram”.',
         'In the DevOps engineer profession, practice takes place in a terminal. The goals are listed above it, and a goal is marked done as soon as the machine reaches the required state, no matter which command got it there. If a goal does not give in, hints open one at a time, from the general direction to the exact place in the documentation. Questions reinforce the lesson’s concepts, and after an answer the platform explains why the right option is right and what is wrong with a wrong one. A lesson is finished when every part of it shown at your level is finished.',
       ),
     ),
@@ -215,14 +215,14 @@ const USE: AboutPageDef = {
     ),
     sec(
       'progress',
-      bi('Где хранится прогресс и как его перенести', 'Where progress is kept and how to move it'),
+      bi('Как сохраняется прогресс без логина и пароля и как его перенести', 'How progress is saved without a login and password, and how to move it'),
       p(
-        'Платформа не просит регистрироваться. Пройденные уроки, ответы, выбранные уровни и ваши сообщения автору записываются в хранилище этого браузера на этом компьютере после каждого действия, и кнопки «Сохранить» на сайте нет. На сервер платформы прогресс не уходит, поэтому в другом браузере или на другом устройстве всё начнётся с чистого листа. Прогресс пропадёт, если заниматься в приватном окне или очистить данные сайта, а Safari к тому же сам стирает данные сайта, который вы не открывали семь дней.',
-        'Чтобы продолжить на другом устройстве, откройте [настройки](#/settings) и нажмите «Перенести на другое устройство»: платформа покажет ссылку, которую нужно открыть на втором устройстве в течение 15 минут. Кнопка «Выгрузить прогресс» сохраняет прогресс в файл, который служит и запасной копией, а на другом устройстве этот файл загружают кнопкой «Загрузить прогресс». Раз в неделю платформа напоминает о выгрузке одной строкой вверху страницы.',
+        'Платформа не просит регистрироваться. Пройденные уроки, ответы, выбранные уровни и ваши сообщения автору записываются в хранилище этого браузера на этом компьютере после каждого действия, и кнопки «Сохранить» на сайте нет. На сервер платформы прогресс не уходит, поэтому в другом браузере или на другом устройстве всё начнётся с чистого листа. Прогресс пропадёт, если заниматься в приватном окне, которое забывает всё при закрытии, или очистить данные сайта в настройках браузера, а Safari к тому же сам стирает данные сайта, который вы не открывали семь дней.',
+        'Чтобы продолжить на другом устройстве, откройте [настройки](#/settings) и нажмите «Перенести на другое устройство»: платформа покажет ссылку, которую нужно открыть на втором устройстве в течение 15 минут. Кнопка «Выгрузить прогресс» сохраняет прогресс в файл, который служит и запасной копией, а на другом устройстве этот файл загружают кнопкой «Загрузить прогресс». Раз в неделю платформа напоминает о выгрузке одной строкой вверху страницы. Вход по ссылке на почту, через GitHub или Google пока не планируется: прогресс переносится между устройствами ссылкой или файлом.',
       ),
       p(
-        'The platform does not ask you to sign up. Finished lessons, answers, chosen levels and your messages to the author are written to this browser’s storage on this computer after every action, and the site has no “Save” button. Progress is not sent to the platform’s server, so in another browser or on another device everything starts from a clean slate. Progress is lost if you study in a private window or clear the site’s data, and Safari also erases the data of a site you have not opened for seven days.',
-        'To continue on another device, open [Settings](#/settings) and press “Transfer to another device”: the platform shows a link to open on the second device within 15 minutes. The “Export progress” button saves progress to a file that also serves as a backup, and on the other device the file is loaded with “Import progress”. Once a week the platform reminds you about the export with one line at the top of the page.',
+        'The platform does not ask you to sign up. Finished lessons, answers, chosen levels and your messages to the author are written to this browser’s storage on this computer after every action, and the site has no “Save” button. Progress is not sent to the platform’s server, so in another browser or on another device everything starts from a clean slate. Progress is lost if you study in a private window, which forgets everything when it closes, or clear the site’s data in the browser settings, and Safari also erases the data of a site you have not opened for seven days.',
+        'To continue on another device, open [Settings](#/settings) and press “Transfer to another device”: the platform shows a link to open on the second device within 15 minutes. The “Export progress” button saves progress to a file that also serves as a backup, and on the other device the file is loaded with “Import progress”. Once a week the platform reminds you about the export with one line at the top of the page. Sign-in by an e-mail link, GitHub or Google is not planned for now: progress moves between devices with the link or a file.',
       ),
     ),
     sec(
@@ -255,8 +255,8 @@ const HOW: AboutPageDef = {
   nav: bi('Как это устроено', 'How it is built'),
   title: bi('Как устроена платформа', 'How the platform is built'),
   lede: bi(
-    'Эта страница написана для любопытных учеников и для инженеров, которые хотят понять, что на самом деле работает у них в браузере, когда они набирают команду в терминале профессии или играют в симулятор отдела. Платформа устроена как статический сайт без собственного сервера приложений. В профессии DevOps-инженера практика идёт на машинах трёх видов, а деловые курсы обходятся без машин: их уроки написаны в Markdown, а симуляторы работают через нейросеть, которую выбираете вы.',
-    'This page is written for curious learners and engineers who want to understand what actually runs in their browser when they type a command in the profession’s terminal or play a department simulator. The platform is a static site without an application server of its own. Practice in the DevOps engineer profession uses three kinds of machines, while business courses need no machines: their lessons are written in Markdown and their simulators use an AI of your choice.',
+    'Этот раздел написан для любопытных учеников и для инженеров, которые хотят понять, что на самом деле работает у них в браузере, когда они набирают команду в терминале профессии или играют в симулятор отдела. Платформа устроена как статический сайт без собственного сервера приложений. В профессии DevOps-инженера практика идёт на машинах трёх видов, а деловые курсы обходятся без машин: их уроки написаны в Markdown, а симуляторы работают через нейросеть, которую выбираете вы.',
+    'This part is written for curious learners and engineers who want to understand what actually runs in their browser when they type a command in the profession’s terminal or play a department simulator. The platform is a static site without an application server of its own. Practice in the DevOps engineer profession uses three kinds of machines, while business courses need no machines: their lessons are written in Markdown and their simulators use an AI of your choice.',
   ),
   sections: [
     sec(
@@ -601,8 +601,8 @@ const CONTRIBUTE: AboutPageDef = {
   nav: bi('Как поучаствовать', 'Contributing'),
   title: bi('Как поучаствовать', 'How to contribute'),
   lede: bi(
-    'Платформа открыта, и её можно улучшать: исправлять ошибки и неточности, переписывать непонятные места, добавлять задания, схемы, уроки и целые курсы, чинить симуляторы. Эта страница рассказывает, как устроен репозиторий и как оформить изменение, чтобы его можно было быстро принять. То же самое написано в файле `CONTRIBUTING.ru.md` в корне репозитория.',
-    'The platform is open and can be improved: by fixing mistakes and inaccuracies, rewriting unclear passages, adding tasks, diagrams, lessons and entire courses, and repairing the simulators. This page tells how the repository is organised and how to shape a change so that it can be accepted quickly. The same is written in `CONTRIBUTING.md` at the root of the repository.',
+    'Платформа открыта, и её можно улучшать: исправлять ошибки и неточности, переписывать непонятные места, добавлять задания, схемы, уроки и целые курсы, чинить симуляторы. Этот раздел рассказывает, как устроен репозиторий и как оформить изменение, чтобы его можно было быстро принять. То же самое написано в файле `CONTRIBUTING.ru.md` в корне репозитория.',
+    'The platform is open and can be improved: by fixing mistakes and inaccuracies, rewriting unclear passages, adding tasks, diagrams, lessons and entire courses, and repairing the simulators. This part tells how the repository is organised and how to shape a change so that it can be accepted quickly. The same is written in `CONTRIBUTING.md` at the root of the repository.',
   ),
   sections: [
     sec(

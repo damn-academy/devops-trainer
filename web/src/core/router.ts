@@ -13,7 +13,8 @@
 //   #/lab/<id>             a standalone lab page (widget `lab:<id>`, e.g. the multi-machine lab)
 //   #/sandbox              every emulator on its own (optionally #/sandbox/<id>: one emulator)
 //   #/local-lab            how to install the local lab dtlab on your own computer
-//   #/about                the «Справка» section (optionally #/about/<page>: use, how, deploy, contribute, projects)
+//   #/about                the «Справка» page: all the help on one page (optionally #/about/<part> and
+//                          #/about/<part>/<section>, which scroll to that part; #/help is the same route)
 
 export type Route =
   | { name: 'home' }
@@ -33,7 +34,7 @@ export type Route =
   | { name: 'lab'; id: string }
   | { name: 'local-lab' }
   | { name: 'sandbox'; id?: string }
-  | { name: 'about'; page?: string }
+  | { name: 'about'; page?: string; section?: string }
   | { name: 'notfound'; path: string };
 
 export function parseRoute(hash: string): Route {
@@ -68,8 +69,10 @@ export function parseRoute(hash: string): Route {
       if (id && parts.length === 2) return { name: 'sandbox', id };
       break;
     case 'about':
+    case 'help':
       if (parts.length === 1) return { name: 'about' };
       if (id && parts.length === 2) return { name: 'about', page: id };
+      if (id && extra && parts.length === 3) return { name: 'about', page: id, section: extra };
       break;
     case 'p':
       if (id && parts.length === 2) return { name: 'transfer', code: id };
@@ -127,7 +130,7 @@ export function href(r: Route): string {
     case 'sandbox':
       return r.id ? `#/sandbox/${e(r.id)}` : '#/sandbox';
     case 'about':
-      return r.page ? `#/about/${e(r.page)}` : '#/about';
+      return r.page ? `#/about/${e(r.page)}${r.section ? `/${e(r.section)}` : ''}` : '#/about';
     case 'notfound':
       return `#/${r.path}`;
   }

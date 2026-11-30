@@ -1,7 +1,7 @@
 import { loadDraft, saveDraft } from '../engine/trainers/storage';
 import { mountFeedback } from '../engine/feedback/ui';
 // The app shell: top bar (course name, professions, courses, sandbox, review;
-// then the tools: messages, settings, quick help, progress, language, theme), the weekly "export or sign in" line, and the page outlet.
+// then the tools: messages, settings, help, progress, language, theme), the weekly "export or sign in" line, and the page outlet.
 
 import { clear, h, icon } from '../core/dom';
 import { bi, lang, onLangChange, setLang, t, UI } from '../core/i18n';
@@ -10,7 +10,7 @@ import { href, onRoute, type Route } from '../core/router';
 import { store } from '../core/store';
 import type { Page } from './common';
 import { exportProgressFile, importProgressFile } from './progress-io';
-import { helpButton } from './help';
+import { helpLink } from './help';
 import { homePage } from './home';
 import { getTheme, setTheme, shownTheme } from './theme';
 
@@ -75,7 +75,7 @@ function topBar(current: Route): HTMLElement {
       {},
       tool({ name: 'messages' }, t(bi('Мои сообщения', 'My messages')), 'chat', [], 'feedback-menu'),
       tool({ name: 'settings' }, t(UI.settings), 'gear', ['transfer']),
-      helpButton(),
+      helpLink(current),
       h('div.progress-tools', {}, exportBtn, importBtn, menu),
       langBtn,
       themeBtn,

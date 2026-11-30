@@ -44,7 +44,8 @@ async function links(page, prefix) {
     for (const h of await links(page, '#/block/')) if (!h.endsWith('/placement')) routes.add(h);
   }
   await open(page, '#/about');
-  for (const h of await links(page, '#/about/')) routes.add(h);
+  // One share page per part of the help; the links to its sections stay inside the page.
+  for (const h of await links(page, '#/about/')) if (h.split('/').length === 3) routes.add(h);
   await ctx.close();
 }
 
@@ -58,12 +59,14 @@ for (const lang of ['ru', 'en']) {
   const page = await ctx.newPage();
   for (const route of [...routes].sort()) {
     await open(page, route);
-    const info = await page.evaluate(() => {
-      const main = document.querySelector('main') ?? document.body;
-      const h1 = main.querySelector('h1')?.textContent?.trim() ?? '';
+    const info = await page.evaluate((route) => {
+      // A part of the help page is shared under its own heading and opening text.
+      const part = route.startsWith('#/about/') ? document.getElementById(`ab-${route.split('/')[2]}`) : null;
+      const main = part ?? document.querySelector('main') ?? document.body;
+      const h1 = main.querySelector('h1, h2')?.textContent?.trim() ?? '';
       const paras = [...main.querySelectorAll('p')].map((p) => p.textContent.trim()).filter((t) => t.length > 40);
       return { h1, text: paras[0] ?? '', title: document.title };
-    });
+    }, route);
     if (!info.h1) { console.warn('skip (no heading)', lang, route); continue; }
     await page.addStyleTag({ content: '*{animation:none!important;transition:none!important}.feedback-fab,[data-feedback],.toast{display:none!important}' });
     await page.evaluate(() => window.scrollTo(0, 0));
