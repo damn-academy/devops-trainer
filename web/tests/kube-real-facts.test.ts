@@ -69,6 +69,9 @@ describe('real-facts: mapping', () => {
   it('bounds long commands with flags before the container command', () => {
     expect(bounded(['exec', 'deploy/web', '--', 'printenv', 'GREETING'])).toEqual(['exec', 'deploy/web', '--request-timeout=60s', '--', 'printenv', 'GREETING']);
     expect(bounded(['exec', '-it', 'web', '--', 'sh', '-t'])).toEqual(['exec', '-i', 'web', '--request-timeout=60s', '--', 'sh', '-t']);
+    expect(bounded(['delete', 'pod', 'api'])).toEqual(['delete', 'pod', 'api', '--timeout=3m']);
+    expect(bounded(['delete', 'pod', 'api', '--wait=false'])).toEqual(['delete', 'pod', 'api', '--wait=false']);
+    expect(bounded(['drain', 'kuberoot-000002', '--ignore-daemonsets'])).toEqual(['drain', 'kuberoot-000002', '--ignore-daemonsets', '--timeout=3m']);
     expect(bounded(['logs', 'web'])).toEqual(['logs', 'web', '--request-timeout=60s']);
   });
 

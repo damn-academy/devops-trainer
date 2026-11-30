@@ -147,6 +147,9 @@ export function bounded(args: string[]): string[] {
   const dash = out.indexOf('--');
   const add = (flag: string) => (dash < 0 ? out.push(flag) : out.splice(out.indexOf('--'), 0, flag));
   if (sub === 'rollout' && out.includes('status') && !has('--timeout')) add('--timeout=5m');
+  // delete and drain wait for the pods to go; one kubectl call at a time runs
+  // in the tab, so a wait without end would hold every later command too.
+  if ((sub === 'delete' || sub === 'drain') && !has('--timeout') && !has('--wait')) add('--timeout=3m');
   if (!has('--request-timeout') && (has('-w', '--watch', '--follow') || (sub === 'logs' && has('-f')) || sub === 'exec' || sub === 'logs')) add('--request-timeout=60s');
   return out;
 }
