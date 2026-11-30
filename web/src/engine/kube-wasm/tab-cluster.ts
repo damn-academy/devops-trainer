@@ -285,11 +285,14 @@ class TabCluster {
     this.timeline.reset();
     this.write(KUBECONFIG, kubeconfigFor(setup.namespace, setup.contexts));
     await this.applyDns();
+    // Nodes first: the exercise's pods are then spread over all of them, as
+    // on the simulator, instead of all landing on the first node while the
+    // others are still joining.
+    if ((setup.workers ?? 1) > 1) await this.ensureWorkers(setup.workers!);
     if (setup.manifests?.length) {
       const r = await this.admin('apply -f -', setup.manifests.map((m) => m.trim()).join('\n---\n') + '\n');
       if (r.code) throw new Error(`setup manifests: ${r.stderr}`);
     }
-    if ((setup.workers ?? 1) > 1) await this.ensureWorkers(setup.workers!);
     for (const line of setup.kubectl ?? []) await this.admin(line.replace(/^kubectl\s+/, ''));
     for (const key of ['addons', 'nodes', 'components', 'after', 'bare', 'kubeadmVersion', 'proxyReplacement'] as const) {
       if (setup[key] !== undefined && !(Array.isArray(setup[key]) && !(setup[key] as unknown[]).length)) skipped.push(key);
