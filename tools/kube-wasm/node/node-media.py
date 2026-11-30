@@ -40,8 +40,10 @@ OOM-killed; only busybox and the added images imported, with every layer
 blob dropped once unpacked.
 
 Run on the build pod (needs mtools and squashfs-tools; writes only under OUT):
-  node-media.py --source r16.img --out /work/kube-wasm/node/r21 \
-    --offline-image trainer-web.tar
+  # crun: the packages of CRUN_APKS from https://dl-cdn.alpinelinux.org/alpine/v3.22/
+  mkdir crun && for f in crun-*.apk libcap2-*.apk libseccomp-*.apk yajl-*.apk; do tar xzf $f -C crun; done
+  node-media.py --source r16.img --out /work/kube-wasm/node/r22 \
+    --offline-image trainer-web.tar --crun crun
   # r20: GOOS=linux GOARCH=riscv64 CGO_ENABLED=0 go build -ldflags='-s -w' -o loop-direct-io loop-direct-io/main.go
   #      node-media.py --source r16.img --loop-direct-io loop-direct-io --name r20-kubewasm-worker --out ...
 """
@@ -56,6 +58,17 @@ from pathlib import Path
 R16 = 'd2f8e658c74a8c4b2d132783eb80030a3f5334f6251cc1f188588da50fb58f95'
 NAME = 'r22-kubewasm-worker'
 JOIN_BYTES = 32 * 1024
+# crun from Alpine v3.22 (community/riscv64), with libcap2 2.78-r0,
+# libseccomp 2.6.1-r0 and yajl 2.1.0-r9 from main; the medium's root already
+# has musl's loader.
+CRUN_VERSION = '1.23.1-r0'
+CRUN = '999b77315f9f147a598ecf9de006997905f410e9022307e9b7583ebbbd027d4d'  # usr/bin/crun
+CRUN_APKS = {
+    'community/riscv64/crun-1.23.1-r0.apk': '5e954d724a3d3b491cc90df9e6660b47d180f049b4f51ceba9b3b8811f9393d8',
+    'main/riscv64/libcap2-2.78-r0.apk': '12494b1d105ed9815816f83518c088e4c2a95ebf34000ccb16fbe923ff4980d3',
+    'main/riscv64/libseccomp-2.6.1-r0.apk': '20c250933ab4e4d4af897d7721794987b5b99d4f2d4b92318f7b6cac451c1af4',
+    'main/riscv64/yajl-2.1.0-r9.apk': '8f5a83d6026b4b97cf833c2c82104e10be62e1f8e78a15fe47cb0a5c73b1661c',
+}
 PLACEHOLDER = b'{"kubewasm":"join placeholder; the page lays a Membership over these bytes"}'
 FAT = '@@1048576'  # the boot partition starts at 1 MiB
 
@@ -152,6 +165,16 @@ if [ -f "$cfg" ] && ! /bin/busybox grep -q stats_collect_period "$cfg"; then
     -e "s/^\\[plugins.'io.containerd.cri.v1.images'\\]\\$/&\\n  stats_collect_period = 600/" "$cfg"
   printf "\\n[plugins.'io.containerd.monitor.container.v1.restart']\\n  interval = '10m'\\n" >>"$cfg"
 fi
+# crun instead of runc: runc is a Go program that starts three times for every
+# container (create, its init, start), crun a small C one; a container
+# started in ~4 s instead of ~14 s.
+/bin/busybox sed -i 's#BinaryName = "/usr/bin/runc"#BinaryName = "/usr/bin/crun"#' "$cfg"
+# No portmap in the pod network: no lesson uses hostPort, and it is one more
+# Go program for every sandbox to start and to tear down.
+tmpl=/etc/cni/kuberoot.conflist.tmpl
+if [ -f "$tmpl" ] && /bin/busybox grep -q '"type": "portmap"' "$tmpl"; then
+  /bin/busybox sed -i -e '/"type": "portmap"/d' -e 's/^    },$/    }/' "$tmpl"
+fi
 /bin/busybox mkdir -p /etc/containerd/certs.d/docker.io
 # registry.lab by its address: under load the guest's DNS lookups of the
 # lab host time out now and then, and a failed lookup fails the pull.
@@ -179,7 +202,13 @@ def main():
     p.add_argument('--offline-image', type=Path, action='append', default=[],
                    help='a docker-archive (tools/trainer-images/offline-image.py) imported at boot, '
                         'so that a checkpoint holds it unpacked (repeatable)')
+    p.add_argument('--crun', type=Path, required=True,
+                   help='a directory with the Alpine riscv64 packages of CRUN_APKS unpacked into it '
+                        '(usr/bin/crun and its libraries in usr/lib)')
     a = p.parse_args()
+    crun = a.crun / 'usr/bin/crun'
+    if sha(crun) != CRUN:
+        raise SystemExit(f'{crun} is not crun {CRUN_VERSION}')
     if sha(a.source) != R16:
         raise SystemExit('source is not the pinned R16 medium')
     a.out.mkdir()  # refuse to reuse an existing output directory
@@ -242,6 +271,21 @@ def main():
     containerd.write_text(CONTAINERD_WRAPPER)
     containerd.chmod(0o755)
     subprocess.run(['sh', '-n'], input=CONTAINERD_WRAPPER, text=True, check=True)
+
+    # crun and the libraries it links (the root is musl, like Alpine's).
+    shutil.copyfile(crun, root / 'usr/bin/crun')
+    (root / 'usr/bin/crun').chmod(0o755)
+    for lib in sorted((a.crun / 'usr/lib').iterdir()):
+        if not lib.name.startswith(('libcap.so', 'libpsx.so', 'libseccomp.so', 'libyajl.so')):
+            continue
+        dst = root / 'usr/lib' / lib.name
+        if dst.exists() or dst.is_symlink():
+            raise SystemExit(f'{dst} already exists')
+        if lib.is_symlink():
+            os.symlink(os.readlink(lib), dst)
+        else:
+            shutil.copyfile(lib, dst)
+            dst.chmod(0o755)
 
     # Uncompressed, like R16: the emulator reads it through 256 KiB HTTP chunks.
     run('mksquashfs', str(root), str(squash), '-noappend', '-noI', '-noD', '-noF', '-noX',
