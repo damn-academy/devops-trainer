@@ -7,6 +7,7 @@
 //   #/explainer/<id>       a process explainer on its own
 //   #/exam/<id>            a block exam
 //   #/settings             settings
+//   #/p/<code>             progress sent from another device (see core/progress-transfer)
 //   #/review               the review queue
 //   #/course/<id>          a hidden pilot course on its own page
 //   #/lab/<id>             a standalone lab page (widget `lab:<id>`, e.g. the multi-machine lab)
@@ -23,6 +24,7 @@ export type Route =
   | { name: 'exam'; id: string }
   | { name: 'messages' }
   | { name: 'settings' }
+  | { name: 'transfer'; code: string }
   | { name: 'review' }
   | { name: 'courses' }
   | { name: 'professions' }
@@ -63,6 +65,9 @@ export function parseRoute(hash: string): Route {
       if (parts.length === 1) return { name: 'about' };
       if (id && parts.length === 2) return { name: 'about', page: id };
       break;
+    case 'p':
+      if (id && parts.length === 2) return { name: 'transfer', code: id };
+      break;
     case 'course':
       if (id && parts.length === 2) return { name: 'course', id };
       break;
@@ -99,6 +104,8 @@ export function href(r: Route): string {
       return '#/messages';
     case 'settings':
       return '#/settings';
+    case 'transfer':
+      return `#/p/${e(r.code)}`;
     case 'review':
       return '#/review';
     case 'courses':

@@ -42,6 +42,19 @@ function topBar(current: Route): HTMLElement {
   exportBtn.addEventListener('click', async () => {
     await exportProgressFile();
   });
+  const importBtn = h('button.icon-btn', { type: 'button', 'aria-label': t(UI.import), title: t(UI.import) }, icon('upload'));
+  importBtn.addEventListener('click', () => void importProgressFile());
+  // On a phone the two buttons do not fit in the bar and share one menu.
+  const menu = h('details.progress-menu', {}) as HTMLDetailsElement;
+  const item = (label: string, ic: Parameters<typeof icon>[0], run: () => Promise<void>) =>
+    h('button', { type: 'button', role: 'menuitem', onclick: () => { menu.open = false; void run(); } }, icon(ic), h('span', {}, label));
+  menu.append(
+    h('summary.icon-btn', { 'aria-label': t(bi('Прогресс: выгрузить или загрузить', 'Progress: export or import')), title: t(bi('Прогресс: выгрузить или загрузить', 'Progress: export or import')) }, icon('updown')),
+    h('div.progress-menu-list', { role: 'menu' }, item(t(UI.exportProgress), 'download', exportProgressFile), item(t(UI.import), 'upload', importProgressFile)),
+  );
+  const closeMenu = (e: Event) => { if (!menu.contains(e.target as Node)) menu.open = false; };
+  menu.addEventListener('toggle', () => (menu.open ? document.addEventListener('click', closeMenu) : document.removeEventListener('click', closeMenu)));
+  menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { menu.open = false; (menu.querySelector('summary') as HTMLElement).focus(); } });
   return h(
     'header.topbar',
     {},
@@ -53,10 +66,10 @@ function topBar(current: Route): HTMLElement {
       nav({ name: 'courses' }, t(bi('Курсы', 'Courses')), 'doc', ['course']),
       nav({ name: 'review' }, t(UI.review), 'repeat'),
       nav({ name: 'about' }, t(bi('Справка', 'Help')), 'book'),
-      nav({ name: 'settings' }, t(UI.settings), 'gear'),
+      nav({ name: 'settings' }, t(UI.settings), 'gear', ['transfer']),
       h('a.nav-link.feedback-menu', { href: '#/messages' }, icon('ask'), h('span', {}, t(bi('Мои сообщения', 'My messages')))),
     ),
-    h('div.top-tools', {}, helpButton(), exportBtn, langBtn, themeBtn),
+    h('div.top-tools', {}, helpButton(), h('div.progress-tools', {}, exportBtn, importBtn, menu), langBtn, themeBtn),
   );
 }
 

@@ -98,6 +98,34 @@ export class ImportError extends Error {
   }
 }
 
+/**
+ * The fields progress depends on, for the kinds that also carry others
+ * (scores, labels, where a page was opened from). Transfer links carry only
+ * these; every other kind travels whole.
+ */
+const ESSENTIAL: Record<string, (e: Record<string, unknown>) => string[]> = {
+  'quiz.answer': (e) => (e.context === 'review' ? ['item', 'correct', 'confidence', 'context', 'concepts'] : ['item', 'correct', 'confidence', 'context']),
+  'doc.open': () => ['page', 'anchor'],
+  'explainer.predict': () => ['explainer', 'correct'],
+};
+
+/** The event's own fields (not kind, id or time) that progress depends on. */
+export function essentialFields(e: StoreEvent): [string, unknown][] {
+  const r = e as unknown as Record<string, unknown>;
+  const keys = ESSENTIAL[e.kind]?.(r) ?? Object.keys(r).filter((k) => k !== 'kind' && k !== 'id' && k !== 't');
+  return keys.filter((k) => r[k] !== null && r[k] !== undefined).map((k) => [k, r[k]]);
+}
+
+/**
+ * What identifies an event regardless of its id: kind, the minute and the
+ * essential fields. Transfer links restore events with new ids and times
+ * rounded to the minute, and this lets the store recognise them.
+ */
+export function eventSignature(e: StoreEvent): string {
+  const fields = essentialFields(e).sort(([a], [b]) => (a < b ? -1 : 1));
+  return `${e.kind}\u0000${e.t.slice(0, 16)}\u0000${JSON.stringify(fields)}`;
+}
+
 let seq = 0;
 function newId(): string {
   const rnd = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10);
@@ -220,8 +248,22 @@ export class Store {
     }
     if (typeof data?.format === 'string' && data.format.startsWith(EXPORT_FAMILY) && data.format !== EXPORT_FORMAT) throw new ImportError('version', `unsupported progress file version ${data.format}`);
     if (data?.format !== EXPORT_FORMAT || !Array.isArray(data.events)) throw new ImportError('format', 'not a DevOps Trainer progress file');
+    // An event restored from a transfer link has a new id but the same content as its original.
+    // Counted, not just collected: two equal answers in one minute are two attempts.
     const known = new Set(this.events.map((e) => e.id));
-    const fresh = data.events.filter((e) => e && typeof e.id === 'string' && typeof e.t === 'string' && typeof e.kind === 'string' && !known.has(e.id));
+    const have = new Map<string, number>();
+    for (const e of this.events) have.set(eventSignature(e), (have.get(eventSignature(e)) ?? 0) + 1);
+    const fresh = data.events.filter((e) => {
+      if (!e || typeof e.id !== 'string' || typeof e.t !== 'string' || typeof e.kind !== 'string' || known.has(e.id)) return false;
+      known.add(e.id);
+      const sig = eventSignature(e);
+      const left = have.get(sig) ?? 0;
+      if (left > 0) {
+        have.set(sig, left - 1);
+        return false;
+      }
+      return true;
+    });
     const merged = [...this.events, ...fresh].sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : a.id < b.id ? -1 : 1));
     this.events = merged;
     await this.backend.replace(merged);

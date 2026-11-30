@@ -23,7 +23,8 @@ Build the course with `VITE_FEEDBACK_URL=https://feedback.example/api/feedback`.
 | `ADMIN_TOKEN` | Admin bearer token; also Basic password for username `token` |
 | `ADMIN_USER`, `ADMIN_PASSWORD` | Alternative Basic credentials |
 | `REPORT_LIMIT_PER_HOUR` | Reports per client address per hour, default 20 |
-| `FOLLOW_LIMIT_PER_HOUR` | Thread reads and replies per client address per hour, default 240 |
+| `FOLLOW_LIMIT_PER_HOUR` | Thread reads, replies and transfer downloads per client address per hour, default 240 |
+| `TRANSFER_LIMIT_PER_HOUR` | Progress transfer uploads per client address per hour, default 30 |
 | `GITHUB_REPO`, `GITHUB_TOKEN` | Enable issue notices only when both are set; fine-grained issue-write token |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Enable Telegram notices only when both are set |
 
@@ -79,3 +80,21 @@ bot to initiate a private conversation using only a username. This contact mappi
 distinct from `TELEGRAM_CHAT_ID`, which receives admin notices about new reports.
 Notification delivery is best effort; a failure never discards the stored reply and is
 logged without the address, message, bot credential or follow token.
+
+## Progress transfer short codes
+
+When a learner's transfer link is too long for a messenger or a QR code, the course
+offers a short one. The browser packs the progress, encrypts it with AES-GCM under a
+fresh random key and sends only the ciphertext:
+
+- `POST /api/feedback/transfer` with `Content-Type: application/octet-stream`, at most
+  256 KiB, returns `201 {"id":"<10 characters>","expires":"<RFC 3339>"}`;
+- `GET /api/feedback/transfer/{id}` returns the same bytes, or 404 once the code has expired.
+
+The key travels only in the link fragment (`#/p/<id>.<key>`), which browsers never send to
+a server, so the service cannot read the progress. Codes live for seven days and may be
+read more than once; each upload first deletes expired rows from the `transfers` table,
+which `openDB` creates next to the others. Uploads are limited per address
+(`TRANSFER_LIMIT_PER_HOUR`), downloads share the thread limit, and at most 50 000 live
+codes are kept; further uploads get 503 until old codes expire. The routes sit under
+`/api/feedback`, so an existing Ingress needs no change.
