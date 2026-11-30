@@ -48,7 +48,7 @@ describe('course wiring', () => {
   });
 });
 
-describe('command trainer drills', () => {
+describe('shortcut trainer drills', () => {
   for (const drill of VIM_COURSE_DRILLS) {
     it(`${drill.id}: the reference solution reaches the target in the trainer`, () => {
       const st = applyDrill(drill.engine, drill.start, drill.solution);

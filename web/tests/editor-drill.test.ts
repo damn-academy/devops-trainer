@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The Vim and Emacs command trainer: key notation, the state check, and every sample drill
+// The Vim and Emacs shortcut trainer: key notation, the state check, and every sample drill
 // replayed headless through applyDrill (CodeMirror 6 + the Vim layer or the
 // trainer's Emacs layer in jsdom). The same applyDrill is what the trace
 // builder compares with the real Vim and Emacs.
@@ -159,7 +159,7 @@ describe('registration', () => {
     const m = registry.widgets.get('editor.drill')!.mount(el, { drill: 'vim.d2w' }, { level: 'beginner', complete: () => done.push('done'), record: () => {}, openDoc: () => {} });
     await new Promise((r) => setTimeout(r, 50));
     for (let i = 0; i < 20 && !el.querySelector('.cm-editor'); i++) await new Promise((r) => setTimeout(r, 50));
-    expect(el.textContent).toContain('Тренажёр команд Vim и Emacs, не настоящий Vim');
+    expect(el.textContent).toContain('Тренажёр сочетаний клавиш Vim и Emacs, не настоящий Vim');
     expect(el.querySelector('.cm-editor')).toBeTruthy();
     expect(el.querySelector('.ed-bar')?.textContent).toBe('EscCtrl');
     m.dispose();

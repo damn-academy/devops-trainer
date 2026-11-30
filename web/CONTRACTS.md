@@ -173,7 +173,7 @@ Pages come from commands (`man`, `help`) and from `docs: DocPage[]` (ids like
   modes, DL5 doc reader limited to `allowedDocs`, soft timer).
 - `Block.placement: PlacementTask[]` — rendered at `#/block/<id>/placement`
   (no hints, no feedback, "guessing" never counts, 80% + all `key`).
-- **Vim and Emacs command trainer** (`src/engine/editor-drill`, Vim and Emacs courses):
+- **Vim and Emacs keyboard shortcut trainer** (on a touch device: the command walkthrough, `naming.ts`) (`src/engine/editor-drill`, Vim and Emacs courses):
   `{ kind: 'widget', widget: 'editor.drill', props: { drill } | { drills } | { set: 'vim' | 'emacs' } }`.
   A drill (`types.ts`) is a start text and cursor, a target state and a
   solution in the editor's own notation, tagged `engine: 'cm-vim' | 'cm-emacs'`.

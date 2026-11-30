@@ -341,7 +341,7 @@ export class EmacsMachine {
       this.thisCmd = 'self-insert';
       this.insert((key === 'SPC' ? ' ' : key).repeat(n));
     } else {
-      this.message = `${chord} is not in the command trainer`;
+      this.message = `${chord} is not in this emulation`;
       this.thisCmd = this.last;
     }
     this.finish();

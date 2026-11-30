@@ -2,8 +2,8 @@
 // scratchpad/new-courses/vim.ru.md). One course for both editors: the common
 // core first, the Vim and Neovim branches later. Practice runs in real Vim
 // and Neovim (profile lab-editors, widget v86.editor), drills of the grammar
-// lessons also in the command trainer (widget editor.drill), which is labelled
-// as a command trainer, not Vim. Not on the route map and not in the catalog yet
+// lessons also in the shortcut trainer (widget editor.drill), which is labelled
+// as a shortcut trainer, not Vim. Not on the route map and not in the catalog yet
 // (hidden: true); reachable by the direct link #/course/vim.
 
 import { defineModule } from '../../core/define';
