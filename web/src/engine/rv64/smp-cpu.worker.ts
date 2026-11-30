@@ -138,7 +138,7 @@ self.onmessage = async ({ data: d }: MessageEvent<Init>) => {
     }
     self.postMessage({ type: 'ready', hart: d.hart });
     let pending: FenceTicket[] | undefined;
-    let lastReport = performance.now(), lastEntropy = -Infinity;
+    let lastReport = performance.now(), lastEntropy = -Infinity, entropyFed = 0;
     // All-hart snapshot barrier state: quiesce, capture, wait for the host to
     // re-install the shared image and blobs, then restore and resume.
     let snapEpoch = 0; let restore: { blob?: Uint8Array; deviceBlob?: Uint8Array } | undefined;
@@ -274,7 +274,10 @@ self.onmessage = async ({ data: d }: MessageEvent<Init>) => {
         } else if ((status & 3) === 2) { Atomics.store(words, 15, 1); self.postMessage({ type: 'stopped', hart: d.hart }); }
         if (status & 8) { const out: Uint8Array = core.output(); if (out.length) self.postMessage({ type: 'console', hart: d.hart, bytes: out }); }
       }
-      if (device && now - lastEntropy > 100) { device.entropy(d.trace ? new Uint8Array(4096) : crypto.getRandomValues(new Uint8Array(4096))); lastEntropy = now; }
+      // The device queues whatever it is given and the guest reads little of
+      // it, so an unbounded feed grew into tens of MB of device state in every
+      // checkpoint. Seed 64 KiB quickly, then add 4 KiB every 30 s.
+      if (device && now - lastEntropy > (entropyFed < 64 * 1024 ? 100 : 30_000)) { device.entropy(d.trace ? new Uint8Array(4096) : crypto.getRandomValues(new Uint8Array(4096))); entropyFed += 4096; lastEntropy = now; }
       if (now - lastReport > 1000) {
         self.postMessage({ type: 'metrics', hart: d.hart, wasmMemoryBytes: wasm.memory.buffer.byteLength, retired: core.retired(), jitRetired: core.jit_retired(), compiled: jitRuntime.compiled, compiler: jitRuntime.stats(), counters: JSON.parse(core.metrics()), remote: { ...remote }, pc: String(core.pc()), state: Atomics.load(words, base), idleMs, guestTicks: core.guest_ticks(), hostMonotonicMs: performance.timeOrigin + performance.now(), guestProfile: profileActive ? JSON.parse(core.profile_drain()) : undefined }); lastReport = performance.now();
       }
