@@ -1,0 +1,311 @@
+{
+  "slug": "browser-emulators",
+  "courseLinks": [
+    {
+      "href": "/#/sandbox",
+      "ru": "Песочница: все эмуляторы",
+      "en": "Sandbox: every emulator"
+    },
+    {
+      "href": "/#/sandbox/linux-sim",
+      "ru": "Симулятор Linux",
+      "en": "Linux simulator"
+    },
+    {
+      "href": "/#/sandbox/alpine",
+      "ru": "Настоящий Alpine Linux",
+      "en": "Real Alpine Linux"
+    },
+    {
+      "href": "/#/sandbox/multinode",
+      "ru": "Несколько машин и коммутатор",
+      "en": "Several machines and a switch"
+    },
+    {
+      "href": "/#/sandbox/vlan",
+      "ru": "Сеть с VLAN на настоящих машинах",
+      "en": "A VLAN network on real machines"
+    },
+    {
+      "href": "/#/sandbox/net-sim",
+      "ru": "Симулятор сети",
+      "en": "Network simulator"
+    },
+    {
+      "href": "/#/sandbox/docker",
+      "ru": "Симулятор Docker",
+      "en": "Docker simulator"
+    },
+    {
+      "href": "/#/sandbox/kube-lite",
+      "ru": "Симулятор Kubernetes",
+      "en": "Kubernetes simulator"
+    },
+    {
+      "href": "/#/sandbox/kubernetes",
+      "ru": "Настоящий Kubernetes во вкладке",
+      "en": "Real Kubernetes in the tab"
+    },
+    {
+      "href": "/#/sandbox/cloud",
+      "ru": "Облако во вкладке",
+      "en": "The cloud in the tab"
+    },
+    {
+      "href": "/#/sandbox/git-ci",
+      "ru": "Симулятор Git и CI",
+      "en": "Git and CI simulator"
+    },
+    {
+      "href": "/#/sandbox/vim",
+      "ru": "Vim 9",
+      "en": "Vim 9"
+    },
+    {
+      "href": "/#/sandbox/neovim",
+      "ru": "Neovim 0.12",
+      "en": "Neovim 0.12"
+    },
+    {
+      "href": "/#/sandbox/emacs",
+      "ru": "Emacs 30",
+      "en": "Emacs 30"
+    },
+    {
+      "href": "/#/sandbox/editor-drills",
+      "ru": "Тренажёр сочетаний клавиш Vim и Emacs",
+      "en": "Vim and Emacs keyboard shortcut trainer"
+    },
+    {
+      "href": "/#/sandbox/flow",
+      "ru": "Симулятор потока работ",
+      "en": "Flow of work simulator"
+    }
+  ],
+  "ru": {
+    "title": "Песочница damn.academy: Linux, Docker, Kubernetes и редакторы в браузере",
+    "description": "Все эмуляторы платформы damn.academy без уроков и заданий: настоящий Linux, симуляторы Docker, Kubernetes и сети, облако во вкладке, настоящий Kubernetes, Vim, Neovim и Emacs. Бесплатно, в браузере, с открытым кодом под Apache 2.0.",
+    "h1": "Песочница: эмуляторы в браузере",
+    "intro": "Здесь собраны все эмуляторы и симуляторы платформы damn.academy, и каждый можно запустить сам по себе, без урока и заданий. Всё работает прямо в браузере, ничего не нужно устанавливать, а код открыт под лицензией Apache 2.0.",
+    "sections": [
+      {
+        "h2": "Симулятор Linux",
+        "body": [
+          "Это командная строка Linux, которую тренажёр выполняет сам, без эмулятора процессора. В ней есть файловая система с правами и владельцами, пользователи и группы, процессы и сигналы, systemd с журналом, пакетный менеджер, конвейеры и перенаправления, а также более полутора сотен команд от ls и grep до find, tar и sed. Справку по любой команде показывают man и --help. Симулятор открывается за долю секунды и подходит для первого знакомства с Linux, в том числе на телефоне.",
+          "Ядра здесь нет, поэтому программ, которых тренажёр не знает, запустить нельзя, а редкие ключи известных команд могут отсутствовать. Для работы с настоящим ядром есть машина Alpine Linux ниже."
+        ]
+      },
+      {
+        "h2": "Настоящий Alpine Linux",
+        "body": [
+          "Это настоящая машина с Alpine Linux, которую выполняет эмулятор процессора x86 (v86) в самой вкладке браузера. На ней работают bash, OpenRC, sshd, nginx, iproute2, nftables, dnsmasq, LVM, parted, git и OpenTofu, а страницы man установлены. Второй вариант запускает установочный носитель с чистым диском на 2 ГБ: на него можно поставить систему командой setup-alpine и загрузиться уже с диска. Состояние машины сохраняется в этом браузере, и кнопка «Сбросить машины» возвращает её к началу.",
+          "Эмулятор работает в несколько раз медленнее настоящего процессора, а выхода в интернет у машины нет: она видит только сеть лаборатории 10.0.0.0/24, поэтому ставить пакеты из интернета на ней нельзя."
+        ]
+      },
+      {
+        "h2": "Несколько машин и коммутатор",
+        "body": [
+          "В этой лаборатории две или три настоящие машины Linux работают каждая в своём потоке браузера, а их сетевые карты подключены к коммутатору тренажёра. Коммутатор, как настоящий, запоминает, за каким портом какой MAC-адрес, и пересылает кадр только туда, где находится получатель. Схема рисуется по его решениям: каждый кадр движется по кабелям, таблица MAC заполняется по мере обучения, а коммутатор можно превратить в концентратор или выдернуть кабель и посмотреть, как изменится трафик.",
+          "На машинах работает небольшой Linux с BusyBox, а не полный дистрибутив, и интернета у них нет: их сеть существует только внутри вкладки."
+        ]
+      },
+      {
+        "h2": "Сеть с VLAN на настоящих машинах",
+        "body": [
+          "Три машины Alpine Linux подключены к коммутатору с VLAN: машина a стоит на порту доступа VLAN 10, машина b на порту VLAN 20, а машина sw на транке, куда кадры обоих VLAN приходят с метками 802.1Q. На этих машинах можно создавать VLAN-интерфейсы, мосты, маршруты и правила nftables, а коммутатор записывает каждый кадр. Запись скачивается файлом .pcap и открывается в Wireshark, а на линии любого порта можно включить потери и задержку.",
+          "Три машины занимают больше гигабайта памяти вкладки, поэтому лаборатории нужен компьютер. Выхода в интернет у машин нет."
+        ]
+      },
+      {
+        "h2": "Симулятор сети",
+        "body": [
+          "Симулятор строит сеть из нескольких узлов: интерфейсы с адресами, маршруты, соседей ARP, правила netfilter, службы DNS и HTTP. Вы работаете на одном из узлов командами ip, ss, ping, traceroute, dig, nslookup, curl, nc, tcpdump и iptables, и каждая команда отвечает по состоянию этой сети. Топологию выбирают перед запуском: домашнюю сеть, офис, две подсети, шлюз с NAT или балансировщик с серверами.",
+          "Пакеты здесь не передаются по-настоящему: симулятор вычисляет, что произошло бы в такой сети, поэтому команды и ключи, которых он не знает, недоступны."
+        ]
+      },
+      {
+        "h2": "Симулятор Docker",
+        "body": [
+          "Симулятор Docker повторяет поведение демона и клиента: docker run, ps, logs, exec, build по Dockerfile со слоями и кэшем, сети и опубликованные порты, тома, inspect и docker compose. Образы alpine:3.22 и nginx:1.30-alpine уже скачаны, а curl знает адреса контейнеров и опубликованные порты. Под Docker виден и низкий уровень: команда crun и пространства имён процессов.",
+          "Контейнеры здесь не запускают настоящих программ: образы взяты из каталога тренажёра, а скачать произвольный образ из Docker Hub нельзя."
+        ]
+      },
+      {
+        "h2": "Симулятор Kubernetes",
+        "body": [
+          "Симулятор Kubernetes держит в памяти вкладки кластер из управляющего узла и двух рабочих: планировщик, контроллеры Deployment, ReplicaSet, StatefulSet, DaemonSet и Job, сервисы, DNS, RBAC и admission. В терминале работают kubectl и helm, а kubectl explain и --help показывают справку. В домашнем каталоге лежат манифесты web.yaml и svc.yaml: примените их командой kubectl apply -f, а свои манифесты создайте командой edit или cat > файл.yaml. Поды здесь запускаются за секунды.",
+          "Контейнеры в подах не выполняют настоящих программ, а поля и ресурсы, которых симулятор не знает, он отклоняет с ошибкой. Настоящий Kubernetes запускается в соседней карточке."
+        ]
+      },
+      {
+        "h2": "Настоящий Kubernetes во вкладке",
+        "body": [
+          "Это настоящий Kubernetes версии 1.37. Управляющие компоненты, то есть kube-apiserver, планировщик и контроллеры, собраны в WebAssembly и работают в самой вкладке, а рабочий узел с kubelet и containerd загружает дистрибутив kuberoot в эмуляторе процессора RISC-V. Команды kubectl выполняются против этого кластера, поэтому поды проходят весь настоящий путь от планировщика до запущенного контейнера.",
+          "Эмулированный узел медленный: новый под запускается за одну-три минуты, а скачивание больших образов не укладывается в разумное время, поэтому поды берут образы, которые уже лежат на узле. Управляющие компоненты не являются узлом кластера, а helm и metrics-server в кластере вкладки не работают."
+        ]
+      },
+      {
+        "h2": "Облако во вкладке",
+        "body": [
+          "Здесь работает учебное облако целиком: рабочая станция с curl, git и OpenTofu, REST API облака api.cloud.lab с описанием OpenAPI, объектное хранилище s3.cloud.lab, сервер метаданных, балансировщики, Git-сервер git.lab и CI ci.lab, который запускает конвейер после git push. Каждая ВМ, созданная через API или OpenTofu, загружается как настоящая машина Alpine Linux в этой вкладке и получает адрес, ключ SSH и метаданные, как в настоящем облаке.",
+          "Каждая ВМ добавляет около 250 МБ памяти вкладки, поэтому больше трёх-четырёх машин сразу не поместится. Облако существует только в этой вкладке и после её закрытия начинается заново."
+        ]
+      },
+      {
+        "h2": "Симулятор Git и CI",
+        "body": [
+          "В домашнем каталоге лежит клон проекта ~/site, а на учебном forge, похожем на GitLab, хранится его исходный репозиторий team/site. Команда git работает с настоящей моделью объектов: коммиты, ветки, слияния, rebase, конфликты и reflog. После git push forge запускает конвейер из .gitlab-ci.yml, а команда glab показывает конвейеры, задания, их журналы и merge request. Файлы правят командой edit, а yamllint проверяет YAML.",
+          "Задания конвейера выполняет тренажёр, а не настоящий исполнитель с контейнерами, и связаться с внешними репозиториями, например с GitHub, отсюда нельзя."
+        ]
+      },
+      {
+        "h2": "Vim 9",
+        "body": [
+          "Это настоящий Vim 9 на машине Alpine Linux, которую выполняет эмулятор процессора во вкладке. Над терминалом есть панель с клавишами, которые браузер забирает себе, например Esc и Ctrl-W, а в Chrome и Edge кнопка полноэкранного режима захватывает клавиатуру целиком. Учебные файлы лежат в /srv/train, и на той же машине установлены Neovim, Emacs, tmux и ripgrep.",
+          "Редактору нужен компьютер с клавиатурой. Машина не выходит в интернет, поэтому плагины из сети не устанавливаются."
+        ]
+      },
+      {
+        "h2": "Neovim 0.12",
+        "body": [
+          "Это настоящий Neovim 0.12 на машине Alpine Linux во вкладке. Конфигурацию на Lua можно писать в ~/.config/nvim/init.lua, встроенный терминал и :help работают как обычно, а панель над терминалом передаёт редактору клавиши, которые браузер забирает себе. На той же машине установлены Vim и Emacs.",
+          "Редактору нужен компьютер с клавиатурой. Машина не выходит в интернет, поэтому менеджеры плагинов не могут ничего скачать."
+        ]
+      },
+      {
+        "h2": "Emacs 30",
+        "body": [
+          "Это настоящий Emacs 30 в терминальном режиме на машине Alpine Linux во вкладке. Для команд вроде M-x на Mac клавиша Option работает как Meta, а панель над терминалом передаёт сочетания C-x, C-g и M-x, которые браузер мог бы забрать. Учебные файлы лежат в /srv/train, и на той же машине установлены Vim и Neovim.",
+          "Emacs работает без графического окна, только в терминале, и машина не выходит в интернет, поэтому пакеты из ELPA не устанавливаются."
+        ]
+      },
+      {
+        "h2": "Тренажёр сочетаний клавиш Vim и Emacs",
+        "body": [
+          "Каждое упражнение показывает текст и курсор, а цель описывает, каким текст должен стать. За клавиатурой вы набираете команды Vim или Emacs настоящими нажатиями и вырабатываете привычку к сочетаниям. На телефоне те же упражнения становятся разбором команд: Esc, Ctrl, Meta и стрелки вынесены на экранные кнопки. В обоих случаях изменение текста сверяется с ожидаемым результатом, а не с тем, какие клавиши были нажаты.",
+          "Упражнения выполняет эмуляция Vim и Emacs в редакторе CodeMirror, а не сами редакторы, поэтому в ней нет дерева отмен, плагинов и части команд. Настоящие Vim, Neovim и Emacs запускаются в соседних карточках."
+        ]
+      },
+      {
+        "h2": "Симулятор потока работ",
+        "body": [
+          "Это канбан-доска с командой, задачами и днями работы. Вы перетаскиваете карточки и людей, ставите лимиты незавершённой работы и заканчиваете день, после чего команда работает, а накопительная диаграмма, график пропускной способности и разброс сроков обновляются. В конце разбор сравнивает ваш прогон с двумя ботами на той же случайной последовательности, поэтому видно, какие решения ускорили поток и какие его затормозили. Сценарий выбирают перед запуском.",
+          "Это модель, а не трекер задач: команда, задачи и случайные события заданы сценарием, и свои задачи на доску добавить нельзя."
+        ]
+      }
+    ]
+  },
+  "en": {
+    "title": "damn.academy Sandbox: Linux, Docker, Kubernetes and editors in the browser",
+    "description": "Every emulator of damn.academy without lessons or tasks: real Linux, Docker, Kubernetes and network simulators, a cloud in the tab, real Kubernetes, Vim, Neovim and Emacs. Free, in the browser, open source under Apache 2.0.",
+    "h1": "Sandbox: emulators in the browser",
+    "intro": "All the emulators and simulators of damn.academy are gathered here, and each runs on its own, without a lesson or tasks. Everything works right in the browser, nothing needs installing, and the code is open source under Apache 2.0.",
+    "sections": [
+      {
+        "h2": "Linux simulator",
+        "body": [
+          "This is a Linux command line that the trainer runs itself, without a processor emulator. It has a file system with permissions and owners, users and groups, processes and signals, systemd with its journal, a package manager, pipes and redirections, and more than a hundred and fifty commands from ls and grep to find, tar and sed. man and --help show the help of any command. The simulator opens in a fraction of a second and suits a first acquaintance with Linux, a phone included.",
+          "There is no kernel here, so programs the trainer does not know cannot run, and rare options of known commands may be missing. The Alpine Linux machine below runs a real kernel."
+        ]
+      },
+      {
+        "h2": "Real Alpine Linux",
+        "body": [
+          "This is a real machine with Alpine Linux, run by an x86 processor emulator (v86) inside the browser tab. It has bash, OpenRC, sshd, nginx, iproute2, nftables, dnsmasq, LVM, parted, git and OpenTofu, with the man pages installed. The second variant boots the installer media with a blank 2 GB disk: install the system on it with setup-alpine and boot from the disk. The machine state is saved in this browser, and “Reset the machines” brings it back to the start.",
+          "The emulator is several times slower than a real processor, and the machine has no way out to the internet: it sees only the lab network 10.0.0.0/24, so packages cannot be installed from the internet."
+        ]
+      },
+      {
+        "h2": "Several machines and a switch",
+        "body": [
+          "In this lab two or three real Linux machines run, each in its own browser thread, and their network cards are plugged into the trainer’s switch. Like a real one, the switch remembers which MAC address sits behind which port and forwards a frame only to where the receiver is. The diagram is drawn from its decisions: every frame moves along the cables, the MAC table fills as the switch learns, and you can turn the switch into a hub or pull a cable and watch the traffic change.",
+          "The machines run a small Linux with BusyBox rather than a full distribution, and they have no internet: their network exists only inside the tab."
+        ]
+      },
+      {
+        "h2": "A VLAN network on real machines",
+        "body": [
+          "Three Alpine Linux machines are plugged into a switch with VLANs: machine a is on an access port of VLAN 10, machine b on VLAN 20, and machine sw on a trunk that receives the frames of both VLANs with 802.1Q tags. On these machines you can create VLAN interfaces, bridges, routes and nftables rules, and the switch records every frame. The recording downloads as a .pcap file that opens in Wireshark, and the line of any port can get loss and delay.",
+          "Three machines take more than a gigabyte of tab memory, so the lab needs a computer. The machines have no way out to the internet."
+        ]
+      },
+      {
+        "h2": "Network simulator",
+        "body": [
+          "The simulator builds a network of several hosts: interfaces with addresses, routes, ARP neighbours, netfilter rules, DNS and HTTP services. You work on one of the hosts with ip, ss, ping, traceroute, dig, nslookup, curl, nc, tcpdump and iptables, and every command answers from the state of that network. The topology is chosen before the start: a home network, an office, two subnets, a NAT gateway or a load balancer with servers.",
+          "No packets really travel here: the simulator computes what would happen in such a network, so commands and options it does not know are unavailable."
+        ]
+      },
+      {
+        "h2": "Docker simulator",
+        "body": [
+          "The Docker simulator reproduces the behaviour of the daemon and the client: docker run, ps, logs, exec, build from a Dockerfile with layers and cache, networks and published ports, volumes, inspect and docker compose. The images alpine:3.22 and nginx:1.30-alpine are already pulled, and curl knows the containers’ addresses and the published ports. Below Docker the low level is visible too: the crun command and the processes’ namespaces.",
+          "The containers do not run real programs: the images come from the trainer’s catalogue, and an arbitrary image from Docker Hub cannot be pulled."
+        ]
+      },
+      {
+        "h2": "Kubernetes simulator",
+        "body": [
+          "The Kubernetes simulator keeps in the tab’s memory a cluster of a control-plane node and two workers: the scheduler, the Deployment, ReplicaSet, StatefulSet, DaemonSet and Job controllers, services, DNS, RBAC and admission. The terminal has kubectl and helm, and kubectl explain and --help show the help. The home directory holds the manifests web.yaml and svc.yaml: apply them with kubectl apply -f, and create your own with edit or cat > file.yaml. Pods start here in seconds.",
+          "The containers in the pods run no real programs, and the simulator rejects fields and resources it does not know with an error. Real Kubernetes runs in the next card."
+        ]
+      },
+      {
+        "h2": "Real Kubernetes in the tab",
+        "body": [
+          "This is real Kubernetes, version 1.37. The control-plane components, that is kube-apiserver, the scheduler and the controllers, are built for WebAssembly and run in the tab itself, and the worker node with a kubelet and containerd boots the kuberoot distribution in a RISC-V processor emulator. kubectl commands run against this cluster, so pods go the whole real way from the scheduler to a running container.",
+          "The emulated node is slow: a new pod starts in one to three minutes, and pulling large images does not finish in a reasonable time, so pods use the images already on the node. The control-plane components are not a node of the cluster, and helm and metrics-server do not run in the cluster of the tab."
+        ]
+      },
+      {
+        "h2": "The cloud in the tab",
+        "body": [
+          "The whole training cloud runs here: a workstation with curl, git and OpenTofu, the cloud REST API api.cloud.lab with its OpenAPI description, the object storage s3.cloud.lab, a metadata server, load balancers, the Git server git.lab and the CI ci.lab, which runs a pipeline after git push. Every VM created through the API or OpenTofu boots as a real Alpine Linux machine in this tab and gets an address, an SSH key and metadata, as in a real cloud.",
+          "Every VM adds about 250 MB of tab memory, so no more than three or four machines fit at once. The cloud exists only in this tab and starts afresh after the tab is closed."
+        ]
+      },
+      {
+        "h2": "Git and CI simulator",
+        "body": [
+          "The home directory holds a clone of the project ~/site, and a training forge, much like GitLab, keeps its origin repository team/site. The git command works with a real object model: commits, branches, merges, rebase, conflicts and the reflog. After git push the forge runs the pipeline of .gitlab-ci.yml, and glab shows pipelines, jobs, their logs and merge requests. Files are edited with edit, and yamllint checks YAML.",
+          "The trainer runs the pipeline jobs, not a real runner with containers, and external repositories such as GitHub cannot be reached from here."
+        ]
+      },
+      {
+        "h2": "Vim 9",
+        "body": [
+          "This is real Vim 9 on an Alpine Linux machine run by a processor emulator in the tab. Above the terminal a panel holds the keys the browser keeps for itself, such as Esc and Ctrl-W, and in Chrome and Edge the fullscreen button captures the whole keyboard. Training files are in /srv/train, and the same machine has Neovim, Emacs, tmux and ripgrep.",
+          "The editor needs a computer with a keyboard. The machine has no internet, so plugins cannot be installed from the network."
+        ]
+      },
+      {
+        "h2": "Neovim 0.12",
+        "body": [
+          "This is real Neovim 0.12 on an Alpine Linux machine in the tab. A Lua configuration goes into ~/.config/nvim/init.lua, the built-in terminal and :help work as usual, and the panel above the terminal passes to the editor the keys the browser keeps for itself. The same machine has Vim and Emacs.",
+          "The editor needs a computer with a keyboard. The machine has no internet, so plugin managers cannot download anything."
+        ]
+      },
+      {
+        "h2": "Emacs 30",
+        "body": [
+          "This is real Emacs 30 in terminal mode on an Alpine Linux machine in the tab. For commands like M-x, Option works as Meta on a Mac, and the panel above the terminal passes the chords C-x, C-g and M-x that the browser might take. Training files are in /srv/train, and the same machine has Vim and Neovim.",
+          "Emacs runs without a graphical window, in the terminal only, and the machine has no internet, so packages from ELPA cannot be installed."
+        ]
+      },
+      {
+        "h2": "Vim and Emacs keyboard shortcut trainer",
+        "body": [
+          "Each drill shows a text and a cursor, and the goal says what the text must become. At a keyboard you type Vim or Emacs commands with real key presses and build the shortcut habit. On a phone the same drills become a command walkthrough, with Esc, Ctrl, Meta and the arrows as on-screen buttons. Either way the change of the text is checked against the expected result, not against the keys pressed.",
+          "The drills run on an emulation of Vim and Emacs in the CodeMirror editor, not on the editors themselves, so it lacks the undo tree, plugins and some commands. Real Vim, Neovim and Emacs run in the neighbouring cards."
+        ]
+      },
+      {
+        "h2": "Flow of work simulator",
+        "body": [
+          "This is a Kanban board with a team, tasks and working days. You drag cards and people, set work-in-progress limits and end the day, after which the team works, and the cumulative flow diagram, the throughput chart and the spread of lead times update. At the end the debrief compares your run with two bots on the same random sequence, so you see which decisions sped the flow up and which slowed it down. The scenario is chosen before the start.",
+          "This is a model, not a task tracker: the team, the tasks and the random events come from the scenario, and you cannot add tasks of your own."
+        ]
+      }
+    ]
+  }
+}
