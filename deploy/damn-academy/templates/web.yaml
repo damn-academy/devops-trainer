@@ -1,0 +1,68 @@
+{{- if not .Values.host }}{{ fail "host is required: the address learners open, e.g. --set host=academy.example.com" }}{{ end }}
+{{- $config := dict "updateCheck" .Values.web.updateCheck }}
+{{- if .Values.feedback.enabled }}{{ $_ := set $config "feedbackUrl" "/api/feedback" }}{{ else }}{{ $_ := set $config "feedbackUrl" "" }}{{ end }}
+# This copy's settings, read by the page at start (web/src/core/site-config.ts).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-web
+  labels: {{- include "da.labels" . | nindent 4 }}
+data:
+  site-config.json: |
+    {{- $config | toJson | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-web
+  labels: {{- include "da.labels" . | nindent 4 }}
+    app.kubernetes.io/name: web
+spec:
+  replicas: {{ .Values.web.replicas }}
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels: {{- include "da.selector" (dict "root" . "name" "web") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "da.selector" (dict "root" . "name" "web") | nindent 8 }}
+      annotations:
+        checksum/config: {{ $config | toJson | sha256sum }}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 101, seccompProfile: {type: RuntimeDefault}}
+      {{- with .Values.web.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.web.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: web
+          image: {{ include "da.image" (dict "root" . "image" .Values.web.image) | quote }}
+          imagePullPolicy: {{ .Values.web.image.pullPolicy }}
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /healthz, port: http}}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 20}
+          resources: {{- toYaml .Values.web.resources | nindent 12 }}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: config, mountPath: /usr/share/nginx/html/site-config.json, subPath: site-config.json, readOnly: true}
+            {{- if and (include "da.serverLab" .) (index .Values "server-lab" "site" "url") }}
+            - {name: server-lab, mountPath: /usr/share/nginx/html/server-lab.json, subPath: server-lab.json, readOnly: true}
+            {{- end }}
+      volumes:
+        - name: config
+          configMap: {name: {{ .Release.Name }}-web}
+        {{- if and (include "da.serverLab" .) (index .Values "server-lab" "site" "url") }}
+        # Rendered by the server-lab dependency (its templates/site-config.yaml).
+        - name: server-lab
+          configMap: {name: {{ .Release.Name }}-site}
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-web
+  labels: {{- include "da.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "da.selector" (dict "root" . "name" "web") | nindent 4 }}
+  ports: [{name: http, port: 80, targetPort: http}]

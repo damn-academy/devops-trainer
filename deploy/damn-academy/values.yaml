@@ -1,0 +1,93 @@
+# The address learners open: https://<host>/. The site, the feedback
+# service (/api/feedback, /admin) and their Ingress share it.
+host: ""                       # academy.example.com
+
+# The course site: nginx with the built course (ghcr.io/damn-academy/site),
+# multi-arch (linux/amd64, linux/arm64).
+web:
+  image:
+    repository: ghcr.io/damn-academy/site
+    tag: ""                    # default: the chart's appVersion
+    digest: ""                 # sha256:… pins the image
+    pullPolicy: IfNotPresent
+  replicas: 2
+  # Whether the page tells learners that a newer platform release is out:
+  # true asks GitHub's releases API once a day, false never asks, a URL asks
+  # that address instead (a GitHub releases API URL or a JSON file
+  # {"version": "1.2.3", "url": "…"} on the company's network).
+  updateCheck: true
+  resources:
+    requests: {cpu: 20m, memory: 32Mi}
+    limits: {memory: 128Mi}
+  nodeSelector: {}
+  tolerations: []
+
+# Learners' reports and the review page (/admin), on SQLite in a volume.
+feedback:
+  enabled: true
+  image:
+    repository: ghcr.io/damn-academy/feedback
+    tag: ""                    # default: the chart's appVersion
+    digest: ""
+    pullPolicy: IfNotPresent
+  # The admin token for /admin and the API (Bearer or the user "token").
+  # Generated once and kept across upgrades when neither is set:
+  # kubectl get secret <release>-feedback -o jsonpath='{.data.ADMIN_TOKEN}' | base64 -d
+  adminToken: ""
+  existingSecret: ""           # a Secret with the key ADMIN_TOKEN (and any other variables below)
+  # Origins allowed to post reports, besides https://<host>.
+  extraOrigins: []
+  # Behind an ingress that hides client addresses every learner shares one
+  # bucket, so these are effectively global limits per hour.
+  limits: {reports: 300, follows: 3000, transfers: 300}
+  # Further variables: TELEGRAM_BOT_TOKEN, GITHUB_REPO, SMTP_ADDR… (service/feedback/README.md).
+  env: []                      # - {name: GITHUB_REPO, value: org/repo}
+  persistence:
+    size: 1Gi
+    storageClass: ""           # default StorageClass when empty
+    existingClaim: ""
+  # Copies of the database (consistent, made by the service itself) on a
+  # schedule, to an S3-compatible bucket or to a second volume.
+  backup:
+    enabled: false
+    schedule: "23 3 * * *"
+    keep: 14                   # copies kept (older ones are removed)
+    s3:
+      bucket: ""               # set to back up to S3; empty: to the volume below
+      prefix: feedback
+      endpoint: ""             # https://s3.amazonaws.com when empty; MinIO, Ceph… by their URL
+      region: us-east-1
+      accessKeyId: ""
+      secretAccessKey: ""
+      existingSecret: ""       # a Secret with AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY
+    volume:
+      size: 2Gi
+      storageClass: ""         # put it on storage that survives losing the nodes
+    # On start, when the feedback volume is empty (a new cluster, a lost
+    # volume), restore the newest copy from the backup target first.
+    restoreWhenEmpty: false
+  resources:
+    requests: {cpu: 20m, memory: 32Mi}
+    limits: {memory: 256Mi}
+  nodeSelector: {}
+  tolerations: []
+
+ingress:
+  enabled: true
+  className: ""
+  annotations: {}              # e.g. cert-manager.io/cluster-issuer: letsencrypt
+  tlsSecret: ""                # the TLS Secret for host; empty: plain HTTP
+  # Added to the feedback Ingress only: thread links carry ?token=, so its
+  # access log is off (ingress-nginx annotations; adjust for other controllers).
+  feedbackAnnotations:
+    nginx.ingress.kubernetes.io/enable-access-log: "false"
+    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
+
+# Lesson machines on this cluster (deploy/server-lab, the same chart as a
+# dependency). Its values go under this key; see deploy/server-lab/README.md.
+# The site gets the lab's server-lab.json automatically.
+server-lab:
+  enabled: false
+  # courseOrigins: ["https://academy.example.com"]
+  # site: {url: "https://lab.example.com"}
+  # ingress: {enabled: true, host: lab.example.com, tlsSecret: lab-tls}

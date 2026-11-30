@@ -1,0 +1,81 @@
+{{- $fb := .Values.feedback }}
+{{- if and $fb.enabled $fb.backup.enabled }}
+{{- $name := printf "%s-feedback" .Release.Name }}
+{{- $s3 := $fb.backup.s3 }}
+{{- if and $s3.bucket (not $s3.existingSecret) }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ include "da.s3Secret" . }}
+  labels: {{- include "da.labels" . | nindent 4 }}
+type: Opaque
+stringData:
+  AWS_ACCESS_KEY_ID: {{ required "feedback.backup.s3.accessKeyId (or s3.existingSecret) is required" $s3.accessKeyId | quote }}
+  AWS_SECRET_ACCESS_KEY: {{ required "feedback.backup.s3.secretAccessKey (or s3.existingSecret) is required" $s3.secretAccessKey | quote }}
+---
+{{- end }}
+{{- if not $s3.bucket }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}-backup
+  labels: {{- include "da.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with $fb.backup.volume.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests: {storage: {{ $fb.backup.volume.size }}}
+---
+{{- end }}
+# A consistent copy of the database, made by the running service
+# (/admin/backup), checked and stored; the oldest beyond `keep` are removed.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $name }}-backup
+  labels: {{- include "da.labels" . | nindent 4 }}
+spec:
+  schedule: {{ $fb.backup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 7200
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels: {{- include "da.selector" (dict "root" . "name" "feedback-backup") | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          securityContext: {runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, fsGroup: 65532, seccompProfile: {type: RuntimeDefault}}
+          containers:
+            - name: backup
+              image: {{ include "da.image" (dict "root" . "image" $fb.image) | quote }}
+              imagePullPolicy: {{ $fb.image.pullPolicy }}
+              args: [backup, --source, "http://{{ $name }}:6101", --to, {{ include "da.backupTarget" . | quote }}, --keep, {{ $fb.backup.keep | quote }}]
+              env:
+                - {name: TMPDIR, value: /tmp}
+                - name: ADMIN_TOKEN
+                  valueFrom: {secretKeyRef: {name: {{ include "da.feedbackSecret" . }}, key: ADMIN_TOKEN}}
+                {{- if $s3.bucket }}{{ include "da.s3Env" . | nindent 16 }}{{ end }}
+              securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+              resources: {{- toYaml $fb.resources | nindent 16 }}
+              volumeMounts:
+                - {name: tmp, mountPath: /tmp}
+                {{- if not $s3.bucket }}
+                - {name: backup, mountPath: /backup}
+                {{- end }}
+          volumes:
+            - name: tmp
+              emptyDir: {sizeLimit: 512Mi}
+            {{- if not $s3.bucket }}
+            - name: backup
+              persistentVolumeClaim: {claimName: {{ $name }}-backup}
+            {{- end }}
+{{- end }}

@@ -1,0 +1,18 @@
+apiVersion: v2
+name: damn-academy
+description: The damn.academy course site, its feedback service and, optionally, the server lab, on your own Kubernetes
+type: application
+# The platform's version: a release tag v<version> publishes this chart,
+# ghcr.io/damn-academy/site:<appVersion> and ghcr.io/damn-academy/feedback:<appVersion>.
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://damn.academy
+sources:
+  - https://github.com/damn-academy/devops-trainer
+annotations:
+  licenses: Apache-2.0
+dependencies:
+  - name: server-lab
+    version: 0.5.0
+    repository: file://../server-lab
+    condition: server-lab.enabled
