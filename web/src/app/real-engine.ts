@@ -1,8 +1,10 @@
 // The learner's choice of Kubernetes engine in lesson terminals: the
-// simulator (kube-lite, the default) or the real cluster in the tab
-// (kube.wasm and a worker node in the RV64 emulator, tab-cluster.ts). The
-// choice is remembered per learner; the real cluster is offered only where
-// the browser can run it, and switching back always works.
+// simulator (kube-lite, the default), the real cluster in the tab
+// (kube.wasm and a worker node in the RV64 emulator, tab-cluster.ts) or a
+// real kuberoot cluster on the company's server (serverlab/cluster.ts),
+// when the site has a server lab. The choice is remembered per learner; the
+// tab's cluster is offered only where the browser can run it, the server's
+// only where the site has a lab, and switching back always works.
 
 import { bi, t, type Bi } from '../core/i18n';
 import { store } from '../core/store';
@@ -10,9 +12,14 @@ import type { CmdContext, Facts, RealSupport, ShellCommand, Task } from '../core
 import { missingImages, realNodeName } from '../engine/kube-lite/real-facts';
 import type { SimMachine } from '../engine/terminal/shell';
 import type { TabCluster } from '../engine/kube-wasm/tab-cluster';
+import type { ServerCluster } from '../engine/serverlab/cluster';
 import type { K8sSetup } from '../engine/kube-lite/state';
 
-export type K8sEngine = 'sim' | 'real';
+export type K8sEngine = 'sim' | 'real' | 'server';
+/** A real cluster behind a lesson terminal: the tab's or the company's server's. */
+export type RealCluster = TabCluster | ServerCluster;
+/** Is this engine a real cluster (the tab's or the server's)? */
+export const isReal = (e: K8sEngine) => e !== 'sim';
 /** Measured in headless Chromium (k8s-tab-repl.mjs): an extra worker's boot until Ready, and its share of the tab's memory. */
 const WORKER_BOOT_MIN = 7;
 const WORKER_GB = 2.4;
@@ -22,7 +29,8 @@ let loaded: Promise<K8sEngine> | undefined;
 const listeners = new Set<(e: K8sEngine) => void>();
 
 export function loadEnginePref(): Promise<K8sEngine> {
-  loaded ??= store.getKV<K8sEngine>(PREF).then((v) => (pref = v === 'real' && realCapability().ok ? 'real' : 'sim'));
+  // 'server' stays even before the site's lab is known: a terminal without a lab falls back to the simulator.
+  loaded ??= store.getKV<K8sEngine>(PREF).then((v) => (pref = v === 'real' && realCapability().ok ? 'real' : v === 'server' ? 'server' : 'sim'));
   return loaded;
 }
 export const enginePref = () => pref;
@@ -40,6 +48,14 @@ export function onEnginePref(fn: (e: K8sEngine) => void): () => void {
 export const ENGINE_L = {
   sim: bi('Симулятор', 'Simulator'),
   real: bi('Настоящий кластер во вкладке', 'Real cluster in the tab'),
+  server: bi('На сервере компании', 'On the company’s server'),
+  serverCost: bi(
+    'Кластер на сервере компании — это настоящий узел kuberoot в вашем учебном пространстве: Kubernetes 1.37 с API-сервером, планировщиком, контроллерами, kubelet и containerd в виртуальной машине. Команды kubectl и helm выполняются на машине learner этого пространства. Первый запуск занимает две-три минуты, а пространство удалится само, если долго им не пользоваться. Кластер один на все упражнения: когда вы переносите его в другое упражнение, он возвращается к началу этого упражнения.',
+    'The cluster on the company’s server is a real kuberoot node in your learning space: Kubernetes 1.37 with the API server, scheduler, controllers, kubelet and containerd in a virtual machine. kubectl and helm run on the space’s learner machine. The first start takes two or three minutes, and the space removes itself after a long idle time. There is one cluster for all exercises: when you move it to another exercise, it returns to that exercise’s start.',
+  ),
+  serverStart: bi('Запустить кластер на сервере', 'Start the cluster on the server'),
+  serverStarting: bi('Сервер готовит пространство с кластером…', 'The server is preparing the space with the cluster…'),
+  serverFailed: bi('Кластер на сервере не запустился. Задания по-прежнему можно выполнить в симуляторе.', 'The cluster on the server did not start. The tasks can still be done in the simulator.'),
   choose: bi('Где выполнять задания', 'Where to run the tasks'),
   cost: bi(
     'Настоящий кластер работает прямо в этой вкладке: это kube-apiserver, планировщик и контроллеры Kubernetes 1.37 и рабочий узел с kubelet и containerd в эмуляторе процессора RISC-V. При первом запуске браузер скачает около 300 МБ, а в следующий раз возьмёт почти всё из своего кэша. Вкладка займёт около 3 ГБ памяти. Команды kubectl начнут работать секунд через десять, узел подключится к кластеру примерно через минуту, а каждый новый под запускается несколько минут, потому что эмулятор медленнее настоящего компьютера. Кластер один на вкладку: упражнения урока пользуются им по очереди, и когда вы переносите его в другое упражнение, он возвращается к началу этого упражнения.',
@@ -78,19 +94,24 @@ export function realCapability(): { ok: boolean; why?: Bi; warn?: Bi } {
   return { ok: true };
 }
 
-/** How a task fares on the real engine: runs, runs but its images are missing, or simulator only (with the reason). */
-export function taskOnReal(task: Task): { runs: boolean; why?: Bi; missing?: string[] } {
+/** How a task fares on a real engine: runs, runs but its images are missing, or simulator only (with the reason). */
+export function taskOnReal(task: Task, engine: K8sEngine = 'real'): { runs: boolean; why?: Bi; missing?: string[] } {
   // Unmarked tasks of a Kubernetes terminal run on the real cluster too: the
   // sweep (scripts/k8s-sweep.mjs) proves them there; a task that cannot run
-  // says why with simOnly.
+  // says why with simOnly. On the company's server a task marked onServer
+  // runs although the tab cannot run it, and the server has every image.
   const r: RealSupport = task.real ?? {};
+  if (engine === 'server') {
+    if ('simOnly' in r) return r.onServer === true ? { runs: true } : { runs: false, why: r.onServer?.simOnly ?? r.simOnly };
+    return { runs: true };
+  }
   if ('simOnly' in r) return { runs: false, why: r.simOnly };
   const missing = missingImages(r.images);
   return missing.length ? { runs: true, missing } : { runs: true };
 }
 
-/** Does a terminal offer the real cluster at all? */
-export const offersReal = (tasks: Task[], k8s: unknown) => !!k8s && tasks.some((x) => !x.real || !('simOnly' in x.real));
+/** Does a terminal offer the real cluster at all (the tab's, or with engine 'server' the server's)? */
+export const offersReal = (tasks: Task[], k8s: unknown, engine: K8sEngine = 'real') => !!k8s && tasks.some((x) => taskOnReal(x, engine).runs);
 
 // ── the terminal on the real cluster ──
 
@@ -99,20 +120,22 @@ const FILE_FLAGS = new Set(['-f', '--filename', '--from-file', '--from-env-file'
 /** Paths the Go side resolves from its working directory, "/". */
 const goPath = (p: string) => (p.startsWith('/') ? p : `/${p}`).replace(/\/\.\//g, '/');
 
-/** Copies the files a kubectl line names from the simulated machine into kube.wasm's file system. */
-function stageFiles(args: string[], ctx: CmdContext, cluster: TabCluster): void {
+/** Copies the files a kubectl or helm line names from the simulated machine to the cluster's side: kube.wasm's file system, or the server's client machine. */
+function stageFiles(args: string[], ctx: CmdContext, cluster: RealCluster): void {
+  // kube.wasm resolves paths from "/"; the server's client runs in its own work directory, so a path stays as typed.
+  const at = (p: string) => (cluster.kind === 'server' ? p : goPath(p));
   const stage = (value: string, flag: string) => {
     if (value === '-' || /^https?:\/\//.test(value)) return;
     // --from-file=key=path names its file after the key.
     const path = flag === '--from-file' && /^[^/=]+=/.test(value) ? value.slice(value.indexOf('=') + 1) : value;
     const copy = (p: string) => {
       const st = ctx.fs.stat(ctx.fs.resolve(p));
-      if (!st) { cluster.remove(goPath(p)); return; }
+      if (!st) { cluster.remove(at(p)); return; }
       if (st.type === 'd') {
         for (const name of ctx.fs.readdir(ctx.fs.resolve(p))) copy(`${p.replace(/\/$/, '')}/${name}`);
         return;
       }
-      cluster.write(goPath(p), ctx.fs.readFile(ctx.fs.resolve(p)));
+      cluster.write(at(p), ctx.fs.readFile(ctx.fs.resolve(p)));
     };
     copy(path);
   };
@@ -165,7 +188,7 @@ let apiNames: Promise<string[]> | undefined;
  * the same SelfSubjectAccessReview is created here, under the same identity
  * flags, and answered the way kubectl prints it.
  */
-async function canI(args: string[], ctx: CmdContext, cluster: TabCluster): Promise<number> {
+async function canI(args: string[], ctx: CmdContext, cluster: RealCluster): Promise<number> {
   const ident: string[] = [];
   let ns: string | undefined, all = false, quiet = false, sub = '';
   const pos: string[] = [];
@@ -203,7 +226,7 @@ async function canI(args: string[], ctx: CmdContext, cluster: TabCluster): Promi
   return allowed ? 0 : 1;
 }
 
-function realKubectl(cluster: TabCluster): ShellCommand {
+function realKubectl(cluster: RealCluster): ShellCommand {
   return {
     name: 'kubectl',
     override: true,
@@ -250,7 +273,7 @@ const simOnlyCommand = (name: string): ShellCommand => ({
  * holds or resumes a node's emulator (worker-N is the real kuberoot-00000N);
  * everything else it does exists only in the simulator.
  */
-function realClusterCommand(cluster: TabCluster): ShellCommand {
+function realClusterCommand(cluster: RealCluster): ShellCommand {
   const simOnly = simOnlyCommand('cluster');
   return {
     name: 'cluster',
@@ -262,6 +285,13 @@ function realClusterCommand(cluster: TabCluster): ShellCommand {
         // Real time cannot be fast-forwarded: say so, and let a chain such as `cluster ff 6m && kubectl get pods` go on.
         ctx.out(`${TRAINER} ${t(bi('В настоящем кластере время не проматывается: контроллеры и kubelet работают в настоящем времени, поэтому подождите столько, сколько нужно, и посмотрите снова.', 'Time cannot be fast-forwarded on the real cluster: the controllers and the kubelet run in real time, so wait as long as needed and look again.'))}\n`);
         return 0;
+      }
+      // On the company's server the office's browser and curl, and the users' load, are real too.
+      if (cluster.kind === 'server' && (sub === 'open' || sub === 'curl' || sub === 'load')) {
+        const r = await cluster.trainer(sub, ctx.argv.slice(2));
+        if (r.stdout) ctx.out(r.stdout);
+        if (r.stderr) ctx.err(r.stderr);
+        return r.code;
       }
       if (sub !== 'power' || (state !== 'off' && state !== 'on') || !node) return simOnly.run(ctx);
       try {
@@ -276,15 +306,33 @@ function realClusterCommand(cluster: TabCluster): ShellCommand {
   };
 }
 
+/** helm on the company's server: the real one on the client machine, with the values files it names. */
+function serverHelm(cluster: ServerCluster): ShellCommand {
+  return {
+    name: 'helm',
+    override: true,
+    handlesHelp: true,
+    summary: bi('Устанавливает и обновляет приложения из чартов Helm', 'Installs and upgrades applications from Helm charts'),
+    async run(ctx) {
+      const args = ctx.argv.slice(1);
+      stageFiles(args.map((a) => (a === '--values' ? '-f' : a.startsWith('--values=') ? `-f=${a.slice(9)}` : a)).flatMap((a) => (a.startsWith('-f=') ? ['-f', a.slice(3)] : [a])), ctx, cluster);
+      const r = await cluster.helm(args, ctx.stdin);
+      if (r.stdout) ctx.out(r.stdout);
+      if (r.stderr) ctx.err(r.stderr);
+      return r.code;
+    },
+  };
+}
+
 /** Points a simulated machine's kubectl at the real cluster (the shell, files and pipes stay the machine's). */
-export function attachReal(machine: SimMachine, cluster: TabCluster) {
+export function attachReal(machine: SimMachine, cluster: RealCluster) {
   machine.addLocalCommand(realKubectl(cluster));
-  machine.addLocalCommand(simOnlyCommand('helm'));
+  machine.addLocalCommand(cluster.kind === 'server' ? serverHelm(cluster) : simOnlyCommand('helm'));
   machine.addLocalCommand(realClusterCommand(cluster));
 }
 
 /** The machine's facts with facts.k8s read from the real cluster. */
-export async function realFacts(machine: SimMachine, cluster: TabCluster, o: { reach?: boolean } = {}): Promise<Facts> {
+export async function realFacts(machine: SimMachine, cluster: RealCluster, o: { reach?: boolean } = {}): Promise<Facts> {
   const [base, k8s] = await Promise.all([machine.facts(), cluster.facts()]);
   if (o.reach) k8s.reach = await cluster.reach();
   return { ...base, k8s };

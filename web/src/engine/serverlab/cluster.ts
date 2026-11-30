@@ -1,0 +1,546 @@
+// The real cluster of a lesson terminal on the company's server
+// (design/12-server-lab.md): a kuberoot node in a server-lab space, reached
+// through the space's `learner` machine, where kubectl and helm run as root
+// against it. To the lesson page it is the same as the real cluster in the
+// tab (kube-wasm/tab-cluster.ts): one cluster shared by every terminal,
+// taken over by one terminal at a time and reset to that terminal's start,
+// kubectl calls that carry the files they name, and facts.k8s read with the
+// same bridge (kube-lite/real-facts.ts), so one Check judges all three
+// engines.
+//
+// Authorization decisions, which the tab reads from its API server's audit
+// log, are read here from the requests the learner's own kubectl makes:
+// every call runs with -v=6, whose "Response" lines name the verb, the URL
+// and the status; the identity is the call's --as or its context's `as:`.
+// `kubectl auth can-i` counts as the decision it asked about, and a kubectl
+// run inside a pod through `kubectl exec` as that pod's service account.
+
+import type { K8sFacts } from '../kube-lite/facts';
+import { realK8sFacts, RealTimeline, REAL_RESOURCES, type Decision } from '../kube-lite/real-facts';
+import { applySetup, clearExercises, clusterBaseline, listItems, type KubectlResult } from '../kube-lite/real-reset';
+import type { K8sSetup } from '../kube-lite/state';
+import type { Obj } from '../kube-lite/util';
+import { splitArgs } from '../kube-wasm/loader';
+import type { ServerLab, Space } from './client';
+import { parseAllDocuments } from 'yaml';
+import { BASE_ADDONS, BUILT_IN, CSI_CLASS, GATEWAY_API, TRAEFIK } from './addons';
+
+export type ClusterPhase = 'idle' | 'starting' | 'ready' | 'failed';
+export interface ServerClusterStatus {
+  phase: ClusterPhase;
+  marks: Record<string, number>;
+  nodeUp: boolean;
+  error?: string;
+  owner?: string;
+  workers?: number;
+  /** The space's machines while it is being prepared: "kr-1 …, learner ✓". */
+  progress?: string;
+}
+
+/** The space every Kubernetes terminal of a learner shares (one per learner and lab). */
+export const SPACE_KEY = 'k8s/kuberoot';
+/** The machine kubectl runs on, and the node. */
+export const CLIENT = 'learner';
+/** The admin's kubeconfig the lab writes on the client; the trainer's own calls use it. */
+const ADMIN = '/root/.kube/config';
+/** The learner's kubeconfig: the same cluster, contexts and impersonated users as in the tab (kubeconfigFor). */
+export const LEARNER = '/root/.kube/dt-learner';
+/** Where the files a kubectl line names are put, relative paths below it. */
+export const WORK = '/var/lib/dt-k8s/work';
+
+const q = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+const b64 = (data: string | Uint8Array) => {
+  const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+
+/** A kubeconfig in JSON from the admin's: user default is the admin; developer and deployer impersonate those users. */
+export function learnerKubeconfig(admin: Obj, namespace = 'default', contexts: Record<string, string> = {}): Obj {
+  const cluster = admin.clusters?.[0]?.cluster ?? {};
+  const user = admin.users?.[0]?.user ?? {};
+  const ctx = (name: string, u: string, ns: string) => ({ name, context: { cluster: 'default', user: u, namespace: ns } });
+  return {
+    apiVersion: 'v1',
+    kind: 'Config',
+    clusters: [{ name: 'default', cluster }],
+    users: [{ name: 'default', user }, { name: 'developer', user: { ...user, as: 'developer' } }, { name: 'deployer', user: { ...user, as: 'deployer' } }],
+    contexts: [ctx('default', 'default', namespace), ...Object.entries(contexts).map(([n, ns]) => ctx(n, 'default', ns)), ...['developer', 'deployer'].filter((n) => !(n in contexts)).map((n) => ctx(n, n, namespace))],
+    'current-context': 'default',
+  };
+}
+
+const KLOG = /^[IWEF]\d{4} \d\d:\d\d:\d\d\.\d+\s+\d+ [\w.-]+:\d+\] /;
+const RESPONSE = /"Response" verb="(\w+)" url="([^"]+)" status="(\d+)/;
+
+/** Splits kubectl's -v=6 stderr into what the learner sees and the requests it made. */
+export function splitVerbose(stderr: string): { stderr: string; requests: { method: string; url: string; status: number }[] } {
+  const keep: string[] = [];
+  const requests: { method: string; url: string; status: number }[] = [];
+  let inObject = false;
+  for (const line of stderr.split('\n')) {
+    if (inObject) {
+      if (line === '}') inObject = false;
+      continue;
+    }
+    if (KLOG.test(line) && line[0] === 'I') {
+      const m = RESPONSE.exec(line);
+      if (m) requests.push({ method: m[1], url: m[2], status: Number(m[3]) });
+      if (/server response object: \{$/.test(line)) inObject = true;
+      continue;
+    }
+    keep.push(line);
+  }
+  return { stderr: keep.join('\n'), requests };
+}
+
+/** The authorization attributes of a request URL, as the API server derives them. */
+export function requestAttributes(method: string, url: string): { verb: string; resource: string; group: string; namespace?: string; name?: string } | undefined {
+  let u: URL;
+  try { u = new URL(url); } catch { return undefined; }
+  const parts = u.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+  let rest: string[];
+  let group = '';
+  if (parts[0] === 'api' && parts.length >= 2) rest = parts.slice(2);
+  else if (parts[0] === 'apis' && parts.length >= 3) { group = parts[1]; rest = parts.slice(3); }
+  else return undefined;
+  let namespace: string | undefined;
+  if (rest[0] === 'namespaces' && rest.length >= 3) { namespace = rest[1]; rest = rest.slice(2); }
+  if (!rest.length) return undefined;
+  const [resource, name, sub] = rest;
+  const watch = u.searchParams.get('watch') === 'true' || u.searchParams.get('watch') === '1';
+  const verb = method === 'GET' ? (watch ? 'watch' : name ? 'get' : 'list') : method === 'POST' ? 'create' : method === 'PUT' ? 'update' : method === 'PATCH' ? 'patch' : method === 'DELETE' ? (name ? 'delete' : 'deletecollection') : method.toLowerCase();
+  // GET namespaces/NAME is itself a get of a namespace.
+  if (resource === undefined) return undefined;
+  return { verb, resource: sub ? `${resource}/${sub}` : resource, group, namespace: resource === 'namespaces' ? undefined : namespace, name };
+}
+
+/** Flags of a kubectl line that pick the identity and the kubeconfig. */
+function identityFlags(args: string[]): { as?: string; flags: string[] } {
+  const flags: string[] = [];
+  let as: string | undefined;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--') break;
+    const eq = a.indexOf('=');
+    const [flag, inline] = a.startsWith('--') && eq > 0 ? [a.slice(0, eq), a.slice(eq + 1)] : [a, undefined];
+    if (!['--as', '--context', '--kubeconfig', '--user'].includes(flag)) continue;
+    const value = inline ?? args[++i] ?? '';
+    if (flag === '--as') as = value;
+    else flags.push(`${flag}=${value}`);
+  }
+  return { as, flags };
+}
+
+export class ServerCluster {
+  status: ServerClusterStatus = { phase: 'idle', marks: {}, nodeUp: false };
+  readonly kind = 'server' as const;
+  private listeners = new Set<(s: ServerClusterStatus) => void>();
+  private started?: Promise<void>;
+  private space?: Space;
+  private decisions: Decision[] = [];
+  private timeline = new RealTimeline();
+  private baseline?: Set<string>;
+  private pending = new Map<string, string | Uint8Array | null>();
+  private adminConfig?: Obj;
+  /** The kuberoot node's name, for diagnostics. */
+  nodeName = '';
+
+  constructor(private connect: () => Promise<ServerLab>) {}
+
+  subscribe(fn: (s: ServerClusterStatus) => void): () => void {
+    this.listeners.add(fn);
+    fn(this.status);
+    return () => this.listeners.delete(fn);
+  }
+  private emit(patch: Partial<ServerClusterStatus>) {
+    this.status = { ...this.status, ...patch };
+    for (const fn of this.listeners) fn(this.status);
+  }
+
+  private lab?: ServerLab;
+  /** Signs in, creates or finds the learner's space with a kuberoot node, and waits until kubectl works. */
+  start(): Promise<void> {
+    this.started ??= (async () => {
+      this.emit({ phase: 'starting' });
+      const t0 = Date.now();
+      try {
+        this.lab = await this.connect();
+        const sp = await this.lab.space(SPACE_KEY, { id: 'k8s.server', machines: [], cluster: { flavour: 'kuberoot', nodes: 1, client: CLIENT } }, 'kubernetes');
+        this.space = await this.lab.ready(sp.id, (s) => {
+          const marks = { ...this.status.marks };
+          for (const m of s.machines) if (m.ready && !(`${m.name} ready` in marks)) marks[`${m.name} ready`] = Date.now() - t0;
+          this.emit({ marks, progress: s.machines.map((m) => `${m.name} ${m.ready ? '✓' : '…'}`).join(', ') });
+        }, 15 * 60_000);
+        // The node is Ready and kubectl reaches it before an exercise takes the cluster.
+        for (let i = 0; ; i++) {
+          const r = await this.exec(`KUBECONFIG=${ADMIN} kubectl get nodes -o jsonpath='{range .items[*]}{.metadata.name}={.status.conditions[?(@.type=="Ready")].status} {end}'`);
+          const ready = r.out.trim().split(/\s+/).filter((x) => x.endsWith('=True'));
+          if (ready.length) { this.nodeName = ready[0].split('=')[0]; break; }
+          if (i > 150) throw new Error(`the node did not become Ready: ${r.out}${r.err}`);
+          await new Promise((res) => setTimeout(res, 2000));
+        }
+        const cfg = await this.exec(`kubectl --kubeconfig=${ADMIN} config view --raw -o json`);
+        if (cfg.exit) throw new Error(cfg.err || 'no kubeconfig on the client');
+        this.adminConfig = JSON.parse(cfg.out);
+        await this.base();
+        this.emit({ phase: 'ready', nodeUp: true, marks: { ...this.status.marks, 'node Ready': Date.now() - t0 } });
+      } catch (e) {
+        this.started = undefined;
+        this.emit({ phase: 'failed', error: String((e as Error).message ?? e) });
+        throw e;
+      }
+    })();
+    return this.started;
+  }
+
+  /**
+   * The add-ons every exercise may count on (addons.ts), applied before the
+   * baseline is taken; local-path stays, but is no longer the default class.
+   */
+  private async base() {
+    const r = await this.admin('apply --server-side --force-conflicts -f -', BASE_ADDONS);
+    if (r.code) throw new Error(`add-ons: ${r.stderr}`);
+    await this.admin(`annotate storageclass local-path storageclass.kubernetes.io/is-default-class=false --overwrite`);
+  }
+
+  private get spaceId(): string {
+    if (!this.space || !this.lab) throw new Error('the cluster is not started');
+    return this.space.id;
+  }
+
+  /** A root shell command on the client machine. */
+  private async exec(cmd: string, stdin = '', timeout = 120): Promise<{ out: string; err: string; exit: number }> {
+    if (!this.lab || !this.space) throw new Error('the cluster is not started');
+    return this.lab.exec(this.space.id, CLIENT, cmd, stdin || undefined, timeout);
+  }
+
+  /** Puts a file the next kubectl call names on the client (kept until that call). */
+  write(path: string, data: string | Uint8Array) {
+    this.pending.set(path, data);
+  }
+  remove(path: string) {
+    this.pending.set(path, null);
+  }
+  /** Shell lines that write or remove the pending files; relative paths land under WORK. */
+  private flush(): string {
+    const lines: string[] = [];
+    for (const [path, data] of this.pending) {
+      const p = q(path);
+      if (data === null) lines.push(`rm -rf ${p}`);
+      else lines.push(`mkdir -p "$(dirname ${p})" && printf %s ${q(b64(data))} | base64 -d > ${p}`);
+    }
+    this.pending.clear();
+    return lines.join('\n');
+  }
+
+  /**
+   * One kubectl call as the learner (their kubeconfig), with the files it
+   * names. The requests it made become authorization decisions.
+   */
+  async kubectl(args: string[], stdin = ''): Promise<KubectlResult> {
+    return this.run('kubectl', args, stdin);
+  }
+
+  /** helm as the learner, against the same cluster and kubeconfig. */
+  async helm(args: string[], stdin = ''): Promise<KubectlResult> {
+    return this.run('helm', args, stdin);
+  }
+
+  private async run(tool: 'kubectl' | 'helm', args: string[], stdin: string): Promise<KubectlResult> {
+    const own = args.some((a) => a === '--kubeconfig' || a.startsWith('--kubeconfig=')) ? '' : `KUBECONFIG=${LEARNER} `;
+    if (tool === 'kubectl' && args.find((a) => !a.startsWith('-')) === 'port-forward') return this.portForward(own, args);
+    const verbose = tool === 'kubectl' ? ['-v=6'] : [];
+    const ident = identityFlags(args);
+    const err = `/tmp/dt-k8s-err.$$`;
+    const script = [
+      `mkdir -p ${WORK} && cd ${WORK}`,
+      this.flush(),
+      `${own}${tool} ${[...verbose, ...args].map(q).join(' ')} 2>${err}`,
+      'rc=$?',
+      // Which user the call acted as when it named none: the context's impersonated one.
+      tool === 'kubectl' && !ident.as ? `printf '\\036dt-as:%s\\n' "$(${own}kubectl config view --minify ${ident.flags.map(q).join(' ')} -o jsonpath='{.users[0].user.as}' 2>/dev/null)" >&2` : ':',
+      `cat ${err} >&2; rm -f ${err}`,
+      'exit $rc',
+    ].filter(Boolean).join('\n');
+    const timeout = args.includes('rollout') || args.includes('wait') || args.includes('drain') || args.includes('delete') ? 300 : 120;
+    const r = await this.exec(script, stdin, timeout);
+    let stderr = r.err;
+    let as = ident.as;
+    const marker = /^\x1edt-as:([^\n]*)\n/.exec(stderr);
+    if (marker) {
+      as ??= marker[1].trim() || undefined;
+      stderr = stderr.slice(marker[0].length);
+    }
+    if (tool === 'kubectl') {
+      const v = splitVerbose(stderr);
+      stderr = v.stderr;
+      this.record(as, v.requests, args, stdin, r.out, r.exit);
+    }
+    return { stdout: r.out, stderr: stderr.replace(/^\n+/, ''), code: r.exit };
+  }
+
+  /**
+   * kubectl port-forward keeps running on the client, as it does on a
+   * learner's laptop, while the terminal goes on (in the simulator the
+   * forward is kept by the cluster). A forward of the same local port
+   * replaces the earlier one.
+   */
+  private async portForward(own: string, args: string[]): Promise<KubectlResult> {
+    const ports = args.filter((a) => /^\d+(:\d+)?$/.test(a)).map((a) => a.split(':')[0]);
+    const log = `/tmp/dt-k8s-pf.${ports.join('-') || 'x'}.log`;
+    const script = [
+      `mkdir -p ${WORK} && cd ${WORK}`,
+      this.flush(),
+      ...ports.map((p) => `pkill -f 'kubectl port-forward.* ${p}(:| |$)' 2>/dev/null`),
+      `${own}setsid nohup kubectl ${args.map(q).join(' ')} > ${log} 2>&1 < /dev/null &`,
+      'for i in 1 2 3 4 5 6 7 8 9 10; do grep -q "Forwarding from" ' + log + ' 2>/dev/null && break; sleep 0.5; done',
+      `cat ${log}; grep -q "Forwarding from" ${log}`,
+    ].filter(Boolean).join('\n');
+    const r = await this.exec(script);
+    return { stdout: r.out, stderr: r.err, code: r.exit };
+  }
+
+  /**
+   * The trainer's `cluster` subcommands that have a real counterpart here:
+   * `open URL` loads a page through a port-forward on the client, `curl
+   * ARGS URL` asks a site under .example from outside the cluster (the
+   * office), through the node's port of the Service that serves it, and
+   * `load DEPLOYMENT CPU` makes the Deployment's pods busy, as users'
+   * requests would.
+   */
+  async trainer(sub: 'open' | 'curl' | 'load', args: string[]): Promise<KubectlResult> {
+    const done = (r: { out: string; err: string; exit: number }) => ({ stdout: r.out, stderr: r.err, code: r.exit });
+    if (sub === 'open') {
+      const m = /^(?:https?:\/\/)?(?:localhost|127\.0\.0\.1):(\d+)(\/.*)?$/.exec(args[0] ?? '');
+      if (!m) return { stdout: '', stderr: 'cluster: usage: cluster open http://localhost:PORT/PATH (start kubectl port-forward first)\n', code: 2 };
+      const r = await this.exec(`b=/tmp/dt-k8s-open.$$; c=$(curl -s -m 10 -o $b -w '%{http_code}' ${q(`http://127.0.0.1:${m[1]}${m[2] ?? '/'}`)}); e=$?
+[ $e -eq 0 ] || { echo "curl: (7) Failed to connect to localhost port ${m[1]}: Couldn't connect to server"; rm -f $b; exit 7; }
+echo "Handling connection for ${m[1]}"; printf 'HTTP %s\n\n' "$c"; cat $b; echo; rm -f $b`);
+      return done(r);
+    }
+    if (sub === 'curl') {
+      const url = args.filter((x) => !x.startsWith('-')).pop() ?? '';
+      let u: URL | undefined;
+      try { u = new URL(/^\w+:\/\//.test(url) ? url : `http://${url}`); } catch { /* not a URL */ }
+      if (!u) return { stdout: '', stderr: "curl: try 'curl --help' or 'curl --manual' for more information\n", code: 2 };
+      // The office reaches the cluster's sites through the LoadBalancer Service whose port serves the URL's scheme.
+      const port = Number(u.port || (u.protocol === 'https:' ? 443 : 80));
+      const svcs = (await listItems(this.adminLine, 'services')).filter((s) => s.spec?.type === 'LoadBalancer');
+      const svc = svcs.find((s) => (s.spec?.ports ?? []).some((p: Obj) => p.port === port && p.nodePort));
+      const nodePort = svc?.spec.ports.find((p: Obj) => p.port === port)?.nodePort;
+      const connect = nodePort ? ['--connect-to', `${u.hostname}:${port}:kr-1:${nodePort}`] : ['--connect-to', `${u.hostname}:${port}:192.0.2.1:${port}`, '--connect-timeout', '3'];
+      return done(await this.exec(`curl ${[...connect, ...args].map(q).join(' ')}`));
+    }
+    const [deploy, cpu] = args;
+    const ms = /^(\d+)m?$/.exec(cpu ?? '');
+    if (!deploy || !ms) return { stdout: '', stderr: 'cluster: usage: cluster load DEPLOYMENT CPU (for example 900m; 0 stops the load)\n', code: 2 };
+    const milli = cpu.endsWith('m') ? Number(ms[1]) : Number(ms[1]) * 1000;
+    const d = await this.admin(`get deployment ${deploy} -n default -o jsonpath={.spec.selector.matchLabels}`);
+    if (d.code) return { stdout: '', stderr: `cluster: no Deployment "${deploy}" in default\n`, code: 1 };
+    const labels = Object.entries(JSON.parse(d.stdout || '{}') as Record<string, string>).map(([k, v]) => `${k}=${v}`).join(',');
+    const pods = (await listItems(this.adminLine, 'pods')).filter((p) => p.metadata.namespace === 'default' && p.status?.phase === 'Running' && labels.split(',').every((l) => p.metadata.labels?.[l.split('=')[0]] === l.split('=')[1]));
+    // Each pod gets one busy loop while there is load: as much CPU as its limit lets it take.
+    const start = `kill $(cat /tmp/dt-load 2>/dev/null) 2>/dev/null; rm -f /tmp/dt-load; ${milli ? "nohup sh -c 'while :; do :; done' >/dev/null 2>&1 & echo $! > /tmp/dt-load" : ':'}`;
+    for (const p of pods) await this.admin(`exec -n default ${p.metadata.name} -- sh -c ${JSON.stringify(start)}`);
+    return { stdout: milli ? `${deploy}: the users' requests now cost its pods ${milli}m of CPU together\n` : `${deploy}: no load from users\n`, stderr: '', code: 0 };
+  }
+
+  private push(d: Decision) {
+    this.decisions.push(d);
+    if (this.decisions.length > 500) this.decisions.splice(0, this.decisions.length - 500);
+  }
+
+  /** Decisions from one call: its requests, an access review it asked, or a kubectl run inside a pod. */
+  private record(as: string | undefined, requests: { method: string; url: string; status: number }[], args: string[], stdin: string, stdout: string, exit: number) {
+    if (as) {
+      for (const r of requests) {
+        if (r.status === 401) continue;
+        const a = requestAttributes(r.method, r.url);
+        if (!a || (a.resource === 'selfsubjectaccessreviews' && a.group === 'authorization.k8s.io')) continue;
+        this.push({ user: as, groups: [], ...a, allowed: r.status !== 403 });
+      }
+    }
+    // An access review the trainer's `auth can-i` sent (real-engine.ts canI): the decision it asked about.
+    if (args.includes('create') && /"kind":\s*"SelfSubjectAccessReview"/.test(stdin) && as) {
+      try {
+        const spec = JSON.parse(stdin).spec ?? {};
+        const ra = spec.resourceAttributes;
+        const allowed = stdout.trim();
+        if (ra && (allowed === 'true' || allowed === 'false')) {
+          this.push({ user: as, groups: [], verb: ra.verb, resource: ra.resource + (ra.subresource ? `/${ra.subresource}` : ''), group: ra.group ?? '', namespace: ra.namespace || undefined, name: ra.name || undefined, allowed: allowed === 'true' });
+        }
+      } catch { /* not a review */ }
+    }
+    void this.inPod(args, stdout, exit);
+  }
+
+  /**
+   * `kubectl exec POD -- kubectl get …` (trainer/client's in-pod kubectl):
+   * the API server's answer to the pod's service account, read from what
+   * the in-pod kubectl printed.
+   */
+  private async inPod(args: string[], stdout: string, exit: number) {
+    const dash = args.indexOf('--');
+    if (dash < 0 || args[dash + 1] !== 'kubectl' || !args.slice(0, dash).includes('exec')) return;
+    const own = args.slice(0, dash);
+    const inner = args.slice(dash + 2);
+    const ns = (() => { for (let i = 0; i < own.length; i++) { const a = own[i]; if (a === '-n' || a === '--namespace') return own[i + 1]; if (a.startsWith('--namespace=')) return a.slice(12); if (a.startsWith('-n') && a.length > 2) return a.slice(2); } return undefined; })();
+    const pod = own.filter((a, i) => !a.startsWith('-') && !['-n', '--namespace', '-c', '--container'].includes(own[i - 1] ?? '') && a !== 'exec').find((a) => a !== 'kubectl');
+    if (!pod) return;
+    const r = await this.admin(`get pod ${pod.replace(/^pods?\//, '')} -n ${ns ?? (await this.currentNamespace())} -o json`).catch(() => undefined);
+    if (!r || r.code) return;
+    const p = JSON.parse(r.stdout) as Obj;
+    const user = `system:serviceaccount:${p.metadata.namespace}:${p.spec?.serviceAccountName ?? 'default'}`;
+    const words = inner.filter((a) => !a.startsWith('-'));
+    if (words[0] !== 'get' || !words[1]) return;
+    const nsIn = (() => { for (let i = 0; i < inner.length; i++) { if (inner[i] === '-n' || inner[i] === '--namespace') return inner[i + 1]; if (inner[i].startsWith('--namespace=')) return inner[i].slice(12); } return p.metadata.namespace as string; })();
+    const [type, name] = words[1].split('/');
+    const resource = ({ po: 'pods', pod: 'pods', svc: 'services', service: 'services', deploy: 'deployments', deployment: 'deployments', secret: 'secrets', cm: 'configmaps', configmap: 'configmaps' } as Record<string, string>)[type] ?? type;
+    const allowed = exit === 0 && !/forbidden/i.test(stdout);
+    this.push({ user, groups: [], verb: name || words[2] ? 'get' : 'list', resource, group: ['deployments', 'replicasets', 'statefulsets', 'daemonsets'].includes(resource) ? 'apps' : '', namespace: nsIn, name: name ?? words[2], allowed });
+  }
+
+  private async currentNamespace(): Promise<string> {
+    const r = await this.exec(`KUBECONFIG=${LEARNER} kubectl config view --minify -o jsonpath='{..namespace}'`);
+    return r.out.trim() || 'default';
+  }
+
+  /** kubectl as the cluster admin (the trainer's own calls, never decisions). */
+  private async admin(line: string, stdin = ''): Promise<KubectlResult> {
+    const r = await this.exec(`cd / && KUBECONFIG=${ADMIN} kubectl ${splitArgs(line).map(q).join(' ')}`, stdin, 300);
+    return { stdout: r.out, stderr: r.err, code: r.exit };
+  }
+  private adminLine = (line: string, stdin = '') => this.admin(line, stdin);
+
+  /**
+   * Every object the checks may look at, the custom resources of every CRD
+   * included, and the learner's current context, in one call.
+   */
+  private async listAll(): Promise<{ list: { items?: Obj[] } & Obj; context: string; helm: NonNullable<K8sFacts['helm']> }> {
+    const script = `cd / && export KUBECONFIG=${ADMIN}
+t=/tmp/dt-k8s-facts.$$
+kubectl get ${REAL_RESOURCES},customresourcedefinitions.apiextensions.k8s.io -A -o json > $t.l || { rm -f $t.*; exit 1; }
+p=$(jq -r '[.items[] | select(.kind == "CustomResourceDefinition" and .status.acceptedNames.plural) | "\\(.status.acceptedNames.plural).\\(.spec.group)"] | join(",")' $t.l)
+if [ -n "$p" ] && kubectl get "$p" -A -o json > $t.c 2>/dev/null; then jq -c -s '.[0].items += (.[1].items // []) | .[0]' $t.l $t.c; else jq -c . $t.l; fi
+printf '\\036'
+KUBECONFIG=${LEARNER} kubectl config current-context 2>/dev/null
+printf '\\036'
+# Helm's releases: each revision's Secret holds the release gzipped and base64-encoded once more.
+kubectl get secrets -A -l owner=helm -o json | jq -r '.items[] | select(.type == "helm.sh/release.v1") | .data.release' | while read -r r; do
+  printf %s "$r" | base64 -d | base64 -d | gunzip 2>/dev/null | jq -c '{name, namespace, revision: .version, chart: .chart.metadata.name, status: .info.status, description: .info.description, values: (.config // {}), manifest}'
+done
+rm -f $t.*`;
+    const r = await this.exec(script, '', 120);
+    if (r.exit) throw new Error(r.err || `facts: exit ${r.exit}`);
+    const [json, ctx, helm] = r.out.split('\x1e');
+    const revisions: Obj[] = (helm ?? '').split('\n').filter((l) => l.trim()).flatMap((l): Obj[] => {
+      try {
+        const x = JSON.parse(l) as Obj;
+        return [{ ...x, manifest: parseAllDocuments(String(x.manifest ?? '')).map((d) => d.toJSON()).filter((o) => o && typeof o === 'object') }];
+      } catch { return []; }
+    }).sort((a, b) => String(a.name).localeCompare(String(b.name)) || a.revision - b.revision);
+    return { list: JSON.parse(json), context: (ctx ?? '').trim() || 'default', helm: { releases: [...new Map(revisions.map((x) => [`${x.namespace}/${x.name}`, x])).values()], revisions } };
+  }
+
+  /** facts.k8s of the cluster now. */
+  async facts(): Promise<K8sFacts> {
+    const { list, context, helm } = await this.listAll();
+    this.timeline.observe(list);
+    return { ...realK8sFacts(list, this.decisions, context, this.timeline.events), helm };
+  }
+
+  /** k8s.reach, as in the tab: curl from every running pod named client to every Service by its full DNS name. */
+  async reach(): Promise<NonNullable<K8sFacts['reach']>> {
+    const objs = await listItems(this.adminLine, 'pods,services');
+    const clients = objs.filter((o) => o.kind === 'Pod' && o.metadata.name === 'client' && !o.metadata.deletionTimestamp && o.status?.phase === 'Running');
+    const services = objs.filter((o) => o.kind === 'Service' && o.metadata.namespace !== 'kube-system' && o.metadata.name !== 'kubernetes');
+    const out: NonNullable<K8sFacts['reach']> = [];
+    for (const cl of clients) {
+      if (!services.length) break;
+      const urls = services.map((s) => `http://${s.metadata.name}.${s.metadata.namespace}.svc.cluster.local:${s.spec?.ports?.[0]?.port ?? 80}/`);
+      const script = `for u in ${urls.join(' ')}; do c=$(curl -s -o /dev/null -m 4 -w %{http_code} $u); echo "$c $?"; done`;
+      const r = await this.admin(`exec -n ${cl.metadata.namespace} client --request-timeout=90s -- sh -c ${JSON.stringify(script)}`);
+      const rows = r.stdout.trim().split('\n');
+      services.forEach((s, i) => {
+        const [code, exit] = (rows[i] ?? '').trim().split(/\s+/);
+        out.push({ from: `${cl.metadata.namespace}/client`, to: `${s.metadata.name}.${s.metadata.namespace}`, status: Number(code) || 0, exit: rows[i] ? Number(exit) : 7 });
+      });
+    }
+    return out;
+  }
+
+  /**
+   * Gives the cluster to the terminal `owner`, as the tab's cluster does:
+   * removes what earlier exercises created, writes the learner's kubeconfig
+   * and the terminal's files, and applies the exercise's manifests and
+   * commands. Returns what of the setup this cluster does not do.
+   */
+  async acquire(owner: string, setup: K8sSetup = {}, files: { path: string; content?: string }[] = []): Promise<string[]> {
+    await this.start();
+    this.emit({ owner });
+    this.baseline ??= await clusterBaseline(this.adminLine);
+    // kuberoot's own packages (metrics-server, local-path) live in namespaces of their own, which stay.
+    const keep = (await listItems(this.adminLine, 'namespaces -l kubepkg.dev/image-policy', '')).map((o) => o.metadata.name as string);
+    await clearExercises(this.adminLine, this.baseline, keep);
+    this.decisions = [];
+    this.timeline.reset();
+    const config = JSON.stringify(learnerKubeconfig(this.adminConfig ?? {}, setup.namespace, setup.contexts), null, 1);
+    // The terminal's files (manifests the setup's commands apply, for one) where the simulated machine has them.
+    for (const f of files) if (f.content !== undefined) this.write(f.path, f.content);
+    const w = await this.exec(`${this.flush()}\nrm -rf ${WORK} && mkdir -p ${WORK} && umask 077 && cat > ${LEARNER}`, config);
+    if (w.exit) throw new Error(`learner kubeconfig: ${w.err}`);
+    // The control plane's taint, as the simulator's cp-1 has it when the exercise asks (the node is the control plane too).
+    await this.admin(`taint nodes --all node-role.kubernetes.io/control-plane:NoSchedule${setup.controlPlaneTaint ? ' --overwrite' : '-'}`);
+    const skipped: string[] = [];
+    for (const id of setup.addons ?? []) {
+      if (id === 'csi-hostpath') {
+        const r = await this.admin('apply -f -', CSI_CLASS);
+        if (r.code) throw new Error(`csi-hostpath: ${r.stderr}`);
+      } else if (id === 'traefik') {
+        const r = await this.exec(`cd / && export KUBECONFIG=${ADMIN}
+kubectl apply --server-side -f ${GATEWAY_API} >/dev/null || exit 1
+helm repo add traefik ${TRAEFIK.repo} >/dev/null 2>&1; helm repo update traefik >/dev/null 2>&1
+helm upgrade --install traefik traefik/traefik --version ${TRAEFIK.version} -n traefik --create-namespace ${TRAEFIK.set.map((x) => `--set ${x}`).join(' ')} --wait --timeout 5m`, '', 300);
+        if (r.exit) throw new Error(`traefik: ${r.err || r.out}`);
+      } else if (!BUILT_IN.has(id)) skipped.push(`addon:${id}`);
+    }
+    await applySetup(this.adminLine, setup);
+    for (const key of ['nodes', 'components', 'after', 'bare', 'kubeadmVersion', 'proxyReplacement'] as const) {
+      if (setup[key] !== undefined && !(Array.isArray(setup[key]) && !(setup[key] as unknown[]).length)) skipped.push(key);
+    }
+    if ((setup.workers ?? 1) > 1) skipped.push('workers');
+    return skipped;
+  }
+
+  /** The tab can hold a node; a kuberoot node on the server cannot be switched off from the lesson. */
+  async power(node: string, _on?: boolean): Promise<string> {
+    throw new Error(`${node}: switching a node off is not offered on the company's server`);
+  }
+
+  /** Raw lists for recording fixtures (tests of real-facts.ts). */
+  async dump(): Promise<{ list: Obj; decisions: Decision[] }> {
+    return { list: (await this.listAll()).list, decisions: this.decisions };
+  }
+
+  /** Removes the learner's space with its cluster. */
+  async close(): Promise<void> {
+    const id = this.spaceId;
+    await this.lab!.remove(id);
+    this.space = undefined;
+    this.started = undefined;
+    this.baseline = undefined;
+    this.emit({ phase: 'idle', owner: undefined, nodeUp: false, marks: {} });
+  }
+}
+
+let instance: ServerCluster | undefined;
+/** The page's cluster on the company's server (created on first use; started by start()). */
+export function serverCluster(connect?: () => Promise<ServerLab>): ServerCluster {
+  if (!instance) {
+    if (!connect) throw new Error('the server cluster needs a way to sign in');
+    instance = new ServerCluster(connect);
+  }
+  return instance;
+}

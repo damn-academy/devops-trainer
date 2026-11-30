@@ -10,6 +10,7 @@ import { nodeIdentity, startExtraNode, type ExtraNode } from './extra-node';
 import { AUDIT_ARGS, AUDIT_LOG, AUDIT_POLICY, AUDIT_POLICY_PATH, auditDecisions, realK8sFacts, RealTimeline, REAL_RESOURCES, type Decision } from '../kube-lite/real-facts';
 import type { K8sFacts } from '../kube-lite/facts';
 import { DNS_MANIFEST, dnsHosts } from '../kube-lite/real-dns';
+import { applySetup, clearExercises, clusterBaseline, listItems } from '../kube-lite/real-reset';
 import type { K8sSetup } from '../kube-lite/state';
 import type { Obj } from '../kube-lite/util';
 
@@ -32,11 +33,6 @@ export interface ClusterStatus {
   workers?: number;
 }
 
-const SYSTEM_NAMESPACES = ['default', 'kube-system', 'kube-public', 'kube-node-lease'];
-/** Objects of namespace default the cluster itself keeps there. */
-const DEFAULT_KEEP = new Set(['ServiceAccount/default', 'ConfigMap/kube-root-ca.crt', 'Service/kubernetes', 'Endpoints/kubernetes', 'EndpointSlice/kubernetes']);
-const NAMESPACED_RESET = 'deployments.apps,replicasets.apps,statefulsets.apps,daemonsets.apps,jobs.batch,cronjobs.batch,pods,services,configmaps,secrets,serviceaccounts,roles.rbac.authorization.k8s.io,rolebindings.rbac.authorization.k8s.io,horizontalpodautoscalers.autoscaling,persistentvolumeclaims,ingresses.networking.k8s.io,networkpolicies.networking.k8s.io';
-const CLUSTER_RESET = 'clusterroles.rbac.authorization.k8s.io,clusterrolebindings.rbac.authorization.k8s.io,persistentvolumes,storageclasses.storage.k8s.io,ingressclasses.networking.k8s.io';
 
 export function kubeconfigFor(namespace = 'default', contexts: Record<string, string> = {}): string {
   const ctx = (name: string, user: string, ns: string) => `- name: ${name}\n  context:\n    cluster: default\n    user: ${user}\n    namespace: ${ns}\n`;
@@ -61,6 +57,7 @@ ${ctx('default', 'default', namespace)}${Object.entries(contexts).map(([n, ns]) 
 }
 
 class TabCluster {
+  readonly kind = 'tab' as const;
   status: ClusterStatus = { phase: 'idle', marks: {}, nodeUp: false };
   private engine?: NodeEngine;
   private started?: Promise<void>;
@@ -133,10 +130,9 @@ class TabCluster {
   private async admin(line: string, stdin = ''): Promise<KubectlResult> {
     return this.run(splitArgs(line), stdin);
   }
-  private async items(resources: string, scope: '-A' | '' = '-A'): Promise<Obj[]> {
-    const r = await this.admin(`get ${resources} ${scope} -o json`);
-    if (r.code) throw new Error(r.stderr);
-    return (JSON.parse(r.stdout).items ?? []) as Obj[];
+  private adminLine = (line: string, stdin = '') => this.admin(line, stdin);
+  private items(resources: string, scope: '-A' | '' = '-A'): Promise<Obj[]> {
+    return listItems(this.adminLine, resources, scope);
   }
 
   /** New audit events since the last call, as decisions. */
@@ -237,48 +233,10 @@ class TabCluster {
     await this.start();
     this.emit({ owner });
     const skipped: string[] = [];
-    if (!this.baseline) {
-      // The cluster-wide objects of a fresh cluster (system roles, the node's
-      // bootstrap bindings) stay; everything added later goes on reset.
-      this.baseline = new Set((await this.items(CLUSTER_RESET, '')).map((o) => `${o.kind}/${o.metadata.name}`));
-    }
-    // Pods first and without a grace period: the emulated kubelet takes
-    // minutes to confirm a graceful stop, and a namespace waits for them.
-    const namespaces = (await this.items('namespaces', '')).map((o) => o.metadata.name as string).filter((n) => !SYSTEM_NAMESPACES.includes(n));
-    const gone = (await this.items(NAMESPACED_RESET, '-A')).filter((o) => o.metadata.namespace === 'default' ? !DEFAULT_KEEP.has(`${o.kind}/${o.metadata.name}`) : namespaces.includes(o.metadata.namespace));
-    const pods = gone.filter((o) => o.kind === 'Pod');
-    for (const ns of new Set(pods.map((p) => p.metadata.namespace as string))) {
-      await this.admin(`delete pods --all -n ${ns} --force --grace-period=0 --wait=false`);
-    }
-    const inDefault = gone.filter((o) => o.metadata.namespace === 'default' && o.kind !== 'Pod').map((o) => `${o.kind.toLowerCase()}/${o.metadata.name}`);
-    if (inDefault.length) {
-      await this.admin(`delete ${inDefault.join(' ')} -n default --wait=false --ignore-not-found`);
-      // Their ReplicaSets go by garbage collection and meanwhile recreate the
-      // pods just deleted: a Deployment of the exercise with the same name
-      // and labels (the checkpoint's own web, for one) would then share its
-      // selector with them. Wait until the old pods are gone.
-      for (let i = 0; i < 120; i++) {
-        const old = new Set(gone.map((g) => g.metadata.uid as string));
-        const left = (await this.items('pods,replicasets.apps')).filter((o) => o.metadata.namespace === 'default' &&
-          (old.has(o.metadata.uid) || (o.metadata.ownerReferences ?? []).some((r: { uid: string }) => old.has(r.uid))));
-        if (!left.length) break;
-        await this.admin('delete pods --all -n default --force --grace-period=0 --wait=false');
-        await new Promise((r) => setTimeout(r, 500));
-      }
-    }
-    const clusterWide = (await this.items(CLUSTER_RESET, '')).filter((o) => !this.baseline!.has(`${o.kind}/${o.metadata.name}`)).map((o) => `${o.kind.toLowerCase()}/${o.metadata.name}`);
-    if (clusterWide.length) await this.admin(`delete ${clusterWide.join(' ')} --wait=false --ignore-not-found`);
-    if (namespaces.length) {
-      await this.admin(`delete namespace ${namespaces.join(' ')} --wait=false`);
-      for (let i = 0; i < 120; i++) {
-        const left = (await this.items('namespaces', '')).filter((o) => namespaces.includes(o.metadata.name));
-        if (!left.length) break;
-        for (const ns of left) await this.admin(`delete pods --all -n ${ns.metadata.name} --force --grace-period=0 --wait=false`);
-        await new Promise((r) => setTimeout(r, 500));
-      }
-    }
-    // Nodes an earlier exercise cordoned or drained take pods again.
-    await this.admin('uncordon -l kubernetes.io/hostname');
+    // The cluster-wide objects of a fresh cluster (system roles, the node's
+    // bootstrap bindings) stay; everything added later goes on reset.
+    this.baseline ??= await clusterBaseline(this.adminLine);
+    await clearExercises(this.adminLine, this.baseline);
     this.decisions = [];
     this.readAudit();
     this.decisions = [];
@@ -289,11 +247,7 @@ class TabCluster {
     // on the simulator, instead of all landing on the first node while the
     // others are still joining.
     if ((setup.workers ?? 1) > 1) await this.ensureWorkers(setup.workers!);
-    if (setup.manifests?.length) {
-      const r = await this.admin('apply -f -', setup.manifests.map((m) => m.trim()).join('\n---\n') + '\n');
-      if (r.code) throw new Error(`setup manifests: ${r.stderr}`);
-    }
-    for (const line of setup.kubectl ?? []) await this.admin(line.replace(/^kubectl\s+/, ''));
+    await applySetup(this.adminLine, setup);
     for (const key of ['addons', 'nodes', 'components', 'after', 'bare', 'kubeadmVersion', 'proxyReplacement'] as const) {
       if (setup[key] !== undefined && !(Array.isArray(setup[key]) && !(setup[key] as unknown[]).length)) skipped.push(key);
     }
