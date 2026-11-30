@@ -18,7 +18,8 @@ function sample(size: number) {
   return b;
 }
 const decode = (z: Uint8Array, size: number) => { const out = new Uint8Array(size); return out.subarray(0, zstdDecompress(z, out)); };
-test('decodes what libzstd writes at every level and setting', () => {
+// 36 frames, among them level 19 over 2.5 MB: seconds of libzstd work on one CPU, past the default 5 s on a busy runner.
+test('decodes what libzstd writes at every level and setting', { timeout: 60_000 }, () => {
   const inputs = [new Uint8Array(0), Uint8Array.of(1), new Uint8Array(300000), sample(1 << 20), sample(70000), sample(2_500_000)];
   const settings = [{ [Z.ZSTD_c_compressionLevel]: 1 }, {}, { [Z.ZSTD_c_compressionLevel]: 19, [Z.ZSTD_c_checksumFlag]: 1 },
     { [Z.ZSTD_c_compressionLevel]: -5 }, { [Z.ZSTD_c_contentSizeFlag]: 0 }, { [Z.ZSTD_c_windowLog]: 10, [Z.ZSTD_c_compressionLevel]: 6 }];

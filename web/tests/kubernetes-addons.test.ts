@@ -285,7 +285,10 @@ const SYMPTOMS: Record<string, { ok: RegExp; drops: [string, RegExp][] }> = {
 
 describe('constructor scenarios', () => {
   for (const sc of SCENARIOS) {
-    it(`${sc.id}: works with everything on and names the cause without each component`, async () => {
+    // Each run builds a cluster and fast-forwards it (20 minutes of cluster time for the alert),
+    // so the time limit grows with the number of runs: one with everything on, one per dropped component.
+    const runs = 1 + (SYMPTOMS[sc.id]?.drops.length ?? 0);
+    it(`${sc.id}: works with everything on and names the cause without each component`, { timeout: runs * 10_000 }, async () => {
       const want = SYMPTOMS[sc.id];
       expect(want, `symptoms for ${sc.id}`).toBeTruthy();
       const ok = (await runScenario(FULL, sc, ALL_LAYERS, { registry: reg }))!;
