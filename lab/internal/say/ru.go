@@ -38,6 +38,10 @@ var exact = map[string]string{
 	"No installed courses. Run: dtlab course install academy": "Курсы не установлены. Выполните: dtlab course install academy",
 	"All installed courses are up to date.":                   "Все установленные курсы обновлены.",
 
+	// dtlab self-update (cmd/dtlab).
+	"only say whether a newer dtlab is out": "только сообщить, вышла ли новая версия dtlab",
+	"replace a development build too":       "заменить и сборку для разработки",
+
 	// dtlab status, down, destroy (cmd/dtlab, internal/lab). The line
 	// "VMs, their disks and the kuberoot credentials removed…" stays English:
 	// the exams' cleanup (DTLAB_CLEANUP in web/src/app/real/facts.ts) reads it.
@@ -74,6 +78,10 @@ var exact = map[string]string{
 
 // formats holds the messages made with fmt; {n} is the n-th verb's value.
 var formats = []struct{ en, ru string }{
+	{"This dtlab (%s) is a development build; dtlab self-update --force replaces it with %s.", "Эта dtlab ({1}) собрана для разработки; dtlab self-update --force заменит её версией {2}."},
+	{"dtlab %s is the newest.", "dtlab {1} — последняя версия."},
+	{"dtlab %s is out (this one is %s): run dtlab self-update.", "Вышла dtlab {1}, у вас {2}: выполните dtlab self-update."},
+	{"dtlab updated from %s to %s.", "dtlab обновлена с {1} до {2}."},
 	{"%s and the Windows Hypervisor Platform", "{1} и платформа низкоуровневой оболочки Windows"},
 	{"asked for with --backend %s", "выбрано флагом --backend {1}"},
 	{"no usable hardware virtualisation: %s", "нет аппаратной виртуализации: {1}"},
