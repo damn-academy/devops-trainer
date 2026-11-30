@@ -282,6 +282,9 @@ func exitCode(b []byte) (int, error) {
 	return -1, errors.New(st.Message)
 }
 
+// stdinChunk is the most stdin bytes Run sends in one frame.
+const stdinChunk = 1024
+
 // Run runs a command without a terminal, feeding it stdin, and returns its
 // standard output, standard error and exit code.
 func (k *Kube) Run(ctx context.Context, ns, pod, container string, cmd []string, stdin []byte) (string, string, int, error) {
@@ -295,7 +298,11 @@ func (k *Kube) Run(ctx context.Context, ns, pod, container string, cmd []string,
 	}
 	go func() {
 		for len(stdin) > 0 {
-			n := min(len(stdin), 4096)
+			// A frame is the channel byte and the data. Frames of 4096 bytes
+			// of data lost their last byte on the way to the command (seen
+			// with a 6 KiB manifest through kube-apiserver 1.34 to a pod of
+			// a space), so stdin goes in frames well under that size.
+			n := min(len(stdin), stdinChunk)
 			if _, err := c.Write(stdin[:n]); err != nil {
 				return
 			}
