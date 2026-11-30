@@ -1,0 +1,6 @@
+apiVersion: v2
+name: podinfo
+description: A chart of the course's training repository (the simulator's training/podinfo, web/src/engine/kube-lite/helm.ts)
+type: application
+version: 1.0.0
+appVersion: "1.0"

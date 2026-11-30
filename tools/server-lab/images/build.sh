@@ -34,15 +34,40 @@ KUBEROOT=${KUBEROOT:-0.2.0}
 # The kubepkg the archive's bundle is made with; default: the one the
 # kuberoot release pins.
 KUBEPKG=${KUBEPKG:-}
+# The images of the cluster add-ons the Kubernetes lessons install on the
+# company's server (web/src/engine/serverlab/addons.ts): the CSI hostpath
+# driver and the NetworkPolicy agent.
+ADDON_IMAGES=${ADDON_IMAGES:-"registry.k8s.io/sig-storage/hostpathplugin:v1.19.0
+registry.k8s.io/sig-storage/csi-provisioner:v6.4.1 registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.18.1
+registry.k8s.io/networking/kube-network-policies:v1.1.3"}
+# Docker Hub's images are copied from this mirror of it (Docker Hub limits
+# anonymous pulls); they keep their docker.io names in the archive.
+HUB=${HUB:-mirror.gcr.io}
 # Images the kuberoot node's archive carries besides the packages of its
 # distribution: the pause image of the release's containerd (2.4 takes
 # registry.k8s.io/pause:3.10.2) and what the course's cluster lessons run.
+# NAME=REF puts REF in the archive as NAME: the lessons' trainer/web:1.0 is
+# docker.io/trainer/web:1.0 to the node, built as ghcr.io/damn-academy/trainer
+# (tools/trainer-images), and the Kubernetes lessons' Docker Hub tags are those
+# the tab's node has (web/src/engine/kube-lite/real-facts.ts, NODE_IMAGES).
+TRAINER=${TRAINER:-ghcr.io/damn-academy}
 ARCHIVE_IMAGES=${ARCHIVE_IMAGES:-"registry.k8s.io/pause:3.10.2
-ghcr.io/damn-academy/trainer/web:1.0 ghcr.io/damn-academy/trainer/web:1.1
-ghcr.io/damn-academy/trainer/web:2.0 ghcr.io/damn-academy/trainer/web:2.1
-ghcr.io/damn-academy/trainer/client:1.0 ghcr.io/damn-academy/trainer/hog:1.0 ghcr.io/damn-academy/trainer/job:1.0
-docker.io/library/nginx:alpine docker.io/library/redis:8-alpine docker.io/library/redis:8
-docker.io/library/traefik:v3.8.0 ghcr.io/stefanprodan/podinfo:6.17.0"}
+$TRAINER/trainer/web:1.0 $TRAINER/trainer/web:1.1
+$TRAINER/trainer/web:2.0 $TRAINER/trainer/web:2.1
+$TRAINER/trainer/client:1.0 $TRAINER/trainer/hog:1.0 $TRAINER/trainer/job:1.0
+docker.io/trainer/web:1.0=$TRAINER/trainer/web:1.0 docker.io/trainer/web:1.1=$TRAINER/trainer/web:1.1
+docker.io/trainer/web:2.0=$TRAINER/trainer/web:2.0 docker.io/trainer/web:2.1=$TRAINER/trainer/web:2.1
+docker.io/trainer/web:8080=$TRAINER/trainer/web:8080
+docker.io/trainer/client:1.0=$TRAINER/trainer/client:1.0 docker.io/trainer/client:latest=$TRAINER/trainer/client:latest
+docker.io/trainer/hog:1.0=$TRAINER/trainer/hog:1.0 docker.io/trainer/hog:latest=$TRAINER/trainer/hog:latest
+docker.io/trainer/job:1.0=$TRAINER/trainer/job:1.0 docker.io/trainer/job:latest=$TRAINER/trainer/job:latest
+docker.io/library/busybox:1.37=$HUB/library/busybox:1.37 docker.io/library/busybox:latest=$HUB/library/busybox:latest
+docker.io/library/nginx:1.29=$HUB/library/nginx:1.29 docker.io/library/nginx:1.27=$HUB/library/nginx:1.27
+docker.io/library/nginx:latest=$HUB/library/nginx:latest docker.io/library/redis:latest=$HUB/library/redis:latest
+docker.io/library/nginx:alpine=$HUB/library/nginx:alpine docker.io/library/redis:8-alpine=$HUB/library/redis:8-alpine
+docker.io/library/redis:8=$HUB/library/redis:8
+docker.io/library/traefik:v3.8.0=$HUB/library/traefik:v3.8.0 ghcr.io/stefanprodan/podinfo:6.17.0
+$ADDON_IMAGES"}
 # The Helm charts the cluster lessons install by their public repositories
 # (k8s-2.single-node: Traefik with the Gateway API, podinfo), kept for a
 # space without internet: repository URL, chart, version. Their images are
@@ -55,6 +80,8 @@ OFFLINE_FILES=${OFFLINE_FILES:-"https://github.com/kubernetes-sigs/gateway-api/r
 # Helm on the lab-node machines, as the learner has it on a laptop.
 HELM=${HELM:-v3.19.0}
 OUT=${OUT:-/tmp/server-lab-images}
+# INSECURE=1: $REG speaks plain HTTP (a test registry inside the cluster).
+if [ -n "${INSECURE:-}" ]; then crane() { command crane --insecure "$@"; }; fi
 ARCHES=${ARCHES:-amd64 arm64}
 
 # offline_charts DEST: each chart of OFFLINE_CHARTS under DEST/<host>/<path>,
@@ -73,6 +100,19 @@ offline_charts() {
 		printf 'apiVersion: v1\nentries:\n  %s:\n  - apiVersion: v2\n    name: %s\n    version: %s\n    appVersion: %s\n    urls:\n    - %s\n    digest: %s\n    created: "2026-01-01T00:00:00Z"\ngenerated: "2026-01-01T00:00:00Z"\n' \
 			"$name" "$name" "$ver" "$app" "$url" "$(sha256sum "$f" | cut -d' ' -f1)" >"$d/index.yaml"
 	done
+}
+
+# training_charts DEST: the course's own chart repository (the simulator's
+# "training" repository, tools/trainer-charts) at DEST/charts.example.test,
+# packaged with the host's Helm. Its host is reserved (.test), so the lab
+# serves it whether the space has internet or not.
+training_charts() {
+	h="$OUT/bin/helm"
+	[ -x "$h" ] || fetch_helm "$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')" "$h"
+	d="$1/charts.example.test"
+	mkdir -p "$d"
+	for c in "$src"/../trainer-charts/*/; do "$h" package "$c" -d "$d" >/dev/null; done
+	"$h" repo index "$d" --url https://charts.example.test
 }
 
 # offline_files DEST: each URL of OFFLINE_FILES at DEST/<host>/<path>.
@@ -374,6 +414,7 @@ kuberoot_host() {
 		# The lessons' chart repositories, served over HTTPS as their own hosts in
 		# a space without internet (server-lab-agent --charts).
 		offline_charts "$r/opt/dtlab-charts"
+		training_charts "$r/opt/dtlab-charts"
 		offline_files "$r/opt/dtlab-charts"
 		layer "$r" "$r.tar"
 		push kuberoot-host "$arch" "$r.tar" /usr/local/sbin/kr-init

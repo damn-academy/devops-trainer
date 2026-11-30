@@ -11,7 +11,7 @@
 // their digests, which charts pin; only the manifests of the platform
 // asked for come along.
 //
-//	mirror-pack -o DIR -platform linux/amd64 [-bundle B.tar -public-key K.pub] [ref ...]
+//	mirror-pack -o DIR -platform linux/amd64 [-bundle B.tar -public-key K.pub] [[name=]ref ...]
 package main
 
 import (
@@ -86,11 +86,20 @@ func main() {
 		stop()
 	}
 	for _, r := range flag.Args() {
-		src, err := name.ParseReference(r)
+		dst, from := splitAlias(r)
+		src, err := name.ParseReference(from)
 		if err != nil {
 			log.Fatal(err)
 		}
-		if err := w.copy(src, mirrorName(src)); err != nil {
+		place := mirrorName(src)
+		if dst != "" {
+			d, err := name.NewTag(dst)
+			if err != nil {
+				log.Fatalf("%s: %v", r, err)
+			}
+			place = mirrorName(d)
+		}
+		if err := w.copy(src, place); err != nil {
 			log.Fatalf("%s: %v", r, err)
 		}
 	}
@@ -104,6 +113,16 @@ func sep(ref string) string {
 		return "@"
 	}
 	return ":"
+}
+
+// splitAlias reads an image argument: REF, copied to its own place in the
+// mirror, or NAME=REF, copied from REF to the place of the tag NAME (the
+// course's docker.io/trainer/web:1.0 from ghcr.io/damn-academy/trainer/web:1.0).
+func splitAlias(arg string) (dst, src string) {
+	if i := strings.Index(arg, "="); i > 0 {
+		return arg[:i], arg[i+1:]
+	}
+	return "", arg
 }
 
 // mirrorName is a reference's place in the mirror: registry/repository:tag.
