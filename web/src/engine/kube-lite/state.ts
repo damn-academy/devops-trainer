@@ -31,6 +31,19 @@ export interface K8sSetup {
   trainingDeployer?: boolean;
   /** Extra contexts in the kubeconfig: name → namespace. */
   contexts?: Record<string, string>;
+  /**
+   * The text of the kubeconfig the scenario hands out as the training
+   * deployer's key (trainingDeployer). The simulator takes any key; a real
+   * cluster replaces this text, in the terminal's files and in the forge's
+   * CI variables, with a kubeconfig holding a real token of that account.
+   */
+  deployerKey?: string;
+  /**
+   * Images the scenario's registry holds before the prompt, each its base
+   * image as it is (the forge registry's site:latest, deployed by hand
+   * before the lesson). A real cluster pushes them to the space's registry.
+   */
+  images?: { ref: string; from: string }[];
   /** Node power or component changes after the manifests ("the cluster you are given is broken"). */
   after?: { power?: Record<string, boolean>; components?: Partial<Components>; kubelet?: Record<string, boolean> };
   /** Start without CoreDNS (constructor runs). */

@@ -376,6 +376,8 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
       if (gen !== generation || disposed || !onReal()) return;
       const fresh = await createSimMachine(o.setup);
       attachReal(fresh, cluster);
+      // The server's space also gives the exercise its forge, pipeline runner and Argo CD.
+      if (cluster.kind === 'server') await cluster.provide(fresh, o.setup);
       startSnap = null;
       startFacts = await realFacts(fresh, cluster, { reach: probeReach });
       if (gen !== generation || disposed || !onReal()) { fresh.dispose(); return; }

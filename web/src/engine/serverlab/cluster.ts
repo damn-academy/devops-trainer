@@ -22,8 +22,14 @@ import type { K8sSetup } from '../kube-lite/state';
 import type { Obj } from '../kube-lite/util';
 import { splitArgs } from '../kube-wasm/loader';
 import type { ServerLab, Space } from './client';
-import { parseAllDocuments } from 'yaml';
+import { parseAllDocuments, stringify as stringifyYaml } from 'yaml';
 import { BASE_ADDONS, BUILT_IN, CSI_CLASS, GATEWAY_API, TRAEFIK } from './addons';
+import type { SimMachineApi, TerminalSetup } from '../../core/types';
+import { ForgeProject, forgeRemote } from '../../blocks/git-cicd/git/forge';
+import { jobExecutor } from '../../blocks/git-cicd/ci/run';
+import { ServerForge } from './forge';
+import { ServerRunner } from './ci';
+import { ServerGitops } from './gitops';
 
 export type ClusterPhase = 'idle' | 'starting' | 'ready' | 'failed';
 export interface ServerClusterStatus {
@@ -151,6 +157,12 @@ export class ServerCluster {
   private adminConfig?: Obj;
   /** The kuberoot node's name, for diagnostics. */
   nodeName = '';
+  /** The space's training forge, its pipeline runner and Argo CD (forge.ts, ci.ts, gitops.ts). */
+  private forge = new ServerForge((cmd, stdin, timeout) => this.exec(cmd, stdin, timeout));
+  private runner = new ServerRunner((cmd, stdin, timeout) => this.exec(cmd, stdin, timeout), this.forge);
+  private gitops = new ServerGitops((line, stdin) => this.admin(line, stdin), (cmd, stdin, timeout) => this.exec(cmd, stdin, timeout), ADMIN);
+  /** The real kubeconfig of the training deployer's key of the current exercise (K8sSetup.deployerKey). */
+  private deployerKey?: string;
 
   constructor(private connect: () => Promise<ServerLab>, readonly nodes = 1) {}
 
@@ -284,7 +296,8 @@ export class ServerCluster {
       stderr = v.stderr;
       this.record(as, v.requests, args, stdin, r.out, r.exit);
     }
-    return { stdout: r.out, stderr: stderr.replace(/^\n+/, ''), code: r.exit };
+    // Revisions of the space's forge in the names the learner's Git gives them (forge.ts).
+    return { stdout: this.forge.mapText(r.out), stderr: stderr.replace(/^\n+/, ''), code: r.exit };
   }
 
   /**
@@ -469,6 +482,8 @@ rm -f $t.*`;
     // A namespace the learner created since gets the same level as the others.
     const plain = (list.items ?? []).filter((o) => o.kind === 'Namespace' && o.metadata?.labels?.['pod-security.kubernetes.io/warn'] !== 'privileged').map((o) => o.metadata.name as string);
     if (plain.length) void this.relaxPodSecurity(plain);
+    // Argo CD reports the forge's revisions: in the simulator's names, as the forge facts have them.
+    for (const [i, o] of (list.items ?? []).entries()) if (o.kind === 'Application' && o.status) list.items![i] = { ...o, status: JSON.parse(this.forge.mapText(JSON.stringify(o.status))) };
     this.timeline.observe(list);
     return { ...realK8sFacts(list, this.decisions, context, this.timeline.events), helm };
   }
@@ -506,11 +521,12 @@ rm -f $t.*`;
     const took: string[] = [];
     const mark = (what: string) => took.push(`${what} ${((performance.now() - t0) / 1000).toFixed(1)}s`);
     this.baseline ??= await clusterBaseline(this.adminLine);
-    // kuberoot's own packages (metrics-server, local-path) live in namespaces of their own, which stay.
-    const keep = (await listItems(this.adminLine, 'namespaces -l kubepkg.dev/image-policy', '')).map((o) => o.metadata.name as string);
+    // kuberoot's own packages (metrics-server, local-path) live in namespaces of their own, which stay; so does Argo CD once installed.
+    const keep = (await listItems(this.adminLine, 'namespaces', '')).filter((o) => o.metadata?.labels?.['kubepkg.dev/image-policy'] !== undefined || ServerGitops.kept(o)).map((o) => o.metadata.name as string);
     // Their cluster-wide objects (roles, the local-path class) may come after the baseline: the release that made them says whose they are.
     const system = new Set([...keep, 'kube-system']);
-    await clearExercises(this.adminLine, this.baseline, keep, (o) => system.has(o.metadata?.annotations?.['meta.helm.sh/release-namespace']));
+    if (keep.includes('argocd')) await this.gitops.clear();
+    await clearExercises(this.adminLine, this.baseline, keep, (o) => system.has(o.metadata?.annotations?.['meta.helm.sh/release-namespace']) || ServerGitops.kept(o));
     mark('cleared');
     this.decisions = [];
     this.timeline.reset();
@@ -545,8 +561,14 @@ kubectl -n traefik rollout status deployment/traefik --timeout=4m`, '', 300);
     const localPath = (await listItems(this.adminLine, 'storageclasses.storage.k8s.io', '')).filter((o) => o.provisioner === 'rancher.io/local-path').map((o) => o.metadata.name as string);
     if (localPath.length) await this.admin(`annotate storageclass ${localPath.join(' ')} storageclass.kubernetes.io/is-default-class=false --overwrite`);
     mark('add-ons');
+    // The scenario's registry: images the setup's manifests run before any pipeline built one.
+    if (setup.images?.length) {
+      await this.runner.install();
+      await this.runner.seed(setup.images);
+    }
     await applySetup(this.adminLine, setup);
     await this.relaxPodSecurity();
+    this.deployerKey = setup.namespace && setup.trainingDeployer !== false ? await this.trainingDeployer(setup) : undefined;
     // A setup that breaks something (CoreDNS scaled to zero, for one) is broken before the prompt:
     // pods it stopped finish terminating first, as the simulator's settle time lets them.
     if (setup.kubectl?.length || setup.manifests?.length) await this.settle(90);
@@ -563,6 +585,95 @@ kubectl -n traefik rollout status deployment/traefik --timeout=4m`, '', 300);
     for (let n = 2; n <= this.nodes; n++) await this.lab!.power(this.spaceId, `kr-${n}`, true).catch(() => undefined);
     if (this.nodes > 1) await this.waitNodes(300);
     return skipped;
+  }
+
+  /**
+   * The simulator's training deployer (kube-lite/state.ts): a Role and a
+   * RoleBinding training-deployer for the user deployer in the scenario's
+   * namespaces. When the scenario hands out the deployer's key, the
+   * ServiceAccount deployer of its namespace is bound too, and its token
+   * makes the real kubeconfig that replaces the scenario's (provide()).
+   */
+  private async trainingDeployer(setup: K8sSetup): Promise<string | undefined> {
+    const ns = setup.namespace!;
+    const system = new Set(['default', 'kube-system', 'kube-public', 'kube-node-lease']);
+    const names = (await listItems(this.adminLine, 'namespaces', '')).map((o) => o.metadata.name as string).filter((n) => n === ns || (!system.has(n) && !n.startsWith('kubepkg') && !(n in {}) && n !== 'argocd'));
+    // Only the scenario's own namespaces: those its manifests created (the baseline has the rest).
+    const scenario = names.filter((n) => n === ns || !this.baseline?.has(`Namespace/${n}`));
+    const subjects = [{ kind: 'User', apiGroup: 'rbac.authorization.k8s.io', name: 'deployer' }, ...(setup.deployerKey ? [{ kind: 'ServiceAccount', name: 'deployer', namespace: ns }] : [])];
+    const docs: Obj[] = setup.deployerKey ? [{ apiVersion: 'v1', kind: 'ServiceAccount', metadata: { name: 'deployer', namespace: ns } }] : [];
+    for (const n of scenario) {
+      const metadata = { name: 'training-deployer', namespace: n };
+      docs.push({ apiVersion: 'rbac.authorization.k8s.io/v1', kind: 'Role', metadata, rules: [
+        { apiGroups: ['apps'], resources: ['deployments', 'statefulsets'], verbs: ['get', 'list', 'watch', 'create', 'update', 'patch'] },
+        { apiGroups: ['apps'], resources: ['replicasets', 'controllerrevisions'], verbs: ['get', 'list', 'watch'] },
+        { apiGroups: [''], resources: ['services'], verbs: ['get', 'list', 'watch', 'create', 'update', 'patch'] },
+        { apiGroups: [''], resources: ['pods', 'pods/log', 'events'], verbs: ['get', 'list', 'watch'] },
+      ] });
+      docs.push({ apiVersion: 'rbac.authorization.k8s.io/v1', kind: 'RoleBinding', metadata, roleRef: { apiGroup: 'rbac.authorization.k8s.io', kind: 'Role', name: 'training-deployer' }, subjects });
+    }
+    const r = await this.admin('apply -f -', JSON.stringify({ apiVersion: 'v1', kind: 'List', items: docs }));
+    if (r.code) throw new Error(`training deployer: ${r.stderr}`);
+    if (!setup.deployerKey) return undefined;
+    const token = await this.admin(`create token deployer -n ${ns} --duration=24h`);
+    if (token.code) throw new Error(`deployer token: ${token.stderr}`);
+    // The scenario's kubeconfig with the real cluster's address, CA and the token; the names stay the scenario's.
+    let fake: Obj = {};
+    try { fake = parseAllDocuments(setup.deployerKey)[0]?.toJSON() ?? {}; } catch { /* not YAML */ }
+    const cluster = this.adminConfig?.clusters?.[0]?.cluster ?? {};
+    const user = fake.users?.[0]?.name ?? 'deployer';
+    const ctx = fake.contexts?.[0] ?? { name: 'deployer', context: { cluster: 'default', user, namespace: ns } };
+    // The user's name says whose key it is, as the scenario's token does (a key in a commit is recognised by it).
+    const keyUser = `edu-sa-deployer-${ns}`;
+    return stringifyYaml({
+      apiVersion: 'v1',
+      kind: 'Config',
+      clusters: [{ name: fake.clusters?.[0]?.name ?? 'default', cluster: { server: cluster.server, 'certificate-authority-data': cluster['certificate-authority-data'] } }],
+      users: [{ name: keyUser, user: { token: token.stdout.trim() } }],
+      contexts: [{ name: ctx.name, context: { ...ctx.context, user: keyUser } }],
+      'current-context': ctx.name,
+    });
+  }
+
+  /**
+   * What the exercise's terminal needs from the space beyond the cluster,
+   * once its simulated machine exists: the deployer's real key in place of
+   * the scenario's, the machine's forge projects on the space's forge (with
+   * the machine's pushes carried there and its pipelines' jobs run by the
+   * space's runner), and Argo CD with the scenario's Applications.
+   */
+  async provide(machine: SimMachineApi, setup: TerminalSetup): Promise<void> {
+    const k8s = (setup.ext?.k8s ?? {}) as K8sSetup;
+    const fake = k8s.deployerKey;
+    if (fake && this.deployerKey) {
+      for (const f of setup.files ?? []) if (f.content === fake) machine.rootFs.writeFile(f.path, this.deployerKey);
+    }
+    const projects = ForgeProject.list(machine.rootFs).map((p) => new ForgeProject(machine.rootFs, p));
+    for (const f of projects) {
+      if (fake && this.deployerKey) f.update((st) => { for (const v of st.variables) if (v.value === fake) v.value = this.deployerKey!; });
+      await this.forge.sync(f);
+    }
+    const gitops = !!setup.ext?.gitops;
+    if (projects.length) {
+      await this.runner.install();
+      jobExecutor(machine).executor = this.runner;
+      forgeRemote(machine).remote = {
+        sync: (f) => this.forge.sync(f),
+        pushed: async () => {
+          if (gitops) await this.gitops.refresh();
+          return [];
+        },
+      };
+    }
+    if (gitops) {
+      await this.gitops.ensure();
+      const apps = ((setup.ext!.gitops as { apps?: string[] }).apps ?? []).join('\n---\n');
+      if (apps.trim()) {
+        const r = await this.admin('apply -n argocd -f -', apps);
+        if (r.code) throw new Error(`Applications: ${r.stderr}`);
+        await this.gitops.settle(150);
+      }
+    }
   }
 
   /** Waits until no pod is terminating, for at most this many seconds. */
@@ -622,6 +733,7 @@ kubectl -n traefik rollout status deployment/traefik --timeout=4m`, '', 300);
     this.space = undefined;
     this.started = undefined;
     this.baseline = undefined;
+    this.forge.reset();
     this.emit({ phase: 'idle', owner: undefined, nodeUp: false, marks: {} });
   }
 }

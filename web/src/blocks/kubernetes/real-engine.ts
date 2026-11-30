@@ -58,14 +58,6 @@ export const CONTROL_PLANE_SERVER_SIM_ONLY = bi(
   'Заданию нужны три узла, и один из них — управляющий узел cp-1 с запретом (taint) control-plane. В кластере на сервере компании узлов меньше и называются они по-другому, поэтому задание выполняется в симуляторе.',
   'The task needs three nodes, one of them the control-plane node cp-1 with the control-plane taint. The cluster on the company’s server has fewer nodes with other names, so the task runs in the simulator.',
 );
-export const CI_SERVER_SIM_ONLY = bi(
-  'Учебный сервер Git и исполнитель конвейера работают в браузере, внутри симулятора, и конвейер выкатывает приложение в кластер симулятора, а не в кластер на сервере компании. Поэтому задание выполняется в симуляторе.',
-  'The training Git server and the pipeline’s job runner run in the simulator in the browser, and their jobs roll the application out to the simulator’s cluster, not to the cluster on the company’s server. So the task runs in the simulator.',
-);
-export const GITOPS_SERVER_SIM_ONLY = bi(
-  'Задание выполняется в кластере kubeadm, где Argo CD следит за учебным репозиторием Git. Этот репозиторий хранится в браузере, внутри симулятора, и Argo CD в кластере на сервере компании до него не достаёт, поэтому задание выполняется в симуляторе.',
-  'The task runs on a kubeadm cluster with Argo CD, which watches a training Git repository. That repository lives in the simulator in the browser, and an Argo CD in the cluster on the company’s server cannot see it, so the task runs in the simulator.',
-);
 
 /**
  * "Where to run": the first lesson of each Kubernetes block shows it. The
