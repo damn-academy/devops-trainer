@@ -204,12 +204,11 @@ export class ServerCluster {
 
   /**
    * The add-ons every exercise may count on (addons.ts), applied before the
-   * baseline is taken; local-path stays, but is no longer the default class.
+   * baseline is taken (local-path stops being the default class on every reset).
    */
   private async base() {
     const r = await this.admin('apply --server-side --force-conflicts -f -', BASE_ADDONS);
     if (r.code) throw new Error(`add-ons: ${r.stderr}`);
-    await this.admin(`annotate storageclass local-path storageclass.kubernetes.io/is-default-class=false --overwrite`);
   }
 
   private get spaceId(): string {
@@ -509,7 +508,9 @@ rm -f $t.*`;
     this.baseline ??= await clusterBaseline(this.adminLine);
     // kuberoot's own packages (metrics-server, local-path) live in namespaces of their own, which stay.
     const keep = (await listItems(this.adminLine, 'namespaces -l kubepkg.dev/image-policy', '')).map((o) => o.metadata.name as string);
-    await clearExercises(this.adminLine, this.baseline, keep);
+    // Their cluster-wide objects (roles, the local-path class) may come after the baseline: the release that made them says whose they are.
+    const system = new Set([...keep, 'kube-system']);
+    await clearExercises(this.adminLine, this.baseline, keep, (o) => system.has(o.metadata?.annotations?.['meta.helm.sh/release-namespace']));
     mark('cleared');
     this.decisions = [];
     this.timeline.reset();
@@ -530,12 +531,16 @@ rm -f $t.*`;
         const r = await this.exec(`cd / && export KUBECONFIG=${ADMIN}
 kubectl apply --server-side -f ${GATEWAY_API} >/dev/null || exit 1
 helm repo add traefik ${TRAEFIK.repo} >/dev/null 2>&1; helm repo update traefik >/dev/null 2>&1
-helm upgrade --install traefik traefik/traefik --version ${TRAEFIK.version} -n traefik --create-namespace ${TRAEFIK.set.map((x) => `--set ${x}`).join(' ')} --wait --timeout 5m`, '', 300);
+helm upgrade --install traefik traefik/traefik --version ${TRAEFIK.version} -n traefik --create-namespace ${TRAEFIK.set.map((x) => `--set ${x}`).join(' ')} >/dev/null || exit 1
+# Not helm's --wait: it waits for the LoadBalancer's address, which only the simulator's MetalLB gives.
+kubectl -n traefik rollout status deployment/traefik --timeout=4m`, '', 300);
         if (r.exit) throw new Error(`traefik: ${r.err || r.out}`);
       } else if (!BUILT_IN.has(id)) skipped.push(`addon:${id}`);
     }
     // The cluster's DNS as at its start: an earlier exercise may have scaled it to nothing (the tab re-applies its own).
     await this.admin('-n kube-system scale deployment coredns --replicas=1');
+    // kuberoot's local-path class, installed by its package manager in its own time, is never the default one here.
+    await this.admin('annotate storageclass local-path storageclass.kubernetes.io/is-default-class=false --overwrite');
     mark('add-ons');
     await applySetup(this.adminLine, setup);
     await this.relaxPodSecurity();

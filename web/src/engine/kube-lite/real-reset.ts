@@ -38,10 +38,10 @@ export async function clusterBaseline(admin: AdminKubectl): Promise<Set<string>>
 /**
  * Removes what earlier exercises created: namespaces other than the
  * system ones (and those in `keep`), objects in default, cluster-wide RBAC
- * and storage objects not in the baseline; nodes cordoned or drained take
- * pods again.
+ * and storage objects not in the baseline (unless `keepObject` keeps them);
+ * nodes cordoned or drained take pods again.
  */
-export async function clearExercises(admin: AdminKubectl, baseline: Set<string>, keep: string[] = []): Promise<void> {
+export async function clearExercises(admin: AdminKubectl, baseline: Set<string>, keep: string[] = [], keepObject: (o: Obj) => boolean = () => false): Promise<void> {
   const items = (resources: string, scope: '-A' | '' = '-A') => listItems(admin, resources, scope);
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   // Pods first and without a grace period: an emulated kubelet takes
@@ -68,7 +68,7 @@ export async function clearExercises(admin: AdminKubectl, baseline: Set<string>,
       await sleep(500);
     }
   }
-  const clusterWide = (await items(CLUSTER_RESET, '')).filter((o) => !baseline.has(`${o.kind}/${o.metadata.name}`)).map((o) => `${o.kind.toLowerCase()}/${o.metadata.name}`);
+  const clusterWide = (await items(CLUSTER_RESET, '')).filter((o) => !baseline.has(`${o.kind}/${o.metadata.name}`) && !keepObject(o)).map((o) => `${o.kind.toLowerCase()}/${o.metadata.name}`);
   if (clusterWide.length) await admin(`delete ${clusterWide.join(' ')} --wait=false --ignore-not-found`);
   if (namespaces.length) {
     await admin(`delete namespace ${namespaces.join(' ')} --wait=false`);
