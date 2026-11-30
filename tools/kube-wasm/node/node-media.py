@@ -32,6 +32,13 @@ is loaded has the trainer images' shared layers unpacked: pulling them in the
 emulator takes minutes (README, "Images"). nginx and redis made the
 checkpoint three times bigger and stay on registry.lab.
 
+r22 makes the idle node cheap and the checkpoint small (README, "Round 16"):
+containerd without its per-second CRI stats collector, the kubelet without
+QoS/pod cgroups, eviction thresholds and the 10 s cAdvisor housekeeping, one
+Go P for the kubelet; no swap, so that a container over its memory limit is
+OOM-killed; only busybox and the added images imported, with every layer
+blob dropped once unpacked.
+
 Run on the build pod (needs mtools and squashfs-tools; writes only under OUT):
   node-media.py --source r16.img --out /work/kube-wasm/node/r21 \
     --offline-image trainer-web.tar
@@ -47,7 +54,7 @@ import subprocess
 from pathlib import Path
 
 R16 = 'd2f8e658c74a8c4b2d132783eb80030a3f5334f6251cc1f188588da50fb58f95'
-NAME = 'r21-kubewasm-worker'
+NAME = 'r22-kubewasm-worker'
 JOIN_BYTES = 32 * 1024
 PLACEHOLDER = b'{"kubewasm":"join placeholder; the page lays a Membership over these bytes"}'
 FAT = '@@1048576'  # the boot partition starts at 1 MiB
@@ -68,18 +75,22 @@ if /bin/busybox grep -q '"role"' "$join" 2>/dev/null; then
   # No registry is reachable: load the offline images, as the standalone probe does.
   (
     while [ ! -S /run/containerd/containerd.sock ]; do /bin/busybox sleep 5; done
+    # No swap: the kubelet finds no swap controller in its own cgroup and so
+    # leaves a container's swap unlimited; a container over its memory limit
+    # then pages into the compressed zram swap instead of being OOM-killed.
+    /bin/busybox swapoff -a
     # busybox first: it is what the first exercises run; then the others.
     for archive in @ARCHIVES@; do
       if /usr/bin/ctr -n k8s.io images import --digests "$archive" >/dev/null 2>&1; then
-        # Unpacked now: drop the layer blobs, /var is a tmpfs in guest RAM.
-        if [ -f "$archive.layers" ]; then
-          /usr/bin/ctr -n k8s.io content rm $(/bin/busybox cat "$archive.layers") >/dev/null 2>&1
-        fi
         echo "RV64_KUBEWASM_IMAGE ${archive##*/}"
       else
         echo "RV64_KUBEWASM_IMAGE_FAILED ${archive##*/}"
       fi
     done
+    # Unpacked now: drop every layer blob, /var is a tmpfs in guest RAM and
+    # so in every checkpoint.
+    /usr/bin/ctr -n k8s.io content ls 2>/dev/null | /bin/busybox awk '/containerd.io.uncompressed=/ {print $1}' |
+      /bin/busybox xargs -r /usr/bin/ctr -n k8s.io content rm >/dev/null 2>&1
     echo RV64_KUBEWASM_IMAGES
   ) >/dev/console 2>&1 &
 else
@@ -98,8 +109,22 @@ if [ -n "$cfg" ] && [ -f "$cfg" ]; then
     -e 's/^nodeStatusReportFrequency:.*/nodeStatusReportFrequency: 5m/' \\
     -e 's/^nodeLeaseDurationSeconds:.*/nodeLeaseDurationSeconds: 120/' \\
     "$cfg"
+  # What kept an idle kubelet at ~40 % of a hart (profiled in the guest):
+  # pod cgroup listings every 2 s (kernfs readdir is slow in the emulator),
+  # cAdvisor's per-container housekeeping every 10 s and the eviction
+  # manager's summaries every 10 s. Without QoS and pod cgroups the
+  # container's own cgroup still carries its limits, so OOM kills work as
+  # before; without eviction thresholds a container over its limit is
+  # OOM-killed by the kernel rather than evicted.
+  if ! /bin/busybox grep -q '^cgroupsPerQOS:' "$cfg"; then
+    /bin/busybox sed -i -e '/^evictionHard:/,/^[a-z]/{/^  /d}' -e 's/^evictionHard:.*/evictionHard: {}/' "$cfg"
+    printf 'cgroupsPerQOS: false\\nenforceNodeAllocatable: ["none"]\\nlocalStorageCapacityIsolation: false\\n' >>"$cfg"
+  fi
 fi
-exec /usr/lib/kuberoot/kubelet "$@"
+# One P: idle Ps of a second one spin for work, which costs the emulator more
+# than it gains.
+export GOMAXPROCS=1
+exec /usr/lib/kuberoot/kubelet "$@" --housekeeping-interval=1m
 '''
 
 
@@ -115,6 +140,17 @@ for arg in "$@"; do
 done
 if [ -f "$cfg" ] && ! /bin/busybox grep -q config_path "$cfg"; then
   printf '\\n[plugins.%s.registry]\\n  config_path = "/etc/containerd/certs.d"\\n' "'io.containerd.cri.v1.images'" >>"$cfg"
+fi
+# Background polling the emulator cannot afford: CRI's per-container stats
+# collector (every second by default) kept each pod's shim at ~12 % of the
+# node's CPU, the snapshot usage scan ran every 10 s and the restart monitor
+# (unused by CRI) every 10 s. Together with the kubelet they left the idle
+# node ~90 % busy, and every new pod waited for CPU.
+if [ -f "$cfg" ] && ! /bin/busybox grep -q stats_collect_period "$cfg"; then
+  /bin/busybox sed -i \\
+    -e "s/^\\[plugins.'io.containerd.cri.v1.runtime'\\]\\$/&\\n  stats_collect_period = '10m'/" \\
+    -e "s/^\\[plugins.'io.containerd.cri.v1.images'\\]\\$/&\\n  stats_collect_period = 600/" "$cfg"
+  printf "\\n[plugins.'io.containerd.monitor.container.v1.restart']\\n  interval = '10m'\\n" >>"$cfg"
 fi
 /bin/busybox mkdir -p /etc/containerd/certs.d/docker.io
 # registry.lab by its address: under load the guest's DNS lookups of the
@@ -159,7 +195,10 @@ def main():
         raise SystemExit('unexpected stage-two wrapper')
     # busybox first, then the medium's other images and the added ones.
     images = root / 'usr/share/kuberoot/rv64-images'
-    names = ['busybox.tar', 'coredns.tar', 'local-path.tar']
+    # coredns and local-path stay on the medium but are not imported: no
+    # lesson runs them, and unpacked they held 150 MB of the guest's /var
+    # (that is, of its RAM) in every checkpoint.
+    names = ['busybox.tar']
     for extra in a.offline_image:
         if extra.name in names or not extra.name.endswith('.tar'):
             raise SystemExit(f'offline image {extra.name}: name taken or not a .tar')
