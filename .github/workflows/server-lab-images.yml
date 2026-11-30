@@ -34,6 +34,9 @@ jobs:
     steps:
       - run: apk add -q apk-tools busybox-static curl jq tar go git bash
       - uses: actions/checkout@v4
+      # The container runs as root over a workspace the runner owns; Go stamps
+      # the build from git, which refuses such a checkout otherwise.
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: crane
         run: |
           curl -fsSL https://github.com/google/go-containerregistry/releases/download/v0.20.3/go-containerregistry_Linux_x86_64.tar.gz | tar -xz -C /usr/local/bin crane
