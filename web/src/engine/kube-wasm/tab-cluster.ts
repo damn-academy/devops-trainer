@@ -8,6 +8,7 @@ import { splitArgs, type KubectlResult, type Loaded } from './loader';
 import { NODE_NAME, startNodeEngine, type NodeEngine } from './node-engine';
 import { AUDIT_ARGS, AUDIT_LOG, AUDIT_POLICY, AUDIT_POLICY_PATH, auditDecisions, realK8sFacts, RealTimeline, REAL_RESOURCES, type Decision } from '../kube-lite/real-facts';
 import type { K8sFacts } from '../kube-lite/facts';
+import { DNS_MANIFEST, dnsHosts } from '../kube-lite/real-dns';
 import type { K8sSetup } from '../kube-lite/state';
 import type { Obj } from '../kube-lite/util';
 
@@ -63,6 +64,7 @@ class TabCluster {
   private listeners = new Set<(s: ClusterStatus) => void>();
   private decisions: Decision[] = [];
   private timeline = new RealTimeline();
+  private dnsHosts?: string;
   private auditOffset = 0;
   private baseline?: Set<string>;
   private queue: Promise<unknown> = Promise.resolve();
@@ -90,6 +92,7 @@ class TabCluster {
           onError: (text) => console.warn(`[tab cluster] ${text}`),
         });
         this.write(KUBECONFIG, kubeconfigFor());
+        await this.applyDns();
         this.emit({ phase: 'ready' });
       } catch (e) {
         this.emit({ phase: 'failed', error: String(e) });
@@ -150,6 +153,7 @@ class TabCluster {
     const ctx = await this.kubectl(['config', 'current-context']);
     const list = JSON.parse(r.stdout);
     this.timeline.observe(list);
+    await this.syncDns(list.items ?? []);
     return realK8sFacts(list, this.decisions, ctx.stdout.trim() || 'default', this.timeline.events);
   }
 
@@ -178,6 +182,20 @@ class TabCluster {
       });
     }
     return out;
+  }
+
+  /** The cluster DNS (real-dns.ts): a Deployment coredns and the Service kube-dns, as at the cluster's start. */
+  private async applyDns() {
+    const r = await this.admin('apply -f -', DNS_MANIFEST);
+    if (r.code) console.warn(`[tab cluster] dns: ${r.stderr}`);
+    this.dnsHosts = undefined;
+  }
+  /** Writes the cluster's names into coredns-hosts when they changed. */
+  private async syncDns(objects: Obj[]) {
+    const hosts = dnsHosts(objects);
+    if (hosts === this.dnsHosts) return;
+    const r = await this.run(['-n', 'kube-system', 'patch', 'configmap', 'coredns-hosts', '--type=merge', '-p', JSON.stringify({ data: { hosts } })]);
+    if (!r.code) this.dnsHosts = hosts;
   }
 
   /** Raw lists for recording fixtures (tests of real-facts.ts). */
@@ -242,6 +260,7 @@ class TabCluster {
     this.decisions = [];
     this.timeline.reset();
     this.write(KUBECONFIG, kubeconfigFor(setup.namespace, setup.contexts));
+    await this.applyDns();
     if (setup.manifests?.length) {
       const r = await this.admin('apply -f -', setup.manifests.map((m) => m.trim()).join('\n---\n') + '\n');
       if (r.code) throw new Error(`setup manifests: ${r.stderr}`);

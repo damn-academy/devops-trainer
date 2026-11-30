@@ -148,3 +148,15 @@ describe('RealTimeline', () => {
     expect(tl.events).toEqual([]);
   });
 });
+
+describe('dnsHosts', () => {
+  it('names Services by their ClusterIP and the endpoints of headless Services by hostname', async () => {
+    const { dnsHosts } = await import('../src/engine/kube-lite/real-dns');
+    const hosts = dnsHosts([
+      { kind: 'Service', metadata: { name: 'web', namespace: 'shop' }, spec: { clusterIP: '10.96.4.2' } },
+      { kind: 'Service', metadata: { name: 'db', namespace: 'default' }, spec: { clusterIP: 'None' } },
+      { kind: 'EndpointSlice', metadata: { namespace: 'default', labels: { 'kubernetes.io/service-name': 'db' } }, endpoints: [{ hostname: 'db-0', addresses: ['10.244.0.7'], conditions: { ready: true } }, { hostname: 'db-1', addresses: ['10.244.0.8'], conditions: { ready: false } }] },
+    ]);
+    expect(hosts.trim().split('\n')).toEqual(['db-0.db.default.svc.cluster.local 10.244.0.7', 'db.default.svc.cluster.local 10.244.0.7', 'web.shop.svc.cluster.local 10.96.4.2']);
+  });
+});
