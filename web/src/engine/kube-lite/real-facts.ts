@@ -11,7 +11,7 @@ import { summarize } from './cluster';
 
 /** Every kind a k8s-1 check looks at, in one `kubectl get … -A -o json`. */
 export const REAL_RESOURCES = [
-  'nodes', 'namespaces', 'pods', 'deployments.apps', 'replicasets.apps', 'statefulsets.apps', 'daemonsets.apps',
+  'nodes', 'namespaces', 'pods', 'deployments.apps', 'replicasets.apps', 'statefulsets.apps', 'daemonsets.apps', 'controllerrevisions.apps',
   'services', 'endpointslices.discovery.k8s.io', 'configmaps', 'secrets', 'serviceaccounts',
   'roles.rbac.authorization.k8s.io', 'rolebindings.rbac.authorization.k8s.io', 'clusterroles.rbac.authorization.k8s.io', 'clusterrolebindings.rbac.authorization.k8s.io',
   'jobs.batch', 'cronjobs.batch', 'horizontalpodautoscalers.autoscaling', 'persistentvolumeclaims', 'persistentvolumes',
