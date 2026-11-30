@@ -984,15 +984,36 @@ kills the hog about a minute after it starts.
 |---|---|---|---|
 | r19 (kube-node-2743ecf6…) | 408 MB | 12.9 MB | 127 MB |
 | r21 (kube-node-499726ae…) | 584 MB | 71.2 MB | 262 MB |
-| r22 (kube-node-ac401873…) | 378 MB | 0.13 MB | 104 MB |
+| r22 (kube-node-401b696d…) | ~380 MB | 0.13 MB | 108 MB |
 
 From a cold boot the r22 node is Ready 137 s after page load and has
 imported its images at 244 s; the capture is saved at ~310 s. Counted at the web server for one first visit (empty
 browser profile) until node.html's new pod runs: r21 312 MB, the new pod
-Running at 143 s; r22 150 MB (checkpoint 104 MB, kube.wasm 24 MB, the
-medium chunks the node read and the page), the new pod Running at 63 s.
+Running at 143 s; r22 152 MB (checkpoint 108 MB, kube.wasm 24 MB, the
+medium chunks the node read and the page), the new pod Running at 69 s. The
+kernel and initrd that further nodes boot (43 MB) are fetched only when a
+lesson starts a second node.
+
+**Deleting pods.** containerd's CRI plugin handles each task or sandbox exit
+event within 10 s and otherwise retries it with back-off; on the emulated node
+under load, stopping a container takes longer, and deleted pods stayed
+Terminating for minutes ("failed to handle container TaskExit event: context
+deadline exceeded"). r22 runs containerd v2.4.2 rebuilt with a 2-minute limit
+(`node/containerd/`). Deleting six pods at once on a restored node: 16 such
+failures with the stock build, none with the patched one. The kubelet keeps
+two dead containers per container, so `kubectl logs --previous` still finds
+the last run while a crashing container waits out its back-off (the pod
+status names that run as current until the next restart).
 
 **kube.wasm.** `kubectl auth can-i` no longer ends the process (patch 0004).
+
+**The full sweep** (`web/scripts/k8s-sweep.mjs`, ENGINES=real): 139 tasks,
+83 run on the real cluster and pass, 56 marked simulator-only; median 69 s
+per task, 50 under two minutes, the slowest the exam's rollout tasks with
+several replicas (5–12 minutes). Fixes it led to: the kernel and initrd of
+further nodes in the site's node layer, custom resources in the facts,
+uncordoning and powering on nodes when an exercise takes the cluster, nodes
+joined before the exercise's manifests are applied.
 
 End to end (`web/scripts/k8s-real-images-e2e.mjs`, the tab engine, seconds):
 
@@ -1007,7 +1028,7 @@ End to end (`web/scripts/k8s-real-images-e2e.mjs`, the tab engine, seconds):
 | access: the same rollout as ci-deployer | – | 52 |
 | access: rollout back to 1.0 | 162 | 46 |
 | access: status-page Running | 218 | 51 |
-| whole run, 8 tasks | 1420 (7 passed) | 754 (8 passed) |
+| whole run, 8 tasks | 1420 (7 passed) | 754–830 (8 passed) |
 
 The first rollout starts while the lab's own two prod/web pods are still
 coming up and waits for them as well; the later rollouts of the same two
