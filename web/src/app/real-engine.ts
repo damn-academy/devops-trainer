@@ -14,7 +14,7 @@ import type { K8sSetup } from '../engine/kube-lite/state';
 
 export type K8sEngine = 'sim' | 'real';
 /** Measured in headless Chromium (k8s-tab-repl.mjs): an extra worker's boot until Ready, and its share of the tab's memory. */
-const WORKER_BOOT_MIN = 12;
+const WORKER_BOOT_MIN = 7;
 const WORKER_GB = 2.4;
 const PREF = 'pref:k8s-engine';
 let pref: K8sEngine = 'sim';

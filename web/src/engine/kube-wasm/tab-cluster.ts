@@ -67,6 +67,8 @@ class TabCluster {
   private listeners = new Set<(s: ClusterStatus) => void>();
   private decisions: Decision[] = [];
   private timeline = new RealTimeline();
+  /** The last 64 KB the first node printed on its console (diagnostics). */
+  nodeConsole = '';
   private dnsHosts?: string;
   private auditOffset = 0;
   private baseline?: Set<string>;
@@ -93,6 +95,7 @@ class TabCluster {
           beforeStart: (k: Loaded) => k.memfs.writeFile(AUDIT_POLICY_PATH, AUDIT_POLICY),
           onMark: (_n, _ms, marks) => this.emit({ marks: { ...marks }, nodeUp: 'fresh heartbeat' in marks }),
           onError: (text) => console.warn(`[tab cluster] ${text}`),
+          onConsole: (text) => { this.nodeConsole = (this.nodeConsole + text).slice(-65536); },
         });
         this.write(KUBECONFIG, kubeconfigFor());
         await this.applyDns();

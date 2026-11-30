@@ -39,12 +39,18 @@ const termText = (page) => page.evaluate((sel) => document.querySelector(`${sel}
 /** The simulator's worker-N as the real cluster names it (kube-lite/real-facts.ts, realNodeName). */
 const realNames = (line) => line.replace(/\bworker-(\d+)\b/g, (_, n) => `kuberoot-${Number(n).toString(16).padStart(6, '0')}`);
 let currentEngine = 'sim';
-async function type(page, line, timeout = 600_000) {
+async function type(page, line, timeout = Number(process.env.PROMPT_S ?? 600) * 1000) {
   // A hard cap: whatever hangs (the page, a click), the sweep goes on and says so.
   let timer;
   const cap = new Promise((r) => { timer = setTimeout(() => r('hung'), timeout + 180_000); });
   const r = await Promise.race([typeOnce(page, line, timeout), cap]);
   clearTimeout(timer);
+  // A command that never gives the prompt back (see the deletion note in the report) is interrupted, so the next lines reach the shell.
+  if (r === 'no-prompt') {
+    log({ noPrompt: line.slice(0, 120) });
+    await page.keyboard.press('Control+C').catch(() => undefined);
+    await page.waitForTimeout(2000);
+  }
   if (r === 'hung') {
     log({ hung: line.slice(0, 120) });
     await page.keyboard.press('Control+C').catch(() => undefined);
@@ -59,10 +65,11 @@ async function typeOnce(page, line, timeout) {
   await page.keyboard.press('Enter');
   await page.waitForTimeout(300);
   // The prompt comes back when the command and the check after it are done.
-  await page.waitForFunction((sel) => {
+  const prompt = await page.waitForFunction((sel) => {
     const rows = document.querySelector(`${sel} .xterm-rows`)?.textContent ?? '';
     return /\$\s*$/.test(rows.trimEnd() + ' ');
-  }, HOST, { timeout }).catch(() => undefined);
+  }, HOST, { timeout }).then(() => true, () => false);
+  if (!prompt) return 'no-prompt';
   // The check runs after the prompt; give it a moment (the real one reads the cluster).
   await page.waitForFunction((sel) => !document.querySelector(`${sel} .lab`)?.hasAttribute('data-checking'), HOST, { timeout: 120_000 }).catch(() => undefined);
   await page.waitForTimeout(800);
