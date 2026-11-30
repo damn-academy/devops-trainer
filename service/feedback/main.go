@@ -141,7 +141,11 @@ type server struct {
 	followLimit           limiter
 	transferLimit         limiter
 	csrf                  string
+	sqlite                bool
 }
+
+// version is set at build time (-ldflags "-X main.version=1.2.3").
+var version = "dev"
 
 func openDB(dsn string) (*sql.DB, error) {
 	driver := "sqlite"
@@ -159,16 +163,11 @@ func openDB(dsn string) (*sql.DB, error) {
 			return nil, e
 		}
 	}
-	_, e = db.Exec(`CREATE TABLE IF NOT EXISTS feedback (id TEXT PRIMARY KEY, payload TEXT NOT NULL, block TEXT NOT NULL, lesson TEXT NOT NULL, category TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', tags TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', dedup TEXT NOT NULL, received TEXT NOT NULL); CREATE INDEX IF NOT EXISTS feedback_place ON feedback(block,lesson,status); CREATE INDEX IF NOT EXISTS feedback_dedup ON feedback(dedup);`)
-	if e != nil {
-		db.Close()
-		return nil, e
+	path := ""
+	if driver == "sqlite" {
+		path = strings.TrimPrefix(strings.SplitN(dsn, "?", 2)[0], "file:")
 	}
-	if e = threadSchema(db); e != nil {
-		db.Close()
-		return nil, e
-	}
-	if e = transferSchema(db); e != nil {
+	if e = migrate(db, path); e != nil {
 		db.Close()
 		return nil, e
 	}
@@ -266,6 +265,8 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("/api/feedback/", s.follow)
 	mux.HandleFunc("/api/feedback/transfer", s.transfer)
 	mux.HandleFunc("/api/feedback/transfer/", s.transfer)
+	mux.HandleFunc("/admin/backup", s.backup)
+	mux.HandleFunc("/admin/schema", s.schema)
 	mux.HandleFunc("/admin", s.admin)
 	mux.HandleFunc("/admin/", s.admin)
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -483,7 +484,25 @@ func envLimit(key string, fallback int) int {
 }
 
 func main() {
-	db, e := openDB(env("DATABASE_URL", "feedback.sqlite"))
+	if len(os.Args) > 1 {
+		var e error
+		switch os.Args[1] {
+		case "backup":
+			e = backupCmd(os.Args[2:])
+		case "restore":
+			e = restoreCmd(os.Args[2:])
+		case "version", "--version":
+			fmt.Printf("feedback %s (schema %d)\n", version, schemaVersion())
+		default:
+			e = fmt.Errorf("usage: feedback [backup|restore|version]")
+		}
+		if e != nil {
+			log.Fatal(e)
+		}
+		return
+	}
+	dsn := env("DATABASE_URL", "feedback.sqlite")
+	db, e := openDB(dsn)
 	if e != nil {
 		log.Fatal(e)
 	}
@@ -493,7 +512,7 @@ func main() {
 		log.Fatal("set ADMIN_TOKEN or ADMIN_USER and ADMIN_PASSWORD")
 	}
 	csrfHash := sha256.Sum256([]byte(token + "\x00" + password + "\x00csrf"))
-	s := &server{limit: limiter{max: envLimit("REPORT_LIMIT_PER_HOUR", 20)}, followLimit: limiter{max: envLimit("FOLLOW_LIMIT_PER_HOUR", 240)}, transferLimit: limiter{max: envLimit("TRANSFER_LIMIT_PER_HOUR", 30)}, db: db, origins: map[string]bool{}, token: token, user: user, password: password, csrf: hex.EncodeToString(csrfHash[:])}
+	s := &server{limit: limiter{max: envLimit("REPORT_LIMIT_PER_HOUR", 20)}, followLimit: limiter{max: envLimit("FOLLOW_LIMIT_PER_HOUR", 240)}, transferLimit: limiter{max: envLimit("TRANSFER_LIMIT_PER_HOUR", 30)}, db: db, origins: map[string]bool{}, sqlite: !strings.HasPrefix(dsn, "postgres"), token: token, user: user, password: password, csrf: hex.EncodeToString(csrfHash[:])}
 	for _, o := range strings.Split(os.Getenv("ALLOWED_ORIGINS"), ",") {
 		if o = strings.TrimSpace(o); o != "" {
 			s.origins[o] = true

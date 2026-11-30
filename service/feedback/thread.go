@@ -35,14 +35,6 @@ func randomToken() string {
 	return hex.EncodeToString(b)
 }
 func tokenHash(t string) string { b := sha256.Sum256([]byte(t)); return hex.EncodeToString(b[:]) }
-func threadSchema(db *sql.DB) error {
-	_, e := db.Exec(`CREATE TABLE IF NOT EXISTS feedback_votes(place TEXT PRIMARY KEY,total INTEGER NOT NULL);
- CREATE TABLE IF NOT EXISTS threads (id TEXT PRIMARY KEY, secret TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'report', parent TEXT NOT NULL DEFAULT '', fixed_build TEXT NOT NULL DEFAULT '', fixed_at TEXT NOT NULL DEFAULT '');
- CREATE TABLE IF NOT EXISTS replies (id TEXT PRIMARY KEY, thread TEXT NOT NULL, owner TEXT NOT NULL, author TEXT NOT NULL, message TEXT NOT NULL, time TEXT NOT NULL);
- CREATE INDEX IF NOT EXISTS replies_thread ON replies(thread);
- INSERT INTO threads(id,secret) SELECT id,'' FROM feedback WHERE 1=1 ON CONFLICT(id) DO NOTHING;`)
-	return e
-}
 func rootThread(q interface{ QueryRow(string, ...any) *sql.Row }, id string) (string, error) {
 	seen := map[string]bool{}
 	for !seen[id] {
