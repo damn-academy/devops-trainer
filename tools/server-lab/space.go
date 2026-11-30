@@ -126,8 +126,8 @@ func (s *Server) validate(r *SpaceRequest) error {
 	case "kubernetes":
 		if c := r.Spec.Cluster; c != nil {
 			switch {
-			case c.Flavour == "kuberoot" && c.Nodes > 1:
-				return fmt.Errorf("the lab gives a kuberoot cluster of one node")
+			case c.Flavour == "kuberoot" && c.Nodes > krMaxNodes:
+				return fmt.Errorf("the lab gives a kuberoot cluster of at most %d nodes", krMaxNodes)
 			case c.Flavour == "kuberoot" && !s.cfg.Kuberoot:
 				return fmt.Errorf("this lab has no kuberoot cluster")
 			case c.Flavour == "kubeadm" && (c.Nodes < 1 || c.Nodes > 4):
@@ -383,7 +383,7 @@ func (s *Server) spaceObjects(ns string, r SpaceRequest, token string) []object 
 		if !hasMachine(r.Spec, learnerVM) {
 			objs = append(objs, object{base + "/pods", s.linuxPod(learnerVM, false)}, service(learnerVM))
 		}
-		objs = append(objs, s.krObjects(ns)...)
+		objs = append(objs, s.krObjects(ns, krNodes(c))...)
 	}
 	return append(objs, object{base + "/resourcequotas", map[string]any{
 		"apiVersion": "v1", "kind": "ResourceQuota",
@@ -572,7 +572,7 @@ func (s *Server) status(ctx context.Context, id string) (*Space, error) {
 		}
 	}
 	if sp.Ready && spec.Cluster != nil && spec.Cluster.Flavour == "kuberoot" {
-		if err := s.linkKubeconfig(ctx, id, ips[kuberootVM]); err != nil {
+		if err := s.linkKubeconfig(ctx, id, ips, krNodes(spec.Cluster)); err != nil {
 			sp.Ready = false
 			for i := range sp.Machines {
 				if sp.Machines[i].Name == learnerVM {
@@ -608,13 +608,15 @@ func (s *Server) buildNetworks(ctx context.Context, id string, spec *LabSpec, ip
 	return s.kube.Do(ctx, http.MethodPatch, "/api/v1/namespaces/"+id, map[string]any{"metadata": map[string]any{"annotations": map[string]string{annNetwork: "done"}}}, nil)
 }
 
-// linkKubeconfig installs the kuberoot node when it is new (krnode.go) and
-// copies its admin kubeconfig into the learner machine once, pointed at the
-// kr-1 Service; the API server's certificate names "kubernetes".
-func (s *Server) linkKubeconfig(ctx context.Context, id, nodeIP string) error {
+// linkKubeconfig installs the kuberoot nodes when they are new (krnode.go),
+// joins the further ones to kr-1's cluster, and copies kr-1's admin
+// kubeconfig into the learner machine once, pointed at the kr-1 Service;
+// the API server's certificate names "kubernetes".
+func (s *Server) linkKubeconfig(ctx context.Context, id string, ips map[string]string, nodes int) error {
 	if _, _, code, err := s.kube.Run(ctx, id, learnerVM, container, []string{"test", "-s", "/root/.kube/config"}, nil); err == nil && code == 0 {
 		return nil
 	}
+	nodeIP := ips[kuberootVM]
 	if nodeIP == "" {
 		return fmt.Errorf("the kuberoot node has no address yet")
 	}
@@ -625,10 +627,33 @@ func (s *Server) linkKubeconfig(ctx context.Context, id, nodeIP string) error {
 	if cfg == "" {
 		return fmt.Errorf("the kuberoot node is installing")
 	}
-	if !s.cfg.Internet {
-		if err := s.offlineCharts(ctx, id); err != nil {
+	if nodes > 1 {
+		cp, err := s.krClient(ctx, id, nodeIP)
+		if err != nil {
 			return err
 		}
+		for n := 2; n <= nodes; n++ {
+			ip := ips[krVM(n)]
+			if ip == "" {
+				return fmt.Errorf("%s has no address yet", krVM(n))
+			}
+			c, err := s.krClient(ctx, id, ip)
+			if err != nil {
+				return err
+			}
+			joined, err := krJoin(ctx, cp, c, n)
+			if err != nil {
+				return err
+			}
+			if !joined {
+				return fmt.Errorf("%s is joining the cluster", krVM(n))
+			}
+		}
+	}
+	// The course's own repository (charts.example.test) is served in every
+	// space; with no internet, the copies of the public ones too.
+	if err := s.offlineCharts(ctx, id, !s.cfg.Internet); err != nil {
+		return err
 	}
 	cfg = regexp.MustCompile(`(?m)^\s*tls-server-name:.*\n`).ReplaceAllString(cfg, "")
 	cfg = regexp.MustCompile(`(?m)^(\s*)server: https://\S+`).ReplaceAllString(cfg, "${1}server: https://"+kuberootVM+":6443\n${1}tls-server-name: kubernetes")

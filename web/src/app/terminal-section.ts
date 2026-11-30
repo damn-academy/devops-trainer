@@ -20,8 +20,10 @@ import { mountTerminal, type TerminalHandle } from '../engine/terminal/widget';
 import { prose } from './common';
 import { externalButton } from '../engine/ai/external-panel';
 import { askBox } from './mentor';
-import { attachReal, ENGINE_L, enginePref, loadEnginePref, offersReal, onEnginePref, realCapability, realFacts, needsReach, setEnginePref, taskOnReal, type K8sEngine } from './real-engine';
-import type { ClusterStatus, TabCluster } from '../engine/kube-wasm/tab-cluster';
+import { attachReal, ENGINE_L, enginePref, isReal, loadEnginePref, offersReal, onEnginePref, realCapability, realFacts, needsReach, setEnginePref, taskOnReal, type K8sEngine, type RealCluster } from './real-engine';
+import type { ClusterStatus } from '../engine/kube-wasm/tab-cluster';
+import type { ServerClusterStatus } from '../engine/serverlab/cluster';
+import { serverLabConfig } from '../engine/serverlab/client';
 import type { K8sSetup } from '../engine/kube-lite/state';
 import { withRealNodeNames } from '../engine/kube-lite/real-facts';
 
@@ -64,6 +66,9 @@ const TL = {
   chips: bi('Команда', 'Command'),
 };
 
+/** The sign-in box of the terminal that last asked for the cluster on the company's server. */
+let serverSignInHost: HTMLElement | undefined;
+
 export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
   let machine: SimMachine | null = null;
   let term: TerminalHandle | null = null;
@@ -77,14 +82,20 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
   const sourceKey = typeof o.setup.ext?.goalSource === 'string' ? o.setup.ext.goalSource : undefined;
   let unregisterSource: (() => void) | undefined;
   let unsubscribeSource: (() => void) | undefined;
-  // The Kubernetes engine of this terminal: the simulator or the real cluster in the tab (real-engine.ts).
+  // The Kubernetes engine of this terminal: the simulator, the real cluster
+  // in the tab, or the real cluster on the company's server (real-engine.ts).
   const realOffered = realCapability().ok && (!!o.freeReal || (!o.quietGoals && !sourceKey && offersReal(o.tasks, o.setup.ext?.k8s)));
-  let engine: K8sEngine = o.freeReal ? 'real' : realOffered ? enginePref() : 'sim';
-  let cluster: TabCluster | undefined;
+  // The server's engine is known once the site's server-lab.json is read.
+  const serverWanted = !o.freeReal && !o.quietGoals && !sourceKey && offersReal(o.tasks, o.setup.ext?.k8s, 'server');
+  let serverOffered = false;
+  const offered = (e: K8sEngine) => e === 'sim' || (e === 'real' && (realOffered || !!o.freeReal)) || (e === 'server' && serverOffered);
+  let engine: K8sEngine = o.freeReal ? 'real' : offered(enginePref()) ? enginePref() : 'sim';
+  let cluster: RealCluster | undefined;
+  let clusterEngine: K8sEngine | undefined;
   let unsubscribeCluster: (() => void) | undefined;
   let acquiring = false;
   let generation = 0;
-  const onReal = () => engine === 'real';
+  const onReal = () => isReal(engine);
   // On the real cluster the simulator's worker-N are kuberoot-00000N (real-facts.ts).
   const promptOf = (task: Task): Bi => (onReal() ? { ru: withRealNodeNames(task.prompt.ru), en: withRealNodeNames(task.prompt.en) } : task.prompt);
   const probeReach = needsReach(o.tasks);
@@ -103,17 +114,21 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
   const goalsMini = h('details.lab-goals-mini', { open: o.tasks.length === 1 }, goalsMiniTitle, goalsMiniList);
   const simBtn = h('button.lab-engine-btn', { type: 'button', 'aria-pressed': 'true' }, t(ENGINE_L.sim));
   const realBtn = h('button.lab-engine-btn', { type: 'button', 'aria-pressed': 'false' }, t(ENGINE_L.real));
+  const serverBtn = h('button.lab-engine-btn', { type: 'button', 'aria-pressed': 'false' }, t(ENGINE_L.server));
   const nodeLine = h('p.small.muted.lab-node', { 'aria-live': 'polite', hidden: true });
+  const engineSlot = h('span.lab-engine-slot');
   function engineBar(): HTMLElement {
     if (o.freeReal) return h('span.lab-env', {}, icon('term'), t(ENGINE_L.real));
-    if (!realOffered) return h('span.lab-env', {}, icon('term'), t(TL.sim));
-    simBtn.addEventListener('click', () => setEnginePref('sim'));
-    realBtn.addEventListener('click', () => setEnginePref('real'));
-    return h('div.lab-engine', { role: 'group', 'aria-label': t(ENGINE_L.choose) }, icon('term'), simBtn, realBtn);
+    if (!realOffered && !serverOffered) return h('span.lab-env', {}, icon('term'), t(TL.sim));
+    return h('div.lab-engine', { role: 'group', 'aria-label': t(ENGINE_L.choose) }, icon('term'), simBtn, realOffered ? realBtn : null, serverOffered ? serverBtn : null);
   }
+  simBtn.addEventListener('click', () => setEnginePref('sim'));
+  realBtn.addEventListener('click', () => setEnginePref('real'));
+  serverBtn.addEventListener('click', () => setEnginePref('server'));
   const showEngine = () => {
-    simBtn.setAttribute('aria-pressed', String(!onReal()));
-    realBtn.setAttribute('aria-pressed', String(onReal()));
+    simBtn.setAttribute('aria-pressed', String(engine === 'sim'));
+    realBtn.setAttribute('aria-pressed', String(engine === 'real'));
+    serverBtn.setAttribute('aria-pressed', String(engine === 'server'));
     el.dataset.engine = engine;
     nodeLine.hidden = !onReal();
   };
@@ -123,8 +138,9 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     h('div.lab-left', {}, o.intro ? prose(o.intro) : null, o.guide === false ? null : prose(sourceKey ? bi('Выполняйте цели в связанном терминале этого урока. Проверка получает состояние той машины после каждой команды и отмечает выполненные цели.', 'Complete the goals in the linked terminal in this lesson. Its machine state is checked after each command, and completed goals are marked.') : o.exam
       ? bi('Выполняйте цели в терминале этой задачи: наберите команду и нажмите Enter. После каждой команды тренажёр проверяет состояние машины и отмечает выполненные цели.', 'Complete the goals in this task’s terminal: type a command and press Enter. After every command the trainer checks the machine state and marks completed goals.')
       : bi('Выполняйте цели в терминале этого упражнения. Наберите команду и нажмите Enter. После каждой команды тренажёр проверяет состояние машины и отмечает выполненные цели. Когда все цели выполнены, появится «Все цели выполнены».', 'Complete the goals in this exercise’s terminal. Type a command and press Enter. After every command the trainer checks the machine state and marks completed goals. When all goals pass, “All goals are done” appears.'), 'task-guide'), o.tasks.length ? h('h4.lab-h', {}, t(UI.goals)) : null, o.tasks.length ? progress : null, goals, status),
-    h('div.lab-right', {}, h('div.lab-bar', {}, engineBar(), expandBtn, resetBtn), goalsMini, nodeLine, termBox),
+    h('div.lab-right', {}, h('div.lab-bar', {}, engineSlot, expandBtn, resetBtn), goalsMini, nodeLine, termBox),
   );
+  engineSlot.append(engineBar());
   clear(root);
   root.append(el);
 
@@ -185,7 +201,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
         continue;
       }
       if (onReal()) {
-        const r = taskOnReal(task);
+        const r = taskOnReal(task, engine);
         if (!r.runs) body.append(h('p.goal-engine.small', { 'data-real': 'sim-only' }, h('strong', {}, t(ENGINE_L.simOnly)), '. ', t(r.why!)));
         else if (r.missing) body.append(h('p.goal-engine.small', { 'data-real': 'images' }, h('strong', {}, t(ENGINE_L.needsImages)), '. ', t(bi(`Заданию нужны образы ${r.missing.join(', ')}, а узлу этой вкладки их взять негде: в его наборе образов их нет. Поды останутся в ImagePullBackOff, поэтому задание лучше выполнить в симуляторе.`, `The task needs ${r.missing.join(', ')}, and the node of this tab has nowhere to get them: they are not in its image set. Its pods would stay in ImagePullBackOff, so do the task in the simulator.`))));
       }
@@ -274,7 +290,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     const failures: { task: Task; say: string }[] = [];
     for (const task of o.tasks) {
       if (passed.has(task.id)) continue;
-      if (onReal() && !taskOnReal(task).runs) continue;
+      if (onReal() && !taskOnReal(task, engine).runs) continue;
       const r = evaluateCheck(task.check, facts, initial);
       if (r.pass) {
         passed.add(task.id);
@@ -333,7 +349,8 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     void check();
   };
 
-  // ── the real cluster in the tab ──
+  // ── the real cluster: in the tab or on the company's server ──
+  const onServer = () => engine === 'server';
   const panel = (...children: (Node | string | null)[]) => {
     clear(termBox);
     termBox.append(h('div.lab-real-panel', {}, ...children));
@@ -351,9 +368,11 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     acquiring = true;
     const gen = ++generation;
     teardown();
-    panel(h('p.muted.small', {}, t(cluster.status.phase === 'ready' ? ENGINE_L.preparing : ENGINE_L.starting)));
+    // On the server the lab may first ask the learner to sign in, below the message.
+    panel(h('p.muted.small', {}, t(cluster.status.phase === 'ready' ? ENGINE_L.preparing : onServer() ? ENGINE_L.serverStarting : ENGINE_L.starting)), onServer() ? signIn : null);
+    if (onServer()) serverSignInHost = signIn;
     try {
-      await cluster.acquire(o.key, (o.setup.ext?.k8s ?? {}) as K8sSetup);
+      await cluster.acquire(o.key, (o.setup.ext?.k8s ?? {}) as K8sSetup, o.setup.files, o.setup.user);
       if (gen !== generation || disposed || !onReal()) return;
       const fresh = await createSimMachine(o.setup);
       attachReal(fresh, cluster);
@@ -362,17 +381,22 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
       if (gen !== generation || disposed || !onReal()) { fresh.dispose(); return; }
       await mountTerm(fresh, true);
     } catch (e) {
-      panel(h('p.lab-fail', {}, t(ENGINE_L.failed), ' ', String(e)), backBtn());
+      panel(h('p.lab-fail', {}, t(onServer() ? ENGINE_L.serverFailed : ENGINE_L.failed), ' ', String(e)), backBtn());
     } finally {
       acquiring = false;
     }
   };
-  const onClusterStatus = (s: ClusterStatus) => {
-    nodeLine.textContent = s.phase === 'ready' ? `${t(s.nodeUp ? ENGINE_L.nodeUp : ENGINE_L.nodeWait)}. ${marksText(s.marks)}` : marksText(s.marks);
+  // Where the server lab asks the learner to sign in, when it has to.
+  const signIn = h('div.lab-signin');
+  const onClusterStatus = (s: ClusterStatus | ServerClusterStatus) => {
+    const progress = 'progress' in s && s.progress ? s.progress : marksText(s.marks);
+    nodeLine.textContent = s.phase === 'ready' ? `${t(s.nodeUp ? ENGINE_L.nodeUp : ENGINE_L.nodeWait)}. ${marksText(s.marks)}` : progress;
     if (!onReal() || acquiring) return;
-    if (s.phase === 'starting') panel(h('p.muted.small', {}, t(ENGINE_L.starting), ' ', marksText(s.marks)));
-    else if (s.phase === 'failed') panel(h('p.lab-fail', {}, t(ENGINE_L.failed), ' ', s.error ?? ''), backBtn());
-    else if (s.phase === 'idle') {
+    if (s.phase === 'starting') panel(h('p.muted.small', {}, t(onServer() ? ENGINE_L.serverStarting : ENGINE_L.starting), ' ', progress), onServer() ? signIn : null);
+    else if (s.phase === 'failed') panel(h('p.lab-fail', {}, t(onServer() ? ENGINE_L.serverFailed : ENGINE_L.failed), ' ', s.error ?? ''), onServer() ? h('div.kx-row', {}, h('button.btn.primary.small', { type: 'button', onclick: () => void cluster?.start().catch(() => undefined) }, t(ENGINE_L.serverStart)), backBtn()) : backBtn());
+    else if (s.phase === 'idle' && onServer()) {
+      panel(prose(ENGINE_L.serverCost), h('div.kx-row', {}, h('button.btn.primary.small', { type: 'button', onclick: () => void take() }, t(ENGINE_L.serverStart)), backBtn()));
+    } else if (s.phase === 'idle') {
       const cap = realCapability();
       const workers = ((o.setup.ext?.k8s ?? {}) as K8sSetup).workers ?? 1;
       panel(prose(ENGINE_L.cost), workers > 1 ? prose(ENGINE_L.workers(workers)) : null, cap.warn ? prose(cap.warn) : null, h('div.kx-row', {}, h('button.btn.primary.small', { type: 'button', onclick: () => void take() }, t(ENGINE_L.start)), backBtn()));
@@ -382,8 +406,16 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     } else if (!machine) void take();
   };
   const startReal = async () => {
-    if (!cluster) {
-      cluster = (await import('../engine/kube-wasm/tab-cluster')).tabCluster();
+    if (!cluster || clusterEngine !== engine) {
+      unsubscribeCluster?.();
+      clusterEngine = engine;
+      if (engine === 'server') {
+        const [{ serverCluster }, { signInServerLab }] = await Promise.all([import('../engine/serverlab/cluster'), import('../engine/serverlab/signin')]);
+        // The page's one server cluster signs in where the terminal that started it shows its panel.
+        // An exercise that needs several worker nodes gets a cluster of that many.
+        cluster = serverCluster(() => signInServerLab(serverSignInHost ?? signIn), Math.max(1, ((o.setup.ext?.k8s ?? {}) as K8sSetup).workers ?? 1));
+        serverSignInHost = signIn;
+      } else cluster = (await import('../engine/kube-wasm/tab-cluster')).tabCluster();
       unsubscribeCluster = cluster.subscribe(onClusterStatus);
     } else onClusterStatus(cluster.status);
   };
@@ -435,8 +467,21 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
   });
 
   if (sourceKey && o.lessonId) unsubscribeSource = lessonGoalSources.subscribe(o.lessonId, sourceKey, () => { void check(); });
-  const unsubscribeEngine = realOffered && !o.freeReal ? onEnginePref((e) => { if (e !== engine) { engine = e; void start(); } }) : undefined;
-  if (realOffered && !o.freeReal) void loadEnginePref().then((e) => { if (e !== engine) { engine = e; void start(); } });
+  const follow = (e: K8sEngine) => {
+    const next = offered(e) ? e : 'sim';
+    if (next !== engine) { engine = next; void start(); }
+  };
+  const unsubscribeEngine = (realOffered || serverWanted) && !o.freeReal ? onEnginePref(follow) : undefined;
+  if (realOffered && !o.freeReal) void loadEnginePref().then(follow);
+  if (serverWanted) {
+    void serverLabConfig().then(async (cfg) => {
+      if (!cfg || disposed) return;
+      serverOffered = true;
+      engineSlot.replaceChildren(engineBar());
+      showEngine();
+      follow(await loadEnginePref());
+    });
+  }
   renderGoals();
   void start();
 

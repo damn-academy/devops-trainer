@@ -166,7 +166,7 @@ export const netpolLesson: Lesson = {
       tasks: [
         {
           id: 'deny',
-          real: { simOnly: NETPOL_SIM_ONLY },
+          real: { simOnly: NETPOL_SIM_ONLY, onServer: true },
           prompt: bi('Закройте namespace `pay` политикой default-deny для входящего трафика: после неё до `pay` не должен дойти ни один клиент.', 'Close namespace `pay` with a default-deny policy for incoming traffic: after it neither client may reach `pay`.'),
           check: {
             when: (f) => hasDenyIngress(f, 'pay') && reach(f, 'shop/client', 'pay.pay') !== 200 && reach(f, 'dev/client', 'pay.pay') !== 200,
@@ -179,7 +179,7 @@ export const netpolLesson: Lesson = {
         },
         {
           id: 'frontend',
-          real: { simOnly: NETPOL_SIM_ONLY },
+          real: { simOnly: NETPOL_SIM_ONLY, onServer: true },
           prompt: bi('Не удаляя default-deny, пропустите к `pay` на порт 80 только поды с role=frontend из namespace `shop`. Клиенты из `dev` и из самого `pay` с той же меткой должны остаться снаружи. Задача решена, когда `curl` из `shop` получает ответ, а из двух других клиентов ждёт до тайм-аута.', 'Without deleting the default-deny, let into `pay` on port 80 only role=frontend pods from namespace `shop`. The clients from `dev` and from `pay` itself with the same label must stay outside. The task is done when `curl` from `shop` gets an answer and from the other two clients waits until it times out.'),
           check: {
             when: (f) => hasDenyIngress(f, 'pay') && hasAndPeer(f, 'pay') && reach(f, 'shop/client', 'pay.pay') === 200 && reach(f, 'dev/client', 'pay.pay') !== 200 && reach(f, 'pay/client', 'pay.pay') !== 200,
@@ -200,7 +200,7 @@ export const netpolLesson: Lesson = {
         },
         {
           id: 'egress',
-          real: { simOnly: NETPOL_SIM_ONLY },
+          real: { simOnly: NETPOL_SIM_ONLY, onServer: true },
           prompt: bi('Теперь ограничьте исходящий трафик так, чтобы поды namespace `shop` могли обращаться только к `pay` на порт 80. Клиент из `shop` по-прежнему получает ответ `pay` по имени, а до `web` в namespace `dev` не доходит.', 'Now egress: the pods of namespace `shop` may go only to `pay` on port 80. The client in `shop` still gets an answer from `pay` by name, and cannot reach `web` in namespace `dev`.'),
           check: {
             when: (f) => reach(f, 'shop/client', 'pay.pay') === 200 && reach(f, 'shop/client', 'web.dev') !== 200 && pols(f, 'shop').some((p) => types(p).includes('Egress')),

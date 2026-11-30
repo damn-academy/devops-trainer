@@ -255,6 +255,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /api/v1/spaces/{id}/exec", s.authed(s.owned(s.exec)))
 	mux.HandleFunc("GET /api/v1/spaces/{id}/terminal", s.authed(s.owned(s.terminal)))
 	mux.HandleFunc("GET /api/v1/spaces/{id}/console", s.authed(s.owned(s.console)))
+	mux.HandleFunc("POST /api/v1/spaces/{id}/power", s.authed(s.owned(s.power)))
 	return s.cors(mux)
 }
 
@@ -457,6 +458,41 @@ func (s *Server) exec(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"out": out, "err": errOut, "exit": code})
+}
+
+// PowerRequest switches a node of a space's kuberoot cluster off or on.
+type PowerRequest struct {
+	Machine string `json:"machine"`
+	On      bool   `json:"on"`
+}
+
+// power pauses or resumes a further kuberoot node's VM (kr-2, kr-3…), as the
+// trainer's `cluster power off|on worker-N` does in the browser: the node
+// stops answering, its Lease runs out, and the control plane reacts as to a
+// machine switched off. The control plane kr-1 stays on.
+func (s *Server) power(w http.ResponseWriter, r *http.Request) {
+	var req PowerRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, err)
+		return
+	}
+	if !krMachine.MatchString(req.Machine) || req.Machine == kuberootVM {
+		writeErr(w, http.StatusBadRequest, fmt.Errorf("%q: only the cluster's further nodes (kr-2, kr-3…) can be switched off", req.Machine))
+		return
+	}
+	verb := "unpause"
+	if !req.On {
+		verb = "pause"
+	}
+	path := "/apis/subresources.kubevirt.io/v1/namespaces/" + url.PathEscape(r.PathValue("id")) + "/virtualmachineinstances/" + url.PathEscape(req.Machine) + "/" + verb
+	if err := s.kube.Do(r.Context(), http.MethodPut, path, map[string]any{}, nil); err != nil {
+		// Pausing a paused VM (or resuming a running one) is already done.
+		if !strings.Contains(err.Error(), "already") && !strings.Contains(err.Error(), "not paused") {
+			writeErr(w, http.StatusBadGateway, err)
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"machine": req.Machine, "on": req.On})
 }
 
 // agentFor is the agent that serves a machine of a space — a registered

@@ -149,6 +149,11 @@ export class ServerLab {
     return this.call(`/api/v1/spaces/${encodeURIComponent(id)}/exec`, { method: 'POST', body: JSON.stringify({ machine, cmd, stdin, timeout }) });
   }
 
+  /** Switches a further node of the space's kuberoot cluster (kr-2, kr-3…) off or on. */
+  power(id: string, machine: string, on: boolean): Promise<{ machine: string; on: boolean }> {
+    return this.call(`/api/v1/spaces/${encodeURIComponent(id)}/power`, { method: 'POST', body: JSON.stringify({ machine, on }) });
+  }
+
   /** A machine's serial console as the gateway has read it (installer machines). */
   console(id: string, machine: string): Promise<{ text: string }> {
     return this.call(`/api/v1/spaces/${encodeURIComponent(id)}/console?machine=${encodeURIComponent(machine)}`);

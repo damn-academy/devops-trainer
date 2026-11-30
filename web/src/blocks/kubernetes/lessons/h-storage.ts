@@ -193,7 +193,7 @@ export const storageLesson: Lesson = {
       tasks: [
         {
           id: 'sc',
-          real: { simOnly: STORAGE_SIM_ONLY },
+          real: { simOnly: STORAGE_SIM_ONLY, onServer: true },
           prompt: bi('Выясните, какая StorageClass в кластере выбрана по умолчанию и какая программа создаёт её тома.', 'Find out which StorageClass is the default in the cluster and which program creates its volumes.'),
           check: { stdout: /csi-hostpath-sc \(default\)\s+hostpath\.csi\.k8s\.io/ },
           chips: 'kubectl get storageclass',
@@ -202,7 +202,7 @@ export const storageLesson: Lesson = {
         },
         {
           id: 'survive',
-          real: { simOnly: STORAGE_SIM_ONLY },
+          real: { simOnly: STORAGE_SIM_ONLY, onServer: true },
           prompt: bi('Удалите под базы данных и убедитесь, что новый под подключил ту же заявку `data` с тем же томом.', 'Delete the database pod and make sure the new pod mounted the same claim `data` with the same volume.'),
           check: {
             when: (f, start) => {
@@ -222,7 +222,7 @@ export const storageLesson: Lesson = {
         },
         {
           id: 'pending',
-          real: { simOnly: STORAGE_SIM_ONLY },
+          real: { simOnly: STORAGE_SIM_ONLY, onServer: true },
           prompt: bi('Найдите, почему не запускается под отчётов, и почините приложение так, чтобы заработало, не удаляя Deployment `reports`.', 'Find out why the reports pod does not start and repair the application so it works, without deleting Deployment `reports`.'),
           check: {
             when: (f, start) => claim(f, 'reports')?.status?.phase === 'Bound' && podsOf(f, 'reports').some((p) => p.ready) && !!deployUid(f, 'reports') && deployUid(f, 'reports') === deployUid(start, 'reports'),
@@ -263,7 +263,7 @@ export const storageLesson: Lesson = {
       tasks: [
         {
           id: 'why',
-          real: { simOnly: STORAGE_SIM_ONLY },
+          real: { simOnly: STORAGE_SIM_ONLY, onServer: true },
           prompt: bi('Найдите в событиях заявки `notes`, почему она не получает том.', 'Find in the events of claim `notes` why it gets no volume.'),
           check: { stdout: /no persistent volumes available for this claim and no storage class is set/ },
           chips: 'kubectl describe pvc notes',
@@ -276,7 +276,7 @@ export const storageLesson: Lesson = {
         },
         {
           id: 'fix',
-          real: { simOnly: STORAGE_SIM_ONLY },
+          real: { simOnly: STORAGE_SIM_ONLY, onServer: true },
           prompt: bi(
             'Сделайте так, чтобы заявка `notes` получила том, не пересоздавая её, а будущие заявки без класса тоже получали тома от этого драйвера.',
             'Make claim `notes` get a volume without recreating it, and make future claims without a class get volumes from this driver too.',
@@ -332,7 +332,7 @@ export const storageLesson: Lesson = {
       tasks: [
         {
           id: 'create',
-          real: { simOnly: STORAGE_SIM_ONLY },
+          real: { simOnly: STORAGE_SIM_ONLY, onServer: true },
           prompt: bi('Создайте сервис и StatefulSet из файла `web.yaml` и дождитесь, пока все три реплики будут готовы, а у каждой появится своя заявка в состоянии Bound.', 'Create the Service and the StatefulSet from `web.yaml` and wait until all three replicas are ready and each has its own claim in state Bound.'),
           check: {
             when: (f) => (stsOf(f, 'default', 'web')?.ready ?? 0) >= 3 && ['data-web-0', 'data-web-1', 'data-web-2'].every((n) => claimOf(f, 'default', n)?.status?.phase === 'Bound') && objOf(f, 'Service', 'default', 'web')?.spec?.clusterIP === 'None',
@@ -348,7 +348,7 @@ export const storageLesson: Lesson = {
         },
         {
           id: 'dns',
-          real: { simOnly: STORAGE_SIM_ONLY },
+          real: { simOnly: STORAGE_SIM_ONLY, onServer: true },
           prompt: bi('Из пода `client` обратитесь к реплике `web-0` по её постоянному имени через безголовый сервис.', 'From pod `client`, call replica `web-0` by its stable name through the headless Service.'),
           check: {
             stdout: /Hello from web-0 |Name:\s+web-0\.web\.default\.svc\.cluster\.local/,
@@ -389,7 +389,7 @@ export const storageLesson: Lesson = {
       tasks: [
         {
           id: 'same-name',
-          real: { simOnly: STORAGE_SIM_ONLY },
+          real: { simOnly: STORAGE_SIM_ONLY, onServer: true },
           prompt: bi(
             'Запишите в под `web-1` два файла: строку `order-42` в файл `/data/orders.txt` на его заявке и строку `session-7` в файл `/cache/session.txt` на томе emptyDir. Затем удалите под `web-1`, дождитесь нового пода с тем же именем и прочитайте в нём файл `/data/orders.txt`.',
             'Write two files into pod `web-1`: the line `order-42` into `/data/orders.txt` on its claim and the line `session-7` into `/cache/session.txt` on the emptyDir volume. Then delete pod `web-1`, wait for the new pod with the same name and read `/data/orders.txt` in it.',
@@ -413,7 +413,7 @@ export const storageLesson: Lesson = {
         },
         {
           id: 'emptydir',
-          real: { simOnly: STORAGE_SIM_ONLY },
+          real: { simOnly: STORAGE_SIM_ONLY, onServer: true },
           prompt: bi('В новом поде `web-1` прочитайте файл `/cache/session.txt` и объясните себе, почему его там нет.', 'In the new pod `web-1` read `/cache/session.txt` and work out why it is not there.'),
           check: { when: sameWeb1, stdout: /can't open '\/cache\/session\.txt': No such file or directory/ },
           chips: 'kubectl exec web-1 -- cat /cache/session.txt',
@@ -426,7 +426,7 @@ export const storageLesson: Lesson = {
         },
         {
           id: 'scale-down',
-          real: { simOnly: STORAGE_SIM_ONLY },
+          real: { simOnly: STORAGE_SIM_ONLY, onServer: true },
           prompt: bi('Уменьшите StatefulSet `web` до одной реплики. Выясните, какие поды удалились и что стало с их заявками.', 'Scale StatefulSet `web` down to one replica. Find out which pods went and what happened to their claims.'),
           check: {
             when: (f, start) => stsOf(f, 'default', 'web')?.replicas === 1 && !podOf(f, 'default', 'web-1') && !podOf(f, 'default', 'web-2') && !!podOf(f, 'default', 'web-0') && ['data-web-1', 'data-web-2'].every((n) => claimOf(f, 'default', n)?.status?.phase === 'Bound' && claimOf(f, 'default', n)?.spec?.volumeName === claimOf(start, 'default', n)?.spec?.volumeName),
@@ -445,7 +445,7 @@ export const storageLesson: Lesson = {
         },
         {
           id: 'scale-up',
-          real: { simOnly: STORAGE_SIM_ONLY },
+          real: { simOnly: STORAGE_SIM_ONLY, onServer: true },
           prompt: bi('Верните StatefulSet три реплики и убедитесь, что новый под `web-2` подключил прежнюю заявку `data-web-2` с прежним томом.', 'Give the StatefulSet three replicas again and make sure the new pod `web-2` mounted the old claim `data-web-2` with the old volume.'),
           check: {
             when: (f, start) => (stsOf(f, 'default', 'web')?.ready ?? 0) >= 3 && !!podOf(f, 'default', 'web-2')?.ready && podOf(f, 'default', 'web-2')?.uid !== podOf(start, 'default', 'web-2')?.uid && !!claimOf(f, 'default', 'data-web-2')?.spec?.volumeName && claimOf(f, 'default', 'data-web-2')?.spec?.volumeName === claimOf(start, 'default', 'data-web-2')?.spec?.volumeName,
@@ -482,7 +482,7 @@ export const storageLesson: Lesson = {
       tasks: [
         {
           id: 'partition',
-          real: { simOnly: STORAGE_SIM_ONLY },
+          real: { simOnly: STORAGE_SIM_ONLY, onServer: true },
           prompt: bi('Выложите образ `trainer/web:1.1` только на реплику `web-2`, а `web-0` и `web-1` оставьте на версии 1.0. StatefulSet не пересоздавайте.', 'Roll the image `trainer/web:1.1` out to replica `web-2` only, and keep `web-0` and `web-1` on version 1.0. Do not recreate the StatefulSet.'),
           check: {
             when: (f, start) => objOf(f, 'StatefulSet', 'default', 'web')?.metadata?.uid === objOf(start, 'StatefulSet', 'default', 'web')?.metadata?.uid && podOf(f, 'default', 'web-2')?.image === 'trainer/web:1.1' && !!podOf(f, 'default', 'web-2')?.ready && podOf(f, 'default', 'web-0')?.image === 'trainer/web:1.0' && podOf(f, 'default', 'web-1')?.image === 'trainer/web:1.0',
@@ -498,7 +498,7 @@ export const storageLesson: Lesson = {
         },
         {
           id: 'undo',
-          real: { simOnly: STORAGE_SIM_ONLY },
+          real: { simOnly: STORAGE_SIM_ONLY, onServer: true },
           prompt: bi('Новая версия на `web-2` вам не понравилась. Отмените выкладку так, чтобы все три реплики снова работали на `trainer/web:1.0`.', 'You did not like the new version on `web-2`. Undo the rollout so that all three replicas run `trainer/web:1.0` again.'),
           check: {
             when: (f, start) => ['web-0', 'web-1', 'web-2'].every((n) => podOf(f, 'default', n)?.image === 'trainer/web:1.0' && !!podOf(f, 'default', n)?.ready) && podOf(f, 'default', 'web-2')?.uid !== podOf(start, 'default', 'web-2')?.uid && objsOf(f, 'ControllerRevision', 'default').length >= 2 && objOf(f, 'StatefulSet', 'default', 'web')?.spec?.template?.spec?.containers?.[0]?.image === 'trainer/web:1.0',

@@ -72,6 +72,17 @@ func TestValidateSpec(t *testing.T) {
 	if err := s.validate(&kr); err != nil {
 		t.Fatal(err)
 	}
+	kr3 := SpaceRequest{Key: "k", Spec: LabSpec{Cluster: &SpecCluster{Flavour: "kuberoot", Nodes: 3}}}
+	if err := s.validate(&kr3); err != nil {
+		t.Fatal("three kuberoot nodes:", err)
+	}
+	kr4 := SpaceRequest{Key: "k", Spec: LabSpec{Cluster: &SpecCluster{Flavour: "kuberoot", Nodes: 4}}}
+	if err := s.validate(&kr4); err == nil {
+		t.Fatal("four kuberoot nodes are refused")
+	}
+	if err := (&LabSpec{Machines: []SpecMachine{{Name: "kr-2", OS: "alpine"}}}).check(4); err == nil {
+		t.Fatal("a machine may not take a kuberoot node's name")
+	}
 	s.cfg.MaxMachines = 4
 	ka := SpaceRequest{Key: "k", Spec: LabSpec{Cluster: &SpecCluster{Flavour: "kubeadm", Nodes: 3}}}
 	if err := s.validate(&ka); err != nil || len(ka.Spec.Machines) != 3 || ka.Spec.Machines[0].Name != "cp-1" {
@@ -239,5 +250,52 @@ func TestVMI(t *testing.T) {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("VMI lacks %s: %s", want, b)
 		}
+	}
+}
+
+func TestKuberootNodes(t *testing.T) {
+	s := &Server{cfg: Config{KuberootMemoryMB: 2560, KuberootImage: "k"}}
+	vmis := func(nodes int) []map[string]any {
+		var out []map[string]any
+		for _, o := range s.krObjects("ns", nodes) {
+			if strings.HasSuffix(o.path, "/virtualmachineinstances") {
+				out = append(out, o.obj.(map[string]any))
+			}
+		}
+		return out
+	}
+	nic := func(vmi map[string]any) map[string]any {
+		return vmi["spec"].(map[string]any)["domain"].(map[string]any)["devices"].(map[string]any)["interfaces"].([]any)[0].(map[string]any)
+	}
+	one := vmis(1)
+	if len(one) != 1 || nic(one[0])["macAddress"] != "02:6b:72:00:00:01" || nic(one[0])["masquerade"] == nil {
+		t.Fatalf("one node: %v", one)
+	}
+	three := vmis(3)
+	if len(three) != 3 {
+		t.Fatalf("three nodes: %d VMIs", len(three))
+	}
+	for i, v := range three {
+		n := i + 1
+		if v["metadata"].(map[string]any)["name"] != krVM(n) || nic(v)["macAddress"] != krMAC(n) || nic(v)["bridge"] == nil {
+			t.Fatalf("node %d: %v", n, nic(v))
+		}
+	}
+	// kuberoot names a node after its MAC's last three bytes: the checks' worker-N.
+	if krNodeName(2) != "kuberoot-000002" || krMAC(2) != "02:6b:72:00:00:02" {
+		t.Fatal(krNodeName(2), krMAC(2))
+	}
+	if krNodes(nil) != 1 || krNodes(&SpecCluster{Nodes: 2}) != 2 {
+		t.Fatal("krNodes")
+	}
+}
+
+func TestServedChartHosts(t *testing.T) {
+	ls := "charts.example.test\ngithub.com\ntraefik.github.io\n"
+	if got := servedHosts(ls, false); len(got) != 1 || got[0] != "charts.example.test" {
+		t.Fatalf("online: %v", got)
+	}
+	if got := servedHosts(ls, true); len(got) != 3 {
+		t.Fatalf("offline: %v", got)
 	}
 }

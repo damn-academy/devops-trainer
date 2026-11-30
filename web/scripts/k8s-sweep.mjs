@@ -1,5 +1,6 @@
 // End-to-end sweep of every Kubernetes practice terminal (lessons, docs
-// sections, exams) on the simulator and on the real cluster in the tab:
+// sections, exams) on the simulator, on the real cluster in the tab and on
+// the real cluster on the company's server (the server lab):
 // each terminal is mounted with the same mountLab the pages use, every task
 // of it is driven from scripts/k8s-sweep/catalog.mjs by typing into the
 // terminal — first a wrong attempt that must not pass, then the solution
@@ -13,6 +14,11 @@
 // what fails there); otherwise they are reported as sim-only and not run.
 // The published node must be served at /rv64/node/, its core at
 // /rv64/rv64_core_bg.wasm and the image registry at /registry/.
+//
+// ENGINES=server runs the terminals on a server lab (tools/server-lab):
+// SERVER_LAB_URL is the lab's address as the browser reaches it and
+// SERVER_LAB_TOKEN an invitation token; the page's origin
+// (http://localhost:PORT) must be among the lab's course origins.
 import { appendFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
@@ -39,6 +45,8 @@ const termText = (page) => page.evaluate((sel) => document.querySelector(`${sel}
 /** The simulator's worker-N as the real cluster names it (kube-lite/real-facts.ts, realNodeName). */
 const realNames = (line) => line.replace(/\bworker-(\d+)\b/g, (_, n) => `kuberoot-${Number(n).toString(16).padStart(6, '0')}`);
 let currentEngine = 'sim';
+/** The real clusters: the tab's and the server's. */
+const isReal = (engine) => engine === 'real' || engine === 'server';
 async function type(page, line, timeout = Number(process.env.PROMPT_S ?? 600) * 1000) {
   // A hard cap: whatever hangs (the page, a click), the sweep goes on and says so.
   let timer;
@@ -57,7 +65,7 @@ async function type(page, line, timeout = Number(process.env.PROMPT_S ?? 600) * 
   }
 }
 async function typeOnce(page, line, timeout) {
-  if (currentEngine === 'real') line = realNames(line);
+  if (isReal(currentEngine)) line = realNames(line);
   if (process.env.TRACE) log({ type: line.slice(0, 120) });
   const term = page.locator(`${HOST} .xterm`).first();
   await term.click({ force: true, timeout: 60_000 });
@@ -82,20 +90,22 @@ async function waitDone(page, task, ms) {
 }
 const failText = (page) => page.locator(`${HOST} .lab-fail`).allInnerTexts().then((x) => x.join(' | ').slice(0, 300)).catch(() => '');
 
-/** kubectl on the real cluster of the tab, as the admin (no terminal output). */
-const tabKubectl = (page, args) => page.evaluate(async (a) => {
-  const { tabCluster } = await import('/src/engine/kube-wasm/tab-cluster.ts');
-  const r = await tabCluster().kubectl(a);
+/** kubectl on the real cluster of the engine, with the learner's kubeconfig (no terminal output). */
+const realKubectl = (page, engine, args) => page.evaluate(async ({ a, engine }) => {
+  const cluster = engine === 'server'
+    ? (await import('/src/engine/serverlab/cluster.ts')).activeServerCluster()
+    : (await import('/src/engine/kube-wasm/tab-cluster.ts')).tabCluster();
+  const r = await cluster.kubectl(a);
   return r.stdout + r.stderr;
-}, args);
+}, { a: args, engine });
 
 async function awaitState(page, engine, w) {
   const re = new RegExp(w.match);
-  const end = Date.now() + (engine === 'real' ? (w.s ?? 600) * 1000 : 120_000);
+  const end = Date.now() + (isReal(engine) ? (w.s ?? 600) * 1000 : 120_000);
   let last = '';
   while (Date.now() < end) {
-    if (engine === 'real') {
-      last = await tabKubectl(page, w.args.map(realNames));
+    if (isReal(engine)) {
+      last = await realKubectl(page, engine, w.args.map(realNames));
       if (re.test(last)) return true;
       await page.waitForTimeout(5000);
     } else {
@@ -116,8 +126,8 @@ async function mount(page, key, engine) {
     ]);
     const x = k8sTerminals(registry).find((y) => y.key === key);
     if (!x) throw new Error(`no terminal ${key}`);
-    const marks = Object.fromEntries(x.tasks.map((t) => [t.id, t.real ? ('simOnly' in t.real ? 'sim-only' : 'real') : 'unmarked']));
-    if (engine === 'real' && all) for (const t of x.tasks) t.real = { images: t.real && 'images' in t.real ? t.real.images : undefined };
+    const marks = Object.fromEntries(x.tasks.map((t) => [t.id, engine === 'server' ? (eng.taskOnReal(t, 'server').runs ? 'real' : 'sim-only') : t.real ? ('simOnly' in t.real ? 'sim-only' : 'real') : 'unmarked']));
+    if (engine !== 'sim' && all) for (const t of x.tasks) t.real = { images: t.real && 'images' in t.real ? t.real.images : undefined };
     window.__sweep?.dispose();
     document.querySelector(host)?.remove();
     const el = document.createElement('div');
@@ -131,7 +141,7 @@ async function mount(page, key, engine) {
 
 async function startTerminal(page, engine) {
   const t = Date.now();
-  if (engine === 'real') {
+  if (isReal(engine)) {
     const start = page.locator(`${HOST} .lab-real-panel .btn.primary`);
     await start.waitFor({ timeout: 60_000 }).then(() => start.click()).catch(() => undefined);
   }
@@ -147,7 +157,13 @@ for (const engine of engines) {
   const context = await browser.newContext();
   const page = await context.newPage();
   page.setDefaultTimeout(120_000);
+  if (engine === 'server') {
+    // The site's server lab and the learner's invitation, as an installed lab gives them.
+    await page.route('**/server-lab.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ url: process.env.SERVER_LAB_URL, auth: 'invite', name: 'sweep' }) }));
+    await page.addInitScript((token) => { try { localStorage.setItem('dt.serverlab.token', token); } catch { /* no storage */ } }, process.env.SERVER_LAB_TOKEN ?? '');
+  }
   page.on('pageerror', (e) => log({ pageerror: e.message.slice(0, 300) }));
+  if (process.env.CONSOLE) page.on('console', (m) => log({ console: m.text().slice(0, 300) }));
   await page.goto(`${base}#/lesson/k8s-1.first-pod`);
   await page.waitForSelector('main#main .lab', { timeout: 120_000 });
   await page.waitForTimeout(5000);
@@ -156,7 +172,7 @@ for (const engine of engines) {
     const steps = CATALOG[key];
     let info;
     try { info = await mount(page, key, engine); } catch (e) { log({ engine, key, error: String(e).slice(0, 300) }); failed++; continue; }
-    if (engine === 'real' && process.env.ALL !== '1' && !Object.values(info.marks).some((m) => m !== 'sim-only')) {
+    if (isReal(engine) && process.env.ALL !== '1' && !Object.values(info.marks).some((m) => m !== 'sim-only')) {
       for (const step of steps) log({ engine, key, task: step.task, result: 'sim-only', mark: 'sim-only' });
       continue;
     }
@@ -165,9 +181,9 @@ for (const engine of engines) {
     log({ engine, key, ready_s });
     for (const step of steps) {
       const mark = info.marks[step.task];
-      if (engine === 'real' && mark === 'sim-only' && process.env.ALL !== '1') {
+      if (isReal(engine) && mark === 'sim-only' && process.env.ALL !== '1') {
         // Later tasks may build on its state: run the solution's kubectl lines, judge nothing.
-        for (const line of step.do ?? []) if (!/^(cluster|helm|git|glab)\b/.test(line)) await type(page, line);
+        for (const line of step.do ?? []) if (!(engine === 'server' ? /^(cluster|git|glab)\b/ : /^(cluster|helm|git|glab)\b/).test(line)) await type(page, line);
         log({ engine, key, task: step.task, result: 'sim-only', mark });
         continue;
       }
@@ -176,18 +192,18 @@ for (const engine of engines) {
       for (const line of step.wrong ?? []) await type(page, line);
       if (step.wrong?.length) wrongOk = !(await done(page, step.task));
       const lines = engine === 'sim' && step.simDo ? step.simDo : step.do ?? [];
-      if (engine === 'real' && step.simDo && !step.do) { log({ engine, key, task: step.task, result: 'sim-only', mark, why: step.needs }); continue; }
+      if (isReal(engine) && step.simDo && !step.do) { log({ engine, key, task: step.task, result: 'sim-only', mark, why: step.needs }); continue; }
       for (const line of lines) await type(page, line);
       if (step.await) await awaitState(page, engine, step.await);
       let ok = await waitDone(page, step.task, 3000);
       // The emulated node starts a pod in minutes: on the real cluster keep looking for up to 15 minutes.
-      const deadline = Date.now() + (engine === 'real' ? (step.s ?? 900) * 1000 : 0);
+      const deadline = Date.now() + (isReal(engine) ? (step.s ?? 900) * 1000 : 0);
       for (let i = 0; !ok && (i < 6 || Date.now() < deadline); i++) {
         if (engine === 'sim') await type(page, 'cluster ff 10s');
         else await page.waitForTimeout(10_000);
         // The page checks after every command: without a look of its own, a harmless read.
         if (step.look) await type(page, step.look);
-        else if (engine === 'real') await type(page, 'kubectl get pods');
+        else if (isReal(engine)) await type(page, 'kubectl get pods');
         ok = await waitDone(page, step.task, 3000);
       }
       const pass = ok && wrongOk;

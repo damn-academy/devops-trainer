@@ -1,0 +1,9 @@
+replicaCount: 1
+image:
+  repository: trainer/web
+  tag: "1.0"
+service:
+  port: 80
+  type: ClusterIP
+env: {}
+resources: {}

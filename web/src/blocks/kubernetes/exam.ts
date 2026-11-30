@@ -194,7 +194,7 @@ export const k8sExam: Exam = {
       setup: EXAM_SETUPS.queue,
       task: {
         id: 'x-sts',
-        real: { simOnly: STORAGE_SIM_ONLY },
+        real: { simOnly: STORAGE_SIM_ONLY, onServer: true },
         prompt: bi(
           'Пришла заявка «После перезапуска очередь сообщений пустая». Запустите в namespace `default` StatefulSet `queue` на три реплики из образа `trainer/web:1.0` вместе с безголовым сервисом `queue`. У каждой реплики должна быть собственная заявка на 1 ГиБ, а реплика `queue-2` должна быть доступна по имени `queue-2.queue`.',
           'The ticket says: “After a restart the message queue is empty”. In namespace `default` start a StatefulSet `queue` with three replicas from the image `trainer/web:1.0` together with a headless Service `queue`. Every replica must have a claim of its own of 1 GiB, and replica `queue-2` must be reachable by the name `queue-2.queue`.',
@@ -219,7 +219,7 @@ export const k8sExam: Exam = {
       setup: NETPOL_LAB,
       task: {
         id: 'x-netpol',
-        real: { simOnly: NETPOL_SIM_ONLY },
+        real: { simOnly: NETPOL_SIM_ONLY, onServer: true },
         prompt: bi('Пришла заявка «Платёжный сервис должен быть доступен только магазину». В namespace `pay` пропускайте только поды из namespace `shop`, а из любого другого namespace не пропускайте. Политики пишите сами, удалять поды нельзя.', 'The ticket says: “The payment service must be reachable by the shop only”. Let into `pay` only pods from namespace `shop` (none from any other namespace). Write the policies yourself; deleting pods is not allowed.'),
         check: { when: (f) => reach(f, 'shop/client', 'pay.pay') === 200 && reach(f, 'dev/client', 'pay.pay') !== 200 && k8s(f).pods.filter((p) => p.name === 'client').length >= 2 },
         docStep: 5,

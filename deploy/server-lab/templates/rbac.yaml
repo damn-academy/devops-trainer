@@ -70,3 +70,7 @@ rules:
   - apiGroups: [subresources.kubevirt.io]
     resources: [virtualmachineinstances/console]
     verbs: [get]
+  # `cluster power off|on worker-N` pauses and resumes a further kuberoot node.
+  - apiGroups: [subresources.kubevirt.io]
+    resources: [virtualmachineinstances/pause, virtualmachineinstances/unpause]
+    verbs: [update]

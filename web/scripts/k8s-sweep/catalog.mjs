@@ -590,9 +590,9 @@ export const CATALOG = {
       do: ['kubectl apply -f hpa.yaml', `kubectl patch deployment web -p ${containerPatch('web', { resources: { requests: { cpu: '100m' } } })}`] },
     { task: 'load', needs: ['addon:metrics-server', 'metrics', 'cluster-cmd'],
       wrong: ['kubectl get hpa,deploy'],
-      // On a real cluster the load comes from outside (a load generator).
-      do: ['kubectl get hpa web'],
-      simDo: ['cluster load web 300m', 'cluster ff 2m'] },
+      // On the company's server `cluster load` makes the pods busy for real; then the HPA needs real minutes.
+      do: ['cluster load web 300m', 'kubectl get hpa web'],
+      simDo: ['cluster load web 300m', 'cluster ff 2m'], look: 'kubectl get hpa,deploy', s: 600 },
   ],
   'k8s-1.helm/lab': [
     { task: 'repo', needs: ['helm'], wrong: ['helm search repo training'], do: [HELM_REPO], look: 'helm search repo training' },
@@ -804,7 +804,8 @@ export const CATALOG = {
   'k8s-1.exam.cka/affinity': [
     { task: 'cka-affinity', needs: ['multinode', 'sim-addressing'],
       wrong: ['kubectl create deployment batch --image=trainer/web:1.0 --replicas=3'],
-      do: [file('batch.yaml', BATCH), 'kubectl apply -f batch.yaml'] },
+      // On a real cluster apply merges containers by name: the wrong attempt's container web would stay beside batch.
+      do: ['kubectl delete deployment batch', file('batch.yaml', BATCH), 'kubectl apply -f batch.yaml'] },
   ],
   'k8s-1.exam.cka/deadline': [
     { task: 'cka-deadline',

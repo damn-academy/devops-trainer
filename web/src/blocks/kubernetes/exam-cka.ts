@@ -12,7 +12,7 @@ import type { K8sFacts } from '../../engine/kube-lite/facts';
 import type { Obj } from '../../engine/kube-lite/util';
 import { deploymentsInCoreGroup, may, podOf, sa } from './rbac-facts';
 import { WEB_DEPLOY, client, deploy, ns, statefulWeb, svc } from './setups';
-import { CONTROL_PLANE_SIM_ONLY, STORAGE_SIM_ONLY } from './real-engine';
+import { CONTROL_PLANE_SERVER_SIM_ONLY, CONTROL_PLANE_SIM_ONLY, STORAGE_SIM_ONLY } from './real-engine';
 import { nodeNamed } from '../../engine/kube-lite/real-facts';
 
 const k8s = (f: Facts) => f.k8s as K8sFacts;
@@ -287,7 +287,7 @@ export const ckaExam: Exam = {
       setup: CKA_SETUPS.daemon,
       task: {
         id: 'cka-daemonset',
-        real: { simOnly: CONTROL_PLANE_SIM_ONLY },
+        real: { simOnly: CONTROL_PLANE_SIM_ONLY, onServer: { simOnly: CONTROL_PLANE_SERVER_SIM_ONLY } },
         prompt: bi(
           'Команде наблюдения нужен агент на каждом узле, включая управляющий: DaemonSet `node-agent` в namespace `kube-system` из образа `trainer/client:1.0` с командой `sleep infinity`. Под агента должен работать на всех трёх узлах.',
           'The observability team needs an agent on every node, the control plane included: a DaemonSet `node-agent` in namespace `kube-system` from the image `trainer/client:1.0` with the command `sleep infinity`. An agent pod must run on all three nodes.',
@@ -501,7 +501,7 @@ export const ckaExam: Exam = {
       setup: CKA_SETUPS.db,
       task: {
         id: 'cka-sts',
-        real: { simOnly: STORAGE_SIM_ONLY },
+        real: { simOnly: STORAGE_SIM_ONLY, onServer: true },
         prompt: bi(
           'Новую версию базы `db` проверяют на одной реплике. Обновите StatefulSet `db` до образа `trainer/web:1.1` так, чтобы новую версию получила только реплика `db-2`, а `db-0` и `db-1` остались на `trainer/web:1.0`. StatefulSet не пересоздавайте, заявки не удаляйте.',
           'The new version of database `db` is tested on one replica. Update StatefulSet `db` to the image `trainer/web:1.1` so that only replica `db-2` gets the new version, and `db-0` and `db-1` stay on `trainer/web:1.0`. Do not recreate the StatefulSet or delete the claims.',

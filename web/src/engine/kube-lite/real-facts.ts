@@ -11,7 +11,7 @@ import { summarize } from './cluster';
 
 /** Every kind a k8s-1 check looks at, in one `kubectl get … -A -o json`. */
 export const REAL_RESOURCES = [
-  'nodes', 'namespaces', 'pods', 'deployments.apps', 'replicasets.apps', 'statefulsets.apps', 'daemonsets.apps',
+  'nodes', 'namespaces', 'pods', 'deployments.apps', 'replicasets.apps', 'statefulsets.apps', 'daemonsets.apps', 'controllerrevisions.apps',
   'services', 'endpointslices.discovery.k8s.io', 'configmaps', 'secrets', 'serviceaccounts',
   'roles.rbac.authorization.k8s.io', 'rolebindings.rbac.authorization.k8s.io', 'clusterroles.rbac.authorization.k8s.io', 'clusterrolebindings.rbac.authorization.k8s.io',
   'jobs.batch', 'cronjobs.batch', 'horizontalpodautoscalers.autoscaling', 'persistentvolumeclaims', 'persistentvolumes',
@@ -145,12 +145,33 @@ export function realK8sFacts(list: Obj, decisions: Decision[] = [], context = 'd
   return {
     env: 'real',
     rbac: { objects: objects.filter((o) => RBAC_KINDS.includes(o.kind)), decisions: decisions.slice(-200) as unknown as Obj[] },
-    statefulsets: objects.filter((o) => o.kind === 'StatefulSet').map((s) => ({ ns: s.metadata.namespace, name: s.metadata.name, replicas: s.spec?.replicas ?? 1, ready: s.status?.readyReplicas ?? 0, currentRevision: s.status?.currentRevision, updateRevision: s.status?.updateRevision })),
+    statefulsets: objects.filter((o) => o.kind === 'StatefulSet').map((s) => statefulSetFact(s, objects)),
     context,
     objects,
     ...summarizeObjects(objects),
     components: { 'kube-apiserver': true, 'kube-controller-manager': true, 'kube-scheduler': true, etcd: true },
     ...(timeline ? { timeline: timeline.slice(-300) } : {}),
+  };
+}
+
+/**
+ * A StatefulSet as the simulator's facts have it (facts.ts): its pods by
+ * ordinal with the claims they mount, and the claims of its volume claim
+ * templates with their phase and volume.
+ */
+function statefulSetFact(s: Obj, objects: Obj[]): Obj {
+  const ns = s.metadata.namespace;
+  const owned = objects.filter((p) => p.kind === 'Pod' && p.metadata?.namespace === ns && (p.metadata.ownerReferences ?? []).some((r: Obj) => r.controller && r.uid === s.metadata.uid));
+  const ready = (p: Obj) => !p.metadata.deletionTimestamp && (p.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True');
+  const templates: string[] = (s.spec?.volumeClaimTemplates ?? []).map((t: Obj) => t.metadata?.name).filter(Boolean);
+  const claims = objects.filter((c) => c.kind === 'PersistentVolumeClaim' && c.metadata?.namespace === ns && templates.some((t) => {
+    const prefix = `${t}-${s.metadata.name}-`;
+    return c.metadata.name.startsWith(prefix) && /^\d+$/.test(c.metadata.name.slice(prefix.length));
+  }));
+  return {
+    ns, name: s.metadata.name, replicas: s.spec?.replicas ?? 1, ready: s.status?.readyReplicas ?? 0, currentRevision: s.status?.currentRevision, updateRevision: s.status?.updateRevision,
+    ordinals: owned.map((p) => ({ name: p.metadata.name, ordinal: Number(p.metadata.labels?.['apps.kubernetes.io/pod-index'] ?? p.metadata.name.slice(s.metadata.name.length + 1)), ready: ready(p), pvcs: (p.spec?.volumes ?? []).filter((v: Obj) => v.persistentVolumeClaim).map((v: Obj) => v.persistentVolumeClaim.claimName) })),
+    pvcs: claims.map((c) => ({ name: c.metadata.name, phase: c.status?.phase, volume: c.spec?.volumeName })),
   };
 }
 

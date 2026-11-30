@@ -11,7 +11,7 @@
 // their digests, which charts pin; only the manifests of the platform
 // asked for come along.
 //
-//	mirror-pack -o DIR -platform linux/amd64 [-bundle B.tar -public-key K.pub] [ref ...]
+//	mirror-pack -o DIR -platform linux/amd64 [-bundle B.tar -public-key K.pub] [[name=]ref ...]
 package main
 
 import (
@@ -44,6 +44,7 @@ func main() {
 	bundle := flag.String("bundle", "", "kubepkg bundle to import")
 	key := flag.String("public-key", "", "key the bundle's repositories are signed with")
 	kubepkg := flag.String("kubepkg", "kubepkg", "kubepkg CLI")
+	insecure := flag.Bool("insecure", false, "read the images named on the command line over plain HTTP too (a test registry)")
 	flag.Parse()
 	if *out == "" {
 		log.Fatal("-o is required")
@@ -86,11 +87,24 @@ func main() {
 		stop()
 	}
 	for _, r := range flag.Args() {
-		src, err := name.ParseReference(r)
+		dst, from := splitAlias(r)
+		var opts []name.Option
+		if *insecure {
+			opts = append(opts, name.Insecure)
+		}
+		src, err := name.ParseReference(from, opts...)
 		if err != nil {
 			log.Fatal(err)
 		}
-		if err := w.copy(src, mirrorName(src)); err != nil {
+		place := mirrorName(src)
+		if dst != "" {
+			d, err := name.NewTag(dst)
+			if err != nil {
+				log.Fatalf("%s: %v", r, err)
+			}
+			place = mirrorName(d)
+		}
+		if err := w.copy(src, place); err != nil {
 			log.Fatalf("%s: %v", r, err)
 		}
 	}
@@ -104,6 +118,16 @@ func sep(ref string) string {
 		return "@"
 	}
 	return ":"
+}
+
+// splitAlias reads an image argument: REF, copied to its own place in the
+// mirror, or NAME=REF, copied from REF to the place of the tag NAME (the
+// course's docker.io/trainer/web:1.0 from ghcr.io/damn-academy/trainer/web:1.0).
+func splitAlias(arg string) (dst, src string) {
+	if i := strings.Index(arg, "="); i > 0 {
+		return arg[:i], arg[i+1:]
+	}
+	return "", arg
 }
 
 // mirrorName is a reference's place in the mirror: registry/repository:tag.

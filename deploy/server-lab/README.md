@@ -27,6 +27,7 @@ All of them are multi-arch (linux/amd64, linux/arm64) and pinned by digest in `v
 | `ghcr.io/damn-academy/server-lab` | the controller and gateway, on distroless | 9 MB |
 | `ghcr.io/damn-academy/lab-node` | a lab machine: Alpine 3.24, OpenRC as PID 1, the lesson packages and upstream kubectl of the kuberoot release's Kubernetes version | 240 MB |
 | `ghcr.io/damn-academy/kuberoot-host` | the `kr-1` pod: QEMU, UEFI firmware, dtlab, a kuberoot release and kubectl in dtlab's cache | 420 MB |
+| `ghcr.io/damn-academy/lab-netpol` | the NetworkPolicy agent the Kubernetes lessons' clusters run (`tools/server-lab/netpol`); kuberoot nodes pull it from kuberoot-host's archive | 10 MB |
 
 For KubeVirt machines the lab also uses `ghcr.io/damn-academy/alpine-disk`, `ghcr.io/damn-academy/installer-disk` and the Ubuntu container disk `quay.io/containerdisks/ubuntu:24.04`. Registered servers run `ghcr.io/damn-academy/server-lab-agent` or the binary from that image.
 
@@ -39,7 +40,7 @@ What the lab's ServiceAccount may do, exactly:
 | cluster | namespaces: get, list, create, patch, delete | create spaces, mark activity, remove idle ones |
 | cluster | rolebindings: create | bind the space role in a new space |
 | cluster | clusterroles: bind, only `<release>-space` | the same, without holding that role anywhere |
-| each space, through its RoleBinding | pods, services, resourcequotas: get, list, create, delete; pods/exec: get, create; networkpolicies: get, list, create, delete; secrets: create, delete; KubeVirt virtualmachineinstances and CDI datavolumes: get, list, create, delete | run the machines and VMs (a Secret carries a VM's first-boot script), open terminals, collect facts |
+| each space, through its RoleBinding | pods, services, resourcequotas: get, list, create, delete; pods/exec: get, create; networkpolicies: get, list, create, delete; secrets: create, delete; KubeVirt virtualmachineinstances and CDI datavolumes: get, list, create, delete; virtualmachineinstances/pause and /unpause: update | run the machines and VMs (a Secret carries a VM's first-boot script), open terminals, collect facts, switch a further kuberoot node off and on for a lesson |
 
 RBAC cannot limit a ClusterRole to some namespaces, so the ValidatingAdmissionPolicy `<release>-spaces` does it: requests from the lab's account to create, change or delete a namespace pass only for names starting with `<spaces.prefix>-` that carry the label `app.kubernetes.io/managed-by=damn-server-lab`, and RoleBindings only in such namespaces and only to the space role. The account cannot exec into, read or create pods anywhere else, read Secrets, or bind any other role.
 
@@ -108,6 +109,20 @@ The company's own Linux servers can serve as machines too (the `byo` provider, [
 - A space nobody used for `spaces.idle` (30 minutes) is removed; an open terminal keeps it alive. A learner who returns earlier finds the machines as they left them.
 - Adding or revoking an invitation: edit the Secret; the lab rereads it. With SSO, access is whatever the issuer allows for the client; a space belongs to the token's subject, and the name shown is `auth.oidc.nameClaim`.
 - Upgrades: `helm upgrade`. Running spaces keep their pods; new spaces use the new settings.
+
+### Upgrading from chart 0.5.0
+
+Chart 0.6.0 (gateway 0.4.0, kuberoot-host 0.3.0) runs the Kubernetes lessons' terminals on the server ("On the company's server" above a lesson terminal). Everything it adds is backward compatible with the installed version: `helm upgrade` is the whole procedure, and spaces created before it keep running.
+
+- The kuberoot node's VM has a fixed MAC, `02:6b:72:00:00:01`, so the node is named `kuberoot-000001`, the name the lessons' checks expect. Spaces created by gateway 0.3.0 keep their node's old name until they are closed and started again.
+- A kuberoot cluster can have up to three nodes (`cluster.nodes` 1–3 in the lab spec): kr-1 is the control plane, and kr-2, kr-3 are installed from the same media and joined to it through kuberoot's node API (a JoinTicket on kr-1, the Membership it gives applied on the node). The nodes of such a cluster are bridged to the pod network, so each VM has its pod's address and the nodes reach each other directly; on Kube-OVN each VM keeps its MAC through the `ovn.kubernetes.io/mac_address` annotation. A one-node cluster stays behind KubeVirt's masquerade as before.
+- `POST /api/v1/spaces/{id}/power` with `{"machine": "kr-2", "on": false}` pauses a further node's VM and `"on": true` resumes it (the trainer's `cluster power off|on worker-2`). It needs the space role's new rule on `virtualmachineinstances/pause` and `/unpause`, which `helm upgrade` adds; existing spaces bind the same role and get it too.
+- The course's own Helm repository, `https://charts.example.test` (tools/trainer-charts), is served in every space, with or without internet; it comes with kuberoot-host 0.3.0, and an older image without it is skipped.
+- kuberoot-host 0.3.0 carries the lessons' images under the names the lessons use (`docker.io/trainer/web:1.0` and so on, copied from `ghcr.io/damn-academy/trainer`), the Docker Hub tags the tab's node has, and the images of the add-ons the server's cluster installs (the CSI hostpath driver and kube-network-policies).
+- A new image, `ghcr.io/damn-academy/lab-netpol`, enforces NetworkPolicies on the kuberoot nodes with plain nftables rules: kuberoot's kernel has no NFQUEUE, which the usual agents need. The page installs it into each cluster; kuberoot-host 0.3.0 carries it, so the nodes need no registry for it.
+- Standard input of `POST /api/v1/spaces/{id}/exec` larger than 4 KiB arrived without a byte at each 4 KiB boundary; the gateway now sends it in frames of 1 KiB.
+
+The page needs gateway 0.4.0 for its Kubernetes terminals: with 0.3.0 one-node exercises start, but the node's name does not match the checks, and exercises with several nodes are refused.
 
 ### Sizing
 
