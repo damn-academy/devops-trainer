@@ -143,7 +143,7 @@ export function mountCloudLab(root: HTMLElement, props: CloudLabProps = {}, ctx?
     'div.lab-left',
     {},
     props.intro ? prose(props.intro) : null,
-    prose(bi('Запустите лабораторию кнопкой ниже и дождитесь подготовки. Выполняйте задание в терминале рабочей станции на этой странице. Проверка получает состояние учебного облака и машин автоматически; выполненные цели отмечаются зелёными галочками.', 'Start the lab with the button below and wait for setup. Complete the task in the workstation terminal on this page. The training cloud and machine states are checked automatically; completed goals get green check marks.'), 'task-guide'),
+    prose(bi('Запустите лабораторию кнопкой ниже и дождитесь подготовки. Выполняйте задание в терминале рабочей станции на этой странице. Проверка получает состояние учебного облака и машин автоматически и сама отмечает выполненные цели.', 'Start the lab with the button below and wait for setup. Complete the task in the workstation terminal on this page. The training cloud and machine states are checked automatically, and completed goals are marked by themselves.'), 'task-guide'),
     tasks.length ? h('h4.lab-h', {}, t(T.goals)) : null,
     tasks.length ? goals : null,
     checkLine,
