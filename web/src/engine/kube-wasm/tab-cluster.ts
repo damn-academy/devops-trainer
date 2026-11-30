@@ -261,6 +261,8 @@ class TabCluster {
         await new Promise((r) => setTimeout(r, 500));
       }
     }
+    // Nodes an earlier exercise cordoned or drained take pods again.
+    await this.admin('uncordon -l kubernetes.io/hostname');
     this.decisions = [];
     this.readAudit();
     this.decisions = [];
