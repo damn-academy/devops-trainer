@@ -45,9 +45,9 @@ function playS0() {
 describe('methodology.board: the points of the board', () => {
   it('says under the brief what a point is and how a day of work is counted', () => {
     expect(POINTS.ru).toContain('единица объёма работы, а не оценка');
-    expect(POINTS.ru).toContain('мощность × полезную долю ÷ число начатых карточек');
+    expect(POINTS.ru).toContain('на мощность, умноженную на полезную долю и делённую на число начатых карточек');
     expect(POINTS.en).toContain('a unit of work, not a score');
-    expect(POINTS.en).toContain('capacity × useful share ÷ number of started cards');
+    expect(POINTS.en).toContain('by the capacity times the useful share divided by the number of started cards');
   });
   it('shows no money in the debrief of a run without money', () => {
     const s = playS0();
