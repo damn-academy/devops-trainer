@@ -86,12 +86,16 @@ have() { command -v "$1" >/dev/null 2>&1; }
 # jstr TEXT — TEXT as a JSON string (quotes, backslashes and control characters escaped).
 jstr() {
   printf '%s' "$1" | LC_ALL=C awk '
+    # Join the pieces with a plain string instead of a gsub() replacement: awks
+    # disagree on backslashes there (mawk, the default awk of Debian and Ubuntu,
+    # turns "\\\\" into one backslash and the JSON breaks).
+    function rep(s, re, to,   n, p, i, out) { n = split(s, p, re); out = p[1]; for (i = 2; i <= n; i++) out = out to p[i]; return out }
     BEGIN { ORS = ""; printf "\"" }
     {
-      gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/\t/, "\\t"); gsub(/\r/, "\\r")
-      gsub(/[\001-\010\013\014\016-\037\177]/, " ")
+      s = rep($0, "\\\\", "\\\\"); s = rep(s, "\"", "\\\""); s = rep(s, "\t", "\\t"); s = rep(s, "\r", "\\r")
+      gsub(/[\001-\010\013\014\016-\037\177]/, " ", s)
       if (NR > 1) printf "\\n"
-      printf "%s", $0
+      printf "%s", s
     }
     END { printf "\"" }'
 }
