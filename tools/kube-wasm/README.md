@@ -987,9 +987,10 @@ kills the hog about a minute after it starts.
 | r22 (kube-node-ac401873…) | 378 MB | 0.13 MB | 104 MB |
 
 From a cold boot the r22 node is Ready 137 s after page load and has
-imported its images at 244 s; the capture is saved at ~310 s. A first visit reads the whole checkpoint, so it now
-downloads 158 MB less than with r21; the medium is still read by chunks on
-demand.
+imported its images at 244 s; the capture is saved at ~310 s. Counted at the web server for one first visit (empty
+browser profile) until node.html's new pod runs: r21 312 MB, the new pod
+Running at 143 s; r22 150 MB (checkpoint 104 MB, kube.wasm 24 MB, the
+medium chunks the node read and the page), the new pod Running at 63 s.
 
 **kube.wasm.** `kubectl auth can-i` no longer ends the process (patch 0004).
 
