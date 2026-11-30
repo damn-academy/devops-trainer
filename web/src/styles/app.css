@@ -24,12 +24,24 @@
 .lang-switch { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--r); overflow: hidden; }
 .lang-switch button { font: 600 0.78rem/1 var(--font-ui); letter-spacing: 0.04em; padding: 8px 9px; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; }
 .lang-switch button[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
+/* Below the full width the links move to a row of their own under the brand and the tools. */
+@media (max-width: 1179px) {
+  .topbar { flex-wrap: wrap; row-gap: 2px; padding-bottom: 6px; }
+  .top-tools { margin-left: auto; }
+  .topnav { order: 3; flex: 1 0 100%; margin-left: -8px; }
+}
+/* On a phone the links keep only their icons, spread over the row; the words stay for screen readers. */
+@media (max-width: 760px) {
+  .topnav { margin-left: 0; justify-content: space-between; }
+  .nav-link { padding: 8px 10px; }
+  .nav-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 @media (max-width: 640px) {
-  .nav-link span { display: none; }
-  .topnav { margin-left: 0; justify-content: flex-end; }
-  .brand span:last-child { display: none; }
   .progress-tools > .icon-btn { display: none; }
   .progress-menu { display: block; }
+}
+@media (max-width: 420px) {
+  .brand span:last-child { display: none; }
 }
 
 .reminder { max-width: 1180px; margin: 0 auto; padding: 6px var(--gutter) 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.9rem; color: var(--ink-2); }

@@ -97,6 +97,9 @@ export function startApp(root: HTMLElement): void {
   let page: Page | null = null;
   let route: Route = { name: 'home' };
   const header = h('div.top');
+  // Sticky parts of pages sit under the bar, whose height changes with the width, the reminder and the language.
+  if (typeof ResizeObserver !== 'undefined')
+    new ResizeObserver(() => document.documentElement.style.setProperty('--top-h', `${Math.ceil(header.getBoundingClientRect().height)}px`)).observe(header);
   const main = h('main.page', { id: 'main', tabindex: -1 });
   const footer = h(
     'footer.foot',
