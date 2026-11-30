@@ -1,0 +1,53 @@
+name: server-lab images
+
+# Builds and publishes the server lab's images (tools/server-lab/images/build.sh)
+# to ghcr.io/damn-academy from an Alpine container, so no one needs a personal
+# registry login. Run it before a platform release whose chart moves to a new
+# server-lab or kuberoot-host version, then pin the printed digests in
+# deploy/server-lab/values.yaml. A version that is already published is never
+# overwritten: pinned digests must keep pointing at what was tested.
+
+on:
+  workflow_dispatch:
+    inputs:
+      images:
+        description: 'NAME=VERSION pairs, in build order (kuberoot-host carries lab-netpol, so lab-netpol comes first)'
+        required: true
+        default: 'lab-netpol=0.4.0 server-lab=0.4.0 kuberoot-host=0.3.0'
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: server-lab-images
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    container: alpine:3.24
+    env:
+      REG: ghcr.io/damn-academy
+      GOFLAGS: -p=4
+    steps:
+      - run: apk add -q apk-tools busybox-static curl jq tar go git bash
+      - uses: actions/checkout@v4
+      - name: crane
+        run: |
+          curl -fsSL https://github.com/google/go-containerregistry/releases/download/v0.20.3/go-containerregistry_Linux_x86_64.tar.gz | tar -xz -C /usr/local/bin crane
+          echo "${{ secrets.GITHUB_TOKEN }}" | crane auth login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: build
+        env:
+          IMAGES: ${{ inputs.images }}
+        run: |
+          for pair in $IMAGES; do
+            name=${pair%%=*} version=${pair#*=}
+            if crane digest "$REG/$name:$version" >/dev/null 2>&1; then
+              echo "$REG/$name:$version is already published, kept as it is"
+            else
+              VERSION=$version sh tools/server-lab/images/build.sh "$name"
+            fi
+            echo "- \`$REG/$name:$version@$(crane digest "$REG/$name:$version")\`" >> "$GITHUB_STEP_SUMMARY"
+          done
