@@ -324,8 +324,11 @@ export function judgeReal(task: RealTask, machines: MachinesFacts): { goals: Goa
  */
 export const DTLAB_CLEANUP: RegExp[] = [/VMs, their disks and the kuberoot credentials removed/, /no lab yet: dtlab check, then dtlab up/, /лаборатории пока нет: выполните dtlab check, потом dtlab up/];
 
+/** What the server lab's exam section shows when the learner closes the space (app/real/server.ts). */
+export const SERVER_LAB_CLEANUP = /server lab: space \S+ removed with its machines/;
+
 /** The cleanup confirmations of a real-machine exam: Terraform, an empty provider list, or dtlab. */
-export const CLEANUP_ACCEPT: RegExp[] = [/Destroy complete! Resources: [1-9]\d* destroyed/, /No resources found/, /^\s*\[\s*\]\s*$/, ...DTLAB_CLEANUP];
+export const CLEANUP_ACCEPT: RegExp[] = [/Destroy complete! Resources: [1-9]\d* destroyed/, /No resources found/, /^\s*\[\s*\]\s*$/, ...DTLAB_CLEANUP, SERVER_LAB_CLEANUP];
 
 export function judgePaste(task: RealTask, text: string): boolean {
   return !!task.paste && !!text.trim() && task.paste.accept.some((re) => re.test(text));

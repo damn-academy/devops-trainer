@@ -1,6 +1,6 @@
-// Key-trainer drills of module M1 (lessons on operators and motions, motions
-// along the line, text objects). They run in the key trainer (CodeMirror with
-// the Vim layer, labelled as a key trainer, not Vim); every solution here is
+// Command-trainer drills of module M1 (lessons on operators and motions, motions
+// along the line, text objects). They run in the shortcut trainer (CodeMirror with
+// the Vim layer, labelled as a shortcut trainer, not Vim); every solution here is
 // replayed in the real Vim and Neovim of lab-editors by
 // scripts/vim-course-traces.mjs and through applyDrill in
 // tests/vim-course.test.ts, and a drill stays only while all three agree on

@@ -91,3 +91,21 @@ describe('markdown-lite', () => {
     expect(div.querySelector('b')).toBeNull();
   });
 });
+
+describe('demo placement task', () => {
+  it('names what is wrong in the output and passes with the filter', async () => {
+    const { createSimMachine } = await import('../src/engine/terminal/shell');
+    const { evaluateCheck } = await import('../src/core/check');
+    const p = registry.blocks.get('demo')!.placement.find((x) => x.id === 'demo.place.2')!;
+    if (p.kind !== 'task') throw new Error('expected a task');
+    const run = async (line: string) => {
+      const m = await createSimMachine(p.setup);
+      await m.exec(line);
+      return evaluateCheck(p.task.check, await m.facts());
+    };
+    expect((await run('ls /srv/demo')).say?.ru).toContain('остался `beta.txt`');
+    expect((await run('ls /srv/demo/*.conf')).say?.ru).toContain('полные пути');
+    expect((await run('ls | grep conf')).say?.ru).toContain('ни одного имени');
+    expect((await run('ls /srv/demo | grep conf')).pass).toBe(true);
+  });
+});

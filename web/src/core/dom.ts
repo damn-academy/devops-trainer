@@ -84,9 +84,12 @@ export const ICONS = {
   repeat: 'M4 12a8 8 0 0 1 14-5.3L20 9m0-5v5h-5M20 12a8 8 0 0 1-14 5.3L4 15m0 5v-5h5',
   download: 'M12 3v12m0 0-5-5m5 5 5-5M5 21h14',
   upload: 'M12 21V9m0 0-5 5m5-5 5 5M5 3h14',
+  updown: 'M8 20V4m0 0-4 4m4-4 4 4m4 0v16m0 0-4-4m4 4 4-4',
   bolt: 'M13 2 4 14h7l-1 8 9-12h-7l1-8Z',
+  cube: 'M12 3 4 7.5v9L12 21l8-4.5v-9L12 3ZM4 7.5l8 4.5 8-4.5M12 12v9',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+  chat: 'M4 5h16v11H9l-5 4V5Zm4 4h8m-8 3h5',
   ask: 'M4 5h16v11H9l-5 4V5Zm6 4a2 2 0 1 1 2.5 2c-.3.1-.5.4-.5.7V12m0 2v.01',
 } as const;
 export type IconName = keyof typeof ICONS;
@@ -101,7 +104,7 @@ export function icon(name: IconName, cls = 'ic'): SVGElement {
 
 let toastTimer = 0;
 /** One-line status message at the bottom of the screen, read by screen readers. */
-export function toast(msg: string): void {
+export function toast(msg: string, ms = 2600): void {
   let el = document.querySelector<HTMLElement>('.toast');
   if (!el) {
     el = h('div.toast', { role: 'status', 'aria-live': 'polite' });
@@ -110,7 +113,7 @@ export function toast(msg: string): void {
   el.textContent = msg;
   el.classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => el!.classList.remove('on'), 2600);
+  toastTimer = window.setTimeout(() => el!.classList.remove('on'), ms);
 }
 
 export async function copyText(text: string): Promise<boolean> {
@@ -133,7 +136,7 @@ export function downloadFile(name: string, text: string, type = 'application/jso
 }
 
 /** Ask the learner for a file and read it as text. */
-export function pickFile(accept = 'application/json,.json'): Promise<string | null> {
+export function pickFile(accept = '.json,application/json,text/plain'): Promise<string | null> {
   return new Promise((resolve) => {
     const input = h('input', { type: 'file', accept, style: 'display:none' }) as HTMLInputElement;
     input.addEventListener('change', async () => {
@@ -146,7 +149,13 @@ export function pickFile(accept = 'application/json,.json'): Promise<string | nu
   });
 }
 
-/** Called once when the element enters the viewport (or immediately without IntersectionObserver). */
+/**
+ * Called once when the element is seen: when `threshold` of it is in the
+ * viewport, or, for an element taller than the viewport can show at that
+ * share, when it fills half of the viewport. Without the second rule a long
+ * section on a short screen could never be counted as read.
+ * Without IntersectionObserver it is called at once.
+ */
 export function onVisible(el: Element, fn: () => void, threshold = 0.4): () => void {
   if (typeof IntersectionObserver === 'undefined') {
     fn();
@@ -154,13 +163,22 @@ export function onVisible(el: Element, fn: () => void, threshold = 0.4): () => v
   }
   const io = new IntersectionObserver(
     (entries) => {
-      if (entries.some((e) => e.isIntersecting)) {
+      if (entries.some((e) => seenEnough(e, threshold))) {
         io.disconnect();
         fn();
       }
     },
-    { threshold },
+    // fine steps up to the threshold, so a tall element reports how much of it is in view as it scrolls
+    { threshold: Array.from({ length: Math.floor(threshold * 100) + 1 }, (_, i) => i / 100).concat(threshold) },
   );
   io.observe(el);
   return () => io.disconnect();
+}
+
+/** The share of the element, or half of the viewport, is in view. */
+export function seenEnough(e: Pick<IntersectionObserverEntry, 'isIntersecting' | 'intersectionRatio' | 'intersectionRect' | 'rootBounds'>, threshold: number): boolean {
+  if (!e.isIntersecting) return false;
+  if (e.intersectionRatio >= threshold - 1e-3) return true;
+  const root = e.rootBounds?.height ?? (typeof innerHeight === 'number' ? innerHeight : 0);
+  return root > 0 && e.intersectionRect.height >= root * 0.5;
 }

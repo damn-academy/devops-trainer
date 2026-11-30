@@ -16,10 +16,12 @@
   <url><loc>https://damn.academy/learn/kubernetes-basics/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://damn.academy/learn/ci-cd-pipeline/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://damn.academy/learn/prometheus-monitoring/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://damn.academy/learn/browser-emulators/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://damn.academy/en/learn/devops-basics/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://damn.academy/en/learn/linux-for-beginners/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://damn.academy/en/learn/docker-containers-explained/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://damn.academy/en/learn/kubernetes-basics/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://damn.academy/en/learn/ci-cd-pipeline/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://damn.academy/en/learn/prometheus-monitoring/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://damn.academy/en/learn/browser-emulators/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
 </urlset>

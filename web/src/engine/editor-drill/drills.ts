@@ -1,4 +1,4 @@
-// Sample drills of the key trainer: six for Vim (M1 grammar of editing, M2
+// Sample drills of the shortcut trainer: six for Vim (M1 grammar of editing, M2
 // insert, M5 registers) and four for Emacs (M2 motion, M3 kill ring). They
 // show the drill format; the courses will bring their own sets. On
 // 28.11.2026 every solution here was replayed in Vim 9.0 (typed keys, `vim

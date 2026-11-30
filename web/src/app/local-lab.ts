@@ -1,7 +1,7 @@
 // #/local-lab: how to put the course's local lab (dtlab, lab/README.md) on
 // your own computer — what it runs and why, what the computer needs (the
 // measured numbers of lab/README.md), the steps for Windows, macOS and Linux,
-// exam facts, and the three ways out of the lab. Linked from the «?» help,
+// exam facts, and the three ways out of the lab. Linked from the help page (#/about),
 // from Settings and from the lessons and exams that need real machines.
 
 import { h } from '../core/dom';

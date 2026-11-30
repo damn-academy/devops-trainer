@@ -7,7 +7,7 @@ import { bi } from '../../core/i18n';
 import type { Block, Concept, Facts, Lesson, PlacementTask, QuizItem, Sources } from '../../core/types';
 import { dataset, NOW, type Incident } from './prom/data';
 import { evalRule, parseAm, parseRules, routeAlert } from './prom/alerts';
-import type { Result } from './prom/promql';
+import { query, type Result } from './prom/promql';
 import type { WorkbenchProps } from './workbench';
 
 export const S = {
@@ -641,6 +641,52 @@ const incidentLesson: Lesson = {
 
 export const lessons: Lesson[] = [seriesLesson, promqlLesson, histLesson, alertsLesson, incidentLesson];
 
+/** Result lines of the last `promtool query instant` in the terminal. */
+const promLines = (f: Facts) => ((f.term.main ?? []).at(-1)?.out ?? '').split('\n').filter((l) => /^\S*\{[^}]*\} => /.test(l));
+const oneTotal = (f: Facts) => { const ls = promLines(f); return ls.length === 1 && ls[0].startsWith('{} => '); };
+
+/**
+ * The last instant query the training Prometheus answered (facts.prom), evaluated at three moments of the
+ * dataset as one value per route; null when it fails or gives anything but exactly one series per route.
+ * Comparing values over time, not the typed text, accepts every equivalent form of a query.
+ */
+function perRoute(f: Facts, expr?: string | null): Map<string, number>[] | null {
+  const p = f.prom as { incident?: Incident; lastQuery?: string | null } | undefined;
+  const src = expr ?? p?.lastQuery;
+  if (!src) return null;
+  const db = dataset(p?.incident ?? 'none');
+  const out: Map<string, number>[] = [];
+  for (const t of [db.end, db.end - 20 * 60_000, db.end - 70 * 60_000]) {
+    let r: Result;
+    try {
+      r = query(db, src, t);
+    } catch {
+      return null;
+    }
+    if (r.type !== 'vector') return null;
+    const m = new Map<string, number>();
+    for (const x of r.data) {
+      const route = x.labels.route;
+      if (route === undefined || m.has(route)) return null;
+      m.set(route, x.value);
+    }
+    out.push(m);
+  }
+  return out;
+}
+const sameValues = (a: Map<string, number>[] | null, b: Map<string, number>[] | null) =>
+  !!a && !!b && a.length === b.length && a.every((m, i) => m.size > 0 && m.size === b[i].size && [...m].every(([k, v]) => b[i].has(k) && Math.abs(v - b[i].get(k)!) <= 1e-6 * Math.max(1, Math.abs(v))));
+const API_RATE = (w: string, fn = 'rate', code = '') => `sum by (route) (${fn}(http_requests_total{job="api"${code}}[${w}]))`;
+/** The last query gives requests per second of api per route: a rate over some range, in whatever form. */
+const perSecondByRoute = (f: Facts) => {
+  const got = perRoute(f);
+  return ['1m', '2m', '3m', '5m', '10m', '15m', '30m', '1h'].some((w) => sameValues(got, perRoute(f, API_RATE(w))) || sameValues(got, perRoute(f, API_RATE(w, 'irate'))));
+};
+const ERRORS_5M = API_RATE('5m', 'rate', ',code=~"5.."');
+const ERR_SHARE = `${ERRORS_5M} / ${API_RATE('5m')}`;
+/** The last query gives the 5xx share of api per route over five minutes: errors divided by all requests. */
+const errShareByRoute = (f: Facts) => sameValues(perRoute(f), perRoute(f, ERR_SHARE));
+
 const placement: PlacementTask[] = [
   { id: 'monitoring.place.series', level: 'intermediate', key: true, concepts: ['obs.series'], kind: 'quiz', item: { ...(quiz.find((q) => q.id === 'obs.q.series') as QuizItem), id: 'monitoring.place.q.series' } },
   { id: 'monitoring.place.rate', level: 'intermediate', key: true, concepts: ['obs.rate'], kind: 'quiz', item: { ...(quiz.find((q) => q.id === 'obs.q.rate-order') as QuizItem), id: 'monitoring.place.q.rate' } },
@@ -651,7 +697,16 @@ const placement: PlacementTask[] = [
     concepts: ['obs.aggregation'],
     kind: 'task',
     setup: { cwd: '~/mon', ext: { prom: { incident: 'none' } } },
-    task: { id: 'p1', prompt: bi('Командой `promtool query instant http://localhost:9090` выведите, сколько запросов в секунду получает api на каждом маршруте.', 'With `promtool query instant http://localhost:9090` print how many requests per second api gets on each route.'), check: { stdout: /^\{route="\/[^"]*"\} => [\d.]+ @[\s\S]*\{route=[\s\S]*\{route=[\s\S]*\{route=/ } },
+    task: { id: 'p1', prompt: bi('Командой `promtool query instant http://localhost:9090` выведите, сколько запросов в секунду получает api на каждом маршруте.', 'With `promtool query instant http://localhost:9090` print how many requests per second api gets on each route.'), check: {
+      when: perSecondByRoute,
+      stdout: /^\{route="\/[^"]*"\} => [\d.]+ @[\s\S]*\{route=[\s\S]*\{route=[\s\S]*\{route=/,
+      fail: [
+        { if: (f) => !promLines(f).length, say: bi('Последний запрос не вернул ни одной строки. Посмотрите, какие метки и значения есть у ряда `http_requests_total`, и сравните их с фильтром запроса.', 'The last query returned no lines. Look at which labels and values the `http_requests_total` series has and compare them with the query’s filter.') },
+        { if: oneTotal, say: bi('Запрос сложил все маршруты в одно число, а нужно отдельное значение для каждого маршрута.', 'The query added all routes into one number, and a separate value is needed for each route.') },
+        { if: (f) => promLines(f).some((l) => /[{,]\s*(instance|method|code|job)=/.test(l)), say: bi('Запрос вернул по строке на каждый набор меток, то есть на каждый экземпляр, метод и код ответа, а значения не сложены по маршрутам.', 'The query returned a line for every set of labels, that is for every instance, method and status code, and the values are not added up by route.') },
+        { if: () => true, say: bi('Строки идут по маршрутам, но значения не совпадают с числом запросов в секунду к api: так выглядит накопленное значение счётчика с момента запуска сервиса или сумма по всем сервисам сразу. Скорость роста счётчика за отрезок времени считает отдельная функция PromQL.', 'The lines go by route, but the values are not the requests per second to api: this is what the counter’s total since the service started looks like, or a sum over all services at once. A separate PromQL function computes how fast a counter grows over a time range.') },
+      ],
+    } },
   },
   {
     id: 'monitoring.place.errshare',
@@ -669,8 +724,14 @@ const placement: PlacementTask[] = [
           const lines = ((f.term.main ?? []).at(-1)?.out ?? '').split('\n').filter((l) => /^\{[^}]*\broute="\/[^"]*"[^}]*\} => /.test(l));
           const routes = new Set(lines.map((l) => /\broute="([^"]*)"/.exec(l)?.[1]));
           const vals = lines.map((l) => Number(/=> ([\d.e+-]+|NaN)/.exec(l)?.[1] ?? NaN));
-          return lines.length === 4 && routes.size === 4 && vals.every((v) => v >= 0 && v <= 1) && vals.some((v) => v > 0.02);
+          return lines.length === 4 && routes.size === 4 && vals.every((v) => v >= 0 && v <= 1) && vals.some((v) => v > 0.02) && errShareByRoute(f);
         },
+        fail: [
+          { if: (f) => !promLines(f).length, say: bi('Последний запрос не вернул ни одной строки. Так бывает, когда условие на код ответа не находит ни одного ответа 5xx или когда метки слева и справа от знака деления не совпадают.', 'The last query returned no lines. That happens when the status code condition finds no 5xx answers, or when the labels on the left and on the right of the division do not match.') },
+          { if: oneTotal, say: bi('Запрос вернул одно число на весь сервис, а нужна доля ошибок отдельно для каждого маршрута.', 'The query returned one number for the whole service, and the error share is needed separately for each route.') },
+          { if: (f) => promLines(f).some((l) => Number(/=> ([\d.e+-]+)/.exec(l)?.[1] ?? 0) > 1) || sameValues(perRoute(f), perRoute(f, ERRORS_5M)), say: bi('Запрос выводит число запросов в секунду, а не долю: результат не поделён на все запросы маршрута.', 'The query prints requests per second, not a share: the result is not divided by all requests of the route.') },
+          { if: () => true, say: bi('Значения по маршрутам не совпадают с долей ответов 5xx за последние пять минут. Проверьте, что и ошибки, и все запросы взяты как скорость за `[5m]` и что делится одно на другое по каждому маршруту.', 'The per-route values do not match the share of 5xx answers over the last five minutes. Check that both the errors and all requests are taken as a rate over `[5m]` and that one is divided by the other per route.') },
+        ],
       },
     },
   },

@@ -38,6 +38,43 @@ The route is defined in [`web/src/core/route.ts`](web/src/core/route.ts). Per-bl
 | 11 | On-call shift and final exam | One exam for every level |
 | 12 | Career | |
 
+## Emulators
+
+Every emulator, simulator and lab environment has its own README with what it does, how it works inside, how to run it outside the course and how it is tested. Most of them can also be tried on their own in the site's Sandbox section, `https://damn.academy/#/sandbox/<id>`.
+
+Machines and labs:
+
+- [Real Linux in the browser (v86)](web/src/engine/v86/README.md) boots Linux in the tab and connects several machines through a virtual switch into one lab.
+- [Lab host](web/src/engine/labhost/README.md) provides DHCP, DNS, HTTP, a package mirror and a Git server to the machines of the in-tab lab.
+- [Lab editors profile](web/scripts/lab-editors/README.md) is the lab image with Vim, Neovim and Emacs and the in-editor agents (`dt.vim`, `dt.lua`, `dt-agent.el`) that report the editor state to the lesson checks.
+- [RV64 emulator](web/src/engine/rv64/README.md) is a RISC-V machine in WebAssembly that runs Linux, containerd and kubelet in a tab.
+- [kube-wasm](tools/kube-wasm/README.md) is the real Kubernetes control plane and kubectl compiled to WebAssembly.
+- [Cloud in the tab](web/src/engine/cloud/README.md) is a small public cloud with a REST API, load balancers, DNS and S3-compatible storage whose VMs are v86 machines.
+- [terraform-provider-lab](tools/terraform-provider-lab/README.md) is the Terraform and OpenTofu provider for that cloud.
+- [Lab providers](web/src/engine/lab/README.md) define the interface through which any environment (the browser, dtlab, server-lab) runs a lesson's machine description, and the provider for the browser itself.
+- [dtlab](lab/README.md) runs the course labs on the learner's own computer; the [local lab client](web/src/engine/locallab/README.md) connects the page to it.
+- [server-lab](tools/server-lab/README.md) runs the labs in a company's own Kubernetes or on its Linux servers; it is installed by the [Helm chart](deploy/server-lab/README.md) and reached through the [server lab client](web/src/engine/serverlab/README.md).
+
+Simulators:
+
+- [Terminal](web/src/engine/terminal/README.md) simulates Linux in the browser: shell, files, processes, users and systemd, and hosts the Git, GitLab CI, Ansible, Terraform and Prometheus commands.
+- [dsim](web/src/engine/dsim/README.md) simulates the Docker engine: images, layers, build cache, containers and networks.
+- [kube-lite](web/src/engine/kube-lite/README.md) simulates Kubernetes: the API with watch, controllers, scheduler, RBAC, Helm and kubectl.
+- [sim-net](web/src/engine/sim-net/README.md) simulates networks: routing, NAT, netfilter, DNS, HTTP and TLS between hosts.
+- [flowlab](web/src/engine/flowlab/README.md) simulates the flow of work on a Kanban board.
+- [Department simulator](web/src/engine/deptsim/README.md) is a text game for the business courses in which the learner leads a department and a language model plays the game master.
+
+Learning engines:
+
+- [Vim and Emacs keyboard shortcut trainer](web/src/engine/editor-drill/README.md) trains editor shortcuts on a physical keyboard and, on touch devices, walks through what each command does.
+- [Process explainer](web/src/engine/explainer/README.md) draws processes as diagrams the learner drives.
+- [Quiz engine](web/src/engine/quiz/README.md) runs the question kinds and the review queue.
+- [Course trainers](web/src/engine/trainers/README.md) hold the practice widgets of the business courses (sales, PR, product, events, open source, marketing, finance and metrics) and the task document of written lessons.
+- [Offline documentation](web/src/engine/docs/README.md) serves the documentation corpus used by lessons and exams.
+- [AI mentor](web/src/engine/ai/README.md) is the optional tutor that uses the learner's own provider key.
+- [Offline course (PWA)](web/src/engine/pwa/README.md) makes the course work without a network.
+- [Learner feedback in the browser](web/src/engine/feedback/README.md) and the [feedback service](service/feedback/README.md) carry learners' messages to the authors.
+
 ## Run
 
 Requires Node.js and npm.
@@ -68,7 +105,7 @@ web/      the application (Vite + TypeScript): src/core, src/app, src/engine, sr
 - [`web/CONTRACTS.md`](web/CONTRACTS.md) — how blocks and engines plug in.
 - [`web/STATUS.md`](web/STATUS.md) — what is done, partial and missing.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — how to run the tests, how lessons, diagrams and labs are built, and how to send a change.
-- [`deploy/README.md`](deploy/README.md) and [`service/feedback/README.md`](service/feedback/README.md) — how to run the course and the feedback service yourself. The course has the same in its help section, `#/about`.
+- [`deploy/README.md`](deploy/README.md) and [`service/feedback/README.md`](service/feedback/README.md) — how to run the course and the feedback service yourself. The course has the same on its help page, `#/about/deploy`.
 
 ## License
 

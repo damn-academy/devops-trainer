@@ -26,7 +26,11 @@ func (lab *Lab) kuberootRelease(ctx context.Context) (string, *kuberoot.Release,
 		version = "latest"
 	}
 	kept := filepath.Join(lab.L.Images(), "kuberoot", "release-"+filepath.Base(version)+".json")
-	raw, err := readSmall(ctx, joinURL(base, kuberoot.ManifestName))
+	var raw []byte
+	err := lab.Src.remote(base, "--kuberoot <directory>")
+	if err == nil {
+		raw, err = readSmall(ctx, joinURL(base, kuberoot.ManifestName))
+	}
 	switch {
 	case err == nil:
 	case explicit && errors.Is(err, errNotFound):
@@ -70,12 +74,12 @@ func (lab *Lab) kuberootArtifacts(ctx context.Context) (art, mkPath string, err 
 	if rel == nil {
 		art = filepath.Join(lab.L.Images(), "kuberoot", lab.Arch)
 		for _, f := range kuberoot.Artifacts {
-			if err := fetch(ctx, joinURL(base, lab.Arch+"/"+f), filepath.Join(art, f), "", lab.Log); err != nil {
+			if err := lab.get(ctx, joinURL(base, lab.Arch+"/"+f), filepath.Join(art, f), ""); err != nil {
 				return "", "", fmt.Errorf("kuberoot artifacts: %w (pass --kuberoot <url or directory>)", err)
 			}
 		}
 		mkPath = filepath.Join(lab.L.Files(), mk)
-		if err := fetch(ctx, joinURL(base, "bin/"+mk), mkPath, "", lab.Log); err != nil {
+		if err := lab.get(ctx, joinURL(base, "bin/"+mk), mkPath, ""); err != nil {
 			return "", "", fmt.Errorf("kuberoot mkimage: %w", err)
 		}
 		return art, mkPath, os.Chmod(mkPath, 0o755)
@@ -93,7 +97,7 @@ func (lab *Lab) kuberootArtifacts(ctx context.Context) (art, mkPath string, err 
 	sort.Strings(names)
 	for _, n := range names {
 		f := files[n]
-		if err := fetch(ctx, joinURL(base, f.Name), filepath.Join(art, n), f.SHA256, lab.Log); err != nil {
+		if err := lab.get(ctx, joinURL(base, f.Name), filepath.Join(art, n), f.SHA256); err != nil {
 			return "", "", fmt.Errorf("kuberoot %s: %w", rel.Version, err)
 		}
 	}
@@ -102,7 +106,7 @@ func (lab *Lab) kuberootArtifacts(ctx context.Context) (art, mkPath string, err 
 		return "", "", err
 	}
 	mkPath = filepath.Join(lab.L.Files(), "kuberoot-"+filepath.Base(rel.Version), mk)
-	if err := fetch(ctx, joinURL(base, m.Name), mkPath, m.SHA256, lab.Log); err != nil {
+	if err := lab.get(ctx, joinURL(base, m.Name), mkPath, m.SHA256); err != nil {
 		return "", "", fmt.Errorf("kuberoot mkimage: %w", err)
 	}
 	return art, mkPath, os.Chmod(mkPath, 0o755)

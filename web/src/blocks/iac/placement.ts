@@ -32,6 +32,9 @@ const NO_HANDLER_PLAY = `- name: Web servers serve the cafe site
 
 const plan = (f: Facts) => tf(f)?.lastPlan;
 const vms = (f: Facts | undefined) => (f ? cloud(f).filter((r) => r.type === 'edu_vm') : []);
+const planChanges = (f: Facts) => { const p = plan(f); return p ? p.add + p.change + p.destroy : -1; };
+const inState = (f: Facts, address: string) => !!tf(f)?.state.some((x) => x.address === address);
+const mainTf = (f: Facts) => f.files['/home/learner/infra/main.tf']?.text ?? '';
 
 export const iacPlacement: PlacementTask[] = [
   // ── intermediate: has run ready-made code ──
@@ -42,7 +45,13 @@ export const iacPlacement: PlacementTask[] = [
     concepts: ['iac.module', 'iac.inventory'],
     kind: 'task',
     setup: ansSetup({ 'inventory.ini': INV }),
-    task: { id: 'p1', prompt: bi('Поставьте пакет `chrony` на все хосты группы db и только на них.', 'Install the `chrony` package on all hosts of the db group and only on them.'), check: { when: (f) => !!host(f, 'db1')?.packages.includes('chrony') && !host(f, 'web1')?.packages.includes('chrony') } },
+    task: { id: 'p1', prompt: bi('Поставьте пакет `chrony` на все хосты группы db и только на них.', 'Install the `chrony` package on all hosts of the db group and only on them.'), check: {
+      when: (f) => !!host(f, 'db1')?.packages.includes('chrony') && !host(f, 'web1')?.packages.includes('chrony'),
+      fail: [
+        { if: (f) => !!host(f, 'web1')?.packages.includes('chrony'), say: bi('Пакет `chrony` встал и на хосты группы web, а ставить его нужно было только на группу db. Посмотрите, какой шаблон хостов получила команда ansible.', 'The `chrony` package went onto the web hosts too, and it had to go only onto the db group. Look at which host pattern the ansible command got.') },
+        { if: (f) => !host(f, 'db1')?.packages.includes('chrony'), say: bi('На db1 пакета `chrony` так и нет. Посмотрите вывод последней команды ansible: возможно, она выполнялась с `--check` или завершилась ошибкой на db1.', 'db1 still has no `chrony` package. Look at the output of the last ansible command: it may have run with `--check` or failed on db1.') },
+      ],
+    } },
   },
   {
     id: 'iac.place.dry-run',
@@ -57,7 +66,13 @@ export const iacPlacement: PlacementTask[] = [
         'В каталоге `~/ops` лежит плейбук `site.yml`, который коллега написал для группы web. Прежде чем применять его к рабочим серверам, узнайте, что он изменил бы на хостах, и при этом ничего на них не меняйте.',
         'The directory `~/ops` holds the playbook `site.yml` a colleague wrote for the web group. Before applying it to the production servers, find out what it would change on the hosts, and change nothing on them while doing so.',
       ),
-      check: { when: (f) => !!lastRun(f)?.check && !host(f, 'web1')?.packages.includes('nginx') && !host(f, 'web2')?.packages.includes('nginx') },
+      check: {
+        when: (f) => !!lastRun(f)?.check && !host(f, 'web1')?.packages.includes('nginx') && !host(f, 'web2')?.packages.includes('nginx'),
+        fail: [
+          { if: (f) => !!host(f, 'web1')?.packages.includes('nginx') || !!host(f, 'web2')?.packages.includes('nginx'), say: bi('Плейбук применили по-настоящему: на хостах группы web уже стоит nginx, а задание просило ничего на них не менять.', 'The playbook was applied for real: nginx is already on the web hosts, and the task asked to change nothing on them.') },
+          { if: () => true, say: bi('Последний прогон плейбука был не пробным, или плейбук вообще не запускали. Режим, в котором Ansible только сообщает, что изменил бы, включается отдельным флагом `ansible-playbook`.', 'The last run of the playbook was not a dry run, or the playbook was not run at all. The mode in which Ansible only reports what it would change is switched on by a separate `ansible-playbook` flag.') },
+        ],
+      },
     },
   },
   {
@@ -70,7 +85,14 @@ export const iacPlacement: PlacementTask[] = [
     task: {
       id: 'p-run',
       prompt: bi('В каталоге `~/infra` лежит готовый код сети и ВМ для облака Edu Cloud, а само облако пока пустое. Создайте всё, что описано в этом коде.', 'The directory `~/infra` holds ready code for a network and a VM in the Edu Cloud, and the cloud itself is still empty. Create everything this code describes.'),
-      check: { when: (f) => vms(f).length === 1 && cloud(f).some((r) => r.type === 'edu_network') && (tf(f)?.state.length ?? 0) === 2 },
+      check: {
+        when: (f) => vms(f).length === 1 && cloud(f).some((r) => r.type === 'edu_network') && (tf(f)?.state.length ?? 0) === 2,
+        fail: [
+          { if: (f) => !tf(f)?.initialized, say: bi('Каталог `~/infra` не инициализирован: Terraform не скачал провайдер edu, и без него не работают ни plan, ни apply.', '`~/infra` is not initialized: Terraform has not downloaded the edu provider, and neither plan nor apply works without it.') },
+          { if: (f) => !!plan(f) && !plan(f)!.applied && !cloud(f).length, say: bi('Вы посмотрели план, но не применили его, и в облаке по-прежнему нет ни сети, ни ВМ.', 'You looked at the plan but did not apply it, and the cloud still has neither the network nor the VM.') },
+          { if: () => true, say: bi('В облаке создано не всё, что описано в коде, или создано лишнее. Сравните вывод `terraform state list` с ресурсами в `main.tf`.', 'The cloud does not have exactly what the code describes. Compare the output of `terraform state list` with the resources in `main.tf`.') },
+        ],
+      },
     },
   },
   {
@@ -139,7 +161,14 @@ export const iacPlacement: PlacementTask[] = [
     concepts: ['iac.plan', 'iac.resource'],
     kind: 'task',
     setup: tfSetup(TF_HEAD + TF_NET),
-    task: { id: 'p2', prompt: bi('Добавьте в код ВМ `api` с образом ubuntu-24.04 и двумя ядрами, подключите её к сети `edu_network.main` и создайте эту машину.', 'Add to the code a VM `api` with the ubuntu-24.04 image and two cores, connect it to the network `edu_network.main` and create the machine.'), check: { when: (f) => cloud(f).some((r) => r.type === 'edu_vm' && r.attrs.name === 'api') } },
+    task: { id: 'p2', prompt: bi('Добавьте в код ВМ `api` с образом ubuntu-24.04 и двумя ядрами, подключите её к сети `edu_network.main` и создайте эту машину.', 'Add to the code a VM `api` with the ubuntu-24.04 image and two cores, connect it to the network `edu_network.main` and create the machine.'), check: {
+      when: (f) => cloud(f).some((r) => r.type === 'edu_vm' && r.attrs.name === 'api'),
+      fail: [
+        { if: (f) => !/resource\s+"edu_vm"/.test(mainTf(f)), say: bi('В `main.tf` нет ресурса ВМ, поэтому Terraform нечего создавать.', '`main.tf` has no VM resource, so Terraform has nothing to create.') },
+        { if: (f) => vms(f).length > 0, say: bi('ВМ в облаке создана, но называется не `api`. Посмотрите атрибут name в её ресурсе и вывод `edu vm list`.', 'A VM is created in the cloud, but it is not named `api`. Look at the name attribute of its resource and at `edu vm list`.') },
+        { if: () => true, say: bi('ВМ описана в коде, но в облаке её нет: изменение не применено или apply завершился ошибкой. Посмотрите, что говорит `terraform plan`.', 'The VM is in the code but not in the cloud: the change was not applied, or apply failed. Look at what `terraform plan` says.') },
+      ],
+    } },
   },
   {
     id: 'iac.place.accept-drift',
@@ -154,7 +183,13 @@ export const iacPlacement: PlacementTask[] = [
         'Ночью дежурный поставил ВМ web четыре ядра в консоли облака, а в коде по-прежнему записано два. Команда решила оставить четыре ядра. Сделайте так, чтобы `terraform plan` показывал `No changes`, а у машины в облаке остались четыре ядра.',
         'At night the on-call engineer gave the VM web four cores in the cloud console, while the code still says two. The team decided to keep four cores. Make `terraform plan` show `No changes`, with the machine in the cloud still having four cores.',
       ),
-      check: { when: (f) => vms(f).some((r) => r.attrs.name === 'web' && r.attrs.cores === 4) && !!plan(f) && plan(f)!.add + plan(f)!.change + plan(f)!.destroy === 0 },
+      check: {
+        when: (f) => vms(f).some((r) => r.attrs.name === 'web' && r.attrs.cores === 4) && !!plan(f) && plan(f)!.add + plan(f)!.change + plan(f)!.destroy === 0,
+        fail: [
+          { if: (f) => vms(f).some((r) => r.attrs.name === 'web' && r.attrs.cores !== 4), say: bi('У машины web снова не четыре ядра: apply вернул облако к тому, что записано в коде, а команда решила оставить четыре ядра.', 'The web machine no longer has four cores: apply brought the cloud back to what the code says, and the team decided to keep four cores.') },
+          { if: (f) => planChanges(f) !== 0, say: bi('У машины по-прежнему четыре ядра, но последний `terraform plan` всё ещё предлагает её изменить: в коде записано не то число ядер, что в облаке, или plan не запускали после правки кода.', 'The machine still has four cores, but the last `terraform plan` still proposes to change it: the code has another number of cores than the cloud, or plan was not run after the code was edited.') },
+        ],
+      },
     },
   },
   {
@@ -176,6 +211,11 @@ export const iacPlacement: PlacementTask[] = [
           const play = f.files[`${OPS}/site.yml`]?.text ?? '';
           return /notify:/.test(play) && /handlers:/.test(play) && !!r && !r.check && r.tasks.some((x) => x.handler && x.status === 'changed') && Object.values(r.recap).every((x) => x.failed === 0);
         },
+        fail: [
+          { if: (f) => { const play = f.files[`${OPS}/site.yml`]?.text ?? ''; return !/notify:/.test(play) || !/handlers:/.test(play); }, say: bi('В `site.yml` нет обработчика, или задача, которая раскладывает конфигурацию, его не вызывает, поэтому nginx по-прежнему не перечитывает конфигурацию.', '`site.yml` has no handler, or the task that lays out the config does not call it, so nginx still does not reread the config.') },
+          { if: (f) => Object.values(lastRun(f)?.recap ?? {}).some((x) => x.failed > 0), say: bi('Последний прогон плейбука закончился ошибкой на одном из хостов. Посмотрите PLAY RECAP и сообщение упавшей задачи.', 'The last run of the playbook ended with an error on one of the hosts. Look at PLAY RECAP and at the message of the failed task.') },
+          { if: () => true, say: bi('В последнем прогоне обработчик ни разу не сработал. Так бывает, если плейбук запускали с `--check` или если конфигурация на хостах уже совпадала с шаблоном и задача ничего не изменила.', 'The handler did not fire once in the last run. That happens when the playbook ran with `--check`, or when the config on the hosts already matched the template and the task changed nothing.') },
+        ],
       },
     },
   },
@@ -195,6 +235,11 @@ export const iacPlacement: PlacementTask[] = [
           const p = plan(f);
           return !!legacy && tf(f)?.state.find((s) => s.address === 'edu_vm.legacy')?.id === legacy.id && vms(f).length === 2 && !!p && p.add + p.change + p.destroy === 0 && !p.applied;
         },
+        fail: [
+          { if: (f) => vms(f).length > 2, say: bi('В облаке появилась ещё одна машина: Terraform создал новую ВМ вместо того, чтобы взять под управление существующую legacy.', 'Another machine appeared in the cloud: Terraform created a new VM instead of taking the existing legacy under management.') },
+          { if: (f) => !inState(f, 'edu_vm.legacy'), say: bi('В state нет записи `edu_vm.legacy`, поэтому Terraform по-прежнему считает машину legacy чужой. Посмотрите `terraform state list`.', 'The state has no `edu_vm.legacy` record, so Terraform still treats the legacy machine as someone else’s. Look at `terraform state list`.') },
+          { if: () => true, say: bi('Машина legacy записана в state, но последний `terraform plan` не показывает `No changes`: либо атрибуты в коде расходятся с машиной в облаке, либо после apply план не запускали.', 'The legacy machine is in the state, but the last `terraform plan` does not show `No changes`: either the attributes in the code differ from the machine in the cloud, or plan was not run after apply.') },
+        ],
       },
     },
   },

@@ -117,7 +117,7 @@
 .ex-tick:last-child::after { left: auto; right: 0; transform: none; }
 
 /* The step controls stay on screen while the learner scrolls through the picture. */
-.explainer > .ex-stepper { position: sticky; top: 54px; z-index: 20; background: color-mix(in oklch, var(--bg) 94%, transparent); backdrop-filter: blur(6px); border-top: 0; border-bottom: 1px solid var(--line); padding: 8px 0; margin-bottom: 8px; }
+.explainer > .ex-stepper { position: sticky; top: var(--top-h, 54px); z-index: 20; background: color-mix(in oklch, var(--bg) 94%, transparent); backdrop-filter: blur(6px); border-top: 0; border-bottom: 1px solid var(--line); padding: 8px 0; margin-bottom: 8px; }
 
 /* containers.orchestration: four counters per world, one world per row. */
 .explainer[data-model="containers.orchestration"] > .ex-metrics { display: grid; grid-template-columns: repeat(4, max-content); }
@@ -139,6 +139,9 @@
   .ex-stage > .ex-caption { display: none; }
 }
 .progress-transfer textarea { display: block; width: 100%; overflow-wrap: anywhere; }
+.transfer-qr { margin: 12px 0; }
+.transfer-qr .qr-code { display: block; width: min(320px, 100%); height: auto; border-radius: 6px; }
+.transfer-incoming { border: 1px solid var(--line-2); border-radius: var(--r); padding: 16px; }
 /* the label of a line is a button: its touch area grows on a phone (render.ts, growLabelHits) */
 .ex-svg .edge-label-hit { fill: transparent; stroke: none; pointer-events: all; }
 .ex-svg .edge.st-hidden .edge-label-hit { pointer-events: none; }

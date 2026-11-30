@@ -139,6 +139,7 @@ type server struct {
 	token, user, password string
 	limit                 limiter
 	followLimit           limiter
+	transferLimit         limiter
 	csrf                  string
 }
 
@@ -164,6 +165,10 @@ func openDB(dsn string) (*sql.DB, error) {
 		return nil, e
 	}
 	if e = threadSchema(db); e != nil {
+		db.Close()
+		return nil, e
+	}
+	if e = transferSchema(db); e != nil {
 		db.Close()
 		return nil, e
 	}
@@ -259,6 +264,8 @@ func (s *server) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/feedback", s.receive)
 	mux.HandleFunc("/api/feedback/", s.follow)
+	mux.HandleFunc("/api/feedback/transfer", s.transfer)
+	mux.HandleFunc("/api/feedback/transfer/", s.transfer)
 	mux.HandleFunc("/admin", s.admin)
 	mux.HandleFunc("/admin/", s.admin)
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -486,7 +493,7 @@ func main() {
 		log.Fatal("set ADMIN_TOKEN or ADMIN_USER and ADMIN_PASSWORD")
 	}
 	csrfHash := sha256.Sum256([]byte(token + "\x00" + password + "\x00csrf"))
-	s := &server{limit: limiter{max: envLimit("REPORT_LIMIT_PER_HOUR", 20)}, followLimit: limiter{max: envLimit("FOLLOW_LIMIT_PER_HOUR", 240)}, db: db, origins: map[string]bool{}, token: token, user: user, password: password, csrf: hex.EncodeToString(csrfHash[:])}
+	s := &server{limit: limiter{max: envLimit("REPORT_LIMIT_PER_HOUR", 20)}, followLimit: limiter{max: envLimit("FOLLOW_LIMIT_PER_HOUR", 240)}, transferLimit: limiter{max: envLimit("TRANSFER_LIMIT_PER_HOUR", 30)}, db: db, origins: map[string]bool{}, token: token, user: user, password: password, csrf: hex.EncodeToString(csrfHash[:])}
 	for _, o := range strings.Split(os.Getenv("ALLOWED_ORIGINS"), ",") {
 		if o = strings.TrimSpace(o); o != "" {
 			s.origins[o] = true

@@ -1,0 +1,6 @@
+#!/bin/sh
+# PID 1 of a server-lab machine (design/12-server-lab.md): name the machine,
+# mark it ready and hand over to OpenRC, as the machines in the browser run.
+hostname > /etc/hostname 2>/dev/null || true
+touch /etc/dt/ready
+exec /sbin/init

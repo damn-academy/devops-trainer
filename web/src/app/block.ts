@@ -13,9 +13,14 @@ import { renderInline } from '../core/markdown';
 import { mountQuiz } from '../engine/quiz/render';
 import { chosenLevel, conceptLink, emptyState, infoTip, setDescription, setTitle, sourcesBlock, type Page } from './common';
 import { examsOfBlock } from './exam-page';
-import { lessonStatus, placementDisposition, remainingShare } from './status';
+import { lessonComplete, lessonStatus, placementDisposition, remainingShare } from './status';
 import { mountLab } from './terminal-section';
 import { crumbProfession } from './common';
+
+const DISPOSITION = {
+  credited: bi('Зачтено проверкой уровня: урок можно пропустить или пройти, чтобы повторить тему', 'Credited by the level check: skip it or take it as a refresher'),
+  recommended: bi('Рекомендуем пройти: на проверке уровня эта тема не получилась', 'Recommended: this topic did not work out in the level check'),
+};
 
 function levelChooser(b: Block, onChange: () => void): HTMLElement {
   const current = chosenLevel(b.id);
@@ -55,7 +60,7 @@ export function blockPage(id: string): Page {
     const lessons = b.lessons.map((x) => registry.lessons.get(x)).filter(Boolean) as NonNullable<ReturnType<typeof registry.lessons.get>>[];
     const explainers = [...registry.explainers.values()].filter((e) => e.block === b.id);
     const last = store.state.placement[b.id]?.slice(-1)[0];
-    const remaining = lessons.filter(l => lessonStatus(l) !== 'done');
+    const remaining = lessons.filter(l => !lessonComplete(l));
     const nextBlock = registry.orderedBlocks(false).find(block => block.order > b.order);
     const continueTarget = remaining[0] ? href({ name: 'lesson', id: remaining[0].id }) : nextBlock ? href({ name: 'block', id: nextBlock.id }) : href({ name: 'home' });
     put(
@@ -88,16 +93,17 @@ export function blockPage(id: string): Page {
           {},
           ...lessons.map((l) => {
             const st = lessonStatus(l);
+            const disposition = st === 'done' ? undefined : placementDisposition(l);
             return h(
               'li',
               { class: `st-${st}` },
-              h('span.lesson-mark', { 'aria-hidden': 'true' }, st === 'done' ? '✓' : st === 'open' ? '◐' : ''),
+              h('span.lesson-mark', { 'aria-hidden': 'true' }, st === 'done' || st === 'credited' ? '✓' : st === 'open' ? '◐' : ''),
               h(
                 'div',
                 {},
                 h('a', { href: href({ name: 'lesson', id: l.id }) }, t(l.title)),
                 ' ',
-                placementDisposition(l) ? h('span.badge', {}, t(placementDisposition(l) === 'covered' ? bi('Зачтено проверкой. Можно пропустить.', 'Covered by placement. You may skip.') : placementDisposition(l) === 'required' ? bi('Обязательный урок по итогам проверки.', 'Required after placement.') : bi('Можно пройти по желанию.', 'Optional.'))) : null,
+                disposition ? h('span.badge', { class: `pl-${disposition}` }, t(DISPOSITION[disposition])) : null,
                 l.tier !== 'core' ? h('span.badge.tier', {}, t(UI.tiers[l.tier])) : null,
                 l.summary ? h('p.small.muted', {}, ...renderInline(t(l.summary))) : null,
                 l.introduces.length ? h('p.small', {}, h('span.k', {}, t(UI.introduces)), ' ', ...l.introduces.flatMap((c, i) => [i ? ', ' : '', conceptLink(c)])) : null,

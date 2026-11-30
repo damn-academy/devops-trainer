@@ -15,7 +15,7 @@ import { monModel } from './explainer';
 import { cgModel, logModel, traceModel } from './explainers-2';
 import { logcliCommand } from './logs/command';
 import { logsWidget, tracesWidget } from './logs/widgets';
-import { amtoolCommand, promSetupHook, promtoolCommand } from './prom/commands';
+import { amtoolCommand, promFacts, promSetupHook, promtoolCommand } from './prom/commands';
 import { workbenchWidget } from './workbench';
 
 const ordered = [...lessons, logsLesson, tracesLesson, k8sLesson];
@@ -31,4 +31,5 @@ export default defineModule({
   exams: [monitoringExam],
   widgets: [workbenchWidget, logsWidget, tracesWidget],
   setup: [promSetupHook],
+  facts: [promFacts],
 });

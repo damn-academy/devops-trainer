@@ -40,13 +40,20 @@ export function mountDebrief(root: HTMLElement, sc: Scenario, s: State, o: Debri
   let day = s.history.length;
 
   const rows: Row[] = [
-    { label: bi('Готово у покупателей', 'Delivered'), key: 'doneCount', fmt: String, better: 'high' },
+    { label: sc.finishedOnly ? bi('Закончено задач', 'Finished') : bi('Готово у покупателей', 'Delivered'), key: 'doneCount', fmt: String, better: 'high' },
     { label: bi('Время цикла, 85-й процентиль', 'Cycle time, 85th percentile'), key: 'cycleP85', fmt: (v) => `${v} ${t(bi('дн.', 'd'))}`, better: 'low' },
     { label: bi('Незавершённая работа, в среднем', 'Work in progress, average'), key: 'wipAvg', fmt: String, better: 'low' },
-    { label: bi('Потери от задержки', 'Cost of delay'), key: 'codLost', fmt: money, better: 'low' },
   ];
-  rows.push({ label: bi('Итог по деньгам', 'Net money'), key: 'moneyNet', fmt: money, better: 'high' });
-  rows.push({ label: bi('Дополнительные расходы', 'Extra spending'), key: 'extraSpending', fmt: money, better: 'low' });
+  // A run that counts finished tasks only has no money in it (the howto says
+  // so): money rows would show the same sum for all three teams and read
+  // like a score nobody explained (learner report, 30.11.2026).
+  const withMoney = !sc.finishedOnly;
+  if (withMoney)
+    rows.push(
+      { label: bi('Потери от задержки', 'Cost of delay'), key: 'codLost', fmt: money, better: 'low' },
+      { label: bi('Итог по деньгам', 'Net money'), key: 'moneyNet', fmt: money, better: 'high' },
+      { label: bi('Дополнительные расходы', 'Extra spending'), key: 'extraSpending', fmt: money, better: 'low' },
+    );
   if (sc.sale) rows.push({ label: bi('Простой во время распродажи, в минутах', 'Sale downtime, minutes'), key: 'saleBadMinutes', fmt: String, better: 'low' });
   if (sc.hasOps) rows.push({ label: bi('Потери от сбоев', 'Outage losses'), key: 'downtimeLost', fmt: money, better: 'low' });
   if (sc.columns.includes('deploy'))
@@ -151,8 +158,8 @@ export function mountDebrief(root: HTMLElement, sc: Scenario, s: State, o: Debri
           }),
         ),
       ),
-      h('p.fl-diff', {}, t(diffSentence())),
-      h('div.fl-d-charts', {}, linesChart(bi('Готово у покупателей, накопительно', 'Delivered, cumulative'), deliveredSeries, sc.days), linesChart(bi('Потери, накопительно', 'Losses, cumulative'), lossSeries, sc.days, lang() === 'ru' ? bi('₽', '₽') : bi('$', '$'))),
+      withMoney ? h('p.fl-diff', {}, t(diffSentence())) : null,
+      h('div.fl-d-charts', {}, linesChart(sc.finishedOnly ? bi('Закончено задач, накопительно', 'Finished, cumulative') : bi('Готово у покупателей, накопительно', 'Delivered, cumulative'), deliveredSeries, sc.days), withMoney ? linesChart(bi('Потери, накопительно', 'Losses, cumulative'), lossSeries, sc.days, lang() === 'ru' ? bi('₽', '₽') : bi('$', '$')) : null),
     ),
     h(
       'section.fl-d-sec',

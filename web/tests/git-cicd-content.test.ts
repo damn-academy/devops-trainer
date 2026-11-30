@@ -207,3 +207,193 @@ describe('cicd labs', () => {
     expect(await passes(m, t.task)).toBe(true);
   });
 });
+
+describe('git-yaml placement tasks name what is wrong', () => {
+  const task = (id: string) => {
+    const t = registry.blocks.get('git-yaml')!.placement.find((p) => p.id === id)!;
+    if (t.kind !== 'task') throw new Error('task expected');
+    return t;
+  };
+  const say = async (m: SimMachine, id: string) => {
+    const r = evaluateCheck(task(id).task.check, await m.facts());
+    expect(r.pass).toBe(false);
+    return r.say?.ru ?? '';
+  };
+  const fresh = (id: string) => machine(task(id).setup);
+
+  it('commit-one', async () => {
+    let m = await fresh('git-yaml.place.commit-one');
+    await sh(m, 'cd ~/site', 'git add .', 'git commit -m "Fix title"');
+    expect(await say(m, 'git-yaml.place.commit-one')).toContain('попал и `notes.txt`');
+    m = await fresh('git-yaml.place.commit-one');
+    await sh(m, 'cd ~/site', 'git add index.html');
+    expect(await say(m, 'git-yaml.place.commit-one')).toContain('Нового коммита нет');
+    await sh(m, 'git commit -m "Fix the title"');
+    expect(await say(m, 'git-yaml.place.commit-one')).toContain('с другим сообщением');
+    m = await fresh('git-yaml.place.commit-one');
+    await sh(m, 'cd ~/site', 'git add index.html', 'git commit -m "Fix title"');
+    expect(await passes(m, task('git-yaml.place.commit-one').task)).toBe(true);
+  });
+
+  it('branch-merge', async () => {
+    const start = ['cd ~/site', 'git switch -c feature/contacts', "echo '<h1>Contacts</h1>' > contacts.html"];
+    let m = await fresh('git-yaml.place.branch-merge');
+    await sh(m, ...start, 'git add contacts.html', 'git commit -m "Add contacts"');
+    expect(await say(m, 'git-yaml.place.branch-merge')).toContain('по-прежнему стоите на ветке');
+    await sh(m, 'git switch main');
+    expect(await say(m, 'git-yaml.place.branch-merge')).toContain('не влита');
+    await sh(m, 'git merge feature/contacts');
+    expect(await passes(m, task('git-yaml.place.branch-merge').task)).toBe(true);
+    m = await fresh('git-yaml.place.branch-merge');
+    await sh(m, ...start, 'git switch main');
+    expect(await say(m, 'git-yaml.place.branch-merge')).toContain('не записан в ней коммитом');
+  });
+
+  it('conflict', async () => {
+    const m = await fresh('git-yaml.place.conflict');
+    await sh(m, 'cd ~/site', 'git merge team-text');
+    expect(await say(m, 'git-yaml.place.conflict')).toContain('не завершено');
+    const merged = (await sh(m, 'cat about.html')).split('\n').filter((l) => !/^(<{7}|={7}|>{7})/.test(l)).join('\n');
+    const m2 = await fresh('git-yaml.place.conflict');
+    await sh(m2, 'cd ~/site', 'git merge team-text');
+    write(m2, `${SITE}/about.html`, merged.split('\n').filter((l) => !l.includes('Open daily')).join('\n'));
+    await sh(m2, 'git add about.html', 'git commit -m "Merge team-text"');
+    expect(await say(m2, 'git-yaml.place.conflict')).toContain('только одна версия');
+    write(m, `${SITE}/about.html`, merged);
+    await sh(m, 'git add about.html', 'git commit -m "Merge team-text"');
+    expect(await passes(m, task('git-yaml.place.conflict').task)).toBe(true);
+  });
+
+  it('ignore', async () => {
+    const commit = ['git add .gitignore .env.example', 'git commit -m "Ignore local files"'];
+    let m = await fresh('git-yaml.place.ignore');
+    write(m, `${SITE}/.gitignore`, 'node_modules/\n*.log\n.env*\n');
+    await sh(m, 'cd ~/site');
+    expect(await say(m, 'git-yaml.place.ignore')).toContain('Не для всех лишних файлов');
+    write(m, `${SITE}/.gitignore`, 'node_modules/\ndist/\n*.log\n.env*\n');
+    await sh(m, 'git add .gitignore', 'git commit -m "Ignore local files"');
+    expect(await say(m, 'git-yaml.place.ignore')).toContain('скрыло одно из правил');
+    m = await fresh('git-yaml.place.ignore');
+    await sh(m, 'cd ~/site', 'git add -A', 'git commit -m all');
+    expect(await say(m, 'git-yaml.place.ignore')).toContain('`.env` с паролем попал');
+    m = await fresh('git-yaml.place.ignore');
+    write(m, `${SITE}/.gitignore`, 'node_modules/\ndist/\n*.log\n.env\n');
+    await sh(m, 'cd ~/site', ...commit);
+    expect(await passes(m, task('git-yaml.place.ignore').task)).toBe(true);
+  });
+
+  it('yaml', async () => {
+    const path = '/home/learner/cfg/site.yaml';
+    const m = await fresh('git-yaml.place.yaml');
+    expect(await say(m, 'git-yaml.place.yaml')).toContain('не может разобрать');
+    write(m, path, '---\nsite:\n  name: edu-cafe\n  port: "8080"\n  country: "NO"\n');
+    expect(await say(m, 'git-yaml.place.yaml')).toContain('не те данные');
+    write(m, path, '---\nsite:\n  name: edu-cafe\n  port: 8080\n  country: NO\n');
+    expect(await say(m, 'git-yaml.place.yaml')).toContain('всё ещё находит замечания');
+    write(m, path, '---\nsite:\n  name: edu-cafe\n  port: 8080\n  country: "NO"\n');
+    expect(await passes(m, task('git-yaml.place.yaml').task)).toBe(true);
+  });
+
+  it('reflog', async () => {
+    let m = await fresh('git-yaml.place.reflog');
+    await sh(m, 'cd ~/site');
+    expect(await say(m, 'git-yaml.place.reflog')).toContain('по-прежнему стоит на коммите «Add pages»');
+    await sh(m, 'git reset --hard HEAD@{1}');
+    expect(await say(m, 'git-yaml.place.reflog')).toContain('самый последний коммит');
+    m = await fresh('git-yaml.place.reflog');
+    await sh(m, 'cd ~/site', 'git checkout HEAD@{2}');
+    expect(await say(m, 'git-yaml.place.reflog')).toContain('осталась на прежнем месте');
+    m = await fresh('git-yaml.place.reflog');
+    await sh(m, 'cd ~/site', 'git reset --hard HEAD@{2}');
+    expect(await passes(m, task('git-yaml.place.reflog').task)).toBe(true);
+  });
+});
+
+describe('CI/CD placement tasks name what is wrong', () => {
+  const task = (block: string, id: string) => {
+    const t = registry.blocks.get(block)!.placement.find((p) => p.id === id)!;
+    if (t.kind !== 'task') throw new Error('task expected');
+    return t;
+  };
+  const say = async (m: SimMachine, block: string, id: string) => {
+    const r = evaluateCheck(task(block, id).task.check, await m.facts());
+    expect(r.pass).toBe(false);
+    return r.say?.ru ?? '';
+  };
+  const staged = (order: string) => `stages: [${order}]\n\nbuild:\n  stage: build\n  image: alpine:3.22\n  script: [./build.sh]\n\ntest:\n  stage: test\n  image: alpine:3.22\n  script: [./test.sh]\n\ndeploy:\n  stage: deploy\n  image: alpine:3.22\n  script: [echo deploy]\n`;
+
+  it('cicd.place.stages', async () => {
+    const m = await machine(task('cicd', 'cicd.place.stages').setup);
+    write(m, `${SITE}/.gitlab-ci.yml`, staged('build, test, deploy'));
+    await sh(m, 'git commit -am stages');
+    expect(await say(m, 'cicd', 'cicd.place.stages')).toContain('нет пайплайна');
+    write(m, `${SITE}/.gitlab-ci.yml`, 'build:\n  stage: build\n image: alpine:3.22\n');
+    expect(await say(m, 'cicd', 'cicd.place.stages')).toContain('не разбирается');
+    write(m, `${SITE}/.gitlab-ci.yml`, staged('build, deploy, test'));
+    await sh(m, 'git commit -am order', 'git push');
+    expect(await say(m, 'cicd', 'cicd.place.stages')).toContain('не в том порядке');
+    write(m, `${SITE}/.gitlab-ci.yml`, staged('build, test, deploy'));
+    await sh(m, 'git commit -am order', 'git push');
+    expect(await passes(m, task('cicd', 'cicd.place.stages').task)).toBe(true);
+  });
+
+  it('cicd.place.stuck', async () => {
+    const m = await machine(task('cicd', 'cicd.place.stuck').setup);
+    write(m, `${SITE}/.gitlab-ci.yml`, 'test:\n  image: alpine:3.22\n  tags: [docker-runner]\n  script: [./test.sh]\n');
+    await sh(m, 'git commit -am "Fix the runner tag"', 'git push');
+    expect(await say(m, 'cicd', 'cicd.place.stuck')).toContain('pending');
+    write(m, `${SITE}/.gitlab-ci.yml`, 'test:\n  image: alpine:3.22\n  tags: [docker]\n  script: [./missing.sh]\n');
+    await sh(m, 'git commit -am "Fix the runner tag"', 'git push');
+    expect(await say(m, 'cicd', 'cicd.place.stuck')).toContain('пайплайн ветки main упал');
+  });
+
+  it('cicd.place.mr', async () => {
+    const checks = '  rules:\n    - if: $CI_PIPELINE_SOURCE == "merge_request_event"\n    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\n';
+    const base = (needs: boolean, deployRule: boolean) => (ci: string) => {
+      let out = ci
+        .replace('build:\n  stage: build\n  image: node:24-alpine\n', `build:\n  stage: build\n  image: node:24-alpine\n${checks}`)
+        .replace('lint:\n  stage: build\n  image: node:24-alpine\n', `lint:\n  stage: build\n  image: node:24-alpine\n${checks}`)
+        .replace('test:\n  stage: test\n  image: node:24-alpine\n', `test:\n  stage: test\n  image: node:24-alpine\n${needs ? '  needs: [build]\n' : ''}${checks}`);
+      out = out.replace('  environment: staging\n', `  environment: staging\n${deployRule ? '  rules:\n    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\n' : checks}`);
+      return out;
+    };
+    const run = async (edit: (ci: string) => string, mr = true) => {
+      const m = await machine(task('cicd', 'cicd.place.mr').setup);
+      write(m, `${SITE}/.gitlab-ci.yml`, edit(await sh(m, 'cat .gitlab-ci.yml')));
+      await sh(m, 'git commit -am rules', 'git push', 'git switch -c feature/menu', 'git commit --allow-empty -m menu', 'git push -u origin feature/menu');
+      if (mr) await sh(m, 'glab mr create --fill --target-branch main');
+      return m;
+    };
+    expect(await say(await run(base(true, true), false), 'cicd', 'cicd.place.mr')).toContain('Пайплайна merge request нет');
+    expect(await say(await run(base(true, false)), 'cicd', 'cicd.place.mr')).toContain('есть выкладка `deploy_staging`');
+    expect(await say(await run(base(false, true)), 'cicd', 'cicd.place.mr')).toContain('дождалась конца медленного');
+    expect(await passes(await run(base(true, true)), task('cicd', 'cicd.place.mr').task)).toBe(true);
+  });
+
+  it('cicd-k8s.place.tag', async () => {
+    const { A7_GOOD_CI } = await import('../src/blocks/git-cicd/content/cicd-k8s');
+    const run = async (ci?: string) => {
+      const m = await machine(task('cicd-k8s', 'cicd-k8s.place.tag').setup);
+      if (ci) write(m, `${SITE}/.gitlab-ci.yml`, ci);
+      await sh(m, 'git commit --allow-empty -am deploy', 'git push');
+      return m;
+    };
+    expect(await say(await run(), 'cicd-k8s', 'cicd-k8s.place.tag')).toContain('тегом `:latest`');
+    const noWait = A7_GOOD_CI.replace('    - kubectl rollout status deployment/web --timeout=120s\n', '').replace(/\nrollback_staging:[\s\S]*$/, '\n').replace('stages: [build, deploy, rollback]', 'stages: [build, deploy]');
+    expect(await say(await run(noWait.replace('web=$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA', 'web=$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA')), 'cicd-k8s', 'cicd-k8s.place.tag')).toContain('не с тем тегом');
+    const latestBuild = noWait.replace('docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA .', 'docker build -t $CI_REGISTRY_IMAGE:latest .').replace('docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA', 'docker push $CI_REGISTRY_IMAGE:latest');
+    expect(await say(await run(latestBuild), 'cicd-k8s', 'cicd-k8s.place.tag')).toContain('в реестре образа с таким тегом нет');
+    expect(await passes(await run(A7_GOOD_CI), task('cicd-k8s', 'cicd-k8s.place.tag').task)).toBe(true);
+    expect(await passes(await run(noWait), task('cicd-k8s', 'cicd-k8s.place.tag').task)).toBe(true);
+  });
+
+  it('cicd-k8s.place.wait', async () => {
+    const t = task('cicd-k8s', 'cicd-k8s.place.wait');
+    const m = await machine(t.setup);
+    await sh(m, 'git commit --allow-empty -m first', 'git push');
+    expect(await say(m, 'cicd-k8s', 'cicd-k8s.place.wait')).toContain('старом базовом образе');
+    write(m, `${SITE}/Dockerfile`, 'FROM trainer/web:2.0\nCOPY src/ /usr/share/web/\n');
+    await sh(m, 'git commit -am base', 'git push');
+    expect(await say(m, 'cicd-k8s', 'cicd-k8s.place.wait')).toContain('по-прежнему зелёный');
+  });
+});

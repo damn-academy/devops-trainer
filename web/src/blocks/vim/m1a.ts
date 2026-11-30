@@ -1,6 +1,6 @@
 // Module M1 of the Vim and Neovim course, lessons 1–3: operators and
 // motions, motions along the line, text objects. Each lesson first gives the
-// keys in the key trainer (CodeMirror, labelled as a key trainer, not Vim),
+// keys in the shortcut trainer (CodeMirror, labelled as a shortcut trainer, not Vim),
 // then the same grammar on real files in real Vim or Neovim (lab-editors),
 // judged by the editor's buffer and cursor.
 
@@ -123,7 +123,7 @@ const grammar: Lesson = {
       kind: 'widget',
       step: 'try',
       widget: 'editor.drill',
-      props: trainer(GRAMMAR_DRILLS, bi('Сначала попробуйте команды в тренажёре клавиш: он работает мгновенно и на телефоне, но это эмуляция, а не Vim. Проверяется результат, то есть текст и место курсора, а не то, какими клавишами вы к нему пришли.', 'First try the commands in the key trainer: it starts at once and works on a phone, but it is an emulation, not Vim. The result is checked, the text and the cursor position, not the keys that got you there.')),
+      props: trainer(GRAMMAR_DRILLS, bi('Сначала попробуйте команды в упражнениях ниже. Они запускаются мгновенно и работают на любом устройстве, но это эмуляция, а не Vim. Проверяется результат, то есть текст и место курсора, а не то, какими клавишами вы к нему пришли.', 'First try the commands in the drills below. They start at once and work on any device, but they are an emulation, not Vim. The result is checked, the text and the cursor position, not the keys that got you there.')),
     },
     {
       id: 'lab',
@@ -241,7 +241,7 @@ const lineMotions: Lesson = {
       kind: 'widget',
       step: 'try',
       widget: 'editor.drill',
-      props: trainer(LINE_DRILLS, bi('Три упражнения в тренажёре клавиш, на прыжки по строке и к парной скобке. Тренажёр — эмуляция, а не Vim; проверяется текст и место курсора.', 'Three drills in the key trainer, on jumps along the line and to the matching bracket. The trainer is an emulation, not Vim; the text and the cursor position are checked.')),
+      props: trainer(LINE_DRILLS, bi('Три упражнения на прыжки по строке и к парной скобке. Упражнения — эмуляция, а не Vim; проверяется текст и место курсора.', 'Three drills on jumps along the line and to the matching bracket. The drills are an emulation, not Vim; the text and the cursor position are checked.')),
     },
     {
       id: 'lab',
@@ -351,7 +351,7 @@ const textObjects: Lesson = {
       kind: 'widget',
       step: 'try',
       widget: 'editor.drill',
-      props: trainer(OBJECT_DRILLS, bi('Пять упражнений в тренажёре клавиш: кавычки, круглые и квадратные скобки, слово и абзац. Объекта тегов `it` в тренажёре нет, его вы попробуете в настоящем редакторе ниже. Тренажёр — эмуляция, а не Vim; проверяется текст и место курсора.', 'Five drills in the key trainer: quotes, round and square brackets, a word and a paragraph. The trainer lacks the tag object `it`; you try it in the real editor below. The trainer is an emulation, not Vim; the text and the cursor position are checked.')),
+      props: trainer(OBJECT_DRILLS, bi('Пять упражнений: кавычки, круглые и квадратные скобки, слово и абзац. Объекта тегов `it` в эмуляции нет, его вы попробуете в настоящем редакторе ниже. Упражнения — эмуляция, а не Vim; проверяется текст и место курсора.', 'Five drills: quotes, round and square brackets, a word and a paragraph. The emulation lacks the tag object `it`; you try it in the real editor below. The drills are an emulation, not Vim; the text and the cursor position are checked.')),
     },
     {
       id: 'lab',

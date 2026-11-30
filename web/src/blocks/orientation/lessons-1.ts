@@ -39,7 +39,7 @@ export const insideQuiz: QuizItem[] = [
     id: 'orient.q.start-order',
     kind: 'order',
     concepts: ['orient.program', 'orient.computer'],
-    prompt: bi('Расставьте по порядку, что происходит после двойного щелчка по иконке программы.', 'Put in order what happens after a double click on a program’s icon.'),
+    prompt: bi('Вы дважды щёлкнули по иконке программы. Расставьте по порядку, что происходит дальше: сверху то, что случается сразу после щелчка, внизу то, что вы видите в конце.', 'You double-clicked a program’s icon. Put in order what happens next: at the top what happens right after the click, at the bottom what you see at the end.'),
     steps: [
       { id: 'find', text: bi('по иконке компьютер находит файл программы на диске', 'the icon leads to the program file on the disk') },
       { id: 'copy', text: bi('программу копируют с диска в память', 'the program is copied from the disk into memory') },

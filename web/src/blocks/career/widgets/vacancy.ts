@@ -8,6 +8,7 @@ import { registry } from '../../../core/registry';
 import { ROUTE } from '../../../core/route';
 import { href } from '../../../core/router';
 import { store } from '../../../core/store';
+import { lessonComplete } from '../../../app/status';
 import type { Mounted, WidgetReg } from '../../../core/types';
 import { analyze, extractRequirements, type Analysis } from '../vacancy';
 import { load, save } from './ui';
@@ -51,7 +52,7 @@ export function blockState(blockId: string): 'exam' | 'lessons' | 'started' | 'n
   if (examIds.some((id) => store.state.exams[id]?.some((x) => x.passed && x.mode === 'exam'))) return 'exam';
   if (store.state.placement[blockId]?.some((p) => p.passed && p.claimed !== 'beginner')) return 'lessons';
   if (!b || !b.lessons.length) return 'none';
-  const done = b.lessons.filter((l) => store.state.lessons[l]?.status === 'done').length;
+  const done = b.lessons.filter((id) => lessonComplete({ id })).length;
   if (done === b.lessons.length) return 'lessons';
   return done > 0 || b.lessons.some((l) => store.state.lessons[l]) ? 'started' : 'none';
 }

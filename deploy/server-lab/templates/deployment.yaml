@@ -1,0 +1,98 @@
+{{- $kr := .Values.kuberoot }}
+{{- if and (include "server-lab.oidc" .) (not .Values.site.url) }}{{ fail "auth.oidc needs site.url: the lab's address, where the issuer sends learners back" }}{{ end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "server-lab.name" . }}
+  labels: {{- include "server-lab.labels" . | nindent 4 }}
+spec:
+  # One replica: the idle reaper, sign-ins in progress and the open-terminal
+  # count live in memory.
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {{- include "server-lab.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "server-lab.selector" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ toJson .Values | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "server-lab.name" . }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: server-lab
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}{{ with .Values.image.digest }}@{{ . }}{{ end }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{name: http, containerPort: 8080}]
+          env:
+            - {name: SL_NAMESPACE, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}
+            - {name: SL_SERVICE_ACCOUNT, value: {{ include "server-lab.name" . | quote }}}
+            - {name: SL_SPACE_ROLE, value: {{ include "server-lab.spaceRole" . | quote }}}
+            - {name: SL_ORIGINS, value: {{ join "," .Values.courseOrigins | quote }}}
+            - {name: SL_PUBLIC_URL, value: {{ .Values.site.url | quote }}}
+            - {name: SL_PREFIX, value: {{ .Values.spaces.prefix | quote }}}
+            - {name: SL_IDLE, value: {{ .Values.spaces.idle | quote }}}
+            - {name: SL_MAX_SPACES, value: {{ .Values.spaces.maxPerLearner | quote }}}
+            - {name: SL_MAX_MACHINES, value: {{ .Values.spaces.maxMachines | quote }}}
+            - {name: SL_USER_NAMESPACES, value: {{ .Values.spaces.userNamespaces | quote }}}
+            - {name: SL_INTERNET, value: {{ .Values.spaces.internet | quote }}}
+            {{- if or .Values.agents.tokens .Values.agents.existingSecret }}
+            - {name: SL_AGENT_TOKENS_FILE, value: /etc/server-lab/agents/tokens}
+            {{- end }}
+            - {name: SL_NODE_SELECTOR, value: {{ .Values.spaces.nodeSelector | toJson | quote }}}
+            - {name: SL_MACHINE_IMAGE, value: {{ .Values.linux.image | quote }}}
+            - {name: SL_LINUX_RESOURCES, value: {{ .Values.linux.resources | toJson | quote }}}
+            - {name: SL_LINUX_QUOTA, value: {{ .Values.linux.quota | toJson | quote }}}
+            - {name: SL_KUBEROOT, value: {{ $kr.enabled | quote }}}
+            - {name: SL_KUBEROOT_IMAGE, value: {{ $kr.image | quote }}}
+            - {name: SL_KUBEROOT_ARGS, value: {{ $kr.kernelArgs | quote }}}
+            - {name: SL_KUBEROOT_MEMORY_MB, value: {{ $kr.memoryMB | quote }}}
+            - {name: SL_KUBEVIRT, value: {{ .Values.kubevirt.enabled | quote }}}
+            - {name: SL_UBUNTU_DISK, value: {{ .Values.kubevirt.ubuntuDisk | quote }}}
+            - {name: SL_UBUNTU_ROOT_GB, value: {{ .Values.kubevirt.ubuntuRootGB | quote }}}
+            - {name: SL_ALPINE_DISK, value: {{ .Values.kubevirt.alpineDisk | quote }}}
+            - {name: SL_INSTALLER_DISK, value: {{ .Values.kubevirt.installerDisk | quote }}}
+            - {name: SL_VM_MEMORY_MB, value: {{ .Values.kubevirt.memoryMB | quote }}}
+            - {name: SL_VM_QUOTA, value: {{ .Values.kubevirt.quota | toJson | quote }}}
+            - {name: SL_GATEWAY_URL, value: "http://{{ include "server-lab.name" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}:{{ .Values.service.port }}"}
+            - {name: SL_SESSION_TTL, value: {{ .Values.auth.sessionTTL | quote }}}
+            - {name: SL_SESSION_KEY, valueFrom: {secretKeyRef: {name: {{ include "server-lab.name" . }}-session, key: key}}}
+            {{- with .Values.auth.oidc }}
+            {{- if .issuer }}
+            - {name: SL_OIDC_ISSUER, value: {{ .issuer | quote }}}
+            - {name: SL_OIDC_INTERNAL_URL, value: {{ .internalURL | quote }}}
+            - {name: SL_OIDC_CLIENT_ID, value: {{ required "auth.oidc.clientID is required" .clientID | quote }}}
+            - {name: SL_OIDC_CLIENT_SECRET, valueFrom: {secretKeyRef: {name: {{ include "server-lab.name" $ }}-session, key: oidc-client-secret}}}
+            - {name: SL_OIDC_SCOPES, value: {{ .scopes | quote }}}
+            - {name: SL_OIDC_NAME_CLAIM, value: {{ .nameClaim | quote }}}
+            {{- end }}
+            {{- end }}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: invites, mountPath: /etc/server-lab/invites, readOnly: true}
+            {{- if or .Values.agents.tokens .Values.agents.existingSecret }}
+            - {name: agents, mountPath: /etc/server-lab/agents, readOnly: true}
+            {{- end }}
+      volumes:
+        {{- if or .Values.agents.tokens .Values.agents.existingSecret }}
+        - name: agents
+          secret:
+            secretName: {{ .Values.agents.existingSecret | default (printf "%s-agents" (include "server-lab.name" .)) }}
+        {{- end }}
+        - name: invites
+          secret:
+            secretName: {{ include "server-lab.secret" . }}
+            optional: true

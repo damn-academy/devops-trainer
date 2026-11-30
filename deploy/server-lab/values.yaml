@@ -1,0 +1,119 @@
+# Images are multi-arch (linux/amd64, linux/arm64), built by
+# tools/server-lab/images/build.sh and pinned by digest.
+image:
+  # The gateway and controller (tools/server-lab).
+  repository: ghcr.io/damn-academy/server-lab
+  tag: "0.3.0"
+  digest: sha256:097a47be6d1a0562aff3cd3aa7f5e2dd22068b0a605188c4b1f896b6a7e2e6a2
+  pullPolicy: IfNotPresent
+
+# Where the course site lives: the browser calls the lab from there (CORS),
+# and SSO sign-in hands its session only to these origins.
+courseOrigins: []   # e.g. ["https://academy.example.com"]
+
+# How learners sign in. OIDC (the company's SSO) when an issuer is set;
+# invitations work in any case for those listed.
+auth:
+  oidc:
+    issuer: ""            # https://sso.example.com/realms/academy
+    clientID: ""          # a public or confidential client with the redirect URI <site.url>/auth/callback
+    clientSecret: ""      # empty for a public client (PKCE alone)
+    scopes: "openid profile email"
+    # The claim shown as the learner's name; spaces belong to the token's subject.
+    nameClaim: preferred_username
+    # The issuer's address from inside the cluster, when its public one is not reachable from pods.
+    internalURL: ""
+  # How long a sign-in lasts before the page asks again.
+  sessionTTL: 12h
+  # Invitations: one "token learner-name" per line (tokens of 16+ characters).
+  invites: []             # - {token: "…", user: "maria"}
+  # Or the name of a Secret you manage, with the key "invites".
+  existingSecret: ""
+
+# The company's own Linux servers (the byo provider, design/13-lab-contract.md):
+# each runs server-lab-agent (ghcr.io/damn-academy/server-lab-agent, or the
+# binary from that image) with one of these tokens and dials the lab; spaces
+# borrow them by OS class. Empty: no registered servers.
+agents:
+  tokens: []              # - {token: "…", note: "rack 3"}
+  existingSecret: ""      # or a Secret with the key "tokens": "token note" per line
+
+spaces:
+  # Learners' spaces are namespaces named <prefix>-<learner>-<hash>; the
+  # controller may create, change and delete only these (see templates/policy.yaml).
+  prefix: dsl
+  # A space nobody used for this long is removed with its machines.
+  idle: 30m
+  maxPerLearner: 3
+  maxMachines: 4
+  # Pod user namespaces (hostUsers: false) for Linux machines. Needs Linux
+  # 6.3+, containerd 2.0+ and user namespaces allowed on the nodes (Talos
+  # disables them by default).
+  userNamespaces: false
+  # Whether machines may reach the internet. Off for an air-gapped install:
+  # machines then reach only each other and DNS, and kuberoot still boots
+  # and runs its pods from what its image carries.
+  internet: true
+  nodeSelector: {}
+
+# Linux machines: Alpine with OpenRC as PID 1 and the lesson packages of the
+# course's lab-node image preinstalled.
+linux:
+  image: ghcr.io/damn-academy/lab-node:0.1.2@sha256:08b28d363249bc649a60e6b060d0efb9b4c5a78b8014831e0671f2336c5aaa1e
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: "1", memory: 512Mi}
+  quota: {pods: "8", limits.cpu: "4", limits.memory: 3Gi}
+
+# Kubernetes lessons: a real kuberoot node booted by dtlab in QEMU with KVM.
+# Machines that need more than a container (Ubuntu, their own disks or
+# kernel, kubeadm nodes) become KubeVirt virtual machines in the space.
+# Needs KubeVirt (and CDI for the kuberoot node) in the cluster.
+kubevirt:
+  enabled: false
+  # containerDisks the VMs boot; cloud-init installs the agent from the lab.
+  ubuntuDisk: quay.io/containerdisks/ubuntu:24.04
+  # Ubuntu machines boot a copy of the image on a disk of this size (CDI), room for containerd and images.
+  ubuntuRootGB: 12
+  alpineDisk: ghcr.io/damn-academy/alpine-disk:0.1.0@sha256:18cd13b2a054cda0fd5f9c02fa2b00cf9172f3e5d7317bbc35f7aefc36c54d23
+  # The installer media of the lesson on installing an OS: Alpine's virt ISO
+  # with the course's package repository added (amd64; the lesson's BIOS GRUB).
+  installerDisk: ghcr.io/damn-academy/installer-disk:0.1.0@sha256:251c7fc7901c51a1dbfa490a000175d091d02fbac88f81cc72121f2a910dc134
+  # Guest memory of a VM unless the lesson says; the request is a quarter of it.
+  memoryMB: 1024
+  quota: {pods: "16", count/virtualmachineinstances.kubevirt.io: "6"}
+
+# Kubernetes lessons' ready cluster: a kuberoot node as a KubeVirt VM booted
+# from media the space writes with kuberoot's mkimage (needs kubevirt.enabled).
+kuberoot:
+  enabled: false
+  # kuberoot's release and mkimage, from which each space writes its boot media.
+  image: ghcr.io/damn-academy/kuberoot-host:0.2.1@sha256:34cc274a69382366ba22588cbdf91524ea566cadbc948ffa7a6f1f364fe3c2dc
+  # Extra kernel arguments of the node; the registry mirror is set by the lab itself.
+  kernelArgs: ""
+  memoryMB: 2560
+
+# The cluster's DNS domain. VMs resolve the gateway by its full name: their
+# resolver, unlike a pod's, has no ndots option for short service names.
+clusterDomain: cluster.local
+
+service:
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  host: ""            # lab.example.com
+  tlsSecret: ""
+  annotations: {}
+
+# The settings file the course site reads (server-lab.json). The chart
+# renders it into the ConfigMap "<release>-site"; mount it next to the
+# site's index.html (see README.md).
+site:
+  url: ""             # the lab's address as the browser sees it: https://lab.example.com
+  name: ""            # shown on the run choice
+
+resources:
+  requests: {cpu: 50m, memory: 64Mi}
+  limits: {cpu: "1", memory: 256Mi}

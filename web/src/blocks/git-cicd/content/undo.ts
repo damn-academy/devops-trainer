@@ -256,6 +256,13 @@ export const undoPlacement: PlacementTask = {
   task: {
     id: 'p6',
     prompt: bi('В каталоге `~/site` по ошибке выполнили `git reset --hard HEAD~2`. Верните ветку `main` на коммит «Add the menu», не создавая новых коммитов.', 'In `~/site` someone ran `git reset --hard HEAD~2` by mistake. Return the `main` branch to the commit “Add the menu” without creating new commits.'),
-    check: { when: (f) => tipOf(f, 'main')?.message.trim() === 'Add the menu' },
+    check: {
+      when: (f) => tipOf(f, 'main')?.message.trim() === 'Add the menu',
+      fail: [
+        { if: (f) => !!repo(f)?.detached && repo(f)?.commits.find((c) => c.oid === repo(f)?.head)?.message.trim() === 'Add the menu', say: bi('Вы перешли на коммит «Add the menu», но ветка `main` осталась на прежнем месте, а HEAD теперь не связан ни с одной веткой.', 'You moved to the commit “Add the menu”, but `main` stayed where it was, and HEAD is now attached to no branch.') },
+        { if: (f) => tipOf(f, 'main')?.message.trim() === 'Break the home page', say: bi('Ветка `main` вернулась на самый последний коммит «Break the home page», в котором сломана главная страница, а нужен коммит перед ним.', '`main` went back to the very last commit “Break the home page”, where the home page is broken, and the commit before it is needed.') },
+        { if: (f) => tipOf(f, 'main')?.message.trim() === 'Add pages', say: bi('Ветка `main` по-прежнему стоит на коммите «Add pages». Коммиты, которые отбросила команда reset, никуда не делись и видны в `git reflog`.', '`main` still points to “Add pages”. The commits that reset dropped are still visible in `git reflog`.') },
+      ],
+    },
   },
 };

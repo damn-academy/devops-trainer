@@ -35,6 +35,57 @@ describe('monitoring placement for the experienced track', () => {
   });
 });
 
+describe('monitoring placement tasks name what is wrong', () => {
+  const say = async (id: string, q: string) => {
+    const t = registry.blocks.get('monitoring')!.placement.find((x) => x.id === id) as Extract<PlacementTask, { kind: 'task' }>;
+    const m = await createSimMachine(t.setup);
+    await m.exec(`promtool query instant http://localhost:9090 '${q}'`);
+    const r = evaluateCheck(t.task.check, await m.facts());
+    m.dispose?.();
+    expect(r.pass, q).toBe(false);
+    return r.say?.ru ?? '';
+  };
+  it('the per-route rate', async () => {
+    expect(await say('monitoring.place.query', 'sum(rate(http_requests_total{job="api"}[5m]))')).toContain('в одно число');
+    expect(await say('monitoring.place.query', 'rate(http_requests_total{job="api"}[5m])')).toContain('не сложены по маршрутам');
+    expect(await say('monitoring.place.query', 'sum by (route) (rate(http_requests_total{job="web"}[5m]))')).toContain('ни одной строки');
+  });
+  it('the per-route error share', async () => {
+    const ok = 'sum by (route) (rate(http_requests_total{job="api"}[5m]))';
+    expect(await say('monitoring.place.errshare', 'sum by (route) (rate(http_requests_total{job="api",code="5.."}[5m])) / ' + ok)).toContain('ни одной строки');
+    expect(await say('monitoring.place.errshare', 'sum(rate(http_requests_total{job="api",code=~"5.."}[5m])) / sum(rate(http_requests_total{job="api"}[5m]))')).toContain('одно число на весь сервис');
+    expect(await say('monitoring.place.errshare', ok)).toContain('а не долю');
+    expect(await say('monitoring.place.errshare', 'sum by (route) (rate(http_requests_total{job="api",code=~"5.."}[5m]))')).toContain('а не долю');
+    expect(await say('monitoring.place.errshare', 'sum by (route) (rate(http_requests_total{job="api",code=~"5.."}[1m])) / sum by (route) (rate(http_requests_total{job="api"}[1m]))')).toContain('не совпадают с долей');
+  });
+  const passes = async (id: string, q: string) => {
+    const t = registry.blocks.get('monitoring')!.placement.find((x) => x.id === id) as Extract<PlacementTask, { kind: 'task' }>;
+    const m = await createSimMachine(t.setup);
+    await m.exec(`promtool query instant http://localhost:9090 '${q}'`);
+    const r = evaluateCheck(t.task.check, await m.facts());
+    m.dispose?.();
+    return r.pass;
+  };
+  it('a raw counter is not a rate, and every equivalent rate form passes', async () => {
+    expect(await say('monitoring.place.query', 'sum by (route) (http_requests_total{job="api"})')).toContain('накопленное значение счётчика');
+    expect(await say('monitoring.place.query', 'sum by (route) (rate(http_requests_total[5m]))')).toContain('не совпадают с числом запросов');
+    for (const q of [
+      'sum by (route) (rate(http_requests_total{job="api"}[5m]))',
+      'sum(rate(http_requests_total{job="api"}[1m])) by (route)',
+      'sum by (route) (irate(http_requests_total{job="api"}[5m]))',
+      'sum by (route) (increase(http_requests_total{job="api"}[10m])) / 600',
+    ]) expect(await passes('monitoring.place.query', q), q).toBe(true);
+  });
+  it('a share needs the division, and every equivalent share form passes', async () => {
+    for (const q of [
+      'sum by (route) (rate(http_requests_total{job="api",code=~"5.."}[5m])) / sum by (route) (rate(http_requests_total{job="api"}[5m]))',
+      'sum(rate(http_requests_total{job="api",code=~"5.."}[5m])) by (route) / on (route) sum(rate(http_requests_total{job="api"}[5m])) by (route)',
+      'sum by (job, route) (rate(http_requests_total{job="api",code=~"5.."}[5m])) / sum by (job, route) (rate(http_requests_total{job="api"}[5m]))',
+      '1 - sum by (route) (rate(http_requests_total{job="api",code!~"5.."}[5m])) / sum by (route) (rate(http_requests_total{job="api"}[5m]))',
+    ]) expect(await passes('monitoring.place.errshare', q), q).toBe(true);
+  });
+});
+
 describe('a target that answers with HTML', () => {
   it('the scrape lesson names the parse error and the quiz explains why it is not a stopped service', () => {
     const body = (section('monitoring.series', 'theory') as TextSection).body;

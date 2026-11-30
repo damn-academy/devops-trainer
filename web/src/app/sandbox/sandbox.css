@@ -1,0 +1,32 @@
+/* The Sandbox section (#/sandbox) and an emulator's page. Colours from the tokens. */
+.sandbox h1, .sandbox-page h1 { margin-bottom: 8px; }
+.sb-group { margin: 32px 0 12px; font-size: 1.2rem; }
+.sb-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.sb-card { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr auto; column-gap: 12px; row-gap: 6px; height: 100%; box-sizing: border-box; padding: 16px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); text-decoration: none; background: var(--surface); }
+.sb-card:hover { background: var(--bg-2); border-color: var(--line-2); }
+.sb-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sb-card-icon { grid-row: 1 / 4; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; background: var(--bg-2); color: var(--ink-2); }
+.sb-card-title { font-weight: 600; }
+.sb-card-text { color: var(--ink-2); font-size: 0.94rem; line-height: 1.45; }
+.sb-card-needs { color: var(--muted); font-size: 0.82rem; }
+.sb-foot { margin-top: 32px; }
+
+.sandbox-page > .prose, .sb-section { max-width: var(--measure); }
+.sb-section h2 { font-size: 1.1rem; margin: 24px 0 6px; }
+.sb-section h3 { font-size: 1rem; margin: 16px 0 6px; }
+.sb-images { padding-left: 20px; }
+.sb-images li { margin: 4px 0; overflow-wrap: anywhere; }
+.sb-controls [hidden] { display: none; }
+.sb-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 24px 0 16px; }
+.sb-field { display: grid; gap: 4px; font-size: 0.9rem; color: var(--ink-2); min-width: 0; }
+.sb-field select, .sb-field input { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r); padding: 7px 8px; max-width: 100%; }
+.sb-stage { min-width: 0; }
+.sb-stage:empty { display: none; }
+.sb-term { min-height: 120px; }
+.sb-frame { display: block; width: 100%; height: min(82vh, 900px); border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.sb-editor { margin: 8px 0 12px; }
+.sb-editor summary { cursor: pointer; color: var(--ink-2); }
+.sb-editor .sb-field { margin: 8px 0; max-width: 320px; }
+.sb-manifest { display: block; width: 100%; box-sizing: border-box; font: 0.85rem/1.4 var(--font-mono, ui-monospace, monospace); color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r); padding: 8px; margin-bottom: 8px; }
+.sb-note { color: var(--ink-2); }
+.sb-source { margin-top: 24px; overflow-wrap: anywhere; }

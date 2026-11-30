@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server lab sign-in</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#222;background:#fff}@media (prefers-color-scheme:dark){body{color:#eee;background:#151515}}</style>
+</head>
+<body>
+<p id="m">…</p>
+<script>
+// The end of the server lab's SSO sign-in (design/13-lab-contract.md): the
+// lab's gateway sends the sign-in window here with its session in the
+// fragment, which never reaches a server. The token is kept where the
+// lesson's page looks for it, removed from the address, and the window closes.
+(function () {
+  var p = new URLSearchParams(location.hash.slice(1));
+  var token = p.get('token');
+  history.replaceState(null, '', location.pathname);
+  var m = document.getElementById('m');
+  if (!token) { m.textContent = 'Вход не удался: в адресе нет сессии. / Sign-in failed: no session in the address.'; return; }
+  try { localStorage.setItem('dt.serverlab.token', token); } catch (e) { m.textContent = 'Браузер не дал сохранить вход. / The browser refused to keep the sign-in.'; return; }
+  m.textContent = 'Вы вошли как ' + (p.get('user') || '') + '. Окно можно закрыть. / Signed in; you can close this window.';
+  setTimeout(function () { window.close(); }, 300);
+})();
+</script>
+</body>
+</html>

@@ -9,7 +9,9 @@ export function goalConditions(sc: Scenario, s: State): GoalCondition[] {
   const m = metrics(s, sc);
   const b = bots(sc, s.seed).baseline;
   const line = passLine(sc, s.seed);
-  const done = (n: number): GoalCondition => ({ text: bi(`К концу ${sc.days}-го дня покупатели получили не меньше ${n} готовых задач.`, `By day ${sc.days}, customers received at least ${n} completed tasks.`), met: m.doneCount >= n });
+  const done = (n: number): GoalCondition => ({ text: sc.finishedOnly
+    ? bi(`К концу ${sc.days}-го дня разработчик закончил не меньше ${n} задач.`, `By day ${sc.days}, the developer has finished at least ${n} tasks.`)
+    : bi(`К концу ${sc.days}-го дня покупатели получили не меньше ${n} готовых задач.`, `By day ${sc.days}, customers received at least ${n} completed tasks.`), met: m.doneCount >= n });
   if (sc.id === 's0' || sc.id === 'p5') return [done(6)];
   if (sc.id === 'p10') return [done(Math.ceil(line.doneCount))];
   if (sc.id === 's2') return [

@@ -15,12 +15,24 @@ export function feedbackPlugin(): Plugin {
       return { define: { 'import.meta.env.VITE_BUILD_COMMIT': JSON.stringify(commit) } };
     },
     configureServer(server) {
+      const transfers = new Map<string, Buffer>();
       server.middlewares.use('/api/feedback', async (req, res) => {
         if (process.env.FEEDBACK_SERVICE_URL) {
           const upstream = new URL('/api/feedback' + (req.url === '/' ? '' : req.url), process.env.FEEDBACK_SERVICE_URL);
           const proxy = request(upstream, { method: req.method, headers: req.headers }, response => { res.writeHead(response.statusCode ?? 502, response.headers); response.pipe(res); });
           proxy.on('error', () => { res.statusCode = 502; res.end('Feedback service unavailable'); });
           req.pipe(proxy); return;
+        }
+        // Transfer short codes live in memory for the development server's lifetime.
+        if (req.url?.startsWith('/transfer')) {
+          const id = req.url.slice('/transfer/'.length);
+          if (req.method === 'GET' && transfers.has(id)) { res.setHeader('Content-Type', 'application/octet-stream'); res.end(transfers.get(id)); return; }
+          if (req.method !== 'POST' || id) { res.statusCode = req.method === 'GET' ? 404 : 405; res.end(); return; }
+          const chunks: Buffer[] = []; let length = 0;
+          for await (const chunk of req) { length += chunk.length; if (length > MAX_BYTES) { res.statusCode = 413; res.end(); return; } chunks.push(Buffer.from(chunk)); }
+          const code = Math.random().toString(36).slice(2, 12).padEnd(10, '0');
+          transfers.set(code, Buffer.concat(chunks));
+          res.statusCode = 201; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ id: code })); return;
         }
         if (req.method !== 'POST') { res.statusCode = 405; res.end(); return; }
         const origin = req.headers.origin;

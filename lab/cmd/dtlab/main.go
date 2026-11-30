@@ -438,6 +438,7 @@ func up(ctx context.Context, l *lab.Lab, args []string) error {
 	kr := fs.String("kuberoot", "", say.T(ru, "kuberoot artifacts: URL or directory, instead of the GitHub release"))
 	krv := fs.String("kuberoot-version", "latest", say.T(ru, "kuberoot release to install: a version (1.2.3) or latest"))
 	course := fs.String("course", "", say.T(ru, "the built course (web/dist) to serve"))
+	offline := fs.Bool("offline", false, say.T(ru, "use only the cache and local directories, never the network (also DTLAB_OFFLINE=1)"))
 	timeout := fs.Duration("timeout", 25*time.Minute, say.T(ru, "how long to wait for the VMs"))
 	if help, err := parseCommand(fs, args); help || err != nil {
 		return err
@@ -471,7 +472,7 @@ func up(ctx context.Context, l *lab.Lab, args []string) error {
 			return err
 		}
 	}
-	return l.Up(ctx, lab.UpOptions{Profile: *prof, With: *with, Backend: *be, Kuberoot: *kr, KuberootVersion: *krv, Course: *course, Timeout: *timeout})
+	return l.Up(ctx, lab.UpOptions{Profile: *prof, With: *with, Backend: *be, Kuberoot: *kr, KuberootVersion: *krv, Course: *course, Timeout: *timeout, Offline: *offline})
 }
 
 // copyCourse keeps a copy of the built course in the lab root, so the lab

@@ -60,7 +60,7 @@ export const quiz: QuizItem[] = [
     id: 'method.q.longest-wait',
     kind: 'mcq',
     concepts: ['method.value-stream'],
-    prompt: bi('Задача ждёт разработчика 8 часов, ревьюера 4 часа, тестировщика 6 часов и дня выкладки 40 часов, а работают над ней 12 часов. Что сократит её путь сильнее всего?', 'On a task’s path: it waits 8 h for a developer, 4 h for a reviewer, 6 h for the tester, 40 h for the deployment window. Work: 12 h. What shortens the path most?'),
+    prompt: bi('На пути задачи от идеи до выкладки она 8 часов ждёт, пока её возьмёт разработчик, 4 часа ждёт ревьюера, 6 часов ждёт тестировщика и 40 часов ждёт дня выкладки. Сама работа над ней, то есть код, ревью и тесты вместе, занимает 12 часов. Что сократит её путь сильнее всего?', 'On its way from idea to release a task waits 8 hours for a developer to pick it up, 4 hours for a reviewer, 6 hours for the tester and 40 hours for the deployment day. The work on it itself, code, review and tests together, takes 12 hours. What shortens its path most?'),
     options: [
       { id: 'window', text: bi('Выкладывать чаще, чем раз в неделю', 'Deploy more often than once a week'), correct: true },
       { id: 'faster', text: bi('Попросить разработчиков писать код быстрее', 'Ask the developers to code faster'), why: bi('Работы на всём пути 12 часов, и даже вдвое более быстрая работа сэкономит лишь несколько часов, а день выкладки задача ждёт 40 часов.', 'There are 12 hours of work on the whole path; even twice as fast saves a few hours. The wait for the window is 40.') },
@@ -324,7 +324,7 @@ export const quiz: QuizItem[] = [
     pairs: [
       { id: 'bp', left: bi('Новая страница скидок', 'A new discount page'), right: bi('бизнес-проект', 'business project') },
       { id: 'ip', left: bi('Переезд сайта на новый сервер', 'Moving the site to a new server'), right: bi('внутренний проект', 'internal project') },
-      { id: 'ch', left: bi('Продление договора хостинга по графику', 'Renew the hosting contract on schedule'), right: bi('изменение', 'change'), why: bi('Продление договора по графику относится к плановой текущей работе. Если бы договор уже истёк и сайт перестал работать, продление стало бы незапланированной работой.', 'Planned routine work. Had the contract already expired and the site gone down, it would have become unplanned work.') },
+      { id: 'ch', left: bi('Продление договора хостинга по графику', 'Renew the hosting contract on schedule'), right: bi('плановое изменение', 'planned change'), why: bi('Продление договора по графику относится к плановым изменениям, то есть к текущей работе, которую делают по расписанию. Если бы договор уже истёк и сайт перестал работать, продление стало бы незапланированной работой.', 'Renewing on schedule is a planned change, routine work done to a timetable. Had the contract already expired and the site gone down, the renewal would have become unplanned work.') },
       { id: 'up', left: bi('Сайт не открывается у покупателей', 'The site does not open for customers'), right: bi('незапланированная работа', 'unplanned work') },
     ],
   },
