@@ -804,7 +804,8 @@ export const CATALOG = {
   'k8s-1.exam.cka/affinity': [
     { task: 'cka-affinity', needs: ['multinode', 'sim-addressing'],
       wrong: ['kubectl create deployment batch --image=trainer/web:1.0 --replicas=3'],
-      do: [file('batch.yaml', BATCH), 'kubectl apply -f batch.yaml'] },
+      // On a real cluster apply merges containers by name: the wrong attempt's container web would stay beside batch.
+      do: ['kubectl delete deployment batch', file('batch.yaml', BATCH), 'kubectl apply -f batch.yaml'] },
   ],
   'k8s-1.exam.cka/deadline': [
     { task: 'cka-deadline',
