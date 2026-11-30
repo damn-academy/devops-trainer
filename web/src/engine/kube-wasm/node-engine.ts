@@ -306,7 +306,18 @@ export async function startNodeEngine(o: NodeEngineOptions): Promise<NodeEngine>
   if (checkpoint) {
     // Checkpoints taken before the zero file was removed keep it in /run, a
     // tmpfs: up to half of the guest's RAM. Free it; its pages are zero.
-    sendConsole('busybox rm -f /run/kubewasm-zero\n');
+    // The continuous clock resumes the guest's wall time where the capture
+    // left it, hours or days ago: certificates the tab signs now would be
+    // "not yet valid" for the node, and every timestamp it reports would lag.
+    // Step the wall clock to the host's; the monotonic clock, which timers
+    // and timeouts use, is left alone. Console input sent before the harts
+    // have restored their device state is lost with it, so send this (and
+    // the zero file's removal) once they run, and once more later.
+    const afterRestore = () => sendConsole(
+      'busybox rm -f /run/kubewasm-zero; ' +
+      `busybox date -u -s @${Math.floor(Date.now() / 1000)} >/dev/null\n`);
+    setTimeout(afterRestore, 2000);
+    setTimeout(afterRestore, 20_000);
   }
   if (savedTcp.length) {
     // Without this the restored kubelet waits on connections whose far end
