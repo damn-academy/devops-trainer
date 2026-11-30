@@ -6,14 +6,14 @@ server-lab runs the course's practice machines on a company's own Kubernetes or 
 
 ## What it can do
 
-- On the Kubernetes backend, a space is a namespace of its own with a network policy, a quota and the machines of the spec. An Alpine machine that a container can serve becomes a pod of the `lab-node` image. A machine that needs more (class `ubuntu`, its own kernel or disks) becomes a KubeVirt virtual machine. An `installer` machine is a VM with a blank disk and the course's installer media. A kubeadm cluster of 1–4 nodes is made of Ubuntu VMs on the network `lab` (`10.10.1.0/24`), and a kuberoot cluster is one node, a VM booted from media the space writes itself.
+- On the Kubernetes backend, a space is a namespace of its own with a network policy, a quota and the machines of the spec. An Alpine machine that a container can serve becomes a pod of the `lab-node` image. A machine that needs more (class `ubuntu`, its own kernel or disks) becomes a KubeVirt virtual machine. An `installer` machine is a VM with a blank disk and the course's installer media. A kubeadm cluster of 1–4 nodes is made of Ubuntu VMs on the network `lab` (`10.10.1.0/24`), and a kuberoot cluster is one to three nodes, VMs booted from media the space writes itself: kr-1 is the control plane, the others are installed from the same media and join it, and the node VMs have fixed MACs, so kuberoot names them `kuberoot-000001`, `kuberoot-000002` and so on.
 - Lab networks with fixed addresses, MACs, access ports and trunks with tagged VLANs are built inside the machines' pods over VXLAN, with nothing from the cluster but `NET_ADMIN` in those pods (`network.go`).
 - On the `byo` backend, the machines are the company's registered servers running `server-lab-agent`. A space borrows servers of the OS classes its spec asks for; a server belongs to one space at a time and is put back as it was when the space lets it go.
 - Learners sign in with the company's SSO (OIDC with PKCE against any standard issuer) or with invitation tokens, and both can be enabled at once.
 - A space nobody used for the idle time (30 minutes by default) is removed; an open terminal keeps it alive. The same learner and the same lesson key give the same space back.
 - Without internet, the kuberoot node pulls its images from an archive carried by the `kuberoot-host` image, and the lessons' Helm repositories and files fetched by URL are served from copies under their public host names.
 
-The limits follow from the validation in `space.go`: at most `SL_MAX_MACHINES` machines per spec (4 by default) and `SL_MAX_SPACES` spaces per learner (3 by default); a kuberoot cluster has one node; VMs, kubeadm and kuberoot need KubeVirt in the cluster; installer machines need installer media configured. Registered servers take neither a cluster, nor installer media, nor switch ports and VLANs, because they keep their own network. The program runs only inside a cluster: it talks to the API server with its pod's ServiceAccount.
+The limits follow from the validation in `space.go`: at most `SL_MAX_MACHINES` machines per spec (4 by default) and `SL_MAX_SPACES` spaces per learner (3 by default); a kuberoot cluster has at most three nodes; VMs, kubeadm and kuberoot need KubeVirt in the cluster; installer machines need installer media configured. Registered servers take neither a cluster, nor installer media, nor switch ports and VLANs, because they keep their own network. The program runs only inside a cluster: it talks to the API server with its pod's ServiceAccount.
 
 ## How it works
 
@@ -29,7 +29,7 @@ The space's namespace is the whole record: its labels and annotations name the o
 | `network.go` | the VXLAN script that turns a machine's spec cards into `eth0`, `eth1` and so on |
 | `vm.go` | KubeVirt VMs: images, cloud-init that fetches the agent from the gateway, empty disks, kubeadm nodes |
 | `installer.go` | installer machines and the serial console hub the gateway keeps reading |
-| `krnode.go` | the kuberoot node: the media pod, the VM and the installation through kuberoot's node API |
+| `krnode.go` | the kuberoot nodes: the media pod, the VMs (masqueraded for one node, bridged to the pod network for several), the installation and the join through kuberoot's node API |
 | `byo.go` | registered servers: agent connections, leases, release and the agent download |
 | `terminal.go` | the terminal WebSocket, joined to a shell through the API server's exec or through an agent |
 | `kube.go` | a small Kubernetes client without client-go: JSON over HTTPS and exec over the `v5.channel.k8s.io` WebSocket protocol |
@@ -54,7 +54,7 @@ CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o server-lab .
 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o server-lab-agent ./agent
 ```
 
-The `Dockerfile` builds the gateway alone on distroless. The published image is built by `images/build.sh server-lab` and also carries the agent binaries for both architectures in `/opt/server-lab/agent`, which the gateway hands out at `/agent/download/{amd64,arm64}`. The script's targets are `server-lab`, `server-lab-agent`, `alpine-disk`, `installer-disk`, `lab-node` and `kuberoot-host` (the default is `server-lab lab-node kuberoot-host`), and it needs `apk`, `busybox-static`, `curl`, `jq`, `tar`, `go` and `crane` logged in to `$REG` (default `ghcr.io/damn-academy`). Versions come from `VERSION`, `ALPINE`, `DTLAB`, `KUBEROOT`, `HELM`, and the offline content from `ARCHIVE_IMAGES`, `OFFLINE_CHARTS` and `OFFLINE_FILES`.
+The `Dockerfile` builds the gateway alone on distroless. The published image is built by `images/build.sh server-lab` and also carries the agent binaries for both architectures in `/opt/server-lab/agent`, which the gateway hands out at `/agent/download/{amd64,arm64}`. The script's targets are `server-lab`, `server-lab-agent`, `alpine-disk`, `installer-disk`, `lab-node` and `kuberoot-host` (the default is `server-lab lab-node kuberoot-host`), and it needs `apk`, `busybox-static`, `curl`, `jq`, `tar`, `go` and `crane` logged in to `$REG` (default `ghcr.io/damn-academy`). Versions come from `VERSION`, `ALPINE`, `DTLAB`, `KUBEROOT`, `HELM`, and the offline content from `ARCHIVE_IMAGES` (an entry `NAME=REF` archives `REF` under the name `NAME`), `ADDON_IMAGES`, `OFFLINE_CHARTS` and `OFFLINE_FILES`; the course's own chart repository comes from `tools/trainer-charts`. `INSECURE=1` pushes to a registry that speaks plain HTTP, such as a test registry inside the cluster.
 
 The HTTP API, all under the gateway's address:
 
@@ -68,6 +68,7 @@ The HTTP API, all under the gateway's address:
 | `POST /api/v1/spaces/{id}/exec` | `{ machine, cmd, stdin?, timeout? }` runs a root command and returns `{ out, err, exit }`; the timeout is 60 s by default and at most 300 s |
 | `GET /api/v1/spaces/{id}/terminal?machine=` | the terminal WebSocket: binary frames carry the bytes, a text frame `{"cols":..,"rows":..}` resizes |
 | `GET /api/v1/spaces/{id}/console?machine=` | an installer machine's serial console as the gateway has read it |
+| `POST /api/v1/spaces/{id}/power` | `{ machine, on }` pauses or resumes a further kuberoot node's VM (`kr-2`, `kr-3`), as the trainer's `cluster power off worker-N` and `cluster power on worker-N` do |
 | `GET /agent/connect`, `GET /agent/stream/{sid}`, `GET /agent/download/{arch}` | the agents' side |
 
 Calls under `/api/v1` need `Authorization: Bearer <token>`; the terminal WebSocket, which cannot set headers, takes `?access_token=`. A space that belongs to another learner answers `404`.

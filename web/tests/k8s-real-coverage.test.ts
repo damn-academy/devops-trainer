@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { registry } from '../src/core/registry';
 import type { Section, Task, TerminalSetup } from '../src/core/types';
 import { k8sTerminals } from '../src/blocks/kubernetes/inventory';
-import { offersReal } from '../src/app/real-engine';
+import { offersReal, taskOnReal } from '../src/app/real-engine';
 
 describe('Kubernetes terminals and the real cluster in the tab', () => {
   const terminals = k8sTerminals(registry);
@@ -23,6 +23,17 @@ describe('Kubernetes terminals and the real cluster in the tab', () => {
     }
   });
 
+  it('on the company’s server every task runs or says why it stays in the simulator there', () => {
+    let runs = 0;
+    for (const x of terminals) for (const t of x.tasks) {
+      const r = taskOnReal(t, 'server');
+      if (r.runs) runs++;
+      else expect(r.why!.ru.length > 40 && r.why!.en.length > 40 && !/вкладк|the tab/.test(r.why!.ru + r.why!.en), `${x.key}/${t.id}`).toBe(true);
+    }
+    // More run on the server than in the tab: the tasks the browser kept in the simulator.
+    expect(runs).toBeGreaterThan(terminals.flatMap((x) => x.tasks).filter((t) => taskOnReal(t).runs).length);
+  });
+
   it('every terminal with a task for the real cluster offers the engine choice', () => {
     for (const x of terminals) {
       const runs = x.tasks.some((t) => !t.real || !('simOnly' in t.real));
@@ -34,7 +45,7 @@ describe('Kubernetes terminals and the real cluster in the tab', () => {
     it('writes the inventory', () => {
       writeFileSync(process.env.INVENTORY!, JSON.stringify(terminals.map((x) => ({
         where: x.where, key: x.key, kind: x.kind, setup: summary(x.setup),
-        tasks: x.tasks.map((t: Task) => ({ id: t.id, real: t.real ? ('simOnly' in t.real ? 'sim-only' : 'real') : 'unmarked', why: t.real && 'simOnly' in t.real ? t.real.simOnly.en : undefined, chips: t.chips, when: typeof t.check.when === 'string' ? t.check.when : t.check.when ? 'fn' : undefined, stdout: t.check.stdout ? String(t.check.stdout) : undefined })),
+        tasks: x.tasks.map((t: Task) => ({ id: t.id, real: t.real ? ('simOnly' in t.real ? 'sim-only' : 'real') : 'unmarked', why: t.real && 'simOnly' in t.real ? t.real.simOnly.en : undefined, server: taskOnReal(t, 'server').runs ? 'real' : 'sim-only', serverWhy: taskOnReal(t, 'server').why?.en, chips: t.chips, when: typeof t.check.when === 'string' ? t.check.when : t.check.when ? 'fn' : undefined, stdout: t.check.stdout ? String(t.check.stdout) : undefined })),
       })), null, 1));
     });
   }

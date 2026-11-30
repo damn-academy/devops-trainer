@@ -511,7 +511,8 @@ rm -f $t.*`;
     const config = JSON.stringify(learnerKubeconfig(this.adminConfig ?? {}, setup.namespace, setup.contexts), null, 1);
     // The terminal's files (manifests the setup's commands apply, for one) where the simulated machine has them.
     for (const f of files) if (f.content !== undefined) this.write(f.path, f.content);
-    const w = await this.exec(`${this.flush()}\nrm -rf ${WORK} && mkdir -p ${WORK} && umask 077 && cat > ${LEARNER}`, config);
+    // The learner machine starts each exercise as the simulator's does: no Helm repositories, no port-forwards.
+    const w = await this.exec(`${this.flush()}\nrm -rf ${WORK} /root/.config/helm /root/.cache/helm && pkill -f 'kubectl port-forward' ; mkdir -p ${WORK} && umask 077 && cat > ${LEARNER}`, config);
     if (w.exit) throw new Error(`learner kubeconfig: ${w.err}`);
     // The control plane's taint, as the simulator's cp-1 has it when the exercise asks (the node is the control plane too).
     await this.admin(`taint nodes --all node-role.kubernetes.io/control-plane:NoSchedule${setup.controlPlaneTaint ? ' --overwrite' : '-'}`);
