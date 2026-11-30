@@ -577,7 +577,8 @@ export const CATALOG = {
     { task: 'undo', needs: ['addon:csi-hostpath'], wrong: ['kubectl rollout history statefulset/web'], do: ['kubectl rollout undo statefulset/web'] },
   ],
   'k8s-1.health/lab': [
-    { task: 'previous', wrong: ['kubectl describe pod crash | tail -1 > crash.txt'], do: ['kubectl logs crash --previous --tail=1 > crash.txt'] },
+    // On the real cluster crash has no previous run until it restarted once: look again as a learner would.
+    { task: 'previous', wrong: ['kubectl describe pod crash | tail -1 > crash.txt'], do: ['kubectl logs crash --previous --tail=1 > crash.txt'], look: 'kubectl logs crash --previous --tail=1 > crash.txt' },
     { task: 'ready', wrong: ['kubectl rollout restart deployment/shop'], do: [`kubectl patch deploy shop -p ${containerPatch('shop', { readinessProbe: { httpGet: { port: 80 } } })}`] },
     { task: 'oom', wrong: ['kubectl apply -f hog.yaml', 'echo 1 > exit.txt'], do: ['kubectl apply -f hog.yaml', 'echo 137 > exit.txt'] },
   ],
