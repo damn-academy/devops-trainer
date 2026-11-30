@@ -90,7 +90,10 @@ func withNIC(vmi map[string]any, mac string, bridge bool) map[string]any {
 // kuberoot-host carries (/opt/dtlab-mirror), served at /v2/ by
 // server-lab-agent --mirror, and named on the node's kernel command line,
 // so the node needs no internet (its containerd still falls back to the
-// registries themselves when it has one).
+// registries themselves when it has one). It is also the space's training
+// forge (https://forge.edu, the lessons' Git repositories) and its
+// registry for the images the lessons' pipelines build
+// (registry.forge.edu), which the node pulls back through the mirror.
 const krMediaScript = `set -e
 mkdir -p /srv/trust
 a=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
@@ -108,8 +111,9 @@ for i in $(seq 1 60); do wget -qO /tmp/server-lab-agent "$DT_GATEWAY/agent/downl
 chmod +x /tmp/server-lab-agent
 touch /srv/ready
 mirror=/opt/dtlab-mirror; [ -d $mirror ] || mirror=/var/empty
-charts=""; [ -d /opt/dtlab-charts ] && charts="--charts /opt/dtlab-charts --ca-out /srv/charts-ca.crt"
-exec /tmp/server-lab-agent --mirror $mirror --files /srv --listen :8080 $charts
+charts=""; [ -d /opt/dtlab-charts ] && charts="--charts /opt/dtlab-charts"
+exec /tmp/server-lab-agent --mirror $mirror --files /srv --listen :8080 $charts --ca-out /srv/charts-ca.crt \
+  --forge /srv/forge --push-registry registry.forge.edu --push-dir /srv/pushed
 `
 
 // krObjects are the media pod and its Service, and per node the media
@@ -343,14 +347,12 @@ func krJoin(ctx context.Context, cp, c *nodeAPI, n int) (bool, error) {
 // course's own charts.example.test) are served always; the copies of public
 // repositories only when all is set, in a space without internet.
 func (s *Server) offlineCharts(ctx context.Context, id string, all bool) error {
-	listed, _, code, err := s.kube.Run(ctx, id, krMedia, container, []string{"sh", "-c", "ls /opt/dtlab-charts 2>/dev/null"}, nil)
-	if err != nil || code != 0 {
-		return nil // an image without charts
-	}
-	hosts := servedHosts(listed, all)
-	if len(hosts) == 0 {
+	listed, _, _, err := s.kube.Run(ctx, id, krMedia, container, []string{"sh", "-c", "ls /opt/dtlab-charts 2>/dev/null"}, nil)
+	if err != nil {
 		return nil
 	}
+	// The training forge and its registry are the space's own, served always.
+	hosts := append(servedHosts(listed, all), spaceHosts...)
 	ca, _, code, err := s.kube.Run(ctx, id, krMedia, container, []string{"cat", "/srv/charts-ca.crt"}, nil)
 	if err != nil || code != 0 {
 		return fmt.Errorf("the chart repositories are not up yet")
@@ -367,9 +369,11 @@ func (s *Server) offlineCharts(ctx context.Context, id string, all bool) error {
 	for _, h := range hosts {
 		lines = append(lines, svc.Spec.ClusterIP+" "+h+" # server-lab charts")
 	}
-	// /etc/hosts of a pod is a mount: rewritten in place, not replaced.
+	// /etc/hosts of a pod is a mount: rewritten in place, not replaced. The
+	// CA is also kept on its own, for the page to give it to the cluster's
+	// Argo CD.
 	script := "h=$(grep -v '# server-lab charts$' /etc/hosts); printf '%s\\n' \"$h\" > /etc/hosts; printf '%s\\n' " + shellWords(lines) +
-		" >> /etc/hosts; head -c " + fmt.Sprint(len(ca)) + " >> /etc/ssl/certs/ca-certificates.crt"
+		" >> /etc/hosts; mkdir -p /etc/dt; head -c " + fmt.Sprint(len(ca)) + " | tee /etc/dt/space-ca.crt >> /etc/ssl/certs/ca-certificates.crt"
 	_, se, code, err := s.kube.Run(ctx, id, learnerVM, container, []string{"/bin/sh", "-c", script}, []byte(ca))
 	if err != nil {
 		return err
@@ -379,6 +383,11 @@ func (s *Server) offlineCharts(ctx context.Context, id string, all bool) error {
 	}
 	return nil
 }
+
+// spaceHosts are the hosts of the space's own services on the media pod:
+// the training forge and its registry (server-lab-agent --forge,
+// --push-registry).
+var spaceHosts = []string{"forge.edu", "registry.forge.edu"}
 
 // servedHosts are the chart hosts of the media pod's listing the learner
 // machine is pointed at: all of them, or those under .test alone.

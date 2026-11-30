@@ -111,16 +111,34 @@ func main() {
 	listen := flag.String("listen", ":5000", "with --mirror: the address to listen on")
 	charts := flag.String("charts", "", "with --mirror: serve <dir>/<host>/... over HTTPS as those hosts (Helm repositories without internet)")
 	caOut := flag.String("ca-out", "", "with --charts: write the CA that signs the hosts' certificate here")
+	forgeDir := flag.String("forge", "", "with --mirror: serve the bare repositories under this directory as https://forge.edu/<group>/<name>.git, creating them on first push")
+	pushRegistry := flag.String("push-registry", "", "with --mirror: take pushed images named <this host>/... (e.g. registry.forge.edu) and serve that host over HTTPS")
+	pushDir := flag.String("push-dir", "/tmp/pushed", "with --push-registry: where pushed images are kept")
 	update := flag.Bool("self-update", true, "replace this binary with the gateway's agent when they differ")
 	flag.Parse()
 	if *mirror != "" {
 		mux := http.NewServeMux()
-		mux.Handle("/v2/", &Registry{Dir: *mirror})
+		var push *PushStore
+		var extra []string
+		if *pushRegistry != "" {
+			push = &PushStore{Dir: *pushDir, Prefix: *pushRegistry}
+			extra = append(extra, *pushRegistry)
+		}
+		mux.Handle("/v2/", &Registry{Dir: *mirror, Push: push})
 		if *files != "" {
 			mux.Handle("/", http.FileServer(http.Dir(*files)))
 		}
-		if *charts != "" {
-			go func() { log.Fatal(serveCharts(*charts, *caOut)) }()
+		var forge http.Handler
+		if *forgeDir != "" {
+			forge = &Forge{Dir: *forgeDir}
+			extra = append(extra, ForgeHost)
+		}
+		var tlsRegistry http.Handler
+		if push != nil {
+			tlsRegistry = &Registry{Dir: *mirror, Push: push, HostScoped: true}
+		}
+		if *charts != "" || len(extra) > 0 {
+			go func() { log.Fatal(serveSpace(*charts, *caOut, extra, spaceTLS(*charts, forge, tlsRegistry))) }()
 		}
 		log.Printf("mirror %s on %s", *mirror, *listen)
 		log.Fatal(http.ListenAndServe(*listen, mux))

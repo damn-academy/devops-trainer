@@ -20,6 +20,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -68,9 +69,35 @@ func chartCert(hosts []string) (tls.Certificate, []byte, error) {
 	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key}, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: caDER}), nil
 }
 
-// serveCharts serves dir's hosts on :443 and writes the CA to caOut.
-func serveCharts(dir, caOut string) error {
-	hosts := chartHosts(dir)
+// spaceTLS is the handler of the space's HTTPS hosts: the registry at
+// /v2/ (named after the host, so registry.forge.edu/v2/team/site is
+// registry.forge.edu/team/site), the training forge's repositories at
+// forge.edu, and the chart repositories under dir by host.
+func spaceTLS(dir string, forge, registry http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host := filepath.Base(hostOnly(r.Host))
+		switch {
+		case registry != nil && strings.HasPrefix(r.URL.Path, "/v2/") || registry != nil && r.URL.Path == "/v2":
+			registry.ServeHTTP(w, r)
+		case forge != nil && host == ForgeHost:
+			forge.ServeHTTP(w, r)
+		case dir != "":
+			http.FileServer(http.Dir(filepath.Join(dir, host))).ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// serveSpace serves the chart hosts under dir and the extra hosts (the
+// forge's and the registry's) on :443 with one certificate, and writes its
+// CA to caOut.
+func serveSpace(dir, caOut string, extra []string, h http.Handler) error {
+	var hosts []string
+	if dir != "" {
+		hosts = chartHosts(dir)
+	}
+	hosts = append(hosts, extra...)
 	if len(hosts) == 0 {
 		return nil
 	}
@@ -83,9 +110,6 @@ func serveCharts(dir, caOut string) error {
 			return err
 		}
 	}
-	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.FileServer(http.Dir(filepath.Join(dir, filepath.Base(r.Host)))).ServeHTTP(w, r)
-	})
 	srv := &http.Server{Addr: ":443", Handler: h, TLSConfig: &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}}
 	return srv.ListenAndServeTLS("", "")
 }
