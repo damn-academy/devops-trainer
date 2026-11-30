@@ -186,6 +186,12 @@ func TestBackupAndRestore(t *testing.T) {
 	if e := restoreCmd([]string{"--from", dir, "--to", target}); e == nil {
 		t.Fatal("restore overwrote a live database")
 	}
+	if e := restoreCmd([]string{"--from", dir, "--to", target, "--force"}); e != nil {
+		t.Fatal(e)
+	}
+	if aside, _ := filepath.Glob(target + ".replaced-*"); len(aside) != 1 {
+		t.Fatalf("the replaced database was not kept: %v", aside)
+	}
 	// Nothing to restore from an empty place with --if-empty: a fresh start.
 	if e := restoreCmd([]string{"--from", t.TempDir(), "--to", filepath.Join(t.TempDir(), "x.sqlite"), "--if-empty"}); e != nil {
 		t.Fatal(e)

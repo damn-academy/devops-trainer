@@ -177,6 +177,15 @@ Files live in `~/.dtlab/courses/<id>/<version>` on Linux/macOS or `%LOCALAPPDATA
 
 For a mirror or tests, set `DTLAB_CATALOG_URL` to the complete catalog URL, such as `https://mirror.example/releases/catalog.json`; archives are resolved beside it. `DTLAB_HOME` overrides the data directory. Catalog and download errors explain connection failures, and previously installed content remains usable offline. A `.lock` directory prevents concurrent course changes; after an interrupted process, remove it only after confirming that no course command is running.
 
+### Updating dtlab
+
+```sh
+dtlab self-update           # update dtlab and the installed courses
+dtlab self-update --check   # only say whether a newer dtlab is out
+```
+
+`self-update` reads `release.json` of the newest platform release on GitHub (or the tag of an older `dtlab-v*` release), downloads the binary for this OS and architecture, checks it against the release's `SHA256SUMS`, runs it to confirm its version, and puts it in place of the running `dtlab`; on Windows the old file is moved aside and removed on the next run. Then it updates the installed courses, as `dtlab course update` does. When dtlab was installed into a system directory (the `.deb`, `.rpm`, `.pkg` or `install.sh --system`), run it with the same rights (`sudo dtlab self-update`) or update through the package manager. A development build (`0.1.0-dev`) is replaced only with `--force`. On a closed network, put the release's files on an internal web server or share and set `DTLAB_RELEASE_URL` to that address or directory; the courses then come from there too.
+
 ### Starting the lab
 
 ```sh

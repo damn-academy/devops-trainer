@@ -1,5 +1,7 @@
 # Выкладка
 
+Здесь описано, как выкладывается сам damn.academy из ветки `main`. Чтобы запустить свою копию платформы, поставьте Helm-чарт [deploy/damn-academy](damn-academy/README.ru.md): он берёт образы выпусков и обновляется командой `helm upgrade`.
+
 Курс и сервис отзывов работают на стенде Sankofa (кластер `museum` в
 Cozystack воркшопов) по адресу
 <https://damn.academy>.

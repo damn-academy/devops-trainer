@@ -5,7 +5,7 @@ package main
 //	GET /admin/backup        a consistent copy of the live database (VACUUM INTO)
 //	GET /admin/schema        the schema version of the database and of this build
 //	feedback backup  --source http://feedback:6101 --to /backup|s3://bucket/prefix [--keep 14]
-//	feedback restore --from /backup|s3://bucket/prefix[/file.sqlite] --to /data/feedback.sqlite [--if-empty]
+//	feedback restore --from /backup|s3://bucket/prefix[/file.sqlite] --to /data/feedback.sqlite [--if-empty|--force]
 //
 // backup and restore are run by the Helm chart's CronJob and init container
 // (deploy/damn-academy). S3 settings come from S3_ENDPOINT (default
@@ -175,6 +175,7 @@ func restoreCmd(args []string) error {
 	from := fs.String("from", "", "a directory, a file, or s3://bucket/prefix; the newest backup there is taken")
 	to := fs.String("to", env("DATABASE_URL", "feedback.sqlite"), "the database file to write")
 	ifEmpty := fs.Bool("if-empty", false, "do nothing when the database file already exists")
+	force := fs.Bool("force", false, "move an existing database aside (<file>.replaced-<time>) instead of refusing; the service must be stopped")
 	fs.Parse(args)
 	if *from == "" {
 		return errors.New("--from is required")
@@ -184,7 +185,14 @@ func restoreCmd(args []string) error {
 			log.Printf("restore: %s exists, left as it is", *to)
 			return nil
 		}
-		return fmt.Errorf("%s exists: stop the service and move it away first", *to)
+		if !*force {
+			return fmt.Errorf("%s exists: stop the service and restore with --force, which keeps the old file aside", *to)
+		}
+		aside := *to + ".replaced-" + time.Now().UTC().Format("20060102T150405Z")
+		if e := os.Rename(*to, aside); e != nil {
+			return e
+		}
+		log.Printf("restore: the old database is kept as %s", aside)
 	}
 	var body []byte
 	if strings.HasSuffix(*from, backupSuffix) {
