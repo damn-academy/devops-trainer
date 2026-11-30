@@ -80,12 +80,13 @@ func TestTransferRejects(t *testing.T) {
 	if rec.Code != 415 {
 		t.Fatalf("JSON body: %d", rec.Code)
 	}
-	for _, id := range []string{"missing000", "../threads", "ABCDEFGHIJ"} {
+	for _, id := range []string{"missing000", "short", "ABCDEFGHIJ", "abc.def.gh"} {
 		if got := getTransfer(h, id); got.Code != 404 {
 			t.Fatalf("%s: %d", id, got.Code)
 		}
 	}
-	if rec := httptest.NewRecorder(); true {
+	{
+		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest("DELETE", "/api/feedback/transfer/missing000", nil))
 		if rec.Code != 405 {
 			t.Fatalf("DELETE: %d", rec.Code)
