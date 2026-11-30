@@ -95,7 +95,8 @@ func (k *Kube) Do(ctx context.Context, method, path string, body, out any) error
 		return err
 	}
 	req.Header.Set("Authorization", "Bearer "+k.token())
-	req.Header.Set("Accept", "application/json")
+	// KubeVirt's subresources (pause, unpause) answer 406 to application/json alone.
+	req.Header.Set("Accept", "application/json, */*")
 	if body != nil {
 		req.Header.Set("Content-Type", ctype)
 	}
