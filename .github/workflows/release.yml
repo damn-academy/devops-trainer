@@ -87,8 +87,10 @@ jobs:
   dtlab:
     name: dtlab binaries and installers
     needs: version
-    # macOS: lab/release.sh builds the .pkg installers only there.
-    runs-on: macos-latest
+    # Linux builds every binary, .deb/.rpm and the Windows installer; the macOS
+    # .pkg is added by dtlab-pkg after the release, so a busy macOS runner
+    # queue never holds the release back.
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -97,7 +99,7 @@ jobs:
           go-version-file: lab/go.mod
           cache-dependency-path: lab/go.sum
       - run: |
-          brew install makensis
+          sudo apt-get update -qq && sudo apt-get install -y -qq nsis
           go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.41.0
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - run: lab/release.sh "$(tr -d '[:space:]' < lab/VERSION)" "$PWD/out"
@@ -167,3 +169,26 @@ jobs:
           Installers are unsigned; see lab/README.md. Verify downloads with SHA256SUMS.
           NOTES
           gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "damn.academy $VERSION" --notes-file notes.md --verify-tag
+
+  dtlab-pkg:
+    name: dtlab macOS installers
+    needs: [version, publish]
+    runs-on: macos-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: lab/go.mod
+          cache-dependency-path: lab/go.sum
+      - run: lab/release.sh "$(tr -d '[:space:]' < lab/VERSION)" "$PWD/out"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls out/*.pkg
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir sums
+          (cd out && shasum -a 256 *.pkg) >> sums/SHA256SUMS
+          sort -k2 -u sums/SHA256SUMS -o sums/SHA256SUMS
+          gh release upload "$GITHUB_REF_NAME" out/*.pkg sums/SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
