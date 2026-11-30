@@ -3,8 +3,8 @@
 // phone they keep only their icons. At every width, in both languages and both
 // themes, nothing overlaps, nothing leaves the window and the page does not
 // scroll sideways. My messages and Settings are named icons among the tools and
-// keep the highlight of the open page; the full help is reached from the «?»
-// panel and the footer. SHOTS=<dir> saves the bar at 390 and 1440 px.
+// keep the highlight of the open page; the «?» link opens the help page, which
+// the footer links to as well. SHOTS=<dir> saves the bar at 390 and 1440 px.
 
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -115,13 +115,18 @@ test('the unread mark stays on the messages icon', async ({ page }) => {
   expect(dot.right + dot.w).toBeLessThan(dot.box);
 });
 
-test('the full help is reached from the «?» panel and the footer', async ({ page }) => {
+test('the «?» link opens the help page, and the footer links to it', async ({ page }) => {
+  for (const lang of ['ru', 'en'] as const) {
+    await open(page, '#/courses', lang);
+    const help = page.locator('.top-tools a.help-btn');
+    await expect(help).toHaveAttribute('aria-label', lang === 'ru' ? 'Справка' : 'Help');
+    await expect(help).toHaveAttribute('title', lang === 'ru' ? 'Справка' : 'Help');
+    await help.click();
+    await expect(page).toHaveURL(/#\/about$/);
+    await expect(page.locator('main#main h1')).toHaveText(lang === 'ru' ? 'Справка' : 'Help');
+    await expect(help).toHaveAttribute('aria-current', 'page');
+  }
   await open(page, '#/courses', 'ru');
-  await page.locator('.help-btn').click();
-  await page.locator('dialog.help-dialog [data-help="about"] a.btn[href="#/about"]').click();
-  await expect(page).toHaveURL(/#\/about$/);
-  await expect(page.locator('main#main h1')).toBeVisible();
-  await open(page, '#/courses', 'en');
   await page.locator('footer .foot-links a[href="#/about"]').click();
   await expect(page).toHaveURL(/#\/about$/);
 });
