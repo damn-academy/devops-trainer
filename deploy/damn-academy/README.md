@@ -82,7 +82,7 @@ Every kind of installation updates with one command.
 
 **The feedback database.** The service keeps a schema version in the table `schema_migrations` and applies the migrations it carries on start, forward only, each in a transaction (`service/feedback/migrate.go`). Before migrating a SQLite database that holds data it writes a copy next to it, `feedback.sqlite.before-v<N>`. A database written by a newer version is refused instead of used, so `helm rollback` across a migration stops the old pod with a clear message in its log; restore the copy or move forward instead. The Deployment uses the Recreate strategy, so the old pod has stopped before the new one migrates.
 
-**Learners' progress** lives in each learner's browser (IndexedDB and localStorage). Releases keep its storage names and format; `web/tests/storage-compat.test.ts` fails when a change would lose it, and replays a progress file written by release 0.1.0.
+**Learners' progress** lives in each learner's browser (IndexedDB and localStorage). Releases keep its storage names and format; `web/tests/storage-compat.test.ts` fails when a change would lose it, and replays a progress file written by the first platform release.
 
 ## Backups
 
@@ -119,9 +119,9 @@ With S3, `--from s3://bucket/prefix/feedback-….sqlite` and the variables `S3_E
 `mirror.py` copies every image the chart and its dependencies name, and the chart itself, into your registry, and writes `values-mirror.yaml` that points the chart at the copies. The list of images is not kept in the script: it reads the `values.yaml` files, so it always matches the chart. It needs Python 3, Helm, and crane or skopeo logged in to your registry, on a machine that reaches both ghcr.io and the registry:
 
 ```sh
-helm pull oci://ghcr.io/damn-academy/charts/damn-academy --version 0.1.0 --untar
+helm pull oci://ghcr.io/damn-academy/charts/damn-academy --version 0.3.0 --untar
 python3 damn-academy/scripts/mirror.py registry.corp.example/academy --chart damn-academy
-helm install academy oci://registry.corp.example/academy/charts/damn-academy --version 0.1.0 \
+helm install academy oci://registry.corp.example/academy/charts/damn-academy --version 0.3.0 \
   -n academy --create-namespace -f values-mirror.yaml --set host=academy.corp.example \
   --set web.updateCheck=false
 ```

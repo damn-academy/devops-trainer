@@ -99,7 +99,7 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" \
 
 **Миграции схемы.** Версия схемы хранится в таблице `schema_migrations`; при запуске сервис применяет ещё не применённые миграции из `migrate.go`, только вперёд, и перед миграцией сохраняет копию базы SQLite в `<файл>.before-v<N>`. Базу более новой версии, чем сборка, сервис не открывает.
 
-**Резервные копии.** Команды `feedback backup` и `feedback restore` делают и восстанавливают копии базы в каталоге или в бакете S3; подробности в английской версии и в [deploy/damn-academy](../../deploy/damn-academy/README.ru.md).
+**Резервные копии.** Команды `feedback backup` и `feedback restore` делают и восстанавливают копии базы в каталоге или в бакете S3; как включить их по расписанию, описано в README Helm-чарта [deploy/damn-academy](../../deploy/damn-academy/README.ru.md).
 
 ### В «Песочнице»
 

@@ -40,7 +40,7 @@ var exact = map[string]string{
 
 	// dtlab self-update (cmd/dtlab).
 	"only say whether a newer dtlab is out": "только сообщить, вышла ли новая версия dtlab",
-	"replace a development build too":       "заменить и сборку для разработки",
+	"replace a development build too":       "обновить и сборку для разработки",
 
 	// dtlab status, down, destroy (cmd/dtlab, internal/lab). The line
 	// "VMs, their disks and the kuberoot credentials removed…" stays English:
@@ -78,9 +78,9 @@ var exact = map[string]string{
 
 // formats holds the messages made with fmt; {n} is the n-th verb's value.
 var formats = []struct{ en, ru string }{
-	{"This dtlab (%s) is a development build; dtlab self-update --force replaces it with %s.", "Эта dtlab ({1}) собрана для разработки; dtlab self-update --force заменит её версией {2}."},
-	{"dtlab %s is the newest.", "dtlab {1} — последняя версия."},
-	{"dtlab %s is out (this one is %s): run dtlab self-update.", "Вышла dtlab {1}, у вас {2}: выполните dtlab self-update."},
+	{"This dtlab (%s) is a development build; dtlab self-update --force replaces it with %s.", "Это сборка dtlab для разработки ({1}), её заменит выпуском {2} команда dtlab self-update --force."},
+	{"dtlab %s is the newest.", "У вас последняя версия dtlab, {1}."},
+	{"dtlab %s is out (this one is %s): run dtlab self-update.", "Вышла dtlab {1}, а у вас {2}. Чтобы обновиться, выполните dtlab self-update."},
 	{"dtlab updated from %s to %s.", "dtlab обновлена с {1} до {2}."},
 	{"%s and the Windows Hypervisor Platform", "{1} и платформа низкоуровневой оболочки Windows"},
 	{"asked for with --backend %s", "выбрано флагом --backend {1}"},

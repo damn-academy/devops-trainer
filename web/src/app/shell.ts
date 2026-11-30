@@ -110,7 +110,7 @@ function updateLine(u: Update): HTMLElement {
   return h(
     'p.foot-update',
     { role: 'status' },
-    t(bi(`Вышла версия платформы ${u.latest}, у вас ${u.current}. `, `Platform version ${u.latest} is out; this copy runs ${u.current}. `)),
+    t(bi(`Вышла версия платформы ${u.latest}, а здесь работает ${u.current}. `, `Platform version ${u.latest} is out; this copy runs ${u.current}. `)),
     h('a', { href: u.url, rel: 'noopener', target: '_blank' }, t(bi('Что нового и как обновить', 'What is new and how to update'))),
   );
 }

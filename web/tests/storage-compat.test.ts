@@ -2,7 +2,7 @@
 // copy (helm upgrade of deploy/damn-academy) must read what the previous
 // release wrote. This test pins the storage contract: the progress
 // database, the export format, the other browser stores and the
-// localStorage keys, and replays a progress file written by release 0.1.0.
+// localStorage keys, and replays a progress file written by the first platform release.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -36,7 +36,7 @@ describe('storage compatibility between releases', () => {
     for (const k of keys) expect(code, k).toContain(k);
   });
 
-  it('replays a progress file written by release 0.1.0', async () => {
+  it('replays a progress file written by the first platform release', async () => {
     const s = new Store();
     await s.init(new MemoryBackend());
     const { added } = await s.importJSON(JSON.stringify({ format: fixture.format, exportedAt: fixture.exportedAt, events: fixture.events }));
