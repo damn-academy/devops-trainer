@@ -40,10 +40,21 @@ const termText = (page) => page.evaluate((sel) => document.querySelector(`${sel}
 const realNames = (line) => line.replace(/\bworker-(\d+)\b/g, (_, n) => `kuberoot-${Number(n).toString(16).padStart(6, '0')}`);
 let currentEngine = 'sim';
 async function type(page, line, timeout = 600_000) {
+  // A hard cap: whatever hangs (the page, a click), the sweep goes on and says so.
+  let timer;
+  const cap = new Promise((r) => { timer = setTimeout(() => r('hung'), timeout + 180_000); });
+  const r = await Promise.race([typeOnce(page, line, timeout), cap]);
+  clearTimeout(timer);
+  if (r === 'hung') {
+    log({ hung: line.slice(0, 120) });
+    await page.keyboard.press('Control+C').catch(() => undefined);
+  }
+}
+async function typeOnce(page, line, timeout) {
   if (currentEngine === 'real') line = realNames(line);
   if (process.env.TRACE) log({ type: line.slice(0, 120) });
   const term = page.locator(`${HOST} .xterm`).first();
-  await term.click();
+  await term.click({ force: true, timeout: 60_000 });
   await page.keyboard.type(line, { delay: 1 });
   await page.keyboard.press('Enter');
   await page.waitForTimeout(300);
@@ -128,6 +139,7 @@ for (const engine of engines) {
   // One profile per engine: passed tasks and the engine choice are stored per learner.
   const context = await browser.newContext();
   const page = await context.newPage();
+  page.setDefaultTimeout(120_000);
   page.on('pageerror', (e) => log({ pageerror: e.message.slice(0, 300) }));
   await page.goto(`${base}#/lesson/k8s-1.first-pod`);
   await page.waitForSelector('main#main .lab', { timeout: 120_000 });

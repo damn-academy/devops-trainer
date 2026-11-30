@@ -217,7 +217,6 @@ export const CAPSTONE_EXAM: Exam = {
       setup: clusterStand({ faults: [{ host: 'worker-1', kind: 'kubelet-stopped' }] }),
       task: {
         id: 'f-fault',
-        real: { simOnly: GITOPS_SIM_ONLY },
         prompt: bi('**Б. Починить.** Во время смены что-то сломалось, и алерты говорят, что с кластером не всё в порядке. Найдите поломку по уликам, верните кластер в рабочее состояние и не пересоздавайте ничего, что можно починить.', '**B. Fix.** The shift threw a failure at you: the alerts say “something is wrong with the cluster”. Find it from evidence, bring the cluster back to a working state and do not recreate anything that can be fixed.'),
         check: { when: (f: Facts) => readyNodes(f) === 3 },
         concepts: ['k8s.kubelet'],
@@ -232,6 +231,7 @@ export const CAPSTONE_EXAM: Exam = {
       setup: brokenRelease(),
       task: {
         id: 'f-fault',
+        real: { simOnly: GITOPS_SIM_ONLY },
         prompt: bi('**Б. Починить.** Во время смены что-то сломалось, и алерты говорят, что магазин отвечает ошибками. Найдите поломку по уликам и верните сервис так, чтобы состояние кластера снова совпадало с Git.', '**B. Fix.** The shift threw a failure at you: the alerts say “the shop answers with errors”. Find it from evidence and restore the service so that the cluster and Git match again.'),
         check: { when: (f: Facts) => healthy(f) && synced(f) && appRevision(f) === forgeHead(f) && ['trainer/web:1.0', 'trainer/web:1.1'].includes(image(f) ?? '') },
         concepts: ['cicd.gitops-pull'],
