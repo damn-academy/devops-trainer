@@ -49,19 +49,39 @@ const fmtNum = (v: number) => (Math.abs(v) >= 1000 ? `${Math.round(v / 1000)}k` 
 
 const STAGE_TONE: Record<Stage, number> = { backlog: 0, analysis: 1, dev: 2, test: 3, deploy: 4, done: 5, ops: 0 };
 
+/** Coordinates of a drawn chart, for overlays (the CFD live model draws its readings on top). */
+export interface ChartGeo {
+  x: (d: number) => number;
+  y: (v: number) => number;
+  /** Day under an x coordinate of the viewBox, clamped to 1..days. */
+  dayAt: (px: number) => number;
+  w: number;
+  h: number;
+  pad: typeof PAD;
+  days: number;
+}
+
 /** Cumulative flow diagram: stacked bands of cards per column at the end of each day, Done at the bottom. */
-export function cfdChart(st: State, sc: Scenario, o: { highlight?: Stage; onBand?: (stage: Stage, day: number) => void } = {}): SVGSVGElement {
-  const svg = frame(t({ ru: 'Накопительная диаграмма потока', en: 'Cumulative flow diagram' }));
+export function cfdChart(
+  st: State,
+  sc: Scenario,
+  o: { highlight?: Stage; onBand?: (stage: Stage, day: number) => void; w?: number; h?: number; overlay?: (svg: SVGSVGElement, g: ChartGeo) => void } = {},
+): SVGSVGElement {
+  const cw = o.w ?? W;
+  const ch = o.h ?? H;
+  const svg = frame(t({ ru: 'Накопительная диаграмма потока', en: 'Cumulative flow diagram' }), cw, ch);
   const hist = st.history;
   const cols = [...sc.columns].reverse(); // done first: it is the bottom band
   const days = Math.max(sc.days, 2);
   const tops = hist.map((h) => cols.reduce((a, c) => a + (h.counts[c] ?? 0), 0));
-  const { x, y } = axes(svg, days, Math.max(4, ...tops));
+  const { x, y } = axes(svg, days, Math.max(4, ...tops), cw, ch);
+  const dayAt = (px: number) => Math.max(1, Math.min(days, Math.round(1 + ((px - PAD.l) / (cw - PAD.l - PAD.r)) * (days - 1))));
   if (!hist.length) {
-    svg.append(s('text', { class: 'fl-empty', x: W / 2 - 40, y: H / 2, 'text-anchor': 'middle' }, t({ ru: 'появится после первого дня', en: 'appears after the first day' })));
+    svg.append(s('text', { class: 'fl-empty', x: cw / 2 - 40, y: ch / 2, 'text-anchor': 'middle' }, t({ ru: 'появится после первого дня', en: 'appears after the first day' })));
     return svg;
   }
   const base = hist.map(() => 0);
+  let lastLabel = Infinity;
   for (const col of cols) {
     const upper = hist.map((h, i) => base[i] + (h.counts[col] ?? 0));
     const pts = [...hist.map((h, i) => `${x(h.day)},${y(upper[i])}`), ...hist.map((h, i) => `${x(h.day)},${y(base[i])}`).reverse()];
@@ -72,17 +92,21 @@ export function cfdChart(st: State, sc: Scenario, o: { highlight?: Stage; onBand
       band.style.cursor = 'pointer';
       band.addEventListener('click', (e) => {
         const r = svg.getBoundingClientRect();
-        const px = ((e as MouseEvent).clientX - r.left) * (W / r.width);
-        const day = Math.max(1, Math.min(days, Math.round(1 + ((px - PAD.l) / (W - PAD.l - PAD.r)) * (days - 1))));
-        o.onBand!(col, day);
+        o.onBand!(col, dayAt(((e as MouseEvent).clientX - r.left) * (cw / r.width)));
       });
     }
     svg.append(band);
     const last = hist.length - 1;
     const mid = (upper[last] + base[last]) / 2;
-    if (upper[last] - base[last] > 0) svg.append(s('text', { class: 'fl-label', x: x(hist[last].day) + 6, y: y(mid) + 4 }, `${name} ${upper[last] - base[last]}`));
+    if (upper[last] - base[last] > 0) {
+      // Bands are drawn bottom up; a thin band's label is nudged up so labels do not overlap.
+      const ly = Math.min(y(mid) + 4, lastLabel - 12);
+      lastLabel = ly;
+      svg.append(s('text', { class: 'fl-label', x: x(hist[last].day) + 6, y: ly, 'data-stage': col }, `${name} ${upper[last] - base[last]}`));
+    }
     upper.forEach((v, i) => (base[i] = v));
   }
+  o.overlay?.(svg, { x, y, dayAt, w: cw, h: ch, pad: PAD, days });
   return svg;
 }
 
