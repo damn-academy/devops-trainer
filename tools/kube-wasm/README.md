@@ -310,6 +310,37 @@ use, so the same checks judge both engines (tests:
 `web/tests/kube-real-facts.test.ts`, fixtures recorded with
 `test/record-facts.mjs`; end to end: `web/scripts/k8s-real-engine-e2e.mjs`).
 
+### What the lesson terminals add on the real cluster
+
+- **k8s.timeline**: the object lists taken after successive commands are
+  compared (`RealTimeline` in `kube-lite/real-facts.ts`), giving ADDED,
+  MODIFIED and DELETED in the simulator's shape.
+- **k8s.reach**: for terminals whose checks read it, each running pod named
+  `client` curls every Service by its full DNS name, one `kubectl exec` per
+  client (`TabCluster.reach`).
+- **Cluster DNS**: CoreDNS's image (21 MB) takes many minutes to unpack on
+  the emulated node, so a Deployment `coredns` in kube-system runs busybox's
+  `dnsd` from the image already on the node, behind Service `kube-dns` at
+  10.96.0.10; the page writes the Services' names into ConfigMap
+  `coredns-hosts` after every command and the pod watches it
+  (`kube-lite/real-dns.ts`). dnsd answers A queries only (AAAA gets
+  NOTIMP).
+- **More nodes**: a setup with `workers: N` gets N worker nodes
+  (`extra-node.ts`): the restored first node and further ones booted from
+  the medium with MAC 02:44:54:00:00:0N, so kinit names them
+  kuberoot-00000N, a fixed lease 10.0.0.(9+N) and a Membership of their
+  own. Measured with a second tab running beside it: the second node Ready
+  12 minutes after it was started, a pod scheduled there Running 10 minutes
+  later, pod-to-pod traffic across the nodes through kuberoot-node's
+  routes; the tab's renderer at 5.4 GB with two nodes (about 3 GB with one).
+  Lesson prompts and chips name the real nodes (`withRealNodeNames`), and
+  checks name nodes through `nodeNamed()`.
+- The sweep of every lesson terminal on both engines:
+  `web/scripts/k8s-sweep.mjs` with the steps in
+  `web/scripts/k8s-sweep/catalog.mjs` (proven on the simulator by
+  `web/tests/k8s-sweep-catalog.test.ts`); `web/scripts/k8s-tab-repl.mjs`
+  keeps a cluster in a headless tab for exploration.
+
 ## Known limitations
 
 - One tab, one cluster; state is lost on reload.

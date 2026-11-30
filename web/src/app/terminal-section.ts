@@ -20,9 +20,10 @@ import { mountTerminal, type TerminalHandle } from '../engine/terminal/widget';
 import { prose } from './common';
 import { externalButton } from '../engine/ai/external-panel';
 import { askBox } from './mentor';
-import { attachReal, ENGINE_L, enginePref, loadEnginePref, offersReal, onEnginePref, realCapability, realFacts, setEnginePref, taskOnReal, type K8sEngine } from './real-engine';
+import { attachReal, ENGINE_L, enginePref, loadEnginePref, offersReal, onEnginePref, realCapability, realFacts, needsReach, setEnginePref, taskOnReal, type K8sEngine } from './real-engine';
 import type { ClusterStatus, TabCluster } from '../engine/kube-wasm/tab-cluster';
 import type { K8sSetup } from '../engine/kube-lite/state';
+import { withRealNodeNames } from '../engine/kube-lite/real-facts';
 
 export interface LabOptions {
   /** Storage key of this lab: lesson id + section id. */
@@ -77,13 +78,16 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
   let unregisterSource: (() => void) | undefined;
   let unsubscribeSource: (() => void) | undefined;
   // The Kubernetes engine of this terminal: the simulator or the real cluster in the tab (real-engine.ts).
-  const realOffered = realCapability().ok && (!!o.freeReal || (!o.exam && !o.quietGoals && !sourceKey && offersReal(o.tasks, o.setup.ext?.k8s)));
+  const realOffered = realCapability().ok && (!!o.freeReal || (!o.quietGoals && !sourceKey && offersReal(o.tasks, o.setup.ext?.k8s)));
   let engine: K8sEngine = o.freeReal ? 'real' : realOffered ? enginePref() : 'sim';
   let cluster: TabCluster | undefined;
   let unsubscribeCluster: (() => void) | undefined;
   let acquiring = false;
   let generation = 0;
   const onReal = () => engine === 'real';
+  // On the real cluster the simulator's worker-N are kuberoot-00000N (real-facts.ts).
+  const promptOf = (task: Task): Bi => (onReal() ? { ru: withRealNodeNames(task.prompt.ru), en: withRealNodeNames(task.prompt.en) } : task.prompt);
+  const probeReach = needsReach(o.tasks);
 
   const goals = h('ol.lab-goals');
   // Why number 1 is lit and 2 is not: tasks run in order, the caption says which one is now.
@@ -153,7 +157,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
       const done = passed.has(task.id);
       goalsMiniList.append(h('li', { class: done ? 'done' : task === current ? 'current' : undefined },
         h('span.goal-mark', { 'aria-hidden': 'true' }, done ? '✓' : String(i + 1)),
-        prose(task.prompt, 'goal-text'),
+        prose(promptOf(task), 'goal-text'),
         done ? h('span.sr-only', {}, t(TL.passed)) : null));
     }
   };
@@ -173,7 +177,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
       const step = stepFor(task);
       const pol = hintPolicy(step);
       const li = h('li.goal', { class: [done ? 'done' : '', task === current ? 'current' : ''].filter(Boolean).join(' '), 'data-task': task.id, 'data-doc-step': step });
-      li.append(h('span.goal-mark', { 'aria-hidden': 'true' }, done ? '✓' : String(i + 1)), h('div.goal-body', {}, prose(task.prompt, 'goal-text')));
+      li.append(h('span.goal-mark', { 'aria-hidden': 'true' }, done ? '✓' : String(i + 1)), h('div.goal-body', {}, prose(promptOf(task), 'goal-text')));
       const body = li.querySelector('.goal-body')!;
       if (done) {
         body.append(h('span.sr-only', {}, t(TL.passed)));
@@ -190,12 +194,13 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
       if (task.docRef && step === 3) meta.append(h('button.docref', { type: 'button', onclick: () => openDoc({ page: task.docRef!.page, url: task.docRef!.url }, { mode: 'page', via: 'docref' }) }, icon('doc'), h('span', {}, `${t(TL.page)}: ${refLabel({ page: task.docRef.page, url: task.docRef.url })}`)));
       body.append(meta);
       if (task.chips && pol.chips !== 'none' && !o.exam) {
-        const words = pol.chips === 'name' ? [task.chips.split(/\s+/)[0]] : [task.chips];
+        const chips = onReal() ? withRealNodeNames(task.chips) : task.chips;
+        const words = pol.chips === 'name' ? [chips.split(/\s+/)[0]] : [chips];
         body.append(
           h(
             'div.chips',
             { 'aria-label': t(TL.chips) },
-            ...words.map((w) => h('button.chip.cmd', { type: 'button', onclick: () => term?.type(pol.chips === 'name' ? w + ' ' : task.chips!) }, w)),
+            ...words.map((w) => h('button.chip.cmd', { type: 'button', onclick: () => term?.type(pol.chips === 'name' ? w + ' ' : chips) }, w)),
           ),
         );
       }
@@ -258,7 +263,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     const gen = generation;
     let facts: Facts;
     try {
-      facts = await (source ? source.facts() : onReal() && cluster ? realFacts(machine, cluster) : machine.facts());
+      facts = await (source ? source.facts() : onReal() && cluster ? realFacts(machine, cluster, { reach: probeReach }) : machine.facts());
     } catch (e) {
       if (onReal()) { status.replaceChildren(h('p.lab-fail', {}, String(e))); return; }
       throw e;
@@ -309,7 +314,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
 
   const mountTerm = async (fresh: SimMachine, real: boolean) => {
     machine = fresh;
-    if (o.lessonId) unregisterSource = lessonGoalSources.register(o.lessonId, o.key, { facts: () => (real && cluster ? realFacts(fresh, cluster) : fresh.facts()), initial: startFacts! });
+    if (o.lessonId) unregisterSource = lessonGoalSources.register(o.lessonId, o.key, { facts: () => (real && cluster ? realFacts(fresh, cluster, { reach: probeReach }) : fresh.facts()), initial: startFacts! });
     clear(termBox);
     term = await mountTerminal(termBox, {
       machine: fresh,
@@ -353,7 +358,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
       const fresh = await createSimMachine(o.setup);
       attachReal(fresh, cluster);
       startSnap = null;
-      startFacts = await realFacts(fresh, cluster);
+      startFacts = await realFacts(fresh, cluster, { reach: probeReach });
       if (gen !== generation || disposed || !onReal()) { fresh.dispose(); return; }
       await mountTerm(fresh, true);
     } catch (e) {
@@ -369,7 +374,8 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     else if (s.phase === 'failed') panel(h('p.lab-fail', {}, t(ENGINE_L.failed), ' ', s.error ?? ''), backBtn());
     else if (s.phase === 'idle') {
       const cap = realCapability();
-      panel(prose(ENGINE_L.cost), cap.warn ? prose(cap.warn) : null, h('div.kx-row', {}, h('button.btn.primary.small', { type: 'button', onclick: () => void take() }, t(ENGINE_L.start)), backBtn()));
+      const workers = ((o.setup.ext?.k8s ?? {}) as K8sSetup).workers ?? 1;
+      panel(prose(ENGINE_L.cost), workers > 1 ? prose(ENGINE_L.workers(workers)) : null, cap.warn ? prose(cap.warn) : null, h('div.kx-row', {}, h('button.btn.primary.small', { type: 'button', onclick: () => void take() }, t(ENGINE_L.start)), backBtn()));
     } else if (s.owner !== o.key) {
       teardown();
       panel(prose(ENGINE_L.busy), h('div.kx-row', {}, h('button.btn.primary.small', { type: 'button', onclick: () => void take() }, t(ENGINE_L.take)), backBtn()));

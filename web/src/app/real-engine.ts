@@ -7,12 +7,15 @@
 import { bi, t, type Bi } from '../core/i18n';
 import { store } from '../core/store';
 import type { CmdContext, Facts, RealSupport, ShellCommand, Task } from '../core/types';
-import { missingImages } from '../engine/kube-lite/real-facts';
+import { missingImages, realNodeName } from '../engine/kube-lite/real-facts';
 import type { SimMachine } from '../engine/terminal/shell';
 import type { TabCluster } from '../engine/kube-wasm/tab-cluster';
 import type { K8sSetup } from '../engine/kube-lite/state';
 
 export type K8sEngine = 'sim' | 'real';
+/** Measured in headless Chromium (k8s-tab-repl.mjs): an extra worker's boot until Ready, and its share of the tab's memory. */
+const WORKER_BOOT_MIN = 7;
+const WORKER_GB = 2.4;
 const PREF = 'pref:k8s-engine';
 let pref: K8sEngine = 'sim';
 let loaded: Promise<K8sEngine> | undefined;
@@ -39,8 +42,8 @@ export const ENGINE_L = {
   real: bi('Настоящий кластер во вкладке', 'Real cluster in the tab'),
   choose: bi('Где выполнять задания', 'Where to run the tasks'),
   cost: bi(
-    'Настоящий кластер работает прямо в этой вкладке: это kube-apiserver, планировщик и контроллеры Kubernetes 1.37 и один рабочий узел с kubelet и containerd в эмуляторе процессора RISC-V. При первом запуске браузер скачает около 180 МБ, а в следующий раз возьмёт почти всё из своего кэша. Вкладка займёт около 3 ГБ памяти. Команды kubectl начнут работать секунд через десять, узел подключится к кластеру примерно через минуту, а каждый новый под запускается около трёх минут, потому что эмулятор медленнее настоящего компьютера. Кластер один на вкладку: упражнения урока пользуются им по очереди, и когда вы переносите его в другое упражнение, он возвращается к началу этого упражнения.',
-    'The real cluster runs in this very tab: the kube-apiserver, scheduler and controllers of Kubernetes 1.37 and one worker node with a kubelet and containerd in a RISC-V processor emulator. The first start downloads about 180 MB; next time the browser takes almost everything from its cache. The tab takes about 3 GB of memory. kubectl works after about ten seconds, the node joins the cluster in about a minute, and every new pod takes about three minutes to start, because the emulator is slower than a real computer. There is one cluster per tab: the exercises of the lesson take turns with it, and when you move it to another exercise it returns to that exercise’s start.',
+    'Настоящий кластер работает прямо в этой вкладке: это kube-apiserver, планировщик и контроллеры Kubernetes 1.37 и рабочий узел с kubelet и containerd в эмуляторе процессора RISC-V. При первом запуске браузер скачает около 300 МБ, а в следующий раз возьмёт почти всё из своего кэша. Вкладка займёт около 3 ГБ памяти. Команды kubectl начнут работать секунд через десять, узел подключится к кластеру примерно через минуту, а каждый новый под запускается несколько минут, потому что эмулятор медленнее настоящего компьютера. Кластер один на вкладку: упражнения урока пользуются им по очереди, и когда вы переносите его в другое упражнение, он возвращается к началу этого упражнения.',
+    'The real cluster runs in this very tab: the kube-apiserver, scheduler and controllers of Kubernetes 1.37 and a worker node with a kubelet and containerd in a RISC-V processor emulator. The first start downloads about 300 MB; next time the browser takes almost everything from its cache. The tab takes about 3 GB of memory. kubectl works after about ten seconds, the node joins the cluster in about a minute, and every new pod takes a few minutes to start, because the emulator is slower than a real computer. There is one cluster per tab: the exercises of the lesson take turns with it, and when you move it to another exercise it returns to that exercise’s start.',
   ),
   start: bi('Запустить настоящий кластер', 'Start the real cluster'),
   back: bi('Вернуться в симулятор', 'Back to the simulator'),
@@ -52,8 +55,12 @@ export const ENGINE_L = {
   nodeWait: bi('Узел подключается к кластеру, и поды запустятся, когда он ответит', 'The node is joining the cluster, and pods start once it answers'),
   nodeUp: bi('Узел подключился к кластеру и запускает поды', 'The node has joined the cluster and runs pods'),
   simOnly: bi('Только в симуляторе', 'Simulator only'),
+  /** An exercise that needs more than the restored worker node. */
+  workers: (n: number) => bi(
+    `Этому упражнению нужно ${n} рабочих узла. Первый узел вкладка восстанавливает из снимка, а каждый следующий загружается в своём эмуляторе с нуля, примерно за ${WORKER_BOOT_MIN} минут, и добавляет к памяти вкладки около ${WORKER_GB.toLocaleString('ru')} ГБ. Всего вкладка займёт около ${(3 + (n - 1) * WORKER_GB).toLocaleString('ru')} ГБ, поэтому на компьютере с 8 ГБ памяти лучше закрыть другие программы.`,
+    `This exercise needs ${n} worker nodes. The tab restores the first one from its snapshot, and every further one boots from scratch in its own emulator, in about ${WORKER_BOOT_MIN} minutes, adding about ${WORKER_GB} GB to the tab’s memory. The tab then takes about ${3 + (n - 1) * WORKER_GB} GB in all, so on a computer with 8 GB of memory close other programs first.`,
+  ),
   needsImages: bi('Нужен набор учебных образов', 'Needs the training image set'),
-  simOnlyDefault: bi('Это задание проверяется только в симуляторе.', 'This task is checked in the simulator only.'),
 };
 
 /** Can this browser run the real cluster? `warn` when it may, but memory is unknown. */
@@ -73,15 +80,17 @@ export function realCapability(): { ok: boolean; why?: Bi; warn?: Bi } {
 
 /** How a task fares on the real engine: runs, runs but its images are missing, or simulator only (with the reason). */
 export function taskOnReal(task: Task): { runs: boolean; why?: Bi; missing?: string[] } {
-  const r: RealSupport | undefined = task.real;
-  if (!r) return { runs: false, why: ENGINE_L.simOnlyDefault };
+  // Unmarked tasks of a Kubernetes terminal run on the real cluster too: the
+  // sweep (scripts/k8s-sweep.mjs) proves them there; a task that cannot run
+  // says why with simOnly.
+  const r: RealSupport = task.real ?? {};
   if ('simOnly' in r) return { runs: false, why: r.simOnly };
   const missing = missingImages(r.images);
   return missing.length ? { runs: true, missing } : { runs: true };
 }
 
 /** Does a terminal offer the real cluster at all? */
-export const offersReal = (tasks: Task[], k8s: unknown) => !!k8s && tasks.some((x) => x.real && !('simOnly' in x.real));
+export const offersReal = (tasks: Task[], k8s: unknown) => !!k8s && tasks.some((x) => !x.real || !('simOnly' in x.real));
 
 // ── the terminal on the real cluster ──
 
@@ -138,6 +147,9 @@ export function bounded(args: string[]): string[] {
   const dash = out.indexOf('--');
   const add = (flag: string) => (dash < 0 ? out.push(flag) : out.splice(out.indexOf('--'), 0, flag));
   if (sub === 'rollout' && out.includes('status') && !has('--timeout')) add('--timeout=5m');
+  // delete and drain wait for the pods to go; one kubectl call at a time runs
+  // in the tab, so a wait without end would hold every later command too.
+  if ((sub === 'delete' || sub === 'drain') && !has('--timeout') && !has('--wait')) add('--timeout=3m');
   if (!has('--request-timeout') && (has('-w', '--watch', '--follow') || (sub === 'logs' && has('-f')) || sub === 'exec' || sub === 'logs')) add('--request-timeout=60s');
   return out;
 }
@@ -233,17 +245,52 @@ const simOnlyCommand = (name: string): ShellCommand => ({
   },
 });
 
+/**
+ * The trainer's `cluster` on the real cluster: `cluster power off|on NODE`
+ * holds or resumes a node's emulator (worker-N is the real kuberoot-00000N);
+ * everything else it does exists only in the simulator.
+ */
+function realClusterCommand(cluster: TabCluster): ShellCommand {
+  const simOnly = simOnlyCommand('cluster');
+  return {
+    name: 'cluster',
+    override: true,
+    summary: bi('Команда тренажёра: выключает и включает узлы', 'The trainer’s command: switches nodes off and on'),
+    async run(ctx) {
+      const [, sub, state, node] = ctx.argv;
+      if (sub === 'ff') {
+        // Real time cannot be fast-forwarded: say so, and let a chain such as `cluster ff 6m && kubectl get pods` go on.
+        ctx.out(`${TRAINER} ${t(bi('В настоящем кластере время не проматывается: контроллеры и kubelet работают в настоящем времени, поэтому подождите столько, сколько нужно, и посмотрите снова.', 'Time cannot be fast-forwarded on the real cluster: the controllers and the kubelet run in real time, so wait as long as needed and look again.'))}\n`);
+        return 0;
+      }
+      if (sub !== 'power' || (state !== 'off' && state !== 'on') || !node) return simOnly.run(ctx);
+      try {
+        const name = await cluster.power(realNodeName(node), state === 'on');
+        ctx.out(`${TRAINER} ${t(state === 'off' ? bi(`Узел ${name} выключен.`, `Node ${name} is off.`) : bi(`Узел ${name} включён.`, `Node ${name} is on.`))}\n`);
+        return 0;
+      } catch (e) {
+        ctx.err(`${TRAINER} ${String((e as Error).message ?? e)}\n`);
+        return 1;
+      }
+    },
+  };
+}
+
 /** Points a simulated machine's kubectl at the real cluster (the shell, files and pipes stay the machine's). */
 export function attachReal(machine: SimMachine, cluster: TabCluster) {
   machine.addLocalCommand(realKubectl(cluster));
   machine.addLocalCommand(simOnlyCommand('helm'));
-  machine.addLocalCommand(simOnlyCommand('cluster'));
+  machine.addLocalCommand(realClusterCommand(cluster));
 }
 
 /** The machine's facts with facts.k8s read from the real cluster. */
-export async function realFacts(machine: SimMachine, cluster: TabCluster): Promise<Facts> {
+export async function realFacts(machine: SimMachine, cluster: TabCluster, o: { reach?: boolean } = {}): Promise<Facts> {
   const [base, k8s] = await Promise.all([machine.facts(), cluster.facts()]);
+  if (o.reach) k8s.reach = await cluster.reach();
   return { ...base, k8s };
 }
+
+/** Do the checks of these tasks read k8s.reach (the simulator's HTTP probe from pod client)? Then the real cluster runs that probe after every command. */
+export const needsReach = (tasks: Task[]) => tasks.some((x) => /\breach\b/.test([x.check.when, ...(x.check.fail ?? []).map((f) => f.if)].map((v) => String(v ?? '')).join(' ')));
 
 export type { K8sSetup };

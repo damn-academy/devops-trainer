@@ -9,6 +9,7 @@ import { L_KUBEADM, L_NODES, L_PLAN, L_PREPARE, R, S } from './lessons-a';
 import { L_ASCODE, L_GITOPS, L_OPERATE, L_REAL } from './lessons-b';
 import { QUIZ } from './quiz';
 import { ANSIBLE_CFG, APP, clusterStand, DEPLOY_FILES, gitopsStand, noCreates, OPS, opsWith, preparedStand, ROLE_CILIUM, ROLE_JOIN, ROLE_PREREQ, stand, TF_CP, TF_HEAD } from './setups';
+import { GITOPS_SIM_ONLY } from '../../kubernetes/real-engine';
 
 export const LESSONS = [L_PLAN, L_NODES, L_PREPARE, L_KUBEADM, L_ASCODE, L_GITOPS, L_OPERATE, L_REAL];
 
@@ -160,6 +161,7 @@ export const EXAM: Exam = {
       setup: gitopsStand({ files: DEPLOY_FILES('trainer/web:1.1', 2) }),
       task: {
         id: 'e-shop',
+        real: { simOnly: GITOPS_SIM_ONLY },
         prompt: bi('Карточка «Магазина нет». Магазин должен появиться в namespace `shop` из каталога `k8s` репозитория `team/shop-deploy` и дальше обновляться сам после каждого коммита.', 'The card “There is no shop”. The shop must appear in the `shop` namespace from the `k8s` directory of the `team/shop-deploy` repository and keep updating itself after every commit.'),
         check: { when: (f: Facts) => synced(f) && healthy(f) && image(f) === 'trainer/web:1.1' && !!(app(f)?.spec as { syncPolicy?: { automated?: unknown } } | undefined)?.syncPolicy?.automated },
         concepts: ['k8s.argocd-app', 'k8s.sync-policy'],

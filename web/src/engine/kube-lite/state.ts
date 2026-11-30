@@ -11,6 +11,12 @@ import { runKubectl } from './kubectl/index';
 export interface K8sSetup {
   /** Node names; default cp-1, worker-1, worker-2. */
   nodes?: string[];
+  /**
+   * Worker nodes the exercise needs on the real cluster in the tab (default
+   * 1): each further one is another emulated machine (about 1.3 GB of the
+   * tab's memory). The simulator always has its nodes.
+   */
+  workers?: number;
   components?: Partial<Components>;
   controlPlaneTaint?: boolean;
   /** Manifests (YAML, several documents allowed) applied before the learner gets the prompt. */

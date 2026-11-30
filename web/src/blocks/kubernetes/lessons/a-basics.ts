@@ -232,7 +232,7 @@ export const firstPodLesson: Lesson = {
         {
           id: 'wide',
           prompt: bi('Выведите список подов так, чтобы в нём были видны IP-адрес пода и узел, на котором под запущен.', 'List the pods so that the pod IP and the node it was placed on are visible.'),
-          check: { when: "term['main'][last].exit=0", stdout: /IP\s+NODE[\s\S]*web\s+1\/1\s+Running[\s\S]*10\.42\.\d+\.\d+\s+(cp-1|worker-\d)/ },
+          check: { when: "term['main'][last].exit=0", stdout: /IP\s+NODE[\s\S]*web\s+1\/1\s+Running[\s\S]*10\.(42|244)\.\d+\.\d+\s+(cp-1|worker-\d|kuberoot-[0-9a-f]{6})/ },
           chips: 'kubectl get pods -o wide',
           docRef: { page: 'help/kubectl-get', anchor: 'EXAMPLES', line: '-o wide' },
           docStep: 3,

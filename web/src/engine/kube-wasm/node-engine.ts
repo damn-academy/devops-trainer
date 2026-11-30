@@ -101,6 +101,9 @@ export interface NodeEngine {
   machine(): { memory: WebAssembly.Memory; control: SharedArrayBuffer; mail: SharedArrayBuffer; wasmSha256: string; tcp(): SavedTcp[] } | undefined;
   /** The node's lease renewal time (its heartbeat), ms since the epoch; 0 if none. */
   leaseRenewed(): Promise<number>;
+  /** The tab's emulated network and the medium, for more nodes (extra-node.ts). */
+  services: ReturnType<typeof createRV64Network>;
+  mediaUrl: string;
 }
 
 /** Starts kube.wasm and, unless emulator is false, the worker node; resolves once the emulator runs. */
@@ -191,6 +194,8 @@ export async function startNodeEngine(o: NodeEngineOptions): Promise<NodeEngine>
     source: fetchSource(new URL(o.registry ?? '/registry/', location.href).href),
     onServe: o.onRegistry,
   });
+  // The first node keeps 10.0.0.10 (a restored one has it already, without asking again).
+  services.dhcp.setFixed(1, '02:44:54:00:00:01', { ip: ipToNum(NODE_IP), prefix: 24, gateway: ipToNum('10.0.0.1'), dns: [ipToNum('10.0.0.1')], domain: 'lab' });
   let conns = 0;
   services.host.listen({ port: 6443, onConn: (c) => { conns++; bridge(k, c, '127.0.0.1:6443'); } });
   // apiserver → kubelet (logs, exec): kube.wasm dials 10.0.0.10:10250, the
@@ -211,7 +216,7 @@ export async function startNodeEngine(o: NodeEngineOptions): Promise<NodeEngine>
     return Date.parse(r.stdout) || 0;
   };
   const base = {
-    k, marks, mark, restored: !!restore, harts, bytes, disk, conns: () => conns, leaseRenewed,
+    k, marks, mark, restored: !!restore, harts, bytes, disk, conns: () => conns, leaseRenewed, services, mediaUrl,
   };
   if (!emulated) {
     mark('emulator skipped');

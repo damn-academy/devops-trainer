@@ -8,7 +8,8 @@ import type { Facts, Lesson, QuizItem } from '../../../core/types';
 import type { K8sFacts } from '../../../engine/kube-lite/facts';
 import { DNS_BROKEN, DNS_LAB, GATEWAY_LAB, INGRESS_LAB, SERVICE_BROKEN, SERVICE_LAB, TROUBLE_LAB } from '../setups';
 import { R, S, src } from '../sources';
-import { REACH_SIM_ONLY } from '../real-engine';
+import { CLUSTER_CMD_SIM_ONLY, NETPOL_SIM_ONLY } from '../real-engine';
+import { nodeNamed } from '../../../engine/kube-lite/real-facts';
 
 const k8s = (f: Facts) => f.k8s as K8sFacts;
 
@@ -127,14 +128,14 @@ export const networkLesson: Lesson = {
         {
           id: 'ips',
           prompt: bi('Посмотрите, какие IP-адреса получили поды и на каких узлах они работают.', 'Look at which IPs the pods got and which nodes they are on.'),
-          check: { stdout: /IP\s+NODE[\s\S]*10\.42\.\d+\.\d+/ },
+          check: { stdout: /IP\s+NODE[\s\S]*10\.(42|244)\.\d+\.\d+/ },
           chips: 'kubectl get pods -o wide',
           hints: { H1: bi('Вы уже делали это в первом уроке.', 'You did this in the first lesson.') },
         },
         {
           id: 'direct',
           prompt: bi('Из пода `client` обратитесь напрямую по IP-адресу к любому поду `web`, без всякого посредника, и получите ответ.', 'From pod `client`, reach any `web` pod directly by its IP — with no middleman — and get an answer.'),
-          check: { stdout: /Hello from web-\w+-\w+ \(10\.42\.\d+\.\d+\)/ },
+          check: { stdout: /Hello from web-\w+-\w+ \(10\.(42|244)\.\d+\.\d+\)/ },
           chips: 'kubectl exec client -- curl -s http://<pod-ip>',
           concepts: ['k8s.network-model'],
           hints: { H1: bi('Команду внутри пода запускает kubectl exec, а после `--` пишется сама команда.', 'kubectl exec runs a command inside a pod; the command goes after `--`.'), H2: bi('`kubectl exec client -- curl -s http://10.42.x.y`', '`kubectl exec client -- curl -s http://10.42.x.y`') },
@@ -142,7 +143,8 @@ export const networkLesson: Lesson = {
         {
           id: 'cidr',
           prompt: bi('Узнайте podCIDR узла `worker-1` и сохраните его в файл `~/cidr.txt`.', 'Find the podCIDR of node `worker-1` and save it to `~/cidr.txt`.'),
-          check: { when: "files['/home/learner/cidr.txt'].text~'10.42.1.0/24'" },
+          // worker-1's podCIDR is 10.42.1.0/24 in the simulator; on the real cluster the node is kuberoot-000001.
+          check: { when: (f: Facts) => { const cidr = k8s(f).nodes.find((n) => n.name === nodeNamed(k8s(f), 'worker-1'))?.podCIDR; return !!cidr && String((f.files?.['/home/learner/cidr.txt'] as { text?: string } | undefined)?.text ?? '').includes(cidr); } },
           chips: "kubectl get node worker-1 -o jsonpath='{.spec.podCIDR}' > cidr.txt",
           concepts: ['k8s.podcidr'],
           docRef: { page: 'explain/node.spec', anchor: 'FIELDS', line: 'podCIDR' },
@@ -150,6 +152,7 @@ export const networkLesson: Lesson = {
         },
         {
           id: 'route',
+          real: { simOnly: CLUSTER_CMD_SIM_ONLY },
           prompt: bi('Посмотрите маршруты узла `worker-1` и выясните, как он отправляет пакеты в диапазоны адресов других узлов.', 'Look at the routes of `worker-1`: how does it send packets to the other nodes’ podCIDRs?'),
           check: { stdout: /10\.42\.0\.0\/24 via 10\.42\.0\.0 dev flannel\.1/ },
           chips: 'cluster ip route worker-1',
@@ -333,6 +336,7 @@ export const servicesLesson: Lesson = {
         },
         {
           id: 'rule',
+          real: { simOnly: CLUSTER_CMD_SIM_ONLY },
           prompt: bi('Найдите в таблице NAT узла правило, которое перехватывает ClusterIP сервиса `web`, и сохраните его строку в файл `~/rule.txt`.', 'Find the rule in the node’s NAT table that catches the ClusterIP of Service `web`, and save its line to `~/rule.txt`.'),
           check: { when: "files['/home/learner/rule.txt'].text~'-A KUBE-SERVICES' && files['/home/learner/rule.txt'].text~'default/web cluster IP'" },
           chips: 'cluster iptables worker-1 | grep "default/web cluster IP" | grep KUBE-SERVICES > rule.txt',
@@ -467,9 +471,10 @@ export const dnsLesson: Lesson = {
         {
           id: 'nslookup',
           prompt: bi('Узнайте через DNS адрес Service `kubernetes` из namespace `default`.', 'Find the address of Service `kubernetes` in namespace `default` through DNS.'),
-          check: { stdout: /Name:\s+kubernetes\.default\.svc\.cluster\.local\s+Address: 10\.43\.0\.1/ },
-          chips: 'kubectl -n shop exec client -- nslookup kubernetes.default',
-          hints: { H1: bi('В поде client есть программа nslookup.', 'Pod client has nslookup.') },
+          check: { stdout: /Name:\s+kubernetes\.default\.svc\.cluster\.local\s+Address: 10\.(43|96)\.0\.1/ },
+          chips: 'kubectl -n shop exec client -- nslookup kubernetes.default.svc.cluster.local',
+          // busybox's nslookup (in trainer/client, as in most debugging images) does not try the search domains: the full name works on every cluster.
+          hints: { H1: bi('В поде client есть программа nslookup. Она из набора busybox и не перебирает домены поиска из resolv.conf, поэтому имя Service ей нужно давать полностью.', 'Pod client has nslookup. It comes from busybox and does not try the search domains of resolv.conf, so give it the full name of the Service.') },
         },
       ],
     },
@@ -666,6 +671,7 @@ export const ingressLesson: Lesson = {
         },
         {
           id: 'pf',
+          real: { simOnly: CLUSTER_CMD_SIM_ONLY },
           prompt: bi('Откройте Service `web` на своём компьютере командой `kubectl port-forward` на локальном порту 8080 и загрузите страницу командой `cluster open http://localhost:8080/`.', 'Open Service `web` on your machine with `kubectl port-forward` (local port 8080) and load the page with `cluster open http://localhost:8080/`.'),
           check: { stdout: /HTTP 200[\s\S]*Hello from web-/ },
           chips: 'kubectl port-forward svc/web 8080:80 && cluster open http://localhost:8080/',
@@ -687,6 +693,7 @@ export const ingressLesson: Lesson = {
       tasks: [
         {
           id: 'route',
+          real: { simOnly: CLUSTER_CMD_SIM_ONLY },
           prompt: bi('Примените `route.yaml`, найдите, почему `cluster curl http://shop.example/` получает 404, и добейтесь ответа от пода `web`.', 'Apply `route.yaml`, find out why `cluster curl http://shop.example/` gets 404, and get an answer from a `web` pod.'),
           check: {
             when: (f: Facts) => k8s(f).objects.some((o) => o.kind === 'HTTPRoute' && o.metadata?.name === 'web' && (o.spec?.parentRefs ?? []).some((r: { name?: string; namespace?: string }) => r.name === 'traefik-gateway' && r.namespace === 'traefik')),
@@ -701,6 +708,7 @@ export const ingressLesson: Lesson = {
         },
         {
           id: 'class',
+          real: { simOnly: CLUSTER_CMD_SIM_ONLY },
           prompt: bi('Примените `blog.yaml` и добейтесь, чтобы `cluster curl http://blog.example/` получал ответ от пода `web`.', 'Apply `blog.yaml` and make `cluster curl http://blog.example/` get an answer from a `web` pod.'),
           check: {
             when: "k8s.objects[kind=Ingress][metadata.name=blog].spec.ingressClassName='traefik'",
@@ -779,7 +787,6 @@ export const troubleshootLesson: Lesson = {
       tasks: [
         {
           id: 'web',
-          real: { simOnly: REACH_SIM_ONLY },
           prompt: bi('Добейтесь, чтобы `client` получал ответ от `web` в namespace `shop`. Поды не пересоздавайте.', 'Make `client` get an answer from `web` in namespace `shop`. Do not recreate the pods.'),
           check: { when: "k8s.reach[from='shop/client'][to='web.shop'].status=200" },
           chips: 'kubectl -n shop get svc web -o wide',
@@ -791,7 +798,7 @@ export const troubleshootLesson: Lesson = {
         },
         {
           id: 'pay',
-          real: { simOnly: REACH_SIM_ONLY },
+          real: { simOnly: NETPOL_SIM_ONLY },
           prompt: bi('Добейтесь, чтобы `client` получал ответ от `pay` из namespace `pay`. Политику не удаляйте, потому что она защищает платёжный сервис.', 'Make `client` get an answer from `pay` in namespace `pay`. Do not delete the policy: it protects the payment service.'),
           check: {
             when: "k8s.reach[from='shop/client'][to='pay.pay'].status=200 && k8s.objects[kind=NetworkPolicy][metadata.name=only-shop-frontend]#=1",

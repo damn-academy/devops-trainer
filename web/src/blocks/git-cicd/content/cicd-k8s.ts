@@ -12,6 +12,7 @@ import type { K8sFacts } from '../../../engine/kube-lite/facts';
 import { parseCi } from '../ci/config';
 import { registerBuiltImage } from '../ci/kube';
 import { ci, forge, jobOf, projectSetup } from './common';
+import { CI_SIM_ONLY } from '../../kubernetes/real-engine';
 
 const S = {
   agent: { title: 'GitLab Docs — Using GitLab CI/CD with a Kubernetes cluster', url: 'https://docs.gitlab.com/user/clusters/agent/ci_cd_workflow/' },
@@ -320,6 +321,7 @@ const lesson: Lesson = {
       tasks: [
         {
           id: 'key',
+          real: { simOnly: CI_SIM_ONLY },
           prompt: bi('Отправьте пустой коммит в main и прочитайте, почему `deploy_staging` завершается с ошибкой. Передайте джобе ключ deployer так, как положено передавать ключ кластера, и добейтесь зелёной выкладки. В репозиторий ключ попасть не должен.', 'Push an empty commit to main and read why `deploy_staging` fails. Give the job the deployer key the way a cluster key should be given, and get a green deployment. The key must not get into the repository.'),
           check: {
             when: (f) => deployOk(f) && !!kcVar(f)?.file && !!kcVar(f)?.protected && !leaked(f),
@@ -336,6 +338,7 @@ const lesson: Lesson = {
         },
         {
           id: 'tag',
+          real: { simOnly: CI_SIM_ONLY },
           prompt: bi('Пайплайн зелёный, но посмотрите на вывод `kubectl get deploy,rs -o wide`: на тестовом стенде по-прежнему старая версия. Сделайте так, чтобы каждый пайплайн main выкладывал образ своего коммита. Тег коммита для этого нужен в двух местах: джоба build-image должна собирать и отправлять образ с этим тегом, а джоба deploy_staging должна выкладывать тот же образ. Отправьте изменение.', 'The pipeline is green, but look at `kubectl get deploy,rs -o wide`: staging still runs the old version. Make every main pipeline deploy the image of its own commit. The commit tag is needed in two places for that: the build-image job must build and push the image with this tag, and the deploy_staging job must deploy exactly that image. Push the change.'),
           check: {
             when: (f) => deployOk(f) && !!tipImage(f) && web(f)?.image === tipImage(f) && (ci(f)?.registry ?? []).some((r) => `${r.image}:${r.tag}` === tipImage(f)) && !appliesLatest(f),
@@ -352,6 +355,7 @@ const lesson: Lesson = {
         },
         {
           id: 'gate',
+          real: { simOnly: CI_SIM_ONLY },
           prompt: bi('Разработчики просят перейти на новый базовый образ, то есть записать `FROM trainer/web:2.0` в `Dockerfile`. Эта версия аварийно завершается при старте, и пусть пайплайн сам это заметит. Сначала сделайте пайплайн честным: джоба выкладки должна ждать её окончания не дольше двух минут и завершаться с ошибкой, если не дождалась, а пайплайн должен сам возвращать тестовый стенд к прежней версии. Потом отправьте смену базового образа.', 'The developers ask to move to a new base: `FROM trainer/web:2.0` in the `Dockerfile`. This version crashes on start, but let the pipeline catch it by itself. First make it honest: the deploy job waits for the rollout to end for no more than two minutes and fails if it did not, and the pipeline returns staging to the previous version by itself. Then push the base change.'),
           check: {
             when: (f) => {
@@ -393,6 +397,7 @@ const lesson: Lesson = {
         setup: a7Setup({ ci: A7_GOOD_CI, kubeconfigVar: true }),
         task: {
           id: 'serial',
+          real: { simOnly: CI_SIM_ONLY },
           prompt: bi('Выкладки на тестовый стенд не выполняются одновременно, а пайплайн main зелёный.', 'Deployments to staging never run in parallel; the main pipeline is green.'),
           check: { when: (f) => !!pushedJob(f, 'deploy_staging')?.resourceGroup && deployOk(f) && web(f)?.image === tipImage(f) },
           docStep: 4,

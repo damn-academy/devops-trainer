@@ -6,8 +6,10 @@
 
 import { splitArgs, type KubectlResult, type Loaded } from './loader';
 import { NODE_NAME, startNodeEngine, type NodeEngine } from './node-engine';
-import { AUDIT_ARGS, AUDIT_LOG, AUDIT_POLICY, AUDIT_POLICY_PATH, auditDecisions, realK8sFacts, REAL_RESOURCES, type Decision } from '../kube-lite/real-facts';
+import { nodeIdentity, startExtraNode, type ExtraNode } from './extra-node';
+import { AUDIT_ARGS, AUDIT_LOG, AUDIT_POLICY, AUDIT_POLICY_PATH, auditDecisions, realK8sFacts, RealTimeline, REAL_RESOURCES, type Decision } from '../kube-lite/real-facts';
 import type { K8sFacts } from '../kube-lite/facts';
+import { DNS_MANIFEST, dnsHosts } from '../kube-lite/real-dns';
 import type { K8sSetup } from '../kube-lite/state';
 import type { Obj } from '../kube-lite/util';
 
@@ -26,6 +28,8 @@ export interface ClusterStatus {
   error?: string;
   /** Storage key of the terminal that owns the cluster. */
   owner?: string;
+  /** Worker nodes started so far (1: the restored one). */
+  workers?: number;
 }
 
 const SYSTEM_NAMESPACES = ['default', 'kube-system', 'kube-public', 'kube-node-lease'];
@@ -62,6 +66,10 @@ class TabCluster {
   private started?: Promise<void>;
   private listeners = new Set<(s: ClusterStatus) => void>();
   private decisions: Decision[] = [];
+  private timeline = new RealTimeline();
+  /** The last 64 KB the first node printed on its console (diagnostics). */
+  nodeConsole = '';
+  private dnsHosts?: string;
   private auditOffset = 0;
   private baseline?: Set<string>;
   private queue: Promise<unknown> = Promise.resolve();
@@ -87,8 +95,10 @@ class TabCluster {
           beforeStart: (k: Loaded) => k.memfs.writeFile(AUDIT_POLICY_PATH, AUDIT_POLICY),
           onMark: (_n, _ms, marks) => this.emit({ marks: { ...marks }, nodeUp: 'fresh heartbeat' in marks }),
           onError: (text) => console.warn(`[tab cluster] ${text}`),
+          onConsole: (text) => { this.nodeConsole = (this.nodeConsole + text).slice(-65536); },
         });
         this.write(KUBECONFIG, kubeconfigFor());
+        await this.applyDns();
         this.emit({ phase: 'ready' });
       } catch (e) {
         this.emit({ phase: 'failed', error: String(e) });
@@ -147,7 +157,51 @@ class TabCluster {
     if (r.code) throw new Error(r.stderr);
     this.readAudit();
     const ctx = await this.kubectl(['config', 'current-context']);
-    return realK8sFacts(JSON.parse(r.stdout), this.decisions, ctx.stdout.trim() || 'default');
+    const list = JSON.parse(r.stdout);
+    this.timeline.observe(list);
+    await this.syncDns(list.items ?? []);
+    return realK8sFacts(list, this.decisions, ctx.stdout.trim() || 'default', this.timeline.events);
+  }
+
+  /**
+   * k8s.reach of the simulator on the real cluster: an HTTP request from
+   * every running pod named client to every Service by its full DNS name,
+   * with curl inside the pod (trainer/client), as the simulator's probe
+   * does. Status 0 when no answer came; exit is curl's exit code.
+   */
+  async reach(): Promise<NonNullable<K8sFacts['reach']>> {
+    const objs = await this.items('pods,services');
+    const clients = objs.filter((o) => o.kind === 'Pod' && o.metadata.name === 'client' && !o.metadata.deletionTimestamp && o.status?.phase === 'Running');
+    const services = objs.filter((o) => o.kind === 'Service' && o.metadata.namespace !== 'kube-system' && o.metadata.name !== 'kubernetes');
+    const out: NonNullable<K8sFacts['reach']> = [];
+    // One exec per client (each costs seconds on the emulated node): curl
+    // every Service in a loop and print "status exit" per line.
+    for (const cl of clients) {
+      if (!services.length) break;
+      const urls = services.map((s) => `http://${s.metadata.name}.${s.metadata.namespace}.svc.cluster.local:${s.spec?.ports?.[0]?.port ?? 80}/`);
+      const script = `for u in ${urls.join(' ')}; do c=$(curl -s -o /dev/null -m 4 -w %{http_code} $u); echo "$c $?"; done`;
+      const r = await this.run(['exec', '-n', cl.metadata.namespace, 'client', '--request-timeout=90s', '--', 'sh', '-c', script]);
+      const rows = r.stdout.trim().split('\n');
+      services.forEach((s, i) => {
+        const [code, exit] = (rows[i] ?? '').trim().split(/\s+/);
+        out.push({ from: `${cl.metadata.namespace}/client`, to: `${s.metadata.name}.${s.metadata.namespace}`, status: Number(code) || 0, exit: rows[i] ? Number(exit) : 7 });
+      });
+    }
+    return out;
+  }
+
+  /** The cluster DNS (real-dns.ts): a Deployment coredns and the Service kube-dns, as at the cluster's start. */
+  private async applyDns() {
+    const r = await this.admin('apply -f -', DNS_MANIFEST);
+    if (r.code) console.warn(`[tab cluster] dns: ${r.stderr}`);
+    this.dnsHosts = undefined;
+  }
+  /** Writes the cluster's names into coredns-hosts when they changed. */
+  private async syncDns(objects: Obj[]) {
+    const hosts = dnsHosts(objects);
+    if (hosts === this.dnsHosts) return;
+    const r = await this.run(['-n', 'kube-system', 'patch', 'configmap', 'coredns-hosts', '--type=merge', '-p', JSON.stringify({ data: { hosts } })]);
+    if (!r.code) this.dnsHosts = hosts;
   }
 
   /** Raw lists for recording fixtures (tests of real-facts.ts). */
@@ -210,16 +264,57 @@ class TabCluster {
     this.decisions = [];
     this.readAudit();
     this.decisions = [];
+    this.timeline.reset();
     this.write(KUBECONFIG, kubeconfigFor(setup.namespace, setup.contexts));
+    await this.applyDns();
     if (setup.manifests?.length) {
       const r = await this.admin('apply -f -', setup.manifests.map((m) => m.trim()).join('\n---\n') + '\n');
       if (r.code) throw new Error(`setup manifests: ${r.stderr}`);
     }
+    if ((setup.workers ?? 1) > 1) await this.ensureWorkers(setup.workers!);
     for (const line of setup.kubectl ?? []) await this.admin(line.replace(/^kubectl\s+/, ''));
     for (const key of ['addons', 'nodes', 'components', 'after', 'bare', 'kubeadmVersion', 'proxyReplacement'] as const) {
       if (setup[key] !== undefined && !(Array.isArray(setup[key]) && !(setup[key] as unknown[]).length)) skipped.push(key);
     }
     return skipped;
+  }
+
+  readonly extra: ExtraNode[] = [];
+  private adding?: Promise<void>;
+  /**
+   * Makes the cluster have `n` worker nodes (extra-node.ts): boots the
+   * missing ones and resolves when they report Ready. Nodes are not removed.
+   */
+  ensureWorkers(n: number, onMark?: (node: string, mark: string, ms: number) => void): Promise<void> {
+    const run = async () => {
+      await this.start();
+      while (this.extra.length + 1 < n) {
+        const n = this.extra.length + 2;
+        const node = await startExtraNode(this.engine!, n, { onMark: (m, ms) => onMark?.(nodeIdentity(n).name, m, ms), onError: (t) => console.warn(`[tab cluster] ${t}`) });
+        this.extra.push(node);
+        this.emit({ workers: this.extra.length + 1 });
+      }
+      for (;;) {
+        const r = await this.run(['get', 'nodes', '-o', 'jsonpath={range .items[*]}{.metadata.name}={.status.conditions[?(@.type=="Ready")].status}{" "}{end}']);
+        const ready = r.stdout.split(' ').filter((x) => x.endsWith('=True')).length;
+        if (ready >= n) break;
+        await new Promise((res) => setTimeout(res, 5000));
+      }
+    };
+    this.adding = (this.adding ?? Promise.resolve()).then(run);
+    return this.adding;
+  }
+
+  /**
+   * Switches a node off or on (the trainer's `cluster power` on the real
+   * cluster): its emulator holds or resumes all harts. Only nodes added
+   * for an exercise can be switched off; the restored first node cannot.
+   */
+  async power(node: string, on: boolean): Promise<string> {
+    const x = this.extra.find((n) => n.name === node);
+    if (!x) throw new Error(node === NODE_NAME ? `${node} is the node restored from the snapshot; only nodes added for the exercise can be switched off` : `no such node: ${node}`);
+    await x.power(on);
+    return x.name;
   }
 
   /** Node name, for a status line. */
