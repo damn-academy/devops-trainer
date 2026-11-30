@@ -45,7 +45,7 @@ export interface NodeImage { ref: string; note: Bi }
 
 /** Images on the node of the tab, so pods start without a pull. */
 export function nodeImages(inPage = inPageCluster()): NodeImage[] {
-  const busybox = { ref: 'docker.io/library/busybox:1.37.0', note: bi('оболочка и сотни утилит BusyBox: `sh`, `wget`, `httpd`, `nc`, `sleep`', 'a shell and hundreds of BusyBox tools: `sh`, `wget`, `httpd`, `nc`, `sleep`') } satisfies NodeImage;
+  const busybox = { ref: 'docker.io/library/busybox:1.37.0', note: bi('оболочка и сотни утилит BusyBox: sh, wget, httpd, nc, sleep', 'a shell and hundreds of BusyBox tools: sh, wget, httpd, nc, sleep') } satisfies NodeImage;
   if (!inPage) return [busybox];
   return [
     busybox,

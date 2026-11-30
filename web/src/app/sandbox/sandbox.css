@@ -16,6 +16,7 @@
 .sb-section h3 { font-size: 1rem; margin: 16px 0 6px; }
 .sb-images { padding-left: 20px; }
 .sb-images li { margin: 4px 0; overflow-wrap: anywhere; }
+.sb-controls [hidden] { display: none; }
 .sb-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 24px 0 16px; }
 .sb-field { display: grid; gap: 4px; font-size: 0.9rem; color: var(--ink-2); min-width: 0; }
 .sb-field select, .sb-field input { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r); padding: 7px 8px; max-width: 100%; }

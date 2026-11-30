@@ -129,7 +129,7 @@ function kubeHow(): HTMLElement {
     h('h2', {}, t(L.k8sHow)),
     prose(how),
     h('h3', {}, t(L.k8sImages)),
-    prose(bi('Скачивание образов в эмулированном узле идёт очень медленно, поэтому поды берут образы, которые уже лежат на узле, с `imagePullPolicy: IfNotPresent`:', 'Pulling images on the emulated node is very slow, so pods use the images already on the node, with `imagePullPolicy: IfNotPresent`:')),
+    prose(bi('Эти образы уже лежат на узле, поэтому под с `imagePullPolicy: IfNotPresent` запускается с ними без скачивания:', 'These images are already on the node, so a pod with `imagePullPolicy: IfNotPresent` starts with them without a pull:')),
     h('ul.sb-images', {}, ...nodeImages(inPage).map((i) => h('li', {}, h('code', {}, i.ref), ' — ', t(i.note)))),
   );
 }
@@ -190,7 +190,7 @@ export function sandboxEmulatorPage(id: string): Page {
     h('h1', {}, t(titleOf(e))),
     prose(e.intro),
     h('section.sb-section', {}, h('h2', {}, t(L.limits)), prose(e.limits)),
-    run.kind === 'info' ? null : h('section.sb-section', {}, h('h2', {}, t(L.needs)), h('p', {}, needsText(e.needs))),
+    run.kind === 'info' ? null : h('section.sb-section', {}, h('h2', {}, t(L.needs)), h('div.prose', {}, h('p', {}, needsText(e.needs)))),
     run.kind === 'kube-real' ? kubeHow() : null,
     run.kind === 'info'
       ? h('section.sb-section', {}, h('h2', {}, t(L.where)), h('ul.sb-links', {}, ...run.links.map((l) => h('li', {}, h('a', { href: l.href }, t(l.label))))))
