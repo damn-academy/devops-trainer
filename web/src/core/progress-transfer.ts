@@ -127,7 +127,7 @@ export function essentialEvents(events: readonly StoreEvent[]): StoreEvent[] {
   });
   for (const [lesson, i] of opened) if (worked.has(lesson)) keep[i] = false;
   for (const i of docs.slice(0, -DOC_TRAIL)) keep[i] = false;
-  return sorted.flatMap((e, i) => {
+  return sorted.flatMap((e, i): StoreEvent[] => {
     if (!keep[i]) return [];
     if (e.kind !== 'explainer.step') return [e];
     const x = explainers.get(e.explainer)!;
@@ -272,7 +272,7 @@ export async function unseal(blob: Uint8Array, key: string): Promise<Uint8Array>
   const raw = fromBase64url(key);
   if (raw.length !== 16 || blob.length < 29) throw new Error('Invalid transfer');
   const k = await crypto.subtle.importKey('raw', raw as BufferSource, 'AES-GCM', false, ['decrypt']);
-  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: blob.subarray(0, 12) }, k, blob.subarray(12)));
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: blob.slice(0, 12) as BufferSource }, k, blob.slice(12) as BufferSource));
 }
 
 /** Upload sealed progress and return the short code for the link. */

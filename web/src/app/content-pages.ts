@@ -39,6 +39,8 @@ export function renderPage(r: Exclude<Route, { name: 'home' }>): Page {
       return messagesPage();
     case 'settings':
       return settingsPage();
+    case 'transfer':
+      return settingsPage(r.code);
     case 'review':
       return reviewPage();
     case 'courses':

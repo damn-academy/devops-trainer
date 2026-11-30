@@ -139,6 +139,9 @@
   .ex-stage > .ex-caption { display: none; }
 }
 .progress-transfer textarea { display: block; width: 100%; overflow-wrap: anywhere; }
+.transfer-qr { margin: 12px 0; }
+.transfer-qr .qr-code { display: block; width: min(320px, 100%); height: auto; border-radius: 6px; }
+.transfer-incoming { border: 1px solid var(--line-2); border-radius: var(--r); padding: 16px; }
 /* the label of a line is a button: its touch area grows on a phone (render.ts, growLabelHits) */
 .ex-svg .edge-label-hit { fill: transparent; stroke: none; pointer-events: all; }
 .ex-svg .edge.st-hidden .edge-label-hit { pointer-events: none; }
