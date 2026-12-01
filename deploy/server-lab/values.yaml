@@ -4,9 +4,8 @@ image:
   # The gateway and controller (tools/server-lab).
   repository: ghcr.io/damn-academy/server-lab
   tag: "0.5.0"
-  # The digest of 0.5.0 is pinned here once the server-lab images workflow
-  # has published it (it prints the digest).
-  digest: ""
+  # The digest of 0.5.0, as the server-lab images workflow printed it.
+  digest: "sha256:9f6734ce10324c40a5a3e3a37e46e5ca6380a2e43600366d35ef811963b19f7d"
   pullPolicy: IfNotPresent
 
 # Where the course site lives: the browser calls the lab from there (CORS),
@@ -93,8 +92,8 @@ kuberoot:
   # kuberoot's release and mkimage, from which each space writes its boot media.
   # 0.4.0 carries the lessons' images under their docker.io names, the add-on
   # images, the course's chart repository, Argo CD for the GitOps lessons and
-  # git for the space's training forge; its digest is pinned once published.
-  image: ghcr.io/damn-academy/kuberoot-host:0.4.0
+  # git for the space's training forge.
+  image: ghcr.io/damn-academy/kuberoot-host:0.4.0@sha256:e4b1b7360669a27884225f6ce5b9ca390737cbd2e485a82645e6f07f0927a12b
   # Extra kernel arguments of the node; the registry mirror is set by the lab itself.
   kernelArgs: ""
   memoryMB: 2560
