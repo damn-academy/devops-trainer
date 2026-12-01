@@ -156,7 +156,8 @@ export const deploymentsLesson: Lesson = {
             when: (f) => {
               const k = f.k8s as K8sFacts;
               const d = k.deployments.find((x) => x.ns === 'default' && x.name === 'web');
-              const revs = k.objects.filter((o) => o.kind === 'ReplicaSet').map((o) => Number(o.metadata?.annotations?.['deployment.kubernetes.io/revision'] ?? 0));
+              // The revisions of this Deployment only: a cluster that served other exercises has ReplicaSets of its own (CoreDNS, Argo CD) with higher numbers.
+              const revs = k.objects.filter((o) => o.kind === 'ReplicaSet' && o.metadata?.namespace === 'default' && (o.metadata?.ownerReferences ?? []).some((r: { kind?: string; name?: string }) => r.kind === 'Deployment' && r.name === 'web')).map((o) => Number(o.metadata?.annotations?.['deployment.kubernetes.io/revision'] ?? 0));
               return !!d && d.image === 'trainer/web:1.1' && d.available === 4 && Math.max(0, ...revs) >= 4;
             },
             fail: [{ if: "k8s.deployments[name=web][image='trainer/web:1.0']#=1", say: bi('Сейчас Deployment на ревизии 1 с образом 1.0, а нужна ревизия 2. Номер ревизии можно указать в команде явно.', 'That is revision 1 (image 1.0). Revision 2 is needed — the number can be given explicitly.') }] },
