@@ -118,6 +118,7 @@ Chart 0.7.0 (gateway 0.5.0, kuberoot-host 0.4.0) runs the Kubernetes lessons' CI
 - The learner machine resolves `forge.edu` and `registry.forge.edu` to the media pod, with or without internet, trusts the space's CA as before and keeps it in `/etc/dt/space-ca.crt` for the cluster's Argo CD.
 - kuberoot-host 0.4.0 carries `git` for the forge, Argo CD 3.1.9's images (`quay.io/argoproj/argocd:v3.1.9`, `public.ecr.aws/docker/library/redis:7.2.11-alpine`) in the node's archive and Argo CD's core install among the files served without internet. With kuberoot-host 0.3.0 the forge answers that the image has no git, and the CI and GitOps tasks fail on the server.
 - The pipeline's jobs run on the learner machine, as GitLab Runner's shell executor runs them, with the job's variables as their whole environment; `docker build` and `docker push` in them build the image from the Dockerfile's base and its `COPY` without a container engine (`RUN` is refused). Nothing in the chart changes for it.
+- A space whose namespace is being removed (it stayed idle, or was closed) answers `404` to its learner, and the page asks for a new one until the old one is gone, instead of working on a space that is going away.
 
 ### Upgrading from chart 0.5.0
 
