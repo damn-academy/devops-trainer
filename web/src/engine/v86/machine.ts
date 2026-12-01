@@ -453,6 +453,14 @@ export class V86Machine implements Machine {
         reject(new Error(`the machine did not answer in ${Math.round(timeout / 1000)} s`));
       }, timeout);
       const check = (buf: string) => {
+        // A guest that panicked never answers: say why at once instead of after the timeout.
+        const panic = kernelPanic(buf);
+        if (panic) {
+          clearTimeout(timer);
+          this.readyWaiter = null;
+          reject(new Error(`the guest kernel panicked: ${panic}`));
+          return;
+        }
         if (re.test(buf)) {
           clearTimeout(timer);
           this.readyWaiter = null;
@@ -873,6 +881,20 @@ export class V86Machine implements Machine {
 }
 
 /** Sector 0 of the disk ends with 55 AA: something wrote a boot record. */
+/**
+ * The panic line of a guest kernel in console text, with the line that
+ * printed just before it (usually the cause, e.g. `switch_root: can't
+ * execute '/sbin/init'`), or null while the kernel has not panicked.
+ */
+export function kernelPanic(text: string): string | null {
+  const lines = text.split(/\r?\n/);
+  const i = lines.findIndex((l) => /Kernel panic - not syncing:/.test(l));
+  if (i < 0 || i === lines.length - 1) return null; // wait for the whole line
+  const line = (l: string) => l.replace(/^\[\s*[\d.]+\]\s*/, '').trim();
+  const before = i > 0 ? line(lines[i - 1]) : '';
+  return before ? `${before}; ${line(lines[i])}` : line(lines[i]);
+}
+
 export function isBootable(d: SparseDiskData): boolean {
   if (!d.index.length || d.index[0] !== 0) return false;
   return d.data[510] === 0x55 && d.data[511] === 0xaa;

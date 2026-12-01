@@ -88,7 +88,7 @@ npm run build:lab-snapshots  # по желанию: готовые снимки 
 npm run dev                # http://localhost:5173 с заголовками изоляции
 ```
 
-`fetch-v86.mjs` принимает ключи `--force` (скачать заново) и `--optional` (не падать без сети). `build-lab-image.mjs` принимает `--release v3.24`, `--mirror URL` и `--offline`, а скачанное кеширует в `.cache/lab-image/`. Страницы `#/lab/linux`, `#/lab/multinode` и `#/lab/editors` работают без всякого урока. В разделе «Песочница» на сайте у движка есть своя страница: https://damn.academy/#/sandbox/v86.
+`fetch-v86.mjs` принимает ключи `--force` (скачать заново) и `--optional` (не падать без сети). `build-lab-image.mjs` собирает образ только из тех пакетов, что закреплены в `scripts/lab-image.lock.json`: там записаны подписанные индексы Alpine и SHA-256 каждого пакета, поэтому обновление Alpine не меняет образ без нашего ведома. Каждый файл сценарий ищет сначала в кеше `.cache/lab-image/`, потом в хранилище `ghcr.io/damn-academy/lab-apks` и только потом на зеркале Alpine, где старые сборки пакетов со временем удаляются. Хранилище — это артефакт OCI, его публикует workflow «lab image packages» (`.github/workflows/lab-apks.yml`). Чтобы перейти на свежие пакеты Alpine, запустите `npm run lock:lab-image` (это ключ `--update-lock`, к нему можно добавить `--release v3.24`), а перед слиянием такой ветки запустите на ней этот workflow. Ещё сценарий принимает ключи `--mirror URL` и `--offline`. Страницы `#/lab/linux`, `#/lab/multinode` и `#/lab/editors` работают без всякого урока. В разделе «Песочница» на сайте у движка есть своя страница: https://damn.academy/#/sandbox/v86.
 
 В уроке настоящая машина подключается как секция-виджет:
 

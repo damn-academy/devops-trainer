@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 // @ts-expect-error The build helpers are native Node ESM.
-import { parseApkIndex, parseDep, Index, resolve, apkChecksum, gzipMembers } from '../scripts/build-lab-image.lib.mjs';
+import { parseApkIndex, parseDep, Index, resolve, apkChecksum, gzipMembers, makeLock, lockDiff, storeFile, parseStoreRef } from '../scripts/build-lab-image.lib.mjs';
 import { CHUNK, SparseDisk } from '../src/engine/v86/sparse-disk';
-import { identityScript, isBootable } from '../src/engine/v86/machine';
+import { identityScript, isBootable, kernelPanic } from '../src/engine/v86/machine';
+import { symlinkSizes, type Fs9p } from '../src/engine/v86/host';
 import { labFactsScript, parseLabFacts, scopesOf } from '../src/engine/v86/lab-facts';
 
 const section = (name: string, text: string) => `\x1eS${name}\r\n${text}\r\n`;
@@ -147,4 +148,69 @@ it('parses LVM, firewall rules and DNS sections independently', () => {
   expect(f.fw?.nft).toEqual([{ family: 'inet', table: 'filter', chain: 'input', rule: 'tcp dport 22 accept' }]);
   expect(f.fw?.iptables).toContainEqual({ table: 'filter', chain: 'INPUT', rule: 'policy DROP' });
   expect(f.dns).toEqual({ nameservers: ['10.0.0.1'], search: ['lab', 'example.test'] });
+});
+
+describe('the lock of the lab image', () => {
+  const base = {
+    release: 'v3.24', arch: 'x86', store: 'ghcr.io/damn-academy/lab-apks', lockedAt: '2026-12-01T00:00:00Z',
+    indexes: { main: { sha256: 'a'.repeat(64), size: 1 }, community: { sha256: 'b'.repeat(64), size: 2 } },
+    packages: [
+      { name: 'musl', version: '1.2.6-r0', repo: 'main', sha256: 'c'.repeat(64), size: 3, license: 'MIT' },
+      { name: 'busybox', version: '1.37.0-r32', repo: 'main', sha256: 'd'.repeat(64), size: 4 },
+    ],
+  };
+  it('pins sorted packages and derives the tag from the content only', () => {
+    const lock = makeLock(base);
+    expect(lock.packages.map((p: { name: string }) => p.name)).toEqual(['busybox', 'musl']);
+    expect(lock.packages[1]).toEqual({ name: 'musl', version: '1.2.6-r0', repo: 'main', sha256: 'c'.repeat(64), size: 3 });
+    expect(Object.keys(lock.indexes)).toEqual(['community', 'main']);
+    expect(lock.tag).toMatch(/^v3\.24-x86-[0-9a-f]{12}$/);
+    expect(makeLock({ ...base, lockedAt: 'later', packages: [...base.packages].reverse() }).tag).toBe(lock.tag);
+    expect(makeLock({ ...base, packages: [{ ...base.packages[0], version: '1.2.6-r1' }, base.packages[1]] }).tag).not.toBe(lock.tag);
+  });
+  it('tells what a resolved set changes against the lock', () => {
+    const lock = makeLock(base);
+    expect(lockDiff(lock, [{ name: 'busybox', version: '1.37.0-r32', repo: 'main' }, { name: 'musl', version: '1.2.6-r0', repo: 'main' }]).ok).toBe(true);
+    expect(lockDiff(lock, [{ name: 'busybox', version: '1.37.0-r33', repo: 'main' }, { name: 'nano', version: '8.0-r0', repo: 'main' }])).toEqual({
+      missing: ['nano'], extra: ['musl'], changed: ['busybox 1.37.0-r32 → 1.37.0-r33'], ok: false,
+    });
+  });
+  it('names store files and parses store references', () => {
+    expect(storeFile({ name: 'busybox', version: '1.37.0-r32', repo: 'main' })).toBe('busybox-1.37.0-r32.apk');
+    expect(storeFile({ index: 'main' })).toBe('APKINDEX-main.tar.gz');
+    expect(parseStoreRef('ghcr.io/damn-academy/lab-apks')).toEqual({ base: 'https://ghcr.io', repository: 'damn-academy/lab-apks' });
+    expect(parseStoreRef('http://10.0.0.5:5000/lab-apks')).toEqual({ base: 'http://10.0.0.5:5000', repository: 'lab-apks' });
+    expect(() => parseStoreRef('lab-apks')).toThrow(/bad package store/);
+  });
+});
+
+describe('guest boot', () => {
+  it('reports a kernel panic with the line that caused it, once the line is complete', () => {
+    const log = "dt-init: first boot\r\nswitch_root: can't execute '/sbin/init': Permission denied\r\n[   15.866514] Kernel panic - not syncing: Attempted to kill init! exitcode=0x00000100\r\n";
+    expect(kernelPanic(log)).toBe("switch_root: can't execute '/sbin/init': Permission denied; Kernel panic - not syncing: Attempted to kill init! exitcode=0x00000100");
+    expect(kernelPanic(log.slice(0, log.indexOf('exitcode')))).toBeNull();
+    expect(kernelPanic('Welcome to Alpine Linux\r\nlab:~# ')).toBeNull();
+  });
+  it('gives symlinks made in the guest the length of their target (v86 leaves 0)', () => {
+    // Shaped like v86's lib/filesystem.js: every inode has `symlink`, only the mode tells a link.
+    const inodes: { mode: number; symlink: string; size: number }[] = [
+      { mode: 0o40755, symlink: '', size: 0 },
+      { mode: 0o100755, symlink: '', size: 820500 },
+      { mode: 0o120777, symlink: '/bin/busybox', size: 0 },
+    ];
+    const fs: Fs9p = {
+      inodes,
+      CreateSymlink(_name, _parent, target) {
+        inodes.push({ mode: 0o120000, symlink: target, size: 0 });
+        return inodes.length - 1;
+      },
+    };
+    symlinkSizes(fs);
+    symlinkSizes(fs); // idempotent: the method is wrapped once
+    expect(inodes.map((i) => i.size)).toEqual([0, 820500, 12]);
+    const id = fs.CreateSymlink('init', 0, '/bin/büsybox');
+    expect(inodes[id].size).toBe(13); // bytes, not characters
+    expect(fs.CreateSymlink('sh', 0, '/bin/busybox')).toBe(4);
+    expect(inodes[4].size).toBe(12);
+  });
 });
