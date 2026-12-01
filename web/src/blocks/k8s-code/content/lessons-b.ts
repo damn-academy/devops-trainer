@@ -6,7 +6,7 @@ import type { Facts, Lesson, Sources } from '../../../core/types';
 import { app, deployment, forgeHead, hadReplicas, hostFile, idempotentRun, image, inventoryOk, kc, lastOut, lastRun, obj, readyNodes, synced, healthy } from './checks';
 import { R, S } from './lessons-a';
 import { APP, CONFIGMAP, clusterStand, DEPLOY_FILES, gitopsStand, HOME, noCreates, OPS, opsFiles, preparedStand, ROLE_INIT, ROLE_JOIN } from './setups';
-import { GITOPS_SERVER_SIM_ONLY, GITOPS_SIM_ONLY } from '../../kubernetes/real-engine';
+import { GITOPS_SIM_ONLY } from '../../kubernetes/real-engine';
 
 const src = (en: { title: string; url: string }[], ru: { title: string; url: string }[]): Sources => ({ en, ru });
 const inv = `${OPS}/inventory.ini`;
@@ -212,7 +212,7 @@ export const L_GITOPS: Lesson = {
       tasks: [
         {
           id: 'app',
-          real: { simOnly: GITOPS_SIM_ONLY, onServer: { simOnly: GITOPS_SERVER_SIM_ONLY } },
+          real: { simOnly: GITOPS_SIM_ONLY, onServer: true },
           prompt: bi('Создайте файл `~/app.yaml` с объектом Application `shop` в namespace `argocd`. Он должен брать манифесты из каталога `k8s` ветки `main` этого репозитория, класть их в namespace `shop`, создавая его при необходимости, и синхронизировать изменения автоматически. Примените файл, и Application должен стать Synced и Healthy.', 'Create `~/app.yaml` with the Application `shop` in the `argocd` namespace: the `k8s` directory of the `main` branch of this repository, the destination namespace `shop` with creation, automated sync. Apply it — the Application must become Synced and Healthy.'),
           check: {
             when: (f: Facts) => synced(f) && healthy(f) && image(f) === 'trainer/web:1.0',
@@ -228,7 +228,7 @@ export const L_GITOPS: Lesson = {
         },
         {
           id: 'release',
-          real: { simOnly: GITOPS_SIM_ONLY, onServer: { simOnly: GITOPS_SERVER_SIM_ONLY } },
+          real: { simOnly: GITOPS_SIM_ONLY, onServer: true },
           prompt: bi('Выложите версию 1.1 так, как это делают в GitOps: поставьте образ `trainer/web:1.1` в файле `k8s/deployment.yaml`, сделайте коммит и отправьте его командой push. Для самой выкладки не должно понадобиться ни одной команды kubectl.', 'Roll out version 1.1 the GitOps way: the image `trainer/web:1.1` in `k8s/deployment.yaml`, a commit, a push. Not a single kubectl command for the release itself.'),
           check: {
             when: (f: Facts) => image(f) === 'trainer/web:1.1' && synced(f) && (app(f)?.status?.sync as { revision?: string } | undefined)?.revision === forgeHead(f),
@@ -240,7 +240,7 @@ export const L_GITOPS: Lesson = {
         },
         {
           id: 'heal',
-          real: { simOnly: GITOPS_SIM_ONLY, onServer: { simOnly: GITOPS_SERVER_SIM_ONLY } },
+          real: { simOnly: GITOPS_SIM_ONLY, onServer: true },
           prompt: bi('Включите в Application поле `selfHeal: true` и примените файл. Затем сыграйте роль коллеги и выполните `kubectl scale deployment shop -n shop --replicas=5`. Убедитесь, что Argo CD вернул число реплик, записанное в Git.', 'Turn on `selfHeal: true` in the Application and apply it. Then play the colleague: `kubectl scale deployment shop -n shop --replicas=5` — and make sure Argo CD brought back the replica count from Git.'),
           check: {
             when: (f: Facts) => (app(f)?.spec as { syncPolicy?: { automated?: { selfHeal?: boolean } } } | undefined)?.syncPolicy?.automated?.selfHeal === true && hadReplicas(f, 5) && deployment(f)?.spec?.replicas === 2 && synced(f),
@@ -251,7 +251,7 @@ export const L_GITOPS: Lesson = {
         },
         {
           id: 'prune',
-          real: { simOnly: GITOPS_SIM_ONLY, onServer: { simOnly: GITOPS_SERVER_SIM_ONLY } },
+          real: { simOnly: GITOPS_SIM_ONLY, onServer: true },
           prompt: bi('Распродажа закончилась. Удалите файл `k8s/banner.yaml` из репозитория так, чтобы ConfigMap `shop-banner` исчез и из кластера, а Application остался в состоянии Synced.', 'The sale is over: remove `k8s/banner.yaml` from the repository so that the ConfigMap `shop-banner` disappears from the cluster too and the Application stays Synced.'),
           check: {
             when: (f: Facts) => !obj(f, 'ConfigMap', 'shop', 'shop-banner') && synced(f) && (app(f)?.spec as { syncPolicy?: { automated?: { prune?: boolean } } } | undefined)?.syncPolicy?.automated?.prune === true,
@@ -274,7 +274,7 @@ export const L_GITOPS: Lesson = {
         setup: gitopsStand({ apps: [APP({ selfHeal: true, prune: true })], extraFiles: [{ path: APP_PATH, content: APP({ selfHeal: true, prune: true }), owner: 'learner' }] }),
         task: {
           id: 'ignore',
-          real: { simOnly: GITOPS_SIM_ONLY, onServer: { simOnly: GITOPS_SERVER_SIM_ONLY } },
+          real: { simOnly: GITOPS_SIM_ONLY, onServer: true },
           prompt: bi('В кластере четыре реплики shop, Application в состоянии Synced, и selfHeal включён.', 'The cluster has 4 shop replicas, the Application is Synced, selfHeal is on.'),
           check: { when: (f: Facts) => deployment(f)?.spec?.replicas === 4 && synced(f) && (app(f)?.spec as { syncPolicy?: { automated?: { selfHeal?: boolean } } } | undefined)?.syncPolicy?.automated?.selfHeal === true },
           docStep: 4,

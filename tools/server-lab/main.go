@@ -323,6 +323,11 @@ func (s *Server) owned(h http.HandlerFunc) http.HandlerFunc {
 			writeErr(w, http.StatusNotFound, errors.New("no such space"))
 			return
 		}
+		// A space being removed (idle, or closed) is gone for its learner: the page starts a new one.
+		if ns.Metadata.Deletion != nil {
+			writeErr(w, http.StatusNotFound, errors.New("the space is being removed"))
+			return
+		}
 		go s.touch(id)
 		h(w, r)
 	}

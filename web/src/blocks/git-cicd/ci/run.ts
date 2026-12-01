@@ -411,6 +411,78 @@ export function pipelineStatus(p: PipelineRec): PipelineRec['status'] {
 
 // ── one job on one machine ──
 
+/**
+ * Where a job runs: a fresh simulated machine (simJobHost below), or a
+ * machine of the company's server lab (engine/serverlab/ci.ts), where the
+ * job's lines run for real against the space's cluster and registry. The
+ * pipeline model above is the same for both.
+ */
+export interface JobHost {
+  /** Writes a file of the job's machine (queued until the next exec where that is cheaper). */
+  write(path: string, text: string, mode?: number): void;
+  /** Reads a file; undefined when there is none. */
+  read(path: string): Promise<string | undefined>;
+  /** Files under `dir`, relative to it, without the top-level .git. */
+  list(dir: string): Promise<string[]>;
+  /** Runs one script line in the job's shell (its variables and directory carry over to the next line). */
+  exec(line: string): Promise<{ out: string; exit: number }>;
+  dispose(): void;
+}
+
+export interface JobSpec {
+  id: number;
+  project: string;
+  /** The commit the pipeline runs for, as the simulated forge names it. */
+  sha: string;
+  dir: string;
+  env: Record<string, string>;
+  /** The job's model time: what a line took. */
+  addTime(sec: number): void;
+  /** An image the job pushed to the forge registry, built FROM `from`. */
+  pushImage(image: string, tag: string, from?: string): void;
+}
+
+/** A runner on another machine than the simulator's: it creates the job's host with the sources checked out. */
+export interface JobExecutor {
+  host(job: JobSpec, forge: ForgeProject): Promise<JobHost>;
+}
+
+/** The executor of a learner machine's pipelines, when an environment provides one (serverlab/cluster.ts). */
+export const jobExecutor = (m: SimMachineApi) => m.ext<{ executor?: JobExecutor }>('ci.executor', () => ({}));
+
+/** A fresh simulated machine with the commit's files; kubectl in it reaches the learner's cluster. */
+async function simJobHost(machine: SimMachineApi, forge: ForgeProject, job: JobSpec): Promise<JobHost> {
+  const m = await createSimMachine({ user: 'root', hostname: `runner-${job.id}`, cwd: job.dir, env: job.env }, { registry: jobRegistry(), id: `job-${job.id}` });
+  const jobState: JobContext = { addTime: job.addTime, pushImage: job.pushImage, registryLoggedIn: false };
+  m.ext('ci.job', () => jobState);
+  shareCluster(m, machine);
+  const fs = m.rootFs;
+  fs.mkdir(job.dir, { parents: true });
+  for (const [path, e] of forge.repo.commitFiles(job.sha)) {
+    const abs = `${job.dir}/${path}`;
+    const d = abs.slice(0, abs.lastIndexOf('/'));
+    if (!fs.exists(d)) fs.mkdir(d, { parents: true });
+    fs.writeFile(abs, forge.repo.readBlob(e.oid));
+    fs.chmod(abs, e.mode === '100755' ? 0o755 : 0o644);
+  }
+  return {
+    write: (abs, text, mode) => {
+      writeTo(fs, abs, text);
+      if (mode !== undefined) fs.chmod(abs, mode);
+    },
+    read: async (abs) => (fs.exists(abs) ? fs.readFile(abs) : undefined),
+    list: async (dir) => listFiles(fs, dir),
+    exec: async (line) => {
+      const before = clusterClock(m);
+      const r = await m.exec(line);
+      // kubectl rollout status and wait advance the shared cluster clock: that time is the job's time too.
+      job.addTime(0.4 + Math.max(0, clusterClock(m) - before) / 1000);
+      return { out: r.out, exit: r.exit };
+    },
+    dispose: () => m.dispose(),
+  };
+}
+
 async function runJob(machine: SimMachineApi, forge: ForgeProject, p: PipelineRec, rec: JobRec, job: CiJob, cfg: CiConfig): Promise<{ seconds: number }> {
   const s = forge.state();
   const dir = `/builds/${p.project}`;
@@ -453,8 +525,12 @@ async function runJob(machine: SimMachineApi, forge: ForgeProject, p: PipelineRe
   log(`Created fresh repository.`);
   log(`Checking out ${p.sha.slice(0, 8)} as detached HEAD (ref is ${p.ref})...`);
   seconds += 2;
-  const m = await createSimMachine({ user: 'root', hostname: `runner-${rec.id}`, cwd: dir, env }, { registry: jobRegistry(), id: `job-${rec.id}` });
-  const jobState: JobContext = {
+  const spec: JobSpec = {
+    id: rec.id,
+    project: p.project,
+    sha: p.sha,
+    dir,
+    env,
     addTime: (sec) => (seconds += sec),
     pushImage: (image, tag, from) => {
       registerBuiltImage(image, tag, from);
@@ -463,26 +539,27 @@ async function runJob(machine: SimMachineApi, forge: ForgeProject, p: PipelineRe
         st.registry.push({ image, tag, sha: p.sha, pipeline: p.id });
       });
     },
-    registryLoggedIn: false,
   };
-  m.ext('ci.job', () => jobState);
-  shareCluster(m, machine);
-  const fs = m.rootFs;
-  fs.mkdir(dir, { parents: true });
-  const prot = isProtected(s, p.ref, !!p.tag);
-  for (const v of s.variables) if (v.file && (!v.protected || prot)) writeTo(fs, fileVarPath(p.project, v.key), v.value.endsWith('\n') ? v.value : `${v.value}\n`);
-  for (const [path, e] of forge.repo.commitFiles(p.sha)) {
-    const abs = `${dir}/${path}`;
-    const d = abs.slice(0, abs.lastIndexOf('/'));
-    if (!fs.exists(d)) fs.mkdir(d, { parents: true });
-    fs.writeFile(abs, forge.repo.readBlob(e.oid));
-    fs.chmod(abs, e.mode === '100755' ? 0o755 : 0o644);
+  const executor = jobExecutor(machine).executor;
+  let host: JobHost;
+  try {
+    host = executor ? await executor.host(spec, forge) : await simJobHost(machine, forge, spec);
+  } catch (e) {
+    log(`\x1b[31;1mERROR: Job failed (system failure): ${String((e as Error).message ?? e)}\x1b[0;m`);
+    rec.status = 'failed';
+    rec.reason = 'runner system failure';
+    rec.log = maskLog(lines.join('\n') + '\n', s);
+    return { seconds };
   }
+  const prot = isProtected(s, p.ref, !!p.tag);
+  for (const v of s.variables) if (v.file && (!v.protected || prot)) host.write(fileVarPath(p.project, v.key), v.value.endsWith('\n') ? v.value : `${v.value}\n`);
   log('Skipping Git submodules setup');
   // Cache: restore.
   let cacheKey: string | undefined;
   if (job.cache && job.cache.paths.length) {
-    cacheKey = resolveCacheKey(job, env, (f) => (fs.exists(`${dir}/${f}`) ? fs.readFile(`${dir}/${f}`) : ''));
+    const keyTexts = new Map<string, string>();
+    for (const f of job.cache.keyFiles ?? []) keyTexts.set(f, (await host.read(`${dir}/${f}`)) ?? '');
+    cacheKey = resolveCacheKey(job, env, (f) => keyTexts.get(f) ?? '');
     rec.cacheKey = cacheKey;
     section('Restoring cache');
     if (job.cache.policy !== 'push') {
@@ -490,7 +567,7 @@ async function runJob(machine: SimMachineApi, forge: ForgeProject, p: PipelineRe
       const stored = s.cache[cacheKey];
       if (stored) {
         log('No URL provided, cache will not be downloaded from shared cache server. Instead a local version of cache will be extracted.');
-        for (const [path, text] of Object.entries(stored)) writeTo(fs, `${dir}/${path}`, text);
+        for (const [path, text] of Object.entries(stored)) host.write(`${dir}/${path}`, text);
         log('Successfully extracted cache');
         rec.cacheHit = true;
       } else {
@@ -507,7 +584,7 @@ async function runJob(machine: SimMachineApi, forge: ForgeProject, p: PipelineRe
     section('Downloading artifacts');
     for (const d of deps) {
       log(`Downloading artifacts for ${d.name} (${d.id})...`);
-      for (const [path, text] of Object.entries(d.artifacts!)) writeTo(fs, `${dir}/${path}`, text);
+      for (const [path, text] of Object.entries(d.artifacts!)) host.write(`${dir}/${path}`, text);
       log(`Downloading artifacts from coordinator... ok        host=forge.edu id=${d.id} responseStatus=200 OK token=glcbt-…`);
     }
   }
@@ -516,10 +593,7 @@ async function runJob(machine: SimMachineApi, forge: ForgeProject, p: PipelineRe
   const runLines = async (cmds: string[]) => {
     for (const line of cmds) {
       log(`\x1b[32;1m$ ${line}\x1b[0;m`);
-      const before = clusterClock(m);
-      const r = await m.exec(line);
-      // kubectl rollout status and wait advance the shared cluster clock: that time is the job's time too.
-      seconds += 0.4 + Math.max(0, clusterClock(m) - before) / 1000;
+      const r = await host.exec(line);
       const out = r.out.replace(/\n$/, '');
       if (out) log(out);
       if (r.exit !== 0) return r.exit;
@@ -533,15 +607,24 @@ async function runJob(machine: SimMachineApi, forge: ForgeProject, p: PipelineRe
     await runLines(job.afterScript);
   }
   const success = exit === 0;
+  const collect = async (pattern: string) => {
+    const pat = pattern.replace(/^\.\//, '');
+    return (await host.list(dir)).filter((f) => globMatch(pat, f));
+  };
+  const readAll = async (paths: string[]) => {
+    const files: Record<string, string> = {};
+    for (const h of paths) files[h] = (await host.read(`${dir}/${h}`)) ?? '';
+    return files;
+  };
   // Cache: save.
   if (job.cache && job.cache.paths.length && cacheKey && job.cache.policy !== 'pull' && success) {
     section('Saving cache for successful job');
     log(`Creating cache ${cacheKey}-protected...`);
     const files: Record<string, string> = {};
     for (const pat of job.cache.paths) {
-      const hits = collect(fs, dir, pat);
+      const hits = await collect(pat);
       log(hits.length ? `${pat}: found ${hits.length} matching artifact files and directories` : `\x1b[0;33mWARNING: ${pat}: no matching files. Ensure that the artifact path is relative to the working directory (${dir})\x1b[0;m`);
-      for (const h of hits) files[h] = fs.readFile(`${dir}/${h}`);
+      Object.assign(files, await readAll(hits));
     }
     log('No URL provided, cache will not be uploaded to shared cache server. Cache will be stored only locally.');
     log('Created cache');
@@ -555,12 +638,12 @@ async function runJob(machine: SimMachineApi, forge: ForgeProject, p: PipelineRe
     const files: Record<string, string> = {};
     let any = false;
     for (const pat of job.artifacts.paths) {
-      const hits = collect(fs, dir, pat);
+      const hits = await collect(pat);
       if (hits.length) {
         any = true;
         log(`${pat}: found ${hits.length} matching artifact files and directories`);
       } else log(`\x1b[0;33mWARNING: ${pat}: no matching files. Ensure that the artifact path is relative to the working directory (${dir})\x1b[0;m`);
-      for (const h of hits) files[h] = fs.readFile(`${dir}/${h}`);
+      Object.assign(files, await readAll(hits));
     }
     if (any) {
       log(`Uploading artifacts as "archive" to coordinator... 201 Created  id=${rec.id} responseStatus=201 Created token=glcbt-…`);
@@ -568,6 +651,7 @@ async function runJob(machine: SimMachineApi, forge: ForgeProject, p: PipelineRe
     } else log('\x1b[31;1mERROR: No files to upload                          \x1b[0;m');
     seconds += 1;
   }
+  host.dispose();
   section('Cleaning up project directory and file based variables');
   if (success) {
     log('\x1b[32;1mJob succeeded\x1b[0;m');
@@ -589,7 +673,6 @@ async function runJob(machine: SimMachineApi, forge: ForgeProject, p: PipelineRe
   }
   rec.log = maskLog(lines.join('\n') + '\n', s);
   machine.emit({ t: 'ci.job', pipeline: String(p.id), job: job.name, status: rec.status, runner: rec.runner });
-  m.dispose();
   return { seconds: Math.round(seconds) };
 }
 
@@ -599,8 +682,8 @@ function writeTo(fs: SimMachineApi['rootFs'], abs: string, text: string): void {
   fs.writeFile(abs, text);
 }
 
-/** Files under `dir` matching an artifact/cache path (a file, a directory, or a glob). */
-function collect(fs: SimMachineApi['rootFs'], dir: string, pattern: string): string[] {
+/** Every file under `dir`, relative to it, without the top-level .git. */
+function listFiles(fs: SimMachineApi['rootFs'], dir: string): string[] {
   const all: string[] = [];
   const walk = (abs: string, rel: string) => {
     for (const e of fs.readdir(abs)) {
@@ -612,8 +695,7 @@ function collect(fs: SimMachineApi['rootFs'], dir: string, pattern: string): str
     }
   };
   walk(dir, '');
-  const p = pattern.replace(/^\.\//, '');
-  return all.filter((f) => globMatch(p, f));
+  return all;
 }
 
 function resolveCacheKey(job: CiJob, env: Record<string, string>, read: (f: string) => string): string {

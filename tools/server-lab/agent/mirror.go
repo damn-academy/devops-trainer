@@ -22,9 +22,16 @@ import (
 // RefAnnotation names an index.json entry's place in the mirror.
 const RefAnnotation = "org.opencontainers.image.ref.name"
 
-// Registry serves one OCI image layout directory.
+// Registry serves one OCI image layout directory and, with Push, takes
+// images pushed under one registry's name (pushed.go).
 type Registry struct {
 	Dir string
+	// Push keeps the images pushed to it; nil makes the registry read-only.
+	Push *PushStore
+	// HostScoped names a repository after the request's host: on the
+	// space's HTTPS listener https://registry.forge.edu/v2/team/site is
+	// registry.forge.edu/team/site, as the mirror's ns parameter would say.
+	HostScoped bool
 
 	mu     sync.Mutex
 	loaded time.Time             // index.json's modification time when it was read
@@ -94,10 +101,12 @@ var (
 	tagRE    = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$`)
 )
 
-// ServeHTTP answers the read side of the distribution API under /v2/.
+// ServeHTTP answers the distribution API under /v2/: the read side for the
+// archive and the pushed images, the write side for the pushed ones.
 func (r *Registry) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	w.Header().Set("Docker-Distribution-API-Version", "registry/2.0")
-	if req.Method != http.MethodGet && req.Method != http.MethodHead {
+	write := req.Method != http.MethodGet && req.Method != http.MethodHead
+	if write && r.Push == nil {
 		apiError(w, http.StatusMethodNotAllowed, "UNSUPPORTED", "this mirror is read-only")
 		return
 	}
@@ -106,8 +115,9 @@ func (r *Registry) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	if err := r.load(); err != nil {
-		apiError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "no image archive: "+err.Error())
+	archived := r.load() == nil
+	if !archived && r.Push == nil {
+		apiError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "no image archive: "+r.load().Error())
 		return
 	}
 	p = strings.TrimPrefix(p, "/")
@@ -117,6 +127,9 @@ func (r *Registry) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 			name, kind, ref = p[:i], strings.Trim(k, "/"), p[i+len(k):]
 			break
 		}
+	}
+	if kind == "" && strings.HasSuffix(p, "/blobs/uploads/") {
+		name, kind, ref = strings.TrimSuffix(p, "/blobs/uploads/"), "blobs", "uploads/"
 	}
 	if !nameRE.MatchString(name) {
 		apiError(w, http.StatusNotFound, "NAME_UNKNOWN", "no such repository")
@@ -129,6 +142,16 @@ func (r *Registry) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 			name = "library/" + name
 		}
 		name = ns + "/" + name
+	} else if host := hostOnly(req.Host); r.HostScoped && host != "" && !strings.HasPrefix(name, host+"/") {
+		name = host + "/" + name
+	}
+	if write {
+		if !r.Push.Owns(name) {
+			apiError(w, http.StatusForbidden, "DENIED", "only "+r.Push.Prefix+" images can be pushed here")
+			return
+		}
+		r.Push.ServeWrite(w, req, name, kind, ref)
+		return
 	}
 	switch kind {
 	case "manifests":
@@ -143,7 +166,7 @@ func (r *Registry) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 			return
 		}
 		var tags []string
-		for k := range r.tags {
+		for k := range r.tagMap() {
 			if repo, tag, ok := strings.Cut(k, ":"); ok && repo == name {
 				tags = append(tags, tag)
 			}
@@ -154,6 +177,31 @@ func (r *Registry) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	}
 }
 
+// hostOnly is a Host header without its port.
+func hostOnly(h string) string {
+	if i := strings.LastIndex(h, ":"); i > 0 && !strings.Contains(h[i:], "]") {
+		return h[:i]
+	}
+	return h
+}
+
+// tagMap is every "<repository>:<tag>" the registry knows: the archive's
+// and the pushed ones (a pushed tag wins).
+func (r *Registry) tagMap() map[string]descriptor {
+	r.mu.Lock()
+	out := make(map[string]descriptor, len(r.tags))
+	for k, v := range r.tags {
+		out[k] = v
+	}
+	r.mu.Unlock()
+	if r.Push != nil {
+		for k, v := range r.Push.Tags() {
+			out[k] = v
+		}
+	}
+	return out
+}
+
 func (r *Registry) manifest(w http.ResponseWriter, req *http.Request, name, ref string) {
 	var d descriptor
 	switch {
@@ -161,7 +209,7 @@ func (r *Registry) manifest(w http.ResponseWriter, req *http.Request, name, ref 
 		d.Digest = ref
 	case tagRE.MatchString(ref):
 		var ok bool
-		if d, ok = r.tags[name+":"+ref]; !ok {
+		if d, ok = r.tagMap()[name+":"+ref]; !ok {
 			apiError(w, http.StatusNotFound, "MANIFEST_UNKNOWN", name+":"+ref+" is not in the mirror")
 			return
 		}
@@ -172,6 +220,9 @@ func (r *Registry) manifest(w http.ResponseWriter, req *http.Request, name, ref 
 	mt := d.MediaType
 	if mt == "" {
 		mt = mediaTypeOf(filepath.Join(r.Dir, "blobs", "sha256", strings.TrimPrefix(d.Digest, "sha256:")))
+	}
+	if mt == "" && r.Push != nil {
+		mt = mediaTypeOf(r.Push.blobPath(d.Digest))
 	}
 	if !r.serveBlob(w, req, d.Digest, mt) {
 		apiError(w, http.StatusNotFound, "MANIFEST_UNKNOWN", "manifest unknown to the mirror")
@@ -195,6 +246,9 @@ func mediaTypeOf(path string) string {
 
 func (r *Registry) serveBlob(w http.ResponseWriter, req *http.Request, digest, mediaType string) bool {
 	f, err := os.Open(filepath.Join(r.Dir, "blobs", "sha256", strings.TrimPrefix(digest, "sha256:")))
+	if err != nil && r.Push != nil {
+		f, err = os.Open(r.Push.blobPath(digest))
+	}
 	if err != nil {
 		return false
 	}

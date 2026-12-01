@@ -9,8 +9,9 @@
 #                  so a machine starts in seconds and needs no Alpine mirror
 #   lab-netpol     the NetworkPolicy agent of the server's kuberoot clusters
 #                  (tools/server-lab/netpol): Alpine with nft and the agent
-#   kuberoot-host  the kr-1 pod: QEMU, UEFI firmware, dtlab, a kuberoot
-#                  release, kubectl in dtlab's cache and an image archive
+#   kuberoot-host  the kr-1 pod: QEMU, UEFI firmware, dtlab, git for the
+#                  space's forge, a kuberoot release, kubectl in dtlab's
+#                  cache and an image archive
 #                  (mirror-pack) that dtlab's agent serves as the node's
 #                  registry mirror, so dtlab up --offline boots a node with no
 #                  network at all and its pods start
@@ -42,6 +43,11 @@ KUBEPKG=${KUBEPKG:-}
 ADDON_IMAGES=${ADDON_IMAGES:-"registry.k8s.io/sig-storage/hostpathplugin:v1.19.0
 registry.k8s.io/sig-storage/csi-provisioner:v6.4.1 registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.18.1
 ghcr.io/damn-academy/lab-netpol:0.4.0"}
+# Argo CD of the GitOps lessons, as its core install (ARGOCD_INSTALL below)
+# names its images; web/src/engine/serverlab/gitops.ts installs it.
+ARGOCD_VERSION=${ARGOCD_VERSION:-v3.1.9}
+ARGOCD_IMAGES=${ARGOCD_IMAGES:-"quay.io/argoproj/argocd:$ARGOCD_VERSION public.ecr.aws/docker/library/redis:7.2.11-alpine"}
+ARGOCD_INSTALL=https://raw.githubusercontent.com/argoproj/argo-cd/$ARGOCD_VERSION/manifests/core-install.yaml
 # Docker Hub's images are copied from this mirror of it (Docker Hub limits
 # anonymous pulls); they keep their docker.io names in the archive.
 HUB=${HUB:-mirror.gcr.io}
@@ -69,6 +75,7 @@ docker.io/library/nginx:latest=$HUB/library/nginx:latest docker.io/library/redis
 docker.io/library/nginx:alpine=$HUB/library/nginx:alpine docker.io/library/redis:8-alpine=$HUB/library/redis:8-alpine
 docker.io/library/redis:8=$HUB/library/redis:8
 docker.io/library/traefik:v3.8.0=$HUB/library/traefik:v3.8.0 ghcr.io/stefanprodan/podinfo:6.17.0
+$ARGOCD_IMAGES
 $ADDON_IMAGES"}
 # The Helm charts the cluster lessons install by their public repositories
 # (k8s-2.single-node: Traefik with the Gateway API, podinfo), kept for a
@@ -77,8 +84,10 @@ $ADDON_IMAGES"}
 OFFLINE_CHARTS=${OFFLINE_CHARTS:-"https://traefik.github.io/charts traefik 43.0.0
 https://stefanprodan.github.io/podinfo podinfo 6.17.0"}
 # Other files the lessons fetch by URL, kept the same way (k8s-2.single-node:
-# the Gateway API definitions Traefik's chart no longer carries).
-OFFLINE_FILES=${OFFLINE_FILES:-"https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml"}
+# the Gateway API definitions Traefik's chart no longer carries; the GitOps
+# lessons: Argo CD's core install).
+OFFLINE_FILES=${OFFLINE_FILES:-"https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml
+$ARGOCD_INSTALL"}
 # Helm on the lab-node machines, as the learner has it on a laptop.
 HELM=${HELM:-v3.19.0}
 OUT=${OUT:-/tmp/server-lab-images}
@@ -406,7 +415,8 @@ kuberoot_host() {
 		r="$OUT/kuberoot-host-$arch"
 		case $arch in amd64) qemu="qemu-system-x86_64 ovmf" ;; arm64) qemu="qemu-system-aarch64 aavmf" ;; esac
 		# shellcheck disable=SC2086
-		rootfs "$arch" "$r" bash socat curl ca-certificates qemu-img $qemu
+		# git: the space's training forge (server-lab-agent --forge runs git http-backend).
+		rootfs "$arch" "$r" bash socat curl ca-certificates qemu-img git git-daemon $qemu
 		get_dtlab "$arch" "$r/usr/local/bin/dtlab"
 		# What dtlab up would download besides the release: the learner VM's
 		# kubectl, under the name dtlab caches it by (kr-init copies it in).

@@ -178,8 +178,26 @@ export function onForgePush(hook: PushHook): void {
   if (!pushHooks.includes(hook)) pushHooks.push(hook);
 }
 
+/**
+ * The forge of an environment that keeps the projects somewhere else as
+ * well (the training forge of the company's server lab,
+ * engine/serverlab/forge.ts): a push reaches it before the pipelines start,
+ * since their jobs fetch the commit from there, and it hears about the push
+ * once they ran.
+ */
+export interface ForgeRemote {
+  sync(forge: ForgeProject): Promise<void>;
+  pushed(ev: PushEvent): Promise<string[]>;
+}
+
+/** The remote forge of a learner machine, when its environment provides one. */
+export const forgeRemote = (m: SimMachineApi) => m.ext<{ remote?: ForgeRemote }>('forge.remote', () => ({}));
+
 export async function firePush(ev: PushEvent): Promise<string[]> {
   const out: string[] = [];
+  const remote = forgeRemote(ev.machine).remote;
+  if (remote) await remote.sync(ev.forge);
   for (const h of pushHooks) out.push(...(await h(ev)));
+  if (remote) out.push(...(await remote.pushed(ev)));
   return out;
 }

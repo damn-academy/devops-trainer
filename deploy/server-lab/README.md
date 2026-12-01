@@ -110,6 +110,16 @@ The company's own Linux servers can serve as machines too (the `byo` provider, [
 - Adding or revoking an invitation: edit the Secret; the lab rereads it. With SSO, access is whatever the issuer allows for the client; a space belongs to the token's subject, and the name shown is `auth.oidc.nameClaim`.
 - Upgrades: `helm upgrade`. Running spaces keep their pods; new spaces use the new settings.
 
+### Upgrading from chart 0.6.0
+
+Chart 0.7.0 (gateway 0.5.0, kuberoot-host 0.4.0) runs the Kubernetes lessons' CI and GitOps tasks on the server too: a push from the lesson's terminal reaches a Git server in the learner's space, the pipeline's jobs run there and deploy into the space's cluster, and Argo CD in that cluster follows the space's repositories. `helm upgrade` is the whole procedure; it changes no value, and spaces created before it keep running, although only a space started anew gets the new services.
+
+- The kuberoot media pod also serves the space's training forge, `https://forge.edu/<group>/<name>.git`, the address the lessons' repositories have (`server-lab-agent --forge`, Git's own `git http-backend`; a repository is created on its first push), and a registry for the images the lessons' pipelines build, `registry.forge.edu`. Only repositories under that name take pushes; the node pulls them back through its registry mirror, which is the same server, so the archive it depends on cannot be overwritten.
+- The learner machine resolves `forge.edu` and `registry.forge.edu` to the media pod, with or without internet, trusts the space's CA as before and keeps it in `/etc/dt/space-ca.crt` for the cluster's Argo CD.
+- kuberoot-host 0.4.0 carries `git` for the forge, Argo CD 3.1.9's images (`quay.io/argoproj/argocd:v3.1.9`, `public.ecr.aws/docker/library/redis:7.2.11-alpine`) in the node's archive and Argo CD's core install among the files served without internet. With kuberoot-host 0.3.0 the forge answers that the image has no git, and the CI and GitOps tasks fail on the server.
+- The pipeline's jobs run on the learner machine, as GitLab Runner's shell executor runs them, with the job's variables as their whole environment; `docker build` and `docker push` in them build the image from the Dockerfile's base and its `COPY` without a container engine (`RUN` is refused). Nothing in the chart changes for it.
+- A space whose namespace is being removed (it stayed idle, or was closed) answers `404` to its learner, and the page asks for a new one until the old one is gone, instead of working on a space that is going away.
+
 ### Upgrading from chart 0.5.0
 
 Chart 0.6.0 (gateway 0.4.0, kuberoot-host 0.3.0) runs the Kubernetes lessons' terminals on the server ("On the company's server" above a lesson terminal). Everything it adds is backward compatible with the installed version: `helm upgrade` is the whole procedure, and spaces created before it keep running.

@@ -13,6 +13,6 @@ annotations:
   licenses: Apache-2.0
 dependencies:
   - name: server-lab
-    version: 0.6.0
+    version: 0.7.0
     repository: file://../server-lab
     condition: server-lab.enabled
