@@ -38,17 +38,19 @@ kubectl -n academy get secret academy-feedback -o jsonpath='{.data.ADMIN_TOKEN}'
 
 | Где установлено | Команда |
 |---|---|
-| Kubernetes | `helm upgrade academy oci://ghcr.io/damn-academy/charts/damn-academy -n academy --reuse-values` |
+| Kubernetes | `helm upgrade academy oci://ghcr.io/damn-academy/charts/damn-academy -n academy --reset-then-reuse-values` |
 | Ноутбук ученика | `dtlab self-update` |
 | Серверы компании в лаборатории | ничего: `server-lab-agent` обновляется сам после обновления шлюза |
 | Закрытая сеть | `python3 mirror.py registry.corp.example/academy`, затем `helm upgrade … -f values-mirror.yaml` |
+
+Ключ `--reset-then-reuse-values` (Helm 3.14 и новее) сохраняет ваши настройки, а всё остальное берёт из нового чарта. С привычным `--reuse-values` Helm оставил бы и значения по умолчанию из старого чарта: серверная лаборатория осталась бы на прежних образах, хотя Helm сообщил бы, что обновление прошло успешно.
 
 При запуске сервис обратной связи применяет к базе новые миграции схемы, только вперёд, и перед этим сохраняет копию базы рядом с ней (`feedback.sqlite.before-v<N>`). Страница курса раз в день сверяет свою версию с последним выпуском платформы и сообщает в подвале, если вышел новый; на damn.academy и без сети она ничего не показывает, а `web.updateCheck=false` выключает проверку.
 
 ## Резервные копии
 
 ```sh
-helm upgrade academy oci://ghcr.io/damn-academy/charts/damn-academy -n academy --reuse-values \
+helm upgrade academy oci://ghcr.io/damn-academy/charts/damn-academy -n academy --reset-then-reuse-values \
   --set feedback.backup.enabled=true \
   --set feedback.backup.s3.bucket=academy-backups \
   --set feedback.backup.s3.endpoint=https://minio.example.com \
@@ -61,9 +63,9 @@ helm upgrade academy oci://ghcr.io/damn-academy/charts/damn-academy -n academy -
 ## Без интернета
 
 ```sh
-helm pull oci://ghcr.io/damn-academy/charts/damn-academy --version 0.3.0 --untar
+helm pull oci://ghcr.io/damn-academy/charts/damn-academy --version 0.4.0 --untar
 python3 damn-academy/scripts/mirror.py registry.corp.example/academy --chart damn-academy
-helm install academy oci://registry.corp.example/academy/charts/damn-academy --version 0.3.0 \
+helm install academy oci://registry.corp.example/academy/charts/damn-academy --version 0.4.0 \
   -n academy --create-namespace -f values-mirror.yaml --set host=academy.corp.example --set web.updateCheck=false
 ```
 

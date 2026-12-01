@@ -52,12 +52,12 @@ Without an ingress controller, set `ingress.enabled=false` and open the site wit
 | `feedback.backup.*` | off | see [Backups](#backups) |
 | `server-lab.enabled` and `server-lab.*` | off | the server lab, with the values of [deploy/server-lab](../server-lab/README.md) under this key |
 
-The page reads `site-config.json`, rendered from these values, every time it starts, so changing them needs no new image: `helm upgrade --reuse-values --set …` rolls the site.
+The page reads `site-config.json`, rendered from these values, every time it starts, so changing them needs no new image: `helm upgrade --reset-then-reuse-values --set …` rolls the site.
 
 ### The server lab on the same cluster
 
 ```sh
-helm upgrade academy oci://ghcr.io/damn-academy/charts/damn-academy -n academy --reuse-values \
+helm upgrade academy oci://ghcr.io/damn-academy/charts/damn-academy -n academy --reset-then-reuse-values \
   --set server-lab.enabled=true \
   --set 'server-lab.courseOrigins={https://academy.example.com}' \
   --set server-lab.site.url=https://lab.academy.example.com \
@@ -73,10 +73,12 @@ Every kind of installation updates with one command.
 
 | Installation | Command | What happens |
 |---|---|---|
-| Kubernetes (this chart) | `helm upgrade academy oci://ghcr.io/damn-academy/charts/damn-academy -n academy --reuse-values` | new images roll out; the feedback service migrates its database on start; progress stays in browsers |
+| Kubernetes (this chart) | `helm upgrade academy oci://ghcr.io/damn-academy/charts/damn-academy -n academy --reset-then-reuse-values` | new images roll out; the feedback service migrates its database on start; progress stays in browsers |
 | A learner's laptop | `dtlab self-update` | dtlab downloads the newest release's binary, checks its SHA-256, replaces itself and updates the installed courses |
 | Company servers lent to the lab | nothing | after the upgrade each `server-lab-agent` reconnects, sees that the gateway carries a different agent, replaces itself and restarts |
 | A closed network | `python3 mirror.py registry.corp.example/academy`, then `helm upgrade … -f values-mirror.yaml` | the new images and chart are copied into the company registry first |
+
+`--reset-then-reuse-values` (Helm 3.14 or newer) keeps your settings and takes everything else from the new chart. Plain `--reuse-values` also reuses the old chart's defaults, so the server lab would stay on its old images while Helm reports a successful upgrade.
 
 **The page.** A release image serves `version.json` with its version. Once a day the page compares it with the newest platform release on GitHub and, when a newer one is out, says so in the footer with a link to the release notes. damn.academy itself serves no `version.json` and never asks. Without a network nothing is shown. `web.updateCheck=false` turns the check off, and on a closed network `web.updateCheck=https://files.corp.example/academy/latest.json` makes the page ask that address instead; the file is `{"version": "1.2.3", "url": "<release notes>"}` or a copy of GitHub's releases API answer.
 
@@ -93,7 +95,7 @@ To an S3-compatible bucket (AWS S3, MinIO, Ceph, SeaweedFS, cloud object stores;
 ```sh
 kubectl -n academy create secret generic academy-backup-s3 \
   --from-literal=AWS_ACCESS_KEY_ID=… --from-literal=AWS_SECRET_ACCESS_KEY=…
-helm upgrade academy oci://ghcr.io/damn-academy/charts/damn-academy -n academy --reuse-values \
+helm upgrade academy oci://ghcr.io/damn-academy/charts/damn-academy -n academy --reset-then-reuse-values \
   --set feedback.backup.enabled=true \
   --set feedback.backup.s3.bucket=academy-backups \
   --set feedback.backup.s3.endpoint=https://minio.example.com \
@@ -119,9 +121,9 @@ With S3, `--from s3://bucket/prefix/feedback-….sqlite` and the variables `S3_E
 `mirror.py` copies every image the chart and its dependencies name, and the chart itself, into your registry, and writes `values-mirror.yaml` that points the chart at the copies. The list of images is not kept in the script: it reads the `values.yaml` files, so it always matches the chart. It needs Python 3, Helm, and crane or skopeo logged in to your registry, on a machine that reaches both ghcr.io and the registry:
 
 ```sh
-helm pull oci://ghcr.io/damn-academy/charts/damn-academy --version 0.3.0 --untar
+helm pull oci://ghcr.io/damn-academy/charts/damn-academy --version 0.4.0 --untar
 python3 damn-academy/scripts/mirror.py registry.corp.example/academy --chart damn-academy
-helm install academy oci://registry.corp.example/academy/charts/damn-academy --version 0.3.0 \
+helm install academy oci://registry.corp.example/academy/charts/damn-academy --version 0.4.0 \
   -n academy --create-namespace -f values-mirror.yaml --set host=academy.corp.example \
   --set web.updateCheck=false
 ```

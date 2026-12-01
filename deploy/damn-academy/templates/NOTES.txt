@@ -15,5 +15,5 @@ damn.academy {{ .Chart.AppVersion }} is installed as {{ .Release.Name }} in {{ .
 3. The server lab runs as {{ .Release.Name }}; its courseOrigins must include https://{{ .Values.host }}.
 {{- end }}
 
-Updates: helm upgrade {{ .Release.Name }} oci://ghcr.io/damn-academy/charts/damn-academy -n {{ .Release.Namespace }} --reuse-values
+Updates: helm upgrade {{ .Release.Name }} oci://ghcr.io/damn-academy/charts/damn-academy -n {{ .Release.Namespace }} --reset-then-reuse-values
 (the feedback service migrates its database on start; learners' progress stays in their browsers).
