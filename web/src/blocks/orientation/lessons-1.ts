@@ -554,7 +554,19 @@ export const textLesson: Lesson = {
         {
           id: 'write',
           prompt: bi('Запишите список покупок командой `echo "buy milk" > notes/shopping.txt`, а потом прочитайте его командой `cat`.', 'Write a shopping list: `echo "buy milk" > notes/shopping.txt`. Then read it with `cat`.'),
-          check: { when: "files['/home/learner/notes/shopping.txt'].text~'buy milk'" },
+          check: {
+            when: "files['/home/learner/notes/shopping.txt'].text~'buy milk'",
+            fail: [
+              {
+                if: (f) => Object.keys(f.files).some((p) => /^\/home\/learner\/(notes\/)?sh?op+i?n?g?\.txt$/i.test(p) && p !== '/home/learner/notes/shopping.txt'),
+                say: bi('Проверка ищет файл с точным именем `notes/shopping.txt`, а у вас получился файл с другим именем. Сравните его по буквам с этим: в слове shopping две буквы p, а файл должен лежать в папке `notes`.', 'The check looks for the exact name `notes/shopping.txt`, and your file came out with another name. Compare it letter by letter: shopping has two p’s, and the file must be in the `notes` folder.'),
+              },
+              {
+                if: (f) => f.cwd !== '/home/learner',
+                say: bi('Вы сейчас не в домашней папке, поэтому путь `notes/shopping.txt` машина ищет внутри текущей папки и не находит. Вернитесь домой командой `cd` без аргументов и повторите команду.', 'You are not in your home folder now, so the machine looks for `notes/shopping.txt` inside the current folder and does not find it. Go home with a bare `cd` and run the command again.'),
+              },
+            ],
+          },
           chips: 'echo "buy milk" > notes/shopping.txt',
           docRef: man('echo.1'),
           concepts: ['orient.command', 'orient.file'],
@@ -774,7 +786,7 @@ export const requestsQuiz: QuizItem[] = [
     id: 'orient.q.predict-curl',
     kind: 'predict-output',
     concepts: ['orient.client-request'],
-    prompt: bi('Что напечатает эта команда на учебном ноутбуке?', 'What will this command print on the training laptop?'),
+    prompt: bi('Каталог учебного магазина отдаёт сайт с именем `shop.example`. Коллега хотел его открыть, но ошибся в имени и набрал команду ниже. Что она напечатает на учебном ноутбуке?', 'The training shop’s catalogue is served by the site named `shop.example`. A colleague meant to open it, but got the name wrong and typed the command below. What will it print on the training laptop?'),
     command: 'curl https://nosuch.example/',
     setup: { hostname: 'laptop', ext: { net: { preset: 'home' } } },
     options: [

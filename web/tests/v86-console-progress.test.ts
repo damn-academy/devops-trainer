@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest';
 const ui = vi.hoisted(() => ({ write: vi.fn(), input: (_text: string) => {} }));
 vi.mock('../src/engine/terminal/widget', () => ({
   readTheme: () => ({}),
+  bindClipboard: () => {},
   termFontSize: () => 14,
   fitTerminal: (_term: unknown, fit: { fit(): void }) => fit.fit(),
   loadXterm: async () => ({

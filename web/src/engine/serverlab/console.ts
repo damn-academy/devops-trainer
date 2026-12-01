@@ -5,7 +5,7 @@
 
 import { bi, t } from '../../core/i18n';
 import type { ConsoleHandle } from '../v86/console';
-import { fitTerminal, loadXterm, readTheme, termFontSize } from '../terminal/widget';
+import { bindClipboard, fitTerminal, loadXterm, readTheme, termFontSize } from '../terminal/widget';
 import type { ServerMachine } from './machine';
 
 export async function mountServerConsole(el: HTMLElement, m: ServerMachine, o: { rows?: number; inputReady?: () => boolean } = {}): Promise<ConsoleHandle> {
@@ -22,6 +22,7 @@ export async function mountServerConsole(el: HTMLElement, m: ServerMachine, o: {
   const fit = new FitAddon();
   term.loadAddon(fit);
   term.open(el);
+  bindClipboard(term);
   const enc = new TextEncoder();
   const dec = new TextDecoder();
   let ws: WebSocket | null = null;
