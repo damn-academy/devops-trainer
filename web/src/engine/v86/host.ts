@@ -22,6 +22,46 @@ type NetworkEmulator = {
 const VIRTIO_DRIVER_OK = 4;
 const VIRTIO_NEEDS_RESET_OR_FAILED = 64 | 128;
 
+/** The part of v86's 9p file system (lib/filesystem.js) that symlinkSizes touches. */
+export type Fs9p = {
+  inodes: ({ mode: number; symlink: string; size: number } | undefined)[];
+  CreateSymlink(name: string, parent: number, target: string): number;
+};
+
+const S_IFMT = 0o170000;
+const S_IFLNK = 0o120000;
+const utf8Length = (s: string) => new TextEncoder().encode(s).length;
+/** Every v86 inode has a `symlink` field (empty for other types): only the mode says what it is. */
+const fixLink = (inode: Fs9p['inodes'][number]) => {
+  if (inode && (inode.mode & S_IFMT) === S_IFLNK) inode.size = utf8Length(inode.symlink);
+};
+
+/**
+ * v86's 9p server leaves the size of a symlink the guest creates at 0 (its
+ * CreateSymlink sets the target but not the size), while symlinks from the
+ * 9p index carry the target's length. Linux reads a symlink through the 9p
+ * page cache since 6.18.66 (`9p: Enable symlink caching in page cache`, for
+ * cache=loose) and takes i_size bytes of it: every link made in the guest,
+ * starting with BusyBox's applet links like /sbin/init, then reads as empty
+ * and the boot ends in a kernel panic. Give such links the length of their
+ * target, now and for every link created later; idempotent.
+ */
+export function symlinkSizes(fs: Fs9p | undefined): void {
+  if (!fs) return;
+  for (const inode of fs.inodes) fixLink(inode);
+  const patched = fs as Fs9p & { dtSymlinkSizes?: true };
+  if (patched.dtSymlinkSizes) return;
+  const create = fs.CreateSymlink;
+  fs.CreateSymlink = function (this: Fs9p, name, parent, target) {
+    const id = create.call(this, name, parent, target);
+    fixLink(this.inodes[id]);
+    return id;
+  };
+  patched.dtSymlinkSizes = true;
+}
+
+const fs9pOf = (emu: V86 | null) => (emu as unknown as { fs9p?: Fs9p } | null)?.fs9p;
+
 export function createHost(post: Post, close: () => void = () => {}): (m: WorkerIn) => Promise<void> {
   let emu: V86 | null = null;
   let nic: 'ne2k' | 'virtio' = 'ne2k';
@@ -88,6 +128,7 @@ export function createHost(post: Post, close: () => void = () => {}): (m: Worker
             post({ op: 'net', frame: f }, [f.buffer]);
           });
           emu.add_listener('emulator-ready', async () => {
+            symlinkSizes(fs9pOf(emu));
             if (c.initialState) await emu!.run();
             post({ op: 'ready', ms: Math.round(performance.now() - started), restored: !!c.initialState });
           });
@@ -121,6 +162,7 @@ export function createHost(post: Post, close: () => void = () => {}): (m: Worker
           if (!emu) throw new Error('no machine');
           await emu.stop();
           await emu.restore_state(m.state);
+          symlinkSizes(fs9pOf(emu));
           await emu.run();
           post({ op: 'restored', id: m.id });
           break;
