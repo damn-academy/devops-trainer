@@ -272,6 +272,8 @@ export class ServerCluster {
     const verbose = tool === 'kubectl' ? ['-v=6'] : [];
     const ident = identityFlags(args);
     const err = `/tmp/dt-k8s-err.$$`;
+    const sub = args.find((a) => !a.startsWith('-'));
+    const write = tool === 'kubectl' && ['scale', 'patch', 'apply', 'set', 'annotate', 'label', 'edit', 'rollout', 'replace', 'autoscale', 'create'].includes(sub ?? '');
     const script = [
       `mkdir -p ${WORK} && cd ${WORK}`,
       this.flush(),
@@ -279,6 +281,8 @@ export class ServerCluster {
       'rc=$?',
       // Which user the call acted as when it named none: the context's impersonated one.
       tool === 'kubectl' && !ident.as ? `printf '\\036dt-as:%s\\n' "$(${own}kubectl config view --minify ${ident.flags.map(q).join(' ')} -o jsonpath='{.users[0].user.as}' 2>/dev/null)" >&2` : ':',
+      // Workloads as the write left them, before a controller may undo it (RealTimeline.observePart).
+      write ? `printf '\\036dt-objs:%s\\n' "$(KUBECONFIG=${ADMIN} kubectl get deployments.apps,statefulsets.apps -A -o json 2>/dev/null | jq -c .items)" >&2` : ':',
       `cat ${err} >&2; rm -f ${err}`,
       'exit $rc',
     ].filter(Boolean).join('\n');
@@ -290,6 +294,11 @@ export class ServerCluster {
     if (marker) {
       as ??= marker[1].trim() || undefined;
       stderr = stderr.slice(marker[0].length);
+    }
+    const objs = /^\x1edt-objs:([^\n]*)\n/.exec(stderr);
+    if (objs) {
+      stderr = stderr.slice(objs[0].length);
+      try { this.timeline.observePart(JSON.parse(objs[1] || '[]') as Obj[]); } catch { /* no list */ }
     }
     if (tool === 'kubectl') {
       const v = splitVerbose(stderr);

@@ -196,6 +196,24 @@ export class RealTimeline {
     this.last = undefined;
   }
 
+  /**
+   * Notes objects read right after a write of the learner's, before the next
+   * full list: a controller may undo the write within a second (Argo CD's
+   * self-heal), and the change must not be missed. Objects missing from
+   * `items` are not taken as deleted.
+   */
+  observePart(items: Obj[], now = Date.now()) {
+    if (!this.last) return;
+    for (const o of items) {
+      if (!o.kind || !o.metadata?.uid) continue;
+      const e: Entry = { kind: o.kind, ns: o.metadata.namespace ?? '', name: o.metadata.name, rv: o.metadata.resourceVersion ?? '', obj: o };
+      const before = this.last.get(o.metadata.uid);
+      if (before && before.rv === e.rv) continue;
+      this.events.push({ rv: ++this.rv, at: now, type: before ? 'MODIFIED' : 'ADDED', kind: e.kind, ns: e.ns, name: e.name, summary: summarize(o) });
+      this.last.set(o.metadata.uid, e);
+    }
+  }
+
   /** Compares a list of `kubectl get … -A -o json` with the previous one. */
   observe(list: Obj, now = Date.now()) {
     const next = new Map<string, Entry>();

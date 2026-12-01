@@ -150,6 +150,20 @@ describe('RealTimeline', () => {
     tl.reset();
     expect(tl.events).toEqual([]);
   });
+
+  it('notes a write seen between two lists, which a controller undid before the next one', async () => {
+    const { RealTimeline } = await import('../src/engine/kube-lite/real-facts');
+    const deploy = (rv: string, replicas: number) => ({ kind: 'Deployment', metadata: { uid: 'd', resourceVersion: rv, name: 'shop', namespace: 'shop' }, spec: { replicas } });
+    const other = { kind: 'Pod', metadata: { uid: 'p', resourceVersion: '1', name: 'x', namespace: 'shop' } };
+    const tl = new RealTimeline();
+    tl.observePart([deploy('2', 5)]);
+    expect(tl.events).toEqual([]);
+    tl.observe({ items: [deploy('1', 2), other] });
+    tl.observePart([deploy('2', 5)]);
+    tl.observePart([deploy('2', 5)]);
+    tl.observe({ items: [deploy('3', 2), other] });
+    expect(tl.events.map((e) => `${e.type} ${e.name}`)).toEqual(['MODIFIED shop', 'MODIFIED shop']);
+  });
 });
 
 describe('dnsHosts', () => {
