@@ -1,6 +1,6 @@
 dependencies:
 - name: server-lab
   repository: file://../server-lab
-  version: 0.6.0
-digest: sha256:93aa27cd9e921dcb6e4b6c067a13ed18c814ea4aafb5b42f9e5e222174f99182
-generated: "2026-11-30T15:36:38.923017-05:00"
+  version: 0.7.0
+digest: sha256:5b8b60fd4b7a5c2eea3e8bc6dbf7533946f16da9ff7998a6623a884d0b5329d7
+generated: "2026-11-30T18:57:09.709543-05:00"
