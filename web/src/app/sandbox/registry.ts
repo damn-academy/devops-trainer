@@ -256,7 +256,7 @@ export const EMULATORS: SandboxEmulator[] = [
       'Эмулированный узел медленный: новый под запускается за одну-три минуты, а скачивание больших образов не укладывается в разумное время, поэтому поды берут образы, которые уже лежат на узле. Управляющие компоненты не являются узлом кластера, а helm и metrics-server в кластере вкладки не работают.',
       'The emulated node is slow: a new pod starts in one to three minutes, and pulling large images does not finish in a reasonable time, so pods use the images already on the node. The control-plane components are not a node of the cluster, and helm and metrics-server do not run in the cluster of the tab.',
     ),
-    needs: { downloadMB: 200, ramMB: 3000, device: 'computer' },
+    needs: { downloadMB: 150, ramMB: 3000, device: 'computer' },
     source: ['web/src/engine/kube-wasm', 'web/src/engine/rv64', 'tools/kube-wasm'],
     run: { kind: 'kube-real' },
   },
