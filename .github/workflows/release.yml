@@ -172,7 +172,7 @@ jobs:
 
           Update an installation:
 
-              helm upgrade academy oci://ghcr.io/damn-academy/charts/damn-academy --version $VERSION -n academy --reuse-values
+              helm upgrade academy oci://ghcr.io/damn-academy/charts/damn-academy --version $VERSION -n academy --reset-then-reuse-values
               dtlab self-update
 
           Images: ghcr.io/damn-academy/site:$VERSION, ghcr.io/damn-academy/feedback:$VERSION (linux/amd64, linux/arm64).

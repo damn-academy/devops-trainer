@@ -43,10 +43,14 @@ type agentMsg struct {
 	Name string `json:"name,omitempty"`
 	OS   string `json:"os,omitempty"`
 	Addr string `json:"addr,omitempty"`
+	// SelfUpdate: the agent replaces itself from /agent/version (agentupgrade.go
+	// upgrades those that do not say so).
+	SelfUpdate bool `json:"selfUpdate,omitempty"`
 }
 
 type agentConn struct {
 	name, os, addr string
+	selfUpdate     bool
 	ws             *websocket.Conn
 	wm             sync.Mutex
 	pending        map[string]chan agentMsg
@@ -68,6 +72,9 @@ type Agents struct {
 	lent       map[string]string // agent name → space
 	streams    map[string]chan *agentTerm
 	seq        int
+	upgrades   agentUpgrades
+	// onRelease runs for each server a space lets go.
+	onRelease func(name string)
 }
 
 // NewAgents is the registry; tokens are "token pool-note" lines in a mounted Secret.
@@ -122,7 +129,7 @@ func (s *Server) agentConnect(w http.ResponseWriter, r *http.Request) {
 	if space != "" {
 		name = vmAgentName(space, hello.Name)
 	}
-	a := &agentConn{name: name, os: hello.OS, addr: hello.Addr, ws: ws, pending: map[string]chan agentMsg{}}
+	a := &agentConn{name: name, os: hello.OS, addr: hello.Addr, selfUpdate: hello.SelfUpdate, ws: ws, pending: map[string]chan agentMsg{}}
 	g.mu.Lock()
 	if old := g.conns[a.name]; old != nil {
 		_ = old.ws.Close()
@@ -130,6 +137,11 @@ func (s *Server) agentConnect(w http.ResponseWriter, r *http.Request) {
 	g.conns[a.name] = a
 	g.mu.Unlock()
 	s.log("agent %s (%s) connected", a.name, a.os)
+	// A registered server's agent that does not update itself is upgraded by
+	// the gateway; a space's VMs go away with their space.
+	if space == "" && !a.selfUpdate {
+		go s.upgradeAgent(a.name)
+	}
 	defer func() {
 		g.mu.Lock()
 		if g.conns[a.name] == a {
@@ -301,6 +313,9 @@ func (g *Agents) release(space string) {
 		cancel()
 		if a, err := g.conn(n); err == nil {
 			_ = a.send(agentMsg{Op: "release"})
+		}
+		if g.onRelease != nil {
+			g.onRelease(n)
 		}
 	}
 }
