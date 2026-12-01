@@ -5,7 +5,7 @@ import { registerFeedbackSnapshot } from '../feedback/data';
 // history and Tab completion are the guest shell's own (BusyBox ash), exactly
 // as over SSH to a server.
 
-import { fitTerminal, loadXterm, readTheme, termFontSize } from '../terminal/widget';
+import { bindClipboard, fitTerminal, loadXterm, readTheme, termFontSize } from '../terminal/widget';
 import type { V86Machine } from './machine';
 
 export interface ConsoleHandle {
@@ -43,6 +43,7 @@ export async function mountConsole(el: HTMLElement, m: V86Machine, o: { rows?: n
   const fit = new FitAddon();
   term.loadAddon(fit);
   term.open(el);
+  bindClipboard(term);
   let sized = '';
   const doFit = () => {
     try {

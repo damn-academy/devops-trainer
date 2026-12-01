@@ -38,6 +38,52 @@ export function loadXterm() {
   return xtermLoad;
 }
 
+/**
+ * Copy and paste the way desktop terminals do. xterm.js sends Ctrl+C to the
+ * shell even over a selection, and Ctrl+Shift+C opens the developer tools in
+ * Chrome, so on Windows and Linux nothing could be copied out of the
+ * terminal. Here Ctrl+C over a selection, Ctrl+Shift+C and Ctrl+Insert copy
+ * the selection; Ctrl+Shift+V and Shift+Insert leave the key to the browser,
+ * whose paste event xterm turns into input. Plain Ctrl+V pastes only in the
+ * course's own shell (ctrlV); on a real machine it stays a key for programs,
+ * because Vim uses it for block selection. Cmd+C and Cmd+V on a Mac
+ * already work through the same browser events, and so does the menu of the
+ * right mouse button.
+ */
+export function bindClipboard(term: XTerm, o: { ctrlV?: boolean } = {}): void {
+  const copy = () => {
+    const text = term.getSelection();
+    if (!text) return false;
+    const done = () => term.clearSelection();
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, done);
+    else done();
+    return true;
+  };
+  term.attachCustomKeyEventHandler((ev) => {
+    if (ev.type !== 'keydown' || ev.metaKey || ev.altKey) return true;
+    const key = ev.key.toLowerCase();
+    if (ev.ctrlKey && ev.shiftKey && key === 'c') {
+      ev.preventDefault();
+      copy();
+      return false;
+    }
+    if (ev.ctrlKey && !ev.shiftKey && key === 'c' && term.hasSelection()) {
+      ev.preventDefault();
+      copy();
+      return false;
+    }
+    if (ev.ctrlKey && key === 'insert') {
+      ev.preventDefault();
+      copy();
+      return false;
+    }
+    // Leave the paste keys to the browser: its paste event reaches xterm's textarea.
+    if (ev.ctrlKey && key === 'v' && (ev.shiftKey || o.ctrlV)) return false;
+    if (ev.shiftKey && !ev.ctrlKey && key === 'insert') return false;
+    return true;
+  });
+}
+
 /** Terminal colours from the CSS tokens (styles/tokens.css, 08 §6.5). */
 export function readTheme(): Record<string, string> {
   const cs = getComputedStyle(document.documentElement);
@@ -156,6 +202,7 @@ export async function mountTerminal(el: HTMLElement, o: TerminalOptions): Promis
   const fit = new FitAddon();
   term.loadAddon(fit);
   term.open(el);
+  bindClipboard(term, { ctrlV: true });
   const m = o.machine as Machine & { cols?: number };
   const doFit = () => {
     try {

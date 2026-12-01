@@ -605,7 +605,7 @@ export const QUIZ: QuizItem[] = [
     concepts: ['linux.inode'],
     prompt: W('Команда `df -h` показывает, что `/` заполнен на 100%, а `du -sh /*` в сумме насчитывает намного меньше. Чем это чаще всего объясняется?', '`df -h` shows `/` at 100%, while `du -sh /*` adds up to far less. What explains this most often?'),
     options: [
-      { id: 'open', text: W('Удалённый файл до сих пор держит открытым процесс', 'Some process still holds a deleted file open'), correct: true },
+      { id: 'open', text: W('Процесс держит открытым файл, который уже удалён', 'A process still holds open a file that has already been deleted'), correct: true },
       { id: 'bug', text: W('Команда df ошибается', 'df is wrong'), why: W('Нет, df считает занятые блоки, а du считает имена, и у удалённого открытого файла имени нет, а блоки он занимает.', 'No, df counts used blocks and du counts names, and a deleted open file has no name but still takes blocks.') },
       { id: 'hidden', text: W('Это скрытые файлы, имена которых начинаются с точки', 'These are hidden files whose names start with a dot'), why: W('Нет, du их считает, потому что обходит все имена, в том числе с точкой в начале.', 'No, du counts them, because it walks all names, those starting with a dot included.') },
     ],
