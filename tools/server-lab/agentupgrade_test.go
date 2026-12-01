@@ -294,7 +294,8 @@ func TestUpgradeScriptsReplaceAnAgentStartedByHand(t *testing.T) {
 		exe := filepath.Join(dir, "server-lab-agent")
 		b, _ := os.ReadFile(self)
 		os.WriteFile(exe, b, 0o755)
-		old := exec.Command(exe, "-test.run=^TestFakeAgentProcess$", "--gateway", srv.URL, "--name", "web 01")
+		// "--" ends the test binary's own flags; the rest is the agent's command line.
+		old := exec.Command(exe, "-test.run=^TestFakeAgentProcess$", "--", "--gateway", srv.URL, "--name", "web 01")
 		old.Env = append(os.Environ(), "SL_FAKE_AGENT="+dir)
 		if err := old.Start(); err != nil {
 			t.Fatal(err)
@@ -336,7 +337,7 @@ func TestUpgradeScriptsReplaceAnAgentStartedByHand(t *testing.T) {
 			started, _ = os.ReadFile(marker)
 			time.Sleep(50 * time.Millisecond)
 		}
-		if got := strings.TrimSpace(string(started)); got != "-test.run=^TestFakeAgentProcess$ --gateway "+srv.URL+" --name web 01" {
+		if got := strings.TrimSpace(string(started)); got != "-test.run=^TestFakeAgentProcess$ -- --gateway "+srv.URL+" --name web 01" {
 			t.Fatalf("the new agent started with %q", got)
 		}
 		if cur, _ := os.ReadFile(exe); !bytes.Equal(cur, newBin) {
