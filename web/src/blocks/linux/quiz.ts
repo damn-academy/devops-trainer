@@ -156,7 +156,7 @@ export const QUIZ: QuizItem[] = [
     prompt: W('В файле `/etc/passwd` есть строка `anna:x:1001:1001::/home/anna:/bin/bash`. Где хранится пароль anna?', '`/etc/passwd` has the line `anna:x:1001:1001::/home/anna:/bin/bash`. Where is anna’s password kept?'),
     options: [
       { id: 'x', text: W('Её пароль и есть буква x', 'Her password is the letter x'), why: W('Нет, буква `x` служит заглушкой и означает, что пароль хранится в другом месте.', 'No, the `x` is a placeholder meaning the password is kept elsewhere.') },
-      { id: 'shadow', text: W('Там хранится не пароль, а его хэш, в файле /etc/shadow, который обычный пользователь прочитать не может', 'Not the password but its hash is kept, in /etc/shadow, which an ordinary user cannot read'), correct: true },
+      { id: 'shadow', text: W('В файле /etc/shadow, причём там хранится не сам пароль, а его хэш, и обычный пользователь этот файл прочитать не может', 'In /etc/shadow, and what is kept there is not the password itself but its hash; an ordinary user cannot read that file'), correct: true },
       { id: 'none', text: W('Пароля у anna нет, и войти под её именем может кто угодно, просто набрав имя пользователя в приглашении входа', 'anna has no password, so anyone can log in under her name by typing just the user name at the login prompt'), why: W('Нет, без пароля поле было бы пустым, а здесь в нём стоит x.', 'No, without a password the field would be empty, and here it holds x.') },
     ],
   },
@@ -211,7 +211,7 @@ export const QUIZ: QuizItem[] = [
     id: 'linux.q.umask',
     kind: 'mcq',
     concepts: ['linux.mode'],
-    prompt: W('Какой режим получит новый файл, если маска равна `umask 027`?', 'Which mode does a new file get with `umask 027`?'),
+    prompt: W('Программы создают новый файл с режимом `666`. Какой режим он получит, если маска равна `umask 027`?', 'Programs create a new file with the mode `666`. Which mode does it get with `umask 027`?'),
     options: [
       { id: '640', text: '640', correct: true },
       { id: '750', text: '750', why: W('Нет, режим 750 получит новый каталог: его создают с режимом 777, и маска 027 снимает в нём бит w у группы и все биты у остальных. Новый файл создают с режимом 666, бита x у него нет с самого начала, поэтому та же маска оставляет ему 640.', 'No, 750 is what a new directory gets: it is created with 777, and the mask 027 clears w for the group and every bit for others. A new file is created with 666 and has no x bit to begin with, so the same mask leaves it 640.') },
@@ -325,7 +325,7 @@ export const QUIZ: QuizItem[] = [
     concepts: ['linux.path-var'],
     prompt: W('После команды `export PATH=/opt/tools/bin` команда `ls` отвечает `command not found`. Почему?', 'After `export PATH=/opt/tools/bin`, `ls` answers `command not found`. Why?'),
     options: [
-      { id: 'replaced', text: W('Список каталогов заменили целиком, и каталог /usr/bin из него выпал', 'The list of directories was replaced as a whole, and /usr/bin dropped out of it'), correct: true },
+      { id: 'replaced', text: W('Команда записала в PATH один каталог /opt/tools/bin вместо всего списка, и каталог /usr/bin, где лежит ls, из списка выпал', 'The command wrote the single directory /opt/tools/bin into PATH instead of the whole list, and /usr/bin, where ls lives, dropped out of it'), correct: true },
       { id: 'deleted', text: W('Программу ls удалили, когда сменился PATH, и её нужно поставить заново из пакета coreutils', 'The program ls was deleted when PATH changed, and it must be reinstalled from the coreutils package'), why: W('Нет, файл /usr/bin/ls на месте, и если набрать полный путь `/usr/bin/ls`, он запустится.', 'No, /usr/bin/ls is in place, and if you type the full path `/usr/bin/ls`, it runs.') },
       { id: 'restart', text: W('Нужно перезагрузить машину, потому что новое значение PATH вступает в силу только после загрузки', 'The machine must be rebooted, because a new PATH value takes effect only after the next boot'), why: W('Нет, новое значение PATH действует сразу и только в этой оболочке.', 'No, the new PATH applies at once and only in this shell.') },
     ],

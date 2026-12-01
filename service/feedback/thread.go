@@ -23,6 +23,7 @@ type Thread struct {
 	Status     string  `json:"status"`
 	FixedBuild string  `json:"fixedBuild"`
 	FixedAt    string  `json:"fixedAt"`
+	Received   string  `json:"received"`
 	Merged     bool    `json:"merged"`
 	Replies    []Reply `json:"replies"`
 }
@@ -59,6 +60,10 @@ func (s *server) thread(id string) (Thread, error) {
 	out.Merged = root != id
 	e = s.db.QueryRow(`SELECT f.status,t.fixed_build,t.fixed_at FROM feedback f JOIN threads t ON t.id=f.id WHERE f.id=$1`, root).Scan(&out.Status, &out.FixedBuild, &out.FixedAt)
 	if e != nil {
+		return out, e
+	}
+	// The learner's own message keeps its date even after merging into another thread.
+	if e = s.db.QueryRow(`SELECT received FROM feedback WHERE id=$1`, id).Scan(&out.Received); e != nil && !errors.Is(e, sql.ErrNoRows) {
 		return out, e
 	}
 	// Private learner replies stay with their owner; only author replies are shared after merging.

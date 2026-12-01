@@ -123,7 +123,7 @@ const streams: Lesson = {
       tasks: [
         {
           id: 'top',
-          prompt: bi('Запишите в файл `~/top.txt` три адреса, которые чаще всего получают ответ 500, вместе с числом таких ответов. Самый частый адрес должен стоять первым, а строки должны выглядеть так, как их печатает `uniq -c`.', 'Write into `~/top.txt` the three addresses that get the 500 answer most often, with their counts, the most frequent first — the way `uniq -c` prints them.'),
+          prompt: bi('Журнал веб-сервера лежит в файле `~/access.log`. Каждая его строка описывает один запрос и выглядит так: `10.0.0.7 POST /orders 500`. Сначала идёт адрес клиента, потом метод, путь и код ответа, и разделены они пробелами. Запишите в файл `~/top.txt` три адреса, которые чаще всего получают ответ 500, вместе с числом таких ответов. Самый частый адрес должен стоять первым, а строки должны выглядеть так, как их печатает `uniq -c`.', 'The web server log is in `~/access.log`. Each line describes one request and looks like `10.0.0.7 POST /orders 500`: the client address, then the method, the path and the response code, separated by spaces. Write into `~/top.txt` the three addresses that get the 500 answer most often, with their counts, the most frequent first — the way `uniq -c` prints them.'),
           check: {
             when: topOk,
             fail: [
