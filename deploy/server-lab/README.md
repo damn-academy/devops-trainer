@@ -110,6 +110,10 @@ The company's own Linux servers can serve as machines too (the `byo` provider, [
 - Adding or revoking an invitation: edit the Secret; the lab rereads it. With SSO, access is whatever the issuer allows for the client; a space belongs to the token's subject, and the name shown is `auth.oidc.nameClaim`.
 - Upgrades: `helm upgrade`. Running spaces keep their pods; new spaces use the new settings.
 
+### Upgrading from chart 0.7.0
+
+Chart 0.7.1 (gateway 0.5.1) upgrades the agents of registered servers that cannot update themselves, those from gateway 0.3.0 and before, so nothing has to be done on the servers after `helm upgrade` (see [`tools/server-lab/README.md`](../../tools/server-lab/README.md)). It changes no value.
+
 ### Upgrading from chart 0.6.0
 
 Chart 0.7.0 (gateway 0.5.0, kuberoot-host 0.4.0) runs the Kubernetes lessons' CI and GitOps tasks on the server too: a push from the lesson's terminal reaches a Git server in the learner's space, the pipeline's jobs run there and deploy into the space's cluster, and Argo CD in that cluster follows the space's repositories. `helm upgrade` is the whole procedure; it changes no value, and spaces created before it keep running, although only a space started anew gets the new services.
