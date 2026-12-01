@@ -16,7 +16,6 @@ import (
 	"runtime"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
 	"time"
 
@@ -300,7 +299,10 @@ func TestUpgradeScriptsReplaceAnAgentStartedByHand(t *testing.T) {
 		if err := old.Start(); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { old.Process.Kill(); old.Wait() })
+		// Reaped as soon as it ends, as init or a service manager would.
+		exited := make(chan struct{})
+		go func() { old.Wait(); close(exited) }()
+		t.Cleanup(func() { old.Process.Kill(); <-exited })
 		var out []byte
 		waitFor(t, "the probe", func() bool { out, err = os.ReadFile(filepath.Join(dir, "probe.out")); return err == nil })
 		p := parseProbe(string(out))
@@ -324,8 +326,10 @@ func TestUpgradeScriptsReplaceAnAgentStartedByHand(t *testing.T) {
 				t.Fatal("the agent's file changed after a failed check")
 			}
 			time.Sleep(1500 * time.Millisecond)
-			if old.ProcessState != nil || old.Process.Signal(syscall.Signal(0)) != nil {
+			select {
+			case <-exited:
 				t.Fatal("the old agent stopped after a failed check")
+			default:
 			}
 			continue
 		}
@@ -343,7 +347,11 @@ func TestUpgradeScriptsReplaceAnAgentStartedByHand(t *testing.T) {
 		if cur, _ := os.ReadFile(exe); !bytes.Equal(cur, newBin) {
 			t.Fatal("the file was not replaced")
 		}
-		old.Wait() // the old agent was stopped
+		select {
+		case <-exited:
+		case <-time.After(5 * time.Second):
+			t.Fatal("the old agent was not stopped")
+		}
 		waitFor(t, "the backup removed", func() bool { _, err := os.Stat(exe + ".server-lab-prev"); return os.IsNotExist(err) })
 		if pid, err := os.ReadFile(marker + ".pid"); err == nil {
 			exec.Command("kill", strings.TrimSpace(string(pid))).Run()
