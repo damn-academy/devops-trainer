@@ -75,10 +75,8 @@ Every kind of installation updates with one command.
 |---|---|---|
 | Kubernetes (this chart) | `helm upgrade academy oci://ghcr.io/damn-academy/charts/damn-academy -n academy --reset-then-reuse-values` | new images roll out; the feedback service migrates its database on start; progress stays in browsers |
 | A learner's laptop | `dtlab self-update` | dtlab downloads the newest release's binary, checks its SHA-256, replaces itself and updates the installed courses |
-| Company servers lent to the lab | nothing | after the upgrade each `server-lab-agent` reconnects, sees that the gateway carries a different agent, replaces itself and restarts; an agent set up from release 0.3.0 cannot do this yet, so replace it once by hand (see below) |
+| Company servers lent to the lab | nothing | after the upgrade each `server-lab-agent` reconnects, sees that the gateway carries a different agent, replaces itself and restarts; an agent from release 0.3.0, which cannot do this yet, is replaced and restarted by the gateway |
 | A closed network | `python3 mirror.py registry.corp.example/academy`, then `helm upgrade … -f values-mirror.yaml` | the new images and chart are copied into the company registry first |
-
-**Agents from release 0.3.0.** The agent learned to update itself after release 0.3.0, so an agent downloaded from its gateway keeps working after the upgrade but stays the old program. Replace it once on each server, as root: `curl -fo /usr/local/bin/server-lab-agent.new https://lab.example.com/agent/download/amd64` (`arm64` on ARM servers), then `mv` it over the agent's file and restart the agent's service. From then on it updates itself.
 
 `--reset-then-reuse-values` (Helm 3.14 or newer) keeps your settings and takes everything else from the new chart. Plain `--reuse-values` also reuses the old chart's defaults, so the server lab would stay on its old images while Helm reports a successful upgrade.
 
