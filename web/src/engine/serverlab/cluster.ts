@@ -543,6 +543,11 @@ rm -f $t.*`;
     const system = new Set([...keep, 'kube-system']);
     if (keep.includes('argocd')) await this.gitops.clear();
     await clearExercises(this.adminLine, this.baseline, keep, (o) => system.has(o.metadata?.annotations?.['meta.helm.sh/release-namespace']) || ServerGitops.kept(o));
+    // Definitions of custom resources an exercise made (the Website of the operators lesson, Traefik's and the
+    // Gateway API's): the baseline cannot tell them, since a page that comes back to a running space takes its
+    // baseline then. kuberoot's own (kuberoot.dev, kubepkg.dev) and Argo CD's stay.
+    const crds = (await listItems(this.adminLine, 'customresourcedefinitions.apiextensions.k8s.io', '')).filter((o) => !/(^|\.)(kuberoot\.dev|kubepkg\.dev)$/.test(o.spec?.group ?? '') && !ServerGitops.kept(o) && !system.has(o.metadata?.annotations?.['meta.helm.sh/release-namespace']));
+    if (crds.length) await this.admin(`delete customresourcedefinitions.apiextensions.k8s.io ${crds.map((o) => o.metadata.name).join(' ')} --timeout=90s --ignore-not-found`);
     mark('cleared');
     this.decisions = [];
     this.timeline.reset();
