@@ -515,6 +515,13 @@ rm -f $t.*`;
    * commands. Returns what of the setup this cluster does not do.
    */
   async acquire(owner: string, setup: K8sSetup = {}, files: { path: string; content?: string }[] = [], user = 'learner'): Promise<string[]> {
+    // The lab removes a space nobody used for its idle time: then this cluster starts a new one.
+    if (this.space && this.lab && !(await this.lab.get(this.space.id).then(() => true, (e: { status?: number }) => e?.status !== 404))) {
+      this.space = undefined;
+      this.started = undefined;
+      this.baseline = undefined;
+      this.forge.reset();
+    }
     await this.start();
     this.emit({ owner });
     const t0 = performance.now();
