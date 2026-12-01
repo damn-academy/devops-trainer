@@ -44,6 +44,19 @@ kubectl -n argocd scale deployment argocd-applicationset-controller --replicas=0
 ip=$(kubectl -n kube-system exec ds/lab-netpol -- cat /proc/cmdline | tr ' ' '\\n' | sed -n 's|^kuberoot.registry-mirror=http://\\([0-9.]*\\):.*|\\1|p' | head -1)
 [ -n "$ip" ] || { echo "the space's forge has no address on the node" >&2; exit 1; }
 kubectl -n argocd create configmap argocd-tls-certs-cm --from-file=forge.edu=/etc/dt/space-ca.crt --dry-run=client -o yaml | kubectl label --local -f - app.kubernetes.io/part-of=argocd app.kubernetes.io/name=argocd-tls-certs-cm -o yaml | kubectl apply -f - >/dev/null
+# Argo CD's API server makes its signing key too; the controller wants one to look up the in-cluster destination.
+kubectl -n argocd get secret argocd-secret -o jsonpath='{.data.server\\.secretkey}' | grep -q . ||
+  kubectl -n argocd patch secret argocd-secret --type merge -p "{\\"stringData\\":{\\"server.secretkey\\":\\"$(head -c 32 /dev/urandom | base64)\\"}}" >/dev/null
+# The project every Application of the lessons names: Argo CD's API server makes it, and the core install has none.
+kubectl apply -f - >/dev/null <<'YAML'
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata: {name: default, namespace: argocd, labels: {app.kubernetes.io/part-of: argocd}}
+spec:
+  sourceRepos: ['*']
+  destinations: [{namespace: '*', server: '*'}]
+  clusterResourceWhitelist: [{group: '*', kind: '*'}]
+YAML
 kubectl -n argocd patch configmap argocd-cm --type merge -p '{"data":{"timeout.reconciliation":"15s"}}' >/dev/null
 kubectl -n argocd patch deployment argocd-repo-server --type merge -p "{\\"spec\\":{\\"template\\":{\\"spec\\":{\\"hostAliases\\":[{\\"ip\\":\\"$ip\\",\\"hostnames\\":[\\"forge.edu\\"]}]}}}}" >/dev/null
 ${have.code ? 'kubectl -n argocd rollout restart statefulset argocd-application-controller >/dev/null' : ':'}
