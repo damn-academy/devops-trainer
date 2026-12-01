@@ -52,6 +52,7 @@ metadata:
   namespace: production
 spec:
   replicas: 3
+  minReadySeconds: 10
   selector:
     matchLabels:
       app: web
