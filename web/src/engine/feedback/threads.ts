@@ -2,8 +2,8 @@ import { openDB } from 'idb';
 import type { Report } from './data';
 import { siteConfig } from '../../core/site-config';
 export interface Reply { id: string; author: 'author' | 'learner'; message: string; time: string }
-export interface Thread { status: string; fixedBuild: string; fixedAt: string; merged: boolean; replies: Reply[] }
-export interface Follow { id: string; token: string; message: string; type: string; context: Record<string, unknown>; thread?: Thread; seen?: string; fixedSeen?: boolean; checked?: number }
+export interface Thread { status: string; fixedBuild: string; fixedAt: string; received?: string; merged: boolean; replies: Reply[] }
+export interface Follow { id: string; token: string; message: string; type: string; context: Record<string, unknown>; time?: string; thread?: Thread; seen?: string; fixedSeen?: boolean; checked?: number }
 const db = () => openDB('dt-feedback-threads', 1, { upgrade(d) { d.createObjectStore('threads', { keyPath: 'id' }); } });
 /** The feedback service: site-config.json's feedbackUrl when set, else the build's VITE_FEEDBACK_URL. */
 export const endpoint = () => (siteConfig().feedbackUrl ?? import.meta.env.VITE_FEEDBACK_URL ?? (import.meta.env.DEV ? '/api/feedback' : '')).replace(/\/$/, '');
@@ -13,8 +13,10 @@ export const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(3
 export async function remember(r: Report) {
   if (!r.followToken) return;
   const existing = await (await db()).get('threads', r.id);
-  if (!existing) await saveFollow({ id: r.id, token: r.followToken, message: r.message, type: r.type ?? 'report', context: r.context });
+  if (!existing) await saveFollow({ id: r.id, token: r.followToken, message: r.message, type: r.type ?? 'report', context: r.context, time: r.time });
 }
+/** When the learner sent the message: the local copy, else the service's date. */
+export const sentAt = (f: Follow) => f.time || f.thread?.received || '';
 export function revision(t?: Thread): string { return t ? JSON.stringify([t.status, t.fixedBuild, t.merged, t.replies.filter(r => r.author === 'author').map(r => r.id)]) : ''; }
 export function unread(f: Follow) { return !!f.thread && revision(f.thread) !== (f.seen ?? revision({ ...f.thread, status: 'new', merged: false, fixedBuild: '', replies: [] })); }
 let checking: Promise<void> | undefined;
