@@ -628,7 +628,8 @@ kubectl -n traefik rollout status deployment/traefik --timeout=4m`, '', 300);
     return stringifyYaml({
       apiVersion: 'v1',
       kind: 'Config',
-      clusters: [{ name: fake.clusters?.[0]?.name ?? 'default', cluster: { server: cluster.server, 'certificate-authority-data': cluster['certificate-authority-data'] } }],
+      // The admin's cluster entry as it is: address, CA and the name the API server's certificate has.
+      clusters: [{ name: fake.clusters?.[0]?.name ?? 'default', cluster }],
       users: [{ name: keyUser, user: { token: token.stdout.trim() } }],
       contexts: [{ name: ctx.name, context: { ...ctx.context, user: keyUser } }],
       'current-context': ctx.name,
