@@ -88,7 +88,7 @@ npm run build:lab-snapshots  # optional: prebuilt boot snapshots, built in headl
 npm run dev                # http://localhost:5173 with the isolation headers
 ```
 
-`fetch-v86.mjs` takes `--force` (download again) and `--optional` (do not fail offline). `build-lab-image.mjs` takes `--release v3.24`, `--mirror URL` and `--offline`; downloads are cached in `.cache/lab-image/`. The pages `#/lab/linux`, `#/lab/multinode` and `#/lab/editors` work without any lesson. In the site's Sandbox section the engine has its own page: https://damn.academy/#/sandbox/v86.
+`fetch-v86.mjs` takes `--force` (download again) and `--optional` (do not fail offline). `build-lab-image.mjs` builds only from the package set pinned in `scripts/lab-image.lock.json` (Alpine's signed indexes and every package by SHA-256), so an Alpine update never changes a build by itself. It takes each file from the cache, else from the package store `ghcr.io/damn-academy/lab-apks` (an OCI artifact published by the workflow "lab image packages", `.github/workflows/lab-apks.yml`), else from the Alpine mirror while the mirror still has that build. `npm run lock:lab-image` (`--update-lock`, with `--release v3.24`) moves the lock to the current Alpine index on purpose; run the workflow on that branch before merging it. The script also takes `--mirror URL` and `--offline`; downloads are cached in `.cache/lab-image/`. The pages `#/lab/linux`, `#/lab/multinode` and `#/lab/editors` work without any lesson. In the site's Sandbox section the engine has its own page: https://damn.academy/#/sandbox/v86.
 
 In a lesson, a real machine is a widget section:
 
