@@ -60,6 +60,9 @@ YAML
 kubectl -n argocd patch configmap argocd-cm --type merge -p '{"data":{"timeout.reconciliation":"15s"}}' >/dev/null
 kubectl -n argocd patch deployment argocd-repo-server --type merge -p "{\\"spec\\":{\\"template\\":{\\"spec\\":{\\"hostAliases\\":[{\\"ip\\":\\"$ip\\",\\"hostnames\\":[\\"forge.edu\\"]}]}}}}" >/dev/null
 ${have.code ? 'kubectl -n argocd rollout restart statefulset argocd-application-controller >/dev/null' : ':'}
+# Started again after a reset stopped it (clear()); the ApplicationSet controller is not used.
+kubectl -n argocd scale deployment argocd-redis argocd-repo-server --replicas=1 >/dev/null
+kubectl -n argocd scale statefulset argocd-application-controller --replicas=1 >/dev/null
 kubectl -n argocd rollout status deployment argocd-redis --timeout=5m >/dev/null
 kubectl -n argocd rollout status deployment argocd-repo-server --timeout=5m >/dev/null
 kubectl -n argocd rollout status statefulset argocd-application-controller --timeout=5m >/dev/null`;
@@ -67,12 +70,17 @@ kubectl -n argocd rollout status statefulset argocd-application-controller --tim
     if (r.exit) throw new Error(`Argo CD: ${r.err || r.out}`);
   }
 
-  /** Removes the Applications of the earlier exercise (before the reset removes what they deployed). */
+  /**
+   * Removes the Applications of the earlier exercise (before the reset
+   * removes what they deployed) and stops Argo CD until an exercise asks for
+   * it again (ensure()): a one-node cluster has little memory to spare.
+   */
   async clear(): Promise<void> {
     await this.admin('delete applications.argoproj.io -A --all --wait=false --ignore-not-found');
     // An Application with Argo CD's finalizer would wait for its resources: the reset removes them anyway.
     const left = await this.admin('get applications.argoproj.io -A -o name');
     for (const name of left.stdout.split('\n').filter(Boolean)) await this.admin(`-n argocd patch ${name} --type merge -p {"metadata":{"finalizers":null}}`);
+    await this.admin('-n argocd scale deployment,statefulset --all --replicas=0');
   }
 
   /** Asks Argo CD to look at the repositories now, as a forge's webhook does, and waits until it has. */
