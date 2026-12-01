@@ -1,0 +1,83 @@
+name: lab image packages
+
+# Publishes the Alpine files the lab image is built from (the two signed
+# indexes and every package that web/scripts/lab-image.lock.json pins) to
+# ghcr.io as one OCI artifact, one blob per file, so that a blob's digest is
+# the file's SHA-256 named in the lock. Alpine's mirrors keep only the newest
+# build of a branch; the build (web/scripts/build-lab-image.mjs) reads the
+# store first, so a deploy or a release builds the same image long after the
+# mirror has moved on.
+#
+# Run it on the branch that changes the lock (`npm run lock:lab-image`),
+# before that branch is merged:
+#   gh workflow run lab-apks.yml -R damn-academy/devops-trainer --ref <branch>
+# A tag that is already published is never overwritten: the tag is derived
+# from the lock's content.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: lab-apks
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ORAS_VERSION: 1.3.0
+      ORAS_SHA256: 6cdc692f929100feb08aa8de584d02f7bcc30ec7d88bc2adc2054d782db57c64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: oras
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL -o "$RUNNER_TEMP/oras.tar.gz" "https://github.com/oras-project/oras/releases/download/v$ORAS_VERSION/oras_${ORAS_VERSION}_linux_amd64.tar.gz"
+          echo "$ORAS_SHA256  $RUNNER_TEMP/oras.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/oras.tar.gz" -C "$RUNNER_TEMP/bin" oras
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          echo "${{ secrets.GITHUB_TOKEN }}" | "$RUNNER_TEMP/bin/oras" login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: publish
+        run: |
+          lock=web/scripts/lab-image.lock.json
+          ref=$(node -p "const l = require('./$lock'); l.store + ':' + l.tag")
+          if oras manifest fetch "$ref" >/dev/null 2>&1; then
+            echo "$ref is already published, kept as it is"
+          else
+            # Downloads every locked file (from the store if it has some, else
+            # from the Alpine mirror) and verifies it against the lock and
+            # Alpine's signatures.
+            node web/scripts/build-lab-image.mjs --fetch-only "$RUNNER_TEMP/apks"
+            cd "$RUNNER_TEMP/apks"
+            files=()
+            for f in $(ls | LC_ALL=C sort); do
+              case $f in
+                APKINDEX-*) files+=("$f:application/vnd.alpine.apkindex.v2.tar+gzip") ;;
+                *.apk) files+=("$f:application/vnd.alpine.apk.v2") ;;
+              esac
+            done
+            oras push --artifact-type application/vnd.damn-academy.lab-apks.v1 \
+              --annotation "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+              --annotation "org.opencontainers.image.description=Alpine packages of the damn.academy lab image" \
+              "$ref" "${files[@]}"
+            cd "$GITHUB_WORKSPACE"
+          fi
+          # Whatever was there or was pushed must hold every locked file.
+          oras manifest fetch "$ref" > "$RUNNER_TEMP/manifest.json"
+          node -e '
+            const lock = require(process.argv[1]);
+            const layers = new Set(require(process.argv[2]).layers.map((l) => l.digest));
+            const want = [...Object.values(lock.indexes), ...lock.packages].map((x) => "sha256:" + x.sha256);
+            const missing = want.filter((d) => !layers.has(d));
+            if (missing.length) { console.error("missing from the artifact: " + missing.join(" ")); process.exit(1); }
+            console.log(want.length + " locked files are in the artifact");
+          ' "$GITHUB_WORKSPACE/$lock" "$RUNNER_TEMP/manifest.json"
+          echo "- \`$ref@$(oras resolve "$ref")\`" >> "$GITHUB_STEP_SUMMARY"

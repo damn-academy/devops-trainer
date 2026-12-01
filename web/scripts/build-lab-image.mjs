@@ -3,12 +3,13 @@
 // Docker, chroot or a Linux host: Alpine Linux x86 (32-bit) assembled from the
 // official binary packages.
 //
-//  1. Download APKINDEX.tar.gz of main and community from the official mirror
-//     and verify their RSA signatures against Alpine's public key (pinned by
-//     SHA-256; fetched from the aports repository).
+//  1. Take APKINDEX.tar.gz of main and community pinned by the lock
+//     (scripts/lab-image.lock.json) and verify their RSA signatures against
+//     Alpine's public key (pinned by SHA-256; fetched from the aports repository).
 //  2. Resolve the package lists of the profiles like apk does (dependencies,
-//     shared-library providers, install_if), download every .apk once into a
-//     cache and check it against the checksum the signed index records.
+//     shared-library providers, install_if), check that the result is the
+//     locked set, download every .apk once into a cache and check it against
+//     the lock's SHA-256 and the checksum the signed index records.
 //  3. Unpack the data segments into one tree per profile, with the owners the
 //     packages' own account scripts would create, write apk's database of
 //     installed packages, and add the trainer's small overlay (inittab with an
@@ -24,7 +25,27 @@
 //
 // Everything lands in public/v86/lab/ (git-ignored); downloads are cached in
 // .cache/lab-image/. Usage:
-//   node scripts/build-lab-image.mjs [--release v3.24] [--mirror URL] [--offline]
+//   node scripts/build-lab-image.mjs [--mirror URL] [--offline]
+//   node scripts/build-lab-image.mjs --update-lock [--release v3.24]
+//   node scripts/build-lab-image.mjs --fetch-only DIR
+//
+// Reproducible input. Alpine's mirrors keep only the newest build of each
+// package of a branch, so a build that read the live index got whatever was
+// published that morning (on 2026-12-01 a new linux-virt broke every boot).
+// The build therefore reads only what the lock pins: the two signed indexes
+// and the SHA-256 of every package. Each file is taken from the local cache,
+// else from the package store (the OCI repository the lock names, one blob
+// per file, the blob digest being the file's SHA-256; pulled anonymously, or
+// with LAB_STORE_AUTH=user:token), else from the Alpine mirror while it still
+// has that build. LAB_STORE=none skips the store, LAB_STORE=<registry/repo>
+// reads another one.
+//   --update-lock  resolve against the live index of --release on the mirror,
+//                  download, write a new lock and build with it; a deliberate,
+//                  reviewed change (`npm run lock:lab-image`). Publish its files
+//                  to the store with the workflow "lab image packages"
+//                  (.github/workflows/lab-apks.yml) before the change is merged.
+//   --fetch-only DIR  download and verify every locked file into DIR under its
+//                  store name, build nothing (the workflow pushes DIR).
 //
 // The guest-side work apk would do after unpacking (package scripts and
 // triggers: BusyBox applet links, CA bundle, man index) runs once on the
@@ -37,6 +58,11 @@ import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import {
   Index,
+  LOCK_SCHEMA,
+  lockDiff,
+  makeLock,
+  parseStoreRef,
+  storeFile,
   MODE,
   Tree,
   apkChecksum,
@@ -65,11 +91,21 @@ const arg = (name, def) => {
   const i = argv.indexOf(name);
   return i >= 0 ? argv[i + 1] : def;
 };
-const RELEASE = arg('--release', 'v3.24');
+const LOCK_PATH = join(here, 'lab-image.lock.json');
+const UPDATE = argv.includes('--update-lock');
+const FETCH_ONLY = arg('--fetch-only', null);
+const LOCK = UPDATE ? null : JSON.parse(readFileSync(LOCK_PATH, 'utf8'));
+if (LOCK && LOCK.schema !== LOCK_SCHEMA) throw new Error(`${LOCK_PATH}: unknown schema ${LOCK.schema}`);
+if (LOCK && argv.includes('--release') && arg('--release') !== LOCK.release)
+  throw new Error(`the lock pins ${LOCK.release}; to move to ${arg('--release')}, run with --update-lock`);
+const RELEASE = LOCK?.release ?? arg('--release', 'v3.24');
 const MIRROR = arg('--mirror', 'https://dl-cdn.alpinelinux.org/alpine').replace(/\/$/, '');
 const OFFLINE = argv.includes('--offline');
 const ARCH = 'x86';
+if (LOCK && LOCK.arch !== ARCH) throw new Error(`the lock is for ${LOCK.arch}, the image for ${ARCH}`);
 const REPOS = ['main', 'community'];
+/** Where the locked files are kept (OCI repository), see the header. */
+const STORE_REF = process.env.LAB_STORE ?? LOCK?.store ?? 'ghcr.io/damn-academy/lab-apks';
 const CACHE = join(webRoot, '.cache', 'lab-image', RELEASE);
 const OUT = join(webRoot, 'public', 'v86', 'lab');
 const FILES = join(OUT, 'files');
@@ -168,6 +204,80 @@ async function fetchCached(url, file, check) {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, buf);
   return buf;
+}
+
+// ── the package store (OCI registry, anonymous pull) ──────────────────────
+
+const store_ = STORE_REF === 'none' ? null : parseStoreRef(STORE_REF);
+let storeToken = ''; // a bearer token once the registry asked for one
+let storeWarned = false;
+
+/** A bearer token from the realm a registry names in its 401 answer (OCI distribution / Docker token auth). */
+async function storeAuth(challenge) {
+  const params = Object.fromEntries([...challenge.matchAll(/(\w+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+  if (!/^Bearer /i.test(challenge) || !params.realm) return null;
+  const url = new URL(params.realm);
+  if (params.service) url.searchParams.set('service', params.service);
+  url.searchParams.set('scope', params.scope ?? `repository:${store_.repository}:pull`);
+  const auth = process.env.LAB_STORE_AUTH;
+  const res = await fetch(url, { headers: auth ? { authorization: `Basic ${Buffer.from(auth).toString('base64')}` } : {} }).catch(() => null);
+  if (!res?.ok) return null;
+  const body = await res.json();
+  return body.token ?? body.access_token ?? null;
+}
+
+/** A blob of the store by its SHA-256, or null when the store does not have it (or cannot be read). */
+async function storeBlob(sum) {
+  if (!store_ || OFFLINE) return null;
+  const url = `${store_.base}/v2/${store_.repository}/blobs/sha256:${sum}`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    // The registry redirects to its blob storage; fetch drops the Authorization header on that cross-origin hop.
+    const res = await fetch(url, { headers: storeToken ? { authorization: `Bearer ${storeToken}` } : {} }).catch((e) => ({ ok: false, status: e.message, headers: new Headers() }));
+    if (res.ok) return Buffer.from(await res.arrayBuffer());
+    const challenge = res.status === 401 ? res.headers.get('www-authenticate') : null;
+    // No token yet, or a short-lived one expired: ask the realm once.
+    if (!challenge || attempt) return storeMiss(`HTTP ${res.status}`);
+    storeToken = await storeAuth(challenge);
+    if (!storeToken) return storeMiss('no pull token');
+  }
+  return null;
+}
+
+function storeMiss(why) {
+  if (!storeWarned) console.warn(`lab-image: the package store ${STORE_REF} does not serve the locked files (${why}); trying the Alpine mirror`);
+  storeWarned = true;
+  return null;
+}
+
+/**
+ * A locked file: the cache, else the store, else the mirror; always checked
+ * against the lock's SHA-256 (and `check`, e.g. the signed index's checksum).
+ */
+async function fetchLocked(file, sum, mirrorUrl, check = () => true) {
+  const ok = (b) => sha256(b) === sum && check(b);
+  const path = join(CACHE, file);
+  if (existsSync(path)) {
+    const buf = readFileSync(path);
+    if (ok(buf)) return { buf, from: 'cache' };
+  }
+  if (OFFLINE) throw new Error(`${file} is not cached and --offline is set`);
+  let buf = await storeBlob(sum);
+  let from = 'store';
+  if (buf && !ok(buf)) throw new Error(`${file}: the store's blob sha256:${sum} does not verify`);
+  if (!buf) {
+    const res = await fetch(mirrorUrl);
+    if (res.ok) buf = Buffer.from(await res.arrayBuffer());
+    from = 'mirror';
+    if (!buf || !ok(buf))
+      throw new Error(
+        `${file} (sha256 ${sum}) is neither in the package store ${STORE_REF} nor on the mirror` +
+          (buf ? ' (the mirror has another build)' : ` (${mirrorUrl}: HTTP ${res.status})`) +
+          '. Publish the lock with the workflow "lab image packages", or make the store readable.',
+      );
+  }
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, buf);
+  return { buf, from };
 }
 
 async function pool(items, n, fn) {
@@ -473,18 +583,29 @@ async function main() {
   }
 
   const index = new Index();
+  const indexes = {};
+  const sources = { cache: 0, store: 0, mirror: 0 };
   for (const r of REPOS) {
     const url = `${MIRROR}/${RELEASE}/${r}/${ARCH}/APKINDEX.tar.gz`;
-    // The index changes on the mirror; a cached copy is reused only offline or when it still verifies.
     const path = join(CACHE, r, 'APKINDEX.tar.gz');
     let buf;
-    if (!OFFLINE) {
+    if (LOCK) {
+      // The locked index: the same bytes every time, whatever the mirror publishes now.
+      const pin = LOCK.indexes[r];
+      if (!pin) throw new Error(`the lock has no ${r} index`);
+      const got = await fetchLocked(`${r}/APKINDEX.tar.gz`, pin.sha256, url);
+      buf = got.buf;
+      sources[got.from]++;
+    } else {
+      // --update-lock: the live index of the branch.
+      if (OFFLINE) throw new Error('--update-lock needs the network');
       const res = await fetch(url);
       if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
       buf = Buffer.from(await res.arrayBuffer());
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, buf);
-    } else buf = readFileSync(path);
+    }
+    indexes[r] = { sha256: sha256(buf), size: buf.length };
     const { key, members } = verifyIndexSignature(buf, keys);
     const tar = parseTar(members[1].data);
     const records = parseApkIndex(tar.find((e) => e.name === 'APKINDEX').data.toString());
@@ -511,18 +632,63 @@ async function main() {
   for (const [name, list] of Object.entries(closures)) if (PROFILES[name].repo !== false) for (const p of list) inRepo.set(p.name, p);
   for (const p of extra) inRepo.set(p.name, p);
 
+  if (LOCK) {
+    // The profiles must resolve to exactly the locked set: a changed package list needs a new lock.
+    const diff = lockDiff(LOCK, [...all.values()]);
+    if (!diff.ok)
+      throw new Error(
+        `the profiles no longer resolve to the locked packages (${[
+          diff.missing.length && `not locked: ${diff.missing.join(', ')}`,
+          diff.extra.length && `locked but unused: ${diff.extra.join(', ')}`,
+          diff.changed.length && `other versions: ${diff.changed.join(', ')}`,
+        ].filter(Boolean).join('; ')}); run \`npm run lock:lab-image\` and publish the new lock`,
+      );
+  }
+  const pinned = new Map((LOCK?.packages ?? []).map((x) => [x.name, x]));
+
   const apkBytes = new Map();
   const units = new Map();
   let fetched = 0;
+  const q1ok = (p) => (b) => apkChecksum(gzipMembers(b)[1].raw) === p.checksum;
   await pool([...all.values()], 8, async (p) => {
     const url = `${MIRROR}/${RELEASE}/${p.repo}/${ARCH}/${apkFile(p)}`;
-    const buf = await fetchCached(url, `apk/${apkFile(p)}`, (b) => apkChecksum(gzipMembers(b)[1].raw) === p.checksum);
+    let buf;
+    if (LOCK) {
+      const got = await fetchLocked(`apk/${apkFile(p)}`, pinned.get(p.name).sha256, url, q1ok(p));
+      buf = got.buf;
+      sources[got.from]++;
+    } else buf = await fetchCached(url, `apk/${apkFile(p)}`, q1ok(p));
     apkBytes.set(p.name, buf);
     fetched += buf.length;
     downloaded.push({ file: `apk/${apkFile(p)}`, url, sha256: sha256(buf), size: buf.length, license: p.license, origin: p.origin, checksum: p.checksum });
   });
   for (const p of all.values()) units.set(p.name, unpack(p, apkBytes.get(p.name)));
-  console.log(`lab-image: ${all.size} packages verified (${(fetched / 1048576).toFixed(0)} MiB)`);
+  console.log(`lab-image: ${all.size} packages verified (${(fetched / 1048576).toFixed(0)} MiB)${LOCK ? `; from the cache ${sources.cache}, the store ${sources.store}, the mirror ${sources.mirror}` : ''}`);
+
+  let lockMeta = LOCK && { tag: LOCK.tag, store: LOCK.store, lockedAt: LOCK.lockedAt };
+  if (!LOCK) {
+    const lock = makeLock({
+      release: RELEASE,
+      arch: ARCH,
+      store: STORE_REF === 'none' ? 'ghcr.io/damn-academy/lab-apks' : STORE_REF,
+      indexes,
+      packages: [...all.values()].map((p) => ({ name: p.name, version: p.version, repo: p.repo, sha256: sha256(apkBytes.get(p.name)), size: apkBytes.get(p.name).length })),
+      lockedAt: new Date().toISOString(),
+    });
+    writeFileSync(LOCK_PATH, JSON.stringify(lock, null, 2) + '\n');
+    lockMeta = { tag: lock.tag, store: lock.store, lockedAt: lock.lockedAt };
+    console.log(`lab-image: wrote ${LOCK_PATH} (${lock.packages.length} packages, tag ${lock.tag}); publish it with the workflow "lab image packages" before merging`);
+  }
+
+  if (FETCH_ONLY) {
+    // The store's content: every locked file under its store name, for `oras push`.
+    if (!LOCK) throw new Error('--fetch-only works from the lock; commit the new lock first');
+    mkdirSync(FETCH_ONLY, { recursive: true });
+    for (const r of REPOS) writeFileSync(join(FETCH_ONLY, storeFile({ index: r })), readFileSync(join(CACHE, r, 'APKINDEX.tar.gz')));
+    for (const p of LOCK.packages) writeFileSync(join(FETCH_ONLY, storeFile(p)), apkBytes.get(p.name));
+    console.log(`lab-image: ${LOCK.packages.length + REPOS.length} locked files verified into ${FETCH_ONLY} for ${LOCK.store}:${LOCK.tag}`);
+    return;
+  }
 
   const outputs = {};
   const writeOut = (name, buf, extra = {}) => {
@@ -572,7 +738,7 @@ async function main() {
 
   const manifest = {
     schema: 'dt.v86-lab-image/v1',
-    distro: { name: 'Alpine Linux', release: RELEASE, arch: ARCH, mirror: MIRROR },
+    distro: { name: 'Alpine Linux', release: RELEASE, arch: ARCH, mirror: MIRROR, lock: lockMeta },
     kernel: { file: 'vmlinuz-virt', version: kernel.p.version, package: 'linux-virt' },
     initrd: { file: 'initramfs-lab' },
     filesBase: 'files/',

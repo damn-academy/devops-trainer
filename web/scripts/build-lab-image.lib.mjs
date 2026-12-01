@@ -9,6 +9,8 @@
 //                apkChecksum (the Q1 SHA-1 an index records for each package)
 //   output     → Tree (paths with owner, mode and content), toFsJson (v86 9p
 //                index, version 3), cpioNewc (initramfs)
+//   lock       → makeLock, lockDiff (the pinned package set,
+//                scripts/lab-image.lock.json), storeFile, parseStoreRef
 
 import { createHash, createVerify } from 'node:crypto';
 import zlib from 'node:zlib';
@@ -583,3 +585,54 @@ export function installedRecord(p, entries) {
 }
 
 export const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
+
+// ── the pinned package set ────────────────────────────────────────────────
+
+export const LOCK_SCHEMA = 'dt.lab-image-lock/v1';
+
+/**
+ * The lock of the lab image: Alpine's signed indexes and every package the
+ * profiles resolve to, each pinned by SHA-256. Alpine mirrors keep only the
+ * newest build of a branch, so the files themselves are kept in an OCI
+ * repository (`store`) as one blob per file: a blob's digest is the file's
+ * SHA-256, so the lock alone names every byte the build needs. `tag` is the
+ * artifact that keeps those blobs; it is derived from the content, so a
+ * different package set never reuses a tag.
+ *   indexes:  { repo: { sha256, size } }
+ *   packages: [{ name, version, repo, sha256, size }]
+ */
+export function makeLock({ release, arch, store, indexes, packages, lockedAt }) {
+  const pkgs = [...packages]
+    .map(({ name, version, repo, sha256, size }) => ({ name, version, repo, sha256, size }))
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const idx = Object.fromEntries(Object.keys(indexes).sort().map((r) => [r, { sha256: indexes[r].sha256, size: indexes[r].size }]));
+  const digest = createHash('sha256').update(JSON.stringify({ release, arch, indexes: idx, packages: pkgs })).digest('hex');
+  return { schema: LOCK_SCHEMA, release, arch, store, tag: `${release}-${arch}-${digest.slice(0, 12)}`, lockedAt, indexes: idx, packages: pkgs };
+}
+
+/** How a resolved package set differs from the lock: names missing from it, names it has extra, versions that differ. */
+export function lockDiff(lock, resolved) {
+  const locked = new Map(lock.packages.map((p) => [p.name, p]));
+  const want = new Map(resolved.map((p) => [p.name, p]));
+  const missing = [...want.keys()].filter((n) => !locked.has(n)).sort();
+  const extra = [...locked.keys()].filter((n) => !want.has(n)).sort();
+  const changed = [...want.values()]
+    .filter((p) => locked.has(p.name) && (locked.get(p.name).version !== p.version || locked.get(p.name).repo !== p.repo))
+    .map((p) => `${p.name} ${locked.get(p.name).version} → ${p.version}`)
+    .sort();
+  return { missing, extra, changed, ok: !missing.length && !extra.length && !changed.length };
+}
+
+/** File name of a locked file in the store (flat: the OCI title of its blob). */
+export const storeFile = (entry) => (entry.repo && entry.name ? `${entry.name}-${entry.version}.apk` : `APKINDEX-${entry.index}.tar.gz`);
+
+/**
+ * `ghcr.io/damn-academy/lab-apks` → the registry's base URL and the
+ * repository path. A plain-HTTP registry (a local one for tests) is written
+ * with its scheme: `http://10.0.0.5:5000/lab-apks`.
+ */
+export function parseStoreRef(ref) {
+  const m = /^(https?:\/\/)?([a-z0-9.-]+(?::\d+)?)\/([a-z0-9._/-]+)$/.exec(ref ?? '');
+  if (!m) throw new Error(`bad package store reference ${ref}`);
+  return { base: `${m[1] ?? 'https://'}${m[2]}`, repository: m[3] };
+}

@@ -1,0 +1,2533 @@
+{
+  "schema": "dt.lab-image-lock/v1",
+  "release": "v3.24",
+  "arch": "x86",
+  "store": "ghcr.io/damn-academy/lab-apks",
+  "tag": "v3.24-x86-e0bc4fc9e461",
+  "lockedAt": "2026-12-01T10:59:00.826Z",
+  "indexes": {
+    "community": {
+      "sha256": "d9d7385bd8569258b58d48d1f6edd7a1f65bbb4af379c7d11b884c2ea1296b00",
+      "size": 2311415
+    },
+    "main": {
+      "sha256": "bf38b56c716cad82ae045c14258c64f47f0e1dbb02a6ef3e1d8f06a73677740b",
+      "size": 526442
+    }
+  },
+  "packages": [
+    {
+      "name": "acl-libs",
+      "version": "2.3.2-r1",
+      "repo": "main",
+      "sha256": "9dd329380b583bbabe5f685bf7d2623a0886aa45236ff9d88ba9046fecd2a065",
+      "size": 15332
+    },
+    {
+      "name": "agetty",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "01629ce57100a4b9c42d7b7f427af06e196ad482182935fc4089066617432514",
+      "size": 26068
+    },
+    {
+      "name": "agetty-openrc",
+      "version": "0.63.2-r0",
+      "repo": "main",
+      "sha256": "fd079f34a051bf8cd3d211d4bb567dcb13e5a0a654047d8a1a3e7e877f9893e7",
+      "size": 2502
+    },
+    {
+      "name": "alpine-base",
+      "version": "3.24.4-r0",
+      "repo": "main",
+      "sha256": "30f483d1336639d54fc5f16b165586c4469c9556c63ecbe2758b286ddc1e5b7d",
+      "size": 1321
+    },
+    {
+      "name": "alpine-baselayout",
+      "version": "3.7.2-r1",
+      "repo": "main",
+      "sha256": "52bd91d095b23e08ee6c5b624f17882770b3d1b96ced2a68ff01a772dc87eeb6",
+      "size": 8277
+    },
+    {
+      "name": "alpine-baselayout-data",
+      "version": "3.7.2-r1",
+      "repo": "main",
+      "sha256": "f7a4461f1aba0196a9997678cb7a0a71461b81e15fe76ea0c2ad5c868255d1fc",
+      "size": 10794
+    },
+    {
+      "name": "alpine-baselayout-doc",
+      "version": "3.7.2-r1",
+      "repo": "main",
+      "sha256": "1e08dafd6979979d57ae561c520411547141ecc2fd9528fa65fcc256805b81b2",
+      "size": 4439
+    },
+    {
+      "name": "alpine-conf",
+      "version": "3.22.0-r0",
+      "repo": "main",
+      "sha256": "304a672609b9004c974fa36373276254742b59a68038e638629d92b1fe5c1778",
+      "size": 66332
+    },
+    {
+      "name": "alpine-conf-doc",
+      "version": "3.22.0-r0",
+      "repo": "main",
+      "sha256": "7e45f00a4298fac9fe56e2011234888866763cb95eba430b7764040c94af09b5",
+      "size": 33293
+    },
+    {
+      "name": "alpine-keys",
+      "version": "2.6-r0",
+      "repo": "main",
+      "sha256": "1cac6815dcea1460880f4aec4541550ef2e2bc80cea19632f045db70f2bf7be1",
+      "size": 12751
+    },
+    {
+      "name": "alpine-release",
+      "version": "3.24.4-r0",
+      "repo": "main",
+      "sha256": "26c336c74e3652d9a6aabfc9de57bf244bdea60ac01748cfd91d44b33be03881",
+      "size": 2092
+    },
+    {
+      "name": "apk-tools",
+      "version": "3.0.11-r0",
+      "repo": "main",
+      "sha256": "6ba84fd39605796c539e45c85ea567d6944b3c940b1e7cbf4694ea63cde8c477",
+      "size": 58291
+    },
+    {
+      "name": "apk-tools-bash-completion",
+      "version": "3.0.11-r0",
+      "repo": "main",
+      "sha256": "d8f4c82c70a538b594c30a021eea64c70395959ed3fdc65bf54c9f4c0e2a525b",
+      "size": 3444
+    },
+    {
+      "name": "apk-tools-doc",
+      "version": "3.0.11-r0",
+      "repo": "main",
+      "sha256": "0b8a41801558206a58388f6a17963c6d3da7d216b7ead7435bf929bd2a6b0406",
+      "size": 47772
+    },
+    {
+      "name": "bash",
+      "version": "5.3.9-r1",
+      "repo": "main",
+      "sha256": "f5f0956b8464729577b1021bb6301f23d9e7b010bf11aac3678409827484ee52",
+      "size": 494213
+    },
+    {
+      "name": "bash-completion",
+      "version": "2.17.0-r1",
+      "repo": "main",
+      "sha256": "b0916cb3193ff57c387baf4e552382cd290754bfab04669971ad8948c24a9322",
+      "size": 293649
+    },
+    {
+      "name": "bash-completion-doc",
+      "version": "2.17.0-r1",
+      "repo": "main",
+      "sha256": "f02bda846302d09b6714cbd5faa74ee72a849a042985e28a289a636e7746f5c8",
+      "size": 123034
+    },
+    {
+      "name": "bash-doc",
+      "version": "5.3.9-r1",
+      "repo": "main",
+      "sha256": "8bfd0a1ab2ef71c63de304c2628a9bb3e7cb3ec486d0cdd04ac9c6f7be69768a",
+      "size": 812647
+    },
+    {
+      "name": "bind-libs",
+      "version": "9.20.30-r0",
+      "repo": "main",
+      "sha256": "40763ee0f8da19aeb10e1036f87f2b97e210bd509270730ed4d06f7976cda0f5",
+      "size": 1292696
+    },
+    {
+      "name": "bind-tools",
+      "version": "9.20.30-r0",
+      "repo": "main",
+      "sha256": "e534cabdc6a698161bcc7345496eff3c48399f12e85bd991ef25ae3246882b2b",
+      "size": 232802
+    },
+    {
+      "name": "blkid",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "518ba0023c4e6f14aa56eb0622e5307f188368f99a33291fb42afa5bf0f012cb",
+      "size": 21315
+    },
+    {
+      "name": "bridge",
+      "version": "1.5-r5",
+      "repo": "main",
+      "sha256": "f64118ee92421bda5e9832b75811c226c0ebea07fb6f518f5548ae52ae540e37",
+      "size": 2866
+    },
+    {
+      "name": "bridge-utils",
+      "version": "1.7.1-r2",
+      "repo": "main",
+      "sha256": "8b19527ce6a3ec06f8a22214b3cd93bdd1e1c00b20ddd97c84a530bd854c7616",
+      "size": 13452
+    },
+    {
+      "name": "bridge-utils-doc",
+      "version": "1.7.1-r2",
+      "repo": "main",
+      "sha256": "2a5b57fbdbe59d4ef6f27ef54c180416545370d178573399de9d37f7a09c3f5b",
+      "size": 4593
+    },
+    {
+      "name": "brotli-libs",
+      "version": "1.2.1-r0",
+      "repo": "main",
+      "sha256": "10817bac91a6be6d82321ca64275fa32e9420c0611d6fd765700b3152b8cdcd1",
+      "size": 409470
+    },
+    {
+      "name": "busybox",
+      "version": "1.37.0-r32",
+      "repo": "main",
+      "sha256": "143688b876d604b89c289e852c28e4151a055c99dbfe0edde23f4102d36588b9",
+      "size": 506990
+    },
+    {
+      "name": "busybox-binsh",
+      "version": "1.37.0-r32",
+      "repo": "main",
+      "sha256": "2a1a6d1a3ac43c63ba2e5d602d5395e61291833b692cbcf20b4babf06553d09d",
+      "size": 1564
+    },
+    {
+      "name": "busybox-doc",
+      "version": "1.37.0-r32",
+      "repo": "main",
+      "sha256": "f3888c31d51ae69e528548fbb42b52085811538a637becd25f4cb5aabd749d99",
+      "size": 46554
+    },
+    {
+      "name": "busybox-mdev-openrc",
+      "version": "1.37.0-r32",
+      "repo": "main",
+      "sha256": "78cb87c770d88d073a4578fce67a47d2067e316532629fceb0cb914643e4f383",
+      "size": 2035
+    },
+    {
+      "name": "busybox-openrc",
+      "version": "1.37.0-r32",
+      "repo": "main",
+      "sha256": "fea4860e4f6f997997c746791de09fd0648958d9537454ac0512eec84f4d7302",
+      "size": 3756
+    },
+    {
+      "name": "busybox-static",
+      "version": "1.37.0-r32",
+      "repo": "main",
+      "sha256": "12b2128e34254bea926520283663bccd39e66854ea4e0ff49d55173bc569d2a1",
+      "size": 641555
+    },
+    {
+      "name": "busybox-suid",
+      "version": "1.37.0-r32",
+      "repo": "main",
+      "sha256": "f891ced448ad35e4079a5db82e509845dfac6424435f7a33ae259c1ac666baa8",
+      "size": 4187
+    },
+    {
+      "name": "c-ares",
+      "version": "1.34.9-r0",
+      "repo": "main",
+      "sha256": "50e6cdf8a90dcfe63104e4cd1b74edff6497cb6396d7d77406a519c1eda476e0",
+      "size": 120948
+    },
+    {
+      "name": "c-ares-doc",
+      "version": "1.34.9-r0",
+      "repo": "main",
+      "sha256": "798500360a3791e4c4ec4d69c854196eaca78e7d57935c500a7ecaafd100015f",
+      "size": 97653
+    },
+    {
+      "name": "ca-certificates",
+      "version": "20261020-r0",
+      "repo": "main",
+      "sha256": "5181dfc81f10a677edf5e8c4c956e6b7149a3d17cb2e2537b6005114e2ed25cd",
+      "size": 129812
+    },
+    {
+      "name": "ca-certificates-bundle",
+      "version": "20261020-r0",
+      "repo": "main",
+      "sha256": "af840a7d1841ad86d3722f22b8b9124d5f643c76bfd431bfe9aad68ce34df1f4",
+      "size": 107118
+    },
+    {
+      "name": "ca-certificates-doc",
+      "version": "20261020-r0",
+      "repo": "main",
+      "sha256": "a5e7fa9a33cf82e65748f03cc1aa7bfad3f34e825adc1d47e88c110f13c81861",
+      "size": 2822
+    },
+    {
+      "name": "cfdisk",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "a2eb769a416edd726fd34dac1b08b1edb0d3c7c43b1d839bee6889b690dd660a",
+      "size": 33621
+    },
+    {
+      "name": "coreutils",
+      "version": "9.11-r0",
+      "repo": "main",
+      "sha256": "b8043313c5649665e2b09676fc0c3804010bde5bfcd59e30bd94f32d55f0bc2b",
+      "size": 555833
+    },
+    {
+      "name": "coreutils-doc",
+      "version": "9.11-r0",
+      "repo": "main",
+      "sha256": "a9dd6c7384cf9b082038a05ed08ec1422706fed9e5064c9676fbb59bf24a3254",
+      "size": 421824
+    },
+    {
+      "name": "coreutils-env",
+      "version": "9.11-r0",
+      "repo": "main",
+      "sha256": "c3b899dea89a67fb86a9d81fbf5b3427832b118a5b43761639459448ebe63aa7",
+      "size": 17660
+    },
+    {
+      "name": "coreutils-fmt",
+      "version": "9.11-r0",
+      "repo": "main",
+      "sha256": "672ae780a6acf8eecd00eaf9d8de318e806f2b92432264ed5a8b3d700feaea7e",
+      "size": 15573
+    },
+    {
+      "name": "coreutils-sha512sum",
+      "version": "9.11-r0",
+      "repo": "main",
+      "sha256": "70424777d41b8b652a3432ebdeca42c8f0decded674fe31f93e5f1391a1ad566",
+      "size": 15827
+    },
+    {
+      "name": "cryptsetup-libs",
+      "version": "2.8.6-r0",
+      "repo": "main",
+      "sha256": "0bdd56b0c0122cdab4d252344b74023de92d7d710d8c708345c6383c16eaa367",
+      "size": 236753
+    },
+    {
+      "name": "curl",
+      "version": "8.23.0-r0",
+      "repo": "main",
+      "sha256": "e3c4dafb7317bcc5f0ab7598f24dcfee6ce0b36be73c4cc62bff0b017cff6135",
+      "size": 185495
+    },
+    {
+      "name": "curl-doc",
+      "version": "8.23.0-r0",
+      "repo": "main",
+      "sha256": "f0812fe09e70ba1bfd19e4e63fe45fd130e8501b2e889695c1cc58c680dfc3d6",
+      "size": 772987
+    },
+    {
+      "name": "dbus-libs",
+      "version": "1.16.2-r2",
+      "repo": "main",
+      "sha256": "8abe1a4e32197166131854982da876300a404f6e0059203ac71488c6f26de394",
+      "size": 134220
+    },
+    {
+      "name": "device-mapper-event-libs",
+      "version": "2.03.35-r3",
+      "repo": "main",
+      "sha256": "88f59671cdafb1fbaab7fe8cf3ad86aee02237c3135060f6e9575330133dc8e3",
+      "size": 11791
+    },
+    {
+      "name": "device-mapper-libs",
+      "version": "2.03.35-r3",
+      "repo": "main",
+      "sha256": "d53be78833c5a6c52a4f54ec69940442f47e521d34bdee22f506b7ca4c0636b4",
+      "size": 136364
+    },
+    {
+      "name": "diffutils",
+      "version": "3.12-r0",
+      "repo": "main",
+      "sha256": "4ed646d8052aeaf9ec7606ffda31c2dfbcd049948cc4c605ad9716503bc9721e",
+      "size": 137463
+    },
+    {
+      "name": "diffutils-doc",
+      "version": "3.12-r0",
+      "repo": "main",
+      "sha256": "12b106a13ed60f0331f3513c77d7ff5a860ecdbde2e0288be7912d05ab595358",
+      "size": 72349
+    },
+    {
+      "name": "dmesg",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "52ca41b5823df8feeb16c6b43cbd98494fe49c7e3bc85b62c91358ea3a3f10e5",
+      "size": 25631
+    },
+    {
+      "name": "dnsmasq",
+      "version": "2.92_p2-r0",
+      "repo": "main",
+      "sha256": "41b609cb67b518a4560b64fb656da18dae9fc080aa771f89014513f1265d08ef",
+      "size": 241298
+    },
+    {
+      "name": "dnsmasq-common",
+      "version": "2.92_p2-r0",
+      "repo": "main",
+      "sha256": "be95a093d4261253190d5bef066a88f2c033053b032875710ce60764cda6c119",
+      "size": 12244
+    },
+    {
+      "name": "dnsmasq-doc",
+      "version": "2.92_p2-r0",
+      "repo": "main",
+      "sha256": "1c8ab4da41e5c84f786fd1671aee8808ca36743d7d971208f470f69709aeaa1f",
+      "size": 49247
+    },
+    {
+      "name": "dnsmasq-openrc",
+      "version": "2.92_p2-r0",
+      "repo": "main",
+      "sha256": "bbb0f558f9b28edd20ed09ba45b08c069cf6bc1a9c31c77e900108ac8522e272",
+      "size": 3769
+    },
+    {
+      "name": "docs",
+      "version": "0.2-r6",
+      "repo": "main",
+      "sha256": "a2bbf5ca9f789c94552d3c468cedd86964ddf6f128d22ac539f60431a5198adf",
+      "size": 1285
+    },
+    {
+      "name": "dosfstools",
+      "version": "4.2-r2",
+      "repo": "main",
+      "sha256": "33bb2a9f3e4ffceffc8f83fd1ca8bc7f848c15a4a5469a65738ce309ec54dc6a",
+      "size": 75423
+    },
+    {
+      "name": "dosfstools-doc",
+      "version": "4.2-r2",
+      "repo": "main",
+      "sha256": "5d1467895888808452e1cef7c2aa160447edb9e68f9e1250eb1c63b66d5115d0",
+      "size": 86233
+    },
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4-r0",
+      "repo": "main",
+      "sha256": "9d127f09c179e9d9923850de425ff6940bb0d039df0d983db6be908e95c0b5b7",
+      "size": 197388
+    },
+    {
+      "name": "e2fsprogs-doc",
+      "version": "1.47.4-r0",
+      "repo": "main",
+      "sha256": "41215fcc5e8766ef11dd92be4fca16b2988e9922233e8a9875014e2c7ae2c24d",
+      "size": 87824
+    },
+    {
+      "name": "e2fsprogs-extra",
+      "version": "1.47.4-r0",
+      "repo": "main",
+      "sha256": "0847d42ef710d8a4013c855c03fd6133cfef5e038b963b0e7f396918bf4c4e98",
+      "size": 230079
+    },
+    {
+      "name": "e2fsprogs-libs",
+      "version": "1.47.4-r0",
+      "repo": "main",
+      "sha256": "5101ebc0df7c6a5e53ba40b250d5184906b1e51b3817dd8ab625b6c935875319",
+      "size": 230248
+    },
+    {
+      "name": "emacs",
+      "version": "30.2-r3",
+      "repo": "community",
+      "sha256": "50c4af35dde257d40c4d05b43f8a65e43005e4530ae13eef24effa44a1a7c620",
+      "size": 6519819
+    },
+    {
+      "name": "emacs-doc",
+      "version": "30.2-r3",
+      "repo": "community",
+      "sha256": "11af9fe884ae9743eb278166ec9db96ac17fab5efb9cd6d47918249721d02ba4",
+      "size": 5828671
+    },
+    {
+      "name": "emacs-nox",
+      "version": "30.2-r3",
+      "repo": "community",
+      "sha256": "16aa2d4b23d4146bb3dc8f7cc6ae47b1235ddd3faebf55fea594d552bb3ffe39",
+      "size": 44659841
+    },
+    {
+      "name": "ethtool",
+      "version": "7.0-r0",
+      "repo": "main",
+      "sha256": "13b8c7a0593aa80390131c23c299422aa368aba925af3c6a56dc62d4b8c56f4c",
+      "size": 254062
+    },
+    {
+      "name": "ethtool-bash-completion",
+      "version": "7.0-r0",
+      "repo": "main",
+      "sha256": "f7892d5cd390eeb1f2eefe39310405b8bb61d8174074c4a39b1fa9738bc59042",
+      "size": 7459
+    },
+    {
+      "name": "ethtool-doc",
+      "version": "7.0-r0",
+      "repo": "main",
+      "sha256": "4dfe19ad466f6e71a78ef276377b24930774a83883258039fd21ea26c8c86145",
+      "size": 19329
+    },
+    {
+      "name": "file",
+      "version": "5.47-r2",
+      "repo": "main",
+      "sha256": "7bb5c6bc5b1be0a9d677314f70f8576c38fd00c67cce29d68dc19702538d7c2c",
+      "size": 9792
+    },
+    {
+      "name": "file-doc",
+      "version": "5.47-r2",
+      "repo": "main",
+      "sha256": "e33e5a849af4782a452cc4c716c1cd6d1f3b70466903a0cac419fd33e5b2196a",
+      "size": 23596
+    },
+    {
+      "name": "findmnt",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "10961f19b5488dcbeac434bbd20b1b0e1f7c5b8af38b8d490ba8c386246313e8",
+      "size": 26252
+    },
+    {
+      "name": "findutils",
+      "version": "4.10.0-r1",
+      "repo": "main",
+      "sha256": "8a3227f462cdcac121850e252122fe43c7e0e5523846242d9af732afd3f0fb81",
+      "size": 138665
+    },
+    {
+      "name": "findutils-doc",
+      "version": "4.10.0-r1",
+      "repo": "main",
+      "sha256": "59a31666b9eb6b79b0e95a1804bd8fd6abccc9f62208267cb94bd9915dc4a4ab",
+      "size": 162723
+    },
+    {
+      "name": "flock",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "775409360650327ecbfad5fdd0db1ed3674e59a18d1fdfe1afd84acbc97c5623",
+      "size": 9999
+    },
+    {
+      "name": "fstrim",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "e16e80f6f79cd457ec054dec081f3e5f767cb930d82fe805cc4a33969bc58180",
+      "size": 15068
+    },
+    {
+      "name": "fstrm",
+      "version": "0.6.1-r4",
+      "repo": "main",
+      "sha256": "f841353bda11079377d934ca10142aa51b56d14b242d6e28a2ad74d6b8ae9d16",
+      "size": 17977
+    },
+    {
+      "name": "fstrm-doc",
+      "version": "0.6.1-r4",
+      "repo": "main",
+      "sha256": "ee1b6d3659f99f130d58f1500ffda78f4e47087196852d811ccd091172dd67b1",
+      "size": 5071
+    },
+    {
+      "name": "gawk",
+      "version": "5.3.2-r2",
+      "repo": "main",
+      "sha256": "2249f79104c3ac21d064a42b1ef44b0d4221f719bb82c359f282560af7d481ee",
+      "size": 287135
+    },
+    {
+      "name": "gawk-doc",
+      "version": "5.3.2-r2",
+      "repo": "main",
+      "sha256": "97b484483cbbb4ed89ab13b07c9c3eb05c2d930c3c90698c88fa6eac583767ee",
+      "size": 778465
+    },
+    {
+      "name": "git",
+      "version": "2.54.1-r0",
+      "repo": "main",
+      "sha256": "3099a952b8b1af5b141a445080e44425d0a348ffe5401e3f2522e40c1f2a1884",
+      "size": 3568639
+    },
+    {
+      "name": "git-bash-completion",
+      "version": "2.54.1-r0",
+      "repo": "main",
+      "sha256": "03a3a1b997540a8958c9bf105f300eaf3653b2ffff22747d4c0ec054041cea58",
+      "size": 27377
+    },
+    {
+      "name": "git-daemon",
+      "version": "2.54.1-r0",
+      "repo": "main",
+      "sha256": "828fd858bdafed82c06f977b9c109bb7ede6d88c07dc7d3c1b9b94d7018a4cf7",
+      "size": 683461
+    },
+    {
+      "name": "git-daemon-openrc",
+      "version": "2.54.1-r0",
+      "repo": "main",
+      "sha256": "445075064c6d287ccec36f0ed6b16e0fdaf14ce56f7e5d623fc334c81aaa5527",
+      "size": 2289
+    },
+    {
+      "name": "git-doc",
+      "version": "2.54.1-r0",
+      "repo": "main",
+      "sha256": "a2ba55e18623e069c5aedf53fc42549f9b1cc9d4b3946ae8592bf4f114ec2f5d",
+      "size": 1275530
+    },
+    {
+      "name": "git-init-template",
+      "version": "2.54.1-r0",
+      "repo": "main",
+      "sha256": "f87afab92aeff6da066eeebb3897c6b25367d96d35c3d813725715039ece3253",
+      "size": 10825
+    },
+    {
+      "name": "gmp",
+      "version": "6.3.0-r4",
+      "repo": "main",
+      "sha256": "dd648f11e9063e1ada8c6d779cc394efa7f920311c9aa538d42ee5dca681de5d",
+      "size": 200301
+    },
+    {
+      "name": "gmp-doc",
+      "version": "6.3.0-r4",
+      "repo": "main",
+      "sha256": "c18e981f450c1825d3f64b6f625d2951880d62224871ce1e5c0672d7fa6c2616",
+      "size": 138185
+    },
+    {
+      "name": "gnutls",
+      "version": "3.8.14-r0",
+      "repo": "main",
+      "sha256": "18cc0b6f8f825d3beb3ccfe6c29e06943ee6bde815bd8a1c0700ba1b4d47ee87",
+      "size": 907462
+    },
+    {
+      "name": "gnutls-doc",
+      "version": "3.8.14-r0",
+      "repo": "main",
+      "sha256": "03d2902384a4dc0280d36f1ae86cd045afc74e7ec2bcee4b0b2015411252afbf",
+      "size": 1923626
+    },
+    {
+      "name": "gptfdisk",
+      "version": "1.0.10-r1",
+      "repo": "main",
+      "sha256": "a3bd22f2a7b57a0bee6c1c3f7cc8d8b36c1955649c647545b13a1256519aa7d3",
+      "size": 296415
+    },
+    {
+      "name": "gptfdisk-doc",
+      "version": "1.0.10-r1",
+      "repo": "main",
+      "sha256": "28596cab15bf651be621b847e57c57118f5eedfe96eac66feb0eab074422ea2f",
+      "size": 34473
+    },
+    {
+      "name": "grep",
+      "version": "3.12-r0",
+      "repo": "main",
+      "sha256": "f807583381e3b3f6f3647ce59fbd78c4b61a11b06ce3d8b343ee3e556359b294",
+      "size": 89980
+    },
+    {
+      "name": "grep-doc",
+      "version": "3.12-r0",
+      "repo": "main",
+      "sha256": "7f8595193469f374a441f33ff6596c0e4155a62fddb8245878d383b05bacafed",
+      "size": 48880
+    },
+    {
+      "name": "grub",
+      "version": "2.14-r0",
+      "repo": "main",
+      "sha256": "6372cc79d2d3f14f4c2ed51eb03e65173a94e35142212e4074a224dff4c0a004",
+      "size": 7079341
+    },
+    {
+      "name": "grub-bash-completion",
+      "version": "2.14-r0",
+      "repo": "main",
+      "sha256": "f3286a4ae5dfeec1be6083198a4acb4b9c5fdb079c2c5c3f675fdd8e4d30e68f",
+      "size": 5169
+    },
+    {
+      "name": "grub-bios",
+      "version": "2.14-r0",
+      "repo": "main",
+      "sha256": "d31d49952a6361e8a7fe9216a336943e6e5244e929eb1e288da52009c647c5dc",
+      "size": 1387718
+    },
+    {
+      "name": "grub-doc",
+      "version": "2.14-r0",
+      "repo": "main",
+      "sha256": "a187b276066c59832e085d798d4a610a2943fdcb0bec4657db44796cae974224",
+      "size": 226907
+    },
+    {
+      "name": "gzip",
+      "version": "1.15-r0",
+      "repo": "main",
+      "sha256": "1d91a948ae9de41344dd94dc7cefcb5591bb0f3621fd33fa23137ef33788b25c",
+      "size": 64157
+    },
+    {
+      "name": "gzip-doc",
+      "version": "1.15-r0",
+      "repo": "main",
+      "sha256": "c4f6c2ca9dabb01fc469d415b323c6ae8d016ba3eb2d54dd26977a31121fb13f",
+      "size": 31619
+    },
+    {
+      "name": "hexdump",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "7f5649f42fa6381df21c4043e3d902f5c2bb791a7e7517a6f79c7f699d07da75",
+      "size": 18888
+    },
+    {
+      "name": "ifupdown-ng",
+      "version": "0.13.0-r0",
+      "repo": "main",
+      "sha256": "b61e5bd63992c08bb80e42cb5f7965004cb051191583f47ebf47bc4e8ddd386a",
+      "size": 68145
+    },
+    {
+      "name": "ifupdown-ng-doc",
+      "version": "0.13.0-r0",
+      "repo": "main",
+      "sha256": "903e6c3a64a31315e709938be9548935f35da8c674c0bfca074b163b2c7356b1",
+      "size": 42081
+    },
+    {
+      "name": "ifupdown-ng-ethtool",
+      "version": "0.13.0-r0",
+      "repo": "main",
+      "sha256": "04e12456676cd413d8ca47d65d433277250e4092ce2f9c64e6054fac476ad2ac",
+      "size": 2346
+    },
+    {
+      "name": "ifupdown-ng-iproute2",
+      "version": "0.13.0-r0",
+      "repo": "main",
+      "sha256": "d0e6644e0e37d765496ea686eb42c5188ec11a630e58b236da400fa7fe27a8a8",
+      "size": 4219
+    },
+    {
+      "name": "iperf3",
+      "version": "3.20-r0",
+      "repo": "main",
+      "sha256": "0f2cfb5c813184c6e73bab752ba4df5d702f811d70d39c991a6c72b1b7185dd9",
+      "size": 87142
+    },
+    {
+      "name": "iperf3-doc",
+      "version": "3.20-r0",
+      "repo": "main",
+      "sha256": "18244579b850d2832f437b6ba0910bb7c17af0d1e534d4032e7b40f0e3234812",
+      "size": 11337
+    },
+    {
+      "name": "iperf3-openrc",
+      "version": "3.20-r0",
+      "repo": "main",
+      "sha256": "93e1b975eead4341908421de71515bb234c805c992340fbed7a88b036cca12ec",
+      "size": 1911
+    },
+    {
+      "name": "iproute2",
+      "version": "7.0.0-r0",
+      "repo": "main",
+      "sha256": "572bfaf57a1726920d23b96523d7194053def1c78761557b8449f1b8de929206",
+      "size": 193630
+    },
+    {
+      "name": "iproute2-bash-completion",
+      "version": "7.0.0-r0",
+      "repo": "main",
+      "sha256": "46d69fcd7c209c669460d312d21ba919470159999390d3e308101dbc639c9233",
+      "size": 12105
+    },
+    {
+      "name": "iproute2-doc",
+      "version": "7.0.0-r0",
+      "repo": "main",
+      "sha256": "0725e872ea183e3e41e75ac79e7faf082c8b3aedcab3e4d468ebc91b6b96e34a",
+      "size": 326115
+    },
+    {
+      "name": "iproute2-minimal",
+      "version": "7.0.0-r0",
+      "repo": "main",
+      "sha256": "b789d3bc1c9d310684b1e068d808a2a94e4db6eafdd88ba24d40471711d8fca8",
+      "size": 284122
+    },
+    {
+      "name": "iproute2-ss",
+      "version": "7.0.0-r0",
+      "repo": "main",
+      "sha256": "81c855bd8246b38a19ded0c6ec4495fda884ed48e17f051af3e1915809a61cfb",
+      "size": 48540
+    },
+    {
+      "name": "iproute2-tc",
+      "version": "7.0.0-r0",
+      "repo": "main",
+      "sha256": "37df5405adc7726b3bae30f026f0d0ae74bebc802af98146e109ddbbe6d121ec",
+      "size": 267559
+    },
+    {
+      "name": "iptables",
+      "version": "1.8.13-r0",
+      "repo": "main",
+      "sha256": "2259e6a01e92d217762727535710f473dd4cab9c9b6c272cbf964873a26b1760",
+      "size": 333305
+    },
+    {
+      "name": "iptables-doc",
+      "version": "1.8.13-r0",
+      "repo": "main",
+      "sha256": "8e5427d0524650f7bd95fdfa5a2619b34de0dfa39f54a989ad2acd50c51f7d24",
+      "size": 91237
+    },
+    {
+      "name": "iptables-openrc",
+      "version": "1.8.13-r0",
+      "repo": "main",
+      "sha256": "465e19f52201de8663a7d8a66822043f599264dd07be8b805269930dca6911ae",
+      "size": 4197
+    },
+    {
+      "name": "iputils",
+      "version": "20250605-r2",
+      "repo": "main",
+      "sha256": "ed92e7c605bc69abede1dfd383169133dd352b18fe59fc596d0251bbd5804c2e",
+      "size": 1336
+    },
+    {
+      "name": "iputils-arping",
+      "version": "20250605-r2",
+      "repo": "main",
+      "sha256": "c5137eb7dfc42d9fcf9b57411822e37f8266607781187ce9844b2d9ece709de7",
+      "size": 11107
+    },
+    {
+      "name": "iputils-clockdiff",
+      "version": "20250605-r2",
+      "repo": "main",
+      "sha256": "52e7c80984dea99651f598c4b82c2c91593ced8fdc2fe4d7e4e7c853578124ce",
+      "size": 8041
+    },
+    {
+      "name": "iputils-doc",
+      "version": "20250605-r2",
+      "repo": "main",
+      "sha256": "b5481809b4da0a521c928726894696a74fa24cf70b71f1765d2f15c3bd7b20bd",
+      "size": 15125
+    },
+    {
+      "name": "iputils-ping",
+      "version": "20250605-r2",
+      "repo": "main",
+      "sha256": "f4fa883f5f48d4f532977c87fa0bcc8d1c8e64828258429b99b7518727613077",
+      "size": 33348
+    },
+    {
+      "name": "iputils-tracepath",
+      "version": "20250605-r2",
+      "repo": "main",
+      "sha256": "b5d352eaeed565d25e987e873e027f903bb2ddfcd945e76e122813e975c128ae",
+      "size": 8395
+    },
+    {
+      "name": "jansson",
+      "version": "2.15.0-r0",
+      "repo": "main",
+      "sha256": "a3578fb2f1f059f6359d3f95154fbe11b6b002bf3b789f666dd378d9d37d1904",
+      "size": 50614
+    },
+    {
+      "name": "jq",
+      "version": "1.8.2-r0",
+      "repo": "main",
+      "sha256": "7645b49342fb5b3216b7a0d6849ff0d2b423bf50513ee5b3cbe6c08405c79817",
+      "size": 170308
+    },
+    {
+      "name": "jq-doc",
+      "version": "1.8.2-r0",
+      "repo": "main",
+      "sha256": "9eba9b83d65d24956b1a8e2689e2d73d3dd9d264e55e8ae271a1db2ab78a12e5",
+      "size": 61001
+    },
+    {
+      "name": "json-c",
+      "version": "0.18-r1",
+      "repo": "main",
+      "sha256": "0f00295eff0625bfb43ba746a3c10cd7ca1a50b1203d10541204ceb1810547f3",
+      "size": 28563
+    },
+    {
+      "name": "json-c-doc",
+      "version": "0.18-r1",
+      "repo": "main",
+      "sha256": "3f8f7af1f0af2fba354d7fdbf570ecf905c7b4d5cb33cafc87dfea3d37911f12",
+      "size": 204563
+    },
+    {
+      "name": "keyutils-libs",
+      "version": "1.6.3-r4",
+      "repo": "main",
+      "sha256": "b4e241f0fc2a12091a697abcec4d4b486e5ac5e8b3eea7e6e9118b0763b5d547",
+      "size": 8033
+    },
+    {
+      "name": "kmod",
+      "version": "34.2-r1",
+      "repo": "main",
+      "sha256": "cdb7441022e742764bf9e5dc26aadbaef2176ba9c16b9be8d28b670421077824",
+      "size": 67408
+    },
+    {
+      "name": "kmod-bash-completion",
+      "version": "34.2-r1",
+      "repo": "main",
+      "sha256": "51c8fe05136660287a875c88017f0a420c85068d8f75da107b3acb26506b174b",
+      "size": 3236
+    },
+    {
+      "name": "kmod-doc",
+      "version": "34.2-r1",
+      "repo": "main",
+      "sha256": "f542f6a2a431eb801824a8aea4ed28eee4d406d80c379eae58bacd1b2a401c47",
+      "size": 22754
+    },
+    {
+      "name": "kmod-libs",
+      "version": "34.2-r1",
+      "repo": "main",
+      "sha256": "4cc85e4912b07965323872ab01c43f5c8a2d56920ec069758a93a1a723f6bc63",
+      "size": 42138
+    },
+    {
+      "name": "krb5-conf",
+      "version": "1.0-r2",
+      "repo": "main",
+      "sha256": "0a38eac3c1f8cca92a19e5e53c984b2987b9a567215cf2311c26142d7f1262da",
+      "size": 1746
+    },
+    {
+      "name": "krb5-libs",
+      "version": "1.22.3-r0",
+      "repo": "main",
+      "sha256": "b80ff47a83a7909a54c0e75b235abcd99fbc6db92d9aa07fc3c54dce3d39ea63",
+      "size": 791205
+    },
+    {
+      "name": "lcms2",
+      "version": "2.19-r0",
+      "repo": "main",
+      "sha256": "c8dc893582757b55d5b6cc5381dc12b82bae570cd9bd067d6fea583751a0f376",
+      "size": 161216
+    },
+    {
+      "name": "lcms2-doc",
+      "version": "2.19-r0",
+      "repo": "main",
+      "sha256": "9266f4917e8a32373fa485baec74940aa8db229192cdeb8382f4f7af10013920",
+      "size": 8066
+    },
+    {
+      "name": "lddtree",
+      "version": "1.27-r0",
+      "repo": "main",
+      "sha256": "e297793457eceb691aaeafe4e265c4ef4f319466fb303409d37f8e557aa3dce0",
+      "size": 5446
+    },
+    {
+      "name": "less",
+      "version": "702-r0",
+      "repo": "main",
+      "sha256": "56fdad28f71c0a5eb4bcab90678165e55b40d7771e6013fd6e80457e7e9e7208",
+      "size": 113676
+    },
+    {
+      "name": "less-doc",
+      "version": "702-r0",
+      "repo": "main",
+      "sha256": "ba6b20895bc937eb9ef3ce3d9456c43279f77c3e4f071d06f7f568f41ae17764",
+      "size": 41879
+    },
+    {
+      "name": "libaio",
+      "version": "0.3.113-r2",
+      "repo": "main",
+      "sha256": "8117eff6955acb94834bcaadaa33b70468d3ef6394f65ce207e0db01017d9b24",
+      "size": 4494
+    },
+    {
+      "name": "libaio-doc",
+      "version": "0.3.113-r2",
+      "repo": "main",
+      "sha256": "c7d795e697a72a0c0de54948a5c053c203416098efcec8b27fd64ca91e008e01",
+      "size": 16921
+    },
+    {
+      "name": "libapk",
+      "version": "3.0.11-r0",
+      "repo": "main",
+      "sha256": "19a7c16aeb9eb17360e9beddd3a3acc069c2448f2e4100e63f24d8e34aae0433",
+      "size": 149222
+    },
+    {
+      "name": "libattr",
+      "version": "2.5.2-r2",
+      "repo": "main",
+      "sha256": "dd86a0dfe316100d30a6c6aeebda984f36ded395145d77765a16f3dd3ba670bc",
+      "size": 8383
+    },
+    {
+      "name": "libblkid",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "f20a934f1b94e8477b9ecd333ab4ffe7a8fa8184e281257103b26190110f8c1b",
+      "size": 103108
+    },
+    {
+      "name": "libbsd",
+      "version": "0.12.2-r0",
+      "repo": "main",
+      "sha256": "2a1096151b5c7b6bc73f93d72e195223ebf341e35ca04ec78cb9e34e38a2669f",
+      "size": 32787
+    },
+    {
+      "name": "libbsd-doc",
+      "version": "0.12.2-r0",
+      "repo": "main",
+      "sha256": "a888d88543a28f49e7a96b9c3b7872c034ca3d40cdec638885cab705d2117b7f",
+      "size": 109970
+    },
+    {
+      "name": "libbz2",
+      "version": "1.0.8-r6",
+      "repo": "main",
+      "sha256": "636ace113aaf002da7b28dfb9e99e0d04df466cc177ffa27f68c4e6ebbb4ce2c",
+      "size": 36459
+    },
+    {
+      "name": "libcap-ng",
+      "version": "0.8.5-r2",
+      "repo": "main",
+      "sha256": "cd6579d81e394a88d269bae9b4f6868825c14316cfc56541b116d6d9077a36a9",
+      "size": 11553
+    },
+    {
+      "name": "libcap-ng-doc",
+      "version": "0.8.5-r2",
+      "repo": "main",
+      "sha256": "9781f508d339ebbee67f5f39e6140d4527d797507625988493daa154ce62b460",
+      "size": 19047
+    },
+    {
+      "name": "libcap2",
+      "version": "2.78-r0",
+      "repo": "main",
+      "sha256": "aa62a597eea39d4b5b0b887c96c1d37506545e73a85cab31cbe69fe55db378f6",
+      "size": 23250
+    },
+    {
+      "name": "libcom_err",
+      "version": "1.47.4-r0",
+      "repo": "main",
+      "sha256": "01d19eca3a4fff1cec92214c6254279dcaed4a9e6538ede6f41386057d7becb6",
+      "size": 6536
+    },
+    {
+      "name": "libcrypto3",
+      "version": "3.5.9-r2",
+      "repo": "main",
+      "sha256": "c62c4615eac1fe9277bd8574d5b0c3465dcd4f6145a30e6fbd528bf7f225c75b",
+      "size": 1788974
+    },
+    {
+      "name": "libcurl",
+      "version": "8.23.0-r0",
+      "repo": "main",
+      "sha256": "7f2a753a3284abfba65d34aea2caf73f60d13c4cc240f689c23d266287c4a55a",
+      "size": 383692
+    },
+    {
+      "name": "libdw",
+      "version": "0.195-r0",
+      "repo": "main",
+      "sha256": "f3db52a8bf3c2dd2c74cfc190e02953ba3cae705e05a667474f5f8182e256092",
+      "size": 257896
+    },
+    {
+      "name": "libeconf",
+      "version": "0.8.3-r0",
+      "repo": "main",
+      "sha256": "bb358db18f9caf33cac36e03f17371ead7bd420a3e39594e594ecb94a585cf1d",
+      "size": 26720
+    },
+    {
+      "name": "libeconf-doc",
+      "version": "0.8.3-r0",
+      "repo": "main",
+      "sha256": "2d4636ae9b211c0dd5c017a036a1497b0357fe2298c7760bc60f3fedbf28b6f4",
+      "size": 41996
+    },
+    {
+      "name": "libedit",
+      "version": "20260508.3.1-r1",
+      "repo": "main",
+      "sha256": "3fc0fcfe011bcea8ed32f97c8088740e8d02d085b05c401834d97f40a06524fc",
+      "size": 78547
+    },
+    {
+      "name": "libedit-doc",
+      "version": "20260508.3.1-r1",
+      "repo": "main",
+      "sha256": "def47549a538f8eae12157bf4b46d43aaa9ae61f277cb7290b2ffcafd08cb632",
+      "size": 19429
+    },
+    {
+      "name": "libelf",
+      "version": "0.195-r0",
+      "repo": "main",
+      "sha256": "1c33af51635927f3890aa8edd4fe996b35a9fc999800923d4526c788b6c571da",
+      "size": 48247
+    },
+    {
+      "name": "libevent",
+      "version": "2.1.13-r0",
+      "repo": "main",
+      "sha256": "a38446a790c56cbf573d8d29ae4ac67e9c8e0a3dca4572f138f89c94de615ba8",
+      "size": 299033
+    },
+    {
+      "name": "libexpat",
+      "version": "2.11.0-r0",
+      "repo": "main",
+      "sha256": "5fa4d1e0643be8c39d30856f3a8d461d9bcac12fc33e13d5eab218d99d24cc10",
+      "size": 67973
+    },
+    {
+      "name": "libfdisk",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "cbe12823d3cad210f64e2640d19d1fca10fc7acbcae4f788523ff2533becdb37",
+      "size": 129267
+    },
+    {
+      "name": "libffi",
+      "version": "3.8.2-r0",
+      "repo": "main",
+      "sha256": "b1a331f16b49a64c2ca4a000a2a0cb7970a467b9fdaf7d9b1f5b482bbf5a53cd",
+      "size": 17248
+    },
+    {
+      "name": "libffi-doc",
+      "version": "3.8.2-r0",
+      "repo": "main",
+      "sha256": "9dc8ccc6824ce0943f9084728297f684e4d55ead5978bd49bb80658c9e70b974",
+      "size": 19155
+    },
+    {
+      "name": "libgcc",
+      "version": "15.2.0-r5",
+      "repo": "main",
+      "sha256": "8c7854c5671b7bec32768d47cb4086b3e78b9ff347a24cad5cf42e8c6e9b9551",
+      "size": 99881
+    },
+    {
+      "name": "libidn2",
+      "version": "2.3.8-r0",
+      "repo": "main",
+      "sha256": "cae318b487162b91342504a6e85c3d6381b83988f5904a1099d212184d1a8afd",
+      "size": 105123
+    },
+    {
+      "name": "libidn2-doc",
+      "version": "2.3.8-r0",
+      "repo": "main",
+      "sha256": "0c49607aefe2d3f4a2c375c1b08a4a88e814f3fa21f1bc3f2950e7a3ce3bc042",
+      "size": 32852
+    },
+    {
+      "name": "libintl",
+      "version": "1.0-r0",
+      "repo": "main",
+      "sha256": "30a0b7afca0cfbffe7d9a76de7cbd2f8a106c5eac5797893839d6648f3dbc294",
+      "size": 39249
+    },
+    {
+      "name": "libluv",
+      "version": "1.51.0.1-r1",
+      "repo": "community",
+      "sha256": "18151afde87a83bd631b75c197dd31614f31157855bd1ecfed39732c82dfca78",
+      "size": 61631
+    },
+    {
+      "name": "libmagic",
+      "version": "5.47-r2",
+      "repo": "main",
+      "sha256": "bc2f1db78a6f2c2959ecdc84bb2b36f7e841347ef67a050f311983d5357009ac",
+      "size": 531221
+    },
+    {
+      "name": "libmd",
+      "version": "1.2.0-r0",
+      "repo": "main",
+      "sha256": "e06620533ad3b4fc5f409763dc182e89f888d6bbc3419897a3dca8fe311b2af7",
+      "size": 29650
+    },
+    {
+      "name": "libmd-doc",
+      "version": "1.2.0-r0",
+      "repo": "main",
+      "sha256": "a296354990bcea8b0d6cac9d062bacf247200eb80291ac1e8fbc2a90708ad5bc",
+      "size": 30159
+    },
+    {
+      "name": "libmnl",
+      "version": "1.0.5-r2",
+      "repo": "main",
+      "sha256": "79ab0820ec6ab1cd28fe2fe36808ec06d81d0d97591c92654802e585e271016c",
+      "size": 9627
+    },
+    {
+      "name": "libmount",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "84b8249c2bb9c83c21dcb3b5b004dfbaf69f97fc349962129f3fc9f32d018b4a",
+      "size": 130327
+    },
+    {
+      "name": "libncursesw",
+      "version": "6.6_p20260516-r0",
+      "repo": "main",
+      "sha256": "49a048c29a93046b3fc5e72a21bb55ef537558d026f1064a42d25f42f19a90e9",
+      "size": 162671
+    },
+    {
+      "name": "libnftnl",
+      "version": "1.3.1-r0",
+      "repo": "main",
+      "sha256": "4ebb62ac83cf75e114812f8fb1fa2235023c4721ace829d63bce2d391fd54f68",
+      "size": 72656
+    },
+    {
+      "name": "libpcap",
+      "version": "1.10.7-r0",
+      "repo": "main",
+      "sha256": "861dbc8e5c21d32d74d7411af2317c9e4ee479ca2983dbc165f1c5d5870ccc5f",
+      "size": 113735
+    },
+    {
+      "name": "libpcap-doc",
+      "version": "1.10.7-r0",
+      "repo": "main",
+      "sha256": "52aa77fb880a5250d62f648ef845d102cd9af6c66573b2e22fce47ebfa0d24bc",
+      "size": 112002
+    },
+    {
+      "name": "libproc2",
+      "version": "4.0.6-r0",
+      "repo": "main",
+      "sha256": "3cf48ceec07275f14a374e162859e235ce4ab5523e43cf683f57d543e79faa8a",
+      "size": 56543
+    },
+    {
+      "name": "libpsl",
+      "version": "0.21.5-r3",
+      "repo": "main",
+      "sha256": "b1877322d6a3e54c156e7f838e03dfaf723dae86859508b63fc8193961b9022d",
+      "size": 55193
+    },
+    {
+      "name": "libpsl-doc",
+      "version": "0.21.5-r3",
+      "repo": "main",
+      "sha256": "391fcc799013ad5f1b69af9ecf6ae3dd714e04db195e5f4b4c3c8bd0e9f13a29",
+      "size": 3810
+    },
+    {
+      "name": "libsmartcols",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "abed4a7567fe6af3419e27fe36007a1273da89411f3c8eed5b43a11af4817f59",
+      "size": 56842
+    },
+    {
+      "name": "libssl3",
+      "version": "3.5.9-r2",
+      "repo": "main",
+      "sha256": "2759ffc3cf5206a813158b17fb12dd4c80a9005de5a70004c78c4e1e6939554f",
+      "size": 401058
+    },
+    {
+      "name": "libstdc++",
+      "version": "15.2.0-r5",
+      "repo": "main",
+      "sha256": "84bcdc89b255412fdf4ea3284be1953560ba5567e6ca972f356452c583f10de8",
+      "size": 1052063
+    },
+    {
+      "name": "libtasn1",
+      "version": "4.21.0-r0",
+      "repo": "main",
+      "sha256": "4bd3422a495e592e6ec52f278b4e1de90dcfba998f1f01c039a94a4fcc188bf6",
+      "size": 34623
+    },
+    {
+      "name": "libtasn1-doc",
+      "version": "4.21.0-r0",
+      "repo": "main",
+      "sha256": "dfbf2ee3e79d969c18f55b87f8c6896bc0b3cfb7c09ebfe88210325661763886",
+      "size": 67761
+    },
+    {
+      "name": "libunistring",
+      "version": "1.4.2-r0",
+      "repo": "main",
+      "sha256": "5d7e61eea90b783075bb995f3346165f25fd0fc2f1b5975e9d0ec70ade3c8c34",
+      "size": 742355
+    },
+    {
+      "name": "libunistring-doc",
+      "version": "1.4.2-r0",
+      "repo": "main",
+      "sha256": "84e91131b247df7dcc7267eaaf56fa7b2d71974a7344804b431c37343eaff022",
+      "size": 156207
+    },
+    {
+      "name": "libuuid",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "20a7d5789558c6c9864efef1b575ce1789bb514c5b82d98ce7ec2e5e454e3a6b",
+      "size": 16193
+    },
+    {
+      "name": "libuv",
+      "version": "1.52.1-r0",
+      "repo": "main",
+      "sha256": "78b39ca44ba09365f975cb447f7c7527ea5980b27d9ab67570cba5d9060ed00c",
+      "size": 112766
+    },
+    {
+      "name": "libverto",
+      "version": "0.3.2-r2",
+      "repo": "main",
+      "sha256": "4afe08bba33befd44a58b0b0e53b27768e764acfe5bb3b6f2aa044511f976d2a",
+      "size": 9559
+    },
+    {
+      "name": "libxml2",
+      "version": "2.13.9-r5",
+      "repo": "main",
+      "sha256": "ec82386fad39ef04bfcc5f6378aee914fa55a0623dba8cb241510c6b978e07b4",
+      "size": 499896
+    },
+    {
+      "name": "libxml2-doc",
+      "version": "2.13.9-r5",
+      "repo": "main",
+      "sha256": "aefc239baf8c360d1ca0be36711785e128b769296e00f622388b8b206cf2a152",
+      "size": 296272
+    },
+    {
+      "name": "libxtables",
+      "version": "1.8.13-r0",
+      "repo": "main",
+      "sha256": "076db55fe8c92c6e90d656e240d23918abb8bc3c19271e581da9b34d10f5902a",
+      "size": 25957
+    },
+    {
+      "name": "libxxhash",
+      "version": "0.8.3-r1",
+      "repo": "main",
+      "sha256": "4db6b8ed4fe1eb7b7a44041344da1cd9285ab70e11908e01a14977501110362b",
+      "size": 33215
+    },
+    {
+      "name": "linux-pam",
+      "version": "1.7.1-r2",
+      "repo": "main",
+      "sha256": "c6b5711e5be62446fc1f5d3479cc4134c3160f765a6fcfe1c0bdb8a95c6958f2",
+      "size": 212316
+    },
+    {
+      "name": "linux-pam-doc",
+      "version": "1.7.1-r2",
+      "repo": "main",
+      "sha256": "0e8764e4a0182e6a3e102d35a7368584ef66783b484c50af9fa97c9a19da2a0c",
+      "size": 30215
+    },
+    {
+      "name": "linux-virt",
+      "version": "6.18.66-r0",
+      "repo": "main",
+      "sha256": "88196f715b5b3a7d65423dd9196c9c54bc51eb636444e6d9fa03a5e4b3a1a064",
+      "size": 26767247
+    },
+    {
+      "name": "logger",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "6898eefe6888c5cde650964c44047fb5d3784f08211824dd91d7267752d911f3",
+      "size": 14276
+    },
+    {
+      "name": "losetup",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "408da45c199dccba9939be13b5968584b46a1a972eee134b31a4e5cecd5299af",
+      "size": 26650
+    },
+    {
+      "name": "lsblk",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "67cc588e51585918c6a82f7e5bd8a8a2b862f3024409d0cf4ca6bb0b52c8ac48",
+      "size": 55055
+    },
+    {
+      "name": "lscpu",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "adffc5bd190e59e272c64a7bee3a087b9e70782a253657804f265e16133097c2",
+      "size": 43321
+    },
+    {
+      "name": "lsof",
+      "version": "4.99.6-r0",
+      "repo": "main",
+      "sha256": "b7c93ae1061d786584f93f0e4de25647719c05bc145d675cffd2e4ddcdd53019",
+      "size": 89265
+    },
+    {
+      "name": "lsof-doc",
+      "version": "4.99.6-r0",
+      "repo": "main",
+      "sha256": "97c537d2fa1ee18b1aea8ab23f6c1adcb1275bfd8fb341b536b78fc5fcae0477",
+      "size": 41635
+    },
+    {
+      "name": "lua5.1",
+      "version": "5.1.5-r13",
+      "repo": "main",
+      "sha256": "1d92da2e09229528f9190b37a65a06c1de58acf140f69fea0470af4a83a2dd17",
+      "size": 55012
+    },
+    {
+      "name": "lua5.1-doc",
+      "version": "5.1.5-r13",
+      "repo": "main",
+      "sha256": "a1e212bfd53e0e78cbdc45991256c71d19da134db4b1fa7980994f993f420bee",
+      "size": 85386
+    },
+    {
+      "name": "lua5.1-libs",
+      "version": "5.1.5-r13",
+      "repo": "main",
+      "sha256": "1af852fd0149b4b90b0ce81faa89f9a27a51eb819d83785a183cd9ddf21652bc",
+      "size": 74110
+    },
+    {
+      "name": "lua5.1-lpeg",
+      "version": "1.1.0-r1",
+      "repo": "community",
+      "sha256": "5d7a6c55b384eecf44722a13d81301e7f699ed964acec3a737a6a898030f073a",
+      "size": 26841
+    },
+    {
+      "name": "luajit",
+      "version": "2.1_p20251030-r0",
+      "repo": "main",
+      "sha256": "81f3377c74da0437f010de1b7709c61829b743e260ef60c1fb610b03bd3f796f",
+      "size": 701714
+    },
+    {
+      "name": "luajit-doc",
+      "version": "2.1_p20251030-r0",
+      "repo": "main",
+      "sha256": "a073b4cc7c309b38db362a72a199213533680eb9f57d5c3a35a877a2ea2b7003",
+      "size": 4212
+    },
+    {
+      "name": "lvm2",
+      "version": "2.03.35-r2",
+      "repo": "main",
+      "sha256": "88b9a472ddd1da233ebba1c1116f429f7c7336387a915d02d132763ed6b6ab58",
+      "size": 974075
+    },
+    {
+      "name": "lvm2-doc",
+      "version": "2.03.35-r2",
+      "repo": "main",
+      "sha256": "f2370b0e353e1677a909c24b961a67f472ebe03f600c647e46230501b86a0186",
+      "size": 324843
+    },
+    {
+      "name": "lvm2-libs",
+      "version": "2.03.35-r2",
+      "repo": "main",
+      "sha256": "ef68d31d4a9b2c5d083b67c283ac25df0018d7b0c2bdcab72d8bfed110af4e84",
+      "size": 912272
+    },
+    {
+      "name": "lvm2-openrc",
+      "version": "2.03.35-r2",
+      "repo": "main",
+      "sha256": "63161d850adf47a88c83dd92efcfb1695bccbf6d17e014945254c813002c46b9",
+      "size": 2304
+    },
+    {
+      "name": "lz4-libs",
+      "version": "1.10.0-r1",
+      "repo": "main",
+      "sha256": "3e10ebe446c458a8c67e4427f4d41db597fdec94372172c66d7c47e0174d163a",
+      "size": 78784
+    },
+    {
+      "name": "make",
+      "version": "4.4.1-r4",
+      "repo": "main",
+      "sha256": "35caec815dee7fa87aaf9fb0d5617c0e7c43e6be136b5394692d26660e119f33",
+      "size": 116437
+    },
+    {
+      "name": "make-doc",
+      "version": "4.4.1-r4",
+      "repo": "main",
+      "sha256": "30330ec42ada9286f883c157e1dfc2b788d36d6b88ae5098f0b04283c4a010de",
+      "size": 185956
+    },
+    {
+      "name": "man-pages",
+      "version": "6.18-r0",
+      "repo": "main",
+      "sha256": "57e4a924d402b9e8550a179f1a7b1bd5c9afaa4fd6b1758e0a4a91a9c24bcfe8",
+      "size": 3237675
+    },
+    {
+      "name": "mandoc",
+      "version": "1.14.6-r15",
+      "repo": "main",
+      "sha256": "64a0a617ff36332a43d4b574cf82408bdb787fc9c320ceee94c711343b27aa0e",
+      "size": 193016
+    },
+    {
+      "name": "mandoc-apropos",
+      "version": "1.14.6-r15",
+      "repo": "main",
+      "sha256": "158a7cae19fd662efdf5910299de3a623782d0f4f8e32bae7d5ea294faec0c90",
+      "size": 1940
+    },
+    {
+      "name": "mandoc-doc",
+      "version": "1.14.6-r15",
+      "repo": "main",
+      "sha256": "7b7795c5bce7daeed52d592c5374ef977171cfd2b6e0ce91528f495f37e9f573",
+      "size": 119947
+    },
+    {
+      "name": "mcookie",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "304981e66b13aae91e49a25fcc6387cc9bbdd8d799d9946cf8f99bae97b5e339",
+      "size": 9984
+    },
+    {
+      "name": "mdadm",
+      "version": "4.3-r3",
+      "repo": "main",
+      "sha256": "b6a96b81926283fd699a0fbf26ec928d68c71f477168b35200f352e634c36389",
+      "size": 455179
+    },
+    {
+      "name": "mdadm-doc",
+      "version": "4.3-r3",
+      "repo": "main",
+      "sha256": "840d71baa7132359c9a73ab33de45729f3bf8522bf7118d124352af41e5e1642",
+      "size": 64588
+    },
+    {
+      "name": "mdadm-openrc",
+      "version": "4.3-r3",
+      "repo": "main",
+      "sha256": "cc72fd0640dd473f96a591b92e210ceb6fc0f59d17dd256adb3db4f9a3299a0f",
+      "size": 2551
+    },
+    {
+      "name": "mdev-conf",
+      "version": "4.10-r0",
+      "repo": "main",
+      "sha256": "7dce47cf7206ab359d02fc5646660e636c2a61020db8a28b7552baefa4f51194",
+      "size": 5414
+    },
+    {
+      "name": "mkinitfs",
+      "version": "3.14.1-r0",
+      "repo": "main",
+      "sha256": "0102ba0ccf50d9b18a1ec3f5ff9a950948a80a52e9b3407a055fd3cecef45f1f",
+      "size": 37917
+    },
+    {
+      "name": "mkinitfs-doc",
+      "version": "3.14.1-r0",
+      "repo": "main",
+      "sha256": "766619f99575aa7701e71217f74a8d11046a6b96d6b96bd9a16d45aba3edd7e9",
+      "size": 7887
+    },
+    {
+      "name": "mount",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "0913edf21650d36cb2c032b671538ed7a20450c0d1897421f2b3808a459197f3",
+      "size": 15804
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.49-r0",
+      "repo": "main",
+      "sha256": "466f212c0c98b8fef74aa66c5feff394daa34cded23660d1c6e22976b8e25448",
+      "size": 99137
+    },
+    {
+      "name": "mtools-doc",
+      "version": "4.0.49-r0",
+      "repo": "main",
+      "sha256": "dbfd90c1261981c27318db9f4cafcd91c3ffaece4c3d8e0f727350e4618f8bcc",
+      "size": 92545
+    },
+    {
+      "name": "musl",
+      "version": "1.2.6-r3",
+      "repo": "main",
+      "sha256": "9e875b4ad655f8314019075560c88f6b4eb05b7f5eb30f4ed038d4fc56f70da3",
+      "size": 415831
+    },
+    {
+      "name": "musl-fts",
+      "version": "1.2.7-r7",
+      "repo": "main",
+      "sha256": "1c441ade96656547cec1f6117b3beed183e9de3a7f1cc4a8a6df5ed2eff3ce11",
+      "size": 7686
+    },
+    {
+      "name": "musl-utils",
+      "version": "1.2.6-r3",
+      "repo": "main",
+      "sha256": "69d8a3e015156f24f193b4e218abd0129e1da62eaa998e2157ce5aa776379114",
+      "size": 13517
+    },
+    {
+      "name": "nano",
+      "version": "9.3-r0",
+      "repo": "main",
+      "sha256": "22f9e80f856b64073dd9a77b30016e2bbd6c3f79ab956f1701cd0294ce6bf737",
+      "size": 161574
+    },
+    {
+      "name": "nano-doc",
+      "version": "9.3-r0",
+      "repo": "main",
+      "sha256": "4b273259d7b35fece41d3d05b46a5a3ffeb6c6f859ef9c2466e7766bf6ac36af",
+      "size": 88105
+    },
+    {
+      "name": "ncurses-terminfo-base",
+      "version": "6.6_p20260516-r0",
+      "repo": "main",
+      "sha256": "dbb8268b7a8c9e98b109dc6bd1a989f846bd49b71a186308a2224f3195620501",
+      "size": 22173
+    },
+    {
+      "name": "neovim",
+      "version": "0.12.2-r0",
+      "repo": "community",
+      "sha256": "7f02d88d4e559a62c50ba6b4c531cd9c41b9598da7a6e128e01613bcb216ed37",
+      "size": 6152853
+    },
+    {
+      "name": "neovim-doc",
+      "version": "0.12.2-r0",
+      "repo": "community",
+      "sha256": "2fe9b9aad0b810bc42b13296e50ee0e4f484cc5ffaacc3f0900981ce48b8d922",
+      "size": 1589327
+    },
+    {
+      "name": "netcat-openbsd",
+      "version": "1.234.1-r0",
+      "repo": "main",
+      "sha256": "a4dd25901d72ea72e0b0c931bdf4a1fcee81816221b1a75c997ff83fa44170f9",
+      "size": 16990
+    },
+    {
+      "name": "netcat-openbsd-doc",
+      "version": "1.234.1-r0",
+      "repo": "main",
+      "sha256": "e2e68e0d90e81bb531fe819dd5f7af0bde15c52e16950f660b8e4741a6bc101e",
+      "size": 8364
+    },
+    {
+      "name": "nettle",
+      "version": "3.10.2-r0",
+      "repo": "main",
+      "sha256": "a535a3de93b383200f91235da4a42474aa7f78010ea0c5a83dd96f43162701f2",
+      "size": 346126
+    },
+    {
+      "name": "nftables",
+      "version": "1.1.6-r1",
+      "repo": "main",
+      "sha256": "3934cff080162cda2811a41f108f33634dce467c215b246becb84aab0b999e22",
+      "size": 347547
+    },
+    {
+      "name": "nftables-doc",
+      "version": "1.1.6-r1",
+      "repo": "main",
+      "sha256": "c9fd666f9b7ff38bbdfd5f43312e22ada2470e54785bed98a07bab5957a5d4e9",
+      "size": 66542
+    },
+    {
+      "name": "nftables-openrc",
+      "version": "1.1.6-r1",
+      "repo": "main",
+      "sha256": "c6b14979c20221acf0680a446d03fa91321473447d60956ab22bf8683222031a",
+      "size": 3751
+    },
+    {
+      "name": "nftables-vim",
+      "version": "0_git20200629-r1",
+      "repo": "community",
+      "sha256": "12a9c5f0519499b6759046829ed470b5dfe68f1b5558e30e4f25a45de75728a9",
+      "size": 3232
+    },
+    {
+      "name": "nghttp2-libs",
+      "version": "1.70.0-r0",
+      "repo": "main",
+      "sha256": "8765db08140efa8a6b86b3e2ca9db674e49c6dd88ec5b6dd73159b069095febc",
+      "size": 65120
+    },
+    {
+      "name": "nginx",
+      "version": "1.30.8-r0",
+      "repo": "main",
+      "sha256": "b6ccee1ef2f2d18017c542ea790974a03ed7e524a5c8e06643be91bbc1f9d599",
+      "size": 557156
+    },
+    {
+      "name": "nginx-doc",
+      "version": "1.30.8-r0",
+      "repo": "main",
+      "sha256": "b34caa76b71e9aee8085736fb88177c071a69f2bed8e55d6871f0447b6e4ddaa",
+      "size": 206866
+    },
+    {
+      "name": "nginx-openrc",
+      "version": "1.30.8-r0",
+      "repo": "main",
+      "sha256": "710e4b5bba447873afbb363403a8bf2021ca7750ffac1383882265355bb77545",
+      "size": 2491
+    },
+    {
+      "name": "nginx-vim",
+      "version": "1.30.8-r0",
+      "repo": "main",
+      "sha256": "4adfe4eee4aa885651c1cba7277af22a9b4ba7e22f26f6b07f8ac4783ed83ffc",
+      "size": 15153
+    },
+    {
+      "name": "oniguruma",
+      "version": "6.9.10-r0",
+      "repo": "main",
+      "sha256": "740c64352948cfbfbac6724fead4b953b63a75974a199b259d737bf82b0022ab",
+      "size": 188932
+    },
+    {
+      "name": "openrc",
+      "version": "0.63.2-r0",
+      "repo": "main",
+      "sha256": "6fe44cd6ba919109b4f3e821a550fef8040a9f432d1ad7fe16e47392b6898ce0",
+      "size": 223441
+    },
+    {
+      "name": "openrc-bash-completion",
+      "version": "0.63.2-r0",
+      "repo": "main",
+      "sha256": "dd24505adb4ddc68f1841bea48c83f483eb65cd115dfddf564aae657d7856810",
+      "size": 3484
+    },
+    {
+      "name": "openrc-doc",
+      "version": "0.63.2-r0",
+      "repo": "main",
+      "sha256": "c87d9ef52aa7e7c2b0371f25569590dbc2b7ba478807a52e4712f107582a61a1",
+      "size": 76772
+    },
+    {
+      "name": "openrc-user",
+      "version": "0.63.2-r0",
+      "repo": "main",
+      "sha256": "bd6a7cecf2e2b3f343949417ee0004d3c6993cd7cab28d1b9dd5f440f6fd6328",
+      "size": 6407
+    },
+    {
+      "name": "openssh",
+      "version": "10.3_p1-r2",
+      "repo": "main",
+      "sha256": "bde5e1d4ac49a5e39a2262ea23d395fb8cdf8220366b456cc07202bf38b6fc09",
+      "size": 103312
+    },
+    {
+      "name": "openssh-client-common",
+      "version": "10.3_p1-r2",
+      "repo": "main",
+      "sha256": "e720a989dd3735d3a223c219fa54fd1aecf204eb574ab6f1f7ebc0ae38f8dc7a",
+      "size": 718591
+    },
+    {
+      "name": "openssh-client-default",
+      "version": "10.3_p1-r2",
+      "repo": "main",
+      "sha256": "51741955587ac6a4bdc230605d7c6f827e44afc5250a9a85fea9d534ed4295b5",
+      "size": 331623
+    },
+    {
+      "name": "openssh-doc",
+      "version": "10.3_p1-r2",
+      "repo": "main",
+      "sha256": "0c74a41e15f35c34d18095c61b8c8d990ae74f3bdc5a84489b4b44e6a8cc7f41",
+      "size": 114168
+    },
+    {
+      "name": "openssh-keygen",
+      "version": "10.3_p1-r2",
+      "repo": "main",
+      "sha256": "72a6f71b908d3b7cb819c0f1096f3deea2723d6d51ce1f6313fb0e9c5ee652ee",
+      "size": 166670
+    },
+    {
+      "name": "openssh-server",
+      "version": "10.3_p1-r2",
+      "repo": "main",
+      "sha256": "d1296971d85402a86085a4b4be98329804b841621a0158970f647dbcf8d83408",
+      "size": 846135
+    },
+    {
+      "name": "openssh-server-common",
+      "version": "10.3_p1-r2",
+      "repo": "main",
+      "sha256": "f7909ab051013e9fc7f720fbed1d7166256db73bccd4584eb501435c3c049f8b",
+      "size": 3178
+    },
+    {
+      "name": "openssh-server-common-openrc",
+      "version": "10.3_p1-r2",
+      "repo": "main",
+      "sha256": "3f3652426e2d92077fdc231d8c2c339bcbaae44f75ad2f758de779d99cb4e7e9",
+      "size": 3620
+    },
+    {
+      "name": "openssh-sftp-server",
+      "version": "10.3_p1-r2",
+      "repo": "main",
+      "sha256": "a97fefcbad60ec0a66dd70b7434e2ed05367aad59c69d1e3f4be11d58860d7c4",
+      "size": 62041
+    },
+    {
+      "name": "openssl",
+      "version": "3.5.9-r2",
+      "repo": "main",
+      "sha256": "933253c933b0bfee2b3745ac7695b8a3c2abd66a5935d6430a74ce4085cb02b0",
+      "size": 337099
+    },
+    {
+      "name": "openssl-doc",
+      "version": "3.5.9-r2",
+      "repo": "main",
+      "sha256": "25fa0a2cdd81224fb67f72cbd2ab1df7c509bf5ae900cb6d6b49b4d219291322",
+      "size": 4772152
+    },
+    {
+      "name": "p11-kit",
+      "version": "0.26.2-r0",
+      "repo": "main",
+      "sha256": "c50047d4644d632e5a9ee925815aa0c0ce9b3802b746eb701c4e52a17256c6bb",
+      "size": 374850
+    },
+    {
+      "name": "p11-kit-doc",
+      "version": "0.26.2-r0",
+      "repo": "main",
+      "sha256": "8d55f7c922c8ec6dfb45e0da3583a78be7f186a17507ffd82e09ead5f1460666",
+      "size": 1878
+    },
+    {
+      "name": "parted",
+      "version": "3.7-r0",
+      "repo": "main",
+      "sha256": "a129b019d5bf70705ce17e454b9bedda2b287da4d572dff35475f60b54f7c5ca",
+      "size": 249581
+    },
+    {
+      "name": "parted-doc",
+      "version": "3.7-r0",
+      "repo": "main",
+      "sha256": "759a279acd57aca25e9e7db5ab07a585365f717cf0d74c67e3341d57df8b590f",
+      "size": 27527
+    },
+    {
+      "name": "partx",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "c16aa0ddcca091111b7e53ce60dbee9ff4a3e9d1e795eaa7c9b187c6a4d2783c",
+      "size": 22442
+    },
+    {
+      "name": "pcre2",
+      "version": "10.49-r0",
+      "repo": "main",
+      "sha256": "1b5ba9a5570d267b57ff81805887cc7eca915bda4a4be16acc597a5ea4183590",
+      "size": 326947
+    },
+    {
+      "name": "pcre2-doc",
+      "version": "10.49-r0",
+      "repo": "main",
+      "sha256": "e1b81786a1cce905bb6530cb2abef0314e8a1947fe5b850a6b958013f382ab40",
+      "size": 929473
+    },
+    {
+      "name": "pixman",
+      "version": "0.46.4-r0",
+      "repo": "main",
+      "sha256": "c56de0740091e69fe93473de9c676976d3efe5658f131314f7355e07a8c21955",
+      "size": 245452
+    },
+    {
+      "name": "popt",
+      "version": "1.19-r4",
+      "repo": "main",
+      "sha256": "e032450b00dee0b780a8b0e84d27764e2335ac0df1923e0945fe5b7957f63a8d",
+      "size": 22218
+    },
+    {
+      "name": "popt-doc",
+      "version": "1.19-r4",
+      "repo": "main",
+      "sha256": "107e782396dc77198ad5c527c6a3bd7c3289a01a441b2880f55a6227790d8997",
+      "size": 13825
+    },
+    {
+      "name": "procps-ng",
+      "version": "4.0.6-r0",
+      "repo": "main",
+      "sha256": "4c02e556522b7cba5768bbd945e58e326523b8767d7e11820d2195ab7b99abb2",
+      "size": 213819
+    },
+    {
+      "name": "procps-ng-doc",
+      "version": "4.0.6-r0",
+      "repo": "main",
+      "sha256": "60adbf6f35b5243c0c5defcc9032c59c108ec291253f811a7b4ccedb143f838c",
+      "size": 594431
+    },
+    {
+      "name": "protobuf-c",
+      "version": "1.5.2-r2",
+      "repo": "main",
+      "sha256": "8d71db8df7ef0d73caff710e313ba40a17d380f089e649c8439948071c4368ba",
+      "size": 13732
+    },
+    {
+      "name": "psmisc",
+      "version": "23.7-r0",
+      "repo": "main",
+      "sha256": "2f01ca1bd4aa1c86da7a59ecb3dd6b5d9c232e6f68d7c9befc7770c8b1a4936c",
+      "size": 39564
+    },
+    {
+      "name": "psmisc-doc",
+      "version": "23.7-r0",
+      "repo": "main",
+      "sha256": "b592d30a7e5847016d4e02419894355953cf84f1a9160917ddb4dbe6e4f8731e",
+      "size": 138289
+    },
+    {
+      "name": "readline",
+      "version": "8.3.3-r1",
+      "repo": "main",
+      "sha256": "1d2a80bdfc66bfef11a9ed9715fa0189d646e562d2bddda6a1fec6ea815b9285",
+      "size": 128289
+    },
+    {
+      "name": "readline-doc",
+      "version": "8.3.3-r1",
+      "repo": "main",
+      "sha256": "72b611a3276ef31d9e30b72fa0b93d91dca100ede7232cb5d45b042175a144a5",
+      "size": 306152
+    },
+    {
+      "name": "ripgrep",
+      "version": "15.1.0-r0",
+      "repo": "community",
+      "sha256": "2c648b0a72c32ca48f20bd334a1f1cbb083be47cc54c697d6b44a87a3a70c8ed",
+      "size": 1292151
+    },
+    {
+      "name": "ripgrep-bash-completion",
+      "version": "15.1.0-r0",
+      "repo": "community",
+      "sha256": "99fae959f2c5127380982c2e106db5f252ce673f6c2f6c222efa26f9a34dc20f",
+      "size": 3659
+    },
+    {
+      "name": "ripgrep-doc",
+      "version": "15.1.0-r0",
+      "repo": "community",
+      "sha256": "5acbc042e0944f9c033b37ad88236ffd5bf5567e8d7d3d1dd936471c44e2c9c8",
+      "size": 26831
+    },
+    {
+      "name": "rsync",
+      "version": "3.5.2-r1",
+      "repo": "main",
+      "sha256": "44dea5d8fdb17cfc1c2108d193268dc2f355d5b9c68b97d52d226d18ad325089",
+      "size": 234132
+    },
+    {
+      "name": "rsync-doc",
+      "version": "3.5.2-r1",
+      "repo": "main",
+      "sha256": "92828d1bf500ae11e5a16e6021c8655f8d23addba41dfc75281049b189d2051f",
+      "size": 113150
+    },
+    {
+      "name": "rsync-openrc",
+      "version": "3.5.2-r1",
+      "repo": "main",
+      "sha256": "dd3a841f53d0a933bd0b8812952e20ad0e62e0cfcdc573f96ad9f5d530f08a61",
+      "size": 2044
+    },
+    {
+      "name": "runuser",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "603be716c62d96f6906258390aebefe47c0ad433f71efcb1a107cbd2b8889f79",
+      "size": 20902
+    },
+    {
+      "name": "scanelf",
+      "version": "1.3.9-r1",
+      "repo": "main",
+      "sha256": "e286945d1f186bb6ae225069b7e161639409764da3454fcc2211fa7a0c6cb858",
+      "size": 32662
+    },
+    {
+      "name": "sed",
+      "version": "4.9-r2",
+      "repo": "main",
+      "sha256": "fe4a1fb7c66b0508b36662dc4c5dd38f10451e6cae875ddf3318b3845cfeee47",
+      "size": 70475
+    },
+    {
+      "name": "sed-doc",
+      "version": "4.9-r2",
+      "repo": "main",
+      "sha256": "13445c451889b6f9ae0b9029b10067e4f75fd5b1b7b1b61674ae8a6d7bd33db3",
+      "size": 63217
+    },
+    {
+      "name": "setarch",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "95cc09838ad1d20da90beef19179837290d5ec2b30ec4a75e1a5a4850da0425d",
+      "size": 8910
+    },
+    {
+      "name": "setpriv",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "96c8e1a7427c500930900918ab281e2fd551beb19cb41a7b6e847704160b8f8b",
+      "size": 15917
+    },
+    {
+      "name": "sfdisk",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "63e1aebc1a6795c5467c3d613c0a6ef7d8c79520de1667f1da8185fe0571218a",
+      "size": 37493
+    },
+    {
+      "name": "sgdisk",
+      "version": "1.0.10-r1",
+      "repo": "main",
+      "sha256": "6070316e00a9eb03c0d6288fe97e4f90d017972d2e3d8e6aba5607cf8e81ff6e",
+      "size": 121935
+    },
+    {
+      "name": "shadow",
+      "version": "4.20.4-r0",
+      "repo": "community",
+      "sha256": "55cfd3426fcc0dd869da7d784721dbd169d464f754b35a5723f827d646b7a61e",
+      "size": 493967
+    },
+    {
+      "name": "shadow-doc",
+      "version": "4.20.4-r0",
+      "repo": "community",
+      "sha256": "205d9d1b08b01c7f90e5624c160ad9b3f90a4233f31be1a885b4492eca0d0398",
+      "size": 70756
+    },
+    {
+      "name": "skalibs-libs",
+      "version": "2.15.0.0-r0",
+      "repo": "main",
+      "sha256": "fc48c928a0e1fc83447cde4e3d5afb2494a9f3cdb238bc21ef1f0cec1825af69",
+      "size": 95246
+    },
+    {
+      "name": "socat",
+      "version": "1.8.1.3-r0",
+      "repo": "main",
+      "sha256": "e81e30a094664b626e6ba2cf009f9a5789027307f9d731c5b314d54ad4dfc96e",
+      "size": 219493
+    },
+    {
+      "name": "socat-doc",
+      "version": "1.8.1.3-r0",
+      "repo": "main",
+      "sha256": "29b5dfa34794643ccd6e142da85e7e3e01a4584005e69ce06595204b8ad0ff86",
+      "size": 125832
+    },
+    {
+      "name": "sqlite-libs",
+      "version": "3.53.4-r0",
+      "repo": "main",
+      "sha256": "9b6f373cda00e66e0cb62651e47ed32483eabee12597c5d1da3cdf0ce487568a",
+      "size": 952796
+    },
+    {
+      "name": "ssl_client",
+      "version": "1.37.0-r32",
+      "repo": "main",
+      "sha256": "c63fdb2d7b0ef33c66ef5d458f7b5b31239b0241e86391ad551332a02c73cfee",
+      "size": 5005
+    },
+    {
+      "name": "strace",
+      "version": "6.19-r1",
+      "repo": "main",
+      "sha256": "587acff19a40dd4cfd995ccbc465c59161a0b5705260e4354259227867fc6b1c",
+      "size": 459804
+    },
+    {
+      "name": "strace-doc",
+      "version": "6.19-r1",
+      "repo": "main",
+      "sha256": "f82c26fbf8e3b52fab6e2fa0e1553aaa0f93a0137083b65a80a3978ba152f565",
+      "size": 21882
+    },
+    {
+      "name": "sudo",
+      "version": "1.9.17_p2-r2",
+      "repo": "community",
+      "sha256": "19f34845b079844e8e1b0630e9748a197c1a4d350e87840bc9ebd02b32c257e1",
+      "size": 704997
+    },
+    {
+      "name": "sudo-doc",
+      "version": "1.9.17_p2-r2",
+      "repo": "community",
+      "sha256": "1adb14309f6f870c0f639bc199b08ce41b6204da5e457768195a926cde39caf4",
+      "size": 148419
+    },
+    {
+      "name": "syslinux",
+      "version": "6.04_pre1-r19",
+      "repo": "main",
+      "sha256": "8f23e6fe43b56a861fa4079ce677ca6f40d14edfac371a782ffb1fda189db784",
+      "size": 2078724
+    },
+    {
+      "name": "syslinux-doc",
+      "version": "6.04_pre1-r19",
+      "repo": "main",
+      "sha256": "65d0a0d64116048772ca455e2004133a8a088569a2142342d9081ef2ee9bbd44",
+      "size": 89513
+    },
+    {
+      "name": "tar",
+      "version": "1.35-r5",
+      "repo": "main",
+      "sha256": "0f6fa040c68024085e89838f397cd86a36de08a4b185f15581504c7849a068f3",
+      "size": 213217
+    },
+    {
+      "name": "tar-doc",
+      "version": "1.35-r5",
+      "repo": "main",
+      "sha256": "04544d135d396b0349e11b38c53559f5a4dc8a82113446342a94f4540e537902",
+      "size": 211917
+    },
+    {
+      "name": "tcpdump",
+      "version": "4.99.6-r1",
+      "repo": "main",
+      "sha256": "144170759e0d3d914e2bf67a6f2136ee849b4c076f40381ffd0fbdb4b2ade80d",
+      "size": 363583
+    },
+    {
+      "name": "tcpdump-doc",
+      "version": "4.99.6-r1",
+      "repo": "main",
+      "sha256": "e4a4cb494bf2159d173df04587422c0e9650d3ed9fef91f390439f146e3df3f9",
+      "size": 24674
+    },
+    {
+      "name": "tmux",
+      "version": "3.7c-r0",
+      "repo": "main",
+      "sha256": "2a5ee4cf163e8e2fa9cf891aaf8d07535cbd3632e492c38442e9af37bf86dbbc",
+      "size": 404619
+    },
+    {
+      "name": "tmux-doc",
+      "version": "3.7c-r0",
+      "repo": "main",
+      "sha256": "8101e866fb88cb20d26406ca9ec5674f72d1d9b9945de4247bdfa326d17865de",
+      "size": 120287
+    },
+    {
+      "name": "tree-sitter",
+      "version": "0.26.7-r0",
+      "repo": "community",
+      "sha256": "aed490c402f27add4487fcc814896bc0ecf59b44eeae9c81d2765ac9187e9e96",
+      "size": 78988
+    },
+    {
+      "name": "tree-sitter-c",
+      "version": "0.24.1-r0",
+      "repo": "community",
+      "sha256": "a38fa021cf92c0da04dd17d5b55cf5585a24d5866904d717f29239e1b53ae786",
+      "size": 79999
+    },
+    {
+      "name": "tree-sitter-lua",
+      "version": "0.5.0-r0",
+      "repo": "community",
+      "sha256": "88e48acf6d87b2fe224d20a0a05de773c1e60b79016f0bdc015e751936ae81d6",
+      "size": 17693
+    },
+    {
+      "name": "tree-sitter-markdown",
+      "version": "0.5.3-r0",
+      "repo": "community",
+      "sha256": "ba8def029e9ccaaafec72c90419929cb1814c80a8d187615661ffba6bfa6e856",
+      "size": 154350
+    },
+    {
+      "name": "tree-sitter-markdown-doc",
+      "version": "0.5.3-r0",
+      "repo": "community",
+      "sha256": "b1edb2bcaf051d006be46d5957b7ec49b0f280d3e601ca7d8c0a796ab3ef31ee",
+      "size": 2318
+    },
+    {
+      "name": "tree-sitter-query",
+      "version": "0.8.0-r0",
+      "repo": "community",
+      "sha256": "bb34b8a29978d2eca1e82dba628df8921b01cedf563c85ba564e1b42bfe6494c",
+      "size": 8372
+    },
+    {
+      "name": "tree-sitter-query-doc",
+      "version": "0.8.0-r0",
+      "repo": "community",
+      "sha256": "3ad1a8f36546855e42967d5a6da3cca75253910a2421394fbea34430614735c3",
+      "size": 6159
+    },
+    {
+      "name": "tree-sitter-vim",
+      "version": "0.8.1-r0",
+      "repo": "community",
+      "sha256": "ac3558373d4f72d6d8ae3b7b79ba975bde0305ea3acf15c2edc184871747f0dd",
+      "size": 188963
+    },
+    {
+      "name": "tree-sitter-vim-doc",
+      "version": "0.8.1-r0",
+      "repo": "community",
+      "sha256": "002ce7d4502bf80100c84958d16b50500d537c5cabcdb6f3f8b314a01f9b774d",
+      "size": 2797
+    },
+    {
+      "name": "tree-sitter-vimdoc",
+      "version": "4.1.0-r0",
+      "repo": "community",
+      "sha256": "5601d433bfa09c436b584e3f49b5351dc6f6d4991a83a7bd530fa687fe9dd89e",
+      "size": 37811
+    },
+    {
+      "name": "tree-sitter-vimdoc-doc",
+      "version": "4.1.0-r0",
+      "repo": "community",
+      "sha256": "efb47c705c618f65b8f15a7eddcd9ad634b63701e902042fa43daf28bd817b53",
+      "size": 7765
+    },
+    {
+      "name": "tzdata",
+      "version": "2026f-r0",
+      "repo": "main",
+      "sha256": "b24550c3d4465982ed8604a326225e88d944ca4839c63ec215cfce54f2d0f98f",
+      "size": 190866
+    },
+    {
+      "name": "umount",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "dff66d6d2ee7c3ba7eb6341b7d0a3d3ea12f46671399d1744fee5cf607453237",
+      "size": 12062
+    },
+    {
+      "name": "unibilium",
+      "version": "2.1.2-r0",
+      "repo": "community",
+      "sha256": "645b7ba07e3308ecee0dbf55bf1a63d39a999751d11d716afe1c2180599ea7fe",
+      "size": 20420
+    },
+    {
+      "name": "unibilium-doc",
+      "version": "2.1.2-r0",
+      "repo": "community",
+      "sha256": "049e3d296a2cb5f486b460a0e227cabab14e9070da984aa99cd5fc0c0d48e3be",
+      "size": 69499
+    },
+    {
+      "name": "userspace-rcu",
+      "version": "0.15.3-r0",
+      "repo": "main",
+      "sha256": "eab829dfc5344df5c486cb2489c6228cce647ad7c52d9e797dc576d4739d6aeb",
+      "size": 86037
+    },
+    {
+      "name": "userspace-rcu-doc",
+      "version": "0.15.3-r0",
+      "repo": "main",
+      "sha256": "42a529e93adf33ee066e409cad0d7e89009853c1cb7ea1f087c9a5cf7212915b",
+      "size": 32234
+    },
+    {
+      "name": "utf8proc",
+      "version": "2.11.3-r0",
+      "repo": "community",
+      "sha256": "301730575b26dfe75532dcd230aecd02a7179cccc609bc3172c876760b6e33e1",
+      "size": 84071
+    },
+    {
+      "name": "util-linux",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "feb23e5fedae35d7ab650d83ecd9a39959320c569e1192afcae01beaaac50b2b",
+      "size": 1530
+    },
+    {
+      "name": "util-linux-bash-completion",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "6c0fb50a1c71c118a59bbf2ea5c4d09c2b34930ff35701e51703bda146867960",
+      "size": 33200
+    },
+    {
+      "name": "util-linux-doc",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "711ea630f49d70c634b38f776ea6353f52ba18210eafe3460a1f7fe6829ff2e4",
+      "size": 382870
+    },
+    {
+      "name": "util-linux-misc",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "2e0d2d9d35edbb53146e1de63529af15c87f587d3448bf3dfcb6ced2f9ebaacd",
+      "size": 756744
+    },
+    {
+      "name": "util-linux-openrc",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "e495972eab6def66ea2f2790780e520ad3871de45f9cc6b09d26b8efc9a96aad",
+      "size": 2279
+    },
+    {
+      "name": "utmps-libs",
+      "version": "0.1.3.3-r0",
+      "repo": "main",
+      "sha256": "8b75262151ebd102ecb1d89430e50ba93986fff4ecd61b57f14ba997f5816c76",
+      "size": 5796
+    },
+    {
+      "name": "uuidgen",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "b5254ff6b956a53e1faa2b6c9d04fa61dca76875fdc94a350ed7139166985e82",
+      "size": 6589
+    },
+    {
+      "name": "vim",
+      "version": "9.2.1352-r0",
+      "repo": "community",
+      "sha256": "3a9927759b99b75c23a894f0ae34e87ecb4d367e66e215232709001929d31461",
+      "size": 1809189
+    },
+    {
+      "name": "vim-common",
+      "version": "9.2.1352-r0",
+      "repo": "community",
+      "sha256": "13e3d3341a2a8d0f992239625d471971fc960c6d336589e2a1c680d95e340620",
+      "size": 8503318
+    },
+    {
+      "name": "vim-doc",
+      "version": "9.2.1352-r0",
+      "repo": "community",
+      "sha256": "55ca0c871bf7e0f273163734ab1e9dd438d235f002d26d84a50755524fa70d5d",
+      "size": 22624
+    },
+    {
+      "name": "vim-tutor",
+      "version": "9.2.1352-r0",
+      "repo": "community",
+      "sha256": "7096dea3bea4bb7a07c425d03490fc6af8464d185649917ea668ff2f46945d73",
+      "size": 508012
+    },
+    {
+      "name": "wget",
+      "version": "1.25.0-r3",
+      "repo": "main",
+      "sha256": "e20fa4638a3a12a2a0ec07031d045f87dc05a8f0f5183e5a7d5d474b0db4501c",
+      "size": 214168
+    },
+    {
+      "name": "wget-doc",
+      "version": "1.25.0-r3",
+      "repo": "main",
+      "sha256": "f1be3ce1b622c64546e6a5f76d37d413013af6782bb8f1974b6059ef324a4ae1",
+      "size": 110654
+    },
+    {
+      "name": "wipefs",
+      "version": "2.42.3-r1",
+      "repo": "main",
+      "sha256": "17ea96038d0bf2baaa7d46ef0db3ae8c180e0df88346f1df7c9ee6237fb639ca",
+      "size": 13533
+    },
+    {
+      "name": "xxd",
+      "version": "9.2.1352-r0",
+      "repo": "community",
+      "sha256": "2a46bb78c612a45b2bb1015ad9730b431c25d2dc6112232aea653184f2c252f7",
+      "size": 9982
+    },
+    {
+      "name": "xz",
+      "version": "5.8.4-r0",
+      "repo": "main",
+      "sha256": "bf7ded22f0812edc574e9032708268224c2235ea519416ddd849b3903aaf1220",
+      "size": 73093
+    },
+    {
+      "name": "xz-doc",
+      "version": "5.8.4-r0",
+      "repo": "main",
+      "sha256": "35e597fa58b128d3a2123febc34a0be1adbdf5dc61b3df60ac30da81c2ce2c23",
+      "size": 32548
+    },
+    {
+      "name": "xz-libs",
+      "version": "5.8.4-r0",
+      "repo": "main",
+      "sha256": "180d250c97ef95f7fec5d7190d64d39ebfbd8f6247c8b4d45a6295aa087372d2",
+      "size": 134098
+    },
+    {
+      "name": "yq-go",
+      "version": "4.53.3-r2",
+      "repo": "community",
+      "sha256": "0970dab0d84843abe807229dd7a2db2f443aa231f1eae8f0e1f811b25f35976a",
+      "size": 5813530
+    },
+    {
+      "name": "yq-go-bash-completion",
+      "version": "4.53.3-r2",
+      "repo": "community",
+      "sha256": "de51021f79d21b6525e5fd555cb05bdcaac25b774055c7ef32498bf19f3633bc",
+      "size": 6240
+    },
+    {
+      "name": "zlib",
+      "version": "1.4-r0",
+      "repo": "main",
+      "sha256": "909b895b67a2de227c694764f697a8679570a603560100d050c3193154150396",
+      "size": 56137
+    },
+    {
+      "name": "zlib-doc",
+      "version": "1.4-r0",
+      "repo": "main",
+      "sha256": "789ab19367d5e6f4e1af676aa605c6b66e027b69e4e7188c4520e19f59d85761",
+      "size": 3832
+    },
+    {
+      "name": "zstd-libs",
+      "version": "1.6.0-r1",
+      "repo": "main",
+      "sha256": "4272e713b2890a34de2bf7caaf5a7ad625e1a0fd37005fc2dd53c81cf3518d5a",
+      "size": 338225
+    }
+  ]
+}
