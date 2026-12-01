@@ -54,7 +54,8 @@ var ckExclude = "--exclude=" + strings.ReplaceAll(ckKeep, " ", " --exclude=")
 var checkpointScript = `set -e
 mkdir -p ` + ckDir + `
 cd /
-ls -d ` + ckPaths + ` 2>/dev/null > ` + ckDir + `/paths
+# A server has only some of these (no /var/www without a web server): list those it has.
+{ ls -d ` + ckPaths + ` 2>/dev/null || true; } > ` + ckDir + `/paths
 tar -czf ` + ckDir + `/checkpoint.tgz ` + ckExclude + ` $(cat ` + ckDir + `/paths)
 if command -v systemctl >/dev/null; then systemctl list-units --type=service --state=running --no-legend | awk '{print $1}' | sort > ` + ckDir + `/services
 else ls /run/openrc/started 2>/dev/null | sort > ` + ckDir + `/services; fi
