@@ -92,10 +92,14 @@ type msg struct {
 	Name  string `json:"name,omitempty"`
 	OS    string `json:"os,omitempty"`
 	Addr  string `json:"addr,omitempty"`
+	// SelfUpdate tells the gateway this agent replaces itself (update.go), so
+	// the gateway does not do it for it.
+	SelfUpdate bool `json:"selfUpdate,omitempty"`
 }
 
 type agent struct {
 	base, token, name, os, reset string
+	selfUpdating                 bool
 	wm                           sync.Mutex
 	ws                           *websocket.Conn
 }
@@ -143,7 +147,7 @@ func main() {
 		log.Printf("mirror %s on %s", *mirror, *listen)
 		log.Fatal(http.ListenAndServe(*listen, mux))
 	}
-	a := &agent{base: strings.TrimRight(*gw, "/"), name: *name, os: *class, reset: *reset, token: os.Getenv("SL_AGENT_TOKEN")}
+	a := &agent{base: strings.TrimRight(*gw, "/"), name: *name, os: *class, reset: *reset, token: os.Getenv("SL_AGENT_TOKEN"), selfUpdating: *update}
 	if *tokenFile != "" {
 		b, err := os.ReadFile(*tokenFile)
 		if err != nil {
@@ -232,7 +236,7 @@ func (a *agent) run() error {
 	}
 	defer ws.Close()
 	a.ws = ws
-	a.send(msg{Name: a.name, OS: a.os, Addr: address()})
+	a.send(msg{Name: a.name, OS: a.os, Addr: address(), SelfUpdate: a.selfUpdating})
 	log.Printf("connected to %s as %s (%s)", a.base, a.name, a.os)
 	for {
 		var m msg

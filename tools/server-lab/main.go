@@ -182,6 +182,8 @@ type Server struct {
 	touched map[string]time.Time
 	terms   map[string]int
 	hubs    map[string]*consoleHub
+	// agentBusy lists the registered servers lent to live spaces (busyAgents).
+	agentBusy func(context.Context) (map[string]bool, error)
 }
 
 func (s *Server) log(f string, a ...any) { log.Printf(f, a...) }
@@ -207,6 +209,8 @@ func main() {
 	}
 	s := &Server{cfg: cfg, kube: kube, auth: auth, touched: map[string]time.Time{}, terms: map[string]int{}}
 	s.agents = NewAgents(cfg.AgentTokensFile)
+	s.agentBusy = s.busyAgents
+	s.agents.onRelease = s.upgradeAfterRelease
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go func() {
