@@ -1149,6 +1149,6 @@ nginx and redis are not imported: a medium with `nginx.tar` and `redis.tar`
 as well (made the same way, gzip layers: the FAT partition has ~130 MB to
 spare) was captured once, and its checkpoint objects grew to 422 MB
 compressed (guest RAM with the unpacked layers, and a 176 MB device blob).
-Why the lean r21 still had 262 MB, and how r22 got to 104 MB, is in
+Why the lean r21 still had 262 MB, and how r22 got to 108 MB, is in
 "Round 16". nginx and redis come from registry.lab instead, with the slow
 unpack above.
