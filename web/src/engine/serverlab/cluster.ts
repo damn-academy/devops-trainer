@@ -184,7 +184,17 @@ export class ServerCluster {
       const t0 = Date.now();
       try {
         this.lab = await this.connect();
-        const sp = await this.lab.space(spaceKey(this.nodes), { id: 'k8s.server', machines: [], cluster: { flavour: 'kuberoot', nodes: this.nodes, client: CLIENT } }, 'kubernetes');
+        // A space the lab is still removing (it was idle) is asked for again until it is gone and a new one starts.
+        let sp: Space | undefined;
+        for (let i = 0; !sp; i++) {
+          try {
+            sp = await this.lab.space(spaceKey(this.nodes), { id: 'k8s.server', machines: [], cluster: { flavour: 'kuberoot', nodes: this.nodes, client: CLIENT } }, 'kubernetes');
+          } catch (e) {
+            if (!/being removed/.test(String((e as Error).message)) || i > 60) throw e;
+            this.emit({ progress: String((e as Error).message) });
+            await new Promise((res) => setTimeout(res, 5000));
+          }
+        }
         // A node an exercise switched off before the page was reloaded keeps the space from being ready.
         for (let n = 2; n <= this.nodes; n++) await this.lab.power(sp.id, `kr-${n}`, true).catch(() => undefined);
         this.space = await this.lab.ready(sp.id, (s) => {
@@ -221,6 +231,11 @@ export class ServerCluster {
   private async base() {
     const r = await this.admin('apply --server-side --force-conflicts -f -', BASE_ADDONS);
     if (r.code) throw new Error(`add-ons: ${r.stderr}`);
+    // The CSI driver labels the node it registers on (topology.hostpath.csi/node): a check that the
+    // learner left the node labels alone compares them with the exercise's start, so they settle first.
+    await this.exec(`export KUBECONFIG=${ADMIN}
+kubectl -n kube-system rollout status deployment/csi-hostpathplugin --timeout=3m >/dev/null 2>&1
+for i in $(seq 1 60); do kubectl get nodes -o jsonpath='{.items[*].metadata.labels.topology\\.hostpath\\.csi/node}' | grep -q . && break; sleep 2; done`, '', 300);
   }
 
   private get spaceId(): string {
@@ -543,11 +558,11 @@ rm -f $t.*`;
     const system = new Set([...keep, 'kube-system']);
     if (keep.includes('argocd')) await this.gitops.clear();
     await clearExercises(this.adminLine, this.baseline, keep, (o) => system.has(o.metadata?.annotations?.['meta.helm.sh/release-namespace']) || ServerGitops.kept(o));
-    // Definitions of custom resources an exercise made (the Website of the operators lesson, Traefik's and the
-    // Gateway API's): the baseline cannot tell them, since a page that comes back to a running space takes its
-    // baseline then. kuberoot's own (kuberoot.dev, kubepkg.dev) and Argo CD's stay.
-    const crds = (await listItems(this.adminLine, 'customresourcedefinitions.apiextensions.k8s.io', '')).filter((o) => !/(^|\.)(kuberoot\.dev|kubepkg\.dev)$/.test(o.spec?.group ?? '') && !ServerGitops.kept(o) && !system.has(o.metadata?.annotations?.['meta.helm.sh/release-namespace']));
-    if (crds.length) await this.admin(`delete customresourcedefinitions.apiextensions.k8s.io ${crds.map((o) => o.metadata.name).join(' ')} --timeout=90s --ignore-not-found`);
+    // Definitions of custom resources an exercise made (the Website of the operators lesson): the baseline
+    // cannot tell them, since a page that comes back to a running space takes its baseline then. kuberoot's
+    // own (kuberoot.dev, kubepkg.dev), the add-ons' (Traefik, the Gateway API) and Argo CD's stay.
+    const crds = (await listItems(this.adminLine, 'customresourcedefinitions.apiextensions.k8s.io', '')).filter((o) => !/(^|\.)(kuberoot\.dev|kubepkg\.dev|traefik\.io|gateway\.networking\.k8s\.io)$/.test(o.spec?.group ?? '') && !ServerGitops.kept(o) && !system.has(o.metadata?.annotations?.['meta.helm.sh/release-namespace']));
+    if (crds.length) await this.admin(`delete customresourcedefinitions.apiextensions.k8s.io ${crds.map((o) => o.metadata.name).join(' ')} --timeout=60s --ignore-not-found`);
     mark('cleared');
     this.decisions = [];
     this.timeline.reset();
