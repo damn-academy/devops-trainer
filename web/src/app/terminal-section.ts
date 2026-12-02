@@ -362,7 +362,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     'emulator started': bi('эмулятор узла запущен', 'the node emulator runs'),
     'fresh heartbeat': bi('узел подключился к кластеру', 'the node has joined the cluster'),
   };
-  const marksText = (m: Record<string, number>) => Object.entries(m).filter(([k]) => k in MARK_L).map(([k, v]) => `${t(MARK_L[k])} (${Math.round(v / 1000)} с)`).join(', ');
+  const marksText = (m: Record<string, number>) => Object.entries(m).filter(([k]) => k in MARK_L).map(([k, v]) => `${t(MARK_L[k])} (${Math.round(v / 1000)} ${t(bi('с', 's'))})`).join(', ');
   const take = async () => {
     if (!cluster || acquiring) return;
     acquiring = true;
