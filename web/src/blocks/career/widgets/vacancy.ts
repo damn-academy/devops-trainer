@@ -59,6 +59,7 @@ export function blockState(blockId: string): 'exam' | 'lessons' | 'started' | 'n
 
 export const vacancyWidget: WidgetReg = {
   id: 'career.vacancy',
+  wholeCourse: true,
   mount(el, _props, ctx): Mounted {
     const ta = h('textarea.cw-vacancy', { rows: 10, 'aria-label': t(V.paste), placeholder: t(V.paste) }) as HTMLTextAreaElement;
     void load<string>('vacancy.text').then((v) => {

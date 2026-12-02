@@ -3,10 +3,11 @@
 // done at the top level because Vite closes its module runner once this
 // module has been imported (later dynamic imports would fail).
 
+import { loadPlan } from './load-plan';
 import { toManifest, type Manifest } from './manifest';
 import { loadRegistry } from './registry';
 
 const r = await loadRegistry();
 if (r.errors.length) throw new Error(`registry errors:\n${r.errors.join('\n')}`);
 
-export const manifest: Manifest = toManifest(r);
+export const manifest: Manifest = { ...toManifest(r), load: loadPlan(r) };

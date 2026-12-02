@@ -7,6 +7,7 @@
 // exams and the quiz bank)
 // on the first visit to any other page.
 
+import type { LoadPlan } from './load-plan';
 import type { Block, Lesson } from './types';
 
 export const MANIFEST_VERSION = 2;
@@ -22,6 +23,8 @@ export interface Manifest {
   version: typeof MANIFEST_VERSION;
   blocks: BlockStub[];
   lessons: LessonStub[];
+  /** Which block modules each content page needs (load-plan.ts). Without it a content page loads every block. */
+  load?: LoadPlan;
 }
 
 interface Source {

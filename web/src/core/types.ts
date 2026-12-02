@@ -1245,6 +1245,11 @@ export interface WidgetCtx {
 /** An engine-specific section kind (`{ kind: 'widget', widget: id }`). */
 export interface WidgetReg {
   id: string;
+  /**
+   * The widget reads content of other courses (their exams, lessons or
+   * progress), so a page that shows it loads the whole course first.
+   */
+  wholeCourse?: boolean;
   mount(el: HTMLElement, props: unknown, ctx: WidgetCtx): Mounted;
 }
 

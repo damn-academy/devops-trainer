@@ -66,3 +66,19 @@ export function createTerminalRegistry(): TerminalRegistry {
 
 /** The registry every machine uses by default; filled by core/registry.ts. */
 export const terminalRegistry: TerminalRegistry = createTerminalRegistry();
+
+let ready: () => Promise<unknown> = () => Promise.resolve();
+
+/**
+ * Set by core/registry.ts: resolves once every module that adds commands,
+ * facts or setup hooks to `terminalRegistry` is loaded. Content pages load
+ * only the blocks they show, so a machine on the shared registry waits for it.
+ */
+export function setTerminalReady(fn: () => Promise<unknown>): void {
+  ready = fn;
+}
+
+/** Waits until `terminalRegistry` holds every command, fact provider and setup hook of the course. */
+export function terminalReady(): Promise<unknown> {
+  return ready();
+}

@@ -5,24 +5,48 @@ import { mountFeedback } from '../engine/feedback/ui';
 
 import { clear, h, icon } from '../core/dom';
 import { bi, lang, onLangChange, setLang, t, UI } from '../core/i18n';
-import { loadRegistry, registry } from '../core/registry';
+import { blocksLoaded, itemLoaded, loadBlocks, loadItem, loadRegistry, registry } from '../core/registry';
+import { withRetry } from '../core/retry';
 import { href, onRoute, type Route } from '../core/router';
 import { store } from '../core/store';
 import { checkForUpdate, type Update } from '../core/site-version';
 import type { Page } from './common';
 import { exportProgressFile, importProgressFile } from './progress-io';
 import { helpLink } from './help';
-import { homePage } from './home';
+import { coursesPage, professionsPage } from './courses-page';
+import { homePage, professionPage } from './home';
+import { routeNeeds, type Need } from './route-needs';
 import { getTheme, setTheme, shownTheme } from './theme';
 
 type ContentPages = typeof import('./content-pages');
 let contentPages: ContentPages | null = null;
 
-/** The full content and the code of every page but the route map, loaded on the first visit to such a page. */
-async function loadContent(): Promise<ContentPages> {
-  const [pages] = await Promise.all([import('./content-pages'), loadRegistry()]);
+const needOf = (r: Route): Need => routeNeeds(r, { lessonBlock: (id) => registry.lessons.get(id)?.block });
+
+/** Whether everything the page needs is already downloaded. */
+function ready(need: Need): boolean {
+  if (need.kind === 'manifest') return true;
+  if (!contentPages) return false;
+  if (need.kind === 'pages') return true;
+  if (need.kind === 'blocks') return blocksLoaded(need.blocks);
+  if (need.kind === 'item') return itemLoaded(need.id);
+  return registry.complete;
+}
+
+/** The code of the content pages and the part of the course the page needs; each chunk download is retried. */
+async function loadContent(need: Need): Promise<void> {
+  const content =
+    need.kind === 'blocks' ? loadBlocks(need.blocks) : need.kind === 'item' ? loadItem(need.id) : need.kind === 'all' ? loadRegistry() : Promise.resolve();
+  const [pages] = await Promise.all([withRetry(() => import('./content-pages')), content]);
   contentPages = pages;
-  return pages;
+}
+
+/** Pages that paint from the manifest alone. */
+function manifestPage(r: Route): Page {
+  if (r.name === 'profession') return professionPage(r.id);
+  if (r.name === 'professions') return professionsPage();
+  if (r.name === 'courses') return coursesPage();
+  return homePage();
 }
 
 function topBar(current: Route): HTMLElement {
@@ -139,18 +163,21 @@ export function startApp(root: HTMLElement): void {
   window.addEventListener('scroll', saveReading, { passive: true });
   window.addEventListener('pagehide', saveReading);
 
+  let failures = 0;
   const waitForContent = (r: Route, seq: number, keepScroll: boolean) => {
     clear(main);
     loadingLine.textContent = t(bi('Загружаем учебник…', 'Loading the textbook…'));
     loadingLine.hidden = false;
-    loadContent().then(
+    loadContent(needOf(r)).then(
       () => {
         if (seq === shown) show(r, keepScroll);
       },
       () => {
         if (seq !== shown) return;
         loadingLine.hidden = true;
-        const retry = h('button.btn', { type: 'button', onclick: () => show(r, keepScroll) }, t(bi('Попробовать ещё раз', 'Try again')));
+        failures++;
+        // Every download was already retried; a second failure in a row reloads the page, which drops anything the browser kept from the failed requests.
+        const retry = h('button.btn', { type: 'button', onclick: () => (failures > 1 ? location.reload() : show(r, keepScroll)) }, t(bi('Попробовать ещё раз', 'Try again')));
         main.replaceChildren(h('div.empty', {}, h('p', {}, t(bi('Не удалось загрузить учебник. Проверьте соединение с сетью.', 'The textbook could not be loaded. Check the network connection.'))), retry));
       },
     );
@@ -165,16 +192,17 @@ export function startApp(root: HTMLElement): void {
     page = null;
     clear(header);
     header.append(topBar(r));
-    // The route map needs only the manifest; every other page needs the full content.
-    const pages = registry.complete ? contentPages : null;
-    if (r.name !== 'home' && !pages) {
+    // The route map, professions and course list need only the manifest; other pages need their part of the content.
+    const need = needOf(r);
+    if (!ready(need)) {
       waitForContent(r, seq, keepScroll);
       return;
     }
+    failures = 0;
     loadingLine.hidden = true;
     const rem = reminder();
     if (rem) header.append(rem);
-    page = r.name === 'home' || !pages ? homePage() : pages.renderPage(r);
+    page = need.kind === 'manifest' || r.name === 'home' || !contentPages ? manifestPage(r) : contentPages.renderPage(r);
     clear(main);
     main.append(page.el);
     footer.replaceChildren(h('p', {}, t(bi('Прогресс сохраняется в этом браузере после каждого действия. Здесь учатся, а не играют: без очков, значков и серий.', 'Progress is saved in this browser after every action. This is a place to learn, not to play: no points, badges or streaks.'))));

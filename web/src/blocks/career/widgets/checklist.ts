@@ -43,6 +43,7 @@ function careerLevel(): Level {
 
 export const checklistWidget: WidgetReg = {
   id: 'career.checklist',
+  wholeCourse: true,
   mount(el, props, ctx): Mounted {
     const kind = (props as { kind?: string })?.kind === 'capstone' ? 'capstone' : 'pets';
     const key = `check.${kind}`;
