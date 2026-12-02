@@ -59,7 +59,7 @@ export function mountFeedback(): void {
     const send = document.createElement('button'); send.type = 'submit'; send.textContent = word('Отправить', 'Send'); send.disabled = false;
     const close = () => dialog.close();
     const details = document.createElement('details'); const summary = document.createElement('summary'); summary.textContent = word('Вместе с сообщением уйдут: место в курсе и вывод терминала', 'Included: course location and terminal output'); details.append(summary, preview);
-    if (type === 'report') { const label = document.createElement('label'); label.append('Если хотите, оставьте почту или имя в Telegram для ответа.', contact); details.append(label); form.append(details); }
+    if (type === 'report') { const label = document.createElement('label'); label.append(word('Если хотите, оставьте почту или имя в Telegram для ответа.', 'Optionally leave your email or Telegram @username for a reply.'), contact); details.append(label); form.append(details); }
     const error = document.createElement('p'); error.role = 'status'; form.append(error);
     form.append(send, button(word('Отмена', 'Cancel'), close)); dialog.append(form); document.body.append(dialog); dialog.showModal(); message.focus();
     dialog.addEventListener('close', () => { dialog.remove(); opened = false; focus?.focus(); });
