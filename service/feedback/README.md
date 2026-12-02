@@ -8,6 +8,7 @@ This is the server that receives learners' messages from the course: reports abo
 
 - It accepts `dt.feedback/v1` reports and contact messages over `POST /api/feedback`, optionally gzip-compressed, and treats the report ID as an idempotency key, so retrying never creates a second row or notice.
 - It gives the author an admin page at `/admin` with filters, statuses, tags, notes, merging, replies and export to JSON or JSONL.
+- On a self-hosted install it exports the course reports for the course author without learners' contacts or operator data, and on the author's install it imports such a file.
 - It lets the learner who sent a report read its public status and the author's replies, and answer them, by a private follow token.
 - On request it sends a notice about a new report to GitHub issues or a Telegram chat, and a reply notification to the learner by email or Telegram.
 - It optionally exposes public hints: an aggregate count of open reports for a place in the course.
@@ -26,6 +27,7 @@ The limits are these. Rate limits are kept in memory per process and reset on re
 | `hints.go` | Optional public hints with aggregate counters. |
 | `transfer.go` | Short codes for progress transfer. |
 | `migrate.go` | Versioned schema migrations, applied on start. |
+| `share.go` | `/admin/share`, the export for the course author, and `/admin/import`, which loads such an export on another install. |
 | `backup.go` | `/admin/backup`, `/admin/schema` and the `backup` and `restore` commands (to a directory or an S3-compatible bucket). |
 | `Dockerfile`, `kubernetes.yaml` | A container image and a Kubernetes example (PersistentVolumeClaim, one-replica Deployment with `Recreate`). |
 
@@ -38,12 +40,17 @@ The HTTP routes are:
 | `GET`, `POST /api/feedback/hint` | Public hints, when `PUBLIC_HINTS=1`. |
 | `POST /api/feedback/transfer`, `GET /api/feedback/transfer/{id}` | Progress transfer short codes. |
 | `/admin`, `/admin/export` | The admin page and the export. |
+| `GET /admin/share`, `POST /admin/import` | The export for the course author and its import on another install (admin auth; the import also needs the CSRF field). |
 | `/admin/backup`, `/admin/schema` | A consistent copy of the SQLite database, and the schema version of the database and of the build (admin auth). |
 | `/healthz` | Checks database connectivity. |
 
 **Receiving reports.** Both compressed and decompressed bodies are capped at 256 KiB (`maxSize` in `main.go`). The honeypot field `website` must be empty. By default twenty reports per client address per hour are allowed, with bounded in-memory buckets. The service uses the socket peer and does not trust forwarded headers, so at an ingress a client-IP rate limit must be added there; otherwise all clients share the proxy's bucket. CORS rejects browser origins that are not listed in `ALLOWED_ORIGINS`.
 
 **The admin page.** Filters are `block`, `lesson`, `category`, `status`, `from` and `to` (ISO dates `YYYY-MM-DD`, UTC). Statuses are `new`, `triaged`, `fixed`, `wontfix` and `duplicate`. The dedup hint groups reports about the same place and category without deleting or merging them. Tags are free text, and notes are appended with timestamps. Forms use a CSRF token, and the page HTML-escapes all report content. Admin lists separate course reports from contact messages. `/admin/export` exports the filtered set as JSON, and `format=jsonl` switches it to JSONL; each item includes the report, status, tags, notes, receipt time and dedup hint.
+
+**Reports for the course author.** On a self-hosted install learners' reports reach that install's operator, so the course author never learns about the mistakes they found in the course text. The link «Выгрузить для автора курса / Export for the course author» on `/admin` (`GET /admin/share`, with the same filters as the page) downloads a `dt.feedback-share/v1` file that the operator can attach to an issue at https://github.com/damn-academy/devops-trainer/issues/new. It holds only course reports, never contact messages, and the file header names the install (`INSTANCE_NAME`, optional), its build (`BUILD_ID`), the export time and the number of reports. Each report keeps its ID, time, category, message, dedup hint, the course context (`build`, `route`, `block`, `lesson`, `section`, `task`, `quiz`, `examCard`, `explainer`, `step`, `language`, `level`, `device`), the lesson text the learner selected (`selection.text` and `selection.sentence`), the browser family instead of the user agent, and the course's own JavaScript errors (message, script path without the host, line). It drops the contact, the follow token, the operator's status, tags, notes and replies, the viewport, the terminal transcript and the lab environment snapshot, since a learner's commands may name their machines and files; the names of dropped attachments are listed in `omitted`, so the author knows a transcript existed and can ask for it in the issue. The learner's message itself is passed as written, so the operator should read the file before sending it.
+
+On the author's install, the form «Загрузить выгрузку другой установки / Import another install's export» on `/admin` (`POST /admin/import`, multipart with the fields `csrf` and `file`, at most 5 MB) checks the whole file before storing anything and rejects an unknown schema, unknown fields and invalid reports. Imported reports become ordinary course reports with the status `new`, the tag `imported:<instance>` (or the build when the instance has no name) and `importedFrom` and `originalId` in the context. Their IDs are derived from the instance name and the original ID, so importing the same file again adds nothing, and the page reports how many were added and how many were already there. They have no follow token, so no learner thread exists for them and no notice is sent.
 
 **Threads and contacts.** The thread tables are created automatically next to the existing feedback, and old reports remain available to administrators. New clients send `type: report|contact` and a cryptographically random 64-hex-character `followToken`. The service stores only its SHA-256 hash, and the payload, admin exports and notices never contain the token. `GET /api/feedback/{id}?token=...` returns only that thread's public status, fixed build and date and the replies, never attachments, contact details or private admin notes. A POST to the same URL adds `{"id":"unique-reply-id","message":"..."}` idempotently. Merged reports inherit the main thread's status and the author's replies, while learner replies remain private to their original author. Merges reject cycles and the mixing of contacts with reports. The author's reply form supports plain text, **bold** and inline code on the learner's page. `BUILD_ID` prefills the optional fixed-build field with the release identifier, and the fixed date is recorded when the administrator marks a report fixed.
 
@@ -95,6 +102,7 @@ Build the course with `VITE_FEEDBACK_URL=https://feedback.example/api/feedback`.
 | `SMTP_ADDR`, `SMTP_FROM`, `SMTP_USER`, `SMTP_PASSWORD` | Email reply notifications |
 | `BUILD_ID` | Release identifier that prefills the fixed-build field, default `development` |
 | `PUBLIC_HINTS` | `1` turns on public hints |
+| `INSTANCE_NAME` | Optional name of the install in the export for the course author, e.g. its host; letters, digits, `.`, `_` and `-` are kept |
 
 ### Operations and privacy
 
@@ -110,7 +118,7 @@ The service is a backend and has no Sandbox page; the feedback form it serves is
 
 ## Tests
 
-- `go vet ./...` and `go test ./...` in `service/feedback` run in CI (`.github/workflows/checks.yml`). `main_test.go` covers validation, the rate limiter, `envLimit`, dedup, receiving and the admin export; `thread_test.go` covers thread privacy, merging, replies, contacts, the follow limit, public hints and the safe markdown of replies; `transfer_test.go` covers the transfer round trip, expiry, rejections, the rate limit and IDs. No images, containers or VMs need to run.
+- `go vet ./...` and `go test ./...` in `service/feedback` run in CI (`.github/workflows/checks.yml`). `main_test.go` covers validation, the rate limiter, `envLimit`, dedup, receiving and the admin export; `thread_test.go` covers thread privacy, merging, replies, contacts, the follow limit, public hints and the safe markdown of replies; `transfer_test.go` covers the transfer round trip, expiry, rejections, the rate limit and IDs; `share_test.go` checks that the export for the author carries no contact, token, notes, tags, replies, transcript or full user agent, and that the import requires auth and CSRF, rejects bad and oversized files and adds nothing on a repeated import. No images, containers or VMs need to run.
 - `web/e2e/feedback.spec.ts` drives the real course against this service in a browser. It is skipped unless `FEEDBACK_SERVICE_URL` is set; the admin token defaults to `feedback2-test-token` (`FEEDBACK_ADMIN_TOKEN` overrides it), and `FEEDBACK_SCREENSHOTS` names a directory for `form.png`, `messages.png` and `contact.png`:
 
 ```sh

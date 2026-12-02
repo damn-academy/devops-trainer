@@ -48,6 +48,7 @@ Without an ingress controller, set `ingress.enabled=false` and open the site wit
 | `feedback.enabled` | `true` | the feedback service; off: reports stay in learners' browsers |
 | `feedback.adminToken`, `feedback.existingSecret` | generated | the admin token, or a Secret of yours with `ADMIN_TOKEN` and any other variables of the service |
 | `feedback.env` | empty | notifications and forwarding: `TELEGRAM_BOT_TOKEN`, `GITHUB_REPO`, `SMTP_ADDR` and others ([service/feedback](../../service/feedback/README.md)); secrets belong in `feedback.existingSecret` |
+| `feedback.instanceName` | empty | the install's name in the file that `/admin` exports for the course author, so the author knows where the reports came from ([service/feedback](../../service/feedback/README.md)) |
 | `feedback.persistence.size`, `.storageClass`, `.existingClaim` | 1Gi | the database volume; it is kept when the release is uninstalled |
 | `feedback.backup.*` | off | see [Backups](#backups) |
 | `server-lab.enabled` and `server-lab.*` | off | the server lab, with the values of [deploy/server-lab](../server-lab/README.md) under this key |

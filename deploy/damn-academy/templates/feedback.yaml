@@ -86,6 +86,9 @@ spec:
             - {name: FOLLOW_LIMIT_PER_HOUR, value: {{ $fb.limits.follows | quote }}}
             - {name: TRANSFER_LIMIT_PER_HOUR, value: {{ $fb.limits.transfers | quote }}}
             - {name: TMPDIR, value: /tmp}
+            {{- with $fb.instanceName }}
+            - {name: INSTANCE_NAME, value: {{ . | quote }}}
+            {{- end }}
             {{- with $fb.env }}{{ toYaml . | nindent 12 }}{{ end }}
           envFrom:
             - secretRef: {name: {{ include "da.feedbackSecret" . }}}

@@ -40,6 +40,9 @@ feedback:
   # Behind an ingress that hides client addresses every learner shares one
   # bucket, so these are effectively global limits per hour.
   limits: {reports: 300, follows: 3000, transfers: 300}
+  # The install's name in the export for the course author (/admin, «Export
+  # for the course author»), e.g. the host; empty: the export is unnamed.
+  instanceName: ""
   # Further variables: TELEGRAM_BOT_TOKEN, GITHUB_REPO, SMTP_ADDR… (service/feedback/README.md).
   env: []                      # - {name: GITHUB_REPO, value: org/repo}
   persistence:
