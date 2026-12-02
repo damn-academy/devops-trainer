@@ -62,6 +62,7 @@ function evidenceOptions(): { id: string; label: string }[] {
 
 export const resumeWidget: WidgetReg = {
   id: 'career.resume',
+  wholeCourse: true,
   mount(el, _props, ctx): Mounted {
     const root = h('div.cw-resume');
     const lintBox = h('div.cw-lint', { 'aria-live': 'polite' });

@@ -120,6 +120,7 @@ function graderPrompt(turns: Turn[]): string {
 
 export const mockWidget: WidgetReg = {
   id: 'career.mock',
+  wholeCourse: true,
   mount(el, _props, ctx): Mounted {
     const root = h('div.cw-mock');
     let disposed = false;

@@ -29,7 +29,7 @@ import type {
 } from '../../core/types';
 import { controlIncomplete, groupOf, hasGroup, parseControl, splitAndOr, type CNode } from './control';
 import { globToRegExp, hasGlob, parse, type AndOr, type Pipeline, type SimpleCommand, type Word } from './parser';
-import { terminalRegistry, type TerminalRegistry } from './registry';
+import { terminalReady, terminalRegistry, type TerminalRegistry } from './registry';
 import { CAP_FULL, HOST_NS, Kernel, MEM_BASE_USED, MEM_CACHE, MEM_TOTAL, NS_TYPES, capHex, kcred, type KProc, type NsType } from './kernel';
 import { Systemd } from './systemd';
 import { FsError, ROOT_CRED, Vfs, basename, isFsError, joinPath, normalize, octal, type VfsSnapshot } from './vfs';
@@ -2174,6 +2174,7 @@ function structuredCloneSafe<T>(v: T): T {
 
 /** Make a machine and apply a setup: what every terminal section and quiz check does. */
 export async function createSimMachine(setup?: TerminalSetup, opts?: SimMachineOptions): Promise<SimMachine> {
+  if (!opts?.registry) await terminalReady();
   const m = new SimMachine({ hostname: setup?.hostname, ...opts });
   await m.applySetup(setup);
   return m;

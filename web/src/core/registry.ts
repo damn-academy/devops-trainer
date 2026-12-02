@@ -4,8 +4,10 @@
 // list. Duplicate ids are collected in `errors` (the lint test fails on them).
 
 import { corpus as globalCorpus, Corpus } from '../engine/docs/corpus';
-import { createTerminalRegistry, terminalRegistry, type TerminalRegistry } from '../engine/terminal/registry';
+import { createTerminalRegistry, setTerminalReady, terminalRegistry, type TerminalRegistry } from '../engine/terminal/registry';
+import type { LoadPlan } from './load-plan';
 import { fromManifest, type Manifest } from './manifest';
+import { withRetry } from './retry';
 import { addClusterEvidence } from './placement-evidence';
 import { ROUTE, type RouteEntry } from './route';
 import type { Block, BlockModule, Concept, Exam, ExplainerReg, Lesson, Mentor, QuizItem, SettingsSectionReg, WidgetReg } from './types';
@@ -45,7 +47,19 @@ export interface Registry {
 
 type ModuleMap = Record<string, { default?: BlockModule } | BlockModule>;
 
-export function buildRegistry(mods: ModuleMap, opts: { terminal?: TerminalRegistry; corpus?: Corpus } = {}): Registry {
+export interface BuildOptions {
+  terminal?: TerminalRegistry;
+  corpus?: Corpus;
+  /**
+   * Files whose commands, facts, setup hooks and documentation are already in
+   * the terminal registry and corpus. Their side effects are skipped and the
+   * newly built files are added, so the registry can be rebuilt as more
+   * modules arrive.
+   */
+  registered?: Set<string>;
+}
+
+export function buildRegistry(mods: ModuleMap, opts: BuildOptions = {}): Registry {
   const errors: string[] = [];
   const origin = new Map<string, string>();
   const terminal = opts.terminal ?? terminalRegistry;
@@ -91,6 +105,14 @@ export function buildRegistry(mods: ModuleMap, opts: { terminal?: TerminalRegist
     for (const e of m.exams ?? []) put(exams, 'exam', e, file);
     for (const w of m.widgets ?? []) put(widgets, 'widget', w, file);
     for (const s of m.settings ?? []) settings.push(s);
+    for (const p of m.docs ?? []) origin.set(`doc:${p.id}`, file);
+    if (m.commands?.length || m.facts?.length || m.setup?.length) origin.set(`terminal:${file}`, file);
+    if (m.mentor) {
+      if (mentor) errors.push(`a second AI mentor is registered in ${file}`);
+      else mentor = m.mentor;
+    }
+    if (opts.registered?.has(file)) continue;
+    opts.registered?.add(file);
     for (const c of m.commands ?? []) {
       try {
         terminal.commands.add(c);
@@ -106,10 +128,6 @@ export function buildRegistry(mods: ModuleMap, opts: { terminal?: TerminalRegist
       } catch (e) {
         errors.push(`${(e as Error).message} (${file})`);
       }
-    }
-    if (m.mentor) {
-      if (mentor) errors.push(`a second AI mentor is registered in ${file}`);
-      else mentor = m.mentor;
     }
   }
   for (const c of terminal.commands.list()) {
@@ -186,33 +204,121 @@ export function registryFromManifest(m: Manifest): Registry {
 // entry chunk holds only the shell and the core; the chunks download in
 // parallel and are cached one by one, and a change to one block re-downloads
 // only that block. The registry object is created empty and filled in place,
-// first from the manifest (useManifest, enough for the route map) and then by
-// loadRegistry() with every module, so every import of `registry` sees the
-// loaded content.
+// first from the manifest (useManifest: blocks and lesson stubs, enough for
+// the route map, the profession page and the course lists), then by
+// loadBlocks() with the engines and the blocks a page needs (the other blocks
+// stay stubs), and by loadRegistry() with every module. Every import of
+// `registry` sees the loaded content.
 const engineLoaders = import.meta.glob<{ default: BlockModule }>('../engine/*/module.ts');
 const blockLoaders = import.meta.glob<{ default: BlockModule }>('../blocks/*/index.ts');
+const blockFile = (folder: string) => `../blocks/${folder}/index.ts`;
 
-/** The registry of this build. Empty until loadRegistry() resolves. */
+/** The registry of this build. Empty until useManifest() or a loader fills it. */
 export const registry: Registry = buildRegistry({});
 
-let loading: Promise<Registry> | null = null;
+let manifest: Manifest | null = null;
+/** Modules downloaded so far, by file. */
+const loaded = new Map<string, { default: BlockModule }>();
+/** Files whose commands and documentation are in the shared terminal registry and corpus. */
+const registered = new Set<string>();
+/** Downloads in flight, by file; a failed one is forgotten so the next call tries again. */
+const pending = new Map<string, Promise<void>>();
 
-/** Fill `registry` from the manifest until the full content is loaded. No-op once it is. */
+function rebuild(): void {
+  const r = buildRegistry(Object.fromEntries(loaded), { registered });
+  const complete = Object.keys({ ...engineLoaders, ...blockLoaders }).every((f) => loaded.has(f));
+  if (!complete && manifest) {
+    // Blocks and lessons not downloaded yet stay manifest stubs.
+    const stubs = fromManifest(manifest);
+    const hours = new Map(manifest.blocks.map((b) => [b.id, b.hours]));
+    for (const b of stubs.blocks) {
+      if (r.blocks.has(b.id)) continue;
+      r.blocks.set(b.id, { ...b, hours: hours.get(b.id) });
+    }
+    for (const l of stubs.lessons) if (!r.lessons.has(l.id)) r.lessons.set(l.id, l);
+    const full = r.placementCount;
+    r.placementCount = (id) => (r.origin.has(`block:${id}`) ? full(id) : stubs.placements.get(id) ?? 0);
+  }
+  Object.assign(registry, r, { complete });
+}
+
+/** Fill `registry` from the manifest until content is loaded. Keeps whatever content is already there. */
 export function useManifest(m: Manifest): Registry {
-  if (!registry.complete && !loading) Object.assign(registry, registryFromManifest(m));
+  manifest = m;
+  if (loaded.size) rebuild();
+  else Object.assign(registry, registryFromManifest(m));
   return registry;
+}
+
+/** The manifest's plan of which block modules each page needs, if this build has one. */
+export function loadPlanOf(): LoadPlan | undefined {
+  return manifest?.load;
+}
+
+/** Download the given module files and every engine, then rebuild `registry` once. Each download is retried. */
+async function loadFiles(files: string[]): Promise<Registry> {
+  const loaders: Record<string, () => Promise<{ default: BlockModule }>> = { ...engineLoaders, ...blockLoaders };
+  const wanted = [...new Set([...Object.keys(engineLoaders), ...files])].filter((f) => loaders[f]);
+  const missing = wanted.filter((f) => !loaded.has(f));
+  if (!missing.length) return registry;
+  await Promise.all(
+    missing.map((file) => {
+      let p = pending.get(file);
+      if (!p) {
+        p = withRetry(() => loaders[file]()).then(
+          (mod) => {
+            loaded.set(file, mod);
+            pending.delete(file);
+          },
+          (e: unknown) => {
+            pending.delete(file); // a failed chunk download can be retried by the next call
+            throw e;
+          },
+        );
+        pending.set(file, p);
+      }
+      return p;
+    }),
+  );
+  if (missing.some((f) => !registered.has(f))) rebuild();
+  return registry;
+}
+
+const engineFilesLoaded = () => Object.keys(engineLoaders).every((f) => loaded.has(f));
+
+/** Load the engines and the block folders the plan names for these blocks. Without a plan, load everything. */
+export function loadBlocks(blockIds: string[]): Promise<Registry> {
+  const folders = blockIds.map((id) => manifest?.load?.blocks[id]);
+  if (folders.some((f) => !f)) return loadRegistry();
+  return loadFiles((folders as string[][]).flat().map(blockFile));
+}
+
+/** Load what the page of an explainer, exam or lab (`lab:<id>`) needs; everything when the plan does not know it. */
+export function loadItem(id: string): Promise<Registry> {
+  const folders = manifest?.load?.items[id];
+  return folders ? loadFiles(folders.map(blockFile)) : loadRegistry();
+}
+
+/** True once the engines and every module these blocks need are loaded. */
+export function blocksLoaded(blockIds: string[]): boolean {
+  if (registry.complete) return true;
+  const plan = manifest?.load;
+  return !!plan && engineFilesLoaded() && blockIds.every((id) => plan.blocks[id]?.every((f) => loaded.has(blockFile(f))));
+}
+
+/** True once the page of this explainer, exam or lab can render. */
+export function itemLoaded(id: string): boolean {
+  if (registry.complete) return true;
+  const folders = manifest?.load?.items[id];
+  return !!folders && engineFilesLoaded() && folders.every((f) => loaded.has(blockFile(f)));
 }
 
 /** Load every engine and block module (in parallel) and fill `registry`. Idempotent. */
 export function loadRegistry(): Promise<Registry> {
-  loading ??= (async () => {
-    const loaders = { ...engineLoaders, ...blockLoaders };
-    const entries = await Promise.all(Object.entries(loaders).map(async ([file, load]) => [file, await load()] as const));
-    Object.assign(registry, buildRegistry(Object.fromEntries(entries)), { complete: true });
-    return registry;
-  })().catch((e: unknown) => {
-    loading = null; // a failed chunk download can be retried by the next call
-    throw e;
-  });
-  return loading;
+  return loadFiles(Object.keys(blockLoaders));
 }
+
+// A simulated machine needs every command, fact provider and setup hook of
+// the course, wherever they are defined; it waits for the blocks that add them.
+setTerminalReady(() => loadFiles(manifest?.load ? manifest.load.terminal.map(blockFile) : Object.keys(blockLoaders)));
+
