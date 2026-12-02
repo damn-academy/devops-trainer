@@ -77,9 +77,10 @@ describe('load plan', () => {
     for (const b of registry.orderedBlocks(true)) {
       const folders = new Set(plan.blocks[b.id]);
       const text = JSON.stringify(b.lessons.map((id) => registry.lessons.get(id)));
+      const mentioned = new Set([...[...text.matchAll(/"([^"\\]{1,120})"/g)].map((m) => m[1]), ...[...text.matchAll(/\[\[([a-z0-9][\w.-]*)/g)].map((m) => m[1])]);
       for (const [kind, map] of [['concept', registry.concepts], ['quiz item', registry.quiz], ['explainer', registry.explainers], ['widget', registry.widgets]] as const) {
         for (const id of map.keys()) {
-          if (!text.includes(`"${id}"`) && !text.includes(`[[${id}`)) continue;
+          if (!mentioned.has(id)) continue;
           const folder = registry.origin.get(`${kind}:${id}`)?.match(/blocks\/([^/]+)\//)?.[1];
           if (folder) expect(folders.has(folder), `${b.id} needs ${kind} ${id} from ${folder}`).toBe(true);
         }
