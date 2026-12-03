@@ -1,5 +1,5 @@
-// Reference solutions of the labs of lessons 0–3 (intro, ns, pid1, rootfs and the
-// trainer's rootfs-main and rootfs-escape): the lines a learner types into
+// Reference solutions of the labs of lessons 0–3 (intro, ns, pid1,
+// rootfs): the lines a learner types into
 // the terminal of the first machine, interactive shells included. Consumed by
 // deep-reallab-v86.test.ts, which judges every goal after its lines; earlier
 // goals stay done, as in the widgets.
@@ -48,5 +48,4 @@ export const SOL_A: Record<string, Sol> = {
   ],
   rootfs: [...LAYERS, { goal: 'escape', lines: ['exit', ...ESCAPE] }],
   'rootfs-main': LAYERS,
-  'rootfs-escape': [{ goal: 'escape', lines: ESCAPE }],
 };

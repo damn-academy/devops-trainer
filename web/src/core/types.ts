@@ -89,8 +89,10 @@ export interface Concept {
 export interface CourseModule {
   title: Bi;
   lessons: LessonId[];
-  /** Notes for the presenter of this session (known differences of the lesson machines and the like), shown on its plan page. */
+  /** Notes for the presenter of the module (known differences of the lesson machines and the like), shown on its plan page in presenter mode. */
   presenter?: Bi;
+  /** The module exam (`Exam.id`), shown at the end of the module on the course page. */
+  exam?: string;
 }
 
 export interface Block {
@@ -140,6 +142,8 @@ export interface Lesson {
   uses: ConceptId[];
   tier: Tier;
   minutes?: number;
+  /** Notes for the presenter of the whole lesson (what to prepare, what to watch), shown in presenter mode and on the plan. */
+  presenter?: Bi;
   sections: Section[];
   sources: Sources;
   /** Software version used to verify this lesson. */

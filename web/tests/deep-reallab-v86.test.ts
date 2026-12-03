@@ -1,4 +1,4 @@
-// The labs of the courses `deep` and `training` end to end on the real
+// The labs of the course `deep` and its module exams end to end on the real
 // emulator: every lab boots its machines in-process (profile lab-deep, and
 // lab-node for the outside target), runs its setup, then the reference
 // solution is TYPED into the learner's terminal line by line, as a learner
@@ -26,16 +26,17 @@ import { createHost } from '../src/engine/v86/host';
 import { V86Lab } from '../src/engine/v86/lab';
 import type { MachineAssets, TransportFactory } from '../src/engine/v86/machine';
 import type { Section } from '../src/core/types';
-import { DEEP_LESSONS } from '../src/blocks/deep/index';
-import { TRAINING_HOMEWORK, TRAINING_TASKS } from '../src/blocks/training/index';
-import type { DeepGoal, DeepLabProps } from '../src/blocks/training/lab';
+import { DEEP_LESSONS } from '../src/blocks/deep';
+import { EXAM_LAB } from '../src/blocks/deep/m01/exam';
+import type { DeepGoal, DeepLabProps } from '../src/blocks/deep/lab';
 import { SOL_A } from './deep-sol-a';
 import { SOL_B } from './deep-sol-b';
 import { SOL_C } from './deep-sol-c';
 import { SOL_HW } from './deep-sol-hw';
+import { SOL_EXAM } from './deep-sol-exam';
 
 type Sol = { goal: string; lines: string[]; waitMs?: number }[];
-const SOLUTIONS: Record<string, Sol> = { ...SOL_A, ...SOL_B, ...SOL_C, ...SOL_HW };
+const SOLUTIONS: Record<string, Sol> = { ...SOL_A, ...SOL_B, ...SOL_C, ...SOL_HW, ...SOL_EXAM };
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dir = `${root}public/v86/lab/`;
@@ -67,7 +68,7 @@ const inProcess: TransportFactory = (onMessage) => {
 const cleanup: (() => void)[] = [];
 afterAll(() => cleanup.forEach((f) => f()));
 
-/** Every distinct lab of both courses, by id (a theory lesson's steps share its lab). */
+/** Every distinct lab of the course and of its module exams, by id (a theory lesson's steps share its lab). */
 function allLabs(): Map<string, DeepLabProps> {
   const labs = new Map<string, DeepLabProps>();
   const add = (s: Section) => {
@@ -76,7 +77,8 @@ function allLabs(): Map<string, DeepLabProps> {
     const lab = (s.widget === 'deep.step' ? p.lab : s.widget === 'linux.lab' ? p : null) as DeepLabProps | null;
     if (lab?.id && !labs.has(lab.id)) labs.set(lab.id, lab);
   };
-  for (const l of [...DEEP_LESSONS, ...TRAINING_TASKS, ...TRAINING_HOMEWORK]) l.sections.forEach(add);
+  for (const l of DEEP_LESSONS) l.sections.forEach(add);
+  labs.set(EXAM_LAB.id, EXAM_LAB);
   return labs;
 }
 
@@ -148,7 +150,7 @@ async function type(l: V86Lab, name: string, line: string, waitMs = 0): Promise<
 
 const labs = enabled ? allLabs() : new Map<string, DeepLabProps>();
 
-describe.skipIf(!enabled)('deep and training labs on the real emulator', () => {
+describe.skipIf(!enabled)('deep labs and module exams on the real emulator', () => {
   it('has a reference solution for every lab', () => {
     const missing = [...labs.keys()].filter((id) => !SOLUTIONS[id]);
     expect(missing).toEqual([]);

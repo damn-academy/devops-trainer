@@ -13,8 +13,8 @@ const aliases = ALIASES as Alias[];
 const root = new URL('..', import.meta.url).pathname;
 
 describe('course aliases', () => {
-  it('names /deep and /training, each a course of the catalog (hidden ones included)', () => {
-    expect(aliases.map((a) => a.alias)).toEqual(['deep', 'training']);
+  it('names /deep, a course of the catalog (hidden ones included)', () => {
+    expect(aliases.map((a) => a.alias)).toEqual(['deep']);
     for (const a of aliases) {
       const id = a.route.replace('#/course/', '');
       expect(productById(id)?.kind).toBe('course');
@@ -25,7 +25,7 @@ describe('course aliases', () => {
   it('writes a page per language that sets the language and opens the route', () => {
     const out = mkdtempSync(join(tmpdir(), 'aliases-'));
     try {
-      expect(writeAliases(out)).toEqual(['/deep/', '/en/deep/', '/training/', '/en/training/']);
+      expect(writeAliases(out)).toEqual(['/deep/', '/en/deep/']);
       const ru = readFileSync(join(out, 'deep', 'index.html'), 'utf8');
       const en = readFileSync(join(out, 'en', 'deep', 'index.html'), 'utf8');
       expect(ru).toContain(`localStorage.setItem('dt.lang','ru')`);
@@ -33,7 +33,6 @@ describe('course aliases', () => {
       expect(ru).toContain('<link rel="canonical" href="https://damn.academy/deep/">');
       expect(en).toContain(`localStorage.setItem('dt.lang','en')`);
       expect(en).toContain('<meta property="og:url" content="https://damn.academy/en/deep/">');
-      expect(readFileSync(join(out, 'en', 'training', 'index.html'), 'utf8')).toContain(`location.replace('/#/course/training')`);
     } finally {
       rmSync(out, { recursive: true, force: true });
     }

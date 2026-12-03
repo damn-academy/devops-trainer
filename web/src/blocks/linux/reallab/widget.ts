@@ -4,7 +4,10 @@
 // name (plus the lab's probes), hints and command chips by the documentation
 // ladder, the learner's machines saved in OPFS so a return continues the work.
 // In exam mode there are no hints or chips, a soft timer runs and "Finish"
-// gives the weighted score.
+// gives the weighted score. Mounted by an exam page as its in-tab lab
+// (`Exam.inTab`, ctx.reportFacts set), it shows only the machines: the page
+// lists and judges the tasks, and the widget reports the facts its goals
+// read after every command.
 //
 // Loaded on first mount only (index.ts wraps it in lazyWidget).
 
@@ -79,7 +82,9 @@ const T = {
 
 export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): Mounted {
   const props = raw as RealLabProps;
-  const exam = props.mode === 'exam';
+  // On an exam page the page owns the tasks; the widget only reports facts.
+  const report = !!ctx?.reportFacts;
+  const exam = props.mode === 'exam' || report;
   const tasks = props.tasks;
   const key = ctx?.lessonId ? `${ctx.lessonId}/${ctx.sectionId ?? 'lab'}` : `page/${props.examId ?? props.machines.map((m) => m.name).join('-')}`;
   const passed = new Set(exam ? [] : tasks.filter((x) => store.state.tasks[`${key}/${x.id}`]).map((x) => x.id));
@@ -116,10 +121,10 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
     {},
     props.intro ? prose(props.intro) : null,
     prose(bi('Запустите лабораторию кнопкой под терминалом. После подготовки выберите вкладку машины, указанной в цели, и вводите команды в её терминале на этой странице. Проверка состояния идёт автоматически; кнопка «Проверить» запускает её ещё раз.', 'Start the lab using the button below the terminal. Once setup finishes, select the machine named in the goal and enter commands in its terminal on this page. State checks run automatically; “Check” runs them again.'), 'task-guide'),
-    h('h4.lab-h', {}, t(T.goals)),
-    goals,
-    checkLine,
-    exam ? h('div.rl-exam', {}, timerLine, finishBtn) : null,
+    report ? null : h('h4.lab-h', {}, t(T.goals)),
+    report ? null : goals,
+    report ? null : checkLine,
+    exam && !report ? h('div.rl-exam', {}, timerLine, finishBtn) : null,
   );
   const right = h('div.lab-right', {}, h('div.lab-bar', {}, h('span.lab-env.v86-env', {}, icon('bolt'), envText, bootLine), h('span.rl-actions', {}, checkBtn, resetBtn)), tabBar, termArea, status);
   root.replaceChildren(h('div.lab.v86-lab.rl-lab', {}, left, right));
@@ -194,7 +199,8 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
     try {
       // A lesson judges the current goal and the later ones that need only probes: the machine's
       // general facts cost seconds in emulation, so other goals wait until they are current.
-      const open = tasks.filter((x) => !passed.has(x.id));
+      // A reporting lab collects for every goal every time: a goal may pass and then be undone.
+      const open = report ? tasks : tasks.filter((x) => !passed.has(x.id));
       const pending = exam ? open : open.filter((g, i) => i === 0 || probeOnly(props, g));
       if (!pending.length) return;
       const byMachine = new Map<string, LabGoal[]>();
@@ -202,8 +208,11 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
       let changed = false;
       let say: string | null = null;
       const current = pending[0];
+      const reported: Record<string, Facts> = {};
       for (const [name, gs] of byMachine) {
         const facts = await factsOf(name, gs);
+        reported[name] = facts;
+        if (report) continue;
         for (const task of gs) {
           const r = evaluateCheck(task.check, facts, startFacts.get(name));
           if (r.pass) {
@@ -212,6 +221,10 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
             if (!exam) ctx?.record({ kind: 'task.pass', task: `${key}/${task.id}`, lesson: ctx.lessonId, hintLevel: hintsShown.get(task.id) ?? 0, docStep: task.docStep ?? 2, docOpened: false, concepts: task.concepts ?? [] });
           } else if (!exam && !say && r.say && task === current) say = t(r.say);
         }
+      }
+      if (report) {
+        ctx?.reportFacts?.(reported);
+        return;
       }
       clear(checkLine);
       if (say) checkLine.append(h('p.lab-fail', {}, h('span.st-icon.warn', { 'aria-hidden': 'true' }, '!'), h('span', {}, ...renderInline(say))));

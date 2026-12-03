@@ -258,16 +258,6 @@ export const PRODUCTS: Product[] = [
       'How Kubernetes works on the inside, starting with the container: namespaces, a root made of image layers, control groups, the container network and the runc runtime.',
     ),
   },
-  {
-    kind: 'course',
-    id: 'training',
-    hidden: true,
-    title: bi('Тренажёр Kubernetes Deep Dive', 'Kubernetes Deep Dive trainer'),
-    summary: bi(
-      'Практика к курсу Kubernetes Deep Dive: задания в терминале и домашние лабораторные на настоящей машине Linux, которая работает прямо в браузере.',
-      'Practice for the Kubernetes Deep Dive course: terminal tasks and homework labs on a real Linux machine in the browser.',
-    ),
-  },
 ];
 
 export const visibleProducts = (kind: Product['kind']): Product[] => PRODUCTS.filter((p) => p.kind === kind && !p.hidden);

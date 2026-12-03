@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { setLang } from '../../../core/i18n';
 import { lintRuStyle } from '../../../../scripts/lint-ru-style.mjs';
-import { explainers } from './index';
+import { explainers } from '.';
 import type { Frame, Params, Scene } from './kit';
 import { cpuRun, memRun, weightOf, budgetScene } from './budget';
 import { stopOutcome, reaps, stopScene } from './stop';

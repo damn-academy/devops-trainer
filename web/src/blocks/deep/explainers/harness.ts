@@ -9,7 +9,7 @@ import '../../../styles/base.css';
 import '../../../styles/app.css';
 import '../../../styles/explainer.css';
 import { setLang } from '../../../core/i18n';
-import { explainers } from './index';
+import { explainers } from '.';
 
 const q = new URLSearchParams(location.search);
 setLang(q.get('lang') === 'en' ? 'en' : 'ru');

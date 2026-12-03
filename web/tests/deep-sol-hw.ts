@@ -1,5 +1,5 @@
 // Reference solutions of the six homework labs of the trainer course
-// (training.hw.*), typed into the learner's terminal by
+// (deep.m01.lab-*), typed into the learner's terminal by
 // tests/deep-reallab-v86.test.ts. Steps are keyed by goal; a step may have no
 // lines when an earlier step already made its goal hold. Long scripts go in
 // as heredocs. `alloc` is not used here; where a lab waits for a time window,

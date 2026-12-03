@@ -3,7 +3,7 @@
 import { shuffle } from '../../engine/quiz/shuffle';
 import { bi, type Bi } from '../../core/i18n';
 import type { ExplainerSection, Level, QuizItem, QuizOption, Section, TextSection } from '../../core/types';
-import type { DeepLabProps } from '../training/lab';
+import type { DeepLabProps } from './lab';
 import { diagrams } from './diagrams';
 import { explainers } from './explainers';
 
@@ -51,21 +51,6 @@ export function more(...parts: (Section | Section[])[]): Section[] {
 export function figure(id: string, ru: string, en: string): TextSection {
   const fence = (art: string) => '```\n' + art.replace(/^\n/, '').replace(/\s+$/, '') + '\n```';
   return { id, kind: 'text', step: 'explain', body: { ru: fence(ru), en: fence(en) } };
-}
-
-/** The last section of a theory lesson: the way to its tasks in the trainer. */
-export function practice(slug: string): Section {
-  return {
-    id: 'practice',
-    kind: 'callout',
-    tone: 'note',
-    step: 'review',
-    title: bi('Практика в тренажёре', 'Practice in the trainer'),
-    body: bi(
-      `Задания к этому уроку выполняются на настоящей машине Linux в тренажёре курса: [открыть задания](#/lesson/training.${slug}).`,
-      `The tasks for this lesson run on a real Linux machine in the course trainer: [open the tasks](#/lesson/training.${slug}).`,
-    ),
-  };
 }
 
 export const text = (id: string, ru: string, en: string, step: TextSection['step'] = 'explain'): TextSection => ({ id, kind: 'text', step, body: bi(ru, en) });

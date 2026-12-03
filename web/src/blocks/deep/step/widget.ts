@@ -26,7 +26,7 @@ import '../../../engine/v86/v86.css';
 import '../../linux/reallab/reallab.css';
 import './step.css';
 import { goalFacts, goalPredicates, labSpecOf, probeOnly, type RealLabProps } from '../../linux/reallab/spec';
-import type { DeepGoal } from '../../training/lab';
+import type { DeepGoal } from '../lab';
 
 export interface StepProps {
   /** The lesson's lab: the same object in every step of the lesson. */

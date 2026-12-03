@@ -1,5 +1,5 @@
 // Module 1 of Kubernetes Deep Dive as live-session material: «Подробнее»
-// folds, presenter mode and the session plans. With SHOTS_DIR set, the spec
+// folds, presenter mode, the plans, the module's end and the module exam. With SHOTS_DIR set, the spec
 // also saves screenshots of every lesson (RU and EN, with and without
 // presenter mode, the fold closed and open) and of the plans. The lesson
 // machines never boot here: device memory is reported low, so the v86 steps
@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { open, watchErrors } from './helpers';
 
 const SHOTS = process.env.SHOTS_DIR;
-const LESSONS = ['intro', 'ns', 'pid1', 'rootfs', 'cgroups', 'net', 'boundaries', 'runtime', 'hardening', 'by-hand'];
+const LESSONS = ['intro', 'ns', 'pid1', 'rootfs', 'cgroups', 'net', 'boundaries', 'runtime', 'hardening', 'by-hand', 'm01.lab-script', 'm01.lab-pod', 'm01.lab-netdebug', 'm01.lab-oom', 'm01.lab-init', 'm01.lab-layers', 'm01.final'];
 
 async function setup(page: Page, lang: 'ru' | 'en', presenter: boolean) {
   await page.addInitScript(([l, p]) => {
@@ -55,12 +55,27 @@ test('deep.ns: «Подробнее» is collapsed, j stops on its heading, and 
   await expect(page.locator('#s-d-process-ns')).toBeVisible();
 });
 
-test('the session plan lists portions with minutes and answers', async ({ page }) => {
+test('the lesson plan and the module plan list portions with minutes and answers', async ({ page }) => {
   await setup(page, 'ru', true);
-  await open(page, '#/plan/deep/1');
+  await open(page, '#/plan/deep.ns');
   await expect(page.locator('h1')).toContainText('План занятия');
   await expect(page.locator('.plan-table').first()).toContainText('Ответ');
-  await expect(page.locator('.plan-lesson')).toHaveCount(2);
+  await expect(page.locator('.plan-lesson')).toHaveCount(1);
+  await open(page, '#/plan/deep/1');
+  await expect(page.locator('h1')).toContainText('Модуль 1. Контейнеризация изнутри');
+  await expect(page.locator('.plan-lesson').first()).toBeVisible();
+});
+
+test('the course is one module that ends with the module quiz and the exam', async ({ page }) => {
+  await setup(page, 'ru', false);
+  await open(page, '#/course/deep');
+  await expect(page.locator('.course-module h2')).toHaveCount(1);
+  await expect(page.locator('.course-module h2')).toContainText('Модуль 1. Контейнеризация изнутри');
+  await expect(page.locator('a[href="#/exam/deep.exam.m01"]')).toBeVisible();
+  await open(page, '#/lesson/deep.m01.final');
+  await expect(page.locator('#s-quiz')).toBeVisible();
+  await open(page, '#/exam/deep.exam.m01');
+  await expect(page.locator('h1')).toContainText('Экзамен модуля 1');
 });
 
 test.describe('screenshots', () => {
@@ -85,13 +100,23 @@ test.describe('screenshots', () => {
           }
         }
         if (presenter) {
-          for (let n = 1; n <= 6; n++) {
-            await open(page, `#/plan/deep/${n}`);
-            await shot(page, `${lang}-plan-${n}`);
+          for (const slug of ['intro', 'ns', 'cgroups']) {
+            await open(page, `#/plan/deep.${slug}`);
+            await shot(page, `${lang}-plan-deep.${slug}`);
           }
+          await open(page, '#/plan/deep/1');
+          await shot(page, `${lang}-plan-module-1`);
         }
       });
     }
+    test(`course and exam ${lang}`, async ({ page }) => {
+      await setup(page, lang, false);
+      await open(page, '#/course/deep');
+      await shot(page, `${lang}-course`);
+      await open(page, '#/exam/deep.exam.m01');
+      await page.waitForTimeout(400);
+      await shot(page, `${lang}-exam-m01`);
+    });
     test(`overview model ${lang}`, async ({ page }) => {
       await setup(page, lang, false);
       await open(page, '#/lesson/deep.intro/look-mechanisms');

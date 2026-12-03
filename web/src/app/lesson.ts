@@ -201,6 +201,7 @@ export function lessonPage(id: string, focusSection?: string): Page {
         presenter && planOf(lesson.id) ? h('a.small', { href: href(planOf(lesson.id)!) }, t(PRESENTER_UI.plan)) : null,
         presenter ? presenterToggle(() => window.dispatchEvent(new HashChangeEvent('hashchange'))) : null,
       ),
+      presenter && lesson.presenter ? presenterAside({ note: lesson.presenter }) : null,
       bar,
     ),
     body,
@@ -251,9 +252,8 @@ export function lessonPage(id: string, focusSection?: string): Page {
 export { lessonStatus } from './status';
 
 /** The plan page of the course session (module) that holds this lesson. */
-function planOf(lessonId: string): { name: 'plan'; id: string; n: number } | undefined {
+/** The plan of a lesson that carries presenter notes. */
+function planOf(lessonId: string): { name: 'plan'; id: string } | undefined {
   const lesson = registry.lessons.get(lessonId);
-  const block = lesson && registry.blocks.get(lesson.block);
-  const n = block?.modules?.findIndex((m) => m.lessons.includes(lessonId)) ?? -1;
-  return block && n >= 0 ? { name: 'plan', id: block.id, n: n + 1 } : undefined;
+  return lesson && (lesson.presenter || lesson.sections.some((s) => s.presenter)) ? { name: 'plan', id: lessonId } : undefined;
 }

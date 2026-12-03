@@ -1,17 +1,20 @@
-// The courses `deep` (Kubernetes Deep Dive, module 1) and `training` (its
-// trainer): structure, portions, checks on every task, quiz items, the order
-// of concepts inside the course and the parser of the process probe.
+// The course `deep` (Kubernetes Deep Dive): the structure of module 1 (theory
+// lessons with practice inline, practice lessons, the final lesson with the
+// module quiz, the module exam), portions, checks on every task, quiz items,
+// the order of concepts inside the course and the parser of the process probe.
 
 import { describe, expect, it } from 'vitest';
 import { lintQuizItem, lintRegistry, type LintIssue } from '../src/core/lint';
 import { registry } from '../src/core/registry';
-import type { Lesson, Section } from '../src/core/types';
+import type { Section } from '../src/core/types';
 import { DEEP_CONCEPTS } from '../src/blocks/deep/concepts';
-import { DEEP_LESSONS, DEEP_MODULES, DEEP_QUIZ } from '../src/blocks/deep/index';
-import { TRAINING_HOMEWORK, TRAINING_MODULES, TRAINING_TASKS } from '../src/blocks/training/index';
-import { capBit, ownPid1, procs, hostNs, type DeepLabProps } from '../src/blocks/training/lab';
+import { DEEP_EXAMS, DEEP_LESSONS, DEEP_MODULES, DEEP_QUIZ } from '../src/blocks/deep';
+import { M01_PRACTICE, M01_THEORY } from '../src/blocks/deep/m01';
+import { lintExam, pickTasks } from '../src/engine/quiz/exam';
+import { capBit, ownPid1, procs, hostNs, type DeepLabProps } from '../src/blocks/deep/lab';
 
-const SLUGS = ['intro', 'ns', 'pid1', 'rootfs', 'cgroups', 'net', 'boundaries', 'runtime', 'hardening', 'by-hand'];
+const THEORY = ['intro', 'ns', 'pid1', 'rootfs', 'cgroups', 'net', 'boundaries', 'runtime', 'hardening'];
+const PRACTICE = ['by-hand', 'm01.lab-script', 'm01.lab-pod', 'm01.lab-netdebug', 'm01.lab-oom', 'm01.lab-init', 'm01.lab-layers'];
 const words = (s: string) => s.replace(/```[\s\S]*?```/g, '').split(/\s+/).filter(Boolean).length;
 
 /** Every lab of a section: deep.step carries { lab, tasks }, linux.lab carries the lab itself. */
@@ -24,21 +27,58 @@ function labsOf(s: Section): { lab: DeepLabProps; tasks: string[] }[] {
 }
 
 describe('deep: the theory course', () => {
-  it('lists every lesson once, in the module order, with ids deep.<slug>', () => {
-    expect(DEEP_LESSONS.map((l) => l.id)).toEqual(SLUGS.map((s) => `deep.${s}`));
+  it('lists module 1 once: theory, practice lessons, the final lesson', () => {
+    expect(DEEP_LESSONS.map((l) => l.id)).toEqual([...THEORY, ...PRACTICE, 'm01.final'].map((s) => `deep.${s}`));
+    expect(DEEP_MODULES).toHaveLength(1);
+    expect(DEEP_MODULES[0].title.ru).toBe('Модуль 1. Контейнеризация изнутри');
+    expect(registry.blocks.has('training')).toBe(false);
     const ids = DEEP_MODULES.flatMap((m) => m.lessons);
     expect(ids).toEqual(DEEP_LESSONS.map((l) => l.id));
     expect(registry.blocks.get('deep')?.hidden).toBe(true);
   });
 
-  it('has unique section ids and ends every lesson with the way to the trainer', () => {
+  it('has unique section ids and links nowhere outside the course', () => {
     for (const l of DEEP_LESSONS) {
       const ids = l.sections.map((s) => s.id);
       expect(new Set(ids).size, l.id).toBe(ids.length);
-      const last = l.sections[l.sections.length - 1];
-      expect(last.kind, l.id).toBe('callout');
-      expect(JSON.stringify(last), l.id).toContain(`#/lesson/training.${l.id.slice(5)}`);
+      expect(JSON.stringify(l.sections), l.id).not.toMatch(/#\/(lesson|course)\/training/);
     }
+  });
+
+  it('practises every goal of a theory lesson inline, on the lesson machine', () => {
+    for (const l of M01_THEORY) {
+      const steps = l.sections.flatMap(labsOf);
+      if (!steps.length) continue;
+      const lab = steps[0].lab;
+      const done = new Set(steps.flatMap((x) => x.tasks));
+      for (const g of lab.tasks) expect(done.has(g.id), `${l.id}: goal ${g.id} has no step`).toBe(true);
+    }
+  });
+
+  it('links every practice lesson back to its theory lesson and gives it a lab', () => {
+    for (const l of M01_PRACTICE.filter((x) => x.id !== 'deep.by-hand')) {
+      const back = /#\/lesson\/(deep\.[a-z0-9-]+)/.exec(JSON.stringify(l.sections.find((s) => s.id === 'theory')))?.[1];
+      expect(back && registry.lessons.has(back), `${l.id} → ${back}`).toBe(true);
+      expect(l.sections.flatMap(labsOf).length, l.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('ends the module with the module quiz and a module exam that passes the exam linter', () => {
+    const final = DEEP_LESSONS[DEEP_LESSONS.length - 1];
+    const quiz = final.sections.find((s) => s.kind === 'quiz');
+    const items = quiz && quiz.kind === 'quiz' ? quiz.items.map((x) => registry.quiz.get(typeof x === 'string' ? x : x.id)!) : [];
+    expect(items.length).toBeGreaterThanOrEqual(4);
+    expect(items.length).toBeLessThanOrEqual(6);
+    expect(new Set(items.map((q) => q.kind)).size).toBeGreaterThanOrEqual(2);
+    expect(items.some((q) => ['fill-command', 'predict-output', 'bugfind'].includes(q.kind))).toBe(true);
+    const exam = DEEP_EXAMS.find((e) => e.id === DEEP_MODULES[0].exam)!;
+    expect(exam).toBeTruthy();
+    expect(JSON.stringify(final.sections)).toContain(`#/exam/${exam.id}`);
+    expect(lintExam(exam)).toEqual([]);
+    // Two variants that differ: a retake gets another one.
+    const variants = new Set(['a', 'b', 'c', 'd', 'e', 'f'].map((seed) => pickTasks(exam, seed).map((t) => t.id).join(',')));
+    expect(variants.size).toBeGreaterThan(1);
+    expect(exam.inTab?.widget).toBe('linux.lab');
   });
 
   it('keeps portions small: no more than about four minutes of reading between two actions', () => {
@@ -54,7 +94,7 @@ describe('deep: the theory course', () => {
   });
 
   it('uses only registered steps: every task id of a step exists in its lab, and every lab task has a check', () => {
-    for (const l of [...DEEP_LESSONS, ...TRAINING_TASKS, ...TRAINING_HOMEWORK]) {
+    for (const l of DEEP_LESSONS) {
       for (const s of l.sections) {
         for (const { lab, tasks } of labsOf(s)) {
           const known = new Map(lab.tasks.map((t) => [t.id, t]));
@@ -71,7 +111,7 @@ describe('deep: the theory course', () => {
   });
 
   it('keeps one machine per lesson: all steps of a theory lesson share one lab', () => {
-    for (const l of DEEP_LESSONS) {
+    for (const l of M01_THEORY) {
       const labs = new Set(l.sections.flatMap(labsOf).map((x) => x.lab.id));
       expect(labs.size, `${l.id}: ${[...labs].join(', ')}`).toBeLessThanOrEqual(1);
     }
@@ -104,7 +144,7 @@ describe('deep: the theory course', () => {
   });
 
   it('passes the content linter', () => {
-    const mine = (w: string) => /\b(deep|training)\b|deep\.|training\./.test(w);
+    const mine = (w: string) => /\bdeep\b|deep\./.test(w);
     const issues = lintRegistry(registry).filter((i) => i.level === 'error' && mine(i.where));
     expect(issues.map((i) => `${i.where}: ${i.msg}`).join('\n')).toBe('');
   });
@@ -112,24 +152,6 @@ describe('deep: the theory course', () => {
   it('shows an explainer slot only when the explainer is registered', () => {
     for (const l of DEEP_LESSONS) {
       for (const s of l.sections) if (s.kind === 'explainer') expect(registry.explainers.has(s.explainer), `${l.id}/${s.id}`).toBe(true);
-    }
-  });
-});
-
-describe('training: the trainer course', () => {
-  it('has two modules: the tasks of every theory lesson and the six homework labs', () => {
-    expect(TRAINING_MODULES).toHaveLength(2);
-    expect(TRAINING_TASKS.map((l) => l.id)).toEqual(SLUGS.map((s) => `training.${s}`));
-    expect(TRAINING_HOMEWORK.map((l) => l.id)).toEqual(['script', 'pod', 'netdebug', 'oom', 'init', 'layers'].map((s) => `training.hw.${s}`));
-    expect(registry.blocks.get('training')?.hidden).toBe(true);
-  });
-
-  it('links every trainer lesson back to an existing theory lesson and has a lab', () => {
-    const all: Lesson[] = [...TRAINING_TASKS, ...TRAINING_HOMEWORK];
-    for (const l of all) {
-      const back = /#\/lesson\/(deep\.[a-z0-9-]+)/.exec(JSON.stringify(l.sections.find((s) => s.id === 'theory')))?.[1];
-      expect(back && registry.lessons.has(back), `${l.id} → ${back}`).toBe(true);
-      expect(l.sections.flatMap(labsOf).length, l.id).toBeGreaterThan(0);
     }
   });
 });

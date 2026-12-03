@@ -1,5 +1,5 @@
 // Reference solutions of the labs of lessons 4, 5 and 7 (boundaries,
-// cgroups, cgroups-pressure, runtime): the lines a learner types into the
+// cgroups, runtime): the lines a learner types into the
 // terminal of the first machine, interactive shells included. Consumed by
 // deep-reallab-v86.test.ts, which judges every goal after its lines; that is
 // why a solution never leaves a shell a done goal still stands on.
@@ -40,7 +40,6 @@ export const SOL_B: Record<string, Sol> = {
     { goal: 'pids', lines: ['for i in $(seq 30); do sleep 100 & done', KILL_JOBS, 'cat /sys/fs/cgroup/lab/pids.events'] },
     { goal: 'pressure', lines: ['cat /sys/fs/cgroup/lab/cpu.pressure /sys/fs/cgroup/lab/memory.pressure'] },
   ],
-  'cgroups-pressure': [{ goal: 'pressure', lines: ['cat /sys/fs/cgroup/lab/cpu.pressure /sys/fs/cgroup/lab/memory.pressure'] }],
   runtime: [
     { goal: 'spec', lines: ['cd /lab/bundle', 'runc spec', 'grep -A 8 -E \'"args"|"namespaces"\' config.json'] },
     {

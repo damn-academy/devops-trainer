@@ -1,5 +1,5 @@
-// Reference solutions of the labs of lessons 6, 8 and 9 (net, net-main,
-// net-conntrack, hardening, by-hand): the lines a learner types into the
+// Reference solutions of the labs of lessons 6, 8 and 9 (net,
+// hardening, by-hand): the lines a learner types into the
 // terminal of the first machine, interactive shells included. Consumed by
 // deep-reallab-v86.test.ts, which judges every goal after its lines.
 
@@ -38,8 +38,6 @@ const status = "grep -E 'CapEff|Seccomp|NoNewPrivs'";
 
 export const SOL_C: Record<string, Sol> = {
   net: ['empty', 'bridge', 'cable', 'inside', 'blue', 'nat', 'conntrack', 'netem'].map((g) => NET[g]),
-  'net-main': ['empty', 'bridge', 'cable', 'inside', 'blue', 'nat', 'netem'].map((g) => NET[g]),
-  'net-conntrack': [NET.conntrack],
   hardening: [
     { goal: 'mine', lines: ['grep Cap /proc/self/status', "capsh --decode=$(awk '/^CapEff/ {print $2}' /proc/self/status)"] },
     // The shell without CAP_NET_ADMIN stays open: the goal `drop` looks for it.

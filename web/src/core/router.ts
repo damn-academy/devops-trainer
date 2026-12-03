@@ -31,7 +31,7 @@ export type Route =
   | { name: 'courses' }
   | { name: 'professions' }
   | { name: 'course'; id: string }
-  | { name: 'plan'; id: string; n: number }
+  | { name: 'plan'; id: string; n?: number }
   | { name: 'lab'; id: string }
   | { name: 'local-lab' }
   | { name: 'sandbox'; id?: string }
@@ -83,6 +83,7 @@ export function parseRoute(hash: string): Route {
       break;
     case 'plan':
       if (id && extra && /^\d+$/.test(extra) && parts.length === 3) return { name: 'plan', id, n: Number(extra) };
+      if (id && parts.length === 2) return { name: 'plan', id };
       break;
     case 'messages':
     case 'settings':
@@ -128,7 +129,7 @@ export function href(r: Route): string {
     case 'course':
       return `#/course/${e(r.id)}`;
     case 'plan':
-      return `#/plan/${e(r.id)}/${r.n}`;
+      return r.n ? `#/plan/${e(r.id)}/${r.n}` : `#/plan/${e(r.id)}`;
     case 'lab':
       return `#/lab/${e(r.id)}`;
     case 'local-lab':

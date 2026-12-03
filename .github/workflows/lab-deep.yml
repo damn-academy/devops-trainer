@@ -18,7 +18,7 @@ on:
     paths:
       - .github/workflows/lab-deep.yml
       - web/src/blocks/deep/**
-      - web/src/blocks/training/**
+
       - web/scripts/lab-deep/**
       - web/scripts/build-lab-image.mjs
       - web/scripts/lab-kernels.lock.json
@@ -43,13 +43,13 @@ jobs:
           - name: platform checks
             run: DEEP_LAB=1 DEEP_LAB_REPORT="$RUNNER_TEMP/report.txt" npx vitest run tests/deep-lab-v86.test.ts --silent=false
           - name: labs 1 (intro, ns, pid1, rootfs)
-            run: V86_DEEP=intro,ns,pid1,rootfs,rootfs-escape npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+            run: V86_DEEP=intro,ns,pid1,rootfs npx vitest run tests/deep-reallab-v86.test.ts --silent=false
           - name: labs 2 (boundaries, cgroups, runtime)
-            run: V86_DEEP=boundaries,cgroups,cgroups-pressure,runtime npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+            run: V86_DEEP=boundaries,cgroups,runtime npx vitest run tests/deep-reallab-v86.test.ts --silent=false
           - name: labs 3 (net, hardening, by-hand)
-            run: V86_DEEP=net,net-main,net-conntrack,hardening,by-hand npx vitest run tests/deep-reallab-v86.test.ts --silent=false
-          - name: labs 4 (homework)
-            run: V86_DEEP=hw.script,hw.pod,hw.netdebug,hw.oom,hw.init,hw.layers npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+            run: V86_DEEP=net,hardening,by-hand npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: labs 4 (homework and the module exam)
+            run: V86_DEEP=hw.script,hw.pod,hw.netdebug,hw.oom,hw.init,hw.layers,exam.m01 npx vitest run tests/deep-reallab-v86.test.ts --silent=false
     defaults:
       run:
         working-directory: web
