@@ -16,6 +16,7 @@ import { diagrams } from './diagrams';
 import { explainers } from './explainers';
 import { S } from './sources';
 import { M01_EXAMS, M01_LESSONS, M01_MODULE, M01_QUIZ } from './m01';
+import { M08_EXAMS, M08_EXPLAINERS, M08_LESSONS, M08_MODULE, M08_QUIZ } from './m08';
 
 // Every concept is in its lesson's `introduces`, also when the lesson's
 // portions do not link it, so that its card is in the glossary from there on.
@@ -28,10 +29,10 @@ const withConcepts = (l: Lesson): Lesson => {
 };
 
 // Modules in course order: append a module's exports here.
-export const DEEP_MODULES: CourseModule[] = [M01_MODULE];
-export const DEEP_LESSONS: Lesson[] = [...M01_LESSONS].map(withConcepts);
-export const DEEP_QUIZ: QuizItem[] = [...M01_QUIZ];
-export const DEEP_EXAMS: Exam[] = [...M01_EXAMS];
+export const DEEP_MODULES: CourseModule[] = [M01_MODULE, M08_MODULE];
+export const DEEP_LESSONS: Lesson[] = [...M01_LESSONS, ...M08_LESSONS].map(withConcepts);
+export const DEEP_QUIZ: QuizItem[] = [...M01_QUIZ, ...M08_QUIZ];
+export const DEEP_EXAMS: Exam[] = [...M01_EXAMS, ...M08_EXAMS];
 
 const block: Block = {
   id: 'deep',
@@ -60,6 +61,9 @@ export default defineModule({
   concepts: DEEP_CONCEPTS,
   quiz: DEEP_QUIZ,
   exams: DEEP_EXAMS,
-  explainers: [...explainers, ...diagrams],
-  widgets: [lazyWidget('deep.step', async () => (await import('./step/widget')).mountDeepStep)],
+  explainers: [...explainers, ...diagrams, ...M08_EXPLAINERS],
+  widgets: [
+    lazyWidget('deep.step', async () => (await import('./step/widget')).mountDeepStep),
+    lazyWidget('deep.operator-lab', async () => (await import('./m08/operator-lab/widget')).mountOperatorLab),
+  ],
 });

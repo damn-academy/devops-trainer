@@ -26,6 +26,8 @@
 //          'forge' (git push to the simulated forge), 'ci' (GitLab CI
 //          pipelines and glab on the simulated forge)
 
+import { DEEP_M08_CATALOG } from './catalog-deep-m08.mjs';
+
 /** A heredoc that writes `text` into `path`. */
 const file = (path, text) => `cat > ${path} <<'EOF'\n${text.endsWith('\n') ? text : `${text}\n`}EOF`;
 
@@ -348,6 +350,8 @@ const SA_CI = '--as=system:serviceaccount:prod:ci-deployer';
 const HELM_REPO = 'helm repo add training https://charts.example.test';
 
 export const CATALOG = {
+  // ── Kubernetes Deep Dive, module 8 (deep.*) ──
+  ...DEEP_M08_CATALOG,
   // ── deploying from CI: the lab ──
   'cicd-k8s.deploy/lab': [
     { task: 'key', needs: CI,

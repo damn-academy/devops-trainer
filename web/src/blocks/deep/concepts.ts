@@ -13,6 +13,7 @@
 
 import { bi } from '../../core/i18n';
 import type { Concept } from '../../core/types';
+import { M08_CONCEPTS } from './m08/concepts';
 
 const c = (id: string, introducedIn: string, term: [string, string], short: [string, string], forms?: Concept['forms']): Concept => ({
   id,
@@ -209,3 +210,5 @@ export const DEEP_CONCEPTS: Concept[] = [
     'AppArmor and SELinux are Linux security modules (LSM) that limit a process’s access to files, sockets and other objects by rules the administrator set, regardless of root’s rights. Docker on Ubuntu applies the AppArmor profile `docker-default` to containers, on Red Hat SELinux labels. The active modules are listed in the file `/sys/kernel/security/lsm`.',
   ]),
 ];
+
+DEEP_CONCEPTS.push(...M08_CONCEPTS);
