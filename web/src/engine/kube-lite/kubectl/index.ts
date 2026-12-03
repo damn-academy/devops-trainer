@@ -1613,9 +1613,7 @@ export async function runKubectl(m: SimMachineApi, cluster: Cluster | null, argv
   const offline = ['config', 'explain', 'version', 'api-resources', 'api-versions'].includes(sub) && !(sub === 'version' && !bool(p, 'client'));
   if ('error' in principal && sub !== 'config' && !(offline && sub !== 'api-resources' && sub !== 'api-versions')) {
     if (principal.error.endsWith('(Unauthorized)')) recordUnauthorized(c, null);
-    // client-go words a 401 on a read (GET) differently from one on a write (kube.wasm recording).
-    const reads = ['get', 'describe', 'logs', 'top', 'wait', 'events'].includes(sub);
-    return { out: '', err: err + (reads ? principal.error.replace('(Unauthorized)', '(the server has asked for the client to provide credentials)') : principal.error) + '\n', code: 1 };
+    return { out: '', err: err + principal.error + '\n', code: 1 };
   }
   const actor = 'error' in principal ? principalOf(ctx?.user ?? 'default') : principal;
   const impersonated = str(p, 'as') ? principalOf(str(p, 'as')!, list(p, 'as-group')) : undefined;
