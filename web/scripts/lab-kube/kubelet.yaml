@@ -1,0 +1,19 @@
+# The lab kubelet: static pods from /etc/kubernetes/manifests, cgroupfs,
+# containerd's socket, and the kubelet API open to anonymous reads so that the
+# lab's checks can read /pods without credentials.
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+staticPodPath: /etc/kubernetes/manifests
+cgroupDriver: cgroupfs
+containerRuntimeEndpoint: unix:///run/containerd/containerd.sock
+failSwapOn: false
+address: 0.0.0.0
+readOnlyPort: 10255
+authentication:
+  anonymous:
+    enabled: true
+  webhook:
+    enabled: false
+authorization:
+  mode: AlwaysAllow
+resolvConf: ""

@@ -1,0 +1,69 @@
+#!/bin/sh
+# lab-break pods  creates four broken pods for homework 2 and leaves their
+# manifests in /root/broken/ (a pod's spec does not change: the learner fixes
+# the file, deletes the pod and applies the file again):
+#   api     a typo in the image tag            -> ErrImagePull, ImagePullBackOff
+#   worker  a ConfigMap that does not exist    -> CreateContainerConfigError
+#   report  needs REPORT_DIR, which is not set -> CrashLoopBackOff, the reason
+#           only in `kubectl logs report --previous`
+#   front   the readiness probe asks the wrong port -> Running, READY 0/1
+set -u
+[ "${1:-}" = pods ] || { echo "usage: lab-break pods" >&2; exit 2; }
+D=/root/broken; mkdir -p $D
+head='apiVersion: v1
+kind: Pod'
+cat > $D/api.yaml <<EOF
+$head
+metadata:
+  name: api
+spec:
+  nodeName: node-1
+  containers:
+  - name: api
+    image: busybox:1.73
+    command: ["sh", "-c", "while true; do echo api up; sleep 10; done"]
+EOF
+cat > $D/worker.yaml <<EOF
+$head
+metadata:
+  name: worker
+spec:
+  nodeName: node-1
+  containers:
+  - name: worker
+    image: busybox:1.37
+    command: ["sh", "-c", "echo queue \$QUEUE; while true; do sleep 10; done"]
+    env:
+    - name: QUEUE
+      valueFrom:
+        configMapKeyRef: {name: worker-config, key: QUEUE}
+EOF
+cat > $D/report.yaml <<EOF
+$head
+metadata:
+  name: report
+spec:
+  nodeName: node-1
+  containers:
+  - name: report
+    image: busybox:1.37
+    command: ["sh", "-c", "[ -n \"\$REPORT_DIR\" ] || { echo 'fatal: REPORT_DIR is not set'; exit 1; }; mkdir -p \$REPORT_DIR; while true; do date >> \$REPORT_DIR/report.txt; sleep 10; done"]
+EOF
+cat > $D/front.yaml <<EOF
+$head
+metadata:
+  name: front
+spec:
+  nodeName: node-1
+  containers:
+  - name: front
+    image: busybox:1.37
+    command: ["sh", "-c", "mkdir -p /www; echo hello > /www/index.html; exec httpd -f -p 8080 -h /www"]
+    readinessProbe:
+      tcpSocket: {port: 80}
+      periodSeconds: 5
+EOF
+for f in api worker report front; do kubectl delete pod $f --ignore-not-found --wait=false >/dev/null 2>&1; done
+sleep 1
+kubectl apply -f $D/ >/dev/null
+echo "lab-break: four pods created; their manifests are in $D"

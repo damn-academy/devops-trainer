@@ -38,8 +38,11 @@ export interface LabSpecMachine {
    * hand (cgroup v2 mounted with cpu, memory, pids and io for child groups,
    * PSI, tmpfs at /c and /run, the image layers in /lab/img, runc, capsh,
    * conntrack, tc netem, lab-net and lab-break; the v86 lab-deep image).
+   * `kubelet`: a single Kubernetes node (containerd with crun, the kubelet with
+   * staticPodPath, crictl, CNI bridge, local images, and `lab-api up` for etcd
+   * and kube-apiserver on the same machine; the v86 lab-kube image).
    */
-  needs?: { kernel?: boolean; disks?: { sizeMB: number }[]; nested?: boolean; containers?: boolean };
+  needs?: { kernel?: boolean; disks?: { sizeMB: number }[]; nested?: boolean; containers?: boolean; kubelet?: boolean };
   cpus?: number;
   memoryMB?: number;
   nics?: LabNic[];

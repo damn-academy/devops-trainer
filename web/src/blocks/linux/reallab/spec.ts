@@ -16,12 +16,13 @@ import { defaultAddress, defaultMac, type LabSpec } from '../../../core/lab-spec
 
 /**
  * lab-node: the Alpine lab machine; lab-installer: installer media and a blank
- * disk; lab-deep: lab-node plus the container kit (engine/v86/profiles.ts).
+ * disk; lab-deep: lab-node plus the container kit; lab-kube: a Kubernetes node
+ * (containerd, crun, the kubelet, crictl, etcd and kube-apiserver) (engine/v86/profiles.ts).
  */
-export type LabProfile = 'lab-node' | 'lab-installer' | 'lab-deep';
+export type LabProfile = 'lab-node' | 'lab-installer' | 'lab-deep' | 'lab-kube';
 
 /** Guest memory of a lab machine by profile, MB (engine/v86/profiles.ts). */
-export const PROFILE_MB: Record<LabProfile, number> = { 'lab-node': 128, 'lab-installer': 160, 'lab-deep': 256 };
+export const PROFILE_MB: Record<LabProfile, number> = { 'lab-node': 128, 'lab-installer': 160, 'lab-deep': 256, 'lab-kube': 768 };
 
 export interface LabMachine {
   name: string;
@@ -166,7 +167,9 @@ export function labSpecOf(p: RealLabProps, id: string): LabSpec {
       name: m.name,
       role: m.role,
       os: m.profile === 'lab-installer' ? 'installer' : 'alpine',
-      ...(m.disks?.length || m.profile === 'lab-deep' ? { needs: { ...(m.disks?.length ? { disks: m.disks } : {}), ...(m.profile === 'lab-deep' ? { kernel: true, containers: true } : {}) } } : {}),
+      ...(m.disks?.length || m.profile === 'lab-deep' || m.profile === 'lab-kube'
+        ? { needs: { ...(m.disks?.length ? { disks: m.disks } : {}), ...(m.profile === 'lab-deep' ? { kernel: true, containers: true } : {}), ...(m.profile === 'lab-kube' ? { kernel: true, kubelet: true } : {}) } }
+        : {}),
       memoryMB: m.memoryMB,
       nics: [{ network: 'lab', address: m.ip ?? defaultAddress(i), mac: defaultMac(i) }],
       setup: m.setup,

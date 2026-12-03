@@ -1,0 +1,154 @@
+#!/bin/sh
+# lab-pods <name>  (re)creates a pod of the module 2 labs through the API:
+#   quiet        lesson 5: an application from lab/noshell:1, no shell
+#   vault-agent  homework 4: the same image, a wrong UPSTREAM, an open file
+#   exam         the module exam: /root/exam/ with metrics, shop, gateway, agent
+#   logger       homework 3: writes /root/logger.yaml (an app and an ordinary
+#                shipper container that loses the last line) and applies it;
+#                a watcher keeps the pod's last spec and its stop time
+set -u
+# A pid file names a live process (BusyBox `kill -0 ""` succeeds, so an empty pid must not reach it).
+alive() { p=$(cat "$1" 2>/dev/null); [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
+kc() { kubectl "$@"; }
+
+noshell() { # noshell <pod> <container> <upstream>
+  kc delete pod "$1" --ignore-not-found --wait=true >/dev/null 2>&1
+  kc apply -f - <<EOF
+apiVersion: v1
+kind: Pod
+metadata:
+  name: $1
+spec:
+  nodeName: node-1
+  containers:
+  - name: $2
+    image: lab/noshell:1
+    imagePullPolicy: Never
+    env:
+    - name: UPSTREAM
+      value: $3
+EOF
+}
+
+logger() {
+  cat > /root/logger.yaml <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: logger
+spec:
+  nodeName: node-1
+  containers:
+  - name: app
+    image: busybox:1.37
+    # On TERM the application needs three seconds to finish its work and
+    # writes its last line, bye.
+    command: ["sh", "-c", "trap 'sleep 3; echo bye >> /data/app.log; exit 0' TERM; i=0; while true; do i=$((i+1)); echo \"line $i\" >> /data/app.log; sleep 1 & wait $!; done"]
+    volumeMounts: [{name: data, mountPath: /data}]
+  - name: shipper
+    image: busybox:1.37
+    # Forwards every line to /var/log/shipped.log on the node; on TERM it
+    # ships what is left within a second and exits.
+    command: ["sh", "-c", "touch /data/app.log; tail -n +1 -F /data/app.log >> /out/shipped.log & trap 'sleep 1; exit 0' TERM; while true; do sleep 1 & wait $!; done"]
+    volumeMounts: [{name: data, mountPath: /data}, {name: out, mountPath: /out}]
+  volumes:
+  - name: data
+    emptyDir: {}
+  - name: out
+    hostPath: {path: /var/log, type: Directory}
+EOF
+  : > /var/log/shipped.log
+  rm -f /var/log/lab-logger-stop /root/.logger-spec.json
+  kc apply -f /root/logger.yaml
+  # The watcher: the spec as last seen, and how long the pod took to go away
+  # after it was deleted (seconds, from /proc/uptime).
+  if ! alive /run/lab-logger.pid; then
+    setsid sh -c '
+      start=""
+      while true; do
+        j=$(kubectl get pod logger -o json 2>/dev/null)
+        now=$(cut -d" " -f1 /proc/uptime)
+        if [ -n "$j" ]; then
+          echo "$j" > /root/.logger-spec.json
+          if [ -z "$start" ] && echo "$j" | grep -q "\"deletionTimestamp\""; then start=$now; fi
+        elif [ -n "$start" ]; then
+          awk -v a="$start" -v b="$now" "BEGIN { printf \"%.1f\n\", b - a }" > /var/log/lab-logger-stop
+          start=""
+        fi
+        sleep 0.5
+      done' > /dev/null 2>&1 < /dev/null &
+    echo $! > /run/lab-logger.pid
+  fi
+}
+
+exam() {
+  E=/root/exam; mkdir -p $E
+  # metrics: a static pod whose name is not a valid object name, so the
+  # kubelet refuses the file (the reason is in the kubelet's log).
+  cat > $E/metrics.yaml <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: Metrics
+spec:
+  containers:
+  - name: metrics
+    image: busybox:1.37
+    command: ["sh", "-c", "while true; do echo up; sleep 15; done"]
+EOF
+  cp $E/metrics.yaml /etc/kubernetes/manifests/metrics.yaml
+  # shop: a correct spec that needs a ConfigMap nobody created; with a wrong
+  # value it crashes and says what it expects.
+  cat > $E/shop.yaml <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: shop
+spec:
+  nodeName: node-1
+  containers:
+  - name: shop
+    image: busybox:1.37
+    command: ["sh", "-c", "m=$(cat /etc/shop/mode 2>/dev/null); [ \"$m\" = live ] || { echo \"fatal: /etc/shop/mode is '$m', expected 'live'\"; exit 1; }; touch /tmp/ready; while true; do sleep 10; done"]
+    readinessProbe:
+      exec: {command: ["test", "-f", "/tmp/ready"]}
+      periodSeconds: 3
+    volumeMounts: [{name: config, mountPath: /etc/shop}]
+  volumes:
+  - name: config
+    configMap: {name: shop-config}
+EOF
+  # gateway: a pause too short for the load balancer and a grace period far too long.
+  cat > $E/gateway.yaml <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: gateway
+spec:
+  nodeName: node-1
+  terminationGracePeriodSeconds: 60
+  containers:
+  - name: gateway
+    image: busybox:1.37
+    command: ["sh", "-c", "mkdir -p /www; echo gateway > /www/index.html; exec httpd -f -p 8080 -h /www"]
+    lifecycle:
+      preStop:
+        exec: {command: ["sleep", "1"]}
+EOF
+  for p in shop gateway agent; do kubectl delete pod $p --ignore-not-found --wait=false >/dev/null 2>&1; done
+  sleep 1
+  kubectl apply -f $E/shop.yaml -f $E/gateway.yaml
+  # The address differs between attempts, so a retake has a new answer.
+  set -- 10.20.0.21:8443 10.20.4.17:9443 10.20.9.30:8443 10.20.2.11:7443
+  shift $(( $(od -An -N1 -tu1 /dev/urandom) % 4 ))
+  noshell agent agent "http://$1"
+  rm -f $E/answer.txt
+}
+
+case "${1:-}" in
+  exam) exam ;;
+  quiet) noshell quiet web http://10.20.0.7:8200 ;;
+  vault-agent) noshell vault-agent agent http://10.20.0.13:8201 ;;
+  logger) logger ;;
+  *) echo "usage: lab-pods quiet|vault-agent|logger|exam" >&2; exit 2 ;;
+esac
