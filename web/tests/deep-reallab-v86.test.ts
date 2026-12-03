@@ -34,9 +34,10 @@ import { SOL_B } from './deep-sol-b';
 import { SOL_C } from './deep-sol-c';
 import { SOL_HW } from './deep-sol-hw';
 import { SOL_EXAM } from './deep-sol-exam';
+import { SOL_M06 } from './deep-sol-m06';
 
 type Sol = { goal: string; lines: string[]; waitMs?: number }[];
-const SOLUTIONS: Record<string, Sol> = { ...SOL_A, ...SOL_B, ...SOL_C, ...SOL_HW, ...SOL_EXAM };
+const SOLUTIONS: Record<string, Sol> = { ...SOL_A, ...SOL_B, ...SOL_C, ...SOL_HW, ...SOL_EXAM, ...SOL_M06 };
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dir = `${root}public/v86/lab/`;
