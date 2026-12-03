@@ -370,14 +370,14 @@ export const INSTALL_TASKS: LabGoal[] = [
   },
   {
     id: 'mount',
-    prompt: bi('Смонтируйте будущий корень в `/mnt`, а раздел загрузки в `/mnt/boot`.', 'Mount the future root at `/mnt`, and the boot partition at `/mnt/boot`.'),
+    prompt: bi('Смонтируйте будущий корень в `/mnt`, а раздел загрузки в `/mnt/boot`. Модуль ext4 на установочном носителе ещё не загружен, поэтому тип файловой системы указывают явно, `mount -t ext4`: без него `mount` не узнает файловую систему и ответит обманчивым «No such file or directory».', 'Mount the future root at `/mnt`, and the boot partition at `/mnt/boot`. The ext4 module is not loaded on the installer media yet, so give the file system type explicitly with `mount -t ext4`: without it `mount` does not recognise the file system and answers with a misleading “No such file or directory”.'),
     check: {
       when: "mounts[target='/mnt'].fstype=ext4 && mounts[target='/mnt'].src~'vg0' && mounts[target='/mnt/boot'].src='/dev/sda2'",
       fail: [{ if: "mounts[target='/mnt/boot'].src='/dev/sda2' && mounts[target='/mnt'].fstype!=ext4", say: bi('Каталог `/mnt/boot` смонтирован раньше `/mnt`, и корень, смонтированный потом, закрыл его собой. Сначала монтируют корень, потом создают каталог командой `mkdir /mnt/boot` и монтируют в него раздел загрузки.', '`/mnt/boot` was mounted before `/mnt`, and the root mounted later covered it. First mount the root, then create the directory with `mkdir /mnt/boot` and mount the boot partition into it.') }],
     },
     chips: 'mount -t ext4 /dev/vg0/root /mnt && mkdir -p /mnt/boot && mount -t ext4 /dev/sda2 /mnt/boot',
     docRef: { ...man('mount', 8), label: 'mount(8) · -t' },
-    hints: { H1: bi('Модуль ext4 на установочном носителе ещё не загружен, поэтому `mount` без `-t ext4` не узнает файловую систему и ответит «No such file or directory».', 'The ext4 module is not loaded on the installer media yet, so `mount` without `-t ext4` does not recognise the file system and answers “No such file or directory”.') },
+    hints: { H1: bi('Сначала `mount -t ext4 /dev/vg0/root /mnt`, затем `mkdir -p /mnt/boot` и `mount -t ext4 /dev/sda2 /mnt/boot`.', 'First `mount -t ext4 /dev/vg0/root /mnt`, then `mkdir -p /mnt/boot` and `mount -t ext4 /dev/sda2 /mnt/boot`.') },
   },
   {
     id: 'install',
