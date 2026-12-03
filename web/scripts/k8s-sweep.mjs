@@ -121,9 +121,11 @@ async function awaitState(page, engine, w) {
 /** Mounts one inventory terminal into the page with the chosen engine. */
 async function mount(page, key, engine) {
   return page.evaluate(async ({ key, engine, all, host }) => {
-    const [{ registry }, { k8sTerminals }, { mountLab }, eng] = await Promise.all([
+    const [{ registry, loadRegistry }, { k8sTerminals }, { mountLab }, eng] = await Promise.all([
       import('/src/core/registry.ts'), import('/src/blocks/kubernetes/inventory.ts'), import('/src/app/terminal-section.ts'), import('/src/app/real-engine.ts'),
     ]);
+    // The start page loads only the kubernetes block; terminals of other blocks (deep) need every module.
+    await loadRegistry();
     const x = k8sTerminals(registry).find((y) => y.key === key);
     if (!x) throw new Error(`no terminal ${key}`);
     const marks = Object.fromEntries(x.tasks.map((t) => [t.id, engine === 'server' ? (eng.taskOnReal(t, 'server').runs ? 'real' : 'sim-only') : t.real ? ('simOnly' in t.real ? 'sim-only' : 'realOnly' in t.real ? 'real-only' : 'real') : 'unmarked']));
