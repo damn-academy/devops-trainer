@@ -35,6 +35,22 @@ it('invalidates the image identity when the kernel, initramfs, root or command l
   expect(await imageHash({ ...manifest, cmdline: 'other' }, 'root')).not.toBe(original);
 });
 
+it('a profile on its own kernel hashes that kernel; the other profiles keep their identity', async () => {
+  const { imageHash } = await import('../src/engine/v86/boot-snapshot');
+  const base = {
+    kernel: { file: 'kernel' }, initrd: { file: 'initrd' }, cmdline: 'root=host9p',
+    outputs: { kernel: { sha256: 'a' }, initrd: { sha256: 'b' }, root: { sha256: 'c' }, own: { sha256: 'd' }, 'k-own': { sha256: 'e' }, 'i-own': { sha256: 'f' } },
+  };
+  const before = { ...base, profiles: { node: { fsJson: 'root' } } } as unknown as import('../src/engine/v86/assets').LabManifest;
+  const after = { ...base, profiles: { node: { fsJson: 'root' }, deep: { fsJson: 'own', kernel: { file: 'k-own' }, initrd: { file: 'i-own' } } } } as unknown as import('../src/engine/v86/assets').LabManifest;
+  expect(await imageHash(after, 'root')).toBe(await imageHash(before, 'root'));
+  const own = await imageHash(after, 'own');
+  const changed = structuredClone(after);
+  changed.outputs['k-own'].sha256 = 'different';
+  expect(await imageHash(changed, 'own')).not.toBe(own);
+  expect(await imageHash(changed, 'root')).toBe(await imageHash(before, 'root'));
+});
+
 it('keeps verified gzip bytes for the next machine without recompressing them', async () => {
   const { saveCompressedState, loadState, deleteState } = await import('../src/engine/v86/state-cache');
   const bytes = Uint8Array.from(gzipSync('cached boot state')).buffer;

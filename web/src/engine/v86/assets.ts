@@ -64,8 +64,11 @@ export interface LabManifest {
   filesBase: string;
   cmdline: string;
   store: { files: number; bytes: number };
-  /** `cmdline`: kernel parameters of this profile, added after the image's `cmdline`. */
-  profiles: Record<string, { fsJson: string; packages: string[]; world: string[]; rootBytes: number; entries: number; cmdline?: string }>;
+  /**
+   * `cmdline`: kernel parameters of this profile, added after the image's `cmdline`.
+   * `kernel` and `initrd`: only a profile that boots one of the lab's own kernels (build-lab-image.mjs PROFILE_KERNELS).
+   */
+  profiles: Record<string, { fsJson: string; packages: string[]; world: string[]; rootBytes: number; entries: number; cmdline?: string; kernel?: { file: string; version: string; package: string; id: string }; initrd?: { file: string } }>;
   outputs: Record<string, { size: number; sha256: string }>;
   downloads: { file: string; url: string; sha256: string; size: number; license?: string }[];
 }

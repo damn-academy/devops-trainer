@@ -17,10 +17,12 @@ export async function digest(data: ArrayBuffer): Promise<string> {
 }
 
 export async function imageHash(m: LabManifest, fs: string): Promise<string> {
-  // A profile's own kernel parameters join the key only when it has some, so the others keep theirs.
-  const extra = Object.values(m.profiles ?? {}).find((p) => p.fsJson === fs)?.cmdline;
+  // A profile's own kernel parameters join the key only when it has some, so the others keep theirs;
+  // a profile on one of the lab's own kernels names its kernel and initramfs, the others use the image's.
+  const p = Object.values(m.profiles ?? {}).find((x) => x.fsJson === fs);
+  const extra = p?.cmdline;
   return digest(new TextEncoder().encode(JSON.stringify([
-    m.outputs[m.kernel.file]?.sha256, m.outputs[m.initrd.file]?.sha256,
+    m.outputs[(p?.kernel ?? m.kernel).file]?.sha256, m.outputs[(p?.initrd ?? m.initrd).file]?.sha256,
     m.outputs[fs]?.sha256, m.cmdline, ...(extra ? [extra] : []),
   ])).buffer);
 }

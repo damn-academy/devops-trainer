@@ -1,0 +1,23 @@
+{
+  "schema": "dt.lab-kernels/v1",
+  "store": "ghcr.io/damn-academy/lab-apks",
+  "kernels": {
+    "cfs-bandwidth": {
+      "recipe": {
+        "base": {
+          "name": "linux-virt",
+          "version": "6.18.66-r0"
+        },
+        "aports": "cfa92ed927ba48d42ec1ce699f131ac98046e4ad",
+        "config": "virt.x86.config",
+        "fragment": [
+          "CONFIG_CFS_BANDWIDTH=y"
+        ],
+        "derived": [],
+        "builder": "docker.io/library/alpine@sha256:55d68c85222dd92297b0f8885354739d89f0dc17fc2f903c49dc1d9c129c3d6a"
+      },
+      "tag": null,
+      "package": null
+    }
+  }
+}
