@@ -8,6 +8,10 @@
 .dg-layers, .dg-zoom { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .dg-layer[aria-pressed='true'], .dg-listbtn[aria-pressed='true'] { background: var(--highlight); border-color: var(--focus); }
 .dg-layer[aria-pressed='true']::before { content: '✓ '; }
+@media (max-width: 700px) {
+  .dg-fullbtn, .dg-zoom-v { display: none; }
+  .dg-toolbar .btn.small { padding: 3px 8px; min-height: 30px; font-size: 0.8rem; }
+}
 .dg-zoom-v { min-width: 3.2em; text-align: center; font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .dg-stage { position: relative; }

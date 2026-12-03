@@ -36,7 +36,8 @@ export function wrap(text: string, max: number): string[] {
 export function nodeText(n: NodeItem, label: string, sub: string) {
   const kind = n.kind ?? 'box';
   const mono = !!n.mono;
-  const subMono = mono || !!n.monoSub;
+  // Russian or English prose in a sub-line stays in the UI font even on a monospace box.
+  const subMono = (mono || !!n.monoSub) && !/[а-яё]/i.test(sub) && !/[a-z]{3,} [a-z]{3,}/i.test(sub);
   const size = kind === 'chip' ? FONT.chip : kind === 'cell' ? FONT.cell : kind === 'head' ? FONT.head : mono ? FONT.mono : FONT.label;
   const pad = kind === 'chip' ? 7 : 9;
   const maxL = Math.max(4, Math.floor((n.w - 2 * pad) / (size * (mono ? EM.mono : EM.ui))));
@@ -202,7 +203,7 @@ export function mountDiagram(host: HTMLElement, spec: DiagramSpec, opts: MountOp
       const label = plain(tx.label);
       const [lx, ly] = it.labelAt ?? labelPoint(pts);
       const lines = wrap(label, 26);
-      const mono = /^[\w./:<>[\]-]+$/.test(label.replace(/\s/g, '')) && !/[а-яё]/i.test(label);
+      const mono = /^[\w./:<>[\]*=+-]+$/.test(label);
       const w = Math.max(...lines.map((l) => l.length)) * FONT.edge * (mono ? EM.mono : EM.ui) + 10;
       const hh = lines.length * FONT.edge * 1.22 + 6;
       const lg = s(`g.dg-item.dg-elabel.t-${it.tone ?? 'neutral'}`, { 'data-id': it.id, tabindex: 0, role: 'button' });
