@@ -63,9 +63,9 @@ helm upgrade academy oci://ghcr.io/damn-academy/charts/damn-academy -n academy -
 ## Без интернета
 
 ```sh
-helm pull oci://ghcr.io/damn-academy/charts/damn-academy --version 0.4.0 --untar
+helm pull oci://ghcr.io/damn-academy/charts/damn-academy --version 0.4.1 --untar
 python3 damn-academy/scripts/mirror.py registry.corp.example/academy --chart damn-academy
-helm install academy oci://registry.corp.example/academy/charts/damn-academy --version 0.4.0 \
+helm install academy oci://registry.corp.example/academy/charts/damn-academy --version 0.4.1 \
   -n academy --create-namespace -f values-mirror.yaml --set host=academy.corp.example --set web.updateCheck=false
 ```
 

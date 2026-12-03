@@ -122,9 +122,9 @@ With S3, `--from s3://bucket/prefix/feedback-….sqlite` and the variables `S3_E
 `mirror.py` copies every image the chart and its dependencies name, and the chart itself, into your registry, and writes `values-mirror.yaml` that points the chart at the copies. The list of images is not kept in the script: it reads the `values.yaml` files, so it always matches the chart. It needs Python 3, Helm, and crane or skopeo logged in to your registry, on a machine that reaches both ghcr.io and the registry:
 
 ```sh
-helm pull oci://ghcr.io/damn-academy/charts/damn-academy --version 0.4.0 --untar
+helm pull oci://ghcr.io/damn-academy/charts/damn-academy --version 0.4.1 --untar
 python3 damn-academy/scripts/mirror.py registry.corp.example/academy --chart damn-academy
-helm install academy oci://registry.corp.example/academy/charts/damn-academy --version 0.4.0 \
+helm install academy oci://registry.corp.example/academy/charts/damn-academy --version 0.4.1 \
   -n academy --create-namespace -f values-mirror.yaml --set host=academy.corp.example \
   --set web.updateCheck=false
 ```
