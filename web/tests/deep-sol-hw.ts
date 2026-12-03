@@ -27,7 +27,7 @@ const MY_CONTAINER = [
   'mount -t overlay overlay -o lowerdir=/lab/img/app:/lab/img/base,upperdir=$d/upper,workdir=$d/work $d/merged',
   'mkdir -p $g',
   'echo $mem > $g/memory.max',
-  '[ -e $g/cpu.max ] && echo "$cpu 100000" > $g/cpu.max',
+  'echo "$cpu 100000" > $g/cpu.max',
   'echo $pids > $g/pids.max',
   'cat > $d/init.sh <<INIT',
   'set -e',

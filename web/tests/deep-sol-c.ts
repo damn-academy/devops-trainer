@@ -58,7 +58,7 @@ export const SOL_C: Record<string, Sol> = {
       goal: 'cgroup',
       lines: [
         'mkdir /sys/fs/cgroup/prior-box && echo 64M > /sys/fs/cgroup/prior-box/memory.max && echo 32 > /sys/fs/cgroup/prior-box/pids.max',
-        "[ ! -e /sys/fs/cgroup/prior-box/cpu.max ] || echo '50000 100000' > /sys/fs/cgroup/prior-box/cpu.max",
+        "echo '50000 100000' > /sys/fs/cgroup/prior-box/cpu.max",
       ],
     },
     {

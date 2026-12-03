@@ -2,13 +2,13 @@
 // Portions: the hook; what a cgroup is, with a quiz on an empty group; the
 // controllers and subtree_control, with the step that creates `lab` and
 // limits it; the files and counters, with the steps that enter the group and
-// meet the OOM killer; throttling, the budget diagram and the throttling
-// task on the simulator; the process limit; pressure (experienced); what
+// meet the OOM killer; throttling, the budget diagram and the step that
+// throttles a busy loop; the process limit; pressure (experienced); what
 // Kubernetes writes into the files; the QoS classes and the kubepods tree.
 
 import { bi } from '../../core/i18n';
 import type { Lesson, QuizItem } from '../../core/types';
-import { CGROUPS_LAB, THROTTLE_SECTION } from '../training/tasks-cgroups';
+import { CGROUPS_LAB } from '../training/tasks-cgroups';
 import { S, src } from './sources';
 import { diagram, look, mcq, options, practice, quiz, step, text } from './shared';
 
@@ -184,7 +184,7 @@ export const cgroups: Lesson = {
       undefined,
       'look-budget-cpu',
     ),
-    THROTTLE_SECTION,
+    step('try-throttle', CGROUPS_LAB, ['throttle']),
     quiz('quiz-latency', 'deep.q.cgroups-latency'),
     step('try-pids', CGROUPS_LAB, ['pids']),
     step('try-pressure', CGROUPS_LAB, ['pressure'], { levels: ['experienced'] }),

@@ -37,6 +37,7 @@ prepares the machine before the learner's shell starts:
 | `lab-break reset` | removes every scene |
 | `forker-start [--init FILE]` | starts the forker container; with `--init` PID 1 is `sh FILE /usr/libexec/dt/break/forker`, the learner's init; log in `/var/log/forker.log` |
 | `alloc N` | allocates N MiB and holds it until interrupted |
+| `burner` | keeps one CPU busy until killed; under a `cpu.max` quota its group is throttled (lab-deep boots the lab kernel with CFS bandwidth control, `PROFILE_KERNELS` in build-lab-image.mjs) |
 
 ## The outside host
 

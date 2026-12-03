@@ -1,7 +1,6 @@
 // Reference solutions of the labs of lessons 4, 5 and 7 (boundaries,
-// cgroups, cgroups-pressure, runtime) and of the throttling task on the
-// simulator (sim:throttle): the lines a learner types into the terminal of
-// the first machine, interactive shells included. Consumed by
+// cgroups, cgroups-pressure, runtime): the lines a learner types into the
+// terminal of the first machine, interactive shells included. Consumed by
 // deep-reallab-v86.test.ts, which judges every goal after its lines; that is
 // why a solution never leaves a shell a done goal still stands on.
 
@@ -30,12 +29,14 @@ export const SOL_B: Record<string, Sol> = {
         'cd /sys/fs/cgroup/lab',
         'echo 50M > memory.max',
         '[ -e memory.swap.max ] && echo 0 > memory.swap.max',
-        '[ -e cpu.max ] && echo "20000 100000" > cpu.max',
+        'echo "20000 100000" > cpu.max',
         'echo 20 > pids.max',
       ],
     },
     { goal: 'enter', lines: ['sh', 'echo $$ > /sys/fs/cgroup/lab/cgroup.procs', 'cat /proc/self/cgroup'] },
     { goal: 'oom', lines: ['timeout 2 alloc 20', 'alloc 200', 'cat /sys/fs/cgroup/lab/memory.events'], waitMs: 3000 },
+    // burner runs at a fifth of a core for a few seconds of guest time, then stops so the next goals have the CPU.
+    { goal: 'throttle', lines: ['burner &', 'top -b -n 1 | head -12', 'sleep 3', 'cat /sys/fs/cgroup/lab/cpu.stat', 'kill %1; wait'] },
     { goal: 'pids', lines: ['for i in $(seq 30); do sleep 100 & done', KILL_JOBS, 'cat /sys/fs/cgroup/lab/pids.events'] },
     { goal: 'pressure', lines: ['cat /sys/fs/cgroup/lab/cpu.pressure /sys/fs/cgroup/lab/memory.pressure'] },
   ],
@@ -77,5 +78,4 @@ export const SOL_B: Record<string, Sol> = {
     },
   ],
   // The simulator machine of THROTTLE_SECTION (tasks-cgroups.ts): `lab` exists with its quota.
-  'sim:throttle': [{ goal: 'throttle', lines: ['echo $$ > /sys/fs/cgroup/lab/cgroup.procs', 'burner &', 'top -b -n 1', 'cat /sys/fs/cgroup/lab/cpu.stat'] }],
 };

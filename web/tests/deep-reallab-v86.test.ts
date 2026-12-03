@@ -16,7 +16,7 @@
 // It prints a line per goal: pass, or FAIL with the check's message;
 // V86_TRACE=1 adds the screens and the probes' output.
 
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { evaluateCheck } from '../src/core/check';
@@ -39,12 +39,16 @@ const SOLUTIONS: Record<string, Sol> = { ...SOL_A, ...SOL_B, ...SOL_C, ...SOL_HW
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dir = `${root}public/v86/lab/`;
+/** The kernel and initramfs the image's manifest names for a profile (lab-deep boots the lab kernel with cpu.max). */
+type Boot = { kernel?: { file: string }; initrd?: { file: string } };
+const manifest = existsSync(`${dir}manifest.json`) ? (JSON.parse(readFileSync(`${dir}manifest.json`, 'utf8')) as Boot & { profiles: Record<string, Boot> }) : null;
+const bootFile = (profile: string, what: 'kernel' | 'initrd', fallback: string): string => manifest?.profiles[profile]?.[what]?.file ?? manifest?.[what]?.file ?? fallback;
 const assets = (profile: string): MachineAssets => ({
   wasm: `${root}node_modules/v86/build/v86.wasm`,
   bios: `${root}public/v86/seabios.bin`,
   vgaBios: `${root}public/v86/vgabios.bin`,
-  bzimage: `${dir}vmlinuz-virt`,
-  initrd: `${dir}initramfs-lab`,
+  bzimage: `${dir}${bootFile(profile, 'kernel', 'vmlinuz-virt')}`,
+  initrd: `${dir}${bootFile(profile, 'initrd', 'initramfs-lab')}`,
   fsJson: `${dir}${profile}.fs.json`,
   filesBase: `${dir}files/`,
   cmdline: 'rw root=host9p rootfstype=9p console=ttyS0 tsc=reliable mitigations=off random.trust_cpu=on psi=1',
