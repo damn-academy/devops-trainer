@@ -190,3 +190,6 @@ for (const ns of ['uts', 'ipc', 'mnt', 'pid', 'net', 'cgroup', 'time', 'user'] a
   };
   text[`ptrB.${ns}`] = { label: FIELD[ns], cardOf: `ptrA.${ns}` };
 }
+
+// Invented numbers: the card says they are example values.
+for (const id of ['grpB', 'taskB', 'host.mnt', 'host.net', 'linkA.mnt', 'linkA.net', 'cont.uts', 'cont.ipc', 'cont.mnt', 'cont.pid', 'cont.net', 'cont.cgroup', 'linkB.uts', 'linkB.ipc', 'linkB.mnt', 'linkB.pid', 'linkB.net', 'linkB.cgroup']) text[id] = { ...text[id], example: true };

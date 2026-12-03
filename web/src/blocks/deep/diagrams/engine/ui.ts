@@ -9,6 +9,7 @@ export const UI = {
   fit: bi('По ширине', 'Fit width'),
   full: bi('Во весь экран', 'Full screen'),
   list: bi('Список элементов', 'List of parts'),
+  example: bi('Числа на этом элементе — для примера.', 'The numbers on this element are example values.'),
   close: bi('Закрыть карточку', 'Close the card'),
   who: bi('Кто создаёт:', 'Created by:'),
   see: bi('Где посмотреть:', 'Where to see it:'),

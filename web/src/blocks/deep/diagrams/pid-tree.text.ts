@@ -183,3 +183,6 @@ export const text: Record<string, ItemText> = {
   eKillSh: { label: 'KILL', cardOf: 'eKillWorker' },
   eKillSleep: { label: 'KILL', cardOf: 'eKillWorker' },
 };
+
+// Invented numbers: the card says they are example values.
+for (const id of ['master', 'worker', 'sh', 'sleep', 'nspid', 'pidns1', 'pidns2', 'eSeeHost']) text[id] = { ...text[id], example: true };

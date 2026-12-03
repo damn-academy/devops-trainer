@@ -75,6 +75,7 @@
 .dg-card-head { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
 .dg-card-title { margin: 0; font-size: 1rem; font-weight: 650; overflow-wrap: anywhere; }
 .dg-card-title.mono { font-family: var(--font-mono); font-weight: 600; }
+.dg-card-example { color: var(--muted); font-style: italic; font-size: 0.86rem; }
 .dg-card-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; white-space: pre-line; }
 .dg-card p { margin: 0.45rem 0 0; }
 .dg-card .k { display: block; margin-top: 0.55rem; }

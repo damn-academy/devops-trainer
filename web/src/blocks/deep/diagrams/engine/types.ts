@@ -68,6 +68,8 @@ export interface EdgeItem extends ItemBase {
   /** Where to put the label; the middle of the longest segment otherwise. */
   labelAt?: [number, number];
   arrow?: 'end' | 'both' | 'none';
+  /** Label in the monospace font; by default only labels that look like code (with _ . / : digits) are. */
+  mono?: boolean;
   dashed?: boolean;
 }
 
@@ -87,6 +89,8 @@ export interface ItemText {
   see?: string[];
   /** Use the card of another element (table cells of one row, repeated chips). */
   cardOf?: string;
+  /** The numbers on this element are invented for the example (inode numbers, PIDs, addresses); the card says so. */
+  example?: boolean;
   /** Where the Russian card text comes from: a heading of the lead's entities.ru.md. Without it the text is the builder's. */
   src?: string;
 }

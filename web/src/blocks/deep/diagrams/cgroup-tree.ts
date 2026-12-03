@@ -47,8 +47,8 @@ const items: Item[] = [
   { id: 'rule', x: 664, y: 452, w: 530, h: 84, tone: 'warn' },
   { id: 'procCg', x: 664, y: 556, w: 530, h: 108, mono: true, tone: 'user' },
 
-  { id: 'eFiles', kind: 'edge', from: 'scBp', to: 'filesG', fromAt: [584, 418], via: [[646, 418], [646, 300]], toAt: [664, 300], labelAt: [646, 352] },
-  { id: 'eProc', kind: 'edge', from: 'procCg', to: 'scBp', fromAt: [664, 600], via: [[634, 600], [634, 436]], toAt: [584, 436], labelAt: [634, 541] },
+  { id: 'eFiles', kind: 'edge', from: 'scBp', to: 'filesG', fromAt: [584, 412], via: [[648, 412], [648, 300]], toAt: [664, 300], labelAt: [648, 352] },
+  { id: 'eProc', kind: 'edge', from: 'procCg', to: 'scBp', fromAt: [664, 610], via: [[604, 610], [604, 432]], toAt: [584, 432], labelAt: [634, 610] },
   { id: 'eCtrl', kind: 'edge', from: 'kubepods', to: 'ctrlG', fromAt: [624, 210], via: [[652, 210], [652, 120]], toAt: [664, 120], labelAt: [652, 182] },
 ];
 

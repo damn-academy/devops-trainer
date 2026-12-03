@@ -132,3 +132,6 @@ export const text: Record<string, ItemText> = {
   },
   eVolSide: { label: b('монтирует /data', 'mounts /data'), cardOf: 'eVolWeb' },
 };
+
+// Invented numbers: the card says they are example values.
+for (const id of ['pod', 'net']) text[id] = { ...text[id], example: true };

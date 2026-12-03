@@ -17,7 +17,7 @@ const chip = (id: string, col: number, row: keyof typeof Y, extra: Partial<Item>
 
 const items: Item[] = [
   { id: 'gContainer', kind: 'group', x: 4, y: 160, w: 1192, h: 164, tone: 'process' },
-  { id: 'gImage', kind: 'group', x: 4, y: 364, w: 1192, h: 170, tone: 'store' },
+  { id: 'gImage', kind: 'group', x: 4, y: 364, w: 1048, h: 170, tone: 'store' },
   { id: 'gSecond', kind: 'group', x: 4, y: 564, w: 470, h: 104, tone: 'process', layer: 'second' },
 
   { id: 'mountCmd', x: 10, y: 14, w: 1180, h: 42, mono: true, tone: 'kernel' },
@@ -49,7 +49,7 @@ const items: Item[] = [
   chip('b2', 2, 'base'),
   chip('b5', 5, 'base'),
   // the volume on the host
-  { id: 'vol', x: COLX(6), y: Y.c2, w: CW, h: H, mono: true, tone: 'store' },
+  { id: 'vol', x: COLX(6) + 6, y: Y.base, w: CW, h: H, mono: true, tone: 'store' },
 
   // read paths: from the merged view down to the layer the file comes from
   { id: 'r0', kind: 'edge', from: 'm0', to: 'b0', labelAt: [COLX(0) + CW / 2, 344] },
