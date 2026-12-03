@@ -113,7 +113,7 @@ plane() {
 up() {
   if running etcd && running kube-apiserver && ready; then
     # The profile lab-kube-api started them at boot (lab-api plane), with these commands.
-    echo "lab-api: etcd and kube-apiserver already run: this machine started them at boot, so you do not wait for them"
+    echo "lab-api: etcd and kube-apiserver are already running (a lesson machine starts them at boot, so you do not wait for them); they were started with:"
     show "ETCD_UNSUPPORTED_ARCH=386 $ETCD"
     show "$APISERVER"
     echo "lab-api: their start logs are in /var/log/etcd.log and /var/log/kube-apiserver.log"
