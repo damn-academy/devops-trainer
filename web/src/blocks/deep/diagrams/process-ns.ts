@@ -64,7 +64,7 @@ ROWS.forEach((ns, i) => {
   }
 });
 
-export const processNs: DiagramSpec = {
+export const spec: DiagramSpec = {
   id: 'deep.d.process-ns',
   title: { ru: 'Процесс и его пространства имён в ядре', en: 'A process and its namespaces inside the kernel' },
   summary: {
