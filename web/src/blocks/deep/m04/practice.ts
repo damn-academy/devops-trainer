@@ -14,16 +14,17 @@ import { ANTI_TASKS, spread } from './l-spread';
 import { PRIORITY_TASKS, priority } from './l-priority';
 import { STUCK_TASKS, drain } from './l-drain';
 import { PRESSURE_TASKS, pressure } from './l-pressure';
-import { practiceLesson, term } from './shared';
+import { modulePractice, term } from './shared';
 import { M, srcs } from './sources';
 
 /** The lesson's tasks without the ready commands: the practice asks for the result. */
 const bare = (ts: Task[]): Task[] => ts.map(({ chips: _chips, ...t }) => t);
 const step = (id: string, setup: TerminalSetup, tasks: Task[], intro: Bi): Section => term(id, setup, bare(tasks), intro);
 
-export const m04Practice: Lesson = practiceLesson({
+export const m04Practice: Lesson = modulePractice({
   id: 'deep.m04.practice',
   title: bi('Практика модуля 4: нагрузки и планирование', 'Module 4 practice: workloads and scheduling'),
+  summary: bi('По одному ключевому заданию к каждому уроку модуля: выкладка, StatefulSet, Job и CronJob, запреты на узлах, правила соседства, приоритет, обслуживание узла и нехватка памяти.', 'One key task for every lesson of the module: rollouts, StatefulSets, Jobs and CronJobs, node taints, neighbour rules, priority, node maintenance and memory pressure.'),
   theory: [rollout, stateful, batch, scheduling, spread, priority, drain, pressure],
   minutes: 90,
   sources: srcs([M.deployment, M.statefulset, M.job, M.cronjob, M.scheduler, M.taints, M.spread, M.priority, M.drain, M.pressure]),

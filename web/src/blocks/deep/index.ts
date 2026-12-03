@@ -16,11 +16,14 @@ import { diagrams } from './diagrams';
 import { explainers } from './explainers';
 import { S } from './sources';
 import { M01_EXAMS, M01_LESSONS, M01_MODULE, M01_QUIZ } from './m01';
+import { M04_CONCEPTS, M04_EXAMS, M04_LESSONS, M04_MODULE, M04_QUIZ, explainersM04 } from './m04';
+
+const CONCEPTS = [...DEEP_CONCEPTS, ...M04_CONCEPTS];
 
 // Every concept is in its lesson's `introduces`, also when the lesson's
 // portions do not link it, so that its card is in the glossary from there on.
 const withConcepts = (l: Lesson): Lesson => {
-  const own = DEEP_CONCEPTS.filter((c) => c.introducedIn === l.id && !l.introduces.includes(c.id)).map((c) => c.id);
+  const own = CONCEPTS.filter((c) => c.introducedIn === l.id && !l.introduces.includes(c.id)).map((c) => c.id);
   // Course cards and the lesson lede show the summary as plain text: no code marks.
   const plain = (s: string) => s.replace(/`/g, '');
   const summary = l.summary && bi(plain(l.summary.ru), plain(l.summary.en));
@@ -28,10 +31,10 @@ const withConcepts = (l: Lesson): Lesson => {
 };
 
 // Modules in course order: append a module's exports here.
-export const DEEP_MODULES: CourseModule[] = [M01_MODULE];
-export const DEEP_LESSONS: Lesson[] = [...M01_LESSONS].map(withConcepts);
-export const DEEP_QUIZ: QuizItem[] = [...M01_QUIZ];
-export const DEEP_EXAMS: Exam[] = [...M01_EXAMS];
+export const DEEP_MODULES: CourseModule[] = [M01_MODULE, M04_MODULE];
+export const DEEP_LESSONS: Lesson[] = [...M01_LESSONS, ...M04_LESSONS].map(withConcepts);
+export const DEEP_QUIZ: QuizItem[] = [...M01_QUIZ, ...M04_QUIZ];
+export const DEEP_EXAMS: Exam[] = [...M01_EXAMS, ...M04_EXAMS];
 
 const block: Block = {
   id: 'deep',
@@ -39,8 +42,8 @@ const block: Block = {
   hidden: true,
   title: bi('Kubernetes Deep Dive', 'Kubernetes Deep Dive'),
   summary: bi(
-    'Контейнер — это обычный процесс Linux в своих пространствах имён, со своей контрольной группой, своим корнем из слоёв образа и урезанными полномочиями. Пространства имён решают, что процесс видит, а ядро при этом остаётся общим. Контрольные группы решают, сколько процесс потребляет, и отсюда статус OOMKilled и троттлинг. Пара veth и мост выводят пакеты контейнера наружу, и так же сеть приходит в под. Docker и Kubernetes в конце концов вызывают runc, а runc делает то же, что вы сделали руками.',
-    'A container is an ordinary Linux process in its own namespaces, with its own cgroup, its own root built from image layers and trimmed capabilities. Namespaces decide what the process sees, while the kernel stays shared. Cgroups decide how much the process uses, and that is where the OOMKilled status and throttling come from. A veth pair and a bridge carry the container’s packets out, and the network reaches a pod the same way. Docker and Kubernetes in the end call runc, and runc does what you have done by hand.',
+    'Курс разбирает Kubernetes изнутри, от процесса Linux в контейнере до платформы: как устроены под и kubelet, управляющий слой, планировщик и контроллеры нагрузок, сеть, хранение данных, доступ и расширение API. В каждом модуле вы сами проделываете то, что делает кластер, на учебных машинах и кластерах в браузере, а модуль заканчивается экзаменом на свежей машине или кластере.',
+    'The course takes Kubernetes apart from the inside, from a Linux process in a container up to a platform: how pods and the kubelet work, the control plane, the scheduler and the workload controllers, networking, storage, access and API extension. In every module you do by hand what the cluster does, on lesson machines and clusters in the browser, and each module ends with an exam on a fresh machine or cluster.',
   ),
   checklistStep: null,
   levels: {
@@ -57,9 +60,9 @@ const block: Block = {
 export default defineModule({
   blocks: [block],
   lessons: DEEP_LESSONS,
-  concepts: DEEP_CONCEPTS,
+  concepts: CONCEPTS,
   quiz: DEEP_QUIZ,
   exams: DEEP_EXAMS,
-  explainers: [...explainers, ...diagrams],
+  explainers: [...explainers, ...diagrams, ...explainersM04],
   widgets: [lazyWidget('deep.step', async () => (await import('./step/widget')).mountDeepStep)],
 });

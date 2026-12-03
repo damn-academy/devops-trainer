@@ -6,7 +6,7 @@
 import { bi } from '../../../core/i18n';
 import type { Facts, Lesson, QuizItem, Task } from '../../../core/types';
 import type { Obj } from '../../../engine/kube-lite/util';
-import { mcq, options } from '../shared';
+import { mcq, more, options } from '../shared';
 import { DS_LAB, STS_FRESH, STS_UP } from './setups';
 import { imageOf, live, model, nodeName, obj, objs, podsOf, practice, prior, quiz, ready, term, text } from './shared';
 import { M, srcs } from './sources';
@@ -157,10 +157,10 @@ export const stateful: Lesson = {
     text('ds-how',
       'Чтобы под оказался именно на своём узле, контроллер DaemonSet прописывает каждому поду правило размещения, которое подходит только одному узлу: `nodeAffinity` с условием `matchFields` по имени узла. Сам под на узел ставит обычный планировщик, поэтому поды DaemonSet подчиняются тем же правилам, что и остальные, и о них пойдёт речь в следующих уроках. Ограничить набор узлов можно `nodeSelector` или node affinity в шаблоне, как вы сделали с меткой `logs=on`.\n\nОдно отличие всё же есть. Kubernetes ставит служебные метки-запреты узлам, которые не готовы, выведены на обслуживание или испытывают нехватку памяти или диска, и обычные поды на такие узлы не попадают. Контроллер DaemonSet добавляет своим подам допуски к этим меткам, потому что агенты нужны и на больном узле: без сетевого модуля узел не выздоровеет, а без сборщика журналов никто не узнает, что с ним случилось. Что такое метки-запреты и допуски, разберёт урок о планировщике.',
       'To put a pod on exactly its node, the DaemonSet controller gives every pod a placement rule that matches only one node: a `nodeAffinity` with a `matchFields` term on the node’s name. The ordinary scheduler places the pod, so DaemonSet pods obey the same rules as the rest, which the next lessons cover. You can narrow the set of nodes with a `nodeSelector` or node affinity in the template, as you did with the label `logs=on`.\n\nThere is one difference, though. Kubernetes taints nodes that are not ready, under maintenance or short of memory or disk, and ordinary pods do not land on them. The DaemonSet controller gives its pods tolerations for these taints, because agents are needed on a sick node too: without the network plugin the node will not recover, and without the log collector nobody learns what happened to it. The scheduler lesson covers what taints and tolerations are.'),
-    ...model('workloads', 'deep.d.workloads', bi(
+    ...more(...model('workloads', 'deep.d.workloads', bi(
       'Это справочная схема для тех, кто хочет свести четыре контроллера модуля в одну картину: Deployment, StatefulSet, DaemonSet и CronJob с Job, о котором пойдёт речь в следующем уроке. У каждой колонки подписано, что контроллер обещает и какие метки пишет в свои поды. На занятии её можно пропустить.',
       'This is a reference diagram for those who want to put the module’s four controllers into one picture: Deployment, StatefulSet, DaemonSet, and CronJob with Job, which the next lesson covers. Every column says what the controller promises and which labels it writes into its pods. In a live session it can be skipped.',
-    ), bi('Щёлкните по любому объекту, чтобы открыть карточку: что это, кто его создаёт и какой командой его увидеть.', 'Click any object to open its card: what it is, who creates it and which command shows it.'), undefined, ['intermediate', 'experienced']),
+    ), bi('Щёлкните по любому объекту, чтобы открыть карточку: что это, кто его создаёт и какой командой его увидеть.', 'Click any object to open its card: what it is, who creates it and which command shows it.'), undefined, ['intermediate', 'experienced'])),
     quiz('q-ds', 'deep.q.ds-cordon'),
     practice(),
   ],

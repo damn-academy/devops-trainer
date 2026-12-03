@@ -8,7 +8,7 @@
 import { bi } from '../../../core/i18n';
 import type { Facts, Lesson, QuizItem, Task } from '../../../core/types';
 import { bytes, type Obj } from '../../../engine/kube-lite/util';
-import { mcq, options } from '../shared';
+import { mcq, more, options } from '../shared';
 import { SCHED_LABELS, SCHED_REQUESTS, SCHED_TAINTS } from './setups';
 import { figure, model, nodeName, nodeObj, obj, podsOf, practice, prior, quiz, ready, live, term, text } from './shared';
 import { M, srcs } from './sources';
@@ -31,12 +31,12 @@ export const REQUEST_TASKS: Task[] = [
   },
   {
     id: 'fix',
-    prompt: bi('Под просит 6 ГиБ памяти, а у каждого узла меньше четырёх. Пересоздайте под с запросом `512Mi`: поменяйте число в файле `big.yaml`, удалите под и создайте его заново из файла.', 'The pod requests 6 GiB of memory, and every node has less than four. Recreate the pod with a request of `512Mi`: change the number in `big.yaml`, delete the pod and create it again from the file.'),
+    prompt: bi('Под просит 6 ГиБ памяти, а столько свободной памяти нет ни на одном узле. Пересоздайте под с запросом `64Mi`, который поместится даже на маленьком узле: поменяйте число в файле `big.yaml`, удалите под и создайте его заново из файла.', 'The pod requests 6 GiB of memory, and no node has that much free memory. Recreate the pod with a request of `64Mi`, which fits even on a small node: change the number in `big.yaml`, delete the pod and create it again from the file.'),
     check: {
       when: (f) => !!pod(f, 'big') && ready(pod(f, 'big')!) && bytes(memRequest(pod(f, 'big')) ?? '0') <= 2 * 1024 ** 3,
       fail: [{ if: (f) => memRequest(pod(f, 'big')) === '6Gi', say: bi('У пода всё ещё запрос `6Gi`. Ресурсы работающего пода менять нельзя, поэтому под нужно пересоздать из исправленного файла.', 'The pod still requests `6Gi`. A pod’s resources cannot be changed in place, so the pod must be recreated from the fixed file.') }],
     },
-    chips: `sed -i 's/6Gi/512Mi/' big.yaml && kubectl delete pod big && kubectl apply -f big.yaml`,
+    chips: `sed -i 's/6Gi/64Mi/' big.yaml && kubectl delete pod big && kubectl apply -f big.yaml`,
   },
 ];
 
@@ -196,10 +196,10 @@ export const scheduling: Lesson = {
       'The Deployment `web` with four replicas runs on the two workers. The file `train.yaml` describes the Deployment `train`, which needs a node with a GPU; the model has no GPU, so the label `gpu=true` stands in for it.',
     )),
     quiz('q-taints', 'deep.q.sched-toleration', 'deep.q.sched-noexecute'),
-    ...model('cycle', 'deep.d.sched-cycle', bi(
+    ...more(...model('cycle', 'deep.d.sched-cycle', bi(
       'Это справочная схема для опытных: полный цикл планирования kube-scheduler по точкам расширения, от очереди до записи узла в под, со списком модулей профиля по умолчанию. На занятии её можно пропустить, для заданий она не нужна.',
       'This is a reference diagram for experienced learners: the full scheduling cycle of kube-scheduler by extension points, from the queue to writing the node into the pod, with the plugins of the default profile. It can be skipped in a live session; the tasks do not need it.',
-    ), bi('Щёлкните по точке расширения или модулю, чтобы открыть карточку. Слой «вытеснение» включается переключателем над схемой и показывает путь пода, который никуда не поместился; о нём следующий урок.', 'Click an extension point or a plugin to open its card. The “preemption” layer is switched on above the diagram and shows the path of a pod that fit nowhere; the next lesson covers it.'), undefined, ['experienced']),
+    ), bi('Щёлкните по точке расширения или модулю, чтобы открыть карточку. Слой «вытеснение» включается переключателем над схемой и показывает путь пода, который никуда не поместился; о нём следующий урок.', 'Click an extension point or a plugin to open its card. The “preemption” layer is switched on above the diagram and shows the path of a pod that fit nowhere; the next lesson covers it.'), undefined, ['experienced'])),
     practice(),
   ],
 };

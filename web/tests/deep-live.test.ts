@@ -1,4 +1,4 @@
-// Module 1 of the deep course as material for a live session (rework of
+// Modules 1 and 4 of the deep course as material for a live session (rework of
 // 03.12.2026): the portion order of the reworked lessons, context around
 // every diagram of the main line, «Подробнее» as an optional fold, and the
 // presenter layer (minutes, answers, notes) behind the plan pages.
@@ -7,7 +7,11 @@ import { describe, expect, it } from 'vitest';
 import { registry } from '../src/core/registry';
 import type { Lesson, Section } from '../src/core/types';
 import { DEEP_LESSONS, DEEP_MODULES } from '../src/blocks/deep';
-import { PRESENTER } from '../src/blocks/deep/m01/presenter';
+import { PRESENTER as M01_PRESENTER } from '../src/blocks/deep/m01/presenter';
+import { PRESENTER as M04_PRESENTER } from '../src/blocks/deep/m04/presenter';
+
+// The lessons with a presenter layer, in modules 1 and 4.
+const PRESENTER = { ...M01_PRESENTER, ...M04_PRESENTER };
 
 const lesson = (id: string): Lesson => DEEP_LESSONS.find((l) => l.id === id)!;
 const main = (l: Lesson) => l.sections.filter((s) => !s.detail).map((s) => s.id);
@@ -68,7 +72,7 @@ describe('deep module 1: portion order for a live session', () => {
   });
 });
 
-describe('deep module 1: the presenter layer', () => {
+describe('deep modules 1 and 4: the presenter layer', () => {
   const asks = (s: Section) => {
     if (s.kind === 'quiz') return true;
     if (s.kind !== 'widget' || s.widget !== 'deep.step') return false;

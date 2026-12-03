@@ -6,7 +6,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { Facts, Lesson, QuizItem, Task } from '../../../core/types';
-import { mcq, options } from '../shared';
+import { mcq, more, options } from '../shared';
 import { DRAIN_LAB, DRAIN_STUCK } from './setups';
 import { live, model, nodeName, nodeObj, obj, podsOf, practice, printed, prior, quiz, ready, term, text } from './shared';
 import { M, srcs } from './sources';
@@ -131,10 +131,10 @@ export const drain: Lesson = {
       'The same cluster, but the service `web` has a budget of `minAvailable: 3`.',
     )),
     quiz('q-drain', 'deep.q.drain-delete', 'deep.q.drain-minavail', 'deep.q.drain-failure'),
-    ...model('paths', 'deep.d.disruptions', bi(
+    ...more(...model('paths', 'deep.d.disruptions', bi(
       'Это справочная схема: все пути, которыми под может уйти с узла, рядом друг с другом. Для каждого пути отмечено, соблюдает ли он бюджет перебоев, даёт ли поду срок на завершение и создаёт ли контроллер замену. Путь «нехватка ресурсов на узле» разбирает следующий урок, поэтому схему можно открыть и после него.',
       'This is a reference diagram: every way a pod can leave its node, side by side. For each path it shows whether it respects disruption budgets, whether it gives the pod a grace period and whether the controller creates a replacement. The “node short of resources” path is covered in the next lesson, so the diagram can also be opened after it.',
-    ), bi('Щёлкните по пути или по отметке на нём, чтобы открыть карточку с объяснением и командой, которой это видно.', 'Click a path or a mark on it to open a card with the explanation and the command that shows it.'), undefined, ['intermediate', 'experienced']),
+    ), bi('Щёлкните по пути или по отметке на нём, чтобы открыть карточку с объяснением и командой, которой это видно.', 'Click a path or a mark on it to open a card with the explanation and the command that shows it.'), undefined, ['intermediate', 'experienced'])),
     practice(),
   ],
 };

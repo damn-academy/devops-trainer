@@ -51,7 +51,7 @@ const STEPS = {
   // ── the scheduler ──
   'scheduling/try-requests': [
     { task: 'why', wrong: ['kubectl get pods'], do: ['kubectl describe pod big'], look: 'kubectl describe pod big' },
-    { task: 'fix', wrong: ['kubectl delete pod big', "sed -i 's/6Gi/5Gi/' big.yaml", 'kubectl apply -f big.yaml'], do: ['kubectl delete pod big', "sed -i 's/5Gi/512Mi/' big.yaml", 'kubectl apply -f big.yaml', 'kubectl wait --for=condition=ready pod/big --timeout=120s'] },
+    { task: 'fix', wrong: ['kubectl delete pod big', "sed -i 's/6Gi/5Gi/' big.yaml", 'kubectl apply -f big.yaml'], do: ['kubectl delete pod big', "sed -i 's/5Gi/64Mi/' big.yaml", 'kubectl apply -f big.yaml', 'kubectl wait --for=condition=ready pod/big --timeout=120s'] },
   ],
   'scheduling/try-labels': [
     { task: 'label', wrong: ['kubectl label node worker-1 disk=hdd'], do: ['kubectl label node worker-2 disk=ssd', 'kubectl wait --for=condition=ready pod/fast --timeout=120s'], needs: ['multinode'] },
@@ -222,6 +222,14 @@ const EXAM = {
       task: 'maintenance',
       wrong: ['kubectl cordon worker-1'],
       do: [`kubectl patch pdb web --type=merge -p ${json({ spec: { minAvailable: 2 } })}`, 'kubectl drain worker-1 --ignore-daemonsets --timeout=180s', 'kubectl rollout status deployment/web --timeout=180s'],
+    },
+  ],
+  // Beyond the course: Job.spec.suspend. The wrong step starts the run at once; suspending it stops its pods.
+  'deep.exam.m04/hold': [
+    {
+      task: 'hold',
+      wrong: ['kubectl create job nightly-hold --from=cronjob/nightly'],
+      do: [`kubectl patch job nightly-hold -p ${json({ spec: { suspend: true } })}`],
     },
   ],
   'deep.exam.m04/cron': [

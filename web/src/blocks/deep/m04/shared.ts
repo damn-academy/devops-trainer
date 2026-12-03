@@ -109,15 +109,17 @@ export const printed = (f: Facts): string => lastOutput(f);
 // ── practice lessons at the end of the module ───────────────────────────
 
 /**
- * A practice lesson of the module (the consolidated practice, a lab): the
- * statement, the way back to the theory lessons it builds on, the terminals.
+ * The module's consolidated practice (deep.m04.practice): one key task of every
+ * theory lesson, with the way back to all of them. The labs, which practise one
+ * lesson each, use practiceLesson() of ../practice.
  */
-export function practiceLesson(p: { id: string; title: Bi; intro: Bi; theory: { id: string; title: Bi }[]; minutes: number; sources: Lesson['sources']; sections: Section[] }): Lesson {
+export function modulePractice(p: { id: string; title: Bi; summary: Bi; intro: Bi; theory: { id: string; title: Bi }[]; minutes: number; sources: Lesson['sources']; sections: Section[] }): Lesson {
   const links = (lang: 'ru' | 'en') => p.theory.map((t) => (lang === 'ru' ? `[«${t.title.ru}»](#/lesson/${t.id})` : `[“${t.title.en}”](#/lesson/${t.id})`)).join(', ');
   return {
     id: p.id,
     block: 'deep',
     title: p.title,
+    summary: p.summary,
     introduces: [],
     uses: [],
     tier: 'core',
