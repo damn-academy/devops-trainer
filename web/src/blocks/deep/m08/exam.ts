@@ -26,8 +26,8 @@ const kept = (f: Facts, start?: Facts) => ['blog', 'shop'].every((n) => !!uid(f,
 const SITES_SETUP = cluster({ manifests: [CRD_DOMAIN, ...SITES] });
 
 const NO_EDITOR = bi(
-  ' Редактора в терминале нет: файл переписывают командой `cat > website-crd.yaml <<\'EOF\'` или правят CRD прямо в кластере командой `kubectl patch crd … --type=json`.',
-  ' There is no editor in the terminal: rewrite the file with `cat > website-crd.yaml <<\'EOF\'` or change the CRD right in the cluster with `kubectl patch crd … --type=json`.',
+  ' Если редактора в терминале нет, файл переписывают командой `cat > website-crd.yaml <<\'EOF\'` или правят CRD прямо в кластере командой `kubectl patch crd … --type=json`.',
+  ' If the terminal has no editor, rewrite the file with `cat > website-crd.yaml <<\'EOF\'` or change the CRD right in the cluster with `kubectl patch crd … --type=json`.',
 );
 const withNoEditor = (ru: string, en: string) => bi(ru + NO_EDITOR.ru, en + NO_EDITOR.en);
 
