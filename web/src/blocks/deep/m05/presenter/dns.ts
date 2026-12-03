@@ -4,8 +4,8 @@ import { bi } from '../../../../core/i18n';
 import type { PresenterNote } from '../../../../core/types';
 
 export const DNS_PRESENTER: Record<string, PresenterNote> = {
-  hook: { minutes: 1, note: bi('Телефонный справочник компании.', 'The company’s phone book.') },
-  idea: { minutes: 3 },
+  hook: { minutes: 2 },
+  idea: { minutes: 3, note: bi('Телефонный справочник компании.', 'The company’s phone book.') },
   'try-dns': {
     minutes: 9,
     answer: bi(
@@ -30,8 +30,8 @@ export const DNS_PRESENTER: Record<string, PresenterNote> = {
   quiz: {
     minutes: 3,
     answer: bi(
-      'Четыре запроса: три несуществующих имени с суффиксами кластера и только потом имя как есть.',
-      'Four queries: three non-existent names with the cluster suffixes, and only then the name as it is.',
+      'Восемь запросов: четыре варианта имени (три с суффиксами кластера и имя как есть), и на каждый уходят вопросы A и AAAA. Модель урока считает так же.',
+      'Eight queries: four candidate names (three with the cluster suffixes and the name as it is), each with an A and an AAAA query. The lesson’s model counts the same way.',
     ),
   },
   summary: { minutes: 1 },

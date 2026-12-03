@@ -19,5 +19,5 @@ export const labSites: Lesson = practiceLesson({
     'A Traefik gateway with an address from MetalLB already runs in the cluster. The shop and blog teams deployed their applications in namespaces `shop` and `blog`, and both Services are called `web`. Publish both sites on the shared gateway: `shop.example` must lead to the shop and `blog.example` to the blog.',
   ),
   sources: src([N.gateway, N.gatewayApi], [N.gateway, N.gatewayApi]),
-  sections: [sim.term('lab', S_TWO_SITES, { ru: 'Команда `cluster curl` отправляет запрос из сети офиса, где оба имени указывают на адрес шлюза.', en: 'The command `cluster curl` sends a request from the office network, where both names point at the gateway’s address.' }, TWO_SITES_TASKS, 'practice')],
+  sections: [sim.term('lab', S_TWO_SITES, { ru: 'Команда `cluster curl` отправляет запрос из сети офиса, где оба имени указывают на адрес шлюза. Манифест удобно записать в файл командой `cat > shop.yaml <<EOF`, затем строки манифеста и строка `EOF`, а применить командой `kubectl apply -f shop.yaml`.', en: 'The command `cluster curl` sends a request from the office network, where both names point at the gateway’s address. A manifest is easiest written into a file with `cat > shop.yaml <<EOF`, then the manifest’s lines and the line `EOF`, and applied with `kubectl apply -f shop.yaml`.' }, TWO_SITES_TASKS, 'practice')],
 });

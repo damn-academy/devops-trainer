@@ -5,13 +5,13 @@ import type { ItemText } from './engine/types';
 export const text: Record<string, ItemText> = {
   kubelet: {
     label: 'kubelet',
-    what: { ru: 'Агент узла. Увидев под, назначенный на этот узел, он просит среду запуска создать для пода песочницу, а потом записывает адрес пода в `status.podIP`.', en: 'The node agent. When it sees a pod scheduled to this node, it asks the runtime to create a sandbox for the pod, and later writes the pod’s address into `status.podIP`.' },
+    what: { ru: 'Агент узла. Увидев под, назначенный на этот узел, он просит контейнерную среду создать для пода песочницу, а потом записывает адрес пода в `status.podIP`.', en: 'The node agent. When it sees a pod scheduled to this node, it asks the runtime to create a sandbox for the pod, and later writes the pod’s address into `status.podIP`.' },
     who: { ru: 'Служба systemd на каждом узле.', en: 'A systemd service on every node.' },
     see: ['systemctl status kubelet'],
   },
   containerd: {
     label: 'containerd',
-    sub: { ru: 'среда запуска', en: 'container runtime' },
+    sub: { ru: 'контейнерная среда', en: 'container runtime' },
     what: { ru: 'Получает по CRI вызов RunPodSandbox, создаёт сетевое пространство имён пода и вызывает плагин CNI. Сеть containerd сам не настраивает.', en: 'Receives the CRI call RunPodSandbox, creates the pod’s network namespace and calls the CNI plugin. containerd does not set up the network itself.' },
     who: { ru: 'Служба systemd на узле.', en: 'A systemd service on the node.' },
     see: ['crictl pods', 'crictl inspectp <id>'],
@@ -26,7 +26,7 @@ export const text: Record<string, ItemText> = {
   },
   conf: {
     label: '/etc/cni/net.d/10-flannel.conflist',
-    what: { ru: 'Настройки сети узла: имя сети, тип плагина, подсеть узла. Среда запуска берёт первый по алфавиту файл и передаёт его плагину на стандартный ввод.', en: 'The node’s network settings: the network’s name, the plugin type, the node’s subnet. The runtime takes the first file in alphabetical order and passes it to the plugin on standard input.' },
+    what: { ru: 'Настройки сети узла: имя сети, тип плагина, подсеть узла. Контейнерная среда берёт первый по алфавиту файл и передаёт его плагину на стандартный ввод.', en: 'The node’s network settings: the network’s name, the plugin type, the node’s subnet. The runtime takes the first file in alphabetical order and passes it to the plugin on standard input.' },
     who: { ru: 'Сетевой плагин кластера при установке, обычно его DaemonSet.', en: 'The cluster’s network plugin at installation, usually its DaemonSet.' },
     see: ['ls /etc/cni/net.d', 'cat /etc/cni/net.d/*.conflist'],
     example: true,
@@ -35,7 +35,7 @@ export const text: Record<string, ItemText> = {
     label: '/opt/cni/bin/bridge',
     sub: 'CNI_COMMAND=ADD',
     src: 'Плагин CNI',
-    what: { ru: 'Плагин CNI — обычная исполняемая программа на узле. Среда запуска вызывает её при создании и удалении каждого пода и передаёт задание через переменные окружения, а результат плагин печатает в формате JSON.', en: 'A CNI plugin is an ordinary executable on the node. The runtime calls it whenever a pod is created or deleted and passes the job in environment variables, and the plugin prints the result as JSON.' },
+    what: { ru: 'Плагин CNI — обычная исполняемая программа на узле. Контейнерная среда вызывает её при создании и удалении каждого пода и передаёт задание через переменные окружения, а результат плагин печатает в формате JSON.', en: 'A CNI plugin is an ordinary executable on the node. The runtime calls it whenever a pod is created or deleted and passes the job in environment variables, and the plugin prints the result as JSON.' },
     who: { ru: 'Файл кладёт сетевой плагин кластера при установке.', en: 'The cluster’s network plugin puts the file there at installation.' },
     see: ['ls /opt/cni/bin'],
   },

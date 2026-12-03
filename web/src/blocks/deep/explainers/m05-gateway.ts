@@ -112,8 +112,8 @@ export function gatewayRun(p: Params, broken: Set<string>): Frame<GState>[] {
     return out;
   }
   push('pod', cap(
-    `Сервис \`web\` передал запрос одному из своих подов, как в уроке о сервисах, и под ответил: \`200\`, \`Hello from web-…\`. ${team === 'blog' ? 'Версия 1.1: это блог, а не магазин.' : 'Версия 1.0: это магазин.'}`,
-    `Service \`web\` passed the request to one of its pods, as in the lesson on Services, and the pod answered: \`200\`, \`Hello from web-…\`. ${team === 'blog' ? 'Version 1.1: this is the blog, not the shop.' : 'Version 1.0: this is the shop.'}`,
+    `Прокси не обращается к ClusterIP сервиса \`web\`: он берёт адреса подов из EndpointSlice этого сервиса и отправляет запрос прямо одному из подов. Под ответил: \`200\`, \`Hello from web-…\`. ${team === 'blog' ? 'Версия 1.1: это блог, а не магазин.' : 'Версия 1.0: это магазин.'}`,
+    `The proxy does not go to the ClusterIP of Service \`web\`: it takes the pod addresses from this Service’s EndpointSlice and sends the request straight to one of the pods. The pod answered: \`200\`, \`Hello from web-…\`. ${team === 'blog' ? 'Version 1.1: this is the blog, not the shop.' : 'Version 1.0: this is the shop.'}`,
   ), `svc-${team}`, { at: `svc-${team}` as Spot, from: team!, status: 200, answer: `Hello from web-… version ${team === 'blog' ? '1.1' : '1.0'}` });
   return out;
 }
@@ -205,9 +205,9 @@ export const gatewayScene: Scene<GState> = {
       default: 'All',
       group: bi('Gateway', 'The Gateway'),
       options: [
-        { id: 'All', label: bi('из всех', 'all') },
+        { id: 'All', label: bi('из всех, так открывают общий шлюз', 'all, the way a shared gateway is opened') },
         { id: 'shop', label: bi('только из shop', 'only shop') },
-        { id: 'Same', label: bi('только из своего, traefik', 'only its own, traefik') },
+        { id: 'Same', label: bi('только из своего, traefik (по умолчанию)', 'only its own, traefik (the default)') },
       ],
     },
   ],
@@ -232,11 +232,11 @@ export const gatewayScene: Scene<GState> = {
   cards: {
     class: { title: 'GatewayClass', what: bi('Класс шлюзов называет контроллер, который будет собирать шлюзы этого класса. Это производитель розеток: Traefik, Envoy Gateway, Cilium и другие ставят свой класс.', 'A gateway class names the controller that builds gateways of this class. It is the socket manufacturer: Traefik, Envoy Gateway, Cilium and others install their own class.'), who: bi('Администратор кластера вместе с контроллером.', 'The cluster administrator, together with the controller.'), see: 'kubectl get gatewayclass' },
     gw: { title: 'Gateway', what: bi('Шлюз — точка входа с адресом и слушателями. Контроллер настраивает по нему прокси и выставляет условие `Programmed`, когда прокси готов.', 'A gateway is an entry point with an address and listeners. The controller configures a proxy from it and sets the condition `Programmed` when the proxy is ready.'), who: bi('Команда платформы.', 'The platform team.'), see: 'kubectl get gateway -A' },
-    listener: { title: bi('Слушатель', 'Listener'), what: bi('Слушатель — розетка шлюза: протокол, порт и, при желании, имя хоста. Поле `allowedRoutes` говорит, из каких пространств имён можно вставлять в него маршруты.', 'A listener is the gateway’s socket: protocol, port and optionally a host name. The field `allowedRoutes` says from which namespaces routes may be plugged into it.'), who: bi('Команда платформы, в описании Gateway.', 'The platform team, in the Gateway’s spec.'), see: 'kubectl -n traefik get gateway traefik-gateway -o yaml' },
+    listener: { title: bi('Слушатель', 'Listener'), what: bi('Слушатель — розетка шлюза: протокол, порт и, при желании, имя хоста. Поле `allowedRoutes` говорит, из каких пространств имён можно вставлять в него маршруты. По умолчанию это `from: Same`, то есть только своё пространство имён шлюза, поэтому общий шлюз открывают для других команд явно.', 'A listener is the gateway’s socket: protocol, port and optionally a host name. The field `allowedRoutes` says from which namespaces routes may be plugged into it. The default is `from: Same`, only the gateway’s own namespace, so a shared gateway is opened to other teams explicitly.'), who: bi('Команда платформы, в описании Gateway.', 'The platform team, in the Gateway’s spec.'), see: 'kubectl -n traefik get gateway traefik-gateway -o yaml' },
     browser: { title: bi('Браузер', 'Browser'), what: bi('Клиент вне кластера. Он знает адрес шлюза и пишет имя сайта в заголовок `Host`.', 'A client outside the cluster. It knows the gateway’s address and writes the site’s name into the `Host` header.'), who: bi('Пользователь.', 'The user.'), see: `curl -H 'Host: shop.example' http://${GW_IP}/` },
     'route-shop': { title: 'HTTPRoute shop', what: bi('Маршрут магазина: имя `shop.example`, шлюз в `parentRefs` и сервис в `backendRefs`. Шлюз пишет в его `status` условия `Accepted` и `ResolvedRefs`.', 'The shop’s route: the name `shop.example`, the gateway in `parentRefs` and the Service in `backendRefs`. The gateway writes the conditions `Accepted` and `ResolvedRefs` into its `status`.'), who: bi('Команда магазина, в своём пространстве имён.', 'The shop team, in its own namespace.'), see: 'kubectl -n shop describe httproute shop' },
     'route-blog': { title: 'HTTPRoute blog', what: bi('Маршрут блога на том же шлюзе: имя `blog.example`, сервис `web` в пространстве имён `blog`.', 'The blog’s route on the same gateway: the name `blog.example`, Service `web` in namespace `blog`.'), who: bi('Команда блога.', 'The blog team.'), see: 'kubectl -n blog describe httproute blog' },
-    'svc-shop': { title: bi('Сервис магазина', 'The shop’s Service'), what: bi('Обычный сервис `web` в пространстве имён `shop`. Дальше запрос идёт так же, как в уроке о сервисах.', 'An ordinary Service `web` in namespace `shop`. From here the request goes as in the lesson on Services.'), who: bi('Команда магазина.', 'The shop team.'), see: 'kubectl -n shop get svc,endpointslices' },
+    'svc-shop': { title: bi('Сервис магазина', 'The shop’s Service'), what: bi('Обычный сервис `web` в пространстве имён `shop`. Прокси шлюза не ходит на его ClusterIP: он читает адреса подов из EndpointSlice сервиса и отправляет запрос прямо одному из подов.', 'An ordinary Service `web` in namespace `shop`. The gateway’s proxy does not go to its ClusterIP: it reads the pod addresses from the Service’s EndpointSlice and sends the request straight to one of the pods.'), who: bi('Команда магазина.', 'The shop team.'), see: 'kubectl -n shop get svc,endpointslices' },
     'svc-blog': { title: bi('Сервис блога', 'The blog’s Service'), what: bi('Сервис `web` в пространстве имён `blog`, версия 1.1. Имя то же, что у магазина, но пространство имён другое.', 'Service `web` in namespace `blog`, version 1.1. The name is the shop’s, but the namespace is different.'), who: bi('Команда блога.', 'The blog team.'), see: 'kubectl -n blog get svc' },
   },
   size: () => ({ w: 760, h: 360 }),

@@ -52,6 +52,13 @@ export const text: Record<string, ItemText> = {
     who: { ru: 'DaemonSet в kube-system или служба узла.', en: 'A DaemonSet in kube-system or a node service.' },
     see: ['kubectl -n kube-system get ds kube-proxy'],
   },
+  in: {
+    label: 'PREROUTING / OUTPUT',
+    sub: 'nat',
+    what: { ru: 'Точки входа таблицы nat. PREROUTING видит пакеты, которые пришли на узел снаружи или из подов, OUTPUT — пакеты программ самого узла. Обе отправляют каждый пакет в KUBE-SERVICES.', en: 'The entry points of the nat table. PREROUTING sees packets arriving at the node from outside or from pods, OUTPUT the packets of the node’s own programs. Both send every packet to KUBE-SERVICES.' },
+    who: { ru: 'Ядро; переход в KUBE-SERVICES добавляет kube-proxy.', en: 'The kernel; kube-proxy adds the jump to KUBE-SERVICES.' },
+    see: ['iptables -t nat -S PREROUTING'],
+  },
   ks: {
     label: 'KUBE-SERVICES',
     sub: '-d 10.96.0.10/32 --dport 80',
@@ -62,7 +69,7 @@ export const text: Record<string, ItemText> = {
   kn: {
     label: 'KUBE-NODEPORTS',
     sub: '--dport 30080',
-    what: { ru: 'Последнее правило KUBE-SERVICES отправляет сюда пакеты на адреса самого узла. Здесь по правилу на каждый NodePort, и ведут они в ту же цепочку сервиса.', en: 'The last rule of KUBE-SERVICES sends packets to the node’s own addresses here. There is one rule per NodePort, and they lead to the same service chain.' },
+    what: { ru: 'Последнее правило KUBE-SERVICES отправляет сюда пакеты на адреса самого узла. Здесь по правилу на каждый NodePort, и ведут они в ту же цепочку сервиса. Перед переходом правило KUBE-MARK-MASQ помечает пакет, и на выходе с узла адрес отправителя заменяется адресом узла, чтобы ответ пода вернулся через этот же узел.', en: 'The last rule of KUBE-SERVICES sends packets to the node’s own addresses here. There is one rule per NodePort, and they lead to the same service chain. Before the jump, a KUBE-MARK-MASQ rule marks the packet, and on leaving the node its source address is replaced by the node’s, so that the pod’s reply comes back through the same node.' },
     who: { ru: 'kube-proxy, для сервисов типа NodePort и LoadBalancer.', en: 'kube-proxy, for Services of type NodePort and LoadBalancer.' },
     see: ['iptables -t nat -S KUBE-NODEPORTS'],
   },

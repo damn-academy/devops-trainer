@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { registry } from '../src/core/registry';
 import { setLang } from '../src/core/i18n';
 import type { Section } from '../src/core/types';
-import { DEEP_MODULES } from '../src/blocks/deep';
+import { DEEP_LESSONS, DEEP_MODULES } from '../src/blocks/deep';
+import { DEEP_CONCEPTS } from '../src/blocks/deep/concepts';
 import { M05_LESSONS, M05_MODULE, M05_PRACTICE, M05_THEORY } from '../src/blocks/deep/m05';
 import { EXAM_LAB } from '../src/blocks/deep/m05/exam';
 import type { DeepLabProps } from '../src/blocks/deep/lab';
@@ -26,6 +27,30 @@ function labOf(s: Section): DeepLabProps | null {
 
 describe('module 5: one course module', () => {
   const all = M05_LESSONS;
+
+  // The kernel's namespace and the cgroup controller of module 1 share words
+  // with the Kubernetes namespace and controller of module 3. A lesson at the
+  // Kubernetes layer (one that works in the cluster simulator) must not link
+  // the kernel ones, and every concept a lesson uses must come from a module
+  // before it or from an earlier lesson of its own module.
+  it('links only concepts introduced before it, and no kernel namespace or cgroup controller in the cluster lessons', () => {
+    const KERNEL = ['deep.namespace', 'deep.controller'];
+    const at = new Map(DEEP_LESSONS.map((l, i) => [l.id, i]));
+    const moduleOf = new Map(DEEP_MODULES.flatMap((m, i) => m.lessons.map((id) => [id, i] as const)));
+    for (const l of DEEP_LESSONS) {
+      const links = [...JSON.stringify(l.sections).matchAll(/\[\[(deep\.[a-z0-9-]+)/g)].map((m) => m[1]);
+      const used = new Set([...l.uses, ...links]);
+      for (const id of used) {
+        const c = DEEP_CONCEPTS.find((x) => x.id === id);
+        expect(c, `${l.id}: unknown concept ${id}`).toBeDefined();
+        const from = c!.introducedIn;
+        const ok = (moduleOf.get(from) ?? -1) < (moduleOf.get(l.id) ?? -1) || at.get(from)! <= at.get(l.id)!;
+        expect(ok, `${l.id} uses ${id}, introduced later in ${from}`).toBe(true);
+      }
+      const cluster = l.sections.some((s) => s.kind === 'terminal' && s.machine === 'sim');
+      if (cluster) for (const id of KERNEL) expect(used.has(id), `${l.id} works in the cluster and links the kernel concept ${id}`).toBe(false);
+    }
+  });
 
   it('is a module of the course deep: theory, practice lessons, the final lesson, the exam', () => {
     expect(DEEP_MODULES).toContain(M05_MODULE);

@@ -31,7 +31,7 @@ export const CNI_QUIZ: QuizItem[] = [
     'deep.q.m05-cni-who',
     bi('Кто создаёт сетевое пространство имён пода?', 'Who creates the pod’s network namespace?'),
     options(
-      [bi('Среда запуска, например containerd.', 'The runtime, such as containerd.'), bi('Плагин получает уже готовое пространство: путь к нему приходит в переменной `CNI_NETNS`.', 'The plugin gets a namespace that already exists: its path arrives in the variable `CNI_NETNS`.')],
+      [bi('Контейнерная среда, например containerd.', 'The runtime, such as containerd.'), bi('Плагин получает уже готовое пространство: путь к нему приходит в переменной `CNI_NETNS`.', 'The plugin gets a namespace that already exists: its path arrives in the variable `CNI_NETNS`.')],
       [bi('Плагин CNI, когда получает команду ADD.', 'The CNI plugin, when it receives ADD.'), bi('Плагин только проводит сеть в пространство, которое ему передали, и при `DEL` его не удаляет.', 'The plugin only wires the namespace it was given, and on `DEL` it does not delete it.')],
       [bi('kube-apiserver, когда под назначен на узел.', 'kube-apiserver, once the pod is scheduled.'), bi('Управляющий слой не трогает узлы; пространства имён создаются на узле.', 'The control plane does not touch nodes; namespaces are created on the node.')],
     ),
@@ -62,8 +62,8 @@ export const cniLesson: Lesson = {
   block: 'deep',
   title: bi('Сеть пода на узле: модель Kubernetes и плагин CNI', 'A pod’s network on a node: the Kubernetes model and the CNI plugin'),
   summary: bi(
-    'Kubernetes требует, чтобы у каждого пода был свой адрес, видный из любой точки кластера без подмены, но сам сеть не проводит: при запуске каждого пода среда запуска вызывает плагин CNI, и он проводит кабель, выдаёт адрес и записывает его в свой журнал.',
-    'Kubernetes requires every pod to have its own address, visible from anywhere in the cluster without translation, but it does not wire the network itself: when each pod starts, the runtime calls a CNI plugin, which runs the cable, gives an address and writes it into its register.',
+    'Kubernetes требует, чтобы у каждого пода был свой адрес, видный из любой точки кластера без подмены, но сам сеть не проводит: при запуске каждого пода контейнерная среда вызывает плагин CNI, и он проводит кабель, выдаёт адрес и записывает его в свой журнал.',
+    'Kubernetes requires every pod to have its own address, visible from anywhere in the cluster without address translation, but it does not wire the network itself: when each pod starts, the runtime calls a CNI plugin, which runs the cable, gives an address and writes it into its register.',
   ),
   introduces: ['deep.network-model', 'deep.cni-plugin', 'deep.ipam', 'deep.pod-cidr'],
   uses: ['deep.veth', 'deep.bridge', 'deep.cni', 'deep.kubelet', 'deep.containerd', 'deep.cri'],
@@ -79,8 +79,8 @@ export const cniLesson: Lesson = {
     ),
     text(
       'idea',
-      'Начнём с того, чего Kubernetes требует от сети. Представьте город, в котором у каждой квартиры свой номер телефона, по которому до неё можно дозвониться из любой точки города напрямую, без коммутатора, который пересказывает номера. Так Kubernetes видит поды. Это требование называется [[deep.network-model|сетевой моделью Kubernetes]]: у каждого пода свой адрес, любой под обращается к любому другому по этому адресу, на каком бы узле тот ни работал, и адреса по дороге не подменяются. В Docker было иначе: контейнеры прятались за адресом машины, а наружу выставлялись проброшенные порты, как добавочные номера за общим городским.\n\nСам Kubernetes эту сеть не строит. Он поручает работу подрядчику, а договор с подрядчиком называется CNI. Когда для пода готова «квартира», то есть пустое сетевое пространство имён, среда запуска вызывает электрика, [[deep.cni-plugin|плагин CNI]], и даёт ему наряд: вот квартира, назови розетку `eth0`, а правила дома прочитай в приложенном листе. Электрик тянет кабель (пару veth) к щитку этажа (мосту на узле), выдаёт квартире номер из диапазона этажа, записывает его в домовую книгу и докладывает, что сделал.',
-      'Let us start with what Kubernetes demands of the network. Picture a city where every flat has its own phone number, and anyone anywhere in the city can call it directly, without a switchboard that relays numbers. That is how Kubernetes sees pods. This demand is called the [[deep.network-model|Kubernetes network model]]: every pod has its own address, any pod reaches any other pod at that address whichever node it runs on, and the addresses are not rewritten on the way. Docker was different: containers hid behind the machine’s address, and published ports stood out front, like extension numbers behind one shared city line.\n\nKubernetes does not build this network itself. It hands the job to a contractor, and the agreement with the contractor is called CNI. When a pod’s “flat”, an empty network namespace, is ready, the container runtime calls the electrician, the [[deep.cni-plugin|CNI plugin]], and gives it a work order: here is the flat, call the socket `eth0`, and read the house rules on the attached sheet. The electrician runs a cable (a veth pair) to the floor’s switchboard (a bridge on the node), gives the flat a number from the floor’s range, writes it into the house register and reports what it did.',
+      'Начнём с того, чего Kubernetes требует от сети. У каждого пода свой адрес, и любой под достаёт до любого другого по этому адресу напрямую, на каком бы узле тот ни работал. Представьте большой дом, где у каждой квартиры свой номер телефона, и звонить можно из любой квартиры в любую, без секретаря, который пересказывает номера. Так Kubernetes видит поды, и это требование называется [[deep.network-model|сетевой моделью Kubernetes]]: адреса по дороге не подменяются. В Docker было иначе: контейнеры сидели за общим номером машины, как сотрудники за одним городским телефоном с добавочными.\n\nСам Kubernetes проводов не тянет. Когда для пода готова пустая квартира, то есть сетевое пространство имён, контейнерная среда вызывает электрика, [[deep.cni-plugin|плагин CNI]], и даёт ему наряд по договору, который называется CNI: вот квартира, назови розетку `eth0`, а правила дома прочитай в приложенном листе. Электрик тянет кабель (пару veth) к щитку этажа (мосту узла), выдаёт квартире номер из диапазона этажа, записывает его в домовую книгу и докладывает, что сделал.',
+      'Let’s start with what Kubernetes demands of the network. Every pod has its own address, and any pod reaches any other pod at that address directly, whichever node it runs on. Picture a large building where every flat has its own phone number, and you can call from any flat to any other, without a secretary who relays numbers. That is how Kubernetes sees pods, and this demand is called the [[deep.network-model|Kubernetes network model]]: addresses are not rewritten on the way. Docker was different: containers sat behind the machine’s shared number, like employees behind one city line with extensions.\n\nKubernetes runs no wires itself. When a pod’s empty flat, that is, its network namespace, is ready, the container runtime calls the electrician, the [[deep.cni-plugin|CNI plugin]], and hands it a work order under the agreement called CNI: here is the flat, call the socket `eth0`, and read the house rules on the attached sheet. The electrician runs a cable (a veth pair) to the floor’s distribution board (the node’s bridge), gives the flat a number from the floor’s range, writes it into the house register and reports what it did.',
     ),
     figure(
       'fig-call',
@@ -111,8 +111,8 @@ kubelet ──CRI──▶ containerd ──▶ ip netns: pod-a (empty)
     step('try-conf', CNI_LAB, ['conf'], { intro: INTRO }),
     text(
       'contract',
-      'Теперь выполните работу containerd. Когда kubelet просит по CRI создать песочницу пода, containerd сначала создаёт пустое сетевое пространство имён и только потом вызывает плагин. Наряд передаётся в переменных окружения: `CNI_COMMAND=ADD` говорит, что под создаётся, `CNI_CONTAINERID` называет его, `CNI_NETNS` даёт путь к пространству имён, а `CNI_IFNAME` — имя интерфейса внутри. Лист с правилами плагин читает со стандартного ввода, а отчёт печатает в формате JSON. Больше ничего между средой запуска и плагином нет: плагин — обычная программа, и его можно запустить руками.',
-      'Now do containerd’s work. When kubelet asks over CRI for a pod sandbox, containerd first creates an empty network namespace and only then calls the plugin. The work order travels in environment variables: `CNI_COMMAND=ADD` says the pod is being created, `CNI_CONTAINERID` names it, `CNI_NETNS` gives the path to the namespace, and `CNI_IFNAME` the name of the interface inside. The plugin reads the rules sheet from standard input and prints its report as JSON. There is nothing else between the runtime and the plugin: the plugin is an ordinary program, and you can run it by hand.',
+      'Теперь выполните работу containerd. Когда kubelet просит по CRI создать песочницу пода, containerd сначала создаёт пустое сетевое пространство имён и только потом вызывает плагин. Наряд передаётся в переменных окружения: `CNI_COMMAND=ADD` говорит, что под создаётся, `CNI_CONTAINERID` называет его, `CNI_NETNS` даёт путь к пространству имён, `CNI_IFNAME` — имя интерфейса внутри, а `CNI_PATH` — каталог, где лежат программы плагинов. Лист с правилами плагин читает со стандартного ввода, а отчёт печатает в формате JSON. Больше ничего между контейнерной средой и плагином нет: плагин — обычная программа, и его можно запустить руками.',
+      'Now do containerd’s work. When kubelet asks over CRI for a pod sandbox, containerd first creates an empty network namespace and only then calls the plugin. The work order travels in environment variables: `CNI_COMMAND=ADD` says the pod is being created, `CNI_CONTAINERID` names it, `CNI_NETNS` gives the path to the namespace, `CNI_IFNAME` the name of the interface inside, and `CNI_PATH` the directory where the plugin programs lie. The plugin reads the rules sheet from standard input and prints its report as JSON. There is nothing else between the runtime and the plugin: the plugin is an ordinary program, and you can run it by hand.',
     ),
     step('try-add', CNI_LAB, ['sandbox', 'add']),
     text(
@@ -124,30 +124,33 @@ kubelet ──CRI──▶ containerd ──▶ ip netns: pod-a (empty)
     quiz('quiz-who', 'deep.q.m05-cni-who', 'deep.q.m05-cni-order'),
     text(
       'del',
-      'Когда под удаляют, containerd вызывает тот же плагин с командой `DEL`. Плагин убирает кабель и вычёркивает адрес из книги, а пространство имён удаляет уже сама среда запуска. Если узел упал и `DEL` никто не вызвал, записи о давно исчезнувших подах остаются, и однажды плагин скажет, что свободных адресов нет, хотя подов на узле мало. Настоящие плагины при запуске сверяют книгу с живыми подами, но эту ошибку полезно узнавать в лицо.',
+      'Когда под удаляют, containerd вызывает тот же плагин с командой `DEL`. Плагин убирает кабель и вычёркивает адрес из книги, а пространство имён удаляет уже сама контейнерная среда. Если узел упал и `DEL` никто не вызвал, записи о давно исчезнувших подах остаются, и однажды плагин скажет, что свободных адресов нет, хотя подов на узле мало. Настоящие плагины при запуске сверяют книгу с живыми подами, но эту ошибку полезно узнавать в лицо.',
       'When a pod is deleted, containerd calls the same plugin with the command `DEL`. The plugin removes the cable and strikes the address out of the register, and the runtime deletes the namespace itself. If a node crashed and nobody called `DEL`, the records of long-gone pods remain, and one day the plugin says there are no free addresses although the node runs few pods. Real plugins check the register against the living pods when they start, but it is worth knowing this error on sight.',
     ),
     step('try-del', CNI_LAB, ['del']),
     quiz('quiz-leak', 'deep.q.m05-ipam-leak'),
-    text(
+    {
+      ...text(
       'real',
-      'Плагин урока — сорок строк на языке оболочки, и устроен он так же, как эталонный плагин `bridge` с модулем адресов `host-local`. Flannel на каждом узле вызывает тот же `bridge`, а сам занимается дорогой между узлами. Calico и Cilium обходятся без моста и вместо него прописывают маршрут к каждому поду или ставят программы eBPF, но наряд от среды запуска и отчёт в формате JSON у них те же.',
-      'The lesson’s plugin is forty lines of shell, and it works the same way as the reference plugin `bridge` with the address module `host-local`. On every node flannel calls that same `bridge` and itself takes care of the road between nodes. Calico and Cilium do without a bridge and instead add a route to every pod or load eBPF programs, but the work order from the runtime and the JSON report are the same for them.',
-    ),
-    text(
+      'Плагин урока — сорок строк на языке оболочки, и устроен он так же, как эталонный плагин `bridge` с модулем адресов `host-local`. Flannel на каждом узле вызывает тот же `bridge`, а сам занимается дорогой между узлами. Calico и Cilium обходятся без моста и вместо него прописывают маршрут к каждому поду или ставят программы eBPF, но наряд от контейнерной среды и отчёт в формате JSON у них те же.',
+      'The lesson’s plugin is forty lines of shell, and it works the same way as the reference plugin `bridge` with the IPAM plugin `host-local`. On every node flannel calls that same `bridge` and itself handles the traffic between nodes. Calico and Cilium do without a bridge and instead add a route to every pod or load eBPF programs, but the work order from the runtime and the JSON report are the same for them.',
+      ),
+      detail: true,
+    },
+    { ...text(
       'd-cni-call-intro',
       'Схема ниже собирает весь вызов на одной картинке, уже в настоящем кластере с flannel: от kubelet до адреса в `status.podIP`. Это справочный материал: на занятии к нему возвращаются, когда нужно ответить на вопрос «кто из них сломался».',
       'The diagram below puts the whole call into one picture, now in a real cluster with flannel: from kubelet to the address in `status.podIP`. It is reference material: in class you come back to it when you need to answer “which of them broke”.',
       'look',
-    ),
-    { id: 'd-cni-call', kind: 'explainer', step: 'look', explainer: 'deep.d.cni-call', howto: bi('Щёлкните любой элемент схемы, и под ней откроется карточка: что это, кто это создаёт и какой командой это увидеть на настоящем узле. Схема неподвижна, её удобно разбирать вслух по стрелкам.', 'Click any element of the diagram to open a card under it: what it is, who creates it and which command shows it on a real node. The diagram does not move; it is handy for walking through aloud along the arrows.') },
+    ), detail: true },
+    { id: 'd-cni-call', detail: true, kind: 'explainer', step: 'look', explainer: 'deep.d.cni-call', howto: bi('Щёлкните любой элемент схемы, и под ней откроется карточка: что это, кто это создаёт и какой командой это увидеть на настоящем узле. Схема неподвижна, её удобно разбирать вслух по стрелкам.', 'Click any element of the diagram to open a card under it: what it is, who creates it and which command shows it on a real node. The diagram does not move; it is handy for walking through aloud along the arrows.') },
     {
       id: 'summary',
       kind: 'callout',
       tone: 'note',
       step: 'review',
       body: bi(
-        'Сетевая модель Kubernetes требует, чтобы у каждого пода был свой адрес, по которому до него достаёт любой другой под без подмены адресов. Выполняет её плагин CNI: при создании пода среда запуска создаёт пустое сетевое пространство имён и запускает плагин с командой `ADD`, а при удалении — с командой `DEL`. Плагин проводит пару veth к мосту узла, выдаёт адрес из podCIDR узла и записывает его в свой журнал IPAM.',
+        'Сетевая модель Kubernetes требует, чтобы у каждого пода был свой адрес, по которому до него достаёт любой другой под без подмены адресов. Выполняет её плагин CNI: при создании пода контейнерная среда создаёт пустое сетевое пространство имён и запускает плагин с командой `ADD`, а при удалении — с командой `DEL`. Плагин проводит пару veth к мосту узла, выдаёт адрес из podCIDR узла и записывает его в свой журнал IPAM.',
         'The Kubernetes network model requires every pod to have its own address at which any other pod reaches it without address translation. A CNI plugin meets it: when a pod is created, the runtime creates an empty network namespace and runs the plugin with the command `ADD`, and with `DEL` when the pod is deleted. The plugin runs a veth pair to the node’s bridge, gives an address from the node’s podCIDR and records it in its IPAM register.',
       ),
     },

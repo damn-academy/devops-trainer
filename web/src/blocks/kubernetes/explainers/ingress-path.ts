@@ -1,7 +1,7 @@
 // Э8 (05 §6.10): from outside to a pod, and where 502 and 504 come from.
 // Client → node:NodePort (or an external load balancer) → the pod of the
-// Gateway/Ingress controller (a reverse proxy) → HTTPRoute → Service →
-// pod. The proxy starts a new TCP connection to the pod; when the pod is
+// Gateway/Ingress controller (a reverse proxy) → HTTPRoute → the pods of
+// the Service, read from its EndpointSlice (the proxy skips the ClusterIP). The proxy starts a new TCP connection to the pod; when the pod is
 // slower than the proxy timeout, the 504 comes from the proxy, not the app.
 //
 // Reading order: at first only the browser and the pod are on screen; every
@@ -25,7 +25,7 @@ const diagram = {
     box('node', 'worker-1 :30443', 'node', 'rack', [400, 30, 180, 76], 'server', bi('Порт NodePort из диапазона 30000–32767 открыт на каждом узле. Правило KUBE-NODEPORTS в ядре узла ведёт его на Service контроллера входа.', 'A NodePort open on every node; KUBE-NODEPORTS leads it to the ingress controller Service.'), bi('Правило пишет kube-proxy.', 'kube-proxy writes the rule.'), { see: 'cluster iptables worker-1', doc: D.service, sub: 'KUBE-NODEPORTS' }),
     box('proxy', bi('Контроллер входа (Traefik)', 'Ingress controller (Traefik)'), 'l7', 'box', [610, 40, 200, 56], 'process', bi('Обратный прокси, который работает подом. Он принимает HTTP и HTTPS, выбирает маршрут по имени сайта и пути и открывает к Service приложения новое соединение.', 'A reverse proxy pod: picks a route by host and path and opens a NEW connection to the Service.'), bi('Ставится Helm-чартом; в k3s это Traefik.', 'A Helm chart; Traefik in k3s.'), { see: 'kubectl -n kube-system logs deploy/traefik', doc: D.gateway }),
     box('route', bi('Правило маршрута', 'Route rule'), 'obj', 'doc', [610, 170, 200, 76], 'file', bi('Правило HTTPRoute или Ingress: сайт shop.example.test и путь / ведут на Service web, порт 80. Это правило читает контроллер входа, а не kube-proxy.', 'shop.example.test, path / → Service web:80; read by the ingress controller.'), bi('Правило пишет команда приложения.', 'The application team.'), { see: 'kubectl describe httproute web', doc: D.gateway }),
-    box('svc', bi('Service web', 'Service web'), 'l4', 'pill', [400, 386, 180, 50], 'switch', bi('Обычный Service с адресом ClusterIP: от прокси до пода запрос идёт тем же путём, что вы видели на схеме Service.', 'An ordinary ClusterIP: the same path as in the Service diagram.'), bi('Service создали вы.', 'You created it.'), { see: 'kubectl get endpointslices -l kubernetes.io/service-name=web', doc: D.service }),
+    box('svc', bi('Service web', 'Service web'), 'l4', 'pill', [400, 386, 180, 50], 'switch', bi('Обычный Service. Прокси не ходит на его адрес ClusterIP: он читает адреса готовых подов из EndpointSlice этого Service и сам выбирает под.', 'An ordinary Service. The proxy does not use its ClusterIP: it reads the ready pods from its EndpointSlice and picks a pod itself.'), bi('Service создали вы.', 'You created it.'), { see: 'kubectl get endpointslices -l kubernetes.io/service-name=web', doc: D.service }),
     box('pod', bi('Под web', 'Pod web'), 'process', 'box', [650, 383, 170, 56], 'container', bi('Приложение магазина. Сколько секунд оно готовит ответ, задаёт ручка «Сколько секунд под готовит ответ».', 'The application; its response time is a knob.'), bi('Под создал Deployment.', 'The Deployment.'), { doc: D.service, sub: '10.42.1.15:80' }),
   ],
   edges: [
@@ -34,8 +34,8 @@ const diagram = {
     edge('e-np', 'lb', 'node', bi('на порт узла', 'to the node port'), bi('Балансировщик отправляет запрос на порт NodePort одного из узлов.', 'The load balancer sends to a node port.'), bi('Отправляет балансировщик.', 'The load balancer.')),
     edge('e-dnat', 'node', 'proxy', bi('на под прокси', 'to the proxy pod'), bi('Ядро узла переводит NodePort на под контроллера входа. При externalTrafficPolicy: Cluster оно ещё и подменяет адрес отправителя на адрес узла.', 'The node translates to the proxy pod (Cluster also SNATs).'), bi('Правило пишет kube-proxy.', 'kube-proxy.')),
     edge('e-route', 'proxy', 'route', bi('сайт и путь', 'host and path'), bi('Прокси ищет правило по имени сайта (заголовок Host) и пути.', 'The proxy matches Host and path.'), PROXY),
-    edge('e-svc', 'proxy', 'svc', bi('новое соединение', 'new connection'), bi('Новое соединение от прокси к Service. Адрес пользователя теперь передаётся в заголовке X-Forwarded-For.', 'A new connection; the client IP travels in X-Forwarded-For.'), PROXY, { via: [[596, 150], [490, 150]], labelAt: 0.6 }),
-    edge('e-pod', 'svc', 'pod', bi('на под', 'to the pod'), bi('Обычный путь от Service к поду.', 'The ordinary Service → pod path.'), bi('Правило пишет kube-proxy.', 'kube-proxy.')),
+    edge('e-svc', 'proxy', 'svc', bi('новое соединение', 'new connection'), bi('Прокси берёт адреса подов Service из EndpointSlice и открывает новое соединение прямо к поду. Адрес пользователя теперь передаётся в заголовке X-Forwarded-For.', 'The proxy takes the pod addresses from the EndpointSlice and opens a new connection straight to a pod; the client IP travels in X-Forwarded-For.'), PROXY, { via: [[596, 150], [490, 150]], labelAt: 0.6 }),
+    edge('e-pod', 'svc', 'pod', bi('на под', 'to the pod'), bi('Соединение прокси идёт прямо на адрес пода, мимо ClusterIP и правил kube-proxy.', 'The proxy’s connection goes straight to the pod’s address, past the ClusterIP and the kube-proxy rules.'), PROXY),
   ],
 };
 
@@ -210,11 +210,11 @@ export const ingressPathModel = defineModel<P>({
     s.push({
       id: 'new-conn',
       label: bi('соединение', 'new connection'),
-      caption: bi('Прокси открывает новое TCP-соединение к Service web на порт 80. Соединение браузера закончилось на прокси, а адрес пользователя теперь передаётся в заголовке X-Forwarded-For.', 'The proxy opens a new TCP connection to web:80; the client IP travels in X-Forwarded-For.'),
+      caption: bi('Прокси берёт адреса подов Service web из EndpointSlice и открывает новое TCP-соединение прямо к одному из них. Соединение браузера закончилось на прокси, а адрес пользователя теперь передаётся в заголовке X-Forwarded-For.', 'The proxy takes the pods of Service web from its EndpointSlice and opens a new TCP connection straight to one of them; the client IP travels in X-Forwarded-For.'),
       focus: ['proxy', 'e-svc'],
       reveal: ['svc', 'e-svc'],
       tokens: [{ edge: 'e-svc', label: 'X-Forwarded-For: 203.0.113.50' }],
-      say: { proxy: bi('Прокси открывает к Service web новое соединение.', 'The proxy opens a new connection to web.') },
+      say: { proxy: bi('Прокси выбирает под Service web и открывает к нему новое соединение.', 'The proxy picks a pod of web and opens a new connection to it.') },
       metrics: { status: 0, seconds: 0 },
     });
     if (broken.has('reset')) {
@@ -233,11 +233,11 @@ export const ingressPathModel = defineModel<P>({
     s.push({
       id: 'svc',
       label: 'Service',
-      caption: bi('Дальше путь обычный, и ядро узла заменяет адрес Service на адрес пода, и запрос приходит в под web.', 'Then the usual path: the Service address becomes the pod address.'),
+      caption: bi('Запрос приходит в под web по его собственному адресу: под выбрал сам прокси, поэтому ядру узла нечего переписывать.', 'The request reaches pod web at its own address: the proxy picked the pod, so the node has nothing to rewrite.'),
       focus: ['svc', 'e-pod'],
       reveal: ['e-pod'],
       tokens: [{ edge: 'e-pod', label: 'dst 10.42.1.15:80' }],
-      say: { svc: bi('Service отправляет запрос на под web, 10.42.1.15.', 'The Service sends it to 10.42.1.15.') },
+      say: { svc: bi('Под web, 10.42.1.15, взят из EndpointSlice этого Service.', 'Pod web, 10.42.1.15, taken from this Service’s EndpointSlice.') },
       metrics: { status: 0, seconds: 0 },
     });
     if (p.response > p.timeout) {

@@ -20,5 +20,5 @@ export const labLadder: Lesson = practiceLesson({
     'The shop in namespace `shop` has stopped working: pod `client` can reach neither its own Service `web` nor the payment Service `pay` in namespace `pay`. The pods are running and answer at their own addresses. Follow the request’s path from the name to the pod and fix everything that is broken. Access to `pay` from other namespaces must stay closed.',
   ),
   sources: src([N.service, N.dns, N.netpol], [N.serviceRu, N.dnsRu, N.netpolRu]),
-  sections: [sim.term('lab', S_LADDER, { ru: 'Кластер из трёх узлов с пространствами имён `shop` и `pay`.', en: 'A three-node cluster with namespaces `shop` and `pay`.' }, LADDER_TASKS, 'practice')],
+  sections: [sim.term('lab', S_LADDER, { ru: 'Кластер из трёх узлов с пространствами имён `shop` и `pay`. Манифест удобно записать в файл командой `cat > allow.yaml <<EOF`, затем строки манифеста и строка `EOF`, а применить командой `kubectl apply -f allow.yaml`.', en: 'A three-node cluster with namespaces `shop` and `pay`. A manifest is easiest written into a file with `cat > allow.yaml <<EOF`, then the manifest’s lines and the line `EOF`, and applied with `kubectl apply -f allow.yaml`.' }, LADDER_TASKS, 'practice')],
 });

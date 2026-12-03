@@ -35,7 +35,7 @@ export const netpolLesson: Lesson = {
     'By the network model any pod reaches any other. A NetworkPolicy closes the pods it selects: as soon as at least one policy has selected a pod, only what at least one of the policies allows gets through to it. The network plugin enforces policies, not Kubernetes.',
   ),
   introduces: ['deep.network-policy', 'deep.default-deny'],
-  uses: ['deep.network-model', 'deep.service', 'deep.namespace', 'deep.cni-plugin'],
+  uses: ['deep.network-model', 'deep.service', 'deep.cni-plugin', 'deep.dnat', 'deep.coredns'],
   tier: 'core',
   minutes: 25,
   sources: src([N.netpol], [N.netpolRu, N.netpol]),
@@ -55,10 +55,15 @@ export const netpolLesson: Lesson = {
       'try-netpol',
       S_NETPOL,
       {
-        ru: 'В пространстве имён `pay` работает сервис `pay` на двух подах, в `dev` — сервис `web`. В пространствах имён `shop`, `dev` и `pay` есть по поду `client` с меткой `role: frontend` и с `curl`. Политик в кластере нет.',
-        en: 'In namespace `pay` Service `pay` runs on two pods, in `dev` Service `web`. Namespaces `shop`, `dev` and `pay` each have a pod `client` labelled `role: frontend` and with `curl`. The cluster has no policies.',
+        ru: 'В пространстве имён `pay` работает сервис `pay` на двух подах, в `dev` — сервис `web`. В пространствах имён `shop`, `dev` и `pay` есть по поду `client` с меткой `role: frontend` и с `curl`. Политик в кластере нет. Манифест удобно записать в файл командой `cat > deny.yaml <<EOF`, затем строки манифеста и строка `EOF`, а применить командой `kubectl apply -f deny.yaml`.',
+        en: 'In namespace `pay` Service `pay` runs on two pods, in `dev` Service `web`. Namespaces `shop`, `dev` and `pay` each have a pod `client` labelled `role: frontend` and with `curl`. The cluster has no policies. A manifest is easiest written into a file with `cat > deny.yaml <<EOF`, then the manifest’s lines and the line `EOF`, and applied with `kubectl apply -f deny.yaml`.',
       },
       NETPOL_TASKS,
+    ),
+    text(
+      'rules',
+      'Два вида разрешений легко спутать. В правиле `ingress` список `from` перечисляет, кого пускать, и каждый его элемент — отдельный пропуск. Если в одном элементе стоят и `namespaceSelector`, и `podSelector`, нужны оба условия сразу: под с такой меткой из такого пространства имён. Если это два элемента списка, каждый со своим дефисом, хватает любого из условий, и проходит каждый под с этой меткой из любого пространства имён. Разница в одном дефисе, а доступ открыт совсем разному кругу клиентов.\n\nПространства имён выбирают по их меткам, и одна метка есть у каждого: Kubernetes сам ставит метку `kubernetes.io/metadata.name` с именем пространства. Поэтому `namespaceSelector` с условием `kubernetes.io/metadata.name: shop` выбирает только пространство имён `shop`.\n\nЗапрет с типом `Ingress` закрывает только входящий трафик, а исходящий остаётся открытым. Тип `Egress` закрывает исходящий, и вместе с ним путь к CoreDNS: имена перестают находиться, пока отдельное правило не разрешит поды `kube-dns` на порту 53 по UDP и TCP. И последнее: политики сравнивают адреса подов, а не сервисов. Когда пакет доходит до проверки политики, правила DNAT уже переписали ClusterIP на адрес пода, поэтому разрешать нужно поды и порт контейнера, а не адрес и порт сервиса.',
+      'Two kinds of allowance are easy to confuse. In an `ingress` rule the list `from` names whom to let in, and each element of it is a separate pass. If one element holds both `namespaceSelector` and `podSelector`, both conditions are needed at once: a pod with that label from that namespace. If they are two elements of the list, each with its own dash, either condition is enough, and every pod with that label from any namespace gets through. The difference is one dash, and the access opens to a very different circle of clients.\n\nNamespaces are selected by their labels, and every namespace has one label: Kubernetes itself sets `kubernetes.io/metadata.name` to the namespace’s name. So a `namespaceSelector` with `kubernetes.io/metadata.name: shop` selects only namespace `shop`.\n\nA deny of type `Ingress` closes only incoming traffic, and outgoing traffic stays open. The type `Egress` closes outgoing traffic, and with it the way to CoreDNS: names stop resolving until a separate rule allows the `kube-dns` pods on port 53 over UDP and TCP. And last: policies compare pod addresses, not Service addresses. By the time a packet reaches the policy check, the DNAT rules have already rewritten the ClusterIP to a pod’s address, so what has to be allowed is the pods and the container port, not the Service’s address and port.',
     ),
     text(
       'who',
@@ -75,8 +80,8 @@ export const netpolLesson: Lesson = {
       step: 'look',
       explainer: 'k8s.netpol',
       howto: bi(
-        'Кнопка «Шаг вперёд» отправляет следующую пробу; на двери `pay` видно, какое правило пропустило или остановило клиента. В «Параметрах» выбираются политика, ограничение исходящего трафика, разрешение DNS и плагин сети. Переключатели «Сломать» вносят опечатку в `namespaceSelector` или неверный порт.',
-        '“Step forward” sends the next probe; the `pay` door shows which rule let the client through or stopped it. In “Parameters” you choose the policy, the egress restriction, the DNS allowance and the network plugin. The “Break it” switches put a typo into `namespaceSelector` or a wrong port.',
+        'Кнопка ▶ отправляет следующую пробу; на двери `pay` видно, какое правило пропустило или остановило клиента. В «Параметрах» выбираются политика, ограничение исходящего трафика, разрешение DNS и плагин сети. Переключатели «Сломать» вносят опечатку в `namespaceSelector` или неверный порт.',
+        'The ▶ button sends the next probe; the `pay` door shows which rule let the client through or stopped it. In “Parameters” you choose the policy, the egress restriction, the DNS allowance and the network plugin. The “Break it” switches put a typo into `namespaceSelector` or a wrong port.',
       ),
     },
     quiz('quiz', 'deep.q.m05-netpol-cni'),

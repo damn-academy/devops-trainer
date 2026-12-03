@@ -4,13 +4,16 @@ import { bi } from '../../../../core/i18n';
 import type { PresenterNote } from '../../../../core/types';
 
 export const SERVICE_DNAT_PRESENTER: Record<string, PresenterNote> = {
-  hook: {
-    minutes: 1,
+  hook: { minutes: 1 },
+  idea: {
+    minutes: 4,
     note: bi('Аналогия со справочной службой: номер, оператор и память оператора.', 'The analogy of a directory service: the number, the operator and the operator’s memory.'),
   },
-  idea: { minutes: 3 },
   'fig-call': { minutes: 1 },
-  'try-direct': { minutes: 3 },
+  'try-direct': {
+    minutes: 3,
+    answer: bi('Под `10.244.1.2` отвечает «hello from web-1», под `10.244.1.3` — «hello from web-2».', 'Pod `10.244.1.2` answers “hello from web-1”, pod `10.244.1.3` “hello from web-2”.'),
+  },
   chains: { minutes: 2 },
   'try-one': {
     minutes: 6,
@@ -50,19 +53,15 @@ export const SERVICE_DNAT_PRESENTER: Record<string, PresenterNote> = {
   nodeport: { minutes: 2 },
   'try-nodeport': {
     minutes: 3,
+    answer: bi('`curl -s http://10.0.0.11:30080` из пода `client` получает ответ одного из веб-подов: правило с `addrtype --dst-type LOCAL` узнало адрес узла и отправило пакет в `LAB-SVC-WEB`.', '`curl -s http://10.0.0.11:30080` from pod `client` gets an answer from one of the web pods: the rule with `addrtype --dst-type LOCAL` recognised the node’s address and sent the packet into `LAB-SVC-WEB`.'),
     skip: bi('Если времени мало, покажите этот шаг на своём экране.', 'When short of time, show this step on your own screen.'),
   },
   'quiz-ping': {
     minutes: 2,
     answer: bi(
-      'Адреса сервиса нет ни на одном интерфейсе, а правила DNAT ловят только TCP или UDP на портах сервиса, поэтому ping никто не обрабатывает.',
-      'No interface has the Service’s address, and the DNAT rules catch only TCP or UDP on the Service’s ports, so nobody handles the ping.',
+      'Адреса сервиса нет ни на одном интерфейсе, а правила DNAT ловят только TCP или UDP на портах сервиса, поэтому ping никто не обрабатывает. Так в режиме iptables; в режиме IPVS адрес висит на интерфейсе `kube-ipvs0`, и узел отвечает на ping.',
+      'No interface has the Service’s address, and the DNAT rules catch only TCP or UDP on the Service’s ports, so nobody handles the ping. That holds in iptables mode; in IPVS mode the address sits on the interface `kube-ipvs0`, and the node answers the ping.',
     ),
   },
-  'd-kube-proxy-intro': { minutes: 1 },
-  'd-kube-proxy': {
-    minutes: 2,
-    note: bi('Схему достаточно показать: к ней возвращаются в конце следующего урока.', 'Showing the diagram is enough: the next lesson comes back to it at its end.'),
-  },
-  summary: { minutes: 1 },
+  summary: { minutes: 2 },
 };

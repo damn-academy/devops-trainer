@@ -4,9 +4,12 @@ import { bi } from '../../../../core/i18n';
 import type { PresenterNote } from '../../../../core/types';
 
 export const GATEWAY_PRESENTER: Record<string, PresenterNote> = {
-  hook: { minutes: 1, note: bi('Ресепшен бизнес-центра.', 'The reception desk of a business centre.') },
-  idea: { minutes: 3 },
-  objects: { minutes: 3 },
+  hook: { minutes: 1 },
+  idea: { minutes: 4, note: bi('Ресепшен бизнес-центра.', 'The reception desk of a business centre.') },
+  objects: {
+    minutes: 5,
+    note: bi('Пройдите манифест маршрута по полям `parentRefs`, `hostnames` и `backendRefs`. Опытный слушатель спросит про `allowedRoutes`: по умолчанию слушатель пускает маршруты только из своего пространства имён (`from: Same`).', 'Walk the route’s manifest through the fields `parentRefs`, `hostnames` and `backendRefs`. An experienced listener will ask about `allowedRoutes`: by default a listener lets in routes only from its own namespace (`from: Same`).'),
+  },
   'look-intro': { minutes: 2 },
   look: {
     minutes: 7,
@@ -27,14 +30,6 @@ export const GATEWAY_PRESENTER: Record<string, PresenterNote> = {
     answer: bi(
       'Класс `traefik` исполняет контроллер `traefik.io/gateway-controller`, и класс принят (`ACCEPTED True`). Шлюз `traefik-gateway` стоит в пространстве имён `traefik` с адресом `192.168.56.240` и условием `PROGRAMMED True`. У маршрута коллеги условие `ResolvedRefs` ложно с причиной `BackendNotFound`: маршрут ведёт к сервису `shop-web`, а сервис называется `web`.',
       'The class `traefik` is run by the controller `traefik.io/gateway-controller`, and the class is accepted (`ACCEPTED True`). The gateway `traefik-gateway` sits in the namespace `traefik` with the address `192.168.56.240` and the condition `PROGRAMMED True`. The colleague’s route has `ResolvedRefs` false with the reason `BackendNotFound`: the route leads to the Service `shop-web`, and the Service is called `web`.',
-    ),
-  },
-  'ingress-path': { minutes: 2 },
-  path: {
-    minutes: 4,
-    skip: bi(
-      'Модель можно пропустить: путь пакета до прокси уже знаком по урокам о сервисах.',
-      'The model can be skipped: the packet’s path to the proxy is already familiar from the lessons on Services.',
     ),
   },
   'quiz-refs': {

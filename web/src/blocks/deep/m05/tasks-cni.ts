@@ -34,7 +34,7 @@ export const CNI_TASKS: DeepGoal[] = [
     check: { when: (f) => anyOut(f, /"type": "lab-bridge"/) && anyOut(f, /"subnet": "10\.244\.1\.0\/24"/) },
     chips: `cat ${CONF_PATH}`,
     explain: bi(
-      'Плагин называется `lab-bridge`, и среда запуска найдёт его по этому имени в каталоге `/opt/cni/bin`. Подам этого узла он раздаёт адреса из `10.244.1.0/24`, а шлюзом им служит `10.244.1.1`, адрес моста `cni0`.',
+      'Плагин называется `lab-bridge`, и контейнерная среда найдёт его по этому имени в каталоге `/opt/cni/bin`. Подам этого узла он раздаёт адреса из `10.244.1.0/24`, а шлюзом им служит `10.244.1.1`, адрес моста `cni0`.',
       'The plugin is called `lab-bridge`, and the runtime finds it by that name in `/opt/cni/bin`. It hands this node’s pods addresses from `10.244.1.0/24`, and their gateway is `10.244.1.1`, the address of the bridge `cni0`.',
     ),
   },
@@ -47,11 +47,15 @@ export const CNI_TASKS: DeepGoal[] = [
     reads: ['cni'],
     check: { when: (f) => netns(f, 'pod-a') },
     chips: 'ip netns add pod-a',
+    explain: bi(
+      'В новом пространстве имён есть только выключенный интерфейс `lo`: квартира готова, но проводов в ней нет. Containerd создаёт её до вызова плагина и передаёт плагину путь к ней, `/run/netns/pod-a`.',
+      'The new namespace has only the interface `lo`, and it is down: the flat is ready, but there are no wires in it. Containerd creates it before calling the plugin and passes the plugin its path, `/run/netns/pod-a`.',
+    ),
   },
   {
     id: 'add',
     prompt: bi(
-      'Вызовите плагин так, как его вызывает среда запуска при создании пода: с командой `ADD`, именем `pod-a`, путём к его пространству имён и именем интерфейса `eth0`, а настройки сети подайте на стандартный ввод. Плагин напечатает, какой адрес выдал поду.',
+      'Вызовите плагин так, как его вызывает контейнерная среда при создании пода: с командой `ADD`, именем `pod-a`, путём к его пространству имён и именем интерфейса `eth0`, а настройки сети подайте на стандартный ввод. Плагин напечатает, какой адрес выдал поду.',
       'Call the plugin the way the runtime calls it when a pod is created: with the command `ADD`, the name `pod-a`, the path to its namespace and the interface name `eth0`, and feed the network settings on standard input. The plugin prints which address it gave the pod.',
     ),
     reads: ['cni'],
@@ -80,15 +84,15 @@ export const CNI_TASKS: DeepGoal[] = [
     check: { when: (f) => anyOut(f, /(^|\s)10\.244\.1\.\d+(\s|$)/) && anyOut(f, /^pod-a\s*$/m) },
     chips: 'ls /var/lib/cni/networks/lab; cat /var/lib/cni/networks/lab/*',
     explain: bi(
-      'Имя файла — это выданный адрес, а внутри записано, какому поду он принадлежит. Так же хранит адреса настоящий модуль `host-local`, и следующий под получит первый адрес, для которого файла ещё нет.',
-      'The file’s name is the address given out, and inside it says which pod it belongs to. The real module `host-local` keeps addresses the same way, and the next pod gets the first address that has no file yet.',
+      'Имя файла — это выданный адрес, а внутри записано, какому поду он принадлежит. Настоящий модуль `host-local` хранит адреса так же, но раздаёт их по кругу, начиная после последнего выданного, а плагин урока берёт первый адрес, для которого файла ещё нет.',
+      'The file’s name is the address given out, and inside it says which pod it belongs to. The real module `host-local` keeps addresses the same way but hands them out in a circle, starting after the last one given, while the lesson’s plugin takes the first address that has no file yet.',
     ),
   },
   {
     id: 'second',
     prompt: bi(
-      'Запустите второй под `pod-b` тем же способом и проверьте, что `pod-a` достаёт до него ping-ом по адресу, который выдал плагин.',
-      'Start a second pod `pod-b` the same way and check that `pod-a` reaches it with ping at the address the plugin gave.',
+      'Запустите второй под `pod-b` тем же способом и проверьте, что ping из `pod-a` до него доходит по адресу, который выдал плагин.',
+      'Start a second pod `pod-b` the same way and check that `pod-a` can ping it at the address the plugin gave.',
     ),
     reads: ['cni', 'ab'],
     check: {
@@ -96,11 +100,15 @@ export const CNI_TASKS: DeepGoal[] = [
       fail: [{ if: (f) => !podAddr(f, 'b'), say: bi('У пода `pod-b` пока нет адреса: создайте его пространство имён и вызовите плагин с `CNI_CONTAINERID=pod-b`.', 'Pod `pod-b` has no address yet: create its namespace and call the plugin with `CNI_CONTAINERID=pod-b`.') }],
     },
     hints: { H2: bi(`\`ip netns add pod-b && ${cniCall('ADD', 'pod-b')}\``, `\`ip netns add pod-b && ${cniCall('ADD', 'pod-b')}\``) },
+    explain: bi(
+      'Под `pod-b` получил адрес `.3`: адрес `.1` занимает мост, а `.2` записан в каталоге за `pod-a`. Оба пода подключены к одному мосту `cni0`, поэтому ping идёт между ними напрямую, без маршрутов.',
+      'Pod `pod-b` got the address `.3`: the bridge holds `.1`, and `.2` is recorded in the directory for `pod-a`. Both pods are attached to the same bridge `cni0`, so the ping goes between them directly, without routes.',
+    ),
   },
   {
     id: 'del',
     prompt: bi(
-      'Удалите под `pod-b` так, как это делает среда запуска: вызовите плагин с командой `DEL`. Проверьте, что адрес пода освободился, а конец пары veth на узле исчез.',
+      'Удалите под `pod-b` так, как это делает контейнерная среда: вызовите плагин с командой `DEL`. Проверьте, что адрес пода освободился, а конец пары veth на узле исчез.',
       'Delete pod `pod-b` the way the runtime does: call the plugin with the command `DEL`. Check that the pod’s address is free again and the veth end on the node is gone.',
     ),
     reads: ['cni'],
@@ -110,7 +118,7 @@ export const CNI_TASKS: DeepGoal[] = [
     },
     hints: { H2: bi(`\`${cniCall('DEL', 'pod-b')}\``, `\`${cniCall('DEL', 'pod-b')}\``) },
     explain: bi(
-      'Плагин удалил свой конец пары veth, и вместе с ним исчез `eth0` в поде, потому что пара не живёт без одного из концов. Файл с адресом тоже удалён. Само пространство имён осталось: его создавала и удалит среда запуска.',
+      'Плагин удалил свой конец пары veth, и вместе с ним исчез `eth0` в поде, потому что пара не живёт без одного из концов. Файл с адресом тоже удалён. Само пространство имён осталось: его создавала и удалит контейнерная среда.',
       'The plugin deleted its end of the veth pair, and `eth0` in the pod went with it, because a pair does not live without one of its ends. The address file is removed too. The namespace itself is still there: the runtime created it and will delete it.',
     ),
   },

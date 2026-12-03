@@ -43,6 +43,10 @@ export const SVC_TASKS: DeepGoal[] = [
     term: true,
     check: { when: (f) => anyOut(f, /hello from web-1/) && anyOut(f, /hello from web-2/) },
     chips: 'ip netns exec client curl -s http://10.244.1.2:8080',
+    explain: bi(
+      'Оба пода отвечают по своим адресам и называют себя. Клиенту пришлось бы помнить оба адреса и самому решать, к кому идти, а при замене пода адрес сменился бы. Эту задачу и решает сервис.',
+      'Both pods answer at their own addresses and name themselves. The client would have to remember both addresses and decide by itself whom to go to, and when a pod is replaced its address changes. That is the problem a Service solves.',
+    ),
   },
   {
     id: 'one',
@@ -64,6 +68,7 @@ export const SVC_TASKS: DeepGoal[] = [
         `\`iptables -t nat -N LAB-SERVICES && iptables -t nat -A PREROUTING -j LAB-SERVICES && iptables -t nat -A OUTPUT -j LAB-SERVICES && iptables -t nat -A LAB-SERVICES -d ${VIP}/32 -p tcp --dport 80 -j DNAT --to-destination 10.244.1.2:8080\``,
       ),
     },
+    chips: `iptables -t nat -N LAB-SERVICES && iptables -t nat -A PREROUTING -j LAB-SERVICES && iptables -t nat -A OUTPUT -j LAB-SERVICES`,
     docRef: { url: 'https://man7.org/linux/man-pages/man8/iptables-extensions.8.html', label: 'iptables-extensions(8) · DNAT' },
   },
   {
@@ -81,6 +86,7 @@ export const SVC_TASKS: DeepGoal[] = [
       H1: bi('Сначала создайте три цепочки и их правила, потом удалите старое правило из `LAB-SERVICES` и добавьте переход.', 'First create the three chains and their rules, then delete the old rule from `LAB-SERVICES` and add the jump.'),
       H2: bi(`\`${BALANCE.join(' && ')}\`, затем \`iptables -t nat -D LAB-SERVICES -d ${VIP}/32 -p tcp --dport 80 -j DNAT --to-destination 10.244.1.2:8080 && iptables -t nat -A LAB-SERVICES -d ${VIP}/32 -p tcp --dport 80 -j LAB-SVC-WEB\``, `\`${BALANCE.join(' && ')}\`, then \`iptables -t nat -D LAB-SERVICES -d ${VIP}/32 -p tcp --dport 80 -j DNAT --to-destination 10.244.1.2:8080 && iptables -t nat -A LAB-SERVICES -d ${VIP}/32 -p tcp --dport 80 -j LAB-SVC-WEB\``),
     },
+    chips: BALANCE.join(' && '),
     docRef: { url: 'https://man7.org/linux/man-pages/man8/iptables-extensions.8.html', label: 'iptables-extensions(8) · statistic' },
   },
   {
@@ -123,6 +129,11 @@ export const SVC_TASKS: DeepGoal[] = [
     ),
     reads: ['svc', 'np'],
     check: { when: (f) => /--dport 30080/.test(s(f, 'nat')) && /hello from web-/.test(out(f, 'np')) },
+    chips: 'iptables -t nat -A LAB-SERVICES -p tcp --dport 30080 -m addrtype --dst-type LOCAL -j LAB-SVC-WEB',
+    explain: bi(
+      'Запрос пришёл на адрес узла `10.0.0.11` и порт 30080, правило с `addrtype` узнало адрес самого узла и отправило пакет в ту же цепочку `LAB-SVC-WEB`, что и запросы на ClusterIP. Проверка из пода заменяет здесь программу вне кластера: пакет приходит на адрес узла так же, как пришёл бы снаружи.',
+      'The request came to the node’s address `10.0.0.11` and port 30080, the rule with `addrtype` recognised the node’s own address and sent the packet into the same chain `LAB-SVC-WEB` as the requests to the ClusterIP. The check from a pod stands in here for a program outside the cluster: the packet reaches the node’s address just as it would from outside.',
+    ),
     hints: { H2: bi('`iptables -t nat -A LAB-SERVICES -p tcp --dport 30080 -m addrtype --dst-type LOCAL -j LAB-SVC-WEB`', '`iptables -t nat -A LAB-SERVICES -p tcp --dport 30080 -m addrtype --dst-type LOCAL -j LAB-SVC-WEB`') },
   },
 ];

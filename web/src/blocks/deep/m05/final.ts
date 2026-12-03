@@ -76,14 +76,14 @@ export const FINAL_QUIZ: QuizItem[] = [
   {
     id: 'deep.q.m05-way-in',
     kind: 'order',
-    concepts: ['deep.gateway-api', 'deep.metallb', 'deep.kube-proxy'],
+    concepts: ['deep.gateway-api', 'deep.metallb', 'deep.kube-proxy', 'deep.endpointslice'],
     prompt: bi('Расставьте по порядку путь запроса браузера к `shop.example` через Gateway.', 'Put in order the path of a browser’s request to `shop.example` through a Gateway.'),
     steps: [
       { id: 'lb', text: bi('запрос приходит на адрес шлюза, который выдал MetalLB', 'the request arrives at the gateway’s address that MetalLB gave') },
       { id: 'proxy', text: bi('правила kube-proxy на узле переадресуют его на под прокси шлюза', 'kube-proxy’s rules on the node redirect it to the gateway’s proxy pod') },
       { id: 'host', text: bi('прокси находит принятый маршрут с именем из заголовка Host', 'the proxy finds the accepted route with the name from the Host header') },
-      { id: 'svc', text: bi('прокси отправляет запрос сервису из backendRefs маршрута', 'the proxy sends the request to the Service from the route’s backendRefs') },
-      { id: 'pod', text: bi('DNAT на узле прокси переписывает адрес сервиса на адрес пода приложения', 'DNAT on the proxy’s node rewrites the Service address to an application pod’s address') },
+      { id: 'svc', text: bi('прокси берёт адреса подов сервиса из backendRefs в его EndpointSlice', 'the proxy takes the pod addresses of the Service from backendRefs out of its EndpointSlice') },
+      { id: 'pod', text: bi('прокси отправляет запрос прямо одному из подов приложения', 'the proxy sends the request straight to one of the application’s pods') },
     ],
   },
 ];

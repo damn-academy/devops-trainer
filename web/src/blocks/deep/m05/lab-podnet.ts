@@ -69,7 +69,7 @@ export const PODNET_TASKS: DeepGoal[] = [
   },
   {
     id: 'big',
-    prompt: bi('Большие пакеты подов `pod-a` и `pod-c` помещаются в туннель: MTU их интерфейсов учитывает обёртку, и ping размером 1422 байта с запретом дробления проходит.', 'Large packets of pods `pod-a` and `pod-c` fit into the tunnel: the MTU of their interfaces allows for the wrapping, and a ping of 1422 bytes with fragmentation forbidden passes.'),
+    prompt: bi('Большие пакеты подов `pod-a` и `pod-c` помещаются в туннель: MTU их интерфейсов учитывает обёртку, и ping размером 1422 байта с запретом дробления проходит.', 'Large packets of pods `pod-a` and `pod-c` fit into the tunnel: the MTU of their interfaces allows for the wrapping, and a ping of 1422 bytes with the DF bit set passes.'),
     reads: ['big', 'state'],
     check: {
       when: (f) => ok(f, 'big') && small(f) && kept(f),

@@ -4,8 +4,8 @@ import { bi } from '../../../../core/i18n';
 import type { PresenterNote } from '../../../../core/types';
 
 export const NODES_PRESENTER: Record<string, PresenterNote> = {
-  hook: { minutes: 1, note: bi('Аналогия с почтой между домами.', 'The analogy of the post between houses.') },
-  idea: { minutes: 4 },
+  hook: { minutes: 1 },
+  idea: { minutes: 4, note: bi('Аналогия с почтой между домами и вторым конвертом.', 'The analogy of the post between buildings and the second envelope.') },
   'fig-lab': {
     minutes: 1,
     note: bi('Покажите на рисунке, что подсети подов двух узлов разные.', 'Show on the figure that the pod subnets of the two nodes differ.'),
@@ -51,19 +51,23 @@ export const NODES_PRESENTER: Record<string, PresenterNote> = {
   },
   'look-intro': { minutes: 2 },
   look: {
-    minutes: 4,
+    minutes: 3,
     note: bi(
       'Сравните на модели два способа и включите переключатель «узлы в разных подсетях».',
       'Compare the two ways on the model and turn on the switch for nodes in different subnets.',
     ),
     skip: bi('Если времени мало, покажите модель только в режиме VXLAN.', 'When short of time, show the model in VXLAN mode only.'),
   },
-  mtu: { minutes: 2 },
+  mtu: { minutes: 3 },
   'try-mtu': {
     minutes: 4,
+    note: bi(
+      'Зал спросит, почему соединения висят, если узел сам вернул «нужно дробление». Ответ: на машине урока узкое место на своём узле, а в жизни это сообщение режут межсетевые экраны и группы безопасности облака, и узкое место бывает дальше по пути.',
+      'The room will ask why connections hang if the node itself sent back “fragmentation needed”. The answer: on the lesson machine the bottleneck is on the pod’s own node, while in real networks firewalls and cloud security groups drop that message, and the bottleneck may be further along the path.',
+    ),
     answer: bi(
-      'Узел отвечает `Frag needed and DF set (mtu = 1450)`. Туннель забирает 50 байт, поэтому его MTU равен 1450, и ping размером 1422 байта вместе с 28 байтами заголовков ICMP и IP даёт пакет ровно в 1450 байт.',
-      'The node replies `Frag needed and DF set (mtu = 1450)`. The tunnel takes 50 bytes, so its MTU is 1450, and a 1422-byte ping with 28 bytes of ICMP and IP headers makes a packet of exactly 1450 bytes.',
+      'Узел отвечает `Frag needed and DF set (mtu = 1450)`. Туннель забирает 50 байт, поэтому его MTU равен 1450, и ping размером 1422 байта вместе с 28 байтами заголовков ICMP и IP даёт пакет ровно в 1450 байт. Эти 50 байт — внешние заголовки IP (20), UDP (8) и VXLAN (8) и заголовок Ethernet пода (14).',
+      'The node replies `Frag needed and DF set (mtu = 1450)`. The tunnel takes 50 bytes, so its MTU is 1450, and a 1422-byte ping with 28 bytes of ICMP and IP headers makes a packet of exactly 1450 bytes. The 50 bytes are the outer IP (20), UDP (8) and VXLAN (8) headers and the pod’s Ethernet header (14).',
     ),
   },
   'quiz-mtu': {
