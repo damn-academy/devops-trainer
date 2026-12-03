@@ -7,7 +7,10 @@ import { describe, expect, it } from 'vitest';
 import { registry } from '../src/core/registry';
 import type { Lesson, Section } from '../src/core/types';
 import { DEEP_LESSONS, DEEP_MODULES } from '../src/blocks/deep';
-import { PRESENTER } from '../src/blocks/deep/m01/presenter';
+import { PRESENTER as PRESENTER_M01 } from '../src/blocks/deep/m01/presenter';
+import { PRESENTER as PRESENTER_M05 } from '../src/blocks/deep/m05/presenter';
+
+const PRESENTER = { ...PRESENTER_M01, ...PRESENTER_M05 };
 
 const lesson = (id: string): Lesson => DEEP_LESSONS.find((l) => l.id === id)!;
 const main = (l: Lesson) => l.sections.filter((s) => !s.detail).map((s) => s.id);
