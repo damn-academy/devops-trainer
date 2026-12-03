@@ -363,7 +363,9 @@ export interface Task {
    * Kubernetes terminals: how the task runs on the real cluster in the tab
    * (kube.wasm and a worker node in the RV64 emulator). `images` are the
    * images its pods need; `simOnly` says why it is checked in the simulator
-   * only. Absent: it runs on the real cluster as on the simulator.
+   * only; `realOnly` says why the simulator cannot check it (the task needs
+   * the real API: raw HTTP, server-side apply, a real conflict), so it is
+   * checked on a real cluster only. Absent: it runs on both.
    */
   real?: RealSupport;
 }
@@ -374,7 +376,7 @@ export interface Task {
  * on the company's server (serverlab/cluster.ts): `true` when it runs there,
  * or its own reason when it stays in the simulator there too.
  */
-export type RealSupport = { images?: string[] } | { simOnly: Bi; onServer?: true | { simOnly: Bi } };
+export type RealSupport = { images?: string[] } | { simOnly: Bi; onServer?: true | { simOnly: Bi } } | { realOnly: Bi; images?: string[] };
 
 /**
  * A check over facts. `when` is a predicate in the language of 09 §2.3
