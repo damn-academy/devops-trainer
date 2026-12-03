@@ -6,12 +6,10 @@
 // for upper and work directories (the root is 9p, which overlayfs cannot
 // write to).
 //
-// The learner's layers stay in /root/layers as the condition says. Two risks
-// of the 9p root, to watch on the real machine: `mknod c 0 0` there may be
-// refused, depending on how the host shares the folder, and overlayfs
-// recognises a whiteout in a lower layer only if 9p reports the character
-// device 0:0 as such. If either fails, the condition should move the layers
-// to /c/layers (tmpfs) and the constants below with it.
+// The learner's layers stay in /root/layers as the condition says. The 9p
+// root accepts `mknod c 0 0` and reports the device as 0:0, and overlayfs
+// takes it as a whiteout in a lower layer: checked on the real machine by
+// deep-reallab-v86.test.ts.
 //
 // The checks find the merged root by its lowerdir in /proc/self/mountinfo,
 // `/root/layers/config:/root/layers/tools:/lab/img/base`, and run

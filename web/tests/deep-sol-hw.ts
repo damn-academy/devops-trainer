@@ -115,7 +115,8 @@ export const SOL_HW: Record<string, Sol> = {
     {
       goal: 'restart',
       lines: [
-        'pkill -x httpd; sleep 1',
+        // httpd is PID 1 of its namespace and has no TERM handler: only KILL ends it.
+        'pkill -KILL -x httpd; sleep 1',
         'nsenter -t $H -n -u -i unshare --pid --mount --fork chroot /c/web/merged /usr/sbin/httpd -f -p 8080 -h /www </dev/null >/dev/null 2>&1 &',
         'sleep 12',
         'tail -n 3 /c/side/merged/log/out.txt',

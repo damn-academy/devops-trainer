@@ -3,7 +3,7 @@
 // lab-node for the outside target), runs its setup, then the reference
 // solution is TYPED into the learner's terminal line by line, as a learner
 // would (interactive shells included), and after the lines of each goal that
-// goal and every earlier one must pass, judged exactly as the widget does
+// goal must pass (earlier goals stay done, as in the widgets), judged exactly as the widget does
 // (goalFacts + evaluateCheck). Before the solution no goal may pass.
 //
 // Needs `npm run fetch:v86` and `npm run build:lab-image` with the lab-deep
@@ -13,7 +13,8 @@
 //   V86_DEEP=1 npx vitest run tests/deep-reallab-v86.test.ts --silent=false
 //   V86_DEEP=ns,pid1 …   only these labs (lab ids)
 //
-// It prints a line per goal: pass, or FAIL with the check's message.
+// It prints a line per goal: pass, or FAIL with the check's message;
+// V86_TRACE=1 adds the screens and the probes' output.
 
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -50,6 +51,8 @@ const assets = (profile: string): MachineAssets => ({
   kernelSha: 'test',
 });
 const want = (process.env.V86_DEEP ?? '').split(',');
+/** V86_TRACE=1 prints the screen after every typed line and the probes' output of a failing goal. */
+const TRACE = !!process.env.V86_TRACE;
 const enabled = !!process.env.V86_DEEP && existsSync(`${dir}lab-deep.fs.json`);
 const on = (id: string) => enabled && (want.includes('1') || want.includes(id));
 
@@ -96,20 +99,22 @@ async function boot(props: DeepLabProps): Promise<V86Lab> {
   return l;
 }
 
-async function judge(l: V86Lab, props: DeepLabProps): Promise<{ passed: Set<string>; say: Record<string, string> }> {
+async function judge(l: V86Lab, props: DeepLabProps): Promise<{ passed: Set<string>; say: Record<string, string>; reach: unknown[] }> {
   const passed = new Set<string>();
   const say: Record<string, string> = {};
+  const reach: unknown[] = [];
   for (const m of props.machines) {
     const gs = props.tasks.filter((g) => goalMachine(props, g) === m.name);
     if (!gs.length) continue;
     const f = await goalFacts(props, m.name, l.machine(m.name), gs);
+    reach.push(f.reach);
     for (const g of gs) {
       const r = evaluateCheck(g.check, f);
       if (r.pass) passed.add(g.id);
       else if (r.say) say[g.id] = r.say.en;
     }
   }
-  return { passed, say };
+  return { passed, say, reach };
 }
 
 /** Type a line into the learner's terminal and wait until the screen is quiet at a prompt. */
@@ -156,12 +161,21 @@ describe.skipIf(!enabled)('deep and training labs on the real emulator', () => {
       // Goals that pass on an absence ("the process is gone") are judged only in their turn.
       expect([...first.passed].filter((g) => !(props!.tasks as DeepGoal[]).find((t) => t.id === g)?.after)).toEqual([]);
       const done: string[] = [];
+      // The widgets keep a goal done once it has passed (store.state.tasks), so
+      // a later step may undo an earlier goal's state (`rm` removes what
+      // `second` built): every goal must have passed at some point by now.
+      const ever = new Set<string>();
       const term = props!.machines[0].name;
       for (const s of sol) {
-        for (const line of s.lines) await type(l, term, line, s.waitMs);
+        for (const line of s.lines) {
+          const screen = await type(l, term, line, s.waitMs);
+          if (TRACE) console.log(`  $ ${line}\n${screen.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')}`);
+        }
         done.push(s.goal);
         const j = await judge(l, props!);
-        const bad = done.filter((g) => !j.passed.has(g));
+        for (const g of j.passed) ever.add(g);
+        const bad = done.filter((g) => !ever.has(g));
+        if (TRACE && bad.length) console.log(JSON.stringify(j.reach, null, 1));
         console.log(`  ${s.goal}: ${bad.length ? `FAIL ${bad.map((g) => `${g} (${j.say[g] ?? ''})`).join('; ')}` : 'pass'}`);
         expect(bad).toEqual([]);
       }

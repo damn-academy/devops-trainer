@@ -11,9 +11,11 @@
 //   holder's net/uts/ipc;
 // - sidecar: any other PID namespace (not the host's, not web's) whose
 //   processes share the holder's network namespace.
-// Restart evidence: the probe remembers (in /run/.dt-pod-webs) the PID
-// namespace of every `httpd` it has seen outside the host's network
-// namespace, so a restarted web shows up as a second one. The current web's
+// Restart evidence: the probe remembers (in /run/.dt-pod-webs) the start time
+// of every `httpd` it has seen outside the host's network namespace, so a
+// restarted web shows up as an httpd that started before the current web's
+// first process (namespace inode numbers are reused, start times are not).
+// The current web's
 // first process started (field 22 of /proc/<pid>/stat) after the sidecar's
 // first process, and the sidecar's /log/out.txt (read as
 // /proc/<pid>/root/log/out.txt) was written after web started and ends with
@@ -53,7 +55,7 @@ for d in /proc/[0-9]*; do
   st=$(sed 's/.*) //' $d/stat 2>/dev/null | cut -d' ' -f20)
   nsp=$(grep '^NSpid:' $d/status | cut -d: -f2 | tr -s ' \\t' ' ')
   echo "@p $p $c start=$st$ns nspid=$(echo $nsp | tr ' ' ',')"
-  case "$c" in httpd|busybox-extras) readlink $d/ns/pid | tr -dc 0-9 >> /run/.dt-pod-webs; echo >> /run/.dt-pod-webs;; esac
+  case "$c" in httpd|busybox-extras) echo $st >> /run/.dt-pod-webs;; esac
   if [ "$c" = sleep ] && nsenter -t $p -n ip -o -4 addr show 2>/dev/null | grep -q ' ${POD_IP}/24 '; then
     echo "@holder $p $(nsenter -t $p -u hostname)"
   fi
@@ -62,7 +64,7 @@ for d in /proc/[0-9]*; do
     echo "@hn $p $(nsenter -t $p -u hostname 2>/dev/null)";;
   esac
 done
-sort -un /run/.dt-pod-webs 2>/dev/null | sed '/^$/d; s/^/@webns /'`;
+sort -un /run/.dt-pod-webs 2>/dev/null | sed '/^$/d; s/^/@webstart /'`;
 
 const PROBES: LabProbe[] = [
   { id: 'pod', on: HOST, cmd: PROBE },
@@ -103,7 +105,7 @@ function parse(f: Facts) {
   const hn = new Map<number, string>();
   for (const m of text.matchAll(/^@hn (\d+) ?(.*)$/gm)) hn.set(Number(m[1]), m[2].trim());
   const btime = Number(/^@btime (\d+)/m.exec(text)?.[1]) || 0;
-  const webs = [...text.matchAll(/^@webns (\d+)$/gm)].map((m) => m[1]);
+  const webs = [...text.matchAll(/^@webstart (\d+)$/gm)].map((m) => Number(m[1]));
   return { holder, holderName, web, webFirst, side, logs, hn, btime, webs };
 }
 
@@ -178,12 +180,12 @@ export const POD_TASKS: DeepGoal[] = [
         if (!containersOk(f) || !x.webFirst || !x.side) return false;
         const log = x.logs.get(x.side.pid);
         const webStart = x.btime + Math.floor(x.webFirst.start / 100);
-        const restarted = x.webs.some((ns) => ns !== x.webFirst.ns.pid);
+        const restarted = x.webs.some((st) => st < x.webFirst.start);
         return restarted && x.webFirst.start > x.side.start && !!log && log.mtime > webStart && /hello from web/.test(log.last);
       },
       fail: [
         {
-          if: (f) => { const x = parse(f); return !!x.webFirst && !x.webs.some((ns) => ns !== x.webFirst!.ns.pid); },
+          if: (f) => { const x = parse(f); return !!x.webFirst && !x.webs.some((st) => st < x.webFirst!.start); },
           say: say('Проверка пока видела только один запуск контейнера `web`. Завершите `web` и запустите его заново, не трогая `sidecar`.', 'So far the check has seen only one start of the container `web`. End `web` and start it again without touching `sidecar`.'),
         },
         {

@@ -115,8 +115,9 @@ export const ok = (f: Facts, id: string): boolean => reach(f, id).exit === 0;
 export const outs = (f: Facts): string[] => ((f.term?.main ?? []) as { out: string }[]).map((r) => r.out ?? '');
 export const anyOut = (f: Facts, re: RegExp): boolean => outs(f).some((o) => re.test(o));
 /** A tagged line of a probe: `@tag value`. */
-export const tag = (f: Facts, id: string, t: string): string => (new RegExp(`^@${t} ?(.*)$`, 'm').exec(out(f, id))?.[1] ?? '').trim();
-export const tags = (f: Facts, id: string, t: string): string[] => [...out(f, id).matchAll(new RegExp(`^@${t} ?(.*)$`, 'gm'))].map((m) => m[1].trim());
+// The tag ends at a space or the end of the line, so `@base` does not read `@basemotd`.
+export const tag = (f: Facts, id: string, t: string): string => (new RegExp(`^@${t}(?: (.*))?$`, 'm').exec(out(f, id))?.[1] ?? '').trim();
+export const tags = (f: Facts, id: string, t: string): string[] => [...out(f, id).matchAll(new RegExp(`^@${t}(?: (.*))?$`, 'gm'))].map((m) => (m[1] ?? '').trim());
 
 // ── the process probe ───────────────────────────────────────────────────
 

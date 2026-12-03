@@ -184,7 +184,10 @@ export const BYHAND_LAB = deepLab({
   machines: [hostMachine(bi('хост', 'the host'), BRIDGE_SETUP)],
   probes: [
     psProbe('ps', 'sleep|sh|ash|unshare'),
-    filesProbe('files', { mem: `${CG}/memory.max`, cpu: `${CG}/cpu.max`, pids: `${CG}/pids.max` }),
+    // The control group's limits and the mount on /c/prior/merged as /proc/mounts shows it.
+    (({ id, on, cmd }) => ({ id, on, cmd: `${cmd}\necho "@ovl $(awk '$2 == "/c/prior/merged"' /proc/mounts | tail -n 1)"` }))(
+      filesProbe('files', { mem: `${CG}/memory.max`, cpu: `${CG}/cpu.max`, pids: `${CG}/pids.max` }),
+    ),
     { id: 'box', on: 'host', cmd: BOX },
   ],
   tasks: BYHAND_TASKS,

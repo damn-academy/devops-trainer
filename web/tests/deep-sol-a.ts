@@ -1,10 +1,8 @@
-// Reference solutions of the labs of lessons 1–3 (ns, pid1, rootfs and the
+// Reference solutions of the labs of lessons 0–3 (intro, ns, pid1, rootfs and the
 // trainer's rootfs-main and rootfs-escape): the lines a learner types into
 // the terminal of the first machine, interactive shells included. Consumed by
-// deep-reallab-v86.test.ts, which judges every goal after its lines, and every
-// earlier goal again; that is why a solution never leaves a shell a done goal
-// still stands on (the pivot goal remembers a clean pivot, so the escape may
-// leave that shell).
+// deep-reallab-v86.test.ts, which judges every goal after its lines; earlier
+// goals stay done, as in the widgets.
 
 type Sol = { goal: string; lines: string[]; waitMs?: number }[];
 
@@ -25,6 +23,11 @@ const LAYERS: Sol = [
 const ESCAPE = ['chroot /c/merged /bin/sh', 'mount -t proc proc /proc', 'ls /proc/1/root/'];
 
 export const SOL_A: Record<string, Sol> = {
+  intro: [
+    { goal: 'spawn', lines: ['unshare --pid --fork --mount-proc sleep 1000 &', 'sleep 1', 'pgrep -a sleep'] },
+    { goal: 'nspid', lines: ['P=$(pgrep -n -x sleep); grep NSpid /proc/$P/status'] },
+    { goal: 'tree', lines: ['pstree -p -s $P'] },
+  ],
   ns: [
     { goal: 'uts', lines: ['unshare --uts sh', 'hostname box', 'hostname', 'exit', 'hostname'] },
     { goal: 'lsns', lines: ['lsns'] },
