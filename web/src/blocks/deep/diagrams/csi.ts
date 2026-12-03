@@ -30,6 +30,8 @@ const items: Item[] = [
   { id: 'resizer', x: M.x, y: 370, w: M.w, h: 70, tone: 'process', mono: true },
   { id: 'snapshotter', x: M.x, y: 490, w: M.w, h: 70, tone: 'process', mono: true },
   { id: 'driverC', x: 715, y: 50, w: 115, h: 510, tone: 'store' },
+  // the sample driver runs both parts in one pod (StatefulSet csi-hostpathplugin)
+  { id: 'onePod', kind: 'note', x: 330, y: 606, w: 510, h: 54, tone: 'process', monoSub: true },
 
   // the node
   { id: 'node', kind: 'group', x: 880, y: 10, w: 310, h: 770, tone: 'kernel' },
