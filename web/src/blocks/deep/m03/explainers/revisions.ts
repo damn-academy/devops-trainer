@@ -238,8 +238,11 @@ export const revisionsScene: Scene<S> = {
       g.append(el('conflict', revisionsScene, 'dx-pop dx-shake', rect(bx - 70, by + (n ? 40 : 42), 140, 30, 'box-err'), text(bx, by + (n ? 60 : 62), st.conflict, 'dx-mono dx-small', 0, 'middle')));
     }
     if (st.env) {
-      const to = P[st.env.to];
-      const from = st.env.from ? P[st.env.from] : undefined;
+      // The envelope stops under the ledger, not on its lines, so it never hides them.
+      const below: Pt = [lx + lw / 2, ly + 36 + rows.length * rowH + 26];
+      const spot = (k: keyof typeof P): Pt => (k === 'ledger' ? below : P[k]);
+      const to = spot(st.env.to);
+      const from = st.env.from ? spot(st.env.from) : undefined;
       g.append(mover(from, to, v, envelope(st.env.lines, st.env.cls, n ? 140 : 150)));
     }
   },

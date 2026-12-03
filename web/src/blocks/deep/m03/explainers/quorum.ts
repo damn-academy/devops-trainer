@@ -195,7 +195,7 @@ export const quorumScene: Scene<S> = {
     g.append(el('quorum', quorumScene, st.committed ? 'dx-pop' : '', rect(qx - 125, qy - 18, 250, 36, st.committed ? 'box-ok' : f.stop ? 'box-err' : 'box', 4),
       text(qx, qy + 5, t(fmt(bi('подтверждений {a}, нужно {q} из {n}', 'confirmations {a}, need {q} of {n}'), { a: st.acks, q: need, n: total })), 'dx-small', 0, 'middle')));
     for (const e of st.env) {
-      const at = (x: End): Pt => (x === 'api' ? [ax, ay + 40] : ((p) => [p[0], p[1] - r - 26] as Pt)(memberAt(x, total, n)));
+      const at = (x: End): Pt => (x === 'api' ? [ax, ay + 40] : ((p) => [p[0], p[1] - r - 46] as Pt)(memberAt(x, total, n)));
       g.append(mover(e.from !== undefined ? at(e.from) : undefined, at(e.to), v, envelope([e.label], e.cls, n ? 46 : 60)));
     }
   },
