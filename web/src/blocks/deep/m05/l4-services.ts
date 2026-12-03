@@ -21,9 +21,9 @@ export const SERVICES_QUIZ: QuizItem[] = [
       'A pod behind a Service runs, but has stopped passing its readiness check. What does the cluster do with it?',
     ),
     options(
-      [bi('Контроллер пометит его адрес в EndpointSlice как неготовый, и kube-proxy уберёт его цепочку из правил сервиса; сам под продолжит работать.', 'The controller marks its address in the EndpointSlice as not ready, and kube-proxy drops its chain from the Service’s rules; the pod itself keeps running.'), bi('Готовность решает, получает ли под трафик, а не живёт ли он.', 'Readiness decides whether a pod gets traffic, not whether it lives.')],
+      [bi('Его адрес в EndpointSlice станет неготовым, и kube-proxy перестанет слать на него трафик; сам под продолжит работать.', 'Its address in the EndpointSlice turns not ready, and kube-proxy stops sending it traffic; the pod itself keeps running.'), bi('Готовность решает, получает ли под трафик, а не живёт ли он.', 'Readiness decides whether a pod gets traffic, not whether it lives.')],
       [bi('kubelet перезапустит контейнер.', 'kubelet restarts the container.'), bi('Перезапуск делает проверка живости (liveness), а не готовности.', 'A restart comes from the liveness check, not the readiness check.')],
-      [bi('Ничего: kube-proxy узнает о проблеме по ошибкам соединений.', 'Nothing: kube-proxy learns about it from connection errors.'), bi('kube-proxy не следит за соединениями, он только переписывает правила по EndpointSlice.', 'kube-proxy does not watch connections; it only rewrites the rules from the EndpointSlice.')],
+      [bi('Сразу ничего: kube-proxy заметит проблему по ошибкам соединений с этим подом и исключит его из балансировки только после нескольких неудач.', 'Nothing at first: kube-proxy notices the problem from failed connections to this pod and drops it from balancing only after several failures.'), bi('kube-proxy не следит за соединениями, он только переписывает правила по EndpointSlice.', 'kube-proxy does not watch connections; it only rewrites the rules from the EndpointSlice.')],
     ),
     ['deep.endpointslice'],
   ),
@@ -35,7 +35,7 @@ export const SERVICES_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('В кластере нет программы, которая выдаёт внешние адреса, например MetalLB.', 'The cluster has no program that hands out external addresses, MetalLB for example.'), bi('Сам Kubernetes адресов не выдаёт: в облаке это делает контроллер облака, на своих серверах — MetalLB или похожий проект.', 'Kubernetes itself does not hand out addresses: in a cloud the cloud controller does, on your own servers MetalLB or a similar project.')],
-      [bi('Поды сервиса ещё не готовы.', 'The Service’s pods are not ready yet.'), bi('Адрес выдают сервису, а не подам, и готовность подов на это не влияет.', 'The address goes to the Service, not to the pods, and pod readiness does not affect it.')],
+      [bi('Поды сервиса ещё не готовы, и адрес выдадут, когда у них пройдёт проверка готовности.', 'The Service’s pods are not ready yet, and the address comes once their readiness check has passed.'), bi('Адрес выдают сервису, а не подам, и готовность подов на это не влияет.', 'The address goes to the Service, not to the pods, and pod readiness does not affect it.')],
       [bi('kube-proxy не успел записать правила.', 'kube-proxy has not written the rules yet.'), bi('kube-proxy пишет правила для уже выданного адреса, но сам его не выдаёт.', 'kube-proxy writes rules for an address once it has been given, but does not give it.')],
     ),
     ['deep.loadbalancer', 'deep.metallb'],

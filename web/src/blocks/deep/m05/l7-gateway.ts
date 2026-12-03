@@ -22,7 +22,7 @@ export const GATEWAY_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('HTTPRoute, который ссылается на общий Gateway в `parentRefs`.', 'An HTTPRoute that refers to the shared Gateway in `parentRefs`.'), bi('Gateway и класс шлюзов принадлежат команде платформы; приложения приносят только маршруты.', 'The Gateway and the gateway class belong to the platform team; applications bring only routes.')],
-      [bi('Свой Gateway с тем же адресом.', 'Its own Gateway with the same address.'), bi('Адрес выдаётся шлюзу, и второй шлюз получил бы другой адрес и свой прокси.', 'An address is given to a gateway, and a second gateway would get another address and its own proxy.')],
+      [bi('Свой Gateway в своём пространстве имён и с тем же адресом, что у общего.', 'Its own Gateway in its own namespace, with the same address as the shared one.'), bi('Адрес выдаётся шлюзу, и второй шлюз получил бы другой адрес и свой прокси.', 'An address is given to a gateway, and a second gateway would get another address and its own proxy.')],
       [bi('Новый GatewayClass.', 'A new GatewayClass.'), bi('Класс называет контроллер шлюзов, его ставят вместе с контроллером на весь кластер.', 'A class names a gateway controller; it is installed with the controller for the whole cluster.')],
     ),
     ['deep.httproute', 'deep.gateway'],

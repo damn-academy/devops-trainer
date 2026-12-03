@@ -33,8 +33,8 @@ export const NODES_QUIZ: QuizItem[] = [
       'After the plugin moved to VXLAN, ping between pods on different nodes works, `curl` of a small page works, but downloading a large file from a pod on another node hangs. Where do you start?',
     ),
     options(
-      [bi('Сравнить MTU интерфейса пода с MTU туннеля: под, вероятно, отправляет 1500 байт.', 'Compare the pod interface’s MTU with the tunnel’s: the pod probably sends 1500 bytes.'), bi('Маленькие пакеты помещаются в туннель, а большие с запретом дробления теряются. Проверка — `ping -M do -s 1472`.', 'Small packets fit into the tunnel, while large ones with fragmentation forbidden are lost. The check is `ping -M do -s 1472`.')],
-      [bi('Проверить DNS кластера.', 'Check the cluster DNS.'), bi('Маленькие запросы к тому же адресу проходят, значит имя находится.', 'Small requests to the same address pass, so the name resolves.')],
+      [bi('Сравнить MTU пода и туннеля: под, вероятно, шлёт 1500 байт.', 'Compare the pod’s MTU with the tunnel’s: the pod likely sends 1500 bytes.'), bi('Маленькие пакеты помещаются в туннель, а большие с запретом дробления теряются. Проверка — `ping -M do -s 1472`.', 'Small packets fit into the tunnel, while large ones with fragmentation forbidden are lost. The check is `ping -M do -s 1472`.')],
+      [bi('Проверить DNS кластера: возможно, имя сервиса находится не всегда.', 'Check the cluster DNS: perhaps the Service name does not resolve every time.'), bi('Маленькие запросы к тому же адресу проходят, значит имя находится.', 'Small requests to the same address pass, so the name resolves.')],
       [bi('Открыть порт 4789 на межсетевом экране.', 'Open port 4789 on the firewall.'), bi('Если бы порт был закрыт, не прошёл бы и ping.', 'If the port were closed, ping would not pass either.')],
     ),
     ['deep.mtu', 'deep.vxlan'],

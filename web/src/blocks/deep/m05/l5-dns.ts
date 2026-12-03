@@ -19,9 +19,9 @@ export const DNS_QUIZ: QuizItem[] = [
       'An application in a pod calls `api.github.com` a thousand times a minute, and CoreDNS is noticeably loaded. How many DNS queries go out for every such call with `ndots:5` and three search suffixes, not counting the cache?',
     ),
     options(
-      [bi('Четыре: три имени с суффиксами кластера, которые не существуют, и только потом имя как есть.', 'Four: three names with the cluster suffixes, which do not exist, and only then the name as it is.'), bi('В имени две точки, меньше пяти, поэтому резолвер сначала перебирает суффиксы. Точка в конце, `api.github.com.`, оставила бы один запрос.', 'The name has two dots, fewer than five, so the resolver tries the suffixes first. A final dot, `api.github.com.`, would leave one query.')],
+      [bi('Четыре: три несуществующих имени с суффиксами кластера и только потом имя как есть.', 'Four: three non-existent names with the cluster suffixes, then the name as it is.'), bi('В имени две точки, меньше пяти, поэтому резолвер сначала перебирает суффиксы. Точка в конце, `api.github.com.`, оставила бы один запрос.', 'The name has two dots, fewer than five, so the resolver tries the suffixes first. A final dot, `api.github.com.`, would leave one query.')],
       [bi('Один: имя внешнее.', 'One: the name is external.'), bi('Резолвер не знает, внешнее ли имя; он смотрит только на число точек.', 'The resolver does not know whether a name is external; it only looks at the number of dots.')],
-      [bi('Два: имя как есть и имя с суффиксом пространства имён.', 'Two: the name as it is and the name with the namespace suffix.'), bi('Суффиксов три, и все они идут раньше имени как есть.', 'There are three suffixes, and all of them come before the name as it is.')],
+      [bi('Два: сначала имя с суффиксом своего пространства имён, а когда такого не окажется, имя как есть.', 'Two: first the name with its own namespace suffix, and when that one does not exist, the name as it is.'), bi('Суффиксов три, и все они идут раньше имени как есть.', 'There are three suffixes, and all of them come before the name as it is.')],
     ),
     ['deep.ndots'],
   ),

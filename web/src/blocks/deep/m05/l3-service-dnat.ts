@@ -19,7 +19,7 @@ export const SVC_DNAT_QUIZ: QuizItem[] = [
     bi('Почему `ping` на ClusterIP сервиса обычно не получает ответа, хотя `curl` на тот же адрес работает?', 'Why does `ping` to a Service’s ClusterIP usually get no answer, although `curl` to the same address works?'),
     options(
       [bi('Адреса нет ни на одном интерфейсе, а правила DNAT ловят только TCP или UDP на портах сервиса.', 'No interface has the address, and the DNAT rules catch only TCP or UDP on the Service’s ports.'), bi('ICMP не совпадает ни с одним правилом и уходит по маршруту в никуда.', 'ICMP matches no rule and goes along the routes to nowhere.')],
-      [bi('Межсетевой экран кластера запрещает ICMP.', 'The cluster’s firewall forbids ICMP.'), bi('Запрета нет: ответить на ping просто некому.', 'There is no ban: there is simply nobody to answer the ping.')],
+      [bi('Межсетевой экран кластера запрещает ICMP ко всем адресам сервисов, чтобы их не нашли сканеры портов.', 'The cluster’s firewall forbids ICMP to every Service address, so that port scanners cannot find them at all.'), bi('Запрета нет: ответить на ping просто некому.', 'There is no ban: there is simply nobody to answer the ping.')],
       [bi('Поды за сервисом не отвечают на ping.', 'The pods behind the Service do not answer ping.'), bi('Поды отвечают на ping по своим адресам; до них пакет ping не доходит.', 'Pods answer ping at their own addresses; the ping packet never reaches them.')],
     ),
     ['deep.clusterip', 'deep.dnat'],

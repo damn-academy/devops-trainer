@@ -32,9 +32,9 @@ export const CNI_QUIZ: QuizItem[] = [
     'deep.q.m05-cni-who',
     bi('Кто создаёт сетевое пространство имён пода?', 'Who creates the pod’s network namespace?'),
     options(
-      [bi('Среда запуска, например containerd, ещё до вызова плагина.', 'The container runtime, containerd for example, before it calls the plugin.'), bi('Плагин получает уже готовое пространство: путь к нему приходит в переменной `CNI_NETNS`.', 'The plugin gets a namespace that already exists: its path arrives in the variable `CNI_NETNS`.')],
-      [bi('Плагин CNI.', 'The CNI plugin.'), bi('Плагин только проводит сеть в пространство, которое ему передали, и при `DEL` его не удаляет.', 'The plugin only wires the namespace it was given, and on `DEL` it does not delete it.')],
-      [bi('kube-apiserver.', 'kube-apiserver.'), bi('Управляющий слой не трогает узлы; пространства имён создаются на узле.', 'The control plane does not touch nodes; namespaces are created on the node.')],
+      [bi('Среда запуска, например containerd.', 'The runtime, such as containerd.'), bi('Плагин получает уже готовое пространство: путь к нему приходит в переменной `CNI_NETNS`.', 'The plugin gets a namespace that already exists: its path arrives in the variable `CNI_NETNS`.')],
+      [bi('Плагин CNI, когда получает команду ADD.', 'The CNI plugin, when it receives ADD.'), bi('Плагин только проводит сеть в пространство, которое ему передали, и при `DEL` его не удаляет.', 'The plugin only wires the namespace it was given, and on `DEL` it does not delete it.')],
+      [bi('kube-apiserver, когда под назначен на узел.', 'kube-apiserver, once the pod is scheduled.'), bi('Управляющий слой не трогает узлы; пространства имён создаются на узле.', 'The control plane does not touch nodes; namespaces are created on the node.')],
     ),
     ['deep.cni-plugin'],
   ),

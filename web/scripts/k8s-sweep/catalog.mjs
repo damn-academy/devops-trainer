@@ -26,6 +26,8 @@
 //          'forge' (git push to the simulated forge), 'ci' (GitLab CI
 //          pipelines and glab on the simulated forge)
 
+import { CATALOG_DEEP_M05 } from './catalog-deep-m05.mjs';
+
 /** A heredoc that writes `text` into `path`. */
 const file = (path, text) => `cat > ${path} <<'EOF'\n${text.endsWith('\n') ? text : `${text}\n`}EOF`;
 
@@ -850,4 +852,7 @@ export const CATALOG = {
       wrong: [file('.gitlab-ci.yml', CI_CAUSE_LATE), ...push('Record the cause')],
       do: [file('.gitlab-ci.yml', CI_CAUSE), ...push('Record the cause first')] },
   ],
+
+  // ── Kubernetes Deep Dive, module 5 ──
+  ...CATALOG_DEEP_M05,
 };
