@@ -89,7 +89,7 @@ export const apiAudit: Lesson = {
     'The API server can record every request in the audit log: who sent it and on whose behalf, which action on which object, how it ended and why: which binding allowed it, which policy objected, which pod-security level was broken. What to write and in how much detail is decided by the audit policy: the levels None, Metadata, Request and RequestResponse, the first matching rule. The log answers “who deleted it” after the object is gone.',
   ),
   introduces: ['deep.audit', 'deep.audit-policy'],
-  uses: ['deep.rbac', 'deep.role-binding', 'deep.impersonation', 'deep.vap', 'deep.psa'],
+  uses: ['deep.rbac', 'deep.role-binding', 'deep.impersonation', 'deep.vap', 'deep.psa', 'deep.events', 'deep.managed-fields', 'deep.secret'],
   tier: 'core',
   minutes: 35,
   verifiedVersion: 'Kubernetes 1.37 (kube.wasm in the tab and the kube-lite simulator)',

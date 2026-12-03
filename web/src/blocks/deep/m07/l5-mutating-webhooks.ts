@@ -48,7 +48,7 @@ export const mutatingWebhooks: Lesson = {
     'Mutating admission rules run before validating ones and add to the object. A MutatingAdmissionPolicy does that with a CEL expression inside the API server, and validating policies see the changed object. When a rule needs logic beyond an expression, the server sends the object over the network to a separate program, an admission webhook. If the webhook is unreachable, `failurePolicy: Fail` stops everything it checks, and `Ignore` lets unchecked objects through.',
   ),
   introduces: ['deep.map', 'deep.webhook'],
-  uses: ['deep.admission', 'deep.vap', 'deep.cel', 'deep.failure-policy'],
+  uses: ['deep.admission', 'deep.vap', 'deep.cel', 'deep.failure-policy', 'deep.service', 'deep.label'],
   tier: 'core',
   minutes: 45,
   verifiedVersion: 'Kubernetes 1.37 (kube.wasm in the tab and the kube-lite simulator)',

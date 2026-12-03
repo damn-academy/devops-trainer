@@ -75,7 +75,7 @@ export const validatingPolicy: Lesson = {
     'After the permission check a request reaches the admission rules, which look at the object itself. A ValidatingAdmissionPolicy is a validating rule the API server runs itself: the policy says which requests it applies to and which CEL expressions must be true, and a binding switches it on in chosen namespaces with the action Deny, Warn or Audit. The server finds a syntax error when the policy is created, and a reference to a missing field when an object is checked, and then `failurePolicy` decides.',
   ),
   introduces: ['deep.admission', 'deep.vap', 'deep.cel', 'deep.failure-policy'],
-  uses: ['deep.rbac', 'deep.authn'],
+  uses: ['deep.rbac', 'deep.authn', 'deep.deployment', 'deep.label', 'deep.selector', 'deep.manifest'],
   tier: 'core',
   minutes: 55,
   verifiedVersion: 'Kubernetes 1.37 (kube.wasm in the tab and the kube-lite simulator)',

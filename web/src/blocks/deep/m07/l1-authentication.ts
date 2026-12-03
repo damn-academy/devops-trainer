@@ -72,7 +72,7 @@ export const authentication: Lesson = {
     'Kubernetes has no list of people. The API server recognises the sender by the document that came with the request: a client certificate signed by the cluster, a ServiceAccount token or a token of an external identity provider (OIDC). From the document the server takes the name and the groups and hands them to the permission check. A 401 answer means the document failed the check, 403 that the sender is known but may not do the action. A request with no document at all is accepted by default as an anonymous one, and since almost nothing is granted to it, it gets 403.',
   ),
   introduces: ['deep.authn', 'deep.x509-client', 'deep.bearer-token', 'deep.oidc', 'deep.authn-config', 'deep.impersonation'],
-  uses: [],
+  uses: ['deep.apiserver', 'deep.kubectl'],
   tier: 'core',
   minutes: 45,
   verifiedVersion: 'Kubernetes 1.37 (kube.wasm in the tab and the kube-lite simulator)',

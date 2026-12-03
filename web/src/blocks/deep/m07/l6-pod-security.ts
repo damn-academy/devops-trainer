@@ -50,7 +50,7 @@ export const podSecurity: Lesson = {
     'Pod Security Admission is a built-in validating rule that checks pods against security standards of three levels: privileged with no checks, baseline against the known ways out of a container, and restricted with requirements on the container itself (not root, `allowPrivilegeEscalation: false`, dropped capabilities, a seccomp profile, volumes without access to the node). The level is set with namespace labels in three modes: enforce rejects, warn warns, audit writes to the audit log. The rule leaves running pods alone, and a Deployment gets only a warning.',
   ),
   introduces: ['deep.psa', 'deep.pss-levels'],
-  uses: ['deep.admission', 'deep.capability', 'deep.seccomp', 'deep.no-new-privs', 'deep.shared-kernel'],
+  uses: ['deep.admission', 'deep.capability', 'deep.seccomp', 'deep.no-new-privs', 'deep.shared-kernel', 'deep.pod-spec', 'deep.events', 'deep.replicaset'],
   tier: 'core',
   minutes: 45,
   verifiedVersion: 'Kubernetes 1.37 (kube.wasm in the tab and the kube-lite simulator)',

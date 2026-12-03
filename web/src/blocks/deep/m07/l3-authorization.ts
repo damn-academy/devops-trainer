@@ -76,7 +76,7 @@ export const authorization: Lesson = {
     'Once the server knows the sender, the RBAC authorizer decides whether the sender may do the action. A Role and a ClusterRole list allowances “verbs on resources”, a RoleBinding gives a role in one namespace, a ClusterRoleBinding in the whole cluster. There are no denials: allowances add up, and everything else is forbidden with 403. The question “may I” is asked with `kubectl auth can-i`, and the server will not let you hand out permissions you do not hold yourself.',
   ),
   introduces: ['deep.rbac', 'deep.role', 'deep.role-binding', 'deep.can-i', 'deep.rbac-escalation'],
-  uses: ['deep.authn', 'deep.impersonation', 'deep.service-account'],
+  uses: ['deep.authn', 'deep.impersonation', 'deep.service-account', 'deep.k8s-namespace', 'deep.api-group'],
   tier: 'core',
   minutes: 50,
   verifiedVersion: 'Kubernetes 1.37 (kube.wasm in the tab and the kube-lite simulator)',

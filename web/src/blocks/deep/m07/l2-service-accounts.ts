@@ -60,7 +60,7 @@ export const serviceAccounts: Lesson = {
     'The cluster does not store people, but it does store programs: a ServiceAccount is an object in a namespace that pods, controllers and deployment pipelines act as. The API server issues short-lived JWTs for it that hold the name, the account’s UID, the audience and the expiry. Every pod gets such a token as a file through a projected volume, and the kubelet renews it before it expires. Deleting the ServiceAccount cancels every token issued for it.',
   ),
   introduces: ['deep.service-account', 'deep.sa-token'],
-  uses: ['deep.authn', 'deep.bearer-token'],
+  uses: ['deep.authn', 'deep.bearer-token', 'deep.secret', 'deep.pod-spec'],
   tier: 'core',
   minutes: 40,
   verifiedVersion: 'Kubernetes 1.37 (kube.wasm in the tab and the kube-lite simulator)',
