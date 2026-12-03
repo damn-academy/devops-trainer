@@ -26,6 +26,7 @@ export function practiceLesson(p: { slug: string; title: Bi; intro: Bi; minutes:
     id: `deep.m05.${p.slug}`,
     block: 'deep',
     title: p.title,
+    summary: p.intro,
     introduces: [],
     uses: p.uses ?? [],
     tier: 'core',
