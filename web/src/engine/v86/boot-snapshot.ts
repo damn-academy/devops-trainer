@@ -18,7 +18,7 @@ export async function digest(data: ArrayBuffer): Promise<string> {
 
 export async function imageHash(m: LabManifest, fs: string): Promise<string> {
   // A profile's own kernel parameters join the key only when it has some, so the others keep theirs.
-  const extra = Object.values(m.profiles).find((p) => p.fsJson === fs)?.cmdline;
+  const extra = Object.values(m.profiles ?? {}).find((p) => p.fsJson === fs)?.cmdline;
   return digest(new TextEncoder().encode(JSON.stringify([
     m.outputs[m.kernel.file]?.sha256, m.outputs[m.initrd.file]?.sha256,
     m.outputs[fs]?.sha256, m.cmdline, ...(extra ? [extra] : []),
@@ -27,7 +27,7 @@ export async function imageHash(m: LabManifest, fs: string): Promise<string> {
 
 /** The kernel command line of a profile: the image's, then the profile's own parameters. */
 export function profileCmdline(m: LabManifest, profile: string): string {
-  return [m.cmdline, m.profiles[profile]?.cmdline].filter(Boolean).join(' ');
+  return [m.cmdline, m.profiles?.[profile]?.cmdline].filter(Boolean).join(' ');
 }
 
 export async function fetchBootSnapshot(entry: BootSnapshot | undefined, key: string, hash: string, url: (file: string) => string, cache?: (gzip: ArrayBuffer) => Promise<unknown>): Promise<ArrayBuffer | null> {
