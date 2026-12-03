@@ -11,6 +11,6 @@ fi
 EXTRA=""
 [ -f /etc/kubernetes/kubelet.kubeconfig ] && EXTRA="--kubeconfig=/etc/kubernetes/kubelet.kubeconfig"
 IP=$(ip -4 -o addr show eth0 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -1)
-setsid kubelet --config=/var/lib/kubelet/config.yaml --hostname-override=node-1 \
+GODEBUG=tlsmlkem=0 nice -n 5 setsid kubelet --config=/var/lib/kubelet/config.yaml --hostname-override=node-1 \
   ${IP:+--node-ip=$IP} --fail-swap-on=false $EXTRA -v=2 >> /var/log/kubelet.log 2>&1 < /dev/null &
 echo $! > /run/kubelet.pid

@@ -100,7 +100,7 @@ const SOLUTIONS: Record<string, Sol> = {
     { goal: 'shared', lines: [file('/root/pair.yaml', PAIR), 'kubectl apply -f /root/pair.yaml', ready('pair'), 'sleep 6; kubectl logs pair -c reader'] },
   ],
   'pod-order': [
-    { goal: 'init', lines: [file('/root/web.yaml', WEB), 'kubectl apply -f /root/web.yaml', 'timeout 40 kubectl get pod web -w', 'kubectl logs web -c shipper'], waitMs: 5000 },
+    { goal: 'init', lines: [file('/root/web.yaml', WEB), 'kubectl apply -f /root/web.yaml', 'timeout 90 kubectl get pod web -w', until('kubectl logs web -c shipper', 'prepared', 60)], waitMs: 5000 },
     { goal: 'sidecar', lines: [ready('web'), 'kubectl get pod web', 'kubectl describe pod web'] },
     { goal: 'prestop', lines: ['kubectl get pod web -o yaml'] },
     { goal: 'grace', lines: ['(kubectl logs -f web -c shipper > /tmp/ship.log 2>&1 &)', 'sleep 2; time kubectl delete pod web', 'sleep 2; tail -n 3 /tmp/ship.log'], waitMs: 3000 },

@@ -18,7 +18,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { evaluateCheck } from '../src/core/check';
 import { goalFacts, goalMachine, goalPredicates } from '../src/blocks/linux/reallab/spec';
 import { attachOutside } from '../src/engine/labhost/outside';
@@ -69,7 +69,11 @@ const inProcess: TransportFactory = (onMessage) => {
   return { post: (m) => void host(m), terminate() {} };
 };
 const cleanup: (() => void)[] = [];
-afterAll(() => cleanup.forEach((f) => f()));
+// A failed lab must not leave its machine running: the next lab on the
+// runner would share the CPU with it.
+const drain = () => cleanup.splice(0).forEach((f) => f());
+afterEach(drain);
+afterAll(drain);
 
 /** Every distinct lab of the course and of its module exams, by id (a theory lesson's steps share its lab). */
 function allLabs(): Map<string, DeepLabProps> {

@@ -13,6 +13,9 @@
 # manager (the ServiceAccount admission plugin is off, so pods need no
 # service account).
 set -u
+# Go's default TLS key exchange adds post-quantum ML-KEM, which costs the
+# emulated CPU more than the rest of a handshake; plain X25519 is enough here.
+export GODEBUG=tlsmlkem=0
 # A pid file names a live process (BusyBox `kill -0 ""` succeeds, so an empty pid must not reach it).
 alive() { p=$(cat "$1" 2>/dev/null); [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
 P=/etc/kubernetes/pki
@@ -45,12 +48,15 @@ certs() {
   echo "lab-api: creating certificates"
   mkdir -p $P
   # RSA keys: on i386 Go has no fast P-256, and a TLS handshake with an
-  # elliptic-curve key outlasts the API server's own ten-second timeout on the
-  # emulated CPU.
-  RSA="-newkey rsa:2048"
+  # elliptic-curve key outlasts the ten-second handshake timeout of kubectl and
+  # of the API server itself on the emulated CPU. The keys that sign each
+  # handshake (the API server's and the clients') are 1024 bits, four times
+  # cheaper to sign with; the CA, which only verifies, keeps 2048.
+  CA="-newkey rsa:2048"
+  RSA="-newkey rsa:1024"
   (
     cd $P
-    openssl req -x509 $RSA -nodes -keyout ca.key -out ca.crt -days 3650 -subj "/CN=lab-ca" 2>/dev/null
+    openssl req -x509 $CA -nodes -keyout ca.key -out ca.crt -days 3650 -subj "/CN=lab-ca" 2>/dev/null
     printf 'subjectAltName=IP:%s,IP:127.0.0.1,IP:10.96.0.1,DNS:localhost,DNS:node-1,DNS:kubernetes,DNS:kubernetes.default\nextendedKeyUsage=serverAuth\n' "$IP" > apiserver.ext
     openssl req $RSA -nodes -keyout apiserver.key -out apiserver.csr -subj "/CN=kube-apiserver" 2>/dev/null
     openssl x509 -req -in apiserver.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out apiserver.crt -days 3650 -extfile apiserver.ext 2>/dev/null
@@ -72,7 +78,7 @@ EOF
 
 ready() { kubectl --kubeconfig $KC get --raw /readyz >/dev/null 2>&1; }
 apiserver() {
-  setsid $APISERVER >> /var/log/kube-apiserver.log 2>&1 < /dev/null &
+  nice -n -5 setsid $APISERVER >> /var/log/kube-apiserver.log 2>&1 < /dev/null &
   echo $! > /run/kube-apiserver.pid
 }
 
@@ -85,7 +91,7 @@ plane() {
   if ! running etcd; then
     echo "lab-api: starting etcd"
     show "$ETCD"
-    ETCD_UNSUPPORTED_ARCH=386 setsid $ETCD > /var/log/etcd.log 2>&1 < /dev/null &
+    ETCD_UNSUPPORTED_ARCH=386 nice -n -5 setsid $ETCD > /var/log/etcd.log 2>&1 < /dev/null &
     echo $! > /run/etcd.pid
   fi
   # Deadlines in seconds: one kubectl call alone takes seconds on the emulated CPU.

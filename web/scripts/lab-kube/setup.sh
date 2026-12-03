@@ -39,9 +39,15 @@ cmp -s $LIB/containerd.toml /etc/containerd/config.toml || cp $LIB/containerd.to
 [ -f /etc/crictl.yaml ] || cp $LIB/crictl.yaml /etc/crictl.yaml
 [ -f /var/lib/kubelet/config.yaml ] || cp $LIB/kubelet.yaml /var/lib/kubelet/config.yaml
 
-# containerd
+# Go programs here (kubectl, the kubelet, the API server) skip the costly
+# post-quantum part of the TLS key exchange; see lab-api.
+export GODEBUG=tlsmlkem=0
+echo 'export GODEBUG=tlsmlkem=0' > /etc/profile.d/lab-go.sh
+# containerd and the kubelet, with the containers they start, run at a lower
+# priority than etcd and the API server (see lab-api): a busy node must still
+# answer kubectl within its ten-second TLS handshake.
 if ! [ -S /run/containerd/containerd.sock ] || ! ctr version >/dev/null 2>&1; then
-  setsid containerd --config /etc/containerd/config.toml > /var/log/containerd.log 2>&1 < /dev/null &
+  nice -n 5 setsid containerd --config /etc/containerd/config.toml > /var/log/containerd.log 2>&1 < /dev/null &
   for i in $(seq 1 120); do ctr version >/dev/null 2>&1 && break; sleep 0.5; done
 fi
 
