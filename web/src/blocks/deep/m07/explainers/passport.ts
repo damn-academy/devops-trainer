@@ -59,7 +59,7 @@ function docLines(doc: Doc, recreated: boolean): { title: Bi; lines: Line[] } {
     ],
   };
   if (doc === 'sa') return {
-    title: bi('Токен ServiceAccount (JWT)', 'ServiceAccount token (JWT)'),
+    title: bi('Токен (JWT)', 'Token (JWT)'),
     lines: [
       { text: 'iss: https://kubernetes.default', field: 'iss' },
       { text: '     .svc.cluster.local', field: 'iss' },
@@ -133,8 +133,8 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
   const arrive: Record<Doc, Bi> = {
     cert: bi('kubectl подключается к kube-apiserver и предъявляет клиентский сертификат alice. Списка пользователей у сервера нет: окно паспортного контроля проверит только сам документ и решит, можно ли ему верить.',
       'kubectl connects to kube-apiserver and presents alice’s client certificate. The server keeps no list of users: the passport desk checks only the document itself and decides whether to trust it.'),
-    sa: bi('kubectl предъявляет токен ServiceAccount ci, выданный командой kubectl create token. Токен состоит из полей, которые сервер сам подписал при выдаче, и в окне паспортного контроля эту подпись сверят первой.',
-      'kubectl presents the token of the ServiceAccount ci issued by kubectl create token. The token is a set of fields the server signed when it issued them, and the passport desk checks that signature first.'),
+    sa: bi('kubectl предъявляет токен учётной записи ci, выданный командой kubectl create token. Токен состоит из полей, которые сервер сам подписал при выдаче, и в окне паспортного контроля эту подпись сверят первой.',
+      'kubectl presents the token of the account ci issued by kubectl create token. The token is a set of fields the server signed when it issued them, and the passport desk checks that signature first.'),
     oidc: bi('kubectl предъявляет токен, который выдал поставщик удостоверений компании (IdP), когда alice вошла через корпоративный вход. Кластер этот токен не выдавал и проверяет его по настройкам из AuthenticationConfiguration.',
       'kubectl presents a token from the company’s identity provider (IdP), issued when alice signed in through the corporate login. The cluster did not issue this token and checks it against the settings in AuthenticationConfiguration.'),
     fake: bi('kubectl предъявляет токен not-a-real-token из kubeconfig пользователя stranger. Сервер такого токена не выдавал, но окну паспортного контроля это ещё предстоит выяснить.',
@@ -164,8 +164,8 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
       'The desk checks the stamp on the certificate against the cluster’s certificate authority (CA), the file ca.crt. The certificate is signed with this CA’s key, so the cluster issued it and its fields can be trusted.'),
     bi('Сертификат подписан чужим удостоверяющим центром, которого в ca.crt нет. Имя alice в нём мог написать кто угодно, поэтому сервер документ не принимает и отвечает кодом 401.',
       'The certificate is signed by a foreign certificate authority that is not in ca.crt. Anyone could have written the name alice into it, so the server rejects the document and answers 401.')],
-    sa: [bi('Окно проверяет подпись токена ключом, которым API-сервер подписывает токены ServiceAccount. Подпись сходится, значит, токен выдал этот кластер, и поля iss, sub и aud в нём подлинные.',
-      'The desk checks the token’s signature with the key the API server signs ServiceAccount tokens with. The signature matches, so this cluster issued the token, and its iss, sub and aud fields are genuine.'),
+    sa: [bi('Окно проверяет подпись токена ключом, которым API-сервер подписывает свои токены. Подпись сходится, значит, токен выдал этот кластер, и поля iss, sub и aud в нём подлинные.',
+      'The desk checks the token’s signature with the key the API server signs its tokens with. The signature matches, so this cluster issued the token, and its iss, sub and aud fields are genuine.'),
     bi('Подпись токена не сходится с ключом API-сервера: токен подписан другим ключом, например в соседнем кластере. Сервер такой токен не выдавал и отвечает кодом 401.',
       'The token’s signature does not match the API server’s key: it was signed with another key, for example in a neighbouring cluster. The server never issued it and answers 401.')],
     oidc: [bi('Подпись токена сходится с открытым ключом издателя id.example.com. Значит, токен выдал поставщик удостоверений компании, и поля email и groups в нём никто не подменил.',
@@ -322,7 +322,7 @@ export const passportScene: Scene<S> = {
   knobs: [
     { id: 'doc', label: bi('Какой документ предъявить', 'Which document to present'), kind: 'choice', default: 'cert', group: bi('Документ', 'Document'), options: [
       { id: 'cert', label: bi('клиентский сертификат alice', 'alice’s client certificate') },
-      { id: 'sa', label: bi('токен ServiceAccount ci', 'the token of ServiceAccount ci') },
+      { id: 'sa', label: bi('токен ci', 'ci’s token') },
       { id: 'oidc', label: bi('токен OIDC компании', 'the company’s OIDC token') },
       { id: 'fake', label: bi('придуманный токен', 'a made-up token') }] },
     { id: 'clock', label: bi('Сколько времени прошло с выдачи документа в 10:00', 'How much time has passed since the document was issued at 10:00'), kind: 'choice', default: 'now', group: bi('Часы сервера', 'Server clock'), options: [
@@ -335,10 +335,10 @@ export const passportScene: Scene<S> = {
     { id: 'prefix', label: bi('Приставка к группам из токена OIDC', 'Prefix for the groups from the OIDC token'), kind: 'choice', default: 'none', group: bi('Настройка OIDC на сервере', 'OIDC settings on the server'), options: [
       { id: 'none', label: bi('без приставки', 'no prefix') },
       { id: 'oidc', label: bi('oidc:', 'oidc:') }] },
-    { id: 'recreated', label: bi('ServiceAccount пересоздан', 'ServiceAccount re-created'), kind: 'toggle', default: false, hidden: true },
+    { id: 'recreated', label: bi('Учётная запись пересоздана', 'Account re-created'), kind: 'toggle', default: false, hidden: true },
   ],
   actions: [
-    { id: 'recreate', label: bi('Удалить ServiceAccount ci и создать заново с тем же именем', 'Delete the ServiceAccount ci and create it again with the same name'), apply: (p) => ({ ...p, recreated: true }), when: (p) => p.doc === 'sa' && !p.recreated },
+    { id: 'recreate', label: bi('Удалить учётную запись ci и создать заново с тем же именем', 'Delete the account ci and create it again with the same name'), apply: (p) => ({ ...p, recreated: true }), when: (p) => p.doc === 'sa' && !p.recreated },
     { id: 'restore', label: bi('Выдать ci новый токен', 'Issue ci a new token'), apply: (p) => ({ ...p, recreated: false }), when: (p) => p.doc === 'sa' && !!p.recreated },
   ],
   breaks: [
@@ -347,7 +347,7 @@ export const passportScene: Scene<S> = {
   asks: [
     {
       id: 'recreate',
-      prompt: bi('Учётную запись ServiceAccount ci удалили и сразу создали заново с тем же именем в том же пространстве имён. Токен у kubectl остался старый, и срок его не вышел. Пустит ли сервер с этим токеном?', 'The ServiceAccount ci was deleted and created again at once with the same name in the same namespace. kubectl still has the old token, and it has not expired. Will the server accept this token?'),
+      prompt: bi('Учётную запись ci удалили и сразу создали заново с тем же именем в том же пространстве имён. Токен у kubectl остался старый, и срок его не вышел. Пустит ли сервер с этим токеном?', 'The account ci was deleted and created again at once with the same name in the same namespace. kubectl still has the old token, and it has not expired. Will the server accept this token?'),
       options: [
         { id: 'yes', text: bi('Пустит, потому что имя и пространство имён совпадают', 'Yes, because the name and the namespace match') },
         { id: 'no', text: bi('Не пустит, потому что в токене записан uid удалённой записи', 'No, because the token carries the uid of the deleted account') },
@@ -370,7 +370,7 @@ export const passportScene: Scene<S> = {
   ],
   cards: {
     kubectl: { title: 'kubectl', what: bi('Клиент, который на каждый запрос заново предъявляет документ из kubeconfig: сертификат с ключом или токен в заголовке Authorization.', 'The client that presents the document from kubeconfig again on every request: a certificate with its key, or a token in the Authorization header.'), who: bi('Его запускаете вы; документ лежит в разделе users файла kubeconfig.', 'You run it; the document lives in the users section of kubeconfig.'), see: 'kubectl config view --minify' },
-    doc: { title: bi('Документ', 'The document'), what: bi('То, что kubectl предъявляет серверу. Клиентский сертификат выпускают через объект CertificateSigningRequest, токен ServiceAccount выдаёт команда kubectl create token, токен OIDC выдаёт поставщик удостоверений компании.', 'What kubectl presents to the server. A client certificate is issued through a CertificateSigningRequest object, a ServiceAccount token by kubectl create token, an OIDC token by the company’s identity provider.'), who: bi('Сертификат подписывает УЦ кластера после того, как администратор одобрит запрос командой kubectl certificate approve.', 'The cluster CA signs a certificate after an administrator approves the request with kubectl certificate approve.'), see: 'kubectl get csr' },
+    doc: { title: bi('Документ', 'The document'), what: bi('То, что kubectl предъявляет серверу. Клиентский сертификат выпускают через объект CertificateSigningRequest, токен выдаёт команда kubectl create token, токен OIDC выдаёт поставщик удостоверений компании.', 'What kubectl presents to the server. A client certificate is issued through a CertificateSigningRequest object, a token by kubectl create token, an OIDC token by the company’s identity provider.'), who: bi('Сертификат подписывает УЦ кластера после того, как администратор одобрит запрос командой kubectl certificate approve.', 'The cluster CA signs a certificate after an administrator approves the request with kubectl certificate approve.'), see: 'kubectl get csr' },
     desk: { title: bi('Окно паспортного контроля (аутентификация)', 'The passport desk (authentication)'), what: bi('Часть kube-apiserver, которая по документу устанавливает, кто прислал запрос. Списка людей в ней нет: способы проверки перебираются по очереди, и первый, кто опознал документ, выписывает удостоверение. Если не опознал никто, ответ 401.', 'The part of kube-apiserver that finds out from the document who sent the request. It keeps no list of people: the ways of checking are tried in turn, and the first one that recognises the document writes the identity card. If none does, the answer is 401.'), who: bi('Способы проверки включают флаги kube-apiserver: --client-ca-file, --service-account-key-file и --authentication-config.', 'kube-apiserver flags turn the ways of checking on: --client-ca-file, --service-account-key-file and --authentication-config.'), see: 'kubectl auth whoami' },
     config: { title: 'AuthenticationConfiguration', what: bi('Файл настройки kube-apiserver, который описывает доверенных издателей токенов OIDC: адрес издателя, ожидаемую аудиторию, из какого поля брать имя и группы и какую приставку к ним ставить.', 'A kube-apiserver configuration file that describes the trusted issuers of OIDC tokens: the issuer address, the expected audience, which claim gives the name and the groups and which prefix to put in front of them.'), who: bi('Пишет администратор кластера и передаёт серверу флагом --authentication-config. В тренажёре поставщика удостоверений нет, поэтому OIDC показан только на этой схеме.', 'The cluster administrator writes it and passes it with the --authentication-config flag. The trainer has no identity provider, so OIDC is shown only in this model.'), see: 'kube-apiserver --authentication-config=/etc/kubernetes/authn.yaml' },
     clock: { title: bi('Часы сервера', 'The server clock'), what: bi('Срок действия документа сервер сравнивает со своими часами при каждом запросе. Сертификат из запроса на подпись в уроке действует сутки, токен из kubectl create token --duration=10m действует десять минут.', 'The server compares the document’s expiry with its own clock on every request. The certificate from the lesson’s signing request is valid for a day, the token from kubectl create token --duration=10m for ten minutes.'), who: bi('Время узлов управляющего слоя синхронизирует служба точного времени, например chrony.', 'A time service such as chrony keeps the control plane nodes’ clocks in sync.'), see: 'kubectl -n shop create token ci --duration=10m -o yaml' },
@@ -466,7 +466,7 @@ export const passportScene: Scene<S> = {
     const last = next[next.length - 1].state;
     if (c.kind === 'param' && c.id === 'doc') return ({
       cert: bi('Теперь kubectl предъявляет клиентский сертификат: окно сверяет печать УЦ кластера и читает имя из CN, а группы из O.', 'Now kubectl presents a client certificate: the desk checks the cluster CA’s stamp and reads the name from CN and the groups from O.'),
-      sa: bi('Теперь kubectl предъявляет токен ServiceAccount: окно сверяет подпись API-сервера, срок и uid учётной записи.', 'Now kubectl presents a ServiceAccount token: the desk checks the API server’s signature, the expiry and the account’s uid.'),
+      sa: bi('Теперь kubectl предъявляет токен: окно сверяет подпись API-сервера, срок и uid учётной записи.', 'Now kubectl presents a token: the desk checks the API server’s signature, the expiry and the account’s uid.'),
       oidc: bi('Теперь kubectl предъявляет токен поставщика удостоверений: окно проверяет его по AuthenticationConfiguration.', 'Now kubectl presents the identity provider’s token: the desk checks it against AuthenticationConfiguration.'),
       fake: bi('Теперь kubectl предъявляет токен, которого сервер не выдавал, и ни один способ проверки его не опознаёт.', 'Now kubectl presents a token the server never issued, and no way of checking recognises it.'),
     } as Record<string, Bi>)[String(c.value)];
