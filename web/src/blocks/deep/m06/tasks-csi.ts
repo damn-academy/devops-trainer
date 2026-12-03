@@ -9,8 +9,8 @@ import { deepLab, hostMachine, tag, type DeepGoal } from '../lab';
 import { CSI_SETUP, CSI_STATE, IMG, PUB, STAGE } from './csi-node';
 
 const s = (f: Facts, t: string) => tag(f, 'csi', t);
-const loop = (f: Facts) => /^\/dev\/loop\d+$/.test(s(f, 'loop'));
-const ext4At = (f: Facts, t: 'stage' | 'pub') => /^\/dev\/loop\d+(\[\S*\])? ext4$/.test(s(f, t));
+const loop = (f: Facts) => /^\/dev\/loop\/?\d+$/.test(s(f, 'loop'));
+const ext4At = (f: Facts, t: 'stage' | 'pub') => /^\/dev\/loop\/?\d+(\[\S*\])? ext4$/.test(s(f, t));
 
 export const CSI_TASKS: DeepGoal[] = [
   {
@@ -51,8 +51,8 @@ export const CSI_TASKS: DeepGoal[] = [
     check: { when: (f) => ext4At(f, 'stage'), fail: [{ if: (f) => !loop(f), say: bi('Диск ещё не подключён к узлу: устройства loop для него нет.', 'The disk is not attached to the node yet: it has no loop device.') }] },
     chips: `mkfs.ext4 -q $(losetup -j ${IMG} | cut -d: -f1) && mount $(losetup -j ${IMG} | cut -d: -f1) ${STAGE}`,
     explain: bi(
-      'Файловую систему узловой плагин создаёт только на пустом диске; на диске с данными он её просто монтирует. Каталог `globalmount` — один на узел: если тот же диск нужен двум подам на этом узле, второй раз его не монтируют.',
-      'The node plugin makes a filesystem only on an empty disk; a disk with data it simply mounts. The `globalmount` directory is one per node: if two pods on this node need the same disk, it is not mounted a second time.',
+      'Файловую систему узловой плагин создаёт только на пустом диске; на диске с данными он её просто монтирует. Каталог `globalmount` — один на узел: если тот же диск нужен двум подам на этом узле, второй раз его не монтируют. В выводе `findmnt` устройство может называться `/dev/loop/0`: это другое имя того же `/dev/loop0`, которое вернула команда `losetup -j`.',
+      'The node plugin makes a filesystem only on an empty disk; a disk with data it simply mounts. The `globalmount` directory is one per node: if two pods on this node need the same disk, it is not mounted a second time. `findmnt` may name the device `/dev/loop/0`: that is another name of the same `/dev/loop0`, the one `losetup -j` returned.',
     ),
   },
   {
@@ -73,7 +73,7 @@ export const CSI_TASKS: DeepGoal[] = [
       'Play the container runtime: start the container `web` with the pod’s volume directory at `/data` using `lab-ctr run`, write the line `order-1` into `/data/orders.txt` from inside the container and see what is mounted at `/data` from the container’s point of view.',
     ),
     reads: ['csi'],
-    check: { when: (f) => s(f, 'file') === 'order-1' && /^ext4 \/dev\/loop\d+$/.test(s(f, 'ctr')) },
+    check: { when: (f) => s(f, 'file') === 'order-1' && /^ext4 \/dev\/loop\/?\d+$/.test(s(f, 'ctr')) },
     chips: `lab-ctr run web ${PUB} && lab-ctr exec web 'echo order-1 > /data/orders.txt' && lab-ctr exec web 'cat /proc/self/mountinfo' | grep ' /data '`,
     explain: bi(
       'Строка, записанная из контейнера, лежит на том же диске, что и в каталоге `globalmount` на узле: все три точки монтирования ведут к одной файловой системе на `/dev/loop0`. В дереве монтирования контейнера диск виден в `/data`, а пути узла ему не видны вовсе.',
