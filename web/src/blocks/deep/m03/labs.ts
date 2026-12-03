@@ -136,7 +136,7 @@ export const labStaleWrite = lab('deep.m03.lab-stale-write', ['Лаборато�
     {
       id: 'both',
       prompt: bi('В кластере обе правки: `cpu` равно `2`, а `memory` равно `1Gi`.', 'Both edits are in the cluster: `cpu` is `2` and `memory` is `1Gi`.'),
-      check: { when: "k8s.objects[kind=ConfigMap][metadata.name=limits].data.cpu='2' && k8s.objects[kind=ConfigMap][metadata.name=limits].data.memory=1Gi" },
+      check: { when: "k8s.objects[kind=ConfigMap][metadata.name=limits].data.cpu='2' && k8s.objects[kind=ConfigMap][metadata.name=limits].data.memory='1Gi'" },
       hints: { H1: bi('Перечитайте объект и внесите свою правку в свежую копию, или поменяйте одно поле командой `kubectl patch`, которой номер версии не нужен.', 'Read the object again and make your edit in the fresh copy, or change one field with `kubectl patch`, which needs no version number.') },
       concepts: ['deep.resource-version'],
       real: STALE,
