@@ -29,6 +29,8 @@ export interface NetLabMachine {
   port?: PortConfig;
   /** Root shell lines run once after the first boot, before the learner gets the prompt. */
   setup?: string[];
+  /** lab-deep: lab-node plus the container kit (cgroup v2, runc, conntrack, image layers); default lab-node. */
+  profile?: 'lab-node' | 'lab-deep';
 }
 
 export interface NetLabTask extends Task {
@@ -57,6 +59,8 @@ export interface NetLabSpec {
   nginx?: string[];
   /** File paths per machine whose facts are collected (`files[path].text`). */
   files?: Partial<Record<string, string[]>>;
+  /** An outside host at 10.0.0.1 (ping, HTTP on port 80 naming the client's address): the lab's internet. */
+  outside?: boolean;
 }
 
 /** What the gathering needs from a lab: run a root command, collect a machine's facts. */
@@ -163,11 +167,12 @@ export const ip4 = (s: string): number => s.split('.').reduce((n, x) => n * 256 
 export function labSpecOf(spec: NetLabSpec): LabSpec {
   return {
     id: `net.${spec.id}`,
-    networks: [{ name: 'lan', cidr: '10.0.0.0/24' }],
+    networks: [{ name: 'lan', cidr: '10.0.0.0/24', ...(spec.outside ? { outside: true } : {}) }],
     machines: spec.machines.map((m, i) => ({
       name: m.name,
       role: m.role,
       os: 'alpine',
+      ...(m.profile === 'lab-deep' ? { needs: { kernel: true, containers: true } } : {}),
       nics: [
         {
           network: 'lan',
