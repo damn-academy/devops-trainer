@@ -127,11 +127,12 @@ const pos = (st: Station, n: boolean): Pt => n
   : ({ kubectl: [80, 190], gate: [250, 190], defaults: [385, 190], validate: [520, 190], etcd: [690, 190], watch: [385, 330] } as Record<Station, Pt>)[st];
 /** Where kube-apiserver sends watch events from: the edge of its frame. */
 const apiOut = (n: boolean): Pt => (n ? [85, 400] : [385, 255]);
-/** Where the envelope stands next to a station: above it on a wide screen, to its left on a phone. */
+/** Where the envelope stands next to a station: above it on a wide screen (the watch event: on its wire), to its left on a phone. */
 const envAt = (st: Station | 'api', n: boolean): Pt => {
   if (st === 'api') return apiOut(n);
   const [x, y] = pos(st, n);
-  return n ? [85, y] : st === 'watch' ? [x + 225, y] : [x, 80];
+  // The watch event waits on its wire, between the API server's frame and kube-controller-manager, so it is not read as coming from etcd.
+  return n ? [85, y] : st === 'watch' ? [x - 100, y - 55] : [x, 80];
 };
 
 const LABEL: Record<Station, Bi> = {
