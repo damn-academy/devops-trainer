@@ -375,6 +375,18 @@ export class Cluster {
       );
     }
     const next = clone(obj);
+    if (prev?.metadata.deletionTimestamp && obj.kind !== 'Pod' && obj.kind !== 'Namespace') {
+      // An object marked for deletion keeps its mark; it may lose finalizers
+      // but gain none, and it goes when the last finalizer is removed.
+      next.metadata.deletionTimestamp = prev.metadata.deletionTimestamp;
+      const had: string[] = prev.metadata.finalizers ?? [];
+      const added = ((next.metadata.finalizers ?? []) as string[]).filter((f) => !had.includes(f));
+      if (added.length) throw new ApiError(422, 'Invalid', `The ${obj.kind} "${obj.metadata.name}" is invalid: metadata.finalizers: Forbidden: no new finalizers can be added if the object is being deleted, found new finalizers []string{${added.map((f) => `"${f}"`).join(', ')}}`, true);
+      if (!next.metadata.finalizers?.length) {
+        this.remove(obj.kind, obj.metadata.namespace, obj.metadata.name);
+        return { ...next, metadata: { ...next.metadata, resourceVersion: String(this.rv) } };
+      }
+    }
     if (prev) {
       next.metadata.uid = prev.metadata.uid;
       next.metadata.creationTimestamp = prev.metadata.creationTimestamp;
@@ -624,6 +636,10 @@ export class Cluster {
     } else if (kind === 'Namespace') {
       if (['default', 'kube-system', 'kube-public', 'kube-node-lease'].includes(name)) throw new ApiError(403, 'Forbidden', `namespaces "${name}" is forbidden: this namespace may not be deleted`);
       if (!obj.metadata.deletionTimestamp) this.put({ ...obj, metadata: { ...obj.metadata, deletionTimestamp: iso(this.now) }, spec: { finalizers: ['kubernetes'] }, status: { phase: 'Terminating' } });
+    } else if (obj.metadata.finalizers?.length) {
+      // Finalizers hold the object: it gets a deletion time and stays until
+      // whoever owns each finalizer has done its part and removed it.
+      if (!obj.metadata.deletionTimestamp) this.put({ ...obj, metadata: { ...obj.metadata, deletionTimestamp: iso(this.now), deletionGracePeriodSeconds: 0 } });
     } else this.remove(kind, ns, name);
     this.settle();
     return obj;
@@ -869,7 +885,9 @@ export function proxyTable(c: Cluster): ProxyTable {
 function crdKind(crd: Obj): KindInfo | undefined {
   const s = crd.spec;
   if (!s?.names?.kind || !s.group) return undefined;
-  const version = (s.versions ?? []).find((v: Obj) => v.served !== false)?.name ?? 'v1';
+  // The simulator serves one version of a custom kind: the storage version, as the API server stores it.
+  const served = (s.versions ?? []).filter((v: Obj) => v.served !== false);
+  const version = (served.find((v: Obj) => v.storage) ?? served[0])?.name ?? 'v1';
   return {
     kind: s.names.kind,
     group: s.group,
