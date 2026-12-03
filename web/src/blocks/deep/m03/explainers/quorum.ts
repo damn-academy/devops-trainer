@@ -194,10 +194,14 @@ export const quorumScene: Scene<S> = {
     const qx = n ? 190 : 650, qy = n ? 430 : 360;
     g.append(el('quorum', quorumScene, st.committed ? 'dx-pop' : '', rect(qx - 125, qy - 18, 250, 36, st.committed ? 'box-ok' : f.stop ? 'box-err' : 'box', 4),
       text(qx, qy + 5, t(fmt(bi('подтверждений {a}, нужно {q} из {n}', 'confirmations {a}, need {q} of {n}'), { a: st.acks, q: need, n: total })), 'dx-small', 0, 'middle')));
+    const seen: Record<string, number> = {};
     for (const e of st.env) {
+      // Several envelopes to one member (the confirmations) stack instead of covering each other.
+      const k = String(e.to);
+      const nth = (seen[k] = (seen[k] ?? -1) + 1);
       const at = (x: End): Pt => (x === 'api' ? [ax, ay + 40] : ((p) => [p[0], p[1] - r - 46] as Pt)(memberAt(x, total, n)));
       const src = e.from !== undefined ? at(e.from) : undefined;
-      g.append(mover(src, e.to === 'api' ? at(e.to) : shortOf(src, at(e.to), 34), v, envelope([e.label], e.cls, n ? 46 : 60)));
+      g.append(mover(src, e.to === 'api' ? at(e.to) : ((p) => [p[0], p[1] - nth * 26] as Pt)(shortOf(src, at(e.to), 34)), v, envelope([e.label], e.cls, n ? 46 : 60)));
     }
   },
   delta(_prev, next, c, _p0, p1) {

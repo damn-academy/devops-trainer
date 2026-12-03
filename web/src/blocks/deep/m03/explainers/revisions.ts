@@ -10,7 +10,7 @@
 
 import { s } from '../../../../core/dom';
 import { bi, t, type Bi } from '../../../../core/i18n';
-import { el, envelope, mover, rect, shortOf, text, type Frame, type Params, type Pt, type Scene } from '../../explainers/kit';
+import { el, envelope, mover, rect, text, type Frame, type Params, type Pt, type Scene } from '../../explainers/kit';
 
 interface Line { rev: number; key: string; op: string }
 type Spot = 'alice' | 'bob' | 'ledger' | 'obj' | 'watch';
@@ -128,7 +128,7 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
 }
 
 const SPOT = (n: boolean): Record<Spot, Pt> => n
-  ? { alice: [95, 55], bob: [285, 55], ledger: [190, 200], obj: [100, 455], watch: [280, 455] }
+  ? { alice: [95, 55], bob: [285, 55], ledger: [190, 200], obj: [100, 500], watch: [280, 500] }
   : { alice: [95, 95], bob: [95, 245], ledger: [370, 150], obj: [675, 85], watch: [675, 250] };
 
 export const revisionsScene: Scene<S> = {
@@ -201,7 +201,7 @@ export const revisionsScene: Scene<S> = {
         c.color ? text(x, y + 22, `color: ${c.color}`, 'dx-mono dx-small dx-muted', 0, 'middle') : null));
     }
     // ledger
-    const lx = n ? 20 : 230, ly = n ? 105 : 25, lw = n ? 340 : 290, rowH = n ? 26 : 30;
+    const lx = n ? 20 : 230, ly = n ? 140 : 25, lw = n ? 340 : 290, rowH = n ? 26 : 30;
     const rows = st.ledger.slice(-9);
     g.append(el('ledger', revisionsScene, '', rect(lx, ly, lw, 36 + rows.length * rowH, 'box-kernel', 6),
       text(lx + 10, ly + 22, t(bi('etcd: книга ревизий', 'etcd: the revision ledger')), 'dx-small')));
@@ -239,11 +239,15 @@ export const revisionsScene: Scene<S> = {
     }
     if (st.env) {
       // The envelope stops under the ledger, not on its lines, so it never hides them.
-      const below: Pt = [lx + lw / 2, ly + 36 + rows.length * rowH + 26];
+      const below: Pt = [lx + lw / 2, ly + 36 + rows.length * rowH + 60];
       const spot = (k: keyof typeof P): Pt => (k === 'ledger' ? below : P[k]);
-      const to = spot(st.env.to);
+      // An arriving envelope waits next to its box: above it, or below the clients at the top of the narrow layout.
+      const HALF: Record<string, number> = { alice: 32, bob: 32, obj: 40, watch: 50 };
+      const [tx, ty] = P[st.env.to];
+      const half = HALF[st.env.to] ?? 0;
+      const to: Pt = st.env.to === 'ledger' ? below : n && (st.env.to === 'alice' || st.env.to === 'bob') ? [tx, ty + half + 24] : [tx, ty - half - 24];
       const from = st.env.from ? spot(st.env.from) : undefined;
-      g.append(mover(from, st.env.to === 'ledger' ? to : shortOf(from, to, 62), v, envelope(st.env.lines, st.env.cls, n ? 140 : 150)));
+      g.append(mover(from, to, v, envelope(st.env.lines, st.env.cls, n ? 140 : 150)));
     }
   },
   delta(_prev, next, c, _p0, p1) {
