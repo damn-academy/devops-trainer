@@ -37,9 +37,13 @@ export function loadKernelsLock(path = KERNELS_LOCK_PATH) {
   return lock;
 }
 
-/** Store tag of a recipe: its inputs and the build script, hashed. */
+/**
+ * Store tag of a recipe: its inputs and the build script, hashed. `derived`
+ * only tells the check what olddefconfig may add, so it is not an input.
+ */
 export function recipeTag(id, recipe, buildScript = readFileSync(BUILD_SH)) {
-  const h = createHash('sha256').update(JSON.stringify({ id, recipe })).update(buildScript).digest('hex');
+  const { derived: _, ...inputs } = recipe;
+  const h = createHash('sha256').update(JSON.stringify({ id, recipe: inputs })).update(buildScript).digest('hex');
   return `kernel-${id}-${recipe.base.version}-${h.slice(0, 12)}`;
 }
 

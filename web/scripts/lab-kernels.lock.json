@@ -13,7 +13,9 @@
         "fragment": [
           "CONFIG_CFS_BANDWIDTH=y"
         ],
-        "derived": [],
+        "derived": [
+          "CONFIG_GROUP_SCHED_BANDWIDTH"
+        ],
         "builder": "docker.io/library/alpine@sha256:55d68c85222dd92297b0f8885354739d89f0dc17fc2f903c49dc1d9c129c3d6a"
       },
       "tag": null,

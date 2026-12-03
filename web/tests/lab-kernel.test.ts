@@ -23,6 +23,8 @@ describe('lab kernels', () => {
     const r = lock.kernels['cfs-bandwidth'].recipe;
     expect(recipeTag('cfs-bandwidth', r)).toBe(recipeTag('cfs-bandwidth', structuredClone(r)));
     expect(recipeTag('cfs-bandwidth', { ...r, fragment: [...r.fragment, 'CONFIG_X=y'] })).not.toBe(recipeTag('cfs-bandwidth', r));
+    // What the check lets olddefconfig add is not a build input.
+    expect(recipeTag('cfs-bandwidth', { ...r, derived: ['CONFIG_Y'] })).toBe(recipeTag('cfs-bandwidth', r));
   });
 
   it('reads set and unset options of a kernel config', () => {
