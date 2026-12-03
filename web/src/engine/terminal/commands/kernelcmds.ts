@@ -1,5 +1,5 @@
 // What the kernel isolates and limits, as commands: unshare, nsenter, lsns,
-// chroot, capsh, getpcaps, getcap, setcap, busybox. Semantics follow
+// chroot, pivot_root, capsh, getpcaps, getcap, setcap, busybox. Semantics follow
 // namespaces(7), pid_namespaces(7), user_namespaces(7), chroot(2),
 // capabilities(7) and util-linux 2.41 / libcap 2.75.
 
@@ -31,7 +31,7 @@ const unshare: ShellCommand = {
     description:
       'The unshare command creates new namespaces (as specified by the command-line options described below) and then executes the specified program. If program is not given, then "${SHELL}" is run (default: /bin/sh).\nA namespace changes what a process sees: its own host name (uts), its own numbering of processes (pid), its own mount table (mount), its own network stack (net), its own users (user). Creating namespaces other than user needs root (CAP_SYS_ADMIN).',
     options: [
-      ['-u, --uts', 'Create a new UTS namespace: the host name and domain name.'],
+      ['-u, --uts[=file]', 'Create a new UTS namespace: the host name and domain name. With a file, the namespace is kept by a bind mount on that (existing) file and lives on after its processes; enter it with nsenter --uts=file. The same form works for --ipc, --net, --mount, --pid, --cgroup, --time and --user.'],
       ['-p, --pid', 'Create a new PID namespace. The children of unshare (not unshare itself) are in it: use --fork.'],
       ['-f, --fork', 'Fork the specified program as a child process of unshare rather than running it directly. This is useful when creating a new PID namespace.'],
       ['--mount-proc[=mountpoint]', 'Just before running the program, mount the proc filesystem at mountpoint (default is /proc). This is useful when creating a new PID namespace. It also implies creating a new mount namespace.'],
@@ -57,6 +57,8 @@ const unshare: ShellCommand = {
     let fork = false;
     let mountProc = false;
     let mapRoot = false;
+    /** --uts=FILE and the like: keep the new namespace on a bind mount of FILE. */
+    const persist: Partial<Record<NsType, string>> = {};
     let i = 0;
     for (; i < args.length; i++) {
       const a = args[i];
@@ -67,7 +69,10 @@ const unshare: ShellCommand = {
       if (!a.startsWith('-')) break;
       if (a.startsWith('--')) {
         const n = a.slice(2).split('=')[0];
-        if (LONG_NS[n]) want.add(LONG_NS[n]);
+        if (LONG_NS[n] && a.includes('=')) {
+          want.add(LONG_NS[n]);
+          persist[LONG_NS[n]] = a.slice(a.indexOf('=') + 1);
+        } else if (LONG_NS[n]) want.add(LONG_NS[n]);
         else if (n === 'fork') fork = true;
         else if (n === 'mount-proc') {
           mountProc = true;
@@ -110,6 +115,17 @@ const unshare: ShellCommand = {
       else ns[t] = rec.id;
     }
     if (pidChild !== undefined && fork) ns.pid = pidChild;
+    // A persistent namespace: unshare bind-mounts /proc/PID/ns/TYPE onto the file.
+    for (const [t, file] of Object.entries(persist) as [NsType, string][]) {
+      const id = t === 'pid' ? pidChild : ns[t];
+      const abs = normalize(ctx.fs.resolve(file));
+      const st = m.vfs.statAs(parent.root === '/' ? abs : normalize(parent.root + abs), ROOT_CRED);
+      if (!st || id === undefined) {
+        ctx.err(`unshare: mount /proc/${parent.pid}/ns/${t} on ${file} failed: No such file or directory\n`);
+        return 1;
+      }
+      m.kernel.mounts.push({ id: m.kernel.nextMount++, source: 'nsfs', target: abs, fstype: 'nsfs', options: 'rw', ns: parent.ns.mnt, applied: true, nsfs: id });
+    }
     if (mountProc && ns.mnt) {
       const mnt = m.kernel.ns.get(ns.mnt)!;
       mnt.procPidNs = pidChild ?? parent.ns.pid;
@@ -171,10 +187,16 @@ const nsenter: ShellCommand = {
     const args = ctx.argv.slice(1);
     let target: number | undefined;
     const want = new Set<NsType>();
+    /** --uts=FILE: a namespace kept by a bind mount (unshare --uts=FILE, ip netns). */
+    const files: Partial<Record<NsType, string>> = {};
     let i = 0;
     for (; i < args.length; i++) {
       const a = args[i];
-      if (a === '-t' || a === '--target') target = Number(args[++i]);
+      const nf = /^--(\w+)=(.+)$/.exec(a);
+      if (nf && LONG_NS[nf[1]]) {
+        want.add(LONG_NS[nf[1]]);
+        files[LONG_NS[nf[1]]] = nf[2];
+      } else if (a === '-t' || a === '--target') target = Number(args[++i]);
       else if (/^-t\d+$/.test(a)) target = Number(a.slice(2));
       else if (a.startsWith('--target=')) target = Number(a.slice(9));
       else if (a === '-a' || a === '--all') NS_TYPES.forEach((t) => want.add(t));
@@ -185,7 +207,8 @@ const nsenter: ShellCommand = {
         break;
       } else break;
     }
-    if (target === undefined) {
+    const byFile = Object.keys(files).length > 0;
+    if (target === undefined && !byFile) {
       ctx.err('nsenter: neither filename nor target pid supplied for ns/' + ([...want][0] ?? 'mnt') + '\n');
       return 1;
     }
@@ -193,15 +216,37 @@ const nsenter: ShellCommand = {
       ctx.err('nsenter: reassociate to namespace \'ns/' + ([...want][0] ?? 'mnt') + "' failed: Operation not permitted\n");
       return 1;
     }
-    const t = m.pidByView(target);
-    if (!t) {
+    const t = target !== undefined ? m.pidByView(target) : undefined;
+    if (target !== undefined && !t) {
       ctx.err(`nsenter: cannot open /proc/${target}/ns/${[...want][0] ?? 'mnt'}: No such file or directory\n`);
       return 1;
     }
     const ns: Partial<Record<NsType, number>> = {};
-    for (const k of want) ns[k] = t.ns[k];
+    for (const k of want) {
+      const file = files[k];
+      if (file === undefined) {
+        if (!t) {
+          ctx.err(`nsenter: neither filename nor target pid supplied for ns/${k}\n`);
+          return 1;
+        }
+        ns[k] = t.ns[k];
+        continue;
+      }
+      const abs = normalize(ctx.fs.resolve(file));
+      if (!m.vfs.statAs(abs, ROOT_CRED)) {
+        ctx.err(`nsenter: cannot open ${file}: No such file or directory\n`);
+        return 1;
+      }
+      const mnt = m.kernel.visibleMounts().filter((x) => x.target === abs && x.nsfs !== undefined).at(-1);
+      const rec = mnt ? m.kernel.ns.get(mnt.nsfs!) : undefined;
+      if (!rec || rec.type !== k) {
+        ctx.err(`nsenter: reassociate to namespace 'ns/${k}' failed: Invalid argument\n`);
+        return 1;
+      }
+      ns[k] = rec.id;
+    }
     const prog = args.slice(i);
-    m.pushShell({ ns, user: 'root', label: 'bash', root: want.has('mnt') ? t.root : undefined });
+    m.pushShell({ ns, user: 'root', label: 'bash', root: want.has('mnt') && t ? t.root : undefined });
     if (isShell(prog[0])) return 0;
     const r = await ctx.shell.run(prog.join(' '));
     ctx.out(r.out);
@@ -288,6 +333,56 @@ const chroot: ShellCommand = {
       return 0;
     }
     return m.runArgv(ctx, [found, ...prog.slice(1)], { user: ctx.user, capEff: me(ctx).capEff }, { root: abs, cwd: '/', env: { PATH: '/bin:/sbin:/usr/bin:/usr/sbin' } });
+  },
+};
+
+/**
+ * pivot_root(8): the calling shell's root becomes NEW_ROOT and the old root
+ * is mounted at PUT_OLD inside it, until `umount -l PUT_OLD`. As on a system
+ * whose root is shared (systemd), it works only in a mount namespace of its
+ * own; NEW_ROOT must be a mount point and PUT_OLD a directory under it.
+ */
+const pivotRoot: ShellCommand = {
+  ...cmdDoc({
+    name: 'pivot_root',
+    section: 8,
+    summary: bi('сменить корневую файловую систему', 'change the root filesystem'),
+    whatis: 'change the root filesystem',
+    synopsis: ['pivot_root new_root put_old'],
+    description:
+      'pivot_root moves the root file system of the current process to the directory put_old and makes new_root the new root file system. new_root must be a mount point (mount --bind new_root new_root makes one) and put_old must be at or under new_root. The current directory is not changed: run cd / afterwards. Unlike chroot, the old root stays reachable only through put_old, and umount -l put_old removes it from the mount namespace altogether.\nThe call fails with "Invalid argument" when the root or new_root is shared with another mount namespace: run it in a new mount namespace (unshare --mount), whose mounts are private.',
+    seeAlso: 'pivot_root(2), chroot(8), unshare(1), mount_namespaces(7)',
+    url: 'https://man7.org/linux/man-pages/man8/pivot_root.8.html',
+  }),
+  run(ctx) {
+    const m = M(ctx);
+    const [newRoot, putOld] = ctx.argv.slice(1);
+    if (!newRoot || !putOld) {
+      ctx.err('Usage: pivot_root [options] new_root put_old\n');
+      return 1;
+    }
+    const fail = (why: string) => {
+      ctx.err(`pivot_root: failed to change root from \`${newRoot}' to \`${putOld}': ${why}\n`);
+      return 1;
+    };
+    if (!can(ctx, 'sys_admin')) return fail('Operation not permitted');
+    const p = m.shellProc();
+    const outer = (path: string) => normalize(p.root === '/' ? ctx.fs.resolve(path) : p.root + ctx.fs.resolve(path));
+    const nr = outer(newRoot);
+    const po = outer(putOld);
+    for (const path of [nr, po]) {
+      const st = m.vfs.statAs(path, ROOT_CRED);
+      if (!st) return fail('No such file or directory');
+      if (st.type !== 'd') return fail('Not a directory');
+    }
+    // The host's root is shared (as systemd leaves it): pivot_root(2) refuses shared mounts.
+    if (p.ns.mnt === HOST_NS.mnt) return fail('Invalid argument');
+    if (!m.kernel.visibleMounts().some((x) => x.target === nr && x.nsfs === undefined)) return fail('Invalid argument');
+    if (po !== nr && !po.startsWith(nr + '/')) return fail('Invalid argument');
+    m.kernel.mounts.push({ id: m.kernel.nextMount++, source: p.root === '/' ? '/dev/sda1' : p.root, target: po, fstype: p.root === '/' ? 'ext4' : 'none', options: 'rw,relatime', ns: p.ns.mnt, applied: true });
+    p.root = nr;
+    m.syncKernel();
+    return 0;
   },
 };
 
@@ -493,6 +588,6 @@ const busybox: ShellCommand = {
   },
 };
 
-export const KERNEL_COMMANDS: ShellCommand[] = [unshare, nsenter, lsns, chroot, capsh, getpcaps, getcap, setcap, busybox];
+export const KERNEL_COMMANDS: ShellCommand[] = [unshare, nsenter, lsns, chroot, pivotRoot, capsh, getpcaps, getcap, setcap, busybox];
 
 export { CAPS, HOST_NS };

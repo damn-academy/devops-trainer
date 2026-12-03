@@ -610,6 +610,18 @@ export function makeLock({ release, arch, store, indexes, packages, lockedAt }) 
   return { schema: LOCK_SCHEMA, release, arch, store, tag: `${release}-${arch}-${digest.slice(0, 12)}`, lockedAt, indexes: idx, packages: pkgs };
 }
 
+/**
+ * The lock with packages added and nothing else changed: the same indexes and
+ * the same builds of every package it already pins (`--extend-lock`, for a new
+ * profile that must not move the others).
+ */
+export function extendLock(lock, added, lockedAt) {
+  const have = new Set(lock.packages.map((p) => p.name));
+  const dup = added.filter((p) => have.has(p.name)).map((p) => p.name);
+  if (dup.length) throw new Error(`already locked: ${dup.join(', ')}`);
+  return makeLock({ ...lock, packages: [...lock.packages, ...added], lockedAt });
+}
+
 /** How a resolved package set differs from the lock: names missing from it, names it has extra, versions that differ. */
 export function lockDiff(lock, resolved) {
   const locked = new Map(lock.packages.map((p) => [p.name, p]));

@@ -1,0 +1,5 @@
+NAME="dt base"
+ID=dt-base
+VERSION_ID=1.0
+PRETTY_NAME="dt base image 1.0 (BusyBox)"
+HOME_URL="https://damn.academy/"

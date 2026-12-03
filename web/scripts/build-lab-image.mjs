@@ -44,6 +44,10 @@
 //                  reviewed change (`npm run lock:lab-image`). Publish its files
 //                  to the store with the workflow "lab image packages"
 //                  (.github/workflows/lab-apks.yml) before the change is merged.
+//   --extend-lock  keep the locked indexes and every locked package, and lock
+//                  only the packages a new profile adds (from the locked index,
+//                  downloaded from the mirror while it still has those builds);
+//                  the other profiles' images stay byte for byte the same.
 //   --fetch-only DIR  download and verify every locked file into DIR under its
 //                  store name, build nothing (the workflow pushes DIR).
 //
@@ -59,6 +63,7 @@ import zlib from 'node:zlib';
 import {
   Index,
   LOCK_SCHEMA,
+  extendLock,
   lockDiff,
   makeLock,
   parseStoreRef,
@@ -93,6 +98,7 @@ const arg = (name, def) => {
 };
 const LOCK_PATH = join(here, 'lab-image.lock.json');
 const UPDATE = argv.includes('--update-lock');
+const EXTEND = !UPDATE && argv.includes('--extend-lock');
 const FETCH_ONLY = arg('--fetch-only', null);
 const LOCK = UPDATE ? null : JSON.parse(readFileSync(LOCK_PATH, 'utf8'));
 if (LOCK && LOCK.schema !== LOCK_SCHEMA) throw new Error(`${LOCK_PATH}: unknown schema ${LOCK.schema}`);
@@ -170,6 +176,53 @@ function editorsOverlay(put) {
   put('etc/profile.d/editors.sh', 'export EDITOR=vim VISUAL=vim TERM=xterm-256color\nstty clocal 2>/dev/null\n');
 }
 
+/**
+ * The containers machine (course Kubernetes Deep Dive, module 1): lab-node's
+ * toolbox plus what building containers by hand needs: capsh and getpcaps,
+ * conntrack, the OCI runtime runc, tini, and BusyBox's httpd for the image
+ * layers. See scripts/lab-deep/README.md.
+ */
+const DEEP_WORLD = [...NODE_WORLD, 'libcap-utils', 'conntrack-tools', 'runc', 'tini', 'busybox-extras'];
+
+/** The guest side of lab-deep (scripts/lab-deep): boot service, helpers, homework scenes, image layers. */
+const DEEP_DIR = join(here, 'lab-deep');
+/** Packages whose files make the base image layer /lab/img/base (BusyBox on musl). */
+const DEEP_BASE_PACKAGES = ['musl', 'busybox', 'busybox-extras'];
+function deepOverlay(put, { tree, units, store }) {
+  const src = (name) => readFileSync(join(DEEP_DIR, name));
+  put('etc/init.d/lab-deep', src('lab-deep.initd'), 0o755);
+  put('usr/libexec/dt/lab-deep-setup', src('setup.sh'), 0o755);
+  for (const cmd of ['lab-net', 'lab-break', 'forker-start', 'alloc']) put(`usr/local/bin/${cmd}`, src(cmd), 0o755);
+  for (const f of readdirSync(join(DEEP_DIR, 'break')).sort()) put(`usr/libexec/dt/break/${f}`, src(`break/${f}`), 0o755);
+  // The image layers: a BusyBox root made of the packages' own files (applet
+  // links are added on the first boot by lab-deep-setup), then the files of each layer.
+  const base = 'lab/img/base';
+  for (const name of DEEP_BASE_PACKAGES) {
+    const u = units.get(name);
+    if (!u) throw new Error(`lab-deep: package ${name} is not in the profile`);
+    for (const e of u.data) {
+      if (!e.name || e.name.startsWith('.')) continue;
+      const o = { mode: e.mode, uid: 0, gid: 0, mtime: e.mtime || MTIME };
+      if (e.type === 'd') tree.dir(`${base}/${e.name}`, o);
+      else if (e.type === 'l') tree.symlink(`${base}/${e.name}`, e.link, o);
+      else if (e.type === 'f') tree.file(`${base}/${e.name}`, store(e.data).sha, e.data.length, o);
+    }
+  }
+  for (const d of ['bin', 'sbin', 'usr/bin', 'usr/sbin', 'dev', 'proc', 'sys', 'tmp', 'root', 'run', 'var', 'mnt', 'etc']) tree.dir(`${base}/${d}`);
+  tree.dir(`${base}/tmp`, { mode: 0o1777 });
+  tree.dir(`${base}/root`, { mode: 0o700 });
+  const layer = (dir, rel = '') => {
+    for (const f of readdirSync(join(DEEP_DIR, 'img', dir, rel)).sort()) {
+      const path = rel ? `${rel}/${f}` : f;
+      if (statSync(join(DEEP_DIR, 'img', dir, path)).isDirectory()) layer(dir, path);
+      else put(`lab/img/${dir}/${path}`, src(`img/${dir}/${path}`), /^(app\/|bin\/)/.test(path) ? 0o755 : 0o644);
+    }
+  };
+  layer('base');
+  layer('app');
+  tree.dir('lab/bundle');
+}
+
 /** Packages never installed on the 9p root (firmware blobs are useless in v86). */
 const EXCLUDE = ['linux-firmware', 'linux-firmware-any'];
 
@@ -183,6 +236,9 @@ const PROFILES = {
   // repo: false — its packages stay out of the local repository at /media/cdrom/apks of the
   // other profiles, so adding this profile leaves their images (and boot snapshots) unchanged.
   'lab-editors': { world: EDITORS_WORLD, optional: EDITORS_OPTIONAL, hostname: 'editors', motd: '', sshd: false, repo: false, overlay: editorsOverlay },
+  // services: OpenRC services added to a runlevel; cmdline: kernel parameters added for this
+  // profile only (PSI is built in but off by default in linux-virt: CONFIG_PSI_DEFAULT_DISABLED).
+  'lab-deep': { world: DEEP_WORLD, hostname: 'lab', motd: '', sshd: false, repo: false, overlay: deepOverlay, services: { default: ['lab-deep'] }, cmdline: 'psi=1' },
 };
 
 // ── downloads ─────────────────────────────────────────────────────────────
@@ -428,13 +484,13 @@ function buildTree(profile, pkgs, repoPkgs, apkBytes) {
   put('etc/ssh/sshd_config.d/10-lab.conf', '# Lab machines: root may log in with a key, users with a password or a key.\nPermitRootLogin prohibit-password\nUseDNS no\n');
   put('etc/sudoers.d/wheel', '%wheel ALL=(ALL:ALL) ALL\n', 0o440);
   put('etc/profile.d/lab.sh', 'export PAGER=less\nexport EDITOR=nano\n');
-  conf.overlay?.(put);
+  conf.overlay?.(put, { tree, units: new Map(pkgs.map((u) => [u.p.name, u])), store });
 
   // OpenRC runlevels: what a freshly installed Alpine enables, minus hardware-only services.
   const runlevels = {
     sysinit: ['devfs', 'dmesg', 'hwdrivers'],
     boot: ['bootmisc', 'hostname', 'modules', 'sysctl', 'networking', 'urandom', 'seedrng'],
-    default: conf.sshd ? ['sshd'] : [],
+    default: [...(conf.sshd ? ['sshd'] : []), ...(conf.services?.default ?? [])],
     shutdown: ['killprocs', 'mount-ro', 'savecache'],
   };
   for (const [level, services] of Object.entries(runlevels)) {
@@ -632,10 +688,12 @@ async function main() {
   for (const [name, list] of Object.entries(closures)) if (PROFILES[name].repo !== false) for (const p of list) inRepo.set(p.name, p);
   for (const p of extra) inRepo.set(p.name, p);
 
+  let adding = [];
   if (LOCK) {
     // The profiles must resolve to exactly the locked set: a changed package list needs a new lock.
     const diff = lockDiff(LOCK, [...all.values()]);
-    if (!diff.ok)
+    if (EXTEND && !diff.extra.length && !diff.changed.length) adding = diff.missing;
+    else if (!diff.ok)
       throw new Error(
         `the profiles no longer resolve to the locked packages (${[
           diff.missing.length && `not locked: ${diff.missing.join(', ')}`,
@@ -653,7 +711,7 @@ async function main() {
   await pool([...all.values()], 8, async (p) => {
     const url = `${MIRROR}/${RELEASE}/${p.repo}/${ARCH}/${apkFile(p)}`;
     let buf;
-    if (LOCK) {
+    if (LOCK && pinned.has(p.name)) {
       const got = await fetchLocked(`apk/${apkFile(p)}`, pinned.get(p.name).sha256, url, q1ok(p));
       buf = got.buf;
       sources[got.from]++;
@@ -666,6 +724,14 @@ async function main() {
   console.log(`lab-image: ${all.size} packages verified (${(fetched / 1048576).toFixed(0)} MiB)${LOCK ? `; from the cache ${sources.cache}, the store ${sources.store}, the mirror ${sources.mirror}` : ''}`);
 
   let lockMeta = LOCK && { tag: LOCK.tag, store: LOCK.store, lockedAt: LOCK.lockedAt };
+  if (adding.length) {
+    // --extend-lock: the new packages, checked against the locked (signed) index, join the lock.
+    const added = adding.map((n) => all.get(n)).map((p) => ({ name: p.name, version: p.version, repo: p.repo, sha256: sha256(apkBytes.get(p.name)), size: apkBytes.get(p.name).length }));
+    const lock = extendLock(LOCK, added, new Date().toISOString());
+    writeFileSync(LOCK_PATH, JSON.stringify(lock, null, 2) + '\n');
+    lockMeta = { tag: lock.tag, store: lock.store, lockedAt: lock.lockedAt };
+    console.log(`lab-image: added to ${LOCK_PATH}: ${adding.join(', ')} (tag ${lock.tag}); publish it with the workflow "lab image packages" before merging`);
+  }
   if (!LOCK) {
     const lock = makeLock({
       release: RELEASE,
@@ -711,6 +777,7 @@ async function main() {
       fsJson: `${name}.fs.json`,
       packages: list.map((p) => `${p.name}-${p.version}`),
       world: PROFILES[name].world,
+      ...(PROFILES[name].cmdline ? { cmdline: PROFILES[name].cmdline } : {}),
       ...(missing[name].length ? { missing: missing[name] } : {}),
       rootBytes: tree.size(),
       entries: tree.nodes.size,

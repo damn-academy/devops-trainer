@@ -64,7 +64,8 @@ export interface LabManifest {
   filesBase: string;
   cmdline: string;
   store: { files: number; bytes: number };
-  profiles: Record<string, { fsJson: string; packages: string[]; world: string[]; rootBytes: number; entries: number }>;
+  /** `cmdline`: kernel parameters of this profile, added after the image's `cmdline`. */
+  profiles: Record<string, { fsJson: string; packages: string[]; world: string[]; rootBytes: number; entries: number; cmdline?: string }>;
   outputs: Record<string, { size: number; sha256: string }>;
   downloads: { file: string; url: string; sha256: string; size: number; license?: string }[];
 }

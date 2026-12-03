@@ -1,0 +1,23 @@
+#!/bin/sh
+# shop-watchdog: keeps api, worker and cache of `lab-break app` running. A
+# process that is gone is started again in the cgroup it was last seen in
+# (/shop at first), so moving it to another group sticks.
+lib=/usr/libexec/dt/break
+run=/run/lab-break
+log=/var/log/shop-watchdog.log
+while :; do
+  for p in api worker cache; do
+    pid=$(pgrep -x "$p" | head -n 1)
+    if [ -n "$pid" ]; then
+      g=$(sed -n 's/^0:://p' "/proc/$pid/cgroup" 2>/dev/null)
+      [ -n "$g" ] && echo "$g" > "$run/app.$p.cg"
+      continue
+    fi
+    g=$(cat "$run/app.$p.cg" 2>/dev/null)
+    [ -n "$g" ] && [ -d "/sys/fs/cgroup$g" ] || g=/shop
+    [ -d "/sys/fs/cgroup$g" ] || exit 0
+    echo "$(date '+%F %T') $p is not running, starting it in $g" >> "$log"
+    sh -c 'echo $$ > "$0/cgroup.procs" && exec "$1"' "/sys/fs/cgroup$g" "$lib/$p" </dev/null >/dev/null 2>&1 &
+  done
+  sleep 3
+done

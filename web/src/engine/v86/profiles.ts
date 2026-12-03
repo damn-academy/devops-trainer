@@ -11,12 +11,17 @@
 //   lab-editors    lab-node's toolbox plus Vim, Neovim, Emacs (no X), tmux and
 //                  ripgrep, with the trainer's read-only editor agents
 //                  (scripts/lab-editors) and the training files in /srv/train
+//   lab-deep       lab-node's toolbox plus the container kit (course
+//                  Kubernetes Deep Dive): cgroup v2 mounted with its
+//                  controllers, tmpfs /c and /run, image layers in /lab/img,
+//                  runc, capsh, conntrack, tini, lab-net and lab-break, PSI
+//                  on (kernel parameter psi=1) (scripts/lab-deep)
 //
 // Lessons pick a profile by id; the files come from public/v86/lab/manifest.json.
 
 import { bi, type Bi } from '../../core/i18n';
 
-export type ProfileId = 'buildroot' | 'lab-node' | 'lab-installer' | 'lab-editors';
+export type ProfileId = 'buildroot' | 'lab-node' | 'lab-installer' | 'lab-editors' | 'lab-deep';
 
 export interface DiskSpec {
   /** IDE slot: hda is /dev/sda in the guest, hdb is /dev/sdb. */
@@ -83,6 +88,18 @@ export const PROFILES: Record<ProfileId, MachineProfile> = {
     nic: 'virtio',
     disks: [],
     hostname: 'editors',
+    sshd: false,
+    version: 1,
+  },
+  'lab-deep': {
+    id: 'lab-deep',
+    title: bi('Alpine Linux: машина для контейнеров', 'Alpine Linux: a machine for containers'),
+    image: 'alpine',
+    // Containers, cgroup limits up to 128 MiB and the OOM homework need room above lab-node's 128 MB.
+    memoryMB: 256,
+    nic: 'virtio',
+    disks: [],
+    hostname: 'lab',
     sshd: false,
     version: 1,
   },

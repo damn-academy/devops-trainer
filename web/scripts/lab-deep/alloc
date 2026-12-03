@@ -1,0 +1,15 @@
+#!/bin/sh
+# alloc N: take N MiB of memory, touch every page and hold it until killed
+# (Ctrl-C). Used to hit a cgroup's memory.max without Python in the image.
+case "${1:-}" in
+  ''|*[!0-9]*) echo "usage: alloc MiB" >&2; exit 2 ;;
+esac
+exec gawk -v n="$1" 'BEGIN {
+  # One 1 MiB string per element: no reallocation copies the whole amount.
+  for (i = 0; i < n; i++) chunk[i] = sprintf("%1048576s", "")
+  printf "alloc: holding %d MiB (pid %d), Ctrl-C to free\n", n, PROCINFO["pid"]
+  fflush()
+  # system() ignores SIGINT while sleep runs; a sleep killed by Ctrl-C ends the loop.
+  while (system("sleep 3600") == 0) ;
+  exit 130
+}'

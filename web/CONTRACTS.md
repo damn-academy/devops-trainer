@@ -308,6 +308,33 @@ files in `/srv/train`. A lesson places the widget:
   tutor gets the rendered screen and a compact editor state instead of the
   command tail (`registerTerminalContext` in `engine/ai/context.ts`).
 
+### Containers in a real machine (lab-deep, outside host)
+
+Profile `lab-deep` (256 MB, kernel parameter `psi=1`): lab-node's toolbox
+plus capsh, conntrack, runc, tini and BusyBox extras; cgroup v2 with cpu,
+memory, pids and io; tmpfs on `/c` and `/run`; image layers in
+`/lab/img/{base,app}`, a runc bundle in `/lab/bundle` and the helpers
+`lab-net`, `lab-break net|app|zombies|reset`, `forker-start`, `alloc`
+(`scripts/lab-deep/README.md`). A lesson asks for it by profile:
+
+```ts
+{ kind: 'widget', id: 'ns-lab', widget: 'linux.lab', props: {
+    machines: [{ name: 'host', role: bi('…', '…'), profile: 'lab-deep' }],
+    outside: true,
+    tasks: [{ id: 'oom', prompt: bi('…', '…'), check: { when: "files['/sys/fs/cgroup/lab/memory.events'].text ~ 'oom_kill [1-9]'" } }],
+} }
+```
+
+- In the lab spec the machine carries `needs: { kernel: true, containers:
+  true }`; the browser provider boots `lab-deep` for it, the server provider
+  declines it for now.
+- `outside: true` (on `linux.lab` props or a `net.reallab` spec; in the spec
+  `networks[].outside`) adds a host at 10.0.0.1 that answers HTTP on port 80
+  with `hello from outside, you came from <ip>`. Only the browser lab has it.
+- `net.reallab` machines take `profile: 'lab-deep'` as well.
+- `cpu.max` needs a kernel with `CONFIG_CFS_BANDWIDTH`; the simulated
+  machine already computes `nr_periods`, `nr_throttled` and `throttled_usec`.
+
 ### Cross-terminal goal source
 
 A simulator terminal may declare `setup.ext.goalSource: "<mountLab key>"`.

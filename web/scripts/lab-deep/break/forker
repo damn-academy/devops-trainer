@@ -1,0 +1,16 @@
+#!/bin/sh
+# forker: an application that starts short background jobs and leaves them
+# behind. Started as PID 1 of a container, it keeps PID 1 for a program that
+# never calls wait() and runs its job loop as that program's child, so every
+# finished job stays a zombie. Under a real init (forker-start --init) it is
+# not PID 1, runs the loop itself, and the init reaps what it leaves.
+if [ "$$" = 1 ]; then
+  "$0" &
+  exec sleep 2147483647
+fi
+while :; do
+  # sh starts `sleep 2` in the background and exits; the sleep is orphaned
+  # and adopted by PID 1 of the namespace.
+  sh -c 'sleep 2 &'
+  sleep 4
+done

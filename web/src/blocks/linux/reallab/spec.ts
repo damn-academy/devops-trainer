@@ -14,7 +14,14 @@ import type { Bi } from '../../../core/i18n';
 import type { Facts, Task } from '../../../core/types';
 import { defaultAddress, defaultMac, type LabSpec } from '../../../core/lab-spec';
 
-export type LabProfile = 'lab-node' | 'lab-installer';
+/**
+ * lab-node: the Alpine lab machine; lab-installer: installer media and a blank
+ * disk; lab-deep: lab-node plus the container kit (engine/v86/profiles.ts).
+ */
+export type LabProfile = 'lab-node' | 'lab-installer' | 'lab-deep';
+
+/** Guest memory of a lab machine by profile, MB (engine/v86/profiles.ts). */
+export const PROFILE_MB: Record<LabProfile, number> = { 'lab-node': 128, 'lab-installer': 160, 'lab-deep': 256 };
 
 export interface LabMachine {
   name: string;
@@ -59,6 +66,8 @@ export interface RealLabProps {
   watch?: Record<string, string[]>;
   autostart?: boolean;
   rows?: number;
+  /** An outside host at 10.0.0.1 (ping, HTTP on port 80 naming the client's address): the lab's internet. */
+  outside?: boolean;
 }
 
 /** The machine a goal runs on. */
@@ -102,7 +111,7 @@ export function labScore(tasks: LabGoal[], passed: ReadonlySet<string>, pass = 0
 
 /** Tab memory the lab takes, MiB: guest RAM plus the emulator per machine (engine/v86 labMachineMB). */
 export function labMemoryMB(p: RealLabProps): number {
-  return p.machines.reduce((n, m) => n + (m.memoryMB ?? (m.profile === 'lab-installer' ? 160 : 128)) + 60, 0);
+  return p.machines.reduce((n, m) => n + (m.memoryMB ?? PROFILE_MB[m.profile ?? 'lab-node']) + 60, 0);
 }
 
 /** Shell-quote one word for a root command. */
@@ -152,12 +161,12 @@ export async function goalFacts(p: RealLabProps, name: string, m: JudgedMachine,
 export function labSpecOf(p: RealLabProps, id: string): LabSpec {
   return {
     id,
-    networks: [{ name: 'lab', cidr: '10.0.0.0/24' }],
+    networks: [{ name: 'lab', cidr: '10.0.0.0/24', ...(p.outside ? { outside: true } : {}) }],
     machines: p.machines.map((m, i) => ({
       name: m.name,
       role: m.role,
       os: m.profile === 'lab-installer' ? 'installer' : 'alpine',
-      ...(m.disks?.length ? { needs: { disks: m.disks } } : {}),
+      ...(m.disks?.length || m.profile === 'lab-deep' ? { needs: { ...(m.disks?.length ? { disks: m.disks } : {}), ...(m.profile === 'lab-deep' ? { kernel: true, containers: true } : {}) } } : {}),
       memoryMB: m.memoryMB,
       nics: [{ network: 'lab', address: m.ip ?? defaultAddress(i), mac: defaultMac(i) }],
       setup: m.setup,

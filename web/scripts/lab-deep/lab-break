@@ -1,0 +1,105 @@
+#!/bin/sh
+# lab-break: build a broken scene for a homework of the containers module.
+#
+#   lab-break net       namespaces shop and db on the bridge br-shop, broken
+#                       in four places (forwarding, a route, a cable, a mask)
+#   lab-break app       api, worker and cache in /sys/fs/cgroup/shop under a
+#                       watchdog; cache outgrows the group's memory.max
+#   lab-break zombies   the container forker whose PID 1 never reaps orphans
+#   lab-break reset     remove every scene
+#
+# Every scene is deterministic: running it again removes the previous one and
+# builds the same state from scratch. What a check may compare against is
+# kept in /var/lib/lab-break/.
+set -u
+lib=/usr/libexec/dt/break
+state=/var/lib/lab-break
+cg=/sys/fs/cgroup
+mkdir -p "$state" /run/lab-break
+
+# Kill every process of a cgroup and remove it with its children.
+cg_remove() {
+  [ -d "$1" ] || return 0
+  [ -e "$1/cgroup.kill" ] && echo 1 > "$1/cgroup.kill"
+  i=0
+  while [ -s "$1/cgroup.procs" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
+  find "$1" -depth -type d -exec rmdir {} + 2>/dev/null
+  return 0
+}
+
+net_clean() {
+  ip netns del shop 2>/dev/null
+  ip netns del db 2>/dev/null
+  ip link del br-shop 2>/dev/null
+  while iptables -t nat -D POSTROUTING -s 10.210.0.0/24 ! -o br-shop -j MASQUERADE 2>/dev/null; do :; done
+  rm -f "$state/net"
+}
+
+net_break() {
+  net_clean
+  ip link add br-shop type bridge
+  ip addr add 10.210.0.1/24 dev br-shop
+  ip link set br-shop up
+  for ns in shop db; do
+    ip netns add "$ns"
+    ip link add "$ns-br" type veth peer name eth0 netns "$ns"
+    ip link set "$ns-br" master br-shop
+    ip link set "$ns-br" up
+    ip -n "$ns" link set lo up
+    ip -n "$ns" link set eth0 up
+  done
+  ip -n shop addr add 10.210.0.2/24 dev eth0
+  # Breaks: db's address has a /32 mask, the host end of db's cable is down,
+  # shop has no default route, the machine does not forward packets. The NAT
+  # rule itself is right.
+  ip -n db addr add 10.210.0.3/32 dev eth0
+  ip link set db-br down
+  iptables -t nat -A POSTROUTING -s 10.210.0.0/24 ! -o br-shop -j MASQUERADE
+  sysctl -qw net.ipv4.ip_forward=0
+  {
+    echo "netns.shop=$(stat -L -c %i /run/netns/shop)"
+    echo "netns.db=$(stat -L -c %i /run/netns/db)"
+    echo "br-shop=$(cat /sys/class/net/br-shop/ifindex)"
+    echo "shop-br=$(cat /sys/class/net/shop-br/ifindex)"
+    echo "db-br=$(cat /sys/class/net/db-br/ifindex)"
+  } > "$state/net"
+  echo "lab-break: shop (10.210.0.2) and db (10.210.0.3) on br-shop (10.210.0.1/24) are ready, and broken"
+}
+
+app_clean() {
+  [ -s /run/lab-break/app.watchdog ] && kill "$(cat /run/lab-break/app.watchdog)" 2>/dev/null
+  pkill -x shop-watchdog 2>/dev/null
+  cg_remove "$cg/shop"
+  pkill -x api 2>/dev/null; pkill -x worker 2>/dev/null; pkill -x cache 2>/dev/null
+  rm -f /run/lab-break/app.* "$state/app"
+}
+
+app_break() {
+  app_clean
+  mkdir "$cg/shop"
+  echo 64M > "$cg/shop/memory.max"
+  echo 0 > "$cg/shop/memory.swap.max" 2>/dev/null
+  setsid "$lib/shop-watchdog" </dev/null >/dev/null 2>&1 &
+  echo $! > /run/lab-break/app.watchdog
+  echo "memory.max=$(cat "$cg/shop/memory.max")" > "$state/app"
+  echo "lab-break: api, worker and cache run in $cg/shop; the watchdog restarts whichever stops (log: /var/log/shop-watchdog.log)"
+}
+
+zombies_clean() {
+  cg_remove "$cg/forker"
+  rm -f "$state/zombies"
+}
+
+zombies_break() {
+  zombies_clean
+  forker-start
+  echo "pids.max=$(cat "$cg/forker/pids.max")" > "$state/zombies"
+}
+
+case "${1:-}" in
+  net) net_break ;;
+  app) app_break ;;
+  zombies) zombies_break ;;
+  reset) net_clean; app_clean; zombies_clean; echo "lab-break: every scene is removed" ;;
+  *) echo "usage: lab-break net|app|zombies|reset" >&2; exit 2 ;;
+esac

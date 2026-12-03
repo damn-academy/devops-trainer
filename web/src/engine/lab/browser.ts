@@ -1,9 +1,12 @@
 // The browser provider (design/13-lab-contract.md): a lab spec's machines as
 // v86 machines of the lab images on the page's switch (engine/v86/lab.ts).
-// Alpine machines boot lab-node, installer machines lab-installer; ports and
-// addresses come from the spec's network cards. Nothing leaves the tab.
+// Alpine machines boot lab-node (lab-deep when they need the container kit),
+// installer machines lab-installer; ports and addresses come from the spec's
+// network cards. A network with `outside` gets the outside host at 10.0.0.1
+// (engine/labhost/outside.ts). Nothing leaves the tab.
 
-import type { LabSpec } from '../../core/lab-spec';
+import type { LabSpec, LabSpecMachine } from '../../core/lab-spec';
+import type { ProfileId } from '../v86/profiles';
 import type { V86Lab } from '../v86/lab';
 import type { V86Machine } from '../v86/machine';
 import type { LabMachine, LabProvider, LabSession } from './provider';
@@ -29,6 +32,12 @@ function asLabMachine(m: V86Machine): LabMachine {
   };
 }
 
+/** The v86 profile a spec machine boots. */
+export function browserProfile(m: LabSpecMachine): ProfileId {
+  if (m.os === 'installer') return 'lab-installer';
+  return m.needs?.containers ? 'lab-deep' : 'lab-node';
+}
+
 export const browserProvider: LabProvider = {
   id: 'browser',
   async supports(spec: LabSpec) {
@@ -44,7 +53,7 @@ export const browserProvider: LabProvider = {
         const nic = m.nics?.[0];
         return {
           name: m.name,
-          profile: m.os === 'installer' ? 'lab-installer' : 'lab-node',
+          profile: browserProfile(m),
           ip: nic?.address,
           dhcp: nic?.dhcp,
           mac: nic?.mac,
@@ -56,6 +65,11 @@ export const browserProvider: LabProvider = {
         };
       }),
     });
+    let unplugOutside: (() => void) | undefined;
+    if (spec.networks?.some((n) => n.outside)) {
+      const { attachOutside } = await import('../labhost/outside');
+      unplugOutside = attachOutside(lab.switch);
+    }
     const machines = new Map<string, LabMachine>();
     const snaps = new Map<string, Snapshot>();
     const attach = (name: string) => {
@@ -81,6 +95,7 @@ export const browserProvider: LabProvider = {
         if (vm.bootFrom === 'image') snaps.set(m.name, await vm.snapshot());
       }
     } catch (e) {
+      unplugOutside?.();
       lab.dispose();
       throw e;
     }
@@ -100,9 +115,11 @@ export const browserProvider: LabProvider = {
       },
       persist: () => lab.persist(),
       async destroy() {
+        unplugOutside?.();
         lab.dispose();
       },
       dispose() {
+        unplugOutside?.();
         void lab.persist().finally(() => lab.dispose());
       },
     };

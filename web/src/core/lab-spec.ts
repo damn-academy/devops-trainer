@@ -32,8 +32,14 @@ export interface LabSpecMachine {
   name: string;
   role?: Bi;
   os: OsClass;
-  /** What a container cannot give: its own kernel and boot, extra disks, virtualisation inside. */
-  needs?: { kernel?: boolean; disks?: { sizeMB: number }[]; nested?: boolean };
+  /**
+   * What a container cannot give: its own kernel and boot, extra disks,
+   * virtualisation inside. `containers`: the kit for building containers by
+   * hand (cgroup v2 mounted with cpu, memory, pids and io for child groups,
+   * PSI, tmpfs at /c and /run, the image layers in /lab/img, runc, capsh,
+   * conntrack, tc netem, lab-net and lab-break; the v86 lab-deep image).
+   */
+  needs?: { kernel?: boolean; disks?: { sizeMB: number }[]; nested?: boolean; containers?: boolean };
   cpus?: number;
   memoryMB?: number;
   nics?: LabNic[];
@@ -44,6 +50,12 @@ export interface LabSpecMachine {
 export interface LabSpecNetwork {
   name: string;
   cidr: string;
+  /**
+   * The network has an outside host at its first address (10.0.0.1 in
+   * 10.0.0.0/24): it answers ping and HTTP on port 80 with the client's
+   * address, and stands in for the internet the lab machines do not have.
+   */
+  outside?: boolean;
 }
 
 export interface LabSpecCluster {
@@ -96,4 +108,4 @@ export function wireSpec(spec: LabSpec): LabSpec {
 }
 
 /** Machines that need more than a container: their own kernel, disks or virtualisation. */
-export const needsVM = (m: LabSpecMachine) => m.os !== 'alpine' || !!m.needs?.kernel || !!m.needs?.disks?.length || !!m.needs?.nested;
+export const needsVM = (m: LabSpecMachine) => m.os !== 'alpine' || !!m.needs?.kernel || !!m.needs?.disks?.length || !!m.needs?.nested || !!m.needs?.containers;

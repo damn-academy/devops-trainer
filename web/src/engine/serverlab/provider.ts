@@ -19,6 +19,9 @@ export function serverProvider(kind: 'kubernetes' | 'byo', signIn: () => Promise
       if (!(await serverLabConfig())) return 'this site has no server lab';
       if (kind === 'byo' && spec.cluster) return 'a cluster runs in the lab’s Kubernetes, not on registered servers';
       if (kind === 'byo' && spec.machines.some((m) => m.os === 'installer')) return 'installer media boots in the lab’s Kubernetes, not on registered servers';
+      // The server's machines do not carry the container kit (lab-deep) or an outside host yet.
+      if (spec.machines.some((m) => m.needs?.containers)) return 'the container kit (lab-deep) runs only in the browser lab for now';
+      if (spec.networks?.some((n) => n.outside)) return 'the outside host at 10.0.0.1 exists only in the browser lab for now';
       return true;
     },
     async start(spec, o) {

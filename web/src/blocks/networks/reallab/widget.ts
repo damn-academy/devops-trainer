@@ -366,9 +366,18 @@ export function mountNetLab(root: HTMLElement, props: NetLabProps, ctx?: WidgetC
       const { V86Lab } = await import('../../../engine/v86/lab');
       if (disposed) return;
       const l = new V86Lab({
-        nodes: spec.machines.map((m) => ({ name: m.name, ip: m.dhcp ? undefined : m.ip, dhcp: m.dhcp, mac: m.mac, gateway: m.gateway, port: m.port, stateKey: exam ? undefined : `net-${key}-${m.name}` })),
+        nodes: spec.machines.map((m) => ({ name: m.name, profile: m.profile, ip: m.dhcp ? undefined : m.ip, dhcp: m.dhcp, mac: m.mac, gateway: m.gateway, port: m.port, stateKey: exam ? undefined : `net-${key}-${m.name}` })),
       });
       lab = l;
+      if (spec.outside) {
+        const { attachOutside } = await import('../../../engine/labhost/outside');
+        const unplug = attachOutside(l.switch);
+        const dispose = l.dispose.bind(l);
+        l.dispose = () => {
+          unplug();
+          dispose();
+        };
+      }
       tap = new SwitchTap(l.switch);
       await l.start();
       if (disposed) return l.dispose();

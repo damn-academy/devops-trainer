@@ -1,0 +1,4 @@
+#!/bin/sh
+# The application of the app image: serves /www on port 8080 in the foreground.
+echo "server: serving /www on port 8080"
+exec httpd -f -p "${PORT:-8080}" -h /www

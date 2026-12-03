@@ -17,7 +17,7 @@
 
 import type { ExecResult, Facts, Machine, SimEvent } from '../../core/types';
 import { assetUrl, IMAGE, labAssetUrl, loadLabManifest, loadManifest, wasmAssetUrl } from './assets';
-import { fetchBootSnapshot, imageHash, V86_VERSION, type BootSnapshot } from './boot-snapshot';
+import { fetchBootSnapshot, imageHash, profileCmdline, V86_VERSION, type BootSnapshot } from './boot-snapshot';
 import { cloneIdentity, type CloneIdentity } from './clone-identity';
 import { editorInstances, editorProbeScript, editorScopesOf, editorStateScript, EDITOR_SCOPES, parseEditorProbe, parseEditorState, probeSignature, type EditorArea } from './editor-facts';
 import { labFactsScript, parseLabFacts, scopesOf, LAB_SCOPES } from './lab-facts';
@@ -100,7 +100,7 @@ export async function defaultAssets(profileId: ProfileId = 'buildroot'): Promise
     initrd: labAssetUrl(lab.initrd.file),
     fsJson: labAssetUrl(fs.fsJson),
     filesBase: labAssetUrl(lab.filesBase),
-    cmdline: lab.cmdline,
+    cmdline: profileCmdline(lab, p.id),
     kernelSha: await imageHash(lab, fs.fsJson),
     bootSnapshots: lab.bootSnapshots,
   };

@@ -24,4 +24,8 @@
   <url><loc>https://damn.academy/en/learn/ci-cd-pipeline/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://damn.academy/en/learn/prometheus-monitoring/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://damn.academy/en/learn/browser-emulators/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://damn.academy/deep/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://damn.academy/en/deep/</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://damn.academy/training/</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://damn.academy/en/training/</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
 </urlset>

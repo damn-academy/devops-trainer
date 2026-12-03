@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { strategyFor, swSource } from '../src/engine/pwa/sw-source';
+import { isShellPath, strategyFor, swSource } from '../src/engine/pwa/sw-source';
 import { precacheable } from '../src/engine/pwa/vite-plugin';
 
 const scope = 'https://trainer.example/course/';
@@ -34,5 +34,20 @@ describe('service worker strategies', () => {
     const fn = new Function(`${src.match(/const strategyFor = ([\s\S]*?);\n\nself\.addEventListener/)![1]}; return 0;`);
     expect(() => fn()).not.toThrow();
     expect(src).not.toContain('skipWaiting();\n});\n\nself.addEventListener(\'activate\'');
+  });
+
+  it('keeps only the scope root and index.html as the offline shell, not other pages', () => {
+    expect(isShellPath(scope, scope)).toBe(true);
+    expect(isShellPath(`${scope}index.html`, scope)).toBe(true);
+    expect(isShellPath(`${scope}?utm=x#/course/deep`, scope)).toBe(true);
+    for (const page of ['deep/', 'en/deep/', 's/course-vim/', 'learn/linux-for-beginners/', 'training'])
+      expect(isShellPath(`${scope}${page}`, scope)).toBe(false);
+    expect(isShellPath('https://other.example/', scope)).toBe(false);
+    // The worker caches a navigation as the shell only through this check, and the inlined copy runs.
+    const src = swSource('v1', []);
+    expect(src).toMatch(/isShellPath\(req\.url, scope\)\) \(await caches\.open\(SHELL\)\)\.put/);
+    const inlined = new Function(`return (${src.match(/const isShellPath = ([\s\S]*?);\n\nself\.addEventListener/)![1]});`)();
+    expect(inlined(`${scope}deep/`, scope)).toBe(false);
+    expect(inlined(scope, scope)).toBe(true);
   });
 });

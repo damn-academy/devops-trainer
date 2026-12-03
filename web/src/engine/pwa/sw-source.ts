@@ -29,6 +29,18 @@ export function strategyFor(url: string, scope: string, mode: string, method: st
   return 'runtime';
 }
 
+/**
+ * Whether a navigation's response is the app shell: only the scope root and
+ * index.html. Other pages under the scope (share pages /s/, landing pages
+ * /learn/, course addresses /deep/) are navigations too, but caching one of
+ * them as the shell would open it instead of the app when offline.
+ */
+export function isShellPath(url: string, scope: string): boolean {
+  if (!url.startsWith(scope)) return false;
+  const path = url.slice(scope.length).split('?')[0].split('#')[0];
+  return path === '' || path === 'index.html';
+}
+
 export function swSource(version: string, files: string[], v86Files: string[] = []): string {
   return `// DevOps Trainer service worker — generated, version ${version}
 'use strict';
@@ -40,6 +52,7 @@ const RUNTIME = 'dt-runtime';
 const V86 = 'dt-v86';
 const scope = self.registration.scope;
 const strategyFor = ${strategyFor.toString()};
+const isShellPath = ${isShellPath.toString()};
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(SHELL).then((c) => c.addAll(['./', ...FILES].map((f) => new Request(new URL(f, scope), { cache: 'reload' })))));
@@ -67,7 +80,7 @@ async function cacheFirst(name, req) {
 async function navigate(req) {
   try {
     const res = await fetch(req);
-    if (res.ok) (await caches.open(SHELL)).put(new URL('./', scope).href, res.clone());
+    if (res.ok && res.status === 200 && !res.redirected && isShellPath(req.url, scope)) (await caches.open(SHELL)).put(new URL('./', scope).href, res.clone());
     return res;
   } catch (e) {
     const hit = await fromCache(SHELL, new URL('./', scope).href);

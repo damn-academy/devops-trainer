@@ -1131,13 +1131,54 @@ const cmdDiff: Sub = (ctx, args, _m, st) => {
   return 0;
 };
 
-const cmdTop: Sub = (ctx, args, _m, st) => {
-  const c = findContainer(st, args[0] ?? '');
+/**
+ * `docker top CONTAINER [ps OPTIONS]`: the container's processes as the host
+ * sees them, the way Docker prints them by running ps on the host: host PIDs,
+ * the PPID of PID 1 is containerd-shim, the user is the host's name for the
+ * uid. Without options the columns are ps -ef's; `-o`/`-eo LIST` (pid, ppid,
+ * user, uid, stat, comm, args, cmd, time, tty, stime) or `aux` choose others.
+ */
+const TOP_COLS: Record<string, string> = { pid: 'PID', ppid: 'PPID', user: 'USER', uid: 'UID', stat: 'STAT', comm: 'COMMAND', args: 'COMMAND', cmd: 'CMD', command: 'COMMAND', time: 'TIME', tty: 'TT', stime: 'STIME' };
+const cmdTop: Sub = (ctx, args, m, st) => {
+  if (!args[0]) return fail(ctx, '"docker top" requires at least 1 argument.', 'top', 1);
+  const c = findContainer(st, args[0]);
   if (!c || c.status !== 'running') {
-    ctx.err(`Error response from daemon: ${c ? `container ${c.id} is not running` : `No such container: ${args[0] ?? ''}`}\n`);
+    ctx.err(`Error response from daemon: ${c ? `container ${c.id} is not running` : `No such container: ${args[0]}`}\n`);
     return 1;
   }
-  ctx.out(table(['UID', 'PID', 'PPID', 'C', 'STIME', 'TTY', 'TIME', 'CMD'], c.procs.map((p) => ['root', String(p.hostPid), String(p.ppid ? c.procs.find((x) => x.nspid === p.ppid)?.hostPid ?? 0 : 0), '0', '09:00', '?', '00:00:00', p.argv.join(' ')])));
+  const opts = args.slice(1);
+  const started = new Date(c.startedAt ?? clock(m));
+  const stime = `${String(started.getHours()).padStart(2, '0')}:${String(started.getMinutes()).padStart(2, '0')}`;
+  const shim = (c as ContainerRec & { shimPid?: number }).shimPid ?? 0;
+  const procs = c.procs.map((p) => {
+    const k = m.procs.get(p.hostPid);
+    const uid = k?.uid ?? 0;
+    const user = k?.user ?? m.users.find((u) => u.uid === uid)?.name ?? String(uid);
+    const ppid = k?.ppid ?? (p.ppid ? (c.procs.find((x) => x.nspid === p.ppid)?.hostPid ?? 0) : shim);
+    const line = p.argv.join(' ');
+    return { pid: String(p.hostPid), ppid: String(ppid), uid: String(uid), user, stat: k?.state ?? p.state, comm: p.comm, args: line, cmd: line, command: line, time: '00:00:00', tty: '?', stime } as Record<string, string>;
+  });
+  if (!opts.length || (opts.length === 1 && /^-e?f$/.test(opts[0]))) {
+    ctx.out(table(['UID', 'PID', 'PPID', 'C', 'STIME', 'TTY', 'TIME', 'CMD'], procs.map((p) => [p.user, p.pid, p.ppid, '0', p.stime, p.tty, p.time, p.cmd])));
+    return 0;
+  }
+  let cols: string[];
+  if (opts.length === 1 && /^-?aux$/.test(opts[0])) cols = ['user', 'pid', 'stat', 'time', 'command'];
+  else {
+    const i = opts.findIndex((o) => o === '-o' || o === '-eo' || o === 'o');
+    const list = i >= 0 ? opts[i + 1] : /^-e?o(.+)$/.exec(opts.find((o) => /^-e?o./.test(o)) ?? '')?.[1];
+    if (!list) {
+      ctx.err(`Error response from daemon: ps: unsupported options ${opts.join(' ')} (the simulator knows -ef, aux and -o LIST)\n`);
+      return 1;
+    }
+    cols = list.split(',').map((x) => x.trim().replace(/=.*$/, '')).filter(Boolean);
+    const bad = cols.find((x) => !TOP_COLS[x]);
+    if (bad) {
+      ctx.err(`Error response from daemon: ps: error: unknown user-defined format specifier "${bad}"\n`);
+      return 1;
+    }
+  }
+  ctx.out(table(cols.map((x) => TOP_COLS[x]), procs.map((p) => cols.map((x) => p[x]))));
   return 0;
 };
 

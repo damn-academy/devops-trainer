@@ -1,0 +1,26 @@
+#!/bin/sh
+# forker-start [--init FILE]: start the container forker of `lab-break zombies`
+# in new PID and mount namespaces, in the cgroup /sys/fs/cgroup/forker
+# (pids.max 40). With --init, PID 1 is `sh FILE /usr/libexec/dt/break/forker`
+# (your init runs the application); without it, the application is PID 1.
+# To stop the container: echo 1 > /sys/fs/cgroup/forker/cgroup.kill
+set -eu
+cg=/sys/fs/cgroup/forker
+app=/usr/libexec/dt/break/forker
+if [ ! -d "$cg" ]; then
+  mkdir "$cg"
+  echo 40 > "$cg/pids.max"
+fi
+if [ -s "$cg/cgroup.procs" ]; then
+  echo "forker-start: forker is still running; stop it first: echo 1 > $cg/cgroup.kill" >&2
+  exit 1
+fi
+if [ "${1:-}" = --init ]; then
+  [ -f "${2:-}" ] || { echo "forker-start: no init script ${2:-}" >&2; exit 2; }
+  set -- sh "$2" "$app"
+else
+  set -- "$app"
+fi
+setsid sh -c 'echo $$ > "$0/cgroup.procs" && exec unshare --pid --fork --mount-proc "$@"' "$cg" "$@" </dev/null >>/var/log/forker.log 2>&1 &
+sleep 0.5
+echo "forker-start: forker runs in $cg: $*"
