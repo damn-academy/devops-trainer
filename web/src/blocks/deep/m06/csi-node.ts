@@ -42,7 +42,8 @@ run)
   [ -d "$dir" ] || { echo "lab-ctr: $dir: no such directory" >&2; exit 1; }
   p=$(pidof_ctr); if [ -n "$p" ] && kill -0 "$p" 2>/dev/null; then echo "lab-ctr: $name is already running (pid $p)" >&2; exit 1; fi
   rm -rf $root; mkdir -p /c/ctr; cp -a /lab/bundle/rootfs $root; mkdir -p $root/data
-  unshare --mount --pid --fork --propagation private sh -c "mount --bind '$dir' '$root/data' && exec chroot '$root' sleep 31536000" &
+  mkdir -p $root/proc
+  unshare --mount --pid --fork --propagation private sh -c "mount --bind '$dir' '$root/data' && mount -t proc proc '$root/proc' && exec chroot '$root' sleep 31536000" &
   u=$!
   for i in 1 2 3 4 5 6 7 8 9 10; do c=$(pgrep -P $u); [ -n "$c" ] && break; sleep 0.2; done
   [ -n "$c" ] || { echo "lab-ctr: $name did not start" >&2; exit 1; }
@@ -77,7 +78,7 @@ export const CSI_SETUP: string[] = [
  */
 export const CSI_STATE = [
   `echo "@img $(stat -c %s ${IMG} 2>/dev/null)"`,
-  `echo "@loop $(losetup -j ${IMG} 2>/dev/null | cut -d: -f1 | head -1)"`,
+  `echo "@loop $(losetup -j ${IMG} 2>/dev/null | cut -d: -f1 | head -1 | sed 's#^/dev/loop/#/dev/loop#')"`,
   `echo "@stage $(findmnt -n -o SOURCE,FSTYPE --mountpoint ${STAGE} 2>/dev/null | head -1)"`,
   `echo "@pub $(findmnt -n -o SOURCE,FSTYPE --mountpoint ${PUB} 2>/dev/null | head -1)"`,
   `echo "@file $(cat ${STAGE}/orders.txt 2>/dev/null | head -1)"`,
