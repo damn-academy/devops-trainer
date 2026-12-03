@@ -124,9 +124,9 @@ const MECH_GEN: Record<Mech, Bi> = {
 
 const LESSON: Record<Mech, Bi> = {
   sees: bi('Урок «Пространства имён: что процесс видит», сразу после этого.', 'The lesson “Namespaces: what a process sees”, right after this one.'),
-  takes: bi('Урок «Контрольные группы», третье занятие модуля.', 'The lesson on cgroups, the third session of the module.'),
-  files: bi('Урок «Своё дерево монтирования и корень из образа», второе занятие.', 'The lesson “The container’s own mount tree and its root filesystem”, the second session.'),
-  may: bi('Урок о защите контейнера, шестое занятие.', 'The lesson on container hardening, the sixth session.'),
+  takes: bi('Урок «Контрольные группы: сколько процесс потребляет».', 'The lesson “Cgroups: how much a process uses”.'),
+  files: bi('Урок «Своё дерево монтирования и корень из образа».', 'The lesson “The container’s own mount tree and its root filesystem”.'),
+  may: bi('Урок «Что ещё делает runc: полномочия, seccomp и скрытые пути».', 'The lesson “What else runc does: capabilities, seccomp and hidden paths”.'),
 };
 
 const WHERE = bi('Где разбираем', 'Where we take it apart');
