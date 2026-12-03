@@ -159,7 +159,7 @@ export function veleroManifests(): Obj[] {
             serviceAccountName: 'velero',
             restartPolicy: 'Always',
             initContainers: [plugin],
-            containers: [{ name: 'velero', image: VELERO_IMAGES.velero, imagePullPolicy: 'IfNotPresent', command: ['/velero'], args: ['server', '--uploader-type=kopia'], ports: [{ containerPort: 8085, name: 'metrics' }], env, volumeMounts: [{ mountPath: '/plugins', name: 'plugins' }, { mountPath: '/scratch', name: 'scratch' }, { mountPath: '/credentials', name: 'cloud-credentials' }] }],
+            containers: [{ name: 'velero', image: VELERO_IMAGES.velero, imagePullPolicy: 'IfNotPresent', command: ['/velero'], args: ['server', '--features=EnableCSI', '--uploader-type=kopia'], ports: [{ containerPort: 8085, name: 'metrics' }], env, volumeMounts: [{ mountPath: '/plugins', name: 'plugins' }, { mountPath: '/scratch', name: 'scratch' }, { mountPath: '/credentials', name: 'cloud-credentials' }] }],
             volumes: [{ name: 'plugins', emptyDir: {} }, { name: 'scratch', emptyDir: {} }, { name: 'cloud-credentials', secret: { secretName: 'cloud-credentials' } }],
           },
         },
@@ -175,7 +175,7 @@ export function veleroManifests(): Obj[] {
           metadata: { labels: { component: 'velero', name: 'node-agent', role: 'node-agent' } },
           spec: {
             serviceAccountName: 'velero',
-            containers: [{ name: 'node-agent', image: VELERO_IMAGES.velero, imagePullPolicy: 'IfNotPresent', command: ['/velero'], args: ['node-agent', 'server'], ports: [{ containerPort: 8085, name: 'metrics' }], env: env.slice(0, 2), volumeMounts: [{ mountPath: '/host_pods', mountPropagation: 'HostToContainer', name: 'host-pods' }, { mountPath: '/scratch', name: 'scratch' }] }],
+            containers: [{ name: 'node-agent', image: VELERO_IMAGES.velero, imagePullPolicy: 'IfNotPresent', command: ['/velero'], args: ['node-agent', 'server', '--features=EnableCSI'], ports: [{ containerPort: 8085, name: 'metrics' }], env: env.slice(0, 2), volumeMounts: [{ mountPath: '/host_pods', mountPropagation: 'HostToContainer', name: 'host-pods' }, { mountPath: '/scratch', name: 'scratch' }] }],
             volumes: [{ name: 'host-pods', hostPath: { path: '/var/lib/kubelet/pods' } }, { name: 'scratch', emptyDir: {} }],
           },
         },
@@ -307,6 +307,23 @@ function fsVolumes(b: Obj, pod: Obj): string[] {
   return vols.map((v) => v.name).filter((n) => optIn.includes(n));
 }
 
+/**
+ * The server's feature flags (`velero server --features=EnableCSI`, set by
+ * `velero install --features=EnableCSI`), read from the running server pod,
+ * or from its Deployment while no pod runs.
+ */
+export function veleroFeatures(c: Cluster): string[] {
+  const pod = c.list('Pod', NS).find((p) => p.metadata.labels?.deploy === 'velero' && !p.metadata.deletionTimestamp);
+  const spec = pod?.spec ?? c.get('Deployment', NS, 'velero')?.spec?.template?.spec;
+  const args: string[] = (spec?.containers ?? []).find((x: Obj) => x.name === 'velero')?.args ?? [];
+  const flags: string[] = [];
+  args.forEach((a, i) => {
+    if (a.startsWith('--features=')) flags.push(...a.slice('--features='.length).split(','));
+    else if (a === '--features' && args[i + 1]) flags.push(...args[i + 1].split(','));
+  });
+  return flags.map((f) => f.trim()).filter(Boolean);
+}
+
 function veleroClassFor(c: Cluster, driver: string): Obj | undefined {
   if (!c.kinds.byKind('VolumeSnapshotClass')) return undefined;
   return c.list('VolumeSnapshotClass').find((x) => x.driver === driver && x.metadata.labels?.[CSI_CLASS_LABEL] === 'true');
@@ -362,6 +379,11 @@ function startBackup(c: Cluster, b: Obj): void {
     }
   }
   // The other claims: CSI snapshots (kept, or moved with the data mover), or nothing.
+  // Without EnableCSI the server skips the CSI plugin's actions
+  // (pkg/util/csi/util.go ShouldSkipAction, pkg/backup/item_backupper.go:426):
+  // the claim and its PV are saved as objects only, without errors.
+  const features = veleroFeatures(c);
+  const csiEnabled = features.includes('EnableCSI');
   for (const pvc of resources.filter((o) => o.kind === 'PersistentVolumeClaim')) {
     const key = `${pvc.metadata.namespace}/${pvc.metadata.name}`;
     if (handled.has(key) || pvc.status?.phase !== 'Bound') continue;
@@ -369,6 +391,13 @@ function startBackup(c: Cluster, b: Obj): void {
     if (!pv) continue;
     if (labeled.spec.snapshotVolumes === false || !pv.spec?.csi) {
       log.push(`level=info msg="Skipping snapshot of persistent volume because volume is being backed up with file system backup or snapshotVolumes is false" backup=${NS}/${b.metadata.name} persistentVolume=${pv.metadata.name}`);
+      volumes.push({ namespace: pvc.metadata.namespace, pvc: pvc.metadata.name, pv: pv.metadata.name, method: 'none' });
+      continue;
+    }
+    if (!csiEnabled) {
+      log.push(`level=info msg="Skip action velero.io/csi-pvc-backupper for resource persistentvolumeclaims:${pvc.metadata.namespace}/${pvc.metadata.name}, because the CSI feature is not enabled. Feature setting is ${features.join(',')}." backup=${NS}/${b.metadata.name} logSource="pkg/backup/item_backupper.go:427"`);
+      // takePVSnapshot: no VolumeSnapshotLocation, so no Velero-native snapshot either.
+      log.push(`level=info msg="Persistent volume is not a supported volume type for Velero-native volumeSnapshotter snapshot, skipping." backup=${NS}/${b.metadata.name} persistentVolume=${pv.metadata.name} logSource="pkg/backup/item_backupper.go:732"`);
       volumes.push({ namespace: pvc.metadata.namespace, pvc: pvc.metadata.name, pv: pv.metadata.name, method: 'none' });
       continue;
     }

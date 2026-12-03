@@ -173,6 +173,38 @@ describe('velero backup without volume data', () => {
     expect(await run('velero backup describe try')).toMatch(/Phase:\s+PartiallyFailed \(run `velero backup logs try` for more information\)[\s\S]*ensure that the desired VolumeSnapshot class has the velero\.io\/csi-volumesnapshot-class label/);
   });
 
+  it('a server without --features=EnableCSI skips the CSI action: no snapshot, the claim is saved as an object only', async () => {
+    const { run, c } = await lab();
+    expect(await run(`kubectl -n velero get deploy velero -o jsonpath='{.spec.template.spec.containers[0].args}'`)).toBe('["server","--features=EnableCSI","--uploader-type=kopia"]');
+    const d = c.get('Deployment', 'velero', 'velero')!;
+    const tpl = d.spec.template;
+    c.put({ ...d, spec: { ...d.spec, template: { ...tpl, spec: { ...tpl.spec, containers: [{ ...tpl.spec.containers[0], args: ['server', '--uploader-type=kopia'] }] } } } });
+    await run('cluster ff 60s');
+    await run('kubectl label volumesnapshotclass csi-hostpath-snapclass velero.io/csi-volumesnapshot-class=true');
+    await run(`kubectl -n shop exec db-0 -- sh -c "echo lost > /data/orders"`);
+    expect(await run('velero backup create noflag --include-namespaces shop --wait')).toContain('Backup completed with status: Completed.');
+    expect(c.list('VolumeSnapshot')).toHaveLength(0);
+    expect(c.list('VolumeSnapshotContent')).toHaveLength(0);
+    expect(c.get('Backup', 'velero', 'noflag')!.status.csiVolumeSnapshotsAttempted).toBeUndefined();
+    expect(await run('velero backup describe noflag')).toMatch(/Backup Volumes:\n  Velero-Native Snapshots: <none included>\n\n  CSI Snapshots: <none included>\n\n  Pod Volume Backups: <none included>\n/);
+    expect(await run('velero backup logs noflag')).toContain('msg="Skip action velero.io/csi-pvc-backupper for resource persistentvolumeclaims:shop/data-db-0, because the CSI feature is not enabled. Feature setting is ."');
+    await run('kubectl delete namespace shop --wait');
+    await run('cluster ff 60s');
+    await run('velero restore create --from-backup noflag --wait');
+    await run('cluster ff 60s');
+    expect(await run('kubectl -n shop get pvc')).toMatch(/data-db-0\s+Bound/);
+    expect(await run('kubectl -n shop exec db-0 -- cat /data/orders 2>&1')).not.toContain('lost');
+  });
+
+  it('with --features=EnableCSI and a labelled class the snapshot is kept in the cluster', async () => {
+    const { run, c } = await lab();
+    await run('kubectl label volumesnapshotclass csi-hostpath-snapclass velero.io/csi-volumesnapshot-class=true');
+    expect(await run('velero backup create snap --include-namespaces shop --wait')).toContain('Backup completed with status: Completed.');
+    expect(c.get('Backup', 'velero', 'snap')!.status.csiVolumeSnapshotsAttempted).toBe(1);
+    expect(c.list('VolumeSnapshotContent').some((x) => x.spec.deletionPolicy === 'Retain')).toBe(true);
+    expect(await run('velero backup describe snap')).toMatch(/CSI Snapshots:\n    shop\/data-db-0:\n/);
+  });
+
   it('--snapshot-move-data with a labelled class: DataUpload, and the data comes back', async () => {
     const { run, c } = await lab();
     await run('kubectl label volumesnapshotclass csi-hostpath-snapclass velero.io/csi-volumesnapshot-class=true');
