@@ -526,10 +526,11 @@ export const togetherQuiz: QuizItem[] = [
     concepts: ['orient.collaboration'],
     prompt: bi('Анна и Борис по-разному изменили одну и ту же строчку. Что сделает программа совместной работы?', 'Anna and Boris changed the same line in different ways. What does the collaboration program do?'),
     options: [
-      { id: 'ask', text: bi('Покажет обе версии строчки и попросит человека решить', 'It shows both versions and asks a person to decide'), correct: true },
+      { id: 'ask', text: bi('Покажет обе версии строчки и попросит решить того, кто соединяет правки', 'It shows both versions and asks the person who is joining the edits to decide'), correct: true },
       { id: 'last', text: bi('Оставит ту правку, которая пришла позже, а более раннюю молча выбросит', 'It keeps the one that came later and silently throws away the earlier one'), why: bi('Тогда чья-то правка пропала бы молча, а такие программы как раз от этого и защищают.', 'Then someone’s edit would vanish silently, exactly what such programs protect against.') },
       { id: 'both', text: bi('Оставит обе строчки, одну под другой, и пометит каждую именем автора', 'It keeps both lines one under the other and marks each with its author’s name'), why: bi('Тогда в меню появились бы две цены одного чая. Программа не знает, какая из них правильная, поэтому решает человек.', 'The menu would then have two prices for one tea. The machine does not know which is right; a person decides.') },
     ],
+    explain: bi('Спор достаётся тому, чья правка пришла второй: программа останавливается, когда он соединяет свою правку с общей копией, и показывает ему обе версии строчки. Если он не знает, какая цена верная, он спрашивает того, кто отвечает за меню, например владельца магазина, и записывает решение.', 'The conflict goes to whoever brings their edit second: the program stops when that person joins their edit with the shared copy and shows them both versions of the line. If they do not know which price is right, they ask whoever is responsible for the menu, for example the shop owner, and write down the decision.'),
     refs: { explainer: 'orient.together' },
   },
   {

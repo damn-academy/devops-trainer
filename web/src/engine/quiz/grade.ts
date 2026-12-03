@@ -3,7 +3,8 @@
 // the reference is what the simulator really does, so it never drifts.
 
 import { evaluateCheck } from '../../core/check';
-import type { Bi, BugfindItem, FillCommandItem, LabelItem, MatchItem, McqItem, MultiItem, OrderItem, PredictOutputItem, QuizGrade, QuizItem } from '../../core/types';
+import { bi } from '../../core/i18n';
+import type { Bi, QText, BugfindItem, FillCommandItem, LabelItem, MatchItem, McqItem, MultiItem, OrderItem, PredictOutputItem, QuizGrade, QuizItem } from '../../core/types';
 import { createSimMachine, stripAnsi } from '../terminal/shell';
 
 const ok = (feedback: Bi[]): QuizGrade => ({ correct: true, score: 1, feedback });
@@ -16,6 +17,15 @@ export function gradeMcq(item: McqItem, choice: string): QuizGrade {
   const o = item.options.find((x) => x.id === choice);
   const correct = !!o?.correct;
   return { correct, score: correct ? 1 : 0, feedback: withExplain(item, o?.why ? [o.why] : []) };
+}
+
+const plain = (q: QText, l: 'ru' | 'en'): string => (typeof q === 'string' ? q : q[l]);
+
+function missedNote(texts: QText[]): Bi {
+  const list = (l: 'ru' | 'en') => texts.map((q) => (l === 'ru' ? `«${plain(q, l)}»` : `“${plain(q, l)}”`)).join(', ');
+  return texts.length === 1
+    ? bi(`Среди верных вариантов есть ещё один, который вы не отметили: ${list('ru')}.`, `There is one more correct option that you did not mark: ${list('en')}.`)
+    : bi(`Среди верных вариантов есть ещё несколько, которые вы не отметили: ${list('ru')}.`, `There are more correct options that you did not mark: ${list('en')}.`);
 }
 
 export function gradeMulti(item: MultiItem, choice: string[]): QuizGrade {
@@ -31,6 +41,10 @@ export function gradeMulti(item: MultiItem, choice: string[]): QuizGrade {
   const wrongPicks = [...chosen].filter((c) => !right.has(c)).length;
   const correct = hits === right.size && wrongPicks === 0;
   const score = Math.max(0, (hits - wrongPicks) / right.size);
+  // A partly right answer must say what was missed: otherwise the explanation of
+  // the missed option reads as if the option the learner picked were wrong.
+  const missed = item.options.filter((o) => o.correct && !chosen.has(o.id));
+  if (!correct && missed.length > 0 && hits > 0) fb.unshift(missedNote(missed.map((o) => o.text)));
   return { correct, score, feedback: withExplain(item, fb) };
 }
 
