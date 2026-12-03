@@ -17,6 +17,8 @@ import type { LabMachine, LabProbe, LabProfile } from '../../linux/reallab/spec'
 import { deepLab, out, type DeepGoal, type DeepLabProps } from '../lab';
 
 export const KUBE_PROFILE = 'lab-kube' as LabProfile;
+/** The same node whose boot snapshot already runs etcd and kube-apiserver: they take minutes to start on the emulated CPU. */
+export const KUBE_API_PROFILE = 'lab-kube-api' as LabProfile;
 export const NODE = 'node';
 export const NODE_NAME = 'node-1';
 export const MANIFESTS = '/etc/kubernetes/manifests';
@@ -26,8 +28,9 @@ export const KUBE_SETUP: string[] = ['/usr/libexec/dt/lab-kube-setup >/dev/null 
 /** The control plane on the node: `lab-api up` (idempotent), as lessons 2–5 start. */
 export const API_SETUP: string[] = [...KUBE_SETUP, 'lab-api up >/dev/null 2>&1; true'];
 
-export function nodeMachine(role: Bi, setup: string[] = KUBE_SETUP, memoryMB = 768): LabMachine {
-  return { name: NODE, role, profile: KUBE_PROFILE, memoryMB, setup };
+/** The node of a lab; `api`: the lab uses the API server, so the machine boots with it already running. */
+export function nodeMachine(role: Bi, setup: string[] = KUBE_SETUP, api = setup.some((c) => c.startsWith('lab-api up')), memoryMB = 768): LabMachine {
+  return { name: NODE, role, profile: api ? KUBE_API_PROFILE : KUBE_PROFILE, memoryMB, setup };
 }
 
 export { deepLab, type DeepGoal, type DeepLabProps };

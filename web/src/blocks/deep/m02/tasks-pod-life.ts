@@ -5,7 +5,7 @@
 import { bi } from '../../../core/i18n';
 import type { Facts } from '../../../core/types';
 import { anyOut, out } from '../lab';
-import { allEventsProbe, eventsOf, kubeLab, MANIFESTS, nodeMachine, phase, podNamed, podsProbe, ready, restarts, type DeepGoal } from './node';
+import { allEventsProbe, eventsOf, KUBE_SETUP, kubeLab, MANIFESTS, nodeMachine, phase, podNamed, podsProbe, ready, restarts, type DeepGoal } from './node';
 
 const nodeProbe = { id: 'node', on: 'node', cmd: 'kubectl get node node-1 -o jsonpath=\'{range .status.conditions[?(@.type=="Ready")]}{.status}{end}\' 2>/dev/null' };
 
@@ -172,7 +172,7 @@ export const LIFE_TASKS: DeepGoal[] = [
 
 export const LIFE_LAB = kubeLab({
   id: 'pod-life',
-  machines: [nodeMachine(bi('узел node-1, к которому вы подключите управляющий слой', 'node node-1, to which you connect the control plane'))],
+  machines: [nodeMachine(bi('узел node-1, к которому вы подключите управляющий слой', 'node node-1, to which you connect the control plane'), KUBE_SETUP, true)],
   probes: [nodeProbe, podsProbe, allEventsProbe],
   tasks: LIFE_TASKS,
 });

@@ -80,6 +80,8 @@ describe.skipIf(!enabled)('the Kubernetes node of module 2 on the real emulator'
         await new Promise((res) => setTimeout(res, stepMs));
       }
       console.log(`TIMING ${what} NEVER (after ${maxMs} ms)`);
+      const d = await l.exec('node-1', 'crictl pods; crictl ps -a; for c in $(crictl ps -a -q | head -3); do crictl inspect $c | grep -iE "reason|message|exitCode" | head -6; crictl logs $c 2>&1 | tail -n 5; done; tail -n 25 /var/log/kubelet.log | cut -c1-400; tail -n 15 /var/log/containerd.log | cut -c1-400; dmesg | tail -n 15');
+      console.log(d.out);
       return -1;
     };
 
@@ -92,7 +94,7 @@ describe.skipIf(!enabled)('the Kubernetes node of module 2 on the real emulator'
     await timed('crictl pods', 'crictl pods');
 
     await timed('write static pod', put('/etc/kubernetes/manifests/web.yaml', POD.replace('name: probe', 'name: web').replace('  nodeName: node-1\n', '')));
-    await until('static pod running', 'crictl ps --name app --state running -q', /\w/, 600_000);
+    await until('static pod running', 'crictl ps --name app --state running -q', /\w/, 300_000);
     await timed('crictl logs', 'crictl logs $(crictl ps --name app -q | head -1) | tail -n 2');
     await timed('remove static pod', 'rm /etc/kubernetes/manifests/web.yaml');
     await until('static pod gone', 'crictl pods --state ready -q | wc -l', /^0\s*$/, 300_000);
@@ -112,7 +114,7 @@ describe.skipIf(!enabled)('the Kubernetes node of module 2 on the real emulator'
     for (let i = 1; i <= 3; i++) await timed(`kubectl get pods (${i})`, 'kubectl get pods');
     await timed('kubectl get nodes', 'kubectl get nodes');
     await timed('kubectl apply', `${put('/root/probe.yaml', POD)} && kubectl apply -f /root/probe.yaml`);
-    await until('pod Running', 'kubectl get pod probe', /Running/, 600_000);
+    await until('pod Running', 'kubectl get pod probe', /Running/, 300_000);
     await timed('kubectl describe pod', 'kubectl describe pod probe');
     await timed('kubectl logs', 'kubectl logs probe');
     await timed('kubectl exec', 'kubectl exec probe -- true');

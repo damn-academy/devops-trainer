@@ -42,7 +42,7 @@ export interface LabSpecMachine {
    * staticPodPath, crictl, CNI bridge, local images, and `lab-api up` for etcd
    * and kube-apiserver on the same machine; the v86 lab-kube image).
    */
-  needs?: { kernel?: boolean; disks?: { sizeMB: number }[]; nested?: boolean; containers?: boolean; kubelet?: boolean };
+  needs?: { kernel?: boolean; disks?: { sizeMB: number }[]; nested?: boolean; containers?: boolean; kubelet?: boolean; controlPlane?: boolean };
   cpus?: number;
   memoryMB?: number;
   nics?: LabNic[];

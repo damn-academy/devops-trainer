@@ -243,6 +243,7 @@ const KUBE_DIR = join(here, 'lab-kube');
 function kubeOverlay(put) {
   const src = (name) => readFileSync(join(KUBE_DIR, name));
   put('etc/init.d/lab-kube', src('lab-kube.initd'), 0o755);
+  put('etc/init.d/lab-kube-api', src('lab-kube-api.initd'), 0o755);
   put('usr/libexec/dt/lab-kube-setup', src('setup.sh'), 0o755);
   for (const f of ['containerd.toml', '10-lab.conflist', '99-loopback.conf', 'crictl.yaml', 'kubelet.yaml']) put(`usr/libexec/dt/lab-kube/${f}`, src(f));
   for (const f of ['images', 'kubelet-start']) put(`usr/libexec/dt/lab-kube/${f}`, src(f), 0o755);
@@ -287,6 +288,8 @@ const PROFILES = {
   // profile only (PSI is built in but off by default in linux-virt: CONFIG_PSI_DEFAULT_DISABLED).
   'lab-deep': { world: DEEP_WORLD, hostname: 'lab', motd: '', sshd: false, repo: false, overlay: deepOverlay, services: { default: ['lab-deep'] }, cmdline: 'psi=1' },
   'lab-kube': { world: KUBE_WORLD, hostname: 'node-1', motd: '', sshd: false, repo: false, overlay: kubeOverlay, services: { default: ['lab-kube'] } },
+  // The same node with etcd and kube-apiserver started at boot: its boot snapshot holds a ready API server.
+  'lab-kube-api': { world: KUBE_WORLD, hostname: 'node-1', motd: '', sshd: false, repo: false, overlay: kubeOverlay, services: { default: ['lab-kube', 'lab-kube-api'] } },
 };
 
 // ── downloads ─────────────────────────────────────────────────────────────

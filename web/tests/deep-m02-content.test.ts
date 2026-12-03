@@ -103,7 +103,8 @@ describe('deep, module 2: the theory lessons', () => {
             for (const f of g!.check.fail ?? []) expect(f.say.ru, `${l.id}/${id}`).toMatch(/[.!?»`)]$/);
           }
           for (const p of lab.probes ?? []) expect(lab.machines.some((m) => m.name === p.on), `${l.id}: probe ${p.id} on ${p.on}`).toBe(true);
-          for (const m of lab.machines) expect(m.profile, `${l.id}: ${m.name}`).toBe('lab-kube');
+          // The node without the API server only where the lesson is about the kubelet alone; every lab with the API boots it ready.
+          for (const m of lab.machines) expect(m.profile, `${l.id}: ${m.name}`).toBe(['static-pod', 'm02.lab-static'].includes(lab.id) ? 'lab-kube' : 'lab-kube-api');
         }
       }
       if (l.id !== 'deep.m02.practice') expect(labs.size, l.id).toBeLessThanOrEqual(1);
