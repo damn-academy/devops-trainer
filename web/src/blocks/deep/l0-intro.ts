@@ -7,7 +7,7 @@ import { bi } from '../../core/i18n';
 import type { Lesson, QuizItem } from '../../core/types';
 import { INTRO_LAB } from '../training/tasks-intro';
 import { S, src } from './sources';
-import { figure, mcq, options, practice, quiz, step, text } from './shared';
+import { figure, mcq, options, practice, quiz, step, text, diagram } from './shared';
 
 export const INTRO_QUIZ: QuizItem[] = [
   mcq(
@@ -84,6 +84,7 @@ export const intro: Lesson = {
       'Контейнер собирают из четырёх механизмов ядра, и каждый отвечает на свой вопрос о процессе.\n\n[[deep.namespace|Пространства имён]] (namespaces) решают, что процесс видит: какие процессы, какие сетевые интерфейсы, какие точки монтирования, какое имя машины. [[deep.cgroup|Контрольные группы]] (cgroups) решают, сколько ресурсов процесс может взять: сколько процессорного времени, сколько памяти, сколько процессов он может породить. Корневая файловая система контейнера (rootfs) решает, какие файлы процесс видит как свои: её собирают из слоёв образа и подменяют ею корень `/`. Наконец, [[deep.capability|полномочия]] (capabilities) вместе с фильтром системных вызовов seccomp и модулями безопасности AppArmor и SELinux решают, что процессу разрешено делать, даже если внутри контейнера он работает от имени root.\n\nНи один из этих механизмов не создаёт новой машины. Ядро одно на всех, и оно ведёт для разных групп процессов разные таблицы: свою таблицу процессов, свою таблицу сетевых интерфейсов, свой учёт памяти. Поэтому контейнер запускается за доли секунды и не тратит памяти на вторую операционную систему, и поэтому же он изолирован слабее виртуальной машины. К этому различию мы вернёмся в уроке о том, чего пространства имён не изолируют.',
       'A container is built from four kernel mechanisms, and each answers its own question about the process.\n\n[[deep.namespace|Namespaces]] decide what the process sees: which processes, which network interfaces, which mount points, which machine name. [[deep.cgroup|Control groups]] (cgroups) decide how many resources the process may take: how much CPU time, how much memory, how many processes it may spawn. The container’s root filesystem (rootfs) decides which files the process sees as its own: it is assembled from the image layers and put in place of the root `/`. Finally, [[deep.capability|capabilities]], together with the seccomp system call filter and the AppArmor and SELinux security modules, decide what the process is allowed to do, even if it runs as root inside the container.\n\nNone of these mechanisms creates a new machine. There is one kernel for everyone, and it keeps different tables for different groups of processes: its own process table, its own table of network interfaces, its own memory accounting. That is why a container starts in a fraction of a second and spends no memory on a second operating system, and that is also why it is isolated more weakly than a virtual machine. We will come back to this difference in the lesson about what namespaces do not isolate.',
     ),
+    ...diagram('deep.d.process-ns'),
     figure(
       'fig-parts',
       `

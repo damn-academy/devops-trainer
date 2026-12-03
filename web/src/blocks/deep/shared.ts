@@ -4,9 +4,10 @@ import { shuffle } from '../../engine/quiz/shuffle';
 import { bi, type Bi } from '../../core/i18n';
 import type { ExplainerSection, Level, QuizItem, QuizOption, Section, TextSection } from '../../core/types';
 import type { DeepLabProps } from '../training/lab';
+import { diagrams } from './diagrams';
 import { explainers } from './explainers';
 
-const KNOWN = new Set(explainers.map((e) => e.id));
+const KNOWN = new Set([...explainers, ...diagrams].map((e) => e.id));
 
 /**
  * The look step of a lesson: the lead's text before the diagram and the
@@ -20,6 +21,11 @@ export function look(id: string, intro: Bi | null, howto: Bi | null, params?: Ex
     ...(intro ? [{ id: `${key}-intro`, kind: 'text' as const, step: 'look' as const, body: intro }] : []),
     { id: key, kind: 'explainer', step: 'look', explainer: id, ...(howto ? { howto } : {}), ...(params ? { params } : {}) },
   ];
+}
+
+/** A structural diagram of the module (deep.d.*) as its own portion, for discussing in class; hidden until registered. */
+export function diagram(id: string): Section[] {
+  return KNOWN.has(id) ? [{ id: `d-${id.slice(7)}`, kind: 'explainer', step: 'look', explainer: id }] : [];
 }
 
 /** An exact text diagram (a fenced block, the same in both languages): an illustration slot beside the step-by-step text. */

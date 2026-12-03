@@ -7,7 +7,7 @@ import { bi } from '../../core/i18n';
 import type { Lesson } from '../../core/types';
 import { BYHAND_LAB } from '../training/tasks-by-hand';
 import { S, src } from './sources';
-import { figure, practice, step, text } from './shared';
+import { figure, practice, step, text, diagram } from './shared';
 
 export const BYHAND_INTRO = bi(
   'Мост `br-lab` с адресом `10.200.0.1/24` и правило NAT из урока о сети должны быть на месте; если машина перезапускалась, команда `lab-net` восстановит их. Слои образа лежат в `/lab/img`.',
@@ -39,6 +39,7 @@ export const byHand: Lesson = {
       'Порядок сборки такой. Сначала готовится всё, что находится снаружи контейнера: корень на overlayfs, контрольная группа с лимитами и мост. Затем запускается первый процесс в новых пространствах имён, и хост, пока этот процесс ждёт, переносит его в контрольную группу и проводит в его сетевое пространство имён кабель. Наконец, процесс внутри меняет корень, монтирует `/proc`, задаёт имя машины, настраивает адрес и запускает оболочку. Runc делает те же шаги в той же последовательности, и чтобы процесс не начал работу раньше, чем хост закончит подготовку, он держит его на паузе до команды `runc start`.',
       'The order of the build is this. First everything outside the container is prepared: the root on overlayfs, the cgroup with limits, and the bridge. Then the first process is started in new namespaces, and while this process waits, the host moves it into the cgroup and runs a cable into its network namespace. Finally the process inside switches the root, mounts `/proc`, sets the machine name, configures the address and starts the shell. Runc takes the same steps in the same order, and so that the process does not start working before the host has finished preparing, runc keeps it paused until the command `runc start`.',
     ),
+    ...diagram('deep.d.by-hand'),
     figure(
       'fig-order',
       `

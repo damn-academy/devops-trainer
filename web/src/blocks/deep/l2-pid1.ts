@@ -7,7 +7,7 @@ import { bi } from '../../core/i18n';
 import type { Lesson, QuizItem } from '../../core/types';
 import { PID1_LAB } from '../training/tasks-pid1';
 import { S, src } from './sources';
-import { figure, look, mcq, options, practice, quiz, step, text } from './shared';
+import { figure, look, mcq, options, practice, quiz, step, text, diagram } from './shared';
 
 export const PID1_QUIZ: QuizItem[] = [
   mcq(
@@ -75,6 +75,7 @@ export const pid1: Lesson = {
       'Когда вы останавливаете контейнер, контейнерная среда посылает его первому процессу сигнал TERM. Это вежливая просьба завершиться: программа, которая умеет его обрабатывать, закрывает соединения, сохраняет данные и выходит. Если за отведённое время процесс не завершился, среда посылает сигнал KILL, который нельзя ни перехватить, ни проигнорировать, и ядро завершает процесс принудительно. Docker ждёт десять секунд, а Kubernetes по умолчанию тридцать: это настройка пода `terminationGracePeriodSeconds`.\n\nОбычный процесс, получив TERM и не имея своего обработчика, завершается: так поступает обработчик, который ядро назначает этому сигналу по умолчанию. Но у процесса номер 1 в пространстве имён PID обработчиков по умолчанию нет. Ядро защищает init, без которого система не работает, и доставляет ему из его пространства имён только те сигналы, для которых он сам назначил обработчик. Сигналы из родительского пространства имён ядро доставляет так же, кроме KILL и STOP, которые доходят всегда. Поэтому программа `sleep`, или скрипт на bash, или приложение, которое не думало о сигналах, ставшие процессом номер 1, не замечают TERM. Контейнерная среда ждёт свои десять или тридцать секунд и посылает KILL.',
       'When you stop a container, the container runtime sends its first process the TERM signal. It is a polite request to exit: a program that knows how to handle it closes its connections, saves its data and leaves. If the process has not exited within the allotted time, the runtime sends the KILL signal, which can be neither caught nor ignored, and the kernel ends the process by force. Docker waits ten seconds, and Kubernetes thirty by default: that is the pod setting `terminationGracePeriodSeconds`.\n\nAn ordinary process that receives TERM and has no handler of its own exits: that is what the handler the kernel assigns to this signal by default does. But process number 1 in a PID namespace has no default handlers. The kernel protects init, without which the system does not work, and from init’s own namespace delivers to it only the signals for which it has set a handler itself. Signals from the parent namespace are delivered the same way, except KILL and STOP, which always get through. That is why `sleep`, a bash script, or an application that never thought about signals, once it has become process number 1, does not notice TERM. The container runtime waits its ten or thirty seconds and sends KILL.',
     ),
+    ...diagram('deep.d.pid1'),
     figure(
       'fig-signal-delivery',
       `

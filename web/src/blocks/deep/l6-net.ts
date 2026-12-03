@@ -8,7 +8,7 @@ import { bi } from '../../core/i18n';
 import type { Lesson, QuizItem } from '../../core/types';
 import { NET_LAB } from '../training/tasks-net';
 import { S, src } from './sources';
-import { figure, look, mcq, options, practice, quiz, step, text } from './shared';
+import { figure, look, mcq, options, practice, quiz, step, text, diagram } from './shared';
 
 export const NET_QUIZ: QuizItem[] = [
   {
@@ -97,6 +97,7 @@ export const net: Lesson = {
       'Если контейнеров несколько, каждый получает свой кабель, и вторые концы всех кабелей нужно куда-то подключить. Для этого на хосте создают [[deep.bridge|мост]] (bridge), то есть программный коммутатор. Мост пересылает кадры между подключёнными к нему интерфейсами по их MAC-адресам, как обычный коммутатор в серверной. Если мосту дать IP-адрес, например `10.200.0.1/24`, хост сам становится участником этой сети, и контейнеры могут указать этот адрес как шлюз по умолчанию: всё, что предназначено не соседям по мосту, они отправят хосту.',
       'If there are several containers, each gets its own cable, and the second ends of all the cables have to be plugged in somewhere. For that a [[deep.bridge|bridge]] is created on the host, that is, a software switch. The bridge forwards frames between the interfaces attached to it by their MAC addresses, like an ordinary switch in a server room. If you give the bridge an IP address, for example `10.200.0.1/24`, the host itself becomes a member of this network, and the containers can name that address as their default gateway: everything not meant for their neighbours on the bridge they will send to the host.',
     ),
+    ...diagram('deep.d.netns'),
     figure(
       'fig-bridge',
       `
@@ -123,6 +124,7 @@ export const net: Lesson = {
       'Netfilter — часть ядра, через которую проходит каждый пакет. На пути пакета есть пять точек проверки (хуков): `PREROUTING` сразу после приёма, `INPUT` перед доставкой программе на этой машине, `FORWARD` для пакетов, которые машина пересылает дальше, `OUTPUT` для пакетов, созданных на этой машине, и `POSTROUTING` перед отправкой. В каждой точке выполняются правила из таблиц: `filter` решает, пропустить ли пакет, `nat` меняет адреса, `mangle` и `raw` нужны реже.\n\nПравила пишут командами `iptables` или `nft`. Пакет из контейнера в интернет проходит `PREROUTING`, затем решение о маршруте, затем `FORWARD` и `POSTROUTING`. Kube-proxy добавляет в таблицу `nat` свои цепочки `KUBE-SERVICES`, которые подменяют адрес сервиса на адрес одного из подов.',
       'Netfilter is the part of the kernel every packet passes through. There are five checkpoints (hooks) on a packet’s way: `PREROUTING` right after it is received, `INPUT` before it is delivered to a program on this machine, `FORWARD` for packets the machine passes on, `OUTPUT` for packets created on this machine, and `POSTROUTING` before it is sent. At each point the rules of the tables run: `filter` decides whether to let the packet through, `nat` changes addresses, and `mangle` and `raw` are needed less often.\n\nThe rules are written with the commands `iptables` or `nft`. A packet from a container to the internet passes `PREROUTING`, then the routing decision, then `FORWARD` and `POSTROUTING`. Kube-proxy adds its own chains `KUBE-SERVICES` to the `nat` table, which replace a service’s address with the address of one of its pods.',
     ),
+    ...diagram('deep.d.netfilter'),
     text(
       'route',
       'Дальше пакет попадает в сетевой стек хоста, и хост решает, что с ним делать. Чтобы хост пересылал пакеты из одного интерфейса в другой, а не только принимал адресованные ему самому, нужно включить пересылку: `sysctl -w net.ipv4.ip_forward=1`. Пересылаемые пакеты проходят цепочку FORWARD межсетевого экрана iptables, и если в ней стоит запрещающее правило, пакет дальше не пойдёт. Docker, например, при установке ставит политику этой цепочки в DROP и сам добавляет разрешения для своих мостов.\n\nОстаётся адрес. Сеть `10.200.0.0/24` частная, и маршрутизаторы интернета не знают, куда возвращать ответы на такой адрес. Поэтому перед выходом из хоста адрес отправителя подменяют адресом самого хоста. Эта подмена называется [[deep.nat|NAT]] (трансляция адресов), и правило выглядит так:\n\n```\niptables -t nat -A POSTROUTING -s 10.200.0.0/24 -j MASQUERADE\n```\n\nДействие MASQUERADE подставляет адрес того интерфейса, через который пакет уходит. Ядро запоминает каждую такую подмену в таблице отслеживания соединений [[deep.conntrack|conntrack]], и когда приходит ответ, оно по этой таблице восстанавливает настоящий адрес получателя, `10.200.0.2`, и отправляет ответ по мосту в нужный кабель. Если правила NAT нет, запрос уходит наружу с частным адресом отправителя, а ответ не возвращается.',

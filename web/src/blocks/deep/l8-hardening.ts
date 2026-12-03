@@ -8,7 +8,7 @@ import { bi } from '../../core/i18n';
 import type { Lesson, QuizItem } from '../../core/types';
 import { HARDENING_LAB } from '../training/tasks-hardening';
 import { S, src } from './sources';
-import { figure, mcq, options, practice, quiz, step, text } from './shared';
+import { figure, mcq, options, practice, quiz, step, text, diagram } from './shared';
 
 export const HARDENING_QUIZ: QuizItem[] = [
   mcq(
@@ -115,6 +115,7 @@ export const hardening: Lesson = {
       '| Механизм | Что делает | У контейнера, собранного руками |\n|---|---|---|\n| полномочия | урезают права root до списка | все полномочия root |\n| seccomp | запрещает отдельные системные вызовы | фильтра нет |\n| AppArmor, SELinux | проверяют обращения по правилам | профиля нет |\n| пространство имён USER | делает root внутри непривилегированным снаружи | root равен root хоста |\n| скрытые пути | прячут `/proc/kcore`, `/proc/keys` и другие | пути видны |\n| `no_new_privs` | запрещает повышать права через setuid | повышать можно |',
       '| Mechanism | What it does | In the container built by hand |\n|---|---|---|\n| capabilities | cut root’s rights down to a list | all of root’s capabilities |\n| seccomp | forbids individual system calls | no filter |\n| AppArmor, SELinux | check accesses against rules | no profile |\n| USER namespace | makes root inside unprivileged outside | root equals the host’s root |\n| hidden paths | hide `/proc/kcore`, `/proc/keys` and others | the paths are visible |\n| `no_new_privs` | forbids raising rights through setuid | rights can be raised |',
     ),
+    ...diagram('deep.d.security'),
     step('try-compare', HARDENING_LAB, ['compare']),
     {
       id: 'summary',

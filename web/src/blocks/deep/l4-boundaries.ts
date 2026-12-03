@@ -8,7 +8,7 @@ import { bi } from '../../core/i18n';
 import type { Lesson, QuizItem } from '../../core/types';
 import { BOUNDARIES_LAB } from '../training/tasks-boundaries';
 import { S, src } from './sources';
-import { figure, mcq, options, practice, quiz, step, text } from './shared';
+import { figure, mcq, options, practice, quiz, step, text, diagram } from './shared';
 
 export const BOUNDARIES_QUIZ: QuizItem[] = [
   {
@@ -73,6 +73,7 @@ export const boundaries: Lesson = {
       'Пространства имён делают копии отдельных таблиц ядра, но не всего ядра. Многое остаётся общим для всех процессов машины, и об этом нужно помнить, когда решают, можно ли запускать на одном узле код разных заказчиков.\n\nОбщим остаётся само ядро со всеми его ошибками: уязвимость в системном вызове одна на все контейнеры. Общими остаются часы реального времени: процесс с полномочием `CAP_SYS_TIME` меняет время всей машины, потому что пространство имён TIME сдвигает только часы MONOTONIC и BOOTTIME. Общими остаются модули ядра и устройства: привилегированный контейнер видит каталог `/dev` хоста и может читать диски напрямую. Общими остаются хранилище ключей ядра, часть файлов в `/proc` и `/sys`, по которым видны модель процессора, загрузка памяти и другие сведения о хосте. Поэтому контейнерные среды прячут часть этих путей, о чём пойдёт речь в уроке о runc.',
       'Namespaces make copies of individual kernel tables, but not of the whole kernel. Much stays shared by all the processes of the machine, and this has to be kept in mind when deciding whether code of different customers may run on one node.\n\nThe kernel itself stays shared, with all its bugs: a vulnerability in a system call is one for all containers. The real-time clock stays shared: a process with the capability `CAP_SYS_TIME` changes the time of the whole machine, because the TIME namespace shifts only the MONOTONIC and BOOTTIME clocks. Kernel modules and devices stay shared: a privileged container sees the host’s `/dev` directory and can read disks directly. The kernel keyring stays shared, and so does part of the files in `/proc` and `/sys`, through which the CPU model, the memory load and other facts about the host are visible. That is why container runtimes hide some of these paths, which the lesson on runc will cover.',
     ),
+    ...diagram('deep.d.shared-kernel'),
     figure(
       'fig-shared',
       `
@@ -114,6 +115,7 @@ export const boundaries: Lesson = {
       'Отдельно стоит пространство имён USER, потому что оно меняет главное правило: кто в контейнере root. Без него пользователь root в контейнере — тот же пользователь с номером 0, что и root хоста, и всё, что ему удалось сделать с файлами хоста, он делает с правами root. Пространство имён USER отображает номера пользователей внутри на другие номера снаружи: например, номер 0 в контейнере может соответствовать номеру 100000 на хосте. Тогда процесс внутри считает себя root и может, например, менять владельцев файлов в своём корне, но если он выберется наружу, снаружи он окажется непривилегированным пользователем 100000.\n\nОтображение хранится в файлах `/proc/<номер>/uid_map` и `gid_map`. Команда `unshare --user --map-root-user` создаёт пространство имён USER и отображает текущего пользователя на root внутри, поэтому её можно выполнить и без прав root. В Kubernetes пространство имён USER для пода включается настройкой `hostUsers: false`, и это одна из самых сильных мер защиты, которые не требуют другой контейнерной среды.',
       'The USER namespace stands apart, because it changes the main rule: who is root in the container. Without it, the root user in a container is the same user number 0 as the host’s root, and whatever it manages to do to the host’s files, it does with root’s rights. The USER namespace maps user numbers inside to other numbers outside: for example, number 0 in the container may correspond to number 100000 on the host. Then the process inside considers itself root and may, for example, change the owners of files in its own root, but if it gets outside, outside it turns out to be the unprivileged user 100000.\n\nThe mapping is kept in the files `/proc/<number>/uid_map` and `gid_map`. The command `unshare --user --map-root-user` creates a USER namespace and maps the current user to root inside, so it can be run without root’s rights too. In Kubernetes the USER namespace of a pod is turned on with the `hostUsers: false` setting, and it is one of the strongest protective measures that do not need a different container runtime.',
     ),
+    ...diagram('deep.d.userns'),
     figure(
       'fig-uidmap',
       `
