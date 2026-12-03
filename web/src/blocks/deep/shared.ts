@@ -23,9 +23,28 @@ export function look(id: string, intro: Bi | null, howto: Bi | null, params?: Ex
   ];
 }
 
-/** A structural diagram of the module (deep.d.*) as its own portion, for discussing in class; hidden until registered. */
-export function diagram(id: string): Section[] {
-  return KNOWN.has(id) ? [{ id: `d-${id.slice(7)}`, kind: 'explainer', step: 'look', explainer: id }] : [];
+/**
+ * A structural diagram of the module (deep.d.*) as its own portion, for
+ * discussing in class; hidden until registered. Like look(), a diagram in the
+ * main flow of a lesson gets the lead's text before it (what it shows, where
+ * to start, what to look at: section `d-<name>-intro`) and a "how to use"
+ * panel; a test holds every diagram outside «Подробнее» to that.
+ */
+export function diagram(id: string, intro: Bi | null = null, howto: Bi | null = null): Section[] {
+  if (!KNOWN.has(id)) return [];
+  const key = `d-${id.slice(7)}`;
+  return [
+    ...(intro ? [{ id: `${key}-intro`, kind: 'text' as const, step: 'look' as const, body: intro }] : []),
+    { id: key, kind: 'explainer', step: 'look', explainer: id, ...(howto ? { howto } : {}) },
+  ];
+}
+
+/**
+ * Secondary material of a lesson: the sections render collapsed under
+ * «Подробнее» / «More detail» and are not needed to complete the lesson.
+ */
+export function more(...parts: (Section | Section[])[]): Section[] {
+  return parts.flat().map((s) => ({ ...s, detail: true }));
 }
 
 /** An exact text diagram (a fenced block, the same in both languages): an illustration slot beside the step-by-step text. */
@@ -90,4 +109,15 @@ export function mcq(id: string, prompt: Bi, opts: QuizOption[], concepts?: strin
     }
   }
   return { id, kind: 'mcq', prompt, options, ...(concepts ? { concepts } : {}) };
+}
+
+/**
+ * The "how to use" panel of a structural diagram: how its cards open, plus
+ * one sentence of its own (what its layer button shows).
+ */
+export function dHowto(extra?: Bi): Bi {
+  return bi(
+    `Щёлкните по любому блоку или связи на схеме, и откроется карточка: что это, что это создаёт и какой командой посмотреть на настоящей машине.${extra ? ` ${extra.ru}` : ''}`,
+    `Click any box or link in the diagram to open its card: what it is, what creates it and which command shows it on a real machine.${extra ? ` ${extra.en}` : ''}`,
+  );
 }

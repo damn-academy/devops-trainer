@@ -5,6 +5,7 @@ import { registry } from '../core/registry';
 import { productById } from '../core/products';
 import { blockCrumbs, emptyState, setTitle, type Page } from './common';
 import { lessonStatus } from './status';
+import { PRESENTER_UI, presenterOn } from './presenter';
 
 export function coursePage(id: string): Page {
   const product = productById(id);
@@ -15,8 +16,9 @@ export function coursePage(id: string): Page {
   return { el: h('div.courses-page', {}, blockCrumbs(id),
     h('h1', {}, t(product.title)),
     h('p.lede', {}, t(product.subtitle ?? product.summary)),
-    ...groups.map(group => h('section.course-module', {},
+    ...groups.map((group, gi) => h('section.course-module', {},
       group.title ? h('h2', {}, t(group.title)) : null,
+      group.title && presenterOn() ? h('p.small', {}, h('a', { href: href({ name: 'plan', id, n: gi + 1 }) }, t(PRESENTER_UI.plan))) : null,
       h('div.course-cards', {}, ...group.lessons.map(id => {
         const lesson = registry.lessons.get(id)!;
         const st = lessonStatus(lesson);

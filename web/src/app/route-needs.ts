@@ -35,6 +35,7 @@ export function routeNeeds(r: Route, lookup: NeedLookup): Need {
     case 'notfound':
       return { kind: 'pages' };
     case 'course':
+    case 'plan':
     case 'block':
     case 'placement':
       return { kind: 'blocks', blocks: [r.id] };

@@ -12,6 +12,7 @@ import { exportProgressFile, importProgressFile, MOVE_HINT } from './progress-io
 import { LOCAL_LAB_LINK } from './help';
 import { incomingTransfer, transferControls } from './progress-transfer-ui';
 import { getTheme, isCalm, setCalm, setTheme, type Theme } from './theme';
+import { PRESENTER_UI, presenterOn, setPresenter } from './presenter';
 
 /** Settings; `transfer` is the code of a transfer link the page was opened with. */
 export function settingsPage(transfer?: string): Page {
@@ -94,6 +95,9 @@ export function settingsPage(transfer?: string): Page {
     incoming ? incomingTransfer(incoming) : null,
     h('button.btn', { type: 'button', onclick: () => window.dispatchEvent(new Event('feedback-contact')) }, t(bi('Написать автору', 'Contact the author'))),
     h('section.settings-sec', {}, h('h2', {}, t(UI.language)), langSel),
+    h('section.settings-sec', {}, h('h2', {}, t(PRESENTER_UI.mode)),
+      h('label.switch-row', {}, h('label.switch', {}, h('input', { type: 'checkbox', role: 'switch', checked: presenterOn(), onchange: (e: Event) => setPresenter((e.target as HTMLInputElement).checked) }), h('span.switch-track', { 'aria-hidden': 'true' })),
+        h('span', {}, t(bi('Показывать в уроках заметки для ведущего занятия', 'Show notes for the session presenter in lessons'), ), h('span.muted.small', {}, ` — ${t(bi('минуты по порциям, что показывает ведущий, ответы на вопросы и ссылку на план занятия', 'minutes per portion, what the presenter shows, answers to the questions and a link to the session plan'))}`)))),
     h('section.settings-sec', {}, h('h2', {}, t(UI.theme)), themeSel, h('label.switch-row', {}, h('label.switch', {}, calm, h('span.switch-track', { 'aria-hidden': 'true' })), h('span', {}, t(UI.calm), h('span.muted.small', {}, ` — ${t(UI.calmHint)}`)))),
     h(
       'section.settings-sec',

@@ -325,3 +325,31 @@
   .ll-needs td:not(:first-child)::before { content: attr(data-label) ": "; color: var(--muted); }
   .ll-needs td:not(:first-child) > * { display: inline; }
 }
+
+/* «Подробнее»: secondary portions of a lesson, collapsed. */
+.lsec-more { max-width: 760px; margin: 36px auto; border: 1px solid var(--line); border-radius: var(--r-lg); padding: 0 16px; }
+.lsec-more > summary { cursor: pointer; padding: 12px 0; font-family: var(--font-ui); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.lsec-more > summary:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 4px; border-radius: 4px; }
+.lsec-more-title { font-weight: 650; }
+.lsec-more-hint { font-size: 0.86rem; }
+.lsec-more[open] { max-width: 1080px; }
+.lsec-more[open] > summary { border-bottom: 1px solid var(--line); }
+.lsec-more-body > .lsec[data-kind='text'], .lsec-more-body > .lsec[data-kind='callout'], .lsec-more-body > .lsec[data-kind='quiz'], .lsec-more-body > .lsec[data-kind='widget'] { max-width: 760px; margin-left: auto; margin-right: auto; }
+
+/* Presenter mode: notes only the presenter sees. */
+.presenter-note { font-family: var(--font-ui); font-size: 0.9rem; line-height: 1.5; color: var(--ink-2); border: 1px dashed var(--c-warn); background: var(--bg-2); border-radius: 10px; padding: 10px 14px 2px; margin: 0 auto 12px; max-width: 760px; }
+.presenter-note .prose, .presenter-note p { font-family: var(--font-ui); font-size: inherit; line-height: inherit; }
+.presenter-tag { font: 650 0.74rem/1.2 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; display: flex; gap: 6px; align-items: center; }
+.presenter-tag .ic { width: 14px; height: 14px; }
+.presenter-answer, .presenter-skip { display: flex; gap: 4px; flex-wrap: wrap; }
+.presenter-answer > strong, .presenter-skip > strong { font-weight: 650; }
+.presenter-badge { border: 1px dashed var(--c-warn); }
+.plan-page { max-width: 1080px; margin: 0 auto; }
+.plan-table { width: 100%; border-collapse: collapse; font-family: var(--font-ui); font-size: 0.9rem; }
+.plan-table th, .plan-table td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.plan-table td.num { text-align: right; white-space: nowrap; }
+.plan-table .prose, .plan-table p { font-family: var(--font-ui); font-size: inherit; line-height: 1.45; margin: 0 0 4px; }
+.plan-table tr.plan-detail { color: var(--muted); }
+.plan-notes, .plan-skip { margin: 18px 0; }
+.plan-skip li { margin: 6px 0; }
+.plan-skip li > p { display: inline; }
