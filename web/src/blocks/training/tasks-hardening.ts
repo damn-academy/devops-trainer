@@ -50,6 +50,10 @@ export const HARDENING_TASKS: DeepGoal[] = [
         },
       ],
     },
+    explain: bi(
+      'Система ответила `RTNETLINK answers: Operation not permitted`. Вы по-прежнему root, но ядро проверяет не номер пользователя, а полномочия процесса, и без `CAP_NET_ADMIN` менять сетевые интерфейсы нельзя. Так же ведёт себя root в контейнере Docker, у которого этого полномочия нет.',
+      'The system answered `RTNETLINK answers: Operation not permitted`. You are still root, but the kernel checks the process’s capabilities rather than its user ID, and without `CAP_NET_ADMIN` network interfaces cannot be changed. Root in a Docker container, which lacks this capability, behaves the same way.',
+    ),
   },
   {
     id: 'compare',

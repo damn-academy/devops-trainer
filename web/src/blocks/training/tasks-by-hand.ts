@@ -84,29 +84,59 @@ export const BYHAND_TASKS: DeepGoal[] = [
     check: {
       when: (f) => tag(f, 'files', 'mem') === '67108864' && tag(f, 'files', 'pids') === '32' && tag(f, 'files', 'cpu') === '50000 100000',
     },
+    hints: {
+      H1: bi(
+        'Это шаги урока о контрольных группах: создайте каталог группы и запишите пределы в её файлы `memory.max`, `cpu.max` и `pids.max`. Половина ядра — это 50 000 микросекунд из каждых 100 000.',
+        'These are the steps of the lesson on cgroups: create the group’s directory and write the limits into its files `memory.max`, `cpu.max` and `pids.max`. Half a core is 50,000 microseconds out of every 100,000.',
+      ),
+      H2: bi(
+        '```\nmkdir /sys/fs/cgroup/prior-box\necho 64M > /sys/fs/cgroup/prior-box/memory.max\necho "50000 100000" > /sys/fs/cgroup/prior-box/cpu.max\necho 32 > /sys/fs/cgroup/prior-box/pids.max\n```',
+        '```\nmkdir /sys/fs/cgroup/prior-box\necho 64M > /sys/fs/cgroup/prior-box/memory.max\necho "50000 100000" > /sys/fs/cgroup/prior-box/cpu.max\necho 32 > /sys/fs/cgroup/prior-box/pids.max\n```',
+      ),
+    },
     docRef: { url: 'https://docs.kernel.org/admin-guide/cgroup-v2.html', label: 'cgroup v2' },
   },
   {
     id: 'start',
     prompt: bi(
-      "Запустите в фоне оболочку в новых пространствах имён PID, монтирования, UTS, IPC и сети, которая ждёт сигнала, прежде чем продолжать: `unshare --pid --fork --mount --uts --ipc --net sh -c 'read go < /c/prior/go; exec sh /c/prior/init.sh' &`. Перед этим создайте канал `mkfifo /c/prior/go`.",
-      "Start a shell in the background in new PID, mount, UTS, IPC and network namespaces that waits for a signal before going on: `unshare --pid --fork --mount --uts --ipc --net sh -c 'read go < /c/prior/go; exec sh /c/prior/init.sh' &`. Before that, create the pipe `mkfifo /c/prior/go`.",
+      'Сначала создайте канал, через который хост подаст контейнеру сигнал старта: `mkfifo /c/prior/go`. Потом запустите контейнер так, чтобы его первый процесс ждал строку из этого канала и только потом запускал оболочку. Ждать нужно потому, что хост ещё не перенёс процесс в контрольную группу и не провёл ему сеть. runc поступает так же: он создаёт процесс, держит его до команды `runc start` и только потом отпускает.',
+      'First create the pipe through which the host will give the container its go-ahead: `mkfifo /c/prior/go`. Then start the container so that its first process waits for a line from this pipe and only then starts the shell. It has to wait because the host has not yet moved the process into the cgroup or wired the network to it. runc does the same: it creates the process, holds it until the command `runc start` and only then lets it go.',
     ),
     reads: ['ps'],
     check: { when: (f) => { const p = box(f); return !!p && (p.cmd.includes('/c/prior/go') || p.name === 'sleep'); } },
+    hints: {
+      H1: bi(
+        'Нужны новые пространства имён PID, монтирования, UTS, IPC и сети. Команда `read` в оболочке остановится на чтении из канала, пока в него никто не запишет строку, а запускать `unshare` надо в фоне, чтобы терминал остался свободен.',
+        'You need new PID, mount, UTS, IPC and network namespaces. The `read` command of the shell blocks on reading from the pipe until someone writes a line into it, and `unshare` has to run in the background so that the terminal stays free.',
+      ),
+      H2: bi(
+        "```\nmkfifo /c/prior/go\nunshare --pid --fork --mount --uts --ipc --net sh -c 'read go < /c/prior/go; exec sh /c/prior/init.sh' &\n```",
+        "```\nmkfifo /c/prior/go\nunshare --pid --fork --mount --uts --ipc --net sh -c 'read go < /c/prior/go; exec sh /c/prior/init.sh' &\n```",
+      ),
+    },
     docRef: { url: 'https://man7.org/linux/man-pages/man1/unshare.1.html', label: 'unshare(1)' },
   },
   {
     id: 'attach',
-    prompt: bi('Найдите номер процесса контейнера на хосте и перенесите его в контрольную группу `prior-box`.', 'Find the number of the container’s process on the host and move it into the cgroup `prior-box`.'),
+    prompt: bi('Найдите номер процесса контейнера на хосте и перенесите его в контрольную группу `prior-box`.', 'Find the PID of the container’s process on the host and move it into the cgroup `prior-box`.'),
     reads: ['ps'],
     check: { when: (f) => box(f)?.cgroup === '/prior-box' },
+    hints: {
+      H1: bi(
+        'Ищите процесс `sh`, который ждёт чтения из `/c/prior/go`: его номер на хосте показывает `ps` или `pgrep`. Процесс переносят в группу, записав его номер в файл `cgroup.procs` этой группы.',
+        'Look for the `sh` process that waits to read from `/c/prior/go`: `ps` or `pgrep` shows its PID on the host. A process is moved into a group by writing its PID into that group’s `cgroup.procs` file.',
+      ),
+      H2: bi(
+        "```\nPID=$(pgrep -f 'read go < /c/prior/go' | tail -n 1)\necho $PID > /sys/fs/cgroup/prior-box/cgroup.procs\n```",
+        "```\nPID=$(pgrep -f 'read go < /c/prior/go' | tail -n 1)\necho $PID > /sys/fs/cgroup/prior-box/cgroup.procs\n```",
+      ),
+    },
   },
   {
     id: 'wire',
     prompt: bi(
       'Создайте пару veth `veth-prior` и `veth-prior-br`, подключите `veth-prior-br` к мосту, а `veth-prior` перенесите в сетевое пространство имён процесса контейнера командой `ip link set veth-prior netns <номер процесса>`.',
-      'Create the veth pair `veth-prior` and `veth-prior-br`, attach `veth-prior-br` to the bridge, and move `veth-prior` into the network namespace of the container’s process with `ip link set veth-prior netns <process number>`.',
+      'Create the veth pair `veth-prior` and `veth-prior-br`, attach `veth-prior-br` to the bridge, and move `veth-prior` into the network namespace of the container’s process with `ip link set veth-prior netns <PID>`.',
     ),
     reads: ['box'],
     check: {
@@ -142,7 +172,7 @@ export const BYHAND_TASKS: DeepGoal[] = [
       },
       fail: [
         { if: (f) => !!box(f) && box(f)!.name !== 'sleep' && !!box(f)!.cmd.includes('/c/prior/go'), say: bi('Контейнер всё ещё ждёт строку в канале `/c/prior/go`.', 'The container is still waiting for a line in the pipe `/c/prior/go`.') },
-        { if: (f) => !!box(f) && b(f, 'hostname') !== 'prior-box', say: bi('Имя машины в контейнере не `prior-box`.', 'The machine name in the container is not `prior-box`.') },
+        { if: (f) => !!box(f) && b(f, 'hostname') !== 'prior-box', say: bi('Имя машины в контейнере не `prior-box`.', 'The hostname in the container is not `prior-box`.') },
         { if: (f) => !!box(f) && !rootOk(f), say: bi('Корень процесса контейнера — не overlayfs из `/c/prior/merged`: pivot_root не выполнился.', 'The root of the container’s process is not the overlayfs from `/c/prior/merged`: pivot_root did not run.') },
         { if: (f) => !!box(f) && b(f, 'oldroot') !== '0', say: bi('Старый корень `/.oldroot` всё ещё смонтирован внутри контейнера.', 'The old root `/.oldroot` is still mounted inside the container.') },
         { if: (f) => !!box(f) && b(f, 'proc') !== 'proc', say: bi('В пространстве монтирования контейнера не смонтирован `/proc`.', '`/proc` is not mounted in the container’s mount namespace.') },
@@ -163,7 +193,7 @@ export const BYHAND_TASKS: DeepGoal[] = [
     id: 'inspect',
     prompt: bi(
       'Посмотрите на свой контейнер с хоста так же, как в первом уроке смотрели на контейнер с веб-сервером: `NSpid`, `lsns -p`, `/proc/<номер>/cgroup`, `nsenter --target <номер> --net ip addr`.',
-      'Look at your container from the host the same way you looked at the container with the web server in the first lesson: `NSpid`, `lsns -p`, `/proc/<number>/cgroup`, `nsenter --target <number> --net ip addr`.',
+      'Look at your container from the host the same way you looked at the container with the web server in the first lesson: `NSpid`, `lsns -p`, `/proc/<PID>/cgroup`, `nsenter --target <PID> --net ip addr`.',
     ),
     reads: ['ps'],
     term: true,

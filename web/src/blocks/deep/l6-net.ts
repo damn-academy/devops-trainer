@@ -1,14 +1,15 @@
 // Lesson 6 «Сеть контейнера: пара veth, мост и NAT» (text-3.ru.md). Portions:
 // the hook and an empty namespace; the cable and the bridge with the steps
-// that build them; netfilter and the address rewrite with the NAT step; the
-// whole path of a packet, its tools, the explainer, conntrack (experienced
-// level) and netem; the path quiz; the summary.
+// that build them; forwarding and the address rewrite with the NAT step; the
+// whole path of a packet, its tools, CNI, netfilter under «Подробнее», the
+// explainer, conntrack (experienced level), netem under «Подробнее»; the
+// path quiz; the summary.
 
 import { bi } from '../../core/i18n';
 import type { Lesson, QuizItem } from '../../core/types';
 import { NET_LAB } from '../training/tasks-net';
 import { S, src } from './sources';
-import { look, mcq, options, practice, quiz, step, text, diagram } from './shared';
+import { dHowto, look, mcq, more, options, practice, quiz, step, text, diagram } from './shared';
 
 export const NET_QUIZ: QuizItem[] = [
   {
@@ -53,7 +54,7 @@ export const NET_QUIZ: QuizItem[] = [
 ];
 
 const INTRO_RU = 'Вы root на машине Linux в браузере. Вы проведёте сеть в пустое пространство имён `red`, затем в `blue`, соедините их мостом и выпустите `red` в сеть через NAT.';
-const INTRO_EN = 'You are root on a Linux machine in your browser. You will run a network into the empty namespace `red`, then into `blue`, join them with a bridge and let `red` out to the network through NAT.';
+const INTRO_EN = 'You are root on a Linux machine in your browser. You will connect the empty namespace `red` to the network, then `blue`, join them with a bridge and give `red` access to the outside network through NAT.';
 export const NET_INTRO = bi(INTRO_RU, INTRO_EN);
 
 export const net: Lesson = {
@@ -73,7 +74,7 @@ export const net: Lesson = {
     text(
       'hook',
       'Новое сетевое пространство имён пусто: в нём есть только интерфейс `lo`, и тот выключен. Процесс в таком пространстве не может отправить ни одного пакета ни соседнему контейнеру, ни в интернет. Тем не менее `curl` из контейнера Docker работает сразу, а поды Kubernetes видят друг друга по адресам. Значит, кто-то при запуске контейнера проводит сеть в его пространство имён. В этом уроке вы проведёте её сами: создадите два пространства имён, соедините их проводами с мостом на хосте и выпустите в интернет через NAT. То же самое делают Docker со своим мостом `docker0` и сетевой модуль Kubernetes с мостом `cni0`.',
-      'A new network namespace is empty: it holds only the interface `lo`, and even that one is down. A process in such a namespace cannot send a single packet, neither to a neighbouring container nor to the internet. Yet `curl` in a Docker container works right away, and Kubernetes pods see each other by their addresses. So someone runs a network into the container’s namespace when the container starts. In this lesson you will do it yourself: you will create two namespaces, wire them to a bridge on the host and let them out to the internet through NAT. Docker does the same with its bridge `docker0`, and so does the Kubernetes network plugin with the bridge `cni0`.',
+      'A new network namespace is empty: it holds only the interface `lo`, and even that one is down. A process in such a namespace cannot send a single packet, neither to a neighbouring container nor to the internet. Yet `curl` in a Docker container works right away, and Kubernetes pods see each other by their addresses. So something connects the container’s namespace to the network when the container starts. In this lesson you will do it yourself: you will create two namespaces, wire them to a bridge on the host and give them internet access through NAT. Docker does the same with its bridge `docker0`, and so does the Kubernetes network plugin with the bridge `cni0`.',
       'hook',
     ),
     step('try-empty', NET_LAB, ['empty'], { intro: NET_INTRO }),
@@ -87,16 +88,17 @@ export const net: Lesson = {
       'Если контейнеров несколько, каждый получает свой кабель, и вторые концы всех кабелей нужно куда-то подключить. Для этого на хосте создают [[deep.bridge|мост]] (bridge), то есть программный коммутатор. Мост пересылает кадры между подключёнными к нему интерфейсами по их MAC-адресам, как обычный коммутатор в серверной. Если мосту дать IP-адрес, например `10.200.0.1/24`, хост сам становится участником этой сети, и контейнеры могут указать этот адрес как шлюз по умолчанию: всё, что предназначено не соседям по мосту, они отправят хосту.',
       'If there are several containers, each gets its own cable, and the second ends of all the cables have to be plugged in somewhere. For that a [[deep.bridge|bridge]] is created on the host, that is, a software switch. The bridge forwards frames between the interfaces attached to it by their MAC addresses, like an ordinary switch in a server room. If you give the bridge an IP address, for example `10.200.0.1/24`, the host itself becomes a member of this network, and the containers can name that address as their default gateway: everything not meant for their neighbours on the bridge they will send to the host.',
     ),
-    ...diagram('deep.d.netns'),
+    ...diagram(
+      'deep.d.netns',
+      bi(
+        'Схема ниже показывает сеть, которую вы соберёте в следующих заданиях. Начните слева, с пространств имён `red` и `blue`, у каждого из которых свой конец кабеля, и проследите кабели до моста `br-lab` на хосте. Правую колонку, путь пакета наружу через пересылку и NAT, мы разберём сразу после заданий.',
+        'The diagram below shows the network you will build in the next tasks. Start on the left, with the namespaces `red` and `blue`, each with its own end of a cable, and follow the cables to the bridge `br-lab` on the host. The right column, the way of a packet out through forwarding and NAT, is what we cover right after the tasks.',
+      ),
+      dHowto(bi('Кнопка «Как это в Docker и Kubernetes» подписывает, как те же части называются у `docker0` и `cni0`.', 'The “The same in Docker and Kubernetes” button labels what the same parts are called with `docker0` and `cni0`.')),
+    ),
     step('try-wire', NET_LAB, ['bridge', 'cable', 'inside']),
     step('try-blue', NET_LAB, ['blue']),
     quiz('quiz-bridge', 'deep.q.net-bridge-ip'),
-    text(
-      'about-netfilter',
-      'Netfilter — часть ядра, через которую проходит каждый пакет. На пути пакета есть пять точек проверки (хуков): `PREROUTING` сразу после приёма, `INPUT` перед доставкой программе на этой машине, `FORWARD` для пакетов, которые машина пересылает дальше, `OUTPUT` для пакетов, созданных на этой машине, и `POSTROUTING` перед отправкой. В каждой точке выполняются правила из таблиц: `filter` решает, пропустить ли пакет, `nat` меняет адреса, `mangle` и `raw` нужны реже.\n\nПравила пишут командами `iptables` или `nft`. Пакет из контейнера в интернет проходит `PREROUTING`, затем решение о маршруте, затем `FORWARD` и `POSTROUTING`. Kube-proxy добавляет в таблицу `nat` свои цепочки `KUBE-SERVICES`, которые подменяют адрес сервиса на адрес одного из подов.',
-      'Netfilter is the part of the kernel every packet passes through. There are five checkpoints (hooks) on a packet’s way: `PREROUTING` right after it is received, `INPUT` before it is delivered to a program on this machine, `FORWARD` for packets the machine passes on, `OUTPUT` for packets created on this machine, and `POSTROUTING` before it is sent. At each point the rules of the tables run: `filter` decides whether to let the packet through, `nat` changes addresses, and `mangle` and `raw` are needed less often.\n\nThe rules are written with the commands `iptables` or `nft`. A packet from a container to the internet passes `PREROUTING`, then the routing decision, then `FORWARD` and `POSTROUTING`. Kube-proxy adds its own chains `KUBE-SERVICES` to the `nat` table, which replace a service’s address with the address of one of its pods.',
-    ),
-    ...diagram('deep.d.netfilter'),
     text(
       'route',
       'Дальше пакет попадает в сетевой стек хоста, и хост решает, что с ним делать. Чтобы хост пересылал пакеты из одного интерфейса в другой, а не только принимал адресованные ему самому, нужно включить пересылку: `sysctl -w net.ipv4.ip_forward=1`. Пересылаемые пакеты проходят цепочку FORWARD межсетевого экрана iptables, и если в ней стоит запрещающее правило, пакет дальше не пойдёт. Docker, например, при установке ставит политику этой цепочки в DROP и сам добавляет разрешения для своих мостов.\n\nОстаётся адрес. Сеть `10.200.0.0/24` частная, и маршрутизаторы интернета не знают, куда возвращать ответы на такой адрес. Поэтому перед выходом из хоста адрес отправителя подменяют адресом самого хоста. Эта подмена называется [[deep.nat|NAT]] (трансляция адресов), и правило выглядит так:\n\n```\niptables -t nat -A POSTROUTING -s 10.200.0.0/24 -j MASQUERADE\n```\n\nДействие MASQUERADE подставляет адрес того интерфейса, через который пакет уходит. Ядро запоминает каждую такую подмену в таблице отслеживания соединений [[deep.conntrack|conntrack]], и когда приходит ответ, оно по этой таблице восстанавливает настоящий адрес получателя, `10.200.0.2`, и отправляет ответ по мосту в нужный кабель. Если правила NAT нет, запрос уходит наружу с частным адресом отправителя, а ответ не возвращается.',
@@ -110,8 +112,8 @@ export const net: Lesson = {
     ),
     text(
       'tools',
-      'На каждом шаге этого пути есть инструмент, которым его проверяют. Команда `tcpdump -i <интерфейс>` показывает пакеты на конкретном интерфейсе: на `veth`, на мосту, на внешнем интерфейсе. Команда `conntrack -L` показывает таблицу отслеживания соединений, а `iptables -t nat -L -v -n` — счётчики пакетов, которые попали под каждое правило. Если пакет виден на мосту, но не виден на внешнем интерфейсе, его остановила пересылка или FORWARD; если он уходит наружу с адресом `10.200.0.2`, не сработал NAT.',
-      'Every hop of this path has a tool to check it with. The command `tcpdump -i <interface>` shows the packets on one particular interface: on a `veth`, on the bridge, on the outside interface. The command `conntrack -L` shows the connection tracking table, and `iptables -t nat -L -v -n` shows the counters of the packets that matched each rule. If a packet is seen on the bridge but not on the outside interface, forwarding or FORWARD stopped it; if it leaves with the address `10.200.0.2`, NAT did not work.',
+      'На каждом участке этого пути есть инструмент, которым его проверяют, и таблица ниже собирает их в порядке движения пакета.',
+      'Every hop of this path has a tool to check it with, and the table below lists them in the order the packet travels.',
     ),
     text(
       'fig-tools',
@@ -121,21 +123,36 @@ export const net: Lesson = {
     text(
       'cni',
       'В Kubernetes у каждого пода своё сетевое пространство имён и свой адрес, и провести в него сеть поручают сетевому модулю по стандарту CNI (Container Network Interface). Самый простой модуль, bridge, делает то же, что вы сделаете в этом уроке: создаёт пару veth, подключает её к мосту `cni0` и выдаёт адрес. Более сложные модули, например Cilium или Calico, вместо моста пользуются маршрутизацией и программами eBPF, но пара veth между подом и хостом есть почти у всех.',
-      'In Kubernetes every pod has its own network namespace and its own address, and running a network into it is the job of a network plugin that follows the CNI standard (Container Network Interface). The simplest plugin, bridge, does what you do in this lesson: it creates a veth pair, attaches it to the bridge `cni0` and hands out an address. More complex plugins, Cilium or Calico for example, use routing and eBPF programs instead of a bridge, but almost all of them keep a veth pair between the pod and the host.',
+      'In Kubernetes every pod has its own network namespace and its own address, and connecting it to the network is the job of a network plugin that follows the CNI standard (Container Network Interface). The simplest plugin, bridge, does what you do in this lesson: it creates a veth pair, attaches it to the bridge `cni0` and hands out an address. More complex plugins, Cilium or Calico for example, use routing and eBPF programs instead of a bridge, but almost all of them keep a veth pair between the pod and the host.',
+    ),
+    ...more(
+      text(
+      'about-netfilter',
+      'Netfilter — часть ядра, через которую проходит каждый пакет. На пути пакета есть пять точек проверки (хуков): `PREROUTING` сразу после приёма, `INPUT` перед доставкой программе на этой машине, `FORWARD` для пакетов, которые машина пересылает дальше, `OUTPUT` для пакетов, созданных на этой машине, и `POSTROUTING` перед отправкой. В каждой точке выполняются правила из таблиц: `filter` решает, пропустить ли пакет, `nat` меняет адреса, `mangle` и `raw` нужны реже.\n\nПравила пишут командами `iptables` или `nft`. Пакет из контейнера в интернет проходит `PREROUTING`, затем решение о маршруте, затем `FORWARD` и `POSTROUTING`. Kube-proxy добавляет в таблицу `nat` свои цепочки `KUBE-SERVICES`, которые подменяют адрес сервиса на адрес одного из подов.',
+      'Netfilter is the part of the kernel every packet passes through. There are five checkpoints (hooks) on a packet’s way: `PREROUTING` right after it is received, `INPUT` before it is delivered to a program on this machine, `FORWARD` for packets the machine passes on, `OUTPUT` for packets created on this machine, and `POSTROUTING` before it is sent. At each point the rules of the tables run: `filter` decides whether to let the packet through, `nat` changes addresses, and `mangle` and `raw` are needed less often.\n\nThe rules are written with the commands `iptables` or `nft`. A packet from a container to the internet passes `PREROUTING`, then the routing decision, then `FORWARD` and `POSTROUTING`. Kube-proxy adds its own chains `KUBE-SERVICES` to the `nat` table, which replace a service’s address with the address of one of its pods.',
+    ),
+      diagram(
+        'deep.d.netfilter',
+        bi(
+          'Схема ниже показывает пять точек проверки на пути пакета через ядро. Начните слева сверху, откуда приходит пакет, и проследите, куда решение о маршруте отправляет пакет, адресованный этой машине, и пакет, который она пересылает дальше.',
+          'The diagram below shows the five checkpoints on a packet’s way through the kernel. Start at the top left, where the packet arrives, and follow where the routing decision sends a packet addressed to this machine and a packet it passes on.',
+        ),
+        dHowto(bi('Кнопка «Что добавляет kube-proxy» показывает цепочки, которые kube-proxy дописывает в таблицу nat.', 'The “What kube-proxy adds” button shows the chains kube-proxy adds to the nat table.')),
+      ),
     ),
     ...look(
       'deep.packet',
       bi(
-        'Схема ниже показывает путь одного пакета от `curl` в пространстве имён `red` до сервера в интернете и обратно. Слева два пространства имён, `red` и `blue`, посередине мост `br-lab` на хосте, справа внешний интерфейс хоста и интернет. Пакет изображён конвертом, на котором написаны адрес отправителя и адрес получателя, и вы увидите, в каком месте на конверте меняется адрес. Переключатели «Сломать» выключают по одному звену цепочки, и для каждой поломки схема покажет, на каком шаге пакет остановился и каким инструментом это заметить.',
-        'The diagram below shows the path of one packet from `curl` in the namespace `red` to a server on the internet and back. On the left are the two namespaces, `red` and `blue`, in the middle the bridge `br-lab` on the host, on the right the host’s outside interface and the internet. The packet is drawn as an envelope with the sender’s and the recipient’s addresses written on it, and you will see at which point the address on the envelope changes. The “Break” switches turn off one link of the chain at a time, and for each fault the diagram shows at which step the packet stopped and which tool would notice it.',
+        'Схема ниже показывает путь одного пакета от `curl` в пространстве имён `red` до сервера в интернете и обратно. Пакет нарисован конвертом с адресами отправителя и получателя; начните слева, в `red`, и следите, в каком месте адрес на конверте меняется.',
+        'The diagram below shows the path of one packet from `curl` in the namespace `red` to a server on the internet and back. The packet is drawn as an envelope with the sender’s and the recipient’s addresses; start on the left, in `red`, and watch where the address on the envelope changes.',
       ),
       bi(
-        'Выберите, куда отправить пакет, и нажмите «Проиграть». Следите за адресами на конверте: штамп NAT меняет адрес отправителя. Значок стетоскопа на интерфейсе показывает, что увидел бы там tcpdump. Переключатели «Сломать» выключают по одному звену.',
-        'Choose where to send the packet and press “Play”. Watch the addresses on the envelope: the NAT stamp changes the sender’s address. The stethoscope icon on an interface shows what tcpdump would see there. The “Break” switches turn off one link at a time.',
+        'Выберите, куда отправить пакет, и нажмите «Проиграть». Штамп NAT меняет адрес отправителя, а значок стетоскопа на интерфейсе показывает, что увидел бы там tcpdump. Переключатели «Сломать» выключают по одному звену цепочки, и схема показывает, на каком шаге пакет остановился и каким инструментом это заметить.',
+        'Choose where to send the packet and press “Play”. The NAT stamp changes the sender’s address, and the stethoscope icon on an interface shows what tcpdump would see there. The “Break” switches turn off one link of the chain at a time, and the diagram shows at which step the packet stopped and which tool would notice it.',
       ),
     ),
     step('try-conntrack', NET_LAB, ['conntrack'], { levels: ['experienced'] }),
-    step('try-netem', NET_LAB, ['netem']),
+    ...more(step('try-netem', NET_LAB, ['netem'])),
     quiz('quiz-path', 'deep.q.net-path', 'deep.q.net-masq'),
     {
       id: 'summary',

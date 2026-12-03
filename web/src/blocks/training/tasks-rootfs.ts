@@ -66,11 +66,11 @@ export const ROOTFS_TASKS: DeepGoal[] = [
     reads: ['ovl'],
     check: {
       when: (f) => / - overlay /.test(ovl(f)) && ovl(f).includes(LOWER) && ovl(f).includes('upperdir=/c/upper'),
-      fail: [{ if: (f) => ovl(f).includes('lowerdir=/lab/img/base:/lab/img/app'), say: bi('Первым в lowerdir пишут верхний из нижних слоёв.', 'In lowerdir, the upper of the lower layers is written first.') }],
+      fail: [{ if: (f) => ovl(f).includes('lowerdir=/lab/img/base:/lab/img/app'), say: bi('Слои в lowerdir перечислены в обратном порядке: первым пишут верхний из нижних слоёв, то есть `/lab/img/app`.', 'The layers in lowerdir are in the wrong order: list the topmost layer first, that is `/lab/img/app`.') }],
     },
     docRef: { url: 'https://docs.kernel.org/filesystems/overlayfs.html', label: 'overlayfs · lowerdir' },
     hints: {
-      H1: bi('Первым в lowerdir пишут верхний из нижних слоёв.', 'In lowerdir, the upper of the lower layers is written first.'),
+      H1: bi('Первым в lowerdir пишут верхний из нижних слоёв.', 'List the topmost layer first in lowerdir.'),
       H2: bi(`\`${MOUNT.replace(/^mkdir -p \/c\/upper \/c\/work \/c\/merged && /, '')}\``, `\`${MOUNT.replace(/^mkdir -p \/c\/upper \/c\/work \/c\/merged && /, '')}\``),
     },
   },
@@ -149,7 +149,7 @@ export const ROOTFS_TASKS: DeepGoal[] = [
     docRef: { url: 'https://man7.org/linux/man-pages/man2/chroot.2.html', label: 'chroot(2)' },
     explain: bi(
       'Через корень процесса номер 1 видна файловая система хоста. После pivot_root и отмонтирования старого корня такого пути нет.',
-      'Through the root of process number 1 you can see the host’s filesystem. After pivot_root and unmounting the old root there is no such path.',
+      'Through the root directory of PID 1 you can see the host’s filesystem. After pivot_root and unmounting the old root there is no such path.',
     ),
   },
 ];

@@ -22,7 +22,7 @@ export const tCgroups = trainerLesson({
   minutes: 30,
   intro: bi(
     'Вы root на машине с cgroup v2. Вы создадите группу `lab`, дадите ей лимиты, перенесёте в неё оболочку и вызовете в ней OOM, троттлинг и упор в предел процессов.',
-    'You are root on a machine with cgroup v2. You will create the group `lab`, give it limits, move a shell into it and cause an OOM, throttling and a hit on the process limit in it.',
+    'You are root on a machine with cgroup v2. You will create the group `lab`, give it limits, move a shell into it and trigger an OOM kill, throttling and the process limit in it.',
   ),
   sources: src([S.cgroupV2, S.cgroupsMan, S.psi], [S.ruCgroupsWiki, S.cgroupV2]),
   sections: [lab('lab', MAIN), ...explanations('after', MAIN.tasks), lab('lab-pressure', PRESSURE, ['experienced'])],

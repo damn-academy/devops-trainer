@@ -8,7 +8,7 @@ import { explanations, lab, trainerLesson } from './shared';
 
 export const tRuntime = trainerLesson({
   slug: 'runtime',
-  title: bi('Docker, containerd и runc: кто собирает контейнер', 'Docker, containerd and runc: who assembles a container'),
+  title: bi('Docker, containerd и runc: кто собирает контейнер', 'Docker, containerd and runc: who builds a container'),
   minutes: 25,
   intro: bi(
     'На этой машине нет ни Docker, ни containerd, зато есть runc и готовый корень контейнера в каталоге `/lab/bundle/rootfs`. Вы напишете для runc описание контейнера, запустите его и найдёте на хосте всё, что runc создал по этому описанию.',

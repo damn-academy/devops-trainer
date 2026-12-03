@@ -141,7 +141,7 @@ const LEFT = [30, 60, 90, 120, 150, 180].map((n) => ({
 export const OOM_TASKS: DeepGoal[] = [
   {
     id: 'stable',
-    prompt: bi('В течение 3 минут после изменений oom_kill групп не растёт.', 'For 3 minutes after the changes, oom_kill of the groups does not grow.'),
+    prompt: bi('Процессы больше не пропадают: в течение трёх минут после ваших изменений счётчик `oom_kill` групп не растёт, а `api`, `worker` и `cache` продолжают работать.', 'The processes no longer disappear: for three minutes after your changes the `oom_kill` counter of the groups does not grow, and `api`, `worker` and `cache` keep running.'),
     reads: ['app'],
     check: {
       when: (f) => {
@@ -161,7 +161,7 @@ export const OOM_TASKS: DeepGoal[] = [
   },
   {
     id: 'limit',
-    prompt: bi('Суммарный memory.max групп shop и её потомков ≤ 100663296.', 'The total memory.max of shop and its descendants is ≤ 100663296.'),
+    prompt: bi('Группа `shop` вместе со своими дочерними группами может занять не больше 96 МиБ памяти: сумма их пределов `memory.max` не превышает 100663296 байт.', 'The group `shop` together with its child groups can take no more than 96 MiB of memory: the sum of their `memory.max` limits does not exceed 100663296 bytes.'),
     reads: ['app'],
     // Holds at the start too (64M): judged only in its turn, after the quiet window.
     after: true,
@@ -177,7 +177,7 @@ export const OOM_TASKS: DeepGoal[] = [
   },
   {
     id: 'notes',
-    prompt: bi('Файл oom.txt не пуст.', 'The file oom.txt is not empty.'),
+    prompt: bi('В файле `/root/oom.txt` записано, что вы нашли и что изменили.', 'The file `/root/oom.txt` says what you found and what you changed.'),
     reads: ['app'],
     check: { when: (f) => Number(tag(f, 'app', 'notes')) > 0 },
   },

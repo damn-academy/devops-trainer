@@ -79,7 +79,7 @@ export const RUNTIME_TASKS: DeepGoal[] = [
     id: 'edit',
     prompt: bi(
       'Поменяйте в `config.json` имя машины на `prior-box`, а аргументы процесса — на `sh -c "hostname; sleep 1000"`, и отключите терминал (`"terminal": false`).',
-      'In `config.json`, change the machine name to `prior-box` and the process arguments to `sh -c "hostname; sleep 1000"`, and turn the terminal off (`"terminal": false`).',
+      'In `config.json`, change the hostname to `prior-box` and the process arguments to `sh -c "hostname; sleep 1000"`, and turn the terminal off (`"terminal": false`).',
     ),
     reads: ['rt'],
     check: {
@@ -97,7 +97,7 @@ export const RUNTIME_TASKS: DeepGoal[] = [
     id: 'run',
     prompt: bi(
       'Запустите контейнер командой `runc run -d prior-box` и посмотрите его в списке `runc list`. Найдите на хосте его процесс, его пространства имён командой `lsns -p <номер>` и его контрольную группу в `/proc/<номер>/cgroup`.',
-      'Start the container with `runc run -d prior-box` and look at it in the list `runc list`. Find its process on the host, its namespaces with `lsns -p <number>` and its cgroup in `/proc/<number>/cgroup`.',
+      'Start the container with `runc run -d prior-box` and look at it in the list `runc list`. Find its process on the host, its namespaces with `lsns -p <PID>` and its cgroup in `/proc/<PID>/cgroup`.',
     ),
     reads: ['rt'],
     term: true,
@@ -126,7 +126,7 @@ export const RUNTIME_TASKS: DeepGoal[] = [
     },
     chips: 'runc run -d prior-box',
     hints: {
-      H1: bi('Номер процесса стоит в столбце PID вывода `runc list`.', 'The process number is in the PID column of `runc list`.'),
+      H1: bi('Номер процесса стоит в столбце PID вывода `runc list`.', 'The PID is in the PID column of `runc list`.'),
     },
     docRef: { url: 'https://github.com/opencontainers/runc/blob/main/man/runc-run.8.md', label: 'runc-run(8)' },
   },

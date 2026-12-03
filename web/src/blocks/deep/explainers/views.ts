@@ -49,12 +49,12 @@ function run(p: Params, broken: Set<string>): Frame<ViewState>[] {
   };
   push('same', bi(
     'Сначала у каждой таблицы ядра одна копия. Оболочка хоста и оболочка будущего контейнера смотрят в одни и те же таблицы, поэтому видят одно имя машины, одни процессы, одни интерфейсы и одни точки монтирования.',
-    'At first every kernel table has one copy. The host shell and the shell of the future container look at the same tables, so they see the same host name, the same processes, the same interfaces and the same mount points.'),
+    'At first every kernel table has one copy. The host shell and the shell of the future container look at the same tables, so they see the same hostname, the same processes, the same interfaces and the same mount points.'),
   'kernel', {});
   if (p.uts) {
     push('uts', bi(
       'Команда unshare --uts создаёт новое пространство имён UTS. У таблицы имени машины появляется вторая копия, и луч оболочки контейнера переходит на неё. В копии пока то же имя node1: новое пространство имён начинается с копии старого.',
-      'The unshare --uts command creates a new UTS namespace. The host-name table gets a second copy, and the container shell’s beam moves to it. The copy still says node1: a new namespace starts as a copy of the old one.'),
+      'The unshare --uts command creates a new UTS namespace. The hostname table gets a second copy, and the container shell’s beam moves to it. The copy still says node1: a new namespace starts as a copy of the old one.'),
     't-uts-c', { uts: true });
     push('uts-set', bi(
       'Оболочка контейнера выполняет hostname box. Ядро меняет имя только в той копии, которую видит эта оболочка, а хост по-прежнему называется node1.',
@@ -63,8 +63,8 @@ function run(p: Params, broken: Set<string>): Frame<ViewState>[] {
   }
   if (p.pid) {
     push('pid', bi(
-      'Команда unshare --pid --fork создаёт пространство имён PID и запускает в нём оболочку первой. У её процесса теперь два номера: хост видит 10872, а в новом пространстве имён это 1. Команда echo $$ в контейнере печатает 1.',
-      'unshare --pid --fork creates a PID namespace and starts the shell in it first. Its process now has two numbers: the host sees 10872, and in the new namespace it is 1. echo $$ in the container prints 1.'),
+      'Команда unshare --pid --fork запускает оболочку первой в новом пространстве имён PID: хост видит её как 10872, а echo $$ в контейнере печатает 1. Но ps пока читает старый /proc, поэтому луч к таблице процессов ещё смотрит на хост.',
+      'unshare --pid --fork starts the shell first in a new PID namespace: the host sees it as 10872, while echo $$ in the container prints 1. But ps still reads the old /proc, so the beam to the process table still points at the host.'),
     't-pid-c', { pid: true });
   }
   if (p.mnt) {
@@ -74,7 +74,7 @@ function run(p: Params, broken: Set<string>): Frame<ViewState>[] {
         'The mount namespace is new, but /proc in it is still the old one, mounted for the host PID namespace. ps reads /proc, so its gaze lands on the host process table, although echo $$ prints 1.'),
       't-pid', { mnt: true, proc: false }, {
         tool: '# echo $$\n1\n# ps -e -o pid,comm | head -4\n  PID COMMAND\n    1 systemd\n  640 containerd\n10870 bash',
-        note: bi('Так это выглядит в жизни: оболочка считает себя процессом номер 1, а ps показывает процессы хоста. Исправляется повторным монтированием: mount -t proc proc /proc, или флагом --mount-proc у unshare.', 'This is how it looks in real life: the shell thinks it is process 1, while ps shows the host’s processes. Mounting /proc again fixes it: mount -t proc proc /proc, or the --mount-proc flag of unshare.'),
+        note: bi('Так это выглядит в жизни: оболочка считает себя процессом номер 1, а ps показывает процессы хоста. Исправляется повторным монтированием: mount -t proc proc /proc, или флагом --mount-proc у unshare.', 'This is how it looks in real life: the shell thinks it is PID 1, while ps shows the host’s processes. Mounting /proc again fixes it: mount -t proc proc /proc, or the --mount-proc flag of unshare.'),
       });
     } else {
       push('mnt', p.pid
@@ -86,14 +86,14 @@ function run(p: Params, broken: Set<string>): Frame<ViewState>[] {
   if (p.net) {
     push('net', bi(
       'Команда unshare --net создаёт сетевое пространство имён. В его копии таблицы интерфейсов только интерфейс lo, и тот выключен, поэтому контейнер не может отправить ни одного пакета, пока ему не проведут сеть.',
-      'unshare --net creates a network namespace. Its copy of the interface table has only lo, and it is down, so the container cannot send a single packet until someone wires a network into it.'),
+      'unshare --net creates a network namespace. Its copy of the interface table has only lo, and it is down, so the container cannot send a single packet until someone connects it to a network.'),
     't-net-c', { net: true });
   }
   return frames;
 }
 
 const ROWS: { id: Table; label: Bi }[] = [
-  { id: 'uts', label: bi('Имя машины (UTS)', 'Host name (UTS)') },
+  { id: 'uts', label: bi('Имя машины (UTS)', 'Hostname (UTS)') },
   { id: 'pid', label: bi('Процессы (PID)', 'Processes (PID)') },
   { id: 'mnt', label: bi('Точки монтирования (MNT)', 'Mount points (MNT)') },
   { id: 'net', label: bi('Сетевые интерфейсы (NET)', 'Network interfaces (NET)') },
@@ -148,8 +148,8 @@ export const viewsScene: Scene<ViewState> = {
     ct: { title: bi('Оболочка контейнера', 'The container shell'), what: ENT.namespace, who: bi('Её запускает unshare, в Docker — runc.', 'unshare starts it; in Docker, runc does.'), see: 'lsns -p 10872' },
     kernel: { title: bi('Ядро и его таблицы', 'The kernel and its tables'), what: ENT.sharedKernel, who: bi('Ядро загружается при старте машины.', 'The kernel loads at boot.'), see: 'lsns' },
     beam: { title: bi('Луч взгляда', 'The gaze beam'), what: bi('Показывает, из какой копии таблицы оболочка получает ответ на свои команды.', 'Shows which copy of a table the shell gets the answers to its commands from.'), who: bi('Копию выбирает ядро по пространству имён процесса.', 'The kernel picks the copy by the process’s namespace.'), see: 'readlink /proc/$$/ns/uts' },
-    't-uts': { title: bi('Имя машины хоста', 'The host’s host name'), what: bi('Исходная копия пространства имён UTS, имя node1.', 'The original copy of the UTS namespace, named node1.'), who: bi('Её создаёт ядро при загрузке.', 'The kernel creates it at boot.'), see: 'hostname' },
-    't-uts-c': { title: bi('Имя машины контейнера', 'The container’s host name'), what: ENT.uts, who: bi('unshare --uts, в Kubernetes одно на весь под.', 'unshare --uts; in Kubernetes one per pod.'), see: 'nsenter -t 10872 --uts hostname' },
+    't-uts': { title: bi('Имя машины хоста', 'The host’s hostname'), what: bi('Исходная копия пространства имён UTS, имя node1.', 'The original copy of the UTS namespace, named node1.'), who: bi('Её создаёт ядро при загрузке.', 'The kernel creates it at boot.'), see: 'hostname' },
+    't-uts-c': { title: bi('Имя машины контейнера', 'The container’s hostname'), what: ENT.uts, who: bi('unshare --uts, в Kubernetes одно на весь под.', 'unshare --uts; in Kubernetes one per pod.'), see: 'nsenter -t 10872 --uts hostname' },
     't-pid': { title: bi('Процессы хоста', 'The host’s processes'), what: bi('Нумерация процессов хоста. Хост видит и процессы контейнера, под своими номерами.', 'The host’s process numbering. The host sees the container’s processes too, under its own numbers.'), who: bi('Её ведёт ядро с загрузки.', 'The kernel keeps it from boot.'), see: 'ps -e -o pid,comm' },
     't-pid-c': { title: bi('Процессы контейнера', 'The container’s processes'), what: ENT.pid, who: bi('unshare --pid --fork, в Kubernetes своё у каждого контейнера.', 'unshare --pid --fork; in Kubernetes one per container.'), see: 'grep NSpid /proc/10872/status' },
     't-mnt': { title: bi('Точки монтирования хоста', 'The host’s mount points'), what: bi('Список монтирований, в том числе /proc для пространства имён PID хоста.', 'The list of mounts, including /proc for the host PID namespace.'), who: bi('Его заполняют systemd и администратор.', 'systemd and the administrator fill it.'), see: 'findmnt' },

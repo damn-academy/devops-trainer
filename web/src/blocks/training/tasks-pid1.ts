@@ -29,7 +29,7 @@ export const PID1_TASKS: DeepGoal[] = [
     id: 'ignore',
     prompt: bi(
       'Запустите `sleep 1000` процессом номер 1 в новом пространстве имён PID в фоне: `unshare --pid --fork --mount-proc sleep 1000 &`. Найдите на хосте номер этого процесса `sleep` и пошлите ему сигнал TERM командой `kill -TERM <номер>`. Завершился ли процесс?',
-      'Start `sleep 1000` as process number 1 in a new PID namespace, in the background: `unshare --pid --fork --mount-proc sleep 1000 &`. Find the number of this `sleep` process on the host and send it the TERM signal with `kill -TERM <number>`. Did the process exit?',
+      'Start `sleep 1000` as PID 1 in a new PID namespace, in the background: `unshare --pid --fork --mount-proc sleep 1000 &`. Find the PID of this `sleep` process on the host and send it the TERM signal with `kill -TERM <pid>`. Did the process exit?',
     ),
     reads: ['seen'],
     term: true,
@@ -38,7 +38,7 @@ export const PID1_TASKS: DeepGoal[] = [
       fail: [
         {
           if: (f) => seen(f).length > 0 && !seen(f).some((pid) => printed(f, pid)),
-          say: bi('Номер процесса на хосте покажет `pgrep sleep`.', 'The process number on the host is shown by `pgrep sleep`.'),
+          say: bi('Номер процесса на хосте покажет `pgrep sleep`.', 'The PID on the host is shown by `pgrep sleep`.'),
         },
       ],
     },
@@ -46,7 +46,7 @@ export const PID1_TASKS: DeepGoal[] = [
     docRef: { url: 'https://man7.org/linux/man-pages/man7/pid_namespaces.7.html', label: 'pid_namespaces(7)' },
     explain: bi(
       'Сигнал пришёл из родительского пространства имён, но у `sleep` нет обработчика TERM, а у процесса номер 1 нет обработчиков по умолчанию, поэтому ядро сигнал не доставило.',
-      'The signal came from the parent namespace, but `sleep` has no TERM handler, and process number 1 has no default handlers, so the kernel did not deliver the signal.',
+      'The signal came from the parent namespace, but `sleep` has no TERM handler, and PID 1 has no default handlers, so the kernel did not deliver the signal.',
     ),
   },
   {
@@ -64,12 +64,16 @@ export const PID1_TASKS: DeepGoal[] = [
       fail: [
         {
           if: (f) => seen(f).some((pid) => !alive(f, pid)),
-          say: bi('`kill -KILL <номер>`, затем `wait; echo $?`.', '`kill -KILL <number>`, then `wait; echo $?`.'),
+          say: bi('Процесс уже завершён, но код выхода фоновой задачи ещё не напечатан: `wait; echo $?`.', 'The process has already exited, but the background job’s exit code is not printed yet: `wait; echo $?`.'),
         },
       ],
     },
     docRef: { url: 'https://man7.org/linux/man-pages/man7/signal.7.html', label: 'signal(7)' },
-    hints: { H1: bi('`kill -KILL <номер>`, затем `wait; echo $?`.', '`kill -KILL <number>`, then `wait; echo $?`.') },
+    hints: { H1: bi('`kill -KILL <номер>`, затем `wait; echo $?`.', '`kill -KILL <pid>`, then `wait; echo $?`.') },
+    explain: bi(
+      'Сигнал KILL с хоста ядро доставляет процессу номер 1 всегда, поэтому `sleep` завершился, а `wait` сообщил код 137, то есть 128 плюс номер сигнала KILL, 9.',
+      'The kernel always delivers KILL from the host to PID 1, so `sleep` exited, and `wait` reported code 137, that is 128 plus the number of the KILL signal, 9.',
+    ),
   },
   {
     id: 'ordinary',
@@ -81,12 +85,16 @@ export const PID1_TASKS: DeepGoal[] = [
     after: true,
     check: { when: (f) => anyOut(f, /^143\s*$/m) || anyOut(f, /\bTerminated\b/) },
     chips: 'sleep 1000 &',
+    explain: bi(
+      'Обычный процесс без своего обработчика завершается по TERM действием по умолчанию, поэтому код выхода 143, то есть 128 плюс номер сигнала TERM, 15.',
+      'An ordinary process without a handler of its own exits on TERM by the default action, so the exit code is 143, that is 128 plus the number of the TERM signal, 15.',
+    ),
   },
   {
     id: 'trap',
     prompt: bi(
       'Запустите процессом номер 1 оболочку, которая обрабатывает TERM: `unshare --pid --fork --mount-proc sh -c \'trap "echo got TERM; exit 0" TERM; while true; do sleep 1; done\' &`. Пошлите ей TERM.',
-      'Start, as process number 1, a shell that handles TERM: `unshare --pid --fork --mount-proc sh -c \'trap "echo got TERM; exit 0" TERM; while true; do sleep 1; done\' &`. Send it TERM.',
+      'Start, as PID 1, a shell that handles TERM: `unshare --pid --fork --mount-proc sh -c \'trap "echo got TERM; exit 0" TERM; while true; do sleep 1; done\' &`. Send it TERM.',
     ),
     reads: ['ps'],
     term: true,
@@ -97,7 +105,7 @@ export const PID1_TASKS: DeepGoal[] = [
     chips: 'unshare --pid --fork --mount-proc sh -c \'trap "echo got TERM; exit 0" TERM; while true; do sleep 1; done\' &',
     explain: bi(
       'Когда процесс номер 1 сам назначил обработчик, ядро доставляет ему TERM, и обработчик решает, что делать.',
-      'When process number 1 has set a handler itself, the kernel delivers TERM to it, and the handler decides what to do.',
+      'When PID 1 has set a handler itself, the kernel delivers TERM to it, and the handler decides what to do.',
     ),
   },
   {

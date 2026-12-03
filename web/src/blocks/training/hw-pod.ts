@@ -123,8 +123,8 @@ export const POD_TASKS: DeepGoal[] = [
   {
     id: 'holder',
     prompt: bi(
-      'Держатель с netns, где 10.200.0.30/24, hostname pod-a.',
-      'The holder has a netns with 10.200.0.30/24 and the hostname pod-a.',
+      'Процесс-держатель работает в собственном сетевом пространстве имён с адресом `10.200.0.30/24`, и его имя машины — `pod-a`.',
+      'The holder process runs in its own network namespace with the address `10.200.0.30/24`, and its hostname is `pod-a`.',
     ),
     reads: ['pod'],
     check: {
@@ -144,8 +144,8 @@ export const POD_TASKS: DeepGoal[] = [
   {
     id: 'containers',
     prompt: bi(
-      'Два процесса web и sidecar с общими net/uts/ipc с держателем и разными pid/mnt; hostname в обоих контейнерах pod-a.',
-      'Two processes, web and sidecar, share net/uts/ipc with the holder and have different pid/mnt; the hostname in both containers is pod-a.',
+      'Контейнеры `web` и `sidecar` работают в пространствах имён сети, UTS и IPC держателя, а пространства PID и монтирования у каждого свои, поэтому в обоих контейнерах имя машины — `pod-a`.',
+      'The containers `web` and `sidecar` run in the holder’s network, UTS and IPC namespaces, each with its own PID and mount namespaces, so the hostname in both containers is `pod-a`.',
     ),
     reads: ['pod'],
     check: {
@@ -162,15 +162,15 @@ export const POD_TASKS: DeepGoal[] = [
   },
   {
     id: 'curl',
-    prompt: bi('С хоста `curl 10.200.0.30:8080` возвращает `hello from web`.', 'From the host, `curl 10.200.0.30:8080` returns `hello from web`.'),
+    prompt: bi('С хоста команда `curl 10.200.0.30:8080` возвращает строку `hello from web`.', 'From the host, the command `curl 10.200.0.30:8080` returns the line `hello from web`.'),
     reads: ['curl'],
     check: { when: (f) => /hello from web/.test(out(f, 'curl')) },
   },
   {
     id: 'restart',
     prompt: bi(
-      'В out.txt sidecar есть строки `hello from web` после перезапуска web (метка времени после перезапуска).',
-      'The sidecar’s out.txt has `hello from web` lines after web was restarted (written after the restart).',
+      'После перезапуска `web` контейнер `sidecar` снова получает от него ответы и дописывает в свой файл `out.txt` строки `hello from web` с меткой времени позже перезапуска.',
+      'After `web` is restarted, the `sidecar` container gets replies from it again and appends `hello from web` lines to its file `out.txt`, with timestamps later than the restart.',
     ),
     reads: ['pod'],
     after: true,

@@ -1,10 +1,11 @@
-// deep.budget — the budget of a control group. Two halves: a memory jar with
+// deep.budget — the budget of a cgroup. Two halves: a memory jar with
 // the memory.high and memory.max marks, where processes are blocks that grow,
 // and a CPU tape of 100 ms periods, where each thread is a lane that runs
 // until the quota of cpu.max is spent and then stands hatched in red until
 // the next period. The counters under the drawing are the real files.
 
 import { ENT } from './entities';
+import { cpuWeight } from './cgtree';
 import { s } from '../../../core/dom';
 import { bi, fmt, t, type Bi } from '../../../core/i18n';
 import { el, nf, rect, type Knob, text, line, type Frame, type Params, type Scene } from './kit';
@@ -93,10 +94,9 @@ export function memRun(wantMiB: number, highMiB: number, maxMiB: number): MemRes
   };
 }
 
-/** cpu.weight of a request in millicores, as kubelet writes it on cgroup v2. */
+/** cpu.weight of a request in millicores, as kubelet writes it on cgroup v2 with runc 1.4, crun 1.23 and newer (see cgtree.ts). */
 export function weightOf(milli: number): number {
-  const shares = Math.max(2, Math.round((milli * 1024) / 1000));
-  return Math.round(1 + ((shares - 2) * 9999) / 262142);
+  return cpuWeight(milli);
 }
 
 type Part = 'mem' | 'cpu' | 'nb';
@@ -231,7 +231,7 @@ function makeBudget(id: string, parts: Part[], title: Bi, summary: Bi): Scene<S>
     why: bi('Квота считает процессорное время всех потоков вместе. Восемь потоков тратят 50 мс за 50 / 8 = 6,25 мс реального времени, и ядро останавливает группу до конца периода.', 'The quota counts the CPU time of all threads together. Eight threads spend 50 ms in 50 / 8 = 6.25 ms of wall time, and the kernel stops the group until the end of the period.'),
   }],
   cards: {
-    jar: { title: bi('Контрольная группа lab и её память', 'The lab control group and its memory'), what: ENT.cgroup, who: bi('Группу создаёт mkdir в /sys/fs/cgroup, в Kubernetes её создаёт kubelet через контейнерную среду.', 'mkdir in /sys/fs/cgroup creates the group; in Kubernetes kubelet creates it through the container runtime.'), see: 'cat /sys/fs/cgroup/lab/memory.current' },
+    jar: { title: bi('Контрольная группа lab и её память', 'The lab cgroup and its memory'), what: ENT.cgroup, who: bi('Группу создаёт mkdir в /sys/fs/cgroup, в Kubernetes её создаёт kubelet через контейнерную среду.', 'mkdir in /sys/fs/cgroup creates the group; in Kubernetes kubelet creates it through the container runtime.'), see: 'cat /sys/fs/cgroup/lab/memory.current' },
     app: { title: bi('Процесс приложения', 'The application process'), what: bi('Самый большой процесс группы. Его память входит в memory.current группы.', 'The largest process of the group. Its memory counts towards memory.current of the group.'), who: bi('Его запускает оболочка, номер процесса записан в cgroup.procs.', 'The shell starts it; its PID is in cgroup.procs.'), see: 'cat /sys/fs/cgroup/lab/cgroup.procs' },
     sh: { title: bi('Процесс оболочки', 'The shell process'), what: bi('Второй процесс группы, маленький. OOM killer выбирает не его, потому что его oom_score ниже.', 'The second, small process of the group. The OOM killer does not pick it, because its oom_score is lower.'), who: bi('Вы запустили его и записали его номер в cgroup.procs.', 'You started it and wrote its PID into cgroup.procs.'), see: 'cat /proc/$$/oom_score' },
     'line-high': { title: 'memory.high', what: ENT.memHigh, who: bi('Записываете вы или контейнерная среда.', 'You or the container runtime write it.'), see: 'cat /sys/fs/cgroup/lab/memory.high' },
@@ -241,7 +241,7 @@ function makeBudget(id: string, parts: Part[], title: Bi, summary: Bi): Scene<S>
     quota: { title: bi('Квота cpu.max', 'The cpu.max quota'), what: ENT.cpuMax, who: bi('Лимит процессора контейнера Kubernetes kubelet переводит в cpu.max.', 'kubelet turns the CPU limit of a Kubernetes container into cpu.max.'), see: 'cat /sys/fs/cgroup/lab/cpu.max' },
     latency: { title: bi('Задержка ответа', 'Response latency'), what: bi('Время от прихода запроса до готового ответа. Остановки по квоте прибавляются к нему целиком.', 'The time from the request arriving to the answer being ready. Stops caused by the quota add to it in full.'), who: bi('Её измеряет клиент или мониторинг приложения.', 'The client or the application monitoring measures it.'), see: 'curl -w "%{time_total}\\n" -o /dev/null -s http://app/' },
     weights: { title: 'cpu.weight', what: ENT.cpuWeight, who: bi('Записываете вы или kubelet.', 'You or kubelet write it.'), see: 'cat /sys/fs/cgroup/lab/cpu.weight' },
-    neighbour: { title: bi('Соседняя группа', 'The neighbour group'), what: bi('Другая контрольная группа на той же машине, например другой под.', 'Another control group on the same machine, such as another pod.'), who: bi('Её создаёт тот же kubelet для другого пода.', 'The same kubelet creates it for another pod.'), see: 'cat /sys/fs/cgroup/other/cpu.weight' },
+    neighbour: { title: bi('Соседняя группа', 'The neighbour group'), what: bi('Другая контрольная группа на той же машине, например другой под.', 'Another cgroup on the same machine, such as another pod.'), who: bi('Её создаёт тот же kubelet для другого пода.', 'The same kubelet creates it for another pod.'), see: 'cat /sys/fs/cgroup/other/cpu.weight' },
   },
   size: (narrow) => (parts.length === 3 ? (narrow ? { w: 380, h: 860 } : { w: 780, h: 440 }) : parts[0] === 'mem' ? (narrow ? { w: 380, h: 420 } : { w: 460, h: 420 }) : (narrow ? { w: 380, h: 440 } : { w: 720, h: 360 })),
   run: (p) => run(p).filter((f) => parts.includes(f.state.part)),
@@ -398,17 +398,17 @@ function makeBudget(id: string, parts: Part[], title: Bi, summary: Bi): Scene<S>
 }
 
 export const budgetScene = makeBudget('deep.budget', ['mem', 'cpu', 'nb'],
-  bi('Бюджет контрольной группы: память и процессор', 'The budget of a control group: memory and CPU'),
+  bi('Бюджет контрольной группы: память и процессор', 'The budget of a cgroup: memory and CPU'),
   bi('Слева сосуд памяти группы с отметками memory.high (жёлтая) и memory.max (красная), справа лента процессорного времени по периодам в 100 мс. Красная штриховка на ленте показывает время, когда ядро держит группу остановленной. Под схемой те же файлы, которые вы прочитаете в терминале.',
     'On the left is the memory jar of the group with the memory.high (yellow) and memory.max (red) marks; on the right is the CPU tape in 100 ms periods. Red hatching on the tape is the time the kernel keeps the group stopped. Under the drawing are the same files you will read in the terminal.'));
 
 export const budgetMemScene = makeBudget('deep.budget-mem', ['mem'],
-  bi('Память контрольной группы: memory.high, memory.max и OOM killer', 'Memory of a control group: memory.high, memory.max and the OOM killer'),
+  bi('Память контрольной группы: memory.high, memory.max и OOM killer', 'Memory of a cgroup: memory.high, memory.max and the OOM killer'),
   bi('Сосуд памяти группы с отметками memory.high (жёлтая) и memory.max (красная). Процессы группы — блоки, которые растут вместе с занятой памятью. Под схемой те же файлы, которые вы прочитаете в терминале.',
     'The memory jar of the group with the memory.high (yellow) and memory.max (red) marks. The processes of the group are blocks that grow with the memory they use. Under the drawing are the same files you will read in the terminal.'));
 
 export const budgetCpuScene = makeBudget('deep.budget-cpu', ['cpu', 'nb'],
-  bi('Процессор контрольной группы: квота cpu.max и вес cpu.weight', 'CPU of a control group: the cpu.max quota and the cpu.weight weight'),
+  bi('Процессор контрольной группы: квота cpu.max и вес cpu.weight', 'CPU of a cgroup: the cpu.max quota and the cpu.weight weight'),
   bi('Лента процессорного времени по периодам в 100 мс, по дорожке на каждый поток. Зелёным поток работает, красной штриховкой ядро держит группу остановленной до конца периода. В конце квоту снимают, и группа делит машину с соседом по весам.',
     'The CPU time tape in 100 ms periods, one lane per thread. Green means the thread runs; red hatching means the kernel keeps the group stopped until the end of the period. At the end the quota is removed, and the group shares the machine with a neighbour by weight.'));
 

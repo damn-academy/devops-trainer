@@ -1,0 +1,106 @@
+// Module 1 of the deep course as material for a live session (rework of
+// 03.12.2026): the portion order of the reworked lessons, context around
+// every diagram of the main line, «Подробнее» as an optional fold, and the
+// presenter layer (minutes, answers, notes) behind the session plans.
+
+import { describe, expect, it } from 'vitest';
+import { registry } from '../src/core/registry';
+import type { Lesson, Section } from '../src/core/types';
+import { DEEP_LESSONS, DEEP_MODULES } from '../src/blocks/deep/index';
+
+const lesson = (id: string): Lesson => DEEP_LESSONS.find((l) => l.id === id)!;
+const main = (l: Lesson) => l.sections.filter((s) => !s.detail).map((s) => s.id);
+const detail = (l: Lesson) => l.sections.filter((s) => s.detail).map((s) => s.id);
+
+describe('deep module 1: portion order for a live session', () => {
+  it('deep.intro: the idea and its overview come right after the hook, the demo after the reason to look from the host', () => {
+    expect(main(lesson('deep.intro'))).toEqual([
+      'hook', 'parts', 'look-mechanisms-intro', 'look-mechanisms', 'host-view', 'fig-nspid', 'two-numbers',
+      'try-spawn', 'quiz-nspid', 'try-tree', 'quiz-vm', 'summary', 'practice',
+    ]);
+    expect(detail(lesson('deep.intro'))).toEqual([]);
+  });
+
+  it('deep.ns: definition, model, UTS, the PID block, types, pod, nsenter; kernel-side material in «Подробнее»', () => {
+    expect(main(lesson('deep.ns'))).toEqual([
+      'hook', 'what', 'look-intro', 'look', 'try-uts',
+      'pid-nesting', 'd-pid-tree-intro', 'd-pid-tree', 'pid-fork', 'pid-proc', 'try-pid', 'quiz-fork',
+      'kinds', 'look-ns-types-intro', 'look-ns-types', 'quiz-kinds',
+      'pod', 'd-pod-intro', 'd-pod', 'quiz-pod',
+      'where', 'try-lsns', 'nsenter', 'try-nsenter', 'quiz-nsenter', 'summary', 'practice',
+    ]);
+    expect(detail(lesson('deep.ns'))).toEqual(['flags', 'd-ns-types', 'persist', 'try-persist', 'd-process-ns-intro', 'd-process-ns']);
+    expect(JSON.stringify(lesson('deep.ns').sections)).not.toContain('about-namespace-kinds');
+  });
+
+  it('defines a namespace without the word “copy” and explains the word “names”', () => {
+    const what = lesson('deep.ns').sections.find((s) => s.id === 'what')!;
+    const body = JSON.stringify(what);
+    expect(body).toContain('отдельный экземпляр');
+    expect(body).toContain('Почему «имён»');
+    expect(body).not.toMatch(/копи[яю]/);
+  });
+
+  it('puts every structural diagram of the main line after its own intro and gives it a “how to use” panel', () => {
+    for (const l of DEEP_LESSONS) {
+      l.sections.forEach((s, i) => {
+        if (s.kind !== 'explainer' || !s.explainer.startsWith('deep.d.') || s.detail) return;
+        expect(l.sections[i - 1]?.id, `${l.id}/${s.id}: intro`).toBe(`${s.id}-intro`);
+        expect(s.howto, `${l.id}/${s.id}: howto`).toBeTruthy();
+      });
+    }
+  });
+
+  it('keeps arrow keys out of the “how to use” panels: the controls explain themselves', () => {
+    for (const l of DEEP_LESSONS) {
+      for (const s of l.sections) {
+        if (s.kind !== 'explainer' || !s.howto) continue;
+        expect(`${s.howto.ru} ${s.howto.en}`, `${l.id}/${s.id}`).not.toMatch(/←|→|\bHome\b|со стрелками|клавиш|arrow (buttons|keys)/i);
+      }
+    }
+  });
+
+  it('keeps «Подробнее» optional: every lesson can be completed without its detail sections', () => {
+    for (const l of DEEP_LESSONS) {
+      const ids = l.sections.map((s) => s.id);
+      expect(ids[ids.length - 1], l.id).toBe('practice');
+      expect(l.sections.filter((s) => !s.detail).length, l.id).toBeGreaterThan(3);
+    }
+  });
+});
+
+describe('deep module 1: the presenter layer', () => {
+  const asks = (s: Section) => {
+    if (s.kind === 'quiz') return true;
+    if (s.kind !== 'widget' || s.widget !== 'deep.step') return false;
+    const p = s.props as { lab: { tasks: { id: string; prompt: { ru: string } }[] }; tasks: string[] };
+    return p.tasks.some((id) => p.lab.tasks.find((g) => g.id === id)?.prompt.ru.includes('?'));
+  };
+
+  it('gives every portion of the main line its minutes, and every question its expected answer', () => {
+    for (const l of DEEP_LESSONS) {
+      for (const s of l.sections) {
+        if (s.id === 'practice' || s.detail) continue;
+        expect(s.presenter?.minutes, `${l.id}/${s.id}: minutes`).toBeGreaterThan(0);
+        if (asks(s)) expect(s.presenter?.answer, `${l.id}/${s.id}: answer`).toBeTruthy();
+      }
+    }
+  });
+
+  it('fits every session of module 1 into 60–90 minutes and says what to skip', () => {
+    for (const m of DEEP_MODULES) {
+      const ls = m.lessons.map((id) => lesson(id));
+      const total = ls.reduce((n, l) => n + l.sections.reduce((k, s) => k + (s.detail ? 0 : s.presenter?.minutes ?? 0), 0), 0);
+      expect(total, m.title.ru).toBeGreaterThanOrEqual(60);
+      expect(total, m.title.ru).toBeLessThanOrEqual(90);
+      expect(ls.some((l) => l.sections.some((s) => s.presenter?.skip || s.detail)), m.title.ru).toBe(true);
+      expect(m.presenter?.ru, m.title.ru).toBeTruthy();
+    }
+  });
+
+  it('marks the Docker demo of lesson 0 as the presenter’s', () => {
+    const two = lesson('deep.intro').sections.find((s) => s.id === 'two-numbers')!;
+    expect(two.presenter?.note?.ru).toContain('показывает ведущий на своей машине с Docker');
+    expect(registry.explainers.has('deep.mechanisms')).toBe(true);
+  });
+});

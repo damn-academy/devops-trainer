@@ -17,7 +17,7 @@ export const text: Record<string, ItemText> = {
   root: {
     label: '/sys/fs/cgroup',
     src: CG,
-    what: { ru: 'Контрольная группа (cgroup) — это набор процессов, у которого ядро считает и ограничивает потребление ресурсов: памяти, процессорного времени, числа процессов, операций с диском. Группы образуют дерево; ограничение родителя действует на всех потомков вместе.', en: 'A control group (cgroup) is a set of processes whose use of resources the kernel counts and limits: memory, CPU time, number of processes, disk operations. Groups form a tree; a parent’s limit applies to all its descendants together.' },
+    what: { ru: 'Контрольная группа (cgroup) — это набор процессов, у которого ядро считает и ограничивает потребление ресурсов: памяти, процессорного времени, числа процессов, операций с диском. Группы образуют дерево; ограничение родителя действует на всех потомков вместе.', en: 'A cgroup is a set of processes whose use of resources the kernel counts and limits: memory, CPU time, number of processes, disk operations. Groups form a tree; a parent’s limit applies to all its descendants together.' },
     who: { ru: 'Ядро; файловую систему cgroup2 в этот каталог подключает systemd при загрузке.', en: 'The kernel; systemd mounts the cgroup2 file system here at boot.' },
     see: ['findmnt -t cgroup2', 'ls /sys/fs/cgroup', 'systemd-cgls'],
   },
@@ -90,7 +90,7 @@ export const text: Record<string, ItemText> = {
     label: 'cri-containerd-<ID>.scope',
     sub: APP,
     src: 'Запросы, лимиты и классы QoS в Kubernetes',
-    what: { ru: 'Kubelet переводит их в файлы контрольной группы контейнера: запрос процессора превращается в `cpu.weight`, лимит процессора — в `cpu.max`, лимит памяти — в `memory.max`.', en: 'kubelet turns them into files of the container’s control group: the CPU request becomes `cpu.weight`, the CPU limit `cpu.max`, the memory limit `memory.max`.' },
+    what: { ru: 'Kubelet переводит их в файлы контрольной группы контейнера: запрос процессора превращается в `cpu.weight`, лимит процессора — в `cpu.max`, лимит памяти — в `memory.max`.', en: 'kubelet turns them into files of the container’s cgroup: the CPU request becomes `cpu.weight`, the CPU limit `cpu.max`, the memory limit `memory.max`.' },
     who: { ru: 'runc по разделу linux.resources и пути cgroupsPath из config.json, который составили kubelet и containerd. ID в имени — идентификатор контейнера.', en: 'runc, from linux.resources and the cgroupsPath in config.json that kubelet and containerd prepared. The ID in the name is the container id.' },
     see: [`cat ${SCOPE}/cgroup.procs`, 'crictl ps', 'crictl inspect <ID> | grep cgroupsPath'],
   },

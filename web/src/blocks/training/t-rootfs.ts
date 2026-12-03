@@ -9,7 +9,7 @@ import { explanations, lab, trainerLesson } from './shared';
 
 export const tRootfs = trainerLesson({
   slug: 'rootfs',
-  title: bi('Своё дерево монтирования и корень из образа', 'Its own mount tree and a root from the image'),
+  title: bi('Своё дерево монтирования и корень из образа', 'The container’s own mount tree and its root filesystem'),
   minutes: 25,
   intro: bi(
     'В каталоге `/lab/img` лежат два слоя маленького образа: `base` с корнем на основе busybox и `app` с приложением. Вы соберёте из них корень контейнера и смените на него корень.',

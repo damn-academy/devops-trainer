@@ -97,8 +97,8 @@ export const NET_TASKS: DeepGoal[] = [
   {
     id: 'blue',
     prompt: bi(
-      'Повторите шаги 3 и 4 для пространства имён `blue` с адресом `10.200.0.3/24` и проверьте, что `red` пингует `blue`.',
-      'Repeat steps 3 and 4 for the namespace `blue` with the address `10.200.0.3/24`, and check that `red` can ping `blue`.',
+      'Повторите для `blue` то, что делали для `red`: кабель к мосту и адрес внутри, на этот раз `10.200.0.3/24`. Затем проверьте, что `red` пингует `blue`.',
+      'Repeat for `blue` what you did for `red`: the cable to the bridge and the address inside, this time `10.200.0.3/24`. Then check that `red` can ping `blue`.',
     ),
     reads: ['net', 'blue'],
     check: {
@@ -114,7 +114,7 @@ export const NET_TASKS: DeepGoal[] = [
     id: 'nat',
     prompt: bi(
       `Выпустите \`red\` во внешнюю сеть: включите пересылку и добавьте правило MASQUERADE для сети \`10.200.0.0/24\`. Проверьте командой \`ip netns exec red curl -s http://${OUTSIDE_IP}\`.`,
-      `Let \`red\` out to the outside network: turn on forwarding and add a MASQUERADE rule for the network \`10.200.0.0/24\`. Check with \`ip netns exec red curl -s http://${OUTSIDE_IP}\`.`,
+      `Give \`red\` access to the outside network: turn on forwarding and add a MASQUERADE rule for the network \`10.200.0.0/24\`. Check with \`ip netns exec red curl -s http://${OUTSIDE_IP}\`.`,
     ),
     reads: ['net', 'web'],
     check: {
@@ -147,6 +147,10 @@ export const NET_TASKS: DeepGoal[] = [
     check: {
       when: (f) => /netem/.test(s(f, 'qdisc')) && rttAvg(out(f, 'rtt')) >= 90,
     },
+    explain: bi(
+      'Среднее время ответа стало около 100 мс, хотя до этого было меньше миллисекунды. Очередь netem задерживает пакеты, которые выходят из `veth-red-br` в сторону `red`, а это ответы от `blue`, поэтому каждый обмен удлиняется на одну задержку. Так на стенде изображают медленную сеть между сервисами.',
+      'The average reply time is now about 100 ms, while before it was under a millisecond. The netem queue delays the packets that leave `veth-red-br` towards `red`, and those are the replies from `blue`, so every exchange gets longer by one delay. This is how a slow network between services is imitated on a test setup.',
+    ),
     docRef: man('tc-netem', 8),
   },
 ];

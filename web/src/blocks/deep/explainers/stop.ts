@@ -41,7 +41,7 @@ interface S {
 }
 
 const ear = (p: Pid1) => p === 'handler' || p === 'tini';
-const p1Name = (p: Pid1) => (p === 'shell' ? 'sh -c "node server.js"' : p === 'tini' ? 'tini -- node server.js' : 'node server.js');
+const p1Name = (p: Pid1) => (p === 'shell' ? 'sh -c "cd /app && node server.js"' : p === 'tini' ? 'tini -- node server.js' : 'node server.js');
 
 function run(p: Params): Frame<S>[] {
   const pid1 = p.pid1 as Pid1;
@@ -61,12 +61,12 @@ function run(p: Params): Frame<S>[] {
     'helper', { helper: 'sh' });
     push('o-adopt', bi(
       'Оболочка sh завершилась раньше своего ребёнка. Процесс convert остался сиротой, и ядро передаёт его процессу номер 1 этого пространства имён PID.',
-      'The sh shell has exited before its child. The convert process is now an orphan, and the kernel hands it over to process 1 of this PID namespace.'),
+      'The sh shell has exited before its child. The convert process is now an orphan, and the kernel hands it over to PID 1 of this PID namespace.'),
     'pid1', { helper: 'orphan' });
     if (reaps(pid1)) {
       push('o-reap', pid1 === 'tini'
         ? bi('Процесс convert завершился. Программа tini получает об этом сигнал CHLD, забирает его код выхода вызовом wait, и запись о процессе исчезает.', 'The convert process has exited. tini gets the CHLD signal, collects its exit code with wait, and the record of the process disappears.')
-        : bi('Процесс convert завершился. Оболочка sh, которая стоит первым процессом, ждёт своих детей вызовом wait для любого ребёнка, поэтому забирает и код сироты, и запись исчезает.', 'The convert process has exited. The sh shell that stands as process 1 waits for its children with a wait for any child, so it collects the orphan’s exit code too, and the record disappears.'),
+        : bi('Процесс convert завершился. Оболочка sh, которая стоит первым процессом, ждёт своих детей вызовом wait для любого ребёнка, поэтому забирает и код сироты, и запись исчезает.', 'The convert process has exited. The sh shell that stands as PID 1 waits for its children with a wait for any child, so it collects the orphan’s exit code too, and the record disappears.'),
       'pid1', { helper: 'reaped' });
       push('o-steady', fmt(bi(
         'Так повторяется каждый раз, и число занятых номеров процессов не растёт: в группе контейнера по-прежнему {n} процесса из {max}, разрешённых в pids.max.',
@@ -75,7 +75,7 @@ function run(p: Params): Frame<S>[] {
     } else {
       push('o-zombie', bi(
         'Процесс convert завершился, но процесс номер 1 — это приложение, которое не вызывает wait для чужих детей. Код выхода никто не забирает, и convert остаётся зомби: он ничего не делает, но держит номер процесса.',
-        'The convert process has exited, but process 1 is the application, which does not call wait for children it did not start. Nobody collects the exit code, and convert stays a zombie: it does nothing but holds a process ID.'),
+        'The convert process has exited, but PID 1 is the application, which does not call wait for children it did not start. Nobody collects the exit code, and convert stays a zombie: it does nothing but holds a process ID.'),
       'zombie', { helper: 'zombie', zombies: 1 });
       push('o-pile', fmt(bi(
         'Это повторяется при каждом запуске вспомогательной программы, и зомби копятся. Счётчик занятых номеров дошёл до {max}, это предел pids.max группы контейнера.',
@@ -90,21 +90,21 @@ function run(p: Params): Frame<S>[] {
   }
   push('request', fmt(bi(
     'Вы останавливаете контейнер. {who} посылает процессу номер 1 сигнал TERM и запускает часы: процессу дано {g} секунд, чтобы завершиться самому.',
-    'You stop the container. {who} sends process 1 the TERM signal and starts the clock: the process has {g} seconds to exit by itself.'), { who: t(who), g: grace }), 'runtime', { env: { kind: 'TERM', to: 'rt' } });
+    'You stop the container. {who} sends PID 1 the TERM signal and starts the clock: the process has {g} seconds to exit by itself.'), { who: t(who), g: grace }), 'runtime', { env: { kind: 'TERM', to: 'rt' } });
   push('term-fly', bi(
     'Конверт TERM летит к процессу номер 1 контейнера. Ядро доставит его, только если у процесса назначен обработчик этого сигнала.',
-    'The TERM envelope flies to process 1 of the container. The kernel delivers it only if the process has set a handler for this signal.'), 'ear', { env: { kind: 'TERM', from: 'rt', to: 'p1' } });
+    'The TERM envelope flies to PID 1 of the container. The kernel delivers it only if the process has set a handler for this signal.'), 'ear', { env: { kind: 'TERM', from: 'rt', to: 'p1' } });
   if (pid1 === 'plain' || pid1 === 'shell') {
     push('bounce', pid1 === 'plain'
-      ? bi('У node server.js нет обработчика TERM, а действие по умолчанию для процесса номер 1 ядро не применяет. Конверт отскакивает: ядро не доставляет TERM процессу номер 1 без обработчика.', 'node server.js has no TERM handler, and the kernel does not apply the default action to process 1. The envelope bounces: the kernel does not deliver TERM to process 1 without a handler.')
-      : bi('Первым процессом стоит оболочка sh, и обработчика TERM у неё нет. Конверт отскакивает от неё, а node, который работает внутри оболочки, о сигнале так и не узнаёт.', 'The first process is the sh shell, and it has no TERM handler. The envelope bounces off it, and node, which runs inside the shell, never learns about the signal.'),
+      ? bi('У node server.js нет обработчика TERM, а действие по умолчанию для процесса номер 1 ядро не применяет. Конверт отскакивает: ядро не доставляет TERM процессу номер 1 без обработчика.', 'node server.js has no TERM handler, and the kernel does not apply the default action to PID 1. The envelope bounces: the kernel does not deliver TERM to PID 1 without a handler.')
+      : bi('Первым процессом стоит оболочка sh: команда составная, поэтому оболочка не заменила себя приложением. Обработчика TERM у оболочки нет, конверт отскакивает от неё, а node внутри оболочки о сигнале так и не узнаёт.', 'The first process is the sh shell: the command is compound, so the shell has not replaced itself with the application. The shell has no TERM handler, the envelope bounces off it, and node inside the shell never learns about the signal.'),
     'ear', { env: { kind: 'TERM', from: 'p1', to: 'bounce' } });
     push('wait', fmt(bi(
       'Процесс работает дальше, как будто ничего не произошло, а часы среды идут. Через {g} секунд время ожидания кончается.',
       'The process keeps working as if nothing happened, while the runtime’s clock runs. After {g} seconds the waiting time is over.'), { g: grace }), 'clock', { env: null, clock: 0 });
     push('kill', bi(
       'Среда посылает KILL. Этот сигнал нельзя перехватить, и из родительского пространства имён он доходит до процесса номер 1 всегда. Ядро завершает процесс номер 1, а вместе с ним все процессы его пространства имён PID.',
-      'The runtime sends KILL. This signal cannot be caught, and from the parent namespace it always reaches process 1. The kernel ends process 1, and with it every process of its PID namespace.'),
+      'The runtime sends KILL. This signal cannot be caught, and from the parent namespace it always reaches PID 1. The kernel ends PID 1, and with it every process of its PID namespace.'),
     'pid1', { env: { kind: 'KILL', from: 'rt', to: 'p1' }, p1: false, app: false });
     push('code', fmt(bi(
       'Остановка заняла {g} секунд, и контейнер завершился с кодом 137, то есть 128 + 9: процесс завершён сигналом KILL.',
@@ -125,7 +125,7 @@ function run(p: Params): Frame<S>[] {
     'app', { env: { kind: 'TERM', from: 'p1', to: 'app' } });
     push('app-exit', bi(
       'Приложение не первый процесс, поэтому для него действует обработчик TERM по умолчанию, и оно завершается сразу. Tini видит, что ребёнок завершился, и выходит сама.',
-      'The application is not process 1, so the default TERM action applies to it, and it exits at once. tini sees that its child has exited and exits too.'),
+      'The application is not PID 1, so the default TERM action applies to it, and it exits at once. tini sees that its child has exited and exits too.'),
     'app', { env: null, app: false, p1: false });
     push('code', bi(
       'Остановка заняла доли секунды, а код выхода 143, то есть 128 + 15: приложение завершилось по сигналу TERM, и это нормальная остановка.',
@@ -142,10 +142,10 @@ const posOf = (w: Where, narrow: boolean): Pt => {
 
 export const stopScene: Scene<S> = {
   id: 'deep.stop',
-  title: bi('Процесс номер 1: сигналы и зомби', 'Process 1: signals and zombies'),
+  title: bi('Процесс номер 1: сигналы и зомби', 'PID 1: signals and zombies'),
   summary: bi(
     'Слева контейнерная среда с часами, которые отсчитывают время ожидания, справа процесс номер 1 контейнера и его дочерние процессы. Сигнал изображён конвертом, жёлтым для TERM и красным для KILL. Значок TERM на процессе показывает, назначен ли у него обработчик.',
-    'On the left is the container runtime with a clock that counts the waiting time; on the right are process 1 of the container and its children. A signal is an envelope: yellow is TERM, red is KILL. The TERM badge on a process shows whether it has a handler.'),
+    'On the left is the container runtime with a clock that counts the waiting time; on the right are PID 1 of the container and its children. A signal is an envelope: yellow is TERM, red is KILL. The TERM badge on a process shows whether it has a handler.'),
   legend: [
     { cls: 'sw-env', text: bi('сигнал TERM', 'the TERM signal') },
     { cls: 'sw-kill', text: bi('сигнал KILL', 'the KILL signal') },
@@ -154,7 +154,7 @@ export const stopScene: Scene<S> = {
   ],
   knobs: [
     { id: 'runtime', label: bi('Кто останавливает контейнер', 'Who stops the container'), kind: 'choice', default: 'docker', options: [{ id: 'docker', label: bi('Docker, 10 с', 'Docker, 10 s') }, { id: 'k8s', label: bi('Kubernetes, 30 с', 'Kubernetes, 30 s') }] },
-    { id: 'pid1', label: bi('Кто стоит первым процессом', 'What runs as process 1'), kind: 'choice', default: 'plain', options: [
+    { id: 'pid1', label: bi('Кто стоит первым процессом', 'What runs as PID 1'), kind: 'choice', default: 'plain', options: [
       { id: 'plain', label: bi('приложение без обработчика', 'the app without a handler') },
       { id: 'handler', label: bi('приложение с обработчиком', 'the app with a handler') },
       { id: 'shell', label: bi('sh -c с приложением', 'sh -c with the app') },
@@ -163,7 +163,7 @@ export const stopScene: Scene<S> = {
   ],
   asks: [{
     id: 'shell-seconds',
-    prompt: bi('Первым процессом стоит `sh -c "node server.js"`. Сколько секунд займёт `docker stop`?', 'Process 1 is `sh -c "node server.js"`. How many seconds will `docker stop` take?'),
+    prompt: bi('Первым процессом стоит `sh -c "cd /app && node server.js"`. Сколько секунд займёт `docker stop`?', 'PID 1 is `sh -c "cd /app && node server.js"`. How many seconds will `docker stop` take?'),
     options: [
       { id: '0', text: bi('Меньше секунды: оболочка передаст сигнал node', 'Under a second: the shell passes the signal on to node') },
       { id: '10', text: bi('10 секунд: сигнал никто не получит, и придёт KILL', '10 seconds: nobody gets the signal, and KILL follows') },
@@ -171,14 +171,14 @@ export const stopScene: Scene<S> = {
     ],
     trigger: (c, p) => c.kind === 'param' && c.id === 'pid1' && c.value === 'shell' && p.runtime === 'docker' && !p.orphans,
     resolve: (_f, p) => String(stopOutcome(p.pid1 as Pid1, p.runtime === 'k8s' ? 30 : 10).seconds >= 1 ? (p.runtime === 'k8s' ? 30 : 10) : 0),
-    why: bi('Оболочка стоит процессом номер 1 и не назначает обработчик TERM, поэтому ядро сигнал не доставляет, а сама оболочка ничего не пересылает node. Docker ждёт 10 секунд и посылает KILL.', 'The shell is process 1 and sets no TERM handler, so the kernel does not deliver the signal, and the shell forwards nothing to node. Docker waits 10 seconds and sends KILL.'),
+    why: bi('Команда составная, поэтому оболочка остаётся процессом номер 1. Обработчика TERM она не назначает, ядро сигнал не доставляет, а сама оболочка ничего не пересылает node. Docker ждёт 10 секунд и посылает KILL.', 'The command is compound, so the shell stays PID 1. It sets no TERM handler, so the kernel does not deliver the signal, and the shell forwards nothing to node. Docker waits 10 seconds and sends KILL.'),
   }],
   cards: {
     runtime: { title: bi('Контейнерная среда', 'The container runtime'), what: bi('Программа, которая останавливает контейнер: посылает TERM, ждёт и посылает KILL.', 'The program that stops the container: it sends TERM, waits and sends KILL.'), who: bi('Команду даёте вы (docker stop) или kubelet при удалении пода.', 'You give the command (docker stop), or kubelet does when a pod is deleted.'), see: 'docker stop -t 10 web' },
     clock: { title: bi('Время ожидания', 'Grace period'), what: bi('Сколько среда ждёт после TERM, прежде чем послать KILL. В Docker 10 секунд, в Kubernetes 30 по умолчанию.', 'How long the runtime waits after TERM before sending KILL. Docker waits 10 seconds, Kubernetes 30 by default.'), who: bi('Флаг docker stop -t или поле пода terminationGracePeriodSeconds.', 'The docker stop -t flag or the pod field terminationGracePeriodSeconds.'), see: 'kubectl get pod web -o jsonpath={.spec.terminationGracePeriodSeconds}' },
-    pid1: { title: bi('Процесс номер 1 контейнера', 'Process 1 of the container'), what: ENT.pid1, who: bi('Его запускает runc по полю process.args, то есть по CMD и ENTRYPOINT образа.', 'runc starts it from process.args, that is from the image’s CMD and ENTRYPOINT.'), see: 'docker top web' },
+    pid1: { title: bi('Процесс номер 1 контейнера', 'PID 1 of the container'), what: ENT.pid1, who: bi('Его запускает runc по полю process.args, то есть по CMD и ENTRYPOINT образа.', 'runc starts it from process.args, that is from the image’s CMD and ENTRYPOINT.'), see: 'docker top web' },
     ear: { title: bi('Обработчик TERM', 'The TERM handler'), what: ENT.signals, who: bi('Его назначает сама программа вызовом sigaction.', 'The program sets it with sigaction.'), see: 'grep SigCgt /proc/<pid>/status' },
-    app: { title: bi('Приложение', 'The application'), what: bi('node server.js, когда первым стоит не оно. Как обычный процесс, оно получает действие TERM по умолчанию и завершается.', 'node server.js when it is not process 1. As an ordinary process it gets the default TERM action and exits.'), who: bi('Его запускает процесс номер 1.', 'Process 1 starts it.'), see: 'ps -o pid,ppid,stat,args' },
+    app: { title: bi('Приложение', 'The application'), what: bi('node server.js, когда первым стоит не оно. Как обычный процесс, оно получает действие TERM по умолчанию и завершается.', 'node server.js when it is not PID 1. As an ordinary process it gets the default TERM action and exits.'), who: bi('Его запускает процесс номер 1.', 'PID 1 starts it.'), see: 'ps -o pid,ppid,stat,args' },
     code: { title: bi('Код выхода', 'Exit code'), what: ENT.exitCodes, who: bi('Код забирает shim и передаёт среде.', 'The shim collects it and passes it to the runtime.'), see: 'docker inspect -f {{.State.ExitCode}} web' },
     helper: { title: bi('Вспомогательный процесс', 'The helper process'), what: bi('Процесс convert, который приложение запустило через оболочку sh.', 'The convert process the application started through the sh shell.'), who: bi('Его запускает приложение, например через system().', 'The application starts it, for example through system().'), see: 'ps -o pid,ppid,stat,args' },
     zombie: { title: bi('Зомби', 'Zombie'), what: ENT.zombie, who: bi('Остаётся после выхода процесса, пока родитель не вызовет wait.', 'It stays after the process exits until the parent calls wait.'), see: 'ps -eo pid,stat,args | grep " Z"' },

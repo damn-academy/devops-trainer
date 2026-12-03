@@ -60,7 +60,7 @@ const RECREATED = {
 export const NETDEBUG_TASKS: DeepGoal[] = [
   {
     id: 'ext',
-    prompt: bi('Из shop успешен запрос во внешнюю сеть.', 'A request from shop to the outside network succeeds.'),
+    prompt: bi('Запрос из `shop` во внешнюю сеть проходит и получает ответ.', 'A request from `shop` to the outside network goes through and gets a reply.'),
     reads: ['ext', 'same'],
     check: {
       when: (f) => cameFrom(out(f, 'ext')) === HOST_IP,
@@ -79,7 +79,7 @@ export const NETDEBUG_TASKS: DeepGoal[] = [
   },
   {
     id: 'db',
-    prompt: bi('Из shop ping 10.210.0.3 успешен.', 'Ping 10.210.0.3 from shop succeeds.'),
+    prompt: bi('Из `shop` проходит ping до `db` по адресу `10.210.0.3`.', 'A ping from `shop` reaches `db` at `10.210.0.3`.'),
     reads: ['db', 'same'],
     check: { when: (f) => ok(f, 'db'), fail: [RECREATED] },
     hints: {
@@ -89,7 +89,7 @@ export const NETDEBUG_TASKS: DeepGoal[] = [
   },
   {
     id: 'kept',
-    prompt: bi('Ни одно пространство имён и мост не пересозданы (те же inode/ifindex).', 'No namespace and not the bridge were created anew (the same inode/ifindex).'),
+    prompt: bi('Пространства имён `shop` и `db` и мост `br-shop` остались теми же, что создала команда `lab-break net`: вы их исправили, а не создали заново.', 'The namespaces `shop` and `db` and the bridge `br-shop` are the same ones that `lab-break net` created: you fixed them rather than creating them anew.'),
     reads: ['same'],
     after: true,
     check: {
@@ -102,7 +102,7 @@ export const NETDEBUG_TASKS: DeepGoal[] = [
   },
   {
     id: 'notes',
-    prompt: bi('В netdebug.txt не меньше четырёх непустых строк.', 'netdebug.txt has at least four non-empty lines.'),
+    prompt: bi('В файле `/root/netdebug.txt` не меньше четырёх непустых строк, по одной на каждую найденную поломку.', 'The file `/root/netdebug.txt` has at least four non-empty lines, one for each break you found.'),
     reads: ['notes'],
     check: {
       when: (f) => Number(tag(f, 'notes', 'lines')) >= 4,
@@ -128,7 +128,7 @@ export const hwNetdebug = trainerLesson({
   slug: 'hw.netdebug',
   title: bi('Сеть не работает: найдите четыре поломки', 'The network is down: find four breaks'),
   minutes: 55,
-  theory: { slug: 'net', title: bi('Сеть контейнера: пара veth, мост и NAT', 'A container’s network: a veth pair, a bridge and NAT') },
+  theory: { slug: 'net', title: bi('Сеть контейнера: пара veth, мост и NAT', 'The container’s network: a veth pair, a bridge and NAT') },
   intro: bi(
     'Команда `lab-break net` строит на машине сеть из пространств имён `shop` и `db` и моста `br-shop` и ломает её в нескольких местах. Владелец жалуется на две вещи: из `shop` не открывается внешний адрес, а `shop` не может достучаться до `db` по адресу `10.210.0.3`. Найдите и исправьте все поломки, ничего не пересоздавая с нуля, и запишите в файл `/root/netdebug.txt` по строке на каждую поломку: что было не так и какой командой вы это обнаружили.',
     'The command `lab-break net` builds a network on the machine from the namespaces `shop` and `db` and the bridge `br-shop`, and breaks it in several places. The owner complains about two things: an outside address does not open from `shop`, and `shop` cannot reach `db` at `10.210.0.3`. Find and fix all the breaks without recreating anything from scratch, and write one line per break into the file `/root/netdebug.txt`: what was wrong and which command showed it to you.',

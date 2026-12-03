@@ -11,8 +11,9 @@ import { packetRun, RED } from './packet';
 import { chainRun, aliveAfter } from './chain';
 import { commandOutput } from './views';
 import { propagates } from './mounts';
-import { cpuWeight, qosOf, containerFiles, sliceOf } from './cgtree';
+import { cpuWeight, cpuWeightOld, qosOf, containerFiles, sliceOf } from './cgtree';
 import { viewsScene } from './views';
+import { mechanismsScene, osRelease } from './mechanisms';
 import { nsTypesScene, seen } from './nstypes';
 import { mountsScene } from './mounts';
 import { cgTreeScene } from './cgtree';
@@ -46,9 +47,10 @@ describe('deep.budget model', () => {
     expect(memRun(100, 50, 256).oom).toBe(false);
   });
   it('kubelet weight of 500m is about 20', () => {
-    expect(weightOf(500)).toBe(20);
-    expect(cpuWeight(500)).toBe(20);
-    expect(cpuWeight(1000)).toBe(39);
+    expect(weightOf(500)).toBe(59);
+    expect(cpuWeight(500)).toBe(59);
+    expect(cpuWeight(1000)).toBe(100);
+    expect(cpuWeightOld(500)).toBe(20);
   });
 });
 
@@ -152,12 +154,22 @@ describe('deep.views, ns-types, mounts, cgroup-tree models', () => {
   });
 });
 
-const scenes: Scene<any>[] = [viewsScene, nsTypesScene, stopScene, mountsScene, overlayScene, budgetScene, budgetMemScene, budgetCpuScene, cgTreeScene, packetScene, chainScene];
+const scenes: Scene<any>[] = [mechanismsScene, viewsScene, nsTypesScene, stopScene, mountsScene, overlayScene, budgetScene, budgetMemScene, budgetCpuScene, cgTreeScene, packetScene, chainScene];
+
+describe('deep.mechanisms model', () => {
+  it('puts up the four frames one by one and shows the host’s files without the root frame', () => {
+    const d = { sees: true, takes: true, files: true, may: true };
+    expect(mechanismsScene.run(d, new Set()).map((f) => f.id)).toEqual(['bare', 'sees', 'takes', 'files', 'may', 'all']);
+    const off = mechanismsScene.run({ ...d, files: false }, new Set());
+    expect(osRelease(off[off.length - 1].state)).toContain('Ubuntu');
+    expect(osRelease(mechanismsScene.run(d, new Set()).at(-1)!.state)).toContain('Alpine');
+  });
+});
 
 describe('every deep explainer', () => {
   it('is registered once', () => {
     expect(new Set(explainers.map((e) => e.id)).size).toBe(explainers.length);
-    for (const id of ['deep.views', 'deep.stop', 'deep.overlay', 'deep.budget', 'deep.packet', 'deep.chain', 'deep.ns-types', 'deep.mounts', 'deep.cgroup-tree', 'deep.budget-mem', 'deep.budget-cpu'])
+    for (const id of ['deep.mechanisms', 'deep.views', 'deep.stop', 'deep.overlay', 'deep.budget', 'deep.packet', 'deep.chain', 'deep.ns-types', 'deep.mounts', 'deep.cgroup-tree', 'deep.budget-mem', 'deep.budget-cpu'])
       expect(explainers.some((e) => e.id === id)).toBe(true);
   });
 

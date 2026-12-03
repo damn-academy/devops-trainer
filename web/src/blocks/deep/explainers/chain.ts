@@ -78,7 +78,7 @@ export function chainRun(p: Params): Frame<CS>[] {
     'runc', { runc: 'working', env: { from: 'bundle', to: 'runc', label: ['bundle'] } });
     push('build', bi(
       'Внутри виртуальной машины kata-agent читает config.json и делает то же, что runc: пространства имён, контрольную группу, монтирования, pivot_root и полномочия, но уже в ядре этой машины, а не хоста.',
-      'Inside the virtual machine kata-agent reads config.json and does what runc does: namespaces, control group, mounts, pivot_root and capabilities, but in that machine’s kernel, not the host’s.'),
+      'Inside the virtual machine kata-agent reads config.json and does what runc does: namespaces, cgroup, mounts, pivot_root and capabilities, but in that machine’s kernel, not the host’s.'),
     'runc', { tools: true });
   } else {
     push('runc', fmt(bi(
@@ -86,8 +86,8 @@ export function chainRun(p: Params): Frame<CS>[] {
       'The shim calls {low} create and hands over the bundle. {low} reads config.json: everything you did by hand in the previous lessons is written there.'), { low: LOW[rt] }),
     'runc', { runc: 'working', env: { from: 'bundle', to: 'runc', label: ['bundle'] } });
     push('build', rt === 'gvisor'
-      ? bi('Runsc создаёт пространства имён и контрольную группу, а между процессом и ядром хоста ставит Sentry, своё ядро на Go. Системные вызовы контейнера будет выполнять Sentry, и до ядра хоста дойдут лишь немногие.', 'runsc creates namespaces and a control group, and puts Sentry, its own kernel in Go, between the process and the host kernel. Sentry will handle the container’s system calls, and only a few reach the host kernel.')
-      : fmt(bi('{low} работает инструментами: создаёт пространства имён, контрольную группу, монтирует /proc и /dev, меняет корень вызовом pivot_root и урезает полномочия. Всё это делает ядро хоста по его просьбе.', '{low} works with its tools: it creates namespaces and a control group, mounts /proc and /dev, changes the root with pivot_root and drops capabilities. The host kernel does all this at its request.'), { low: LOW[rt] }),
+      ? bi('Runsc создаёт пространства имён и контрольную группу, а между процессом и ядром хоста ставит Sentry, своё ядро на Go. Системные вызовы контейнера будет выполнять Sentry, и до ядра хоста дойдут лишь немногие.', 'runsc creates namespaces and a cgroup, and puts Sentry, its own kernel in Go, between the process and the host kernel. Sentry will handle the container’s system calls, and only a few reach the host kernel.')
+      : fmt(bi('{low} работает инструментами: создаёт пространства имён, контрольную группу, монтирует /proc и /dev, меняет корень вызовом pivot_root и урезает полномочия. Всё это делает ядро хоста по его просьбе.', '{low} works with its tools: it creates namespaces and a cgroup, mounts /proc and /dev, changes the root with pivot_root and drops capabilities. The host kernel does all this at its request.'), { low: LOW[rt] }),
     'runc', { tools: true });
   }
   push('start', rt === 'kata'
@@ -155,7 +155,7 @@ export const chainScene: Scene<CS> = {
     runc: { title: bi('Среда нижнего уровня', 'Low-level runtime'), what: ENT.runc, who: bi('Её вызывает shim командами create и start.', 'The shim calls it with create and start.'), see: 'runc --root /run/docker/runtime-runc/moby list' },
     proc: { title: bi('Процесс контейнера', 'The container process'), what: ENT.process, who: bi('Его запускает runc, а родителем остаётся shim.', 'runc starts it, and the shim stays its parent.'), see: 'pstree -p' },
     kernel: { title: bi('Ядро Linux', 'The Linux kernel'), what: ENT.sharedKernel, who: bi('Ядро одно на всю машину.', 'There is one kernel per machine.'), see: 'uname -r' },
-    tools: { title: bi('Инструменты сборщика', 'The assembler’s tools'), what: bi('Пространства имён, контрольная группа, монтирования, pivot_root и полномочия: каждое поле config.json превращается в системный вызов.', 'Namespaces, the control group, mounts, pivot_root and capabilities: every field of config.json turns into a system call.'), who: bi('Ими пользуется runc, а выполняет вызовы ядро.', 'runc uses them, and the kernel runs the calls.'), see: 'runc spec && cat config.json' },
+    tools: { title: bi('Инструменты сборщика', 'The assembler’s tools'), what: bi('Пространства имён, контрольная группа, монтирования, pivot_root и полномочия: каждое поле config.json превращается в системный вызов.', 'Namespaces, the cgroup, mounts, pivot_root and capabilities: every field of config.json turns into a system call.'), who: bi('Ими пользуется runc, а выполняет вызовы ядро.', 'runc uses them, and the kernel runs the calls.'), see: 'runc spec && cat config.json' },
   },
   size: (n) => (n ? { w: 380, h: 600 } : { w: 860, h: 420 }),
   run: (p) => chainRun(p),

@@ -135,14 +135,14 @@ const NO_INIT = {
   if: (f: Facts) => !hasInit(f),
   say: say(
     'Процесс номер 1 контейнера `forker` — не `mini-init.sh`. Остановите контейнер командой `echo 1 > /sys/fs/cgroup/forker/cgroup.kill` и запустите заново: `forker-start --init /root/mini-init.sh`.',
-    'Process number 1 of the container `forker` is not `mini-init.sh`. Stop the container with `echo 1 > /sys/fs/cgroup/forker/cgroup.kill` and start it again: `forker-start --init /root/mini-init.sh`.',
+    'PID 1 of the container `forker` is not `mini-init.sh`. Stop the container with `echo 1 > /sys/fs/cgroup/forker/cgroup.kill` and start it again: `forker-start --init /root/mini-init.sh`.',
   ),
 };
 
 export const INIT_TASKS: DeepGoal[] = [
   {
     id: 'init',
-    prompt: bi('В контейнере forker процесс номер 1 — mini-init.sh.', 'In the container forker, process number 1 is mini-init.sh.'),
+    prompt: bi('Контейнер `forker` запущен заново, и его процессом номер 1 стал ваш init `/root/mini-init.sh`.', 'The container `forker` has been restarted, and your init `/root/mini-init.sh` is its PID 1.'),
     reads: ['init'],
     check: {
       when: hasInit,
@@ -158,7 +158,7 @@ export const INIT_TASKS: DeepGoal[] = [
   },
   {
     id: 'zombies',
-    prompt: bi('Через 2 минуты процессов в состоянии Z ≤ 1.', 'After 2 minutes there is at most 1 process in state Z.'),
+    prompt: bi('Зомби в контейнере не копятся: через две минуты после запуска вашего init в нём не больше одного процесса в состоянии Z.', 'Zombies do not pile up in the container: two minutes after your init starts, it has at most one process in state Z.'),
     reads: ['init'],
     check: {
       when: (f) => hasInit(f) && parse(f).span >= WINDOW_S && parse(f).z <= 1,
@@ -174,7 +174,7 @@ export const INIT_TASKS: DeepGoal[] = [
   },
   {
     id: 'pids',
-    prompt: bi('pids.events max не растёт.', 'pids.events max does not grow.'),
+    prompt: bi('Контейнер больше не упирается в предел числа процессов: счётчик `max` в файле `pids.events` его группы не растёт.', 'The container no longer runs into the process limit: the `max` counter in the `pids.events` file of its group does not grow.'),
     reads: ['init'],
     check: {
       when: (f) => hasInit(f) && parse(f).span >= WINDOW_S && !parse(f).grew,
@@ -187,7 +187,7 @@ export const INIT_TASKS: DeepGoal[] = [
   },
   {
     id: 'term',
-    prompt: bi('После TERM контейнер завершился за < 2 c.', 'After TERM the container ended in < 2 s.'),
+    prompt: bi('Сигнал TERM, посланный процессу номер 1, останавливает контейнер меньше чем за две секунды.', 'The TERM signal sent to PID 1 stops the container in less than two seconds.'),
     reads: ['init'],
     after: true,
     check: {
@@ -204,7 +204,7 @@ export const INIT_TASKS: DeepGoal[] = [
           if: (f) => !!parse(f).term && !parse(f).term!.gone,
           say: say(
             'Проверка послала процессу номер 1 сигнал TERM, но контейнер не завершился за две секунды: init должен переслать сигнал приложению и выйти. Запустите `forker` заново, и проверка повторится.',
-            'The check sent TERM to process number 1, but the container did not end within two seconds: the init must forward the signal to the application and exit. Start `forker` again, and the check runs once more.',
+            'The check sent TERM to PID 1, but the container did not end within two seconds: the init must forward the signal to the application and exit. Start `forker` again, and the check runs once more.',
           ),
         },
       ],
@@ -223,10 +223,10 @@ export const hwInit = trainerLesson({
   slug: 'hw.init',
   title: bi('Зомби и правильный init', 'Zombies and a proper init'),
   minutes: 45,
-  theory: { slug: 'pid1', title: bi('Процесс номер 1: сигналы и зомби', 'Process number 1: signals and zombies') },
+  theory: { slug: 'pid1', title: bi('Процесс номер 1: сигналы и зомби', 'PID 1: signals and zombies') },
   intro: bi(
     'Команда `lab-break zombies` запускает контейнер `forker`, в котором процесс номер 1 — скрипт, порождающий дочерние процессы, и не забирающий коды выхода сирот. Через несколько минут контейнер упирается в `pids.max` и перестаёт работать. Напишите на sh маленький init `/root/mini-init.sh`, который запускает переданную ему команду, пересылает ей сигналы TERM и INT и забирает коды выхода всех завершившихся потомков, и перезапустите `forker` так, чтобы процессом номер 1 был ваш init. Проверьте, что зомби не копятся и что `kill -TERM` первого процесса контейнера останавливает контейнер меньше чем за две секунды.',
-    'The command `lab-break zombies` starts the container `forker`, in which process number 1 is a script that spawns child processes and does not collect the exit codes of orphans. After a few minutes the container runs into `pids.max` and stops working. Write a small init in sh, `/root/mini-init.sh`, that starts the command given to it, forwards the signals TERM and INT to it and collects the exit codes of all finished descendants, and restart `forker` so that your init is process number 1. Make sure that zombies do not pile up and that `kill -TERM` of the container’s first process stops the container in less than two seconds.',
+    'The command `lab-break zombies` starts the container `forker`, in which PID 1 is a script that spawns child processes and does not collect the exit codes of orphans. After a few minutes the container runs into `pids.max` and stops working. Write a small init in sh, `/root/mini-init.sh`, that starts the command given to it, forwards the signals TERM and INT to it and collects the exit codes of all finished descendants, and restart `forker` so that your init is PID 1. Make sure that zombies do not pile up and that `kill -TERM` of the container’s first process stops the container in less than two seconds.',
   ),
   sources: src([S.pidNs, S.signal, S.wait, S.tini, S.dockerRunInit, S.k8sTermination], [S.pidNs, S.signal, S.wait, S.tini]),
   sections: [lab('lab', INIT_LAB)],

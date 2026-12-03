@@ -42,7 +42,7 @@ export const CGROUPS_TASKS: DeepGoal[] = [
     reads: ['cg'],
     check: {
       when: (f) => exists(f) && ['memory', 'cpu', 'pids'].every((c) => controllers(f).includes(c)),
-      fail: [{ if: (f) => exists(f), say: bi('`echo "+memory +cpu +pids" > /sys/fs/cgroup/cgroup.subtree_control`.', '`echo "+memory +cpu +pids" > /sys/fs/cgroup/cgroup.subtree_control`.') }],
+      fail: [{ if: (f) => exists(f), say: bi('Группа `lab` создана, но контроллеры `memory`, `cpu` и `pids` для неё не включены: `echo "+memory +cpu +pids" > /sys/fs/cgroup/cgroup.subtree_control`.', 'The group `lab` exists, but the `memory`, `cpu` and `pids` controllers are not enabled for it: `echo "+memory +cpu +pids" > /sys/fs/cgroup/cgroup.subtree_control`.') }],
     },
     chips: 'cat /sys/fs/cgroup/cgroup.subtree_control',
     docRef: { url: 'https://docs.kernel.org/admin-guide/cgroup-v2.html#controlling-controllers', label: 'cgroup-v2 · subtree_control' },
@@ -80,7 +80,7 @@ export const CGROUPS_TASKS: DeepGoal[] = [
     id: 'enter',
     prompt: bi(
       'Запустите новую оболочку `sh`, перенесите её в группу `lab`, записав её номер в `cgroup.procs`, и убедитесь по `/proc/self/cgroup`, что она там.',
-      'Start a new shell `sh`, move it into the group `lab` by writing its number into `cgroup.procs`, and make sure from `/proc/self/cgroup` that it is there.',
+      'Start a new shell `sh`, move it into the group `lab` by writing its PID into `cgroup.procs`, and make sure from `/proc/self/cgroup` that it is there.',
     ),
     reads: ['cg'],
     term: true,
@@ -89,17 +89,17 @@ export const CGROUPS_TASKS: DeepGoal[] = [
       fail: [
         {
           if: (f) => !members(f).some((p) => p.name === 'sh' || p.name === 'ash'),
-          say: bi('Номер текущей оболочки хранится в переменной `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.', 'The number of the current shell is in the variable `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.'),
+          say: bi('Номер текущей оболочки хранится в переменной `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.', 'The PID of the current shell is in the variable `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.'),
         },
       ],
     },
-    hints: { H1: bi('Номер текущей оболочки хранится в переменной `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.', 'The number of the current shell is in the variable `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.') },
+    hints: { H1: bi('Номер текущей оболочки хранится в переменной `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.', 'The PID of the current shell is in the variable `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.') },
   },
   {
     id: 'oom',
     prompt: bi(
-      'В этой оболочке выделите сначала 20 МБ памяти, а потом 200 МБ командой `alloc 20` и `alloc 200` (программа `alloc` занимает указанное число мегабайт и держит их). Что случилось во втором случае? Посмотрите счётчик `oom_kill` в `memory.events`.',
-      'In this shell, allocate first 20 MB of memory and then 200 MB with `alloc 20` and `alloc 200` (the program `alloc` takes the given number of megabytes and holds on to them). What happened the second time? Look at the `oom_kill` counter in `memory.events`.',
+      'В этой оболочке выделите сначала 20 МиБ памяти, а потом 200 МиБ командой `alloc 20` и `alloc 200` (программа `alloc` занимает указанное число мебибайт и держит их). Что случилось во втором случае? Посмотрите счётчик `oom_kill` в `memory.events`.',
+      'In this shell, allocate first 20 MiB of memory and then 200 MiB with `alloc 20` and `alloc 200` (the program `alloc` takes the given number of mebibytes and holds on to them). What happened the second time? Look at the `oom_kill` counter in `memory.events`.',
     ),
     reads: ['cg'],
     check: {
@@ -107,7 +107,7 @@ export const CGROUPS_TASKS: DeepGoal[] = [
       fail: [
         {
           if: (f) => members(f).length === 0,
-          say: bi('Номер текущей оболочки хранится в переменной `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.', 'The number of the current shell is in the variable `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.'),
+          say: bi('В группе `lab` нет ни одного процесса. Номер текущей оболочки хранится в переменной `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.', 'The group `lab` has no processes. The PID of the current shell is in the variable `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.'),
         },
       ],
     },
@@ -129,19 +129,23 @@ export const CGROUPS_TASKS: DeepGoal[] = [
       fail: [
         {
           if: (f) => val(f, 'cpu.max') !== '20000 100000',
-          say: bi('`echo 50M > memory.max`, `echo 0 > memory.swap.max`, `echo "20000 100000" > cpu.max`, `echo 20 > pids.max`.', '`echo 50M > memory.max`, `echo 0 > memory.swap.max`, `echo "20000 100000" > cpu.max`, `echo 20 > pids.max`.'),
+          say: bi('Квота процессора группы `lab` пока не `20000 100000`: `echo "20000 100000" > /sys/fs/cgroup/lab/cpu.max`.', 'The CPU quota of the group `lab` is not `20000 100000` yet: `echo "20000 100000" > /sys/fs/cgroup/lab/cpu.max`.'),
         },
         {
           if: (f) => !members(f).some((p) => p.name === 'burner'),
           say: bi(
             'Нагрузка работает не в группе `lab`. Номер текущей оболочки хранится в переменной `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.',
-            'The load is not running in the group `lab`. The number of the current shell is in the variable `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.',
+            'The load is not running in the group `lab`. The PID of the current shell is in the variable `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.',
           ),
         },
       ],
     },
     chips: 'burner &',
     docRef: { url: 'https://docs.kernel.org/admin-guide/cgroup-v2.html#cpu-interface-files', label: 'cgroup-v2 · cpu.stat' },
+    explain: bi(
+      'Да, растёт. Программа `burner` в каждом периоде расходует квоту в 20 мс и стоит до следующего периода, поэтому `nr_throttled` и `throttled_usec` в `cpu.stat` увеличиваются, а `top` показывает около двадцати процентов одного ядра.',
+      'Yes, it grows. `burner` uses up its 20 ms quota in every period and is paused until the next one, so `nr_throttled` and `throttled_usec` in `cpu.stat` go up, and `top` shows about twenty percent of one core.',
+    ),
   },
   {
     id: 'pids',
@@ -155,14 +159,14 @@ export const CGROUPS_TASKS: DeepGoal[] = [
       fail: [
         {
           if: (f) => val(f, 'pids.max') !== '20',
-          say: bi('`echo 50M > memory.max`, `echo 0 > memory.swap.max`, `echo "20000 100000" > cpu.max`, `echo 20 > pids.max`.', '`echo 50M > memory.max`, `echo 0 > memory.swap.max`, `echo "20000 100000" > cpu.max`, `echo 20 > pids.max`.'),
+          say: bi('Лимит процессов пока не 20: `echo 20 > /sys/fs/cgroup/lab/pids.max`.', 'The process limit is not 20 yet: `echo 20 > /sys/fs/cgroup/lab/pids.max`.'),
         },
       ],
     },
     chips: 'for i in $(seq 30); do sleep 100 & done',
     explain: bi(
-      'Оболочка получила ошибку «Resource temporarily unavailable». Так же ведёт себя контейнер, в котором накопились зомби.',
-      'The shell got the error “Resource temporarily unavailable”. A container in which zombies have piled up behaves the same way.',
+      'Запустилось меньше тридцати процессов: в группе их может быть не больше 20 вместе с оболочкой, поэтому остальные запуски получили ошибку «Resource temporarily unavailable», а счётчик `max` в `pids.events` вырос. Так же ведёт себя контейнер, в котором накопились зомби.',
+      'Fewer than thirty processes started: the group may hold no more than 20 of them, the shell included, so the remaining starts got the error “Resource temporarily unavailable”, and the `max` counter in `pids.events` went up. A container in which zombies have piled up behaves the same way.',
     ),
   },
   {
@@ -178,6 +182,10 @@ export const CGROUPS_TASKS: DeepGoal[] = [
     },
     chips: 'cat /sys/fs/cgroup/lab/cpu.pressure /sys/fs/cgroup/lab/memory.pressure',
     docRef: { url: 'https://docs.kernel.org/accounting/psi.html', label: 'PSI' },
+    explain: bi(
+      'Поле `avg10` показывает в процентах, какую долю последних десяти секунд хотя бы один процесс группы ждал процессора или памяти. В группе, которая простаивает, там 0.00, а у группы, которую держит квота, число в `cpu.pressure` заметно больше нуля.',
+      'The `avg10` field shows, in percent, what share of the last ten seconds at least one process of the group waited for the CPU or memory. In an idle group it is 0.00, while for a group held back by its quota the number in `cpu.pressure` is well above zero.',
+    ),
   },
 ];
 

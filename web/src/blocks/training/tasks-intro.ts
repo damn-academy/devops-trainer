@@ -12,8 +12,8 @@ export const INTRO_TASKS: DeepGoal[] = [
   {
     id: 'spawn',
     prompt: bi(
-      'Запустите в фоне процесс `sleep 1000` в новом пространстве имён PID: `unshare --pid --fork --mount-proc sleep 1000 &`. Флаги мы разберём в следующем уроке, а сейчас найдите этот процесс с хоста командой `pgrep -a sleep`.',
-      'Start the process `sleep 1000` in the background in a new PID namespace: `unshare --pid --fork --mount-proc sleep 1000 &`. We will go through the flags in the next lesson; for now, find this process from the host with `pgrep -a sleep`.',
+      'Запустите в фоне процесс `sleep 1000` со своей нумерацией процессов: `unshare --pid --fork --mount-proc sleep 1000 &`. Здесь `--pid` просит у ядра новое пространство имён PID, `--fork` запускает `sleep` дочерним процессом, чтобы он стал в новой нумерации первым, а `--mount-proc` подключает свой `/proc`, чтобы `ps` внутри видел только новую нумерацию. Найдите этот процесс с хоста командой `pgrep -a sleep`.',
+      'Start the process `sleep 1000` in the background with its own process numbering: `unshare --pid --fork --mount-proc sleep 1000 &`. Here `--pid` asks the kernel for a new PID namespace, `--fork` starts `sleep` as a child process so that it comes first in the new numbering, and `--mount-proc` mounts a `/proc` of its own so that `ps` inside sees only the new numbering. Find this process from the host with `pgrep -a sleep`.',
     ),
     reads: ['ps'],
     check: {
@@ -23,7 +23,7 @@ export const INTRO_TASKS: DeepGoal[] = [
           if: (f) => sleeps(f).length > 0 && !sleeps(f).some(ownPid1),
           say: bi(
             'Процесс `sleep 1000` работает, но у него один номер: он запущен в пространстве имён PID хоста. Запустите его через `unshare --pid --fork --mount-proc`.',
-            'The process `sleep 1000` is running, but it has only one number: it was started in the host’s PID namespace. Start it through `unshare --pid --fork --mount-proc`.',
+            'The process `sleep 1000` is running, but it has only one PID: it was started in the host’s PID namespace. Start it through `unshare --pid --fork --mount-proc`.',
           ),
         },
       ],
@@ -36,7 +36,7 @@ export const INTRO_TASKS: DeepGoal[] = [
     id: 'nspid',
     prompt: bi(
       'Посмотрите строку `NSpid` в файле `/proc/<номер>/status` этого процесса. Какой номер у него на хосте и какой в его собственной нумерации?',
-      'Look at the `NSpid` line in the file `/proc/<number>/status` of this process. What is its number on the host, and what is it in its own numbering?',
+      'Look at the `NSpid` line in the file `/proc/<pid>/status` of this process. What is its PID on the host, and what is it in its own numbering?',
     ),
     reads: ['ps'],
     term: true,
@@ -44,11 +44,15 @@ export const INTRO_TASKS: DeepGoal[] = [
       // The learner printed the NSpid line of a live sleep that is PID 1 of its own namespace.
       when: (f) => sleeps(f).filter(ownPid1).some((p) => anyOut(f, new RegExp(`NSpid:\\s+${p.nspid.join('\\s+')}\\b`))),
     },
-    hints: { H1: bi('Номер процесса вы узнали командой `pgrep`. Подставьте его в путь: `grep NSpid /proc/1234/status`.', 'You found the process number with `pgrep`. Put it into the path: `grep NSpid /proc/1234/status`.') },
+    explain: bi(
+      'Первое число в строке `NSpid` — номер процесса на хосте, его же показал `pgrep`. Второе число, 1, — номер того же процесса в его собственном пространстве имён PID.',
+      'The first number in the `NSpid` line is the PID on the host, the one `pgrep` showed. The second number, 1, is the PID of the same process in its own PID namespace.',
+    ),
+    hints: { H1: bi('Номер процесса вы узнали командой `pgrep`. Подставьте его в путь: `grep NSpid /proc/1234/status`.', 'You found the PID with `pgrep`. Put it into the path: `grep NSpid /proc/1234/status`.') },
   },
   {
     id: 'tree',
-    prompt: bi('Посмотрите на родителя этого процесса командой `pstree -p -s <номер>`. Кто его запустил?', 'Look at the parent of this process with `pstree -p -s <number>`. Who started it?'),
+    prompt: bi('Посмотрите на родителя этого процесса командой `pstree -p -s <номер>`. Кто его запустил?', 'Look at the parent of this process with `pstree -p -s <pid>`. Who started it?'),
     reads: ['ps'],
     term: true,
     check: {

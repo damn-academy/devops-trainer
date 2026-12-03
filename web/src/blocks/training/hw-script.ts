@@ -146,8 +146,8 @@ export const SCRIPT_TASKS: DeepGoal[] = [
   {
     id: 'run',
     prompt: bi(
-      'Контейнер `hw-box` работает; его NSpid оканчивается на 1; отдельные пространства имён pid, mnt, uts, ipc, net; hostname `hw-box`.',
-      'The container `hw-box` is running; its NSpid ends in 1; it has its own pid, mnt, uts, ipc and net namespaces; its hostname is `hw-box`.',
+      'Контейнер `hw-box` работает в собственных пространствах имён PID, монтирования, UTS, IPC и сети, и его имя машины — `hw-box`.',
+      'The container `hw-box` is running in its own PID, mount, UTS, IPC and network namespaces, and its hostname is `hw-box`.',
     ),
     reads: [B, 'script'],
     check: {
@@ -162,7 +162,7 @@ export const SCRIPT_TASKS: DeepGoal[] = [
           if: (f) => !b1(f),
           say: say(
             'На машине нет процесса номер 1 отдельного пространства имён PID с именем машины `hw-box`. Начните с урока «Контейнер руками» и замените постоянные имена и числа переменными.',
-            'There is no process on the machine that is number 1 of its own PID namespace with the machine name `hw-box`. Start from the lesson “A container by hand” and replace the fixed names and numbers with variables.',
+            'There is no process on the machine that is PID 1 of its own PID namespace with the hostname `hw-box`. Start from the lesson “A container by hand” and replace the fixed names and numbers with variables.',
           ),
         },
       ],
@@ -175,7 +175,7 @@ export const SCRIPT_TASKS: DeepGoal[] = [
   },
   {
     id: 'root',
-    prompt: bi('Корень `hw-box` — overlay без старого корня.', 'The root of `hw-box` is an overlay, with no old root left.'),
+    prompt: bi('Корень контейнера `hw-box` собран на overlayfs, и старого корня хоста внутри контейнера не осталось.', 'The root filesystem of `hw-box` is an overlayfs, and nothing of the host’s old root is left inside the container.'),
     reads: [B],
     check: {
       when: (f) => pivoted(b1(f)),
@@ -187,7 +187,7 @@ export const SCRIPT_TASKS: DeepGoal[] = [
   },
   {
     id: 'limits',
-    prompt: bi('Контрольная группа `hw-box`: memory.max 134217728, cpu.max `25000 100000`, pids.max 32.', 'The cgroup of `hw-box`: memory.max 134217728, cpu.max `25000 100000`, pids.max 32.'),
+    prompt: bi('Контейнер `hw-box` состоит в своей контрольной группе с пределами 128 МиБ памяти, четверть ядра процессора и 32 процесса.', 'The container `hw-box` is in its own cgroup with limits of 128 MiB of memory, a quarter of a CPU core and 32 processes.'),
     reads: [B],
     check: {
       when: (f) => {
@@ -201,7 +201,7 @@ export const SCRIPT_TASKS: DeepGoal[] = [
   },
   {
     id: 'net',
-    prompt: bi('Адрес `hw-box` 10.200.0.20/24 и маршрут через мост; с хоста ping 10.200.0.20 успешен.', 'The address of `hw-box` is 10.200.0.20/24 with a route through the bridge; ping 10.200.0.20 from the host succeeds.'),
+    prompt: bi('У контейнера `hw-box` адрес `10.200.0.20/24` и маршрут по умолчанию через мост, и хост достаёт до него командой `ping 10.200.0.20`.', 'The container `hw-box` has the address `10.200.0.20/24` and a default route through the bridge, and the host reaches it with `ping 10.200.0.20`.'),
     reads: [B, 'ping1'],
     check: {
       when: (f) => !!b1(f)?.addrs.includes('10.200.0.20/24') && routedVia(b1(f), '10.200.0.1') && ok(f, 'ping1'),
@@ -214,8 +214,8 @@ export const SCRIPT_TASKS: DeepGoal[] = [
   {
     id: 'second',
     prompt: bi(
-      'Запуск второго контейнера `hw-box2 10.200.0.21` тем же скриптом не ломает первый.',
-      'Starting a second container `hw-box2 10.200.0.21` with the same script does not break the first.',
+      'Второй контейнер `hw-box2` с адресом `10.200.0.21`, запущенный тем же скриптом, работает и не мешает первому.',
+      'A second container, `hw-box2` with the address `10.200.0.21`, started with the same script, runs and does not get in the way of the first one.',
     ),
     reads: [B, 'ping1', 'ping2'],
     check: {
@@ -228,8 +228,8 @@ export const SCRIPT_TASKS: DeepGoal[] = [
   {
     id: 'rm',
     prompt: bi(
-      'После `--rm hw-box2` от `hw-box2` не осталось процессов, cgroup, veth, точек монтирования и каталогов, а `hw-box` работает.',
-      'After `--rm hw-box2` nothing is left of `hw-box2`: no processes, cgroup, veth, mount points or directories, while `hw-box` keeps running.',
+      'После команды `my-container.sh --rm hw-box2` от второго контейнера не остаётся ни процессов, ни контрольной группы, ни кабеля, ни точек монтирования, ни каталогов, а `hw-box` продолжает работать.',
+      'After the command `my-container.sh --rm hw-box2` nothing is left of the second container: no processes, no cgroup, no cable, no mount points and no directories, while `hw-box` keeps running.',
     ),
     reads: [B, 'ping1', 'left'],
     after: true,
@@ -254,20 +254,14 @@ export const SCRIPT_LAB = deepLab({
   tasks: SCRIPT_TASKS,
 });
 
-/** The paragraph under «Домашние лабораторные»: it opens the first homework lab. */
-const HOMEWORK = bi(
-  'Самостоятельные практические задания. У каждой лабораторной есть условие, которое описывает результат, но не шаги, и проверка, которая читает состояние машины, как скрипт `check.sh`. Подсказки открываются по одной и стоят баллов; итоговая проверка показывает по пунктам, что выполнено, а что нет.',
-  'Practical tasks to do on your own. Every lab has a statement that describes the result but not the steps, and a check that reads the state of the machine, like a `check.sh` script. Hints open one at a time and cost points; the final check shows item by item what is done and what is not.',
-);
-
 export const hwScript = trainerLesson({
   slug: 'hw.script',
   title: bi('Контейнер одной командой', 'A container in one command'),
   minutes: 75,
   theory: { slug: 'by-hand', title: bi('Контейнер руками', 'A container by hand') },
   intro: bi(
-    `${HOMEWORK.ru}\n\nНапишите скрипт \`/root/my-container.sh\`, который одной командой \`my-container.sh <имя> <адрес> <память> <доля процессора> <процессов>\` запускает в фоне контейнер из слоёв \`/lab/img\` по образцу урока «Контейнер руками». Скрипт должен работать для любого имени и не мешать уже запущенным контейнерам. Запустите им контейнер \`hw-box\` с адресом \`10.200.0.20\`, памятью 128 МиБ, четвертью ядра процессора и не больше 32 процессов. Вторая команда, \`my-container.sh --rm <имя>\`, должна остановить контейнер и убрать за ним всё: процесс, контрольную группу, кабель, точки монтирования и каталоги.`,
-    `${HOMEWORK.en}\n\nWrite a script \`/root/my-container.sh\` that, with one command \`my-container.sh <name> <address> <memory> <CPU share> <processes>\`, starts a container in the background from the layers in \`/lab/img\`, following the lesson “A container by hand”. The script must work for any name and must not get in the way of containers that are already running. Use it to start the container \`hw-box\` with the address \`10.200.0.20\`, 128 MiB of memory, a quarter of a CPU core and at most 32 processes. A second command, \`my-container.sh --rm <name>\`, must stop the container and clean up everything after it: the process, the cgroup, the cable, the mount points and the directories.`,
+    `Напишите скрипт \`/root/my-container.sh\`, который одной командой \`my-container.sh <имя> <адрес> <память> <доля процессора> <процессов>\` запускает в фоне контейнер из слоёв \`/lab/img\` по образцу урока «Контейнер руками». Скрипт должен работать для любого имени и не мешать уже запущенным контейнерам. Запустите им контейнер \`hw-box\` с адресом \`10.200.0.20\`, памятью 128 МиБ, четвертью ядра процессора и не больше 32 процессов. Вторая команда, \`my-container.sh --rm <имя>\`, должна остановить контейнер и убрать за ним всё: процесс, контрольную группу, кабель, точки монтирования и каталоги.`,
+    `Write a script \`/root/my-container.sh\` that, with one command \`my-container.sh <name> <address> <memory> <CPU share> <processes>\`, starts a container in the background from the layers in \`/lab/img\`, following the lesson “A container by hand”. The script must work for any name and must not get in the way of containers that are already running. Use it to start the container \`hw-box\` with the address \`10.200.0.20\`, 128 MiB of memory, a quarter of a CPU core and at most 32 processes. A second command, \`my-container.sh --rm <name>\`, must stop the container and clean up everything after it: the process, the cgroup, the cable, the mount points and the directories.`,
   ),
   sources: src([S.unshare, S.nsenter, S.pivotRoot, S.overlayfs, S.cgroupV2, S.veth], [S.unshare, S.pivotRoot, S.overlayfs, S.cgroupV2, S.ruCgroupsWiki]),
   sections: [lab('lab', SCRIPT_LAB)],

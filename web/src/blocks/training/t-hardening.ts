@@ -12,7 +12,7 @@ export const tHardening = trainerLesson({
   minutes: 20,
   intro: bi(
     'Контейнер, который вы соберёте руками в следующем уроке, будет изолировать взгляд, но не права. Процесс в нём увидит только свои процессы, свою сеть и свои файлы, но останется полноценным root хоста: сможет загрузить модуль ядра, перемонтировать файловую систему или прочитать память ядра через `/proc/kcore`. Runc и контейнерные среды поверх изоляции взгляда урезают права процесса ещё несколькими механизмами. Без них контейнер был бы ширмой, а не границей.',
-    'The container you will build by hand in the next lesson will isolate the view but not the rights. A process in it will see only its own processes, its own network and its own files, yet it will stay a full root of the host: it can load a kernel module, remount a filesystem or read the kernel’s memory through `/proc/kcore`. On top of isolating the view, runc and the container runtimes cut down the process’s rights with several more mechanisms. Without them a container would be a screen, not a boundary.',
+    'The container you will build by hand in the next lesson will isolate the view but not the rights. A process in it will see only its own processes, its own network and its own files, yet it will stay a full root of the host: it can load a kernel module, remount a filesystem or read the kernel’s memory through `/proc/kcore`. On top of isolating the view, runc and the container runtimes limit the process’s rights with several more mechanisms. Without them a container would be a curtain, not a wall.',
   ),
   uses: ['deep.capability', 'deep.seccomp', 'deep.no-new-privs', 'deep.runc'],
   sources: src([S.capabilities, S.seccomp, S.runc], [S.ruCapsArch, S.capabilities, S.seccomp]),

@@ -33,7 +33,7 @@ export const NS_TASKS: DeepGoal[] = [
     id: 'uts',
     prompt: bi(
       'Запустите оболочку в новом пространстве имён UTS командой `unshare --uts sh`, смените в ней имя машины на `box` и убедитесь командой `hostname`, что имя сменилось. Потом выйдите командой `exit` и проверьте имя на хосте.',
-      'Start a shell in a new UTS namespace with `unshare --uts sh`, change the machine name in it to `box` and make sure with `hostname` that the name has changed. Then leave with `exit` and check the name on the host.',
+      'Start a shell in a new UTS namespace with `unshare --uts sh`, change the hostname in it to `box` and make sure with `hostname` that the name has changed. Then leave with `exit` and check the name on the host.',
     ),
     reads: ['hn'],
     term: true,
@@ -45,14 +45,14 @@ export const NS_TASKS: DeepGoal[] = [
           if: (f) => hostName(f) === 'box',
           say: bi(
             'Если сменить имя на хосте, оно сменится для всей машины. Сначала `unshare --uts sh`, потом уже `hostname box`.',
-            'If you change the name on the host, it changes for the whole machine. First `unshare --uts sh`, and only then `hostname box`.',
+            'If you change the hostname on the host, it changes for the whole machine. First `unshare --uts sh`, and only then `hostname box`.',
           ),
         },
       ],
     },
     chips: 'unshare --uts sh',
     docRef: { url: 'https://man7.org/linux/man-pages/man7/uts_namespaces.7.html', label: 'uts_namespaces(7)' },
-    hints: { H1: bi('Если сменить имя на хосте, оно сменится для всей машины. Сначала `unshare --uts sh`, потом уже `hostname box`.', 'If you change the name on the host, it changes for the whole machine. First `unshare --uts sh`, and only then `hostname box`.') },
+    hints: { H1: bi('Если сменить имя на хосте, оно сменится для всей машины. Сначала `unshare --uts sh`, потом уже `hostname box`.', 'If you change the hostname on the host, it changes for the whole machine. First `unshare --uts sh`, and only then `hostname box`.') },
   },
   {
     id: 'lsns',
@@ -65,6 +65,10 @@ export const NS_TASKS: DeepGoal[] = [
     chips: 'lsns',
     docRef: { url: 'https://man7.org/linux/man-pages/man8/lsns.8.html', label: 'lsns(8)' },
     hints: { H1: bi('Тип пространства имён написан в столбце TYPE.', 'The type of the namespace is in the TYPE column.') },
+    explain: bi(
+      'Если вы ещё не запускали `unshare --net`, сетевое пространство имён в списке одно: его создало ядро при загрузке, и в нём состоят все процессы хоста. Новые сетевые пространства появятся, когда вы запустите `unshare --net` в задании ниже.',
+      'If you have not run `unshare --net` yet, there is one network namespace in the list: the kernel created it at boot, and every host process belongs to it. New network namespaces appear when you run `unshare --net` in the task below.',
+    ),
   },
   {
     id: 'persist',
@@ -104,13 +108,17 @@ export const NS_TASKS: DeepGoal[] = [
     },
     chips: 'unshare --net sleep 1000 &',
     docRef: { url: 'https://man7.org/linux/man-pages/man1/nsenter.1.html', label: 'nsenter(1)' },
-    hints: { H1: bi('Номер процесса покажет `pgrep sleep`. Команда выглядит так: `nsenter --target <номер> --net ip link`.', '`pgrep sleep` shows the process number. The command looks like this: `nsenter --target <number> --net ip link`.') },
+    hints: { H1: bi('Номер процесса покажет `pgrep sleep`. Команда выглядит так: `nsenter --target <номер> --net ip link`.', '`pgrep sleep` shows the PID. The command looks like this: `nsenter --target <pid> --net ip link`.') },
+    explain: bi(
+      'Внутри один интерфейс `lo`, и он выключен (`state DOWN`): новое сетевое пространство имён начинается пустым, и сеть в него проводят отдельно. Об этом урок о сети контейнера.',
+      'There is one interface inside, `lo`, and it is down (`state DOWN`): a new network namespace starts empty, and the network is wired into it separately. The lesson on the container’s network is about that.',
+    ),
   },
   {
     id: 'pid',
     prompt: bi(
       'Запустите оболочку в новых пространствах имён PID и монтирования так, чтобы она стала процессом номер 1 и `ps` показывал только её процессы.',
-      'Start a shell in new PID and mount namespaces so that it becomes process number 1 and `ps` shows only its processes.',
+      'Start a shell in new PID and mount namespaces so that it becomes PID 1 and `ps` shows only its processes.',
     ),
     reads: ['ps'],
     term: true,

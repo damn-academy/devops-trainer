@@ -58,10 +58,10 @@ const items: Item[] = [
 
 export const spec: DiagramSpec = {
   id: 'deep.d.pid1',
-  title: { ru: 'Процесс номер 1: сигналы, коды выхода и зомби', en: 'Process 1: signals, exit codes and zombies' },
+  title: { ru: 'Процесс номер 1: сигналы, коды выхода и зомби', en: 'PID 1: signals, exit codes and zombies' },
   summary: {
     ru: 'Слева контейнерная среда, которая останавливает контейнер, посередине ядро, которое доставляет сигналы, справа процессы контейнера. Внизу — время остановки. Переключатели вверху выбирают, кто стоит первым процессом: приложение без обработчика TERM, оболочка sh -c или tini. Красный пунктир — сигнал, который не дошёл, или код выхода, который никто не забрал.',
-    en: 'On the left, the runtime that stops the container; in the middle, the kernel that delivers signals; on the right, the container’s processes. At the bottom is the stop timeline. The buttons at the top choose who is process 1: an application without a TERM handler, a sh -c shell or tini. A red dashed line is a signal that did not arrive or an exit code nobody collected.',
+    en: 'On the left, the runtime that stops the container; in the middle, the kernel that delivers signals; on the right, the container’s processes. At the bottom is the stop timeline. The buttons at the top choose what runs as PID 1: an application without a TERM handler, a sh -c shell or tini. A red dashed line is a signal that did not arrive or an exit code nobody collected.',
   },
   width: 1200,
   height: 720,

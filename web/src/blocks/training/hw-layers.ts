@@ -60,7 +60,7 @@ const NO_MERGED = {
 export const LAYERS_TASKS: DeepGoal[] = [
   {
     id: 'overlay',
-    prompt: bi('Overlay из трёх нижних слоёв в правильном порядке.', 'An overlay of three lower layers in the right order.'),
+    prompt: bi('Корень смонтирован как overlay из трёх нижних слоёв: сверху лежит `config`, под ним `tools`, внизу `base`.', 'The root is mounted as an overlay of three lower layers: `config` on top, `tools` under it and `base` at the bottom.'),
     reads: [L],
     check: {
       when: (f) => !!merged(f),
@@ -78,7 +78,7 @@ export const LAYERS_TASKS: DeepGoal[] = [
   },
   {
     id: 'hello',
-    prompt: bi('В merged `/usr/local/bin/hello` исполняется и печатает нужный текст.', 'In merged, `/usr/local/bin/hello` runs and prints the right text.'),
+    prompt: bi('В собранном корне команда `/usr/local/bin/hello` запускается и печатает `hello from my layer`.', 'In the assembled root, `/usr/local/bin/hello` runs and prints `hello from my layer`.'),
     reads: [L],
     check: {
       when: (f) => tag(f, L, 'hello') === HELLO,
@@ -90,7 +90,7 @@ export const LAYERS_TASKS: DeepGoal[] = [
   },
   {
     id: 'motd',
-    prompt: bi('`/etc/motd` — ваш текст.', '`/etc/motd` is your text.'),
+    prompt: bi('В собранном корне файл `/etc/motd` содержит ваш текст, а не текст из слоя `base`.', 'In the assembled root, `/etc/motd` holds your text, not the text from the `base` layer.'),
     reads: [L],
     check: {
       when: (f) => !!merged(f) && tag(f, L, 'motd') !== '' && tag(f, L, 'motd') !== tag(f, L, 'basemotd'),
@@ -99,14 +99,14 @@ export const LAYERS_TASKS: DeepGoal[] = [
   },
   {
     id: 'issue',
-    prompt: bi('`/etc/issue` отсутствует в merged.', '`/etc/issue` is absent in merged.'),
+    prompt: bi('В собранном корне файла `/etc/issue` нет.', 'There is no `/etc/issue` in the assembled root.'),
     reads: [L],
     after: true,
     check: { when: (f) => !!merged(f) && tag(f, L, 'issue') === 'no', fail: [NO_MERGED] },
   },
   {
     id: 'whiteout',
-    prompt: bi('В слое config `etc/issue` — символьное устройство 0,0.', 'In the config layer, `etc/issue` is a character device 0,0.'),
+    prompt: bi('Файл `/etc/issue` удалён в слое `config` так же, как это делает overlayfs: на его месте лежит заглушка, символьное устройство с номерами 0, 0.', 'The file `/etc/issue` is deleted in the `config` layer the way overlayfs does it: in its place lies a whiteout, a character device with numbers 0, 0.'),
     reads: [L],
     check: {
       when: (f) => tag(f, L, 'wh') === 'character special file 0 0',
@@ -119,7 +119,7 @@ export const LAYERS_TASKS: DeepGoal[] = [
   },
   {
     id: 'base',
-    prompt: bi('В base оба файла на месте.', 'Both files are in place in base.'),
+    prompt: bi('Слой `base` не изменился: оба файла, `/etc/motd` и `/etc/issue`, в нём на месте.', 'The `base` layer is unchanged: both files, `/etc/motd` and `/etc/issue`, are still in it.'),
     reads: [L],
     after: true,
     check: {
@@ -140,7 +140,7 @@ export const hwLayers = trainerLesson({
   slug: 'hw.layers',
   title: bi('Образ из слоёв руками', 'An image from layers by hand'),
   minutes: 40,
-  theory: { slug: 'rootfs', title: bi('Своё дерево монтирования и корень из образа', 'A mount tree of one’s own and a root from an image') },
+  theory: { slug: 'rootfs', title: bi('Своё дерево монтирования и корень из образа', 'The container’s own mount tree and its root filesystem') },
   intro: bi(
     'Соберите корень контейнера из трёх слоёв: `/lab/img/base`, своего слоя `/root/layers/tools`, в который вы положите скрипт `/usr/local/bin/hello`, печатающий `hello from my layer`, и своего слоя `/root/layers/config`, в котором файл `/etc/motd` заменён на ваш текст, а файл `/etc/issue` удалён. Удаление в слое делается так же, как его записывает overlayfs, то есть заглушкой. Смонтируйте корень с пустым верхним слоем и запустите в нём `hello`.',
     'Build a container root from three layers: `/lab/img/base`, your own layer `/root/layers/tools`, into which you put a script `/usr/local/bin/hello` that prints `hello from my layer`, and your own layer `/root/layers/config`, in which the file `/etc/motd` is replaced with your text and the file `/etc/issue` is deleted. A deletion in a layer is made the same way overlayfs records it, that is, with a whiteout. Mount the root with an empty upper layer and run `hello` in it.',
