@@ -14,10 +14,11 @@
 #
 # The sources are pinned twice: the aports tree by its commit hash, the kernel
 # tarball and patches by the sha512sums of that commit's APKBUILD, which abuild
-# checks before anything is unpacked. Only the checksum of the edited config
-# is replaced. The modules are signed with a key made for this build and
-# thrown away (the kernel does not enforce signatures: MODULE_SIG_FORCE is off,
-# as in Alpine's config); Alpine's own key is not public.
+# checks before anything is unpacked; the fragment is appended by the config
+# step, not written into Alpine's config. The modules are signed with a key
+# made for this build and thrown away (the kernel does not enforce
+# signatures: MODULE_SIG_FORCE is off, as in Alpine's config); Alpine's own
+# key is not public.
 set -eu
 
 : "${APORTS_COMMIT:?}" "${BASE_VERSION:?}" "${CONFIG_NAME:?}" "${FRAGMENT:?}" "${OUT:?}"
@@ -49,12 +50,12 @@ abuild-keygen -a -i -n -q
 # Sources first, against the unmodified APKBUILD: kernel.org tarball, stable patch, Alpine's patches and configs.
 abuild -F fetch verify
 
-# Alpine's config plus the fragment; olddefconfig (abuild's prepare) adds what the new options depend on.
-cp "$CONFIG_NAME" /build/stock.config
-printf '\n# damn.academy lab kernel fragment\n%s\n' "$FRAGMENT" >> "$CONFIG_NAME"
-sum=$(sha512sum "$CONFIG_NAME" | cut -d' ' -f1)
-sed -i "s/^[0-9a-f]\{128\}  $CONFIG_NAME\$/$sum  $CONFIG_NAME/" APKBUILD
-grep -q "^$sum  $CONFIG_NAME\$" APKBUILD
+# Alpine's config plus the fragment: the APKBUILD's config step appends it right after copying
+# Alpine's config into the build tree, before olddefconfig adds what the new options depend on.
+# The sources and their checksums stay Alpine's.
+printf '\n# damn.academy lab kernel fragment\n%s\n' "$FRAGMENT" > lab-fragment.config
+sed -i '/^[[:space:]]*cp "$srcdir"\/$_config "$_builddir"\/.config$/a cat "$startdir"/lab-fragment.config >> "$_builddir"/.config' APKBUILD
+grep -q 'lab-fragment.config >> ' APKBUILD
 
 # The modules signing key of this build (Alpine's config names the builder's key path).
 openssl req -new -nodes -utf8 -sha256 -days 36500 -batch -x509 -subj "/O=damn.academy/CN=lab kernel build key" \
