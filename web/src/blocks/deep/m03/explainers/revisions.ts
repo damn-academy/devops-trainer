@@ -10,7 +10,7 @@
 
 import { s } from '../../../../core/dom';
 import { bi, t, type Bi } from '../../../../core/i18n';
-import { el, envelope, mover, rect, text, type Frame, type Params, type Pt, type Scene } from '../../explainers/kit';
+import { el, envelope, mover, rect, shortOf, text, type Frame, type Params, type Pt, type Scene } from '../../explainers/kit';
 
 interface Line { rev: number; key: string; op: string }
 type Spot = 'alice' | 'bob' | 'ledger' | 'obj' | 'watch';
@@ -243,7 +243,7 @@ export const revisionsScene: Scene<S> = {
       const spot = (k: keyof typeof P): Pt => (k === 'ledger' ? below : P[k]);
       const to = spot(st.env.to);
       const from = st.env.from ? spot(st.env.from) : undefined;
-      g.append(mover(from, to, v, envelope(st.env.lines, st.env.cls, n ? 140 : 150)));
+      g.append(mover(from, st.env.to === 'ledger' ? to : shortOf(from, to, 62), v, envelope(st.env.lines, st.env.cls, n ? 140 : 150)));
     }
   },
   delta(_prev, next, c, _p0, p1) {

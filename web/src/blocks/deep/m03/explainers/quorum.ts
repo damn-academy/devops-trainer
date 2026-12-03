@@ -10,7 +10,7 @@
 
 import { s } from '../../../../core/dom';
 import { bi, fmt, t, type Bi } from '../../../../core/i18n';
-import { el, envelope, line, mover, rect, text, type Frame, type Params, type Pt, type Scene } from '../../explainers/kit';
+import { el, envelope, line, mover, rect, shortOf, text, type Frame, type Params, type Pt, type Scene } from '../../explainers/kit';
 
 /** A majority of n members. */
 export const quorumOf = (n: number) => Math.floor(n / 2) + 1;
@@ -196,7 +196,8 @@ export const quorumScene: Scene<S> = {
       text(qx, qy + 5, t(fmt(bi('подтверждений {a}, нужно {q} из {n}', 'confirmations {a}, need {q} of {n}'), { a: st.acks, q: need, n: total })), 'dx-small', 0, 'middle')));
     for (const e of st.env) {
       const at = (x: End): Pt => (x === 'api' ? [ax, ay + 40] : ((p) => [p[0], p[1] - r - 46] as Pt)(memberAt(x, total, n)));
-      g.append(mover(e.from !== undefined ? at(e.from) : undefined, at(e.to), v, envelope([e.label], e.cls, n ? 46 : 60)));
+      const src = e.from !== undefined ? at(e.from) : undefined;
+      g.append(mover(src, e.to === 'api' ? at(e.to) : shortOf(src, at(e.to), 34), v, envelope([e.label], e.cls, n ? 46 : 60)));
     }
   },
   delta(_prev, next, c, _p0, p1) {

@@ -198,7 +198,7 @@ export const leaseScene: Scene<LeaseState> = {
     const target: Pt = [L.x + L.w / 2, L.y + L.hgt / 2];
     st.writes.forEach((w, i) => {
       const [x, y] = pos[w.from];
-      const at: Pt = w.sent ? [(x + target[0]) / 2, (y + target[1]) / 2 + (i - 1) * 8] : [x, y + (n ? 50 : -54)];
+      const at: Pt = w.sent ? [x + (target[0] - x) * 0.35, y + (target[1] - y) * 0.35 + (i - 1) * 8] : [x, y + (n ? 50 : -54)];
       const from: Pt | undefined = w.sent ? [x, y] : [(x + target[0]) / 2, (y + target[1]) / 2];
       const lines = w.sent ? ['PUT lease', `rv ${w.rv}`] : w.ok ? ['200 OK'] : ['409 Conflict'];
       g.append(mover(from, at, v, envelope(lines, w.sent ? '' : w.ok ? 'ok' : 'kill', 110)));
