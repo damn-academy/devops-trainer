@@ -52,7 +52,7 @@ const textOf = (spec: DiagramSpec, id: string): ItemText => spec.text[id];
 /** The card shown for an element (cells of a table row may borrow the row's card). */
 export function cardFor(spec: DiagramSpec, id: string): ItemText {
   const own = spec.text[id];
-  return own?.cardOf ? { ...spec.text[own.cardOf], label: own.label, sub: own.sub ?? spec.text[own.cardOf].sub } : own;
+  return own?.cardOf ? { ...spec.text[own.cardOf], label: own.label, sub: own.sub ?? spec.text[own.cardOf].sub, example: own.example ?? spec.text[own.cardOf].example } : own;
 }
 
 const plain = (b: Bi | string | undefined) => t(b ?? '');
@@ -203,7 +203,7 @@ export function mountDiagram(host: HTMLElement, spec: DiagramSpec, opts: MountOp
       const label = plain(tx.label);
       const [lx, ly] = it.labelAt ?? labelPoint(pts);
       const lines = wrap(label, 26);
-      const mono = /^[\w./:<>[\]*=+-]+$/.test(label);
+      const mono = it.mono ?? (/^[\w./:<>[\]*=+-]+$/.test(label) && /[._/:<>[\]*=0-9]/.test(label));
       const w = Math.max(...lines.map((l) => l.length)) * FONT.edge * (mono ? EM.mono : EM.ui) + 10;
       const hh = lines.length * FONT.edge * 1.22 + 6;
       const lg = s(`g.dg-item.dg-elabel.t-${it.tone ?? 'neutral'}`, { 'data-id': it.id, tabindex: 0, role: 'button' });
@@ -288,6 +288,12 @@ export function mountDiagram(host: HTMLElement, spec: DiagramSpec, opts: MountOp
         else el.setAttribute('aria-hidden', 'true');
       }
     }
+    // Crop the figure to what is shown, so a layer that adds a bottom row leaves no empty band when it is off.
+    let bottom = 0;
+    for (const n of nodes.values()) if (visible(n)) bottom = Math.max(bottom, n.y + n.h);
+    const height = Math.min(spec.height, Math.ceil(bottom + 12));
+    svg.setAttribute('viewBox', `0 0 ${spec.width} ${height}`);
+    frame.style.setProperty('--dg-ar', String(spec.width / height));
     if (selected && !visible(spec.items.find((i) => i.id === selected)!)) select(null);
     else if (selected) select(selected);
     renderList();
@@ -332,6 +338,7 @@ export function mountDiagram(host: HTMLElement, spec: DiagramSpec, opts: MountOp
       card,
       h('div.dg-card-head', {}, h(`h4.dg-card-title${/[а-яё]/i.test(plain(c.label)) ? '' : '.mono'}`, {}, plain(c.label)), h('button.btn.small.dg-close', { type: 'button', 'aria-label': t(UI.close), onclick: () => { select(null); focusItem(sel); } }, '×')),
       c.sub ? h('p.dg-card-sub', {}, plain(c.sub)) : null,
+      c.example ? h('p.dg-card-example', {}, t(UI.example)) : null,
       c.what ? h('p.dg-card-what', {}, inline(t(c.what))) : null,
       c.who ? h('p.dg-card-who', {}, h('span.k', {}, t(UI.who)), ' ', inline(t(c.who))) : null,
       c.see?.length ? h('div.dg-card-see', {}, h('span.k', {}, t(UI.see)), h('ul', {}, c.see.map((cmd) => h('li', {}, h('code', {}, cmd))))) : null,

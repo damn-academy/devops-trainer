@@ -190,3 +190,6 @@ export const text: Record<string, ItemText> = {
   eK3: { label: { ru: '1 из N', en: '1 of N' }, cardOf: 'ksep' },
   eK4: { label: '-j KUBE-POSTROUTING', cardOf: 'kpost' },
 };
+
+// Invented numbers: the card says they are example values.
+for (const id of ['ksvc', 'ksep']) text[id] = { ...text[id], example: true };

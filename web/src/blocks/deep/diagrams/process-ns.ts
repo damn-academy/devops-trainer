@@ -34,10 +34,10 @@ const items: Item[] = [
   { id: 'nsproxyB', x: 920, y: rowY(0), w: 100, h: rowY(6) + RH - rowY(0), tone: 'kernel', mono: true },
   { id: 'credB', x: 920, y: rowY(7), w: 100, h: RH, tone: 'kernel', mono: true },
   // the pointers task_struct → nsproxy and task_struct → cred
-  { id: 'eNsproxyA', kind: 'edge', from: 'taskA', to: 'nsproxyA', tone: 'kernel' },
-  { id: 'eCredA', kind: 'edge', from: 'taskA', to: 'credA', fromAt: [173, 112], via: [[173, rowMid(7)]], toAt: [180, rowMid(7)], labelAt: [173, 164], tone: 'kernel' },
-  { id: 'eNsproxyB', kind: 'edge', from: 'taskB', to: 'nsproxyB', tone: 'kernel' },
-  { id: 'eCredB', kind: 'edge', from: 'taskB', to: 'credB', fromAt: [1026, 112], via: [[1026, rowMid(7)]], toAt: [1020, rowMid(7)], labelAt: [1026, 164], tone: 'kernel' },
+  { id: 'eNsproxyA', kind: 'edge', from: 'taskA', to: 'nsproxyA', tone: 'kernel', mono: true },
+  { id: 'eCredA', kind: 'edge', from: 'taskA', to: 'credA', fromAt: [173, 112], via: [[173, rowMid(7)]], toAt: [180, rowMid(7)], labelAt: [173, 164], tone: 'kernel', mono: true },
+  { id: 'eNsproxyB', kind: 'edge', from: 'taskB', to: 'nsproxyB', tone: 'kernel', mono: true },
+  { id: 'eCredB', kind: 'edge', from: 'taskB', to: 'credB', fromAt: [1026, 112], via: [[1026, rowMid(7)]], toAt: [1020, rowMid(7)], labelAt: [1026, 164], tone: 'kernel', mono: true },
   // bottom: the tools that read and use these links
   { id: 'nsfs', x: 8, y: 702, w: 370, h: 64, tone: 'kernel' },
   { id: 'setns', x: 415, y: 702, w: 370, h: 64, tone: 'process' },

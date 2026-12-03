@@ -41,8 +41,8 @@ const items: Item[] = [
 
   { id: 'eTerm', kind: 'edge', from: 'runtime', to: 'sigTerm', tone: 'process' },
   { id: 'eKill', kind: 'edge', from: 'runtime', to: 'sigKill', tone: 'err' },
-  { id: 'eTermApp', kind: 'edge', from: 'sigTerm', to: 'pid1App', tone: 'err', dashed: true, layer: 'app' },
-  { id: 'eTermSh', kind: 'edge', from: 'sigTerm', to: 'pid1Sh', tone: 'err', dashed: true, layer: 'shc' },
+  { id: 'eTermApp', kind: 'edge', from: 'sigTerm', to: 'pid1App', tone: 'err', dashed: true, labelAt: [722, 110], layer: 'app' },
+  { id: 'eTermSh', kind: 'edge', from: 'sigTerm', to: 'pid1Sh', tone: 'err', dashed: true, labelAt: [722, 110], layer: 'shc' },
   { id: 'eTermTini', kind: 'edge', from: 'sigTerm', to: 'pid1Tini', tone: 'ok', layer: 'tini' },
   { id: 'eKillApp', kind: 'edge', from: 'sigKill', to: 'pid1App', tone: 'err', layer: 'app' },
   { id: 'eKillSh', kind: 'edge', from: 'sigKill', to: 'pid1Sh', tone: 'err', layer: 'shc' },

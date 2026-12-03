@@ -14,12 +14,12 @@ const ROW: Record<string, Row> = {
   cpuReq: [
     'requests.cpu: 500m',
     'cpu.weight',
-    '20 (shares 512)',
-    { ru: 'доля процессора, когда за него соревнуются несколько групп', en: 'the share of CPU when several groups compete for it' },
+    '59 (shares 512)',
+    { ru: 'доля процессора при конкуренции; в runc до 1.4 и crun до 1.23 вес 20', en: 'the CPU share under contention; runc before 1.4 and crun before 1.23 give a weight of 20' },
     {
       src: 'text-2.ru.md, урок 5, раздел k8s',
       what: { ru: 'Запись `500m` значит пятьсот тысячных ядра, то есть половину ядра. Request по процессору становится весом, а не гарантией в строгом смысле: когда процессор свободен, контейнер получит больше, а когда занят, получит долю, пропорциональную весу.', en: '`500m` means five hundred thousandths of a core, half a core. A CPU request becomes a weight, not a guarantee in the strict sense: when the CPU is idle the container gets more, and when it is busy it gets a share proportional to its weight.' },
-      who: { ru: 'Kubelet переводит 500m в 512 условных долей (shares), а runc пересчитывает их в вес по формуле внизу схемы. В новых версиях runc и crun формула пересчёта другая, и вес для 500m получается больше.', en: 'kubelet turns 500m into 512 shares, and runc converts the shares into a weight with the formula at the bottom of the figure. Newer runc and crun releases use a different conversion that gives a larger weight for 500m.' },
+      who: { ru: 'Kubelet переводит 500m в 512 условных долей (shares), а runc пересчитывает их в вес по формуле внизу схемы: в runc 1.4 и crun 1.23 и новее получается 59, в более старых версиях 20.', en: 'kubelet turns 500m into 512 shares, and runc converts the shares into a weight with the formula at the bottom of the figure: runc 1.4 and crun 1.23 or newer give 59, older versions give 20.' },
       see: [`cat ${SCOPE}/cpu.weight`],
     },
   ],
@@ -100,7 +100,7 @@ const ROW: Record<string, Row> = {
     '134217728',
     { ru: 'только с MemoryQoS: эту память ядро у группы не отбирает', en: 'MemoryQoS only: the kernel does not reclaim this memory from the group' },
     {
-      what: { ru: 'Гарантированный минимум памяти группы: пока группа занимает меньше, ядро не отбирает у неё страницы. Kubelet пишет сюда запрос памяти, только если включена функция MemoryQoS; без неё файл остаётся равным 0.', en: 'The group’s guaranteed minimum of memory: while the group uses less, the kernel does not reclaim its pages. kubelet writes the memory request here only with the MemoryQoS feature on; without it the file stays 0.' },
+      what: { ru: 'Гарантированный минимум памяти группы: пока группа занимает меньше, ядро не отбирает у неё страницы. Kubelet пишет сюда запрос памяти, только если включена функция MemoryQoS (альфа-версия, по умолчанию выключена); без неё файл остаётся равным 0.', en: 'The group’s guaranteed minimum of memory: while the group uses less, the kernel does not reclaim its pages. kubelet writes the memory request here only with the MemoryQoS feature on (alpha, off by default); without it the file stays 0.' },
       who: { ru: 'Kubelet с включённым feature gate MemoryQoS.', en: 'kubelet with the MemoryQoS feature gate on.' },
       see: [`cat ${SCOPE}/memory.min`],
     },
@@ -123,7 +123,7 @@ export const text: Record<string, ItemText> = {
   h0: {
     label: { ru: 'В описании контейнера', en: 'In the container spec' },
     src: QOS,
-    what: { ru: 'В описании контейнера в Kubernetes задают запросы (`requests`) и лимиты (`limits`). Запросы — это то, что планировщик резервирует для пода на узле, лимиты — граница, которую контейнер не может перейти. Kubelet переводит их в файлы контрольной группы контейнера.', en: 'In Kubernetes a container spec sets requests (`requests`) and limits (`limits`). Requests are what the scheduler reserves for the pod on a node; limits are a boundary the container cannot cross. kubelet turns them into files of the container’s control group.' },
+    what: { ru: 'В описании контейнера в Kubernetes задают запросы (`requests`) и лимиты (`limits`). Запросы — это то, что планировщик резервирует для пода на узле, лимиты — граница, которую контейнер не может перейти. Kubelet переводит их в файлы контрольной группы контейнера: запрос процессора превращается в `cpu.weight`, лимит процессора — в `cpu.max`, лимит памяти — в `memory.max`. Формула перевода запроса в вес менялась: запрос `500m` в runc 1.4 и новее даёт вес 59, а в более старых версиях 20, поэтому на разных узлах числа в файле могут отличаться. Запрос памяти в файлах обычно не отражается, он используется только при планировании и при выборе, кого выселить при нехватке памяти на узле.', en: 'In Kubernetes a container spec sets requests (`requests`) and limits (`limits`). Requests are what the scheduler reserves for the pod on a node; limits are a boundary the container cannot cross. kubelet turns them into files of the container’s control group: the CPU request becomes `cpu.weight`, the CPU limit `cpu.max`, the memory limit `memory.max`. The formula for turning a request into a weight has changed: `500m` gives a weight of 59 in runc 1.4 and newer and 20 in older versions, so the number in the file may differ between nodes. The memory request usually shows up in no file; it is used only for scheduling and for choosing whom to evict when the node runs short of memory.' },
     who: { ru: 'Вы пишете их в описании пода; kubelet на узле переводит их в файлы.', en: 'You write them in the pod spec; kubelet on the node turns them into files.' },
     see: ['kubectl get pod <pod> -o jsonpath={.spec.containers[0].resources}'],
   },
@@ -150,16 +150,27 @@ export const text: Record<string, ItemText> = {
   },
   formula: {
     label: { ru: 'Как 500m превращается в cpu.weight', en: 'How 500m becomes cpu.weight' },
-    sub: 'shares = 500 × 1024 / 1000 = 512\nweight = 1 + (512 − 2) × 9999 / 262142 = 1 + 19 = 20',
-    what: { ru: 'Kubelet считает процессор в условных долях первой версии cgroup (shares): одно ядро равно 1024 долям. Во второй версии вместо долей вес от 1 до 10000, и среда запуска переводит одно в другое линейно, отбрасывая дробную часть. Отсюда вес около 20 для половины ядра и 39 для целого ядра.', en: 'kubelet counts CPU in cgroup v1 shares: one core is 1024 shares. Version 2 has a weight from 1 to 10000 instead, and the runtime converts one to the other linearly, dropping the fraction. Hence a weight of about 20 for half a core and 39 for a whole core.' },
-    who: { ru: 'Kubelet считает shares, runc или crun переводят их в cpu.weight. В runc 1.4 и crun 1.23 перевод заменили на нелинейный, и для 512 долей получается 59.', en: 'kubelet computes shares; runc or crun convert them into cpu.weight. runc 1.4 and crun 1.23 replaced the conversion with a non-linear one, which gives 59 for 512 shares.' },
+    sub: { ru: 'shares = 500 × 1024 / 1000 = 512;  l = log2(512) = 9\nruntime ≥ 1.4: weight = ⌈10^((l² + 125·l) / 612 − 7/34)⌉ = ⌈58,2⌉ = 59\nстарые runc и crun: weight = 1 + (512 − 2) × 9999 / 262142 = 20', en: 'shares = 500 × 1024 / 1000 = 512;  l = log2(512) = 9\nruntime ≥ 1.4: weight = ⌈10^((l² + 125·l) / 612 − 7/34)⌉ = ⌈58.2⌉ = 59\nolder runc and crun: weight = 1 + (512 − 2) × 9999 / 262142 = 20' },
+    what: { ru: 'Kubelet считает процессор в условных долях первой версии cgroup (shares): одно ядро равно 1024 долям. Во второй версии вместо долей вес от 1 до 10000. Runc 1.4 и crun 1.23 переводят доли в вес по кривой, на которой целое ядро даёт вес 100, как у процесса без лимитов, а половина ядра даёт 59. Старые версии переводили линейно, и целое ядро получало вес 39, а половина ядра 20.', en: 'kubelet counts CPU in cgroup v1 shares: one core is 1024 shares. Version 2 has a weight from 1 to 10000 instead. runc 1.4 and crun 1.23 convert shares to weight along a curve on which a whole core gives 100, the same as an unlimited process, and half a core gives 59. Older versions converted linearly, so a whole core got 39 and half a core 20.' },
+    who: { ru: 'Kubelet считает shares, а runc или crun переводят их в cpu.weight; в учебной машине стоит runc 1.4.4.', en: 'kubelet computes shares, and runc or crun convert them into cpu.weight; the lab machine has runc 1.4.4.' },
     see: [`cat ${SCOPE}/cpu.weight`, 'runc --version'],
   },
+};
+
+/** What memory.min and memory.high hold by default, without the MemoryQoS feature gate (alpha, off by default). */
+const NO_QOS: Record<string, [string, Bi]> = {
+  memMin: ['0', { ru: 'без MemoryQoS kubelet файл не трогает, и защиты памяти нет', en: 'without MemoryQoS kubelet leaves the file alone, and no memory is protected' }],
+  memHigh: ['max', { ru: 'без MemoryQoS мягкой границы нет, действует только memory.max', en: 'without MemoryQoS there is no soft limit; only memory.max applies' }],
 };
 
 for (const [row, [c0, c1, c2, c3, card]] of Object.entries(ROW)) {
   text[`${row}.0`] = { label: c0, ...card };
   text[`${row}.1`] = { label: c1, cardOf: `${row}.0` };
-  text[`${row}.2`] = { label: c2, cardOf: `${row}.0` };
-  text[`${row}.3`] = { label: c3, cardOf: `${row}.0` };
+  const plain = NO_QOS[row];
+  text[`${row}.2`] = { label: plain ? plain[0] : c2, cardOf: `${row}.0` };
+  text[`${row}.3`] = { label: plain ? plain[1] : c3, cardOf: `${row}.0` };
+  if (plain) {
+    text[`${row}.2q`] = { label: c2, cardOf: `${row}.0` };
+    text[`${row}.3q`] = { label: c3, cardOf: `${row}.0` };
+  }
 }

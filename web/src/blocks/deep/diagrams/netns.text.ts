@@ -152,3 +152,6 @@ export const text: Record<string, ItemText> = {
     see: ['ls /etc/cni/net.d', 'ip addr show cni0'],
   },
 };
+
+// Invented numbers: the card says they are example values.
+for (const id of ['ct', 'eNat', 'eth0', 'ext', 'routes']) text[id] = { ...text[id], example: true };
