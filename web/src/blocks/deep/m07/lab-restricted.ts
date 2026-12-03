@@ -4,7 +4,7 @@
 import { bi } from '../../../core/i18n';
 import type { Facts } from '../../../core/types';
 import { lab } from './lab-common';
-import { cluster, nsLabels, objs, step, text, PSA_REAL } from './shared';
+import { cluster, nsLabels, objs, step, text } from './shared';
 
 export const API_DEPLOYMENT = `apiVersion: apps/v1
 kind: Deployment
@@ -52,7 +52,6 @@ export const labRestricted = lab('deep.m07.lab-restricted', ['Лаборатор
       check: { when: (f) => !nsLabels(f, 'shop')[`${PSA}/enforce`], stdout: /existing pods in namespace "shop" violate the new PodSecurity enforce level "restricted:latest"/ },
       chips: 'kubectl label --dry-run=server --overwrite namespace shop pod-security.kubernetes.io/enforce=restricted',
       concepts: ['deep.psa'],
-      real: PSA_REAL(),
     },
     {
       id: 'template',
@@ -66,7 +65,7 @@ export const labRestricted = lab('deep.m07.lab-restricted', ['Лаборатор
         H2: bi('Образ по умолчанию запускается от root, поэтому одного `runAsNonRoot: true` мало: kubelet откажется запускать контейнер. Задайте и номер пользователя, например `runAsUser: 1000`.', 'The image starts as root by default, so `runAsNonRoot: true` alone is not enough: the kubelet will refuse to start the container. Set a user number as well, for example `runAsUser: 1000`.'),
       },
       concepts: ['deep.pss-levels', 'deep.no-new-privs', 'deep.capability', 'deep.seccomp'],
-      real: PSA_REAL(['trainer/web:8080']),
+      real: { images: ['trainer/web:8080'] },
     },
     {
       id: 'enforce',
@@ -74,7 +73,7 @@ export const labRestricted = lab('deep.m07.lab-restricted', ['Лаборатор
       check: { when: (f) => nsLabels(f, 'shop')[`${PSA}/enforce`] === 'restricted' && (f as unknown as { k8s: { pods: { ns: string; labels: Record<string, string>; ready: boolean }[] } }).k8s.pods.filter((p) => p.ns === 'shop' && p.labels.app === 'api' && p.ready).length === 2 },
       chips: 'kubectl label namespace shop pod-security.kubernetes.io/enforce=restricted',
       concepts: ['deep.psa'],
-      real: PSA_REAL(['trainer/web:8080']),
+      real: { images: ['trainer/web:8080'] },
     },
   ]),
   text(

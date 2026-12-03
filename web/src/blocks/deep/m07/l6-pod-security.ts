@@ -10,7 +10,7 @@ import type { Facts, Lesson, QuizItem } from '../../../core/types';
 import { mcq, options } from '../shared';
 import { WEB_POD, WEB_POD_RESTRICTED } from './files';
 import { M, src } from './sources';
-import { cluster, look, nsLabels, obj, quiz, step, summary, text, PSA_REAL } from './shared';
+import { cluster, look, nsLabels, obj, quiz, step, summary, text } from './shared';
 import { INTRO } from './intros';
 
 export const PSA_QUIZ: QuizItem[] = [
@@ -74,7 +74,7 @@ export const podSecurity: Lesson = {
         check: { when: (f) => nsLabels(f, 'secure')[`${PSA}/enforce`] === 'restricted' && !!pod(f, 'secure', 'before'), stdout: /existing pods in namespace "secure" violate the new PodSecurity enforce level "restricted:latest"/ },
         chips: 'kubectl label namespace secure pod-security.kubernetes.io/enforce=restricted',
         concepts: ['deep.psa'],
-        real: PSA_REAL(['trainer/web:1.0']),
+        real: { images: ['trainer/web:1.0'] },
       },
       {
         id: 'refused',
@@ -82,7 +82,6 @@ export const podSecurity: Lesson = {
         check: { when: (f) => !pod(f, 'secure', 'web'), stdout: /pods "web" is forbidden: violates PodSecurity "restricted:latest": allowPrivilegeEscalation != false/ },
         chips: 'kubectl apply -f web.yaml',
         concepts: ['deep.pss-levels'],
-        real: PSA_REAL(),
       },
       {
         id: 'fixed',
@@ -90,7 +89,7 @@ export const podSecurity: Lesson = {
         check: { when: (f) => !!pod(f, 'secure', 'web') },
         chips: 'diff web.yaml web-restricted.yaml; kubectl apply -f web-restricted.yaml',
         concepts: ['deep.pss-levels', 'deep.no-new-privs', 'deep.seccomp', 'deep.capability'],
-        real: PSA_REAL(['trainer/web:8080']),
+        real: { images: ['trainer/web:8080'] },
       },
       {
         id: 'deployment',
@@ -99,7 +98,7 @@ export const podSecurity: Lesson = {
         chips: 'kubectl -n secure create deployment api --image=trainer/web:1.0; kubectl -n secure get events --field-selector=reason=FailedCreate',
         hints: { H1: bi('События с причиной `FailedCreate` отбирает флаг `--field-selector=reason=FailedCreate`.', 'The flag `--field-selector=reason=FailedCreate` picks the events with the reason `FailedCreate`.') },
         concepts: ['deep.psa'],
-        real: PSA_REAL(['trainer/web:1.0']),
+        real: { images: ['trainer/web:1.0'] },
       },
     ]),
     text(
@@ -124,7 +123,6 @@ spec:
         check: { when: (f) => !nsLabels(f, 'legacy')[`${PSA}/enforce`], stdout: /violate the new PodSecurity enforce level "baseline:latest"\s+Warning: root: host namespaces/ },
         chips: 'kubectl label --dry-run=server --overwrite namespace legacy pod-security.kubernetes.io/enforce=restricted; kubectl label --dry-run=server --overwrite namespace legacy pod-security.kubernetes.io/enforce=baseline',
         concepts: ['deep.psa'],
-        real: PSA_REAL(),
       },
       {
         id: 'staged',
@@ -132,7 +130,6 @@ spec:
         check: { when: (f) => nsLabels(f, 'legacy')[`${PSA}/enforce`] === 'baseline' && nsLabels(f, 'legacy')[`${PSA}/warn`] === 'restricted' },
         chips: 'kubectl label namespace legacy pod-security.kubernetes.io/enforce=baseline pod-security.kubernetes.io/warn=restricted',
         concepts: ['deep.psa'],
-        real: PSA_REAL(),
       },
       {
         id: 'privileged',
@@ -140,7 +137,6 @@ spec:
         check: { when: (f) => !pod(f, 'legacy', 'priv'), stdout: /violates PodSecurity "baseline:latest": privileged \(container "priv" must not set securityContext\.privileged=true\)/ },
         chips: `kubectl -n legacy run priv --image=trainer/web:1.0 --overrides='{"spec":{"containers":[{"name":"priv","image":"trainer/web:1.0","securityContext":{"privileged":true}}]}}'`,
         concepts: ['deep.pss-levels'],
-        real: PSA_REAL(),
       },
     ]),
     ...look('look-bars', 'deep.psa-bars', INTRO.bars.intro, INTRO.bars.howto),

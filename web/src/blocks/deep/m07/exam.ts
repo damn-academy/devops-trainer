@@ -9,7 +9,7 @@ import type { Exam, Facts } from '../../../core/types';
 import { mcq, options } from '../shared';
 import { GUARD_WEBHOOK } from './files';
 import { restrictedReady } from './lab-restricted';
-import { cluster, may, nsLabels, obj, objs, PSA_REAL, sa } from './shared';
+import { cluster, may, nsLabels, obj, objs, sa } from './shared';
 
 const PSA = 'pod-security.kubernetes.io';
 const deployment = (ns: string, name: string, image: string, extra = '') => `apiVersion: apps/v1
@@ -125,7 +125,7 @@ export const M07_EXAM: Exam = {
         prompt: bi('Карточка «Платежи на restricted». Служба безопасности просит уровень restricted в режиме enforce для пространства имён `pay`. Deployment `pay` должен продолжать работать двумя готовыми подами, которые проходят этот уровень. Образ слушает порт 8080.', 'Card “Payments on restricted”. The security team asks for the restricted level in enforce mode on the namespace `pay`. The Deployment `pay` must keep running with two ready pods that pass this level. The image listens on port 8080.'),
         check: { when: (f) => nsLabels(f, 'pay')[`${PSA}/enforce`] === 'restricted' && readyPods(f, 'pay', 'pay') === 2 && pods(f, 'pay', 'pay').every(restrictedReady) },
         concepts: ['deep.psa', 'deep.pss-levels'],
-        real: PSA_REAL(['trainer/web:8080']),
+        real: { images: ['trainer/web:8080'] },
       },
     },
     {
@@ -140,7 +140,7 @@ export const M07_EXAM: Exam = {
         prompt: bi('Карточка «Инструменты на baseline». Служба безопасности просит уровень baseline в режиме enforce для пространства имён `tools`. Deployment `metrics` зачем-то видит процессы узла (`hostPID: true`), хотя ему это не нужно; он должен продолжать работать двумя готовыми подами, которые проходят baseline.', 'Card “Tools on baseline”. The security team asks for the baseline level in enforce mode on the namespace `tools`. The Deployment `metrics` sees the node’s processes (`hostPID: true`) for no reason; it must keep running with two ready pods that pass baseline.'),
         check: { when: (f) => nsLabels(f, 'tools')[`${PSA}/enforce`] === 'baseline' && readyPods(f, 'tools', 'metrics') === 2 && pods(f, 'tools', 'metrics').every((p) => !p.spec?.hostPID) },
         concepts: ['deep.psa', 'deep.pss-levels'],
-        real: PSA_REAL(['trainer/web:1.0']),
+        real: { images: ['trainer/web:1.0'] },
       },
     },
     {

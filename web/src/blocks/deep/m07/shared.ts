@@ -65,19 +65,6 @@ export function step(id: string, setup: TerminalSetup, tasks: Task[], intro?: Bi
  */
 export const simOnly = (ru: string, en: string, server: true | [string, string]): RealSupport => ({ simOnly: bi(ru, en), onServer: server === true ? true : { simOnly: bi(server[0], server[1]) } });
 
-/**
- * Pod Security Admission tasks on the company's server: the server lab labels
- * every namespace privileged and puts the labels back on each poll, so a
- * learner's pod-security labels do not hold there.
- */
-export const PSA_REAL = (images?: string[]): RealSupport => ({
-  ...(images ? { images } : {}),
-  notOnServer: bi(
-    'На сервере компании учебная среда сама ставит всем пространствам имён уровень privileged и возвращает его при каждой проверке, поэтому метки Pod Security Admission там не держатся. Это задание проверяется в симуляторе и на настоящем кластере в браузере.',
-    'On the company’s server the lab itself sets the privileged level on every namespace and puts it back on each check, so Pod Security Admission labels do not hold there. This task is checked in the simulator and on the real cluster in the browser.',
-  ),
-});
-
 export const quiz = (id: string, ...items: string[]): Section => ({ id, kind: 'quiz', step: 'exit', items });
 
 export const summary = (ru: string, en: string): Section => ({ id: 'summary', kind: 'callout', tone: 'note', step: 'review', title: bi('Итог урока', 'Lesson summary'), body: bi(ru, en) });
