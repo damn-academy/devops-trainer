@@ -178,7 +178,7 @@ function run(p: Params): Frame<S>[] {
       'The work stretched over {k} periods, and the answer is ready after {lat} ms instead of {free} ms without the quota. On average over a second the group used {work} ms of CPU, that is {pct} % of one core, so the load graph looks calm, and only cpu.stat explains the delay.'),
     { k: c.nrPeriods, lat: nf(c.latencyMs, 1), free: nf(c.freeLatencyMs, 1), work: WORK_MS, pct: Math.round(WORK_MS / 10) })
     : fmt(bi(
-      'Ответ готов через {lat} мс, ровно столько, сколько нужно потокам без всякой квоты. Счётчик nr_throttled в cpu.stat остался нулевым.',
+      'Ответ готов через {lat} мс, столько же, сколько потокам нужно без квоты. Счётчик nr_throttled в cpu.stat остался нулевым.',
       'The answer is ready after {lat} ms, exactly as long as the threads need without any quota. The nr_throttled counter in cpu.stat stays at zero.'),
     { lat: nf(c.latencyMs, 1) }), 'latency', { cpuShown: 'all' });
   const w = Number(p.nbWeight);

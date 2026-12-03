@@ -82,7 +82,7 @@ function run(p: Params, broken: Set<string>): Frame<MState>[] {
       'The old root has not been detached. The /.old point is still in the container’s tree, and all the host’s files are visible through it.'),
     'root', {}, {
       tool: '# ls /.old/home\nanna  boris\n# cat /.old/etc/hostname\nnode1',
-      note: bi('Так эту ошибку узнают: findmnt внутри контейнера показывает /.old. Лечится командой umount -l /.old сразу после pivot_root.', 'This is how the mistake shows: findmnt inside the container lists /.old. umount -l /.old right after pivot_root fixes it.'),
+      note: bi('Так эту ошибку узнают: findmnt внутри контейнера показывает /.old. Исправляется командой umount -l /.old сразу после pivot_root.', 'This is how the mistake shows: findmnt inside the container lists /.old. umount -l /.old right after pivot_root fixes it.'),
     });
     return frames;
   }

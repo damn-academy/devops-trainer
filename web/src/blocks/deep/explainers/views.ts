@@ -74,7 +74,7 @@ function run(p: Params, broken: Set<string>): Frame<ViewState>[] {
         'The mount namespace is new, but /proc in it is still the old one, mounted for the host PID namespace. ps reads /proc, so its gaze lands on the host process table, although echo $$ prints 1.'),
       't-pid', { mnt: true, proc: false }, {
         tool: '# echo $$\n1\n# ps -e -o pid,comm | head -4\n  PID COMMAND\n    1 systemd\n  640 containerd\n10870 bash',
-        note: bi('Так это выглядит в жизни: оболочка считает себя процессом номер 1, а ps показывает процессы хоста. Лечится повторным монтированием: mount -t proc proc /proc, или флагом --mount-proc у unshare.', 'This is how it looks in real life: the shell thinks it is process 1, while ps shows the host’s processes. Mounting /proc again fixes it: mount -t proc proc /proc, or the --mount-proc flag of unshare.'),
+        note: bi('Так это выглядит в жизни: оболочка считает себя процессом номер 1, а ps показывает процессы хоста. Исправляется повторным монтированием: mount -t proc proc /proc, или флагом --mount-proc у unshare.', 'This is how it looks in real life: the shell thinks it is process 1, while ps shows the host’s processes. Mounting /proc again fixes it: mount -t proc proc /proc, or the --mount-proc flag of unshare.'),
       });
     } else {
       push('mnt', p.pid

@@ -183,12 +183,12 @@ function fileCard(p: string) {
 const cards: Scene<S>['cards'] = {
   merged: { title: 'merged', what: ENT.overlayfs, who: bi('Её монтирует контейнерная среда командой вида mount -t overlay.', 'The container runtime mounts it with a command like mount -t overlay.'), see: 'findmnt -t overlay' },
   upper: { title: bi('Верхний слой (upperdir)', 'Upper layer (upperdir)'), what: bi('Записываемый слой контейнера. Сюда попадают изменённые копии, новые файлы и заглушки. У каждого контейнера свой.', 'The writable layer of the container. Changed copies, new files and whiteouts land here. Every container has its own.'), who: bi('Его создаёт контейнерная среда при создании контейнера.', 'The container runtime creates it with the container.'), see: 'ls -la /c/upper' },
-  upper2: { title: bi('Верхний слой второго контейнера', 'The second container’s upper layer'), what: bi('Свой пустой записываемый слой второго контейнера над теми же слоями образа.', 'The second container’s own empty writable layer over the same image layers.'), who: bi('Контейнерная среда, при запуске второго контейнера.', 'The container runtime, when the second container starts.'), see: 'docker inspect -f {{.GraphDriver.Data.UpperDir}} web2' },
+  upper2: { title: bi('Верхний слой второго контейнера', 'The second container’s upper layer'), what: bi('Свой пустой записываемый слой второго контейнера над теми же слоями образа.', 'The second container’s own empty writable layer over the same image layers.'), who: bi('Его создаёт контейнерная среда при запуске второго контейнера.', 'The container runtime, when the second container starts.'), see: 'docker inspect -f {{.GraphDriver.Data.UpperDir}} web2' },
   app: { title: bi('Слой app (lowerdir)', 'The app layer (lowerdir)'), what: ENT.layer, who: bi('Его создаёт docker build из инструкций COPY и RUN.', 'docker build creates it from COPY and RUN instructions.'), see: 'docker history app' },
   base: { title: bi('Слой base (lowerdir)', 'The base layer (lowerdir)'), what: bi('Базовый слой образа с дистрибутивом. Только для чтения.', 'The base layer of the image with the distribution. Read-only.'), who: bi('Его приносит FROM alpine в Dockerfile.', 'FROM alpine in the Dockerfile brings it in.'), see: 'docker image inspect alpine' },
   volume: { title: bi('Том /data', 'The /data volume'), what: ENT.volume, who: bi('docker run -v или том пода в Kubernetes.', 'docker run -v, or a pod volume in Kubernetes.'), see: 'findmnt /data' },
   beam: { title: bi('Луч взгляда overlayfs', 'The overlayfs gaze'), what: bi('Показывает, в каком слое overlayfs нашла файл: она смотрит сверху вниз и берёт первое совпадение.', 'Shows in which layer overlayfs found the file: it looks from the top down and takes the first match.'), who: bi('Поиск делает ядро при каждом обращении к файлу.', 'The kernel does the lookup on every file access.'), see: 'stat /c/merged/etc/motd' },
-  copy: { title: bi('Копирование при записи', 'Copy-on-write'), what: bi('Перед первой записью в файл нижнего слоя overlayfs копирует его целиком в верхний слой.', 'Before the first write to a lower-layer file, overlayfs copies the whole file into the upper layer.'), who: bi('Ядро, сама overlayfs.', 'The kernel, overlayfs itself.'), see: 'ls -l /c/upper/app' },
+  copy: { title: bi('Копирование при записи', 'Copy-on-write'), what: bi('Перед первой записью в файл нижнего слоя overlayfs копирует его целиком в верхний слой.', 'Before the first write to a lower-layer file, overlayfs copies the whole file into the upper layer.'), who: bi('Копирует ядро: эту работу выполняет сама overlayfs.', 'The kernel, overlayfs itself.'), see: 'ls -l /c/upper/app' },
 };
 for (const p of [...PATHS, VOL_FILE]) {
   cards[`f:${p}`] = fileCard(p);
@@ -197,7 +197,7 @@ for (const p of [...PATHS, VOL_FILE]) {
 
 export const overlayScene: Scene<S> = {
   id: 'deep.overlay',
-  title: bi('Плёнки слоёв: как overlayfs собирает корень контейнера', 'Layer sheets: how overlayfs builds the container’s root'),
+  title: bi('Листы слоёв: как overlayfs собирает корень контейнера', 'Layer sheets: how overlayfs builds the container’s root'),
   summary: bi(
     'Листы лежат стопкой: внизу слои образа base и app, над ними верхний слой контейнера, сверху merged. Файлы с одним путём стоят друг над другом, и пунктирный луч показывает, на каком листе overlayfs нашла файл. Чёрный прямоугольник в верхнем слое обозначает заглушку удалённого файла.',
     'The sheets lie in a stack: the image layers base and app at the bottom, the container’s upper layer above them, merged on top. Files with the same path stand above each other, and a dotted beam shows on which sheet overlayfs found the file. A black box in the upper layer is the whiteout of a deleted file.'),

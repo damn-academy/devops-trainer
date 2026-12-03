@@ -73,7 +73,7 @@ export function packetRun(p: Params, broken: Set<string>): Frame<PState>[] {
       'The packet entered eth0, but the host end of the cable is down. A cable without its other end passes nothing, so the packet never comes out, and red’s kernel cannot even learn the receiver’s MAC address.'),
     'veth', { at: 'cable' }, {}, {
       tool: `$ ip netns exec red curl -sS http://${dstIp}/\ncurl: (7) Failed to connect to ${dstIp} port 80 after 3071 ms: Could not connect to server\n$ ip netns exec red ip link show eth0\n2: eth0@if7: <NO-CARRIER,BROADCAST,MULTICAST,UP,M-DOWN> mtu 1500 qdisc noqueue state LOWERLAYERDOWN`,
-      note: bi('Признак этой поломки — NO-CARRIER и state LOWERLAYERDOWN у eth0 внутри red. Лечится командой ip link set veth-red up на хосте.', 'The sign of this fault is NO-CARRIER and state LOWERLAYERDOWN on eth0 inside red. ip link set veth-red up on the host fixes it.'),
+      note: bi('Признак этой поломки — NO-CARRIER и state LOWERLAYERDOWN у eth0 внутри red. Исправляется командой ip link set veth-red up на хосте.', 'The sign of this fault is NO-CARRIER and state LOWERLAYERDOWN on eth0 inside red. ip link set veth-red up on the host fixes it.'),
     });
     return frames;
   }
@@ -106,7 +106,7 @@ export function packetRun(p: Params, broken: Set<string>): Frame<PState>[] {
       'The host sees a packet that is not addressed to it. Forwarding is off, net.ipv4.ip_forward = 0, so the host does not pass the packet on but silently drops it. curl repeats the SYN, and each repeat stops right here.'),
     'route', { at: 'route' }, { br: syn(RED, SERVER, 4) }, {
       tool: `$ ip netns exec red curl -sS -m 5 http://${SERVER}/\n${TIMEOUT}\n$ sysctl net.ipv4.ip_forward\nnet.ipv4.ip_forward = 0`,
-      note: bi('Признак: tcpdump на br-lab видит повторы SYN, а на eth0 хоста не видит ничего. Лечится командой sysctl -w net.ipv4.ip_forward=1.', 'The sign: tcpdump on br-lab sees repeated SYNs, while on the host’s eth0 it sees nothing. sysctl -w net.ipv4.ip_forward=1 fixes it.'),
+      note: bi('Признак: tcpdump на br-lab видит повторы SYN, а на eth0 хоста не видит ничего. Исправляется командой sysctl -w net.ipv4.ip_forward=1.', 'The sign: tcpdump on br-lab sees repeated SYNs, while on the host’s eth0 it sees nothing. sysctl -w net.ipv4.ip_forward=1 fixes it.'),
     });
     return frames;
   }
@@ -143,7 +143,7 @@ export function packetRun(p: Params, broken: Set<string>): Frame<PState>[] {
       'The server answers 10.200.0.2, but that is a private address, and the routers of the internet do not know where to deliver it. The reply is lost on the way, and curl waits until the timeout.'),
     'net', { at: 'lost', src: SERVER, dst: RED, reply: true }, {}, {
       tool: `$ ip netns exec red curl -sS -m 5 http://${SERVER}/\n${TIMEOUT}\n$ tcpdump -ni eth0 port 80\n${syn(RED, SERVER, 5)}`,
-      note: bi('Признак: tcpdump на eth0 хоста показывает уходящие пакеты с адресом 10.200.0.2 и ни одного ответа. Лечится правилом iptables -t nat -A POSTROUTING -s 10.200.0.0/24 -j MASQUERADE.', 'The sign: tcpdump on the host’s eth0 shows outgoing packets from 10.200.0.2 and no replies at all. The rule iptables -t nat -A POSTROUTING -s 10.200.0.0/24 -j MASQUERADE fixes it.'),
+      note: bi('Признак: tcpdump на eth0 хоста показывает уходящие пакеты с адресом 10.200.0.2 и ни одного ответа. Исправляется правилом iptables -t nat -A POSTROUTING -s 10.200.0.0/24 -j MASQUERADE.', 'The sign: tcpdump on the host’s eth0 shows outgoing packets from 10.200.0.2 and no replies at all. The rule iptables -t nat -A POSTROUTING -s 10.200.0.0/24 -j MASQUERADE fixes it.'),
     });
     return frames;
   }

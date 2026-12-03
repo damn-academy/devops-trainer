@@ -84,7 +84,7 @@ function run(p: Params): Frame<S>[] {
       push('o-fail', bi(
         'Следующая попытка запустить процесс упирается в pids.max, и ядро отвечает на fork ошибкой EAGAIN. Приложение больше не может запустить ни одного процесса, а в pids.events растёт счётчик max.',
         'The next attempt to start a process hits pids.max, and the kernel answers fork with EAGAIN. The application can no longer start a single process, and the max counter in pids.events grows.'),
-      'pids', {}, { tool: 'sh: can\'t fork: Resource temporarily unavailable\n$ cat /sys/fs/cgroup/<container>/pids.events\nmax 1', note: bi('Так эту поломку узнают в жизни: в ps видно много процессов в состоянии Z, а запуск новых завершается ошибкой «Resource temporarily unavailable». Лечится программой-init вроде tini.', 'This is how the fault looks in real life: ps shows many processes in state Z, and starting new ones fails with “Resource temporarily unavailable”. An init program such as tini fixes it.') });
+      'pids', {}, { tool: 'sh: can\'t fork: Resource temporarily unavailable\n$ cat /sys/fs/cgroup/<container>/pids.events\nmax 1', note: bi('Так эту поломку узнают в жизни: в ps видно много процессов в состоянии Z, а запуск новых завершается ошибкой «Resource temporarily unavailable». Исправляется программой-init вроде tini.', 'This is how the fault looks in real life: ps shows many processes in state Z, and starting new ones fails with “Resource temporarily unavailable”. An init program such as tini fixes it.') });
     }
     return frames;
   }
@@ -182,7 +182,7 @@ export const stopScene: Scene<S> = {
     code: { title: bi('Код выхода', 'Exit code'), what: ENT.exitCodes, who: bi('Код забирает shim и передаёт среде.', 'The shim collects it and passes it to the runtime.'), see: 'docker inspect -f {{.State.ExitCode}} web' },
     helper: { title: bi('Вспомогательный процесс', 'The helper process'), what: bi('Процесс convert, который приложение запустило через оболочку sh.', 'The convert process the application started through the sh shell.'), who: bi('Его запускает приложение, например через system().', 'The application starts it, for example through system().'), see: 'ps -o pid,ppid,stat,args' },
     zombie: { title: bi('Зомби', 'Zombie'), what: ENT.zombie, who: bi('Остаётся после выхода процесса, пока родитель не вызовет wait.', 'It stays after the process exits until the parent calls wait.'), see: 'ps -eo pid,stat,args | grep " Z"' },
-    pids: { title: 'pids.max', what: ENT.pids, who: bi('Записывает контейнерная среда, в Kubernetes — kubelet по podPidsLimit.', 'The container runtime writes it; in Kubernetes kubelet does, from podPidsLimit.'), see: 'cat /sys/fs/cgroup/<container>/pids.current' },
+    pids: { title: 'pids.max', what: ENT.pids, who: bi('Предел записывает контейнерная среда, а в Kubernetes — kubelet по параметру podPidsLimit.', 'The container runtime writes it; in Kubernetes kubelet does, from podPidsLimit.'), see: 'cat /sys/fs/cgroup/<container>/pids.current' },
   },
   size: (n) => (n ? { w: 380, h: 600 } : { w: 780, h: 390 }),
   run: (p) => run(p),
