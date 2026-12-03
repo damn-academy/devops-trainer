@@ -28,8 +28,9 @@ function labsOf(s: Section): { lab: DeepLabProps; tasks: string[] }[] {
 
 describe('deep: the theory course', () => {
   it('lists module 1 once: theory, practice lessons, the final lesson', () => {
-    expect(DEEP_LESSONS.map((l) => l.id)).toEqual([...THEORY, ...PRACTICE, 'm01.final'].map((s) => `deep.${s}`));
-    expect(DEEP_MODULES).toHaveLength(1);
+    const m01 = DEEP_MODULES[0].lessons;
+    expect(m01).toEqual([...THEORY, ...PRACTICE, 'm01.final'].map((s) => `deep.${s}`));
+    expect(DEEP_LESSONS.slice(0, m01.length).map((l) => l.id)).toEqual(m01);
     expect(DEEP_MODULES[0].title.ru).toBe('Модуль 1. Контейнеризация изнутри');
     expect(registry.blocks.has('training')).toBe(false);
     const ids = DEEP_MODULES.flatMap((m) => m.lessons);
@@ -64,7 +65,7 @@ describe('deep: the theory course', () => {
   });
 
   it('ends the module with the module quiz and a module exam that passes the exam linter', () => {
-    const final = DEEP_LESSONS[DEEP_LESSONS.length - 1];
+    const final = DEEP_LESSONS.find((l) => l.id === 'deep.m01.final')!;
     const quiz = final.sections.find((s) => s.kind === 'quiz');
     const items = quiz && quiz.kind === 'quiz' ? quiz.items.map((x) => registry.quiz.get(typeof x === 'string' ? x : x.id)!) : [];
     expect(items.length).toBeGreaterThanOrEqual(4);
