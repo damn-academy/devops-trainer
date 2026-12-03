@@ -423,7 +423,6 @@ export function validate(c: Cluster, o: Obj, info: KindInfo, prev: Obj | undefin
       break;
     }
     case 'PersistentVolumeClaim': {
-      if (prev && prev.spec?.storageClassName !== undefined && prev.spec.storageClassName !== o.spec?.storageClassName) errs.push('spec.storageClassName: Forbidden: field is immutable');
       pvcUpdateErrors(c, o, prev, errs);
       break;
     }

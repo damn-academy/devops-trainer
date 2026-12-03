@@ -221,7 +221,8 @@ describe('4. CSI objects', () => {
     const { run, c } = await lab({ addons: ['csi-hostpath'] }, { 'pvc.yaml': pvc('data'), 'pod.yaml': pod('app', { claim: 'data' }) });
     expect(await run('kubectl get csidriver')).toMatch(/NAME\s+ATTACHREQUIRED\s+PODINFOONMOUNT\s+STORAGECAPACITY\s+TOKENREQUESTS\s+REQUIRESREPUBLISH\s+MODES\s+AGE\nhostpath\.csi\.k8s\.io\s+true\s+true\s+false\s+<unset>\s+false\s+Persistent,Ephemeral/);
     expect(await run('kubectl get csidriver hostpath.csi.k8s.io -o yaml')).toContain('attachRequired: true');
-    const plugin = c.list('Pod', 'kube-system').find((p) => p.metadata.name.startsWith('csi-hostpathplugin'))!;
+    expect(await run('kubectl get statefulset csi-hostpathplugin')).toMatch(/csi-hostpathplugin\s+1\/1/);
+    const plugin = c.get('Pod', 'default', 'csi-hostpathplugin-0')!;
     expect(plugin.spec.containers.map((x: { name: string }) => x.name)).toEqual(['hostpath', 'node-driver-registrar', 'liveness-probe', 'csi-attacher', 'csi-provisioner', 'csi-resizer', 'csi-snapshotter']);
     await run('kubectl apply -f pvc.yaml -f pod.yaml');
     await run('cluster ff 30s');
@@ -241,15 +242,89 @@ describe('4. CSI objects', () => {
     const { run, c } = await lab({ addons: ['csi-hostpath'] }, { 'pvc.yaml': pvc('data'), 'pod.yaml': pod('app', { claim: 'data' }) });
     await run('kubectl apply -f pvc.yaml');
     await run('cluster ff 5s');
-    await run('kubectl -n kube-system scale deployment csi-hostpathplugin --replicas=0');
+    await run('kubectl scale statefulset csi-hostpathplugin --replicas=0');
     await run('cluster ff 40s');
     await run('kubectl apply -f pod.yaml');
     await run('cluster ff 30s');
     expect(await run('kubectl get pod app')).toMatch(/app\s+0\/1\s+ContainerCreating/);
     expect(c.list('VolumeAttachment')[0].status.attached).toBe(false);
-    await run('kubectl -n kube-system scale deployment csi-hostpathplugin --replicas=1');
+    await run('kubectl scale statefulset csi-hostpathplugin --replicas=1');
     await run('cluster ff 60s');
     expect(await run('kubectl get pod app')).toMatch(/app\s+1\/1\s+Running/);
+  });
+});
+
+describe('PVC updates: ValidatePersistentVolumeClaimUpdate of v1.37', () => {
+  const FORBIDDEN = 'spec: Forbidden: spec is immutable after creation except resources.requests and volumeAttributesClassName for bound claims';
+
+  it('a Pending claim keeps its access modes: apply prints the field diff, the claim stays as it was', async () => {
+    const { run, c } = await lab({}, { 'pvc.yaml': pvc('data', { cls: 'manual' }), 'rwx.yaml': pvc('data', { cls: 'manual', modes: 'ReadWriteMany' }) });
+    await run('kubectl apply -f pvc.yaml');
+    expect(await run('kubectl apply -f rwx.yaml 2>&1')).toBe(`The PersistentVolumeClaim "data" is invalid: ${FORBIDDEN}
+@@ -1,6 +1,6 @@
+ {
+  "AccessModes": [
+-  "ReadWriteOnce"
++  "ReadWriteMany"
+  ],
+  "Selector": null,
+  "Resources": {
+
+`);
+    expect(c.get('PersistentVolumeClaim', 'default', 'data')!.spec.accessModes).toEqual(['ReadWriteOnce']);
+    // A Pending claim may not change its size either: requests are free only for bound claims.
+    expect(await run(`kubectl patch pvc data -p '{"spec":{"resources":{"requests":{"storage":"2Gi"}}}}' 2>&1`)).toContain(`${FORBIDDEN}
+@@ -6,7 +6,7 @@
+  "Resources": {
+   "Limits": null,
+   "Requests": {
+-   "storage": "1Gi"
++   "storage": "2Gi"
+   }
+  },
+  "VolumeName": "",
+`);
+  });
+
+  it('a bound claim: another class and another access mode are refused in one diff, a bigger size is allowed', async () => {
+    const { run, c } = await lab({ addons: ['csi-hostpath'] }, { 'pvc.yaml': pvc('data'), 'new.yaml': pvc('data', { cls: 'fast', modes: 'ReadWriteOnce, ReadWriteMany', size: '2Gi' }) });
+    await run('kubectl apply -f pvc.yaml');
+    await run('cluster ff 10s');
+    const claim = c.get('PersistentVolumeClaim', 'default', 'data')!;
+    expect(claim.status.phase).toBe('Bound');
+    const pv = claim.spec.volumeName;
+    expect(await run('kubectl apply -f new.yaml 2>&1')).toBe(`The PersistentVolumeClaim "data" is invalid: ${FORBIDDEN}
+@@ -1,6 +1,7 @@
+ {
+  "AccessModes": [
+-  "ReadWriteOnce"
++  "ReadWriteOnce",
++  "ReadWriteMany"
+  ],
+  "Selector": null,
+  "Resources": {
+@@ -10,7 +11,7 @@
+   }
+  },
+  "VolumeName": "${pv}",
+- "StorageClassName": "csi-hostpath-sc",
++ "StorageClassName": "fast",
+  "VolumeMode": "Filesystem",
+  "DataSource": null,
+  "DataSourceRef": null,
+
+`);
+    expect(await run(`kubectl patch pvc data -p '{"spec":{"storageClassName":"other"}}' 2>&1`)).toContain(`${FORBIDDEN}\n`);
+    expect(await run(`kubectl patch pvc data -p '{"spec":{"resources":{"requests":{"storage":"2048Mi"}}}}'`)).toBe('persistentvolumeclaim/data patched\n');
+    expect(await run(`kubectl patch pvc data -p '{"spec":{"volumeMode":"Block"}}' 2>&1`)).toContain('volumeMode: Invalid value: "Block": field is immutable');
+  });
+
+  it('a claim without a class may get one (the retroactive default class), and a repeated apply passes', async () => {
+    const { run, c } = await lab({}, { 'pvc.yaml': pvc('data') });
+    await run('kubectl apply -f pvc.yaml');
+    expect(c.get('PersistentVolumeClaim', 'default', 'data')!.spec.storageClassName).toBeUndefined();
+    expect(await run('kubectl apply -f pvc.yaml')).toBe('persistentvolumeclaim/data unchanged\n');
+    expect(await run(`kubectl patch pvc data -p '{"spec":{"storageClassName":"manual"}}'`)).toBe('persistentvolumeclaim/data patched\n');
   });
 });
 
