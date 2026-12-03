@@ -37,3 +37,30 @@ jobs:
           echo "$out" | grep -qE 'verb="GET" url="https?://[^"]*/api/v1/namespaces/default/pods'
           echo "$out" | grep -qE 'verb="POST" url="https?://[^"]*/apis/apps/v1/namespaces/default/deployments'
           echo "$out" | grep -q '^web '
+
+  wasm:
+    name: kube-wasm / wasm build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      WORK: ${{ github.workspace }}/kwork
+      BROTLI: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kubernetes sources
+        run: git clone --quiet --depth 1 --branch v1.37.2 https://github.com/kubernetes/kubernetes "$WORK/kubernetes"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: kwork/kubernetes/.go-version
+          cache: false
+      - name: Build kube.wasm
+        run: tools/kube-wasm/build.sh
+      # The binary to publish by hand (tools/kube-wasm/README.md, "Publishing a node").
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kube-wasm
+          path: |
+            kwork/out/kube.wasm
+            kwork/out/wasm_exec.js
+            kwork/out/SHA256SUMS
+          retention-days: 14
