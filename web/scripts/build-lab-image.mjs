@@ -265,6 +265,9 @@ function kubeOverlay(put) {
  */
 const PROFILE_KERNELS = {
   'lab-deep': 'cfs-bandwidth',
+  // crun writes cpu.max for every container the kubelet starts.
+  'lab-kube': 'cfs-bandwidth',
+  'lab-kube-api': 'cfs-bandwidth',
 };
 for (const pair of (process.env.LAB_PROFILE_KERNELS ?? '').split(',').filter(Boolean)) {
   const [p, id] = pair.split('=');
