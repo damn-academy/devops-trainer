@@ -127,6 +127,8 @@ export interface MountRec {
   /** Applied to the tree right now (private mounts of other namespaces are not). */
   applied?: boolean;
   size?: number;
+  /** nsfs: the namespace a persistent bind mount keeps alive (unshare --uts=FILE, ip netns add). */
+  nsfs?: number;
 }
 
 export interface DmesgLine {
@@ -148,7 +150,7 @@ export const CG_CONTROLS: Record<string, { def: string; rw: boolean; root?: bool
   'cgroup.events': { def: 'populated 0\nfrozen 0', rw: false },
   'cgroup.type': { def: 'domain', rw: true },
   'cpu.max': { def: 'max 100000', rw: true },
-  'cpu.stat': { def: 'usage_usec 0\nuser_usec 0\nsystem_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0', rw: false, root: true },
+  'cpu.stat': { def: 'usage_usec 0\nuser_usec 0\nsystem_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0', rw: false, root: true },
   'cpu.weight': { def: '100', rw: true },
   'memory.current': { def: '0', rw: false },
   'memory.high': { def: 'max', rw: true },
@@ -186,6 +188,20 @@ export interface KernelSnapshot {
   fileCaps: [number, string][];
   dmesg: DmesgLine[];
   activeMnt: number;
+  /** CPU accounting per cgroup (cpu.stat), absent in snapshots from before it existed. */
+  cpu?: [string, CpuAcct][];
+}
+
+/**
+ * The counters of cpu.stat of one cgroup, microseconds. `carry` is the part
+ * of a period that has passed but not yet completed it.
+ */
+export interface CpuAcct {
+  usage: number;
+  periods: number;
+  throttled: number;
+  throttledUsec: number;
+  carry: number;
 }
 
 /** What the kernel needs from the machine. */
@@ -209,6 +225,8 @@ export class Kernel implements Snapshotable {
   dmesg: DmesgLine[] = [];
   /** The mnt namespace whose private mounts are applied to the tree now. */
   activeMnt = HOST_NS.mnt;
+  /** cpu.stat counters per cgroup path ("/" included). */
+  cpu = new Map<string, CpuAcct>();
   private procSig = '';
 
   constructor(private host: KernelHost) {
@@ -434,6 +452,59 @@ export class Kernel implements Snapshotable {
     return victim;
   }
 
+  /**
+   * Charge `dtMs` of time to cpu.stat (cgroup-v2.rst "CPU Interface Files",
+   * sched-bwc.rst). `got(p)` is the CPU percent a process actually gets (after
+   * cpu.max), `wants(p)` what it would take without the group's quota. Usage
+   * goes to the group and its ancestors. A group with a quota counts every
+   * period in which it had runnable processes; when its processes want more
+   * than the quota, the period is throttled: with demand d (share of a CPU)
+   * the quota runs out after quota/d of the period, and the rest of the period
+   * is throttled time.
+   */
+  accountCpu(dtMs: number, got: (p: KProc) => number, wants: (p: KProc) => number): void {
+    if (dtMs <= 0) return;
+    const acct = (cg: string) => {
+      let a = this.cpu.get(cg);
+      if (!a) this.cpu.set(cg, (a = { usage: 0, periods: 0, throttled: 0, throttledUsec: 0, carry: 0 }));
+      return a;
+    };
+    const procs = (this.host.procs.list() as KProc[]).filter((p) => p.state !== 'T' && p.state !== 'Z' && p.cpuWant > 0);
+    for (const p of procs) {
+      const usec = (got(p) / 100) * dtMs * 1000;
+      if (usec > 0) for (const a of this.ancestors(p.cgroup)) acct(a).usage += usec;
+    }
+    for (const cg of this.cgroupPaths()) {
+      if (cg === '/') continue;
+      const [q, per] = (this.readCtl(cg, 'cpu.max') || 'max 100000').split(/\s+/);
+      const runnable = procs.filter((p) => p.cgroup === cg || p.cgroup.startsWith(cg + '/'));
+      if (q === 'max' || !runnable.length) continue;
+      const quota = Number(q);
+      const period = Number(per) || 100000;
+      const a = acct(cg);
+      const total = a.carry + dtMs * 1000;
+      const n = Math.floor(total / period);
+      a.carry = total - n * period;
+      if (!n) continue;
+      a.periods += n;
+      const demand = Math.min(1, runnable.reduce((s, p) => s + wants(p), 0) / 100);
+      if (demand * period > quota) {
+        a.throttled += n;
+        a.throttledUsec += n * Math.max(0, period - quota / demand);
+      }
+    }
+  }
+
+  /** The text of cpu.stat for a cgroup. */
+  cpuStat(cg: string): string {
+    const a = this.cpu.get(cg) ?? { usage: 0, periods: 0, throttled: 0, throttledUsec: 0, carry: 0 };
+    const usage = Math.round(a.usage);
+    const user = Math.round(usage * 0.95);
+    const lines = [`usage_usec ${usage}`, `user_usec ${user}`, `system_usec ${usage - user}`];
+    if (cg !== '/') lines.push(`nr_periods ${a.periods}`, `nr_throttled ${a.throttled}`, `throttled_usec ${Math.round(a.throttledUsec)}`, 'nr_bursts 0', 'burst_usec 0');
+    return lines.join('\n');
+  }
+
   log(msg: string): void {
     this.dmesg.push({ at: this.host.now(), msg });
     if (this.dmesg.length > 400) this.dmesg.shift();
@@ -445,6 +516,7 @@ export class Kernel implements Snapshotable {
       const dir = `${CG}${cg === '/' ? '' : cg}`;
       const own = this.procsIn(cg, false);
       this.writeCtl(`${dir}/cgroup.procs`, own.map((p) => p.pid).join('\n'));
+      this.writeCtl(`${dir}/cpu.stat`, this.cpuStat(cg));
       if (cg === '/') continue;
       const mem = this.memUsage(cg);
       this.writeCtl(`${dir}/memory.current`, String(mem));
@@ -814,6 +886,7 @@ export class Kernel implements Snapshotable {
       fileCaps: [...this.fileCaps],
       dmesg: [...this.dmesg],
       activeMnt: this.activeMnt,
+      cpu: [...this.cpu].map(([cg, a]) => [cg, { ...a }]),
     };
   }
 
@@ -826,6 +899,7 @@ export class Kernel implements Snapshotable {
     this.fileCaps = new Map(k.fileCaps);
     this.dmesg = [...k.dmesg];
     this.activeMnt = k.activeMnt;
+    this.cpu = new Map((k.cpu ?? []).map(([cg, a]) => [cg, { ...a }]));
     this.procSig = '';
   }
 }

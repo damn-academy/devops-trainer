@@ -897,6 +897,7 @@ export class SimMachine implements SimMachineApi {
         for (let i = 0; i < steps && this.procs.get(p.pid); i++) this.allocate(p.pid, Math.round(kib / steps));
       }
     }
+    this.kernel.accountCpu(dt, (p) => this.cpuOf(p), (p) => this.cpuOf(p, false));
     if (this.extState.has('systemd')) this.systemd.tick(now);
   }
 
@@ -919,11 +920,11 @@ export class SimMachine implements SimMachineApi {
     );
   }
 
-  /** CPU percent a process gets now: what it wants, capped by cpu.max of its cgroups, 0 when stopped. */
-  cpuOf(p: KProc): number {
+  /** CPU percent a process gets now: what it wants, capped by cpu.max of its cgroups (unless `quota` is false), 0 when stopped. */
+  cpuOf(p: KProc, quota = true): number {
     if (p.state === 'T' || p.state === 'Z' || !p.cpuWant) return 0;
     let cap = 100;
-    for (const a of this.kernel.ancestors(p.cgroup)) {
+    if (quota) for (const a of this.kernel.ancestors(p.cgroup)) {
       if (a === '/') break;
       const q = this.kernel.cpuQuota(a);
       if (q < Infinity) {
