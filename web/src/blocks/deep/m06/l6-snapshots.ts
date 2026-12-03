@@ -91,13 +91,23 @@ const GROUP_SETUP = cluster(
 );
 
 const vs = (f: Facts, name: string) => obj(f, 'VolumeSnapshot', name);
+/**
+ * The restored file was read: after the last output that shows `order-2`
+ * (the file of `writer`, which keeps both orders from then on) some output is
+ * exactly `order-1`, the file of the restored claim.
+ */
+const readerRead = (f: Facts) => {
+  const outs = ((f.term?.main ?? []) as { out?: string }[]).map((r) => r.out ?? '');
+  const at = outs.map((o) => /order-2/.test(o)).lastIndexOf(true);
+  return at >= 0 && outs.slice(at + 1).some((o) => o.trim() === 'order-1');
+};
 
 export const SNAP_TASKS: StepTask[] = [
   {
     id: 'snap',
     prompt: bi(
       'В заявке `data` лежит файл с заказом `order-1`. Снимите её снимок `data-snap` из файла `snapshot.yaml` и дождитесь, пока он будет готов к использованию.',
-      'The claim `data` holds a file with the order `order-1`. Take its snapshot `data-snap` from `snapshot.yaml` and wait until it is ready to use.',
+      'The claim `data` holds a file with the order `order-1`. Snapshot it as `data-snap` with `snapshot.yaml` and wait until the snapshot is ready to use.',
     ),
     check: { when: (f) => vs(f, 'data-snap')?.status?.readyToUse === true },
     chips: 'kubectl apply -f snapshot.yaml && kubectl get volumesnapshot data-snap -w',
@@ -105,11 +115,12 @@ export const SNAP_TASKS: StepTask[] = [
   {
     id: 'restore',
     prompt: bi(
-      'Допишите в `/data/orders.txt` пода `writer` строку `order-2`. Затем восстановите снимок в новую заявку `data-restored` из файла `restored.yaml`, запустите под `reader` из `reader.yaml` и прочитайте файл заказов в нём.',
-      'Append the line `order-2` to `/data/orders.txt` in pod `writer`. Then restore the snapshot into a new claim `data-restored` from `restored.yaml`, start pod `reader` from `reader.yaml` and read the orders file in it.',
+      'Допишите в `/data/orders.txt` пода `writer` строку `order-2` и выведите файл, чтобы убедиться, что заказов теперь два. Затем восстановите снимок в новую заявку `data-restored` из файла `restored.yaml`, запустите под `reader` из `reader.yaml` и прочитайте файл заказов в нём.',
+      'Append the line `order-2` to `/data/orders.txt` in pod `writer` and print the file to make sure there are two orders now. Then restore the snapshot into a new claim `data-restored` from `restored.yaml`, start pod `reader` from `reader.yaml` and read the orders file in it.',
     ),
     check: {
-      when: (f) => bound(pvc(f, 'data-restored')) && pvc(f, 'data-restored')?.spec?.dataSource?.name === 'data-snap' && ready(obj(f, 'Pod', 'reader')) && sawOut(f, /order-2/) && sawOut(f, /^order-1\s*$/m),
+      when: (f) => bound(pvc(f, 'data-restored')) && pvc(f, 'data-restored')?.spec?.dataSource?.name === 'data-snap' && ready(obj(f, 'Pod', 'reader')) && readerRead(f),
+      fail: [{ if: (f) => bound(pvc(f, 'data-restored')) && ready(obj(f, 'Pod', 'reader')) && !readerRead(f), say: bi('Восстановленная заявка готова, и под `reader` работает. Выведите `/data/orders.txt` в поде `reader`, а если ещё не выводили файл пода `writer` после записи `order-2`, сначала сделайте это.', 'The restored claim is ready, and pod `reader` runs. Print `/data/orders.txt` in pod `reader`; if you have not printed the file of pod `writer` since writing `order-2`, do that first.') }],
     },
     chips: `kubectl exec writer -- sh -c "echo order-2 >> /data/orders.txt" && kubectl exec writer -- cat /data/orders.txt && kubectl apply -f restored.yaml && kubectl apply -f reader.yaml && kubectl exec reader -- cat /data/orders.txt`,
     explain: bi(
@@ -180,19 +191,19 @@ export const volumeSnapshots: Lesson = {
       'hook'),
     text('idea',
       'Снимок — фотография диска: она показывает всё, что лежало на диске в момент вспышки, а то, что положили после, на фото не попадёт. Обычно это не копия: система хранения помечает блоки диска и дальше при записи сохраняет старую версию изменённого блока, поэтому снимок создаётся мгновенно и занимает место только под изменения.\n\nОбъекты снимков устроены по уже знакомой схеме. [[deep.volume-snapshot|VolumeSnapshot]] — просьба пользователя в пространстве имён: «сними заявку `data`». [[deep.snapshot-content|VolumeSnapshotContent]] — объект на весь кластер, за которым стоит настоящий снимок в системе хранения, как PV за заявкой. [[deep.snapshot-class|VolumeSnapshotClass]] — как класс хранения: какой драйвер снимает и что сделать со снимком в системе хранения, когда объект удалят (`deletionPolicy`).',
-      'A snapshot is a photograph of a disk: it shows everything that lay on the disk at the moment of the flash, and what was put there afterwards does not get into the photo. Usually it is not a copy: the storage system marks the disk’s blocks and from then on keeps the old version of each block that is written, so a snapshot is created instantly and takes space only for the changes.\n\nThe snapshot objects follow a familiar pattern. [[deep.volume-snapshot|VolumeSnapshot]] is the user’s request in a namespace: “take the claim `data`”. [[deep.snapshot-content|VolumeSnapshotContent]] is a cluster-wide object backed by the real snapshot in the storage system, as a PV backs a claim. [[deep.snapshot-class|VolumeSnapshotClass]] is like a storage class: which driver takes snapshots and what to do with the snapshot in the storage system when the object is deleted (`deletionPolicy`).'),
+      'A snapshot is a photograph of a disk: it shows the disk exactly as it was when the flash went off; anything written later is not in the picture. Usually it is not a copy: the storage system marks the disk’s blocks and from then on keeps the old version of each block that is written, so a snapshot is created instantly and takes space only for the changes.\n\nThe snapshot objects follow a familiar pattern. [[deep.volume-snapshot|VolumeSnapshot]] is the user’s request in a namespace: “take the claim `data`”. [[deep.snapshot-content|VolumeSnapshotContent]] is a cluster-wide object backed by the real snapshot in the storage system, as a PV backs a claim. [[deep.snapshot-class|VolumeSnapshotClass]] is like a storage class: which driver takes snapshots and what to do with the snapshot in the storage system when the object is deleted (`deletionPolicy`).'),
     {
       id: 'fig-pairs',
       kind: 'text',
       step: 'explain',
       body: bi(
-        '| Диски | Снимки |\n|---|---|\n| StorageClass | VolumeSnapshotClass |\n| PersistentVolumeClaim | VolumeSnapshot |\n| PersistentVolume | VolumeSnapshotContent |\n| external-provisioner, CreateVolume | external-snapshotter, CreateSnapshot |',
-        '| Disks | Snapshots |\n|---|---|\n| StorageClass | VolumeSnapshotClass |\n| PersistentVolumeClaim | VolumeSnapshot |\n| PersistentVolume | VolumeSnapshotContent |\n| external-provisioner, CreateVolume | external-snapshotter, CreateSnapshot |',
+        '| Диски | Снимки |\n|---|---|\n| StorageClass | VolumeSnapshotClass |\n| PersistentVolumeClaim | VolumeSnapshot |\n| PersistentVolume | VolumeSnapshotContent |\n| external-provisioner, CreateVolume | csi-snapshotter, CreateSnapshot |',
+        '| Disks | Snapshots |\n|---|---|\n| StorageClass | VolumeSnapshotClass |\n| PersistentVolumeClaim | VolumeSnapshot |\n| PersistentVolume | VolumeSnapshotContent |\n| external-provisioner, CreateVolume | csi-snapshotter, CreateSnapshot |',
       ),
     },
     text('who',
-      'Снимки не входят в сам Kubernetes: их объекты описаны в CRD проекта external-snapshotter, а работают с ними две программы. Контроллер снимков, одна копия на кластер, связывает VolumeSnapshot с VolumeSnapshotContent, как контроллер томов связывает заявки с дисками. Вспомогательный контейнер external-snapshotter в поде драйвера вызывает CreateSnapshot и записывает ответ в VolumeSnapshotContent. Когда снимок готов, в состоянии VolumeSnapshot появляется `readyToUse: true`. Восстанавливают снимок в новую заявку: в ней пишут поле `dataSource` со ссылкой на снимок, и провизионер создаёт диск уже с данными.',
-      'Snapshots are not part of Kubernetes itself: their objects are described by the CRDs of the external-snapshotter project, and two programs work with them. The snapshot controller, one copy per cluster, binds a VolumeSnapshot to a VolumeSnapshotContent, as the volume controller binds claims to disks. The sidecar external-snapshotter in the driver’s pod calls CreateSnapshot and writes the answer into the VolumeSnapshotContent. When the snapshot is ready, the VolumeSnapshot’s status shows `readyToUse: true`. A snapshot is restored into a new claim: it gets a `dataSource` field referring to the snapshot, and the provisioner creates a disk that already holds the data.'),
+      'Снимки не входят в сам Kubernetes. Их виды объектов добавляет в API проект external-snapshotter: он регистрирует в кластере описания новых видов, CustomResourceDefinition, после чего `kubectl get volumesnapshot` работает так же, как с PVC. Как устроены такие описания, разберём в модуле 8, о расширении API и операторах. Со снимками работают две программы этого проекта. Контроллер снимков, одна копия на кластер, связывает VolumeSnapshot с VolumeSnapshotContent, как контроллер томов связывает заявки с дисками. Вспомогательный контейнер csi-snapshotter в поде драйвера вызывает CreateSnapshot и записывает ответ в VolumeSnapshotContent. Когда снимок готов, в состоянии VolumeSnapshot появляется `readyToUse: true`. Восстанавливают снимок в новую заявку: в ней пишут поле `dataSource` со ссылкой на снимок, и провизионер создаёт диск уже с данными.',
+      'Snapshots are not part of Kubernetes itself. The external-snapshotter project adds their kinds to the API: it registers descriptions of new kinds, CustomResourceDefinitions, in the cluster, after which `kubectl get volumesnapshot` works just as it does for PVCs. How such descriptions work is covered in module 8, on extending the API and operators. Two programs of that project work with snapshots. The snapshot controller, one copy per cluster, binds a VolumeSnapshot to a VolumeSnapshotContent, as the volume controller binds claims to disks. The csi-snapshotter sidecar in the driver’s pod calls CreateSnapshot and writes the answer into the VolumeSnapshotContent. When the snapshot is ready, the VolumeSnapshot’s status shows `readyToUse: true`. A snapshot is restored into a new claim: it gets a `dataSource` field referring to the snapshot, and the provisioner creates a disk that already holds the data.'),
     ...term('try-snapshot', SNAP_SETUP, SNAP_TASKS, bi(
       'Кластер с драйвером `hostpath.csi.k8s.io`, контроллером снимков и классом снимков `csi-hostpath-snapclass`. Под `writer` уже записал в заявку `data` файл `/data/orders.txt` со строкой `order-1`.',
       'A cluster with the driver `hostpath.csi.k8s.io`, the snapshot controller and the snapshot class `csi-hostpath-snapclass`. Pod `writer` has already written the file `/data/orders.txt` with the line `order-1` into the claim `data`.',
@@ -213,8 +224,8 @@ export const volumeSnapshots: Lesson = {
     )),
     quiz('quiz-snap', 'deep.q.m06-snap-pair', 'deep.q.m06-group-why'),
     text('limits',
-      'Снимок — не резервная копия. Он живёт в той же системе хранения, что и диск, и пропадёт вместе с ней, а при удалении заявки с политикой `Delete` драйвер может удалить и связанные снимки. Групповой снимок согласован на момент сбоя для группы, но не для приложения: базе, которая держит часть данных в памяти, нужно перед съёмкой сбросить их на диск. О том, как унести данные и объекты из кластера, — следующий урок.',
-      'A snapshot is not a backup. It lives in the same storage system as the disk and is lost together with it, and when a claim with the `Delete` policy is deleted, the driver may delete the related snapshots too. A group snapshot is crash-consistent for the group, not for the application: a database that keeps part of its data in memory has to flush it to disk before the snapshot. How to carry data and objects out of the cluster is the next lesson.'),
+      'Снимок — не резервная копия. Снимок хранится в той же системе хранения, что и диск, и пропадёт вместе с ней. Кроме того, у некоторых систем хранения снимок зависит от исходного диска: он мешает удалить диск или удаляется вместе с ним. Групповой снимок согласован на момент сбоя для группы, но не для приложения: базе, которая держит часть данных в памяти, нужно перед съёмкой сбросить их на диск. О том, как унести данные и объекты из кластера, — следующий урок.',
+      'A snapshot is not a backup. A snapshot is kept in the same storage system as the disk and is lost together with it. Besides, in some storage systems a snapshot depends on its source disk: it either blocks deleting the disk or is deleted together with it. A group snapshot is crash-consistent for the group, not for the application: a database that keeps part of its data in memory has to flush it to disk before the snapshot. How to carry data and objects out of the cluster is the next lesson.'),
     {
       id: 'summary',
       kind: 'callout',
