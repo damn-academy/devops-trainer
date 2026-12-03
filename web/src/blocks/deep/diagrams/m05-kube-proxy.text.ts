@@ -107,6 +107,7 @@ export const text: Record<string, ItemText> = {
   ePods: { label: { ru: 'селектор', en: 'selector' }, cardOf: 'ctrl' },
   eWatch: { label: 'watch', cardOf: 'kp' },
   eWrite: { label: { ru: 'пишет цепочки', en: 'writes chains' }, cardOf: 'kp' },
+  eIn: { label: { ru: 'каждый пакет', en: 'every packet' }, cardOf: 'in' },
   eJump: { label: 'ClusterIP', cardOf: 'ks' },
   eNode: { label: 'NodePort', cardOf: 'kn' },
   eP1: { label: 'p = 0.5', cardOf: 'ksvc' },
