@@ -82,8 +82,9 @@ const T = {
 
 export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): Mounted {
   const props = raw as RealLabProps;
-  // On an exam page the page owns the tasks; the widget only reports facts.
-  const report = !!ctx?.reportFacts;
+  // On an exam page (ctx.exam) the page owns the tasks and the widget only reports facts.
+  // A lesson also passes reportFacts (for the feedback form), and there the widget keeps its goals.
+  const report = !!ctx?.exam && !!ctx?.reportFacts;
   const exam = props.mode === 'exam' || report;
   const tasks = props.tasks;
   const key = ctx?.lessonId ? `${ctx.lessonId}/${ctx.sectionId ?? 'lab'}` : `page/${props.examId ?? props.machines.map((m) => m.name).join('-')}`;
