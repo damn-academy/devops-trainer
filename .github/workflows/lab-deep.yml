@@ -1,0 +1,83 @@
+name: lab-deep on v86
+
+# The machine of the course Kubernetes Deep Dive (profile lab-deep, booting
+# the lab kernel with CFS bandwidth control) on the real emulator: the
+# platform checks (tests/deep-lab-v86.test.ts) and every lab of the courses
+# `deep` and `training` solved by typing its reference solution
+# (tests/deep-reallab-v86.test.ts), in shards of labs. Each job builds the lab
+# image from the locked packages and kernels in the package store.
+#
+# Runs on a branch that changes the course, the machine or its kernel (push),
+# or by hand:
+#   gh workflow run lab-deep.yml -R damn-academy/devops-trainer --ref <branch>
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/workflows/lab-deep.yml
+      - web/src/blocks/deep/**
+      - web/src/blocks/training/**
+      - web/scripts/lab-deep/**
+      - web/scripts/build-lab-image.mjs
+      - web/scripts/lab-kernels.lock.json
+      - web/tests/deep-*
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-deep-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  v86:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: platform checks
+            run: DEEP_LAB=1 DEEP_LAB_REPORT="$RUNNER_TEMP/report.txt" npx vitest run tests/deep-lab-v86.test.ts --silent=false
+          - name: labs 1 (intro, ns, pid1, rootfs)
+            run: V86_DEEP=intro,ns,pid1,rootfs,rootfs-escape npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: labs 2 (boundaries, cgroups, runtime)
+            run: V86_DEEP=boundaries,cgroups,cgroups-pressure,runtime npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: labs 3 (net, hardening, by-hand)
+            run: V86_DEEP=net,net-main,net-conntrack,hardening,by-hand npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: labs 4 (homework)
+            run: V86_DEEP=hw.script,hw.pod,hw.netdebug,hw.oom,hw.init,hw.layers npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # The lab image embeds the OpenTofu provider `lab`, built with Go (web/scripts/iac.mjs).
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/terraform-provider-lab/go.mod
+          cache-dependency-path: tools/terraform-provider-lab/go.sum
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/fetch-v86.mjs
+      - run: npm run build:lab-image
+      - name: run
+        run: |
+          set -o pipefail
+          ${{ matrix.run }} 2>&1 | tee "$RUNNER_TEMP/out.txt"
+      - name: summary
+        if: always()
+        run: |
+          {
+            echo "### ${{ matrix.name }}"
+            echo '```'
+            grep -E '^(PASS|FAIL) |^\[[a-z0-9.-]+\] boot|^  [a-z0-9-]+: (pass|FAIL)|before the solution|Tests ' "$RUNNER_TEMP/out.txt" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

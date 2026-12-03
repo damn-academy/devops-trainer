@@ -12,7 +12,7 @@
 
 import { bi } from '../../core/i18n';
 import type { Facts } from '../../core/types';
-import { anyOut, BRIDGE_SETUP, deepLab, filesProbe, has, hostMachine, ownNs, ownPid1, procs, psProbe, tag, type DeepGoal, type ProcInfo } from './lab';
+import { anyOut, BRIDGE_SETUP, deepLab, filesProbe, hostMachine, ownNs, ownPid1, procs, psProbe, tag, type DeepGoal, type ProcInfo } from './lab';
 
 const CG = '/sys/fs/cgroup/prior-box';
 
@@ -82,9 +82,7 @@ export const BYHAND_TASKS: DeepGoal[] = [
     ),
     reads: ['files'],
     check: {
-      // TODO(lab-deep kernel): the current kernel has CONFIG_CFS_BANDWIDTH off and no cpu.max;
-      // the half-core limit is required only where the file exists.
-      when: (f) => tag(f, 'files', 'mem') === '67108864' && tag(f, 'files', 'pids') === '32' && (!has(f, 'files', 'cpu') || tag(f, 'files', 'cpu') === '50000 100000'),
+      when: (f) => tag(f, 'files', 'mem') === '67108864' && tag(f, 'files', 'pids') === '32' && tag(f, 'files', 'cpu') === '50000 100000',
     },
     docRef: { url: 'https://docs.kernel.org/admin-guide/cgroup-v2.html', label: 'cgroup v2' },
   },

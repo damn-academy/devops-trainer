@@ -39,6 +39,7 @@ getpcaps), `conntrack-tools`, `runc`, `tini` и `busybox-extras`. Машине
 | `lab-break reset` | убирает все сцены |
 | `forker-start [--init ФАЙЛ]` | запускает контейнер forker; с `--init` первым процессом становится `sh ФАЙЛ /usr/libexec/dt/break/forker`, то есть init ученика; журнал в `/var/log/forker.log` |
 | `alloc N` | занимает N МиБ памяти и держит их до прерывания |
+| `burner` | загружает один процессор, пока его не остановят; при квоте `cpu.max` ядро притормаживает его группу (lab-deep загружается с ядром лаборатории, в котором есть квота процессора, см. `PROFILE_KERNELS` в build-lab-image.mjs) |
 
 ## Внешний узел
 

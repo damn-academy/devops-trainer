@@ -66,7 +66,7 @@ export interface Box {
   own: string[];
   cgroup: string;
   memMax: string;
-  /** 'none' when the kernel has no cpu.max (no CFS bandwidth control). */
+  /** 'none' when the group has no cpu.max file (a kernel without CFS bandwidth control). */
   cpuMax: string;
   pidsMax: string;
   rootfs: string;
@@ -104,8 +104,8 @@ export function box(f: Facts, id: string, name: string): Box | undefined {
 export const ALL_NS = ['pid', 'mnt', 'uts', 'ipc', 'net'];
 export const ownsAll = (b: Box | undefined): boolean => !!b && ALL_NS.every((t) => b.own.includes(t));
 export const pivoted = (b: Box | undefined): boolean => !!b && b.rootfs === 'overlay' && b.hostfs === 0;
-/** cpu.max is checked only where the kernel has it (TODO(feat/lab-kernel-cfs-bandwidth): always, once the lab kernel has CFS bandwidth control). */
-export const cpuIs = (b: Box | undefined, want: string): boolean => !!b && (b.cpuMax === 'none' || b.cpuMax === want);
+/** The container's CPU quota is `want` (lab-deep's kernel has CFS bandwidth control, so cpu.max always exists). */
+export const cpuIs = (b: Box | undefined, want: string): boolean => !!b && b.cpuMax === want;
 export const routedVia = (b: Box | undefined, gw: string): boolean => !!b && new RegExp(`^default via ${gw.replace(/\./g, '\\.')}\\b`).test(b.route);
 
 // ── the lab ─────────────────────────────────────────────────────────────

@@ -1,0 +1,5 @@
+#!/bin/sh
+# burner: keep one CPU busy until killed. The loop runs in this script's own
+# process, so ps, top and cgroup.procs show it under the name `burner` (as on
+# the simulated machine), and a cpu.max quota on its group throttles it.
+while :; do :; done

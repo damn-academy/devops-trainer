@@ -1,13 +1,13 @@
 // Tasks of lesson 5 «Контрольные группы: сколько процесс потребляет»
 // (text-2.ru.md, deep.cgroups · try). The v86 goals run as steps of the
 // theory lesson (deep.step, one machine for the lesson) and as the trainer
-// lesson training.cgroups (linux.lab, from scratch). The throttling goal
-// runs on the simulator (THROTTLE_SECTION): the lab kernel has no cpu.max
-// until the kernel with CONFIG_CFS_BANDWIDTH lands
-// (TODO(feat/lab-kernel-cfs-bandwidth): move «throttle» to CGROUPS_LAB).
+// lesson training.cgroups (linux.lab, from scratch). lab-deep boots the lab
+// kernel with CFS bandwidth control (PROFILE_KERNELS in
+// scripts/build-lab-image.mjs), so cpu.max and the throttling counters of
+// cpu.stat are real, and `burner` (scripts/lab-deep/burner) is the load.
 
 import { bi } from '../../core/i18n';
-import type { Facts, TerminalSection } from '../../core/types';
+import type { Facts } from '../../core/types';
 import { anyOut, deepLab, has, hostMachine, outs, tag, tags, type DeepGoal } from './lab';
 
 const LAB = '/sys/fs/cgroup/lab';
@@ -20,7 +20,7 @@ const CG_PROBE = {
     'echo "@root $(cat /sys/fs/cgroup/cgroup.subtree_control)"',
     `if [ -d ${LAB} ]; then`,
     `  echo "@ctl $(cat ${LAB}/cgroup.controllers)"`,
-    `  for f in memory.max memory.swap.max cpu.max pids.max memory.events pids.events; do if [ -e ${LAB}/$f ]; then echo "@$f $(tr '\\n' ' ' < ${LAB}/$f)"; else echo "@$f!"; fi; done`,
+    `  for f in memory.max memory.swap.max cpu.max cpu.stat pids.max memory.events pids.events; do if [ -e ${LAB}/$f ]; then echo "@$f $(tr '\\n' ' ' < ${LAB}/$f)"; else echo "@$f!"; fi; done`,
     `  for p in $(cat ${LAB}/cgroup.procs); do echo "@proc $p $(cat /proc/$p/comm 2>/dev/null)"; done`,
     'else echo "@nolab"; fi',
   ].join('\n'),
@@ -59,8 +59,7 @@ export const CGROUPS_TASKS: DeepGoal[] = [
       when: (f) =>
         val(f, 'memory.max') === '52428800' &&
         (val(f, 'memory.swap.max') === null || val(f, 'memory.swap.max') === '0') &&
-        // TODO(feat/lab-kernel-cfs-bandwidth): the lab kernel has no cpu.max yet (CONFIG_CFS_BANDWIDTH off); require it unconditionally once it does.
-        (val(f, 'cpu.max') === null || val(f, 'cpu.max') === '20000 100000') &&
+        val(f, 'cpu.max') === '20000 100000' &&
         val(f, 'pids.max') === '20',
       fail: [
         {
@@ -119,6 +118,32 @@ export const CGROUPS_TASKS: DeepGoal[] = [
     ),
   },
   {
+    id: 'throttle',
+    prompt: bi(
+      'Запустите в той же оболочке нагрузку на процессор: `burner &`. Посмотрите загрузку командой `top` и прочитайте `cpu.stat` группы. Растёт ли `nr_throttled`?',
+      'In the same shell, put load on the CPU: `burner &`. Look at the load with `top` and read the group’s `cpu.stat`. Is `nr_throttled` growing?',
+    ),
+    reads: ['cg'],
+    check: {
+      when: (f) => val(f, 'cpu.max') === '20000 100000' && counter(f, 'cpu.stat', 'nr_throttled') > 0 && counter(f, 'cpu.stat', 'throttled_usec') > 0,
+      fail: [
+        {
+          if: (f) => val(f, 'cpu.max') !== '20000 100000',
+          say: bi('`echo 50M > memory.max`, `echo 0 > memory.swap.max`, `echo "20000 100000" > cpu.max`, `echo 20 > pids.max`.', '`echo 50M > memory.max`, `echo 0 > memory.swap.max`, `echo "20000 100000" > cpu.max`, `echo 20 > pids.max`.'),
+        },
+        {
+          if: (f) => !members(f).some((p) => p.name === 'burner'),
+          say: bi(
+            'Нагрузка работает не в группе `lab`. Номер текущей оболочки хранится в переменной `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.',
+            'The load is not running in the group `lab`. The number of the current shell is in the variable `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.',
+          ),
+        },
+      ],
+    },
+    chips: 'burner &',
+    docRef: { url: 'https://docs.kernel.org/admin-guide/cgroup-v2.html#cpu-interface-files', label: 'cgroup-v2 · cpu.stat' },
+  },
+  {
     id: 'pids',
     prompt: bi(
       'Попробуйте запустить в группе 30 процессов: `for i in $(seq 30); do sleep 100 & done`. Сколько запустилось? Посмотрите `pids.events`.',
@@ -162,54 +187,3 @@ export const CGROUPS_LAB = deepLab({
   probes: [CG_PROBE],
   tasks: CGROUPS_TASKS,
 });
-
-// ── «throttle» on the simulator ──────────────────────────────────────────
-
-type SimCg = { path: string; procs: number[] };
-const simLab = (f: Facts) => ((f as unknown as { cgroups?: SimCg[] }).cgroups ?? []).find((g) => g.path === '/lab');
-const simStat = (f: Facts, name: string) => Number(new RegExp(`^${name} (\\d+)`, 'm').exec(String(f.files['/sys/fs/cgroup/lab/cpu.stat']?.text ?? ''))?.[1] ?? 0);
-
-/**
- * The simulated machine starts with the group `lab` at a fifth of a core; the
- * learner moves the shell into it first (the login shell is spawned after the
- * setup script, so the script cannot move it). Its cpu.stat counters come
- * from the platform builder's throttling model (today they stay 0).
- */
-export const THROTTLE_SECTION: TerminalSection = {
-  id: 'throttle',
-  kind: 'terminal',
-  step: 'try',
-  machine: 'sim',
-  setup: {
-    user: 'root',
-    hostname: 'host',
-    script: ['mkdir -p /sys/fs/cgroup/lab', 'echo "20000 100000" > /sys/fs/cgroup/lab/cpu.max'],
-  },
-  intro: bi(
-    'Квоту процессора `cpu.max` ядро учебной машины пока не поддерживает, поэтому это задание выполняется на модели машины. Группа `lab` с квотой `20000 100000` здесь уже создана. Сначала перенесите в неё оболочку так же, как в задании выше: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.',
-    'The training machine’s kernel does not support the CPU quota `cpu.max` yet, so this task runs on a model of the machine. The group `lab` with the quota `20000 100000` already exists here. First move the shell into it, as in the task above: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.',
-  ),
-  tasks: [
-    {
-      id: 'throttle',
-      prompt: bi(
-        'Запустите в той же оболочке нагрузку на процессор: `burner &`. Посмотрите загрузку командой `top` и прочитайте `cpu.stat` группы. Растёт ли `nr_throttled`?',
-        'In the same shell, put load on the CPU: `burner &`. Look at the load with `top` and read the group’s `cpu.stat`. Is `nr_throttled` growing?',
-      ),
-      check: {
-        when: (f) => simStat(f, 'nr_throttled') > 0 && simStat(f, 'throttled_usec') > 0,
-        fail: [
-          {
-            if: (f) => !f.procs.some((p) => p.cmd === 'burner' && (simLab(f)?.procs ?? []).includes(p.pid)),
-            say: bi(
-              'Нагрузка работает не в группе `lab`. Номер текущей оболочки хранится в переменной `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.',
-              'The load is not running in the group `lab`. The number of the current shell is in the variable `$$`: `echo $$ > /sys/fs/cgroup/lab/cgroup.procs`.',
-            ),
-          },
-        ],
-      },
-      chips: 'burner &',
-      docRef: { url: 'https://docs.kernel.org/admin-guide/cgroup-v2.html#cpu-interface-files', label: 'cgroup-v2 · cpu.stat' },
-    },
-  ],
-};

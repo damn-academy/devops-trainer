@@ -196,7 +196,7 @@ function deepOverlay(put, { tree, units, store }) {
   const src = (name) => readFileSync(join(DEEP_DIR, name));
   put('etc/init.d/lab-deep', src('lab-deep.initd'), 0o755);
   put('usr/libexec/dt/lab-deep-setup', src('setup.sh'), 0o755);
-  for (const cmd of ['lab-net', 'lab-break', 'forker-start', 'alloc']) put(`usr/local/bin/${cmd}`, src(cmd), 0o755);
+  for (const cmd of ['lab-net', 'lab-break', 'forker-start', 'alloc', 'burner']) put(`usr/local/bin/${cmd}`, src(cmd), 0o755);
   for (const f of readdirSync(join(DEEP_DIR, 'break')).sort()) put(`usr/libexec/dt/break/${f}`, src(`break/${f}`), 0o755);
   // The image layers: a BusyBox root made of the packages' own files (applet
   // links are added on the first boot by lab-deep-setup), then the files of each layer.
@@ -240,7 +240,7 @@ function deepOverlay(put, { tree, units, store }) {
  *                  counts nr_throttled / throttled_usec (course `deep`)
  */
 const PROFILE_KERNELS = {
-  // 'lab-deep': 'cfs-bandwidth',
+  'lab-deep': 'cfs-bandwidth',
 };
 for (const pair of (process.env.LAB_PROFILE_KERNELS ?? '').split(',').filter(Boolean)) {
   const [p, id] = pair.split('=');

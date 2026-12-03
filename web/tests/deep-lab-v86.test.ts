@@ -14,7 +14,7 @@
 //   DEEP_LAB=1 npx vitest run tests/deep-lab-v86.test.ts --silent=false
 //   DEEP_LAB=quick …   everything except the slow homework scenes
 
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { attachOutside } from '../src/engine/labhost/outside';
@@ -24,12 +24,16 @@ import type { MachineAssets, TransportFactory } from '../src/engine/v86/machine'
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const lab = `${root}public/v86/lab/`;
+/** The kernel and initramfs the image's manifest names for lab-deep (the lab kernel with CFS bandwidth control). */
+type Boot = { kernel?: { file: string }; initrd?: { file: string } };
+const manifest = existsSync(`${lab}manifest.json`) ? (JSON.parse(readFileSync(`${lab}manifest.json`, 'utf8')) as Boot & { profiles: Record<string, Boot> }) : null;
+const bootFile = (what: 'kernel' | 'initrd', fallback: string): string => manifest?.profiles['lab-deep']?.[what]?.file ?? manifest?.[what]?.file ?? fallback;
 const assets: MachineAssets = {
   wasm: `${root}node_modules/v86/build/v86.wasm`,
   bios: `${root}public/v86/seabios.bin`,
   vgaBios: `${root}public/v86/vgabios.bin`,
-  bzimage: `${lab}vmlinuz-virt`,
-  initrd: `${lab}initramfs-lab`,
+  bzimage: `${lab}${bootFile('kernel', 'vmlinuz-virt')}`,
+  initrd: `${lab}${bootFile('initrd', 'initramfs-lab')}`,
   fsJson: `${lab}lab-deep.fs.json`,
   filesBase: `${lab}files/`,
   cmdline: 'rw root=host9p rootfstype=9p console=ttyS0 tsc=reliable mitigations=off random.trust_cpu=on psi=1',
@@ -139,9 +143,9 @@ const CHECKS: Check[] = [
   },
   {
     id: 'cpu.max',
-    what: 'cpu.max exists (needs CONFIG_CFS_BANDWIDTH; the stock linux-virt has it off: expected FAIL until the new kernel)',
-    cmd: `ls ${CG}/lab/cpu.max && echo "20000 100000" > ${CG}/lab/cpu.max && cat ${CG}/lab/cpu.max; grep -E 'nr_throttled|throttled_usec' ${CG}/lab/cpu.stat; ls ${CG}/lab/ | grep '^cpu\\.'`,
-    ok: (o) => /^20000 100000$/m.test(o),
+    what: 'cpu.max 20000 100000 and a busy loop for 3 s: cpu.stat nr_throttled and throttled_usec > 0 (the lab kernel has CONFIG_CFS_BANDWIDTH)',
+    cmd: `ls ${CG}/lab/cpu.max && echo "20000 100000" > ${CG}/lab/cpu.max && cat ${CG}/lab/cpu.max && sh -c 'echo $$ > ${CG}/lab/cgroup.procs; exec timeout 3 sh -c "while :; do :; done"'; grep -E 'usage_usec|nr_throttled|throttled_usec' ${CG}/lab/cpu.stat; ls ${CG}/lab/ | grep '^cpu\\.'`,
+    ok: (o) => /^20000 100000$/m.test(o) && /^nr_throttled [1-9]/m.test(o) && /^throttled_usec [1-9]/m.test(o),
   },
   {
     id: 'net',
@@ -259,7 +263,6 @@ describe.skipIf(!enabled)('lab-deep on the real emulator', () => {
     const report = lines.join('\n') + '\n';
     console.log(report);
     if (process.env.DEEP_LAB_REPORT) writeFileSync(process.env.DEEP_LAB_REPORT, report);
-    // cpu.max needs CONFIG_CFS_BANDWIDTH, which the stock linux-virt kernel lacks.
-    expect(results.filter((r) => !r.pass && r.id !== 'cpu.max').map((r) => r.id)).toEqual([]);
+    expect(results.filter((r) => !r.pass).map((r) => r.id)).toEqual([]);
   }, 40 * 60_000);
 });
