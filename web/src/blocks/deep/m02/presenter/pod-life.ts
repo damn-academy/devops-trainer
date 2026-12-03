@@ -12,7 +12,7 @@ export const POD_LIFE_PRESENTER: Record<string, PresenterNote> = {
   api: { minutes: 3 },
   'try-api': {
     minutes: 8,
-    note: bi('Команда `lab-api up` поднимает etcd и API-сервер одну-две минуты: в это время расскажите, что такое отражение статического пода.', 'The command `lab-api up` brings up etcd and the API server in one to two minutes: use that time to explain what the mirror of a static pod is.'),
+    note: bi('Команда `lab-api up` около минуты подключает kubelet к уже запущенному API-серверу: за это время расскажите, что такое отражение статического пода.', 'The command `lab-api up` takes about a minute to attach the kubelet to the API server that already runs: use that time to explain what the mirror of a static pod is.'),
     answer: bi('После `kubectl delete pod web-node-1` под через несколько секунд снова появляется в списке, а его контейнеры не перезапускались.', 'After `kubectl delete pod web-node-1` the pod is back in the list a few seconds later, and its containers were not restarted.'),
   },
   phases: { minutes: 4 },
