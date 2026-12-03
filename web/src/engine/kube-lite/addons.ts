@@ -20,9 +20,10 @@
 
 import type { Cluster } from './cluster';
 import { controllerOf, podReady, resolveTargetPort } from './controllers';
+import { lookupImage } from './images';
 import { parseManifests } from './manifests';
 import { httpFrom, podByIp, type HttpResult } from './network';
-import { podServing } from './kubelet';
+import { containerWorkingSet, podServing } from './kubelet';
 import { bytes, clone, cpuMilli, deepEqual, fnv32a, hex, iso, sha256, type Obj } from './util';
 
 export type AddonId = 'metallb' | 'traefik' | 'csi-hostpath' | 'cert-manager' | 'metrics-server' | 'flux' | 'prometheus' | 'node-exporter' | 'kube-state-metrics';
@@ -776,12 +777,16 @@ function deploymentOf(c: Cluster, pod: Obj): string | undefined {
 }
 
 /** CPU (millicores) and memory (bytes) a pod uses now: its idle cost plus its share of the users' load. */
+const lookupMem = (ref: string) => !!lookupImage(ref)?.memMiB;
+
 export function podUsage(c: Cluster, pod: Obj): { cpu: number; memory: number } {
   const h = fnv32a(pod.metadata.uid);
   const img = String(pod.spec.containers?.[0]?.image ?? '');
   const heavy = /prometheus:|kube-state-metrics|traefik|cert-manager|metrics-server|fluxcd|coredns/.test(img);
   let cpu = (heavy ? 3 : 1) + (h % 3);
-  const memory = (heavy ? 24 + (h % 40) : 3 + (h % 5)) * 2 ** 20;
+  // A process that allocates memory (trainer/hog) shows its real working set.
+  const hog = (c.runtime[pod.metadata.uid]?.containers ?? []).filter((cr) => lookupMem(cr.image)).reduce((s, cr) => s + containerWorkingSet(c, pod, cr), 0);
+  const memory = hog || (heavy ? 24 + (h % 40) : 3 + (h % 5)) * 2 ** 20;
   const d = deploymentOf(c, pod);
   const load = d ? (c.addons?.load[d] ?? 0) : 0;
   if (load && d) {
