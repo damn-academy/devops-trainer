@@ -113,6 +113,7 @@ export const PV_PVC_PRESENTER: Record<string, PresenterNote> = {
     ),
     answer: bi('Заявка просит `ReadWriteMany`, а диск `pv-reports` объявил только `ReadWriteOnce`. Режим доступа у заявки менять нельзя, поэтому заявку удаляют и создают заново с `ReadWriteOnce`, и тогда она привязывается к `pv-reports`.', 'The claim asks for `ReadWriteMany`, while the disk `pv-reports` declared only `ReadWriteOnce`. A claim’s access mode cannot be changed, so the claim is deleted and created again with `ReadWriteOnce`, and then it binds to `pv-reports`.'),
   },
+  'try-access-after': { minutes: 1, skip: AFTER_NOTE.skip, note: bi('Если на шаге кто-то создал класс `manual`, разберите здесь, почему это не помогло: событие называло следующий шаг контроллера, а не причину.', 'If someone created a class `manual` during the step, explain here why it did not help: the event named the controller’s next move, not the cause.') },
   'quiz-rwo': { minutes: 2, answer: bi('Режим `ReadWriteOnce` ограничивает узлы, а не поды: два пода на одном узле запустятся и смогут писать, а под на другом узле не запустится.', 'The `ReadWriteOnce` mode limits nodes, not pods: two pods on one node start and can write, while a pod on another node does not start.') },
   reclaim: {
     minutes: 3,

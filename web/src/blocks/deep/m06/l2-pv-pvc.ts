@@ -180,8 +180,7 @@ export const pvPvc: Lesson = {
     ...term('try-access', ACCESS_SETUP, ACCESS_TASKS, bi(
       'В кластере свободен диск `pv-reports` на 2 ГиБ с классом `manual`. Заявку `reports` кто-то уже создал из файла `reports.yaml`.',
       'The 2 GiB disk `pv-reports` with the class `manual` is free in the cluster. Somebody has already created the claim `reports` from `reports.yaml`.',
-    // The review paragraph stays folded under «Подробнее» until the presenter layer gives it minutes.
-    )).map((s) => (s.id === 'try-access-after' ? { ...s, detail: true } : s)),
+    )),
     quiz('quiz-rwo', 'deep.q.m06-rwo'),
     text('reclaim',
       'Когда заявку удаляют, судьбу диска решает его [[deep.reclaim-policy|политика возврата]] `persistentVolumeReclaimPolicy`. При `Delete` диск удаляется вместе с данными: для дисков, которые драйвер создал под заявку, это значение по умолчанию. При `Retain` диск остаётся с данными и переходит в состояние Released. Новой заявке такой диск не отдадут, потому что в его `claimRef` записана прежняя: администратор сначала решает, что делать с данными, и только потом убирает эту ссылку.\n\nУдалить заявку, которой пользуется работающий под, сразу не получится. Заявка получает отметку об удалении, но остаётся в API, пока в её списке `metadata.finalizers` стоит запись `kubernetes.io/pvc-protection`. Такую запись называют финализатором: пока она есть, API-сервер не удаляет объект до конца, а снимает её контроллер, когда под исчезнет. Так же запись `kubernetes.io/pv-protection` держит диск, пока он привязан. Подробно финализаторы разобраны в модуле 8, о расширении API и операторах.',
