@@ -18,6 +18,7 @@ import { installAddons, newAddonState, runAddons, type AddonId, type AddonState 
 import { lookupImage } from './images';
 import { KindTable, apiVersionOf, type KindInfo } from './kinds';
 import { applyDefaults, validate } from './admission';
+import { admitCustom, convert, crdOf, customGenerationChanged, deprecation, hasStatus, kindOfCrd, servedVersions, storageVersion } from './crd';
 import { runControllers } from './controllers';
 import { runKubelets, type PodRuntime } from './kubelet';
 import { runScheduler } from './scheduler';
@@ -155,6 +156,8 @@ export class Cluster {
   authorizationDecisions: Obj[] = [];
   volumeFiles: Record<string, Record<string, string>> = {};
   helmRepos: Record<string, string> = {};
+  /** Warnings of the current request (deprecated versions), which kubectl prints and clears. */
+  warnings: string[] = [];
   now: number;
   rv: number;
   rand: Rand;
@@ -391,7 +394,8 @@ export class Cluster {
       next.metadata.uid = prev.metadata.uid;
       next.metadata.creationTimestamp = prev.metadata.creationTimestamp;
       if (prev.metadata.generation !== undefined) {
-        const specChanged = !deepEqual(prev.spec, next.spec) || (obj.kind === 'Deployment' && !deepEqual(prev.metadata.annotations?.['kubectl.kubernetes.io/restartedAt'], next.metadata.annotations?.['kubectl.kubernetes.io/restartedAt']));
+        const custom = this.kinds.byKind(obj.kind);
+        const specChanged = custom?.custom ? customGenerationChanged(this, custom, prev, next) : !deepEqual(prev.spec, next.spec) || (obj.kind === 'Deployment' && !deepEqual(prev.metadata.annotations?.['kubectl.kubernetes.io/restartedAt'], next.metadata.annotations?.['kubectl.kubernetes.io/restartedAt']));
         next.metadata.generation = prev.metadata.generation + (specChanged ? 1 : 0);
       }
       if (deepEqual({ ...prev, metadata: { ...prev.metadata, resourceVersion: '' } }, { ...next, metadata: { ...next.metadata, resourceVersion: '' } })) return prev;
@@ -420,7 +424,7 @@ export class Cluster {
     }
     if (prev.kind === 'PersistentVolume') delete this.volumeFiles[`pv:${prev.metadata.uid}`];
     if (prev.kind === 'CustomResourceDefinition') {
-      const info = crdKind(prev);
+      const info = kindOfCrd(prev);
       if (info) {
         for (const o of this.list(info.kind)) this.remove(info.kind, o.metadata.namespace, o.metadata.name);
         this.kinds.remove(info.kind, info.group);
@@ -504,9 +508,9 @@ export class Cluster {
   }
 
   /** POST: create a new object. */
-  create(input: Obj, opts: { dryRun?: boolean; namespace?: string; fieldManager?: string } = {}): Obj {
+  create(input: Obj, opts: { dryRun?: boolean; namespace?: string; fieldManager?: string; strict?: boolean } = {}): Obj {
     this.reachable();
-    const obj = clone(input);
+    let obj = clone(input);
     const info = this.resolveManifest(obj);
     obj.apiVersion = apiVersionOf(info);
     obj.metadata ??= {};
@@ -537,7 +541,8 @@ export class Cluster {
     delete obj.metadata.resourceVersion;
     delete obj.metadata.uid;
     delete obj.metadata.creationTimestamp;
-    if (info.kind !== 'Node') delete obj.status;
+    if (info.kind !== 'Node' && !info.custom) delete obj.status;
+    if (info.custom) obj = this.admitCustom(obj, info, undefined, !!opts.strict);
     const defaulted = applyDefaults(this, obj, info, undefined);
     if (info.kind === 'Pod' && !this.get('ServiceAccount', obj.metadata.namespace, defaulted.spec.serviceAccountName)) throw new ApiError(403, 'Forbidden', `pods "${obj.metadata.name}" is forbidden: error looking up service account ${obj.metadata.namespace}/${defaulted.spec.serviceAccountName}: serviceaccount "${defaulted.spec.serviceAccountName}" not found`);
     validate(this, defaulted, info, undefined);
@@ -548,23 +553,39 @@ export class Cluster {
     return this.get(info.kind, stored.metadata.namespace, stored.metadata.name) ?? stored;
   }
 
+  /** A write of a custom object in the version `info` names: warnings, strict decoding, conversion, pruning, defaults. */
+  private admitCustom(obj: Obj, info: KindInfo, prev: Obj | undefined, strict = false): Obj {
+    const crd = crdOf(this, info);
+    const w = deprecation(crd, info.version, info.kind, info.group);
+    if (w && !this.warnings.includes(w)) this.warnings.push(w);
+    return admitCustom(this, obj, info, info.version, prev, strict);
+  }
+
+  /** A stored custom object as the version `info` names shows it. */
+  view(obj: Obj, info: KindInfo): Obj {
+    return info.custom ? convert(this, obj, info, info.version) : obj;
+  }
+
   /** PUT: replace an existing object (kubectl replace, edit, controllers). */
-  replace(input: Obj, opts: { dryRun?: boolean } = {}): Obj {
+  replace(input: Obj, opts: { dryRun?: boolean; status?: boolean } = {}): Obj {
     this.reachable();
     const info = this.resolveManifest(input);
     const ns = info.namespaced ? (input.metadata?.namespace ?? 'default') : undefined;
     const prev = this.get(info.kind, ns, input.metadata.name);
     if (!prev) throw new ApiError(404, 'NotFound', `${this.pluralOf(info.kind)} "${input.metadata.name}" not found`);
-    const obj = clone(input);
+    let obj = clone(input);
     obj.metadata.namespace = ns;
     if (ns === undefined) delete obj.metadata.namespace;
-    obj.status = prev.status;
+    if (info.custom && opts.status && hasStatus(crdOf(this, info), storageVersion(crdOf(this, info)) ?? info.version)) obj = { ...prev, status: obj.status };
+    else if (info.custom) obj = this.admitCustom(obj, info, prev);
+    else obj.status = prev.status;
     const defaulted = applyDefaults(this, obj, info, prev);
     validate(this, defaulted, info, prev);
     if (opts.dryRun) return defaulted;
     const stored = this.put(defaulted, { expectRv: input.metadata.resourceVersion });
+    if (info.kind === 'CustomResourceDefinition') this.registerCrd(stored);
     this.settle();
-    return stored;
+    return this.get(info.kind, stored.metadata.namespace, stored.metadata.name) ?? stored;
   }
 
   /**
@@ -572,28 +593,31 @@ export class Cluster {
    * applied configuration, the live object and the new manifest — so fields
    * set by `kubectl scale` survive an apply that does not mention them.
    */
-  apply(input: Obj, opts: { dryRun?: boolean; namespace?: string } = {}): { obj: Obj; result: 'created' | 'configured' | 'unchanged' } {
+  apply(input: Obj, opts: { dryRun?: boolean; namespace?: string; strict?: boolean } = {}): { obj: Obj; result: 'created' | 'configured' | 'unchanged' } {
     this.reachable();
     const desired = clone(input);
     const info = this.resolveManifest(desired);
     desired.metadata ??= {};
     const ns = info.namespaced ? (desired.metadata.namespace ?? opts.namespace ?? 'default') : undefined;
-    const lastApplied = JSON.stringify(sortKeysDeep({ ...desired, metadata: { ...desired.metadata, ...(info.namespaced ? { namespace: ns } : {}) } }));
+    // kubectl writes the manifest with an annotations map, empty when the manifest has none.
+    const lastApplied = JSON.stringify(sortKeysDeep({ ...desired, metadata: { ...desired.metadata, annotations: { ...(desired.metadata.annotations ?? {}) }, ...(info.namespaced ? { namespace: ns } : {}) } }));
     const annotated = { ...desired, metadata: { ...desired.metadata, annotations: { ...(desired.metadata.annotations ?? {}), 'kubectl.kubernetes.io/last-applied-configuration': lastApplied + '\n' } } };
     const live = this.get(info.kind, ns, desired.metadata.name ?? '');
-    if (!live) return { obj: this.create(annotated, { dryRun: opts.dryRun, namespace: opts.namespace }), result: 'created' };
+    if (!live) return { obj: this.create(annotated, { dryRun: opts.dryRun, namespace: opts.namespace, strict: opts.strict }), result: 'created' };
     const prevApplied = parseJson(live.metadata.annotations?.['kubectl.kubernetes.io/last-applied-configuration']) ?? {};
-    const merged = threeWay(clone(live), prevApplied, annotated) as Obj;
+    let merged = threeWay(clone(this.view(live, info)), prevApplied, annotated) as Obj;
     merged.metadata.namespace = ns;
     if (ns === undefined) delete merged.metadata.namespace;
+    if (info.custom) merged = this.admitCustom(merged, info, live);
     const defaulted = applyDefaults(this, merged, info, live);
     validate(this, defaulted, info, live);
     const same = deepEqual({ ...defaulted, metadata: { ...defaulted.metadata, resourceVersion: '' } }, { ...live, metadata: { ...live.metadata, resourceVersion: '' } });
     if (opts.dryRun) return { obj: defaulted, result: same ? 'unchanged' : 'configured' };
     if (same) return { obj: live, result: 'unchanged' };
     const stored = this.put(defaulted);
+    if (info.kind === 'CustomResourceDefinition') this.registerCrd(stored);
     this.settle();
-    return { obj: stored, result: 'configured' };
+    return { obj: this.get(info.kind, stored.metadata.namespace, stored.metadata.name) ?? stored, result: 'configured' };
   }
 
   /** PATCH (merge patch; strategic merge is the same for the fields the course uses). */
@@ -602,14 +626,19 @@ export class Cluster {
     const info = this.kinds.byKind(kind)!;
     const prev = this.get(kind, ns, name);
     if (!prev) throw new ApiError(404, 'NotFound', `${this.pluralOf(kind)} "${name}" not found`);
-    const merged = (opts.strategic ? strategicMerge(prev, patch) : mergePatch(prev, patch)) as Obj;
-    if (!opts.status) merged.status = prev.status;
+    let merged = (opts.strategic ? strategicMerge(this.view(prev, info), patch) : mergePatch(this.view(prev, info), patch)) as Obj;
+    if (info.custom) {
+      const crd = crdOf(this, info);
+      if (opts.status && hasStatus(crd, storageVersion(crd) ?? info.version)) merged = { ...prev, status: merged.status };
+      else merged = this.admitCustom(merged, info, prev);
+    } else if (!opts.status) merged.status = prev.status;
     const defaulted = applyDefaults(this, merged, info, prev);
     validate(this, defaulted, info, prev);
     if (opts.dryRun) return defaulted;
     const stored = this.put(defaulted);
+    if (info.kind === 'CustomResourceDefinition') this.registerCrd(stored);
     this.settle();
-    return stored;
+    return this.get(info.kind, stored.metadata.namespace, stored.metadata.name) ?? stored;
   }
 
   /**
@@ -648,7 +677,12 @@ export class Cluster {
   /** Resolve kind + apiVersion of a manifest or throw the error kubectl prints. */
   resolveManifest(obj: Obj): KindInfo {
     if (!isObj(obj) || !obj.kind || !obj.apiVersion) throw new ApiError(400, 'BadRequest', 'error validating data: [apiVersion not set, kind not set]; if you choose to ignore these errors, turn validation off with --validate=false', true);
-    const info = this.kinds.byKind(obj.kind, obj.apiVersion);
+    let info = this.kinds.byKind(obj.kind, obj.apiVersion);
+    const custom = this.kinds.byKind(obj.kind);
+    if (!info && custom?.custom && typeof obj.apiVersion === 'string') {
+      const [group, version] = obj.apiVersion.split('/');
+      if (group === custom.group && servedVersions(crdOf(this, custom)).includes(version)) info = { ...custom, version };
+    }
     if (!info) {
       const anyVersion = this.kinds.byKind(obj.kind);
       const hint = anyVersion ? ` (this kind is served as ${apiVersionOf(anyVersion)})` : '';
@@ -663,10 +697,15 @@ export class Cluster {
   }
 
   private registerCrd(crd: Obj): void {
-    const info = crdKind(crd);
+    const info = kindOfCrd(crd);
     if (!info) return;
     this.kinds.add(info);
-    this.put({ ...crd, status: { acceptedNames: crd.spec.names, conditions: [{ type: 'Established', status: 'True', reason: 'InitialNamesAccepted', message: 'the initial names have been accepted', lastTransitionTime: iso(this.now) }], storedVersions: [info.version] } });
+    // storedVersions gains every version that becomes the storage version and loses none by itself.
+    const stored: string[] = [...(crd.status?.storedVersions ?? [])];
+    const storage = storageVersion(crd);
+    if (storage && !stored.includes(storage)) stored.push(storage);
+    const conditions = crd.status?.conditions?.length ? crd.status.conditions : [{ type: 'Established', status: 'True', reason: 'InitialNamesAccepted', message: 'the initial names have been accepted', lastTransitionTime: iso(this.now) }];
+    this.put({ ...crd, status: { ...(crd.status ?? {}), acceptedNames: crd.spec.names, conditions, storedVersions: stored } });
   }
 
   // ── nodes ──
@@ -880,24 +919,6 @@ export function proxyTable(c: Cluster): ProxyTable {
     }
   }
   return { services, syncedAt: c.now };
-}
-
-function crdKind(crd: Obj): KindInfo | undefined {
-  const s = crd.spec;
-  if (!s?.names?.kind || !s.group) return undefined;
-  // The simulator serves one version of a custom kind: the storage version, as the API server stores it.
-  const served = (s.versions ?? []).filter((v: Obj) => v.served !== false);
-  const version = (served.find((v: Obj) => v.storage) ?? served[0])?.name ?? 'v1';
-  return {
-    kind: s.names.kind,
-    group: s.group,
-    version,
-    plural: s.names.plural ?? s.names.kind.toLowerCase() + 's',
-    singular: s.names.singular ?? s.names.kind.toLowerCase(),
-    short: s.names.shortNames ?? [],
-    namespaced: (s.scope ?? 'Namespaced') === 'Namespaced',
-    custom: true,
-  };
 }
 
 export function summarize(o: Obj): Record<string, unknown> | undefined {

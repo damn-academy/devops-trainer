@@ -1,0 +1,84 @@
+{
+ "recorded": "kube.wasm 1.37.2 under Node.js, no worker node",
+ "scenario": "02-validation.sh",
+ "steps": [
+  {
+   "line": "kubectl apply -f website-crd.yaml",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl wait --for=condition=Established crd/websites.web.example.com --timeout=30s",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com condition met\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f big.yaml",
+   "code": 1,
+   "stdout": "",
+   "stderr": "The Website \"big\" is invalid: spec.replicas: Invalid value: 50: spec.replicas in body should be less than or equal to 5\n"
+  },
+  {
+   "line": "kubectl apply -f gold.yaml",
+   "code": 1,
+   "stdout": "",
+   "stderr": "The Website \"gold\" is invalid: \n* spec.tier: Unsupported value: \"gold\": supported values: \"standard\", \"premium\"\n* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation\n"
+  },
+  {
+   "line": "kubectl apply -f empty.yaml",
+   "code": 1,
+   "stdout": "",
+   "stderr": "The Website \"empty\" is invalid: \n* spec.image: Required value\n* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation\n"
+  },
+  {
+   "line": "kubectl apply -f https.yaml",
+   "code": 1,
+   "stdout": "",
+   "stderr": "The Website \"shop\" is invalid: spec: Invalid value: HTTPS needs a domain: set spec.domain or turn spec.tls off\n"
+  },
+  {
+   "line": "kubectl apply -f shop.yaml",
+   "code": 0,
+   "stdout": "website.web.example.com/shop created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get ws shop -o jsonpath={.spec}",
+   "code": 0,
+   "stdout": "{\"domain\":\"shop.example.com\",\"image\":\"trainer/web:1.0\",\"replicas\":1,\"tier\":\"standard\",\"tls\":true}",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl patch ws shop --type=merge -p '{\"spec\":{\"domain\":\"store.example.com\"}}'",
+   "code": 1,
+   "stdout": "",
+   "stderr": "The Website \"shop\" is invalid: spec.domain: Invalid value: \"store.example.com\": the domain cannot be changed: create a new Website\n"
+  },
+  {
+   "line": "kubectl patch ws shop --type=merge -p '{\"spec\":{\"tls\":false,\"domain\":null}}'",
+   "code": 1,
+   "stdout": "",
+   "stderr": "The Website \"shop\" is invalid: spec: Invalid value: the domain cannot be removed: create a new Website\n"
+  },
+  {
+   "line": "kubectl patch ws shop --type=merge -p '{\"spec\":{\"tls\":false}}'",
+   "code": 0,
+   "stdout": "website.web.example.com/shop patched\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get ws shop -o jsonpath={.spec}",
+   "code": 0,
+   "stdout": "{\"domain\":\"shop.example.com\",\"image\":\"trainer/web:1.0\",\"replicas\":1,\"tier\":\"standard\",\"tls\":false}",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl explain website.spec",
+   "code": 0,
+   "stdout": "GROUP:      web.example.com\nKIND:       Website\nVERSION:    v1\n\nFIELD: spec <Object>\n\n\nDESCRIPTION:\n    <empty>\nFIELDS:\n  domain\t<string>\n    <no description>\n\n  image\t<string> -required-\n    <no description>\n\n  replicas\t<integer>\n    <no description>\n\n  tier\t<string>\n  enum: standard, premium\n    <no description>\n\n  tls\t<boolean>\n    <no description>\n\n\n",
+   "stderr": ""
+  }
+ ]
+}

@@ -15,6 +15,10 @@ export interface KindInfo {
   readOnly?: boolean;
   /** Defined by a CustomResourceDefinition. */
   custom?: boolean;
+  /** The CRD's spec.names.categories: `kubectl get all` lists the kinds in the category all. */
+  categories?: string[];
+  /** A version-qualified name of a version the CRD lists but does not serve (the server answers 404). */
+  unserved?: boolean;
 }
 
 export const apiVersionOf = (k: KindInfo) => (k.group ? `${k.group}/${k.version}` : k.version);
@@ -64,6 +68,8 @@ export const BUILTIN_KINDS: KindInfo[] = [
   k('HorizontalPodAutoscaler', 'autoscaling', 'v2', 'horizontalpodautoscalers', ['hpa']),
   k('Lease', 'coordination.k8s.io', 'v1', 'leases', []),
   k('CustomResourceDefinition', 'apiextensions.k8s.io', 'v1', 'customresourcedefinitions', ['crd', 'crds'], false),
+  k('APIService', 'apiregistration.k8s.io', 'v1', 'apiservices', [], false, { readOnly: true }),
+  k('StorageVersionMigration', 'storagemigration.k8s.io', 'v1', 'storageversionmigrations', [], false),
 ];
 
 /** The order `kubectl api-resources` prints and `get all` uses. */

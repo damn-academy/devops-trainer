@@ -1,0 +1,120 @@
+{
+ "recorded": "kube.wasm 1.37.2 under Node.js, no worker node",
+ "scenario": "03-status.sh",
+ "steps": [
+  {
+   "line": "kubectl apply -f website-crd.yaml",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl wait --for=condition=Established crd/websites.web.example.com --timeout=30s",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com condition met\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f shop.yaml",
+   "code": 0,
+   "stdout": "website.web.example.com/shop created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get websites",
+   "code": 0,
+   "stdout": "NAME   DOMAIN             REPLICAS   READY\nshop   shop.example.com   1          \n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl patch ws shop --type=merge -p '{\"status\":{\"conditions\":[{\"type\":\"Ready\",\"status\":\"True\"}]}}'",
+   "code": 0,
+   "stdout": "website.web.example.com/shop patched (no change)\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get ws shop -o jsonpath={.status}",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl patch ws shop --subresource=status --type=merge -p '{\"status\":{\"conditions\":[{\"type\":\"Ready\",\"status\":\"True\"}]}}'",
+   "code": 0,
+   "stdout": "website.web.example.com/shop patched\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get websites",
+   "code": 0,
+   "stdout": "NAME   DOMAIN             REPLICAS   READY\nshop   shop.example.com   1          True\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl wait ws/shop --for=condition=Ready --timeout=10s",
+   "code": 0,
+   "stdout": "website.web.example.com/shop condition met\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get ws shop -o jsonpath={.metadata.generation}",
+   "code": 0,
+   "stdout": "1",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl patch ws shop --type=merge -p '{\"spec\":{\"replicas\":2}}'",
+   "code": 0,
+   "stdout": "website.web.example.com/shop patched\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get ws shop -o jsonpath={.metadata.generation}",
+   "code": 0,
+   "stdout": "2",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl patch ws shop --subresource=status --type=merge -p '{\"status\":{\"conditions\":[{\"type\":\"Ready\",\"status\":\"True\",\"observedGeneration\":1}]}}'",
+   "code": 0,
+   "stdout": "website.web.example.com/shop patched\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl wait ws/shop --for=condition=Ready --timeout=3s",
+   "code": 1,
+   "stdout": "",
+   "stderr": "error: timed out waiting for the condition on websites/shop\n"
+  },
+  {
+   "line": "kubectl patch ws shop --subresource=status --type=merge -p '{\"status\":{\"conditions\":[{\"type\":\"Ready\",\"status\":\"True\",\"observedGeneration\":2}]}}'",
+   "code": 0,
+   "stdout": "website.web.example.com/shop patched\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl wait ws/shop --for=condition=Ready --timeout=3s",
+   "code": 0,
+   "stdout": "website.web.example.com/shop condition met\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl label ws shop team=web",
+   "code": 0,
+   "stdout": "website.web.example.com/shop labeled\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get ws shop -o jsonpath={.metadata.generation}",
+   "code": 0,
+   "stdout": "2",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get websites -o wide",
+   "code": 0,
+   "stdout": "NAME   DOMAIN             REPLICAS   READY\nshop   shop.example.com   2          True\n",
+   "stderr": ""
+  }
+ ]
+}
