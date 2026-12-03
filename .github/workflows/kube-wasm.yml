@@ -1,0 +1,117 @@
+name: kube-wasm build
+
+# Builds kube.wasm (tools/kube-wasm/build.sh) from the patches of this branch
+# and, for comparison, from the patches of main, prints the sizes (raw, gzip,
+# brotli q11) of both, and records the real-cluster fixtures of the lessons
+# with the branch's build (tools/kube-wasm/test/record-facts.mjs). Nothing is
+# published: the build and the fixtures are only workflow artifacts. To bring
+# the fixtures into the repository:
+#   gh run download <run id> -R damn-academy/devops-trainer -n kube-real-fixtures -D web/tests/fixtures/kube-real
+#
+# Runs on a branch that changes kube-wasm (push), or by hand from main:
+#   gh workflow run kube-wasm.yml -R damn-academy/devops-trainer
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/workflows/kube-wasm.yml
+      - tools/kube-wasm/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kube-wasm-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: 1.27.4
+  WORK: ${{ github.workspace }}/../kube-wasm-work
+
+jobs:
+  build:
+    name: build (${{ matrix.variant }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [branch, main]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: patches of main
+        if: matrix.variant == 'main'
+        run: |
+          git checkout origin/main -- tools/kube-wasm/patches
+          git diff --stat HEAD -- tools/kube-wasm/patches
+      - name: build
+        run: |
+          set -o pipefail
+          tools/kube-wasm/build.sh 2>&1 | tee "$RUNNER_TEMP/build.txt"
+      - name: sizes
+        run: |
+          out="$WORK/out"
+          {
+            echo "### kube.wasm (${{ matrix.variant }})"
+            echo '```'
+            grep -E '^kube.*wasm raw=|^go build:' "$RUNNER_TEMP/build.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          printf '%s %s %s %s\n' "${{ matrix.variant }}" "$(stat -c %s "$out/kube.wasm")" "$(stat -c %s "$out/kube.wasm.gz")" "$(stat -c %s "$out/kube.wasm.br")" > "$RUNNER_TEMP/size-${{ matrix.variant }}.txt"
+      - name: record the real-cluster fixtures
+        if: matrix.variant == 'branch'
+        run: |
+          set -o pipefail
+          TRACE=1 node tools/kube-wasm/test/record-facts.mjs --wasm "$WORK/out/kube.wasm" --exec "$WORK/out/wasm_exec.js" \
+            --web web --out "$RUNNER_TEMP/fixtures" --suite all 2>&1 | tee "$RUNNER_TEMP/record.txt"
+      - uses: actions/upload-artifact@v4
+        if: matrix.variant == 'branch'
+        with:
+          name: kube-real-fixtures
+          path: ${{ runner.temp }}/fixtures/
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kube-wasm-${{ matrix.variant }}
+          path: |
+            ${{ runner.temp }}/size-${{ matrix.variant }}.txt
+            ${{ runner.temp }}/build.txt
+            ${{ runner.temp }}/record.txt
+            ${{ env.WORK }}/out/kube.wasm.br
+            ${{ env.WORK }}/out/wasm_exec.js
+            ${{ env.WORK }}/out/SHA256SUMS
+          retention-days: 7
+          if-no-files-found: ignore
+
+  delta:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kube-wasm-*
+      - name: size delta
+        run: |
+          read -r _ br_raw br_gz br_br < kube-wasm-branch/size-branch.txt
+          read -r _ m_raw m_gz m_br < kube-wasm-main/size-main.txt
+          mb() { awk -v b="$1" 'BEGIN { printf "%.2f MB", b / 1e6 }'; }
+          {
+            echo "### kube.wasm: this branch against main"
+            echo "| | main | branch | delta |"
+            echo "|---|---|---|---|"
+            echo "| raw | $(mb "$m_raw") | $(mb "$br_raw") | $(mb $((br_raw - m_raw))) |"
+            echo "| gzip -9 | $(mb "$m_gz") | $(mb "$br_gz") | $(mb $((br_gz - m_gz))) |"
+            echo "| brotli q11 | $(mb "$m_br") | $(mb "$br_br") | $(mb $((br_br - m_br))) |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"

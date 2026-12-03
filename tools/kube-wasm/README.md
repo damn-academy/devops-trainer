@@ -128,14 +128,17 @@ Size patches (only for this build):
   serviceaccount-token, garbage-collector, pod-gc, resourcequota,
   node-lifecycle, taint-eviction, node-ipam, ttl, ttl-after-finished,
   csr signing/approving/cleaning, bootstrap-signer, token-cleaner,
-  clusterrole-aggregation and root-ca-cert-publisher. Left out:
-  horizontal-pod-autoscaler, disruption (PodDisruptionBudget status),
-  persistent volume binder/attach-detach/expander/protection, ephemeral
+  clusterrole-aggregation, root-ca-cert-publisher and the persistent volume
+  controllers persistentvolume-binder, persistentvolume-expander,
+  pvc-protection and pv-protection. Left out: horizontal-pod-autoscaler,
+  disruption (PodDisruptionBudget status), attach-detach, ephemeral
   volumes, VolumeAttributesClass protection, DRA controllers,
   storage-version GC and migrator, SELinux warning, admission policy
   status, legacy token cleaner, pod group protection, pod certificate
-  request cleaner, ClusterTrustBundle publisher. Consequence: PVCs are not
-  bound and PDBs get no status.
+  request cleaner, ClusterTrustBundle publisher. Consequence: PDBs get no
+  status and HPAs do nothing; static PersistentVolumes are bound to claims,
+  released and protected as upstream (dynamic provisioning needs a CSI
+  driver, which the node does not have).
 - `overlay.py`: build overlay for `text/template` and `reflect`, see
   "Linker method DCE".
 
@@ -355,7 +358,9 @@ use, so the same checks judge both engines (tests:
 - kubectl's warning printer is process-wide while a command runs, so a
   controller warning could appear in that command's stderr.
 - The plain listener makes every in-process client an admin.
-- The lite build has no PersistentVolume, HPA or PDB controllers (see patch 0003).
+- The lite build has no HPA, PDB or attach-detach controllers (see patch 0003),
+  and the node has no CSI driver: only static PersistentVolumes (hostPath,
+  local) are bound.
 - Go's js/wasm runtime is single-threaded: all components share one core,
   and a long CPU-bound step (for example building the OpenAPI spec) blocks
   everything else until it finishes.
