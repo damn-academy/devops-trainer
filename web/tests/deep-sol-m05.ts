@@ -96,8 +96,8 @@ const EXAM: Sol = [
     lines: [
       n1(`iptables -t nat -F PREROUTING`),
       n1(`iptables -t nat -N SVC-WEB`),
-      n1(`iptables -t nat -A SVC-WEB -m statistic --mode random --probability 0.5 -j DNAT --to-destination 10.244.1.3:8080`),
-      n1(`iptables -t nat -A SVC-WEB -j DNAT --to-destination 10.244.2.2:8080`),
+      n1(`iptables -t nat -A SVC-WEB -p tcp -m statistic --mode random --probability 0.5 -j DNAT --to-destination 10.244.1.3:8080`),
+      n1(`iptables -t nat -A SVC-WEB -p tcp -j DNAT --to-destination 10.244.2.2:8080`),
       n1(`iptables -t nat -A PREROUTING -d ${EVIP}/32 -p tcp --dport 80 -j SVC-WEB`),
       // pod-b sits on the same bridge as pod-a: its replies are bridged, so conntrack must see bridged traffic
       'modprobe br_netfilter',
