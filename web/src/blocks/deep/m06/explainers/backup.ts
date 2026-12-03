@@ -172,12 +172,13 @@ export function run(p: Params): Frame<BState>[] {
 
 // ── scene ─────────────────────────────────────────────────────────────────
 
+// Flags in option labels use U+2011 (non-breaking hyphen) so a label never wraps inside a flag.
 const knobs: Knob[] = [
   { id: 'vol', label: bi('Как Velero копирует данные тома orders', 'How Velero copies the data of the volume orders'), kind: 'choice', default: 'none', group: bi('Резервная копия', 'The backup'), options: [
-    { id: 'none', label: bi('Не копировать (--snapshot-volumes=false)', 'Do not copy (--snapshot-volumes=false)') },
-    { id: 'fs', label: bi('Через файловую систему (--default-volumes-to-fs-backup)', 'Through the file system (--default-volumes-to-fs-backup)') },
-    { id: 'csi', label: bi('Снимком CSI (сервер с --features=EnableCSI)', 'With a CSI snapshot (server with --features=EnableCSI)') },
-    { id: 'move', label: bi('Снимком CSI с переносом данных (--snapshot-move-data)', 'With a CSI snapshot and data movement (--snapshot-move-data)') },
+    { id: 'none', label: bi('Не копировать (\u2011\u2011snapshot\u2011volumes=false)', 'Do not copy (\u2011\u2011snapshot\u2011volumes=false)') },
+    { id: 'fs', label: bi('Через файловую систему (\u2011\u2011default\u2011volumes\u2011to\u2011fs\u2011backup)', 'Through the file system (\u2011\u2011default\u2011volumes\u2011to\u2011fs\u2011backup)') },
+    { id: 'csi', label: bi('Снимком CSI (сервер с \u2011\u2011features=EnableCSI)', 'With a CSI snapshot (server with \u2011\u2011features=EnableCSI)') },
+    { id: 'move', label: bi('Снимком CSI с переносом данных (\u2011\u2011snapshot\u2011move\u2011data)', 'With a CSI snapshot and data movement (\u2011\u2011snapshot\u2011move\u2011data)') },
   ] },
   { id: 'disaster', label: bi('Что теряется при аварии', 'What the disaster takes away'), kind: 'choice', default: 'ns', group: bi('Авария', 'The disaster'), options: [
     { id: 'ns', label: bi('Пространство имён shop', 'The namespace shop') },
