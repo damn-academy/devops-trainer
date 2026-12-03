@@ -1,0 +1,538 @@
+// The living-model kit of the deep course. Each explainer of module 1 is a
+// small machine with its own mechanics (sheets of overlayfs, a memory jar, a
+// CPU tape, an envelope on a wire, a relay of programs), so it draws its own
+// SVG. The kit gives every scene the same frame around it: knobs grouped by
+// the part of the system they change, "Break it" switches that name the real
+// fault, "What will happen?" questions resolved from the recomputed run, a
+// sticky step bar with a full-sentence caption, a stop banner with the real
+// tool message, cards for every element, keyboard access, a phone layout and
+// reduced motion.
+//
+// A scene is pure logic plus a drawing: `run(params, broken)` returns frames,
+// and `draw` paints one frame. Tests call `run` directly.
+
+import { clear, calm, h, s } from '../../../core/dom';
+import { bi, onLangChange, t, type Bi } from '../../../core/i18n';
+import type { ExplainerCtx, ExplainerReg, Mounted } from '../../../core/types';
+
+export type Val = number | boolean | string;
+export type Params = Record<string, Val>;
+
+export interface Card {
+  title: Bi | string;
+  what: Bi;
+  who: Bi;
+  /** Commands that show this element on a real machine. */
+  see?: string;
+}
+
+export interface Knob {
+  id: string;
+  label: Bi;
+  kind: 'toggle' | 'choice' | 'range';
+  default: Val;
+  options?: { id: string; label: Bi }[];
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: Bi;
+  group?: Bi;
+  /** State that only actions change (not drawn as a control). */
+  hidden?: boolean;
+}
+
+export interface Brk {
+  id: string;
+  label: Bi;
+}
+
+/** An action button: it changes the parameters and jumps to the frames it adds. */
+export interface Act {
+  id: string;
+  label: Bi;
+  apply(p: Params): Params;
+  /** Hidden when false. */
+  when?(p: Params): boolean;
+}
+
+export type Change =
+  | { kind: 'param'; id: string; value: Val }
+  | { kind: 'break'; id: string; on: boolean }
+  | { kind: 'action'; id: string }
+  | { kind: 'frame'; id: string };
+
+export interface Ask {
+  id: string;
+  prompt: Bi;
+  options: { id: string; text: Bi }[];
+  /** Ask before this change is applied, or before this frame is shown. */
+  trigger(c: Change, p: Params): boolean;
+  /** Reads the run after the change and names the right option. */
+  resolve(frames: Frame<any>[], p: Params): string;
+  why: Bi;
+}
+
+export interface Frame<S> {
+  id: string;
+  caption: Bi;
+  /** The element that acts in this frame (highlighted). */
+  focus?: string;
+  state: S;
+  /** The run stopped here, as the real system would. */
+  stop?: { tool: string; note: Bi };
+}
+
+export interface View {
+  narrow: boolean;
+  /** The current parameters. */
+  p: Params;
+  /** True when this frame was reached by one step forward: moving things animate. */
+  animate: boolean;
+  focus?: string;
+}
+
+export interface Scene<S> {
+  id: string;
+  title: Bi;
+  summary: Bi;
+  legend?: { cls: string; text: Bi }[];
+  knobs: Knob[];
+  breaks?: Brk[];
+  breakTitle?: Bi;
+  actions?: Act[];
+  asks?: Ask[];
+  cards: Record<string, Card>;
+  size(narrow: boolean): { w: number; h: number };
+  run(p: Params, broken: Set<string>): Frame<S>[];
+  draw(g: SVGGElement, f: Frame<S>, v: View): void;
+  /** Extra HTML under the drawing: counters, tcpdump, command output. */
+  below?(f: Frame<S>, p: Params, api: SceneApi, all: Frame<S>[], index: number): HTMLElement | null;
+  /** Extra buttons inside a card (overlay: actions on a file). */
+  cardExtra?(id: string, f: Frame<S>, p: Params, api: SceneApi): HTMLElement | null;
+  /** One sentence: what changed and why. */
+  delta?(prev: Frame<S>[], next: Frame<S>[], c: Change, p0: Params, p1: Params): Bi | null;
+  /** Where to go after an action: default is the first frame that differs. */
+}
+
+export interface SceneApi {
+  change(c: Change, patch?: Params): void;
+  rerender(): void;
+}
+
+export const L = {
+  step: bi('Шаг', 'Step'),
+  of: bi('из', 'of'),
+  play: bi('Проиграть', 'Play'),
+  pause: bi('Пауза', 'Pause'),
+  back: bi('Шаг назад', 'Step back'),
+  fwd: bi('Шаг вперёд', 'Step forward'),
+  first: bi('В начало', 'To the start'),
+  knobs: bi('Параметры', 'Parameters'),
+  breakIt: bi('Сломать', 'Break it'),
+  changed: bi('Что изменилось', 'What changed'),
+  predict: bi('Что будет?', 'What will happen?'),
+  youSaid: bi('Вы предположили', 'You predicted'),
+  happened: bi('Вышло', 'What happened'),
+  right: bi('Совпало', 'Right'),
+  wrong: bi('Не совпало', 'Not quite'),
+  skip: bi('Пропустить прогноз', 'Skip prediction'),
+  cardWho: bi('Кто создаёт', 'Who creates it'),
+  cardSee: bi('Как посмотреть', 'How to look at it'),
+  close: bi('Закрыть карточку', 'Close the card'),
+  stoppedAt: bi('Остановилось', 'Stopped'),
+  legend: bi('Как читать схему', 'How to read the diagram'),
+  hint: bi('Нажмите на любой элемент схемы, и появится карточка с его объяснением.', 'Click any element of the diagram to open a card that explains it.'),
+  done: bi('Просмотр завершён. Можно продолжить сравнивать параметры.', 'Walkthrough complete. You can continue comparing parameters.'),
+  actions: bi('Действия', 'Actions'),
+};
+
+/** How long a caption stays on screen while playing: about 45 ms per character, 3–14 s. */
+export function readMs(text: string): number {
+  return Math.min(14000, Math.max(3000, 45 * text.length));
+}
+
+// ── SVG helpers ───────────────────────────────────────────────────────────
+
+export type Pt = [number, number];
+
+/** A clickable, focusable element that opens the card `id`. */
+export function el(id: string, scene: Scene<any>, cls: string, ...children: (SVGElement | null | false)[]): SVGGElement {
+  const card = scene.cards[id];
+  const g = s('g', { class: `dx-el ${cls}`, 'data-card': id, tabindex: 0, role: 'button', 'aria-label': card ? t(card.title) : id }) as SVGGElement;
+  for (const c of children) if (c) g.append(c);
+  return g;
+}
+
+export function rect(x: number, y: number, w: number, hgt: number, cls = '', r = 6): SVGElement {
+  return s('rect', { x, y, width: w, height: hgt, rx: r, class: cls });
+}
+
+/** Text with optional wrapping at `max` characters per line. */
+export function text(x: number, y: number, str: string, cls = '', max = 0, anchor: 'start' | 'middle' | 'end' = 'start', lh = 14): SVGElement {
+  const node = s('text', { x, y, class: cls, 'text-anchor': anchor });
+  const lines = max ? wrap(str, max) : str.split('\n');
+  lines.forEach((line, i) => node.append(s('tspan', { x, dy: i === 0 ? 0 : lh }, line)));
+  return node;
+}
+
+export function wrap(str: string, max: number): string[] {
+  const out: string[] = [];
+  for (const para of str.split('\n')) {
+    let line = '';
+    for (const word of para.split(' ')) {
+      if (line && (line + ' ' + word).length > max) {
+        out.push(line);
+        line = word;
+      } else line = line ? `${line} ${word}` : word;
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+export function line(a: Pt, b: Pt, cls = ''): SVGElement {
+  return s('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: cls });
+}
+
+export function path(d: string, cls = ''): SVGElement {
+  return s('path', { d, class: cls });
+}
+
+/** A thing that moves from `from` to `to` when the frame animates; otherwise it simply stands at `to`. */
+export function mover(from: Pt | undefined, to: Pt, v: View, ...children: SVGElement[]): SVGGElement {
+  const g = s('g', { class: 'dx-mv' }) as SVGGElement;
+  const f = from && v.animate ? from : to;
+  g.setAttribute('style', `--fx:${f[0]}px;--fy:${f[1]}px;--tx:${to[0]}px;--ty:${to[1]}px`);
+  g.setAttribute('transform', `translate(${to[0]} ${to[1]})`);
+  for (const c of children) g.append(c);
+  return g;
+}
+
+/** A labelled letter-envelope: the thing handed over between two places. */
+export function envelope(lines: string[], cls = '', w = 132): SVGGElement {
+  const hgt = 12 + lines.length * 13;
+  const g = s('g', { class: `dx-env ${cls}` }) as SVGGElement;
+  g.append(rect(-w / 2, -hgt / 2, w, hgt, 'dx-env-body', 3));
+  g.append(path(`M${-w / 2} ${-hgt / 2} L0 ${-hgt / 2 + 9} L${w / 2} ${-hgt / 2}`, 'dx-env-flap'));
+  lines.forEach((l, i) => g.append(text(0, -hgt / 2 + 20 + i * 13, l, 'dx-mono dx-small', 0, 'middle')));
+  return g;
+}
+
+/** `code` and **bold** inside card texts. */
+export function inline(str: string): (Node | string)[] {
+  const out: (Node | string)[] = [];
+  const re = /`([^`]+)`|\*\*([^*]+)\*\*/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(str))) {
+    if (m.index > last) out.push(str.slice(last, m.index));
+    out.push(m[1] !== undefined ? h('code', {}, m[1]) : h('strong', {}, m[2]));
+    last = m.index + m[0].length;
+  }
+  if (last < str.length) out.push(str.slice(last));
+  return out;
+}
+
+// ── Mount ─────────────────────────────────────────────────────────────────
+
+interface Pending {
+  ask: Ask;
+  apply(): void;
+}
+
+export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: ExplainerCtx): Mounted {
+  const p: Params = Object.fromEntries(scene.knobs.map((k) => [k.id, k.default]));
+  for (const [k, v] of Object.entries(ctx.params ?? {})) p[k] = v;
+  const broken = new Set<string>();
+  let frames = scene.run(p, broken);
+  let index = 0;
+  let animate = false;
+  let playing: ReturnType<typeof setTimeout> | null = null;
+  let card: string | null = null;
+  let deltaText: Bi | null = null;
+  let pending: Pending | null = null;
+  let verdict: { ask: Ask; choice: string; right: string } | null = null;
+  const asked = new Set<string>();
+  const seen = new Set<number>([0]);
+  const firstCount = frames.length;
+  let complete = false;
+  let narrow = false;
+
+  const wrapEl = h('section.dx', { 'aria-label': t(scene.title), tabindex: 0, 'data-dx-key': 'root' });
+  root.append(wrapEl);
+
+  const markSeen = () => {
+    seen.add(index);
+    ctx.record({ kind: 'explainer.step', explainer: scene.id, step: index, total: frames.length });
+    if (!complete && [...Array(firstCount).keys()].every((i) => seen.has(i))) {
+      complete = true;
+      ctx.record({ kind: 'explainer.done', explainer: scene.id });
+      ctx.onComplete();
+    }
+  };
+
+  const stopPlay = () => {
+    if (playing) clearTimeout(playing);
+    playing = null;
+  };
+
+  const go = (i: number, anim = false) => {
+    const next = Math.max(0, Math.min(frames.length - 1, i));
+    const f = frames[next];
+    if (next === index + 1) {
+      const ask = scene.asks?.find((a) => !asked.has(a.id) && a.trigger({ kind: 'frame', id: f.id }, p));
+      if (ask) {
+        stopPlay();
+        asked.add(ask.id);
+        pending = { ask, apply: () => go(next, true) };
+        render();
+        return;
+      }
+    }
+    animate = anim && next === index + 1 && !calm();
+    index = next;
+    markSeen();
+    render();
+  };
+
+  const schedule = () => {
+    stopPlay();
+    if (index >= frames.length - 1) return render();
+    playing = setTimeout(() => {
+      go(index + 1, true);
+      if (index < frames.length - 1 && !pending) schedule();
+      else {
+        playing = null;
+        render();
+      }
+    }, readMs(t(frames[index].caption)));
+    render();
+  };
+
+  const applyChange = (c: Change, patch?: Params) => {
+    const before = frames;
+    const p0 = { ...p };
+    if (patch) Object.assign(p, patch);
+    if (c.kind === 'param') p[c.id] = c.value;
+    if (c.kind === 'break') (c.on ? broken.add(c.id) : broken.delete(c.id));
+    frames = scene.run(p, broken);
+    deltaText = scene.delta?.(before, frames, c, p0, p) ?? null;
+    if (c.kind === 'action') {
+      // Jump to the first frame the action added.
+      let k = 0;
+      while (k < before.length && k < frames.length && before[k].id === frames[k].id) k++;
+      index = Math.min(k, frames.length - 1);
+      animate = false;
+    } else if (c.kind === 'break' && c.on) {
+      const stop = frames.findIndex((f) => f.stop);
+      index = stop >= 0 ? stop : Math.min(index, frames.length - 1);
+      animate = false;
+    } else {
+      const same = frames.findIndex((f) => f.id === before[index]?.id);
+      index = same >= 0 ? same : Math.min(index, frames.length - 1);
+      animate = false;
+    }
+    seen.add(index);
+  };
+
+  const api: SceneApi = {
+    change(c, patch) {
+      stopPlay();
+      card = null;
+      verdict = null;
+      const ask = scene.asks?.find((a) => !asked.has(a.id) && a.trigger(c, { ...p, ...(patch ?? {}) }));
+      if (ask) {
+        asked.add(ask.id);
+        pending = { ask, apply: () => { applyChange(c, patch); render(); } };
+        render();
+        return;
+      }
+      applyChange(c, patch);
+      render();
+    },
+    rerender: () => render(),
+  };
+
+  const answer = (choice: string) => {
+    if (!pending) return;
+    const { ask, apply } = pending;
+    pending = null;
+    apply();
+    const right = ask.resolve(frames, p);
+    verdict = { ask, choice, right };
+    ctx.record({ kind: 'explainer.predict', explainer: scene.id, about: ask.id, choice, correct: choice === right });
+    render();
+  };
+
+  const knobEl = (k: Knob): HTMLElement => {
+    const id = `${scene.id}-${k.id}`;
+    if (k.kind === 'toggle') {
+      return h('label.dx-knob.dx-toggle', {},
+        h('input', { type: 'checkbox', id, checked: !!p[k.id], onchange: (e: Event) => api.change({ kind: 'param', id: k.id, value: (e.target as HTMLInputElement).checked }) }),
+        h('span', {}, t(k.label)));
+    }
+    if (k.kind === 'choice') {
+      return h('fieldset.dx-knob.dx-choice', {},
+        h('legend', {}, t(k.label)),
+        h('div.segmented', { role: 'radiogroup' },
+          ...(k.options ?? []).map((o) => h('label', {},
+            h('input', { type: 'radio', name: id, value: o.id, checked: p[k.id] === o.id, onchange: () => api.change({ kind: 'param', id: k.id, value: o.id }) }),
+            h('span', {}, t(o.label))))));
+    }
+    const out = h('output.dx-knob-val', {}, `${p[k.id]}${k.unit ? ' ' + t(k.unit) : ''}`);
+    return h('label.dx-knob.dx-range', {},
+      h('span.dx-knob-label', {}, t(k.label), ' ', out),
+      h('input', { type: 'range', id, min: k.min ?? 0, max: k.max ?? 100, step: k.step ?? 1, value: String(p[k.id]),
+        oninput: (e: Event) => { out.textContent = `${(e.target as HTMLInputElement).value}${k.unit ? ' ' + t(k.unit) : ''}`; },
+        onchange: (e: Event) => api.change({ kind: 'param', id: k.id, value: Number((e.target as HTMLInputElement).value) }) }));
+  };
+
+  const openCard = (id: string) => {
+    card = card === id ? null : id;
+    ctx.record({ kind: 'x.explainer.card', explainer: scene.id, card: id });
+    render();
+    if (card) (wrapEl.querySelector('.dx-card') as HTMLElement | null)?.focus();
+  };
+
+  const render = () => {
+    const keep = (document.activeElement as HTMLElement | null)?.dataset?.dxKey;
+    clear(wrapEl);
+    wrapEl.classList.toggle('dx-narrow', narrow);
+    const f = frames[index];
+    wrapEl.append(h('header.dx-head', {}, h('h3', {}, t(scene.title)), h('p.dx-summary', {}, t(scene.summary))));
+
+    // Knobs, grouped by the part of the system they change.
+    const groups = new Map<string, HTMLElement[]>();
+    for (const k of scene.knobs.filter((x) => !x.hidden)) {
+      const g = t(k.group ?? L.knobs);
+      groups.set(g, [...(groups.get(g) ?? []), knobEl(k)]);
+    }
+    const panel = h('div.dx-knobs');
+    for (const [g, els] of groups) panel.append(h('div.dx-group', {}, h('p.dx-group-title', {}, g), ...els));
+    const acts = (scene.actions ?? []).filter((a) => !a.when || a.when(p));
+    if (acts.length) panel.append(h('div.dx-group', {}, h('p.dx-group-title', {}, t(L.actions)),
+      ...acts.map((a) => h('button.btn.small', { type: 'button', 'data-dx-key': `act-${a.id}`, onclick: () => api.change({ kind: 'action', id: a.id }, a.apply({ ...p })) }, t(a.label)))));
+    if (scene.breaks?.length) panel.append(h('div.dx-group.dx-breaks', {}, h('p.dx-group-title', {}, t(scene.breakTitle ?? L.breakIt)),
+      ...scene.breaks.map((b) => h('label.dx-knob.dx-toggle', {},
+        h('input', { type: 'checkbox', checked: broken.has(b.id), 'data-dx-key': `brk-${b.id}`, onchange: (e: Event) => api.change({ kind: 'break', id: b.id, on: (e.target as HTMLInputElement).checked }) }),
+        h('span', {}, t(b.label))))));
+    wrapEl.append(panel);
+
+    if (deltaText) wrapEl.append(h('p.dx-delta', { role: 'status' }, h('strong', {}, `${t(L.changed)}. `), t(deltaText)));
+
+    // Prediction.
+    if (pending) {
+      const a = pending.ask;
+      wrapEl.append(h('div.dx-ask', { role: 'group', 'aria-label': t(L.predict) },
+        h('p.dx-ask-title', {}, t(L.predict)),
+        h('p', {}, t(a.prompt)),
+        h('div.dx-ask-opts', {}, ...a.options.map((o) => h('button.btn.option', { type: 'button', 'data-dx-key': `ask-${o.id}`, onclick: () => answer(o.id) }, t(o.text)))),
+        h('button.btn.ghost.small', { type: 'button', onclick: () => { const ap = pending!.apply; pending = null; ap(); render(); } }, t(L.skip))));
+    } else if (verdict) {
+      const { ask, choice, right } = verdict;
+      const said = ask.options.find((o) => o.id === choice);
+      const was = ask.options.find((o) => o.id === right);
+      wrapEl.append(h(`div.dx-ask.dx-verdict.${choice === right ? 'ok' : 'err'}`, { role: 'status' },
+        h('p.dx-ask-title', {}, t(choice === right ? L.right : L.wrong)),
+        h('p', {}, h('strong', {}, `${t(L.youSaid)}: `), t(said?.text)),
+        h('p', {}, h('strong', {}, `${t(L.happened)}: `), t(was?.text)),
+        h('p', {}, t(ask.why))));
+    }
+
+    // Step bar: sticky above the drawing, with the caption of the frame.
+    const btn = (label: Bi, icon: string, on: () => void, dis: boolean, key: string) =>
+      h('button.btn.small', { type: 'button', 'aria-label': t(label), title: t(label), disabled: dis || !!pending, 'data-dx-key': key, onclick: on }, icon);
+    const bar = h('div.dx-bar', {},
+      h('div.dx-bar-btns', {},
+        btn(L.first, '⏮', () => { stopPlay(); go(0); }, index === 0, 'first'),
+        btn(L.back, '◀', () => { stopPlay(); go(index - 1); }, index === 0, 'back'),
+        h('button.btn.small.primary', { type: 'button', disabled: !!pending, 'data-dx-key': 'play', onclick: () => (playing ? (stopPlay(), render()) : (index >= frames.length - 1 ? (go(0), schedule()) : schedule())) }, t(playing ? L.pause : L.play)),
+        btn(L.fwd, '▶', () => { stopPlay(); go(index + 1, true); }, index >= frames.length - 1, 'fwd'),
+        h('span.dx-count', {}, `${t(L.step)} ${index + 1} ${t(L.of)} ${frames.length}`)),
+      h('p.dx-caption', { 'aria-live': 'polite' }, t(f.caption)));
+    wrapEl.append(bar);
+
+    // The drawing.
+    const size = scene.size(narrow);
+    const svg = s('svg', { viewBox: `0 0 ${size.w} ${size.h}`, class: `dx-svg${animate ? '' : ' dx-still'}`, role: 'img', 'aria-label': t(f.caption) }) as SVGSVGElement;
+    const g = s('g') as SVGGElement;
+    svg.append(g);
+    scene.draw(g, f, { narrow, animate, focus: f.focus, p });
+    for (const node of Array.from(g.querySelectorAll<SVGGElement>('[data-card]'))) {
+      const id = node.getAttribute('data-card')!;
+      if (id === f.focus) node.classList.add('dx-focus');
+      if (id === card) node.classList.add('dx-picked');
+      node.setAttribute('data-dx-key', `el-${id}`);
+      node.addEventListener('click', (e) => { e.stopPropagation(); openCard(id); });
+      node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCard(id); } });
+    }
+    wrapEl.append(h('div.dx-stage', {}, svg));
+    wrapEl.append(h('p.dx-hint', {}, t(L.hint)));
+
+    if (f.stop) wrapEl.append(h('div.dx-stop', { role: 'status' }, h('p.dx-ask-title', {}, t(L.stoppedAt)), h('pre.dx-tool', {}, f.stop.tool), h('p', {}, t(f.stop.note))));
+
+    const below = scene.below?.(f, p, api, frames, index);
+    if (below) wrapEl.append(below);
+
+    if (card && scene.cards[card]) {
+      const c = scene.cards[card];
+      const extra = scene.cardExtra?.(card, f, p, api);
+      wrapEl.append(h('div.dx-card', { tabindex: -1, role: 'region', 'aria-label': t(c.title) },
+        h('div.dx-card-head', {}, h('h4', {}, t(c.title)), h('button.btn.ghost.small', { type: 'button', 'aria-label': t(L.close), onclick: () => { card = null; render(); } }, '✕')),
+        h('p', {}, ...inline(t(c.what))),
+        h('p', {}, h('strong', {}, `${t(L.cardWho)}. `), ...inline(t(c.who))),
+        c.see ? h('p', {}, h('strong', {}, `${t(L.cardSee)}: `), h('code', {}, c.see)) : null,
+        extra));
+    }
+
+    if (scene.legend?.length) wrapEl.append(h('details.dx-legend', {}, h('summary', {}, t(L.legend)),
+      h('ul', {}, ...scene.legend.map((l) => h('li', {}, h(`span.dx-sw.${l.cls}`, { 'aria-hidden': 'true' }), t(l.text))))));
+    if (complete) wrapEl.append(h('p.task-completion.lab-ok', { role: 'status' }, t(L.done)));
+
+    if (keep) (wrapEl.querySelector(`[data-dx-key="${keep}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
+  };
+
+  // Presenter keys: arrows and space step, Home goes to step 1. Inputs keep their own keys.
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && card) { card = null; render(); return; }
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.altKey || e.ctrlKey || e.metaKey || pending) return;
+    const onEl = (e.target as Element | null)?.closest?.('[data-card], button');
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !onEl)) { e.preventDefault(); stopPlay(); go(index + 1, true); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); stopPlay(); go(index - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); stopPlay(); go(0); }
+    else if (e.key === 'End') { e.preventDefault(); stopPlay(); go(frames.length - 1); }
+  };
+  wrapEl.addEventListener('keydown', onKey);
+  const ro = typeof ResizeObserver !== 'undefined'
+    ? new ResizeObserver(() => {
+      const n = wrapEl.clientWidth > 0 && wrapEl.clientWidth < 620;
+      if (n !== narrow) { narrow = n; render(); }
+    })
+    : null;
+  ro?.observe(wrapEl);
+  narrow = wrapEl.clientWidth > 0 && wrapEl.clientWidth < 620;
+  const off = onLangChange(() => render());
+  ctx.record({ kind: 'explainer.step', explainer: scene.id, step: 0, total: frames.length });
+  render();
+  return {
+    dispose() {
+      stopPlay();
+      off();
+      ro?.disconnect();
+      wrapEl.remove();
+    },
+    describe: () => `${t(scene.title)}. ${t(frames[index].caption)}`,
+  };
+}
+
+export function register<S>(scene: Scene<S>, concepts?: string[]): ExplainerReg {
+  return { id: scene.id, title: scene.title, block: 'deep', summary: scene.summary, concepts, mount: (el, ctx) => mountScene(scene, el, ctx) };
+}
+
+/** Helpers for scenes: plain-text outputs and Russian numbers. */
+export const nf = (n: number, digits = 0) => n.toLocaleString('ru-RU', { maximumFractionDigits: digits }).replace(/ /g, ' ');
+export const nfe = (n: number, digits = 0) => n.toLocaleString('en-US', { maximumFractionDigits: digits });
+export function num(n: number, digits = 0): Bi {
+  return { ru: nf(n, digits), en: nfe(n, digits) };
+}
