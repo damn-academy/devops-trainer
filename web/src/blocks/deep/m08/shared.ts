@@ -48,6 +48,8 @@ export function step(id: string, setup: TerminalSetup, tasks: Task[], intro?: Bi
 
 /** The tasks need the real API, which the simulator does not model. */
 export const realOnly = (ru: string, en: string): RealSupport => ({ realOnly: bi(ru, en) });
+/** A task only the company's server can check: a program the learner builds runs neither in the simulator nor in the tab. */
+export const serverOnly = (ru: string, en: string): RealSupport => ({ realOnly: bi(ru, en), serverOnly: true });
 /**
  * The task stays in the simulator in the tab. On the company's server it
  * either runs (`server: true`) or stays in the simulator with its own reason.

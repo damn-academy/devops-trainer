@@ -3,8 +3,8 @@
 // informer turns each into the key default/blog; the queue holds a key at
 // most once, so a burst of changes made while the worker is busy gives one
 // reconcile. A change of the owned Deployment brings the owner's key. A
-// reconcile that fails puts the key back with a growing pause (1 s, 2 s, 4 s:
-// the rate limiter of client-go's workqueue). A reconcile that writes status
+// reconcile that fails puts the key back with a growing pause (the model
+// stretches it to 1 s, 2 s, 4 s; client-go's rate limiter starts at 5 ms). A reconcile that writes status
 // on every pass with a fresh value triggers itself without end.
 
 import { s } from '../../../../core/dom';
@@ -71,10 +71,10 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
     if (broken.has('fail') && st.calls <= 3) {
       const sec = 2 ** (st.calls - 1);
       push(`fail-${i}`, fmt(bi(
-        'Reconcile вернул ошибку, потому что провайдер DNS не отвечает. Ключ возвращается в очередь не сразу, а через {s} с, и с каждой новой ошибкой пауза удваивается, чтобы не бить по больному сервису.',
-        'Reconcile returned an error: the DNS provider does not answer. The key goes back to the queue not at once but after {s} s, and every new error doubles the pause so as not to hammer a sick service.'), { s: sec }),
+        'Reconcile вернул ошибку, потому что провайдер DNS не отвечает. Ключ возвращается в очередь не сразу, а через {s} с (в модели паузы растянуты), и с каждой новой ошибкой пауза удваивается, чтобы не бить по больному сервису.',
+        'Reconcile returned an error: the DNS provider does not answer. The key goes back to the queue not at once but after {s} s (the model stretches the pauses), and every new error doubles the pause so as not to hammer a sick service.'), { s: sec }),
       'retry', { fly: null, working: false, error: true, retry: { key: KEY, sec } },
-      st.calls === 3 ? { tool: `ERROR\tReconciler error\t{"controller": "website", "Website": {"name":"blog","namespace":"default"}, "error": "dns provider: connection refused"}`, note: bi('Так ошибку видно в журнале оператора на controller-runtime. Ключ не теряется: очередь будет повторять его с растущей паузой, пока reconcile не пройдёт.', 'This is how the error shows in the log of a controller-runtime operator. The key is not lost: the queue repeats it with a growing pause until reconcile passes.') } : undefined);
+      st.calls === 3 ? { tool: `ERROR\tReconciler error\t{"controller": "website", "Website": {"name":"blog","namespace":"default"}, "error": "dns provider: connection refused"}`, note: bi('Так ошибку видно в журнале оператора на controller-runtime. Ключ не теряется: очередь будет повторять его с растущей паузой, пока reconcile не пройдёт. В controller-runtime первая пауза — пять миллисекунд, а до секунды она дорастает примерно за восемь ошибок подряд.', 'This is how the error shows in the log of a controller-runtime operator. The key is not lost: the queue repeats it with a growing pause until reconcile passes. In controller-runtime the first pause is five milliseconds, and it grows to a second after about eight errors in a row.') } : undefined);
       if (st.calls === 3) return false;
       push(`back-${i}`, fmt(bi('Пауза {s} с прошла, и ключ default/blog снова в очереди.', 'The {s} s pause is over, and the key default/blog is back in the queue.'), { s: sec }), 'queue', { retry: null, queue: [KEY] });
       return reconcile(i + 1);

@@ -37,7 +37,7 @@ const VALIDATION: Notes = {
 const VERSIONS: Notes = {
   idea: { minutes: 4, note: bi('Расскажите про старую и новую редакцию бланка без экрана: в архиве лежат заявки на старом бланке, а принимают уже новый.', 'Tell the old-and-new-edition picture without the screen: the archive holds applications on the old form, while the new one is already being accepted.') },
   'look-versions-intro': { minutes: 1 },
-  'look-versions': { minutes: 6, note: bi('Проиграйте запись в v1alpha1 и чтение в v1 со стратегией None, затем включите веб-хук и сравните. В группе «Сломать» остановите веб-хук.', 'Play a write in v1alpha1 and a read in v1 with the None strategy, then switch on the webhook and compare. Under “Break it” stop the webhook.') },
+  'look-versions': { minutes: 6, note: bi('Проиграйте запись в v1alpha1 и чтение в v1 со стратегией None, затем включите вебхук и сравните. В группе «Сломать» остановите вебхук.', 'Play a write in v1alpha1 and a read in v1 with the None strategy, then switch on the webhook and compare. Under “Break it” stop the webhook.') },
   stored: { minutes: 3 },
   'versions-try': { minutes: 9, note: bi('Только настоящий кластер во вкладке.', 'Only the real cluster in the tab.'), answer: bi('`storedVersions` становится `["v1alpha1","v1"]`; чтение в v1alpha1 печатает предупреждение об устаревшей версии; в v1 `spec` равен `{"image":"trainer/web:1.0","replicas":1}`.', '`storedVersions` becomes `["v1alpha1","v1"]`; a read in v1alpha1 prints the deprecation warning; in v1 `spec` is `{"image":"trainer/web:1.0","replicas":1}`.') },
   migrate: { minutes: 3 },

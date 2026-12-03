@@ -97,12 +97,12 @@ export const text: Record<string, ItemText> = {
   reconcile: {
     label: 'Reconcile(ctx, default/blog)',
     sub: b('прочитать желаемое → сравнить с тем, что есть → исправить разницу → записать отчёт', 'read the desired state → compare with what exists → fix the difference → write the report'),
-    what: b('Функция автора оператора. Получает только ключ, читает объект заново и приводит мир к spec. Должна давать один результат, сколько бы раз её ни вызвали, и ничего не писать, если менять нечего.', 'The function of the operator’s author. It gets only the key, reads the object again and brings the world to spec. It must give the same result however many times it is called, and write nothing when there is nothing to change.'),
+    what: b('Функция автора оператора. Получает только ключ, читает объект заново и приводит кластер к spec. Должна давать один результат, сколько бы раз её ни вызвали, и ничего не писать, если менять нечего.', 'The function of the operator’s author. It gets only the key, reads the object again and brings the cluster to spec. It must give the same result however many times it is called, and write nothing when there is nothing to change.'),
     who: b('Автор оператора.', 'The operator’s author.'),
     see: ['kubectl -n web-system logs deploy/website-operator | grep reconcile'],
   },
   zone: {
-    label: b('Зона DNS (вне кластера)', 'DNS zone (outside the cluster)'),
+    label: b('Зона DNS: ConfigMap dns/zone вместо провайдера', 'DNS zone: the ConfigMap dns/zone standing in for the provider'),
     sub: 'blog.example.com',
     what: b('Внешний ресурс, о котором кластер ничего не знает. Убрать его при удалении Website может только оператор, и чтобы он успел, на Website стоит finalizer.', 'An external resource the cluster knows nothing about. Only the operator can remove it when the Website is deleted, and the finalizer on the Website gives it the chance.'),
     who: b('Оператор, через API провайдера DNS.', 'The operator, through the DNS provider’s API.'),

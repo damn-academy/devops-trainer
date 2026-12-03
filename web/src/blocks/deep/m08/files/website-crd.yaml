@@ -36,6 +36,8 @@ spec:
               x-kubernetes-validations:
                 - rule: "!self.tls || has(self.domain)"
                   message: "HTTPS needs a domain: set spec.domain or turn spec.tls off"
+                - rule: "!has(oldSelf.domain) || has(self.domain)"
+                  message: "the domain cannot be removed: create a new Website"
               properties:
                 image:
                   type: string

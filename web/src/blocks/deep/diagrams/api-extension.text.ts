@@ -30,7 +30,7 @@ export const text: Record<string, ItemText> = {
   apiservices: {
     label: 'APIService',
     sub: 'v1.apps Local · v1.web.example.com Local\nv1beta1.metrics.k8s.io → kube-system/metrics-server',
-    what: b('Объект APIService говорит агрегатору, где живёт одна версия одной группы. Для встроенных групп и для групп из CRD сервер создаёт их сам с пометкой Local. Для сервера расширений APIService создаёт тот, кто его устанавливает, и указывает сервис.', 'An APIService object tells the aggregator where one version of one group lives. For the built-in groups and for groups from CRDs the server creates them itself, marked Local. For an extension server whoever installs it creates the APIService and names the service.'),
+    what: b('Объект APIService говорит агрегатору, кто обслуживает одну версию одной группы. Для встроенных групп и для групп из CRD сервер создаёт их сам с пометкой Local. Для сервера расширений APIService создаёт тот, кто его устанавливает, и указывает сервис.', 'An APIService object tells the aggregator where one version of one group lives. For the built-in groups and for groups from CRDs the server creates them itself, marked Local. For an extension server whoever installs it creates the APIService and names the service.'),
     who: b('kube-apiserver для своих групп и групп из CRD; установщик сервера расширений для остальных.', 'kube-apiserver for its own groups and the groups of CRDs; the installer of an extension server for the rest.'),
     see: ['kubectl get apiservices', 'kubectl get apiservice v1beta1.metrics.k8s.io -o jsonpath={.spec.service}'],
   },
@@ -57,7 +57,7 @@ export const text: Record<string, ItemText> = {
   chain: {
     label: b('Общая цепочка записи', 'The common write chain'),
     sub: b('права, значения по умолчанию, схема, правила, admission', 'permissions, defaults, schema, rules, admission'),
-    what: b('Запрос к своему виду проходит ту же цепочку, что и к встроенному: личность и права RBAC, значения по умолчанию, проверку схемы и правил CEL, admission-веб-хуки кластера. Поэтому на свой вид работают и RBAC, и `--dry-run=server`, и `kubectl wait`.', 'A request for your own kind passes the same chain as one for a built-in kind: identity and RBAC permissions, defaults, schema and CEL rule checks, the cluster’s admission webhooks. That is why RBAC, `--dry-run=server` and `kubectl wait` work for your kind too.'),
+    what: b('Запрос к своему виду проходит ту же цепочку, что и к встроенному: личность и права RBAC, значения по умолчанию, проверку схемы и правил CEL, вебхуки допуска кластера. Поэтому на свой вид работают и RBAC, и `--dry-run=server`, и `kubectl wait`.', 'A request for your own kind passes the same chain as one for a built-in kind: identity and RBAC permissions, defaults, schema and CEL rule checks, the cluster’s admission webhooks. That is why RBAC, `--dry-run=server` and `kubectl wait` work for your kind too.'),
     who: b('Часть kube-apiserver.', 'Part of kube-apiserver.'),
     see: ['kubectl apply -f blog.yaml --dry-run=server', 'kubectl auth can-i create websites'],
   },
@@ -83,9 +83,9 @@ export const text: Record<string, ItemText> = {
     see: ['kubectl top pods -A'],
   },
   webhook: {
-    label: b('Веб-хук преобразования', 'Conversion webhook'),
+    label: b('Вебхук преобразования', 'Conversion webhook'),
     sub: b('v1alpha1 ⇄ v1', 'v1alpha1 ⇄ v1'),
-    what: b('Если в CRD две версии с разными полями, сервер расширений вызывает эту программу, чтобы переписать объект из версии хранения в запрошенную и обратно. Без веб-хука (стратегия None) сервер меняет только apiVersion, и поля, которых нет в схеме другой версии, отсекаются.', 'If a CRD has two versions with different fields, the extensions server calls this program to rewrite the object from the storage version to the requested one and back. Without a webhook (strategy None) the server changes only apiVersion, and fields missing from the other version’s schema are pruned.'),
+    what: b('Если в CRD две версии с разными полями, сервер расширений вызывает эту программу, чтобы переписать объект из версии хранения в запрошенную и обратно. Без вебхука (стратегия None) сервер меняет только apiVersion, и поля, которых нет в схеме другой версии, отсекаются.', 'If a CRD has two versions with different fields, the extensions server calls this program to rewrite the object from the storage version to the requested one and back. Without a webhook (strategy None) the server changes only apiVersion, and fields missing from the other version’s schema are pruned.'),
     who: b('Пишет и разворачивает автор оператора; адрес указан в поле `spec.conversion.webhook` CRD.', 'The operator’s author writes and deploys it; its address is in the CRD field `spec.conversion.webhook`.'),
     see: ['kubectl get crd websites.web.example.com -o jsonpath={.spec.conversion}'],
   },

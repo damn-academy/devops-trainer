@@ -1,5 +1,5 @@
 // Module 8, lesson 1 «Новый бланк в окне приёма: CRD и свои объекты».
-// Core idea: a CRD registers a new form with the reception window of
+// Core idea: a CRD registers a new form with the front desk of
 // module 3; from then on the API server accepts, stores and serves objects
 // of the new kind like any other, checks them against the schema and drops
 // what the schema does not know, but does nothing with them by itself.
@@ -7,7 +7,7 @@
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
 import { mcq, options } from '../shared';
-import { find, ON_REAL } from './common';
+import { find } from './common';
 import { BLOG, CRD_V1, TYPO } from './files';
 import { M, src } from './sources';
 import { cluster, figure, quiz, step, summary, text } from './shared';
@@ -38,7 +38,7 @@ export const CRD_QUIZ: QuizItem[] = [
 export const crdIntro: Lesson = {
   id: 'deep.crd-intro',
   block: 'deep',
-  title: bi('Новый бланк в окне приёма: CRD и свои объекты', 'A new form at the reception window: CRDs and custom objects'),
+  title: bi('Новый бланк в окне приёма: CRD и свои объекты', 'A new form at the front desk: CRDs and custom resources'),
   summary: bi(
     'CustomResourceDefinition учит API-сервер новому виду объектов: называет группу, вид, версии и схему полей. После этого объекты нового вида принимаются, хранятся в etcd и отдаются так же, как Pod или ConfigMap, а поля, которых нет в схеме, сервер отсекает. Сам он с объектами ничего не делает: этим займётся оператор.',
     'A CustomResourceDefinition teaches the API server a new kind of object: it names the group, the kind, the versions and the schema of the fields. From then on objects of the new kind are accepted, stored in etcd and served just like a Pod or a ConfigMap, and the server prunes the fields the schema does not have. By itself it does nothing with the objects: an operator will do that.',
@@ -53,7 +53,7 @@ export const crdIntro: Lesson = {
     text(
       'idea',
       'В третьем модуле мы сравнивали API-сервер с окном приёма в ведомстве: окно принимает бланки известных ему образцов, проверяет их и подшивает в картотеку. Представьте, что ведомству понадобился новый образец, например заявка на сайт. Никто не перестраивает здание и не нанимает нового сотрудника: образец бланка утверждают, присылают в окно, и с этого дня окно принимает такие заявки, проверяет, правильно ли они заполнены, и подшивает их в ту же картотеку. Исполнять заявки окно не будет, для этого нужен отдельный исполнитель.\n\nВ Kubernetes утверждённый образец — это [[deep.crd|CustomResourceDefinition]], или CRD. Это обычный объект API, в котором записаны группа, имя вида, версии и схема полей. Объект нового вида называют [[deep.custom-resource|пользовательским ресурсом]], и для API-сервера он ничем не хуже Pod: его можно создать, прочитать, изменить, удалить и подписаться на его изменения. Исполнитель, который читает такие бланки и что-то делает в кластере, — оператор, и о нём вторая половина модуля.',
-      'In module 3 we compared the API server to a reception window in a government office: the window accepts forms of the templates it knows, checks them and files them in the cabinet. Imagine the office needs a new template, say an application for a website. Nobody rebuilds the building or hires a new clerk: the form template is approved and sent to the window, and from that day the window accepts such applications, checks that they are filled in correctly and files them in the same cabinet. The window will not carry the applications out; that takes a separate executor.\n\nIn Kubernetes the approved template is a [[deep.crd|CustomResourceDefinition]], or CRD. It is an ordinary API object that records the group, the name of the kind, the versions and the schema of the fields. An object of the new kind is called a [[deep.custom-resource|custom resource]], and to the API server it is as good as a Pod: you can create, read, change and delete it and watch its changes. The executor that reads such forms and does something in the cluster is an operator, and the second half of the module is about it.',
+      'In module 3 we compared the API server to a front desk in a government office: the window accepts forms of the templates it knows, checks them and files them in the cabinet. Imagine the office needs a new template, say an application for a website. Nobody rebuilds the building or hires a new clerk: the form template is approved and sent to the window, and from that day the window accepts such applications, checks that they are filled in correctly and files them in the same cabinet. The window will not carry the applications out; that takes a separate program.\n\nIn Kubernetes the approved template is a [[deep.crd|CustomResourceDefinition]], or CRD. It is an ordinary API object that records the group, the name of the kind, the versions and the schema of the fields. An object of the new kind is called a [[deep.custom-resource|custom resource]], and to the API server it is as good as a Pod: you can create, read, change and delete it and watch its changes. The program that reads such forms and acts on them in the cluster is an operator, and the second half of the module is about it.',
       'hook',
     ),
     figure(
@@ -75,7 +75,7 @@ export const crdIntro: Lesson = {
     ),
     text(
       'crd-file',
-      'Откройте файл `crd.yaml`. Поле `group` задаёт группу API, `names` — как вид называется в единственном и множественном числе и как его сокращать в kubectl, `scope: Namespaced` говорит, что объекты живут в пространствах имён. В списке `versions` одна версия `v1`: она обслуживается (`served: true`) и в ней объекты хранятся (`storage: true`). Под `schema` описано, какие поля бывают в `spec`. Имя самого CRD всегда складывается из множественного числа и группы: `websites.web.example.com`.',
+      'Откройте файл `crd.yaml`. Поле `group` задаёт группу API, `names` — как вид называется в единственном и множественном числе и как его сокращать в kubectl, `scope: Namespaced` говорит, что объекты принадлежат пространствам имён. В списке `versions` одна версия `v1`: она обслуживается (`served: true`) и в ней объекты хранятся (`storage: true`). Под `schema` описано, какие поля бывают в `spec`. Имя самого CRD всегда складывается из множественного числа и группы: `websites.web.example.com`.',
       'Open the file `crd.yaml`. The `group` field sets the API group, `names` says what the kind is called in the singular and the plural and how kubectl may shorten it, and `scope: Namespaced` says the objects belong to namespaces. The `versions` list has one version, `v1`: it is served (`served: true`) and objects are stored in it (`storage: true`). Under `schema` it says which fields `spec` may have. The name of the CRD itself is always the plural plus the group: `websites.web.example.com`.',
     ),
     step('crd-try', cluster({ files: { 'crd.yaml': CRD_V1, 'blog.yaml': BLOG } }), [
@@ -112,7 +112,7 @@ export const crdIntro: Lesson = {
     text(
       'nothing-runs',
       'Посмотрите на кластер после этого: Website `blog` записан, но ни Deployment, ни пода с образом `trainer/web:1.0` не появилось. Так и должно быть. API-сервер не знает, что поле `image` означает образ контейнера, а `replicas` — число копий: для него это строка и целое число из схемы. Встроенным видам повезло, у них есть контроллеры в kube-controller-manager. У нового вида такой программы пока нет.',
-      'Look at the cluster now: Website `blog` is stored, but neither a Deployment nor a pod with the `trainer/web:1.0` image has appeared. That is how it should be. The API server does not know that the `image` field means a container image and `replicas` the number of copies: to it they are a string and an integer from the schema. The built-in kinds are lucky to have controllers in kube-controller-manager. The new kind has no such program yet.',
+      'Look at the cluster now: Website `blog` is stored, but neither a Deployment nor a pod with the `trainer/web:1.0` image has appeared. That is how it should be. The API server does not know that the `image` field means a container image and `replicas` the number of copies: to it they are a string and an integer from the schema. The built-in kinds have their controllers in kube-controller-manager. The new kind has no such program yet.',
     ),
     text(
       'pruning',
@@ -126,7 +126,6 @@ export const crdIntro: Lesson = {
         check: { stdout: /unknown field "spec\.replcias"/, when: 'k8s.objects[kind=Website][metadata.name=typo]#=0' },
         chips: 'kubectl apply -f typo.yaml',
         concepts: ['deep.pruning'],
-        real: ON_REAL.strict,
       },
       {
         id: 'pruned',
@@ -134,7 +133,6 @@ export const crdIntro: Lesson = {
         check: { when: (f) => { const o = find(f, 'Website', 'typo'); return !!o && !!o.spec && !('replcias' in o.spec) && o.spec.image === 'trainer/web:1.0'; } },
         chips: "kubectl apply -f typo.yaml --validate=false && kubectl get ws typo -o jsonpath='{.spec}'",
         concepts: ['deep.pruning'],
-        real: ON_REAL.strict,
       },
       {
         id: 'explain',
@@ -142,7 +140,6 @@ export const crdIntro: Lesson = {
         check: { stdout: /replicas\s+<integer>/ },
         chips: 'kubectl explain website.spec',
         concepts: ['deep.crd'],
-        real: ON_REAL.explain,
       },
     ]),
     text(

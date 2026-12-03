@@ -15,6 +15,8 @@ import { M08_LESSONS, M08_MODULE, M08_PRACTICE, M08_QUIZ, M08_THEORY } from '../
 import { M08_CONCEPTS } from '../src/blocks/deep/m08/concepts';
 import { PRESENTER } from '../src/blocks/deep/m08/presenter';
 import { lintExam, pickTasks } from '../src/engine/quiz/exam';
+import { createSimMachine } from '../src/engine/terminal/shell';
+import { evaluateCheck } from '../src/core/check';
 
 const THEORY = ['crd-intro', 'crd-validation', 'crd-versions', 'operator-loop', 'finalizers', 'operator-vs-helm'];
 const PRACTICE = ['m08.lab-crd-design', 'm08.lab-stuck-namespace', 'm08.lab-operator', 'm08.lab-go-operator'];
@@ -123,5 +125,25 @@ describe('deep, module 8: the presenter layer', () => {
       expect(lesson.minutes, l.id).toBe(total);
     }
     expect(M08_MODULE.presenter?.ru).toBeTruthy();
+  });
+});
+
+describe('deep, module 8: the exam does not count recreated sites', () => {
+  it('passes the columns card when the CRD changes and fails it when the sites were recreated', async () => {
+    const card = M08_EXAM.tasks.find((t) => t.id === 'columns-replicas')!;
+    if (card.kind !== 'task') throw new Error('columns-replicas is a terminal task');
+    const column = `kubectl patch crd websites.web.example.com --type=json -p '[{"op":"add","path":"/spec/versions/0/additionalPrinterColumns","value":[{"name":"Replicas","type":"integer","jsonPath":".spec.replicas"}]}]'`;
+    for (const recreate of [false, true]) {
+      const m = await createSimMachine(card.setup);
+      const start = await m.facts();
+      if (recreate) {
+        await m.exec('kubectl get websites -o yaml > sites.yaml');
+        await m.exec('kubectl delete websites --all');
+        await m.exec('kubectl apply -f sites.yaml');
+        expect((await m.exec('kubectl get websites -o name')).out).toContain('website.web.example.com/shop');
+      }
+      await m.exec(column);
+      expect(evaluateCheck(card.task.check, await m.facts(), start).pass, `recreated: ${recreate}`).toBe(!recreate);
+    }
   });
 });

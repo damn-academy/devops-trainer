@@ -62,29 +62,29 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
   const needHook = strategy === 'Webhook' && writeAs !== storage;
   if (needHook && broken.has('down')) {
     push('down', bi(
-      'Версии разные, и сервер вызывает веб-хук преобразования, но сервис веб-хука не отвечает. Сервер не может записать объект в версии хранения и отказывает в записи.',
+      'Версии разные, и сервер вызывает вебхук преобразования, но сервис вебхука не отвечает. Сервер не может записать объект в версии хранения и отказывает в записи.',
       'The versions differ, so the server calls the conversion webhook, but the webhook’s service does not answer. The server cannot write the object in the storage version and refuses the write.'),
-    'hook', { hook: 'down' }, { tool: `Error from server: conversion webhook for web.example.com/${writeAs}, Kind=Website failed: Post "https://website-conversion.web-system.svc:443/convert?timeout=30s": dial tcp 10.96.14.7:443: connect: connection refused`, note: bi('Пока веб-хук лежит, с объектами этого вида не работает ни запись, ни чтение в другой версии. Поэтому веб-хук преобразования разворачивают в нескольких копиях, как и сам API.', 'While the webhook is down, objects of this kind can be neither written nor read in another version. That is why a conversion webhook is deployed in several copies, like the API itself.') });
+    'hook', { hook: 'down' }, { tool: `$ kubectl apply -f old.yaml\nError from server: error when creating "old.yaml": conversion webhook for web.example.com/${writeAs}, Kind=Website failed: Post "https://website-conversion.web-system.svc:443/convert?timeout=30s": dial tcp 10.96.14.7:443: connect: connection refused`, note: bi('Пока вебхук лежит, с объектами этого вида не работает ни запись, ни чтение в другой версии. Поэтому вебхук преобразования разворачивают в нескольких копиях, как и сам API.', 'While the webhook is down, objects of this kind can be neither written nor read in another version. That is why a conversion webhook is deployed in several copies, like the API itself.') });
     return frames;
   }
   const inStore = convert(st.form!.fields, writeAs, storage, strategy);
   push('to-storage', writeAs === storage
     ? bi('Бланк уже в версии хранения, преобразовывать нечего. Сервер проверяет его по схеме этой версии.', 'The form is already in the storage version, so there is nothing to convert. The server checks it against that version’s schema.')
     : strategy === 'Webhook'
-      ? fmt(bi('Версии разные. Сервер отправляет объект веб-хуку преобразования, и тот переименовывает поле: {a} становится {b}.', 'The versions differ. The server sends the object to the conversion webhook, which renames the field: {a} becomes {b}.'), { a: writeAs === 'v1alpha1' ? 'host' : 'domain', b: writeAs === 'v1alpha1' ? 'domain' : 'host' })
+      ? fmt(bi('Версии разные. Сервер отправляет объект вебхуку преобразования, и тот переименовывает поле: {a} становится {b}.', 'The versions differ. The server sends the object to the conversion webhook, which renames the field: {a} becomes {b}.'), { a: writeAs === 'v1alpha1' ? 'host' : 'domain', b: writeAs === 'v1alpha1' ? 'domain' : 'host' })
       : fmt(bi('Версии разные, а стратегия преобразования None: сервер только меняет apiVersion на {s}. Поля {l} в схеме {s} нет, и сервер его отсекает.', 'The versions differ, and the conversion strategy is None: the server only changes apiVersion to {s}. The field {l} is not in the {s} schema, and the server prunes it.'), { s: storage, l: inStore.lost.join(', ') || '—' }),
   needHook ? 'hook' : 'server', { form: { ver: storage, fields: inStore.fields }, lost: inStore.lost, hook: needHook ? 'busy' : 'idle' });
   push('etcd', fmt(bi(
-    'В etcd лежит объект в версии {s}. В status CRD сервер записал storedVersions: [{v}], список версий, в которых объекты этого вида хоть раз попадали в хранилище.',
-    'etcd holds the object in version {s}. In the CRD’s status the server recorded storedVersions: [{v}], the list of versions in which objects of this kind ever reached the storage.'), { s: storage, v: st.storedVersions.join(', ') }),
+    'В etcd лежит объект в версии {s}. В status CRD сервер записал storedVersions: [{v}], все версии, которые хоть раз были версией хранения: в них объекты могут лежать в etcd.',
+    'etcd holds the object in version {s}. In the CRD’s status the server recorded storedVersions: [{v}], every version that has ever been the storage version: objects may lie in etcd in them.'), { s: storage, v: st.storedVersions.join(', ') }),
   'etcd', { at: 'etcd', stored: { ver: storage, fields: inStore.fields }, form: null, hook: 'idle' });
   const back = convert(inStore.fields, storage, readAs, strategy);
   const hookOnRead = strategy === 'Webhook' && storage !== readAs;
   if (hookOnRead && broken.has('down')) {
     push('down-read', bi(
-      'Новый клиент читает объект в другой версии, сервер вызывает веб-хук преобразования, но его сервис не отвечает. Чтение завершается ошибкой, хотя сам объект в etcd цел.',
+      'Новый клиент читает объект в другой версии, сервер вызывает вебхук преобразования, но его сервис не отвечает. Чтение завершается ошибкой, хотя сам объект в etcd цел.',
       'A new client reads the object in another version, the server calls the conversion webhook, but its service does not answer. The read fails, although the object itself is intact in etcd.'),
-    'hook', { hook: 'down' }, { tool: `Error from server: conversion webhook for web.example.com/${storage}, Kind=Website failed: Post "https://website-conversion.web-system.svc:443/convert?timeout=30s": dial tcp 10.96.14.7:443: connect: connection refused`, note: bi('Пока веб-хук лежит, объекты этого вида нельзя прочитать в другой версии. Поэтому веб-хук преобразования разворачивают в нескольких копиях.', 'While the webhook is down, objects of this kind cannot be read in another version. That is why a conversion webhook is deployed in several copies.') });
+    'hook', { hook: 'down' }, { tool: `$ kubectl get website blog\nError from server: conversion webhook for web.example.com/${storage}, Kind=Website failed: Post "https://website-conversion.web-system.svc:443/convert?timeout=30s": dial tcp 10.96.14.7:443: connect: connection refused`, note: bi('Пока вебхук лежит, объекты этого вида нельзя прочитать в другой версии. Поэтому вебхук преобразования разворачивают в нескольких копиях.', 'While the webhook is down, objects of this kind cannot be read in another version. That is why a conversion webhook is deployed in several copies.') });
     return frames;
   }
   push('read', fmt(bi(
@@ -92,13 +92,13 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
     'A new client reads the same object in version {r}. The server takes it from etcd and {how}'), {
     r: readAs,
     how: storage === readAs ? t(bi('отдаёт как есть, потому что версия совпадает.', 'returns it as it is: the version matches.'))
-      : hookOnRead ? t(bi('просит веб-хук переписать его в эту версию.', 'asks the webhook to rewrite it into this version.'))
+      : hookOnRead ? t(bi('просит вебхук переписать его в эту версию.', 'asks the webhook to rewrite it into this version.'))
         : t(bi('меняет только apiVersion; поля, которых нет в схеме этой версии, отсекаются.', 'changes only apiVersion; fields that are not in this version’s schema are pruned.')),
   }), hookOnRead ? 'hook' : 'server', { at: 'reader', form: { ver: readAs, fields: back.fields }, lost: back.lost, hook: hookOnRead ? 'busy' : 'idle' });
   const kept = 'domain' in back.fields || 'host' in back.fields;
   push('result', kept
     ? bi('Домен сайта дошёл до читателя: с какой версией ни работай, данные одни и те же. Так и должно быть, когда версии отличаются только формой.', 'The site’s domain reached the reader: whichever version you use, the data is the same. That is how it should be when versions differ only in form.')
-    : bi('Домен сайта потерян: одно поле переименовали, а без веб-хука сервер не знает, что host и domain одно и то же. Стратегия None годится, только когда схемы версий совпадают.', 'The site’s domain is lost: a field was renamed, and without a webhook the server does not know that host and domain are the same thing. The None strategy fits only when the versions’ schemas match.'),
+    : bi('Домен сайта потерян: одно поле переименовали, а без вебхука сервер не знает, что host и domain одно и то же. Стратегия None годится, только когда схемы версий совпадают.', 'The site’s domain is lost: a field was renamed, and without a webhook the server does not know that host and domain are the same thing. The None strategy fits only when the versions’ schemas match.'),
   'reader', { hook: 'idle' });
   return frames;
 }
@@ -111,7 +111,7 @@ export const versionsScene: Scene<S> = {
   id: 'deep.version-roundtrip',
   title: bi('Одна запись, две версии', 'One record, two versions'),
   summary: bi(
-    'Объект Website живёт в двух версиях вида: в v1alpha1 домен сайта называется host, в v1 — domain. Конверт с бланком идёт от старого клиента к API-серверу, ложится в etcd в версии хранения и уходит к новому клиенту в другой версии. Смотрите, какие поля доезжают до конца.',
+    'Объект Website существует в двух версиях вида: в v1alpha1 домен сайта называется host, в v1 — domain. Конверт с бланком идёт от старого клиента к API-серверу, ложится в etcd в версии хранения и уходит к новому клиенту в другой версии. Смотрите, какие поля доезжают до конца.',
     'The Website object lives in two versions of its kind: in v1alpha1 the site’s domain is called host, in v1 it is domain. The envelope with the form goes from an old client to the API server, lies in etcd in the storage version and goes to a new client in another version. Watch which fields make it to the end.'),
   legend: [
     { cls: 'sw-env', text: bi('бланк объекта в пути', 'the object’s form on its way') },
@@ -122,19 +122,19 @@ export const versionsScene: Scene<S> = {
     { id: 'storage', label: bi('Версия хранения в CRD', 'The storage version in the CRD'), kind: 'choice', default: 'v1', options: [{ id: 'v1', label: bi('v1', 'v1') }, { id: 'v1alpha1', label: bi('v1alpha1', 'v1alpha1') }], group: bi('Описание CRD', 'The CRD') },
     { id: 'strategy', label: bi('Преобразование версий', 'Version conversion'), kind: 'choice', default: 'None', options: [{ id: 'None', label: bi('None: только apiVersion', 'None: apiVersion only') }, { id: 'Webhook', label: bi('Webhook: своя программа', 'Webhook: your program') }], group: bi('Описание CRD', 'The CRD') },
   ],
-  breaks: [{ id: 'down', label: bi('Сервис веб-хука преобразования не отвечает (при Webhook и разных версиях)', 'The conversion webhook’s service does not answer (with Webhook and different versions)') }],
+  breaks: [{ id: 'down', label: bi('Сервис вебхука преобразования не отвечает (при Webhook и разных версиях)', 'The conversion webhook’s service does not answer (with Webhook and different versions)') }],
   asks: [{
     id: 'none-host',
     prompt: bi('Клиент пишет v1alpha1 с полем host, хранится v1, преобразование None. Что увидит клиент, который прочитает объект в той же v1alpha1?', 'A client writes v1alpha1 with the field host, v1 is stored, conversion is None. What will a client see who reads the object in the same v1alpha1?'),
     options: [{ id: 'kept', text: bi('host на месте: читаем в той же версии', 'host is there: we read in the same version') }, { id: 'lost', text: bi('host пропал: его отсекли при записи в v1', 'host is gone: it was pruned on the write into v1') }],
     trigger: (c, p) => c.kind === 'param' && c.id === 'strategy' && c.value === 'None' && p.writeAs === 'v1alpha1' && p.storage === 'v1',
     resolve: (_f, p) => ('host' in convert(convert(written(p.writeAs as Ver), p.writeAs as Ver, p.storage as Ver, 'None').fields, p.storage as Ver, 'v1alpha1', 'None').fields ? 'kept' : 'lost'),
-    why: bi('Объект хранится в v1, а поля host в схеме v1 нет. Его отсекли ещё при записи, и при обратном чтении в v1alpha1 взять его неоткуда. Так ведёт себя kube-apiserver 1.37 на CRD без веб-хука.', 'The object is stored in v1, and the v1 schema has no host field. It was pruned on the write, and reading back in v1alpha1 has nowhere to get it from. That is what kube-apiserver 1.37 does for a CRD without a webhook.'),
+    why: bi('Объект хранится в v1, а поля host в схеме v1 нет. Его отсекли ещё при записи, и при обратном чтении в v1alpha1 взять его неоткуда. Так ведёт себя kube-apiserver 1.37 на CRD без вебхука.', 'The object is stored in v1, and the v1 schema has no host field. It was pruned on the write, and reading back in v1alpha1 has nowhere to get it from. That is what kube-apiserver 1.37 does for a CRD without a webhook.'),
   }],
   cards: {
     client: { title: bi('Старый клиент', 'Old client'), what: bi('Программа или манифест, написанные под прошлую версию вида. Они продолжают работать, пока версия обслуживается (served: true).', 'A program or manifest written for an earlier version of the kind. They keep working while the version is served (served: true).'), who: bi('Вы или чужой скрипт.', 'You or someone’s script.'), see: 'kubectl apply -f old.yaml' },
-    server: { title: 'kube-apiserver', what: bi('Принимает объект в любой обслуживаемой версии, а записывает только в версии хранения. Без веб-хука он лишь меняет apiVersion и отсекает поля, которых нет в схеме.', 'Accepts an object in any served version but writes only in the storage version. Without a webhook it just changes apiVersion and prunes the fields missing from the schema.'), who: bi('Сервер расширений внутри kube-apiserver.', 'The extensions server inside kube-apiserver.'), see: 'kubectl get crd websites.web.example.com -o jsonpath={.spec.conversion}' },
-    hook: { title: bi('Веб-хук преобразования', 'Conversion webhook'), what: bi('Программа автора оператора, которая получает ConversionReview со списком объектов и возвращает их в нужной версии. Она знает, что host и domain одно и то же.', 'The operator author’s program that receives a ConversionReview with a list of objects and returns them in the requested version. It knows that host and domain are the same thing.'), who: bi('Автор оператора; адрес — в spec.conversion.webhook CRD.', 'The operator’s author; its address is in the CRD’s spec.conversion.webhook.'), see: 'kubectl -n web-system get svc website-conversion' },
+    server: { title: 'kube-apiserver', what: bi('Принимает объект в любой обслуживаемой версии, а записывает только в версии хранения. Без вебхука он лишь меняет apiVersion и отсекает поля, которых нет в схеме.', 'Accepts an object in any served version but writes only in the storage version. Without a webhook it just changes apiVersion and prunes the fields missing from the schema.'), who: bi('Сервер расширений внутри kube-apiserver.', 'The extensions server inside kube-apiserver.'), see: 'kubectl get crd websites.web.example.com -o jsonpath={.spec.conversion}' },
+    hook: { title: bi('Вебхук преобразования', 'Conversion webhook'), what: bi('Программа автора оператора, которая получает ConversionReview со списком объектов и возвращает их в нужной версии. Она знает, что host и domain одно и то же.', 'The operator author’s program that receives a ConversionReview with a list of objects and returns them in the requested version. It knows that host and domain are the same thing.'), who: bi('Автор оператора; адрес — в spec.conversion.webhook CRD.', 'The operator’s author; its address is in the CRD’s spec.conversion.webhook.'), see: 'kubectl -n web-system get svc website-conversion' },
     etcd: { title: 'etcd', what: bi('Хранит объект в одной версии, той, что была версией хранения в момент записи. Старые объекты остаются в старой версии, пока их не перезапишут.', 'Holds the object in one version, the one that was the storage version at the moment of the write. Old objects stay in the old version until they are rewritten.'), who: bi('kube-apiserver пишет, etcd хранит.', 'kube-apiserver writes, etcd keeps.'), see: 'kubectl get crd websites.web.example.com -o jsonpath={.status.storedVersions}' },
     reader: { title: bi('Новый клиент', 'New client'), what: bi('Программа, которая уже знает новую версию. Какую версию прочитать, она выбирает в адресе запроса.', 'A program that already knows the new version. It chooses the version to read in the request path.'), who: bi('Вы или оператор.', 'You or the operator.'), see: 'kubectl get websites.v1.web.example.com old -o yaml' },
     lost: { title: bi('Отсечённые поля', 'Pruned fields'), what: bi('Поля, которых нет в схеме версии. Сервер выбрасывает их молча; с kubectl apply без --validate=false вы получили бы ошибку unknown field.', 'Fields that are not in the version’s schema. The server drops them silently; kubectl apply without --validate=false would give you an unknown field error.'), who: bi('kube-apiserver.', 'kube-apiserver.'), see: 'kubectl apply -f old.yaml --validate=false' },
@@ -152,7 +152,7 @@ export const versionsScene: Scene<S> = {
     g.append(box('client', P.client, t(bi('Старый клиент', 'Old client')), `apiVersion: ${v.p.writeAs}`, 'box', n ? 150 : 170));
     g.append(box('server', P.server, 'kube-apiserver', `storage: ${v.p.storage}`, 'box-kernel'));
     g.append(box('reader', P.reader, t(bi('Новый клиент', 'New client')), `apiVersion: ${v.p.writeAs === 'v1' ? 'v1alpha1' : 'v1'}`, 'box', 150));
-    if (st.webhook) g.append(box('hook', P.hook, t(bi('Веб-хук', 'Webhook')), 'ConversionReview', st.hook === 'down' ? 'box-err' : st.hook === 'busy' ? 'box-ok' : 'box-proc', 160));
+    if (st.webhook) g.append(box('hook', P.hook, t(bi('Вебхук', 'Webhook')), 'ConversionReview', st.hook === 'down' ? 'box-err' : st.hook === 'busy' ? 'box-ok' : 'box-proc', 160));
     const e = el('etcd', versionsScene, '', rect(P.etcd[0] - 90, P.etcd[1] - 28, 180, st.stored ? 100 : 56, 'box'), text(P.etcd[0], P.etcd[1] - 8, 'etcd', 'dx-big', 0, 'middle'));
     if (st.stored) {
       e.append(text(P.etcd[0] - 80, P.etcd[1] + 12, `apiVersion: ${st.stored.ver}`, 'dx-mono dx-small'));

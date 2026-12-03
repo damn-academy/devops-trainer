@@ -1,7 +1,7 @@
 // The sweep steps of module 8 of the course Kubernetes Deep Dive (deep.*):
-// one step per task, in terminal order, as in catalog.mjs. Steps of realOnly
-// tasks run on the real cluster only; on the simulator the catalog test runs
-// their simDo lines and moves on. The real outputs of these solutions on
+// one step per task, in terminal order, as in catalog.mjs. Every task runs on
+// the simulator and on a real cluster alike, except the optional Go lab, which
+// only the company's server can check. The real outputs of these solutions on
 // kube-apiserver 1.37.2 are in ~/projects/damn-academy/deep/module-08/real/.
 
 const file = (path, text) => `cat > ${path} <<'EOF'\n${text.endsWith('\n') ? text : `${text}\n`}EOF`;
@@ -76,7 +76,7 @@ const STATUS_TRY = [
   { task: 'columns', wrong: ['kubectl get ws shop -o name'], do: ['kubectl get ws shop -o name'], look: 'kubectl get websites' },
   { task: 'ignored', wrong: ['kubectl get ws shop'], do: ['kubectl get ws shop'], look: `kubectl patch ws shop --type=merge -p '{"status":{"conditions":[{"type":"Ready","status":"True"}]}}'` },
   { task: 'report', wrong: ['kubectl get ws shop'],
-    do: [`kubectl patch ws shop --subresource=status --type=merge -p '{"status":{"conditions":[{"type":"Ready","status":"True","reason":"Manual","message":"set by hand","lastTransitionTime":"2026-12-03T10:00:00Z"}]}}'`],
+    do: [`kubectl patch ws shop --subresource=status --type=merge -p '{"status":{"conditions":[{"type":"Ready","status":"True"}]}}'`],
     look: 'kubectl wait ws/shop --for=condition=Ready --timeout=10s' },
 ];
 
@@ -143,12 +143,21 @@ export const DEEP_M08_CATALOG = {
   'deep.m08.lab-crd-design/design': LAB_DESIGN,
   'deep.m08.lab-stuck-namespace/stuck': LAB_STUCK,
   'deep.m08.lab-go-operator/go': LAB_GO,
-  'deep.exam.m08/stuck': [{ task: 'x-stuck', wrong: ['kubectl get namespace shop -o yaml'], do: [LIFT('shop')] }],
-  'deep.exam.m08/cel': [{ task: 'x-cel', wrong: ['kubectl apply -f hourly.yaml'], do: [file('backup-crd.yaml', BACKUP_CRD), 'kubectl apply -f backup-crd.yaml', 'kubectl delete backup hourly --ignore-not-found'], look: 'kubectl apply -f hourly.yaml' }],
-  'deep.exam.m08/columns': [{ task: 'x-columns-replicas', wrong: ['kubectl get websites'], do: [ADD_COLUMN('Replicas', '.spec.replicas')] }],
+  'deep.exam.m08/stuck-db': [{ task: 'x-stuck-db', wrong: ['kubectl get namespace db -o yaml'], do: [`kubectl -n db patch backup nightly --type=merge -p '{"metadata":{"finalizers":null}}'`] }],
+  'deep.exam.m08/stuck-promo': [{ task: 'x-stuck-promo', wrong: [LIFT('promo').replace('blog', 'landing')], do: [LIFT('promo').replace('blog', 'sale')] }],
+  'deep.exam.m08/cel-premium': [{ task: 'x-cel-premium', wrong: ['kubectl apply -f vip.yaml'],
+    do: [`kubectl patch crd websites.web.example.com --type=json -p '[{"op":"add","path":"/spec/versions/0/schema/openAPIV3Schema/properties/spec/x-kubernetes-validations/-","value":{"rule":"self.tier != \\"premium\\" || self.replicas >= 2","message":"premium sites need at least two replicas"}}]'`, 'kubectl delete website vip --ignore-not-found'],
+    look: 'kubectl apply -f vip.yaml' }],
+  'deep.exam.m08/cel-registry': [{ task: 'x-cel-registry', wrong: ['kubectl apply -f outside.yaml'],
+    do: [`kubectl patch crd websites.web.example.com --type=json -p '[{"op":"add","path":"/spec/versions/0/schema/openAPIV3Schema/properties/spec/properties/image/x-kubernetes-validations","value":[{"rule":"self.startsWith(\\"registry.example.com/\\")","message":"images must come from registry.example.com"}]}]'`, 'kubectl delete website outside --ignore-not-found'],
+    look: 'kubectl apply -f outside.yaml' }],
+  'deep.exam.m08/columns-replicas': [{ task: 'x-columns-replicas', wrong: ['kubectl get websites'], do: [ADD_COLUMN('Replicas', '.spec.replicas')] }],
   'deep.exam.m08/columns-domain': [{ task: 'x-columns-domain', wrong: ['kubectl get websites'], do: [ADD_COLUMN('Domain', '.spec.domain')] }],
-  'deep.exam.m08/storage': [{ task: 'x-storage', wrong: ['kubectl get crd websites.web.example.com -o yaml'],
+  'deep.exam.m08/storage-v1': [{ task: 'x-storage-v1', wrong: ['kubectl get crd websites.web.example.com -o yaml'],
     do: [`kubectl patch crd websites.web.example.com --type=json -p '[{"op":"replace","path":"/spec/versions/0/storage","value":false},{"op":"replace","path":"/spec/versions/1/storage","value":true}]'`] }],
-  'deep.exam.m08/helm': [{ task: 'x-helm', needs: ['helm'], wrong: [HELM_REPO, 'helm install web training/podinfo'], do: ['helm upgrade web training/podinfo --set replicaCount=3'] }],
-  'deep.exam.m08/categories': [{ task: 'x-categories', wrong: ['kubectl get all'], do: [`kubectl patch crd websites.web.example.com --type=json -p '[{"op":"add","path":"/spec/names/categories","value":["all"]}]'`] }],
+  'deep.exam.m08/storage-unserve': [{ task: 'x-storage-unserve', wrong: ['kubectl get crd websites.web.example.com -o yaml'],
+    do: [`kubectl patch crd websites.web.example.com --type=json -p '[{"op":"replace","path":"/spec/versions/0/served","value":false}]'`] }],
+  'deep.exam.m08/categories-all': [{ task: 'x-categories-all', wrong: ['kubectl get all'], do: [`kubectl patch crd websites.web.example.com --type=json -p '[{"op":"add","path":"/spec/names/categories","value":["all"]}]'`] }],
+  'deep.exam.m08/categories-short': [{ task: 'x-categories-short', wrong: [`kubectl patch crd websites.web.example.com --type=json -p '[{"op":"replace","path":"/spec/names/shortNames","value":["site"]}]'`],
+    do: [`kubectl patch crd websites.web.example.com --type=json -p '[{"op":"replace","path":"/spec/names/shortNames","value":["ws","site"]}]'`] }],
 };

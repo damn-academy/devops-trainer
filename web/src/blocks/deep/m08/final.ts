@@ -24,7 +24,7 @@ export const FINAL_QUIZ: QuizItem[] = [
   {
     id: 'deep.q.m08-lift-finalizer',
     kind: 'fill-command',
-    prompt: bi('Оператора больше нет, а внешнюю запись уже убрали руками. Снимите все finalizer с Website `blog`, чтобы он удалился.', 'The operator is gone, and the external record has already been removed by hand. Lift all finalizers from Website `blog` so that it is deleted.'),
+    prompt: bi('Оператора больше нет, а внешнюю запись уже убрали руками. Снимите все finalizer с Website `blog`, чтобы он удалился.', 'The operator is gone, and the external record has already been removed by hand. Remove all finalizers from Website `blog` so that it is deleted.'),
     template: "kubectl patch website blog --type=merge -p '___'",
     answers: ['{"metadata":{"finalizers":null}}', '{"metadata":{"finalizers":[]}}'],
     misconceptions: [
@@ -36,7 +36,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     'deep.q.m08-wait-generation',
     bi('Конвейер меняет образ в Website `blog` и сразу выполняет `kubectl wait website/blog --for=condition=Ready`. Команда возвращается мгновенно, а сайт ещё на старом образе. Что поправить?', 'A pipeline changes the image in Website `blog` and immediately runs `kubectl wait website/blog --for=condition=Ready`. The command returns at once, while the site is still on the old image. What should be fixed?'),
     options(
-      [bi('Ждать условия, у которого observedGeneration равен generation объекта, а оператору писать observedGeneration в каждое условие.', 'Wait for a condition whose observedGeneration equals the object’s generation, and have the operator write observedGeneration into every condition.'), bi('Ready=True осталось от прошлого поколения spec. Только observedGeneration говорит, о какой версии желаемого отчёт.', 'Ready=True is left over from the previous spec generation. Only observedGeneration tells which version of the desired state the report is about.')],
+      [bi('Оператору писать observedGeneration в условие: тогда `kubectl wait` не засчитает Ready, оставшееся от прошлого поколения.', 'Have the operator write observedGeneration into the condition: then `kubectl wait` does not count a Ready left over from the previous generation.'), bi('Ready=True осталось от прошлого поколения spec. `kubectl wait` сам сравнивает observedGeneration условия с generation объекта, но только если оператор это поле пишет.', 'Ready=True is left over from the previous spec generation. `kubectl wait` itself compares the condition’s observedGeneration with the object’s generation, but only if the operator writes that field.')],
       [bi('Добавить `sleep 30` перед `kubectl wait`, чтобы оператор успел обработать правку.', 'Add `sleep 30` before `kubectl wait` so that the operator has time to process the edit.'), bi('Пауза угадывает время и ломается, как только оператор задержится дольше.', 'A pause guesses the time and breaks as soon as the operator takes longer.')],
       [bi('Перезапускать оператор после каждой правки.', 'Restart the operator after every edit.'), bi('Оператор и так получит событие о правке; дело в том, что конвейер читает старый отчёт.', 'The operator gets the edit event anyway; the problem is that the pipeline reads an old report.')],
     ),
@@ -46,8 +46,8 @@ export const FINAL_QUIZ: QuizItem[] = [
     'deep.q.m08-rename-field',
     bi('В новой версии `v1` поле `host` переименовали в `domain`, хранение переключили на `v1`, а `spec.conversion.strategy` оставили `None`. Что увидит клиент, который читает старые объекты в `v1`?', 'In the new version `v1` the field `host` was renamed to `domain`, storage was switched to `v1`, and `spec.conversion.strategy` was left `None`. What does a client see when it reads old objects in `v1`?'),
     options(
-      [bi('Ни `host`, ни `domain`: сервер поменял только apiVersion, а `host` отсёк по схеме `v1`.', 'Neither `host` nor `domain`: the server changed only apiVersion and pruned `host` by the `v1` schema.'), bi('Без веб-хука преобразования сервер не знает, что поля означают одно и то же. Переименование полей требует веб-хука.', 'Without a conversion webhook the server does not know the fields mean the same. Renaming fields requires a webhook.')],
-      [bi('`domain` со значением из `host`.', '`domain` with the value from `host`.'), bi('Так было бы с веб-хуком преобразования; стратегия None значения не переносит.', 'That would happen with a conversion webhook; the None strategy carries no values over.')],
+      [bi('Ни `host`, ни `domain`: сервер поменял только apiVersion, а `host` отсёк по схеме `v1`.', 'Neither `host` nor `domain`: the server changed only apiVersion and pruned `host` by the `v1` schema.'), bi('Без вебхука преобразования сервер не знает, что поля означают одно и то же. Переименование полей требует вебхука.', 'Without a conversion webhook the server does not know the fields mean the same. Renaming fields requires a webhook.')],
+      [bi('`domain` со значением из `host`.', '`domain` with the value from `host`.'), bi('Так было бы с вебхуком преобразования; стратегия None значения не переносит.', 'That would happen with a conversion webhook; the None strategy carries no values over.')],
       [bi('Ошибку: объект, записанный в `v1alpha1`, сервер не может прочитать в другой версии.', 'An error: an object written in `v1alpha1` cannot be read by the server in any other version at all.'), bi('Обслуживаемую версию читать можно всегда; сервер просто меняет apiVersion.', 'A served version can always be read; the server just changes apiVersion.')],
     ),
     ['deep.crd-version', 'deep.conversion-webhook'],
@@ -69,8 +69,8 @@ export const final: Lesson = {
   block: 'deep',
   title: bi('Проверка по модулю 8', 'Module 8 check'),
   summary: bi(
-    'Короткая проверка по всему модулю: кто пишет какие поля своего вида, как снять finalizer, почему ждать нужно observedGeneration, что теряется без веб-хука преобразования и чего Helm не делает с CRD. В конце ссылка на экзамен модуля.',
-    'A short check over the whole module: who writes which fields of your kind, how to lift a finalizer, why to wait for observedGeneration, what is lost without a conversion webhook and what Helm does not do with CRDs. At the end, a link to the module exam.',
+    'Короткая проверка по всему модулю: кто пишет какие поля своего вида, как снять finalizer, почему ждать нужно observedGeneration, что теряется без вебхука преобразования и чего Helm не делает с CRD. В конце ссылка на экзамен модуля.',
+    'A short check over the whole module: who writes which fields of your kind, how to remove a finalizer, why an operator writes observedGeneration, what is lost without a conversion webhook and what Helm does not do with CRDs. At the end, a link to the module exam.',
   ),
   introduces: [],
   uses: ['deep.status-subresource', 'deep.observed-generation', 'deep.finalizer', 'deep.crd-version', 'deep.helm'],

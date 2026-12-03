@@ -106,3 +106,108 @@ export const SHOP = site('shop', { image: 'trainer/web:1.0', tls: true, domain: 
 export const OLD = site('old', { image: 'trainer/web:1.0', replicas: 1, host: 'old.example.com' }, 'web.example.com/v1alpha1');
 /** A Website that an operator once marked with its finalizer. */
 export const HELD = (name: string, ns = '') => site(name, { image: 'trainer/web:1.0', domain: `${name}.example.com` }, 'web.example.com/v1', `${ns ? `\n  namespace: ${ns}` : ''}\n  finalizers:\n    - web.example.com/dns-record`);
+
+/** The Backup kind: the reference CRD of the design lab (checked on kube-apiserver 1.37.2, module-08/real/lab-backup-and-exam.txt). */
+
+export const BACKUP_CRD = `apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: backups.ops.example.com
+spec:
+  group: ops.example.com
+  names:
+    kind: Backup
+    plural: backups
+    singular: backup
+  scope: Namespaced
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required: [schedule, target]
+              x-kubernetes-validations:
+                - rule: "self.schedule.split(' ').size() == 5"
+                  message: "schedule must be a cron expression with five fields"
+              properties:
+                schedule:
+                  type: string
+                target:
+                  type: string
+                  x-kubernetes-validations:
+                    - rule: "self == oldSelf"
+                      message: "target cannot be changed"
+                keep:
+                  type: integer
+                  minimum: 1
+                  maximum: 30
+                  default: 7
+`;
+
+const backup = (name: string, schedule: string, extra = '') => `apiVersion: ops.example.com/v1
+kind: Backup
+metadata:
+  name: ${name}
+spec:
+  schedule: "${schedule}"
+  target: shop-db${extra}
+`;
+export const NIGHTLY = backup('nightly', '0 3 * * *');
+export const BAD_CRON = backup('hourly', 'every hour');
+export const BAD_KEEP = backup('forever', '0 4 * * *', '\n  keep: 365');
+
+// ── The exam's clusters ──
+
+export const ns = (name: string) => `apiVersion: v1
+kind: Namespace
+metadata:
+  name: ${name}
+`;
+/** The CRD of the column and category cards: lesson 1's kind with a domain field. */
+export const CRD_DOMAIN = CRD_V1.replace('                replicas:\n                  type: integer\n', '                replicas:\n                  type: integer\n                domain:\n                  type: string\n');
+export const SITES = [site('blog', { image: 'trainer/web:1.0', replicas: 2, domain: 'blog.example.com' }), site('shop', { image: 'trainer/web:1.0', replicas: 3, domain: 'shop.example.com' })];
+/** A Backup the backup operator once marked with its finalizer, in the namespace db. */
+export const HELD_BACKUP = `apiVersion: ops.example.com/v1
+kind: Backup
+metadata:
+  name: nightly
+  namespace: db
+  finalizers:
+    - ops.example.com/snapshot
+spec:
+  schedule: "0 3 * * *"
+  target: orders-db
+`;
+export const VIP = site('vip', { image: 'trainer/web:1.0', tier: 'premium', replicas: 1, domain: 'vip.example.com' });
+export const OUTSIDE = site('outside', { image: 'docker.io/library/nginx:1.27' });
+
+/** Every file of the module by the name a lesson or a reference transcript (tests/fixtures/kube-wasm-m08) gives it. */
+export const FILES: Record<string, string> = {
+  'crd.yaml': CRD_V1,
+  'website-crd.yaml': WEBSITE_CRD,
+  'crd-alpha.yaml': CRD_ALPHA_STORED,
+  'crd-v1.yaml': CRD_VERSIONS,
+  'crd-domain.yaml': CRD_DOMAIN,
+  'blog.yaml': BLOG,
+  'typo.yaml': TYPO,
+  'big.yaml': BIG,
+  'gold.yaml': GOLD,
+  'empty.yaml': EMPTY,
+  'https.yaml': HTTPS,
+  'shop.yaml': SHOP,
+  'old.yaml': OLD,
+  'sites.yaml': SITES.join('---\n'),
+  'vip.yaml': VIP,
+  'outside.yaml': OUTSIDE,
+  'backup-crd.yaml': BACKUP_CRD,
+  'nightly.yaml': NIGHTLY,
+  'bad-cron.yaml': BAD_CRON,
+  'bad-keep.yaml': BAD_KEEP,
+  'db.yaml': `${ns('db')}---\n${HELD_BACKUP}`,
+  'promo.yaml': `${ns('promo')}---\n${HELD('landing', 'promo')}---\n${HELD('sale', 'promo')}`,
+};

@@ -5,67 +5,12 @@
 
 import { bi } from '../../../core/i18n';
 import { find, lab } from './common';
-import { CRD_V1, HELD } from './files';
-import { cluster, howto, realOnly, step, text } from './shared';
+import { BACKUP_CRD, BAD_CRON, BAD_KEEP, CRD_DOMAIN, HELD, NIGHTLY } from './files';
 
-// ── The Backup kind: the reference CRD of the design lab (checked on kube-apiserver 1.37.2, module-08/real/lab-backup-and-exam.txt) ──
+export { BACKUP_CRD, BAD_CRON, BAD_KEEP, NIGHTLY };
+import type { Lesson } from '../../../core/types';
+import { cluster, howto, serverOnly, step, text } from './shared';
 
-export const BACKUP_CRD = `apiVersion: apiextensions.k8s.io/v1
-kind: CustomResourceDefinition
-metadata:
-  name: backups.ops.example.com
-spec:
-  group: ops.example.com
-  names:
-    kind: Backup
-    plural: backups
-    singular: backup
-  scope: Namespaced
-  versions:
-    - name: v1
-      served: true
-      storage: true
-      schema:
-        openAPIV3Schema:
-          type: object
-          properties:
-            spec:
-              type: object
-              required: [schedule, target]
-              x-kubernetes-validations:
-                - rule: "self.schedule.split(' ').size() == 5"
-                  message: "schedule must be a cron expression with five fields"
-              properties:
-                schedule:
-                  type: string
-                target:
-                  type: string
-                  x-kubernetes-validations:
-                    - rule: "self == oldSelf"
-                      message: "target cannot be changed"
-                keep:
-                  type: integer
-                  minimum: 1
-                  maximum: 30
-                  default: 7
-`;
-
-const backup = (name: string, schedule: string, extra = '') => `apiVersion: ops.example.com/v1
-kind: Backup
-metadata:
-  name: ${name}
-spec:
-  schedule: "${schedule}"
-  target: shop-db${extra}
-`;
-export const NIGHTLY = backup('nightly', '0 3 * * *');
-export const BAD_CRON = backup('hourly', 'every hour');
-export const BAD_KEEP = backup('forever', '0 4 * * *', '\n  keep: 365');
-
-const DESIGN = realOnly(
-  'Правила CEL, значения по умолчанию и строгую проверку выполняет только настоящий API-сервер, поэтому эту лабораторную проверяет настоящий кластер во вкладке или кластер вашей компании.',
-  'CEL rules, defaults and the strict check are carried out only by the real API server, so this lab is checked by the real cluster in the tab or your company’s cluster.',
-);
 
 export const labCrdDesign = lab(
   'deep.m08.lab-crd-design',
@@ -99,7 +44,6 @@ export const labCrdDesign = lab(
           H2: bi('Имя CRD — множественное число и группа: `backups.ops.example.com`. Поля `schedule` и `target` строковые и обязательные.', 'The CRD name is the plural plus the group: `backups.ops.example.com`. The `schedule` and `target` fields are strings and required.'),
         },
         concepts: ['deep.crd'],
-        real: DESIGN,
       },
       {
         id: 'nightly',
@@ -108,7 +52,6 @@ export const labCrdDesign = lab(
         chips: "kubectl apply -f nightly.yaml && kubectl get backup nightly -o jsonpath='{.spec}'",
         hints: { H1: bi('Значение по умолчанию задаёт `default: 7` у поля `keep` в схеме.', 'The default is set with `default: 7` on the `keep` field in the schema.') },
         concepts: ['deep.crd-schema'],
-        real: DESIGN,
       },
       {
         id: 'cron',
@@ -120,7 +63,6 @@ export const labCrdDesign = lab(
           H2: bi('`self.schedule.split(\' \').size() == 5`', '`self.schedule.split(\' \').size() == 5`'),
         },
         concepts: ['deep.cel-rule'],
-        real: DESIGN,
       },
       {
         id: 'keep',
@@ -128,21 +70,19 @@ export const labCrdDesign = lab(
         check: { stdout: /spec\.keep in body should be less than or equal to 30/, when: 'k8s.objects[kind=Backup][metadata.name=forever]#=0' },
         chips: 'kubectl apply -f bad-keep.yaml',
         concepts: ['deep.crd-schema'],
-        real: DESIGN,
       },
       {
         id: 'target',
         prompt: bi('Попытка поменять у `nightly` цель на `blog-db` отвергнута с сообщением `target cannot be changed`.', 'An attempt to change the target of `nightly` to `blog-db` is rejected with the message `target cannot be changed`.'),
         check: { stdout: /target cannot be changed/, when: "k8s.objects[kind=Backup][metadata.name=nightly].spec.target='shop-db'" },
         chips: `kubectl patch backup nightly --type=merge -p '{"spec":{"target":"blog-db"}}'`,
-        hints: { H1: bi('Это правило перехода: оно висит на поле `target` и сравнивает `self` со `oldSelf`.', 'This is a transition rule: it hangs on the `target` field and compares `self` with `oldSelf`.') },
+        hints: { H1: bi('Это правило перехода: оно прикреплено к полю `target` и сравнивает `self` со `oldSelf`.', 'This is a transition rule: it is attached to the `target` field and compares `self` with `oldSelf`.') },
         concepts: ['deep.cel-rule'],
-        real: DESIGN,
       },
     ]),
     text(
       'after',
-      'Теперь оператор резервных копий может доверять каждой заявке, которую получил: расписание из пяти полей, срок хранения в пределах, цель не меняется. Обратите внимание, что ни одна из проверок не потребовала веб-хука допуска: всё уместилось в схему и два правила CEL, которые выполняет сам API-сервер. Если правило сложнее, например расписание должно быть не чаще раза в час, его тоже можно написать на CEL, но сообщение об ошибке должно объяснять человеку, что исправить.',
+      'Теперь оператор резервных копий может доверять каждой заявке, которую получил: расписание из пяти полей, срок хранения в пределах, цель не меняется. Обратите внимание, что ни одна из проверок не потребовала вебхука допуска: всё уместилось в схему и два правила CEL, которые выполняет сам API-сервер. Если правило сложнее, например расписание должно быть не чаще раза в час, его тоже можно написать на CEL, но сообщение об ошибке должно объяснять человеку, что исправить.',
       'Now the backup operator can trust every request it gets: a five-field schedule, a retention within limits, a target that does not change. Note that none of the checks needed an admission webhook: everything fit into the schema and two CEL rules that the API server runs itself. If a rule is more complex, say the schedule must be no more often than hourly, it can also be written in CEL, but the error message must tell a person what to fix.',
       'review',
     ),
@@ -182,7 +122,7 @@ export const labStuckNamespace = lab(
       'The shop has been closed, and its namespace `shop` must be deleted. The site operator that once ran in the cluster was removed last week together with its namespace, and colleagues have already removed the shop’s DNS record at the registrar by hand. Delete the namespace `shop`, find out why it does not disappear, and finish the deletion.',
       'hook',
     ),
-    step('stuck', cluster({ manifests: [CRD_V1, NS_SHOP, HELD('blog', 'shop'), SHOP_CONFIG] }), [
+    step('stuck', cluster({ manifests: [CRD_DOMAIN, NS_SHOP, HELD('blog', 'shop'), SHOP_CONFIG] }), [
       {
         id: 'delete',
         prompt: bi('Пространство имён `shop` удаляется: оно в состоянии Terminating.', 'The namespace `shop` is being deleted: it is in the Terminating state.'),
@@ -194,18 +134,16 @@ export const labStuckNamespace = lab(
         id: 'cause',
         prompt: bi('Найдите в условиях пространства имён `shop` finalizer, который держит его содержимое.', 'Find in the conditions of the namespace `shop` the finalizer that holds its contents.'),
         check: { stdout: /finalizers remaining: web\.example\.com\/dns-record in 1 resource instances/ },
-        chips: 'kubectl get namespace shop -o yaml',
         hints: { H1: bi('Контроллер пространств имён пишет причину в `status.conditions` самого пространства имён.', 'The namespace controller writes the reason into the namespace’s own `status.conditions`.') },
         concepts: ['deep.finalizer'],
       },
       {
         id: 'gone',
-        prompt: bi('Оператора больше нет, а запись DNS уже убрана, поэтому finalizer можно снять руками. Пространство имён `shop` удалено целиком.', 'The operator is gone and the DNS record has already been removed, so the finalizer can be lifted by hand. The namespace `shop` is deleted entirely.'),
+        prompt: bi('Оператора больше нет, а запись DNS уже убрана, поэтому finalizer можно снять руками. Пространство имён `shop` удалено целиком.', 'The operator is gone and the DNS record has already been removed, so the finalizer can be removed by hand. The namespace `shop` is deleted entirely.'),
         check: { when: 'k8s.objects[kind=Namespace][metadata.name=shop]#=0' },
-        chips: `kubectl -n shop get websites && kubectl -n shop patch website blog --type=merge -p '{"metadata":{"finalizers":null}}' && kubectl get namespace shop`,
         hints: {
           H1: bi('Условие `NamespaceContentRemaining` называет вид объекта, который остался: `websites.web.example.com`. Выведите объекты этого вида в пространстве имён `shop`.', 'The `NamespaceContentRemaining` condition names the kind of the remaining object: `websites.web.example.com`. List the objects of this kind in the namespace `shop`.'),
-          H2: bi('Снимите finalizer правкой `kubectl patch` типа merge с `"finalizers":null`, и контроллер доделает удаление сам.', 'Lift the finalizer with a merge `kubectl patch` with `"finalizers":null`, and the controller finishes the deletion by itself.'),
+          H2: bi('Снимите finalizer правкой `kubectl patch` типа merge с `"finalizers":null`, и контроллер доделает удаление сам.', 'Remove the finalizer with a merge `kubectl patch` with `"finalizers":null`, and the controller finishes the deletion by itself.'),
         },
         concepts: ['deep.finalizer'],
       },
@@ -213,7 +151,7 @@ export const labStuckNamespace = lab(
     text(
       'after',
       'Пространство имён ждало одного объекта: Website `blog` с finalizer `web.example.com/dns-record`. Его некому было снять, потому что оператор удалили раньше сайтов. Правильный порядок обратный: сначала удаляют объекты своего вида и ждут, пока оператор уберёт за ними внешние ресурсы, потом сам оператор, и только потом его CRD. Снимать finalizer руками можно, только когда вы уверены, что уборку, ради которой он стоял, уже сделали, как в этой истории с записью DNS.',
-      'The namespace was waiting for one object: Website `blog` with the finalizer `web.example.com/dns-record`. Nobody could lift it, because the operator had been removed before the sites. The right order is the reverse: first delete the objects of your kind and wait for the operator to remove their external resources, then the operator itself, and only then its CRD. Lifting a finalizer by hand is safe only when you are sure the cleanup it stood for has been done, as with the DNS record in this story.',
+      'The namespace was waiting for one object: Website `blog` with the finalizer `web.example.com/dns-record`. Nobody could remove it, because the operator had been removed before the sites. The right order is the reverse: first delete the objects of your kind and wait for the operator to remove their external resources, then the operator itself, and only then its CRD. Removing a finalizer by hand is safe only when you are sure the cleanup it stood for has been done, as with the DNS record in this story.',
       'review',
     ),
   ],
@@ -241,8 +179,8 @@ export const labOperator = lab(
     { id: 'lab', kind: 'widget', step: 'practice', widget: 'deep.operator-lab', props: { exercise: 'full' } },
     text(
       'after',
-      'Каждая проверка сценария ловит свою типичную ошибку. Без ссылки на владельца Deployment переживает удалённый сайт. Без finalizer запись DNS остаётся после сайта. Если писать status на каждом проходе, после перезапуска оператор делает записи, хотя менять нечего, и будит сам себя. Если создавать Deployment, не проверив, что он уже есть, при повторном вызове reconcile появится ошибка или дубль. Пройденный сценарий значит, что reconcile сравнивает с уровнем и даёт один результат при повторах.',
-      'Each check of the scenario catches its own typical mistake. Without an owner reference the Deployment outlives a deleted site. Without a finalizer the DNS record stays after the site. If status is written on every pass, after a restart the operator makes writes although there is nothing to change, and wakes itself. If the Deployment is created without checking whether it already exists, a repeated reconcile gets an error or a duplicate. A passed scenario means reconcile compares with the level and gives the same result on repeats.',
+      'Каждая проверка сценария ловит свою типичную ошибку. Без ссылки на владельца Deployment переживает удалённый сайт. Без finalizer запись DNS остаётся после сайта. Если писать status на каждом проходе, после перезапуска оператор делает записи, хотя менять нечего, и будит сам себя: получается горячий цикл. Если создавать Deployment, не проверив, что он уже есть, при повторном вызове reconcile появится ошибка или дубль. Пройденный сценарий значит, что reconcile управляется по уровню и даёт один результат при повторах.',
+      'Each check of the scenario catches its own typical mistake. Without an owner reference the Deployment outlives a deleted site. Without a finalizer the DNS record stays after the site. If status is written on every pass, after a restart the operator makes writes although there is nothing to change, and keeps triggering itself in a hot loop. If the Deployment is created without checking whether it already exists, a repeated reconcile gets an error or a duplicate. A passed scenario means reconcile is level-triggered and idempotent.',
       'review',
     ),
   ],
@@ -260,12 +198,12 @@ spec:
   domain: blog.example.com
 `;
 
-const GO_CLUSTER = realOnly(
-  'Оператору на Go нужен настоящий кластер, к которому он подключается сам, а во вкладке программы на Go не запускаются. Тренажёр проверяет эти задания, когда терминал подключён к кластеру dtlab или к кластеру компании. На своём кластере проверкой служит вывод `verify.sh`: каждое свойство он помечает словом PASS или FAIL.',
-  'A Go operator needs a real cluster it connects to itself, and Go programs do not run in the tab. The trainer checks these tasks when the terminal is connected to the dtlab cluster or the company’s cluster. On your own cluster the check is the output of `verify.sh`: it marks each property PASS or FAIL.',
+const GO_CLUSTER = serverOnly(
+  'Оператору на Go нужен настоящий кластер, к которому он подключается сам, а ни в симуляторе, ни в кластере во вкладке программы на Go не запускаются. Тренажёр проверяет эти задания, когда терминал подключён к кластеру dtlab или к кластеру компании. На своём кластере проверкой служит вывод `verify.sh`: каждое свойство он помечает словом PASS или FAIL.',
+  'A Go operator needs a real cluster it connects to itself, and Go programs run neither in the simulator nor in the cluster in the tab. The trainer checks these tasks when the terminal is connected to the dtlab cluster or the company’s cluster. On your own cluster the check is the output of `verify.sh`: it marks each property PASS or FAIL.',
 );
 
-export const labGoOperator = lab(
+const goLab = lab(
   'deep.m08.lab-go-operator',
   ['Лабораторная: тот же оператор на Go и controller-runtime', 'Lab: the same operator in Go with controller-runtime'],
   [
@@ -278,8 +216,8 @@ export const labGoOperator = lab(
   [
     text(
       'situation',
-      'Оператор из лаборатории на JavaScript написан строка в строку по оператору на Go из репозитория тренажёра, [tools/deep-operator](https://github.com/damn-academy/devops-trainer/tree/main/tools/deep-operator). Соберите его и запустите против настоящего кластера: на dtlab, на кластере компании или на своём, где у вас есть права администратора. Нужны Go 1.26 и kubectl. Оператор работает на вашей машине под вашими правами из `~/.kube/config`, как работает `make run` в проектах Kubebuilder.',
-      'The operator of the JavaScript lab is written line by line after the Go operator in the trainer’s repository, [tools/deep-operator](https://github.com/damn-academy/devops-trainer/tree/main/tools/deep-operator). Build it and run it against a real cluster: on dtlab, on the company’s cluster or on your own where you have admin rights. You need Go 1.26 and kubectl. The operator runs on your machine with your rights from `~/.kube/config`, as `make run` does in Kubebuilder projects.',
+      'Эта лабораторная необязательна: модуль засчитывается и без неё. Она для тех, у кого есть настоящий кластер с правами администратора и Go. Оператор из лаборатории на JavaScript повторяет по шагам оператор на Go из репозитория тренажёра, [tools/deep-operator](https://github.com/damn-academy/devops-trainer/tree/main/tools/deep-operator). Соберите его и запустите против настоящего кластера: на dtlab, на кластере компании или на своём. Нужны Go 1.26 и kubectl. Оператор работает на вашей машине под вашими правами из `~/.kube/config`, как работает `make run` в проектах Kubebuilder.',
+      'This lab is optional: the module counts as done without it. It is for those who have a real cluster with admin permissions and Go. The operator of the JavaScript lab follows, step by step, the Go operator in the trainer’s repository, [tools/deep-operator](https://github.com/damn-academy/devops-trainer/tree/main/tools/deep-operator). Build it and run it against a real cluster: on dtlab, on the company’s cluster or on your own. You need Go 1.26 and kubectl. The operator runs on your machine with your credentials from `~/.kube/config`, as `make run` does in Kubebuilder projects.',
       'hook',
     ),
     howto(
@@ -305,7 +243,7 @@ export const labGoOperator = lab(
       },
       {
         id: 'clean',
-        prompt: bi('Удалите Website `blog`. Оператор снял finalizer: сайта нет, записи `default.blog` в зоне нет, Deployment удалил сборщик мусора.', 'Delete Website `blog`. The operator lifted the finalizer: the site is gone, the `default.blog` record is gone from the zone, the garbage collector deleted the Deployment.'),
+        prompt: bi('Удалите Website `blog`. Оператор снял finalizer: сайта нет, записи `default.blog` в зоне нет, Deployment удалил сборщик мусора.', 'Delete Website `blog`. The operator removed the finalizer: the site is gone, the `default.blog` record is gone from the zone, the garbage collector deleted the Deployment.'),
         check: {
           when: (f) => {
             const zone = find(f, 'ConfigMap', 'zone', 'dns') as { data?: Record<string, string> } | undefined;
@@ -319,10 +257,12 @@ export const labGoOperator = lab(
     ]),
     text(
       'after',
-      'В журнале оператора видно, как controller-runtime повторяет ваш JavaScript: сначала запись `deployment` с `"operation": "created"`, потом обновления, потом `dns record removed, finalizer released`. Сравните `main.go` с кодом лаборатории: `CreateOrUpdate` делает то же, что пара `k.get` и `k.create`, `SetControllerReference` — то же, что `ownerRef(site)`, а `meta.SetStatusCondition` — то же, что `k.setCondition`. Так устроены и операторы, которые собирает Kubebuilder: он лишь добавляет к этому коду типы на Go вместо unstructured, манифесты RBAC и CRD, порождённые из комментариев, и тесты на envtest.',
-      'The operator’s log shows controller-runtime repeating your JavaScript: first a `deployment` entry with `"operation": "created"`, then updates, then `dns record removed, finalizer released`. Compare `main.go` with the lab’s code: `CreateOrUpdate` does what the pair `k.get` and `k.create` does, `SetControllerReference` what `ownerRef(site)` does, and `meta.SetStatusCondition` what `k.setCondition` does. Operators built with Kubebuilder are made the same way: it only adds Go types instead of unstructured, RBAC and CRD manifests generated from comments, and envtest tests.',
+      'В журнале оператора видно, как controller-runtime повторяет ваш JavaScript: сначала запись `deployment` с `"operation": "created"`, потом обновления, потом `dns record removed, finalizer released`. Сравните `main.go` с кодом лаборатории: `CreateOrUpdate` делает то же, что пара `k.get` и `k.create`, `SetControllerReference` — то же, что `ownerRef(site)`, а `meta.SetStatusCondition` — то же, что `k.setCondition`. Два отличия всё же есть. `k.setCondition` в лаборатории сам ставит в условие observedGeneration, а в Go его передают явно. Кроме того, Go-оператор пишет ещё и `status.observedGeneration` для всего отчёта. Так устроены и операторы, которые собирает Kubebuilder: он лишь добавляет к этому коду типы на Go вместо unstructured, манифесты RBAC и CRD, порождённые из комментариев, и тесты на envtest.',
+      'The operator’s log shows controller-runtime repeating your JavaScript: first a `deployment` entry with `"operation": "created"`, then updates, then `dns record removed, finalizer released`. Compare `main.go` with the lab’s code: `CreateOrUpdate` does what the pair `k.get` and `k.create` does, `SetControllerReference` what `ownerRef(site)` does, and `meta.SetStatusCondition` what `k.setCondition` does. There are two differences, though. In the lab `k.setCondition` puts observedGeneration into the condition itself, while in Go it is passed explicitly. And the Go operator also writes `status.observedGeneration` for the whole report. Operators built with Kubebuilder are made the same way: it only adds Go types instead of unstructured, RBAC and CRD manifests generated from comments, and envtest tests.',
       'review',
     ),
   ],
 );
 
+/** The Go lab is optional: the module counts as done without it. */
+export const labGoOperator: Lesson = { ...goLab, tier: 'plus' };

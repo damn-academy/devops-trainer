@@ -25,7 +25,7 @@ const L = {
   check: bi('Проверить сценарием', 'Run the scenario'),
   queue: bi('Очередь работ', 'Work queue'),
   cluster: bi('Кластер', 'Cluster'),
-  zone: bi('Зона DNS (вне кластера)', 'DNS zone (outside the cluster)'),
+  zone: bi('Зона DNS: ConfigMap dns/zone вместо провайдера', 'DNS zone: the ConfigMap dns/zone standing in for the provider'),
   empty: bi('пусто', 'empty'),
   retry: bi('повтор через', 'retry in'),
   sec: bi('с', 's'),
