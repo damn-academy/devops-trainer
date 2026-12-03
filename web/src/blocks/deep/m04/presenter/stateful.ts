@@ -5,7 +5,10 @@ import type { PresenterNote } from '../../../../core/types';
 
 export const STATEFUL_PRESENTER: Record<string, PresenterNote> = {
   hook: { minutes: 1 },
-  idea: { minutes: 1 },
+  idea: {
+    minutes: 1,
+    note: bi('Кресла с номерами хорошо объясняют имена и порядок, но не тома. Подчеркните, что том привязан к номеру пода, а не к узлу, поэтому `db-1` после пересоздания получает тот же том, на каком бы узле он ни оказался.', 'Numbered seats explain names and order well, but not volumes. Stress that a volume is tied to the pod’s ordinal, not to the node, so `db-1` gets the same volume after it is recreated, whichever node it lands on.'),
+  },
   'try-sts': {
     minutes: 11,
     note: bi('Обратите внимание группы на порядок: `db-1` не появляется, пока `db-0` не готов.', 'Point out the order to the group: `db-1` does not appear until `db-0` is ready.'),

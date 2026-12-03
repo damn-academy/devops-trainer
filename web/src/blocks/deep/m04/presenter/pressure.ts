@@ -5,7 +5,10 @@ import type { PresenterNote } from '../../../../core/types';
 
 export const PRESSURE_PRESENTER: Record<string, PresenterNote> = {
   hook: { minutes: 1 },
-  idea: { minutes: 2 },
+  idea: {
+    minutes: 2,
+    note: bi('В шлюпке нет класса QoS: kubelet выбирает по превышению запроса и приоритету, а с классом порядок лишь обычно совпадает. Если спросят, кто пострадает без kubelet: ядро выберет процесс по `oom_score`, и это может оказаться любой контейнер узла.', 'The lifeboat has no QoS class: the kubelet picks by the excess over the request and by priority, and the order only usually matches the class. If asked who suffers without the kubelet: the kernel picks a process by `oom_score`, and that can be any container on the node.'),
+  },
   'try-pressure': {
     minutes: 14,
     note: bi('На настоящем кластере это задание не воспроизводится, поэтому оно идёт в модели у каждого ученика. Попросите группу до запуска `hog` назвать под, который kubelet выселит первым.', 'This task cannot be reproduced on a real cluster, so every learner runs it in the model. Before `hog` starts, ask the group to name the pod the kubelet will evict first.'),

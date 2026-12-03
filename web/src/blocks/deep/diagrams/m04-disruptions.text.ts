@@ -39,6 +39,39 @@ export const text: Record<string, ItemText> = {
   drainGrace: { label: b('Срок на завершение: да', 'Grace period: yes'), what: b('Поду даётся его terminationGracePeriodSeconds; флаг --grace-period у drain может его изменить.', 'The pod gets its terminationGracePeriodSeconds; drain’s --grace-period flag can override it.'), who: b('kubelet.', 'kubelet.'), see: ['kubectl get pod web-1 -o jsonpath={.spec.terminationGracePeriodSeconds}'] },
   drainRe: { label: b('Замену создаёт контроллер: да', 'Controller recreates: yes'), what: b('ReplicaSet или StatefulSet создаёт новый под, и планировщик ставит его на другой узел, потому что этот закрыт.', 'The ReplicaSet or StatefulSet creates a new pod, and the scheduler places it on another node, since this one is closed.'), who: b('Контроллер владельца пода.', 'The controller that owns the pod.'), see: ['kubectl get pods -o wide -w'] },
 
+  // ── a Deployment rollout ──
+  rolloutT: {
+    label: b('Выкладка новой версии', 'A new version rollout'),
+    sub: b('kubectl set image или apply меняет шаблон пода', 'kubectl set image or apply changes the pod template'),
+    what: b('Шаблон пода в Deployment изменился, и контроллер заменяет старые поды новыми по шагам.', 'The pod template of a Deployment changed, and the controller replaces old pods with new ones step by step.'),
+    who: b('Тот, кто выкладывает: человек или конвейер.', 'Whoever rolls out: a person or a pipeline.'),
+    see: ['kubectl rollout status deployment/web'],
+  },
+  rolloutM: {
+    label: b('Контроллер Deployment', 'Deployment controller'),
+    sub: 'kube-controller-manager',
+    what: b('Контроллер Deployment уменьшает старый ReplicaSet, а тот удаляет лишние поды обычным удалением, без API выселения.', 'The Deployment controller scales the old ReplicaSet down, and it deletes the extra pods with a plain deletion, without the eviction API.'),
+    who: b('kube-controller-manager.', 'kube-controller-manager.'),
+    see: ['kubectl get rs -w'],
+  },
+  rolloutC: {
+    label: b('maxUnavailable и готовность', 'maxUnavailable and readiness'),
+    sub: b('бюджет перебоев не проверяется', 'the disruption budget is not checked'),
+    what: b('Сколько старых подов можно убрать, решают maxUnavailable и проверка готовности новых подов. PodDisruptionBudget при этом никто не читает.', 'How many old pods may go is decided by maxUnavailable and the readiness probe of the new pods. Nobody reads the PodDisruptionBudget here.'),
+    who: b('Контроллер Deployment.', 'The Deployment controller.'),
+    see: ['kubectl get deployment web -o jsonpath={.spec.strategy}'],
+  },
+  rolloutR: {
+    label: b('Мягкое удаление', 'Graceful deletion'),
+    sub: b('под получает TERM и свой срок на завершение', 'the pod gets TERM and its grace period'),
+    what: b('Старый под удаляется так же, как командой kubectl delete: контейнеры получают сигнал TERM и время завершить работу.', 'The old pod is deleted just as with kubectl delete: the containers get TERM and time to finish.'),
+    who: b('kubelet останавливает контейнеры.', 'kubelet stops the containers.'),
+    see: ['kubectl get pods -w'],
+  },
+  rolloutPdb: { label: b('Бюджет перебоев: нет', 'Disruption budget: no'), what: b('Контроллер удаляет поды напрямую, мимо API выселения, поэтому бюджет выкладку не останавливает. Сервис защищают maxUnavailable и проверка готовности.', 'The controller deletes pods directly, bypassing the eviction API, so the budget does not stop a rollout. What protects the service is maxUnavailable and the readiness probe.'), who: b('Контроллер Deployment.', 'The Deployment controller.'), see: ['kubectl get pdb'] },
+  rolloutGrace: { label: b('Срок на завершение: да', 'Grace period: yes'), what: b('Старые поды получают свой terminationGracePeriodSeconds.', 'Old pods get their terminationGracePeriodSeconds.'), who: b('kubelet.', 'kubelet.'), see: ['kubectl get pods -w'] },
+  rolloutRe: { label: b('Замену создаёт контроллер: да', 'Controller recreates: yes'), what: b('Поды новой версии создаёт новый ReplicaSet, и при maxSurge больше нуля они появляются раньше, чем уходят старые.', 'The new ReplicaSet creates the pods of the new version, and with maxSurge above zero they appear before the old ones go.'), who: b('Контроллер Deployment и ReplicaSet.', 'The Deployment and ReplicaSet controllers.'), see: ['kubectl get rs'] },
+
   // ── preemption ──
   preemptT: {
     label: b('Важному поду нет места', 'An important pod has no room'),

@@ -11,6 +11,11 @@ import { cluster, cond, imageOf, live, nodeName, nodeObj, obj, podsOf, ready } f
 
 // ── the module exam ──
 
+const MAINT_WHY = bi(
+  'Задача рассчитана на три рабочих узла с одним подом web на каждом; на настоящем кластере раскладка подов зависит от числа его узлов, и на worker-1 пода web может не оказаться.',
+  'The task assumes three workers with one web pod on each; on a real cluster the placement depends on how many nodes it has, and worker-1 may hold no web pod at all.',
+);
+
 const deployOf = (f: Facts, name: string) => obj(f, 'Deployment', name);
 const readyCount = (f: Facts, app: string) => podsOf(f, app).filter((p) => live(p) && ready(p)).length;
 
@@ -68,6 +73,7 @@ const maintenance: ExamTask = {
   setup: cluster({ controlPlaneTaint: true, workers: 3, nodes: ['cp-1', 'worker-1', 'worker-2', 'worker-3'], manifests: [spreadWeb3, AGENT_DS, pdb('minAvailable', 3)], settle: 60_000 }),
   task: {
     id: 'maintenance',
+    real: { simOnly: MAINT_WHY, onServer: { simOnly: MAINT_WHY } },
     prompt: bi('Подготовьте узел worker-1 к перезагрузке: на нём не должно остаться подов, кроме агента DaemonSet, у сервиса `web` всё время должны быть готовые поды, а бюджет перебоев сервиса должен остаться и разрешать выселить один под.', 'Prepare worker-1 for a reboot: no pods but the DaemonSet agent may stay on it, the service `web` must have ready pods all the time, and the service’s disruption budget must stay and allow evicting one pod.'),
     check: {
       when: (f) => {
@@ -125,7 +131,7 @@ const eviction: ExamTask = {
   id: 'eviction',
   weight: 10,
   kind: 'quiz',
-  item: mcq('deep.q.m04-exam-evict', bi('На узле кончается память. Под `a` класса Guaranteed занимает 2 ГиБ, под `b` просит 256 МиБ и занимает 1 ГиБ, под `c` без запросов занимает 600 МиБ, а у `b` приоритет выше, чем у `c`. Кого kubelet выселит первым?', 'A node runs out of memory. The Guaranteed pod `a` uses 2 GiB, `b` requests 256 MiB and uses 1 GiB, `c` has no requests and uses 600 MiB, and `b` has a higher priority than `c`. Whom does the kubelet evict first?'),
+  item: mcq('deep.q.m04-exam-evict', bi('На узле кончается память. Под `a` класса Guaranteed занимает 2 ГиБ, под `b` просит 256 МиБ и занимает 1 ГиБ, под `c` без запросов занимает 600 МиБ, а у `b` приоритет выше, чем у `c`. Кого kubelet выселит первым?', 'A node runs out of memory. The Guaranteed pod `a` uses 2 GiB, `b` requests 256 MiB and uses 1 GiB, `c` has no requests and uses 600 MiB, and `b` has a higher priority than `c`. Which pod does the kubelet evict first?'),
     options(
       [bi('`c`.', '`c`.'), bi('Сверх запросов работают `b` и `c`, и среди них первым уходит тот, у кого приоритет ниже.', 'Both `b` and `c` are above their requests, and of these the one with the lower priority goes first.')],
       [bi('`b`.', '`b`.'), bi('`b` превышает запрос сильнее, но превышение сравнивается только между подами с равным приоритетом.', '`b` exceeds its request by more, but the excess is compared only between pods of equal priority.')],
@@ -134,7 +140,23 @@ const eviction: ExamTask = {
 };
 
 const variantA = stuckRollout('api');
-const variantB = stuckRollout('shop');
+
+/** The second variant: the version before the broken one is bad too, so the task is a rollback to a given revision, not to the previous one. */
+function olderRevision(name: string): { setup: ReturnType<typeof cluster>; task: Task } {
+  const m = webDeploy({ replicas: 4, image: 'trainer/web:1.0', extra: '  minReadySeconds: 10\n  progressDeadlineSeconds: 60\n' }).replace(/: web\b/g, `: ${name}`);
+  return {
+    setup: cluster({ manifests: [m], kubectl: [`kubectl set image deployment/${name} ${name}=trainer/web:1.1`, `kubectl rollout status deployment/${name} --timeout=180s`, `kubectl set image deployment/${name} ${name}=trainer/web:2.0`], settle: 120_000 }),
+    task: {
+      id: 'rollout',
+      prompt: bi(`Выкладка версии 2.0 Deployment \`${name}\` застряла, а в версии 1.1, которая работала до неё, вчера нашли ошибку в расчёте цен. Верните сервис на версию 1.0 из первой ревизии, чтобы все четыре реплики были доступны и подов других версий не осталось.`, `The rollout of version 2.0 of the Deployment \`${name}\` is stuck, and yesterday a pricing bug was found in version 1.1, which ran before it. Bring the service back to version 1.0 from the first revision so that all four replicas are available and no pods of other versions remain.`),
+      check: {
+        when: (f) => imageOf(deployOf(f, name)) === 'trainer/web:1.0' && readyCount(f, name) === 4 && !podsOf(f, name).some((p) => live(p) && imageOf(p) !== 'trainer/web:1.0'),
+        fail: [{ if: (f) => imageOf(deployOf(f, name)) === 'trainer/web:1.1', say: bi('Сервис вернулся на версию 1.1, в которой нашли ошибку: обычный откат идёт на одну ревизию назад. Нужна ревизия с версией 1.0.', 'The service went back to version 1.1, which has the bug: a plain rollback goes one revision back. The revision with version 1.0 is needed.') }],
+      },
+    },
+  };
+}
+const variantB = olderRevision('shop');
 
 export const M04_EXAM: Exam = {
   id: 'deep.exam.m04',

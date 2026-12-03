@@ -208,7 +208,13 @@ const rollback = (name) => ({
 
 const EXAM = {
   'deep.exam.m04/rollout-a': [rollback('api')],
-  'deep.exam.m04/rollout-b': [rollback('shop')],
+  'deep.exam.m04/rollout-b': [
+    {
+      task: 'rollout',
+      wrong: ['kubectl rollout undo deployment/shop', 'kubectl rollout status deployment/shop --timeout=180s'],
+      do: ['kubectl rollout undo deployment/shop --to-revision=1', 'kubectl rollout status deployment/shop --timeout=180s'],
+    },
+  ],
   'deep.exam.m04/placement': [
     {
       task: 'placement',

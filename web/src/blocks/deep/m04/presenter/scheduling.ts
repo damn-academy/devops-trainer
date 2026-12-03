@@ -5,7 +5,10 @@ import type { PresenterNote } from '../../../../core/types';
 
 export const SCHEDULING_PRESENTER: Record<string, PresenterNote> = {
   hook: { minutes: 1 },
-  idea: { minutes: 2 },
+  idea: {
+    minutes: 2,
+    note: bi('Банкет с распорядителем продолжает аналогию модуля 3. Где она ломается: распорядитель смотрит на заявленное число гостей за столом, а не на то, сколько они съели. Это и есть запросы против настоящей загрузки, главное следствие урока.', 'The banquet host continues the analogy of module 3. Where it breaks: the host looks at the declared number of guests at a table, not at how much they ate. That is requests against real usage, the main point of the lesson.'),
+  },
   'try-requests': {
     minutes: 8,
     note: bi('Прежде чем группа запустит `kubectl describe pod`, спросите, какое сообщение она ожидает увидеть в событиях.', 'Before the group runs `kubectl describe pod`, ask which message they expect to see in the events.'),
@@ -28,6 +31,7 @@ export const SCHEDULING_PRESENTER: Record<string, PresenterNote> = {
   taints: { minutes: 2 },
   'try-taints': {
     minutes: 8,
+    note: bi('Вопрос зала: «Почему мой под с допуском встал не на GPU-узел?» Допуск только пускает под на узел с запретом и никуда его не притягивает, притягивает `nodeSelector` или node affinity. Подсказка к заданию нарочно предлагает допуск без поля `effect`: тогда поды `train` переживут смену эффекта на `NoExecute` в следующем задании.', 'A question from the room: “Why did my pod with a toleration not land on the GPU node?” A toleration only lets a pod onto a tainted node and does not pull it there; `nodeSelector` or node affinity does. The task hint deliberately suggests a toleration without the `effect` field: then the `train` pods survive the switch to `NoExecute` in the next task.'),
     answer: bi('Эталонное решение (любое другое с тем же результатом тоже засчитывается): `dedicate`: `kubectl patch deployment train -p \'{"spec":{"template":{"spec":{"nodeSelector":{"gpu":"true"},"tolerations":[{"key":"gpu","operator":"Equal","value":"true"}]}}}}\'`; `kubectl rollout status deployment/train --timeout=180s`; `noexecute`: `kubectl taint node worker-2 gpu=true:NoSchedule-`; `kubectl taint node worker-2 gpu=true:NoExecute`; `kubectl rollout status deployment/web --timeout=180s`', 'The reference solution (any other with the same result counts too): `dedicate`: `kubectl patch deployment train -p \'{"spec":{"template":{"spec":{"nodeSelector":{"gpu":"true"},"tolerations":[{"key":"gpu","operator":"Equal","value":"true"}]}}}}\'`; `kubectl rollout status deployment/train --timeout=180s`; `noexecute`: `kubectl taint node worker-2 gpu=true:NoSchedule-`; `kubectl taint node worker-2 gpu=true:NoExecute`; `kubectl rollout status deployment/web --timeout=180s`'),
   },
   'q-taints': { minutes: 3 },
