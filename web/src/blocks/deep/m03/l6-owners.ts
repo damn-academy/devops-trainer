@@ -99,7 +99,7 @@ export const owners: Lesson = {
         id: 'adopt',
         prompt: bi('Примените `shop.yaml` снова и проверьте, что новый Deployment забрал себе прежний набор реплик: имена подов не изменились, новых подов не появилось.', 'Apply `shop.yaml` again and check that the new Deployment has adopted the old ReplicaSet: the pod names have not changed and no new pods have appeared.'),
         check: {
-          when: 'k8s.objects[kind=Deployment][metadata.name=shop]#=1 && k8s.objects[kind=ReplicaSet][metadata.labels.app=shop]#=1 && k8s.objects[kind=ReplicaSet][metadata.labels.app=shop].metadata.ownerReferences[kind=Deployment]#=1 && k8s.timeline[type=DELETED][kind=Pod]#=0',
+          when: 'k8s.objects[kind=Deployment][metadata.name=shop]#=1 && k8s.objects[kind=ReplicaSet][metadata.labels.app=shop]#=1 && k8s.objects[kind=ReplicaSet][metadata.labels.app=shop].metadata.ownerReferences[kind=Deployment]#=1 && k8s.timeline[type=DELETED][kind=Deployment][name=shop]#>=1 && k8s.timeline[type=DELETED][kind=Pod]#=0',
           fail: [{ if: 'k8s.timeline[type=DELETED][kind=Pod]#>=1', say: bi('По дороге были удалены поды, и проверить усыновление уже нельзя. Верните терминал к началу кнопкой «Сбросить машину» и пройдите шаги снова.', 'Pods were deleted on the way, so the adoption can no longer be checked. Return the terminal to its start with “Reset machine” and go through the tasks again.') }],
         },
         chips: 'kubectl apply -f shop.yaml',

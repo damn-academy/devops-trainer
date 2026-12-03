@@ -120,7 +120,7 @@ export const apply: Lesson = {
       {
         id: 'force',
         prompt: bi('Решите спор в свою пользу: заберите поле себе флагом `--force-conflicts`. Число реплик вернётся к двум, а подпись под `replicas` станет вашей.', 'Settle the dispute in your favour: take the field with the `--force-conflicts` flag. The replicas go back to two, and the signature under `replicas` becomes yours.'),
-        check: { when: 'k8s.objects[kind=Deployment][metadata.name=shop].spec.replicas=2', stdout: /serverside-applied/ },
+        check: { when: "k8s.objects[kind=Deployment][metadata.name=shop].spec.replicas=2 && term.main[line~'--force-conflicts']#>=1", stdout: /serverside-applied/ },
         chips: 'kubectl apply --server-side --force-conflicts -f shop.yaml',
         concepts: ['deep.ssa'],
         real: SSA_IMG,
