@@ -5,9 +5,9 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { ORDER_LAB } from './practice/tasks-order';
+import { ORDER_LAB } from './tasks-pod-order';
 import { M, src } from './sources';
-import { look, mcq, options, practice, quiz, step, text } from './shared';
+import { look, mcq, options, quiz, step, text } from './shared';
 
 export const POD_ORDER_QUIZ: QuizItem[] = [
   {
@@ -137,6 +137,5 @@ export const podOrder: Lesson = {
         'The kubelet runs init containers one at a time before the main ones and waits for each to exit with code 0; until then the pod is in the `Pending` phase with the status `Init:…`. A native sidecar is an init container with `restartPolicy: Always`: the kubelet starts it before the main containers, does not wait for it to exit, and stops it after them. Stopping a container means the preStop hook, then TERM, then KILL once `terminationGracePeriodSeconds` has run out, and the hook uses up the same period. A pause in preStop lets the cluster stop sending requests to the pod and saves you from errors on every rollout.',
       ),
     },
-    practice('pod-order'),
   ],
 };

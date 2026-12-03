@@ -2,10 +2,10 @@
 // (module-02/text-2.ru.md, deep.pod-order). The control plane is connected
 // at boot.
 
-import { bi } from '../../../../core/i18n';
-import type { Facts } from '../../../../core/types';
-import { anyOut, outs } from '../../../training/lab';
-import { API_SETUP, cstatus, ctrSpec, kubeLab, nodeMachine, podNamed, podsProbe, running, type DeepGoal } from './lab';
+import { bi } from '../../../core/i18n';
+import type { Facts } from '../../../core/types';
+import { anyOut, outs } from '../lab';
+import { API_SETUP, cstatus, ctrSpec, kubeLab, nodeMachine, podNamed, podsProbe, running, type DeepGoal } from './node';
 
 export const WEB = `apiVersion: v1
 kind: Pod
@@ -131,7 +131,7 @@ export const ORDER_TASKS: DeepGoal[] = [
 ];
 
 export const ORDER_LAB = kubeLab({
-  id: 'm02-order',
+  id: 'pod-order',
   machines: [nodeMachine(bi('узел node-1 с управляющим слоем', 'node node-1 with the control plane'), API_SETUP)],
   probes: [podsProbe],
   tasks: ORDER_TASKS,

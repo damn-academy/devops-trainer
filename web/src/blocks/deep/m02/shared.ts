@@ -23,29 +23,15 @@ export function look(id: string, intro: Bi, howto: Bi, params?: ExplainerSection
 }
 
 /**
- * A structural diagram (deep.d.*) as detail material: never the first picture
+ * A structural diagram (deep.d.*) as detail material under «Подробнее»: never the first picture
  * of a lesson, always with a text before it and a "how to use" panel.
  */
 export function detail(id: string, intro: Bi, howto: Bi): Section[] {
   if (!KNOWN.has(id)) throw new Error(`detail: ${id} is not a module 2 visual`);
   const key = `d-${id.slice(7)}`;
   return [
-    { id: `${key}-intro`, kind: 'text', step: 'look', body: intro },
-    { id: key, kind: 'explainer', step: 'look', explainer: id, howto },
+    { id: `${key}-intro`, kind: 'text', step: 'look', body: intro, detail: true },
+    { id: key, kind: 'explainer', step: 'look', explainer: id, howto, detail: true },
   ];
 }
 
-/** The last section of a theory lesson: the way to the module practice. */
-export function practice(_slug: string): Section {
-  return {
-    id: 'practice',
-    kind: 'callout',
-    tone: 'note',
-    step: 'review',
-    title: { ru: 'Практика модуля', en: 'Module practice' },
-    body: {
-      ru: 'Задания этого урока вместе с заданиями остальных уроков модуля собраны в [практике модуля 2](#/lesson/deep.m02.practice): там каждый набор запускается на свежем узле Kubernetes, без текста урока вокруг.',
-      en: 'This lesson\'s tasks, together with those of the other lessons of the module, are collected in [the module 2 practice](#/lesson/deep.m02.practice): there each set runs on a fresh Kubernetes node, without the lesson text around it.',
-    },
-  };
-}

@@ -6,9 +6,9 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { DEBUG_LAB } from './practice/tasks-debug';
+import { DEBUG_LAB } from './tasks-pod-debug';
 import { M, src } from './sources';
-import { detail, mcq, options, practice, quiz, step, text } from './shared';
+import { detail, mcq, options, quiz, step, text } from './shared';
 
 export const POD_DEBUG_QUIZ: QuizItem[] = [
   mcq(
@@ -126,6 +126,5 @@ export const podDebug: Lesson = {
         'Debugging a pod starts with what the kubelet has recorded: the phase and reason in `kubectl get pod`, the events in `kubectl describe pod`, the log of the previous run in `kubectl logs --previous` and the exit code in `lastState`. If that is not enough, `kubectl debug` adds an ephemeral container with its own tools to the running pod. It shares the network with the pod, and with the `--target` flag it joins the application’s PID namespace and sees its files through `/proc/1/root`, even if the application’s image has no shell.',
       ),
     },
-    practice('pod-debug'),
   ],
 };

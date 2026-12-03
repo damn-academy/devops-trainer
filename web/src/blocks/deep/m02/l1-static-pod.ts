@@ -5,9 +5,9 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { STATIC_LAB } from './practice/tasks-static';
+import { STATIC_LAB } from './tasks-static-pod';
 import { M, src } from './sources';
-import { look, mcq, options, practice, quiz, step, text } from './shared';
+import { look, mcq, options, quiz, step, text } from './shared';
 
 export const STATIC_POD_QUIZ: QuizItem[] = [
   mcq(
@@ -146,6 +146,5 @@ export const staticPod: Lesson = {
         'A pod is described by a YAML manifest, and its main part is the `spec` with the list of containers, their images, commands, variables and ports. The kubelet gets descriptions from the API server and from the `staticPodPath` directory; a pod from the directory is called static, and that is how kubeadm runs the control plane itself. From the description the kubelet makes CRI calls: `RunPodSandbox` creates the sandbox with the `pause` container and the network, and `PullImage`, `CreateContainer` and `StartContainer` start the containers. The same calls are available to a human through `crictl`. containerd writes the containers’ output to files in `/var/log/pods` on the node.',
       ),
     },
-    practice('static-pod'),
   ],
 };

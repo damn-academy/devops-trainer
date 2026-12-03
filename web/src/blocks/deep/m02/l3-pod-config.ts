@@ -5,9 +5,9 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { CONFIG_LAB } from './practice/tasks-config';
+import { CONFIG_LAB } from './tasks-pod-config';
 import { M, src } from './sources';
-import { detail, mcq, options, practice, quiz, step, text } from './shared';
+import { detail, mcq, options, quiz, step, text } from './shared';
 
 export const POD_CONFIG_QUIZ: QuizItem[] = [
   mcq(
@@ -129,6 +129,5 @@ export const podConfig: Lesson = {
         'Settings are kept in ConfigMap objects, and passwords and keys in Secret objects, and the kubelet hands them to a container as environment variables or as volume files. A process gets its variables once, at start, while the kubelet updates the files in place by swapping the `..data` link. Secret values are encoded in base64 but not encrypted, and the files of a Secret live in the node’s memory. If a needed object is missing, the container waits with the reason `CreateContainerConfigError`. An emptyDir volume is a directory shared by the containers of a pod; it survives a container restart but not the deletion of the pod.',
       ),
     },
-    practice('pod-config'),
   ],
 };

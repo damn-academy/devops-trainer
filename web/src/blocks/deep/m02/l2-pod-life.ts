@@ -5,9 +5,9 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { LIFE_LAB } from './practice/tasks-life';
+import { LIFE_LAB } from './tasks-pod-life';
 import { M, src } from './sources';
-import { look, mcq, options, practice, quiz, step, text } from './shared';
+import { look, mcq, options, quiz, step, text } from './shared';
 
 export const POD_LIFE_QUIZ: QuizItem[] = [
   mcq(
@@ -168,6 +168,5 @@ export const podLife: Lesson = {
         'The kubelet reports to the API the pod phase (`Pending`, `Running`, `Succeeded`, `Failed`, `Unknown`) and the state of each container (`Waiting`, `Running`, `Terminated`) with the reason, the exit code and the restart count. What to do with a container that has exited is decided by `restartPolicy`, and the kubelet restarts it with a delay that doubles from ten seconds up to five minutes; while it waits, the container is in `CrashLoopBackOff`. The liveness probe restarts a hung container, the readiness probe takes the pod out of receiving requests, and the startup probe holds both back while the application starts. The kubelet writes an event about each such step, and the events are visible in the output of `kubectl describe pod`.',
       ),
     },
-    practice('pod-life'),
   ],
 };

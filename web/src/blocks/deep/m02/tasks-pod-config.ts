@@ -2,10 +2,10 @@
 // emptyDir» (module-02/text-2.ru.md, deep.pod-config). The control plane is
 // connected at boot.
 
-import { bi } from '../../../../core/i18n';
-import type { Facts } from '../../../../core/types';
-import { anyOut, out } from '../../../training/lab';
-import { API_SETUP, ctrSpec, kubeLab, nodeMachine, podNamed, podsProbe, running, type DeepGoal } from './lab';
+import { bi } from '../../../core/i18n';
+import type { Facts } from '../../../core/types';
+import { anyOut, out } from '../lab';
+import { API_SETUP, ctrSpec, kubeLab, nodeMachine, podNamed, podsProbe, running, type DeepGoal } from './node';
 
 export const CFG = `apiVersion: v1
 kind: Pod
@@ -176,7 +176,7 @@ export const CONFIG_TASKS: DeepGoal[] = [
 ];
 
 export const CONFIG_LAB = kubeLab({
-  id: 'm02-config',
+  id: 'pod-config',
   machines: [nodeMachine(bi('узел node-1 с управляющим слоем', 'node node-1 with the control plane'), API_SETUP)],
   probes: [podsProbe, objProbe],
   tasks: CONFIG_TASKS,

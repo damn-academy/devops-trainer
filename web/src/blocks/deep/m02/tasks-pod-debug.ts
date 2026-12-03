@@ -3,10 +3,10 @@
 // connected and the pod `quiet` runs from lab/noshell:1, an image with one
 // static executable, /server, and nothing else.
 
-import { bi } from '../../../../core/i18n';
-import type { Facts } from '../../../../core/types';
-import { anyOut } from '../../../training/lab';
-import { API_SETUP, applyYaml, kubeLab, nodeMachine, podNamed, podsProbe, restarts, type DeepGoal } from './lab';
+import { bi } from '../../../core/i18n';
+import type { Facts } from '../../../core/types';
+import { anyOut } from '../lab';
+import { API_SETUP, applyYaml, kubeLab, nodeMachine, podNamed, podsProbe, restarts, type DeepGoal } from './node';
 
 export const QUIET_UPSTREAM = 'http://10.20.0.7:8200';
 
@@ -81,7 +81,7 @@ export const DEBUG_TASKS: DeepGoal[] = [
 ];
 
 export const DEBUG_LAB = kubeLab({
-  id: 'm02-debug',
+  id: 'pod-debug',
   machines: [nodeMachine(bi('узел node-1 с управляющим слоем и подом quiet', 'node node-1 with the control plane and the pod quiet'), [...API_SETUP, applyYaml(QUIET)])],
   probes: [podsProbe],
   tasks: DEBUG_TASKS,

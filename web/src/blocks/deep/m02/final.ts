@@ -1,19 +1,17 @@
-// The end of module 2 (design/10 §4.1): the module quiz (four tasks of four
-// types, three of them application tasks) and the module exam on a real node
-// (critical tasks and a pass threshold; the documentation stays open).
-// The exam scene is `lab-pods exam` (scripts/lab-kube/lab-pods).
+// The last lesson of module 2: the module quiz (design/10 §4.1: 4–6 items,
+// 5–10 minutes, at least two types, an application item) and the way to the
+// module exam deep.exam.m02 (./exam.ts). The items mix the lessons, so that
+// the quiz asks how the parts of a pod fit together rather than repeating
+// one lesson's quiz.
 
-import { bi } from '../../../../core/i18n';
-import type { Facts, Lesson, QuizItem } from '../../../../core/types';
-import type { RealLabProps } from '../../../linux/reallab/spec';
-import { tag } from '../../../training/lab';
-import { M, src } from '../sources';
-import { mcq, options } from '../shared';
-import { API_SETUP, criProbe, nodeMachine, podNamed, podsProbe, readySandbox, ready, restarts, runningCtr } from './lab';
+import { bi } from '../../../core/i18n';
+import type { Lesson, QuizItem } from '../../../core/types';
+import { M, src } from './sources';
+import { mcq, options } from './shared';
 
 // ── the module quiz ──────────────────────────────────────────────────────
 
-export const M02_FINAL_QUIZ: QuizItem[] = [
+export const FINAL_QUIZ: QuizItem[] = [
   {
     id: 'deep.q.m02-final-sidecar',
     kind: 'bugfind',
@@ -90,111 +88,40 @@ export const M02_FINAL_QUIZ: QuizItem[] = [
   ),
 ];
 
-export const m02Quiz: Lesson = {
-  id: 'deep.m02.quiz',
+export const final: Lesson = {
+  id: 'deep.m02.final',
   block: 'deep',
-  title: bi('Квиз модуля 2', 'Module 2 quiz'),
-  summary: bi('Четыре задания по всему модулю: найти ошибку в описании пода, набрать команду, сопоставить признак неисправности с местом, где искать причину, и предсказать поведение статического пода.', 'Four tasks across the module: find the bug in a pod spec, type a command, match a symptom with where to look for its cause, and predict what a static pod does.'),
+  title: bi('Итоги модуля: квиз и экзамен', 'Module review: quiz and exam'),
+  summary: bi(
+    'Квиз модуля проверяет, как kubelet, песочница пода и порядок его контейнеров складываются в жизнь пода, а экзамен — что вы умеете чинить поды на настоящем узле Kubernetes.',
+    'The module quiz checks how the kubelet, the pod sandbox and the order of its containers add up to the life of a pod, and the exam checks that you can fix pods on a real Kubernetes node.',
+  ),
   introduces: [],
   uses: ['deep.sidecar', 'deep.crictl', 'deep.events', 'deep.crashloop', 'deep.readiness', 'deep.static-pod'],
   tier: 'core',
   minutes: 10,
   sources: src([M.lifecycle, M.sidecar, M.crictl], [M.ruLifecycle, M.sidecar, M.crictl]),
-  sections: [{ id: 'quiz', kind: 'quiz', step: 'exit', items: M02_FINAL_QUIZ.map((q) => q.id) }],
-};
-
-// ── the module exam ──────────────────────────────────────────────────────
-
-/** The agent's address in the exam scene: set by lab-pods exam, different between attempts. */
-const upstreamOf = (p: any): string => ((p?.spec?.containers?.[0]?.env ?? []) as { name: string; value?: string }[]).find((e) => e.name === 'UPSTREAM')?.value ?? '';
-
-const examProbe = {
-  id: 'exam',
-  on: 'node',
-  cmd: ['cat /root/exam/answer.txt 2>/dev/null | sed "s/^/@answer /"', 'true'].join('\n'),
-};
-
-const exam = (f: Facts) => ({ shop: podNamed(f, 'shop'), gateway: podNamed(f, 'gateway'), agent: podNamed(f, 'agent') });
-
-export const M02_EXAM_LAB: RealLabProps = {
-  machines: [nodeMachine(bi('узел node-1 после неудачной выкладки', 'node node-1 after a failed rollout'), [...API_SETUP, 'lab-pods exam >/dev/null 2>&1; true'])],
-  probes: [criProbe, podsProbe, examProbe],
-  mode: 'exam',
-  examId: 'deep.m02.exam',
-  minutes: 40,
-  pass: 0.7,
-  watch: { metrics: ['probe:cri'], shop: ['probe:pods'], gateway: ['probe:pods'], agent: ['probe:pods', 'probe:exam'] },
-  intro: bi(
-    '### Узел после неудачной выкладки\n\nНа узле `node-1` после ночной выкладки не работают три вещи, а дежурный успел только оставить файлы в каталоге `/root/exam`. Документацию Kubernetes открывать можно. Задания, отмеченные красной рамкой, обязательны.',
-    '### A node after a failed rollout\n\nAfter a night rollout three things on the node `node-1` are broken, and the on-call engineer only managed to leave files in `/root/exam`. You may open the Kubernetes documentation. The tasks with a red frame are mandatory.',
-  ),
-  tasks: [
+  sections: [
     {
-      id: 'metrics',
-      weight: 30,
-      critical: true,
-      prompt: bi(
-        'Статический под `metrics` из файла `/root/exam/metrics.yaml` работает на узле. Kubelet файл не принял: найдите ошибку, исправьте её и положите файл туда, откуда kubelet читает статические поды.',
-        'The static pod `metrics` from `/root/exam/metrics.yaml` runs on the node. The kubelet did not accept the file: find the mistake, fix it and put the file where the kubelet reads static pods from.',
+      id: 'intro',
+      kind: 'text',
+      step: 'hook',
+      body: bi(
+        'Модуль закончен. Квиз ниже состоит из четырёх заданий и занимает около десяти минут. Он проверяет не отдельный урок, а то, как части пода работают вместе: где спутник должен стоять в описании пода, чем смотреть на узел без API-сервера, где искать причину по состоянию пода и что kubelet делает со статическим подом.',
+        'The module is done. The quiz below has four items and takes about ten minutes. It checks not a single lesson but how the parts of a pod work together: where a sidecar belongs in the pod spec, what to look at a node with when there is no API server, where to look for a cause by the pod’s status, and what the kubelet does with a static pod.',
       ),
-      check: { when: (f) => !!readySandbox(f, 'metrics-node-1') && !!runningCtr(f, 'metrics-node-1', 'metrics') },
     },
+    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Квиз модуля', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
     {
-      id: 'shop',
-      weight: 30,
-      critical: true,
-      prompt: bi(
-        'Под `shop` работает, готов и больше не перезапускается. Описание пода в `/root/exam/shop.yaml` верное, менять его не нужно.',
-        'The pod `shop` runs, is ready and no longer restarts. The pod spec in `/root/exam/shop.yaml` is right and needs no change.',
+      id: 'exam',
+      kind: 'callout',
+      step: 'review',
+      tone: 'note',
+      title: bi('Экзамен модуля', 'The module exam'),
+      body: bi(
+        'На [экзамене модуля](#/exam/deep.exam.m02) вы приходите на узел `node-1` после неудачной ночной выкладки. Задачи решаются на настоящем узле Kubernetes в браузере: вернуть статический под, который kubelet не принял, поднять под, который ждёт недостающую настройку, исправить остановку пода и выяснить, что происходит в контейнере без оболочки. На экзамен отведено 40 минут, и время только записывается в протокол. Экзамен засчитан, если набрано 70 баллов из 100 и решены обе обязательные задачи. Подсказок нет, справка машины открыта, а пересдача с другим вариантом открывается через сутки.',
+        'In [the module exam](#/exam/deep.exam.m02) you come to the node `node-1` after a failed night rollout. The tasks are solved on a real Kubernetes node in the browser: bring back a static pod the kubelet rejected, get up a pod that waits for a missing setting, fix how a pod stops and find out what happens in a container without a shell. The exam takes 40 minutes, and the time only goes into the record. It passes with 70 points of 100 and both required tasks solved. There are no hints, the machine’s documentation is open, and a retake with another variant opens after a day.',
       ),
-      check: { when: (f) => { const p = exam(f).shop; return !!p && ready(p, 'shop') && p.status?.containerStatuses?.[0]?.state?.running && (p.status?.containerStatuses?.[0]?.restartCount ?? 0) < 20; } },
-    },
-    {
-      id: 'gateway',
-      weight: 20,
-      prompt: bi(
-        'Под `gateway` из `/root/exam/gateway.yaml` при удалении выдерживает паузу не меньше трёх секунд до сигнала TERM, а весь под останавливается не дольше чем за пятнадцать секунд. Под работает.',
-        'On deletion the pod `gateway` from `/root/exam/gateway.yaml` pauses for at least three seconds before the TERM signal, and the whole pod stops within fifteen seconds. The pod is running.',
-      ),
-      check: {
-        when: (f) => {
-          const p = exam(f).gateway;
-          const c = (p?.spec?.containers ?? []).find((x: any) => x.name === 'gateway');
-          const sleep = Number(/sleep\s+(\d+)/.exec((c?.lifecycle?.preStop?.exec?.command ?? []).join(' '))?.[1] ?? 0);
-          const grace = Number(p?.spec?.terminationGracePeriodSeconds ?? 30);
-          return !!c && sleep >= 3 && grace <= 15 && grace > sleep && !!p.status?.containerStatuses?.[0]?.state?.running;
-        },
-      },
-    },
-    {
-      id: 'agent',
-      weight: 20,
-      prompt: bi(
-        'В файле `/root/exam/answer.txt` записано значение переменной `UPSTREAM` процесса в поде `agent`. В образе нет оболочки; под нельзя перезапускать и пересоздавать.',
-        '`/root/exam/answer.txt` holds the value of the `UPSTREAM` variable of the process in the pod `agent`. The image has no shell; the pod must not be restarted or recreated.',
-      ),
-      check: {
-        when: (f) => {
-          const p = exam(f).agent;
-          return !!p && restarts(p, 'agent') === 0 && (p.spec?.ephemeralContainers ?? []).length > 0 && !!upstreamOf(p) && tag(f, 'exam', 'answer').includes(upstreamOf(p));
-        },
-      },
     },
   ],
-};
-
-export const m02Exam: Lesson = {
-  id: 'deep.m02.exam',
-  block: 'deep',
-  title: bi('Экзамен модуля 2: узел после неудачной выкладки', 'Module 2 exam: a node after a failed rollout'),
-  summary: bi(
-    'Сорок минут на настоящем узле: статический под, который kubelet не принял, падающий под, остановка без потерь и отладка образа без оболочки. Проходной балл 70, два задания обязательны.',
-    'Forty minutes on a real node: a static pod the kubelet rejected, a crashing pod, a stop without losses and debugging an image without a shell. The pass mark is 70, and two tasks are mandatory.',
-  ),
-  introduces: [],
-  uses: ['deep.static-pod', 'deep.crashloop', 'deep.configmap', 'deep.prestop', 'deep.grace-period', 'deep.ephemeral'],
-  tier: 'core',
-  minutes: 40,
-  sources: src([M.staticPod, M.lifecycle, M.configMap, M.hooks, M.ephemeral], [M.ruStaticPod, M.ruLifecycle, M.ruConfigMap, M.hooks, M.ephemeral]),
-  sections: [{ id: 'exam', kind: 'widget', step: 'practice', widget: 'linux.lab', props: M02_EXAM_LAB }],
 };

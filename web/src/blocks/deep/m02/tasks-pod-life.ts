@@ -2,10 +2,10 @@
 // (module-02/text-1.ru.md, deep.pod-life). The node starts with the kubelet
 // alone; the first goal connects the control plane with `lab-api up`.
 
-import { bi } from '../../../../core/i18n';
-import type { Facts } from '../../../../core/types';
-import { anyOut, out } from '../../../training/lab';
-import { allEventsProbe, eventsOf, kubeLab, MANIFESTS, nodeMachine, phase, podNamed, podsProbe, ready, restarts, type DeepGoal } from './lab';
+import { bi } from '../../../core/i18n';
+import type { Facts } from '../../../core/types';
+import { anyOut, out } from '../lab';
+import { allEventsProbe, eventsOf, kubeLab, MANIFESTS, nodeMachine, phase, podNamed, podsProbe, ready, restarts, type DeepGoal } from './node';
 
 const nodeProbe = { id: 'node', on: 'node', cmd: 'kubectl get node node-1 -o jsonpath=\'{range .status.conditions[?(@.type=="Ready")]}{.status}{end}\' 2>/dev/null' };
 
@@ -171,7 +171,7 @@ export const LIFE_TASKS: DeepGoal[] = [
 ];
 
 export const LIFE_LAB = kubeLab({
-  id: 'm02-life',
+  id: 'pod-life',
   machines: [nodeMachine(bi('узел node-1, к которому вы подключите управляющий слой', 'node node-1, to which you connect the control plane'))],
   probes: [nodeProbe, podsProbe, allEventsProbe],
   tasks: LIFE_TASKS,

@@ -1,7 +1,8 @@
 name: lab-deep on v86
 
 # The machine of the course Kubernetes Deep Dive (profile lab-deep, booting
-# the lab kernel with CFS bandwidth control) on the real emulator: the
+# the lab kernel with CFS bandwidth control; module 2 runs on the Kubernetes
+# node, profile lab-kube) on the real emulator: the
 # platform checks (tests/deep-lab-v86.test.ts) and every lab of the courses
 # `deep` and `training` solved by typing its reference solution
 # (tests/deep-reallab-v86.test.ts), in shards of labs. Each job builds the lab
@@ -20,6 +21,7 @@ on:
       - web/src/blocks/deep/**
 
       - web/scripts/lab-deep/**
+      - web/scripts/lab-kube/**
       - web/scripts/build-lab-image.mjs
       - web/scripts/lab-kernels.lock.json
       - web/tests/deep-*
@@ -50,6 +52,10 @@ jobs:
             run: V86_DEEP=net,hardening,by-hand npx vitest run tests/deep-reallab-v86.test.ts --silent=false
           - name: labs 4 (homework and the module exam)
             run: V86_DEEP=hw.script,hw.pod,hw.netdebug,hw.oom,hw.init,hw.layers,exam.m01 npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: module 2 labs 1 (static-pod, pod-life, pod-config)
+            run: V86_DEEP=static-pod,pod-life,pod-config npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: module 2 labs 2 (pod-order, pod-debug, the labs and the module exam)
+            run: V86_DEEP=pod-order,pod-debug,m02.lab-static,m02.lab-broken,m02.lab-shutdown,m02.lab-noshell,exam.m02 npx vitest run tests/deep-reallab-v86.test.ts --silent=false
     defaults:
       run:
         working-directory: web

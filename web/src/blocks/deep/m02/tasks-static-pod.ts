@@ -2,10 +2,10 @@
 // (module-02/text-1.ru.md, deep.static-pod). The node runs the kubelet alone:
 // no API server, so everything is read through crictl and files.
 
-import { bi } from '../../../../core/i18n';
-import type { Facts } from '../../../../core/types';
-import { anyOut, out, tag } from '../../../training/lab';
-import { containers, criProbe, kubeLab, MANIFESTS, nodeMachine, readySandbox, runningCtr, sandboxes, type DeepGoal } from './lab';
+import { bi } from '../../../core/i18n';
+import type { Facts } from '../../../core/types';
+import { anyOut, out, tag } from '../lab';
+import { containers, criProbe, kubeLab, MANIFESTS, nodeMachine, readySandbox, runningCtr, sandboxes, type DeepGoal } from './node';
 
 const POD = 'web-node-1';
 export const WEB_YAML = `apiVersion: v1
@@ -28,10 +28,10 @@ const podProbe = {
     '[ -n "$id" ] || exit 0',
     'echo "@sandbox $id"',
     'crictl inspectp "$id" 2>/dev/null | sed -n \'s/.*"ip": "\\([0-9.]*\\)".*/@ip \\1/p\' | head -1',
-    'pp=$(crictl inspectp "$id" 2>/dev/null | sed -n \'s/.*"pid": \\([0-9]*\\).*/\\1/p\' | head -1)',
+    'pp=$(crictl inspectp -o go-template --template "{{.info.pid}}" "$id" 2>/dev/null)',
     '[ -n "$pp" ] && echo "@pausens $(readlink /proc/$pp/ns/net)"',
     'c=$(crictl ps --pod "$id" --name web --state running -q 2>/dev/null | head -1)',
-    'cp=$(crictl inspect "$c" 2>/dev/null | sed -n \'s/.*"pid": \\([0-9]*\\).*/\\1/p\' | head -1)',
+    'cp=$(crictl inspect -o go-template --template "{{.info.pid}}" "$c" 2>/dev/null)',
     '[ -n "$cp" ] && echo "@webns $(readlink /proc/$cp/ns/net)"',
     'true',
   ].join('\n'),
@@ -162,7 +162,7 @@ export const STATIC_TASKS: DeepGoal[] = [
 ];
 
 export const STATIC_LAB = kubeLab({
-  id: 'm02-static',
+  id: 'static-pod',
   machines: [nodeMachine(bi('узел node-1: kubelet без управляющего слоя', 'node node-1: the kubelet without a control plane'))],
   probes: [criProbe, podProbe],
   tasks: STATIC_TASKS,

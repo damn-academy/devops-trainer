@@ -11,10 +11,10 @@
 // typed facts. Goals that look at what the learner saw read the outputs of
 // the learner's commands (`term.main[].out`), never the typed lines.
 
-import type { Bi } from '../../../../core/i18n';
-import type { Facts } from '../../../../core/types';
-import type { LabMachine, LabProbe, LabProfile } from '../../../linux/reallab/spec';
-import { deepLab, out, type DeepGoal, type DeepLabProps } from '../../../training/lab';
+import type { Bi } from '../../../core/i18n';
+import type { Facts } from '../../../core/types';
+import type { LabMachine, LabProbe, LabProfile } from '../../linux/reallab/spec';
+import { deepLab, out, type DeepGoal, type DeepLabProps } from '../lab';
 
 export const KUBE_PROFILE = 'lab-kube' as LabProfile;
 export const NODE = 'node';
