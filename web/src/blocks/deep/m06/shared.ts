@@ -5,14 +5,16 @@
 // own terminal with a setup that recreates the state it needs. The node part
 // (lesson deep.csi-inside) runs on the lab-deep machine, see tasks-csi.ts.
 //
-// The real cluster in the tab cannot take these tasks: its
-// kube-controller-manager is built without the persistent volume controllers
-// (tools/kube-wasm, patch 0003), and its node has no CSI driver. So every
-// cluster task of the module says so (`simOnly`), with the way to do the same
-// on a real cluster in the lesson text.
+// The real clusters (the one in the tab, tools/kube-wasm, and the one on the
+// company's server) run the steps that need only kube-controller-manager and
+// kube-scheduler: static disks, binding, release, the node conflict of a
+// local disk and the snapshot CRDs without a controller (`onReal`). The
+// rest needs the CSI driver, the snapshot controller or Velero, which the
+// real clusters do not have, so those tasks say so (`simOnly`), with the way
+// to do the same on a real cluster in the lesson text.
 
 import { bi, type Bi } from '../../../core/i18n';
-import type { Facts, Level, Section, Task, TerminalSection, TerminalSetup } from '../../../core/types';
+import type { Facts, Level, RealSupport, Section, Task, TerminalSection, TerminalSetup } from '../../../core/types';
 import type { K8sFacts } from '../../../engine/kube-lite/facts';
 import type { K8sSetup } from '../../../engine/kube-lite/state';
 import type { Obj } from '../../../engine/kube-lite/util';
@@ -44,8 +46,8 @@ export function model(id: string, explainer: string, intro: Bi, how: Bi): Sectio
 
 /** Why a cluster task of this module stays in the simulator. */
 export const SIM_WHY = bi(
-  'Кластер во вкладке собран без контроллеров постоянных томов, и на его узле нет драйвера хранилища, поэтому задание проверяется в симуляторе. На своём кластере то же самое делают теми же командами kubectl, если в нём установлен драйвер CSI с классом хранения.',
-  'The cluster in the tab is built without the persistent volume controllers, and its node has no storage driver, so the task is checked in the simulator. On your own cluster the same is done with the same kubectl commands, provided a CSI driver with a storage class is installed.',
+  'На узле кластера во вкладке нет драйвера хранилища CSI, контроллера снимков и Velero, поэтому задание проверяется в симуляторе. На своём кластере то же самое делают теми же командами kubectl, если в нём установлен драйвер CSI с классом хранения.',
+  'The node of the cluster in the tab has no CSI storage driver, snapshot controller or Velero, so the task is checked in the simulator. On your own cluster the same is done with the same kubectl commands, provided a CSI driver with a storage class is installed.',
 );
 
 /** Why the task also stays in the simulator on the company's server. */
@@ -54,8 +56,18 @@ export const SERVER_WHY = bi(
   'The task relies on the training driver `hostpath.csi.k8s.io`, the snapshot controller and Velero, which are installed in the simulator but not in the cluster on the company’s server, so it is checked in the simulator.',
 );
 
+/** How a task that needs the CSI driver, the snapshot controller or Velero runs on the real clusters: it does not. */
+export const SIM_ONLY: RealSupport = { simOnly: SIM_WHY, onServer: { simOnly: SERVER_WHY } };
+
 /** Mark tasks as simulator-only, with the reason. */
-export const simOnly = (ts: Task[]): Task[] => ts.map((t) => ({ ...t, real: { simOnly: SIM_WHY, onServer: { simOnly: SERVER_WHY } } }));
+export const simOnly = (ts: Task[]): Task[] => ts.map((t) => ({ ...t, real: SIM_ONLY }));
+
+/**
+ * Let tasks (all, or those with the given ids) run on the real clusters as
+ * well: they need nothing beyond kube-controller-manager and kube-scheduler.
+ * `term()` keeps the `real` a task already has and marks the rest simOnly.
+ */
+export const onReal = <T extends Task>(ts: T[], ...ids: string[]): T[] => ts.map((t) => (!ids.length || ids.includes(t.id) ? { ...t, real: {} } : t));
 
 /** A task of a cluster terminal, with the explanation shown after the terminal once the learner has done it. */
 export type StepTask = Task & { explain?: Bi };
@@ -68,7 +80,7 @@ export type StepTask = Task & { explain?: Bi };
 export function term(id: string, setup: TerminalSetup, tasks: StepTask[], intro: Bi, levels?: Level[]): Section[] {
   const xs = tasks.filter((t) => t.explain).map((t) => t.explain!);
   const bare = tasks.map(({ explain: _explain, ...t }) => t);
-  const terminal: TerminalSection = { id, kind: 'terminal', step: 'practice', machine: 'sim', setup, tasks: simOnly(bare), intro, ...(levels ? { levels } : {}) };
+  const terminal: TerminalSection = { id, kind: 'terminal', step: 'practice', machine: 'sim', setup, tasks: bare.map((t) => (t.real ? t : { ...t, real: SIM_ONLY })), intro, ...(levels ? { levels } : {}) };
   if (!xs.length) return [terminal];
   return [terminal, { id: `${id}-after`, kind: 'text', step: 'review', body: bi(xs.map((x) => x.ru).join('\n\n'), xs.map((x) => x.en).join('\n\n')), ...(levels ? { levels } : {}) }];
 }

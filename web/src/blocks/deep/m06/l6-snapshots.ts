@@ -7,8 +7,11 @@
 import { bi } from '../../../core/i18n';
 import type { Facts, Lesson, QuizItem } from '../../../core/types';
 import { mcq, options, quiz } from '../shared';
-import { bound, cluster, file, model, obj, practice, prior, pvc, ready, sawOut, term, text, type StepTask } from './shared';
+import { bound, cluster, file, model, obj, onReal, practice, prior, pvc, ready, sawOut, term, text, type StepTask } from './shared';
 import { V, srcs } from './sources';
+import VS_CLASS_CRD from './crd/snapshot.storage.k8s.io_volumesnapshotclasses.yaml?raw';
+import VS_CONTENT_CRD from './crd/snapshot.storage.k8s.io_volumesnapshotcontents.yaml?raw';
+import VS_CRD from './crd/snapshot.storage.k8s.io_volumesnapshots.yaml?raw';
 
 export const SNAP_CLASS = `apiVersion: snapshot.storage.k8s.io/v1
 kind: VolumeSnapshotClass
@@ -92,6 +95,67 @@ const GROUP_SETUP = cluster(
 
 const vs = (f: Facts, name: string) => obj(f, 'VolumeSnapshot', name);
 
+/**
+ * The three snapshot CRDs of external-snapshotter v8.7.0 as upstream ships
+ * them (client/config/crd), with their CEL rules, and no snapshot
+ * controller: the object is checked by the API server and then just exists.
+ */
+export const SNAPSHOT_CRDS = [VS_CLASS_CRD, VS_CONTENT_CRD, VS_CRD];
+
+const BAD_SNAPSHOT = `apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshot
+metadata:
+  name: orders-snap
+spec:
+  source:
+    persistentVolumeClaimName: orders
+    volumeSnapshotContentName: orders-snap-content
+`;
+
+const CRD_SETUP = cluster(
+  { namespace: 'shop', trainingDeployer: false, manifests: ['apiVersion: v1\nkind: Namespace\nmetadata:\n  name: shop\n', ...SNAPSHOT_CRDS] },
+  [file('snapshot.yaml', BAD_SNAPSHOT)],
+);
+
+const ordersSnap = (f: Facts) => obj(f, 'VolumeSnapshot', 'orders-snap', 'shop');
+
+export const CRD_TASKS: StepTask[] = [
+  {
+    id: 'explain',
+    prompt: bi(
+      'Посмотрите, из каких полей состоит `spec` снимка, командой `kubectl explain volumesnapshot.spec`. Какое поле обязательное?',
+      'See which fields a snapshot’s `spec` consists of with `kubectl explain volumesnapshot.spec`. Which field is required?',
+    ),
+    check: { when: (f) => sawOut(f, /KIND:\s+VolumeSnapshot\b/) && sawOut(f, /source\s+<Object>\s+-required-/) },
+    chips: 'kubectl explain volumesnapshot.spec && kubectl explain volumesnapshot.spec.source',
+  },
+  {
+    id: 'reject',
+    prompt: bi(
+      'Создайте снимок `orders-snap` из файла `snapshot.yaml` и прочитайте, что ответил API-сервер.',
+      'Create the snapshot `orders-snap` from `snapshot.yaml` and read what the API server answered.',
+    ),
+    check: { when: (f) => sawOut(f, /exactly one of volumeSnapshotContentName and persistentVolumeClaimName must be set/) && !ordersSnap(f) },
+    chips: 'cat snapshot.yaml && kubectl apply -f snapshot.yaml',
+  },
+  {
+    id: 'fix',
+    prompt: bi(
+      'Исправьте `snapshot.yaml` так, чтобы снимок снимал заявку `orders`, создайте его и посмотрите, что записано в его состоянии.',
+      'Fix `snapshot.yaml` so that the snapshot takes the claim `orders`, create it and see what is written in its status.',
+    ),
+    check: {
+      when: (f) => ordersSnap(f)?.spec?.source?.persistentVolumeClaimName === 'orders' && !ordersSnap(f)?.spec?.source?.volumeSnapshotContentName,
+      fail: [{ if: (f) => !ordersSnap(f) && sawOut(f, /exactly one of/), say: bi('Сервер по-прежнему отказывает: в `source` должно остаться одно поле. Для нового снимка с заявки это `persistentVolumeClaimName`.', 'The server still refuses: `source` must keep one field. For a new snapshot of a claim that is `persistentVolumeClaimName`.') }],
+    },
+    chips: "sed -i '/volumeSnapshotContentName/d' snapshot.yaml && kubectl apply -f snapshot.yaml && kubectl get volumesnapshot orders-snap -o yaml",
+    explain: bi(
+      'Отказ пришёл от самого API-сервера. Правило на языке CEL записано в схеме CRD, и сервер проверяет его при каждой записи объекта, хотя контроллера снимков в кластере нет. Исправленный снимок создан, но состояния у него нет: связать его с VolumeSnapshotContent и попросить драйвер снять диск некому, поэтому столбец READYTOUSE в `kubectl get volumesnapshot` пустой. Так выглядит кластер, в котором установили CRD снимков, а контроллер снимков поставить забыли.',
+      'The refusal came from the API server itself. The rule in the CEL language is written in the CRD’s schema, and the server checks it on every write of the object, although the cluster has no snapshot controller. The fixed snapshot is created, but it has no status: nobody is there to bind it to a VolumeSnapshotContent and ask a driver to take the disk, so the READYTOUSE column of `kubectl get volumesnapshot` is empty. That is what a cluster looks like when the snapshot CRDs were installed and the snapshot controller was forgotten.',
+    ),
+  },
+];
+
 export const SNAP_TASKS: StepTask[] = [
   {
     id: 'snap',
@@ -171,7 +235,7 @@ export const volumeSnapshots: Lesson = {
   introduces: ['deep.volume-snapshot', 'deep.snapshot-content', 'deep.snapshot-class', 'deep.group-snapshot', 'deep.crash-consistent'],
   uses: ['deep.pv', 'deep.pvc', 'deep.storageclass', 'deep.csi', 'deep.csi-sidecar', 'deep.reclaim-policy', ...prior('deep.label', 'deep.selector', 'deep.k8s-controller')],
   tier: 'core',
-  minutes: 35,
+  minutes: 40,
   sources: srcs([V.snapshots, V.snapshotClasses, V.groupSnapshots, V.groupSnapshotGa, V.snapshotter]),
   sections: [
     text('hook',
@@ -193,6 +257,10 @@ export const volumeSnapshots: Lesson = {
     text('who',
       'Снимки не входят в сам Kubernetes: их объекты описаны в CRD проекта external-snapshotter, а работают с ними две программы. Контроллер снимков, одна копия на кластер, связывает VolumeSnapshot с VolumeSnapshotContent, как контроллер томов связывает заявки с дисками. Вспомогательный контейнер external-snapshotter в поде драйвера вызывает CreateSnapshot и записывает ответ в VolumeSnapshotContent. Когда снимок готов, в состоянии VolumeSnapshot появляется `readyToUse: true`. Восстанавливают снимок в новую заявку: в ней пишут поле `dataSource` со ссылкой на снимок, и провизионер создаёт диск уже с данными.',
       'Snapshots are not part of Kubernetes itself: their objects are described by the CRDs of the external-snapshotter project, and two programs work with them. The snapshot controller, one copy per cluster, binds a VolumeSnapshot to a VolumeSnapshotContent, as the volume controller binds claims to disks. The sidecar external-snapshotter in the driver’s pod calls CreateSnapshot and writes the answer into the VolumeSnapshotContent. When the snapshot is ready, the VolumeSnapshot’s status shows `readyToUse: true`. A snapshot is restored into a new claim: it gets a `dataSource` field referring to the snapshot, and the provisioner creates a disk that already holds the data.'),
+    ...term('try-crd', CRD_SETUP, onReal(CRD_TASKS), bi(
+      'В этом кластере установлены только CRD снимков из external-snapshotter v8.7.0, без контроллера снимков и без драйвера. Терминал работает в пространстве имён `shop`, а в домашнем каталоге лежит файл `snapshot.yaml` с ошибкой.',
+      'This cluster has only the snapshot CRDs of external-snapshotter v8.7.0, with no snapshot controller and no driver. The terminal works in the namespace `shop`, and the home directory holds the file `snapshot.yaml` with a mistake in it.',
+    )),
     ...term('try-snapshot', SNAP_SETUP, SNAP_TASKS, bi(
       'Кластер с драйвером `hostpath.csi.k8s.io`, контроллером снимков и классом снимков `csi-hostpath-snapclass`. Под `writer` уже записал в заявку `data` файл `/data/orders.txt` со строкой `order-1`.',
       'A cluster with the driver `hostpath.csi.k8s.io`, the snapshot controller and the snapshot class `csi-hostpath-snapclass`. Pod `writer` has already written the file `/data/orders.txt` with the line `order-1` into the claim `data`.',

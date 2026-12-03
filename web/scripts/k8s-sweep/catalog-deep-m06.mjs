@@ -1,9 +1,11 @@
 // Sweep steps of module 6 of Kubernetes Deep Dive (web/src/blocks/deep/m06):
 // the theory lessons deep.<slug>, the labs deep.m06.lab-* and the module
-// exam deep.exam.m06. The fields are those of catalog.mjs. Every task of the
-// module is simulator-only (the cluster in the tab has no persistent volume
-// controllers), so the steps are proved on the simulator by
-// web/tests/k8s-sweep-catalog.test.ts.
+// exam deep.exam.m06. The fields are those of catalog.mjs. The steps with
+// static disks, the node conflict of a local disk and the snapshot CRDs run
+// on the real clusters too (kube-controller-manager there has the persistent
+// volume controllers, tools/kube-wasm patch 0003); the rest needs the CSI
+// driver, the snapshot controller or Velero and is simulator-only. All are
+// proved on the simulator by web/tests/k8s-sweep-catalog.test.ts.
 
 const file = (path, text) => `cat > ${path} <<'EOF'\n${text.endsWith('\n') ? text : `${text}\n`}EOF`;
 const json = (o) => `'${JSON.stringify(o)}'`;
@@ -65,6 +67,15 @@ const RESTORED = `${claim('db-restored', '1Gi', 'ReadWriteOnce')}  dataSource:
     name: before-upgrade
 `;
 
+const ORDERS_SNAP = `apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshot
+metadata:
+  name: orders-snap
+spec:
+  source:
+    persistentVolumeClaimName: orders
+`;
+
 const SNAP = ['addon:csi-hostpath', 'addon:snapshot-controller'];
 const VELERO = [...SNAP, 'addon:velero'];
 
@@ -104,6 +115,11 @@ const STEPS = {
   'deep.volume-topology/try-topology': [
     { task: 'why', needs: ['addon:csi-hostpath', 'multinode'], wrong: ['kubectl get pods'], do: ['kubectl describe pod report', 'kubectl get pv local-w1 -o yaml'] },
     { task: 'wffc', wrong: ['kubectl apply -f wffc-class.yaml'], do: ['kubectl delete pod report', 'kubectl delete pvc reports', 'kubectl apply -f reports.yaml', 'kubectl apply -f report.yaml', 'kubectl wait --for=condition=ready pod/report --timeout=180s'] },
+  ],
+  'deep.volume-snapshots/try-crd': [
+    { task: 'explain', wrong: ['kubectl get crd'], do: ['kubectl explain volumesnapshot.spec'] },
+    { task: 'reject', wrong: ['cat snapshot.yaml'], do: ['kubectl apply -f snapshot.yaml'] },
+    { task: 'fix', wrong: ['kubectl apply -f snapshot.yaml'], do: [file('snapshot.yaml', ORDERS_SNAP), 'kubectl apply -f snapshot.yaml', 'kubectl get volumesnapshot orders-snap -o yaml'] },
   ],
   'deep.volume-snapshots/try-snapshot': [
     { task: 'snap', needs: SNAP, wrong: ['kubectl get volumesnapshotclass'], do: ['kubectl apply -f snapshot.yaml', 'kubectl wait volumesnapshot/data-snap --for=jsonpath={.status.readyToUse}=true --timeout=120s'] },

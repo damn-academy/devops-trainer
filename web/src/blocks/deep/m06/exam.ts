@@ -9,7 +9,7 @@ import { mcq, options } from '../shared';
 import { claim, pv } from './l2-pv-pvc';
 import { pvcYaml, podYaml, SNAP_CLASS } from './l6-snapshots';
 import { SHOP, SHOP_WRITE, VELERO_SNAP_CLASS, done, restores } from './l7-velero';
-import { bound, claimsOf, cluster, file, obj, pvc, pvOf, ready, sawOut } from './shared';
+import { bound, claimsOf, cluster, file, obj, pvc, pvOf, ready, sawOut, SIM_ONLY } from './shared';
 
 const ADDONS: AddonId[] = ['csi-hostpath', 'snapshot-controller', 'velero'];
 const shopBack = (f: Facts) => bound(pvc(f, 'orders', 'shop')) && ready(obj(f, 'Pod', 'db', 'shop'));
@@ -24,6 +24,7 @@ const restoreA: ExamTask = {
   setup: cluster({ addons: ADDONS, manifests: [VELERO_SNAP_CLASS, ...SHOP], kubectl: [...SHOP_WRITE, 'velero backup create shop-daily --include-namespaces shop --default-volumes-to-fs-backup --wait', 'kubectl delete namespace shop --wait'] }),
   task: {
     id: 'restore',
+    real: SIM_ONLY,
     prompt: bi('Ночью кто-то удалил пространство имён `shop` вместе с базой заказов. Верните магазин: под `db` в `shop` работает, и в его `/data/orders.txt` снова есть заказы `order-1` и `order-2`.', 'At night someone deleted the namespace `shop` together with the orders database. Bring the shop back: pod `db` in `shop` runs, and its `/data/orders.txt` again holds the orders `order-1` and `order-2`.'),
     check: { when: (f) => restores(f).some(done) && shopBack(f) && sawOut(f, /order-1\s+order-2/) },
   },
@@ -39,6 +40,7 @@ const restoreB: ExamTask = {
   setup: cluster({ addons: ADDONS, manifests: [VELERO_SNAP_CLASS, ...SHOP], kubectl: [...SHOP_WRITE, 'velero backup create shop-monday --include-namespaces shop --default-volumes-to-fs-backup --wait', 'velero backup create shop-tuesday --include-namespaces shop --snapshot-volumes=false --wait', 'kubectl delete namespace shop --wait'] }),
   task: {
     id: 'restore',
+    real: SIM_ONLY,
     prompt: bi('Ночью кто-то удалил пространство имён `shop` вместе с базой заказов. В Velero две копии магазина. Верните магазин так, чтобы под `db` в `shop` работал и в его `/data/orders.txt` снова были заказы `order-1` и `order-2`.', 'At night someone deleted the namespace `shop` together with the orders database. Velero has two backups of the shop. Bring the shop back so that pod `db` in `shop` runs and its `/data/orders.txt` again holds the orders `order-1` and `order-2`.'),
     check: {
       when: (f) => restores(f).some((r) => r.spec?.backupName === 'shop-monday' && done(r)) && shopBack(f) && sawOut(f, /order-1\s+order-2/),
@@ -81,6 +83,7 @@ const rollback: ExamTask = {
   }, [file('before-upgrade.yaml', BEFORE)]),
   task: {
     id: 'rollback',
+    real: SIM_ONLY,
     prompt: bi('Обновление испортило схему базы `db`. Перед обновлением сняли снимок `before-upgrade`. Пусть под `db` снова работает и читает данные из этого снимка с заявки `db-restored`; испорченную заявку `db-data` оставьте для разбора.', 'The upgrade broke the schema of the database `db`. The snapshot `before-upgrade` was taken before the upgrade. Make pod `db` run again reading the data from that snapshot on the claim `db-restored`; keep the broken claim `db-data` for investigation.'),
     check: {
       when: (f) => {
@@ -99,6 +102,7 @@ const grow: ExamTask = {
   setup: cluster({ addons: ['csi-hostpath'], manifests: [pvcYaml('logs'), podYaml('logger', { '/logs': 'logs' })] }),
   task: {
     id: 'grow',
+    real: SIM_ONLY,
     prompt: bi('Журналам `logger` стало тесно. Увеличьте их заявку `logs` до 3 ГиБ так, чтобы том на самом деле вырос, не удаляя заявку.', 'The `logger` logs have run out of room. Grow their claim `logs` to 3 GiB so that the volume really grows, without deleting the claim.'),
     check: { when: (f) => pvc(f, 'logs')?.status?.capacity?.storage === '3Gi' && pvOf(f, pvc(f, 'logs'))?.spec?.capacity?.storage === '3Gi' },
   },
@@ -111,7 +115,7 @@ const retain: ExamTask = {
   weight: 15,
   beyond: true,
   kind: 'task',
-  setup: cluster({ manifests: [PV_ARCHIVE, PV_SPARE, claim('old-archive', '2Gi', 'ReadWriteOnce').replace('spec:\n', 'spec:\n  volumeName: pv-archive\n')], kubectl: ['kubectl delete pvc old-archive --wait'] }),
+  setup: cluster({ manifests: [PV_ARCHIVE, PV_SPARE, claim('old-archive', '2Gi', 'ReadWriteOnce').replace('spec:\n', 'spec:\n  volumeName: pv-archive\n')], kubectl: ['kubectl wait pvc/old-archive --for=jsonpath={.status.phase}=Bound --timeout=60s', 'kubectl delete pvc old-archive --wait'] }),
   task: {
     id: 'retain',
     prompt: bi('Заявку `old-archive` удалили, а её диск остался в состоянии Released. Создайте заявку `archive` на 2 ГиБ, которая гарантированно получит этот диск, а не какой-то другой свободный. Нужное поле заявки найдите в документации: в уроках его не было.', 'The claim `old-archive` was deleted, and its disk stayed Released. Create a 2 GiB claim `archive` that is guaranteed to get that disk and not some other free one. Find the claim field you need in the documentation: the lessons did not show it.'),

@@ -7,7 +7,7 @@
 import { bi } from '../../../core/i18n';
 import type { Facts, Lesson, QuizItem } from '../../../core/types';
 import { mcq, options, quiz } from '../shared';
-import { bound, cluster, file, obj, practice, prior, pvc, term, text, type StepTask } from './shared';
+import { bound, cluster, file, obj, onReal, practice, prior, pvc, term, text, type StepTask } from './shared';
 import { V, srcs } from './sources';
 
 export const pv = (name: string, size: string, modes: string[], path: string) => `apiVersion: v1
@@ -163,14 +163,14 @@ export const pvPvc: Lesson = {
     text('binding',
       'Заявка живёт в пространстве имён, а диск принадлежит всему кластеру, поэтому `kubectl get pv` показывает диски без пространства имён. Контроллер сравнивает заявку с каждым свободным диском по четырём условиям: имя класса хранения `storageClassName` совпадает, размер не меньше запрошенного, режимы доступа заявки есть у диска, а метки диска подходят к селектору заявки, если он задан. Из подходящих он берёт наименьший. Связь записывается с двух сторон: в заявке поле `spec.volumeName`, в диске поле `spec.claimRef`, и обе стороны переходят в состояние Bound. Под ссылается только на заявку, а kubelet по ней находит диск.',
       'A claim lives in a namespace, while a disk belongs to the whole cluster, which is why `kubectl get pv` shows disks without a namespace. The controller compares a claim with every free disk on four conditions: the storage class name `storageClassName` matches, the size is not less than requested, the claim’s access modes are among the disk’s, and the disk’s labels match the claim’s selector if one is given. Of the suitable disks it takes the smallest. The link is written on both sides: `spec.volumeName` in the claim, `spec.claimRef` in the disk, and both sides go to the Bound state. A pod refers only to the claim, and the kubelet finds the disk through it.'),
-    ...term('try-bind', BIND_SETUP, BIND_TASKS, bi(
+    ...term('try-bind', BIND_SETUP, onReal(BIND_TASKS), bi(
       'Администратор кластера заранее создал два диска с классом `manual`: это каталоги узла, которые выдают за диски. Так делают на учебных кластерах, а на настоящем на их месте стоят сетевые или облачные диски.',
       'The cluster administrator has created two disks with the class `manual` in advance: node directories passed off as disks. That is how it is done on training clusters; a real one has network or cloud disks in their place.',
     )),
     text('access',
       '[[deep.access-mode|Режим доступа]] описывает, сколько узлов может подключить диск одновременно. `ReadWriteOnce` (RWO) означает чтение и запись на одном узле. Ограничение касается узла, а не пода: два пода на одном узле оба смогут писать. `ReadOnlyMany` (ROX) разрешает чтение на многих узлах, `ReadWriteMany` (RWX) — запись на многих узлах; это умеют сетевые файловые системы вроде NFS или CephFS, а блочные диски облаков нет. `ReadWriteOncePod` (RWOP) пускает к диску ровно один под во всём кластере. Режимы — обещание драйвера, а не замок: диск `hostPath` из этого урока физически пустил бы кого угодно, но контроллер выдаст его только заявке, режимы которой диск объявил.',
       'An [[deep.access-mode|access mode]] says how many nodes may attach the disk at once. `ReadWriteOnce` (RWO) means read and write on one node. The limit applies to the node, not the pod: two pods on one node can both write. `ReadOnlyMany` (ROX) allows reading on many nodes, `ReadWriteMany` (RWX) writing on many nodes; network filesystems like NFS or CephFS can do that, while cloud block disks cannot. `ReadWriteOncePod` (RWOP) lets exactly one pod in the whole cluster at the disk. The modes are the driver’s promise, not a lock: the `hostPath` disk of this lesson would physically let anyone in, but the controller gives it only to a claim whose modes the disk declared.'),
-    ...term('try-access', ACCESS_SETUP, ACCESS_TASKS, bi(
+    ...term('try-access', ACCESS_SETUP, onReal(ACCESS_TASKS), bi(
       'В кластере свободен диск `pv-reports` на 2 ГиБ с классом `manual`. Заявку `reports` кто-то уже создал из файла `reports.yaml`.',
       'The 2 GiB disk `pv-reports` with the class `manual` is free in the cluster. Somebody has already created the claim `reports` from `reports.yaml`.',
     )),
@@ -178,7 +178,7 @@ export const pvPvc: Lesson = {
     text('reclaim',
       'Когда заявку удаляют, судьбу диска решает его [[deep.reclaim-policy|политика возврата]] `persistentVolumeReclaimPolicy`. При `Delete` диск удаляется вместе с данными: для дисков, которые драйвер создал под заявку, это значение по умолчанию. При `Retain` диск остаётся с данными и переходит в состояние Released. Новой заявке такой диск не отдадут, потому что в его `claimRef` записана прежняя: администратор сначала решает, что делать с данными, и только потом убирает эту ссылку.\n\nУдалить заявку, которой пользуется работающий под, сразу не получится. Заявка получает отметку об удалении, но защитный финализатор `kubernetes.io/pvc-protection` держит её, пока под не исчезнет; так же финализатор `kubernetes.io/pv-protection` держит диск, пока он привязан.',
       'When a claim is deleted, the disk’s fate is decided by its [[deep.reclaim-policy|reclaim policy]] `persistentVolumeReclaimPolicy`. With `Delete` the disk is deleted together with the data: that is the default for disks a driver created for a claim. With `Retain` the disk stays with the data and goes to the Released state. Such a disk is not given to a new claim, because its `claimRef` still holds the previous one: the administrator first decides what to do with the data and only then removes that reference.\n\nA claim that a running pod uses cannot be deleted at once. The claim gets a deletion mark, but the protective finalizer `kubernetes.io/pvc-protection` holds it until the pod is gone; in the same way the finalizer `kubernetes.io/pv-protection` holds a disk while it is bound.'),
-    ...term('try-release', RELEASE_SETUP, RELEASE_TASKS, bi(
+    ...term('try-release', RELEASE_SETUP, onReal(RELEASE_TASKS), bi(
       'Диск `pv-manual` с политикой `Retain` привязан к заявке `data`.',
       'The disk `pv-manual` with the policy `Retain` is bound to the claim `data`.',
     )),

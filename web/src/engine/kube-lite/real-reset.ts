@@ -5,6 +5,7 @@
 // their API server through the same kubectl, so the steps are the same;
 // only the way a kubectl call travels differs.
 
+import { withRealNodeNames } from './real-facts';
 import type { K8sSetup } from './state';
 import type { Obj } from './util';
 
@@ -70,6 +71,7 @@ export async function clearExercises(admin: AdminKubectl, baseline: Set<string>,
   }
   const clusterWide = (await items(CLUSTER_RESET, '')).filter((o) => !baseline.has(`${o.kind}/${o.metadata.name}`) && !keepObject(o)).map((o) => `${o.kind.toLowerCase()}/${o.metadata.name}`);
   if (clusterWide.length) await admin(`delete ${clusterWide.join(' ')} --wait=false --ignore-not-found`);
+  const disks = clusterWide.filter((x) => x.startsWith('persistentvolume/'));
   if (namespaces.length) {
     await admin(`delete namespace ${namespaces.join(' ')} --wait=false`);
     for (let i = 0; i < 120; i++) {
@@ -79,15 +81,25 @@ export async function clearExercises(admin: AdminKubectl, baseline: Set<string>,
       await sleep(500);
     }
   }
+  // Claims and disks go once the protection controllers drop their
+  // finalizers (a disk only after its claim); the next exercise may create
+  // disks with the same names, so wait for them.
+  for (let i = 0; i < 120 && disks.length; i++) {
+    const left = (await items('persistentvolumes', '')).filter((o) => disks.includes(`persistentvolume/${o.metadata.name}`));
+    if (!left.length) break;
+    await sleep(500);
+  }
   // Nodes an earlier exercise cordoned or drained take pods again.
   await admin('uncordon -l kubernetes.io/hostname');
 }
 
 /** Applies the exercise's manifests and admin commands. */
 export async function applySetup(admin: AdminKubectl, setup: K8sSetup): Promise<void> {
+  // The simulator's worker-N (a node selector, a local disk's node affinity)
+  // are kuberoot-00000N on the real clusters, as in prompts and chips.
   if (setup.manifests?.length) {
-    const r = await admin('apply -f -', setup.manifests.map((m) => m.trim()).join('\n---\n') + '\n');
+    const r = await admin('apply -f -', withRealNodeNames(setup.manifests.map((m) => m.trim()).join('\n---\n')) + '\n');
     if (r.code) throw new Error(`setup manifests: ${r.stderr}`);
   }
-  for (const line of setup.kubectl ?? []) await admin(line.replace(/^kubectl\s+/, ''));
+  for (const line of setup.kubectl ?? []) await admin(withRealNodeNames(line.replace(/^kubectl\s+/, '')));
 }

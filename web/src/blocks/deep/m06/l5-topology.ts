@@ -8,7 +8,8 @@ import { bi } from '../../../core/i18n';
 import type { Facts, Lesson, QuizItem } from '../../../core/types';
 import { K8sSetup } from '../../../engine/kube-lite/state';
 import { mcq, options, quiz } from '../shared';
-import { cluster, file, model, obj, practice, prior, pvc, pvNode, pvOf, ready, sawOut, term, text, type StepTask } from './shared';
+import { nodeNamed } from '../../../engine/kube-lite/real-facts';
+import { bound, cluster, file, k8s, model, obj, onReal, practice, prior, pvc, pvNode, pvOf, ready, sawOut, term, text, type StepTask } from './shared';
 import { V, srcs } from './sources';
 
 /** Kube-lite cluster options of the module's topology steps: CSINode objects and PV node affinity from the hostpath driver. */
@@ -85,8 +86,11 @@ volumeBindingMode: WaitForFirstConsumer
 allowVolumeExpansion: true
 `;
 
+// On the real clusters the step needs a second node (`workers: 2`): the
+// scheduler names the volume's node affinity only for a node the pod could
+// otherwise take, and worker-N in the manifests become kuberoot-00000N there.
 const CONFLICT_SETUP = cluster(
-  { ...TOPO, manifests: [LOCAL_CLASS, LOCAL_PV, claim('local'), REPORT_POD] },
+  { ...TOPO, workers: 2, manifests: [LOCAL_CLASS, LOCAL_PV, claim('local'), REPORT_POD] },
   [file('report.yaml', REPORT_POD), file('reports.yaml', claim('csi-hostpath-wffc')), file('wffc-class.yaml', WFFC_CLASS)],
 );
 
@@ -99,7 +103,8 @@ export const TOPO_TASKS: StepTask[] = [
       'Под `report` должен работать на узле worker-2, а висит в Pending. Найдите в его событиях, что мешает планировщику, и посмотрите, на каком узле стоит диск его заявки.',
       'Pod `report` has to run on worker-2 and hangs in Pending. Find in its events what stops the scheduler, and see which node its claim’s disk is on.',
     ),
-    check: { when: (f) => sawOut(f, /didn't match PersistentVolume's node affinity/) && sawOut(f, /worker-1/) },
+    // Events and binding, not readiness: on the real cluster the pod is never scheduled.
+    check: { when: (f) => sawOut(f, /didn't match PersistentVolume's node affinity/) && sawOut(f, new RegExp(`\\b${nodeNamed(k8s(f), 'worker-1')}\\b`)) && bound(pvc(f, 'reports')) && !pod(f)?.spec?.nodeName },
     chips: 'kubectl describe pod report && kubectl get pv local-w1 -o yaml',
   },
   {
@@ -183,7 +188,7 @@ export const volumeTopology: Lesson = {
     text('how',
       'Механика ожидания такая. Контроллер томов видит заявку класса `WaitForFirstConsumer` и не ищет ей диск, а пишет событие `WaitForFirstConsumer`. Когда появляется под с этой заявкой, планировщик на этапе фильтрации проверяет и узлы, и тома: для привязанных дисков — подходит ли узел под их `nodeAffinity`, для ещё не созданных — может ли драйвер создать диск на этом узле. Выбрав узел, планировщик пишет его имя в аннотацию заявки `volume.kubernetes.io/selected-node` и ждёт. Провизионер создаёт диск с `nodeAffinity` на этот узел или его зону, контроллер томов привязывает заявку, и только тогда планировщик привязывает под к узлу. Какие ключи топологии у драйвера, видно в объекте CSINode узла.',
       'The waiting works like this. The volume controller sees a claim of a `WaitForFirstConsumer` class and does not look for a disk; it writes the event `WaitForFirstConsumer`. When a pod with this claim appears, the scheduler at its filtering step checks both nodes and volumes: for bound disks whether the node fits their `nodeAffinity`, for disks not yet created whether the driver can create one on this node. Having chosen a node, the scheduler writes its name into the claim’s annotation `volume.kubernetes.io/selected-node` and waits. The provisioner creates a disk with `nodeAffinity` for that node or its zone, the volume controller binds the claim, and only then the scheduler binds the pod to the node. A driver’s topology keys are visible in the node’s CSINode object.'),
-    ...term('try-topology', CONFLICT_SETUP, TOPO_TASKS, bi(
+    ...term('try-topology', CONFLICT_SETUP, onReal(TOPO_TASKS, 'why'), bi(
       'Узлы worker-1 и worker-2 и учебный драйвер `hostpath.csi.k8s.io`, у которого каждый диск живёт на одном узле, как локальный диск. Администратор заранее создал локальный диск `local-w1` на worker-1 с классом `local`, к нему привязана заявка `reports`, а под `report` с этой заявкой требует узел worker-2.',
       'Nodes worker-1 and worker-2 and the training driver `hostpath.csi.k8s.io`, each disk of which lives on one node, like a local disk. The administrator has created the local disk `local-w1` on worker-1 with the class `local` in advance, the claim `reports` is bound to it, and pod `report` with this claim requires worker-2.',
     )),

@@ -54,6 +54,11 @@ export const SNAPSHOTS_PRESENTER: Record<string, PresenterNote> = {
   idea: { minutes: 4, note: bi('Фотография со вспышкой: всё, что было в кадре в момент вспышки.', 'A flash photograph: everything that was in the frame at the moment of the flash.') },
   'fig-pairs': { minutes: 2 },
   who: { minutes: 3 },
+  'try-crd': {
+    minutes: 4,
+    answer: bi('Обязательное поле `spec` — `source`. Сервер отказал с сообщением `exactly one of volumeSnapshotContentName and persistentVolumeClaimName must be set`, а исправленный снимок создан без состояния, потому что контроллера снимков нет.', 'The required field of `spec` is `source`. The server refused with `exactly one of volumeSnapshotContentName and persistentVolumeClaimName must be set`, and the fixed snapshot was created without a status, because there is no snapshot controller.'),
+  },
+  'try-crd-after': { minutes: 1 },
   'try-snapshot': {
     minutes: 8,
     answer: bi('В восстановленной заявке только `order-1`: `order-2` дописали после снимка.', 'The restored claim holds only `order-1`: `order-2` was appended after the snapshot.'),

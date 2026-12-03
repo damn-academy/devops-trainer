@@ -9,6 +9,7 @@ import { DEEP_LESSONS, DEEP_MODULES } from '../src/blocks/deep';
 import { DEEP_CONCEPTS } from '../src/blocks/deep/concepts';
 import { M06_LESSONS, M06_MODULE, M06_PRACTICE, M06_THEORY } from '../src/blocks/deep/m06';
 import { M06_CONCEPTS } from '../src/blocks/deep/m06/concepts';
+import { M06_EXAM } from '../src/blocks/deep/m06/exam';
 import { PRESENTER } from '../src/blocks/deep/m06/presenter';
 import type { DeepLabProps } from '../src/blocks/deep/lab';
 import { lintExam, pickTasks } from '../src/engine/quiz/exam';
@@ -55,8 +56,19 @@ describe('module 6: one course module', () => {
     for (const l of M06_THEORY) for (const id of l.introduces) expect(M06_CONCEPTS.find((c) => c.id === id)?.introducedIn, `${l.id}: ${id}`).toBe(l.id);
   });
 
-  it('marks every cluster task as simulator-only, with the reason', () => {
-    for (const l of all) for (const s of l.sections) if (s.kind === 'terminal') for (const t of s.tasks) expect(t.real && 'simOnly' in t.real ? t.real.simOnly.ru : '', `${l.id}/${s.id}/${t.id}`).toMatch(/без контроллеров постоянных томов/);
+  it('runs the static-disk, topology and snapshot CRD steps on the real clusters and keeps the rest in the simulator, with the reason', () => {
+    const onReal = ['deep.pv-pvc/try-bind/bind', 'deep.pv-pvc/try-access/access', 'deep.pv-pvc/try-release/release', 'deep.pv-pvc/try-release/reuse', 'deep.volume-topology/try-topology/why', 'deep.volume-snapshots/try-crd/explain', 'deep.volume-snapshots/try-crd/reject', 'deep.volume-snapshots/try-crd/fix'];
+    const seen: string[] = [];
+    for (const l of all) for (const s of l.sections) if (s.kind === 'terminal') for (const t of s.tasks) {
+      const key = `${l.id}/${s.id}/${t.id}`;
+      if (onReal.includes(key)) {
+        seen.push(key);
+        expect(t.real, key).toEqual({});
+      } else expect(t.real && 'simOnly' in t.real ? t.real.simOnly.ru : '', key).toMatch(/нет драйвера хранилища CSI, контроллера снимков и Velero/);
+    }
+    expect(seen.sort()).toEqual([...onReal].sort());
+    const exam = M06_EXAM.tasks.flatMap((x) => (x.kind === 'task' ? [x] : []));
+    for (const x of exam) expect(!!x.task.real && 'simOnly' in x.task.real, x.id).toBe(!['pending', 'retain'].includes(x.id));
   });
 
   it('practises every goal of the real-machine lesson inline, on one machine', () => {
