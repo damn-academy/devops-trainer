@@ -14,11 +14,11 @@ const KNOWN = new Set(explainers.map((e) => e.id));
  * is registered (branch feat/deep-explainers), so the course works before the
  * explainers land and picks them up without a change here.
  */
-export function look(id: string, intro: Bi, howto: Bi, params?: ExplainerSection['params']): Section[] {
+export function look(id: string, intro: Bi | null, howto: Bi | null, params?: ExplainerSection['params'], key = 'look'): Section[] {
   if (!KNOWN.has(id)) return [];
   return [
-    { id: 'look-intro', kind: 'text', step: 'look', body: intro },
-    { id: 'look', kind: 'explainer', step: 'look', explainer: id, howto, ...(params ? { params } : {}) },
+    ...(intro ? [{ id: `${key}-intro`, kind: 'text' as const, step: 'look' as const, body: intro }] : []),
+    { id: key, kind: 'explainer', step: 'look', explainer: id, ...(howto ? { howto } : {}), ...(params ? { params } : {}) },
   ];
 }
 

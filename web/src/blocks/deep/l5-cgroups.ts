@@ -158,6 +158,7 @@ export const cgroups: Lesson = {
    gives the children their memory.*, cpu.* and pids.* files
 `,
     ),
+    ...look('deep.cgroup-tree', null, null, undefined, 'look-cgroup-tree'),
     step('try-create', CGROUPS_LAB, ['create', 'limits'], {
       intro: bi(
         'Вы root на машине с cgroup v2. Вы создадите группу `lab`, дадите ей лимиты, перенесёте в неё оболочку и вызовете в ней OOM, троттлинг и упор в предел процессов.',
@@ -169,6 +170,7 @@ export const cgroups: Lesson = {
       'Кроме лимитов, у каждой группы есть счётчики, и в них ответ на большинство вопросов о том, что произошло с контейнером.\n\n| Файл | Что в нём |\n|---|---|\n| `cgroup.procs` | номера процессов группы |\n| `cgroup.subtree_control` | контроллеры, включённые для дочерних групп |\n| `cpu.max` | квота и период в микросекундах |\n| `cpu.stat` | потреблённое время и счётчики троттлинга `nr_throttled` и `throttled_usec` |\n| `memory.current` | сколько памяти группа занимает сейчас |\n| `memory.max`, `memory.high` | жёсткий и мягкий пределы памяти |\n| `memory.events` | сколько раз группа упиралась в `high` и `max` и сколько раз срабатывал OOM killer (`oom_kill`) |\n| `pids.max`, `pids.events` | предел числа процессов и сколько раз группа в него упиралась |\n| `cpu.pressure`, `memory.pressure` | доля времени, которую процессы группы ждали процессора или памяти |\n\nПоследние два файла показывают давление (pressure stall information): какую долю времени за последние десять секунд, минуту и пять минут хотя бы один процесс группы стоял в ожидании ресурса. Это самый прямой способ узнать, страдает ли контейнер от нехватки ресурса, потому что загрузка процессора в процентах этого не показывает.',
       'Besides limits, every group has counters, and they hold the answer to most questions about what happened to a container.\n\n| File | What it holds |\n|---|---|\n| `cgroup.procs` | the numbers of the group’s processes |\n| `cgroup.subtree_control` | the controllers enabled for child groups |\n| `cpu.max` | the quota and the period in microseconds |\n| `cpu.stat` | the time consumed and the throttling counters `nr_throttled` and `throttled_usec` |\n| `memory.current` | how much memory the group takes now |\n| `memory.max`, `memory.high` | the hard and the soft memory limits |\n| `memory.events` | how many times the group hit `high` and `max` and how many times the OOM killer fired (`oom_kill`) |\n| `pids.max`, `pids.events` | the process limit and how many times the group hit it |\n| `cpu.pressure`, `memory.pressure` | the share of time the group’s processes waited for the CPU or memory |\n\nThe last two files show pressure (pressure stall information): what share of time over the last ten seconds, minute and five minutes at least one process of the group stood waiting for a resource. It is the most direct way to learn whether a container suffers from a shortage of a resource, because CPU load in percent does not show it.',
     ),
+    ...look('deep.budget-mem', null, null, undefined, 'look-budget-mem'),
     step('try-oom', CGROUPS_LAB, ['enter', 'oom']),
     quiz('quiz-oomkilled', 'deep.q.cgroups-oomkilled'),
     text(
@@ -193,17 +195,7 @@ export const cgroups: Lesson = {
  average load over a second: low · the request waited: ≈ 94 ms
 `,
     ),
-    ...look(
-      'deep.budget',
-      bi(
-        'Схема ниже показывает контрольную группу как ёмкость с бюджетом. Слева шкала памяти группы с отметками `memory.high` и `memory.max`, справа лента времени процессора, разделённая на периоды по сто миллисекунд. Процессы группы набирают память и расходуют процессорное время, а вы меняете лимиты и нагрузку и смотрите, когда ядро начнёт замедлять процессы, когда остановит их до конца периода и когда вызовет OOM killer.',
-        'The diagram below shows a cgroup as a container with a budget. On the left is the group’s memory scale with the marks `memory.high` and `memory.max`, on the right a tape of CPU time divided into periods of a hundred milliseconds. The group’s processes gather memory and spend CPU time, and you change the limits and the load and watch when the kernel starts slowing the processes down, when it stops them until the end of the period and when it calls the OOM killer.',
-      ),
-      bi(
-        'Подвигайте ручки слева для памяти и справа для процессора. Красная штриховка на ленте — время, когда ядро держит группу остановленной. Счётчики под схемой — это те же файлы, которые вы прочитаете в терминале.',
-        'Move the knobs on the left for memory and on the right for the CPU. The red hatching on the tape is the time the kernel keeps the group stopped. The counters under the diagram are the same files you will read in the terminal.',
-      ),
-    ),
+    ...look('deep.budget-cpu', null, null, undefined, 'look-budget-cpu'),
     THROTTLE_SECTION,
     quiz('quiz-latency', 'deep.q.cgroups-latency'),
     step('try-pids', CGROUPS_LAB, ['pids']),
@@ -233,6 +225,17 @@ export const cgroups: Lesson = {
      └── kubepods-besteffort.slice/                BestEffort: no requests, no limits
          └── kubepods-besteffort-pod<UID>.slice/   evicted first when memory runs short
 `,
+    ),
+    ...look(
+      'deep.budget',
+      bi(
+        'Схема ниже показывает контрольную группу как ёмкость с бюджетом. Слева шкала памяти группы с отметками `memory.high` и `memory.max`, справа лента времени процессора, разделённая на периоды по сто миллисекунд. Процессы группы набирают память и расходуют процессорное время, а вы меняете лимиты и нагрузку и смотрите, когда ядро начнёт замедлять процессы, когда остановит их до конца периода и когда вызовет OOM killer.',
+        'The diagram below shows a cgroup as a container with a budget. On the left is the group’s memory scale with the marks `memory.high` and `memory.max`, on the right a tape of CPU time divided into periods of a hundred milliseconds. The group’s processes gather memory and spend CPU time, and you change the limits and the load and watch when the kernel starts slowing the processes down, when it stops them until the end of the period and when it calls the OOM killer.',
+      ),
+      bi(
+        'Подвигайте ручки слева для памяти и справа для процессора. Красная штриховка на ленте — время, когда ядро держит группу остановленной. Счётчики под схемой — это те же файлы, которые вы прочитаете в терминале.',
+        'Move the knobs on the left for memory and on the right for the CPU. The red hatching on the tape is the time the kernel keeps the group stopped. The counters under the diagram are the same files you will read in the terminal.',
+      ),
     ),
     {
       id: 'summary',
