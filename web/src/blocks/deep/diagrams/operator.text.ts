@@ -97,7 +97,7 @@ export const text: Record<string, ItemText> = {
   reconcile: {
     label: 'Reconcile(ctx, default/blog)',
     sub: b('прочитать желаемое → сравнить с тем, что есть → исправить разницу → записать отчёт', 'read the desired state → compare with what exists → fix the difference → write the report'),
-    what: b('Функция автора оператора. Получает только ключ, читает объект заново и приводит кластер к spec. Должна давать один результат, сколько бы раз её ни вызвали, и ничего не писать, если менять нечего.', 'The function of the operator’s author. It gets only the key, reads the object again and brings the cluster to spec. It must give the same result however many times it is called, and write nothing when there is nothing to change.'),
+    what: b('Функция автора оператора. Получает только ключ, читает объект заново и приводит кластер к spec. Должна давать один результат, сколько бы раз её ни вызвали, и ничего не писать, если менять нечего.', 'The function of the operator’s author. It gets only the key, reads the object again and brings the cluster to spec. It must be idempotent, giving the same result however many times it is called, and write nothing when there is nothing to change.'),
     who: b('Автор оператора.', 'The operator’s author.'),
     see: ['kubectl -n web-system logs deploy/website-operator | grep reconcile'],
   },

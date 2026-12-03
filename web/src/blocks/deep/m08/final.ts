@@ -76,14 +76,14 @@ export const final: Lesson = {
   uses: ['deep.status-subresource', 'deep.observed-generation', 'deep.finalizer', 'deep.crd-version', 'deep.helm'],
   tier: 'core',
   minutes: 10,
-  verifiedVersion: 'Kubernetes 1.37; controller-runtime 0.25; Helm 3',
+  verifiedVersion: 'Kubernetes 1.37; controller-runtime 0.25; Helm 3 and 4',
   sources: src([M.crdTask, M.crdVersions, M.finalizers, M.helmCrds]),
   sections: [
     { id: 'quiz', kind: 'quiz', step: 'exit', items: FINAL_QUIZ.map((q) => q.id) },
     text(
       'exam',
-      'Когда проверка пройдена, переходите к [экзамену модуля](#/exam/deep.exam.m08). На экзамене шесть карточек от команд, которые пользуются оператором сайтов, и у каждой свой кластер. Две обязательные карточки нужно решить, а всего набрать не меньше 70 процентов. Одна карточка требует того, чего в курсе не было, и решается по справке `kubectl explain`.',
-      'Once the check is passed, go on to the [module exam](#/exam/deep.exam.m08). The exam has six cards from teams that use the site operator, each with its own cluster. The two mandatory cards must be solved, and the total must reach 70 percent. One card asks for something the course did not show and is solved with the `kubectl explain` help.',
+      'Когда проверка пройдена, переходите к [экзамену модуля](#/exam/deep.exam.m08). На экзамене семь карточек от команд, которые пользуются оператором сайтов: пять задач, каждая на своём кластере, и два вопроса. Соседи по группе получают разные варианты карточек. Две обязательные карточки нужно решить, а всего набрать не меньше 70 процентов. Одна карточка требует того, чего в курсе не было, и решается по справке `kubectl explain`.',
+      'Once the check is passed, go on to the [module exam](#/exam/deep.exam.m08). The exam has seven cards from teams that use the site operator: five tasks, each on its own cluster, and two questions. Neighbours in a group get different variants of the cards. The two mandatory cards must be solved, and the total must reach 70 percent. One card asks for something the course did not show and is solved with the `kubectl explain` help.',
       'review',
     ),
   ],

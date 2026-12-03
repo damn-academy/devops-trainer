@@ -73,14 +73,14 @@ export const text: Record<string, ItemText> = {
     sub: b('metrics-server в kube-system', 'metrics-server in kube-system'),
     what: b('Отдельная программа, которая сама реализует API группы: адреса, проверку, хранение. Так устроены metrics.k8s.io и custom.metrics.k8s.io. Писать такой сервер долго; его выбирают, когда данные не должны лежать в etcd или нужны особые запросы.', 'A separate program that implements a group’s API itself: the paths, the validation, the storage. That is how metrics.k8s.io and custom.metrics.k8s.io work. Writing such a server takes long; it is chosen when the data must not sit in etcd or special requests are needed.'),
     who: b('Устанавливается как обычное приложение вместе со своим APIService.', 'It is installed as an ordinary application together with its APIService.'),
-    see: ['kubectl get --raw /apis/metrics.k8s.io/v1beta1/nodes', 'kubectl top nodes'],
+    see: ['kubectl get apiservice v1beta1.metrics.k8s.io', 'kubectl get --raw /apis/metrics.k8s.io/v1beta1/nodes'],
   },
   extData: {
     label: b('Свои данные', 'Its own data'),
     sub: b('в памяти или в своей базе', 'in memory or its own database'),
     what: b('Сервер расширения хранит данные где хочет: metrics-server держит последние замеры в памяти и в etcd ничего не пишет.', 'An extension server keeps data wherever it likes: metrics-server holds the latest samples in memory and writes nothing to etcd.'),
     who: b('Сам сервер расширения.', 'The extension server itself.'),
-    see: ['kubectl top pods -A'],
+    see: ['kubectl get --raw /apis/metrics.k8s.io/v1beta1/pods'],
   },
   webhook: {
     label: b('Вебхук преобразования', 'Conversion webhook'),
