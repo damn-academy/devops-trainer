@@ -1,0 +1,39 @@
+# Builds the native driver of kube-wasm (the same Go code as kube.wasm, see
+# tools/kube-wasm/README.md) when its sources change, and runs kubectl
+# against the in-process control plane. The wasm binary itself is built and
+# published by hand (tools/kube-wasm/build.sh, publish-node.mjs).
+name: kube-wasm
+
+on:
+  pull_request:
+    paths: ['tools/kube-wasm/**', '.github/workflows/kube-wasm.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: kube-wasm / native build and kubectl
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      WORK: ${{ github.workspace }}/kwork
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kubernetes sources
+        run: git clone --quiet --depth 1 --branch v1.37.2 https://github.com/kubernetes/kubernetes "$WORK/kubernetes"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: kwork/kubernetes/.go-version
+          cache: false
+      - name: Build the native driver
+        run: tools/kube-wasm/build.sh native
+      - name: kubectl -v=6 prints the request log
+        run: |
+          out=$("$WORK/out/kube-wasm-native" "get pods -v=6" "create deployment web --image=busybox -v=6" "get deployments")
+          echo "$out"
+          echo "$out" | grep -q 'loader.go:405] Config loaded from file'
+          echo "$out" | grep -q 'verb="GET" url="https://[^"]*/api/v1/namespaces/default/pods'
+          echo "$out" | grep -q 'verb="POST" url="https://[^"]*/apis/apps/v1/namespaces/default/deployments'
+          echo "$out" | grep -q '^web '
