@@ -65,13 +65,13 @@ export const owners: Lesson = {
   introduces: ['deep.owner-reference', 'deep.gc'],
   uses: ['deep.deployment', 'deep.replicaset', 'deep.selector', 'deep.k8s-controller', 'deep.kcm'],
   tier: 'core',
-  minutes: 35,
+  minutes: 34,
   verifiedVersion: 'Kubernetes 1.37 (kube.wasm in the tab and the kube-lite simulator)',
   sources: src([M.owners, M.gc]),
   sections: [
     text(
       'idea',
-      'В прошлом уроке вы удаляли поды, а контроллер их восстанавливал. А что будет, если удалить сам Deployment? Kubectl отправит один запрос `DELETE` на один объект, но исчезнут и набор реплик, и поды. Кто их удалил?\n\nПредставьте общежитие, где на каждой вещи висит бирка с номером комнаты хозяина. Когда жилец выезжает, комендант обходит этаж и выносит всё с биркой его комнаты. Самому жильцу не нужно помнить, где лежат его вещи. Если жилец хочет оставить вещи соседям, он перед отъездом срезает бирки, и комендант их не тронет. А новый жилец той же комнаты может повесить на ничейные вещи свои бирки.\n\nВ Kubernetes бирка называется [[deep.owner-reference|ownerReferences]]: в `metadata` пода записан вид, имя и `uid` набора реплик, а в наборе реплик — его Deployment. Комендант — [[deep.gc|сборщик мусора]], ещё один контроллер в kube-controller-manager.',
+      'В прошлом уроке вы удаляли поды, а контроллер их восстанавливал. А что будет, если удалить сам Deployment? kubectl отправит один запрос `DELETE` на один объект, но исчезнут и набор реплик, и поды. Кто их удалил?\n\nПредставьте общежитие, где на каждой вещи висит бирка с номером комнаты хозяина. Когда жилец выезжает, комендант обходит этаж и выносит всё с биркой его комнаты. Самому жильцу не нужно помнить, где лежат его вещи. Если жилец хочет оставить вещи соседям, он перед отъездом срезает бирки, и комендант их не тронет. А новый жилец той же комнаты может повесить на ничейные вещи свои бирки.\n\nВ Kubernetes бирка называется [[deep.owner-reference|ownerReferences]]: в `metadata` пода записан вид, имя и `uid` набора реплик, а в наборе реплик — его Deployment. Комендант — [[deep.gc|сборщик мусора]], ещё один контроллер в kube-controller-manager.',
       'In the last lesson you deleted pods and the controller restored them. What happens if you delete the Deployment itself? kubectl sends one `DELETE` request for one object, yet the ReplicaSet and the pods disappear too. Who deleted them?\n\nPicture a dormitory where every thing carries a tag with its owner’s room number. When a resident moves out, the warden walks the floor and carries out everything tagged with that room. The resident does not have to remember where their things are. If a resident wants to leave things to the neighbours, they cut off the tags before leaving, and the warden does not touch them. And the next resident of the same room can hang their own tags on the ownerless things.\n\nIn Kubernetes the tag is called [[deep.owner-reference|ownerReferences]]: a pod’s `metadata` records the kind, the name and the `uid` of its ReplicaSet, and the ReplicaSet’s records its Deployment. The warden is the [[deep.gc|garbage collector]], one more controller in kube-controller-manager.',
       'hook',
     ),

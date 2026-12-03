@@ -30,7 +30,6 @@ import { LESSON_NOTES, MODULE_NOTE, PRESENTER } from './presenter';
 // «Подробнее» and are not needed to complete the lesson.
 const DETAIL: Record<string, string[]> = {
   'deep.api-objects': ['look-form-intro', 'look-form'],
-  'deep.request-path': ['map'],
   'deep.apply': ['module-map', 'look-map-intro', 'look-map'],
 };
 

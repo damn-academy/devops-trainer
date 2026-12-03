@@ -50,8 +50,8 @@ export const M03_CONCEPTS: Concept[] = [
     'kube-apiserver is the only program of the control plane that reads and writes the etcd database. Everyone else, from kubectl on a laptop to the kubelet on a node, talks to the cluster only through it, with HTTP requests such as `GET /api/v1/namespaces/default/pods`.',
   ]),
   c('deep.kubectl', 'deep.request-path', ['kubectl как клиент API', 'kubectl as an API client'], [
-    'kubectl — обычный клиент HTTP: он берёт адрес сервера и учётные данные из kubeconfig, превращает команду в один или несколько запросов к API-серверу и печатает ответ в удобном виде. `kubectl get pods` превращается в `GET` списка подов, `kubectl delete` — в `DELETE`, `kubectl apply` — в чтение объекта и `PATCH`.',
-    'kubectl is an ordinary HTTP client: it takes the server’s address and credentials from kubeconfig, turns a command into one or more requests to the API server and prints the answer in a readable form. `kubectl get pods` becomes a `GET` of the pod list, `kubectl delete` a `DELETE`, `kubectl apply` a read of the object and a `PATCH`.',
+    'kubectl — обычный клиент HTTP: он берёт адрес сервера и учётные данные из kubeconfig, превращает команду в один или несколько запросов к API-серверу и печатает ответ в удобном виде. `kubectl get pods` превращается в `GET` списка подов, `kubectl delete` — в `DELETE`, `kubectl apply` — в чтение объекта, а затем в `POST` для нового объекта или `PATCH` для существующего.',
+    'kubectl is an ordinary HTTP client: it takes the server’s address and credentials from kubeconfig, turns a command into one or more requests to the API server and prints the answer in a readable form. `kubectl get pods` becomes a `GET` of the pod list, `kubectl delete` a `DELETE`, `kubectl apply` a read of the object followed by a `POST` for a new object or a `PATCH` for an existing one.',
   ]),
   // ── etcd ──
   c('deep.etcd', 'deep.etcd-revisions', ['etcd', 'etcd'], [

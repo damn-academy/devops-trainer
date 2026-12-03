@@ -9,7 +9,7 @@ import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
 import { mcq, options } from '../shared';
 import { M, src } from './sources';
-import { cluster, figure, look, quiz, SHARED_CP, simOnly, step, summary, text } from './shared';
+import { cluster, figure, look, quiz, REAL_CP, SHARED_CP, simOnly, step, summary, text } from './shared';
 
 export const CONTROLLERS_QUIZ: QuizItem[] = [
   mcq(
@@ -55,8 +55,8 @@ spec:
 
 const IMG = { images: ['trainer/web:1.0'] };
 const STOP = simOnly(
-  'Управляющий слой во вкладке нельзя остановить по частям, поэтому остановку kube-controller-manager показывает симулятор командой `cluster stop`.',
-  'The control plane in the tab cannot be stopped piece by piece, so the simulator shows a stopped kube-controller-manager with the `cluster stop` command.',
+  'Управляющий слой во вкладке нельзя остановить по частям, поэтому остановку kube-controller-manager показывает симулятор командой `cluster stop`. ' + REAL_CP[0],
+  'The control plane in the tab cannot be stopped piece by piece, so the simulator shows a stopped kube-controller-manager with the `cluster stop` command. ' + REAL_CP[1],
   SHARED_CP,
 );
 
@@ -71,7 +71,7 @@ export const controllers: Lesson = {
   introduces: ['deep.k8s-controller', 'deep.reconcile', 'deep.kcm', 'deep.replicaset', 'deep.deployment'],
   uses: ['deep.spec-status', 'deep.watch', 'deep.selector', 'deep.apiserver'],
   tier: 'core',
-  minutes: 50,
+  minutes: 44,
   verifiedVersion: 'Kubernetes 1.37 (kube.wasm in the tab and the kube-lite simulator)',
   sources: src([M.controllers, M.replicaset, M.deployment], [M.ruControllers, M.ruDeployment, M.replicaset]),
   sections: [

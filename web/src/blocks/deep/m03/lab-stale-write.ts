@@ -22,8 +22,8 @@ const STALE = realOnly(
 export const labStaleWrite = lab('deep.m03.lab-stale-write', ['Лабораторная: правка, которая не затёрла чужую', 'Lab: an edit that did not overwrite another'], 25, ['deep.resource-version', 'deep.apiserver'], ['etcd-revisions', 'Амбарная книга: etcd, ревизии, watch и кворум', 'The ledger: etcd, revisions, watch and quorum'], [
   text(
     'situation',
-    'Вы и коллега правите один ConfigMap `limits`. Вы сохранили его в файл, чтобы поднять `memory` до `1Gi`, а пока вы правили файл, коллега поднял `cpu` до `2`. Проиграйте эту историю на настоящем кластере во вкладке и убедитесь, что сервер не даст вашей устаревшей копии затереть правку коллеги, а потом внесите свою правку так, чтобы в кластере оказались обе.',
-    'You and a colleague edit one ConfigMap, `limits`. You saved it to a file to raise `memory` to `1Gi`, and while you were editing the file, your colleague raised `cpu` to `2`. Play this story out on the real cluster in the tab and make sure the server does not let your stale copy overwrite your colleague’s edit, then make your edit so that both end up in the cluster.',
+    'Вы и коллега правите один ConfigMap `limits`. Вы сохранили его в файл, чтобы поднять `memory` до `1Gi`, а пока вы правили файл, коллега поднял `cpu` до `2`. Разыграйте эту историю на настоящем кластере во вкладке и убедитесь, что сервер не даст вашей устаревшей копии затереть правку коллеги, а потом внесите свою правку так, чтобы в кластере оказались обе.',
+    'You and a colleague edit one ConfigMap, `limits`. You saved it to a file to raise `memory` to `1Gi`, and while you were editing the file, your colleague raised `cpu` to `2`. Act this story out on the real cluster in the tab and make sure the server does not let your stale copy overwrite your colleague’s edit, then make your edit so that both end up in the cluster.',
     'hook',
   ),
   step('lab', cluster({ manifests: [LIMITS] }), [
@@ -31,7 +31,7 @@ export const labStaleWrite = lab('deep.m03.lab-stale-write', ['Лаборато�
       id: 'copy',
       prompt: bi('В домашнем каталоге лежит файл `mine.yaml` с копией `limits`, в которой `memory` равно `1Gi`.', 'The home directory holds the file `mine.yaml` with a copy of `limits` in which `memory` is `1Gi`.'),
       check: { when: "files['/home/learner/mine.yaml'].text~'memory: 1Gi' && files['/home/learner/mine.yaml'].text~'resourceVersion'" },
-      chips: 'kubectl get configmap limits -o yaml > mine.yaml',
+      chips: 'kubectl get configmap limits -o yaml > mine.yaml && sed -i "s/memory: 512Mi/memory: 1Gi/" mine.yaml',
       concepts: ['deep.resource-version'],
       real: STALE,
     },
@@ -55,6 +55,7 @@ export const labStaleWrite = lab('deep.m03.lab-stale-write', ['Лаборато�
       id: 'both',
       prompt: bi('В кластере обе правки: `cpu` равно `2`, а `memory` равно `1Gi`.', 'Both edits are in the cluster: `cpu` is `2` and `memory` is `1Gi`.'),
       check: { when: "k8s.objects[kind=ConfigMap][metadata.name=limits].data.cpu='2' && k8s.objects[kind=ConfigMap][metadata.name=limits].data.memory='1Gi'" },
+      chips: `kubectl patch configmap limits -p '{"data":{"memory":"1Gi"}}'`,
       hints: { H1: bi('Перечитайте объект и внесите свою правку в свежую копию, или поменяйте одно поле командой `kubectl patch`, которой номер версии не нужен.', 'Read the object again and make your edit in the fresh copy, or change one field with `kubectl patch`, which needs no version number.') },
       concepts: ['deep.resource-version'],
       real: STALE,

@@ -14,9 +14,9 @@ export const API_QUIZ: QuizItem[] = [
     'deep.q.m03-status-writer',
     bi('Вы поменяли в Deployment поле `status.replicas` на 10 и сохранили объект. Что произойдёт?', 'You change `status.replicas` of a Deployment to 10 and save the object. What happens?'),
     options(
-      [bi('Ничего полезного: `status` пишет контроллер, он перепишет поле фактическим числом, а подов не прибавится.', 'Nothing useful: the controller writes `status`, it overwrites the field with the actual number, and no pods are added.'), bi('Желание записано в `spec`, а `status` — отчёт исполнителя. Обычная запись объекта поле `status` вообще не меняет, его меняют через подресурс `/status`.', 'The wish lives in `spec`, and `status` is the worker’s report. An ordinary write of the object does not change `status` at all; it is changed through the `/status` subresource.')],
-      [bi('Kubernetes увидит в отчёте десять реплик и запустит ещё семь подов, чтобы догнать новое число.', 'Kubernetes sees ten replicas in the report and starts seven more pods to catch up with the new number.'), bi('Число подов задаёт `spec.replicas`. Поле `status` только сообщает, что получилось.', 'The number of pods is set by `spec.replicas`. The `status` field only reports what came out.')],
-      [bi('API-сервер вернёт ошибку проверки схемы.', 'The API server returns a schema validation error.'), bi('Ошибки не будет: при обычной записи сервер оставляет `status` прежним и молча отбрасывает вашу правку.', 'There is no error: on an ordinary write the server keeps the old `status` and silently drops your change.')],
+      [bi('Ничего: сервер молча оставит `status` прежним, а подов не прибавится.', 'Nothing: the server silently keeps the old `status`, and no pods are added.'), bi('При обычной записи объекта сервер не трогает `status`: это поле меняют только через отдельный адрес `/status`. Даже если записать туда, контроллер на следующем круге перепишет число фактическим.', 'On an ordinary write of the object the server leaves `status` alone: this field is changed only through the separate `/status` path. Even if you write there, the controller overwrites the number with the actual one on its next round.')],
+      [bi('Kubernetes увидит в отчёте десять реплик и запустит ещё семь подов.', 'Kubernetes sees ten replicas in the report and starts seven more pods.'), bi('Число подов задаёт `spec.replicas`. Поле `status` только сообщает, что получилось.', 'The number of pods is set by `spec.replicas`. The `status` field only reports what came out.')],
+      [bi('API-сервер вернёт ошибку проверки схемы.', 'The API server returns a schema validation error.'), bi('Ошибки не будет: сервер примет запись, только поле `status` в ней пропустит.', 'There is no error: the server accepts the write and simply skips the `status` field in it.')],
     ),
     ['deep.spec-status'],
   ),
@@ -77,7 +77,16 @@ export const apiObjects: Lesson = {
     figure(
       'form',
       `
-  Бланк (объект API)             Order form (API object)
+  Бланк (объект API)
+  ┌──────────────────────────┐
+  │ kind: Deployment         │   какой это бланк
+  │ metadata:  name: shop    │   чей бланк и какой именно
+  │ spec:      replicas: 2   │   ← пишет заказчик: заказ
+  │ status:    readyReplicas │   ← пишет исполнитель: пометка
+  └──────────────────────────┘
+`,
+      `
+  Order form (API object)
   ┌──────────────────────────┐
   │ kind: Deployment         │   what kind of form
   │ metadata:  name: shop    │   whose form, which one
@@ -127,8 +136,8 @@ export const apiObjects: Lesson = {
     ),
     text(
       'parts',
-      'Теперь, когда бланк у вас перед глазами, разберём его части. Поле `kind` называет вид бланка: Deployment, Pod, ConfigMap. Поле `apiVersion` называет версию схемы, по которой бланк заполнен. В `metadata` лежат имя и служебные отметки картотеки: уникальный номер `uid`, время создания и номер версии `resourceVersion`, о котором будет отдельный урок. Эти отметки ставит API-сервер, вы их не пишете.\n\nДальше идут заказ и пометка. Поле `spec` пишет тот, кто ставит задачу: вы, или программа, которая сама заказывает работу другим. Поле `status` пишет исполнитель: контроллер, kubelet, планировщик. Когда вы поменяли `replicas` на три, сначала изменился только `spec`, а `status` догнал его через несколько секунд, когда исполнители сделали свою работу. Это разделение и позволяет кластеру работать без команд: любой участник сравнивает два поля и видит, есть ли работа.\n\nСхема в разделе «Подробнее» ниже показывает бланк целиком и отмечает цветом, кто пишет каждую его часть. Это справочная картинка: к ней удобно вернуться, когда в следующих уроках появятся `ownerReferences` и `managedFields`.',
-      'Now that the form is in front of you, let us go through its parts. The `kind` field names the kind of form: Deployment, Pod, ConfigMap. The `apiVersion` field names the version of the schema the form follows. `metadata` holds the name and the filing cabinet’s marks: the unique number `uid`, the creation time and the version number `resourceVersion`, which gets a lesson of its own. The API server puts these marks; you do not write them.\n\nThen come the order and the note. Whoever sets the task writes `spec`: you, or a program that orders work from others itself. The worker writes `status`: a controller, the kubelet, the scheduler. When you changed `replicas` to three, at first only `spec` changed, and `status` caught up a few seconds later, when the workers had done their job. This split is what lets the cluster work without commands: any participant compares the two fields and sees whether there is work.\n\nThe diagram under “More detail” below shows the whole form and colours each part by who writes it. It is a reference picture: come back to it when `ownerReferences` and `managedFields` appear in later lessons.',
+      'Теперь, когда бланк у вас перед глазами, разберём его части. Поле `kind` называет вид бланка: Deployment, Pod, ConfigMap. Поле `apiVersion` называет версию схемы, по которой бланк заполнен. В `metadata` лежат имя и служебные отметки картотеки: уникальный номер `uid`, время создания и номер версии `resourceVersion`, о котором будет отдельный урок. Эти отметки ставит API-сервер, вы их не пишете.\n\nДальше идут заказ и пометка. Поле `spec` пишет тот, кто ставит задачу: вы, или программа, которая сама заказывает работу другим. Поле `status` пишет исполнитель: программа управляющего слоя, которую в пятом уроке мы назовём контроллером, или kubelet на узле. Когда вы поменяли `replicas` на три, сначала изменился только `spec`, а `status` догнал его через несколько секунд, когда исполнители сделали свою работу. Это разделение и позволяет кластеру работать без команд: любая программа кластера сравнивает два поля и видит, есть ли работа.\n\nСхема в разделе «Подробнее» ниже показывает бланк целиком и отмечает цветом, кто пишет каждую его часть. Это справочная картинка: к ней удобно вернуться, когда в следующих уроках появятся `ownerReferences` и `managedFields`.',
+      'Now that the form is in front of you, let’s go through its parts. The `kind` field names the kind of form: Deployment, Pod, ConfigMap. The `apiVersion` field names the version of the schema the form follows. `metadata` holds the name and the filing cabinet’s marks: the unique number `uid`, the creation time and the version number `resourceVersion`, which gets a lesson of its own. The API server puts these marks; you do not write them.\n\nThen come the order and the note. Whoever sets the task writes `spec`: you, or a program that orders work from others itself. The worker writes `status`: a control-plane program, which lesson five will call a controller, or the kubelet on the node. When you changed `replicas` to three, at first only `spec` changed, and `status` caught up a few seconds later, when the workers had done their job. This split is what lets the cluster work without commands: any program in the cluster compares the two fields and sees whether there is work.\n\nThe diagram under “More detail” below shows the whole form and colours each part by who writes it. It is a reference picture: come back to it when `ownerReferences` and `managedFields` appear in later lessons.',
     ),
     ...look(
       'look-form',

@@ -7,7 +7,7 @@ import { bi } from '../../../core/i18n';
 import type { Exam } from '../../../core/types';
 import { mcq, options } from '../shared';
 import { deployment, podUids } from './lab-common';
-import { cluster, SHARED_CP, simOnly } from './shared';
+import { cluster, REAL_CP, SHARED_CP, simOnly } from './shared';
 
 
 const API = deployment('api', 2);
@@ -21,16 +21,17 @@ spec:
     - name: web
       image: trainer/web:1.0
 `;
-const BAD_NODE = `apiVersion: v1
+const BIG_POD = `apiVersion: v1
 kind: Pod
 metadata:
   name: report
 spec:
-  nodeSelector:
-    disk: ssd
   containers:
     - name: web
       image: trainer/web:1.0
+      resources:
+        requests:
+          cpu: "64"
 `;
 const PODS = ['front-a', 'front-b', 'front-canary', 'back-a'].map((n) => `apiVersion: v1
 kind: Pod
@@ -45,8 +46,8 @@ spec:
       image: trainer/web:1.0
 `);
 const STOPPED = simOnly(
-  'Управляющий слой во вкладке нельзя остановить по частям, поэтому это задание идёт в симуляторе.',
-  'The control plane in the tab cannot be stopped piece by piece, so this task runs in the simulator.',
+  'Управляющий слой во вкладке нельзя остановить по частям, поэтому это задание идёт в симуляторе. ' + REAL_CP[0],
+  'The control plane in the tab cannot be stopped piece by piece, so this task runs in the simulator. ' + REAL_CP[1],
   SHARED_CP,
 );
 const IMG = { images: ['trainer/web:1.0'] };
@@ -120,7 +121,7 @@ export const M03_EXAM: Exam = {
       weight: 20,
       pool: 'pending',
       kind: 'task',
-      setup: cluster({ manifests: [BAD_NODE] }),
+      setup: cluster({ manifests: [BIG_POD] }),
       task: {
         id: 'x-pending-node',
         prompt: bi('Карточка «Отчёт висит в Pending». Под `report` не запускается уже час, а в его событиях планировщик жалуется на узлы. Добейтесь, чтобы под с этим именем из того же образа работал.', 'Card “The report hangs in Pending”. The pod `report` has not started for an hour, and the scheduler complains about the nodes in its events. Get a pod with this name from the same image running.'),
@@ -181,9 +182,9 @@ export const M03_EXAM: Exam = {
       kind: 'quiz',
       item: mcq(
         'deep.q.m03-exam-410',
-        bi('Карточка «Оператор пишет 410 Gone и начинает всё заново». Свой контроллер команды после каждого долгого обрыва связи перечитывает все объекты. Что это значит?', 'Card “The operator logs 410 Gone and starts over”. A team’s own controller re-reads all objects after every long loss of connection. What does it mean?'),
+        bi('Карточка «Оператор пишет в журнал код 410 (Expired) и начинает всё заново». Свой контроллер команды после каждого долгого обрыва связи перечитывает все объекты. Что это значит?', 'Card “The operator logs code 410 (Expired) and starts over”. A team’s own controller re-reads all objects after every long loss of connection. What does it mean?'),
         options(
-          [bi('Контроллер ведёт себя правильно: история, с которой он хотел продолжить watch, уплотнена, и единственный выход — прочитать список заново.', 'The controller behaves correctly: the history it wanted to continue its watch from has been compacted, and the only way out is to read the list again.'), bi('Ответ 410 означает, что номер ревизии стал слишком старым. Повторное чтение списка — штатное поведение client-go.', 'The 410 answer means the revision number has become too old. Reading the list again is the normal behaviour of client-go.')],
+          [bi('Контроллер ведёт себя правильно: истории, с которой он хотел продолжить watch, у API-сервера уже нет, и единственный выход — прочитать список заново.', 'The controller behaves correctly: the API server no longer has the history it wanted to continue its watch from, and the only way out is to read the list again.'), bi('Ответ 410 означает, что номер ревизии стал слишком старым. Повторное чтение списка — штатное поведение client-go.', 'The 410 answer means the revision number has become too old. Reading the list again is the normal behaviour of client-go.')],
           [bi('etcd потерял данные, и кластер нужно восстанавливать из резервной копии.', 'etcd has lost data, and the cluster must be restored from a backup.'), bi('Уплотнение удаляет только старые версии объектов; текущие данные на месте.', 'Compaction removes only old versions of objects; the current data is in place.')],
           [bi('API-сервер перегружен и отказывает в запросах.', 'The API server is overloaded and refuses requests.'), bi('Перегрузку сервер обозначает кодом 429, а 410 говорит об устаревшем номере ревизии.', 'The server marks overload with code 429, while 410 speaks of a stale revision number.')],
         ),

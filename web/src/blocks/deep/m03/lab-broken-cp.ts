@@ -2,7 +2,7 @@
 
 import { bi } from '../../../core/i18n';
 import { lab, deployment } from './lab-common';
-import { SHARED_CP, cluster, simOnly, step, text } from './shared';
+import { REAL_CP, SHARED_CP, cluster, simOnly, step, text } from './shared';
 
 // ── Lab 3: the control plane accepts but nobody works ──
 
@@ -16,16 +16,16 @@ spec:
       image: trainer/web:1.0
 `;
 const BROKEN = simOnly(
-  'Управляющий слой во вкладке нельзя остановить по частям, поэтому эту лабораторную проверяет симулятор, где программы управляющего слоя останавливает команда `cluster stop`.',
-  'The control plane in the tab cannot be stopped piece by piece, so the simulator checks this lab; there the `cluster stop` command stops control-plane programs.',
+  'Управляющий слой во вкладке нельзя остановить по частям, поэтому эту лабораторную проверяет симулятор, где программы управляющего слоя останавливает команда `cluster stop`. ' + REAL_CP[0],
+  'The control plane in the tab cannot be stopped piece by piece, so the simulator checks this lab; there the `cluster stop` command stops control-plane programs. ' + REAL_CP[1],
   SHARED_CP,
 );
 
 export const labBrokenCp = lab('deep.m03.lab-broken-cp', ['Лабораторная: кластер принимает, но не исполняет', 'Lab: the cluster accepts but does not carry out'], 25, ['deep.kcm', 'deep.scheduler', 'deep.replicaset', 'deep.deployment'], ['controllers', 'Термостаты: контроллеры и цикл согласования', 'Thermostats: controllers and the reconcile loop'], [
   text(
     'situation',
-    'Утром команда магазина пожаловалась: Deployment `shop` применён, kubectl ответил `created`, а подов нет. Под `solo`, созданный вручную, висит в Pending. Выясните, какие программы управляющего слоя не работают, и верните кластер в строй. Состояние программ показывает команда `cluster status`, а запускает их `cluster start <имя>`.',
-    'In the morning the shop team complained: the Deployment `shop` is applied, kubectl answered `created`, and there are no pods. The pod `solo`, created by hand, hangs in Pending. Find out which control-plane programs are not running and bring the cluster back into service. `cluster status` shows the programs’ state, and `cluster start <name>` starts them.',
+    'Утром команда магазина пожаловалась: Deployment `shop` применён, kubectl ответил `created`, а подов нет. Под `solo`, созданный вручную, висит в Pending. Выясните, какие программы управляющего слоя не работают, и верните кластер в строй. Состояние программ показывает команда `cluster status`, а запускает их `cluster start <имя>`. Эти команды есть только в симуляторе; как то же делают на настоящем кластере, сказано в пометке у задания.',
+    'In the morning the shop team complained: the Deployment `shop` is applied, kubectl answered `created`, and there are no pods. The pod `solo`, created by hand, hangs in Pending. Find out which control-plane programs are not running and bring the cluster back into service. `cluster status` shows the programs’ state, and `cluster start <name>` starts them. These commands exist only in the simulator; the note at the task says how the same is done on a real cluster.',
     'hook',
   ),
   step('lab', cluster({ manifests: [deployment('shop', 2), SOLO], components: { 'controller-manager': false, scheduler: false } }), [
