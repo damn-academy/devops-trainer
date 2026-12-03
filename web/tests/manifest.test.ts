@@ -17,9 +17,10 @@ describe('course manifest', () => {
 
   it('stays light enough for the first visit', () => {
     // Budget for the first visit; raised from 120 000 when the sales partners module arrived,
-    // and from 125 000 when the Kubernetes Deep Dive course and its trainer arrived (26 lessons, ~5 KB).
-    expect(json.length).toBeLessThan(130_000);
-    expect(new TextEncoder().encode(json).byteLength).toBeLessThan(130_000);
+    // from 125 000 when the Kubernetes Deep Dive course and its trainer arrived (26 lessons, ~5 KB),
+    // and from 130 000 when its module 3 arrived (14 lessons, ~3 KB).
+    expect(json.length).toBeLessThan(135_000);
+    expect(new TextEncoder().encode(json).byteLength).toBeLessThan(135_000);
   });
 
   it('keeps course details out even as their content grows', () => {

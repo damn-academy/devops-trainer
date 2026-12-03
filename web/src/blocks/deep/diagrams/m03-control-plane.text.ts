@@ -1,0 +1,153 @@
+// Words of deep.d.control-plane. Russian texts marked `src` follow the module 3
+// entities.ru.md entry named there; the rest is the builder's draft.
+import type { ItemText } from './engine/types';
+
+const b = (ru: string, en: string) => ({ ru, en });
+
+export const text: Record<string, ItemText> = {
+  kubectl: {
+    label: 'kubectl',
+    sub: b('клиент HTTP на вашем компьютере', 'an HTTP client on your computer'),
+    src: 'kubectl как клиент API',
+    what: b('kubectl — обычный клиент HTTP: он берёт адрес сервера и учётные данные из kubeconfig, превращает команду в один или несколько запросов к API-серверу и печатает ответ в удобном виде. Ничего, кроме этих запросов, kubectl не делает.', 'kubectl is an ordinary HTTP client: it takes the server address and credentials from kubeconfig, turns a command into one or more requests to the API server and prints the answer in a readable form. kubectl does nothing beyond these requests.'),
+    who: b('Его запускаете вы; в тренажёре он работает во вкладке.', 'You run it; in the trainer it runs in the tab.'),
+    see: ['kubectl cluster-info', 'kubectl get --raw /api'],
+  },
+  apiserver: {
+    label: 'kube-apiserver',
+    sub: b('единственная дверь в кластер и единственный, кто пишет в etcd', 'the only door into the cluster and the only writer to etcd'),
+    src: 'kube-apiserver',
+    what: b('kube-apiserver — единственная программа управляющего слоя, которая читает и пишет базу данных etcd. Все остальные, от kubectl на ноутбуке до kubelet на узле, разговаривают с кластером только через неё, запросами HTTP. Друг с другом компоненты напрямую не говорят.', 'kube-apiserver is the only control plane program that reads and writes the etcd database. Everyone else, from kubectl on a laptop to kubelet on a node, talks to the cluster only through it, with HTTP requests. Components do not talk to each other directly.'),
+    who: b('Работает на узлах управляющего слоя, во вкладке тренажёра — внутри kube.wasm.', 'It runs on the control plane nodes; in the trainer tab, inside kube.wasm.'),
+    see: ['kubectl get --raw /readyz?verbose'],
+  },
+  etcd: {
+    label: 'etcd',
+    sub: b('все объекты кластера, с ревизиями', 'every object of the cluster, with revisions'),
+    src: 'etcd',
+    what: b('etcd — база данных «ключ — значение», в которой Kubernetes хранит все объекты. Каждое изменение etcd записывает с новым номером ревизии из одного общего счётчика. В рабочем кластере etcd работает на трёх или пяти машинах, которые договариваются по протоколу Raft.', 'etcd is the key-value database in which Kubernetes keeps every object. etcd records each change with a new revision number from one shared counter. In a production cluster etcd runs on three or five machines that agree over the Raft protocol.'),
+    who: b('Пишет в etcd только API-сервер. Во вкладке тренажёра работает модель etcd в памяти с одним участником.', 'Only the API server writes to etcd. The trainer tab runs an in-memory model of etcd with one member.'),
+    see: ['etcdctl endpoint status --cluster -w table'],
+  },
+  scheduler: {
+    label: 'kube-scheduler',
+    sub: b('вписывает имя узла в новые поды', 'writes a node name into new pods'),
+    src: 'Планировщик',
+    what: b('Планировщик видит через watch поды с пустым полем `spec.nodeName`, подбирает подходящий узел и записывает его имя в под особым запросом, привязкой (Binding). Больше планировщик ничего не делает: контейнеры запускает kubelet того узла, чьё имя появилось в поде.', 'The scheduler watches for pods with an empty `spec.nodeName`, picks a suitable node and writes its name into the pod with a special request, a Binding. The scheduler does nothing else: the kubelet of the named node starts the containers.'),
+    who: b('Работает на узлах управляющего слоя.', 'It runs on the control plane nodes.'),
+    see: ['kubectl get events --field-selector reason=Scheduled'],
+  },
+  kcm: {
+    label: 'kube-controller-manager',
+    src: 'kube-controller-manager',
+    what: b('Процесс управляющего слоя, в котором работают несколько десятков встроенных контроллеров. Каждый контроллер в нём — отдельный цикл согласования, а общий у них только процесс и соединение с API-сервером. Если процесс остановлен, кластер принимает объекты, но никто их не исполняет.', 'The control plane process that runs a few dozen built-in controllers. Each controller in it is a separate reconcile loop; they share only the process and the connection to the API server. When the process is stopped, the cluster accepts objects, but nobody carries them out.'),
+    who: b('Работает на узлах управляющего слоя.', 'It runs on the control plane nodes.'),
+    see: ['kubectl get events -A --sort-by=.lastTimestamp'],
+  },
+  'c.deploy': {
+    label: b('контроллер Deployment', 'the Deployment controller'),
+    what: b('Для каждого шаблона пода из Deployment заводит набор реплик и двигает число реплик в старом и новом наборах.', 'For each pod template of a Deployment it creates a ReplicaSet and moves the replica counts in the old and new sets.'),
+    who: b('Один из циклов kube-controller-manager.', 'One of the loops of kube-controller-manager.'),
+    see: ['kubectl get deploy,rs'],
+  },
+  'c.rs': {
+    label: b('контроллер ReplicaSet', 'the ReplicaSet controller'),
+    what: b('Считает поды, подходящие под селектор набора, и создаёт недостающие или удаляет лишние. В событиях подписывается replicaset-controller.', 'It counts the pods that match the set’s selector and creates the missing ones or deletes the extra. It signs events as replicaset-controller.'),
+    who: b('Один из циклов kube-controller-manager.', 'One of the loops of kube-controller-manager.'),
+    see: ['kubectl get events --field-selector reason=SuccessfulCreate'],
+  },
+  'c.gc': {
+    label: b('сборщик мусора', 'the garbage collector'),
+    what: b('Удаляет объекты, владелец которых удалён, по ссылкам ownerReferences.', 'It deletes objects whose owner is gone, following ownerReferences.'),
+    who: b('Один из циклов kube-controller-manager.', 'One of the loops of kube-controller-manager.'),
+    see: ['kubectl get pods -o jsonpath={.items[*].metadata.ownerReferences}'],
+  },
+  'c.ns': {
+    label: b('контроллер пространств имён', 'the namespace controller'),
+    what: b('Когда пространство имён удаляют, он удаляет всё его содержимое, а потом снимает с пространства блокировку удаления.', 'When a namespace is deleted, it deletes all of its contents and then releases the namespace for deletion.'),
+    who: b('Один из циклов kube-controller-manager.', 'One of the loops of kube-controller-manager.'),
+    see: ['kubectl get namespace shop -o jsonpath={.status.phase}'],
+  },
+  'c.node': {
+    label: b('контроллер узлов', 'the node controller'),
+    what: b('Следит за арендами узлов: если kubelet давно не продлевал свою аренду, помечает узел как неготовый.', 'It follows node leases: if a kubelet has not renewed its lease for a while, it marks the node as not ready.'),
+    who: b('Один из циклов kube-controller-manager.', 'One of the loops of kube-controller-manager.'),
+    see: ['kubectl get nodes'],
+  },
+  node: {
+    label: b('Рабочий узел', 'A worker node'),
+    what: b('Машина, на которой работают контейнеры подов. От управляющего слоя на ней только kubelet.', 'The machine where pod containers run. The only part of the control loop on it is kubelet.'),
+    who: b('Узел регистрирует в кластере сам kubelet при запуске.', 'kubelet registers the node in the cluster when it starts.'),
+    see: ['kubectl get nodes -o wide'],
+  },
+  kubelet: {
+    label: 'kubelet',
+    sub: b('запускает поды, у которых nodeName — этот узел', 'starts the pods whose nodeName is this node'),
+    what: b('Агент узла: через watch видит поды, назначенные его узлу, запускает их контейнеры и пишет в status пода, что получилось.', 'The node agent: through a watch it sees the pods assigned to its node, starts their containers and writes the result into the pod status.'),
+    who: b('Служба на каждом узле, первый модуль разбирает её устройство.', 'A service on every node; module 1 takes it apart.'),
+    see: ['kubectl get pods -o wide --field-selector spec.nodeName=worker-1'],
+  },
+  containers: {
+    label: b('Контейнеры подов', 'Pod containers'),
+    sub: b('процессы в пространствах имён ядра', 'processes in kernel namespaces'),
+    what: b('То, ради чего всё затевалось: процессы в пространствах имён и контрольных группах ядра, как в первом модуле.', 'What it is all for: processes in kernel namespaces and control groups, as in module 1.'),
+    who: b('kubelet через контейнерную среду.', 'kubelet, through the container runtime.'),
+    see: ['kubectl get pods -o wide'],
+  },
+  'l.kcm': {
+    label: 'kube-system/kube-controller-manager',
+    sub: b('аренда лидера', 'the leader lease'),
+    src: 'Выбор лидера',
+    what: b('Каждая копия пытается записать своё имя в одну и ту же аренду, и запись удаётся только той, что успела первой, потому что API-сервер отвергает замену с устаревшим `resourceVersion`. Лидер продлевает аренду, пока работает; остальные копии ждут.', 'Each copy tries to write its name into the same lease, and only the first one succeeds, because the API server refuses a replace with a stale `resourceVersion`. The leader renews the lease while it works; the other copies wait.'),
+    who: b('Копии kube-controller-manager. Во вкладке тренажёра копия одна, и выбор лидера выключен.', 'The copies of kube-controller-manager. The trainer tab runs one copy with leader election off.'),
+    see: ['kubectl -n kube-system get lease kube-controller-manager -o yaml'],
+  },
+  'l.sched': { label: 'kube-system/kube-scheduler', sub: b('аренда лидера', 'the leader lease'), cardOf: 'l.kcm' },
+  'l.node': {
+    label: 'kube-node-lease/worker-1',
+    sub: b('пульс узла раз в 10 секунд', 'the node heartbeat every 10 seconds'),
+    src: 'Аренда (Lease)',
+    what: b('Kubelet каждого узла раз в десять секунд продлевает аренду своего узла в пространстве имён `kube-node-lease`, и по ней управляющий слой понимает, что узел жив. Держатель продлевает аренду, переписывая `renewTime`.', 'The kubelet of each node renews its node’s lease in the `kube-node-lease` namespace every ten seconds, and the control plane learns from it that the node is alive. The holder renews the lease by rewriting `renewTime`.'),
+    who: b('kubelet узла.', 'The node’s kubelet.'),
+    see: ['kubectl -n kube-node-lease get leases'],
+  },
+  'e.kubectl': {
+    label: b('запросы HTTP', 'HTTP requests'),
+    what: b('GET, POST, PATCH и DELETE к адресам вида /apis/apps/v1/namespaces/default/deployments.', 'GET, POST, PATCH and DELETE to paths such as /apis/apps/v1/namespaces/default/deployments.'),
+    who: b('kubectl по адресу из kubeconfig.', 'kubectl, at the address from kubeconfig.'),
+    see: ['kubectl get pods -v=6'],
+  },
+  'e.etcd': {
+    label: b('только отсюда', 'only from here'),
+    what: b('Единственное соединение с etcd во всём кластере. Если оно оборвалось, кластер не может ни сохранить, ни прочитать ни одного объекта.', 'The only connection to etcd in the whole cluster. If it breaks, the cluster can neither store nor read a single object.'),
+    who: b('kube-apiserver по флагу --etcd-servers.', 'kube-apiserver, from the --etcd-servers flag.'),
+    see: ['kubectl get --raw /readyz/etcd'],
+  },
+  'e.sched': {
+    label: b('watch подов, Binding', 'watch pods, Binding'),
+    what: b('Планировщик следит за подами без узла и отвечает привязкой к узлу.', 'The scheduler watches pods without a node and answers with a binding to a node.'),
+    who: b('kube-scheduler.', 'kube-scheduler.'),
+    see: ['kubectl get pods --field-selector spec.nodeName= -A'],
+  },
+  'e.kcm': {
+    label: b('watch объектов, запись объектов', 'watch objects, write objects'),
+    what: b('Контроллеры узнают об изменениях через watch и отвечают созданием, изменением и удалением объектов через тот же API.', 'Controllers learn about changes through watch and answer by creating, changing and deleting objects through the same API.'),
+    who: b('Циклы kube-controller-manager.', 'The loops of kube-controller-manager.'),
+    see: ['kubectl get events --watch'],
+  },
+  'e.kubelet': {
+    label: b('watch своих подов, status', 'watch own pods, status'),
+    what: b('kubelet получает поды своего узла и сообщает их состояние; другого пути на узел у управляющего слоя нет.', 'kubelet receives the pods of its node and reports their state; the control plane has no other way onto the node.'),
+    who: b('kubelet узла.', 'The node’s kubelet.'),
+    see: ['kubectl get pod <pod> -o jsonpath={.status.phase}'],
+  },
+  'e.run': {
+    label: b('запускает', 'starts'),
+    what: b('kubelet просит контейнерную среду создать контейнеры пода.', 'kubelet asks the container runtime to create the pod’s containers.'),
+    who: b('kubelet через CRI.', 'kubelet, through the CRI.'),
+    see: ['crictl ps'],
+  },
+  'e.lkcm': { label: b('объект в API', 'an API object'), cardOf: 'l.kcm' },
+  'e.lsched': { label: b('объект в API', 'an API object'), cardOf: 'l.kcm' },
+  'e.lnode': { label: b('объект в API', 'an API object'), cardOf: 'l.node' },
+};
