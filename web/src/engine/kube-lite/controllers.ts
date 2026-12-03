@@ -223,6 +223,13 @@ function deployment(c: Cluster, d: Obj): void {
       newRs = c.put({ ...newRs, metadata: { ...newRs.metadata, annotations: { ...newRs.metadata.annotations, 'deployment.kubernetes.io/revision': String(maxRev + 1), ...(d.metadata.annotations?.['kubernetes.io/change-cause'] ? { 'kubernetes.io/change-cause': d.metadata.annotations['kubernetes.io/change-cause'] } : {}) } } });
       c.event(d, 'Normal', 'DeploymentRollback', `Rolled back deployment "${d.metadata.name}" to revision ${revisionOf(newRs)}`, 'deployment-controller');
     }
+    // As in deployment/util SetNewReplicaSetAnnotations: on every sync the
+    // Deployment's change-cause is copied to the current revision's ReplicaSet,
+    // so annotating right after a rollout still records its cause.
+    const cause = d.metadata.annotations?.['kubernetes.io/change-cause'];
+    if (cause !== undefined && newRs.metadata.annotations?.['kubernetes.io/change-cause'] !== cause) {
+      newRs = c.put({ ...newRs, metadata: { ...newRs.metadata, annotations: { ...newRs.metadata.annotations, 'kubernetes.io/change-cause': cause } } });
+    }
     const replicas = d.spec.replicas ?? 1;
     const all = () => c.list('ReplicaSet', ns).filter((rs) => controllerOf(rs)?.uid === d.metadata.uid);
     if (d.spec.strategy?.type === 'Recreate') {

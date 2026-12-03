@@ -20,7 +20,7 @@ const STEPS = {
   ],
   'rollout/try-history': [
     { task: 'to-rev', wrong: ['kubectl rollout undo deployment/web', 'kubectl rollout status deployment/web --timeout=180s'], do: ['kubectl rollout undo deployment/web --to-revision=1', 'kubectl rollout status deployment/web --timeout=180s'] },
-    { task: 'cause', wrong: ['kubectl set image deployment/web web=trainer/web:1.1', 'kubectl rollout status deployment/web --timeout=180s', 'kubectl annotate deployment/web kubernetes.io/change-cause="release 1.1" --overwrite'], do: ['kubectl set image deployment/web web=trainer/web:1.0', 'kubectl rollout status deployment/web --timeout=180s', 'kubectl annotate deployment/web kubernetes.io/change-cause="release 1.1" --overwrite', 'kubectl set image deployment/web web=trainer/web:1.1', 'kubectl rollout status deployment/web --timeout=180s'] },
+    { task: 'cause', wrong: ['kubectl set image deployment/web web=trainer/web:1.1', 'kubectl rollout status deployment/web --timeout=180s'], do: ['kubectl annotate deployment/web kubernetes.io/change-cause="release 1.1" --overwrite', 'kubectl rollout history deployment/web'] },
   ],
 
   // ── StatefulSet and DaemonSet ──
@@ -140,7 +140,7 @@ const HOMEWORK = {
   'deep.m04.lab-rollout/lab': [
     { task: 'safe', wrong: [`kubectl patch deployment shop -p ${json({ spec: { strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } } } })}`], do: [file('shop.yaml', SHOP_SAFE), 'kubectl apply -f shop.yaml'], await: { args: ['get', 'deployment', 'shop', '-o', 'jsonpath={.status.replicas}/{.status.updatedReplicas}/{.status.availableReplicas}'], match: '^4/4/4$', s: 180 } },
     { task: 'stuck', wrong: ['kubectl rollout history deployment/shop'], do: ['kubectl set image deployment/shop shop=trainer/web:2.0'], await: { args: ['get', 'deployment', 'shop', '-o', 'jsonpath={.status.conditions[?(@.type=="Progressing")].reason}'], match: 'ProgressDeadlineExceeded', s: 150 } },
-    { task: 'back', wrong: ['kubectl rollout undo deployment/shop', 'kubectl rollout status deployment/shop --timeout=180s'], do: ['kubectl set image deployment/shop shop=trainer/web:2.0', 'kubectl annotate deployment/shop kubernetes.io/change-cause="rollback from 2.0" --overwrite', 'kubectl rollout undo deployment/shop', 'kubectl rollout status deployment/shop --timeout=180s'] },
+    { task: 'back', wrong: ['kubectl rollout undo deployment/shop', 'kubectl rollout status deployment/shop --timeout=180s'], do: ['kubectl annotate deployment/shop kubernetes.io/change-cause="rollback from 2.0" --overwrite', 'kubectl rollout history deployment/shop'] },
   ],
   'deep.m04.lab-pending/lab': [
     { task: 'api', wrong: [`kubectl patch deployment api -p ${json({ spec: { template: { spec: { containers: [{ name: 'api', resources: { requests: { cpu: '2500m' } } }] } } } })}`], do: [`kubectl patch deployment api -p ${json({ spec: { template: { spec: { containers: [{ name: 'api', resources: { requests: { cpu: '500m' } } }] } } } })}`, 'kubectl rollout status deployment/api --timeout=180s'], needs: ['multinode'] },
