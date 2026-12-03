@@ -1,0 +1,33 @@
+{
+  "schema": "dt.lab-kernels/v1",
+  "store": "ghcr.io/damn-academy/lab-apks",
+  "kernels": {
+    "cfs-bandwidth": {
+      "recipe": {
+        "base": {
+          "name": "linux-virt",
+          "version": "6.18.66-r0"
+        },
+        "aports": "cfa92ed927ba48d42ec1ce699f131ac98046e4ad",
+        "config": "virt.x86.config",
+        "fragment": [
+          "CONFIG_CFS_BANDWIDTH=y"
+        ],
+        "derived": [
+          "CONFIG_GROUP_SCHED_BANDWIDTH"
+        ],
+        "builder": "docker.io/library/alpine@sha256:55d68c85222dd92297b0f8885354739d89f0dc17fc2f903c49dc1d9c129c3d6a"
+      },
+      "tag": "kernel-cfs-bandwidth-6.18.66-r0-3313dee42429",
+      "package": {
+        "file": "linux-virt-6.18.66-r0.apk",
+        "sha256": "1e60cfce606bfebb791e9cb65b4d143245f7eb910e4f592ef12b49c1b65cfa3b",
+        "size": 26768886,
+        "checksum": "Q1JrrIoZ/RcuflusJvJe/+yR2BTyQ=",
+        "release": "6.18.66-0-virt",
+        "config": "ba22d121749e3fc95e253f6b557f6b3737105422bd5f18c7b8bab4cf7c6468cb"
+      },
+      "build": "https://github.com/damn-academy/devops-trainer/actions/runs/47110225420"
+    }
+  }
+}

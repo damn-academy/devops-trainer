@@ -96,8 +96,8 @@ export async function defaultAssets(profileId: ProfileId = 'buildroot'): Promise
   if (!lab || !fs) throw new Error('the lab image is missing in this build (run `npm run build:lab-image`)');
   return {
     ...base,
-    bzimage: labAssetUrl(lab.kernel.file),
-    initrd: labAssetUrl(lab.initrd.file),
+    bzimage: labAssetUrl((fs.kernel ?? lab.kernel).file),
+    initrd: labAssetUrl((fs.initrd ?? lab.initrd).file),
     fsJson: labAssetUrl(fs.fsJson),
     filesBase: labAssetUrl(lab.filesBase),
     cmdline: profileCmdline(lab, p.id),

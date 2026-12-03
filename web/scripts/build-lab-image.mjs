@@ -19,7 +19,10 @@
 //     (`files/<sha256>.bin` or `.bin.zst`) that the emulator fetches lazily, the
 //     kernel `vmlinuz-virt` of linux-virt, and our initramfs (`initramfs-lab`,
 //     BusyBox static + the virtio, 9p, network and disk modules) that mounts
-//     the 9p root and switches to it.
+//     the 9p root and switches to it. A profile can boot one of the lab's own
+//     kernels instead (PROFILE_KERNELS, scripts/lab-kernels.lock.json): its
+//     root gets that package and it has its own `vmlinuz-virt-<id>` and
+//     `initramfs-lab-<id>`.
 //  5. Write `manifest.json` with every downloaded artifact (URL, SHA-256,
 //     licence) and every generated file.
 //
@@ -88,6 +91,7 @@ import {
   verifyIndexSignature,
 } from './build-lab-image.lib.mjs';
 import { addIac, loadIac } from './iac.mjs';
+import { apkParts, loadKernelsLock } from './lab-kernel/kernels.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const webRoot = join(here, '..');
@@ -221,6 +225,26 @@ function deepOverlay(put, { tree, units, store }) {
   layer('base');
   layer('app');
   tree.dir('lab/bundle');
+}
+
+/**
+ * Profiles that boot one of the lab's own kernels instead of Alpine's
+ * linux-virt: profile → kernel id in scripts/lab-kernels.lock.json (built and
+ * published by the workflow "lab kernel", scripts/lab-kernel/). The profile's
+ * root gets that kernel's package (modules included) in place of linux-virt,
+ * and the manifest names its own `vmlinuz-virt-<id>` and `initramfs-lab-<id>`;
+ * other profiles, their files and boot snapshots stay as they are. A test
+ * build can add pairs with LAB_PROFILE_KERNELS="lab-node=cfs-bandwidth,…".
+ *
+ *   cfs-bandwidth  CONFIG_CFS_BANDWIDTH=y: cgroup v2 cpu.max, and cpu.stat
+ *                  counts nr_throttled / throttled_usec (course `deep`)
+ */
+const PROFILE_KERNELS = {
+  // 'lab-deep': 'cfs-bandwidth',
+};
+for (const pair of (process.env.LAB_PROFILE_KERNELS ?? '').split(',').filter(Boolean)) {
+  const [p, id] = pair.split('=');
+  PROFILE_KERNELS[p] = id;
 }
 
 /** Packages never installed on the 9p root (firmware blobs are useless in v86). */
@@ -603,9 +627,7 @@ mount --move /sys /newroot/sys
 exec switch_root /newroot /sbin/init
 `;
 
-function buildInitramfs(units) {
-  const kernel = units.get('linux-virt');
-  const bb = units.get('busybox-static');
+function buildInitramfs(kernel, bb) {
   const depText = kernel.data.find((e) => e.name.endsWith('/modules.dep')).data.toString();
   const modDir = kernel.data.find((e) => e.name.endsWith('/modules.dep')).name.replace(/\/modules\.dep$/, '');
   const order = moduleOrder(depText, INITRAMFS_MODULES);
@@ -624,10 +646,47 @@ function buildInitramfs(units) {
   return { cpio: zlib.gzipSync(cpioNewc(entries, MTIME), { level: 9 }), modules: order };
 }
 
+// ── the lab's own kernels (PROFILE_KERNELS) ───────────────────────────────
+
+/**
+ * The package of one of our kernels, as a unit that replaces linux-virt in a
+ * profile: from the cache, else from the package store by the SHA-256 the
+ * kernel lock pins. It must be a rebuild of exactly the linux-virt that the
+ * image lock pins, so the root's modules match and `uname -r` is Alpine's.
+ */
+async function loadKernel(id, stock) {
+  const lock = loadKernelsLock();
+  const k = lock.kernels[id];
+  if (!k) throw new Error(`no kernel ${id} in scripts/lab-kernels.lock.json`);
+  const base = `${k.recipe.base.name}-${k.recipe.base.version}`;
+  if (base !== `${stock.p.name}-${stock.p.version}`)
+    throw new Error(`kernel ${id} is built from ${base}, the image locks ${stock.p.name}-${stock.p.version}: update its recipe and run the workflow "lab kernel"`);
+  if (!k.package) throw new Error(`kernel ${id} is not published yet: run the workflow "lab kernel" and copy its package entry into scripts/lab-kernels.lock.json`);
+  const { sha256: sum, file } = k.package;
+  const name = `kernel/${id}/${file}`;
+  const path = join(CACHE, name);
+  let buf = existsSync(path) ? readFileSync(path) : null;
+  if (!buf || sha256(buf) !== sum) {
+    if (OFFLINE) throw new Error(`${name} is not cached and --offline is set`);
+    buf = await storeBlob(sum);
+    if (!buf) throw new Error(`kernel ${id} (sha256 ${sum}) is not in the package store ${STORE_REF}`);
+    if (sha256(buf) !== sum) throw new Error(`kernel ${id}: the store's blob sha256:${sum} does not verify`);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, buf);
+  }
+  const { checksum } = apkParts(buf);
+  const u = unpack({ ...stock.p, checksum, size: buf.length }, buf);
+  if (`${u.info.pkgname?.[0]}-${u.info.pkgver?.[0]}` !== base) throw new Error(`kernel ${id}: the package is ${u.info.pkgname}-${u.info.pkgver}, not ${base}`);
+  downloaded.push({ file: name, url: `${lock.store}@sha256:${sum}`, sha256: sum, size: buf.length, license: stock.p.license, origin: `lab kernel ${id}: ${base} + ${k.recipe.fragment.join(' ')}`, ...(k.build ? { build: k.build } : {}) });
+  return u;
+}
+
 // ── main ──────────────────────────────────────────────────────────────────
 
 async function main() {
   const t0 = Date.now();
+  for (const [p, id] of Object.entries(PROFILE_KERNELS))
+    if (!PROFILES[p] || !id) throw new Error(`PROFILE_KERNELS: ${p}=${id}: ${PROFILES[p] ? 'no kernel id' : 'no such profile'}`);
   mkdirSync(CACHE, { recursive: true });
   mkdirSync(FILES, { recursive: true });
 
@@ -767,9 +826,15 @@ async function main() {
   console.log(`lab-image: OpenTofu ${IAC.tofu.version} and provider ${IAC.providers.map((x) => `${x.name} ${x.version}`).join(', ')} verified`);
 
   const repoPkgs = [...inRepo.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const stockKernel = units.get('linux-virt');
+  const ownKernels = new Map();
+  for (const id of new Set(Object.values(PROFILE_KERNELS))) ownKernels.set(id, await loadKernel(id, stockKernel));
   const profiles = {};
   for (const [name, list] of Object.entries(closures)) {
-    const pkgs = list.map((p) => units.get(p.name));
+    const kid = PROFILE_KERNELS[name];
+    if (kid && !list.some((p) => p.name === 'linux-virt')) throw new Error(`${name} boots kernel ${kid} but has no linux-virt to replace`);
+    // A profile on its own kernel gets that package (vmlinuz, modules) in place of Alpine's linux-virt.
+    const pkgs = list.map((p) => (kid && p.name === 'linux-virt' ? ownKernels.get(kid) : units.get(p.name)));
     const tree = buildTree(name, pkgs, repoPkgs, apkBytes);
     const json = Buffer.from(JSON.stringify(toFsJson(tree, (n) => n.sha)));
     writeOut(`${name}.fs.json`, json, { files: tree.nodes.size });
@@ -781,15 +846,21 @@ async function main() {
       ...(missing[name].length ? { missing: missing[name] } : {}),
       rootBytes: tree.size(),
       entries: tree.nodes.size,
+      // Only profiles on their own kernel name one; the others boot manifest.kernel and manifest.initrd.
+      ...(kid ? { kernel: { file: `vmlinuz-virt-${kid}`, version: stockKernel.p.version, package: 'linux-virt', id: kid }, initrd: { file: `initramfs-lab-${kid}` } } : {}),
     };
     console.log(`lab-image: ${name}: ${list.length} packages, ${tree.nodes.size} paths, ${(tree.size() / 1048576).toFixed(0)} MiB in the root`);
   }
 
-  const kernel = units.get('linux-virt');
-  const vmlinuz = kernel.data.find((e) => e.name === 'boot/vmlinuz-virt').data;
-  writeOut('vmlinuz-virt', vmlinuz, { from: `linux-virt-${kernel.p.version}`, license: kernel.p.license });
-  const { cpio, modules } = buildInitramfs(units);
-  writeOut('initramfs-lab', cpio, { modules, busybox: `busybox-static-${units.get('busybox-static').p.version}`, license: 'GPL-2.0-only (BusyBox, Linux modules)' });
+  const kernel = stockKernel;
+  const bb = units.get('busybox-static');
+  const kernelOut = (suffix, u, from) => {
+    writeOut(`vmlinuz-virt${suffix}`, u.data.find((e) => e.name === 'boot/vmlinuz-virt').data, { from, license: u.p.license });
+    const { cpio, modules } = buildInitramfs(u, bb);
+    writeOut(`initramfs-lab${suffix}`, cpio, { modules, busybox: `busybox-static-${bb.p.version}`, license: 'GPL-2.0-only (BusyBox, Linux modules)' });
+  };
+  kernelOut('', kernel, `linux-virt-${kernel.p.version}`);
+  for (const [id, u] of ownKernels) kernelOut(`-${id}`, u, `lab kernel ${id} (linux-virt-${u.p.version} rebuilt, scripts/lab-kernels.lock.json)`);
 
   // Drop content files no profile refers to any more (from an older build).
   const live = new Set(stored.values());

@@ -1,0 +1,216 @@
+name: lab kernel
+
+# Builds the lab's own kernels (web/scripts/lab-kernels.lock.json): Alpine's
+# linux-virt for x86 (i686) from the aports commit of the locked linux-virt,
+# with Alpine's config plus a small fragment (cfs-bandwidth: CPU bandwidth
+# control, so cgroup v2 has cpu.max and cpu.stat counts throttling). The
+# package is checked against Alpine's own (the config differs only in the
+# fragment, the files are the same), attested (GitHub build provenance) and
+# pushed to the lab package store next to Alpine's packages, one blob per
+# file, so its digest is the SHA-256 that the lock pins. A published tag is
+# never overwritten: the tag is derived from the recipe and build.sh.
+#
+# Then the lab image is built twice, with Alpine's kernel and with ours on
+# lab-node, and both boot in v86 (tests/v86-kernel.test.ts): cpu.max
+# throttles a busy loop, the modules the lessons need still load.
+#
+# Runs on a branch that changes the recipe (push), or by hand:
+#   gh workflow run lab-kernel.yml -R damn-academy/devops-trainer --ref <branch>
+# Copy the `package` entry from the run's summary into the lock.
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/workflows/lab-kernel.yml
+      - web/scripts/lab-kernel/**
+      - web/scripts/lab-kernels.lock.json
+      - web/tests/v86-kernel.test.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-kernel-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ids: ${{ steps.ids.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: ids
+        run: echo "ids=$(node web/scripts/lab-kernel/kernels.mjs ids | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJSON(needs.plan.outputs.ids) }}
+    env:
+      ORAS_VERSION: 1.3.0
+      ORAS_SHA256: 6cdc692f929100feb08aa8de584d02f7bcc30ec7d88bc2adc2054d782db57c64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: oras
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL -o "$RUNNER_TEMP/oras.tar.gz" "https://github.com/oras-project/oras/releases/download/v$ORAS_VERSION/oras_${ORAS_VERSION}_linux_amd64.tar.gz"
+          echo "$ORAS_SHA256  $RUNNER_TEMP/oras.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/oras.tar.gz" -C "$RUNNER_TEMP/bin" oras
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          echo "${{ secrets.GITHUB_TOKEN }}" | "$RUNNER_TEMP/bin/oras" login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: recipe
+        run: |
+          node web/scripts/lab-kernel/kernels.mjs env "${{ matrix.id }}" >> "$GITHUB_ENV"
+      - name: Alpine's package it replaces
+        run: |
+          # The recipe must replace exactly the linux-virt the image lock pins; its bytes come from the store.
+          sum=$(node -e '
+            const l = require("./web/scripts/lab-image.lock.json");
+            const p = l.packages.find((x) => x.name === process.argv[1]);
+            if (!p || p.version !== process.argv[2]) { console.error(`lab-image.lock.json pins ${p?.name}-${p?.version}, the recipe replaces ${process.argv[1]}-${process.argv[2]}: rebuild the recipe for the new version`); process.exit(1); }
+            console.log(p.sha256);
+          ' "$BASE_NAME" "$BASE_VERSION")
+          store=$(node -p 'require("./web/scripts/lab-image.lock.json").store')
+          mkdir -p "$RUNNER_TEMP/stock"
+          oras blob fetch --output "$RUNNER_TEMP/stock/$BASE_NAME-$BASE_VERSION.apk" "$store@sha256:$sum"
+          echo "$sum  $RUNNER_TEMP/stock/$BASE_NAME-$BASE_VERSION.apk" | sha256sum -c -
+      - name: published already?
+        id: have
+        run: |
+          if oras manifest fetch "$KERNEL_REF" >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "$KERNEL_REF is already published, kept as it is"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: build (i386 Alpine container)
+        if: steps.have.outputs.published == 'false'
+        run: |
+          mkdir -p "$RUNNER_TEMP/kernel"
+          docker run --rm --platform linux/386 \
+            -v "$GITHUB_WORKSPACE/web/scripts/lab-kernel:/recipe:ro" -v "$RUNNER_TEMP/kernel:/out" \
+            -e APORTS_COMMIT -e BASE_VERSION -e CONFIG_NAME -e FRAGMENT -e OUT=/out \
+            "$BUILDER" sh /recipe/build.sh
+          sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/kernel"
+      - name: pull the published package
+        if: steps.have.outputs.published == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/kernel"
+          oras pull --output "$RUNNER_TEMP/kernel" "$KERNEL_REF"
+      - name: check against Alpine's package
+        run: |
+          node web/scripts/lab-kernel/kernels.mjs check "${{ matrix.id }}" \
+            "$RUNNER_TEMP/stock/$BASE_NAME-$BASE_VERSION.apk" "$RUNNER_TEMP/kernel/$BASE_NAME-$BASE_VERSION.apk" \
+            --run "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --out "$RUNNER_TEMP/kernel/entry.json" 2> "$RUNNER_TEMP/check.txt" || { cat "$RUNNER_TEMP/check.txt"; exit 1; }
+          cat "$RUNNER_TEMP/check.txt"
+          # The kernel's config, for review next to the package.
+          cd "$RUNNER_TEMP/kernel"
+          tar --ignore-zeros -xzf "$BASE_NAME-$BASE_VERSION.apk" --wildcards 'boot/config-*' 2>/dev/null || true
+          mv boot/config-* "config-$KERNEL_TAG.txt" && rmdir boot
+      - uses: actions/attest-build-provenance@v2
+        if: steps.have.outputs.published == 'false'
+        with:
+          subject-path: ${{ runner.temp }}/kernel/${{ env.BASE_NAME }}-${{ env.BASE_VERSION }}.apk
+      - name: publish
+        if: steps.have.outputs.published == 'false'
+        run: |
+          cd "$RUNNER_TEMP/kernel"
+          oras push --artifact-type application/vnd.damn-academy.lab-kernel.v1 \
+            --annotation "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+            --annotation "org.opencontainers.image.description=damn.academy lab kernel ${{ matrix.id }} (Alpine $BASE_NAME-$BASE_VERSION + fragment)" \
+            "$KERNEL_REF" \
+            "$BASE_NAME-$BASE_VERSION.apk:application/vnd.alpine.apk.v2" \
+            "config-$KERNEL_TAG.txt:text/plain" \
+            "build-env.txt:text/plain"
+      - name: summary
+        run: |
+          {
+            echo "### ${{ matrix.id }}: \`$KERNEL_REF@$(oras resolve "$KERNEL_REF")\`"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/check.txt"
+            echo '```'
+            echo "Lock entry (\`kernels.${{ matrix.id }}\` in web/scripts/lab-kernels.lock.json):"
+            echo
+            echo '```json'
+            cat "$RUNNER_TEMP/kernel/entry.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernel-entry-${{ matrix.id }}
+          path: ${{ runner.temp }}/kernel/entry.json
+
+  boot:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJSON(needs.plan.outputs.ids) }}
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # The lab image embeds the OpenTofu provider `lab`, built with Go (web/scripts/iac.mjs).
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/terraform-provider-lab/go.mod
+          cache-dependency-path: tools/terraform-provider-lab/go.sum
+      - uses: actions/download-artifact@v4
+        with:
+          name: kernel-entry-${{ matrix.id }}
+          path: ${{ runner.temp }}/entry
+      - name: the built package in the lock (this run only)
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = "scripts/lab-kernels.lock.json";
+            const lock = JSON.parse(fs.readFileSync(path, "utf8"));
+            const entry = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+            const k = lock.kernels[process.argv[1]];
+            if (k.package && k.package.sha256 !== entry.package.sha256) console.log(`the lock pins ${k.package.sha256}, the store has ${entry.package.sha256}: testing the store`);
+            Object.assign(k, entry);
+            fs.writeFileSync(path, JSON.stringify(lock, null, 2) + "\n");
+          ' "${{ matrix.id }}" "$RUNNER_TEMP/entry/entry.json"
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/fetch-v86.mjs
+      - name: Alpine's kernel
+        run: |
+          npm run build:lab-image
+          V86_KERNEL=stock V86_KERNEL_LOG="$RUNNER_TEMP/stock.md" npx vitest run tests/v86-kernel.test.ts
+      - name: our kernel on lab-node
+        run: |
+          LAB_PROFILE_KERNELS="lab-node=${{ matrix.id }}" npm run build:lab-image
+          V86_KERNEL=${{ matrix.id }} V86_KERNEL_LOG="$RUNNER_TEMP/kernel.md" npx vitest run tests/v86-kernel.test.ts
+      - name: summary
+        if: always()
+        run: cat "$RUNNER_TEMP"/stock.md "$RUNNER_TEMP"/kernel.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
