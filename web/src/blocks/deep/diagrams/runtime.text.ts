@@ -25,7 +25,7 @@ export const text: Record<string, ItemText> = {
     src: 'kubelet',
     what: {
       ru: 'Kubelet — агент Kubernetes на каждом узле. Он получает от управляющего слоя описания подов, назначенных на этот узел, и добивается, чтобы они работали: через CRI просит containerd создать песочницу и контейнеры, создаёт контрольные группы по запросам и лимитам, проверяет живость контейнеров и перезапускает упавшие, а при нехватке ресурсов на узле выселяет поды. Kubelet сам контейнеры не запускает, он только командует средой.',
-      en: 'Kubelet is the Kubernetes agent on every node. It receives from the control plane the pods assigned to this node and makes sure they run: over CRI it asks containerd to create the sandbox and the containers, it creates control groups from requests and limits, checks that containers are alive and restarts the ones that fail, and evicts pods when the node runs short of resources. Kubelet does not start containers itself, it only directs the runtime.',
+      en: 'Kubelet is the Kubernetes agent on every node. It receives from the control plane the pods assigned to this node and makes sure they run: over CRI it asks containerd to create the sandbox and the containers, it creates cgroups from requests and limits, checks that containers are alive and restarts the ones that fail, and evicts pods when the node runs short of resources. Kubelet does not start containers itself, it only directs the runtime.',
     },
     who: { ru: 'systemd запускает kubelet на каждом узле кластера.', en: 'systemd starts kubelet on every node of the cluster.' },
     see: ['systemctl status kubelet', 'crictl pods'],
@@ -58,7 +58,7 @@ export const text: Record<string, ItemText> = {
     src: 'runc',
     what: {
       ru: 'runc — программа, которая создаёт контейнер по описанию. Она читает `config.json`, создаёт пространства имён, контрольную группу, подключает корень через `pivot_root`, сбрасывает полномочия, включает фильтр seccomp и запускает указанный процесс, после чего сама завершается. runc — эталонная реализация спецификации OCI; ту же работу выполняют crun (на C, быстрее запускается), а для более строгой изоляции — gVisor (`runsc`) и Kata Containers.',
-      en: 'runc is the program that creates a container from a description. It reads `config.json`, creates the namespaces and the control group, attaches the root with `pivot_root`, drops capabilities, enables the seccomp filter and starts the given process, and then exits. runc is the reference implementation of the OCI runtime specification; crun (written in C, starts faster) does the same work, and gVisor (`runsc`) and Kata Containers do it with stronger isolation.',
+      en: 'runc is the program that creates a container from a description. It reads `config.json`, creates the namespaces and the cgroup, attaches the root with `pivot_root`, drops capabilities, enables the seccomp filter and starts the given process, and then exits. runc is the reference implementation of the OCI runtime specification; crun (written in C, starts faster) does the same work, and gVisor (`runsc`) and Kata Containers do it with stronger isolation.',
     },
     who: { ru: 'shim запускает runc командами runc create и runc start.', en: 'The shim runs it as runc create and runc start.' },
     see: ['runc --root /run/containerd/runc/moby list', 'runc --version'],

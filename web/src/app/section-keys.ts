@@ -5,6 +5,10 @@
 // reload or a shared link opens the same place. Keys typed into a field, a
 // terminal, an explainer or a widget belong to them (they use arrows, Page Up
 // and Page Down and letters of their own), so the page ignores them there.
+// A closed «Подробнее» fold is one stop: the keys land on its heading and
+// skip what is inside, so a presenter walks the main line and opens the fold
+// only on purpose (Enter or a click on the heading); once open, its portions
+// are stops like any other.
 
 import { href } from '../core/router';
 
@@ -49,17 +53,26 @@ export function targetSection(tops: number[], dir: 1 | -1, slack = 4): number {
   return i;
 }
 
+/** The stops of j/k: sections and «Подробнее» folds, without what a closed fold hides. */
+export function navStops(root: ParentNode): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>('section.lsec[id^="s-"], details.lsec-more')).filter((el) => !el.parentElement?.closest('details:not([open])'));
+}
+
 /** Listens on the document while the lesson page is open; returns the cleanup. */
 export function installSectionKeys(root: HTMLElement, lessonId: string): () => void {
   const onKey = (e: KeyboardEvent) => {
     const dir = sectionStep(e);
     if (!dir || e.defaultPrevented || !root.isConnected) return;
     if (ownsKeys(e.target as Element | null) || ownsKeys(document.activeElement)) return;
-    const secs = Array.from(root.querySelectorAll<HTMLElement>('section.lsec[id^="s-"]'));
+    const secs = navStops(root);
     const i = targetSection(secs.map((s) => s.getBoundingClientRect().top), dir);
     if (i < 0) return;
     e.preventDefault();
     secs[i].scrollIntoView({ block: 'start' });
+    if (secs[i].tagName === 'DETAILS') {
+      secs[i].querySelector<HTMLElement>('summary')?.focus({ preventScroll: true });
+      return;
+    }
     history.replaceState(null, '', href({ name: 'lesson', id: lessonId, section: secs[i].id.slice(2) }));
   };
   document.addEventListener('keydown', onKey);

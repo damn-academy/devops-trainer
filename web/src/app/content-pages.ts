@@ -16,6 +16,7 @@ import { explainerPage } from './pages';
 import { reviewPage } from './review-page';
 import { coursesPage, professionsPage } from './courses-page';
 import { coursePage } from './course-page';
+import { lessonPlanPage, planPage } from './plan-page';
 import { professionPage } from './home';
 import { settingsPage } from './settings';
 import { sandboxEmulatorPage, sandboxPage } from './sandbox/page';
@@ -50,6 +51,8 @@ export function renderPage(r: Exclude<Route, { name: 'home' }>): Page {
       return professionsPage();
     case 'course':
       return coursePage(r.id);
+    case 'plan':
+      return r.n ? planPage(r.id, r.n) : lessonPlanPage(r.id);
     case 'lab':
       return labPage(r.id);
     case 'local-lab':

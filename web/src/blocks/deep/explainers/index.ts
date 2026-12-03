@@ -3,6 +3,7 @@
 import './explainers.css';
 import type { ExplainerReg } from '../../../core/types';
 import { register } from './kit';
+import { mechanismsScene } from './mechanisms';
 import { viewsScene } from './views';
 import { nsTypesScene } from './nstypes';
 import { stopScene } from './stop';
@@ -14,6 +15,7 @@ import { packetScene } from './packet';
 import { chainScene } from './chain';
 
 export const explainers: ExplainerReg[] = [
+  register(mechanismsScene, ['deep.namespace', 'deep.cgroup', 'deep.capability']),
   register(viewsScene, ['deep.namespace']),
   register(nsTypesScene, ['deep.namespace', 'deep.pod']),
   register(stopScene, ['deep.zombie']),

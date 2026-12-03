@@ -40,7 +40,7 @@ export const spec: DiagramSpec = {
   title: { ru: 'Во что kubelet превращает requests и limits', en: 'What kubelet turns requests and limits into' },
   summary: {
     ru: 'Каждая строка таблицы читается слева направо: поле в описании контейнера, файл контрольной группы или параметр процесса, значение для примера и то, что из этого следует. Две нижние строки показывают memory.min и memory.high: по умолчанию kubelet их не пишет, а значения, которые он запишет с функцией MemoryQoS, показывает слой «С включённым MemoryQoS». Ниже три класса QoS и расчёт веса процессора для 500m.',
-    en: 'Read each row from left to right: the field in the container spec, the control group file or process setting, the value for the example and what follows from it. The two bottom rows show memory.min and memory.high: by default kubelet does not write them, and the layer “With MemoryQoS enabled” shows the values it writes with the MemoryQoS feature. Below are the three QoS classes and the arithmetic of the CPU weight for 500m.',
+    en: 'Read each row from left to right: the field in the container spec, the cgroup file or process setting, the value for the example and what follows from it. The two bottom rows show memory.min and memory.high: by default kubelet does not write them, and the layer “With MemoryQoS enabled” shows the values it writes with the MemoryQoS feature. Below are the three QoS classes and the arithmetic of the CPU weight for 500m.',
   },
   layers: [{ id: 'memqos', label: { ru: 'С включённым MemoryQoS', en: 'With MemoryQoS enabled' } }],
   width: 1200,

@@ -24,6 +24,8 @@ export interface Card {
   who: Bi;
   /** Commands that show this element on a real machine. */
   see?: string;
+  /** The label of the `who` line when it is not "who creates it" (an overview names the lesson instead). */
+  whoLabel?: Bi;
 }
 
 export interface Knob {
@@ -480,7 +482,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       wrapEl.append(h('div.dx-card', { tabindex: -1, role: 'region', 'aria-label': t(c.title) },
         h('div.dx-card-head', {}, h('h4', {}, t(c.title)), h('button.btn.ghost.small', { type: 'button', 'aria-label': t(L.close), onclick: () => { card = null; render(); } }, '✕')),
         h('p', {}, ...inline(t(c.what))),
-        h('p', {}, h('strong', {}, `${t(L.cardWho)}. `), ...inline(t(c.who))),
+        h('p', {}, h('strong', {}, `${t(c.whoLabel ?? L.cardWho)}. `), ...inline(t(c.who))),
         c.see ? h('p', {}, h('strong', {}, `${t(L.cardSee)}: `), h('code', {}, c.see)) : null,
         extra));
     }

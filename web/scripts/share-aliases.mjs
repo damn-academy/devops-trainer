@@ -24,15 +24,6 @@ export const ALIASES = [
       en: 'How Kubernetes works on the inside, starting with the container: namespaces, a root made of image layers, control groups, the container network and the runc runtime.',
     },
   },
-  {
-    alias: 'training',
-    route: '#/course/training',
-    title: { ru: 'Тренажёр Kubernetes Deep Dive', en: 'Kubernetes Deep Dive trainer' },
-    description: {
-      ru: 'Практика к курсу Kubernetes Deep Dive: задания в терминале и домашние лабораторные на настоящей машине Linux, которая работает прямо в браузере.',
-      en: 'Practice for the Kubernetes Deep Dive course: terminal tasks and homework labs on a real Linux machine in the browser.',
-    },
-  },
 ];
 
 /** Top-level paths the site already uses: an alias never shadows them. */

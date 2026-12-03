@@ -1,5 +1,6 @@
 import { PRODUCTS } from '../core/products';
 import { installSectionKeys } from './section-keys';
+import { PRESENTER_UI, presenterAside, presenterOn, presenterToggle } from './presenter';
 import { mountTaskDocument } from '../engine/trainers/document';
 
 /** Widgets that already hold the practice result: a field of their own, or a terminal that checks the work itself. */
@@ -69,7 +70,10 @@ export function lessonPage(id: string, focusSection?: string): Page {
   setDescription(t(lesson.summary));
   store.record({ kind: 'lesson.open', lesson: lesson.id });
 
-  const sections = orderSections(lesson.sections, level);
+  const shown = orderSections(lesson.sections, level);
+  // Sections under «Подробнее» are optional: they do not count towards the lesson.
+  const sections = shown.filter((s) => !s.detail);
+  const presenter = presenterOn();
   const hook = lesson.sections.find(s => s.kind === 'text' && s.step === 'hook');
   const summary = t(lesson.summary);
   const showSummary = summary && !(hook?.kind === 'text' && t(hook.body).trim() === summary.trim());
@@ -138,16 +142,40 @@ export function lessonPage(id: string, focusSection?: string): Page {
   // A self-reviewed calculator has no finish button of its own then either.
   const spreadsheets = sharedDocument ? sections.filter((s) => s.kind === 'widget' && ((s.widget === 'template' && isSpreadsheet(s.props)) || selfReviewedWidgets.has(s.widget))) : [];
   const donePractice = () => [...practice, ...spreadsheets].forEach((p) => markDone(p.id));
-  for (const s of sections) {
+  const renderOne = (s: Section, into: HTMLElement) => {
     const widgetDone = s.kind === 'widget' && FIELD_WIDGETS.has(s.widget) ? (sid: string) => { markDone(sid); donePractice(); } : markDone;
     const r = renderSection(s, { lesson, block: lesson.block, level, index, count: total, manualTextCompletion: standaloneCourse && s.kind === 'text' && s.step === 'practice', isDone: doneSet.has(s.id), sharedDocument, done: widgetDone });
     if (doneSet.has(s.id)) r.el.classList.add('seen');
-    body.append(r.el);
+    const aside = presenter ? presenterAside(s.presenter, s.detail) : null;
+    if (aside) r.el.prepend(aside);
+    into.append(r.el);
     if (r.mounted) mounts.push(r.mounted);
     if (s === lastPractice && !fieldWidget) {
       const task = practice.map((p) => t(p.body)).join('\n\n');
       mounts.push(mountTaskDocument(r.el, `${lesson.id}.${s.id}`, t(s.title ?? lesson.title), task, donePractice, practice.every((p) => doneSet.has(p.id))));
     }
+  };
+  // Consecutive detail sections share one fold. Its sections are rendered on
+  // the first opening, so explainers and machines inside measure a visible box.
+  const folds = new Map<string, HTMLDetailsElement>();
+  for (let i = 0; i < shown.length; i++) {
+    const s = shown[i];
+    if (!s.detail) {
+      renderOne(s, body);
+      continue;
+    }
+    const group: Section[] = [];
+    while (i < shown.length && shown[i].detail) group.push(shown[i++]);
+    i--;
+    const inner = h('div.lsec-more-body');
+    const fold = h('details.lsec-more', { id: `s-more-${group[0].id}` },
+      h('summary', {}, h('span.lsec-more-title', {}, t(bi('Подробнее', 'More detail'))), h('span.lsec-more-hint.muted', {}, t(bi('можно пропустить, урок засчитывается и без этого', 'optional: the lesson counts without it')))),
+      inner) as HTMLDetailsElement;
+    let rendered = false;
+    const open = () => { if (!rendered) { rendered = true; group.forEach((g) => renderOne(g, inner)); } };
+    fold.addEventListener('toggle', () => { if (fold.open) open(); });
+    for (const g of group) folds.set(g.id, fold);
+    body.append(fold);
   }
 
   const next = block ? registry.lessons.get(block.lessons[index + 1]) : undefined;
@@ -169,7 +197,11 @@ export function lessonPage(id: string, focusSection?: string): Page {
         h('span.badge.tier', { class: `tier-${lesson.tier}` }, t(UI.tiers[lesson.tier])),
         lesson.minutes ? h('span.muted', {}, `${lesson.minutes} ${t(bi('мин', 'min'))}`) : null,
         h('span.muted', {}, `${t(bi('Урок', 'Lesson'))} ${index + 1} / ${total}`),
+        presenter ? h('span.badge.presenter-badge', {}, t(PRESENTER_UI.mode)) : null,
+        presenter && planOf(lesson.id) ? h('a.small', { href: href(planOf(lesson.id)!) }, t(PRESENTER_UI.plan)) : null,
+        presenter ? presenterToggle(() => window.dispatchEvent(new HashChangeEvent('hashchange'))) : null,
       ),
+      presenter && lesson.presenter ? presenterAside({ note: lesson.presenter }) : null,
       bar,
     ),
     body,
@@ -208,9 +240,20 @@ export function lessonPage(id: string, focusSection?: string): Page {
   });
   updateBar();
   updateLeft();
-  if (focusSection) requestAnimationFrame(() => el.querySelector(`#s-${CSS.escape(focusSection)}`)?.scrollIntoView({ block: 'start' }));
+  if (focusSection) {
+    const fold = folds.get(focusSection);
+    if (fold && !fold.open) fold.open = true;
+    requestAnimationFrame(() => el.querySelector(`#s-${CSS.escape(focusSection)}`)?.scrollIntoView({ block: 'start' }));
+  }
   const removeKeys = installSectionKeys(el, lesson.id);
   return { el, dispose: () => { removeKeys(); tableCleanups.forEach(clean => clean()); mounts.forEach(m => m.dispose()); } };
 }
 
 export { lessonStatus } from './status';
+
+/** The plan page of the course session (module) that holds this lesson. */
+/** The plan of a lesson that carries presenter notes. */
+function planOf(lessonId: string): { name: 'plan'; id: string } | undefined {
+  const lesson = registry.lessons.get(lessonId);
+  return lesson && (lesson.presenter || lesson.sections.some((s) => s.presenter)) ? { name: 'plan', id: lessonId } : undefined;
+}

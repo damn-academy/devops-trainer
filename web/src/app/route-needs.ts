@@ -34,6 +34,12 @@ export function routeNeeds(r: Route, lookup: NeedLookup): Need {
     case 'messages':
     case 'notfound':
       return { kind: 'pages' };
+    case 'plan':
+      if (!r.n) {
+        const block = lookup.lessonBlock(r.id);
+        return block ? { kind: 'blocks', blocks: [block] } : { kind: 'all' };
+      }
+      return { kind: 'blocks', blocks: [r.id] };
     case 'course':
     case 'block':
     case 'placement':

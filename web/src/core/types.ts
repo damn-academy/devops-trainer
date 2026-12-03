@@ -89,6 +89,10 @@ export interface Concept {
 export interface CourseModule {
   title: Bi;
   lessons: LessonId[];
+  /** Notes for the presenter of the module (known differences of the lesson machines and the like), shown on its plan page in presenter mode. */
+  presenter?: Bi;
+  /** The module exam (`Exam.id`), shown at the end of the module on the course page. */
+  exam?: string;
 }
 
 export interface Block {
@@ -138,6 +142,8 @@ export interface Lesson {
   uses: ConceptId[];
   tier: Tier;
   minutes?: number;
+  /** Notes for the presenter of the whole lesson (what to prepare, what to watch), shown in presenter mode and on the plan. */
+  presenter?: Bi;
   sections: Section[];
   sources: Sources;
   /** Software version used to verify this lesson. */
@@ -153,6 +159,30 @@ interface SectionBase {
   levels?: Level[];
   /** Which step of the lesson anatomy this section is. */
   step?: LessonStep;
+  /**
+   * Secondary material: rendered collapsed under «Подробнее» / «More detail»
+   * (consecutive detail sections share one fold) and not needed to complete
+   * the lesson.
+   */
+  detail?: boolean;
+  /** The presenter layer of this portion, shown only in presenter mode. */
+  presenter?: PresenterNote;
+}
+
+/**
+ * What the presenter of a live session needs for one portion of a lesson:
+ * shown on the lesson page only in presenter mode and gathered on the
+ * session plan page (#/plan/<block>/<n>).
+ */
+export interface PresenterNote {
+  /** Live-teaching estimate for the portion. */
+  minutes?: number;
+  /** What the presenter does or shows here (a demo on their own machine, a question to the room). */
+  note?: Bi;
+  /** The expected answer to the question of a task or a quiz. */
+  answer?: Bi;
+  /** Can be skipped when the session runs short of time, and what to say instead. */
+  skip?: Bi;
 }
 
 /**

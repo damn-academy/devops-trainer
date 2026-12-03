@@ -1,31 +1,21 @@
-// Hidden course «Kubernetes Deep Dive», module 1 «Контейнеризация изнутри»
-// (text: ~/projects/damn-academy/deep/module-01/text-*.ru.md). Every lesson
-// is a run of short portions — a few paragraphs of the lead's text, then a
-// step on the lesson's real machine (widget deep.step, one machine per
-// lesson), an explainer or a mini-quiz — so that the module can be taught
-// live, portion by portion. The consolidated tasks, the hand-made container
-// and the homework labs live in the trainer course `training`. Not on the
-// route map and not in the catalog yet (hidden: true); reachable by
-// #/course/deep.
+// The course «Kubernetes Deep Dive» (plan: ~/projects/damn-academy/deep/
+// COURSE-PLAN.ru.md). One course, one course module per module of the plan;
+// each module lives in its folder mNN/ and exports its lessons (theory with
+// practice inline, practice lessons, the final lesson with the module quiz),
+// its quiz bank, its exam and its CourseModule. Shared here: concepts,
+// explainers and diagrams, the lab helpers (lab.ts, practice.ts, shared.ts)
+// and the step widget. Not in the catalog yet (hidden: true); reachable by
+// #/course/deep. How to add a module: ~/projects/damn-academy/deep/STRUCTURE.md.
 
 import { defineModule } from '../../core/define';
 import { bi } from '../../core/i18n';
-import type { Block, CourseModule, Lesson, QuizItem } from '../../core/types';
+import type { Block, CourseModule, Exam, Lesson, QuizItem } from '../../core/types';
 import { lazyWidget } from '../../engine/v86/lazy';
 import { DEEP_CONCEPTS } from './concepts';
 import { diagrams } from './diagrams';
 import { explainers } from './explainers';
 import { S } from './sources';
-import { intro, INTRO_QUIZ } from './l0-intro';
-import { ns, NS_QUIZ } from './l1-ns';
-import { pid1, PID1_QUIZ } from './l2-pid1';
-import { rootfs, ROOTFS_QUIZ } from './l3-rootfs';
-import { boundaries, BOUNDARIES_QUIZ } from './l4-boundaries';
-import { cgroups, CGROUPS_QUIZ } from './l5-cgroups';
-import { net, NET_QUIZ } from './l6-net';
-import { runtime, RUNTIME_QUIZ } from './l7-runtime';
-import { hardening, HARDENING_QUIZ } from './l8-hardening';
-import { byHand } from './l9-by-hand';
+import { M01_EXAMS, M01_LESSONS, M01_MODULE, M01_QUIZ } from './m01';
 
 // Every concept is in its lesson's `introduces`, also when the lesson's
 // portions do not link it, so that its card is in the glossary from there on.
@@ -37,21 +27,11 @@ const withConcepts = (l: Lesson): Lesson => {
   return { ...l, introduces: [...l.introduces, ...own], ...(summary ? { summary } : {}) };
 };
 
-export const DEEP_LESSONS: Lesson[] = [intro, ns, pid1, rootfs, cgroups, net, boundaries, runtime, hardening, byHand].map(withConcepts);
-export const DEEP_QUIZ: QuizItem[] = [...INTRO_QUIZ, ...NS_QUIZ, ...PID1_QUIZ, ...ROOTFS_QUIZ, ...BOUNDARIES_QUIZ, ...CGROUPS_QUIZ, ...NET_QUIZ, ...RUNTIME_QUIZ, ...HARDENING_QUIZ];
-
-// Module 1 «Контейнеризация изнутри» is taught live in sessions of about 60–90
-// minutes (lesson minutes are the live-teaching estimate); a course module is
-// one session.
-const SESSIONS: [string, string, Lesson[]][] = [
-  ['Модуль 1, занятие 1. Контейнер с хоста и пространства имён', 'Module 1, session 1. The container from the host and namespaces', [intro, ns]],
-  ['Модуль 1, занятие 2. Процесс номер 1 и корень контейнера', 'Module 1, session 2. PID 1 and the container’s root', [pid1, rootfs]],
-  ['Модуль 1, занятие 3. Контрольные группы', 'Module 1, session 3. Control groups', [cgroups]],
-  ['Модуль 1, занятие 4. Сеть контейнера', 'Module 1, session 4. The container network', [net]],
-  ['Модуль 1, занятие 5. Границы изоляции и среда запуска', 'Module 1, session 5. Isolation boundaries and the runtime', [boundaries, runtime]],
-  ['Модуль 1, занятие 6. Защита контейнера и контейнер своими руками', 'Module 1, session 6. Container hardening and a container by hand', [hardening, byHand]],
-];
-export const DEEP_MODULES: CourseModule[] = SESSIONS.map(([ru, en, ls]) => ({ title: bi(ru, en), lessons: ls.map((l) => l.id) }));
+// Modules in course order: append a module's exports here.
+export const DEEP_MODULES: CourseModule[] = [M01_MODULE];
+export const DEEP_LESSONS: Lesson[] = [...M01_LESSONS].map(withConcepts);
+export const DEEP_QUIZ: QuizItem[] = [...M01_QUIZ];
+export const DEEP_EXAMS: Exam[] = [...M01_EXAMS];
 
 const block: Block = {
   id: 'deep',
@@ -79,6 +59,7 @@ export default defineModule({
   lessons: DEEP_LESSONS,
   concepts: DEEP_CONCEPTS,
   quiz: DEEP_QUIZ,
+  exams: DEEP_EXAMS,
   explainers: [...explainers, ...diagrams],
   widgets: [lazyWidget('deep.step', async () => (await import('./step/widget')).mountDeepStep)],
 });

@@ -21,10 +21,23 @@ export function qosOf(s: Spec): Qos {
   return 'Burstable';
 }
 
-/** kubelet on cgroup v2: shares = milli·1024/1000 (at least 2), weight = 1 + (shares − 2)·9999 / 262142, integer division. */
+const sharesOf = (milli: number) => (milli ? Math.max(2, Math.floor((milli * 1024) / 1000)) : 2);
+
+/**
+ * cpu.weight of a CPU request on cgroup v2, as runc 1.4, crun 1.23 and newer
+ * write it: shares = milli·1024/1000 (at least 2), l = log2(shares),
+ * weight = ceil(10^((l² + 125·l) / 612 − 7/34)). 1000m gives 100, the default.
+ */
 export function cpuWeight(milli: number): number {
-  const shares = milli ? Math.max(2, Math.floor((milli * 1024) / 1000)) : 2;
-  return 1 + Math.floor(((shares - 2) * 9999) / 262142);
+  const shares = sharesOf(milli);
+  if (shares >= 262144) return 10000;
+  const l = Math.log2(shares);
+  return Math.min(10000, Math.ceil(10 ** ((l * l + 125 * l) / 612 - 7 / 34) - 1e-9));
+}
+
+/** The older linear conversion (runc before 1.4, crun before 1.23): 1 + (shares − 2)·9999 / 262142. */
+export function cpuWeightOld(milli: number): number {
+  return 1 + Math.floor(((sharesOf(milli) - 2) * 9999) / 262142);
 }
 
 export function containerFiles(s: Spec): Record<string, string> {
@@ -57,7 +70,7 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
   const push = (id: string, stage: number, caption: Bi, focus: string, stop?: Frame<S>['stop']) => f.push({ id, caption, focus, state: { stage, noMem }, stop });
   push('root', 0, bi(
     'Дерево контрольных групп узла смонтировано в /sys/fs/cgroup. В корне файл cgroup.controllers перечисляет все контроллеры ядра: cpuset, cpu, io, memory, pids и другие.',
-    'The node’s control group tree is mounted at /sys/fs/cgroup. In the root, the cgroup.controllers file lists all controllers of the kernel: cpuset, cpu, io, memory, pids and others.'), 'root');
+    'The node’s cgroup tree is mounted at /sys/fs/cgroup. In the root, the cgroup.controllers file lists all controllers of the kernel: cpuset, cpu, io, memory, pids and others.'), 'root');
   push('subtree', 1, bi(
     'Корень записывает +cpu +memory +pids в свой cgroup.subtree_control, и фишки контроллеров спускаются в kubepods.slice. Только после этого у дочерней группы появляются файлы cpu.*, memory.* и pids.*.',
     'The root writes +cpu +memory +pids into its cgroup.subtree_control, and the controller chips go down into kubepods.slice. Only then does the child group get the cpu.*, memory.* and pids.* files.'), 'kubepods');
@@ -77,8 +90,8 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
     return f;
   }
   push('weight', 4, fmt(bi(
-    'Запрос процессора {r}m kubelet переводит в вес: в cpu.weight контейнера записано {w}. Вес работает, только когда группы соревнуются за процессор.',
-    'kubelet turns the CPU request of {r}m into a weight: the container’s cpu.weight says {w}. The weight matters only when groups compete for the CPU.'), { r: sp.cpuReq || sp.cpuLim, w: files['cpu.weight'] }), 'f-weight');
+    'Запрос процессора {r}m kubelet переводит в вес: в cpu.weight контейнера записано {w} (в runc 1.4, crun 1.23 и новее; в более старых версиях {old}). Вес работает, только когда группы соревнуются за процессор.',
+    'kubelet turns the CPU request of {r}m into a weight: the container’s cpu.weight says {w} (in runc 1.4, crun 1.23 and newer; {old} in older versions). The weight matters only when groups compete for the CPU.'), { r: sp.cpuReq || sp.cpuLim, w: files['cpu.weight'], old: cpuWeightOld(sp.cpuReq || sp.cpuLim) }), 'f-weight');
   push('max', 5, sp.cpuLim
     ? fmt(bi('Лимит процессора {l}m становится квотой: в cpu.max записано {v}, то есть {ms} мс на каждые 100 мс.', 'The CPU limit of {l}m becomes a quota: cpu.max says {v}, that is {ms} ms in every 100 ms.'), { l: sp.cpuLim, v: files['cpu.max'], ms: sp.cpuLim / 10 })
     : bi('Лимита процессора нет, и в cpu.max записано max: квоты нет, группа ограничена только весом.', 'There is no CPU limit, and cpu.max says max: there is no quota, and only the weight limits the group.'), 'f-max');
@@ -93,7 +106,7 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
 
 export const cgTreeScene: Scene<S> = {
   id: 'deep.cgroup-tree',
-  title: bi('Дерево контрольных групп узла Kubernetes', 'The control group tree of a Kubernetes node'),
+  title: bi('Дерево контрольных групп узла Kubernetes', 'The cgroup tree of a Kubernetes node'),
   summary: bi(
     'Дерево /sys/fs/cgroup сверху вниз: корень, kubepods.slice, слой класса QoS, группа пода и группы контейнеров. Цветные фишки cpu, memory и pids — контроллеры, которые родитель включил для детей в cgroup.subtree_control. Ручки над схемой — запросы и лимиты из описания пода, а в рамке контейнера видны файлы, в которые kubelet их записал.',
     'The /sys/fs/cgroup tree from top to bottom: the root, kubepods.slice, the QoS class layer, the pod’s group and the container groups. The coloured cpu, memory and pids chips are the controllers a parent enabled for its children in cgroup.subtree_control. The knobs above are the requests and limits from the pod spec, and the container’s frame shows the files kubelet wrote them into.'),

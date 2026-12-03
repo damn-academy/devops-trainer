@@ -2,8 +2,8 @@
 // container's copy, joined by a propagation pipe whose valve is the mode
 // (shared, slave, private). A mount made on one side flies through the pipe
 // or stops at the valve. Then the container's root is changed: pivot_root
-// swaps the root and parks the old one at /.old, umount -l cuts it off, and
-// the well-known chroot escape finds nothing to climb back to; with plain
+// swaps the root and parks the old one at /.oldroot, umount -l cuts it off, and
+// the escape through /proc/1/root finds nothing to climb back to; with plain
 // chroot the host tree is still there and the escape succeeds.
 
 import { s } from '../../../core/dom';
@@ -39,8 +39,8 @@ function run(p: Params, broken: Set<string>): Frame<MState>[] {
     frames.push({ id, caption, focus, state: { ...prev, fly: null, ...patch }, stop });
   };
   push('copy', fmt(bi(
-    'Команда unshare --mount создаёт новое пространство имён монтирования, и ядро копирует в него дерево хоста. Копии связаны трубой распространения, а режим {m} на ней решает, перетекают ли новые подключения.',
-    'unshare --mount creates a new mount namespace, and the kernel copies the host’s tree into it. The copies are joined by a propagation pipe, and the {m} mode on it decides whether new mounts flow through.'), { m: mode }), 'pipe', {});
+    'Системный вызов unshare(CLONE_NEWNS) создаёт новое пространство имён монтирования, и ядро копирует в него дерево хоста. Копии связаны трубой распространения, и режим {m} на ней решает, перетекают ли новые подключения. Команда unshare --mount сама ставит private.',
+    'The unshare(CLONE_NEWNS) system call creates a new mount namespace, and the kernel copies the host’s tree into it. The copies are joined by a propagation pipe, and the {m} mode on it decides whether new mounts flow through. The unshare --mount command sets private by itself.'), { m: mode }), 'pipe', {});
   const hostPass = propagates(mode, 'host');
   const prevCt = [...HOST0];
   push('host-mount', hostPass
@@ -50,7 +50,7 @@ function run(p: Params, broken: Set<string>): Frame<MState>[] {
   const ctPass = propagates(mode, 'ct');
   const h1 = frames[frames.length - 1].state;
   push('ct-mount', ctPass
-    ? bi('Контейнер подключает tmpfs в /mnt/secret. Режим shared работает в обе стороны, и подключение утекает на хост. Поэтому среды запуска первым делом выполняют mount --make-rprivate /.', 'The container mounts a tmpfs at /mnt/secret. The shared mode works both ways, and the mount leaks to the host. That is why runtimes first run mount --make-rprivate /.')
+    ? bi('Контейнер подключает tmpfs в /mnt/secret. Режим shared работает в обе стороны, и подключение утекает на хост. Поэтому контейнерные среды первым делом выполняют mount --make-rprivate /.', 'The container mounts a tmpfs at /mnt/secret. The shared mode works both ways, and the mount leaks to the host. That is why container runtimes first run mount --make-rprivate /.')
     : fmt(bi('Контейнер подключает tmpfs в /mnt/secret. Режим {m} своих подключений никуда не отдаёт, и на хосте его нет.', 'The container mounts a tmpfs at /mnt/secret. The {m} mode gives none of its own mounts away, and the host does not get it.'), { m: mode }),
   'ct', { ct: [...h1.ct, '/mnt/secret  tmpfs'], host: ctPass ? [...h1.host, '/mnt/secret  tmpfs'] : h1.host, fly: { from: 'ct', name: '/mnt/secret', passes: ctPass } });
   const ct2 = frames[frames.length - 1].state.ct;
@@ -60,39 +60,39 @@ function run(p: Params, broken: Set<string>): Frame<MState>[] {
       'The root is changed with chroot /c/merged. The process counts paths from /c/merged, but the mount tree has not changed: all the host’s mount points are still in it.'),
     'root', { rootAt: '/c/merged' });
     push('escape', bi(
-      'Процесс с полномочием CAP_SYS_CHROOT пробует известный приём: создаёт каталог, делает в него chroot, поднимается по .. выше нового корня и делает chroot в то место, где оказался. Ему это удаётся, потому что дерево хоста никуда не делось, и он снова видит корень хоста.',
-      'A process with CAP_SYS_CHROOT tries the well-known trick: it creates a directory, chroots into it, climbs up with .. above the new root and chroots to where it ended up. It works, because the host’s tree never went away, and the process sees the host’s root again.'),
+      'Процесс с правами root пробует известный приём: монтирует /proc и заходит в /proc/1/root, где ядро показывает корень процесса номер 1 хоста. Приём удаётся, потому что chroot сменил корень только этому процессу, а дерево хоста осталось на месте.',
+      'A process running as root tries the well-known trick: it mounts /proc and goes into /proc/1/root, where the kernel shows the root directory of the host’s PID 1. The trick works, because chroot changed the root only for this process, and the host’s tree stayed in place.'),
     'root', { rootAt: '/', escaped: true }, {
-      tool: '# mkdir x && chroot x && cd ../../../.. && chroot .\n# cat /etc/hostname\nnode1\n# ls /home\nanna  boris',
+      tool: '# mount -t proc proc /proc\n# cat /proc/1/root/etc/hostname\nnode1\n# ls /proc/1/root/home\nanna  boris',
       note: bi('Поэтому runc меняет корень вызовом pivot_root, а не chroot: после pivot_root и отключения старого корня выбираться некуда.', 'That is why runc changes the root with pivot_root, not chroot: after pivot_root and detaching the old root there is nowhere to climb out to.'),
     });
     return frames;
   }
   push('bind', bi(
-    'Новый корень для pivot_root должен быть точкой монтирования. /c/merged уже ею является: это overlay из слоёв образа. Внутри создают каталог .old для старого корня.',
-    'For pivot_root the new root must be a mount point. /c/merged already is one: it is the overlay of image layers. Inside it a .old directory is made for the old root.'),
+    'Новый корень для pivot_root должен быть точкой монтирования. /c/merged уже ею является: это overlay из слоёв образа. Внутри создают каталог .oldroot для старого корня.',
+    'For pivot_root the new root must be a mount point. /c/merged already is one: it is the overlay of image layers. Inside it a .oldroot directory is made for the old root.'),
   'root', {});
   push('pivot', bi(
-    'Вызов pivot_root . .old меняет корень всего пространства монтирования: корнем становится overlay, а старый корень хоста переезжает в /.old.',
-    'The pivot_root . .old call changes the root of the whole mount namespace: the overlay becomes the root, and the host’s old root moves to /.old.'),
-  'root', { ct: ['/  overlay', '/.old  ext4', ...ct2.filter((x) => !x.startsWith('/c/merged') && !x.startsWith('/  ')).map((x) => `/.old${x}`)], rootAt: '/' });
+    'Вызов pivot_root . .oldroot меняет корень всего пространства монтирования: корнем становится overlay, а старый корень хоста переезжает в /.oldroot.',
+    'The pivot_root . .oldroot call changes the root of the whole mount namespace: the overlay becomes the root, and the host’s old root moves to /.oldroot.'),
+  'root', { ct: ['/  overlay', '/.oldroot  ext4', ...ct2.filter((x) => !x.startsWith('/c/merged') && !x.startsWith('/  ')).map((x) => `/.oldroot${x}`)], rootAt: '/' });
   if (broken.has('noumount')) {
     push('left', bi(
-      'Старый корень не отключили. В дереве контейнера осталась точка /.old, и через неё видны все файлы хоста.',
-      'The old root has not been detached. The /.old point is still in the container’s tree, and all the host’s files are visible through it.'),
+      'Старый корень не отключили. В дереве контейнера осталась точка /.oldroot, и через неё видны все файлы хоста.',
+      'The old root has not been detached. The /.oldroot point is still in the container’s tree, and all the host’s files are visible through it.'),
     'root', {}, {
-      tool: '# ls /.old/home\nanna  boris\n# cat /.old/etc/hostname\nnode1',
-      note: bi('Так эту ошибку узнают: findmnt внутри контейнера показывает /.old. Исправляется командой umount -l /.old сразу после pivot_root.', 'This is how the mistake shows: findmnt inside the container lists /.old. umount -l /.old right after pivot_root fixes it.'),
+      tool: '# ls /.oldroot/home\nanna  boris\n# cat /.oldroot/etc/hostname\nnode1',
+      note: bi('Так эту ошибку узнают: findmnt внутри контейнера показывает /.oldroot. Исправляется командой umount -l /.oldroot сразу после pivot_root.', 'This is how the mistake shows: findmnt inside the container lists /.oldroot. umount -l /.oldroot right after pivot_root fixes it.'),
     });
     return frames;
   }
   push('umount', bi(
-    'Команда umount -l /.old отключает старый корень вместе со всем, что было под ним. В дереве контейнера не осталось ни одной точки монтирования хоста.',
-    'umount -l /.old detaches the old root together with everything under it. Not a single host mount point is left in the container’s tree.'),
-  'root', { ct: ['/  overlay', '/proc  proc'] });
+    'Команда umount -l /.oldroot отключает старый корень вместе со всем, что было под ним. В дереве контейнера не осталось ни одной точки монтирования хоста.',
+    'umount -l /.oldroot detaches the old root together with everything under it. Not a single host mount point is left in the container’s tree.'),
+  'root', { ct: ['/  overlay'] });
   push('escape', bi(
-    'Процесс пробует тот же приём с chroot и .. , но выше корня overlay в этом дереве ничего нет. Он остаётся в корне контейнера и видит только его файлы.',
-    'The process tries the same trick with chroot and .., but there is nothing above the overlay root in this tree. It stays in the container’s root and sees only its files.'),
+    'Процесс пробует тот же приём через /proc/1/root, но в дереве контейнера не осталось ни одной точки хоста, а процесс номер 1 в своём пространстве имён PID — сам контейнер. Процесс остаётся в корне контейнера и видит только его файлы.',
+    'The process tries the same trick through /proc/1/root, but not a single host mount point is left in the container’s tree, and PID 1 of its own PID namespace is the container itself. The process stays in the container’s root directory and sees only its files.'),
   'root', {});
   return frames;
 }
@@ -108,10 +108,10 @@ export const mountsScene: Scene<MState> = {
     { cls: 'sw-err', text: bi('подключение утекло туда, где его не ждали', 'a mount leaked where it was not expected') },
   ],
   knobs: [
-    { id: 'mode', label: bi('Режим распространения корня в новом пространстве', 'Propagation mode of the root in the new namespace'), kind: 'choice', default: 'shared', options: [{ id: 'shared', label: bi('shared', 'shared') }, { id: 'slave', label: bi('slave', 'slave') }, { id: 'private', label: bi('private', 'private') }] },
+    { id: 'mode', label: bi('Режим распространения корня в новом пространстве', 'Propagation mode of the root in the new namespace'), kind: 'choice', default: 'private', options: [{ id: 'shared', label: bi('shared', 'shared') }, { id: 'slave', label: bi('slave', 'slave') }, { id: 'private', label: bi('private', 'private') }] },
     { id: 'method', label: bi('Чем меняют корень', 'How the root is changed'), kind: 'choice', default: 'pivot', options: [{ id: 'pivot', label: bi('pivot_root', 'pivot_root') }, { id: 'chroot', label: bi('chroot', 'chroot') }] },
   ],
-  breaks: [{ id: 'noumount', label: bi('После pivot_root старый корень не отключён (нет umount -l /.old)', 'After pivot_root the old root is not detached (no umount -l /.old)') }],
+  breaks: [{ id: 'noumount', label: bi('После pivot_root старый корень не отключён (нет umount -l /.oldroot)', 'After pivot_root the old root is not detached (no umount -l /.oldroot)') }],
   asks: [{
     id: 'slave',
     prompt: bi('Режим slave. Хост подключил /mnt/usb, а контейнер подключил /mnt/secret. Что из этого увидит другая сторона?', 'Slave mode. The host mounted /mnt/usb, and the container mounted /mnt/secret. Which of them does the other side see?'),
@@ -147,7 +147,7 @@ export const mountsScene: Scene<MState> = {
       const node = el(id, mountsScene, '', rect(x, y, tw, 40 + rows.length * 26, cls, 8), text(x + 10, y + 18, t(title), 'dx-small dx-muted'));
       rows.forEach((r, i) => {
         const [mp, fs] = r.split('  ');
-        const depth = mp === '/' ? 0 : mp.startsWith('/.old/') ? 2 : 1;
+        const depth = mp === '/' ? 0 : mp.startsWith('/.oldroot/') ? 2 : 1;
         const leak = (id === 'host' && mp === '/mnt/secret');
         node.append(rect(x + 12 + depth * 14, y + 28 + i * 26, tw - 24 - depth * 14, 22, leak ? 'box-err' : 'chip', 4));
         node.append(text(x + 20 + depth * 14, y + 43 + i * 26, mp, 'dx-mono dx-small'));
@@ -177,7 +177,7 @@ export const mountsScene: Scene<MState> = {
     const rx = n ? cx + tw - 4 : cx + tw + 4;
     g.append(el('root', mountsScene, '', path(`M${rx + 30} ${ry} L${rx + 4} ${ry} M${rx + 10} ${ry - 5} L${rx + 4} ${ry} L${rx + 10} ${ry + 5}`, st.escaped ? 'wire-err' : 'wire'),
       text(rx + 6, ry - 9, t(bi('корень', 'root')), st.escaped ? 'dx-small dx-errt' : 'dx-small')));
-    if (['pivot', 'umount', 'escape', 'left', 'bind'].includes(f.id) && v.p.method !== 'chroot') g.append(el('pivot', mountsScene, '', text(n ? 10 : cx, n ? 630 : 330, f.id === 'bind' ? 'cd /c/merged && mkdir .old' : f.id === 'pivot' || f.id === 'left' ? 'pivot_root . .old' : 'umount -l /.old', 'dx-mono dx-small dx-muted')));
+    if (['pivot', 'umount', 'escape', 'left', 'bind'].includes(f.id) && v.p.method !== 'chroot') g.append(el('pivot', mountsScene, '', text(n ? 10 : cx, n ? 630 : 330, f.id === 'bind' ? 'cd /c/merged && mkdir .oldroot' : f.id === 'pivot' || f.id === 'left' ? 'pivot_root . .oldroot' : 'umount -l /.oldroot', 'dx-mono dx-small dx-muted')));
   },
   delta(_a, next, c) {
     if (c.kind === 'param' && c.id === 'mode') {

@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { OWN_KEYS, ownsKeys, sectionStep, targetSection } from '../src/app/section-keys';
+import { navStops, OWN_KEYS, ownsKeys, sectionStep, targetSection } from '../src/app/section-keys';
 
 describe('lesson section keys', () => {
   it('j and . go forward, k and , go back, other keys and modifiers do nothing', () => {
@@ -30,5 +31,13 @@ describe('lesson section keys', () => {
     expect(ownsKeys(at(false))).toBe(false);
     expect(ownsKeys(null)).toBe(false);
     for (const sel of ['input', 'textarea', '.xterm', '.lsec[data-kind="explainer"]', '.lsec[data-kind="widget"]', '.lsec[data-kind="terminal"]']) expect(OWN_KEYS).toContain(sel);
+  });
+
+  it('stops at a closed «Подробнее» fold once and walks its sections only when it is open', () => {
+    const root = document.createElement('div');
+    root.innerHTML = '<section class="lsec" id="s-a"></section><details class="lsec-more" id="s-more-b"><summary>Подробнее</summary><div><section class="lsec" id="s-b"></section><section class="lsec" id="s-c"></section></div></details><section class="lsec" id="s-d"></section>';
+    expect(navStops(root).map((e) => e.id)).toEqual(['s-a', 's-more-b', 's-d']);
+    (root.querySelector('details') as HTMLDetailsElement).open = true;
+    expect(navStops(root).map((e) => e.id)).toEqual(['s-a', 's-more-b', 's-b', 's-c', 's-d']);
   });
 });

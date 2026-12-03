@@ -68,7 +68,7 @@ FILES.forEach((f, i) => {
 
 export const spec: DiagramSpec = {
   id: 'deep.d.cgroup-tree',
-  title: { ru: 'Дерево контрольных групп на узле Kubernetes', en: 'The control group tree on a Kubernetes node' },
+  title: { ru: 'Дерево контрольных групп на узле Kubernetes', en: 'The cgroup tree on a Kubernetes node' },
   summary: {
     ru: 'Слева дерево cgroup v2 в каталоге /sys/fs/cgroup: рамка внутри рамки означает дочернюю группу, и лимит рамки действует на всё, что внутри. Поды kubelet раскладывает по классам QoS, процессы живут только в листьях. Справа контроллеры группы kubepods.slice, файлы группы контейнера и путь его процесса.',
     en: 'On the left, the cgroup v2 tree under /sys/fs/cgroup: a frame inside a frame is a child group, and a frame’s limit applies to everything inside it. kubelet places pods by QoS class; processes live only in the leaves. On the right: the controllers of kubepods.slice, the files of a container’s group and the path of its process.',

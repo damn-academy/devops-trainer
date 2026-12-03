@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { Bi } from '../../../core/i18n';
 import { cardFor, mountDiagram, nodeText } from './engine/render';
 import { isEdge, type NodeItem } from './engine/types';
-import { diagrams, specs } from './index';
+import { diagrams, specs } from '.';
 
 const both = (b: Bi | string | undefined) => (typeof b === 'string' ? b.trim().length > 0 : !!b && b.ru.trim().length > 0 && b.en.trim().length > 0);
 const str = (b: Bi | string | undefined, l: 'ru' | 'en') => (typeof b === 'string' ? b : b?.[l] ?? '');
