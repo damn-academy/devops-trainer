@@ -76,7 +76,7 @@ export const authorization: Lesson = {
     'Once the server knows the sender, the RBAC authorizer decides whether the sender may do the action. A Role and a ClusterRole list allowances “verbs on resources”, a RoleBinding gives a role in one namespace, a ClusterRoleBinding in the whole cluster. There are no denials: allowances add up, and everything else is forbidden with 403. The question “may I” is asked with `kubectl auth can-i`, and the server will not let you hand out permissions you do not hold yourself.',
   ),
   introduces: ['deep.rbac', 'deep.role', 'deep.role-binding', 'deep.can-i', 'deep.rbac-escalation'],
-  uses: ['deep.authn', 'deep.impersonation', 'deep.service-account', 'deep.k8s-namespace', 'deep.api-group'],
+  uses: ['deep.authn', 'deep.impersonation', 'deep.service-account', 'deep.k8s-namespace', 'deep.api-group', 'deep.configmap', 'deep.secret'],
   tier: 'core',
   minutes: 50,
   verifiedVersion: 'Kubernetes 1.37 (kube.wasm in the tab and the kube-lite simulator)',
@@ -90,8 +90,8 @@ export const authorization: Lesson = {
     ),
     text(
       'rules',
-      'Правило роли состоит из трёх списков. Группа API: пустая строка `""` для основной группы, где лежат поды, ConfigMap и Secret, или `apps` для Deployment. Ресурсы во множественном числе, как в адресе запроса: `pods`, `deployments`. Глаголы: `get` читает один объект, `list` и `watch` читают списки и подписку на изменения, `create`, `update`, `patch` и `delete` меняют объекты. Привязка ссылается на роль полем `roleRef` и перечисляет получателей в `subjects`. Слева роль `pod-reader`, которая разрешает читать поды в `shop`, справа привязка, которая выдаёт её alice.',
-      'A role’s rule consists of three lists. The API group: the empty string `""` for the core group, which holds pods, ConfigMaps and Secrets, or `apps` for Deployments. Resources in the plural, as in a request path: `pods`, `deployments`. Verbs: `get` reads one object, `list` and `watch` read lists and the stream of changes, `create`, `update`, `patch` and `delete` change objects. A binding refers to the role with `roleRef` and lists the receivers in `subjects`. On the left is the role `pod-reader`, which allows reading pods in `shop`, on the right the binding that gives it to alice.',
+      'Правило роли состоит из трёх списков. [[deep.api-group|Группа API]]: пустая строка `""` для основной группы, где лежат поды, [[deep.configmap|ConfigMap]] и [[deep.secret|Secret]], или `apps` для Deployment. Ресурсы во множественном числе, как в адресе запроса: `pods`, `deployments`. Глаголы: `get` читает один объект, `list` и `watch` читают списки и подписку на изменения, `create`, `update`, `patch` и `delete` меняют объекты. Привязка ссылается на роль полем `roleRef` и перечисляет получателей в `subjects`. Слева роль `pod-reader`, которая разрешает читать поды в `shop`, справа привязка, которая выдаёт её alice.',
+      'A role’s rule consists of three lists. The [[deep.api-group|API group]]: the empty string `""` for the core group, which holds pods, [[deep.configmap|ConfigMaps]] and [[deep.secret|Secrets]], or `apps` for Deployments. Resources in the plural, as in a request path: `pods`, `deployments`. Verbs: `get` reads one object, `list` and `watch` read lists and the stream of changes, `create`, `update`, `patch` and `delete` change objects. A binding refers to the role with `roleRef` and lists the receivers in `subjects`. On the left is the role `pod-reader`, which allows reading pods in `shop`, on the right the binding that gives it to alice.',
     ),
     figure('role', ROLE, ROLE_EN),
     text(
