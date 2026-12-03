@@ -69,7 +69,7 @@ export const controllers: Lesson = {
     'A controller is a program that keeps comparing the spec of its kind of objects with what is there and takes a step towards the desired state, like a thermostat. It looks at the whole state, not at events, so a missed event breaks nothing. The built-in controllers run in kube-controller-manager. Deployment and ReplicaSet form a chain: the Deployment controller makes a ReplicaSet, the ReplicaSet controller creates the pods.',
   ),
   introduces: ['deep.k8s-controller', 'deep.reconcile', 'deep.kcm', 'deep.replicaset', 'deep.deployment'],
-  uses: ['deep.spec-status', 'deep.watch', 'deep.selector', 'deep.apiserver'],
+  uses: ['deep.spec-status', 'deep.watch', 'deep.selector', 'deep.apiserver', 'deep.events'],
   tier: 'core',
   minutes: 44,
   verifiedVersion: 'Kubernetes 1.37 (kube.wasm in the tab and the kube-lite simulator)',

@@ -62,7 +62,7 @@ export const k8sNamespaces: Lesson = {
     'A Kubernetes namespace is a folder in the cluster’s filing cabinet: names do not repeat inside one folder, a folder can be deleted as a whole and given permissions. It shares only its name with the kernel namespaces of module 1. Labels are stickers on objects, and a selector is a search by stickers; people use selectors to pick objects, and controllers use them to find what they look after.',
   ),
   introduces: ['deep.k8s-namespace', 'deep.label', 'deep.selector'],
-  uses: ['deep.api-object'],
+  uses: ['deep.api-object', 'deep.configmap', 'deep.manifest'],
   tier: 'core',
   minutes: 38,
   verifiedVersion: 'Kubernetes 1.37 (kube.wasm in the tab and the kube-lite simulator)',

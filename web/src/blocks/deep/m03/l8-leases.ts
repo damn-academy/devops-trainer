@@ -57,7 +57,7 @@ export const leases: Lesson = {
     'A Lease is a small object that records who holds a role and when they last renewed it. The kubelet of every node renews the node’s lease, and through it the control plane sees that the node is alive. Copies of kube-controller-manager and kube-scheduler elect a leader through a lease: the server rejects a replacement with a stale resourceVersion, so of two simultaneous contenders only one wins.',
   ),
   introduces: ['deep.lease', 'deep.leader-election'],
-  uses: ['deep.resource-version', 'deep.kcm', 'deep.scheduler', 'deep.api-group', 'deep.k8s-namespace'],
+  uses: ['deep.resource-version', 'deep.static-pod', 'deep.kcm', 'deep.scheduler', 'deep.api-group', 'deep.k8s-namespace'],
   tier: 'core',
   minutes: 35,
   verifiedVersion: 'Kubernetes 1.37 (kube.wasm in the tab and the kube-lite simulator)',

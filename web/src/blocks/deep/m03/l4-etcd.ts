@@ -72,7 +72,7 @@ export const etcdRevisions: Lesson = {
     'etcd keeps objects like a ledger: every change is a new line numbered from one shared counter, and an object’s resourceVersion is the number of its last line. A watch is a subscription to the lines after a given number, and the whole control plane rests on it. Compaction tears out old pages, and a subscription from an old number gets 410 Gone. The server rejects a write with a stale number with 409 Conflict. Several etcd members agree through Raft, and a write is accepted once a majority has stored it.',
   ),
   introduces: ['deep.etcd', 'deep.resource-version', 'deep.watch', 'deep.compaction', 'deep.quorum'],
-  uses: ['deep.apiserver', 'deep.kubectl', 'deep.api-object'],
+  uses: ['deep.apiserver', 'deep.kubectl', 'deep.api-object', 'deep.configmap'],
   tier: 'core',
   minutes: 46,
   verifiedVersion: 'Kubernetes 1.37 (kube.wasm in the tab and the kube-lite simulator)',
