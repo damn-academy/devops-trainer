@@ -40,7 +40,7 @@ const RESET = [
   'kill $(cat /run/lab-logger.pid 2>/dev/null) 2>/dev/null; rm -f /run/lab-logger.pid',
   'rm -f /etc/kubernetes/manifests/*',
   'if [ -f /etc/kubernetes/kubelet.kubeconfig ]; then kubectl delete pod --all --force --grace-period=0 >/dev/null 2>&1; kubectl delete cm --all >/dev/null 2>&1; kubectl delete secret --all >/dev/null 2>&1; fi',
-  'lab-api down >/dev/null 2>&1',
+  'pkill -f "lab-api up" 2>/dev/null; lab-api down >/dev/null 2>&1; pkill -9 -x etcd 2>/dev/null; pkill -9 -x kube-apiserver 2>/dev/null; true',
   'rm -rf /root/* /root/.logger-spec.json /var/log/shipped.log /var/log/lab-logger-stop /tmp/ship.log',
   'for i in $(seq 1 40); do [ -z "$(crictl pods -q 2>/dev/null)" ] && break; crictl rmp -af >/dev/null 2>&1; sleep 3; done',
   // Containers whose sandbox containerd no longer knows (a restarted containerd keeps its shims).

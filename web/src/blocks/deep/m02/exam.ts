@@ -16,7 +16,7 @@
 import { bi, type Bi } from '../../../core/i18n';
 import type { Exam, ExamTask, Facts } from '../../../core/types';
 import type { LabProbe } from '../../linux/reallab/spec';
-import { tag } from '../lab';
+import { tags } from '../lab';
 import { API_SETUP, criProbe, ctrSpec, kubeLab, NODE, nodeMachine, podNamed, podsProbe, ready, readySandbox, restarts, runningCtr, type DeepGoal } from './node';
 
 const answerProbe: LabProbe = { id: 'answer', on: NODE, cmd: 'sed "s/^/@answer /" /root/exam/answer.txt 2>/dev/null; true' };
@@ -24,7 +24,8 @@ const PROBES: LabProbe[] = [criProbe, podsProbe, answerProbe];
 
 /** The agent's address in the scene: set by `lab-pods exam`, different on every attempt. */
 const upstreamOf = (p: any): string => ((ctrSpec(p, 'agent')?.env ?? []) as { name: string; value?: string }[]).find((e) => e.name === 'UPSTREAM')?.value ?? '';
-const answer = (f: Facts) => tag(f, 'answer', 'answer');
+/** Everything written to the answer file, one line after another. */
+const answer = (f: Facts) => tags(f, 'answer', 'answer').join('\n');
 /** The agent is the pod the scene started: never restarted, with a debugging container added. */
 const agentDebugged = (f: Facts) => {
   const p = podNamed(f, 'agent');

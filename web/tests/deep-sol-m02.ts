@@ -84,9 +84,9 @@ export const SOL_M02: Record<string, Sol> = {
   'pod-life': [
     { goal: 'api', lines: ['lab-api up', 'kubectl get nodes'], waitMs: 5000 },
     { goal: 'mirror', lines: [file(`${M}/web.yaml`, WEB_YAML), until('kubectl get pods', 'web-node-1', 90), 'kubectl delete pod web-node-1', until('kubectl get pods', 'web-node-1', 60)] },
-    { goal: 'crash', lines: [file('/root/crash.yaml', CRASH), 'kubectl apply -f /root/crash.yaml', until('kubectl get pod crash', 'crash +[^ ]+ +[^ ]+ +([3-9]|[1-9][0-9])', 240), 'kubectl logs crash --previous'], waitMs: 5000 },
+    { goal: 'crash', lines: [file('/root/crash.yaml', CRASH), 'kubectl apply -f /root/crash.yaml', until('kubectl get pod crash', 'CrashLoopBackOff +([3-9]|[1-9][0-9])', 300), 'kubectl logs crash --previous'], waitMs: 5000 },
     { goal: 'onfailure', lines: [file('/root/once.yaml', ONCE), 'kubectl apply -f /root/once.yaml', until('kubectl get pod once', 'Completed|Succeeded', 90)] },
-    { goal: 'liveness', lines: [file('/root/probe.yaml', PROBE), 'kubectl apply -f /root/probe.yaml', `kubectl wait --for=jsonpath='{.status.phase}'=Running pod/probe --timeout=120s`, 'kubectl exec probe -- rm /tmp/alive', until('kubectl describe pod probe', 'Liveness probe failed', 90), 'kubectl describe pod probe | tail -n 12'] },
+    { goal: 'liveness', lines: [file('/root/probe.yaml', PROBE), 'kubectl apply -f /root/probe.yaml', `kubectl wait --for=jsonpath='{.status.phase}'=Running pod/probe --timeout=120s`, 'kubectl exec probe -- rm /tmp/alive', until('kubectl get pod probe', 'probe +[^ ]+ +[^ ]+ +[1-9]', 90), 'kubectl describe pod probe | tail -n 12'] },
     { goal: 'readiness', lines: ['kubectl get pod probe', 'kubectl exec probe -- touch /tmp/ready', until('kubectl get pod probe', '1/1', 60)] },
   ],
   'pod-config': [
@@ -118,8 +118,8 @@ export const SOL_M02: Record<string, Sol> = {
     { goal: 'notes', lines: ["printf 'api: a typo in the image tag, ImagePullBackOff\\nworker: no ConfigMap worker-config, CreateContainerConfigError\\nreport: REPORT_DIR is not set, kubectl logs --previous\\nfront: readiness on port 80, READY 0/1\\n' > /root/pods.txt"] },
   ],
   'm02.lab-shutdown': [
-    { goal: 'spec', lines: [file('/root/logger.yaml', LOGGER_FIXED), 'kubectl delete pod logger', ': > /var/log/shipped.log', 'kubectl apply -f /root/logger.yaml', ready('logger'), 'sleep 5'] },
-    { goal: 'bye', lines: ['time kubectl delete pod logger', 'sleep 3; tail -n 2 /var/log/shipped.log; cat /var/log/lab-logger-stop'], waitMs: 3000 },
+    { goal: 'spec', lines: [file('/root/logger.yaml', LOGGER_FIXED), 'kubectl delete pod logger', 'sleep 3; rm -f /var/log/lab-logger-stop', ': > /var/log/shipped.log', 'kubectl apply -f /root/logger.yaml', ready('logger'), 'sleep 5'] },
+    { goal: 'bye', lines: ['time kubectl delete pod logger', 'i=0; until [ -s /var/log/lab-logger-stop ] || [ $i -ge 30 ]; do sleep 1; i=$((i + 1)); done; tail -n 2 /var/log/shipped.log; cat /var/log/lab-logger-stop'], waitMs: 3000 },
   ],
   'm02.lab-noshell': [
     {

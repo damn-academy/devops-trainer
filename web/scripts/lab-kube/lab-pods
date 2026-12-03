@@ -130,7 +130,7 @@ spec:
   containers:
   - name: gateway
     image: busybox:1.37
-    command: ["sh", "-c", "mkdir -p /www; echo gateway > /www/index.html; exec httpd -f -p 8080 -h /www"]
+    command: ["nc", "-lk", "-p", "8080", "-e", "echo", "gateway"]
     lifecycle:
       preStop:
         exec: {command: ["sleep", "1"]}

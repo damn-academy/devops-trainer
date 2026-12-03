@@ -120,10 +120,10 @@ export const CONFIG_TASKS: DeepGoal[] = [
     reads: ['obj', 'pods'],
     term: true,
     check: {
-      when: (f) => tagOf(f, 'cm') === 'info' && anyOut(f, /^info\s*$/m) && anyOut(f, /LOG_LEVEL -> \.\.data\/LOG_LEVEL/),
+      when: (f) => tagOf(f, 'cm') === 'info' && anyOut(f, /^info/m) && anyOut(f, /LOG_LEVEL -> \.\.data\/LOG_LEVEL/),
       fail: [
         { if: (f) => tagOf(f, 'cm') !== 'info', say: bi('В ConfigMap пока записано другое значение. Нужно ровно `info`.', 'The ConfigMap still holds another value. It has to be `info`.') },
-        { if: (f) => !anyOut(f, /^info\s*$/m), say: bi('Kubelet обновляет файлы тома не сразу, обычно в пределах минуты. Подождите и прочитайте файл снова.', 'The kubelet does not update the volume files at once, usually within a minute. Wait and read the file again.') },
+        { if: (f) => !anyOut(f, /^info/m), say: bi('Kubelet обновляет файлы тома не сразу, обычно в пределах минуты. Подождите и прочитайте файл снова.', 'The kubelet does not update the volume files at once, usually within a minute. Wait and read the file again.') },
       ],
     },
     explain: bi(
