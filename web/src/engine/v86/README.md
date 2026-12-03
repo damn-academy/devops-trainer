@@ -27,7 +27,7 @@ Limits, as engineering facts:
 
 ### Profiles and images
 
-`profiles.ts` defines four machine profiles. Lessons choose a profile by id:
+`profiles.ts` defines five machine profiles. Lessons choose a profile by id:
 
 | Profile | Image | Guest memory | Network card | Notes |
 |---|---|---|---|---|
@@ -35,6 +35,7 @@ Limits, as engineering facts:
 | `lab-node` | the trainer's Alpine Linux x86 image on a 9p root | 128 MB | virtio | bash, OpenRC, sshd, nginx, iproute2, nftables/iptables, dnsmasq, LVM, parted, git, OpenTofu, man pages |
 | `lab-installer` | the same distribution as installer media | 160 MB | virtio | a live system, the package repository at `/media/cdrom/apks` and a 2048 MB blank disk |
 | `lab-editors` | `lab-node`'s toolbox plus Vim, Neovim, Emacs (no X), tmux, ripgrep | 256 MB | virtio | the editor agents from [scripts/lab-editors](../../../scripts/lab-editors/README.md) and training files in `/srv/train` |
+| `lab-deep` | `lab-node`'s toolbox plus capsh, conntrack, runc, tini, BusyBox extras; kernel parameter `psi=1` | 256 MB | virtio | cgroup v2 with cpu, memory, pids and io; image layers, a runc bundle and the homework scenes from [scripts/lab-deep](../../../scripts/lab-deep/README.md); lessons ask for it with `needs.containers` |
 
 The Buildroot kernel and the BIOS files come from `scripts/fetch-v86.mjs` into `public/v86/` (described by `public/v86/manifest.json`). The Alpine images come from `scripts/build-lab-image.mjs` into `public/v86/lab/`: it assembles Alpine from the official binary packages without Docker or a Linux host, checks the APKINDEX signatures and every package checksum, writes a 9p index (`<profile>.fs.json`) with content-addressed files that the emulator fetches lazily, the `linux-virt` kernel, the trainer's own initramfs and a `manifest.json` with every artifact's URL, SHA-256 and licence. `assets.ts` reads both manifests to show the download size before a machine starts.
 
@@ -50,7 +51,7 @@ The Buildroot kernel and the BIOS files come from `scripts/fetch-v86.mjs` into `
 ### Snapshots, disks and saved states
 
 - On the first start a machine boots the kernel, sets up the prompt marker and the service shell, and saves its state. `cacheKey()` in `machine.ts` names that boot snapshot by the v86 version, profile and its version, memory, disks and `BOOTSTRAP_VERSION`.
-- `boot-snapshot.ts` accepts a prebuilt snapshot from the lab manifest only when its key, the v86 version and an image hash (kernel, initramfs, root index and command line) match and its size and SHA-256 verify. `scripts/build-lab-snapshots.mjs` builds these snapshots in headless Chromium for `lab-node` 128 MB, `lab-installer` 160 MB, `lab-node` 512 MB and `lab-editors` 256 MB; `--only lab-editors:256` rebuilds selected entries and keeps the rest. `scripts/measure-lab-snapshots.mjs` measures them in fresh browser contexts.
+- `boot-snapshot.ts` accepts a prebuilt snapshot from the lab manifest only when its key, the v86 version and an image hash (kernel, initramfs, root index and command line) match and its size and SHA-256 verify. `scripts/build-lab-snapshots.mjs` builds these snapshots in headless Chromium for `lab-node` 128 MB, `lab-installer` 160 MB, `lab-node` 512 MB, `lab-editors` 256 MB and `lab-deep` 256 MB; `--only lab-editors:256` rebuilds selected entries and keeps the rest. `scripts/measure-lab-snapshots.mjs` measures them in fresh browser contexts.
 - `clone-identity.ts` gives each clone a new machine id and, when the profile runs sshd, a new Ed25519 host key in OpenSSH format, generated with the host's WebCrypto.
 - `state-cache.ts` stores states gzip-compressed (browser `CompressionStream`) in the Origin Private File System under `vm/`. Without OPFS, keys starting with `boot-` stay compressed in memory for the tab, so the second machine of a lab still starts from the first one's snapshot.
 - `sparse-disk.ts` implements v86's buffer interface as a map of 64 KiB chunks: unwritten chunks read as zeros and a snapshot carries only written chunks, so a 2 GiB disk with a fresh install adds about the size of the install.
@@ -83,7 +84,7 @@ Prepare the assets and start the dev server from `web/`:
 ```sh
 npm ci
 npm run fetch:v86          # BIOS and the Buildroot kernel into public/v86/ (also run by prebuild)
-npm run build:lab-image    # the Alpine profiles into public/v86/lab/ (needed for lab-node, lab-installer, lab-editors)
+npm run build:lab-image    # the Alpine profiles into public/v86/lab/ (needed for lab-node, lab-installer, lab-editors, lab-deep)
 npm run build:lab-snapshots  # optional: prebuilt boot snapshots, built in headless Chromium
 npm run dev                # http://localhost:5173 with the isolation headers
 ```

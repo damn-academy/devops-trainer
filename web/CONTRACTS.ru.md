@@ -329,3 +329,31 @@ tmux, ripgrep и make, агенты только для чтения в `scripts
   и C-c. Пока редактор открыт, наставник получает отрисованный экран и
   короткое состояние редактора вместо хвоста команд
   (`registerTerminalContext` в `engine/ai/context.ts`).
+
+### Контейнеры на настоящей машине (lab-deep, внешний узел)
+
+Профиль `lab-deep` (256 МБ, параметр ядра `psi=1`): набор lab-node, а к нему
+capsh, conntrack, runc, tini и дополнительные апплеты BusyBox; cgroup v2 с
+контроллерами cpu, memory, pids и io; tmpfs в `/c` и `/run`; слои образа в
+`/lab/img/{base,app}`, пакет runc в `/lab/bundle` и вспомогательные команды
+`lab-net`, `lab-break net|app|zombies|reset`, `forker-start`, `alloc`
+(`scripts/lab-deep/README.ru.md`). Урок запрашивает машину по профилю:
+
+```ts
+{ kind: 'widget', id: 'ns-lab', widget: 'linux.lab', props: {
+    machines: [{ name: 'host', role: bi('…', '…'), profile: 'lab-deep' }],
+    outside: true,
+    tasks: [{ id: 'oom', prompt: bi('…', '…'), check: { when: "files['/sys/fs/cgroup/lab/memory.events'].text ~ 'oom_kill [1-9]'" } }],
+} }
+```
+
+- В описании лаборатории у такой машины стоит `needs: { kernel: true,
+  containers: true }`: лаборатория в браузере загружает для неё `lab-deep`,
+  а серверная лаборатория пока от неё отказывается.
+- `outside: true` (в свойствах `linux.lab` или в описании `net.reallab`, а в
+  описании лаборатории `networks[].outside`) добавляет узел 10.0.0.1, который
+  отвечает по HTTP на порту 80 строкой `hello from outside, you came from
+  <ip>`. Такой узел есть только в лаборатории в браузере.
+- Машины `net.reallab` тоже принимают `profile: 'lab-deep'`.
+- Для `cpu.max` нужно ядро с `CONFIG_CFS_BANDWIDTH`; симулятор уже считает
+  `nr_periods`, `nr_throttled` и `throttled_usec`.
