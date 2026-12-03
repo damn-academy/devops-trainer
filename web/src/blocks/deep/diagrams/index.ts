@@ -26,6 +26,8 @@ const ORDER = [
   'deep.d.bundle',
   'deep.d.security',
   'deep.d.by-hand',
+  'deep.d.api-extension',
+  'deep.d.operator',
 ];
 
 const files = import.meta.glob<{ spec: DiagramSpec }>(['./*.ts', '!./*.text.ts', '!./*.test.ts', '!./index.ts'], { eager: true });

@@ -1,0 +1,17 @@
+/* The operator lab of module 8: code on the left, the queue, the cluster and the DNS zone on the right. */
+.ol-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 760px) { .ol-cols { grid-template-columns: 1fr; } }
+.ol-col { border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; background: var(--surface); min-height: 96px; }
+.ol-col.outside { border-style: dashed; }
+.ol-col h6 { margin: 0 0 6px; font: 600 0.78rem var(--font-ui); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.ol-col p { margin: 0 0 4px; font: 500 0.78rem var(--font-mono); overflow-wrap: anywhere; }
+.ol-col .ol-note { font: 400 0.78rem var(--font-ui); color: var(--muted); }
+.ol-key { display: inline-block; margin: 2px; padding: 3px 7px; border-radius: 4px; font: 500 0.76rem var(--font-mono); border: 1px solid var(--c-cp); background: color-mix(in oklch, var(--c-cp) 12%, transparent); }
+.ol-key.retry { border-style: dashed; opacity: 0.8; }
+.ol-deleting { color: var(--c-err); }
+.ol-props { list-style: none; padding: 0; margin: 6px 0 0; }
+.ol-props li { font-size: 0.86rem; margin: 2px 0; }
+.ol-props li.ok::before { content: '✓ '; color: var(--c-ok); font-weight: 700; }
+.ol-props li.no::before { content: '⨯ '; color: var(--c-err); font-weight: 700; }
+.ol-log .you { color: var(--c-obj); }
+.ol-log .error { color: var(--c-err); }
