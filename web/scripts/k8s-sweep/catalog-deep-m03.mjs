@@ -134,7 +134,7 @@ export const DEEP_M03_END = {
   'deep.exam.m03/pending': [{ task: 'x-pending', wrong: ['kubectl describe pod report'], do: ['kubectl delete pod report', 'kubectl run report --image=trainer/web:1.0'] }],
   'deep.exam.m03/labels': [{ task: 'x-labels', wrong: ['kubectl label pods -l tier=front release=stable'], do: ['kubectl label pod front-canary release-'] }],
   'deep.exam.m03/pending-node': [{ task: 'x-pending-node', wrong: ['kubectl describe pod report'], do: ['kubectl delete pod report', 'kubectl run report --image=trainer/web:1.0'] }],
-  'deep.exam.m03/labels-back': [{ task: 'x-labels-back', wrong: ['kubectl label pods -l tier=back release=stable', 'kubectl label pods -l tier=front release=stable'], do: ['kubectl label pods -l tier=front release-'] }],
+  'deep.exam.m03/labels-back': [{ task: 'x-labels-back', wrong: ['kubectl label pods -l app=shop release=stable'], do: ['kubectl label pods -l tier=front release-'] }],
   'deep.exam.m03/owner': [{ task: 'x-owner', wrong: ['kubectl label deployment report owner=reports'], do: ['kubectl label deployment report owner-', 'kubectl annotate deployment report owner=reports'] }],
 };
 
