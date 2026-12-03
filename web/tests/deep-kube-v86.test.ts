@@ -60,9 +60,11 @@ describe.skipIf(!enabled)('the Kubernetes node of module 2 on the real emulator'
   it('starts the kubelet, a static pod and the API server, and answers commands', async () => {
     const l = new V86Lab({ transport: inProcess, assets, nodes: [{ name: 'node-1', profile: 'lab-kube', ip: '10.0.0.11/24', memoryMB: 768 }] });
     cleanup.push(() => l.dispose());
+    /** Put before every command: the environment of a profiling variant. */
+    let pre = '';
     const timed = async (what: string, cmd: string) => {
       const t0 = performance.now();
-      const r = await l.exec('node-1', cmd);
+      const r = await l.exec('node-1', `${pre}${cmd}`);
       const ms = Math.round(performance.now() - t0);
       console.log(`TIMING ${what} ${ms} (exit ${r.exit})`);
       return { ...r, ms };
@@ -71,7 +73,7 @@ describe.skipIf(!enabled)('the Kubernetes node of module 2 on the real emulator'
     const until = async (what: string, cmd: string, re: RegExp, maxMs: number, stepMs = 2000) => {
       const t0 = performance.now();
       while (performance.now() - t0 < maxMs) {
-        const r = await l.exec('node-1', cmd);
+        const r = await l.exec('node-1', `${pre}${cmd}`);
         if (re.test(r.out)) {
           const ms = Math.round(performance.now() - t0);
           console.log(`TIMING ${what} ${ms}`);
@@ -121,8 +123,42 @@ describe.skipIf(!enabled)('the Kubernetes node of module 2 on the real emulator'
     await timed('kubectl get pod -o yaml', 'kubectl get pod probe -o yaml');
     await timed('kubectl delete pod', 'kubectl delete pod probe --grace-period=1');
     await timed('crictl ps (with API)', 'crictl ps');
-    const after = await l.exec('node-1', 'free -m; uptime');
-    console.log(after.out);
+    console.log((await l.exec('node-1', 'free -m; uptime')).out);
+
+    // ── where the time of a kubectl command goes ──
+    /** The requests of one kubectl command with their server-side times (-v=6), and its whole time. */
+    const traced = async (what: string, cmd: string) => {
+      const r = await timed(what, `${cmd} -v=6 2>&1 | grep -oE '(verb|"(GET|POST|PATCH|DELETE|PUT))[^]]*|url=[^ ]*|status="[0-9]+|milliseconds=[0-9]+|[A-Z]+ https://[^ ]+ [0-9]+ [A-Za-z ]+ in [0-9]+ milliseconds' | tr '\\n' ' '`);
+      console.log(`  requests: ${r.out.replace(/\s+/g, ' ').slice(0, 1500)}`);
+    };
+    const profile = async (tag: string) => {
+      await timed(`[${tag}] kubectl version --client`, 'kubectl version --client >/dev/null');
+      await timed(`[${tag}] kubectl get --raw /readyz`, 'kubectl get --raw /readyz');
+      await traced(`[${tag}] kubectl get pods`, 'kubectl get pods');
+      await timed(`[${tag}] write manifest`, put('/root/p2.yaml', POD.replace('name: probe', 'name: p2')));
+      await traced(`[${tag}] kubectl apply`, 'kubectl apply -f /root/p2.yaml');
+      await until(`[${tag}] p2 Running`, 'kubectl get pod p2', /Running/, 300_000, 1000);
+      await timed(`[${tag}] kubectl apply --validate=false (unchanged)`, 'kubectl apply --validate=false -f /root/p2.yaml');
+      await timed(`[${tag}] kubectl create --dry-run=server`, 'kubectl create --dry-run=server -f /root/p2.yaml -o name');
+      await traced(`[${tag}] kubectl describe pod`, 'kubectl describe pod p2');
+      await timed(`[${tag}] kubectl delete --wait=false`, 'kubectl delete pod p2 --grace-period=1 --wait=false');
+      await until(`[${tag}] p2 gone`, 'kubectl get pod p2 2>&1', /NotFound/, 300_000, 500);
+      await timed(`[${tag}] crictl ps`, 'crictl ps >/dev/null');
+      console.log((await l.exec('node-1', 'top -b -n 1 | head -n 15')).out);
+    };
+    await profile('baseline');
+    // kubectl's discovery and OpenAPI cache on tmpfs instead of the 9p root.
+    await l.exec('node-1', 'mkdir -p /run/kubecache');
+    pre = 'export KUBECACHEDIR=/run/kubecache; ';
+    await profile('cache on tmpfs');
+    // A lighter API server: no API priority and fairness, no profiling, no endpoint reconciler.
+    await timed('restart kube-apiserver lighter', 'kill $(cat /run/kube-apiserver.pid); sleep 3; LAB_APISERVER_EXTRA="--enable-priority-and-fairness=false --profiling=false --endpoint-reconciler-type=none --disable-admission-plugins=ServiceAccount,PodSecurity,ResourceQuota,LimitRanger,Priority,MutatingAdmissionWebhook,ValidatingAdmissionWebhook,ValidatingAdmissionPolicy,MutatingAdmissionPolicy,DefaultStorageClass,StorageObjectInUseProtection,PersistentVolumeClaimResize,RuntimeClass,CertificateApproval,CertificateSigning,CertificateSubjectRestriction,ClusterTrustBundleAttest,DefaultIngressClass" lab-api plane > /tmp/plane2.log 2>&1; tail -n 3 /tmp/plane2.log');
+    await until('node-1 Ready again', "kubectl get node node-1 -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}' 2>&1", /True/, 600_000, 3000);
+    await profile('lighter apiserver');
+    // A quieter kubelet: the node status every minute, logs at -v=1.
+    await timed('restart kubelet quieter', 'printf "nodeStatusUpdateFrequency: 1m\\nnodeStatusReportFrequency: 5m\\n" >> /var/lib/kubelet/config.yaml; sed -i "s/ -v=2 / -v=1 /" /usr/libexec/dt/lab-kube/kubelet-start; /usr/libexec/dt/lab-kube/kubelet-start; sleep 5');
+    await until('node-1 Ready after kubelet', "kubectl get node node-1 -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}' 2>&1", /True/, 600_000, 3000);
+    await profile('quieter kubelet');
     l.dispose();
   }, 5_400_000);
 });

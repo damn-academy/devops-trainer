@@ -34,7 +34,7 @@ APISERVER="kube-apiserver --advertise-address=$IP --bind-address=0.0.0.0 --secur
 --kubelet-preferred-address-types=InternalIP \
 --service-account-key-file=$P/sa.pub --service-account-signing-key-file=$P/sa.key \
 --service-account-issuer=https://kubernetes.default.svc --service-cluster-ip-range=10.96.0.0/16 \
---disable-admission-plugins=ServiceAccount --authorization-mode=AlwaysAllow"
+--disable-admission-plugins=ServiceAccount --authorization-mode=AlwaysAllow ${LAB_APISERVER_EXTRA:-}"
 
 show() { echo "  \$ $1" | sed 's/ --/ \\\n      --/g'; }
 
