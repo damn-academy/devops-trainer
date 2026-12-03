@@ -52,6 +52,8 @@ jobs:
             run: V86_DEEP=net,hardening,by-hand npx vitest run tests/deep-reallab-v86.test.ts --silent=false
           - name: labs 4 (homework and the module exam)
             run: V86_DEEP=hw.script,hw.pod,hw.netdebug,hw.oom,hw.init,hw.layers,exam.m01 npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: module 2 node timings
+            run: KUBE_V86=1 npx vitest run tests/deep-kube-v86.test.ts --silent=false
           - name: module 2 labs 1 (static-pod, pod-life, pod-config)
             run: V86_DEEP=static-pod,pod-life,pod-config npx vitest run tests/deep-reallab-v86.test.ts --silent=false
           - name: module 2 labs 2 (pod-order, pod-debug, the labs and the module exam)
@@ -84,6 +86,6 @@ jobs:
           {
             echo "### ${{ matrix.name }}"
             echo '```'
-            grep -E '^(PASS|FAIL) |^\[[a-z0-9.-]+\] boot|^  [a-z0-9-]+: (pass|FAIL)|before the solution|Tests ' "$RUNNER_TEMP/out.txt" || true
+            grep -E '^TIMING |^(PASS|FAIL) |^\[[a-z0-9.-]+\] boot|^  [a-z0-9-]+: (pass|FAIL)|before the solution|Tests ' "$RUNNER_TEMP/out.txt" || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"

@@ -10,7 +10,7 @@ import { CRASH, ONCE, PROBE } from '../src/blocks/deep/m02/tasks-pod-life';
 import { CFG, PAIR, SEC } from '../src/blocks/deep/m02/tasks-pod-config';
 import { WEB } from '../src/blocks/deep/m02/tasks-pod-order';
 
-type Sol = { goal: string; lines: string[]; waitMs?: number }[];
+type Sol = { goal: string; lines: string[]; waitMs?: number; maxMs?: number }[];
 
 const M = '/etc/kubernetes/manifests';
 const file = (path: string, body: string) => `cat > ${path} <<'LABEOF'\n${body}\nLABEOF`;
@@ -72,7 +72,7 @@ spec:
 
 const ready = (pod: string, s = 180) => `kubectl wait --for=condition=Ready pod/${pod} --timeout=${s}s`;
 
-export const SOL_M02: Record<string, Sol> = {
+const SOLUTIONS: Record<string, Sol> = {
   'static-pod': [
     { goal: 'write', lines: [file(`${M}/web.yaml`, WEB_YAML), until('crictl ps --name web --state running', 'web', 90)] },
     { goal: 'pods', lines: ['crictl pods', 'crictl ps', 'crictl inspectp $(crictl pods --name web-node-1 -q | head -1)'] },
@@ -160,3 +160,6 @@ export const SOL_M02: Record<string, Sol> = {
     { goal: 'termlog', lines: ['kubectl get pod gateway -o jsonpath="{.spec.containers[0].terminationMessagePolicy}"; echo'] },
   ],
 };
+
+/** On the emulator a kubelet line may take minutes (an image unpacked, a back-off waited out): each line gets up to fifteen. */
+export const SOL_M02: Record<string, Sol> = Object.fromEntries(Object.entries(SOLUTIONS).map(([id, sol]) => [id, sol.map((s) => ({ maxMs: 900_000, ...s }))]));

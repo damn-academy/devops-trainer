@@ -37,7 +37,8 @@ import { SOL_HW } from './deep-sol-hw';
 import { SOL_EXAM } from './deep-sol-exam';
 import { SOL_M02 } from './deep-sol-m02';
 
-type Sol = { goal: string; lines: string[]; waitMs?: number }[];
+/** waitMs: wait at least this long after each line; maxMs: give a line this long to finish (default a minute). */
+type Sol = { goal: string; lines: string[]; waitMs?: number; maxMs?: number }[];
 const SOLUTIONS: Record<string, Sol> = { ...SOL_A, ...SOL_B, ...SOL_C, ...SOL_HW, ...SOL_EXAM, ...SOL_M02 };
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -127,7 +128,7 @@ async function judge(l: V86Lab, props: DeepLabProps): Promise<{ passed: Set<stri
 }
 
 /** Type a line into the learner's terminal and wait until the screen is quiet at a prompt. */
-async function type(l: V86Lab, name: string, line: string, waitMs = 0): Promise<string> {
+async function type(l: V86Lab, name: string, line: string, waitMs = 0, maxMs = 60_000): Promise<string> {
   const m = l.machine(name);
   let screen = '';
   let last = performance.now();
@@ -141,7 +142,7 @@ async function type(l: V86Lab, name: string, line: string, waitMs = 0): Promise<
     const tick = setInterval(() => {
       const quiet = performance.now() - last > 600;
       const prompt = /[#$>] ?$/.test(screen.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').trimEnd() + ' ');
-      if ((quiet && prompt && performance.now() - t0 > waitMs) || performance.now() - t0 > Math.max(waitMs, 60_000)) {
+      if ((quiet && prompt && performance.now() - t0 > waitMs) || performance.now() - t0 > Math.max(waitMs, maxMs)) {
         clearInterval(tick);
         resolve();
       }
@@ -177,7 +178,7 @@ describe.skipIf(!enabled)('deep labs and module exams on the real emulator', () 
       const term = props!.machines[0].name;
       for (const s of sol) {
         for (const line of s.lines) {
-          const screen = await type(l, term, line, s.waitMs);
+          const screen = await type(l, term, line, s.waitMs, s.maxMs);
           if (TRACE) console.log(`  $ ${line}\n${screen.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')}`);
         }
         done.push(s.goal);
