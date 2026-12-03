@@ -5,6 +5,7 @@
 import YAML from 'yaml';
 import type { Cluster } from '../cluster';
 import { controllerOf, podReady } from '../controllers';
+import { storageTable } from '../storage';
 import { age, fmtLabels, isObj, pad, type Obj } from '../util';
 
 const ago = (c: Cluster, ts: string | undefined) => (ts ? age(c.now - Date.parse(ts)) : '<unknown>');
@@ -265,7 +266,7 @@ export function tableFor(c: Cluster, kind: string): Table {
     case 'IPAddressPool':
       return { head: ['NAME', 'AUTO ASSIGN', 'AVOID BUGGY IPS', 'ADDRESSES'], rows: (v) => [v.metadata.name, String(v.spec?.autoAssign ?? true), String(!!v.spec?.avoidBuggyIPs), JSON.stringify(v.spec?.addresses ?? [])] };
     default:
-      return { head: ['NAME', 'AGE'], rows: (o) => [o.metadata.name, ago(c, o.metadata.creationTimestamp)] };
+      return storageTable(c, kind) ?? { head: ['NAME', 'AGE'], rows: (o) => [o.metadata.name, ago(c, o.metadata.creationTimestamp)] };
   }
 }
 

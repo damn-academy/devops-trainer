@@ -7,6 +7,7 @@
 import type { Cluster } from './cluster';
 import { ApiError } from './cluster';
 import { imageRef } from './images';
+import { pvcUpdateErrors } from './storage';
 import type { KindInfo } from './kinds';
 import { bytes, cpuMilli, deepEqual, goMap, isObj, iso, validQuantity, type Obj } from './util';
 
@@ -423,6 +424,7 @@ export function validate(c: Cluster, o: Obj, info: KindInfo, prev: Obj | undefin
     }
     case 'PersistentVolumeClaim': {
       if (prev && prev.spec?.storageClassName !== undefined && prev.spec.storageClassName !== o.spec?.storageClassName) errs.push('spec.storageClassName: Forbidden: field is immutable');
+      pvcUpdateErrors(c, o, prev, errs);
       break;
     }
     case 'ConfigMap':

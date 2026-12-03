@@ -15,7 +15,7 @@ export const REAL_RESOURCES = [
   'services', 'endpointslices.discovery.k8s.io', 'configmaps', 'secrets', 'serviceaccounts',
   'roles.rbac.authorization.k8s.io', 'rolebindings.rbac.authorization.k8s.io', 'clusterroles.rbac.authorization.k8s.io', 'clusterrolebindings.rbac.authorization.k8s.io',
   'jobs.batch', 'cronjobs.batch', 'horizontalpodautoscalers.autoscaling', 'persistentvolumeclaims', 'persistentvolumes',
-  'storageclasses.storage.k8s.io', 'ingresses.networking.k8s.io', 'ingressclasses.networking.k8s.io', 'networkpolicies.networking.k8s.io',
+  'storageclasses.storage.k8s.io', 'csidrivers.storage.k8s.io', 'csinodes.storage.k8s.io', 'volumeattachments.storage.k8s.io', 'ingresses.networking.k8s.io', 'ingressclasses.networking.k8s.io', 'networkpolicies.networking.k8s.io',
 ].join(',');
 
 /**

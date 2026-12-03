@@ -4,6 +4,7 @@
 //   preemption: 0/3 nodes are available: 1 Preemption is not helpful for scheduling, 2 No preemption victims found for incoming pod.
 
 import type { Cluster } from './cluster';
+import { delayedBinding, volumeBindingFilter, volumesPreBound } from './storage';
 import { bytes, cpuMilli, iso, type Obj } from './util';
 
 export interface FilterResult {
@@ -124,7 +125,7 @@ export function volumeProblem(c: Cluster, pod: Obj): string | undefined {
     if (!name) continue;
     const pvc = c.get('PersistentVolumeClaim', pod.metadata.namespace, name);
     if (!pvc) return `persistentvolumeclaim "${name}" not found`;
-    if (pvc.status?.phase !== 'Bound') return 'pod has unbound immediate PersistentVolumeClaims';
+    if (pvc.status?.phase !== 'Bound' && !delayedBinding(c, pvc)) return 'pod has unbound immediate PersistentVolumeClaims';
   }
   return undefined;
 }
@@ -136,6 +137,7 @@ export function runScheduler(c: Cluster): void {
   for (const pod of pods) {
     const vol = volumeProblem(c, pod);
     const results = vol ? [] : filterNodes(c, pod);
+    if (!vol) volumeBindingFilter(c, pod, results);
     const fit = results.filter((r) => r.ok);
     if (vol || !fit.length) {
       const n = c.list('Node').length;
@@ -160,6 +162,7 @@ export function runScheduler(c: Cluster): void {
         best = r.node;
       }
     }
+    if (!volumesPreBound(c, pod, best)) continue;
     // The Binding subresource: nodeName is set by the API server on POST …/binding.
     const bound = c.put({
       ...pod,

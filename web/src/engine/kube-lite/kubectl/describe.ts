@@ -9,6 +9,7 @@ import { nodeUsage, podRequests } from '../scheduler';
 import { age, fmtMem, fmtMilli, bytes, cpuMilli, type Obj } from '../util';
 import { podStatusWord, nodeStatusWord, toYaml } from './printers';
 import { unb64 } from '../admission';
+import { storageDescribe } from '../storage';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -430,6 +431,8 @@ export function describe(c: Cluster, o: Obj): string {
     case 'Job':
       return describeJob(c, o);
     default: {
+      const storage = storageDescribe(c, o);
+      if (storage) return storage;
       let s = kv([['Name', o.metadata.name], ...(o.metadata.namespace ? ([['Namespace', o.metadata.namespace]] as [string, string][]) : [])], 14);
       s += labelsBlock('Labels', o.metadata.labels, 14);
       s += annotationsBlock(o.metadata.annotations, 14);
