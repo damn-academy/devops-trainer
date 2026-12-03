@@ -21,7 +21,14 @@ export const SYSTEM_NAMESPACES = ['default', 'kube-system', 'kube-public', 'kube
 /** Objects of namespace default the cluster itself keeps there. */
 const DEFAULT_KEEP = new Set(['ServiceAccount/default', 'ConfigMap/kube-root-ca.crt', 'Service/kubernetes', 'Endpoints/kubernetes', 'EndpointSlice/kubernetes']);
 const NAMESPACED_RESET = 'deployments.apps,replicasets.apps,statefulsets.apps,daemonsets.apps,jobs.batch,cronjobs.batch,pods,services,configmaps,secrets,serviceaccounts,roles.rbac.authorization.k8s.io,rolebindings.rbac.authorization.k8s.io,horizontalpodautoscalers.autoscaling,persistentvolumeclaims,ingresses.networking.k8s.io,networkpolicies.networking.k8s.io';
-export const CLUSTER_RESET = 'clusterroles.rbac.authorization.k8s.io,clusterrolebindings.rbac.authorization.k8s.io,persistentvolumes,storageclasses.storage.k8s.io,ingressclasses.networking.k8s.io';
+/**
+ * Admission objects (module 7) go before anything else: a webhook nobody
+ * answers or a policy an exercise left would refuse the reset's own
+ * requests and the next exercise's setup.
+ */
+export const ADMISSION_RESET = 'validatingwebhookconfigurations.admissionregistration.k8s.io,mutatingwebhookconfigurations.admissionregistration.k8s.io,validatingadmissionpolicybindings.admissionregistration.k8s.io,mutatingadmissionpolicybindings.admissionregistration.k8s.io,validatingadmissionpolicies.admissionregistration.k8s.io,mutatingadmissionpolicies.admissionregistration.k8s.io';
+export const CLUSTER_RESET = `clusterroles.rbac.authorization.k8s.io,clusterrolebindings.rbac.authorization.k8s.io,persistentvolumes,storageclasses.storage.k8s.io,ingressclasses.networking.k8s.io,certificatesigningrequests.certificates.k8s.io,${ADMISSION_RESET}`;
+const PSA_LABEL = /^pod-security\.kubernetes\.io\//;
 
 /** The items of `kubectl get RESOURCES [-A] -o json`. */
 export async function listItems(admin: AdminKubectl, resources: string, scope: '-A' | '' = '-A'): Promise<Obj[]> {
@@ -32,7 +39,10 @@ export async function listItems(admin: AdminKubectl, resources: string, scope: '
 
 /** The cluster-wide objects of a fresh cluster (system roles, the nodes' bootstrap bindings), which stay on every reset. */
 export async function clusterBaseline(admin: AdminKubectl): Promise<Set<string>> {
-  return new Set((await listItems(admin, CLUSTER_RESET, '')).map((o) => `${o.kind}/${o.metadata.name}`));
+  const objects = (await listItems(admin, CLUSTER_RESET, '')).map((o) => `${o.kind}/${o.metadata.name}`);
+  // Pod Security labels the cluster's own namespaces start with (a server's kube-system, for one) stay too.
+  const labels = (await listItems(admin, 'namespaces', '')).flatMap((ns) => Object.entries((ns.metadata?.labels ?? {}) as Record<string, string>).filter(([k]) => PSA_LABEL.test(k)).map(([k, v]) => `Namespace/${ns.metadata.name}/${k}=${v}`));
+  return new Set([...objects, ...labels]);
 }
 
 /**
@@ -44,6 +54,9 @@ export async function clusterBaseline(admin: AdminKubectl): Promise<Set<string>>
 export async function clearExercises(admin: AdminKubectl, baseline: Set<string>, keep: string[] = [], keepObject: (o: Obj) => boolean = () => false): Promise<void> {
   const items = (resources: string, scope: '-A' | '' = '-A') => listItems(admin, resources, scope);
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const ref = (o: Obj) => `${o.kind.toLowerCase()}/${o.metadata.name}`;
+  const admission = (await items(ADMISSION_RESET, '')).filter((o) => !baseline.has(`${o.kind}/${o.metadata.name}`) && !keepObject(o));
+  if (admission.length) await admin(`delete ${admission.map(ref).join(' ')} --wait=false --ignore-not-found`);
   // Pods first and without a grace period: an emulated kubelet takes
   // minutes to confirm a graceful stop, and a namespace waits for them.
   const namespaces = (await items('namespaces', '')).map((o) => o.metadata.name as string).filter((n) => !SYSTEM_NAMESPACES.includes(n) && !keep.includes(n));
@@ -79,15 +92,28 @@ export async function clearExercises(admin: AdminKubectl, baseline: Set<string>,
       await sleep(500);
     }
   }
+  // Pod Security levels an exercise put on a namespace that stays (default, for one).
+  for (const ns of await items('namespaces', '')) {
+    if (!SYSTEM_NAMESPACES.includes(ns.metadata.name) && !keep.includes(ns.metadata.name)) continue;
+    const labels = Object.keys(ns.metadata?.labels ?? {}).filter((k) => PSA_LABEL.test(k) && !baseline.has(`Namespace/${ns.metadata.name}/${k}=${ns.metadata.labels[k]}`));
+    if (labels.length) await admin(`label namespace ${ns.metadata.name} ${labels.map((k) => `${k}-`).join(' ')}`);
+  }
   // Nodes an earlier exercise cordoned or drained take pods again.
   await admin('uncordon -l kubernetes.io/hostname');
 }
 
-/** Applies the exercise's manifests and admin commands. */
-export async function applySetup(admin: AdminKubectl, setup: K8sSetup): Promise<void> {
+/**
+ * Applies the exercise's manifests and admin commands. `kubectl config …`
+ * lines edit a kubeconfig, so they go to the learner's (`learner`), the
+ * one the terminal uses, not to the trainer's own.
+ */
+export async function applySetup(admin: AdminKubectl, setup: K8sSetup, learner: AdminKubectl = admin): Promise<void> {
   if (setup.manifests?.length) {
     const r = await admin('apply -f -', setup.manifests.map((m) => m.trim()).join('\n---\n') + '\n');
     if (r.code) throw new Error(`setup manifests: ${r.stderr}`);
   }
-  for (const line of setup.kubectl ?? []) await admin(line.replace(/^kubectl\s+/, ''));
+  for (const raw of setup.kubectl ?? []) {
+    const line = raw.replace(/^kubectl\s+/, '');
+    await (/^config\s/.test(line) ? learner : admin)(line);
+  }
 }

@@ -18,6 +18,7 @@ import { installAddons, newAddonState, runAddons, type AddonId, type AddonState 
 import { lookupImage } from './images';
 import { KindTable, apiVersionOf, type KindInfo } from './kinds';
 import { applyDefaults, validate } from './admission';
+import { admitExisting, admitMutating, admitValidating, applyChanges, runAccessControllers } from './admit';
 import { runControllers } from './controllers';
 import { runKubelets, type PodRuntime } from './kubelet';
 import { runScheduler } from './scheduler';
@@ -92,6 +93,8 @@ export interface ClusterState {
   volumeFiles?: Record<string, Record<string, string>>;
   helmRepos?: Record<string, string>;
   authorizationDecisions?: Obj[];
+  /** State of the access modules (authn.ts, audit.ts): signing key, static tokens, the audit log. */
+  ext?: Obj;
   v: 1;
   now: number;
   rv: number;
@@ -118,6 +121,9 @@ export interface ProxyTable {
   services: Record<string, { clusterIP: string; port: number; protocol: string; nodePort?: number; endpoints: string[]; portName?: string }>;
   syncedAt: number;
 }
+
+/** Kinds whose metadata.generation the API server keeps (pods since 1.35). */
+const hasGeneration = (kind: string) => ['StatefulSet', 'Deployment', 'ReplicaSet', 'DaemonSet', 'Job', 'Pod'].includes(kind);
 
 export class ApiError extends Error {
   constructor(
@@ -153,6 +159,8 @@ type Listener = (c: Change, obj: Obj | undefined) => void;
 
 export class Cluster {
   authorizationDecisions: Obj[] = [];
+  /** State of the access modules (authn.ts, audit.ts), kept in snapshots. */
+  ext: Obj = {};
   volumeFiles: Record<string, Record<string, string>> = {};
   helmRepos: Record<string, string> = {};
   now: number;
@@ -386,8 +394,8 @@ export class Cluster {
     } else {
       next.metadata.uid ??= this.rand.uid();
       next.metadata.creationTimestamp ??= iso(this.now);
-      if (['StatefulSet', 'Deployment', 'ReplicaSet', 'DaemonSet', 'Job', 'Pod', 'Service', 'Namespace', 'CustomResourceDefinition'].includes(obj.kind) || this.kinds.byKind(obj.kind)?.custom) next.metadata.generation ??= 1;
-      if (obj.kind === 'Pod' || obj.kind === 'Service' || obj.kind === 'Namespace' || obj.kind === 'Node' || obj.kind === 'Event') delete next.metadata.generation;
+      if (hasGeneration(obj.kind) || ['Service', 'Namespace', 'CustomResourceDefinition'].includes(obj.kind) || this.kinds.byKind(obj.kind)?.custom || this.kinds.byKind(obj.kind)?.group === 'admissionregistration.k8s.io') next.metadata.generation ??= 1;
+      if (obj.kind === 'Service' || obj.kind === 'Namespace' || obj.kind === 'Node' || obj.kind === 'Event') delete next.metadata.generation;
     }
     this.rv++;
     next.metadata.resourceVersion = String(this.rv);
@@ -521,15 +529,17 @@ export class Cluster {
           : "a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')";
       throw new ApiError(422, 'Invalid', `The ${info.kind} "${obj.metadata.name}" is invalid: metadata.name: Invalid value: "${obj.metadata.name}": ${rule}`, true);
     }
-    if (this.get(info.kind, obj.metadata.namespace, obj.metadata.name)) throw new ApiError(409, 'AlreadyExists', `${this.pluralOf(info.kind)} "${obj.metadata.name}" already exists`);
+    if (this.get(info.kind, obj.metadata.namespace, obj.metadata.name) && (admitExisting(this, obj, info, this.inLoop, (o) => applyDefaults(this, o, info, undefined)), true)) throw new ApiError(409, 'AlreadyExists', `${this.pluralOf(info.kind)} "${obj.metadata.name}" already exists`);
     delete obj.metadata.resourceVersion;
     delete obj.metadata.uid;
     delete obj.metadata.creationTimestamp;
     if (info.kind !== 'Node') delete obj.status;
-    const defaulted = applyDefaults(this, obj, info, undefined);
+    let defaulted = applyDefaults(this, obj, info, undefined);
     if (info.kind === 'Pod' && !this.get('ServiceAccount', obj.metadata.namespace, defaulted.spec.serviceAccountName)) throw new ApiError(403, 'Forbidden', `pods "${obj.metadata.name}" is forbidden: error looking up service account ${obj.metadata.namespace}/${defaulted.spec.serviceAccountName}: serviceaccount "${defaulted.spec.serviceAccountName}" not found`);
+    defaulted = admitMutating(this, defaulted, info, undefined, this.inLoop);
     validate(this, defaulted, info, undefined);
-    if (opts.dryRun) return { ...defaulted, metadata: { ...defaulted.metadata, uid: this.rand.uid(), creationTimestamp: iso(this.now) } };
+    admitValidating(this, defaulted, info, undefined, this.inLoop, opts);
+    if (opts.dryRun) return { ...defaulted, metadata: { ...defaulted.metadata, ...(hasGeneration(info.kind) ? { generation: 1 } : {}), uid: this.rand.uid(), creationTimestamp: iso(this.now) } };
     const stored = this.put(defaulted);
     if (info.kind === 'CustomResourceDefinition') this.registerCrd(stored);
     this.settle();
@@ -547,8 +557,9 @@ export class Cluster {
     obj.metadata.namespace = ns;
     if (ns === undefined) delete obj.metadata.namespace;
     obj.status = prev.status;
-    const defaulted = applyDefaults(this, obj, info, prev);
+    const defaulted = admitMutating(this, applyDefaults(this, obj, info, prev), info, prev, this.inLoop);
     validate(this, defaulted, info, prev);
+    admitValidating(this, defaulted, info, prev, this.inLoop, opts);
     if (opts.dryRun) return defaulted;
     const stored = this.put(defaulted, { expectRv: input.metadata.resourceVersion });
     this.settle();
@@ -574,9 +585,10 @@ export class Cluster {
     const merged = threeWay(clone(live), prevApplied, annotated) as Obj;
     merged.metadata.namespace = ns;
     if (ns === undefined) delete merged.metadata.namespace;
-    const defaulted = applyDefaults(this, merged, info, live);
+    const defaulted = admitMutating(this, applyDefaults(this, merged, info, live), info, live, this.inLoop);
     validate(this, defaulted, info, live);
-    const same = deepEqual({ ...defaulted, metadata: { ...defaulted.metadata, resourceVersion: '' } }, { ...live, metadata: { ...live.metadata, resourceVersion: '' } });
+    admitValidating(this, defaulted, info, live, this.inLoop, opts);
+    const same = deepEqual({ ...defaulted, metadata: { ...defaulted.metadata, resourceVersion: '' } }, { ...live, metadata: { ...live.metadata, resourceVersion: '' } }) && !applyChanges(info, annotated, live);
     if (opts.dryRun) return { obj: defaulted, result: same ? 'unchanged' : 'configured' };
     if (same) return { obj: live, result: 'unchanged' };
     const stored = this.put(defaulted);
@@ -585,15 +597,16 @@ export class Cluster {
   }
 
   /** PATCH (merge patch; strategic merge is the same for the fields the course uses). */
-  patch(kind: string, ns: string | undefined, name: string, patch: Obj, opts: { dryRun?: boolean; status?: boolean; strategic?: boolean } = {}): Obj {
+  patch(kind: string, ns: string | undefined, name: string, patch: Obj, opts: { dryRun?: boolean; status?: boolean; strategic?: boolean; subresource?: string } = {}): Obj {
     this.reachable();
     const info = this.kinds.byKind(kind)!;
     const prev = this.get(kind, ns, name);
     if (!prev) throw new ApiError(404, 'NotFound', `${this.pluralOf(kind)} "${name}" not found`);
     const merged = (opts.strategic ? strategicMerge(prev, patch) : mergePatch(prev, patch)) as Obj;
     if (!opts.status) merged.status = prev.status;
-    const defaulted = applyDefaults(this, merged, info, prev);
+    const defaulted = admitMutating(this, applyDefaults(this, merged, info, prev), info, prev, this.inLoop, opts.subresource);
     validate(this, defaulted, info, prev);
+    admitValidating(this, defaulted, info, prev, this.inLoop, opts);
     if (opts.dryRun) return defaulted;
     const stored = this.put(defaulted);
     this.settle();
@@ -732,7 +745,7 @@ export class Cluster {
         const before = this.rv;
         runKubelets(this);
         if (this.components.apiserver && this.components.etcd) {
-          if (this.components['controller-manager']) runControllers(this);
+          if (this.components['controller-manager']) { runControllers(this); runAccessControllers(this); }
           if (this.components.scheduler) runScheduler(this);
           runAddons(this);
         }
@@ -768,6 +781,7 @@ export class Cluster {
       volumeFiles: this.volumeFiles,
       helmRepos: this.helmRepos,
       authorizationDecisions: this.authorizationDecisions,
+      ext: this.ext,
     } satisfies ClusterState);
   }
 
@@ -793,6 +807,7 @@ export class Cluster {
     this.volumeFiles = s.volumeFiles ?? {};
     this.helmRepos = s.helmRepos ?? {};
     this.authorizationDecisions = s.authorizationDecisions ?? [];
+    this.ext = s.ext ?? {};
   }
 
   /** Image behaviour for a container, with the node cache. */

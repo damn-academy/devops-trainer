@@ -1,6 +1,8 @@
 import { editText } from '../../terminal/commands/editor';
 import { statefulRevisions } from '../statefulset';
-import { apiClient, identity, canI, rulesFor, authorize } from '../rbac';
+import { apiClient, canI, rulesFor, authorize } from '../rbac';
+import { authenticate, certificateCommand, configSet, principalOf, tokenRequest, whoamiTable } from '../authn';
+import { recordUnauthorized, type Session } from '../audit';
 // kubectl for kube-lite (05 §5.5). Output follows kubectl v1.37; a flag
 // that exists in kubectl but is not modelled gets a trainer line rather
 // than "unknown flag"; a resource the training cluster lacks gets the real
@@ -74,11 +76,11 @@ const DRY: FlagDef = { long: 'dry-run', value: 'optional' };
 const REC: FlagDef = { long: 'recursive', short: 'R' };
 
 const FLAGS: Record<string, FlagDef[]> = {
-  auth: [{ long: 'list' }, { long: 'subresource', value: true }, ALLNS],
+  auth: [OUT, { long: 'list' }, { long: 'subresource', value: true }, ALLNS],
   get: [OUT, SEL, ALLNS, FILE, { long: 'field-selector', value: true }, { long: 'show-labels' }, { long: 'watch', short: 'w' }, { long: 'no-headers' }, { long: 'sort-by', value: true }, { long: 'label-columns', short: 'L', value: true, multi: true }, REC],
   describe: [SEL, ALLNS, FILE],
   apply: [FILE, OUT, DRY, REC],
-  create: [...['verb', 'resource', 'resource-name', 'user', 'group', 'serviceaccount'].map(long => ({ long, value: true, multi: true })), { long: 'role', value: true }, { long: 'clusterrole', value: true }, FILE, OUT, DRY, { long: 'image', value: true, multi: true }, { long: 'replicas', short: 'r', value: true }, { long: 'port', value: true }, { long: 'tcp', value: true, multi: true }, { long: 'node-port', value: true }, { long: 'clusterip', value: true }, { long: 'from-literal', value: true, multi: true }, { long: 'from-file', value: true, multi: true }, { long: 'from-env-file', value: true, multi: true }, { long: 'type', value: true }, { long: 'restart', value: true }, REC],
+  create: [...['verb', 'resource', 'resource-name', 'user', 'group', 'serviceaccount'].map(long => ({ long, value: true, multi: true })), { long: 'role', value: true }, { long: 'clusterrole', value: true }, FILE, OUT, DRY, { long: 'image', value: true, multi: true }, { long: 'replicas', short: 'r', value: true }, { long: 'port', value: true }, { long: 'tcp', value: true, multi: true }, { long: 'node-port', value: true }, { long: 'clusterip', value: true }, { long: 'from-literal', value: true, multi: true }, { long: 'from-file', value: true, multi: true }, { long: 'from-env-file', value: true, multi: true }, { long: 'type', value: true }, { long: 'restart', value: true }, { long: 'duration', value: true }, { long: 'audience', value: true, multi: true }, REC],
   run: [OUT, DRY, { long: 'overrides', value: true }, { long: 'image', value: true }, { long: 'env', value: true, multi: true }, { long: 'port', value: true }, { long: 'labels', short: 'l', value: true }, { long: 'restart', value: true }, { long: 'command' }, { long: 'stdin', short: 'i' }, { long: 'tty', short: 't' }, { long: 'rm' }],
   expose: [OUT, DRY, { long: 'port', value: true }, { long: 'target-port', value: true }, { long: 'name', value: true }, { long: 'type', value: true }, { long: 'protocol', value: true }, SEL],
   scale: [FILE, { long: 'replicas', value: true }, { long: 'current-replicas', value: true }, SEL],
@@ -92,7 +94,8 @@ const FLAGS: Record<string, FlagDef[]> = {
   annotate: [{ long: 'overwrite' }, SEL, { long: 'all' }, FILE, DRY],
   patch: [{ long: 'patch', short: 'p', value: true }, { long: 'type', value: true }, FILE, DRY, OUT],
   explain: [{ long: 'recursive' }, { long: 'api-version', value: true }, OUT],
-  config: [OUT, { long: 'minify' }, { long: 'raw' }, { long: 'current' }, { long: 'namespace', value: true }, { long: 'cluster', value: true }, { long: 'user', value: true }, { long: 'no-headers' }],
+  config: [OUT, { long: 'minify' }, { long: 'raw' }, { long: 'current' }, { long: 'namespace', value: true }, { long: 'cluster', value: true }, { long: 'user', value: true }, { long: 'no-headers' }, ...['server', 'certificate-authority', 'token', 'client-certificate', 'client-key', 'tls-server-name', 'username', 'password'].map(long => ({ long, value: true })), { long: 'insecure-skip-tls-verify' }, { long: 'embed-certs' }],
+  certificate: [OUT, FILE],
   wait: [{ long: 'for', value: true }, { long: 'timeout', value: true }, SEL, { long: 'all' }, FILE],
   cordon: [SEL, DRY],
   uncordon: [SEL, DRY],
@@ -511,7 +514,7 @@ function cmdApply(x: Ctx, mode: 'apply' | 'create'): void {
         }
       } catch (e) {
         if (e instanceof ApiError) {
-          const where = e.reason === 'AlreadyExists' && mode === 'create' ? `Error from server (AlreadyExists): error when creating "${s.file}": ${e.message}` : e.raw ? e.message : `Error from server (${e.reason}): error when ${mode === 'apply' ? 'creating' : 'creating'} "${s.file}": ${e.message}`;
+          const where = e.reason === 'AlreadyExists' && mode === 'create' ? `Error from server (AlreadyExists): error when creating "${s.file}": ${e.message}` : e.raw ? e.print() : `Error from server (${e.reason}): error when ${mode === 'apply' ? 'creating' : 'creating'} "${s.file}": ${e.message}`;
           errs += where.replace('from "STDIN"', `from "${s.file}"`) + '\n';
         } else throw e;
       }
@@ -526,7 +529,7 @@ function containerName(image: string): string {
   return last.replace(/:.*$/, '').replace(/[^a-z0-9-]/g, '-');
 }
 
-function clientObj(x: Ctx, o: Obj): void {
+function clientObj(x: Ctx, o: Obj, wrap?: string): void {
   // --dry-run=client -o yaml prints what the client would send.
   if (dryRun(x) === 'client') {
     if (outputFormat(x)) printObjects(x, [o], true);
@@ -537,7 +540,8 @@ function clientObj(x: Ctx, o: Obj): void {
     const made = x.c.create(o, { namespace: x.ns, dryRun: dryRun(x) === 'server' });
     created(x, made, 'created');
   } catch (e) {
-    if (e instanceof ApiError) fail(e.print());
+    // kubectl create deployment reports every server error as "failed to create deployment: <status message>".
+    if (e instanceof ApiError) fail(wrap ? `error: ${wrap}: ${e.message}` : e.print());
     throw e;
   }
 }
@@ -623,7 +627,21 @@ function cmdCreate(x: Ctx): void {
         metadata: { creationTimestamp: null, labels, name },
         spec: { replicas: Number(str(x.p, 'replicas') ?? 1), selector: { matchLabels: labels }, strategy: {}, template: { metadata: { creationTimestamp: null, labels }, spec: { containers } } },
         status: {},
-      });
+      }, 'failed to create deployment');
+    }
+    case 'token': {
+      need(name, 'kubectl create token -h');
+      let req: Obj;
+      try {
+        x.authorize('create', 'ServiceAccount', x.ns, name, 'token');
+        req = tokenRequest(x.c, x.ns, name, str(x.p, 'duration'), list(x.p, 'audience'));
+      } catch (e) {
+        if (e instanceof ApiError && e.code === 404) fail(`error: failed to create token: ${e.message}`);
+        throw e;
+      }
+      if (outputFormat(x)) printObjects(x, [req!], true);
+      else x.out(req!.status.token + '\n');
+      return;
     }
     case 'service':
     case 'svc': {
@@ -778,7 +796,8 @@ function cmdScale(x: Ctx): void {
       const o = getOne(x, info, name);
       const cur = str(x.p, 'current-replicas');
       if (cur !== undefined && Number(cur) !== (o.spec.replicas ?? 1)) fail(`error: Expected replicas to be ${cur}, was ${o.spec.replicas ?? 1}`);
-      x.c.patch(info.kind, x.ns, name, { spec: { replicas: n } });
+      // Through the scale subresource: admission rules on the resource itself do not see it.
+      x.c.patch(info.kind, x.ns, name, { spec: { replicas: n } }, { subresource: 'scale' });
       x.out(`${kindRef(x, info)}/${name} scaled\n`);
     }
   }
@@ -1206,7 +1225,7 @@ function cmdLabel(x: Ctx, field: 'labels' | 'annotations'): void {
     }
     const patch: Obj = { metadata: { [field]: Object.fromEntries([...Object.keys(o.metadata[field] ?? {}).filter((k) => !(k in cur)).map((k) => [k, null]), ...Object.entries(cur)]) } };
     try {
-      if (!dryRun(x)) x.c.patch(o.kind, o.metadata.namespace, o.metadata.name, patch);
+      if (dryRun(x) !== 'client') x.c.patch(o.kind, o.metadata.namespace, o.metadata.name, patch, { dryRun: dryRun(x) === 'server' });
     } catch (e) {
       if (e instanceof ApiError) fail(e.print());
       throw e;
@@ -1348,8 +1367,15 @@ function cmdConfig(x: MachineCtx): void {
       x.out(toYaml(view));
       return;
     }
-    default:
-      fail(`${TRAINER} \`kubectl config ${verb}\` is not modelled here; view, get-contexts, current-context, use-context and set-context are.`);
+    default: {
+      const flag = (n: string) => { const v = x.p.flags[n]; return v === undefined ? undefined : Array.isArray(v) ? v[v.length - 1] : String(v); };
+      const home = x.m.user().home;
+      const resolve = (path: string) => { const abs = path.replace(/^~(?=\/|$)/, home); return abs.startsWith('/') ? abs : `${x.m.cwd()}/${abs}`.replace(/\/+/g, '/'); };
+      const said = configSet(verb, arg, flag, k.raw, { readFile: (path) => x.m.rootFs.readFile(resolve(path)), resolve });
+      if (said === null) fail(`${TRAINER} \`kubectl config ${verb}\` is not modelled here; view, get-contexts, current-context, use-context, set-context, set-cluster and set-credentials are.`);
+      writeKubeconfig(x.m, k);
+      x.out(said!);
+    }
   }
 }
 
@@ -1581,10 +1607,30 @@ export async function runKubectl(m: SimMachineApi, cluster: Cluster | null, argv
   const c = cluster ?? clusterOf(m);
   c.syncReal(machineNow(m));
   const fs = o.fs ?? m.rootFs;
+  // Who the kubeconfig's credentials authenticate as (authn.ts), whom --as impersonates.
+  const home = m.user().home;
+  const principal = authenticate(c, kc?.raw, ctx?.user, (path) => m.rootFs.readFile(path.replace(/^~(?=\/|$)/, home).startsWith('/') ? path.replace(/^~(?=\/|$)/, home) : `${m.cwd()}/${path}`));
+  const offline = ['config', 'explain', 'version', 'api-resources', 'api-versions'].includes(sub) && !(sub === 'version' && !bool(p, 'client'));
+  if ('error' in principal && sub !== 'config' && !(offline && sub !== 'api-resources' && sub !== 'api-versions')) {
+    if (principal.error.endsWith('(Unauthorized)')) recordUnauthorized(c, null);
+    // client-go words a 401 on a read (GET) differently from one on a write (kube.wasm recording).
+    const reads = ['get', 'describe', 'logs', 'top', 'wait', 'events'].includes(sub);
+    return { out: '', err: err + (reads ? principal.error.replace('(Unauthorized)', '(the server has asked for the client to provide credentials)') : principal.error) + '\n', code: 1 };
+  }
+  const actor = 'error' in principal ? principalOf(ctx?.user ?? 'default') : principal;
+  const impersonated = str(p, 'as') ? principalOf(str(p, 'as')!, list(p, 'as-group')) : undefined;
+  const seen = new Set<string>();
+  const warnings: string[] = [];
+  warnings.push = (...ws: string[]) => {
+    for (const w of ws) if (!seen.has(w)) { seen.add(w); err += `Warning: ${w}\n`; }
+    return warnings.length;
+  };
+  const session: Session = { principal: actor, impersonated, warnings };
+  const acting = impersonated ?? actor;
   const x: MachineCtx = {
     m,
-    authorize: (verb, kind, ns, name, subresource) => authorize(c, identity(str(p, 'as') ?? ctx?.user ?? 'default', list(p, 'as-group')), verb, kind, ns, name, subresource),
-    c: apiClient(c, identity(str(p, 'as') ?? ctx?.user ?? 'default', list(p, 'as-group'))),
+    authorize: (verb, kind, ns, name, subresource) => authorize(c, acting, verb, kind, ns, name, subresource),
+    c: apiClient(c, acting, session),
     ns: str(p, 'namespace') ?? ctx?.namespace ?? 'default',
     out: (s) => (out += s),
     err: (s) => (err += s),
@@ -1601,7 +1647,6 @@ export async function runKubectl(m: SimMachineApi, cluster: Cluster | null, argv
     if (!['config', 'explain', 'version', 'api-resources', 'api-versions'].includes(sub) || (sub === 'version' && !bool(p, 'client'))) {
       if (sub !== 'config' && sub !== 'explain') c.reachable();
     }
-    const actor = identity(ctx?.user ?? 'default');
     if (str(p, 'as') && !actor.groups.includes('system:masters')) {
       const impersonated = str(p, 'as')!;
       if (!canI(c, actor, 'impersonate', 'users', '', undefined, impersonated)) throw new ApiError(403, 'Forbidden', `users "${impersonated}" is forbidden: User "${actor.user}" cannot impersonate resource "users" in API group "" at the cluster scope`);
@@ -1610,8 +1655,16 @@ export async function runKubectl(m: SimMachineApi, cluster: Cluster | null, argv
     if (list(p, 'as-group').length && !str(p, 'as')) fail('error: requesting groups without impersonating a user');
     switch (sub) {
       case 'auth': {
+        if (p.args[0] === 'whoami') {
+          const out = str(p, 'output');
+          if (out === 'yaml' || out === 'json') {
+            const review = { kind: 'SelfSubjectReview', apiVersion: 'authentication.k8s.io/v1', metadata: { creationTimestamp: null }, status: { userInfo: { username: acting.user, ...(acting.uid ? { uid: acting.uid } : {}), groups: acting.groups, ...(acting.extra ? { extra: acting.extra } : {}) } } };
+            x.out(out === 'json' ? JSON.stringify(review, null, 4) + '\n' : toYaml(review));
+          } else x.out(whoamiTable(acting));
+          break;
+        }
         if (p.args[0] !== 'can-i') fail('error: expected auth can-i');
-        const who = identity(str(p, 'as') ?? ctx?.user ?? 'default', list(p, 'as-group'));
+        const who = acting;
         if (bool(p, 'list')) {
           const rows = rulesFor(c, who, x.ns).flatMap(r => (r.apiGroups ?? ['']).flatMap((group: string) =>
             (r.resources ?? []).map((resource: string) => [resource + (group && group !== '*' ? '.' + group : ''), '[]', '[' + (r.resourceNames ?? []).join(' ') + ']', '[' + r.verbs.join(' ') + ']'])));
@@ -1626,6 +1679,9 @@ export async function runKubectl(m: SimMachineApi, cluster: Cluster | null, argv
       }
       case 'get':
         cmdGet(x);
+        break;
+      case 'certificate':
+        certificateCommand(x.c, p.args, x.out);
         break;
       case 'describe':
         cmdDescribe(x);

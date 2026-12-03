@@ -103,6 +103,7 @@ export function taskOnReal(task: Task, engine: K8sEngine = 'real'): { runs: bool
   const r: RealSupport = task.real ?? {};
   if (engine === 'server') {
     if ('simOnly' in r) return r.onServer === true ? { runs: true } : { runs: false, why: r.onServer?.simOnly ?? r.simOnly };
+    if (r.notOnServer) return { runs: false, why: r.notOnServer };
     return { runs: true };
   }
   if ('simOnly' in r) return { runs: false, why: r.simOnly };
@@ -115,7 +116,7 @@ export const offersReal = (tasks: Task[], k8s: unknown, engine: K8sEngine = 'rea
 
 // ── the terminal on the real cluster ──
 
-const FILE_FLAGS = new Set(['-f', '--filename', '--from-file', '--from-env-file', '-k', '--kustomize']);
+const FILE_FLAGS = new Set(['-f', '--filename', '--from-file', '--from-env-file', '-k', '--kustomize', '--client-certificate', '--client-key', '--certificate-authority']);
 
 /** Paths the Go side resolves from its working directory, "/". */
 const goPath = (p: string) => (p.startsWith('/') ? p : `/${p}`).replace(/\/\.\//g, '/');
@@ -292,6 +293,15 @@ function realClusterCommand(cluster: RealCluster): ShellCommand {
         if (r.stdout) ctx.out(r.stdout);
         if (r.stderr) ctx.err(r.stderr);
         return r.code;
+      }
+      if (sub === 'audit') {
+        // The company's server writes its audit log on the control-plane host, which the trainer does not read.
+        if (cluster.kind === 'server') {
+          ctx.out(`${TRAINER} ${t(bi('Журнал аудита API-сервера компании лежит на её управляющем узле, и тренажёр его не читает. Команда cluster audit работает в симуляторе и в кластере во вкладке браузера.', 'The audit log of the company’s API server is kept on its control-plane host, and the trainer does not read it. cluster audit works on the simulator and on the cluster in the browser tab.'))}\n`);
+          return 0;
+        }
+        for (const line of cluster.audit()) ctx.out(line + '\n');
+        return 0;
       }
       if (sub !== 'power' || (state !== 'off' && state !== 'on') || !node) return simOnly.run(ctx);
       try {

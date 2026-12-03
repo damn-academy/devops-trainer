@@ -602,7 +602,7 @@ kubectl -n traefik rollout status deployment/traefik --timeout=4m`, '', 300);
       await this.runner.install();
       await this.runner.seed(setup.images);
     }
-    await applySetup(this.adminLine, setup);
+    await applySetup(this.adminLine, setup, (line, stdin) => this.kubectl(splitArgs(line), stdin));
     await this.relaxPodSecurity();
     this.deployerKey = setup.namespace && setup.trainingDeployer !== false ? await this.trainingDeployer(setup) : undefined;
     // A setup that breaks something (CoreDNS scaled to zero, for one) is broken before the prompt:

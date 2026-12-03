@@ -7,6 +7,7 @@ import type { AddonId } from './addons';
 import { Cluster, type ClusterOptions, type Components } from './cluster';
 import { parseManifests } from './manifests';
 import { runKubectl } from './kubectl/index';
+import { registerStaticTokens } from './authn';
 
 export interface K8sSetup {
   /** Node names; default cp-1, worker-1, worker-2. */
@@ -105,12 +106,34 @@ export function kubeconfigYaml(namespace: string | undefined, contexts: Record<s
   return YAML.stringify(cfg);
 }
 
+/** Words of a setup line as a shell splits them: single and double quotes group, a backslash escapes. */
+function shellWords(line: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  let quote = '';
+  let has = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quote) {
+      if (ch === quote) quote = '';
+      else if (ch === '\\' && quote === '"' && i + 1 < line.length) cur += line[++i];
+      else cur += ch;
+    } else if (ch === "'" || ch === '"') { quote = ch; has = true; }
+    else if (ch === '\\' && i + 1 < line.length) { cur += line[++i]; has = true; }
+    else if (/\s/.test(ch)) { if (has || cur) out.push(cur); cur = ''; has = false; }
+    else cur += ch;
+  }
+  if (has || cur) out.push(cur);
+  return out;
+}
+
 /** The TerminalSetup.ext.k8s hook: a cluster, a kubeconfig, the scenario manifests. */
 export async function applyK8sSetup(m: SimMachineApi, value: unknown): Promise<void> {
   const v = (value ?? {}) as K8sSetup;
   const st = k8sState(m);
   const c = new Cluster({ nodes: v.nodes, components: v.bare ? { ...v.components, coredns: false } : v.components, controlPlaneTaint: v.controlPlaneTaint, bare: v.bare, seed: v.seed, addons: v.addons, proxyReplacement: v.proxyReplacement, kubeadmVersion: v.kubeadmVersion });
   st.cluster = c;
+  registerStaticTokens(c, v.deployerKey);
   const login = m.users.find((u) => u.name === 'learner') ?? m.users.find((u) => u.uid >= 1000);
   for (const u of [login, m.users.find((x) => x.name === 'root')]) {
     if (!u) continue;
@@ -145,7 +168,7 @@ export async function applyK8sSetup(m: SimMachineApi, value: unknown): Promise<v
     if (!c.get('RoleBinding', namespace, metadata.name)) c.create({ apiVersion, kind: 'RoleBinding', metadata, roleRef: { apiGroup: 'rbac.authorization.k8s.io', kind: 'Role', name: metadata.name }, subjects: [{ kind: 'User', apiGroup: 'rbac.authorization.k8s.io', name: 'deployer' }] });
   }
   if (v.kubectl?.length) {
-    for (const line of v.kubectl) await runKubectl(m, c, line.split(/\s+/).filter(Boolean).slice(line.startsWith('kubectl') ? 1 : 0), { quiet: true });
+    for (const line of v.kubectl) { const words = shellWords(line); await runKubectl(m, c, words.slice(words[0] === 'kubectl' ? 1 : 0), { quiet: true }); }
   }
   c.advance(v.settle ?? 30_000);
   if (v.after) {
