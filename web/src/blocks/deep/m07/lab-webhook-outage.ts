@@ -80,7 +80,7 @@ spec:
   validationActions: [Deny]
 `;
 
-export const labWebhookOutage = lab('deep.m07.lab-webhook-outage', ['Лабораторная: кластер перестал создавать поды', 'Lab: the cluster stopped creating pods'], 25, ['deep.webhook', 'deep.failure-policy', 'deep.vap', 'deep.cel'], ['mutating-webhooks', 'Штамп и внешний проверяющий: MutatingAdmissionPolicy и вебхуки', 'The stamp and the outside checker: MutatingAdmissionPolicy and webhooks'], [
+export const labWebhookOutage = lab('deep.m07.lab-webhook-outage', ['Лабораторная: кластер перестал создавать поды', 'Lab: the cluster stopped creating pods'], 25, ['deep.webhook', 'deep.failure-policy', 'deep.vap', 'deep.cel'], ['mutating-webhooks', 'Штамп и внешний проверяющий: MutatingAdmissionPolicy и вебхуки', 'The stamp and the external validator: MutatingAdmissionPolicy and webhooks'], [
   text(
     'situation',
     'В понедельник команда магазина пишет: Deployment `web` в `shop` применён, а подов нет. В пятницу платформенная команда удалила программу `tag-guard`, которая не пускала образы с тегом `latest`, и обещала, что правило будет работать дальше уже без неё. Её описание лежит в файле `tag-guard.txt`, а заготовка политики на замену — в `tag-policy.yaml`. Найдите, что держит поды, верните магазину два работающих пода и сохраните правило о теге `latest` так, чтобы его проверял сам API-сервер.',
@@ -102,8 +102,11 @@ export const labWebhookOutage = lab('deep.m07.lab-webhook-outage', ['Лабор�
         when: (f) => !obj(f, 'ValidatingWebhookConfiguration', 'tag-guard') && ((f as unknown as { k8s?: { pods: { ns: string; labels: Record<string, string>; ready: boolean }[] } })?.k8s?.pods ?? []).filter((p) => p.ns === 'shop' && p.labels.app === 'web' && p.ready).length >= 2,
         fail: [{ if: (f) => !!obj(f, 'ValidatingWebhookConfiguration', 'tag-guard'), say: bi('Поды появились, но вебхук `tag-guard` остался. С `failurePolicy: Ignore` сервер продолжает звать несуществующую программу при каждом создании пода; конфигурацию нужно удалить.', 'The pods appeared, but the webhook `tag-guard` stayed. With `failurePolicy: Ignore` the server keeps calling a missing program on every pod creation; the configuration has to be deleted.') }],
       },
-      chips: 'kubectl delete validatingwebhookconfiguration tag-guard; kubectl -n shop get pods -l app=web',
-      hints: { H1: bi('Набор реплик повторяет попытки сам, но не сразу. Если поды не появились за минуту, перезапустите выкладку: `kubectl -n shop rollout restart deployment web`.', 'The ReplicaSet retries by itself, but not at once. If the pods do not appear within a minute, restart the rollout: `kubectl -n shop rollout restart deployment web`.') },
+      chips: 'kubectl get validatingwebhookconfigurations; kubectl -n shop get pods -l app=web',
+      hints: {
+        H1: bi('Набор реплик повторяет попытки сам, но не сразу. Если поды не появились за минуту, перезапустите выкладку: `kubectl -n shop rollout restart deployment web`.', 'The ReplicaSet retries by itself, but not at once. If the pods do not appear within a minute, restart the rollout: `kubectl -n shop rollout restart deployment web`.'),
+        H2: bi('Программы проверки нет, поэтому её конфигурацию удаляют: `kubectl delete validatingwebhookconfiguration tag-guard`.', 'The checking program is gone, so its configuration is deleted: `kubectl delete validatingwebhookconfiguration tag-guard`.'),
+      },
       concepts: ['deep.webhook'],
       real: { images: ['trainer/web:1.0'] },
     },
@@ -114,7 +117,7 @@ export const labWebhookOutage = lab('deep.m07.lab-webhook-outage', ['Лабор�
         when: (f) => !obj(f, 'ValidatingWebhookConfiguration', 'tag-guard') && objs(f, 'ValidatingAdmissionPolicy').length > 0,
         stdout: /ValidatingAdmissionPolicy '[^']+' with binding '[^']+' denied request: images must not use the tag latest/,
       },
-      chips: 'edit tag-policy.yaml; kubectl apply -f tag-policy.yaml; kubectl -n shop run probe --image=trainer/web:latest',
+      chips: 'edit tag-policy.yaml',
       hints: {
         H1: bi('В заготовке всё готово, кроме выражения на тринадцатой строке. Привязка без `matchResources` действует во всех пространствах имён.', 'The draft has everything but the expression on line thirteen. A binding without `matchResources` acts in every namespace.'),
         H2: bi('Выражение: `object.spec.containers.all(c, !c.image.endsWith(\':latest\'))`.', 'The expression: `object.spec.containers.all(c, !c.image.endsWith(\':latest\'))`.'),
@@ -124,8 +127,8 @@ export const labWebhookOutage = lab('deep.m07.lab-webhook-outage', ['Лабор�
   ]),
   text(
     'after',
-    'Вебхук с `failurePolicy: Fail` пережил свою программу и остановил создание подов во всех пространствах имён: в этом кластере ему не ограничили охват `namespaceSelector`. Правило, которое он проверял, укладывается в одно выражение CEL, поэтому вебхук ему не нужен: политику выполняет сам API-сервер, и ей нечему отказать. Когда программу с вебхуком удаляют, её конфигурацию удаляют тем же шагом; надёжнее всего, если и то и другое ставит и убирает один и тот же манифест.',
-    'A webhook with `failurePolicy: Fail` outlived its program and stopped pod creation in every namespace: in this cluster its reach was not limited with `namespaceSelector`. The rule it checked fits into one CEL expression, so it needs no webhook: the API server runs the policy itself, and there is nothing to fail. When a program with a webhook is removed, its configuration is removed in the same step; it is safest when one manifest installs and removes both.',
+    'Вебхук с `failurePolicy: Fail` пережил свою программу и остановил создание подов во всех пространствах имён: в этом кластере ему не ограничили охват `namespaceSelector`. Правило, которое он проверял, укладывается в одно выражение CEL, поэтому вебхук ему не нужен: политику выполняет сам API-сервер, и отдельной программы, которая может упасть, у неё нет. Удалить конфигурацию удалось, хотя вебхук лежал: запросы к самим ValidatingWebhookConfiguration и MutatingWebhookConfiguration сервер вебхукам не отправляет. Когда программу с вебхуком удаляют, её конфигурацию удаляют тем же шагом; надёжнее всего, если и то и другое ставит и убирает один и тот же манифест.',
+    'A webhook with `failurePolicy: Fail` outlived its program and stopped pod creation in every namespace: in this cluster its reach was not limited with `namespaceSelector`. The rule it checked fits into one CEL expression, so it needs no webhook: the API server runs the policy itself, and there is no separate program that can go down. The configuration could be deleted although the webhook was down: the server does not send requests to ValidatingWebhookConfiguration and MutatingWebhookConfiguration objects to webhooks. When a program with a webhook is removed, its configuration is removed in the same step; it is safest when one manifest installs and removes both.',
     'review',
   ),
 ]);

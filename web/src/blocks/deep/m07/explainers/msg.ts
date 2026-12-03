@@ -8,6 +8,8 @@
 export const UNAUTHORIZED = 'error: You must be logged in to the server (Unauthorized)';
 
 /** 01-authn: alice with a client certificate, no rights yet. */
+/** What the API server answers a request without credentials (kube-apiserver 1.37, anonymous access on): a Status object. */
+export const FORBIDDEN_ANON = '{"kind":"Status","apiVersion":"v1","status":"Failure","message":"pods is forbidden: User \\"system:anonymous\\" cannot list resource \\"pods\\" in API group \\"\\" in the namespace \\"default\\"","reason":"Forbidden","details":{"kind":"pods"},"code":403}';
 export const FORBIDDEN_ALICE = 'Error from server (Forbidden): pods is forbidden: User "alice" cannot list resource "pods" in API group "" in the namespace "default"';
 /** 02-service-accounts: the ServiceAccount shop:ci, no rights yet. */
 export const FORBIDDEN_CI = 'Error from server (Forbidden): pods is forbidden: User "system:serviceaccount:shop:ci" cannot list resource "pods" in API group "" in the namespace "shop"';

@@ -85,7 +85,7 @@ function run(p: Params): Frame<S>[] {
   const labels = [E !== 'none' ? `enforce=${E}` : null, W !== 'none' ? `warn=${W}` : null, A !== 'none' ? `audit=${A}` : null].filter(Boolean).join(', ');
   const lb = labels ? { ru: `Метки (${labels})`, en: `The labels (${labels})` } : { ru: 'Метки, которых пока нет,', en: 'The labels, absent so far,' };
   push('door', bi(`Вход в legacy охраняют три планки: privileged без проверок, baseline против известных способов захватить узел и restricted с требованиями модуля 1 сверх baseline. ${lb.ru} решают, что делает каждая планка.`,
-    `Three bars guard the namespace legacy: privileged with no checks, baseline against the known ways to gain the node’s rights, and restricted, which adds module 1’s requirements to baseline. ${lb.en} decide what each bar does.`),
+    `Three barriers guard the namespace legacy: privileged with no checks, baseline against the known ways to seize the node, and restricted, which adds module 1’s requirements to baseline. ${lb.en} decide what each barrier does.`),
   'door', {});
 
   if (E === 'restricted' || E === 'baseline') {
@@ -104,7 +104,7 @@ function run(p: Params): Frame<S>[] {
     if (refuse) {
       fates[id] = 'refused';
       push(id, bi(`К двери подходит ${whatBi.ru}. Планку ${E} он не берёт, а на ней стоит метка enforce, поэтому сервер отказывает и называет каждое нарушенное требование. Пода нет ни в etcd, ни на узле.`,
-        `Up comes ${whatBi.en}. It cannot clear the ${E} bar, and that bar carries the enforce label, so the server refuses and names every broken requirement. The pod is neither in etcd nor on a node.`),
+        `Up comes ${whatBi.en}. It cannot clear the ${E} barrier, and that barrier carries the enforce label, so the server refuses and names every broken requirement. The pod is neither in etcd nor on a node.`),
       'pod', { pod: id, fates: { ...fates }, inside: [...inside], term: `$ ${pod.cmd}\n${psaRefused(id, E, refuse)}` },
       { tool: `$ ${pod.cmd}\n${psaRefused(id, E, refuse)}`,
         note: bi(`Каждое требование в скобках называет поле, которое нужно задать или убрать. Под проходит, когда в его securityContext все эти поля исправлены${E === 'restricted' ? ', как в манифесте web-restricted.yaml' : ''}.`,
@@ -118,15 +118,15 @@ function run(p: Params): Frame<S>[] {
     const out = [`$ ${pod.cmd}`, ...(warn ? [psaWarning(W, warn)] : []), `pod/${id} created`].join('\n');
     const cap: Bi = warn
       ? bi(`К двери подходит ${whatBi.ru}. Планку enforce он берёт, а планку ${W} с меткой warn нет. Сервер под пропускает, но kubectl печатает предупреждение со списком нарушений: так команду готовят к будущему ужесточению.`,
-        `Up comes ${whatBi.en}. It clears the enforce bar but not the ${W} bar with the warn label. The server admits the pod, but kubectl prints a warning listing the violations: this is how a team is prepared for a stricter level.`)
+        `Up comes ${whatBi.en}. It clears the enforce barrier but not the ${W} barrier with the warn label. The server admits the pod, but kubectl prints a warning listing the violations: this is how a team is prepared for a stricter level.`)
       : aud
         ? bi(`К двери подходит ${whatBi.ru}. Планку enforce он берёт, а планку ${A} с меткой audit нет. Под проходит молча, а нарушение записывается в журнал аудита в аннотацию pod-security.kubernetes.io/audit-violations.`,
-          `Up comes ${whatBi.en}. It clears the enforce bar but not the ${A} bar with the audit label. The pod passes silently, and the violation is written to the audit log in the annotation pod-security.kubernetes.io/audit-violations.`)
+          `Up comes ${whatBi.en}. It clears the enforce barrier but not the ${A} barrier with the audit label. The pod passes silently, and the violation is written to the audit log in the annotation pod-security.kubernetes.io/audit-violations.`)
         : pod.ready
           ? bi('К двери подходит под web из манифеста web-restricted.yaml: он не запускается от root, запрещает повышать права (no_new_privs из модуля 1), сбрасывает все capabilities и включает профиль seccomp RuntimeDefault. Он берёт все три планки.',
-            'Up comes the pod web from the manifest web-restricted.yaml: it does not run as root, forbids gaining privileges (module 1’s no_new_privs), drops every capability and turns on the seccomp profile RuntimeDefault. It clears all three bars.')
+            'Up comes the pod web from the manifest web-restricted.yaml: it does not run as root, forbids gaining privileges (module 1’s no_new_privs), drops every capability and turns on the seccomp profile RuntimeDefault. It clears all three barriers.')
           : bi(`К двери подходит ${whatBi.ru}. Все планки, на которых стоят метки, он берёт, и сервер пропускает его без замечаний.`,
-            `Up comes ${whatBi.en}. It clears every bar that carries a label, and the server admits it without remarks.`);
+            `Up comes ${whatBi.en}. It clears every barrier that carries a label, and the server admits it without remarks.`);
     push(id, cap, 'pod', { pod: id, fates: { ...fates }, inside: [...inside], term: out,
       audit: aud ? `pod-security.kubernetes.io/audit-violations: ${psaWarning(A, aud).replace('Warning: ', '')}` : null });
   }
@@ -139,14 +139,14 @@ function run(p: Params): Frame<S>[] {
     'deploy', { pod: null, deploy: 'created', term: ['$ kubectl -n legacy create deployment api --image=trainer/web:1.0', ...(tmplWarn ? [psaWarning(level, restrictedDetails('web'))] : []), 'deployment.apps/api created'].join('\n') });
     if (E === 'restricted') {
       push('rs', bi('Контроллер ReplicaSet пытается создать под api по шаблону, и этот под упирается в планку restricted. Отказ получает контроллер, а не вы: Deployment висит с нулём готовых подов, и причина видна только в событиях FailedCreate.',
-        'The ReplicaSet controller tries to create an api pod from the template, and that pod bumps into the restricted bar. The controller gets the refusal, not you: the Deployment hangs with zero ready pods, and the reason shows only in FailedCreate events.'),
+        'The ReplicaSet controller tries to create an api pod from the template, and that pod bumps into the restricted level. The controller gets the refusal, not you: the Deployment hangs with zero ready pods, and the reason shows only in FailedCreate events.'),
       'rs', { deploy: 'failing', term: null },
       { tool: psaFailedCreate('restricted'),
         note: bi('Если Deployment создан, а подов нет, смотрите события ReplicaSet. Сообщение то же, что при отказе пода, только получил его контроллер.',
           'When a Deployment exists but has no pods, look at the ReplicaSet’s events. The message is the same as for a refused pod, only the controller received it.') });
     } else {
       push('rs', bi('Контроллер ReplicaSet создаёт под api по шаблону. Планку enforce этот под берёт, поэтому он появляется в пространстве имён, а предупреждение о более строгом уровне осталось в выводе kubectl create.',
-        'The ReplicaSet controller creates an api pod from the template. The pod clears the enforce bar, so it appears in the namespace, and the warning about the stricter level stayed in the output of kubectl create.'),
+        'The ReplicaSet controller creates an api pod from the template. The pod clears the enforce barrier, so it appears in the namespace, and the warning about the stricter level stayed in the output of kubectl create.'),
       'rs', { deploy: 'ok', term: null });
     }
   }
@@ -173,10 +173,10 @@ const FATE_CLS: Record<Fate, string> = { wait: 'chip', refused: 'box-err', warne
 
 export const psaScene: Scene<S> = {
   id: 'deep.psa-bars',
-  title: bi('Три планки Pod Security на двери пространства имён', 'Three Pod Security bars on a namespace’s door'),
+  title: bi('Три планки Pod Security на двери пространства имён', 'Three Pod Security barriers on a namespace’s door'),
   summary: bi(
     'Посередине дверь пространства имён legacy с тремя планками растущей высоты: privileged, baseline и restricted. Над планкой видно, какая метка пространства имён к ней относится: enforce отказывает, warn предупреждает, audit пишет в журнал. Слева очередь подов, вверху карточка пода с его полями безопасности. Поле, которое не даёт взять планку, подсвечено красным. Справа поды, которые работают внутри.',
-    'In the middle is the door of the namespace legacy with three bars of growing height: privileged, baseline and restricted. Above each bar you see which namespace label applies to it: enforce refuses, warn warns, audit writes to the log. On the left is the queue of pods, at the top the pod card with its security fields. A field that keeps the pod from clearing a bar is highlighted red. On the right are the pods running inside.'),
+    'In the middle is the door of the namespace legacy with three barriers of growing height: privileged, baseline and restricted. Above each barrier you see which namespace label applies to it: enforce refuses, warn warns, audit writes to the log. On the left is the queue of pods, at the top the pod card with its security fields. A field that keeps the pod from clearing a barrier is highlighted red. On the right are the pods running inside.'),
   legend: [
     { cls: 'sw-ok', text: bi('планку взял или под допущен', 'bar cleared or pod admitted') },
     { cls: 'sw-env', text: bi('нарушение, о котором только предупредили или записали в аудит', 'a violation that was only warned about or audited') },
@@ -234,8 +234,8 @@ export const psaScene: Scene<S> = {
     door: { title: bi('Пространство имён legacy', 'The namespace legacy'), what: bi('Пространство имён, на котором три метки вида pod-security.kubernetes.io/<режим>=<уровень> включают проверку Pod Security. Других объектов для неё не нужно.', 'A namespace on which three labels of the form pod-security.kubernetes.io/<mode>=<level> turn on the Pod Security check. It needs no other objects.'), who: bi('Метки ставит администратор командой kubectl label namespace.', 'An administrator sets the labels with kubectl label namespace.'), see: 'kubectl get namespace legacy --show-labels' },
     'bar-privileged': { title: 'privileged', what: bi('На этом уровне ограничений нет, и под может всё, что позволяет узел. Его оставляют для системных пространств имён, где работают агенты узла.', 'The level with no restrictions: a pod may do whatever the node allows. It is kept for system namespaces where node agents run.'), who: bi('Действует по умолчанию, если меток нет.', 'It applies by default when there are no labels.'), see: 'kubectl label namespace legacy pod-security.kubernetes.io/enforce=privileged' },
     'bar-baseline': { title: 'baseline', what: bi('Запрещает известные способы получить права узла: privileged-контейнеры, общие с узлом пространства имён hostNetwork, hostPID и hostIPC, тома hostPath, порты узла и capabilities сверх набора по умолчанию, например NET_ADMIN.', 'Forbids the known ways to gain the node’s rights: privileged containers, the node’s namespaces hostNetwork, hostPID and hostIPC, hostPath volumes, host ports and capabilities beyond the default set, such as NET_ADMIN.'), who: bi('Подходит большинству приложений без изменений манифеста.', 'Most applications meet it without changing their manifest.'), see: 'kubectl label --dry-run=server --overwrite namespace legacy pod-security.kubernetes.io/enforce=baseline' },
-    'bar-restricted': { title: 'restricted', what: bi('Baseline и ещё четыре требования из модуля 1: runAsNonRoot, allowPrivilegeEscalation=false (это no_new_privs), сброс всех capabilities с разрешением вернуть только NET_BIND_SERVICE и профиль seccomp RuntimeDefault или Localhost.', 'Baseline plus four requirements from module 1: runAsNonRoot, allowPrivilegeEscalation=false (that is no_new_privs), dropping every capability with only NET_BIND_SERVICE allowed back, and the seccomp profile RuntimeDefault or Localhost.'), who: bi('Требует securityContext в манифесте, как в web-restricted.yaml.', 'It needs a securityContext in the manifest, as in web-restricted.yaml.'), see: 'kubectl label --dry-run=server --overwrite namespace legacy pod-security.kubernetes.io/enforce=restricted' },
-    pod: { title: bi('Карточка пода', 'The pod card'), what: bi('Поля securityContext, которые проверяет PodSecurity. Прочерк значит, что поле не задано; красным подсвечено поле, которое не даёт взять планку с меткой enforce или warn.', 'The securityContext fields PodSecurity checks. A dash means the field is not set; red marks a field that keeps the pod from clearing a bar with the enforce or warn label.'), who: bi('Поля пишет автор манифеста.', 'The manifest author writes the fields.'), see: 'kubectl explain pod.spec.containers.securityContext' },
+    'bar-restricted': { title: 'restricted', what: bi('Baseline и ещё четыре требования из модуля 1: runAsNonRoot (и runAsUser не 0), allowPrivilegeEscalation=false (это no_new_privs), сброс всех capabilities с разрешением вернуть только NET_BIND_SERVICE и профиль seccomp RuntimeDefault или Localhost. Тома допускаются только те, что не смотрят на узел: configMap, secret, emptyDir, projected, downwardAPI, persistentVolumeClaim, CSI и эфемерные.', 'Baseline plus four requirements from module 1: runAsNonRoot (and runAsUser not 0), allowPrivilegeEscalation=false (that is no_new_privs), dropping every capability with only NET_BIND_SERVICE allowed back, and the seccomp profile RuntimeDefault or Localhost. Only volumes that do not look into the node are allowed: configMap, secret, emptyDir, projected, downwardAPI, persistentVolumeClaim, CSI and ephemeral.'), who: bi('Требует securityContext в манифесте, как в web-restricted.yaml.', 'It needs a securityContext in the manifest, as in web-restricted.yaml.'), see: 'kubectl label --dry-run=server --overwrite namespace legacy pod-security.kubernetes.io/enforce=restricted' },
+    pod: { title: bi('Карточка пода', 'The pod card'), what: bi('Поля securityContext, которые проверяет PodSecurity. Прочерк значит, что поле не задано; красным подсвечено поле, которое не даёт взять планку с меткой enforce или warn.', 'The securityContext fields PodSecurity checks. A dash means the field is not set; red marks a field that keeps the pod from clearing a barrier with the enforce or warn label.'), who: bi('Поля пишет автор манифеста.', 'The manifest author writes the fields.'), see: 'kubectl explain pod.spec.containers.securityContext' },
     queue: { title: bi('Очередь подов', 'The pod queue'), what: bi('Поды, которые вы создаёте по очереди. Команда каждого видна в выводе под схемой.', 'The pods you create one after another. Each one’s command is in the output under the diagram.'), who: bi('Создаёте вы командами kubectl run и kubectl apply.', 'You create them with kubectl run and kubectl apply.'), see: 'kubectl -n legacy get pods' },
     running: { title: bi('Работающие поды', 'Running pods'), what: bi('Поды внутри пространства имён. Новая метка enforce их не останавливает, а лишь вызывает предупреждение со списком нарушений.', 'Pods inside the namespace. A new enforce label does not stop them; it only brings a warning listing the violations.'), who: bi('Их запустил kubelet после того, как сервер их допустил.', 'kubelet started them after the server admitted them.'), see: 'kubectl -n legacy get pods' },
     deploy: { title: bi('Deployment api и его ReplicaSet', 'The Deployment api and its ReplicaSet'), what: bi('PodSecurity не отказывает Deployment, а только предупреждает. Поды создаёт контроллер ReplicaSet, и отказ получает он; причина видна в событиях FailedCreate.', 'PodSecurity does not refuse a Deployment, it only warns. The ReplicaSet controller creates the pods and gets the refusal; the reason is in the FailedCreate events.'), who: bi('Deployment создаёте вы, ReplicaSet создаёт контроллер Deployment.', 'You create the Deployment; the Deployment controller creates the ReplicaSet.'), see: 'kubectl -n legacy get events --field-selector=reason=FailedCreate' },
@@ -253,7 +253,7 @@ export const psaScene: Scene<S> = {
     const lit = new Set(cur ? [...(st.fates[cur] === 'refused' ? fieldsAt(cur, E) : []), ...(st.fates[cur] === 'warned' ? [...fieldsAt(cur, W), ...fieldsAt(cur, A)] : [])] : []);
     const pl = cur ? podLines(cur) : [];
     const pkids: SVGElement[] = [rect(0, 0, pw, 26 + Math.max(4, pl.length) * 15, cur ? FATE_CLS[st.fates[cur]] : 'chip', 6),
-      text(8, 16, cur ? `Pod ${cur} · trainer/web:1.0` : t(bi('под ещё не подошёл', 'no pod has come up yet')), 'dx-mono dx-small')];
+      text(8, 16, cur ? `Pod ${cur} · trainer/web:1.0` : t(bi('под ещё не подошёл', 'no pod has reached the door yet')), 'dx-mono dx-small')];
     pl.forEach((l, i) => {
       if (lit.has(l.k)) pkids.push(rect(4, 22 + i * 15, pw - 8, 14, st.fates[cur!] === 'refused' ? 'box-err' : 'box-warn', 2));
       pkids.push(text(10, 33 + i * 15, `${l.k}: ${l.v}`, 'dx-mono dx-small'));

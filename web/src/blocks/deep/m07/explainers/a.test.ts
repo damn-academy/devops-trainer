@@ -42,6 +42,13 @@ describe('deep.passport-control model', () => {
     expect(f.at(-1)!.state.card!.groups).toEqual(['oidc:devs', 'system:authenticated']);
     expect(f.at(-1)!.stop).toBeUndefined();
   });
+  it('no document: the server writes an anonymous card, and the authorization desk answers 403', () => {
+    const f = pp({ doc: 'none' });
+    expect(f.at(-1)!.state.card).toEqual({ user: 'system:anonymous', groups: ['system:unauthenticated'] });
+    expect(f.at(-1)!.state.verdict).toBe('403');
+    expect(f.at(-1)!.stop!.tool).toContain('User \\"system:anonymous\\" cannot list resource \\"pods\\"');
+    expect(pp({ doc: 'oidc', prefix: 'none' }).at(-1)!.state.verdict).toBe('403');
+  });
   it('a made-up token and a forged signature stop at the passport desk with 401, before any identity card', () => {
     for (const f of [pp({ doc: 'fake' }), pp({}, ['forged']), pp({ doc: 'sa' }, ['forged'])]) {
       expect(f.at(-1)!.stop!.tool).toContain(UNAUTHORIZED);

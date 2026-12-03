@@ -10,7 +10,7 @@ import type { Lesson, QuizItem } from '../../../core/types';
 import { mcq, options } from '../shared';
 import { REPLICAS_LIMIT_WARN } from './files';
 import { M, src } from './sources';
-import { cluster, figure, look, obj, quiz, step, summary, text } from './shared';
+import { AUDIT_REAL, cluster, figure, look, obj, quiz, step, summary, text } from './shared';
 import { INTRO } from './intros';
 
 export const AUDIT_QUIZ: QuizItem[] = [
@@ -18,7 +18,7 @@ export const AUDIT_QUIZ: QuizItem[] = [
     'deep.q.m07-audit-who',
     bi('Из пространства имён `shop` пропал ConfigMap `settings`. Где узнать, кто его удалил?', 'The ConfigMap `settings` vanished from the namespace `shop`. Where do you find out who deleted it?'),
     options(
-      [bi('В журнале аудита API-сервера, в событии с глаголом `delete`.', 'In the API server’s audit log, in the event with the verb `delete`.'), bi('Журнал аудита пишет сам API-сервер, через которого проходит любое удаление, поэтому запись остаётся и после того, как объекта не стало.', 'The API server itself writes the audit log, and every deletion goes through it, so the record stays after the object is gone.')],
+      [bi('В журнале аудита API-сервера, в записи с глаголом `delete`.', 'In the API server’s audit log, in the event with the verb `delete`.'), bi('Журнал аудита пишет сам API-сервер, через которого проходит любое удаление, поэтому запись остаётся и после того, как объекта не стало.', 'The API server itself writes the audit log, and every deletion goes through it, so the record stays after the object is gone.')],
       [bi('В событиях пространства имён: `kubectl get events -n shop`.', 'In the events of the namespace, with `kubectl get events -n shop`.'), bi('События Kubernetes пишут контроллеры и kubelet о работе объектов, а кто прислал запрос, в них не записано.', 'Kubernetes events are written by controllers and the kubelet about the objects’ work, and who sent a request is not recorded in them.')],
       [bi('В поле `metadata.managedFields` удалённого объекта.', 'In the `metadata.managedFields` field of the object that was deleted.'), bi('Удалённого объекта больше нет, и прочитать его поля нельзя. К тому же `managedFields` хранит, кто менял поля, а не кто удалил объект.', 'The deleted object no longer exists, so its fields cannot be read. Besides, `managedFields` records who changed fields, not who deleted the object.')],
     ),
@@ -70,7 +70,7 @@ rules:
   - group: rbac.authorization.k8s.io
 - level: Metadata                # всё остальное
 `;
-const POLICY_EN = POLICY.replace('# служебные чтения узлов не пишем', '# nodes’ routine reads: skip').replace('# Secret — только кто и что,', '# Secrets: who and what only,').replace('# без содержимого', '# no contents').replace('# изменения прав — с телом и ответом', '# rights changes: body and answer').replace('# всё остальное', '# everything else');
+const POLICY_EN = POLICY.replace('# служебные чтения узлов не пишем', '# nodes’ routine reads: skip').replace('# Secret — только кто и что,', '# Secrets: who and what only,').replace('# без содержимого', '# no contents').replace('# изменения прав — с телом и ответом', '# permissions changes: body and answer').replace('# всё остальное', '# everything else');
 
 const SCENE = [
   'kubectl -n shop create configmap settings --from-literal=color=blue',
@@ -83,7 +83,7 @@ const SCENE = [
 export const apiAudit: Lesson = {
   id: 'deep.api-audit',
   block: 'deep',
-  title: bi('Журнал окна приёма: аудит API', 'The reception window’s log book: API auditing'),
+  title: bi('Журнал окна приёма: аудит API', 'The front desk’s log book: API auditing'),
   summary: bi(
     'API-сервер может записывать каждый запрос в журнал аудита: кто прислал запрос и от чьего имени, какое действие над каким объектом, чем оно кончилось и почему: какая привязка разрешила запрос, какая политика возразила, какой уровень безопасности подов нарушен. Что и насколько подробно писать, решает политика аудита: уровни None, Metadata, Request и RequestResponse, первое подходящее правило. По журналу отвечают на вопрос «кто удалил» после того, как объекта не стало.',
     'The API server can record every request in the audit log: who sent it and on whose behalf, which action on which object, how it ended and why: which binding allowed it, which policy objected, which pod-security level was broken. What to write and in how much detail is decided by the audit policy: the levels None, Metadata, Request and RequestResponse, the first matching rule. The log answers “who deleted it” after the object is gone.',
@@ -98,13 +98,13 @@ export const apiAudit: Lesson = {
     text(
       'idea',
       'Утром команда магазина обнаружила, что из пространства имён `shop` пропал ConfigMap `settings`, а с ним настройки витрины. Сам объект уже не расспросишь: его нет. События Kubernetes, знакомые по второму модулю, тоже не помогут: их пишут контроллеры и kubelet о работе объектов, а не о том, кто прислал запрос.\n\nПомогает то, что в кластер есть только один вход. Представьте, что сотрудник окна приёма ведёт журнал: на каждое обращение строка с фамилией посетителя, видом заявления, номером дела, решением и пометками каждого окна, через которое заявление прошло. Если пропало дело, журнал покажет, кто его забрал и по какой доверенности. У API-сервера такой журнал называется [[deep.audit|журналом аудита]]: каждое удаление, как и любой запрос, проходит через сервер, и сервер записывает его.',
-      'In the morning the shop team found that the ConfigMap `settings` had vanished from the namespace `shop`, and the storefront’s settings with it. The object itself cannot be questioned: it is gone. Kubernetes events, familiar from module 2, do not help either: controllers and the kubelet write them about the objects’ work, not about who sent a request.\n\nWhat helps is that the cluster has only one entrance. Imagine that the clerk at the reception window keeps a log book: a line for every visit with the visitor’s name, the kind of application, the case number, the decision and notes from every window the application passed. If a case goes missing, the log shows who took it and under whose authority. The API server’s log book is called the [[deep.audit|audit log]]: every deletion, like any request, goes through the server, and the server records it.',
+      'In the morning the shop team found that the ConfigMap `settings` had vanished from the namespace `shop`, and the storefront’s settings with it. The object itself cannot be questioned: it is gone. Kubernetes events, familiar from module 2, do not help either: controllers and the kubelet write them about the objects’ work, not about who sent a request.\n\nWhat helps is that the cluster has only one entrance. Imagine that the clerk at the front desk keeps a log book: a line for every visit with the visitor’s name, the kind of application, the case number, the decision and notes from every desk the application passed. If a case goes missing, the log shows who took it and under whose authority. The API server’s log book is called the [[deep.audit|audit log]]: every deletion, like any request, goes through the server, and the server records it.',
       'hook',
     ),
     text(
       'event',
-      'Каждая запись журнала — событие JSON. Вот событие, которое оставило удаление `settings`. В `user` записан тот, кто прислал запрос, а в `impersonatedUser` — от чьего имени он действовал: здесь администратор выступал от имени bob, как вы делали флагом `--as`. Поле `verb` называет действие, `objectRef` — объект, `responseStatus.code` — ответ, 200 при успехе, 403 при отказе в правах. Самое ценное лежит в `annotations`: пометки, которые оставили окна, через которые прошёл запрос. Авторизатор записал решение `allow` и причину: привязка `bob-edit` в `shop` выдала bob роль `edit`. Если бы запрос нарушил проверяющую политику в режиме `Audit`, здесь была бы пометка `validation.policy.admission.k8s.io/validation_failure`, а нарушение уровня безопасности подов в режиме audit оставляет пометку `pod-security.kubernetes.io/audit-violations`.',
-      'Every record of the log is a JSON event. Here is the event the deletion of `settings` left. `user` holds who sent the request, and `impersonatedUser` on whose behalf they acted: here the administrator acted as bob, as you did with `--as`. The `verb` field names the action, `objectRef` the object, `responseStatus.code` the answer, 200 on success, 403 on a refusal of rights. The most valuable part is in `annotations`: the notes left by the windows the request passed. The authorizer wrote the decision `allow` and the reason: the binding `bob-edit` in `shop` gave bob the role `edit`. If the request had broken a validating policy in `Audit` mode, there would be a `validation.policy.admission.k8s.io/validation_failure` note here, and a pod-security violation in audit mode leaves a `pod-security.kubernetes.io/audit-violations` note.',
+      'Каждая запись журнала — объект JSON. Вот запись, которую оставило удаление `settings`. В `user` записан тот, кто прислал запрос, а в `impersonatedUser` — от чьего имени он действовал: здесь администратор выступал от имени bob, как вы делали флагом `--as`. Поле `verb` называет действие, `objectRef` — объект, `responseStatus.code` — ответ, 200 при успехе, 403 при отказе в правах. Самое ценное лежит в `annotations`: пометки, которые оставили окна, через которые прошёл запрос. Авторизатор записал решение `allow` и причину: привязка `bob-edit` в `shop` выдала bob роль `edit`. Если бы запрос нарушил проверяющую политику в режиме `Audit`, здесь была бы пометка `validation.policy.admission.k8s.io/validation_failure`, а нарушение уровня безопасности подов в режиме audit оставляет пометку `pod-security.kubernetes.io/audit-violations`.',
+      'Every record of the log is a JSON event. Here is the event the deletion of `settings` left. `user` holds who sent the request, and `impersonatedUser` on whose behalf they acted: here the administrator acted as bob, as you did with `--as`. The `verb` field names the action, `objectRef` the object, `responseStatus.code` the answer, 200 on success, 403 on a refusal of permissions. The most valuable part is in `annotations`: the notes left by the desks the request passed. The authorizer wrote the decision `allow` and the reason: the binding `bob-edit` in `shop` gave bob the role `edit`. If the request had broken a validating policy in `Audit` mode, there would be a `validation.policy.admission.k8s.io/validation_failure` note here, and a pod-security violation in audit mode leaves a `pod-security.kubernetes.io/audit-violations` note.',
     ),
     figure('event-json', EVENT),
     text(
@@ -115,30 +115,32 @@ export const apiAudit: Lesson = {
     figure('policy-yaml', POLICY, POLICY_EN),
     text(
       'cluster-audit',
-      'На настоящем кластере журнал лежит на узлах управляющего слоя по пути из `--audit-log-path`, и читают его через систему сбора журналов компании. В тренажёре журнал показывает команда `cluster audit`. Она печатает события JSON, по одному в строке, но только изменения и отказы: служебные чтения контроллеров и вопросы `kubectl auth can-i` в ней скрыты, чтобы нужное было видно сразу. Найти строку помогает `grep`, а разобрать событие — `jq`. На сервере компании эта команда недоступна: журнал его API-сервера пишется на узле, к которому у вас нет доступа.',
+      'На настоящем кластере журнал лежит на узлах управляющего слоя по пути из `--audit-log-path`, и читают его через систему сбора журналов компании. В тренажёре журнал показывает команда `cluster audit`. Она печатает записи JSON, по одной в строке, но только изменения и отказы: служебные чтения контроллеров и вопросы `kubectl auth can-i` в ней скрыты, чтобы нужное было видно сразу. Найти строку помогает `grep`, а разобрать запись — `jq`. На сервере компании эта команда недоступна: журнал его API-сервера пишется на узле, к которому у вас нет доступа.',
       'On a real cluster the log lies on the control-plane nodes at the path from `--audit-log-path`, and it is read through the company’s log-collection system. In the trainer the `cluster audit` command shows the log. It prints JSON events, one per line, but only changes and refusals: the controllers’ routine reads and `kubectl auth can-i` questions are hidden so that what matters is visible at once. `grep` helps find a line, and `jq` takes an event apart. On the company’s server this command is not available: its API server writes the log on a node you have no access to.',
     ),
     step('audit-try', cluster({ namespaces: ['shop'], kubectl: SCENE, files: { 'replicas-limit-warn.yaml': REPLICAS_LIMIT_WARN } }), [
       {
         id: 'who',
-        prompt: bi('Найдите в журнале аудита событие об удалении ConfigMap `settings` и прочитайте, кто его удалил и какая привязка это разрешила.', 'Find in the audit log the event about deleting the ConfigMap `settings`, and read who deleted it and which binding allowed it.'),
+        prompt: bi('Найдите в журнале аудита запись об удалении ConfigMap `settings` и прочитайте, кто его удалил и какая привязка это разрешила.', 'Find in the audit log the event about deleting the ConfigMap `settings`, and read who deleted it and which binding allowed it.'),
         check: { stdout: /"verb":"delete"[^\n]*"impersonatedUser":\{"username":"bob"[^\n]*allowed by RoleBinding \\"bob-edit\/shop\\"/ },
         chips: 'cluster audit | grep settings',
         concepts: ['deep.audit'],
+        real: AUDIT_REAL(),
       },
       {
         id: 'revoke',
-        prompt: bi('bob не должен был иметь права удалять настройки магазина. Уберите привязку, которая их ему дала, и только её: права carol должны остаться.', 'bob was not supposed to be able to delete the shop’s settings. Remove the binding that gave him the right, and only that one: carol’s rights must stay.'),
+        prompt: bi('bob не должен был иметь права удалять настройки магазина. Уберите привязку, которая их ему дала, и только её: права carol должны остаться.', 'bob was not supposed to be able to delete the shop’s settings. Remove the binding that gave him the right, and only that one: carol’s permissions must stay.'),
         check: { when: (f) => !obj(f, 'RoleBinding', 'bob-edit', 'shop') && !!obj(f, 'RoleBinding', 'carol-edit', 'shop') },
         chips: 'kubectl -n shop delete rolebinding bob-edit',
         concepts: ['deep.role-binding'],
       },
       {
         id: 'forbid',
-        prompt: bi('В журнале есть и отказ: кто-то пытался удалить под и получил 403. Найдите это событие и решение авторизатора в его пометках.', 'The log has a refusal too: someone tried to delete a pod and got 403. Find this event and the authorizer’s decision in its notes.'),
+        prompt: bi('В журнале есть и отказ: кто-то пытался удалить под и получил 403. Найдите эту запись и решение авторизатора в её пометках.', 'The log has a refusal too: someone tried to delete a pod and got 403. Find this event and the authorizer’s decision in its notes.'),
         check: { stdout: /"impersonatedUser":\{"username":"alice"[^\n]*"code":403[^\n]*"authorization\.k8s\.io\/decision":"forbid"/ },
         chips: 'cluster audit | grep forbid',
         concepts: ['deep.audit'],
+        real: AUDIT_REAL(),
       },
       {
         id: 'violation',
@@ -146,7 +148,7 @@ export const apiAudit: Lesson = {
         check: { when: (f) => !!obj(f, 'Deployment', 'big', 'shop'), stdout: /validation\.policy\.admission\.k8s\.io\/validation_failure/ },
         chips: 'kubectl apply -f replicas-limit-warn.yaml; kubectl -n shop create deployment big --image=trainer/web:1.0 --replicas=7; cluster audit | grep validation_failure',
         concepts: ['deep.audit', 'deep.vap'],
-        real: { images: ['trainer/web:1.0'] },
+        real: AUDIT_REAL(['trainer/web:1.0']),
       },
     ]),
     ...look('look-book', 'deep.audit-book', INTRO.book.intro, INTRO.book.howto),
@@ -156,7 +158,7 @@ export const apiAudit: Lesson = {
     quiz('check', 'deep.q.m07-audit-who', 'deep.q.m07-audit-secrets'),
     summary(
       'Журнал аудита пишет API-сервер, через который проходит каждый запрос: кто и от чьего имени, что над каким объектом, ответ и пометки окон — какая привязка разрешила, какая политика возразила. Политика аудита выбирает уровень подробности первым подходящим правилом, а Secret держат на уровне `Metadata`. Этим уроком путь запроса через окно приёма пройден целиком: документ, права, изменяющие правила, проверка схемы, проверяющие правила, запись и журнал.',
-      'The audit log is written by the API server every request passes through: who and on whose behalf, what on which object, the answer and the windows’ notes — which binding allowed it, which policy objected. The audit policy chooses the level of detail by the first matching rule, and Secrets are kept at `Metadata`. With this lesson the request’s path through the reception window is covered in full: the document, the rights, the mutating rules, the schema check, the validating rules, the write and the log.',
+      'The audit log is written by the API server every request passes through: who and on whose behalf, what on which object, the answer and the desks’ notes — which binding allowed it, which policy objected. The audit policy chooses the level of detail by the first matching rule, and Secrets are kept at `Metadata`. With this lesson the request’s path through the front desk is covered in full: the document, the permissions, the mutating rules, the schema check, the validating rules, the write and the log.',
     ),
   ],
 };

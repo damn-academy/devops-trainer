@@ -1,6 +1,6 @@
 // Module 7 «Доступ, идентичность и admission» of the course `deep` (text:
 // ~/projects/damn-academy/deep/module-07/). The theory lessons follow a
-// request through the reception window of module 3: the document check, the
+// request through the front desk of module 3: the document check, the
 // rights, the admission rules, pod security and the log; each practises in a
 // Kubernetes terminal (the simulator, or the real Kubernetes 1.37 control
 // plane in the tab). Then the practice lessons, then the final lesson with

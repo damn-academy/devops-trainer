@@ -11,9 +11,9 @@
 import { h } from '../../../../core/dom';
 import { bi, t, type Bi } from '../../../../core/i18n';
 import { el, line, mover, rect, text, type Frame, type Params, type Pt, type Scene } from '../../explainers/kit';
-import { FORBIDDEN_ALICE, FORBIDDEN_CI, SA_UID, UNAUTHORIZED, WHOAMI_ALICE, WHOAMI_CI } from './msg';
+import { FORBIDDEN_ALICE, FORBIDDEN_ANON, FORBIDDEN_CI, SA_UID, UNAUTHORIZED, WHOAMI_ALICE, WHOAMI_CI } from './msg';
 
-export type Doc = 'cert' | 'sa' | 'oidc' | 'fake';
+export type Doc = 'cert' | 'sa' | 'oidc' | 'fake' | 'none';
 type Clock = 'now' | 'min20' | 'days2';
 type Status = 'wait' | 'run' | 'ok' | 'fail';
 
@@ -34,10 +34,10 @@ interface S {
 
 const CLOCK_MIN: Record<Clock, number> = { now: 0, min20: 20, days2: 2 * 24 * 60 };
 /** Lifetimes of the documents in minutes: the certificate from the CSR (24h), `create token --duration=10m`, an IdP token of one hour. */
-export const LIFETIME: Record<Exclude<Doc, 'fake'>, number> = { cert: 24 * 60, sa: 10, oidc: 60 };
+export const LIFETIME: Record<Exclude<Doc, 'fake' | 'none'>, number> = { cert: 24 * 60, sa: 10, oidc: 60 };
 
 /** Does a document of this kind still hold at this clock? */
-export function valid(doc: Exclude<Doc, 'fake'>, clock: Clock): boolean {
+export function valid(doc: Exclude<Doc, 'fake' | 'none'>, clock: Clock): boolean {
   return CLOCK_MIN[clock] < LIFETIME[doc];
 }
 
@@ -74,21 +74,22 @@ function docLines(doc: Doc, recreated: boolean): { title: Bi; lines: Line[] } {
   if (doc === 'oidc') return {
     title: bi('Токен OIDC от поставщика удостоверений', 'OIDC token from the identity provider'),
     lines: [
-      { text: 'iss: https://id.example.com', field: 'iss' },
+      { text: 'iss: https://sso.example.com', field: 'iss' },
       { text: 'aud: kubernetes', field: 'aud' },
       { text: 'exp: 11:00', field: 'exp' },
       { text: 'email: alice@example.com', field: 'claims' },
       { text: 'groups: [devs]', field: 'claims' },
-      { text: 'signature: ✎ ключ id.example.com', field: 'sig' },
+      { text: 'signature: ✎ ключ sso.example.com', field: 'sig' },
     ],
   };
-  return { title: bi('Придуманный токен', 'A made-up token'), lines: [{ text: 'Authorization: Bearer', field: 'tok' }, { text: '  not-a-real-token', field: 'tok' }] };
+  if (doc === 'none') return { title: bi('Без документа', 'No document'), lines: [{ text: 'GET /api/v1/namespaces/', field: 'none' }, { text: '      default/pods', field: 'none' }, { text: 'Authorization: —', field: 'none' }] };
+  return { title: bi('Придуманный токен', 'A fake token'), lines: [{ text: 'Authorization: Bearer', field: 'tok' }, { text: '  not-a-real-token', field: 'tok' }] };
 }
-const docLinesEn = (l: string) => l.replace('завтра 10:00', 'tomorrow 10:00').replace('ключ id.example.com', 'id.example.com key');
+const docLinesEn = (l: string) => l.replace('завтра 10:00', 'tomorrow 10:00').replace('ключ sso.example.com', 'sso.example.com key');
 
 const CHECKS: Record<Doc, { id: string; label: Bi; fields: string[] }[]> = {
   cert: [
-    { id: 'stamp', label: bi('подпись УЦ кластера', 'signed by the cluster CA'), fields: ['issuer'] },
+    { id: 'stamp', label: bi('подпись удостоверяющего центра', 'signed by the cluster’s CA'), fields: ['issuer'] },
     { id: 'dates', label: bi('срок действия по часам', 'valid by the clock'), fields: ['dates'] },
     { id: 'read', label: bi('CN → имя, O → группы', 'CN → name, O → groups'), fields: ['subject'] },
   ],
@@ -107,6 +108,9 @@ const CHECKS: Record<Doc, { id: string; label: Bi; fields: string[] }[]> = {
   ],
   fake: [
     { id: 'try', label: bi('опознать документ', 'recognise the document'), fields: ['tok'] },
+  ],
+  none: [
+    { id: 'anon', label: bi('документа нет: анонимный вход', 'no document: anonymous access'), fields: ['none'] },
   ],
 };
 
@@ -137,10 +141,25 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
       'kubectl presents the token of the account ci issued by kubectl create token. The token is a set of fields the server signed when it issued them, and the passport desk checks that signature first.'),
     oidc: bi('kubectl предъявляет токен, который выдал поставщик удостоверений компании (IdP), когда alice вошла через корпоративный вход. Кластер этот токен не выдавал и проверяет его по настройкам из AuthenticationConfiguration.',
       'kubectl presents a token from the company’s identity provider (IdP), issued when alice signed in through the corporate login. The cluster did not issue this token and checks it against the settings in AuthenticationConfiguration.'),
+    none: bi('Программа обращается к API-серверу напрямую, без сертификата и без токена. Окно паспортного контроля не может проверить то, чего нет, и решает, пускать ли такой запрос дальше.',
+      'A program calls the API server directly, with neither a certificate nor a token. The passport desk cannot check what is not there and decides whether to let such a request go on.'),
     fake: bi('kubectl предъявляет токен not-a-real-token из kubeconfig пользователя stranger. Сервер такого токена не выдавал, но окну паспортного контроля это ещё предстоит выяснить.',
       'kubectl presents the token not-a-real-token from the kubeconfig of the user stranger. The server never issued it, but the passport desk still has to find that out.'),
   };
   push('arrive', arrive[doc], 'doc', { docAt: 'hand' });
+
+  if (doc === 'none') {
+    push('anon', bi('Документа нет, и проверять нечего. По умолчанию, с флагом --anonymous-auth=true, сервер не отвечает кодом 401, а выписывает удостоверение анонима: имя system:anonymous, группа system:unauthenticated.',
+      'There is no document and nothing to check. By default, with the flag --anonymous-auth=true, the server does not answer 401 but writes an anonymous identity card: the name system:anonymous, the group system:unauthenticated.'),
+    'idcard', { checks: mark('anon', 'ok'), reading: ['none'], card: { user: 'system:anonymous', groups: ['system:unauthenticated'] }, cardAt: 'desk' });
+    push('rights', bi('Удостоверение анонима переходит в окно прав. Встроенные роли разрешают анониму только служебные адреса вроде /version, поэтому на список подов сервер отвечает кодом 403 с именем system:anonymous. Такое имя в отказе почти всегда значит, что kubectl не отправил документ.',
+      'The anonymous identity card moves on to the authorization desk. The built-in roles allow an anonymous user only service paths such as /version, so the server answers the pod list with 403 naming system:anonymous. That name in a refusal almost always means kubectl sent no document.'),
+    'rights', { cardAt: 'rights', verdict: '403', reading: [] },
+    { tool: `$ curl -sk https://127.0.0.1:6443/api/v1/namespaces/default/pods\n${FORBIDDEN_ANON}`,
+      note: bi('Запрос без документа получает 403, а не 401: первое окно его пропустило, а отказало окно прав. На кластере, где анонимный вход выключен флагом --anonymous-auth=false, такой запрос получит 401.',
+        'A request without a document gets 403, not 401: the first desk let it through, and the authorization desk refused. On a cluster with anonymous access switched off by --anonymous-auth=false, such a request gets 401.') });
+    return frames;
+  }
 
   if (doc === 'fake') {
     push('try', bi('Окно перебирает способы проверки по очереди: это не клиентский сертификат, подписи API-сервера или поставщика удостоверений на токене нет. Ни один способ не опознал документ, и сервер отвечает кодом 401.',
@@ -154,12 +173,12 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
   // 1. The signature: the stamp of someone the server trusts.
   const sigId = doc === 'cert' ? 'stamp' : doc === 'oidc' ? 'iss' : 'sig';
   if (doc === 'oidc') {
-    push('iss', bi('Окно ищет в AuthenticationConfiguration издателя с адресом https://id.example.com из поля iss. Такой издатель описан, и сервер берёт его открытые ключи, чтобы проверить подпись токена.',
-      'The desk looks in AuthenticationConfiguration for an issuer with the address https://id.example.com from the iss field. That issuer is configured, so the server takes its public keys to check the token’s signature.'),
+    push('iss', bi('Окно ищет в AuthenticationConfiguration издателя с адресом https://sso.example.com из поля iss. Такой издатель описан, и сервер берёт его открытые ключи, чтобы проверить подпись токена.',
+      'The desk looks in AuthenticationConfiguration for an issuer with the address https://sso.example.com from the iss field. That issuer is configured, so the server takes its public keys to check the token’s signature.'),
     'desk', { checks: mark('iss', 'run'), reading: fieldsOf('iss') });
   }
   const sigCheck = doc === 'oidc' ? 'sig' : sigId;
-  const sigText: Record<Exclude<Doc, 'fake'>, [Bi, Bi]> = {
+  const sigText: Record<Exclude<Doc, 'fake' | 'none'>, [Bi, Bi]> = {
     cert: [bi('Окно сверяет печать на сертификате с удостоверяющим центром кластера (УЦ), файлом ca.crt. Сертификат подписан ключом этого УЦ, значит, его выдал кластер, и полям внутри можно верить.',
       'The desk checks the stamp on the certificate against the cluster’s certificate authority (CA), the file ca.crt. The certificate is signed with this CA’s key, so the cluster issued it and its fields can be trusted.'),
     bi('Сертификат подписан чужим удостоверяющим центром, которого в ca.crt нет. Имя alice в нём мог написать кто угодно, поэтому сервер документ не принимает и отвечает кодом 401.',
@@ -168,10 +187,10 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
       'The desk checks the token’s signature with the key the API server signs its tokens with. The signature matches, so this cluster issued the token, and its iss, sub and aud fields are genuine.'),
     bi('Подпись токена не сходится с ключом API-сервера: токен подписан другим ключом, например в соседнем кластере. Сервер такой токен не выдавал и отвечает кодом 401.',
       'The token’s signature does not match the API server’s key: it was signed with another key, for example in a neighbouring cluster. The server never issued it and answers 401.')],
-    oidc: [bi('Подпись токена сходится с открытым ключом издателя id.example.com. Значит, токен выдал поставщик удостоверений компании, и поля email и groups в нём никто не подменил.',
-      'The token’s signature matches the public key of the issuer id.example.com. So the company’s identity provider issued the token, and nobody altered its email and groups fields.'),
-    bi('Подпись токена не сходится ни с одним ключом издателя id.example.com. Поля такого токена мог написать кто угодно, поэтому сервер отвечает кодом 401.',
-      'The token’s signature matches none of the keys of the issuer id.example.com. Anyone could have written the fields of such a token, so the server answers 401.')],
+    oidc: [bi('Подпись токена сходится с открытым ключом издателя sso.example.com. Значит, токен выдал поставщик удостоверений компании, и поля email и groups в нём никто не подменил.',
+      'The token’s signature matches the public key of the issuer sso.example.com. So the company’s identity provider issued the token, and nobody altered its email and groups fields.'),
+    bi('Подпись токена не сходится ни с одним ключом издателя sso.example.com. Поля такого токена мог написать кто угодно, поэтому сервер отвечает кодом 401.',
+      'The token’s signature matches none of the keys of the issuer sso.example.com. Anyone could have written the fields of such a token, so the server answers 401.')],
   };
   if (forged) {
     push('sig', sigText[doc][1], 'desk', { checks: mark(sigCheck, 'fail'), reading: fieldsOf(sigCheck), verdict: '401' },
@@ -197,9 +216,9 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
   }
 
   // 3. The expiry by the server's clock.
-  const d = doc as Exclude<Doc, 'fake'>;
+  const d = doc as Exclude<Doc, 'fake' | 'none'>;
   const expId = doc === 'cert' ? 'dates' : 'exp';
-  const untilBi: Record<Exclude<Doc, 'fake'>, Bi> = { cert: bi('завтра до 10:00', '10:00 tomorrow'), sa: bi('10:10', '10:10'), oidc: bi('11:00', '11:00') };
+  const untilBi: Record<Exclude<Doc, 'fake' | 'none'>, Bi> = { cert: bi('завтра до 10:00', '10:00 tomorrow'), sa: bi('10:10', '10:10'), oidc: bi('11:00', '11:00') };
   const nowBi = ({ now: bi('10:00', '10:00'), min20: bi('10:20', '10:20'), days2: bi('10:00 через двое суток', '10:00 two days later') } as Record<Clock, Bi>)[clock];
   if (!valid(d, clock)) {
     push('exp', bi(`Часы сервера показывают ${nowBi.ru}, а документ действует до ${untilBi[d].ru}. Срок вышел, и тот же документ, который ещё недавно открывал кластер, теперь получает код 401: сервер проверяет срок при каждом запросе, а не один раз при входе.`,
@@ -234,7 +253,7 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
     : doc === 'sa'
       ? { user: 'system:serviceaccount:shop:ci', uid: SA_UID, groups: ['system:serviceaccounts', 'system:serviceaccounts:shop', 'system:authenticated'] }
       : { user: 'alice@example.com', groups: oidcGroups(String(p.prefix)) };
-  const read: Record<Exclude<Doc, 'fake'>, Bi> = {
+  const read: Record<Exclude<Doc, 'fake' | 'none'>, Bi> = {
     cert: bi('Документ подлинный, и окно выписывает удостоверение: имя берёт из поля CN, alice, а группы из поля O, devs. Сервер добавляет общую группу system:authenticated, в которую попадает каждый, кто прошёл это окно.',
       'The document is genuine, so the desk writes an identity card: the name comes from the CN field, alice, and the groups from the O field, devs. The server adds the common group system:authenticated that everyone who passes this desk gets.'),
     sa: bi('Окно выписывает удостоверение: имя system:serviceaccount:shop:ci из поля sub, uid учётной записи и группы всех ServiceAccount, всех ServiceAccount пространства имён shop и всех прошедших проверку.',
@@ -251,22 +270,22 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
   // 6. The next window: rights.
   if (doc === 'oidc') {
     push('rights', p.prefix === 'oidc'
-      ? bi('Удостоверение переходит в окно прав. Привязка RoleBinding devs-view выдаёт права группе devs, а в удостоверении записана группа oidc:devs. Это другая строка, и привязка к alice не относится: в её текст нужно вписать группу oidc:devs.',
-        'The identity card moves on to the rights window. The RoleBinding devs-view grants rights to the group devs, but the card says oidc:devs. That is a different string, so the binding does not apply to alice: it has to name the group oidc:devs.')
-      : bi('Удостоверение переходит в окно прав. Привязка RoleBinding devs-view выдаёт права группе devs, и в удостоверении записана та же группа, поэтому права из привязки alice получит. Окно прав видит только удостоверение, а не исходный токен.',
-        'The identity card moves on to the rights window. The RoleBinding devs-view grants rights to the group devs, and the card has the same group, so alice gets the binding’s rights. The rights window sees only the card, not the original token.'),
-    'rights', { cardAt: 'rights', verdict: 'pass', reading: [] });
+      ? bi('Удостоверение переходит в окно прав. Привязка RoleBinding devs-view выдаёт права группе oidc:devs, и в удостоверении записана та же группа, поэтому права из привязки alice получит. Окно прав видит только удостоверение, а не исходный токен.',
+        'The identity card moves on to the authorization desk. The RoleBinding devs-view grants permissions to the group oidc:devs, and the card has the same group, so alice gets the binding’s permissions. The authorization desk sees only the card, not the original token.')
+      : bi('Удостоверение переходит в окно прав. Привязка RoleBinding devs-view выдаёт права группе oidc:devs, а в удостоверении записана группа devs. Это другая строка, и привязка к alice не относится.',
+        'The identity card moves on to the authorization desk. The RoleBinding devs-view grants permissions to the group oidc:devs, but the card says devs. That is a different string, so the binding does not apply to alice.'),
+    'rights', { cardAt: 'rights', verdict: p.prefix === 'oidc' ? 'pass' : '403', reading: [] });
     return frames;
   }
   push('rights', doc === 'cert'
     ? bi('Удостоверение alice переходит в следующее окно, где решают, что ей можно. Прав на список подов у alice нет, и ответ здесь другой, код 403: сервер знает, кто она, но не разрешает это действие.',
-      'alice’s identity card moves on to the next window, which decides what she may do. alice has no right to list pods, and the answer here is different, code 403: the server knows who she is but does not allow the action.')
+      'alice’s identity card moves on to the next desk, which decides what she may do. alice has no permission to list pods, and the answer here is different, code 403: the server knows who she is but does not allow the action.')
     : bi('Удостоверение ci переходит в окно прав. Новая учётная запись ServiceAccount прав не имеет, и сервер отвечает кодом 403: имя ему известно, а разрешения нет. Права выдаёт RBAC, о нём следующий урок.',
-      'ci’s identity card moves on to the rights window. A new ServiceAccount has no rights, so the server answers 403: it knows the name but has no permission for it. RBAC grants rights; it is the next lesson.'),
+      'ci’s identity card moves on to the authorization desk. A new ServiceAccount has no permissions, so the server answers 403: it knows the name but has no permission for it. RBAC grants permissions; it is the next lesson.'),
   'rights', { cardAt: 'rights', verdict: '403', reading: [] },
   { tool: doc === 'cert' ? `$ kubectl --context=alice get pods\n${FORBIDDEN_ALICE}` : `$ kubectl --context=ci get pods\n${FORBIDDEN_CI}`,
     note: bi('Код 401 означает «не знаю, кто вы», и его выдаёт окно паспортного контроля. Код 403 означает «знаю, кто вы, но нельзя», и его выдаёт окно прав. По этим двум кодам вы сразу понимаете, какое окно чинить.',
-      'Code 401 means “I don’t know who you are”, and the passport desk gives it. Code 403 means “I know who you are, but no”, and the rights window gives it. These two codes tell you at once which window to fix.') });
+      'Code 401 means “I don’t know who you are”, and the passport desk gives it. Code 403 means “I know who you are, but no”, and the authorization desk gives it. These two codes tell you at once which desk to fix.') });
   return frames;
 }
 
@@ -313,10 +332,10 @@ export const passportScene: Scene<S> = {
   title: bi('Паспортный контроль, или как kube-apiserver узнаёт, кто пришёл', 'Passport control: how kube-apiserver finds out who has come'),
   summary: bi(
     'Первое окно приёма из модуля 3 открыто: слева kubectl с документом, посередине окно паспортного контроля со списком проверок, справа удостоверение, которое запрос несёт в окно прав. Поле документа, которое окно читает сейчас, подсвечено. Галочка означает пройденную проверку, крестик означает отказ с кодом 401.',
-    'The first reception window of module 3 is open: on the left kubectl with a document, in the middle the passport desk with its list of checks, on the right the identity card the request carries to the rights window. The document field the desk reads now is highlighted. A tick is a passed check, a cross is a refusal with code 401.'),
+    'The first desk of module 3’s front office is open: on the left kubectl with a document, in the middle the passport desk with its list of checks, on the right the identity card the request carries to the authorization desk. The document field the desk reads now is highlighted. A tick is a passed check, a cross is a refusal with code 401.'),
   legend: [
     { cls: 'sw-ok', text: bi('проверка пройдена, удостоверение выписано', 'a passed check, an identity card written') },
-    { cls: 'sw-err', text: bi('отказ: 401 в окне паспортного контроля или 403 в окне прав', 'a refusal: 401 at the passport desk or 403 at the rights window') },
+    { cls: 'sw-err', text: bi('отказ: 401 в окне паспортного контроля или 403 в окне прав', 'a refusal: 401 at the passport desk or 403 at the authorization desk') },
     { cls: 'sw-pale', text: bi('окна, до которых запрос ещё не дошёл', 'windows the request has not reached yet') },
   ],
   knobs: [
@@ -324,7 +343,8 @@ export const passportScene: Scene<S> = {
       { id: 'cert', label: bi('клиентский сертификат alice', 'alice’s client certificate') },
       { id: 'sa', label: bi('токен ci', 'ci’s token') },
       { id: 'oidc', label: bi('токен OIDC компании', 'the company’s OIDC token') },
-      { id: 'fake', label: bi('придуманный токен', 'a made-up token') }] },
+      { id: 'fake', label: bi('придуманный токен', 'a fake token') },
+      { id: 'none', label: bi('без документа', 'no document') }] },
     { id: 'clock', label: bi('Сколько времени прошло с выдачи документа в 10:00', 'How much time has passed since the document was issued at 10:00'), kind: 'choice', default: 'now', group: bi('Часы сервера', 'Server clock'), options: [
       { id: 'now', label: bi('нисколько', 'none') },
       { id: 'min20', label: bi('20 минут', '20 minutes') },
@@ -332,7 +352,7 @@ export const passportScene: Scene<S> = {
     { id: 'aud', label: bi('Какую аудиторию ждёт AuthenticationConfiguration', 'Which audience AuthenticationConfiguration expects'), kind: 'choice', default: 'kubernetes', group: bi('Настройка OIDC на сервере', 'OIDC settings on the server'), options: [
       { id: 'kubernetes', label: bi('kubernetes', 'kubernetes') },
       { id: 'grafana', label: bi('grafana', 'grafana') }] },
-    { id: 'prefix', label: bi('Приставка к группам из токена OIDC', 'Prefix for the groups from the OIDC token'), kind: 'choice', default: 'none', group: bi('Настройка OIDC на сервере', 'OIDC settings on the server'), options: [
+    { id: 'prefix', label: bi('Приставка к группам из токена OIDC', 'Prefix for the groups from the OIDC token'), kind: 'choice', default: 'oidc', group: bi('Настройка OIDC на сервере', 'OIDC settings on the server'), options: [
       { id: 'none', label: bi('без приставки', 'no prefix') },
       { id: 'oidc', label: bi('oidc:', 'oidc:') }] },
     { id: 'recreated', label: bi('Учётная запись пересоздана', 'Account re-created'), kind: 'toggle', default: false, hidden: true },
@@ -358,14 +378,14 @@ export const passportScene: Scene<S> = {
     },
     {
       id: 'prefix',
-      prompt: bi('Конфигурация теперь ставит приставку oidc: перед группами из токена. Привязка RoleBinding devs-view выдаёт права группе devs. Получит ли alice с токеном OIDC права из этой привязки?', 'The configuration now puts the prefix oidc: in front of the groups from the token. The RoleBinding devs-view grants rights to the group devs. Will alice with an OIDC token get the rights of this binding?'),
+      prompt: bi('Конфигурация больше не ставит приставку oidc: перед группами из токена. Привязка RoleBinding devs-view выдаёт права группе oidc:devs. Получит ли alice с токеном OIDC права из этой привязки?', 'The configuration no longer puts the prefix oidc: in front of the groups from the token. The RoleBinding devs-view grants permissions to the group oidc:devs. Will alice with an OIDC token get the permissions of this binding?'),
       options: [
-        { id: 'yes', text: bi('Получит, потому что в токене записана группа devs', 'Yes, because the token says devs') },
-        { id: 'no', text: bi('Не получит, потому что в удостоверении будет группа oidc:devs', 'No, because the identity card will say oidc:devs') },
+        { id: 'yes', text: bi('Получит, потому что она по-прежнему в группе devs у поставщика', 'Yes, because she is still in the group devs at the provider') },
+        { id: 'no', text: bi('Не получит, потому что в удостоверении будет группа devs, а не oidc:devs', 'No, because the identity card will say devs, not oidc:devs') },
       ],
-      trigger: (c, p) => c.kind === 'param' && c.id === 'prefix' && c.value === 'oidc' && p.doc === 'oidc',
-      resolve: (f) => (f.at(-1)!.state.card?.groups.includes('devs') ? 'yes' : 'no'),
-      why: bi('Окно прав сравнивает строки из удостоверения, а не из токена. После приставки группа называется oidc:devs, и привязку надо писать на это имя. Зато чужой поставщик не сможет выдать себя за внутреннюю группу кластера.', 'The rights window compares strings from the identity card, not from the token. With the prefix the group is called oidc:devs, and the binding must name it. In exchange, no outside provider can pose as one of the cluster’s internal groups.'),
+      trigger: (c, p) => c.kind === 'param' && c.id === 'prefix' && c.value === 'none' && p.doc === 'oidc',
+      resolve: (f) => (f.at(-1)!.state.card?.groups.includes('oidc:devs') ? 'yes' : 'no'),
+      why: bi('Окно прав сравнивает строки из удостоверения, а не из токена. Без приставки группа называется devs, и привязка на oidc:devs к ней не относится. Приставку ставят затем, чтобы чужой поставщик не смог выдать себя за внутреннюю группу кластера.', 'The authorization desk compares strings from the identity card, not from the token. Without the prefix the group is called devs, and a binding for oidc:devs does not apply to it. The prefix exists so that no outside provider can pose as one of the cluster’s internal groups.'),
     },
   ],
   cards: {
@@ -375,10 +395,10 @@ export const passportScene: Scene<S> = {
     config: { title: 'AuthenticationConfiguration', what: bi('Файл настройки kube-apiserver, который описывает доверенных издателей токенов OIDC: адрес издателя, ожидаемую аудиторию, из какого поля брать имя и группы и какую приставку к ним ставить.', 'A kube-apiserver configuration file that describes the trusted issuers of OIDC tokens: the issuer address, the expected audience, which claim gives the name and the groups and which prefix to put in front of them.'), who: bi('Пишет администратор кластера и передаёт серверу флагом --authentication-config. В тренажёре поставщика удостоверений нет, поэтому OIDC показан только на этой схеме.', 'The cluster administrator writes it and passes it with the --authentication-config flag. The trainer has no identity provider, so OIDC is shown only in this model.'), see: 'kube-apiserver --authentication-config=/etc/kubernetes/authn.yaml' },
     clock: { title: bi('Часы сервера', 'The server clock'), what: bi('Срок действия документа сервер сравнивает со своими часами при каждом запросе. Сертификат из запроса на подпись в уроке действует сутки, токен из kubectl create token --duration=10m действует десять минут.', 'The server compares the document’s expiry with its own clock on every request. The certificate from the lesson’s signing request is valid for a day, the token from kubectl create token --duration=10m for ten minutes.'), who: bi('Время узлов управляющего слоя синхронизирует служба точного времени, например chrony.', 'A time service such as chrony keeps the control plane nodes’ clocks in sync.'), see: 'kubectl -n shop create token ci --duration=10m -o yaml' },
     account: { title: bi('Учётная запись ServiceAccount', 'The ServiceAccount'), what: bi('Объект API в пространстве имён с именем и uid. Токен привязан к uid, поэтому удаление учётной записи сразу отзывает все её токены.', 'An API object in a namespace with a name and a uid. A token is bound to the uid, so deleting the account revokes all its tokens at once.'), who: bi('Создаёте вы командой kubectl create serviceaccount; в каждом пространстве имён кластер сам создаёт запись default.', 'You create it with kubectl create serviceaccount; in every namespace the cluster creates the account default itself.'), see: 'kubectl -n shop get serviceaccount ci -o jsonpath={.metadata.uid}' },
-    idcard: { title: bi('Удостоверение (user info)', 'The identity card (user info)'), what: bi('Окно паспортного контроля выписывает в удостоверение имя, группы и для ServiceAccount ещё uid. Дальше запрос несёт только удостоверение, и окно прав сравнивает с привязками RBAC эти строки, а не исходный документ.', 'The result of the passport desk: the name, the groups and, for a ServiceAccount, the uid. From here the request carries only this card, and the rights window compares these strings with the RBAC bindings.'), who: bi('Выписывает kube-apiserver; группу system:authenticated добавляет каждому, кто прошёл проверку.', 'kube-apiserver writes it and adds the group system:authenticated for everyone who passed.'), see: 'kubectl auth whoami' },
-    rights: { title: bi('Окно прав (авторизация)', 'The rights window (authorization)'), what: bi('Следующее окно приёма по удостоверению решает, разрешено ли действие, и при отказе отвечает кодом 403. Права выдают объекты RBAC, их разбирает следующий урок.', 'The next reception window: it decides from the identity card whether the action is allowed. A refusal here is code 403. RBAC objects grant rights; the next lesson covers them.'), who: bi('Режимы проверки задаёт флаг kube-apiserver --authorization-mode, в кластере kubeadm это Node,RBAC.', 'The kube-apiserver flag --authorization-mode sets the modes; in a kubeadm cluster it is Node,RBAC.'), see: 'kubectl auth can-i list pods' },
-    later: { title: bi('Окна 2 и 3', 'Windows 2 and 3'), what: bi('Значения по умолчанию и проверки схемы и правил кластера из модуля 3. До них доходит только запрос, прошедший оба первых окна.', 'Defaults and the schema and cluster-rule checks from module 3. Only a request that passed both first windows reaches them.'), who: bi('Их работу подробно разбирают уроки о политиках допуска.', 'The lessons on admission policies cover them in detail.'), see: 'kubectl create deployment shop --image=trainer/web:1.0 --dry-run=server -o yaml' },
-    apiserver: { title: 'kube-apiserver', what: bi('Окно приёма кластера из модуля 3. Здесь его первое окно разделено на два, и запрос проходит сначала паспортный контроль, а затем окно прав.', 'The cluster’s reception desk from module 3. Here its first window is split in two: passport control first, then rights.'), who: bi('Работает на узлах управляющего слоя.', 'It runs on the control plane nodes.'), see: 'kubectl get --raw /readyz' },
+    idcard: { title: bi('Удостоверение (user info)', 'The identity card (user info)'), what: bi('Окно паспортного контроля выписывает в удостоверение имя, группы и для ServiceAccount ещё uid. Дальше запрос несёт только удостоверение, и окно прав сравнивает с привязками RBAC эти строки, а не исходный документ.', 'The result of the passport desk: the name, the groups and, for a ServiceAccount, the uid. From here the request carries only this card, and the authorization desk compares these strings with the RBAC bindings.'), who: bi('Выписывает kube-apiserver; группу system:authenticated добавляет каждому, кто прошёл проверку.', 'kube-apiserver writes it and adds the group system:authenticated for everyone who passed.'), see: 'kubectl auth whoami' },
+    rights: { title: bi('Окно прав (авторизация)', 'The authorization desk (authorization)'), what: bi('Следующее окно приёма по удостоверению решает, разрешено ли действие, и при отказе отвечает кодом 403. Права выдают объекты RBAC, их разбирает следующий урок.', 'The next front desk: it decides from the identity card whether the action is allowed. A refusal here is code 403. RBAC objects grant permissions; the next lesson covers them.'), who: bi('Режимы проверки задаёт флаг kube-apiserver --authorization-mode, в кластере kubeadm это Node,RBAC.', 'The kube-apiserver flag --authorization-mode sets the modes; in a kubeadm cluster it is Node,RBAC.'), see: 'kubectl auth can-i list pods' },
+    later: { title: bi('Окна 2 и 3', 'Windows 2 and 3'), what: bi('Значения по умолчанию и проверки схемы и правил кластера из модуля 3. До них доходит только запрос, прошедший оба первых окна.', 'Defaults and the schema and cluster-rule checks from module 3. Only a request that passed both first desks reaches them.'), who: bi('Их работу подробно разбирают уроки о политиках допуска.', 'The lessons on admission policies cover them in detail.'), see: 'kubectl create deployment shop --image=trainer/web:1.0 --dry-run=server -o yaml' },
+    apiserver: { title: 'kube-apiserver', what: bi('Окно приёма кластера из модуля 3. Здесь его первое окно разделено на два, и запрос проходит сначала паспортный контроль, а затем окно прав.', 'The cluster’s reception desk from module 3. Here its first desk is split in two: passport control first, then permissions.'), who: bi('Работает на узлах управляющего слоя.', 'It runs on the control plane nodes.'), see: 'kubectl get --raw /readyz' },
   },
   size: (n) => (n ? { w: 380, h: 880 } : { w: 800, h: 436 }),
   run,
@@ -427,7 +447,7 @@ export const passportScene: Scene<S> = {
     g.append(el('config', passportScene, oidc ? '' : 'pale', rect(ax, ay, aw, ah, st.verdict === '401' && f.focus === 'config' ? 'box-err' : 'box-kernel'),
       text(ax + 8, ay + 16, 'AuthenticationConfiguration', 'dx-mono dx-small'),
       ...(n ? [text(ax + 8, ay + 31, `aud: ${v.p.aud} · groups prefix: ${v.p.prefix === 'oidc' ? 'oidc:' : '—'}`, 'dx-mono dx-small dx-muted')]
-        : [text(ax + 8, ay + 34, `issuer: https://id.example.com`, 'dx-mono dx-small dx-muted'),
+        : [text(ax + 8, ay + 34, `issuer: https://sso.example.com`, 'dx-mono dx-small dx-muted'),
           text(ax + 8, ay + 49, `audiences: [${v.p.aud}]`, 'dx-mono dx-small dx-muted'),
           text(ax + 8, ay + 64, `groups prefix: ${v.p.prefix === 'oidc' ? '"oidc:"' : '""'}`, 'dx-mono dx-small dx-muted')])));
     // the ServiceAccount (sa only)
@@ -437,7 +457,7 @@ export const passportScene: Scene<S> = {
         text(ux + 8, uy + 15, 'ServiceAccount shop/ci', 'dx-mono dx-small'),
         text(ux + 8, uy + 30, `uid: ${v.p.recreated ? 'b81f07e2-…' : SA_UID.slice(0, 13) + '…'}`, 'dx-mono dx-small dx-muted')));
     }
-    // the rights window and the later windows
+    // the authorization desk and the later windows
     const [rx, ry, rw, rh] = L.rights;
     const rcls = st.verdict === '403' ? 'box-err' : st.cardAt === 'rights' ? 'box-ok' : 'box';
     g.append(el('rights', passportScene, st.cardAt === 'rights' ? '' : 'pale', rect(rx, ry, rw, rh, rcls),
@@ -465,9 +485,10 @@ export const passportScene: Scene<S> = {
   delta(_prev, next, c, _p0, p1) {
     const last = next[next.length - 1].state;
     if (c.kind === 'param' && c.id === 'doc') return ({
-      cert: bi('Теперь kubectl предъявляет клиентский сертификат: окно сверяет печать УЦ кластера и читает имя из CN, а группы из O.', 'Now kubectl presents a client certificate: the desk checks the cluster CA’s stamp and reads the name from CN and the groups from O.'),
+      cert: bi('Теперь kubectl предъявляет клиентский сертификат: окно сверяет печать удостоверяющего центра кластера и читает имя из CN, а группы из O.', 'Now kubectl presents a client certificate: the desk checks the cluster CA’s stamp and reads the name from CN and the groups from O.'),
       sa: bi('Теперь kubectl предъявляет токен: окно сверяет подпись API-сервера, срок и uid учётной записи.', 'Now kubectl presents a token: the desk checks the API server’s signature, the expiry and the account’s uid.'),
       oidc: bi('Теперь kubectl предъявляет токен поставщика удостоверений: окно проверяет его по AuthenticationConfiguration.', 'Now kubectl presents the identity provider’s token: the desk checks it against AuthenticationConfiguration.'),
+      none: bi('Теперь запрос приходит без документа: сервер записывает его анонимом, и решение принимает окно прав.', 'Now the request comes with no document: the server records it as anonymous, and the authorization desk decides.'),
       fake: bi('Теперь kubectl предъявляет токен, которого сервер не выдавал, и ни один способ проверки его не опознаёт.', 'Now kubectl presents a token the server never issued, and no way of checking recognises it.'),
     } as Record<string, Bi>)[String(c.value)];
     if (c.kind === 'param' && (c.id === 'aud' || c.id === 'prefix') && p1.doc !== 'oidc') return bi('Эта настройка касается только токенов OIDC. Выберите документ «токен OIDC компании», чтобы увидеть её действие.', 'This setting applies only to OIDC tokens. Choose the document “the company’s OIDC token” to see its effect.');

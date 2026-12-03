@@ -200,6 +200,29 @@ webhooks:
     resources: ["deployments"]
 `;
 
+/** The exam: a mutating webhook that added a helper container to pods; its Service is gone, and it fails closed. */
+export const SIDECAR_WEBHOOK = `apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: sidecar
+webhooks:
+- name: sidecar.mesh.example.com
+  admissionReviewVersions: ["v1"]
+  sideEffects: None
+  failurePolicy: Fail
+  timeoutSeconds: 5
+  clientConfig:
+    service:
+      namespace: mesh
+      name: sidecar
+      path: /mutate
+  rules:
+  - apiGroups: [""]
+    apiVersions: ["v1"]
+    operations: ["CREATE"]
+    resources: ["pods"]
+`;
+
 /**
  * Lesson «Pod Security Admission»: the pod as a developer wrote it. The
  * 8080 tag listens on an unprivileged port, so the restricted variant (not

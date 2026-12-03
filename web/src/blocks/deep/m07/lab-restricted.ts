@@ -38,11 +38,11 @@ export function restrictedReady(p: { spec?: { securityContext?: C['securityConte
 }
 const apiPods = (f: Facts | undefined) => objs(f, 'Pod', 'shop').filter((p) => p.metadata?.labels?.app === 'api' && !p.metadata?.deletionTimestamp);
 
-export const labRestricted = lab('deep.m07.lab-restricted', ['Лабораторная: поднять планку до restricted, не останавливая магазин', 'Lab: raise the bar to restricted without stopping the shop'], 30, ['deep.psa', 'deep.pss-levels', 'deep.capability', 'deep.seccomp', 'deep.no-new-privs'], ['pod-security', 'Три планки безопасности: Pod Security Admission', 'Three security bars: Pod Security Admission'], [
+export const labRestricted = lab('deep.m07.lab-restricted', ['Лабораторная: поднять планку до restricted, не останавливая магазин', 'Lab: move a namespace to restricted without stopping the shop'], 30, ['deep.psa', 'deep.pss-levels', 'deep.capability', 'deep.seccomp', 'deep.no-new-privs'], ['pod-security', 'Три планки безопасности: Pod Security Admission', 'Three security levels: Pod Security Admission'], [
   text(
     'situation',
     'Служба безопасности просит перевести пространство имён `shop` на уровень restricted. В нём работает Deployment `api` из двух подов, и магазин не должен останавливаться: если поставить метку сразу, следующая выкладка не создаст ни одного пода. Сначала посмотрите, что не пройдёт, потом исправьте шаблон пода, дождитесь, пока новые поды заменят старые, и только тогда поднимите планку. Манифест Deployment лежит в файле `api.yaml`. Образ слушает порт 8080, поэтому ему не нужен root.',
-    'The security team asks to move the namespace `shop` to the restricted level. The Deployment `api` with two pods runs there, and the shop must not stop: if the label is set right away, the next rollout will create no pods. First see what would not pass, then fix the pod template, wait until new pods replace the old ones, and only then raise the bar. The Deployment’s manifest is in `api.yaml`. The image listens on port 8080, so it needs no root.',
+    'The security team asks to move the namespace `shop` to the restricted level. The Deployment `api` with two pods runs there, and the shop must not stop: if the label is set right away, the next rollout will create no pods. First see what would not pass, then fix the pod template, wait until new pods replace the old ones, and only then raise the level. The Deployment’s manifest is in `api.yaml`. The image listens on port 8080, so it needs no root.',
     'hook',
   ),
   step('lab', cluster({ namespaces: ['shop'], manifests: [API_DEPLOYMENT], files: { 'api.yaml': API_DEPLOYMENT } }), [
@@ -59,7 +59,7 @@ export const labRestricted = lab('deep.m07.lab-restricted', ['Лаборатор
       check: {
         when: (f) => apiPods(f).length === 2 && apiPods(f).every(restrictedReady) && (f as unknown as { k8s: { pods: { ns: string; labels: Record<string, string>; ready: boolean }[] } }).k8s.pods.filter((p) => p.ns === 'shop' && p.labels.app === 'api' && p.ready).length === 2,
       },
-      chips: `kubectl -n shop patch deployment api -p '{"spec":{"template":{"spec":{"securityContext":{"runAsNonRoot":true,"runAsUser":1000,"seccompProfile":{"type":"RuntimeDefault"}},"containers":[{"name":"api","securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]}}}]}}}}'; kubectl -n shop rollout status deployment api`,
+      chips: 'kubectl -n shop rollout status deployment api',
       hints: {
         H1: bi('Требования те же, что у пода `web-restricted.yaml` из урока: `runAsNonRoot` и `runAsUser` вместе с `seccompProfile` в `securityContext` пода, `allowPrivilegeEscalation` и `capabilities.drop` в `securityContext` контейнера.', 'The requirements are those of the lesson’s `web-restricted.yaml` pod: `runAsNonRoot` and `runAsUser` with `seccompProfile` in the pod’s `securityContext`, `allowPrivilegeEscalation` and `capabilities.drop` in the container’s `securityContext`.'),
         H2: bi('Образ по умолчанию запускается от root, поэтому одного `runAsNonRoot: true` мало: kubelet откажется запускать контейнер. Задайте и номер пользователя, например `runAsUser: 1000`.', 'The image starts as root by default, so `runAsNonRoot: true` alone is not enough: the kubelet will refuse to start the container. Set a user number as well, for example `runAsUser: 1000`.'),
@@ -71,7 +71,7 @@ export const labRestricted = lab('deep.m07.lab-restricted', ['Лаборатор
       id: 'enforce',
       prompt: bi('На `shop` стоит отказ на уровне restricted, и у `api` по-прежнему два готовых пода.', '`shop` has refusal at the restricted level, and `api` still has two ready pods.'),
       check: { when: (f) => nsLabels(f, 'shop')[`${PSA}/enforce`] === 'restricted' && (f as unknown as { k8s: { pods: { ns: string; labels: Record<string, string>; ready: boolean }[] } }).k8s.pods.filter((p) => p.ns === 'shop' && p.labels.app === 'api' && p.ready).length === 2 },
-      chips: 'kubectl label namespace shop pod-security.kubernetes.io/enforce=restricted',
+      hints: { H1: bi('Уровень ставит метка `pod-security.kubernetes.io/enforce` на пространстве имён. Ставьте её, когда оба пода уже проходят restricted.', 'The label `pod-security.kubernetes.io/enforce` on the namespace sets the level. Set it once both pods already pass restricted.') },
       concepts: ['deep.psa'],
       real: { images: ['trainer/web:8080'] },
     },
@@ -79,7 +79,7 @@ export const labRestricted = lab('deep.m07.lab-restricted', ['Лаборатор
   text(
     'after',
     'Порядок «посмотреть, исправить, дождаться, поднять» защищает от двух бед. Если поднять планку до исправления, работающие поды останутся, но следующая выкладка или перезапуск узла оставят Deployment без подов, и причину придётся искать в событиях `FailedCreate`. Если исправить шаблон, но не дождаться замены подов, проверка увидит старые поды. Для большого кластера между шагами ставят ещё один: `warn=restricted` на неделю, чтобы предупреждения показали всех, кого задела бы новая планка.',
-    'The order “look, fix, wait, raise” protects from two troubles. If the bar is raised before the fix, the running pods stay, but the next rollout or a node restart leaves the Deployment without pods, and the cause has to be found in `FailedCreate` events. If the template is fixed but the replacement of pods is not awaited, the check sees the old pods. For a large cluster one more step goes in between: `warn=restricted` for a week, so the warnings show everyone the new bar would hit.',
+    'The order “look, fix, wait, raise” protects from two troubles. If the barrier is raised before the fix, the running pods stay, but the next rollout or a node restart leaves the Deployment without pods, and the cause has to be found in `FailedCreate` events. If the template is fixed but the replacement of pods is not awaited, the check sees the old pods. For a large cluster one more step goes in between: `warn=restricted` for a week, so the warnings show everyone the new barrier would hit.',
     'review',
   ),
 ]);

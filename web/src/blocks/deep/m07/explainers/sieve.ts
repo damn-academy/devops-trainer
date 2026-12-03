@@ -1,4 +1,4 @@
-// deep.stamp-sieve — admission after the rights window, drawn as a conveyor.
+// deep.stamp-sieve — admission after the authorization desk, drawn as a conveyor.
 // Six sample objects (Deployments with different replica counts and
 // namespaces, pods with images from registry.lab and Docker Hub, with and
 // without the label team) pass the stations in the real order: the stamp
@@ -98,18 +98,18 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
   }
 
   push('belt', bi(`Шесть объектов уже прошли окна паспортного контроля и прав: у отправителя есть право их создавать. Теперь их ждут станции допуска. Сито проверяет выражение «${t(EXPRS[e].label)}» и привязано к пространству имён ${ns}.`,
-    `Six objects have passed the passport desk and the rights window: the sender may create them. Now the admission stations await them. The sieve checks the expression “${t(EXPRS[e].label)}” and is bound to the namespace ${ns}.`),
+    `Six objects have passed the passport desk and the authorization desk: the sender may create them. Now the admission stations await them. The sieve checks the expression “${t(EXPRS[e].label)}” and is bound to the namespace ${ns}.`),
   'belt', { at: 'belt' });
 
   let items = items0;
   if (part === 'all') {
     if (stampOn) {
       items = items.map((it) => { const st = stamp(it.s, true); return { ...it, s: st.s, added: st.added }; });
-      push('stamp', bi('Первой работает печать, MutatingAdmissionPolicy team-stamp. Она ставит метку team: shop на каждый новый под в shop, и новые строки подсвечены. У пода other была метка team: blog, и печать её перезаписала.',
+      push('stamp', bi('Первым работает штамп, MutatingAdmissionPolicy team-stamp. Она ставит метку team: shop на каждый новый под в shop, и новые строки подсвечены. У пода other была метка team: blog, и штамп её перезаписал.',
         'The stamp works first: the MutatingAdmissionPolicy team-stamp puts the label team: shop on every new pod in shop, and the new lines are highlighted. The pod other had the label team: blog, and the stamp overwrote it.'),
       'stamp', { items, at: 'stamp' });
     } else {
-      push('stamp', bi('Печать MutatingAdmissionPolicy выключена, и объекты проходят станцию изменения без правок. Включённая печать дописала бы свои поля до всех проверок.',
+      push('stamp', bi('Штамп MutatingAdmissionPolicy выключен, и объекты проходят станцию изменения без правок. Включённый штамп дописал бы свои поля до всех проверок.',
         'The MutatingAdmissionPolicy stamp is off, so the objects pass the mutation station unchanged. A stamp that is on would add its fields before any check.'),
       'stamp', { at: 'stamp' });
     }
@@ -207,7 +207,7 @@ const STATIONS = (part: Part): Station[] => (part === 'all' ? ['stamp', 'schema'
 
 const LABEL: Record<Station, Bi> = {
   belt: bi('конвейер', 'conveyor'),
-  stamp: bi('печать: MutatingAdmissionPolicy', 'stamp: MutatingAdmissionPolicy'),
+  stamp: bi('штамп: MutatingAdmissionPolicy', 'stamp: MutatingAdmissionPolicy'),
   schema: bi('проверка схемы', 'schema check'),
   sieve: bi('сито: ValidatingAdmissionPolicy', 'sieve: ValidatingAdmissionPolicy'),
   webhook: bi('внешний проверяющий: вебхук', 'outside clerk: webhook'),
@@ -230,10 +230,14 @@ const FATE_CLS: Record<Fate, string> = { pending: 'box', skip: 'box', pass: 'box
 
 export const sieveScene: Scene<S> = {
   id: 'deep.stamp-sieve',
-  title: bi('Печать и сито, или политики допуска на конвейере', 'The stamp and the sieve: admission policies on a conveyor'),
+  title: bi('Штамп и сито, или политики допуска на конвейере', 'The stamp and the sieve: admission policies on a conveyor'),
+  summaryFor: (p) => (p.part === 'all' ? undefined : bi(
+    'После окна прав объекты едут по конвейеру через станции допуска в том порядке, в каком их проходит настоящий запрос. Под каждой станцией стоят шесть образцов с их полями. Зелёная рамка значит, что объект прошёл, жёлтая — что прошёл с предупреждением или записью в журнал аудита, красная — что получил отказ. Под образцом сито пишет результат выражения: true, false или error.',
+    'After the authorization desk the objects ride a conveyor through the admission stations in the order a real request passes them. Six samples with their fields stand under the stations. A green frame means the object passed, yellow that it passed with a warning or an audit record, red that it was refused. Under each sample the sieve writes the expression’s result: true, false or error.')),
+  titleFor: (p) => (p.part === 'all' ? undefined : bi('Сито на конвейере, или проверяющие политики допуска', 'The sieve on a conveyor: validating admission policies')),
   summary: bi(
-    'После окна прав объекты едут по конвейеру через станции допуска в том порядке, в каком их проходит настоящий запрос. Под каждой станцией стоят шесть образцов с их полями. Подсвеченные строки дописала печать. Зелёная рамка значит, что объект прошёл, жёлтая — что прошёл с предупреждением или записью в журнал аудита, красная — что получил отказ. Под образцом сито пишет результат выражения: true, false или error.',
-    'After the rights window the objects ride a conveyor through the admission stations in the order a real request passes them. Six samples with their fields stand under the stations. Highlighted lines were added by the stamp. A green frame means the object passed, yellow that it passed with a warning or an audit record, red that it was refused. Under each sample the sieve writes the expression’s result: true, false or error.'),
+    'После окна прав объекты едут по конвейеру через станции допуска в том порядке, в каком их проходит настоящий запрос. Под каждой станцией стоят шесть образцов с их полями. Подсвеченные строки дописал штамп. Зелёная рамка значит, что объект прошёл, жёлтая — что прошёл с предупреждением или записью в журнал аудита, красная — что получил отказ. Под образцом сито пишет результат выражения: true, false или error.',
+    'After the authorization desk the objects ride a conveyor through the admission stations in the order a real request passes them. Six samples with their fields stand under the stations. Highlighted lines were added by the stamp. A green frame means the object passed, yellow that it passed with a warning or an audit record, red that it was refused. Under each sample the sieve writes the expression’s result: true, false or error.'),
   legend: [
     { cls: 'sw-ok', text: bi('прошёл станцию или записан в etcd', 'passed the station or written to etcd') },
     { cls: 'sw-env', text: bi('прошёл с предупреждением или записью в аудит', 'passed with a warning or an audit record') },
@@ -246,11 +250,11 @@ export const sieveScene: Scene<S> = {
     { id: 'action', label: bi('Что делать с нарушителем (validationActions)', 'What to do with a violator (validationActions)'), kind: 'choice', default: 'Deny', group: bi('Сито: ValidatingAdmissionPolicy', 'Sieve: ValidatingAdmissionPolicy'), options: [
       { id: 'Deny', label: bi('Deny: отказать', 'Deny: refuse') },
       { id: 'Warn', label: bi('Warn: пустить с предупреждением', 'Warn: admit with a warning') },
-      { id: 'Audit', label: bi('Audit: пустить и записать в аудит', 'Audit: admit and log to audit') }] },
+      { id: 'Audit', label: bi('Audit: пустить с пометкой в журнале аудита (урок 7)', 'Audit: admit with a note in the audit log (lesson 7)') }] },
     { id: 'ns', label: bi('В каком пространстве имён действует привязка', 'Which namespace the binding covers'), kind: 'choice', default: 'shop', group: bi('Сито: ValidatingAdmissionPolicy', 'Sieve: ValidatingAdmissionPolicy'), options: [
       { id: 'shop', label: bi('shop', 'shop') }, { id: 'blog', label: bi('blog', 'blog') }] },
-    { id: 'stamp', label: bi('Печать ставит team: shop на новые поды в shop', 'The stamp puts team: shop on new pods in shop'), kind: 'toggle', default: true, group: bi('Печать и вебхук', 'Stamp and webhook'), when: (p) => p.part === 'all' },
-    { id: 'webhook', label: bi('Внешний проверяющий для Deployment', 'The outside clerk for Deployments'), kind: 'choice', default: 'none', group: bi('Печать и вебхук', 'Stamp and webhook'), when: (p) => p.part === 'all', options: [
+    { id: 'stamp', label: bi('Штамп ставит team: shop на новые поды в shop', 'The stamp puts team: shop on new pods in shop'), kind: 'toggle', default: true, group: bi('Штамп и вебхук', 'Stamp and webhook'), when: (p) => p.part === 'all' },
+    { id: 'webhook', label: bi('Внешний проверяющий для Deployment', 'The external validator for Deployments'), kind: 'choice', default: 'none', group: bi('Штамп и вебхук', 'Stamp and webhook'), when: (p) => p.part === 'all', options: [
       { id: 'none', label: bi('не настроен', 'not configured') },
       { id: 'fail', label: bi('сервис удалён, failurePolicy: Fail', 'service deleted, failurePolicy: Fail') },
       { id: 'ignore', label: bi('сервис удалён, failurePolicy: Ignore', 'service deleted, failurePolicy: Ignore') }] },
@@ -273,24 +277,24 @@ export const sieveScene: Scene<S> = {
     },
     {
       id: 'stamp-first',
-      prompt: bi('Сито требует у пода метку team, печать ставит team: shop. У пода lab метки team не было. Пропустит ли его сито?', 'The sieve requires a team label on pods, and the stamp puts team: shop. The pod lab had no team label. Will the sieve let it through?'),
+      prompt: bi('Сито требует у пода метку team, штамп ставит team: shop. У пода lab метки team не было. Пропустит ли его сито?', 'The sieve requires a team label on pods, and the stamp puts team: shop. The pod lab had no team label. Will the sieve let it through?'),
       options: [
-        { id: 'yes', text: bi('Пропустит, потому что сито видит объект уже с печатью', 'Yes, because the sieve sees the object after the stamp') },
+        { id: 'yes', text: bi('Пропустит, потому что сито видит объект уже со штампом', 'Yes, because the sieve sees the object after the stamp') },
         { id: 'no', text: bi('Не пропустит, потому что сито проверяет то, что написал пользователь', 'No, because the sieve checks what the user wrote') },
       ],
       trigger: (c, p) => c.kind === 'frame' && c.id === 'sieve' && p.part === 'all' && !!p.stamp && exprOf(p) === 'needTeam',
       resolve: (f) => ((f.at(-1)!.state as S).items.find((x) => x.s.id === 'p-lab')?.fate === 'denied' ? 'no' : 'yes'),
-      why: bi('Изменяющие политики работают раньше проверяющих. Сито получает объект таким, каким его оставила печать, поэтому лишний отказ из-за метки, которую кластер сам бы поставил, не случается.', 'Mutating policies run before validating ones. The sieve receives the object as the stamp left it, so there is no needless refusal over a label the cluster would have set itself.'),
+      why: bi('Изменяющие политики работают раньше проверяющих. Сито получает объект таким, каким его оставил штамп, поэтому лишний отказ из-за метки, которую кластер сам бы поставил, не случается.', 'Mutating policies run before validating ones. The sieve receives the object as the stamp left it, so there is no needless refusal over a label the cluster would have set itself.'),
     },
   ],
   cards: {
-    belt: { title: bi('Конвейер допуска', 'The admission conveyor'), what: bi('Цепочка станций, которую запрос на запись проходит после окна прав: сначала изменяющие, потом проверка схемы, потом проверяющие. Чтение по этому конвейеру не идёт.', 'The chain of stations a write request passes after the rights window: mutating ones first, then the schema check, then validating ones. Reads do not ride this conveyor.'), who: bi('Станции включаются флагом kube-apiserver --enable-admission-plugins; политики и вебхуки добавляет администратор.', 'The kube-apiserver flag --enable-admission-plugins turns the stations on; an administrator adds policies and webhooks.'), see: 'kubectl get validatingadmissionpolicies,mutatingadmissionpolicies' },
+    belt: { title: bi('Конвейер допуска', 'The admission conveyor'), what: bi('Цепочка станций, которую запрос на запись проходит после окна прав: сначала изменяющие, потом проверка схемы, потом проверяющие. Чтение по этому конвейеру не идёт.', 'The chain of stations a write request passes after the authorization desk: mutating ones first, then the schema check, then validating ones. Reads do not ride this conveyor.'), who: bi('Станции включаются флагом kube-apiserver --enable-admission-plugins; политики и вебхуки добавляет администратор.', 'The kube-apiserver flag --enable-admission-plugins turns the stations on; an administrator adds policies and webhooks.'), see: 'kubectl get validatingadmissionpolicies,mutatingadmissionpolicies' },
     stamp: { title: 'MutatingAdmissionPolicy', what: bi('Изменяющая политика описывает выражением CEL, какие поля дописать в объект. Политика team-stamp ставит метку team: shop на новые поды в shop и перезаписывает другое значение этой метки.', 'A mutating policy: a CEL expression describes which fields to add to the object. The policy team-stamp puts the label team: shop on new pods in shop and overwrites any other value of that label.'), who: bi('Пишет администратор, а MutatingAdmissionPolicyBinding указывает, где она действует.', 'An administrator writes it, and a MutatingAdmissionPolicyBinding says where it applies.'), see: 'kubectl -n shop get pod order --show-labels' },
     schema: { title: bi('Проверка схемы', 'The schema check'), what: bi('Сервер сверяет объект со схемой его вида, то есть проверяет типы полей, допустимые значения и обязательные поля. При ошибке он отвечает кодом 422 и называет поле.', 'The server checks the object against its kind’s schema: field types, allowed values, required fields. An error here is code 422 with the field name.'), who: bi('Схему задаёт сам Kubernetes.', 'Kubernetes defines the schema.'), see: 'kubectl explain deployment.spec.replicas' },
     sieve: { title: 'ValidatingAdmissionPolicy', what: bi('Проверяющая политика: выражение CEL вычисляется для каждого подходящего объекта, true пропускает, false и ошибка не пропускают. Правило на deployments не видит команду kubectl scale: она идёт через подресурс deployments/scale, и в тренажёре scale до девяти реплик прошёл при пределе пять.', 'A validating policy: a CEL expression is evaluated for every matching object; true lets it through, false or an error does not. A rule on deployments does not see kubectl scale: it goes through the subresource deployments/scale, and in the trainer scaling to nine replicas passed under a limit of five.'), who: bi('Пишет администратор; ValidatingAdmissionPolicyBinding задаёт пространства имён и validationActions.', 'An administrator writes it; a ValidatingAdmissionPolicyBinding sets the namespaces and validationActions.'), see: 'kubectl -n shop scale deployment small --replicas=9' },
     webhook: { title: bi('Вебхук допуска', 'An admission webhook'), what: bi('Внешняя программа, которой сервер отправляет объект по сети запросом AdmissionReview и ждёт ответа. Пока она недоступна, failurePolicy решает: Fail отказывает всем, Ignore пропускает всех.', 'An outside program the server sends the object to over the network in an AdmissionReview request and waits for. While it is unreachable, failurePolicy decides: Fail refuses everyone, Ignore lets everyone through.'), who: bi('Ставят инструменты политик, например Kyverno или OPA Gatekeeper; объект ValidatingWebhookConfiguration говорит серверу, куда звонить.', 'Policy tools such as Kyverno or OPA Gatekeeper install it; a ValidatingWebhookConfiguration object tells the server where to call.'), see: 'kubectl get validatingwebhookconfigurations' },
     etcd: { title: 'etcd', what: bi('Хранилище объектов. Сюда попадает только то, что прошло все станции.', 'The object store. Only what passed every station gets here.'), who: bi('Пишет в него только kube-apiserver.', 'Only kube-apiserver writes to it.'), see: 'kubectl -n shop get deploy,pods' },
-    sample: { title: bi('Образец', 'A sample'), what: bi('Объект, который отправила команда kubectl. В рамке его поля; подсвеченные строки дописала печать, под рамкой стоит результат выражения сита.', 'An object a kubectl command sent. The frame holds its fields; highlighted lines were added by the stamp, and the sieve’s result stands under the frame.'), who: bi('Создаёте вы; команда каждого образца видна в выводе под схемой.', 'You create it; each sample’s command is in the output under the diagram.'), see: 'kubectl -n shop create deployment big --image=trainer/web:1.0 --replicas=7' },
+    sample: { title: bi('Образец', 'A sample'), what: bi('Объект, который отправила команда kubectl. В рамке его поля; подсвеченные строки дописал штамп, под рамкой стоит результат выражения сита.', 'An object a kubectl command sent. The frame holds its fields; highlighted lines were added by the stamp, and the sieve’s result stands under the frame.'), who: bi('Создаёте вы; команда каждого образца видна в выводе под схемой.', 'You create it; each sample’s command is in the output under the diagram.'), see: 'kubectl -n shop create deployment big --image=trainer/web:1.0 --replicas=7' },
     expr: { title: bi('Выражение CEL', 'The CEL expression'), what: bi('Короткое выражение на языке CEL, которое сервер вычисляет для объекта. В нём доступны object и request. Обращение к отсутствующей метке через точку даёт ошибку no such key, а has() проверяет, есть ли поле.', 'A short CEL expression the server evaluates for the object. It sees object and request. Reading a missing label with a dot gives the error no such key, while has() checks whether the field exists.'), who: bi('Пишет автор политики в spec.validations[].expression.', 'The policy author writes it in spec.validations[].expression.'), see: 'kubectl explain validatingadmissionpolicy.spec.validations' },
   },
   size: (n) => (n ? { w: 380, h: 760 } : { w: 800, h: 470 }),
@@ -370,7 +374,7 @@ export const sieveScene: Scene<S> = {
     const last = next[next.length - 1].state;
     if (c.kind === 'param' && c.id === 'ns') return bi(`Привязка теперь действует в ${p1.ns}: объекты из другого пространства имён проходят мимо сита, не проверяясь.`, `The binding now covers ${p1.ns}: objects from the other namespace pass by the sieve unchecked.`);
     if (c.kind === 'param' && c.id === 'webhook' && p1.webhook === 'fail') return bi('Вебхук с failurePolicy: Fail недоступен, и ни один Deployment больше не создаётся.', 'The webhook with failurePolicy: Fail is unreachable, and no Deployment is created any more.');
-    if (c.kind === 'param' && c.id === 'stamp') return p1.stamp ? bi('Печать включена: новые поды в shop получают метку team: shop до проверок.', 'The stamp is on: new pods in shop get the label team: shop before the checks.') : bi('Печать выключена: поды попадают на сито такими, какими их написал пользователь.', 'The stamp is off: pods reach the sieve as the user wrote them.');
+    if (c.kind === 'param' && c.id === 'stamp') return p1.stamp ? bi('Штамп включён: новые поды в shop получают метку team: shop до проверок.', 'The stamp is on: new pods in shop get the label team: shop before the checks.') : bi('Штамп выключен: поды попадают на сито такими, какими их написал пользователь.', 'The stamp is off: pods reach the sieve as the user wrote them.');
     if (c.kind === 'param' && (c.id === 'expr' || c.id === 'exprAll' || c.id === 'action')) {
       const refused = last.items.filter((x) => x.fate === 'denied').length;
       return bi(`Сито проверяет новое правило, и отказов теперь ${refused}.`, `The sieve checks the new rule, and there are now ${refused} refusals.`);

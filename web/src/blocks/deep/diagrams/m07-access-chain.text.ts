@@ -50,7 +50,7 @@ export const text: Record<string, ItemText> = {
     label: b('от чужого имени', 'impersonation'),
     sub: '--as, --as-group',
     what: b('Если в запросе есть заголовки Impersonate-User или Impersonate-Group, сервер проверяет, разрешено ли отправителю выступать от чужого имени, и дальше считает запрос запросом того, чьё имя названо. Аудит записывает оба имени.', 'If the request carries Impersonate-User or Impersonate-Group headers, the server checks that the sender may act under another name and from then on treats the request as one from the named user. Audit records both names.'),
-    who: b('Флаги ставите вы, право impersonate выдаёт RBAC.', 'You set the flags; RBAC grants the impersonate right.'),
+    who: b('Флаги ставите вы, право impersonate выдаёт RBAC.', 'You set the flags; RBAC grants the impersonate permission.'),
     see: ['kubectl --as=alice --as-group=devs auth whoami'],
   },
   authz: {
@@ -61,7 +61,7 @@ export const text: Record<string, ItemText> = {
   },
   'authz.node': {
     label: 'Node',
-    sub: b('права kubelet на свои поды и узел', 'kubelet’s rights on its pods and node'),
+    sub: b('права kubelet на свои поды и узел', 'kubelet’s permissions on its pods and node'),
     what: b('Авторизатор Node разрешает kubelet читать и писать только то, что относится к его узлу. Запросы людей и программ он пропускает дальше без решения.', 'The Node authorizer lets a kubelet read and write only what belongs to its node. It passes requests of people and programs on without a decision.'),
     who: b('Встроен в kube-apiserver.', 'It is built into kube-apiserver.'),
     see: ['kubectl get nodes'],

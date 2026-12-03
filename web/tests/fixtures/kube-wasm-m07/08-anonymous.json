@@ -1,0 +1,60 @@
+{
+ "recorded": "kube.wasm 1.37.2 under Node.js, no worker node",
+ "scenario": "08-anonymous.sh",
+ "steps": [
+  {
+   "line": "kubectl config set-cluster tls --server=https://127.0.0.1:6443 --insecure-skip-tls-verify=true",
+   "code": 0,
+   "stdout": "Cluster \"tls\" set.\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl config set-credentials guest --username=guest --password=guest",
+   "code": 0,
+   "stdout": "User \"guest\" set.\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl config set-context guest --cluster=tls --user=guest",
+   "code": 0,
+   "stdout": "Context \"guest\" created.\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl --context=guest auth whoami",
+   "code": 1,
+   "stdout": "",
+   "stderr": "error: the selfsubjectreviews API is not enabled in the cluster or you do not have permission to call it\n"
+  },
+  {
+   "line": "kubectl --context=guest get pods",
+   "code": 1,
+   "stdout": "",
+   "stderr": "Error from server (Forbidden): unknown\n"
+  },
+  {
+   "line": "kubectl --context=guest auth can-i list pods",
+   "code": 1,
+   "stdout": "",
+   "stderr": "Warning: the server doesn't have a resource type 'pods'\n\nError from server (Forbidden): selfsubjectaccessreviews.authorization.k8s.io is forbidden: User \"system:anonymous\" cannot create resource \"selfsubjectaccessreviews\" in API group \"authorization.k8s.io\" at the cluster scope\n"
+  },
+  {
+   "line": "kubectl config set-credentials stranger --token=not-a-real-token",
+   "code": 0,
+   "stdout": "User \"stranger\" set.\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl config set-context stranger --cluster=tls --user=stranger",
+   "code": 0,
+   "stdout": "Context \"stranger\" created.\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl --context=stranger auth whoami",
+   "code": 1,
+   "stdout": "",
+   "stderr": "error: You must be logged in to the server (Unauthorized)\n"
+  }
+ ]
+}

@@ -3,7 +3,7 @@
 // namespace switch shows shop or blog. Every cell answers `kubectl auth can-i`:
 // red by default, green only where a binding grants the right. Adding a grant
 // recolours cells and names the binding that made them green (the reason text
-// of the audit log); revoking is the only way to take a right away. An
+// of the audit log); revoking is the only way to take a permission away. An
 // escalation attempt bounces with the recorded message.
 
 import { h } from '../../../../core/dom';
@@ -106,13 +106,13 @@ function run(p: Params): Frame<S>[] {
   }
   const last = frames[frames.length - 1].state;
   frames.push({ id: 'nodeny', focus: 'reason', caption: bi(
-    'Красную клетку нельзя получить запретом, потому что в RBAC нет правил «нельзя», а есть только разрешения. Чтобы отнять право, удаляют привязку, и для этого здесь есть кнопки «Отозвать». Любую клетку проверяет команда kubectl auth can-i.',
-    'You cannot paint a cell red with a denial: RBAC has no “deny” rules, only permissions. To take a right away, you delete the binding, which is what the “Revoke” buttons do. kubectl auth can-i checks any cell.'),
+    'Красную клетку нельзя получить запретом, потому что в RBAC нет правил «нельзя», а есть только разрешения. Чтобы отнять право, удаляют привязку, и для этого у каждой выданной привязки есть кнопка «Отозвать». Любую клетку проверяет команда kubectl auth can-i.',
+    'You cannot paint a cell red with a denial: RBAC has no “deny” rules, only permissions. To take a permission away, you delete the binding: every granted binding gets a “Revoke” button. kubectl auth can-i checks any cell.'),
   state: { ...last, cells: cellsOf(last.grants), reason: null, added: null } });
   if (p.events === 'escalate') {
     frames.push({ id: 'escalate', focus: 'escalate', caption: bi(
       'alice получила Role role-admin и может создавать Role в shop, но удалять поды ей нельзя. Она пытается создать Role deleter с правом delete на поды. Сервер отказывает, потому что выдать можно только те права, которые есть у вас самих.',
-      'alice got the Role role-admin and may create Roles in shop, but she may not delete pods. She tries to create a Role deleter with delete on pods. The server refuses: you may grant only the rights you hold yourself.'),
+      'alice got the Role role-admin and may create Roles in shop, but she may not delete pods. She tries to create a Role deleter with delete on pods. The server refuses: you may grant only the permissions you hold yourself.'),
     state: { ...frames[frames.length - 1].state, escalated: true },
     stop: { tool: `$ kubectl -n shop create role deleter --verb=delete --resource=pods --as=alice\n${ESCALATION}`,
       note: bi('Это защита от повышения прав: право создавать Role и RoleBinding не превращается в право на всё. Сервер перечисляет правила, которых у alice нет. Обойти проверку можно только особыми глаголами escalate и bind, их выдают администраторам.',
@@ -129,7 +129,7 @@ function captionOf(g: GrantId, ns: string, changed: boolean, applied: GrantId[])
       'The administrator grants alice the Role pod-reader with the RoleBinding alice-reads in shop. You are looking at blog, and nothing changed here: a Role and a RoleBinding work only in their own namespace.');
   if (g === 'g2') return changed
     ? bi('ClusterRole view содержит готовый набор прав на чтение. RoleBinding devs-view в blog выдаёт его группе devs только здесь: строка devs позеленела для подов и ConfigMap, а Secrets остались красными, потому что view их не включает.',
-      'The ClusterRole view is a ready-made set of read rights. The RoleBinding devs-view in blog grants it to the group devs only here: the devs row turns green for pods and ConfigMaps, and Secrets stay red because view does not include them.')
+      'The ClusterRole view is a ready-made set of read permissions. The RoleBinding devs-view in blog grants it to the group devs only here: the devs row turns green for pods and ConfigMaps, and Secrets stay red because view does not include them.')
     : bi(applied.includes('g3')
       ? 'RoleBinding devs-view выдаёт ClusterRole view группе devs в blog. Строка devs в shop не изменилась: эти клетки уже закрасила привязка ClusterRoleBinding, а лишнее разрешение ничего не добавляет.'
       : 'RoleBinding devs-view выдаёт ClusterRole view группе devs в blog. В shop строка devs не изменилась: привязка RoleBinding ограничивает своим пространством имён даже ClusterRole.',
@@ -145,7 +145,7 @@ function captionOf(g: GrantId, ns: string, changed: boolean, applied: GrantId[])
     ? bi('Role deployer разрешает get, list, create, update и patch для Deployment, а RoleBinding ci-deployer выдаёт её ServiceAccount shop:ci. У ci позеленела только клетка создания Deployment: удалять поды и читать Secrets роль не разрешает.',
       'The Role deployer allows get, list, create, update and patch on Deployments, and the RoleBinding ci-deployer grants it to the ServiceAccount shop:ci. Only ci’s cell for creating Deployments turns green: the role allows neither deleting pods nor reading Secrets.')
     : bi('RoleBinding ci-deployer выдаёт ServiceAccount shop:ci роль deployer в shop. Вы смотрите на blog, и строка ci здесь не изменилась: учётная запись создана в shop, а права в blog ей никто не выдавал.',
-      'The RoleBinding ci-deployer grants the ServiceAccount shop:ci the Role deployer in shop. You are looking at blog, and the ci row did not change here: the account belongs to shop, and nobody granted it rights in blog.');
+      'The RoleBinding ci-deployer grants the ServiceAccount shop:ci the Role deployer in shop. You are looking at blog, and the ci row did not change here: the account belongs to shop, and nobody granted it permissions in blog.');
 }
 
 const toggle = (p: Params, g: GrantId): Params => {
@@ -156,7 +156,7 @@ const toggle = (p: Params, g: GrantId): Params => {
 const colCard = (c: { id: ColId; verb: string; res: string }) => ({
   title: `${c.verb} ${c.res}`,
   what: c.id === 'get-secrets'
-    ? bi('Чтение Secret. Готовые ClusterRole view и edit различаются: view Secrets не читает, потому что в них пароли и токены, а прочитавший Secret получает чужие права.', 'Reading a Secret. The ready-made ClusterRoles view and edit differ here: view does not read Secrets, because they hold passwords and tokens, and whoever reads a Secret gets someone else’s rights.')
+    ? bi('Чтение Secret. Готовые ClusterRole view и edit различаются: view Secrets не читает, потому что в них пароли и токены, а прочитавший Secret получает чужие права.', 'Reading a Secret. The ready-made ClusterRoles view and edit differ here: view does not read Secrets, because they hold passwords and tokens, and whoever reads a Secret gets someone else’s permissions.')
     : bi(`Клетка столбца отвечает, может ли участник выполнить глагол ${c.verb} над ресурсом ${c.res} в выбранном пространстве имён. Зелёная клетка значит «да», красная значит «нет».`, `A cell of this column answers whether the subject may perform the verb ${c.verb} on the resource ${c.res} in the chosen namespace. Green means yes, red means no.`),
   who: bi('Ответ вычисляет kube-apiserver по всем Role, ClusterRole и привязкам кластера.', 'kube-apiserver computes the answer from all Roles, ClusterRoles and bindings of the cluster.'),
   see: `kubectl auth can-i ${c.verb} ${c.res} -n shop --as=alice`,
@@ -164,7 +164,7 @@ const colCard = (c: { id: ColId; verb: string; res: string }) => ({
 
 export const gridScene: Scene<S> = {
   id: 'deep.can-i-grid',
-  title: bi('Таблица прав, или кто что может в пространстве имён', 'The rights table: who may do what in a namespace'),
+  title: bi('Таблица прав, или кто что может в пространстве имён', 'The permissions table: who may do what in a namespace'),
   summary: bi(
     'Каждая строка таблицы отведена одному участнику, и участников три: пользователь alice, группа devs и учётная запись ServiceAccount shop:ci. Столбцы соответствуют действиям над ресурсами. Зелёная клетка значит, что действие разрешено, красная значит запрет. Клетка, изменившаяся на этом шаге, обведена, а под таблицей названа привязка, которая её разрешила. Ниже таблицы лежат действующие привязки.',
     'Rows are subjects: the user alice, the group devs and the ServiceAccount shop:ci. Columns are actions on resources. A green cell means the action is allowed, a red one that it is not. A cell that changed at this step is outlined, and below the table the binding that allowed it is named. The active bindings lie under the table.'),
@@ -175,7 +175,7 @@ export const gridScene: Scene<S> = {
   knobs: [
     { id: 'ns', label: bi('Какое пространство имён показать', 'Which namespace to show'), kind: 'choice', default: 'shop', options: [
       { id: 'shop', label: bi('shop', 'shop') }, { id: 'blog', label: bi('blog', 'blog') }] },
-    { id: 'grants', label: bi('Привязки', 'Bindings'), kind: 'choice', default: 'g1,g2', hidden: true },
+    { id: 'grants', label: bi('Привязки', 'Bindings'), kind: 'choice', default: '', hidden: true },
     { id: 'events', label: bi('События', 'Events'), kind: 'choice', default: '', hidden: true },
   ],
   actions: [
@@ -199,25 +199,25 @@ export const gridScene: Scene<S> = {
       id: 'escalate',
       prompt: bi('alice может создавать Role в shop, но удалять поды ей нельзя. Она создаёт Role с правом удалять поды. Что ответит сервер?', 'alice may create Roles in shop, but may not delete pods. She creates a Role that allows deleting pods. What will the server answer?'),
       options: [
-        { id: 'ok', text: bi('Создаст Role, ведь права на создание Role у неё есть', 'It creates the Role: she has the right to create Roles') },
+        { id: 'ok', text: bi('Создаст Role, ведь права на создание Role у неё есть', 'It creates the Role: she has permission to create Roles') },
         { id: 'no', text: bi('Откажет, потому что такого права у alice нет', 'It refuses, because alice does not hold that right') },
       ],
       trigger: (c) => c.kind === 'action' && c.id === 'escalate',
       resolve: (f) => (f.some((x) => x.stop) ? 'no' : 'ok'),
-      why: bi('Сервер не даёт выдать права, которых у вас нет: иначе право создавать Role было бы правом на всё. В ответе он перечисляет недостающие правила.', 'The server does not let you grant rights you do not hold: otherwise the right to create Roles would be the right to do anything. Its answer lists the missing rules.'),
+      why: bi('Сервер не даёт выдать права, которых у вас нет: иначе право создавать Role было бы правом на всё. В ответе он перечисляет недостающие правила.', 'The server does not let you grant permissions you do not hold: otherwise permission to create Roles would be permission to do anything. Its answer lists the missing rules.'),
     },
   ],
   cards: {
-    ns: { title: bi('Пространство имён', 'The namespace'), what: bi('Таблица показывает права в одном пространстве имён. Role и RoleBinding действуют только в своём, ClusterRoleBinding действует во всех.', 'The table shows the rights in one namespace. A Role and a RoleBinding work only in their own; a ClusterRoleBinding works in all of them.'), who: bi('Переключатель над схемой выбирает shop или blog.', 'The switch above the diagram picks shop or blog.'), see: 'kubectl auth can-i --list -n shop --as=alice' },
+    ns: { title: bi('Пространство имён', 'The namespace'), what: bi('Таблица показывает права в одном пространстве имён. Role и RoleBinding действуют только в своём, ClusterRoleBinding действует во всех.', 'The table shows the permissions in one namespace. A Role and a RoleBinding work only in their own; a ClusterRoleBinding works in all of them.'), who: bi('Переключатель над схемой выбирает shop или blog.', 'The switch above the diagram picks shop or blog.'), see: 'kubectl auth can-i --list -n shop --as=alice' },
     'r-alice': { title: 'User alice', what: bi('Пользователь из удостоверения, которое выписало окно паспортного контроля по клиентскому сертификату. Объекта «пользователь» в кластере нет, поэтому привязка называет имя обычной строкой.', 'A user from the identity card the passport desk wrote for a client certificate. There is no “user” object in the cluster: a binding names the user as a string.'), who: bi('Имя задаёт поле CN сертификата.', 'The CN field of the certificate sets the name.'), see: 'kubectl auth can-i --list -n shop --as=alice' },
-    'r-devs': { title: 'Group devs', what: bi('Группа из удостоверения. Права группы получает каждый, у кого она записана в удостоверении, например bob из примера урока.', 'A group from the identity card. Everyone whose card lists it gets the group’s rights, for example bob from the lesson.'), who: bi('Группу задаёт поле O сертификата или поле groups токена OIDC.', 'The O field of a certificate or the groups claim of an OIDC token sets it.'), see: 'kubectl auth can-i list configmaps -n blog --as=bob --as-group=devs' },
+    'r-devs': { title: 'Group devs', what: bi('Группа из удостоверения. Права группы получает каждый, у кого она записана в удостоверении, например bob из примера урока.', 'A group from the identity card. Everyone whose card lists it gets the group’s permissions, for example bob from the lesson.'), who: bi('Группу задаёт поле O сертификата или поле groups токена OIDC.', 'The O field of a certificate or the groups claim of an OIDC token sets it.'), see: 'kubectl auth can-i list configmaps -n blog --as=bob --as-group=devs' },
     'r-ci': { title: 'ServiceAccount shop:ci', what: bi('Учётная запись программы из пространства имён shop. В привязке она указывается как ServiceAccount, а в удостоверении её имя system:serviceaccount:shop:ci.', 'A program’s account from the namespace shop. A binding names it as a ServiceAccount; on the identity card its name is system:serviceaccount:shop:ci.'), who: bi('Создаётся командой kubectl create serviceaccount.', 'kubectl create serviceaccount creates it.'), see: 'kubectl auth can-i create deployments -n shop --as=system:serviceaccount:shop:ci' },
     ...Object.fromEntries(COLS.map((c) => [`c-${c.id}`, colCard(c)])),
     'b-g1': { title: 'RoleBinding alice-reads → Role pod-reader', what: bi('Role pod-reader в shop перечисляет глаголы get, list и watch для подов. RoleBinding alice-reads в том же пространстве имён выдаёт эту роль пользователю alice.', 'The Role pod-reader in shop lists the verbs get, list and watch on pods. The RoleBinding alice-reads in the same namespace grants this role to the user alice.'), who: bi('Создаёт администратор командами kubectl create role и kubectl create rolebinding.', 'An administrator creates them with kubectl create role and kubectl create rolebinding.'), see: 'kubectl -n shop create rolebinding alice-reads --role=pod-reader --user=alice' },
     'b-g2': { title: 'RoleBinding devs-view → ClusterRole view', what: bi('Привязка в blog, которая ссылается на общую ClusterRole view. Роль описана для всего кластера, но действует только в пространстве имён привязки.', 'A binding in blog that refers to the shared ClusterRole view. The role is defined for the whole cluster but works only in the binding’s namespace.'), who: bi('ClusterRole view входит в кластер с самого начала; привязку создаёт администратор.', 'The ClusterRole view comes with the cluster; an administrator creates the binding.'), see: 'kubectl -n blog create rolebinding devs-view --clusterrole=view --group=devs' },
     'b-g3': { title: 'ClusterRoleBinding devs-view-all → ClusterRole view', what: bi('Привязка уровня кластера: роль действует во всех пространствах имён сразу, включая те, что появятся позже. Такую привязку выдают осторожно.', 'A cluster-level binding: the role works in every namespace at once, including those created later. Such a binding is granted with care.'), who: bi('Создаёт администратор кластера.', 'A cluster administrator creates it.'), see: 'kubectl create clusterrolebinding devs-view-all --clusterrole=view --group=devs' },
     'b-g4': { title: 'RoleBinding ci-deployer → Role deployer', what: bi('Role deployer разрешает читать, создавать и изменять Deployment в shop. Привязка выдаёт её ServiceAccount ci, от имени которой работает конвейер выкладки.', 'The Role deployer allows reading, creating and changing Deployments in shop. The binding grants it to the ServiceAccount ci that the delivery pipeline runs as.'), who: bi('Создаёт администратор или владелец пространства имён.', 'An administrator or the namespace owner creates it.'), see: 'kubectl -n shop create rolebinding ci-deployer --role=deployer --serviceaccount=shop:ci' },
-    reason: { title: bi('Причина разрешения', 'The reason for an allow'), what: bi('Строка, которой RBAC объясняет своё «да»: какая привязка, какой роли и кому выдала право. Та же строка попадает в журнал аудита в поле authorization.k8s.io/reason.', 'The line in which RBAC explains its “yes”: which binding of which role granted the right and to whom. The same line goes into the audit log as authorization.k8s.io/reason.'), who: bi('Пишет авторизатор RBAC внутри kube-apiserver.', 'The RBAC authorizer inside kube-apiserver writes it.'), see: 'kubectl auth can-i list pods -n shop --as=alice' },
+    reason: { title: bi('Причина разрешения', 'The reason for an allow'), what: bi('Строка, которой RBAC объясняет своё «да»: какая привязка, какой роли и кому выдала право. Та же строка попадает в журнал аудита в поле authorization.k8s.io/reason.', 'The line in which RBAC explains its “yes”: which binding of which role granted the permission and to whom. The same line goes into the audit log as authorization.k8s.io/reason.'), who: bi('Пишет авторизатор RBAC внутри kube-apiserver.', 'The RBAC authorizer inside kube-apiserver writes it.'), see: 'kubectl auth can-i list pods -n shop --as=alice' },
     escalate: { title: bi('Попытка повысить права', 'An escalation attempt'), what: bi('Создать или изменить Role можно, только если все её правила уже есть у вас самих. Иначе сервер отвечает 403 и перечисляет недостающие правила.', 'You may create or change a Role only if you already hold all its rules yourself. Otherwise the server answers 403 and lists the missing rules.'), who: bi('Проверку делает kube-apiserver при записи Role, ClusterRole и привязок.', 'kube-apiserver checks it when Roles, ClusterRoles and bindings are written.'), see: 'kubectl -n shop create role deleter --verb=delete --resource=pods --as=alice' },
   },
   size: (n) => (n ? { w: 380, h: 640 } : { w: 800, h: 430 }),
@@ -295,7 +295,7 @@ export const gridScene: Scene<S> = {
   },
   delta(prev, next, c) {
     if (c.kind === 'param' && c.id === 'ns') return bi('Таблица показывает другое пространство имён: привязки те же, но RoleBinding действуют только там, где созданы.', 'The table shows another namespace: the bindings are the same, but RoleBindings work only where they were created.');
-    if (c.kind === 'action' && c.id.startsWith('del-')) return bi('Привязку удалили, и клетки, которые она закрашивала, снова красные. Так в RBAC отнимают права: удаляют разрешение, а не добавляют запрет.', 'The binding was deleted, and the cells it painted are red again. This is how RBAC takes rights away: you delete a permission rather than add a denial.');
+    if (c.kind === 'action' && c.id.startsWith('del-')) return bi('Привязку удалили, и клетки, которые она закрашивала, снова красные. Так в RBAC отнимают права: удаляют разрешение, а не добавляют запрет.', 'The binding was deleted, and the cells it painted are red again. This is how RBAC takes permissions away: you delete a permission rather than add a denial.');
     void prev; void next;
     return null;
   },

@@ -181,8 +181,51 @@ const EXAM = {
   'deep.exam.m07/webhook': [{ task: 'x-webhook', wrong: [`kubectl patch validatingwebhookconfiguration guard --type=json -p '[{"op":"replace","path":"/webhooks/0/failurePolicy","value":"Ignore"}]'`, 'kubectl -n shop create deployment web --image=trainer/web:1.0'],
     do: ['kubectl delete validatingwebhookconfiguration guard'] }],
   'deep.exam.m07/immutable': [{ task: 'x-immutable', wrong: ['kubectl -n shop label deployment cart team=blog --overwrite', 'kubectl -n shop label deployment cart team=shop --overwrite'],
-    do: [file('keep-team.yaml', POLICY('keep-team', 'deployments', 'apps', '"UPDATE"', 'object.metadata.labels.team == oldObject.metadata.labels.team', 'the team label cannot be changed', 'shop')), 'kubectl apply -f keep-team.yaml', 'sleep 2'],
+    do: [file('keep-team.yaml', POLICY('keep-team', 'deployments', 'apps', '"UPDATE"', 'object.metadata.labels.team == oldObject.metadata.labels.team', 'the team label cannot be changed', 'shop')), 'kubectl apply -f keep-team.yaml', 'sleep 2', file('cart2.yaml', `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cart2
+  namespace: shop
+  labels:
+    team: shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cart2
+  template:
+    metadata:
+      labels:
+        app: cart2
+    spec:
+      containers:
+      - name: cart2
+        image: trainer/web:1.0`), 'kubectl apply -f cart2.yaml'],
     look: 'kubectl -n shop label deployment cart team=blog --overwrite' }],
+  'deep.exam.m07/webhook-sidecar': [{ task: 'x-webhook-sidecar', wrong: [`kubectl patch mutatingwebhookconfiguration sidecar --type=json -p '[{"op":"replace","path":"/webhooks/0/failurePolicy","value":"Ignore"}]'`, 'kubectl -n shop rollout restart deployment web', 'sleep 2'],
+    do: ['kubectl delete mutatingwebhookconfiguration sidecar', 'kubectl -n shop rollout restart deployment web', 'sleep 2'] }],
+  'deep.exam.m07/immutable-owner': [{ task: 'x-immutable-owner', wrong: ['kubectl -n shop annotate deployment cart owner=bob --overwrite', 'kubectl -n shop annotate deployment cart owner=anna --overwrite'],
+    do: [file('keep-owner.yaml', POLICY('keep-owner', 'deployments', 'apps', '"UPDATE"', 'object.metadata.annotations.owner == oldObject.metadata.annotations.owner', 'the owner annotation cannot be changed', 'shop')), 'kubectl apply -f keep-owner.yaml', 'sleep 2', file('cart2.yaml', `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cart2
+  namespace: shop
+  annotations:
+    owner: anna
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cart2
+  template:
+    metadata:
+      labels:
+        app: cart2
+    spec:
+      containers:
+      - name: cart2
+        image: trainer/web:1.0`), 'kubectl apply -f cart2.yaml'],
+    look: 'kubectl -n shop annotate deployment cart owner=bob --overwrite' }],
 };
 
 export const DEEP_M07_CATALOG = {

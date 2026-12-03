@@ -1609,11 +1609,12 @@ export async function runKubectl(m: SimMachineApi, cluster: Cluster | null, argv
   const fs = o.fs ?? m.rootFs;
   // Who the kubeconfig's credentials authenticate as (authn.ts), whom --as impersonates.
   const home = m.user().home;
-  const principal = authenticate(c, kc?.raw, ctx?.user, (path) => m.rootFs.readFile(path.replace(/^~(?=\/|$)/, home).startsWith('/') ? path.replace(/^~(?=\/|$)/, home) : `${m.cwd()}/${path}`));
+  const server = ((kc?.raw?.clusters ?? []) as { name?: string; cluster?: { server?: string } }[]).find((k) => k?.name === ctx?.cluster)?.cluster?.server;
+  const principal = authenticate(c, kc?.raw, ctx?.user, (path) => m.rootFs.readFile(path.replace(/^~(?=\/|$)/, home).startsWith('/') ? path.replace(/^~(?=\/|$)/, home) : `${m.cwd()}/${path}`), server);
   const offline = ['config', 'explain', 'version', 'api-resources', 'api-versions'].includes(sub) && !(sub === 'version' && !bool(p, 'client'));
   if ('error' in principal && sub !== 'config' && !(offline && sub !== 'api-resources' && sub !== 'api-versions')) {
     if (principal.error.endsWith('(Unauthorized)')) recordUnauthorized(c, null);
-    return { out: '', err: err + principal.error + '\n', code: 1 };
+    return { out: principal.prompt ?? '', err: err + principal.error + '\n', code: 1 };
   }
   const actor = 'error' in principal ? principalOf(ctx?.user ?? 'default') : principal;
   const impersonated = str(p, 'as') ? principalOf(str(p, 'as')!, list(p, 'as-group')) : undefined;
@@ -1651,6 +1652,15 @@ export async function runKubectl(m: SimMachineApi, cluster: Cluster | null, argv
       for (const group of list(p, 'as-group')) if (!canI(c, actor, 'impersonate', 'groups', '', undefined, group)) throw new ApiError(403, 'Forbidden', `groups "${group}" is forbidden: User "${actor.user}" cannot impersonate resource "groups" in API group "" at the cluster scope`);
     }
     if (list(p, 'as-group').length && !str(p, 'as')) fail('error: requesting groups without impersonating a user');
+    // Only system:authenticated may read the API's discovery documents (the ClusterRoleBinding
+    // system:discovery), so an anonymous kubectl cannot even learn the resource types (08-anonymous).
+    if (!acting.groups.includes('system:authenticated') && !offline && sub !== 'explain') {
+      if (sub === 'auth' && p.args[0] === 'whoami' && !canI(c, acting, 'create', 'selfsubjectreviews', 'authentication.k8s.io')) fail('error: the selfsubjectreviews API is not enabled in the cluster or you do not have permission to call it');
+      if (sub === 'auth' && p.args[0] === 'can-i') {
+        if (p.args[2] && !p.args[2].startsWith('/')) x.err(`Warning: the server doesn't have a resource type '${p.args[2].split('/')[0]}'\n\n`);
+        if (!canI(c, acting, 'create', 'selfsubjectaccessreviews', 'authorization.k8s.io')) throw new ApiError(403, 'Forbidden', `selfsubjectaccessreviews.authorization.k8s.io is forbidden: User "${acting.user}" cannot create resource "selfsubjectaccessreviews" in API group "authorization.k8s.io" at the cluster scope`);
+      } else if (sub !== 'auth') throw new ApiError(403, 'Forbidden', 'unknown');
+    }
     switch (sub) {
       case 'auth': {
         if (p.args[0] === 'whoami') {

@@ -19,7 +19,7 @@ export const FINAL_QUIZ: QuizItem[] = [
       { id: 'mutate', text: bi('изменяющие правила дописывают под', 'the mutating rules add to the pod') },
       { id: 'schema', text: bi('сервер проверяет под по схеме', 'the server checks the pod against the schema') },
       { id: 'validate', text: bi('проверяющие правила и Pod Security Admission пропускают или отклоняют под', 'the validating rules and Pod Security Admission let the pod through or reject it') },
-      { id: 'etcd', text: bi('под записывается в etcd, а событие ложится в журнал аудита', 'the pod is written into etcd, and the event goes into the audit log') },
+      { id: 'etcd', text: bi('под записывается в etcd, а запись о запросе ложится в журнал аудита', 'the pod is written into etcd, and a record of the request goes into the audit log') },
     ],
     concepts: ['deep.authn', 'deep.rbac', 'deep.admission'],
   },
@@ -60,11 +60,11 @@ export const FINAL_QUIZ: QuizItem[] = [
   ),
   mcq(
     'deep.q.m07-group-prefix',
-    bi('Сотрудник входит через OIDC, а `kubectl auth whoami` показывает у него группы `[oidc:devs system:authenticated]`. На какую группу выдавать ему права в RoleBinding?', 'A colleague signs in through OIDC, and `kubectl auth whoami` shows the groups `[oidc:devs system:authenticated]`. Which group should a RoleBinding name to give him rights?'),
+    bi('Сотрудник входит через OIDC, а `kubectl auth whoami` показывает у него группы `[oidc:devs system:authenticated]`. На какую группу выдавать ему права в RoleBinding?', 'A colleague signs in through OIDC, and `kubectl auth whoami` shows the groups `[oidc:devs system:authenticated]`. Which group should a RoleBinding name to give him permissions?'),
     options(
       [bi('`oidc:devs`.', '`oidc:devs`.'), bi('Привязка сравнивает имя группы так, как его видит сервер, а сервер видит группу с приставкой из AuthenticationConfiguration.', 'A binding compares the group name as the server sees it, and the server sees the group with the prefix from AuthenticationConfiguration.')],
       [bi('`devs`: приставку сервер отбросит сам.', '`devs`: the server drops the prefix by itself.'), bi('Сервер ничего не отбрасывает: приставку он добавил сам, чтобы группы поставщика не совпали с группами кластера.', 'The server drops nothing: it added the prefix itself so that the provider’s groups do not coincide with the cluster’s.')],
-      [bi('`system:authenticated`: она есть у всех вошедших.', '`system:authenticated`: every signed-in user has it.'), bi('Тогда права получат все, кто вошёл в кластер, в том числе программы со своими токенами.', 'Then everyone who signed in gets the rights, including programs with their tokens.')],
+      [bi('`system:authenticated`: она есть у всех вошедших.', '`system:authenticated`: every signed-in user has it.'), bi('Тогда права получат все, кто вошёл в кластер, в том числе программы со своими токенами.', 'Then everyone who signed in gets the permissions, including programs with their tokens.')],
     ),
     ['deep.oidc', 'deep.role-binding'],
   ),
@@ -76,7 +76,7 @@ export const final: Lesson = {
   title: bi('Проверка по модулю 7', 'Module 7 check'),
   summary: bi(
     'Короткая проверка по всему модулю: путь запроса через проверку документа, права и правила допуска, какой участок дал какой ответ, вопрос о правах программы, выбор между политикой, ролью и вебхуком, группы из OIDC. В конце ссылка на экзамен модуля.',
-    'A short check over the whole module: a request’s path through the document check, the rights and the admission rules, which part gave which answer, a question about a program’s rights, the choice between a policy, a role and a webhook, groups from OIDC. At the end, a link to the module exam.',
+    'A short check over the whole module: a request’s path through the document check, the permissions and the admission rules, which part gave which answer, a question about a program’s permissions, the choice between a policy, a role and a webhook, groups from OIDC. At the end, a link to the module exam.',
   ),
   introduces: [],
   uses: ['deep.authn', 'deep.rbac', 'deep.admission', 'deep.vap', 'deep.psa', 'deep.webhook', 'deep.can-i', 'deep.oidc'],

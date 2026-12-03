@@ -23,6 +23,8 @@ const UNAUTHORIZED = 'error: You must be logged in to the server (Unauthorized)'
 const ADMIN_CERT = 'LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUJrVENDQVRlZ0F3SUJBZ0lJUkVEQUNURUQKLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=';
 
 export const ADMIN: Principal = { user: 'admin', uid: 'admin', groups: ['system:masters', 'system:authenticated'] };
+/** Whom kube-apiserver (--anonymous-auth=true, the default) makes of a request no authenticator recognises and that carries no bearer token or client certificate. */
+export const ANONYMOUS: Principal = { user: 'system:anonymous', groups: ['system:unauthenticated'] };
 
 /** A principal from a plain user name and groups (impersonation, the trainer's named users). */
 export function principalOf(user: string, groups: string[] = []): Principal {
@@ -309,15 +311,28 @@ export function certificatePrincipal(c: Cluster, certPem: string, keyPem: string
 // ── the kubeconfig user of a request ──
 
 /**
- * The principal of a kubeconfig user. A user without credentials (or one
- * the trainer named, token `kube-lite-user:NAME`) is the user of that name,
- * as before credentials were modelled; the default admin certificate is the
- * cluster admin; tokens and certificates are checked.
+ * The principal of a kubeconfig user. A user the kubeconfig does not list,
+ * or one the trainer named (token `kube-lite-user:NAME`, or only `as:`), is
+ * the user of that name, as before credentials were modelled; the default
+ * admin certificate is the cluster admin; tokens and certificates are
+ * checked. On an https cluster (`server`) kubectl asks for a user name and a
+ * password for a listed user with no credentials at all, and the terminal
+ * has none to give (`prompt`, then `error: EOF`); a user name and a password
+ * (basic authentication, which kube-apiserver no longer checks) reach the
+ * server as no credentials, so the request is ANONYMOUS (kube.wasm recording
+ * 08-anonymous).
  */
-export function authenticate(c: Cluster, raw: Obj | undefined, userName: string | undefined, readFile: (p: string) => string): Principal | { error: string } {
+export function authenticate(c: Cluster, raw: Obj | undefined, userName: string | undefined, readFile: (p: string) => string, server?: string): Principal | { error: string; prompt?: string } {
   const entry = ((raw?.users ?? []) as Obj[]).find((u) => u?.name === userName)?.user as Obj | undefined;
   const legacy = () => principalOf(userName ?? 'default');
   if (!entry) return legacy();
+  const has = (k: string) => entry[k] !== undefined && entry[k] !== '';
+  const CREDENTIALS = ['token', 'tokenFile', 'client-certificate', 'client-certificate-data', 'client-key', 'client-key-data', 'username', 'password', 'exec', 'auth-provider'];
+  if (!CREDENTIALS.some(has)) {
+    if (server?.startsWith('https://') && !has('as')) return { prompt: 'Please enter Username: ', error: 'error: EOF' };
+    return legacy();
+  }
+  if (!['token', 'tokenFile', 'client-certificate', 'client-certificate-data'].some(has) && (has('username') || has('password'))) return ANONYMOUS;
   const file = (p: string) => {
     try {
       return { text: readFile(p) };

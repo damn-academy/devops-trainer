@@ -51,6 +51,8 @@ describe('the cluster on the company’s server', () => {
     expect(taskOnReal(task({ simOnly: why }), 'server')).toEqual({ runs: false, why });
     expect(taskOnReal(task({ simOnly: why, onServer: { simOnly: serverWhy } }), 'server')).toEqual({ runs: false, why: serverWhy });
     expect(taskOnReal(task({ images: ['postgres:17'] }), 'server')).toEqual({ runs: true });
+    expect(taskOnReal(task({ onServer: { simOnly: serverWhy } }), 'server')).toEqual({ runs: false, why: serverWhy });
+    expect(taskOnReal(task({ onServer: { simOnly: serverWhy } }), 'real')).toEqual({ runs: true });
     expect(offersReal([task({ simOnly: why, onServer: true })], {}, 'server')).toBe(true);
     expect(offersReal([task({ simOnly: why, onServer: true })], {})).toBe(false);
   });

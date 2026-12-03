@@ -108,3 +108,19 @@ describe('module 7 in kube-lite matches the real API server', () => {
     expect(i).toBe(rec.steps.length);
   });
 });
+
+describe('a kubeconfig user without credentials', () => {
+  it('makes kubectl ask for a user name on an https cluster, as kubectl 1.37 does, and stays the named user elsewhere', async () => {
+    const m = await createSimMachine({ ext: { k8s: {} } }, { registry });
+    await m.exec('kubectl config set-cluster tls --server=https://127.0.0.1:6443 --insecure-skip-tls-verify=true');
+    await m.exec('kubectl config set-credentials nobody');
+    await m.exec('kubectl config set-context nobody --cluster=tls --user=nobody');
+    const r = await m.exec('kubectl --context=nobody get pods');
+    expect(r.exit).toBe(1);
+    expect(r.out).toContain('Please enter Username: ');
+    expect(r.out).toContain('error: EOF');
+    // A context whose user the kubeconfig does not list stays the trainer's user of that name.
+    await m.exec('kubectl config set-context reader --user=reader');
+    expect((await m.exec('kubectl --context=reader get pods')).out).toContain('User "reader" cannot list resource "pods"');
+  });
+});

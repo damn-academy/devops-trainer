@@ -65,6 +65,16 @@ export function step(id: string, setup: TerminalSetup, tasks: Task[], intro?: Bi
  */
 export const simOnly = (ru: string, en: string, server: true | [string, string]): RealSupport => ({ simOnly: bi(ru, en), onServer: server === true ? true : { simOnly: bi(server[0], server[1]) } });
 
+/**
+ * Tasks that read the audit log with `cluster audit`: the simulator and the
+ * tab's cluster keep the log, the company's server writes it on a
+ * control-plane node the learner cannot reach.
+ */
+export const AUDIT_REAL = (images?: string[]): RealSupport => ({
+  ...(images ? { images } : {}),
+  onServer: { simOnly: bi('Журнал аудита API-сервера компании пишется на его управляющем узле, к которому у вас нет доступа, поэтому команда `cluster audit` на сервере компании недоступна. Задание проверяется в симуляторе и на настоящем кластере в браузере.', 'The company server’s API server writes its audit log on its control-plane node, which you cannot reach, so the `cluster audit` command is not available on the company server. The task is checked in the simulator and on the real cluster in the browser.') },
+});
+
 export const quiz = (id: string, ...items: string[]): Section => ({ id, kind: 'quiz', step: 'exit', items });
 
 export const summary = (ru: string, en: string): Section => ({ id: 'summary', kind: 'callout', tone: 'note', step: 'review', title: bi('Итог урока', 'Lesson summary'), body: bi(ru, en) });
