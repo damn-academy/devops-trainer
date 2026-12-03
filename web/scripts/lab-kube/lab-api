@@ -42,19 +42,21 @@ certs() {
   [ -f $P/ca.crt ] && return
   echo "lab-api: creating certificates"
   mkdir -p $P
-  # Elliptic-curve keys: an RSA key takes the emulated CPU many seconds to generate.
-  EC="-newkey ec -pkeyopt ec_paramgen_curve:prime256v1"
+  # RSA keys: on i386 Go has no fast P-256, and a TLS handshake with an
+  # elliptic-curve key outlasts the API server's own ten-second timeout on the
+  # emulated CPU.
+  RSA="-newkey rsa:2048"
   (
     cd $P
-    openssl req -x509 $EC -nodes -keyout ca.key -out ca.crt -days 3650 -subj "/CN=lab-ca" 2>/dev/null
+    openssl req -x509 $RSA -nodes -keyout ca.key -out ca.crt -days 3650 -subj "/CN=lab-ca" 2>/dev/null
     printf 'subjectAltName=IP:%s,IP:127.0.0.1,IP:10.96.0.1,DNS:localhost,DNS:node-1,DNS:kubernetes,DNS:kubernetes.default\nextendedKeyUsage=serverAuth\n' "$IP" > apiserver.ext
-    openssl req $EC -nodes -keyout apiserver.key -out apiserver.csr -subj "/CN=kube-apiserver" 2>/dev/null
+    openssl req $RSA -nodes -keyout apiserver.key -out apiserver.csr -subj "/CN=kube-apiserver" 2>/dev/null
     openssl x509 -req -in apiserver.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out apiserver.crt -days 3650 -extfile apiserver.ext 2>/dev/null
     printf 'extendedKeyUsage=clientAuth\n' > client.ext
-    openssl req $EC -nodes -keyout admin.key -out admin.csr -subj "/O=system:masters/CN=admin" 2>/dev/null
+    openssl req $RSA -nodes -keyout admin.key -out admin.csr -subj "/O=system:masters/CN=admin" 2>/dev/null
     openssl x509 -req -in admin.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out admin.crt -days 3650 -extfile client.ext 2>/dev/null
-    openssl ecparam -name prime256v1 -genkey -noout -out sa.key 2>/dev/null
-    openssl ec -in sa.key -pubout -out sa.pub 2>/dev/null
+    openssl genrsa -out sa.key 2048 2>/dev/null
+    openssl rsa -in sa.key -pubout -out sa.pub 2>/dev/null
   )
   cat > $KC <<EOF
 apiVersion: v1
@@ -80,14 +82,17 @@ plane() {
     ETCD_UNSUPPORTED_ARCH=386 setsid $ETCD > /var/log/etcd.log 2>&1 < /dev/null &
     echo $! > /run/etcd.pid
   fi
-  for i in $(seq 1 600); do wget -qO- http://127.0.0.1:2379/health 2>/dev/null | grep -q true && break; sleep 1; done
+  # Deadlines in seconds: one kubectl call alone takes seconds on the emulated CPU.
+  end=$(( $(date +%s) + 600 ))
+  until wget -qO- http://127.0.0.1:2379/health 2>/dev/null | grep -q true || [ $(date +%s) -ge $end ]; do sleep 1; done
   if ! running kube-apiserver; then
     echo "lab-api: starting kube-apiserver (on this emulated machine it takes several minutes)"
     show "$APISERVER"
     setsid $APISERVER > /var/log/kube-apiserver.log 2>&1 < /dev/null &
     echo $! > /run/kube-apiserver.pid
   fi
-  for i in $(seq 1 3600); do ready && break; sleep 1; done
+  end=$(( $(date +%s) + 1200 ))
+  until ready || [ $(date +%s) -ge $end ]; do sleep 2; done
   ready || { echo "lab-api: kube-apiserver is not ready, see /var/log/kube-apiserver.log" >&2; return 1; }
 }
 
@@ -108,9 +113,9 @@ up() {
     cp $KC /etc/kubernetes/kubelet.kubeconfig
     /usr/libexec/dt/lab-kube/kubelet-start
   fi
-  for i in $(seq 1 600); do
-    [ "$(kubectl --kubeconfig $KC get node node-1 -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null)" = True ] && break
-    sleep 1
+  end=$(( $(date +%s) + 600 ))
+  until [ "$(kubectl --kubeconfig $KC get node node-1 -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null)" = True ] || [ $(date +%s) -ge $end ]; do
+    sleep 2
   done
   echo "lab-api: the API server is up, kubectl is configured, node-1 is registered"
 }
