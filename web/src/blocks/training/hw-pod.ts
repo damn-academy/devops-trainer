@@ -186,7 +186,7 @@ export const POD_TASKS: DeepGoal[] = [
       fail: [
         {
           if: (f) => { const x = parse(f); return !!x.webFirst && !x.webs.some((st) => st < x.webFirst!.start); },
-          say: say('Проверка пока видела только один запуск контейнера `web`. Завершите `web` и запустите его заново, не трогая `sidecar`.', 'So far the check has seen only one start of the container `web`. End `web` and start it again without touching `sidecar`.'),
+          say: say('Проверка пока видела только один запуск контейнера `web`. Завершите `web` и запустите его заново, не трогая `sidecar`. Если `web` не завершается от обычного `kill`, вспомните урок о процессе номер 1: сигнал TERM ему без обработчика не доставляется.', 'So far the check has seen only one start of the container `web`. If `web` does not end on a plain `kill`, remember the lesson about process 1: TERM is not delivered to it without a handler. End `web` and start it again without touching `sidecar`.'),
         },
         {
           if: (f) => { const x = parse(f); return !!x.webFirst && !!x.side && x.webFirst.start <= x.side.start; },
