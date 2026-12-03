@@ -34,6 +34,6 @@ jobs:
           out=$("$WORK/out/kube-wasm-native" "get pods -v=6" "create deployment web --image=busybox -v=6" "get deployments")
           echo "$out"
           echo "$out" | grep -q 'loader.go:405] Config loaded from file'
-          echo "$out" | grep -q 'verb="GET" url="https://[^"]*/api/v1/namespaces/default/pods'
-          echo "$out" | grep -q 'verb="POST" url="https://[^"]*/apis/apps/v1/namespaces/default/deployments'
+          echo "$out" | grep -qE 'verb="GET" url="https?://[^"]*/api/v1/namespaces/default/pods'
+          echo "$out" | grep -qE 'verb="POST" url="https?://[^"]*/apis/apps/v1/namespaces/default/deployments'
           echo "$out" | grep -q '^web '

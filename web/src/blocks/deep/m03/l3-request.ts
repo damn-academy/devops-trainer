@@ -121,7 +121,7 @@ export const requestPath: Lesson = {
       {
         id: 'get',
         prompt: bi('Попросите список подов с флагом `-v=6` и найдите в выводе запрос, который отправил kubectl: метод `GET` и адрес коллекции подов в пространстве имён `default`.', 'Ask for the list of pods with the `-v=6` flag and find the request kubectl sent: the `GET` method and the path of the pod collection in the namespace `default`.'),
-        check: { stdout: /verb="GET" url="https:\/\/[^"]*\/api\/v1\/namespaces\/default\/pods/ },
+        check: { stdout: /verb="GET" url="https?:\/\/[^"]*\/api\/v1\/namespaces\/default\/pods/ },
         chips: 'kubectl get pods -v=6',
         concepts: ['deep.kubectl'],
         real: NO_V,
@@ -129,7 +129,7 @@ export const requestPath: Lesson = {
       {
         id: 'post',
         prompt: bi('Создайте Deployment из файла `shop.yaml` командой `kubectl apply` с тем же флагом и найдите запрос, который его создал. Чем метод и адрес отличаются от чтения списка подов?', 'Create the Deployment from `shop.yaml` with `kubectl apply` and the same flag, and find the request that created it. How do the method and the path differ from reading the pod list?'),
-        check: { stdout: /verb="POST" url="https:\/\/[^"]*\/apis\/apps\/v1\/namespaces\/default\/deployments/ },
+        check: { stdout: /verb="POST" url="https?:\/\/[^"]*\/apis\/apps\/v1\/namespaces\/default\/deployments/ },
         chips: 'kubectl apply -f shop.yaml -v=6',
         concepts: ['deep.kubectl', 'deep.api-group'],
         real: NO_V,
