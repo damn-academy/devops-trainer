@@ -27,7 +27,8 @@ apk add --no-cache alpine-sdk git openssl util-linux-misc >/dev/null
 # aports at the pinned commit, only the kernel's directory.
 work=/build/aports
 git init -q "$work"
-git -C "$work" remote add origin https://gitlab.alpinelinux.org/alpine/aports.git
+# Alpine's GitHub mirror: gitlab.alpinelinux.org turns CI runners away. The commit hash is the same.
+git -C "$work" remote add origin https://github.com/alpinelinux/aports.git
 git -C "$work" sparse-checkout set --no-cone /main/linux-lts
 git -C "$work" fetch -q --depth 1 --filter=blob:none origin "$APORTS_COMMIT"
 git -C "$work" checkout -q FETCH_HEAD
