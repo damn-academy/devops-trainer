@@ -11,7 +11,9 @@ import { DEEP_LESSONS, DEEP_MODULES, DEEP_QUIZ } from '../src/blocks/deep/index'
 import { TRAINING_HOMEWORK, TRAINING_MODULES, TRAINING_TASKS } from '../src/blocks/training/index';
 import { capBit, ownPid1, procs, hostNs, type DeepLabProps } from '../src/blocks/training/lab';
 
-const SLUGS = ['intro', 'ns', 'pid1', 'rootfs', 'cgroups', 'net', 'boundaries', 'runtime', 'hardening', 'by-hand'];
+const M01 = ['intro', 'ns', 'pid1', 'rootfs', 'cgroups', 'net', 'boundaries', 'runtime', 'hardening', 'by-hand'];
+const M05 = ['cni-plugin', 'node-routes', 'service-dnat', 'services', 'cluster-dns', 'netpol', 'gateway'];
+const SLUGS = [...M01, ...M05];
 const words = (s: string) => s.replace(/```[\s\S]*?```/g, '').split(/\s+/).filter(Boolean).length;
 
 /** Every lab of a section: deep.step carries { lab, tasks }, linux.lab carries the lab itself. */
@@ -117,19 +119,22 @@ describe('deep: the theory course', () => {
 });
 
 describe('training: the trainer course', () => {
-  it('has two modules: the tasks of every theory lesson and the six homework labs', () => {
-    expect(TRAINING_MODULES).toHaveLength(2);
-    expect(TRAINING_TASKS.map((l) => l.id)).toEqual(SLUGS.map((s) => `training.${s}`));
+  it('has a module of tasks and a module of homework labs for modules 1 and 5', () => {
+    expect(TRAINING_MODULES).toHaveLength(4);
+    expect(TRAINING_TASKS.map((l) => l.id)).toEqual(M01.map((s) => `training.${s}`));
+    expect(TRAINING_MODULES[2].lessons).toEqual(M05.map((s) => `training.${s}`));
     expect(TRAINING_HOMEWORK.map((l) => l.id)).toEqual(['script', 'pod', 'netdebug', 'oom', 'init', 'layers'].map((s) => `training.hw.${s}`));
+    expect(TRAINING_MODULES[3].lessons).toEqual(['m05-podnet', 'm05-ladder', 'm05-sites'].map((s) => `training.hw.${s}`));
     expect(registry.blocks.get('training')?.hidden).toBe(true);
   });
 
   it('links every trainer lesson back to an existing theory lesson and has a lab', () => {
-    const all: Lesson[] = [...TRAINING_TASKS, ...TRAINING_HOMEWORK];
+    const all: Lesson[] = TRAINING_MODULES.flatMap((m) => m.lessons).map((id) => registry.lessons.get(id)!);
     for (const l of all) {
       const back = /#\/lesson\/(deep\.[a-z0-9-]+)/.exec(JSON.stringify(l.sections.find((s) => s.id === 'theory')))?.[1];
       expect(back && registry.lessons.has(back), `${l.id} → ${back}`).toBe(true);
-      expect(l.sections.flatMap(labsOf).length, l.id).toBeGreaterThan(0);
+      // a real machine (linux.lab) or a simulated cluster (terminal)
+      expect(l.sections.flatMap(labsOf).length + l.sections.filter((s) => s.kind === 'terminal').length, l.id).toBeGreaterThan(0);
     }
   });
 });

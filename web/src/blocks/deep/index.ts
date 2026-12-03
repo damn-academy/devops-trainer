@@ -26,6 +26,7 @@ import { net, NET_QUIZ } from './l6-net';
 import { runtime, RUNTIME_QUIZ } from './l7-runtime';
 import { hardening, HARDENING_QUIZ } from './l8-hardening';
 import { byHand } from './l9-by-hand';
+import { M05_LESSONS, M05_QUIZ, M05_SESSIONS } from './m05';
 
 // Every concept is in its lesson's `introduces`, also when the lesson's
 // portions do not link it, so that its card is in the glossary from there on.
@@ -37,8 +38,8 @@ const withConcepts = (l: Lesson): Lesson => {
   return { ...l, introduces: [...l.introduces, ...own], ...(summary ? { summary } : {}) };
 };
 
-export const DEEP_LESSONS: Lesson[] = [intro, ns, pid1, rootfs, cgroups, net, boundaries, runtime, hardening, byHand].map(withConcepts);
-export const DEEP_QUIZ: QuizItem[] = [...INTRO_QUIZ, ...NS_QUIZ, ...PID1_QUIZ, ...ROOTFS_QUIZ, ...BOUNDARIES_QUIZ, ...CGROUPS_QUIZ, ...NET_QUIZ, ...RUNTIME_QUIZ, ...HARDENING_QUIZ];
+export const DEEP_LESSONS: Lesson[] = [intro, ns, pid1, rootfs, cgroups, net, boundaries, runtime, hardening, byHand, ...M05_LESSONS].map(withConcepts);
+export const DEEP_QUIZ: QuizItem[] = [...INTRO_QUIZ, ...NS_QUIZ, ...PID1_QUIZ, ...ROOTFS_QUIZ, ...BOUNDARIES_QUIZ, ...CGROUPS_QUIZ, ...NET_QUIZ, ...RUNTIME_QUIZ, ...HARDENING_QUIZ, ...M05_QUIZ];
 
 // Module 1 «Контейнеризация изнутри» is taught live in sessions of about 60–90
 // minutes (lesson minutes are the live-teaching estimate); a course module is
@@ -51,7 +52,7 @@ const SESSIONS: [string, string, Lesson[]][] = [
   ['Модуль 1, занятие 5. Границы изоляции и среда запуска', 'Module 1, session 5. Isolation boundaries and the runtime', [boundaries, runtime]],
   ['Модуль 1, занятие 6. Защита контейнера и контейнер своими руками', 'Module 1, session 6. Container hardening and a container by hand', [hardening, byHand]],
 ];
-export const DEEP_MODULES: CourseModule[] = SESSIONS.map(([ru, en, ls]) => ({ title: bi(ru, en), lessons: ls.map((l) => l.id) }));
+export const DEEP_MODULES: CourseModule[] = [...SESSIONS.map(([ru, en, ls]) => ({ title: bi(ru, en), lessons: ls.map((l) => l.id) })), ...M05_SESSIONS];
 
 const block: Block = {
   id: 'deep',
