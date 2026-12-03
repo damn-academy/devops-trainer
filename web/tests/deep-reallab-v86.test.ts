@@ -34,7 +34,6 @@ import { SOL_B } from './deep-sol-b';
 import { SOL_C } from './deep-sol-c';
 import { SOL_HW } from './deep-sol-hw';
 import { SOL_M05 } from './deep-sol-m05';
-import { M05_HOMEWORK, M05_TRAINING } from '../src/blocks/training/m05';
 
 type Sol = { goal: string; lines: string[]; waitMs?: number }[];
 const SOLUTIONS: Record<string, Sol> = { ...SOL_A, ...SOL_B, ...SOL_C, ...SOL_HW, ...SOL_M05 };
@@ -78,7 +77,7 @@ function allLabs(): Map<string, DeepLabProps> {
     const lab = (s.widget === 'deep.step' ? p.lab : s.widget === 'linux.lab' ? p : null) as DeepLabProps | null;
     if (lab?.id && !labs.has(lab.id)) labs.set(lab.id, lab);
   };
-  for (const l of [...DEEP_LESSONS, ...TRAINING_TASKS, ...TRAINING_HOMEWORK, ...M05_TRAINING, ...M05_HOMEWORK]) l.sections.forEach(add);
+  for (const l of [...DEEP_LESSONS, ...TRAINING_TASKS, ...TRAINING_HOMEWORK]) l.sections.forEach(add);
   return labs;
 }
 

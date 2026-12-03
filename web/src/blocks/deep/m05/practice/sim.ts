@@ -5,10 +5,10 @@
 // terminal section is a fresh cluster, so each one carries its own setup.
 // The same task lists serve the steps of the theory lessons and the trainer.
 
-import { bi } from '../../../core/i18n';
-import type { Facts, Task, TerminalSection, TerminalSetup } from '../../../core/types';
-import type { K8sFacts } from '../../../engine/kube-lite/facts';
-import { CLIENT_POD, client, deploy, labelled, ns, svc } from '../../kubernetes/setups';
+import { bi } from '../../../../core/i18n';
+import type { Facts, Task, TerminalSection, TerminalSetup } from '../../../../core/types';
+import type { K8sFacts } from '../../../../engine/kube-lite/facts';
+import { CLIENT_POD, client, deploy, labelled, ns, svc } from '../../../kubernetes/setups';
 
 type Obj = Record<string, any>;
 const k8s = (f: Facts) => f.k8s as K8sFacts;

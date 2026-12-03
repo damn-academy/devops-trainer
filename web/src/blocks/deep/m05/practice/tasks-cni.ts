@@ -4,9 +4,9 @@
 // plays the container runtime: makes the pod's network namespace and calls
 // the plugin with ADD and DEL, then looks at what the plugin did.
 
-import { bi } from '../../../core/i18n';
-import type { Facts } from '../../../core/types';
-import { anyOut, deepLab, hostMachine, ok, subLab, tag, type DeepGoal } from '../lab';
+import { bi } from '../../../../core/i18n';
+import type { Facts } from '../../../../core/types';
+import { anyOut, deepLab, hostMachine, ok, subLab, tag, type DeepGoal } from '../../../training/lab';
 import { cniCall, CNI_SETUP, CONF_PATH } from './cni';
 
 const STATE = [

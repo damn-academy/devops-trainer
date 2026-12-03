@@ -5,9 +5,10 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { NETPOL_TASKS, S_NETPOL, sim } from '../../training/m05/sim';
-import { mcq, options, practice, quiz, text } from '../shared';
+import { NETPOL_TASKS, S_NETPOL, sim } from './practice/sim';
+import { mcq, options, quiz, text } from '../shared';
 import { src } from '../sources';
+import { practiceLink } from './practice/lesson';
 import { N } from './sources';
 
 export const NETPOL_QUIZ: QuizItem[] = [
@@ -90,6 +91,6 @@ export const netpolLesson: Lesson = {
         'Without policies the cluster network is open. A policy with an empty `podSelector` and no rules closes the whole namespace, and separate policies next to it open what is needed. Allowances add up: a pod lets traffic in if at least one policy allows it. The network plugin enforces all this, and a plugin without policy support does not notice them.',
       ),
     },
-    practice('netpol'),
+    practiceLink('practice-cluster'),
   ],
 };

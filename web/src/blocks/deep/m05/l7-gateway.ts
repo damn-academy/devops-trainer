@@ -7,9 +7,10 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { GATEWAY_TASKS, S_GATEWAY, sim } from '../../training/m05/sim';
-import { look, mcq, options, practice, quiz, text } from '../shared';
+import { GATEWAY_TASKS, S_GATEWAY, sim } from './practice/sim';
+import { look, mcq, options, quiz, text } from '../shared';
 import { src } from '../sources';
+import { practiceLink } from './practice/lesson';
 import { N } from './sources';
 
 export const GATEWAY_QUIZ: QuizItem[] = [
@@ -118,6 +119,6 @@ export const gatewayLesson: Lesson = {
         'One external address serves many sites: the proxy at the entrance reads the name in the `Host` header and picks the Service. Ingress describes this with one object. The Gateway API splits it by roles: GatewayClass names the controller, the platform team creates the Gateway with its listeners, application teams create HTTPRoutes. Why a route does not work shows in the conditions of its `status`: `Accepted` says whether the gateway accepted it, and `ResolvedRefs` whether the Service was found.',
       ),
     },
-    practice('gateway'),
+    practiceLink('practice-cluster'),
   ],
 };

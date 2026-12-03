@@ -1,20 +1,21 @@
 // The three homework labs of module 5.
-// - hw.m05-podnet (real machine): the two nodes of lesson 2 joined by VXLAN
+// - deep.m05.lab-podnet, lab m05-podnet (real machine): the two nodes of lesson 2 joined by VXLAN
 //   and broken in four places: node2's tunnel has network number 43, node1
 //   does not forward, pod-c has no default route, pod-a's MTU ignores the
 //   tunnel. The learner fixes them without recreating the pods.
-// - hw.m05-ladder (simulator): a Service that does not answer, four breaks on
+// - deep.m05.lab-ladder (simulator): a Service that does not answer, four breaks on
 //   the way (CoreDNS scaled to zero, a wrong targetPort, a selector typo, a
 //   default-deny policy).
-// - hw.m05-sites (simulator): two sites on one Gateway by host name.
+// - deep.m05.lab-sites (simulator): two sites on one Gateway by host name.
 
-import { bi } from '../../../core/i18n';
-import type { Facts, Lesson } from '../../../core/types';
-import type { LabProbe } from '../../linux/reallab/spec';
-import { src } from '../../deep/sources';
-import { N } from '../../deep/m05/sources';
-import { HOST, deepLab, hostMachine, ok, out, tag, type DeepGoal } from '../lab';
-import { lab, trainerLesson } from '../shared';
+import { bi } from '../../../../core/i18n';
+import type { Facts, Lesson } from '../../../../core/types';
+import type { LabProbe } from '../../../linux/reallab/spec';
+import { src } from '../../sources';
+import { N } from '../sources';
+import { HOST, deepLab, hostMachine, ok, out, tag, type DeepGoal } from '../../../training/lab';
+import { lab } from '../../../training/shared';
+import { practiceLesson } from './lesson';
 import { NODES_SETUP } from './cni';
 import { LADDER_TASKS, S_LADDER, S_TWO_SITES, TWO_SITES_TASKS, sim } from './sim';
 import { tunnel } from './tasks-nodes';
@@ -94,7 +95,7 @@ export const PODNET_TASKS: DeepGoal[] = [
 ];
 
 export const PODNET_LAB = deepLab({
-  id: 'hw.m05-podnet',
+  id: 'm05-podnet',
   machines: [hostMachine(bi('два узла кластера в одной машине', 'two cluster nodes in one machine'), PODNET_SETUP)],
   probes: PROBES,
   tasks: PODNET_TASKS,
@@ -102,8 +103,8 @@ export const PODNET_LAB = deepLab({
 
 const NODES_TITLE = bi('Поды на разных узлах: маршруты, VXLAN и MTU', 'Pods on different nodes: routes, VXLAN and MTU');
 
-export const hwPodnet: Lesson = trainerLesson({
-  slug: 'hw.m05-podnet',
+export const hwPodnet: Lesson = practiceLesson({
+  slug: 'lab-podnet',
   title: bi('Поды двух узлов не видят друг друга', 'Pods on two nodes cannot see each other'),
   minutes: 45,
   theory: { slug: 'node-routes', title: NODES_TITLE },
@@ -115,8 +116,8 @@ export const hwPodnet: Lesson = trainerLesson({
   sections: [lab('lab', PODNET_LAB)],
 });
 
-export const hwLadder: Lesson = trainerLesson({
-  slug: 'hw.m05-ladder',
+export const hwLadder: Lesson = practiceLesson({
+  slug: 'lab-ladder',
   title: bi('Сервис не отвечает: найдите все поломки', 'The Service does not answer: find every break'),
   minutes: 35,
   theory: { slug: 'services', title: bi('Service в кластере: EndpointSlice, kube-proxy и внешние адреса', 'Services in a cluster: EndpointSlice, kube-proxy and external addresses') },
@@ -128,8 +129,8 @@ export const hwLadder: Lesson = trainerLesson({
   sections: [sim.term('lab', S_LADDER, { ru: 'Кластер из трёх узлов с пространствами имён `shop` и `pay`.', en: 'A three-node cluster with namespaces `shop` and `pay`.' }, LADDER_TASKS, 'practice')],
 });
 
-export const hwSites: Lesson = trainerLesson({
-  slug: 'hw.m05-sites',
+export const hwSites: Lesson = practiceLesson({
+  slug: 'lab-sites',
   title: bi('Два сайта на одном входе', 'Two sites on one entrance'),
   minutes: 25,
   theory: { slug: 'gateway', title: bi('Вход снаружи: Ingress и Gateway API', 'The way in from outside: Ingress and the Gateway API') },

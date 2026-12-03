@@ -8,7 +8,7 @@ import { registry } from '../src/core/registry';
 import { setLang } from '../src/core/i18n';
 import type { Section } from '../src/core/types';
 import { M05_LESSONS } from '../src/blocks/deep/m05';
-import { M05_HOMEWORK, M05_TRAINING } from '../src/blocks/training/m05';
+import { M05_HOMEWORK, M05_PRACTICE } from '../src/blocks/deep/m05/practice';
 import type { DeepLabProps } from '../src/blocks/training/lab';
 import { explainers } from '../src/blocks/deep/explainers';
 import { gatewayRun, gatewayScene, gatewayStatus } from '../src/blocks/deep/explainers/m05-gateway';
@@ -22,12 +22,28 @@ function labOf(s: Section): DeepLabProps | null {
   return (s.widget === 'deep.step' ? p.lab : s.widget === 'linux.lab' ? p : null) as DeepLabProps | null;
 }
 
-describe('module 5: trainer and homework', () => {
-  const all = [...M05_LESSONS, ...M05_TRAINING, ...M05_HOMEWORK];
+describe('module 5: practice lessons and homework', () => {
+  const all = M05_LESSONS;
 
-  it('registers every lesson and links every trainer lesson to its theory lesson', () => {
-    for (const l of all) expect(registry.lessons.has(l.id), l.id).toBe(true);
-    for (const l of M05_TRAINING) expect(JSON.stringify(l.sections), l.id).toContain(`#/lesson/deep.${l.id.slice(9)}`);
+  it('registers every lesson in the course deep and links every practice lesson to an existing theory lesson', () => {
+    for (const l of all) expect(registry.lessons.get(l.id)?.block, l.id).toBe('deep');
+    expect(registry.blocks.get('training')?.lessons.some((id) => id.includes('m05'))).toBe(false);
+    for (const l of [...M05_PRACTICE, ...M05_HOMEWORK]) {
+      const back = /#\/lesson\/(deep\.[a-z0-9-]+)/.exec(JSON.stringify(l.sections.find((s) => s.id === 'theory')))?.[1];
+      expect(back && registry.lessons.has(back), `${l.id} → ${back}`).toBe(true);
+    }
+    for (const l of all.slice(0, 7)) {
+      const to = /#\/lesson\/(deep\.m05\.[a-z-]+)/.exec(JSON.stringify(l.sections.at(-1)))?.[1];
+      expect(to && registry.lessons.has(to), `${l.id} → ${to}`).toBe(true);
+    }
+  });
+
+  it('ends with the module quiz and registers the module exam with critical tasks and two variants', () => {
+    expect(all.at(-1)!.id).toBe('deep.m05.quiz');
+    const exam = registry.exams.get('deep.m05.exam')!;
+    expect(exam.block).toBe('deep');
+    expect(exam.tasks.filter((t) => t.critical).length).toBeGreaterThanOrEqual(3);
+    expect(exam.tasks.filter((t) => t.pool === 'svc')).toHaveLength(2);
   });
 
   it('gives every goal of every real-machine lab a check, a prompt and probes on its machine', () => {

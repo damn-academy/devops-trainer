@@ -1,13 +1,15 @@
 // Module 5 «Сеть кластера, сервисы и Gateway API» of the course `deep`
-// (text: ~/projects/damn-academy/deep/module-05/text-*.ru.md). Seven lessons
-// in three live sessions: the pod network on a node and between nodes on a
-// real machine, a Service built from DNAT rules on the same machine, then
-// Services, DNS, network policies and the Gateway API in the cluster
-// simulator. The deep index appends these lessons, the quiz bank and the
-// sessions after module 1.
+// (text: ~/projects/damn-academy/deep/module-05/text-*.ru.md). One course
+// module: seven theory lessons with their practice inline (the pod network
+// on a node and between nodes and a Service from DNAT rules on the real
+// machine, then Services, DNS, network policies and the Gateway API in the
+// cluster simulator), four practice lessons, three homework labs, the module
+// quiz and the module exam. The deep index appends all of it after module 1.
 
 import { bi } from '../../../core/i18n';
-import type { CourseModule, Lesson, QuizItem } from '../../../core/types';
+import type { CourseModule, Exam, Lesson, QuizItem } from '../../../core/types';
+import { MODULE_QUIZ, M05_EXAM, quizLesson } from './assess';
+import { M05_HOMEWORK, M05_PRACTICE } from './practice';
 import { cniLesson, CNI_QUIZ } from './l1-cni';
 import { nodesLesson, NODES_QUIZ } from './l2-nodes';
 import { serviceDnatLesson, SVC_DNAT_QUIZ } from './l3-service-dnat';
@@ -18,12 +20,9 @@ import { gatewayLesson, GATEWAY_QUIZ } from './l7-gateway';
 
 export { M05_CONCEPTS } from './concepts';
 
-export const M05_LESSONS: Lesson[] = [cniLesson, nodesLesson, serviceDnatLesson, servicesLesson, dnsLesson, netpolLesson, gatewayLesson];
-export const M05_QUIZ: QuizItem[] = [...CNI_QUIZ, ...NODES_QUIZ, ...SVC_DNAT_QUIZ, ...SERVICES_QUIZ, ...DNS_QUIZ, ...NETPOL_QUIZ, ...GATEWAY_QUIZ];
-
-const SESSIONS: [string, string, Lesson[]][] = [
-  ['Модуль 5, занятие 1. Сеть подов на узле и между узлами', 'Module 5, session 1. The pod network on a node and between nodes', [cniLesson, nodesLesson]],
-  ['Модуль 5, занятие 2. Service: от правил DNAT к kube-proxy', 'Module 5, session 2. Services: from DNAT rules to kube-proxy', [serviceDnatLesson, servicesLesson]],
-  ['Модуль 5, занятие 3. Имена, сетевые политики и вход снаружи', 'Module 5, session 3. Names, network policies and the way in from outside', [dnsLesson, netpolLesson, gatewayLesson]],
-];
-export const M05_SESSIONS: CourseModule[] = SESSIONS.map(([ru, en, ls]) => ({ title: bi(ru, en), lessons: ls.map((l) => l.id) }));
+const THEORY: Lesson[] = [cniLesson, nodesLesson, serviceDnatLesson, servicesLesson, dnsLesson, netpolLesson, gatewayLesson];
+/** The theory lessons with their practice inline, then the practice lessons, the homework labs and the module quiz. */
+export const M05_LESSONS: Lesson[] = [...THEORY, ...M05_PRACTICE, ...M05_HOMEWORK, quizLesson];
+export const M05_QUIZ: QuizItem[] = [...CNI_QUIZ, ...NODES_QUIZ, ...SVC_DNAT_QUIZ, ...SERVICES_QUIZ, ...DNS_QUIZ, ...NETPOL_QUIZ, ...GATEWAY_QUIZ, ...MODULE_QUIZ];
+export const M05_MODULES: CourseModule[] = [{ title: bi('Модуль 5. Сеть кластера, сервисы и Gateway API', 'Module 5. The cluster network, Services and the Gateway API'), lessons: M05_LESSONS.map((l) => l.id) }];
+export const M05_EXAMS: Exam[] = [M05_EXAM];

@@ -7,9 +7,10 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { EXPOSE_TASKS, RULE_TASKS, S_EXPOSE, S_RULES, S_TYPES, TYPES_TASKS, sim } from '../../training/m05/sim';
-import { mcq, options, practice, quiz, text } from '../shared';
+import { EXPOSE_TASKS, RULE_TASKS, S_EXPOSE, S_RULES, S_TYPES, TYPES_TASKS, sim } from './practice/sim';
+import { mcq, options, quiz, text } from '../shared';
 import { src } from '../sources';
+import { practiceLink } from './practice/lesson';
 import { N } from './sources';
 
 export const SERVICES_QUIZ: QuizItem[] = [
@@ -133,6 +134,6 @@ export const servicesLesson: Lesson = {
         'The EndpointSlice controller keeps the list of ready pods of every Service. kube-proxy on every node reads that list and writes the chains `KUBE-SERVICES`, `KUBE-SVC-…` and `KUBE-SEP-…` from it. NodePort adds a rule for a node port. LoadBalancer asks for an external address, and it is not Kubernetes that hands it out but the cloud controller or MetalLB.',
       ),
     },
-    practice('services'),
+    practiceLink('practice-cluster'),
   ],
 };

@@ -5,9 +5,10 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { DNS_TASKS, S_DNS, sim } from '../../training/m05/sim';
-import { mcq, options, practice, quiz, text } from '../shared';
+import { DNS_TASKS, S_DNS, sim } from './practice/sim';
+import { mcq, options, quiz, text } from '../shared';
 import { src } from '../sources';
+import { practiceLink } from './practice/lesson';
 import { N } from './sources';
 
 export const DNS_QUIZ: QuizItem[] = [
@@ -104,6 +105,6 @@ export const dnsLesson: Lesson = {
         'CoreDNS answers names `name.namespace.svc.cluster.local` from the Services in the API. A pod asks it at the address from `/etc/resolv.conf` and tries the suffixes, so within its own namespace `web` is enough, and for another one `api.prod` is needed. A headless Service returns the addresses of all ready pods. Because of `ndots:5`, an external name without a final dot costs several extra queries.',
       ),
     },
-    practice('cluster-dns'),
+    practiceLink('practice-cluster'),
   ],
 };

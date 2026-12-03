@@ -23,7 +23,6 @@ import { hwNetdebug } from './hw-netdebug';
 import { hwOom } from './hw-oom';
 import { hwInit } from './hw-init';
 import { hwLayers } from './hw-layers';
-import { M05_HOMEWORK, M05_TRAINING } from './m05';
 
 export const TRAINING_TASKS: Lesson[] = [tIntro, tNs, tPid1, tRootfs, tCgroups, tNet, tBoundaries, tRuntime, tHardening, tByHand];
 export const TRAINING_HOMEWORK: Lesson[] = [hwScript, hwPod, hwNetdebug, hwOom, hwInit, hwLayers];
@@ -31,11 +30,9 @@ export const TRAINING_HOMEWORK: Lesson[] = [hwScript, hwPod, hwNetdebug, hwOom, 
 export const TRAINING_MODULES: CourseModule[] = [
   { title: bi('Задания к модулю 1', 'Tasks for module 1'), lessons: TRAINING_TASKS.map((l) => l.id) },
   { title: bi('Домашние лабораторные', 'Homework labs'), lessons: TRAINING_HOMEWORK.map((l) => l.id) },
-  { title: bi('Задания к модулю 5', 'Tasks for module 5'), lessons: M05_TRAINING.map((l) => l.id) },
-  { title: bi('Домашние лабораторные модуля 5', 'Homework labs of module 5'), lessons: M05_HOMEWORK.map((l) => l.id) },
 ];
 
-const LESSONS = [...TRAINING_TASKS, ...TRAINING_HOMEWORK, ...M05_TRAINING, ...M05_HOMEWORK];
+const LESSONS = [...TRAINING_TASKS, ...TRAINING_HOMEWORK];
 
 const block: Block = {
   id: 'training',

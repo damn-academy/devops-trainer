@@ -7,9 +7,10 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { SVC_LAB } from '../../training/m05/tasks-svc';
-import { figure, mcq, options, practice, quiz, step, text } from '../shared';
+import { SVC_LAB } from './practice/tasks-svc';
+import { figure, mcq, options, quiz, step, text } from '../shared';
 import { src } from '../sources';
+import { practiceLink } from './practice/lesson';
 import { N } from './sources';
 
 export const SVC_DNAT_QUIZ: QuizItem[] = [
@@ -126,6 +127,6 @@ export const serviceDnatLesson: Lesson = {
         'A ClusterIP is an address without an interface. A rule in the chain `KUBE-SERVICES` catches it, the service chain `KUBE-SVC-…` picks a pod with the module `statistic`, and the pod chain `KUBE-SEP-…` rewrites the destination with a DNAT rule. Conntrack remembers the choice for the whole connection and puts the service address back into the replies. For pods on one bridge this works only with `br_netfilter`. A NodePort is one more rule that catches a port on the node’s own addresses.',
       ),
     },
-    practice('service-dnat'),
+    practiceLink('practice-service'),
   ],
 };

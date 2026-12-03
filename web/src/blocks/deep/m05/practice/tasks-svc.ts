@@ -6,9 +6,9 @@
 // kube-proxy's chains, balances it, sees conntrack, meets br_netfilter and
 // opens a node port.
 
-import { bi } from '../../../core/i18n';
-import type { Facts } from '../../../core/types';
-import { anyOut, deepLab, hostMachine, out, subLab, tag, type DeepGoal } from '../lab';
+import { bi } from '../../../../core/i18n';
+import type { Facts } from '../../../../core/types';
+import { anyOut, deepLab, hostMachine, out, subLab, tag, type DeepGoal } from '../../../training/lab';
 import { SVC_SETUP } from './cni';
 
 const VIP = '10.96.0.10';

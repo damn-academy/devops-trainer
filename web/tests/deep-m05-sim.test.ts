@@ -8,7 +8,8 @@ import '../src/core/registry';
 import { evaluateCheck } from '../src/core/check';
 import type { Task, TerminalSetup } from '../src/core/types';
 import { createSimMachine, stripAnsi } from '../src/engine/terminal/shell';
-import * as M from '../src/blocks/training/m05/sim';
+import * as M from '../src/blocks/deep/m05/practice/sim';
+import { E_DNS, E_PORT, E_SELECTOR, M05_EXAM } from '../src/blocks/deep/m05/assess';
 
 const DENY = 'apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: deny-all\n  namespace: pay\nspec:\n  podSelector: {}\n  policyTypes:\n  - Ingress\n';
 const ALLOW_SHOP = 'apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: allow-shop\n  namespace: pay\nspec:\n  podSelector: {}\n  ingress:\n  - from:\n    - namespaceSelector:\n        matchLabels:\n          kubernetes.io/metadata.name: shop\n';
@@ -89,6 +90,18 @@ export const SIM_SOLUTIONS: Record<string, { setup: TerminalSetup; tasks: Task[]
     },
   },
 };
+
+const examTask = (id: string): Task => (M05_EXAM.tasks.find((t) => t.id === id) as { task: Task }).task;
+const exam = (id: string, setup: TerminalSetup, lines: string[]) => ({ setup, tasks: [examTask(id)], lines: { [examTask(id).id]: lines } });
+Object.assign(SIM_SOLUTIONS, {
+  'exam/svc-port': exam('svc-port', E_PORT, [`kubectl -n shop patch svc web -p '{"spec":{"ports":[{"port":80,"targetPort":80}]}}'`, 'cluster ff 10s']),
+  'exam/svc-selector': exam('svc-selector', E_SELECTOR, [`kubectl -n shop patch svc web -p '{"spec":{"selector":{"app":"web"}}}'`, 'cluster ff 10s']),
+  'exam/dns': exam('dns', E_DNS, ['kubectl -n kube-system scale deployment coredns --replicas=1', 'cluster ff 60s']),
+  'exam/netpol': exam('netpol', M.S_NETPOL, [file('allow-shop.yaml', ALLOW_SHOP), 'kubectl apply -f allow-shop.yaml']),
+  'exam/lb': exam('lb', M.S_TYPES, [`kubectl patch svc web -p '{"spec":{"type":"LoadBalancer"}}'`, 'cluster ff 10s']),
+  'exam/headless': exam('headless', M.S_DNS, [file('headless.yaml', HEADLESS), 'kubectl apply -f headless.yaml']),
+  'exam/sites': exam('sites', M.S_TWO_SITES, [file('blog.yaml', route('blog', 'blog.example')), 'kubectl apply -f blog.yaml', 'cluster ff 10s']),
+});
 
 const TRACE = !!process.env.M05_TRACE;
 

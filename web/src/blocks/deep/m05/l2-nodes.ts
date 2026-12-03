@@ -6,9 +6,10 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem, Section } from '../../../core/types';
-import { NODES_LAB } from '../../training/m05/tasks-nodes';
-import { figure, mcq, options, practice, quiz, step, text } from '../shared';
+import { NODES_LAB } from './practice/tasks-nodes';
+import { figure, mcq, options, quiz, step, text } from '../shared';
 import { src } from '../sources';
+import { practiceLink } from './practice/lesson';
 import { N } from './sources';
 
 export const NODES_QUIZ: QuizItem[] = [
@@ -144,6 +145,6 @@ export const nodesLesson: Lesson = {
         'A pod’s packet to a pod on another node takes one of two paths. A route through the neighbouring node keeps the pod addresses on the packet and needs the network between the nodes to pass them. A VXLAN tunnel wraps the pod’s packet into a UDP packet between the nodes, and the network sees only node addresses. The wrapping takes 50 bytes, so with VXLAN the pod’s MTU must be 50 bytes smaller than the node network’s.',
       ),
     },
-    practice('node-routes'),
+    practiceLink('practice-nodes'),
   ],
 };

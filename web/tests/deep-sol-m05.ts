@@ -1,11 +1,11 @@
 // Reference solutions of the real-machine labs of module 5 (m05-cni,
-// m05-nodes, m05-svc, their trainer copies, hw.m05-podnet): the lines a
+// m05-nodes, m05-svc, their practice-lesson copies, m05-podnet): the lines a
 // learner types into the terminal of the first machine. Consumed by
 // deep-reallab-v86.test.ts, which judges every goal after its lines.
 
-import { cniCall, CONF_PATH } from '../src/blocks/training/m05/cni';
-import { BALANCE } from '../src/blocks/training/m05/tasks-svc';
-import { tunnel } from '../src/blocks/training/m05/tasks-nodes';
+import { cniCall, CONF_PATH } from '../src/blocks/deep/m05/practice/cni';
+import { BALANCE } from '../src/blocks/deep/m05/practice/tasks-svc';
+import { tunnel } from '../src/blocks/deep/m05/practice/tasks-nodes';
 
 type Sol = { goal: string; lines: string[]; waitMs?: number }[];
 
@@ -82,5 +82,5 @@ export const SOL_M05: Record<string, Sol> = {
   'm05-nodes-main': NODES,
   'm05-svc': SVC,
   'm05-svc-main': SVC,
-  'hw.m05-podnet': PODNET,
+  'm05-podnet': PODNET,
 };

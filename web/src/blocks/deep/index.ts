@@ -26,7 +26,7 @@ import { net, NET_QUIZ } from './l6-net';
 import { runtime, RUNTIME_QUIZ } from './l7-runtime';
 import { hardening, HARDENING_QUIZ } from './l8-hardening';
 import { byHand } from './l9-by-hand';
-import { M05_LESSONS, M05_QUIZ, M05_SESSIONS } from './m05';
+import { M05_EXAMS, M05_LESSONS, M05_MODULES, M05_QUIZ } from './m05';
 
 // Every concept is in its lesson's `introduces`, also when the lesson's
 // portions do not link it, so that its card is in the glossary from there on.
@@ -52,7 +52,7 @@ const SESSIONS: [string, string, Lesson[]][] = [
   ['Модуль 1, занятие 5. Границы изоляции и среда запуска', 'Module 1, session 5. Isolation boundaries and the runtime', [boundaries, runtime]],
   ['Модуль 1, занятие 6. Защита контейнера и контейнер своими руками', 'Module 1, session 6. Container hardening and a container by hand', [hardening, byHand]],
 ];
-export const DEEP_MODULES: CourseModule[] = [...SESSIONS.map(([ru, en, ls]) => ({ title: bi(ru, en), lessons: ls.map((l) => l.id) })), ...M05_SESSIONS];
+export const DEEP_MODULES: CourseModule[] = [...SESSIONS.map(([ru, en, ls]) => ({ title: bi(ru, en), lessons: ls.map((l) => l.id) })), ...M05_MODULES];
 
 const block: Block = {
   id: 'deep',
@@ -81,5 +81,6 @@ export default defineModule({
   concepts: DEEP_CONCEPTS,
   quiz: DEEP_QUIZ,
   explainers: [...explainers, ...diagrams],
+  exams: M05_EXAMS,
   widgets: [lazyWidget('deep.step', async () => (await import('./step/widget')).mountDeepStep)],
 });

@@ -12,7 +12,7 @@ import { TRAINING_HOMEWORK, TRAINING_MODULES, TRAINING_TASKS } from '../src/bloc
 import { capBit, ownPid1, procs, hostNs, type DeepLabProps } from '../src/blocks/training/lab';
 
 const M01 = ['intro', 'ns', 'pid1', 'rootfs', 'cgroups', 'net', 'boundaries', 'runtime', 'hardening', 'by-hand'];
-const M05 = ['cni-plugin', 'node-routes', 'service-dnat', 'services', 'cluster-dns', 'netpol', 'gateway'];
+const M05 = ['cni-plugin', 'node-routes', 'service-dnat', 'services', 'cluster-dns', 'netpol', 'gateway', 'm05.practice-cni', 'm05.practice-nodes', 'm05.practice-service', 'm05.practice-cluster', 'm05.lab-podnet', 'm05.lab-ladder', 'm05.lab-sites', 'm05.quiz'];
 const SLUGS = [...M01, ...M05];
 const words = (s: string) => s.replace(/```[\s\S]*?```/g, '').split(/\s+/).filter(Boolean).length;
 
@@ -33,10 +33,12 @@ describe('deep: the theory course', () => {
     expect(registry.blocks.get('deep')?.hidden).toBe(true);
   });
 
-  it('has unique section ids and ends every lesson with the way to the trainer', () => {
+  it('has unique section ids and ends every lesson of module 1 with the way to the trainer', () => {
     for (const l of DEEP_LESSONS) {
       const ids = l.sections.map((s) => s.id);
       expect(new Set(ids).size, l.id).toBe(ids.length);
+      // module 5 ends its lessons with the way to its own practice lessons (tests/deep-m05.test.ts)
+      if (!M01.includes(l.id.slice(5))) continue;
       const last = l.sections[l.sections.length - 1];
       expect(last.kind, l.id).toBe('callout');
       expect(JSON.stringify(last), l.id).toContain(`#/lesson/training.${l.id.slice(5)}`);
@@ -119,22 +121,19 @@ describe('deep: the theory course', () => {
 });
 
 describe('training: the trainer course', () => {
-  it('has a module of tasks and a module of homework labs for modules 1 and 5', () => {
-    expect(TRAINING_MODULES).toHaveLength(4);
+  it('has two modules: the tasks of every theory lesson and the six homework labs', () => {
+    expect(TRAINING_MODULES).toHaveLength(2);
     expect(TRAINING_TASKS.map((l) => l.id)).toEqual(M01.map((s) => `training.${s}`));
-    expect(TRAINING_MODULES[2].lessons).toEqual(M05.map((s) => `training.${s}`));
     expect(TRAINING_HOMEWORK.map((l) => l.id)).toEqual(['script', 'pod', 'netdebug', 'oom', 'init', 'layers'].map((s) => `training.hw.${s}`));
-    expect(TRAINING_MODULES[3].lessons).toEqual(['m05-podnet', 'm05-ladder', 'm05-sites'].map((s) => `training.hw.${s}`));
     expect(registry.blocks.get('training')?.hidden).toBe(true);
   });
 
   it('links every trainer lesson back to an existing theory lesson and has a lab', () => {
-    const all: Lesson[] = TRAINING_MODULES.flatMap((m) => m.lessons).map((id) => registry.lessons.get(id)!);
+    const all: Lesson[] = [...TRAINING_TASKS, ...TRAINING_HOMEWORK];
     for (const l of all) {
       const back = /#\/lesson\/(deep\.[a-z0-9-]+)/.exec(JSON.stringify(l.sections.find((s) => s.id === 'theory')))?.[1];
       expect(back && registry.lessons.has(back), `${l.id} → ${back}`).toBe(true);
-      // a real machine (linux.lab) or a simulated cluster (terminal)
-      expect(l.sections.flatMap(labsOf).length + l.sections.filter((s) => s.kind === 'terminal').length, l.id).toBeGreaterThan(0);
+      expect(l.sections.flatMap(labsOf).length, l.id).toBeGreaterThan(0);
     }
   });
 });

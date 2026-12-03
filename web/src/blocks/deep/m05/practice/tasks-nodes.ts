@@ -6,9 +6,9 @@
 // The learner first routes between the nodes, then replaces the routes by a
 // VXLAN tunnel and meets the MTU.
 
-import { bi } from '../../../core/i18n';
-import type { Facts } from '../../../core/types';
-import { anyOut, deepLab, hostMachine, ok, subLab, tag, type DeepGoal } from '../lab';
+import { bi } from '../../../../core/i18n';
+import type { Facts } from '../../../../core/types';
+import { anyOut, deepLab, hostMachine, ok, subLab, tag, type DeepGoal } from '../../../training/lab';
 import { NODES_SETUP } from './cni';
 
 const STATE = [

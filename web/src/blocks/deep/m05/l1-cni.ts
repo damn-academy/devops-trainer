@@ -7,10 +7,11 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { CNI_LAB } from '../../training/m05/tasks-cni';
-import { figure, mcq, options, practice, quiz, step, text } from '../shared';
+import { CNI_LAB } from './practice/tasks-cni';
+import { figure, mcq, options, quiz, step, text } from '../shared';
 import { N } from './sources';
 import { src } from '../sources';
+import { practiceLink } from './practice/lesson';
 
 export const CNI_QUIZ: QuizItem[] = [
   {
@@ -151,6 +152,6 @@ kubelet ──CRI──▶ containerd ──▶ ip netns: pod-a (empty)
         'The Kubernetes network model requires every pod to have its own address at which any other pod reaches it without address translation. A CNI plugin meets it: when a pod is created, the runtime creates an empty network namespace and runs the plugin with the command `ADD`, and with `DEL` when the pod is deleted. The plugin runs a veth pair to the node’s bridge, gives an address from the node’s podCIDR and records it in its IPAM register.',
       ),
     },
-    practice('cni-plugin'),
+    practiceLink('practice-cni'),
   ],
 };

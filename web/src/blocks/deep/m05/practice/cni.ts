@@ -152,6 +152,9 @@ export const NODES_SETUP: string[] = [
   podUp('pod-c', nodeConf(2), 'node2'),
   // IPv6 router solicitations would mix into the learner's tcpdump of the wire.
   'for n in node1 node2 pod-a pod-b pod-c; do ip netns exec $n sysctl -qw net.ipv6.conf.all.disable_ipv6=1; done',
+  // The checks ping the pods too; with the default ICMP rate limit the node
+  // would then swallow the "Destination Net Unreachable" the learner must see.
+  'for n in node1 node2; do ip netns exec $n sysctl -qw net.ipv4.icmp_ratelimit=0; done',
 ];
 
 /** The pods of lesson 3: web-1, web-2 with a web server each, and client, all on this node. */
