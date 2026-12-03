@@ -17,19 +17,24 @@ up() {
   IP=$(ip -4 -o addr show eth0 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -1)
   IP=${IP:-127.0.0.1}
   mkdir -p $P /var/lib/etcd /root/.kube
+  # etcd syncs every write to disk; on the 9p root that is very slow, and the
+  # lab keeps nothing between boots anyway: its data lives in memory.
+  mountpoint -q /var/lib/etcd || mount -t tmpfs -o mode=700 tmpfs /var/lib/etcd
   if [ ! -f $P/ca.crt ]; then
     echo "lab-api: creating certificates"
+    # Elliptic-curve keys: an RSA key takes the emulated CPU many seconds to generate.
+    EC="-newkey ec -pkeyopt ec_paramgen_curve:prime256v1"
     (
       cd $P
-      openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.crt -days 3650 -subj "/CN=lab-ca" 2>/dev/null
+      openssl req -x509 $EC -nodes -keyout ca.key -out ca.crt -days 3650 -subj "/CN=lab-ca" 2>/dev/null
       printf 'subjectAltName=IP:%s,IP:127.0.0.1,IP:10.96.0.1,DNS:localhost,DNS:node-1,DNS:kubernetes,DNS:kubernetes.default\nextendedKeyUsage=serverAuth\n' "$IP" > apiserver.ext
-      openssl req -newkey rsa:2048 -nodes -keyout apiserver.key -out apiserver.csr -subj "/CN=kube-apiserver" 2>/dev/null
+      openssl req $EC -nodes -keyout apiserver.key -out apiserver.csr -subj "/CN=kube-apiserver" 2>/dev/null
       openssl x509 -req -in apiserver.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out apiserver.crt -days 3650 -extfile apiserver.ext 2>/dev/null
       printf 'extendedKeyUsage=clientAuth\n' > client.ext
-      openssl req -newkey rsa:2048 -nodes -keyout admin.key -out admin.csr -subj "/O=system:masters/CN=admin" 2>/dev/null
+      openssl req $EC -nodes -keyout admin.key -out admin.csr -subj "/O=system:masters/CN=admin" 2>/dev/null
       openssl x509 -req -in admin.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out admin.crt -days 3650 -extfile client.ext 2>/dev/null
-      openssl genrsa -out sa.key 2048 2>/dev/null
-      openssl rsa -in sa.key -pubout -out sa.pub 2>/dev/null
+      openssl ecparam -name prime256v1 -genkey -noout -out sa.key 2>/dev/null
+      openssl ec -in sa.key -pubout -out sa.pub 2>/dev/null
     )
   fi
   cat > $KC <<EOF
@@ -47,7 +52,7 @@ EOF
     # etcd refuses to run on i386 unless told that it is on purpose.
     ETCD_UNSUPPORTED_ARCH=386 setsid etcd --name node-1 --data-dir /var/lib/etcd \
       --listen-client-urls http://127.0.0.1:2379 --advertise-client-urls http://127.0.0.1:2379 \
-      --listen-peer-urls http://127.0.0.1:2380 --quota-backend-bytes=134217728 \
+      --listen-peer-urls http://127.0.0.1:2380 --quota-backend-bytes=134217728 --unsafe-no-fsync \
       > /var/log/etcd.log 2>&1 < /dev/null &
     echo $! > /run/etcd.pid
   fi
