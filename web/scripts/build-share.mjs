@@ -8,9 +8,12 @@
 //   npm run build && npm run preview &   then   npm run build:share
 // The pages and pictures land in public/s/ (Russian) and public/en/s/ (English)
 // and are committed, so the cluster build ships them as they are.
-import { chromium } from '@playwright/test';
+//
+// The short addresses of courses (/deep, /en/deep…, scripts/share-aliases.mjs)
+// are written too; `--aliases` writes only them, with no browser or server.
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { writeAliases } from './share-aliases.mjs';
 
 const BASE = process.env.SHARE_BASE ?? 'http://localhost:4173';
 const SITE = 'https://damn.academy';
@@ -19,6 +22,11 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const clip = (s, n) => { s = s.replace(/\s+/g, ' ').trim(); return s.length <= n ? s : s.slice(0, s.lastIndexOf(' ', n - 1)) + '…'; };
 const slugOf = (route) => route.replace(/^#\//, '').replace(/\//g, '-') || 'home';
 
+const aliasPages = writeAliases(OUT);
+console.log('aliases', aliasPages.join(' '));
+if (process.argv.includes('--aliases')) process.exit(0);
+
+const { chromium } = await import('@playwright/test');
 const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {});
 const routes = new Set(['#/professions', '#/courses', '#/local-lab', '#/about']);
 

@@ -247,7 +247,27 @@ export const PRODUCTS: Product[] = [
       'A course for people who already work in Linux and know Vim at best up to `:wq`. Editing is built as a language of operators, motions and text objects, answers come from the built-in help, and then come search and substitution, macros, working with a project, the editor on someone else’s server, configuration and your own plugin. The common core is the same for Vim and Neovim, then the course branches. Practice runs in real Vim and Neovim right in the browser tab, so the course needs a computer with a keyboard; on a phone only the Vim and Emacs command walkthrough is available, with the special keys as on-screen buttons.',
     ),
     subtitle: bi('Для инженеров, которые правят конфиги на серверах, пользуются Vim годами без системы или переходят на Neovim.', 'For engineers who edit configs on servers, have used Vim for years without a system, or are moving to Neovim.'),
-  }
+  },
+  {
+    kind: 'course',
+    id: 'deep',
+    hidden: true,
+    title: bi('Kubernetes Deep Dive', 'Kubernetes Deep Dive'),
+    summary: bi(
+      'Как Kubernetes устроен изнутри, начиная с контейнера: пространства имён, корень из слоёв образа, контрольные группы, сеть контейнера и среда runc.',
+      'How Kubernetes works on the inside, starting with the container: namespaces, a root made of image layers, control groups, the container network and the runc runtime.',
+    ),
+  },
+  {
+    kind: 'course',
+    id: 'training',
+    hidden: true,
+    title: bi('Тренажёр Kubernetes Deep Dive', 'Kubernetes Deep Dive trainer'),
+    summary: bi(
+      'Практика к курсу Kubernetes Deep Dive: задания в терминале и домашние лабораторные на настоящей машине Linux в браузере.',
+      'Practice for the Kubernetes Deep Dive course: terminal tasks and homework labs on a real Linux machine in the browser.',
+    ),
+  },
 ];
 
 export const visibleProducts = (kind: Product['kind']): Product[] => PRODUCTS.filter((p) => p.kind === kind && !p.hidden);
