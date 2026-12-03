@@ -31,6 +31,11 @@ async function shot(page: Page, name: string, full = true) {
   await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: full, animations: 'disabled' });
 }
 
+/** Opens every «Подробнее» fold that is still closed. */
+async function openFolds(page: Page) {
+  for (const f of await page.locator('details.lsec-more:not([open])').all()) await f.locator('summary').click();
+}
+
 const real = (errors: string[]) => errors.filter((e) => !/Failed to load resource|net::ERR/.test(e));
 
 test('the course lists module 7 with its exam, and every lesson of it renders', async ({ page }) => {
@@ -54,8 +59,9 @@ test('the models of module 7 mount', async ({ page }) => {
   await setup(page, 'en');
   for (const [slug, id] of MODELS) {
     await open(page, `#/lesson/deep.${slug}`);
-    for (const f of await page.locator('details.lsec-more').all()) await f.locator('summary').click();
-    await expect(page.locator(`#s-${id} svg`).first()).toBeVisible();
+    await openFolds(page);
+    await expect(page.locator(`#s-${id}`)).toBeVisible();
+    await expect(page.locator(`#s-${id} svg`).last()).toBeVisible();
   }
   expect(real(errors)).toEqual([]);
 });
@@ -68,7 +74,7 @@ test.describe('screenshots', () => {
       await setup(page, lang);
       for (const slug of LESSONS) {
         await open(page, `#/lesson/deep.${slug}`);
-        for (const f of await page.locator('details.lsec-more').all()) await f.locator('summary').click();
+        await openFolds(page);
         await page.waitForTimeout(500);
         await shot(page, `${lang}-deep.${slug}`);
       }
@@ -87,12 +93,12 @@ test.describe('screenshots', () => {
       await setup(page, lang);
       for (const [slug, id] of MODELS) {
         await open(page, `#/lesson/deep.${slug}`);
-        for (const f of await page.locator('details.lsec-more').all()) await f.locator('summary').click();
+        await openFolds(page);
         const ex = page.locator(`#s-${id}`);
         await ex.scrollIntoViewIfNeeded();
         await page.waitForTimeout(600);
         mkdirSync(`${SHOTS}/diagrams`, { recursive: true });
-        await ex.screenshot({ path: `${SHOTS}/diagrams/${lang}-${slug}-${id}.png`, animations: 'disabled' });
+        await ex.screenshot({ path: `${SHOTS}/diagrams/${lang}-${slug}-${id}.png`, animations: 'disabled', timeout: 60_000 });
       }
     });
   }
