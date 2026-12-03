@@ -3,8 +3,8 @@
   "release": "v3.24",
   "arch": "x86",
   "store": "ghcr.io/damn-academy/lab-apks",
-  "tag": "v3.24-x86-e0bc4fc9e461",
-  "lockedAt": "2026-12-01T10:59:00.826Z",
+  "tag": "v3.24-x86-a5fbde79b353",
+  "lockedAt": "2026-12-03T11:58:15.542Z",
   "indexes": {
     "community": {
       "sha256": "d9d7385bd8569258b58d48d1f6edd7a1f65bbb4af379c7d11b884c2ea1296b00",
@@ -213,6 +213,13 @@
       "size": 46554
     },
     {
+      "name": "busybox-extras",
+      "version": "1.37.0-r32",
+      "repo": "main",
+      "sha256": "ede6a80425308c58d92da923b8f3eab7f9a24cfeda63565993870c8f217144e3",
+      "size": 65061
+    },
+    {
       "name": "busybox-mdev-openrc",
       "version": "1.37.0-r32",
       "repo": "main",
@@ -281,6 +288,27 @@
       "repo": "main",
       "sha256": "a2eb769a416edd726fd34dac1b08b1edb0d3c7c43b1d839bee6889b690dd660a",
       "size": 33621
+    },
+    {
+      "name": "conntrack-tools",
+      "version": "1.4.9-r0",
+      "repo": "main",
+      "sha256": "9313265735db2f77597ad19fdf139fcd8e327a5525a2aef37ba560fa7b20215d",
+      "size": 145734
+    },
+    {
+      "name": "conntrack-tools-doc",
+      "version": "1.4.9-r0",
+      "repo": "main",
+      "sha256": "80906a76929eed0eb29307883e11b08f902bf72d48b3cbf61eb4bbc4f21d63fd",
+      "size": 18682
+    },
+    {
+      "name": "conntrack-tools-openrc",
+      "version": "1.4.9-r0",
+      "repo": "main",
+      "sha256": "b275651efef02e2b77436f694711a5c8f41268f4a211d1f7ec609a7bbd7210fc",
+      "size": 3016
     },
     {
       "name": "coreutils",
@@ -1053,6 +1081,13 @@
       "size": 36459
     },
     {
+      "name": "libcap-getcap",
+      "version": "2.78-r0",
+      "repo": "main",
+      "sha256": "4520cdae9a44680dd1309b75fb269ac791a28a8000a4b1464cec159a7a3810e6",
+      "size": 4552
+    },
+    {
       "name": "libcap-ng",
       "version": "0.8.5-r2",
       "repo": "main",
@@ -1065,6 +1100,20 @@
       "repo": "main",
       "sha256": "9781f508d339ebbee67f5f39e6140d4527d797507625988493daa154ce62b460",
       "size": 19047
+    },
+    {
+      "name": "libcap-setcap",
+      "version": "2.78-r0",
+      "repo": "main",
+      "sha256": "578d864bae78e6f8a8baf022f770b089a6607df8b0d74d5d7f6e0d14fc7f6d63",
+      "size": 5856
+    },
+    {
+      "name": "libcap-utils",
+      "version": "2.78-r0",
+      "repo": "main",
+      "sha256": "7956276bc5e196e7e2630e113c5072ae5660484c0a89f90158b61bdb3ca0f4f3",
+      "size": 20273
     },
     {
       "name": "libcap2",
@@ -1249,6 +1298,41 @@
       "size": 162671
     },
     {
+      "name": "libnetfilter_conntrack",
+      "version": "1.1.1-r0",
+      "repo": "main",
+      "sha256": "5c89b6a226336d7a23f248312ae4871e931c7b57b686491bcb3bbe49db967727",
+      "size": 44215
+    },
+    {
+      "name": "libnetfilter_cthelper",
+      "version": "1.0.1-r2",
+      "repo": "main",
+      "sha256": "1035c171f30d204fbf1654d346003cdf270a99f5d6fb72e5de8eeeafcc143521",
+      "size": 6996
+    },
+    {
+      "name": "libnetfilter_cttimeout",
+      "version": "1.0.1-r2",
+      "repo": "main",
+      "sha256": "05f7eb32cf7055963ed89564ed9bd2ea239b1cd5ededa4cb1e0a59866e72ae18",
+      "size": 6495
+    },
+    {
+      "name": "libnetfilter_queue",
+      "version": "1.0.5-r2",
+      "repo": "main",
+      "sha256": "0a7004031c44a940ee05ea470fe13bd4dba4e872fb53dec2dbca4f596a0b6524",
+      "size": 12707
+    },
+    {
+      "name": "libnfnetlink",
+      "version": "1.0.2-r3",
+      "repo": "main",
+      "sha256": "212666aac60346b087ce1ee78da2dc961ecd3019c78c613f2ef09fa4489a35a0",
+      "size": 12499
+    },
+    {
       "name": "libnftnl",
       "version": "1.3.1-r0",
       "repo": "main",
@@ -1289,6 +1373,20 @@
       "repo": "main",
       "sha256": "391fcc799013ad5f1b69af9ecf6ae3dd714e04db195e5f4b4c3c8bd0e9f13a29",
       "size": 3810
+    },
+    {
+      "name": "libseccomp",
+      "version": "2.6.1-r0",
+      "repo": "main",
+      "sha256": "e4dedac6dfd482faf41c2274306299b990bc293cdd5f30620fe824967ef7fcd9",
+      "size": 52688
+    },
+    {
+      "name": "libseccomp-doc",
+      "version": "2.6.1-r0",
+      "repo": "main",
+      "sha256": "2368222e19999caa5934e1ee2591b2dcc015cae2ebd4f32fe8dac37c068a792f",
+      "size": 29276
     },
     {
       "name": "libsmartcols",
@@ -2054,6 +2152,20 @@
       "size": 2044
     },
     {
+      "name": "runc",
+      "version": "1.4.4-r0",
+      "repo": "community",
+      "sha256": "d003b7b9c7fe9e6375fda11cb79604599b9baf9707839fbc5d0fc6dcb22a3dfa",
+      "size": 3843509
+    },
+    {
+      "name": "runc-doc",
+      "version": "1.4.4-r0",
+      "repo": "community",
+      "sha256": "973c5836342bf59e7cc8adecad5471651b0d550f115d441c76a2d4f46a55b9a0",
+      "size": 15461
+    },
+    {
       "name": "runuser",
       "version": "2.42.3-r1",
       "repo": "main",
@@ -2227,6 +2339,13 @@
       "repo": "main",
       "sha256": "e4a4cb494bf2159d173df04587422c0e9650d3ed9fef91f390439f146e3df3f9",
       "size": 24674
+    },
+    {
+      "name": "tini",
+      "version": "0.19.0-r3",
+      "repo": "community",
+      "sha256": "3e57cf5b2e3bd1b74d69d4b712c5d65e5e8cd9ee3c4ad27a124e4eda6f1cae94",
+      "size": 10811
     },
     {
       "name": "tmux",

@@ -16,7 +16,7 @@ let browser;
 let temp;
 let published = false;
 const generated = [];
-const ALL = [['lab-node', 128], ['lab-installer', 160], ['lab-node', 512], ['lab-editors', 256]];
+const ALL = [['lab-node', 128], ['lab-installer', 160], ['lab-node', 512], ['lab-editors', 256], ['lab-deep', 256]];
 const onlyArg = process.argv.indexOf('--only');
 const only = onlyArg > 0 ? process.argv[onlyArg + 1].split(',').map((x) => { const [p, mb] = x.split(':'); return [p, Number(mb)]; }) : null;
 const builds = only ?? ALL.filter(([p]) => manifest.profiles[p]);

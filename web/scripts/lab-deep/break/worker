@@ -1,0 +1,4 @@
+#!/usr/bin/gawk -f
+# worker of `lab-break app`: holds 12 MiB.
+@load "time"
+BEGIN { for (i = 0; i < 12; i++) c[i] = sprintf("%1048576s", ""); while (1) sleep(5) }

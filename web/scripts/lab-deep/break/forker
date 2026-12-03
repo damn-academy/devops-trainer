@@ -1,0 +1,12 @@
+#!/usr/bin/gawk -f
+# forker: an application that starts short background jobs and never waits
+# for processes it did not start itself. As PID 1 of a container it adopts
+# the finished jobs and leaves them as zombies.
+@load "time"
+BEGIN {
+  while (1) {
+    # sh starts `sleep 2` in the background and exits; the sleep is orphaned.
+    system("sleep 2 & exit 0")
+    sleep(4)
+  }
+}

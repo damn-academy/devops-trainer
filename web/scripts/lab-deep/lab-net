@@ -1,0 +1,13 @@
+#!/bin/sh
+# lab-net: restore the lab network of the containers lessons after a restart:
+# the bridge br-lab with 10.200.0.1/24, IPv4 forwarding and NAT (MASQUERADE)
+# for 10.200.0.0/24 leaving the machine. Safe to run again.
+set -e
+ip link show br-lab >/dev/null 2>&1 || ip link add br-lab type bridge
+ip -4 addr show dev br-lab | grep -q ' 10\.200\.0\.1/24 ' || ip addr add 10.200.0.1/24 dev br-lab
+ip link set br-lab up
+sysctl -qw net.ipv4.ip_forward=1
+rule='POSTROUTING -s 10.200.0.0/24 ! -o br-lab -j MASQUERADE'
+# shellcheck disable=SC2086
+iptables -t nat -C $rule 2>/dev/null || iptables -t nat -A $rule
+echo "br-lab 10.200.0.1/24 is up, forwarding is on, 10.200.0.0/24 leaves through NAT"

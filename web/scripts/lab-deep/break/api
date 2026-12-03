@@ -1,0 +1,4 @@
+#!/usr/bin/gawk -f
+# api of `lab-break app`: holds 8 MiB.
+@load "time"
+BEGIN { for (i = 0; i < 8; i++) c[i] = sprintf("%1048576s", ""); while (1) sleep(5) }

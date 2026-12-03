@@ -1,0 +1,9 @@
+#!/usr/bin/gawk -f
+# cache of `lab-break app`: grows by 1 MiB every 4 seconds up to 56 MiB and
+# then stays there. Under the group's 64 MiB, next to api and worker, it hits
+# memory.max after two to three minutes and the OOM killer ends it.
+@load "time"
+BEGIN {
+  for (i = 0; i < 56; i++) { c[i] = sprintf("%1048576s", ""); sleep(4) }
+  while (1) sleep(5)
+}

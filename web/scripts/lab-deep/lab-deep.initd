@@ -1,0 +1,14 @@
+#!/sbin/openrc-run
+# The containers machine: cgroup v2, tmpfs for /c and /run, image layers.
+
+description="Prepare cgroup v2, tmpfs and the image layers of the containers lab"
+
+depend() {
+	after modules sysctl networking
+}
+
+start() {
+	ebegin "Preparing the containers lab"
+	/usr/libexec/dt/lab-deep-setup
+	eend $?
+}
