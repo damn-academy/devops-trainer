@@ -21,13 +21,14 @@ import type { Bi } from '../../core/i18n';
 import type { Facts, Level } from '../../core/types';
 import type { LabGoal, LabMachine, LabProbe, LabProfile, RealLabProps } from '../linux/reallab/spec';
 
-// TODO(feat/deep-platform): drop the cast once LabProfile has 'lab-deep'.
-export const DEEP_PROFILE = 'lab-deep' as LabProfile;
+export const DEEP_PROFILE: LabProfile = 'lab-deep';
 export const HOST = 'host';
-/** The neighbour that plays "a server outside" in the network labs (lab-node, nginx answers with the client's address). */
-export const OUTSIDE = 'outside';
+
 export const HOST_IP = '10.0.0.11';
-export const OUTSIDE_IP = '10.0.0.12';
+/** The lab's outside host (`outside: true`): HTTP on port 80 answers `hello from outside, you came from <ip>`. */
+export const OUTSIDE_IP = '10.0.0.1';
+/** The client address the outside host reports in its answer, or ''. */
+export const cameFrom = (text: string): string => /you came from (\d+\.\d+\.\d+\.\d+)/.exec(text)?.[1] ?? '';
 
 /**
  * Run as root once after boot, before the learner gets the prompt. The boot
@@ -51,22 +52,10 @@ export const NET_SETUP: string[] = [
   }),
 ];
 
-/** nginx on the outside machine answers every request with the client's address (as the network block's `peer`). */
-export const ECHO_SERVER = `cat > /etc/nginx/http.d/default.conf <<'DT_EOF'
-server {
-    listen 80 default_server;
-    location / { default_type text/plain; return 200 "$remote_addr"; }
-}
-DT_EOF
-rc-service nginx start >/dev/null 2>&1 || nginx`;
-
 export function hostMachine(role: Bi, setup: string[] = [], memoryMB = 256): LabMachine {
   return { name: HOST, role, profile: DEEP_PROFILE, memoryMB, setup: [...BASE_SETUP, ...setup] };
 }
 
-export function outsideMachine(role: Bi): LabMachine {
-  return { name: OUTSIDE, role, ip: `${OUTSIDE_IP}/24`, setup: [ECHO_SERVER] };
-}
 
 // ── goals ───────────────────────────────────────────────────────────────
 
@@ -91,7 +80,7 @@ const FULL = '/proc/uptime';
 export type DeepLabProps = RealLabProps & { id: string; tasks: DeepGoal[] };
 
 /** Build the widget props of a lesson's lab: `watch` from each goal's probes and needs. */
-export function deepLab(p: { id: string; machines: LabMachine[]; tasks: DeepGoal[]; probes: LabProbe[]; intro?: Bi; autostart?: boolean }): DeepLabProps {
+export function deepLab(p: { id: string; machines: LabMachine[]; tasks: DeepGoal[]; probes: LabProbe[]; intro?: Bi; autostart?: boolean; outside?: boolean }): DeepLabProps {
   const watch: Record<string, string[]> = {};
   for (const g of p.tasks) {
     const w = (g.reads ?? []).map((id) => `probe:${id}`);
@@ -100,7 +89,7 @@ export function deepLab(p: { id: string; machines: LabMachine[]; tasks: DeepGoal
   }
   const ids = new Set(p.probes.map((x) => x.id));
   for (const g of p.tasks) for (const r of g.reads ?? []) if (!ids.has(r)) throw new Error(`deep lab ${p.id}: goal ${g.id} reads unknown probe ${r}`);
-  return { id: p.id, machines: p.machines, tasks: p.tasks, probes: p.probes, watch, ...(p.intro ? { intro: p.intro } : {}), ...(p.autostart === false ? { autostart: false } : {}) };
+  return { id: p.id, machines: p.machines, tasks: p.tasks, probes: p.probes, watch, ...(p.intro ? { intro: p.intro } : {}), ...(p.autostart === false ? { autostart: false } : {}), ...(p.outside ? { outside: true } : {}) };
 }
 
 /** A lab of only some goals of a lesson's lab (the same machines and probes). */
@@ -111,7 +100,7 @@ export function subLab(lab: DeepLabProps, id: string, goals: string[], extra: { 
     return x;
   });
   const machines = extra.setup ? lab.machines.map((m, i) => (i === 0 ? { ...m, setup: [...(m.setup ?? []), ...extra.setup!] } : m)) : lab.machines;
-  return deepLab({ id, machines, tasks, probes: lab.probes ?? [], intro: extra.intro, autostart: extra.autostart });
+  return deepLab({ id, machines, tasks, probes: lab.probes ?? [], intro: extra.intro, autostart: extra.autostart, outside: lab.outside });
 }
 
 export const labSection = (id: string, props: RealLabProps, levels?: Level[]) => ({ id, kind: 'widget' as const, step: 'practice' as const, widget: 'linux.lab', props, ...(levels ? { levels } : {}) });

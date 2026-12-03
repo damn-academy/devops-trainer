@@ -1,13 +1,13 @@
 // Tasks of lesson 6 «Сеть контейнера: пара veth, мост и NAT» (text-3.ru.md,
 // deep.net · try). Two machines: `host` (lab-deep), where the learner builds
-// red and blue on br-lab, and `outside` (lab-node, OUTSIDE_IP), whose nginx
-// answers every request with the client's address: it prints the host's
-// address 10.0.0.11 only when the source rewrite works. The same goals run as
+// red and blue on br-lab, and the lab's outside host (`outside: true`, OUTSIDE_IP
+// 10.0.0.1), which answers `hello from outside, you came from <ip>`: it names
+// the host's address 10.0.0.11 only when the source rewrite works. The same goals run as
 // steps of the theory lesson and as the trainer lesson training.net.
 
 import { bi } from '../../core/i18n';
 import type { Facts } from '../../core/types';
-import { anyOut, deepLab, HOST_IP, hostMachine, NET_SETUP, ok, out, outsideMachine, OUTSIDE_IP, subLab, tag, type DeepGoal } from './lab';
+import { anyOut, cameFrom, deepLab, HOST_IP, hostMachine, NET_SETUP, ok, out, OUTSIDE_IP, subLab, tag, type DeepGoal } from './lab';
 
 const man = (name: string, sec: number) => ({ url: `https://man7.org/linux/man-pages/man${sec}/${name}.${sec}.html`, label: `${name}(${sec})` });
 
@@ -118,7 +118,7 @@ export const NET_TASKS: DeepGoal[] = [
     ),
     reads: ['net', 'web'],
     check: {
-      when: (f) => s(f, 'fwd') === '1' && masq(f) && out(f, 'web').trim() === HOST_IP,
+      when: (f) => s(f, 'fwd') === '1' && masq(f) && cameFrom(out(f, 'web')) === HOST_IP,
       fail: [
         { if: (f) => s(f, 'fwd') !== '1', say: bi('Хост не пересылает пакеты: в `net.ipv4.ip_forward` записан 0.', 'The host does not forward packets: `net.ipv4.ip_forward` is 0.') },
         { if: (f) => !masq(f), say: bi('В цепочке POSTROUTING таблицы nat нет правила MASQUERADE для `10.200.0.0/24`, поэтому запрос уходит с адресом `10.200.0.2`, и ответ не возвращается.', 'There is no MASQUERADE rule for `10.200.0.0/24` in the nat POSTROUTING chain, so the request leaves with the address `10.200.0.2` and the reply does not come back.') },
@@ -161,7 +161,8 @@ export const NET_PROBES = [
 
 export const NET_LAB = deepLab({
   id: 'net',
-  machines: [hostMachine(bi('хост', 'the host')), outsideMachine(bi('внешний сервер', 'the outside server'))],
+  machines: [hostMachine(bi('хост', 'the host'))],
+  outside: true,
   probes: NET_PROBES,
   tasks: NET_TASKS,
 });

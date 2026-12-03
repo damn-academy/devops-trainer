@@ -12,14 +12,14 @@
 // - the baseline in /var/lib/lab-break/net: `netns.shop=<inode>`,
 //   `netns.db=<inode>`, `br-shop=<ifindex>`, `shop-br=`, `db-br=`. Running
 //   `lab-break net` again rebuilds the scene and the baseline together.
-// The outside machine (10.0.0.12) answers HTTP with the client's address, so
-// a reply of 10.0.0.11 proves that the request left through the host's NAT.
+// The lab's outside host (10.0.0.1, `outside: true`) answers HTTP with
+// `hello from outside, you came from <ip>`, so 10.0.0.11 there proves that the request left through the host's NAT.
 
 import { bi, type Bi } from '../../core/i18n';
 import type { Facts } from '../../core/types';
 import type { LabProbe } from '../linux/reallab/spec';
 import { S, src } from '../deep/sources';
-import { HOST, HOST_IP, OUTSIDE_IP, deepLab, hostMachine, ok, out, outsideMachine, tag, type DeepGoal } from './lab';
+import { HOST, HOST_IP, OUTSIDE_IP, cameFrom, deepLab, hostMachine, ok, out, tag, type DeepGoal } from './lab';
 import { lab, trainerLesson } from './shared';
 
 const SHOP = 'shop';
@@ -63,11 +63,11 @@ export const NETDEBUG_TASKS: DeepGoal[] = [
     prompt: bi('Из shop успешен запрос во внешнюю сеть.', 'A request from shop to the outside network succeeds.'),
     reads: ['ext', 'same'],
     check: {
-      when: (f) => out(f, 'ext').trim() === HOST_IP,
+      when: (f) => cameFrom(out(f, 'ext')) === HOST_IP,
       fail: [
         RECREATED,
         {
-          if: (f) => /^\d+\.\d+\.\d+\.\d+$/.test(out(f, 'ext').trim()) && out(f, 'ext').trim() !== HOST_IP,
+          if: (f) => !!cameFrom(out(f, 'ext')) && cameFrom(out(f, 'ext')) !== HOST_IP,
           say: say(`Ответ пришёл, но внешний сервер увидел адрес отправителя, а не адрес хоста ${HOST_IP}: запрос ушёл без NAT.`, `An answer came, but the outside server saw the sender’s own address, not the host’s ${HOST_IP}: the request left without NAT.`),
         },
       ],
@@ -118,7 +118,8 @@ export const NETDEBUG_TASKS: DeepGoal[] = [
 
 export const NETDEBUG_LAB = deepLab({
   id: 'hw.netdebug',
-  machines: [hostMachine(bi('хост', 'the host'), ['lab-break net >/dev/null']), outsideMachine(bi('внешний сервер', 'the outside server'))],
+  machines: [hostMachine(bi('хост', 'the host'), ['lab-break net >/dev/null'])],
+  outside: true,
   probes: PROBES,
   tasks: NETDEBUG_TASKS,
 });

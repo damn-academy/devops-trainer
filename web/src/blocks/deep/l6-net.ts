@@ -139,14 +139,14 @@ export const net: Lesson = {
       `
  out ─────────────────────────────────────────────────────────────────▶
  red: curl ─▶ eth0 (veth-red) ━━ veth ━━▶ veth-red-br ─▶ br-lab
-   src 10.200.0.2  dst 10.0.0.12             │ not a neighbour: to the host's stack
+   src 10.200.0.2  dst 10.0.0.1             │ not a neighbour: to the host's stack
                                              ▼
-          routing: dst 10.0.0.12 → eth0 ─▶ FORWARD (filter) ─▶ POSTROUTING (nat)
+          routing: dst 10.0.0.1 → eth0 ─▶ FORWARD (filter) ─▶ POSTROUTING (nat)
                                                                 │ MASQUERADE
                                                                 │ src 10.200.0.2 → 10.0.0.11
                                                                 │ conntrack: record
                                                                 ▼
-                                         host eth0 ─▶ server 10.0.0.12
+                                         host eth0 ─▶ server 10.0.0.1
                                                        sees src 10.0.0.11
  ◀──────────────────────────────────────────────────────────────────── back
  server replies to 10.0.0.11 ─▶ host eth0 ─▶ conntrack finds the record:

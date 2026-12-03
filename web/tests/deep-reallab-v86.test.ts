@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { evaluateCheck } from '../src/core/check';
 import { goalFacts, goalMachine, goalPredicates } from '../src/blocks/linux/reallab/spec';
+import { attachOutside } from '../src/engine/labhost/outside';
 import { createHost } from '../src/engine/v86/host';
 import { V86Lab } from '../src/engine/v86/lab';
 import type { MachineAssets, TransportFactory } from '../src/engine/v86/machine';
@@ -79,6 +80,7 @@ async function boot(props: DeepLabProps): Promise<V86Lab> {
     nodes: props.machines.map((m, i) => ({ name: m.name, profile: m.profile ?? 'lab-node', ip: m.ip ?? `10.0.0.${11 + i}/24`, memoryMB: m.memoryMB, disks: m.disks })),
   });
   cleanup.push(() => l.dispose());
+  if (props.outside) cleanup.push(attachOutside(l.switch));
   const t0 = performance.now();
   await l.start();
   for (const m of props.machines) for (const cmd of m.setup ?? []) {

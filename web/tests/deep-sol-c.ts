@@ -5,7 +5,7 @@
 
 type Sol = { goal: string; lines: string[]; waitMs?: number }[];
 
-const OUT = '10.0.0.12';
+const OUT = '10.0.0.1';
 
 const NET: Record<string, Sol[number]> = {
   empty: { goal: 'empty', lines: ['ip netns add red', 'ip -netns red -brief link'] },

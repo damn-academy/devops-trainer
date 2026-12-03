@@ -124,7 +124,7 @@ export const SOL_HW: Record<string, Sol> = {
   ],
 
   'hw.netdebug': [
-    { goal: 'ext', lines: ['ip -n shop route add default via 10.210.0.1', 'sysctl -w net.ipv4.ip_forward=1', 'ip netns exec shop wget -qO- -T 3 http://10.0.0.12/'] },
+    { goal: 'ext', lines: ['ip -n shop route add default via 10.210.0.1', 'sysctl -w net.ipv4.ip_forward=1', 'ip netns exec shop wget -qO- -T 3 http://10.0.0.1/'] },
     { goal: 'db', lines: ['ip link set db-br up', 'ip -n db addr del 10.210.0.3/32 dev eth0', 'ip -n db addr add 10.210.0.3/24 dev eth0', 'ip netns exec shop ping -c1 -W2 10.210.0.3'] },
     { goal: 'kept', lines: [] },
     {
