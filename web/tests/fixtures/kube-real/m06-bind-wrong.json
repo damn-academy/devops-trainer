@@ -1,0 +1,2210 @@
+{
+ "setup": {
+  "manifests": [
+   "apiVersion: v1\nkind: PersistentVolume\nmetadata:\n  name: pv-manual\nspec:\n  capacity:\n    storage: 1Gi\n  accessModes: [ReadWriteOnce]\n  persistentVolumeReclaimPolicy: Retain\n  storageClassName: manual\n  hostPath:\n    path: /mnt/disks/pv-manual\n",
+   "apiVersion: v1\nkind: PersistentVolume\nmetadata:\n  name: pv-reports\nspec:\n  capacity:\n    storage: 2Gi\n  accessModes: [ReadWriteOnce]\n  persistentVolumeReclaimPolicy: Retain\n  storageClassName: manual\n  hostPath:\n    path: /mnt/disks/pv-reports\n"
+  ],
+  "files": {
+   "/data.yaml": "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: data\nspec:\n  storageClassName: manual\n  accessModes: [ReadWriteOnce]\n  resources:\n    requests:\n      storage: 500Mi\n"
+  }
+ },
+ "list": {
+  "apiVersion": "v1",
+  "items": [
+   {
+    "apiVersion": "v1",
+    "kind": "Node",
+    "metadata": {
+     "annotations": {
+      "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"v1\",\"kind\":\"Node\",\"metadata\":{\"annotations\":{},\"labels\":{\"kubernetes.io/arch\":\"riscv64\",\"kubernetes.io/hostname\":\"kuberoot-000001\",\"kubernetes.io/os\":\"linux\"},\"name\":\"kuberoot-000001\"}}\n",
+      "node.alpha.kubernetes.io/ttl": "0"
+     },
+     "creationTimestamp": "2026-12-03T23:56:08Z",
+     "labels": {
+      "beta.kubernetes.io/arch": "riscv64",
+      "beta.kubernetes.io/os": "linux",
+      "kubernetes.io/arch": "riscv64",
+      "kubernetes.io/hostname": "kuberoot-000001",
+      "kubernetes.io/os": "linux"
+     },
+     "name": "kuberoot-000001",
+     "resourceVersion": "281",
+     "uid": "6c444b1f-4d7c-4e75-9730-35a597d9658c"
+    },
+    "spec": {
+     "podCIDR": "10.244.0.0/24",
+     "podCIDRs": [
+      "10.244.0.0/24"
+     ]
+    },
+    "status": {
+     "allocatable": {
+      "cpu": "2",
+      "memory": "4Gi",
+      "pods": "110"
+     },
+     "capacity": {
+      "cpu": "2",
+      "memory": "4Gi",
+      "pods": "110"
+     },
+     "conditions": [
+      {
+       "lastHeartbeatTime": "2026-12-03T23:56:08Z",
+       "lastTransitionTime": "2026-12-03T23:56:08Z",
+       "message": "kubelet is posting ready status",
+       "reason": "KubeletReady",
+       "status": "True",
+       "type": "Ready"
+      }
+     ],
+     "daemonEndpoints": {
+      "kubeletEndpoint": {
+       "Port": 0
+      }
+     },
+     "nodeInfo": {
+      "architecture": "",
+      "bootID": "",
+      "containerRuntimeVersion": "",
+      "kernelVersion": "",
+      "kubeProxyVersion": "",
+      "kubeletVersion": "",
+      "machineID": "",
+      "operatingSystem": "",
+      "osImage": "",
+      "systemUUID": ""
+     }
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "Node",
+    "metadata": {
+     "annotations": {
+      "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"v1\",\"kind\":\"Node\",\"metadata\":{\"annotations\":{},\"labels\":{\"kubernetes.io/arch\":\"riscv64\",\"kubernetes.io/hostname\":\"kuberoot-000002\",\"kubernetes.io/os\":\"linux\"},\"name\":\"kuberoot-000002\"}}\n",
+      "node.alpha.kubernetes.io/ttl": "0"
+     },
+     "creationTimestamp": "2026-12-03T23:56:08Z",
+     "labels": {
+      "beta.kubernetes.io/arch": "riscv64",
+      "beta.kubernetes.io/os": "linux",
+      "kubernetes.io/arch": "riscv64",
+      "kubernetes.io/hostname": "kuberoot-000002",
+      "kubernetes.io/os": "linux"
+     },
+     "name": "kuberoot-000002",
+     "resourceVersion": "280",
+     "uid": "ee73969e-7eef-460d-be66-f87e68a81e9a"
+    },
+    "spec": {
+     "podCIDR": "10.244.1.0/24",
+     "podCIDRs": [
+      "10.244.1.0/24"
+     ]
+    },
+    "status": {
+     "allocatable": {
+      "cpu": "2",
+      "memory": "4Gi",
+      "pods": "110"
+     },
+     "capacity": {
+      "cpu": "2",
+      "memory": "4Gi",
+      "pods": "110"
+     },
+     "conditions": [
+      {
+       "lastHeartbeatTime": "2026-12-03T23:56:08Z",
+       "lastTransitionTime": "2026-12-03T23:56:08Z",
+       "message": "kubelet is posting ready status",
+       "reason": "KubeletReady",
+       "status": "True",
+       "type": "Ready"
+      }
+     ],
+     "daemonEndpoints": {
+      "kubeletEndpoint": {
+       "Port": 0
+      }
+     },
+     "nodeInfo": {
+      "architecture": "",
+      "bootID": "",
+      "containerRuntimeVersion": "",
+      "kernelVersion": "",
+      "kubeProxyVersion": "",
+      "kubeletVersion": "",
+      "machineID": "",
+      "operatingSystem": "",
+      "osImage": "",
+      "systemUUID": ""
+     }
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "Namespace",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:55:54Z",
+     "labels": {
+      "kubernetes.io/metadata.name": "default"
+     },
+     "name": "default",
+     "resourceVersion": "27",
+     "uid": "bd8ffb9a-976a-4c30-9abb-ab35b8fbee27"
+    },
+    "spec": {
+     "finalizers": [
+      "kubernetes"
+     ]
+    },
+    "status": {
+     "phase": "Active"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "Namespace",
+    "metadata": {
+     "annotations": {
+      "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"v1\",\"kind\":\"Namespace\",\"metadata\":{\"annotations\":{},\"name\":\"dev\"}}\n"
+     },
+     "creationTimestamp": "2026-12-03T23:56:01Z",
+     "labels": {
+      "kubernetes.io/metadata.name": "dev"
+     },
+     "name": "dev",
+     "resourceVersion": "225",
+     "uid": "c90ea396-9133-4dd8-acc6-4488b3b0eaa1"
+    },
+    "spec": {
+     "finalizers": [
+      "kubernetes"
+     ]
+    },
+    "status": {
+     "phase": "Active"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "Namespace",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:55:55Z",
+     "labels": {
+      "kubernetes.io/metadata.name": "kube-node-lease"
+     },
+     "name": "kube-node-lease",
+     "resourceVersion": "35",
+     "uid": "1d0727be-6927-43ef-8af6-1ac148b683c2"
+    },
+    "spec": {
+     "finalizers": [
+      "kubernetes"
+     ]
+    },
+    "status": {
+     "phase": "Active"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "Namespace",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:55:54Z",
+     "labels": {
+      "kubernetes.io/metadata.name": "kube-public"
+     },
+     "name": "kube-public",
+     "resourceVersion": "18",
+     "uid": "86b9fa69-a32f-4b57-a3b6-d5e098ed5de5"
+    },
+    "spec": {
+     "finalizers": [
+      "kubernetes"
+     ]
+    },
+    "status": {
+     "phase": "Active"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "Namespace",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:55:54Z",
+     "labels": {
+      "kubernetes.io/metadata.name": "kube-system"
+     },
+     "name": "kube-system",
+     "resourceVersion": "9",
+     "uid": "f9c564f8-87b9-4e66-a334-a60e4c9017a6"
+    },
+    "spec": {
+     "finalizers": [
+      "kubernetes"
+     ]
+    },
+    "status": {
+     "phase": "Active"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "Namespace",
+    "metadata": {
+     "annotations": {
+      "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"v1\",\"kind\":\"Namespace\",\"metadata\":{\"annotations\":{},\"name\":\"prod\"}}\n"
+     },
+     "creationTimestamp": "2026-12-03T23:56:01Z",
+     "labels": {
+      "kubernetes.io/metadata.name": "prod"
+     },
+     "name": "prod",
+     "resourceVersion": "222",
+     "uid": "044dc789-89ad-49a9-88f5-7aa204c60932"
+    },
+    "spec": {
+     "finalizers": [
+      "kubernetes"
+     ]
+    },
+    "status": {
+     "phase": "Active"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:56:01Z",
+     "generateName": "web-755ccb4b7c-",
+     "generation": 1,
+     "labels": {
+      "app": "web",
+      "pod-template-hash": "755ccb4b7c"
+     },
+     "name": "web-755ccb4b7c-t8xn4",
+     "namespace": "dev",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "web-755ccb4b7c",
+       "uid": "dc912817-d322-4435-89fb-05a34c5b16de"
+      }
+     ],
+     "resourceVersion": "244",
+     "uid": "8a094bbf-1fec-4d05-ad63-0f8000cefbd3"
+    },
+    "spec": {
+     "containers": [
+      {
+       "image": "trainer/web:1.0",
+       "imagePullPolicy": "IfNotPresent",
+       "name": "web",
+       "resources": {},
+       "terminationMessagePath": "/dev/termination-log",
+       "terminationMessagePolicy": "File",
+       "volumeMounts": [
+        {
+         "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+         "name": "kube-api-access-rnnw5",
+         "readOnly": true
+        }
+       ]
+      }
+     ],
+     "dnsPolicy": "ClusterFirst",
+     "enableServiceLinks": true,
+     "preemptionPolicy": "PreemptLowerPriority",
+     "priority": 0,
+     "restartPolicy": "Always",
+     "schedulerName": "default-scheduler",
+     "securityContext": {},
+     "serviceAccount": "default",
+     "serviceAccountName": "default",
+     "terminationGracePeriodSeconds": 30,
+     "tolerations": [
+      {
+       "effect": "NoExecute",
+       "key": "node.kubernetes.io/not-ready",
+       "operator": "Exists",
+       "tolerationSeconds": 300
+      },
+      {
+       "effect": "NoExecute",
+       "key": "node.kubernetes.io/unreachable",
+       "operator": "Exists",
+       "tolerationSeconds": 300
+      }
+     ],
+     "volumes": [
+      {
+       "name": "kube-api-access-rnnw5",
+       "projected": {
+        "defaultMode": 420,
+        "sources": [
+         {
+          "serviceAccountToken": {
+           "expirationSeconds": 3607,
+           "path": "token"
+          }
+         },
+         {
+          "configMap": {
+           "items": [
+            {
+             "key": "ca.crt",
+             "path": "ca.crt"
+            }
+           ],
+           "name": "kube-root-ca.crt"
+          }
+         },
+         {
+          "downwardAPI": {
+           "items": [
+            {
+             "fieldRef": {
+              "apiVersion": "v1",
+              "fieldPath": "metadata.namespace"
+             },
+             "path": "namespace"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-03T23:56:01Z",
+       "message": "no nodes available to schedule pods",
+       "observedGeneration": 1,
+       "reason": "Unschedulable",
+       "status": "False",
+       "type": "PodScheduled"
+      }
+     ],
+     "phase": "Pending",
+     "qosClass": "BestEffort"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:56:01Z",
+     "generateName": "web-755ccb4b7c-",
+     "generation": 1,
+     "labels": {
+      "app": "web",
+      "pod-template-hash": "755ccb4b7c"
+     },
+     "name": "web-755ccb4b7c-l6fld",
+     "namespace": "prod",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "web-755ccb4b7c",
+       "uid": "6f7682bf-bd89-457c-b116-274118411ccf"
+      }
+     ],
+     "resourceVersion": "237",
+     "uid": "3d5b54b2-8df6-489b-8ec7-6acb7f3266f2"
+    },
+    "spec": {
+     "containers": [
+      {
+       "image": "trainer/web:1.0",
+       "imagePullPolicy": "IfNotPresent",
+       "name": "web",
+       "resources": {},
+       "terminationMessagePath": "/dev/termination-log",
+       "terminationMessagePolicy": "File",
+       "volumeMounts": [
+        {
+         "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+         "name": "kube-api-access-xvtr9",
+         "readOnly": true
+        }
+       ]
+      }
+     ],
+     "dnsPolicy": "ClusterFirst",
+     "enableServiceLinks": true,
+     "preemptionPolicy": "PreemptLowerPriority",
+     "priority": 0,
+     "restartPolicy": "Always",
+     "schedulerName": "default-scheduler",
+     "securityContext": {},
+     "serviceAccount": "default",
+     "serviceAccountName": "default",
+     "terminationGracePeriodSeconds": 30,
+     "tolerations": [
+      {
+       "effect": "NoExecute",
+       "key": "node.kubernetes.io/not-ready",
+       "operator": "Exists",
+       "tolerationSeconds": 300
+      },
+      {
+       "effect": "NoExecute",
+       "key": "node.kubernetes.io/unreachable",
+       "operator": "Exists",
+       "tolerationSeconds": 300
+      }
+     ],
+     "volumes": [
+      {
+       "name": "kube-api-access-xvtr9",
+       "projected": {
+        "defaultMode": 420,
+        "sources": [
+         {
+          "serviceAccountToken": {
+           "expirationSeconds": 3607,
+           "path": "token"
+          }
+         },
+         {
+          "configMap": {
+           "items": [
+            {
+             "key": "ca.crt",
+             "path": "ca.crt"
+            }
+           ],
+           "name": "kube-root-ca.crt"
+          }
+         },
+         {
+          "downwardAPI": {
+           "items": [
+            {
+             "fieldRef": {
+              "apiVersion": "v1",
+              "fieldPath": "metadata.namespace"
+             },
+             "path": "namespace"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-03T23:56:01Z",
+       "message": "no nodes available to schedule pods",
+       "observedGeneration": 1,
+       "reason": "Unschedulable",
+       "status": "False",
+       "type": "PodScheduled"
+      }
+     ],
+     "phase": "Pending",
+     "qosClass": "BestEffort"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:56:01Z",
+     "generateName": "web-755ccb4b7c-",
+     "generation": 1,
+     "labels": {
+      "app": "web",
+      "pod-template-hash": "755ccb4b7c"
+     },
+     "name": "web-755ccb4b7c-nffsb",
+     "namespace": "prod",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "web-755ccb4b7c",
+       "uid": "6f7682bf-bd89-457c-b116-274118411ccf"
+      }
+     ],
+     "resourceVersion": "231",
+     "uid": "d05558eb-350c-4432-949f-0ed5421c933e"
+    },
+    "spec": {
+     "containers": [
+      {
+       "image": "trainer/web:1.0",
+       "imagePullPolicy": "IfNotPresent",
+       "name": "web",
+       "resources": {},
+       "terminationMessagePath": "/dev/termination-log",
+       "terminationMessagePolicy": "File",
+       "volumeMounts": [
+        {
+         "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+         "name": "kube-api-access-p8s6m",
+         "readOnly": true
+        }
+       ]
+      }
+     ],
+     "dnsPolicy": "ClusterFirst",
+     "enableServiceLinks": true,
+     "preemptionPolicy": "PreemptLowerPriority",
+     "priority": 0,
+     "restartPolicy": "Always",
+     "schedulerName": "default-scheduler",
+     "securityContext": {},
+     "serviceAccount": "default",
+     "serviceAccountName": "default",
+     "terminationGracePeriodSeconds": 30,
+     "tolerations": [
+      {
+       "effect": "NoExecute",
+       "key": "node.kubernetes.io/not-ready",
+       "operator": "Exists",
+       "tolerationSeconds": 300
+      },
+      {
+       "effect": "NoExecute",
+       "key": "node.kubernetes.io/unreachable",
+       "operator": "Exists",
+       "tolerationSeconds": 300
+      }
+     ],
+     "volumes": [
+      {
+       "name": "kube-api-access-p8s6m",
+       "projected": {
+        "defaultMode": 420,
+        "sources": [
+         {
+          "serviceAccountToken": {
+           "expirationSeconds": 3607,
+           "path": "token"
+          }
+         },
+         {
+          "configMap": {
+           "items": [
+            {
+             "key": "ca.crt",
+             "path": "ca.crt"
+            }
+           ],
+           "name": "kube-root-ca.crt"
+          }
+         },
+         {
+          "downwardAPI": {
+           "items": [
+            {
+             "fieldRef": {
+              "apiVersion": "v1",
+              "fieldPath": "metadata.namespace"
+             },
+             "path": "namespace"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-03T23:56:01Z",
+       "message": "no nodes available to schedule pods",
+       "observedGeneration": 1,
+       "reason": "Unschedulable",
+       "status": "False",
+       "type": "PodScheduled"
+      }
+     ],
+     "phase": "Pending",
+     "qosClass": "BestEffort"
+    }
+   },
+   {
+    "apiVersion": "apps/v1",
+    "kind": "Deployment",
+    "metadata": {
+     "annotations": {
+      "deployment.kubernetes.io/revision": "1",
+      "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"apps/v1\",\"kind\":\"Deployment\",\"metadata\":{\"annotations\":{},\"name\":\"web\",\"namespace\":\"dev\"},\"spec\":{\"replicas\":1,\"selector\":{\"matchLabels\":{\"app\":\"web\"}},\"template\":{\"metadata\":{\"labels\":{\"app\":\"web\"}},\"spec\":{\"containers\":[{\"image\":\"trainer/web:1.0\",\"name\":\"web\"}]}}}}\n"
+     },
+     "creationTimestamp": "2026-12-03T23:56:01Z",
+     "generation": 1,
+     "name": "web",
+     "namespace": "dev",
+     "resourceVersion": "254",
+     "uid": "88078615-fb17-4869-b453-fc297849d924"
+    },
+    "spec": {
+     "progressDeadlineSeconds": 600,
+     "replicas": 1,
+     "revisionHistoryLimit": 10,
+     "selector": {
+      "matchLabels": {
+       "app": "web"
+      }
+     },
+     "strategy": {
+      "rollingUpdate": {
+       "maxSurge": "25%",
+       "maxUnavailable": "25%"
+      },
+      "type": "RollingUpdate"
+     },
+     "template": {
+      "metadata": {
+       "labels": {
+        "app": "web"
+       }
+      },
+      "spec": {
+       "containers": [
+        {
+         "image": "trainer/web:1.0",
+         "imagePullPolicy": "IfNotPresent",
+         "name": "web",
+         "resources": {},
+         "terminationMessagePath": "/dev/termination-log",
+         "terminationMessagePolicy": "File"
+        }
+       ],
+       "dnsPolicy": "ClusterFirst",
+       "restartPolicy": "Always",
+       "schedulerName": "default-scheduler",
+       "securityContext": {},
+       "terminationGracePeriodSeconds": 30
+      }
+     }
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-03T23:56:01Z",
+       "lastUpdateTime": "2026-12-03T23:56:01Z",
+       "message": "Deployment does not have minimum availability.",
+       "reason": "MinimumReplicasUnavailable",
+       "status": "False",
+       "type": "Available"
+      },
+      {
+       "lastTransitionTime": "2026-12-03T23:56:01Z",
+       "lastUpdateTime": "2026-12-03T23:56:01Z",
+       "message": "ReplicaSet \"web-755ccb4b7c\" is progressing.",
+       "reason": "ReplicaSetUpdated",
+       "status": "True",
+       "type": "Progressing"
+      }
+     ],
+     "observedGeneration": 1,
+     "replicas": 1,
+     "terminatingReplicas": 0,
+     "unavailableReplicas": 1,
+     "updatedReplicas": 1
+    }
+   },
+   {
+    "apiVersion": "apps/v1",
+    "kind": "Deployment",
+    "metadata": {
+     "annotations": {
+      "deployment.kubernetes.io/revision": "1",
+      "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"apps/v1\",\"kind\":\"Deployment\",\"metadata\":{\"annotations\":{},\"name\":\"web\",\"namespace\":\"prod\"},\"spec\":{\"replicas\":2,\"selector\":{\"matchLabels\":{\"app\":\"web\"}},\"template\":{\"metadata\":{\"labels\":{\"app\":\"web\"}},\"spec\":{\"containers\":[{\"image\":\"trainer/web:1.0\",\"name\":\"web\"}]}}}}\n"
+     },
+     "creationTimestamp": "2026-12-03T23:56:01Z",
+     "generation": 1,
+     "name": "web",
+     "namespace": "prod",
+     "resourceVersion": "253",
+     "uid": "9adc19e8-85f7-4dc6-b086-ac823b477b02"
+    },
+    "spec": {
+     "progressDeadlineSeconds": 600,
+     "replicas": 2,
+     "revisionHistoryLimit": 10,
+     "selector": {
+      "matchLabels": {
+       "app": "web"
+      }
+     },
+     "strategy": {
+      "rollingUpdate": {
+       "maxSurge": "25%",
+       "maxUnavailable": "25%"
+      },
+      "type": "RollingUpdate"
+     },
+     "template": {
+      "metadata": {
+       "labels": {
+        "app": "web"
+       }
+      },
+      "spec": {
+       "containers": [
+        {
+         "image": "trainer/web:1.0",
+         "imagePullPolicy": "IfNotPresent",
+         "name": "web",
+         "resources": {},
+         "terminationMessagePath": "/dev/termination-log",
+         "terminationMessagePolicy": "File"
+        }
+       ],
+       "dnsPolicy": "ClusterFirst",
+       "restartPolicy": "Always",
+       "schedulerName": "default-scheduler",
+       "securityContext": {},
+       "terminationGracePeriodSeconds": 30
+      }
+     }
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-03T23:56:01Z",
+       "lastUpdateTime": "2026-12-03T23:56:01Z",
+       "message": "Deployment does not have minimum availability.",
+       "reason": "MinimumReplicasUnavailable",
+       "status": "False",
+       "type": "Available"
+      },
+      {
+       "lastTransitionTime": "2026-12-03T23:56:01Z",
+       "lastUpdateTime": "2026-12-03T23:56:01Z",
+       "message": "ReplicaSet \"web-755ccb4b7c\" is progressing.",
+       "reason": "ReplicaSetUpdated",
+       "status": "True",
+       "type": "Progressing"
+      }
+     ],
+     "observedGeneration": 1,
+     "replicas": 2,
+     "terminatingReplicas": 0,
+     "unavailableReplicas": 2,
+     "updatedReplicas": 2
+    }
+   },
+   {
+    "apiVersion": "apps/v1",
+    "kind": "ReplicaSet",
+    "metadata": {
+     "annotations": {
+      "deployment.kubernetes.io/desired-replicas": "1",
+      "deployment.kubernetes.io/max-replicas": "2",
+      "deployment.kubernetes.io/revision": "1"
+     },
+     "creationTimestamp": "2026-12-03T23:56:01Z",
+     "generation": 1,
+     "labels": {
+      "app": "web",
+      "pod-template-hash": "755ccb4b7c"
+     },
+     "name": "web-755ccb4b7c",
+     "namespace": "dev",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "Deployment",
+       "name": "web",
+       "uid": "88078615-fb17-4869-b453-fc297849d924"
+      }
+     ],
+     "resourceVersion": "252",
+     "uid": "dc912817-d322-4435-89fb-05a34c5b16de"
+    },
+    "spec": {
+     "replicas": 1,
+     "selector": {
+      "matchLabels": {
+       "app": "web",
+       "pod-template-hash": "755ccb4b7c"
+      }
+     },
+     "template": {
+      "metadata": {
+       "labels": {
+        "app": "web",
+        "pod-template-hash": "755ccb4b7c"
+       }
+      },
+      "spec": {
+       "containers": [
+        {
+         "image": "trainer/web:1.0",
+         "imagePullPolicy": "IfNotPresent",
+         "name": "web",
+         "resources": {},
+         "terminationMessagePath": "/dev/termination-log",
+         "terminationMessagePolicy": "File"
+        }
+       ],
+       "dnsPolicy": "ClusterFirst",
+       "restartPolicy": "Always",
+       "schedulerName": "default-scheduler",
+       "securityContext": {},
+       "terminationGracePeriodSeconds": 30
+      }
+     }
+    },
+    "status": {
+     "fullyLabeledReplicas": 1,
+     "observedGeneration": 1,
+     "replicas": 1,
+     "terminatingReplicas": 0
+    }
+   },
+   {
+    "apiVersion": "apps/v1",
+    "kind": "ReplicaSet",
+    "metadata": {
+     "annotations": {
+      "deployment.kubernetes.io/desired-replicas": "2",
+      "deployment.kubernetes.io/max-replicas": "3",
+      "deployment.kubernetes.io/revision": "1"
+     },
+     "creationTimestamp": "2026-12-03T23:56:01Z",
+     "generation": 1,
+     "labels": {
+      "app": "web",
+      "pod-template-hash": "755ccb4b7c"
+     },
+     "name": "web-755ccb4b7c",
+     "namespace": "prod",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "Deployment",
+       "name": "web",
+       "uid": "9adc19e8-85f7-4dc6-b086-ac823b477b02"
+      }
+     ],
+     "resourceVersion": "251",
+     "uid": "6f7682bf-bd89-457c-b116-274118411ccf"
+    },
+    "spec": {
+     "replicas": 2,
+     "selector": {
+      "matchLabels": {
+       "app": "web",
+       "pod-template-hash": "755ccb4b7c"
+      }
+     },
+     "template": {
+      "metadata": {
+       "labels": {
+        "app": "web",
+        "pod-template-hash": "755ccb4b7c"
+       }
+      },
+      "spec": {
+       "containers": [
+        {
+         "image": "trainer/web:1.0",
+         "imagePullPolicy": "IfNotPresent",
+         "name": "web",
+         "resources": {},
+         "terminationMessagePath": "/dev/termination-log",
+         "terminationMessagePolicy": "File"
+        }
+       ],
+       "dnsPolicy": "ClusterFirst",
+       "restartPolicy": "Always",
+       "schedulerName": "default-scheduler",
+       "securityContext": {},
+       "terminationGracePeriodSeconds": 30
+      }
+     }
+    },
+    "status": {
+     "fullyLabeledReplicas": 2,
+     "observedGeneration": 1,
+     "replicas": 2,
+     "terminatingReplicas": 0
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "Service",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:55:56Z",
+     "labels": {
+      "component": "apiserver",
+      "provider": "kubernetes"
+     },
+     "name": "kubernetes",
+     "namespace": "default",
+     "resourceVersion": "197",
+     "uid": "da0c7036-98d4-43fa-8e0d-17b9c516656e"
+    },
+    "spec": {
+     "clusterIP": "10.96.0.1",
+     "clusterIPs": [
+      "10.96.0.1"
+     ],
+     "internalTrafficPolicy": "Cluster",
+     "ipFamilies": [
+      "IPv4"
+     ],
+     "ipFamilyPolicy": "SingleStack",
+     "ports": [
+      {
+       "name": "https",
+       "port": 443,
+       "protocol": "TCP",
+       "targetPort": 6443
+      }
+     ],
+     "sessionAffinity": "None",
+     "type": "ClusterIP"
+    },
+    "status": {
+     "loadBalancer": {}
+    }
+   },
+   {
+    "addressType": "IPv4",
+    "apiVersion": "discovery.k8s.io/v1",
+    "endpoints": [
+     {
+      "addresses": [
+       "10.0.0.1"
+      ],
+      "conditions": {
+       "ready": true
+      }
+     }
+    ],
+    "kind": "EndpointSlice",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:55:56Z",
+     "generation": 1,
+     "labels": {
+      "kubernetes.io/service-name": "kubernetes"
+     },
+     "name": "kubernetes",
+     "namespace": "default",
+     "resourceVersion": "201",
+     "uid": "032fa07f-1695-45ae-989b-81f8063ce49a"
+    },
+    "ports": [
+     {
+      "name": "https",
+      "port": 6443,
+      "protocol": "TCP"
+     }
+    ]
+   },
+   {
+    "apiVersion": "v1",
+    "data": {
+     "ca.crt": "-----BEGIN CERTIFICATE-----\nMIIBWzCCAQGgAwIBAgIBATAKBggqhkjOPQQDAjAVMRMwEQYDVQQDEwprdWJlcm5l\ndGVzMB4XDTI2MTIwMzIyNTU0OFoXDTM2MTEzMDIzNTU0OFowFTETMBEGA1UEAxMK\na3ViZXJuZXRlczBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABOqm45np9RFuR2wc\nROmrOHHI1QUMz+1AXz1XHe1aF3Wibmv+puAkbOXv41OmRHJ+eSPyRXZqDu1GkSzU\nyjZ1iGmjQjBAMA4GA1UdDwEB/wQEAwICpDAPBgNVHRMBAf8EBTADAQH/MB0GA1Ud\nDgQWBBRd40FR5qncdOyRxvd7jaAK3Jpt1zAKBggqhkjOPQQDAgNIADBFAiEAwNFg\nNu1Cz3YKgnB5DmpQnw9QaWLJx5x9Kn+SeeIWstQCIBnpf/NwWruVX0UxPyKHQsCb\niXPk0CVqeZah3w1ofooX\n-----END CERTIFICATE-----\n"
+    },
+    "kind": "ConfigMap",
+    "metadata": {
+     "annotations": {
+      "kubernetes.io/description": "Contains a CA bundle that can be used to verify the kube-apiserver when using internal endpoints such as the internal service IP or kubernetes.default.svc. No other usage is guaranteed across distributions of Kubernetes clusters."
+     },
+     "creationTimestamp": "2026-12-03T23:55:57Z",
+     "name": "kube-root-ca.crt",
+     "namespace": "default",
+     "resourceVersion": "217",
+     "uid": "b0cf7253-d41e-46d2-bafb-26baeeaa2091"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "data": {
+     "GREETING": "Привет",
+     "LOG_LEVEL": "info"
+    },
+    "kind": "ConfigMap",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:55:59Z",
+     "name": "web-config",
+     "namespace": "default",
+     "resourceVersion": "220",
+     "uid": "9c7807dc-1cd5-49a5-8b7f-417c3b1d92ff"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "data": {
+     "ca.crt": "-----BEGIN CERTIFICATE-----\nMIIBWzCCAQGgAwIBAgIBATAKBggqhkjOPQQDAjAVMRMwEQYDVQQDEwprdWJlcm5l\ndGVzMB4XDTI2MTIwMzIyNTU0OFoXDTM2MTEzMDIzNTU0OFowFTETMBEGA1UEAxMK\na3ViZXJuZXRlczBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABOqm45np9RFuR2wc\nROmrOHHI1QUMz+1AXz1XHe1aF3Wibmv+puAkbOXv41OmRHJ+eSPyRXZqDu1GkSzU\nyjZ1iGmjQjBAMA4GA1UdDwEB/wQEAwICpDAPBgNVHRMBAf8EBTADAQH/MB0GA1Ud\nDgQWBBRd40FR5qncdOyRxvd7jaAK3Jpt1zAKBggqhkjOPQQDAgNIADBFAiEAwNFg\nNu1Cz3YKgnB5DmpQnw9QaWLJx5x9Kn+SeeIWstQCIBnpf/NwWruVX0UxPyKHQsCb\niXPk0CVqeZah3w1ofooX\n-----END CERTIFICATE-----\n"
+    },
+    "kind": "ConfigMap",
+    "metadata": {
+     "annotations": {
+      "kubernetes.io/description": "Contains a CA bundle that can be used to verify the kube-apiserver when using internal endpoints such as the internal service IP or kubernetes.default.svc. No other usage is guaranteed across distributions of Kubernetes clusters."
+     },
+     "creationTimestamp": "2026-12-03T23:56:01Z",
+     "name": "kube-root-ca.crt",
+     "namespace": "dev",
+     "resourceVersion": "226",
+     "uid": "c9e597aa-cced-4aab-8d96-97e0b91146f1"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "data": {
+     "ca.crt": "-----BEGIN CERTIFICATE-----\nMIIBWzCCAQGgAwIBAgIBATAKBggqhkjOPQQDAjAVMRMwEQYDVQQDEwprdWJlcm5l\ndGVzMB4XDTI2MTIwMzIyNTU0OFoXDTM2MTEzMDIzNTU0OFowFTETMBEGA1UEAxMK\na3ViZXJuZXRlczBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABOqm45np9RFuR2wc\nROmrOHHI1QUMz+1AXz1XHe1aF3Wibmv+puAkbOXv41OmRHJ+eSPyRXZqDu1GkSzU\nyjZ1iGmjQjBAMA4GA1UdDwEB/wQEAwICpDAPBgNVHRMBAf8EBTADAQH/MB0GA1Ud\nDgQWBBRd40FR5qncdOyRxvd7jaAK3Jpt1zAKBggqhkjOPQQDAgNIADBFAiEAwNFg\nNu1Cz3YKgnB5DmpQnw9QaWLJx5x9Kn+SeeIWstQCIBnpf/NwWruVX0UxPyKHQsCb\niXPk0CVqeZah3w1ofooX\n-----END CERTIFICATE-----\n"
+    },
+    "kind": "ConfigMap",
+    "metadata": {
+     "annotations": {
+      "kubernetes.io/description": "Contains a CA bundle that can be used to verify the kube-apiserver when using internal endpoints such as the internal service IP or kubernetes.default.svc. No other usage is guaranteed across distributions of Kubernetes clusters."
+     },
+     "creationTimestamp": "2026-12-03T23:55:57Z",
+     "name": "kube-root-ca.crt",
+     "namespace": "kube-node-lease",
+     "resourceVersion": "209",
+     "uid": "8556995e-5628-4d6d-91bf-0f1b1ce28b17"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "data": {
+     "ca.crt": "-----BEGIN CERTIFICATE-----\nMIIBWzCCAQGgAwIBAgIBATAKBggqhkjOPQQDAjAVMRMwEQYDVQQDEwprdWJlcm5l\ndGVzMB4XDTI2MTIwMzIyNTU0OFoXDTM2MTEzMDIzNTU0OFowFTETMBEGA1UEAxMK\na3ViZXJuZXRlczBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABOqm45np9RFuR2wc\nROmrOHHI1QUMz+1AXz1XHe1aF3Wibmv+puAkbOXv41OmRHJ+eSPyRXZqDu1GkSzU\nyjZ1iGmjQjBAMA4GA1UdDwEB/wQEAwICpDAPBgNVHRMBAf8EBTADAQH/MB0GA1Ud\nDgQWBBRd40FR5qncdOyRxvd7jaAK3Jpt1zAKBggqhkjOPQQDAgNIADBFAiEAwNFg\nNu1Cz3YKgnB5DmpQnw9QaWLJx5x9Kn+SeeIWstQCIBnpf/NwWruVX0UxPyKHQsCb\niXPk0CVqeZah3w1ofooX\n-----END CERTIFICATE-----\n"
+    },
+    "kind": "ConfigMap",
+    "metadata": {
+     "annotations": {
+      "kubernetes.io/description": "Contains a CA bundle that can be used to verify the kube-apiserver when using internal endpoints such as the internal service IP or kubernetes.default.svc. No other usage is guaranteed across distributions of Kubernetes clusters."
+     },
+     "creationTimestamp": "2026-12-03T23:55:57Z",
+     "name": "kube-root-ca.crt",
+     "namespace": "kube-public",
+     "resourceVersion": "213",
+     "uid": "31ea58f4-3e9c-483f-b568-eedf9ca4be8f"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "data": {
+     "client-ca-file": "-----BEGIN CERTIFICATE-----\nMIIBWzCCAQGgAwIBAgIBATAKBggqhkjOPQQDAjAVMRMwEQYDVQQDEwprdWJlcm5l\ndGVzMB4XDTI2MTIwMzIyNTU0OFoXDTM2MTEzMDIzNTU0OFowFTETMBEGA1UEAxMK\na3ViZXJuZXRlczBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABOqm45np9RFuR2wc\nROmrOHHI1QUMz+1AXz1XHe1aF3Wibmv+puAkbOXv41OmRHJ+eSPyRXZqDu1GkSzU\nyjZ1iGmjQjBAMA4GA1UdDwEB/wQEAwICpDAPBgNVHRMBAf8EBTADAQH/MB0GA1Ud\nDgQWBBRd40FR5qncdOyRxvd7jaAK3Jpt1zAKBggqhkjOPQQDAgNIADBFAiEAwNFg\nNu1Cz3YKgnB5DmpQnw9QaWLJx5x9Kn+SeeIWstQCIBnpf/NwWruVX0UxPyKHQsCb\niXPk0CVqeZah3w1ofooX\n-----END CERTIFICATE-----\n"
+    },
+    "kind": "ConfigMap",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:55:55Z",
+     "name": "extension-apiserver-authentication",
+     "namespace": "kube-system",
+     "resourceVersion": "33",
+     "uid": "d3177ec1-2bd3-4d05-b329-ec826d418c3b"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "data": {
+     "since": "2026-12-03"
+    },
+    "kind": "ConfigMap",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:55:54Z",
+     "name": "kube-apiserver-legacy-service-account-token-tracking",
+     "namespace": "kube-system",
+     "resourceVersion": "21",
+     "uid": "73e8eddd-663e-4112-8827-a8e11e003064"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "data": {
+     "ca.crt": "-----BEGIN CERTIFICATE-----\nMIIBWzCCAQGgAwIBAgIBATAKBggqhkjOPQQDAjAVMRMwEQYDVQQDEwprdWJlcm5l\ndGVzMB4XDTI2MTIwMzIyNTU0OFoXDTM2MTEzMDIzNTU0OFowFTETMBEGA1UEAxMK\na3ViZXJuZXRlczBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABOqm45np9RFuR2wc\nROmrOHHI1QUMz+1AXz1XHe1aF3Wibmv+puAkbOXv41OmRHJ+eSPyRXZqDu1GkSzU\nyjZ1iGmjQjBAMA4GA1UdDwEB/wQEAwICpDAPBgNVHRMBAf8EBTADAQH/MB0GA1Ud\nDgQWBBRd40FR5qncdOyRxvd7jaAK3Jpt1zAKBggqhkjOPQQDAgNIADBFAiEAwNFg\nNu1Cz3YKgnB5DmpQnw9QaWLJx5x9Kn+SeeIWstQCIBnpf/NwWruVX0UxPyKHQsCb\niXPk0CVqeZah3w1ofooX\n-----END CERTIFICATE-----\n"
+    },
+    "kind": "ConfigMap",
+    "metadata": {
+     "annotations": {
+      "kubernetes.io/description": "Contains a CA bundle that can be used to verify the kube-apiserver when using internal endpoints such as the internal service IP or kubernetes.default.svc. No other usage is guaranteed across distributions of Kubernetes clusters."
+     },
+     "creationTimestamp": "2026-12-03T23:55:57Z",
+     "name": "kube-root-ca.crt",
+     "namespace": "kube-system",
+     "resourceVersion": "215",
+     "uid": "309c5eff-9a0a-415b-8214-ffef36cb5380"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "data": {
+     "ca.crt": "-----BEGIN CERTIFICATE-----\nMIIBWzCCAQGgAwIBAgIBATAKBggqhkjOPQQDAjAVMRMwEQYDVQQDEwprdWJlcm5l\ndGVzMB4XDTI2MTIwMzIyNTU0OFoXDTM2MTEzMDIzNTU0OFowFTETMBEGA1UEAxMK\na3ViZXJuZXRlczBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABOqm45np9RFuR2wc\nROmrOHHI1QUMz+1AXz1XHe1aF3Wibmv+puAkbOXv41OmRHJ+eSPyRXZqDu1GkSzU\nyjZ1iGmjQjBAMA4GA1UdDwEB/wQEAwICpDAPBgNVHRMBAf8EBTADAQH/MB0GA1Ud\nDgQWBBRd40FR5qncdOyRxvd7jaAK3Jpt1zAKBggqhkjOPQQDAgNIADBFAiEAwNFg\nNu1Cz3YKgnB5DmpQnw9QaWLJx5x9Kn+SeeIWstQCIBnpf/NwWruVX0UxPyKHQsCb\niXPk0CVqeZah3w1ofooX\n-----END CERTIFICATE-----\n"
+    },
+    "kind": "ConfigMap",
+    "metadata": {
+     "annotations": {
+      "kubernetes.io/description": "Contains a CA bundle that can be used to verify the kube-apiserver when using internal endpoints such as the internal service IP or kubernetes.default.svc. No other usage is guaranteed across distributions of Kubernetes clusters."
+     },
+     "creationTimestamp": "2026-12-03T23:56:01Z",
+     "name": "kube-root-ca.crt",
+     "namespace": "prod",
+     "resourceVersion": "223",
+     "uid": "5ecbfa52-6c18-45db-81f9-acab7281f618"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "data": {
+     "password": "czNjcjN0"
+    },
+    "kind": "Secret",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:55:59Z",
+     "name": "db",
+     "namespace": "default",
+     "resourceVersion": "221",
+     "uid": "9a437742-378f-4052-aecf-6ce7ee285d2a"
+    },
+    "type": "Opaque"
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "ServiceAccount",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:55:57Z",
+     "name": "default",
+     "namespace": "default",
+     "resourceVersion": "218",
+     "uid": "278321a5-8e37-4ff1-9ea3-eebda76e80fa"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "ServiceAccount",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:56:01Z",
+     "name": "default",
+     "namespace": "dev",
+     "resourceVersion": "227",
+     "uid": "cdc70bfc-afb6-49cd-8e6d-bc393a77b883"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "ServiceAccount",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:55:57Z",
+     "name": "default",
+     "namespace": "kube-node-lease",
+     "resourceVersion": "211",
+     "uid": "dd13e871-78ef-4193-8f90-0ad6827ce36f"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "ServiceAccount",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:55:57Z",
+     "name": "default",
+     "namespace": "kube-public",
+     "resourceVersion": "214",
+     "uid": "ceee3f87-8c46-4e9d-b2be-d5f8882c7e7d"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "ServiceAccount",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:55:57Z",
+     "name": "default",
+     "namespace": "kube-system",
+     "resourceVersion": "216",
+     "uid": "73c02fc1-c3ec-4b61-a205-8485c8b294d5"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "ServiceAccount",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:56:01Z",
+     "name": "default",
+     "namespace": "prod",
+     "resourceVersion": "224",
+     "uid": "45cb21bd-55de-4ca9-84a8-ce970cef9ff2"
+    }
+   },
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "Role",
+    "metadata": {
+     "annotations": {
+      "rbac.authorization.kubernetes.io/autoupdate": "true"
+     },
+     "creationTimestamp": "2026-12-03T23:55:56Z",
+     "labels": {
+      "kubernetes.io/bootstrapping": "rbac-defaults"
+     },
+     "name": "system:controller:bootstrap-signer",
+     "namespace": "kube-public",
+     "resourceVersion": "188",
+     "uid": "3569a6ac-83ba-4dc4-adaa-012159bdd7fc"
+    },
+    "rules": [
+     {
+      "apiGroups": [
+       ""
+      ],
+      "resources": [
+       "configmaps"
+      ],
+      "verbs": [
+       "get",
+       "list",
+       "watch"
+      ]
+     },
+     {
+      "apiGroups": [
+       ""
+      ],
+      "resourceNames": [
+       "cluster-info"
+      ],
+      "resources": [
+       "configmaps"
+      ],
+      "verbs": [
+       "update"
+      ]
+     },
+     {
+      "apiGroups": [
+       "",
+       "events.k8s.io"
+      ],
+      "resources": [
+       "events"
+      ],
+      "verbs": [
+       "create",
+       "patch",
+       "update"
+      ]
+     }
+    ]
+   },
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "Role",
+    "metadata": {
+     "annotations": {
+      "rbac.authorization.kubernetes.io/autoupdate": "true"
+     },
+     "creationTimestamp": "2026-12-03T23:55:56Z",
+     "labels": {
+      "kubernetes.io/bootstrapping": "rbac-defaults"
+     },
+     "name": "extension-apiserver-authentication-reader",
+     "namespace": "kube-system",
+     "resourceVersion": "182",
+     "uid": "d5b21ae5-4bf5-4d7f-9b50-d842ad18b079"
+    },
+    "rules": [
+     {
+      "apiGroups": [
+       ""
+      ],
+      "resourceNames": [
+       "extension-apiserver-authentication"
+      ],
+      "resources": [
+       "configmaps"
+      ],
+      "verbs": [
+       "get",
+       "list",
+       "watch"
+      ]
+     }
+    ]
+   },
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "Role",
+    "metadata": {
+     "annotations": {
+      "rbac.authorization.kubernetes.io/autoupdate": "true"
+     },
+     "creationTimestamp": "2026-12-03T23:55:56Z",
+     "labels": {
+      "kubernetes.io/bootstrapping": "rbac-defaults"
+     },
+     "name": "system::leader-locking-kube-controller-manager",
+     "namespace": "kube-system",
+     "resourceVersion": "186",
+     "uid": "2733ffd9-ebe7-4562-bdbf-57bc18d8bd90"
+    },
+    "rules": [
+     {
+      "apiGroups": [
+       "coordination.k8s.io"
+      ],
+      "resources": [
+       "leases"
+      ],
+      "verbs": [
+       "create",
+       "get",
+       "list",
+       "update",
+       "watch"
+      ]
+     },
+     {
+      "apiGroups": [
+       "coordination.k8s.io"
+      ],
+      "resources": [
+       "leasecandidates"
+      ],
+      "verbs": [
+       "create",
+       "get",
+       "list",
+       "update",
+       "watch"
+      ]
+     }
+    ]
+   },
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "Role",
+    "metadata": {
+     "annotations": {
+      "rbac.authorization.kubernetes.io/autoupdate": "true"
+     },
+     "creationTimestamp": "2026-12-03T23:55:56Z",
+     "labels": {
+      "kubernetes.io/bootstrapping": "rbac-defaults"
+     },
+     "name": "system::leader-locking-kube-scheduler",
+     "namespace": "kube-system",
+     "resourceVersion": "187",
+     "uid": "403d0b5e-a35c-4f73-af48-9c3c1033a0e2"
+    },
+    "rules": [
+     {
+      "apiGroups": [
+       "coordination.k8s.io"
+      ],
+      "resources": [
+       "leases"
+      ],
+      "verbs": [
+       "create",
+       "get",
+       "list",
+       "update",
+       "watch"
+      ]
+     },
+     {
+      "apiGroups": [
+       "coordination.k8s.io"
+      ],
+      "resources": [
+       "leasecandidates"
+      ],
+      "verbs": [
+       "create",
+       "get",
+       "list",
+       "update",
+       "watch"
+      ]
+     }
+    ]
+   },
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "Role",
+    "metadata": {
+     "annotations": {
+      "rbac.authorization.kubernetes.io/autoupdate": "true"
+     },
+     "creationTimestamp": "2026-12-03T23:55:56Z",
+     "labels": {
+      "kubernetes.io/bootstrapping": "rbac-defaults"
+     },
+     "name": "system:controller:bootstrap-signer",
+     "namespace": "kube-system",
+     "resourceVersion": "183",
+     "uid": "9d009ee3-c435-44eb-be0e-dbf60fac75e6"
+    },
+    "rules": [
+     {
+      "apiGroups": [
+       ""
+      ],
+      "resources": [
+       "secrets"
+      ],
+      "verbs": [
+       "get",
+       "list",
+       "watch"
+      ]
+     }
+    ]
+   },
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "Role",
+    "metadata": {
+     "annotations": {
+      "rbac.authorization.kubernetes.io/autoupdate": "true"
+     },
+     "creationTimestamp": "2026-12-03T23:55:56Z",
+     "labels": {
+      "kubernetes.io/bootstrapping": "rbac-defaults"
+     },
+     "name": "system:controller:cloud-provider",
+     "namespace": "kube-system",
+     "resourceVersion": "184",
+     "uid": "9e5e7548-7ab9-4395-acc1-f1a03e025cf2"
+    },
+    "rules": [
+     {
+      "apiGroups": [
+       ""
+      ],
+      "resources": [
+       "configmaps"
+      ],
+      "verbs": [
+       "create",
+       "get",
+       "list",
+       "watch"
+      ]
+     }
+    ]
+   },
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "Role",
+    "metadata": {
+     "annotations": {
+      "rbac.authorization.kubernetes.io/autoupdate": "true"
+     },
+     "creationTimestamp": "2026-12-03T23:55:56Z",
+     "labels": {
+      "kubernetes.io/bootstrapping": "rbac-defaults"
+     },
+     "name": "system:controller:token-cleaner",
+     "namespace": "kube-system",
+     "resourceVersion": "185",
+     "uid": "095143e6-d959-44c9-b785-1852460cc689"
+    },
+    "rules": [
+     {
+      "apiGroups": [
+       ""
+      ],
+      "resources": [
+       "secrets"
+      ],
+      "verbs": [
+       "delete",
+       "get",
+       "list",
+       "watch"
+      ]
+     },
+     {
+      "apiGroups": [
+       "",
+       "events.k8s.io"
+      ],
+      "resources": [
+       "events"
+      ],
+      "verbs": [
+       "create",
+       "patch",
+       "update"
+      ]
+     }
+    ]
+   },
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "Role",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:56:06Z",
+     "name": "pod-reader",
+     "namespace": "prod",
+     "resourceVersion": "265",
+     "uid": "63ac84aa-ddc5-468b-ba67-33179c0be85e"
+    },
+    "rules": [
+     {
+      "apiGroups": [
+       ""
+      ],
+      "resources": [
+       "pods",
+       "pods/log"
+      ],
+      "verbs": [
+       "get",
+       "list",
+       "watch"
+      ]
+     }
+    ]
+   },
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "RoleBinding",
+    "metadata": {
+     "annotations": {
+      "rbac.authorization.kubernetes.io/autoupdate": "true"
+     },
+     "creationTimestamp": "2026-12-03T23:55:56Z",
+     "labels": {
+      "kubernetes.io/bootstrapping": "rbac-defaults"
+     },
+     "name": "system:controller:bootstrap-signer",
+     "namespace": "kube-public",
+     "resourceVersion": "195",
+     "uid": "03cf97ce-7517-4146-b9dd-cc5784c006ba"
+    },
+    "roleRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "kind": "Role",
+     "name": "system:controller:bootstrap-signer"
+    },
+    "subjects": [
+     {
+      "kind": "ServiceAccount",
+      "name": "bootstrap-signer",
+      "namespace": "kube-system"
+     }
+    ]
+   },
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "RoleBinding",
+    "metadata": {
+     "annotations": {
+      "rbac.authorization.kubernetes.io/autoupdate": "true"
+     },
+     "creationTimestamp": "2026-12-03T23:55:56Z",
+     "labels": {
+      "kubernetes.io/bootstrapping": "rbac-defaults"
+     },
+     "name": "system::extension-apiserver-authentication-reader",
+     "namespace": "kube-system",
+     "resourceVersion": "189",
+     "uid": "39b412c9-f5b0-422e-a12d-3d0158110051"
+    },
+    "roleRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "kind": "Role",
+     "name": "extension-apiserver-authentication-reader"
+    },
+    "subjects": [
+     {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "User",
+      "name": "system:kube-controller-manager"
+     },
+     {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "User",
+      "name": "system:kube-scheduler"
+     }
+    ]
+   },
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "RoleBinding",
+    "metadata": {
+     "annotations": {
+      "rbac.authorization.kubernetes.io/autoupdate": "true"
+     },
+     "creationTimestamp": "2026-12-03T23:55:56Z",
+     "labels": {
+      "kubernetes.io/bootstrapping": "rbac-defaults"
+     },
+     "name": "system::leader-locking-kube-controller-manager",
+     "namespace": "kube-system",
+     "resourceVersion": "190",
+     "uid": "bbe552ef-3f1e-4031-93b2-056156e0b824"
+    },
+    "roleRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "kind": "Role",
+     "name": "system::leader-locking-kube-controller-manager"
+    },
+    "subjects": [
+     {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "User",
+      "name": "system:kube-controller-manager"
+     },
+     {
+      "kind": "ServiceAccount",
+      "name": "kube-controller-manager",
+      "namespace": "kube-system"
+     },
+     {
+      "kind": "ServiceAccount",
+      "name": "leader-election-controller",
+      "namespace": "kube-system"
+     }
+    ]
+   },
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "RoleBinding",
+    "metadata": {
+     "annotations": {
+      "rbac.authorization.kubernetes.io/autoupdate": "true"
+     },
+     "creationTimestamp": "2026-12-03T23:55:56Z",
+     "labels": {
+      "kubernetes.io/bootstrapping": "rbac-defaults"
+     },
+     "name": "system::leader-locking-kube-scheduler",
+     "namespace": "kube-system",
+     "resourceVersion": "191",
+     "uid": "8bdf3a2e-6f8b-464c-afdd-34d7032fbeff"
+    },
+    "roleRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "kind": "Role",
+     "name": "system::leader-locking-kube-scheduler"
+    },
+    "subjects": [
+     {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "User",
+      "name": "system:kube-scheduler"
+     },
+     {
+      "kind": "ServiceAccount",
+      "name": "kube-scheduler",
+      "namespace": "kube-system"
+     }
+    ]
+   },
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "RoleBinding",
+    "metadata": {
+     "annotations": {
+      "rbac.authorization.kubernetes.io/autoupdate": "true"
+     },
+     "creationTimestamp": "2026-12-03T23:55:56Z",
+     "labels": {
+      "kubernetes.io/bootstrapping": "rbac-defaults"
+     },
+     "name": "system:controller:bootstrap-signer",
+     "namespace": "kube-system",
+     "resourceVersion": "192",
+     "uid": "3000c01b-4c40-4973-9301-344747807d43"
+    },
+    "roleRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "kind": "Role",
+     "name": "system:controller:bootstrap-signer"
+    },
+    "subjects": [
+     {
+      "kind": "ServiceAccount",
+      "name": "bootstrap-signer",
+      "namespace": "kube-system"
+     }
+    ]
+   },
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "RoleBinding",
+    "metadata": {
+     "annotations": {
+      "rbac.authorization.kubernetes.io/autoupdate": "true"
+     },
+     "creationTimestamp": "2026-12-03T23:55:56Z",
+     "labels": {
+      "kubernetes.io/bootstrapping": "rbac-defaults"
+     },
+     "name": "system:controller:cloud-provider",
+     "namespace": "kube-system",
+     "resourceVersion": "193",
+     "uid": "be0beeb9-3060-4ec9-95bf-ecebbc9de85d"
+    },
+    "roleRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "kind": "Role",
+     "name": "system:controller:cloud-provider"
+    },
+    "subjects": [
+     {
+      "kind": "ServiceAccount",
+      "name": "cloud-provider",
+      "namespace": "kube-system"
+     }
+    ]
+   },
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "RoleBinding",
+    "metadata": {
+     "annotations": {
+      "rbac.authorization.kubernetes.io/autoupdate": "true"
+     },
+     "creationTimestamp": "2026-12-03T23:55:56Z",
+     "labels": {
+      "kubernetes.io/bootstrapping": "rbac-defaults"
+     },
+     "name": "system:controller:token-cleaner",
+     "namespace": "kube-system",
+     "resourceVersion": "194",
+     "uid": "309eff8b-cd45-4259-a269-3adb6c5b9152"
+    },
+    "roleRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "kind": "Role",
+     "name": "system:controller:token-cleaner"
+    },
+    "subjects": [
+     {
+      "kind": "ServiceAccount",
+      "name": "token-cleaner",
+      "namespace": "kube-system"
+     }
+    ]
+   },
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "RoleBinding",
+    "metadata": {
+     "creationTimestamp": "2026-12-03T23:56:06Z",
+     "name": "developer-pod-reader",
+     "namespace": "prod",
+     "resourceVersion": "266",
+     "uid": "323baf5c-6726-4a40-9d44-458de623bc22"
+    },
+    "roleRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "kind": "Role",
+     "name": "pod-reader"
+    },
+    "subjects": [
+     {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "User",
+      "name": "developer"
+     }
+    ]
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "PersistentVolume",
+    "metadata": {
+     "annotations": {
+      "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"v1\",\"kind\":\"PersistentVolume\",\"metadata\":{\"annotations\":{},\"name\":\"pv-manual\"},\"spec\":{\"accessModes\":[\"ReadWriteOnce\"],\"capacity\":{\"storage\":\"1Gi\"},\"hostPath\":{\"path\":\"/mnt/disks/pv-manual\"},\"persistentVolumeReclaimPolicy\":\"Retain\",\"storageClassName\":\"manual\"}}\n"
+     },
+     "creationTimestamp": "2026-12-03T23:56:09Z",
+     "finalizers": [
+      "kubernetes.io/pv-protection"
+     ],
+     "name": "pv-manual",
+     "resourceVersion": "283",
+     "uid": "611af0fd-f7ae-4f8f-9db7-fe77e6e29b9e"
+    },
+    "spec": {
+     "accessModes": [
+      "ReadWriteOnce"
+     ],
+     "capacity": {
+      "storage": "1Gi"
+     },
+     "hostPath": {
+      "path": "/mnt/disks/pv-manual",
+      "type": ""
+     },
+     "persistentVolumeReclaimPolicy": "Retain",
+     "storageClassName": "manual",
+     "volumeMode": "Filesystem"
+    },
+    "status": {
+     "lastPhaseTransitionTime": "2026-12-03T23:56:09Z",
+     "phase": "Available"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "PersistentVolume",
+    "metadata": {
+     "annotations": {
+      "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"v1\",\"kind\":\"PersistentVolume\",\"metadata\":{\"annotations\":{},\"name\":\"pv-reports\"},\"spec\":{\"accessModes\":[\"ReadWriteOnce\"],\"capacity\":{\"storage\":\"2Gi\"},\"hostPath\":{\"path\":\"/mnt/disks/pv-reports\"},\"persistentVolumeReclaimPolicy\":\"Retain\",\"storageClassName\":\"manual\"}}\n"
+     },
+     "creationTimestamp": "2026-12-03T23:56:09Z",
+     "finalizers": [
+      "kubernetes.io/pv-protection"
+     ],
+     "name": "pv-reports",
+     "resourceVersion": "285",
+     "uid": "ee5334ff-335f-4f39-bb11-224c2e0a5dcf"
+    },
+    "spec": {
+     "accessModes": [
+      "ReadWriteOnce"
+     ],
+     "capacity": {
+      "storage": "2Gi"
+     },
+     "hostPath": {
+      "path": "/mnt/disks/pv-reports",
+      "type": ""
+     },
+     "persistentVolumeReclaimPolicy": "Retain",
+     "storageClassName": "manual",
+     "volumeMode": "Filesystem"
+    },
+    "status": {
+     "lastPhaseTransitionTime": "2026-12-03T23:56:09Z",
+     "phase": "Available"
+    }
+   }
+  ],
+  "kind": "List",
+  "metadata": {
+   "resourceVersion": ""
+  }
+ },
+ "audit": [
+  {
+   "kind": "Event",
+   "apiVersion": "audit.k8s.io/v1",
+   "level": "Metadata",
+   "auditID": "6bd2bf32-e510-4966-bd66-86295d7c2de1",
+   "stage": "ResponseComplete",
+   "requestURI": "/apis/authorization.k8s.io/v1/selfsubjectrulesreviews",
+   "verb": "create",
+   "user": {
+    "username": "admin",
+    "uid": "admin",
+    "groups": [
+     "system:masters",
+     "system:authenticated"
+    ]
+   },
+   "impersonatedUser": {
+    "username": "developer",
+    "groups": [
+     "system:authenticated"
+    ]
+   },
+   "authenticationMetadata": {
+    "impersonationConstraint": "impersonate:user-info"
+   },
+   "sourceIPs": [
+    "127.0.0.1"
+   ],
+   "userAgent": "kube-wasm/v0.0.0 (js/wasm) kubernetes/$Format",
+   "objectRef": {
+    "resource": "selfsubjectrulesreviews",
+    "apiGroup": "authorization.k8s.io",
+    "apiVersion": "v1"
+   },
+   "responseStatus": {
+    "metadata": {},
+    "code": 201
+   },
+   "requestReceivedTimestamp": "2026-12-03T23:56:04.599000Z",
+   "stageTimestamp": "2026-12-03T23:56:04.604000Z",
+   "annotations": {
+    "authorization.k8s.io/decision": "allow",
+    "authorization.k8s.io/reason": "RBAC: allowed by ClusterRoleBinding \"system:basic-user\" of ClusterRole \"system:basic-user\" to Group \"system:authenticated\""
+   }
+  },
+  {
+   "kind": "Event",
+   "apiVersion": "audit.k8s.io/v1",
+   "level": "Metadata",
+   "auditID": "c74a6763-61d1-4755-a0d7-3ae55e965288",
+   "stage": "ResponseComplete",
+   "requestURI": "/api/v1/namespaces/prod/pods?limit=500",
+   "verb": "list",
+   "user": {
+    "username": "admin",
+    "uid": "admin",
+    "groups": [
+     "system:masters",
+     "system:authenticated"
+    ]
+   },
+   "impersonatedUser": {
+    "username": "developer",
+    "groups": [
+     "system:authenticated"
+    ]
+   },
+   "authenticationMetadata": {
+    "impersonationConstraint": "impersonate:user-info"
+   },
+   "sourceIPs": [
+    "127.0.0.1"
+   ],
+   "userAgent": "kube-wasm/v0.0.0 (js/wasm) kubernetes/$Format",
+   "objectRef": {
+    "resource": "pods",
+    "namespace": "prod",
+    "apiVersion": "v1"
+   },
+   "responseStatus": {
+    "metadata": {},
+    "status": "Failure",
+    "message": "pods is forbidden: User \"developer\" cannot list resource \"pods\" in API group \"\" in the namespace \"prod\"",
+    "reason": "Forbidden",
+    "details": {
+     "kind": "pods"
+    },
+    "code": 403
+   },
+   "requestReceivedTimestamp": "2026-12-03T23:56:04.644000Z",
+   "stageTimestamp": "2026-12-03T23:56:04.646000Z",
+   "annotations": {
+    "authorization.k8s.io/decision": "forbid",
+    "authorization.k8s.io/reason": ""
+   }
+  },
+  {
+   "kind": "Event",
+   "apiVersion": "audit.k8s.io/v1",
+   "level": "Metadata",
+   "auditID": "400ac6b6-b42f-403f-b8fc-e66edbbecd04",
+   "stage": "ResponseComplete",
+   "requestURI": "/api/v1/namespaces/prod/pods?limit=500",
+   "verb": "list",
+   "user": {
+    "username": "admin",
+    "uid": "admin",
+    "groups": [
+     "system:masters",
+     "system:authenticated"
+    ]
+   },
+   "impersonatedUser": {
+    "username": "developer",
+    "groups": [
+     "system:authenticated"
+    ]
+   },
+   "authenticationMetadata": {
+    "impersonationConstraint": "impersonate:user-info"
+   },
+   "sourceIPs": [
+    "127.0.0.1"
+   ],
+   "userAgent": "kube-wasm/v0.0.0 (js/wasm) kubernetes/$Format",
+   "objectRef": {
+    "resource": "pods",
+    "namespace": "prod",
+    "apiVersion": "v1"
+   },
+   "responseStatus": {
+    "metadata": {},
+    "code": 200
+   },
+   "requestReceivedTimestamp": "2026-12-03T23:56:06.352000Z",
+   "stageTimestamp": "2026-12-03T23:56:06.357000Z",
+   "annotations": {
+    "authorization.k8s.io/decision": "allow",
+    "authorization.k8s.io/reason": "RBAC: allowed by RoleBinding \"developer-pod-reader/prod\" of Role \"pod-reader\" to User \"developer\""
+   }
+  },
+  {
+   "kind": "Event",
+   "apiVersion": "audit.k8s.io/v1",
+   "level": "Metadata",
+   "auditID": "85e34412-f152-4a1e-8485-9ef48ba0b60c",
+   "stage": "ResponseComplete",
+   "requestURI": "/api/v1/namespaces/prod/pods/web-755ccb4b7c-l6fld",
+   "verb": "delete",
+   "user": {
+    "username": "admin",
+    "uid": "admin",
+    "groups": [
+     "system:masters",
+     "system:authenticated"
+    ]
+   },
+   "impersonatedUser": {
+    "username": "developer",
+    "groups": [
+     "system:authenticated"
+    ]
+   },
+   "authenticationMetadata": {
+    "impersonationConstraint": "impersonate:user-info"
+   },
+   "sourceIPs": [
+    "127.0.0.1"
+   ],
+   "userAgent": "kube-wasm/v0.0.0 (js/wasm) kubernetes/$Format",
+   "objectRef": {
+    "resource": "pods",
+    "namespace": "prod",
+    "name": "web-755ccb4b7c-l6fld",
+    "apiVersion": "v1"
+   },
+   "responseStatus": {
+    "metadata": {},
+    "status": "Failure",
+    "message": "pods \"web-755ccb4b7c-l6fld\" is forbidden: User \"developer\" cannot delete resource \"pods\" in API group \"\" in the namespace \"prod\"",
+    "reason": "Forbidden",
+    "details": {
+     "name": "web-755ccb4b7c-l6fld",
+     "kind": "pods"
+    },
+    "code": 403
+   },
+   "requestReceivedTimestamp": "2026-12-03T23:56:06.450000Z",
+   "stageTimestamp": "2026-12-03T23:56:06.451000Z",
+   "annotations": {
+    "authorization.k8s.io/decision": "forbid",
+    "authorization.k8s.io/reason": ""
+   }
+  },
+  {
+   "kind": "Event",
+   "apiVersion": "audit.k8s.io/v1",
+   "level": "RequestResponse",
+   "auditID": "e184d80f-8554-4d50-92fb-cf9cbfe3b1fd",
+   "stage": "ResponseComplete",
+   "requestURI": "/apis/authorization.k8s.io/v1/selfsubjectaccessreviews?fieldManager=kubectl-create&fieldValidation=Ignore",
+   "verb": "create",
+   "user": {
+    "username": "admin",
+    "uid": "admin",
+    "groups": [
+     "system:masters",
+     "system:authenticated"
+    ]
+   },
+   "impersonatedUser": {
+    "username": "developer",
+    "groups": [
+     "system:authenticated"
+    ]
+   },
+   "authenticationMetadata": {
+    "impersonationConstraint": "impersonate:user-info"
+   },
+   "sourceIPs": [
+    "127.0.0.1"
+   ],
+   "userAgent": "kube-wasm/v0.0.0 (js/wasm) kubernetes/$Format",
+   "objectRef": {
+    "resource": "selfsubjectaccessreviews",
+    "apiGroup": "authorization.k8s.io",
+    "apiVersion": "v1"
+   },
+   "responseStatus": {
+    "metadata": {},
+    "code": 201
+   },
+   "requestObject": {
+    "kind": "SelfSubjectAccessReview",
+    "apiVersion": "authorization.k8s.io/v1",
+    "metadata": {},
+    "spec": {
+     "resourceAttributes": {
+      "namespace": "prod",
+      "verb": "delete",
+      "resource": "pods"
+     }
+    },
+    "status": {
+     "allowed": false
+    }
+   },
+   "responseObject": {
+    "kind": "SelfSubjectAccessReview",
+    "apiVersion": "authorization.k8s.io/v1",
+    "metadata": {
+     "managedFields": [
+      {
+       "manager": "kubectl-create",
+       "operation": "Update",
+       "apiVersion": "authorization.k8s.io/v1",
+       "time": "2026-12-03T23:56:06Z",
+       "fieldsType": "FieldsV1",
+       "fieldsV1": {
+        "f:spec": {
+         "f:resourceAttributes": {
+          ".": {},
+          "f:namespace": {},
+          "f:resource": {},
+          "f:verb": {}
+         }
+        }
+       }
+      }
+     ]
+    },
+    "spec": {
+     "resourceAttributes": {
+      "namespace": "prod",
+      "verb": "delete",
+      "resource": "pods"
+     }
+    },
+    "status": {
+     "allowed": false
+    }
+   },
+   "requestReceivedTimestamp": "2026-12-03T23:56:06.472000Z",
+   "stageTimestamp": "2026-12-03T23:56:06.477000Z",
+   "annotations": {
+    "authorization.k8s.io/decision": "allow",
+    "authorization.k8s.io/reason": "RBAC: allowed by ClusterRoleBinding \"system:basic-user\" of ClusterRole \"system:basic-user\" to Group \"system:authenticated\""
+   }
+  }
+ ],
+ "transcript": [
+  {
+   "line": "get pv",
+   "stdout": "NAME         CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS      CLAIM   STORAGECLASS   VOLUMEATTRIBUTESCLASS   REASON   AGE\npv-manual    1Gi        RWO            Retain           Available           manual         <unset>                          0s\npv-reports   2Gi        RWO            Retain           Available           manual         <unset>                          0s\n",
+   "stderr": "",
+   "code": 0
+  }
+ ]
+}

@@ -39,10 +39,10 @@ describe('the snapshot CRDs in the simulator', () => {
   it('reports the rule of source in the API server’s words, and transition rules only on updates', () => {
     const errs: string[] = [];
     celErrors(schema, { source: { persistentVolumeClaimName: 'a', volumeSnapshotContentName: 'b' } }, undefined, false, 'spec', errs);
-    expect(errs).toEqual(['spec.source: Invalid value: "object": exactly one of volumeSnapshotContentName and persistentVolumeClaimName must be set']);
+    expect(errs).toEqual(['spec.source: Invalid value: exactly one of volumeSnapshotContentName and persistentVolumeClaimName must be set']);
     const upd: string[] = [];
     celErrors(schema, { source: { persistentVolumeClaimName: 'b' } }, { source: { persistentVolumeClaimName: 'a' } }, true, 'spec', upd);
-    expect(upd).toEqual(['spec.source.persistentVolumeClaimName: Invalid value: "string": persistentVolumeClaimName is immutable']);
+    expect(upd).toEqual(['spec.source.persistentVolumeClaimName: Invalid value: "b": persistentVolumeClaimName is immutable']);
   });
 
   it('refuses the wrong snapshot, takes the fixed one and leaves it without status', async () => {
@@ -50,7 +50,7 @@ describe('the snapshot CRDs in the simulator', () => {
     const run = async (line: string) => stripAnsi((await m.exec(line)).out);
     expect(await run('kubectl explain volumesnapshot.spec')).toMatch(/source\s+<Object>\s+-required-/);
     await run(`printf 'apiVersion: snapshot.storage.k8s.io/v1\\nkind: VolumeSnapshot\\nmetadata:\\n  name: s\\nspec:\\n  source: {}\\n' > s.yaml`);
-    expect(await run('kubectl apply -f s.yaml')).toContain('The VolumeSnapshot "s" is invalid: spec.source: Invalid value: "object": exactly one of volumeSnapshotContentName and persistentVolumeClaimName must be set');
+    expect(await run('kubectl apply -f s.yaml')).toContain('The VolumeSnapshot "s" is invalid: spec.source: Invalid value: exactly one of volumeSnapshotContentName and persistentVolumeClaimName must be set');
     await run(`printf 'apiVersion: snapshot.storage.k8s.io/v1\\nkind: VolumeSnapshot\\nmetadata:\\n  name: s\\nspec:\\n  source:\\n    persistentVolumeClaimName: data\\n' > s.yaml`);
     expect(await run('kubectl apply -f s.yaml')).toContain('volumesnapshot.snapshot.storage.k8s.io/s created');
     expect(await run('kubectl get volumesnapshot s -o jsonpath={.status}')).toBe('');

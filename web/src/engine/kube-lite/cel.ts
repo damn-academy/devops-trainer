@@ -205,12 +205,14 @@ export function evalRule(rule: string, self: Val, oldSelf?: Val): boolean {
 /** Does the rule compare with the old object (a transition rule, checked on updates only)? */
 export const isTransitionRule = (rule: string) => /\boldSelf\b/.test(rule);
 
-const typeName = (v: unknown) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v === 'number' ? (Number.isInteger(v) ? 'integer' : 'number') : typeof v);
+/** The value as the API server quotes it in a field error: scalars as JSON, objects and lists left out. */
+const shown = (v: unknown) => (v !== null && typeof v === 'object' ? '' : `${JSON.stringify(v)}: `);
 
 /**
  * The CEL validation errors of a value against its schema node and the
- * nodes below it, in the API server's wording:
- * `<path>: Invalid value: "<type>": <message>`.
+ * nodes below it, in the API server's wording (Kubernetes 1.37):
+ * `<path>: Invalid value: "<scalar>": <message>`, without the value for an
+ * object or a list.
  */
 export function celErrors(schema: Obj | undefined, v: unknown, old: unknown, hasOld: boolean, path: string, errs: string[]): void {
   if (!schema || v === undefined) return;
@@ -222,7 +224,7 @@ export function celErrors(schema: Obj | undefined, v: unknown, old: unknown, has
     } catch {
       ok = true;
     }
-    if (!ok) errs.push(`${path}: Invalid value: "${typeName(v)}": ${r.message ?? `failed rule: ${r.rule}`}`);
+    if (!ok) errs.push(`${path}: Invalid value: ${shown(v)}${r.message ?? `failed rule: ${r.rule}`}`);
   }
   if (v && typeof v === 'object' && !Array.isArray(v) && schema.properties) {
     for (const [k, sub] of Object.entries(schema.properties as Obj)) {

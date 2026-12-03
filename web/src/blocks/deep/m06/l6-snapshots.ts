@@ -141,17 +141,17 @@ export const CRD_TASKS: StepTask[] = [
   {
     id: 'fix',
     prompt: bi(
-      'Исправьте `snapshot.yaml` так, чтобы снимок снимал заявку `orders`, создайте его и посмотрите, что записано в его состоянии.',
-      'Fix `snapshot.yaml` so that the snapshot takes the claim `orders`, create it and see what is written in its status.',
+      'Исправьте `snapshot.yaml` так, чтобы источником снимка была заявка `orders`, создайте снимок и посмотрите, что записано в его состоянии.',
+      'Fix `snapshot.yaml` so that the snapshot’s source is the claim `orders`, create the snapshot and see what is written in its status.',
     ),
     check: {
       when: (f) => ordersSnap(f)?.spec?.source?.persistentVolumeClaimName === 'orders' && !ordersSnap(f)?.spec?.source?.volumeSnapshotContentName,
-      fail: [{ if: (f) => !ordersSnap(f) && sawOut(f, /exactly one of/), say: bi('Сервер по-прежнему отказывает: в `source` должно остаться одно поле. Для нового снимка с заявки это `persistentVolumeClaimName`.', 'The server still refuses: `source` must keep one field. For a new snapshot of a claim that is `persistentVolumeClaimName`.') }],
+      fail: [{ if: (f) => !ordersSnap(f) && sawOut(f, /exactly one of/), say: bi('Сервер по-прежнему отказывает: в `source` должно остаться одно поле. Новому снимку заявки нужно поле `persistentVolumeClaimName`.', 'The server still refuses: `source` must keep one field. A new snapshot of a claim needs `persistentVolumeClaimName`.') }],
     },
     chips: "sed -i '/volumeSnapshotContentName/d' snapshot.yaml && kubectl apply -f snapshot.yaml && kubectl get volumesnapshot orders-snap -o yaml",
     explain: bi(
-      'Отказ пришёл от самого API-сервера. Правило на языке CEL записано в схеме CRD, и сервер проверяет его при каждой записи объекта, хотя контроллера снимков в кластере нет. Исправленный снимок создан, но состояния у него нет: связать его с VolumeSnapshotContent и попросить драйвер снять диск некому, поэтому столбец READYTOUSE в `kubectl get volumesnapshot` пустой. Так выглядит кластер, в котором установили CRD снимков, а контроллер снимков поставить забыли.',
-      'The refusal came from the API server itself. The rule in the CEL language is written in the CRD’s schema, and the server checks it on every write of the object, although the cluster has no snapshot controller. The fixed snapshot is created, but it has no status: nobody is there to bind it to a VolumeSnapshotContent and ask a driver to take the disk, so the READYTOUSE column of `kubectl get volumesnapshot` is empty. That is what a cluster looks like when the snapshot CRDs were installed and the snapshot controller was forgotten.',
+      'Отказ пришёл от самого API-сервера. Правило на языке CEL записано в схеме CRD, и сервер проверяет его при каждой записи объекта, хотя контроллера снимков в кластере нет. Исправленный снимок создан, но состояния у него нет: связать его с VolumeSnapshotContent и попросить драйвер снять снимок диска некому, поэтому столбец READYTOUSE в `kubectl get volumesnapshot` пустой. Так выглядит кластер, в котором установили CRD снимков, а контроллер снимков поставить забыли.',
+      'The refusal came from the API server itself. The rule in the CEL language is written in the CRD’s schema, and the server checks it on every write of the object, although the cluster has no snapshot controller. The fixed snapshot is created, but it has no status: nobody is there to bind it to a VolumeSnapshotContent and ask a driver to take a snapshot of the disk, so the READYTOUSE column of `kubectl get volumesnapshot` is empty. That is what a cluster looks like when the snapshot CRDs were installed and the snapshot controller was forgotten.',
     ),
   },
 ];

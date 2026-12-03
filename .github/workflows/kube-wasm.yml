@@ -28,7 +28,8 @@ concurrency:
 
 env:
   GO_VERSION: 1.27.4
-  WORK: ${{ github.workspace }}/../kube-wasm-work
+  # Outside the checkout; upload-artifact refuses paths with "..".
+  WORK: /home/runner/kube-wasm-work
 
 jobs:
   build:
