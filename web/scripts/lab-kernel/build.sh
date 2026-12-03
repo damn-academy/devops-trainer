@@ -45,6 +45,11 @@ pkgver=$(sed -n 's/^pkgver=//p' APKBUILD)
 pkgrel=$(sed -n 's/^pkgrel=//p' APKBUILD)
 test "$pkgver-r$pkgrel" = "$BASE_VERSION" || { echo "aports $APORTS_COMMIT has linux-lts $pkgver-r$pkgrel, not $BASE_VERSION" >&2; exit 1; }
 
+# Only the virt flavour, as the package linux-virt. FLAVOR picks it; the APKBUILD would also list
+# virt.x86.config a second time for a custom flavour, which abuild's checksum check rejects, so
+# that addition is dropped (the file is in the source list already).
+sed -i '/^if \[ -n "\$FLAVOR" \]; then$/,/^fi$/d' APKBUILD
+if grep -q '{FLAVOR}.${CARCH}.config' APKBUILD; then echo 'APKBUILD: the flavour block did not go away' >&2; exit 1; fi
 export FLAVOR=virt REPODEST=/build/packages ABUILD_USERDIR=/root/.abuild
 abuild-keygen -a -i -n -q
 # Sources first, against the unmodified APKBUILD: kernel.org tarball, stable patch, Alpine's patches and configs.
