@@ -181,7 +181,7 @@ const EXAM = {
   'deep.exam.m07/webhook': [{ task: 'x-webhook', wrong: [`kubectl patch validatingwebhookconfiguration guard --type=json -p '[{"op":"replace","path":"/webhooks/0/failurePolicy","value":"Ignore"}]'`, 'kubectl -n shop create deployment web --image=trainer/web:1.0'],
     do: ['kubectl delete validatingwebhookconfiguration guard'] }],
   'deep.exam.m07/immutable': [{ task: 'x-immutable', wrong: ['kubectl -n shop label deployment cart team=blog --overwrite', 'kubectl -n shop label deployment cart team=shop --overwrite'],
-    do: [file('keep-team.yaml', POLICY('keep-team', 'deployments', 'apps', '"UPDATE"', 'object.metadata.labels.team == oldObject.metadata.labels.team', 'the team label cannot be changed', 'shop')), 'kubectl apply -f keep-team.yaml'],
+    do: [file('keep-team.yaml', POLICY('keep-team', 'deployments', 'apps', '"UPDATE"', 'object.metadata.labels.team == oldObject.metadata.labels.team', 'the team label cannot be changed', 'shop')), 'kubectl apply -f keep-team.yaml', 'sleep 2'],
     look: 'kubectl -n shop label deployment cart team=blog --overwrite' }],
 };
 
