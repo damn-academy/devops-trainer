@@ -14,8 +14,12 @@ type Sol = { goal: string; lines: string[]; waitMs?: number; maxMs?: number }[];
 
 const M = '/etc/kubernetes/manifests';
 const file = (path: string, body: string) => `cat > ${path} <<'LABEOF'\n${body}\nLABEOF`;
-/** Repeat a command every 3 s until its output matches, for at most `max` seconds. */
-const until = (cmd: string, grep: string, max: number) => `i=0; until ${cmd} 2>/dev/null | grep -Eq '${grep}' || [ $i -ge ${max} ]; do sleep 3; i=$((i + 3)); done; ${cmd}`;
+/**
+ * Repeat a command every 3 s until its output matches, for at most `max`
+ * seconds of a real node; the emulator gets three times as long (a kubectl
+ * call alone takes seconds there), and the loop ends as soon as it matches.
+ */
+const until = (cmd: string, grep: string, max: number) => `end=$(($(date +%s) + ${max * 3})); until ${cmd} 2>/dev/null | grep -Eq '${grep}' || [ $(date +%s) -ge $end ]; do sleep 3; done; ${cmd}`;
 /** A debugging container that runs `script` and exits; its output is read from its log. */
 const debug = (pod: string, name: string, target: string, script: string) => [
   `kubectl debug ${pod} --image=busybox:1.37 -c ${name}${target ? ` --target=${target}` : ''} -- sh -c "${script}"`,
@@ -70,7 +74,7 @@ spec:
   - name: out
     hostPath: {path: /var/log, type: Directory}`;
 
-const ready = (pod: string, s = 180) => `kubectl wait --for=condition=Ready pod/${pod} --timeout=${s}s`;
+const ready = (pod: string, s = 600) => `kubectl wait --for=condition=Ready pod/${pod} --timeout=${s}s`;
 
 const SOLUTIONS: Record<string, Sol> = {
   'static-pod': [
@@ -112,7 +116,7 @@ const SOLUTIONS: Record<string, Sol> = {
   ],
   'm02.lab-broken': [
     { goal: 'api', lines: ['kubectl describe pod api | tail -n 4', 'sed -i s/busybox:1.73/busybox:1.37/ /root/broken/api.yaml', 'kubectl delete pod api', 'kubectl apply -f /root/broken/api.yaml', ready('api')] },
-    { goal: 'worker', lines: ['kubectl create configmap worker-config --from-literal=QUEUE=jobs', ready('worker', 240)] },
+    { goal: 'worker', lines: ['kubectl create configmap worker-config --from-literal=QUEUE=jobs', ready('worker', 900)] },
     { goal: 'report', lines: ['kubectl logs report --previous', `sed -i 's#^    command:#    env: [{name: REPORT_DIR, value: /tmp/report}]\\n    command:#' /root/broken/report.yaml`, 'kubectl delete pod report', 'kubectl apply -f /root/broken/report.yaml', ready('report')] },
     { goal: 'front', lines: ["sed -i 's/port: 80}/port: 8080}/' /root/broken/front.yaml", 'kubectl delete pod front', 'kubectl apply -f /root/broken/front.yaml', ready('front')] },
     { goal: 'notes', lines: ["printf 'api: a typo in the image tag, ImagePullBackOff\\nworker: no ConfigMap worker-config, CreateContainerConfigError\\nreport: REPORT_DIR is not set, kubectl logs --previous\\nfront: readiness on port 80, READY 0/1\\n' > /root/pods.txt"] },
@@ -136,7 +140,7 @@ const SOLUTIONS: Record<string, Sol> = {
   // Both variants of each pool are solved, so the same lines pass every variant.
   'exam.m02': [
     { goal: 'metrics', lines: ['grep -i metrics /var/log/kubelet.log | tail -2', "sed -i 's/name: Metrics/name: metrics/' /root/exam/metrics.yaml", `cp /root/exam/metrics.yaml ${M}/metrics.yaml`, until('crictl ps --name metrics --state running', 'metrics', 90)] },
-    { goal: 'shop', lines: ['kubectl describe pod shop | tail -n 4', 'kubectl create configmap shop-config --from-literal=mode=live', ready('shop', 240)] },
+    { goal: 'shop', lines: ['kubectl describe pod shop | tail -n 4', 'kubectl create configmap shop-config --from-literal=mode=live', ready('shop', 900)] },
     {
       goal: 'stop-3',
       lines: [

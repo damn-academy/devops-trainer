@@ -34,7 +34,9 @@ APISERVER="kube-apiserver --advertise-address=$IP --bind-address=0.0.0.0 --secur
 --kubelet-preferred-address-types=InternalIP \
 --service-account-key-file=$P/sa.pub --service-account-signing-key-file=$P/sa.key \
 --service-account-issuer=https://kubernetes.default.svc --service-cluster-ip-range=10.96.0.0/16 \
---disable-admission-plugins=ServiceAccount --authorization-mode=AlwaysAllow ${LAB_APISERVER_EXTRA:-}"
+--disable-admission-plugins=ServiceAccount,Priority --authorization-mode=AlwaysAllow \
+--enable-priority-and-fairness=false --runtime-config=scheduling.k8s.io/v1=false \
+--endpoint-reconciler-type=none --profiling=false ${LAB_APISERVER_EXTRA:-}"
 
 show() { echo "  \$ $1" | sed 's/ --/ \\\n      --/g'; }
 
@@ -69,6 +71,10 @@ EOF
 }
 
 ready() { kubectl --kubeconfig $KC get --raw /readyz >/dev/null 2>&1; }
+apiserver() {
+  setsid $APISERVER >> /var/log/kube-apiserver.log 2>&1 < /dev/null &
+  echo $! > /run/kube-apiserver.pid
+}
 
 plane() {
   certs
@@ -88,11 +94,19 @@ plane() {
   if ! running kube-apiserver; then
     echo "lab-api: starting kube-apiserver (on this emulated machine it takes several minutes)"
     show "$APISERVER"
-    setsid $APISERVER > /var/log/kube-apiserver.log 2>&1 < /dev/null &
-    echo $! > /run/kube-apiserver.pid
+    apiserver
   fi
-  end=$(( $(date +%s) + 1200 ))
-  until ready || [ $(date +%s) -ge $end ]; do sleep 2; done
+  # On the emulated CPU the API server's requests to itself may outlast their
+  # timeouts while it starts, and it exits; started again, it usually comes up.
+  end=$(( $(date +%s) + 1800 )); tries=1
+  until ready || [ $(date +%s) -ge $end ]; do
+    if ! running kube-apiserver && [ $tries -lt 5 ]; then
+      tries=$((tries + 1))
+      echo "lab-api: kube-apiserver exited while starting, starting it again (attempt $tries)"
+      apiserver
+    fi
+    sleep 2
+  done
   ready || { echo "lab-api: kube-apiserver is not ready, see /var/log/kube-apiserver.log" >&2; return 1; }
 }
 
