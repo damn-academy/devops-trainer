@@ -9,6 +9,7 @@ import { ApiError } from './cluster';
 import { imageRef } from './images';
 import { pvcUpdateErrors } from './storage';
 import type { KindInfo } from './kinds';
+import { celErrors } from './cel';
 import { bytes, cpuMilli, deepEqual, goMap, isObj, iso, validQuantity, type Obj } from './util';
 
 /** Does a label selector (matchLabels + matchExpressions) select these labels? */
@@ -475,12 +476,12 @@ export function validate(c: Cluster, o: Obj, info: KindInfo, prev: Obj | undefin
       break;
     }
   }
-  if (info.custom) validateCustom(c, o, info, errs);
+  if (info.custom) validateCustom(c, o, info, errs, prev);
   if (errs.length) invalid(info.kind, name, ...errs);
 }
 
-/** A structural subset of openAPIV3Schema: types, required and enum. */
-function validateCustom(c: Cluster, o: Obj, info: KindInfo, errs: string[]): void {
+/** A structural subset of openAPIV3Schema: types, required, enum and the CEL rules of x-kubernetes-validations (cel.ts). */
+function validateCustom(c: Cluster, o: Obj, info: KindInfo, errs: string[], prev?: Obj): void {
   const crd = c.get('CustomResourceDefinition', undefined, `${info.plural}.${info.group}`);
   const schema = (crd?.spec?.versions ?? []).find((v: Obj) => v.name === info.version)?.schema?.openAPIV3Schema;
   if (!schema) return;
@@ -501,6 +502,7 @@ function validateCustom(c: Cluster, o: Obj, info: KindInfo, errs: string[]): voi
     }
   };
   walk(schema.properties?.spec, o.spec, 'spec');
+  if (!errs.length) celErrors(schema.properties?.spec, o.spec, prev?.spec, !!prev, 'spec', errs);
 }
 
 export const now = iso;

@@ -20,7 +20,7 @@ import { clusterOf, K8sState, KUBECONFIG_PATH, machineNow } from '../state';
 import { age, clone, intOrPercent, isObj, iso, mergePatch, pad, parseDuration, strategicMerge, type Obj } from '../util';
 import { bool, distance, list, parseArgs, str, type FlagDef, type Parsed } from './args';
 import { describe, podTemplateText, rfc1123 } from './describe';
-import { explainText, findField } from './explain';
+import { explainText, findCustomField, findField } from './explain';
 import { HELP } from './help';
 import { podExec, tokenize } from './podshell';
 import { customColumns, forOutput, jsonpath, listOf, printTable, sortBy, tableFor, toYaml } from './printers';
@@ -1281,7 +1281,8 @@ function cmdExplain(x: Ctx): void {
   const [kindWord, ...path] = what!.split('.');
   const info = x.c.kinds.resolve(kindWord);
   if (!info) fail(`error: the server doesn't have a resource type "${kindWord}"`);
-  const t = findField(info!.kind, path);
+  const crd = info!.custom ? x.c.get('CustomResourceDefinition', undefined, `${info!.plural}.${info!.group}`) : undefined;
+  const t = (crd && findCustomField(crd, info!.version, path)) || findField(info!.kind, path);
   if ('error' in t) fail(t.error.startsWith("error: couldn't") ? `${TRAINER} field documentation for ${info!.kind} is not in the training corpus; it is on kubernetes.io › Reference › Kubernetes API.` : t.error);
   x.out(explainText(t as Exclude<typeof t, { error: string }>, bool(x.p, 'recursive')));
 }
