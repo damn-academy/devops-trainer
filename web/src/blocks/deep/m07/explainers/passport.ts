@@ -152,8 +152,8 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
     push('anon', bi('Документа нет, и проверять нечего. По умолчанию, с флагом --anonymous-auth=true, сервер не отвечает кодом 401, а выписывает удостоверение анонима: имя system:anonymous, группа system:unauthenticated.',
       'There is no document and nothing to check. By default, with the flag --anonymous-auth=true, the server does not answer 401 but writes an anonymous identity card: the name system:anonymous, the group system:unauthenticated.'),
     'idcard', { checks: mark('anon', 'ok'), reading: ['none'], card: { user: 'system:anonymous', groups: ['system:unauthenticated'] }, cardAt: 'desk' });
-    push('rights', bi('Удостоверение анонима переходит в окно прав. Встроенные роли разрешают анониму только служебные адреса вроде /version, поэтому на список подов сервер отвечает кодом 403 с именем system:anonymous. Такое имя в отказе почти всегда значит, что kubectl не отправил документ.',
-      'The anonymous identity card moves on to the authorization desk. The built-in roles allow an anonymous user only service paths such as /version, so the server answers the pod list with 403 naming system:anonymous. That name in a refusal almost always means kubectl sent no document.'),
+    push('rights', bi('Удостоверение анонима переходит в окно прав. Встроенные роли разрешают анониму только служебные адреса вроде /version, поэтому на список подов сервер отвечает кодом 403 с именем system:anonymous. Такое имя в отказе почти всегда значит, что запрос пришёл без документа.',
+      'The anonymous identity card moves on to the authorization desk. The built-in roles allow an anonymous user only service paths such as /version, so the server answers the pod list with 403 naming system:anonymous. That name in a refusal almost always means the request came without a document.'),
     'rights', { cardAt: 'rights', verdict: '403', reading: [] },
     { tool: `$ curl -sk https://127.0.0.1:6443/api/v1/namespaces/default/pods\n${FORBIDDEN_ANON}`,
       note: bi('Запрос без документа получает 403, а не 401: первое окно его пропустило, а отказало окно прав. На кластере, где анонимный вход выключен флагом --anonymous-auth=false, такой запрос получит 401.',
@@ -412,7 +412,7 @@ export const passportScene: Scene<S> = {
       text(L.api[0] + 8, L.api[1] + 14, 'kube-apiserver', 'dx-small dx-mono dx-muted')));
     // kubectl
     g.append(el('kubectl', passportScene, '', rect(L.kubectl[0], L.kubectl[1], L.kubectl[2], L.kubectl[3], 'box'),
-      text(L.kubectl[0] + L.kubectl[2] / 2, L.kubectl[1] + L.kubectl[3] / 2 + 4, 'kubectl', 'dx-mono dx-small', 0, 'middle')));
+      text(L.kubectl[0] + L.kubectl[2] / 2, L.kubectl[1] + L.kubectl[3] / 2 + 4, doc === 'none' ? 'curl' : 'kubectl', 'dx-mono dx-small', 0, 'middle')));
     // the document
     const from: Pt = [L.kubectl[0], L.kubectl[1]];
     g.append(el('doc', passportScene, '', mover(st.docAt === 'hand' && f.id === 'arrive' ? from : undefined, L.doc, v, ...drawDoc(doc, st, L.docW))));
