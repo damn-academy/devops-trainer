@@ -42,7 +42,8 @@ cmp -s $LIB/containerd.toml /etc/containerd/config.toml || cp $LIB/containerd.to
 # Go programs here (kubectl, the kubelet, the API server) skip the costly
 # post-quantum part of the TLS key exchange; see lab-api.
 export GODEBUG=tlsmlkem=0
-echo 'export GODEBUG=tlsmlkem=0' > /etc/profile.d/lab-go.sh
+# kubectl keeps its discovery cache in memory, not on the slow 9p root.
+printf 'export GODEBUG=tlsmlkem=0\nexport KUBECACHEDIR=/run/kubecache\n' > /etc/profile.d/lab-go.sh
 # containerd and the kubelet, with the containers they start, run at a lower
 # priority than etcd and the API server (see lab-api): a busy node must still
 # answer kubectl within its ten-second TLS handshake.

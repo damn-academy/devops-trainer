@@ -17,3 +17,6 @@ authentication:
 authorization:
   mode: AlwaysAllow
 resolvConf: ""
+# No CFS quota for containers: the kubelet passes no cpu.max to crun, and the
+# node boots Alpine's linux-virt, built without CFS bandwidth control.
+cpuCFSQuota: false

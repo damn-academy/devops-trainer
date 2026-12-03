@@ -265,13 +265,14 @@ function kubeOverlay(put) {
  */
 const PROFILE_KERNELS = {
   'lab-deep': 'cfs-bandwidth',
-  // crun writes cpu.max for every container the kubelet starts.
-  'lab-kube': 'cfs-bandwidth',
-  'lab-kube-api': 'cfs-bandwidth',
+  // Not lab-kube and lab-kube-api: on that kernel kube-apiserver needed
+  // sixteen minutes to start instead of two and a half, and its TLS handshakes
+  // timed out. Their kubelet passes no cpu.max to crun (cpuCFSQuota: false).
 };
 for (const pair of (process.env.LAB_PROFILE_KERNELS ?? '').split(',').filter(Boolean)) {
   const [p, id] = pair.split('=');
-  PROFILE_KERNELS[p] = id;
+  if (id) PROFILE_KERNELS[p] = id;
+  else delete PROFILE_KERNELS[p];
 }
 
 /** Packages never installed on the 9p root (firmware blobs are useless in v86). */
