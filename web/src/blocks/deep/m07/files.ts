@@ -200,7 +200,11 @@ webhooks:
     resources: ["deployments"]
 `;
 
-/** Lesson «Pod Security Admission»: the pod as a developer wrote it. */
+/**
+ * Lesson «Pod Security Admission»: the pod as a developer wrote it. The
+ * 8080 tag listens on an unprivileged port, so the restricted variant (not
+ * root, no capabilities) also runs on a real node.
+ */
 export const WEB_POD = `apiVersion: v1
 kind: Pod
 metadata:
@@ -209,7 +213,7 @@ metadata:
 spec:
   containers:
   - name: web
-    image: trainer/web:1.0
+    image: trainer/web:8080
 `;
 
 /** The same pod meeting the restricted level. */
@@ -226,7 +230,7 @@ spec:
       type: RuntimeDefault
   containers:
   - name: web
-    image: trainer/web:1.0
+    image: trainer/web:8080
     securityContext:
       allowPrivilegeEscalation: false
       capabilities:

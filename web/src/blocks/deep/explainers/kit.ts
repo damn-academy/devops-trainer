@@ -41,6 +41,8 @@ export interface Knob {
   group?: Bi;
   /** State that only actions change (not drawn as a control). */
   hidden?: boolean;
+  /** Drawn only when true (a knob that matters in one part of a model). */
+  when?(p: Params): boolean;
 }
 
 export interface Brk {
@@ -405,7 +407,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
 
     // Knobs, grouped by the part of the system they change.
     const groups = new Map<string, HTMLElement[]>();
-    for (const k of scene.knobs.filter((x) => !x.hidden)) {
+    for (const k of scene.knobs.filter((x) => !x.hidden && (!x.when || x.when(p)))) {
       const g = t(k.group ?? L.knobs);
       groups.set(g, [...(groups.get(g) ?? []), knobEl(k)]);
     }
