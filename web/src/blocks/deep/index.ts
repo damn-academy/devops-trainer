@@ -13,6 +13,7 @@ import { bi } from '../../core/i18n';
 import type { Block, CourseModule, Lesson, QuizItem } from '../../core/types';
 import { lazyWidget } from '../../engine/v86/lazy';
 import { DEEP_CONCEPTS } from './concepts';
+import { diagrams } from './diagrams';
 import { explainers } from './explainers';
 import { S } from './sources';
 import { intro, INTRO_QUIZ } from './l0-intro';
@@ -78,6 +79,6 @@ export default defineModule({
   lessons: DEEP_LESSONS,
   concepts: DEEP_CONCEPTS,
   quiz: DEEP_QUIZ,
-  explainers,
+  explainers: [...explainers, ...diagrams],
   widgets: [lazyWidget('deep.step', async () => (await import('./step/widget')).mountDeepStep)],
 });
