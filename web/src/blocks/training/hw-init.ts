@@ -22,8 +22,13 @@
 // PID 1 to go. It keeps the facts it saw before the signal in
 // /run/dt-init.snap and the result in /run/dt-init.term, so the earlier goals
 // keep reading the same state; a new forker with another PID 1 starts over.
-// The exit code (143 or 0) is not checked: unshare's parent is the host's
-// init, and nobody records the code.
+// The exit code of the container's init is not recorded by anyone (unshare's
+// parent is the host's init), so after the container ends the probe runs the
+// learner's init once more as its own child, `unshare --pid --fork
+// --mount-proc sh /root/mini-init.sh sleep 1000`, sends TERM to that PID 1
+// and takes the wait status of unshare, which passes on its child's: 143 when
+// the init ends by TERM or exits with the application's 143, 0 when it exits
+// cleanly.
 
 import { bi, type Bi } from '../../core/i18n';
 import type { Facts } from '../../core/types';
@@ -87,7 +92,13 @@ echo "$snap" > ${SNAP}
 kill -TERM $pid1
 i=0; while [ -e /proc/$pid1 ] && [ $i -lt 20 ]; do sleep 0.1; i=$((i + 1)); done
 gone=1; [ -e /proc/$pid1 ] && gone=0
-echo "@term $i $gone" | tee ${TERM}`;
+echo "@term $i $gone" | tee ${TERM}
+unshare --pid --fork --mount-proc sh ${INIT} sleep 1000 </dev/null >/dev/null 2>&1 &
+u=$!; c=; i=0
+while [ -z "$c" ] && [ $i -lt 20 ]; do sleep 0.1; c=$(pgrep -P $u | head -n 1); i=$((i + 1)); done
+sleep 0.5; [ -n "$c" ] && kill -TERM $c
+(sleep 3; kill -KILL $u $c 2>/dev/null) </dev/null >/dev/null 2>&1 &
+wait $u; echo "@code $?" | tee -a ${TERM}`;
 
 const PROBES: LabProbe[] = [{ id: 'init', on: HOST, cmd: PROBE }];
 
@@ -101,6 +112,7 @@ function parse(f: Facts) {
     span: span || 0,
     grew: grew === 1,
     term: term ? { tenths: Number(term[1]), gone: term[2] === '1' } : undefined,
+    code: /^@code (\d+)$/m.exec(out(f, 'init'))?.[1],
   };
 }
 
@@ -179,8 +191,15 @@ export const INIT_TASKS: DeepGoal[] = [
     reads: ['init'],
     after: true,
     check: {
-      when: (f) => !!parse(f).term?.gone && parse(f).term!.tenths < 20,
+      when: (f) => !!parse(f).term?.gone && parse(f).term!.tenths < 20 && ['0', '143'].includes(parse(f).code ?? ''),
       fail: [
+        {
+          if: (f) => !!parse(f).term?.gone && parse(f).code !== undefined && !['0', '143'].includes(parse(f).code!),
+          say: say(
+            'Контейнер завершился, но код выхода init не 143 и не 0. Проверка запустила ваш init с командой `sleep 1000` и послала ему TERM: init должен выйти с кодом приложения, то есть 143, или с кодом 0.',
+            'The container ended, but the init’s exit code is neither 143 nor 0. The check ran your init with the command `sleep 1000` and sent it TERM: the init must exit with the application’s code, that is 143, or with 0.',
+          ),
+        },
         {
           if: (f) => !!parse(f).term && !parse(f).term!.gone,
           say: say(

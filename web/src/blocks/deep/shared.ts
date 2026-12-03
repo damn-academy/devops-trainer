@@ -29,9 +29,9 @@ export function diagram(id: string): Section[] {
 }
 
 /** An exact text diagram (a fenced block, the same in both languages): an illustration slot beside the step-by-step text. */
-export function figure(id: string, art: string): TextSection {
-  const body = '```\n' + art.replace(/^\n/, '').replace(/\s+$/, '') + '\n```';
-  return { id, kind: 'text', step: 'explain', body: { ru: body, en: body } };
+export function figure(id: string, ru: string, en: string): TextSection {
+  const fence = (art: string) => '```\n' + art.replace(/^\n/, '').replace(/\s+$/, '') + '\n```';
+  return { id, kind: 'text', step: 'explain', body: { ru: fence(ru), en: fence(en) } };
 }
 
 /** The last section of a theory lesson: the way to its tasks in the trainer. */

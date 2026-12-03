@@ -7,7 +7,7 @@ import { bi } from '../../core/i18n';
 import type { Lesson } from '../../core/types';
 import { BYHAND_LAB } from '../training/tasks-by-hand';
 import { S, src } from './sources';
-import { figure, practice, step, text, diagram } from './shared';
+import { practice, step, text, diagram } from './shared';
 
 export const BYHAND_INTRO = bi(
   'Мост `br-lab` с адресом `10.200.0.1/24` и правило NAT из урока о сети должны быть на месте; если машина перезапускалась, команда `lab-net` восстановит их. Слои образа лежат в `/lab/img`.',
@@ -40,38 +40,6 @@ export const byHand: Lesson = {
       'The order of the build is this. First everything outside the container is prepared: the root on overlayfs, the cgroup with limits, and the bridge. Then the first process is started in new namespaces, and while this process waits, the host moves it into the cgroup and runs a cable into its network namespace. Finally the process inside switches the root, mounts `/proc`, sets the machine name, configures the address and starts the shell. Runc takes the same steps in the same order, and so that the process does not start working before the host has finished preparing, runc keeps it paused until the command `runc start`.',
     ),
     ...diagram('deep.d.by-hand'),
-    figure(
-      'fig-order',
-      `
- OUTSIDE (host)            THE PROCESS                       INSIDE (init.sh)
- ─────────────────────     ──────────────────────────────    ──────────────────────
- 1 rootfs
-   overlay app+base
-   → /c/prior/merged
- 2 cgroup prior-box
-   memory.max 67108864
-   cpu.max 50000 100000
-   pids.max 32
-   br-lab 10.200.0.1/24
-   (lab-net)
-                           3 start: mkfifo /c/prior/go
-                             unshare --pid --fork --mount
-                               --uts --ipc --net sh -c
-                               'read go < /c/prior/go; ...'
-                             PID 1 of its namespaces,
-                             waiting on the FIFO ···
- 4 attach: <pid> →                          ···
-   prior-box/cgroup.procs                   ···
- 5 wire: veth-prior → netns <pid>           ···
-   veth-prior-br → br-lab                   ···
- 6 echo go > /c/prior/go ─────────────────▶ go ───────────▶ pivot_root, umount old root
-                                                            mount /proc, hostname
-                                                            ip addr 10.200.0.10/24
-                                                            route via 10.200.0.1
-                                                            exec sleep 100000
- 7 inspect from the host: NSpid · lsns -p · /proc/<pid>/cgroup · nsenter --net ip addr
-`,
-    ),
     step('try-rootfs', BYHAND_LAB, ['rootfs'], { intro: BYHAND_INTRO }),
     step('try-cgroup', BYHAND_LAB, ['cgroup']),
     step('try-start', BYHAND_LAB, ['start']),

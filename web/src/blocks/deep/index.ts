@@ -37,7 +37,7 @@ const withConcepts = (l: Lesson): Lesson => {
   return { ...l, introduces: [...l.introduces, ...own], ...(summary ? { summary } : {}) };
 };
 
-export const DEEP_LESSONS: Lesson[] = [intro, ns, pid1, rootfs, boundaries, cgroups, net, runtime, hardening, byHand].map(withConcepts);
+export const DEEP_LESSONS: Lesson[] = [intro, ns, pid1, rootfs, cgroups, net, boundaries, runtime, hardening, byHand].map(withConcepts);
 export const DEEP_QUIZ: QuizItem[] = [...INTRO_QUIZ, ...NS_QUIZ, ...PID1_QUIZ, ...ROOTFS_QUIZ, ...BOUNDARIES_QUIZ, ...CGROUPS_QUIZ, ...NET_QUIZ, ...RUNTIME_QUIZ, ...HARDENING_QUIZ];
 
 // Module 1 «Контейнеризация изнутри» is taught live in sessions of about 60–90
@@ -46,10 +46,10 @@ export const DEEP_QUIZ: QuizItem[] = [...INTRO_QUIZ, ...NS_QUIZ, ...PID1_QUIZ, .
 const SESSIONS: [string, string, Lesson[]][] = [
   ['Модуль 1, занятие 1. Контейнер с хоста и пространства имён', 'Module 1, session 1. The container from the host and namespaces', [intro, ns]],
   ['Модуль 1, занятие 2. Процесс номер 1 и корень контейнера', 'Module 1, session 2. PID 1 and the container’s root', [pid1, rootfs]],
-  ['Модуль 1, занятие 3. Границы изоляции и контрольные группы', 'Module 1, session 3. Isolation boundaries and cgroups', [boundaries, cgroups]],
+  ['Модуль 1, занятие 3. Контрольные группы', 'Module 1, session 3. Control groups', [cgroups]],
   ['Модуль 1, занятие 4. Сеть контейнера', 'Module 1, session 4. The container network', [net]],
-  ['Модуль 1, занятие 5. Среда запуска и защита контейнера', 'Module 1, session 5. The runtime and container hardening', [runtime, hardening]],
-  ['Модуль 1, занятие 6. Контейнер своими руками', 'Module 1, session 6. A container by hand', [byHand]],
+  ['Модуль 1, занятие 5. Границы изоляции и среда запуска', 'Module 1, session 5. Isolation boundaries and the runtime', [boundaries, runtime]],
+  ['Модуль 1, занятие 6. Защита контейнера и контейнер своими руками', 'Module 1, session 6. Container hardening and a container by hand', [hardening, byHand]],
 ];
 export const DEEP_MODULES: CourseModule[] = SESSIONS.map(([ru, en, ls]) => ({ title: bi(ru, en), lessons: ls.map((l) => l.id) }));
 

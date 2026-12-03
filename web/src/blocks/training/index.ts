@@ -24,7 +24,7 @@ import { hwOom } from './hw-oom';
 import { hwInit } from './hw-init';
 import { hwLayers } from './hw-layers';
 
-export const TRAINING_TASKS: Lesson[] = [tIntro, tNs, tPid1, tRootfs, tBoundaries, tCgroups, tNet, tRuntime, tHardening, tByHand];
+export const TRAINING_TASKS: Lesson[] = [tIntro, tNs, tPid1, tRootfs, tCgroups, tNet, tBoundaries, tRuntime, tHardening, tByHand];
 export const TRAINING_HOMEWORK: Lesson[] = [hwScript, hwPod, hwNetdebug, hwOom, hwInit, hwLayers];
 
 export const TRAINING_MODULES: CourseModule[] = [

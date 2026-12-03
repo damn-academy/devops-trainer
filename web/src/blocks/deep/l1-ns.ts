@@ -7,7 +7,7 @@ import { bi } from '../../core/i18n';
 import type { Lesson, QuizItem } from '../../core/types';
 import { NS_LAB } from '../training/tasks-ns';
 import { S, src } from './sources';
-import { figure, look, mcq, options, practice, quiz, step, text, diagram } from './shared';
+import { look, mcq, options, practice, quiz, step, text, diagram } from './shared';
 
 export const NS_QUIZ: QuizItem[] = [
   mcq(
@@ -118,7 +118,19 @@ export const ns: Lesson = {
       'Ядро Linux знает восемь видов пространств имён, и у каждого вида своя область.\n\n**UTS** отделяет имя машины. Внутри можно выполнить `hostname web-1`, и хост своего имени не поменяет. Название пришло из старой структуры ядра UNIX Time-sharing System, которая хранила имя машины.\n\n**IPC** отделяет средства обмена между процессами в стиле System V: общую память, очереди сообщений и семафоры. Без этого контейнер мог бы прочитать сегмент общей памяти, созданный программой на хосте. Объекты IPC показывает команда `ipcs`, создаёт `ipcmk`.\n\n**MNT** (mount) отделяет дерево монтирования, то есть список того, какая файловая система к какому каталогу подключена. Это первое пространство имён в истории Linux, поэтому флаг `clone` у него называется просто `CLONE_NEWNS`.\n\n**PID** отделяет нумерацию процессов. Первый процесс внутри получает номер 1, и процессы внутри видят только себя и своих потомков.\n\n**NET** отделяет весь сетевой стек: интерфейсы, адреса, маршруты, правила межсетевого экрана, таблицу отслеживания соединений, открытые порты. Новое сетевое пространство пустое, в нём есть только выключенный интерфейс `lo`.\n\n**USER** отделяет номера пользователей и групп и полномочия. Процесс может быть пользователем 0, то есть root, внутри и обычным пользователем 100000 снаружи.\n\n**CGROUP** отделяет вид дерева контрольных групп: процесс видит свою группу как корень `/` и не знает её настоящего пути на хосте.\n\n**TIME** отделяет показания двух системных часов, которые считают время от загрузки машины. Обычные настенные часы оно не отделяет, поэтому дата и время в контейнере всегда те же, что на хосте.',
       'The Linux kernel knows eight kinds of namespaces, and each kind has its own area.\n\n**UTS** separates the machine name. Inside you can run `hostname web-1`, and the host keeps its own name. The name comes from an old kernel structure of the UNIX Time-sharing System that held the machine name.\n\n**IPC** separates the System V style means of communication between processes: shared memory, message queues and semaphores. Without it a container could read a shared memory segment created by a program on the host. The `ipcs` command shows IPC objects, and `ipcmk` creates them.\n\n**MNT** (mount) separates the mount tree, that is, the list of which filesystem is attached to which directory. It is the first namespace in the history of Linux, which is why its `clone` flag is simply called `CLONE_NEWNS`.\n\n**PID** separates process numbering. The first process inside gets number 1, and the processes inside see only themselves and their descendants.\n\n**NET** separates the whole network stack: interfaces, addresses, routes, firewall rules, the connection tracking table, open ports. A new network namespace is empty; it has only the `lo` interface, and that one is down.\n\n**USER** separates user and group numbers and capabilities. A process can be user 0, that is root, inside and an ordinary user 100000 outside.\n\n**CGROUP** separates the view of the cgroup tree: the process sees its own group as the root `/` and does not know its real path on the host.\n\n**TIME** separates the readings of the two system clocks that count time since the machine booted. It does not separate the ordinary wall clock, so the date and time in a container are always the same as on the host.',
     ),
-    ...look('deep.ns-types', null, null, undefined, 'look-ns-types'),
+    ...look(
+      'deep.ns-types',
+      bi(
+        'Таблица выше перечисляет восемь видов пространств имён, а схема ниже показывает, как каждый из них меняет то, что видит процесс. Процесс приложения смотрит на машину через восемь окон, по одному на каждый вид, и в каждом окне выведен результат настоящей команды: `hostname`, `ps`, `ip addr` и других. Когда для контейнера включено своё пространство какого-то вида, над соответствующим окном появляется рамка-линза, и содержимое окна сменяется копией контейнера. Начните с того, что выключите все линзы, а потом включайте их по одной и сравнивайте, что изменилось.',
+        'The table above lists the eight kinds of namespaces, and the diagram below shows how each of them changes what a process sees. The application process looks at the machine through eight windows, one per kind, and each window shows the result of a real command: `hostname`, `ps`, `ip addr` and others. When the container has its own namespace of some kind, a lens frame appears over the matching window, and the window’s contents change to the container’s copy. Start by turning all the lenses off, then turn them on one at a time and compare what changed.',
+      ),
+      bi(
+        'Галочки справа включают и выключают своё пространство имён каждого вида у контейнера; по умолчанию стоят те, что включает Docker. Переключатель «Кто смотрит» показывает ту же машину глазами оболочки на хосте: для неё линзы прозрачны. Кнопки со стрелками и клавиши ← и → листают шаги, Home возвращает к первому шагу. Щелчок по окну открывает карточку вида: что он отделяет, какой командой создаётся и как его использует Kubernetes.',
+        'The checkboxes on the right turn the container’s own namespace of each kind on and off; by default the ones Docker turns on are checked. The “Who is looking” switch shows the same machine through the eyes of a shell on the host: for it the lenses are transparent. The arrow buttons and the ← and → keys step through the diagram, Home returns to the first step. A click on a window opens the card of that kind: what it separates, which command creates it and how Kubernetes uses it.',
+      ),
+      undefined,
+      'look-ns-types',
+    ),
     quiz('quiz-kinds', 'deep.q.ns-kinds'),
     text(
       'pod',
@@ -126,68 +138,17 @@ export const ns: Lesson = {
       'The last column mentions a [[deep.pod|pod]]. That is what Kubernetes calls a group of containers that are always started together on one machine and share some of their namespaces. The containers of one pod see each other at `localhost`, because they have one network namespace, and they call themselves by one name, because they have one UTS namespace. Processes and filesystems, though, each container has to itself. The pod’s shared namespaces are held by a separate tiny container, `pause`, which does nothing and exists only so that these namespaces do not disappear when the application container restarts. The pod settings `hostPID`, `hostNetwork` and `hostIPC` give up the pod’s own namespaces and hand it the host’s. Such pods see the processes and the network of the whole machine, and ordinary applications do not use them.',
     ),
     ...diagram('deep.d.pod'),
-    figure(
-      'fig-pod',
-      `
- pod "web"                                   one machine, one kernel
- ┌───────────────────────────────────────────────────────────────┐
- │  pause            app               sidecar                   │
- │  ┌─────────┐      ┌─────────┐       ┌─────────┐               │
- │  │ pid  A  │      │ pid  B  │       │ pid  C  │  own          │
- │  │ mnt  A  │      │ mnt  B  │       │ mnt  C  │  own          │
- │  │ net  ●──┼──────┼─ net ●──┼───────┼─ net ●  │  shared: one  │
- │  │ uts  ●──┼──────┼─ uts ●──┼───────┼─ uts ●  │  address, one │
- │  │ ipc  ●──┼──────┼─ ipc ●──┼───────┼─ ipc ●  │  name         │
- │  └─────────┘      └─────────┘       └─────────┘               │
- │   holds net/uts/ipc while app restarts                        │
- └───────────────────────────────────────────────────────────────┘
-   app → sidecar:  curl localhost:9090   (same net namespace)
-`,
-    ),
     quiz('quiz-pod', 'deep.q.ns-pod'),
     text(
       'where',
       'Увидеть пространства имён процесса можно в каталоге `/proc/<номер>/ns`. В нём по одной символической ссылке на каждый тип, и ссылка указывает на номер пространства имён, например `net:[4026531840]`. Если у двух процессов ссылки `net` указывают на одно число, эти процессы состоят в одном сетевом пространстве имён. Команда `lsns` собирает те же сведения по всем процессам и показывает таблицу: номер пространства имён, тип, сколько в нём процессов и какой процесс в нём первый.',
       'You can see a process’s namespaces in the directory `/proc/<number>/ns`. It holds one symbolic link per type, and the link points to the namespace’s number, for example `net:[4026531840]`. If the `net` links of two processes point to the same number, these processes belong to the same network namespace. The `lsns` command collects the same information for all processes and shows a table: the namespace’s number, its type, how many processes are in it and which process is first in it.',
     ),
-    figure(
-      'fig-ns-links',
-      `
- $ ls -l /proc/1/ns            (a host process)
-   net -> net:[4026531840]
-   uts -> uts:[4026531838]
-   pid -> pid:[4026531836]
-
- $ ls -l /proc/10872/ns        (unshare --net --uts sleep 1000)
-   net -> net:[4026532201]     ≠ host  → own network
-   uts -> uts:[4026532199]     ≠ host  → own name
-   pid -> pid:[4026531836]     = host  → same numbering
-
- $ lsns
-         NS TYPE   NPROCS   PID COMMAND
- 4026531840 net        57     1 /sbin/init
- 4026532201 net         1 10872 sleep 1000
-`,
-    ),
     step('try-lsns', NS_LAB, ['lsns']),
     text(
       'persist',
       'Пространство имён живёт, пока на него что-то ссылается. Обычно ссылаются процессы, которые в нём состоят, и когда последний такой процесс завершается, ядро удаляет пространство имён. Но ссылкой служит и открытый файл `/proc/<номер>/ns/<тип>`, и точка монтирования, к которой этот файл примонтирован. Поэтому пространство имён можно сохранить без единого процесса внутри: команда `unshare --uts=/run/ns/uts` создаёт пространство имён UTS и сразу привязывает его к файлу `/run/ns/uts`. Так же команда `ip netns add red` создаёт сетевое пространство имён `red`, которое существует, пока его не удалят: она привязывает его к файлу `/run/netns/red`.',
       'A namespace lives as long as something refers to it. Usually the references are the processes that belong to it, and when the last such process exits, the kernel removes the namespace. But an open file `/proc/<number>/ns/<type>` is a reference too, and so is a mount point onto which this file is mounted. So a namespace can be kept without a single process inside: the command `unshare --uts=/run/ns/uts` creates a UTS namespace and at once binds it to the file `/run/ns/uts`. In the same way, `ip netns add red` creates a network namespace `red` that exists until it is deleted: it binds the namespace to the file `/run/netns/red`.',
-    ),
-    figure(
-      'fig-persist',
-      `
- unshare --uts=/run/ns/uts hostname keeper
-
-   hostname keeper ──refers──▶ uts:[4026532300] ◀──refers── /run/ns/uts
-        │                       name = keeper              (bind mount,
-        ▼ exits                                             type nsfs)
-   (no process left)          still alive: the mount refers to it
-
- nsenter --uts=/run/ns/uts hostname   →   keeper
- umount /run/ns/uts                   →   last reference gone, namespace freed
-`,
     ),
     step('try-persist', NS_LAB, ['persist']),
     text(
@@ -203,55 +164,15 @@ export const ns: Lesson = {
       'The PID namespace works differently from the others, and this difference has consequences. PID namespaces are nested inside one another: a process in the host’s namespace sees the processes of all containers, each under its number in the host’s numbering, while a process in a container sees only the processes of its own namespace and of those nested in it. Visibility works one way, so `ps` on the host shows everything, and `ps` in a container shows only the container.',
     ),
     ...diagram('deep.d.pid-tree'),
-    figure(
-      'fig-pid-nesting',
-      `
- host PID namespace            sees ▼ everything below
- ├─    1 init
- ├─  812 containerd
- └─10872 ─────────────┐        NSpid: 10872  1
-     container A       │        sees ▼ only its own
-     ├─ 1 nginx        │
-     └─ 7 nginx worker │        NSpid: 10901  7
- ──────────────────────┘
-   container A → host:  ps shows 1 and 7 only; kill 812 → no such process
-   host → container A:  ps shows 10872, 10901; kill 10901 → delivered
-`,
-    ),
     text(
       'pid-fork',
       'Первый процесс нового пространства имён PID получает номер 1. Команда `unshare --pid` сама в новое пространство имён не переходит: системный вызов `unshare` с флагом `CLONE_NEWPID` создаёт пространство имён для будущих потомков вызвавшего процесса, а сам процесс остаётся там, где был. Поэтому у команды есть флаг `--fork`: с ним `unshare` порождает дочерний процесс, тот попадает в новое пространство имён первым и получает номер 1.',
       'The first process of a new PID namespace gets number 1. The `unshare --pid` command does not move into the new namespace itself: the `unshare` system call with the `CLONE_NEWPID` flag creates the namespace for the future descendants of the calling process, while the process itself stays where it was. That is why the command has the `--fork` flag: with it, `unshare` spawns a child process, which enters the new namespace first and gets number 1.',
     ),
-    figure(
-      'fig-pid-fork',
-      `
- unshare --pid sh                     unshare --pid --fork sh
- ───────────────────────              ─────────────────────────────
- host ns:  unshare(2) → exec sh       host ns:  unshare(2), fork()
-           sh stays in host ns,                 │
-           pid 2301                             ▼
- new ns:   (empty until sh forks;     new ns:   sh   NSpid: 2302  1
-            its first child gets 1)              └─ ps  NSpid: 2303  2
-`,
-    ),
     text(
       'pid-proc',
       'Программа `ps` узнаёт о процессах не у ядра напрямую, а читая каталог `/proc`. Этот каталог — файловая система procfs, и при монтировании она привязывается к пространству имён PID того, кто её смонтировал. Если создать новое пространство имён PID, но оставить старый `/proc`, команда `ps` внутри покажет процессы хоста, а сама оболочка будет считать себя процессом номер 1, и картина окажется противоречивой. Поэтому `/proc` внутри нового пространства имён монтируют заново, и флаг `--mount-proc` команды `unshare` делает это сам. Чтобы новое монтирование `/proc` не задело хост, команде нужно ещё и новое пространство имён монтирования, и `--mount-proc` создаёт его автоматически.',
       'The `ps` program learns about processes not from the kernel directly but by reading the directory `/proc`. This directory is the procfs filesystem, and when it is mounted it is tied to the PID namespace of whoever mounted it. If you create a new PID namespace but keep the old `/proc`, `ps` inside shows the host’s processes, while the shell itself believes it is process number 1, and the picture contradicts itself. That is why `/proc` is mounted again inside the new namespace, and the `--mount-proc` flag of `unshare` does this by itself. So that the new `/proc` mount does not touch the host, the command also needs a new mount namespace, and `--mount-proc` creates one automatically.',
-    ),
-    figure(
-      'fig-procfs',
-      `
- unshare --pid --fork sh                 unshare --pid --fork --mount-proc sh
- (old /proc kept)                        (new mount ns, procfs mounted again)
- ─────────────────────────               ─────────────────────────────────────
- /proc → procfs of the HOST ns           /proc → procfs of the NEW ns
- echo $$   → 1                           echo $$   → 1
- ps        → 1 init, 812 containerd,     ps        → 1 sh
-             ... every host process                  2 ps
- (contradiction)                         (consistent; host /proc untouched)
-`,
     ),
     step('try-pid', NS_LAB, ['pid']),
     quiz('quiz-fork', 'deep.q.ns-fork'),

@@ -11,7 +11,7 @@ import { DEEP_LESSONS, DEEP_MODULES, DEEP_QUIZ } from '../src/blocks/deep/index'
 import { TRAINING_HOMEWORK, TRAINING_MODULES, TRAINING_TASKS } from '../src/blocks/training/index';
 import { capBit, ownPid1, procs, hostNs, type DeepLabProps } from '../src/blocks/training/lab';
 
-const SLUGS = ['intro', 'ns', 'pid1', 'rootfs', 'boundaries', 'cgroups', 'net', 'runtime', 'hardening', 'by-hand'];
+const SLUGS = ['intro', 'ns', 'pid1', 'rootfs', 'cgroups', 'net', 'boundaries', 'runtime', 'hardening', 'by-hand'];
 const words = (s: string) => s.replace(/```[\s\S]*?```/g, '').split(/\s+/).filter(Boolean).length;
 
 /** Every lab of a section: deep.step carries { lab, tasks }, linux.lab carries the lab itself. */

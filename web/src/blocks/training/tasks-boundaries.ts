@@ -18,7 +18,14 @@ const USERNS_PROBE = {
   cmd: [
     'echo "@eve $(id -u eve 2>/dev/null)"',
     'echo "@host $(readlink /proc/1/ns/user)"',
-    "for p in $(pgrep -u eve -x 'sh|ash|bash' 2>/dev/null); do echo \"@sh $p $(readlink /proc/$p/ns/user) $(tr -s ' \\t' ' ' < /proc/$p/uid_map 2>/dev/null | tr '\\n' ';')\"; done",
+    'u=$(id -u eve 2>/dev/null); h=$(readlink /proc/1/ns/user)',
+    "for p in $(pgrep -u eve -x 'sh|ash|bash' 2>/dev/null); do",
+    "  n=$(readlink /proc/$p/ns/user); m=$(tr -s ' \\t' ' ' < /proc/$p/uid_map 2>/dev/null | tr '\\n' ';')",
+    '  echo "@sh $p $n $m"',
+    '  [ -n "$u" ] && [ "$n" != "$h" ] && echo "$m" | grep -qE "^ *0 $u 1 *;" && echo $p >> /run/.dt-userns',
+    'done',
+    "sort -un /run/.dt-userns 2>/dev/null | sed 's/^/@mapped /'",
+    'true',
   ].join('\n'),
 };
 
@@ -35,11 +42,12 @@ const mapped = (f: Facts) => {
   return !!uid && eveShells(f).some((s) => s.userns !== tag(f, 'um', 'host') && new RegExp(`(^|;)\\s*0 ${uid} 1\\s*(;|$)`).test(s.map));
 };
 /**
- * The learner printed eve's uid_map from inside: "0 <eve's uid> 1" exists only
- * in a user namespace that eve created. Judged by the output, so the goal
- * stays done after the learner leaves that shell for the next task.
+ * The probe has seen a shell of eve in its own user namespace whose
+ * /proc/<pid>/uid_map maps root inside to eve's uid outside. The probe
+ * remembers such shells, so the goal stays done after the learner leaves
+ * that shell for the next task.
  */
-const sawMap = (f: Facts) => !!eveUid(f) && anyOut(f, new RegExp(`^\\s*0\\s+${eveUid(f)}\\s+1\\s*$`, 'm'));
+const sawMap = (f: Facts) => !!eveUid(f) && tags(f, 'um', 'mapped').length > 0;
 
 export const BOUNDARIES_TASKS: DeepGoal[] = [
   {

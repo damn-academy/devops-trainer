@@ -1,4 +1,5 @@
 import { PRODUCTS } from '../core/products';
+import { installSectionKeys } from './section-keys';
 import { mountTaskDocument } from '../engine/trainers/document';
 
 /** Widgets that already hold the practice result: a field of their own, or a terminal that checks the work itself. */
@@ -208,7 +209,8 @@ export function lessonPage(id: string, focusSection?: string): Page {
   updateBar();
   updateLeft();
   if (focusSection) requestAnimationFrame(() => el.querySelector(`#s-${CSS.escape(focusSection)}`)?.scrollIntoView({ block: 'start' }));
-  return { el, dispose: () => { tableCleanups.forEach(clean => clean()); mounts.forEach(m => m.dispose()); } };
+  const removeKeys = installSectionKeys(el, lesson.id);
+  return { el, dispose: () => { removeKeys(); tableCleanups.forEach(clean => clean()); mounts.forEach(m => m.dispose()); } };
 }
 
 export { lessonStatus } from './status';

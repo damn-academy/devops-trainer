@@ -8,7 +8,7 @@ import { bi } from '../../core/i18n';
 import type { Lesson, QuizItem } from '../../core/types';
 import { HARDENING_LAB } from '../training/tasks-hardening';
 import { S, src } from './sources';
-import { figure, mcq, options, practice, quiz, step, text, diagram } from './shared';
+import { mcq, options, practice, quiz, step, text, diagram } from './shared';
 
 export const HARDENING_QUIZ: QuizItem[] = [
   mcq(
@@ -70,28 +70,6 @@ export const hardening: Lesson = {
       'about-capability-sets',
       'У процесса несколько наборов полномочий: ограничивающий (`bounding`) задаёт потолок, разрешённый (`permitted`) — что процесс может включить, действующий (`effective`) — что включено сейчас. Наборы видны в строках `Cap*` файла `/proc/<номер>/status`, а расшифровывает их `capsh --decode`. В Kubernetes их меняют в `securityContext.capabilities` пода.',
       'A process has several sets of capabilities: the bounding set (`bounding`) sets the ceiling, the permitted set (`permitted`) is what the process may turn on, and the effective set (`effective`) is what is on right now. The sets are visible in the `Cap*` lines of the file `/proc/<number>/status`, and `capsh --decode` decodes them. In Kubernetes they are changed in the pod’s `securityContext.capabilities`.',
-    ),
-    figure(
-      'fig-caps',
-      `
- /proc/<pid>/status: one bit per capability, bit 0 on the right
-
- root shell on the host        CapEff: 000001ffffffffff   all 41 bits set
-                               CapBnd: 000001ffffffffff
- bash under                    CapEff: 000001ffffffefff   bit 12 cleared
- capsh --drop=cap_net_admin -- CapBnd: 000001ffffffefff   in both sets
- docker container (default)    CapEff: 00000000a80425fb   14 bits set
-                               CapBnd: 00000000a80425fb
-
-   ...f e f f f   hex
-      1110 1111 1111 1111
-         └── bit 12 = cap_net_admin = 0
-
- capsh --decode=00000000a80425fb
- 0x00000000a80425fb=cap_chown,cap_dac_override,cap_fowner,cap_fsetid,
-   cap_kill,cap_setgid,cap_setuid,cap_setpcap,cap_net_bind_service,
-   cap_net_raw,cap_sys_chroot,cap_mknod,cap_audit_write,cap_setfcap
-`,
     ),
     step('try-caps', HARDENING_LAB, ['mine', 'drop'], {
       intro: bi(

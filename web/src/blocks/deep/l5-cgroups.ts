@@ -10,7 +10,7 @@ import { bi } from '../../core/i18n';
 import type { Lesson, QuizItem } from '../../core/types';
 import { CGROUPS_LAB, THROTTLE_SECTION } from '../training/tasks-cgroups';
 import { S, src } from './sources';
-import { diagram, figure, look, mcq, options, practice, quiz, step, text } from './shared';
+import { diagram, look, mcq, options, practice, quiz, step, text } from './shared';
 
 export const CGROUPS_QUIZ: QuizItem[] = [
   mcq(
@@ -120,23 +120,6 @@ export const cgroups: Lesson = {
       'Контрольная группа — это группа процессов, у которой есть общий бюджет ресурсов и общий учёт потребления. Группы образуют дерево: у корневой группы есть дочерние, у тех свои, и лимит родителя ограничивает всех его потомков вместе. В современных системах используется вторая версия интерфейса, cgroup v2, и всё дерево видно как каталоги в `/sys/fs/cgroup`. Каждая группа — это каталог, а её настройки и счётчики — файлы в этом каталоге. Создать группу значит создать каталог командой `mkdir`, поменять лимит значит записать число в файл, а узнать потребление значит прочитать файл.\n\nПроцесс состоит ровно в одной контрольной группе, и его номер записан в файле `cgroup.procs` этой группы. Чтобы перенести процесс в группу, достаточно записать его номер в этот файл. Дочерние процессы рождаются в группе родителя, поэтому, как и с пространствами имён, в группу помещают только первый процесс контейнера. Узнать группу процесса можно в файле `/proc/<номер>/cgroup`, где для cgroup v2 одна строка вида `0::/lab`.',
       'A cgroup is a group of processes that has a shared resource budget and shared accounting of consumption. Groups form a tree: the root group has children, those have their own, and a parent’s limit restricts all of its descendants together. Modern systems use the second version of the interface, cgroup v2, and the whole tree is visible as directories in `/sys/fs/cgroup`. Each group is a directory, and its settings and counters are files in that directory. To create a group means to create a directory with `mkdir`, to change a limit means to write a number into a file, and to learn the consumption means to read a file.\n\nA process belongs to exactly one cgroup, and its number is written in the `cgroup.procs` file of that group. To move a process into a group, it is enough to write its number into this file. Child processes are born in their parent’s group, so, as with namespaces, only the container’s first process is placed into the group. You can find a process’s group in the file `/proc/<number>/cgroup`, which for cgroup v2 holds one line like `0::/lab`.',
     ),
-    figure(
-      'fig-tree',
-      `
- /sys/fs/cgroup/                        the root group: the whole machine
- ├── cgroup.procs                       numbers of processes in this group
- ├── cgroup.subtree_control             cpu memory pids
- ├── system.slice/                      services
- │   └── sshd.service/
- └── lab/                               mkdir /sys/fs/cgroup/lab
-     ├── cgroup.procs        ◀── echo $$ >      moves the shell in
-     ├── memory.max          ◀── echo 50M >     sets a limit
-     ├── memory.current      ──▶ cat            reads consumption
-     └── memory.events       ──▶ cat            reads the counters
-
- /proc/<pid>/cgroup     0::/lab
-`,
-    ),
     quiz('quiz-empty', 'deep.q.cgroups-empty'),
     text(
       'controllers',
@@ -144,22 +127,19 @@ export const cgroups: Lesson = {
       'Each kind of resource has its own controller, and each controller has its own files.\n\nThe `cpu` controller divides CPU time. The file `cpu.weight` sets a share: when the CPU is not enough for everyone, groups get time in proportion to their weights, and when the CPU is free, the weight has no effect. The file `cpu.max` sets a hard quota with two numbers in microseconds, the quota and the period: the entry `20000 100000` means “no more than twenty milliseconds of CPU time in every hundred milliseconds”, that is, a fifth of one core. The `memory` controller watches memory: above `memory.high` the kernel starts taking memory away from the group and slows its processes down, and above `memory.max` it starts the OOM killer inside the group, which picks a process of the group and ends it with the KILL signal. The `pids` controller limits the number of processes and threads with the file `pids.max` and protects the machine from a program that endlessly spawns copies of itself. The `io` controller limits disk reads and writes, `cpuset` binds a group to particular CPU cores and memory nodes, and `hugetlb`, `rdma` and `misc` handle rarer resources.\n\nA controller works in a group only if it was enabled at the parent. The list of controllers available to a group’s children is written in the parent’s `cgroup.subtree_control` file, and they are enabled with a write like `echo "+memory +cpu +pids" > cgroup.subtree_control`. There is a rule here that surprises newcomers: a group that has controllers enabled for its children must hold no processes, except the root group. That is why processes live in the leaves of the tree, and intermediate groups only distribute the budget.',
     ),
     ...diagram('deep.d.cgroup-tree'),
-    figure(
-      'fig-subtree',
-      `
- parent group                                   child group lab/
- ┌──────────────────────────────────────┐      ┌──────────────────────────────┐
- │ cgroup.controllers                   │      │ cgroup.controllers           │
- │   cpuset cpu io memory pids …        │      │   cpu memory pids            │
- │ cgroup.subtree_control               │ ───▶ │ cpu.weight   cpu.max         │
- │   cpu memory pids                    │      │ memory.max   memory.high     │
- │ (no processes here, except the root) │      │ pids.max     cgroup.procs ◀─ │
- └──────────────────────────────────────┘      └──────────────────────────────┘
-   echo "+memory +cpu +pids" > cgroup.subtree_control
-   gives the children their memory.*, cpu.* and pids.* files
-`,
+    ...look(
+      'deep.cgroup-tree',
+      bi(
+        'Вы только что прочитали, что контроллер работает в группе, только если родитель включил его в `cgroup.subtree_control`. Схема ниже показывает настоящее дерево групп на узле Kubernetes: от корня `/sys/fs/cgroup` через `kubepods.slice` и группу класса QoS до группы пода и групп его контейнеров. Видно, как контроллеры спускаются по дереву, а справа показаны файлы, которые kubelet записывает в группу контейнера. Подвигайте ручки запросов и лимитов и посмотрите, какие числа появятся в `cpu.weight`, `cpu.max` и `memory.max` и в какую ветку дерева переедет под.',
+        'You have just read that a controller works in a group only if the parent has enabled it in `cgroup.subtree_control`. The diagram below shows a real group tree on a Kubernetes node: from the root `/sys/fs/cgroup` through `kubepods.slice` and the QoS class group down to the pod’s group and the groups of its containers. You can see how the controllers go down the tree, and on the right are the files kubelet writes into the container’s group. Move the request and limit knobs and see which numbers appear in `cpu.weight`, `cpu.max` and `memory.max` and which branch of the tree the pod moves to.',
+      ),
+      bi(
+        'Ручки сверху задают запросы и лимиты контейнера так же, как поля `resources` в описании пода; под схемой показан получившийся фрагмент YAML и класс QoS. Кнопки со стрелками и клавиши ← и → листают шаги, Home возвращает к первому шагу. В разделе «Сломать» можно убрать `memory` из `subtree_control` у `kubepods.slice` и увидеть, что файла `memory.max` у контейнера не станет. Щелчок по группе или файлу открывает карточку.',
+        'The knobs at the top set the container’s requests and limits the same way as the `resources` fields of a pod description; under the diagram you see the resulting YAML fragment and the QoS class. The arrow buttons and the ← and → keys step through the diagram, Home returns to the first step. In the “Break it” section you can remove `memory` from the `subtree_control` of `kubepods.slice` and see that the container no longer has a `memory.max` file. A click on a group or a file opens a card.',
+      ),
+      undefined,
+      'look-cgroup-tree',
     ),
-    ...look('deep.cgroup-tree', null, null, undefined, 'look-cgroup-tree'),
     step('try-create', CGROUPS_LAB, ['create', 'limits'], {
       intro: bi(
         'Вы root на машине с cgroup v2. Вы создадите группу `lab`, дадите ей лимиты, перенесёте в неё оболочку и вызовете в ней OOM, троттлинг и упор в предел процессов.',
@@ -171,7 +151,19 @@ export const cgroups: Lesson = {
       'Кроме лимитов, у каждой группы есть счётчики, и в них ответ на большинство вопросов о том, что произошло с контейнером.\n\n| Файл | Что в нём |\n|---|---|\n| `cgroup.procs` | номера процессов группы |\n| `cgroup.subtree_control` | контроллеры, включённые для дочерних групп |\n| `cpu.max` | квота и период в микросекундах |\n| `cpu.stat` | потреблённое время и счётчики троттлинга `nr_throttled` и `throttled_usec` |\n| `memory.current` | сколько памяти группа занимает сейчас |\n| `memory.max`, `memory.high` | жёсткий и мягкий пределы памяти |\n| `memory.events` | сколько раз группа упиралась в `high` и `max` и сколько раз срабатывал OOM killer (`oom_kill`) |\n| `pids.max`, `pids.events` | предел числа процессов и сколько раз группа в него упиралась |\n| `cpu.pressure`, `memory.pressure` | доля времени, которую процессы группы ждали процессора или памяти |\n\nПоследние два файла показывают давление (pressure stall information): какую долю времени за последние десять секунд, минуту и пять минут хотя бы один процесс группы стоял в ожидании ресурса. Это самый прямой способ узнать, страдает ли контейнер от нехватки ресурса, потому что загрузка процессора в процентах этого не показывает.',
       'Besides limits, every group has counters, and they hold the answer to most questions about what happened to a container.\n\n| File | What it holds |\n|---|---|\n| `cgroup.procs` | the numbers of the group’s processes |\n| `cgroup.subtree_control` | the controllers enabled for child groups |\n| `cpu.max` | the quota and the period in microseconds |\n| `cpu.stat` | the time consumed and the throttling counters `nr_throttled` and `throttled_usec` |\n| `memory.current` | how much memory the group takes now |\n| `memory.max`, `memory.high` | the hard and the soft memory limits |\n| `memory.events` | how many times the group hit `high` and `max` and how many times the OOM killer fired (`oom_kill`) |\n| `pids.max`, `pids.events` | the process limit and how many times the group hit it |\n| `cpu.pressure`, `memory.pressure` | the share of time the group’s processes waited for the CPU or memory |\n\nThe last two files show pressure (pressure stall information): what share of time over the last ten seconds, minute and five minutes at least one process of the group stood waiting for a resource. It is the most direct way to learn whether a container suffers from a shortage of a resource, because CPU load in percent does not show it.',
     ),
-    ...look('deep.budget-mem', null, null, undefined, 'look-budget-mem'),
+    ...look(
+      'deep.budget-mem',
+      bi(
+        'Схема ниже показывает память одной контрольной группы как сосуд. Уровень в сосуде — это `memory.current`, жёлтая черта — `memory.high`, красная — `memory.max`. Приложение внутри просит всё больше памяти, и вы увидите, что делает ядро на каждой черте: сначала ничего, потом замедляет группу, а на красной черте вызывает OOM killer. Счётчики под сосудом называются так же, как строки настоящего файла `memory.events`, и меняются вместе с моделью.',
+        'The diagram below shows the memory of one control group as a jar. The level in the jar is `memory.current`, the yellow line is `memory.high`, the red one is `memory.max`. The application inside asks for more and more memory, and you will see what the kernel does at each line: nothing at first, then it slows the group down, and at the red line it calls the OOM killer. The counters under the jar have the same names as the lines of the real `memory.events` file and change together with the model.',
+      ),
+      bi(
+        'Ручки задают, сколько памяти просит приложение и где проходят черты `memory.high` и `memory.max`. Перед проигрыванием схема спросит, что произойдёт; ответ сверяется с моделью. Кнопки со стрелками и клавиши ← и → листают шаги, Home возвращает к первому шагу. Щелчок по сосуду, черте, процессу или счётчику открывает карточку.',
+        'The knobs set how much memory the application asks for and where the `memory.high` and `memory.max` lines are. Before playing, the diagram asks what will happen; your answer is checked against the model. The arrow buttons and the ← and → keys step through the diagram, Home returns to the first step. A click on the jar, a line, a process or a counter opens a card.',
+      ),
+      undefined,
+      'look-budget-mem',
+    ),
     step('try-oom', CGROUPS_LAB, ['enter', 'oom']),
     quiz('quiz-oomkilled', 'deep.q.cgroups-oomkilled'),
     text(
@@ -179,24 +171,19 @@ export const cgroups: Lesson = {
       'Квота процессора устроена так, что задержки появляются при низкой средней загрузке. Представьте приложение с квотой `50000 100000`, то есть половина ядра, в котором работают восемь потоков. Пришёл запрос, и все восемь потоков одновременно взялись за работу. За шесть с небольшим миллисекунд реального времени они вместе израсходовали пятьдесят миллисекунд процессорного времени, и ядро остановило всю группу до конца периода, то есть на девяносто с лишним миллисекунд. Средняя загрузка за секунду при этом небольшая, а запрос ждал почти сотню миллисекунд. Такие остановки считаются в `cpu.stat`: `nr_throttled` — сколько периодов группа была остановлена, `throttled_usec` — сколько микросекунд она простояла. Если эти числа растут, задержки приложения объясняются квотой, а не нехваткой процессора на машине.',
       'The CPU quota works in such a way that delays appear at a low average load. Imagine an application with the quota `50000 100000`, that is, half a core, in which eight threads work. A request arrives, and all eight threads take up the work at once. In a little over six milliseconds of real time they have together used up fifty milliseconds of CPU time, and the kernel stops the whole group until the end of the period, that is, for over ninety milliseconds. The average load over a second stays small, yet the request waited almost a hundred milliseconds. Such stops are counted in `cpu.stat`: `nr_throttled` is how many periods the group was stopped in, `throttled_usec` is how many microseconds it stood still. If these numbers grow, the application’s delays are explained by the quota, not by a shortage of CPU on the machine.',
     ),
-    figure(
-      'fig-throttle',
-      `
- cpu.max = 50000 100000   (50 ms of CPU time in every 100 ms period)
- 8 threads start working together when a request arrives
-
- period 1                                  period 2
- 0 ms   6.25 ms                     100 ms 0 ms   6.25 ms                     100 ms
- ├──────┼───────────────────────────────┤ ├──────┼───────────────────────────────┤
- │██████│░░░░░░░░░ stopped ░░░░░░░░░░░░░│ │██████│░░░░░░░░░ stopped ░░░░░░░░░░░░░│
- └──────┴───────────────────────────────┘ └──────┴───────────────────────────────┘
-   8 threads × 6.25 ms = 50 ms quota used up
-
- cpu.stat:  nr_periods 2   nr_throttled 2   throttled_usec ≈ 187500
- average load over a second: low · the request waited: ≈ 94 ms
-`,
+    ...look(
+      'deep.budget-cpu',
+      bi(
+        'Троттлинг трудно представить по одним числам, поэтому схема ниже раскладывает процессорное время группы на ленту. Лента разбита на периоды по 100 мс, у каждого потока своя дорожка; зелёным отмечено время, когда поток работает, красной штриховкой — время, когда ядро держит группу остановленной, потому что квота `cpu.max` кончилась. Под лентой видно, через сколько миллисекунд готов ответ, а справа — счётчики настоящего файла `cpu.stat`. Попробуйте увеличить число потоков, не меняя квоту, и сравните время ответа.',
+        'Throttling is hard to picture from numbers alone, so the diagram below lays the group’s CPU time out on a tape. The tape is divided into 100 ms periods, and every thread has its own lane; green marks the time a thread runs, red hatching the time the kernel keeps the group stopped because the `cpu.max` quota has run out. Under the tape you see after how many milliseconds the answer is ready, and on the right the counters of the real `cpu.stat` file. Try raising the number of threads without changing the quota, and compare the response time.',
+      ),
+      bi(
+        'Ручки задают число одновременно работающих потоков и квоту `cpu.max` на период. Галочка «Соседняя группа тоже загружает процессор» и её вес показывают, как работает `cpu.weight`, когда за процессор соревнуются двое. Перед проигрыванием схема спросит, сколько миллисекунд группа будет работать в каждом периоде. Кнопки со стрелками и клавиши ← и → листают шаги, Home возвращает к первому шагу. Щелчок по дорожке, штриховке или счётчику открывает карточку.',
+        'The knobs set the number of threads working at the same time and the `cpu.max` quota per period. The “The neighbour group loads the CPU too” checkbox and its weight show how `cpu.weight` works when two groups compete for the CPU. Before playing, the diagram asks how many milliseconds the group will run in each period. The arrow buttons and the ← and → keys step through the diagram, Home returns to the first step. A click on a lane, the hatching or a counter opens a card.',
+      ),
+      undefined,
+      'look-budget-cpu',
     ),
-    ...look('deep.budget-cpu', null, null, undefined, 'look-budget-cpu'),
     THROTTLE_SECTION,
     quiz('quiz-latency', 'deep.q.cgroups-latency'),
     step('try-pids', CGROUPS_LAB, ['pids']),
@@ -212,21 +199,6 @@ export const cgroups: Lesson = {
       'qos',
       'Контрольные группы подов kubelet раскладывает по дереву в зависимости от класса качества обслуживания пода (QoS). Под, у которого requests равны limits по всем ресурсам, получает класс Guaranteed, под с какими-то requests — Burstable, под без requests и limits — BestEffort. Путь к группе контейнера выглядит так:\n\n```\n/sys/fs/cgroup/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-pod<UID>.slice/cri-containerd-<ID>.scope/\n```\n\nЗная этот путь, инженер на машине кластера может прочитать `memory.events` и `cpu.stat` любого контейнера и узнать, сколько раз в нём срабатывал OOM killer и сколько он простоял из-за квоты.',
       'Kubelet lays out the pods’ cgroups in the tree according to the pod’s quality of service class (QoS). A pod whose requests equal its limits for all resources gets the Guaranteed class, a pod with some requests gets Burstable, a pod with neither requests nor limits gets BestEffort. The path to a container’s group looks like this:\n\n```\n/sys/fs/cgroup/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-pod<UID>.slice/cri-containerd-<ID>.scope/\n```\n\nKnowing this path, an engineer on a cluster machine can read `memory.events` and `cpu.stat` of any container and learn how many times the OOM killer fired in it and how long it stood still because of the quota.',
-    ),
-    figure(
-      'fig-kubepods',
-      `
- /sys/fs/cgroup/
- └── kubepods.slice/                               all pods of the node
-     ├── kubepods-pod<UID>.slice/                  Guaranteed: requests = limits
-     │   └── cri-containerd-<ID>.scope/
-     ├── kubepods-burstable.slice/                 Burstable: some requests
-     │   └── kubepods-burstable-pod<UID>.slice/    pids.max = podPidsLimit
-     │       └── cri-containerd-<ID>.scope/        cpu.weight  cpu.max  memory.max
-     │                                             memory.events  cpu.stat
-     └── kubepods-besteffort.slice/                BestEffort: no requests, no limits
-         └── kubepods-besteffort-pod<UID>.slice/   evicted first when memory runs short
-`,
     ),
     ...look(
       'deep.budget',

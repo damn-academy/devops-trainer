@@ -8,7 +8,7 @@ import { bi } from '../../core/i18n';
 import type { Lesson, QuizItem } from '../../core/types';
 import { NET_LAB } from '../training/tasks-net';
 import { S, src } from './sources';
-import { figure, look, mcq, options, practice, quiz, step, text, diagram } from './shared';
+import { look, mcq, options, practice, quiz, step, text, diagram } from './shared';
 
 export const NET_QUIZ: QuizItem[] = [
   {
@@ -82,40 +82,12 @@ export const net: Lesson = {
       'Чтобы соединить пространство имён с хостом, нужен интерфейс, у которого один конец внутри пространства, а другой снаружи. Такой интерфейс называется [[deep.veth|парой veth]] (virtual ethernet), и проще всего представить его как сетевой кабель. Ядро создаёт два интерфейса сразу, и всё, что отправлено в один конец, выходит из другого. Один конец переносят в пространство имён контейнера и обычно называют там `eth0`, а второй оставляют на хосте.',
       'To join a namespace to the host you need an interface with one end inside the namespace and the other outside. Such an interface is called a [[deep.veth|veth pair]] (virtual ethernet), and the easiest way to picture it is as a network cable. The kernel creates the two interfaces at once, and whatever is sent into one end comes out of the other. One end is moved into the container’s namespace and is usually called `eth0` there, and the other stays on the host.',
     ),
-    figure(
-      'fig-veth',
-      `
-   netns red                                   host
- ┌──────────────────────┐
- │ veth-red  (eth0)     ●━━━━━━━ one veth pair ━━━━━━━● veth-red-br
- │ 10.200.0.2/24        │   a packet sent into one end
- └──────────────────────┘   comes out of the other end
-`,
-    ),
     text(
       'bridge',
       'Если контейнеров несколько, каждый получает свой кабель, и вторые концы всех кабелей нужно куда-то подключить. Для этого на хосте создают [[deep.bridge|мост]] (bridge), то есть программный коммутатор. Мост пересылает кадры между подключёнными к нему интерфейсами по их MAC-адресам, как обычный коммутатор в серверной. Если мосту дать IP-адрес, например `10.200.0.1/24`, хост сам становится участником этой сети, и контейнеры могут указать этот адрес как шлюз по умолчанию: всё, что предназначено не соседям по мосту, они отправят хосту.',
       'If there are several containers, each gets its own cable, and the second ends of all the cables have to be plugged in somewhere. For that a [[deep.bridge|bridge]] is created on the host, that is, a software switch. The bridge forwards frames between the interfaces attached to it by their MAC addresses, like an ordinary switch in a server room. If you give the bridge an IP address, for example `10.200.0.1/24`, the host itself becomes a member of this network, and the containers can name that address as their default gateway: everything not meant for their neighbours on the bridge they will send to the host.',
     ),
     ...diagram('deep.d.netns'),
-    figure(
-      'fig-bridge',
-      `
- host
- ┌──────────────────────── br-lab ─────────────────────────┐
- │  10.200.0.1/24  = default gateway of red and blue       │
- │  port 1: veth-red-br                port 2: veth-blue-br │
- └─────────┬───────────────────────────────────┬───────────┘
-           │ veth pair                         │ veth pair
- ┌─────────┴──────────┐              ┌─────────┴──────────┐
- │ netns red          │              │ netns blue         │
- │ veth-red           │              │ veth-blue          │
- │ 10.200.0.2/24      │              │ 10.200.0.3/24      │
- │ default via        │              │ default via        │
- │   10.200.0.1       │              │   10.200.0.1       │
- └────────────────────┘              └────────────────────┘
-`,
-    ),
     step('try-wire', NET_LAB, ['bridge', 'cable', 'inside']),
     step('try-blue', NET_LAB, ['blue']),
     quiz('quiz-bridge', 'deep.q.net-bridge-ip'),
@@ -136,44 +108,15 @@ export const net: Lesson = {
       'Вместе путь пакета от `curl` в контейнере до сервера в интернете выглядит так. Процесс в контейнере отправляет пакет через `eth0`, то есть свой конец кабеля, по маршруту по умолчанию на шлюз `10.200.0.1`. Пакет выходит из второго конца кабеля на хосте, попадает в мост `br-lab`, и мост передаёт его стеку хоста, потому что пакет адресован не соседу. Хост находит маршрут наружу, пропускает пакет через цепочку FORWARD, а в цепочке POSTROUTING таблицы nat подменяет адрес отправителя своим. Сервер в интернете видит адрес хоста и отвечает ему, а conntrack на обратном пути возвращает в пакет адрес контейнера.',
       'Put together, the path of a packet from `curl` in the container to a server on the internet looks like this. The process in the container sends the packet through `eth0`, that is, its own end of the cable, along the default route to the gateway `10.200.0.1`. The packet comes out of the second end of the cable on the host, enters the bridge `br-lab`, and the bridge hands it to the host’s stack, because the packet is not addressed to a neighbour. The host finds a route out, lets the packet through the FORWARD chain, and in the POSTROUTING chain of the nat table replaces the sender’s address with its own. The server on the internet sees the host’s address and replies to it, and on the way back conntrack puts the container’s address into the packet again.',
     ),
-    figure(
-      'fig-path',
-      `
- out ─────────────────────────────────────────────────────────────────▶
- red: curl ─▶ eth0 (veth-red) ━━ veth ━━▶ veth-red-br ─▶ br-lab
-   src 10.200.0.2  dst 10.0.0.1             │ not a neighbour: to the host's stack
-                                             ▼
-          routing: dst 10.0.0.1 → eth0 ─▶ FORWARD (filter) ─▶ POSTROUTING (nat)
-                                                                │ MASQUERADE
-                                                                │ src 10.200.0.2 → 10.0.0.11
-                                                                │ conntrack: record
-                                                                ▼
-                                         host eth0 ─▶ server 10.0.0.1
-                                                       sees src 10.0.0.11
- ◀──────────────────────────────────────────────────────────────────── back
- server replies to 10.0.0.11 ─▶ host eth0 ─▶ conntrack finds the record:
-   dst 10.0.0.11 → 10.200.0.2 ─▶ br-lab ─▶ veth-red-br ━━ veth ━━▶ red eth0
-`,
-    ),
     text(
       'tools',
       'На каждом шаге этого пути есть инструмент, которым его проверяют. Команда `tcpdump -i <интерфейс>` показывает пакеты на конкретном интерфейсе: на `veth`, на мосту, на внешнем интерфейсе. Команда `conntrack -L` показывает таблицу отслеживания соединений, а `iptables -t nat -L -v -n` — счётчики пакетов, которые попали под каждое правило. Если пакет виден на мосту, но не виден на внешнем интерфейсе, его остановила пересылка или FORWARD; если он уходит наружу с адресом `10.200.0.2`, не сработал NAT.',
       'Every hop of this path has a tool to check it with. The command `tcpdump -i <interface>` shows the packets on one particular interface: on a `veth`, on the bridge, on the outside interface. The command `conntrack -L` shows the connection tracking table, and `iptables -t nat -L -v -n` shows the counters of the packets that matched each rule. If a packet is seen on the bridge but not on the outside interface, forwarding or FORWARD stopped it; if it leaves with the address `10.200.0.2`, NAT did not work.',
     ),
-    figure(
+    text(
       'fig-tools',
-      `
- hop                          what to check              tool
- ───────────────────────────  ─────────────────────────  ──────────────────────────────────
- red eth0                     address, link up, route    ip -n red addr; ip -n red route
- veth pair                    packets leave the cable    tcpdump -i veth-red-br
- br-lab                       ports, packets on bridge   bridge link; tcpdump -i br-lab
- routing                      forwarding is on           sysctl net.ipv4.ip_forward
- FORWARD (filter)             policy, counters           iptables -L FORWARD -v -n
- POSTROUTING (nat)            MASQUERADE matches         iptables -t nat -L -v -n
- host eth0                    src is the host's address  tcpdump -i eth0
- reply                        the rewrite is recorded    conntrack -L
-`,
+      '| Участок пути | Что проверить | Инструмент |\n|---|---|---|\n| `eth0` в `red` | адрес, интерфейс включён, маршрут | `ip -n red addr`, `ip -n red route` |\n| пара veth | пакеты выходят из кабеля | `tcpdump -i veth-red-br` |\n| `br-lab` | порты, пакеты на мосту | `bridge link`, `tcpdump -i br-lab` |\n| маршрутизация | пересылка включена | `sysctl net.ipv4.ip_forward` |\n| `FORWARD` (`filter`) | политика, счётчики | `iptables -L FORWARD -v -n` |\n| `POSTROUTING` (`nat`) | срабатывает `MASQUERADE` | `iptables -t nat -L -v -n` |\n| `eth0` хоста | отправитель — адрес хоста | `tcpdump -i eth0` |\n| ответ | подмена записана | `conntrack -L` |',
+      '| Hop | What to check | Tool |\n|---|---|---|\n| `eth0` in `red` | address, link up, route | `ip -n red addr`, `ip -n red route` |\n| veth pair | packets leave the cable | `tcpdump -i veth-red-br` |\n| `br-lab` | ports, packets on the bridge | `bridge link`, `tcpdump -i br-lab` |\n| routing | forwarding is on | `sysctl net.ipv4.ip_forward` |\n| `FORWARD` (`filter`) | policy, counters | `iptables -L FORWARD -v -n` |\n| `POSTROUTING` (`nat`) | `MASQUERADE` matches | `iptables -t nat -L -v -n` |\n| host `eth0` | the sender is the host’s address | `tcpdump -i eth0` |\n| reply | the rewrite is recorded | `conntrack -L` |',
     ),
     text(
       'cni',

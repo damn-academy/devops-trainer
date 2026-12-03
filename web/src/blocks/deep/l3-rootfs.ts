@@ -10,7 +10,7 @@ import { bi } from '../../core/i18n';
 import type { Lesson, QuizItem } from '../../core/types';
 import { ROOTFS_LAB } from '../training/tasks-rootfs';
 import { S, src } from './sources';
-import { figure, look, mcq, options, practice, quiz, step, text, diagram } from './shared';
+import { look, mcq, options, practice, quiz, step, text, diagram } from './shared';
 
 export const ROOTFS_QUIZ: QuizItem[] = [
   {
@@ -95,41 +95,11 @@ export const rootfs: Lesson = {
       'The directory that will become the container’s root is built by the [[deep.overlayfs|overlayfs]] filesystem. A container image consists of layers: a base layer with the distribution, above it a layer with the installed packages, above that a layer with the application. Each layer is a directory with the files that were added or changed in that layer. Overlayfs lays the layers on top of one another, the way transparent sheets are laid on an overhead projector, and shows the result as a single directory.\n\nAn overlayfs mount has four directories. `lowerdir` lists the lower layers, which are read-only; these are the image layers, and all containers started from this image share them. `upperdir` is the upper layer that the container writes to; each container has its own. `workdir` is needed by overlayfs itself for internal operations. `merged` is the mount point where the result is visible, and it will become the container’s root:\n\n```\nmount -t overlay overlay -o lowerdir=/img/app:/img/base,upperdir=/c/upper,workdir=/c/work /c/merged\n```',
     ),
     ...diagram('deep.d.overlay'),
-    figure(
-      'fig-overlay',
-      `
- /c/merged  (what the container sees as /)
-   /etc/os-release  ◀── base        /app/server  ◀── app
-   /etc/motd        ◀── app  (app hides base's motd)
- ─────────────────────────────────────────────────────────
- upperdir  /c/upper       read-write, one per container   (empty)
- lowerdir  /img/app       read-only   /app/server  /etc/motd
- lowerdir  /img/base      read-only   /etc/os-release  /etc/motd  /bin/sh
- workdir   /c/work        overlayfs's own scratch space, same fs as upper
-
- lookup goes top-down: upper → app → base, the first hit wins
- lowerdir=/img/app:/img/base   ← the upper of the lower layers comes first
-`,
-    ),
     step('try-mount', ROOTFS_LAB, ['mount']),
     text(
       'cow',
       'Когда контейнер меняет файл из нижнего слоя, overlayfs сначала копирует файл целиком в верхний слой и только потом меняет копию. Это называется копированием при записи (copy-on-write), и поэтому первая запись в большой файл образа медленная. Когда контейнер удаляет файл нижнего слоя, overlayfs не может его удалить, потому что нижний слой только для чтения, и вместо этого кладёт в верхний слой особый файл-заглушку (whiteout), который скрывает файл в `merged`. Когда контейнер пересоздают, верхний слой создают заново, и всё, что в нём было, пропадает. Поэтому данные, которые должны пережить контейнер, хранят не в его корне, а в томах: отдельных каталогах или дисках, которые монтируют в дерево контейнера поверх корня.',
       'When a container changes a file from a lower layer, overlayfs first copies the whole file into the upper layer and only then changes the copy. This is called copy-on-write, and it is why the first write to a large image file is slow. When a container deletes a file of a lower layer, overlayfs cannot delete it, because the lower layer is read-only, and instead puts a special placeholder file (a whiteout) into the upper layer, which hides the file in `merged`. When the container is recreated, the upper layer is created anew, and everything that was in it is lost. That is why data that must outlive the container is kept not in its root but in volumes: separate directories or disks mounted into the container’s tree on top of the root.',
-    ),
-    figure(
-      'fig-cow',
-      `
- echo hi >> /c/merged/etc/motd            rm /c/merged/etc/issue
- ───────────────────────────────          ───────────────────────────────────
- upper  etc/motd   (copied up, + "hi")    upper  etc/issue  c 0 0  (whiteout)
- app    etc/motd   unchanged              base   etc/issue  unchanged
-                                          merged etc/issue  → No such file
-
- $ ls -l /c/upper/etc
- -rw-r--r--  1 root root   ...   motd
- c---------  1 root root  0, 0   issue      ← character device 0:0
-`,
     ),
     step('try-cow', ROOTFS_LAB, ['cow']),
     ...look(
@@ -150,41 +120,24 @@ export const rootfs: Lesson = {
       'Linux sees all files as one tree that starts at the root `/`. Disks, partitions, network and virtual filesystems are attached to this tree at mount points: `/proc`, `/sys`, `/boot` and so on. The list of a process’s mount points is in the file `/proc/self/mountinfo`, and it is this list that the mount namespace separates. A process in a new mount namespace gets a copy of its parent’s list, and from then on everything it mounts and unmounts changes only its own copy.\n\nThere is a trap here that sometimes makes mounts “leak” to the host. In Linux every mount point has a propagation mode. In shared mode a mount point is linked to its copies in other namespaces, and a mount inside one copy appears in all of them. Systemd makes the root shared at boot, because that is more convenient for services. If you create a new mount namespace and change nothing, the link stays, and what is mounted in the container appears on the host. That is why the first thing done in a new namespace is to switch the mode to private with `mount --make-rprivate /`: the letter r means that the mode changes for the whole subtree. The `unshare` command does this by itself, and container runtimes set the mode in their configuration.',
     ),
     ...diagram('deep.d.mount-ns'),
-    figure(
-      'fig-propagation',
-      `
- root "/" is shared (systemd)            after mount --make-rprivate /
- ─────────────────────────────           ─────────────────────────────
- host ns          container ns           host ns          container ns
-   /  ◀═══ peer ═══▶  /                    /                  /
-   │                  │                    │                  │
-   │                  └─ mount /mnt/x      │                  └─ mount /mnt/x
-   └─ /mnt/x  ◀── appears here too         └─ (nothing)       (stays inside)
-
- findmnt -o TARGET,PROPAGATION /     →   /  shared      |   /  private
-`,
-    ),
     text(
       'rootfs',
       'Своё дерево монтирования — ещё не свой корень. Контейнеру нужно, чтобы каталог с файлами образа стал для него корнем `/`, а файлы хоста стали недоступны вовсе.\n\nСтарый способ сменить корень — системный вызов и команда `chroot`. Она меняет корень только у одного процесса и его потомков, и процесс с правами root может из такого корня выйти. Для этого достаточно, например, открыть каталог за пределами нового корня до вызова chroot, или зайти в `/proc/1/root`, где ядро показывает корень процесса номер 1 хоста. Поэтому контейнерные среды пользуются вызовом [[deep.pivot-root|pivot_root]]. Он меняет корень у всего пространства имён монтирования и переносит старый корень в подкаталог нового. После этого старый корень отмонтируют командой `umount -l`, и в дереве контейнера не остаётся ни одной точки, через которую видны файлы хоста.',
       'Its own mount tree is not yet its own root. The container needs the directory with the image’s files to become its root `/`, and the host’s files to become unreachable altogether.\n\nThe old way to change the root is the `chroot` system call and command. It changes the root of only one process and its descendants, and a process with root rights can get out of such a root. For that it is enough, for example, to open a directory outside the new root before calling chroot, or to go into `/proc/1/root`, where the kernel shows the root of the host’s process number 1. That is why container runtimes use the [[deep.pivot-root|pivot_root]] call. It changes the root of the whole mount namespace and moves the old root into a subdirectory of the new one. After that the old root is unmounted with `umount -l`, and no point is left in the container’s tree through which the host’s files are visible.',
     ),
-    figure(
-      'fig-pivot',
-      `
- chroot /c/merged /bin/sh                pivot_root . .oldroot ; umount -l /.oldroot
- ─────────────────────────────           ──────────────────────────────────────────
- mount tree (unchanged, host's):         mount tree of the new mount namespace:
-   /          host root  ◀─┐               /           overlay /c/merged
-   ├─ /c/merged  overlay   │               ├─ /proc    procfs (own)
-   └─ /proc   procfs       │               └─ /.oldroot  host root  ✗ unmounted
-                           │
- process root = /c/merged  │              process root = /  (the overlay)
- ls /proc/1/root/  ────────┘ → bin lab proc sys …   ls /.oldroot → empty
- (the host's root is still reachable)    (no path to the host's files is left)
-`,
+    ...look(
+      'deep.mounts',
+      bi(
+        'Схема ниже соединяет обе половины урока. В первой части видно, как новое подключение перетекает или не перетекает между деревом монтирования хоста и копией в пространстве контейнера, в зависимости от режима распространения. Во второй части корень контейнера меняют сначала командой `chroot`, а потом вызовом `pivot_root`, и процесс пытается выбраться из контейнера известным приёмом. Обратите внимание, в каком случае побег удаётся и что для этого остаётся в дереве монтирования.',
+        'The diagram below joins both halves of the lesson. The first part shows how a new mount flows or does not flow between the host’s mount tree and the copy in the container’s namespace, depending on the propagation mode. In the second part the container’s root is changed first with the `chroot` command and then with the `pivot_root` call, and the process tries to get out of the container with a well-known trick. Notice in which case the escape works and what is left in the mount tree for it.',
+      ),
+      bi(
+        'Переключатель режима выбирает, каким будет корень в новом пространстве: shared, slave или private. Переключатель «Чем меняют корень» выбирает `chroot` или `pivot_root`. Кнопки со стрелками и клавиши ← и → листают шаги, Home возвращает к первому шагу. В разделе «Сломать» можно пропустить команду `umount -l /.old` и посмотреть, что остаётся видно контейнеру. Щелчок по дереву, трубе или стрелке корня открывает карточку.',
+        'The mode switch picks what the root in the new namespace will be: shared, slave or private. The “What changes the root” switch picks `chroot` or `pivot_root`. The arrow buttons and the ← and → keys step through the diagram, Home returns to the first step. In the “Break it” section you can skip the `umount -l /.old` command and see what stays visible to the container. A click on the tree, the pipe or the root arrow opens a card.',
+      ),
+      undefined,
+      'look-mounts',
     ),
-    ...look('deep.mounts', null, null, undefined, 'look-mounts'),
     text(
       'about-mount-tree',
       'Точка монтирования — это каталог, к которому подключена файловая система: раздел диска, сетевой ресурс, виртуальная файловая система вроде `/proc` или отдельный каталог, подключённый в другое место (bind mount). Все такие подключения вместе образуют дерево монтирования, которое ядро хранит для каждого пространства MNT отдельно. Посмотреть его можно командой `findmnt` или в файле `/proc/<номер>/mountinfo`.\n\nКогда создаётся новое пространство монтирования, ядро копирует в него дерево родителя. Дальше изменения в двух копиях идут независимо, если только не настроено распространение.',

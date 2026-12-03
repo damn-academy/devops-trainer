@@ -9,7 +9,7 @@ import { bi } from '../../core/i18n';
 import type { Lesson, QuizItem } from '../../core/types';
 import { RUNTIME_LAB } from '../training/tasks-runtime';
 import { S, src } from './sources';
-import { diagram, figure, look, mcq, options, practice, quiz, step, text } from './shared';
+import { diagram, look, mcq, options, practice, quiz, step, text } from './shared';
 
 export const RUNTIME_QUIZ: QuizItem[] = [
   mcq(
@@ -82,28 +82,6 @@ export const runtime: Lesson = {
       'The `docker` command is only a client. It sends a request to the program dockerd through the socket `/var/run/docker.sock`, and dockerd is responsible for everything that belongs to Docker as a product: building images, Docker networks and volumes, the API. Running the containers themselves dockerd hands to the program [[deep.containerd|containerd]]. Containerd downloads the image from a registry, lays out its layers on disk, assembles the container’s root from them and writes the file `config.json` describing what the container must be like.\n\nThen containerd starts a separate small program for the container, `containerd-shim-runc-v2`. It calls [[deep.runc|runc]], and runc reads `config.json`, creates the namespaces and the cgroup, mounts filesystems, changes the root, trims capabilities and starts the container’s first process in the prepared environment. Having done this, runc exits. The shim stays the parent of the container’s process: it holds the container’s standard input and output, collects its exit code when the process ends, and lets containerd be restarted without stopping the containers. That is why in the lesson on what a container is you saw `containerd-shim` as the parent of the nginx process.',
     ),
     ...diagram('deep.d.runtime'),
-    figure(
-      'fig-chain',
-      `
- docker run nginx
-   │  request over /var/run/docker.sock
-   ▼
- dockerd            images, Docker networks and volumes, the API
-   │  "run this container"
-   ▼
- containerd         pulls the image, lays out the layers, assembles the root,
-   │                writes config.json
-   │  starts one shim per container
-   ▼
- containerd-shim-runc-v2 ─────────────────────────┐ stays the parent:
-   │  calls                                       │ stdin/stdout, exit code
-   ▼                                              │
- runc   reads config.json: namespaces, cgroup,    │
-        mounts, pivot_root, capabilities          │
-   │  starts the process, then exits              ▼
-   ✕ ─────────────────────────────────────▶  nginx (the container's PID 1)
-`,
-    ),
     ...look(
       'deep.chain',
       bi(
@@ -121,22 +99,6 @@ export const runtime: Lesson = {
       'В Kubernetes цепочка короче. Kubelet обращается к контейнерной среде напрямую по интерфейсу [[deep.cri|CRI]] (Container Runtime Interface), и средой служит containerd или CRI-O. Dockerd в этой цепочке не нужен, и с версии 1.24 Kubernetes его не поддерживает. Ниже containerd всё устроено так же: shim, runc, процесс.',
       'In Kubernetes the chain is shorter. Kubelet talks to the container runtime directly over the [[deep.cri|CRI]] interface (Container Runtime Interface), and the runtime is containerd or CRI-O. Dockerd is not needed in this chain, and since version 1.24 Kubernetes does not support it. Below containerd everything works the same way: shim, runc, process.',
     ),
-    figure(
-      'fig-cri',
-      `
- Docker                                Kubernetes
- ──────                                ──────────
- docker  ──▶ dockerd ──┐               kubelet ──── CRI (gRPC) ────┐
-                       ▼                                           ▼
-                   containerd                          containerd or CRI-O
-                       │                                           │
-                       ▼                                           ▼
-             containerd-shim-runc-v2                    shim (one per pod)
-                       │                                           │
-                       ▼                                           ▼
-                     runc ──▶ process                    runc ──▶ processes of the pod
-`,
-    ),
     quiz('quiz-kubelet', 'deep.q.runtime-kubelet'),
     // Entity «seccomp», paragraph 1 (entities.ru.md): the table below names linux.seccomp before the hardening lesson explains it.
     text(
@@ -150,23 +112,6 @@ export const runtime: Lesson = {
       'So that different programs could build and run the same containers, the OCI standard (Open Container Initiative) appeared in 2015. It describes the image format and how to run an image. Runc was split out of Docker in the same year as the reference implementation of the runtime standard (runtime-spec), and it remains the most widespread low-level runtime. Other implementations include crun, written in C and starting faster, youki in Rust, and also gVisor and Kata Containers, which the lesson on the boundaries of isolation talked about.\n\nAs its input runc gets a [[deep.bundle|bundle]]: a directory with the container’s root and a `config.json` file. This file records everything you did by hand in the previous lessons. The command `runc spec` creates an example of such a file, and its fields correspond directly to commands:\n\n| `config.json` field | What runc does | How you did it by hand |\n|---|---|---|\n| `linux.namespaces` | creates namespaces | `unshare` |\n| `linux.resources` | writes limits into the cgroup files | `echo` into `memory.max` and `cpu.max` |\n| `mounts` | mounts `/proc`, `/dev`, `/sys`, tmpfs | `mount` |\n| `root.path` | changes the root | `mount --bind` and `pivot_root` |\n| `hostname` | sets the machine name | `hostname` |\n| `process.args` | starts the first process | `exec /bin/sh` |\n| `process.capabilities`, `linux.seccomp` | trims capabilities and system calls | not done by hand in this module |',
     ),
     ...diagram('deep.d.bundle'),
-    figure(
-      'fig-bundle',
-      `
- /lab/bundle/                       the bundle runc gets
- ├── config.json                    runc spec writes an example
- │   ├── "process": { "args": ["sh"], "terminal": true, "capabilities": … }
- │   ├── "root":    { "path": "rootfs", "readonly": true }
- │   ├── "hostname": "runc"
- │   ├── "mounts":  [ /proc, /dev, /dev/pts, /sys, … ]
- │   └── "linux":   { "namespaces": [pid, network, ipc, uts, mount, cgroup],
- │                    "resources":  { … limits for the cgroup … },
- │                    "seccomp": …, "maskedPaths": [ /proc/kcore, … ] }
- └── rootfs/                        the container's root: bin/ etc/ usr/ …
-
- runc run -d prior-box   (in /lab/bundle)  →  a running container
-`,
-    ),
     step('try-spec', RUNTIME_LAB, ['spec', 'edit']),
     step('try-run', RUNTIME_LAB, ['run', 'limits']),
     quiz('quiz-order', 'deep.q.runtime-order'),

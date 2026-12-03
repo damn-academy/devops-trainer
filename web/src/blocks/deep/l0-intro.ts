@@ -60,6 +60,18 @@ export const intro: Lesson = {
     figure(
       'fig-nspid',
       `
+ хост: ps -e                              контейнер: ps aux
+ ───────────────────────────              ─────────────────────
+     1  init
+   812  containerd
+ 10860  containerd-shim-runc-v2
+ 10872  nginx: master  ═══ один процесс ══▶   1  nginx: master
+ 10901  nginx: worker  ═══ один процесс ══▶   7  nginx: worker
+
+ /proc/10872/status   NSpid:  10872   1
+                              └─хост  └─контейнер
+`,
+      `
  host: ps -e                              container: ps aux
  ───────────────────────────              ─────────────────────
      1  init
@@ -85,20 +97,6 @@ export const intro: Lesson = {
       'A container is built from four kernel mechanisms, and each answers its own question about the process.\n\n[[deep.namespace|Namespaces]] decide what the process sees: which processes, which network interfaces, which mount points, which machine name. [[deep.cgroup|Control groups]] (cgroups) decide how many resources the process may take: how much CPU time, how much memory, how many processes it may spawn. The container’s root filesystem (rootfs) decides which files the process sees as its own: it is assembled from the image layers and put in place of the root `/`. Finally, [[deep.capability|capabilities]], together with the seccomp system call filter and the AppArmor and SELinux security modules, decide what the process is allowed to do, even if it runs as root inside the container.\n\nNone of these mechanisms creates a new machine. There is one kernel for everyone, and it keeps different tables for different groups of processes: its own process table, its own table of network interfaces, its own memory accounting. That is why a container starts in a fraction of a second and spends no memory on a second operating system, and that is also why it is isolated more weakly than a virtual machine. We will come back to this difference in the lesson about what namespaces do not isolate.',
     ),
     ...diagram('deep.d.process-ns'),
-    figure(
-      'fig-parts',
-      `
-                    one Linux kernel
- ┌──────────────────────────────────────────────────────────┐
- │  namespaces     what the process sees    pid net mnt uts  │
- │  cgroups        how much it may take     cpu memory pids  │
- │  rootfs         which files are its own  image layers → / │
- │  capabilities   what it may do as root   + seccomp, LSM   │
- └──────────────────────────────────────────────────────────┘
-          ▲                                   ▲
-   host processes                    container process
-`,
-    ),
     quiz('quiz-vm', 'deep.q.intro-vm'),
     {
       id: 'host-view',

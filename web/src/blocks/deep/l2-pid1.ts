@@ -7,7 +7,7 @@ import { bi } from '../../core/i18n';
 import type { Lesson, QuizItem } from '../../core/types';
 import { PID1_LAB } from '../training/tasks-pid1';
 import { S, src } from './sources';
-import { figure, look, mcq, options, practice, quiz, step, text, diagram } from './shared';
+import { look, mcq, options, practice, quiz, step, text, diagram } from './shared';
 
 export const PID1_QUIZ: QuizItem[] = [
   mcq(
@@ -76,38 +76,11 @@ export const pid1: Lesson = {
       'When you stop a container, the container runtime sends its first process the TERM signal. It is a polite request to exit: a program that knows how to handle it closes its connections, saves its data and leaves. If the process has not exited within the allotted time, the runtime sends the KILL signal, which can be neither caught nor ignored, and the kernel ends the process by force. Docker waits ten seconds, and Kubernetes thirty by default: that is the pod setting `terminationGracePeriodSeconds`.\n\nAn ordinary process that receives TERM and has no handler of its own exits: that is what the handler the kernel assigns to this signal by default does. But process number 1 in a PID namespace has no default handlers. The kernel protects init, without which the system does not work, and from init’s own namespace delivers to it only the signals for which it has set a handler itself. Signals from the parent namespace are delivered the same way, except KILL and STOP, which always get through. That is why `sleep`, a bash script, or an application that never thought about signals, once it has become process number 1, does not notice TERM. The container runtime waits its ten or thirty seconds and sends KILL.',
     ),
     ...diagram('deep.d.pid1'),
-    figure(
-      'fig-signal-delivery',
-      `
-                         sender is in…          PID 1 has a       result
- signal                  (PID 1's namespace)    TERM handler?
- ─────────────────────────────────────────────────────────────────────────
- TERM  ─────────────▶    same or parent ns      no            dropped by the kernel
- TERM  ─────────────▶    same or parent ns      yes           handler runs
- KILL / STOP ───────▶    parent ns              —             always delivered
- KILL / STOP ───────▶    same ns                —             dropped
-
- ordinary process (not PID 1), no handler:  TERM → default action → exits
-`,
-    ),
     step('try-ignore', PID1_LAB, ['ignore']),
     text(
       'exit-codes',
       'Код 137 объясняется так же. Когда процесс завершается сигналом, оболочка и контейнерные среды сообщают код выхода 128 плюс номер сигнала. Номер сигнала KILL равен 9, поэтому 137 значит «процесс завершили сигналом KILL». Код 143, то есть 128 плюс 15, значит «процесс завершился по сигналу TERM», и это нормальная остановка.',
       'Code 137 is explained the same way. When a process is ended by a signal, the shell and container runtimes report the exit code as 128 plus the signal number. The KILL signal is number 9, so 137 means “the process was ended by the KILL signal”. Code 143, that is 128 plus 15, means “the process exited on the TERM signal”, and that is a normal stop.',
-    ),
-    figure(
-      'fig-exit-codes',
-      `
- docker stop web
-   t=0s    TERM ──▶ PID 1 (no handler)      dropped
-   t=10s   KILL ──▶ PID 1                   killed
-           exit code = 128 + 9  (KILL) = 137
-
- docker stop web     (PID 1 handles TERM, or tini forwards it)
-   t=0s    TERM ──▶ app                     exits on TERM
-           exit code = 128 + 15 (TERM) = 143      ← a normal stop
-`,
     ),
     step('try-kill', PID1_LAB, ['kill', 'ordinary']),
     quiz('quiz-137', 'deep.q.pid1-137'),
@@ -122,20 +95,6 @@ export const pid1: Lesson = {
       'zombies',
       'У процесса номер 1 есть и вторая обязанность. Когда процесс завершается, ядро не стирает его сразу, а оставляет запись с кодом выхода, чтобы родитель мог её забрать вызовом `wait`. Пока родитель не забрал код, процесс числится в системе как [[deep.zombie|зомби]]: он ничего не делает, но занимает номер процесса. Если родитель завершился раньше ребёнка, ребёнка усыновляет процесс номер 1 своего пространства имён PID, и забирать коды выхода сирот приходится ему. Настоящий init делает это всегда, а приложение, которое не знает об этой обязанности, сирот не забирает.',
       'Process number 1 has a second duty too. When a process exits, the kernel does not erase it at once but keeps a record with its exit code, so that the parent can collect it with the `wait` call. Until the parent has collected the code, the process is listed in the system as a [[deep.zombie|zombie]]: it does nothing, but it takes up a process number. If the parent exited before the child, the child is adopted by process number 1 of its PID namespace, and collecting the exit codes of orphans falls to it. A real init always does this, while an application that does not know about this duty does not collect orphans.',
-    ),
-    figure(
-      'fig-orphans',
-      `
- before                     sh exits first                worker exits
- ─────────────────          ─────────────────────────     ─────────────────────────
- 1 app                      1 app                         1 app
- └─ 7 sh                    ├─ 7 sh      Z  <defunct>     ├─ 7 sh      Z  <defunct>
-    └─ 9 worker             └─ 9 worker  adopted by 1     └─ 9 worker  Z  <defunct>
-
- a zombie keeps its pid until its parent calls wait()
- PID 1 = tini:  wait() → records removed, pids 7 and 9 are free again
- PID 1 = app:   never calls wait() → zombies pile up toward pids.max
-`,
     ),
     text(
       'zombies-limit',
