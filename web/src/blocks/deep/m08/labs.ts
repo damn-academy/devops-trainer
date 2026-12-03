@@ -20,7 +20,7 @@ export const labCrdDesign = lab(
     'Design a CRD for backups so that the API server itself rejects wrong requests: a cron schedule with five fields, a retention of 1 to 30 days with a default, a target that cannot be changed.',
   ],
   35,
-  ['deep.crd', 'deep.crd-schema', 'deep.cel-rule'],
+  ['deep.crd', 'deep.crd-schema', 'deep.cel-rule', 'deep.cel', 'deep.admission', 'deep.webhook'],
   ['crd-validation', 'Правила заполнения: схема, CEL, значения по умолчанию и status', 'Filling rules: the schema, CEL, defaults and status'],
   [
     text(
@@ -82,8 +82,8 @@ export const labCrdDesign = lab(
     ]),
     text(
       'after',
-      'Теперь оператор резервных копий может доверять каждой заявке, которую получил: расписание из пяти полей, срок хранения в пределах, цель не меняется. Обратите внимание, что ни одна из проверок не потребовала вебхука допуска: всё уместилось в схему и два правила CEL, которые выполняет сам API-сервер. Если правило сложнее, например расписание должно быть не чаще раза в час, его тоже можно написать на CEL, но сообщение об ошибке должно объяснять человеку, что исправить.',
-      'Now the backup operator can trust every request it gets: a five-field schedule, a retention within limits, a target that does not change. Note that none of the checks needed an admission webhook: everything fit into the schema and two CEL rules that the API server runs itself. If a rule is more complex, say the schedule must be no more often than hourly, it can also be written in CEL, but the error message must tell a person what to fix.',
+      'Теперь оператор резервных копий может доверять каждой заявке, которую получил: расписание из пяти полей, срок хранения в пределах, цель не меняется. Обратите внимание, что ни одна из проверок не потребовала [[deep.webhook|вебхука допуска]]: всё уместилось в схему и два правила CEL, которые выполняет сам API-сервер. Если правило сложнее, например расписание должно быть не чаще раза в час, его тоже можно написать на CEL, но сообщение об ошибке должно объяснять человеку, что исправить.',
+      'Now the backup operator can trust every request it gets: a five-field schedule, a retention within limits, a target that does not change. Note that none of the checks needed an [[deep.webhook|admission webhook]]: everything fit into the schema and two CEL rules that the API server runs itself. If a rule is more complex, say the schedule must be no more often than hourly, it can also be written in CEL, but the error message must tell a person what to fix.',
       'review',
     ),
   ],
@@ -113,7 +113,7 @@ export const labStuckNamespace = lab(
     'Delete the shop’s namespace that hangs in Terminating, find from its conditions the object and the finalizer that hold it, and finish the deletion.',
   ],
   25,
-  ['deep.finalizer', 'deep.operator'],
+  ['deep.finalizer', 'deep.operator', 'deep.k8s-namespace'],
   ['finalizers', 'Защёлка на удалении: finalizer', 'A latch on deletion: finalizers'],
   [
     text(
@@ -167,7 +167,7 @@ export const labOperator = lab(
     'Write the reconcile of the Website operator from scratch: a Deployment owned by the site, a record in the DNS zone with a finalizer and the Ready condition, and pass the perturbation scenario of twelve checks.',
   ],
   40,
-  ['deep.operator', 'deep.work-queue', 'deep.condition', 'deep.observed-generation', 'deep.finalizer'],
+  ['deep.operator', 'deep.work-queue', 'deep.condition', 'deep.observed-generation', 'deep.finalizer', 'deep.owner-reference', 'deep.configmap'],
   ['operator-loop', 'Управляющий для своего вида: оператор на controller-runtime', 'A manager for your own kind: an operator built with controller-runtime'],
   [
     text(
