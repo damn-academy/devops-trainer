@@ -176,7 +176,7 @@ export const PROPERTIES: Record<string, Bi> = {
   follow: bi('Deployment последовал за spec.replicas = 4.', 'The Deployment followed spec.replicas = 4.'),
   generation: bi('observedGeneration догнал новое поколение spec.', 'observedGeneration caught up with the new spec generation.'),
   idle: bi('После перезапуска оператор, которому нечего менять, ничего не записал.', 'After a restart the operator, with nothing to change, wrote nothing.'),
-  single: bi('Deployment у Website ровно один, дублей нет.', 'The Website has exactly one Deployment, no duplicates.'),
+  single: bi('У Website один Deployment, дублей нет.', 'The Website has exactly one Deployment, no duplicates.'),
   gone: bi('Удалённый Website исчез: оператор снял свой finalizer.', 'The deleted Website disappeared: the operator removed its finalizer.'),
   unrecorded: bi('Записи blog в зоне DNS больше нет.', 'The blog record is gone from the DNS zone.'),
   collected: bi('Сборщик мусора удалил Deployment вслед за Website.', 'The garbage collector deleted the Deployment after the Website.'),
