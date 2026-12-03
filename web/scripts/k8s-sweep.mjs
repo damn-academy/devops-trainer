@@ -126,7 +126,7 @@ async function mount(page, key, engine) {
     ]);
     const x = k8sTerminals(registry).find((y) => y.key === key);
     if (!x) throw new Error(`no terminal ${key}`);
-    const marks = Object.fromEntries(x.tasks.map((t) => [t.id, engine === 'server' ? (eng.taskOnReal(t, 'server').runs ? 'real' : 'sim-only') : t.real ? ('simOnly' in t.real ? 'sim-only' : 'real') : 'unmarked']));
+    const marks = Object.fromEntries(x.tasks.map((t) => [t.id, engine === 'server' ? (eng.taskOnReal(t, 'server').runs ? 'real' : 'sim-only') : t.real ? ('simOnly' in t.real ? 'sim-only' : 'realOnly' in t.real ? 'real-only' : 'real') : 'unmarked']));
     if (engine !== 'sim' && all) for (const t of x.tasks) t.real = { images: t.real && 'images' in t.real ? t.real.images : undefined };
     window.__sweep?.dispose();
     document.querySelector(host)?.remove();
@@ -185,6 +185,11 @@ for (const engine of engines) {
         // Later tasks may build on its state: run the solution's kubectl lines, judge nothing.
         for (const line of step.do ?? []) if (!(engine === 'server' ? /^(cluster|git|glab)\b/ : /^(cluster|helm|git|glab)\b/).test(line)) await type(page, line);
         log({ engine, key, task: step.task, result: 'sim-only', mark });
+        continue;
+      }
+      if (engine === 'sim' && mark === 'real-only') {
+        for (const line of step.simDo ?? []) await type(page, line);
+        log({ engine, key, task: step.task, result: 'real-only', mark });
         continue;
       }
       const t = Date.now();
