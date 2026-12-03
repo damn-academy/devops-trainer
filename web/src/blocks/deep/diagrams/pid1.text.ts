@@ -1,0 +1,252 @@
+// Words of deep.d.pid1. Entries with `src` quote the lead's entities.ru.md;
+// other Russian follows the lead's lesson deep.pid1 (text-1.ru.md) or is the
+// builder's draft.
+import type { Bi } from '../../../core/i18n';
+import type { ItemText } from './engine/types';
+
+const b = (ru: string, en: string): Bi => ({ ru, en });
+
+const SIG = 'Сигналы и коды выхода 137 и 143';
+const PID1 = 'Процесс номер 1';
+const ZOMBIE = 'Зомби';
+
+export const text: Record<string, ItemText> = {
+  rt: {
+    label: b('Контейнерная среда', 'Container runtime'),
+    what: b('Программа, которая останавливает контейнер: посылает его первому процессу TERM, ждёт и посылает KILL.', 'The program that stops a container: it sends TERM to the first process, waits and sends KILL.'),
+    who: b('Docker (dockerd и containerd) или kubelet через containerd.', 'Docker (dockerd and containerd) or kubelet through containerd.'),
+    see: ['docker stop web', 'kubectl delete pod <pod>'],
+  },
+  runtime: {
+    label: b('Остановка контейнера', 'Stopping a container'),
+    sub: b('TERM, ожидание, затем KILL', 'TERM, a wait, then KILL'),
+    what: b('Когда вы останавливаете контейнер, контейнерная среда посылает его первому процессу сигнал TERM. Если за отведённое время процесс не завершился, среда посылает сигнал KILL, который нельзя ни перехватить, ни проигнорировать. Docker ждёт десять секунд, а Kubernetes по умолчанию тридцать.', 'When you stop a container, the runtime sends TERM to its first process. If the process has not exited in the allotted time, the runtime sends KILL, which cannot be caught or ignored. Docker waits ten seconds, Kubernetes thirty by default.'),
+    who: b('containerd по команде dockerd или kubelet.', 'containerd, on behalf of dockerd or kubelet.'),
+    see: ['docker stop --time 10 web', 'kubectl get pod <pod> -o jsonpath={.spec.terminationGracePeriodSeconds}'],
+  },
+  dockerStop: {
+    label: b('docker stop: ждёт 10 с', 'docker stop: waits 10 s'),
+    sub: 'docker stop --time 10 web',
+    what: b('Команда Docker для остановки контейнера. Между TERM и KILL она ждёт десять секунд; срок меняет флаг --time.', 'The Docker command that stops a container. It waits ten seconds between TERM and KILL; the --time flag changes the wait.'),
+    who: b('Её запускает пользователь, а сигналы посылает dockerd через containerd.', 'The user runs it; dockerd sends the signals through containerd.'),
+    see: ['docker stop --time 10 web', 'docker inspect -f "{{.State.ExitCode}}" web'],
+  },
+  kubelet: {
+    label: b('kubelet: ждёт 30 с', 'kubelet: waits 30 s'),
+    sub: 'terminationGracePeriodSeconds',
+    what: b('Агент Kubernetes на узле. Удаляя под, он посылает контейнерам TERM и ждёт столько секунд, сколько записано в terminationGracePeriodSeconds пода, по умолчанию тридцать.', 'The Kubernetes agent on the node. When a pod is deleted, it sends TERM to its containers and waits as many seconds as the pod’s terminationGracePeriodSeconds says, thirty by default.'),
+    who: b('kubelet запущен на каждом узле кластера; срок задаётся в описании пода.', 'kubelet runs on every cluster node; the wait is set in the pod spec.'),
+    see: ['kubectl get pod <pod> -o jsonpath={.spec.terminationGracePeriodSeconds}', 'kubectl describe pod <pod>'],
+  },
+  code143: {
+    label: '143 = 128 + 15',
+    sub: b('завершился по TERM', 'exited on TERM'),
+    src: SIG,
+    what: b('Если процесс завершён сигналом, оболочка и Docker записывают код выхода как 128 плюс номер сигнала. Поэтому код 143 означает, что процесс завершился по `TERM`, а код 137 — что его убили сигналом `KILL`.', 'When a process is ended by a signal, the shell and Docker record the exit code as 128 plus the signal number. So 143 means the process exited on `TERM`, and 137 means it was killed with `KILL`.'),
+    who: b('Код считает контейнерная среда, когда shim сообщает ей о завершении процесса.', 'The runtime computes it when the shim reports that the process has ended.'),
+    see: ['docker ps -a', 'docker inspect -f "{{.State.ExitCode}}" web'],
+  },
+  code137: {
+    label: '137 = 128 + 9',
+    sub: b('завершён сигналом KILL', 'killed with KILL'),
+    src: SIG,
+    what: b('Код 137 бывает в двух случаях: контейнер не завершился за отведённое время после `docker stop` или `kubectl delete pod`, либо его убил механизм нехватки памяти. Отличить их помогают `memory.events` и поле `OOMKilled` в `docker inspect` или в описании пода.', 'Code 137 happens in two cases: the container did not exit in time after `docker stop` or `kubectl delete pod`, or the out-of-memory killer ended it. `memory.events` and the `OOMKilled` field in `docker inspect` or the pod description tell them apart.'),
+    who: b('Код считает контейнерная среда, когда shim сообщает ей о завершении процесса.', 'The runtime computes it when the shim reports that the process has ended.'),
+    see: ['docker inspect -f "{{.State.OOMKilled}} {{.State.ExitCode}}" web', 'kubectl describe pod <pod>'],
+  },
+  kernel: {
+    label: b('Ядро', 'Kernel'),
+    what: b('Ядро доставляет сигналы процессам и решает, применить ли действие по умолчанию.', 'The kernel delivers signals to processes and decides whether to apply the default action.'),
+    who: b('Ядро Linux хоста, общее для всех контейнеров.', 'The host’s Linux kernel, shared by every container.'),
+    see: ['man 7 signal'],
+  },
+  sigTerm: {
+    label: 'TERM (15)',
+    sub: b('вежливая просьба завершиться', 'a polite request to exit'),
+    src: SIG,
+    what: b('Сигнал — это короткое уведомление, которое ядро доставляет процессу. Сигнал `TERM` программа может перехватить и завершиться аккуратно: дописать файлы, закрыть соединения.', 'A signal is a short notice the kernel delivers to a process. A program can catch `TERM` and exit cleanly: finish writing files, close connections.'),
+    who: b('Его посылает контейнерная среда первым.', 'The runtime sends it first.'),
+    see: ['kill -TERM <pid>', 'grep SigCgt /proc/<pid>/status'],
+  },
+  sigKill: {
+    label: 'KILL (9)',
+    sub: b('через 10 или 30 с, перехватить нельзя', 'after 10 or 30 s, cannot be caught'),
+    src: SIG,
+    what: b('Сигнал `KILL` перехватить нельзя.', '`KILL` cannot be caught.'),
+    who: b('Его посылает контейнерная среда, когда время ожидания вышло.', 'The runtime sends it when the wait is over.'),
+    see: ['kill -KILL <pid>'],
+  },
+  rule: {
+    label: b('Защита процесса номер 1', 'Protection of process 1'),
+    sub: b('без обработчика TERM до него не доходит; KILL из родительского пространства доходит всегда', 'without a handler TERM does not reach it; KILL from the parent namespace always does'),
+    src: PID1,
+    what: b('Первый процесс в пространстве PID ядро считает особым. Во-первых, ядро не применяет к нему действия сигналов по умолчанию: если программа не установила обработчик сигнала `TERM`, этот сигнал просто игнорируется, тогда как обычный процесс от него завершился бы. Сигнал `KILL` из пространства выше по дереву действует всегда.', 'The kernel treats the first process of a PID namespace as special. First, it does not apply default signal actions to it: if the program has not installed a `TERM` handler, the signal is simply ignored, while an ordinary process would exit. `KILL` from a namespace higher up the tree always works.'),
+    who: b('Ядро, при доставке каждого сигнала.', 'The kernel, on every signal delivery.'),
+    see: ['grep -E "SigCgt|SigIgn" /proc/10872/status'],
+  },
+  cont: {
+    label: b('Пространство PID контейнера', 'The container PID namespace'),
+    what: b('Процессы контейнера. Первый из них получил номер 1 и поэтому особые правила для сигналов и сирот.', 'The container’s processes. The first got number 1 and with it special rules for signals and orphans.'),
+    who: b('runc при запуске контейнера.', 'runc when the container starts.'),
+    see: ['docker top web', 'docker exec web ps'],
+  },
+  pid1App: {
+    label: b('PID 1: приложение', 'PID 1: the application'),
+    sub: b('своего обработчика TERM нет', 'no TERM handler of its own'),
+    what: b('Программа `sleep`, или скрипт на bash, или приложение, которое не думало о сигналах, ставшие процессом номер 1, не замечают TERM. Контейнерная среда ждёт свои десять или тридцать секунд и посылает KILL, и контейнер завершается с кодом 137.', '`sleep`, a bash script or an application that never thought about signals, once it is process 1, does not notice TERM. The runtime waits its ten or thirty seconds and sends KILL, and the container exits with code 137.'),
+    who: b('runc запускает приложение первым процессом, если в образе нет init.', 'runc starts the application as the first process when the image has no init.'),
+    see: ['docker exec web cat /proc/1/status', 'time docker stop web'],
+  },
+  pid1Sh: {
+    label: b('PID 1: /bin/sh -c', 'PID 1: /bin/sh -c'),
+    sub: b('CMD записан строкой; сигнал приложению не передаёт', 'CMD written as a string; it does not pass the signal on'),
+    what: b('Если команда запуска в Dockerfile записана строкой, `CMD node server.js`, Docker запускает её через `/bin/sh -c`, и процессом номер 1 становится оболочка, которая сигнал приложению не передаёт. Запись в виде списка, `CMD ["node", "server.js"]`, запускает приложение напрямую.', 'If the Dockerfile start command is written as a string, `CMD node server.js`, Docker runs it through `/bin/sh -c`, and process 1 becomes a shell that does not pass the signal to the application. The list form, `CMD ["node", "server.js"]`, starts the application directly.'),
+    who: b('Docker по строковой записи CMD или ENTRYPOINT в образе.', 'Docker, from a string-form CMD or ENTRYPOINT in the image.'),
+    see: ['docker inspect -f "{{.Config.Cmd}}" web', 'docker exec web ps'],
+  },
+  pid1Tini: {
+    label: b('PID 1: tini', 'PID 1: tini'),
+    sub: b('обработчик TERM есть; пересылает сигналы и забирает сирот', 'has a TERM handler; forwards signals and reaps orphans'),
+    src: ZOMBIE,
+    what: b('Программы вроде `tini` или ключ `docker run --init` ставят в контейнер маленький init, который делает эту работу и передаёт сигналы приложению.', 'Programs like `tini`, or the `docker run --init` flag, put a small init into the container that does this work and passes signals on to the application.'),
+    who: b('Docker подставляет его сам по флагу --init, или его кладут в образ и указывают в ENTRYPOINT.', 'Docker inserts it itself with --init, or it is added to the image and named in ENTRYPOINT.'),
+    see: ['docker run --init nginx', 'docker exec web ps'],
+  },
+  app2Sh: {
+    label: b('приложение', 'the application'),
+    sub: b('TERM до него не доходит', 'TERM never reaches it'),
+    what: b('Приложение работает дочерним процессом оболочки. Оболочка сигнал не пересылает, поэтому приложение узнаёт об остановке только по KILL.', 'The application runs as a child of the shell. The shell does not forward the signal, so the application learns about the stop only from KILL.'),
+    who: b('Его запустила оболочка /bin/sh -c.', 'The /bin/sh -c shell started it.'),
+    see: ['docker exec web ps -o pid,ppid,comm'],
+  },
+  app2Tini: {
+    label: b('приложение', 'the application'),
+    sub: b('обычный процесс: TERM завершает его', 'an ordinary process: TERM ends it'),
+    what: b('Приложение, будучи обычным процессом, получает обработку TERM по умолчанию и завершается сразу; контейнер останавливается с кодом 143.', 'Being an ordinary process, the application gets the default TERM action and exits at once; the container stops with code 143.'),
+    who: b('Его запустил tini.', 'tini started it.'),
+    see: ['docker exec web ps -o pid,ppid,comm', 'time docker stop web'],
+  },
+  orphan: {
+    label: b('сирота', 'an orphan'),
+    sub: b('родитель завершился раньше', 'its parent exited first'),
+    what: b('Если родитель завершился раньше ребёнка, ребёнка усыновляет процесс номер 1 своего пространства имён PID, и забирать коды выхода сирот приходится ему.', 'If a parent exits before its child, process 1 of the PID namespace adopts the child and has to collect the exit codes of such orphans.'),
+    who: b('Любой процесс, который запускает дочерние процессы, например через оболочку.', 'Any process that starts children, for example through a shell.'),
+    see: ['ps -o pid,ppid,stat,comm'],
+  },
+  zombieApp: {
+    label: b('зомби', 'a zombie'),
+    sub: b('состояние Z, <defunct>', 'state Z, <defunct>'),
+    src: ZOMBIE,
+    what: b('Когда процесс завершается, ядро освобождает его память и файлы, но оставляет короткую запись с номером и кодом выхода, чтобы родитель мог узнать, чем кончилась работа. Родитель забирает эту запись вызовом `wait`, и только тогда запись исчезает. Процесс в таком промежуточном состоянии называется зомби; в `ps` у него состояние `Z` и пометка `<defunct>`.', 'When a process exits, the kernel frees its memory and files but keeps a short record with its number and exit code so the parent can learn how it ended. The parent collects the record with `wait`, and only then does it disappear. A process in this in-between state is a zombie; `ps` shows it in state `Z` marked `<defunct>`.'),
+    who: b('Ядро оставляет запись; её не забирает процесс номер 1, который не знает об этой обязанности.', 'The kernel keeps the record; process 1, unaware of its duty, does not collect it.'),
+    see: ['ps -eo pid,ppid,stat,comm | grep Z'],
+  },
+  zombieTini: {
+    label: b('код выхода забран', 'exit code collected'),
+    sub: b('записи больше нет', 'the record is gone'),
+    what: b('tini вызывает wait для каждого завершившегося потомка, и запись о процессе исчезает вместе с номером.', 'tini calls wait for every finished descendant, and the process record disappears together with its number.'),
+    who: b('tini, процесс номер 1 контейнера.', 'tini, the container’s process 1.'),
+    see: ['ps -eo pid,ppid,stat,comm | grep Z'],
+  },
+  pids: {
+    label: 'pids.max',
+    sub: b('каждый зомби держит номер процесса', 'every zombie holds a process number'),
+    src: ZOMBIE,
+    what: b('Сами зомби почти ничего не занимают, но каждый держит номер процесса. Номеров в контейнере обычно ограниченное число (`pids.max`), и когда зомби накапливаются, контейнер перестаёт запускать новые процессы с ошибкой «Resource temporarily unavailable».', 'Zombies take almost nothing, but each one holds a process number. A container usually has a limited number of them (`pids.max`), and when zombies pile up, the container stops starting new processes with “Resource temporarily unavailable”.'),
+    who: b('Предел записывает в контрольную группу kubelet (podPidsLimit) или контейнерная среда.', 'kubelet (podPidsLimit) or the runtime writes the limit into the control group.'),
+    see: ['cat /sys/fs/cgroup/<group>/pids.current', 'cat /sys/fs/cgroup/<group>/pids.events'],
+  },
+  t0: {
+    label: b('0 с: TERM', '0 s: TERM'),
+    what: b('Начало остановки: контейнерная среда посылает первому процессу TERM и запускает отсчёт.', 'The stop begins: the runtime sends TERM to the first process and starts counting.'),
+    who: b('Контейнерная среда.', 'The runtime.'),
+    see: ['docker stop web', 'docker events --filter event=kill'],
+  },
+  t10: {
+    label: b('10 с: KILL от Docker', '10 s: KILL from Docker'),
+    what: b('Docker ждёт десять секунд и посылает KILL, если процесс ещё жив.', 'Docker waits ten seconds and sends KILL if the process is still alive.'),
+    who: b('dockerd через containerd.', 'dockerd through containerd.'),
+    see: ['docker stop --time 10 web'],
+  },
+  t30: {
+    label: b('30 с: KILL от kubelet', '30 s: KILL from kubelet'),
+    what: b('Kubernetes ждёт terminationGracePeriodSeconds, по умолчанию тридцать секунд, и только потом посылает KILL. Поэтому каждая выкладка новой версии растягивается на полминуты на каждый под, если приложение не обрабатывает TERM.', 'Kubernetes waits terminationGracePeriodSeconds, thirty seconds by default, before sending KILL. So every rollout takes half a minute per pod when the application does not handle TERM.'),
+    who: b('kubelet через containerd.', 'kubelet through containerd.'),
+    see: ['kubectl get pod <pod> -o jsonpath={.spec.terminationGracePeriodSeconds}'],
+  },
+  eTerm: {
+    label: b('сначала TERM', 'TERM first'),
+    what: b('Контейнерная среда просит ядро доставить TERM первому процессу контейнера.', 'The runtime asks the kernel to deliver TERM to the container’s first process.'),
+    who: b('containerd по команде dockerd или kubelet.', 'containerd, on behalf of dockerd or kubelet.'),
+    see: ['docker events --filter event=kill'],
+  },
+  eKill: {
+    label: b('после ожидания KILL', 'KILL after the wait'),
+    what: b('Время ожидания вышло, и контейнерная среда посылает KILL.', 'The wait is over, and the runtime sends KILL.'),
+    who: b('containerd по команде dockerd или kubelet.', 'containerd, on behalf of dockerd or kubelet.'),
+    see: ['docker events --filter event=kill'],
+  },
+  eTermApp: {
+    label: b('не доставлен', 'not delivered'),
+    what: b('У процесса номер 1 нет обработчика TERM, а действия по умолчанию ядро к нему не применяет, поэтому сигнал пропадает.', 'Process 1 has no TERM handler, and the kernel does not apply the default action to it, so the signal is dropped.'),
+    who: b('Ядро.', 'The kernel.'),
+    see: ['grep SigCgt /proc/10872/status'],
+  },
+  eTermSh: { label: b('не доставлен', 'not delivered'), cardOf: 'eTermApp' },
+  eTermTini: {
+    label: b('доставлен', 'delivered'),
+    what: b('tini назначил обработчик TERM, поэтому ядро доставляет ему сигнал.', 'tini has installed a TERM handler, so the kernel delivers the signal to it.'),
+    who: b('Ядро.', 'The kernel.'),
+    see: ['grep SigCgt /proc/<pid>/status'],
+  },
+  eKillApp: {
+    label: b('KILL: всегда', 'KILL: always'),
+    what: b('KILL из родительского пространства доходит до процесса номер 1 всегда, и ядро завершает его принудительно; код выхода 137.', 'KILL from the parent namespace always reaches process 1, and the kernel ends it by force; exit code 137.'),
+    who: b('Ядро.', 'The kernel.'),
+    see: ['docker inspect -f "{{.State.ExitCode}}" web'],
+  },
+  eKillSh: { label: b('KILL: всегда', 'KILL: always'), cardOf: 'eKillApp' },
+  eFwdTini: {
+    label: b('пересылает TERM', 'forwards TERM'),
+    what: b('tini пересылает полученный сигнал приложению, и приложение завершается сразу.', 'tini forwards the signal to the application, and the application exits at once.'),
+    who: b('tini.', 'tini.'),
+    see: ['time docker stop web'],
+  },
+  eFwdSh: {
+    label: b('не пересылает', 'does not forward'),
+    what: b('Оболочка, запущенная как /bin/sh -c, сама сигнал не получает и приложению его не передаёт.', 'A shell started as /bin/sh -c neither receives the signal nor passes it to the application.'),
+    who: b('Оболочка sh.', 'The sh shell.'),
+    see: ['docker exec web ps -o pid,ppid,comm'],
+  },
+  eAdoptApp: {
+    label: b('усыновление', 'adoption'),
+    what: b('Сирота переходит к процессу номер 1 своего пространства PID: теперь тот считается его родителем.', 'The orphan passes to process 1 of its PID namespace, which now counts as its parent.'),
+    who: b('Ядро, при завершении настоящего родителя.', 'The kernel, when the real parent exits.'),
+    see: ['ps -o pid,ppid,comm'],
+  },
+  eAdoptTini: { label: b('усыновление', 'adoption'), cardOf: 'eAdoptApp' },
+  eZombie: {
+    label: b('код не забран', 'code not collected'),
+    what: b('Сирота завершился, а процесс номер 1 не вызывает wait, поэтому запись о нём остаётся зомби.', 'The orphan exited, and process 1 does not call wait, so its record stays as a zombie.'),
+    who: b('Ядро держит запись, пока её не заберут.', 'The kernel keeps the record until someone collects it.'),
+    see: ['ps -eo pid,ppid,stat,comm | grep Z'],
+  },
+  eReaped: {
+    label: b('wait() забрал код', 'wait() collected it'),
+    what: b('tini вызвал wait и забрал код выхода сироты.', 'tini called wait and collected the orphan’s exit code.'),
+    who: b('tini.', 'tini.'),
+    see: ['ps -eo pid,ppid,stat,comm | grep Z'],
+  },
+  eWait10: {
+    label: b('ожидание 10 с', 'a 10 s wait'),
+    what: b('Docker ждёт десять секунд между TERM и KILL.', 'Docker waits ten seconds between TERM and KILL.'),
+    who: b('dockerd.', 'dockerd.'),
+    see: ['docker stop --time 10 web'],
+  },
+  eWait30: {
+    label: b('ещё 20 с', '20 s more'),
+    what: b('Kubernetes по умолчанию ждёт на двадцать секунд дольше, всего тридцать.', 'By default Kubernetes waits twenty seconds longer, thirty in total.'),
+    who: b('kubelet.', 'kubelet.'),
+    see: ['kubectl get pod <pod> -o jsonpath={.spec.terminationGracePeriodSeconds}'],
+  },
+};

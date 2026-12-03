@@ -1,0 +1,5 @@
+/* deep.step: a hands-on step on the lesson's shared machine. Colours come from styles/tokens.css only. */
+.ds-slot { min-width: 0; }
+.ds-away { display: grid; gap: 8px; justify-items: start; padding: 14px; border: 1px dashed var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.ds-explain { margin-top: 6px; color: var(--ink-2); }
+.ds-why { display: inline; }

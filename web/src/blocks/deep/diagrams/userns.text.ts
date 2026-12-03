@@ -1,0 +1,120 @@
+// Words of deep.d.userns. Russian texts marked `src` are quoted from the lead's
+// entities.ru.md or lesson text (text-2.ru.md); the rest is the builder's draft.
+import type { ItemText } from './engine/types';
+
+const USER_SRC = 'Пространство имён USER и uid_map';
+
+export const text: Record<string, ItemText> = {
+  inside: {
+    label: { ru: 'Внутри контейнера', en: 'Inside the container' },
+    src: USER_SRC,
+    what: { ru: 'Пространство имён USER позволяет процессу быть root внутри и обычным пользователем снаружи. Соответствие задаётся в файле `/proc/<номер>/uid_map` тремя числами: начальный номер внутри, начальный номер снаружи и длина диапазона. Строка `0 100000 65536` значит, что номера 0–65535 внутри — это 100000–165535 на хосте.', en: 'The USER namespace lets a process be root inside and an ordinary user outside. The mapping is set in `/proc/<pid>/uid_map` with three numbers: the first id inside, the first id outside and the length of the range. The line `0 100000 65536` means ids 0–65535 inside are 100000–165535 on the host.' },
+    who: { ru: 'runc создаёт пространство по linux.namespaces и пишет отображение по linux.uidMappings; kubelet просит об этом при hostUsers: false.', en: 'runc creates the namespace from linux.namespaces and writes the mapping from linux.uidMappings; kubelet asks for it with hostUsers: false.' },
+    see: ['cat /proc/<pid>/uid_map', 'lsns -t user'],
+  },
+  rulerIn: { label: { ru: 'uid внутри: 0 … 65535', en: 'uid inside: 0 … 65535' }, cardOf: 'inside' },
+  rulerInU: { label: { ru: 'uid внутри: отображён только 0', en: 'uid inside: only 0 is mapped' }, cardOf: 'unshareCmd' },
+  in0: { label: { ru: '0 = root', en: '0 = root' }, cardOf: 'inside' },
+  inMax: { label: '65535', cardOf: 'inside' },
+  nobody: {
+    label: { ru: 'чужие файлы: 65534 (nobody)', en: 'foreign files: 65534 (nobody)' },
+    what: { ru: 'Номера хоста, которых нет в отображении, внутри видны как 65534, то есть nobody. Так выглядят изнутри файлы, принадлежащие root хоста.', en: 'Host ids that are not in the mapping show up inside as 65534, nobody. This is how files owned by the host’s root look from inside.' },
+    who: { ru: 'Ядро подставляет этот номер, когда отображения нет.', en: 'The kernel substitutes this id when there is no mapping.' },
+    see: ['cat /proc/sys/kernel/overflowuid', 'ls -ln /proc/1/root 2>&1 | head'],
+  },
+  uidmap: {
+    label: '/proc/<pid>/uid_map',
+    sub: '0 100000 65536',
+    cardOf: 'inside',
+  },
+  uidmapU: {
+    label: '/proc/<pid>/uid_map',
+    sub: '0 1000 1',
+    cardOf: 'unshareCmd',
+  },
+  gidmap: {
+    label: '/proc/<pid>/gid_map',
+    sub: '0 100000 65536',
+    what: { ru: 'Такое же отображение для номеров групп. Записать его можно один раз, и после записи изменить нельзя.', en: 'The same mapping for group ids. It can be written once and cannot be changed afterwards.' },
+    who: { ru: 'runc по linux.gidMappings или команда unshare.', en: 'runc from linux.gidMappings, or the unshare command.' },
+    see: ['cat /proc/<pid>/gid_map', 'cat /proc/<pid>/setgroups'],
+  },
+  gidmapU: { label: '/proc/<pid>/gid_map', sub: '0 1000 1', cardOf: 'gidmap' },
+  hostUsers: {
+    label: 'hostUsers: false',
+    src: 'text-2.ru.md: Урок 4, userns',
+    what: { ru: 'В Kubernetes пространство имён USER для пода включается настройкой `hostUsers: false`, и это одна из самых сильных мер защиты, которые не требуют другой контейнерной среды.', en: 'In Kubernetes a pod gets a USER namespace with `hostUsers: false`, one of the strongest protections that does not need a different container runtime.' },
+    who: { ru: 'Автор описания пода; kubelet выделяет поду диапазон номеров на узле.', en: 'Whoever writes the pod spec; kubelet allocates a range of ids for the pod on the node.' },
+    see: ['kubectl get pod <name> -o jsonpath={.spec.hostUsers}'],
+  },
+  unshareCmd: {
+    label: 'unshare --user --map-root-user sh',
+    src: 'text-2.ru.md: Урок 4, userns',
+    what: { ru: 'Команда `unshare --user --map-root-user` создаёт пространство имён USER и отображает текущего пользователя на root внутри, поэтому её можно выполнить и без прав root.', en: '`unshare --user --map-root-user` creates a USER namespace and maps the current user to root inside, so it works without root rights.' },
+    who: { ru: 'Обычный пользователь, в задании урока это eve с номером 1000.', en: 'An ordinary user; in the lesson task, eve with id 1000.' },
+    see: ['su eve -c "unshare --user --map-root-user sh -c \'id; cat /proc/self/uid_map\'"'],
+  },
+  host: {
+    label: { ru: 'На хосте', en: 'On the host' },
+    what: { ru: 'Номера пользователей начального пространства USER, которым пользуются все процессы хоста. Права на файлы хоста ядро проверяет по этим номерам.', en: 'User ids of the initial USER namespace that every host process uses. The kernel checks rights on host files against these ids.' },
+    who: { ru: 'Ядро создаёт начальное пространство при загрузке.', en: 'The kernel creates the initial namespace at boot.' },
+    see: ['cat /proc/1/uid_map', 'cat /etc/subuid'],
+  },
+  root0: { label: { ru: '0 = root хоста', en: '0 = host root' }, cardOf: 'host' },
+  eve1000: { label: '1000 = eve', cardOf: 'unshareCmd' },
+  out100000: { label: '100000', cardOf: 'seg1' },
+  out165535: { label: '165535', cardOf: 'seg1' },
+  seg0: {
+    label: { ru: '0 … 99999: пользователи хоста', en: '0 … 99999: host users' },
+    what: { ru: 'Номера, которыми пользуются root и обычные пользователи хоста. Контейнеру с отображением 0 100000 65536 они недоступны.', en: 'The ids used by root and the ordinary users of the host. A container with the mapping 0 100000 65536 cannot use them.' },
+    who: { ru: 'Администратор хоста и пакеты дистрибутива.', en: 'The host administrator and distribution packages.' },
+    see: ['getent passwd'],
+  },
+  seg1: {
+    label: { ru: '100000 … 165535: этот контейнер', en: '100000 … 165535: this container' },
+    what: { ru: 'Диапазон, на который отображены номера контейнера. Процесс root контейнера на хосте — пользователь 100000, и права на файлы хоста у него как у непривилегированного пользователя.', en: 'The range the container’s ids are mapped onto. The container’s root process is user 100000 on the host, with the file rights of an unprivileged user.' },
+    who: { ru: 'Диапазон выделяет среда запуска, например kubelet при hostUsers: false или Docker по /etc/subuid.', en: 'The runtime allocates it, for example kubelet with hostUsers: false or Docker from /etc/subuid.' },
+    see: ['ps -o user,pid,comm -p <pid>', 'cat /etc/subuid'],
+  },
+  seg2: {
+    label: { ru: '165536 …: другие контейнеры', en: '165536 …: other containers' },
+    what: { ru: 'Следующие диапазоны выдают другим контейнерам, чтобы их номера на хосте не совпадали.', en: 'The next ranges go to other containers, so their ids on the host never collide.' },
+    who: { ru: 'Среда запуска.', en: 'The runtime.' },
+    see: ['cat /etc/subuid'],
+  },
+  mapLow: {
+    label: '0 → 100000',
+    what: { ru: 'Первая строка uid_map: номер 0 внутри соответствует номеру 100000 снаружи, дальше номера идут подряд.', en: 'The first line of uid_map: id 0 inside is id 100000 outside, and the ids follow in order.' },
+    who: { ru: 'Ядро переводит номера при каждой проверке прав.', en: 'The kernel translates ids on every permission check.' },
+    see: ['cat /proc/<pid>/uid_map'],
+  },
+  mapHigh: { label: '65535 → 165535', cardOf: 'mapLow' },
+  mapEve: {
+    label: '0 → 1000',
+    what: { ru: 'При unshare --map-root-user отображён единственный номер: root внутри — это eve снаружи, а другие номера внутри не существуют.', en: 'With unshare --map-root-user a single id is mapped: root inside is eve outside, and no other ids exist inside.' },
+    who: { ru: 'Команда unshare записывает строку 0 1000 1 в uid_map.', en: 'unshare writes the line 0 1000 1 into uid_map.' },
+    see: ['cat /proc/self/uid_map'],
+  },
+  can: {
+    label: { ru: 'Root внутри может', en: 'Root inside can' },
+    src: USER_SRC,
+    what: { ru: 'Root внутри такого пространства получает полные полномочия, но только над объектами своего пространства: может настроить свою сеть или подключить свою файловую систему, однако не может прочитать файл хоста, принадлежащий настоящему root, или загрузить модуль ядра.', en: 'Root inside such a namespace gets full capabilities, but only over the objects of its own namespace: it can configure its own network or mount its own file system, yet it cannot read a host file owned by the real root or load a kernel module.' },
+    who: { ru: 'Ядро проверяет полномочие относительно пространства USER, которому принадлежит объект.', en: 'The kernel checks a capability against the USER namespace that owns the object.' },
+    see: ['grep CapEff /proc/self/status', 'unshare --user --map-root-user --net ip link set lo up'],
+  },
+  cannot: {
+    label: { ru: 'Root внутри не может', en: 'Root inside cannot' },
+    src: USER_SRC,
+    what: { ru: 'Если процесс сбежит из контейнера, на хосте он окажется непривилегированным пользователем. В Kubernetes это включается параметром пода `hostUsers: false`.', en: 'If the process escapes the container, on the host it is an unprivileged user. In Kubernetes this is turned on with the pod setting `hostUsers: false`.' },
+    who: { ru: 'Ядро: объекты хоста принадлежат начальному пространству USER.', en: 'The kernel: host objects belong to the initial USER namespace.' },
+    see: ['echo x > /etc/hostname', 'modprobe dummy'],
+  },
+  'can.0': { label: { ru: 'Менять владельцев файлов в своём корне', en: 'Change file owners in its own root' }, sub: 'chown app:app /app', cardOf: 'can' },
+  'can.1': { label: { ru: 'Настроить свою сеть', en: 'Configure its own network' }, sub: { ru: 'ip addr в своём пространстве NET', en: 'ip addr in its own NET namespace' }, cardOf: 'can' },
+  'can.2': { label: { ru: 'Подключить свою файловую систему', en: 'Mount its own file system' }, sub: { ru: 'mount -t tmpfs в своём пространстве MNT', en: 'mount -t tmpfs in its own MNT namespace' }, cardOf: 'can' },
+  'can.3': { label: { ru: 'Получить все полномочия внутри', en: 'Hold all capabilities inside' }, sub: 'CapEff: 000001ffffffffff', cardOf: 'can' },
+  'cannot.0': { label: { ru: 'Прочитать файл хоста, принадлежащий root', en: 'Read a host file owned by root' }, sub: '/etc/shadow: Permission denied', cardOf: 'cannot' },
+  'cannot.1': { label: { ru: 'Записать в /etc/hostname хоста', en: 'Write to the host’s /etc/hostname' }, sub: { ru: 'задание урока: Permission denied', en: 'the lesson task: Permission denied' }, cardOf: 'cannot' },
+  'cannot.2': { label: { ru: 'Загрузить модуль ядра', en: 'Load a kernel module' }, sub: 'modprobe: Operation not permitted', cardOf: 'cannot' },
+  'cannot.3': { label: { ru: 'Изменить время машины', en: 'Change the machine’s clock' }, sub: 'date -s: Operation not permitted', cardOf: 'cannot' },
+};

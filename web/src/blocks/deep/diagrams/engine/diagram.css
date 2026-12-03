@@ -1,0 +1,100 @@
+/* Structural diagrams of the deep course (engine/render.ts). Colours come from
+   tokens.css, so both themes work without extra rules. */
+
+.dg { margin: 1.2rem 0; font-family: var(--font-ui); }
+.dg-title { font-weight: 650; font-size: 1.05rem; margin: 0 0 0.25rem; }
+.dg-summary { margin: 0 0 0.6rem; color: var(--ink-2); font-size: 0.94rem; line-height: 1.45; max-width: 80ch; }
+.dg-toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.dg-layers, .dg-zoom { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dg-layer[aria-pressed='true'], .dg-listbtn[aria-pressed='true'] { background: var(--highlight); border-color: var(--focus); }
+.dg-layer[aria-pressed='true']::before { content: '✓ '; }
+@media (max-width: 700px) {
+  .dg-fullbtn, .dg-zoom-v { display: none; }
+  .dg-toolbar .btn.small { padding: 3px 8px; min-height: 30px; font-size: 0.8rem; }
+}
+.dg-zoom-v { min-width: 3.2em; text-align: center; font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.dg-stage { position: relative; }
+.dg-view { overflow-x: auto; overflow-y: hidden; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); cursor: grab; -webkit-overflow-scrolling: touch; }
+.dg-view.dragging { cursor: grabbing; user-select: none; }
+.dg-svg { display: block; height: auto; }
+
+/* tones */
+.dg-svg .t-kernel { --tc: var(--c-kernel); }
+.dg-svg .t-process { --tc: var(--c-process); }
+.dg-svg .t-ns { --tc: var(--c-ns); }
+.dg-svg .t-user { --tc: var(--c-user-line); }
+.dg-svg .t-net { --tc: var(--c-l4); }
+.dg-svg .t-store { --tc: var(--c-store); }
+.dg-svg .t-k8s { --tc: var(--c-cp); }
+.dg-svg .t-cgroup { --tc: var(--c-obj); }
+.dg-svg .t-sec { --tc: var(--c-ci-build); }
+.dg-svg .t-ok { --tc: var(--c-ok); }
+.dg-svg .t-warn { --tc: var(--c-warn); }
+.dg-svg .t-err { --tc: var(--c-err); }
+.dg-svg .t-neutral { --tc: var(--c-neutral); }
+
+.dg-svg .dg-item { cursor: pointer; outline: none; transition: opacity 200ms var(--ease); }
+.dg-svg .dg-shape { fill: color-mix(in oklch, var(--tc) 11%, var(--surface)); stroke: var(--tc); stroke-width: 1.4px; vector-effect: non-scaling-stroke; }
+.dg-svg .k-group > .dg-shape { fill: color-mix(in oklch, var(--tc) 4%, transparent); stroke-width: 1.6px; }
+.dg-svg .k-head > .dg-shape { fill: color-mix(in oklch, var(--tc) 24%, var(--surface)); }
+.dg-svg .k-cell > .dg-shape { fill: var(--surface); stroke: var(--line-2); }
+.dg-svg .k-chip > .dg-shape { fill: color-mix(in oklch, var(--tc) 16%, var(--surface)); }
+.dg-svg .k-note > .dg-shape { fill: transparent; stroke: transparent; }
+.dg-svg text { fill: var(--ink); font-family: var(--font-ui); }
+.dg-svg text.mono { font-family: var(--font-mono); }
+.dg-svg .dg-label { font-weight: 600; }
+.dg-svg .k-group .dg-label { font-weight: 700; fill: color-mix(in oklch, var(--tc) 70%, var(--ink)); }
+.dg-svg .k-cell .dg-label { font-weight: 450; }
+.dg-svg .k-note .dg-label { font-weight: 450; font-style: italic; fill: var(--ink-2); }
+.dg-svg .dg-sub { fill: var(--ink-2); }
+
+.dg-svg .dg-line { fill: none; stroke: color-mix(in oklch, var(--tc) 70%, var(--ink)); stroke-width: 1.6px; vector-effect: non-scaling-stroke; }
+.dg-svg .dg-hit { fill: none; stroke: transparent; stroke-width: 14px; }
+.dg-svg .dg-head { fill: var(--ink-2); }
+.dg-svg .dg-elabel-bg { fill: var(--surface); stroke: color-mix(in oklch, var(--tc) 45%, var(--line)); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.dg-svg .dg-etext { fill: var(--ink-2); }
+
+/* selection: the chosen part and its neighbours stay bright, the rest fades */
+.dg-svg.has-sel .dg-item:not(.sel, .rel) { opacity: 0.38; }
+.dg-svg.has-sel .k-group:not(.sel, .rel) { opacity: 0.7; }
+.dg-svg .dg-item.sel > .dg-shape, .dg-svg .dg-item.sel > .dg-elabel-bg { stroke: var(--focus); stroke-width: 3px; }
+.dg-svg .dg-item.sel > .dg-line { stroke: var(--focus); stroke-width: 3px; }
+.dg-svg .dg-item.rel > .dg-line { stroke-width: 2.4px; }
+.dg-svg .dg-item:focus-visible > .dg-shape, .dg-svg .dg-item:focus-visible > .dg-elabel-bg { stroke: var(--focus); stroke-width: 3px; stroke-dasharray: none; }
+.dg-svg .dg-item:hover > .dg-shape { stroke-width: 2.4px; }
+
+/* card */
+.dg-card { background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-lg); padding: 12px 14px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.14); font-size: 0.93rem; line-height: 1.45; margin-top: 8px; }
+.dg-card[hidden] { display: none; }
+@media (min-width: 760px) {
+  .dg-card { position: absolute; bottom: 10px; width: min(380px, 42%); max-height: calc(100% - 20px); overflow: auto; margin: 0; }
+  .dg-card[data-side='right'] { right: 10px; }
+  .dg-card[data-side='left'] { left: 10px; }
+}
+.dg-card-head { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
+.dg-card-title { margin: 0; font-size: 1rem; font-weight: 650; overflow-wrap: anywhere; }
+.dg-card-title.mono { font-family: var(--font-mono); font-weight: 600; }
+.dg-card-example { color: var(--muted); font-style: italic; font-size: 0.86rem; }
+.dg-card-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; white-space: pre-line; }
+.dg-card p { margin: 0.45rem 0 0; }
+.dg-card .k { display: block; margin-top: 0.55rem; }
+.dg-card-who .k { display: inline; }
+.dg-card ul { margin: 0.2rem 0 0; padding-left: 1.1rem; }
+.dg-card code { font-size: 0.85rem; overflow-wrap: anywhere; }
+.dg-close { min-height: 28px; padding: 2px 9px; }
+.dg .linkish { background: none; border: 0; padding: 0; color: var(--link); font: inherit; cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 2px; }
+
+/* element list */
+.dg-list { margin-top: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-lg); columns: 2 18rem; font-size: 0.9rem; }
+.dg-list[hidden] { display: none; }
+.dg-list ul { margin: 0.2rem 0 0.6rem; padding-left: 1.1rem; }
+.dg-list-sub { color: var(--muted); }
+
+/* full screen for presenting: the figure fits the screen height */
+.dg:fullscreen { background: var(--bg); padding: 12px 16px; margin: 0; overflow: auto; display: flex; flex-direction: column; }
+.dg:fullscreen .dg-summary { display: none; }
+.dg:fullscreen .dg-stage { flex: 1; min-height: 0; }
+.dg:fullscreen .dg-view { height: 100%; display: flex; justify-content: center; }
+.dg:fullscreen .dg-svg { width: min(100%, calc((100vh - 110px) * var(--dg-ar))) !important; }
+.dg:fullscreen .dg-card { position: absolute; bottom: 10px; width: min(420px, 34%); }
