@@ -51,7 +51,7 @@ export const SIM_WHY = bi(
 /** Why the task also stays in the simulator on the company's server. */
 export const SERVER_WHY = bi(
   'Задание опирается на учебный драйвер `hostpath.csi.k8s.io`, контроллер снимков и Velero, которые установлены в симуляторе, а в кластере на сервере компании их нет, поэтому оно проверяется в симуляторе.',
-  'The task relies on the training driver `hostpath.csi.k8s.io`, the snapshot controller and Velero, which are installed in the simulator but not in the cluster on the company’s server, so it is checked in the simulator.',
+  'The task relies on the sample driver `hostpath.csi.k8s.io`, the snapshot controller and Velero, which are installed in the simulator but not in the cluster on the company’s server, so it is checked in the simulator.',
 );
 
 /** Mark tasks as simulator-only, with the reason. */

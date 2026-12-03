@@ -94,8 +94,8 @@ export function run(p: Params): Frame<FState>[] {
   const d = st.shots.data!.n, l = st.shots.log!.n;
   const r = restoreFrom(d, l);
   push('restore', bi(
-    'Из двух снимков создаются две новые заявки с полем dataSource, и на них запускается база shop-db-restore. Она видит тома такими, какими их заморозили вспышки.',
-    'Two new claims with a dataSource field are created from the two snapshots, and the database shop-db-restore starts on them. It sees the volumes as the flashes froze them.'), 'restore', { restored: { data: d, log: l, replayed: [], missing: r.missing, checked: false } });
+    'Из двух снимков создаются две новые заявки с полем dataSource, и на них запускается база shop-db-restore. Она видит тома такими, какими их заморозили вспышки: каждый том согласован на момент сбоя, как если бы в мгновение его вспышки выключили питание.',
+    'Two new claims with a dataSource field are created from the two snapshots, and the database shop-db-restore starts on them. It sees the volumes as the flashes froze them: each volume is crash-consistent, as if the power had been cut at the instant of its flash.'), 'restore', { restored: { data: d, log: l, replayed: [], missing: r.missing, checked: false } });
   push('replay', r.replayed.length
     ? fmt(bi('При запуске база читает журнал и находит записи о заказах {list}, строк которых нет в таблице. Она дописывает эти строки, так же как после выключения питания.', 'At start the database reads the log and finds records about orders {list} that have no rows in the table. It adds those rows, just as after a power cut.'), { list: r.replayed.join(', ') })
     : bi('При запуске база читает журнал, но в нём нет записей о заказах, которых не было бы в таблице, поэтому дописывать ей нечего.', 'At start the database reads the log, but it has no records about orders missing from the table, so there is nothing to add.'),
