@@ -23,7 +23,7 @@ set -eu
 
 : "${APORTS_COMMIT:?}" "${BASE_VERSION:?}" "${CONFIG_NAME:?}" "${FRAGMENT:?}" "${OUT:?}"
 mkdir -p "$OUT"
-apk add --no-cache alpine-sdk git openssl util-linux-misc >/dev/null
+apk update -q && apk add -q alpine-sdk git openssl util-linux-misc
 # abuild calls doas for root's work; the container already runs as root.
 printf '#!/bin/sh\nexec "$@"\n' > /usr/local/bin/doas && chmod +x /usr/local/bin/doas
 
