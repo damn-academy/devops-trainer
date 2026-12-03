@@ -112,8 +112,8 @@ export const text: Record<string, ItemText> = {
     see: ['kubectl -n kube-node-lease get leases'],
   },
   'e.kubectl': {
-    label: b('запросы HTTP', 'HTTP requests'),
-    what: b('GET, POST, PATCH и DELETE к адресам вида /apis/apps/v1/namespaces/default/deployments.', 'GET, POST, PATCH and DELETE to paths such as /apis/apps/v1/namespaces/default/deployments.'),
+    label: b('запросы и ответы', 'requests and answers'),
+    what: b('kubectl отправляет запросы GET, POST, PATCH и DELETE к адресам вида /apis/apps/v1/namespaces/default/deployments, а сервер возвращает код ответа и объект.', 'kubectl sends GET, POST, PATCH and DELETE requests to paths such as /apis/apps/v1/namespaces/default/deployments, and the server returns a status code and the object.'),
     who: b('kubectl по адресу из kubeconfig.', 'kubectl, at the address from kubeconfig.'),
     see: ['kubectl get pods -v=6'],
   },
@@ -124,19 +124,19 @@ export const text: Record<string, ItemText> = {
     see: ['kubectl get --raw /readyz/etcd'],
   },
   'e.sched': {
-    label: b('watch подов, Binding', 'watch pods, Binding'),
+    label: b('watch подов,\nBinding', 'watch pods,\nBinding'),
     what: b('Планировщик следит за подами без узла и отвечает привязкой к узлу.', 'The scheduler watches pods without a node and answers with a binding to a node.'),
     who: b('kube-scheduler.', 'kube-scheduler.'),
     see: ['kubectl get pods --field-selector spec.nodeName= -A'],
   },
   'e.kcm': {
-    label: b('watch объектов, запись объектов', 'watch objects, write objects'),
+    label: b('watch объектов,\nзапись объектов', 'watch objects,\nwrite objects'),
     what: b('Контроллеры узнают об изменениях через watch и отвечают созданием, изменением и удалением объектов через тот же API.', 'Controllers learn about changes through watch and answer by creating, changing and deleting objects through the same API.'),
     who: b('Циклы kube-controller-manager.', 'The loops of kube-controller-manager.'),
     see: ['kubectl get events --watch'],
   },
   'e.kubelet': {
-    label: b('watch своих подов, status', 'watch own pods, status'),
+    label: b('watch своих подов,\nstatus', 'watch own pods,\nstatus'),
     what: b('kubelet получает поды своего узла и сообщает их состояние; другого пути на узел у управляющего слоя нет.', 'kubelet receives the pods of its node and reports their state; the control plane has no other way onto the node.'),
     who: b('kubelet узла.', 'The node’s kubelet.'),
     see: ['kubectl get pod <pod> -o jsonpath={.status.phase}'],

@@ -90,8 +90,8 @@ export function loopsRun(p: Params, broken: Set<string>): Frame<LoopState>[] {
         continue;
       }
       push(`kill-${k}`, fmt(bi(
-        'Вы удалили под {pod}. Ни kubectl, ни API-сервер его не заменяют, потому что в etcd всего лишь стало на одну запись меньше. У набора реплик «есть» теперь меньше, чем «хочу».',
-        'You have deleted the pod {pod}. Neither kubectl nor the API server replaces it: there is simply one record fewer in etcd, and the ReplicaSet now has fewer pods than it wants.'), { pod: gone.name }), 'rs');
+        'Вы удалили под {pod}. Ни kubectl, ни API-сервер его не заменяют: в etcd стало на одну запись меньше. Числа расходятся сначала у набора реплик, у которого «есть» теперь меньше, чем «хочу». Deployment ничего не замечает, потому что его набор реплик на месте.',
+        'You have deleted the pod {pod}. Neither kubectl nor the API server replaces it: there is one record fewer in etcd. The numbers diverge first at the ReplicaSet, which now has fewer pods than it wants. The Deployment notices nothing, because its ReplicaSet is still there.'), { pod: gone.name }), 'rs');
       const born = { name: pname(r, next()), phase: 'new' as PodPhase };
       r.pods.push(born);
       push(`fix-${k}`, fmt(bi(

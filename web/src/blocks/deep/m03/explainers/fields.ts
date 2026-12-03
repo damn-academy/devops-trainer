@@ -42,7 +42,7 @@ export function fieldsRun(next: Next, csa: boolean): Frame<FieldState>[] {
     sent: 'kubectl apply --server-side -f shop.yaml',
     fields: [
       { path: 'metadata.labels.app', value: 'shop', owners: [K] },
-      { path: 'spec.replicas', value: '3', owners: [K] },
+      { path: 'spec.replicas', value: '2', owners: [K] },
       { path: 'spec.selector', value: 'app=shop', owners: [K] },
       { path: 'spec.template…image', value: 'trainer/web:1.0', owners: [K] },
       { path: 'status.replicas', value: '—', owners: [] },
@@ -56,7 +56,7 @@ export function fieldsRun(next: Next, csa: boolean): Frame<FieldState>[] {
     'You applied the manifest with kubectl apply --server-side. The API server did the merge and tagged every field from the manifest with kubectl: this client set these fields.'), 'field');
   st.sent = undefined;
   const sr = fld('status.replicas');
-  sr.value = '3'; sr.owners = [{ m: 'kcm', op: 'Update', sub: 'status' }];
+  sr.value = '2'; sr.owners = [{ m: 'kcm', op: 'Update', sub: 'status' }];
   push('status', bi(
     'Контроллер Deployment записал статус, и у поля status.replicas появилась бирка kube-controller-manager. Записи о владельцах API-сервер ведёт при любом изменении, а не только при server-side apply.',
     'The Deployment controller wrote the status, and the status.replicas field got the kube-controller-manager tag. The API server keeps owner records on every change, not only on server-side apply.'), 'owner');
@@ -68,7 +68,7 @@ export function fieldsRun(next: Next, csa: boolean): Frame<FieldState>[] {
     'A program called autoscaler raised the replica count to 5 through the scale subresource. The spec.replicas field changed hands: the kubectl tag was removed, and the autoscaler tag is there now.'), 'owner');
 
   if (csa) {
-    rep.value = '3'; rep.owners = [{ m: 'csa', op: 'Update' }];
+    rep.value = '2'; rep.owners = [{ m: 'csa', op: 'Update' }];
     st.sent = 'kubectl apply -f shop.yaml';
     push('csa', bi(
       'Вы применили тот же манифест без --server-side. Слияние сделал kubectl у себя и отправил обычное изменение: никакой проверки владельцев не было, и число реплик молча вернулось к 3.',
@@ -82,17 +82,17 @@ export function fieldsRun(next: Next, csa: boolean): Frame<FieldState>[] {
   if (next === 'plain') {
     st.sent = 'kubectl apply --server-side -f shop.yaml';
     push('conflict', bi(
-      'Вы снова применили прежний манифест, где replicas: 3. Поле принадлежит autoscaler, значение у вас другое, и API-сервер отказал во всём запросе, ничего не изменив.',
-      'You applied the old manifest again, with replicas: 3. The field belongs to the autoscaler, your value differs, and the API server refused the whole request without changing anything.'), 'field', {
+      'Вы снова применили прежний манифест, где replicas: 2. Поле принадлежит autoscaler, значение у вас другое, и API-сервер отказал во всём запросе, ничего не изменив.',
+      'You applied the old manifest again, with replicas: 2. The field belongs to the autoscaler, your value differs, and the API server refused the whole request without changing anything.'), 'field', {
       tool: CONFLICT_MSG,
       note: bi('Сервер сам перечисляет три выхода: забрать поле флагом --force-conflicts, убрать поле из манифеста или записать в манифест то же значение. Выберите вариант в параметре «Что вы делаете дальше».', 'The server itself lists three ways out: take the field with --force-conflicts, remove the field from the manifest, or put the same value into the manifest. Pick one in the “What you do next” parameter.'),
     });
   } else if (next === 'force') {
-    rep.value = '3'; rep.owners = [K];
+    rep.value = '2'; rep.owners = [K];
     st.sent = 'kubectl apply --server-side --force-conflicts -f shop.yaml';
     push('force', bi(
-      'С флагом --force-conflicts сервер отдал поле вам: replicas снова 3, бирка autoscaler снята. Autoscaler об этом не узнает и на следующем круге снова поставит 5.',
-      'With --force-conflicts the server gave the field to you: replicas is 3 again, and the autoscaler tag is gone. The autoscaler is not told and on its next turn sets 5 again.'), 'field');
+      'С флагом --force-conflicts сервер отдал поле вам: replicas снова 2, бирка autoscaler снята. Autoscaler об этом не узнает и на следующем круге снова поставит 5.',
+      'With --force-conflicts the server gave the field to you: replicas is 2 again, and the autoscaler tag is gone. The autoscaler is not told and on its next turn sets 5 again.'), 'field');
   } else if (next === 'drop') {
     st.sent = bi('kubectl apply --server-side -f shop.yaml  # без replicas', 'kubectl apply --server-side -f shop.yaml  # without replicas');
     push('drop', bi(
@@ -112,7 +112,7 @@ export const ownersOf = (f: Frame<FieldState>, path: string) => f.state.fields.f
 
 export const fieldsScene: Scene<FieldState> = {
   id: 'deep.field-owners',
-  title: bi('Бирки на полях', 'Tags on the fields'),
+  title: bi('Бирки на полях', 'Owner tags on the fields'),
   summary: bi(
     'Объект Deployment нарисован как бланк: слева путь поля, в середине значение, справа бирки клиентов, которые это поле задали. Справа от бланка сами клиенты. Сначала вы заполняете бланк, потом autoscaler меняет одно поле, и вы применяете манифест снова.',
     'The Deployment object is drawn as a form: on the left the field path, in the middle the value, on the right the tags of the clients that set the field. To the right of the form are the clients themselves. First you fill in the form, then the autoscaler changes one field, and you apply the manifest again.'),

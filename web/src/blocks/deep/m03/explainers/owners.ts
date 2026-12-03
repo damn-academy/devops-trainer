@@ -205,9 +205,9 @@ export const ownersScene: Scene<OwnState> = {
       who: bi('Он работает внутри kube-controller-manager.', 'It runs inside kube-controller-manager.'),
     },
     fin: {
-      title: bi('Метка удаления (finalizer)', 'Deletion mark (finalizer)'),
-      what: bi('Пока в `metadata.finalizers` есть хоть одна запись, API-сервер не удаляет объект, а только записывает время удаления. Метки `foregroundDeletion` и `orphan` снимает сборщик мусора, когда закончит свою часть работы.', 'While `metadata.finalizers` has at least one entry, the API server does not delete the object but only records the deletion time. The garbage collector removes the `foregroundDeletion` and `orphan` marks when it has done its part.'),
-      who: bi('Метку ставит API-сервер по флагу --cascade запроса на удаление.', 'The API server sets the mark according to the --cascade flag of the delete request.'),
+      title: bi('Отметка о незавершённом удалении (finalizer)', 'Unfinished-deletion marker (finalizer)'),
+      what: bi('Пока в `metadata.finalizers` есть хоть одна запись, API-сервер не удаляет объект, а только записывает время удаления. Отметки `foregroundDeletion` и `orphan` снимает сборщик мусора, когда закончит свою часть работы. Подробно отметки о незавершённом удалении разбирает модуль 8.', 'While `metadata.finalizers` has at least one entry, the API server does not delete the object but only records the deletion time. The garbage collector removes the `foregroundDeletion` and `orphan` markers when it has done its part. Module 8 covers finalizers in detail.'),
+      who: bi('Отметку ставит API-сервер по флагу --cascade запроса на удаление.', 'The API server sets the marker according to the --cascade flag of the delete request.'),
       see: "kubectl get deploy shop -o jsonpath='{.metadata.finalizers}'",
     },
   },
@@ -221,20 +221,26 @@ export const ownersScene: Scene<OwnState> = {
     const R = n ? { x: 100, y: 160, w: 260 } : { x: 300, y: 160, w: 260 };
     const pw = n ? 116 : 150;
     const P = (i: number) => (n ? { x: 4 + i * 126, y: 320 } : { x: 160 + i * 200, y: 300 });
-    const thread = (x1: number, y1: number, x2: number, y2: number, ok: boolean, uid: string) => {
-      g.append(el('thread', ownersScene, '', path(`M${x1} ${y1} C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}`, ok ? 'wire' : 'wire-err'),
-        text((x1 + x2) / 2 + 6, (y1 + y2) / 2, `uid ${uid}`, `dx-mono dx-small ${ok ? 'dx-muted' : 'dx-errt'}`)));
+    const thread = (x1: number, y1: number, x2: number, y2: number, ok: boolean, uid: string, at: [number, number] | null) => {
+      const wire = path(`M${x1} ${y1} C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}`, ok ? 'wire' : 'wire-err');
+      g.append(at ? el('thread', ownersScene, '', wire, text(at[0], at[1], `uid ${uid}`, `dx-mono dx-small ${ok ? 'dx-muted' : 'dx-errt'}`)) : el('thread', ownersScene, '', wire));
     };
     // the garbage collector
     g.append(el('gc', ownersScene, st.gc ? '' : 'pale', rect(n ? 4 : 20, n ? 20 : 40, n ? 116 : 200, n ? 60 : 70, st.gc ? 'box-proc' : 'box-zombie', 10),
       text(n ? 62 : 120, n ? 44 : 70, t(bi('сборщик мусора', 'garbage collector')), 'dx-small', 0, 'middle'),
       text(n ? 62 : 120, n ? 62 : 90, t(st.gc ? bi('работает', 'running') : bi('остановлен', 'stopped')), st.gc ? 'dx-small dx-muted' : 'dx-small dx-errt', 0, 'middle')));
     // threads first, objects on top
-    if (ALIVE(st.rs) && st.rs.owner) thread(R.x + R.w / 2, R.y, D.x + D.w / 2, D.y + 70, ALIVE(st.deploy) && st.deploy.uid === st.rs.owner, st.rs.owner);
+    if (ALIVE(st.rs) && st.rs.owner) {
+      const x1 = R.x + R.w / 2, x2 = D.x + D.w / 2;
+      thread(x1, R.y, x2, D.y + 70, ALIVE(st.deploy) && st.deploy.uid === st.rs.owner, st.rs.owner, [(x1 + x2) / 2 + 6, (R.y + D.y + 70) / 2]);
+    }
+    // the pod threads fork from one point under the ReplicaSet: one uid label beside the fork
+    let labelled = false;
     st.pods.forEach((x, i) => {
       if (!ALIVE(x) || !x.owner) return;
       const q = P(i);
-      thread(q.x + pw / 2, q.y, R.x + R.w / 2, R.y + 70, ALIVE(st.rs), x.owner);
+      thread(q.x + pw / 2, q.y, R.x + R.w / 2, R.y + 70, ALIVE(st.rs), x.owner, labelled ? null : [R.x + R.w / 2 + (n ? 32 : 40), R.y + 84]);
+      labelled = true;
     });
     const obj = (id: string, o: Owned, x: number, y: number, w: number, title: string) => {
       if (!ALIVE(o)) {

@@ -25,6 +25,8 @@ export interface LeaseState {
 
 export const NAME: Record<CopyId, string> = { a: 'cp-1_3f9a', b: 'cp-2_8b1c', c: 'cp-3_c47e' };
 const CLOCK = (sec: number) => `10:15:${String(sec).padStart(2, '0')}`;
+/** The copy that held the lease before the restart; its renewTime is long past. */
+export const OLD = { name: 'cp-1_09d2', renew: '10:01:47' };
 export const CONFLICT = 'Error from server (Conflict): Operation cannot be fulfilled on leases.coordination.k8s.io "kube-controller-manager": the object has been modified; please apply your changes to the latest version and try again';
 
 export function leaseRun(dur: number, hang: boolean): Frame<LeaseState>[] {
@@ -34,8 +36,8 @@ export function leaseRun(dur: number, hang: boolean): Frame<LeaseState>[] {
     frames.push({ id, caption, focus, state: { ...st, roles: { ...st.roles }, writes: st.writes.map((w) => ({ ...w })) }, stop });
 
   push('start', bi(
-    'Запущены три копии kube-controller-manager на трёх узлах управляющего слоя. Работать контроллерам можно только в одной копии, поэтому каждая сначала читает аренду kube-controller-manager: держателя в ней нет.',
-    'Three copies of kube-controller-manager have started on three control-plane nodes. Only one copy may run the controllers, so each first reads the kube-controller-manager lease: it has no holder.'), 'lease');
+    'Запущены три копии kube-controller-manager на трёх узлах управляющего слоя. Вести контроллеры может только одна копия, поэтому каждая сначала читает аренду. Держателем в ней записана копия cp-1_09d2, работавшая до перезапуска, но срок её аренды давно истёк.',
+    'Three copies of kube-controller-manager have started on three control-plane nodes. Only one copy may run the controllers, so each first reads the lease. It still names cp-1_09d2, the copy that ran before the restart, but that lease ran out long ago.'), 'lease');
   st.writes = (['a', 'b', 'c'] as CopyId[]).map((from) => ({ from, rv: 4180, ok: false, sent: true }));
   push('race', bi(
     'Все три копии почти одновременно отправляют одну и ту же запись: «держатель — я». В каждом запросе стоит resourceVersion 4180, который копия только что прочитала.',
@@ -170,9 +172,9 @@ export const leaseScene: Scene<LeaseState> = {
       text(n ? 200 : 440, n ? 134 : 52, `t = ${st.t} ${t(bi('с', 's'))}`, 'dx-mono', 0, 'middle')));
     // the lease
     const rows: [string, string][] = [
-      ['holderIdentity', st.holder ? NAME[st.holder] : '—'],
+      ['holderIdentity', st.holder ? NAME[st.holder] : OLD.name],
       ['leaseDurationSeconds', String(v.p.duration ?? 15)],
-      ['renewTime', st.renew === null ? '—' : CLOCK(st.renew)],
+      ['renewTime', st.renew === null ? OLD.renew : CLOCK(st.renew)],
       ['leaseTransitions', String(st.transitions)],
       ['resourceVersion', String(st.rv)],
     ];
@@ -205,7 +207,7 @@ export const leaseScene: Scene<LeaseState> = {
   below(f) {
     const answered = f.state.writes.filter((w) => !w.sent);
     if (answered.some((w) => !w.ok)) return h('div.dx-below', {}, h('pre.dx-term', {}, CONFLICT));
-    return h('div.dx-below', {}, h('pre.dx-term', {}, `$ kubectl -n kube-system get lease kube-controller-manager\nNAME                      HOLDER      AGE\nkube-controller-manager   ${f.state.holder ? NAME[f.state.holder] : ''}   41d`));
+    return h('div.dx-below', {}, h('pre.dx-term', {}, `$ kubectl -n kube-system get lease kube-controller-manager\nNAME                      HOLDER      AGE\nkube-controller-manager   ${f.state.holder ? NAME[f.state.holder] : OLD.name}   41d`));
   },
   delta(_prev, next, c) {
     if (c.kind === 'param' && c.id === 'duration') {
