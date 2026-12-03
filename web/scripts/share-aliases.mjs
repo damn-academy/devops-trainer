@@ -20,7 +20,7 @@ export const ALIASES = [
     route: '#/course/deep',
     title: { ru: 'Kubernetes Deep Dive', en: 'Kubernetes Deep Dive' },
     description: {
-      ru: 'Как Kubernetes устроен изнутри, начиная с контейнера: пространства имён, корень из слоёв образа, контрольные группы, сеть контейнера и среда runc.',
+      ru: 'Как Kubernetes устроен изнутри, начиная с контейнера: пространства имён, корень контейнера из слоёв образа, контрольные группы, сеть контейнера и программа runc, которая собирает из всего этого контейнер.',
       en: 'How Kubernetes works on the inside, starting with the container: namespaces, a root made of image layers, control groups, the container network and the runc runtime.',
     },
   },
@@ -29,7 +29,7 @@ export const ALIASES = [
     route: '#/course/training',
     title: { ru: 'Тренажёр Kubernetes Deep Dive', en: 'Kubernetes Deep Dive trainer' },
     description: {
-      ru: 'Практика к курсу Kubernetes Deep Dive: задания в терминале и домашние лабораторные на настоящей машине Linux в браузере.',
+      ru: 'Практика к курсу Kubernetes Deep Dive: задания в терминале и домашние лабораторные на настоящей машине Linux, которая работает прямо в браузере.',
       en: 'Practice for the Kubernetes Deep Dive course: terminal tasks and homework labs on a real Linux machine in the browser.',
     },
   },

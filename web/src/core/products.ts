@@ -254,7 +254,7 @@ export const PRODUCTS: Product[] = [
     hidden: true,
     title: bi('Kubernetes Deep Dive', 'Kubernetes Deep Dive'),
     summary: bi(
-      'Как Kubernetes устроен изнутри, начиная с контейнера: пространства имён, корень из слоёв образа, контрольные группы, сеть контейнера и среда runc.',
+      'Как Kubernetes устроен изнутри, начиная с контейнера: пространства имён, корень контейнера из слоёв образа, контрольные группы, сеть контейнера и программа runc, которая собирает из всего этого контейнер.',
       'How Kubernetes works on the inside, starting with the container: namespaces, a root made of image layers, control groups, the container network and the runc runtime.',
     ),
   },
@@ -264,7 +264,7 @@ export const PRODUCTS: Product[] = [
     hidden: true,
     title: bi('Тренажёр Kubernetes Deep Dive', 'Kubernetes Deep Dive trainer'),
     summary: bi(
-      'Практика к курсу Kubernetes Deep Dive: задания в терминале и домашние лабораторные на настоящей машине Linux в браузере.',
+      'Практика к курсу Kubernetes Deep Dive: задания в терминале и домашние лабораторные на настоящей машине Linux, которая работает прямо в браузере.',
       'Practice for the Kubernetes Deep Dive course: terminal tasks and homework labs on a real Linux machine in the browser.',
     ),
   },
