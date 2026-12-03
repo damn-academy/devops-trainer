@@ -76,7 +76,11 @@ current-context: lab
 EOF
 }
 
-ready() { kubectl --kubeconfig $KC get --raw /readyz >/dev/null 2>&1; }
+# Is the API server ready? Asked with openssl, not kubectl: on the emulated CPU
+# a kubectl process takes seconds of CPU just to start, and polling with it
+# slowed the very start it waited for. The admin key is 1024 bits, below
+# openssl's default security level (see certs).
+ready() { printf 'GET /readyz HTTP/1.0\r\nHost: localhost\r\n\r\n' | timeout 60 openssl s_client -quiet -cipher DEFAULT@SECLEVEL=0 -connect 127.0.0.1:6443 -cert $P/admin.crt -key $P/admin.key 2>/dev/null | grep -q '^ok'; }
 apiserver() {
   nice -n -5 setsid $APISERVER >> /var/log/kube-apiserver.log 2>&1 < /dev/null &
   echo $! > /run/kube-apiserver.pid
@@ -130,7 +134,7 @@ start_plane() {
       echo "lab-api: kube-apiserver exited while starting, starting it again (attempt $tries)"
       apiserver
     fi
-    sleep 2
+    sleep 5
   done
   ready || { echo "lab-api: kube-apiserver is not ready, see /var/log/kube-apiserver.log" >&2; return 1; }
 }
@@ -160,7 +164,7 @@ up() {
   fi
   end=$(( $(date +%s) + 600 ))
   until [ "$(kubectl --kubeconfig $KC get node node-1 -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null)" = True ] || [ $(date +%s) -ge $end ]; do
-    sleep 2
+    sleep 10
   done
   echo "lab-api: the API server is up, kubectl is configured, node-1 is registered"
 }

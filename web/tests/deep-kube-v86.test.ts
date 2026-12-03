@@ -105,8 +105,9 @@ describe.skipIf(!enabled)('the Kubernetes node of module 2 on the real emulator'
     t0 = performance.now();
     await l.exec('node-1', '(lab-api up > /tmp/lab-api.log 2>&1 &)');
     await until('etcd healthy', 'wget -qO- http://127.0.0.1:2379/health', /true/, 900_000, 3000);
-    const api = await until('kube-apiserver ready', 'kubectl --kubeconfig /etc/kubernetes/admin.kubeconfig get --raw /readyz 2>&1', /^ok/m, 2_400_000, 5000);
-    const node = await until('node-1 Ready', "kubectl --kubeconfig /etc/kubernetes/admin.kubeconfig get node node-1 -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}' 2>&1", /True/, 900_000, 5000);
+    // Asked with openssl, as lab-api does: a kubectl every few seconds would take the CPU the start needs.
+    const api = await until('kube-apiserver ready', "printf 'GET /readyz HTTP/1.0\\r\\n\\r\\n' | timeout 60 openssl s_client -quiet -cipher DEFAULT@SECLEVEL=0 -connect 127.0.0.1:6443 -cert /etc/kubernetes/pki/admin.crt -key /etc/kubernetes/pki/admin.key 2>/dev/null", /^ok/m, 2_400_000, 10_000);
+    const node = await until('node-1 Ready', "kubectl --kubeconfig /etc/kubernetes/admin.kubeconfig get node node-1 -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}' 2>&1", /True/, 900_000, 15_000);
     console.log(`TIMING lab-api up in total ${Math.round(performance.now() - t0)}`);
     const diag = await l.exec('node-1', 'free -m; uptime; cat /tmp/lab-api.log; tail -n 15 /var/log/kube-apiserver.log | cut -c1-300; tail -n 5 /var/log/etcd.log | cut -c1-300; ps -o pid,vsz,rss,args | grep -E "etcd|kube|containerd" | grep -v grep');
     console.log(diag.out);
