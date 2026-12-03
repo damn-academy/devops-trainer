@@ -82,7 +82,26 @@ apiserver() {
   echo $! > /run/kube-apiserver.pid
 }
 
+# One start of the control plane at a time: `lab-api up` typed while the
+# machine's boot still starts it (profile lab-kube-api) waits for that start
+# instead of starting a second etcd and API server on the same ports.
 plane() {
+  waited=""
+  until mkdir /run/lab-api.lock 2>/dev/null; do
+    p=$(cat /run/lab-api.lock/pid 2>/dev/null)
+    if [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; then rm -rf /run/lab-api.lock; continue; fi
+    [ -n "$waited" ] || echo "lab-api: the machine is still starting etcd and kube-apiserver at boot, waiting for it"
+    waited=1
+    sleep 2
+  done
+  echo $$ > /run/lab-api.lock/pid
+  trap 'rm -rf /run/lab-api.lock' EXIT
+  start_plane; rc=$?
+  rm -rf /run/lab-api.lock
+  return $rc
+}
+
+start_plane() {
   certs
   mkdir -p /var/lib/etcd
   # etcd syncs every write to disk; on the 9p root that is very slow, and the
@@ -125,6 +144,12 @@ up() {
     echo "lab-api: their start logs are in /var/log/etcd.log and /var/log/kube-apiserver.log"
   else
     plane || exit 1
+    if [ -n "$waited" ]; then
+      echo "lab-api: etcd and kube-apiserver are running; the machine started them with:"
+      show "ETCD_UNSUPPORTED_ARCH=386 $ETCD"
+      show "$APISERVER"
+      echo "lab-api: their start logs are in /var/log/etcd.log and /var/log/kube-apiserver.log"
+    fi
   fi
   mkdir -p /root/.kube
   cp $KC /root/.kube/config
