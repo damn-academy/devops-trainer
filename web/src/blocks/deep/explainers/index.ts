@@ -13,6 +13,7 @@ import { budgetScene, budgetMemScene, budgetCpuScene } from './budget';
 import { cgTreeScene } from './cgtree';
 import { packetScene } from './packet';
 import { chainScene } from './chain';
+import { gatewayScene } from './m05-gateway';
 
 export const explainers: ExplainerReg[] = [
   register(mechanismsScene, ['deep.namespace', 'deep.cgroup', 'deep.capability']),
@@ -27,4 +28,5 @@ export const explainers: ExplainerReg[] = [
   register(cgTreeScene, ['deep.cgroup', 'deep.kubelet']),
   register(packetScene, ['deep.veth', 'deep.bridge', 'deep.nat', 'deep.conntrack']),
   register(chainScene, ['deep.containerd', 'deep.runc', 'deep.cri']),
+  register(gatewayScene, ['deep.gateway-api', 'deep.httproute']),
 ];

@@ -50,6 +50,8 @@ jobs:
             run: V86_DEEP=net,hardening,by-hand npx vitest run tests/deep-reallab-v86.test.ts --silent=false
           - name: labs 4 (homework and the module exam)
             run: V86_DEEP=hw.script,hw.pod,hw.netdebug,hw.oom,hw.init,hw.layers,exam.m01 npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: labs 5 (module 5 and its exam)
+            run: V86_DEEP=m05-cni,m05-nodes,m05-svc,m05-podnet,exam.m05 npx vitest run tests/deep-reallab-v86.test.ts --silent=false
     defaults:
       run:
         working-directory: web
