@@ -62,8 +62,8 @@ export const LESSON_NOTES: Record<LessonId, Bi> = {
     'Snapshots work only with drivers that support them and only with the snapshot controller installed. If asked about a particular driver, snapshot and group snapshot support is checked in its documentation for the installed version.',
   ),
   'deep.velero-backup': bi(
-    'Шаг с Velero длинный: копия, авария, восстановление. Не торопите группу на описании копии, в нём главный вывод урока. Если слушатели будут ставить Velero 1.19 у себя, снимки CSI заработают только с `velero install --features=EnableCSI`, а копирование через файловую систему — только с агентом узла, который включает флаг установки `--use-node-agent`.',
-    'The Velero step is long: a backup, a disaster, a restore. Do not hurry the group over the backup’s description: it holds the lesson’s main conclusion. If learners install Velero 1.19 themselves, CSI snapshots work only with `velero install --features=EnableCSI`, and filesystem backup only with the node agent, which the install flag `--use-node-agent` turns on.',
+    'Шаг с Velero длинный: копия, авария, восстановление. Не торопите группу на описании копии, в нём главный вывод урока. Если слушатели будут ставить Velero 1.19 у себя, снимки CSI заработают только с `velero install --features=EnableCSI`, а копирование через файловую систему — только с агентом узла, который включает флаг установки `--use-node-agent`. В кластере урока сервер Velero уже запущен с `--features=EnableCSI`, и агент узла в нём тоже есть.',
+    'The Velero step is long: a backup, a disaster, a restore. Do not hurry the group over the backup’s description: it holds the lesson’s main conclusion. If learners install Velero 1.19 themselves, CSI snapshots work only with `velero install --features=EnableCSI`, and filesystem backup only with the node agent, which the install flag `--use-node-agent` turns on. In the lesson cluster the Velero server already runs with `--features=EnableCSI`, and the node agent is there too.',
   ),
   'deep.m06.lab-pending': bi(
     'Это домашняя лабораторная к урокам о заявках, классах хранения и топологии, она занимает около 35 минут. В ней три поломки: заявка `api-data` просит класс `fast`, которого нет; заявке `reports` на 5 ГиБ не хватает размера единственного диска класса `manual`, хотя событие говорит о классе; под `db` требует узел worker-2, а его локальный диск с данными стоит на worker-1. Если лабораторную разбирают на занятии, начните с отчётов: на них слушатели увидят, что событие заявки не всегда называет причину.',
@@ -78,7 +78,7 @@ export const LESSON_NOTES: Record<LessonId, Bi> = {
     'This is a homework lab for the Velero lesson, and it takes about 30 minutes. The main condition is to leave the running shop in `shop` alone: the backup is tested by restoring it into another namespace, and the check watches that pod `db` in `shop` is not recreated.',
   ),
   'deep.m06.final': bi(
-    'Квиз занимает около десяти минут, и его удобно провести в конце третьего занятия. Ответы на вопросы квиза — в заметке к квизу, а порядок разбора экзамена и опорные ответы к его свободным вопросам — в заметке к порции об экзамене.',
-    'The quiz takes about ten minutes and fits the end of the third session. The answers to the quiz are in the note to the quiz, and how to review the exam and the reference answers to its free questions are in the note to the exam portion.',
+    'Квиз занимает около десяти минут, и его удобно провести в конце третьего занятия. Ответы на вопросы квиза — в заметке к квизу, а порядок разбора экзамена, решения всех вариантов его задач и опорные ответы к свободным вопросам — в заметке к порции об экзамене.',
+    'The quiz takes about ten minutes and fits the end of the third session. The answers to the quiz are in the note to the quiz, and how to review the exam, the solutions to every variant of its tasks and the reference answers to its free questions are in the note to the exam portion.',
   ),
 };
