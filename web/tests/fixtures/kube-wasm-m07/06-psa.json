@@ -1,0 +1,135 @@
+{
+ "recorded": "kube.wasm 1.37.2 under Node.js, no worker node",
+ "scenario": "06-psa.sh",
+ "steps": [
+  {
+   "line": "kubectl create namespace secure",
+   "code": 0,
+   "stdout": "namespace/secure created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl create namespace legacy",
+   "code": 0,
+   "stdout": "namespace/legacy created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n secure run before --image=trainer/web:1.0",
+   "code": 0,
+   "stdout": "pod/before created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl label namespace secure pod-security.kubernetes.io/enforce=restricted",
+   "code": 0,
+   "stdout": "namespace/secure labeled\n",
+   "stderr": "Warning: existing pods in namespace \"secure\" violate the new PodSecurity enforce level \"restricted:latest\"\nWarning: before: allowPrivilegeEscalation != false, unrestricted capabilities, runAsNonRoot != true, seccompProfile\n"
+  },
+  {
+   "line": "kubectl -n secure run web --image=trainer/web:1.0",
+   "code": 1,
+   "stdout": "",
+   "stderr": "Error from server (Forbidden): pods \"web\" is forbidden: violates PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"web\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"web\" must set securityContext.capabilities.drop=[\"ALL\"]), runAsNonRoot != true (pod or container \"web\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"web\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")\n"
+  },
+  {
+   "line": "kubectl apply -f web.yaml",
+   "code": 1,
+   "stdout": "",
+   "stderr": "Error from server (Forbidden): error when creating \"web.yaml\": pods \"web\" is forbidden: violates PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"web\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"web\" must set securityContext.capabilities.drop=[\"ALL\"]), runAsNonRoot != true (pod or container \"web\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"web\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")\n"
+  },
+  {
+   "line": "kubectl apply -f web-restricted.yaml",
+   "code": 0,
+   "stdout": "pod/web created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n secure create deployment api --image=trainer/web:1.0",
+   "code": 0,
+   "stdout": "deployment.apps/api created\n",
+   "stderr": "Warning: would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"web\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"web\" must set securityContext.capabilities.drop=[\"ALL\"]), runAsNonRoot != true (pod or container \"web\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"web\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")\n"
+  },
+  {
+   "line": "sleep 4",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n secure get deployment api",
+   "code": 0,
+   "stdout": "NAME   READY   UP-TO-DATE   AVAILABLE   AGE\napi    0/1     0            0           4s\n",
+   "stderr": "",
+   "loose": "api\\s+0/1\\s+0\\s+0"
+  },
+  {
+   "line": "kubectl -n secure get events --field-selector=reason=FailedCreate",
+   "code": 0,
+   "stdout": "LAST SEEN   TYPE      REASON         OBJECT                      MESSAGE\n4s          Warning   FailedCreate   replicaset/api-7f98bcb695   Error creating: pods \"api-7f98bcb695-ctdrf\" is forbidden: violates PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"web\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"web\" must set securityContext.capabilities.drop=[\"ALL\"]), runAsNonRoot != true (pod or container \"web\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"web\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")\n4s          Warning   FailedCreate   replicaset/api-7f98bcb695   Error creating: pods \"api-7f98bcb695-h2v4r\" is forbidden: violates PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"web\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"web\" must set securityContext.capabilities.drop=[\"ALL\"]), runAsNonRoot != true (pod or container \"web\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"web\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")\n4s          Warning   FailedCreate   replicaset/api-7f98bcb695   Error creating: pods \"api-7f98bcb695-7tc6r\" is forbidden: violates PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"web\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"web\" must set securityContext.capabilities.drop=[\"ALL\"]), runAsNonRoot != true (pod or container \"web\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"web\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")\n4s          Warning   FailedCreate   replicaset/api-7f98bcb695   Error creating: pods \"api-7f98bcb695-2cgvr\" is forbidden: violates PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"web\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"web\" must set securityContext.capabilities.drop=[\"ALL\"]), runAsNonRoot != true (pod or container \"web\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"web\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")\n4s          Warning   FailedCreate   replicaset/api-7f98bcb695   Error creating: pods \"api-7f98bcb695-xtd2d\" is forbidden: violates PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"web\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"web\" must set securityContext.capabilities.drop=[\"ALL\"]), runAsNonRoot != true (pod or container \"web\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"web\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")\n4s          Warning   FailedCreate   replicaset/api-7f98bcb695   Error creating: pods \"api-7f98bcb695-mf2cw\" is forbidden: violates PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"web\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"web\" must set securityContext.capabilities.drop=[\"ALL\"]), runAsNonRoot != true (pod or container \"web\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"web\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")\n4s          Warning   FailedCreate   replicaset/api-7f98bcb695   Error creating: pods \"api-7f98bcb695-j2h4t\" is forbidden: violates PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"web\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"web\" must set securityContext.capabilities.drop=[\"ALL\"]), runAsNonRoot != true (pod or container \"web\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"web\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")\n3s          Warning   FailedCreate   replicaset/api-7f98bcb695   Error creating: pods \"api-7f98bcb695-cw9xm\" is forbidden: violates PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"web\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"web\" must set securityContext.capabilities.drop=[\"ALL\"]), runAsNonRoot != true (pod or container \"web\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"web\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")\n3s          Warning   FailedCreate   replicaset/api-7f98bcb695   Error creating: pods \"api-7f98bcb695-d27l9\" is forbidden: violates PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"web\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"web\" must set securityContext.capabilities.drop=[\"ALL\"]), runAsNonRoot != true (pod or container \"web\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"web\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")\n1s          Warning   FailedCreate   replicaset/api-7f98bcb695   (combined from similar events): Error creating: pods \"api-7f98bcb695-w42xk\" is forbidden: violates PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"web\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"web\" must set securityContext.capabilities.drop=[\"ALL\"]), runAsNonRoot != true (pod or container \"web\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"web\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")\n",
+   "stderr": "",
+   "loose": "FailedCreate\\s+replicaset/api-[a-z0-9]+\\s+Error creating: pods \"api-[a-z0-9]+-[a-z0-9]+\" is forbidden: violates PodSecurity \"restricted:latest\""
+  },
+  {
+   "line": "kubectl -n legacy run old --image=trainer/web:1.0",
+   "code": 0,
+   "stdout": "pod/old created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n legacy run root --image=trainer/web:1.0 --overrides='{\"spec\":{\"hostNetwork\":true}}'",
+   "code": 0,
+   "stdout": "pod/root created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl label --dry-run=server --overwrite namespace legacy pod-security.kubernetes.io/enforce=restricted",
+   "code": 0,
+   "stdout": "namespace/legacy labeled (server dry run)\n",
+   "stderr": "Warning: existing pods in namespace \"legacy\" violate the new PodSecurity enforce level \"restricted:latest\"\nWarning: old: allowPrivilegeEscalation != false, unrestricted capabilities, runAsNonRoot != true, seccompProfile\nWarning: root: host namespaces, allowPrivilegeEscalation != false, unrestricted capabilities, runAsNonRoot != true, seccompProfile\n"
+  },
+  {
+   "line": "kubectl label --dry-run=server --overwrite namespace legacy pod-security.kubernetes.io/enforce=baseline",
+   "code": 0,
+   "stdout": "namespace/legacy labeled (server dry run)\n",
+   "stderr": "Warning: existing pods in namespace \"legacy\" violate the new PodSecurity enforce level \"baseline:latest\"\nWarning: root: host namespaces\n"
+  },
+  {
+   "line": "kubectl label namespace legacy pod-security.kubernetes.io/enforce=baseline pod-security.kubernetes.io/warn=restricted",
+   "code": 0,
+   "stdout": "namespace/legacy labeled\n",
+   "stderr": "Warning: existing pods in namespace \"legacy\" violate the new PodSecurity enforce level \"baseline:latest\"\nWarning: root: host namespaces\n"
+  },
+  {
+   "line": "kubectl -n legacy run another --image=trainer/web:1.0",
+   "code": 0,
+   "stdout": "pod/another created\n",
+   "stderr": "Warning: would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"another\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"another\" must set securityContext.capabilities.drop=[\"ALL\"]), runAsNonRoot != true (pod or container \"another\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"another\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")\n"
+  },
+  {
+   "line": "kubectl -n legacy run priv --image=trainer/web:1.0 --overrides='{\"spec\":{\"containers\":[{\"name\":\"priv\",\"image\":\"trainer/web:1.0\",\"securityContext\":{\"privileged\":true}}]}}'",
+   "code": 1,
+   "stdout": "",
+   "stderr": "Error from server (Forbidden): pods \"priv\" is forbidden: violates PodSecurity \"baseline:latest\": privileged (container \"priv\" must not set securityContext.privileged=true)\n"
+  },
+  {
+   "line": "kubectl -n legacy run caps --image=trainer/web:1.0 --overrides='{\"spec\":{\"containers\":[{\"name\":\"caps\",\"image\":\"trainer/web:1.0\",\"securityContext\":{\"capabilities\":{\"add\":[\"NET_ADMIN\"]}}}]}}'",
+   "code": 1,
+   "stdout": "",
+   "stderr": "Error from server (Forbidden): pods \"caps\" is forbidden: violates PodSecurity \"baseline:latest\": non-default capabilities (container \"caps\" must not include \"NET_ADMIN\" in securityContext.capabilities.add)\n"
+  },
+  {
+   "line": "kubectl -n legacy run host --image=trainer/web:1.0 --overrides='{\"spec\":{\"hostPID\":true}}'",
+   "code": 1,
+   "stdout": "",
+   "stderr": "Error from server (Forbidden): pods \"host\" is forbidden: violates PodSecurity \"baseline:latest\": host namespaces (hostPID=true)\n"
+  },
+  {
+   "line": "kubectl get namespace legacy --show-labels",
+   "code": 0,
+   "stdout": "NAME     STATUS   AGE   LABELS\nlegacy   Active   5s    kubernetes.io/metadata.name=legacy,pod-security.kubernetes.io/enforce=baseline,pod-security.kubernetes.io/warn=restricted\n",
+   "stderr": "",
+   "loose": "pod-security\\.kubernetes\\.io/enforce=baseline,pod-security\\.kubernetes\\.io/warn=restricted"
+  }
+ ]
+}
