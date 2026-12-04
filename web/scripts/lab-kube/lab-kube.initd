@@ -1,0 +1,15 @@
+#!/sbin/openrc-run
+# The Kubernetes node: cgroup v2, tmpfs for containerd and the kubelet, the
+# local images, containerd and the kubelet in standalone mode.
+
+description="Prepare the lab Kubernetes node and start containerd and the kubelet"
+
+depend() {
+	after modules sysctl networking
+}
+
+start() {
+	ebegin "Starting the lab Kubernetes node"
+	/usr/libexec/dt/lab-kube-setup
+	eend $?
+}

@@ -3,7 +3,7 @@
 // the course, the retake gate and the protocol. The page (app/exam-page.ts)
 // renders; the sandbox checks each task by the state of the machine.
 
-import type { Exam, ExamTask, Level } from '../../core/types';
+import type { Exam, ExamExplain, ExamTask, Level } from '../../core/types';
 
 /** Minimum share of practice weight on tasks beyond the course, by level (10 §3.6, §6.1). */
 export const BEYOND_MIN: Record<Level, number> = { beginner: 0.1, intermediate: 0.15, experienced: 0.2 };
@@ -51,6 +51,18 @@ export function pickTasks(exam: Exam, seed: string): ExamTask[] {
     }
   }
   return out;
+}
+
+/** The oral questions of one attempt: every question without a pool, and one per pool, drawn by the seed. */
+export function pickExplain(exam: Exam, seed: string): ExamExplain[] {
+  const qs = exam.explain ?? [];
+  const r = rng(`${exam.id}:${seed}:explain`);
+  const chosen = new Map<string, ExamExplain>();
+  for (const pool of new Set(qs.flatMap((q) => (q.pool ? [q.pool] : [])))) {
+    const list = qs.filter((q) => q.pool === pool);
+    chosen.set(pool, list[Math.floor(r() * list.length)]);
+  }
+  return qs.filter((q) => !q.pool || chosen.get(q.pool) === q);
 }
 
 export interface ExamScore {

@@ -53,6 +53,17 @@ func (s *Server) vmUserData(m SpecMachine, space, token string) string {
 	case "alpine":
 		// The lesson packages of the browser's lab-node image.
 		fmt.Fprintf(&b, "apk add --no-cache %s || apk add --no-cache %s\n", s.cfg.AlpinePackages, s.cfg.AlpinePackages)
+		if m.Needs.Kubelet {
+			// The Kubernetes node kit, as the browser's lab-kube image has it
+			// (kit.go). A machine still on cgroup v1 boots again first: the
+			// agent starts after that boot, so the space is ready only once the
+			// node runs.
+			api := ""
+			if m.Needs.ControlPlane {
+				api = " api"
+			}
+			fmt.Fprintf(&b, "cat > /usr/local/sbin/lab-kube-install <<'EOF_KIT'\n%sEOF_KIT\nchmod +x /usr/local/sbin/lab-kube-install\nkit=0; /usr/local/sbin/lab-kube-install%s || kit=$?\n", kubeKitScript(s.cfg.GatewayURL, s.kubePackages()), api)
+		}
 	default:
 		b.WriteString("command -v curl >/dev/null || (apt-get update && apt-get install -y curl)\n")
 		if len(m.NICs) > 0 && m.NICs[0].Address != "" {
@@ -76,11 +87,20 @@ if command -v systemctl >/dev/null; then
   systemctl daemon-reload; systemctl enable --now server-lab-agent
 else
   printf '#!/sbin/openrc-run\ncommand=/usr/local/sbin/server-lab-agent-run\ncommand_background=true\npidfile=/run/server-lab-agent.pid\n' > /etc/init.d/server-lab-agent
-  chmod +x /etc/init.d/server-lab-agent; rc-update add server-lab-agent default; rc-service server-lab-agent start
+  chmod +x /etc/init.d/server-lab-agent; rc-update add server-lab-agent default
+  if [ "${kit:-0}" = %d ]; then reboot; else rc-service server-lab-agent start; fi
 fi
-`, gw, gw, token, gw, m.Name, m.OS)
+`, gw, gw, token, gw, m.Name, m.OS, kitNeedsReboot)
 	_ = space
 	return b.String()
+}
+
+// kubePackages are the node kit's packages, as configured.
+func (s *Server) kubePackages() string {
+	if s.cfg.KubePackages != "" {
+		return s.cfg.KubePackages
+	}
+	return kubeKitPackages
 }
 
 // vmObjects are a machine's first-boot Secret and its VMI.

@@ -16,7 +16,7 @@ let browser;
 let temp;
 let published = false;
 const generated = [];
-const ALL = [['lab-node', 128], ['lab-installer', 160], ['lab-node', 512], ['lab-editors', 256], ['lab-deep', 256]];
+const ALL = [['lab-node', 128], ['lab-installer', 160], ['lab-node', 512], ['lab-editors', 256], ['lab-deep', 256], ['lab-kube', 768], ['lab-kube-api', 768]];
 const onlyArg = process.argv.indexOf('--only');
 const only = onlyArg > 0 ? process.argv[onlyArg + 1].split(',').map((x) => { const [p, mb] = x.split(':'); return [p, Number(mb)]; }) : null;
 const builds = only ?? ALL.filter(([p]) => manifest.profiles[p]);
@@ -41,6 +41,26 @@ try {
       const m = new V86Machine({ profile, memoryMB, bootCache: false });
       try {
         const boot = await m.start();
+        // lab-kube-api starts etcd and kube-apiserver at boot (lab-api plane): the
+        // state is taken once the API server answers, so lessons skip that wait.
+        let readyMs = 0;
+        if (profile === 'lab-kube-api') {
+          const t0 = performance.now();
+          for (;;) {
+            // openssl, not kubectl: a kubectl process takes seconds of the emulated CPU the start needs.
+            // A boot start that gave up (the lock gone, no API server) is started again.
+            await m.exec('[ -d /run/lab-api.lock ] || pgrep -f "kube-apiserver --" >/dev/null || (setsid lab-api plane >> /var/log/lab-api-boot.log 2>&1 < /dev/null &)');
+            const r = await m.exec("[ -d /run/lab-api.lock ] || printf 'GET /readyz HTTP/1.0\\r\\n\\r\\n' | timeout 60 openssl s_client -quiet -cipher DEFAULT@SECLEVEL=0 -connect 127.0.0.1:6443 -cert /etc/kubernetes/pki/admin.crt -key /etc/kubernetes/pki/admin.key 2>/dev/null");
+            if (/^ok/m.test(r.out)) break;
+            if (performance.now() - t0 > 3_600_000) {
+              // What the boot's `lab-api plane` left behind, for the job log.
+              const d = await m.exec('ls -la /run/lab-api.lock; cat /run/lab-api.lock/pid; ps -o pid,stat,time,args | grep -E "etcd|apiserver|lab-api" | grep -v grep; tail -n 30 /var/log/kube-apiserver.log; tail -n 10 /var/log/etcd.log; tail -n 20 /var/log/lab-api-boot.log 2>/dev/null; true');
+              throw new Error(`kube-apiserver is not ready after an hour: ${r.out}\n${d.out}`);
+            }
+            await new Promise((res) => setTimeout(res, 10_000));
+          }
+          readyMs = Math.round(performance.now() - t0);
+        }
         const { state } = await m.snapshot();
         const reader = new Blob([state]).stream().pipeThrough(new CompressionStream('gzip')).getReader();
         while (true) {
@@ -48,7 +68,7 @@ try {
           if (done) break;
           await window.saveChunk(btoa(String.fromCharCode(...value)));
         }
-        return { key: m.cacheKey(), imageHash: await imageHash(manifest, manifest.profiles[profile].fsJson), v86: V86_VERSION, coldMs: boot.ms };
+        return { key: m.cacheKey(), imageHash: await imageHash(manifest, manifest.profiles[profile].fsJson), v86: V86_VERSION, coldMs: boot.ms, readyMs };
       } finally { m.dispose(); }
     }, { profile, memoryMB });
     const bytes = readFileSync(temp);
@@ -58,7 +78,7 @@ try {
     generated.push(file);
     temp = undefined;
     entries[result.key] = { file, sha256, size: bytes.length, v86: result.v86, imageHash: result.imageHash, key: result.key };
-    console.log(JSON.stringify({ profile, memoryMB, coldMs: result.coldMs, size: bytes.length }));
+    console.log(JSON.stringify({ profile, memoryMB, coldMs: result.coldMs, readyMs: result.readyMs, size: bytes.length }));
     await context.close();
   }
   manifest.bootSnapshots = entries;

@@ -1,0 +1,227 @@
+#!/bin/sh
+# lab-api up     starts a minimal control plane on this machine (etcd and
+#                kube-apiserver) unless it already runs, restarts the kubelet
+#                against it, so the node registers as node-1, and writes
+#                /root/.kube/config. Idempotent.
+# lab-api plane  only starts etcd and kube-apiserver and waits until the API
+#                server is ready, with the kubelet left standalone. The profile
+#                lab-kube-api runs it at boot, before its boot snapshot is
+#                taken: kube-apiserver needs minutes to start on the emulated
+#                CPU, and the snapshot spares the learner that wait.
+# lab-api down   stops them and returns the kubelet to standalone mode.
+# There is no scheduler (pods carry nodeName: node-1) and no controller
+# manager (the ServiceAccount admission plugin is off, so pods need no
+# service account).
+set -u
+# Go's default TLS key exchange adds post-quantum ML-KEM, which costs the
+# emulated CPU more than the rest of a handshake; plain X25519 is enough here.
+export GODEBUG=tlsmlkem=0
+# A pid file names a live process (BusyBox `kill -0 ""` succeeds, so an empty pid must not reach it).
+alive() { p=$(cat "$1" 2>/dev/null); [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
+P=/etc/kubernetes/pki
+KC=/etc/kubernetes/admin.kubeconfig
+running() { alive /run/$1.pid; }
+
+IP=$(ip -4 -o addr show eth0 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -1)
+IP=${IP:-127.0.0.1}
+
+# The two commands, as they are run and as `lab-api up` shows them.
+# etcd refuses to run on i386 unless told that it is on purpose (ETCD_UNSUPPORTED_ARCH).
+ETCD="etcd --name node-1 --data-dir /var/lib/etcd \
+--listen-client-urls http://127.0.0.1:2379 --advertise-client-urls http://127.0.0.1:2379 \
+--listen-peer-urls http://127.0.0.1:2380 --quota-backend-bytes=134217728 --unsafe-no-fsync"
+APISERVER="kube-apiserver --advertise-address=$IP --bind-address=0.0.0.0 --secure-port=6443 \
+--etcd-servers=http://127.0.0.1:2379 \
+--tls-cert-file=$P/apiserver.crt --tls-private-key-file=$P/apiserver.key --client-ca-file=$P/ca.crt \
+--kubelet-client-certificate=$P/admin.crt --kubelet-client-key=$P/admin.key \
+--kubelet-preferred-address-types=InternalIP \
+--service-account-key-file=$P/sa.pub --service-account-signing-key-file=$P/sa.key \
+--service-account-issuer=https://kubernetes.default.svc --service-cluster-ip-range=10.96.0.0/16 \
+--disable-admission-plugins=ServiceAccount,Priority --authorization-mode=AlwaysAllow \
+--enable-priority-and-fairness=false --runtime-config=scheduling.k8s.io/v1=false \
+--endpoint-reconciler-type=none --profiling=false ${LAB_APISERVER_EXTRA:-}"
+
+show() { echo "  \$ $1" | sed 's/ --/ \\\n      --/g'; }
+
+certs() {
+  [ -f $P/ca.crt ] && return
+  echo "lab-api: creating certificates"
+  mkdir -p $P
+  # RSA keys: on i386 Go has no fast P-256, and a TLS handshake with an
+  # elliptic-curve key outlasts the ten-second handshake timeout of kubectl and
+  # of the API server itself on the emulated CPU. The keys that sign each
+  # handshake (the API server's and the clients') are 1024 bits, four times
+  # cheaper to sign with; the CA, which only verifies, keeps 2048.
+  CA="-newkey rsa:2048"
+  RSA="-newkey rsa:1024"
+  (
+    cd $P
+    openssl req -x509 $CA -nodes -keyout ca.key -out ca.crt -days 3650 -subj "/CN=lab-ca" 2>/dev/null
+    printf 'subjectAltName=IP:%s,IP:127.0.0.1,IP:10.96.0.1,DNS:localhost,DNS:node-1,DNS:kubernetes,DNS:kubernetes.default\nextendedKeyUsage=serverAuth\n' "$IP" > apiserver.ext
+    openssl req $RSA -nodes -keyout apiserver.key -out apiserver.csr -subj "/CN=kube-apiserver" 2>/dev/null
+    openssl x509 -req -in apiserver.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out apiserver.crt -days 3650 -extfile apiserver.ext 2>/dev/null
+    printf 'extendedKeyUsage=clientAuth\n' > client.ext
+    openssl req $RSA -nodes -keyout admin.key -out admin.csr -subj "/O=system:masters/CN=admin" 2>/dev/null
+    openssl x509 -req -in admin.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out admin.crt -days 3650 -extfile client.ext 2>/dev/null
+    openssl genrsa -out sa.key 2048 2>/dev/null
+    openssl rsa -in sa.key -pubout -out sa.pub 2>/dev/null
+  )
+  cat > $KC <<EOF
+apiVersion: v1
+kind: Config
+clusters: [{name: lab, cluster: {server: "https://127.0.0.1:6443", certificate-authority: $P/ca.crt}}]
+users: [{name: admin, user: {client-certificate: $P/admin.crt, client-key: $P/admin.key}}]
+contexts: [{name: lab, context: {cluster: lab, user: admin, namespace: default}}]
+current-context: lab
+EOF
+}
+
+# Is the API server ready? Asked with openssl, not kubectl: on the emulated CPU
+# a kubectl process takes seconds of CPU just to start, and polling with it
+# slowed the very start it waited for. The admin key is 1024 bits, below
+# openssl's default security level (see certs).
+ready() { printf 'GET /readyz HTTP/1.0\r\nHost: localhost\r\n\r\n' | timeout 60 openssl s_client -quiet -cipher DEFAULT@SECLEVEL=0 -connect 127.0.0.1:6443 -cert $P/admin.crt -key $P/admin.key 2>/dev/null | grep -q '^ok'; }
+apiserver() {
+  nice -n -5 setsid $APISERVER >> /var/log/kube-apiserver.log 2>&1 < /dev/null &
+  echo $! > /run/kube-apiserver.pid
+}
+
+# One start of the control plane at a time: `lab-api up` typed while the
+# machine's boot still starts it (profile lab-kube-api) waits for that start
+# instead of starting a second etcd and API server on the same ports.
+plane() {
+  waited=""
+  until mkdir /run/lab-api.lock 2>/dev/null; do
+    p=$(cat /run/lab-api.lock/pid 2>/dev/null)
+    if [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; then rm -rf /run/lab-api.lock; continue; fi
+    [ -n "$waited" ] || echo "lab-api: the machine is still starting etcd and kube-apiserver at boot, waiting for it"
+    waited=1
+    sleep 2
+  done
+  echo $$ > /run/lab-api.lock/pid
+  trap 'rm -rf /run/lab-api.lock' EXIT
+  start_plane; rc=$?
+  rm -rf /run/lab-api.lock
+  return $rc
+}
+
+start_plane() {
+  certs
+  mkdir -p /var/lib/etcd
+  # etcd syncs every write to disk; on the 9p root that is very slow, and the
+  # lab keeps nothing between boots anyway: its data lives in memory.
+  mountpoint -q /var/lib/etcd || mount -t tmpfs -o mode=700 tmpfs /var/lib/etcd
+  if ! running etcd; then
+    echo "lab-api: starting etcd"
+    show "$ETCD"
+    ETCD_UNSUPPORTED_ARCH=386 nice -n -5 setsid $ETCD > /var/log/etcd.log 2>&1 < /dev/null &
+    echo $! > /run/etcd.pid
+  fi
+  # Deadlines in seconds: one kubectl call alone takes seconds on the emulated CPU.
+  end=$(( $(date +%s) + 600 ))
+  until wget -qO- http://127.0.0.1:2379/health 2>/dev/null | grep -q true || [ $(date +%s) -ge $end ]; do sleep 1; done
+  if ! running kube-apiserver; then
+    echo "lab-api: starting kube-apiserver (on this emulated machine it takes several minutes)"
+    show "$APISERVER"
+    apiserver
+  fi
+  # On the emulated CPU the API server's requests to itself may outlast their
+  # timeouts while it starts, and it exits; started again, it usually comes up,
+  # so it is started again for as long as the deadline allows.
+  end=$(( $(date +%s) + 1800 )); tries=1
+  until ready || [ $(date +%s) -ge $end ]; do
+    if ! running kube-apiserver; then
+      tries=$((tries + 1))
+      echo "lab-api: kube-apiserver exited while starting, starting it again (attempt $tries)"
+      apiserver
+    fi
+    sleep 5
+  done
+  ready || { echo "lab-api: kube-apiserver is not ready, see /var/log/kube-apiserver.log" >&2; return 1; }
+}
+
+# kubectl proxy: on the emulated CPU a new TLS handshake for every kubectl
+# command takes seconds and, on a busy node, outlasts kubectl's ten-second
+# handshake timeout. The proxy opens one TLS connection to the API server with
+# the admin certificate and keeps it; kubectl talks to it in plain HTTP on
+# 127.0.0.1 only. --disable-filter lets exec, attach and port-forward through.
+proxy() {
+  alive /run/kubectl-proxy.pid && return
+  nice -n -5 setsid kubectl --kubeconfig $KC proxy --address=127.0.0.1 --port=8001 --disable-filter=true \
+    > /var/log/kubectl-proxy.log 2>&1 < /dev/null &
+  echo $! > /run/kubectl-proxy.pid
+  end=$(( $(date +%s) + 300 ))
+  until wget -qO- http://127.0.0.1:8001/readyz 2>/dev/null | grep -q ok || [ $(date +%s) -ge $end ]; do sleep 2; done
+}
+
+up() {
+  if running etcd && running kube-apiserver && ready; then
+    # The profile lab-kube-api started them at boot (lab-api plane), with these commands.
+    echo "lab-api: etcd and kube-apiserver are already running (a lesson machine starts them at boot, so you do not wait for them); they were started with:"
+    show "ETCD_UNSUPPORTED_ARCH=386 $ETCD"
+    show "$APISERVER"
+    echo "lab-api: their start logs are in /var/log/etcd.log and /var/log/kube-apiserver.log"
+  else
+    plane || exit 1
+    if [ -n "$waited" ]; then
+      echo "lab-api: etcd and kube-apiserver are running; the machine started them with:"
+      show "ETCD_UNSUPPORTED_ARCH=386 $ETCD"
+      show "$APISERVER"
+      echo "lab-api: their start logs are in /var/log/etcd.log and /var/log/kube-apiserver.log"
+    fi
+  fi
+  proxy
+  mkdir -p /root/.kube
+  # kubectl reaches the API server through the proxy (see proxy above), in
+  # plain HTTP on this machine; the proxy holds the one TLS connection.
+  cat > /root/.kube/config <<EOF
+apiVersion: v1
+kind: Config
+clusters:
+- name: lab
+  cluster: {server: "http://127.0.0.1:8001"}
+contexts:
+- name: lab
+  context: {cluster: lab, user: admin}
+current-context: lab
+users:
+- name: admin
+  user: {}
+EOF
+  echo "lab-api: kubectl goes to the API server through kubectl proxy on 127.0.0.1:8001, which keeps one TLS connection open (the client certificate is in $KC)"
+  if [ ! -f /etc/kubernetes/kubelet.kubeconfig ]; then
+    echo "lab-api: restarting the kubelet with --kubeconfig, so it registers node-1 in the API"
+    cp $KC /etc/kubernetes/kubelet.kubeconfig
+    /usr/libexec/dt/lab-kube/kubelet-start
+  fi
+  end=$(( $(date +%s) + 600 ))
+  until [ "$(kubectl get node node-1 -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null)" = True ] || [ $(date +%s) -ge $end ]; do
+    sleep 10
+  done
+  echo "lab-api: the API server is up, kubectl is configured, node-1 is registered"
+}
+
+down() {
+  rm -f /etc/kubernetes/kubelet.kubeconfig
+  if alive /run/kubectl-proxy.pid; then kill "$(cat /run/kubectl-proxy.pid)"; fi
+  rm -f /run/kubectl-proxy.pid
+  /usr/libexec/dt/lab-kube/kubelet-start
+  # Wait until each has exited, so that a following `lab-api up` finds its ports free.
+  for s in kube-apiserver etcd; do
+    if running $s; then
+      p=$(cat /run/$s.pid)
+      kill "$p"
+      for i in $(seq 1 60); do kill -0 "$p" 2>/dev/null || break; sleep 0.5; done
+      kill -9 "$p" 2>/dev/null
+    fi
+    rm -f /run/$s.pid
+  done
+  echo "lab-api: the control plane is stopped, the kubelet runs standalone"
+}
+
+case "${1:-}" in
+  up) up ;;
+  plane) plane ;;
+  down) down ;;
+  *) echo "usage: lab-api up|plane|down" >&2; exit 2 ;;
+esac

@@ -16,12 +16,19 @@
 //                  controllers, tmpfs /c and /run, image layers in /lab/img,
 //                  runc, capsh, conntrack, tini, lab-net and lab-break, PSI
 //                  on (kernel parameter psi=1) (scripts/lab-deep)
+//   lab-kube       a single Kubernetes node (course Kubernetes Deep Dive,
+//                  module 2): containerd with crun, the kubelet with
+//                  staticPodPath, crictl, the CNI bridge, local images, and
+//                  `lab-api up` for etcd and kube-apiserver (scripts/lab-kube)
+//   lab-kube-api   the same node with etcd and kube-apiserver started at boot
+//                  (`lab-api plane`), so its boot snapshot holds a ready API
+//                  server and `lab-api up` only attaches the kubelet
 //
 // Lessons pick a profile by id; the files come from public/v86/lab/manifest.json.
 
 import { bi, type Bi } from '../../core/i18n';
 
-export type ProfileId = 'buildroot' | 'lab-node' | 'lab-installer' | 'lab-editors' | 'lab-deep';
+export type ProfileId = 'buildroot' | 'lab-node' | 'lab-installer' | 'lab-editors' | 'lab-deep' | 'lab-kube' | 'lab-kube-api';
 
 export interface DiskSpec {
   /** IDE slot: hda is /dev/sda in the guest, hdb is /dev/sdb. */
@@ -100,6 +107,29 @@ export const PROFILES: Record<ProfileId, MachineProfile> = {
     nic: 'virtio',
     disks: [],
     hostname: 'lab',
+    sshd: false,
+    version: 1,
+  },
+  'lab-kube': {
+    id: 'lab-kube',
+    title: bi('Alpine Linux: узел Kubernetes', 'Alpine Linux: a Kubernetes node'),
+    image: 'alpine',
+    // containerd and the kubelet take about 70 MB; with etcd and kube-apiserver about 290 MB (module-02 feasibility).
+    memoryMB: 768,
+    nic: 'virtio',
+    disks: [],
+    hostname: 'node-1',
+    sshd: false,
+    version: 1,
+  },
+  'lab-kube-api': {
+    id: 'lab-kube-api',
+    title: bi('Alpine Linux: узел Kubernetes с управляющим слоем', 'Alpine Linux: a Kubernetes node with its control plane'),
+    image: 'alpine',
+    memoryMB: 768,
+    nic: 'virtio',
+    disks: [],
+    hostname: 'node-1',
     sshd: false,
     version: 1,
   },

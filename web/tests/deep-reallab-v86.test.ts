@@ -18,7 +18,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { evaluateCheck } from '../src/core/check';
 import { goalFacts, goalMachine, goalPredicates } from '../src/blocks/linux/reallab/spec';
 import { attachOutside } from '../src/engine/labhost/outside';
@@ -28,15 +28,18 @@ import type { MachineAssets, TransportFactory } from '../src/engine/v86/machine'
 import type { Section } from '../src/core/types';
 import { DEEP_LESSONS } from '../src/blocks/deep';
 import { EXAM_LAB } from '../src/blocks/deep/m01/exam';
+import { EXAM_LAB as EXAM_LAB_M02 } from '../src/blocks/deep/m02/exam';
 import type { DeepGoal, DeepLabProps } from '../src/blocks/deep/lab';
 import { SOL_A } from './deep-sol-a';
 import { SOL_B } from './deep-sol-b';
 import { SOL_C } from './deep-sol-c';
 import { SOL_HW } from './deep-sol-hw';
 import { SOL_EXAM } from './deep-sol-exam';
+import { SOL_M02 } from './deep-sol-m02';
 
-type Sol = { goal: string; lines: string[]; waitMs?: number }[];
-const SOLUTIONS: Record<string, Sol> = { ...SOL_A, ...SOL_B, ...SOL_C, ...SOL_HW, ...SOL_EXAM };
+/** waitMs: wait at least this long after each line; maxMs: give a line this long to finish (default a minute). */
+type Sol = { goal: string; lines: string[]; waitMs?: number; maxMs?: number }[];
+const SOLUTIONS: Record<string, Sol> = { ...SOL_A, ...SOL_B, ...SOL_C, ...SOL_HW, ...SOL_EXAM, ...SOL_M02 };
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dir = `${root}public/v86/lab/`;
@@ -66,7 +69,11 @@ const inProcess: TransportFactory = (onMessage) => {
   return { post: (m) => void host(m), terminate() {} };
 };
 const cleanup: (() => void)[] = [];
-afterAll(() => cleanup.forEach((f) => f()));
+// A failed lab must not leave its machine running: the next lab on the
+// runner would share the CPU with it.
+const drain = () => cleanup.splice(0).forEach((f) => f());
+afterEach(drain);
+afterAll(drain);
 
 /** Every distinct lab of the course and of its module exams, by id (a theory lesson's steps share its lab). */
 function allLabs(): Map<string, DeepLabProps> {
@@ -79,6 +86,7 @@ function allLabs(): Map<string, DeepLabProps> {
   };
   for (const l of DEEP_LESSONS) l.sections.forEach(add);
   labs.set(EXAM_LAB.id, EXAM_LAB);
+  labs.set(EXAM_LAB_M02.id, EXAM_LAB_M02);
   return labs;
 }
 
@@ -124,7 +132,7 @@ async function judge(l: V86Lab, props: DeepLabProps): Promise<{ passed: Set<stri
 }
 
 /** Type a line into the learner's terminal and wait until the screen is quiet at a prompt. */
-async function type(l: V86Lab, name: string, line: string, waitMs = 0): Promise<string> {
+async function type(l: V86Lab, name: string, line: string, waitMs = 0, maxMs = 60_000): Promise<string> {
   const m = l.machine(name);
   let screen = '';
   let last = performance.now();
@@ -138,7 +146,7 @@ async function type(l: V86Lab, name: string, line: string, waitMs = 0): Promise<
     const tick = setInterval(() => {
       const quiet = performance.now() - last > 600;
       const prompt = /[#$>] ?$/.test(screen.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').trimEnd() + ' ');
-      if ((quiet && prompt && performance.now() - t0 > waitMs) || performance.now() - t0 > Math.max(waitMs, 60_000)) {
+      if ((quiet && prompt && performance.now() - t0 > waitMs) || performance.now() - t0 > Math.max(waitMs, maxMs)) {
         clearInterval(tick);
         resolve();
       }
@@ -149,6 +157,8 @@ async function type(l: V86Lab, name: string, line: string, waitMs = 0): Promise<
 }
 
 const labs = enabled ? allLabs() : new Map<string, DeepLabProps>();
+/** Half an hour a lab; an hour for a lab on the Kubernetes node (module 2). */
+const labTimeout = (id: string): number => (labs.get(id)?.machines.some((m) => m.profile?.startsWith('lab-kube')) ? 3_600_000 : 1_800_000);
 
 describe.skipIf(!enabled)('deep labs and module exams on the real emulator', () => {
   it('has a reference solution for every lab', () => {
@@ -174,18 +184,27 @@ describe.skipIf(!enabled)('deep labs and module exams on the real emulator', () 
       const term = props!.machines[0].name;
       for (const s of sol) {
         for (const line of s.lines) {
-          const screen = await type(l, term, line, s.waitMs);
+          const screen = await type(l, term, line, s.waitMs, s.maxMs);
           if (TRACE) console.log(`  $ ${line}\n${screen.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')}`);
         }
         done.push(s.goal);
-        const j = await judge(l, props!);
+        // A probe may fail once on a busy emulated node (a kubectl whose TLS
+        // handshake timed out); the page asks again every few seconds, and so
+        // does the test, a few times, before it calls a goal failed.
+        let j = await judge(l, props!);
         for (const g of j.passed) ever.add(g);
-        const bad = done.filter((g) => !ever.has(g));
+        let bad = done.filter((g) => !ever.has(g));
+        for (let i = 0; bad.length && i < 3; i++) {
+          await new Promise((res) => setTimeout(res, 20_000));
+          j = await judge(l, props!);
+          for (const g of j.passed) ever.add(g);
+          bad = done.filter((g) => !ever.has(g));
+        }
         if (TRACE && bad.length) console.log(JSON.stringify(j.reach, null, 1));
         console.log(`  ${s.goal}: ${bad.length ? `FAIL ${bad.map((g) => `${g} (${j.say[g] ?? ''})`).join('; ')}` : 'pass'}`);
         expect(bad).toEqual([]);
       }
       l.dispose();
-    }, 1_800_000);
+    }, labTimeout(id));
   }
 });

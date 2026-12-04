@@ -284,6 +284,11 @@ server_lab() {
 		for a in amd64 arm64; do
 			(cd "$src" && CGO_ENABLED=0 GOOS=linux GOARCH="$a" go build -trimpath -ldflags="-s -w" -o "$d/opt/server-lab/agent/server-lab-agent-$a" ./agent)
 		done
+		# The Kubernetes node kit (kit.go): the guest files of the browser's
+		# lab-kube image, which machines fetch from /agent/kit/lab-kube/.
+		mkdir -p "$d/opt/server-lab/kits"
+		cp -R "$src/../../web/scripts/lab-kube" "$d/opt/server-lab/kits/lab-kube"
+		rm -f "$d/opt/server-lab/kits/lab-kube/"*.md "$d/opt/server-lab/kits/lab-kube/noshell/server.c"
 		layer "$d" "$d.tar"
 		push server-lab "$arch" "$d.tar" /server-lab gcr.io/distroless/static-debian12:nonroot
 	done

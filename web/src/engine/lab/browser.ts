@@ -35,6 +35,7 @@ function asLabMachine(m: V86Machine): LabMachine {
 /** The v86 profile a spec machine boots. */
 export function browserProfile(m: LabSpecMachine): ProfileId {
   if (m.os === 'installer') return 'lab-installer';
+  if (m.needs?.kubelet) return m.needs.controlPlane ? 'lab-kube-api' : 'lab-kube';
   return m.needs?.containers ? 'lab-deep' : 'lab-node';
 }
 

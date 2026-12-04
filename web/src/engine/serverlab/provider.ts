@@ -4,12 +4,31 @@
 // The page sees both alike: machines with root exec, facts collected with
 // the v86 scripts, and a terminal over WebSocket.
 
-import type { LabSpec } from '../../core/lab-spec';
+import type { LabSpec, LabSpecMachine } from '../../core/lab-spec';
 import type { LabProvider, LabSession } from '../lab/provider';
 import { serverLabConfig, type ServerLab } from './client';
 import { ServerMachine } from './machine';
 
 const SETUP_DONE = '/etc/dt/setup-done';
+const KUBE_SETUP = '/usr/libexec/dt/lab-kube-setup';
+
+/**
+ * The root command that gives a machine the Kubernetes node kit
+ * (`needs.kubelet`, the browser's lab-kube image) when it lacks it: the
+ * gateway's install script (tools/server-lab/kit.go) puts the same packages
+ * and guest files at the same paths and starts the node. A space's virtual
+ * machine already has it from its first boot; a company's Alpine server gets
+ * it here, from the address the page reaches the gateway at.
+ */
+export function kubeKitCommand(gateway: string, m: Pick<LabSpecMachine, 'needs'>): string {
+  const url = `${gateway.replace(/\/+$/, '')}/agent/kit/lab-kube/install.sh`;
+  const q = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+  const f = '/tmp/lab-kube-install';
+  return (
+    `test -x ${KUBE_SETUP} || { (curl -fsSL -o ${f} ${q(url)} || wget -qO ${f} ${q(url)}) && ` +
+    `LAB_KIT_GW=${q(gateway.replace(/\/+$/, ''))} sh ${f}${m.needs?.controlPlane ? ' api' : ''}; }`
+  );
+}
 
 /** A provider on the gateway's backend `kind`; `signIn` returns the lab once the learner is signed in. */
 export function serverProvider(kind: 'kubernetes' | 'byo', signIn: () => Promise<ServerLab>): LabProvider {
@@ -31,6 +50,15 @@ export function serverProvider(kind: 'kubernetes' | 'byo', signIn: () => Promise
       const first = await lab.space(o.fresh ? `${o.key}/fresh-${Date.now()}` : o.key, spec, kind);
       const space = await lab.ready(first.id, (s) => progress({ phase: 'create', detail: s.machines.map((m) => `${m.name} ${m.ready ? '✓' : '…'}`).join(', ') }));
       const machines = new Map(space.machines.map((m) => [m.name, new ServerMachine(lab, space.id, m.name, m.bootFrom)]));
+      // The Kubernetes node kit, where a machine lacks it (a registered server).
+      const gateway = (await serverLabConfig())?.url ?? '';
+      for (const m of spec.machines) {
+        const sm = machines.get(m.name);
+        if (!sm || !m.needs?.kubelet || sm.bootFrom === 'disk') continue;
+        progress({ phase: 'setup', machine: m.name, detail: 'Kubernetes node' });
+        const r = await lab.exec(space.id, m.name, kubeKitCommand(gateway, m), undefined, 300);
+        if (r.exit !== 0) throw new Error(`the Kubernetes node kit did not install on ${m.name}: ${(r.err || r.out).trim().split('\n').pop() ?? `exit ${r.exit}`}`);
+      }
       // Setup runs once per machine: a returning learner finds the machines as they left them.
       for (const m of spec.machines) {
         const sm = machines.get(m.name);

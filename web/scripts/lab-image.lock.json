@@ -3,8 +3,8 @@
   "release": "v3.24",
   "arch": "x86",
   "store": "ghcr.io/damn-academy/lab-apks",
-  "tag": "v3.24-x86-a5fbde79b353",
-  "lockedAt": "2026-12-03T11:58:15.542Z",
+  "tag": "v3.24-x86-0c13640c8d0f",
+  "lockedAt": "2026-12-03T14:53:45.513Z",
   "indexes": {
     "community": {
       "sha256": "d9d7385bd8569258b58d48d1f6edd7a1f65bbb4af379c7d11b884c2ea1296b00",
@@ -283,11 +283,32 @@
       "size": 2822
     },
     {
+      "name": "catatonit",
+      "version": "0.2.1-r0",
+      "repo": "community",
+      "sha256": "48c890b0359796ab3277a707a93925023b5eca7d860b0352e83c66d21a1447b7",
+      "size": 32561
+    },
+    {
       "name": "cfdisk",
       "version": "2.42.3-r1",
       "repo": "main",
       "sha256": "a2eb769a416edd726fd34dac1b08b1edb0d3c7c43b1d839bee6889b690dd660a",
       "size": 33621
+    },
+    {
+      "name": "cni-plugins",
+      "version": "1.9.1-r4",
+      "repo": "community",
+      "sha256": "7eb3a23ed5a1d196399bf284a636b0ffa210e98a1e00b1b5a233cba8c5f9a9f5",
+      "size": 29838226
+    },
+    {
+      "name": "cni-plugins-doc",
+      "version": "1.9.1-r4",
+      "repo": "community",
+      "sha256": "28c8294e86cca6675ae1bfbeb1ad91d1175090345acc92282ae5b1497b46a80d",
+      "size": 5636
     },
     {
       "name": "conntrack-tools",
@@ -309,6 +330,34 @@
       "repo": "main",
       "sha256": "b275651efef02e2b77436f694711a5c8f41268f4a211d1f7ec609a7bbd7210fc",
       "size": 3016
+    },
+    {
+      "name": "containerd",
+      "version": "2.3.7-r0",
+      "repo": "community",
+      "sha256": "cad371c40bdc92a32cc5ca9beea20354a93c1c5c2720ac049e9902f5b181c0fd",
+      "size": 17894048
+    },
+    {
+      "name": "containerd-ctr",
+      "version": "2.3.7-r0",
+      "repo": "community",
+      "sha256": "7df40f1d0c778bb63b5e83eb31cf5b1ce8f870e3d3e196bd1355ca9f909e393d",
+      "size": 9012368
+    },
+    {
+      "name": "containerd-doc",
+      "version": "2.3.7-r0",
+      "repo": "community",
+      "sha256": "836cae0969a2da371c824de7ecc209e87d4e4a96dbf13a67fb62229c53b89312",
+      "size": 14118
+    },
+    {
+      "name": "containerd-openrc",
+      "version": "2.3.7-r0",
+      "repo": "community",
+      "sha256": "da2420431759a8f5ce4794d734c99679169e08db118ab225dd1e97a17da70007",
+      "size": 2872
     },
     {
       "name": "coreutils",
@@ -344,6 +393,27 @@
       "repo": "main",
       "sha256": "70424777d41b8b652a3432ebdeca42c8f0decded674fe31f93e5f1391a1ad566",
       "size": 15827
+    },
+    {
+      "name": "cri-tools",
+      "version": "1.36.0-r3",
+      "repo": "community",
+      "sha256": "38af4abad967ce3f406a663a16f777c5e768271742428b3edadf9c166fe8b697",
+      "size": 21654195
+    },
+    {
+      "name": "crun",
+      "version": "1.31-r0",
+      "repo": "community",
+      "sha256": "ec1664482bc37549e050e017878af7482e1d461248c27108a8569238d513b771",
+      "size": 255261
+    },
+    {
+      "name": "crun-doc",
+      "version": "1.31-r0",
+      "repo": "community",
+      "sha256": "d12734c9647acca21d44c4976900873f9a2012911ead28f0e5e93f6c94148019",
+      "size": 9425
     },
     {
       "name": "cryptsetup-libs",
@@ -507,6 +577,27 @@
       "size": 44659841
     },
     {
+      "name": "etcd",
+      "version": "3.6.11-r3",
+      "repo": "community",
+      "sha256": "ee6c9127ba3ec87d5beb3c6b93c0215b16318a1bf607dc9c735cfb58dece9a3d",
+      "size": 10336446
+    },
+    {
+      "name": "etcd-doc",
+      "version": "3.6.11-r3",
+      "repo": "community",
+      "sha256": "b8bdbd99091b30125f2293ffd1fcfd31aa9fb72c1dc710ddfd02e5fe811ce839",
+      "size": 5654
+    },
+    {
+      "name": "etcd-openrc",
+      "version": "3.6.11-r3",
+      "repo": "community",
+      "sha256": "86f0f03895fe48b2fc255f58bff4522f41fca496855c6afabc7be14a38007122",
+      "size": 2139
+    },
+    {
       "name": "ethtool",
       "version": "7.0-r0",
       "repo": "main",
@@ -645,6 +736,27 @@
       "repo": "main",
       "sha256": "f87afab92aeff6da066eeebb3897c6b25367d96d35c3d813725715039ece3253",
       "size": 10825
+    },
+    {
+      "name": "glib",
+      "version": "2.88.4-r0",
+      "repo": "main",
+      "sha256": "c052d9eee0b8eacb58a5505300bd8020891d245c388d8b1445cd139fad341bf3",
+      "size": 2211070
+    },
+    {
+      "name": "glib-bash-completion",
+      "version": "2.88.4-r0",
+      "repo": "main",
+      "sha256": "e13ac0f5672747cb4f28b2c80b8bd4d28a62409fea9027496c31df6b876189fe",
+      "size": 5127
+    },
+    {
+      "name": "glib-doc",
+      "version": "2.88.4-r0",
+      "repo": "main",
+      "sha256": "293c2c2abb3266050a40390e53578a93f1ee270f631d75249d3565d6cc152faf",
+      "size": 48527
     },
     {
       "name": "gmp",
@@ -988,6 +1100,48 @@
       "repo": "main",
       "sha256": "b80ff47a83a7909a54c0e75b235abcd99fbc6db92d9aa07fc3c54dce3d39ea63",
       "size": 791205
+    },
+    {
+      "name": "kube-apiserver",
+      "version": "1.36.1-r2",
+      "repo": "community",
+      "sha256": "fde5685776c885372106b38f6c6098baa810b3f2cb896c069ed64c4820d52721",
+      "size": 28591084
+    },
+    {
+      "name": "kube-apiserver-openrc",
+      "version": "1.36.1-r2",
+      "repo": "community",
+      "sha256": "aa406140d4d25c7bebbcba2ed8664834e8dbd5b6af8da66afb56c5f90547a2ef",
+      "size": 2020
+    },
+    {
+      "name": "kubectl",
+      "version": "1.36.1-r2",
+      "repo": "community",
+      "sha256": "ce54c1f7f9b7cfcc18c30926feaabbe31d52fb98c554d9dbfec18dcf29696f39",
+      "size": 20183113
+    },
+    {
+      "name": "kubectl-bash-completion",
+      "version": "1.36.1-r2",
+      "repo": "community",
+      "sha256": "a4f610a60af6684fed8f066183d12d1f80e7c10adc73b8b9a0b7f140b9efe82f",
+      "size": 6564
+    },
+    {
+      "name": "kubelet",
+      "version": "1.36.1-r2",
+      "repo": "community",
+      "sha256": "ea7ecc95232d9693f216b70baca0aa096dd416d94a282467bc5eb07ece2be4f0",
+      "size": 21100906
+    },
+    {
+      "name": "kubelet-openrc",
+      "version": "1.36.1-r2",
+      "repo": "community",
+      "sha256": "b4ef24ef8625f60a04eb10c134d96ff7cf8e9eafb52b9a2d878402e079dd78b9",
+      "size": 2083
     },
     {
       "name": "lcms2",
@@ -1506,6 +1660,13 @@
       "repo": "main",
       "sha256": "88196f715b5b3a7d65423dd9196c9c54bc51eb636444e6d9fa03a5e4b3a1a064",
       "size": 26767247
+    },
+    {
+      "name": "log_proxy",
+      "version": "0.7.4-r0",
+      "repo": "community",
+      "sha256": "b8cae6b98251d61965e975c87ab84352fc8d8d622fa6e38a8065ea5257c6a002",
+      "size": 15738
     },
     {
       "name": "logger",
