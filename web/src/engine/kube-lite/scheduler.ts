@@ -14,6 +14,7 @@
 import type { Cluster } from './cluster';
 import { pdbsFor, violatesBudget } from './disruption';
 import { lookupImage } from './images';
+import { delayedBinding, volumeBindingFilter, volumesPreBound } from './storage';
 import { bytes, cpuMilli, iso, type Obj } from './util';
 
 export interface FilterResult {
@@ -419,7 +420,7 @@ export function volumeProblem(c: Cluster, pod: Obj): string | undefined {
     if (!name) continue;
     const pvc = c.get('PersistentVolumeClaim', pod.metadata.namespace, name);
     if (!pvc) return `persistentvolumeclaim "${name}" not found`;
-    if (pvc.status?.phase !== 'Bound') return 'pod has unbound immediate PersistentVolumeClaims';
+    if (pvc.status?.phase !== 'Bound' && !delayedBinding(c, pvc)) return 'pod has unbound immediate PersistentVolumeClaims';
   }
   return undefined;
 }
@@ -510,6 +511,7 @@ export function runScheduler(c: Cluster): void {
     const vol = volumeProblem(c, pod);
     const v = makeView(c);
     const results = vol ? [] : v.nodes.map((n) => filterNode(v, pod, n));
+    if (!vol) volumeBindingFilter(c, pod, results);
     const fit = results.filter((r) => r.ok);
     if (vol || !fit.length) {
       const n = v.nodes.length;
@@ -553,6 +555,7 @@ export function runScheduler(c: Cluster): void {
       // Ties are random in kube-scheduler; here the emptier node, then the first, so runs repeat.
       best = fit.map((r) => r.node).sort((a, b) => scores.get(b)!.total - scores.get(a)!.total || podsOn(a) - podsOn(b))[0];
     }
+    if (!volumesPreBound(c, pod, best)) continue;
     // The Binding subresource: nodeName is set by the API server on POST …/binding.
     const status = { ...pod.status, conditions: [{ type: 'PodScheduled', status: 'True', lastProbeTime: null, lastTransitionTime: iso(c.now) }] };
     delete status.nominatedNodeName;

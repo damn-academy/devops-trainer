@@ -69,12 +69,15 @@ spec:
 
 /**
  * The CSI hostpath driver (kubernetes-csi/csi-driver-host-path) with the
- * sidecars a provisioning-only driver needs, as the simulator names it:
- * Deployment kube-system/csi-hostpathplugin with a container "hostpath".
+ * sidecars a provisioning-only driver needs, named as upstream deploys it
+ * and as the simulator has it: StatefulSet default/csi-hostpathplugin (pod
+ * csi-hostpathplugin-0, ServiceAccount csi-hostpathplugin-sa, the upstream
+ * labels) with a container "hostpath". The reset keeps objects labelled
+ * app.kubernetes.io/part-of=csi-driver-host-path in namespace default.
  */
 const CSI = `apiVersion: storage.k8s.io/v1
 kind: CSIDriver
-metadata: {name: hostpath.csi.k8s.io, labels: {app.kubernetes.io/name: csi-hostpathplugin}}
+metadata: {name: hostpath.csi.k8s.io, labels: {app.kubernetes.io/instance: hostpath.csi.k8s.io, app.kubernetes.io/part-of: csi-driver-host-path, app.kubernetes.io/name: hostpath.csi.k8s.io, app.kubernetes.io/component: csi-driver}}
 spec:
   attachRequired: false
   podInfoOnMount: true
@@ -83,7 +86,7 @@ spec:
 ---
 apiVersion: v1
 kind: ServiceAccount
-metadata: {name: csi-hostpathplugin, namespace: kube-system}
+metadata: {name: csi-hostpathplugin-sa, namespace: default, labels: {app.kubernetes.io/instance: hostpath.csi.k8s.io, app.kubernetes.io/part-of: csi-driver-host-path, app.kubernetes.io/name: csi-hostpathplugin, app.kubernetes.io/component: serviceaccount}}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -118,23 +121,23 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata: {name: csi-hostpath-provisioner}
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: csi-hostpath-provisioner}
-subjects: [{kind: ServiceAccount, name: csi-hostpathplugin, namespace: kube-system}]
+subjects: [{kind: ServiceAccount, name: csi-hostpathplugin-sa, namespace: default}]
 ---
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: csi-hostpathplugin
-  namespace: kube-system
-  labels: {app.kubernetes.io/name: csi-hostpathplugin}
+  namespace: default
+  labels: {app.kubernetes.io/instance: hostpath.csi.k8s.io, app.kubernetes.io/part-of: csi-driver-host-path, app.kubernetes.io/name: csi-hostpathplugin, app.kubernetes.io/component: plugin}
 spec:
+  serviceName: csi-hostpathplugin
   replicas: 1
-  strategy: {type: Recreate}
-  selector: {matchLabels: {app.kubernetes.io/name: csi-hostpathplugin}}
+  selector: {matchLabels: {app.kubernetes.io/instance: hostpath.csi.k8s.io, app.kubernetes.io/part-of: csi-driver-host-path, app.kubernetes.io/name: csi-hostpathplugin, app.kubernetes.io/component: plugin}}
   template:
     metadata:
-      labels: {app.kubernetes.io/name: csi-hostpathplugin}
+      labels: {app.kubernetes.io/instance: hostpath.csi.k8s.io, app.kubernetes.io/part-of: csi-driver-host-path, app.kubernetes.io/name: csi-hostpathplugin, app.kubernetes.io/component: plugin}
     spec:
-      serviceAccountName: csi-hostpathplugin
+      serviceAccountName: csi-hostpathplugin-sa
       tolerations: [{operator: Exists, effect: NoSchedule}]
       containers:
       - name: hostpath

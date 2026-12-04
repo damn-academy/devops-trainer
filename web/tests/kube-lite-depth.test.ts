@@ -79,7 +79,7 @@ function stateful(c: Cluster, replicas = 3, policy = 'OrderedReady') {
 describe('StatefulSet reconciliation', () => {
   it('orders startup, binds individual PVCs, resolves stable DNS, and keeps claims on scale down', () => {
     const c = new Cluster({ addons: ['csi-hostpath'] }); stateful(c);
-    expect(c.list('Pod', 'default').map(p => p.metadata.name)).toEqual(['db-0']);
+    expect(c.list('Pod', 'default').map(p => p.metadata.name).filter(n => n.startsWith('db-'))).toEqual(['db-0']);
     c.advance(90_000);
     expect(c.get('StatefulSet', 'default', 'db')!.status.readyReplicas).toBe(3);
     expect(c.list('PersistentVolumeClaim', 'default')).toHaveLength(3);
@@ -89,9 +89,9 @@ describe('StatefulSet reconciliation', () => {
     expect(c.get('Pod', 'default', 'db-2')!.metadata.deletionTimestamp).toBeTruthy();
     expect(c.get('Pod', 'default', 'db-1')!.metadata.deletionTimestamp).toBeUndefined();
     c.advance(90_000);
-    expect(c.list('Pod', 'default').map(p => p.metadata.name)).toEqual(['db-0']);
+    expect(c.list('Pod', 'default').map(p => p.metadata.name).filter(n => n.startsWith('db-'))).toEqual(['db-0']);
     expect(c.list('PersistentVolumeClaim', 'default')).toHaveLength(3);
-    expect(clusterFacts(c).statefulsets?.[0].pvcs).toHaveLength(3);
+    expect(clusterFacts(c).statefulsets?.find((s) => s.name === "db")?.pvcs).toHaveLength(3);
   });
   it('supports Parallel startup, reverse rolling update, partition, history and undo', async () => {
     const m = await machine(); const c = k8sState(m).cluster!;
@@ -172,7 +172,7 @@ describe('authorization and rollout failure cases', () => {
     const objects = renderChart('postgres-like', 'db', 'default', { replicaCount: 2, persistence: { enabled: false }, image: { tag: 'does-not-exist' } });
     for (const o of objects) c.apply(o);
     c.advance(30_000);
-    expect(c.list('Pod', 'default').map(p => p.metadata.name)).toEqual(['db-0']);
+    expect(c.list('Pod', 'default').map(p => p.metadata.name).filter(n => n.startsWith('db-'))).toEqual(['db-0']);
     expect(c.get('StatefulSet', 'default', 'db')!.status.readyReplicas).toBe(0);
     c.patch('StatefulSet', 'default', 'db', { spec: { updateStrategy: { type: 'OnDelete' }, template: { spec: { containers: [{ name: 'postgres-like', image: 'trainer/web:1.0' }] } } } });
     expect(c.get('Pod', 'default', 'db-0')!.spec.containers[0].image).toContain('does-not-exist');

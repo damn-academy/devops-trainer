@@ -110,7 +110,7 @@ describe('add-ons in kube-lite', () => {
   it('a StorageClass without its running driver: ExternalProvisioning, the claim waits', async () => {
     const m = await mk();
     const c = k8sState(m).cluster!;
-    const d = c.get('Deployment', 'kube-system', 'csi-hostpathplugin')!;
+    const d = c.get('StatefulSet', 'default', 'csi-hostpathplugin')!;
     c.put({ ...d, spec: { ...d.spec, replicas: 0 } });
     c.advance(5000);
     file(m, 'db.yaml', SCENARIOS.find((s) => s.id === 'disk')!.files!['db.yaml']);

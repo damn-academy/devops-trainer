@@ -1,0 +1,51 @@
+/* Living models of module 6 (topology, flash, backup). The frame around them
+   comes from ../../explainers/explainers.css; these are the colours of the
+   things inside: zones, disks, volumes, frozen copies, the object store. */
+.dx-svg .x6-zone { fill: color-mix(in oklch, var(--c-cp) 6%, var(--surface)); stroke: var(--c-cp); stroke-width: 1; stroke-dasharray: 5 3; }
+.dx-svg .x6-node { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.2; }
+.dx-svg .x6-node-ok { fill: var(--c-ok-bg); stroke: var(--c-ok); stroke-width: 1.4; }
+.dx-svg .x6-node-no { fill: var(--bg-2); stroke: var(--c-err); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.dx-svg .x6-obj { fill: color-mix(in oklch, var(--c-cp) 10%, var(--surface)); stroke: var(--c-cp); stroke-width: 1.2; }
+.dx-svg .x6-obj-wait { fill: var(--c-warn-bg); stroke: oklch(0.55 0.1 80); stroke-width: 1.4; stroke-dasharray: 5 3; }
+.dx-svg .x6-ann { fill: var(--highlight); stroke: var(--focus); stroke-width: 1.2; }
+.dx-svg .x6-disk { fill: color-mix(in oklch, var(--c-ok) 22%, var(--surface)); stroke: var(--c-ok); stroke-width: 1.6; }
+.dx-svg .x6-disk-empty { fill: var(--bg-2); stroke: var(--c-ok); stroke-width: 1.4; stroke-dasharray: 4 3; }
+.dx-svg .x6-pod { fill: color-mix(in oklch, var(--c-l4) 40%, var(--surface)); stroke: var(--c-l3); stroke-width: 1.2; }
+.dx-svg .x6-pod-wait { fill: color-mix(in oklch, var(--c-l4) 18%, var(--surface)); stroke: var(--c-l3); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.dx-svg .x6-vol { fill: color-mix(in oklch, var(--c-ok) 8%, var(--surface)); stroke: var(--c-ok); stroke-width: 1.3; }
+.dx-svg .x6-frozen { fill: color-mix(in oklch, var(--c-ns) 9%, var(--surface)); stroke: var(--c-ns); stroke-width: 2; }
+.dx-svg .x6-group { fill: none; stroke: var(--c-ns); stroke-width: 2; stroke-dasharray: 7 4; }
+.dx-svg .x6-row-new { fill: var(--c-ok); font-weight: 650; }
+.dx-svg .x6-row-bad { fill: var(--c-err); font-weight: 650; }
+.dx-svg .x6-row-fix { fill: oklch(0.55 0.1 80); font-weight: 650; }
+.dx-svg .x6-flash { fill: var(--highlight); stroke: var(--focus); stroke-width: 2; animation: x6-flash 1.1s ease-out both; }
+@keyframes x6-flash { 0% { opacity: 0.95; } 100% { opacity: 0.18; } }
+.dx-still .x6-flash { animation: none; opacity: 0.35; }
+.dx-svg .x6-store { fill: color-mix(in oklch, var(--c-neutral) 10%, var(--surface)); stroke: var(--c-neutral); stroke-width: 1.4; }
+.dx-svg .x6-item { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.1; }
+.dx-svg .x6-item-data { fill: color-mix(in oklch, var(--c-ok) 22%, var(--surface)); stroke: var(--c-ok); stroke-width: 1.4; }
+.dx-svg .x6-item-ref { fill: var(--bg-2); stroke: var(--c-ns); stroke-width: 1.3; stroke-dasharray: 4 3; }
+.dx-svg .x6-cluster { fill: none; stroke: var(--ink-2); stroke-width: 1.4; }
+.dx-svg .x6-cluster-lost { fill: var(--c-err-bg); stroke: var(--c-err); stroke-width: 1.6; stroke-dasharray: 6 4; }
+.dx-svg .x6-ns { fill: color-mix(in oklch, var(--c-ns) 6%, var(--surface)); stroke: var(--c-ns); stroke-width: 1.2; stroke-dasharray: 5 3; }
+.dx-svg .x6-storage { fill: color-mix(in oklch, var(--c-ok) 5%, var(--surface)); stroke: var(--line-2); stroke-width: 1.1; }
+.dx-sw.sw-x6-disk { background: color-mix(in oklch, var(--c-ok) 22%, var(--surface)); border-color: var(--c-ok); }
+.dx-sw.sw-x6-disk-empty { background: var(--bg-2); border: 1px dashed var(--c-ok); }
+.dx-sw.sw-x6-pod { background: color-mix(in oklch, var(--c-l4) 40%, var(--surface)); border-color: var(--c-l3); }
+.dx-sw.sw-x6-pod-wait { background: color-mix(in oklch, var(--c-l4) 18%, var(--surface)); border: 1px dashed var(--c-l3); }
+.dx-sw.sw-x6-wait { background: var(--c-warn-bg); border: 1px dashed oklch(0.55 0.1 80); }
+.dx-sw.sw-x6-ann { background: var(--highlight); border-color: var(--focus); }
+.dx-sw.sw-x6-no { background: var(--bg-2); border: 1px dashed var(--c-err); }
+.dx-sw.sw-x6-vol { background: color-mix(in oklch, var(--c-ok) 8%, var(--surface)); border-color: var(--c-ok); }
+.dx-sw.sw-x6-frozen { background: color-mix(in oklch, var(--c-ns) 9%, var(--surface)); border: 2px solid var(--c-ns); }
+.dx-sw.sw-x6-group { background: none; border: 2px dashed var(--c-ns); }
+.dx-sw.sw-x6-flash { background: var(--highlight); border-color: var(--focus); }
+.dx-sw.sw-x6-item { background: var(--surface); border-color: var(--line-2); }
+.dx-sw.sw-x6-item-data { background: color-mix(in oklch, var(--c-ok) 22%, var(--surface)); border-color: var(--c-ok); }
+.dx-sw.sw-x6-item-ref { background: var(--bg-2); border: 1px dashed var(--c-ns); }
+.x6-table { border-collapse: collapse; font-size: 0.85rem; }
+.x6-table th, .x6-table td { border-bottom: 1px solid var(--line); padding: 3px 10px 3px 0; text-align: left; }
+.x6-table th { font-weight: 650; color: var(--ink-2); }
+.x6-table tr.hot td { background: var(--c-err-bg); }
+.x6-table tr.good td { background: var(--c-ok-bg); }
+.dx-svg .x6-ghost { fill: none; stroke: var(--muted); stroke-dasharray: 3 3; }

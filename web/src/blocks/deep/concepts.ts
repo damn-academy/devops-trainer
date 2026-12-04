@@ -17,6 +17,7 @@ import { M02_CONCEPTS } from './m02/concepts';
 import { M03_CONCEPTS } from './m03/concepts';
 import { M04_CONCEPTS } from './m04/concepts';
 import { M05_CONCEPTS } from './m05/concepts';
+import { M06_CONCEPTS } from './m06/concepts';
 
 const c = (id: string, introducedIn: string, term: [string, string], short: [string, string], forms?: Concept['forms']): Concept => ({
   id,
@@ -217,4 +218,5 @@ export const DEEP_CONCEPTS: Concept[] = [
   ...M03_CONCEPTS,
   ...M04_CONCEPTS,
   ...M05_CONCEPTS,
+  ...M06_CONCEPTS,
 ];

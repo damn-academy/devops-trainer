@@ -7,6 +7,7 @@
 // the real kubelet.
 
 import type { Cluster, NodeSim } from './cluster';
+import { volumesAttached } from './storage';
 import { nodeStatus } from './cluster';
 import { fqImage, imageDigest, imageRef, lookupImage, type ImageBehaviour } from './images';
 import { podReady } from './controllers';
@@ -591,6 +592,10 @@ export function runKubelets(c: Cluster): void {
         }
       }
       if (!node.runtime) continue;
+      if (!rt.sandbox && !volumesAttached(c, pod)) {
+        c.putStatus(pod, podStatus(c, pod, rt, node));
+        continue;
+      }
       if (!rt.sandbox) {
         if (!c.components.cni) {
           if (!rt.sandboxFailAt || c.now - rt.sandboxFailAt >= 30_000) {

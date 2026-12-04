@@ -6,8 +6,9 @@ import type { ExplainerSection, Level, QuizItem, QuizOption, Section, TextSectio
 import type { DeepLabProps } from './lab';
 import { diagrams } from './diagrams';
 import { explainers } from './explainers';
+import { explainersM06 } from './m06/explainers';
 
-const KNOWN = new Set([...explainers, ...diagrams].map((e) => e.id));
+const KNOWN = new Set([...explainers, ...explainersM06, ...diagrams].map((e) => e.id));
 
 /**
  * The look step of a lesson: the lead's text before the diagram and the

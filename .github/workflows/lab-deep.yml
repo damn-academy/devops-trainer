@@ -68,6 +68,8 @@ jobs:
             run: V86_TRACE=1 V86_DEEP=exam.m02 npx vitest run tests/deep-reallab-v86.test.ts --silent=false
           - name: module 5 labs and exam
             run: V86_DEEP=m05-cni,m05-nodes,m05-svc,m05-podnet,exam.m05 npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: module 6 labs (CSI by hand, volume growth)
+            run: V86_DEEP=m06-csi,m06-csi-grow npx vitest run tests/deep-reallab-v86.test.ts --silent=false
     defaults:
       run:
         working-directory: web

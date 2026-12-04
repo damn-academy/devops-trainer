@@ -9,7 +9,9 @@
 //
 //  metallb            — EXTERNAL-IP for Services of type LoadBalancer, ARP on the office network
 //  traefik            — Gateway API (Gateway, HTTPRoute) and Ingress → HTTP routing by host and path, TLS from Secrets
-//  csi-hostpath       — the StorageClass and the CSI provisioner: a PVC gets a PV
+//  csi-hostpath       — the StorageClass and the CSI driver: a PVC gets a PV (storage.ts)
+//  snapshot-controller — VolumeSnapshot and VolumeGroupSnapshot (snapshots.ts)
+//  velero             — backups and restores to an S3 bucket (velero.ts)
 //  cert-manager       — Certificate → a Secret of type kubernetes.io/tls signed by the office CA
 //  metrics-server     — the Metrics API: kubectl top and the HPA controller
 //  flux               — source-controller and kustomize-controller: Git → the cluster, drift reverted
@@ -24,10 +26,16 @@ import { lookupImage } from './images';
 import { parseManifests } from './manifests';
 import { httpFrom, podByIp, type HttpResult } from './network';
 import { containerWorkingSet, podServing } from './kubelet';
+import { csiHostpathManifests, storageControllers } from './storage';
+import { snapshotControllerManifests, snapshotControllers } from './snapshots';
+import { veleroControllers, veleroManifests } from './velero';
 import { bytes, clone, cpuMilli, deepEqual, fnv32a, hex, iso, sha256, type Obj } from './util';
 
-export type AddonId = 'metallb' | 'traefik' | 'csi-hostpath' | 'cert-manager' | 'metrics-server' | 'flux' | 'prometheus' | 'node-exporter' | 'kube-state-metrics';
+export type AddonId = 'metallb' | 'traefik' | 'csi-hostpath' | 'cert-manager' | 'metrics-server' | 'flux' | 'prometheus' | 'node-exporter' | 'kube-state-metrics' | 'snapshot-controller' | 'velero';
+/** The add-ons of the layered constructor ("all add-ons" of its scenarios). */
 export const ADDON_IDS: AddonId[] = ['metallb', 'traefik', 'csi-hostpath', 'cert-manager', 'metrics-server', 'flux', 'prometheus', 'node-exporter', 'kube-state-metrics'];
+/** Install order of every add-on: the storage module's ones come after the CSI driver they serve. */
+const INSTALL_ORDER: AddonId[] = [...ADDON_IDS, 'snapshot-controller', 'velero'];
 
 export interface GitCommit {
   sha: string;
@@ -174,18 +182,11 @@ export function addonManifests(id: AddonId): Obj[] {
       ];
     }
     case 'csi-hostpath':
-      return [
-        workload('Deployment', 'kube-system', 'csi-hostpathplugin', { 'app.kubernetes.io/name': 'csi-hostpathplugin' }, ADDON_IMAGES.csi, [9898], { container: 'hostpath' }),
-        {
-          apiVersion: 'storage.k8s.io/v1',
-          kind: 'StorageClass',
-          metadata: { name: 'csi-hostpath-sc', annotations: { 'storageclass.kubernetes.io/is-default-class': 'true' } },
-          provisioner: 'hostpath.csi.k8s.io',
-          reclaimPolicy: 'Delete',
-          volumeBindingMode: 'Immediate',
-          allowVolumeExpansion: true,
-        },
-      ];
+      return csiHostpathManifests();
+    case 'snapshot-controller':
+      return snapshotControllerManifests();
+    case 'velero':
+      return veleroManifests();
     case 'cert-manager':
       return [
         ns('cert-manager'),
@@ -231,7 +232,7 @@ export function addonManifests(id: AddonId): Obj[] {
 
 /** Install the add-ons into a cluster whose control plane runs (at boot). */
 export function installAddons(c: Cluster, ids: AddonId[]): void {
-  const order = ADDON_IDS.filter((id) => ids.includes(id));
+  const order = INSTALL_ORDER.filter((id) => ids.includes(id));
   for (const id of order) {
     for (const o of addonManifests(id)) {
       if (c.get(o.kind, o.metadata.namespace, o.metadata.name)) continue;
@@ -250,7 +251,7 @@ const SELECTORS: Record<string, { ns: string; key: string; value: string }> = {
   'metallb-controller': { ns: 'metallb-system', key: 'component', value: 'controller' },
   'metallb-speaker': { ns: 'metallb-system', key: 'component', value: 'speaker' },
   traefik: { ns: 'traefik', key: 'app.kubernetes.io/name', value: 'traefik' },
-  'csi-hostpath': { ns: 'kube-system', key: 'app.kubernetes.io/name', value: 'csi-hostpathplugin' },
+  'csi-hostpath': { ns: 'default', key: 'app.kubernetes.io/name', value: 'csi-hostpathplugin' },
   'cert-manager': { ns: 'cert-manager', key: 'app.kubernetes.io/name', value: 'cert-manager' },
   'metrics-server': { ns: 'kube-system', key: 'k8s-app', value: 'metrics-server' },
   'source-controller': { ns: 'flux-system', key: 'app', value: 'source-controller' },
@@ -258,6 +259,8 @@ const SELECTORS: Record<string, { ns: string; key: string; value: string }> = {
   prometheus: { ns: 'monitoring', key: 'app.kubernetes.io/name', value: 'prometheus' },
   'node-exporter': { ns: 'monitoring', key: 'app.kubernetes.io/name', value: 'node-exporter' },
   'kube-state-metrics': { ns: 'monitoring', key: 'app.kubernetes.io/name', value: 'kube-state-metrics' },
+  'snapshot-controller': { ns: 'kube-system', key: 'app.kubernetes.io/name', value: 'snapshot-controller' },
+  velero: { ns: 'velero', key: 'component', value: 'velero' },
 };
 
 export function addonPods(c: Cluster, which: keyof typeof SELECTORS | string): Obj[] {
@@ -268,7 +271,7 @@ export function addonPods(c: Cluster, which: keyof typeof SELECTORS | string): O
 
 /** At least one pod of the add-on's workload runs and is Ready. */
 export function running(c: Cluster, which: string): boolean {
-  const base = which.startsWith('metallb') ? 'metallb' : which.endsWith('-controller') ? 'flux' : which;
+  const base = which.startsWith('metallb') ? 'metallb' : which.endsWith('-controller') && which !== 'snapshot-controller' ? 'flux' : which;
   if (!c.addons || !c.addons.installed.includes(base as AddonId)) return false;
   return addonPods(c, which).some((p) => podServing(c, p));
 }
@@ -295,7 +298,9 @@ function setStatus(c: Cluster, obj: Obj, status: Obj): void {
 
 /** Run every add-on controller once (called on each tick while the API works). */
 export function runAddons(c: Cluster): void {
-  if (c.components['controller-manager']) pvBinder(c);
+  storageControllers(c);
+  snapshotControllers(c);
+  veleroControllers(c);
   if (!c.addons) return;
   if (running(c, 'metallb-controller')) metallb(c);
   if (running(c, 'traefik')) traefikStatus(c);
@@ -306,7 +311,6 @@ export function runAddons(c: Cluster): void {
       for (const h of c.list('HorizontalPodAutoscaler')) hpa(c, h);
     }
   }
-  if (running(c, 'csi-hostpath')) csiProvisioner(c);
   flux(c);
   if (c.now - c.addons.lastScrape >= 30_000) {
     c.addons.lastScrape = c.now;
@@ -668,102 +672,7 @@ function certManager(c: Cluster): void {
   }
 }
 
-// ── storage: the PV binder (kube-controller-manager) and the CSI provisioner ──
-
-const claimKey = (pvc: Obj) => `${pvc.metadata.namespace}/${pvc.metadata.name}`;
-const defaultClass = (c: Cluster) => c.list('StorageClass').find((s) => s.metadata.annotations?.['storageclass.kubernetes.io/is-default-class'] === 'true');
-
-function pvBinder(c: Cluster): void {
-  const SRC = 'persistentvolume-controller';
-  for (let pvc of c.list('PersistentVolumeClaim')) {
-    if (pvc.metadata.deletionTimestamp) continue;
-    if (pvc.status?.phase === 'Bound') continue;
-    // Retroactive default StorageClass assignment (on since v1.28).
-    if (pvc.spec.storageClassName === undefined) {
-      const d = defaultClass(c);
-      if (d) pvc = c.put({ ...pvc, spec: { ...pvc.spec, storageClassName: d.metadata.name } });
-    }
-    const pv = c.list('PersistentVolume').find((v) => v.spec?.claimRef?.uid === pvc.metadata.uid || (v.spec?.claimRef && `${v.spec.claimRef.namespace}/${v.spec.claimRef.name}` === claimKey(pvc) && !v.spec.claimRef.uid))
-      ?? c.list('PersistentVolume').find(v => !v.spec?.claimRef && (!v.status?.phase || v.status.phase === 'Available')
-        && (!pvc.spec.volumeName || pvc.spec.volumeName === v.metadata.name)
-        && (v.spec.storageClassName ?? '') === (pvc.spec.storageClassName ?? '')
-        && bytes(v.spec.capacity?.storage ?? '0') >= bytes(pvc.spec.resources?.requests?.storage ?? '0')
-        && (pvc.spec.accessModes ?? []).every((mode: string) => (v.spec.accessModes ?? []).includes(mode))
-        && (v.spec.volumeMode ?? 'Filesystem') === (pvc.spec.volumeMode ?? 'Filesystem')
-        && Object.entries(pvc.spec.selector?.matchLabels ?? {}).every(([key, value]) => v.metadata.labels?.[key] === value));
-    if (pv) {
-      if (pv.spec.claimRef?.uid !== pvc.metadata.uid) c.put({ ...pv, spec: { ...pv.spec, claimRef: { apiVersion: 'v1', kind: 'PersistentVolumeClaim', name: pvc.metadata.name, namespace: pvc.metadata.namespace, uid: pvc.metadata.uid } } });
-      const bound = c.put({
-        ...pvc,
-        metadata: { ...pvc.metadata, annotations: { ...(pvc.metadata.annotations ?? {}), 'pv.kubernetes.io/bind-completed': 'yes', 'pv.kubernetes.io/bound-by-controller': 'yes' } },
-        spec: { ...pvc.spec, volumeName: pv.metadata.name },
-        status: { phase: 'Bound', accessModes: pv.spec.accessModes, capacity: pv.spec.capacity },
-      });
-      c.putStatus(c.get('PersistentVolume', undefined, pv.metadata.name)!, { phase: 'Bound' });
-      void bound;
-      continue;
-    }
-    const cls: string | undefined = pvc.spec.storageClassName;
-    if (cls === undefined || cls === '') {
-      throttledEvent(c, pvc, 'Normal', 'FailedBinding', 'no persistent volumes available for this claim and no storage class is set', SRC);
-      continue;
-    }
-    const sc = c.get('StorageClass', undefined, cls);
-    if (!sc) {
-      throttledEvent(c, pvc, 'Warning', 'ProvisioningFailed', `storageclass.storage.k8s.io "${cls}" not found`, SRC);
-      continue;
-    }
-    if (pvc.metadata.annotations?.['volume.kubernetes.io/storage-provisioner'] !== sc.provisioner) {
-      pvc = c.put({ ...pvc, metadata: { ...pvc.metadata, annotations: { ...(pvc.metadata.annotations ?? {}), 'volume.beta.kubernetes.io/storage-provisioner': sc.provisioner, 'volume.kubernetes.io/storage-provisioner': sc.provisioner } } });
-    }
-    throttledEvent(
-      c,
-      pvc,
-      'Normal',
-      'ExternalProvisioning',
-      `Waiting for a volume to be created either by the external provisioner '${sc.provisioner}' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered.`,
-      SRC,
-    );
-  }
-  // Released volumes with reclaimPolicy Delete go away with their claim.
-  for (const pv of c.list('PersistentVolume')) {
-    const ref = pv.spec?.claimRef;
-    if (!ref || pv.status?.phase !== 'Bound') continue;
-    const claim = c.get('PersistentVolumeClaim', ref.namespace, ref.name);
-    if (!claim || claim.metadata.uid !== ref.uid) {
-      if (pv.spec.persistentVolumeReclaimPolicy === 'Delete') c.remove('PersistentVolume', undefined, pv.metadata.name);
-      else c.putStatus(pv, { phase: 'Released' });
-    }
-  }
-}
-
-function csiProvisioner(c: Cluster): void {
-  const SRC = 'hostpath.csi.k8s.io_csi-hostpathplugin-0_3f1d2c7a-5b8e-4d61-9a0c-7e2b4f6d8c10';
-  for (const pvc of c.list('PersistentVolumeClaim')) {
-    if (pvc.status?.phase === 'Bound' || pvc.metadata.deletionTimestamp) continue;
-    const sc = pvc.spec.storageClassName ? c.get('StorageClass', undefined, pvc.spec.storageClassName) : undefined;
-    if (!sc || sc.provisioner !== 'hostpath.csi.k8s.io') continue;
-    const name = `pvc-${pvc.metadata.uid}`;
-    if (c.get('PersistentVolume', undefined, name)) continue;
-    c.event(pvc, 'Normal', 'Provisioning', `External provisioner is provisioning volume for claim "${claimKey(pvc)}"`, SRC);
-    c.put({
-      apiVersion: 'v1',
-      kind: 'PersistentVolume',
-      metadata: { name, annotations: { 'pv.kubernetes.io/provisioned-by': 'hostpath.csi.k8s.io', 'volume.kubernetes.io/provisioner-deletion-secret-name': '', 'volume.kubernetes.io/provisioner-deletion-secret-namespace': '' }, finalizers: ['external-provisioner.volume.kubernetes.io/finalizer', 'kubernetes.io/pv-protection'] },
-      spec: {
-        accessModes: pvc.spec.accessModes ?? ['ReadWriteOnce'],
-        capacity: { storage: pvc.spec.resources?.requests?.storage ?? '1Gi' },
-        claimRef: { apiVersion: 'v1', kind: 'PersistentVolumeClaim', name: pvc.metadata.name, namespace: pvc.metadata.namespace, uid: pvc.metadata.uid, resourceVersion: pvc.metadata.resourceVersion },
-        csi: { driver: 'hostpath.csi.k8s.io', volumeHandle: pvc.metadata.uid.replace(/-/g, '').slice(0, 8) + '-' + pvc.metadata.uid.slice(9, 13) + '-11f0-a1b2-0242ac120002', volumeAttributes: { kind: 'file', 'storage.kubernetes.io/csiProvisionerIdentity': '1763456400000-7351-hostpath.csi.k8s.io' } },
-        persistentVolumeReclaimPolicy: sc.reclaimPolicy ?? 'Delete',
-        storageClassName: sc.metadata.name,
-        volumeMode: pvc.spec.volumeMode ?? 'Filesystem',
-      },
-      status: { phase: 'Pending' },
-    });
-    c.event(pvc, 'Normal', 'ProvisioningSucceeded', `Successfully provisioned volume ${name}`, SRC);
-  }
-}
+// ── storage: the PV controller and the CSI driver live in storage.ts ──
 
 // ── metrics: what metrics-server reports, and the HPA controller ──
 

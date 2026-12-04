@@ -233,8 +233,10 @@ export class ServerCluster {
     if (r.code) throw new Error(`add-ons: ${r.stderr}`);
     // The CSI driver labels the node it registers on (topology.hostpath.csi/node): a check that the
     // learner left the node labels alone compares them with the exercise's start, so they settle first.
+    // Clusters set up before the driver moved to its upstream place keep the old Deployment: remove it.
+    await this.admin('delete deployment/csi-hostpathplugin serviceaccount/csi-hostpathplugin -n kube-system --ignore-not-found --wait=false');
     await this.exec(`export KUBECONFIG=${ADMIN}
-kubectl -n kube-system rollout status deployment/csi-hostpathplugin --timeout=3m >/dev/null 2>&1
+kubectl -n default rollout status statefulset/csi-hostpathplugin --timeout=3m >/dev/null 2>&1
 for i in $(seq 1 60); do kubectl get nodes -o jsonpath='{.items[*].metadata.labels.topology\\.hostpath\\.csi/node}' | grep -q . && break; sleep 2; done`, '', 300);
   }
 

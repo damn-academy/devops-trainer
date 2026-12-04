@@ -22,6 +22,7 @@ import { evictPod } from './disruption';
 import { runControllers } from './controllers';
 import { runKubelets, type PodRuntime } from './kubelet';
 import { runScheduler } from './scheduler';
+import { enableStorageTopology, servedVersionOf } from './storage';
 import { DNS1123_LABEL, DNS1123_SUBDOMAIN, Rand, clone, deepEqual, getPath, iso, isObj, mergePatch, strategicMerge, type Obj } from './util';
 
 export const K8S_VERSION = 'v1.37.1+k3s1';
@@ -93,6 +94,8 @@ export interface ClusterOptions {
   proxyReplacement?: boolean;
   /** The nodes come from kubeadm at this version, not from k3s (versions, roles, runtime). */
   kubeadmVersion?: string;
+  /** The CSI hostpath driver reports topology: CSINodes, node labels, PVs pinned to a node. */
+  storageTopology?: boolean;
 }
 
 export interface ClusterState {
@@ -317,6 +320,7 @@ export class Cluster {
       this.nodes[0].images.push('rancher/mirrored-coredns-coredns:1.12.3');
     }
     if (this.addons?.installed.length) installAddons(this, this.addons.installed);
+    if (o.storageTopology) enableStorageTopology(this);
     this.advance(30_000);
     // Everything that exists at boot is "a few days old", as on a cluster you are given.
     const back = 4 * 86_400_000 - 30_000;
@@ -657,7 +661,7 @@ export class Cluster {
   /** Resolve kind + apiVersion of a manifest or throw the error kubectl prints. */
   resolveManifest(obj: Obj): KindInfo {
     if (!isObj(obj) || !obj.kind || !obj.apiVersion) throw new ApiError(400, 'BadRequest', 'error validating data: [apiVersion not set, kind not set]; if you choose to ignore these errors, turn validation off with --validate=false', true);
-    const info = this.kinds.byKind(obj.kind, obj.apiVersion);
+    const info = this.kinds.byKind(obj.kind, obj.apiVersion) ?? servedVersionOf(this, obj);
     if (!info) {
       const anyVersion = this.kinds.byKind(obj.kind);
       const hint = anyVersion ? ` (this kind is served as ${apiVersionOf(anyVersion)})` : '';

@@ -47,7 +47,8 @@ describe('module 5: one course module', () => {
         const ok = (moduleOf.get(from) ?? -1) < (moduleOf.get(l.id) ?? -1) || at.get(from)! <= at.get(l.id)!;
         expect(ok, `${l.id} uses ${id}, introduced later in ${from}`).toBe(true);
       }
-      const cluster = l.sections.some((s) => s.kind === 'terminal' && s.machine === 'sim');
+      // Module 5's own rule; module 6 (CSI) links the mount namespace on purpose.
+      const cluster = all.some((x) => x.id === l.id) && l.sections.some((s) => s.kind === 'terminal' && s.machine === 'sim');
       if (cluster) for (const id of KERNEL) expect(used.has(id), `${l.id} works in the cluster and links the kernel concept ${id}`).toBe(false);
     }
   });

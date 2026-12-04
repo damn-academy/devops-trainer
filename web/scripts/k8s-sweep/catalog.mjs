@@ -29,6 +29,7 @@
 import { DEEP_M03_CATALOG } from './catalog-deep-m03.mjs';
 import { CATALOG_DEEP_M04 } from './catalog-deep-m04.mjs';
 import { CATALOG_DEEP_M05 } from './catalog-deep-m05.mjs';
+import { CATALOG_DEEP_M06 } from './catalog-deep-m06.mjs';
 
 /** A heredoc that writes `text` into `path`. */
 const file = (path, text) => `cat > ${path} <<'EOF'\n${text.endsWith('\n') ? text : `${text}\n`}EOF`;
@@ -861,4 +862,7 @@ export const CATALOG = {
 
   // ── Kubernetes Deep Dive, module 5 ──
   ...CATALOG_DEEP_M05,
+
+  // ── Kubernetes Deep Dive, module 6 ──
+  ...CATALOG_DEEP_M06,
 };
