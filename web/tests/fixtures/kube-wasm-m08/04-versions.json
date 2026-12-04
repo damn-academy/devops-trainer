@@ -1,0 +1,126 @@
+{
+ "recorded": "kube.wasm 1.37.2 under Node.js, no worker node",
+ "scenario": "04-versions.sh",
+ "steps": [
+  {
+   "line": "kubectl apply -f crd-alpha.yaml",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl wait --for=condition=Established crd/websites.web.example.com --timeout=30s",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com condition met\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get crd websites.web.example.com -o jsonpath={.status.storedVersions}",
+   "code": 0,
+   "stdout": "[\"v1alpha1\"]",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl api-resources --api-group=web.example.com",
+   "code": 0,
+   "stdout": "NAME       SHORTNAMES   APIVERSION           NAMESPACED   KIND\nwebsites   ws           web.example.com/v1   true         Website\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f old.yaml",
+   "code": 0,
+   "stdout": "website.web.example.com/old created\n",
+   "stderr": "Warning: web.example.com/v1alpha1 Website is deprecated; use web.example.com/v1\n"
+  },
+  {
+   "line": "kubectl get websites.v1alpha1.web.example.com old -o jsonpath={.spec}",
+   "code": 0,
+   "stdout": "{\"host\":\"old.example.com\",\"image\":\"trainer/web:1.0\",\"replicas\":1}",
+   "stderr": "Warning: web.example.com/v1alpha1 Website is deprecated; use web.example.com/v1\n"
+  },
+  {
+   "line": "kubectl get websites.v1.web.example.com old -o jsonpath={.spec}",
+   "code": 0,
+   "stdout": "{\"image\":\"trainer/web:1.0\",\"replicas\":1}",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f crd-v1.yaml",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com configured\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get crd websites.web.example.com -o jsonpath={.status.storedVersions}",
+   "code": 0,
+   "stdout": "[\"v1alpha1\",\"v1\"]",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get websites.v1alpha1.web.example.com old -o yaml",
+   "code": 0,
+   "stdout": "apiVersion: web.example.com/v1alpha1\nkind: Website\nmetadata:\n  annotations:\n    kubectl.kubernetes.io/last-applied-configuration: |\n      {\"apiVersion\":\"web.example.com/v1alpha1\",\"kind\":\"Website\",\"metadata\":{\"annotations\":{},\"name\":\"old\",\"namespace\":\"default\"},\"spec\":{\"host\":\"old.example.com\",\"image\":\"trainer/web:1.0\",\"replicas\":1}}\n  creationTimestamp: \"2026-12-03T23:08:10Z\"\n  generation: 1\n  name: old\n  namespace: default\n  resourceVersion: \"223\"\n  uid: 3bba197a-80a6-4b7a-88b6-920319fa588d\nspec:\n  host: old.example.com\n  image: trainer/web:1.0\n  replicas: 1\n",
+   "stderr": "Warning: web.example.com/v1alpha1 Website is deprecated; use web.example.com/v1\n"
+  },
+  {
+   "line": "kubectl get websites.v1.web.example.com old -o jsonpath={.spec}",
+   "code": 0,
+   "stdout": "{\"image\":\"trainer/web:1.0\",\"replicas\":1}",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get websites",
+   "code": 0,
+   "stdout": "NAME   AGE\nold    1s\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get website old -o jsonpath={.apiVersion}",
+   "code": 0,
+   "stdout": "web.example.com/v1",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl label website old team=web",
+   "code": 0,
+   "stdout": "website.web.example.com/old labeled\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get websites.v1alpha1.web.example.com old -o jsonpath={.spec}",
+   "code": 0,
+   "stdout": "{\"image\":\"trainer/web:1.0\",\"replicas\":1}",
+   "stderr": "Warning: web.example.com/v1alpha1 Website is deprecated; use web.example.com/v1\n"
+  },
+  {
+   "line": "kubectl patch crd websites.web.example.com --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/versions/0/served\",\"value\":false}]'",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com patched\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get websites.v1alpha1.web.example.com old",
+   "code": 1,
+   "stdout": "",
+   "stderr": "Error from server (NotFound): the server could not find the requested resource (get websites.web.example.com old)\n"
+  },
+  {
+   "line": "kubectl get websites old -o jsonpath={.spec}",
+   "code": 0,
+   "stdout": "{\"image\":\"trainer/web:1.0\",\"replicas\":1}",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get crd websites.web.example.com -o jsonpath={.status.storedVersions}",
+   "code": 0,
+   "stdout": "[\"v1alpha1\",\"v1\"]",
+   "stderr": ""
+  }
+ ]
+}

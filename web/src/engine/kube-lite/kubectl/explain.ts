@@ -424,41 +424,6 @@ export function findField(kind: string, path: string[]): ExplainTarget | { error
   return { kind, group: k.group, version: k.version, path, field, fields: field ? fields : k.f, desc: field ? field.d : k.d };
 }
 
-/** A field of an openAPIV3Schema node, typed the way kubectl explain prints it. */
-function schemaField(node: Record<string, any>, req: boolean): Field {
-  const items = node.items as Record<string, any> | undefined;
-  const t = node.type === 'object' ? (node.properties ? 'Object' : node.additionalProperties?.type === 'string' ? 'map[string]string' : 'Object')
-    : node.type === 'array' ? `[]${items?.type === 'object' ? 'Object' : items?.type ?? 'Object'}`
-    : node['x-kubernetes-int-or-string'] ? 'IntOrString' : node.type ?? 'Object';
-  return { t, d: String(node.description ?? ''), req, ...(node.enum ? { enum: node.enum.map((e: unknown) => JSON.stringify(e)) } : {}), ...(schemaFields(items?.type === 'object' ? items : node) ? { f: schemaFields(items?.type === 'object' ? items : node) } : {}) };
-}
-
-function schemaFields(node: Record<string, any> | undefined): Record<string, Field> | undefined {
-  if (!node?.properties) return undefined;
-  const req = new Set<string>(node.required ?? []);
-  return Object.fromEntries(Object.entries(node.properties as Record<string, Record<string, any>>).map(([n, sub]) => [n, schemaField(sub, req.has(n))]));
-}
-
-/**
- * Walk a field of a custom resource in the schema of its CRD, as kubectl
- * explain does with the OpenAPI the API server publishes for the CRD; null
- * when the CRD gives no structural schema.
- */
-export function findCustomField(crd: Record<string, any>, version: string, path: string[]): ExplainTarget | { error: string } | null {
-  const schema = (crd.spec?.versions ?? []).find((v: Record<string, any>) => v.name === version)?.schema?.openAPIV3Schema;
-  if (!schema?.properties) return null;
-  const kind = crd.spec.names.kind as string;
-  let fields = schemaFields(schema);
-  let field: Field | undefined;
-  for (const part of path) {
-    const next = fields?.[part];
-    if (!next) return { error: `error: field "${part}" does not exist` };
-    field = next;
-    fields = next.f as Record<string, Field> | undefined;
-  }
-  return { kind, group: crd.spec.group, version, path, field, fields, desc: field ? field.d : String(schema.description ?? '') };
-}
-
 /** The text `kubectl explain` prints. */
 export function explainText(t: ExplainTarget, recursive = false): string {
   let out = '';

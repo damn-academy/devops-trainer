@@ -1,0 +1,84 @@
+{
+ "recorded": "kube.wasm 1.37.2 under Node.js, no worker node",
+ "scenario": "01-crd.sh",
+ "steps": [
+  {
+   "line": "kubectl get websites",
+   "code": 1,
+   "stdout": "",
+   "stderr": "error: the server doesn't have a resource type \"websites\"\n"
+  },
+  {
+   "line": "kubectl apply -f crd.yaml",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl wait --for=condition=Established crd/websites.web.example.com --timeout=30s",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com condition met\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get crd",
+   "code": 0,
+   "stdout": "NAME                       SCOPE        VERSIONS      CREATED AT\nwebsites.web.example.com   Namespaced   v1(storage)   2026-12-03T23:07:37Z\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl api-resources --api-group=web.example.com",
+   "code": 0,
+   "stdout": "NAME       SHORTNAMES   APIVERSION           NAMESPACED   KIND\nwebsites   ws           web.example.com/v1   true         Website\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f blog.yaml",
+   "code": 0,
+   "stdout": "website.web.example.com/blog created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get websites",
+   "code": 0,
+   "stdout": "NAME   AGE\nblog   0s\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get ws blog -o jsonpath={.spec}",
+   "code": 0,
+   "stdout": "{\"image\":\"trainer/web:1.0\",\"replicas\":2}",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f typo.yaml",
+   "code": 1,
+   "stdout": "",
+   "stderr": "Error from server (BadRequest): error when creating \"typo.yaml\": Website in version \"v1\" cannot be handled as a Website: strict decoding error: unknown field \"spec.replcias\"\n"
+  },
+  {
+   "line": "kubectl apply -f typo.yaml --validate=false",
+   "code": 0,
+   "stdout": "website.web.example.com/typo created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get ws typo -o jsonpath={.spec}",
+   "code": 0,
+   "stdout": "{\"image\":\"trainer/web:1.0\"}",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl explain website.spec",
+   "code": 0,
+   "stdout": "GROUP:      web.example.com\nKIND:       Website\nVERSION:    v1\n\nFIELD: spec <Object>\n\n\nDESCRIPTION:\n    <empty>\nFIELDS:\n  image\t<string>\n    <no description>\n\n  replicas\t<integer>\n    <no description>\n\n\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get crd websites.web.example.com -o jsonpath={.status.storedVersions}",
+   "code": 0,
+   "stdout": "[\"v1\"]",
+   "stderr": ""
+  }
+ ]
+}

@@ -23,6 +23,7 @@ import { M04_EXAMS, M04_LESSONS, M04_MODULE, M04_QUIZ, explainersM04 } from './m
 import { M05_EXAMS, M05_LESSONS, M05_MODULE, M05_QUIZ } from './m05';
 import { M06_EXAMS, M06_LESSONS, M06_MODULE, M06_QUIZ } from './m06';
 import { M07_EXAMS, M07_EXPLAINERS, M07_LESSONS, M07_MODULE, M07_QUIZ } from './m07';
+import { M08_EXAMS, M08_EXPLAINERS, M08_LESSONS, M08_MODULE, M08_QUIZ } from './m08';
 
 // Every concept is in its lesson's `introduces`, also when the lesson's
 // portions do not link it, so that its card is in the glossary from there on.
@@ -35,10 +36,10 @@ const withConcepts = (l: Lesson): Lesson => {
 };
 
 // Modules in course order: append a module's exports here.
-export const DEEP_MODULES: CourseModule[] = [M01_MODULE, M02_MODULE, M03_MODULE, M04_MODULE, M05_MODULE, M06_MODULE, M07_MODULE];
-export const DEEP_LESSONS: Lesson[] = [...M01_LESSONS, ...M02_LESSONS, ...M03_LESSONS, ...M04_LESSONS, ...M05_LESSONS, ...M06_LESSONS, ...M07_LESSONS].map(withConcepts);
-export const DEEP_QUIZ: QuizItem[] = [...M01_QUIZ, ...M02_QUIZ, ...M03_QUIZ, ...M04_QUIZ, ...M05_QUIZ, ...M06_QUIZ, ...M07_QUIZ];
-export const DEEP_EXAMS: Exam[] = [...M01_EXAMS, ...M02_EXAMS, ...M03_EXAMS, ...M04_EXAMS, ...M05_EXAMS, ...M06_EXAMS, ...M07_EXAMS];
+export const DEEP_MODULES: CourseModule[] = [M01_MODULE, M02_MODULE, M03_MODULE, M04_MODULE, M05_MODULE, M06_MODULE, M07_MODULE, M08_MODULE];
+export const DEEP_LESSONS: Lesson[] = [...M01_LESSONS, ...M02_LESSONS, ...M03_LESSONS, ...M04_LESSONS, ...M05_LESSONS, ...M06_LESSONS, ...M07_LESSONS, ...M08_LESSONS].map(withConcepts);
+export const DEEP_QUIZ: QuizItem[] = [...M01_QUIZ, ...M02_QUIZ, ...M03_QUIZ, ...M04_QUIZ, ...M05_QUIZ, ...M06_QUIZ, ...M07_QUIZ, ...M08_QUIZ];
+export const DEEP_EXAMS: Exam[] = [...M01_EXAMS, ...M02_EXAMS, ...M03_EXAMS, ...M04_EXAMS, ...M05_EXAMS, ...M06_EXAMS, ...M07_EXAMS, ...M08_EXAMS];
 
 const block: Block = {
   id: 'deep',
@@ -67,6 +68,9 @@ export default defineModule({
   concepts: DEEP_CONCEPTS,
   quiz: DEEP_QUIZ,
   exams: DEEP_EXAMS,
-  explainers: [...explainers, ...diagrams, ...M02_VISUALS, ...M03_EXPLAINERS, ...explainersM04, ...explainersM06, ...M07_EXPLAINERS],
-  widgets: [lazyWidget('deep.step', async () => (await import('./step/widget')).mountDeepStep)],
+  explainers: [...explainers, ...diagrams, ...M02_VISUALS, ...M03_EXPLAINERS, ...explainersM04, ...explainersM06, ...M07_EXPLAINERS, ...M08_EXPLAINERS],
+  widgets: [
+    lazyWidget('deep.step', async () => (await import('./step/widget')).mountDeepStep),
+    lazyWidget('deep.operator-lab', async () => (await import('./m08/operator-lab/widget')).mountOperatorLab),
+  ],
 });

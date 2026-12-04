@@ -1,0 +1,114 @@
+{
+ "recorded": "kube.wasm 1.37.2 under Node.js, no worker node",
+ "scenario": "09-exam-stuck.sh",
+ "steps": [
+  {
+   "line": "kubectl apply -f backup-crd.yaml",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/backups.ops.example.com created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f crd-domain.yaml",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl wait --for=condition=Established crd/backups.ops.example.com crd/websites.web.example.com --timeout=30s",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/backups.ops.example.com condition met\ncustomresourcedefinition.apiextensions.k8s.io/websites.web.example.com condition met\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f db.yaml",
+   "code": 0,
+   "stdout": "namespace/db created\nbackup.ops.example.com/nightly created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f promo.yaml",
+   "code": 0,
+   "stdout": "namespace/promo created\nwebsite.web.example.com/landing created\nwebsite.web.example.com/sale created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl delete namespace db --wait=false",
+   "code": 0,
+   "stdout": "namespace \"db\" deleted\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl delete namespace promo --wait=false",
+   "code": 0,
+   "stdout": "namespace \"promo\" deleted\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 8",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get namespace db -o jsonpath='{.status.conditions[?(@.type==\"NamespaceFinalizersRemaining\")].message}'",
+   "code": 0,
+   "stdout": "Some content in the namespace has finalizers remaining: ops.example.com/snapshot in 1 resource instances",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get namespace promo -o jsonpath='{.status.conditions[?(@.type==\"NamespaceFinalizersRemaining\")].message}'",
+   "code": 0,
+   "stdout": "Some content in the namespace has finalizers remaining: web.example.com/dns-record in 2 resource instances",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n db patch backup nightly --type=merge -p '{\"metadata\":{\"finalizers\":null}}'",
+   "code": 0,
+   "stdout": "backup.ops.example.com/nightly patched\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n promo patch website landing --type=merge -p '{\"metadata\":{\"finalizers\":null}}'",
+   "code": 0,
+   "stdout": "website.web.example.com/landing patched\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 8",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get namespace db",
+   "code": 1,
+   "stdout": "",
+   "stderr": "Error from server (NotFound): namespaces \"db\" not found\n"
+  },
+  {
+   "line": "kubectl get namespace promo -o jsonpath='{.status.conditions[?(@.type==\"NamespaceFinalizersRemaining\")].message}'",
+   "code": 0,
+   "stdout": "Some content in the namespace has finalizers remaining: web.example.com/dns-record in 1 resource instances",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n promo patch website sale --type=merge -p '{\"metadata\":{\"finalizers\":null}}'",
+   "code": 0,
+   "stdout": "website.web.example.com/sale patched\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 8",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get namespace promo",
+   "code": 1,
+   "stdout": "",
+   "stderr": "Error from server (NotFound): namespaces \"promo\" not found\n"
+  }
+ ]
+}

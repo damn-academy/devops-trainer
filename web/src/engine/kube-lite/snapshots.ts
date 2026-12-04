@@ -272,8 +272,8 @@ function syncSnapshots(c: Cluster): void {
     }
     let cur = vs;
     if (!vs.spec.volumeSnapshotClassName) cur = c.put({ ...vs, spec: { ...vs.spec, volumeSnapshotClassName: cls.metadata.name } });
-    if (!(cur.metadata.finalizers ?? []).includes('snapshot.storage.kubernetes.io/volumesnapshot-as-source-protection')) {
-      cur = c.put({ ...cur, metadata: { ...cur.metadata, finalizers: ['snapshot.storage.kubernetes.io/volumesnapshot-as-source-protection', 'snapshot.storage.kubernetes.io/volumesnapshot-bound-protection'] } });
+    if (!(cur.metadata.finalizers ?? []).includes(AS_SOURCE)) {
+      cur = c.put({ ...cur, metadata: { ...cur.metadata, finalizers: [AS_SOURCE, BOUND] } });
     }
     const name = `snapcontent-${vs.metadata.uid}`;
     c.put({
@@ -434,7 +434,26 @@ function syncGroupSnapshots(c: Cluster, driverUp: boolean): void {
   }
 }
 
-// ── deletion: a content whose snapshot is gone ──
+// ── deletion: a snapshot being deleted, a content whose snapshot is gone ──
+
+const AS_SOURCE = 'snapshot.storage.kubernetes.io/volumesnapshot-as-source-protection';
+const BOUND = 'snapshot.storage.kubernetes.io/volumesnapshot-bound-protection';
+
+/**
+ * A snapshot marked for deletion loses the controller's finalizers, so the
+ * API server can remove it and its content goes after it: the bound
+ * protection at once, the source protection when no claim is still being
+ * restored from it.
+ */
+function releaseDeleted(c: Cluster): void {
+  for (const vs of c.list('VolumeSnapshot')) {
+    if (!vs.metadata.deletionTimestamp) continue;
+    const fins: string[] = vs.metadata.finalizers ?? [];
+    const restoring = c.list('PersistentVolumeClaim', vs.metadata.namespace).some((p) => p.spec?.dataSource?.kind === 'VolumeSnapshot' && p.spec.dataSource.name === vs.metadata.name && p.status?.phase !== 'Bound');
+    const keep = fins.filter((f) => f !== BOUND && (f !== AS_SOURCE || restoring));
+    if (keep.length !== fins.length) c.put({ ...vs, metadata: { ...vs.metadata, finalizers: keep.length ? keep : undefined } });
+  }
+}
 
 function cleanup(c: Cluster): void {
   for (const content of c.list('VolumeSnapshotContent')) {
@@ -469,6 +488,7 @@ export function snapshotControllers(c: Cluster): void {
     syncSnapshots(c);
     if (c.kinds.byKind('VolumeGroupSnapshot')) syncGroupSnapshots(c, driverUp);
     syncSnapshots(c);
+    releaseDeleted(c);
     cleanup(c);
   }
 }

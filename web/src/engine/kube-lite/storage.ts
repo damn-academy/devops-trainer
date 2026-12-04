@@ -900,13 +900,3 @@ export function storageDescribe(c: Cluster, o: Obj): string | undefined {
   if (o.kind === 'PersistentVolume') return describePv(c, o);
   return undefined;
 }
-
-/** Served versions of a CRD other than the preferred one resolve to it (the API server converts). */
-export function servedVersionOf(c: Cluster, obj: Obj): KindInfo | undefined {
-  const [group, version] = String(obj.apiVersion ?? '').split('/');
-  if (!version) return undefined;
-  const info = c.kinds.all().find((x) => x.custom && x.kind === obj.kind && x.group === group);
-  if (!info) return undefined;
-  const crd = c.get('CustomResourceDefinition', undefined, `${info.plural}.${info.group}`);
-  return (crd?.spec?.versions ?? []).some((v: Obj) => v.name === version && v.served !== false) ? info : undefined;
-}

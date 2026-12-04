@@ -735,53 +735,30 @@ export function celEval(expr: string, scope: Scope = {}, declared?: string[]): u
 /** CEL keywords a property name may not be used as; a rule names such a property `__name__`. */
 const ESCAPED_WORDS = new Set(['true', 'false', 'null', 'in', 'as', 'break', 'const', 'continue', 'else', 'for', 'function', 'if', 'import', 'let', 'loop', 'package', 'namespace', 'return', 'var', 'void', 'while']);
 
-/** A property name as a CRD rule writes it (Kubernetes' CEL escaping: `__namespace__`, `__dash__`, `__dot__`, `__slash__`, `__underscores__`). */
-export function escapeProperty(k: string): string {
-  if (ESCAPED_WORDS.has(k)) return `__${k}__`;
-  return k.replace(/__/g, '__underscores__').replace(/\./g, '__dot__').replace(/-/g, '__dash__').replace(/\//g, '__slash__');
-}
-
-/** A JSON value with its object keys escaped, as a rule sees `self`. */
+/**
+ * A JSON value as a rule sees `self`: a property named by a CEL keyword is
+ * also reachable as `__name__` (Kubernetes' CEL escaping, `self.__namespace__`).
+ * Other names keep their spelling, so map keys stay as they are.
+ */
 export function escapeKeys(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(escapeKeys);
-  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [escapeProperty(k), escapeKeys(x)]));
-  return v;
+  if (!v || typeof v !== 'object') return v;
+  const out: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+    out[k] = escapeKeys(x);
+    if (ESCAPED_WORDS.has(k)) out[`__${k}__`] = out[k];
+  }
+  return out;
 }
 
 /** Does a rule compare with the old object (a transition rule, checked on updates only)? */
 export const isTransitionRule = (rule: string) => /\boldSelf\b/.test(rule);
 
-/** Evaluates a CRD rule with `self` (and `oldSelf`); true when it holds. Throws CelError or CelSyntaxError. */
-export function evalRule(rule: string, self: unknown, oldSelf?: unknown): boolean {
+/** Evaluates a CRD rule with `self` (and `oldSelf` for a transition rule); returns what it yields. Throws CelError or CelSyntaxError. */
+export function evalRuleValue(rule: string, self: unknown, oldSelf?: unknown): unknown {
   const scope: Scope = isTransitionRule(rule) ? { self: escapeKeys(self), oldSelf: escapeKeys(oldSelf) } : { self: escapeKeys(self) };
-  return evaluate(compile(rule, ['self', 'oldSelf']), scope) === true;
+  return evaluate(compile(rule, ['self', 'oldSelf']), scope);
 }
 
-/** The value as the API server quotes it in a field error: scalars as JSON, objects and lists left out. */
-const quoted = (v: unknown) => (v !== null && typeof v === 'object' ? '' : `${JSON.stringify(v)}: `);
-
-/**
- * The CEL validation errors of a value against its schema node and the
- * nodes below it, in the API server's wording (Kubernetes 1.37):
- * `<path>: Invalid value: "<scalar>": <message>`, without the value for an
- * object or a list. A rule that cannot be evaluated lets the value pass.
- */
-export function celErrors(schema: Record<string, any> | undefined, v: unknown, old: unknown, hasOld: boolean, path: string, errs: string[]): void {
-  if (!schema || v === undefined) return;
-  for (const r of (schema['x-kubernetes-validations'] ?? []) as { rule: string; message?: string }[]) {
-    if (isTransitionRule(r.rule) && (!hasOld || old === undefined)) continue;
-    let ok = true;
-    try {
-      ok = evalRule(r.rule, v, old);
-    } catch (e) {
-      if (!(e instanceof CelError || e instanceof CelSyntaxError)) throw e;
-    }
-    if (!ok) errs.push(`${path}: Invalid value: ${quoted(v)}${r.message ?? `failed rule: ${r.rule}`}`);
-  }
-  if (v && typeof v === 'object' && !Array.isArray(v) && schema.properties) {
-    for (const [k, sub] of Object.entries(schema.properties as Record<string, any>)) {
-      const o = old && typeof old === 'object' ? (old as Record<string, unknown>)[k] : undefined;
-      celErrors(sub, (v as Record<string, unknown>)[k], o, hasOld && o !== undefined, `${path}.${k}`, errs);
-    }
-  }
-}
+/** Does a CRD rule hold? */
+export const evalRule = (rule: string, self: unknown, oldSelf?: unknown): boolean => evalRuleValue(rule, self, oldSelf) === true;

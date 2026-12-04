@@ -4,14 +4,14 @@
 // invalid: spec.selector: Required value"), because a learner who reads
 // them here should recognise them on the real stage.
 
+import { validateCustom } from './crd';
 import type { Cluster } from './cluster';
 import { ApiError } from './cluster';
 import { imageRef } from './images';
 import { pvcUpdateErrors } from './storage';
 import type { KindInfo } from './kinds';
 import { cronError, validTimeZone } from './cron';
-import { celErrors } from './cel';
-import { bytes, cpuMilli, deepEqual, goMap, isObj, iso, validQuantity, type Obj } from './util';
+import { bytes, cpuMilli, deepEqual, goMap, iso, validQuantity, type Obj } from './util';
 
 /** Does a label selector (matchLabels + matchExpressions) select these labels? */
 export function selects(sel: Obj | undefined, labels: Obj | undefined): boolean {
@@ -584,33 +584,8 @@ export function validate(c: Cluster, o: Obj, info: KindInfo, prev: Obj | undefin
       break;
     }
   }
-  if (info.custom) validateCustom(c, o, info, errs, prev);
   if (errs.length) invalid(info.kind, name, ...errs);
-}
-
-/** A structural subset of openAPIV3Schema: types, required, enum and the CEL rules of x-kubernetes-validations (cel.ts). */
-function validateCustom(c: Cluster, o: Obj, info: KindInfo, errs: string[], prev?: Obj): void {
-  const crd = c.get('CustomResourceDefinition', undefined, `${info.plural}.${info.group}`);
-  const schema = (crd?.spec?.versions ?? []).find((v: Obj) => v.name === info.version)?.schema?.openAPIV3Schema;
-  if (!schema) return;
-  const walk = (s: Obj | undefined, v: unknown, path: string) => {
-    if (!s || v === undefined) return;
-    const t = s.type;
-    const actual = Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v === 'number' ? (Number.isInteger(v) ? 'integer' : 'number') : typeof v;
-    if (t && t !== actual && !(t === 'number' && actual === 'integer')) {
-      errs.push(`${path}: Invalid value: "${actual}": ${path} in body must be of type ${t}: "${actual}"`);
-      return;
-    }
-    if (s.enum && !s.enum.includes(v)) errs.push(`${path}: Unsupported value: ${JSON.stringify(v)}: supported values: ${s.enum.map((x: unknown) => JSON.stringify(x)).join(', ')}`);
-    if (typeof s.minimum === 'number' && typeof v === 'number' && v < s.minimum) errs.push(`${path}: Invalid value: ${v}: ${path} in body should be greater than or equal to ${s.minimum}`);
-    if (typeof s.maximum === 'number' && typeof v === 'number' && v > s.maximum) errs.push(`${path}: Invalid value: ${v}: ${path} in body should be less than or equal to ${s.maximum}`);
-    if (isObj(v) && s.properties) {
-      for (const r of s.required ?? []) if (!(r in v)) errs.push(`${path}.${r}: Required value`);
-      for (const [k, sub] of Object.entries(s.properties)) walk(sub as Obj, (v as Obj)[k], `${path}.${k}`);
-    }
-  };
-  walk(schema.properties?.spec, o.spec, 'spec');
-  if (!errs.length) celErrors(schema.properties?.spec, o.spec, prev?.spec, !!prev, 'spec', errs);
+  if (info.custom) validateCustom(c, o, info, prev);
 }
 
 export const now = iso;

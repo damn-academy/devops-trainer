@@ -9,6 +9,7 @@ import { storageTable } from '../storage';
 import { age, fmtLabels, isObj, pad, type Obj } from '../util';
 import { accessTable } from '../policy';
 import { csrRow } from '../authn';
+import { printerColumns, storageVersion } from '../crd';
 
 const ago = (c: Cluster, ts: string | undefined) => (ts ? age(c.now - Date.parse(ts)) : '<unknown>');
 
@@ -118,8 +119,28 @@ export interface Table {
   wide?: (o: Obj) => string[];
 }
 
-export function tableFor(c: Cluster, kind: string): Table {
+export function tableFor(c: Cluster, kind: string, version?: string): Table {
+  const custom = c.kinds.byKind(kind);
+  const columns = custom?.custom ? printerColumns(c, custom, version ?? custom.version) : undefined;
+  if (columns) {
+    // A CRD's additionalPrinterColumns replace AGE; priority > 0 columns show only with -o wide.
+    const cell = (o: Obj, col: { type: string; jsonPath: string }) => {
+      const v = evalPath(o, col.jsonPath);
+      if (!v.length || v[0] === undefined || v[0] === null) return '';
+      return col.type === 'date' ? ago(c, String(v[0])) : v.map(show).join(',');
+    };
+    const main = columns.filter((x) => !x.priority);
+    const extra = columns.filter((x) => x.priority);
+    return {
+      head: ['NAME', ...main.map((x) => x.name.toUpperCase())],
+      rows: (o) => [o.metadata.name, ...main.map((x) => cell(o, x))],
+      wideHead: extra.map((x) => x.name.toUpperCase()),
+      wide: (o) => extra.map((x) => cell(o, x)),
+    };
+  }
   switch (kind) {
+    case 'APIService':
+      return { head: ['NAME', 'SERVICE', 'AVAILABLE', 'AGE'], rows: (a) => [a.metadata.name, a.spec?.service ? `${a.spec.service.namespace}/${a.spec.service.name}` : 'Local', a.status?.conditions?.find((x: Obj) => x.type === 'Available')?.status ?? 'Unknown', ago(c, a.metadata.creationTimestamp)] };
     case 'Pod':
       return {
         head: ['NAME', 'READY', 'STATUS', 'RESTARTS', 'AGE'],
@@ -248,7 +269,10 @@ export function tableFor(c: Cluster, kind: string): Table {
     case 'Lease':
       return { head: ['NAME', 'HOLDER', 'AGE'], rows: (l) => [l.metadata.name, l.spec?.holderIdentity ?? '', ago(c, l.metadata.creationTimestamp)] };
     case 'CustomResourceDefinition':
-      return { head: ['NAME', 'CREATED AT'], rows: (d) => [d.metadata.name, d.metadata.creationTimestamp] };
+      return {
+        head: ['NAME', 'SCOPE', 'VERSIONS', 'CREATED AT'],
+        rows: (d) => [d.metadata.name, d.spec?.scope ?? 'Namespaced', ((d.spec?.versions ?? []) as Obj[]).map((v) => `${v.name}${v.name === storageVersion(d) ? '(storage)' : ''}`).join(','), d.metadata.creationTimestamp],
+      };
     case 'PersistentVolumeClaim':
       return {
         head: ['NAME', 'STATUS', 'VOLUME', 'CAPACITY', 'ACCESS MODES', 'STORAGECLASS', 'VOLUMEATTRIBUTESCLASS', 'AGE'],
@@ -311,6 +335,8 @@ export function tableFor(c: Cluster, kind: string): Table {
 }
 
 export interface PrintOpts {
+  /** The version a custom kind is read in (its printer columns). */
+  version?: string;
   wide?: boolean;
   allNamespaces?: boolean;
   showLabels?: boolean;
@@ -321,7 +347,7 @@ export interface PrintOpts {
 }
 
 export function printTable(c: Cluster, kind: string, objs: Obj[], o: PrintOpts): string {
-  const t = tableFor(c, kind);
+  const t = tableFor(c, kind, o.version);
   const head = [...(o.allNamespaces && kind !== 'Node' && kind !== 'Namespace' ? ['NAMESPACE'] : []), ...t.head, ...(o.wide && t.wideHead ? t.wideHead : []), ...(o.labelColumns ?? []).map((l) => l.toUpperCase()), ...(o.showLabels ? ['LABELS'] : [])];
   const rows = objs.map((obj) => {
     const r = t.rows(obj);

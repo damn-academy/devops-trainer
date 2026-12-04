@@ -15,6 +15,10 @@ export interface KindInfo {
   readOnly?: boolean;
   /** Defined by a CustomResourceDefinition. */
   custom?: boolean;
+  /** The CRD's spec.names.categories: `kubectl get all` lists the kinds in the category all. */
+  categories?: string[];
+  /** A version-qualified name of a version the CRD lists but does not serve (the server answers 404). */
+  unserved?: boolean;
 }
 
 export const apiVersionOf = (k: KindInfo) => (k.group ? `${k.group}/${k.version}` : k.version);
@@ -74,6 +78,8 @@ export const BUILTIN_KINDS: KindInfo[] = [
   k('MutatingAdmissionPolicyBinding', 'admissionregistration.k8s.io', 'v1', 'mutatingadmissionpolicybindings', [], false),
   k('ValidatingWebhookConfiguration', 'admissionregistration.k8s.io', 'v1', 'validatingwebhookconfigurations', [], false),
   k('MutatingWebhookConfiguration', 'admissionregistration.k8s.io', 'v1', 'mutatingwebhookconfigurations', [], false),
+  k('APIService', 'apiregistration.k8s.io', 'v1', 'apiservices', [], false, { readOnly: true }),
+  k('StorageVersionMigration', 'storagemigration.k8s.io', 'v1', 'storageversionmigrations', [], false),
 ];
 
 /** The order `kubectl api-resources` prints and `get all` uses. */

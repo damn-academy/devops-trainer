@@ -17,12 +17,13 @@ import { ApiError, Cluster, K8S_VERSION } from '../cluster';
 import { controllerOf, podReady, templateWithoutHash } from '../controllers';
 import { imageRef, lookupImage } from '../images';
 import { GET_ALL, apiVersionOf, type KindInfo } from '../kinds';
+import { VERSION_RE, crdOf, deprecation, explainCustom, servedVersions } from '../crd';
 import { ManifestError, parseManifests } from '../manifests';
 import { clusterOf, K8sState, KUBECONFIG_PATH, machineNow } from '../state';
 import { age, clone, intOrPercent, isObj, iso, mergePatch, pad, parseDuration, strategicMerge, type Obj } from '../util';
 import { bool, distance, list, parseArgs, str, type FlagDef, type Parsed } from './args';
 import { describe, podTemplateText, rfc1123 } from './describe';
-import { explainText, findCustomField, findField } from './explain';
+import { explainText, findField } from './explain';
 import { HELP } from './help';
 import { podExec, tokenize } from './podshell';
 import { customColumns, forOutput, jsonpath, listOf, printTable, sortBy, tableFor, toYaml } from './printers';
@@ -74,13 +75,15 @@ const ALLNS: FlagDef = { long: 'all-namespaces', short: 'A' };
 const FILE: FlagDef = { long: 'filename', short: 'f', value: true, multi: true };
 const DRY: FlagDef = { long: 'dry-run', value: 'optional' };
 const REC: FlagDef = { long: 'recursive', short: 'R' };
+/** --validate: strict (the default), warn, or false/ignore. */
+const VALIDATE: FlagDef = { long: 'validate', value: 'optional' };
 
 const FLAGS: Record<string, FlagDef[]> = {
   auth: [OUT, { long: 'list' }, { long: 'subresource', value: true }, ALLNS],
   get: [OUT, SEL, ALLNS, FILE, { long: 'field-selector', value: true }, { long: 'show-labels' }, { long: 'watch', short: 'w' }, { long: 'no-headers' }, { long: 'sort-by', value: true }, { long: 'label-columns', short: 'L', value: true, multi: true }, REC],
   describe: [SEL, ALLNS, FILE],
-  apply: [FILE, OUT, DRY, REC],
-  create: [...['verb', 'resource', 'resource-name', 'user', 'group', 'serviceaccount'].map(long => ({ long, value: true, multi: true })), { long: 'role', value: true }, { long: 'clusterrole', value: true }, FILE, OUT, DRY, { long: 'image', value: true, multi: true }, { long: 'replicas', short: 'r', value: true }, { long: 'port', value: true }, { long: 'tcp', value: true, multi: true }, { long: 'node-port', value: true }, { long: 'clusterip', value: true }, { long: 'from-literal', value: true, multi: true }, { long: 'from-file', value: true, multi: true }, { long: 'from-env-file', value: true, multi: true }, { long: 'type', value: true }, { long: 'restart', value: true }, { long: 'duration', value: true }, { long: 'audience', value: true, multi: true }, REC, SEL, { long: 'min-available', value: true }, { long: 'max-unavailable', value: true }, { long: 'value', value: true }, { long: 'global-default' }, { long: 'description', value: true }, { long: 'preemption-policy', value: true }, { long: 'schedule', value: true }, { long: 'from', value: true }],
+  apply: [FILE, OUT, DRY, REC, VALIDATE],
+  create: [...['verb', 'resource', 'resource-name', 'user', 'group', 'serviceaccount'].map(long => ({ long, value: true, multi: true })), { long: 'role', value: true }, { long: 'clusterrole', value: true }, FILE, OUT, DRY, { long: 'image', value: true, multi: true }, { long: 'replicas', short: 'r', value: true }, { long: 'port', value: true }, { long: 'tcp', value: true, multi: true }, { long: 'node-port', value: true }, { long: 'clusterip', value: true }, { long: 'from-literal', value: true, multi: true }, { long: 'from-file', value: true, multi: true }, { long: 'from-env-file', value: true, multi: true }, { long: 'type', value: true }, { long: 'restart', value: true }, { long: 'duration', value: true }, { long: 'audience', value: true, multi: true }, REC, SEL, { long: 'min-available', value: true }, { long: 'max-unavailable', value: true }, { long: 'value', value: true }, { long: 'global-default' }, { long: 'description', value: true }, { long: 'preemption-policy', value: true }, { long: 'schedule', value: true }, { long: 'from', value: true }, VALIDATE],
   run: [OUT, DRY, { long: 'overrides', value: true }, { long: 'image', value: true }, { long: 'env', value: true, multi: true }, { long: 'port', value: true }, { long: 'labels', short: 'l', value: true }, { long: 'restart', value: true }, { long: 'command' }, { long: 'stdin', short: 'i' }, { long: 'tty', short: 't' }, { long: 'rm' }],
   expose: [OUT, DRY, { long: 'port', value: true }, { long: 'target-port', value: true }, { long: 'name', value: true }, { long: 'type', value: true }, { long: 'protocol', value: true }, SEL],
   scale: [FILE, { long: 'replicas', value: true }, { long: 'current-replicas', value: true }, SEL],
@@ -92,7 +95,7 @@ const FLAGS: Record<string, FlagDef[]> = {
   set: [FILE, SEL, { long: 'all' }, DRY, OUT],
   label: [{ long: 'overwrite' }, SEL, { long: 'all' }, FILE, DRY],
   annotate: [{ long: 'overwrite' }, SEL, { long: 'all' }, FILE, DRY],
-  patch: [{ long: 'patch', short: 'p', value: true }, { long: 'type', value: true }, FILE, DRY, OUT],
+  patch: [{ long: 'patch', short: 'p', value: true }, { long: 'type', value: true }, { long: 'subresource', value: true }, FILE, DRY, OUT, VALIDATE],
   explain: [{ long: 'recursive' }, { long: 'api-version', value: true }, OUT],
   config: [OUT, { long: 'minify' }, { long: 'raw' }, { long: 'current' }, { long: 'namespace', value: true }, { long: 'cluster', value: true }, { long: 'user', value: true }, { long: 'no-headers' }, ...['server', 'certificate-authority', 'token', 'client-certificate', 'client-key', 'tls-server-name', 'username', 'password'].map(long => ({ long, value: true })), { long: 'insecure-skip-tls-verify' }, { long: 'embed-certs' }],
   certificate: [OUT, FILE],
@@ -104,7 +107,7 @@ const FLAGS: Record<string, FlagDef[]> = {
   events: [{ long: 'for', value: true }, { long: 'types', value: true }, ALLNS, OUT, { long: 'watch', short: 'w' }],
   'cluster-info': [],
   version: [OUT, { long: 'client' }],
-  'api-resources': [OUT, { long: 'namespaced', value: true }, { long: 'no-headers' }],
+  'api-resources': [OUT, { long: 'namespaced', value: true }, { long: 'api-group', value: true }, { long: 'no-headers' }],
   'api-versions': [],
   top: [SEL, ALLNS],
   edit: [OUT],
@@ -146,6 +149,14 @@ function writeKubeconfig(m: SimMachineApi, kc: Kubeconfig): void {
 // ── resolving what the learner typed ──
 
 function resolveKind(x: Ctx, word: string): KindInfo {
+  // A version-qualified name (websites.v1alpha1.web.example.com) reads a custom kind in that version.
+  const parts = word.split('.');
+  if (parts.length > 2 && VERSION_RE.test(parts[1])) {
+    const base = x.c.kinds.resolve([parts[0], ...parts.slice(2)].join('.'));
+    if (base?.custom && servedVersions(crdOf(x.c, base)).includes(parts[1])) return { ...base, version: parts[1] };
+    // A version the CRD lists but no longer serves: kubectl still maps the name, the server answers 404.
+    if (base?.custom && crdOf(x.c, base)?.spec?.versions?.some((v: Obj) => v.name === parts[1])) return { ...base, version: parts[1], unserved: true };
+  }
   const info = x.c.kinds.resolve(word);
   if (!info) {
     const known = ['statefulsets', 'sts', 'cronjobs', 'cj', 'roles', 'rolebindings', 'clusterroles', 'clusterrolebindings', 'poddisruptionbudgets', 'pdb', 'limitranges', 'resourcequotas', 'certificatesigningrequests', 'csr', 'controllerrevisions'];
@@ -169,7 +180,10 @@ function targets(x: Ctx, args: string[]): { info: KindInfo; names: string[] }[] 
   const [kinds, ...names] = args;
   const out: { info: KindInfo; names: string[] }[] = [];
   for (const k of kinds.split(',')) {
+    // A category (spec.names.categories of a CRD): `all` holds the built-in workload kinds too.
+    const members = x.c.kinds.custom().filter((c) => c.categories?.includes(k));
     if (k === 'all') for (const kk of GET_ALL) out.push({ info: x.c.kinds.byKind(kk)!, names });
+    if (k === 'all' || (members.length && !x.c.kinds.resolve(k))) for (const c of members) out.push({ info: c, names });
     else out.push({ info: resolveKind(x, k), names });
   }
   return out;
@@ -251,6 +265,7 @@ function endpointsFor(c: Cluster, ns?: string): Obj[] {
 function objectsOf(x: Ctx, info: KindInfo, allNs: boolean): Obj[] {
   const ns = info.namespaced && !allNs ? x.ns : undefined;
   if (info.kind === 'Endpoints') return endpointsFor(x.c, ns);
+  if (info.kind === 'APIService') return apiServices(x.c);
   const fieldName = /^metadata\.name==?([^,]+)$/.exec(str(x.p, 'field-selector') ?? '')?.[1];
   let objs = x.c.list(info.kind, ns, fieldName);
   if (info.kind === 'Event') objs = objs.sort((a, b) => Date.parse(a.lastTimestamp) - Date.parse(b.lastTimestamp) || Number(a.metadata.resourceVersion) - Number(b.metadata.resourceVersion));
@@ -267,9 +282,25 @@ function getOne(x: Ctx, info: KindInfo, name: string, ns = x.ns): Obj {
     if (!e) fail(notFound(x, info, name));
     return e!;
   }
-  const o = x.c.get(info.kind, info.namespaced ? ns : undefined, name);
+  const o = info.kind === 'APIService' ? apiServices(x.c).find((a) => a.metadata.name === name) : x.c.get(info.kind, info.namespaced ? ns : undefined, name);
   if (!o) fail(notFound(x, info, name));
   return o!;
+}
+
+/** The APIService objects kube-apiserver keeps for its own groups and those of CRDs (all Local). */
+function apiServices(c: Cluster): Obj[] {
+  const start = c.list('Namespace', undefined).find((n) => n.metadata.name === 'kube-system')?.metadata.creationTimestamp ?? iso(c.now);
+  const gv = new Map<string, string>();
+  for (const k of c.kinds.all()) {
+    if (k.custom) {
+      const crd = crdOf(c, k);
+      for (const v of servedVersions(crd)) gv.set(`${v}.${k.group}`, crd?.metadata.creationTimestamp ?? start);
+    } else gv.set(`${k.version}.${k.group}`, start);
+  }
+  return [...gv.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([name, created]) => {
+    const [version, ...group] = name.split('.');
+    return { apiVersion: 'apiregistration.k8s.io/v1', kind: 'APIService', metadata: { name, creationTimestamp: created }, spec: { group: group.join('.'), version, groupPriorityMinimum: 1000, versionPriority: 15 }, status: { conditions: [{ type: 'Available', status: 'True', reason: 'Local', message: 'Local APIServices are always available', lastTransitionTime: created }] } };
+  });
 }
 
 // ── output ──
@@ -320,6 +351,12 @@ function readSources(x: Ctx): { file: string; objs: Obj[] }[] {
   return out;
 }
 
+/** kubectl asks the server for strict field validation unless --validate=false (or ignore, warn). */
+function strict(x: Ctx): boolean {
+  const v = str(x.p, 'validate');
+  return !v || !['false', 'ignore', 'warn'].includes(v);
+}
+
 function dryRun(x: Ctx): 'client' | 'server' | undefined {
   const d = str(x.p, 'dry-run');
   if (!d || d === 'none') return undefined;
@@ -362,6 +399,7 @@ function cmdGet(x: Ctx): void {
   const collected: { info: KindInfo; objs: Obj[] }[] = [];
   let errors = '';
   for (const g of groups) {
+    if (g.info.unserved) fail(`Error from server (NotFound): the server could not find the requested resource (get ${g.info.plural}.${g.info.group}${g.names.length ? ` ${g.names.join(' ')}` : ''})\n`);
     if (g.info.kind === 'Endpoints') x.err('Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice\n');
     let objs: Obj[];
     if (g.names.length) {
@@ -377,6 +415,11 @@ function cmdGet(x: Ctx): void {
     } else objs = objectsOf(x, g.info, allNs);
     if (sel) objs = objs.filter((o) => matchLabels(sel, o.metadata.labels));
     if (fsel) objs = objs.filter((o) => matchFields(x, fsel, o));
+    if (g.info.custom) {
+      const w = deprecation(crdOf(x.c, g.info), g.info.version, g.info.kind, g.info.group);
+      if (w && !x.c.warnings.includes(w)) x.c.warnings.push(w);
+      objs = objs.map((o) => x.c.view(o, g.info));
+    }
     const sortKey = str(x.p, 'sort-by');
     if (sortKey) objs = sortBy(objs, sortKey);
     verboseReq(x, 'GET', apiPath(g.info, allNs ? undefined : x.ns, g.names[0]), errors ? '404 Not Found' : '200 OK');
@@ -391,6 +434,7 @@ function cmdGet(x: Ctx): void {
       if (!g.objs.length) continue;
       blocks.push(
         printTable(x.c, g.info.kind, g.objs, {
+          version: g.info.version,
           wide: out === 'wide',
           allNamespaces: allNs && g.info.namespaced,
           showLabels: bool(x.p, 'show-labels'),
@@ -502,13 +546,13 @@ function cmdApply(x: Ctx, mode: 'apply' | 'create'): void {
         // Like kubectl: the object's own namespace wins unless --namespace was given explicitly.
         const ns = str(x.p, 'namespace') !== undefined ? x.ns : (obj.metadata?.namespace ?? x.ns);
         if (mode === 'apply') {
-          const r = x.c.apply(obj, { namespace: ns, dryRun: dr === 'server' });
+          const r = x.c.apply(obj, { namespace: ns, dryRun: dr === 'server', strict: strict(x) });
           const info = x.c.kinds.byKind(r.obj.kind)!;
           verboseReq(x, r.result === 'created' ? 'POST' : 'PATCH', apiPath(info, r.obj.metadata.namespace, r.result === 'created' ? undefined : r.obj.metadata.name), r.result === 'created' ? '201 Created' : '200 OK');
           if (outputFormat(x)) printObjects(x, [r.obj], true);
           else x.out(`${kindRef(x, info)}/${r.obj.metadata.name} ${r.result}${suffix(x)}\n`);
         } else {
-          const o = x.c.create(obj, { namespace: ns, dryRun: dr === 'server' });
+          const o = x.c.create(obj, { namespace: ns, dryRun: dr === 'server', strict: strict(x) });
           verboseReq(x, 'POST', apiPath(x.c.kinds.byKind(o.kind)!, o.metadata.namespace), '201 Created');
           created(x, o, 'created');
         }
@@ -1296,9 +1340,13 @@ function cmdPatch(x: Ctx): void {
     fail(`error: unable to parse "${raw}": yaml: did not find expected node content`);
   }
   const type = str(x.p, 'type') ?? 'strategic';
+  const sub = str(x.p, 'subresource');
+  if (sub && sub !== 'status' && sub !== 'scale') fail(`error: invalid subresource value: "${sub}". Must be one of [status scale]`);
   for (const { info, names } of t) {
     for (const name of names) {
-      const o = getOne(x, info, name);
+      const stored = getOne(x, info, name);
+      const o = x.c.view(stored, info);
+      if (info.custom && sub === 'status' && !crdOf(x.c, info)?.spec?.versions?.find((v: Obj) => v.name === info.version)?.subresources?.status) fail(`Error from server (NotFound): ${x.c.pluralOf(info.kind)} "${name}" not found\n`);
       let next: Obj;
       if (type === 'json') {
         next = clone(o);
@@ -1319,7 +1367,12 @@ function cmdPatch(x: Ctx): void {
             x.out(`${kindRef(x, info)}/${name} patched (no change)\n`);
             continue;
           }
-          x.c.replace(next);
+          const before = x.c.get(info.kind, stored.metadata.namespace, name)?.metadata.resourceVersion;
+          const after = x.c.replace(next, { status: sub === 'status' });
+          if (info.custom && after.metadata.resourceVersion === before) {
+            x.out(`${kindRef(x, info)}/${name} patched (no change)\n`);
+            continue;
+          }
         } catch (e) {
           if (e instanceof ApiError) fail(e.print());
           throw e;
@@ -1332,7 +1385,14 @@ function cmdPatch(x: Ctx): void {
             x.out(`${kindRef(x, info)}/${name} patched (no change)\n`);
             continue;
           }
-          if (!dryRun(x)) x.c.patch(info.kind, info.namespaced ? x.ns : undefined, name, patch as Obj, { strategic: type !== 'merge' });
+          if (!dryRun(x)) {
+            const after = x.c.patch(info.kind, info.namespaced ? x.ns : undefined, name, patch as Obj, { strategic: type !== 'merge', status: sub === 'status' });
+            // The server keeps what the endpoint does not own (status through the object, spec through /status).
+            if (after.metadata.resourceVersion === stored.metadata.resourceVersion) {
+              x.out(`${kindRef(x, info)}/${name} patched (no change)\n`);
+              continue;
+            }
+          }
         } catch (e) {
           if (e instanceof ApiError) fail(e.print());
           throw e;
@@ -1349,8 +1409,16 @@ function cmdExplain(x: Ctx): void {
   const [kindWord, ...path] = what!.split('.');
   const info = x.c.kinds.resolve(kindWord);
   if (!info) fail(`error: the server doesn't have a resource type "${kindWord}"`);
-  const crd = info!.custom ? x.c.get('CustomResourceDefinition', undefined, `${info!.plural}.${info!.group}`) : undefined;
-  const t = (crd && findCustomField(crd, info!.version, path)) || findField(info!.kind, path);
+  if (info!.custom) {
+    try {
+      x.out(explainCustom(x.c, info!, path));
+    } catch (e) {
+      if (e instanceof ApiError) fail(e.message + '\n');
+      throw e;
+    }
+    return;
+  }
+  const t = findField(info!.kind, path);
   if ('error' in t) fail(t.error.startsWith("error: couldn't") ? `${TRAINER} field documentation for ${info!.kind} is not in the training corpus; it is on kubernetes.io › Reference › Kubernetes API.` : t.error);
   x.out(explainText(t as Exclude<typeof t, { error: string }>, bool(x.p, 'recursive')));
 }
@@ -1433,7 +1501,8 @@ function conditionMet(o: Obj | undefined, cond: string): boolean {
   if (!o) return false;
   const [name, want = 'true'] = cond.split('=');
   const conds: Obj[] = o.status?.conditions ?? [];
-  return conds.some((c) => c.type.toLowerCase() === name.toLowerCase() && c.status.toLowerCase() === want.toLowerCase());
+  // kubectl skips a condition whose observedGeneration is older than the object's generation.
+  return conds.some((c) => c.type.toLowerCase() === name.toLowerCase() && c.status.toLowerCase() === want.toLowerCase() && !(typeof c.observedGeneration === 'number' && typeof o.metadata.generation === 'number' && c.observedGeneration < o.metadata.generation));
 }
 
 function cmdWait(x: Ctx): void {
@@ -1471,7 +1540,7 @@ function cmdWait(x: Ctx): void {
           break;
         }
       } else fail(`error: unrecognized condition: "${forArg}"`);
-      if (x.c.now - start >= timeout) fail(`error: timed out waiting for the condition on ${x.c.pluralOf(it.info.kind)}/${it.name}`);
+      if (x.c.now - start >= timeout) fail(`error: timed out waiting for the condition on ${it.info.custom ? it.info.plural : x.c.pluralOf(it.info.kind)}/${it.name}`);
       x.c.advance(1000);
     }
   }
@@ -1688,9 +1757,11 @@ function cmdTaint(x: Ctx): void {
 
 function cmdApiResources(x: Ctx): void {
   const nsFilter = str(x.p, 'namespaced');
+  const group = str(x.p, 'api-group');
   const rows = x.c.kinds
     .all()
     .filter((k) => nsFilter === undefined || String(k.namespaced) === nsFilter)
+    .filter((k) => group === undefined || k.group === group)
     .sort((a, b) => a.plural.localeCompare(b.plural))
     .map((k) => [k.plural, k.short.join(','), apiVersionOf(k), String(k.namespaced), k.kind]);
   if (str(x.p, 'output') === 'name') x.out(rows.map((r) => (r[2].includes('/') ? `${r[0]}.${r[2].split('/')[0]}` : r[0])).join('\n') + '\n');
@@ -1818,6 +1889,8 @@ export async function runKubectl(m: SimMachineApi, cluster: Cluster | null, argv
   };
   const session: Session = { principal: actor, impersonated, warnings };
   const acting = impersonated ?? actor;
+  c.warnings = [];
+  const warned = () => c.warnings.splice(0).map((w) => `Warning: ${w}\n`).join('');
   const x: MachineCtx = {
     m,
     authorize: (verb, kind, ns, name, subresource) => authorize(c, acting, verb, kind, ns, name, subresource),
@@ -1970,11 +2043,11 @@ export async function runKubectl(m: SimMachineApi, cluster: Cluster | null, argv
       case 'edit':
         fail(t(bi(`${TRAINER} Сохраните объект командой kubectl get TYPE NAME -o yaml > /tmp/object.yaml, откройте файл командой edit /tmp/object.yaml, затем примените изменения командой kubectl apply -f /tmp/object.yaml.`, `${TRAINER} Save the object with kubectl get TYPE NAME -o yaml > /tmp/object.yaml, edit it with edit /tmp/object.yaml, then apply it with kubectl apply -f /tmp/object.yaml.`)));
     }
-    return { out, err, code: 0 };
+    return { out, err: warned() + err, code: 0 };
   } catch (e) {
-    if (e instanceof Fail) return { out, err: err + e.text, code: e.code };
-    if (e instanceof ApiError) return { out, err: err + e.print() + '\n', code: 1 };
-    if (e instanceof ManifestError) return { out, err: err + e.message + '\n', code: 1 };
+    if (e instanceof Fail) return { out, err: warned() + err + e.text, code: e.code };
+    if (e instanceof ApiError) return { out, err: warned() + err + e.print() + '\n', code: 1 };
+    if (e instanceof ManifestError) return { out, err: warned() + err + e.message + '\n', code: 1 };
     throw e;
   }
 }

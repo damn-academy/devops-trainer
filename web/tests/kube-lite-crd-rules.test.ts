@@ -3,10 +3,9 @@
 // lesson deep.volume-snapshots installs: the same refusals as the API server.
 
 import { describe, expect, it } from 'vitest';
-import { celErrors, evalRule } from '../src/engine/kube-lite/cel';
+import { evalRule } from '../src/engine/kube-lite/cel';
 import { SNAPSHOT_CRDS } from '../src/blocks/deep/m06/l6-snapshots';
 import { createSimMachine, stripAnsi } from '../src/engine/terminal/shell';
-import YAML from 'yaml';
 
 describe('evalRule', () => {
   it('evaluates has(), negation, && and ||', () => {
@@ -25,26 +24,21 @@ describe('evalRule', () => {
     expect(evalRule('!has(oldSelf.uid) || (has(self.uid) && self.uid == oldSelf.uid)', { uid: '1' }, {})).toBe(true);
   });
 
-  it('evaluates macros, throws on a syntax error, and celErrors lets such a rule pass', () => {
+  it('evaluates macros and throws on a syntax error', () => {
     expect(evalRule('self.all(x, x > 0)', [1])).toBe(true);
     expect(evalRule('self.all(x, x > 0)', [1, 0])).toBe(false);
     expect(() => evalRule('self.(', [1])).toThrow();
-    const errs: string[] = [];
-    celErrors({ 'x-kubernetes-validations': [{ rule: 'self.(', message: 'm' }] }, [1], undefined, false, 'spec', errs);
-    expect(errs).toEqual([]);
   });
 });
 
 describe('the snapshot CRDs in the simulator', () => {
-  const schema = YAML.parse(SNAPSHOT_CRDS[2]).spec.versions[0].schema.openAPIV3Schema.properties.spec;
-
-  it('reports the rule of source in the API server’s words, and transition rules only on updates', () => {
-    const errs: string[] = [];
-    celErrors(schema, { source: { persistentVolumeClaimName: 'a', volumeSnapshotContentName: 'b' } }, undefined, false, 'spec', errs);
-    expect(errs).toEqual(['spec.source: Invalid value: exactly one of volumeSnapshotContentName and persistentVolumeClaimName must be set']);
-    const upd: string[] = [];
-    celErrors(schema, { source: { persistentVolumeClaimName: 'b' } }, { source: { persistentVolumeClaimName: 'a' } }, true, 'spec', upd);
-    expect(upd).toEqual(['spec.source.persistentVolumeClaimName: Invalid value: "b": persistentVolumeClaimName is immutable']);
+  it('checks the transition rule of source only on updates, in the API server’s words', async () => {
+    const m = await createSimMachine({ hostname: 'laptop', files: [], ext: { k8s: { manifests: SNAPSHOT_CRDS } } });
+    const run = async (line: string) => stripAnsi((await m.exec(line)).out);
+    await run(`printf 'apiVersion: snapshot.storage.k8s.io/v1\\nkind: VolumeSnapshot\\nmetadata:\\n  name: s\\nspec:\\n  source:\\n    persistentVolumeClaimName: a\\n' > s.yaml`);
+    expect(await run('kubectl apply -f s.yaml')).toContain('volumesnapshot.snapshot.storage.k8s.io/s created');
+    await run(`printf 'apiVersion: snapshot.storage.k8s.io/v1\\nkind: VolumeSnapshot\\nmetadata:\\n  name: s\\nspec:\\n  source:\\n    persistentVolumeClaimName: b\\n' > s.yaml`);
+    expect(await run('kubectl apply -f s.yaml')).toContain('spec.source.persistentVolumeClaimName: Invalid value: "b": persistentVolumeClaimName is immutable');
   });
 
   it('refuses the wrong snapshot, takes the fixed one and leaves it without status', async () => {

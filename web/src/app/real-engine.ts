@@ -104,9 +104,10 @@ export function taskOnReal(task: Task, engine: K8sEngine = 'real'): { runs: bool
   const r: RealSupport = task.real ?? {};
   if (engine === 'server') {
     if ('simOnly' in r) return r.onServer === true ? { runs: true } : { runs: false, why: r.onServer?.simOnly ?? r.simOnly };
-    return r.onServer ? { runs: false, why: r.onServer.simOnly } : { runs: true };
+    return 'onServer' in r && r.onServer ? { runs: false, why: r.onServer.simOnly } : { runs: true };
   }
   if ('simOnly' in r) return { runs: false, why: r.simOnly };
+  if ('realOnly' in r && r.serverOnly) return { runs: false, why: r.realOnly };
   const missing = missingImages(r.images);
   return missing.length ? { runs: true, missing } : { runs: true };
 }

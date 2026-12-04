@@ -128,6 +128,23 @@ function nodeLifecycle(c: Cluster): void {
   }
 }
 
+/**
+ * The status of a Terminating namespace that still holds objects, with the
+ * conditions the namespace controller writes: what is left and which
+ * finalizers hold it.
+ */
+function namespaceStatus(c: Cluster, left: Obj[], prev: Obj[]): Obj {
+  const count = (xs: string[]) => [...xs.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].sort(([a], [b]) => a.localeCompare(b));
+  const content = count(left.map((o) => c.pluralOf(o.kind)));
+  const fins = count(left.flatMap((o) => (o.metadata.finalizers ?? []) as string[]));
+  const since = (type: string) => prev.find((x) => x.type === type && x.status === 'True')?.lastTransitionTime ?? iso(c.now);
+  const conditions: Obj[] = [
+    { type: 'NamespaceContentRemaining', status: 'True', reason: 'SomeResourcesRemain', message: `Some resources are remaining: ${content.map(([r, n]) => `${r} has ${n} resource instances`).join(', ')}`, lastTransitionTime: since('NamespaceContentRemaining') },
+  ];
+  if (fins.length) conditions.push({ type: 'NamespaceFinalizersRemaining', status: 'True', reason: 'SomeFinalizersRemain', message: `Some content in the namespace has finalizers remaining: ${fins.map(([f, n]) => `${f} in ${n} resource instances`).join(', ')}`, lastTransitionTime: since('NamespaceFinalizersRemaining') });
+  return { phase: 'Terminating', conditions };
+}
+
 // ── namespaces: default ServiceAccount, kube-root-ca.crt, termination ──
 
 function namespaces(c: Cluster): void {
@@ -138,9 +155,14 @@ function namespaces(c: Cluster): void {
       for (const o of left) {
         if (o.kind === 'Pod' && o.spec.nodeName && c.node(o.spec.nodeName)?.power && c.node(o.spec.nodeName)?.kubelet) {
           if (!o.metadata.deletionTimestamp) c.put({ ...o, metadata: { ...o.metadata, deletionTimestamp: iso(c.now + 30_000), deletionGracePeriodSeconds: 30 } });
+        } else if (o.metadata.finalizers?.length) {
+          // An object with finalizers waits for them; the namespace waits for the object.
+          if (!o.metadata.deletionTimestamp) c.put({ ...o, metadata: { ...o.metadata, deletionTimestamp: iso(c.now), deletionGracePeriodSeconds: 0 } });
         } else c.remove(o.kind, name, o.metadata.name);
       }
-      if (!c.all().some((o) => o.metadata.namespace === name)) c.remove('Namespace', undefined, name);
+      const remaining = c.all().filter((o) => o.metadata.namespace === name);
+      if (!remaining.length) c.remove('Namespace', undefined, name);
+      else c.putStatus(ns, namespaceStatus(c, remaining, ns.status?.conditions ?? []));
       continue;
     }
     if (!c.get('ServiceAccount', name, 'default')) c.put({ apiVersion: 'v1', kind: 'ServiceAccount', metadata: { name: 'default', namespace: name } });

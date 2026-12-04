@@ -277,6 +277,11 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     return !!page && store.state.docTrail.some((d) => d.page === page && d.at >= mountedAt);
   };
 
+  // A goal the current engine cannot check (realOnly in the simulator,
+  // simOnly on the real cluster) does not hold the step back outside an exam:
+  // the step is done when every goal this engine can check has passed.
+  const stepDone = () => o.tasks.length > 0 && o.tasks.every((x) => passed.has(x.id) || (!o.exam && !taskRunsOn(x, engine))) && o.tasks.some((x) => passed.has(x.id) || taskRunsOn(x, engine));
+
   const check = async (attempted = false) => {
     if (!machine) return;
     const source = sourceKey && o.lessonId ? lessonGoalSources.get(o.lessonId, sourceKey) : undefined;
@@ -311,12 +316,12 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     }
     clear(status);
     if (attempted && !o.exam) for (const failure of failures) status.append(h('p.lab-fail', { 'data-task': failure.task.id }, h('strong', {}, t(failure.task.prompt)), ' ', h('span', {}, ...renderInline(failure.say))));
-    const pending = o.tasks.find(task => !passed.has(task.id));
+    const pending = o.tasks.find(task => !passed.has(task.id) && (o.exam || taskRunsOn(task, engine)));
     if (attempted || !pending) el.dataset.feedbackFailed = String(!!pending);
     if (pending && attempted && !o.exam) status.append(externalButton({ lessonId: o.lessonId, level: o.level, task: t(pending.prompt) }));
     if (changed) {
       renderGoals();
-      if (passed.size === o.tasks.length) {
+      if (stepDone()) {
         status.append(h('p.lab-ok', {}, h('span.st-icon.ok', { 'aria-hidden': 'true' }, '✓'), t(bi('Все цели выполнены.', 'All goals are done.'))));
         o.onAllDone?.();
       }
@@ -350,7 +355,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     // A blinking cursor in the box that just appeared answers "where do I type?" before it is asked.
     // Keep hands off when the learner has deliberately focused something else on the page.
     if (!document.activeElement || document.activeElement === document.body) term.focus();
-    if (passed.size === o.tasks.length && o.tasks.length) o.onAllDone?.();
+    if (stepDone()) o.onAllDone?.();
     void check();
   };
 
