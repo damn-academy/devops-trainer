@@ -1,19 +1,23 @@
 // Lesson 6 «Пускать только подписанное: политика допуска образов»
 // (deep.image-policy). Portions: where the check must happen (admission);
 // the cheap first line, a ValidatingAdmissionPolicy that wants our registry
-// and a digest, with the real kube-apiserver 1.37.3 output; the signature
+// and a digest, tried on the real kube-apiserver 1.37 in the tab (kube.wasm,
+// or the kube-lite simulator, which matches its recorded answers); the signature
 // check needs a webhook, played here by lab-gate; the learner sends the
 // recorded AdmissionReview, decodes the pinning patch, gets a denial and
 // makes the gate trust a second key; then Kyverno and policy-controller as
 // they are written on a real cluster, and the traps (failurePolicy, the
-// Deployment that is created while its pods are refused). The tab has no API
-// server: the VAP part and the apiserver's answers are recorded output.
+// Deployment that is created while its pods are refused). The webhook's lab
+// machine has no API server, so the answers of an API server calling lab-gate
+// are recorded output.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
 import { figure, mcq, more, options, quiz, step, text } from '../shared';
 import { M, src } from './sources';
 import { POLICY_LAB } from './tasks-policy';
+import { cluster, obj, step as kstep } from '../m07/shared';
+import { FILES, VAP_YAML } from './files';
 
 export const POLICY_QUIZ: QuizItem[] = [
   mcq(
@@ -37,31 +41,47 @@ export const POLICY_QUIZ: QuizItem[] = [
   ),
 ];
 
-const VAP_YAML = `apiVersion: admissionregistration.k8s.io/v1
-kind: ValidatingAdmissionPolicy
-metadata:
-  name: images-by-digest
-spec:
-  failurePolicy: Fail
-  matchConstraints:
-    resourceRules:
-    - apiGroups: [""]
-      apiVersions: ["v1"]
-      operations: ["CREATE", "UPDATE"]
-      resources: ["pods"]
-  validations:
-  - expression: "object.spec.containers.all(c, c.image.startsWith('registry.lab/') && c.image.contains('@sha256:'))"
-    message: "images must come from registry.lab and be pinned by a digest"`;
 
-// Recorded from kube-apiserver 1.37.3 with this policy bound to the namespace shop (module-10/real/apiserver-1.37.3.txt).
-const VAP_OUT = `$ kubectl -n shop run web --image=registry.lab/shop/web:1.4
-The pods "web" is invalid: : ValidatingAdmissionPolicy 'images-by-digest' with binding 'images-by-digest-shop' denied request: images must come from registry.lab and be pinned by a digest
 
-$ kubectl -n shop run hub --image=nginx:1.29
-The pods "hub" is invalid: : ValidatingAdmissionPolicy 'images-by-digest' with binding 'images-by-digest-shop' denied request: images must come from registry.lab and be pinned by a digest
 
-$ kubectl -n shop run pinned --image=registry.lab/shop/web:1.4@sha256:1a502dcd…c307652
-pod/pinned created`;
+/** The digest of shop/web:1.4 in the step; the API server does not look it up, the policy reads only the text. */
+export const WEB14 = 'registry.lab/shop/web:1.4@sha256:22bc60ca54a319176d4818fe8dd2454fd0d32fe085fac9ee6f7755f2d27d44fb';
+const DENIED = /ValidatingAdmissionPolicy 'images-by-digest' with binding 'images-by-digest-shop' denied request: images must come from registry\.lab and be pinned by a digest/;
+
+const VAP_STEP = kstep(
+  'try-vap',
+  cluster({ namespaces: ['shop'], files: { 'images-by-digest.yaml': FILES['images-by-digest.yaml'] } }),
+  [
+    {
+      id: 'vap-apply',
+      prompt: bi('Примените политику и её привязку к пространству имён `shop` из файла `images-by-digest.yaml`.', 'Apply the policy and its binding to the namespace `shop` from the file `images-by-digest.yaml`.'),
+      check: { when: (f) => !!obj(f, 'ValidatingAdmissionPolicy', 'images-by-digest') && !!obj(f, 'ValidatingAdmissionPolicyBinding', 'images-by-digest-shop') },
+      concepts: ['deep.image-policy'],
+    },
+    {
+      id: 'vap-deny',
+      prompt: bi(
+        'Попробуйте создать в `shop` под `web` из образа `registry.lab/shop/web:1.4`, названного тегом, и прочитайте ответ API-сервера.',
+        'Try to create the pod `web` in `shop` from the image `registry.lab/shop/web:1.4`, named by its tag, and read the API server’s answer.',
+      ),
+      check: { when: (f) => !obj(f, 'Pod', 'web', 'shop'), stdout: DENIED },
+      concepts: ['deep.image-policy', 'deep.digest'],
+    },
+    {
+      id: 'vap-pinned',
+      prompt: bi(
+        `Проверьте, пропустит ли политика тот же образ, названный дайджестом: \`${WEB14}\`. Чтобы узел не пытался скачать образ из реестра, которого в этом кластере нет, спросите API-сервер без создания пода, с флагом \`--dry-run=server\`.`,
+        `Check whether the policy admits the same image named by its digest: \`${WEB14}\`. So that the node does not try to pull the image from a registry this cluster lacks, ask the API server without creating the pod, with the flag \`--dry-run=server\`.`,
+      ),
+      check: { when: () => true, stdout: /pod\/\S+ created \(server dry run\)/ },
+      concepts: ['deep.image-policy', 'deep.digest'],
+    },
+  ],
+  bi(
+    'Это настоящий API-сервер Kubernetes 1.37 в браузере (или его модель, если браузер его не тянет). Реестра `registry.lab` в этом кластере нет, и он не нужен: политика читает только текст ссылки на образ.',
+    'This is a real Kubernetes 1.37 API server in the browser (or its model, if the browser cannot run it). This cluster has no registry `registry.lab`, and it does not need one: the policy reads only the text of the image reference.',
+  ),
+);
 
 // Recorded from kube-apiserver 1.37.3 with lab-gate as a MutatingWebhookConfiguration in front of the policy.
 const GATE_OUT = `$ kubectl -n shop run web --image=registry.lab/shop/web:1.4
@@ -126,11 +146,11 @@ export const imagePolicy: Lesson = {
     ),
     text(
       'where',
-      'Такое место — [[deep.admission|контроль допуска]] (admission). Прежде чем сохранить объект в etcd, API-сервер передаёт его встроенным политикам и внешним вебхукам, и любой из них может отказать или поправить объект. [[deep.image-policy|Политика допуска образов]] обычно состоит из двух слоёв. Первый — проверки, которым хватает самого запроса: реестр в имени образа, наличие дайджеста. Второй — проверка подписи, для которой надо сходить в реестр, скачать подписи и проверить их криптографически.\n\nПервый слой пишут на ValidatingAdmissionPolicy: это выражение на языке CEL, которое API-сервер вычисляет сам, без внешних сервисов. Ниже — политика для пространства имён `shop` и то, что на неё ответил настоящий kube-apiserver 1.37.3.',
-      'That place is [[deep.admission|admission control]]. Before it stores an object in etcd, the API server passes it to built-in policies and external webhooks, and any of them can refuse or amend the object. An [[deep.image-policy|image admission policy]] usually has two layers. The first is checks for which the request itself is enough: the registry in the image name, the presence of a digest. The second is the signature check, which needs a trip to the registry to fetch the signatures and check them cryptographically.\n\nThe first layer is written as a ValidatingAdmissionPolicy: a CEL expression that the API server evaluates itself, without external services. Below is a policy for the namespace `shop` and what a real kube-apiserver 1.37.3 answered with it.',
+      'Такое место — [[deep.admission|контроль допуска]] (admission). Прежде чем сохранить объект в etcd, API-сервер передаёт его встроенным политикам и внешним вебхукам, и любой из них может отказать или поправить объект. [[deep.image-policy|Политика допуска образов]] обычно состоит из двух слоёв. Первый — проверки, которым хватает самого запроса: реестр в имени образа, наличие дайджеста. Второй — проверка подписи, для которой надо сходить в реестр, скачать подписи и проверить их криптографически.\n\nПервый слой пишут на ValidatingAdmissionPolicy: это выражение на языке CEL, которое API-сервер вычисляет сам, без внешних сервисов. Ниже приведена такая политика. В следующем шаге вы привяжете её к пространству имён `shop` на настоящем API-сервере в браузере и посмотрите, что он ответит на под с тегом и на под с дайджестом.',
+      'That place is [[deep.admission|admission control]]. Before it stores an object in etcd, the API server passes it to built-in policies and external webhooks, and any of them can refuse or amend the object. An [[deep.image-policy|image admission policy]] usually has two layers. The first is checks for which the request itself is enough: the registry in the image name, the presence of a digest. The second is the signature check, which needs a trip to the registry to fetch the signatures and check them cryptographically.\n\nThe first layer is written as a ValidatingAdmissionPolicy: a CEL expression that the API server evaluates itself, without external services. Here is such a policy. In the next step you bind it to the namespace `shop` on a real API server in the browser and see what it answers to a pod with a tag and to a pod with a digest.',
     ),
     figure('vap-yaml', VAP_YAML, VAP_YAML),
-    figure('vap-out', VAP_OUT, VAP_OUT),
+    VAP_STEP,
     text(
       'webhook',
       'Такая политика не даёт запустить образ из чужого реестра и требует дайджест, но подпись она проверить не может: [[deep.cel|CEL]] не ходит в сеть. Для этого API-сервер вызывает [[deep.webhook|вебхук]]: отправляет по HTTPS запрос AdmissionReview, в котором лежит весь под, и ждёт ответа `allowed: true` или `allowed: false`. Вебхук изменения (mutating) может ещё и поправить под: вернуть правку JSONPatch, и API-сервер применит её до проверочных политик.\n\nВ учебной машине API-сервера нет, поэтому API-сервер сыграете вы. Вебхук `lab-gate` работает на `https://gate.lab` и делает то же, что Kyverno или policy-controller: берёт образ из пода, превращает тег в дайджест, проверяет подпись этого дайджеста каждым доверенным ключом из `/etc/lab-gate/keys` и вписывает дайджест в под. Запрос в файле `/lab/m10/review-web.json` записан с настоящего kube-apiserver, когда тот вызывал этот же вебхук.',
