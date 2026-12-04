@@ -126,10 +126,11 @@ start_plane() {
     apiserver
   fi
   # On the emulated CPU the API server's requests to itself may outlast their
-  # timeouts while it starts, and it exits; started again, it usually comes up.
+  # timeouts while it starts, and it exits; started again, it usually comes up,
+  # so it is started again for as long as the deadline allows.
   end=$(( $(date +%s) + 1800 )); tries=1
   until ready || [ $(date +%s) -ge $end ]; do
-    if ! running kube-apiserver && [ $tries -lt 5 ]; then
+    if ! running kube-apiserver; then
       tries=$((tries + 1))
       echo "lab-api: kube-apiserver exited while starting, starting it again (attempt $tries)"
       apiserver

@@ -100,8 +100,8 @@ EOF
             ids=$(crictl ps -a -q --label io.kubernetes.pod.uid=$uid 2>/dev/null)
             # The exit code of each container is read as soon as it stops: the
             # kubelet removes the containers of a deleted pod right after.
-            got=""; codes=""
-            while true; do
+            got=""; codes=""; stop=$(( $(date +%s) + 300 ))
+            while [ $(date +%s) -lt $stop ]; do
               run=$(crictl ps -q --state running --label io.kubernetes.pod.uid=$uid 2>/dev/null)
               for c in $ids; do
                 case " $got $run " in *" $c "*) continue ;; esac
@@ -109,7 +109,7 @@ EOF
                 got="$got $c"; codes="$codes $s"
               done
               [ -z "$run" ] && break
-              sleep 0.3
+              sleep 1
             done
             end=$(date +%s)
             echo $codes > /var/log/lab-logger-codes
