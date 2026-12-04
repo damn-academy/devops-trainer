@@ -52,7 +52,7 @@ export const registryTags: Lesson = {
     'A registry stores blobs and manifests by digest and gives them names, tags. A digest always points at the same bytes, while a tag is just a string that any new push moves to another manifest. That is why a released image is named by digest: in the pod, in the manifests and in the signature, and the tag is left for people.',
   ),
   introduces: ['deep.registry'],
-  uses: ['deep.oci-manifest', 'deep.digest', 'deep.containerd', 'deep.pod'],
+  uses: ['deep.oci-manifest', 'deep.digest', 'deep.containerd', 'deep.pod', 'deep.pod-spec'],
   tier: 'core',
   minutes: 40,
   sources: src([M.distribution, M.registry, M.crane, M.images], [M.imagesRu]),
