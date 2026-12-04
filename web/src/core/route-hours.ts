@@ -146,8 +146,8 @@ export const ROUTE_HOURS: Record<string, Record<import('./types').Level, number>
     "experienced": 4.666666666666667
   },
   "deep": {
-    "beginner": 20,
-    "intermediate": 20,
-    "experienced": 20
+    "beginner": 63.05,
+    "intermediate": 63.05,
+    "experienced": 63.05
   }
 };
