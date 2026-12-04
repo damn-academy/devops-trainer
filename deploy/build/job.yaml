@@ -38,9 +38,11 @@ spec:
           image: mcr.microsoft.com/playwright:v1.65.1-noble
           command: [bash, /scripts/build.sh, images]
           env: *env
+          # The lab-kube-api boot snapshot (a 768 MB guest with a running
+          # kube-apiserver, captured in Chromium) needs more than 4 GiB.
           resources:
-            requests: {cpu: 500m, memory: 2Gi}
-            limits: {memory: 4Gi}
+            requests: {cpu: 500m, memory: 3Gi}
+            limits: {memory: 6Gi}
           volumeMounts: *mounts
       volumes:
         - name: work
