@@ -8,7 +8,7 @@ import type { Facts, Lesson, QuizItem, Task } from '../../../core/types';
 import { bytes, type Obj } from '../../../engine/kube-lite/util';
 import { mcq, options } from '../shared';
 import { PRESSURE_LAB } from './setups';
-import { cond, live, model, nodeObj, obj, objs, podsOf, practice, prior, quiz, ready, term, text } from './shared';
+import { cond, live, model, nodeObj, obj, objs, podsOf, practice, quiz, ready, term, text } from './shared';
 import { M, srcs } from './sources';
 
 const evicted = (f: Facts) => objs(f, 'Pod').filter((p) => p.status?.phase === 'Failed' && p.status?.reason === 'Evicted');
@@ -77,7 +77,7 @@ export const pressure: Lesson = {
     'When a node’s free memory falls below a threshold, the kubelet evicts pods one by one, starting with those that took more than their requests. An evicted pod stays in the list with the reason Evicted, and the controller creates a replacement. A memory limit keeps a pod’s growth inside its cgroup, and it never comes to eviction.',
   ),
   introduces: [],
-  uses: prior('deep.pod', 'deep.kubelet', 'deep.qos', 'deep.cgroup', 'deep.priority-class', 'deep.taint', 'deep.pdb'),
+  uses: ['deep.pod', 'deep.kubelet', 'deep.qos', 'deep.cgroup', 'deep.priority-class', 'deep.taint', 'deep.pdb'],
   tier: 'core',
   minutes: 40,
   sources: srcs([M.pressure]),

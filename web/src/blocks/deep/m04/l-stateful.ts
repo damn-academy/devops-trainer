@@ -8,7 +8,7 @@ import type { Facts, Lesson, QuizItem, Task } from '../../../core/types';
 import type { Obj } from '../../../engine/kube-lite/util';
 import { mcq, more, options } from '../shared';
 import { DS_LAB, STS_FRESH, STS_UP } from './setups';
-import { imageOf, live, model, nodeName, obj, objs, podsOf, practice, prior, quiz, ready, term, text } from './shared';
+import { imageOf, live, model, nodeName, obj, objs, podsOf, practice, quiz, ready, term, text } from './shared';
 import { M, srcs } from './sources';
 
 const db = (f: Facts) => podsOf(f, 'db').filter(live);
@@ -120,7 +120,7 @@ export const stateful: Lesson = {
     'A StatefulSet gives every pod a stable ordinal and starts pods in order, which is why databases and queues run on it. A DaemonSet puts one pod on every suitable node and follows new nodes by itself, which is why log, monitoring and network agents run on it.',
   ),
   introduces: [],
-  uses: prior('deep.pod', 'deep.deployment', 'deep.replicaset', 'deep.readiness', 'deep.rolling-update'),
+  uses: ['deep.pod', 'deep.deployment', 'deep.replicaset', 'deep.readiness', 'deep.rolling-update'],
   tier: 'core',
   minutes: 50,
   sources: srcs([M.statefulset, M.daemonset]),

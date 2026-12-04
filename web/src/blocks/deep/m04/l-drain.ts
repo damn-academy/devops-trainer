@@ -8,7 +8,7 @@ import { bi } from '../../../core/i18n';
 import type { Facts, Lesson, QuizItem, Task } from '../../../core/types';
 import { mcq, more, options } from '../shared';
 import { DRAIN_LAB, DRAIN_STUCK } from './setups';
-import { live, model, nodeName, nodeObj, obj, podsOf, practice, printed, prior, quiz, ready, term, text } from './shared';
+import { live, model, nodeName, nodeObj, obj, podsOf, practice, printed, quiz, ready, term, text } from './shared';
 import { M, srcs } from './sources';
 
 const pdb = (f: Facts) => obj(f, 'PodDisruptionBudget', 'web');
@@ -97,7 +97,7 @@ export const drain: Lesson = {
     'Before maintenance a node is cordoned, and its pods are evicted one by one through the eviction API. A disruption budget says how many of an application’s pods may be lost at once, and the eviction waits until the replacement is ready.',
   ),
   introduces: [],
-  uses: prior('deep.pod', 'deep.taint', 'deep.daemonset', 'deep.deployment', 'deep.readiness', 'deep.grace-period', 'deep.selector'),
+  uses: ['deep.pod', 'deep.taint', 'deep.daemonset', 'deep.deployment', 'deep.readiness', 'deep.grace-period', 'deep.selector'],
   tier: 'core',
   minutes: 50,
   sources: srcs([M.drain, M.disruptions, M.pdbTask, M.eviction]),

@@ -7,7 +7,7 @@ import type { Facts, Lesson, QuizItem, Task } from '../../../core/types';
 import type { Obj } from '../../../engine/kube-lite/util';
 import { mcq, options } from '../shared';
 import { CRON_LAB, JOB_LAB } from './setups';
-import { cond, figure, obj, objs, owner, practice, prior, quiz, term, text } from './shared';
+import { cond, figure, obj, objs, owner, practice, quiz, term, text } from './shared';
 import { M, srcs } from './sources';
 
 const job = (f: Facts, name: string) => obj(f, 'Job', name);
@@ -79,7 +79,7 @@ export const batch: Lesson = {
     'A Job runs pods until it has the required number of successful completions and gives up after a set number of failures. A CronJob creates Jobs on a schedule and decides what to do when the previous run has not finished yet.',
   ),
   introduces: [],
-  uses: prior('deep.pod', 'deep.restart-policy', 'deep.replicaset', 'deep.reconcile'),
+  uses: ['deep.pod', 'deep.restart-policy', 'deep.replicaset', 'deep.reconcile', 'deep.kcm'],
   tier: 'core',
   minutes: 45,
   sources: srcs([M.job, M.cronjob]),
@@ -103,8 +103,8 @@ export const batch: Lesson = {
       'Two more fields limit a Job. `activeDeadlineSeconds` sets an overall deadline: when it runs out, the Job ends its pods and gets `Failed` with the reason `DeadlineExceeded`, however many attempts are left. `ttlSecondsAfterFinished` sets how many seconds after the end to delete the Job itself with its pods; without it finished Jobs pile up in the cluster until a person deletes them.'),
     quiz('q-job', 'deep.q.job-parallel', 'deep.q.job-restart'),
     text('cron',
-      'CronJob добавляет к Job расписание в формате cron из пяти полей: минута, час, день месяца, месяц и день недели. Запись `0 3 * * *` означает «каждый день в 03:00», а `*/15 * * * *` — «каждые пятнадцать минут». Время считается по часам kube-controller-manager, обычно в UTC, а поле `timeZone` задаёт другой часовой пояс, например `Europe/Moscow`. Каждый Job получает имя из имени CronJob и времени запуска в минутах, поэтому два Job с одинаковым временем не появятся.',
-      'A CronJob adds a cron schedule of five fields to a Job: minute, hour, day of the month, month and day of the week. `0 3 * * *` means “every day at 03:00”, and `*/15 * * * *` means “every fifteen minutes”. Time is kept by the clock of kube-controller-manager, usually UTC, and the `timeZone` field sets another time zone, for example `Europe/Berlin`. Every Job gets a name from the CronJob’s name and the start time in minutes, so two Jobs for the same time never appear.'),
+      'CronJob добавляет к Job расписание в формате cron из пяти полей: минута, час, день месяца, месяц и день недели. Запись `0 3 * * *` означает «каждый день в 03:00», а `*/15 * * * *` — «каждые пятнадцать минут». Время считается по часам [[deep.kcm|kube-controller-manager]], обычно в UTC, а поле `timeZone` задаёт другой часовой пояс, например `Europe/Moscow`. Каждый Job получает имя из имени CronJob и времени запуска в минутах, поэтому два Job с одинаковым временем не появятся.',
+      'A CronJob adds a cron schedule of five fields to a Job: minute, hour, day of the month, month and day of the week. `0 3 * * *` means “every day at 03:00”, and `*/15 * * * *` means “every fifteen minutes”. Time is kept by the clock of [[deep.kcm|kube-controller-manager]], usually UTC, and the `timeZone` field sets another time zone, for example `Europe/Berlin`. Every Job gets a name from the CronJob’s name and the start time in minutes, so two Jobs for the same time never appear.'),
     figure('fig-cron',
       `┌───────────── минута        (0–59)
 │ ┌─────────── час           (0–23)

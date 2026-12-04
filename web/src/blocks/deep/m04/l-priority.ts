@@ -6,7 +6,7 @@ import { bi } from '../../../core/i18n';
 import type { Facts, Lesson, QuizItem, Task } from '../../../core/types';
 import { mcq, options } from '../shared';
 import { PRIORITY_LAB } from './setups';
-import { live, obj, podsOf, practice, prior, quiz, ready, term, text } from './shared';
+import { live, obj, podsOf, practice, quiz, ready, term, text } from './shared';
 import { M, srcs } from './sources';
 
 const cls = (f: Facts, name: string) => obj(f, 'PriorityClass', name, '');
@@ -66,7 +66,7 @@ export const priority: Lesson = {
     'A priority class gives pods a number by which the scheduler decides whose pod matters more. An important pod leaves the queue first, and if there is no room for it, the scheduler makes room by deleting pods with lower priority.',
   ),
   introduces: [],
-  uses: prior('deep.pod', 'deep.filter-score', 'deep.grace-period', 'deep.deployment', 'deep.event'),
+  uses: ['deep.pod', 'deep.filter-score', 'deep.grace-period', 'deep.deployment', 'deep.events'],
   tier: 'core',
   minutes: 35,
   sources: srcs([M.priority]),

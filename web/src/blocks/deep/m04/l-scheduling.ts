@@ -10,7 +10,7 @@ import type { Facts, Lesson, QuizItem, Task } from '../../../core/types';
 import { bytes, type Obj } from '../../../engine/kube-lite/util';
 import { mcq, more, options } from '../shared';
 import { SCHED_LABELS, SCHED_REQUESTS, SCHED_TAINTS } from './setups';
-import { figure, model, nodeName, nodeObj, obj, podsOf, practice, prior, quiz, ready, live, term, text } from './shared';
+import { figure, model, nodeName, nodeObj, obj, podsOf, practice, quiz, ready, live, term, text } from './shared';
 import { M, srcs } from './sources';
 
 const pod = (f: Facts, name: string) => obj(f, 'Pod', name);
@@ -118,7 +118,7 @@ export const scheduling: Lesson = {
     'The scheduler first drops the nodes that do not suit a pod and then picks the best of the rest. It counts resources by the pods’ requests, not by actual usage. Node labels attract pods through nodeSelector and node affinity, and taints repel every pod without a toleration.',
   ),
   introduces: [],
-  uses: prior('deep.pod', 'deep.scheduler', 'deep.qos', 'deep.kubelet', 'deep.deployment', 'deep.daemonset', 'deep.event'),
+  uses: ['deep.pod', 'deep.scheduler', 'deep.qos', 'deep.kubelet', 'deep.deployment', 'deep.daemonset', 'deep.events'],
   tier: 'core',
   minutes: 70,
   sources: srcs([M.scheduler, M.assign, M.taints, M.framework], [M.ruScheduler]),

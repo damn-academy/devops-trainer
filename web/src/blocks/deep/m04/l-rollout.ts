@@ -9,7 +9,7 @@ import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem, Task } from '../../../core/types';
 import { mcq, options } from '../shared';
 import { M, srcs } from './sources';
-import { cond, figure, imageOf, model, obj, objs, owner, practice, prior, quiz, term, text } from './shared';
+import { cond, figure, imageOf, model, obj, objs, owner, practice, quiz, term, text } from './shared';
 import { ROLLOUT_BROKEN, ROLLOUT_HISTORY, ROLLOUT_TEMPLATE } from './setups';
 import type { Facts } from '../../../core/types';
 import type { Obj } from '../../../engine/kube-lite/util';
@@ -147,7 +147,7 @@ export const rollout: Lesson = {
     'A Deployment replaces old pods with new ones in steps, and two numbers set the step: how far above the desired replica count the pod count may go and how far below. A new pod counts only once it passes its readiness probe, so a broken version gets stuck, and a rollback brings the previous template back with one command.',
   ),
   introduces: [],
-  uses: prior('deep.pod', 'deep.deployment', 'deep.replicaset', 'deep.reconcile', 'deep.readiness'),
+  uses: ['deep.pod', 'deep.deployment', 'deep.replicaset', 'deep.reconcile', 'deep.readiness'],
   tier: 'core',
   minutes: 75,
   sources: srcs([M.deployment], [M.ruDeployment]),

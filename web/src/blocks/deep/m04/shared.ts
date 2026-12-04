@@ -14,26 +14,6 @@ import type { K8sSetup } from '../../../engine/kube-lite/state';
 import type { Obj } from '../../../engine/kube-lite/util';
 import { nodeNamed } from '../../../engine/kube-lite/real-facts';
 import { lastOutput } from '../../../core/check';
-import { DEEP_CONCEPTS } from '../concepts';
-import { ENTITIES } from './concepts';
-
-// ── concepts of modules 2 and 3 ─────────────────────────────────────────
-
-/**
- * Concepts of modules 2 and 3, built in parallel with this one. A lesson
- * lists them in `uses` only once they are registered, so the course order
- * test stays green before and after those modules land.
- */
-export const EARLIER = [
-  // module 3 (ids reported to the lead; deep.controller is the cgroup controller of module 1)
-  'deep.reconcile', 'deep.deployment', 'deep.replicaset', 'deep.scheduler', 'deep.label', 'deep.selector', 'deep.owner-reference', 'deep.api-object',
-  // module 2
-  'deep.readiness', 'deep.probe', 'deep.restart-policy', 'deep.grace-period', 'deep.event',
-];
-
-export function prior(...ids: string[]): string[] {
-  return ids.filter((id) => DEEP_CONCEPTS.some((c) => c.id === id) || ENTITIES.some((c) => c.id === id));
-}
 
 // ── sections ────────────────────────────────────────────────────────────
 
