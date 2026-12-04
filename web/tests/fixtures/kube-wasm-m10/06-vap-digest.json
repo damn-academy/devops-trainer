@@ -1,0 +1,80 @@
+{
+ "recorded": "kube.wasm 1.37.2 under Node.js, no worker node",
+ "scenario": "06-vap-digest.sh",
+ "steps": [
+  {
+   "line": "kubectl create namespace shop",
+   "code": 0,
+   "stdout": "namespace/shop created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f images-by-digest.yaml",
+   "code": 0,
+   "stdout": "validatingadmissionpolicy.admissionregistration.k8s.io/images-by-digest created\nvalidatingadmissionpolicybinding.admissionregistration.k8s.io/images-by-digest-shop created\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get validatingadmissionpolicies",
+   "code": 0,
+   "stdout": "NAME               VALIDATIONS   PARAMKIND   AGE\nimages-by-digest   1             <unset>     2s\n",
+   "stderr": "",
+   "loose": "images-by-digest\\s+1\\s+<unset>"
+  },
+  {
+   "line": "kubectl get validatingadmissionpolicybindings",
+   "code": 0,
+   "stdout": "NAME                    POLICYNAME         PARAMREF   AGE\nimages-by-digest-shop   images-by-digest   <unset>    3s\n",
+   "stderr": "",
+   "loose": "images-by-digest-shop\\s+images-by-digest\\s+<unset>"
+  },
+  {
+   "line": "kubectl -n shop run web --image=registry.lab/shop/web:1.4",
+   "code": 1,
+   "stdout": "",
+   "stderr": "The pods \"web\" is invalid: : ValidatingAdmissionPolicy 'images-by-digest' with binding 'images-by-digest-shop' denied request: images must come from registry.lab and be pinned by a digest\n"
+  },
+  {
+   "line": "kubectl -n shop run hub --image=nginx:1.29",
+   "code": 1,
+   "stdout": "",
+   "stderr": "The pods \"hub\" is invalid: : ValidatingAdmissionPolicy 'images-by-digest' with binding 'images-by-digest-shop' denied request: images must come from registry.lab and be pinned by a digest\n"
+  },
+  {
+   "line": "kubectl -n shop run pinned --image=registry.lab/shop/web:1.4@sha256:22bc60ca54a319176d4818fe8dd2454fd0d32fe085fac9ee6f7755f2d27d44fb --dry-run=server",
+   "code": 0,
+   "stdout": "pod/pinned created (server dry run)\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop run bare --image=registry.lab/shop/web@sha256:22bc60ca54a319176d4818fe8dd2454fd0d32fe085fac9ee6f7755f2d27d44fb --dry-run=server",
+   "code": 0,
+   "stdout": "pod/bare created (server dry run)\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop run other --image=docker.io/library/nginx@sha256:22bc60ca54a319176d4818fe8dd2454fd0d32fe085fac9ee6f7755f2d27d44fb --dry-run=server",
+   "code": 1,
+   "stdout": "",
+   "stderr": "The pods \"other\" is invalid: : ValidatingAdmissionPolicy 'images-by-digest' with binding 'images-by-digest-shop' denied request: images must come from registry.lab and be pinned by a digest\n"
+  },
+  {
+   "line": "kubectl -n default run web --image=registry.lab/shop/web:1.4 --dry-run=server",
+   "code": 0,
+   "stdout": "pod/web created (server dry run)\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop get pods",
+   "code": 0,
+   "stdout": "",
+   "stderr": "No resources found in shop namespace.\n"
+  }
+ ]
+}

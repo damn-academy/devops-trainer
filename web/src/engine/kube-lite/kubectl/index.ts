@@ -732,7 +732,7 @@ function cmdRun(x: Ctx): void {
   try {
     const made = x.c.create(pod, { namespace: x.ns, dryRun: !!dryRun(x) });
     if (outputFormat(x)) printObjects(x, [made], true);
-    else x.out(`pod/${name} created\n`);
+    else x.out(`pod/${name} created${suffix(x)}\n`);
   } catch (e) {
     if (e instanceof ApiError) fail(e.print());
     throw e;
