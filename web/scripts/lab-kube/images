@@ -4,10 +4,17 @@
 # namespace, so pods start without a registry or a network:
 #   docker.io/library/busybox:1.37  static BusyBox and its applet links
 #   localhost/pause:lab             catatonit saved as /pause, run as `/pause -P`
-#   lab/noshell:1                   one file, /server (scripts/lab-kube/noshell)
+#   lab/noshell:1                   one file, /server (scripts/lab-kube/noshell,
+#                                   built for each architecture)
 set -eu
 W=/run/lab-images; rm -rf $W; mkdir -p $W
-ARCH=386
+# The machine's own architecture: 386 in the browser, amd64 or arm64 on a
+# server lab's virtual machine or a company's server.
+case $(uname -m) in
+  x86_64) ARCH=amd64 ;;
+  aarch64) ARCH=arm64 ;;
+  *) ARCH=386 ;;
+esac
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 size() { stat -c %s "$1"; }
 
@@ -29,7 +36,7 @@ build_image() {
     "$mdig" "$msz" "$ARCH" "$ref" "${ref##*:}" > "$out/index.json"
   printf '{"imageLayoutVersion":"1.0.0"}' > "$out/oci-layout"
   (cd "$out" && tar -cf "$out.tar" oci-layout index.json blobs)
-  ctr -n k8s.io images import --platform linux/386 "$out.tar" >/dev/null
+  ctr -n k8s.io images import --platform linux/$ARCH "$out.tar" >/dev/null
 }
 
 R=$W/root-pause; mkdir -p $R

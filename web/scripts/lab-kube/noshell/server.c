@@ -2,9 +2,12 @@
  * The only file of the image lab/noshell:1 (course Kubernetes Deep Dive,
  * module 2): an "agent" with no shell around it. It holds the file
  * /var/run/agent.lock open, prints the upstream it was given in $UPSTREAM
- * once a minute and exits on TERM. Built static for i386 with musl:
+ * once a minute and exits on TERM. Built static with musl, for the browser's
+ * i386 machines and for the server lab's amd64 and arm64 ones:
  *
  *   gcc -static -Os -s -o server.i386 server.c   (on Alpine x86)
+ *   zig cc -target x86_64-linux-musl -static -Os -s -o server.amd64 server.c
+ *   zig cc -target aarch64-linux-musl -static -Os -s -o server.arm64 server.c
  */
 #include <fcntl.h>
 #include <signal.h>

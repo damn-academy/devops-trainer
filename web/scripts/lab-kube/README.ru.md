@@ -11,10 +11,12 @@
 | `kubelet-start` | `/usr/libexec/dt/lab-kube/kubelet-start` | запускает или перезапускает kubelet под именем `node-1`, с настройками подключения к API-серверу, если они есть |
 | `images` | `/usr/libexec/dt/lab-kube/images` | собирает вручную три образа OCI и загружает их в containerd: `busybox:1.37` (статический BusyBox), `localhost/pause:lab` (catatonit под именем `/pause`) и `lab/noshell:1` (единственный файл `/server`) |
 | `containerd.toml`, `10-lab.conflist`, `99-loopback.conf`, `crictl.yaml`, `kubelet.yaml` | `/usr/libexec/dt/lab-kube/` | настройки, которые подготовка копирует на место |
-| `noshell/server.c`, `noshell/server.i386` | `/usr/libexec/dt/lab-kube/noshell-server` | приложение образа без оболочки: держит открытым `/var/run/agent.lock`, печатает `$UPSTREAM` и завершается с кодом 0 по TERM; собрано статически для i386 (`gcc -static -Os`) |
+| `noshell/server.c`, `noshell/server.i386`, `noshell/server.amd64`, `noshell/server.arm64` | `/usr/libexec/dt/lab-kube/noshell-server` | приложение образа без оболочки: держит открытым `/var/run/agent.lock`, печатает `$UPSTREAM` и завершается с кодом 0 по TERM; собрано статически для i386 (`gcc -static -Os`), а для серверной лаборатории ещё для amd64 и arm64 (`zig cc`, команды записаны в `server.c`) |
 | `lab-api` | `/usr/local/bin/lab-api` | `up` запускает etcd и kube-apiserver и регистрирует узел, `down` возвращает kubelet к работе без API-сервера |
 | `lab-pods` | `/usr/local/bin/lab-pods` | создаёт поды урока 5 (`quiet`), лабораторных (`vault-agent`, `logger`) и экзамена модуля (`exam`) |
 | `lab-break` | `/usr/local/bin/lab-break` | `pods`: четыре неисправных пода для лабораторной 2 |
+
+Те же файлы работают и вне браузера. Серверная лаборатория (`tools/server-lab`, `kit.go`) раздаёт их по адресу `/agent/kit/lab-kube/` вместе со сценарием установки: виртуальная машина Alpine в пространстве запускает его из cloud-init, а зарегистрированный сервер Alpine компании получает его от страницы перед подготовкой урока. Сценарий ставит те же пакеты, раскладывает файлы по тем же путям, берёт двоичный файл `noshell` под архитектуру машины, переключает OpenRC на cgroup v2 и запускает `lab-kube`, а для лабораторий с API-сервером ещё и `lab-kube-api`. `images` собирает образы под архитектуру самой машины, поэтому узел одинаков на i386, amd64 и arm64.
 
 В управляющем слое нет планировщика и диспетчера контроллеров: в подах уроков записано `nodeName: node-1`, а модуль допуска ServiceAccount выключен. Etcd на i386 запускается только с `ETCD_UNSUPPORTED_ARCH=386`, а kube-apiserver обращается к kubelet по внутреннему адресу узла.
 
