@@ -17,7 +17,8 @@ import { bootstrapRbac } from './rbac';
 import { installAddons, newAddonState, runAddons, type AddonId, type AddonState } from './addons';
 import { lookupImage } from './images';
 import { KindTable, apiVersionOf, type KindInfo } from './kinds';
-import { applyDefaults, validate } from './admission';
+import { admitPriority, applyDefaults, validate } from './admission';
+import { evictPod } from './disruption';
 import { runControllers } from './controllers';
 import { runKubelets, type PodRuntime } from './kubelet';
 import { runScheduler } from './scheduler';
@@ -60,6 +61,12 @@ export interface NodeSim {
   labels: Record<string, string>;
   /** Set on a kubeadm cluster: the plain kubelet version; unset, a k3s node at K8S_VERSION. */
   kubeadmVersion?: string;
+  /** The last time the kubelet saw memory.available under the hard threshold. */
+  memPressureSeen?: number;
+  /** The MemoryPressure condition the kubelet reports (held for the transition period). */
+  memoryPressure?: boolean;
+  /** The eviction manager's last housekeeping pass. */
+  lastEvictionCheck?: number;
 }
 
 export interface Change {
@@ -212,6 +219,9 @@ export class Cluster {
     // Boot with a working control plane, then switch off what the scenario removes.
     this.components = { ...DEFAULT_COMPONENTS, coredns: was.coredns };
     for (const ns of ['default', 'kube-system', 'kube-public', 'kube-node-lease']) this.sysCreate({ apiVersion: 'v1', kind: 'Namespace', metadata: { name: ns } });
+    // The API server creates the two system PriorityClasses at start (scheduling/v1 bootstrap).
+    this.sysCreate({ apiVersion: 'scheduling.k8s.io/v1', kind: 'PriorityClass', metadata: { name: 'system-node-critical' }, value: 2000001000, description: 'Used for system critical pods that must not be moved from their current node.' });
+    this.sysCreate({ apiVersion: 'scheduling.k8s.io/v1', kind: 'PriorityClass', metadata: { name: 'system-cluster-critical' }, value: 2000000000, description: 'Used for system critical pods that must run in the cluster, but can be moved to another node if necessary.' });
     for (const n of this.nodes) {
       const labels: Obj = {
         'beta.kubernetes.io/arch': 'amd64',
@@ -386,7 +396,7 @@ export class Cluster {
     } else {
       next.metadata.uid ??= this.rand.uid();
       next.metadata.creationTimestamp ??= iso(this.now);
-      if (['StatefulSet', 'Deployment', 'ReplicaSet', 'DaemonSet', 'Job', 'Pod', 'Service', 'Namespace', 'CustomResourceDefinition'].includes(obj.kind) || this.kinds.byKind(obj.kind)?.custom) next.metadata.generation ??= 1;
+      if (['StatefulSet', 'Deployment', 'ReplicaSet', 'DaemonSet', 'Job', 'CronJob', 'PodDisruptionBudget', 'Pod', 'Service', 'Namespace', 'CustomResourceDefinition'].includes(obj.kind) || this.kinds.byKind(obj.kind)?.custom) next.metadata.generation ??= 1;
       if (obj.kind === 'Pod' || obj.kind === 'Service' || obj.kind === 'Namespace' || obj.kind === 'Node' || obj.kind === 'Event') delete next.metadata.generation;
     }
     this.rv++;
@@ -510,6 +520,8 @@ export class Cluster {
       if (nsObj.metadata.deletionTimestamp && !opts.dryRun)
         throw new ApiError(403, 'Forbidden', `${this.pluralOf(info.kind)} "${obj.metadata.name ?? ''}" is forbidden: unable to create new content in namespace ${ns} because it is being terminated`);
     } else delete obj.metadata.namespace;
+    // Admission errors name the object as the request did: a generateName prefix stays a prefix.
+    const requestName = obj.metadata.name ?? obj.metadata.generateName ?? '';
     if (!obj.metadata.name && obj.metadata.generateName) obj.metadata.name = obj.metadata.generateName + this.rand.suffix();
     if (!obj.metadata.name) throw new ApiError(422, 'Invalid', `${info.kind} in version "${info.version}" cannot be handled as a ${info.kind}: resource name may not be empty`, false);
     const nameRe = info.kind === 'Namespace' || info.kind === 'Service' ? DNS1123_LABEL : DNS1123_SUBDOMAIN;
@@ -526,6 +538,11 @@ export class Cluster {
     delete obj.metadata.uid;
     delete obj.metadata.creationTimestamp;
     if (info.kind !== 'Node') delete obj.status;
+    if (info.kind === 'Pod') admitPriority(this, obj, requestName);
+    if (info.kind === 'PriorityClass' && obj.globalDefault) {
+      const other = this.list('PriorityClass').find((p) => p.globalDefault);
+      if (other) throw new ApiError(403, 'Forbidden', `priorityclasses.scheduling.k8s.io "${obj.metadata.name}" is forbidden: PriorityClass ${other.metadata.name} is already marked as default. Only one default can exist`);
+    }
     const defaulted = applyDefaults(this, obj, info, undefined);
     if (info.kind === 'Pod' && !this.get('ServiceAccount', obj.metadata.namespace, defaulted.spec.serviceAccountName)) throw new ApiError(403, 'Forbidden', `pods "${obj.metadata.name}" is forbidden: error looking up service account ${obj.metadata.namespace}/${defaulted.spec.serviceAccountName}: serviceaccount "${defaulted.spec.serviceAccountName}" not found`);
     validate(this, defaulted, info, undefined);
@@ -627,6 +644,14 @@ export class Cluster {
     } else this.remove(kind, ns, name);
     this.settle();
     return obj;
+  }
+
+  /** POST pods/NAME/eviction: a delete that respects PodDisruptionBudgets (429 when it would violate one). */
+  evict(ns: string, name: string, opts: { grace?: number; dryRun?: boolean } = {}): Obj {
+    this.reachable();
+    const r = evictPod(this, ns, name, opts);
+    this.settle();
+    return r;
   }
 
   /** Resolve kind + apiVersion of a manifest or throw the error kubectl prints. */
@@ -819,7 +844,7 @@ export function nodeStatus(n: NodeSim, ready: boolean | 'unknown', now: number, 
     allocatable: { cpu: n.cpu, 'ephemeral-storage': '19586931083', memory: n.memory, pods: '110' },
     capacity: { cpu: n.cpu, 'ephemeral-storage': '20134592Ki', memory: n.memory, pods: '110' },
     conditions: [
-      pressure('MemoryPressure', 'KubeletHasSufficientMemory', 'kubelet has sufficient memory available'),
+      n.memoryPressure && ready !== 'unknown' ? cond('MemoryPressure', 'True', 'KubeletHasInsufficientMemory', 'kubelet has insufficient memory available') : pressure('MemoryPressure', 'KubeletHasSufficientMemory', 'kubelet has sufficient memory available'),
       pressure('DiskPressure', 'KubeletHasNoDiskPressure', 'kubelet has no disk pressure'),
       pressure('PIDPressure', 'KubeletHasSufficientPID', 'kubelet has sufficient PID available'),
       readyCond,

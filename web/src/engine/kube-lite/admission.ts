@@ -8,6 +8,7 @@ import type { Cluster } from './cluster';
 import { ApiError } from './cluster';
 import { imageRef } from './images';
 import type { KindInfo } from './kinds';
+import { cronError, validTimeZone } from './cron';
 import { bytes, cpuMilli, deepEqual, goMap, isObj, iso, validQuantity, type Obj } from './util';
 
 /** Does a label selector (matchLabels + matchExpressions) select these labels? */
@@ -134,6 +135,38 @@ export function qosClass(spec: Obj): 'Guaranteed' | 'Burstable' | 'BestEffort' {
   return guaranteed ? 'Guaranteed' : 'Burstable';
 }
 
+/**
+ * The Priority admission plugin: priorityClassName (or the globalDefault
+ * class) becomes spec.priority and spec.preemptionPolicy. A pod may not carry
+ * its own integer priority, and an unknown class is Forbidden — also for pods
+ * a controller creates, which then reports FailedCreate.
+ */
+export function admitPriority(c: Cluster, pod: Obj, requestName: string): void {
+  const spec = (pod.spec ??= {});
+  const forbidden = (msg: string) => new ApiError(403, 'Forbidden', `pods "${requestName}" is forbidden: ${msg}`);
+  let value = 0;
+  let policy = 'PreemptLowerPriority';
+  if (spec.priorityClassName) {
+    const pc = c.get('PriorityClass', undefined, spec.priorityClassName);
+    if (!pc) throw forbidden(`no PriorityClass with name ${spec.priorityClassName} was found`);
+    value = pc.value ?? 0;
+    policy = pc.preemptionPolicy ?? 'PreemptLowerPriority';
+  } else {
+    const def = c.list('PriorityClass').filter((p) => p.globalDefault).sort((a, b) => (a.value ?? 0) - (b.value ?? 0))[0];
+    if (def) {
+      spec.priorityClassName = def.metadata.name;
+      value = def.value ?? 0;
+      policy = def.preemptionPolicy ?? 'PreemptLowerPriority';
+    }
+  }
+  if (spec.priority !== undefined && spec.priority !== null && spec.priority !== value)
+    throw forbidden(`the integer value of priority (${spec.priority}) must not be provided in pod spec; priority admission controller computed ${value} from the given PriorityClass name`);
+  if (spec.preemptionPolicy !== undefined && spec.preemptionPolicy !== null && spec.preemptionPolicy !== policy)
+    throw forbidden(`the string value of PreemptionPolicy (${spec.preemptionPolicy}) must not be provided in pod spec; priority admission controller computed ${policy} from the given PriorityClass name`);
+  spec.priority = value;
+  spec.preemptionPolicy = policy;
+}
+
 /** Mutating admission: fill in what the real API server fills in. */
 export function applyDefaults(c: Cluster, obj: Obj, info: KindInfo, prev: Obj | undefined): Obj {
   const o = obj;
@@ -166,7 +199,8 @@ export function applyDefaults(c: Cluster, obj: Obj, info: KindInfo, prev: Obj | 
       const spec = (o.spec ??= {});
       if (info.kind !== 'DaemonSet' && info.kind !== 'Job') spec.replicas ??= 1;
       if (info.kind === 'Job') {
-        spec.completions ??= 1;
+        // SetDefaults_Job: both unset → 1/1; parallelism alone leaves completions unset (a work queue).
+        if (spec.completions === undefined && spec.parallelism === undefined) spec.completions = 1;
         spec.parallelism ??= 1;
         spec.backoffLimit ??= 6;
         spec.completionMode ??= 'NonIndexed';
@@ -280,6 +314,33 @@ export function applyDefaults(c: Cluster, obj: Obj, info: KindInfo, prev: Obj | 
     case 'CustomResourceDefinition':
       o.status = prev?.status ?? o.status ?? {};
       break;
+    case 'PriorityClass':
+      o.preemptionPolicy ??= 'PreemptLowerPriority';
+      if (o.globalDefault === false) delete o.globalDefault;
+      break;
+    case 'PodDisruptionBudget':
+      o.spec ??= {};
+      o.status = prev?.status ?? { currentHealthy: 0, desiredHealthy: 0, disruptionsAllowed: 0, expectedPods: 0 };
+      break;
+    case 'CronJob': {
+      const spec = (o.spec ??= {});
+      spec.concurrencyPolicy ??= 'Allow';
+      spec.suspend ??= false;
+      spec.successfulJobsHistoryLimit ??= 3;
+      spec.failedJobsHistoryLimit ??= 1;
+      spec.jobTemplate ??= {};
+      spec.jobTemplate.metadata ??= { creationTimestamp: null };
+      spec.jobTemplate.spec ??= {};
+      const tpl = (spec.jobTemplate.spec.template ??= {});
+      tpl.metadata ??= { creationTimestamp: null };
+      tpl.spec = defaultPodSpec(tpl.spec ?? {}, true);
+      for (const ct of tpl.spec.containers ?? []) {
+        const lim = ct.resources?.limits;
+        if (lim) ct.resources.requests = { ...lim, ...(ct.resources.requests ?? {}) };
+      }
+      o.status = prev?.status ?? {};
+      break;
+    }
   }
   return o;
 }
@@ -401,6 +462,54 @@ export function validate(c: Cluster, o: Obj, info: KindInfo, prev: Obj | undefin
       const rp = spec.template?.spec?.restartPolicy;
       if (rp !== 'Never' && rp !== 'OnFailure') errs.push(`spec.template.spec.restartPolicy: Required value: valid values: "OnFailure", "Never"`);
       if (prev && !deepEqual(prev.spec?.template, spec.template)) errs.push('spec.template: Invalid value: core.PodTemplateSpec{...}: field is immutable');
+      if (spec.completionMode === 'Indexed' && spec.completions === undefined) errs.push('spec.completions: Required value: when completion mode is Indexed');
+      if (!['NonIndexed', 'Indexed'].includes(spec.completionMode)) errs.push(`spec.completionMode: Unsupported value: "${spec.completionMode}": supported values: "NonIndexed", "Indexed"`);
+      if (spec.podFailurePolicy && rp !== 'Never') errs.push(`spec.template.spec.restartPolicy: Invalid value: "${rp}": only "Never" is supported when podFailurePolicy is specified`);
+      for (const [i, r] of (spec.podFailurePolicy?.rules ?? []).entries()) {
+        if (!['FailJob', 'Ignore', 'Count', 'FailIndex'].includes(r.action)) errs.push(`spec.podFailurePolicy.rules[${i}].action: Unsupported value: "${r.action}": supported values: "Count", "FailIndex", "FailJob", "Ignore"`);
+        if (r.onExitCodes && !['In', 'NotIn'].includes(r.onExitCodes.operator)) errs.push(`spec.podFailurePolicy.rules[${i}].onExitCodes.operator: Unsupported value: "${r.onExitCodes.operator}": supported values: "In", "NotIn"`);
+      }
+      break;
+    }
+    case 'CronJob': {
+      const spec = o.spec ?? {};
+      if (!spec.schedule) errs.push('spec.schedule: Required value');
+      else {
+        const bad = cronError(spec.schedule);
+        if (bad) errs.push(`spec.schedule: Invalid value: "${spec.schedule}": ${bad}`);
+        else if (spec.timeZone && /(^|\s)(CRON_)?TZ=/.test(spec.schedule)) errs.push(`spec.schedule: Invalid value: "${spec.schedule}": cannot use both timeZone field and TZ or CRON_TZ in schedule`);
+      }
+      if (spec.timeZone !== undefined && !validTimeZone(spec.timeZone)) errs.push(`spec.timeZone: Invalid value: "${spec.timeZone}": unknown time zone ${spec.timeZone}`);
+      if (!['Allow', 'Forbid', 'Replace'].includes(spec.concurrencyPolicy)) errs.push(`spec.concurrencyPolicy: Unsupported value: "${spec.concurrencyPolicy}": supported values: "Allow", "Forbid", "Replace"`);
+      if (typeof spec.startingDeadlineSeconds === 'number' && spec.startingDeadlineSeconds < 0) errs.push(`spec.startingDeadlineSeconds: Invalid value: ${spec.startingDeadlineSeconds}: must be greater than or equal to 0`);
+      const tspec = spec.jobTemplate?.spec?.template?.spec;
+      validateContainers(info.kind, name, 'spec.jobTemplate.spec.template.spec', tspec?.containers, errs);
+      const rp = tspec?.restartPolicy;
+      if (rp !== 'Never' && rp !== 'OnFailure') errs.push(`spec.jobTemplate.spec.template.spec.restartPolicy: Required value: valid values: "OnFailure", "Never"`);
+      if (name.length > 52) errs.push(`metadata.name: Invalid value: "${name}": must be no more than 52 characters`);
+      break;
+    }
+    case 'PodDisruptionBudget': {
+      const spec = o.spec ?? {};
+      if (spec.minAvailable !== undefined && spec.maxUnavailable !== undefined)
+        errs.push(`spec: Invalid value: policy.PodDisruptionBudgetSpec{MinAvailable:(*intstr.IntOrString)(0xc00b3c1e40), Selector:(*v1.LabelSelector)(${spec.selector ? '0xc00b3c1e60' : 'nil'}), MaxUnavailable:(*intstr.IntOrString)(0xc00b3c1e50), UnhealthyPodEvictionPolicy:(*policy.UnhealthyPodEvictionPolicyType)(${spec.unhealthyPodEvictionPolicy ? '0xc00b3c1e70' : 'nil'})}: minAvailable and maxUnavailable cannot be both set`);
+      for (const f of ['minAvailable', 'maxUnavailable'] as const) {
+        const v = spec[f];
+        if (v === undefined) continue;
+        if (typeof v === 'number' && v < 0) errs.push(`spec.${f}: Invalid value: ${v}: must be greater than or equal to 0`);
+        if (typeof v === 'string' && !/^\d+%$/.test(v)) errs.push(`spec.${f}: Invalid value: "${v}": a valid percent string must be a numeric string followed by an ending '%' (e.g. '1%',  or '93%', regex used for validation is '[0-9]+%')`);
+        else if (typeof v === 'string' && Number(v.slice(0, -1)) > 100) errs.push(`spec.${f}: Invalid value: "${v}": must not be greater than 100%`);
+      }
+      if (spec.unhealthyPodEvictionPolicy !== undefined && !['IfHealthyBudget', 'AlwaysAllow'].includes(spec.unhealthyPodEvictionPolicy)) errs.push(`spec.unhealthyPodEvictionPolicy: Unsupported value: "${spec.unhealthyPodEvictionPolicy}": supported values: "AlwaysAllow", "IfHealthyBudget"`);
+      break;
+    }
+    case 'PriorityClass': {
+      if (typeof o.value !== 'number') errs.push('value: Required value');
+      if (name.startsWith('system-') && !['system-node-critical', 'system-cluster-critical'].includes(name)) errs.push(`metadata.name: Invalid value: "${name}": priority class names with 'system-' prefix are reserved`);
+      else if (!name.startsWith('system-') && typeof o.value === 'number' && o.value > 1000000000) errs.push('value: Forbidden: maximum allowed value of a user defined priority is 1000000000');
+      if (!['PreemptLowerPriority', 'Never'].includes(o.preemptionPolicy)) errs.push(`preemptionPolicy: Unsupported value: "${o.preemptionPolicy}": supported values: "Never", "PreemptLowerPriority"`);
+      if (prev && prev.value !== o.value) errs.push('value: Forbidden: may not be changed in an update.');
+      if (prev && prev.preemptionPolicy !== o.preemptionPolicy) errs.push(`preemptionPolicy: Invalid value: "${o.preemptionPolicy}": field is immutable`);
       break;
     }
     case 'Service': {

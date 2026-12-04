@@ -84,10 +84,21 @@ function images(spec: Obj | undefined): [string, string] {
 
 function jobStatus(j: Obj): string {
   const conds: Obj[] = j.status?.conditions ?? [];
-  if (conds.some((x) => x.type === 'Complete' && x.status === 'True')) return 'Complete';
-  if (conds.some((x) => x.type === 'Failed' && x.status === 'True')) return 'Failed';
-  if (conds.some((x) => x.type === 'FailureTarget' && x.status === 'True')) return 'FailureTarget';
+  const on = (t: string) => conds.some((x) => x.type === t && x.status === 'True');
+  if (on('Complete')) return 'Complete';
+  if (on('Failed')) return 'Failed';
+  if (j.metadata.deletionTimestamp) return 'Terminating';
+  if (on('Suspended')) return 'Suspended';
+  if (on('FailureTarget')) return 'FailureTarget';
+  if (on('SuccessCriteriaMet')) return 'SuccessCriteriaMet';
   return 'Running';
+}
+
+function jobCompletions(j: Obj): string {
+  const done = j.status?.succeeded ?? 0;
+  if (j.spec.completions !== undefined) return `${done}/${j.spec.completions}`;
+  const par = j.spec.parallelism ?? 1;
+  return par > 1 ? `${done}/1 of ${par}` : `${done}/1`;
 }
 
 function duration(c: Cluster, j: Obj): string {
@@ -115,7 +126,24 @@ export function tableFor(c: Cluster, kind: string): Table {
           return [p.metadata.name, `${cs.filter((x) => x.ready).length}/${total}`, podStatusWord(p), restarts(c, p), ago(c, p.metadata.creationTimestamp)];
         },
         wideHead: ['IP', 'NODE', 'NOMINATED NODE', 'READINESS GATES'],
-        wide: (p) => [p.status?.podIP ?? '<none>', p.spec.nodeName ?? '<none>', '<none>', '<none>'],
+        wide: (p) => [p.status?.podIP ?? '<none>', p.spec.nodeName ?? '<none>', p.status?.nominatedNodeName || '<none>', '<none>'],
+      };
+    case 'PodDisruptionBudget':
+      return {
+        head: ['NAME', 'MIN AVAILABLE', 'MAX UNAVAILABLE', 'ALLOWED DISRUPTIONS', 'AGE'],
+        rows: (b) => [b.metadata.name, b.spec?.minAvailable !== undefined ? String(b.spec.minAvailable) : 'N/A', b.spec?.maxUnavailable !== undefined ? String(b.spec.maxUnavailable) : 'N/A', String(b.status?.disruptionsAllowed ?? 0), ago(c, b.metadata.creationTimestamp)],
+      };
+    case 'PriorityClass':
+      return {
+        head: ['NAME', 'VALUE', 'GLOBAL-DEFAULT', 'AGE', 'PREEMPTIONPOLICY'],
+        rows: (pc) => [pc.metadata.name, String(pc.value ?? 0), String(!!pc.globalDefault), ago(c, pc.metadata.creationTimestamp), pc.preemptionPolicy ?? 'PreemptLowerPriority'],
+      };
+    case 'CronJob':
+      return {
+        head: ['NAME', 'SCHEDULE', 'TIMEZONE', 'SUSPEND', 'ACTIVE', 'LAST SCHEDULE', 'AGE'],
+        rows: (j) => [j.metadata.name, j.spec?.schedule ?? '', j.spec?.timeZone ?? '<none>', String(!!j.spec?.suspend), String((j.status?.active ?? []).length), j.status?.lastScheduleTime ? ago(c, j.status.lastScheduleTime) : '<none>', ago(c, j.metadata.creationTimestamp)],
+        wideHead: ['CONTAINERS', 'IMAGES', 'SELECTOR'],
+        wide: (j) => [...images(j.spec?.jobTemplate?.spec?.template?.spec), selectorStr(j.spec?.jobTemplate?.spec?.selector)],
       };
     case 'StatefulSet':
       return { head: ['NAME', 'READY', 'AGE'], rows: s => [s.metadata.name, `${s.status?.readyReplicas ?? 0}/${s.spec.replicas}`, ago(c, s.metadata.creationTimestamp)], wideHead: ['CONTAINERS', 'IMAGES'], wide: s => images(s.spec.template.spec) };
@@ -149,7 +177,7 @@ export function tableFor(c: Cluster, kind: string): Table {
     case 'Job':
       return {
         head: ['NAME', 'STATUS', 'COMPLETIONS', 'DURATION', 'AGE'],
-        rows: (j) => [j.metadata.name, jobStatus(j), `${j.status?.succeeded ?? 0}/${j.spec.completions ?? 1}`, duration(c, j), ago(c, j.metadata.creationTimestamp)],
+        rows: (j) => [j.metadata.name, jobStatus(j), jobCompletions(j), duration(c, j), ago(c, j.metadata.creationTimestamp)],
         wideHead: ['CONTAINERS', 'IMAGES', 'SELECTOR'],
         wide: (j) => [...images(j.spec.template?.spec), selectorStr(j.spec.selector)],
       };

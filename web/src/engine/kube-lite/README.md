@@ -152,6 +152,68 @@ NAME  NAMESPACE  REVISION  UPDATED  STATUS  CHART  APP VERSION
 REVISION  UPDATED  STATUS  CHART  APP VERSION  DESCRIPTION
 ```
 
+### Scheduling, priority and disruption
+
+The scheduler runs the default profile's filters in upstream order
+(NodeUnschedulable, TaintToleration, NodeAffinity, NodePorts, NodeResourcesFit,
+PodTopologySpread, InterPodAffinity) and prints the real FailedScheduling
+reasons, including `node(s) didn't match pod affinity rules`, `node(s) didn't
+match pod anti-affinity rules`, `node(s) didn't satisfy existing pods
+anti-affinity rules` and `node(s) didn't match pod topology spread constraints
+(missing required label)`. Scoring uses the weighted plugins normalised to
+0-100 (TaintToleration 3, NodeAffinity 2, PodTopologySpread 2, InterPodAffinity 2,
+NodeResourcesFit, BalancedAllocation and ImageLocality 1), so preferred node
+affinity, `PreferNoSchedule`, preferred pod (anti-)affinity and `ScheduleAnyway`
+change where a pod lands. Pending pods are taken by priority.
+
+PriorityClass (`pc`, cluster-scoped) ships with `system-cluster-critical` and
+`system-node-critical`. The Priority admission plugin fills `spec.priority`,
+rejects an unknown class with `no PriorityClass with name X was found` (a
+ReplicaSet then shows `FailedCreate`) and refuses a hand-written priority.
+Preemption picks victims on the node the upstream ordering prefers, spares pods
+whose eviction would break a PodDisruptionBudget first, marks victims with the
+`DisruptionTarget` condition (`PreemptionByScheduler`) and a `Preempted` event,
+and puts `status.nominatedNodeName` on the preemptor; `get pods -o wide` shows it
+under NOMINATED NODE.
+
+PodDisruptionBudget (`pdb`, policy/v1) is kept by a disruption controller that
+fills expectedPods, currentHealthy, desiredHealthy, disruptionsAllowed,
+disruptedPods and the `DisruptionAllowed` condition. The eviction API answers
+429 `Cannot evict pod as it would violate the pod's disruption budget.`, 500 for
+a pod under two budgets, and honours `unhealthyPodEvictionPolicy`. `kubectl
+drain` evicts through it and retries every 5 s of virtual time, printing the
+real retry line; without `--timeout` it stops after 5 virtual minutes with a
+`(trainer)` note, with `--timeout` it fails with `global timeout reached`.
+
+```sh
+kubectl create priorityclass high --value=1000 [--global-default] [--preemption-policy=Never]
+kubectl create pdb web-pdb --selector=app=web --min-available=2
+kubectl drain worker-1 --ignore-daemonsets --delete-emptydir-data [--timeout=60s]
+```
+
+### CronJobs, Jobs and node-pressure eviction
+
+CronJob (`cj`, batch/v1) reads robfig cron syntax with names, steps, descriptors
+and `@every`, plus `timeZone`. The controller creates Jobs named
+`<cronjob>-<minutes since epoch>`, applies `concurrencyPolicy`, `suspend`,
+`startingDeadlineSeconds` and the history limits (3 succeeded, 1 failed), and
+records SuccessfulCreate, SawCompletedJob, SuccessfulDelete, JobAlreadyActive
+and MissSchedule. `kubectl create cronjob NAME --image=I --schedule=S -- CMD`
+and `kubectl create job NAME --from=cronjob/X` (annotation
+`cronjob.kubernetes.io/instantiate: manual`) work. Jobs support
+`completionMode: Indexed` (index annotation and label, `JOB_COMPLETION_INDEX`,
+`completedIndexes`), work-queue Jobs without `completions`, and
+`podFailurePolicy` with `FailJob` and `Ignore`.
+
+Every kubelet tracks `memory.available` as node memory minus about 720Mi of
+system use minus container working sets. Below the 100Mi hard threshold the node
+reports `MemoryPressure`, gets the `node.kubernetes.io/memory-pressure:NoSchedule`
+taint and an `EvictionThresholdMet` event, and the kubelet evicts one pod every
+10 s in upstream order (usage over requests, then priority, then overshoot).
+The evicted pod stays Failed with reason Evicted and the real message; its
+controller replaces it. The condition clears 5 minutes after the last time the
+threshold was met. A container over its own memory limit is still OOMKilled.
+
 ### Limits
 
 RBAC aggregation and non-resource URL authorization are not implemented. Bootstrap

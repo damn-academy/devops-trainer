@@ -15,6 +15,7 @@ import { bi } from '../../core/i18n';
 import type { Concept } from '../../core/types';
 import { M02_CONCEPTS } from './m02/concepts';
 import { M03_CONCEPTS } from './m03/concepts';
+import { M04_CONCEPTS } from './m04/concepts';
 
 const c = (id: string, introducedIn: string, term: [string, string], short: [string, string], forms?: Concept['forms']): Concept => ({
   id,
@@ -216,3 +217,6 @@ export const DEEP_CONCEPTS: Concept[] = [
 
 // Module 3 «Управляющий слой изнутри».
 DEEP_CONCEPTS.push(...M03_CONCEPTS);
+
+// Module 4 «Нагрузки и планирование».
+DEEP_CONCEPTS.push(...M04_CONCEPTS);

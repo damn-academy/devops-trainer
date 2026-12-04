@@ -52,6 +52,9 @@ export const BUILTIN_KINDS: KindInfo[] = [
   k('ReplicaSet', 'apps', 'v1', 'replicasets', ['rs']),
   k('DaemonSet', 'apps', 'v1', 'daemonsets', ['ds']),
   k('Job', 'batch', 'v1', 'jobs', []),
+  k('CronJob', 'batch', 'v1', 'cronjobs', ['cj']),
+  k('PodDisruptionBudget', 'policy', 'v1', 'poddisruptionbudgets', ['pdb']),
+  k('PriorityClass', 'scheduling.k8s.io', 'v1', 'priorityclasses', ['pc'], false),
   k('EndpointSlice', 'discovery.k8s.io', 'v1', 'endpointslices', []),
   k('Ingress', 'networking.k8s.io', 'v1', 'ingresses', ['ing']),
   k('IngressClass', 'networking.k8s.io', 'v1', 'ingressclasses', [], false),
@@ -67,7 +70,7 @@ export const BUILTIN_KINDS: KindInfo[] = [
 ];
 
 /** The order `kubectl api-resources` prints and `get all` uses. */
-export const GET_ALL = ['Pod', 'Service', 'DaemonSet', 'Deployment', 'ReplicaSet', 'StatefulSet', 'Job'];
+export const GET_ALL = ['Pod', 'Service', 'DaemonSet', 'Deployment', 'ReplicaSet', 'StatefulSet', 'CronJob', 'Job'];
 
 export class KindTable {
   private list: KindInfo[];

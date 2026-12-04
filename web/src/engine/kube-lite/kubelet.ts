@@ -10,7 +10,7 @@ import type { Cluster, NodeSim } from './cluster';
 import { nodeStatus } from './cluster';
 import { fqImage, imageDigest, imageRef, lookupImage, type ImageBehaviour } from './images';
 import { podReady } from './controllers';
-import { bytes, deepEqual, hex, iso, sha256, type Obj } from './util';
+import { bytes, deepEqual, fnv32a, hex, iso, sha256, type Obj } from './util';
 
 export interface ContainerRuntime {
   name: string;
@@ -117,7 +117,8 @@ export function containerEnv(c: Cluster, pod: Obj, ct: Obj): { env: Record<strin
       env[e.name] = decode(String(s.data[r.key]));
     } else if (e.valueFrom?.fieldRef) {
       const f = e.valueFrom.fieldRef.fieldPath;
-      env[e.name] = f === 'metadata.name' ? pod.metadata.name : f === 'metadata.namespace' ? ns : f === 'spec.nodeName' ? pod.spec.nodeName : f === 'status.podIP' ? (pod.status?.podIP ?? '') : '';
+      const sub = /^metadata\.(annotations|labels)\['([^']+)'\]$/.exec(f);
+      env[e.name] = sub ? String(pod.metadata[sub[1]]?.[sub[2]] ?? '') : f === 'metadata.name' ? pod.metadata.name : f === 'metadata.namespace' ? ns : f === 'spec.nodeName' ? pod.spec.nodeName : f === 'status.podIP' ? (pod.status?.podIP ?? '') : '';
     }
   }
   for (const v of pod.spec.volumes ?? []) {
@@ -410,11 +411,102 @@ export function podStatus(c: Cluster, pod: Obj, rt: PodRuntime, node: NodeSim): 
   };
 }
 
+// ── node-pressure eviction (pkg/kubelet/eviction) ──
+
+/** What the OS, kubelet and containerd use on a node (the same base as kubectl top node). */
+const SYSTEM_MIB = 720;
+/** The kubelet's default hard threshold: memory.available<100Mi. */
+const HARD_THRESHOLD = 100 * 2 ** 20;
+/** evictionPressureTransitionPeriod: a pressure condition stays this long after the last time the threshold was met. */
+const PRESSURE_PERIOD = 5 * 60_000;
+/** The eviction manager's housekeeping interval: at most one pod per pass. */
+const HOUSEKEEPING = 10_000;
+
+/** The working set of a container (bytes): the hog's MEM_MB, a small constant for the rest. */
+export function containerWorkingSet(c: Cluster, pod: Obj, cr: ContainerRuntime): number {
+  if (cr.state !== 'running') return 0;
+  const ct = (pod.spec.containers ?? []).find((x: Obj) => x.name === cr.name) ?? {};
+  const img = lookupImage(cr.image);
+  let mib = img?.memMiB === 'MEM_MB' ? Number(containerEnv(c, pod, ct).env.MEM_MB ?? '64') : (img?.memMiB ?? img?.rssMiB ?? 6);
+  // A container cannot go over its limit: the cgroup OOM-kills it first.
+  const limit = bytes(ct.resources?.limits?.memory);
+  if (limit && mib * 2 ** 20 > limit) mib = Math.floor(limit / 2 ** 20) - 1;
+  // A few hundred KiB above the round number, as a real working set is.
+  return mib * 2 ** 20 + (100 + (fnv32a(`${pod.metadata.uid}/${cr.name}`) % 700)) * 1024;
+}
+
+/** memory.available of a node, as the eviction manager computes it from the node's stats. */
+export function memoryAvailable(c: Cluster, node: NodeSim): number {
+  let used = SYSTEM_MIB * 2 ** 20;
+  for (const rt of Object.values(c.runtime)) {
+    if (rt.node !== node.name || rt.boot !== node.boot) continue;
+    const pod = c.get('Pod', rt.ns, rt.name);
+    if (!pod) continue;
+    for (const cr of rt.containers) used += containerWorkingSet(c, pod, cr);
+  }
+  return Math.max(0, bytes(node.memory) - used);
+}
+
+/** resource.Quantity.String() of bytes in BinarySI: 1536Mi, 81920Ki, 1000. */
+export function quantity(b: number): string {
+  for (const [u, n] of [['Ti', 2 ** 40], ['Gi', 2 ** 30], ['Mi', 2 ** 20], ['Ki', 2 ** 10]] as const) if (b && b % n === 0) return `${b / n}${u}`;
+  return String(b);
+}
+
+function evictForMemory(c: Cluster, node: NodeSim, available: number): void {
+  c.event(c.get('Node', undefined, node.name)!, 'Warning', 'EvictionThresholdMet', 'Attempting to reclaim memory', 'kubelet', node.name);
+  const usage = (p: Obj) => (c.runtime[p.metadata.uid]?.containers ?? []).reduce((s, cr) => s + containerWorkingSet(c, p, cr), 0);
+  const request = (p: Obj) => (p.spec.containers ?? []).reduce((s: number, ct: Obj) => s + bytes(ct.resources?.requests?.memory), 0);
+  const pods = c
+    .list('Pod')
+    .filter((p) => p.spec.nodeName === node.name && c.runtime[p.metadata.uid] && !p.metadata.deletionTimestamp && p.status?.phase !== 'Succeeded' && p.status?.phase !== 'Failed' && (p.spec.priority ?? 0) < 2000000000);
+  if (!pods.length) return;
+  // rankMemoryPressure: usage above requests first, then lower priority, then the larger overshoot.
+  pods.sort((a, b) => {
+    const ea = usage(a) > request(a) ? 1 : 0;
+    const eb = usage(b) > request(b) ? 1 : 0;
+    return eb - ea || (a.spec.priority ?? 0) - (b.spec.priority ?? 0) || usage(b) - request(b) - (usage(a) - request(a));
+  });
+  const victim = pods[0];
+  const rt = c.runtime[victim.metadata.uid];
+  let msg = `The node was low on resource: memory. Threshold quantity: 100Mi, available: ${quantity(available)}. `;
+  for (const cr of rt.containers) {
+    const ct = (victim.spec.containers ?? []).find((x: Obj) => x.name === cr.name) ?? {};
+    const ws = containerWorkingSet(c, victim, cr);
+    const req = ct.resources?.requests?.memory;
+    if (ws > bytes(req)) msg += `Container ${cr.name} was using ${quantity(ws)}, request is ${req ?? '0'}, has larger consumption of memory. `;
+  }
+  // The hard threshold kills at once (grace period 0); the pod stays in the API as Failed/Evicted.
+  const now = iso(c.now);
+  const cs = (victim.status?.containerStatuses ?? []).map((x: Obj) => ({
+    ...x,
+    ready: false,
+    started: false,
+    state: { terminated: { exitCode: 137, finishedAt: null, message: 'The container could not be located when the pod was terminated', reason: 'ContainerStatusUnknown', startedAt: null } },
+    lastState: x.state?.running ? { terminated: { containerID: x.containerID, exitCode: 137, finishedAt: now, reason: 'Error', startedAt: x.state.running.startedAt } } : x.lastState,
+  }));
+  const conds = (victim.status?.conditions ?? [])
+    .filter((x: Obj) => x.type !== 'DisruptionTarget')
+    .map((x: Obj) => (x.type === 'Ready' || x.type === 'ContainersReady' ? { ...x, status: 'False', reason: 'PodFailed', lastTransitionTime: now } : x.type === 'PodReadyToStartContainers' ? { ...x, status: 'False', lastTransitionTime: now } : x));
+  conds.unshift({ type: 'DisruptionTarget', status: 'True', lastProbeTime: null, lastTransitionTime: now, reason: 'TerminationByKubelet', message: msg });
+  for (const cr of rt.containers) if (cr.state === 'running') c.event(victim, 'Normal', 'Killing', `Stopping container ${cr.name}`, 'kubelet', node.name);
+  delete c.runtime[victim.metadata.uid];
+  const st: Obj = { ...victim.status, phase: 'Failed', reason: 'Evicted', message: msg, conditions: conds, containerStatuses: cs };
+  delete st.podIP;
+  delete st.podIPs;
+  const fresh = c.putStatus(victim, st);
+  c.event(fresh, 'Warning', 'Evicted', msg, 'kubelet', node.name);
+}
+
 export function runKubelets(c: Cluster): void {
   const apiUp = c.components.apiserver && c.components.etcd;
   for (const node of c.nodes) {
     if (!c.nodeAlive(node)) continue;
     if (!apiUp) continue;
+    // The eviction manager's view of memory, before the node status is reported.
+    const available = memoryAvailable(c, node);
+    if (available < HARD_THRESHOLD) node.memPressureSeen = c.now;
+    node.memoryPressure = node.memPressureSeen !== undefined && c.now - node.memPressureSeen < PRESSURE_PERIOD;
     // Heartbeat: the Lease every 10 s; the node condition every 10 s or on change.
     const nodeObj = c.get('Node', undefined, node.name);
     if (nodeObj) {
@@ -427,14 +519,18 @@ export function runKubelets(c: Cluster): void {
       const cur = nodeObj.status ?? {};
       const curReady = (cur.conditions ?? []).find((x: Obj) => x.type === 'Ready');
       const wantReady = want.conditions.find((x: Obj) => x.type === 'Ready');
-      const changed = curReady?.status !== wantReady.status || !deepEqual(cur.images, want.images);
+      const curMem = (cur.conditions ?? []).find((x: Obj) => x.type === 'MemoryPressure');
+      const wantMem = want.conditions.find((x: Obj) => x.type === 'MemoryPressure');
+      const changed = curReady?.status !== wantReady.status || curMem?.status !== wantMem.status || !deepEqual(cur.images, want.images);
       if (changed || c.now - node.lastLease >= 10_000) {
-        if (curReady?.status === wantReady.status) {
-          want.conditions = want.conditions.map((x: Obj) => ({ ...x, lastTransitionTime: (cur.conditions ?? []).find((y: Obj) => y.type === x.type)?.lastTransitionTime ?? x.lastTransitionTime }));
-        }
+        want.conditions = want.conditions.map((x: Obj) => {
+          const y = (cur.conditions ?? []).find((z: Obj) => z.type === x.type);
+          return y && y.status === x.status ? { ...x, lastTransitionTime: y.lastTransitionTime } : x;
+        });
         if (changed) {
           const fresh = c.putStatus(nodeObj, want);
           if (curReady?.status !== wantReady.status) c.event(fresh, 'Normal', wantReady.status === 'True' ? 'NodeReady' : 'NodeNotReady', `Node ${node.name} status is now: ${wantReady.status === 'True' ? 'NodeReady' : 'NodeNotReady'}`, 'kubelet', node.name);
+          if (curMem && curMem.status !== wantMem.status && curMem.status !== 'Unknown') c.event(fresh, 'Normal', wantMem.status === 'True' ? 'NodeHasInsufficientMemory' : 'NodeHasSufficientMemory', `Node ${node.name} status is now: ${wantMem.status === 'True' ? 'NodeHasInsufficientMemory' : 'NodeHasSufficientMemory'}`, 'kubelet', node.name);
         } else if (c.now - node.lastLease >= 60_000) c.putStatus(nodeObj, want);
       }
       if (c.now - node.lastLease >= 10_000) c.renewLease(node);
@@ -476,6 +572,8 @@ export function runKubelets(c: Cluster): void {
         }
         continue;
       }
+      // An evicted pod keeps its Failed status; nothing runs for it any more.
+      if (pod.status?.phase === 'Failed' && pod.status?.reason === 'Evicted') continue;
       if (!rt) {
         rt = c.runtime[pod.metadata.uid] = { uid: pod.metadata.uid, ns: pod.metadata.namespace, name: pod.metadata.name, node: node.name, sandbox: false, containers: (pod.spec.containers ?? []).map((ct: Obj) => newContainer(ct, node.boot)), boot: node.boot };
       }
@@ -514,6 +612,12 @@ export function runKubelets(c: Cluster): void {
     }
     // Pods this kubelet still runs but the API no longer has: stop them.
     for (const [uid, rt] of Object.entries(c.runtime)) if (rt.node === node.name && !seen.has(uid)) delete c.runtime[uid];
+    // Eviction manager housekeeping: one pod per pass while the threshold is met.
+    if (c.now - (node.lastEvictionCheck ?? 0) >= HOUSEKEEPING) {
+      node.lastEvictionCheck = c.now;
+      const avail = memoryAvailable(c, node);
+      if (avail < HARD_THRESHOLD) evictForMemory(c, node, avail);
+    }
   }
 }
 

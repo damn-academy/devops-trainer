@@ -263,6 +263,65 @@ export const KINDS: Record<string, { group: string; version: string; d: string; 
     }),
   },
   Namespace: { group: '', version: 'v1', ...top('Namespace provides a scope for Names. Use of multiple namespaces is optional.', { spec: { t: 'NamespaceSpec', d: 'Spec defines the behavior of the Namespace.' }, status: { t: 'NamespaceStatus', d: 'Status describes the current status of a Namespace.' } }) },
+  PodDisruptionBudget: {
+    group: 'policy',
+    version: 'v1',
+    ...top('PodDisruptionBudget is an object to define the max disruption that can be caused to a collection of pods', {
+      spec: {
+        t: 'PodDisruptionBudgetSpec',
+        d: 'Specification of the desired behavior of the PodDisruptionBudget.',
+        f: {
+          maxUnavailable: { t: 'IntOrString', d: 'An eviction is allowed if at most "maxUnavailable" pods selected by "selector" are unavailable after the eviction, i.e. even in absence of the evicted pod. For example, one can prevent all voluntary evictions by specifying 0. This is a mutually exclusive setting with "minAvailable".' },
+          minAvailable: { t: 'IntOrString', d: 'An eviction is allowed if at least "minAvailable" pods selected by "selector" will still be available after the eviction, i.e. even in the absence of the evicted pod.  So for example you can prevent all voluntary evictions by specifying "100%".' },
+          selector: ref('LabelSelector', 'Label query over pods whose evictions are managed by the disruption budget. A null selector will match no pods, while an empty ({}) selector will select all pods within the namespace.', 'LabelSelector'),
+          unhealthyPodEvictionPolicy: s('UnhealthyPodEvictionPolicy defines the criteria for when unhealthy pods should be considered for eviction. Current implementation considers healthy pods, as pods that have status.conditions item with type="Ready",status="True".\n\nValid policies are IfHealthyBudget and AlwaysAllow. If no policy is specified, the default behavior will be used, which corresponds to the IfHealthyBudget policy.'),
+        },
+      },
+      status: {
+        t: 'PodDisruptionBudgetStatus',
+        d: 'Most recently observed status of the PodDisruptionBudget.',
+        f: {
+          currentHealthy: i('current number of healthy pods', true),
+          desiredHealthy: i('minimum desired number of healthy pods', true),
+          disruptedPods: map('DisruptedPods contains information about pods whose eviction was processed by the API server eviction subresource handler but has not yet been observed by the PodDisruptionBudget controller.'),
+          disruptionsAllowed: i('Number of pod disruptions that are currently allowed.', true),
+          expectedPods: i('total number of pods counted by this disruption budget', true),
+          observedGeneration: i("Most recent generation observed when updating this PDB status. DisruptionsAllowed and other status information is valid only if observedGeneration equals to PDB's object generation."),
+        },
+      },
+    }),
+  },
+  PriorityClass: {
+    group: 'scheduling.k8s.io',
+    version: 'v1',
+    ...top('PriorityClass defines mapping from a priority class name to the priority integer value. The value can be any valid integer.', {
+      description: s('description is an arbitrary string that usually provides guidelines on when this priority class should be used.'),
+      globalDefault: b('globalDefault specifies whether this PriorityClass should be considered as the default priority for pods that do not have any priority class. Only one PriorityClass can be marked as `globalDefault`. However, if more than one PriorityClasses exists with their `globalDefault` field set to true, the smallest value of such global default PriorityClasses will be used as the default priority.'),
+      preemptionPolicy: s('preemptionPolicy is the Policy for preempting pods with lower priority. One of Never, PreemptLowerPriority. Defaults to PreemptLowerPriority if unset.'),
+      value: i('value represents the integer value of this priority class. This is the actual priority that pods receive when they have the name of this class in their pod spec.', true),
+    }),
+  },
+  CronJob: {
+    group: 'batch',
+    version: 'v1',
+    ...top('CronJob represents the configuration of a single cron job.', {
+      spec: {
+        t: 'CronJobSpec',
+        d: 'Specification of the desired behavior of a cron job, including the schedule.',
+        f: {
+          concurrencyPolicy: s('Specifies how to treat concurrent executions of a Job. Valid values are:\n\n- "Allow" (default): allows CronJobs to run concurrently; - "Forbid": forbids concurrent runs, skipping next run if previous run hasn\'t finished yet; - "Replace": cancels currently running job and replaces it with a new one'),
+          failedJobsHistoryLimit: i('The number of failed finished jobs to retain. Value must be non-negative integer. Defaults to 1.'),
+          jobTemplate: { t: 'JobTemplateSpec', d: 'Specifies the job that will be created when executing a CronJob.', req: true },
+          schedule: s('The schedule in Cron format, see https://en.wikipedia.org/wiki/Cron.', true),
+          startingDeadlineSeconds: i('Optional deadline in seconds for starting the job if it misses scheduled time for any reason.  Missed jobs executions will be counted as failed ones.'),
+          successfulJobsHistoryLimit: i('The number of successful finished jobs to retain. Value must be non-negative integer. Defaults to 3.'),
+          suspend: b('This flag tells the controller to suspend subsequent executions, it does not apply to already started executions.  Defaults to false.'),
+          timeZone: s('The time zone name for the given schedule, see https://en.wikipedia.org/wiki/List_of_tz_database_time_zones. If not specified, this will default to the time zone of the kube-controller-manager process. The set of valid time zone names and the time zone offset is loaded from the system-wide time zone database by the API server during CronJob validation and the controller manager during execution.'),
+        },
+      },
+      status: { t: 'CronJobStatus', d: 'Current status of a cron job.' },
+    }),
+  },
   Job: {
     group: 'batch',
     version: 'v1',
@@ -273,6 +332,8 @@ export const KINDS: Record<string, { group: string; version: string; d: string; 
         f: {
           activeDeadlineSeconds: i('Specifies the duration in seconds relative to the startTime that the job may be continuously active before the system tries to terminate it; value must be positive integer. If a Job is suspended (at creation or through an update), this timer will effectively be stopped and reset when the Job is resumed again.'),
           backoffLimit: i('Specifies the number of retries before marking this job failed. Defaults to 6, unless backoffLimitPerIndex (only Indexed Job) is specified.'),
+          completionMode: s('completionMode specifies how Pod completions are tracked. It can be `NonIndexed` (default) or `Indexed`.\n\n`NonIndexed` means that the Job is considered complete when there have been .spec.completions successfully completed Pods. Each Pod completion is homologous to each other.\n\n`Indexed` means that the Pods of a Job get an associated completion index from 0 to (.spec.completions - 1), available in the annotation batch.kubernetes.io/job-completion-index. The Job is considered complete when there is one successfully completed Pod for each index. When value is `Indexed`, .spec.completions must be specified and `.spec.parallelism` must be less than or equal to 10^5.'),
+          podFailurePolicy: { t: 'PodFailurePolicy', d: 'Specifies the policy of handling failed pods. In particular, it allows to specify the set of actions and conditions which need to be satisfied to take the associated action. If empty, the default behaviour applies - the counter of failed pods, represented by the jobs\'s .status.failed field, is incremented and it is checked against the backoffLimit. This field cannot be used in combination with restartPolicy=OnFailure.' },
           completions: i('Specifies the desired number of successfully finished pods the job should be run with.  Setting to null means that the success of any pod signals the success of all pods, and allows parallelism to have any positive value.  Setting to 1 means that parallelism is limited to 1 and the success of that pod signals the success of the job.'),
           parallelism: i('Specifies the maximum desired number of pods the job should run at any given time. The actual number of pods running in steady state will be less than this number when ((.spec.completions - .status.successful) < .spec.parallelism), i.e. when the work left to do is less than max parallelism.'),
           template: ref('PodTemplateSpec', 'Describes the pod that will be created when executing a job. The only allowed template.spec.restartPolicy values are "Never" or "OnFailure".', 'PodTemplateSpec', true),
