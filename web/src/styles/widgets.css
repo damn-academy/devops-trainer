@@ -166,6 +166,10 @@
 .lab-status p { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r); margin: 10px 0 0; font-size: 0.95rem; }
 .lab-fail { background: var(--c-warn-bg); }
 .lab-ok { background: var(--c-ok-bg); }
+.goal-sample-h { margin: 8px 0 4px; color: var(--muted); }
+.goal-sample { margin: 0; max-height: 18em; overflow: auto; padding: 8px 10px; border-radius: var(--r); background: var(--term-bg); color: var(--term-fg); font: 0.78rem/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-word; }
+.lab-read { display: grid; gap: 8px; justify-items: start; margin-top: 10px; }
+.lab-read .prose { font-size: 0.95rem; }
 .lab-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .lab-env { display: inline-flex; gap: 6px; align-items: center; font-size: 0.82rem; color: var(--muted); }
 .lab-term-box { background: var(--term-bg); border-radius: var(--r-lg); padding: 10px 6px 6px 10px; min-height: 260px; color: var(--term-fg); }

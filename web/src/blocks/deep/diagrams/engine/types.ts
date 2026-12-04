@@ -111,6 +111,8 @@ export interface DiagramSpec {
   /** The viewBox. */
   width: number;
   height: number;
+  /** Start fitted to the frame's width even on a narrow screen (a wide table of columns); zoom in with +. */
+  fitNarrow?: boolean;
   layers?: LayerDef[];
   items: Item[];
   text: Record<string, ItemText>;

@@ -1,0 +1,164 @@
+{
+ "recorded": "kube.wasm 1.37.2 under Node.js, no worker node",
+ "scenario": "03-rbac.sh",
+ "steps": [
+  {
+   "line": "kubectl create namespace shop",
+   "code": 0,
+   "stdout": "namespace/shop created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl create namespace blog",
+   "code": 0,
+   "stdout": "namespace/blog created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop create serviceaccount ci",
+   "code": 0,
+   "stdout": "serviceaccount/ci created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop get pods --as=alice",
+   "code": 1,
+   "stdout": "",
+   "stderr": "Error from server (Forbidden): pods is forbidden: User \"alice\" cannot list resource \"pods\" in API group \"\" in the namespace \"shop\"\n"
+  },
+  {
+   "line": "kubectl -n shop create role pod-reader --verb=get,list,watch --resource=pods",
+   "code": 0,
+   "stdout": "role.rbac.authorization.k8s.io/pod-reader created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop create rolebinding alice-reads --role=pod-reader --user=alice",
+   "code": 0,
+   "stdout": "rolebinding.rbac.authorization.k8s.io/alice-reads created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl auth can-i list pods -n shop --as=alice",
+   "code": 0,
+   "stdout": "yes\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl auth can-i delete pods -n shop --as=alice",
+   "code": 1,
+   "stdout": "no\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl auth can-i list pods -n blog --as=alice",
+   "code": 1,
+   "stdout": "no\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop get pods --as=alice",
+   "code": 0,
+   "stdout": "",
+   "stderr": "No resources found in shop namespace.\n"
+  },
+  {
+   "line": "kubectl -n shop delete pod x --as=alice",
+   "code": 1,
+   "stdout": "",
+   "stderr": "Error from server (Forbidden): pods \"x\" is forbidden: User \"alice\" cannot delete resource \"pods\" in API group \"\" in the namespace \"shop\"\n"
+  },
+  {
+   "line": "kubectl -n shop get role pod-reader -o yaml",
+   "code": 0,
+   "stdout": "apiVersion: rbac.authorization.k8s.io/v1\nkind: Role\nmetadata:\n  creationTimestamp: \"2026-12-03T21:05:02Z\"\n  name: pod-reader\n  namespace: shop\n  resourceVersion: \"225\"\n  uid: 26b189e2-c997-4453-a5d4-07d4e5876819\nrules:\n- apiGroups:\n  - \"\"\n  resources:\n  - pods\n  verbs:\n  - get\n  - list\n  - watch\n",
+   "stderr": "",
+   "loose": "rules:\\n- apiGroups:\\n  - \"\"\\n  resources:\\n  - pods\\n  verbs:\\n  - get\\n  - list\\n  - watch"
+  },
+  {
+   "line": "kubectl -n blog create rolebinding devs-view --clusterrole=view --group=devs",
+   "code": 0,
+   "stdout": "rolebinding.rbac.authorization.k8s.io/devs-view created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl auth can-i list configmaps -n blog --as=bob --as-group=devs",
+   "code": 0,
+   "stdout": "yes\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl auth can-i list configmaps -n shop --as=bob --as-group=devs",
+   "code": 1,
+   "stdout": "no\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl auth can-i get secrets -n blog --as=bob --as-group=devs",
+   "code": 1,
+   "stdout": "no\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl auth can-i --list -n blog --as=bob --as-group=devs",
+   "code": 0,
+   "stdout": "Resources                                       Non-Resource URLs   Resource Names   Verbs\nselfsubjectreviews.authentication.k8s.io        []                  []               [create]\nselfsubjectaccessreviews.authorization.k8s.io   []                  []               [create]\nselfsubjectrulesreviews.authorization.k8s.io    []                  []               [create]\nbindings                                        []                  []               [get list watch]\nconfigmaps                                      []                  []               [get list watch]\nendpoints                                       []                  []               [get list watch]\nevents                                          []                  []               [get list watch]\nlimitranges                                     []                  []               [get list watch]\nnamespaces/status                               []                  []               [get list watch]\nnamespaces                                      []                  []               [get list watch]\npersistentvolumeclaims/status                   []                  []               [get list watch]\npersistentvolumeclaims                          []                  []               [get list watch]\npods/log                                        []                  []               [get list watch]\npods/status                                     []                  []               [get list watch]\npods                                            []                  []               [get list watch]\nreplicationcontrollers/scale                    []                  []               [get list watch]\nreplicationcontrollers/status                   []                  []               [get list watch]\nreplicationcontrollers                          []                  []               [get list watch]\nresourcequotas/status                           []                  []               [get list watch]\nresourcequotas                                  []                  []               [get list watch]\nserviceaccounts                                 []                  []               [get list watch]\nservices/status                                 []                  []               [get list watch]\nservices                                        []                  []               [get list watch]\ncontrollerrevisions.apps                        []                  []               [get list watch]\ndaemonsets.apps/status                          []                  []               [get list watch]\ndaemonsets.apps                                 []                  []               [get list watch]\ndeployments.apps/scale                          []                  []               [get list watch]\ndeployments.apps/status                         []                  []               [get list watch]\ndeployments.apps                                []                  []               [get list watch]\nreplicasets.apps/scale                          []                  []               [get list watch]\nreplicasets.apps/status                         []                  []               [get list watch]\nreplicasets.apps                                []                  []               [get list watch]\nstatefulsets.apps/scale                         []                  []               [get list watch]\nstatefulsets.apps/status                        []                  []               [get list watch]\nstatefulsets.apps                               []                  []               [get list watch]\nhorizontalpodautoscalers.autoscaling/status     []                  []               [get list watch]\nhorizontalpodautoscalers.autoscaling            []                  []               [get list watch]\ncronjobs.batch/status                           []                  []               [get list watch]\ncronjobs.batch                                  []                  []               [get list watch]\njobs.batch/status                               []                  []               [get list watch]\njobs.batch                                      []                  []               [get list watch]\nendpointslices.discovery.k8s.io                 []                  []               [get list watch]\nevents.events.k8s.io                            []                  []               [get list watch]\ndaemonsets.extensions/status                    []                  []               [get list watch]\ndaemonsets.extensions                           []                  []               [get list watch]\ndeployments.extensions/scale                    []                  []               [get list watch]\ndeployments.extensions/status                   []                  []               [get list watch]\ndeployments.extensions                          []                  []               [get list watch]\ningresses.extensions/status                     []                  []               [get list watch]\ningresses.extensions                            []                  []               [get list watch]\nnetworkpolicies.extensions                      []                  []               [get list watch]\nreplicasets.extensions/scale                    []                  []               [get list watch]\nreplicasets.extensions/status                   []                  []               [get list watch]\nreplicasets.extensions                          []                  []               [get list watch]\nreplicationcontrollers.extensions/scale         []                  []               [get list watch]\ningresses.networking.k8s.io/status              []                  []               [get list watch]\ningresses.networking.k8s.io                     []                  []               [get list watch]\nnetworkpolicies.networking.k8s.io               []                  []               [get list watch]\npoddisruptionbudgets.policy/status              []                  []               [get list watch]\npoddisruptionbudgets.policy                     []                  []               [get list watch]\nresourceclaims.resource.k8s.io/status           []                  []               [get list watch]\nresourceclaims.resource.k8s.io                  []                  []               [get list watch]\nresourceclaimtemplates.resource.k8s.io          []                  []               [get list watch]\n                                                [/api/*]            []               [get]\n                                                [/api]              []               [get]\n                                                [/apis/*]           []               [get]\n                                                [/apis]             []               [get]\n                                                [/healthz]          []               [get]\n                                                [/healthz]          []               [get]\n                                                [/livez]            []               [get]\n                                                [/livez]            []               [get]\n                                                [/openapi/*]        []               [get]\n                                                [/openapi]          []               [get]\n                                                [/readyz]           []               [get]\n                                                [/readyz]           []               [get]\n                                                [/version/]         []               [get]\n                                                [/version/]         []               [get]\n                                                [/version]          []               [get]\n                                                [/version]          []               [get]\n",
+   "stderr": "",
+   "loose": "configmaps\\s+\\[\\]\\s+\\[\\]\\s+\\[get list watch\\]"
+  },
+  {
+   "line": "kubectl -n shop create role deployer --verb=get,list,create,update,patch --resource=deployments",
+   "code": 0,
+   "stdout": "role.rbac.authorization.k8s.io/deployer created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop create rolebinding ci-deployer --role=deployer --serviceaccount=shop:ci",
+   "code": 0,
+   "stdout": "rolebinding.rbac.authorization.k8s.io/ci-deployer created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl auth can-i create deployments -n shop --as=system:serviceaccount:shop:ci",
+   "code": 0,
+   "stdout": "yes\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl auth can-i delete deployments -n shop --as=system:serviceaccount:shop:ci",
+   "code": 1,
+   "stdout": "no\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl auth can-i get secrets -n shop --as=system:serviceaccount:shop:ci",
+   "code": 1,
+   "stdout": "no\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop create role role-admin --verb=create,get,list --resource=roles,rolebindings",
+   "code": 0,
+   "stdout": "role.rbac.authorization.k8s.io/role-admin created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop create rolebinding alice-roles --role=role-admin --user=alice",
+   "code": 0,
+   "stdout": "rolebinding.rbac.authorization.k8s.io/alice-roles created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop create role deleter --verb=delete --resource=pods --as=alice",
+   "code": 1,
+   "stdout": "",
+   "stderr": "Error from server (Forbidden): roles.rbac.authorization.k8s.io \"deleter\" is forbidden: user \"alice\" (groups=[\"system:authenticated\"]) is attempting to grant RBAC permissions not currently held:\n{APIGroups:[\"\"], Resources:[\"pods\"], Verbs:[\"delete\"]}\n"
+  },
+  {
+   "line": "kubectl -n shop create role reader2 --verb=get --resource=pods --as=alice",
+   "code": 0,
+   "stdout": "role.rbac.authorization.k8s.io/reader2 created\n",
+   "stderr": ""
+  }
+ ]
+}

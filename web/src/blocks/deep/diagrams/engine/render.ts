@@ -255,7 +255,7 @@ export function mountDiagram(host: HTMLElement, spec: DiagramSpec, opts: MountOp
     else void frame.requestFullscreen?.().then(() => setZoom(1));
   }
 
-  const minPx = Math.round(spec.width * 0.62);
+  const minPx = spec.fitNarrow ? 0 : Math.round(spec.width * 0.62);
   function setZoom(z: number) {
     zoom = Math.min(4, Math.max(0.5, z));
     (svg as unknown as HTMLElement).style.width = `max(${(zoom * 100).toFixed(0)}%, ${Math.round(minPx * zoom)}px)`;

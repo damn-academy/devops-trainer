@@ -2,7 +2,7 @@ diff --git a/cmd/kube-controller-manager/app/controller_descriptor.go b/cmd/kube
 index e8f717f1..348b15cb 100644
 --- a/cmd/kube-controller-manager/app/controller_descriptor.go
 +++ b/cmd/kube-controller-manager/app/controller_descriptor.go
-@@ -184,45 +184,28 @@ func NewControllerDescriptors() map[string]*ControllerDescriptor {
+@@ -184,45 +184,32 @@ func NewControllerDescriptors() map[string]*ControllerDescriptor {
  	register(newGarbageCollectorControllerDescriptor())
  	register(newDaemonSetControllerDescriptor())
  	register(newJobControllerDescriptor())
@@ -22,12 +22,12 @@ index e8f717f1..348b15cb 100644
  	register(newTokenCleanerControllerDescriptor())
  	register(newNodeIpamControllerDescriptor())
  	register(newNodeLifecycleControllerDescriptor())
--	register(newPersistentVolumeBinderControllerDescriptor())
+ 	register(newPersistentVolumeBinderControllerDescriptor())
 -	register(newPersistentVolumeAttachDetachControllerDescriptor())
--	register(newPersistentVolumeExpanderControllerDescriptor())
+ 	register(newPersistentVolumeExpanderControllerDescriptor())
  	register(newClusterRoleAggregrationControllerDescriptor())
--	register(newPersistentVolumeClaimProtectionControllerDescriptor())
--	register(newPersistentVolumeProtectionControllerDescriptor())
+ 	register(newPersistentVolumeClaimProtectionControllerDescriptor())
+ 	register(newPersistentVolumeProtectionControllerDescriptor())
 -	register(newVolumeAttributesClassProtectionControllerDescriptor())
  	register(newTTLAfterFinishedControllerDescriptor())
  	register(newRootCACertificatePublisherControllerDescriptor())
@@ -56,7 +56,7 @@ new file mode 100644
 index 00000000..afbe9016
 --- /dev/null
 +++ b/cmd/kube-controller-manager/app/controller_descriptor_full.go
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,40 @@
 +//go:build !kubewasm_lite
 +
 +/*
@@ -84,11 +84,7 @@ index 00000000..afbe9016
 +	register(newDisruptionControllerDescriptor())
 +	register(newPodGroupProtectionControllerDescriptor())
 +	register(newPodCertificateRequestCleanerControllerDescriptor())
-+	register(newPersistentVolumeBinderControllerDescriptor())
 +	register(newPersistentVolumeAttachDetachControllerDescriptor())
-+	register(newPersistentVolumeExpanderControllerDescriptor())
-+	register(newPersistentVolumeClaimProtectionControllerDescriptor())
-+	register(newPersistentVolumeProtectionControllerDescriptor())
 +	register(newVolumeAttributesClassProtectionControllerDescriptor())
 +	register(newKubeAPIServerSignerClusterTrustBundledPublisherDescriptor())
 +	register(newEphemeralVolumeControllerDescriptor())
@@ -106,7 +102,7 @@ new file mode 100644
 index 00000000..7c23b5b5
 --- /dev/null
 +++ b/cmd/kube-controller-manager/app/controller_descriptor_lite.go
-@@ -0,0 +1,25 @@
+@@ -0,0 +1,26 @@
 +//go:build kubewasm_lite
 +
 +/*
@@ -128,7 +124,8 @@ index 00000000..7c23b5b5
 +package app
 +
 +// registerOptionalControllers registers nothing in kube-wasm lite builds:
-+// autoscaling, disruption budgets, persistent volumes, dynamic resource
-+// allocation, storage version and admission policy status controllers are
-+// left out to make the binary smaller.
++// autoscaling, disruption budgets, volume attachment, ephemeral volumes,
++// dynamic resource allocation, storage version and admission policy status
++// controllers are left out to make the binary smaller. The persistent
++// volume binder, expander and protection controllers stay in the main list.
 +func registerOptionalControllers(func(*ControllerDescriptor)) {}

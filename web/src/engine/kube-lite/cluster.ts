@@ -17,10 +17,14 @@ import { bootstrapRbac } from './rbac';
 import { installAddons, newAddonState, runAddons, type AddonId, type AddonState } from './addons';
 import { lookupImage } from './images';
 import { KindTable, apiVersionOf, type KindInfo } from './kinds';
-import { applyDefaults, validate } from './admission';
+import { admitPriority, applyDefaults, validate } from './admission';
+import { admitExisting, admitMutating, admitValidating, applyChanges, runAccessControllers } from './admit';
+import { admitCustom, convert, crdOf, customGenerationChanged, deprecation, hasStatus, kindOfCrd, servedVersions, storageVersion } from './crd';
+import { evictPod } from './disruption';
 import { runControllers } from './controllers';
 import { runKubelets, type PodRuntime } from './kubelet';
 import { runScheduler } from './scheduler';
+import { enableStorageTopology } from './storage';
 import { DNS1123_LABEL, DNS1123_SUBDOMAIN, Rand, clone, deepEqual, getPath, iso, isObj, mergePatch, strategicMerge, type Obj } from './util';
 
 export const K8S_VERSION = 'v1.37.1+k3s1';
@@ -60,6 +64,12 @@ export interface NodeSim {
   labels: Record<string, string>;
   /** Set on a kubeadm cluster: the plain kubelet version; unset, a k3s node at K8S_VERSION. */
   kubeadmVersion?: string;
+  /** The last time the kubelet saw memory.available under the hard threshold. */
+  memPressureSeen?: number;
+  /** The MemoryPressure condition the kubelet reports (held for the transition period). */
+  memoryPressure?: boolean;
+  /** The eviction manager's last housekeeping pass. */
+  lastEvictionCheck?: number;
 }
 
 export interface Change {
@@ -86,12 +96,16 @@ export interface ClusterOptions {
   proxyReplacement?: boolean;
   /** The nodes come from kubeadm at this version, not from k3s (versions, roles, runtime). */
   kubeadmVersion?: string;
+  /** The CSI hostpath driver reports topology: CSINodes, node labels, PVs pinned to a node. */
+  storageTopology?: boolean;
 }
 
 export interface ClusterState {
   volumeFiles?: Record<string, Record<string, string>>;
   helmRepos?: Record<string, string>;
   authorizationDecisions?: Obj[];
+  /** State of the access modules (authn.ts, audit.ts): signing key, static tokens, the audit log. */
+  ext?: Obj;
   v: 1;
   now: number;
   rv: number;
@@ -118,6 +132,9 @@ export interface ProxyTable {
   services: Record<string, { clusterIP: string; port: number; protocol: string; nodePort?: number; endpoints: string[]; portName?: string }>;
   syncedAt: number;
 }
+
+/** Kinds whose metadata.generation the API server keeps (pods since 1.35). */
+const hasGeneration = (kind: string) => ['StatefulSet', 'Deployment', 'ReplicaSet', 'DaemonSet', 'Job', 'CronJob', 'PodDisruptionBudget', 'Pod'].includes(kind);
 
 export class ApiError extends Error {
   constructor(
@@ -153,8 +170,12 @@ type Listener = (c: Change, obj: Obj | undefined) => void;
 
 export class Cluster {
   authorizationDecisions: Obj[] = [];
+  /** State of the access modules (authn.ts, audit.ts), kept in snapshots. */
+  ext: Obj = {};
   volumeFiles: Record<string, Record<string, string>> = {};
   helmRepos: Record<string, string> = {};
+  /** Warnings of the current request (deprecated versions), which kubectl prints and clears. */
+  warnings: string[] = [];
   now: number;
   rv: number;
   rand: Rand;
@@ -212,6 +233,9 @@ export class Cluster {
     // Boot with a working control plane, then switch off what the scenario removes.
     this.components = { ...DEFAULT_COMPONENTS, coredns: was.coredns };
     for (const ns of ['default', 'kube-system', 'kube-public', 'kube-node-lease']) this.sysCreate({ apiVersion: 'v1', kind: 'Namespace', metadata: { name: ns } });
+    // The API server creates the two system PriorityClasses at start (scheduling/v1 bootstrap).
+    this.sysCreate({ apiVersion: 'scheduling.k8s.io/v1', kind: 'PriorityClass', metadata: { name: 'system-node-critical' }, value: 2000001000, description: 'Used for system critical pods that must not be moved from their current node.' });
+    this.sysCreate({ apiVersion: 'scheduling.k8s.io/v1', kind: 'PriorityClass', metadata: { name: 'system-cluster-critical' }, value: 2000000000, description: 'Used for system critical pods that must run in the cluster, but can be moved to another node if necessary.' });
     for (const n of this.nodes) {
       const labels: Obj = {
         'beta.kubernetes.io/arch': 'amd64',
@@ -307,6 +331,7 @@ export class Cluster {
       this.nodes[0].images.push('rancher/mirrored-coredns-coredns:1.12.3');
     }
     if (this.addons?.installed.length) installAddons(this, this.addons.installed);
+    if (o.storageTopology) enableStorageTopology(this);
     this.advance(30_000);
     // Everything that exists at boot is "a few days old", as on a cluster you are given.
     const back = 4 * 86_400_000 - 30_000;
@@ -375,19 +400,32 @@ export class Cluster {
       );
     }
     const next = clone(obj);
+    if (prev?.metadata.deletionTimestamp && obj.kind !== 'Pod' && obj.kind !== 'Namespace') {
+      // An object marked for deletion keeps its mark; it may lose finalizers
+      // but gain none, and it goes when the last finalizer is removed.
+      next.metadata.deletionTimestamp = prev.metadata.deletionTimestamp;
+      const had: string[] = prev.metadata.finalizers ?? [];
+      const added = ((next.metadata.finalizers ?? []) as string[]).filter((f) => !had.includes(f));
+      if (added.length) throw new ApiError(422, 'Invalid', `The ${obj.kind} "${obj.metadata.name}" is invalid: metadata.finalizers: Forbidden: no new finalizers can be added if the object is being deleted, found new finalizers []string{${added.map((f) => `"${f}"`).join(', ')}}`, true);
+      if (!next.metadata.finalizers?.length) {
+        this.remove(obj.kind, obj.metadata.namespace, obj.metadata.name);
+        return { ...next, metadata: { ...next.metadata, resourceVersion: String(this.rv) } };
+      }
+    }
     if (prev) {
       next.metadata.uid = prev.metadata.uid;
       next.metadata.creationTimestamp = prev.metadata.creationTimestamp;
       if (prev.metadata.generation !== undefined) {
-        const specChanged = !deepEqual(prev.spec, next.spec) || (obj.kind === 'Deployment' && !deepEqual(prev.metadata.annotations?.['kubectl.kubernetes.io/restartedAt'], next.metadata.annotations?.['kubectl.kubernetes.io/restartedAt']));
+        const custom = this.kinds.byKind(obj.kind);
+        const specChanged = custom?.custom ? customGenerationChanged(this, custom, prev, next) : !deepEqual(prev.spec, next.spec) || (obj.kind === 'Deployment' && !deepEqual(prev.metadata.annotations?.['kubectl.kubernetes.io/restartedAt'], next.metadata.annotations?.['kubectl.kubernetes.io/restartedAt']));
         next.metadata.generation = prev.metadata.generation + (specChanged ? 1 : 0);
       }
       if (deepEqual({ ...prev, metadata: { ...prev.metadata, resourceVersion: '' } }, { ...next, metadata: { ...next.metadata, resourceVersion: '' } })) return prev;
     } else {
       next.metadata.uid ??= this.rand.uid();
       next.metadata.creationTimestamp ??= iso(this.now);
-      if (['StatefulSet', 'Deployment', 'ReplicaSet', 'DaemonSet', 'Job', 'Pod', 'Service', 'Namespace', 'CustomResourceDefinition'].includes(obj.kind) || this.kinds.byKind(obj.kind)?.custom) next.metadata.generation ??= 1;
-      if (obj.kind === 'Pod' || obj.kind === 'Service' || obj.kind === 'Namespace' || obj.kind === 'Node' || obj.kind === 'Event') delete next.metadata.generation;
+      if (hasGeneration(obj.kind) || ['Service', 'Namespace', 'CustomResourceDefinition'].includes(obj.kind) || this.kinds.byKind(obj.kind)?.custom || this.kinds.byKind(obj.kind)?.group === 'admissionregistration.k8s.io') next.metadata.generation ??= 1;
+      if (obj.kind === 'Service' || obj.kind === 'Namespace' || obj.kind === 'Node' || obj.kind === 'Event') delete next.metadata.generation;
     }
     this.rv++;
     next.metadata.resourceVersion = String(this.rv);
@@ -408,7 +446,7 @@ export class Cluster {
     }
     if (prev.kind === 'PersistentVolume') delete this.volumeFiles[`pv:${prev.metadata.uid}`];
     if (prev.kind === 'CustomResourceDefinition') {
-      const info = crdKind(prev);
+      const info = kindOfCrd(prev);
       if (info) {
         for (const o of this.list(info.kind)) this.remove(info.kind, o.metadata.namespace, o.metadata.name);
         this.kinds.remove(info.kind, info.group);
@@ -492,9 +530,9 @@ export class Cluster {
   }
 
   /** POST: create a new object. */
-  create(input: Obj, opts: { dryRun?: boolean; namespace?: string; fieldManager?: string } = {}): Obj {
+  create(input: Obj, opts: { dryRun?: boolean; namespace?: string; fieldManager?: string; strict?: boolean } = {}): Obj {
     this.reachable();
-    const obj = clone(input);
+    let obj = clone(input);
     const info = this.resolveManifest(obj);
     obj.apiVersion = apiVersionOf(info);
     obj.metadata ??= {};
@@ -510,6 +548,8 @@ export class Cluster {
       if (nsObj.metadata.deletionTimestamp && !opts.dryRun)
         throw new ApiError(403, 'Forbidden', `${this.pluralOf(info.kind)} "${obj.metadata.name ?? ''}" is forbidden: unable to create new content in namespace ${ns} because it is being terminated`);
     } else delete obj.metadata.namespace;
+    // Admission errors name the object as the request did: a generateName prefix stays a prefix.
+    const requestName = obj.metadata.name ?? obj.metadata.generateName ?? '';
     if (!obj.metadata.name && obj.metadata.generateName) obj.metadata.name = obj.metadata.generateName + this.rand.suffix();
     if (!obj.metadata.name) throw new ApiError(422, 'Invalid', `${info.kind} in version "${info.version}" cannot be handled as a ${info.kind}: resource name may not be empty`, false);
     const nameRe = info.kind === 'Namespace' || info.kind === 'Service' ? DNS1123_LABEL : DNS1123_SUBDOMAIN;
@@ -521,38 +561,63 @@ export class Cluster {
           : "a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')";
       throw new ApiError(422, 'Invalid', `The ${info.kind} "${obj.metadata.name}" is invalid: metadata.name: Invalid value: "${obj.metadata.name}": ${rule}`, true);
     }
-    if (this.get(info.kind, obj.metadata.namespace, obj.metadata.name)) throw new ApiError(409, 'AlreadyExists', `${this.pluralOf(info.kind)} "${obj.metadata.name}" already exists`);
+    if (this.get(info.kind, obj.metadata.namespace, obj.metadata.name) && (admitExisting(this, obj, info, this.inLoop, (o) => applyDefaults(this, o, info, undefined)), true)) throw new ApiError(409, 'AlreadyExists', `${this.pluralOf(info.kind)} "${obj.metadata.name}" already exists`);
     delete obj.metadata.resourceVersion;
     delete obj.metadata.uid;
     delete obj.metadata.creationTimestamp;
-    if (info.kind !== 'Node') delete obj.status;
-    const defaulted = applyDefaults(this, obj, info, undefined);
+    if (info.kind !== 'Node' && !info.custom) delete obj.status;
+    if (info.custom) obj = this.admitCustom(obj, info, undefined, !!opts.strict);
+    if (info.kind === 'Pod') admitPriority(this, obj, requestName);
+    if (info.kind === 'PriorityClass' && obj.globalDefault) {
+      const other = this.list('PriorityClass').find((p) => p.globalDefault);
+      if (other) throw new ApiError(403, 'Forbidden', `priorityclasses.scheduling.k8s.io "${obj.metadata.name}" is forbidden: PriorityClass ${other.metadata.name} is already marked as default. Only one default can exist`);
+    }
+    let defaulted = applyDefaults(this, obj, info, undefined);
     if (info.kind === 'Pod' && !this.get('ServiceAccount', obj.metadata.namespace, defaulted.spec.serviceAccountName)) throw new ApiError(403, 'Forbidden', `pods "${obj.metadata.name}" is forbidden: error looking up service account ${obj.metadata.namespace}/${defaulted.spec.serviceAccountName}: serviceaccount "${defaulted.spec.serviceAccountName}" not found`);
+    defaulted = admitMutating(this, defaulted, info, undefined, this.inLoop);
     validate(this, defaulted, info, undefined);
-    if (opts.dryRun) return { ...defaulted, metadata: { ...defaulted.metadata, uid: this.rand.uid(), creationTimestamp: iso(this.now) } };
+    admitValidating(this, defaulted, info, undefined, this.inLoop, opts);
+    if (opts.dryRun) return { ...defaulted, metadata: { ...defaulted.metadata, ...(hasGeneration(info.kind) ? { generation: 1 } : {}), uid: this.rand.uid(), creationTimestamp: iso(this.now) } };
     const stored = this.put(defaulted);
     if (info.kind === 'CustomResourceDefinition') this.registerCrd(stored);
     this.settle();
     return this.get(info.kind, stored.metadata.namespace, stored.metadata.name) ?? stored;
   }
 
+  /** A write of a custom object in the version `info` names: warnings, strict decoding, conversion, pruning, defaults. */
+  private admitCustom(obj: Obj, info: KindInfo, prev: Obj | undefined, strict = false): Obj {
+    const crd = crdOf(this, info);
+    const w = deprecation(crd, info.version, info.kind, info.group);
+    if (w && !this.warnings.includes(w)) this.warnings.push(w);
+    return admitCustom(this, obj, info, info.version, prev, strict);
+  }
+
+  /** A stored custom object as the version `info` names shows it. */
+  view(obj: Obj, info: KindInfo): Obj {
+    return info.custom ? convert(this, obj, info, info.version) : obj;
+  }
+
   /** PUT: replace an existing object (kubectl replace, edit, controllers). */
-  replace(input: Obj, opts: { dryRun?: boolean } = {}): Obj {
+  replace(input: Obj, opts: { dryRun?: boolean; status?: boolean } = {}): Obj {
     this.reachable();
     const info = this.resolveManifest(input);
     const ns = info.namespaced ? (input.metadata?.namespace ?? 'default') : undefined;
     const prev = this.get(info.kind, ns, input.metadata.name);
     if (!prev) throw new ApiError(404, 'NotFound', `${this.pluralOf(info.kind)} "${input.metadata.name}" not found`);
-    const obj = clone(input);
+    let obj = clone(input);
     obj.metadata.namespace = ns;
     if (ns === undefined) delete obj.metadata.namespace;
-    obj.status = prev.status;
-    const defaulted = applyDefaults(this, obj, info, prev);
+    if (info.custom && opts.status && hasStatus(crdOf(this, info), storageVersion(crdOf(this, info)) ?? info.version)) obj = { ...prev, status: obj.status };
+    else if (info.custom) obj = this.admitCustom(obj, info, prev);
+    else obj.status = prev.status;
+    const defaulted = admitMutating(this, applyDefaults(this, obj, info, prev), info, prev, this.inLoop);
     validate(this, defaulted, info, prev);
+    admitValidating(this, defaulted, info, prev, this.inLoop, opts);
     if (opts.dryRun) return defaulted;
     const stored = this.put(defaulted, { expectRv: input.metadata.resourceVersion });
+    if (info.kind === 'CustomResourceDefinition') this.registerCrd(stored);
     this.settle();
-    return stored;
+    return this.get(info.kind, stored.metadata.namespace, stored.metadata.name) ?? stored;
   }
 
   /**
@@ -560,44 +625,54 @@ export class Cluster {
    * applied configuration, the live object and the new manifest — so fields
    * set by `kubectl scale` survive an apply that does not mention them.
    */
-  apply(input: Obj, opts: { dryRun?: boolean; namespace?: string } = {}): { obj: Obj; result: 'created' | 'configured' | 'unchanged' } {
+  apply(input: Obj, opts: { dryRun?: boolean; namespace?: string; strict?: boolean } = {}): { obj: Obj; result: 'created' | 'configured' | 'unchanged' } {
     this.reachable();
     const desired = clone(input);
     const info = this.resolveManifest(desired);
     desired.metadata ??= {};
     const ns = info.namespaced ? (desired.metadata.namespace ?? opts.namespace ?? 'default') : undefined;
-    const lastApplied = JSON.stringify(sortKeysDeep({ ...desired, metadata: { ...desired.metadata, ...(info.namespaced ? { namespace: ns } : {}) } }));
+    // kubectl writes the manifest with an annotations map, empty when the manifest has none.
+    const lastApplied = JSON.stringify(sortKeysDeep({ ...desired, metadata: { ...desired.metadata, annotations: { ...(desired.metadata.annotations ?? {}) }, ...(info.namespaced ? { namespace: ns } : {}) } }));
     const annotated = { ...desired, metadata: { ...desired.metadata, annotations: { ...(desired.metadata.annotations ?? {}), 'kubectl.kubernetes.io/last-applied-configuration': lastApplied + '\n' } } };
     const live = this.get(info.kind, ns, desired.metadata.name ?? '');
-    if (!live) return { obj: this.create(annotated, { dryRun: opts.dryRun, namespace: opts.namespace }), result: 'created' };
+    if (!live) return { obj: this.create(annotated, { dryRun: opts.dryRun, namespace: opts.namespace, strict: opts.strict }), result: 'created' };
     const prevApplied = parseJson(live.metadata.annotations?.['kubectl.kubernetes.io/last-applied-configuration']) ?? {};
-    const merged = threeWay(clone(live), prevApplied, annotated) as Obj;
+    let merged = threeWay(clone(this.view(live, info)), prevApplied, annotated) as Obj;
     merged.metadata.namespace = ns;
     if (ns === undefined) delete merged.metadata.namespace;
-    const defaulted = applyDefaults(this, merged, info, live);
+    if (info.custom) merged = this.admitCustom(merged, info, live);
+    const defaulted = admitMutating(this, applyDefaults(this, merged, info, live), info, live, this.inLoop);
     validate(this, defaulted, info, live);
-    const same = deepEqual({ ...defaulted, metadata: { ...defaulted.metadata, resourceVersion: '' } }, { ...live, metadata: { ...live.metadata, resourceVersion: '' } });
+    admitValidating(this, defaulted, info, live, this.inLoop, opts);
+    const same = deepEqual({ ...defaulted, metadata: { ...defaulted.metadata, resourceVersion: '' } }, { ...live, metadata: { ...live.metadata, resourceVersion: '' } }) && !applyChanges(info, annotated, live);
     if (opts.dryRun) return { obj: defaulted, result: same ? 'unchanged' : 'configured' };
     if (same) return { obj: live, result: 'unchanged' };
     const stored = this.put(defaulted);
+    if (info.kind === 'CustomResourceDefinition') this.registerCrd(stored);
     this.settle();
-    return { obj: stored, result: 'configured' };
+    return { obj: this.get(info.kind, stored.metadata.namespace, stored.metadata.name) ?? stored, result: 'configured' };
   }
 
   /** PATCH (merge patch; strategic merge is the same for the fields the course uses). */
-  patch(kind: string, ns: string | undefined, name: string, patch: Obj, opts: { dryRun?: boolean; status?: boolean; strategic?: boolean } = {}): Obj {
+  patch(kind: string, ns: string | undefined, name: string, patch: Obj, opts: { dryRun?: boolean; status?: boolean; strategic?: boolean; subresource?: string } = {}): Obj {
     this.reachable();
     const info = this.kinds.byKind(kind)!;
     const prev = this.get(kind, ns, name);
     if (!prev) throw new ApiError(404, 'NotFound', `${this.pluralOf(kind)} "${name}" not found`);
-    const merged = (opts.strategic ? strategicMerge(prev, patch) : mergePatch(prev, patch)) as Obj;
-    if (!opts.status) merged.status = prev.status;
-    const defaulted = applyDefaults(this, merged, info, prev);
+    let merged = (opts.strategic ? strategicMerge(this.view(prev, info), patch) : mergePatch(this.view(prev, info), patch)) as Obj;
+    if (info.custom) {
+      const crd = crdOf(this, info);
+      if (opts.status && hasStatus(crd, storageVersion(crd) ?? info.version)) merged = { ...prev, status: merged.status };
+      else merged = this.admitCustom(merged, info, prev);
+    } else if (!opts.status) merged.status = prev.status;
+    const defaulted = admitMutating(this, applyDefaults(this, merged, info, prev), info, prev, this.inLoop, opts.subresource);
     validate(this, defaulted, info, prev);
+    admitValidating(this, defaulted, info, prev, this.inLoop, opts);
     if (opts.dryRun) return defaulted;
     const stored = this.put(defaulted);
+    if (info.kind === 'CustomResourceDefinition') this.registerCrd(stored);
     this.settle();
-    return stored;
+    return this.get(info.kind, stored.metadata.namespace, stored.metadata.name) ?? stored;
   }
 
   /**
@@ -624,15 +699,32 @@ export class Cluster {
     } else if (kind === 'Namespace') {
       if (['default', 'kube-system', 'kube-public', 'kube-node-lease'].includes(name)) throw new ApiError(403, 'Forbidden', `namespaces "${name}" is forbidden: this namespace may not be deleted`);
       if (!obj.metadata.deletionTimestamp) this.put({ ...obj, metadata: { ...obj.metadata, deletionTimestamp: iso(this.now) }, spec: { finalizers: ['kubernetes'] }, status: { phase: 'Terminating' } });
+    } else if (obj.metadata.finalizers?.length) {
+      // Finalizers hold the object: it gets a deletion time and stays until
+      // whoever owns each finalizer has done its part and removed it.
+      if (!obj.metadata.deletionTimestamp) this.put({ ...obj, metadata: { ...obj.metadata, deletionTimestamp: iso(this.now), deletionGracePeriodSeconds: 0 } });
     } else this.remove(kind, ns, name);
     this.settle();
     return obj;
   }
 
+  /** POST pods/NAME/eviction: a delete that respects PodDisruptionBudgets (429 when it would violate one). */
+  evict(ns: string, name: string, opts: { grace?: number; dryRun?: boolean } = {}): Obj {
+    this.reachable();
+    const r = evictPod(this, ns, name, opts);
+    this.settle();
+    return r;
+  }
+
   /** Resolve kind + apiVersion of a manifest or throw the error kubectl prints. */
   resolveManifest(obj: Obj): KindInfo {
     if (!isObj(obj) || !obj.kind || !obj.apiVersion) throw new ApiError(400, 'BadRequest', 'error validating data: [apiVersion not set, kind not set]; if you choose to ignore these errors, turn validation off with --validate=false', true);
-    const info = this.kinds.byKind(obj.kind, obj.apiVersion);
+    let info = this.kinds.byKind(obj.kind, obj.apiVersion);
+    const custom = this.kinds.byKind(obj.kind);
+    if (!info && custom?.custom && typeof obj.apiVersion === 'string') {
+      const [group, version] = obj.apiVersion.split('/');
+      if (group === custom.group && servedVersions(crdOf(this, custom)).includes(version)) info = { ...custom, version };
+    }
     if (!info) {
       const anyVersion = this.kinds.byKind(obj.kind);
       const hint = anyVersion ? ` (this kind is served as ${apiVersionOf(anyVersion)})` : '';
@@ -647,10 +739,15 @@ export class Cluster {
   }
 
   private registerCrd(crd: Obj): void {
-    const info = crdKind(crd);
+    const info = kindOfCrd(crd);
     if (!info) return;
     this.kinds.add(info);
-    this.put({ ...crd, status: { acceptedNames: crd.spec.names, conditions: [{ type: 'Established', status: 'True', reason: 'InitialNamesAccepted', message: 'the initial names have been accepted', lastTransitionTime: iso(this.now) }], storedVersions: [info.version] } });
+    // storedVersions gains every version that becomes the storage version and loses none by itself.
+    const stored: string[] = [...(crd.status?.storedVersions ?? [])];
+    const storage = storageVersion(crd);
+    if (storage && !stored.includes(storage)) stored.push(storage);
+    const conditions = crd.status?.conditions?.length ? crd.status.conditions : [{ type: 'Established', status: 'True', reason: 'InitialNamesAccepted', message: 'the initial names have been accepted', lastTransitionTime: iso(this.now) }];
+    this.put({ ...crd, status: { ...(crd.status ?? {}), acceptedNames: crd.spec.names, conditions, storedVersions: stored } });
   }
 
   // ── nodes ──
@@ -732,7 +829,7 @@ export class Cluster {
         const before = this.rv;
         runKubelets(this);
         if (this.components.apiserver && this.components.etcd) {
-          if (this.components['controller-manager']) runControllers(this);
+          if (this.components['controller-manager']) { runControllers(this); runAccessControllers(this); }
           if (this.components.scheduler) runScheduler(this);
           runAddons(this);
         }
@@ -768,6 +865,7 @@ export class Cluster {
       volumeFiles: this.volumeFiles,
       helmRepos: this.helmRepos,
       authorizationDecisions: this.authorizationDecisions,
+      ext: this.ext,
     } satisfies ClusterState);
   }
 
@@ -793,6 +891,7 @@ export class Cluster {
     this.volumeFiles = s.volumeFiles ?? {};
     this.helmRepos = s.helmRepos ?? {};
     this.authorizationDecisions = s.authorizationDecisions ?? [];
+    this.ext = s.ext ?? {};
   }
 
   /** Image behaviour for a container, with the node cache. */
@@ -819,7 +918,7 @@ export function nodeStatus(n: NodeSim, ready: boolean | 'unknown', now: number, 
     allocatable: { cpu: n.cpu, 'ephemeral-storage': '19586931083', memory: n.memory, pods: '110' },
     capacity: { cpu: n.cpu, 'ephemeral-storage': '20134592Ki', memory: n.memory, pods: '110' },
     conditions: [
-      pressure('MemoryPressure', 'KubeletHasSufficientMemory', 'kubelet has sufficient memory available'),
+      n.memoryPressure && ready !== 'unknown' ? cond('MemoryPressure', 'True', 'KubeletHasInsufficientMemory', 'kubelet has insufficient memory available') : pressure('MemoryPressure', 'KubeletHasSufficientMemory', 'kubelet has sufficient memory available'),
       pressure('DiskPressure', 'KubeletHasNoDiskPressure', 'kubelet has no disk pressure'),
       pressure('PIDPressure', 'KubeletHasSufficientPID', 'kubelet has sufficient PID available'),
       readyCond,
@@ -864,22 +963,6 @@ export function proxyTable(c: Cluster): ProxyTable {
     }
   }
   return { services, syncedAt: c.now };
-}
-
-function crdKind(crd: Obj): KindInfo | undefined {
-  const s = crd.spec;
-  if (!s?.names?.kind || !s.group) return undefined;
-  const version = (s.versions ?? []).find((v: Obj) => v.served !== false)?.name ?? 'v1';
-  return {
-    kind: s.names.kind,
-    group: s.group,
-    version,
-    plural: s.names.plural ?? s.names.kind.toLowerCase() + 's',
-    singular: s.names.singular ?? s.names.kind.toLowerCase(),
-    short: s.names.shortNames ?? [],
-    namespaced: (s.scope ?? 'Namespaced') === 'Namespaced',
-    custom: true,
-  };
 }
 
 export function summarize(o: Obj): Record<string, unknown> | undefined {

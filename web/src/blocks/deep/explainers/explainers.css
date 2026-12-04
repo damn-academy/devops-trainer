@@ -24,7 +24,7 @@
 .dx-verdict.ok .dx-ask-title { color: var(--c-ok); }
 .dx-verdict.err { border-color: var(--c-warn); background: var(--c-warn-bg); }
 .dx-verdict.err .dx-ask-title { color: oklch(0.5 0.12 70); }
-.dx-bar { position: sticky; top: 0; z-index: 3; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 8px 10px; margin: 0 0 8px; box-shadow: 0 2px 6px oklch(0 0 0 / 0.06); }
+.dx-bar { position: sticky; top: var(--top-h, 54px); z-index: 3; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 8px 10px; margin: 0 0 8px; box-shadow: 0 2px 6px oklch(0 0 0 / 0.06); }
 .dx-bar-btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .dx-bar-btns .btn { min-width: 36px; min-height: 36px; }
 .dx-count { margin-left: auto; font-size: 0.82rem; color: var(--muted); }

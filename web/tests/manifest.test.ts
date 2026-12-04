@@ -9,6 +9,7 @@ import { terminalRegistry } from '../src/engine/terminal/registry';
 
 const manifest = toManifest(registry);
 const json = JSON.stringify(manifest);
+const MANIFEST_BUDGET = 150_000;
 
 describe('course manifest', () => {
   it('is plain data that survives JSON', () => {
@@ -17,9 +18,10 @@ describe('course manifest', () => {
 
   it('stays light enough for the first visit', () => {
     // Budget for the first visit; raised from 120 000 when the sales partners module arrived,
-    // and from 125 000 when the Kubernetes Deep Dive course and its trainer arrived (26 lessons, ~5 KB).
-    expect(json.length).toBeLessThan(130_000);
-    expect(new TextEncoder().encode(json).byteLength).toBeLessThan(130_000);
+    // from 125 000 when the Kubernetes Deep Dive course and its trainer arrived (26 lessons, ~5 KB),
+    // and from 130 000 when its modules 2 to 8 arrived (82 lessons and seven exams).
+    expect(json.length).toBeLessThan(MANIFEST_BUDGET);
+    expect(new TextEncoder().encode(json).byteLength).toBeLessThan(MANIFEST_BUDGET);
   });
 
   it('keeps course details out even as their content grows', () => {

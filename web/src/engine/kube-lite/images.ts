@@ -20,6 +20,8 @@ export interface ImageBehaviour {
   warmup?: number;
   /** Memory the process allocates: from the env var MEM_MB, or a constant in MiB. */
   memMiB?: number | 'MEM_MB';
+  /** The working set of an ordinary process (MiB) when memMiB is not set; 6 by default. */
+  rssMiB?: number;
   /** The body of GET /. */
   body?: string;
   /** The process ignores SIGTERM (waits for SIGKILL after the grace period). */

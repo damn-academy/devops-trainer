@@ -1,0 +1,54 @@
+{
+ "recorded": "kube.wasm 1.37.2 under Node.js, no worker node",
+ "scenario": "06-backup.sh",
+ "steps": [
+  {
+   "line": "kubectl apply -f backup-crd.yaml",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/backups.ops.example.com created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl wait --for=condition=Established crd/backups.ops.example.com --timeout=30s",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/backups.ops.example.com condition met\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f nightly.yaml",
+   "code": 0,
+   "stdout": "backup.ops.example.com/nightly created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get backup nightly -o jsonpath={.spec}",
+   "code": 0,
+   "stdout": "{\"keep\":7,\"schedule\":\"0 3 * * *\",\"target\":\"shop-db\"}",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f bad-cron.yaml",
+   "code": 1,
+   "stdout": "",
+   "stderr": "The Backup \"hourly\" is invalid: spec: Invalid value: schedule must be a cron expression with five fields\n"
+  },
+  {
+   "line": "kubectl apply -f bad-keep.yaml",
+   "code": 1,
+   "stdout": "",
+   "stderr": "The Backup \"forever\" is invalid: spec.keep: Invalid value: 365: spec.keep in body should be less than or equal to 30\n"
+  },
+  {
+   "line": "kubectl patch backup nightly --type=merge -p '{\"spec\":{\"target\":\"blog-db\"}}'",
+   "code": 1,
+   "stdout": "",
+   "stderr": "The Backup \"nightly\" is invalid: spec.target: Invalid value: \"blog-db\": target cannot be changed\n"
+  },
+  {
+   "line": "kubectl get backups",
+   "code": 0,
+   "stdout": "NAME      AGE\nnightly   0s\n",
+   "stderr": ""
+  }
+ ]
+}

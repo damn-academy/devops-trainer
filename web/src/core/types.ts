@@ -363,7 +363,9 @@ export interface Task {
    * Kubernetes terminals: how the task runs on the real cluster in the tab
    * (kube.wasm and a worker node in the RV64 emulator). `images` are the
    * images its pods need; `simOnly` says why it is checked in the simulator
-   * only. Absent: it runs on the real cluster as on the simulator.
+   * only; `realOnly` says why the simulator cannot check it (the task needs
+   * the real API: raw HTTP, server-side apply, a real conflict), so it is
+   * checked on a real cluster only. Absent: it runs on both.
    */
   real?: RealSupport;
 }
@@ -372,9 +374,16 @@ export interface Task {
  * How a task runs on a real cluster. `simOnly` keeps it in the simulator on
  * the real cluster in the tab, with the reason; `onServer` says how it fares
  * on the company's server (serverlab/cluster.ts): `true` when it runs there,
- * or its own reason when it stays in the simulator there too.
+ * or its own reason when it stays in the simulator there too. A task that
+ * runs in the tab can still name a reason to stay in the simulator on the
+ * company's server: `onServer: { simOnly }`. `realOnly` is the reverse: the
+ * task needs the real API and stays out of the simulator, with the reason;
+ * with `serverOnly` it runs on the company's server only: neither the
+ * simulator nor the cluster in the tab can run it (a program the learner builds).
+ * `sample` is what a real cluster printed for the task's commands, recorded:
+ * outside an exam the simulator shows it for a step it cannot check at all.
  */
-export type RealSupport = { images?: string[] } | { simOnly: Bi; onServer?: true | { simOnly: Bi } };
+export type RealSupport = { images?: string[]; onServer?: { simOnly: Bi } } | { simOnly: Bi; onServer?: true | { simOnly: Bi } } | { realOnly: Bi; images?: string[]; serverOnly?: true; sample?: string };
 
 /**
  * A check over facts. `when` is a predicate in the language of 09 §2.3
@@ -872,6 +881,8 @@ export interface ExamExplain {
   id: string;
   prompt: Bi;
   keyPoints: Bi[];
+  /** Questions that share a pool are alternatives: the variant seed asks one of them. */
+  pool?: string;
 }
 
 /**

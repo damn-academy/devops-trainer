@@ -1,0 +1,45 @@
+/* Living models of module 4 (tetris, drain, pressure). The frame around them
+   comes from ../../explainers/explainers.css; these are the colours of the
+   things inside: pods by workload, bars, zones, the turnstile. */
+.dx-svg .x4-col { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.2; }
+.dx-svg .x4-col-off { fill: var(--bg-2); stroke: var(--line); stroke-dasharray: 4 3; }
+.dx-svg .x4-zone { fill: color-mix(in oklch, var(--c-cp) 8%, var(--surface)); stroke: var(--c-cp); stroke-width: 1; stroke-dasharray: 5 3; }
+.dx-svg .x4-bar { fill: var(--bg-2); stroke: var(--line-2); stroke-width: 1; }
+.dx-svg .x4-web { fill: color-mix(in oklch, var(--c-l4) 45%, var(--surface)); stroke: var(--c-l3); stroke-width: 1; }
+.dx-svg .x4-batch { fill: color-mix(in oklch, var(--c-obj) 35%, var(--surface)); stroke: var(--c-obj); stroke-width: 1; }
+.dx-svg .x4-cache { fill: color-mix(in oklch, var(--c-ns) 25%, var(--surface)); stroke: var(--c-ns); stroke-width: 1; stroke-dasharray: 3 2; }
+.dx-svg .x4-pay { fill: color-mix(in oklch, var(--c-ok) 40%, var(--surface)); stroke: var(--c-ok); stroke-width: 1.4; }
+.dx-svg .x4-ds { fill: var(--bg-2); stroke: var(--muted); stroke-width: 1; }
+.dx-svg .x4-sys { fill: color-mix(in oklch, var(--c-neutral) 25%, var(--surface)); stroke: var(--c-neutral); stroke-width: 1; }
+.dx-svg .x4-db { fill: color-mix(in oklch, var(--c-ok) 30%, var(--surface)); stroke: var(--c-ok); stroke-width: 1; }
+.dx-svg .x4-hog { fill: color-mix(in oklch, var(--c-err) 30%, var(--surface)); stroke: var(--c-err); stroke-width: 1; }
+.dx-svg .x4-report { fill: color-mix(in oklch, var(--c-warn) 35%, var(--surface)); stroke: oklch(0.55 0.1 80); stroke-width: 1; }
+.dx-svg .x4-use { fill: color-mix(in oklch, var(--c-err) 22%, var(--surface)); stroke: var(--c-err); stroke-width: 1; }
+.dx-svg .x4-victim { stroke: var(--c-err); stroke-width: 2.4; stroke-dasharray: 4 2; }
+.dx-svg .x4-notready { stroke-dasharray: 4 3; opacity: 0.75; }
+.dx-svg .x4-ghost { fill: none; stroke: var(--muted); stroke-dasharray: 3 3; }
+.dx-svg .x4-req { stroke: var(--ink-2); stroke-width: 1.6; stroke-dasharray: 5 3; fill: none; }
+.dx-svg .x4-cordon { fill: url(#x4-cordon); opacity: 0.55; }
+.dx-svg .x4-score { font-size: 17px; font-weight: 700; fill: var(--c-ok); }
+.dx-svg .x4-score.x4-score-err { fill: var(--c-err); }
+.dx-svg .x4-gate { fill: var(--c-warn-bg); stroke: oklch(0.55 0.1 80); stroke-width: 1.4; }
+.dx-svg .x4-gate-shut { fill: var(--c-err-bg); stroke: var(--c-err); stroke-width: 1.8; }
+.dx-svg .x4-api { fill: color-mix(in oklch, var(--c-cp) 12%, var(--surface)); stroke: var(--c-cp); stroke-width: 1.4; }
+.dx-sw.sw-x4-web { background: color-mix(in oklch, var(--c-l4) 45%, var(--surface)); border-color: var(--c-l3); }
+.dx-sw.sw-x4-batch { background: color-mix(in oklch, var(--c-obj) 35%, var(--surface)); border-color: var(--c-obj); }
+.dx-sw.sw-x4-cache { background: color-mix(in oklch, var(--c-ns) 25%, var(--surface)); border: 1px dashed var(--c-ns); }
+.dx-sw.sw-x4-pay { background: color-mix(in oklch, var(--c-ok) 40%, var(--surface)); border-color: var(--c-ok); }
+.dx-sw.sw-x4-use { background: color-mix(in oklch, var(--c-err) 22%, var(--surface)); border-color: var(--c-err); }
+.dx-sw.sw-x4-victim { background: var(--surface); border: 2px dashed var(--c-err); }
+.dx-sw.sw-x4-notready { background: color-mix(in oklch, var(--c-l4) 25%, var(--surface)); border: 1px dashed var(--c-l3); }
+.dx-sw.sw-x4-ds { background: var(--bg-2); border-color: var(--muted); }
+.dx-sw.sw-x4-req { background: none; border: 0; border-top: 2px dashed var(--ink-2); height: 0; }
+.dx-sw.sw-x4-db { background: color-mix(in oklch, var(--c-ok) 30%, var(--surface)); border-color: var(--c-ok); }
+.dx-sw.sw-x4-hog { background: color-mix(in oklch, var(--c-err) 30%, var(--surface)); border-color: var(--c-err); }
+.dx-sw.sw-x4-report { background: color-mix(in oklch, var(--c-warn) 35%, var(--surface)); border-color: oklch(0.55 0.1 80); }
+.x4-table { border-collapse: collapse; font-size: 0.85rem; }
+.x4-table th, .x4-table td { border-bottom: 1px solid var(--line); padding: 3px 10px 3px 0; text-align: left; }
+.x4-table th { font-weight: 650; color: var(--ink-2); }
+.x4-table tr.hot td { background: var(--c-err-bg); }
+.x4-zones { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.88rem; }
+.x4-zones b { font-family: var(--font-mono); }

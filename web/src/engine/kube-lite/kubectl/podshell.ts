@@ -21,13 +21,17 @@ export interface ExecOut {
 
 const containerKey = (c: Cluster, pod: Obj, ct: Obj) => `pod:${pod.metadata.uid}:container:${ct.name}:${c.runtime[pod.metadata.uid]?.containers.find(cr => cr.name === ct.name)?.restartCount ?? 0}`;
 
+/** hostPath (and a hostPath or local PV) is a directory of the pod's node: another node has its own. */
+const hostPathKey = (_c: Cluster, pod: Obj, path: string) => (pod.spec.nodeName ? `node:${pod.spec.nodeName}:${String(path).replace(/\/+$/, '') || '/'}` : undefined);
+
 /** Volume data follows the PV identity; emptyDir follows the Pod identity. */
 function volumeKey(c: Cluster, pod: Obj, volume: Obj): string | undefined {
   if (volume.emptyDir) return `pod:${pod.metadata.uid}:volume:${volume.name}`;
+  if (volume.hostPath) return hostPathKey(c, pod, volume.hostPath.path);
   if (volume.persistentVolumeClaim) {
     const claim = c.get('PersistentVolumeClaim', pod.metadata.namespace, volume.persistentVolumeClaim.claimName);
     const pv = claim?.status?.phase === 'Bound' && c.get('PersistentVolume', undefined, claim.spec.volumeName);
-    if (pv) return `pv:${pv.metadata.uid}`;
+    if (pv) return pv.spec.hostPath || pv.spec.local ? hostPathKey(c, pod, (pv.spec.hostPath ?? pv.spec.local).path) : `pv:${pv.metadata.uid}`;
   }
   return undefined;
 }
@@ -76,7 +80,7 @@ export function podFiles(c: Cluster, pod: Obj, ct: Obj): Record<string, string> 
       files[`${dir}/namespace`] = ns;
       files[`${dir}/token`] = serviceAccountToken(pod);
       files[`${dir}/ca.crt`] = '-----BEGIN CERTIFICATE-----\nMIIBdzCCAR2gAwIBAgIBADAKBggqhkjOPQQDAjAjMSEwHwYDVQQDDBhrM3Mtc2Vy\n-----END CERTIFICATE-----\n';
-    } else if (v.emptyDir || v.persistentVolumeClaim) {
+    } else if (v.emptyDir || v.persistentVolumeClaim || v.hostPath) {
       files[`${dir}/`] = '';
       const key = volumeKey(c, pod, v);
       for (const [path, content] of Object.entries(key ? c.volumeFiles[key] ?? {} : {})) {

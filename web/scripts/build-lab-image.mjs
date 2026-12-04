@@ -228,6 +228,30 @@ function deepOverlay(put, { tree, units, store }) {
 }
 
 /**
+ * The Kubernetes node (course Kubernetes Deep Dive, module 2): lab-node's
+ * toolbox plus containerd with crun, the kubelet, crictl, the CNI plugins,
+ * etcd and kube-apiserver, catatonit for the pause image and static BusyBox
+ * for the busybox image. See scripts/lab-kube/README.md.
+ */
+const KUBE_WORLD = [
+  ...NODE_WORLD,
+  'containerd', 'containerd-ctr', 'crun', 'kubelet', 'kubectl', 'kube-apiserver', 'etcd', 'cri-tools', 'cni-plugins', 'catatonit', 'busybox-static',
+];
+
+/** The guest side of lab-kube (scripts/lab-kube): boot service, configuration, image builder, lab commands. */
+const KUBE_DIR = join(here, 'lab-kube');
+function kubeOverlay(put) {
+  const src = (name) => readFileSync(join(KUBE_DIR, name));
+  put('etc/init.d/lab-kube', src('lab-kube.initd'), 0o755);
+  put('etc/init.d/lab-kube-api', src('lab-kube-api.initd'), 0o755);
+  put('usr/libexec/dt/lab-kube-setup', src('setup.sh'), 0o755);
+  for (const f of ['containerd.toml', '10-lab.conflist', '99-loopback.conf', 'crictl.yaml', 'kubelet.yaml']) put(`usr/libexec/dt/lab-kube/${f}`, src(f));
+  for (const f of ['images', 'kubelet-start']) put(`usr/libexec/dt/lab-kube/${f}`, src(f), 0o755);
+  put('usr/libexec/dt/lab-kube/noshell-server', src('noshell/server.i386'), 0o755);
+  for (const cmd of ['lab-api', 'lab-pods', 'lab-break']) put(`usr/local/bin/${cmd}`, src(cmd), 0o755);
+}
+
+/**
  * Profiles that boot one of the lab's own kernels instead of Alpine's
  * linux-virt: profile → kernel id in scripts/lab-kernels.lock.json (built and
  * published by the workflow "lab kernel", scripts/lab-kernel/). The profile's
@@ -241,10 +265,14 @@ function deepOverlay(put, { tree, units, store }) {
  */
 const PROFILE_KERNELS = {
   'lab-deep': 'cfs-bandwidth',
+  // Not lab-kube and lab-kube-api: on that kernel kube-apiserver needed
+  // sixteen minutes to start instead of two and a half, and its TLS handshakes
+  // timed out. Their kubelet passes no cpu.max to crun (cpuCFSQuota: false).
 };
 for (const pair of (process.env.LAB_PROFILE_KERNELS ?? '').split(',').filter(Boolean)) {
   const [p, id] = pair.split('=');
-  PROFILE_KERNELS[p] = id;
+  if (id) PROFILE_KERNELS[p] = id;
+  else delete PROFILE_KERNELS[p];
 }
 
 /** Packages never installed on the 9p root (firmware blobs are useless in v86). */
@@ -263,6 +291,9 @@ const PROFILES = {
   // services: OpenRC services added to a runlevel; cmdline: kernel parameters added for this
   // profile only (PSI is built in but off by default in linux-virt: CONFIG_PSI_DEFAULT_DISABLED).
   'lab-deep': { world: DEEP_WORLD, hostname: 'lab', motd: '', sshd: false, repo: false, overlay: deepOverlay, services: { default: ['lab-deep'] }, cmdline: 'psi=1' },
+  'lab-kube': { world: KUBE_WORLD, hostname: 'node-1', motd: '', sshd: false, repo: false, overlay: kubeOverlay, services: { default: ['lab-kube'] } },
+  // The same node with etcd and kube-apiserver started at boot: its boot snapshot holds a ready API server.
+  'lab-kube-api': { world: KUBE_WORLD, hostname: 'node-1', motd: '', sshd: false, repo: false, overlay: kubeOverlay, services: { default: ['lab-kube', 'lab-kube-api'] } },
 };
 
 // ── downloads ─────────────────────────────────────────────────────────────

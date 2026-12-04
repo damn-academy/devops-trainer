@@ -260,7 +260,11 @@ export const cicdExam: Exam = {
             const rs = (k8s(f)?.objects ?? []).find((o) => o.kind === 'ReplicaSet' && o.metadata?.namespace === 'staging' && (o.spec?.template?.spec?.containers ?? []).some((c: Obj) => c.image === tipImage(f)));
             return deployOk(f) && !!sha && webIn(f, 'staging')?.image === tipImage(f) && String(d?.metadata?.annotations?.['kubernetes.io/change-cause'] ?? '').includes(sha) && String(rs?.metadata?.annotations?.['kubernetes.io/change-cause'] ?? '').includes(sha);
           },
-          fail: [{ if: (f) => String(webObj(f, 'staging')?.metadata?.annotations?.['kubernetes.io/change-cause'] ?? '').includes(shortSha(f)) && !!shortSha(f), say: bi('Причина записана в Deployment, но текущая ревизия появилась раньше. Записывайте причину до того, как меняете образ.', 'The cause is written on the Deployment, but the current revision appeared before it. Record the cause before you change the image.') }],
+          // The Deployment controller copies kubernetes.io/change-cause onto the
+          // current ReplicaSet on every sync, also when the annotation comes
+          // after the image change, so the order of the two commands does not
+          // matter; what matters is that the revision with the commit's image exists.
+          fail: [{ if: (f) => !!shortSha(f) && String(webObj(f, 'staging')?.metadata?.annotations?.['kubernetes.io/change-cause'] ?? '').includes(shortSha(f)) && webIn(f, 'staging')?.image !== tipImage(f), say: bi('Причина с хешем коммита записана в Deployment, но образ этого коммита в staging не выложен. Контроллер Deployment переносит причину в текущую ревизию, поэтому порядок команд не важен; важно, чтобы та же выкладка поменяла образ.', 'The cause with the commit hash is written on the Deployment, but the image of this commit is not deployed to staging. The Deployment controller copies the cause onto the current revision, so the order of the commands does not matter; what matters is that the same deployment changes the image.') }],
         },
         docStep: 5,
         beyond: true,

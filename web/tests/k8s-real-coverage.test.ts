@@ -36,7 +36,8 @@ describe('Kubernetes terminals and the real cluster in the tab', () => {
 
   it('every terminal with a task for the real cluster offers the engine choice', () => {
     for (const x of terminals) {
-      const runs = x.tasks.some((t) => !t.real || !('simOnly' in t.real));
+      // simOnly keeps a task off the real cluster; serverOnly keeps it off the tab's cluster.
+      const runs = x.tasks.some((t) => !t.real || !('simOnly' in t.real || ('serverOnly' in t.real && t.real.serverOnly)));
       expect(offersReal(x.tasks, x.setup.ext?.k8s), x.key).toBe(runs);
     }
   });

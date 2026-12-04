@@ -1,0 +1,17 @@
+#!/sbin/openrc-run
+# Profile lab-kube-api: etcd and kube-apiserver started at boot, in the
+# background (`lab-api plane`), with the kubelet left standalone. The boot
+# snapshot of the profile is taken once the API server is ready, so a lesson
+# does not wait minutes for it; `lab-api up` then only attaches the kubelet.
+
+description="Start etcd and kube-apiserver of the lab Kubernetes node"
+
+depend() {
+	after lab-kube
+}
+
+start() {
+	ebegin "Starting etcd and kube-apiserver in the background"
+	setsid /usr/local/bin/lab-api plane > /var/log/lab-api-boot.log 2>&1 < /dev/null &
+	eend 0
+}

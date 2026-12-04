@@ -1,5 +1,5 @@
 import type { Cluster } from './cluster';
-import { controllerOf, podReady } from './controllers';
+import { controllerOf, createOwnedPod, podReady } from './controllers';
 import { clone, templateHash, type Obj } from './util';
 
 export function statefulRevisions(c: Cluster, s: Obj): Obj[] {
@@ -43,8 +43,8 @@ export function reconcileStatefulSet(c: Cluster, s: Obj): void {
         const at = volumes.findIndex(v => v.name === claim.metadata.name);
         if (at < 0) volumes.push(v); else volumes[at] = v;
       }
-      c.create({ apiVersion: 'v1', kind: 'Pod', metadata: { ...tpl.metadata, name: `${name}-${i}`, namespace: ns, labels: { ...tpl.metadata?.labels, 'statefulset.kubernetes.io/pod-name': `${name}-${i}`, 'apps.kubernetes.io/pod-index': String(i), 'controller-revision-hash': revision }, ownerReferences: [owner] }, spec: { ...tpl.spec, hostname: `${name}-${i}`, subdomain: spec.serviceName, volumes } });
-      if (!parallel) break;
+      const made = createOwnedPod(c, s, { apiVersion: 'v1', kind: 'Pod', metadata: { ...tpl.metadata, name: `${name}-${i}`, namespace: ns, labels: { ...tpl.metadata?.labels, 'statefulset.kubernetes.io/pod-name': `${name}-${i}`, 'apps.kubernetes.io/pod-index': String(i), 'controller-revision-hash': revision }, ownerReferences: [owner] }, spec: { ...tpl.spec, hostname: `${name}-${i}`, subdomain: spec.serviceName, volumes } }, 'statefulset-controller', (e) => `create Pod ${name}-${i} in StatefulSet ${name} failed error: ${e.message}`);
+      if (!made || !parallel) break;
     }
     if (spec.updateStrategy.type === 'RollingUpdate' && pods.length === spec.replicas && pods.every(p => !p.metadata.deletionTimestamp)) {
       for (const p of [...pods].reverse()) {

@@ -1,7 +1,8 @@
 name: lab-deep on v86
 
 # The machine of the course Kubernetes Deep Dive (profile lab-deep, booting
-# the lab kernel with CFS bandwidth control) on the real emulator: the
+# the lab kernel with CFS bandwidth control; module 2 runs on the Kubernetes
+# node, profile lab-kube) on the real emulator: the
 # platform checks (tests/deep-lab-v86.test.ts) and every lab of the courses
 # `deep` and `training` solved by typing its reference solution
 # (tests/deep-reallab-v86.test.ts), in shards of labs. Each job builds the lab
@@ -20,6 +21,7 @@ on:
       - web/src/blocks/deep/**
 
       - web/scripts/lab-deep/**
+      - web/scripts/lab-kube/**
       - web/scripts/build-lab-image.mjs
       - web/scripts/lab-kernels.lock.json
       - web/tests/deep-*
@@ -35,7 +37,7 @@ jobs:
   v86:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
@@ -50,6 +52,24 @@ jobs:
             run: V86_DEEP=net,hardening,by-hand npx vitest run tests/deep-reallab-v86.test.ts --silent=false
           - name: labs 4 (homework and the module exam)
             run: V86_DEEP=hw.script,hw.pod,hw.netdebug,hw.oom,hw.init,hw.layers,exam.m01 npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: module 2 node timings
+            run: KUBE_V86=1 npx vitest run tests/deep-kube-v86.test.ts --silent=false
+          # The boot snapshots of the Kubernetes node (lab-kube-api holds a ready API server):
+          # their size, and the first start in a fresh browser from the published state.
+          - name: module 2 boot snapshots
+            run: npx playwright install --with-deps chromium && npm run build:lab-snapshots -- --only lab-kube:768,lab-kube-api:768 && node scripts/measure-lab-snapshots.mjs --profiles lab-kube:768,lab-kube-api:768
+          - name: module 2 labs 1 (static-pod, pod-life, pod-config)
+            run: V86_TRACE=1 V86_DEEP=static-pod,pod-life,pod-config npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: module 2 labs 2 (pod-order, pod-debug, lab-static)
+            run: V86_TRACE=1 V86_DEEP=pod-order,pod-debug,m02.lab-static npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: module 2 labs 3 (lab-broken, lab-shutdown, lab-noshell)
+            run: V86_TRACE=1 V86_DEEP=m02.lab-broken,m02.lab-shutdown,m02.lab-noshell npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: module 2 exam
+            run: V86_TRACE=1 V86_DEEP=exam.m02 npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: module 5 labs and exam
+            run: V86_DEEP=m05-cni,m05-nodes,m05-svc,m05-podnet,exam.m05 npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: module 6 labs (CSI by hand, volume growth)
+            run: V86_DEEP=m06-csi,m06-csi-grow npx vitest run tests/deep-reallab-v86.test.ts --silent=false
     defaults:
       run:
         working-directory: web
@@ -78,6 +98,6 @@ jobs:
           {
             echo "### ${{ matrix.name }}"
             echo '```'
-            grep -E '^(PASS|FAIL) |^\[[a-z0-9.-]+\] boot|^  [a-z0-9-]+: (pass|FAIL)|before the solution|Tests ' "$RUNNER_TEMP/out.txt" || true
+            grep -E '^\{"(profile|count)"|^TIMING |^(PASS|FAIL) |^\[[a-z0-9.-]+\] boot|^  [a-z0-9-]+: (pass|FAIL)|before the solution|Tests ' "$RUNNER_TEMP/out.txt" || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"

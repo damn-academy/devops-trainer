@@ -1,0 +1,72 @@
+{
+ "recorded": "kube.wasm 1.37.2 under Node.js, no worker node",
+ "scenario": "08-exam-cel.sh",
+ "steps": [
+  {
+   "line": "kubectl apply -f website-crd.yaml",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl wait --for=condition=Established crd/websites.web.example.com --timeout=30s",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com condition met\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f vip.yaml",
+   "code": 0,
+   "stdout": "website.web.example.com/vip created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl delete website vip",
+   "code": 0,
+   "stdout": "website.web.example.com \"vip\" deleted from default namespace\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl patch crd websites.web.example.com --type=json -p '[{\"op\":\"add\",\"path\":\"/spec/versions/0/schema/openAPIV3Schema/properties/spec/x-kubernetes-validations/-\",\"value\":{\"rule\":\"self.tier != \\\"premium\\\" || self.replicas >= 2\",\"message\":\"premium sites need at least two replicas\"}}]'",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com patched\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f vip.yaml",
+   "code": 1,
+   "stdout": "",
+   "stderr": "The Website \"vip\" is invalid: spec: Invalid value: premium sites need at least two replicas\n"
+  },
+  {
+   "line": "kubectl patch crd websites.web.example.com --type=json -p '[{\"op\":\"add\",\"path\":\"/spec/versions/0/schema/openAPIV3Schema/properties/spec/properties/image/x-kubernetes-validations\",\"value\":[{\"rule\":\"self.startsWith(\\\"registry.example.com/\\\")\",\"message\":\"images must come from registry.example.com\"}]}]'",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com patched\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f outside.yaml",
+   "code": 1,
+   "stdout": "",
+   "stderr": "The Website \"outside\" is invalid: spec.image: Invalid value: \"docker.io/library/nginx:1.27\": images must come from registry.example.com\n"
+  },
+  {
+   "line": "kubectl get websites",
+   "code": 0,
+   "stdout": "",
+   "stderr": "No resources found in default namespace.\n"
+  }
+ ]
+}

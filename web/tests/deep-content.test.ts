@@ -1,6 +1,6 @@
-// The course `deep` (Kubernetes Deep Dive): the structure of module 1 (theory
-// lessons with practice inline, practice lessons, the final lesson with the
-// module quiz, the module exam), portions, checks on every task, quiz items,
+// The course `deep` (Kubernetes Deep Dive): the structure of its modules
+// (theory lessons with practice inline, practice lessons, the final lesson
+// with the module quiz, the module exam), portions, checks on every task, quiz items,
 // the order of concepts inside the course and the parser of the process probe.
 
 import { describe, expect, it } from 'vitest';
@@ -10,11 +10,16 @@ import type { Section } from '../src/core/types';
 import { DEEP_CONCEPTS } from '../src/blocks/deep/concepts';
 import { DEEP_EXAMS, DEEP_LESSONS, DEEP_MODULES, DEEP_QUIZ } from '../src/blocks/deep';
 import { M01_PRACTICE, M01_THEORY } from '../src/blocks/deep/m01';
+import { M04_PRACTICE, M04_THEORY } from '../src/blocks/deep/m04';
+
+const CONCEPTS = DEEP_CONCEPTS;
 import { lintExam, pickTasks } from '../src/engine/quiz/exam';
+import { taskOnSim } from '../src/app/real-engine';
 import { capBit, ownPid1, procs, hostNs, type DeepLabProps } from '../src/blocks/deep/lab';
 
 const THEORY = ['intro', 'ns', 'pid1', 'rootfs', 'cgroups', 'net', 'boundaries', 'runtime', 'hardening'];
 const PRACTICE = ['by-hand', 'm01.lab-script', 'm01.lab-pod', 'm01.lab-netdebug', 'm01.lab-oom', 'm01.lab-init', 'm01.lab-layers'];
+const M04 = ['rollout', 'stateful', 'batch', 'scheduling', 'spread', 'priority', 'drain', 'pressure', 'm04.practice', 'm04.lab-rollout', 'm04.lab-pending', 'm04.lab-maintenance', 'm04.lab-batch', 'm04.final'];
 const words = (s: string) => s.replace(/```[\s\S]*?```/g, '').split(/\s+/).filter(Boolean).length;
 
 /** Every lab of a section: deep.step carries { lab, tasks }, linux.lab carries the lab itself. */
@@ -27,11 +32,14 @@ function labsOf(s: Section): { lab: DeepLabProps; tasks: string[] }[] {
 }
 
 describe('deep: the theory course', () => {
-  it('lists module 1 once: theory, practice lessons, the final lesson', () => {
-    expect(DEEP_LESSONS.map((l) => l.id)).toEqual([...THEORY, ...PRACTICE, 'm01.final'].map((s) => `deep.${s}`));
-    expect(DEEP_MODULES).toHaveLength(1);
+  it('lists every module once: theory, practice lessons, the final lesson', () => {
+    expect(DEEP_MODULES[0].lessons).toEqual([...THEORY, ...PRACTICE, 'm01.final'].map((s) => `deep.${s}`));
+    expect(DEEP_MODULES.find((m) => m.title.ru.startsWith('Модуль 4.'))!.lessons).toEqual(M04.map((s) => `deep.${s}`));
     expect(DEEP_MODULES[0].title.ru).toBe('Модуль 1. Контейнеризация изнутри');
+    // Modules in course order, numbered from 1 without gaps.
+    expect(DEEP_MODULES.map((m) => m.title.ru.match(/^Модуль (\d+)\./)?.[1])).toEqual(DEEP_MODULES.map((_, i) => String(i + 1)));
     expect(registry.blocks.has('training')).toBe(false);
+    // Every lesson of the course is in exactly one course module, in course order.
     const ids = DEEP_MODULES.flatMap((m) => m.lessons);
     expect(ids).toEqual(DEEP_LESSONS.map((l) => l.id));
     expect(registry.blocks.get('deep')?.hidden).toBe(true);
@@ -63,22 +71,26 @@ describe('deep: the theory course', () => {
     }
   });
 
-  it('ends the module with the module quiz and a module exam that passes the exam linter', () => {
-    const final = DEEP_LESSONS[DEEP_LESSONS.length - 1];
-    const quiz = final.sections.find((s) => s.kind === 'quiz');
-    const items = quiz && quiz.kind === 'quiz' ? quiz.items.map((x) => registry.quiz.get(typeof x === 'string' ? x : x.id)!) : [];
-    expect(items.length).toBeGreaterThanOrEqual(4);
-    expect(items.length).toBeLessThanOrEqual(6);
-    expect(new Set(items.map((q) => q.kind)).size).toBeGreaterThanOrEqual(2);
-    expect(items.some((q) => ['fill-command', 'predict-output', 'bugfind'].includes(q.kind))).toBe(true);
-    const exam = DEEP_EXAMS.find((e) => e.id === DEEP_MODULES[0].exam)!;
-    expect(exam).toBeTruthy();
-    expect(JSON.stringify(final.sections)).toContain(`#/exam/${exam.id}`);
-    expect(lintExam(exam)).toEqual([]);
-    // Two variants that differ: a retake gets another one.
-    const variants = new Set(['a', 'b', 'c', 'd', 'e', 'f'].map((seed) => pickTasks(exam, seed).map((t) => t.id).join(',')));
-    expect(variants.size).toBeGreaterThan(1);
-    expect(exam.inTab?.widget).toBe('linux.lab');
+  it('ends every module with the module quiz and a module exam that passes the exam linter', () => {
+    for (const m of DEEP_MODULES) {
+      const final = registry.lessons.get(m.lessons[m.lessons.length - 1])!;
+      expect(final.id, m.title.ru).toMatch(/^deep\.m\d\d\.final$/);
+      const quiz = final.sections.find((s) => s.kind === 'quiz');
+      const items = quiz && quiz.kind === 'quiz' ? quiz.items.map((x) => registry.quiz.get(typeof x === 'string' ? x : x.id)!) : [];
+      expect(items.length).toBeGreaterThanOrEqual(4);
+      expect(items.length).toBeLessThanOrEqual(6);
+      expect(new Set(items.map((q) => q.kind)).size).toBeGreaterThanOrEqual(2);
+      expect(items.some((q) => ['fill-command', 'predict-output', 'bugfind'].includes(q.kind))).toBe(true);
+      const exam = DEEP_EXAMS.find((e) => e.id === m.exam)!;
+      expect(exam, m.title.ru).toBeTruthy();
+      expect(JSON.stringify(final.sections)).toContain(`#/exam/${exam.id}`);
+      expect(lintExam(exam), exam.id).toEqual([]);
+      // Two variants that differ: a retake gets another one.
+      const variants = new Set(['a', 'b', 'c', 'd', 'e', 'f'].map((seed) => pickTasks(exam, seed).map((t) => t.id).join(',')));
+      expect(variants.size).toBeGreaterThan(1);
+    }
+    // Module 1 runs on a Linux machine in the tab; module 4 gives every task a cluster of its own.
+    expect(DEEP_EXAMS.find((e) => e.id === 'deep.exam.m01')!.inTab?.widget).toBe('linux.lab');
   });
 
   it('keeps portions small: no more than about four minutes of reading between two actions', () => {
@@ -128,8 +140,8 @@ describe('deep: the theory course', () => {
 
   it('introduces every concept in the course before linking it', () => {
     const at = new Map(DEEP_LESSONS.map((l, i) => [l.id, i]));
-    const known = new Set(DEEP_CONCEPTS.map((c) => c.id));
-    for (const c of DEEP_CONCEPTS) {
+    const known = new Set(CONCEPTS.map((c) => c.id));
+    for (const c of CONCEPTS) {
       expect(at.has(c.introducedIn), c.id).toBe(true);
       expect(DEEP_LESSONS[at.get(c.introducedIn)!].introduces, c.id).toContain(c.id);
     }
@@ -137,7 +149,7 @@ describe('deep: the theory course', () => {
       const links = [...JSON.stringify(l.sections).matchAll(/\[\[(deep\.[a-z0-9-]+)/g)].map((m) => m[1]);
       for (const id of new Set([...links, ...l.uses])) {
         expect(known.has(id), `${l.id}: unknown concept ${id}`).toBe(true);
-        const intro = DEEP_CONCEPTS.find((c) => c.id === id)!.introducedIn;
+        const intro = CONCEPTS.find((c) => c.id === id)!.introducedIn;
         expect(at.get(intro)!, `${l.id} links ${id} before ${intro}`).toBeLessThanOrEqual(i);
       }
     }
@@ -152,6 +164,51 @@ describe('deep: the theory course', () => {
   it('shows an explainer slot only when the explainer is registered', () => {
     for (const l of DEEP_LESSONS) {
       for (const s of l.sections) if (s.kind === 'explainer') expect(registry.explainers.has(s.explainer), `${l.id}/${s.id}`).toBe(true);
+    }
+  });
+
+  it('closes every lesson in the simulator: a step it cannot check at all shows what a real cluster printed', () => {
+    // A step closes in the simulator when a goal there can be checked, or, with
+    // no such goal, on "Read it, next" under the recorded output of every goal.
+    const unreadable: string[] = [];
+    for (const l of DEEP_LESSONS) {
+      for (const s of l.sections) {
+        if (s.kind !== 'terminal' || s.tasks.some((x) => taskOnSim(x).runs)) continue;
+        for (const x of s.tasks) if (!(x.real && 'sample' in x.real && x.real.sample?.trim())) unreadable.push(`${l.id}/${s.id}/${x.id}`);
+      }
+    }
+    expect(unreadable).toEqual([]);
+  });
+});
+
+describe('deep module 4: workloads and scheduling', () => {
+  it('ends every theory lesson with the way to the module practice', () => {
+    for (const l of M04_THEORY) {
+      const last = l.sections[l.sections.length - 1];
+      expect(last.id, l.id).toBe('practice');
+      expect(JSON.stringify(last), l.id).toContain('#/lesson/deep.m04.practice');
+    }
+  });
+
+  it('practises in terminals inline and leaves the practice lessons without ready commands', () => {
+    for (const l of M04_THEORY) expect(l.sections.some((s) => s.kind === 'terminal'), l.id).toBe(true);
+    for (const l of M04_PRACTICE) {
+      const terms = l.sections.filter((s) => s.kind === 'terminal');
+      expect(terms.length, l.id).toBeGreaterThan(0);
+      for (const t of terms) if (t.kind === 'terminal') for (const g of t.tasks) expect(g.chips, `${l.id}/${t.id}/${g.id}`).toBeUndefined();
+    }
+  });
+
+  it('links every lab back to its theory lesson', () => {
+    for (const l of M04_PRACTICE.filter((x) => x.id.includes('.lab-'))) {
+      const back = /#\/lesson\/(deep\.[a-z0-9-]+)/.exec(JSON.stringify(l.sections.find((s) => s.id === 'theory')))?.[1];
+      expect(back && registry.lessons.has(back), `${l.id} → ${back}`).toBe(true);
+    }
+  });
+
+  it('keeps the reference diagrams in «Подробнее»', () => {
+    for (const l of M04_THEORY) {
+      for (const s of l.sections) if (s.kind === 'explainer' && s.explainer.startsWith('deep.d.')) expect(s.detail, `${l.id}/${s.id}`).toBe(true);
     }
   });
 });

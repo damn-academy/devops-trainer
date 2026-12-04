@@ -6,7 +6,8 @@ import type { SimMachineApi, Snapshotable } from '../../core/types';
 import type { AddonId } from './addons';
 import { Cluster, type ClusterOptions, type Components } from './cluster';
 import { parseManifests } from './manifests';
-import { runKubectl } from './kubectl/index';
+import { runSetupLine } from './setup-lines';
+import { registerStaticTokens } from './authn';
 
 export interface K8sSetup {
   /** Node names; default cp-1, worker-1, worker-2. */
@@ -21,7 +22,7 @@ export interface K8sSetup {
   controlPlaneTaint?: boolean;
   /** Manifests (YAML, several documents allowed) applied before the learner gets the prompt. */
   manifests?: string[];
-  /** Commands run with kubectl as the cluster admin before the prompt (kubectl create deployment …). */
+  /** Commands run with kubectl (or velero) as the cluster admin before the prompt, quoted as in sh; -f paths are relative to the learner's home. */
   kubectl?: string[];
   /** Virtual time to let pass after the manifests (default 30s). */
   settle?: number;
@@ -54,6 +55,11 @@ export interface K8sSetup {
   proxyReplacement?: boolean;
   /** A kubeadm cluster of this version instead of the default k3s one. */
   kubeadmVersion?: string;
+  /**
+   * The CSI hostpath driver reports topology (topology.hostpath.csi/node):
+   * CSINode objects, the node label, every provisioned PV pinned to a node.
+   */
+  storageTopology?: boolean;
   seed?: number;
 }
 
@@ -109,8 +115,9 @@ export function kubeconfigYaml(namespace: string | undefined, contexts: Record<s
 export async function applyK8sSetup(m: SimMachineApi, value: unknown): Promise<void> {
   const v = (value ?? {}) as K8sSetup;
   const st = k8sState(m);
-  const c = new Cluster({ nodes: v.nodes, components: v.bare ? { ...v.components, coredns: false } : v.components, controlPlaneTaint: v.controlPlaneTaint, bare: v.bare, seed: v.seed, addons: v.addons, proxyReplacement: v.proxyReplacement, kubeadmVersion: v.kubeadmVersion });
+  const c = new Cluster({ nodes: v.nodes, components: v.bare ? { ...v.components, coredns: false } : v.components, controlPlaneTaint: v.controlPlaneTaint, bare: v.bare, seed: v.seed, addons: v.addons, proxyReplacement: v.proxyReplacement, kubeadmVersion: v.kubeadmVersion, storageTopology: v.storageTopology });
   st.cluster = c;
+  registerStaticTokens(c, v.deployerKey);
   const login = m.users.find((u) => u.name === 'learner') ?? m.users.find((u) => u.uid >= 1000);
   for (const u of [login, m.users.find((x) => x.name === 'root')]) {
     if (!u) continue;
@@ -145,7 +152,7 @@ export async function applyK8sSetup(m: SimMachineApi, value: unknown): Promise<v
     if (!c.get('RoleBinding', namespace, metadata.name)) c.create({ apiVersion, kind: 'RoleBinding', metadata, roleRef: { apiGroup: 'rbac.authorization.k8s.io', kind: 'Role', name: metadata.name }, subjects: [{ kind: 'User', apiGroup: 'rbac.authorization.k8s.io', name: 'deployer' }] });
   }
   if (v.kubectl?.length) {
-    for (const line of v.kubectl) await runKubectl(m, c, line.split(/\s+/).filter(Boolean).slice(line.startsWith('kubectl') ? 1 : 0), { quiet: true });
+    for (const line of v.kubectl) await runSetupLine(m, c, line, login?.home ?? '/root');
   }
   c.advance(v.settle ?? 30_000);
   if (v.after) {

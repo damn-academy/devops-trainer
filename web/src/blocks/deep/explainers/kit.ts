@@ -41,6 +41,8 @@ export interface Knob {
   group?: Bi;
   /** State that only actions change (not drawn as a control). */
   hidden?: boolean;
+  /** Drawn only when true (a knob that matters in one part of a model). */
+  when?(p: Params): boolean;
 }
 
 export interface Brk {
@@ -97,6 +99,10 @@ export interface Scene<S> {
   id: string;
   title: Bi;
   summary: Bi;
+  /** A title of its own for the parameters a lesson mounts the scene with (one part of a scene shown in two lessons). */
+  titleFor?: (p: Params) => Bi | undefined;
+  /** The same for the summary. */
+  summaryFor?: (p: Params) => Bi | undefined;
   legend?: { cls: string; text: Bi }[];
   knobs: Knob[];
   breaks?: Brk[];
@@ -210,6 +216,14 @@ export function mover(from: Pt | undefined, to: Pt, v: View, ...children: SVGEle
   return g;
 }
 
+/** The point `d` short of `to` on the way from `from`: an envelope stops there, beside its target instead of on top of its labels. */
+export function shortOf(from: Pt | undefined, to: Pt, d: number): Pt {
+  if (!from) return to;
+  const dx = to[0] - from[0], dy = to[1] - from[1];
+  const len = Math.hypot(dx, dy);
+  return len <= d ? to : [to[0] - (dx / len) * d, to[1] - (dy / len) * d];
+}
+
 /** A labelled letter-envelope: the thing handed over between two places. */
 export function envelope(lines: string[], cls = '', w = 132): SVGGElement {
   const hgt = 12 + lines.length * 13;
@@ -260,7 +274,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   let complete = false;
   let narrow = false;
 
-  const wrapEl = h('section.dx', { 'aria-label': t(scene.title), tabindex: 0, 'data-dx-key': 'root' });
+  const title = scene.titleFor?.(p) ?? scene.title;
+  const wrapEl = h('section.dx', { 'aria-label': t(title), tabindex: 0, 'data-dx-key': 'root' });
   root.append(wrapEl);
 
   const markSeen = () => {
@@ -401,11 +416,11 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     clear(wrapEl);
     wrapEl.classList.toggle('dx-narrow', narrow);
     const f = frames[index];
-    wrapEl.append(h('header.dx-head', {}, h('h3', {}, t(scene.title)), h('p.dx-summary', {}, t(scene.summary))));
+    wrapEl.append(h('header.dx-head', {}, h('h3', {}, t(title)), h('p.dx-summary', {}, t(scene.summaryFor?.(p) ?? scene.summary))));
 
     // Knobs, grouped by the part of the system they change.
     const groups = new Map<string, HTMLElement[]>();
-    for (const k of scene.knobs.filter((x) => !x.hidden)) {
+    for (const k of scene.knobs.filter((x) => !x.hidden && (!x.when || x.when(p)))) {
       const g = t(k.group ?? L.knobs);
       groups.set(g, [...(groups.get(g) ?? []), knobEl(k)]);
     }
@@ -420,14 +435,14 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
         h('span', {}, t(b.label))))));
     wrapEl.append(panel);
 
-    if (deltaText) wrapEl.append(h('p.dx-delta', { role: 'status' }, h('strong', {}, `${t(L.changed)}. `), t(deltaText)));
+    if (deltaText) wrapEl.append(h('p.dx-delta', { role: 'status' }, h('strong', {}, `${t(L.changed)}. `), ...inline(t(deltaText))));
 
     // Prediction.
     if (pending) {
       const a = pending.ask;
       wrapEl.append(h('div.dx-ask', { role: 'group', 'aria-label': t(L.predict) },
         h('p.dx-ask-title', {}, t(L.predict)),
-        h('p', {}, t(a.prompt)),
+        h('p', {}, ...inline(t(a.prompt))),
         h('div.dx-ask-opts', {}, ...a.options.map((o) => h('button.btn.option', { type: 'button', 'data-dx-key': `ask-${o.id}`, onclick: () => answer(o.id) }, t(o.text)))),
         h('button.btn.ghost.small', { type: 'button', onclick: () => { const ap = pending!.apply; pending = null; ap(); render(); } }, t(L.skip))));
     } else if (verdict) {
@@ -438,7 +453,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
         h('p.dx-ask-title', {}, t(choice === right ? L.right : L.wrong)),
         h('p', {}, h('strong', {}, `${t(L.youSaid)}: `), t(said?.text)),
         h('p', {}, h('strong', {}, `${t(L.happened)}: `), t(was?.text)),
-        h('p', {}, t(ask.why))));
+        h('p', {}, ...inline(t(ask.why)))));
     }
 
     // Step bar: sticky above the drawing, with the caption of the frame.
@@ -451,12 +466,12 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
         h('button.btn.small.primary', { type: 'button', disabled: !!pending, 'data-dx-key': 'play', onclick: () => (playing ? (stopPlay(), render()) : (index >= frames.length - 1 ? (go(0), schedule()) : schedule())) }, t(playing ? L.pause : L.play)),
         btn(L.fwd, '▶', () => { stopPlay(); go(index + 1, true); }, index >= frames.length - 1, 'fwd'),
         h('span.dx-count', {}, `${t(L.step)} ${index + 1} ${t(L.of)} ${frames.length}`)),
-      h('p.dx-caption', { 'aria-live': 'polite' }, t(f.caption)));
+      h('p.dx-caption', { 'aria-live': 'polite' }, ...inline(t(f.caption))));
     wrapEl.append(bar);
 
     // The drawing.
     const size = scene.size(narrow);
-    const svg = s('svg', { viewBox: `0 0 ${size.w} ${size.h}`, class: `dx-svg${animate ? '' : ' dx-still'}`, role: 'img', 'aria-label': t(f.caption) }) as SVGSVGElement;
+    const svg = s('svg', { viewBox: `0 0 ${size.w} ${size.h}`, class: `dx-svg${animate ? '' : ' dx-still'}`, role: 'img', 'aria-label': t(f.caption).replace(/`/g, '') }) as SVGSVGElement;
     const g = s('g') as SVGGElement;
     svg.append(g);
     scene.draw(g, f, { narrow, animate, focus: f.focus, p });
@@ -524,7 +539,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       ro?.disconnect();
       wrapEl.remove();
     },
-    describe: () => `${t(scene.title)}. ${t(frames[index].caption)}`,
+    describe: () => `${t(title)}. ${t(frames[index].caption)}`,
   };
 }
 

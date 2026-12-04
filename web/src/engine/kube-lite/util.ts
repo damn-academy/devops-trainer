@@ -319,3 +319,141 @@ export function pad(rows: string[][], gap = 3): string {
   for (const r of rows) r.forEach((c, i) => (w[i] = Math.max(w[i] ?? 0, c.length)));
   return rows.map((r) => r.map((c, i) => (i === r.length - 1 ? c : c.padEnd(w[i] + gap))).join('').trimEnd()).join('\n') + '\n';
 }
+
+// ── k8s.io/apimachinery/pkg/util/diff.Diff (release-1.37) ──
+// The API server prints a unified diff (github.com/pmezard/go-difflib, 3
+// lines of context, no file header) of the two values marshalled with
+// json.MarshalIndent(v, "", " "). The matcher below is go-difflib's
+// SequenceMatcher without junk (autojunk only matters from 200 lines on).
+
+type OpCode = [tag: 'r' | 'd' | 'i' | 'e', i1: number, i2: number, j1: number, j2: number];
+
+function matchingBlocks(a: string[], b: string[]): [number, number, number][] {
+  const b2j = new Map<string, number[]>();
+  b.forEach((s, j) => b2j.set(s, [...(b2j.get(s) ?? []), j]));
+  const longest = (alo: number, ahi: number, blo: number, bhi: number): [number, number, number] => {
+    let [bi, bj, size] = [alo, blo, 0];
+    let j2len = new Map<number, number>();
+    for (let i = alo; i < ahi; i++) {
+      const next = new Map<number, number>();
+      for (const j of b2j.get(a[i]) ?? []) {
+        if (j < blo) continue;
+        if (j >= bhi) break;
+        const k = (j2len.get(j - 1) ?? 0) + 1;
+        next.set(j, k);
+        if (k > size) [bi, bj, size] = [i - k + 1, j - k + 1, k];
+      }
+      j2len = next;
+    }
+    while (bi > alo && bj > blo && a[bi - 1] === b[bj - 1]) [bi, bj, size] = [bi - 1, bj - 1, size + 1];
+    while (bi + size < ahi && bj + size < bhi && a[bi + size] === b[bj + size]) size++;
+    return [bi, bj, size];
+  };
+  const matched: [number, number, number][] = [];
+  const walk = (alo: number, ahi: number, blo: number, bhi: number) => {
+    const [i, j, k] = longest(alo, ahi, blo, bhi);
+    if (!k) return;
+    if (alo < i && blo < j) walk(alo, i, blo, j);
+    matched.push([i, j, k]);
+    if (i + k < ahi && j + k < bhi) walk(i + k, ahi, j + k, bhi);
+  };
+  walk(0, a.length, 0, b.length);
+  const out: [number, number, number][] = [];
+  let [i1, j1, k1] = [0, 0, 0];
+  for (const [i2, j2, k2] of matched) {
+    if (i1 + k1 === i2 && j1 + k1 === j2) k1 += k2;
+    else {
+      if (k1 > 0) out.push([i1, j1, k1]);
+      [i1, j1, k1] = [i2, j2, k2];
+    }
+  }
+  if (k1 > 0) out.push([i1, j1, k1]);
+  out.push([a.length, b.length, 0]);
+  return out;
+}
+
+function groupedOpCodes(a: string[], b: string[], n = 3): OpCode[][] {
+  let codes: OpCode[] = [];
+  let [i, j] = [0, 0];
+  for (const [ai, bj, size] of matchingBlocks(a, b)) {
+    const tag = i < ai && j < bj ? 'r' : i < ai ? 'd' : j < bj ? 'i' : undefined;
+    if (tag) codes.push([tag, i, ai, j, bj]);
+    [i, j] = [ai + size, bj + size];
+    if (size > 0) codes.push(['e', ai, i, bj, j]);
+  }
+  if (!codes.length) codes = [['e', 0, 1, 0, 1]];
+  const first = codes[0];
+  if (first[0] === 'e') codes[0] = ['e', Math.max(first[1], first[2] - n), first[2], Math.max(first[3], first[4] - n), first[4]];
+  const last = codes[codes.length - 1];
+  if (last[0] === 'e') codes[codes.length - 1] = ['e', last[1], Math.min(last[2], last[1] + n), last[3], Math.min(last[4], last[3] + n)];
+  const groups: OpCode[][] = [];
+  let group: OpCode[] = [];
+  for (const [tag, i1, i2, j1, j2] of codes) {
+    let [x1, y1] = [i1, j1];
+    if (tag === 'e' && i2 - i1 > n + n) {
+      group.push(['e', i1, Math.min(i2, i1 + n), j1, Math.min(j2, j1 + n)]);
+      groups.push(group);
+      group = [];
+      [x1, y1] = [Math.max(i1, i2 - n), Math.max(j1, j2 - n)];
+    }
+    group.push([tag, x1, i2, y1, j2]);
+  }
+  if (group.length && !(group.length === 1 && group[0][0] === 'e')) groups.push(group);
+  return groups;
+}
+
+const unifiedRange = (start: number, stop: number): string => {
+  let beginning = start + 1;
+  const length = stop - start;
+  if (length === 1) return String(beginning);
+  if (length === 0) beginning -= 1;
+  return `${beginning},${length}`;
+};
+
+/** difflib.SplitLines: every line keeps its "\n", the last one gets one too. */
+const splitLines = (s: string): string[] => {
+  const lines = s.split(/(?<=\n)/);
+  lines[lines.length - 1] += '\n';
+  return lines;
+};
+
+/** diff.Diff(a, b) of apimachinery: a unified diff of the values as indented JSON. */
+export function goDiff(a: unknown, b: unknown): string {
+  const A = splitLines(JSON.stringify(a, null, 1));
+  const B = splitLines(JSON.stringify(b, null, 1));
+  let out = '';
+  for (const g of groupedOpCodes(A, B)) {
+    const f = g[0];
+    const l = g[g.length - 1];
+    out += `@@ -${unifiedRange(f[1], l[2])} +${unifiedRange(f[3], l[4])} @@\n`;
+    for (const [tag, i1, i2, j1, j2] of g) {
+      if (tag === 'e') {
+        for (const line of A.slice(i1, i2)) out += ' ' + line;
+        continue;
+      }
+      if (tag === 'r' || tag === 'd') for (const line of A.slice(i1, i2)) out += '-' + line;
+      if (tag === 'r' || tag === 'i') for (const line of B.slice(j1, j2)) out += '+' + line;
+    }
+  }
+  return out;
+}
+
+/** resource.Quantity.String() for the usual cases: 1024Mi → 1Gi, 1.5Gi → 1536Mi, 1000M → 1G. */
+export function canonicalQuantity(q: unknown): string {
+  const s = String(q).trim();
+  const m = /^([0-9]+(?:\.[0-9]+)?)([A-Za-z]*)$/.exec(s);
+  if (!m) return s;
+  const v = bytes(s);
+  if (!Number.isFinite(v) || !Number.isInteger(v)) return s;
+  const binary = m[2] in BIN;
+  const base = binary ? 1024 : 1000;
+  const units = binary ? ['', 'Ki', 'Mi', 'Gi', 'Ti', 'Pi', 'Ei'] : ['', 'k', 'M', 'G', 'T', 'P', 'E'];
+  if (binary && v % 1024 !== 0) return String(v);
+  let n = v;
+  let u = 0;
+  while (n !== 0 && n % base === 0 && u < units.length - 1) {
+    n /= base;
+    u++;
+  }
+  return `${n}${units[u]}`;
+}

@@ -13,6 +13,13 @@
 
 import { bi } from '../../core/i18n';
 import type { Concept } from '../../core/types';
+import { M02_CONCEPTS } from './m02/concepts';
+import { M03_CONCEPTS } from './m03/concepts';
+import { M04_CONCEPTS } from './m04/concepts';
+import { M05_CONCEPTS } from './m05/concepts';
+import { M06_CONCEPTS } from './m06/concepts';
+import { M07_CONCEPTS } from './m07/concepts';
+import { M08_CONCEPTS } from './m08/concepts';
 
 const c = (id: string, introducedIn: string, term: [string, string], short: [string, string], forms?: Concept['forms']): Concept => ({
   id,
@@ -208,4 +215,12 @@ export const DEEP_CONCEPTS: Concept[] = [
     'AppArmor и SELinux — модули безопасности ядра (LSM), которые ограничивают доступ процесса к файлам, сокетам и другим объектам по правилам, заданным администратором, независимо от прав root. Docker на Ubuntu применяет к контейнерам профиль AppArmor `docker-default`, на Red Hat — метки SELinux. Активные модули перечислены в файле `/sys/kernel/security/lsm`.',
     'AppArmor and SELinux are Linux security modules (LSM) that limit a process’s access to files, sockets and other objects by rules the administrator set, regardless of root’s rights. Docker on Ubuntu applies the AppArmor profile `docker-default` to containers, on Red Hat SELinux labels. The active modules are listed in the file `/sys/kernel/security/lsm`.',
   ]),
+  // Modules 2 and on keep their concepts beside their lessons.
+  ...M02_CONCEPTS,
+  ...M03_CONCEPTS,
+  ...M04_CONCEPTS,
+  ...M05_CONCEPTS,
+  ...M06_CONCEPTS,
+  ...M07_CONCEPTS,
+  ...M08_CONCEPTS,
 ];

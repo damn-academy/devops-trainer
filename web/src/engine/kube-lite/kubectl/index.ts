@@ -1,6 +1,8 @@
 import { editText } from '../../terminal/commands/editor';
 import { statefulRevisions } from '../statefulset';
-import { apiClient, identity, canI, rulesFor, authorize } from '../rbac';
+import { apiClient, canI, rulesFor, authorize } from '../rbac';
+import { authenticate, certificateCommand, configSet, principalOf, tokenRequest, whoamiTable } from '../authn';
+import { recordUnauthorized, type Session } from '../audit';
 // kubectl for kube-lite (05 §5.5). Output follows kubectl v1.37; a flag
 // that exists in kubectl but is not modelled gets a trainer line rather
 // than "unknown flag"; a resource the training cluster lacks gets the real
@@ -15,6 +17,7 @@ import { ApiError, Cluster, K8S_VERSION } from '../cluster';
 import { controllerOf, podReady, templateWithoutHash } from '../controllers';
 import { imageRef, lookupImage } from '../images';
 import { GET_ALL, apiVersionOf, type KindInfo } from '../kinds';
+import { VERSION_RE, crdOf, deprecation, explainCustom, servedVersions } from '../crd';
 import { ManifestError, parseManifests } from '../manifests';
 import { clusterOf, K8sState, KUBECONFIG_PATH, machineNow } from '../state';
 import { age, clone, intOrPercent, isObj, iso, mergePatch, pad, parseDuration, strategicMerge, type Obj } from '../util';
@@ -72,17 +75,19 @@ const ALLNS: FlagDef = { long: 'all-namespaces', short: 'A' };
 const FILE: FlagDef = { long: 'filename', short: 'f', value: true, multi: true };
 const DRY: FlagDef = { long: 'dry-run', value: 'optional' };
 const REC: FlagDef = { long: 'recursive', short: 'R' };
+/** --validate: strict (the default), warn, or false/ignore. */
+const VALIDATE: FlagDef = { long: 'validate', value: 'optional' };
 
 const FLAGS: Record<string, FlagDef[]> = {
-  auth: [{ long: 'list' }, { long: 'subresource', value: true }, ALLNS],
+  auth: [OUT, { long: 'list' }, { long: 'subresource', value: true }, ALLNS],
   get: [OUT, SEL, ALLNS, FILE, { long: 'field-selector', value: true }, { long: 'show-labels' }, { long: 'watch', short: 'w' }, { long: 'no-headers' }, { long: 'sort-by', value: true }, { long: 'label-columns', short: 'L', value: true, multi: true }, REC],
   describe: [SEL, ALLNS, FILE],
-  apply: [FILE, OUT, DRY, REC],
-  create: [...['verb', 'resource', 'resource-name', 'user', 'group', 'serviceaccount'].map(long => ({ long, value: true, multi: true })), { long: 'role', value: true }, { long: 'clusterrole', value: true }, FILE, OUT, DRY, { long: 'image', value: true, multi: true }, { long: 'replicas', short: 'r', value: true }, { long: 'port', value: true }, { long: 'tcp', value: true, multi: true }, { long: 'node-port', value: true }, { long: 'clusterip', value: true }, { long: 'from-literal', value: true, multi: true }, { long: 'from-file', value: true, multi: true }, { long: 'from-env-file', value: true, multi: true }, { long: 'type', value: true }, { long: 'restart', value: true }, REC],
+  apply: [FILE, OUT, DRY, REC, VALIDATE],
+  create: [...['verb', 'resource', 'resource-name', 'user', 'group', 'serviceaccount'].map(long => ({ long, value: true, multi: true })), { long: 'role', value: true }, { long: 'clusterrole', value: true }, FILE, OUT, DRY, { long: 'image', value: true, multi: true }, { long: 'replicas', short: 'r', value: true }, { long: 'port', value: true }, { long: 'tcp', value: true, multi: true }, { long: 'node-port', value: true }, { long: 'clusterip', value: true }, { long: 'from-literal', value: true, multi: true }, { long: 'from-file', value: true, multi: true }, { long: 'from-env-file', value: true, multi: true }, { long: 'type', value: true }, { long: 'restart', value: true }, { long: 'duration', value: true }, { long: 'audience', value: true, multi: true }, REC, SEL, { long: 'min-available', value: true }, { long: 'max-unavailable', value: true }, { long: 'value', value: true }, { long: 'global-default' }, { long: 'description', value: true }, { long: 'preemption-policy', value: true }, { long: 'schedule', value: true }, { long: 'from', value: true }, VALIDATE],
   run: [OUT, DRY, { long: 'overrides', value: true }, { long: 'image', value: true }, { long: 'env', value: true, multi: true }, { long: 'port', value: true }, { long: 'labels', short: 'l', value: true }, { long: 'restart', value: true }, { long: 'command' }, { long: 'stdin', short: 'i' }, { long: 'tty', short: 't' }, { long: 'rm' }],
   expose: [OUT, DRY, { long: 'port', value: true }, { long: 'target-port', value: true }, { long: 'name', value: true }, { long: 'type', value: true }, { long: 'protocol', value: true }, SEL],
   scale: [FILE, { long: 'replicas', value: true }, { long: 'current-replicas', value: true }, SEL],
-  delete: [FILE, SEL, ALLNS, { long: 'all' }, { long: 'force' }, { long: 'now' }, { long: 'grace-period', value: true }, { long: 'cascade', value: 'optional' }, { long: 'wait', value: 'optional' }, DRY],
+  delete: [FILE, SEL, ALLNS, { long: 'field-selector', value: true }, { long: 'all' }, { long: 'force' }, { long: 'now' }, { long: 'grace-period', value: true }, { long: 'cascade', value: 'optional' }, { long: 'wait', value: 'optional' }, DRY],
   logs: [{ long: 'container', short: 'c', value: true }, { long: 'previous', short: 'p' }, { long: 'follow', short: 'f' }, { long: 'tail', value: true }, { long: 'since', value: true }, SEL, { long: 'all-containers' }, { long: 'prefix' }, { long: 'timestamps' }],
   exec: [{ long: 'container', short: 'c', value: true }, { long: 'stdin', short: 'i' }, { long: 'tty', short: 't' }],
   'port-forward': [{ long: 'address', value: true }],
@@ -90,18 +95,19 @@ const FLAGS: Record<string, FlagDef[]> = {
   set: [FILE, SEL, { long: 'all' }, DRY, OUT],
   label: [{ long: 'overwrite' }, SEL, { long: 'all' }, FILE, DRY],
   annotate: [{ long: 'overwrite' }, SEL, { long: 'all' }, FILE, DRY],
-  patch: [{ long: 'patch', short: 'p', value: true }, { long: 'type', value: true }, FILE, DRY, OUT],
+  patch: [{ long: 'patch', short: 'p', value: true }, { long: 'type', value: true }, { long: 'subresource', value: true }, FILE, DRY, OUT, VALIDATE],
   explain: [{ long: 'recursive' }, { long: 'api-version', value: true }, OUT],
-  config: [OUT, { long: 'minify' }, { long: 'raw' }, { long: 'current' }, { long: 'namespace', value: true }, { long: 'cluster', value: true }, { long: 'user', value: true }, { long: 'no-headers' }],
+  config: [OUT, { long: 'minify' }, { long: 'raw' }, { long: 'current' }, { long: 'namespace', value: true }, { long: 'cluster', value: true }, { long: 'user', value: true }, { long: 'no-headers' }, ...['server', 'certificate-authority', 'token', 'client-certificate', 'client-key', 'tls-server-name', 'username', 'password'].map(long => ({ long, value: true })), { long: 'insecure-skip-tls-verify' }, { long: 'embed-certs' }],
+  certificate: [OUT, FILE],
   wait: [{ long: 'for', value: true }, { long: 'timeout', value: true }, SEL, { long: 'all' }, FILE],
   cordon: [SEL, DRY],
   uncordon: [SEL, DRY],
-  drain: [{ long: 'ignore-daemonsets' }, { long: 'delete-emptydir-data' }, { long: 'force' }, { long: 'grace-period', value: true }, { long: 'timeout', value: true }, SEL, DRY],
+  drain: [{ long: 'ignore-daemonsets' }, { long: 'delete-emptydir-data' }, { long: 'force' }, { long: 'grace-period', value: true }, { long: 'timeout', value: true }, { long: 'disable-eviction' }, { long: 'pod-selector', value: true }, { long: 'skip-wait-for-delete-timeout', value: true }, SEL, DRY],
   taint: [{ long: 'overwrite' }, SEL, { long: 'all' }],
   events: [{ long: 'for', value: true }, { long: 'types', value: true }, ALLNS, OUT, { long: 'watch', short: 'w' }],
   'cluster-info': [],
   version: [OUT, { long: 'client' }],
-  'api-resources': [OUT, { long: 'namespaced', value: true }, { long: 'no-headers' }],
+  'api-resources': [OUT, { long: 'namespaced', value: true }, { long: 'api-group', value: true }, { long: 'no-headers' }],
   'api-versions': [],
   top: [SEL, ALLNS],
   edit: [OUT],
@@ -143,6 +149,14 @@ function writeKubeconfig(m: SimMachineApi, kc: Kubeconfig): void {
 // ── resolving what the learner typed ──
 
 function resolveKind(x: Ctx, word: string): KindInfo {
+  // A version-qualified name (websites.v1alpha1.web.example.com) reads a custom kind in that version.
+  const parts = word.split('.');
+  if (parts.length > 2 && VERSION_RE.test(parts[1])) {
+    const base = x.c.kinds.resolve([parts[0], ...parts.slice(2)].join('.'));
+    if (base?.custom && servedVersions(crdOf(x.c, base)).includes(parts[1])) return { ...base, version: parts[1] };
+    // A version the CRD lists but no longer serves: kubectl still maps the name, the server answers 404.
+    if (base?.custom && crdOf(x.c, base)?.spec?.versions?.some((v: Obj) => v.name === parts[1])) return { ...base, version: parts[1], unserved: true };
+  }
   const info = x.c.kinds.resolve(word);
   if (!info) {
     const known = ['statefulsets', 'sts', 'cronjobs', 'cj', 'roles', 'rolebindings', 'clusterroles', 'clusterrolebindings', 'poddisruptionbudgets', 'pdb', 'limitranges', 'resourcequotas', 'certificatesigningrequests', 'csr', 'controllerrevisions'];
@@ -166,7 +180,10 @@ function targets(x: Ctx, args: string[]): { info: KindInfo; names: string[] }[] 
   const [kinds, ...names] = args;
   const out: { info: KindInfo; names: string[] }[] = [];
   for (const k of kinds.split(',')) {
+    // A category (spec.names.categories of a CRD): `all` holds the built-in workload kinds too.
+    const members = x.c.kinds.custom().filter((c) => c.categories?.includes(k));
     if (k === 'all') for (const kk of GET_ALL) out.push({ info: x.c.kinds.byKind(kk)!, names });
+    if (k === 'all' || (members.length && !x.c.kinds.resolve(k))) for (const c of members) out.push({ info: c, names });
     else out.push({ info: resolveKind(x, k), names });
   }
   return out;
@@ -248,6 +265,7 @@ function endpointsFor(c: Cluster, ns?: string): Obj[] {
 function objectsOf(x: Ctx, info: KindInfo, allNs: boolean): Obj[] {
   const ns = info.namespaced && !allNs ? x.ns : undefined;
   if (info.kind === 'Endpoints') return endpointsFor(x.c, ns);
+  if (info.kind === 'APIService') return apiServices(x.c);
   const fieldName = /^metadata\.name==?([^,]+)$/.exec(str(x.p, 'field-selector') ?? '')?.[1];
   let objs = x.c.list(info.kind, ns, fieldName);
   if (info.kind === 'Event') objs = objs.sort((a, b) => Date.parse(a.lastTimestamp) - Date.parse(b.lastTimestamp) || Number(a.metadata.resourceVersion) - Number(b.metadata.resourceVersion));
@@ -264,9 +282,25 @@ function getOne(x: Ctx, info: KindInfo, name: string, ns = x.ns): Obj {
     if (!e) fail(notFound(x, info, name));
     return e!;
   }
-  const o = x.c.get(info.kind, info.namespaced ? ns : undefined, name);
+  const o = info.kind === 'APIService' ? apiServices(x.c).find((a) => a.metadata.name === name) : x.c.get(info.kind, info.namespaced ? ns : undefined, name);
   if (!o) fail(notFound(x, info, name));
   return o!;
+}
+
+/** The APIService objects kube-apiserver keeps for its own groups and those of CRDs (all Local). */
+function apiServices(c: Cluster): Obj[] {
+  const start = c.list('Namespace', undefined).find((n) => n.metadata.name === 'kube-system')?.metadata.creationTimestamp ?? iso(c.now);
+  const gv = new Map<string, string>();
+  for (const k of c.kinds.all()) {
+    if (k.custom) {
+      const crd = crdOf(c, k);
+      for (const v of servedVersions(crd)) gv.set(`${v}.${k.group}`, crd?.metadata.creationTimestamp ?? start);
+    } else gv.set(`${k.version}.${k.group}`, start);
+  }
+  return [...gv.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([name, created]) => {
+    const [version, ...group] = name.split('.');
+    return { apiVersion: 'apiregistration.k8s.io/v1', kind: 'APIService', metadata: { name, creationTimestamp: created }, spec: { group: group.join('.'), version, groupPriorityMinimum: 1000, versionPriority: 15 }, status: { conditions: [{ type: 'Available', status: 'True', reason: 'Local', message: 'Local APIServices are always available', lastTransitionTime: created }] } };
+  });
 }
 
 // ── output ──
@@ -317,6 +351,12 @@ function readSources(x: Ctx): { file: string; objs: Obj[] }[] {
   return out;
 }
 
+/** kubectl asks the server for strict field validation unless --validate=false (or ignore, warn). */
+function strict(x: Ctx): boolean {
+  const v = str(x.p, 'validate');
+  return !v || !['false', 'ignore', 'warn'].includes(v);
+}
+
 function dryRun(x: Ctx): 'client' | 'server' | undefined {
   const d = str(x.p, 'dry-run');
   if (!d || d === 'none') return undefined;
@@ -359,6 +399,7 @@ function cmdGet(x: Ctx): void {
   const collected: { info: KindInfo; objs: Obj[] }[] = [];
   let errors = '';
   for (const g of groups) {
+    if (g.info.unserved) fail(`Error from server (NotFound): the server could not find the requested resource (get ${g.info.plural}.${g.info.group}${g.names.length ? ` ${g.names.join(' ')}` : ''})\n`);
     if (g.info.kind === 'Endpoints') x.err('Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice\n');
     let objs: Obj[];
     if (g.names.length) {
@@ -374,6 +415,11 @@ function cmdGet(x: Ctx): void {
     } else objs = objectsOf(x, g.info, allNs);
     if (sel) objs = objs.filter((o) => matchLabels(sel, o.metadata.labels));
     if (fsel) objs = objs.filter((o) => matchFields(x, fsel, o));
+    if (g.info.custom) {
+      const w = deprecation(crdOf(x.c, g.info), g.info.version, g.info.kind, g.info.group);
+      if (w && !x.c.warnings.includes(w)) x.c.warnings.push(w);
+      objs = objs.map((o) => x.c.view(o, g.info));
+    }
     const sortKey = str(x.p, 'sort-by');
     if (sortKey) objs = sortBy(objs, sortKey);
     verboseReq(x, 'GET', apiPath(g.info, allNs ? undefined : x.ns, g.names[0]), errors ? '404 Not Found' : '200 OK');
@@ -388,6 +434,7 @@ function cmdGet(x: Ctx): void {
       if (!g.objs.length) continue;
       blocks.push(
         printTable(x.c, g.info.kind, g.objs, {
+          version: g.info.version,
           wide: out === 'wide',
           allNamespaces: allNs && g.info.namespaced,
           showLabels: bool(x.p, 'show-labels'),
@@ -499,19 +546,19 @@ function cmdApply(x: Ctx, mode: 'apply' | 'create'): void {
         // Like kubectl: the object's own namespace wins unless --namespace was given explicitly.
         const ns = str(x.p, 'namespace') !== undefined ? x.ns : (obj.metadata?.namespace ?? x.ns);
         if (mode === 'apply') {
-          const r = x.c.apply(obj, { namespace: ns, dryRun: dr === 'server' });
+          const r = x.c.apply(obj, { namespace: ns, dryRun: dr === 'server', strict: strict(x) });
           const info = x.c.kinds.byKind(r.obj.kind)!;
           verboseReq(x, r.result === 'created' ? 'POST' : 'PATCH', apiPath(info, r.obj.metadata.namespace, r.result === 'created' ? undefined : r.obj.metadata.name), r.result === 'created' ? '201 Created' : '200 OK');
           if (outputFormat(x)) printObjects(x, [r.obj], true);
           else x.out(`${kindRef(x, info)}/${r.obj.metadata.name} ${r.result}${suffix(x)}\n`);
         } else {
-          const o = x.c.create(obj, { namespace: ns, dryRun: dr === 'server' });
+          const o = x.c.create(obj, { namespace: ns, dryRun: dr === 'server', strict: strict(x) });
           verboseReq(x, 'POST', apiPath(x.c.kinds.byKind(o.kind)!, o.metadata.namespace), '201 Created');
           created(x, o, 'created');
         }
       } catch (e) {
         if (e instanceof ApiError) {
-          const where = e.reason === 'AlreadyExists' && mode === 'create' ? `Error from server (AlreadyExists): error when creating "${s.file}": ${e.message}` : e.raw ? e.message : `Error from server (${e.reason}): error when ${mode === 'apply' ? 'creating' : 'creating'} "${s.file}": ${e.message}`;
+          const where = e.reason === 'AlreadyExists' && mode === 'create' ? `Error from server (AlreadyExists): error when creating "${s.file}": ${e.message}` : e.raw ? e.print() : `Error from server (${e.reason}): error when ${mode === 'apply' ? 'creating' : 'creating'} "${s.file}": ${e.message}`;
           errs += where.replace('from "STDIN"', `from "${s.file}"`) + '\n';
         } else throw e;
       }
@@ -526,7 +573,7 @@ function containerName(image: string): string {
   return last.replace(/:.*$/, '').replace(/[^a-z0-9-]/g, '-');
 }
 
-function clientObj(x: Ctx, o: Obj): void {
+function clientObj(x: Ctx, o: Obj, wrap?: string): void {
   // --dry-run=client -o yaml prints what the client would send.
   if (dryRun(x) === 'client') {
     if (outputFormat(x)) printObjects(x, [o], true);
@@ -537,7 +584,8 @@ function clientObj(x: Ctx, o: Obj): void {
     const made = x.c.create(o, { namespace: x.ns, dryRun: dryRun(x) === 'server' });
     created(x, made, 'created');
   } catch (e) {
-    if (e instanceof ApiError) fail(e.print());
+    // kubectl create deployment reports every server error as "failed to create deployment: <status message>".
+    if (e instanceof ApiError) fail(wrap ? `error: ${wrap}: ${e.message}` : e.print());
     throw e;
   }
 }
@@ -623,7 +671,21 @@ function cmdCreate(x: Ctx): void {
         metadata: { creationTimestamp: null, labels, name },
         spec: { replicas: Number(str(x.p, 'replicas') ?? 1), selector: { matchLabels: labels }, strategy: {}, template: { metadata: { creationTimestamp: null, labels }, spec: { containers } } },
         status: {},
-      });
+      }, 'failed to create deployment');
+    }
+    case 'token': {
+      need(name, 'kubectl create token -h');
+      let req: Obj;
+      try {
+        x.authorize('create', 'ServiceAccount', x.ns, name, 'token');
+        req = tokenRequest(x.c, x.ns, name, str(x.p, 'duration'), list(x.p, 'audience'));
+      } catch (e) {
+        if (e instanceof ApiError && e.code === 404) fail(`error: failed to create token: ${e.message}`);
+        throw e;
+      }
+      if (outputFormat(x)) printObjects(x, [req!], true);
+      else x.out(req!.status.token + '\n');
+      return;
     }
     case 'service':
     case 'svc': {
@@ -669,14 +731,61 @@ function cmdCreate(x: Ctx): void {
     case 'ns':
       need(name, 'kubectl create namespace -h');
       return clientObj(x, { apiVersion: 'v1', kind: 'Namespace', metadata: { creationTimestamp: null, name }, spec: {}, status: {} });
+    case 'poddisruptionbudget':
+    case 'pdb': {
+      need(name, 'kubectl create poddisruptionbudget -h');
+      const minA = str(x.p, 'min-available');
+      const maxU = str(x.p, 'max-unavailable');
+      const sel = str(x.p, 'selector');
+      if (minA && maxU) fail('error: min-available and max-unavailable cannot be both specified');
+      if (!minA && !maxU) fail('error: one of min-available or max-unavailable must be specified');
+      if (!sel) fail('error: a selector must be specified');
+      const intstr = (v: string) => (/^\d+$/.test(v) ? Number(v) : v);
+      return clientObj(x, { apiVersion: 'policy/v1', kind: 'PodDisruptionBudget', metadata: { creationTimestamp: null, name }, spec: { ...(minA ? { minAvailable: intstr(minA) } : { maxUnavailable: intstr(maxU!) }), selector: parseLabelSelector(sel!) }, status: { currentHealthy: 0, desiredHealthy: 0, disruptionsAllowed: 0, expectedPods: 0 } });
+    }
+    case 'priorityclass':
+    case 'pc': {
+      need(name, 'kubectl create priorityclass -h');
+      const value = Number(str(x.p, 'value') ?? 0);
+      if (!Number.isInteger(value)) fail(`invalid argument "${str(x.p, 'value')}" for "--value" flag: strconv.ParseInt: parsing "${str(x.p, 'value')}": invalid syntax`);
+      const policy = str(x.p, 'preemption-policy') ?? 'PreemptLowerPriority';
+      return clientObj(x, { apiVersion: 'scheduling.k8s.io/v1', kind: 'PriorityClass', metadata: { creationTimestamp: null, name }, value, ...(bool(x.p, 'global-default') ? { globalDefault: true } : {}), ...(str(x.p, 'description') ? { description: str(x.p, 'description') } : {}), preemptionPolicy: policy });
+    }
+    case 'cronjob':
+    case 'cj': {
+      need(name, 'kubectl create cronjob -h');
+      const img = str(x.p, 'image');
+      const schedule = str(x.p, 'schedule');
+      const missing = [...(img ? [] : ['"image"']), ...(schedule ? [] : ['"schedule"'])];
+      if (missing.length) fail(`error: required flag(s) ${missing.join(', ')} not set`);
+      const restart = str(x.p, 'restart') ?? 'OnFailure';
+      if (restart !== 'OnFailure' && restart !== 'Never') fail(`error: restart policy for cronjob must be OnFailure or Never, got ${restart}`);
+      return clientObj(x, { apiVersion: 'batch/v1', kind: 'CronJob', metadata: { creationTimestamp: null, name }, spec: { jobTemplate: { metadata: { creationTimestamp: null, name }, spec: { template: { metadata: { creationTimestamp: null }, spec: { containers: [{ image: img, name, resources: {}, ...(x.p.rest?.length ? { command: x.p.rest } : {}) }], restartPolicy: restart } } } }, schedule }, status: {} });
+    }
     case 'job': {
       need(name, 'kubectl create job -h');
+      const from = str(x.p, 'from');
+      if (from) {
+        if (str(x.p, 'image')) fail('error: either --image or --from must be specified');
+        const [k, src] = from.split('/');
+        const info = resolveKind(x, k);
+        if (info.kind !== 'CronJob' || !src) fail(`error: from must be an existing cronjob: ${from}`);
+        const cj = getOne(x, info, src);
+        const tpl = clone(cj.spec.jobTemplate ?? {});
+        return clientObj(x, {
+          apiVersion: 'batch/v1',
+          kind: 'Job',
+          metadata: { annotations: { 'cronjob.kubernetes.io/instantiate': 'manual', ...(tpl.metadata?.annotations ?? {}) }, creationTimestamp: null, ...(tpl.metadata?.labels ? { labels: tpl.metadata.labels } : {}), name, ownerReferences: [{ apiVersion: 'batch/v1', controller: true, kind: 'CronJob', name: cj.metadata.name, uid: cj.metadata.uid }] },
+          spec: tpl.spec ?? {},
+          status: {},
+        });
+      }
       const img = str(x.p, 'image');
       if (!img) fail('error: either --image or --from must be specified');
       return clientObj(x, { apiVersion: 'batch/v1', kind: 'Job', metadata: { creationTimestamp: null, name }, spec: { template: { metadata: { creationTimestamp: null }, spec: { containers: [{ image: img, name, resources: {}, ...(x.p.rest?.length ? { command: x.p.rest } : {}) }], restartPolicy: 'Never' } } }, status: {} });
     }
     default:
-      fail(`error: unknown command "${what}" for "kubectl create"\n\nDid you mean this?\n${['deployment', 'service', 'configmap', 'secret', 'namespace', 'job'].filter((c) => distance(c, what) <= 3).map((c) => `\t${c}`).join('\n') || '\tdeployment'}`);
+      fail(`error: unknown command "${what}" for "kubectl create"\n\nDid you mean this?\n${['deployment', 'service', 'configmap', 'secret', 'namespace', 'job', 'cronjob', 'poddisruptionbudget', 'priorityclass'].filter((c) => distance(c, what) <= 3).map((c) => `\t${c}`).join('\n') || '\tdeployment'}`);
   }
 }
 
@@ -778,7 +887,8 @@ function cmdScale(x: Ctx): void {
       const o = getOne(x, info, name);
       const cur = str(x.p, 'current-replicas');
       if (cur !== undefined && Number(cur) !== (o.spec.replicas ?? 1)) fail(`error: Expected replicas to be ${cur}, was ${o.spec.replicas ?? 1}`);
-      x.c.patch(info.kind, x.ns, name, { spec: { replicas: n } });
+      // Through the scale subresource: admission rules on the resource itself do not see it.
+      x.c.patch(info.kind, x.ns, name, { spec: { replicas: n } }, { subresource: 'scale' });
       x.out(`${kindRef(x, info)}/${name} scaled\n`);
     }
   }
@@ -805,12 +915,14 @@ function cmdDelete(x: Ctx): void {
   } else {
     if (!x.p.args.length) fail(`error: You must provide one or more resources by argument or filename.\nExample resource specifications include:\n   '-f rsrc.yaml'\n   '--filename=rsrc.json'\n   '<resource> <name>'\n   '<resource>'`);
     const sel = str(x.p, 'selector');
+    const fsel = str(x.p, 'field-selector');
     const all = bool(x.p, 'all');
     for (const g of targets(x, x.p.args)) {
       if (g.names.length) items.push(...g.names.map((n) => ({ info: g.info, ns: g.info.namespaced ? x.ns : undefined, name: n })));
-      else if (sel || all) {
+      else if (sel || fsel || all) {
         let objs = objectsOf(x, g.info, bool(x.p, 'all-namespaces'));
         if (sel) objs = objs.filter((o) => matchLabels(sel, o.metadata.labels));
+        if (fsel) objs = objs.filter((o) => matchFields(x, fsel, o));
         items.push(...objs.map((o) => ({ info: g.info, ns: o.metadata.namespace, name: o.metadata.name })));
       } else fail(`error: resource(s) were provided, but no name was specified`);
     }
@@ -1206,7 +1318,7 @@ function cmdLabel(x: Ctx, field: 'labels' | 'annotations'): void {
     }
     const patch: Obj = { metadata: { [field]: Object.fromEntries([...Object.keys(o.metadata[field] ?? {}).filter((k) => !(k in cur)).map((k) => [k, null]), ...Object.entries(cur)]) } };
     try {
-      if (!dryRun(x)) x.c.patch(o.kind, o.metadata.namespace, o.metadata.name, patch);
+      if (dryRun(x) !== 'client') x.c.patch(o.kind, o.metadata.namespace, o.metadata.name, patch, { dryRun: dryRun(x) === 'server' });
     } catch (e) {
       if (e instanceof ApiError) fail(e.print());
       throw e;
@@ -1228,9 +1340,13 @@ function cmdPatch(x: Ctx): void {
     fail(`error: unable to parse "${raw}": yaml: did not find expected node content`);
   }
   const type = str(x.p, 'type') ?? 'strategic';
+  const sub = str(x.p, 'subresource');
+  if (sub && sub !== 'status' && sub !== 'scale') fail(`error: invalid subresource value: "${sub}". Must be one of [status scale]`);
   for (const { info, names } of t) {
     for (const name of names) {
-      const o = getOne(x, info, name);
+      const stored = getOne(x, info, name);
+      const o = x.c.view(stored, info);
+      if (info.custom && sub === 'status' && !crdOf(x.c, info)?.spec?.versions?.find((v: Obj) => v.name === info.version)?.subresources?.status) fail(`Error from server (NotFound): ${x.c.pluralOf(info.kind)} "${name}" not found\n`);
       let next: Obj;
       if (type === 'json') {
         next = clone(o);
@@ -1251,7 +1367,12 @@ function cmdPatch(x: Ctx): void {
             x.out(`${kindRef(x, info)}/${name} patched (no change)\n`);
             continue;
           }
-          x.c.replace(next);
+          const before = x.c.get(info.kind, stored.metadata.namespace, name)?.metadata.resourceVersion;
+          const after = x.c.replace(next, { status: sub === 'status' });
+          if (info.custom && after.metadata.resourceVersion === before) {
+            x.out(`${kindRef(x, info)}/${name} patched (no change)\n`);
+            continue;
+          }
         } catch (e) {
           if (e instanceof ApiError) fail(e.print());
           throw e;
@@ -1264,7 +1385,14 @@ function cmdPatch(x: Ctx): void {
             x.out(`${kindRef(x, info)}/${name} patched (no change)\n`);
             continue;
           }
-          if (!dryRun(x)) x.c.patch(info.kind, info.namespaced ? x.ns : undefined, name, patch as Obj, { strategic: type !== 'merge' });
+          if (!dryRun(x)) {
+            const after = x.c.patch(info.kind, info.namespaced ? x.ns : undefined, name, patch as Obj, { strategic: type !== 'merge', status: sub === 'status' });
+            // The server keeps what the endpoint does not own (status through the object, spec through /status).
+            if (after.metadata.resourceVersion === stored.metadata.resourceVersion) {
+              x.out(`${kindRef(x, info)}/${name} patched (no change)\n`);
+              continue;
+            }
+          }
         } catch (e) {
           if (e instanceof ApiError) fail(e.print());
           throw e;
@@ -1281,6 +1409,15 @@ function cmdExplain(x: Ctx): void {
   const [kindWord, ...path] = what!.split('.');
   const info = x.c.kinds.resolve(kindWord);
   if (!info) fail(`error: the server doesn't have a resource type "${kindWord}"`);
+  if (info!.custom) {
+    try {
+      x.out(explainCustom(x.c, info!, path));
+    } catch (e) {
+      if (e instanceof ApiError) fail(e.message + '\n');
+      throw e;
+    }
+    return;
+  }
   const t = findField(info!.kind, path);
   if ('error' in t) fail(t.error.startsWith("error: couldn't") ? `${TRAINER} field documentation for ${info!.kind} is not in the training corpus; it is on kubernetes.io › Reference › Kubernetes API.` : t.error);
   x.out(explainText(t as Exclude<typeof t, { error: string }>, bool(x.p, 'recursive')));
@@ -1348,8 +1485,15 @@ function cmdConfig(x: MachineCtx): void {
       x.out(toYaml(view));
       return;
     }
-    default:
-      fail(`${TRAINER} \`kubectl config ${verb}\` is not modelled here; view, get-contexts, current-context, use-context and set-context are.`);
+    default: {
+      const flag = (n: string) => { const v = x.p.flags[n]; return v === undefined ? undefined : Array.isArray(v) ? v[v.length - 1] : String(v); };
+      const home = x.m.user().home;
+      const resolve = (path: string) => { const abs = path.replace(/^~(?=\/|$)/, home); return abs.startsWith('/') ? abs : `${x.m.cwd()}/${abs}`.replace(/\/+/g, '/'); };
+      const said = configSet(verb, arg, flag, k.raw, { readFile: (path) => x.m.rootFs.readFile(resolve(path)), resolve });
+      if (said === null) fail(`${TRAINER} \`kubectl config ${verb}\` is not modelled here; view, get-contexts, current-context, use-context, set-context, set-cluster and set-credentials are.`);
+      writeKubeconfig(x.m, k);
+      x.out(said!);
+    }
   }
 }
 
@@ -1357,7 +1501,8 @@ function conditionMet(o: Obj | undefined, cond: string): boolean {
   if (!o) return false;
   const [name, want = 'true'] = cond.split('=');
   const conds: Obj[] = o.status?.conditions ?? [];
-  return conds.some((c) => c.type.toLowerCase() === name.toLowerCase() && c.status.toLowerCase() === want.toLowerCase());
+  // kubectl skips a condition whose observedGeneration is older than the object's generation.
+  return conds.some((c) => c.type.toLowerCase() === name.toLowerCase() && c.status.toLowerCase() === want.toLowerCase() && !(typeof c.observedGeneration === 'number' && typeof o.metadata.generation === 'number' && c.observedGeneration < o.metadata.generation));
 }
 
 function cmdWait(x: Ctx): void {
@@ -1395,47 +1540,189 @@ function cmdWait(x: Ctx): void {
           break;
         }
       } else fail(`error: unrecognized condition: "${forArg}"`);
-      if (x.c.now - start >= timeout) fail(`error: timed out waiting for the condition on ${x.c.pluralOf(it.info.kind)}/${it.name}`);
+      if (x.c.now - start >= timeout) fail(`error: timed out waiting for the condition on ${it.info.custom ? it.info.plural : x.c.pluralOf(it.info.kind)}/${it.name}`);
       x.c.advance(1000);
     }
   }
 }
 
 function cmdCordon(x: Ctx, on: boolean): void {
-  const name = x.p.args[0];
-  if (!name) fail(`error: USAGE: ${on ? 'cordon' : 'uncordon'} NODE [flags]`);
-  const n = getOne(x, x.c.kinds.byKind('Node')!, name);
-  if (!!n.spec?.unschedulable === on) {
-    x.out(`node/${name} already ${on ? 'cordoned' : 'uncordoned'}\n`);
-    return;
+  if (!x.p.args.length) fail(`error: USAGE: ${on ? 'cordon' : 'uncordon'} NODE [flags]`);
+  // kubectl resolves every named node first, then patches them one by one.
+  const nodes = x.p.args.map((name) => getOne(x, x.c.kinds.byKind('Node')!, name));
+  for (const n of nodes) {
+    const name = n.metadata.name;
+    if (!!n.spec?.unschedulable === on) {
+      x.out(`node/${name} already ${on ? 'cordoned' : 'uncordoned'}\n`);
+      continue;
+    }
+    x.c.patch('Node', undefined, name, { spec: { unschedulable: on ? true : null } });
+    x.out(`node/${name} ${on ? 'cordoned' : 'uncordoned'}\n`);
   }
-  x.c.patch('Node', undefined, name, { spec: { unschedulable: on ? true : null } });
-  x.out(`node/${name} ${on ? 'cordoned' : 'uncordoned'}\n`);
 }
 
-function cmdDrain(x: Ctx): void {
-  const name = x.p.args[0];
-  if (!name) fail('error: USAGE: drain NODE [flags]');
-  getOne(x, x.c.kinds.byKind('Node')!, name);
-  const pods = x.c.list('Pod').filter((p) => p.spec.nodeName === name && !p.metadata.deletionTimestamp && p.status?.phase !== 'Succeeded' && p.status?.phase !== 'Failed');
-  const ds = pods.filter((p) => controllerOf(p)?.kind === 'DaemonSet');
-  const bare = pods.filter((p) => !controllerOf(p));
-  const errs: string[] = [];
-  if (ds.length && !bool(x.p, 'ignore-daemonsets')) errs.push(`cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore): ${ds.map((p) => `${p.metadata.namespace}/${p.metadata.name}`).join(', ')}`);
-  if (bare.length && !bool(x.p, 'force')) errs.push(`cannot delete Pods that declare no controller (use --force to override): ${bare.map((p) => `${p.metadata.namespace}/${p.metadata.name}`).join(', ')}`);
-  x.c.patch('Node', undefined, name, { spec: { unschedulable: true } });
-  x.out(`node/${name} cordoned\n`);
-  if (errs.length) fail(`error: unable to drain node "${name}" due to error: ${errs.join(', ')}, continuing command...\nThere are pending nodes to be drained:\n ${name}\n${errs.map((e) => `error: ${e}`).join('\n')}`);
-  if (ds.length) x.err(`Warning: ignoring DaemonSet-managed Pods: ${ds.map((p) => `${p.metadata.namespace}/${p.metadata.name}`).join(', ')}\n`);
-  if (bare.length) x.err(`Warning: deleting Pods that declare no controller: ${bare.map((p) => `${p.metadata.namespace}/${p.metadata.name}`).join(', ')}\n`);
-  const evict = pods.filter((p) => controllerOf(p)?.kind !== 'DaemonSet');
-  for (const p of evict) {
-    x.out(`evicting pod ${p.metadata.namespace}/${p.metadata.name}\n`);
-    x.c.delete('Pod', p.metadata.namespace, p.metadata.name);
+/** kubectl drain A B: every node is cordoned first, then drained in turn. */
+function cmdDrainAll(x: Ctx): void {
+  const names = x.p.args;
+  if (names.length <= 1) return cmdDrain(x, names[0]);
+  for (const name of names) getOne(x, x.c.kinds.byKind('Node')!, name);
+  const dr = dryRun(x);
+  for (const name of names) {
+    const node = getOne(x, x.c.kinds.byKind('Node')!, name);
+    if (!node.spec?.unschedulable) {
+      if (!dr) x.c.patch('Node', undefined, name, { spec: { unschedulable: true } });
+      x.out(`node/${name} cordoned${suffix(x)}\n`);
+    } else x.out(`node/${name} already cordoned${suffix(x)}\n`);
   }
-  for (const p of evict) {
-    waitGone(x, 'Pod', p.metadata.namespace, p.metadata.name, 40);
-    x.out(`pod/${p.metadata.name} evicted\n`);
+  for (const name of names) cmdDrain(x, name, true);
+}
+
+/** A Go time.Duration as String() prints it: 5s, 1m0s, 1h30m0s. */
+function goDuration(ms: number): string {
+  const total = Math.round(ms / 1000);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = total % 60;
+  if (h) return `${h}h${m}m${sec}s`;
+  if (m) return `${m}m${sec}s`;
+  return `${sec}s`;
+}
+
+/** metav1.ParseToLabelSelector for what kubectl create pdb --selector takes. */
+function parseLabelSelector(sel: string): Obj {
+  const matchLabels: Obj = {};
+  const matchExpressions: Obj[] = [];
+  for (const raw of sel.match(/[^,]+\([^)]*\)|[^,]+/g) ?? []) {
+    const p = raw.trim();
+    let m: RegExpMatchArray | null;
+    if ((m = /^([\w./-]+)\s+(in|notin)\s+\(([^)]*)\)$/.exec(p))) matchExpressions.push({ key: m[1], operator: m[2] === 'in' ? 'In' : 'NotIn', values: m[3].split(',').map((v) => v.trim()).sort() });
+    else if ((m = /^([\w./-]+)\s*!=\s*(.*)$/.exec(p))) matchExpressions.push({ key: m[1], operator: 'NotIn', values: [m[2]] });
+    else if ((m = /^([\w./-]+)\s*==?\s*(.*)$/.exec(p))) matchLabels[m[1]] = m[2];
+    else if ((m = /^!([\w./-]+)$/.exec(p))) matchExpressions.push({ key: m[1], operator: 'DoesNotExist' });
+    else matchExpressions.push({ key: p, operator: 'Exists' });
+  }
+  return { ...(Object.keys(matchLabels).length ? { matchLabels } : {}), ...(matchExpressions.length ? { matchExpressions } : {}) };
+}
+
+/**
+ * kubectl drain (staging/src/k8s.io/kubectl/pkg/drain): cordon, filter the
+ * pods, then evict each through the eviction API. A 429 from a
+ * PodDisruptionBudget is retried every 5 s while virtual time runs, so a
+ * replacement pod that becomes Ready lets the drain go on.
+ */
+function cmdDrain(x: Ctx, arg: string | undefined, precordoned = false): void {
+  if (!arg) fail('error: USAGE: drain NODE [flags]');
+  const name = arg as string;
+  getOne(x, x.c.kinds.byKind('Node')!, name);
+  const podSel = str(x.p, 'pod-selector');
+  const timeoutRaw = str(x.p, 'timeout');
+  const timeout = timeoutRaw ? parseDuration(timeoutRaw) : 0;
+  if (timeoutRaw && Number.isNaN(timeout)) fail(`invalid argument "${timeoutRaw}" for "--timeout" flag: time: invalid duration "${timeoutRaw}"`);
+  const graceRaw = str(x.p, 'grace-period');
+  const grace = graceRaw !== undefined && Number(graceRaw) >= 0 ? Number(graceRaw) : undefined;
+  const disable = bool(x.p, 'disable-eviction');
+  const dr = dryRun(x);
+  const pods = x.c.list('Pod').filter((p) => p.spec.nodeName === name && (!podSel || matchLabels(podSel, p.metadata.labels)));
+  const finished = (p: Obj) => p.status?.phase === 'Succeeded' || p.status?.phase === 'Failed';
+  const errs = new Map<string, string[]>();
+  const warns = new Map<string, string[]>();
+  const add = (m: Map<string, string[]>, k: string, p: Obj) => m.set(k, [...(m.get(k) ?? []), `${p.metadata.namespace}/${p.metadata.name}`]);
+  const evict: Obj[] = [];
+  for (const p of pods) {
+    // The filters in drain order: daemonSet, mirror, localStorage, unreplicated; the last warning wins.
+    if (controllerOf(p)?.kind === 'DaemonSet' && !finished(p)) {
+      if (bool(x.p, 'ignore-daemonsets')) add(warns, 'ignoring DaemonSet-managed Pods', p);
+      else add(errs, 'DaemonSet-managed Pods (use --ignore-daemonsets to ignore)', p);
+      continue;
+    }
+    if (p.metadata.annotations?.['kubernetes.io/config.mirror']) continue;
+    let warn: string | undefined;
+    if (!finished(p) && (p.spec.volumes ?? []).some((v: Obj) => v.emptyDir)) {
+      if (!bool(x.p, 'delete-emptydir-data')) {
+        add(errs, 'Pods with local storage (use --delete-emptydir-data to override)', p);
+        continue;
+      }
+      warn = 'deleting Pods with local storage';
+    }
+    if (!finished(p) && !controllerOf(p)) {
+      if (!bool(x.p, 'force')) {
+        add(errs, 'Pods that declare no controller (use --force to override)', p);
+        continue;
+      }
+      warn = 'deleting Pods that declare no controller';
+    }
+    if (warn) add(warns, warn, p);
+    evict.push(p);
+  }
+  const node = getOne(x, x.c.kinds.byKind('Node')!, name);
+  if (precordoned) {
+    // Printed already by cmdDrainAll.
+  } else if (!node.spec?.unschedulable) {
+    if (!dr) x.c.patch('Node', undefined, name, { spec: { unschedulable: true } });
+    x.out(`node/${name} cordoned${suffix(x)}\n`);
+  } else x.out(`node/${name} already cordoned${suffix(x)}\n`);
+  if (errs.size) {
+    const list = [...errs.entries()].map(([k, v]) => `cannot delete ${k}: ${v.join(', ')}`);
+    const agg = list.length === 1 ? list[0] : `[${list.join(', ')}]`;
+    fail(`error: unable to drain node "${name}" due to error: ${agg}, continuing command...\nThere are pending nodes to be drained:\n ${name}\n${list.map((e) => `error: ${e}`).join('\n')}`);
+  }
+  if (warns.size) x.out(`Warning: ${[...warns.entries()].map(([k, v]) => `${k}: ${v.join(', ')}`).join('; ')}\n`);
+  if (dr) {
+    for (const p of evict) x.out(`evicting pod ${p.metadata.namespace}/${p.metadata.name}${suffix(x)}\n`);
+    x.out(`node/${name} drained${suffix(x)}\n`);
+    return;
+  }
+  // Every pod has its own retry loop; virtual time moves one second at a time.
+  const started = x.c.now;
+  const limit = timeout || 5 * 60_000;
+  const state = evict.map((p) => ({ p, next: 0, evicted: false, done: false }));
+  for (;;) {
+    for (const s of state) {
+      if (s.evicted || x.c.now - started < s.next) continue;
+      const { p } = s;
+      if (disable) {
+        x.out(`deleting pod ${p.metadata.namespace}/${p.metadata.name}\n`);
+        try {
+          x.c.delete('Pod', p.metadata.namespace, p.metadata.name, { grace });
+        } catch (e) {
+          if (!(e instanceof ApiError) || e.code !== 404) throw e;
+        }
+        s.evicted = true;
+        continue;
+      }
+      x.out(`evicting pod ${p.metadata.namespace}/${p.metadata.name}\n`);
+      try {
+        x.authorize('create', 'Pod', p.metadata.namespace, p.metadata.name, 'eviction');
+        x.c.evict(p.metadata.namespace, p.metadata.name, { grace });
+        s.evicted = true;
+      } catch (e) {
+        if (!(e instanceof ApiError)) throw e;
+        if (e.code === 404) s.evicted = true;
+        else if (e.code === 429) {
+          x.out(`error when evicting pods/"${p.metadata.name}" -n "${p.metadata.namespace}" (will retry after 5s): ${e.message}\n`);
+          s.next = x.c.now - started + 5000;
+        } else fail(`error: unable to drain node "${name}" due to error: error when evicting pods/"${p.metadata.name}" -n "${p.metadata.namespace}": ${e.message}, continuing command...\nThere are pending nodes to be drained:\n ${name}\nerror: error when evicting pods/"${p.metadata.name}" -n "${p.metadata.namespace}": ${e.message}`);
+      }
+    }
+    for (const s of state) {
+      if (!s.evicted || s.done) continue;
+      const cur = x.c.get('Pod', s.p.metadata.namespace, s.p.metadata.name);
+      if (!cur || cur.metadata.uid !== s.p.metadata.uid) {
+        s.done = true;
+        x.out(`pod/${s.p.metadata.name} ${disable ? 'deleted' : 'evicted'}\n`);
+      }
+    }
+    if (state.every((s) => s.done)) break;
+    if (x.c.now - started >= limit) {
+      const stuck = state.find((s) => !s.done)!;
+      if (timeout) {
+        const msg = stuck.evicted ? `error when waiting for pod "${stuck.p.metadata.name}" in namespace "${stuck.p.metadata.namespace}" to terminate: global timeout reached: ${goDuration(timeout)}` : `error when evicting pods/"${stuck.p.metadata.name}" -n "${stuck.p.metadata.namespace}": global timeout reached: ${goDuration(timeout)}`;
+        fail(`error: unable to drain node "${name}" due to error: ${msg}, continuing command...\nThere are pending nodes to be drained:\n ${name}\nerror: ${msg}`);
+      }
+      x.out(`${TRAINER} ${t(bi(`прошло 5 минут виртуального времени. Настоящий kubectl drain без --timeout ждал бы дальше и повторял бы попытку каждые 5 секунд, пока бюджет не позволит выселить под; остановить его можно Ctrl-C. Узел ${name} остаётся помеченным SchedulingDisabled.`, `5 minutes of virtual time have passed. A real kubectl drain without --timeout would keep waiting and retry every 5 seconds until the budget allows the eviction; Ctrl-C stops it. Node ${name} stays cordoned.`))}\n`);
+      throw new Fail('', 1);
+    }
+    x.c.advance(1000);
   }
   x.out(`node/${name} drained\n`);
 }
@@ -1470,9 +1757,11 @@ function cmdTaint(x: Ctx): void {
 
 function cmdApiResources(x: Ctx): void {
   const nsFilter = str(x.p, 'namespaced');
+  const group = str(x.p, 'api-group');
   const rows = x.c.kinds
     .all()
     .filter((k) => nsFilter === undefined || String(k.namespaced) === nsFilter)
+    .filter((k) => group === undefined || k.group === group)
     .sort((a, b) => a.plural.localeCompare(b.plural))
     .map((k) => [k.plural, k.short.join(','), apiVersionOf(k), String(k.namespaced), k.kind]);
   if (str(x.p, 'output') === 'name') x.out(rows.map((r) => (r[2].includes('/') ? `${r[0]}.${r[2].split('/')[0]}` : r[0])).join('\n') + '\n');
@@ -1581,10 +1870,31 @@ export async function runKubectl(m: SimMachineApi, cluster: Cluster | null, argv
   const c = cluster ?? clusterOf(m);
   c.syncReal(machineNow(m));
   const fs = o.fs ?? m.rootFs;
+  // Who the kubeconfig's credentials authenticate as (authn.ts), whom --as impersonates.
+  const home = m.user().home;
+  const server = ((kc?.raw?.clusters ?? []) as { name?: string; cluster?: { server?: string } }[]).find((k) => k?.name === ctx?.cluster)?.cluster?.server;
+  const principal = authenticate(c, kc?.raw, ctx?.user, (path) => m.rootFs.readFile(path.replace(/^~(?=\/|$)/, home).startsWith('/') ? path.replace(/^~(?=\/|$)/, home) : `${m.cwd()}/${path}`), server);
+  const offline = ['config', 'explain', 'version', 'api-resources', 'api-versions'].includes(sub) && !(sub === 'version' && !bool(p, 'client'));
+  if ('error' in principal && sub !== 'config' && !(offline && sub !== 'api-resources' && sub !== 'api-versions')) {
+    if (principal.error.endsWith('(Unauthorized)')) recordUnauthorized(c, null);
+    return { out: principal.prompt ?? '', err: err + principal.error + '\n', code: 1 };
+  }
+  const actor = 'error' in principal ? principalOf(ctx?.user ?? 'default') : principal;
+  const impersonated = str(p, 'as') ? principalOf(str(p, 'as')!, list(p, 'as-group')) : undefined;
+  const seen = new Set<string>();
+  const warnings: string[] = [];
+  warnings.push = (...ws: string[]) => {
+    for (const w of ws) if (!seen.has(w)) { seen.add(w); err += `Warning: ${w}\n`; }
+    return warnings.length;
+  };
+  const session: Session = { principal: actor, impersonated, warnings };
+  const acting = impersonated ?? actor;
+  c.warnings = [];
+  const warned = () => c.warnings.splice(0).map((w) => `Warning: ${w}\n`).join('');
   const x: MachineCtx = {
     m,
-    authorize: (verb, kind, ns, name, subresource) => authorize(c, identity(str(p, 'as') ?? ctx?.user ?? 'default', list(p, 'as-group')), verb, kind, ns, name, subresource),
-    c: apiClient(c, identity(str(p, 'as') ?? ctx?.user ?? 'default', list(p, 'as-group'))),
+    authorize: (verb, kind, ns, name, subresource) => authorize(c, acting, verb, kind, ns, name, subresource),
+    c: apiClient(c, acting, session),
     ns: str(p, 'namespace') ?? ctx?.namespace ?? 'default',
     out: (s) => (out += s),
     err: (s) => (err += s),
@@ -1601,17 +1911,33 @@ export async function runKubectl(m: SimMachineApi, cluster: Cluster | null, argv
     if (!['config', 'explain', 'version', 'api-resources', 'api-versions'].includes(sub) || (sub === 'version' && !bool(p, 'client'))) {
       if (sub !== 'config' && sub !== 'explain') c.reachable();
     }
-    const actor = identity(ctx?.user ?? 'default');
     if (str(p, 'as') && !actor.groups.includes('system:masters')) {
       const impersonated = str(p, 'as')!;
       if (!canI(c, actor, 'impersonate', 'users', '', undefined, impersonated)) throw new ApiError(403, 'Forbidden', `users "${impersonated}" is forbidden: User "${actor.user}" cannot impersonate resource "users" in API group "" at the cluster scope`);
       for (const group of list(p, 'as-group')) if (!canI(c, actor, 'impersonate', 'groups', '', undefined, group)) throw new ApiError(403, 'Forbidden', `groups "${group}" is forbidden: User "${actor.user}" cannot impersonate resource "groups" in API group "" at the cluster scope`);
     }
     if (list(p, 'as-group').length && !str(p, 'as')) fail('error: requesting groups without impersonating a user');
+    // Only system:authenticated may read the API's discovery documents (the ClusterRoleBinding
+    // system:discovery), so an anonymous kubectl cannot even learn the resource types (08-anonymous).
+    if (!acting.groups.includes('system:authenticated') && !offline && sub !== 'explain') {
+      if (sub === 'auth' && p.args[0] === 'whoami' && !canI(c, acting, 'create', 'selfsubjectreviews', 'authentication.k8s.io')) fail('error: the selfsubjectreviews API is not enabled in the cluster or you do not have permission to call it');
+      if (sub === 'auth' && p.args[0] === 'can-i') {
+        if (p.args[2] && !p.args[2].startsWith('/')) x.err(`Warning: the server doesn't have a resource type '${p.args[2].split('/')[0]}'\n\n`);
+        if (!canI(c, acting, 'create', 'selfsubjectaccessreviews', 'authorization.k8s.io')) throw new ApiError(403, 'Forbidden', `selfsubjectaccessreviews.authorization.k8s.io is forbidden: User "${acting.user}" cannot create resource "selfsubjectaccessreviews" in API group "authorization.k8s.io" at the cluster scope`);
+      } else if (sub !== 'auth') throw new ApiError(403, 'Forbidden', 'unknown');
+    }
     switch (sub) {
       case 'auth': {
+        if (p.args[0] === 'whoami') {
+          const out = str(p, 'output');
+          if (out === 'yaml' || out === 'json') {
+            const review = { kind: 'SelfSubjectReview', apiVersion: 'authentication.k8s.io/v1', metadata: { creationTimestamp: null }, status: { userInfo: { username: acting.user, ...(acting.uid ? { uid: acting.uid } : {}), groups: acting.groups, ...(acting.extra ? { extra: acting.extra } : {}) } } };
+            x.out(out === 'json' ? JSON.stringify(review, null, 4) + '\n' : toYaml(review));
+          } else x.out(whoamiTable(acting));
+          break;
+        }
         if (p.args[0] !== 'can-i') fail('error: expected auth can-i');
-        const who = identity(str(p, 'as') ?? ctx?.user ?? 'default', list(p, 'as-group'));
+        const who = acting;
         if (bool(p, 'list')) {
           const rows = rulesFor(c, who, x.ns).flatMap(r => (r.apiGroups ?? ['']).flatMap((group: string) =>
             (r.resources ?? []).map((resource: string) => [resource + (group && group !== '*' ? '.' + group : ''), '[]', '[' + (r.resourceNames ?? []).join(' ') + ']', '[' + r.verbs.join(' ') + ']'])));
@@ -1626,6 +1952,9 @@ export async function runKubectl(m: SimMachineApi, cluster: Cluster | null, argv
       }
       case 'get':
         cmdGet(x);
+        break;
+      case 'certificate':
+        certificateCommand(x.c, p.args, x.out);
         break;
       case 'describe':
         cmdDescribe(x);
@@ -1688,7 +2017,7 @@ export async function runKubectl(m: SimMachineApi, cluster: Cluster | null, argv
         cmdCordon(x, false);
         break;
       case 'drain':
-        cmdDrain(x);
+        cmdDrainAll(x);
         break;
       case 'taint':
         cmdTaint(x);
@@ -1714,11 +2043,11 @@ export async function runKubectl(m: SimMachineApi, cluster: Cluster | null, argv
       case 'edit':
         fail(t(bi(`${TRAINER} Сохраните объект командой kubectl get TYPE NAME -o yaml > /tmp/object.yaml, откройте файл командой edit /tmp/object.yaml, затем примените изменения командой kubectl apply -f /tmp/object.yaml.`, `${TRAINER} Save the object with kubectl get TYPE NAME -o yaml > /tmp/object.yaml, edit it with edit /tmp/object.yaml, then apply it with kubectl apply -f /tmp/object.yaml.`)));
     }
-    return { out, err, code: 0 };
+    return { out, err: warned() + err, code: 0 };
   } catch (e) {
-    if (e instanceof Fail) return { out, err: err + e.text, code: e.code };
-    if (e instanceof ApiError) return { out, err: err + e.print() + '\n', code: 1 };
-    if (e instanceof ManifestError) return { out, err: err + e.message + '\n', code: 1 };
+    if (e instanceof Fail) return { out, err: warned() + err + e.text, code: e.code };
+    if (e instanceof ApiError) return { out, err: warned() + err + e.print() + '\n', code: 1 };
+    if (e instanceof ManifestError) return { out, err: warned() + err + e.message + '\n', code: 1 };
     throw e;
   }
 }
@@ -1750,7 +2079,7 @@ export function kubectlCommand(): ShellCommand {
       const sub = args[0];
       if (['get', 'describe', 'delete', 'explain', 'edit', 'label', 'annotate', 'patch', 'scale', 'expose', 'rollout', 'wait'].includes(sub))
         return ['pods', 'deployments', 'replicasets', 'services', 'endpointslices', 'nodes', 'namespaces', 'configmaps', 'secrets', 'events', 'jobs', 'daemonsets', 'ingresses', 'networkpolicies', 'all'];
-      if (sub === 'create') return ['deployment', 'service', 'configmap', 'secret', 'namespace', 'job'];
+      if (sub === 'create') return ['deployment', 'service', 'configmap', 'secret', 'namespace', 'job', 'cronjob', 'poddisruptionbudget', 'priorityclass'];
       if (sub === 'config') return ['view', 'get-contexts', 'current-context', 'use-context', 'set-context'];
       return [];
     },
