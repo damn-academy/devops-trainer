@@ -26,10 +26,11 @@ import {
   retire,
   saveSnapshot,
   snapIdIn,
+  sync,
   writeCert,
   type NodeOpsData,
 } from './state';
-import { apiserverManifest, kcmManifest, schedulerManifest } from './files';
+import { apiserverManifest, etcdManifest, kcmManifest, schedulerManifest } from './files';
 import { clusterCommand } from '../trainer-cmd';
 import { upgradeKubelet } from './state';
 
@@ -44,8 +45,8 @@ const cmpV = (a: string, b: string) => {
 /** The newest patch release the simulated package repository has of each minor (pkgs.k8s.io on 03.12.2026). */
 export const LATEST: Record<number, string> = { 35: 'v1.35.11', 36: 'v1.36.7', 37: 'v1.37.3' };
 /** The etcd and CoreDNS kubeadm of each minor installs. */
-const ETCD_OF: Record<number, string> = { 36: '3.6.8-0', 37: '3.6.8-0' };
-const COREDNS_OF: Record<number, string> = { 36: 'v1.12.1', 37: 'v1.12.4' };
+const ETCD_OF: Record<number, string> = { 36: '3.6.8-0', 37: '3.7.0-0' };
+const COREDNS_OF: Record<number, string> = { 36: 'v1.14.2', 37: 'v1.14.6' };
 
 function need(ctx: CmdContext): { c: Cluster; d: NodeOpsData } | null {
   const x = nodeCluster(ctx.machine as SimMachineApi);
@@ -248,7 +249,7 @@ function kubeadmCerts(ctx: CmdContext, c: Cluster, d: NodeOpsData, args: string[
 function upgradePlan(ctx: CmdContext, c: Cluster, d: NodeOpsData): number {
   const cur = d.version;
   const next = LATEST[minor(d.kubeadm)];
-  ctx.out(`[preflight] Running pre-flight checks.\n[upgrade/config] Reading configuration from the "kubeadm-config" ConfigMap in namespace "kube-system"...\n[upgrade/config] Use 'kubeadm init phase upload-config kubeadm --config your-config-file' to re-upload it.\n[upgrade] Running cluster health checks\n[upgrade] Fetching available versions to upgrade to\n[upgrade/versions] Cluster version: ${cur}\n[upgrade/versions] kubeadm version: ${d.kubeadm}\n[upgrade/versions] Target version: ${next}\n[upgrade/versions] Latest version in the v1.${minor(cur)} series: ${LATEST[minor(cur)]}\n\n`);
+  ctx.out(`[preflight] Running pre-flight checks.\n[upgrade/config] Reading configuration from the "kubeadm-config" ConfigMap in namespace "kube-system"...\n[upgrade/config] Use 'kubeadm init phase upload-config kubeadm --config your-config-file' to re-upload it.\n[upgrade] Running cluster health checks\n[upgrade] Fetching available versions to upgrade to\n[upgrade/versions] Cluster version: ${cur.slice(1)}\n[upgrade/versions] kubeadm version: ${d.kubeadm}\n[upgrade/versions] Target version: ${next}\n[upgrade/versions] Latest version in the v1.${minor(cur)} series: ${LATEST[minor(cur)]}\n\n`);
   if (cmpV(next, cur) <= 0) {
     ctx.out('Awesome, you\'re up-to-date! Enjoy!\n');
     return 0;
@@ -262,11 +263,13 @@ function upgradePlan(ctx: CmdContext, c: Cluster, d: NodeOpsData): number {
     ['kube-apiserver', 'cp-1', cur, next],
     ['kube-controller-manager', 'cp-1', cur, next],
     ['kube-scheduler', 'cp-1', cur, next],
-    ['kube-proxy', '', cur, next],
-    ['CoreDNS', '', COREDNS_OF[minor(cur)] ?? 'v1.12.1', COREDNS_OF[minor(next)] ?? 'v1.12.4'],
+    ['kube-proxy', '', cur.slice(1), next],
+    ['CoreDNS', '', COREDNS_OF[minor(cur)] ?? 'v1.14.2', COREDNS_OF[minor(next)] ?? 'v1.14.6'],
     ['etcd', 'cp-1', etcdNow, ETCD_OF[minor(next)] ?? etcdNow],
   ];
-  ctx.out(pad([['COMPONENT', 'NODE', 'CURRENT', 'TARGET'], ...rows]));
+  // kubeadm 1.37 pads the NODE column to the longest node name (recorded: deep/module-09/real/06a).
+  const wide = Math.max(4, ...c.nodes.map((n) => n.name.length));
+  ctx.out(pad([['COMPONENT', 'NODE'.padEnd(wide), 'CURRENT', 'TARGET'], ...rows.map((r) => [r[0], r[1].padEnd(wide), r[2], r[3]])]));
   ctx.out(`\nYou can now apply the upgrade by executing the following command:\n\n\tkubeadm upgrade apply ${next}\n\n_____________________________________________________________________\n\n\nThe table below shows the current state of component configs as understood by this version of kubeadm.\nConfigs that have a "yes" mark in the "MANUAL UPGRADE REQUIRED" column require manual config upgrade or\nresetting to kubeadm defaults before a successful upgrade can be performed. The version to manually\nupgrade to is denoted in the "PREFERRED VERSION" column.\n\n`);
   ctx.out(pad([['API GROUP', 'CURRENT VERSION', 'PREFERRED VERSION', 'MANUAL UPGRADE REQUIRED'], ['kubeproxy.config.k8s.io', 'v1alpha1', 'v1alpha1', 'no'], ['kubelet.config.k8s.io', 'v1beta1', 'v1beta1', 'no']]));
   ctx.out('_____________________________________________________________________\n\n');
@@ -282,20 +285,16 @@ function upgradeApply(ctx: CmdContext, c: Cluster, d: NodeOpsData, args: string[
   }
   const v = target.startsWith('v') ? target : `v${target}`;
   const pre = `[upgrade] Reading configuration from the "kubeadm-config" ConfigMap in namespace "kube-system"...\n[upgrade] Use 'kubeadm init phase upload-config kubeadm --config your-config-file' to re-upload it.\n[upgrade/preflight] Running preflight checks\n[upgrade] Running cluster health checks\n[upgrade/preflight] You have chosen to upgrade the cluster version to "${v}"\n[upgrade/versions] Cluster version: ${d.version}\n[upgrade/versions] kubeadm version: ${d.kubeadm}\n`;
-  if (cmpV(v, d.kubeadm) > 0) {
-    ctx.out(pre);
-    ctx.err(`[upgrade/version] FATAL: the --version argument is invalid due to these fatal errors:\n\n\t- Specified version to upgrade to "${v}" is higher than the kubeadm version "${d.kubeadm}". Upgrade kubeadm first using the tool you used to install kubeadm\n\nPlease fix the misalignments highlighted above and try upgrading again\nTo see the stack trace of this error execute with --v=5 or higher\n`);
-    return 1;
-  }
-  if (minor(v) - minor(d.version) > 1) {
-    ctx.out(pre);
-    ctx.err(`[upgrade/version] FATAL: the --version argument is invalid due to these fatal errors:\n\n\t- Specified version to upgrade to "${v}" is too high; kubeadm can upgrade only 1 minor version at a time\n\nPlease fix the misalignments highlighted above and try upgrading again\nTo see the stack trace of this error execute with --v=5 or higher\n`);
-    return 1;
-  }
+  // kubeadm collects every fatal error of the version check (recorded: deep/module-09/real/06a).
+  const fatal: string[] = [];
+  if (minor(v) - minor(d.version) > 1) fatal.push(`Specified version to upgrade to "${v}" is too high; kubeadm can upgrade only 1 minor version at a time`);
+  if (minor(v) > minor(d.kubeadm)) fatal.push(`Specified version to upgrade to "${v}" is at least one minor release higher than the kubeadm minor release (${minor(v)} > ${minor(d.kubeadm)}). Such an upgrade is not supported`);
+  else if (cmpV(v, d.kubeadm) > 0) fatal.push(`Specified version to upgrade to "${v}" is higher than the kubeadm version "${d.kubeadm}". Upgrade kubeadm first using the tool you used to install kubeadm`);
   const tooOld = c.nodes.filter((n) => minor(v) - minor(n.kubeadmVersion ?? d.version) > 3);
-  if (tooOld.length) {
+  if (tooOld.length) fatal.push(`There are kubelets in this cluster that are too old that have these versions [${tooOld.map((n) => n.kubeadmVersion).join(' ')}]`);
+  if (fatal.length) {
     ctx.out(pre);
-    ctx.err(`[upgrade/version] FATAL: the --version argument is invalid due to these fatal errors:\n\n\t- There are kubelets in this cluster that are too old that have these versions [${tooOld.map((n) => n.kubeadmVersion).join(' ')}]\n\nPlease fix the misalignments highlighted above and try upgrading again\nTo see the stack trace of this error execute with --v=5 or higher\n`);
+    ctx.err(`error: error execution phase preflight: the version argument is invalid due to these fatal errors:\n\n${fatal.map((f) => `\t- ${f}\n`).join('')}\nPlease fix the misalignments highlighted above and try upgrading again\nTo see the stack trace of this error execute with --v=5 or higher\n`);
     return 1;
   }
   if (!hasFlag(args, '-y', '--yes', '-f', '--force')) {
@@ -310,25 +309,51 @@ function upgradeApply(ctx: CmdContext, c: Cluster, d: NodeOpsData, args: string[
   renew(m, c, d, LEAVES.map((l) => l.name));
   const fs = m.rootFs;
   const stamp = iso(c.now).replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
-  const backup = `/etc/kubernetes/tmp/kubeadm-backup-manifests-${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}-${stamp.slice(9, 11)}-${stamp.slice(11, 13)}-${stamp.slice(13, 15)}`;
+  const at = `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}-${stamp.slice(9, 11)}-${stamp.slice(11, 13)}-${stamp.slice(13, 15)}`;
+  const backup = `/etc/kubernetes/tmp/kubeadm-backup-manifests-${at}`;
   fs.mkdir(backup, { parents: true });
-  for (const [name, make] of [['kube-apiserver', apiserverManifest], ['kube-controller-manager', kcmManifest], ['kube-scheduler', schedulerManifest]] as const) {
+  ctx.out(`[upgrade/staticpods] Writing new Static Pod manifests to "/etc/kubernetes/tmp/kubeadm-upgraded-manifests${String(c.now % 1e10).padStart(10, '1')}"\n`);
+  // kubeadm writes every manifest from the kubeadm-config ConfigMap. etcd gets a new manifest when its version
+  // changes, with the data directory of the ConfigMap: a restore into another directory that was only edited into
+  // etcd.yaml is dropped, and etcd starts on the old data (recorded: deep/module-09/real/05e).
+  const cm = c.get('ConfigMap', 'kube-system', 'kubeadm-config');
+  const dataDir = /dataDir:\s*(\S+)/.exec(String(cm?.data?.ClusterConfiguration ?? ''))?.[1] ?? '/var/lib/etcd';
+  const etcd = ETCD_OF[minor(v)] ?? d.etcd;
+  const renewing = (names: string[]) => names.map((n) => `[upgrade/staticpods] Renewing ${n} certificate\n`).join('');
+  const move = (name: string) => `[upgrade/staticpods] Moving new manifest to "/etc/kubernetes/manifests/${name}.yaml" and backing up old manifest to "${backup}/${name}.yaml"\n[upgrade/staticpods] Waiting for the kubelet to restart the component\n[upgrade/staticpods] This can take up to 5m0s\n[apiclient] Found 1 Pods for label selector component=${name}\n[upgrade/staticpods] Component "${name}" upgraded successfully!\n`;
+  const keep = (name: string) => {
     try {
       fs.writeFile(`${backup}/${name}.yaml`, fs.readFile(`${MANIFESTS}/${name}.yaml`));
     } catch {
       /* missing manifest */
     }
+  };
+  if (etcd !== d.etcd) {
+    keep('etcd');
+    fs.writeFile(`${MANIFESTS}/etcd.yaml`, etcdManifest(`registry.k8s.io/etcd:${etcd}`, dataDir, dataDir));
+    fs.chmod(`${MANIFESTS}/etcd.yaml`, 0o600);
+    d.etcd = etcd;
+    sync(m, c);
+    ctx.out(`[upgrade/staticpods] Preparing for "etcd" upgrade\n${renewing(['etcd-server', 'etcd-peer', 'etcd-healthcheck-client'])}${move('etcd')}[upgrade/etcd] Waiting for etcd to become available\n`);
+  }
+  const certsOf: Record<string, string[]> = {
+    'kube-apiserver': ['apiserver', 'apiserver-kubelet-client', 'front-proxy-client', 'apiserver-etcd-client'],
+    'kube-controller-manager': ['controller-manager.conf'],
+    'kube-scheduler': ['scheduler.conf'],
+  };
+  for (const [name, make] of [['kube-apiserver', apiserverManifest], ['kube-controller-manager', kcmManifest], ['kube-scheduler', schedulerManifest]] as const) {
+    keep(name);
     fs.writeFile(`${MANIFESTS}/${name}.yaml`, make(v));
     fs.chmod(`${MANIFESTS}/${name}.yaml`, 0o600);
-    ctx.out(`[upgrade/staticpods] Moving new manifest to "/etc/kubernetes/manifests/${name}.yaml" and backing up old manifest to "${backup}/${name}.yaml"\n[upgrade/staticpods] Waiting for the kubelet to restart the component\n[upgrade/staticpods] This can take up to 5m0s\n[apiclient] Found 1 Pods for label selector component=${name}\n[upgrade/staticpods] Component "${name}" upgraded successfully!\n`);
+    ctx.out(`[upgrade/staticpods] Preparing for "${name}" upgrade\n${renewing(certsOf[name])}${move(name)}`);
   }
   c.advance(3000);
   const ds = kubeProxyDs(v);
   c.apply(ds, { namespace: 'kube-system' });
-  const cm = c.get('ConfigMap', 'kube-system', 'kubeadm-config');
-  if (cm) c.put({ ...cm, data: { ...cm.data, ClusterConfiguration: clusterConfiguration(v) } });
+  const cm2 = c.get('ConfigMap', 'kube-system', 'kubeadm-config');
+  if (cm2) c.put({ ...cm2, data: { ...cm2.data, ClusterConfiguration: clusterConfiguration(v, dataDir) } });
   d.version = v;
-  ctx.out(`[upgrade/control-plane] The control plane instance for this node was successfully upgraded!\n[upload-config] Storing the configuration used in ConfigMap "kubeadm-config" in the "kube-system" Namespace\n[kubelet] Creating a ConfigMap "kubelet-config" in namespace kube-system with the configuration for the kubelets in the cluster\n[upgrade/kubelet-config] The kubelet configuration for this node was successfully upgraded!\n[upgrade/bootstrap-token] Configuring bootstrap token and cluster-info RBAC rules\n[bootstrap-token] Configured RBAC rules to allow Node Bootstrap tokens to get nodes\n[bootstrap-token] Configured RBAC rules to allow Node Bootstrap tokens to post CSRs in order for nodes to get long term certificate credentials\n[bootstrap-token] Configured RBAC rules to allow the csrapprover controller automatically approve CSRs from a Node Bootstrap Token\n[bootstrap-token] Configured RBAC rules to allow certificate rotation for all node client certificates in the cluster\n[addons] Applied essential addon: CoreDNS\n[addons] Applied essential addon: kube-proxy\n\n[upgrade] SUCCESS! A control plane node of your cluster was upgraded to "${v}".\n\n[upgrade] Now please proceed with upgrading the rest of the nodes by following the right order.\n`);
+  ctx.out(`[upgrade/control-plane] The control plane instance for this node was successfully upgraded!\n[upload-config] Storing the configuration used in ConfigMap "kubeadm-config" in the "kube-system" Namespace\n[kubelet] Creating a ConfigMap "kubelet-config" in namespace kube-system with the configuration for the kubelets in the cluster\n[upgrade/kubeconfig] The kubeconfig files for this node were successfully upgraded!\n[upgrade] Backing up kubelet config file to /etc/kubernetes/tmp/kubeadm-kubelet-config-${at}/config.yaml\n[kubelet-start] Writing kubelet configuration to file "/var/lib/kubelet/config.yaml"\n[upgrade/kubelet-config] The kubelet configuration for this node was successfully upgraded!\n[upgrade/bootstrap-token] Configuring bootstrap token and cluster-info RBAC rules\n[bootstrap-token] Configured RBAC rules to allow Node Bootstrap tokens to get nodes\n[bootstrap-token] Configured RBAC rules to allow Node Bootstrap tokens to post CSRs in order for nodes to get long term certificate credentials\n[bootstrap-token] Configured RBAC rules to allow the csrapprover controller automatically approve CSRs from a Node Bootstrap Token\n[bootstrap-token] Configured RBAC rules to allow certificate rotation for all node client certificates in the cluster\n[bootstrap-token] Configured RBAC rules to allow the API server kubelet client certificate to access the kubelet API\n[addons] Applied essential addon: CoreDNS\n[addons] Applied essential addon: kube-proxy\n\n[upgrade] SUCCESS! A control plane node of your cluster was upgraded to "${v}".\n\n[upgrade] Now please proceed with upgrading the rest of the nodes by following the right order.\n`);
   return 0;
 }
 
@@ -744,18 +769,65 @@ function upgradeNode(ctx: CmdContext, c: Cluster, d: NodeOpsData, name?: string,
   return 0;
 }
 
+export const REPLACE_NODE_HELP = `  cluster replace-node NODE VERSION   what an immutable-node controller does
+                                       (Cluster API, a node pool): a new machine
+                                       boots from the node image of VERSION and
+                                       joins, then the old machine is deleted
+`;
+
+/** `cluster replace-node`: replace a worker with a new machine instead of upgrading it in place. */
+function replaceNode(ctx: CmdContext, c: Cluster, d: NodeOpsData, name?: string, version?: string): number {
+  const n = name ? c.node(name) : undefined;
+  if (!n || !version || !/^v\d+\.\d+\.\d+$/.test(version)) {
+    ctx.err(`cluster: usage: cluster replace-node NODE VERSION (for example: cluster replace-node worker-1 ${d.version})\n`);
+    return 2;
+  }
+  if (n.role === 'control-plane') {
+    ctx.err(`cluster: refused: ${n.name} is the only control-plane node; replacing it would take etcd with it\n`);
+    return 1;
+  }
+  if (cmpV(version, d.version) > 0) {
+    ctx.err(`cluster: refused: a node image of ${version} would run a kubelet newer than kube-apiserver ${d.version}\n`);
+    return 1;
+  }
+  // The new machine's name: the next free worker-N (a node name is never reused).
+  const taken = new Set([...c.nodes.map((x) => x.name), ...(d.gone ?? [])]);
+  let i = 1;
+  while (taken.has(`worker-${i}`)) i++;
+  const fresh = `worker-${i}`;
+  const image = { osImage: n.osImage, kernelVersion: n.kernelVersion, containerRuntimeVersion: n.containerRuntimeVersion };
+  ctx.out(`[${fresh}] booting a new machine from the node image ${n.osImage ?? 'Ubuntu 24.04.3 LTS'} with kubelet ${version}\n`);
+  c.addNode(fresh, { kubeadmVersion: version, ...image });
+  c.advance(15_000);
+  ctx.out(`[${fresh}] joined the cluster: node/${fresh} Ready\n`);
+  const owned = (p: Obj) => (p.metadata?.ownerReferences ?? []).some((r: Obj) => r.kind === 'DaemonSet' || r.kind === 'Node');
+  const left = c.list('Pod').filter((p) => p.spec?.nodeName === n.name && !owned(p) && !p.metadata?.deletionTimestamp && !['Succeeded', 'Failed'].includes(p.status?.phase));
+  if (left.length) {
+    ctx.out(`[${n.name}] the node was not drained: ${left.length} pod(s) went down with the machine without a graceful stop: ${left.map((p) => `${p.metadata.namespace}/${p.metadata.name}`).join(', ')}\n`);
+    (d.abrupt ??= []).push({ node: n.name, pods: left.map((p) => `${p.metadata.namespace}/${p.metadata.name}`) });
+  }
+  c.removeNode(n.name);
+  (d.gone ??= []).push(n.name);
+  ctx.out(`[${n.name}] the machine is deleted; node/${n.name} deleted\n`);
+  c.advance(15_000);
+  return 0;
+}
+
 export const nodePanelCommand: ShellCommand = {
   ...PANEL,
-  help: `${PANEL.help}${UPGRADE_NODE_HELP}`,
-  complete: (args) => [...(PANEL.complete?.(args) ?? []), ...(args.length <= 1 ? ['upgrade-node'] : [])],
+  help: `${PANEL.help}${UPGRADE_NODE_HELP}${REPLACE_NODE_HELP}`,
+  complete: (args) => [...(PANEL.complete?.(args) ?? []), ...(args.length <= 1 ? ['upgrade-node', 'replace-node'] : [])],
   run(ctx) {
-    if (ctx.argv[1] !== 'upgrade-node') {
+    if (ctx.argv[1] !== 'upgrade-node' && ctx.argv[1] !== 'replace-node') {
+      // The kubelet of cp-1 has noticed the files changed since the last command (moved manifests) before time moves on.
+      nodeCluster(ctx.machine as SimMachineApi);
       const r = PANEL.run(ctx);
-      if (ctx.argv.length === 1 || ctx.argv[1] === 'help' || ctx.argv[1] === '--help') ctx.out(UPGRADE_NODE_HELP);
+      if (ctx.argv.length === 1 || ctx.argv[1] === 'help' || ctx.argv[1] === '--help') ctx.out(UPGRADE_NODE_HELP + REPLACE_NODE_HELP);
       return r;
     }
     const x = need(ctx);
     if (!x) return 1;
+    if (ctx.argv[1] === 'replace-node') return replaceNode(ctx, x.c, x.d, ctx.argv[2], ctx.argv[3]);
     return upgradeNode(ctx, x.c, x.d, ctx.argv[2], ctx.argv[3]);
   },
 };

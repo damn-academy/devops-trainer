@@ -96,6 +96,34 @@ describe('kubeadm node in the simulator', () => {
     expect(back.exit).toBe(0);
     expect(back.out).toMatch(/web\s+2\/2/);
     expect(nodeOps(m)!.dataDir).toBe('/var/lib/etcd-restore');
+    // As recorded on kubeadm 1.36: the kubelet keeps stale state about the etcd mirror pod until it restarts.
+    expect((await m.exec('kubectl get pod etcd-cp-1 -n kube-system')).out).toMatch(/etcd-cp-1\s+0\/1\s+Pending/);
+    const members = await m.exec(`etcdctl ${ETCD} member list -w table`);
+    expect(members.out).toContain('8e9e05c52164694d | started | cp-1 | http://localhost:2380');
+    await m.exec('systemctl restart kubelet');
+    await m.exec('cluster ff 10s');
+    expect((await m.exec('kubectl get pod etcd-cp-1 -n kube-system')).out).toMatch(/etcd-cp-1\s+1\/1\s+Running/);
+  });
+
+  it('a kubeadm upgrade after a restore writes etcd.yaml from kubeadm-config and returns etcd to its old data', async () => {
+    const m = await node({ kubeadm: 'v1.37.3' });
+    await m.exec('kubectl create namespace shop');
+    await m.exec(`etcdctl ${ETCD} snapshot save /var/backups/etcd.db`);
+    await m.exec('kubectl create namespace after-backup');
+    await m.exec('mv /etc/kubernetes/manifests/kube-apiserver.yaml /root/');
+    await m.exec('etcdutl snapshot restore /var/backups/etcd.db --data-dir /var/lib/etcd-restore');
+    await m.exec("sed -i 's#path: /var/lib/etcd$#path: /var/lib/etcd-restore#' /etc/kubernetes/manifests/etcd.yaml");
+    await m.exec('mv /root/kube-apiserver.yaml /etc/kubernetes/manifests/');
+    await m.exec('cluster ff 20s');
+    expect((await m.exec('kubectl get ns')).out).not.toContain('after-backup');
+    const apply = await m.exec('kubeadm upgrade apply v1.37.3 -y');
+    expect(apply.out).toContain('[upgrade/staticpods] Preparing for "etcd" upgrade');
+    expect(apply.out).toContain('[upgrade/staticpods] Renewing apiserver certificate');
+    expect(apply.out).toContain('[upgrade] SUCCESS!');
+    // Recorded on kubeadm 1.37 (deep/module-09/real/05e): the hand edit is dropped, etcd 3.7 runs on /var/lib/etcd.
+    expect((await m.exec('grep image: /etc/kubernetes/manifests/etcd.yaml')).out).toContain('etcd:3.7.0-0');
+    expect(nodeOps(m)!.dataDir).toBe('/var/lib/etcd');
+    expect((await m.exec('kubectl get ns')).out).toContain('after-backup');
   });
 
   it('etcdctl without certificates times out', async () => {
@@ -170,5 +198,47 @@ describe('kubeadm node in the simulator', () => {
     const r = await m.exec('kubeadm upgrade apply v1.37.3 -y');
     expect(r.exit).toBe(1);
     expect(r.out).toContain('kubeadm can upgrade only 1 minor version at a time');
+  });
+  it('upgrades every node one by one, draining each, without abrupt reboots', async () => {
+    const m = await node({ kubeadm: 'v1.37.3', watch: { ns: 'shop', name: 'web' } }, { kubectl: ['kubectl create namespace shop', 'kubectl create deployment web --image=nginx:1.27 --replicas=4 -n shop'] });
+    const log: string[] = [];
+    const run = async (l: string) => {
+      const r = await m.exec(l);
+      log.push(`$ ${l}\n${r.out}`);
+      return r;
+    };
+    await run('kubeadm upgrade apply v1.37.3 -y');
+    for (const n of ['cp-1', 'worker-1', 'worker-2']) {
+      await run(`kubectl drain ${n} --ignore-daemonsets`);
+      await run('cluster ff 30s');
+      await run(`cluster upgrade-node ${n} v1.37.3`);
+      await run(`kubectl uncordon ${n}`);
+      await run('cluster ff 30s');
+    }
+    const nodes = await run('kubectl get nodes');
+    expect(nodes.out).toMatch(/cp-1\s+Ready\s+control-plane\s+\S+\s+v1\.37\.3/);
+    expect(nodes.out).toMatch(/worker-2\s+Ready\s+<none>\s+\S+\s+v1\.37\.3/);
+    const f = (await m.facts()) as any;
+    expect(f.node.abrupt).toEqual([]);
+    expect(log.join("")).not.toContain("kube-apiserver-cp-1 evicted");
+  });
+  it('replaces a drained worker with a new machine from the node image', async () => {
+    const img = { osImage: 'kuberoot 0.1.0 (edge)' };
+    const m = await node({ version: 'v1.37.3', kubelets: { 'worker-1': 'v1.36.7', 'worker-2': 'v1.36.7' }, nodeInfo: { 'cp-1': img, 'worker-1': img, 'worker-2': img } }, { kubeadmVersion: 'v1.37.3', kubectl: ['kubectl create deployment web --image=nginx:1.27 --replicas=4'] });
+    await m.exec('cluster ff 30s');
+    expect((await m.exec('kubectl get nodes -o wide')).out).toMatch(/worker-1\s+Ready\s+<none>\s+\S+\s+v1\.36\.7\s+\S+\s+\S+\s+kuberoot 0\.1\.0 \(edge\)/);
+    await m.exec('kubectl drain worker-1 --ignore-daemonsets');
+    await m.exec('cluster ff 30s');
+    const r = await m.exec('cluster replace-node worker-1 v1.37.3');
+    expect(r.exit).toBe(0);
+    const nodes = await m.exec('kubectl get nodes -o wide');
+    expect(nodes.out).not.toMatch(/^worker-1\s/m);
+    expect(nodes.out).toMatch(/worker-3\s+Ready\s+<none>\s+\S+\s+v1\.37\.3\s+\S+\s+\S+\s+kuberoot 0\.1\.0 \(edge\)/);
+    await m.exec('cluster ff 30s');
+    expect((await m.exec('kubectl get deploy web')).out).toMatch(/web\s+4\/4/);
+    const rough = await m.exec('cluster replace-node worker-2 v1.37.3');
+    expect(rough.out).toContain('went down with the machine');
+    expect(((await m.facts()) as any).node.abrupt).toEqual(['worker-2']);
+    expect((await m.exec('kubectl get nodes')).out).toMatch(/worker-4\s+Ready/);
   });
 });

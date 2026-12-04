@@ -61,6 +61,10 @@ export interface NodeOpsData {
   peer?: string;
   /** Raft index of a freshly restored member. */
   raftBase?: number;
+  /** Node names of machines replaced and deleted (never reused). */
+  gone?: string[];
+  /** After a restore the kubelet keeps stale state about the etcd mirror pod: it stays Pending until the kubelet restarts. */
+  staleMirror?: boolean;
   /** The member ID etcd had when the scenario began: a restore makes a new one. */
   firstMember?: string;
   /** Static pod manifests as the kubelet saw them at the last sync: name → the manifest's text (absent: removed). */
@@ -107,6 +111,14 @@ export function registerImages(versions: string[], etcd: string[]): void {
   for (const e of etcd) IMAGES[`registry.k8s.io/etcd:${e}`] ??= { size: 23_000_000, ports: [2379, 2380], logs: [`{"level":"info","msg":"starting etcd","etcd-version":"${e.replace(/-0$/, '')}"}`], tools: ['etcdctl', 'etcdutl', 'sh'] };
 }
 
+/** The etcd mirror pod a kubelet keeps stale after a restore (a POD_HOLDS hook of kubelet.ts). */
+export function heldPod(c: Cluster, pod: Obj): Obj | null {
+  const m = watched.get(c);
+  const d = m ? nodeOps(m) : null;
+  if (!d?.staleMirror || pod.metadata?.namespace !== 'kube-system' || pod.metadata?.name !== 'etcd-cp-1') return null;
+  return { phase: 'Pending', conditions: [{ type: 'PodScheduled', status: 'True', lastProbeTime: null, lastTransitionTime: pod.metadata.creationTimestamp }], qosClass: 'Burstable' };
+}
+
 // ── availability watches (a hook on every tick of the cluster) ──
 
 const watched = new WeakMap<Cluster, SimMachineApi>();
@@ -147,7 +159,7 @@ export function writeCert(m: SimMachineApi, d: NodeOpsData, c: Cert): void {
     const dir = '/var/lib/kubelet/pki';
     if (!fs.exists(dir)) fs.mkdir(dir, { parents: true });
     const stamp = iso(c.notBefore).replace(/[-:]/g, '').replace('T', '-').replace('Z', '');
-    const file = `${dir}/kubelet-client-${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}-${stamp.slice(9, 15)}.pem`;
+    const file = `${dir}/kubelet-client-${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}-${stamp.slice(9, 11)}-${stamp.slice(11, 13)}-${stamp.slice(13, 15)}.pem`;
     fs.writeFile(file, pem(c) + keyPem(c));
     fs.chmod(file, 0o600);
     try {
@@ -239,8 +251,16 @@ export function setupNode(m: SimMachineApi, c: Cluster, v: NodeOpsSetup): NodeOp
   fs.writeFile('/etc/kubernetes/pki/sa.pub', '-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0sa0kube0lite0sa0pub0\n-----END PUBLIC KEY-----\n');
   // Kubelet client certificates: each node got one from the signer when it joined.
   for (const n of c.nodes) {
-    const cert = issue(d, { name: `kubelet-client:${n.name}`, path: '/var/lib/kubelet/pki/kubelet-client-current.pem', cn: `system:node:${n.name}`, o: ['system:nodes'], issuer: 'ca' }, born);
+    const spec = { name: `kubelet-client:${n.name}`, path: '/var/lib/kubelet/pki/kubelet-client-current.pem', cn: `system:node:${n.name}`, o: ['system:nodes'], issuer: 'ca' } as const;
+    const cert = issue(d, { ...spec, o: [...spec.o] }, born);
     if (n.name === 'cp-1') writeCert(m, d, cert);
+    // In an older cluster the kubelet has already rotated it once, at 80 % of its life, while the API server still worked.
+    const turn = born + Math.round(YEAR * 0.8);
+    if (now > turn) {
+      retire(d, cert);
+      const next = issue(d, { ...spec, o: [...spec.o] }, turn);
+      if (n.name === 'cp-1') writeCert(m, d, next);
+    }
   }
   // The kubelet's own serving certificate, self-signed at its first start (no serverTLSBootstrap).
   const unix = Math.floor(born / 1000);
@@ -288,7 +308,7 @@ export const dbIdIn = (text: string) => /kube-lite-db id=([\w-]+)/.exec(text)?.[
 export const snapMarker = (id: string) => `\x00\x00etcd-bbolt kube-lite-snapshot id=${id}\n`;
 export const snapIdIn = (text: string) => /kube-lite-snapshot id=([\w-]+)/.exec(text)?.[1] ?? '';
 
-export function clusterConfiguration(version: string): string {
+export function clusterConfiguration(version: string, dataDir = ETCD_DATA): string {
   return `apiServer: {}
 apiVersion: kubeadm.k8s.io/v1beta4
 caCertificateValidityPeriod: 87600h0m0s
@@ -301,7 +321,7 @@ dns: {}
 encryptionAlgorithm: RSA-2048
 etcd:
   local:
-    dataDir: /var/lib/etcd
+    dataDir: ${dataDir}
 imageRepository: registry.k8s.io
 kind: ClusterConfiguration
 kubernetesVersion: ${version}
@@ -507,6 +527,8 @@ function switchStore(m: SimMachineApi, c: Cluster, d: NodeOpsData, host: string)
   d.clusterId = target.cluster;
   d.peer = target.peer;
   d.raftBase = target.raft;
+  // Recorded on kubeadm 1.36 (deep/module-09/real/05, 06e): the mirror pod of etcd stays Pending until `systemctl restart kubelet`.
+  if (target.raft !== undefined) d.staleMirror = true;
   // The revision keeps growing past the old one, as `etcdutl snapshot restore --bump-revision` leaves it;
   // the API server's watch caches start again from a fresh list.
   c.restore({ ...s, objects: clone(target.objects), rv: Math.max(s.rv, target.rv) + 1 });
@@ -517,6 +539,9 @@ function switchStore(m: SimMachineApi, c: Cluster, d: NodeOpsData, host: string)
     const obj = c.get('Node', undefined, n.name);
     if (obj) c.putStatus(obj, nodeStatus(n, true, c.now));
   }
+  const etcdPod = c.get('Pod', 'kube-system', 'etcd-cp-1');
+  const held = etcdPod && heldPod(c, etcdPod);
+  if (held) c.putStatus(etcdPod, held);
 }
 
 export function saveSnapshot(m: SimMachineApi, c: Cluster, d: NodeOpsData, file: string): Store {

@@ -15,11 +15,13 @@ import { NODE_COMMANDS } from './commands';
 import { serialIn } from './pki';
 import { CP_IP } from './files';
 import { initKubelet, KUBELET_CONFIG_PATH, kubeletJournalctl, kubeletSystemctl, startKubelet, stopKubelet } from './kubelet';
-import { certBySerial, nodeOps, nodeTick, setupNode, snapIdIn, sync, type NodeOpsSetup } from './state';
+import { POD_HOLDS } from '../kubelet';
+import { certBySerial, heldPod, nodeOps, nodeTick, setupNode, snapIdIn, sync, type NodeOpsSetup } from './state';
 
 export type { NodeOpsSetup } from './state';
 
 TICK_HOOKS.push(nodeTick);
+POD_HOLDS.push(heldPod);
 SERVER_VERSION.push((m) => nodeOps(m)?.version ?? null);
 
 /** kubectl fails the way a real one does when a certificate on its path has expired. */
@@ -93,6 +95,8 @@ export interface NodeFacts {
   abrupt: string[];
   /** etcd runs as a member restored from a snapshot (its member ID is not the one it began with). */
   restored: boolean;
+  /** When the kubelet of cp-1 last started (cluster time). */
+  kubeletSince: number;
 }
 
 export function nodeFacts(m: SimMachineApi): NodeFacts | null {
@@ -155,5 +159,6 @@ export function nodeFacts(m: SimMachineApi): NodeFacts | null {
     ...(d.watch ? { watchMin: d.watch.min } : {}),
     abrupt: (d.abrupt ?? []).map((a) => a.node),
     restored: !!d.firstMember && d.member !== d.firstMember,
+    kubeletSince: d.kubelet?.since ?? 0,
   };
 }

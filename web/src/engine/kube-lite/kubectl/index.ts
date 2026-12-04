@@ -1418,7 +1418,8 @@ function cmdDrain(x: Ctx): void {
   const name = x.p.args[0];
   if (!name) fail('error: USAGE: drain NODE [flags]');
   getOne(x, x.c.kinds.byKind('Node')!, name);
-  const pods = x.c.list('Pod').filter((p) => p.spec.nodeName === name && !p.metadata.deletionTimestamp && p.status?.phase !== 'Succeeded' && p.status?.phase !== 'Failed');
+  // Mirror pods of static pods are skipped silently: the kubelet owns them, not the API (kubectl drain's skipMirrorPods filter).
+  const pods = x.c.list('Pod').filter((p) => p.spec.nodeName === name && !p.metadata.deletionTimestamp && p.status?.phase !== 'Succeeded' && p.status?.phase !== 'Failed' && !p.metadata.annotations?.['kubernetes.io/config.mirror']);
   const ds = pods.filter((p) => controllerOf(p)?.kind === 'DaemonSet');
   const bare = pods.filter((p) => !controllerOf(p));
   const errs: string[] = [];

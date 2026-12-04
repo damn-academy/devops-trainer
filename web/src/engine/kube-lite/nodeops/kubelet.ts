@@ -102,6 +102,7 @@ export function startKubelet(m: SimMachineApi, c: Cluster, d: NodeOpsData): bool
   k.running = true;
   k.error = undefined;
   k.since = c.now;
+  d.staleMirror = false;
   k.staticPodPath = r.staticPodPath ?? '';
   log(k, c.now, `I${klogTime(c.now)} ${String(k.pid).padStart(8)} kubelet.go:2536] "Starting kubelet main sync loop"`);
   if (n) {
