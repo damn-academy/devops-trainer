@@ -50,6 +50,12 @@ jobs:
             run: V86_DEEP=net,hardening,by-hand npx vitest run tests/deep-reallab-v86.test.ts --silent=false
           - name: labs 4 (homework and the module exam)
             run: V86_DEEP=hw.script,hw.pod,hw.netdebug,hw.oom,hw.init,hw.layers,exam.m01 npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: labs 5 (module 10, image and registry)
+            run: V86_DEEP=oci-image,registry-tags,multiarch npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: labs 6 (module 10, signing and policy)
+            run: V86_DEEP=signing,attestations,image-policy npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: labs 7 (module 10, practice and the module exam)
+            run: V86_DEEP=m10.release,m10.incident,exam.m10 npx vitest run tests/deep-reallab-v86.test.ts --silent=false
     defaults:
       run:
         working-directory: web
