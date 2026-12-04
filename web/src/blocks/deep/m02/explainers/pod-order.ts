@@ -2,7 +2,9 @@
 // containers run one after the other, a native sidecar starts and hands the
 // baton on at once, then the application starts. "Delete the pod" starts the
 // grace clock: preStop, TERM, KILL if the clock runs out, then the sidecar,
-// then the sandbox. `stopPlan()` is the pure model the tests read.
+// then the sandbox. A hook longer than the grace period is cut off: the
+// kubelet still sends TERM and allows two more seconds before KILL.
+// `stopPlan()` is the pure model the tests read.
 
 import { bi, fmt, t as tr, type Bi } from '../../../../core/i18n';
 import { el, envelope, mover, rect, text, line, type Frame, type Params, type Pt, type Scene } from '../../explainers/kit';
@@ -28,16 +30,18 @@ export interface StopPlan {
   podGoneAt: number;
 }
 
+/** The kubelet never gives a container less than this after TERM (minimumGracePeriodInSeconds). */
+export const MIN_GRACE = 2;
+
 export function stopPlan(p: StopParams): StopPlan {
-  const hookEnd = Math.min(p.preStop, p.grace);
-  const termAt = hookEnd;
-  let appExitAt: number;
-  let appCode: number;
-  if (p.preStop >= p.grace) { appExitAt = p.grace; appCode = 137; }
-  else if (p.handlesTerm) { appExitAt = termAt + 1; appCode = 0; }
-  else { appExitAt = p.grace; appCode = 137; }
-  const sidecarTermAt = p.native ? Math.min(appExitAt, p.grace) : 0;
-  const sidecarExitAt = Math.min(sidecarTermAt + 0.5, p.grace);
+  // When the period runs out during the hook, the kubelet stops waiting for it and sends TERM anyway.
+  const termAt = Math.min(p.preStop, p.grace);
+  const killAt = Math.max(p.grace, termAt + MIN_GRACE);
+  const appExitAt = p.handlesTerm ? termAt + 1 : killAt;
+  const appCode = p.handlesTerm ? 0 : 137;
+  // A native sidecar gets TERM after the application, and also at least MIN_GRACE seconds.
+  const sidecarTermAt = p.native ? appExitAt : 0;
+  const sidecarExitAt = sidecarTermAt + 0.5;
   // The application writes its last line ("bye") when it exits on TERM; a KILL leaves no last line to ship.
   const shippedLast = appCode !== 137 && sidecarExitAt >= appExitAt;
   return { termAt, appExitAt, appCode, sidecarTermAt, sidecarExitAt, shippedLast, podGoneAt: Math.max(appExitAt, sidecarExitAt) + 0.5 };
@@ -61,20 +65,30 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
   const sp: StopParams = { preStop: Number(p.preStop), grace: Number(p.grace), handlesTerm: !!p.handlesTerm, native: p.sidecar === 'native' };
   const frames: Frame<S>[] = [];
   const base: S = { status: 'Pending', c: { wait: 'off', migrate: 'off', shipper: 'off', app: 'off' }, clock: null, grace: sp.grace, env: null, code: null, shipped: null };
+  // The init containers in spec order: with a native sidecar it is the third of them.
+  const inits: Who[] = sp.native ? ['wait', 'migrate', 'shipper'] : ['wait', 'migrate'];
+  // As kubectl prints it: Init:N/M while an init container has not finished (a sidecar counts once started).
+  const initStatus = (c: Record<Who, Run>): string => {
+    const i = inits.findIndex((w) => !(c[w] === 'done' || (w === 'shipper' && c[w] === 'run')));
+    return i < 0 ? 'PodInitializing' : `Init:${i}/${inits.length}`;
+  };
   const push = (id: string, caption: Bi, focus: string, patch: Partial<S> & { cc?: Partial<Record<Who, Run>> }, stop?: Frame<S>['stop']) => {
     const prev = frames.length ? frames[frames.length - 1].state : base;
     const { cc, ...rest } = patch;
     frames.push({ id, caption, focus, state: { ...prev, env: null, ...rest, c: { ...prev.c, ...(cc ?? {}) } }, ...(stop ? { stop } : {}) });
   };
-  push('init1', bi('Под создан. Kubelet запускает первый init-контейнер wait-db, а все остальные ждут: следующий начнётся, только когда этот завершится с кодом 0. Статус пода Init:0/2.', 'The pod is created. The kubelet starts the first init container, wait-db, and all the others wait: the next one starts only when this one exits with code 0. The pod status is Init:0/2.'), 'wait', { status: 'Init:0/2', cc: { wait: 'run' } });
+  const at = (cc: Partial<Record<Who, Run>>) => initStatus({ ...base.c, ...(frames.length ? frames[frames.length - 1].state.c : {}), ...cc });
+  const s1 = at({ wait: 'run' });
+  push('init1', fmt(bi('Под создан. Kubelet запускает первый init-контейнер wait-db, а все остальные ждут: следующий начнётся, только когда этот завершится с кодом 0. Статус пода {s}.', 'The pod is created. The kubelet starts the first init container, wait-db, and all the others wait: the next one starts only when this one exits with code 0. The pod status is {s}.'), { s: s1 }), 'wait', { status: s1, cc: { wait: 'run' } });
   if (broken.has('initfail')) {
     push('init-fail', bi('База данных не отвечает, и wait-db завершается с ошибкой. Kubelet перезапускает его с растущей задержкой, приложение не запускается вовсе, а под остаётся в фазе Pending.', 'The database does not answer, and wait-db exits with an error. The kubelet restarts it with a growing delay, the application never starts, and the pod stays in the Pending phase.'), 'wait', { status: 'Init:CrashLoopBackOff', cc: { wait: 'fail' } },
       { tool: '$ kubectl get pod web\nNAME   READY   STATUS                  RESTARTS\nweb    0/2     Init:CrashLoopBackOff   3', note: bi('Так это выглядит в жизни. Причину показывает журнал init-контейнера: kubectl logs web -c wait-db.', 'This is how it looks in real life. The init container’s log shows the cause: kubectl logs web -c wait-db.') });
     return frames;
   }
-  push('init2', bi('Wait-db дождался базы и завершился с кодом 0. Только теперь kubelet запускает второй init-контейнер, migrate. Статус Init:1/2.', 'wait-db has seen the database and exited with code 0. Only now does the kubelet start the second init container, migrate. The status is Init:1/2.'), 'migrate', { status: 'Init:1/2', cc: { wait: 'done', migrate: 'run' } });
+  const s2 = at({ wait: 'done', migrate: 'run' });
+  push('init2', fmt(bi('Wait-db дождался базы и завершился с кодом 0. Только теперь kubelet запускает второй init-контейнер, migrate. Статус {s}.', 'wait-db has seen the database and exited with code 0. Only now does the kubelet start the second init container, migrate. The status is {s}.'), { s: s2 }), 'migrate', { status: s2, cc: { wait: 'done', migrate: 'run' } });
   if (sp.native) {
-    push('sidecar', bi('Migrate завершился. Следующий в списке init-контейнеров — спутник shipper с restartPolicy Always. Kubelet запускает его и не ждёт завершения: как только спутник запущен, очередь идёт дальше.', 'migrate has finished. Next in the init container list is the sidecar, shipper, with restartPolicy Always. The kubelet starts it and does not wait for it to exit: as soon as the sidecar is running, the queue moves on.'), 'shipper', { status: 'PodInitializing', cc: { migrate: 'done', shipper: 'run' } });
+    push('sidecar', bi('Migrate завершился. Следующий в списке init-контейнеров — спутник shipper с restartPolicy Always. Kubelet запускает его и не ждёт завершения: как только спутник запущен, очередь идёт дальше.', 'migrate has finished. Next in the init container list is the sidecar, shipper, with restartPolicy Always. The kubelet starts it and does not wait for it to exit: as soon as the sidecar is running, the queue moves on.'), 'shipper', { status: at({ migrate: 'done', shipper: 'run' }), cc: { migrate: 'done', shipper: 'run' } });
     push('app', bi('Последним kubelet запускает основной контейнер app. Спутник уже работает и успевает отправить первую строку журнала приложения. Фаза пода Running.', 'Last, the kubelet starts the main container, app. The sidecar is already running and ships the application’s very first log line. The pod phase is Running.'), 'app', { status: 'Running', cc: { app: 'run' } });
   } else {
     push('both', bi('Migrate завершился, и kubelet запускает основные контейнеры app и shipper одновременно: обычный контейнер в списке containers не получает никакого места в очереди.', 'migrate has finished, and the kubelet starts the main containers app and shipper at the same time: an ordinary container in the containers list gets no place in the queue.'), 'shipper', { status: 'Running', cc: { migrate: 'done', shipper: 'run', app: 'run' } });
@@ -84,16 +98,22 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
   push('delete', fmt(bi('Под удалили. Kubelet начинает остановку и запускает часы: на всё у контейнеров {g} секунд, это terminationGracePeriodSeconds.', 'The pod has been deleted. The kubelet starts stopping it and starts the clock: the containers have {g} seconds for everything, which is terminationGracePeriodSeconds.'), { g: sp.grace }), 'clock', { status: 'Terminating', clock: sp.grace });
   if (!sp.native) push('plain-term', bi('Обычный спутник — такой же основной контейнер, как app, поэтому он получает TERM сразу и завершается за полсекунды.', 'An ordinary sidecar is a main container like app, so it gets TERM at once and exits in half a second.'), 'shipper', { env: { kind: 'TERM', to: 'shipper' }, cc: { shipper: 'gone' } });
   if (sp.preStop) push('hook', fmt(bi('Kubelet выполняет в app хук preStop: пауза {h} секунд. Всё это время приложение продолжает отвечать на запросы, а остальной кластер успевает перестать слать их поду. Часы идут.', 'The kubelet runs the preStop hook in app: a {h}-second pause. All this time the application keeps answering requests, and the rest of the cluster has time to stop sending them to the pod. The clock is running.'), { h: sp.preStop }), 'app', { env: { kind: 'preStop', to: 'app' }, cc: { app: 'stopping' }, clock: Math.max(0, sp.grace - Math.min(sp.preStop, sp.grace)) });
-  if (sp.preStop >= sp.grace) {
-    push('hook-long', bi('Хук длиннее срока: часы дошли до нуля раньше, чем хук закончился. TERM приложение так и не получило, kubelet сразу посылает KILL.', 'The hook is longer than the grace period: the clock reached zero before the hook finished. The application never got TERM, and the kubelet sends KILL at once.'), 'clock', { env: { kind: 'KILL', to: 'app' }, cc: { app: 'gone' }, clock: 0, code: '137' });
+  const late = sp.preStop >= sp.grace;
+  const left = (x: number) => Math.max(0, sp.grace - x);
+  if (late) {
+    push('hook-long', bi('Хук длиннее срока: часы дошли до нуля, а хук ещё идёт. Kubelet перестаёт ждать хук, всё равно посылает приложению TERM и даёт ему ещё две секунды.', 'The hook is longer than the grace period: the clock has reached zero while the hook is still running. The kubelet stops waiting for the hook, sends TERM to the application anyway and gives it two more seconds.'), 'clock', { env: { kind: 'TERM', to: 'app' }, cc: { app: 'stopping' }, clock: 0 });
   } else {
-    push('term', bi('Хук закончился, и kubelet просит контейнерную среду послать первому процессу app сигнал TERM.', 'The hook is over, and the kubelet asks the container runtime to send TERM to the first process of app.'), 'app', { env: { kind: 'TERM', to: 'app' }, cc: { app: 'stopping' }, clock: sp.grace - plan.termAt });
-    if (sp.handlesTerm) push('app-exit', bi('Приложение обработало TERM: дописало последнюю строку bye и завершилось с кодом 0.', 'The application has handled TERM: it wrote its last line, bye, and exited with code 0.'), 'app', { cc: { app: 'gone' }, code: '0', clock: sp.grace - plan.appExitAt });
-    else push('app-kill', fmt(bi('Приложение не обрабатывает TERM и работает дальше. Через {g} секунд от начала остановки часы доходят до нуля, и kubelet посылает KILL: код выхода 137.', 'The application does not handle TERM and keeps running. {g} seconds after the stop began the clock reaches zero, and the kubelet sends KILL: the exit code is 137.'), { g: sp.grace }), 'clock', { env: { kind: 'KILL', to: 'app' }, cc: { app: 'gone' }, code: '137', clock: 0 });
+    push('term', bi('Хук закончился, и kubelet просит контейнерную среду послать первому процессу app сигнал TERM.', 'The hook is over, and the kubelet asks the container runtime to send TERM to the first process of app.'), 'app', { env: { kind: 'TERM', to: 'app' }, cc: { app: 'stopping' }, clock: left(plan.termAt) });
   }
+  if (sp.handlesTerm) push('app-exit', late
+    ? bi('Приложение обработало TERM за эти две секунды: дописало последнюю строку bye и завершилось с кодом 0.', 'The application has handled TERM within those two seconds: it wrote its last line, bye, and exited with code 0.')
+    : bi('Приложение обработало TERM: дописало последнюю строку bye и завершилось с кодом 0.', 'The application has handled TERM: it wrote its last line, bye, and exited with code 0.'), 'app', { cc: { app: 'gone' }, code: '0', clock: left(plan.appExitAt) });
+  else push('app-kill', late
+    ? bi('Приложение не обрабатывает TERM и работает дальше. Через две секунды kubelet посылает KILL: код выхода 137.', 'The application does not handle TERM and keeps running. Two seconds later the kubelet sends KILL: the exit code is 137.')
+    : fmt(bi('Приложение не обрабатывает TERM и работает дальше. Через {g} секунд от начала остановки часы доходят до нуля, и kubelet посылает KILL: код выхода 137.', 'The application does not handle TERM and keeps running. {g} seconds after the stop began the clock reaches zero, and the kubelet sends KILL: the exit code is 137.'), { g: sp.grace }), 'clock', { env: { kind: 'KILL', to: 'app' }, cc: { app: 'gone' }, code: '137', clock: 0 });
   if (sp.native) push('sidecar-term', plan.sidecarTermAt >= sp.grace
-    ? bi('Срок уже вышел, поэтому спутник kubelet завершает сигналом KILL сразу за приложением.', 'The grace period is already over, so the kubelet ends the sidecar with KILL right after the application.')
-    : bi('Основной контейнер завершился, и только теперь kubelet посылает TERM спутнику shipper. Спутник отправляет оставшиеся строки и завершается.', 'The main container has exited, and only now does the kubelet send TERM to the shipper sidecar. The sidecar ships the remaining lines and exits.'), 'shipper', { env: { kind: plan.sidecarTermAt >= sp.grace ? 'KILL' : 'TERM', to: 'shipper' }, cc: { shipper: 'gone' } });
+    ? bi('Срок уже вышел, но и спутнику kubelet сначала посылает TERM и даёт две секунды. Спутник отправляет оставшиеся строки и завершается.', 'The grace period is already over, but the kubelet still sends the sidecar TERM first and gives it two seconds. The sidecar ships the remaining lines and exits.')
+    : bi('Основной контейнер завершился, и только теперь kubelet посылает TERM спутнику shipper. Спутник отправляет оставшиеся строки и завершается.', 'The main container has exited, and only now does the kubelet send TERM to the shipper sidecar. The sidecar ships the remaining lines and exits.'), 'shipper', { env: { kind: 'TERM', to: 'shipper' }, cc: { shipper: 'gone' } });
   push('gone', plan.shippedLast
     ? bi('Последней kubelet останавливает песочницу с контейнером pause, и под исчезает из API. Последняя строка приложения bye дошла до получателя.', 'Last, the kubelet stops the sandbox with the pause container, and the pod disappears from the API. The application’s last line, bye, has reached its destination.')
     : bi('Последней kubelet останавливает песочницу с контейнером pause, и под исчезает из API. Но последняя строка приложения bye никуда не отправлена: спутник завершился раньше или приложение не успело её написать.', 'Last, the kubelet stops the sandbox with the pause container, and the pod disappears from the API. But the application’s last line, bye, was never shipped: the sidecar exited first, or the application never got to write it.'),
@@ -118,7 +138,7 @@ export const podOrderScene: Scene<S> = {
     { id: 'sidecar', group: bi('Под', 'Pod'), label: bi('Как записан спутник shipper', 'How the shipper sidecar is written'), kind: 'choice', default: 'native', options: [
       { id: 'native', label: bi('в initContainers с restartPolicy: Always', 'in initContainers with restartPolicy: Always') },
       { id: 'plain', label: bi('обычным контейнером в containers', 'as an ordinary container in containers') }] },
-    { id: 'grace', group: bi('Остановка', 'Stopping'), label: bi('Срок остановки terminationGracePeriodSeconds', 'Grace period terminationGracePeriodSeconds'), kind: 'choice', default: '30', options: [{ id: '10', label: bi('10 s', '10 s') }, { id: '30', label: bi('30 s', '30 s') }, { id: '60', label: bi('60 s', '60 s') }] },
+    { id: 'grace', group: bi('Остановка', 'Stopping'), label: bi('Срок остановки (terminationGracePeriodSeconds)', 'Grace period (terminationGracePeriodSeconds)'), kind: 'choice', default: '30', options: [{ id: '10', label: bi('10 с', '10 s') }, { id: '30', label: bi('30 с', '30 s') }, { id: '60', label: bi('60 с', '60 s') }] },
     { id: 'preStop', group: bi('Остановка', 'Stopping'), label: bi('Хук preStop у app', 'The preStop hook of app'), kind: 'choice', default: '5', options: [{ id: '0', label: bi('нет', 'none') }, { id: '5', label: bi('sleep 5', 'sleep 5') }, { id: '40', label: bi('sleep 40', 'sleep 40') }] },
     { id: 'handlesTerm', group: bi('Остановка', 'Stopping'), label: bi('Приложение обрабатывает TERM', 'The application handles TERM'), kind: 'toggle', default: true },
     { id: 'deleted', label: bi('Под удалён', 'The pod is deleted'), kind: 'toggle', default: false, hidden: true },
@@ -131,10 +151,10 @@ export const podOrderScene: Scene<S> = {
   asks: [{
     id: 'hook-code',
     prompt: bi('Хук preStop — sleep 40, срок остановки 30 секунд, приложение обрабатывает TERM. С каким кодом завершится app?', 'The preStop hook is sleep 40, the grace period is 30 seconds, and the application handles TERM. With which code will app exit?'),
-    options: [{ id: '137', text: bi('137: срок кончится раньше хука', '137: the period runs out before the hook') }, { id: '0', text: bi('0: приложение обработает TERM', '0: the application handles TERM') }, { id: '143', text: bi('143', '143') }],
+    options: [{ id: '137', text: bi('137: срок кончится раньше хука, и kubelet сразу пошлёт KILL', '137: the period runs out before the hook, and the kubelet sends KILL at once') }, { id: '0', text: bi('0: приложение успеет обработать TERM', '0: the application manages to handle TERM') }, { id: '143', text: bi('143', '143') }],
     trigger: (c, p) => c.kind === 'action' && c.id === 'delete' && p.preStop === '40' && p.grace === '30' && !!p.handlesTerm,
     resolve: (f) => f.find((x) => x.state.code)?.state.code ?? '0',
-    why: bi('Срок один на всю остановку и включает хук. Через тридцать секунд хук ещё идёт, TERM так и не отправлен, и kubelet посылает KILL.', 'The grace period covers the whole stop, hook included. After thirty seconds the hook is still running, TERM has never been sent, and the kubelet sends KILL.'),
+    why: bi('Срок один на всю остановку и включает хук. Через тридцать секунд хук ещё идёт, и kubelet перестаёт его ждать: он посылает TERM и даёт ещё две секунды, прежде чем послать KILL. Приложение обрабатывает TERM за секунду и завершается с кодом 0. Код 137 был бы, если бы приложение TERM не обрабатывало.', 'The grace period covers the whole stop, hook included. After thirty seconds the hook is still running, and the kubelet stops waiting for it: it sends TERM and gives two more seconds before KILL. The application handles TERM within a second and exits with code 0. The code would be 137 if the application did not handle TERM.'),
   }],
   cards: {
     wait: { title: bi('Init-контейнер wait-db', 'Init container wait-db'), what: bi('Ждёт, пока откроется порт базы данных, и завершается с кодом 0. Пока он не завершился, следующий контейнер не запускается.', 'Waits until the database port opens and exits with code 0. Until it has exited, the next container does not start.'), who: bi('Kubelet, первым из списка initContainers.', 'The kubelet, first in the initContainers list.'), see: 'kubectl logs web -c wait-db' },
@@ -159,7 +179,7 @@ export const podOrderScene: Scene<S> = {
       g.append(el(w, podOrderScene, r === 'off' || r === 'gone' || r === 'done' ? 'pale' : '', rect(x - 90, y - 28, 180, 56, cls), text(x, y - 6, NAMES[w], 'dx-mono', 0, 'middle'), text(x, y + 14, note, 'dx-small dx-muted', 0, 'middle')));
     }
     if (st.clock !== null) {
-      g.append(el('clock', podOrderScene, '', rect(560, 300, 200, 50, st.clock > 0 ? 'box-warn' : 'box-err', 6), text(660, 322, `${st.clock} / ${st.grace} s`, 'dx-mono dx-big', 0, 'middle'), text(660, 340, tr(bi('осталось от срока', 'left of the period')), 'dx-small dx-muted', 0, 'middle')));
+      g.append(el('clock', podOrderScene, '', rect(560, 300, 200, 50, st.clock > 0 ? 'box-warn' : 'box-err', 6), text(660, 322, `${st.clock} / ${st.grace} ${tr(bi('с', 's'))}`, 'dx-mono dx-big', 0, 'middle'), text(660, 340, tr(bi('осталось от срока', 'left of the period')), 'dx-small dx-muted', 0, 'middle')));
     }
     if (st.env) g.append(mover([400, 330], [POS[st.env.to][0], POS[st.env.to][1] - 46], v, envelope([st.env.kind], st.env.kind === 'KILL' ? 'kill' : '', 80)));
     if (st.code) g.append(text(POS.app[0], POS.app[1] + 50, `exit ${st.code}`, st.code === '137' ? 'dx-mono dx-errt' : 'dx-mono dx-okt', 0, 'middle'));

@@ -200,15 +200,17 @@ describe('the living models', () => {
   it('stops a pod in order: preStop, TERM, then the native sidecar, which ships the last line', () => {
     expect(stopPlan({ preStop: 5, grace: 30, handlesTerm: true, native: true })).toMatchObject({ termAt: 5, appCode: 0, shippedLast: true });
     expect(stopPlan({ preStop: 5, grace: 30, handlesTerm: true, native: false }).shippedLast).toBe(false);
-    expect(stopPlan({ preStop: 40, grace: 30, handlesTerm: true, native: true }).appCode).toBe(137);
+    // A hook longer than the period: TERM when the period ends, two more seconds, and a handler makes it.
+    expect(stopPlan({ preStop: 40, grace: 30, handlesTerm: true, native: true })).toMatchObject({ termAt: 30, appExitAt: 31, appCode: 0, shippedLast: true });
+    expect(stopPlan({ preStop: 40, grace: 30, handlesTerm: false, native: true }).appCode).toBe(137);
     expect(stopPlan({ preStop: 0, grace: 10, handlesTerm: false, native: true })).toMatchObject({ appExitAt: 10, appCode: 137 });
   });
 
   it('sends the CRI calls in the kubelet’s order', () => {
     expect(syncRun(['put']).calls).toEqual(['RunPodSandbox', 'CreateContainer', 'StartContainer']);
     expect(syncRun(['put', 'kill']).calls.slice(3)).toEqual(['CreateContainer', 'StartContainer']);
-    expect(syncRun(['put', 'edit']).calls.slice(3)).toEqual(['StopPodSandbox', 'RemovePodSandbox', 'RunPodSandbox', 'CreateContainer', 'StartContainer']);
-    expect(syncRun(['put', 'remove']).calls.slice(3)).toEqual(['StopPodSandbox', 'RemovePodSandbox']);
+    expect(syncRun(['put', 'edit']).calls.slice(3)).toEqual(['StopContainer', 'StopPodSandbox', 'RunPodSandbox', 'CreateContainer', 'StartContainer', 'RemovePodSandbox']);
+    expect(syncRun(['put', 'remove']).calls.slice(3)).toEqual(['StopContainer', 'StopPodSandbox', 'RemovePodSandbox']);
     expect(syncRun(['put'], true).calls).toEqual(['RunPodSandbox', 'PullImage']);
   });
 });

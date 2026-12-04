@@ -14,20 +14,23 @@ const items: Item[] = [
   { id: 'pod', kind: 'group', x: 300, y: 10, w: 890, h: 640, tone: 'k8s' },
   { id: 'sandbox', x: 330, y: 60, w: 830, h: 70, tone: 'ns' },
   { id: 'web', kind: 'group', x: 330, y: 170, w: 390, h: 280, tone: 'process' },
-  { id: 'webBin', kind: 'chip', x: 350, y: 215, w: 350, h: 50, tone: 'store', mono: true },
-  { id: 'webPid', x: 350, y: 280, w: 350, h: 60, tone: 'ns', notLayer: 'target' },
+  // The PID cards are on top and narrower, so the "shared PID namespace" arrow between them
+  // has room for its label and does not cross the "sees web's root" line below.
+  { id: 'webPid', x: 350, y: 215, w: 300, h: 50, tone: 'ns' },
+  { id: 'webBin', kind: 'chip', x: 350, y: 285, w: 350, h: 50, tone: 'store', mono: true },
   { id: 'dbg', kind: 'group', x: 760, y: 170, w: 400, h: 280, tone: 'process', dashed: true },
-  { id: 'dbgBin', kind: 'chip', x: 780, y: 215, w: 360, h: 50, tone: 'store', mono: true },
-  { id: 'dbgPid', x: 780, y: 280, w: 360, h: 60, tone: 'ns', notLayer: 'target' },
-  { id: 'sharedPid', x: 350, y: 280, w: 790, h: 60, tone: 'ns', layer: 'target' },
+  { id: 'dbgPid', x: 830, y: 215, w: 310, h: 50, tone: 'ns', notLayer: 'target' },
+  { id: 'sharedPid', x: 830, y: 215, w: 310, h: 50, tone: 'ns', layer: 'target' },
+  { id: 'dbgBin', kind: 'chip', x: 780, y: 285, w: 360, h: 50, tone: 'store', mono: true },
   { id: 'procRoot', kind: 'chip', x: 780, y: 360, w: 360, h: 70, tone: 'kernel', mono: true, layer: 'target' },
-  { id: 'lacks', kind: 'note', x: 330, y: 480, w: 830, h: 150 },
+  { id: 'lacks', kind: 'note', x: 330, y: 530, w: 830, h: 100 },
   { id: 'eReq', kind: 'edge', from: 'kubectl', to: 'api' },
   { id: 'eWatch', kind: 'edge', from: 'api', to: 'kubelet' },
-  { id: 'eStart', kind: 'edge', from: 'kubelet', to: 'dbg', via: [[280, 300], [280, 460], [960, 460]], toAt: [960, 450] },
+  { id: 'eStart', kind: 'edge', from: 'kubelet', to: 'dbg', fromAt: [260, 300], via: [[280, 300], [280, 490], [960, 490]], toAt: [960, 450], labelAt: [560, 490] },
   { id: 'eJoinWeb', kind: 'edge', from: 'web', to: 'sandbox', fromAt: [525, 170], toAt: [525, 130] },
   { id: 'eJoinDbg', kind: 'edge', from: 'dbg', to: 'sandbox', fromAt: [960, 170], toAt: [960, 130] },
-  { id: 'eRoot', kind: 'edge', from: 'procRoot', to: 'webBin', layer: 'target', via: [[740, 395], [740, 240]], toAt: [700, 240] },
+  { id: 'eSharePid', kind: 'edge', from: 'sharedPid', to: 'webPid', layer: 'target', fromAt: [830, 240], toAt: [650, 240], arrow: 'both' },
+  { id: 'eRoot', kind: 'edge', from: 'procRoot', to: 'webBin', layer: 'target', via: [[740, 395], [740, 310]], toAt: [700, 310] },
 ];
 
 const text: Record<string, ItemText> = {
@@ -42,7 +45,7 @@ const text: Record<string, ItemText> = {
   dbg: { label: b('Ephemeral-контейнер debugger', 'Ephemeral container debugger'), src: 'Ephemeral-контейнер', what: b('Временный отладочный контейнер со своим образом и инструментами. Он запускается в песочнице пода и исчезает вместе с подом.', 'A temporary debugging container with its own image and tools. It runs in the pod’s sandbox and goes away with the pod.'), who: b('Kubelet по описанию из spec.ephemeralContainers.', 'The kubelet, from spec.ephemeralContainers.'), see: ['kubectl describe pod web'] },
   dbgBin: { label: b('корень: busybox — sh, ps, cat, wget', 'root: busybox — sh, ps, cat, wget'), what: b('Свой корень ephemeral-контейнера из образа busybox с инструментами.', 'The ephemeral container’s own root from the busybox image with its tools.'), who: b('Containerd.', 'containerd.'), see: ['kubectl debug -it web --image=busybox:1.37 -- ls /bin'] },
   dbgPid: { label: b('PID: своё, sh = PID 1', 'PID: its own, sh = PID 1'), what: b('Без флага --target у ephemeral-контейнера своё пространство PID, и процессов приложения он не видит.', 'Without --target the ephemeral container has its own PID namespace and does not see the application’s processes.'), who: b('Crun.', 'crun.'), see: ['ps'] },
-  sharedPid: { label: b('PID контейнера web: /server = PID 1, sh = PID 7', 'PID of container web: /server = PID 1, sh = PID 7'), example: true, what: b('С флагом --target=web ephemeral-контейнер входит в пространство PID контейнера web: ps показывает процессы приложения.', 'With --target=web the ephemeral container joins the PID namespace of the web container: ps shows the application’s processes.'), who: b('Kubelet просит контейнерную среду войти в пространство PID указанного контейнера, как это делает nsenter.', 'The kubelet asks the container runtime to join the PID namespace of the named container, as nsenter does.'), see: ['ps', 'cat /proc/1/cmdline'] },
+  sharedPid: { label: b('PID как у web: sh = PID 7', 'PID of web: sh = PID 7'), example: true, what: b('С флагом --target=web ephemeral-контейнер входит в пространство PID контейнера web: ps показывает процессы приложения.', 'With --target=web the ephemeral container joins the PID namespace of the web container: ps shows the application’s processes.'), who: b('Kubelet просит контейнерную среду войти в пространство PID указанного контейнера, как это делает nsenter.', 'The kubelet asks the container runtime to join the PID namespace of the named container, as nsenter does.'), see: ['ps', 'cat /proc/1/cmdline'] },
   procRoot: { label: '/proc/1/root  /proc/1/environ', what: b('Через /proc/1/root виден корень контейнера web, через /proc/1/environ — его переменные окружения, а через /proc/1/fd — открытые файлы.', 'Through /proc/1/root you see the web container’s root, through /proc/1/environ its environment variables, and through /proc/1/fd its open files.'), who: b('Ядро показывает это для каждого процесса в /proc.', 'The kernel shows this for every process in /proc.'), see: ["tr '\\0' '\\n' < /proc/1/environ", 'ls -l /proc/1/fd'] },
   lacks: { label: b('У ephemeral-контейнера нет портов, проверок и ресурсов; его нельзя перезапустить или удалить отдельно от пода', 'An ephemeral container has no ports, probes or resources; it cannot be restarted or deleted apart from the pod'), what: b('Ephemeral-контейнер служит только для отладки, поэтому Kubernetes не даёт задать ему то, что нужно рабочим контейнерам.', 'An ephemeral container is only for debugging, so Kubernetes does not let you give it what working containers need.'), who: b('Проверку делает API-сервер.', 'The API server enforces this.'), see: ['kubectl explain pod.spec.ephemeralContainers'] },
   eReq: { label: b('добавляет контейнер', 'adds a container'), cardOf: 'api' },
@@ -50,6 +53,7 @@ const text: Record<string, ItemText> = {
   eStart: { label: 'CreateContainer, StartContainer', what: b('Kubelet создаёт и запускает контейнер в существующей песочнице; новой песочницы не появляется.', 'The kubelet creates and starts the container in the existing sandbox; no new sandbox appears.'), who: b('Kubelet через CRI.', 'The kubelet, through CRI.'), see: ['crictl ps --pod <pod-id>'] },
   eJoinWeb: { label: b('входит', 'joins'), cardOf: 'sandbox' },
   eJoinDbg: { label: b('входит', 'joins'), cardOf: 'sandbox' },
+  eSharePid: { label: b('общее пространство PID', 'shared PID namespace'), cardOf: 'sharedPid' },
   eRoot: { label: b('видит корень web', 'sees web’s root'), cardOf: 'procRoot' },
 };
 

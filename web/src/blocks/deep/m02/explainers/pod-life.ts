@@ -156,7 +156,7 @@ export function podLife(p: LifeParams): { segs: Seg[]; dots: Dot[]; events: Life
     }
     const d = backoffAfter(crashes);
     reason = 'CrashLoopBackOff';
-    segs.push({ from: t, to: Math.min(HORIZON, t + d), state: 'backoff', ready: false, label: `${d} s` });
+    segs.push({ from: t, to: Math.min(HORIZON, t + d), state: 'backoff', ready: false, label: String(d) });
     events.push({ t: t + 0.5, id: `backoff-${runs}`, focus: 'delay', caption: crashes === 1
       ? fmt(bi('Политика {pol} велит перезапустить контейнер, но kubelet сначала выжидает {d} секунд. Контейнер в состоянии Waiting с причиной CrashLoopBackOff, а фаза пода остаётся Running.', 'The {pol} policy says to restart the container, but the kubelet first waits {d} seconds. The container is Waiting with the reason CrashLoopBackOff, and the pod phase stays Running.'), { pol: p.policy, d })
       : fmt(bi('Контейнер падает снова, и задержка удваивается: теперь {d} секунд. Дальше она дорастёт до пяти минут.', 'The container crashes again, and the delay doubles: {d} seconds now. It will grow up to five minutes.'), { d }) });
@@ -203,8 +203,8 @@ export const podLifeScene: Scene<S> = {
   id: 'deep.pod-life',
   title: bi('Жизнь контейнера: перезапуски и проверки', 'The life of a container: restarts and probes'),
   summary: bi(
-    'Лента времени на десять минут, время идёт слева направо. Верхняя полоса — фаза пода, ниже состояние контейнера: синий — работает, серый — создаётся, жёлтый — kubelet выжидает перед перезапуском, красный — завершился. Ниже дорожки трёх проверок: зелёная точка — проверка прошла, красная — нет. Внизу полоса готовности.',
-    'A ten-minute time tape, time runs left to right. The top band is the pod phase, below it the container state: blue is running, grey is being created, yellow is the kubelet waiting before a restart, red is exited. Below are the lanes of the three probes: a green dot is a passed probe, a red one a failed probe. At the bottom is the readiness band.'),
+    'Лента времени на десять минут, время идёт слева направо. Верхняя полоса — фаза пода, ниже состояние контейнера: синий — работает, серый — создаётся, жёлтый — kubelet выжидает перед перезапуском, красный — завершился. Ниже дорожки трёх проверок: зелёная точка — проверка прошла, красная — нет. Внизу полоса условия пода Ready: зелёная, пока под готов принимать запросы.',
+    'A ten-minute time tape, time runs left to right. The top band is the pod phase, below it the container state: blue is running, grey is being created, yellow is the kubelet waiting before a restart, red is exited. Below are the lanes of the three probes: a green dot is a passed probe, a red one a failed probe. At the bottom is the band of the pod’s Ready condition: green while the pod is ready to take requests.'),
   legend: [
     { cls: 'sw-run', text: bi('контейнер работает', 'the container is running') },
     { cls: 'sw-thr', text: bi('задержка перед перезапуском', 'the delay before a restart') },
@@ -217,7 +217,7 @@ export const podLifeScene: Scene<S> = {
     { id: 'exitCode', group: bi('Приложение', 'Application'), label: bi('Код выхода процесса', 'Exit code of the process'), kind: 'choice', default: '1', options: [
       { id: '0', label: bi('0, успех', '0, success') }, { id: '1', label: bi('1, ошибка', '1, error') }] },
     { id: 'startup', group: bi('Приложение', 'Application'), label: bi('Сколько приложение загружается', 'How long the application takes to load'), kind: 'choice', default: '0', options: [
-      { id: '0', label: bi('сразу готово', 'ready at once') }, { id: '40', label: bi('40 s', '40 s') }, { id: '90', label: bi('90 s', '90 s') }] },
+      { id: '0', label: bi('сразу готово', 'ready at once') }, { id: '40', label: bi('40 с', '40 s') }, { id: '90', label: bi('90 с', '90 s') }] },
     { id: 'hangAfter', group: bi('Приложение', 'Application'), label: bi('Приложение зависает', 'The application hangs'), kind: 'choice', default: '0', options: [
       { id: '0', label: bi('никогда', 'never') }, { id: '120', label: bi('через 2 минуты', 'after 2 minutes') }] },
     { id: 'policy', group: bi('Под', 'Pod'), label: bi('restartPolicy пода', 'The pod’s restartPolicy'), kind: 'choice', default: 'Always', options: [
@@ -258,7 +258,7 @@ export const podLifeScene: Scene<S> = {
     state: { title: bi('Состояние контейнера', 'Container state'), what: bi('Waiting с причиной, Running с временем запуска или Terminated с кодом выхода. Колонка STATUS в kubectl get pods показывает причину ожидания, если она есть.', 'Waiting with a reason, Running with the start time, or Terminated with the exit code. The STATUS column of kubectl get pods shows the waiting reason, if there is one.'), who: bi('Kubelet, после каждого изменения.', 'The kubelet, after every change.'), see: 'kubectl describe pod web' },
     delay: { title: bi('Задержка перезапуска', 'Restart back-off'), what: bi('Пауза перед очередным перезапуском упавшего контейнера: 10, 20, 40, 80, 160 и дальше по 300 секунд. Пока она идёт, контейнер в состоянии Waiting с причиной CrashLoopBackOff.', 'The pause before the next restart of a crashed container: 10, 20, 40, 80, 160 and then 300 seconds each. While it runs, the container is Waiting with the reason CrashLoopBackOff.'), who: bi('Kubelet считает её сам для каждого контейнера.', 'The kubelet keeps it for each container.'), see: 'kubectl get events --field-selector reason=BackOff' },
     probes: { title: bi('Проверки', 'Probes'), what: bi('Действия, которыми kubelet по расписанию узнаёт, как дела у приложения: команда в контейнере, HTTP-запрос, TCP-соединение или gRPC. Проверка запуска откладывает остальные, проверка жизнеспособности перезапускает зависший контейнер, проверка готовности снимает под с приёма запросов.', 'Actions with which the kubelet checks the application on a schedule: a command in the container, an HTTP request, a TCP connection or gRPC. The startup probe holds the others back, the liveness probe restarts a hung container, the readiness probe takes the pod off requests.'), who: bi('Их задаёт автор манифеста, выполняет kubelet.', 'The manifest author sets them; the kubelet runs them.'), see: 'kubectl describe pod web | grep -E "Liveness|Readiness|Startup"' },
-    ready: { title: bi('Готовность', 'Readiness'), what: bi('Можно ли отправлять поду запросы. Когда проверки готовности нет, контейнер считается готовым сразу после запуска.', 'Whether requests may be sent to the pod. Without a readiness probe, the container counts as ready as soon as it starts.'), who: bi('Kubelet по проверке готовности.', 'The kubelet, from the readiness probe.'), see: 'kubectl get pods' },
+    ready: { title: bi('Условие Ready', 'The Ready condition'), what: bi('Одно из условий пода в status.conditions: можно ли отправлять поду запросы. Когда проверки готовности нет, контейнер считается готовым сразу после запуска. Колонка READY в kubectl get pods показывает, сколько контейнеров пода готово.', 'One of the pod conditions in status.conditions: whether requests may be sent to the pod. Without a readiness probe, the container counts as ready as soon as it starts. The READY column of kubectl get pods shows how many of the pod’s containers are ready.'), who: bi('Kubelet по проверке готовности.', 'The kubelet, from the readiness probe.'), see: "kubectl get pod web -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}'" },
     restarts: { title: 'RESTARTS', what: bi('Сколько раз kubelet перезапускал контейнер. Растёт всё медленнее, потому что растёт задержка.', 'How many times the kubelet has restarted the container. It grows slower and slower because the delay grows.'), who: bi('Kubelet, поле restartCount.', 'The kubelet, the restartCount field.'), see: 'kubectl get pods' },
   },
   size: (n) => (n ? { w: 780, h: 380 } : { w: 780, h: 380 }),
@@ -272,15 +272,19 @@ export const podLifeScene: Scene<S> = {
     label(ROWS.startup, 'probes', 'проверка запуска', 'startup');
     label(ROWS.liveness, 'probes', 'жизнеспособность', 'liveness');
     label(ROWS.readiness, 'probes', 'готовность', 'readiness');
-    label(ROWS.ready, 'ready', 'READY', 'READY');
+    label(ROWS.ready, 'ready', 'условие Ready', 'Ready condition');
     g.append(rect(X0, ROWS.phase, W, 22, 'box', 3));
     g.append(text(X0 + 6, ROWS.phase + 15, st.phase, 'dx-mono dx-small'));
+    // The phase stays Running through crashes: what changes is the container state below.
+    if (st.phase === 'Running' && st.segs.some((s) => s.state === 'backoff' && s.from <= st.t)) {
+      g.append(text(X0 + 90, ROWS.phase + 15, tr(bi('фаза не меняется, меняется состояние контейнера', 'the phase does not change; the container state does')), 'dx-small dx-muted'));
+    }
     for (const s of st.segs) {
       if (s.from > st.t) continue;
       const to = Math.min(s.to, Math.max(st.t, s.from + 1));
       const cls = s.state === 'running' ? 'fill-mem' : s.state === 'backoff' ? 'fill-warn' : s.state === 'terminated' ? 'fill-err' : 'fill-idle';
       g.append(rect(xs(s.from), ROWS.state, Math.max(2, xs(to) - xs(s.from)), 26, cls, 2));
-      if (s.state === 'backoff') g.append(rect(xs(s.from), ROWS.delay, Math.max(2, xs(to) - xs(s.from)), 16, 'fill-warn', 2), text(xs(s.from) + 2, ROWS.delay + 30, s.label ?? '', 'dx-small dx-mono'));
+      if (s.state === 'backoff') g.append(rect(xs(s.from), ROWS.delay, Math.max(2, xs(to) - xs(s.from)), 16, 'fill-warn', 2), text(xs(s.from) + 2, ROWS.delay + 30, `${s.label ?? ''} ${tr(bi('с', 's'))}`, 'dx-small dx-mono'));
       if (s.state === 'terminated') g.append(text(xs(s.from) + 4, ROWS.state + 17, s.label ?? '', 'dx-small dx-mono'));
       if (s.ready) g.append(rect(xs(s.from), ROWS.ready, Math.max(2, xs(to) - xs(s.from)), 14, 'fill-ok', 2));
     }
@@ -289,7 +293,7 @@ export const podLifeScene: Scene<S> = {
       g.append(rect(xs(d.t) - 3, ROWS[d.kind] + 4, 6, 6, d.ok ? 'fill-ok' : 'fill-err', 3));
     }
     g.append(line([xs(st.t), 30], [xs(st.t), 340], 'wire-dash'));
-    g.append(text(xs(st.t), 356, `${Math.round(st.t)} s`, 'dx-small dx-mono', 0, 'middle'));
+    g.append(text(xs(st.t), 356, `${Math.round(st.t)} ${tr(bi('с', 's'))}`, 'dx-small dx-mono', 0, 'middle'));
     g.append(el('restarts', podLifeScene, '', rect(X0, 362, 180, 16, 'box', 3), text(X0 + 6, 374, `RESTARTS ${st.restarts}`, 'dx-small dx-mono')));
   },
   delta(_prev, next, c) {
