@@ -46,7 +46,10 @@ describe('module 6: one course module', () => {
         expect(at.get(c!.introducedIn)! <= at.get(l.id)!, `${l.id} uses ${id}, introduced later in ${c!.introducedIn}`).toBe(true);
       }
       const cluster = l.sections.some((s) => s.kind === 'terminal');
-      if (cluster) for (const id of KERNEL) expect(links.includes(id), `${l.id} works in the cluster and links the kernel concept ${id}`).toBe(false);
+      // deep.csi-inside works on the node itself: the container runtime gives the container its own
+      // mount namespace, so the kernel concept deep.namespace is the right link there.
+      const kernel = l.id === 'deep.csi-inside' ? KERNEL.filter((id) => id !== 'deep.namespace') : KERNEL;
+      if (cluster) for (const id of kernel) expect(links.includes(id), `${l.id} works in the cluster and links the kernel concept ${id}`).toBe(false);
     }
   });
 
