@@ -28,8 +28,9 @@ function labsOf(s: Section): { lab: DeepLabProps; tasks: string[] }[] {
 
 describe('deep: the theory course', () => {
   it('lists module 1 once: theory, practice lessons, the final lesson', () => {
-    const m01 = DEEP_LESSONS.filter((l) => DEEP_MODULES[0].lessons.includes(l.id));
-    expect(m01.map((l) => l.id)).toEqual([...THEORY, ...PRACTICE, 'm01.final'].map((s) => `deep.${s}`));
+    const m01 = DEEP_MODULES[0].lessons;
+    expect(m01).toEqual([...THEORY, ...PRACTICE, 'm01.final'].map((s) => `deep.${s}`));
+    expect(DEEP_LESSONS.slice(0, m01.length).map((l) => l.id)).toEqual(m01);
     expect(DEEP_MODULES[0].title.ru).toBe('Модуль 1. Контейнеризация изнутри');
     expect(registry.blocks.has('training')).toBe(false);
     // Every lesson of the course is in exactly one course module, in course order.

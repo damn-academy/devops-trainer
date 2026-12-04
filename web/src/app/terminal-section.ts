@@ -20,7 +20,7 @@ import { mountTerminal, type TerminalHandle } from '../engine/terminal/widget';
 import { prose } from './common';
 import { externalButton } from '../engine/ai/external-panel';
 import { askBox } from './mentor';
-import { attachReal, ENGINE_L, enginePref, isReal, loadEnginePref, offersReal, onEnginePref, realCapability, realFacts, needsReach, setEnginePref, taskOnReal, type K8sEngine, type RealCluster } from './real-engine';
+import { attachReal, ENGINE_L, taskOnSim, taskRunsOn, enginePref, isReal, loadEnginePref, offersReal, onEnginePref, realCapability, realFacts, needsReach, setEnginePref, taskOnReal, type K8sEngine, type RealCluster } from './real-engine';
 import type { ClusterStatus } from '../engine/kube-wasm/tab-cluster';
 import type { ServerClusterStatus } from '../engine/serverlab/cluster';
 import { serverLabConfig } from '../engine/serverlab/client';
@@ -180,7 +180,8 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
 
   const renderGoals = () => {
     clear(goals);
-    const current = o.tasks.find((x) => !passed.has(x.id));
+    // A task this engine cannot check is passed over: the next one is current.
+    const current = o.tasks.find((x) => !passed.has(x.id) && taskRunsOn(x, engine)) ?? o.tasks.find((x) => !passed.has(x.id));
     const idx = current ? o.tasks.indexOf(current) + 1 : o.tasks.length;
     // With one task there is no order to tell.
     progress.hidden = o.tasks.length === 1 && !!current;
@@ -199,6 +200,10 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
         body.append(h('span.sr-only', {}, t(TL.passed)));
         goals.append(li);
         continue;
+      }
+      if (!onReal() && !sourceKey) {
+        const r = taskOnSim(task);
+        if (!r.runs) body.append(h('p.goal-engine.small', { 'data-real': 'real-only' }, h('strong', {}, t(ENGINE_L.realOnly)), '. ', t(r.why!)));
       }
       if (onReal()) {
         const r = taskOnReal(task, engine);
@@ -290,7 +295,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     const failures: { task: Task; say: string }[] = [];
     for (const task of o.tasks) {
       if (passed.has(task.id)) continue;
-      if (onReal() && !taskOnReal(task, engine).runs) continue;
+      if (!taskRunsOn(task, engine)) continue;
       const r = evaluateCheck(task.check, facts, initial);
       if (r.pass) {
         passed.add(task.id);

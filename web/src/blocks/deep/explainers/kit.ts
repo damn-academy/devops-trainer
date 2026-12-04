@@ -210,6 +210,14 @@ export function mover(from: Pt | undefined, to: Pt, v: View, ...children: SVGEle
   return g;
 }
 
+/** The point `d` short of `to` on the way from `from`: an envelope stops there, beside its target instead of on top of its labels. */
+export function shortOf(from: Pt | undefined, to: Pt, d: number): Pt {
+  if (!from) return to;
+  const dx = to[0] - from[0], dy = to[1] - from[1];
+  const len = Math.hypot(dx, dy);
+  return len <= d ? to : [to[0] - (dx / len) * d, to[1] - (dy / len) * d];
+}
+
 /** A labelled letter-envelope: the thing handed over between two places. */
 export function envelope(lines: string[], cls = '', w = 132): SVGGElement {
   const hgt = 12 + lines.length * 13;

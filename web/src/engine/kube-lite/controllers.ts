@@ -157,6 +157,13 @@ export function templateWithoutHash(t: Obj): Obj {
 
 function deployment(c: Cluster, d: Obj): void {
   const ns = d.metadata.namespace;
+  // Claim ReplicaSets without a controller that match the selector, as the
+  // real controller does (ClaimReplicaSets): a Deployment created under a new
+  // name with the same selector and template adopts the orphans of the old one.
+  for (const rs of c.list('ReplicaSet', ns)) {
+    if (!controllerOf(rs) && !rs.metadata.deletionTimestamp && selects(d.spec.selector, rs.metadata.labels))
+      c.put({ ...rs, metadata: { ...rs.metadata, ownerReferences: [...(rs.metadata.ownerReferences ?? []), ownerRef(d)] } });
+  }
   const owned = c.list('ReplicaSet', ns).filter((rs) => controllerOf(rs)?.uid === d.metadata.uid);
   const hash = templateHash(templateWithoutHash(d.spec.template));
   let newRs = owned.find((rs) => rs.metadata.labels?.['pod-template-hash'] === hash);

@@ -64,6 +64,13 @@ describe('the sweep catalog solves every terminal on the simulator', () => {
       for (const step of steps) {
         const task = t.tasks.find((x) => x.id === step.task)!;
         const where = () => `${t.key}/${step.task}\n${log.slice(-4000)}`;
+        // A task only the real API can check (raw HTTP, server-side apply, a
+        // real conflict): the simulator runs its simDo, if any, for the state
+        // later tasks need, and judges nothing; the real sweep proves it.
+        if (task.real && 'realOnly' in task.real) {
+          for (const line of step.simDo ?? []) await sh(line);
+          continue;
+        }
 
         // The wrong attempt; a stdout check looks at the attempt's own output.
         for (const line of step.wrong) await sh(line);
