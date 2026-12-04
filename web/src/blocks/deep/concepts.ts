@@ -13,6 +13,7 @@
 
 import { bi } from '../../core/i18n';
 import type { Concept } from '../../core/types';
+import { M07_CONCEPTS } from './m07/concepts';
 import { M10_CONCEPTS } from './m10/concepts';
 
 const c = (id: string, introducedIn: string, term: [string, string], short: [string, string], forms?: Concept['forms']): Concept => ({
@@ -211,4 +212,6 @@ export const DEEP_CONCEPTS: Concept[] = [
   ]),
 ];
 
+// Module concepts live beside their lessons; append each module's list here.
+DEEP_CONCEPTS.push(...M07_CONCEPTS);
 DEEP_CONCEPTS.push(...M10_CONCEPTS);

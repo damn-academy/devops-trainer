@@ -1,0 +1,182 @@
+{
+ "recorded": "kube.wasm 1.37.2 under Node.js, no worker node",
+ "scenario": "04-vap.sh",
+ "steps": [
+  {
+   "line": "kubectl create namespace shop",
+   "code": 0,
+   "stdout": "namespace/shop created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl create namespace blog",
+   "code": 0,
+   "stdout": "namespace/blog created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f replicas-limit.yaml",
+   "code": 0,
+   "stdout": "validatingadmissionpolicy.admissionregistration.k8s.io/replicas-limit created\nvalidatingadmissionpolicybinding.admissionregistration.k8s.io/replicas-limit-shop created\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get validatingadmissionpolicies",
+   "code": 0,
+   "stdout": "NAME             VALIDATIONS   PARAMKIND   AGE\nreplicas-limit   1             <unset>     2s\n",
+   "stderr": "",
+   "loose": "replicas-limit\\s+1\\s+<unset>"
+  },
+  {
+   "line": "kubectl get validatingadmissionpolicybindings",
+   "code": 0,
+   "stdout": "NAME                  POLICYNAME       PARAMREF   AGE\nreplicas-limit-shop   replicas-limit   <unset>    2s\n",
+   "stderr": "",
+   "loose": "replicas-limit-shop\\s+replicas-limit\\s+<unset>"
+  },
+  {
+   "line": "kubectl -n shop create deployment big --image=trainer/web:1.0 --replicas=7",
+   "code": 1,
+   "stdout": "",
+   "stderr": "error: failed to create deployment: deployments.apps \"big\" is forbidden: ValidatingAdmissionPolicy 'replicas-limit' with binding 'replicas-limit-shop' denied request: no more than 5 replicas\n"
+  },
+  {
+   "line": "kubectl apply -f big.yaml",
+   "code": 1,
+   "stdout": "",
+   "stderr": "The deployments \"big\" is invalid: : ValidatingAdmissionPolicy 'replicas-limit' with binding 'replicas-limit-shop' denied request: no more than 5 replicas\n"
+  },
+  {
+   "line": "kubectl -n shop create deployment big --image=trainer/web:1.0 --replicas=7 --dry-run=server",
+   "code": 1,
+   "stdout": "",
+   "stderr": "error: failed to create deployment: deployments.apps \"big\" is forbidden: ValidatingAdmissionPolicy 'replicas-limit' with binding 'replicas-limit-shop' denied request: no more than 5 replicas\n"
+  },
+  {
+   "line": "kubectl -n blog create deployment big --image=trainer/web:1.0 --replicas=7",
+   "code": 0,
+   "stdout": "deployment.apps/big created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop create deployment small --image=trainer/web:1.0 --replicas=2",
+   "code": 0,
+   "stdout": "deployment.apps/small created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop patch deployment small -p '{\"spec\":{\"replicas\":8}}'",
+   "code": 1,
+   "stdout": "",
+   "stderr": "The deployments \"small\" is invalid: : ValidatingAdmissionPolicy 'replicas-limit' with binding 'replicas-limit-shop' denied request: no more than 5 replicas\n"
+  },
+  {
+   "line": "kubectl -n shop scale deployment small --replicas=9",
+   "code": 0,
+   "stdout": "deployment.apps/small scaled\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f replicas-limit-warn.yaml",
+   "code": 0,
+   "stdout": "validatingadmissionpolicy.admissionregistration.k8s.io/replicas-limit configured\nvalidatingadmissionpolicybinding.admissionregistration.k8s.io/replicas-limit-shop configured\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop create deployment big --image=trainer/web:1.0 --replicas=7",
+   "code": 0,
+   "stdout": "deployment.apps/big created\n",
+   "stderr": "Warning: Validation failed for ValidatingAdmissionPolicy 'replicas-limit' with binding 'replicas-limit-shop': no more than 5 replicas\n"
+  },
+  {
+   "line": "kubectl apply -f registry.yaml",
+   "code": 0,
+   "stdout": "validatingadmissionpolicy.admissionregistration.k8s.io/our-registry created\nvalidatingadmissionpolicybinding.admissionregistration.k8s.io/our-registry-shop created\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop run hub --image=nginx:1.29",
+   "code": 0,
+   "stdout": "pod/hub created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f registry-done.yaml",
+   "code": 0,
+   "stdout": "validatingadmissionpolicy.admissionregistration.k8s.io/our-registry configured\nvalidatingadmissionpolicybinding.admissionregistration.k8s.io/our-registry-shop unchanged\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop run hub --image=nginx:1.29",
+   "code": 1,
+   "stdout": "",
+   "stderr": "Error from server (Forbidden): pods \"hub\" is forbidden: ValidatingAdmissionPolicy 'our-registry' with binding 'our-registry-shop' denied request: images must come from registry.lab\n"
+  },
+  {
+   "line": "kubectl -n shop run lab --image=registry.lab/web:1.0",
+   "code": 0,
+   "stdout": "pod/lab created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f team-label.yaml",
+   "code": 0,
+   "stdout": "validatingadmissionpolicy.admissionregistration.k8s.io/team-label created\nvalidatingadmissionpolicybinding.admissionregistration.k8s.io/team-label-shop created\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop create deployment nolabel --image=registry.lab/web:1.0",
+   "code": 1,
+   "stdout": "",
+   "stderr": "error: failed to create deployment: deployments.apps \"nolabel\" is forbidden: ValidatingAdmissionPolicy 'team-label' with binding 'team-label-shop' denied request: expression 'object.metadata.labels.team != ''' resulted in error: no such key: team\n"
+  },
+  {
+   "line": "kubectl apply -f team-label-fixed.yaml",
+   "code": 0,
+   "stdout": "validatingadmissionpolicy.admissionregistration.k8s.io/team-label configured\nvalidatingadmissionpolicybinding.admissionregistration.k8s.io/team-label-shop unchanged\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop create deployment nolabel --image=registry.lab/web:1.0",
+   "code": 1,
+   "stdout": "",
+   "stderr": "error: failed to create deployment: deployments.apps \"nolabel\" is forbidden: ValidatingAdmissionPolicy 'team-label' with binding 'team-label-shop' denied request: deployment nolabel has no team label\n"
+  }
+ ]
+}

@@ -76,6 +76,55 @@ auth can-i, apply/create from a mounted manifest, and delete. In-pod curl accept
 `sh -c 'curl -k -H "Authorization: Bearer $(cat /var/run/secrets/kubernetes.io/serviceaccount/token)" https://kubernetes.default.svc/api/v1/namespaces/default/pods'`.
 The tokens are intentionally simulator-only, not cryptographic Kubernetes tokens.
 
+### Identity, admission and audit
+
+Module 7 of Kubernetes Deep Dive (access, identity, admission) runs on the
+simulator with the API server's own texts. The transcripts in
+`tests/fixtures/kube-wasm-m07`, recorded on kube-apiserver 1.37 (kube.wasm),
+are replayed by `tests/kube-lite-m07.test.ts`, which compares every line.
+
+Credentials (`authn.ts`). kubectl authenticates the kubeconfig's user before
+any request. A ServiceAccount token from `kubectl create token NAME
+[--duration=10m] [--audience=…] [-o yaml]` is a signed JWT with the account's
+UID: it stops working when it expires or the account is deleted, even if an
+account of the same name comes back. A client certificate comes from a
+CertificateSigningRequest: `kubectl certificate approve|deny NAME`, and the
+signer controller of the controller manager issues the certificate for
+`kubernetes.io/kube-apiserver-client`; the private key in the kubeconfig must
+match it. An unknown token or a certificate the cluster did not sign gives
+`error: You must be logged in to the server (Unauthorized)`.
+`kubectl config set-cluster` and `set-credentials` write the kubeconfig
+(`--embed-certs` embeds the files), and `kubectl auth whoami [-o yaml]` shows
+the user, UID, groups and the credential's id. `--as` and `--as-group`
+impersonate as before; `base64` (encode, `-d`) is a shell command.
+
+Admission (`admit.ts`, `policy.ts`, `psa.ts`, `cel.ts`). Every create,
+update, patch and apply, including `--dry-run=server` and the pods that
+controllers create, goes through the chain in kube-apiserver's order: the
+built-in defaults, MutatingAdmissionPolicy, mutating webhooks, schema
+validation, Pod Security admission, ValidatingAdmissionPolicy, validating
+webhooks. Policies run a subset of CEL (macros, optionals, strings, lists,
+maps, `Object{}` and JSONPatch values) with the API server's compile and
+evaluation errors; binding actions Deny, Warn and Audit, `reason`,
+`messageExpression`, `matchConditions`, `variables` and `failurePolicy` work.
+`kubectl scale` goes through the `scale` subresource, so a rule on
+`deployments` does not see it. Webhooks are matched like the real ones but
+nothing answers them: a matching webhook fails with `service "x" not found`
+or `connection refused`, and its `failurePolicy` decides. Pod Security reads
+the namespace labels `pod-security.kubernetes.io/{enforce,warn,audit}` and
+runs the baseline and restricted checks in the API server's order: enforce
+refuses a pod, workloads and `warn` get warnings, relabelling a namespace
+warns about the pods already in it. A refused pod of a controller becomes a
+`FailedCreate` event of its ReplicaSet.
+
+Audit (`audit.ts`). Every request of the learner's kubectl is written as a
+JSON audit event in kube-apiserver's shape: the user, the impersonated user,
+the RBAC reason, `pod-security.kubernetes.io/*` and
+`validation.policy.admission.k8s.io/validation_failure` annotations.
+`cluster audit` prints the changes and refusals of the log, one event per
+line; on the cluster in the browser tab it reads kube-apiserver's own log
+from the moment the exercise took the cluster.
+
 ### StatefulSets
 
 The controller creates ordinal pod names with hostname/subdomain and the
@@ -268,6 +317,7 @@ All of these run with `npm test`; none of them is gated by an environment variab
 - `tests/kubernetes-kube-lite.test.ts`: utilities (hashes, quantities, ages) and the cluster: store, controllers, scheduler, kubelets, network, kubectl output.
 - `tests/kube-lite-depth.test.ts`: the RBAC API boundary and CLI, StatefulSet reconciliation, the Helm release lifecycle, authorization and rollout failure cases.
 - `tests/kube-lite-fidelity.test.ts`: lesson fidelity regressions.
+- `tests/kube-lite-m07.test.ts`, `tests/kube-lite-cel.test.ts`, `tests/kube-lite-real-reset.test.ts`: module 7 replayed against the recordings of kube-apiserver 1.37, the CEL subset, and the real cluster's reset of admission objects and Pod Security labels.
 - `tests/kubernetes-addons.test.ts`: every add-on works only while it is installed and its pod runs, and every constructor scenario shows its real symptom.
 - `tests/kubernetes-access-storage-helm.test.ts`, `tests/kubernetes-content.test.ts`, `tests/kubernetes-beginner-solutions.test.ts`, `tests/kubernetes-round2.test.ts`, `tests/kubernetes-w4.test.ts`, `tests/kubernetes-exams.test.ts`: every Kubernetes task is false at the start and passes after its reference solution.
 - `tests/kubernetes-realcheck.test.ts`: `trainer-check.sh` and the decoding of its block.

@@ -8,6 +8,7 @@ import { reconcileStatefulSet } from './statefulset';
 import { qosClass, selects, selectsMap } from './admission';
 import type { Cluster } from './cluster';
 import { tolerates } from './scheduler';
+import { controllerCreate } from './admit';
 import { clone, deepEqual, intOrPercent, iso, parseDuration, templateHash, type Obj } from './util';
 
 export const NODE_MONITOR_GRACE = 50_000;
@@ -327,10 +328,8 @@ function replicaSet(c: Cluster, rs: Obj): void {
   if (active.length < want) {
     for (let i = active.length; i < want; i++) {
       const tpl = clone(rs.spec.template);
-      const pod = c.create(
-        { apiVersion: 'v1', kind: 'Pod', metadata: { generateName: `${rs.metadata.name}-`, namespace: ns, labels: tpl.metadata?.labels ?? {}, annotations: tpl.metadata?.annotations, ownerReferences: [ownerRef(rs)] }, spec: tpl.spec },
-        {},
-      );
+      const pod = controllerCreate(c, rs, { apiVersion: 'v1', kind: 'Pod', metadata: { generateName: `${rs.metadata.name}-`, namespace: ns, labels: tpl.metadata?.labels ?? {}, annotations: tpl.metadata?.annotations, ownerReferences: [ownerRef(rs)] }, spec: tpl.spec }, 'replicaset-controller');
+      if (!pod) break;
       c.event(rs, 'Normal', 'SuccessfulCreate', `Created pod: ${pod.metadata.name}`, 'replicaset-controller');
     }
   } else if (active.length > want) {

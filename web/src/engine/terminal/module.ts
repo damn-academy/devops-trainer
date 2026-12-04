@@ -15,6 +15,7 @@ import { SHELL_COMMANDS } from './commands/shellx';
 import { SYSTEMD_COMMANDS } from './commands/sysd';
 import { SYSTEM_COMMANDS } from './commands/system';
 import { TEXT_COMMANDS } from './commands/text';
+import { base64 } from './commands/base64';
 import { USER_COMMANDS } from './commands/users';
 import { PROGRAMS, isBgError, type SimMachine } from './shell';
 import { CAP_FULL, capHex } from './kernel';
@@ -46,7 +47,7 @@ const linuxSetup: SetupHook = {
   },
 };
 
-export const ALL_COMMANDS = [...BUILTINS, ...BASIC_COMMANDS, ...SHELL_COMMANDS, ...FILE_COMMANDS, ...TEXT_COMMANDS, ...USER_COMMANDS, ...PROC_COMMANDS, ...SYSTEM_COMMANDS, ...SYSTEMD_COMMANDS, ...PKG_COMMANDS, ...KERNEL_COMMANDS];
+export const ALL_COMMANDS = [...BUILTINS, ...BASIC_COMMANDS, ...SHELL_COMMANDS, ...FILE_COMMANDS, ...TEXT_COMMANDS, base64, ...USER_COMMANDS, ...PROC_COMMANDS, ...SYSTEM_COMMANDS, ...SYSTEMD_COMMANDS, ...PKG_COMMANDS, ...KERNEL_COMMANDS];
 
 // ip, ss, curl, ping and nginx belong to the network engine when it is in the build.
 for (const c of [...SYSTEM_COMMANDS, ...PROC_COMMANDS]) if (['ip', 'ss', 'curl', 'ping', 'nginx'].includes(c.name)) FALLBACK.add(c);

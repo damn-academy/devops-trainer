@@ -6,6 +6,8 @@ import YAML from 'yaml';
 import type { Cluster } from '../cluster';
 import { controllerOf, podReady } from '../controllers';
 import { age, fmtLabels, isObj, pad, type Obj } from '../util';
+import { accessTable } from '../policy';
+import { csrRow } from '../authn';
 
 const ago = (c: Cluster, ts: string | undefined) => (ts ? age(c.now - Date.parse(ts)) : '<unknown>');
 
@@ -191,7 +193,17 @@ export function tableFor(c: Cluster, kind: string): Table {
     case 'Secret':
       return { head: ['NAME', 'TYPE', 'DATA', 'AGE'], rows: (s) => [s.metadata.name, s.type ?? 'Opaque', String(Object.keys(s.data ?? {}).length), ago(c, s.metadata.creationTimestamp)] };
     case 'ServiceAccount':
-      return { head: ['NAME', 'SECRETS', 'AGE'], rows: (s) => [s.metadata.name, String((s.secrets ?? []).length), ago(c, s.metadata.creationTimestamp)] };
+      // The SECRETS column is gone from kube-apiserver 1.37's table.
+      return { head: ['NAME', 'AGE'], rows: (s) => [s.metadata.name, ago(c, s.metadata.creationTimestamp)] };
+    case 'CertificateSigningRequest':
+      return { head: ['NAME', 'AGE', 'SIGNERNAME', 'REQUESTOR', 'REQUESTEDDURATION', 'CONDITION'], rows: (o) => csrRow(o, (ts) => ago(c, ts)) };
+    case 'ValidatingAdmissionPolicy':
+    case 'MutatingAdmissionPolicy':
+    case 'ValidatingAdmissionPolicyBinding':
+    case 'MutatingAdmissionPolicyBinding':
+    case 'ValidatingWebhookConfiguration':
+    case 'MutatingWebhookConfiguration':
+      return accessTable(kind, (ts) => ago(c, ts));
     case 'Event':
       return {
         head: ['LAST SEEN', 'TYPE', 'REASON', 'OBJECT', 'MESSAGE'],
@@ -311,8 +323,14 @@ function sortKeys(v: unknown): unknown {
   return v;
 }
 
+const YAML_OPTS = { lineWidth: 0, indentSeq: false, defaultStringType: 'PLAIN', defaultKeyType: 'PLAIN', aliasDuplicateObjects: false } as const;
+/** A string Go's YAML encoder quotes because YAML 1.1 would read it as a timestamp. */
+const TIMESTAMP = /^\d{4}-\d\d-\d\d([Tt ]\d\d?:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d(:\d\d)?)?)?$/;
+
 export function toYaml(o: unknown): string {
-  return YAML.stringify(o, { lineWidth: 0, indentSeq: false, defaultStringType: 'PLAIN', defaultKeyType: 'PLAIN', aliasDuplicateObjects: false });
+  const doc = new YAML.Document(o, YAML_OPTS);
+  YAML.visit(doc, { Scalar(_, n) { if (typeof n.value === 'string' && TIMESTAMP.test(n.value)) n.type = 'QUOTE_DOUBLE'; } });
+  return doc.toString(YAML_OPTS);
 }
 
 export function listOf(items: Obj[]): Obj {
