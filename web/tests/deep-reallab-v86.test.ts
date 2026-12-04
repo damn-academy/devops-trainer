@@ -188,9 +188,18 @@ describe.skipIf(!enabled)('deep labs and module exams on the real emulator', () 
           if (TRACE) console.log(`  $ ${line}\n${screen.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')}`);
         }
         done.push(s.goal);
-        const j = await judge(l, props!);
+        // A probe may fail once on a busy emulated node (a kubectl whose TLS
+        // handshake timed out); the page asks again every few seconds, and so
+        // does the test, a few times, before it calls a goal failed.
+        let j = await judge(l, props!);
         for (const g of j.passed) ever.add(g);
-        const bad = done.filter((g) => !ever.has(g));
+        let bad = done.filter((g) => !ever.has(g));
+        for (let i = 0; bad.length && i < 3; i++) {
+          await new Promise((res) => setTimeout(res, 20_000));
+          j = await judge(l, props!);
+          for (const g of j.passed) ever.add(g);
+          bad = done.filter((g) => !ever.has(g));
+        }
         if (TRACE && bad.length) console.log(JSON.stringify(j.reach, null, 1));
         console.log(`  ${s.goal}: ${bad.length ? `FAIL ${bad.map((g) => `${g} (${j.say[g] ?? ''})`).join('; ')}` : 'pass'}`);
         expect(bad).toEqual([]);
