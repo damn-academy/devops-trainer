@@ -46,7 +46,7 @@ export const crdVersions: Lesson = {
     'A CRD can serve several versions of one kind, but each object is stored in etcd in one version, the storage version. Without a conversion webhook the server changes only apiVersion and prunes the fields the other version lacks. Old objects stay in the old version until they are rewritten, which shows in storedVersions. The second way to add a kind, API aggregation, hands a whole group to a separate server.',
   ),
   introduces: ['deep.crd-version', 'deep.conversion-webhook', 'deep.api-aggregation'],
-  uses: ['deep.crd', 'deep.pruning', 'deep.crd-schema'],
+  uses: ['deep.crd', 'deep.pruning', 'deep.crd-schema', 'deep.etcd', 'deep.webhook', 'deep.admission', 'deep.apiserver'],
   tier: 'core',
   minutes: 40,
   verifiedVersion: 'Kubernetes 1.37 (kube.wasm in the tab; answers checked on kube-apiserver 1.37.2)',
