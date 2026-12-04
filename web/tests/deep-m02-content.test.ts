@@ -10,7 +10,7 @@ import type { Facts, Lesson, Section } from '../src/core/types';
 import { DEEP_CONCEPTS } from '../src/blocks/deep/concepts';
 import { DEEP_LESSONS } from '../src/blocks/deep/index';
 import { M02_CONCEPTS, M02_EXAMS, M02_LESSONS, M02_MODULE, M02_QUIZ, M02_VISUALS } from '../src/blocks/deep/m02';
-import { lintExam, pickTasks } from '../src/engine/quiz/exam';
+import { lintExam, pickExplain, pickTasks } from '../src/engine/quiz/exam';
 import { backoffAfter, podLife } from '../src/blocks/deep/m02/explainers/pod-life';
 import { stopPlan } from '../src/blocks/deep/m02/explainers/pod-order';
 import { syncRun } from '../src/blocks/deep/m02/explainers/kubelet-sync';
@@ -171,6 +171,10 @@ describe('deep, module 2: practice, labs, quiz and exam', () => {
     const variants = new Set(['a', 'b', 'c', 'd', 'e', 'f'].map((seed) => pickTasks(exam, seed).map((t) => t.id).join(',')));
     expect(variants.size).toBeGreaterThan(1);
     expect(exam.inTab?.widget).toBe('linux.lab');
+    // One oral question per pool, and the seed changes which.
+    const asked = ['a', 'b', 'c', 'd', 'e', 'f'].map((seed) => pickExplain(exam, seed));
+    for (const qs of asked) expect(qs.map((q) => q.pool).sort()).toEqual(['static', 'stop']);
+    expect(new Set(asked.map((qs) => qs.map((q) => q.id).join(','))).size).toBeGreaterThan(1);
   });
 });
 

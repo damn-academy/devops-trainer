@@ -872,6 +872,8 @@ export interface ExamExplain {
   id: string;
   prompt: Bi;
   keyPoints: Bi[];
+  /** Questions that share a pool are alternatives: the variant seed asks one of them. */
+  pool?: string;
 }
 
 /**
