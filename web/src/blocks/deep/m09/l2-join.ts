@@ -68,7 +68,7 @@ export const nodeJoin: Lesson = {
     'A new machine needs a certificate to talk to the API server, and a certificate can be obtained only through the API server. A bootstrap token breaks the circle: the kubelet logs in with it once, sends a CertificateSigningRequest, a controller approves and signs it, and from then on the kubelet talks to the API with its own node certificate. kubeadm does all of it with one command, `kubeadm join`.',
   ),
   introduces: ['deep.kubeadm', 'deep.bootstrap-token', 'deep.tls-bootstrap', 'deep.node-cert'],
-  uses: ['deep.node', 'deep.kubelet', 'deep.kubelet-config'],
+  uses: ['deep.node', 'deep.kubelet', 'deep.kubelet-config', 'deep.secret', 'deep.apiserver', 'deep.x509-client', 'deep.rbac', 'deep.kcm'],
   tier: 'core',
   minutes: 35,
   verifiedVersion: 'kubeadm v1.36.7 and v1.37.3 (deep/module-09/real/03*); the kube-lite simulator',

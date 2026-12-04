@@ -91,7 +91,7 @@ export const clusterCerts: Lesson = {
     'Every connection inside a kubeadm cluster is protected by certificates of three of its own certificate authorities. The authorities live ten years and the other certificates one year, and they do not renew themselves. After a year without upgrades kubectl gets an x509 error. `kubeadm certs renew all` issues new files, but the running components read them only after a restart, and the copy of admin.conf in `~/.kube/config` has to be refreshed separately. The kubelet’s client certificate renews itself.',
   ),
   introduces: ['deep.cluster-ca', 'deep.cert-renewal', 'deep.cert-rotation'],
-  uses: ['deep.kubeadm', 'deep.node-cert', 'deep.kubelet-config', 'deep.kubelet'],
+  uses: ['deep.kubeadm', 'deep.node-cert', 'deep.kubelet-config', 'deep.kubelet', 'deep.x509-client', 'deep.apiserver', 'deep.static-pod', 'deep.etcd'],
   tier: 'core',
   minutes: 40,
   verifiedVersion: 'kubeadm v1.36.7 (deep/module-09/real/04-certs.txt); the kube-lite simulator',

@@ -79,7 +79,7 @@ export const clusterUpgrade: Lesson = {
     'A cluster is upgraded one minor version at a time: the control plane first, then the nodes. The version skew policy lets a kubelet lag behind the API server by three versions, but never run ahead of it. kubeadm upgrades the control plane with `kubeadm upgrade plan` and `kubeadm upgrade apply`, and each node is emptied of pods with `kubectl drain` before its upgrade and returned with `kubectl uncordon` after it, so the applications keep running.',
   ),
   introduces: ['deep.version-skew', 'deep.kubeadm-upgrade'],
-  uses: ['deep.kubeadm', 'deep.kubelet', 'deep.node', 'deep.cert-renewal'],
+  uses: ['deep.kubeadm', 'deep.kubelet', 'deep.node', 'deep.cert-renewal', 'deep.apiserver', 'deep.static-pod', 'deep.drain', 'deep.cordon', 'deep.eviction-api', 'deep.pdb', 'deep.daemonset', 'deep.coredns', 'deep.kube-proxy'],
   tier: 'core',
   minutes: 45,
   verifiedVersion: 'kubeadm v1.36.7 → v1.37.3 (deep/module-09/real/06*); the kube-lite simulator',

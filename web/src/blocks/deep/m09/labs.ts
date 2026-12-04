@@ -21,7 +21,7 @@ export const labNode: Lesson = practiceLesson({
   ),
   minutes: 15,
   sources: src([M.kubelet, M.kubeletConfig]),
-  uses: ['deep.kubelet', 'deep.kubelet-config', 'deep.node-lifecycle'],
+  uses: ['deep.kubelet', 'deep.kubelet-config', 'deep.node-lifecycle', 'deep.cri', 'deep.containerd'],
   theory: { slug: 'node-anatomy', title: bi('Узел изнутри', 'The node from the inside') },
   sections: [
     step('lab', node({ version: 'v1.37.3', kubeletConfig: brokenKubelet('socket') }), [
@@ -57,7 +57,7 @@ export const labUpgrade: Lesson = practiceLesson({
   ),
   minutes: 20,
   sources: src([M.kubeadmUpgrade, M.skew, M.drain]),
-  uses: ['deep.kubeadm-upgrade', 'deep.version-skew'],
+  uses: ['deep.kubeadm-upgrade', 'deep.version-skew', 'deep.drain', 'deep.pdb'],
   theory: { slug: 'cluster-upgrade', title: bi('Обновление кластера', 'Upgrading a cluster') },
   sections: [
     step('lab', node({ version: 'v1.36.7', kubeadm: 'v1.37.3', watch: { ns: 'shop', name: 'cart' }, kubectl: ['kubectl create namespace shop', 'kubectl create deployment cart --image=nginx:1.27 --replicas=3 -n shop'] }), [
@@ -97,7 +97,7 @@ export const labEtcd: Lesson = practiceLesson({
   ),
   minutes: 20,
   sources: src([M.etcdOps, M.etcdRecovery]),
-  uses: ['deep.etcd-snapshot', 'deep.etcd-restore'],
+  uses: ['deep.etcd-snapshot', 'deep.etcd-restore', 'deep.etcd', 'deep.static-pod', 'deep.k8s-namespace'],
   theory: { slug: 'etcd-backup', title: bi('Снимок etcd и восстановление', 'An etcd snapshot and restore') },
   sections: [
     step('lab', node({ version: 'v1.37.3', kubectl: BILLING, snapshots: ['/var/backups/nightly.db'], after: ['kubectl delete namespace billing'] }), [
@@ -132,7 +132,7 @@ export const labCerts: Lesson = practiceLesson({
   ),
   minutes: 15,
   sources: src([M.kubeadmCerts, M.pki]),
-  uses: ['deep.cluster-ca', 'deep.cert-renewal'],
+  uses: ['deep.cluster-ca', 'deep.cert-renewal', 'deep.x509-client', 'deep.static-pod'],
   theory: { slug: 'cluster-certs', title: bi('Сертификаты кластера и их сроки', 'Cluster certificates and their terms') },
   sections: [
     step('lab', node({ version: 'v1.37.3', age: 380 }), [

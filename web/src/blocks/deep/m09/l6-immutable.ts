@@ -53,7 +53,7 @@ export const immutableNodes: Lesson = {
     'Nodes repaired by hand for years drift apart over time. An immutable node is built whole into an image: a read-only root, no package manager and no ssh login, settings come through an API. It is not upgraded in place but replaced by a new machine from a new image. Cluster API describes machines as Kubernetes objects and replaces them one at a time, as a Deployment replaces pods.',
   ),
   introduces: ['deep.immutable-node', 'deep.cluster-api'],
-  uses: ['deep.node', 'deep.kubeadm-upgrade', 'deep.version-skew'],
+  uses: ['deep.node', 'deep.kubeadm-upgrade', 'deep.version-skew', 'deep.drain', 'deep.reconcile', 'deep.replicaset', 'deep.deployment', 'deep.crd', 'deep.operator'],
   tier: 'core',
   minutes: 30,
   verifiedVersion: 'Cluster API book (cluster-api.sigs.k8s.io); the kube-lite simulator',

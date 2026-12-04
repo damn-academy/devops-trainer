@@ -9,7 +9,8 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { mcq, options } from '../shared';
+import { mcq, options, step as labStep } from '../shared';
+import { KUBELET_REAL_LAB } from './real-kubelet';
 import { M, src } from './sources';
 import { allReady, apiWorks, k8s, laptop, look, node, nodeFacts, nodeOf, ON_NODE, quiz, step, summary, text } from './shared';
 
@@ -50,7 +51,7 @@ export const nodeAnatomy: Lesson = {
     'A node is a machine where three programs carry out the control plane’s decisions: the kubelet brings pods in line with their descriptions, the runtime starts containers, kube-proxy or its replacement makes Services reachable. The kubelet reads its configuration at start and renews the node’s lease every 10 seconds. A silent node becomes NotReady after 50 seconds, and its pods are evicted after 300 seconds, although the containers on the node itself keep running.',
   ),
   introduces: ['deep.node', 'deep.kubelet-config', 'deep.node-lifecycle'],
-  uses: ['deep.kubelet', 'deep.containerd', 'deep.cri'],
+  uses: ['deep.kubelet', 'deep.containerd', 'deep.cri', 'deep.static-pod', 'deep.manifest', 'deep.crictl', 'deep.apiserver', 'deep.lease', 'deep.kcm', 'deep.taint', 'deep.toleration', 'deep.kube-proxy', 'deep.deployment'],
   tier: 'core',
   minutes: 40,
   verifiedVersion: 'Kubernetes 1.36.7 and 1.37.3 on kubeadm, containerd 2 (deep/module-09/real/); the kube-lite simulator',
@@ -111,6 +112,13 @@ export const nodeAnatomy: Lesson = {
         real: ON_NODE,
       },
     ]),
+    text(
+      'real-intro',
+      'Остановленный kubelet в симуляторе ведёт себя так же, как настоящий, но это легко проверить и на настоящей машине. Ниже узел из модуля 2: Linux в вашем браузере с containerd и настоящим kubelet, который запустил статический под `web`. Управляющего слоя на этой машине нет, поэтому за контейнерами следят напрямую через CRI командой `crictl ps`. Остановите kubelet и посмотрите, что стало с контейнером, а потом запустите kubelet снова.',
+      'A stopped kubelet behaves in the simulator as a real one does, and this is easy to check on a real machine too. Below is the node from module 2: Linux in your browser with containerd and a real kubelet that has started the static pod `web`. This machine has no control plane, so the containers are watched directly through CRI with `crictl ps`. Stop the kubelet and see what happened to the container, then start the kubelet again.',
+      'look',
+    ),
+    labStep('real', KUBELET_REAL_LAB, ['config', 'stopped', 'back']),
     text(
       'heartbeat',
       'Почему cp-1 стал NotReady не в ту же секунду, когда остановился kubelet? Узел ничего не сообщает о своей смерти: остановленный или обесточенный узел говорить не может. Его молчание замечает управляющий слой. kubelet раз в 10 секунд продлевает аренду узла, объект Lease в пространстве имён `kube-node-lease` (её вы видели в модуле 3). Контроллер узлов в kube-controller-manager следит за этими арендами, и если аренда не продлевалась 50 секунд, он ставит узлу условие Ready со значением Unknown и taint `node.kubernetes.io/unreachable` с действием NoExecute.\n\nКаждый под по умолчанию терпит этот taint 300 секунд: такую терпимость ему дописывает API-сервер при создании. Когда пять минут проходят, под выселяют, и его контроллер создаёт замену на другом узле. Обратите внимание на то, что вы видели сами: контейнеры на узле при этом не останавливаются. API-сервер на cp-1 отвечал без kubelet, потому что контейнерами управляет containerd, а kubelet только приводит их к описанию. Если узел работает и только потерял связь, после выселения на нём ещё какое-то время работают старые копии подов, и для приложений с единственным писателем это опасно.',
