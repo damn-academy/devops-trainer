@@ -124,7 +124,7 @@ export const text: Record<string, ItemText> = {
     label: 'tolerationSeconds',
     sub: b('сколько под может ещё оставаться на узле', 'how long the pod may still stay'),
     what: b('Если под терпит taint с ограничением tolerationSeconds, его удалят по истечении этого времени. По умолчанию поды терпят not-ready и unreachable 300 секунд.', 'If the pod tolerates the taint with tolerationSeconds, it is deleted when that time runs out. By default pods tolerate not-ready and unreachable for 300 seconds.'),
-    who: b('Значение по умолчанию добавляет admission-плагин DefaultTolerationSeconds.', 'The DefaultTolerationSeconds admission plugin adds the default.'),
+    who: b('Значение по умолчанию дописывает встроенное правило API-сервера DefaultTolerationSeconds.', 'The DefaultTolerationSeconds admission plugin adds the default.'),
     see: ['kubectl get pod web-1 -o jsonpath={.spec.tolerations}'],
   },
   taintR: {

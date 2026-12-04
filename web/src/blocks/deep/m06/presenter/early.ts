@@ -118,7 +118,7 @@ export const PV_PVC_PRESENTER: Record<string, PresenterNote> = {
   reclaim: {
     minutes: 3,
     note: bi(
-      'Подчеркните, что при `Retain` данные прежней заявки остаются на диске, и администратор решает, стереть их, сохранить или отдать диск той же команде. О финализаторах достаточно одной фразы: это пометки, которые держат объект в API, пока контроллер не закончит свою работу, а подробно их разбирает модуль об операторах.',
+      'Подчеркните, что при `Retain` данные прежней заявки остаются на диске, и администратор решает, стереть их, сохранить или отдать диск той же команде. О finalizer достаточно одной фразы: это пометки в `metadata.finalizers`, которые держат объект в API, пока контроллер не закончит свою работу, а подробно их разбирает модуль об операторах.',
       'Stress that with `Retain` the previous claim’s data stays on the disk, and the administrator decides whether to wipe it, keep it or give the disk back to the same team. One sentence on finalizers is enough: they are marks that hold an object in the API until a controller finishes its work, and the module on operators covers them in depth.',
     ),
   },

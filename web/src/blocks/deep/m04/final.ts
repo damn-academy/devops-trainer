@@ -74,7 +74,7 @@ spec:
     options(
       [bi('Запросы памяти, равные настоящему потреблению пода.', 'Memory requests equal to the pod’s real usage.'), bi('Kubelet первыми выселяет поды, которые занимают больше своих запросов.', 'The kubelet first evicts pods that use more than their requests.')],
       [bi('Бюджет перебоев с `minAvailable`, равным числу реплик.', 'A disruption budget with `minAvailable` equal to the replica count.'), bi('Выселение при нехватке ресурсов узла на бюджеты не смотрит.', 'Node-pressure eviction ignores disruption budgets.')],
-      [bi('Допуск к запрету `node.kubernetes.io/memory-pressure`.', 'A toleration for the taint `node.kubernetes.io/memory-pressure`.'), bi('Допуск только пускает новые поды на узел, а порядок выселения от него не зависит.', 'The toleration only lets new pods onto the node, and the eviction order does not depend on it.')],
+      [bi('Исключение для запрета `node.kubernetes.io/memory-pressure`.', 'A toleration for the taint `node.kubernetes.io/memory-pressure`.'), bi('Исключение только пускает новые поды на узел, а порядок выселения от него не зависит.', 'The toleration only lets new pods onto the node, and the eviction order does not depend on it.')],
     ), ['deep.node-pressure']),
 ];
 

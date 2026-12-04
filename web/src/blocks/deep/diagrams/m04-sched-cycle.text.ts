@@ -24,7 +24,7 @@ export const text: Record<string, ItemText> = {
   inTol: {
     label: 'tolerations',
     what: b('Список taint, которые под терпит. Узел с taint, которого нет в этом списке, отсекает фильтр TaintToleration.', 'The taints the pod tolerates. A node with a taint missing from this list is cut by the TaintToleration filter.'),
-    who: b('Автор описания пода; часть tolerations добавляют admission-плагины.', 'The author of the pod spec; admission plugins add some tolerations.'),
+    who: b('Автор описания пода; часть исключений (tolerations) дописывают встроенные правила API-сервера.', 'The author of the pod spec; admission plugins add some tolerations.'),
     see: ['kubectl get pod web-1 -o jsonpath={.spec.tolerations}'],
   },
   inSpread: {
@@ -36,7 +36,7 @@ export const text: Record<string, ItemText> = {
   inPrio: {
     label: b('priority из PriorityClass', 'priority from a PriorityClass'),
     what: b('Число, по которому под встаёт в очередь и по которому решается, кого можно вытеснить.', 'The number by which the pod is queued and by which it is decided whom it may preempt.'),
-    who: b('Admission-плагин Priority подставляет его по имени priorityClassName.', 'The Priority admission plugin fills it in from priorityClassName.'),
+    who: b('Встроенное правило API-сервера Priority подставляет его по имени priorityClassName.', 'The Priority admission plugin fills it in from priorityClassName.'),
     see: ['kubectl get pod web-1 -o jsonpath={.spec.priority}', 'kubectl get priorityclass'],
   },
   queue: {

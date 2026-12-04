@@ -81,7 +81,7 @@ export const labPending: Lesson = practiceLesson({
       check: {
         when: (f) => readyCount(f, 'ml') === 1 && podsOf(f, 'ml').every((p) => !live(p) || p.spec?.nodeName === nodeName(f, 'worker-2')) && (nodeObj(f, 'worker-2')?.spec?.taints ?? []).some((t: Obj) => t.key === 'gpu'),
         fail: [
-          { if: (f) => !(nodeObj(f, 'worker-2')?.spec?.taints ?? []).some((t: Obj) => t.key === 'gpu'), say: bi('С узла worker-2 снят запрет `gpu`, а по условию он должен остаться. Верните запрет и дайте подам `ml` допуск к нему.', 'The `gpu` taint was removed from worker-2, and the statement says it must stay. Put the taint back and give the `ml` pods a toleration for it.') },
+          { if: (f) => !(nodeObj(f, 'worker-2')?.spec?.taints ?? []).some((t: Obj) => t.key === 'gpu'), say: bi('С узла worker-2 снят запрет `gpu`, а по условию он должен остаться. Верните запрет и дайте подам `ml` исключение для запрета `gpu`.', 'The `gpu` taint was removed from worker-2, and the statement says it must stay. Put the taint back and give the `ml` pods a toleration for it.') },
         ],
       },
     },
