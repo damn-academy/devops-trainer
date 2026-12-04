@@ -9,9 +9,10 @@ import type { Lesson, Section } from '../src/core/types';
 import { DEEP_LESSONS, DEEP_MODULES } from '../src/blocks/deep';
 import { PRESENTER as M01_PRESENTER } from '../src/blocks/deep/m01/presenter';
 import { PRESENTER as M04_PRESENTER } from '../src/blocks/deep/m04/presenter';
+import { PRESENTER as M05_PRESENTER } from '../src/blocks/deep/m05/presenter';
 
-// The lessons with a presenter layer, in modules 1 and 4.
-const PRESENTER = { ...M01_PRESENTER, ...M04_PRESENTER };
+// The lessons with a presenter layer in this file's map; other modules check theirs in their own tests.
+const PRESENTER = { ...M01_PRESENTER, ...M04_PRESENTER, ...M05_PRESENTER };
 
 const lesson = (id: string): Lesson => DEEP_LESSONS.find((l) => l.id === id)!;
 const main = (l: Lesson) => l.sections.filter((s) => !s.detail).map((s) => s.id);

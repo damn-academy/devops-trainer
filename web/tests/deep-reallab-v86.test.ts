@@ -29,6 +29,7 @@ import type { Section } from '../src/core/types';
 import { DEEP_LESSONS } from '../src/blocks/deep';
 import { EXAM_LAB } from '../src/blocks/deep/m01/exam';
 import { EXAM_LAB as EXAM_LAB_M02 } from '../src/blocks/deep/m02/exam';
+import { EXAM_LAB as EXAM_LAB_M05 } from '../src/blocks/deep/m05/exam';
 import type { DeepGoal, DeepLabProps } from '../src/blocks/deep/lab';
 import { SOL_A } from './deep-sol-a';
 import { SOL_B } from './deep-sol-b';
@@ -36,10 +37,11 @@ import { SOL_C } from './deep-sol-c';
 import { SOL_HW } from './deep-sol-hw';
 import { SOL_EXAM } from './deep-sol-exam';
 import { SOL_M02 } from './deep-sol-m02';
+import { SOL_M05 } from './deep-sol-m05';
 
 /** waitMs: wait at least this long after each line; maxMs: give a line this long to finish (default a minute). */
 type Sol = { goal: string; lines: string[]; waitMs?: number; maxMs?: number }[];
-const SOLUTIONS: Record<string, Sol> = { ...SOL_A, ...SOL_B, ...SOL_C, ...SOL_HW, ...SOL_EXAM, ...SOL_M02 };
+const SOLUTIONS: Record<string, Sol> = { ...SOL_A, ...SOL_B, ...SOL_C, ...SOL_HW, ...SOL_EXAM, ...SOL_M02, ...SOL_M05 };
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dir = `${root}public/v86/lab/`;
@@ -87,6 +89,7 @@ function allLabs(): Map<string, DeepLabProps> {
   for (const l of DEEP_LESSONS) l.sections.forEach(add);
   labs.set(EXAM_LAB.id, EXAM_LAB);
   labs.set(EXAM_LAB_M02.id, EXAM_LAB_M02);
+  labs.set(EXAM_LAB_M05.id, EXAM_LAB_M05);
   return labs;
 }
 

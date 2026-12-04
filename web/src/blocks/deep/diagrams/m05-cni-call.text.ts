@@ -1,0 +1,91 @@
+// Words of deep.d.cni-call. Russian card texts marked `src` are quoted from
+// the module's entities.ru.md; everything else in Russian is the builder's.
+import type { ItemText } from './engine/types';
+
+export const text: Record<string, ItemText> = {
+  kubelet: {
+    label: 'kubelet',
+    what: { ru: 'Агент узла. Увидев под, назначенный на этот узел, он просит контейнерную среду создать для пода песочницу, а потом записывает адрес пода в `status.podIP`.', en: 'The node agent. When it sees a pod scheduled to this node, it asks the runtime to create a sandbox for the pod, and later writes the pod’s address into `status.podIP`.' },
+    who: { ru: 'Служба systemd на каждом узле.', en: 'A systemd service on every node.' },
+    see: ['systemctl status kubelet'],
+  },
+  containerd: {
+    label: 'containerd',
+    sub: { ru: 'контейнерная среда', en: 'container runtime' },
+    what: { ru: 'Получает по CRI вызов RunPodSandbox, создаёт сетевое пространство имён пода и вызывает плагин CNI. Сеть containerd сам не настраивает.', en: 'Receives the CRI call RunPodSandbox, creates the pod’s network namespace and calls the CNI plugin. containerd does not set up the network itself.' },
+    who: { ru: 'Служба systemd на узле.', en: 'A systemd service on the node.' },
+    see: ['crictl pods', 'crictl inspectp <id>'],
+  },
+  netns: {
+    label: '/var/run/netns/cni-…',
+    sub: { ru: 'пустое пространство пода', en: 'the pod’s empty namespace' },
+    what: { ru: 'Новое сетевое пространство имён пода. В нём есть только выключенный интерфейс `lo`, а путь к нему плагин получит в переменной `CNI_NETNS`.', en: 'The pod’s new network namespace. It holds only the interface `lo`, which is down, and the plugin gets its path in the variable `CNI_NETNS`.' },
+    who: { ru: 'containerd, до вызова плагина.', en: 'containerd, before it calls the plugin.' },
+    see: ['ip netns list', 'lsns -t net'],
+    example: true,
+  },
+  conf: {
+    label: '/etc/cni/net.d/10-flannel.conflist',
+    what: { ru: 'Настройки сети узла: имя сети, тип плагина, подсеть узла. Контейнерная среда берёт первый по алфавиту файл и передаёт его плагину на стандартный ввод.', en: 'The node’s network settings: the network’s name, the plugin type, the node’s subnet. The runtime takes the first file in alphabetical order and passes it to the plugin on standard input.' },
+    who: { ru: 'Сетевой плагин кластера при установке, обычно его DaemonSet.', en: 'The cluster’s network plugin at installation, usually its DaemonSet.' },
+    see: ['ls /etc/cni/net.d', 'cat /etc/cni/net.d/*.conflist'],
+    example: true,
+  },
+  plugin: {
+    label: '/opt/cni/bin/bridge',
+    sub: 'CNI_COMMAND=ADD',
+    src: 'Плагин CNI',
+    what: { ru: 'Плагин CNI — обычная исполняемая программа на узле. Контейнерная среда вызывает её при создании и удалении каждого пода и передаёт задание через переменные окружения, а результат плагин печатает в формате JSON.', en: 'A CNI plugin is an ordinary executable on the node. The runtime calls it whenever a pod is created or deleted and passes the job in environment variables, and the plugin prints the result as JSON.' },
+    who: { ru: 'Файл кладёт сетевой плагин кластера при установке.', en: 'The cluster’s network plugin puts the file there at installation.' },
+    see: ['ls /opt/cni/bin'],
+  },
+  work: {
+    label: { ru: 'что делает плагин', en: 'what the plugin does' },
+    what: { ru: 'Всё, что плагин успевает за один вызов ADD. При вызове DEL он делает обратное: удаляет veth и освобождает адрес.', en: 'Everything the plugin does during one ADD call. On a DEL call it does the reverse: removes the veth and frees the address.' },
+    who: { ru: 'Плагин CNI.', en: 'The CNI plugin.' },
+    see: ['ip link', 'ip -n <netns> addr'],
+  },
+  veth: {
+    label: 'veth: eth0 ↔ vethXXXX',
+    what: { ru: 'Пара veth: один конец внутри пода под именем из `CNI_IFNAME`, другой на узле.', en: 'A veth pair: one end inside the pod under the name from `CNI_IFNAME`, the other on the node.' },
+    who: { ru: 'Плагин CNI.', en: 'The CNI plugin.' },
+    see: ['ip link show type veth'],
+  },
+  bridge: {
+    label: 'cni0 10.244.1.1/24',
+    what: { ru: 'Мост узла, к которому подключены концы veth всех подов. Его адрес служит подам шлюзом.', en: 'The node’s bridge that the veth ends of all pods plug into. Its address serves the pods as their gateway.' },
+    who: { ru: 'Плагин CNI при первом вызове.', en: 'The CNI plugin on its first call.' },
+    see: ['ip -br addr show cni0', 'bridge link'],
+    example: true,
+  },
+  ipam: {
+    label: '/var/lib/cni/networks/cbr0',
+    sub: '10.244.1.2 → <container id>',
+    src: 'IPAM',
+    what: { ru: 'IPAM — часть плагина, которая выдаёт адреса из подсети узла и помнит, какие заняты. Плагин host-local хранит по файлу на каждый занятый адрес.', en: 'IPAM is the part of the plugin that hands out addresses from the node’s subnet and remembers which are taken. The host-local plugin keeps one file per taken address.' },
+    who: { ru: 'Плагин IPAM, которого вызывает основной плагин.', en: 'The IPAM plugin, called by the main plugin.' },
+    see: ['ls /var/lib/cni/networks/*'],
+    example: true,
+  },
+  route: {
+    label: 'default via 10.244.1.1',
+    what: { ru: 'Маршрут по умолчанию внутри пода через мост узла.', en: 'The default route inside the pod through the node’s bridge.' },
+    who: { ru: 'Плагин CNI.', en: 'The CNI plugin.' },
+    see: ['ip -n <netns> route'],
+  },
+  result: {
+    label: '{"ips":[{"address":"10.244.1.2/24"}]}',
+    what: { ru: 'Ответ плагина на стандартном выводе: созданные интерфейсы, выданные адреса и маршруты. containerd передаёт адрес kubelet.', en: 'The plugin’s answer on standard output: the interfaces created, the addresses given and the routes. containerd passes the address on to kubelet.' },
+    who: { ru: 'Плагин CNI.', en: 'The CNI plugin.' },
+    see: ['kubectl get pod -o wide'],
+    example: true,
+  },
+  eCri: { label: 'CRI: RunPodSandbox', cardOf: 'containerd' },
+  eNs: { label: { ru: 'создаёт', en: 'creates' }, cardOf: 'netns' },
+  eConf: { label: { ru: 'читает', en: 'reads' }, cardOf: 'conf' },
+  eExec: { label: { ru: 'stdin и CNI_*', en: 'stdin and CNI_*' }, cardOf: 'plugin' },
+  eWork: { label: 'ADD', cardOf: 'work' },
+  eInto: { label: 'CNI_NETNS', cardOf: 'veth' },
+  eRes: { label: 'stdout', cardOf: 'result' },
+  eIp: { label: 'status.podIP', cardOf: 'kubelet' },
+};

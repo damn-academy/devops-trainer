@@ -19,6 +19,7 @@ import { M01_EXAMS, M01_LESSONS, M01_MODULE, M01_QUIZ } from './m01';
 import { M02_EXAMS, M02_LESSONS, M02_MODULE, M02_QUIZ, M02_VISUALS } from './m02';
 import { M03_EXAMS, M03_EXPLAINERS, M03_LESSONS, M03_MODULE, M03_QUIZ } from './m03';
 import { M04_EXAMS, M04_LESSONS, M04_MODULE, M04_QUIZ, explainersM04 } from './m04';
+import { M05_EXAMS, M05_LESSONS, M05_MODULE, M05_QUIZ } from './m05';
 
 // Every concept is in its lesson's `introduces`, also when the lesson's
 // portions do not link it, so that its card is in the glossary from there on.
@@ -31,10 +32,10 @@ const withConcepts = (l: Lesson): Lesson => {
 };
 
 // Modules in course order: append a module's exports here.
-export const DEEP_MODULES: CourseModule[] = [M01_MODULE, M02_MODULE, M03_MODULE, M04_MODULE];
-export const DEEP_LESSONS: Lesson[] = [...M01_LESSONS, ...M02_LESSONS, ...M03_LESSONS, ...M04_LESSONS].map(withConcepts);
-export const DEEP_QUIZ: QuizItem[] = [...M01_QUIZ, ...M02_QUIZ, ...M03_QUIZ, ...M04_QUIZ];
-export const DEEP_EXAMS: Exam[] = [...M01_EXAMS, ...M02_EXAMS, ...M03_EXAMS, ...M04_EXAMS];
+export const DEEP_MODULES: CourseModule[] = [M01_MODULE, M02_MODULE, M03_MODULE, M04_MODULE, M05_MODULE];
+export const DEEP_LESSONS: Lesson[] = [...M01_LESSONS, ...M02_LESSONS, ...M03_LESSONS, ...M04_LESSONS, ...M05_LESSONS].map(withConcepts);
+export const DEEP_QUIZ: QuizItem[] = [...M01_QUIZ, ...M02_QUIZ, ...M03_QUIZ, ...M04_QUIZ, ...M05_QUIZ];
+export const DEEP_EXAMS: Exam[] = [...M01_EXAMS, ...M02_EXAMS, ...M03_EXAMS, ...M04_EXAMS, ...M05_EXAMS];
 
 const block: Block = {
   id: 'deep',

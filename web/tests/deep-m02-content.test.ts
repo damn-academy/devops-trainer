@@ -41,7 +41,8 @@ describe('deep, module 2: the theory lessons', () => {
     expect(M02_MODULE.exam).toBe('deep.exam.m02');
     for (const l of M02_LESSONS) expect(l.block, l.id).toBe('deep');
     const course = registry.blocks.get('deep')!;
-    expect(course.lessons.slice(-M02_LESSONS.length)).toEqual(M02_LESSONS.map((l) => l.id));
+    const at = course.lessons.indexOf(M02_LESSONS[0].id);
+    expect(course.lessons.slice(at, at + M02_LESSONS.length)).toEqual(M02_LESSONS.map((l) => l.id));
     expect(JSON.stringify([...registry.blocks.values()].filter((b) => b.id !== 'deep').map((b) => b.lessons))).not.toContain('m02');
   });
 

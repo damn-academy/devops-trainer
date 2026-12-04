@@ -66,6 +66,8 @@ jobs:
             run: V86_TRACE=1 V86_DEEP=m02.lab-broken,m02.lab-shutdown,m02.lab-noshell npx vitest run tests/deep-reallab-v86.test.ts --silent=false
           - name: module 2 exam
             run: V86_TRACE=1 V86_DEEP=exam.m02 npx vitest run tests/deep-reallab-v86.test.ts --silent=false
+          - name: module 5 labs and exam
+            run: V86_DEEP=m05-cni,m05-nodes,m05-svc,m05-podnet,exam.m05 npx vitest run tests/deep-reallab-v86.test.ts --silent=false
     defaults:
       run:
         working-directory: web
