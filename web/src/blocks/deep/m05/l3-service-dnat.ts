@@ -52,15 +52,15 @@ export const serviceDnatLesson: Lesson = {
     'A ClusterIP is an address no interface has. DNAT rules on every node make it work: they rewrite the destination to the address of one of the pods, choosing the pod at random, and conntrack remembers the choice for the whole connection. kube-proxy writes these rules for you.',
   ),
   introduces: ['deep.service', 'deep.clusterip', 'deep.dnat', 'deep.br-netfilter', 'deep.nodeport'],
-  uses: ['deep.nat', 'deep.conntrack', 'deep.netfilter', 'deep.bridge', 'deep.cni-plugin'],
+  uses: ['deep.nat', 'deep.conntrack', 'deep.netfilter', 'deep.bridge', 'deep.cni-plugin', 'deep.deployment'],
   tier: 'core',
   minutes: 45,
   sources: src([N.service, N.virtualIps, N.iptablesExt, N.networkPrereq], [N.serviceRu, N.virtualIps, N.iptablesExt, N.networkPrereq]),
   sections: [
     text(
       'hook',
-      'Поды смертны: Deployment заменяет их при каждом обновлении, и новый под получает новый адрес. Клиенту нужен адрес, который не меняется, пока живёт само приложение, и запросы по нему должны расходиться по всем живым подам.',
-      'Pods come and go: a Deployment replaces them at every update, and a new pod gets a new address. A client needs an address that does not change while the application itself lives, and the requests to it have to spread over all the live pods.',
+      'Поды смертны: [[deep.deployment|Deployment]] заменяет их при каждом обновлении, и новый под получает новый адрес. Клиенту нужен адрес, который не меняется, пока живёт само приложение, и запросы по нему должны расходиться по всем живым подам.',
+      'Pods come and go: a [[deep.deployment|Deployment]] replaces them at every update, and a new pod gets a new address. A client needs an address that does not change while the application itself lives, and the requests to it have to spread over all the live pods.',
       'hook',
     ),
     text(

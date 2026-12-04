@@ -35,15 +35,15 @@ export const netpolLesson: Lesson = {
     'By the network model any pod reaches any other. A NetworkPolicy closes the pods it selects: as soon as at least one policy has selected a pod, only what at least one of the policies allows gets through to it. The network plugin enforces policies, not Kubernetes.',
   ),
   introduces: ['deep.network-policy', 'deep.default-deny'],
-  uses: ['deep.network-model', 'deep.service', 'deep.cni-plugin', 'deep.dnat', 'deep.coredns'],
+  uses: ['deep.network-model', 'deep.service', 'deep.cni-plugin', 'deep.dnat', 'deep.coredns', 'deep.k8s-namespace'],
   tier: 'core',
   minutes: 25,
   sources: src([N.netpol], [N.netpolRu, N.netpol]),
   sections: [
     text(
       'hook',
-      'Сетевая модель обещает, что любой под достанет до любого другого. Для отладки это удобно, а для безопасности плохо: взломанный под в тестовом пространстве имён может обратиться к базе платёжной системы так же, как её законный клиент.',
-      'The network model promises that any pod reaches any other. For debugging this is handy, and for security it is bad: a compromised pod in a test namespace can reach the payment system’s database just like its legitimate client.',
+      'Сетевая модель обещает, что любой под достанет до любого другого. Для отладки это удобно, а для безопасности плохо: взломанный под в тестовом [[deep.k8s-namespace|пространстве имён]] может обратиться к базе платёжной системы так же, как её законный клиент.',
+      'The network model promises that any pod reaches any other. For debugging this is handy, and for security it is bad: a compromised pod in a test [[deep.k8s-namespace|namespace]] can reach the payment system’s database just like its legitimate client.',
       'hook',
     ),
     text(
