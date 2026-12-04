@@ -4,12 +4,14 @@
 
 import { describe, expect, it } from 'vitest';
 import { registry } from '../src/core/registry';
-import type { Section } from '../src/core/types';
+import type { Section, Task, TerminalSetup } from '../src/core/types';
+import { evaluateCheck } from '../src/core/check';
+import { createSimMachine } from '../src/engine/terminal/shell';
+import { M06_EXAM } from '../src/blocks/deep/m06/exam';
 import { DEEP_LESSONS, DEEP_MODULES } from '../src/blocks/deep';
 import { DEEP_CONCEPTS } from '../src/blocks/deep/concepts';
 import { M06_LESSONS, M06_MODULE, M06_PRACTICE, M06_THEORY } from '../src/blocks/deep/m06';
 import { M06_CONCEPTS } from '../src/blocks/deep/m06/concepts';
-import { M06_EXAM } from '../src/blocks/deep/m06/exam';
 import { PRESENTER } from '../src/blocks/deep/m06/presenter';
 import type { DeepLabProps } from '../src/blocks/deep/lab';
 import { lintExam, pickTasks } from '../src/engine/quiz/exam';
@@ -68,7 +70,7 @@ describe('module 6: one course module', () => {
     }
     expect(seen.sort()).toEqual([...onReal].sort());
     const exam = M06_EXAM.tasks.flatMap((x) => (x.kind === 'task' ? [x] : []));
-    for (const x of exam) expect(!!x.task.real && 'simOnly' in x.task.real, x.id).toBe(!['pending', 'retain'].includes(x.id));
+    for (const x of exam) expect(!!x.task.real && 'simOnly' in x.task.real, x.id).toBe(!['pending-mode', 'pending-size', 'pending-selector', 'beyond-reserve'].includes(x.id));
   });
 
   it('practises every goal of the real-machine lesson inline, on one machine', () => {
@@ -135,4 +137,47 @@ describe('module 6: one course module', () => {
       expect(lesson.minutes, l.id).toBeLessThanOrEqual(60);
     }
   });
+});
+
+describe('module 6: restore tasks that must leave the running shop alone', () => {
+  /** Walk a terminal: run the lines, optionally recreate the pod of `db` in `shop`, run the rest, and tell whether the check passes. */
+  async function walk(setup: TerminalSetup, task: Task, before: string[], after: string[], recreate: boolean) {
+    const m = await createSimMachine(setup);
+    const start = await m.facts();
+    for (const line of before) await m.exec(line);
+    if (recreate) {
+      await m.exec('kubectl -n shop delete pod -l app=db');
+      await m.exec('kubectl -n shop rollout status deploy/db --timeout=180s');
+    }
+    for (const line of after) await m.exec(line);
+    await m.exec('cluster ff 30s');
+    return evaluateCheck(task.check, await m.facts(), start).pass;
+  }
+  /** The solution passes as is and fails once the running shop was touched. */
+  async function recreatedShopFails(setup: TerminalSetup, task: Task, before: string[], after: string[]) {
+    expect(await walk(setup, task, before, after, false)).toBe(true);
+    expect(await walk(setup, task, before, after, true)).toBe(false);
+  }
+
+  it('fails the lab proof when the pod of db in shop was recreated', async () => {
+    const lab = registry.lessons.get('deep.m06.lab-restore')!;
+    const term = lab.sections.find((s) => s.kind === 'terminal');
+    if (term?.kind !== 'terminal') throw new Error('no terminal');
+    const task = term.tasks.find((t) => t.id === 'proof')!;
+    await recreatedShopFails(term.setup, task, ['velero backup create shop-check --include-namespaces shop --default-volumes-to-fs-backup --wait'], [
+      'velero restore create --from-backup shop-check --namespace-mappings shop:shop-test --wait',
+      'kubectl -n shop-test rollout status deploy/db --timeout=180s',
+      'kubectl -n shop-test exec deploy/db -- cat /data/orders.txt',
+    ]);
+  }, 120_000);
+
+  it('fails exam variant restore-a when the pod of db in shop was recreated', async () => {
+    const t = M06_EXAM.tasks.find((x) => x.id === 'restore-a');
+    if (t?.kind !== 'task') throw new Error('no restore-a');
+    await recreatedShopFails(t.setup, t.task, [], [
+      'velero restore create --from-backup shop-daily --namespace-mappings shop:shop-audit --wait',
+      'kubectl -n shop-audit rollout status deploy/db --timeout=180s',
+      'kubectl -n shop-audit exec deploy/db -- cat /data/orders.txt',
+    ]);
+  }, 120_000);
 });

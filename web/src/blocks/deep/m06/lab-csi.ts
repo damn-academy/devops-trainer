@@ -45,7 +45,7 @@ const s = (f: Facts, t: string) => tag(f, 'grow', t);
 const kept = (f: Facts) => s(f, 'same') === 'yes' && /order-1 order-2/.test(s(f, 'orders'));
 const KEPT = {
   if: (f: Facts) => !kept(f),
-  say: bi('Контейнер `web` перезапущен или заказы потеряны: по условию том растёт на ходу, без остановки контейнера и с данными.', 'The container `web` was restarted or the orders are lost: the task says the volume grows on the fly, without stopping the container and with the data.'),
+  say: bi('Контейнер `web` перезапущен или заказы потеряны: по условию том растёт на ходу, без остановки контейнера и с данными.', 'The container `web` was restarted or the orders are lost: the task says the volume grows online, without stopping the container and with the data.'),
 };
 
 export const GROW_TASKS: DeepGoal[] = [
@@ -97,15 +97,15 @@ export const GROW_LAB = deepLab({
 
 export const labCsi: Lesson = practiceLesson({
   id: 'deep.m06.lab-csi',
-  title: bi('Лабораторная модуля 6: том растёт на ходу', 'Module 6 lab: a volume grows on the fly'),
+  title: bi('Лабораторная модуля 6: том растёт на ходу', 'Module 6 lab: growing a volume online'),
   theory: { slug: 'csi-inside', title: csiInside.title },
   summary: bi('Увеличить используемый том с 64 до 128 МиБ двумя вызовами CSI, ControllerExpandVolume и NodeExpandVolume, не останавливая контейнер и не теряя данных.', 'Grow a volume in use from 64 to 128 MiB with two CSI calls, ControllerExpandVolume and NodeExpandVolume, without stopping the container and without losing data.'),
   minutes: 25,
   sources: srcs([V.csiSpec, V.pv, V.losetup]),
   uses: ['deep.csi', 'deep.csi-node', 'deep.node-stage', 'deep.volume-expansion'],
   intro: bi(
-    `Это узел из урока о CSI, и на нём уже работает том: диск \`${IMG}\` на 64 МиБ подключён через устройство loop, ext4 смонтирована в \`${STAGE}\` и подключена в каталог пода, а контейнер \`web\` записал в \`/data/orders.txt\` два заказа. Места стало мало. Увеличьте том до 128 МиБ так, как это делают драйвер и kubelet, не останавливая контейнер и не теряя заказов.`,
-    `This is the node of the CSI lesson, and a volume is already in use on it: the 64 MiB disk \`${IMG}\` is attached through a loop device, ext4 is mounted at \`${STAGE}\` and put into the pod’s directory, and the container \`web\` has written two orders into \`/data/orders.txt\`. Space has run short. Grow the volume to 128 MiB the way the driver and the kubelet do it, without stopping the container and without losing the orders.`,
+    `Лабораторную лучше выполнять с ноутбука: команды набираются в терминале настоящей машины Linux. Это узел из урока о CSI, и на нём уже работает том: диск \`${IMG}\` на 64 МиБ подключён через устройство loop, ext4 смонтирована в \`${STAGE}\` и подключена в каталог пода, а контейнер \`web\` записал в \`/data/orders.txt\` два заказа. Места стало мало. Увеличьте том до 128 МиБ так, как это делают драйвер и kubelet, не останавливая контейнер и не теряя заказов.`,
+    `Do this lab on a laptop: the commands are typed in the terminal of a real Linux machine. This is the node of the CSI lesson, and a volume is already in use on it: the 64 MiB disk \`${IMG}\` is attached through a loop device, ext4 is mounted at \`${STAGE}\` and put into the pod’s directory, and the container \`web\` has written two orders into \`/data/orders.txt\`. Space has run short. Grow the volume to 128 MiB the way the driver and the kubelet do it, without stopping the container and without losing the orders.`,
   ),
   sections: [lab('lab', GROW_LAB)],
 });

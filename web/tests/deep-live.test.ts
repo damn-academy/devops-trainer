@@ -65,7 +65,9 @@ describe('deep module 1: portion order for a live session', () => {
   });
 
   it('keeps «Подробнее» optional: every lesson can be completed without its detail sections', () => {
-    for (const l of DEEP_LESSONS.filter((x) => PRESENTER[x.id])) {
+    // Labs and the module quiz are a statement plus one task: they have no «Подробнее» to fold.
+    const practice = (id: string) => /^deep\.m\d+\.(lab-[a-z-]+|final)$/.test(id);
+    for (const l of DEEP_LESSONS.filter((x) => PRESENTER[x.id] && !practice(x.id))) {
       expect(l.sections.filter((s) => !s.detail).length, l.id).toBeGreaterThan(3);
     }
   });

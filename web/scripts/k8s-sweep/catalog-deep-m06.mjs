@@ -60,12 +60,19 @@ spec:
   hostPath:
     path: /mnt/disks/pv-reports-5g
 `;
-const ARCHIVE = claim('archive', '2Gi', 'ReadWriteOnce', 'manual').replace('spec:\n', 'spec:\n  volumeName: pv-archive\n');
-const RESTORED = `${claim('db-restored', '1Gi', 'ReadWriteOnce')}  dataSource:
+const fromSnap = (name, size, snap) => `${claim(name, size, 'ReadWriteOnce')}  dataSource:
     apiGroup: snapshot.storage.k8s.io
     kind: VolumeSnapshot
-    name: before-upgrade
+    name: ${snap}
 `;
+const CLONE = `${claim('reports-copy', '1Gi', 'ReadWriteOnce')}  dataSource:
+    kind: PersistentVolumeClaim
+    name: reports
+`;
+/** The name of the member snapshot of a group snapshot taken of `claim`. */
+const member = (claim) => `$(kubectl get volumesnapshot -o jsonpath='{.items[?(@.spec.source.persistentVolumeClaimName=="${claim}")].metadata.name}')`;
+const reserve = (pv, claimName) => `kubectl patch pv ${pv} --type json -p '[{"op":"replace","path":"/spec/claimRef","value":{"name":"${claimName}","namespace":"default"}}]'`;
+const DEPLOY_READY = (ns) => `kubectl -n ${ns} rollout status deploy/db --timeout=180s`;
 
 const ORDERS_SNAP = `apiVersion: snapshot.storage.k8s.io/v1
 kind: VolumeSnapshot
@@ -106,7 +113,7 @@ const STEPS = {
   ],
   'deep.storage-class/try-sts': [
     { task: 'per-pod', needs: ['addon:csi-hostpath'], wrong: ['kubectl get pvc'], do: ['kubectl apply -f db.yaml', 'kubectl rollout status statefulset/db --timeout=180s', 'kubectl exec db-1 -- sh -c "echo replica-1 > /data/whoami"', 'kubectl exec db-1 -- cat /data/whoami'] },
-    { task: 'scale-back', wrong: ['kubectl scale statefulset db --replicas=1'], do: ['kubectl scale statefulset db --replicas=2', 'kubectl rollout status statefulset/db --timeout=180s', 'kubectl get pvc', 'kubectl exec db-1 -- cat /data/whoami'] },
+    { task: 'scale-back', wrong: ['kubectl exec db-1 -- cat /data/whoami'], do: ['kubectl scale statefulset db --replicas=1', 'kubectl rollout status statefulset/db --timeout=180s', 'kubectl get pvc', 'kubectl scale statefulset db --replicas=2', 'kubectl rollout status statefulset/db --timeout=180s', 'kubectl get pvc', 'kubectl exec db-1 -- cat /data/whoami'] },
   ],
   'deep.csi-inside/try-objects': [
     { task: 'driver', needs: ['addon:csi-hostpath'], wrong: ['kubectl get storageclass csi-hostpath-sc'], do: ['kubectl get csidriver hostpath.csi.k8s.io -o yaml'] },
@@ -123,7 +130,7 @@ const STEPS = {
   ],
   'deep.volume-snapshots/try-snapshot': [
     { task: 'snap', needs: SNAP, wrong: ['kubectl get volumesnapshotclass'], do: ['kubectl apply -f snapshot.yaml', 'kubectl wait volumesnapshot/data-snap --for=jsonpath={.status.readyToUse}=true --timeout=120s'] },
-    { task: 'restore', wrong: ['kubectl exec writer -- sh -c "echo order-2 >> /data/orders.txt"'], do: ['kubectl exec writer -- cat /data/orders.txt', 'kubectl apply -f restored.yaml', 'kubectl apply -f reader.yaml', 'kubectl wait --for=condition=ready pod/reader --timeout=180s', 'kubectl exec reader -- cat /data/orders.txt'] },
+    { task: 'restore', wrong: ['kubectl exec writer -- sh -c "echo order-2 >> /data/orders.txt"', 'kubectl exec writer -- cat /data/orders.txt', 'kubectl apply -f restored.yaml', 'kubectl apply -f reader.yaml', 'kubectl wait --for=condition=ready pod/reader --timeout=180s'], do: ['kubectl exec reader -- cat /data/orders.txt'] },
   ],
   'deep.volume-snapshots/try-group': [
     { task: 'group', needs: SNAP, wrong: ['kubectl get volumesnapshot'], do: ['kubectl apply -f group.yaml', 'kubectl wait volumegroupsnapshot/pg-group --for=jsonpath={.status.readyToUse}=true --timeout=120s', 'kubectl get volumesnapshot'] },
@@ -131,8 +138,8 @@ const STEPS = {
   'deep.velero-backup/try-velero': [
     { task: 'plain', needs: VELERO, wrong: ['velero backup get'], do: ['velero backup create shop-plain --include-namespaces shop --snapshot-volumes=false --wait', 'velero backup describe shop-plain --details'] },
     { task: 'fs', wrong: ['velero backup describe shop-plain'], do: ['velero backup create shop-full --include-namespaces shop --default-volumes-to-fs-backup --wait', 'velero backup describe shop-full --details'] },
-    { task: 'disaster', wrong: ['kubectl -n shop delete pod db'], do: ['kubectl delete namespace shop --wait', 'kubectl get pv'] },
-    { task: 'restore', wrong: ['velero backup get'], do: ['velero restore create --from-backup shop-full --wait', 'kubectl -n shop wait --for=condition=ready pod/db --timeout=180s', 'kubectl -n shop exec db -- cat /data/orders.txt'] },
+    { task: 'disaster', wrong: ['kubectl -n shop get pods'], do: ['kubectl delete namespace shop --wait', 'kubectl get pv'] },
+    { task: 'restore', wrong: ['velero backup get'], do: ['velero restore create --from-backup shop-full --wait', DEPLOY_READY('shop'), 'kubectl -n shop exec deploy/db -- cat /data/orders.txt'] },
   ],
 };
 
@@ -144,29 +151,44 @@ const HOMEWORK = {
   ],
   'deep.m06.lab-restore/lab': [
     { task: 'backup', needs: VELERO, wrong: ['velero backup create shop-wrong --include-namespaces shop --wait'], do: ['velero backup create shop-check --include-namespaces shop --default-volumes-to-fs-backup --wait'] },
-    { task: 'proof', wrong: ['velero backup describe shop-check'], do: ['velero restore create --from-backup shop-check --namespace-mappings shop:shop-test --wait', 'kubectl -n shop-test wait --for=condition=ready pod/db --timeout=180s', 'kubectl -n shop-test exec db -- cat /data/orders.txt'] },
+    { task: 'proof', wrong: ['velero backup describe shop-check'], do: ['velero restore create --from-backup shop-check --namespace-mappings shop:shop-test --wait', DEPLOY_READY('shop-test'), 'kubectl -n shop-test exec deploy/db -- cat /data/orders.txt'] },
     { task: 'schedule', wrong: ['velero schedule create shop-weekly --schedule "0 3 * * 0" --include-namespaces shop --ttl 168h'], do: ['velero schedule create shop-nightly --schedule "0 3 * * *" --include-namespaces shop --default-volumes-to-fs-backup --ttl 168h'] },
   ],
 };
 
 const EXAM = {
   'deep.exam.m06/restore-a': [
-    { task: 'restore', needs: VELERO, wrong: ['velero backup get'], do: ['velero restore create --from-backup shop-daily --wait', 'kubectl -n shop wait --for=condition=ready pod/db --timeout=180s', 'kubectl -n shop exec db -- cat /data/orders.txt'] },
+    { task: 'restore', needs: VELERO, wrong: ['velero restore create --from-backup shop-daily --wait'], do: ['velero restore create --from-backup shop-daily --namespace-mappings shop:shop-audit --wait', DEPLOY_READY('shop-audit'), 'kubectl -n shop-audit exec deploy/db -- cat /data/orders.txt'] },
   ],
   'deep.exam.m06/restore-b': [
-    { task: 'restore', needs: VELERO, wrong: ['velero backup describe shop-tuesday --details'], do: ['velero restore create --from-backup shop-monday --wait', 'kubectl -n shop wait --for=condition=ready pod/db --timeout=180s', 'kubectl -n shop exec db -- cat /data/orders.txt'] },
+    { task: 'restore', needs: VELERO, wrong: ['velero backup describe shop-tuesday --details'], do: ['velero restore create --from-backup shop-monday --wait', DEPLOY_READY('shop'), 'kubectl -n shop exec deploy/db -- cat /data/orders.txt'] },
   ],
-  'deep.exam.m06/pending': [
-    { task: 'pending', wrong: ['kubectl describe pvc reports'], do: ['kubectl delete pod reports', 'kubectl delete pvc reports', file('claim.yaml', claim('reports', '1Gi', 'ReadWriteOnce', 'manual')), 'kubectl apply -f claim.yaml', file('pod.yaml', pod('reports', 'reports')), 'kubectl apply -f pod.yaml', 'kubectl wait --for=condition=ready pod/reports --timeout=180s'] },
+  'deep.exam.m06/pending-mode': [
+    { task: 'pending', wrong: ['kubectl describe pvc exports'], do: ['kubectl delete pvc exports', "sed -i 's/ReadOnlyMany/ReadWriteOnce/' exports-pvc.yaml", 'kubectl apply -f exports-pvc.yaml', 'kubectl wait --for=condition=ready pod/exports --timeout=180s'] },
   ],
-  'deep.exam.m06/rollback': [
-    { task: 'rollback', needs: SNAP, wrong: ['kubectl get volumesnapshot'], do: [file('restored.yaml', RESTORED), 'kubectl apply -f restored.yaml', 'kubectl delete pod db', file('db.yaml', pod('db', 'db-restored')), 'kubectl apply -f db.yaml', 'kubectl wait --for=condition=ready pod/db --timeout=180s'] },
+  'deep.exam.m06/pending-size': [
+    { task: 'pending', wrong: ['kubectl describe pvc reports'], do: ['kubectl delete pvc reports', "sed -i 's/3Gi/2Gi/' reports-pvc.yaml", 'kubectl apply -f reports-pvc.yaml', 'kubectl wait --for=condition=ready pod/reports --timeout=180s'] },
   ],
-  'deep.exam.m06/grow': [
-    { task: 'grow', needs: ['addon:csi-hostpath'], wrong: ['kubectl get pvc logs'], do: [grow('logs', '3Gi')], await: { args: ['get', 'pvc', 'logs', '-o', 'jsonpath={.status.capacity.storage}'], match: '^3Gi$', s: 120 } },
+  'deep.exam.m06/pending-selector': [
+    { task: 'pending', wrong: ['kubectl get pv --show-labels'], do: ['kubectl label pv pv-cache tier=fast --overwrite', 'kubectl wait --for=condition=ready pod/cache --timeout=180s'] },
   ],
-  'deep.exam.m06/retain': [
-    { task: 'retain', wrong: ['kubectl get pv'], do: [removeClaimRef('pv-archive'), file('archive.yaml', ARCHIVE), 'kubectl apply -f archive.yaml'], await: { args: ['get', 'pvc', 'archive', '-o', 'jsonpath={.status.phase}'], match: '^Bound$' } },
+  'deep.exam.m06/rollback-size': [
+    { task: 'rollback', needs: SNAP, wrong: ['kubectl exec db -- cat /data/schema.txt'], do: [file('restored.yaml', fromSnap('db-restored', '3Gi', 'before-upgrade')), 'kubectl apply -f restored.yaml', 'kubectl delete pod db', "sed -i 's/claimName: db-data/claimName: db-restored/' db.yaml", 'kubectl apply -f db.yaml', 'kubectl wait --for=condition=ready pod/db --timeout=180s', 'kubectl exec db -- cat /data/schema.txt'] },
+  ],
+  'deep.exam.m06/rollback-group': [
+    { task: 'rollback', needs: SNAP, wrong: ['kubectl get volumegroupsnapshot before-upgrade'], do: [`D=${member('db-data')}`, `W=${member('db-wal')}`, file('data.yaml', fromSnap('db-data-restored', '1Gi', 'SNAP_D')), file('wal.yaml', fromSnap('db-wal-restored', '1Gi', 'SNAP_W')), 'sed -i "s/SNAP_D/$D/" data.yaml', 'sed -i "s/SNAP_W/$W/" wal.yaml', 'kubectl apply -f data.yaml', 'kubectl apply -f wal.yaml', 'kubectl delete pod db', "sed -i 's/claimName: db-data/claimName: db-data-restored/; s/claimName: db-wal/claimName: db-wal-restored/' db.yaml", 'kubectl apply -f db.yaml', 'kubectl wait --for=condition=ready pod/db --timeout=180s', 'kubectl exec db -- cat /data/schema.txt'] },
+  ],
+  'deep.exam.m06/grow-class': [
+    { task: 'grow', needs: ['addon:csi-hostpath'], wrong: [grow('logs', '3Gi')], do: [`kubectl patch storageclass standard -p ${json({ allowVolumeExpansion: true })}`, grow('logs', '3Gi')], await: { args: ['get', 'pvc', 'logs', '-o', 'jsonpath={.status.capacity.storage}'], match: '^3Gi$', s: 120 } },
+  ],
+  'deep.exam.m06/grow-restart': [
+    { task: 'grow', needs: ['addon:csi-hostpath'], wrong: ['kubectl describe pvc logs'], do: ['kubectl apply -f logger.yaml', 'kubectl wait --for=condition=ready pod/logger --timeout=180s'], await: { args: ['get', 'pvc', 'logs', '-o', 'jsonpath={.status.capacity.storage}'], match: '^3Gi$', s: 120 } },
+  ],
+  'deep.exam.m06/beyond-reserve': [
+    { task: 'beyond', wrong: ['kubectl apply -f archive.yaml'], do: [reserve('pv-archive', 'archive'), 'kubectl apply -f archive.yaml'], await: { args: ['get', 'pvc', 'archive', '-o', 'jsonpath={.status.phase}'], match: '^Bound$' } },
+  ],
+  'deep.exam.m06/beyond-clone': [
+    { task: 'beyond', needs: ['addon:csi-hostpath'], wrong: ['kubectl get pvc reports'], do: [file('copy.yaml', CLONE), 'kubectl apply -f copy.yaml'], await: { args: ['get', 'pvc', 'reports-copy', '-o', 'jsonpath={.status.phase}'], match: '^Bound$' } },
   ],
 };
 

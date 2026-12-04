@@ -11,7 +11,7 @@ export const FINAL_QUIZ: QuizItem[] = [
   {
     id: 'deep.q.m06-restore-bug',
     kind: 'bugfind',
-    prompt: bi('Эта заявка должна получить данные из снимка `db-snap`, а получает пустой диск. Щёлкните по строке с ошибкой.', 'This claim should get its data from the snapshot `db-snap`, but it gets an empty disk. Click the line with the mistake.'),
+    prompt: bi('Эта заявка должна получить данные из снимка `db-snap`, а остаётся в Pending. Щёлкните по строке с ошибкой.', 'This claim should get its data from the snapshot `db-snap`, but it stays Pending. Click the line with the mistake.'),
     lang: 'yaml',
     code: `apiVersion: v1
 kind: PersistentVolumeClaim
@@ -31,7 +31,7 @@ spec:
     why: {
       6: bi('Класс должен быть того же драйвера, что снимал снимок, и `csi-hostpath-sc` им подходит.', 'The class has to belong to the driver that took the snapshot, and `csi-hostpath-sc` does.'),
       10: bi('Размер не меньше размера снимка, так можно.', 'The size is not smaller than the snapshot’s, which is fine.'),
-      13: bi('Источник — снимок, поэтому `kind: VolumeSnapshot`. С `PersistentVolumeClaim` и группой снимков такой источник не существует, и заявка получает пустой диск или повисает.', 'The source is a snapshot, so `kind: VolumeSnapshot`. With `PersistentVolumeClaim` and the snapshot group no such source exists, and the claim gets an empty disk or hangs.'),
+      13: bi('Источник — снимок, поэтому `kind: VolumeSnapshot`. С `kind: PersistentVolumeClaim` провизионер ищет заявку `db-snap`, чтобы скопировать её, не находит и пишет событие `ProvisioningFailed` с текстом `claim in dataSource not bound or invalid`, а заявка остаётся в Pending.', 'The source is a snapshot, so `kind: VolumeSnapshot`. With `kind: PersistentVolumeClaim` the provisioner looks for a claim `db-snap` to copy, does not find it and writes the event `ProvisioningFailed` with `claim in dataSource not bound or invalid`, and the claim stays Pending.'),
     },
     concepts: ['deep.volume-snapshot'],
   },
@@ -76,7 +76,7 @@ spec:
       'A team takes snapshots of all volumes every night and calls them backups. Which failure will those snapshots not survive?',
     ),
     options(
-      [bi('Потеря кластера Ceph, на котором лежат и диски, и снимки.', 'The loss of the Ceph cluster that holds both the disks and the snapshots.'), bi('Снимок живёт в той же системе хранения, что и диск. Копия должна лежать отдельно, например в хранилище объектов Velero.', 'A snapshot lives in the same storage system as the disk. A backup must lie apart, for example in Velero’s object store.')],
+      [bi('Потеря кластера Ceph, на котором лежат и диски, и снимки.', 'The loss of the Ceph cluster that holds both the disks and the snapshots.'), bi('Снимок хранится в той же системе хранения, что и диск. Копия должна лежать отдельно, например в хранилище объектов Velero.', 'A snapshot is kept in the same storage system as the disk. A backup must lie apart, for example in Velero’s object store.')],
       [bi('Случайное удаление строк в базе в середине дня.', 'Rows accidentally deleted from the database in the middle of the day.'), bi('Ночной снимок вернёт базу на состояние ночи, это он умеет.', 'The night’s snapshot brings the database back to the night’s state; that it can do.')],
       [bi('Неудачное обновление схемы базы.', 'A failed upgrade of the database schema.'), bi('Из снимка до обновления можно создать новую заявку и вернуться к нему.', 'A new claim can be created from the snapshot before the upgrade, and that is the way back.')],
     ),
@@ -115,8 +115,8 @@ export const final: Lesson = {
       step: 'review',
       title: bi('Экзамен модуля', 'The module exam'),
       body: bi(
-        '[Экзамен модуля](#/exam/deep.exam.m06) состоит из шести задач на свежих кластерах: восстановить удалённое пространство имён из копии Velero, запустить под, который ждёт диск, откатить базу к снимку, увеличить заявку, вернуть в работу диск с политикой `Retain` и ответить на вопрос о снимках etcd. Для одной из задач нужное поле придётся найти в документации, в уроках его не было. Документация Kubernetes, `kubectl explain` и `velero --help` открыты. Экзамен засчитан при 70 % баллов, если решена обязательная задача с восстановлением; пересдача — через сутки, с другим вариантом.',
-        '[The module exam](#/exam/deep.exam.m06) has six tasks on fresh clusters: restore a deleted namespace from a Velero backup, start a pod waiting for its disk, roll a database back to a snapshot, grow a claim, put a disk with the `Retain` policy back to use, and answer a question on etcd snapshots. For one of the tasks you will find the field you need in the documentation; the lessons did not show it. The Kubernetes documentation, `kubectl explain` and `velero --help` are open. The exam passes at 70% of the points if the required restore task is solved; a retake comes after a day, with another variant.',
+        '[Экзамен модуля](#/exam/deep.exam.m06) состоит из пяти задач на свежих кластерах и одного вопроса. В задачах нужно восстановить магазин из копии Velero, запустить под, который ждёт диск, откатить базу к снимку, увеличить заявку и решить задачу, способ решения которой придётся найти в документации, потому что в уроках его не было; вопрос касается снимков etcd. Документация Kubernetes, `kubectl explain` и `velero --help` открыты. Экзамен засчитан при 70 % баллов, если решена обязательная задача с восстановлением; пересдача возможна через сутки, и задачи в ней будут другими.',
+        '[The module exam](#/exam/deep.exam.m06) has five tasks on fresh clusters and one question. The tasks are to restore the shop from a Velero backup, start a pod waiting for its disk, roll a database back to a snapshot, grow a claim, and solve a task whose method you will find in the documentation because the lessons did not show it; the question is about etcd snapshots. The Kubernetes documentation, `kubectl explain` and `velero --help` are open. The exam passes at 70% of the points if the required restore task is solved; a retake is possible after a day, and it gets other tasks.',
       ),
     },
   ],

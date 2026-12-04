@@ -24,7 +24,7 @@ import { IMAGES } from './images';
 import { BUILTIN_KINDS, type KindInfo } from './kinds';
 import type { FilterResult } from './scheduler';
 import type { Table } from './kubectl/printers';
-import { age, bytes, clone, hex, iso, sha256, type Obj } from './util';
+import { age, bytes, canonicalQuantity, clone, deepEqual, goDiff, hex, iso, sha256, type Obj } from './util';
 
 export const HOSTPATH_DRIVER = 'hostpath.csi.k8s.io';
 export const TOPOLOGY_KEY = 'topology.hostpath.csi/node';
@@ -63,37 +63,42 @@ Object.assign(IMAGES, {
 });
 
 /**
- * The objects of the csi-hostpath add-on. The upstream deploy is a StatefulSet
- * csi-hostpathplugin in namespace default; the simulator keeps its Deployment
- * in kube-system (existing lessons and checks look for it there) with the
- * upstream container names, images and the CSIDriver object as upstream
- * (deploy/kubernetes-1.35/hostpath/csi-hostpath-driverinfo.yaml).
+ * The objects of the csi-hostpath add-on, as upstream deploys them
+ * (csi-driver-host-path v1.19.0 deploy/kubernetes-1.35/hostpath/
+ * csi-hostpath-driverinfo.yaml and csi-hostpath-plugin.yaml): the CSIDriver,
+ * the ServiceAccount and the StatefulSet csi-hostpathplugin in namespace
+ * default. Its one pod csi-hostpathplugin-0 runs the driver with all its
+ * sidecars: the sample driver keeps the controller part and the node plugin
+ * in the same pod.
  */
 export function csiHostpathManifests(): Obj[] {
-  const labels = { 'app.kubernetes.io/name': 'csi-hostpathplugin' };
+  const common = { 'app.kubernetes.io/instance': HOSTPATH_DRIVER, 'app.kubernetes.io/part-of': 'csi-driver-host-path' };
+  const labels = { ...common, 'app.kubernetes.io/name': 'csi-hostpathplugin', 'app.kubernetes.io/component': 'plugin' };
   const ct = (name: string, image: string, args: string[], extra: Obj = {}) => ({ name, image, args, volumeMounts: [{ name: 'socket-dir', mountPath: '/csi' }], ...extra });
   return [
     {
       apiVersion: 'storage.k8s.io/v1',
       kind: 'CSIDriver',
-      metadata: { name: HOSTPATH_DRIVER, labels: { 'app.kubernetes.io/instance': HOSTPATH_DRIVER, 'app.kubernetes.io/part-of': 'csi-driver-host-path', 'app.kubernetes.io/name': HOSTPATH_DRIVER, 'app.kubernetes.io/component': 'csi-driver' } },
+      metadata: { name: HOSTPATH_DRIVER, labels: { ...common, 'app.kubernetes.io/name': HOSTPATH_DRIVER, 'app.kubernetes.io/component': 'csi-driver' } },
       // attachRequired, storageCapacity, requiresRepublish and seLinuxMount are the API server's defaults.
       spec: { attachRequired: true, fsGroupPolicy: 'File', podInfoOnMount: true, requiresRepublish: false, seLinuxMount: false, storageCapacity: false, volumeLifecycleModes: ['Persistent', 'Ephemeral'] },
     },
+    { apiVersion: 'v1', kind: 'ServiceAccount', metadata: { name: 'csi-hostpathplugin-sa', namespace: 'default', labels: { ...common, 'app.kubernetes.io/name': 'csi-hostpathplugin', 'app.kubernetes.io/component': 'serviceaccount' } } },
     {
       apiVersion: 'apps/v1',
-      kind: 'Deployment',
-      metadata: { name: 'csi-hostpathplugin', namespace: 'kube-system', labels },
+      kind: 'StatefulSet',
+      metadata: { name: 'csi-hostpathplugin', namespace: 'default', labels },
       spec: {
+        serviceName: 'csi-hostpathplugin',
         replicas: 1,
         selector: { matchLabels: labels },
         template: {
           metadata: { labels },
           spec: {
-            tolerations: [{ key: 'node-role.kubernetes.io/control-plane', operator: 'Exists', effect: 'NoSchedule' }],
+            serviceAccountName: 'csi-hostpathplugin-sa',
             containers: [
               ct('hostpath', CSI_IMAGES.hostpath, ['--drivername=hostpath.csi.k8s.io', '--v=5', '--endpoint=$(CSI_ENDPOINT)', '--nodeid=$(KUBE_NODE_NAME)'], { ports: [{ containerPort: 9898, name: 'healthz', protocol: 'TCP' }] }),
-              ct('node-driver-registrar', CSI_IMAGES.registrar, ['--v=5', '--csi-address=/csi/csi.sock', '--kubelet-registration-path=/var/lib/kubelet/plugins/csi-hostpath/csi.sock', '--http-endpoint=:9809']),
+              ct('node-driver-registrar', CSI_IMAGES.registrar, ['--v=5', '--csi-address=/csi/csi.sock', '--kubelet-registration-path=/var/lib/kubelet/plugins/csi-hostpath/csi.sock', '--http-endpoint=:9809'], { ports: [{ containerPort: 9809, name: 'healthz', protocol: 'TCP' }] }),
               ct('liveness-probe', CSI_IMAGES.liveness, ['--csi-address=/csi/csi.sock', '--health-port=9898']),
               ct('csi-attacher', CSI_IMAGES.attacher, ['--v=5', '--csi-address=/csi/csi.sock']),
               ct('csi-provisioner', CSI_IMAGES.provisioner, ['-v=5', '--csi-address=/csi/csi.sock', '--feature-gates=Topology=true']),
@@ -370,7 +375,11 @@ function csiProvisioner(c: Cluster): void {
     let node: string | undefined;
     const candidates = topologyNodes(c, HOSTPATH_DRIVER);
     if (candidates.length) {
+      // The sample driver's controller part creates the volume on the node it runs on
+      // (hostpath controllerserver.go: AccessibleTopology is its own --nodeid).
+      const own = c.get('Pod', 'default', 'csi-hostpathplugin-0')?.spec?.nodeName;
       if (selected) node = selected;
+      else if (own && candidates.includes(own)) node = own;
       else {
         const allowed = candidates.filter((n) => {
           const obj = c.get('Node', undefined, n);
@@ -534,6 +543,48 @@ function csiAttacher(c: Cluster): void {
 
 const RESIZE_PENDING_MSG = 'Waiting for user to (re-)start a pod to finish file system resize of volume on node.'; // resize_status.go:71
 
+const BETA_CLASS = 'volume.beta.kubernetes.io/storage-class';
+
+const sortedMap = (m: Obj | undefined | null, f: (v: unknown) => unknown = (v) => v): Obj | null =>
+  m == null ? null : Object.fromEntries(Object.keys(m).sort().map((k) => [k, f(m[k])]));
+
+/**
+ * core.PersistentVolumeClaimSpec, the internal type the API server validates:
+ * its fields have no json tags, so json.MarshalIndent prints the Go field
+ * names in declaration order (pkg/apis/core/types.go); nil is null.
+ */
+function internalPvcSpec(s: Obj | undefined): Obj {
+  const spec = s ?? {};
+  const sel = spec.selector;
+  const ref = (r: Obj | undefined, ns: boolean) => (r ? { APIGroup: r.apiGroup ?? null, Kind: r.kind ?? '', Name: r.name ?? '', ...(ns ? { Namespace: r.namespace ?? null } : {}) } : null);
+  return {
+    AccessModes: spec.accessModes ?? null,
+    Selector: sel
+      ? {
+          ...(sel.matchLabels && Object.keys(sel.matchLabels).length ? { matchLabels: sortedMap(sel.matchLabels) } : {}),
+          ...(sel.matchExpressions?.length ? { matchExpressions: sel.matchExpressions.map((e: Obj) => ({ key: e.key, operator: e.operator, ...(e.values?.length ? { values: e.values } : {}) })) } : {}),
+        }
+      : null,
+    Resources: { Limits: sortedMap(spec.resources?.limits, canonicalQuantity), Requests: sortedMap(spec.resources?.requests, canonicalQuantity) },
+    VolumeName: spec.volumeName ?? '',
+    StorageClassName: spec.storageClassName ?? null,
+    VolumeMode: spec.volumeMode ?? null,
+    DataSource: ref(spec.dataSource, false),
+    DataSourceRef: ref(spec.dataSourceRef, true),
+    VolumeAttributesClassName: spec.volumeAttributesClassName ?? null,
+  };
+}
+
+/** apiequality.Semantic.DeepEqual: empty and nil slices and maps are equal. */
+function semantic(v: unknown): unknown {
+  if (Array.isArray(v)) return v.length ? v.map(semantic) : null;
+  if (v && typeof v === 'object') {
+    const keys = Object.keys(v);
+    return keys.length ? Object.fromEntries(keys.map((k) => [k, semantic((v as Obj)[k])])) : null;
+  }
+  return v;
+}
+
 /** Validation and the PersistentVolumeClaimResize admission plugin for an update of a claim. */
 export function pvcUpdateErrors(c: Cluster, o: Obj, prev: Obj | undefined, errs: string[]): void {
   if (!prev) return;
@@ -541,9 +592,28 @@ export function pvcUpdateErrors(c: Cluster, o: Obj, prev: Obj | undefined, errs:
   const newSize = bytes(o.spec?.resources?.requests?.storage ?? '0');
   const statusSize = bytes(prev.status?.capacity?.storage ?? '0');
   const bound = prev.status?.phase === 'Bound';
-  // validation.go ValidatePersistentVolumeClaimUpdate (RecoverVolumeExpansionFailure is GA)
-  if (!bound && newSize !== oldSize) errs.push('spec: Forbidden: spec is immutable after creation except resources.requests and volumeAttributesClassName for bound claims');
+  // validation.go ValidatePersistentVolumeClaimUpdate (release-1.37, RecoverVolumeExpansionFailure is GA)
+  const oldAnn: Obj = prev.metadata?.annotations ?? {};
+  const newAnn: Obj = o.metadata?.annotations ?? {};
+  const oldSpec = internalPvcSpec(prev.spec);
+  const newSpec = internalPvcSpec(o.spec);
+  // The volume controller may set volumeName once.
+  if (!oldSpec.VolumeName) oldSpec.VolumeName = newSpec.VolumeName;
+  if (BETA_CLASS in oldAnn && oldSpec.StorageClassName === null && newSpec.StorageClassName === oldAnn[BETA_CLASS] && (!(BETA_CLASS in newAnn) || newAnn[BETA_CLASS] === oldAnn[BETA_CLASS])) {
+    newSpec.StorageClassName = null; // validateStorageClassUpgradeFromAnnotation
+  } else {
+    if ((newAnn[BETA_CLASS] ?? '') !== (oldAnn[BETA_CLASS] ?? '')) errs.push(`metadata.annotations.${BETA_CLASS}: Invalid value: "${newAnn[BETA_CLASS] ?? ''}": field is immutable`);
+    // validateStorageClassUpgradeFromNil: a claim without a class may get one (the retroactive default class).
+    if (newSpec.StorageClassName !== null && oldSpec.StorageClassName === null && (!(BETA_CLASS in oldAnn) || newSpec.StorageClassName === oldAnn[BETA_CLASS])) newSpec.StorageClassName = oldSpec.StorageClassName;
+  }
+  if (bound && newSpec.Resources.Requests) newSpec.Resources.Requests = { ...newSpec.Resources.Requests, storage: oldSpec.Resources.Requests?.storage };
+  if (bound) newSpec.VolumeAttributesClassName = oldSpec.VolumeAttributesClassName;
+  if (!deepEqual(semantic(oldSpec), semantic(newSpec))) {
+    errs.push(`spec: Forbidden: spec is immutable after creation except resources.requests and volumeAttributesClassName for bound claims\n${goDiff(oldSpec, newSpec)}`);
+  }
   if (newSize < oldSize && newSize <= statusSize) errs.push('spec.resources.requests.storage: Forbidden: field can not be less than status.capacity');
+  // ValidateImmutableField(newPvc.Spec.VolumeMode, …, field.NewPath("volumeMode")): the path has no "spec." upstream.
+  if ((prev.spec?.volumeMode ?? null) !== (o.spec?.volumeMode ?? null)) errs.push(`volumeMode: Invalid value: ${o.spec?.volumeMode === undefined ? 'null' : JSON.stringify(o.spec.volumeMode)}: field is immutable`);
   if (errs.length || newSize <= oldSize || !bound) return;
   // resize/admission.go:108
   const sc = classOf(c, prev);

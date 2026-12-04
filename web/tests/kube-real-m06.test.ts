@@ -60,8 +60,10 @@ const CASES: [string, () => { setup: TerminalSetup; tasks: Task[] }, string, str
   ['deep.volume-snapshots/try-crd', () => terminal('deep.volume-snapshots', 'try-crd'), 'explain', 'm06-crd-explain-wrong', 'm06-crd-explain-right'],
   ['deep.volume-snapshots/try-crd', () => terminal('deep.volume-snapshots', 'try-crd'), 'reject', 'm06-crd-explain-right', 'm06-crd-reject-right'],
   ['deep.volume-snapshots/try-crd', () => terminal('deep.volume-snapshots', 'try-crd'), 'fix', 'm06-crd-reject-right', 'm06-crd-fix-right'],
-  ['deep.exam.m06/pending', () => examTask('pending'), 'pending', 'm06-exam-pending-wrong', 'm06-exam-pending-right'],
-  ['deep.exam.m06/retain', () => examTask('retain'), 'retain', 'm06-exam-retain-wrong', 'm06-exam-retain-right'],
+  ['deep.exam.m06/pending-mode', () => examTask('pending-mode'), 'pending', 'm06-exam-pending-mode-wrong', 'm06-exam-pending-mode-right'],
+  ['deep.exam.m06/pending-size', () => examTask('pending-size'), 'pending', 'm06-exam-pending-size-wrong', 'm06-exam-pending-size-right'],
+  ['deep.exam.m06/pending-selector', () => examTask('pending-selector'), 'pending', 'm06-exam-pending-selector-wrong', 'm06-exam-pending-selector-right'],
+  ['deep.exam.m06/beyond-reserve', () => examTask('beyond-reserve'), 'beyond', 'm06-exam-beyond-reserve-wrong', 'm06-exam-beyond-reserve-right'],
 ];
 
 describe('module 6 on the real cluster: the checks judge recorded facts', () => {

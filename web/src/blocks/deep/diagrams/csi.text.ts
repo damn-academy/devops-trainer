@@ -3,11 +3,14 @@
 import type { ItemText } from './engine/types';
 
 const DRV = 'hostpath.csi.k8s.io';
+// The sample driver runs as the StatefulSet csi-hostpathplugin in namespace default (csi-driver-host-path v1.19.0).
+const POD = 'csi-hostpathplugin-0';
+const POD_CONTAINERS = `kubectl get pod ${POD} -o jsonpath='{.spec.containers[*].name}'`;
 
 export const text: Record<string, ItemText> = {
   // ── groups ──
   cp: {
-    label: { ru: 'Управляющий слой: объекты API', en: 'Control plane: API objects' },
+    label: { ru: 'Объекты API', en: 'API objects' },
     what: {
       ru: 'Объекты, которые хранятся в etcd и меняются через API-сервер. По ним программы драйвера узнают, что от них нужно: создать диск, подключить его к узлу, увеличить или снять снимок.',
       en: 'Objects kept in etcd and changed through the API server. From them the driver’s programs learn what is wanted of them: create a disk, attach it to a node, grow it or snapshot it.',
@@ -23,7 +26,17 @@ export const text: Record<string, ItemText> = {
       en: 'The controller part of a CSI driver runs as one pod per cluster and talks to the storage system’s API: it creates and deletes disks, attaches them to nodes, grows them and takes snapshots. Beside the driver, sidecar containers in this pod watch Kubernetes objects and call the driver over a shared socket.',
     },
     who: { ru: 'Deployment или StatefulSet из манифестов драйвера.', en: 'A Deployment or StatefulSet from the driver’s manifests.' },
-    see: ['kubectl -n kube-system get pod -l app=csi-hostpathplugin -o jsonpath=\'{.items[0].spec.containers[*].name}\''],
+    see: [POD_CONTAINERS],
+  },
+  onePod: {
+    label: { ru: 'Учебный драйвер держит обе части в одном поде', en: 'The sample driver keeps both parts in one pod' },
+    sub: POD,
+    what: {
+      ru: 'У учебного драйвера ' + DRV + ' контроллерная часть и узловой плагин работают в одном поде ' + POD + ': в нём и сам драйвер, и все вспомогательные контейнеры, и node-driver-registrar. У драйверов для настоящих кластеров контроллерная часть работает в Deployment или StatefulSet, а узловой плагин — в DaemonSet с подом на каждом узле, как на схеме.',
+      en: 'The sample driver ' + DRV + ' runs its controller part and its node plugin in one pod, ' + POD + ': it holds the driver itself, all the sidecars and node-driver-registrar. Drivers for real clusters run the controller part in a Deployment or StatefulSet and the node plugin in a DaemonSet with a pod on every node, as the diagram shows.',
+    },
+    who: { ru: 'StatefulSet csi-hostpathplugin в пространстве имён default из манифестов проекта csi-driver-host-path.', en: 'The StatefulSet csi-hostpathplugin in namespace default, from the manifests of the csi-driver-host-path project.' },
+    see: [POD_CONTAINERS, 'kubectl get statefulset csi-hostpathplugin'],
   },
   node: {
     label: { ru: 'Узел worker-1', en: 'Node worker-1' },
@@ -41,8 +54,8 @@ export const text: Record<string, ItemText> = {
     sub: { ru: 'заявка на диск', en: 'a claim for a disk' },
     src: 'PersistentVolumeClaim (PVC)',
     what: {
-      ru: 'Заявка приложения на диск называет размер, режим доступа и класс хранения. Пока у неё нет диска, её подхватывает external-provisioner того драйвера, который назван в классе.',
-      en: 'An application’s request for a disk: size, access mode and storage class. While it has no disk, the external-provisioner of the driver named in the class picks it up.',
+      ru: 'Заявка приложения на диск называет размер, режим доступа и класс хранения. Пока у неё нет диска, её подхватывает csi-provisioner того драйвера, который назван в классе.',
+      en: 'An application’s request for a disk: size, access mode and storage class. While it has no disk, the csi-provisioner of the driver named in the class picks it up.',
     },
     who: { ru: 'Владелец приложения или шаблон заявки StatefulSet.', en: 'The application owner or a StatefulSet claim template.' },
     see: ['kubectl get pvc data', 'kubectl describe pvc data'],
@@ -55,7 +68,7 @@ export const text: Record<string, ItemText> = {
       ru: 'Объект на весь кластер, который описывает один настоящий диск. В поле `spec.csi` записаны имя драйвера и идентификатор диска (`volumeHandle`), который драйвер вернул из CreateVolume.',
       en: 'A cluster-wide object that describes one real disk. The field `spec.csi` holds the driver’s name and the disk’s identifier (`volumeHandle`) that the driver returned from CreateVolume.',
     },
-    who: { ru: 'external-provisioner после успешного CreateVolume.', en: 'external-provisioner after a successful CreateVolume.' },
+    who: { ru: 'csi-provisioner после успешного CreateVolume.', en: 'csi-provisioner after a successful CreateVolume.' },
     see: ["kubectl get pv -o custom-columns=NAME:.metadata.name,HANDLE:.spec.csi.volumeHandle"],
   },
   va: {
@@ -63,8 +76,8 @@ export const text: Record<string, ItemText> = {
     sub: 'csi-<sha256>',
     src: 'VolumeAttachment',
     what: {
-      ru: 'Объект на весь кластер с просьбой «подключи этот диск к этому узлу». Когда external-attacher выполнит подключение, он ставит в объекте `status.attached: true`, и только после этого kubelet начинает монтировать диск.',
-      en: 'A cluster-wide object with the request “attach this disk to this node”. When external-attacher has done the attaching, it sets `status.attached: true` in the object, and only then does the kubelet start mounting the disk.',
+      ru: 'Объект на весь кластер с просьбой «подключи этот диск к этому узлу». Когда csi-attacher выполнит подключение, он ставит в объекте `status.attached: true`, и только после этого kubelet начинает монтировать диск.',
+      en: 'A cluster-wide object with the request “attach this disk to this node”. When csi-attacher has done the attaching, it sets `status.attached: true` in the object, and only then does the kubelet start mounting the disk.',
     },
     who: { ru: 'Контроллер подключений в kube-controller-manager, если драйверу нужно подключение (`attachRequired: true`).', en: 'The attach/detach controller in kube-controller-manager, if the driver needs attaching (`attachRequired: true`).' },
     see: ['kubectl get volumeattachment'],
@@ -84,8 +97,8 @@ export const text: Record<string, ItemText> = {
     sub: 'csi-hostpath-sc',
     src: 'StorageClass',
     what: {
-      ru: 'Класс хранения называет провизионер (имя драйвера CSI) и параметры, которые external-provisioner передаёт в CreateVolume. По полю `provisioner` каждый external-provisioner узнаёт свои заявки.',
-      en: 'The storage class names the provisioner (the CSI driver’s name) and the parameters external-provisioner passes into CreateVolume. By the `provisioner` field each external-provisioner recognises its own claims.',
+      ru: 'Класс хранения называет провизионер (имя драйвера CSI) и параметры, которые csi-provisioner передаёт в CreateVolume. По полю `provisioner` каждый csi-provisioner узнаёт свои заявки.',
+      en: 'The storage class names the provisioner (the CSI driver’s name) and the parameters csi-provisioner passes into CreateVolume. By the `provisioner` field each csi-provisioner recognises its own claims.',
     },
     who: { ru: 'Администратор кластера или манифесты драйвера.', en: 'The cluster administrator or the driver’s manifests.' },
     see: ['kubectl get storageclass csi-hostpath-sc -o yaml'],
@@ -113,45 +126,45 @@ export const text: Record<string, ItemText> = {
 
   // ── the controller pod ──
   provisioner: {
-    label: 'external-provisioner',
+    label: 'csi-provisioner',
     sub: { ru: 'следит за заявками своего класса и создаёт для них диски', en: 'watches claims of its class and creates disks for them' },
     src: 'Вспомогательные контейнеры CSI',
     what: {
       ru: 'Вспомогательный контейнер, который видит новую заявку класса своего драйвера, вызывает CreateVolume и по ответу создаёт PV. Это и есть провизионер из урока о классах хранения. При удалении заявки с политикой `Delete` он вызывает DeleteVolume.',
       en: 'A sidecar that sees a new claim of its driver’s class, calls CreateVolume and creates a PV from the answer. It is the provisioner of the storage class lesson. When a claim with the `Delete` policy is deleted, it calls DeleteVolume.',
     },
-    who: { ru: 'Проект kubernetes-csi; контейнер csi-provisioner в поде контроллерной части.', en: 'The kubernetes-csi project; the csi-provisioner container in the controller pod.' },
-    see: ['kubectl -n kube-system logs csi-hostpathplugin-0 -c csi-provisioner'],
+    who: { ru: 'Контейнер csi-provisioner в поде контроллерной части; программа из проекта external-provisioner сообщества kubernetes-csi.', en: 'The csi-provisioner container in the controller pod; the program comes from the external-provisioner project of kubernetes-csi.' },
+    see: ['kubectl logs csi-hostpathplugin-0 -c csi-provisioner'],
   },
   attacher: {
-    label: 'external-attacher',
+    label: 'csi-attacher',
     sub: { ru: 'подключает диск к узлу', en: 'attaches the disk to a node' },
     what: {
       ru: 'Следит за объектами VolumeAttachment своего драйвера, вызывает ControllerPublishVolume и отмечает в объекте `attached: true`. Для облачного диска это подключение диска к виртуальной машине узла.',
       en: 'Watches the VolumeAttachment objects of its driver, calls ControllerPublishVolume and marks `attached: true` in the object. For a cloud disk this is attaching the disk to the node’s virtual machine.',
     },
-    who: { ru: 'Проект kubernetes-csi; контейнер csi-attacher.', en: 'The kubernetes-csi project; the csi-attacher container.' },
-    see: ['kubectl -n kube-system logs csi-hostpathplugin-0 -c csi-attacher'],
+    who: { ru: 'Контейнер csi-attacher; программа из проекта external-attacher сообщества kubernetes-csi.', en: 'The csi-attacher container; the program comes from the external-attacher project of kubernetes-csi.' },
+    see: ['kubectl logs csi-hostpathplugin-0 -c csi-attacher'],
   },
   resizer: {
-    label: 'external-resizer',
+    label: 'csi-resizer',
     sub: { ru: 'увеличивает диск по заявке', en: 'grows the disk for a claim' },
     what: {
       ru: 'Замечает, что в привязанной заявке подняли запрошенный размер, и вызывает ControllerExpandVolume. Файловую систему на узле потом растягивает kubelet через узловой плагин.',
       en: 'Notices that the requested size of a bound claim was raised and calls ControllerExpandVolume. The kubelet then grows the filesystem on the node through the node plugin.',
     },
-    who: { ru: 'Проект kubernetes-csi; контейнер csi-resizer.', en: 'The kubernetes-csi project; the csi-resizer container.' },
-    see: ['kubectl -n kube-system logs csi-hostpathplugin-0 -c csi-resizer'],
+    who: { ru: 'Контейнер csi-resizer; программа из проекта external-resizer сообщества kubernetes-csi.', en: 'The csi-resizer container; the program comes from the external-resizer project of kubernetes-csi.' },
+    see: ['kubectl logs csi-hostpathplugin-0 -c csi-resizer'],
   },
   snapshotter: {
-    label: 'external-snapshotter',
+    label: 'csi-snapshotter',
     sub: { ru: 'снимает снимки томов', en: 'takes volume snapshots' },
     what: {
       ru: 'Следит за объектами VolumeSnapshotContent своего драйвера, вызывает CreateSnapshot и записывает идентификатор снимка в объект. Связывает VolumeSnapshot с VolumeSnapshotContent отдельный контроллер снимков.',
       en: 'Watches the VolumeSnapshotContent objects of its driver, calls CreateSnapshot and writes the snapshot’s identifier into the object. A separate snapshot controller binds a VolumeSnapshot to its VolumeSnapshotContent.',
     },
-    who: { ru: 'Проект kubernetes-csi; контейнер csi-snapshotter.', en: 'The kubernetes-csi project; the csi-snapshotter container.' },
-    see: ['kubectl -n kube-system logs csi-hostpathplugin-0 -c csi-snapshotter'],
+    who: { ru: 'Контейнер csi-snapshotter; программа из проекта external-snapshotter сообщества kubernetes-csi, в который входит и контроллер снимков.', en: 'The csi-snapshotter container; the program comes from the external-snapshotter project of kubernetes-csi, which also holds the snapshot controller.' },
+    see: ['kubectl logs csi-hostpathplugin-0 -c csi-snapshotter'],
   },
   driverC: {
     label: { ru: 'драйвер CSI', en: 'CSI driver' },
@@ -162,7 +175,7 @@ export const text: Record<string, ItemText> = {
       en: 'The driver itself knows nothing about Kubernetes objects: it listens on a gRPC socket and performs CSI calls in its storage system’s language. The pod’s sidecars reach it over a socket in the shared directory `/csi`.',
     },
     who: { ru: 'Поставщик системы хранения; здесь учебный драйвер ' + DRV + '.', en: 'The storage vendor; here the training driver ' + DRV + '.' },
-    see: ['kubectl -n kube-system logs csi-hostpathplugin-0 -c hostpath'],
+    see: ['kubectl logs csi-hostpathplugin-0 -c hostpath'],
   },
 
   // ── the node ──
@@ -233,20 +246,20 @@ export const text: Record<string, ItemText> = {
   // ── edges ──
   eWatchPvc: {
     label: { ru: 'следит\nза заявками', en: 'watches\nclaims' },
-    what: { ru: 'external-provisioner следит за заявками без диска, у которых класс называет его драйвер.', en: 'external-provisioner watches claims without a disk whose class names its driver.' },
-    who: { ru: 'external-provisioner.', en: 'external-provisioner.' },
+    what: { ru: 'csi-provisioner следит за заявками без диска, у которых класс называет его драйвер.', en: 'csi-provisioner watches claims without a disk whose class names its driver.' },
+    who: { ru: 'csi-provisioner.', en: 'csi-provisioner.' },
     see: ['kubectl get pvc -A -w'],
   },
   eMakePv: {
     label: { ru: 'создаёт PV', en: 'creates PV' },
-    what: { ru: 'Получив ответ CreateVolume, external-provisioner создаёт PV с идентификатором диска, а контроллер томов привязывает к нему заявку.', en: 'Having got the CreateVolume answer, external-provisioner creates a PV with the disk’s identifier, and the volume controller binds the claim to it.' },
-    who: { ru: 'external-provisioner.', en: 'external-provisioner.' },
+    what: { ru: 'Получив ответ CreateVolume, csi-provisioner создаёт PV с идентификатором диска, а контроллер томов привязывает к нему заявку.', en: 'Having got the CreateVolume answer, csi-provisioner creates a PV with the disk’s identifier, and the volume controller binds the claim to it.' },
+    who: { ru: 'csi-provisioner.', en: 'csi-provisioner.' },
     see: ['kubectl get pv'],
   },
   eCreate: {
     label: 'CreateVolume',
     what: { ru: 'Вызов CSI «создай диск такого размера с такими параметрами». Драйвер создаёт диск в системе хранения и возвращает его идентификатор.', en: 'The CSI call “create a disk of this size with these parameters”. The driver creates the disk in the storage system and returns its identifier.' },
-    who: { ru: 'external-provisioner вызывает, драйвер выполняет.', en: 'external-provisioner calls it, the driver performs it.' },
+    who: { ru: 'csi-provisioner вызывает, драйвер выполняет.', en: 'csi-provisioner calls it, the driver performs it.' },
     see: ['kubectl describe pvc data | grep -i provision'],
   },
   eMakeVa: {
@@ -257,26 +270,26 @@ export const text: Record<string, ItemText> = {
   },
   eWatchVa: {
     label: { ru: 'следит за\nподключениями', en: 'watches\nattachments' },
-    what: { ru: 'external-attacher следит за объектами VolumeAttachment своего драйвера и выполняет каждый.', en: 'external-attacher watches the VolumeAttachment objects of its driver and carries out each one.' },
-    who: { ru: 'external-attacher.', en: 'external-attacher.' },
+    what: { ru: 'csi-attacher следит за объектами VolumeAttachment своего драйвера и выполняет каждый.', en: 'csi-attacher watches the VolumeAttachment objects of its driver and carries out each one.' },
+    who: { ru: 'csi-attacher.', en: 'csi-attacher.' },
     see: ['kubectl get volumeattachment -o wide'],
   },
   ePublishC: {
     label: 'ControllerPublishVolume',
     what: { ru: 'Вызов CSI «подключи этот диск к этому узлу». После него на узле появляется блочное устройство диска.', en: 'The CSI call “attach this disk to this node”. After it the disk’s block device appears on the node.' },
-    who: { ru: 'external-attacher вызывает, драйвер выполняет.', en: 'external-attacher calls it, the driver performs it.' },
+    who: { ru: 'csi-attacher вызывает, драйвер выполняет.', en: 'csi-attacher calls it, the driver performs it.' },
     see: ["kubectl get volumeattachment -o custom-columns=NAME:.metadata.name,ATTACHED:.status.attached"],
   },
   eExpand: {
     label: 'ControllerExpandVolume',
     what: { ru: 'Вызов CSI «увеличь диск до такого размера» в системе хранения.', en: 'The CSI call “grow the disk to this size” in the storage system.' },
-    who: { ru: 'external-resizer вызывает, драйвер выполняет.', en: 'external-resizer calls it, the driver performs it.' },
+    who: { ru: 'csi-resizer вызывает, драйвер выполняет.', en: 'csi-resizer calls it, the driver performs it.' },
     see: ['kubectl describe pvc data | grep -i resiz'],
   },
   eSnap: {
     label: 'CreateSnapshot',
     what: { ru: 'Вызов CSI «сними снимок этого диска». Драйвер возвращает идентификатор снимка.', en: 'The CSI call “snapshot this disk”. The driver returns the snapshot’s identifier.' },
-    who: { ru: 'external-snapshotter вызывает, драйвер выполняет.', en: 'external-snapshotter calls it, the driver performs it.' },
+    who: { ru: 'csi-snapshotter вызывает, драйвер выполняет.', en: 'csi-snapshotter calls it, the driver performs it.' },
     see: ['kubectl get volumesnapshotcontent'],
   },
   eRegister: {

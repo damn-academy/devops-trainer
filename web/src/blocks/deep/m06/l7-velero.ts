@@ -9,8 +9,8 @@ import type { AddonId } from '../../../engine/kube-lite/addons';
 import { bi } from '../../../core/i18n';
 import type { Facts, Lesson, QuizItem } from '../../../core/types';
 import { mcq, options, quiz } from '../shared';
-import { pvcYaml, podYaml, SNAP_CLASS } from './l6-snapshots';
-import { bound, cluster, model, obj, objs, practice, prior, pvc, ready, sawOut, term, text, type StepTask } from './shared';
+import { pvcYaml, SNAP_CLASS } from './l6-snapshots';
+import { bound, cluster, live, model, obj, objs, practice, prior, pvc, ready, sawOut, term, text, type StepTask } from './shared';
 import { V, srcs } from './sources';
 
 const SHOP_NS = `apiVersion: v1
@@ -19,14 +19,58 @@ metadata:
   name: shop
 `;
 
-const inShop = (yaml: string) => yaml.replace(/^metadata:\n/m, 'metadata:\n  namespace: shop\n');
+/** The database `db` of the shop: a Deployment with one pod on the claim `orders`, and its Service. */
+export const DB_DEPLOY = `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+  namespace: shop
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+      - name: db
+        image: busybox:1.37
+        command: ["sleep", "3600"]
+        volumeMounts:
+        - name: data
+          mountPath: /data
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: orders
+`;
 
-/** The namespace `shop`: a claim `orders` and a pod `db` that wrote two orders into it. */
-export const SHOP = [SHOP_NS, inShop(pvcYaml('orders')), inShop(podYaml('db', { '/data': 'orders' }))];
+const DB_SVC = `apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  namespace: shop
+spec:
+  selector:
+    app: db
+  ports:
+  - port: 5432
+`;
+
+/** The namespace `shop`: the claim `orders`, the Deployment `db` whose pod wrote two orders into it, and the Service `db`. */
+export const SHOP = [SHOP_NS, pvcYaml('orders').replace(/^metadata:\n/m, 'metadata:\n  namespace: shop\n'), DB_DEPLOY, DB_SVC];
 export const SHOP_WRITE = [
-  'kubectl -n shop exec db -- sh -c "echo order-1 > /data/orders.txt"',
-  'kubectl -n shop exec db -- sh -c "echo order-2 >> /data/orders.txt"',
+  'kubectl -n shop exec deploy/db -- sh -c "echo order-1 > /data/orders.txt"',
+  'kubectl -n shop exec deploy/db -- sh -c "echo order-2 >> /data/orders.txt"',
 ];
+
+/** The live pod of the database `db` in `ns` (the Deployment's pod has a generated name). */
+export const dbPod = (f: Facts, ns = 'shop') => objs(f, 'Pod', ns).find((p) => p.metadata?.labels?.app === 'db' && live(p));
 
 /** The VolumeSnapshotClass Velero picks for CSI snapshots (by label). */
 export const VELERO_SNAP_CLASS = SNAP_CLASS.replace('  name: csi-hostpath-snapclass\n', '  name: csi-hostpath-snapclass\n  labels:\n    velero.io/csi-volumesnapshot-class: "true"\n');
@@ -63,8 +107,8 @@ export const VELERO_TASKS: StepTask[] = [
   {
     id: 'disaster',
     prompt: bi(
-      'Авария: кто-то удалил пространство имён `shop` вместе с заявкой и подом. Удалите его сами и убедитесь, что диска с заказами больше нет.',
-      'A disaster: someone deleted the namespace `shop` together with its claim and pod. Delete it yourself and make sure the disk with the orders is gone.',
+      'Авария: кто-то удалил пространство имён `shop` вместе с базой и её заявкой. Удалите его сами и убедитесь, что диска с заказами больше нет.',
+      'A disaster: someone deleted the namespace `shop` together with the database and its claim. Delete it yourself and make sure the disk with the orders is gone.',
     ),
     check: { when: (f) => !obj(f, 'Namespace', 'shop', '') && !objs(f, 'PersistentVolume', '').some((pv) => pv.spec?.claimRef?.namespace === 'shop') },
     chips: 'kubectl delete namespace shop && kubectl get pv',
@@ -76,14 +120,14 @@ export const VELERO_TASKS: StepTask[] = [
   {
     id: 'restore',
     prompt: bi(
-      'Восстановите `shop` из копии `shop-full`, дождитесь завершения и прочитайте `/data/orders.txt` в поде `db`.',
-      'Restore `shop` from the backup `shop-full`, wait for it to finish and read `/data/orders.txt` in pod `db`.',
+      'Восстановите `shop` из копии `shop-full`, дождитесь завершения и прочитайте `/data/orders.txt` в поде базы `db`.',
+      'Restore `shop` from the backup `shop-full`, wait for it to finish and read `/data/orders.txt` in the pod of the database `db`.',
     ),
     check: {
-      when: (f) => restores(f).some((r) => r.spec?.backupName === 'shop-full' && done(r)) && bound(pvc(f, 'orders', 'shop')) && ready(obj(f, 'Pod', 'db', 'shop')) && sawOut(f, /order-2/),
+      when: (f) => restores(f).some((r) => r.spec?.backupName === 'shop-full' && done(r)) && bound(pvc(f, 'orders', 'shop')) && ready(dbPod(f)) && sawOut(f, /order-2/),
       fail: [{ if: (f) => restores(f).some((r) => r.spec?.backupName === 'shop-plain'), say: bi('В копии `shop-plain` нет файлов тома: заявка вернётся, а данные нет. Восстанавливайте из `shop-full`.', 'The backup `shop-plain` has no volume files: the claim comes back, the data does not. Restore from `shop-full`.') }],
     },
-    chips: 'velero restore create --from-backup shop-full --wait && kubectl -n shop get pvc,pod && kubectl -n shop exec db -- cat /data/orders.txt',
+    chips: 'velero restore create --from-backup shop-full --wait && kubectl -n shop get pvc,pod && kubectl -n shop exec deploy/db -- cat /data/orders.txt',
   },
 ];
 
@@ -108,7 +152,7 @@ export const VELERO_QUIZ: QuizItem[] = [
       'A Velero backup has to survive the loss of the cluster’s whole storage system. Which way of backing up volumes does not fit?',
     ),
     options(
-      [bi('Только снимки CSI без переноса данных.', 'CSI snapshots alone, without moving the data.'), bi('Снимок живёт в той же системе хранения и пропадёт вместе с ней; в хранилище объектов попадёт лишь ссылка на него.', 'The snapshot lives in the same storage system and is lost with it; only a reference to it gets into the object store.')],
+      [bi('Только снимки CSI без переноса данных.', 'CSI snapshots alone, without moving the data.'), bi('Снимок хранится в той же системе хранения и пропадёт вместе с ней; в хранилище объектов попадёт лишь ссылка на него.', 'The snapshot is kept in the same storage system and is lost with it; only a reference to it gets into the object store.')],
       [bi('Копирование через файловую систему (`--default-volumes-to-fs-backup`).', 'Filesystem backup (`--default-volumes-to-fs-backup`).'), bi('Агент узла читает файлы тома и кладёт их в хранилище объектов, вне кластера.', 'The node agent reads the volume’s files and puts them into the object store, outside the cluster.')],
       [bi('Снимок CSI с переносом данных (`--snapshot-move-data`).', 'A CSI snapshot with data movement (`--snapshot-move-data`).'), bi('Данные снимка переносятся в хранилище объектов, и снимок после этого не нужен.', 'The snapshot’s data is moved to the object store, and the snapshot is no longer needed afterwards.')],
     ),
@@ -125,14 +169,14 @@ export const veleroBackup: Lesson = {
     'A backup is kept apart from what it protects. An etcd snapshot saves the objects of the whole cluster but not the data of volumes. Velero copies the objects of chosen namespaces together with their volumes’ data into an object store and restores them into this or another cluster.',
   ),
   introduces: ['deep.velero', 'deep.backup-location', 'deep.fs-backup'],
-  uses: ['deep.pv', 'deep.pvc', 'deep.reclaim-policy', 'deep.volume-snapshot', 'deep.csi', ...prior('deep.etcd', 'deep.api-object', 'deep.k8s-namespace', 'deep.daemonset', 'deep.crd')],
+  uses: ['deep.pv', 'deep.pvc', 'deep.reclaim-policy', 'deep.volume-snapshot', 'deep.csi', ...prior('deep.etcd', 'deep.api-object', 'deep.k8s-namespace', 'deep.daemonset')],
   tier: 'core',
   minutes: 40,
   sources: srcs([V.velero, V.veleroFsb, V.veleroCsi, V.veleroRestore, V.etcdBackup]),
   sections: [
     text('hook',
-      'Снимки из прошлого урока живут в той же системе хранения, что и диски, а объекты кластера — в его etcd. Если сломается система хранения или кто-то удалит пространство имён с политикой `Delete`, пропадёт и то, и другое. Резервную копию поэтому держат вне кластера, и в этом уроке вы сделаете такую копию, устроите аварию и восстановитесь из копии.',
-      'The snapshots of the previous lesson live in the same storage system as the disks, and the cluster’s objects live in its etcd. If the storage system breaks or someone deletes a namespace under the `Delete` policy, both are lost. A backup is therefore kept outside the cluster, and in this lesson you will make such a backup, cause a disaster and recover from the backup.',
+      'Снимки из прошлого урока хранятся в той же системе хранения, что и диски, а объекты кластера — в его etcd. Если сломается система хранения или кто-то удалит пространство имён с политикой `Delete`, пропадёт и то, и другое. Резервную копию поэтому держат вне кластера, и в этом уроке вы сделаете такую копию, устроите аварию и восстановитесь из копии.',
+      'The snapshots of the previous lesson are kept in the same storage system as the disks, and the cluster’s objects in its etcd. If the storage system breaks or someone deletes a namespace under the `Delete` policy, both are lost. A backup is therefore kept outside the cluster, and in this lesson you will make such a backup, cause a disaster and recover from the backup.',
       'hook'),
     text('idea',
       'Копию важных документов хранят не в том же шкафу, что и оригиналы, а в другом здании: пожар уносит шкаф целиком. У приложения в Kubernetes два вида «документов»: объекты API (Deployment, Service, Secret, заявки) и данные на дисках. Объекты лежат в etcd, данные — в системе хранения, и копировать нужно и то, и другое, причём в место за пределами кластера.\n\nСнимок etcd копирует объекты всего кластера разом. Он нужен, когда теряют управляющий слой, но восстановить из него одно пространство имён нельзя, и данных томов в нём нет. [[deep.velero|Velero]] работает на уровень выше: через API он читает объекты выбранных пространств имён, складывает их в [[deep.backup-location|хранилище объектов]] вроде S3 и отдельно копирует данные их томов. Восстанавливает он тоже через API, поэтому копию можно развернуть в другом кластере или под другим именем пространства имён.',
@@ -147,23 +191,23 @@ export const veleroBackup: Lesson = {
       ),
     },
     text('volumes',
-      'Данные томов Velero копирует одним из двух способов. При [[deep.fs-backup|копировании через файловую систему]] агент узла node-agent, DaemonSet на каждом узле, читает файлы тома пода из каталога kubelet, тот самый каталог тома пода из урока о CSI, и складывает их в хранилище объектов программой Kopia. Этот способ работает с любым томом, но копирует файлы работающего приложения не в один момент. Второй способ снимает том снимком CSI, а с флагом `--snapshot-move-data` переносит данные снимка в хранилище объектов, после чего снимок удаляется. Без этого флага в копии останется только ссылка на снимок в той же системе хранения. Снимок CSI Velero делает и без флагов, если в кластере есть класс снимков с меткой `velero.io/csi-volumesnapshot-class`; флаг `--snapshot-volumes=false` это запрещает, и тогда Velero сохранит заявку и PV только как объекты, без файлов тома.',
-      'Velero copies volume data in one of two ways. With [[deep.fs-backup|filesystem backup]] the node agent node-agent, a DaemonSet on every node, reads a pod volume’s files from the kubelet’s directory, the very pod volume directory from the CSI lesson, and puts them into the object store with the program Kopia. This works with any volume, but copies a running application’s files not all at one moment. The second way takes the volume with a CSI snapshot and, with the flag `--snapshot-move-data`, moves the snapshot’s data into the object store, after which the snapshot is deleted. Without that flag the backup keeps only a reference to the snapshot in the same storage system. Velero takes a CSI snapshot even without flags when the cluster has a snapshot class labelled `velero.io/csi-volumesnapshot-class`; the flag `--snapshot-volumes=false` forbids it, and then Velero saves the claim and the PV only as objects, without the volume’s files.'),
+      'Данные томов Velero копирует одним из двух способов. При [[deep.fs-backup|копировании через файловую систему]] агент узла node-agent, DaemonSet на каждом узле, читает файлы тома пода из каталога kubelet, тот самый каталог тома пода из урока о CSI, и складывает их в хранилище объектов программой Kopia. Этот способ работает с любым томом, но копирует файлы работающего приложения не в один момент. Второй способ снимает том снимком CSI, а с флагом `--snapshot-move-data` переносит данные снимка в хранилище объектов, после чего снимок удаляется. Без этого флага в копии останется только ссылка на снимок в той же системе хранения. Снимки CSI Velero делает, если сервер установлен с поддержкой CSI (`velero install --features=EnableCSI`) и в кластере есть класс снимков с меткой `velero.io/csi-volumesnapshot-class`; в нашем кластере Velero установлен так. Флаг `--snapshot-volumes=false` запрещает снимки, и тогда Velero сохранит заявку и PV только как объекты, без файлов тома. Чтобы файлы тома попали в копию без снимков, копию создают с флагом `--default-volumes-to-fs-backup`.\n\nКопию пространства имён `shop` вместе с файлами тома создают и восстанавливают двумя командами. Флаг `--include-namespaces` выбирает пространства имён, которые попадут в копию, а `--wait` заставляет команду дождаться конца работы и напечатать её итог:\n\n```\nvelero backup create shop-full --include-namespaces shop --default-volumes-to-fs-backup --wait\nvelero restore create --from-backup shop-full --wait\n```',
+      'Velero copies volume data in one of two ways. With [[deep.fs-backup|filesystem backup]] node-agent, a DaemonSet that runs on every node, reads a pod volume’s files from the kubelet’s directory, the very pod volume directory from the CSI lesson, and puts them into the object store with the program Kopia. This works with any volume, but copies a running application’s files not all at one moment. The second way takes the volume with a CSI snapshot and, with the flag `--snapshot-move-data`, moves the snapshot’s data into the object store, after which the snapshot is deleted. Without that flag the backup keeps only a reference to the snapshot in the same storage system. Velero takes CSI snapshots when its server runs with CSI support (`velero install --features=EnableCSI`) and the cluster has a snapshot class labelled `velero.io/csi-volumesnapshot-class`; our cluster is set up that way. The flag `--snapshot-volumes=false` forbids snapshots, and then Velero saves the claim and the PV only as objects, without the volume’s files. To get the volume’s files into a backup without snapshots, the backup is created with the flag `--default-volumes-to-fs-backup`.\n\nA backup of the namespace `shop` with the volume’s files is created and restored with two commands. The flag `--include-namespaces` chooses the namespaces that go into the backup, and `--wait` makes the command wait until the work is done and print its result:\n\n```\nvelero backup create shop-full --include-namespaces shop --default-volumes-to-fs-backup --wait\nvelero restore create --from-backup shop-full --wait\n```'),
     ...model('look', 'deep.m06-backup', bi(
       'Модель показывает кластер с пространством имён `shop`, где база `db` записала файл `orders.txt` на диск заявки `orders`, и хранилище объектов за пределами кластера. При резервном копировании объекты улетают в хранилище карточками, а файлы тома летят отдельным зелёным предметом, если их копируют. При копировании снимком CSI без переноса данных в хранилище попадает только ссылка на снимок. Сделайте копию без копирования томов, устройте аварию и восстановитесь, затем повторите то же с каждым способом копирования тома и посмотрите, что возвращается в кластер. Под конец выберите аварию, при которой теряется весь кластер, и сравните снимок без переноса данных со снимком с переносом.',
       'The model shows a cluster with the namespace `shop`, where the database `db` has written `orders.txt` onto the disk of the claim `orders`, and an object store outside the cluster. During a backup the objects fly to the store as cards, and the volume’s files fly as a separate green item when they are copied. With a CSI snapshot without data movement only a reference to the snapshot gets into the store. Make a backup without volume backup, cause the disaster and restore, then repeat with each way of copying the volume and see what comes back into the cluster. Finally choose the disaster that loses the whole cluster and compare a snapshot without data movement with one that has it.',
     ), bi(
       'В поле «Как Velero копирует данные тома orders» выберите способ, а в поле «Что теряется при аварии» выберите аварию. Затем нажимайте по очереди «Сделать копию», «Устроить аварию» и «Восстановить из копии», а кнопка «Начать сначала» возвращает кластер в исходное состояние. Перед копированием и перед восстановлением модель спрашивает, что произойдёт. Щёлкните по карточке в хранилище, чтобы узнать, из какого объекта она получена. Под схемой виден вывод команд velero и kubectl.',
-      'In the field “How Velero copies the data of the volume orders” choose the way, and in the field “What the disaster takes away” choose the disaster. Then press in turn “Back up”, “Cause the disaster” and “Restore from the backup”; “Start over” returns the cluster to the initial state. Before the backup and before the restore the model asks what will happen. Click a card in the store to see which object it came from. Under the drawing is the output of the velero and kubectl commands.',
+      'In the control “How Velero copies the data of the volume orders” choose the way, and in the control “What the disaster takes away” choose the disaster. Then press in turn “Back up”, “Cause the disaster” and “Restore from the backup”; “Start over” returns the cluster to the initial state. Before the backup and before the restore the model asks what will happen. Click a card in the store to see which object it came from. Under the drawing is the output of the velero and kubectl commands.',
     )),
     ...term('try-velero', VELERO_SETUP, VELERO_TASKS, bi(
-      'В кластере установлен Velero 1.19 с агентом узла, хранилище объектов MinIO подключено как место хранения копий `default`. В пространстве имён `shop` под `db` записал два заказа в файл `/data/orders.txt` на заявке `orders`.',
-      'The cluster has Velero 1.19 with the node agent installed, and a MinIO object store is configured as the backup location `default`. In the namespace `shop`, pod `db` has written two orders into `/data/orders.txt` on the claim `orders`.',
+      'В кластере установлен Velero 1.19 с агентом узла, хранилище объектов MinIO подключено как место хранения копий `default`. В пространстве имён `shop` работает база `db`: Deployment с одним подом и сервисом, и её под записал два заказа в файл `/data/orders.txt` на заявке `orders`.',
+      'The cluster has Velero 1.19 with the node agent installed, and a MinIO object store is configured as the backup location `default`. In the namespace `shop` runs the database `db`, a Deployment with one pod and a Service, and its pod has written two orders into `/data/orders.txt` on the claim `orders`.',
     )),
     quiz('quiz-velero', 'deep.q.m06-etcd-vs-velero', 'deep.q.m06-fs-or-move'),
     text('restore-how',
-      'При восстановлении Velero создаёт объекты в порядке зависимостей: сначала пространства имён, потом заявки и тома, потом поды. Заявка получает новый диск от провизионера, а при копировании через файловую систему Velero добавляет в под служебный init-контейнер, который до запуска приложения заливает файлы из хранилища обратно на диск. Объекты, которые уже есть в кластере, Velero по умолчанию не перезаписывает. Флаг `--namespace-mappings shop:shop-test` восстанавливает копию под другим именем, рядом с работающим приложением, и так удобно проверять копии. Регулярные копии ставит `velero schedule create` с расписанием в формате cron и сроком хранения `--ttl`.',
-      'When restoring, Velero creates objects in dependency order: namespaces first, then claims and volumes, then pods. The claim gets a new disk from the provisioner, and with filesystem backup Velero adds a helper init container to the pod that pours the files from the store back onto the disk before the application starts. Objects already present in the cluster are not overwritten by default. The flag `--namespace-mappings shop:shop-test` restores a backup under another name, next to the running application, which is a convenient way to test backups. Regular backups are set up with `velero schedule create` with a cron schedule and a retention time `--ttl`.'),
+      'При восстановлении Velero создаёт объекты в порядке зависимостей: сначала пространства имён, потом заявки и тома, потом поды. Заявка получает новый диск от провизионера, а при копировании через файловую систему Velero добавляет в под служебный init-контейнер, который до запуска приложения записывает файлы из хранилища обратно на диск. Объекты, которые уже есть в кластере, Velero по умолчанию не перезаписывает. Флаг `--namespace-mappings shop:shop-test` восстанавливает копию под другим именем, рядом с работающим приложением, и так удобно проверять копии. Регулярные копии ставит `velero schedule create` с расписанием в формате cron и сроком хранения `--ttl`:\n\n```\nvelero restore create --from-backup shop-full --namespace-mappings shop:shop-test --wait\nvelero schedule create shop-weekly --schedule "0 1 * * 0" --include-namespaces shop --default-volumes-to-fs-backup --ttl 720h\n```\n\nПервая команда разворачивает копию `shop-full` в пространстве имён `shop-test`. Вторая каждое воскресенье в 01:00 делает копию `shop` с файлами тома и хранит каждую такую копию 720 часов, то есть 30 дней.',
+      'When restoring, Velero creates objects in dependency order: namespaces first, then claims and volumes, then pods. The claim gets a new disk from the provisioner, and with filesystem backup Velero adds a helper init container to the pod that writes the files from the store back onto the disk before the application starts. Objects already present in the cluster are not overwritten by default. The flag `--namespace-mappings shop:shop-test` restores a backup under another name, next to the running application, which is a convenient way to test backups. Regular backups are set up with `velero schedule create` with a cron schedule and a retention time `--ttl`:\n\n```\nvelero restore create --from-backup shop-full --namespace-mappings shop:shop-test --wait\nvelero schedule create shop-weekly --schedule "0 1 * * 0" --include-namespaces shop --default-volumes-to-fs-backup --ttl 720h\n```\n\nThe first command brings the backup `shop-full` up in the namespace `shop-test`. The second backs up `shop` with the volume’s files every Sunday at 01:00 and keeps each such backup for 720 hours, that is 30 days.'),
     {
       id: 'summary',
       kind: 'callout',

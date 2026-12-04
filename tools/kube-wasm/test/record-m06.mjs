@@ -1,6 +1,7 @@
 // The m06 suite of record-facts.mjs: the steps of module 6 of Kubernetes
 // Deep Dive that run on the real clusters (web/src/blocks/deep/m06, the
-// tasks marked with onReal(), and the exam tasks pending and retain), each
+// tasks marked with onReal(), and the exam variants pending-mode,
+// pending-size, pending-selector and beyond-reserve), each
 // from the setup of its terminal, with a wrong attempt and the solution of
 // the sweep catalog (web/scripts/k8s-sweep/catalog-deep-m06.mjs).
 //
@@ -10,7 +11,7 @@
 // that they still equal the lessons' setups.
 //
 // There is no kubelet under Node.js. The two nodes are Node objects with a
-// Ready condition, which is all the scheduler looks at; for the exam task
+// Ready condition, which is all the scheduler looks at; for the exam pool
 // pending, whose check needs a running pod, the pod's Ready status is
 // written by hand, as the kubelet would write it (the fixture says so in
 // `note`).
@@ -109,11 +110,18 @@ spec:
       claimName: reports
 `;
 // exam.ts
-const PV_DATA = pv('pv-data', '1Gi', ['ReadWriteOnce'], '/mnt/disks/pv-data');
 const PV_ARCHIVE = pv('pv-archive', '2Gi', ['ReadWriteOnce'], '/mnt/disks/pv-archive');
-const PV_SPARE = pv('pv-spare', '2Gi', ['ReadWriteOnce'], '/mnt/disks/pv-spare');
+const PV_ARCHIVE_HELD = PV_ARCHIVE.replace('spec:\n', 'spec:\n  claimRef:\n    name: old-archive\n    namespace: default\n');
 const preBound = (yaml, volume) => yaml.replace('spec:\n', `spec:\n  volumeName: ${volume}\n`);
-// l6-snapshots.ts
+const withLabels = (yaml, labels) => yaml.replace(/^metadata:\n(\s+name: .*\n)/m, (_m, name) => `metadata:\n${name}  labels:\n    ${labels}\n`);
+const withSelector = (yaml, labels) => yaml.replace(/^spec:\n/m, `spec:\n  selector:\n    matchLabels:\n      ${labels}\n`);
+// The pool pending: disk, claim, the pod, the fix of the sweep catalog.
+const PENDING = [
+  ['pending-mode', 'exports', pv('pv-exports', '1Gi', ['ReadWriteOnce'], '/mnt/disks/pv-exports'), claim('exports', '1Gi', 'ReadOnlyMany'), ['kubectl delete pvc exports', "sed:s/ReadOnlyMany/ReadWriteOnce/", 'kubectl apply -f exports-pvc.yaml']],
+  ['pending-size', 'reports', pv('pv-reports', '2Gi', ['ReadWriteOnce'], '/mnt/disks/pv-reports'), claim('reports', '3Gi', 'ReadWriteOnce'), ['kubectl delete pvc reports', 'sed:s/3Gi/2Gi/', 'kubectl apply -f reports-pvc.yaml']],
+  ['pending-selector', 'cache', withLabels(pv('pv-cache', '1Gi', ['ReadWriteOnce'], '/mnt/disks/pv-cache'), 'tier: archive'), withSelector(claim('cache', '1Gi', 'ReadWriteOnce'), 'tier: fast'), ['kubectl label pv pv-cache tier=fast --overwrite']],
+];
+
 const BAD_SNAPSHOT = `apiVersion: snapshot.storage.k8s.io/v1
 kind: VolumeSnapshot
 metadata:
@@ -248,44 +256,62 @@ export async function record({ api, memfs, kubectl, save, web }) {
   await kubectl('get pv local-w1 -o yaml');
   await fixture('m06-why-right', setup);
 
-  // deep.exam.m06/pending: ReadWriteMany against a ReadWriteOnce disk.
-  await reset();
-  await heartbeat();
-  setup = { manifests: [PV_DATA, claim('reports', '1Gi', 'ReadWriteMany'), podYaml('reports', { '/data': 'reports' })] };
-  await apply(setup);
-  await sleep(3000);
-  await kubectl('describe pvc reports');
-  await kubectl('describe pod reports');
-  await fixture('m06-exam-pending-wrong', setup);
-  await kubectl('delete pod reports --timeout=3m');
-  await kubectl('delete pvc reports --timeout=3m');
-  memfs.writeFile('/claim.yaml', claim('reports', '1Gi', 'ReadWriteOnce'));
-  memfs.writeFile('/pod.yaml', podYaml('reports', { '/data': 'reports' }));
-  await kubectl('apply -f claim.yaml');
-  await kubectl('apply -f pod.yaml');
-  await until(['get', 'pod', 'reports', '-o', 'jsonpath={.spec.nodeName}'], /kuberoot-/);
-  const now = new Date().toISOString();
-  await admin(['patch', 'pod', 'reports', '--subresource=status', '--type=merge', '-p', JSON.stringify({ status: { phase: 'Running', conditions: [{ type: 'PodScheduled', status: 'True' }, { type: 'Initialized', status: 'True' }, { type: 'ContainersReady', status: 'True', lastTransitionTime: now }, { type: 'Ready', status: 'True', lastTransitionTime: now }] } })]);
-  await kubectl('get pvc reports');
-  await kubectl('get pod reports -o wide');
-  await fixture('m06-exam-pending-right', setup, 'The pod\'s Ready status was written by the recording script in place of a kubelet; scheduling and binding are the cluster\'s own.');
+  // deep.exam.m06, pool pending: each claim cannot get its disk until fixed.
+  for (const [id, app, disk, pvc, fix] of PENDING) {
+    await reset();
+    await heartbeat();
+    const pod = podYaml(app, { '/data': app });
+    setup = { manifests: [disk, pvc, pod], files: { [`/${app}-pvc.yaml`]: pvc, [`/${app}-pod.yaml`]: pod } };
+    await apply(setup);
+    await sleep(3000);
+    await kubectl(`describe pvc ${app}`);
+    await kubectl(`describe pod ${app}`);
+    await fixture(`m06-exam-${id}-wrong`, setup);
+    for (const line of fix) {
+      if (line.startsWith('sed:')) {
+        const [, from, to] = line.slice(4).split('/');
+        memfs.writeFile(`/${app}-pvc.yaml`, pvc.replace(from, to));
+      } else await kubectl(line.replace(/^kubectl\s+/, '') + (line.includes('delete pvc') ? ' --wait=false' : ''));
+      if (line.includes('delete pvc')) {
+        // The claim is in use by the pod: pvc-protection holds it until the pod goes, as on a cluster.
+        await kubectl(`delete pod ${app} --force --grace-period=0`);
+        await until(['get', 'pvc', '-o', 'name'], new RegExp(`^(?![\\s\\S]*persistentvolumeclaim/${app}\\b)`));
+      }
+    }
+    if (fix.some((l) => l.includes('delete pvc'))) {
+      memfs.writeFile(`/${app}-pod.yaml`, pod);
+      await kubectl(`apply -f ${app}-pod.yaml`);
+    }
+    await until(['get', 'pvc', app, '-o', 'jsonpath={.status.phase}'], /^Bound$/);
+    await until(['get', 'pod', app, '-o', 'jsonpath={.spec.nodeName}'], /kuberoot-/);
+    const now = new Date().toISOString();
+    await admin(['patch', 'pod', app, '--subresource=status', '--type=merge', '-p', JSON.stringify({ status: { phase: 'Running', conditions: [{ type: 'PodScheduled', status: 'True' }, { type: 'Initialized', status: 'True' }, { type: 'ContainersReady', status: 'True', lastTransitionTime: now }, { type: 'Ready', status: 'True', lastTransitionTime: now }] } })]);
+    await kubectl(`get pvc ${app}`);
+    await kubectl(`get pod ${app} -o wide`);
+    await fixture(`m06-exam-${id}-right`, setup, 'The pod\'s Ready status was written by the recording script in place of a kubelet; scheduling and binding are the cluster\'s own.');
+  }
 
-  // deep.exam.m06/retain: a Released disk taken back with volumeName once its claimRef is gone.
+  // deep.exam.m06/beyond-reserve: a Released disk reserved for a claim that does not exist yet.
   await reset();
-  setup = { manifests: [PV_ARCHIVE, PV_SPARE, preBound(claim('old-archive', '2Gi', 'ReadWriteOnce'), 'pv-archive')], kubectl: ['kubectl wait pvc/old-archive --for=jsonpath={.status.phase}=Bound --timeout=60s', 'kubectl delete pvc old-archive --wait'] };
+  setup = {
+    manifests: [PV_ARCHIVE_HELD, preBound(claim('old-archive', '2Gi', 'ReadWriteOnce'), 'pv-archive'), claim('analytics', '2Gi', 'ReadWriteOnce')],
+    kubectl: ['kubectl wait pvc/old-archive --for=jsonpath={.status.phase}=Bound', 'kubectl delete pvc old-archive --wait'],
+    files: { '/archive.yaml': claim('archive', '2Gi', 'ReadWriteOnce'), '/analytics.yaml': claim('analytics', '2Gi', 'ReadWriteOnce') },
+  };
   await apply(setup);
   await until(['get', 'pv', 'pv-archive', '-o', 'jsonpath={.status.phase}'], /^Released$/);
-  memfs.writeFile('/archive.yaml', preBound(claim('archive', '2Gi', 'ReadWriteOnce'), 'pv-archive'));
   await kubectl('get pv');
   await kubectl('apply -f archive.yaml');
   await sleep(3000);
-  await kubectl('get pvc archive');
-  await fixture('m06-exam-retain-wrong', setup);
-  await kubectl(`patch pv pv-archive --type json -p '[{"op":"remove","path":"/spec/claimRef"}]'`);
+  await kubectl('get pvc');
+  await fixture('m06-exam-beyond-reserve-wrong', setup);
+  await kubectl(`patch pv pv-archive --type json -p '[{"op":"replace","path":"/spec/claimRef","value":{"name":"archive","namespace":"default"}}]'`);
+  await kubectl('apply -f archive.yaml');
   await until(['get', 'pvc', 'archive', '-o', 'jsonpath={.status.phase}'], /^Bound$/);
-  await kubectl('get pvc archive');
+  await sleep(2000);
+  await kubectl('get pvc');
   await kubectl('get pv');
-  await fixture('m06-exam-retain-right', setup);
+  await fixture('m06-exam-beyond-reserve-right', setup);
 
   // deep.volume-snapshots/try-crd: the CRDs of external-snapshotter v8.7.0 and their CEL rules, no controller.
   await reset();

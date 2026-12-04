@@ -100,8 +100,8 @@ export const TOPO_TASKS: StepTask[] = [
   {
     id: 'why',
     prompt: bi(
-      'Под `report` должен работать на узле worker-2, а висит в Pending. Найдите в его событиях, что мешает планировщику, и посмотрите, на каком узле стоит диск его заявки.',
-      'Pod `report` has to run on worker-2 and hangs in Pending. Find in its events what stops the scheduler, and see which node its claim’s disk is on.',
+      'Под `report` должен работать на узле worker-2, а ждёт в Pending. Найдите в его событиях, что мешает планировщику, и посмотрите, на каком узле стоит диск его заявки.',
+      'Pod `report` has to run on worker-2 but is stuck in Pending. Find in its events what stops the scheduler, and see which node its claim’s disk is on.',
     ),
     // Events and binding, not readiness: on the real cluster the pod is never scheduled.
     check: { when: (f) => sawOut(f, /didn't match PersistentVolume's node affinity/) && sawOut(f, new RegExp(`\\b${nodeNamed(k8s(f), 'worker-1')}\\b`)) && bound(pvc(f, 'reports')) && !pod(f)?.spec?.nodeName },
@@ -122,8 +122,8 @@ export const TOPO_TASKS: StepTask[] = [
     },
     chips: 'kubectl apply -f wffc-class.yaml && kubectl delete pod report && kubectl delete pvc reports && kubectl apply -f reports.yaml && kubectl get pvc reports && kubectl apply -f report.yaml && kubectl get pvc reports -o yaml',
     explain: bi(
-      'Пока пода не было, заявка висела в Pending с событием `WaitForFirstConsumer`. Планировщик выбрал для пода worker-2 и записал выбор в аннотацию заявки `volume.kubernetes.io/selected-node`, провизионер создал диск на этом узле, и только после привязки диска планировщик поставил под.',
-      'While there was no pod, the claim hung in Pending with the event `WaitForFirstConsumer`. The scheduler chose worker-2 for the pod and wrote the choice into the claim’s annotation `volume.kubernetes.io/selected-node`, the provisioner created the disk on that node, and only after the disk was bound did the scheduler place the pod.',
+      'Пока пода не было, заявка ждала в Pending с событием `WaitForFirstConsumer`. Планировщик выбрал для пода worker-2 и записал выбор в аннотацию заявки `volume.kubernetes.io/selected-node`, провизионер создал диск на этом узле, и только после привязки диска планировщик поставил под.',
+      'While there was no pod, the claim waited in Pending with the event `WaitForFirstConsumer`. The scheduler chose worker-2 for the pod and wrote the choice into the claim’s annotation `volume.kubernetes.io/selected-node`, the provisioner created the disk on that node, and only after the disk was bound did the scheduler place the pod.',
     ),
   },
 ];
@@ -132,8 +132,8 @@ export const TOPOLOGY_QUIZ: QuizItem[] = [
   mcq(
     'deep.q.m06-immediate-zone',
     bi(
-      'Класс хранения с `volumeBindingMode: Immediate` создаёт диски облака, которые живут в одной зоне. Заявку создали, диск появился в зоне a. Под требует узел в зоне b. Что будет с подом?',
-      'A storage class with `volumeBindingMode: Immediate` creates cloud disks that live in one zone. The claim was created and the disk appeared in zone a. The pod requires a node in zone b. What happens to the pod?',
+      'Класс хранения с `volumeBindingMode: Immediate` создаёт диски облака, которые находятся в одной зоне. Заявку создали, диск появился в зоне a. Под требует узел в зоне b. Что будет с подом?',
+      'A storage class with `volumeBindingMode: Immediate` creates cloud disks that sit in one zone. The claim was created and the disk appeared in zone a. The pod requires a node in zone b. What happens to the pod?',
     ),
     options(
       [bi('Он останется в Pending: в событии сказано, что узлы не подходят под node affinity тома.', 'It stays Pending: the event says the nodes do not match the volume’s node affinity.'), bi('Диск в зоне a нельзя подключить к узлу зоны b, а диск уже создан и привязан, и переносить его никто не станет.', 'A disk in zone a cannot be attached to a node in zone b, and the disk is already created and bound, and nobody will move it.')],
@@ -162,8 +162,8 @@ export const volumeTopology: Lesson = {
   block: 'deep',
   title: bi('Топология: диск рядом с подом и WaitForFirstConsumer', 'Topology: the disk next to the pod, and WaitForFirstConsumer'),
   summary: bi(
-    'Многие диски доступны не со всех узлов: локальный диск живёт на одном узле, облачный — в одной зоне. Если создать диск раньше, чем выбран узел пода, под может не встать нигде. Режим WaitForFirstConsumer откладывает создание диска, пока планировщик не выберет узел, и диск появляется рядом с подом.',
-    'Many disks are not reachable from every node: a local disk lives on one node, a cloud disk in one zone. If the disk is created before the pod’s node is chosen, the pod may fit nowhere. The WaitForFirstConsumer mode postpones creating the disk until the scheduler has chosen a node, and the disk appears next to the pod.',
+    'Многие диски доступны не со всех узлов: локальный диск находится на одном узле, облачный — в одной зоне. Если создать диск раньше, чем выбран узел пода, под может не встать нигде. Режим WaitForFirstConsumer откладывает создание диска, пока планировщик не выберет узел, и диск появляется рядом с подом.',
+    'Many disks are not reachable from every node: a local disk sits on one node, a cloud disk in one zone. If the disk is created before the pod’s node is chosen, the pod may fit nowhere. The WaitForFirstConsumer mode postpones creating the disk until the scheduler has chosen a node, and the disk appears next to the pod.',
   ),
   introduces: ['deep.volume-topology', 'deep.wffc'],
   uses: ['deep.pv', 'deep.pvc', 'deep.storageclass', 'deep.provisioner', 'deep.csi', 'deep.csi-node', ...prior('deep.scheduler', 'deep.node-affinity', 'deep.label', 'deep.selector', 'deep.filter-score')],
@@ -186,11 +186,11 @@ export const volumeTopology: Lesson = {
       'Choose the mode in the field “When the class zonal creates a disk”. The “Create the claim data” button creates the claim, “Create the pod db requiring zone eu-1b” creates the pod, and “Delete the pod and the claim” brings back an empty cluster. Step with “Step forward” and “Step back”; before some steps the model asks what happens next. Click the disk, the pod, the claim or a node to read its card. Under the drawing are the events of the claim and the pod and the fields written into the objects.',
     )),
     text('how',
-      'Механика ожидания такая. Контроллер томов видит заявку класса `WaitForFirstConsumer` и не ищет ей диск, а пишет событие `WaitForFirstConsumer`. Когда появляется под с этой заявкой, планировщик на этапе фильтрации проверяет и узлы, и тома: для привязанных дисков — подходит ли узел под их `nodeAffinity`, для ещё не созданных — может ли драйвер создать диск на этом узле. Выбрав узел, планировщик пишет его имя в аннотацию заявки `volume.kubernetes.io/selected-node` и ждёт. Провизионер создаёт диск с `nodeAffinity` на этот узел или его зону, контроллер томов привязывает заявку, и только тогда планировщик привязывает под к узлу. Какие ключи топологии у драйвера, видно в объекте CSINode узла.',
-      'The waiting works like this. The volume controller sees a claim of a `WaitForFirstConsumer` class and does not look for a disk; it writes the event `WaitForFirstConsumer`. When a pod with this claim appears, the scheduler at its filtering step checks both nodes and volumes: for bound disks whether the node fits their `nodeAffinity`, for disks not yet created whether the driver can create one on this node. Having chosen a node, the scheduler writes its name into the claim’s annotation `volume.kubernetes.io/selected-node` and waits. The provisioner creates a disk with `nodeAffinity` for that node or its zone, the volume controller binds the claim, and only then the scheduler binds the pod to the node. A driver’s topology keys are visible in the node’s CSINode object.'),
+      'Механика ожидания такая. Контроллер томов видит заявку класса `WaitForFirstConsumer` и не ищет ей диск, а пишет событие `WaitForFirstConsumer`. Когда появляется под с этой заявкой, планировщик на этапе фильтрации проверяет и узлы, и тома: для привязанных дисков — подходит ли узел под их `nodeAffinity`, для ещё не созданных — может ли драйвер создать диск на этом узле. Выбрав узел, планировщик пишет его имя в аннотацию заявки `volume.kubernetes.io/selected-node` и ждёт. Провизионер создаёт диск с `nodeAffinity` на этот узел или его зону, контроллер томов привязывает заявку, и только тогда планировщик привязывает под к узлу. Какие ключи топологии у драйвера, видно в объекте CSINode узла.\n\nВ следующем шаге конфликт тот же, что в модели, но диск уже создан и привязан: администратор заранее поставил локальный диск на worker-1. Узел такого диска выбран раз и навсегда, и `WaitForFirstConsumer` поможет только новой заявке.',
+      'The waiting works like this. The volume controller sees a claim of a `WaitForFirstConsumer` class and does not look for a disk; it writes the event `WaitForFirstConsumer`. When a pod with this claim appears, the scheduler at its filtering step checks both nodes and volumes: for bound disks whether the node fits their `nodeAffinity`, for disks not yet created whether the driver can create one on this node. Having chosen a node, the scheduler writes its name into the claim’s annotation `volume.kubernetes.io/selected-node` and waits. The provisioner creates a disk with `nodeAffinity` for that node or its zone, the volume controller binds the claim, and only then the scheduler binds the pod to the node. A driver’s topology keys are visible in the node’s CSINode object.\n\nThe next step has the same conflict as the model, but the disk already exists and is bound: the administrator put a local disk on worker-1 in advance. The node of such a disk is fixed for good, and `WaitForFirstConsumer` helps only a new claim.'),
     ...term('try-topology', CONFLICT_SETUP, onReal(TOPO_TASKS, 'why'), bi(
-      'Узлы worker-1 и worker-2 и учебный драйвер `hostpath.csi.k8s.io`, у которого каждый диск живёт на одном узле, как локальный диск. Администратор заранее создал локальный диск `local-w1` на worker-1 с классом `local`, к нему привязана заявка `reports`, а под `report` с этой заявкой требует узел worker-2.',
-      'Nodes worker-1 and worker-2 and the training driver `hostpath.csi.k8s.io`, each disk of which lives on one node, like a local disk. The administrator has created the local disk `local-w1` on worker-1 with the class `local` in advance, the claim `reports` is bound to it, and pod `report` with this claim requires worker-2.',
+      'Узлы worker-1 и worker-2 и учебный драйвер `hostpath.csi.k8s.io`, у которого каждый диск находится на одном узле, как локальный. Администратор заранее создал локальный диск `local-w1` на worker-1 с классом `local`, к нему привязана заявка `reports`, а под `report` с этой заявкой требует узел worker-2.',
+      'Nodes worker-1 and worker-2 and the sample driver `hostpath.csi.k8s.io`, whose disks each sit on a single node, like local disks. The administrator has created the local disk `local-w1` on worker-1 with the class `local` in advance, the claim `reports` is bound to it, and pod `report` with this claim requires worker-2.',
     )),
     quiz('quiz-topology', 'deep.q.m06-immediate-zone', 'deep.q.m06-wffc-pending'),
     text('allowed',

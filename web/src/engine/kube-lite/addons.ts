@@ -250,7 +250,7 @@ const SELECTORS: Record<string, { ns: string; key: string; value: string }> = {
   'metallb-controller': { ns: 'metallb-system', key: 'component', value: 'controller' },
   'metallb-speaker': { ns: 'metallb-system', key: 'component', value: 'speaker' },
   traefik: { ns: 'traefik', key: 'app.kubernetes.io/name', value: 'traefik' },
-  'csi-hostpath': { ns: 'kube-system', key: 'app.kubernetes.io/name', value: 'csi-hostpathplugin' },
+  'csi-hostpath': { ns: 'default', key: 'app.kubernetes.io/name', value: 'csi-hostpathplugin' },
   'cert-manager': { ns: 'cert-manager', key: 'app.kubernetes.io/name', value: 'cert-manager' },
   'metrics-server': { ns: 'kube-system', key: 'k8s-app', value: 'metrics-server' },
   'source-controller': { ns: 'flux-system', key: 'app', value: 'source-controller' },
