@@ -177,7 +177,7 @@ export const CONFIG_TASKS: DeepGoal[] = [
 
 export const CONFIG_LAB = kubeLab({
   id: 'pod-config',
-  machines: [nodeMachine(bi('узел node-1 с управляющим слоем', 'node node-1 with the control plane'), API_SETUP)],
+  machines: [nodeMachine(bi('узел node-1 с control planeм', 'node node-1 with the control plane'), API_SETUP)],
   probes: [podsProbe, objProbe],
   tasks: CONFIG_TASKS,
 });

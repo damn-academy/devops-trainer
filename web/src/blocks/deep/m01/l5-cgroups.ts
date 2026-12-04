@@ -131,7 +131,7 @@ export const cgroups: Lesson = {
     ...more(
       text(
         'controllers-more',
-        'Кроме этих трёх, у ядра есть и другие контроллеры. Контроллер `io` ограничивает чтение и запись на диск, `cpuset` привязывает группу к определённым ядрам процессора и узлам памяти, а `hugetlb`, `rdma` и `misc` отвечают за более редкие ресурсы.\n\nЕсть правило, которое удивляет новичков: в группе, у которой включены контроллеры для детей, не должно быть процессов, кроме корневой группы. Поэтому процессы живут в листьях дерева, а промежуточные группы только распределяют бюджет.',
+        'Кроме этих трёх, у ядра есть и другие контроллеры. Контроллер `io` ограничивает чтение и запись на диск, `cpuset` привязывает группу к определённым ядрам процессора и узлам памяти, а `hugetlb`, `rdma` и `misc` отвечают за более редкие ресурсы.\n\nЕсть правило, которое удивляет новичков: в группе, которая включила контроллеры для своих детей, не может быть собственных процессов. Исключение сделано только для корневой группы. Поэтому процессы живут в листьях дерева, а промежуточные группы только распределяют бюджет.',
         'Besides these three, the kernel has other controllers. The `io` controller limits disk reads and writes, `cpuset` binds a group to particular CPU cores and memory nodes, and `hugetlb`, `rdma` and `misc` handle rarer resources.\n\nThere is a rule that surprises newcomers: a group that has controllers enabled for its children must hold no processes, except the root group. That is why processes live in the leaves of the tree, and intermediate groups only distribute the budget.',
       ),
     ),

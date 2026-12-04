@@ -103,7 +103,7 @@ export function mcq(id: string, prompt: Bi, opts: QuizOption[], concepts?: strin
  */
 export function dHowto(extra?: Bi): Bi {
   return bi(
-    `Щёлкните по любому блоку или связи на схеме, и откроется карточка: что это, что это создаёт и какой командой посмотреть на настоящей машине.${extra ? ` ${extra.ru}` : ''}`,
+    `Щёлкните по любому блоку или связи на схеме, и откроется карточка: что это, кто это создаёт и какой командой посмотреть на настоящей машине.${extra ? ` ${extra.ru}` : ''}`,
     `Click any box or link in the diagram to open its card: what it is, what creates it and which command shows it on a real machine.${extra ? ` ${extra.en}` : ''}`,
   );
 }

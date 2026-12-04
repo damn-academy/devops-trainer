@@ -1,4 +1,4 @@
-// The living models of module 3 «Управляющий слой изнутри» (theory at
+// The living models of module 3 «Control plane изнутри» (theory at
 // /deep). Each scene uses the module-1 kit (../../explainers/kit) and the
 // texts of ~/projects/damn-academy/deep/module-03/explainer-intros.ru.md.
 // The block index of `deep` appends this list to defineModule({ explainers }).

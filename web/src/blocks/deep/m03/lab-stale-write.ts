@@ -16,14 +16,14 @@ data:
   memory: 512Mi
 `;
 const STALE = realOnly(
-  'Симулятор не отвергает запись с устаревшим номером версии, поэтому эту лабораторную проверяет только настоящий кластер во вкладке.',
-  'The simulator does not reject a write with a stale version number, so this lab is checked only on the real cluster in the tab.',
+  'Симулятор не отвергает запись с устаревшим номером версии, поэтому задание проверяется только на настоящем кластере во вкладке.',
+  'The simulator does not reject a write with a stale version number, so the task is checked only on the real cluster in the tab.',
 );
 
 export const labStaleWrite = lab('deep.m03.lab-stale-write', ['Лабораторная: правка, которая не затёрла чужую', 'Lab: an edit that did not overwrite another'], 25, ['deep.resource-version', 'deep.apiserver'], ['etcd-revisions', 'Амбарная книга: etcd, ревизии, watch и кворум', 'The ledger: etcd, revisions, watch and quorum'], [
   text(
     'situation',
-    'Вы и коллега правите один ConfigMap `limits`. Вы сохранили его в файл, чтобы поднять `memory` до `1Gi`, а пока вы правили файл, коллега поднял `cpu` до `2`. Разыграйте эту историю на настоящем кластере во вкладке и убедитесь, что сервер не даст вашей устаревшей копии затереть правку коллеги, а потом внесите свою правку так, чтобы в кластере оказались обе.',
+    'Вы и коллега правите один ConfigMap `limits`. Вы сохранили его в файл, чтобы увеличить `memory` до `1Gi`, а пока вы правили файл, коллега увеличил `cpu` до `2`. Разыграйте эту историю на настоящем кластере во вкладке и убедитесь, что сервер не даст вашей устаревшей копии затереть правку коллеги, а потом внесите свою правку так, чтобы в кластере оказались обе.',
     'You and a colleague edit one ConfigMap, `limits`. You saved it to a file to raise `memory` to `1Gi`, and while you were editing the file, your colleague raised `cpu` to `2`. Act this story out on the real cluster in the tab and make sure the server does not let your stale copy overwrite your colleague’s edit, then make your edit so that both end up in the cluster.',
     'hook',
   ),
@@ -64,7 +64,7 @@ export const labStaleWrite = lab('deep.m03.lab-stale-write', ['Лаборато�
   ]),
   text(
     'after',
-    'Файл `mine.yaml` хранит `resourceVersion` того момента, когда вы его сохранили. После правки коллеги номер в кластере вырос, и замена с вашим старым номером получила 409 Conflict: без этой проверки правка коллеги пропала бы молча. Правильный выход — перечитать объект и повторить правку на свежей копии; так же поступают контроллеры, когда получают конфликт. Команда `kubectl patch` меняет только названные поля и номер версии не передаёт, поэтому чужие поля она не трогает.',
+    'Файл `mine.yaml` хранит `resourceVersion` того момента, когда вы его сохранили. После правки коллеги номер в кластере вырос, и замена с вашим старым номером получила 409 Conflict: без этой проверки правка коллеги пропала бы, и никто бы об этом не узнал. Правильный выход — перечитать объект и повторить правку на свежей копии; так же поступают контроллеры, когда получают конфликт. Команда `kubectl patch` меняет только названные поля и номер версии не передаёт, поэтому чужие поля она не трогает.',
     'The file `mine.yaml` holds the `resourceVersion` of the moment you saved it. After your colleague’s edit the number in the cluster grew, and the replacement with your old number got 409 Conflict: without this check your colleague’s edit would have been lost silently. The right way out is to read the object again and repeat the edit on the fresh copy; controllers do the same when they get a conflict. `kubectl patch` changes only the named fields and sends no version number, so it does not touch other fields.',
     'review',
   ),

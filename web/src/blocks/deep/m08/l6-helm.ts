@@ -14,7 +14,11 @@ import { mcq, options } from '../shared';
 import { M, src } from './sources';
 import { cluster, figure, quiz, simOnly, step, summary, text } from './shared';
 
-export const HELM_ONLY = simOnly(HELM_SIM_ONLY.ru, HELM_SIM_ONLY.en, true);
+export const HELM_ONLY = simOnly(
+  'Команды helm в кластере во вкладке нет, потому что в браузере работает только kubectl, а учебный репозиторий чартов есть только в симуляторе, поэтому задание проверяется в симуляторе.',
+  HELM_SIM_ONLY.en,
+  true,
+);
 
 export const HELM_QUIZ: QuizItem[] = [
   mcq(
@@ -23,7 +27,7 @@ export const HELM_QUIZ: QuizItem[] = [
     options(
       [bi('Ноль копий: Helm в кластере не работает и разницу не видит до следующего `helm upgrade`.', 'Zero copies: Helm does not run in the cluster and does not see the difference until the next `helm upgrade`.'), bi('Helm — программа, которую запускает человек или конвейер. Между запусками за состоянием никто не следит; оператор вернул бы две копии через секунды.', 'Helm is a program a person or a pipeline runs. Between runs nobody watches the state; an operator would bring two copies back within seconds.')],
       [bi('Две копии: Helm заметит разницу и вернёт их.', 'Two copies: Helm notices the difference and restores them.'), bi('У Helm нет процесса в кластере, который бы это заметил.', 'Helm has no process in the cluster that could notice it.')],
-      [bi('Ноль копий, и `helm upgrade --reuse-values` тоже их не вернёт.', 'Zero copies, and `helm upgrade --reuse-values` will not restore them either.'), bi('Upgrade снова применяет отрисованные манифесты с `replicas: 2` и возвращает копии.', 'An upgrade applies the rendered manifests with `replicas: 2` again and restores the copies.')],
+      [bi('Ноль копий, и `helm upgrade --reuse-values` тоже их не вернёт.', 'Zero copies, and `helm upgrade --reuse-values` will not restore them either.'), bi('Upgrade снова собирает манифесты из шаблонов, применяет их с `replicas: 2` и возвращает копии.', 'An upgrade applies the rendered manifests with `replicas: 2` again and restores the copies.')],
     ),
     ['deep.helm', 'deep.operator'],
   ),
@@ -56,7 +60,7 @@ export const operatorVsHelm: Lesson = {
   sections: [
     text(
       'idea',
-      'Мебель можно получить двумя способами. Можно купить шкаф с инструкцией: вы один раз собираете его по картинкам, и дальше он стоит сам. Если дверца отвалилась, инструкция об этом не узнает, пока вы снова её не откроете. А можно нанять управляющего домом, который каждый день обходит квартиры, подкручивает дверцы и знает, когда пора менять трубы.\n\n[[deep.helm|Helm]] — это инструкция. Он берёт шаблоны из чарта, подставляет значения, отправляет готовые манифесты в API и записывает ревизию релиза. После этого он завершается. Если вы проходили курс Kubernetes, Helm вам знаком по уроку [«Как Helm собирает манифесты в пакет»](#/lesson/k8s-1.helm), а здесь нам важно сравнение. Оператор — управляющий: он работает в кластере, получает события и возвращает кластер к желаемому, когда тот отклонился.',
+      'Мебель можно получить двумя способами. Можно купить шкаф с инструкцией: вы один раз собираете его по картинкам, и дальше он стоит сам. Если дверца отвалилась, инструкция об этом не узнает, пока вы снова не откроете инструкцию. А можно нанять управляющего домом, который каждый день обходит квартиры, подкручивает дверцы и знает, когда пора менять трубы.\n\n[[deep.helm|Helm]] — это инструкция. Он берёт шаблоны из чарта, подставляет значения, отправляет готовые манифесты в API и записывает ревизию релиза. После этого он завершается. Если вы проходили курс Kubernetes, Helm вам знаком по уроку [«Как Helm собирает манифесты в пакет»](#/lesson/k8s-1.helm), а здесь нам важно сравнение. Оператор — управляющий: он работает в кластере, получает события и возвращает кластер к желаемому, когда тот отклонился.',
       'You can get furniture in two ways. You can buy a flat-pack wardrobe with assembly instructions: you assemble it once from the pictures, and then it just stands. If a door falls off, the instructions do not learn about it until you open them again. Or you can hire a caretaker who walks through the flats every day, tightens the doors and knows when the pipes are due for replacement.\n\n[[deep.helm|Helm]] is the instructions. It takes the templates from a chart, fills in the values, sends the finished manifests to the API and records a release revision. After that it exits. If you took the Kubernetes course, you know Helm from the lesson [“Helm: manifests as a package”](#/lesson/k8s-1.helm); here we need the comparison. An operator is the caretaker: it runs in the cluster, receives events and brings the cluster back to the desired state when it drifts.',
       'hook',
     ),
@@ -83,7 +87,7 @@ export const operatorVsHelm: Lesson = {
         prompt: bi('Верните копии так, как это сделал бы конвейер: новой ревизией релиза `web` с теми же значениями. Deployment снова держит две копии, а у релиза вторая ревизия.', 'Bring the replicas back the way a pipeline would: with a new revision of the release `web` with the same values. The Deployment keeps two replicas again, and the release has a second revision.'),
         check: { when: "k8s.objects[kind=Deployment][metadata.name=web].spec.replicas=2 && k8s.objects[kind=Secret][metadata.name='sh.helm.release.v1.web.v2']#=1" },
         chips: 'helm upgrade web training/podinfo --reuse-values && helm history web',
-        hints: { H1: bi('`helm upgrade` с флагом `--reuse-values` берёт значения прошлой ревизии и снова применяет отрисованные манифесты.', '`helm upgrade` with `--reuse-values` takes the values of the previous revision and applies the rendered manifests again.') },
+        hints: { H1: bi('`helm upgrade` с флагом `--reuse-values` берёт значения прошлой ревизии и снова применяет манифесты, собранные из шаблонов.', '`helm upgrade` with `--reuse-values` takes the values of the previous revision and applies the rendered manifests again.') },
         concepts: ['deep.helm'],
         real: HELM_ONLY,
       },
@@ -95,7 +99,7 @@ export const operatorVsHelm: Lesson = {
     ),
     text(
       'patterns',
-      'Опыт операторов сложился в несколько приёмов, и каждый вы уже встречали в модуле. Reconcile управляется по уровню, а не реагирует на отдельные события: пропущенное событие не страшно, потому что следующий вызов увидит разницу. Он даёт один результат при повторах и не пишет без изменений, иначе оператор попадает в горячий цикл и будит сам себя без конца. У каждого объекта и каждого поля [[deep.managed-fields|один хозяин]]: два контроллера, которые правят одно поле, будут перетягивать его вечно. Из нескольких копий оператора работает одна, [[deep.leader-election|лидер по аренде Lease]], а остальные ждут; в controller-runtime это включается одним параметром `LeaderElection`. И оператор отчитывается в `status.conditions` с `observedGeneration`, чтобы и люди, и `kubectl wait`, и другие программы знали, что уже сделано.\n\nOperator Framework делит операторы на [пять уровней возможностей](https://sdk.operatorframework.io/docs/overview/operator-capabilities/): установка, обновления без простоя, полный жизненный цикл с резервными копиями и восстановлением, наблюдаемость с метриками и тревогами и, наконец, автопилот, который сам масштабирует и чинит. Наш оператор Website стоит на первой ступени, и этого достаточно, чтобы понять устройство остальных.',
+      'Опыт операторов сложился в несколько приёмов, и каждый вы уже встречали в модуле. Reconcile управляется по уровню, а не реагирует на отдельные события: пропущенное событие не страшно, потому что следующий вызов увидит разницу. Он даёт один результат при повторах и не пишет без изменений, иначе оператор попадает в горячий цикл и будит сам себя без конца. У каждого объекта и каждого поля [[deep.managed-fields|один хозяин]]: два контроллера, которые правят одно поле, будут перетягивать его вечно. Из нескольких копий оператора работает одна, [[deep.leader-election|лидер по аренде Lease]], а остальные ждут; в controller-runtime это включается одним параметром `LeaderElection`. И оператор отчитывается в `status.conditions` с `observedGeneration`, чтобы и люди, и `kubectl wait`, и другие программы знали, что уже сделано.\n\nOperator Framework делит операторы на [пять уровней возможностей](https://sdk.operatorframework.io/docs/overview/operator-capabilities/): установка, обновления без простоя, полный жизненный цикл с резервными копиями и восстановлением, наблюдаемость с метриками и тревогами и автопилот, который сам масштабирует и чинит. Наш оператор Website стоит на первой ступени, и этого достаточно, чтобы понять устройство остальных.',
       'Operator experience has settled into a few patterns, and you have met each of them in this module. Reconcile is level-triggered instead of reacting to single events: a missed event does no harm, because the next call sees the difference. It is idempotent and does not write without a change, or the operator falls into a hot loop and keeps triggering itself. Each object and each field has [[deep.managed-fields|one owner]]: two controllers editing one field will pull it back and forth forever. Of several copies of an operator one works, [[deep.leader-election|the leader by a Lease]], and the others wait; in controller-runtime this is switched on with one option, `LeaderElection`. And the operator reports in `status.conditions` with `observedGeneration`, so that people, `kubectl wait` and other programs know what has been done.\n\nThe Operator Framework divides operators into [five capability levels](https://sdk.operatorframework.io/docs/overview/operator-capabilities/): installation, upgrades without downtime, the full lifecycle with backups and restore, observability with metrics and alerts and, finally, autopilot that scales and heals by itself. Our Website operator stands on the first level, and that is enough to understand how the others are built.',
     ),
     figure(
@@ -119,7 +123,7 @@ export const operatorVsHelm: Lesson = {
     ),
     quiz('check', 'deep.q.m08-helm-drift', 'deep.q.m08-two-owners'),
     summary(
-      'Helm — инструкция: он отрисовывает манифесты, применяет их и уходит, поэтому отклонение остаётся до следующего запуска. Оператор — управляющий, который работает в кластере и держит состояние всё время, а также ведёт жизнь приложения после установки. Надёжный оператор управляется по уровню, даёт один результат при повторах, не делит поля с другими хозяевами, работает одной копией по аренде Lease и отчитывается условиями.',
+      'Helm — инструкция: он собирает манифесты из шаблонов, применяет их и завершается, поэтому отклонение остаётся до следующего запуска. Оператор — управляющий, который работает в кластере и держит состояние всё время, а также ведёт жизнь приложения после установки. Надёжный оператор управляется по уровню, даёт один результат при повторах, не делит поля с другими хозяевами, работает одной копией по аренде Lease и отчитывается условиями.',
       'Helm is instructions: it renders manifests, applies them and leaves, so drift stays until the next run. An operator is a caretaker that runs in the cluster and keeps the state all the time, and also runs the application’s life after installation. A reliable operator is level-triggered, idempotent, does not share fields with other owners, works as one copy by a Lease and reports with conditions.',
     ),
   ],

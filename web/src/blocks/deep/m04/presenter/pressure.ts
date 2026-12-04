@@ -11,7 +11,7 @@ export const PRESSURE_PRESENTER: Record<string, PresenterNote> = {
   },
   'try-pressure': {
     minutes: 14,
-    note: bi('На настоящем кластере это задание не воспроизводится, поэтому оно идёт в модели у каждого ученика. Попросите группу до запуска `hog` назвать под, который kubelet выселит первым.', 'This task cannot be reproduced on a real cluster, so every learner runs it in the model. Before `hog` starts, ask the group to name the pod the kubelet will evict first.'),
+    note: bi('На настоящем кластере это задание не воспроизводится, поэтому каждый ученик проходит его в симуляторе. Попросите группу до запуска `hog` назвать под, который kubelet выселит первым.', 'This task cannot be reproduced on a real cluster, so every learner runs it in the model. Before `hog` starts, ask the group to name the pod the kubelet will evict first.'),
     answer: bi('Эталонное решение (любое другое с тем же результатом тоже засчитывается): `evict`: `kubectl apply -f hog.yaml`; `read`: `kubectl describe pods -l app=hog`; `limit`: `kubectl patch deployment hog --type=json -p \'[{"op":"add","path":"/spec/template/spec/containers/0/resources/limits","value":{"memory":"256Mi"}}]\'`; `cleanup`: `kubectl delete pods --field-selector=status.phase=Failed`', 'The reference solution (any other with the same result counts too): `evict`: `kubectl apply -f hog.yaml`; `read`: `kubectl describe pods -l app=hog`; `limit`: `kubectl patch deployment hog --type=json -p \'[{"op":"add","path":"/spec/template/spec/containers/0/resources/limits","value":{"memory":"256Mi"}}]\'`; `cleanup`: `kubectl delete pods --field-selector=status.phase=Failed`'),
   },
   after: { minutes: 2 },

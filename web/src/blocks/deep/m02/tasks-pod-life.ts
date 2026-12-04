@@ -58,14 +58,14 @@ export const LIFE_TASKS: DeepGoal[] = [
   {
     id: 'api',
     prompt: bi(
-      'Подключите к узлу управляющий слой командой `lab-api up` и проверьте командой `kubectl get nodes`, что узел `node-1` зарегистрирован и готов.',
+      'Подключите к узлу control plane командой `lab-api up` и проверьте командой `kubectl get nodes`, что узел `node-1` зарегистрирован и готов.',
       'Connect the control plane to the node with `lab-api up` and check with `kubectl get nodes` that the node `node-1` is registered and ready.',
     ),
     reads: ['node'],
     term: true,
     check: {
       when: (f) => out(f, 'node').trim() === 'True' && anyOut(f, /node-1\s+Ready/),
-      fail: [{ if: (f) => out(f, 'node').trim() === 'True', say: bi('Управляющий слой работает, и узел готов. Осталось посмотреть на это самому командой `kubectl get nodes`.', 'The control plane is running and the node is ready. Now see it for yourself with `kubectl get nodes`.') }],
+      fail: [{ if: (f) => out(f, 'node').trim() === 'True', say: bi('Control plane работает, и узел готов. Осталось убедиться в этом самому командой `kubectl get nodes`.', 'The control plane is running and the node is ready. Now see it for yourself with `kubectl get nodes`.') }],
     },
     chips: 'lab-api up',
     explain: bi(
@@ -141,12 +141,12 @@ export const LIFE_TASKS: DeepGoal[] = [
     term: true,
     check: {
       when: (f) => restarts(podNamed(f, 'probe'), 'app') >= 1 && eventsOf(f, 'probe').some((e) => e.reason === 'Unhealthy' && /Liveness/.test(e.message)) && anyOut(f, /Liveness probe failed/),
-      fail: [{ if: (f) => !!podNamed(f, 'probe') && restarts(podNamed(f, 'probe'), 'app') === 0, say: bi('Контейнер пока не перезапускался. Kubelet ждёт трёх неудачных проверок подряд, это пятнадцать секунд после удаления файла, а потом ещё полминуты срока остановки: процесс номер 1 контейнера, `sleep`, сигнал TERM не слышит. Всего около сорока пяти секунд.', 'The container has not restarted yet. The kubelet waits for three failed probes in a row, which is fifteen seconds after the file is removed, and then half a minute of the grace period: the container’s process 1, `sleep`, does not hear TERM. About forty-five seconds in all.') }],
+      fail: [{ if: (f) => !!podNamed(f, 'probe') && restarts(podNamed(f, 'probe'), 'app') === 0, say: bi('Контейнер пока не перезапускался. Kubelet ждёт трёх неудачных проверок подряд, это пятнадцать секунд после удаления файла, а потом ещё полминуты срока остановки: процесс номер 1 контейнера, `sleep`, сигнал TERM не получает. Всего около сорока пяти секунд.', 'The container has not restarted yet. The kubelet waits for three failed probes in a row, which is fifteen seconds after the file is removed, and then half a minute of the grace period: the container’s process 1, `sleep`, does not hear TERM. About forty-five seconds in all.') }],
     },
     hints: { H1: bi(`Манифест пода, он пригодится и для следующего шага:\n\n\`\`\`yaml\n${PROBE}\n\`\`\``, `The pod manifest, which the next step uses too:\n\n\`\`\`yaml\n${PROBE}\n\`\`\``) },
     concepts: ['deep.liveness', 'deep.events'],
     explain: bi(
-      'После трёх неудачных проверок подряд kubelet послал контейнеру TERM, полминуты ждал, потому что процесс номер 1 сигнал не слышит, завершил контейнер сигналом KILL и запустил его снова. При запуске команда контейнера опять создала `/tmp/alive`, и проверка стала проходить.',
+      'После трёх неудачных проверок подряд kubelet послал контейнеру TERM, полминуты ждал, потому что процесс номер 1 этот сигнал не получает, завершил контейнер сигналом KILL и запустил его снова. При запуске команда контейнера опять создала `/tmp/alive`, и проверка стала проходить.',
       'After three failed probes in a row the kubelet sent the container TERM, waited half a minute because process 1 does not hear the signal, ended the container with KILL and started it again. On start the container’s command created `/tmp/alive` again, and the probe began to pass.',
     ),
   },
@@ -172,7 +172,7 @@ export const LIFE_TASKS: DeepGoal[] = [
 
 export const LIFE_LAB = kubeLab({
   id: 'pod-life',
-  machines: [nodeMachine(bi('узел node-1, к которому вы подключите управляющий слой', 'node node-1, to which you connect the control plane'), KUBE_SETUP, true)],
+  machines: [nodeMachine(bi('узел node-1, к которому вы подключите control plane', 'node node-1, to which you connect the control plane'), KUBE_SETUP, true)],
   probes: [nodeProbe, podsProbe, allEventsProbe],
   tasks: LIFE_TASKS,
 });

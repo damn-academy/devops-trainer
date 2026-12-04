@@ -1,4 +1,4 @@
-// Concepts of module 3 «Управляющий слой изнутри». The Russian card text is
+// Concepts of module 3 «Control plane изнутри». The Russian card text is
 // the first paragraph of the entity in the lead's reference
 // ~/projects/damn-academy/deep/module-03/entities.ru.md, verbatim. The ids
 // `deep.namespace` and `deep.controller` already name the kernel namespace and
@@ -46,7 +46,7 @@ export const M03_CONCEPTS: Concept[] = [
   ]),
   // ── the request path ──
   c('deep.apiserver', 'deep.request-path', ['kube-apiserver', 'kube-apiserver'], [
-    'kube-apiserver — единственная программа управляющего слоя, которая читает и пишет базу данных etcd. Все остальные, от kubectl на ноутбуке до kubelet на узле, разговаривают с кластером только через неё, запросами HTTP вида `GET /api/v1/namespaces/default/pods`.',
+    'kube-apiserver — единственная программа control plane, которая читает и пишет базу данных etcd. Все остальные, от kubectl на ноутбуке до kubelet на узле, разговаривают с кластером только через неё, запросами HTTP вида `GET /api/v1/namespaces/default/pods`.',
     'kube-apiserver is the only program of the control plane that reads and writes the etcd database. Everyone else, from kubectl on a laptop to the kubelet on a node, talks to the cluster only through it, with HTTP requests such as `GET /api/v1/namespaces/default/pods`.',
   ]),
   c('deep.kubectl', 'deep.request-path', ['kubectl как клиент API', 'kubectl as an API client'], [
@@ -59,7 +59,7 @@ export const M03_CONCEPTS: Concept[] = [
     'etcd is the key–value database where Kubernetes keeps all objects. An object’s key looks like a path, for example `/registry/configmaps/default/settings`, and the value is the object itself. etcd writes every change with a new revision number from one shared counter and keeps old versions until compaction removes them.',
   ]),
   c('deep.resource-version', 'deep.etcd-revisions', ['resourceVersion', 'resourceVersion'], [
-    '`metadata.resourceVersion` — номер ревизии etcd, на которой объект изменился в последний раз. Номер общий для всего кластера: после любой записи в любой объект счётчик растёт, поэтому у объекта, который никто не трогал, номер остаётся прежним, а у объекта, который поменяли, он сразу прыгает на текущее значение общего счётчика.',
+    '`metadata.resourceVersion` — номер ревизии etcd, на которой объект изменился в последний раз. Номер общий для всего кластера: после любой записи в любой объект счётчик растёт, поэтому у объекта, который никто не трогал, номер остаётся прежним, а объект, который поменяли, сразу получает текущее значение общего счётчика.',
     '`metadata.resourceVersion` is the etcd revision at which the object last changed. The number is shared by the whole cluster: after any write to any object the counter grows, so an object nobody touched keeps its number, while an object that was changed jumps straight to the current value of the shared counter.',
   ]),
   c('deep.watch', 'deep.etcd-revisions', ['watch', 'watch'], [
@@ -80,11 +80,11 @@ export const M03_CONCEPTS: Concept[] = [
     'A controller is a program that watches objects of one kind and brings the world in line with their `spec`. A controller gets no commands: it watches the objects, compares what is wanted with what is there and takes the next step, for example creates a missing pod or deletes a surplus one.',
   ]),
   c('deep.reconcile', 'deep.controllers', ['цикл согласования', 'reconcile loop'], [
-    'Цикл согласования — работа контроллера по кругу: прочитать желаемое состояние, прочитать фактическое, сделать шаг к желаемому и ждать следующего изменения. Контроллер каждый раз смотрит на состояние целиком, а не на то, какое событие пришло, поэтому пропущенное событие ничего не ломает: на следующем круге разница всё равно будет видна.',
+    'Цикл согласования — работа контроллера по кругу: прочитать желаемое состояние, прочитать фактическое, сделать шаг к желаемому и ждать следующего изменения. Контроллер каждый раз смотрит на состояние целиком, а не на то, какое событие пришло, поэтому пропущенное событие ничего не ломает: на следующем проходе цикла разница всё равно будет видна.',
     'A reconcile loop is a controller’s work in a circle: read the desired state, read the actual one, take a step towards the desired one and wait for the next change. Each time the controller looks at the whole state, not at which event arrived, so a missed event breaks nothing: on the next round the difference is still visible.',
   ]),
   c('deep.kcm', 'deep.controllers', ['kube-controller-manager', 'kube-controller-manager'], [
-    'kube-controller-manager — процесс управляющего слоя, в котором работают несколько десятков встроенных контроллеров: наборов реплик, Deployment, пространств имён, сборщика мусора, узлов и других. Каждый контроллер в нём — отдельный цикл согласования, а общий у них только процесс и соединение с API-сервером.',
+    'kube-controller-manager — процесс control plane, в котором работают несколько десятков встроенных контроллеров: наборов реплик, Deployment, пространств имён, сборщика мусора, узлов и других. Каждый контроллер в нём — отдельный цикл согласования, а общий у них только процесс и соединение с API-сервером.',
     'kube-controller-manager is the control-plane process that runs several dozen built-in controllers: for ReplicaSets, Deployments, namespaces, the garbage collector, nodes and others. Each controller in it is a reconcile loop of its own; all they share is the process and the connection to the API server.',
   ]),
   c('deep.replicaset', 'deep.controllers', ['ReplicaSet', 'ReplicaSet'], [
@@ -106,7 +106,7 @@ export const M03_CONCEPTS: Concept[] = [
   ]),
   // ── the scheduler ──
   c('deep.scheduler', 'deep.scheduler-bind', ['планировщик', 'scheduler'], [
-    'Планировщик (kube-scheduler) — программа управляющего слоя, которая выбирает узел для каждого нового пода. Он видит через watch поды с пустым полем `spec.nodeName`, подбирает подходящий узел и записывает его имя в под особым запросом, привязкой (Binding). Больше планировщик ничего не делает: контейнеры запускает kubelet того узла, чьё имя появилось в поде.',
+    'Планировщик (kube-scheduler) — программа control plane, которая выбирает узел для каждого нового пода. Он видит через watch поды с пустым полем `spec.nodeName`, подбирает подходящий узел и записывает его имя в под особым запросом, привязкой (Binding). Больше планировщик ничего не делает: контейнеры запускает kubelet того узла, чьё имя появилось в поде.',
     'The scheduler (kube-scheduler) is the control-plane program that picks a node for every new pod. Through a watch it sees pods with an empty `spec.nodeName`, finds a suitable node and writes its name into the pod with a special request, a Binding. The scheduler does nothing else: the containers are started by the kubelet of the node whose name appeared in the pod.',
   ]),
   // ── leases ──

@@ -35,7 +35,7 @@ export const text: Record<string, ItemText> = {
     label: '/opt/cni/bin/bridge',
     sub: 'CNI_COMMAND=ADD',
     src: 'Плагин CNI',
-    what: { ru: 'Плагин CNI — обычная исполняемая программа на узле. Контейнерная среда вызывает её при создании и удалении каждого пода и передаёт задание через переменные окружения, а результат плагин печатает в формате JSON.', en: 'A CNI plugin is an ordinary executable on the node. The runtime calls it whenever a pod is created or deleted and passes the job in environment variables, and the plugin prints the result as JSON.' },
+    what: { ru: 'Плагин CNI — исполняемая программа на узле. Контейнерная среда вызывает её при создании и удалении каждого пода и передаёт задание через переменные окружения, а результат плагин печатает в формате JSON.', en: 'A CNI plugin is an ordinary executable on the node. The runtime calls it whenever a pod is created or deleted and passes the job in environment variables, and the plugin prints the result as JSON.' },
     who: { ru: 'Файл кладёт сетевой плагин кластера при установке.', en: 'The cluster’s network plugin puts the file there at installation.' },
     see: ['ls /opt/cni/bin'],
   },

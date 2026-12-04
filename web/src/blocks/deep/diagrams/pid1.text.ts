@@ -80,7 +80,7 @@ export const text: Record<string, ItemText> = {
     label: b('Защита процесса номер 1', 'Protection of PID 1'),
     sub: b('без обработчика TERM до него не доходит; KILL из родительского пространства доходит всегда', 'without a handler TERM does not reach it; KILL from the parent namespace always does'),
     src: PID1,
-    what: b('Первый процесс в пространстве PID ядро считает особым. Во-первых, ядро не применяет к нему действия сигналов по умолчанию: если программа не установила обработчик сигнала `TERM`, этот сигнал просто игнорируется, тогда как обычный процесс от него завершился бы. Сигнал `KILL` из пространства выше по дереву действует всегда.', 'The kernel treats the first process of a PID namespace as special. First, it does not apply default signal actions to it: if the program has not installed a `TERM` handler, the signal is simply ignored, while an ordinary process would exit. `KILL` from a namespace higher up the tree always works.'),
+    what: b('Первый процесс в пространстве PID ядро считает особым. Во-первых, ядро не применяет к нему действия сигналов по умолчанию: если программа не установила обработчик сигнала `TERM`, этот сигнал не действует, тогда как обычный процесс от него завершился бы. Сигнал `KILL` из пространства выше по дереву действует всегда.', 'The kernel treats the first process of a PID namespace as special. First, it does not apply default signal actions to it: if the program has not installed a `TERM` handler, the signal is simply ignored, while an ordinary process would exit. `KILL` from a namespace higher up the tree always works.'),
     who: b('Ядро, при доставке каждого сигнала.', 'The kernel, on every signal delivery.'),
     see: ['grep -E "SigCgt|SigIgn" /proc/10872/status'],
   },

@@ -117,7 +117,7 @@ export const SVC_TASKS: DeepGoal[] = [
     chips: `ip netns exec client curl -s -m 4 http://${VIP}`,
     hints: { H2: bi('`modprobe br_netfilter && sysctl -w net.bridge.bridge-nf-call-iptables=1`', '`modprobe br_netfilter && sysctl -w net.bridge.bridge-nf-call-iptables=1`') },
     explain: bi(
-      'Запрос клиента шёл на чужую сеть, поэтому попал в стек узла, и там DNAT переписал получателя на адрес пода. А ответ пода адресован соседу по мосту, и мост передал его сам, не показав netfilter. Адрес отправителя остался адресом пода, клиент ждал ответа от `10.96.0.10` и такой пакет отбросил. С `br_netfilter` мост показывает каждый кадр netfilter, conntrack узнаёт ответ и возвращает в него адрес сервиса.',
+      'Запрос клиента был адресован в чужую сеть, поэтому ушёл на шлюз, в стек узла, и там DNAT переписал получателя на адрес пода. А ответ пода адресован соседу по мосту, и мост передал его сам, не показав netfilter. Адрес отправителя остался адресом пода, клиент ждал ответа от `10.96.0.10` и такой пакет отбросил. С `br_netfilter` мост показывает каждый кадр netfilter, conntrack узнаёт ответ и возвращает в него адрес сервиса.',
       'The client’s request went to a foreign network, so it entered the node’s stack, and there DNAT rewrote the destination to the pod’s address. But the pod’s reply is addressed to a neighbour on the bridge, and the bridge passed it by itself without showing it to netfilter. The source address stayed the pod’s, the client was waiting for a reply from `10.96.0.10` and dropped that packet. With `br_netfilter` the bridge shows every frame to netfilter, conntrack recognises the reply and puts the service address back into it.',
     ),
   },

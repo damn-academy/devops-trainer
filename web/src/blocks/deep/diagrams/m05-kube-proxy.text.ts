@@ -6,7 +6,7 @@ export const text: Record<string, ItemText> = {
   api: {
     label: 'kube-apiserver',
     what: { ru: 'Хранилище объектов кластера. Здесь лежат описание сервиса и список адресов его подов. На узлы отсюда ничего не отправляют: узлы сами следят за изменениями.', en: 'The store of the cluster’s objects. The Service’s description and the list of its pods’ addresses live here. Nothing is pushed to the nodes: the nodes watch for changes themselves.' },
-    who: { ru: 'Управляющий слой кластера.', en: 'The cluster’s control plane.' },
+    who: { ru: 'Control plane кластера.', en: 'The cluster’s control plane.' },
     see: ['kubectl get svc,endpointslices'],
   },
   svc: {
@@ -30,7 +30,7 @@ export const text: Record<string, ItemText> = {
     label: { ru: 'контроллер EndpointSlice', en: 'EndpointSlice controller' },
     sub: 'kube-controller-manager',
     what: { ru: 'Находит поды по селектору сервиса и записывает в EndpointSlice их адреса. Под, который не прошёл проверку готовности, остаётся в списке с пометкой «не готов».', en: 'Finds the pods by the Service’s selector and writes their addresses into the EndpointSlice. A pod that fails its readiness check stays in the list marked “not ready”.' },
-    who: { ru: 'Работает в управляющем слое.', en: 'Runs in the control plane.' },
+    who: { ru: 'Работает в control plane.', en: 'Runs in the control plane.' },
     see: ['kubectl -n kube-system logs -l component=kube-controller-manager'],
   },
   pods: {
@@ -62,7 +62,7 @@ export const text: Record<string, ItemText> = {
   ks: {
     label: 'KUBE-SERVICES',
     sub: '-d 10.96.0.10/32 --dport 80',
-    what: { ru: 'Общая цепочка, в которую прыгают PREROUTING и OUTPUT. В ней по правилу на каждый ClusterIP и порт сервиса.', en: 'The common chain PREROUTING and OUTPUT jump to. It has one rule per ClusterIP and port of a Service.' },
+    what: { ru: 'Общая цепочка, в которую ведут переходы из PREROUTING и OUTPUT. В ней по правилу на каждый ClusterIP и порт сервиса.', en: 'The common chain PREROUTING and OUTPUT jump to. It has one rule per ClusterIP and port of a Service.' },
     who: { ru: 'kube-proxy.', en: 'kube-proxy.' },
     see: ['iptables -t nat -S KUBE-SERVICES'],
   },
@@ -92,7 +92,7 @@ export const text: Record<string, ItemText> = {
   pod1: {
     label: 'web-2 10.244.2.7',
     what: { ru: 'Под, к которому ушёл пакет. Он видит адрес клиента, а адрес сервиса не видит, потому что получателя уже переписали.', en: 'The pod the packet went to. It sees the client’s address and not the Service’s, because the destination has already been rewritten.' },
-    who: { ru: 'Контроллер Deployment.', en: 'The Deployment controller.' },
+    who: { ru: 'Контроллер ReplicaSet по шаблону из Deployment.', en: 'The Deployment controller.' },
     see: ['kubectl get pod -o wide'],
     example: true,
   },

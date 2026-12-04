@@ -19,7 +19,7 @@ export const SERVICES_PRESENTER: Record<string, PresenterNote> = {
   look: {
     minutes: 4,
     note: bi('Покажите, как неготовый под остаётся в списке адресов с пометкой «не готов» и перестаёт получать запросы, и режим keep-alive.', 'Show how a pod that is not ready stays in the address list marked “not ready” and stops getting requests, and the keep-alive mode.'),
-    skip: bi('Если времени мало, покажите модель без режима keep-alive.', 'When short of time, show the model without the keep-alive mode.'),
+    skip: bi('Покажите модель без режима keep-alive.', 'Show the model without the keep-alive mode.'),
   },
   rules: { minutes: 2 },
   'try-rules': {
@@ -45,7 +45,7 @@ export const SERVICES_PRESENTER: Record<string, PresenterNote> = {
   quiz: {
     minutes: 3,
     answer: bi(
-      'Неготовый под остаётся работать, но его адрес в EndpointSlice становится неготовым, и kube-proxy перестаёт слать на него трафик. `EXTERNAL-IP` висит в `<pending>`, потому что в кластере нет программы, которая выдаёт внешние адреса, например MetalLB.',
+      'Неготовый под остаётся работать, но его адрес в EndpointSlice становится неготовым, и kube-proxy перестаёт слать на него трафик. В колонке `EXTERNAL-IP` остаётся `<pending>`, потому что в кластере нет программы, которая выдаёт внешние адреса, например MetalLB.',
       'The pod that is not ready keeps running, but its address in the EndpointSlice turns not ready, and kube-proxy stops sending it traffic. `EXTERNAL-IP` stays `<pending>` because the cluster has no program that hands out external addresses, MetalLB for example.',
     ),
   },

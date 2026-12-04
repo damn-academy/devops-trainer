@@ -34,7 +34,7 @@ const L = {
   passed: bi('Сценарий пройден целиком.', 'The scenario passed in full.'),
   failed: bi('Сценарий не пройден: посмотрите, какие свойства не выполнены.', 'The scenario did not pass: see which properties do not hold.'),
   noWorker: bi('Этот браузер не умеет запускать Web Worker, а код ученика без песочницы тренажёр не выполняет.', 'This browser cannot start a Web Worker, and the trainer does not run learner code without the sandbox.'),
-  sandbox: bi('Код выполняется в отдельной среде без сети и без доступа к хранилищу тренажёра, не дольше 200 мс за вызов. Кластер здесь — симулятор во вкладке.', 'The code runs in an isolated worker without network or access to the trainer’s storage, at most 200 ms per call. The cluster here is the simulator in the tab.'),
+  sandbox: bi('Код выполняется в отдельной среде без сети и без доступа к хранилищу тренажёра, не дольше 200 мс за вызов. Кластером здесь служит симулятор во вкладке.', 'The code runs in an isolated worker without network or access to the trainer’s storage, at most 200 ms per call. The cluster here is the simulator in the tab.'),
   stopped: bi('оператор остановлен', 'the operator is stopped'),
 };
 

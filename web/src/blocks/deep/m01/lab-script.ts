@@ -260,7 +260,7 @@ export const hwScript = practiceLesson({
     'Скрипт, который одной командой запускает контейнер с корнем из слоёв образа, своими пространствами имён, лимитами и адресом, а другой командой убирает его за собой.',
     'A script that starts a container with one command, with a root from image layers, its own namespaces, limits and address, and removes it with another command.',
   ),
-  title: bi('Контейнер одной командой', 'A container in one command'),
+  title: bi('Лабораторная: контейнер одной командой', 'Lab: a container in one command'),
   minutes: 75,
   theory: { slug: 'by-hand', title: bi('Контейнер руками', 'A container by hand') },
   intro: bi(

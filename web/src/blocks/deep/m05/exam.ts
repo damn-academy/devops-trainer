@@ -115,7 +115,7 @@ export const EXAM_GOALS: DeepGoal[] = [
   {
     id: 'vping',
     prompt: bi(
-      `Команда мониторинга проверяет сервисы ping-ом, и ей нужно, чтобы адрес \`${VIP}\` отвечал на ping из пода \`pod-a\`, а запросы по HTTP к нему по-прежнему доходили до подов. В курсе этого не было: найдите способ в справке \`ip\` или \`iptables\`.`,
+      `Команда мониторинга проверяет сервисы командой ping, и ей нужно, чтобы адрес \`${VIP}\` отвечал на ping из пода \`pod-a\`, а запросы по HTTP к нему по-прежнему доходили до подов. В курсе этого не было: найдите способ в справке \`ip\` или \`iptables\`.`,
       `The monitoring team checks Services with ping, and needs the address \`${VIP}\` to answer a ping from pod \`pod-a\`, while HTTP requests to it still reach the pods. The course did not show this: find a way in the help of \`ip\` or \`iptables\`.`,
     ),
     concepts: ['deep.clusterip'],
@@ -179,7 +179,7 @@ export const M05_EXAM: Exam = {
     {
       id: 'e2',
       prompt: bi(
-        '«Где живёт адрес сервиса, если его нет ни на одном интерфейсе, и кто в кластере пишет такие правила?»',
+        '«Где существует адрес сервиса, если его нет ни на одном интерфейсе, и кто в кластере пишет такие правила?»',
         '“Where does the Service address live if no interface has it, and who writes such rules in a cluster?”',
       ),
       keyPoints: [

@@ -32,7 +32,7 @@ const budgetAllows = (b?: Obj) => !!b && ((b.spec?.maxUnavailable ?? 0) >= 1 || 
 
 export const labMaintenance: Lesson = practiceLesson({
   id: 'deep.m04.lab-maintenance',
-  title: bi('Лабораторная модуля 4: обслуживание узла без простоя', 'Module 4 lab: node maintenance without downtime'),
+  title: bi('Лабораторная: обслуживание узла без простоя', 'Lab: node maintenance without downtime'),
   theory: { slug: 'drain', title: drain.title },
   summary: bi('Освободить узел для перезагрузки так, чтобы сервисы всё время отвечали, а затем вернуть его в работу.', 'Free a node for a reboot so that the services keep answering all the time, then bring it back into service.'),
   minutes: 40,
@@ -65,5 +65,5 @@ export const labMaintenance: Lesson = practiceLesson({
       prompt: bi('Узел worker-1 снова открыт для подов, и у `web` и `db` по три готовых пода.', 'Worker-1 is uncordoned, and `web` and `db` have three ready pods each.'),
       check: { when: (f) => nodeObj(f, 'worker-1')?.spec?.unschedulable !== true && readyCount(f, 'web') === 3 && readyCount(f, 'db') === 3 && budgetAllows(obj(f, 'PodDisruptionBudget', 'web')) },
     },
-  ]), bi('Кластер из трёх рабочих узлов.', 'A cluster of three workers.'))],
+  ]), bi('В кластере три рабочих узла.', 'A cluster of three workers.'))],
 });

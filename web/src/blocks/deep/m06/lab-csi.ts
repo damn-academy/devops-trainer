@@ -97,7 +97,7 @@ export const GROW_LAB = deepLab({
 
 export const labCsi: Lesson = practiceLesson({
   id: 'deep.m06.lab-csi',
-  title: bi('Лабораторная модуля 6: том растёт на ходу', 'Module 6 lab: growing a volume online'),
+  title: bi('Лабораторная: том растёт на ходу', 'Lab: growing a volume online'),
   theory: { slug: 'csi-inside', title: csiInside.title },
   summary: bi('Увеличить используемый том с 64 до 128 МиБ двумя вызовами CSI, ControllerExpandVolume и NodeExpandVolume, не останавливая контейнер и не теряя данных.', 'Grow a volume in use from 64 to 128 MiB with two CSI calls, ControllerExpandVolume and NodeExpandVolume, without stopping the container and without losing data.'),
   minutes: 25,

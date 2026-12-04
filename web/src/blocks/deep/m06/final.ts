@@ -47,7 +47,7 @@ spec:
   {
     id: 'deep.q.m06-wffc-order',
     kind: 'order',
-    prompt: bi('Класс с `WaitForFirstConsumer`, создана заявка и под с ней. Расставьте события по порядку.', 'A class with `WaitForFirstConsumer`; a claim and a pod using it are created. Put the events in order.'),
+    prompt: bi('Для класса с `WaitForFirstConsumer` создали заявку и под, который её использует. Расставьте события по порядку.', 'A class with `WaitForFirstConsumer`; a claim and a pod using it are created. Put the events in order.'),
     steps: [
       { id: 'wait', text: bi('заявка ждёт в Pending с событием WaitForFirstConsumer', 'the claim waits in Pending with the event WaitForFirstConsumer') },
       { id: 'node', text: bi('планировщик выбирает узел и пишет его в аннотацию заявки selected-node', 'the scheduler chooses a node and writes it into the claim’s selected-node annotation') },
@@ -87,9 +87,9 @@ spec:
 export const final: Lesson = {
   id: 'deep.m06.final',
   block: 'deep',
-  title: bi('Итоги модуля: квиз и экзамен', 'Module review: quiz and exam'),
+  title: bi('Итоги модуля 6: проверка и экзамен', 'Module 6 wrap-up: quiz and exam'),
   summary: bi(
-    'Квиз модуля проверяет, как связаны тома пода, заявки, классы, драйвер CSI, снимки и резервные копии, а экзамен — что вы умеете давать приложениям диски и возвращать данные после аварии.',
+    'Проверка в конце модуля спрашивает, как связаны между собой тома пода, заявки, классы хранения, драйвер CSI, снимки и резервные копии. Экзамен после неё проверяет, умеете ли вы давать приложениям диски и возвращать данные после аварии.',
     'The module quiz checks how pod volumes, claims, classes, the CSI driver, snapshots and backups fit together, and the exam checks that you can give applications disks and get data back after a disaster.',
   ),
   introduces: [],
@@ -103,11 +103,11 @@ export const final: Lesson = {
       kind: 'text',
       step: 'hook',
       body: bi(
-        'Пять вопросов по всему модулю, около десяти минут. В двух нужно найти ошибку в манифесте или дописать команду, остальные спрашивают, как механизмы модуля работают вместе.',
+        'Проверка состоит из пяти вопросов по всему модулю и занимает около десяти минут. В первом вопросе нужно найти ошибку в манифесте, во втором дописать команду Velero, а остальные три спрашивают, как механизмы модуля работают вместе: в каком порядке выделяется диск, что происходит с данными разных томов и от каких сбоев защищает снимок.',
         'Five questions on the whole module, about ten minutes. Two of them ask you to find a mistake in a manifest or complete a command; the rest ask how the module’s mechanisms work together.',
       ),
     },
-    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Квиз модуля', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
+    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Проверка по модулю', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
     {
       id: 'exam',
       kind: 'callout',
@@ -115,7 +115,7 @@ export const final: Lesson = {
       step: 'review',
       title: bi('Экзамен модуля', 'The module exam'),
       body: bi(
-        '[Экзамен модуля](#/exam/deep.exam.m06) состоит из пяти задач на свежих кластерах и одного вопроса. В задачах нужно восстановить магазин из копии Velero, запустить под, который ждёт диск, откатить базу к снимку, увеличить заявку и решить задачу, способ решения которой придётся найти в документации, потому что в уроках его не было; вопрос касается снимков etcd. Документация Kubernetes, `kubectl explain` и `velero --help` открыты. Экзамен засчитан при 70 % баллов, если решена обязательная задача с восстановлением; пересдача возможна через сутки, и задачи в ней будут другими.',
+        'Когда проверка пройдена, переходите к [экзамену модуля](#/exam/deep.exam.m06). Он занимает около 45 минут и состоит из шести карточек: пять задач решаются на свежих кластерах, а шестая карточка — вопрос о снимках etcd. В задачах нужно восстановить магазин из копии Velero, запустить под, который ждёт диск, откатить базу к снимку и увеличить заявку, а способ решения последней задачи в уроках не показывали, и его придётся найти в документации. Открыты документация Kubernetes, `kubectl explain` и `velero --help`. Экзамен засчитан, если вы набрали не меньше 70 % баллов и решили обязательную задачу с восстановлением из копии. Пересдать экзамен можно через сутки, и задачи в пересдаче будут другими.',
         '[The module exam](#/exam/deep.exam.m06) has five tasks on fresh clusters and one question. The tasks are to restore the shop from a Velero backup, start a pod waiting for its disk, roll a database back to a snapshot, grow a claim, and solve a task whose method you will find in the documentation because the lessons did not show it; the question is about etcd snapshots. The Kubernetes documentation, `kubectl explain` and `velero --help` are open. The exam passes at 70% of the points if the required restore task is solved; a retake is possible after a day, and it gets other tasks.',
       ),
     },

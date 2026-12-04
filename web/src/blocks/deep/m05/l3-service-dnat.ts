@@ -17,8 +17,8 @@ export const SVC_DNAT_QUIZ: QuizItem[] = [
     'deep.q.m05-ping-clusterip',
     bi('Почему `ping` на ClusterIP сервиса обычно не получает ответа, хотя `curl` на тот же адрес работает?', 'Why does `ping` to a Service’s ClusterIP usually get no answer, although `curl` to the same address works?'),
     options(
-      [bi('Адреса нет ни на одном интерфейсе, а правила DNAT ловят только TCP или UDP на портах сервиса.', 'No interface has the address, and the DNAT rules catch only TCP or UDP on the Service’s ports.'), bi('ICMP не совпадает ни с одним правилом и уходит по маршруту в никуда. Так ведёт себя kube-proxy в режиме iptables; в режиме IPVS адрес сервиса висит на интерфейсе `kube-ipvs0`, и ping получает ответ от узла.', 'ICMP matches no rule and goes along the routes to nowhere. That is how kube-proxy behaves in iptables mode; in IPVS mode the Service address sits on the interface `kube-ipvs0`, and the node answers the ping.')],
-      [bi('Межсетевой экран кластера запрещает ICMP ко всем адресам сервисов, чтобы их не нашли сканеры портов.', 'The cluster’s firewall forbids ICMP to every Service address, so that port scanners cannot find them at all.'), bi('Запрета нет: ответить на ping просто некому.', 'There is no ban: there is simply nobody to answer the ping.')],
+      [bi('Адреса нет ни на одном интерфейсе, а правила DNAT ловят только TCP или UDP на портах сервиса.', 'No interface has the address, and the DNAT rules catch only TCP or UDP on the Service’s ports.'), bi('Пакет ICMP не совпадает ни с одним правилом, уходит по маршруту по умолчанию, и никто на него не отвечает. Так ведёт себя kube-proxy в режиме iptables; в режиме IPVS адрес сервиса назначен интерфейсу `kube-ipvs0`, и ping получает ответ от узла.', 'ICMP matches no rule and goes along the routes to nowhere. That is how kube-proxy behaves in iptables mode; in IPVS mode the Service address sits on the interface `kube-ipvs0`, and the node answers the ping.')],
+      [bi('Межсетевой экран кластера запрещает ICMP ко всем адресам сервисов, чтобы их не нашли сканеры портов.', 'The cluster’s firewall forbids ICMP to every Service address, so that port scanners cannot find them at all.'), bi('Запрета нет: на ping некому ответить.', 'There is no ban: there is simply nobody to answer the ping.')],
       [bi('Поды за сервисом не отвечают на ping.', 'The pods behind the Service do not answer ping.'), bi('Поды отвечают на ping по своим адресам; до них пакет ping не доходит.', 'Pods answer ping at their own addresses; the ping packet never reaches them.')],
     ),
     ['deep.clusterip', 'deep.dnat'],
@@ -59,7 +59,7 @@ export const serviceDnatLesson: Lesson = {
   sections: [
     text(
       'hook',
-      'Поды смертны: [[deep.deployment|Deployment]] заменяет их при каждом обновлении, и новый под получает новый адрес. Клиенту нужен адрес, который не меняется, пока живёт само приложение, и запросы по нему должны расходиться по всем живым подам.',
+      'Поды недолговечны: [[deep.deployment|Deployment]] заменяет их при каждом обновлении, и новый под получает новый адрес. Клиенту нужен адрес, который не меняется, пока работает само приложение, и запросы по нему должны расходиться по всем работающим подам.',
       'Pods come and go: a [[deep.deployment|Deployment]] replaces them at every update, and a new pod gets a new address. A client needs an address that does not change while the application itself lives, and the requests to it have to spread over all the live pods.',
       'hook',
     ),

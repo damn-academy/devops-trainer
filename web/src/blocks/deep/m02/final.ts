@@ -66,7 +66,7 @@ export const FINAL_QUIZ: QuizItem[] = [
       'Five pods do not work. Match what `kubectl get pods` shows with where to look for the cause',
     ),
     pairs: [
-      { id: 'pull', left: bi('`ImagePullBackOff`', '`ImagePullBackOff`'), right: bi('события пода: какой образ kubelet не смог скачать', 'the pod’s events: which image the kubelet could not pull') },
+      { id: 'pull', left: bi('`ImagePullBackOff`', '`ImagePullBackOff`'), right: bi('события пода: какой образ kubelet не скачал', 'the pod’s events: which image the kubelet could not pull') },
       { id: 'config', left: bi('`CreateContainerConfigError`', '`CreateContainerConfigError`'), right: bi('события пода: какого ConfigMap или Secret нет для переменной', 'the pod’s events: which ConfigMap or Secret is missing for a variable') },
       { id: 'mount', left: bi('`ContainerCreating` несколько минут', '`ContainerCreating` for minutes'), right: bi('события `FailedMount`: какого ConfigMap или Secret нет для тома', 'the `FailedMount` events: which ConfigMap or Secret is missing for a volume') },
       { id: 'crash', left: bi('`CrashLoopBackOff`', '`CrashLoopBackOff`'), right: bi('журнал прошлого запуска: `kubectl logs --previous`', 'the log of the previous run: `kubectl logs --previous`') },
@@ -92,9 +92,9 @@ export const FINAL_QUIZ: QuizItem[] = [
 export const final: Lesson = {
   id: 'deep.m02.final',
   block: 'deep',
-  title: bi('Итоги модуля: квиз и экзамен', 'Module review: quiz and exam'),
+  title: bi('Итоги модуля 2: проверка и экзамен', 'Module 2 wrap-up: quiz and exam'),
   summary: bi(
-    'Квиз модуля проверяет, как kubelet, песочница пода и порядок его контейнеров складываются в жизнь пода, а экзамен — что вы умеете чинить поды на настоящем узле Kubernetes.',
+    'Проверка по модулю повторяет, как kubelet, песочница пода и порядок её контейнеров складываются в жизнь пода, а экзамен показывает, умеете ли вы чинить поды на настоящем узле Kubernetes.',
     'The module quiz checks how the kubelet, the pod sandbox and the order of its containers add up to the life of a pod, and the exam checks that you can fix pods on a real Kubernetes node.',
   ),
   introduces: [],
@@ -108,11 +108,11 @@ export const final: Lesson = {
       kind: 'text',
       step: 'hook',
       body: bi(
-        'Модуль закончен. Квиз ниже состоит из четырёх заданий и занимает около десяти минут. Он проверяет не отдельный урок, а то, как части пода работают вместе: где спутник должен стоять в описании пода, чем смотреть на узел без API-сервера, где искать причину по состоянию пода и что kubelet делает со статическим подом.',
-        'The module is done. The quiz below has four items and takes about ten minutes. It checks not a single lesson but how the parts of a pod work together: where a sidecar belongs in the pod spec, what to look at a node with when there is no API server, where to look for a cause by the pod’s status, and what the kubelet does with a static pod.',
+        'Проверка ниже состоит из четырёх заданий и занимает около десяти минут. Она охватывает не отдельный урок, а то, как части пода работают вместе: где спутник должен стоять в описании пода, чем смотреть на узел без API-сервера, где искать причину по состоянию пода и что kubelet делает со статическим подом. После проверки идёт [экзамен модуля](#/exam/deep.exam.m02): он засчитан при 70 баллах из 100, а пересдать его с другим вариантом можно через сутки.',
+        'The quiz below has four items and takes about ten minutes. It checks not a single lesson but how the parts of a pod work together: where a sidecar belongs in the pod spec, what to look at a node with when there is no API server, where to look for a cause by the pod’s status, and what the kubelet does with a static pod. After the quiz comes [the module exam](#/exam/deep.exam.m02): it passes with 70 points of 100, and a retake with another variant opens after a day.',
       ),
     },
-    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Квиз модуля', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
+    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Проверка по модулю', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
     {
       id: 'exam',
       kind: 'callout',
@@ -120,7 +120,7 @@ export const final: Lesson = {
       tone: 'note',
       title: bi('Экзамен модуля', 'The module exam'),
       body: bi(
-        'На [экзамене модуля](#/exam/deep.exam.m02) вы приходите на узел `node-1` после неудачной ночной выкладки. Задачи решаются на настоящем узле Kubernetes в браузере: вернуть статический под, который kubelet не принял, запустить под, который ждёт недостающую настройку, исправить остановку пода и выяснить, что происходит в контейнере без оболочки. На экзамен отведено 40 минут, и время только записывается в протокол. Экзамен засчитан, если набрано 70 баллов из 100 и решены обе обязательные задачи. Подсказок нет, открыты `kubectl explain`, справка команд и документация kubernetes.io, а пересдача с другим вариантом открывается через сутки.',
+        'На [экзамене модуля](#/exam/deep.exam.m02) вы приходите на узел `node-1` после неудачной ночной выкладки. Задачи решаются на настоящем узле Kubernetes в браузере: вернуть статический под, который kubelet не принял, запустить под, который ждёт недостающую настройку, исправить остановку пода и выяснить, что происходит в контейнере без оболочки. На экзамен отведено 40 минут; время не ограничивает работу, а только записывается в протокол. Экзамен засчитан, если набрано 70 баллов из 100 и решены обе обязательные задачи. Подсказок нет, открыты `kubectl explain`, справка команд и документация kubernetes.io, а пересдача с другим вариантом открывается через сутки.',
         'In [the module exam](#/exam/deep.exam.m02) you come to the node `node-1` after a failed night rollout. The tasks are solved on a real Kubernetes node in the browser: bring back a static pod the kubelet rejected, start a pod that waits for a missing setting, fix how a pod stops and find out what happens in a container without a shell. The exam takes 40 minutes, and the time only goes into the record. It passes with 70 points of 100 and both required tasks solved. There are no hints; `kubectl explain`, the commands’ help and the kubernetes.io documentation are open, and a retake with another variant opens after a day.',
       ),
     },

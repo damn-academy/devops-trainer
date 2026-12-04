@@ -23,7 +23,7 @@ const lessonOf = (id: string) => M03_LESSONS.find((l) => l.id === id)!;
 describe('deep, module 3: structure', () => {
   it('is one course module «Модуль 3. …» of the course deep: theory, practice lessons, the final lesson', () => {
     expect(M03_LESSONS.map((l) => l.id)).toEqual([...THEORY, ...PRACTICE, 'm03.final'].map((s) => `deep.${s}`));
-    expect(M03_MODULE.title.ru).toBe('Модуль 3. Управляющий слой изнутри');
+    expect(M03_MODULE.title.ru).toBe('Модуль 3. Control plane изнутри');
     expect(DEEP_MODULES).toContainEqual(M03_MODULE);
     for (const l of M03_LESSONS) expect(registry.lessons.get(l.id)?.block, l.id).toBe('deep');
   });

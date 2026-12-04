@@ -67,7 +67,7 @@ export const netpolLesson: Lesson = {
     ),
     text(
       'who',
-      'Объект NetworkPolicy сам по себе ничего не закрывает: правила по нему пишет плагин сети на каждом узле, и не каждый плагин это умеет. В k3s политики исполняет встроенный kube-router, Calico и Cilium поддерживают их сами, а flannel без дополнений их молча пропускает. Схема ниже позволяет сравнить политики и плагины на одном примере.',
+      'Объект NetworkPolicy сам по себе ничего не закрывает: правила по нему пишет плагин сети на каждом узле, и не каждый плагин это умеет. В k3s политики исполняет встроенный kube-router, Calico и Cilium поддерживают их сами, а flannel без дополнений их не исполняет и ничего об этом не сообщает. Схема ниже позволяет сравнить политики и плагины на одном примере.',
       'A NetworkPolicy object closes nothing by itself: the network plugin on every node writes rules from it, and not every plugin can. In k3s the built-in kube-router enforces policies, Calico and Cilium support them themselves, and plain flannel silently ignores them. The diagram below lets you compare policies and plugins on one example.',
     ),
     { id: 'look-intro', kind: 'text', step: 'look', body: bi(

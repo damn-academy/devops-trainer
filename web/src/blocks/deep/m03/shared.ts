@@ -56,13 +56,13 @@ export const simOnly = (ru: string, en: string, server: true | [string, string])
 
 /** How the simulator's `cluster stop|start|status` is done on a real kubeadm cluster. */
 export const REAL_CP: [string, string] = [
-  'Команда `cluster` есть только в симуляторе. В кластере, установленном kubeadm, kube-controller-manager и kube-scheduler — статические поды: kubelet узла управляющего слоя запускает их по файлам в `/etc/kubernetes/manifests`. Их состояние показывает `kubectl -n kube-system get pods`, а если API-сервер не отвечает — `crictl ps` на этом узле. Чтобы остановить такую программу, её файл убирают из каталога, а чтобы запустить — возвращают.',
+  'Команда `cluster` есть только в симуляторе. В кластере, установленном kubeadm, kube-controller-manager и kube-scheduler — статические поды: kubelet узла control plane запускает их по файлам в `/etc/kubernetes/manifests`. Их состояние показывает `kubectl -n kube-system get pods`, а если API-сервер не отвечает — `crictl ps` на этом узле. Чтобы остановить такую программу, её файл убирают из каталога, а чтобы запустить — возвращают.',
   'The `cluster` command exists only in the simulator. In a cluster installed with kubeadm, kube-controller-manager and kube-scheduler are static pods: the kubelet of the control-plane node runs them from the files in `/etc/kubernetes/manifests`. `kubectl -n kube-system get pods` shows their state, and if the API server does not answer, `crictl ps` on that node does. To stop such a program its file is moved out of the directory, and to start it the file is put back.',
 ];
 
 /** Why stopping control-plane programs stays in the simulator on a shared cluster. */
 export const SHARED_CP: [string, string] = [
-  'Останавливать программы управляющего слоя на общем кластере компании нельзя, поэтому это задание всегда идёт в симуляторе.',
+  'Останавливать программы control plane на общем кластере компании нельзя, поэтому это задание всегда идёт в симуляторе.',
   'Control-plane programs of the company’s shared cluster must not be stopped, so this task always runs in the simulator.',
 ];
 

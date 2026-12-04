@@ -46,7 +46,7 @@ export const hardening: Lesson = {
   block: 'deep',
   title: bi('Что ещё делает runc: полномочия, seccomp и скрытые пути', 'What else runc does: capabilities, seccomp and hidden paths'),
   summary: bi(
-    'Пространства имён изолируют взгляд, а права урезают полномочия, seccomp, AppArmor или SELinux, пространство имён USER, скрытые пути и `no_new_privs`.',
+    'Пространства имён ограничивают то, что процесс видит, а то, что ему разрешено, урезают полномочия, seccomp, AppArmor или SELinux, пространство имён USER, скрытые пути и `no_new_privs`.',
     'Namespaces isolate the view, while rights are limited by capabilities, seccomp, AppArmor or SELinux, the USER namespace, hidden paths and `no_new_privs`.',
   ),
   introduces: ['deep.no-new-privs', 'deep.seccomp', 'deep.lsm'],
@@ -103,7 +103,7 @@ export const hardening: Lesson = {
       tone: 'note',
       step: 'review',
       body: bi(
-        'Пространства имён изолируют взгляд, а права урезают полномочия, seccomp, AppArmor или SELinux, пространство имён USER, скрытые пути и `no_new_privs`. Runc включает их по `config.json`, и у контейнера Docker по умолчанию четырнадцать полномочий из более чем сорока. Контейнер, собранный только из пространств имён и контрольной группы, остаётся root хоста.',
+        'Пространства имён ограничивают то, что процесс видит, а то, что ему разрешено, урезают полномочия, seccomp, AppArmor или SELinux, пространство имён USER, скрытые пути и `no_new_privs`. Runc включает их по `config.json`, и у контейнера Docker по умолчанию четырнадцать полномочий из более чем сорока. Контейнер, собранный только из пространств имён и контрольной группы, остаётся root хоста.',
         'Namespaces isolate the view, while rights are limited by capabilities, seccomp, AppArmor or SELinux, the USER namespace, hidden paths and `no_new_privs`. The runc program turns them on from `config.json`, and by default a Docker container keeps fourteen of the more than forty capabilities. A container built only from namespaces and a cgroup stays root of the host.',
       ),
     },

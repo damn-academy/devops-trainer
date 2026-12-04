@@ -59,7 +59,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     template: 'ip route add 10.244.2.0/24 via ___',
     answers: ['ip route add 10.244.2.0/24 via 192.168.56.12'],
     misconceptions: [
-      { match: 'ip route add 10.244.2.0/24 via 192.168.56.11', why: bi('Это адрес самого `node1`: маршрут должен вести к соседу, на котором живут поды.', 'That is `node1`’s own address: the route must lead to the neighbour where the pods live.') },
+      { match: 'ip route add 10.244.2.0/24 via 192.168.56.11', why: bi('Это адрес самого `node1`: маршрут должен вести к соседнему узлу, на котором работают поды.', 'That is `node1`’s own address: the route must lead to the neighbour where the pods live.') },
       { match: 'ip route add 10.244.2.0/24 via 10.244.2.1', why: bi('Мост `node2` не сосед `node1`: до него самого ещё нужно дойти через `node2`.', '`node2`’s bridge is not a neighbour of `node1`: it can only be reached through `node2` itself.') },
     ],
   },
@@ -91,9 +91,9 @@ export const FINAL_QUIZ: QuizItem[] = [
 export const final: Lesson = {
   id: 'deep.m05.final',
   block: 'deep',
-  title: bi('Итоги модуля: квиз и экзамен', 'Module review: quiz and exam'),
+  title: bi('Итоги модуля 5: проверка и экзамен', 'Module 5 wrap-up: quiz and exam'),
   summary: bi(
-    'Квиз модуля проверяет, как связаны между собой части сети кластера, а экзамен — что вы умеете чинить сеть подов и собирать сервис из правил на настоящей машине.',
+    'Проверка по модулю показывает, понимаете ли вы, как связаны между собой части сети кластера, а экзамен — умеете ли вы чинить сеть подов и собирать сервис из правил на настоящей машине.',
     'The module quiz checks how the parts of the cluster network fit together, and the exam checks that you can repair a pod network and build a Service from rules on a real machine.',
   ),
   introduces: [],
@@ -107,11 +107,11 @@ export const final: Lesson = {
       kind: 'text',
       step: 'hook',
       body: bi(
-        'Модуль закончен. Квиз ниже состоит из пяти заданий и занимает около десяти минут. Он проверяет не отдельный урок, а то, как части сети кластера работают вместе: кто создаёт адреса, маршруты и правила, как политика выбирает клиентов, сколько места отнимает туннель и какой путь проходит запрос от браузера до пода.',
+        'Пятый модуль пройден. Проверка ниже состоит из пяти заданий и занимает около десяти минут. Она спрашивает не о каком-то одном уроке, а о том, как части сети кластера работают вместе: кто создаёт адреса, маршруты и правила, как политика выбирает клиентов, сколько места отнимает туннель и какой путь проходит запрос от браузера до пода.',
         'The module is done. The quiz below has five items and takes about ten minutes. It checks not a single lesson but how the parts of the cluster network work together: who creates the addresses, routes and rules, how a policy selects its clients, how much room a tunnel takes and which path a request takes from the browser to a pod.',
       ),
     },
-    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Квиз модуля', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
+    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Проверка по модулю', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
     {
       id: 'exam',
       kind: 'callout',
@@ -119,8 +119,8 @@ export const final: Lesson = {
       tone: 'note',
       title: bi('Экзамен модуля', 'The module exam'),
       body: bi(
-        'На [экзамене модуля](#/exam/deep.exam.m05) вы доводите до конца работу коллеги, который обновлял сеть двух узлов и не закончил. Задачи решаются на настоящей машине Linux в браузере: вернуть подам разных узлов связь через туннель, собрать сервис из правил DNAT и подобрать подам MTU. На экзамен отведено 45 минут, и время только записывается в протокол. Экзамен засчитан, если набрано 70 баллов из 100 и решены обе обязательные задачи. Подсказок нет, справка машины открыта, а пересдача с другим вариантом открывается через сутки.',
-        'In [the module exam](#/exam/deep.exam.m05) you finish the work of a colleague who was upgrading the network of two nodes and did not finish. The tasks are solved on a real Linux machine in the browser: give the pods on different nodes their connection through the tunnel back, build a Service from DNAT rules and choose the pods’ MTU. The exam takes 45 minutes, and the time only goes into the record. It passes with 70 points of 100 and both required tasks solved. There are no hints, the machine’s documentation is open, and a retake with another variant opens after a day.',
+        'На [экзамене модуля](#/exam/deep.exam.m05) вы доводите до конца работу коллеги, который обновлял сеть двух узлов и не закончил. В нём четыре задачи, и все они решаются на настоящей машине Linux в браузере: нужно вернуть подам разных узлов связь через туннель, собрать сервис из правил DNAT и подобрать подам MTU. На экзамен отведено 45 минут; если вы не уложитесь, экзамен не прервётся, а время только запишется в протокол. Экзамен засчитан, если набрано 70 баллов из 100 и решены обе обязательные задачи. Подсказок нет, справка машины открыта. Если экзамен не сдан, через сутки откроется пересдача с другим вариантом задач.',
+        'In [the module exam](#/exam/deep.exam.m05) you finish the work of a colleague who was upgrading the network of two nodes and did not finish. It has four tasks, all solved on a real Linux machine in the browser: give the pods on different nodes their connection through the tunnel back, build a Service from DNAT rules and choose the pods’ MTU. The exam takes 45 minutes; if you run over, it is not cut off, and the time only goes into the record. It passes with 70 points of 100 and both required tasks solved. There are no hints, the machine’s documentation is open, and a retake with another variant opens after a day.',
       ),
     },
   ],

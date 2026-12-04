@@ -74,7 +74,7 @@ export const NODES_TASKS: DeepGoal[] = [
     check: {
       when: (f) => viaNode(f) && ok(f, 'ac'),
       fail: [
-        { if: (f) => /10\.244\.2\.0\/24 via 192\.168\.56\.12/.test(s(f, 'r1')) && !/10\.244\.1\.0\/24 via/.test(s(f, 'r2')), say: bi('Запрос теперь доходит до `pod-c`, но ответу не по чему вернуться: на `node2` нет маршрута к подам `10.244.1.0/24`.', 'The request now reaches `pod-c`, but the reply has no way back: `node2` has no route to the pods `10.244.1.0/24`.') },
+        { if: (f) => /10\.244\.2\.0\/24 via 192\.168\.56\.12/.test(s(f, 'r1')) && !/10\.244\.1\.0\/24 via/.test(s(f, 'r2')), say: bi('Запрос теперь доходит до `pod-c`, но ответ вернуться не может: на `node2` нет маршрута к подам `10.244.1.0/24`.', 'The request now reaches `pod-c`, but the reply has no way back: `node2` has no route to the pods `10.244.1.0/24`.') },
       ],
     },
     chips: 'ip -n node1 route add 10.244.2.0/24 via 192.168.56.12',
@@ -94,7 +94,7 @@ export const NODES_TASKS: DeepGoal[] = [
     check: { when: (f) => anyOut(f, /IP 10\.244\.1\.2 > 10\.244\.2\.2: ICMP echo request/) },
     chips: 'ip netns exec pod-a ping -c 3 10.244.2.2 >/dev/null & ip netns exec node1 tcpdump -ni eth0 -c 2 icmp',
     explain: bi(
-      'В сети узлов едут пакеты с адресами самих подов, `10.244.1.2` и `10.244.2.2`, и никто их не подменяет. Это и есть обещание сетевой модели, а платит за него сеть: каждый маршрутизатор между узлами должен знать подсети подов.',
+      'В сети узлов идут пакеты с адресами самих подов, `10.244.1.2` и `10.244.2.2`, и никто их не подменяет. Это и есть обещание сетевой модели, а платит за него сеть: каждый маршрутизатор между узлами должен знать подсети подов.',
       'The packets on the node network carry the pods’ own addresses, `10.244.1.2` and `10.244.2.2`, and nobody rewrites them. That is the network model’s promise, and the network pays for it: every router between the nodes has to know the pod subnets.',
     ),
   },
@@ -154,7 +154,7 @@ export const NODES_TASKS: DeepGoal[] = [
     chips: 'ip netns exec pod-a ping -c 1 -M do -s 1472 10.244.2.2',
     hints: { H2: bi('`ip -n pod-a link set eth0 mtu 1450`, затем `ip netns exec pod-a ping -c 1 -M do -s 1422 10.244.2.2`.', '`ip -n pod-a link set eth0 mtu 1450`, then `ip netns exec pod-a ping -c 1 -M do -s 1422 10.244.2.2`.') },
     explain: bi(
-      'Узел `node1` ответил «нужно дробление, а оно запрещено, MTU 1450»: туннель забирает 50 байт на внешние заголовки IP, UDP и VXLAN и на заголовок Ethernet пода внутри. Пока под думает, что может отправлять 1500 байт, такие пакеты теряются, а маленькие проходят. Поэтому плагин, который строит VXLAN, сразу ставит подам MTU на 50 байт меньше, чем у сети узлов.',
+      'Узел `node1` ответил «нужно дробление, а оно запрещено, MTU 1450»: туннель забирает 50 байт на внешние заголовки IP, UDP и VXLAN и на заголовок Ethernet пода внутри. Пока под отправляет пакеты по 1500 байт, такие пакеты теряются, а маленькие проходят. Поэтому плагин, который строит VXLAN, сразу ставит подам MTU на 50 байт меньше, чем у сети узлов.',
       'Node `node1` answered “fragmentation needed and forbidden, MTU 1450”: the tunnel takes 50 bytes for the outer IP, UDP and VXLAN headers and the pod’s Ethernet header inside. While the pod thinks it may send 1500 bytes, such packets are lost and small ones pass. That is why a plugin that builds VXLAN gives pods an MTU 50 bytes smaller than the node network’s right away.',
     ),
   },

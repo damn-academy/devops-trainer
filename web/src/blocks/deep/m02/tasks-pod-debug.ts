@@ -88,7 +88,7 @@ export const DEBUG_TASKS: DeepGoal[] = [
 
 export const DEBUG_LAB = kubeLab({
   id: 'pod-debug',
-  machines: [nodeMachine(bi('узел node-1 с управляющим слоем и подом quiet', 'node node-1 with the control plane and the pod quiet'), [...API_SETUP, 'lab-pods quiet >/dev/null 2>&1; true'])],
+  machines: [nodeMachine(bi('узел node-1 с control planeм и подом quiet', 'node node-1 with the control plane and the pod quiet'), [...API_SETUP, 'lab-pods quiet >/dev/null 2>&1; true'])],
   probes: [podsProbe],
   tasks: DEBUG_TASKS,
 });

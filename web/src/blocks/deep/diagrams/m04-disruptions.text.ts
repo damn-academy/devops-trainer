@@ -29,7 +29,7 @@ export const text: Record<string, ItemText> = {
     see: ['kubectl get pdb'],
   },
   drainR: {
-    label: b('Мягкое удаление', 'Graceful deletion'),
+    label: b('Удаление со сроком на завершение', 'Graceful deletion'),
     sub: b('под получает TERM и срок terminationGracePeriodSeconds, по умолчанию 30 секунд', 'the pod gets TERM and terminationGracePeriodSeconds, 30 seconds by default'),
     what: b('Под удаляется так же, как командой kubectl delete: контейнеры получают сигнал TERM и время завершить работу.', 'The pod is deleted just as with kubectl delete: the containers get TERM and time to finish.'),
     who: b('kubelet останавливает контейнеры после того, как API-сервер пометил под на удаление.', 'kubelet stops the containers after the API server marks the pod for deletion.'),
@@ -62,7 +62,7 @@ export const text: Record<string, ItemText> = {
     see: ['kubectl get deployment web -o jsonpath={.spec.strategy}'],
   },
   rolloutR: {
-    label: b('Мягкое удаление', 'Graceful deletion'),
+    label: b('Удаление со сроком на завершение', 'Graceful deletion'),
     sub: b('под получает TERM и свой срок на завершение', 'the pod gets TERM and its grace period'),
     what: b('Старый под удаляется так же, как командой kubectl delete: контейнеры получают сигнал TERM и время завершить работу.', 'The old pod is deleted just as with kubectl delete: the containers get TERM and time to finish.'),
     who: b('kubelet останавливает контейнеры.', 'kubelet stops the containers.'),
@@ -97,7 +97,7 @@ export const text: Record<string, ItemText> = {
   preemptR: {
     label: b('Удаление жертв', 'Victims deleted'),
     sub: b('со сроком на завершение; вытесняющий под ждёт с nominatedNodeName', 'with a grace period; the preemptor waits with nominatedNodeName'),
-    what: b('Жертвы удаляются мягко, а вытесняющий под стоит в очереди, пока место не освободится.', 'Victims are deleted gracefully, while the preemptor waits in the queue until the room is free.'),
+    what: b('Жертвы удаляются с обычным сроком на завершение, а вытесняющий под стоит в очереди, пока место не освободится.', 'Victims are deleted gracefully, while the preemptor waits in the queue until the room is free.'),
     who: b('kube-scheduler удаляет жертвы через API-сервер.', 'kube-scheduler deletes the victims through the API server.'),
     see: ['kubectl get pod payments -o jsonpath={.status.nominatedNodeName}'],
   },
@@ -107,29 +107,29 @@ export const text: Record<string, ItemText> = {
 
   // ── taint NoExecute ──
   taintT: {
-    label: b('Taint NoExecute на узле', 'A NoExecute taint on the node'),
+    label: b('Запрет NoExecute на узле', 'A NoExecute taint on the node'),
     sub: b('например, узел перестал отвечать: not-ready, unreachable', 'say, the node went silent: not-ready, unreachable'),
-    what: b('Taint с эффектом NoExecute выгоняет с узла поды, которые его не терпят. Такие taint ставит контроллер узлов, когда узел пропал, или администратор.', 'A taint with the NoExecute effect drives off the node the pods that do not tolerate it. The node controller sets such taints when a node vanishes, or an administrator does.'),
+    what: b('Запрет (taint) с эффектом NoExecute выгоняет с узла поды, у которых нет исключения для него. Такие запреты ставит контроллер узлов, когда узел пропал, или администратор.', 'A taint with the NoExecute effect drives off the node the pods that do not tolerate it. The node controller sets such taints when a node vanishes, or an administrator does.'),
     who: b('Контроллер узлов или администратор.', 'The node controller or an administrator.'),
     see: ['kubectl describe node worker-2 | grep Taints'],
   },
   taintM: {
     label: 'taint-eviction-controller',
     sub: 'kube-controller-manager',
-    what: b('Контроллер, который удаляет поды без подходящего toleration с узлов, на которых стоит taint NoExecute.', 'The controller that deletes pods without a matching toleration from nodes with a NoExecute taint.'),
+    what: b('Контроллер, который удаляет поды без подходящего исключения (toleration) с узлов, на которых стоит запрет NoExecute.', 'The controller that deletes pods without a matching toleration from nodes with a NoExecute taint.'),
     who: b('Входит в kube-controller-manager.', 'Part of kube-controller-manager.'),
     see: ['kubectl get events --field-selector reason=TaintManagerEviction'],
   },
   taintC: {
     label: 'tolerationSeconds',
     sub: b('сколько под может ещё оставаться на узле', 'how long the pod may still stay'),
-    what: b('Если под терпит taint с ограничением tolerationSeconds, его удалят по истечении этого времени. По умолчанию поды терпят not-ready и unreachable 300 секунд.', 'If the pod tolerates the taint with tolerationSeconds, it is deleted when that time runs out. By default pods tolerate not-ready and unreachable for 300 seconds.'),
+    what: b('Если у пода есть исключение для запрета с ограничением tolerationSeconds, под удалят по истечении этого времени. По умолчанию исключения для запретов not-ready и unreachable действуют 300 секунд.', 'If the pod tolerates the taint with tolerationSeconds, it is deleted when that time runs out. By default pods tolerate not-ready and unreachable for 300 seconds.'),
     who: b('Значение по умолчанию дописывает встроенное правило API-сервера DefaultTolerationSeconds.', 'The DefaultTolerationSeconds admission plugin adds the default.'),
     see: ['kubectl get pod web-1 -o jsonpath={.spec.tolerations}'],
   },
   taintR: {
     label: b('Удаление пода', 'Pod deleted'),
-    sub: b('обычное удаление; бюджет перебоев не спрашивают', 'a plain deletion; the disruption budget is not asked'),
+    sub: b('обычное удаление; бюджет перебоев не проверяется', 'a plain deletion; the disruption budget is not asked'),
     what: b('Контроллер удаляет под через API-сервер напрямую, без eviction API, поэтому бюджет не проверяется.', 'The controller deletes the pod through the API server directly, not the eviction API, so the budget is not checked.'),
     who: b('taint-eviction-controller.', 'The taint-eviction-controller.'),
     see: ['kubectl get events --field-selector reason=TaintManagerEviction'],
@@ -162,14 +162,14 @@ export const text: Record<string, ItemText> = {
   },
   pressureR: {
     label: b('Под выселен', 'The pod is evicted'),
-    sub: b('статус Failed, причина Evicted; на узле taint memory-pressure', 'status Failed, reason Evicted; the node gets the memory-pressure taint'),
+    sub: b('статус Failed, причина Evicted; на узле запрет memory-pressure', 'status Failed, reason Evicted; the node gets the memory-pressure taint'),
     what: b('kubelet останавливает контейнеры и оставляет под в списке со статусом Failed и сообщением о нехватке ресурса.', 'kubelet stops the containers and leaves the pod listed as Failed with a message about the shortage.'),
     who: b('kubelet.', 'kubelet.'),
     see: ['kubectl get pods --field-selector status.phase=Failed'],
   },
-  pressurePdb: { label: b('Бюджет перебоев: нет', 'Disruption budget: no'), what: b('kubelet спасает узел и о бюджетах не спрашивает.', 'kubelet is saving the node and does not ask about budgets.'), who: b('kubelet.', 'kubelet.'), see: ['kubectl get pdb'] },
+  pressurePdb: { label: b('Бюджет перебоев: нет', 'Disruption budget: no'), what: b('kubelet спасает узел и бюджеты не проверяет.', 'kubelet is saving the node and does not ask about budgets.'), who: b('kubelet.', 'kubelet.'), see: ['kubectl get pdb'] },
   pressureGrace: { label: b('Срок на завершение: нет', 'Grace period: no'), what: b('При жёстком пороге evictionHard контейнеры останавливаются сразу. Срок даётся только при мягком пороге evictionSoft.', 'At the hard evictionHard threshold the containers stop at once. A grace period is given only at the soft evictionSoft threshold.'), who: b('kubelet.', 'kubelet.'), see: ['kubectl get --raw /api/v1/nodes/worker-1/proxy/configz'] },
-  pressureRe: { label: b('Замену создаёт контроллер: да', 'Controller recreates: yes'), what: b('Контроллер создаёт новый под, но на этот узел его не пустит taint, пока нехватка не пройдёт.', 'The controller creates a new pod, but the taint keeps it off this node until the shortage is over.'), who: b('Контроллер владельца пода.', 'The controller that owns the pod.'), see: ['kubectl get pods -o wide'] },
+  pressureRe: { label: b('Замену создаёт контроллер: да', 'Controller recreates: yes'), what: b('Контроллер создаёт новый под, но на этот узел его не пустит запрет, пока нехватка не пройдёт.', 'The controller creates a new pod, but the taint keeps it off this node until the shortage is over.'), who: b('Контроллер владельца пода.', 'The controller that owns the pod.'), see: ['kubectl get pods -o wide'] },
 
   // ── OOM killer ──
   oomT: {

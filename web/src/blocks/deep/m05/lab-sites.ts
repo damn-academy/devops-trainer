@@ -11,7 +11,7 @@ import { S_TWO_SITES, TWO_SITES_TASKS, sim } from './sim';
 export const labSites: Lesson = practiceLesson({
   id: 'deep.m05.lab-sites',
   summary: bi('Два приложения с одинаковыми именами сервисов публикуются на одном общем шлюзе по именам сайтов.', 'Two applications whose Services have the same name are published on one shared gateway by their site names.'),
-  title: bi('Два сайта на одном входе', 'Two sites on one entrance'),
+  title: bi('Лабораторная: два сайта на одном входе', 'Lab: two sites on one entrance'),
   minutes: 25,
   theory: { slug: 'gateway', title: bi('Вход снаружи: Ingress и Gateway API', 'The way in from outside: Ingress and the Gateway API') },
   intro: bi(

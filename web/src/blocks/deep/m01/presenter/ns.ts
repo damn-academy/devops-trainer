@@ -24,14 +24,32 @@ export const NS_PRESENTER: Record<string, PresenterNote> = {
     note: bi('У этого урока своя учебная машина: попросите запустить её сразу, пока вы показываете схему выше.', 'This lesson has its own machine: ask learners to start it right away, while you show the diagram above.'),
     answer: bi('После `unshare --uts sh` и `hostname box` команда `hostname` печатает `box`. После `exit` на хосте остаётся прежнее имя машины.', 'After `unshare --uts sh` and `hostname box`, `hostname` prints `box`. After `exit`, the host keeps its old hostname.'),
   },
-  'pid-nesting': { minutes: 2 },
+  'pid-nesting': {
+    minutes: 2,
+    note: bi(
+      'Нарисуйте на доске две вложенные рамки, хост и контейнер, и покажите стрелку видимости: снаружи внутрь она проходит, изнутри наружу нет.',
+      'Draw two nested frames on the board, the host and a container, and show the arrow of visibility: it passes from outside in, but not from inside out.',
+    ),
+  },
   'd-pid-tree-intro': { minutes: 1 },
   'd-pid-tree': {
     minutes: 2,
     skip: bi('Скажите одной фразой: снаружи видно всё, что внутри, а изнутри наружу не видно ничего.', 'Say it in one sentence: from outside you see everything inside, and from inside you see nothing outside.'),
   },
-  'pid-fork': { minutes: 1 },
-  'pid-proc': { minutes: 2 },
+  'pid-fork': {
+    minutes: 1,
+    note: bi(
+      'Флаг `--fork` слушатели путают чаще всего. Спросите, кто станет процессом номер 1, если его не указать, и дайте ответить до того, как прочитаете абзац.',
+      'The `--fork` flag is what learners confuse most often. Ask who becomes process 1 without it, and let them answer before you read the paragraph.',
+    ),
+  },
+  'pid-proc': {
+    minutes: 2,
+    note: bi(
+      'Подчеркните, что `ps` читает `/proc`, а не спрашивает ядро. Это объясняет, почему без `--mount-proc` в новом пространстве видны процессы хоста.',
+      'Stress that `ps` reads `/proc` rather than asking the kernel. This explains why the host’s processes are visible in a new namespace without `--mount-proc`.',
+    ),
+  },
   'try-pid': {
     minutes: 4,
     answer: bi('Нужна команда `unshare --pid --fork --mount-proc sh`. В этой оболочке `echo $$` печатает 1, а `ps` показывает две-три строки: `sh` и сам `ps`.', 'The command is `unshare --pid --fork --mount-proc sh`. In this shell `echo $$` prints 1, and `ps` shows two or three lines: `sh` and `ps` itself.'),
@@ -40,7 +58,13 @@ export const NS_PRESENTER: Record<string, PresenterNote> = {
     minutes: 1,
     answer: bi('Вызов unshare создаёт пространство PID только для будущих потомков, поэтому без `--fork` оболочка остаётся в старом пространстве.', 'The unshare call creates the PID namespace only for future descendants, so without `--fork` the shell stays in the old namespace.'),
   },
-  kinds: { minutes: 3 },
+  kinds: {
+    minutes: 3,
+    note: bi(
+      'Таблицу не зачитывайте целиком: назовите четыре пространства, которые встретятся в модуле чаще остальных, PID, NET, MNT и USER, и скажите, что TIME контейнерные среды почти не используют.',
+      'Do not read the whole table aloud: name the four namespaces the module meets most often, PID, NET, MNT and USER, and say that container runtimes hardly use TIME.',
+    ),
+  },
   'look-ns-types-intro': { minutes: 1 },
   'look-ns-types': {
     minutes: 2,
@@ -60,7 +84,13 @@ export const NS_PRESENTER: Record<string, PresenterNote> = {
     minutes: 1,
     answer: bi('Сетевое: у контейнеров пода один адрес, а общее сетевое пространство держит контейнер pause.', 'The network namespace: the pod’s containers have one address, and the pause container holds the shared network namespace.'),
   },
-  where: { minutes: 2 },
+  where: {
+    minutes: 2,
+    note: bi(
+      'Если у вас есть машина с Docker, покажите `ls -l /proc/<номер>/ns` у процесса контейнера и у оболочки хоста рядом: разные числа у ссылок `net` видны сразу.',
+      'If you have a machine with Docker, show `ls -l /proc/<pid>/ns` for a container process and for a host shell side by side: the different numbers of the `net` links stand out at once.',
+    ),
+  },
   'try-lsns': {
     minutes: 2,
     answer: bi('Если слушатель ещё не запускал `unshare --net`, сетевое пространство имён в списке одно: его создало ядро при загрузке.', 'If the learner has not run `unshare --net` yet, there is one network namespace in the list: the one the kernel created at boot.'),
@@ -83,7 +113,7 @@ export const NS_PRESENTER: Record<string, PresenterNote> = {
   persist: { minutes: 2 },
   'try-persist': {
     minutes: 3,
-    answer: bi('`nsenter --uts=/run/ns/uts hostname` печатает `keeper`: пространство имён живёт без процессов, потому что на него ссылается точка монтирования.', '`nsenter --uts=/run/ns/uts hostname` prints `keeper`: the namespace lives without processes because a mount point refers to it.'),
+    answer: bi('`nsenter --uts=/run/ns/uts hostname` печатает `keeper`: пространство имён существует без процессов, потому что на него ссылается точка монтирования.', '`nsenter --uts=/run/ns/uts hostname` prints `keeper`: the namespace lives without processes because a mount point refers to it.'),
   },
   'd-process-ns-intro': { minutes: 1 },
   'd-process-ns': { minutes: 3 },

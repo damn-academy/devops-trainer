@@ -9,7 +9,7 @@ import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
 import { mcq, options } from '../shared';
 import { M, src } from './sources';
-import { cluster, figure, look, quiz, realOnly, simOnly, step, summary, text } from './shared';
+import { cluster, figure, look, quiz, realOnly, step, summary, text } from './shared';
 
 export const REQUEST_QUIZ: QuizItem[] = [
   {
@@ -32,7 +32,7 @@ export const REQUEST_QUIZ: QuizItem[] = [
     options(
       [bi('Проверяет, принял бы сервер такой объект прямо сейчас: он прошёл значения по умолчанию, проверку схемы и правила кластера, но в etcd не записан.', 'That at this moment the server would accept such an object: it went through the defaults, schema validation and the cluster’s rules, but was not written into etcd.'), bi('Проверка на сервере проходит всю цепочку, кроме записи. Поэтому она ловит ошибки, которые kubectl на ноутбуке поймать не может.', 'A server-side check runs the whole chain except the write. That is why it catches errors kubectl on a laptop cannot catch.')],
       [bi('Что поды запустятся и станут готовыми.', 'That the pods will start and become ready.'), bi('Запуск подов — работа контроллеров и kubelet уже после записи. Сервер проверяет только сам бланк.', 'Starting pods is the work of controllers and the kubelet after the write. The server checks only the form itself.')],
-      [bi('Только то, что файл написан правильным YAML и kubectl смог разобрать его на своей стороне, не обращаясь к серверу.', 'Only that the file is valid YAML and kubectl could parse it on its own side, without asking the server.'), bi('Это проверил бы kubectl сам, без сервера. Серверная проверка идёт дальше: схема, значения по умолчанию и правила кластера.', 'kubectl would check that by itself, without the server. A server-side check goes further: the schema, the defaults and the cluster’s rules.')],
+      [bi('Только то, что файл написан правильным YAML и kubectl разобрал его на своей стороне, не обращаясь к серверу.', 'Only that the file is valid YAML and kubectl could parse it on its own side, without asking the server.'), bi('Это проверил бы kubectl сам, без сервера. Серверная проверка идёт дальше: схема, значения по умолчанию и правила кластера.', 'kubectl would check that by itself, without the server. A server-side check goes further: the schema, the defaults and the cluster’s rules.')],
     ),
     ['deep.apiserver'],
   ),
@@ -58,14 +58,9 @@ spec:
 `;
 
 const IMG = { images: ['trainer/web:1.0'] };
-const NO_V = simOnly(
-  'kubectl во вкладке собран без журнала запросов и флага `-v`, поэтому журнал запросов показывает симулятор; на настоящем кластере те же адреса видны через `kubectl get --raw`.',
-  'The kubectl in the tab is built without the request log and the `-v` flag, so the simulator shows the request log; on the real cluster the same paths are visible through `kubectl get --raw`.',
-  true,
-);
 const RAW = realOnly(
-  'Симулятор не отвечает на произвольные запросы HTTP к API, поэтому `kubectl get --raw` проверяется только на настоящем кластере во вкладке.',
-  'The simulator does not answer arbitrary HTTP requests to the API, so `kubectl get --raw` is checked only on the real cluster in the tab.',
+  'Симулятор не отвечает на произвольные запросы HTTP к API, поэтому задание проверяется только на настоящем кластере во вкладке.',
+  'The simulator does not answer arbitrary HTTP requests to the API, so the task is checked only on the real cluster in the tab.',
 );
 
 export const requestPath: Lesson = {
@@ -122,7 +117,6 @@ export const requestPath: Lesson = {
         check: { stdout: /verb="GET" url="https?:\/\/[^"]*\/api\/v1\/namespaces\/default\/pods/ },
         chips: 'kubectl get pods -v=6',
         concepts: ['deep.kubectl'],
-        real: NO_V,
       },
       {
         id: 'post',
@@ -130,7 +124,7 @@ export const requestPath: Lesson = {
         check: { stdout: /verb="POST" url="https?:\/\/[^"]*\/apis\/apps\/v1\/namespaces\/default\/deployments/ },
         chips: 'kubectl apply -f shop.yaml -v=6',
         concepts: ['deep.kubectl', 'deep.api-group'],
-        real: NO_V,
+        real: IMG,
       },
       {
         id: 'raw',
@@ -145,14 +139,14 @@ export const requestPath: Lesson = {
       'look-desk',
       'deep.request-desk',
       bi(
-        'Модель показывает окно приёма в работе. Слева kubectl отправляет бланк в конверте, за стеклом kube-apiserver его по очереди смотрят три окна: права, значения по умолчанию и проверка схемы, а справа стоит etcd. Подпись над холстом на каждом шаге объясняет, что сделало очередное окно. Начните с создания Deployment и найдите шаг, на котором у объекта появляется resourceVersion. Потом поменяйте команду на чтение и на проверку без записи и сравните, через какие окна проходит запрос. Напоследок сломайте бланк или права и найдите окно, которое вернёт запрос.\n\nНа последнем шаге появляется kube-controller-manager. Это программа управляющего слоя, а в пятом уроке мы назовём такие программы контроллерами. О новом бланке он узнаёт не из etcd, а от API-сервера, на изменения в котором подписан. Правила кластера модель не показывает: их вместе с правами подробно разбирает модуль 7.',
+        'Модель показывает окно приёма в работе. Слева kubectl отправляет бланк в конверте, за стеклом kube-apiserver бланк по очереди проверяют три окна: права, значения по умолчанию и проверка схемы, а справа стоит etcd. Подпись над холстом на каждом шаге объясняет, что сделало очередное окно. Начните с создания Deployment и найдите шаг, на котором у объекта появляется resourceVersion. Потом поменяйте команду на чтение и на проверку без записи и сравните, через какие окна проходит запрос. Напоследок сломайте бланк или права и найдите окно, которое вернёт запрос.\n\nНа последнем шаге появляется kube-controller-manager. Это программа control plane, а в пятом уроке мы назовём такие программы контроллерами. О новом бланке он узнаёт не из etcd, а от API-сервера, на изменения в котором подписан. Правила кластера модель не показывает: их вместе с правами подробно разбирает седьмой модуль.',
         'The model shows the reception window at work. On the left kubectl sends a form in an envelope, behind the glass three windows of kube-apiserver look at it in turn: permissions, defaults and schema validation, and on the right stands etcd. At every step the caption above the canvas explains what the window has just done. Start with creating a Deployment and find the step at which the object gets its resourceVersion. Then switch the command to a read and to a check without a write, and compare which windows the request passes. Finally break the form or the permissions and find the window that sends the request back.\n\nAt the last step kube-controller-manager appears. It is a control-plane program, and in lesson five we will call such programs controllers. It learns about the new form not from etcd but from the API server, whose changes it watches. The model does not show the cluster’s rules: module 7 covers them together with permissions.',
       ),
       bi('Шаги переключаются кнопками над схемой или идут сами по кнопке «Проиграть». Переключатель «Какую команду выполнить» меняет запрос. Флажки в группе «Сломать» отправляют бланк с ошибкой схемы или от пользователя без прав, и схема останавливается с настоящим ответом сервера. Щелчок по окну, по etcd или по конверту открывает карточку с командой, которой это видно на кластере.', 'The buttons above the diagram switch the steps, or “Play” runs them. The “Which command to run” switch changes the request. The checkboxes under “Break it” send a form with a schema error or from a user without rights, and the diagram stops with the server’s real answer. Click a window, etcd or the envelope to open a card with the command that shows it on a cluster.'),
     ),
     text(
       'stations',
-      'Две станции в середине цепочки полезно увидеть в терминале. Значения по умолчанию сервер дописывает сам: в манифесте пода вы пишете имя и образ, а в сохранённом объекте появляются `restartPolicy: Always`, `imagePullPolicy: IfNotPresent`, `terminationGracePeriodSeconds: 30` и ещё десяток полей. Проверку схемы сервер тоже делает сам, и её сообщение начинается со слов `is invalid` и называет поле.\n\nОбе станции можно пройти, ничего не записывая в etcd: флаг `--dry-run=server` отправляет запрос через всю цепочку, а перед записью сервер останавливается и возвращает объект, каким он был бы сохранён. Этим пользуются, чтобы проверить манифест до выкладки. Права и правила кластера в этом уроке пропускаем: их разбирает модуль 7. Правила бывают двух видов: одни дописывают объект и работают до проверки схемы, другие только проверяют его и работают после неё.',
+      'Две станции в середине цепочки полезно увидеть в терминале. Значения по умолчанию сервер дописывает сам: в манифесте пода вы пишете имя и образ, а в сохранённом объекте появляются `restartPolicy: Always`, `imagePullPolicy: IfNotPresent`, `terminationGracePeriodSeconds: 30` и ещё десяток полей. Проверку схемы сервер тоже делает сам, и её сообщение начинается со слов `is invalid` и называет поле.\n\nОбе станции можно пройти, ничего не записывая в etcd: флаг `--dry-run=server` отправляет запрос через всю цепочку, а перед записью сервер останавливается и возвращает объект, каким он был бы сохранён. Этим пользуются, чтобы проверить манифест до выкладки. Права и правила кластера в этом уроке пропускаем: их разбирает седьмой модуль. Правила бывают двух видов: одни дописывают объект и работают до проверки схемы, другие только проверяют его и работают после неё.',
       'Two stations in the middle of the chain are worth seeing in the terminal. The server fills in defaults itself: in a pod manifest you write a name and an image, and the stored object gets `restartPolicy: Always`, `imagePullPolicy: IfNotPresent`, `terminationGracePeriodSeconds: 30` and a dozen more fields. The server also runs the schema validation itself, and its message contains the words `is invalid` and names the field.\n\nYou can go through both stations without writing anything into etcd: the `--dry-run=server` flag sends the request through the whole chain, and before the write the server stops and returns the object as it would have been stored. People use it to check a manifest before a rollout. Permissions and the cluster’s rules are skipped in this lesson: module 7 covers them. The rules come in two kinds: some modify the object and run before the schema check, others only check it and run after.',
     ),
     step('stations-try', cluster(), [
@@ -184,7 +178,7 @@ export const requestPath: Lesson = {
     ),
     quiz('check', 'deep.q.m03-request-order', 'deep.q.m03-dry-run'),
     summary(
-      'kubectl — курьер, который превращает команды в запросы HTTP. kube-apiserver — единственное окно к etcd, и каждую запись он проводит по одной цепочке: личность и права, значения по умолчанию, проверка схемы и правил, запись, ответ. Флаг `--dry-run=server` проходит цепочку без записи. В следующем уроке заглянем в шкаф: как etcd хранит версии объектов и как программы управляющего слоя узнают об изменениях.',
+      'kubectl — курьер, который превращает команды в запросы HTTP. kube-apiserver — единственное окно к etcd, и каждую запись он проводит по одной цепочке: личность и права, значения по умолчанию, проверка схемы и правил, запись, ответ. Флаг `--dry-run=server` проходит цепочку без записи. В следующем уроке заглянем в шкаф: как etcd хранит версии объектов и как программы control plane узнают об изменениях.',
       'kubectl is a courier that turns commands into HTTP requests. kube-apiserver is the only window to etcd, and it takes every write through one chain: identity and permissions, defaults, schema and rule checks, the write, the answer. The `--dry-run=server` flag goes through the chain without the write. In the next lesson we look inside the cabinet: how etcd keeps versions of objects and how the control-plane components learn about changes.',
     ),
   ],

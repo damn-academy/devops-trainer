@@ -12,7 +12,7 @@ import { LADDER_TASKS, S_LADDER, sim } from './sim';
 export const labLadder: Lesson = practiceLesson({
   id: 'deep.m05.lab-ladder',
   summary: bi('Сервис магазина не отвечает, и сломан он на каждой ступени пути запроса: имя, порт, селектор и сетевая политика.', 'The shop’s Service does not answer, and it is broken at every step of the request’s path: the name, the port, the selector and the network policy.'),
-  title: bi('Сервис не отвечает: найдите все поломки', 'The Service does not answer: find every break'),
+  title: bi('Лабораторная: сервис не отвечает, найдите все поломки', 'Lab: the Service does not answer, find every break'),
   minutes: 35,
   theory: { slug: 'services', title: bi('Service в кластере: EndpointSlice, kube-proxy и внешние адреса', 'Services in a cluster: EndpointSlice, kube-proxy and external addresses') },
   intro: bi(

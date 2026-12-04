@@ -259,7 +259,7 @@ const etcd: ExamTask = {
   id: 'etcd',
   weight: 10,
   kind: 'quiz',
-  item: mcq('deep.q.m06-exam-etcd', bi('Управляющий слой кластера восстановили из снимка etcd, снятого час назад. За этот час в одной из заявок класса с политикой `Delete` база записала новые строки, а другую заявку удалили. Что будет с этими томами?', 'The cluster’s control plane was restored from an etcd snapshot taken an hour ago. During that hour a database wrote new rows into one claim of a class with the `Delete` policy, and another claim was deleted. What happens to those volumes?'),
+  item: mcq('deep.q.m06-exam-etcd', bi('Control plane кластера восстановили из снимка etcd, снятого час назад. За этот час в одной из заявок класса с политикой `Delete` база записала новые строки, а другую заявку удалили. Что будет с этими томами?', 'The cluster’s control plane was restored from an etcd snapshot taken an hour ago. During that hour a database wrote new rows into one claim of a class with the `Delete` policy, and another claim was deleted. What happens to those volumes?'),
     options(
       [bi('Новые строки на месте; удалённая заявка вернётся как объект, но её диск уже удалён.', 'The new rows are in place; the deleted claim comes back as an object, but its disk is already gone.'), bi('etcd хранит объекты, а не данные томов: данные хранятся в системе хранения независимо от etcd, а диск по политике `Delete` удалили вместе с заявкой.', 'etcd keeps objects, not volume data: the data is kept in the storage system independently of etcd, and the disk was deleted together with the claim under the `Delete` policy.')],
       [bi('Оба тома вернутся в состояние часовой давности.', 'Both volumes return to their state of an hour ago.'), bi('Данные томов в снимок etcd не попадают и не откатываются.', 'Volume data does not get into an etcd snapshot and is not rolled back.')],
@@ -272,7 +272,7 @@ export const M06_EXAM: Exam = {
   block: 'deep',
   title: bi('Экзамен модуля 6: хранение данных и резервные копии', 'Module 6 exam: storage and backups'),
   intro: bi(
-    'Шесть задач: пять на свежих кластерах и один вопрос. Засчитывается состояние кластера, а какими командами вы к нему пришли, не проверяется. Документация Kubernetes, `kubectl explain` и `velero --help` открыты, подсказок нет. Экзамен засчитан при 70 % баллов, если решена обязательная задача: восстановление из копии Velero. При пересдаче через сутки задачи будут другими.',
+    'Экзамен состоит из шести карточек: пять задач решаются на свежих кластерах, а шестая карточка — вопрос. Засчитывается состояние кластера, а какими командами вы к нему пришли, не проверяется. Документация Kubernetes, `kubectl explain` и `velero --help` открыты, подсказок нет. Экзамен засчитан при 70 % баллов, если решена обязательная задача: восстановление из копии Velero. При пересдаче через сутки задачи будут другими.',
     'Six tasks: five on fresh clusters and one question. The state of the cluster counts; which commands got you there is not checked. The Kubernetes documentation, `kubectl explain` and `velero --help` are open, and there are no hints. The exam passes at 70% of the points if the required task is solved: a restore from a Velero backup. A retake after a day gets other tasks.',
   ),
   story: bi(

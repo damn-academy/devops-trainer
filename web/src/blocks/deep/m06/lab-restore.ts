@@ -26,7 +26,7 @@ const withData = (f: Facts, name: string) => {
 
 export const labRestore: Lesson = practiceLesson({
   id: 'deep.m06.lab-restore',
-  title: bi('Лабораторная модуля 6: проверенная резервная копия', 'Module 6 lab: a tested backup'),
+  title: bi('Лабораторная: проверенная резервная копия', 'Lab: a tested backup'),
   theory: { slug: 'velero-backup', title: veleroBackup.title },
   summary: bi('Сделать копию магазина вместе с данными тома, доказать её восстановлением рядом с работающим магазином и включить ночные копии.', 'Back up the shop together with its volume data, prove the backup by restoring it next to the running shop, and turn on nightly backups.'),
   minutes: 30,
@@ -60,5 +60,5 @@ export const labRestore: Lesson = practiceLesson({
         when: (f) => objs(f, 'Schedule', 'velero').some((s) => /^0 3 \* \* \*$/.test(s.spec?.schedule ?? '') && (s.spec?.template?.includedNamespaces ?? []).includes('shop') && s.spec?.template?.defaultVolumesToFsBackup === true && /^168h(0m0s)?$/.test(s.spec?.template?.ttl ?? '')),
       },
     },
-  ], bi('Кластер с Velero и работающим магазином в `shop`.', 'A cluster with Velero and a running shop in `shop`.'))],
+  ], bi('В кластере установлен Velero и работает магазин в пространстве имён `shop`.', 'A cluster with Velero and a running shop in `shop`.'))],
 });

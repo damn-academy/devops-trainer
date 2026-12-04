@@ -28,8 +28,8 @@ export const PRESENTER: Record<LessonId, Record<string, PresenterNote>> = {
 
 /** What the presenter of the whole module prepares: shown on the module plan in presenter mode. */
 export const MODULE_NOTE = bi(
-  'Все задания модуля идут в браузере у каждого ученика на модели кластера, а там, где задание это позволяет, и на настоящем кластере, поэтому ведущему отдельная машина не нужна. Модуль не делится на занятия: удобно провести его за пять встреч — выкладка; StatefulSet, DaemonSet и Job; планировщик; размещение подов рядом и порознь и приоритет; обслуживание узла и нехватка памяти. Практику модуля, лабораторные, квиз и экзамен ученики проходят сами, а на встрече из практики берут одно-два задания на разбор. Модуль опирается на модули 2 и 3: Deployment и ReplicaSet, цикл согласования, метки и селекторы, проверку готовности и события. Если группа их не проходила, потратьте пять минут в начале первой встречи на цепочку Deployment → ReplicaSet → под, на метки и на проверку готовности. Только в модели идут задания уроков о размещении рядом и порознь, о приоритете, об обслуживании узла и о нехватке памяти, а также лабораторные о застрявших подах и об обслуживании узла и задача экзамена об обслуживании: на настоящем кластере у них другие узлы, и условие там не воспроизводится.',
-  'Every task of the module runs in each learner’s browser on a model of a cluster, and on a real cluster where the task allows it, so the presenter needs no machine of their own. The module is not split into sessions: five meetings work well — rollouts; StatefulSets, DaemonSets and Jobs; the scheduler; placing pods together and apart, and priority; node maintenance and memory pressure. Learners take the module’s practice, the labs, the quiz and the exam on their own, and a meeting picks one or two practice tasks to go through. The module builds on modules 2 and 3: Deployments and ReplicaSets, the reconcile loop, labels and selectors, the readiness probe and events. If the group has not taken them, spend five minutes at the start of the first meeting on the chain Deployment → ReplicaSet → pod, on labels and on the readiness probe. Only in the model run the tasks of the lessons on placing pods together and apart, on priority, on node maintenance and on memory pressure, as well as the labs on stuck pods and on node maintenance and the exam task on maintenance: a real cluster has other nodes, and the problem cannot be reproduced there.',
+  'Каждый ученик выполняет все задания модуля в своём браузере, в симуляторе кластера, а там, где задание это позволяет, и на настоящем кластере, поэтому ведущему отдельная машина не нужна. Модуль не делится на занятия, но его удобно провести за пять встреч: первая посвящена выкладке, вторая — StatefulSet, DaemonSet и Job, третья — планировщику, четвёртая — размещению подов рядом и порознь и приоритету, пятая — обслуживанию узла и нехватке памяти. В отличие от других модулей, практика здесь собрана в один урок на девяносто минут: в нём девять терминалов, по одному ключевому заданию к каждому уроку. Практику, лабораторные, квиз и экзамен ученики проходят сами, а на встрече из практики берут одно-два задания на разбор. Модуль опирается на второй и третий модули: Deployment и ReplicaSet, цикл согласования, метки и селекторы, проверку готовности и события. Если группа их не проходила, потратьте пять минут в начале первой встречи на цепочку Deployment → ReplicaSet → под, на метки и на проверку готовности. Только в симуляторе проверяются задания уроков о размещении рядом и порознь, о приоритете, об обслуживании узла и о нехватке памяти, а также лабораторные о застрявших подах и об обслуживании узла и задача экзамена об обслуживании: на настоящем кластере другие узлы, и условие этих заданий там не воспроизводится.',
+  'Every task of the module runs in each learner’s browser on a model of a cluster, and on a real cluster where the task allows it, so the presenter needs no machine of their own. The module is not split into sessions: five meetings work well — rollouts; StatefulSets, DaemonSets and Jobs; the scheduler; placing pods together and apart, and priority; node maintenance and memory pressure. Unlike other modules, the practice here is gathered into one 90-minute lesson with nine terminals, one key task for every lesson. Learners take the practice, the labs, the quiz and the exam on their own, and a meeting picks one or two practice tasks to go through. The module builds on modules 2 and 3: Deployments and ReplicaSets, the reconcile loop, labels and selectors, the readiness probe and events. If the group has not taken them, spend five minutes at the start of the first meeting on the chain Deployment → ReplicaSet → pod, on labels and on the readiness probe. Only in the model run the tasks of the lessons on placing pods together and apart, on priority, on node maintenance and on memory pressure, as well as the labs on stuck pods and on node maintenance and the exam task on maintenance: a real cluster has other nodes, and the problem cannot be reproduced there.',
 );
 
 /** Notes for the presenter of a whole lesson: what to prepare and what to watch. */
@@ -43,7 +43,7 @@ export const LESSON_NOTES: Record<LessonId, Bi> = {
     'The diagram of the four controllers is folded under “More”; open it only if the group asks to put the controllers together. The DaemonSet task can be moved to the module’s practice.',
   ),
   'deep.batch': bi(
-    'Задание с расписанием на настоящем кластере ждёт первой минуты расписания по-настоящему, а в модели время идёт быстрее. Пока ждёте, удобно разобрать вывод `kubectl get cronjob`.',
+    'На настоящем кластере задание с расписанием ждёт первой минуты расписания в реальном времени, а в симуляторе время идёт быстрее. Пока группа ждёт, удобно разобрать вывод `kubectl get cronjob`.',
     'On a real cluster the schedule task waits for the first minute of the schedule for real, while in the model time runs faster. While waiting, go through the output of `kubectl get cronjob`.',
   ),
   'deep.scheduling': bi(
@@ -51,19 +51,19 @@ export const LESSON_NOTES: Record<LessonId, Bi> = {
     'The reference diagram of the full scheduling cycle is folded under “More”, and a session can leave it closed. The scheduler model in the middle of the lesson shows only the resource filter and scoring; the group sees labels and taints in the terminal.',
   ),
   'deep.priority': bi(
-    'Оба задания урока рассчитаны на два рабочих узла ровно по два ядра и идут только в модели: на настоящем кластере у узлов другие размеры, и вытеснение там не воспроизводится. Показывайте их в браузере.',
+    'Оба задания урока рассчитаны на два рабочих узла ровно по два ядра и поэтому проверяются только в симуляторе: на настоящем кластере у узлов другие размеры, и вытеснение там не воспроизводится. Показывайте эти задания в браузере.',
     'Both tasks of the lesson assume two workers with exactly two cores each and run only in the model: a real cluster has other node sizes, and preemption cannot be reproduced there. Show them in the browser.',
   ),
   'deep.pressure': bi(
-    'Задания урока нарочно забивают память узла и поэтому идут только в модели. Модель с банкой памяти стоит после задания; в ней удобно показать, что будет, если выключить порог выселения.',
+    'Задания урока нарочно заполняют память узла и поэтому проверяются только в симуляторе. Схема с банкой памяти стоит после задания, и на ней удобно показать, что будет, если выключить порог выселения.',
     'The tasks of the lesson deliberately fill the node’s memory and so run only in the model. The memory-jar model comes after the task; it is a good place to show what happens if the eviction threshold is switched off.',
   ),
   'deep.spread': bi(
-    'Самая наглядная часть урока — модель планировщика с узлами в двух зонах. Откройте её заранее и попробуйте переключатель правил распределения.',
+    'Нагляднее всего в уроке схема планировщика с узлами в двух зонах. Откройте её заранее и попробуйте переключатель правил распределения.',
     'The most vivid part of the lesson is the scheduler model with nodes in two zones. Open it beforehand and try the switch of spread rules.',
   ),
   'deep.drain': bi(
-    'Модель обслуживания узла показывает отказ бюджета до того, как группа увидит его в терминале. Откройте её заранее и проверьте сценарий с бюджетом `minAvailable: 3`.',
+    'Схема обслуживания узла показывает отказ бюджета до того, как группа увидит его в терминале. Откройте её заранее и проверьте сценарий с бюджетом `minAvailable: 3`.',
     'The node maintenance model shows the budget’s refusal before the group sees it in the terminal. Open it beforehand and check the scenario with the budget `minAvailable: 3`.',
   ),
 };

@@ -17,7 +17,7 @@ export const text: Record<string, ItemText> = {
     label: 'kube-apiserver',
     sub: b('один процесс, три сервера внутри', 'one process, three servers inside'),
     what: b('Внутри одного процесса kube-apiserver работают три сервера, соединённые цепочкой: агрегатор, встроенный API и сервер расширений для CRD. Снаружи это один адрес и один список групп.', 'Inside the one kube-apiserver process three servers work in a chain: the aggregator, the built-in API and the extensions server for CRDs. From outside it is one address and one list of groups.'),
-    who: b('Запускается как статический под на узлах управляющего слоя.', 'It runs as a static pod on the control-plane nodes.'),
+    who: b('Запускается как статический под на узлах control plane.', 'It runs as a static pod on the control-plane nodes.'),
     see: ['kubectl -n kube-system get pods -l component=kube-apiserver', 'kubectl get --raw /apis'],
   },
   aggregator: {

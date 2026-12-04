@@ -30,7 +30,13 @@ export const PID1_PRESENTER: Record<string, PresenterNote> = {
       'No, the process did not exit: `sleep` has no TERM handler, and the kernel delivers to PID 1 only the signals it has set a handler for. `pgrep sleep` still finds the process afterwards.',
     ),
   },
-  'exit-codes': { minutes: 2 },
+  'exit-codes': {
+    minutes: 2,
+    note: bi(
+      'Спросите зал, какие коды выхода подов они видели в Kubernetes. Обычно называют 137 и 143, и обе цифры здесь объясняются.',
+      'Ask the room which pod exit codes they have seen in Kubernetes. Usually people name 137 and 143, and both are explained here.',
+    ),
+  },
   'try-kill': {
     minutes: 4,
     answer: bi(
@@ -66,7 +72,13 @@ export const PID1_PRESENTER: Record<string, PresenterNote> = {
       'In the first question the string form runs the compound command through `/bin/sh -c`, the shell stays PID 1, and TERM never reaches the application. In the second, `docker run --init`, tini in the image and a TERM handler in the application are right, while raising `terminationGracePeriodSeconds` only makes the wait longer.',
     ),
   },
-  zombies: { minutes: 2 },
+  zombies: {
+    minutes: 2,
+    note: bi(
+      'Слово «зомби» часто понимают как зависший процесс. Подчеркните, что зомби ничего не делает и не занимает памяти, а занимает только номер процесса.',
+      'The word “zombie” is often taken to mean a hung process. Stress that a zombie does nothing and takes no memory, only a process number.',
+    ),
+  },
   'zombies-limit': {
     minutes: 1,
     skip: bi(
@@ -89,7 +101,7 @@ export const PID1_PRESENTER: Record<string, PresenterNote> = {
       'Show three variants of the first process in a row: the application without a handler (ten seconds and code 137), `sh -c` with a compound command (ten seconds too) and tini (a fraction of a second and code 143). Show the “Orphans” switch if time allows.',
     ),
     skip: bi(
-      'Модель повторяет задания урока. Если не хватает времени, назовите три варианта первого процесса и их коды выхода словами.',
+      'Модель повторяет задания урока, поэтому назовите три варианта первого процесса и их коды выхода словами.',
       'The model repeats the lesson’s tasks. If short of time, name the three variants of the first process and their exit codes in words.',
     ),
   },

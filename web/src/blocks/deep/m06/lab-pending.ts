@@ -69,14 +69,14 @@ const gi = (q: string) => (/^(\d+)Gi$/.test(q) ? Number(q.slice(0, -2)) : 0);
 
 export const labPending: Lesson = practiceLesson({
   id: 'deep.m06.lab-pending',
-  title: bi('Лабораторная модуля 6: почему заявки ждут в Pending', 'Module 6 lab: why the claims are stuck in Pending'),
+  title: bi('Лабораторная: почему заявки ждут в Pending', 'Lab: why the claims are stuck in Pending'),
   theory: { slug: 'pv-pvc', title: bi('Постоянные тома: PV и PVC', 'Persistent volumes: PV and PVC') },
   summary: bi('Найти, почему поды трёх приложений ждут свои тома, и запустить их, сохранив объём заявок и данные локального диска.', 'Find out why the pods of three applications wait for their volumes, and start them while keeping the claims’ sizes and the local disk’s data.'),
   minutes: 35,
   sources: srcs([V.pv, V.storageClasses, V.topology]),
   uses: ['deep.pvc', 'deep.pv', 'deep.storageclass', 'deep.wffc', 'deep.volume-topology', 'deep.pv-binder', 'deep.events'],
   intro: bi(
-    'В кластере три приложения, `api`, `reports` и `db`, и поды всех трёх ждут в `Pending`, потому что их заявки не получили диски. Отчётам нужно не меньше 5 ГиБ. База `db` уже работала на локальном диске `local-db` узла worker-1, и данные на нём нужно сохранить. Класс хранения по умолчанию в кластере — `csi-hostpath-sc`. Найдите причину у каждого приложения по [[deep.events|событиям]] заявок и подов, а где их не хватает — сравнив заявку с дисками, и запустите все три пода.',
+    'В кластере три приложения, `api`, `reports` и `db`, и поды всех трёх ждут в `Pending`, потому что их заявки не получили диски. Отчётам нужно не меньше 5 ГиБ. База `db` уже работала на локальном диске `local-db` узла worker-1, и данные на нём нужно сохранить. Класс хранения по умолчанию в кластере — `csi-hostpath-sc`. Найдите причину у каждого приложения по [[deep.events|событиям]] заявок и подов, а где событий не хватает, сравните заявку с дисками, и запустите все три пода.',
     'The cluster has three applications, `api`, `reports` and `db`, and the pods of all three are stuck in `Pending` because their claims got no disks. The reports need at least 5 GiB. The database `db` already ran on the local disk `local-db` of worker-1, and the data on it must be kept. The cluster’s default storage class is `csi-hostpath-sc`. Find the reason for each application from the [[deep.events|events]] of the claims and pods, and where they are not enough, by comparing the claim with the disks; then start all three pods.',
   ),
   sections: [...term('lab', SETUP, [
@@ -101,5 +101,5 @@ export const labPending: Lesson = practiceLesson({
         fail: [{ if: (f) => !!pvc(f, 'db-data')?.spec?.volumeName && pvc(f, 'db-data')?.spec?.volumeName !== 'local-db', say: bi('Заявка `db-data` получила новый пустой диск, а данные базы остались на `local-db`. Под должен прийти к диску, а не наоборот.', 'The claim `db-data` got a new empty disk, while the database’s data stayed on `local-db`. The pod has to come to the disk, not the other way round.') }],
       },
     },
-  ], bi('Кластер с узлами worker-1 и worker-2 и тремя застрявшими приложениями. Файлы `api-data.yaml`, `reports.yaml` и `db.yaml` лежат в домашнем каталоге.', 'A cluster with nodes worker-1 and worker-2 and three stuck applications. The files `api-data.yaml`, `reports.yaml` and `db.yaml` are in the home directory.'))],
+  ], bi('В кластере два узла, worker-1 и worker-2, и три приложения, которые не могут запуститься. Файлы `api-data.yaml`, `reports.yaml` и `db.yaml` лежат в домашнем каталоге.', 'A cluster with nodes worker-1 and worker-2 and three stuck applications. The files `api-data.yaml`, `reports.yaml` and `db.yaml` are in the home directory.'))],
 });

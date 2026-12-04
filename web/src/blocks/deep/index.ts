@@ -47,7 +47,7 @@ const block: Block = {
   hidden: true,
   title: bi('Kubernetes Deep Dive', 'Kubernetes Deep Dive'),
   summary: bi(
-    'Курс разбирает Kubernetes изнутри, от процесса Linux в контейнере до платформы: как устроены под и kubelet, управляющий слой, планировщик и контроллеры нагрузок, сеть, хранение данных, доступ и расширение API. В каждом модуле вы сами проделываете то, что делает кластер, на учебных машинах и кластерах в браузере, а модуль заканчивается экзаменом на свежей машине или кластере.',
+    'Курс разбирает Kubernetes изнутри, от процесса Linux в контейнере до платформы: как устроены под и kubelet, control plane, планировщик и контроллеры нагрузок, сеть, хранение данных, доступ и расширение API. В каждом модуле вы сами проделываете то, что делает кластер, на учебных машинах и кластерах в браузере, а модуль заканчивается экзаменом на свежей машине или кластере.',
     'The course takes Kubernetes apart from the inside, from a Linux process in a container up to a platform: how pods and the kubelet work, the control plane, the scheduler and the workload controllers, networking, storage, access and API extension. In every module you do by hand what the cluster does, on lesson machines and clusters in the browser, and each module ends with an exam on a fresh machine or cluster.',
   ),
   checklistStep: null,

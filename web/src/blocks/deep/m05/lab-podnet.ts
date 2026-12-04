@@ -99,8 +99,8 @@ const NODES_TITLE = bi('Поды на разных узлах: маршруты,
 
 export const labPodnet: Lesson = practiceLesson({
   id: 'deep.m05.lab-podnet',
-  summary: bi('Туннель VXLAN между двумя узлами сломан в четырёх местах, и поды разных узлов не видят друг друга. Найти и исправить поломки, не пересоздавая поды.', 'The VXLAN tunnel between two nodes is broken in four places, and pods on different nodes cannot see each other. Find and fix the breaks without recreating the pods.'),
-  title: bi('Поды двух узлов не видят друг друга', 'Pods on two nodes cannot see each other'),
+  summary: bi('Туннель VXLAN между двумя узлами сломан в четырёх местах, и поды разных узлов не видят друг друга. Нужно найти и исправить поломки, не пересоздавая поды.', 'The VXLAN tunnel between two nodes is broken in four places, and pods on different nodes cannot see each other. Find and fix the breaks without recreating the pods.'),
+  title: bi('Лабораторная: поды двух узлов не видят друг друга', 'Lab: pods on two nodes cannot see each other'),
   minutes: 45,
   theory: { slug: 'node-routes', title: NODES_TITLE },
   intro: bi(

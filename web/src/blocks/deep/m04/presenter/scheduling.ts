@@ -7,7 +7,7 @@ export const SCHEDULING_PRESENTER: Record<string, PresenterNote> = {
   hook: { minutes: 1 },
   idea: {
     minutes: 2,
-    note: bi('Банкет с распорядителем продолжает аналогию модуля 3. Где она ломается: распорядитель смотрит на заявленное число гостей за столом, а не на то, сколько они съели. Это и есть запросы против настоящей загрузки, главное следствие урока.', 'The banquet host continues the analogy of module 3. Where it breaks: the host looks at the declared number of guests at a table, not at how much they ate. That is requests against real usage, the main point of the lesson.'),
+    note: bi('Банкет с распорядителем продолжает аналогию третьего модуля. Подчеркните в ней главное: распорядитель смотрит на то, сколько мест заявила компания, а не на то, сколько гости съели. Так и планировщик смотрит на запросы подов, а не на настоящую загрузку узлов, и это главное следствие урока.', 'The banquet host continues the analogy of module 3. Where it breaks: the host looks at the declared number of guests at a table, not at how much they ate. That is requests against real usage, the main point of the lesson.'),
   },
   'try-requests': {
     minutes: 8,

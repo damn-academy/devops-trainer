@@ -8,7 +8,7 @@ export const POD_ORDER_PRESENTER: Record<string, PresenterNote> = {
   idea: {
     minutes: 2,
     note: bi(
-      'Аналогия с театром ломается на суфлёре. Суфлёру никто не подаёт сигнала, он просто видит, что актёры ушли. Спутник же получает от kubelet свой TERM, и если он этот сигнал не обрабатывает, то ждёт остаток срока и уходит по KILL. Поэтому спутник в задании урока ловит TERM командой `trap`.',
+      'Аналогия с театром неточна в том, что касается суфлёра. Суфлёру никто не подаёт сигнала, он видит, что актёры ушли. Спутник же получает от kubelet свой TERM, и если он этот сигнал не обрабатывает, то ждёт остаток срока и уходит по KILL. Поэтому спутник в задании урока ловит TERM командой `trap`.',
       'The theatre analogy breaks on the prompter. Nobody signals the prompter, he simply sees that the actors have left. A sidecar, however, gets its own TERM from the kubelet, and if it does not handle the signal, it waits out the rest of the period and leaves by KILL. That is why the sidecar in the lesson’s task catches TERM with `trap`.',
     ),
   },
@@ -35,7 +35,7 @@ export const POD_ORDER_PRESENTER: Record<string, PresenterNote> = {
       'STATUS goes through `Init:0/2`, `Init:1/2`, `PodInitializing` and `Running`. READY shows `2/2`, and `shipper` is in the Init Containers list with `Restart Policy: Always`.',
     ),
   },
-  'quiz-sidecar': { minutes: 1, answer: bi('Встроенный спутник стартует раньше основных контейнеров и уходит позже них.', 'A native sidecar starts before the main containers and leaves after them.') },
+  'quiz-sidecar': { minutes: 1, answer: bi('Встроенный спутник запускается раньше основных контейнеров и останавливается позже них.', 'A native sidecar starts before the main containers and leaves after them.') },
   stop: { minutes: 4 },
   order: { minutes: 1 },
   'try-stop': {

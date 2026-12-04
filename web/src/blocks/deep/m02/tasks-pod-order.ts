@@ -132,7 +132,7 @@ export const ORDER_TASKS: DeepGoal[] = [
 
 export const ORDER_LAB = kubeLab({
   id: 'pod-order',
-  machines: [nodeMachine(bi('узел node-1 с управляющим слоем', 'node node-1 with the control plane'), API_SETUP)],
+  machines: [nodeMachine(bi('узел node-1 с control planeм', 'node node-1 with the control plane'), API_SETUP)],
   probes: [podsProbe],
   tasks: ORDER_TASKS,
 });

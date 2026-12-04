@@ -11,7 +11,13 @@ export const CGROUPS_PRESENTER: Record<string, PresenterNote> = {
       'Ask the room who has had pods with the `OOMKilled` status and who has seen delays at a low CPU load. Both stories are taken apart in this session.',
     ),
   },
-  what: { minutes: 3 },
+  what: {
+    minutes: 3,
+    note: bi(
+      'Подчеркните разницу с пространствами имён: пространство имён решает, что процесс видит, а контрольная группа решает, сколько он берёт.',
+      'Stress the difference from namespaces: a namespace decides what a process sees, a cgroup decides how much it takes.',
+    ),
+  },
   'quiz-empty': {
     minutes: 1,
     answer: bi(
@@ -19,7 +25,13 @@ export const CGROUPS_PRESENTER: Record<string, PresenterNote> = {
       'Nobody: a group’s limit applies only to its processes, and the group has none.',
     ),
   },
-  controllers: { minutes: 4 },
+  controllers: {
+    minutes: 4,
+    note: bi(
+      'Частая ошибка на практике — контроллер не включён у родителя, и файла лимита в группе нет. Скажите об этом заранее, задание ниже на это опирается.',
+      'A frequent mistake in practice is a controller not enabled at the parent, so the group has no limit file. Say this beforehand: the task below relies on it.',
+    ),
+  },
   'controllers-more': { minutes: 2 },
   'try-create': {
     minutes: 8,
@@ -116,7 +128,7 @@ export const CGROUPS_PRESENTER: Record<string, PresenterNote> = {
   'd-requests-limits': {
     minutes: 3,
     skip: bi(
-      'Если не хватает времени, пропустите схему: таблица в порции о Kubernetes говорит то же самое, а классы QoS объяснит следующая порция.',
+      'Пропустите схему: таблица в порции о Kubernetes говорит то же самое, а классы QoS объяснит следующая порция.',
       'If short of time, skip the diagram: the table in the Kubernetes portion says the same, and the next portion explains the QoS classes.',
     ),
   },
@@ -127,7 +139,13 @@ export const CGROUPS_PRESENTER: Record<string, PresenterNote> = {
       'The CPU request becomes `cpu.weight`, the CPU limit `cpu.max`, the memory limit `memory.max`, and the memory request is not written into the cgroup: only the scheduler uses it.',
     ),
   },
-  qos: { minutes: 4 },
+  qos: {
+    minutes: 4,
+    note: bi(
+      'Если у слушателей есть доступ к узлу Kubernetes, предложите после занятия найти по этому пути группу своего пода и прочитать её `memory.events`.',
+      'If learners have access to a Kubernetes node, suggest that after the session they find their pod’s group by this path and read its `memory.events`.',
+    ),
+  },
   'look-cgroup-tree-intro': { minutes: 1 },
   'look-cgroup-tree': {
     minutes: 5,
@@ -136,7 +154,7 @@ export const CGROUPS_PRESENTER: Record<string, PresenterNote> = {
       'Set the requests equal to the limits, and the pod moves to `kubepods.slice` with the Guaranteed class. Remove the limits, and it becomes Burstable; with neither requests nor limits it is BestEffort.',
     ),
     skip: bi(
-      'Если не хватает времени, покажите путь к группе контейнера из порции о классах QoS и пропустите модель.',
+      'Покажите путь к группе контейнера из порции о классах QoS и пропустите модель.',
       'If short of time, show the path to the container’s group from the QoS portion and skip the model.',
     ),
   },

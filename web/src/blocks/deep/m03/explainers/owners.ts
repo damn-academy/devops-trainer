@@ -206,7 +206,7 @@ export const ownersScene: Scene<OwnState> = {
     },
     fin: {
       title: bi('Отметка о незавершённом удалении (finalizer)', 'Unfinished-deletion marker (finalizer)'),
-      what: bi('Пока в `metadata.finalizers` есть хоть одна запись, API-сервер не удаляет объект, а только записывает время удаления. Отметки `foregroundDeletion` и `orphan` снимает сборщик мусора, когда закончит свою часть работы. Подробно отметки о незавершённом удалении разбирает модуль 8.', 'While `metadata.finalizers` has at least one entry, the API server does not delete the object but only records the deletion time. The garbage collector removes the `foregroundDeletion` and `orphan` markers when it has done its part. Module 8 covers finalizers in detail.'),
+      what: bi('Пока в `metadata.finalizers` есть хоть одна запись, API-сервер не удаляет объект, а только записывает время удаления. Отметки `foregroundDeletion` и `orphan` снимает сборщик мусора, когда закончит свою часть работы. Такие отметки называют finalizer, и подробно их разбирает восьмой модуль.', 'While `metadata.finalizers` has at least one entry, the API server does not delete the object but only records the deletion time. The garbage collector removes the `foregroundDeletion` and `orphan` markers when it has done its part. Module 8 covers finalizers in detail.'),
       who: bi('Отметку ставит API-сервер по флагу --cascade запроса на удаление.', 'The API server sets the marker according to the --cascade flag of the delete request.'),
       see: "kubectl get deploy shop -o jsonpath='{.metadata.finalizers}'",
     },

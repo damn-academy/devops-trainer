@@ -14,7 +14,7 @@ export const STATIC_POD_PRESENTER: Record<string, PresenterNote> = {
   idea: {
     minutes: 2,
     note: bi(
-      'Аналогия с прорабом ломается в одном месте, и об этом стоит сказать вслух. Прораб, получив новый чертёж, перестраивает дом по частям, а kubelet при изменённом файле сносит под целиком и создаёт новый, с новой песочницей и новым адресом. Группа увидит это в задании `remove`.',
+      'Аналогия с прорабом неточна в одном месте, и об этом стоит сказать вслух. Прораб, получив новый чертёж, перестраивает дом по частям, а kubelet при изменённом файле сносит под целиком и создаёт новый, с новой песочницей и новым адресом. Группа увидит это в задании `remove`.',
       'The foreman analogy breaks in one place, and it is worth saying so aloud. A foreman given a new blueprint rebuilds the house piece by piece, while the kubelet, when the file changes, tears the pod down whole and creates a new one, with a new sandbox and a new address. The group sees this in the `remove` task.',
     ),
   },
@@ -25,7 +25,7 @@ export const STATIC_POD_PRESENTER: Record<string, PresenterNote> = {
       'Покажите на модели опечатку в имени образа: вызов PullImage не проходит, а песочница к этому времени уже создана. Пока вы показываете модель, узлы слушателей успевают загрузиться.',
       'Show a typo in the image name on the model: the PullImage call fails, while the sandbox has already been created by then. While you show the model, the learners’ nodes have time to boot.',
     ),
-    skip: bi('Если времени мало, покажите модель только до первого запущенного контейнера.', 'If time is short, show the model only up to the first running container.'),
+    skip: bi('Покажите модель только до первого запущенного контейнера.', 'If time is short, show the model only up to the first running container.'),
   },
   manifest: {
     minutes: 4,
@@ -46,7 +46,7 @@ export const STATIC_POD_PRESENTER: Record<string, PresenterNote> = {
   static: {
     minutes: 2,
     note: bi(
-      'Частый вопрос: «Чем статический под отличается от DaemonSet?» Ответ: статический под описан файлом на одном узле и живёт без API-сервера, а DaemonSet — объект в API, по которому контроллер создаёт обычный под на каждом узле; без API-сервера он ничего не создаст. Подробно о DaemonSet пойдёт речь в модуле 4.',
+      'Частый вопрос: «Чем статический под отличается от DaemonSet?» Ответ: статический под описан файлом на одном узле и работает без API-сервера, а DaemonSet — объект в API, по которому контроллер создаёт обычный под на каждом узле; без API-сервера он ничего не создаст. Подробно о DaemonSet пойдёт речь в четвёртом модуле.',
       'A frequent question: “How does a static pod differ from a DaemonSet?” The answer: a static pod is described by a file on one node and works without the API server, while a DaemonSet is an object in the API from which a controller creates an ordinary pod on every node; without the API server it creates nothing. Module 4 covers DaemonSets in detail.',
     ),
   },

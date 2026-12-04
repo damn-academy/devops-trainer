@@ -91,8 +91,8 @@ export const CSI_PRESENTER: Record<string, PresenterNote> = {
   'quiz-order': {
     minutes: 2,
     answer: bi(
-      'Вызовы идут в таком порядке: CreateVolume, ControllerPublishVolume, NodeStageVolume, NodePublishVolume; первые два вызова делает контроллерная часть, последние два — узловой плагин по просьбе kubelet. Во втором вопросе CreateVolume вызывает external-provisioner, увидев заявку, ControllerPublishVolume — external-attacher, увидев VolumeAttachment, NodeStageVolume — kubelet на узле пода, а ControllerExpandVolume — external-resizer, увидев выросшую заявку.',
-      'The calls go in this order: CreateVolume, ControllerPublishVolume, NodeStageVolume, NodePublishVolume; the controller part makes the first two calls, the node plugin the last two at the kubelet’s request. In the second question external-provisioner calls CreateVolume on seeing a claim, external-attacher calls ControllerPublishVolume on seeing a VolumeAttachment, the kubelet on the pod’s node calls NodeStageVolume, and external-resizer calls ControllerExpandVolume on seeing a grown claim.',
+      'Вызовы идут в таком порядке: CreateVolume, ControllerPublishVolume, NodeStageVolume, NodePublishVolume; первые два вызова делает контроллерная часть, последние два — узловой плагин по просьбе kubelet. Во втором вопросе CreateVolume вызывает external-provisioner, увидев заявку, ControllerPublishVolume — external-attacher, увидев VolumeAttachment, NodeStageVolume и NodePublishVolume — kubelet на узле пода, а ControllerExpandVolume — external-resizer, увидев выросшую заявку.',
+      'The calls go in this order: CreateVolume, ControllerPublishVolume, NodeStageVolume, NodePublishVolume; the controller part makes the first two calls, the node plugin the last two at the kubelet’s request. In the second question external-provisioner calls CreateVolume on seeing a claim, external-attacher calls ControllerPublishVolume on seeing a VolumeAttachment, the kubelet on the pod’s node calls NodeStageVolume and NodePublishVolume, and external-resizer calls ControllerExpandVolume on seeing a grown claim.',
     ),
   },
   summary: { minutes: 1 },

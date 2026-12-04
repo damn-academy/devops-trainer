@@ -19,8 +19,20 @@ export const NET_PRESENTER: Record<string, PresenterNote> = {
       'The new namespace `red` has only the `lo` interface, and it is down (`DOWN`).',
     ),
   },
-  veth: { minutes: 3 },
-  bridge: { minutes: 3 },
+  veth: {
+    minutes: 3,
+    note: bi(
+      'Образ кабеля стоит произнести вслух: один конец внутри контейнера, другой на хосте. Дальше весь урок держится на нём.',
+      'Say the cable image aloud: one end inside the container, the other on the host. The rest of the lesson rests on it.',
+    ),
+  },
+  bridge: {
+    minutes: 3,
+    note: bi(
+      'Спросите, зачем мосту IP-адрес, если мост пересылает кадры и без него. Ответ прозвучит в вопросе после заданий, поэтому здесь его не давайте.',
+      'Ask why the bridge needs an IP address when it forwards frames without one. The answer comes in the question after the tasks, so do not give it here.',
+    ),
+  },
   'd-netns-intro': { minutes: 1 },
   'd-netns': {
     minutes: 3,
@@ -54,7 +66,13 @@ export const NET_PRESENTER: Record<string, PresenterNote> = {
       'With an address the host becomes a member of the containers’ network, and the containers name this address as their default gateway; the bridge forwards frames between its ports without an address too.',
     ),
   },
-  route: { minutes: 5 },
+  route: {
+    minutes: 5,
+    note: bi(
+      'Здесь три условия выхода наружу: пересылка, цепочка FORWARD и NAT. Напишите их на доске, задание и лабораторная проверяют все три.',
+      'There are three conditions for getting out here: forwarding, the FORWARD chain and NAT. Write them on the board: the task and the lab check all three.',
+    ),
+  },
   'try-nat': {
     minutes: 6,
     answer: bi(
@@ -69,7 +87,13 @@ export const NET_PRESENTER: Record<string, PresenterNote> = {
       'The envelope model below shows the same path, so you can skip reading this portion and go straight to the table of tools.',
     ),
   },
-  tools: { minutes: 1 },
+  tools: {
+    minutes: 1,
+    note: bi(
+      'Таблицу удобно оставить на экране на время лабораторной о четырёх поломках: она даёт порядок проверки.',
+      'The table is worth leaving on screen during the lab with the four breaks: it gives the order of checking.',
+    ),
+  },
   'fig-tools': { minutes: 3 },
   cni: {
     minutes: 3,

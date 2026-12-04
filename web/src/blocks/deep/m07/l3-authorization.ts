@@ -72,7 +72,7 @@ export const authorization: Lesson = {
   block: 'deep',
   title: bi('Что вам можно: роли и привязки RBAC', 'What you are allowed to do: RBAC roles and bindings'),
   summary: bi(
-    'Когда сервер узнал отправителя, авторизатор RBAC решает, можно ли ему это действие. Role и ClusterRole перечисляют разрешения «глаголы над ресурсами», RoleBinding выдаёт роль в одном пространстве имён, ClusterRoleBinding — во всём кластере. Запретов нет: разрешения складываются, а всё остальное запрещено ответом 403. Вопрос «можно ли» задают командой `kubectl auth can-i`, а выдать права, которых у вас самих нет, сервер не даст.',
+    'Когда сервер узнал отправителя, авторизатор RBAC решает, разрешено ли ему это действие. Role и ClusterRole перечисляют разрешения «глаголы над ресурсами», RoleBinding выдаёт роль в одном пространстве имён, ClusterRoleBinding — во всём кластере. Запретов нет: разрешения складываются, а всё остальное запрещено ответом 403. Вопрос «можно ли» задают командой `kubectl auth can-i`, а выдать права, которых у вас самих нет, сервер не даст.',
     'Once the server knows the sender, the RBAC authorizer decides whether the sender may do the action. A Role and a ClusterRole list allowances “verbs on resources”, a RoleBinding gives a role in one namespace, a ClusterRoleBinding in the whole cluster. There are no denials: allowances add up, and everything else is forbidden with 403. The question “may I” is asked with `kubectl auth can-i`, and the server will not let you hand out permissions you do not hold yourself.',
   ),
   introduces: ['deep.rbac', 'deep.role', 'deep.role-binding', 'deep.can-i', 'deep.rbac-escalation'],
@@ -191,7 +191,7 @@ export const authorization: Lesson = {
     ]),
     quiz('check', 'deep.q.m07-clusterrole-rb', 'deep.q.m07-oidc-prefix'),
     summary(
-      'RBAC отвечает на вопрос «можно ли» по спискам разрешений: Role и ClusterRole перечисляют глаголы над ресурсами, RoleBinding выдаёт роль в одном пространстве имён, ClusterRoleBinding — во всём кластере. Запретов нет, разрешения складываются. `kubectl auth can-i` задаёт тот же вопрос авторизатору без риска, а защита от повышения прав не даёт выдать то, чего нет у вас. Узнанный и допущенный запрос идёт дальше, к правилам допуска, которые смотрят уже на сам объект; о них следующий урок.',
+      'RBAC отвечает на вопрос «можно ли» по спискам разрешений: Role и ClusterRole перечисляют глаголы над ресурсами, RoleBinding выдаёт роль в одном пространстве имён, ClusterRoleBinding — во всём кластере. Запретов нет, разрешения складываются. `kubectl auth can-i` задаёт тот же вопрос авторизатору без риска, а защита от повышения прав не даёт выдать то, чего нет у вас. Запрос, отправитель которого узнан, а права проверены, идёт дальше, к правилам допуска, которые смотрят уже на сам объект; о них следующий урок.',
       'RBAC answers “may I” from lists of allowances: a Role and a ClusterRole list verbs on resources, a RoleBinding gives a role in one namespace, a ClusterRoleBinding in the whole cluster. There are no denials, allowances add up. `kubectl auth can-i` asks the authorizer the same question without risk, and escalation prevention keeps you from handing out what you do not hold. A recognised and permitted request goes on to the admission rules, which look at the object itself; they are the topic of the next lesson.',
     ),
   ],

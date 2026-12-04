@@ -1,22 +1,17 @@
 // Presenter layer of the module's practice: the three homework labs, the
 // module quiz in deep.m06.final, and the notes on the module exam (how to
-// review it, reference answers to its free questions). The labs are timed as
-// if taught in class, which is the optional fourth session of the module.
+// review it, reference answers to its free questions). Like the other
+// modules, the labs and the final lesson carry no session minutes: the labs
+// are homework, and the quiz closes the third session.
 
 import { bi, type Bi } from '../../../../core/i18n';
 import type { PresenterNote } from '../../../../core/types';
 
-/** The link back to the theory lesson at the top of every lab. */
-const THEORY: PresenterNote = { minutes: 1 };
-
 export const LAB_PENDING_PRESENTER: Record<string, PresenterNote> = {
   intro: {
-    minutes: 4,
     note: bi('Если лабораторную делают на занятии, дайте группе прочитать условие и спросите, что менять нельзя: размер заявки отчётов и данные на диске `local-db`.', 'If the lab is done in class, let the group read the statement and ask what must not be changed: the size of the reports’ claim and the data on the disk `local-db`.'),
   },
-  theory: THEORY,
   lab: {
-    minutes: 30,
     note: bi(
       'Разберите лабораторную по целям. У цели `api` в событиях заявки `api-data` написано `storageclass.storage.k8s.io "fast" not found`, а класса `fast` в кластере нет. У цели `reports` событие заявки говорит о классе `manual`, но создавать класс не нужно: `manual` — метка дисков администратора, а настоящая причина видна в `kubectl get pv`, где единственный диск этого класса, `pv-reports`, вмещает 2 ГиБ при запросе 5 ГиБ. У цели `db` в событии пода стоит `didn\'t match PersistentVolume\'s node affinity`, а в `nodeAffinity` диска `local-db` записан worker-1, тогда как под требует worker-2. Если слушатель пересоздаст заявку `db-data`, она получит новый пустой диск, а данные останутся на `local-db`: под должен прийти к диску, а не наоборот.',
       'Go through the lab goal by goal. For the goal `api`, the events of the claim `api-data` say `storageclass.storage.k8s.io "fast" not found`, and the cluster has no class `fast`. For the goal `reports`, the claim’s event speaks of the class `manual`, but no class needs creating: `manual` is the label of the administrator’s disks, and the real cause shows in `kubectl get pv`, where the only disk of that class, `pv-reports`, holds 2 GiB against a request for 5 GiB. For the goal `db`, the pod’s event says `didn\'t match PersistentVolume\'s node affinity`, and the `nodeAffinity` of the disk `local-db` names worker-1, while the pod requires worker-2. If a learner recreates the claim `db-data`, it gets a new empty disk and the data stays on `local-db`: the pod has to come to the disk, not the other way round.',
@@ -30,12 +25,9 @@ export const LAB_PENDING_PRESENTER: Record<string, PresenterNote> = {
 
 export const LAB_CSI_PRESENTER: Record<string, PresenterNote> = {
   intro: {
-    minutes: 3,
     note: bi('Попросите слушателей запустить машину лабораторной сразу, пока читаете условие: при загрузке она сама готовит том и запускает контейнер `web` с двумя заказами.', 'Ask learners to start the lab machine at once, while you read the statement: as it boots it prepares the volume itself and starts the container `web` with two orders.'),
   },
-  theory: THEORY,
   lab: {
-    minutes: 21,
     note: bi(
       'Разберите лабораторную по целям. Цель `controller` — это ControllerExpandVolume: диск растёт в системе хранения, то есть файл диска увеличивают командой `truncate`, но устройство loop запомнило размер при подключении, и узел увидит новый размер только после `losetup -c`. Цель `node` — это NodeExpandVolume: устройство уже 128 МиБ, а ext4 на нём по-прежнему 64 МиБ, потому что размер файловой системы записан в ней самой, и `resize2fs` для устройства увеличивает её без размонтирования. Если контейнер перезапустили или заказы пропали, кнопка «Сбросить машины» возвращает лабораторную к началу. Машина та же, что в уроке о CSI, и если она не загрузилась, помогают те же шаги: перезагрузить страницу или работать в паре.',
       'Go through the lab goal by goal. The goal `controller` is ControllerExpandVolume: the disk grows in the storage system, that is, the disk file is enlarged with `truncate`, but the loop device remembered its size at attach time, and the node sees the new size only after `losetup -c`. The goal `node` is NodeExpandVolume: the device is already 128 MiB while ext4 on it is still 64 MiB, because a filesystem’s size is written inside it, and `resize2fs` on the device grows it without unmounting. If the container was restarted or the orders are lost, the “Reset the machines” button takes the lab back to the start. The machine is the one of the CSI lesson, and if it does not boot the same steps help: reload the page or work in pairs.',
@@ -49,12 +41,9 @@ export const LAB_CSI_PRESENTER: Record<string, PresenterNote> = {
 
 export const LAB_RESTORE_PRESENTER: Record<string, PresenterNote> = {
   intro: {
-    minutes: 3,
     note: bi('Главное условие лабораторной — не трогать работающий магазин в `shop`. Спросите группу, как проверить копию, не задев его: восстановить её в другое пространство имён.', 'The lab’s main condition is to leave the running shop in `shop` alone. Ask the group how to test a backup without touching it: by restoring it into another namespace.'),
   },
-  theory: THEORY,
   lab: {
-    minutes: 26,
     note: bi(
       'Разберите лабораторную по целям. Для цели `backup` копия должна содержать файлы тома, поэтому нужен флаг `--default-volumes-to-fs-backup`; копия без него завершится, но тома в ней будут только объектами, и проверка попросит сделать её заново. Для цели `proof` восстановление с `--namespace-mappings shop:shop-test` создаёт копию магазина рядом с работающим, и в `shop-test` под базы `db` читает те же два заказа. Частая ошибка — восстановить копию без переименования: Velero не перезапишет существующие объекты, но проверка не засчитает такое восстановление, потому что оно направлено в работающий магазин. Для цели `schedule` нужны расписание в формате cron `0 3 * * *` и срок хранения семь дней, то есть `--ttl 168h`.',
       'Go through the lab goal by goal. For the goal `backup` the backup has to contain the volume’s files, so the flag `--default-volumes-to-fs-backup` is needed; a backup without it completes, but the volumes in it are objects only, and the check asks to make it again. For the goal `proof`, a restore with `--namespace-mappings shop:shop-test` creates a copy of the shop next to the running one, and the pod of the database `db` in `shop-test` reads the same two orders. A common mistake is restoring without renaming: Velero does not overwrite existing objects, but the check does not accept such a restore, because it targets the running shop. The goal `schedule` needs the cron schedule `0 3 * * *` and a retention of seven days, that is `--ttl 168h`.',
@@ -125,7 +114,7 @@ export const EXAM_NOTES: Record<string, Bi> = {
     '**Task `beyond-reserve`, beyond the lessons.** A disk is reserved for a claim that does not exist yet from the disk’s side: the disk’s `spec.claimRef` gets the future claim’s name and namespace without a `uid`. The documentation section is “Reserving a PersistentVolume”. The command: `kubectl patch pv pv-archive --type json -p \'[{"op":"replace","path":"/spec/claimRef","value":{"name":"archive","namespace":"default"}}]\'`, then `kubectl apply -f archive.yaml`. If `claimRef` is removed altogether first, the disk becomes free and the waiting claim `analytics` takes it at once; a `volumeName` in the claim `archive` does not protect it, because `analytics` gets there first.',
   ),
   'beyond-clone': bi(
-    '**Задача `beyond-clone`, за рамками уроков.** Заявку с данными другой заявки создают клонированием тома CSI: в манифесте новой заявки `reports-copy` пишут `dataSource` с `kind: PersistentVolumeClaim` и `name: reports`, без `apiGroup`, тем же классом и не меньшего размера. Раздел документации называется «CSI Volume Cloning». Снимки для этого не нужны, и под `reporter` продолжает работать. Здесь пригодится та же запись в `dataSource`, которая в итоговом квизе была ошибкой: там источником должен был быть снимок, а здесь им должна быть заявка.',
+    '**Задача `beyond-clone`, за рамками уроков.** Заявку с данными другой заявки создают клонированием тома CSI: в манифесте новой заявки `reports-copy` пишут `dataSource` с `kind: PersistentVolumeClaim` и `name: reports`, без `apiGroup`, тем же классом и не меньшего размера. Раздел документации называется «CSI Volume Cloning». Снимки для этого не нужны, и под `reporter` продолжает работать. Здесь пригодится та же запись в `dataSource`, которая в итоговой проверке модуля была ошибкой: там источником должен был быть снимок, а здесь им должна быть заявка.',
     '**Task `beyond-clone`, beyond the lessons.** A claim holding another claim’s data is created by CSI volume cloning: the new claim `reports-copy` gets a `dataSource` with `kind: PersistentVolumeClaim` and `name: reports`, without `apiGroup`, with the same class and no smaller size. The documentation section is “CSI Volume Cloning”. No snapshots are needed for it, and pod `reporter` keeps running. Here the same `dataSource` entry that was the mistake in the module quiz is what is needed: there the source should have been a snapshot, and here it should be a claim.',
   ),
   etcd: bi(
@@ -138,19 +127,14 @@ const join = (...xs: Bi[]): Bi => bi(xs.map((x) => x.ru).join('\n\n'), xs.map((x
 
 export const FINAL_PRESENTER: Record<string, PresenterNote> = {
   intro: {
-    minutes: 1,
-    note: bi('Квиз удобно провести в конце третьего занятия: пять вопросов по всему модулю, около десяти минут.', 'The quiz fits the end of the third session: five questions on the whole module, about ten minutes.'),
+    note: bi('Проверку по модулю удобно провести в конце третьего занятия: в ней пять вопросов по всему модулю, и она занимает около десяти минут.', 'The quiz fits the end of the third session: five questions on the whole module, about ten minutes.'),
   },
   quiz: {
-    minutes: 8,
-    note: bi('Дайте группе ответить самостоятельно, затем разберите вопрос с манифестом: в нём ошибка, которую на практике ищут дольше всего, потому что заявка не падает с ошибкой, а остаётся в Pending.', 'Let the group answer on their own, then go through the question with the manifest: its mistake is the one that takes longest to find in practice, because the claim does not fail with an error but stays Pending.'),
+    note: bi('Дайте группе ответить самостоятельно, затем разберите вопрос с манифестом: в нём ошибка, которую на практике ищут дольше всего, потому что заявка не завершается ошибкой, а остаётся в Pending.', 'Let the group answer on their own, then go through the question with the manifest: its mistake is the one that takes longest to find in practice, because the claim does not fail with an error but stays Pending.'),
     answer: bi(
-      'В вопросе с манифестом ошибка стоит в строке 13. Источник данных — снимок, поэтому нужен `kind: VolumeSnapshot`; с `kind: PersistentVolumeClaim` провизионер считает источник клонированием заявки `db-snap`, не находит такой заявки и пишет событие `ProvisioningFailed … claim in dataSource not bound or invalid`, а заявка `db-restored` остаётся в Pending. В вопросе с командой недостающая часть — `--namespace-mappings shop:shop-test`. При `WaitForFirstConsumer` события идут в таком порядке: заявка ждёт в Pending с событием WaitForFirstConsumer, планировщик пишет узел в аннотацию `selected-node`, провизионер вызывает CreateVolume для этого узла, заявка и под привязываются, и kubelet просит драйвер смонтировать диск. После пересоздания пода файл в слое контейнера и `emptyDir` пропали, `hostPath` на месте, если под попал на тот же узел, а заявка PVC на месте на любом узле, где диск можно подключить. Ночные снимки не переживут потерю кластера Ceph, на котором лежат и диски, и снимки.',
+      'В вопросе с манифестом ошибка стоит в строке 13. Источник данных — снимок, поэтому нужен `kind: VolumeSnapshot`; с `kind: PersistentVolumeClaim` провизионер считает источник клонированием заявки `db-snap`, не находит такой заявки и пишет событие `ProvisioningFailed … claim in dataSource not bound or invalid`, а заявка `db-restored` остаётся в Pending. В вопросе с командой не хватает части `--namespace-mappings shop:shop-test`. При `WaitForFirstConsumer` события идут в таком порядке: заявка ждёт в Pending с событием WaitForFirstConsumer, планировщик пишет узел в аннотацию `selected-node`, провизионер вызывает CreateVolume для этого узла, заявка и под привязываются, и kubelet просит драйвер смонтировать диск. После пересоздания пода файл в слое контейнера и `emptyDir` пропали, `hostPath` на месте, если под попал на тот же узел, а заявка PVC на месте на любом узле, где диск можно подключить. Ночные снимки не переживут потерю кластера Ceph, на котором лежат и диски, и снимки.',
       'In the question with the manifest the mistake is on line 13. The data source is a snapshot, so it needs `kind: VolumeSnapshot`; with `kind: PersistentVolumeClaim` the provisioner treats the source as a clone of the claim `db-snap`, finds no such claim and writes the event `ProvisioningFailed … claim in dataSource not bound or invalid`, and the claim `db-restored` stays Pending. In the question with the command the missing part is `--namespace-mappings shop:shop-test`. With `WaitForFirstConsumer` the events go in this order: the claim waits in Pending with the event WaitForFirstConsumer, the scheduler writes the node into the `selected-node` annotation, the provisioner calls CreateVolume for that node, the claim and the pod are bound, and the kubelet asks the driver to mount the disk. After the pod is recreated, the file in the container’s layer and the `emptyDir` are gone, `hostPath` is in place if the pod landed on the same node, and a PVC claim is in place on any node where the disk can be attached. The nightly snapshots do not survive the loss of the Ceph cluster that holds both the disks and the snapshots.',
     ),
   },
-  exam: {
-    minutes: 1,
-    note: join(...Object.values(EXAM_NOTES)),
-  },
+  exam: { note: join(...Object.values(EXAM_NOTES)) },
 };

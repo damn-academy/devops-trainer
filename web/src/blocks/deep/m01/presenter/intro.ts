@@ -21,7 +21,13 @@ export const INTRO_PRESENTER: Record<string, PresenterNote> = {
     ),
     answer: bi('Без своего корня процесс читает файлы хоста, поэтому `/etc/os-release` говорит Ubuntu.', 'Without its own root the process reads the host’s files, so `/etc/os-release` says Ubuntu.'),
   },
-  'host-view': { minutes: 1 },
+  'host-view': {
+    minutes: 1,
+    note: bi(
+      'Это главная привычка модуля: разбирать контейнер с хоста. Спросите, кто уже искал процесс контейнера на узле Kubernetes и чем пользовался.',
+      'This is the main habit of the module: taking a container apart from the host. Ask who has already looked for a container’s process on a Kubernetes node and what they used.',
+    ),
+  },
   'fig-nspid': {
     minutes: 1,
     note: bi(

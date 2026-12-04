@@ -14,8 +14,8 @@ const readyOf = (f: Facts, app: string) => podsOf(f, app).filter((p) => live(p) 
 const waiting = (f: Facts, app: string) => podsOf(f, app).filter((p) => live(p) && !p.spec?.nodeName);
 
 const CPU_SIM_ONLY = bi(
-  'Задание рассчитано на два рабочих узла ровно по два ядра, которые пакетная нагрузка занимает целиком; у настоящего кластера ядер столько, сколько есть у его машин, и места может хватить без вытеснения.',
-  'The task assumes two workers with exactly two cores each, fully taken by the batch workload; a real cluster has as many cores as its machines have, and there may be room without preemption.',
+  'Задание рассчитано на два рабочих узла ровно по два ядра, которые пакетная нагрузка занимает целиком; у настоящего кластера ядер столько, сколько есть у его машин, и места может хватить без вытеснения, поэтому задание проверяется в симуляторе.',
+  'The task assumes two workers with exactly two cores each, fully taken by the batch workload; a real cluster has as many cores as its machines have, and there may be room without preemption, so the task is checked in the simulator.',
 );
 
 export const PRIORITY_TASKS: Task[] = [

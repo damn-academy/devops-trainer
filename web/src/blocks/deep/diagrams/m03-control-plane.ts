@@ -44,7 +44,7 @@ const items: Item[] = [
 
 export const spec: DiagramSpec = {
   id: 'deep.d.control-plane',
-  title: { ru: 'Управляющий слой: кто с кем говорит', en: 'The control plane: who talks to whom' },
+  title: { ru: 'Control plane: кто с кем говорит', en: 'The control plane: who talks to whom' },
   summary: {
     ru: 'В центре kube-apiserver, единственная дверь в кластер: к нему ходят kubectl, планировщик, контроллеры kube-controller-manager и kubelet узла, а в etcd ходит только он. Стрелки в обе стороны означают, что сведения идут в обе стороны: kubectl отправляет запросы и получает ответы, а остальные следят за своими объектами через watch и записывают результат. Переключатель «Аренды» добавляет объекты Lease, по которым копии программ выбирают лидера, а узел сообщает, что жив.',
     en: 'In the centre is kube-apiserver, the only door into the cluster: kubectl, the scheduler, the controllers of kube-controller-manager and the node’s kubelet all go to it, and only it goes to etcd. Two-way arrows mean that information flows both ways: kubectl sends requests and gets answers, and the others watch their objects and write back the result. The “Leases” switch adds the Lease objects through which program copies elect a leader and a node reports it is alive.',

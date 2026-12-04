@@ -84,7 +84,7 @@ export function loopsRun(p: Params, broken: Set<string>): Frame<LoopState>[] {
           'You have deleted the pod {pod}. There are fewer pods than the ReplicaSet wants, but the ReplicaSet controller is stopped together with kube-controller-manager, and no new pod will appear.'), { pod: gone.name }), 'rs', {
           tool: `$ kubectl get pods -l app=shop\nNAME   READY   STATUS   RESTARTS   AGE\n${rows}\n$ kubectl get rs shop-${r.hash}\nNAME              DESIRED   CURRENT   READY   AGE\nshop-${r.hash}   ${r.want}         ${r.want}         ${r.want}       3m`,
           note: bi(
-            'Подов два, а в статусе набора по-прежнему записано три: статус тоже пишет контроллер, и он остановлен. Запустите kube-controller-manager, и на первом же круге контроллер создаст недостающий под.',
+            'Подов два, а в статусе набора по-прежнему записано три: статус тоже пишет контроллер, и он остановлен. Запустите kube-controller-manager, и на первом же проходе цикла контроллер создаст недостающий под.',
             'There are two pods, but the status of the set still says three: the controller writes the status too, and it is stopped. Start kube-controller-manager, and on its first turn the controller creates the missing pod.'),
         });
         continue;
@@ -95,7 +95,7 @@ export function loopsRun(p: Params, broken: Set<string>): Frame<LoopState>[] {
       const born = { name: pname(r, next()), phase: 'new' as PodPhase };
       r.pods.push(born);
       push(`fix-${k}`, fmt(bi(
-        'На следующем круге контроллер наборов реплик увидел разницу и создал новый под {pod}. Это другой под с другим именем, потому что удалённый под не восстанавливают, а заменяют.',
+        'На следующем проходе цикла контроллер наборов реплик увидел разницу и создал новый под {pod}. Это другой под с другим именем, потому что удалённый под не восстанавливают, а заменяют.',
         'On its next turn the ReplicaSet controller saw the difference and created a new pod, {pod}. It is a different pod with a different name: the old one is not restored but replaced.'), { pod: born.name }), 'pod');
     } else if (ev === 'scale') {
       if (st.want === 4) continue;
@@ -213,8 +213,8 @@ export const loopsScene: Scene<LoopState> = {
   cards: {
     kcm: {
       title: 'kube-controller-manager',
-      what: bi('Процесс управляющего слоя, в котором работают несколько десятков встроенных контроллеров: наборов реплик, Deployment, пространств имён, сборщика мусора, узлов и других. Каждый контроллер в нём — отдельный цикл согласования, а общий у них только процесс и соединение с API-сервером.', 'A control-plane process that runs several dozen built-in controllers: ReplicaSets, Deployments, namespaces, the garbage collector, nodes and others. Each controller in it is a separate reconcile loop; they share only the process and the connection to the API server.'),
-      who: bi('Его запускает kubelet узла управляющего слоя как статический под, а в kubeadm-кластере его манифест лежит в /etc/kubernetes/manifests.', 'The kubelet of a control-plane node starts it as a static pod; in a kubeadm cluster its manifest lies in /etc/kubernetes/manifests.'),
+      what: bi('Процесс control plane, в котором работают несколько десятков встроенных контроллеров: наборов реплик, Deployment, пространств имён, сборщика мусора, узлов и других. Каждый контроллер в нём — отдельный цикл согласования, а общий у них только процесс и соединение с API-сервером.', 'A control-plane process that runs several dozen built-in controllers: ReplicaSets, Deployments, namespaces, the garbage collector, nodes and others. Each controller in it is a separate reconcile loop; they share only the process and the connection to the API server.'),
+      who: bi('Его запускает kubelet узла control plane как статический под, а в kubeadm-кластере его манифест лежит в /etc/kubernetes/manifests.', 'The kubelet of a control-plane node starts it as a static pod; in a kubeadm cluster its manifest lies in /etc/kubernetes/manifests.'),
       see: 'kubectl -n kube-system get pods -l component=kube-controller-manager',
     },
     loop: {

@@ -73,10 +73,10 @@ export const FINAL_QUIZ: QuizItem[] = [
 export const final: Lesson = {
   id: 'deep.m07.final',
   block: 'deep',
-  title: bi('Проверка по модулю 7', 'Module 7 check'),
+  title: bi('Итоги модуля 7: проверка и экзамен', 'Module 7 wrap-up: quiz and exam'),
   summary: bi(
-    'Короткая проверка по всему модулю: путь запроса через проверку документа, права и правила допуска, какой участок дал какой ответ, вопрос о правах программы, выбор между политикой, ролью и вебхуком, группы из OIDC. В конце ссылка на экзамен модуля.',
-    'A short check over the whole module: a request’s path through the document check, the permissions and the admission rules, which part gave which answer, a question about a program’s permissions, the choice between a policy, a role and a webhook, groups from OIDC. At the end, a link to the module exam.',
+    'Проверка из пяти вопросов занимает около десяти минут и повторяет главное из модуля: путь запроса через проверку документа, права и правила допуска, какой участок пути дал какой ответ сервера, права программы, выбор между политикой, ролью и вебхуком и группы из OIDC. После проверки урок ведёт к экзамену модуля.',
+    'A five-question quiz of about ten minutes that goes over the main points of the module: a request’s path through the document check, the permissions and the admission rules, which part of the path gave which server answer, a program’s permissions, the choice between a policy, a role and a webhook, and groups from OIDC. After the quiz the lesson leads to the module exam.',
   ),
   introduces: [],
   uses: ['deep.authn', 'deep.rbac', 'deep.admission', 'deep.vap', 'deep.psa', 'deep.webhook', 'deep.can-i', 'deep.oidc'],
@@ -88,8 +88,8 @@ export const final: Lesson = {
     { id: 'quiz', kind: 'quiz', step: 'exit', items: FINAL_QUIZ.map((q) => q.id) },
     text(
       'exam',
-      'Когда проверка пройдена, переходите к [экзамену модуля](#/exam/deep.exam.m07). На экзамене шесть карточек из трекера, и у пяти из них свой кластер. Два обязательных задания нужно решить, а всего набрать не меньше 70 процентов; одна карточка требует того, чего в курсе не было, и решается по документации. Открыты справка kubectl, `kubectl explain` и страницы kubernetes.io. Пересдать экзамен можно через сутки, и вариант будет другим.',
-      'Once the check is passed, go on to the [module exam](#/exam/deep.exam.m07). The exam has six cards from the tracker, five of them with a cluster of their own. The two mandatory tasks must be solved, and the total must reach 70 percent; one card asks for something the course did not show and is solved with the documentation. The kubectl help, `kubectl explain` and the kubernetes.io pages are open. The exam can be retaken after a day, with another variant.',
+      'Когда проверка пройдена, переходите к [экзамену модуля](#/exam/deep.exam.m07). Экзамен рассчитан на 50 минут и состоит из шести карточек из трекера, причём у пяти из них свой кластер. Экзамен засчитан, если решены оба обязательных задания и набрано не меньше 70 процентов. Одна карточка требует того, чего в курсе не было, и решается по документации: на экзамене открыты справка kubectl, `kubectl explain` и страницы kubernetes.io. Пересдать экзамен можно через сутки, и вариант будет другим.',
+      'Once the quiz is passed, go on to the [module exam](#/exam/deep.exam.m07). The exam takes 50 minutes and has six cards from the tracker, five of them with a cluster of their own. The exam is passed when both mandatory tasks are solved and the total reaches 70 percent. One card asks for something the course did not show and is solved with the documentation: the kubectl help, `kubectl explain` and the kubernetes.io pages are open during the exam. The exam can be retaken after a day, with another variant.',
       'review',
     ),
   ],
