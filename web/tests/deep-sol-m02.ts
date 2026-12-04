@@ -89,8 +89,9 @@ const SOLUTIONS: Record<string, Sol> = {
     { goal: 'api', lines: ['lab-api up', 'kubectl get nodes'], waitMs: 5000 },
     { goal: 'mirror', lines: [file(`${M}/web.yaml`, WEB_YAML), until('kubectl get pods', 'web-node-1', 90), 'kubectl delete pod web-node-1', until('kubectl get pods', 'web-node-1', 60)] },
     { goal: 'crash', lines: [file('/root/crash.yaml', CRASH), 'kubectl apply -f /root/crash.yaml', // The previous run's log is read while the pod waits in CrashLoopBackOff:
-    // right after an exit the previous container may already be collected.
-    "end=$(($(date +%s) + 900)); until kubectl get pod crash | grep -Eq 'CrashLoopBackOff +([3-9]|[1-9][0-9])' && kubectl logs crash --previous > /tmp/prev.log 2>&1 && grep -q 'giving up' /tmp/prev.log || [ $(date +%s) -ge $end ]; do sleep 3; done; kubectl get pod crash; cat /tmp/prev.log"], waitMs: 5000 },
+    // right after an exit the previous container may already be collected. The status line that
+    // matched is printed, not a fresh one: by then the kubelet may have restarted the container.
+    "end=$(($(date +%s) + 900)); until kubectl get pod crash > /tmp/st.txt; grep -Eq 'CrashLoopBackOff +([3-9]|[1-9][0-9])' /tmp/st.txt && kubectl logs crash --previous > /tmp/prev.log 2>&1 && grep -q 'giving up' /tmp/prev.log || [ $(date +%s) -ge $end ]; do sleep 3; done; cat /tmp/st.txt /tmp/prev.log"], waitMs: 5000 },
     { goal: 'onfailure', lines: [file('/root/once.yaml', ONCE), 'kubectl apply -f /root/once.yaml', until('kubectl get pod once', 'Completed|Succeeded', 90)] },
     { goal: 'liveness', lines: [file('/root/probe.yaml', PROBE), 'kubectl apply -f /root/probe.yaml', `kubectl wait --for=jsonpath='{.status.phase}'=Running pod/probe --timeout=120s`, 'kubectl exec probe -- rm /tmp/alive', until('kubectl get pod probe', 'probe +[^ ]+ +[^ ]+ +[1-9]', 90), 'kubectl describe pod probe | tail -n 12'] },
     { goal: 'readiness', lines: ['kubectl get pod probe', 'kubectl exec probe -- touch /tmp/ready', until('kubectl get pod probe', '1/1', 60)] },
