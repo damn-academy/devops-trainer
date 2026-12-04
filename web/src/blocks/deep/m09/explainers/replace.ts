@@ -1,0 +1,186 @@
+// deep.x.m09-replace — replace instead of repair. Left: three «snowflake»
+// nodes, each patched by hand over SSH, so no two are alike. Right: a Cluster
+// API MachineDeployment with three machines from the image kuberoot v1.36.
+// Changing the image to v1.37 starts a rolling replacement: with maxSurge 1
+// and maxUnavailable 0 a new machine comes first (four machines at the
+// busiest moment), and an old one is drained and deleted only once the new
+// node is Ready. Break: the new image does not boot into a node, and the
+// rollout pauses with the old machines untouched. Action: a node breaks, and
+// MachineHealthCheck deletes its machine so the MachineSet creates a new one.
+
+import { h } from '../../../../core/dom';
+import { bi, fmt, t, type Bi } from '../../../../core/i18n';
+import { el, rect, text, type Act, type Frame, type Knob, type Params, type Scene } from '../../explainers/kit';
+
+export type MSt = 'running' | 'provisioning' | 'deleting' | 'failed' | 'unhealthy';
+export interface Machine { name: string; ver: '1.36' | '1.37'; st: MSt }
+export interface RState { image: '1.36' | '1.37'; machines: Machine[] }
+
+const OLD = ['md-7f9c4-2xkqp', 'md-7f9c4-8hd5n', 'md-7f9c4-q4wzt'];
+const NEW = ['md-5b8d2-c6rjm', 'md-5b8d2-k9tfv', 'md-5b8d2-x2lph'];
+
+/** The largest number of machines in a run: the busiest moment of a rollout. */
+export const peak = (frames: Frame<RState>[]) => Math.max(...frames.map((f) => f.state.machines.length));
+
+export function run(p: Params, broken: Set<string>): Frame<RState>[] {
+  const phase = Number(p.phase);
+  const surge = p.strategy !== 'unavail';
+  const bad = broken.has('badimage');
+  const frames: Frame<RState>[] = [];
+  let st: RState = { image: '1.36', machines: OLD.map((name) => ({ name, ver: '1.36' as const, st: 'running' as MSt })) };
+  const push = (id: string, caption: Bi, focus: string, machines: Machine[], stop?: Frame<RState>['stop'], image?: RState['image']) => {
+    st = { image: image ?? st.image, machines };
+    frames.push({ id, caption, focus, state: st, ...(stop ? { stop } : {}) });
+  };
+  const set = (name: string, patch: Partial<Machine>) => st.machines.map((m) => (m.name === name ? { ...m, ...patch } : m));
+  push('start', bi(
+    'Слева три узла, которые годами чинили вручную по SSH: на одном обновили kubelet, на другом поменяли параметр ядра, третий не трогали. Они разные, и никто не помнит всех отличий. Справа три машины Cluster API из одного образа kuberoot v1.36.',
+    'Left: three nodes repaired by hand over SSH for years: one got a newer kubelet, another a changed kernel parameter, the third was left alone. They differ, and nobody remembers how. Right: three Cluster API machines from one image, kuberoot v1.36.'), 'md', st.machines);
+  push('idea', bi(
+    'Машину справа не чинят и не обновляют на месте. Если её нужно изменить, контроллер создаёт новую машину из нового образа и удаляет старую, поэтому все узлы всегда одинаковые.',
+    'A machine on the right is never repaired or upgraded in place. When it must change, the controller creates a new machine from a new image and deletes the old one, so all nodes are always alike.'), 'md', st.machines);
+  if (phase === 0) return frames;
+
+  if (phase === 2) {
+    const victim = OLD[1];
+    push('sick', fmt(bi('На узле {m} отказал диск, kubelet перестал продлевать аренду, и узел стал NotReady.', 'The disk on {m} failed, the kubelet stopped renewing its lease, and the node became NotReady.'), { m: victim }), victim, set(victim, { st: 'unhealthy' }));
+    push('mhc', fmt(bi('MachineHealthCheck ждёт пять минут, не вернётся ли узел. Узел не вернулся, и проверка помечает машину {m} неисправной, а контроллер удаляет её вместе с виртуальной машиной.', 'MachineHealthCheck waits five minutes for the node to come back. It does not, so the check marks the machine {m} unhealthy, and the controller deletes it together with its virtual machine.'), { m: victim }), 'mhc', set(victim, { st: 'deleting' }));
+    const fresh = 'md-7f9c4-w7bns';
+    push('refill', fmt(bi('MachineSet видит две машины вместо трёх и создаёт {n} из того же образа. Через несколько минут новый узел готов, и никто не заходил на сломанный по SSH.', 'The MachineSet sees two machines instead of three and creates {n} from the same image. A few minutes later the new node is ready, and nobody logged in to the broken one over SSH.'), { n: fresh }), fresh,
+      [...st.machines.filter((m) => m.name !== victim), { name: fresh, ver: '1.36', st: 'provisioning' }]);
+    push('healed', bi('Узлов снова три, и все из одного образа. Сломанный узел не ремонтировали, а заменили, как заменяют под.', 'There are three nodes again, all from one image. The broken node was not repaired: it was replaced, the way a pod is replaced.'), 'md', st.machines.map((m) => ({ ...m, st: 'running' as MSt })));
+    return frames;
+  }
+
+  push('bump', bi(
+    'В MachineDeployment поменяли образ на kuberoot v1.37. Контроллер создаёт новый MachineSet для новой версии и начинает переносить машины из старого в новый по одной.',
+    'The MachineDeployment image was changed to kuberoot v1.37. The controller creates a new MachineSet for the new version and starts moving machines from the old one to the new one, one at a time.'), 'md', st.machines, undefined, '1.37');
+  for (let i = 0; i < 3; i++) {
+    const old = OLD[i], fresh = NEW[i];
+    if (surge) {
+      push(`new${i}`, fmt(bi('maxSurge 1 разрешает одну машину сверх трёх. Контроллер создаёт {n} из образа v1.37, и машин сейчас {c}.', 'maxSurge 1 allows one machine above three. The controller creates {n} from the v1.37 image, and there are now {c} machines.'), { n: fresh, c: st.machines.length + 1 }), fresh,
+        [...st.machines, { name: fresh, ver: '1.37', st: 'provisioning' }]);
+    } else {
+      push(`del${i}`, fmt(bi('maxSurge 0 запрещает лишние машины, а maxUnavailable 1 разрешает одну недоступную. Контроллер сначала выселяет поды с {o} и удаляет её, и рабочих узлов остаётся два.', 'maxSurge 0 forbids extra machines, while maxUnavailable 1 allows one unavailable. The controller first drains {o} and deletes it, leaving two working nodes.'), { o: old }), old, set(old, { st: 'deleting' }));
+      push(`new${i}`, fmt(bi('Старая машина удалена, и контроллер создаёт {n} из образа v1.37.', 'The old machine is gone, and the controller creates {n} from the v1.37 image.'), { n: fresh }), fresh,
+        [...st.machines.filter((m) => m.name !== old), { name: fresh, ver: '1.37', st: 'provisioning' }]);
+    }
+    if (bad) {
+      push('stuck', fmt(bi('Машина {n} создана, но система из нового образа не загружается, и узел не регистрируется в кластере. Контроллер ждёт её готовности и дальше не идёт, поэтому старые машины не тронуты.', 'The machine {n} is created, but the system from the new image does not boot, and the node never registers with the cluster. The controller waits for it to be ready and goes no further: the old machines are untouched.'), { n: fresh }), fresh,
+        set(fresh, { st: 'failed' }),
+        { tool: `$ kubectl get machines\nNAME             NODENAME         PHASE          VERSION\n${st.machines.map((m) => `${m.name.padEnd(17)}${(m.st === 'failed' ? '' : m.name).padEnd(17)}${(m.st === 'failed' ? 'Provisioned' : 'Running').padEnd(15)}v${m.ver}.0`).join('\n')}`,
+          note: bi('Выкатка встала на первой новой машине, и кластер продолжает работать на старых. Верните в MachineDeployment образ v1.36 или исправьте образ, и контроллер удалит неудачную машину.', 'The rollout stopped at the first new machine, and the cluster keeps running on the old ones. Set the MachineDeployment image back to v1.36 or fix the image, and the controller deletes the failed machine.') });
+      return frames;
+    }
+    push(`ready${i}`, fmt(bi('Узел {n} зарегистрировался в кластере и стал Ready.', 'The node {n} registered with the cluster and became Ready.'), { n: fresh }), fresh, set(fresh, { st: 'running' }));
+    if (surge) {
+      push(`drain${i}`, fmt(bi('Только теперь контроллер выселяет поды со старой машины {o} так же, как kubectl drain, и удаляет её. Машин снова три.', 'Only now does the controller evict the pods from the old machine {o}, as kubectl drain does, and delete it. There are three machines again.'), { o: old }), old,
+        st.machines.filter((m) => m.name !== old));
+    }
+  }
+  push('done', bi('Все три машины из образа v1.37, старый MachineSet пуст. Ни на один узел никто не заходил, и все узлы одинаковые.', 'All three machines run the v1.37 image, and the old MachineSet is empty. Nobody logged in to any node, and every node is alike.'), 'md', st.machines);
+  return frames;
+}
+
+const knobs: Knob[] = [
+  { id: 'strategy', label: bi('Как MachineDeployment заменяет машины', 'How the MachineDeployment replaces machines'), kind: 'choice', default: 'surge', options: [
+    { id: 'surge', label: bi('maxSurge 1, maxUnavailable 0: сначала новая', 'maxSurge 1, maxUnavailable 0: new one first') },
+    { id: 'unavail', label: bi('maxSurge 0, maxUnavailable 1: сначала удалить старую', 'maxSurge 0, maxUnavailable 1: delete an old one first') },
+  ] },
+  { id: 'phase', label: bi('Ход событий', 'The course of events'), kind: 'range', default: 0, hidden: true },
+];
+const actions: Act[] = [
+  { id: 'upgrade', label: bi('Поменять образ на kuberoot v1.37', 'Change the image to kuberoot v1.37'), apply: (p) => ({ ...p, phase: 1 }), when: (p) => Number(p.phase) === 0 },
+  { id: 'breaknode', label: bi('Сломать диск на одном узле', 'Break the disk on one node'), apply: (p) => ({ ...p, phase: 2 }), when: (p) => Number(p.phase) === 0 },
+  { id: 'reset', label: bi('Начать заново', 'Start over'), apply: (p) => ({ ...p, phase: 0 }), when: (p) => Number(p.phase) > 0 },
+];
+
+const machineCard = (name: string) => ({
+  title: name,
+  what: bi('Машина Cluster API: описание одной виртуальной машины и узла на ней. Её не правят на месте, а заменяют целиком.', 'A Cluster API machine: the description of one virtual machine and the node on it. It is never changed in place, only replaced whole.'),
+  who: bi('MachineSet по шаблону из MachineDeployment.', 'A MachineSet, from the MachineDeployment template.'),
+  see: 'kubectl get machines -o wide',
+});
+const snowCard = (i: number) => ({
+  title: ['node-a', 'node-b', 'node-c'][i],
+  what: [
+    bi('Узел, на котором kubelet обновили вручную через apt. Остальные пакеты остались старыми.', 'A node whose kubelet was upgraded by hand with apt. The other packages stayed old.'),
+    bi('Узел, на котором однажды поменяли параметр ядра командой sysctl и не записали это нигде.', 'A node where someone once changed a kernel parameter with sysctl and wrote it down nowhere.'),
+    bi('Узел, который не трогали два года. Он работает, но собрать такой же заново никто не сможет.', 'A node nobody has touched for two years. It works, but nobody could build another one like it.'),
+  ][i],
+  who: bi('Администратор по SSH.', 'An administrator over SSH.'),
+  see: 'ssh node-a -- dpkg -l kubelet',
+});
+
+export const replaceScene: Scene<RState> = {
+  id: 'deep.x.m09-replace',
+  title: bi('Замена вместо ремонта', 'Replace instead of repair'),
+  summary: bi(
+    'Слева узлы, которые чинили вручную, справа MachineDeployment из Cluster API с тремя машинами. Поменяйте образ и посмотрите, в каком порядке контроллер создаёт новые машины и удаляет старые, или сломайте один узел и посмотрите, кто его заменит.',
+    'Left: nodes repaired by hand; right: a Cluster API MachineDeployment with three machines. Change the image and watch the order in which the controller creates new machines and deletes old ones, or break one node and watch who replaces it.'),
+  legend: [
+    { cls: 'sw-ok', text: bi('машина работает, узел Ready', 'the machine runs, the node is Ready') },
+    { cls: 'sw-env', text: bi('машина создаётся или удаляется', 'the machine is being created or deleted') },
+    { cls: 'sw-err', text: bi('узел не готов или не загрузился', 'the node is not ready or did not boot') },
+  ],
+  knobs,
+  actions,
+  breaks: [{ id: 'badimage', label: bi('Новый образ не загружается', 'The new image does not boot') }],
+  asks: [{
+    id: 'replace-peak',
+    prompt: bi('В MachineDeployment три машины, maxSurge 1 и maxUnavailable 0. Сколько машин будет в самый загруженный момент замены образа?', 'The MachineDeployment has three machines, maxSurge 1 and maxUnavailable 0. How many machines are there at the busiest moment of the image change?'),
+    options: [
+      { id: '3', text: bi('Три', 'Three') },
+      { id: '4', text: bi('Четыре', 'Four') },
+      { id: '6', text: bi('Шесть', 'Six') },
+    ],
+    trigger: (c, p) => c.kind === 'action' && c.id === 'upgrade' && p.strategy !== 'unavail',
+    resolve: (f) => String(peak(f)),
+    why: bi('maxSurge 1 разрешает одну лишнюю машину, а maxUnavailable 0 запрещает удалять старую, пока новая не готова. Поэтому машин становится четыре, и так три раза подряд.', 'maxSurge 1 allows one extra machine, and maxUnavailable 0 forbids deleting an old one until the new one is ready. So there are four machines, three times in a row.'),
+  }],
+  cards: {
+    md: { title: 'MachineDeployment workers', what: bi('Описание группы рабочих узлов, где сказано, сколько машин, из какого образа и как их заменять. Как Deployment для подов, только для машин.', 'The description of a group of worker nodes: how many machines, from which image and how to replace them. Like a Deployment for pods, only for machines.'), who: bi('Администратор в Git или kubectl apply в кластере управления.', 'The administrator, in Git or with kubectl apply in the management cluster.'), see: 'kubectl get machinedeployments' },
+    mhc: { title: 'MachineHealthCheck', what: bi('Правило: если узел машины не Ready дольше пяти минут, машину удалить, и MachineSet создаст новую.', 'A rule: if a machine’s node is not Ready for more than five minutes, delete the machine, and the MachineSet creates a new one.'), who: bi('Администратор; работает контроллер Cluster API.', 'The administrator; the Cluster API controller enforces it.'), see: 'kubectl get machinehealthchecks' },
+    snow: { title: bi('Узлы-снежинки', 'Snowflake nodes'), what: bi('Узлы, которые годами меняли вручную. Каждый уникален, как снежинка, и повторить его нельзя.', 'Nodes changed by hand for years. Each is unique, like a snowflake, and cannot be reproduced.'), who: bi('Администраторы по SSH.', 'Administrators over SSH.'), see: 'kubectl get nodes -o wide' },
+    'snow-0': snowCard(0), 'snow-1': snowCard(1), 'snow-2': snowCard(2),
+    ...Object.fromEntries([...OLD, ...NEW, 'md-7f9c4-w7bns'].map((n) => [n, machineCard(n)])),
+  },
+  size: (narrow) => (narrow ? { w: 390, h: 640 } : { w: 800, h: 400 }),
+  run,
+  draw(g, f, v) {
+    const st = f.state;
+    const N = v.narrow;
+    // left: snowflakes
+    const S = N ? { x: 6, y: 8, w: 378, h: 150 } : { x: 16, y: 16, w: 230, h: 368 };
+    g.append(el('snow', replaceScene, '', rect(S.x, S.y, S.w, S.h, 'box', 8), text(S.x + 10, S.y + 20, t(bi('Чинят вручную', 'Repaired by hand')), 'dx-big')));
+    const snows = [['node-a', 'kubelet 1.37.1', 'kernel 6.8'], ['node-b', 'kubelet 1.36.2', 'sysctl ip_forward'], ['node-c', 'kubelet 1.35.4', 'kernel 6.1']];
+    snows.forEach(([n, a, b], i) => {
+      const x = N ? S.x + 8 + i * 124 : S.x + 10, y = N ? S.y + 32 : S.y + 36 + i * 108, w = N ? 116 : S.w - 20;
+      g.append(el(`snow-${i}`, replaceScene, '', rect(x, y, w, N ? 108 : 96, `x9-snow x9-snow-${i}`, 10 + i * 6),
+        text(x + 10, y + 20, n, 'dx-mono'), text(x + 10, y + 40, a, 'dx-mono dx-small'), text(x + 10, y + 56, b, 'dx-mono dx-small'),
+        text(x + 10, y + 76, t(bi('правки по SSH', 'patched over SSH')), 'dx-small dx-muted')));
+    });
+    // right: the MachineDeployment
+    const M = N ? { x: 6, y: 170, w: 378, h: 460 } : { x: 266, y: 16, w: 518, h: 368 };
+    g.append(el('md', replaceScene, '', rect(M.x, M.y, M.w, M.h, 'box-proc', 8),
+      text(M.x + 10, M.y + 20, 'MachineDeployment workers', 'dx-mono'),
+      text(M.x + 10, M.y + 38, `image: kuberoot v${st.image} · replicas: 3`, 'dx-mono dx-small')));
+    g.append(el('mhc', replaceScene, '', rect(M.x + M.w - 160, M.y + 8, 150, 34, 'box', 6), text(M.x + M.w - 85, M.y + 30, 'MachineHealthCheck', 'dx-mono dx-small', 0, 'middle')));
+    st.machines.forEach((m, i) => {
+      const cols = N ? 2 : 4;
+      const w = N ? 176 : 118, hh = N ? 120 : 140;
+      const x = M.x + 10 + (i % cols) * (w + 8), y = M.y + 56 + Math.floor(i / cols) * (hh + 10);
+      const cls = m.st === 'running' ? 'box-ok' : m.st === 'failed' || m.st === 'unhealthy' ? 'box-err' : 'box-warn';
+      const state: Record<MSt, Bi> = { running: bi('Ready', 'Ready'), provisioning: bi('создаётся', 'provisioning'), deleting: bi('удаляется', 'deleting'), failed: bi('не загрузилась', 'did not boot'), unhealthy: bi('NotReady', 'NotReady') };
+      g.append(el(m.name, replaceScene, v.animate && m.st === 'provisioning' ? 'dx-pop' : m.st === 'deleting' ? 'pale' : '', rect(x, y, w, hh, cls, 6),
+        text(x + 8, y + 20, m.name.replace('md-', ''), 'dx-mono dx-small'),
+        text(x + 8, y + 40, `kuberoot v${m.ver}`, 'dx-mono dx-small'),
+        text(x + 8, y + 60, t(state[m.st]), m.st === 'running' ? 'dx-small dx-okt' : m.st === 'failed' || m.st === 'unhealthy' ? 'dx-small dx-errt' : 'dx-small')));
+    });
+    g.append(text(M.x + 10, M.y + M.h - 12, `${t(bi('машин', 'machines'))}: ${st.machines.length}`, 'dx-big dx-mono'));
+  },
+  below(f) {
+    return h('div.dx-below', {}, h('h5', {}, t(bi('Что покажет kubectl get machines', 'What kubectl get machines shows'))),
+      h('pre.dx-term', {}, `$ kubectl get machines\nNAME             PHASE          VERSION\n${f.state.machines.map((m) => `${m.name.padEnd(17)}${({ running: 'Running', provisioning: 'Provisioning', deleting: 'Deleting', failed: 'Provisioned', unhealthy: 'Running' } as Record<MSt, string>)[m.st].padEnd(15)}v${m.ver}.0`).join('\n')}`));
+  },
+};

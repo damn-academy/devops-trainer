@@ -58,6 +58,10 @@ export interface NodeSim {
   cpu: string;
   memory: string;
   labels: Record<string, string>;
+  /** The node's system as the kubelet reports it (an immutable node image); default Ubuntu. */
+  osImage?: string;
+  kernelVersion?: string;
+  containerRuntimeVersion?: string;
   /** Set on a kubeadm cluster: the plain kubelet version; unset, a k3s node at K8S_VERSION. */
   kubeadmVersion?: string;
 }
@@ -150,6 +154,9 @@ export const DEFAULT_COMPONENTS: Components = {
 const key = (kind: string, ns: string | undefined, name: string) => `${kind}/${ns ?? ''}/${name}`;
 
 type Listener = (c: Change, obj: Obj | undefined) => void;
+
+/** Engines that keep state next to the cluster (module 9's node operations) watch every tick. */
+export const TICK_HOOKS: ((c: Cluster) => void)[] = [];
 
 export class Cluster {
   authorizationDecisions: Obj[] = [];
@@ -659,6 +666,36 @@ export class Cluster {
     return this.nodes.find((n) => n.name === name);
   }
 
+  /**
+   * A new machine joins the cluster (a worker booted from an image and joined
+   * by kubeadm or Cluster API): its Node and Lease appear, and the scheduler
+   * may use it at once. The old name is never reused.
+   */
+  addNode(name: string, o: { kubeadmVersion?: string; osImage?: string; kernelVersion?: string; containerRuntimeVersion?: string } = {}): NodeSim {
+    const i = this.nodes.length;
+    const used = new Set(this.nodes.map((n) => n.podCIDR));
+    let k = i;
+    while (used.has(`10.42.${k}.0/24`)) k++;
+    const n: NodeSim = { name, ip: `192.168.56.${11 + k}`, podCIDR: `10.42.${k}.0/24`, role: 'worker', power: true, kubelet: true, runtime: true, boot: 1, lastLease: this.now, nextIp: 2, images: [], cpu: '2', memory: '4015948Ki', labels: {}, ...o };
+    this.nodes.push(n);
+    const labels: Obj = { 'beta.kubernetes.io/arch': 'amd64', 'beta.kubernetes.io/os': 'linux', 'kubernetes.io/arch': 'amd64', 'kubernetes.io/hostname': name, 'kubernetes.io/os': 'linux' };
+    this.create({ apiVersion: 'v1', kind: 'Node', metadata: { name, labels, annotations: { 'node.alpha.kubernetes.io/ttl': '0', 'trainer.dev/simulated': 'true' } }, spec: { podCIDR: n.podCIDR, podCIDRs: [n.podCIDR], ...(n.kubeadmVersion ? {} : { providerID: `k3s://${name}` }) } });
+    const obj = this.get('Node', undefined, name);
+    if (obj) this.putStatus(obj, nodeStatus(n, true, this.now));
+    this.create({ apiVersion: 'coordination.k8s.io/v1', kind: 'Lease', metadata: { name, namespace: 'kube-node-lease' }, spec: { holderIdentity: name, leaseDurationSeconds: 40, renewTime: iso(this.now) } }, { namespace: 'kube-node-lease' });
+    return n;
+  }
+
+  /** A machine leaves for good: its Node object is deleted and the machine is gone. */
+  removeNode(name: string): void {
+    const obj = this.get('Node', undefined, name);
+    if (obj) this.delete('Node', undefined, name);
+    for (const [uid, rt] of Object.entries(this.runtime)) if (rt.node === name) delete this.runtime[uid];
+    this.nodes = this.nodes.filter((n) => n.name !== name);
+    // The pod garbage collector removes pods bound to a node that no longer exists.
+    for (const p of this.list('Pod').filter((x) => x.spec?.nodeName === name)) this.remove('Pod', p.metadata.namespace, p.metadata.name);
+  }
+
   nodeAlive(n: NodeSim): boolean {
     return n.power && n.kubelet;
   }
@@ -739,9 +776,26 @@ export class Cluster {
         if ((this.components['kube-proxy'] || (this.addons?.proxyReplacement && this.components.cni)) && this.components.apiserver) this.proxy = proxyTable(this);
         if (this.rv === before) break;
       }
+      for (const hook of TICK_HOOKS) hook(this);
     } finally {
       this.inLoop = false;
     }
+  }
+
+  /**
+   * Jump far ahead (days, a year): the kubelets that are alive renew their
+   * leases at every step, so nodes stay Ready, and the tick hooks see each
+   * step (kubelet certificate rotation). Time-driven loops that run in
+   * seconds settle at the next tick.
+   */
+  jump(ms: number): void {
+    const target = this.now + Math.max(0, ms);
+    while (target - this.now > 60_000) {
+      this.now = Math.min(target - 60_000, this.now + 7 * 86_400_000);
+      for (const n of this.nodes) if (this.nodeAlive(n)) this.renewLease(n);
+      this.tick();
+    }
+    this.advance(target - this.now);
   }
 
   // ── snapshot ──
@@ -827,12 +881,12 @@ export function nodeStatus(n: NodeSim, ready: boolean | 'unknown', now: number, 
     daemonEndpoints: { kubeletEndpoint: { Port: 10250 } },
     nodeInfo: {
       architecture: 'amd64',
-      containerRuntimeVersion: n.kubeadmVersion ? 'containerd://2.1.4' : 'containerd://2.1.4-k3s1',
-      kernelVersion: '6.8.0-88-generic',
-      kubeProxyVersion: n.kubeadmVersion ?? K8S_VERSION,
+      containerRuntimeVersion: n.containerRuntimeVersion ?? (n.kubeadmVersion ? 'containerd://2.1.4' : 'containerd://2.1.4-k3s1'),
+      kernelVersion: n.kernelVersion ?? '6.8.0-88-generic',
+      kubeProxyVersion: n.kubeadmVersion ? '' : K8S_VERSION,
       kubeletVersion: n.kubeadmVersion ?? K8S_VERSION,
       operatingSystem: 'linux',
-      osImage: 'Ubuntu 24.04.3 LTS',
+      osImage: n.osImage ?? 'Ubuntu 24.04.3 LTS',
       machineID: (n.name + '0000000000000000000000000000').slice(0, 32).replace(/[^0-9a-f]/g, 'a'),
     },
     images: n.images.map((i) => ({ names: [i], sizeBytes: lookupImage(i)?.size ?? 1_000_000 })),

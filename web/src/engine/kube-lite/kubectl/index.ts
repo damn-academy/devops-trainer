@@ -1,5 +1,6 @@
 import { editText } from '../../terminal/commands/editor';
 import { statefulRevisions } from '../statefulset';
+import { KUBECTL_GATES, SERVER_VERSION } from './gates';
 import { apiClient, identity, canI, rulesFor, authorize } from '../rbac';
 // kubectl for kube-lite (05 §5.5). Output follows kubectl v1.37; a flag
 // that exists in kubectl but is not modelled gets a trainer line rather
@@ -1417,7 +1418,8 @@ function cmdDrain(x: Ctx): void {
   const name = x.p.args[0];
   if (!name) fail('error: USAGE: drain NODE [flags]');
   getOne(x, x.c.kinds.byKind('Node')!, name);
-  const pods = x.c.list('Pod').filter((p) => p.spec.nodeName === name && !p.metadata.deletionTimestamp && p.status?.phase !== 'Succeeded' && p.status?.phase !== 'Failed');
+  // Mirror pods of static pods are skipped silently: the kubelet owns them, not the API (kubectl drain's skipMirrorPods filter).
+  const pods = x.c.list('Pod').filter((p) => p.spec.nodeName === name && !p.metadata.deletionTimestamp && p.status?.phase !== 'Succeeded' && p.status?.phase !== 'Failed' && !p.metadata.annotations?.['kubernetes.io/config.mirror']);
   const ds = pods.filter((p) => controllerOf(p)?.kind === 'DaemonSet');
   const bare = pods.filter((p) => !controllerOf(p));
   const errs: string[] = [];
@@ -1597,6 +1599,12 @@ export async function runKubectl(m: SimMachineApi, cluster: Cluster | null, argv
     verbose: Number(str(p, 'v') ?? 0),
     quiet: o.quiet,
   };
+  if (kc && sub !== 'config' && sub !== 'explain') {
+    for (const gate of KUBECTL_GATES) {
+      const why = gate(m, c, { kubeconfig: kc.raw, user: ctx?.user ?? '', sub });
+      if (why) return { out: '', err: err + why, code: 1 };
+    }
+  }
   try {
     if (!['config', 'explain', 'version', 'api-resources', 'api-versions'].includes(sub) || (sub === 'version' && !bool(p, 'client'))) {
       if (sub !== 'config' && sub !== 'explain') c.reachable();
@@ -1703,7 +1711,7 @@ export async function runKubectl(m: SimMachineApi, cluster: Cluster | null, argv
         x.out([...new Set(c.kinds.all().map(apiVersionOf))].sort().join('\n') + '\n');
         break;
       case 'version':
-        x.out(`Client Version: v1.37.1\nKustomize Version: v5.7.1\nServer Version: ${c.nodes[0]?.kubeadmVersion ?? K8S_VERSION}\n`);
+        x.out(`Client Version: v1.37.1\nKustomize Version: v5.7.1\nServer Version: ${SERVER_VERSION.map((f) => f(m)).find(Boolean) ?? c.nodes[0]?.kubeadmVersion ?? K8S_VERSION}\n`);
         break;
       case 'cluster-info':
         x.out(`\x1b[0;32mKubernetes control plane\x1b[0m is running at \x1b[0;33mhttps://127.0.0.1:6443\x1b[0m\n${c.get('Service', 'kube-system', 'kube-dns') ? '\x1b[0;32mCoreDNS\x1b[0m is running at \x1b[0;33mhttps://127.0.0.1:6443/api/v1/namespaces/kube-system/services/kube-dns:dns/proxy\x1b[0m\n' : ''}\nTo further debug and diagnose cluster problems, use 'kubectl cluster-info dump'.\n`);

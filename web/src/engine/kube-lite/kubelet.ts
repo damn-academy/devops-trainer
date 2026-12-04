@@ -410,6 +410,13 @@ export function podStatus(c: Cluster, pod: Obj, rt: PodRuntime, node: NodeSim): 
   };
 }
 
+/**
+ * Pods whose status a kubelet does not move forward, as an extension sees it
+ * (the node module: the etcd mirror pod a kubelet keeps stale after an etcd
+ * restore). A hook returns the status to report, or null.
+ */
+export const POD_HOLDS: ((c: Cluster, pod: Obj) => Obj | null)[] = [];
+
 export function runKubelets(c: Cluster): void {
   const apiUp = c.components.apiserver && c.components.etcd;
   for (const node of c.nodes) {
@@ -474,6 +481,11 @@ export function runKubelets(c: Cluster): void {
           c.remove('Pod', pod.metadata.namespace, pod.metadata.name);
           delete c.runtime[pod.metadata.uid];
         }
+        continue;
+      }
+      const held = POD_HOLDS.map((h) => h(c, pod)).find((x) => x);
+      if (held) {
+        c.putStatus(pod, held);
         continue;
       }
       if (!rt) {
