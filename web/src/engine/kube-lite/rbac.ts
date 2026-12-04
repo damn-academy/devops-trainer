@@ -2,7 +2,7 @@ import { ApiError, type Cluster } from './cluster';
 import { clone, mergePatch, strategicMerge, type Obj } from './util';
 
 export interface Identity { user: string; groups: string[] }
-export const identity = (user = 'default', groups: string[] = []): Identity => ({ user, groups: [...groups, 'system:authenticated', ...(['default', 'admin'].includes(user) ? ['system:masters'] : []), ...(user.startsWith('system:serviceaccount:') ? ['system:serviceaccounts', `system:serviceaccounts:${user.split(':')[2]}`] : [])] });
+export const identity = (user = 'default', groups: string[] = []): Identity => ({ user, groups: [...groups, 'system:authenticated', ...(['default', 'admin', 'kubernetes-admin', 'kubernetes-super-admin'].includes(user) ? ['system:masters'] : []), ...(user.startsWith('system:serviceaccount:') ? ['system:serviceaccounts', `system:serviceaccounts:${user.split(':')[2]}`] : [])] });
 export function rulesFor(c: Cluster, who: Identity, ns?: string): Obj[] {
   if (who.groups.includes('system:masters')) return [{ apiGroups: ['*'], resources: ['*'], verbs: ['*'] }];
   return [...c.list('ClusterRoleBinding'), ...(ns ? c.list('RoleBinding', ns) : [])].flatMap(b => {

@@ -151,6 +151,9 @@ const key = (kind: string, ns: string | undefined, name: string) => `${kind}/${n
 
 type Listener = (c: Change, obj: Obj | undefined) => void;
 
+/** Engines that keep state next to the cluster (module 9's node operations) watch every tick. */
+export const TICK_HOOKS: ((c: Cluster) => void)[] = [];
+
 export class Cluster {
   authorizationDecisions: Obj[] = [];
   volumeFiles: Record<string, Record<string, string>> = {};
@@ -739,9 +742,26 @@ export class Cluster {
         if ((this.components['kube-proxy'] || (this.addons?.proxyReplacement && this.components.cni)) && this.components.apiserver) this.proxy = proxyTable(this);
         if (this.rv === before) break;
       }
+      for (const hook of TICK_HOOKS) hook(this);
     } finally {
       this.inLoop = false;
     }
+  }
+
+  /**
+   * Jump far ahead (days, a year): the kubelets that are alive renew their
+   * leases at every step, so nodes stay Ready, and the tick hooks see each
+   * step (kubelet certificate rotation). Time-driven loops that run in
+   * seconds settle at the next tick.
+   */
+  jump(ms: number): void {
+    const target = this.now + Math.max(0, ms);
+    while (target - this.now > 60_000) {
+      this.now = Math.min(target - 60_000, this.now + 7 * 86_400_000);
+      for (const n of this.nodes) if (this.nodeAlive(n)) this.renewLease(n);
+      this.tick();
+    }
+    this.advance(target - this.now);
   }
 
   // ── snapshot ──
@@ -829,7 +849,7 @@ export function nodeStatus(n: NodeSim, ready: boolean | 'unknown', now: number, 
       architecture: 'amd64',
       containerRuntimeVersion: n.kubeadmVersion ? 'containerd://2.1.4' : 'containerd://2.1.4-k3s1',
       kernelVersion: '6.8.0-88-generic',
-      kubeProxyVersion: n.kubeadmVersion ?? K8S_VERSION,
+      kubeProxyVersion: n.kubeadmVersion ? '' : K8S_VERSION,
       kubeletVersion: n.kubeadmVersion ?? K8S_VERSION,
       operatingSystem: 'linux',
       osImage: 'Ubuntu 24.04.3 LTS',

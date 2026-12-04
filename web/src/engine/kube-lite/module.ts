@@ -13,10 +13,13 @@ import { K8S_WEB_PAGES } from './docs';
 import { applyK8sSetup, k8sState, machineNow } from './state';
 import { clusterCommand } from './trainer-cmd';
 import { KUBE_WIDGETS } from './ui/widgets';
+import { NODEOPS_SETUP, nodeFacts } from './nodeops/index';
 
 export default defineModule({
   commands: [kubectlCommand(), helmCommand(), clusterCommand()],
   facts: [
+    // Module 9's control-plane node first: it syncs the static pods, so the cluster's facts see them.
+    { scope: 'node', collect: (m) => nodeFacts(m) },
     {
       scope: 'k8s',
       collect(m) {
@@ -27,7 +30,7 @@ export default defineModule({
       },
     },
   ],
-  setup: [{ key: 'k8s', apply: applyK8sSetup }],
+  setup: [{ key: 'k8s', apply: applyK8sSetup }, NODEOPS_SETUP],
   docs: [...explainPages(), ...helpPages(), ...K8S_WEB_PAGES],
   widgets: KUBE_WIDGETS,
 });
