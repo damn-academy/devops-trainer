@@ -24,12 +24,52 @@ import { DEEP_CONCEPTS } from '../concepts';
 // ── concepts of modules 2–5 ─────────────────────────────────────────────
 
 /**
- * Concepts of modules 2–5, built in parallel with this one. A lesson lists
- * them in `uses` only once they are registered, so the course order test
- * stays green before and after those modules land.
+ * Concepts of modules 2–4 that this module relies on, built in parallel with
+ * it (ids taken from the branches of those modules). Only these ids may be
+ * missing from the registry: any other unknown id stays and fails the tests,
+ * so a typo is never hidden.
+ */
+export const EARLIER = new Set([
+  // module 2
+  'deep.pod-spec', 'deep.events', 'deep.emptydir', 'deep.init-container', 'deep.sidecar',
+  // module 3
+  'deep.api-object', 'deep.k8s-namespace', 'deep.label', 'deep.selector', 'deep.etcd', 'deep.k8s-controller', 'deep.reconcile', 'deep.kcm', 'deep.scheduler',
+  // module 4
+  'deep.statefulset', 'deep.daemonset', 'deep.filter-score', 'deep.node-affinity', 'deep.topology-spread',
+]);
+
+const registered = (id: string) => DEEP_CONCEPTS.some((c) => c.id === id);
+const pending = (id: string) => EARLIER.has(id) && !registered(id);
+
+/**
+ * A lesson's `uses` for concepts of modules 2–4: an id of EARLIER is listed
+ * only once it is registered, so the course order test stays green before
+ * and after those modules land.
  */
 export function prior(...ids: string[]): string[] {
-  return ids.filter((id) => DEEP_CONCEPTS.some((c) => c.id === id));
+  return ids.filter((id) => !pending(id));
+}
+
+const LINK = /\[\[([a-z0-9][\w.-]*)\|([^\]]+)\]\]/g;
+
+/**
+ * The same for glossary links in the text: a link `[[id|words]]` to a concept
+ * of EARLIER that is not registered yet becomes plain `words`. Once modules
+ * 2–4 are merged nothing changes and the links show. Objects are copied only
+ * where a string changed.
+ */
+export function unlinkPending<T>(v: T): T {
+  if (typeof v === 'string') return (v.includes('[[') ? v.replace(LINK, (m, id: string, words: string) => (pending(id) ? words : m)) : v) as T;
+  if (Array.isArray(v)) {
+    const out = v.map(unlinkPending);
+    return (out.some((x, i) => x !== v[i]) ? out : v) as T;
+  }
+  if (v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) {
+    const entries = Object.entries(v as Record<string, unknown>);
+    const out = entries.map(([k, x]) => [k, unlinkPending(x)] as const);
+    return (out.some(([, x], i) => x !== entries[i][1]) ? Object.fromEntries(out) : v) as T;
+  }
+  return v;
 }
 
 // ── sections ────────────────────────────────────────────────────────────
