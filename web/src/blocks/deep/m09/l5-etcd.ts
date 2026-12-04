@@ -69,7 +69,7 @@ export const etcdBackup: Lesson = {
     'Every object of the cluster is stored in etcd, so an etcd snapshot is a backup of the cluster’s state, but not of the data on volumes. etcd in a kubeadm cluster accepts only clients with a certificate of its own authority, and etcdctl needs the certificate flags. A restore writes the snapshot into a new data directory and makes a new member of a new etcd cluster. etcd is switched to that directory through its static pod manifest, with the API server stopped meanwhile, and then the kubelet is restarted.',
   ),
   introduces: ['deep.etcd-snapshot', 'deep.etcd-restore'],
-  uses: ['deep.cluster-ca', 'deep.kubelet', 'deep.kubeadm'],
+  uses: ['deep.cluster-ca', 'deep.kubelet', 'deep.kubeadm', 'deep.etcd', 'deep.quorum', 'deep.resource-version', 'deep.watch', 'deep.static-pod', 'deep.hostpath', 'deep.pvc', 'deep.volume-snapshot', 'deep.velero'],
   tier: 'core',
   minutes: 45,
   verifiedVersion: 'etcd 3.6.8 on kubeadm v1.36.7 (deep/module-09/real/05-etcd-snapshot-restore.txt, 06e); the kube-lite simulator',
