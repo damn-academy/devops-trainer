@@ -181,12 +181,20 @@ function editorsOverlay(put) {
 }
 
 /**
+ * The image supply chain (module 10 of the same course): an OCI registry
+ * (Distribution, served as registry.lab by the lab's setup), crane
+ * for the registry API and cosign for signatures and attestations. Large Go
+ * programs, fetched by the emulator only when a lesson runs them.
+ */
+const SUPPLY_WORLD = ['docker-registry', 'crane', 'cosign'];
+
+/**
  * The containers machine (course Kubernetes Deep Dive, module 1): lab-node's
  * toolbox plus what building containers by hand needs: capsh and getpcaps,
  * conntrack, the OCI runtime runc, tini, and BusyBox's httpd for the image
  * layers. See scripts/lab-deep/README.md.
  */
-const DEEP_WORLD = [...NODE_WORLD, 'libcap-utils', 'conntrack-tools', 'runc', 'tini', 'busybox-extras'];
+const DEEP_WORLD = [...NODE_WORLD, 'libcap-utils', 'conntrack-tools', 'runc', 'tini', 'busybox-extras', ...SUPPLY_WORLD];
 
 /** The guest side of lab-deep (scripts/lab-deep): boot service, helpers, homework scenes, image layers. */
 const DEEP_DIR = join(here, 'lab-deep');
@@ -196,7 +204,12 @@ function deepOverlay(put, { tree, units, store }) {
   const src = (name) => readFileSync(join(DEEP_DIR, name));
   put('etc/init.d/lab-deep', src('lab-deep.initd'), 0o755);
   put('usr/libexec/dt/lab-deep-setup', src('setup.sh'), 0o755);
-  for (const cmd of ['lab-net', 'lab-break', 'forker-start', 'alloc', 'burner']) put(`usr/local/bin/${cmd}`, src(cmd), 0o755);
+  for (const cmd of ['lab-net', 'lab-break', 'forker-start', 'alloc', 'burner', 'lab-oci', 'lab-gate']) put(`usr/local/bin/${cmd}`, src(cmd), 0o755);
+  // Module 10: the tiny programs of the multi-architecture image (one per
+  // platform, they print `hello from linux/<arch>`) and an AdmissionReview
+  // recorded from kube-apiserver 1.37.3 for the admission lesson.
+  for (const a of ['386', 'amd64', 'arm64']) put(`usr/libexec/dt/m10/hello-${a}`, src(`m10/hello-${a}`), 0o755);
+  put('lab/m10/review-web.json', src('m10/review-web.json'), 0o644);
   for (const f of readdirSync(join(DEEP_DIR, 'break')).sort()) put(`usr/libexec/dt/break/${f}`, src(`break/${f}`), 0o755);
   // The image layers: a BusyBox root made of the packages' own files (applet
   // links are added on the first boot by lab-deep-setup), then the files of each layer.

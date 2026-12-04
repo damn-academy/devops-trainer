@@ -1,0 +1,258 @@
+#!/bin/sh
+# lab-oci: the registry and the scenes of module 10 of Kubernetes Deep Dive
+# («Цепочка поставок образов»). Run as root by a lab's setup.
+#
+#   lab-oci up             registry.lab: Distribution over HTTPS with the lab's
+#                          own CA (trusted by the system), storage on tmpfs
+#   lab-oci seed SCENE...  the images, signatures and attestations a lab starts from
+#   lab-oci rebuild REF    what the team's CI does: build the same name again and push it
+#
+# Signatures and attestations are made by the real cosign with the CI key
+# /etc/lab-oci/ci.key, offline: no Sigstore services, no transparency log.
+set -eu
+E=/etc/lab-oci
+S=/run/registry
+W=/run/lab-oci
+REG=registry.lab
+export COSIGN_PASSWORD= HOME=/root
+OFF='--use-signing-config=false --tlog-upload=false'
+
+cert() {
+  openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj "/CN=$1" -keyout $E/$1.key -out $E/$1.csr 2>/dev/null
+  printf 'subjectAltName=DNS:%s\n' "$1" > $E/$1.ext
+  openssl x509 -req -in $E/$1.csr -CA $E/ca.crt -CAkey $E/ca.key -CAcreateserial -days 3650 -extfile $E/$1.ext -out $E/$1.crt 2>/dev/null
+}
+
+up() {
+  mkdir -p $E $S $W
+  if [ ! -s $E/ca.crt ]; then
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 -subj '/CN=lab CA' -keyout $E/ca.key -out $E/ca.crt 2>/dev/null
+    cert $REG
+    cert gate.lab
+    mkdir -p /usr/local/share/ca-certificates
+    cp $E/ca.crt /usr/local/share/ca-certificates/lab-ca.crt
+    update-ca-certificates >/dev/null 2>&1 || cat $E/ca.crt >> /etc/ssl/certs/ca-certificates.crt
+  fi
+  grep -q " $REG" /etc/hosts || printf "127.0.0.1 $REG\n127.0.0.2 gate.lab\n" >> /etc/hosts
+  cat > $E/registry.yml <<EOF
+version: 0.1
+storage:
+  filesystem:
+    rootdirectory: $S
+  delete:
+    enabled: true
+http:
+  addr: 127.0.0.1:443
+  tls:
+    certificate: $E/$REG.crt
+    key: $E/$REG.key
+log:
+  level: error
+  accesslog:
+    disabled: true
+EOF
+  if ! pgrep -f 'docker-registry serve' >/dev/null; then
+    setsid docker-registry serve $E/registry.yml > /var/log/registry.log 2>&1 < /dev/null &
+  fi
+  i=0
+  until curl -sf https://$REG/v2/ >/dev/null 2>&1; do
+    i=$((i + 1)); [ $i -lt 600 ] || { echo "lab-oci: $REG did not start" >&2; exit 1; }
+    sleep 0.2
+  done
+  echo 'export COSIGN_PASSWORD=' > /etc/profile.d/lab-oci.sh
+  [ -s $E/ci.key ] || (cd $E && cosign generate-key-pair --output-key-prefix ci >/dev/null 2>&1)
+}
+
+# A layer tarball of a directory, made once.
+layer() {
+  t=$W/$(echo "$1" | tr '/' '_').tar
+  [ -s "$t" ] || tar -C "$1" -cf "$t" .
+  echo "$t"
+}
+
+# img REF PLATFORM ENTRYPOINT DIR...: an image of these layers (lowest first) under REF.
+img() {
+  ref=$1 plat=$2 ep=$3
+  shift 3
+  set --  $(for d in "$@"; do echo "-f $(layer "$d")"; done)
+  # Assembled under a scratch tag, so that REF's history holds only the finished image.
+  crane append --oci-empty-base "$@" -t $REG/lab/scratch:x >/dev/null 2>&1
+  crane mutate --set-platform "$plat" --entrypoint "$ep" -t "$ref" $REG/lab/scratch:x >/dev/null 2>&1
+  crane delete "$REG/lab/scratch@$(digest $REG/lab/scratch:x)" >/dev/null 2>&1 || true
+}
+
+digest() { crane digest "$1"; }
+
+# The application layer of shop/web with its version in index.html and motd.
+webapp() {
+  d=$W/app-$1-$2
+  rm -rf "$d"; cp -a /lab/img/app "$d"
+  printf '<h1>shop %s</h1>\n<p>build %s</p>\n' "$1" "$2" > "$d/www/index.html"
+  printf 'shop web %s, build %s\n' "$1" "$2" > "$d/etc/motd"
+  echo "$d"
+}
+
+# web TAG BUILD: shop/web:TAG of the base layer and the app layer of that build.
+web() {
+  img $REG/shop/web:$1 linux/386 /app/server /lab/img/base "$(webapp "$1" "$2")"
+}
+
+# The software list of the base layer (CycloneDX 1.6): the packages it was made of.
+sbom() {
+  comps=$(for p in musl busybox busybox-extras; do
+    v=$(awk -v p=$p '/^P:/{n=substr($0,3)} /^V:/{if(n==p){print substr($0,3); exit}}' /lib/apk/db/installed)
+    printf '{"type":"library","name":"%s","version":"%s","purl":"pkg:apk/alpine/%s@%s?arch=x86"}\n' "$p" "$v" "$p" "$v"
+  done | jq -s .)
+  jq -n --arg ref "$1" --argjson c "$comps" '{bomFormat:"CycloneDX",specVersion:"1.6",version:1,metadata:{component:{type:"container",name:$ref}},components:$c}'
+}
+
+# The build record (SLSA provenance v1) of the CI job that built REF from COMMIT.
+provenance() {
+  jq -n --arg commit "$2" --arg builder "$3" '{
+    buildDefinition:{
+      buildType:"https://git.lab/ci/buildtypes/image/v1",
+      externalParameters:{repository:"https://git.lab/shop/web.git",ref:"refs/heads/main"},
+      resolvedDependencies:[{uri:"git+https://git.lab/shop/web.git@refs/heads/main",digest:{gitCommit:$commit}}]},
+    runDetails:{builder:{id:$builder},metadata:{invocationId:("https://git.lab/shop/web/-/jobs/" + ($commit[0:6]))}}}'
+}
+
+sign() { cosign sign --yes --key $E/ci.key $OFF "$1" >/dev/null 2>&1; }
+attest() { cosign attest --yes --key $E/ci.key $OFF --type "$2" --predicate "$3" "$1" >/dev/null 2>&1; }
+
+seed() {
+  for s in "$@"; do
+    case $s in
+      web)
+        # shop/web 1.3 and 1.4, build 1 of each; the digests they start with are kept for the checks.
+        web 1.3 1; web 1.4 1
+        for t in 1.3 1.4; do digest $REG/shop/web:$t > $W/orig-$t; done ;;
+      tool)
+        for a in 386 amd64 arm64; do
+          d=$W/tool-$a; mkdir -p $d
+          cp /usr/libexec/dt/m10/hello-$a $d/hello; chmod 755 $d/hello
+          img $REG/shop/tool:1.0-$a linux/$a /hello $d
+        done
+        crane index append -m $REG/shop/tool:1.0-386 -m $REG/shop/tool:1.0-amd64 -m $REG/shop/tool:1.0-arm64 -t $REG/shop/tool:1.0 >/dev/null 2>&1
+        for a in 386 amd64 arm64; do crane delete $REG/shop/tool:1.0-$a 2>/dev/null || true; done ;;
+      signed)
+        d=$(digest $REG/shop/web:1.4)
+        sign $REG/shop/web@$d ;;
+      attested)
+        d=$(digest $REG/shop/web:1.4)
+        sbom $REG/shop/web:1.4 > $W/web.cdx.json
+        provenance $REG/shop/web:1.4 3f9c2e1a7b54d0c8e6f2a9b1c4d7e0f3a6b9c2d5 https://git.lab/ci/runners/shared > $W/web.prov.json
+        attest $REG/shop/web@$d cyclonedx $W/web.cdx.json
+        attest $REG/shop/web@$d slsaprovenance1 $W/web.prov.json ;;
+      layout)
+        # The image shop/web:1.4 as an OCI layout on disk: index.json and blobs/sha256.
+        rm -rf /root/web; crane pull --format oci $REG/shop/web:1.4 /root/web >/dev/null 2>&1 ;;
+      keys)
+        # The learner's own key pair (made in the signing lesson) and the CI's public key.
+        [ -s /root/cosign.key ] || (cd /root && cosign generate-key-pair >/dev/null 2>&1)
+        cp $E/ci.pub /root/ci.pub ;;
+      cipub)
+        cp $E/ci.pub /root/ci.pub ;;
+      sbom)
+        # The software list the build left beside the image (CycloneDX), for the learner to attach.
+        mkdir -p /root/build; sbom $REG/shop/web:1.3 > /root/build/web-1.3.cdx.json ;;
+      gate)
+        # The admission webhook lab-gate on https://gate.lab, trusting the CI key.
+        mkdir -p /etc/lab-gate/keys; cp $E/ci.pub /etc/lab-gate/keys/ci.pub
+        lab-gate serve; sleep 0.5 ;;
+      api)
+        # A new service the team releases: shop/api:2.0, built by CI, not signed yet, with its SBOM.
+        img $REG/shop/api:2.0 linux/386 /app/server /lab/img/base "$(webapp api-2.0 7)"
+        mkdir -p /root/release; sbom $REG/shop/api:2.0 > /root/release/api.cdx.json
+        digest $REG/shop/api:2.0 > $W/orig-api
+        cat > /root/release/deploy.yaml <<'EOF2'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: shop
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      containers:
+      - name: api
+        image: registry.lab/shop/api:2.0
+        ports:
+        - containerPort: 8080
+EOF2
+        ;;
+      incident)
+        # Someone pushed shop/web:1.4 from outside CI: another build, attested with a key nobody knows.
+        d=$(digest $REG/shop/web:1.4); echo "$d" > $W/signed-1.4
+        web 1.4 9 >/dev/null
+        x=$(digest $REG/shop/web:1.4)
+        (cd $W && rm -f stranger.key stranger.pub && cosign generate-key-pair --output-key-prefix stranger >/dev/null 2>&1)
+        provenance $REG/shop/web:1.4 9d1e0b7c4a2f68e3d5b1c9a7e4f2d0b8c6a3e1f5 https://ci.example.net/runners/laptop-17 > $W/stranger.prov.json
+        cosign attest --yes --key $W/stranger.key $OFF --type slsaprovenance1 --predicate $W/stranger.prov.json $REG/shop/web@$x >/dev/null 2>&1
+        rm -f $W/stranger.key ;;
+      rotate)
+        # The CI key leaked; a new one (ci2) signs from now on. 1.3 is signed by the new key only.
+        (cd $E && [ -s ci2.key ] || cosign generate-key-pair --output-key-prefix ci2 >/dev/null 2>&1)
+        cp $E/ci2.pub /root/ci2.pub
+        cosign sign --yes --key $E/ci2.key $OFF $REG/shop/web@$(digest $REG/shop/web:1.3) >/dev/null 2>&1 ;;
+      *) echo "lab-oci: no scene $s" >&2; exit 2 ;;
+    esac
+  done
+  rm -rf "$V2/repositories/lab"
+}
+
+# What the team's CI does on every push to main: build shop/web again and push it under the same tag.
+rebuild() {
+  ref=$1; tag=${ref##*:}
+  n=$(($(cat $W/build-$tag 2>/dev/null || echo 1) + 1)); echo $n > $W/build-$tag
+  web "$tag" "$n"
+  echo "CI: built $ref again (build $n) and pushed it: $(digest "$ref")"
+}
+
+# ── reading the registry's storage (for the lab's checks: no network, no Go) ──
+V2=$S/docker/registry/v2
+blob() { h=${1#sha256:}; cat "$V2/blobs/sha256/$(echo "$h" | cut -c1-2)/$h/data" 2>/dev/null; }
+# tagof REPO TAG: the manifest digest the tag points at, or nothing.
+tagof() { cat "$V2/repositories/$1/_manifests/tags/$2/current/link" 2>/dev/null; }
+
+# sigs REPO DIGEST KEY...: one line per signature or attestation of the image
+# that one of the public keys verifies: `@sig <predicateType> <key>`. The DSSE
+# envelope of each referrer (cosign's bundle format) is checked by openssl,
+# and its in-toto subject must name the image's digest.
+sigs() {
+  repo=$1 d=$2; shift 2
+  idx=$(tagof "$repo" "sha256-${d#sha256:}") || return 0
+  [ -n "$idx" ] || return 0
+  t=$(mktemp -d)
+  for m in $(blob "$idx" | jq -r '.manifests[]?.digest'); do
+    man=$(blob "$m")
+    pt=$(echo "$man" | jq -r '.annotations["dev.sigstore.bundle.predicateType"] // "unknown"')
+    blob "$(echo "$man" | jq -r '.layers[0].digest')" > $t/b.json
+    jq -r '.dsseEnvelope.payload' $t/b.json 2>/dev/null | base64 -d > $t/p.json 2>/dev/null || continue
+    jq -r '.dsseEnvelope.signatures[0].sig' $t/b.json | base64 -d > $t/s.der 2>/dev/null || continue
+    pty=$(jq -r '.dsseEnvelope.payloadType' $t/b.json)
+    jq -e --arg h "${d#sha256:}" 'any(.subject[]?; .digest.sha256 == $h)' $t/p.json >/dev/null 2>&1 || continue
+    printf 'DSSEv1 %d %s %d ' ${#pty} "$pty" "$(wc -c < $t/p.json)" > $t/pae
+    cat $t/p.json >> $t/pae
+    for k in "$@"; do
+      [ -s "$k" ] && openssl dgst -sha256 -verify "$k" -signature $t/s.der $t/pae >/dev/null 2>&1 && echo "@sig $pt $k"
+    done
+  done
+  rm -rf $t
+}
+
+case ${1:-} in
+  up) up ;;
+  seed) shift; seed "$@" ;;
+  rebuild) rebuild "$2" ;;
+  tag) tagof "$2" "$3"; echo ;;
+  blob) blob "$2" ;;
+  sigs) shift; sigs "$@" ;;
+  *) echo "usage: lab-oci up | seed SCENE... | rebuild REF | tag REPO TAG | blob DIGEST | sigs REPO DIGEST KEY..." >&2; exit 2 ;;
+esac

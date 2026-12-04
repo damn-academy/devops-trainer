@@ -3,8 +3,8 @@
   "release": "v3.24",
   "arch": "x86",
   "store": "ghcr.io/damn-academy/lab-apks",
-  "tag": "v3.24-x86-a5fbde79b353",
-  "lockedAt": "2026-12-03T11:58:15.542Z",
+  "tag": "v3.24-x86-b2e0be8c7c55",
+  "lockedAt": "2026-12-04T00:17:14.119Z",
   "indexes": {
     "community": {
       "sha256": "d9d7385bd8569258b58d48d1f6edd7a1f65bbb4af379c7d11b884c2ea1296b00",
@@ -346,6 +346,27 @@
       "size": 15827
     },
     {
+      "name": "cosign",
+      "version": "3.0.6-r3",
+      "repo": "community",
+      "sha256": "86266e4787e78176859e1460938e35c2a83c27b993be927155861678b32aed4e",
+      "size": 31418760
+    },
+    {
+      "name": "cosign-bash-completion",
+      "version": "3.0.6-r3",
+      "repo": "community",
+      "sha256": "1f3ac1b0bb5884e128aefa4f4e9dec60e3f678f30eaf9ae14ad46f85e961c29c",
+      "size": 10454
+    },
+    {
+      "name": "crane",
+      "version": "0.21.6-r2",
+      "repo": "community",
+      "sha256": "ba5801922a03322f0f714889d76bea69518bb643726b621e12bb8706177750f1",
+      "size": 5026220
+    },
+    {
       "name": "cryptsetup-libs",
       "version": "2.8.6-r0",
       "repo": "main",
@@ -435,6 +456,20 @@
       "repo": "main",
       "sha256": "bbb0f558f9b28edd20ed09ba45b08c069cf6bc1a9c31c77e900108ac8522e272",
       "size": 3769
+    },
+    {
+      "name": "docker-registry",
+      "version": "2.8.3-r25",
+      "repo": "community",
+      "sha256": "92f6fa5ad046d4ccd5d8b4537d58981bcd6dc069f87bf2ba7a800c068728fcf1",
+      "size": 10391743
+    },
+    {
+      "name": "docker-registry-openrc",
+      "version": "2.8.3-r25",
+      "repo": "community",
+      "sha256": "60ce458b22e320ded4d3ad3f8d2ff57ee21ccdf522ae6551e9d7414005190f93",
+      "size": 2465
     },
     {
       "name": "docs",
@@ -2038,6 +2073,13 @@
       "repo": "main",
       "sha256": "e1b81786a1cce905bb6530cb2abef0314e8a1947fe5b850a6b958013f382ab40",
       "size": 929473
+    },
+    {
+      "name": "pcsc-lite-libs",
+      "version": "2.4.0-r4",
+      "repo": "main",
+      "sha256": "505bc9ec7cf38eb401ac55b8ca42780ff4b8e32a1ddc9372ba469780481f603a",
+      "size": 23084
     },
     {
       "name": "pixman",

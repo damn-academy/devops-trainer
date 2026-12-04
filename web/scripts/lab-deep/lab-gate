@@ -1,0 +1,107 @@
+#!/bin/sh
+# lab-gate: an admission webhook that lets into the cluster only images from
+# registry.lab signed by a trusted key, the way Kyverno's verifyImages or
+# Sigstore's policy-controller do it, in a few dozen lines of shell.
+#
+# It answers POST /validate on https://gate.lab with an AdmissionReview
+# (admission.k8s.io/v1) about a pod. For every container and init container:
+#   1. the image must come from the registry named in /etc/lab-gate/registry;
+#   2. a tag is resolved to the digest the registry has for it right now;
+#   3. cosign must verify a signature of that digest with one of the public
+#      keys in /etc/lab-gate/keys/;
+#   4. the answer pins the image to that digest with a JSONPatch, so that the
+#      node runs the very image that was checked.
+# One image that fails is enough to refuse the pod.
+#
+#   lab-gate serve      start the webhook (socat on gate.lab:443, in the background)
+#   lab-gate review F   decide on the AdmissionReview in file F and print the answer
+set -u
+G=/etc/lab-gate
+E=/etc/lab-oci
+export COSIGN_PASSWORD= HOME=/root
+
+say() { printf '%s\n' "$*" >> /var/log/lab-gate.log; }
+
+# check IMAGE: prints the pinned reference, or a reason on stderr and fails.
+check() {
+  img=$1
+  reg=$(cat $G/registry 2>/dev/null || echo registry.lab)
+  case $img in
+    "$reg"/*) ;;
+    *) echo "image $img is not from $reg" >&2; return 1 ;;
+  esac
+  case $img in
+    *@sha256:*) name=${img%@*}; d=${img#*@} ;;
+    *) name=$img; d=$(crane digest "$img" 2>/dev/null) || { echo "image $img: $reg has no such image" >&2; return 1; } ;;
+  esac
+  repo=${name%:*}
+  for k in $G/keys/*.pub; do
+    [ -e "$k" ] || continue
+    if cosign verify --key "$k" --insecure-ignore-tlog=true "$repo@$d" >/dev/null 2>&1; then
+      echo "$name@$d"
+      return 0
+    fi
+  done
+  echo "image $img ($d): no signature made with a trusted key" >&2
+  return 1
+}
+
+review() {
+  req=$1
+  uid=$(jq -r '.request.uid' "$req")
+  patch='[]'; why=''; seen=''
+  for path in initContainers containers; do
+    n=$(jq -r ".request.object.spec.$path // [] | length" "$req")
+    j=0
+    while [ $j -lt "$n" ]; do
+      img=$(jq -r ".request.object.spec.$path[$j].image" "$req")
+      if pinned=$(check "$img" 2>/tmp/.gate-why); then
+        seen="$seen $pinned"
+        [ "$pinned" = "$img" ] || patch=$(echo "$patch" | jq -c --arg p "/spec/$path/$j/image" --arg v "$pinned" '. + [{op:"replace",path:$p,value:$v}]')
+      else
+        why=$(cat /tmp/.gate-why)
+        break 2
+      fi
+      j=$((j + 1))
+    done
+  done
+  if [ -n "$why" ]; then
+    say "deny $uid: $why"
+    jq -n --arg uid "$uid" --arg m "$why" '{apiVersion:"admission.k8s.io/v1",kind:"AdmissionReview",response:{uid:$uid,allowed:false,status:{code:403,message:$m}}}'
+  elif [ "$patch" = '[]' ]; then
+    say "allow $uid$seen"
+    jq -n --arg uid "$uid" '{apiVersion:"admission.k8s.io/v1",kind:"AdmissionReview",response:{uid:$uid,allowed:true}}'
+  else
+    say "allow $uid$seen, pinned: $patch"
+    jq -n --arg uid "$uid" --arg p "$(printf '%s' "$patch" | base64 -w0)" '{apiVersion:"admission.k8s.io/v1",kind:"AdmissionReview",response:{uid:$uid,allowed:true,patchType:"JSONPatch",patch:$p}}'
+  fi
+}
+
+# One HTTP request on stdin and stdout (socat runs this for every connection).
+http() {
+  len=0
+  read -r line || exit 0
+  while read -r h; do
+    h=$(printf '%s' "$h" | tr -d '\r')
+    [ -z "$h" ] && break
+    case $h in [Cc]ontent-[Ll]ength:*) len=$(printf '%s' "${h#*:}" | tr -dc 0-9) ;; esac
+  done
+  f=$(mktemp /tmp/.gate-req.XXXXXX)
+  head -c "$len" > "$f"
+  cp "$f" /tmp/.gate-last-request.json
+  body=$(review "$f")
+  rm -f "$f"
+  printf 'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s' "$(printf '%s' "$body" | wc -c)" "$body"
+}
+
+case ${1:-} in
+  serve)
+    mkdir -p $G/keys
+    [ -s $G/registry ] || echo registry.lab > $G/registry
+    pgrep -f 'socat.*gate.lab' >/dev/null || setsid socat "OPENSSL-LISTEN:443,bind=127.0.0.2,reuseaddr,fork,cert=$E/gate.lab.crt,key=$E/gate.lab.key,verify=0" EXEC:"/usr/local/bin/lab-gate http" > /dev/null 2>&1 < /dev/null &
+    ;;
+  http) http ;;
+  review) review "$2" ;;
+  check) check "$2" ;;
+  *) echo "usage: lab-gate serve | review FILE | check IMAGE" >&2; exit 2 ;;
+esac
