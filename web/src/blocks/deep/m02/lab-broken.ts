@@ -22,7 +22,7 @@ export const HW_BROKEN_TASKS: DeepGoal[] = [
     id: 'worker',
     prompt: bi('Под `worker` должен работать.', 'The pod `worker` must be running.'),
     reads: ['pods'],
-    check: { when: (f) => phase(podNamed(f, 'worker')) === 'Running' && ready(podNamed(f, 'worker'), 'worker'), fail: [{ if: () => true, say: bi('Под `worker` пока не работает.', 'The pod `worker` is not running yet.') }] },
+    check: { when: (f) => phase(podNamed(f, 'worker')) === 'Running' && ready(podNamed(f, 'worker'), 'worker'), fail: [{ if: () => true, say: bi('Под `worker` пока не работает. Что ему мешает, kubelet записал в события пода: `kubectl describe pod worker`.', 'The pod `worker` is not running yet. The kubelet wrote what stops it into the pod’s events: `kubectl describe pod worker`.') }] },
   },
   {
     id: 'report',

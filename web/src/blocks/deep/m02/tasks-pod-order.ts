@@ -22,7 +22,7 @@ spec:
   - name: shipper
     image: busybox:1.37
     restartPolicy: Always
-    command: ["sh", "-c", "touch /data/app.log; tail -F /data/app.log & trap 'exit 0' TERM; wait"]
+    command: ["sh", "-c", "touch /data/app.log; tail -F /data/app.log & trap 'sleep 1; exit 0' TERM; wait"]
     volumeMounts: [{name: data, mountPath: /data}]
   containers:
   - name: app
