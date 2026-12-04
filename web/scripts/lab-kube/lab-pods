@@ -60,22 +60,29 @@ EOF
   : > /var/log/shipped.log
   rm -f /var/log/lab-logger-stop /root/.logger-spec.json
   kc apply -f /root/logger.yaml
-  # The watcher: the spec as last seen, and how long the pod took to go away
-  # after it was deleted (seconds, from /proc/uptime).
+  # The watcher: the spec as last seen, and how long the pod took to stop
+  # after it was deleted, in seconds. The start is the moment of the delete
+  # (deletionTimestamp minus the grace period, by the API server on this same
+  # machine); the end is when the pod's last container stops, seen by crictl,
+  # so a slow kubectl on the emulated CPU does not lengthen the stop.
   if ! alive /run/lab-logger.pid; then
     setsid sh -c '
-      start=""
+      seen=""
       while true; do
         j=$(kubectl get pod logger -o json 2>/dev/null)
-        now=$(cut -d" " -f1 /proc/uptime)
-        if [ -n "$j" ]; then
+        if [ -z "$j" ]; then seen=""
+        else
           echo "$j" > /root/.logger-spec.json
-          if [ -z "$start" ] && echo "$j" | grep -q "\"deletionTimestamp\""; then start=$now; fi
-        elif [ -n "$start" ]; then
-          awk -v a="$start" -v b="$now" "BEGIN { printf \"%.1f\n\", b - a }" > /var/log/lab-logger-stop
-          start=""
+          ts=$(echo "$j" | sed -n "s/.*\"deletionTimestamp\": *\"\([^\"]*\)\".*/\1/p" | head -n 1)
+          if [ -n "$ts" ] && [ -z "$seen" ]; then
+            seen=1
+            g=$(echo "$j" | sed -n "s/.*\"deletionGracePeriodSeconds\": *\([0-9]*\).*/\1/p" | head -n 1)
+            until [ -z "$(crictl ps -q --state running --label io.kubernetes.pod.name=logger 2>/dev/null)" ]; do sleep 0.3; done
+            end=$(date +%s)
+            echo $(( end - $(date -d "$ts" +%s) + ${g:-0} )) > /var/log/lab-logger-stop
+          fi
         fi
-        sleep 0.5
+        sleep 1
       done' > /dev/null 2>&1 < /dev/null &
     echo $! > /run/lab-logger.pid
   fi
