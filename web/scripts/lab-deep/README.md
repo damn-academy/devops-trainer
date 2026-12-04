@@ -38,6 +38,11 @@ prepares the machine before the learner's shell starts:
 | `forker-start [--init FILE]` | starts the forker container; with `--init` PID 1 is `sh FILE /usr/libexec/dt/break/forker`, the learner's init; log in `/var/log/forker.log` |
 | `alloc N` | allocates N MiB and holds it until interrupted |
 | `burner` | keeps one CPU busy until killed; under a `cpu.max` quota its group is throttled (lab-deep boots the lab kernel with CFS bandwidth control, `PROFILE_KERNELS` in build-lab-image.mjs) |
+| `lab-oci up` | module 10: starts the registry Distribution 2.8 as `https://registry.lab` (127.0.0.1:443) with the lab's own certificate authority, which the system trusts; makes the CI key pair in `/etc/lab-oci` |
+| `lab-oci seed SCENE…` | pushes what a lab starts from: `web` (shop/web 1.3 and 1.4), `tool` (an index of 386, amd64 and arm64), `signed` (the CI signs 1.4), `attested` (CycloneDX SBOM and SLSA provenance on 1.4), `layout` (1.4 as an OCI layout in /root/web), `keys`, `cipub`, `sbom`, `api` (shop/api:2.0 and /root/release), `incident` (1.4 overwritten by a build attested with an unknown key), `rotate` (key ci2 signs 1.3), `gate` (starts `lab-gate`). Without internet: signing with `--use-signing-config=false --tlog-upload=false` |
+| `lab-oci rebuild REF` | plays CI: builds REF again with the next build number and pushes it under the same tag |
+| `lab-oci tag REPO TAG`, `lab-oci blob DIGEST`, `lab-oci sigs REPO DIGEST KEY…` | what the checks read straight from the registry's storage: where a tag points, a blob, and every signature or attestation of a digest that one of the keys verifies (DSSE checked with openssl) |
+| `lab-gate serve` | the admission webhook on `https://gate.lab/validate` (127.0.0.2:443, socat): admits a pod only if every image is in `registry.lab` and signed by a key in `/etc/lab-gate/keys/*.pub`, pins images by digest with a JSONPatch, logs every answer to `/var/log/lab-gate.log` |
 
 ## The outside host
 

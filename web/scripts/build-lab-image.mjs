@@ -204,7 +204,12 @@ function deepOverlay(put, { tree, units, store }) {
   const src = (name) => readFileSync(join(DEEP_DIR, name));
   put('etc/init.d/lab-deep', src('lab-deep.initd'), 0o755);
   put('usr/libexec/dt/lab-deep-setup', src('setup.sh'), 0o755);
-  for (const cmd of ['lab-net', 'lab-break', 'forker-start', 'alloc', 'burner']) put(`usr/local/bin/${cmd}`, src(cmd), 0o755);
+  for (const cmd of ['lab-net', 'lab-break', 'forker-start', 'alloc', 'burner', 'lab-oci', 'lab-gate']) put(`usr/local/bin/${cmd}`, src(cmd), 0o755);
+  // Module 10: the tiny programs of the multi-architecture image (one per
+  // platform, they print `hello from linux/<arch>`) and an AdmissionReview
+  // recorded from kube-apiserver 1.37.3 for the admission lesson.
+  for (const a of ['386', 'amd64', 'arm64']) put(`usr/libexec/dt/m10/hello-${a}`, src(`m10/hello-${a}`), 0o755);
+  put('lab/m10/review-web.json', src('m10/review-web.json'), 0o644);
   for (const f of readdirSync(join(DEEP_DIR, 'break')).sort()) put(`usr/libexec/dt/break/${f}`, src(`break/${f}`), 0o755);
   // The image layers: a BusyBox root made of the packages' own files (applet
   // links are added on the first boot by lab-deep-setup), then the files of each layer.
