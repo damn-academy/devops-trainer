@@ -100,15 +100,15 @@ const SOLUTIONS: Record<string, Sol> = {
     { goal: 'shared', lines: [file('/root/pair.yaml', PAIR), 'kubectl apply -f /root/pair.yaml', ready('pair'), 'sleep 6; kubectl logs pair -c reader'] },
   ],
   'pod-order': [
-    { goal: 'init', lines: [file('/root/web.yaml', WEB), 'kubectl apply -f /root/web.yaml', 'timeout 90 kubectl get pod web -w', until('kubectl logs web -c shipper', 'prepared', 60)], waitMs: 5000 },
+    { goal: 'init', lines: [file('/root/web.yaml', WEB), 'kubectl apply -f /root/web.yaml; timeout 120 kubectl get pod web -w', until('kubectl logs web -c shipper', 'prepared', 60)], waitMs: 5000 },
     { goal: 'sidecar', lines: [ready('web'), 'kubectl get pod web', 'kubectl describe pod web'] },
     { goal: 'prestop', lines: ['kubectl get pod web -o yaml'] },
-    { goal: 'grace', lines: ['(kubectl logs -f web -c shipper > /tmp/ship.log 2>&1 &)', 'sleep 2; time kubectl delete pod web', 'sleep 2; tail -n 3 /tmp/ship.log'], waitMs: 3000 },
+    { goal: 'grace', lines: ['kubectl logs -f web -c shipper > /tmp/ship.log 2>&1 &', 'time kubectl delete pod web', 'tail -n 3 /tmp/ship.log'], waitMs: 3000 },
   ],
   'pod-debug': [
     { goal: 'noshell', lines: [ready('quiet'), 'kubectl exec quiet -- sh'] },
     { goal: 'debug', lines: [...debug('quiet', 'dbg1', '', 'ps; ip addr'), 'kubectl get pod quiet -o wide'] },
-    { goal: 'target', lines: debug('quiet', 'dbg2', 'web', "tr '\\\\0' '\\\\n' < /proc/1/environ") },
+    { goal: 'target', lines: ['kubectl get configmap quiet-config -o yaml', ...debug('quiet', 'dbg2', 'web', "tr '\\\\0' '\\\\n' < /proc/1/environ")] },
   ],
   'm02.lab-static': [
     { goal: 'shop', lines: [file(`${M}/shop.yaml`, SHOP), until('crictl ps --name tail --state running', 'tail', 90), 'sleep 6'] },
@@ -137,14 +137,20 @@ const SOLUTIONS: Record<string, Sol> = {
       ],
     },
   ],
-  // Both variants of each pool are solved, so the same lines pass every variant.
+  // The scene plants every variant of every pool at once, each on its own
+  // object, and the lines solve them all, so whichever variant the exam page
+  // draws, its goal passes.
   'exam.m02': [
     { goal: 'metrics', lines: ['grep -i metrics /var/log/kubelet.log | tail -2', "sed -i 's/name: Metrics/name: metrics/' /root/exam/metrics.yaml", `cp /root/exam/metrics.yaml ${M}/metrics.yaml`, until('crictl ps --name metrics --state running', 'metrics', 90)] },
+    { goal: 'exporter', lines: ['grep -i exporter /var/log/kubelet.log | tail -2', "sed -i 's/^containers:/  containers:/; /^- name: exporter/,$ s/^/  /' /root/exam/exporter.yaml", `cp /root/exam/exporter.yaml ${M}/exporter.yaml`, until('crictl ps --name exporter --state running', 'exporter', 90)] },
+    { goal: 'collector', lines: ['kubectl get pod collector-node-1 -o jsonpath="{.spec.containers[0].image}"; echo', `grep -l 'name: collector' ${M}/*`, `rm ${M}/collector.yaml.bak`, until('crictl ps --name collector --state running', 'collector', 90)] },
     { goal: 'shop', lines: ['kubectl describe pod shop | tail -n 4', 'kubectl create configmap shop-config --from-literal=mode=live', ready('shop', 900)] },
+    { goal: 'cart', lines: ['kubectl describe pod cart | tail -n 4', 'kubectl create secret generic cart-secret --from-literal=token=s3cret', ready('cart', 900)] },
+    { goal: 'checkout', lines: ['kubectl describe pod checkout | tail -n 4', `kubectl patch configmap checkout-config -p '{"data":{"mode":"live"}}'`, ready('checkout', 900)] },
     {
       goal: 'stop-3',
       lines: [
-        "sed -i 's/terminationGracePeriodSeconds: 60/terminationGracePeriodSeconds: 12/; s/\"sleep\", \"1\"/\"sleep\", \"5\"/; s/^  - name: gateway$/  - name: gateway\\n    terminationMessagePolicy: FallbackToLogsOnError/' /root/exam/gateway.yaml",
+        "sed -i 's/terminationGracePeriodSeconds: 60/terminationGracePeriodSeconds: 12/; s/\"sleep\", \"1\"/\"sleep\", \"5\"/; s/^  - name: gateway$/  - name: gateway\\n    terminationMessagePolicy: FallbackToLogsOnError\\n    terminationMessagePath: \\/tmp\\/gateway.err/' /root/exam/gateway.yaml",
         'kubectl delete pod gateway',
         'kubectl apply -f /root/exam/gateway.yaml',
         ready('gateway'),
@@ -155,13 +161,15 @@ const SOLUTIONS: Record<string, Sol> = {
       goal: 'upstream',
       lines: [
         ...debug('agent', 'dbg', 'agent', "tr '\\\\0' '\\\\n' < /proc/1/environ; ls -l /proc/1/fd"),
-        "kubectl logs agent -c dbg | grep -o 'http://[0-9.:]*' > /root/exam/answer.txt",
+        'kubectl get configmap agent-config -o yaml | grep UPSTREAM',
+        "kubectl logs agent -c dbg | grep '^UPSTREAM=' | cut -d= -f2- > /root/exam/answer.txt",
         "kubectl logs agent -c dbg | grep -o '/var/run/[a-z.]*' >> /root/exam/answer.txt",
         'cat /root/exam/answer.txt',
       ],
     },
     { goal: 'openfile', lines: ['cat /root/exam/answer.txt'] },
     { goal: 'termlog', lines: ['kubectl get pod gateway -o jsonpath="{.spec.containers[0].terminationMessagePolicy}"; echo'] },
+    { goal: 'termpath', lines: ['kubectl get pod gateway -o jsonpath="{.spec.containers[0].terminationMessagePath}"; echo'] },
   ],
 };
 

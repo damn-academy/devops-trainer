@@ -1,8 +1,13 @@
 #!/bin/sh
 # lab-pods <name>  (re)creates a pod of the module 2 labs through the API:
-#   quiet        lesson 5: an application from lab/noshell:1, no shell
-#   vault-agent  homework 4: the same image, a wrong UPSTREAM, an open file
-#   exam         the module exam: /root/exam/ with metrics, shop, gateway, agent
+#   quiet        lesson 5: an application from lab/noshell:1, no shell; its
+#                UPSTREAM comes from the ConfigMap quiet-config, which gets
+#                a new value after the start, so the process keeps the old one
+#   vault-agent  homework 4: the same image and the same ConfigMap trick
+#   exam         the module exam: /root/exam/ with every variant of every
+#                task at once (the static pods metrics, exporter, collector;
+#                the pods shop, cart, checkout, gateway, agent), so the task
+#                the exam page draws always has its scene
 #   logger       homework 3: writes /root/logger.yaml (an app and an ordinary
 #                shipper container that loses the last line) and applies it;
 #                a watcher keeps the pod's last spec and its stop time
@@ -11,8 +16,15 @@ set -u
 alive() { p=$(cat "$1" 2>/dev/null); [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
 kc() { kubectl "$@"; }
 
-noshell() { # noshell <pod> <container> <upstream>
+# noshell <pod> <container> <old upstream> <new upstream>: the pod takes
+# UPSTREAM from the ConfigMap <pod>-config; once its container runs, the
+# ConfigMap gets the new value. The pod spec shows only the reference, the
+# ConfigMap shows the new value, and the process keeps the old one, which is
+# readable only from /proc/1/environ of the process.
+noshell() {
   kc delete pod "$1" --ignore-not-found --wait=true >/dev/null 2>&1
+  kc delete configmap "$1-config" --ignore-not-found >/dev/null 2>&1
+  kc create configmap "$1-config" --from-literal=UPSTREAM="$3" >/dev/null
   kc apply -f - <<EOF
 apiVersion: v1
 kind: Pod
@@ -26,8 +38,13 @@ spec:
     imagePullPolicy: Never
     env:
     - name: UPSTREAM
-      value: $3
+      valueFrom:
+        configMapKeyRef: {name: $1-config, key: UPSTREAM}
 EOF
+  # Wait for the container itself (crictl is cheap on the emulated CPU), at most ten minutes.
+  i=0
+  until crictl ps -q --state running --label io.kubernetes.pod.name="$1" --label io.kubernetes.container.name="$2" 2>/dev/null | grep -q . || [ $i -ge 200 ]; do sleep 3; i=$((i + 1)); done
+  kc patch configmap "$1-config" -p "{\"data\":{\"UPSTREAM\":\"$4\"}}" >/dev/null
 }
 
 logger() {
@@ -89,9 +106,12 @@ EOF
 }
 
 exam() {
-  E=/root/exam; mkdir -p $E
-  # metrics: a static pod whose name is not a valid object name, so the
-  # kubelet refuses the file (the reason is in the kubelet's log).
+  E=/root/exam; M=/etc/kubernetes/manifests; mkdir -p $E
+  # The page draws one task of each pool, and this scene cannot know which:
+  # every variant is planted at once, each on its own object.
+
+  # Static pods (pool "static"). metrics: the name is not a valid object
+  # name, so the kubelet refuses the file (the reason is in its log).
   cat > $E/metrics.yaml <<'EOF'
 apiVersion: v1
 kind: Pod
@@ -103,9 +123,44 @@ spec:
     image: busybox:1.37
     command: ["sh", "-c", "while true; do echo up; sleep 15; done"]
 EOF
-  cp $E/metrics.yaml /etc/kubernetes/manifests/metrics.yaml
-  # shop: a correct spec that needs a ConfigMap nobody created; with a wrong
-  # value it crashes and says what it expects.
+  cp $E/metrics.yaml $M/metrics.yaml
+  # exporter: `containers` at the indent of `spec`, so the pod has no
+  # containers and the kubelet refuses the file.
+  cat > $E/exporter.yaml <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: exporter
+spec:
+containers:
+- name: exporter
+  image: busybox:1.37
+  command: ["sh", "-c", "while true; do echo exported; sleep 15; done"]
+EOF
+  cp $E/exporter.yaml $M/exporter.yaml
+  # collector: the new file is right, but an editor's backup of the old one
+  # stays in the same directory with the same pod name. The kubelet reads
+  # every file there, and of two pods with one name it keeps the file listed
+  # last, the backup, whose image is not on the node.
+  cat > $E/collector.yaml <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: collector
+spec:
+  containers:
+  - name: collector
+    image: busybox:1.37
+    command: ["sh", "-c", "while true; do echo collected; sleep 15; done"]
+EOF
+  cp $E/collector.yaml $M/collector.yaml
+  sed 's/busybox:1.37/busybox:1.36/' $E/collector.yaml > $M/collector.yaml.bak
+
+  # Pods that need configuration (pool "config"); the specs are right, and
+  # with a wrong value the application exits and says what it expects. While
+  # the volume cannot be mounted, the pod stays ContainerCreating and the
+  # events repeat FailedMount.
+  # shop: a ConfigMap volume, the ConfigMap shop-config does not exist.
   cat > $E/shop.yaml <<'EOF'
 apiVersion: v1
 kind: Pod
@@ -125,7 +180,54 @@ spec:
   - name: config
     configMap: {name: shop-config}
 EOF
-  # gateway: a pause too short for the load balancer and a grace period far too long.
+  # cart: a Secret volume, the Secret cart-secret does not exist.
+  cat > $E/cart.yaml <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cart
+spec:
+  nodeName: node-1
+  containers:
+  - name: cart
+    image: busybox:1.37
+    command: ["sh", "-c", "[ -s /etc/cart/token ] || { echo 'fatal: /etc/cart/token is missing or empty'; exit 1; }; touch /tmp/ready; while true; do sleep 10; done"]
+    readinessProbe:
+      exec: {command: ["test", "-f", "/tmp/ready"]}
+      periodSeconds: 3
+    volumeMounts: [{name: keys, mountPath: /etc/cart}]
+  volumes:
+  - name: keys
+    secret: {secretName: cart-secret}
+EOF
+  # checkout: the ConfigMap checkout-config exists, but has the key MODE,
+  # while the volume asks for the key mode in `items`.
+  cat > $E/checkout.yaml <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: checkout
+spec:
+  nodeName: node-1
+  containers:
+  - name: checkout
+    image: busybox:1.37
+    command: ["sh", "-c", "m=$(cat /etc/checkout/mode 2>/dev/null); [ \"$m\" = live ] || { echo \"fatal: /etc/checkout/mode is '$m', expected 'live'\"; exit 1; }; touch /tmp/ready; while true; do sleep 10; done"]
+    readinessProbe:
+      exec: {command: ["test", "-f", "/tmp/ready"]}
+      periodSeconds: 3
+    volumeMounts: [{name: config, mountPath: /etc/checkout}]
+  volumes:
+  - name: config
+    configMap:
+      name: checkout-config
+      items:
+      - {key: mode, path: mode}
+EOF
+
+  # gateway: a pause too short for the load balancer and a grace period far
+  # too long. When the listener fails, the application writes the reason to
+  # /tmp/gateway.err.
   cat > $E/gateway.yaml <<'EOF'
 apiVersion: v1
 kind: Pod
@@ -137,25 +239,29 @@ spec:
   containers:
   - name: gateway
     image: busybox:1.37
-    command: ["nc", "-lk", "-p", "8080", "-e", "echo", "gateway"]
+    command: ["sh", "-c", "nc -lk -p 8080 -e echo gateway || { echo 'gateway: the listener on port 8080 failed' > /tmp/gateway.err; exit 1; }"]
     lifecycle:
       preStop:
         exec: {command: ["sleep", "1"]}
 EOF
-  for p in shop gateway agent; do kubectl delete pod $p --ignore-not-found --wait=false >/dev/null 2>&1; done
+  for p in shop cart checkout gateway agent; do kubectl delete pod $p --ignore-not-found --wait=false >/dev/null 2>&1; done
+  kubectl delete configmap shop-config checkout-config agent-config --ignore-not-found >/dev/null 2>&1
+  kubectl delete secret cart-secret --ignore-not-found >/dev/null 2>&1
   sleep 1
-  kubectl apply -f $E/shop.yaml -f $E/gateway.yaml
-  # The address differs between attempts, so a retake has a new answer.
-  set -- 10.20.0.21:8443 10.20.4.17:9443 10.20.9.30:8443 10.20.2.11:7443
+  kubectl create configmap checkout-config --from-literal=MODE=live >/dev/null
+  kubectl apply -f $E/shop.yaml -f $E/cart.yaml -f $E/checkout.yaml -f $E/gateway.yaml
+  # The process keeps the address it started with, and the ConfigMap gets
+  # the next one; both differ between attempts, so a retake has a new answer.
+  set -- 10.20.0.21:8443 10.20.4.17:9443 10.20.9.30:8443 10.20.2.11:7443 10.20.0.21:8443
   shift $(( $(od -An -N1 -tu1 /dev/urandom) % 4 ))
-  noshell agent agent "http://$1"
+  noshell agent agent "http://$1" "http://$2"
   rm -f $E/answer.txt
 }
 
 case "${1:-}" in
   exam) exam ;;
-  quiet) noshell quiet web http://10.20.0.7:8200 ;;
-  vault-agent) noshell vault-agent agent http://10.20.0.13:8201 ;;
+  quiet) noshell quiet web http://10.20.0.7:8200 http://10.20.0.9:8200 ;;
+  vault-agent) noshell vault-agent agent http://10.20.0.13:8201 http://10.20.0.31:8201 ;;
   logger) logger ;;
   *) echo "usage: lab-pods quiet|vault-agent|logger|exam" >&2; exit 2 ;;
 esac

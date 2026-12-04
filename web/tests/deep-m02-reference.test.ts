@@ -78,9 +78,18 @@ describe.skipIf(!prefix)('module 2 on a real Kubernetes node', () => {
       const lab = labs.get(id)!;
       const s = sh([RESET, ...(lab.machines[0].setup ?? [])].join('\n'), 900_000);
       log(`## ${id} (setup exit ${s.exit})`);
+      const failed: string[] = [];
+      // Before the solution no goal passes, except those read after the lab.
+      const reach0: Record<string, { exit: number; out: string }> = {};
+      for (const p of (lab.probes ?? []) as LabProbe[]) reach0[p.id] = sh(p.cmd, 120_000);
+      const f0 = { reach: reach0, term: { main: [] } } as unknown as Facts;
+      const early = lab.tasks.filter((g) => !(g as { after?: boolean }).after && evaluateCheck(g.check, f0).pass).map((g) => g.id);
+      if (early.length) {
+        log(`FAIL ${id}: passes before the solution: ${early.join(', ')}`);
+        failed.push(...early.map((g) => `before:${g}`));
+      }
       const term: { cmd: string; out: string }[] = [];
       const ever = new Set<string>();
-      const failed: string[] = [];
       for (const step of sol) {
         const t0 = Date.now();
         const r = sh(step.lines.join('\n'));

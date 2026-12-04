@@ -1,14 +1,19 @@
 // Tasks of lesson 5 «Отладка пода: события, журналы и ephemeral-контейнер»
 // (module-02/text-2.ru.md, deep.pod-debug). At boot the control plane is
 // connected and the pod `quiet` runs from lab/noshell:1, an image with one
-// static executable, /server, and nothing else.
+// static executable, /server, and nothing else (`lab-pods quiet`). Its
+// UPSTREAM comes from the ConfigMap quiet-config, which gets a new value right
+// after the start: the pod spec shows only the reference, the ConfigMap the
+// new value, and the process keeps the old one.
 
 import { bi } from '../../../core/i18n';
 import type { Facts } from '../../../core/types';
 import { anyOut } from '../lab';
-import { API_SETUP, applyYaml, kubeLab, nodeMachine, podNamed, podsProbe, restarts, type DeepGoal } from './node';
+import { API_SETUP, kubeLab, nodeMachine, podNamed, podsProbe, restarts, type DeepGoal } from './node';
 
+/** The value the process starts with; `lab-pods quiet` then puts QUIET_NEW into the ConfigMap. */
 export const QUIET_UPSTREAM = 'http://10.20.0.7:8200';
+export const QUIET_NEW = 'http://10.20.0.9:8200';
 
 export const QUIET = `apiVersion: v1
 kind: Pod
@@ -22,7 +27,8 @@ spec:
     imagePullPolicy: Never
     env:
     - name: UPSTREAM
-      value: ${QUIET_UPSTREAM}`;
+      valueFrom:
+        configMapKeyRef: {name: quiet-config, key: UPSTREAM}`;
 
 const quiet = (f: Facts) => podNamed(f, 'quiet');
 const ephemerals = (f: Facts): any[] => quiet(f)?.spec?.ephemeralContainers ?? [];
@@ -62,8 +68,8 @@ export const DEBUG_TASKS: DeepGoal[] = [
   {
     id: 'target',
     prompt: bi(
-      'Добавьте ещё один отладочный контейнер, на этот раз с флагом `--target=web`, и найдите в нём значение переменной `UPSTREAM` процесса приложения: `tr \'\\0\' \'\\n\' < /proc/1/environ`.',
-      'Add one more debugging container, this time with `--target=web`, and find the value of the application process’s `UPSTREAM` variable in it: `tr \'\\0\' \'\\n\' < /proc/1/environ`.',
+      'Переменная `UPSTREAM` приложения берёт значение из ConfigMap `quiet-config`, и в описании пода (`kubectl get pod quiet -o yaml`) видна только ссылка на него. Посмотрите значение в самом ConfigMap командой `kubectl get configmap quiet-config -o yaml`. Затем добавьте ещё один отладочный контейнер, на этот раз с флагом `--target=web`, и найдите в нём значение, с которым работает процесс приложения: `tr \'\\0\' \'\\n\' < /proc/1/environ`. Совпадают ли два адреса?',
+      'The application’s `UPSTREAM` variable takes its value from the ConfigMap `quiet-config`, and the pod spec (`kubectl get pod quiet -o yaml`) shows only a reference to it. Look at the value in the ConfigMap itself with `kubectl get configmap quiet-config -o yaml`. Then add one more debugging container, this time with `--target=web`, and find in it the value the application’s process works with: `tr \'\\0\' \'\\n\' < /proc/1/environ`. Do the two addresses match?',
     ),
     reads: ['pods'],
     term: true,
@@ -74,15 +80,15 @@ export const DEBUG_TASKS: DeepGoal[] = [
     hints: { H1: bi('Команда целиком: `kubectl debug -it quiet --image=busybox:1.37 --target=web -- sh`.', 'The whole command: `kubectl debug -it quiet --image=busybox:1.37 --target=web -- sh`.') },
     concepts: ['deep.ephemeral'],
     explain: bi(
-      'С флагом `--target` отладочный контейнер вошёл в пространство PID приложения, и процесс номер 1 в нём — это `/server`. Через его `/proc/1/environ` видны переменные, с которыми приложение запустилось.',
-      'With `--target` the debugging container joined the application’s PID namespace, and process number 1 in it is `/server`. Its `/proc/1/environ` shows the variables the application was started with.',
+      'С флагом `--target` отладочный контейнер вошёл в пространство PID приложения, и процесс номер 1 в нём — это `/server`. Через его `/proc/1/environ` видны переменные, с которыми приложение запустилось. Адрес там старый, а в ConfigMap уже новый: kubelet подставляет значение из ConfigMap в переменную окружения один раз, при создании контейнера, и процесс не узнает об изменении, пока контейнер не создадут заново.',
+      'With `--target` the debugging container joined the application’s PID namespace, and process number 1 in it is `/server`. Its `/proc/1/environ` shows the variables the application was started with. The address there is the old one, while the ConfigMap already holds the new one: the kubelet puts a ConfigMap value into an environment variable once, when it creates the container, and the process does not learn of the change until the container is created again.',
     ),
   },
 ];
 
 export const DEBUG_LAB = kubeLab({
   id: 'pod-debug',
-  machines: [nodeMachine(bi('узел node-1 с управляющим слоем и подом quiet', 'node node-1 with the control plane and the pod quiet'), [...API_SETUP, applyYaml(QUIET)])],
+  machines: [nodeMachine(bi('узел node-1 с управляющим слоем и подом quiet', 'node node-1 with the control plane and the pod quiet'), [...API_SETUP, 'lab-pods quiet >/dev/null 2>&1; true'])],
   probes: [podsProbe],
   tasks: DEBUG_TASKS,
 });
