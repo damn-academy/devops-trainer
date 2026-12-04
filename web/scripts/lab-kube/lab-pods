@@ -75,13 +75,15 @@ spec:
     hostPath: {path: /var/log, type: Directory}
 EOF
   : > /var/log/shipped.log
-  rm -f /var/log/lab-logger-stop /root/.logger-spec.json
+  rm -f /var/log/lab-logger-stop /var/log/lab-logger-codes /root/.logger-spec.json
   kc apply -f /root/logger.yaml
   # The watcher: the spec as last seen, and how long the pod took to stop
   # after it was deleted, in seconds. The start is the moment of the delete
   # (deletionTimestamp minus the grace period, by the API server on this same
   # machine); the end is when the pod's last container stops, seen by crictl,
-  # so a slow kubectl on the emulated CPU does not lengthen the stop.
+  # so a slow kubectl on the emulated CPU does not lengthen the stop. The
+  # exit codes of the pod's containers say whether the kubelet had to KILL
+  # anyone (137): on the emulated CPU the seconds run long, the codes do not.
   if ! alive /run/lab-logger.pid; then
     setsid sh -c '
       seen=""
@@ -94,8 +96,13 @@ EOF
           if [ -n "$ts" ] && [ -z "$seen" ]; then
             seen=1
             g=$(echo "$j" | sed -n "s/.*\"deletionGracePeriodSeconds\": *\([0-9]*\).*/\1/p" | head -n 1)
+            uid=$(echo "$j" | sed -n "s/.*\"uid\": *\"\([^\"]*\)\".*/\1/p" | head -n 1)
+            ids=$(crictl ps -a -q --label io.kubernetes.pod.uid=$uid 2>/dev/null)
             until [ -z "$(crictl ps -q --state running --label io.kubernetes.pod.name=logger 2>/dev/null)" ]; do sleep 0.3; done
             end=$(date +%s)
+            for c in $ids; do
+              crictl inspect -o go-template --template "{{.status.metadata.name}}={{.status.exitCode}} " $c 2>/dev/null
+            done > /var/log/lab-logger-codes
             echo $(( end - $(date -d "$ts" +%s) + ${g:-0} )) > /var/log/lab-logger-stop
           fi
         fi

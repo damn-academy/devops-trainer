@@ -122,8 +122,8 @@ const SOLUTIONS: Record<string, Sol> = {
     { goal: 'notes', lines: ["printf 'api: a typo in the image tag, ImagePullBackOff\\nworker: no ConfigMap worker-config, CreateContainerConfigError\\nreport: REPORT_DIR is not set, kubectl logs --previous\\nfront: readiness on port 80, READY 0/1\\n' > /root/pods.txt"] },
   ],
   'm02.lab-shutdown': [
-    { goal: 'spec', lines: [file('/root/logger.yaml', LOGGER_FIXED), 'kubectl delete pod logger', 'sleep 3; rm -f /var/log/lab-logger-stop', ': > /var/log/shipped.log', 'kubectl apply -f /root/logger.yaml', ready('logger'), 'sleep 5'] },
-    { goal: 'bye', lines: ['time kubectl delete pod logger', 'i=0; until [ -s /var/log/lab-logger-stop ] || [ $i -ge 30 ]; do sleep 1; i=$((i + 1)); done; tail -n 2 /var/log/shipped.log; cat /var/log/lab-logger-stop'], waitMs: 3000 },
+    { goal: 'spec', lines: [file('/root/logger.yaml', LOGGER_FIXED), 'kubectl delete pod logger', 'sleep 3; rm -f /var/log/lab-logger-stop /var/log/lab-logger-codes', ': > /var/log/shipped.log', 'kubectl apply -f /root/logger.yaml', ready('logger'), 'sleep 5'] },
+    { goal: 'bye', lines: ['time kubectl delete pod logger', 'i=0; until [ -s /var/log/lab-logger-stop ] || [ $i -ge 30 ]; do sleep 1; i=$((i + 1)); done; tail -n 2 /var/log/shipped.log; cat /var/log/lab-logger-stop /var/log/lab-logger-codes'], waitMs: 3000 },
   ],
   'm02.lab-noshell': [
     {

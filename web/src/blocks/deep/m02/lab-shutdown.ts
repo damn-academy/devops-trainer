@@ -9,7 +9,7 @@ import { lab, practiceLesson } from '../practice';
 import { API_SETUP, ctrSpec, kubeLab, nodeMachine, podNamed, podsProbe, type DeepGoal } from './node';
 import { M, src } from './sources';
 
-const shippedProbe = { id: 'shipped', on: 'node', cmd: 'tail -n 1 /var/log/shipped.log 2>/dev/null | sed "s/^/@last /"; cat /root/.logger-spec.json 2>/dev/null | tr -d "\\n" | sed "s/^/@spec /"; echo; cat /var/log/lab-logger-stop 2>/dev/null | sed "s/^/@stop /"; true' };
+const shippedProbe = { id: 'shipped', on: 'node', cmd: 'tail -n 1 /var/log/shipped.log 2>/dev/null | sed "s/^/@last /"; cat /root/.logger-spec.json 2>/dev/null | tr -d "\\n" | sed "s/^/@spec /"; echo; cat /var/log/lab-logger-stop 2>/dev/null | sed "s/^/@stop /"; cat /var/log/lab-logger-codes 2>/dev/null | sed "s/^/@codes /"; echo; true' };
 
 /** The logger pod's spec as last seen in the API (kept by the lab-logger watcher, since the pod is deleted in the end). */
 const loggerSpec = (f: Facts): any => {
@@ -21,6 +21,10 @@ const loggerSpec = (f: Facts): any => {
     return null;
   }
 };
+/** The exit codes of the logger's containers after its last stop, as the watcher saw them in crictl: `app=0 shipper=0`. */
+const codesOf = (f: Facts): string => tag(f, 'shipped', 'codes').trim();
+/** Whether the kubelet had to end a container with KILL (code 137) because the grace period ran out. */
+const killed = (f: Facts): boolean => /=137\b/.test(codesOf(f));
 const sleepOf = (cmd: string[]): number => Number(/sleep\s+(\d+)/.exec(cmd.join(' '))?.[1] ?? 0);
 
 export const HW_SHUTDOWN_TASKS: DeepGoal[] = [
@@ -53,11 +57,14 @@ export const HW_SHUTDOWN_TASKS: DeepGoal[] = [
     reads: ['pods', 'shipped'],
     after: true,
     check: {
-      when: (f) => !podNamed(f, 'logger') && tag(f, 'shipped', 'last') === 'bye' && Number(tag(f, 'shipped', 'stop') || 99) < 15,
+      // The stop must end within the grace period by the kubelet's own clock: no container was ended by KILL.
+      // Wall seconds on the emulated CPU run long, so they are not the measure.
+      when: (f) => !podNamed(f, 'logger') && tag(f, 'shipped', 'last') === 'bye' && codesOf(f) !== '' && !killed(f),
       fail: [
         { if: (f) => !!podNamed(f, 'logger'), say: bi('Под `logger` ещё не удалён.', 'The pod `logger` is not deleted yet.') },
         { if: (f) => tag(f, 'shipped', 'last') !== 'bye', say: bi('Последняя строка в `/var/log/shipped.log` — не `bye`: отправитель остановился раньше приложения.', 'The last line of `/var/log/shipped.log` is not `bye`: the shipper stopped before the application.') },
-        { if: () => true, say: bi('Строка дошла, но остановка заняла пятнадцать секунд или больше.', 'The line arrived, but the stop took fifteen seconds or more.') },
+        { if: (f) => killed(f), say: bi('Строка дошла, но срока остановки не хватило: kubelet завершил контейнер сигналом KILL, код 137. Проверьте, что отправитель обрабатывает TERM.', 'The line arrived, but the grace period was not enough: the kubelet ended a container with KILL, code 137. Check that the shipper handles TERM.') },
+        { if: () => true, say: bi('Строка дошла, но наблюдатель на узле не увидел остановку пода. Создайте под заново командой `kubectl apply -f /root/logger.yaml` и удалите его ещё раз.', 'The line arrived, but the watcher on the node did not see the pod stop. Create the pod again with `kubectl apply -f /root/logger.yaml` and delete it once more.') },
       ],
     },
     hints: { H2: bi('Приложение в этом поде печатает `bye`, когда получает TERM; перед этим ему нужно три секунды, чтобы закончить работу.', 'The application in this pod prints `bye` when it gets TERM; before that it needs three seconds to finish its work.') },
