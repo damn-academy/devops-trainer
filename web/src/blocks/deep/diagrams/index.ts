@@ -29,6 +29,7 @@ const ORDER = [
   'deep.d.api-object',
   'deep.d.control-plane',
   'deep.d.csi',
+  'deep.d.access-chain',
 ];
 
 const files = import.meta.glob<{ spec: DiagramSpec }>(['./*.ts', '!./*.text.ts', '!./*.test.ts', '!./index.ts'], { eager: true });

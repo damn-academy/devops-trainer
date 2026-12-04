@@ -374,9 +374,12 @@ export interface Task {
  * How a task runs on a real cluster. `simOnly` keeps it in the simulator on
  * the real cluster in the tab, with the reason; `onServer` says how it fares
  * on the company's server (serverlab/cluster.ts): `true` when it runs there,
- * or its own reason when it stays in the simulator there too.
+ * or its own reason when it stays in the simulator there too. A task that
+ * runs in the tab can still name a reason to stay in the simulator on the
+ * company's server: `onServer: { simOnly }`. `realOnly` is the reverse: the
+ * task needs the real API and stays out of the simulator, with the reason.
  */
-export type RealSupport = { images?: string[] } | { simOnly: Bi; onServer?: true | { simOnly: Bi } } | { realOnly: Bi; images?: string[] };
+export type RealSupport = { images?: string[]; onServer?: { simOnly: Bi } } | { simOnly: Bi; onServer?: true | { simOnly: Bi } } | { realOnly: Bi; images?: string[]; onServer?: { simOnly: Bi } };
 
 /**
  * A check over facts. `when` is a predicate in the language of 09 §2.3

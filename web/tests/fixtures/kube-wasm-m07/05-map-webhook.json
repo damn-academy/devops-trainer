@@ -1,0 +1,117 @@
+{
+ "recorded": "kube.wasm 1.37.2 under Node.js, no worker node",
+ "scenario": "05-map-webhook.sh",
+ "steps": [
+  {
+   "line": "kubectl create namespace shop",
+   "code": 0,
+   "stdout": "namespace/shop created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f need-team.yaml",
+   "code": 0,
+   "stdout": "validatingadmissionpolicy.admissionregistration.k8s.io/need-team created\nvalidatingadmissionpolicybinding.admissionregistration.k8s.io/need-team-shop created\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop run order --image=trainer/web:1.0",
+   "code": 1,
+   "stdout": "",
+   "stderr": "Error from server (Forbidden): pods \"order\" is forbidden: ValidatingAdmissionPolicy 'need-team' with binding 'need-team-shop' denied request: pods need a team label\n"
+  },
+  {
+   "line": "kubectl apply -f team-stamp.yaml",
+   "code": 0,
+   "stdout": "mutatingadmissionpolicy.admissionregistration.k8s.io/team-stamp created\nmutatingadmissionpolicybinding.admissionregistration.k8s.io/team-stamp-shop created\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop run order --image=trainer/web:1.0",
+   "code": 0,
+   "stdout": "pod/order created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop get pod order --show-labels",
+   "code": 0,
+   "stdout": "NAME    READY   STATUS    RESTARTS   AGE   LABELS\norder   0/1     Pending   0          0s    run=order,team=shop\n",
+   "stderr": "",
+   "loose": "order\\s.*run=order,team=shop"
+  },
+  {
+   "line": "kubectl -n shop run other --image=trainer/web:1.0 --labels=team=blog --dry-run=server -o jsonpath='{.metadata.labels}'",
+   "code": 0,
+   "stdout": "{\"team\":\"shop\"}",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get mutatingadmissionpolicies",
+   "code": 0,
+   "stdout": "NAME         MUTATIONS   PARAMKIND   AGE\nteam-stamp   1           <unset>     2s\n",
+   "stderr": "",
+   "loose": "team-stamp"
+  },
+  {
+   "line": "kubectl apply -f guard-webhook.yaml",
+   "code": 0,
+   "stdout": "validatingwebhookconfiguration.admissionregistration.k8s.io/guard created\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop create deployment web --image=trainer/web:1.0",
+   "code": 1,
+   "stdout": "",
+   "stderr": "error: failed to create deployment: Internal error occurred: failed calling webhook \"guard.policy.example.com\": failed to call webhook: Post \"https://guard.policy.svc:443/validate?timeout=5s\": service \"guard\" not found\n"
+  },
+  {
+   "line": "kubectl -n shop run plain --image=trainer/web:1.0",
+   "code": 0,
+   "stdout": "pod/plain created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get validatingwebhookconfigurations",
+   "code": 0,
+   "stdout": "NAME    WEBHOOKS   AGE\nguard   1          2s\n",
+   "stderr": "",
+   "loose": "guard\\s+1"
+  },
+  {
+   "line": "kubectl patch validatingwebhookconfiguration guard --type=json -p '[{\"op\":\"replace\",\"path\":\"/webhooks/0/failurePolicy\",\"value\":\"Ignore\"}]'",
+   "code": 0,
+   "stdout": "validatingwebhookconfiguration.admissionregistration.k8s.io/guard patched\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop create deployment web --image=trainer/web:1.0",
+   "code": 0,
+   "stdout": "deployment.apps/web created\n",
+   "stderr": ""
+  }
+ ]
+}

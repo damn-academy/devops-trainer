@@ -41,6 +41,8 @@ export interface Knob {
   group?: Bi;
   /** State that only actions change (not drawn as a control). */
   hidden?: boolean;
+  /** Drawn only when true (a knob that matters in one part of a model). */
+  when?(p: Params): boolean;
 }
 
 export interface Brk {
@@ -97,6 +99,10 @@ export interface Scene<S> {
   id: string;
   title: Bi;
   summary: Bi;
+  /** A title of its own for the parameters a lesson mounts the scene with (one part of a scene shown in two lessons). */
+  titleFor?: (p: Params) => Bi | undefined;
+  /** The same for the summary. */
+  summaryFor?: (p: Params) => Bi | undefined;
   legend?: { cls: string; text: Bi }[];
   knobs: Knob[];
   breaks?: Brk[];
@@ -268,7 +274,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   let complete = false;
   let narrow = false;
 
-  const wrapEl = h('section.dx', { 'aria-label': t(scene.title), tabindex: 0, 'data-dx-key': 'root' });
+  const title = scene.titleFor?.(p) ?? scene.title;
+  const wrapEl = h('section.dx', { 'aria-label': t(title), tabindex: 0, 'data-dx-key': 'root' });
   root.append(wrapEl);
 
   const markSeen = () => {
@@ -409,11 +416,11 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     clear(wrapEl);
     wrapEl.classList.toggle('dx-narrow', narrow);
     const f = frames[index];
-    wrapEl.append(h('header.dx-head', {}, h('h3', {}, t(scene.title)), h('p.dx-summary', {}, t(scene.summary))));
+    wrapEl.append(h('header.dx-head', {}, h('h3', {}, t(title)), h('p.dx-summary', {}, t(scene.summaryFor?.(p) ?? scene.summary))));
 
     // Knobs, grouped by the part of the system they change.
     const groups = new Map<string, HTMLElement[]>();
-    for (const k of scene.knobs.filter((x) => !x.hidden)) {
+    for (const k of scene.knobs.filter((x) => !x.hidden && (!x.when || x.when(p)))) {
       const g = t(k.group ?? L.knobs);
       groups.set(g, [...(groups.get(g) ?? []), knobEl(k)]);
     }
@@ -532,7 +539,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       ro?.disconnect();
       wrapEl.remove();
     },
-    describe: () => `${t(scene.title)}. ${t(frames[index].caption)}`,
+    describe: () => `${t(title)}. ${t(frames[index].caption)}`,
   };
 }
 

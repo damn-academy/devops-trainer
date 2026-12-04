@@ -30,6 +30,7 @@ import { DEEP_M03_CATALOG } from './catalog-deep-m03.mjs';
 import { CATALOG_DEEP_M04 } from './catalog-deep-m04.mjs';
 import { CATALOG_DEEP_M05 } from './catalog-deep-m05.mjs';
 import { CATALOG_DEEP_M06 } from './catalog-deep-m06.mjs';
+import { DEEP_M07_CATALOG } from './catalog-deep-m07.mjs';
 
 /** A heredoc that writes `text` into `path`. */
 const file = (path, text) => `cat > ${path} <<'EOF'\n${text.endsWith('\n') ? text : `${text}\n`}EOF`;
@@ -354,6 +355,8 @@ const HELM_REPO = 'helm repo add training https://charts.example.test';
 export const CATALOG = {
   // ── Kubernetes Deep Dive, module 3 (deep.* and training.*) ──
   ...DEEP_M03_CATALOG,
+  // ── Kubernetes Deep Dive, module 7 (deep.*) ──
+  ...DEEP_M07_CATALOG,
   // ── deploying from CI: the lab ──
   'cicd-k8s.deploy/lab': [
     { task: 'key', needs: CI,

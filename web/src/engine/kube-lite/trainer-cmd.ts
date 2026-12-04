@@ -9,6 +9,8 @@ import type { Cluster, ComponentId } from './cluster';
 import { GIT_URL, gitCommit, newAddonState, outsideHttp } from './addons';
 import { httpFrom, iptablesSave, nodeIpAddr, nodeIpRoute } from './network';
 import { k8sState, machineNow } from './state';
+import { auditLog } from './audit';
+import { auditView } from './audit-view';
 import { age, iso, pad, parseDuration } from './util';
 
 const COMPONENTS: Record<string, ComponentId> = {
@@ -32,6 +34,8 @@ because of time, power cuts and broken components.
 Usage:
   cluster status                       components, nodes and the virtual clock
   cluster ff DURATION                  fast-forward virtual time (30s, 5m, 1h)
+  cluster audit                        the API server's audit log: changes and
+                                       refusals, one JSON event per line
   cluster power off|on NODE            cut or restore a node's power
   cluster stop|start COMPONENT [NODE]  stop or start a component:
                                        etcd, kube-apiserver, kube-scheduler,
@@ -96,6 +100,9 @@ export function clusterCommand(): ShellCommand {
           ctx.out(pad([['NODE', 'IP', 'POWER', 'KUBELET', 'RUNTIME', 'LEASE RENEWED'], ...c.nodes.map((n) => [n.name, n.ip, n.power ? 'on' : 'OFF', n.kubelet ? 'running' : 'STOPPED', n.runtime ? 'running' : 'STOPPED', `${age(c.now - n.lastLease)} ago`])]));
           return 0;
         }
+        case 'audit':
+          for (const line of auditView(auditLog(c))) ctx.out(line + '\n');
+          return 0;
         case 'ff':
         case 'wait': {
           const ms = parseDuration(a ?? '');

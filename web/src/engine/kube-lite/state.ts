@@ -7,6 +7,7 @@ import type { AddonId } from './addons';
 import { Cluster, type ClusterOptions, type Components } from './cluster';
 import { parseManifests } from './manifests';
 import { runSetupLine } from './setup-lines';
+import { registerStaticTokens } from './authn';
 
 export interface K8sSetup {
   /** Node names; default cp-1, worker-1, worker-2. */
@@ -116,6 +117,7 @@ export async function applyK8sSetup(m: SimMachineApi, value: unknown): Promise<v
   const st = k8sState(m);
   const c = new Cluster({ nodes: v.nodes, components: v.bare ? { ...v.components, coredns: false } : v.components, controlPlaneTaint: v.controlPlaneTaint, bare: v.bare, seed: v.seed, addons: v.addons, proxyReplacement: v.proxyReplacement, kubeadmVersion: v.kubeadmVersion, storageTopology: v.storageTopology });
   st.cluster = c;
+  registerStaticTokens(c, v.deployerKey);
   const login = m.users.find((u) => u.name === 'learner') ?? m.users.find((u) => u.uid >= 1000);
   for (const u of [login, m.users.find((x) => x.name === 'root')]) {
     if (!u) continue;

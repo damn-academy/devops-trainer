@@ -1,58 +1,101 @@
-// The CEL subset of CRD validation rules in kube-lite (engine/kube-lite/cel.ts)
-// and its use on the snapshot CRDs of external-snapshotter v8.7.0 that
-// lesson deep.volume-snapshots installs: the same refusals as the API server.
-
 import { describe, expect, it } from 'vitest';
-import { celErrors, evalRule } from '../src/engine/kube-lite/cel';
-import { SNAPSHOT_CRDS } from '../src/blocks/deep/m06/l6-snapshots';
-import { createSimMachine, stripAnsi } from '../src/engine/terminal/shell';
-import YAML from 'yaml';
+import { celEval, compile, CelError, CelSyntaxError, evaluate, Message, plain, POLICY_VARIABLES } from '../src/engine/kube-lite/cel';
 
-describe('evalRule', () => {
-  it('evaluates has(), negation, && and ||', () => {
-    const rule = '(has(self.a) && !has(self.b)) || (!has(self.a) && has(self.b))';
-    expect(evalRule(rule, { a: 'x' })).toBe(true);
-    expect(evalRule(rule, { b: 'x' })).toBe(true);
-    expect(evalRule(rule, { a: 'x', b: 'y' })).toBe(false);
-    expect(evalRule(rule, {})).toBe(false);
+const deployment = {
+  metadata: { name: 'big', namespace: 'shop', labels: { app: 'big' } },
+  spec: { replicas: 7, template: { spec: { containers: [{ name: 'web', image: 'registry.lab/web:1.0' }, { name: 'side', image: 'nginx:1.29' }] } } },
+};
+const run = (expr: string, scope: Record<string, unknown> = { object: deployment }) => celEval(expr, scope, POLICY_VARIABLES);
+const fails = (expr: string, scope?: Record<string, unknown>) => {
+  try {
+    run(expr, scope);
+  } catch (e) {
+    if (e instanceof CelError) return e.message;
+    throw e;
+  }
+  throw new Error(`${expr} did not fail`);
+};
+
+describe('CEL subset of the admission policies', () => {
+  it('evaluates literals, arithmetic and comparison', () => {
+    expect(run('1 + 2 * 3')).toBe(7);
+    expect(run('7 / 2')).toBe(3);
+    expect(run('7.5 / 2.0')).toBe(3.75);
+    expect(run('-3 % 2')).toBe(-1);
+    expect(run("'a' + \"b\"")).toBe('ab');
+    expect(run('[1, 2] + [3]')).toEqual([1, 2, 3]);
+    expect(run('{"a": 1}')).toEqual({ a: 1 });
+    expect(run('null == null')).toBe(true);
+    expect(run('1u')).toBe(1);
+    expect(run("'\\u0041\\n'")).toBe('A\n');
+    expect(run('3 > 2 ? "yes" : "no"')).toBe('yes');
+    expect(run('[1, [2]] == [1, [2]]')).toBe(true);
+    expect(run('{"a": [1]} != {"a": [2]}')).toBe(true);
   });
 
-  it('compares with oldSelf, sizes and escaped names', () => {
-    expect(evalRule('self == oldSelf', 'a', 'a')).toBe(true);
-    expect(evalRule('self == oldSelf', 'a', 'b')).toBe(false);
-    expect(evalRule('size(self) > 0', '')).toBe(false);
-    expect(evalRule('has(self.name) && has(self.__namespace__)', { name: 'n', namespace: 'ns' })).toBe(true);
-    expect(evalRule('!has(oldSelf.uid) || (has(self.uid) && self.uid == oldSelf.uid)', { uid: '1' }, {})).toBe(true);
+  it('selects fields and reports a missing key like cel-go', () => {
+    expect(run('object.spec.replicas <= 5')).toBe(false);
+    expect(run('object.metadata.labels["app"]')).toBe('big');
+    expect(fails("object.metadata.labels.team != ''")).toBe('no such key: team');
+    expect(fails('object.spec.template.spec.containers[5]')).toBe('index out of bounds: 5');
+    expect(run('has(object.metadata.labels.team)')).toBe(false);
+    expect(run('has(object.metadata.labels) && "app" in object.metadata.labels')).toBe(true);
+    expect(run('"web" in ["web", "api"]')).toBe(true);
   });
 
-  it('throws on syntax outside the subset, and celErrors lets such a rule pass', () => {
-    expect(() => evalRule('self.all(x, x > 0)', [1])).toThrow();
-    const errs: string[] = [];
-    celErrors({ 'x-kubernetes-validations': [{ rule: 'self.all(x, x > 0)', message: 'm' }] }, [1], undefined, false, 'spec', errs);
-    expect(errs).toEqual([]);
-  });
-});
-
-describe('the snapshot CRDs in the simulator', () => {
-  const schema = YAML.parse(SNAPSHOT_CRDS[2]).spec.versions[0].schema.openAPIV3Schema.properties.spec;
-
-  it('reports the rule of source in the API server’s words, and transition rules only on updates', () => {
-    const errs: string[] = [];
-    celErrors(schema, { source: { persistentVolumeClaimName: 'a', volumeSnapshotContentName: 'b' } }, undefined, false, 'spec', errs);
-    expect(errs).toEqual(['spec.source: Invalid value: exactly one of volumeSnapshotContentName and persistentVolumeClaimName must be set']);
-    const upd: string[] = [];
-    celErrors(schema, { source: { persistentVolumeClaimName: 'b' } }, { source: { persistentVolumeClaimName: 'a' } }, true, 'spec', upd);
-    expect(upd).toEqual(['spec.source.persistentVolumeClaimName: Invalid value: "b": persistentVolumeClaimName is immutable']);
+  it('absorbs errors in && and || the way CEL does', () => {
+    expect(run("false && object.metadata.labels.team == 'x'")).toBe(false);
+    expect(run("object.metadata.labels.team == 'x' && false")).toBe(false);
+    expect(run("object.metadata.labels.team == 'x' || true")).toBe(true);
+    expect(fails("object.metadata.labels.team == 'x' && true")).toBe('no such key: team');
   });
 
-  it('refuses the wrong snapshot, takes the fixed one and leaves it without status', async () => {
-    const m = await createSimMachine({ hostname: 'laptop', files: [], ext: { k8s: { manifests: SNAPSHOT_CRDS } } });
-    const run = async (line: string) => stripAnsi((await m.exec(line)).out);
-    expect(await run('kubectl explain volumesnapshot.spec')).toMatch(/source\s+<Object>\s+-required-/);
-    await run(`printf 'apiVersion: snapshot.storage.k8s.io/v1\\nkind: VolumeSnapshot\\nmetadata:\\n  name: s\\nspec:\\n  source: {}\\n' > s.yaml`);
-    expect(await run('kubectl apply -f s.yaml')).toContain('The VolumeSnapshot "s" is invalid: spec.source: Invalid value: exactly one of volumeSnapshotContentName and persistentVolumeClaimName must be set');
-    await run(`printf 'apiVersion: snapshot.storage.k8s.io/v1\\nkind: VolumeSnapshot\\nmetadata:\\n  name: s\\nspec:\\n  source:\\n    persistentVolumeClaimName: data\\n' > s.yaml`);
-    expect(await run('kubectl apply -f s.yaml')).toContain('volumesnapshot.snapshot.storage.k8s.io/s created');
-    expect(await run('kubectl get volumesnapshot s -o jsonpath={.status}')).toBe('');
+  it('runs the macros on lists and maps', () => {
+    expect(run("object.spec.template.spec.containers.all(c, c.image.startsWith('registry.lab/'))")).toBe(false);
+    expect(run("object.spec.template.spec.containers.exists(c, c.name == 'side')")).toBe(true);
+    expect(run("object.spec.template.spec.containers.exists_one(c, c.image.contains(':'))")).toBe(false);
+    expect(run('object.spec.template.spec.containers.map(c, c.name)')).toEqual(['web', 'side']);
+    expect(run("object.spec.template.spec.containers.filter(c, c.image.endsWith('1.29')).map(c, c.name)")).toEqual(['side']);
+    expect(run("object.metadata.labels.exists(k, k == 'app')")).toBe(true);
+    expect(run('[1, 2, 3].map(x, x > 1, x * 10)')).toEqual([20, 30]);
+    expect(run('[1, 2, 3].all(i, v, v > i)')).toBe(true);
+    expect(run("'web-1'.matches('^[a-z]+-[0-9]$')")).toBe(true);
+    expect(run('size(object.spec.template.spec.containers) == 2 && size("héllo") == 5')).toBe(true);
+    expect(run("['a', 'b'].join('-')")).toBe('a-b');
+  });
+
+  it('follows optional chains', () => {
+    expect(run("object.metadata.?annotations.?owner.orValue('nobody')")).toBe('nobody');
+    expect(run("object.metadata.labels.?app.orValue('none')")).toBe('big');
+    expect(run('object.metadata.?labels.hasValue()')).toBe(true);
+    expect(run('optional.none().hasValue()')).toBe(false);
+    expect(run('optional.of(3).value()')).toBe(3);
+  });
+
+  it('builds objects for mutations', () => {
+    const v = run('Object{ metadata: Object.metadata{ labels: {"team": "shop"} } }');
+    expect(v).toBeInstanceOf(Message);
+    expect(plain(v)).toEqual({ metadata: { labels: { team: 'shop' } } });
+    expect(plain(run('[JSONPatch{op: "add", path: "/metadata/labels/team", value: "shop"}]'))).toEqual([{ op: 'add', path: '/metadata/labels/team', value: 'shop' }]);
+  });
+
+  it('reports type errors as missing overloads', () => {
+    expect(fails("'a' + 1")).toBe('no such overload: _+_(string, int)');
+    expect(fails('1 / 0')).toBe('division by zero');
+  });
+
+  it('reports a syntax error with its column and a caret', () => {
+    const expr = "object.spec.containers.all(c, c.image.startsWith('registry.lab/')";
+    try {
+      compile(expr);
+      throw new Error('compiled');
+    } catch (e) {
+      expect(e).toBeInstanceOf(CelSyntaxError);
+      expect((e as CelSyntaxError).report()).toBe(`ERROR: <input>:1:66: Syntax error: missing ')' at '<EOF>'\n | ${expr}\n | ${'.'.repeat(65)}^`);
+    }
+    expect(() => compile('objekt.spec')).toThrow("undeclared reference to 'objekt'");
+    expect(() => compile('1 +')).toThrow(CelSyntaxError);
+    // Field names are not checked at compile time: kube-apiserver accepts a typo and fails on evaluation.
+    expect(evaluate(compile('has(object.spec.replicaz)'), { object: deployment })).toBe(false);
   });
 });
