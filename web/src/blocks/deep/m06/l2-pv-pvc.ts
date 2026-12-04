@@ -71,7 +71,7 @@ export const ACCESS_TASKS: StepTask[] = [
     check: {
       when: (f) => bound(pvc(f, 'reports')) && pvc(f, 'reports')?.spec?.volumeName === 'pv-reports',
       fail: [
-        { if: (f) => !!obj(f, 'StorageClass', 'manual', ''), say: bi('Класс `manual` создавать не нужно: здесь это только метка, которой администратор связывает свои диски с заявками. Удалите его и сравните режимы доступа заявки и диска.', 'There is no need to create the class `manual`: here it is only a label by which the administrator links the prepared disks with claims. Delete it and compare the access modes of the claim and the disk.') },
+        { if: (f) => !!obj(f, 'StorageClass', 'manual', ''), say: bi('Класс `manual` создавать не нужно: здесь это только метка, которой администратор связывает свои диски с заявками. Удалите созданный класс `manual` и сравните режимы доступа заявки и диска.', 'There is no need to create the class `manual`: here it is only a label by which the administrator links the prepared disks with claims. Delete the class `manual` you created and compare the access modes of the claim and the disk.') },
         { if: (f) => (pvc(f, 'reports')?.spec?.accessModes ?? []).includes('ReadWriteMany'), say: bi('Заявка всё ещё просит `ReadWriteMany`, а диск умеет только `ReadWriteOnce`. Режим доступа в заявке менять нельзя: удалите её и создайте заново с `ReadWriteOnce`.', 'The claim still asks for `ReadWriteMany`, and the disk offers only `ReadWriteOnce`. A claim’s access mode cannot be changed: delete it and create it again with `ReadWriteOnce`.') },
       ],
     },

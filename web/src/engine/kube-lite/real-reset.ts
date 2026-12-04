@@ -21,6 +21,10 @@ export type AdminKubectl = (line: string, stdin?: string) => Promise<KubectlResu
 export const SYSTEM_NAMESPACES = ['default', 'kube-system', 'kube-public', 'kube-node-lease'];
 /** Objects of namespace default the cluster itself keeps there. */
 const DEFAULT_KEEP = new Set(['ServiceAccount/default', 'ConfigMap/kube-root-ca.crt', 'Service/kubernetes', 'Endpoints/kubernetes', 'EndpointSlice/kubernetes']);
+/** Add-ons installed into namespace default, as upstream installs them (the CSI hostpath driver's StatefulSet csi-hostpathplugin). */
+const ADDON_LABEL = 'app.kubernetes.io/part-of';
+const ADDONS_IN_DEFAULT = new Set(['csi-driver-host-path']);
+const isAddon = (o: Obj): boolean => ADDONS_IN_DEFAULT.has(o.metadata?.labels?.[ADDON_LABEL]);
 const NAMESPACED_RESET = 'deployments.apps,replicasets.apps,statefulsets.apps,daemonsets.apps,jobs.batch,cronjobs.batch,pods,services,configmaps,secrets,serviceaccounts,roles.rbac.authorization.k8s.io,rolebindings.rbac.authorization.k8s.io,horizontalpodautoscalers.autoscaling,persistentvolumeclaims,ingresses.networking.k8s.io,networkpolicies.networking.k8s.io';
 export const CLUSTER_RESET = 'clusterroles.rbac.authorization.k8s.io,clusterrolebindings.rbac.authorization.k8s.io,persistentvolumes,storageclasses.storage.k8s.io,ingressclasses.networking.k8s.io';
 
@@ -48,11 +52,15 @@ export async function clearExercises(admin: AdminKubectl, baseline: Set<string>,
   // Pods first and without a grace period: an emulated kubelet takes
   // minutes to confirm a graceful stop, and a namespace waits for them.
   const namespaces = (await items('namespaces', '')).map((o) => o.metadata.name as string).filter((n) => !SYSTEM_NAMESPACES.includes(n) && !keep.includes(n));
-  const gone = (await items(NAMESPACED_RESET, '-A')).filter((o) => o.metadata.namespace === 'default' ? !DEFAULT_KEEP.has(`${o.kind}/${o.metadata.name}`) : namespaces.includes(o.metadata.namespace));
+  const gone = (await items(NAMESPACED_RESET, '-A')).filter((o) => o.metadata.namespace === 'default' ? !DEFAULT_KEEP.has(`${o.kind}/${o.metadata.name}`) && !keepObject(o) && !isAddon(o) : namespaces.includes(o.metadata.namespace));
   const pods = gone.filter((o) => o.kind === 'Pod');
-  for (const ns of new Set(pods.map((p) => p.metadata.namespace as string))) {
-    await admin(`delete pods --all -n ${ns} --force --grace-period=0 --wait=false`);
-  }
+  // By name: namespace default also holds add-ons (the CSI hostpath driver) that stay.
+  const forceDelete = async (list: Obj[]) => {
+    for (const ns of new Set(list.map((p) => p.metadata.namespace as string))) {
+      await admin(`delete pods ${list.filter((p) => p.metadata.namespace === ns).map((p) => p.metadata.name).join(' ')} -n ${ns} --force --grace-period=0 --wait=false --ignore-not-found`);
+    }
+  };
+  await forceDelete(pods);
   const inDefault = gone.filter((o) => o.metadata.namespace === 'default' && o.kind !== 'Pod').map((o) => `${o.kind.toLowerCase()}/${o.metadata.name}`);
   if (inDefault.length) {
     await admin(`delete ${inDefault.join(' ')} -n default --wait=false --ignore-not-found`);
@@ -65,7 +73,7 @@ export async function clearExercises(admin: AdminKubectl, baseline: Set<string>,
       const left = (await items('pods,replicasets.apps')).filter((o) => o.metadata.namespace === 'default' &&
         (old.has(o.metadata.uid) || (o.metadata.ownerReferences ?? []).some((r: { uid: string }) => old.has(r.uid))));
       if (!left.length) break;
-      await admin('delete pods --all -n default --force --grace-period=0 --wait=false');
+      await forceDelete(left.filter((o) => o.kind === 'Pod'));
       await sleep(500);
     }
   }
