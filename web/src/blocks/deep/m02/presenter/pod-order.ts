@@ -6,8 +6,7 @@ import type { PresenterNote } from '../../../../core/types';
 export const POD_ORDER_PRESENTER: Record<string, PresenterNote> = {
   hook: { minutes: 2 },
   idea: { minutes: 2 },
-  init: { minutes: 3 },
-  sidecar: { minutes: 3 },
+  init: { minutes: 6 },
   'try-start': {
     minutes: 8,
     answer: bi(

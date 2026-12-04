@@ -23,6 +23,6 @@ export const POD_CONFIG_PRESENTER: Record<string, PresenterNote> = {
   },
   emptydir: { minutes: 3 },
   'try-emptydir': { minutes: 5, answer: bi('В журнале контейнера `reader` видны строки с временем, которые пишет `writer`.', 'The `reader` container’s log shows the lines with the time that `writer` writes.') },
-  'quiz-emptydir': { minutes: 1, answer: bi('Файлы остались, потому что том живёт, пока жив под.', 'The files stayed, because the volume lives as long as the pod.') },
+  'quiz-emptydir': { minutes: 1, answer: bi('Файлы остались, потому что том существует, пока существует под.', 'The files stayed, because the volume exists for as long as the pod does.') },
   summary: { minutes: 1 },
 };

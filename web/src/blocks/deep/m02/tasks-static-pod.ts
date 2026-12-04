@@ -44,14 +44,14 @@ export const STATIC_TASKS: DeepGoal[] = [
   {
     id: 'write',
     prompt: bi(
-      `Создайте в каталоге \`${MANIFESTS}\` файл \`web.yaml\` с описанием пода \`web\`: один контейнер \`web\` на образе \`busybox:1.37\`, который каждые пять секунд печатает слово \`tick\` и текущее время. Подождите несколько секунд, пока kubelet заметит файл.`,
-      `Create the file \`web.yaml\` in \`${MANIFESTS}\` with the description of the pod \`web\`: one container \`web\` from the image \`busybox:1.37\` that prints the word \`tick\` and the current time every five seconds. Wait a few seconds for the kubelet to notice the file.`,
+      `Создайте в каталоге \`${MANIFESTS}\` файл \`web.yaml\` с описанием пода \`web\`: один контейнер \`web\` на образе \`busybox:1.37\`, который каждые пять секунд печатает слово \`tick\` и текущее время. Kubelet заметит файл сразу, но на узле в браузере от записи файла до работающего контейнера проходит около сорока секунд.`,
+      `Create the file \`web.yaml\` in \`${MANIFESTS}\` with the spec of the pod \`web\`: one container \`web\` from the image \`busybox:1.37\` that prints the word \`tick\` and the current time every five seconds. The kubelet notices the file at once, but on the node in the browser about forty seconds pass from writing the file to a running container.`,
     ),
     reads: ['cri', 'pod'],
     check: {
       when: (f) => !!sb(f) && !!runningCtr(f, POD, 'web'),
       fail: [
-        { if: (f) => fileThere(f) && !sb(f), say: bi('Файл на месте, но kubelet пока не запустил под. Возможно, в описании ошибка: причину kubelet пишет в свой журнал, `tail /var/log/kubelet.log`.', 'The file is there, but the kubelet has not started the pod yet. The description may have a mistake: the kubelet writes the reason to its log, `tail /var/log/kubelet.log`.') },
+        { if: (f) => fileThere(f) && !sb(f), say: bi('Файл на месте, но kubelet пока не запустил под. Возможно, в описании ошибка: причину kubelet пишет в свой журнал, `tail /var/log/kubelet.log`.', 'The file is there, but the kubelet has not started the pod yet. The spec may have a mistake: the kubelet writes the reason to its log, `tail /var/log/kubelet.log`.') },
         { if: (f) => !!sb(f) && !runningCtr(f, POD, 'web'), say: bi('Песочница пода создана, а контейнер `web` не работает. Проверьте имя контейнера и команду.', 'The pod sandbox exists, but the `web` container is not running. Check the container name and the command.') },
       ],
     },
@@ -101,8 +101,8 @@ export const STATIC_TASKS: DeepGoal[] = [
     chips: 'ps -o pid,args | grep -E "pause|tick"',
     concepts: ['deep.sandbox'],
     explain: bi(
-      'Номер сетевого пространства у обоих процессов один: пространство создал контейнер `pause`, а контейнер `web` в него вошёл.',
-      'Both processes show the same network namespace number: the `pause` container created the namespace, and the `web` container joined it.',
+      'Номер сетевого пространства у обоих процессов один: пространство containerd создал для пода, контейнер `pause` его держит, а контейнер `web` в него вошёл.',
+      'Both processes show the same network namespace number: containerd created the namespace for the pod, the `pause` container holds it, and the `web` container joined it.',
     ),
   },
   {
@@ -140,23 +140,23 @@ export const STATIC_TASKS: DeepGoal[] = [
     },
     chips: 'crictl ps -a',
     explain: bi(
-      'Kubelet заметил, что описанный контейнер не работает, и запустил его снова в той же песочнице: номер запуска вырос, а песочница, адрес и сетевое пространство остались прежними.',
-      'The kubelet noticed that the described container was not running and started it again in the same sandbox: the run number went up, while the sandbox, the address and the network namespace stayed the same.',
+      'Kubelet заметил, что описанный контейнер не работает, и запустил его снова в той же песочнице: номер попытки в колонке ATTEMPT вырос, а песочница, адрес и сетевое пространство остались прежними.',
+      'The kubelet noticed that the container in the spec was not running and started it again in the same sandbox: the attempt number went up, while the sandbox, the address and the network namespace stayed the same.',
     ),
   },
   {
     id: 'remove',
     prompt: bi(
-      'Удалите файл `web.yaml` из каталога манифестов и убедитесь командой `crictl pods`, что песочница пода исчезла.',
-      'Remove `web.yaml` from the manifest directory and make sure with `crictl pods` that the pod sandbox is gone.',
+      'Удалите файл `web.yaml` из каталога манифестов и убедитесь командой `crictl pods`, что песочница пода остановилась: её состояние станет `NotReady`, а примерно через минуту она исчезнет из списка.',
+      'Remove `web.yaml` from the manifest directory and make sure with `crictl pods` that the pod sandbox has stopped: its state becomes `NotReady`, and about a minute later it disappears from the list.',
     ),
     reads: ['cri', 'pod'],
     after: true,
     check: { when: (f) => !fileThere(f) && !sandboxes(f).some((s) => s.name === POD && s.state === 'SANDBOX_READY') && out(f, 'cri').includes('@@ctrs') },
     chips: `rm ${MANIFESTS}/web.yaml`,
     explain: bi(
-      'Под больше не описан, и kubelet остановил и удалил его песочницу вызовами `StopPodSandbox` и `RemovePodSandbox`.',
-      'The pod is no longer described, so the kubelet stopped and removed its sandbox with `StopPodSandbox` and `RemovePodSandbox`.',
+      'Под больше не описан, и kubelet остановил его контейнер вызовом `StopContainer`, а песочницу вызовом `StopPodSandbox`. Удалит песочницу сборщик мусора kubelet вызовом `RemovePodSandbox` при ближайшем проходе, раз в минуту.',
+      'The pod is no longer described, so the kubelet stopped its container with `StopContainer` and the sandbox with `StopPodSandbox`. The kubelet’s garbage collector removes the sandbox with `RemovePodSandbox` on its next pass, once a minute.',
     ),
   },
 ];

@@ -12,8 +12,8 @@ export const POD_LIFE_PRESENTER: Record<string, PresenterNote> = {
   api: { minutes: 3 },
   'try-api': {
     minutes: 8,
-    note: bi('Команда `lab-api up` около минуты подключает kubelet к уже запущенному API-серверу: за это время расскажите, что такое отражение статического пода.', 'The command `lab-api up` takes about a minute to attach the kubelet to the API server that already runs: use that time to explain what the mirror of a static pod is.'),
-    answer: bi('После `kubectl delete pod web-node-1` под через несколько секунд снова появляется в списке, а его контейнеры не перезапускались.', 'After `kubectl delete pod web-node-1` the pod is back in the list a few seconds later, and its containers were not restarted.'),
+    note: bi('Команда `lab-api up` около минуты подключает kubelet к уже запущенному API-серверу (без снимка узла она ждёт ещё три-четыре минуты, пока API-сервер запустится): за это время расскажите, что такое зеркальный под. Каждая следующая команда `kubectl` идёт от двух до пятнадцати секунд, предупредите группу.', 'The command `lab-api up` takes about a minute to attach the kubelet to the API server that already runs (without the node snapshot it waits three to four more minutes for the API server to start): use that time to explain what a mirror pod is. Every following `kubectl` command takes two to fifteen seconds; warn the group.'),
+    answer: bi('После `kubectl delete pod web-node-1` под через полминуту снова появляется в списке, а его контейнеры не перезапускались.', 'After `kubectl delete pod web-node-1` the pod is back in the list half a minute later, and its containers were not restarted.'),
   },
   phases: { minutes: 4 },
   'quiz-phase': { minutes: 1, answer: bi('Фаза `Running`.', 'The phase is `Running`.') },

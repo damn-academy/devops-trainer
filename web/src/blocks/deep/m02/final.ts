@@ -47,8 +47,8 @@ export const FINAL_QUIZ: QuizItem[] = [
     id: 'deep.q.m02-final-crictl',
     kind: 'fill-command',
     prompt: bi(
-      'На узле нет API-сервера. Какой командой посмотреть все контейнеры, включая завершившиеся, вместе с номером их запуска?',
-      'The node has no API server. Which command shows all containers, the exited ones included, with their run number?',
+      'На узле нет API-сервера. Какой командой посмотреть все контейнеры, включая завершившиеся, вместе с номером их попытки?',
+      'The node has no API server. Which command shows all containers, the exited ones included, with their attempt number?',
     ),
     answers: ['crictl ps -a', 'crictl ps --all', 'sudo crictl ps -a'],
     misconceptions: [
@@ -62,12 +62,13 @@ export const FINAL_QUIZ: QuizItem[] = [
     id: 'deep.q.m02-final-signs',
     kind: 'match',
     prompt: bi(
-      'Четыре пода не работают. Сопоставьте, что показывает `kubectl get pods`, с тем, где искать причину',
-      'Four pods do not work. Match what `kubectl get pods` shows with where to look for the cause',
+      'Пять подов не работают. Сопоставьте, что показывает `kubectl get pods`, с тем, где искать причину',
+      'Five pods do not work. Match what `kubectl get pods` shows with where to look for the cause',
     ),
     pairs: [
       { id: 'pull', left: bi('`ImagePullBackOff`', '`ImagePullBackOff`'), right: bi('события пода: какой образ kubelet не смог скачать', 'the pod’s events: which image the kubelet could not pull') },
-      { id: 'config', left: bi('`CreateContainerConfigError`', '`CreateContainerConfigError`'), right: bi('события пода: какого ConfigMap или Secret нет', 'the pod’s events: which ConfigMap or Secret is missing') },
+      { id: 'config', left: bi('`CreateContainerConfigError`', '`CreateContainerConfigError`'), right: bi('события пода: какого ConfigMap или Secret нет для переменной', 'the pod’s events: which ConfigMap or Secret is missing for a variable') },
+      { id: 'mount', left: bi('`ContainerCreating` несколько минут', '`ContainerCreating` for minutes'), right: bi('события `FailedMount`: какого ConfigMap или Secret нет для тома', 'the `FailedMount` events: which ConfigMap or Secret is missing for a volume') },
       { id: 'crash', left: bi('`CrashLoopBackOff`', '`CrashLoopBackOff`'), right: bi('журнал прошлого запуска: `kubectl logs --previous`', 'the log of the previous run: `kubectl logs --previous`') },
       { id: 'ready', left: bi('`Running`, но `READY 0/1`', '`Running`, but `READY 0/1`'), right: bi('проверка готовности в описании пода и её события', 'the readiness probe in the pod spec and its events') },
     ],
@@ -81,7 +82,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     ),
     options(
       bi('Продолжат работать, а под снова появится в списке.', 'They keep running, and the pod appears in the list again.'),
-      [bi('Остановятся, потому что под удалён из API.', 'They stop, because the pod is gone from the API.'), bi('В API лежит только отражение пода; kubelet запускает его по файлу и создаёт отражение заново.', 'The API holds only a mirror of the pod; the kubelet runs it from the file and creates the mirror again.')],
+      [bi('Остановятся, потому что под удалён из API.', 'They stop, because the pod is gone from the API.'), bi('В API лежит только зеркальный под; kubelet запускает сам под по файлу и создаёт зеркальный под заново.', 'The API holds only the mirror pod; the kubelet runs the pod itself from the file and creates the mirror pod again.')],
       [bi('Остановятся и запустятся заново с новой песочницей.', 'They stop and start again in a new sandbox.'), bi('Kubelet не трогает под, описанный файлом, пока файл на месте.', 'The kubelet does not touch a pod described by a file while the file is there.')],
     ),
     ['deep.static-pod'],
@@ -119,8 +120,8 @@ export const final: Lesson = {
       tone: 'note',
       title: bi('Экзамен модуля', 'The module exam'),
       body: bi(
-        'На [экзамене модуля](#/exam/deep.exam.m02) вы приходите на узел `node-1` после неудачной ночной выкладки. Задачи решаются на настоящем узле Kubernetes в браузере: вернуть статический под, который kubelet не принял, поднять под, который ждёт недостающую настройку, исправить остановку пода и выяснить, что происходит в контейнере без оболочки. На экзамен отведено 40 минут, и время только записывается в протокол. Экзамен засчитан, если набрано 70 баллов из 100 и решены обе обязательные задачи. Подсказок нет, справка машины открыта, а пересдача с другим вариантом открывается через сутки.',
-        'In [the module exam](#/exam/deep.exam.m02) you come to the node `node-1` after a failed night rollout. The tasks are solved on a real Kubernetes node in the browser: bring back a static pod the kubelet rejected, get up a pod that waits for a missing setting, fix how a pod stops and find out what happens in a container without a shell. The exam takes 40 minutes, and the time only goes into the record. It passes with 70 points of 100 and both required tasks solved. There are no hints, the machine’s documentation is open, and a retake with another variant opens after a day.',
+        'На [экзамене модуля](#/exam/deep.exam.m02) вы приходите на узел `node-1` после неудачной ночной выкладки. Задачи решаются на настоящем узле Kubernetes в браузере: вернуть статический под, который kubelet не принял, запустить под, который ждёт недостающую настройку, исправить остановку пода и выяснить, что происходит в контейнере без оболочки. На экзамен отведено 40 минут, и время только записывается в протокол. Экзамен засчитан, если набрано 70 баллов из 100 и решены обе обязательные задачи. Подсказок нет, открыты `kubectl explain`, справка команд и документация kubernetes.io, а пересдача с другим вариантом открывается через сутки.',
+        'In [the module exam](#/exam/deep.exam.m02) you come to the node `node-1` after a failed night rollout. The tasks are solved on a real Kubernetes node in the browser: bring back a static pod the kubelet rejected, start a pod that waits for a missing setting, fix how a pod stops and find out what happens in a container without a shell. The exam takes 40 minutes, and the time only goes into the record. It passes with 70 points of 100 and both required tasks solved. There are no hints; `kubectl explain`, the commands’ help and the kubernetes.io documentation are open, and a retake with another variant opens after a day.',
       ),
     },
   ],

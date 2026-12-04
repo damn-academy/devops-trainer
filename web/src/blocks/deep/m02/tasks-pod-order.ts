@@ -17,12 +17,12 @@ spec:
   initContainers:
   - name: prepare
     image: busybox:1.37
-    command: ["sh", "-c", "echo prepared > /data/ready; sleep 5"]
+    command: ["sh", "-c", "echo prepared > /data/ready; sleep 30"]
     volumeMounts: [{name: data, mountPath: /data}]
   - name: shipper
     image: busybox:1.37
     restartPolicy: Always
-    command: ["sh", "-c", "touch /data/app.log; tail -F /data/app.log"]
+    command: ["sh", "-c", "touch /data/app.log; tail -F /data/app.log & trap 'exit 0' TERM; wait"]
     volumeMounts: [{name: data, mountPath: /data}]
   containers:
   - name: app
@@ -58,8 +58,8 @@ export const ORDER_TASKS: DeepGoal[] = [
   {
     id: 'init',
     prompt: bi(
-      'Создайте под `web` из манифеста в подсказке и сразу запустите `kubectl get pod web -w`. Какие значения проходит колонка STATUS, пока работает init-контейнер `prepare`? Что приложение нашло в общем томе, покажет `kubectl logs web -c shipper`.',
-      'Create the pod `web` from the manifest in the hint and right away run `kubectl get pod web -w`. Which values does the STATUS column go through while the init container `prepare` runs? `kubectl logs web -c shipper` shows what the application found in the shared volume.',
+      'Создайте под `web` из манифеста в подсказке и сразу следите за ним одной строкой: `kubectl apply -f web.yaml; kubectl get pod web -w`. Какие значения проходит колонка STATUS, пока полминуты работает init-контейнер `prepare`? Слежение остановит Ctrl+C. Что приложение нашло в общем томе, покажет `kubectl logs web -c shipper`.',
+      'Create the pod `web` from the manifest in the hint and watch it right away in one line: `kubectl apply -f web.yaml; kubectl get pod web -w`. Which values does the STATUS column go through while the init container `prepare` runs for half a minute? Ctrl+C stops the watch. `kubectl logs web -c shipper` shows what the application found in the shared volume.',
     ),
     reads: ['pods'],
     term: true,
@@ -70,8 +70,8 @@ export const ORDER_TASKS: DeepGoal[] = [
     hints: { H1: bi(`Манифест пода:\n\n\`\`\`yaml\n${WEB}\n\`\`\``, `The pod manifest:\n\n\`\`\`yaml\n${WEB}\n\`\`\``) },
     concepts: ['deep.init-container'],
     explain: bi(
-      'Пять секунд под стоял в `Init:0/2`: kubelet ждал, пока `prepare` завершится с кодом 0. Файл, который он положил в общий том, приложение прочитало при запуске.',
-      'For five seconds the pod stood at `Init:0/2`: the kubelet waited for `prepare` to exit with code 0. The application read the file it had put into the shared volume at start.',
+      'Полминуты под стоял в `Init:0/2`: kubelet ждал, пока `prepare` завершится с кодом 0. Файл, который `prepare` положил в общий том, приложение прочитало при запуске.',
+      'For half a minute the pod stood at `Init:0/2`: the kubelet waited for `prepare` to exit with code 0. At start the application read the file that `prepare` had put into the shared volume.',
     ),
   },
   {
@@ -88,8 +88,8 @@ export const ORDER_TASKS: DeepGoal[] = [
     },
     concepts: ['deep.sidecar'],
     explain: bi(
-      'Спутник записан в списке init-контейнеров с `restartPolicy: Always`. Kubelet запустил его по очереди init-контейнеров, но ждать завершения не стал, и спутник работает рядом с приложением: READY показывает 2/2.',
-      'The sidecar is written in the init container list with `restartPolicy: Always`. The kubelet started it in the init containers’ turn but did not wait for it to exit, so the sidecar runs beside the application: READY shows 2/2.',
+      'Спутник записан в списке init-контейнеров с `restartPolicy: Always`. Kubelet запустил его в свою очередь среди init-контейнеров, но ждать завершения не стал, и спутник работает рядом с приложением: READY показывает 2/2.',
+      'The sidecar is written in the init container list with `restartPolicy: Always`. The kubelet started it in its place among the init containers but did not wait for it to exit, so the sidecar runs beside the application: READY shows 2/2.',
     ),
   },
   {
@@ -110,8 +110,8 @@ export const ORDER_TASKS: DeepGoal[] = [
   {
     id: 'grace',
     prompt: bi(
-      'Прочитайте журнал спутника в одном терминале командой `kubectl logs -f web -c shipper`, а в другом удалите под и засеките время: `time kubectl delete pod web`. Сколько секунд заняло удаление, и какой была последняя строка в журнале спутника?',
-      'Follow the sidecar’s log in one terminal with `kubectl logs -f web -c shipper`, and in another delete the pod and time it: `time kubectl delete pod web`. How many seconds did the deletion take, and what was the last line in the sidecar’s log?',
+      'Запустите чтение журнала спутника в фоне: `kubectl logs -f web -c shipper &`. Знак `&` в конце оставляет команду работать, а терминал возвращает вам, и строки журнала будут появляться в нём же. Затем удалите под и засеките время: `time kubectl delete pod web`. Сколько секунд заняло удаление и какой была последняя строка в журнале спутника?',
+      'Start following the sidecar’s log in the background: `kubectl logs -f web -c shipper &`. The `&` at the end keeps the command running and gives the terminal back to you, and the log lines keep appearing in it. Then delete the pod and time it: `time kubectl delete pod web`. How many seconds did the deletion take, and what was the last line in the sidecar’s log?',
     ),
     reads: ['pods'],
     term: true,
@@ -120,12 +120,12 @@ export const ORDER_TASKS: DeepGoal[] = [
       when: (f) => !web(f) && deleteSeconds(f) >= 5 && anyOut(f, /^bye\s*$/m),
       fail: [
         { if: (f) => !web(f) && deleteSeconds(f) === 0, say: bi('Под удалён, но время удаления не видно. Создайте под снова и удалите его через `time`.', 'The pod is deleted, but the deletion time is not visible. Create the pod again and delete it through `time`.') },
-        { if: (f) => !web(f) && !anyOut(f, /^bye\s*$/m), say: bi('Строка `bye` не попала в вывод. Запустите `kubectl logs -f web -c shipper` до удаления пода, в другом терминале.', 'The line `bye` did not show up in the output. Start `kubectl logs -f web -c shipper` before deleting the pod, in another terminal.') },
+        { if: (f) => !web(f) && !anyOut(f, /^bye\s*$/m), say: bi('Строка `bye` не попала в вывод. Создайте под снова и до удаления запустите `kubectl logs -f web -c shipper &`.', 'The line `bye` did not show up in the output. Create the pod again and start `kubectl logs -f web -c shipper &` before deleting it.') },
       ],
     },
     explain: bi(
-      'Удаление заняло чуть больше пяти секунд: пять ушло на хук preStop, ещё доля секунды — на обработку TERM. Спутник остановился после приложения и успел показать его последнюю строку `bye`.',
-      'The deletion took a little over five seconds: five went to the preStop hook and a fraction of a second to handling TERM. The sidecar stopped after the application and managed to show its last line, `bye`.',
+      'На настоящем узле удаление заняло бы около шести секунд: пять уходит на хук preStop, остальное на TERM приложению и спутнику. На узле в браузере к этому прибавляется время самого `kubectl`, и выходит десять–двадцать секунд. Спутник остановился после приложения и успел показать его последнюю строку `bye`.',
+      'On a real node the deletion would take about six seconds: five go to the preStop hook, the rest to TERM for the application and the sidecar. On the node in the browser the time of `kubectl` itself comes on top, ten to twenty seconds in all. The sidecar stopped after the application and managed to show its last line, `bye`.',
     ),
   },
 ];

@@ -76,8 +76,8 @@ export const LIFE_TASKS: DeepGoal[] = [
   {
     id: 'mirror',
     prompt: bi(
-      `Положите в \`${MANIFESTS}\` манифест пода \`web\` из урока 1 и найдите под командой \`kubectl get pods\`. Удалите его командой \`kubectl delete pod web-node-1\` и через несколько секунд снова посмотрите список подов.`,
-      `Put the manifest of the pod \`web\` from lesson 1 into \`${MANIFESTS}\` and find the pod with \`kubectl get pods\`. Delete it with \`kubectl delete pod web-node-1\` and look at the pod list again a few seconds later.`,
+      `Положите в \`${MANIFESTS}\` манифест пода \`web\` из урока 1 и найдите под командой \`kubectl get pods\`. Удалите его командой \`kubectl delete pod web-node-1\` и через полминуты снова посмотрите список подов: на узле в браузере kubelet заметит удаление и вернёт зеркальный под не сразу.`,
+      `Put the manifest of the pod \`web\` from lesson 1 into \`${MANIFESTS}\` and find the pod with \`kubectl get pods\`. Delete it with \`kubectl delete pod web-node-1\` and look at the pod list again half a minute later: on the node in the browser the kubelet notices the deletion and brings the mirror pod back after a while.`,
     ),
     reads: ['pods'],
     term: true,
@@ -103,7 +103,7 @@ export const LIFE_TASKS: DeepGoal[] = [
       when: (f) => restarts(podNamed(f, 'crash'), 'app') >= 3 && anyOut(f, /CrashLoopBackOff/) && anyOut(f, /^giving up\s*$/m),
       fail: [
         { if: (f) => !podNamed(f, 'crash'), say: bi('Пода `crash` в API пока нет. Манифест есть в подсказке; не забудьте поле `nodeName: node-1`, без него под никто не назначит на узел.', 'There is no pod `crash` in the API yet. The manifest is in the hint; do not forget `nodeName: node-1`, without it nobody assigns the pod to the node.') },
-        { if: (f) => restarts(podNamed(f, 'crash'), 'app') < 3, say: bi('Kubelet перезапускает контейнер с растущей задержкой: третьего перезапуска придётся подождать около минуты.', 'The kubelet restarts the container with a growing delay: the third restart takes about a minute to come.') },
+        { if: (f) => restarts(podNamed(f, 'crash'), 'app') < 3, say: bi('Kubelet перезапускает контейнер с растущей задержкой: паузы составят 10, 20 и 40 секунд, и на узле в браузере третьего перезапуска придётся ждать две-три минуты.', 'The kubelet restarts the container with a growing delay: the pauses are 10, 20 and 40 seconds, and on the node in the browser the third restart takes two to three minutes to come.') },
       ],
     },
     hints: { H1: bi(`Манифест пода:\n\n\`\`\`yaml\n${CRASH}\n\`\`\``, `The pod manifest:\n\n\`\`\`yaml\n${CRASH}\n\`\`\``) },
@@ -116,19 +116,19 @@ export const LIFE_TASKS: DeepGoal[] = [
   {
     id: 'onfailure',
     prompt: bi(
-      'Создайте под `once` с `restartPolicy: OnFailure`, контейнер которого печатает `done` и завершается с кодом 0. Какую фазу показывает `kubectl get pod once`, и перезапускается ли контейнер?',
-      'Create the pod `once` with `restartPolicy: OnFailure`, whose container prints `done` and exits with code 0. Which phase does `kubectl get pod once` show, and is the container restarted?',
+      'Создайте под `once` с `restartPolicy: OnFailure`, контейнер которого печатает `done` и завершается с кодом 0. Какую фазу записал kubelet, покажет `kubectl get pod once -o jsonpath=\'{.status.phase}\'`. Что при этом показывает колонка STATUS в `kubectl get pod once`, и перезапускается ли контейнер?',
+      'Create the pod `once` with `restartPolicy: OnFailure`, whose container prints `done` and exits with code 0. `kubectl get pod once -o jsonpath=\'{.status.phase}\'` shows which phase the kubelet recorded. What does the STATUS column of `kubectl get pod once` show meanwhile, and is the container restarted?',
     ),
     reads: ['pods'],
     check: {
       when: (f) => phase(podNamed(f, 'once')) === 'Succeeded' && podNamed(f, 'once')?.spec?.restartPolicy === 'OnFailure',
-      fail: [{ if: (f) => !!podNamed(f, 'once') && podNamed(f, 'once')?.spec?.restartPolicy !== 'OnFailure', say: bi('Под создан с другой политикой перезапуска. Поле `restartPolicy` стоит в разделе `spec` пода, а не у контейнера; удалите под и создайте заново.', 'The pod was created with another restart policy. `restartPolicy` belongs to the pod’s `spec`, not to the container; delete the pod and create it again.') }],
+      fail: [{ if: (f) => !!podNamed(f, 'once') && podNamed(f, 'once')?.spec?.restartPolicy !== 'OnFailure', say: bi('Под создан с другой политикой перезапуска. Задайте поле `restartPolicy` у пода, в его разделе `spec`; удалите под и создайте заново.', 'The pod was created with another restart policy. Set the `restartPolicy` field on the pod, in its `spec`; delete the pod and create it again.') }],
     },
     hints: { H1: bi(`Манифест пода:\n\n\`\`\`yaml\n${ONCE}\n\`\`\``, `The pod manifest:\n\n\`\`\`yaml\n${ONCE}\n\`\`\``) },
     concepts: ['deep.pod-phase', 'deep.restart-policy'],
     explain: bi(
-      'Код 0 при политике `OnFailure` значит, что работа сделана: kubelet не перезапустил контейнер, и под перешёл в фазу `Succeeded`.',
-      'Code 0 under the `OnFailure` policy means the job is done: the kubelet did not restart the container, and the pod moved to the `Succeeded` phase.',
+      'Код 0 при политике `OnFailure` значит, что работа сделана: kubelet не перезапустил контейнер, и под перешёл в фазу `Succeeded`. Колонка STATUS показывает не фазу, а причину завершения контейнера, `Completed`.',
+      'Code 0 under the `OnFailure` policy means the job is done: the kubelet did not restart the container, and the pod moved to the `Succeeded` phase. The STATUS column shows not the phase but the reason the container ended, `Completed`.',
     ),
   },
   {
@@ -141,13 +141,13 @@ export const LIFE_TASKS: DeepGoal[] = [
     term: true,
     check: {
       when: (f) => restarts(podNamed(f, 'probe'), 'app') >= 1 && eventsOf(f, 'probe').some((e) => e.reason === 'Unhealthy' && /Liveness/.test(e.message)) && anyOut(f, /Liveness probe failed/),
-      fail: [{ if: (f) => !!podNamed(f, 'probe') && restarts(podNamed(f, 'probe'), 'app') === 0, say: bi('Контейнер пока не перезапускался. Kubelet ждёт трёх неудачных проверок подряд, это пятнадцать секунд после удаления файла.', 'The container has not restarted yet. The kubelet waits for three failed probes in a row, which is fifteen seconds after the file is removed.') }],
+      fail: [{ if: (f) => !!podNamed(f, 'probe') && restarts(podNamed(f, 'probe'), 'app') === 0, say: bi('Контейнер пока не перезапускался. Kubelet ждёт трёх неудачных проверок подряд, это пятнадцать секунд после удаления файла, а потом ещё полминуты срока остановки: процесс номер 1 контейнера, `sleep`, сигнал TERM не слышит. Всего около сорока пяти секунд.', 'The container has not restarted yet. The kubelet waits for three failed probes in a row, which is fifteen seconds after the file is removed, and then half a minute of the grace period: the container’s process 1, `sleep`, does not hear TERM. About forty-five seconds in all.') }],
     },
     hints: { H1: bi(`Манифест пода, он пригодится и для следующего шага:\n\n\`\`\`yaml\n${PROBE}\n\`\`\``, `The pod manifest, which the next step uses too:\n\n\`\`\`yaml\n${PROBE}\n\`\`\``) },
     concepts: ['deep.liveness', 'deep.events'],
     explain: bi(
-      'Три неудачные проверки подряд, и kubelet завершил контейнер и запустил его снова. При запуске команда контейнера опять создала `/tmp/alive`, и проверка стала проходить.',
-      'Three failed probes in a row, and the kubelet ended the container and started it again. On start the container’s command created `/tmp/alive` again, and the probe began to pass.',
+      'После трёх неудачных проверок подряд kubelet послал контейнеру TERM, полминуты ждал, потому что процесс номер 1 сигнал не слышит, завершил контейнер сигналом KILL и запустил его снова. При запуске команда контейнера опять создала `/tmp/alive`, и проверка стала проходить.',
+      'After three failed probes in a row the kubelet sent the container TERM, waited half a minute because process 1 does not hear the signal, ended the container with KILL and started it again. On start the container’s command created `/tmp/alive` again, and the probe began to pass.',
     ),
   },
   {

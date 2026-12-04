@@ -114,15 +114,15 @@ export const CONFIG_TASKS: DeepGoal[] = [
   {
     id: 'envfile',
     prompt: bi(
-      'Поменяйте значение в ConfigMap на `info` командой `kubectl edit configmap web-config` и примерно через минуту снова прочитайте переменную и файл в поде `cfg`. Что изменилось, а что нет? Посмотрите и на сам каталог: `kubectl exec cfg -- ls -la /etc/web`.',
-      'Change the value in the ConfigMap to `info` with `kubectl edit configmap web-config` and about a minute later read the variable and the file in the pod `cfg` again. What changed and what did not? Look at the directory itself as well: `kubectl exec cfg -- ls -la /etc/web`.',
+      'Поменяйте значение в ConfigMap на `info` командой `kubectl patch configmap web-config -p \'{"data":{"LOG_LEVEL":"info"}}\'` (или в редакторе: `kubectl edit configmap web-config`) и примерно через минуту снова прочитайте переменную и файл в поде `cfg`. Что изменилось, а что нет? Посмотрите и на сам каталог: `kubectl exec cfg -- ls -la /etc/web`.',
+      'Change the value in the ConfigMap to `info` with `kubectl patch configmap web-config -p \'{"data":{"LOG_LEVEL":"info"}}\'` (or in an editor: `kubectl edit configmap web-config`) and about a minute later read the variable and the file in the pod `cfg` again. What changed and what did not? Look at the directory itself as well: `kubectl exec cfg -- ls -la /etc/web`.',
     ),
     reads: ['obj', 'pods'],
     term: true,
     check: {
       when: (f) => tagOf(f, 'cm') === 'info' && anyOut(f, /^info/m) && anyOut(f, /LOG_LEVEL -> \.\.data\/LOG_LEVEL/),
       fail: [
-        { if: (f) => tagOf(f, 'cm') !== 'info', say: bi('В ConfigMap пока записано другое значение. Нужно ровно `info`.', 'The ConfigMap still holds another value. It has to be `info`.') },
+        { if: (f) => tagOf(f, 'cm') !== 'info', say: bi('В ConfigMap пока записано другое значение. Нужно значение `info`.', 'The ConfigMap still holds another value. It has to be `info`.') },
         { if: (f) => !anyOut(f, /^info/m), say: bi('Kubelet обновляет файлы тома не сразу, обычно в пределах минуты. Подождите и прочитайте файл снова.', 'The kubelet does not update the volume files at once, usually within a minute. Wait and read the file again.') },
       ],
     },
