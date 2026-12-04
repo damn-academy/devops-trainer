@@ -7,7 +7,7 @@
 import { bi } from '../../../core/i18n';
 import type { Facts, Lesson, QuizItem } from '../../../core/types';
 import { mcq, options, quiz } from '../shared';
-import { bound, cluster, file, model, obj, onReal, practice, prior, pvc, ready, sawOut, term, text, type StepTask } from './shared';
+import { bound, cluster, file, model, obj, onReal, practice, pvc, ready, sawOut, term, text, type StepTask } from './shared';
 import { V, srcs } from './sources';
 import VS_CLASS_CRD from './crd/snapshot.storage.k8s.io_volumesnapshotclasses.yaml?raw';
 import VS_CONTENT_CRD from './crd/snapshot.storage.k8s.io_volumesnapshotcontents.yaml?raw';
@@ -244,7 +244,7 @@ export const volumeSnapshots: Lesson = {
     'A snapshot keeps a disk as it was at one instant, and a new claim with the same data can be created from it. Snapshot objects mirror the claim and disk pair: VolumeSnapshot in a namespace and VolumeSnapshotContent cluster-wide. A group snapshot takes several volumes of an application at one point in time.',
   ),
   introduces: ['deep.volume-snapshot', 'deep.snapshot-content', 'deep.snapshot-class', 'deep.group-snapshot', 'deep.crash-consistent'],
-  uses: ['deep.pv', 'deep.pvc', 'deep.storageclass', 'deep.csi', 'deep.csi-sidecar', 'deep.reclaim-policy', ...prior('deep.label', 'deep.selector', 'deep.k8s-controller', 'deep.k8s-namespace')],
+  uses: ['deep.pv', 'deep.pvc', 'deep.storageclass', 'deep.csi', 'deep.csi-sidecar', 'deep.reclaim-policy', 'deep.label', 'deep.selector', 'deep.k8s-controller', 'deep.k8s-namespace'],
   tier: 'core',
   minutes: 40,
   sources: srcs([V.snapshots, V.snapshotClasses, V.groupSnapshots, V.groupSnapshotGa, V.snapshotter]),

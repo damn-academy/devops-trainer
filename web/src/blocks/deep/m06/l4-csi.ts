@@ -11,7 +11,7 @@ import { diagram, dHowto, more, quiz, step } from '../shared';
 import { CSI_LAB } from './tasks-csi';
 import { IMG, PUB, STAGE } from './csi-node';
 import { DATA } from './l3-storage-class';
-import { cluster, file, objs, practice, prior, ready, obj, sawOut, term, text, type StepTask } from './shared';
+import { cluster, file, objs, practice, ready, obj, sawOut, term, text, type StepTask } from './shared';
 import { V, srcs } from './sources';
 
 const WEB = `apiVersion: v1
@@ -99,7 +99,7 @@ export const csiInside: Lesson = {
     'CSI is one standard by which Kubernetes talks to any storage. The driver’s controller part creates disks and attaches them to nodes, the node plugin formats and mounts them on the node, and the kubelet asks for the disk to be put into the pod’s directory, from where the container runtime passes it into the container.',
   ),
   introduces: ['deep.csi', 'deep.csi-controller', 'deep.csi-node', 'deep.csi-sidecar', 'deep.volume-attachment', 'deep.node-stage'],
-  uses: ['deep.pv', 'deep.pvc', 'deep.provisioner', 'deep.storageclass', 'deep.pod-dir', 'deep.mount', 'deep.propagation', 'deep.volume', 'deep.kubelet', 'deep.namespace', ...prior('deep.daemonset', 'deep.kcm', 'deep.sidecar')],
+  uses: ['deep.pv', 'deep.pvc', 'deep.provisioner', 'deep.storageclass', 'deep.pod-dir', 'deep.mount', 'deep.propagation', 'deep.volume', 'deep.kubelet', 'deep.namespace', 'deep.daemonset', 'deep.kcm', 'deep.sidecar'],
   tier: 'core',
   minutes: 50,
   sources: srcs([V.csiSpec, V.csiDocs, V.csiSidecars, V.csiVolumes, V.hostpath, V.propagation, V.losetup, V.mount]),

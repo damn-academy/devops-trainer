@@ -9,7 +9,7 @@
 import { bi } from '../../../core/i18n';
 import type { Facts, Lesson, QuizItem } from '../../../core/types';
 import { mcq, more, options, quiz } from '../shared';
-import { cluster, created, file, live, obj, practice, prior, ready, sawOut, term, text, type StepTask } from './shared';
+import { cluster, created, file, live, obj, practice, ready, sawOut, term, text, type StepTask } from './shared';
 import { V, srcs } from './sources';
 
 const CACHE = `apiVersion: v1
@@ -147,7 +147,7 @@ export const podVolumes: Lesson = {
     'Files a container writes into itself vanish at every restart. Pod volumes keep data longer: an emptyDir lasts as long as the pod stays on its node, a hostPath as long as the node runs, and a persistent volume claim gives the pod a disk that outlives both the pod and the node.',
   ),
   introduces: ['deep.pod-dir', 'deep.hostpath', 'deep.ephemeral-volume'],
-  uses: ['deep.volume', 'deep.overlayfs', 'deep.mount', 'deep.pod', 'deep.kubelet', 'deep.cgroup', ...prior('deep.emptydir', 'deep.pod-spec', 'deep.scheduler')],
+  uses: ['deep.volume', 'deep.overlayfs', 'deep.mount', 'deep.pod', 'deep.kubelet', 'deep.cgroup', 'deep.emptydir', 'deep.pod-spec', 'deep.scheduler'],
   tier: 'core',
   minutes: 35,
   sources: srcs([V.volumes, V.ephemeral], [V.ruVolumes]),

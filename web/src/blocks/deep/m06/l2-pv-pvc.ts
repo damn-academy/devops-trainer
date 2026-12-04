@@ -7,7 +7,7 @@
 import { bi } from '../../../core/i18n';
 import type { Facts, Lesson, QuizItem } from '../../../core/types';
 import { mcq, options, quiz } from '../shared';
-import { bound, cluster, file, obj, onReal, practice, prior, pvc, term, text, type StepTask } from './shared';
+import { bound, cluster, file, obj, onReal, practice, pvc, term, text, type StepTask } from './shared';
 import { V, srcs } from './sources';
 
 export const pv = (name: string, size: string, modes: string[], path: string) => `apiVersion: v1
@@ -146,7 +146,7 @@ export const pvPvc: Lesson = {
     'An application does not name a disk; it files a claim: how much space and which access. An administrator or a driver provides disks, and a controller in kube-controller-manager binds a claim to a suitable disk one to one. The reclaim policy decides what becomes of the disk when the claim is deleted.',
   ),
   introduces: ['deep.pv', 'deep.pvc', 'deep.pv-binder', 'deep.access-mode', 'deep.reclaim-policy'],
-  uses: ['deep.pod-dir', 'deep.hostpath', ...prior('deep.kcm', 'deep.k8s-controller', 'deep.reconcile', 'deep.k8s-namespace', 'deep.api-object', 'deep.label', 'deep.selector', 'deep.events')],
+  uses: ['deep.pod-dir', 'deep.hostpath', 'deep.kcm', 'deep.k8s-controller', 'deep.reconcile', 'deep.k8s-namespace', 'deep.api-object', 'deep.label', 'deep.selector', 'deep.events'],
   tier: 'core',
   minutes: 35,
   sources: srcs([V.pv], [V.ruPv]),

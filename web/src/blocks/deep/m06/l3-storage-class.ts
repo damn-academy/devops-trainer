@@ -8,7 +8,7 @@ import { bi } from '../../../core/i18n';
 import type { Facts, Lesson, QuizItem } from '../../../core/types';
 import type { Obj } from '../../../engine/kube-lite/util';
 import { mcq, more, options, quiz } from '../shared';
-import { bound, cluster, file, k8s, obj, objs, practice, prior, pvc, pvOf, ready, sawOut, term, text, type StepTask } from './shared';
+import { bound, cluster, file, k8s, obj, objs, practice, pvc, pvOf, ready, sawOut, term, text, type StepTask } from './shared';
 import { V, srcs } from './sources';
 
 export const DATA = `apiVersion: v1
@@ -170,7 +170,7 @@ export const storageClass: Lesson = {
     'A storage class is a line in a price list: which driver creates disks of this class, with which parameters, and what to do with a disk after its claim. A claim with a class gets a disk created for it, and a StatefulSet uses a template to give every pod a claim of its own.',
   ),
   introduces: ['deep.storageclass', 'deep.provisioner', 'deep.volume-expansion', 'deep.volume-claim-template'],
-  uses: ['deep.pv', 'deep.pvc', 'deep.pv-binder', 'deep.reclaim-policy', 'deep.access-mode', ...prior('deep.statefulset', 'deep.kcm', 'deep.events')],
+  uses: ['deep.pv', 'deep.pvc', 'deep.pv-binder', 'deep.reclaim-policy', 'deep.access-mode', 'deep.statefulset', 'deep.kcm', 'deep.events'],
   tier: 'core',
   minutes: 35,
   sources: srcs([V.storageClasses, V.dynamic, V.statefulset]),

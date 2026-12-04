@@ -10,7 +10,7 @@ import { bi } from '../../../core/i18n';
 import type { Facts, Lesson, QuizItem } from '../../../core/types';
 import { mcq, options, quiz } from '../shared';
 import { pvcYaml, SNAP_CLASS } from './l6-snapshots';
-import { bound, cluster, live, model, obj, objs, practice, prior, pvc, ready, sawOut, term, text, type StepTask } from './shared';
+import { bound, cluster, live, model, obj, objs, practice, pvc, ready, sawOut, term, text, type StepTask } from './shared';
 import { V, srcs } from './sources';
 
 const SHOP_NS = `apiVersion: v1
@@ -169,7 +169,7 @@ export const veleroBackup: Lesson = {
     'A backup is kept apart from what it protects. An etcd snapshot saves the objects of the whole cluster but not the data of volumes. Velero copies the objects of chosen namespaces together with their volumes’ data into an object store and restores them into this or another cluster.',
   ),
   introduces: ['deep.velero', 'deep.backup-location', 'deep.fs-backup'],
-  uses: ['deep.pv', 'deep.pvc', 'deep.reclaim-policy', 'deep.volume-snapshot', 'deep.csi', ...prior('deep.etcd', 'deep.api-object', 'deep.k8s-namespace', 'deep.daemonset', 'deep.init-container')],
+  uses: ['deep.pv', 'deep.pvc', 'deep.reclaim-policy', 'deep.volume-snapshot', 'deep.csi', 'deep.etcd', 'deep.api-object', 'deep.k8s-namespace', 'deep.daemonset', 'deep.init-container'],
   tier: 'core',
   minutes: 40,
   sources: srcs([V.velero, V.veleroFsb, V.veleroCsi, V.veleroRestore, V.etcdBackup]),

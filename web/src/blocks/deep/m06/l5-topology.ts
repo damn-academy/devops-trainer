@@ -9,7 +9,7 @@ import type { Facts, Lesson, QuizItem } from '../../../core/types';
 import { K8sSetup } from '../../../engine/kube-lite/state';
 import { mcq, options, quiz } from '../shared';
 import { nodeNamed } from '../../../engine/kube-lite/real-facts';
-import { bound, cluster, file, k8s, model, obj, onReal, practice, prior, pvc, pvNode, pvOf, ready, sawOut, term, text, type StepTask } from './shared';
+import { bound, cluster, file, k8s, model, obj, onReal, practice, pvc, pvNode, pvOf, ready, sawOut, term, text, type StepTask } from './shared';
 import { V, srcs } from './sources';
 
 /** Kube-lite cluster options of the module's topology steps: CSINode objects and PV node affinity from the hostpath driver. */
@@ -166,7 +166,7 @@ export const volumeTopology: Lesson = {
     'Many disks are not reachable from every node: a local disk sits on one node, a cloud disk in one zone. If the disk is created before the pod’s node is chosen, the pod may fit nowhere. The WaitForFirstConsumer mode postpones creating the disk until the scheduler has chosen a node, and the disk appears next to the pod.',
   ),
   introduces: ['deep.volume-topology', 'deep.wffc'],
-  uses: ['deep.pv', 'deep.pvc', 'deep.storageclass', 'deep.provisioner', 'deep.csi', 'deep.csi-node', ...prior('deep.scheduler', 'deep.node-affinity', 'deep.label', 'deep.selector', 'deep.filter-score', 'deep.topology-spread', 'deep.events')],
+  uses: ['deep.pv', 'deep.pvc', 'deep.storageclass', 'deep.provisioner', 'deep.csi', 'deep.csi-node', 'deep.scheduler', 'deep.node-affinity', 'deep.label', 'deep.selector', 'deep.filter-score', 'deep.topology-spread', 'deep.events'],
   tier: 'core',
   minutes: 30,
   sources: srcs([V.topology, V.storageClasses, V.pv]),
