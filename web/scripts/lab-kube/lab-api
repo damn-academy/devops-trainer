@@ -139,6 +139,20 @@ start_plane() {
   ready || { echo "lab-api: kube-apiserver is not ready, see /var/log/kube-apiserver.log" >&2; return 1; }
 }
 
+# kubectl proxy: on the emulated CPU a new TLS handshake for every kubectl
+# command takes seconds and, on a busy node, outlasts kubectl's ten-second
+# handshake timeout. The proxy opens one TLS connection to the API server with
+# the admin certificate and keeps it; kubectl talks to it in plain HTTP on
+# 127.0.0.1 only. --disable-filter lets exec, attach and port-forward through.
+proxy() {
+  alive /run/kubectl-proxy.pid && return
+  nice -n -5 setsid kubectl --kubeconfig $KC proxy --address=127.0.0.1 --port=8001 --disable-filter=true \
+    > /var/log/kubectl-proxy.log 2>&1 < /dev/null &
+  echo $! > /run/kubectl-proxy.pid
+  end=$(( $(date +%s) + 300 ))
+  until wget -qO- http://127.0.0.1:8001/readyz 2>/dev/null | grep -q ok || [ $(date +%s) -ge $end ]; do sleep 2; done
+}
+
 up() {
   if running etcd && running kube-apiserver && ready; then
     # The profile lab-kube-api started them at boot (lab-api plane), with these commands.
@@ -155,15 +169,32 @@ up() {
       echo "lab-api: their start logs are in /var/log/etcd.log and /var/log/kube-apiserver.log"
     fi
   fi
+  proxy
   mkdir -p /root/.kube
-  cp $KC /root/.kube/config
+  # kubectl reaches the API server through the proxy (see proxy above), in
+  # plain HTTP on this machine; the proxy holds the one TLS connection.
+  cat > /root/.kube/config <<EOF
+apiVersion: v1
+kind: Config
+clusters:
+- name: lab
+  cluster: {server: "http://127.0.0.1:8001"}
+contexts:
+- name: lab
+  context: {cluster: lab, user: admin}
+current-context: lab
+users:
+- name: admin
+  user: {}
+EOF
+  echo "lab-api: kubectl goes to the API server through kubectl proxy on 127.0.0.1:8001, which keeps one TLS connection open (the client certificate is in $KC)"
   if [ ! -f /etc/kubernetes/kubelet.kubeconfig ]; then
     echo "lab-api: restarting the kubelet with --kubeconfig, so it registers node-1 in the API"
     cp $KC /etc/kubernetes/kubelet.kubeconfig
     /usr/libexec/dt/lab-kube/kubelet-start
   fi
   end=$(( $(date +%s) + 600 ))
-  until [ "$(kubectl --kubeconfig $KC get node node-1 -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null)" = True ] || [ $(date +%s) -ge $end ]; do
+  until [ "$(kubectl get node node-1 -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null)" = True ] || [ $(date +%s) -ge $end ]; do
     sleep 10
   done
   echo "lab-api: the API server is up, kubectl is configured, node-1 is registered"
@@ -171,6 +202,8 @@ up() {
 
 down() {
   rm -f /etc/kubernetes/kubelet.kubeconfig
+  if alive /run/kubectl-proxy.pid; then kill "$(cat /run/kubectl-proxy.pid)"; fi
+  rm -f /run/kubectl-proxy.pid
   /usr/libexec/dt/lab-kube/kubelet-start
   # Wait until each has exited, so that a following `lab-api up` finds its ports free.
   for s in kube-apiserver etcd; do
