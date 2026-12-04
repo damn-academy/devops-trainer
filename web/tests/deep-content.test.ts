@@ -14,6 +14,7 @@ import { M04_PRACTICE, M04_THEORY } from '../src/blocks/deep/m04';
 
 const CONCEPTS = DEEP_CONCEPTS;
 import { lintExam, pickTasks } from '../src/engine/quiz/exam';
+import { taskOnSim } from '../src/app/real-engine';
 import { capBit, ownPid1, procs, hostNs, type DeepLabProps } from '../src/blocks/deep/lab';
 
 const THEORY = ['intro', 'ns', 'pid1', 'rootfs', 'cgroups', 'net', 'boundaries', 'runtime', 'hardening'];
@@ -164,6 +165,19 @@ describe('deep: the theory course', () => {
     for (const l of DEEP_LESSONS) {
       for (const s of l.sections) if (s.kind === 'explainer') expect(registry.explainers.has(s.explainer), `${l.id}/${s.id}`).toBe(true);
     }
+  });
+
+  it('closes every lesson in the simulator: a step it cannot check at all shows what a real cluster printed', () => {
+    // A step closes in the simulator when a goal there can be checked, or, with
+    // no such goal, on "Read it, next" under the recorded output of every goal.
+    const unreadable: string[] = [];
+    for (const l of DEEP_LESSONS) {
+      for (const s of l.sections) {
+        if (s.kind !== 'terminal' || s.tasks.some((x) => taskOnSim(x).runs)) continue;
+        for (const x of s.tasks) if (!(x.real && 'sample' in x.real && x.real.sample?.trim())) unreadable.push(`${l.id}/${s.id}/${x.id}`);
+      }
+    }
+    expect(unreadable).toEqual([]);
   });
 });
 

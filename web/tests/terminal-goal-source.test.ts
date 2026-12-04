@@ -52,3 +52,46 @@ it('shows the authored H3 after the documentation fragment at DL2', async () => 
     expect(hint.lastElementChild?.lastElementChild?.textContent?.replace(/\s/g, ' ')).toContain('flow station DEV-2 test');
   } finally { mounted.dispose(); }
 });
+
+it('closes a step the simulator cannot check at all only after "Read it, next", with the recorded output shown', async () => {
+  const real = { realOnly: { ru: 'Только настоящий кластер.', en: 'Real cluster only.' }, sample: '$ kubectl replace -f old.yaml\nError from server (Conflict)' };
+  const tasks = [{ id: 'conflict', prompt: { ru: 'Конфликт', en: 'Conflict' }, check: { stdout: /Conflict/ }, real }];
+  const done = vi.fn();
+  const root = document.createElement('div');
+  const mounted = mountLab(root, { key: 'read/only', level: 'beginner', index: 0, count: 1, setup: {}, tasks, onAllDone: done });
+  try {
+    await vi.waitFor(() => expect(root.querySelector('.lab-read button')).not.toBeNull());
+    expect(root.querySelector('pre.goal-sample')?.textContent).toContain('Error from server (Conflict)');
+    expect(done).not.toHaveBeenCalled();
+    (root.querySelector('.lab-read button') as HTMLButtonElement).click();
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(root.querySelector('.lab-read button')).toBeNull();
+  } finally { mounted.dispose(); }
+  // An exam never closes a goal unchecked: no recorded output, no button.
+  const exam = document.createElement('div');
+  const examMounted = mountLab(exam, { key: 'read/exam', level: 'beginner', index: 0, count: 1, exam: true, setup: {}, tasks, onAllDone: done });
+  try {
+    await vi.waitFor(() => expect(exam.querySelector('.lab-goals .goal')).not.toBeNull());
+    expect(exam.querySelector('.lab-read button')).toBeNull();
+    expect(exam.querySelector('pre.goal-sample')).toBeNull();
+  } finally { examMounted.dispose(); }
+});
+
+it('closes a mixed step once every goal the simulator can check has passed', async () => {
+  const real = { realOnly: { ru: 'Только настоящий кластер.', en: 'Real cluster only.' } };
+  const done = vi.fn();
+  const root = document.createElement('div');
+  const before = terminals.length;
+  const mounted = mountLab(root, { key: 'read/mixed', level: 'beginner', index: 0, count: 1, setup: {}, onAllDone: done, tasks: [
+    { id: 'file', prompt: { ru: 'Файл', en: 'File' }, check: { when: f => f.files['/tmp/mixed']?.text === 'ok\n' } },
+    { id: 'raw', prompt: { ru: 'Сырой запрос', en: 'Raw request' }, check: { stdout: /MODIFIED/ }, real },
+  ] });
+  try {
+    await vi.waitFor(() => expect(terminals.length).toBe(before + 1));
+    expect(root.querySelector('.lab-read button')).toBeNull();
+    expect(done).not.toHaveBeenCalled();
+    await terminals[before].machine.exec('echo ok > /tmp/mixed');
+    terminals[before].onCommand();
+    await vi.waitFor(() => expect(done).toHaveBeenCalled());
+  } finally { mounted.dispose(); }
+});

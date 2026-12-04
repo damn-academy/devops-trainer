@@ -10,6 +10,7 @@ import type { Lesson, QuizItem } from '../../../core/types';
 import { mcq, options } from '../shared';
 import { M, src } from './sources';
 import { cluster, howto, look, quiz, realOnly, step, summary, text } from './shared';
+import { RECORDED } from './recorded';
 
 export const LEASES_QUIZ: QuizItem[] = [
   mcq(
@@ -102,7 +103,7 @@ export const leases: Lesson = {
         check: { stdout: /lease\.coordination\.k8s\.io\/door replaced/ },
         chips: 'kubectl replace -f copy2.yaml',
         concepts: ['deep.leader-election'],
-        real: CAS,
+        real: { ...CAS, sample: RECORDED.take },
       },
       {
         id: 'lose',
@@ -110,7 +111,7 @@ export const leases: Lesson = {
         check: { stdout: /Conflict|the object has been modified/ },
         chips: 'kubectl replace -f copy3.yaml',
         concepts: ['deep.leader-election', 'deep.resource-version'],
-        real: CAS,
+        real: { ...CAS, sample: RECORDED.lose },
       },
     ]),
     ...look(

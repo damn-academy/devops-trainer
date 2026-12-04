@@ -380,8 +380,10 @@ export interface Task {
  * task needs the real API and stays out of the simulator, with the reason;
  * with `serverOnly` it runs on the company's server only: neither the
  * simulator nor the cluster in the tab can run it (a program the learner builds).
+ * `sample` is what a real cluster printed for the task's commands, recorded:
+ * outside an exam the simulator shows it for a step it cannot check at all.
  */
-export type RealSupport = { images?: string[]; onServer?: { simOnly: Bi } } | { simOnly: Bi; onServer?: true | { simOnly: Bi } } | { realOnly: Bi; images?: string[]; serverOnly?: true };
+export type RealSupport = { images?: string[]; onServer?: { simOnly: Bi } } | { simOnly: Bi; onServer?: true | { simOnly: Bi } } | { realOnly: Bi; images?: string[]; serverOnly?: true; sample?: string };
 
 /**
  * A check over facts. `when` is a predicate in the language of 09 §2.3

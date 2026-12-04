@@ -64,6 +64,9 @@ const TL = {
   resetDone: bi('Машина возвращена к началу экрана', 'The machine is back at the start of this screen'),
   loading: bi('Запускаю машину…', 'Starting the machine…'),
   chips: bi('Команда', 'Command'),
+  sample: bi('Вывод настоящего кластера на эти команды:', 'What a real cluster printed for these commands:'),
+  readOnly: bi('Симулятор не может проверить ни одну цель этого шага, поэтому под целями записан вывод настоящего кластера на те же команды. Прочитайте его, а сами команды выполните на настоящем кластере, когда он будет под рукой.', 'The simulator cannot check any goal of this step, so the goals show what a real cluster printed for the same commands. Read it, and run the commands yourself on a real cluster when you have one at hand.'),
+  readNext: bi('Прочитал, дальше', 'Read it, next'),
 };
 
 /** The sign-in box of the terminal that last asked for the cluster on the company's server. */
@@ -105,6 +108,8 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
   const progress = h('p.small.muted.lab-progress', { 'aria-live': 'polite' });
   const termBox = h('div.lab-term-box');
   const status = h('div.lab-status', { 'aria-live': 'polite' });
+  const readBox = h('div.lab-read', { hidden: true });
+  let readAck = false;
   const expandBtn = h('button.btn.ghost.small', { type: 'button', 'aria-pressed': 'false' }, t(bi('Расширить терминал', 'Expand terminal')));
   const resetBtn = h('button.btn.ghost.small', { type: 'button' }, icon('repeat'), t(UI.reset));
   // On a phone the expanded terminal covers the goals: a folded copy of them stays above it.
@@ -137,7 +142,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     { 'data-exam': o.exam ? 'true' : undefined },
     h('div.lab-left', {}, o.intro ? prose(o.intro) : null, o.guide === false ? null : prose(sourceKey ? bi('Выполняйте цели в связанном терминале этого урока. Проверка получает состояние той машины после каждой команды и отмечает выполненные цели.', 'Complete the goals in the linked terminal in this lesson. Its machine state is checked after each command, and completed goals are marked.') : o.exam
       ? bi('Выполняйте цели в терминале этой задачи: наберите команду и нажмите Enter. После каждой команды тренажёр проверяет состояние машины и отмечает выполненные цели.', 'Complete the goals in this task’s terminal: type a command and press Enter. After every command the trainer checks the machine state and marks completed goals.')
-      : bi('Выполняйте цели в терминале этого упражнения. Наберите команду и нажмите Enter. После каждой команды тренажёр проверяет состояние машины и отмечает выполненные цели. Когда все цели выполнены, появится «Все цели выполнены».', 'Complete the goals in this exercise’s terminal. Type a command and press Enter. After every command the trainer checks the machine state and marks completed goals. When all goals pass, “All goals are done” appears.'), 'task-guide'), o.tasks.length ? h('h4.lab-h', {}, t(UI.goals)) : null, o.tasks.length ? progress : null, goals, status),
+      : bi('Выполняйте цели в терминале этого упражнения. Наберите команду и нажмите Enter. После каждой команды тренажёр проверяет состояние машины и отмечает выполненные цели. Когда все цели выполнены, появится «Все цели выполнены».', 'Complete the goals in this exercise’s terminal. Type a command and press Enter. After every command the trainer checks the machine state and marks completed goals. When all goals pass, “All goals are done” appears.'), 'task-guide'), o.tasks.length ? h('h4.lab-h', {}, t(UI.goals)) : null, o.tasks.length ? progress : null, goals, readBox, status),
     h('div.lab-right', {}, h('div.lab-bar', {}, engineSlot, expandBtn, resetBtn), goalsMini, nodeLine, termBox),
   );
   engineSlot.append(engineBar());
@@ -178,7 +183,26 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     }
   };
 
+  const renderRead = () => {
+    clear(readBox);
+    const unreadable = !o.exam && o.tasks.length > 0 && !o.tasks.some((x) => passed.has(x.id) || taskRunsOn(x, engine));
+    readBox.hidden = !unreadable;
+    if (!unreadable) return;
+    readBox.append(prose(TL.readOnly));
+    if (readAck) return;
+    readBox.append(h('button.btn.small', {
+      type: 'button',
+      onclick: () => {
+        readAck = true;
+        renderRead();
+        status.append(h('p.lab-ok', {}, h('span.st-icon.ok', { 'aria-hidden': 'true' }, '✓'), t(bi('Шаг прочитан.', 'The step is read.'))));
+        o.onAllDone?.();
+      },
+    }, t(TL.readNext)));
+  };
+
   const renderGoals = () => {
+    renderRead();
     clear(goals);
     // A task this engine cannot check is passed over: the next one is current.
     const current = o.tasks.find((x) => !passed.has(x.id) && taskRunsOn(x, engine)) ?? o.tasks.find((x) => !passed.has(x.id));
@@ -204,6 +228,8 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
       if (!onReal() && !sourceKey) {
         const r = taskOnSim(task);
         if (!r.runs) body.append(h('p.goal-engine.small', { 'data-real': 'real-only' }, h('strong', {}, t(ENGINE_L.realOnly)), '. ', t(r.why!)));
+        const sample = !r.runs && !o.exam && task.real && 'sample' in task.real ? task.real.sample : undefined;
+        if (sample) body.append(h('p.goal-sample-h.small', {}, t(TL.sample)), h('pre.goal-sample', { 'data-task': task.id }, sample));
       }
       if (onReal()) {
         const r = taskOnReal(task, engine);
@@ -280,7 +306,10 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
   // A goal the current engine cannot check (realOnly in the simulator,
   // simOnly on the real cluster) does not hold the step back outside an exam:
   // the step is done when every goal this engine can check has passed.
-  const stepDone = () => o.tasks.length > 0 && o.tasks.every((x) => passed.has(x.id) || (!o.exam && !taskRunsOn(x, engine))) && o.tasks.some((x) => passed.has(x.id) || taskRunsOn(x, engine));
+  // A step none of whose goals this engine can check would never close that
+  // way: outside an exam it shows the recorded output under its goals and
+  // closes when the learner presses "Read it, next".
+  const stepDone = () => o.tasks.length > 0 && o.tasks.every((x) => passed.has(x.id) || (!o.exam && !taskRunsOn(x, engine))) && (readAck || o.tasks.some((x) => passed.has(x.id) || taskRunsOn(x, engine)));
 
   const check = async (attempted = false) => {
     if (!machine) return;

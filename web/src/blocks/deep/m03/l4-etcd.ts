@@ -10,6 +10,7 @@ import type { Lesson, QuizItem } from '../../../core/types';
 import { mcq, options } from '../shared';
 import { M, src } from './sources';
 import { cluster, howto, look, quiz, realOnly, simOnly, step, summary, text } from './shared';
+import { RECORDED } from './recorded';
 
 export const ETCD_QUIZ: QuizItem[] = [
   mcq(
@@ -137,7 +138,7 @@ export const etcdRevisions: Lesson = {
         check: { stdout: /"type":\s*"MODIFIED"[\s\S]*"name":\s*"settings"/ },
         chips: 'kubectl get --raw "/api/v1/namespaces/default/configmaps?watch=1&resourceVersion=$RV&timeoutSeconds=3"',
         concepts: ['deep.watch'],
-        real: RAW_WATCH,
+        real: { ...RAW_WATCH, sample: RECORDED.replay },
       },
       {
         id: 'gone',
@@ -145,7 +146,7 @@ export const etcdRevisions: Lesson = {
         check: { stdout: /too old resource version|"code":\s*410/ },
         chips: 'kubectl get --raw "/api/v1/namespaces/default/configmaps?watch=1&resourceVersion=1&timeoutSeconds=3"',
         concepts: ['deep.compaction'],
-        real: RAW_WATCH,
+        real: { ...RAW_WATCH, sample: RECORDED.gone },
       },
       {
         id: 'conflict',
@@ -153,7 +154,7 @@ export const etcdRevisions: Lesson = {
         check: { stdout: /Conflict|the object has been modified/ },
         chips: 'kubectl replace -f old.yaml',
         concepts: ['deep.resource-version'],
-        real: CONFLICT,
+        real: { ...CONFLICT, sample: RECORDED.conflict },
       },
     ]),
     text(

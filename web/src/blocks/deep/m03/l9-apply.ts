@@ -9,6 +9,7 @@ import type { Lesson, QuizItem } from '../../../core/types';
 import { mcq, options } from '../shared';
 import { M, src } from './sources';
 import { cluster, howto, look, quiz, realOnly, step, summary, text } from './shared';
+import { RECORDED } from './recorded';
 
 export const APPLY_QUIZ: QuizItem[] = [
   mcq(
@@ -91,7 +92,7 @@ export const apply: Lesson = {
         check: { when: 'k8s.objects[kind=Deployment][metadata.name=shop]#=1', stdout: /serverside-applied/ },
         chips: 'kubectl apply --server-side -f shop.yaml',
         concepts: ['deep.ssa'],
-        real: SSA_IMG,
+        real: { ...SSA_IMG, sample: RECORDED.ssa },
       },
       {
         id: 'fields',
@@ -99,7 +100,7 @@ export const apply: Lesson = {
         check: { stdout: /managedFields:[\s\S]*operation: Apply/ },
         chips: 'kubectl get deployment shop -o yaml --show-managed-fields',
         concepts: ['deep.managed-fields'],
-        real: SSA_IMG,
+        real: { ...SSA_IMG, sample: RECORDED.fields },
       },
       {
         id: 'other',
@@ -107,7 +108,7 @@ export const apply: Lesson = {
         check: { when: 'k8s.objects[kind=Deployment][metadata.name=shop].spec.replicas=5' },
         chips: 'kubectl patch deployment shop -p \'{"spec":{"replicas":5}}\' --field-manager=autoscaler',
         concepts: ['deep.managed-fields'],
-        real: SSA_IMG,
+        real: { ...SSA_IMG, sample: RECORDED.other },
       },
       {
         id: 'conflict',
@@ -115,7 +116,7 @@ export const apply: Lesson = {
         check: { when: 'k8s.objects[kind=Deployment][metadata.name=shop].spec.replicas=5', stdout: /conflict with "autoscaler"[\s\S]*\.spec\.replicas/ },
         chips: 'kubectl apply --server-side -f shop.yaml',
         concepts: ['deep.ssa'],
-        real: SSA_IMG,
+        real: { ...SSA_IMG, sample: RECORDED.ssaConflict },
       },
       {
         id: 'force',
@@ -123,7 +124,7 @@ export const apply: Lesson = {
         check: { when: "k8s.objects[kind=Deployment][metadata.name=shop].spec.replicas=2 && term.main[line~'--force-conflicts']#>=1", stdout: /serverside-applied/ },
         chips: 'kubectl apply --server-side --force-conflicts -f shop.yaml',
         concepts: ['deep.ssa'],
-        real: SSA_IMG,
+        real: { ...SSA_IMG, sample: RECORDED.force },
       },
     ]),
     text(

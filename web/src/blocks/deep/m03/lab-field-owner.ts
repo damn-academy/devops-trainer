@@ -3,6 +3,7 @@
 import { bi } from '../../../core/i18n';
 import { lab, IMG, deployment } from './lab-common';
 import { cluster, realOnly, step, text } from './shared';
+import { RECORDED } from './recorded';
 
 // ── Lab 4: hand a field over to the autoscaler ──
 
@@ -26,7 +27,7 @@ export const labFieldOwner = lab('deep.m03.lab-field-owner', ['Лаборато�
       check: { when: 'k8s.objects[kind=Deployment][metadata.name=shop]#=1', stdout: /serverside-applied/ },
       chips: 'kubectl apply --server-side -f shop.yaml',
       concepts: ['deep.ssa'],
-      real: { ...SSA, ...IMG },
+      real: { ...SSA, ...IMG, sample: RECORDED.own },
     },
     {
       id: 'auto',
@@ -34,7 +35,7 @@ export const labFieldOwner = lab('deep.m03.lab-field-owner', ['Лаборато�
       check: { when: 'k8s.objects[kind=Deployment][metadata.name=shop].spec.replicas=4' },
       chips: `kubectl patch deployment shop -p '{"spec":{"replicas":4}}' --field-manager=autoscaler`,
       concepts: ['deep.managed-fields'],
-      real: { ...SSA, ...IMG },
+      real: { ...SSA, ...IMG, sample: RECORDED.auto },
     },
     {
       id: 'handover',
@@ -47,7 +48,7 @@ export const labFieldOwner = lab('deep.m03.lab-field-owner', ['Лаборато�
       hints: { H1: bi('Поле, которого нет в вашем манифесте, перестаёт быть вашим при следующем применении.', 'A field that is not in your manifest stops being yours on the next apply.') },
       chips: "sed -i '/replicas:/d' shop.yaml && kubectl apply --server-side -f shop.yaml",
       concepts: ['deep.ssa', 'deep.managed-fields'],
-      real: { ...SSA, ...IMG },
+      real: { ...SSA, ...IMG, sample: RECORDED.handover },
     },
   ]),
   text(

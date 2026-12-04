@@ -203,6 +203,22 @@ const GO_CLUSTER = serverOnly(
   'A Go operator needs a real cluster it connects to itself, and Go programs run neither in the simulator nor in the cluster in the tab. The trainer checks these tasks when the terminal is connected to the dtlab cluster or the company’s cluster. On your own cluster the check is the output of `verify.sh`: it marks each property PASS or FAIL.',
 );
 
+// The output of `./verify.sh` against a real cluster (deep/module-08/real/go-operator.txt).
+const GO_VERIFY = `$ ./verify.sh
+built with:  sigs.k8s.io/controller-runtime v0.25.3
+PASS the Deployment is created with the Website as its controlling owner
+PASS the finalizer is set
+PASS the DNS record is written
+PASS status has the Ready condition for the current generation
+PASS a deleted Deployment comes back
+PASS the Deployment follows spec.replicas
+PASS observedGeneration follows the spec change
+PASS a restart with nothing to change writes nothing
+PASS no duplicate Deployments
+PASS the Website is gone after the finalizer is released
+PASS the DNS record is removed
+PASS the garbage collector removed the Deployment`;
+
 const goLab = lab(
   'deep.m08.lab-go-operator',
   ['Лабораторная: тот же оператор на Go и controller-runtime', 'Lab: the same operator in Go with controller-runtime'],
@@ -239,7 +255,7 @@ const goLab = lab(
         },
         chips: "kubectl apply -f blog.yaml && kubectl wait website/blog --for=condition=Ready --timeout=60s && kubectl -n dns get configmap zone -o jsonpath='{.data}'",
         concepts: ['deep.operator', 'deep.condition'],
-        real: GO_CLUSTER,
+        real: { ...GO_CLUSTER, sample: GO_VERIFY },
       },
       {
         id: 'clean',
@@ -252,7 +268,7 @@ const goLab = lab(
         },
         chips: 'kubectl delete website blog && kubectl -n dns get configmap zone -o yaml',
         concepts: ['deep.finalizer'],
-        real: GO_CLUSTER,
+        real: { ...GO_CLUSTER, sample: GO_VERIFY },
       },
     ]),
     text(

@@ -3,6 +3,7 @@
 import { bi } from '../../../core/i18n';
 import { lab } from './lab-common';
 import { cluster, realOnly, step, text } from './shared';
+import { RECORDED } from './recorded';
 
 // ── Lab 2: a lost update ──
 
@@ -33,7 +34,7 @@ export const labStaleWrite = lab('deep.m03.lab-stale-write', ['Лаборато�
       check: { when: "files['/home/learner/mine.yaml'].text~'memory: 1Gi' && files['/home/learner/mine.yaml'].text~'resourceVersion'" },
       chips: 'kubectl get configmap limits -o yaml > mine.yaml && sed -i "s/memory: 512Mi/memory: 1Gi/" mine.yaml',
       concepts: ['deep.resource-version'],
-      real: STALE,
+      real: { ...STALE, sample: RECORDED.copy },
     },
     {
       id: 'colleague',
@@ -41,7 +42,7 @@ export const labStaleWrite = lab('deep.m03.lab-stale-write', ['Лаборато�
       check: { when: "k8s.objects[kind=ConfigMap][metadata.name=limits].data.cpu='2'" },
       chips: `kubectl patch configmap limits -p '{"data":{"cpu":"2"}}'`,
       concepts: ['deep.resource-version'],
-      real: STALE,
+      real: { ...STALE, sample: RECORDED.colleague },
     },
     {
       id: 'refused',
@@ -49,7 +50,7 @@ export const labStaleWrite = lab('deep.m03.lab-stale-write', ['Лаборато�
       check: { stdout: /Conflict|the object has been modified/ },
       chips: 'kubectl replace -f mine.yaml',
       concepts: ['deep.resource-version'],
-      real: STALE,
+      real: { ...STALE, sample: RECORDED.refused },
     },
     {
       id: 'both',
@@ -58,7 +59,7 @@ export const labStaleWrite = lab('deep.m03.lab-stale-write', ['Лаборато�
       chips: `kubectl patch configmap limits -p '{"data":{"memory":"1Gi"}}'`,
       hints: { H1: bi('Перечитайте объект и внесите свою правку в свежую копию, или поменяйте одно поле командой `kubectl patch`, которой номер версии не нужен.', 'Read the object again and make your edit in the fresh copy, or change one field with `kubectl patch`, which needs no version number.') },
       concepts: ['deep.resource-version'],
-      real: STALE,
+      real: { ...STALE, sample: RECORDED.both },
     },
   ]),
   text(
