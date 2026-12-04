@@ -181,12 +181,20 @@ function editorsOverlay(put) {
 }
 
 /**
+ * The image supply chain (module 10 of the same course): an OCI registry
+ * (Distribution, served as registry.lab by the lab's setup), crane
+ * for the registry API and cosign for signatures and attestations. Large Go
+ * programs, fetched by the emulator only when a lesson runs them.
+ */
+const SUPPLY_WORLD = ['docker-registry', 'crane', 'cosign'];
+
+/**
  * The containers machine (course Kubernetes Deep Dive, module 1): lab-node's
  * toolbox plus what building containers by hand needs: capsh and getpcaps,
  * conntrack, the OCI runtime runc, tini, and BusyBox's httpd for the image
  * layers. See scripts/lab-deep/README.md.
  */
-const DEEP_WORLD = [...NODE_WORLD, 'libcap-utils', 'conntrack-tools', 'runc', 'tini', 'busybox-extras'];
+const DEEP_WORLD = [...NODE_WORLD, 'libcap-utils', 'conntrack-tools', 'runc', 'tini', 'busybox-extras', ...SUPPLY_WORLD];
 
 /** The guest side of lab-deep (scripts/lab-deep): boot service, helpers, homework scenes, image layers. */
 const DEEP_DIR = join(here, 'lab-deep');
