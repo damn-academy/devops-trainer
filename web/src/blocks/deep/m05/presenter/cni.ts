@@ -61,7 +61,7 @@ export const CNI_PRESENTER: Record<string, PresenterNote> = {
       'Записи в каталоге адресов остались от подов, которые исчезли без вызова `DEL`.',
       'The entries in the address directory were left by pods that vanished without a call to `DEL`.',
     ),
-    skip: bi('Вопрос можно пропустить, если не хватает времени.', 'The question can be skipped when short of time.'),
+    skip: bi('Вопрос можно пропустить.', 'The question can be skipped.'),
   },
   summary: { minutes: 3 },
 };

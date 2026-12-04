@@ -48,7 +48,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     options(
       [bi('Ни `host`, ни `domain`: сервер поменял только apiVersion, а `host` отсёк по схеме `v1`.', 'Neither `host` nor `domain`: the server changed only apiVersion and pruned `host` by the `v1` schema.'), bi('Без вебхука преобразования сервер не знает, что поля означают одно и то же. Переименование полей требует вебхука.', 'Without a conversion webhook the server does not know the fields mean the same. Renaming fields requires a webhook.')],
       [bi('`domain` со значением из `host`.', '`domain` with the value from `host`.'), bi('Так было бы с вебхуком преобразования; стратегия None значения не переносит.', 'That would happen with a conversion webhook; the None strategy carries no values over.')],
-      [bi('Ошибку: объект, записанный в `v1alpha1`, сервер не может прочитать в другой версии.', 'An error: an object written in `v1alpha1` cannot be read by the server in any other version at all.'), bi('Обслуживаемую версию читать можно всегда; сервер просто меняет apiVersion.', 'A served version can always be read; the server just changes apiVersion.')],
+      [bi('Ошибку: объект, записанный в `v1alpha1`, сервер не может прочитать в другой версии.', 'An error: an object written in `v1alpha1` cannot be read by the server in any other version at all.'), bi('Обслуживаемую версию читать можно всегда; сервер только меняет apiVersion.', 'A served version can always be read; the server just changes apiVersion.')],
     ),
     ['deep.crd-version', 'deep.conversion-webhook'],
   ),
@@ -67,7 +67,7 @@ export const FINAL_QUIZ: QuizItem[] = [
 export const final: Lesson = {
   id: 'deep.m08.final',
   block: 'deep',
-  title: bi('Проверка по модулю 8', 'Module 8 check'),
+  title: bi('Итоги модуля 8: проверка и экзамен', 'Module 8 wrap-up: quiz and exam'),
   summary: bi(
     'Короткая проверка по всему модулю: кто пишет какие поля своего вида, как снять finalizer, почему ждать нужно observedGeneration, что теряется без вебхука преобразования и чего Helm не делает с CRD. В конце ссылка на экзамен модуля.',
     'A short check over the whole module: who writes which fields of your kind, how to remove a finalizer, why an operator writes observedGeneration, what is lost without a conversion webhook and what Helm does not do with CRDs. At the end, a link to the module exam.',
@@ -79,11 +79,11 @@ export const final: Lesson = {
   verifiedVersion: 'Kubernetes 1.37; controller-runtime 0.25; Helm 3 and 4',
   sources: src([M.crdTask, M.crdVersions, M.finalizers, M.helmCrds]),
   sections: [
-    { id: 'quiz', kind: 'quiz', step: 'exit', items: FINAL_QUIZ.map((q) => q.id) },
+    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Проверка по модулю', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
     text(
       'exam',
-      'Когда проверка пройдена, переходите к [экзамену модуля](#/exam/deep.exam.m08). На экзамене семь карточек от команд, которые пользуются оператором сайтов: пять задач, каждая на своём кластере, и два вопроса. Соседи по группе получают разные варианты карточек. Две обязательные карточки нужно решить, а всего набрать не меньше 70 процентов. Одна карточка требует того, чего в курсе не было, и решается по справке `kubectl explain`.',
-      'Once the check is passed, go on to the [module exam](#/exam/deep.exam.m08). The exam has seven cards from teams that use the site operator: five tasks, each on its own cluster, and two questions. Neighbours in a group get different variants of the cards. The two mandatory cards must be solved, and the total must reach 70 percent. One card asks for something the course did not show and is solved with the `kubectl explain` help.',
+      'Проверка из пяти вопросов занимает около десяти минут и показывает, понимаете ли вы, кто пишет какие поля своего вида, как снимают finalizer, зачем оператор пишет observedGeneration, что пропадает без вебхука преобразования и чего Helm не делает с CRD. Когда проверка пройдена, переходите к [экзамену модуля](#/exam/deep.exam.m08). На экзамене семь карточек от команд, которые пользуются оператором сайтов: пять задач, каждая на своём кластере, и два вопроса. Соседи по группе получают разные варианты карточек, а одна карточка требует того, чего в курсе не было, и решается по справке `kubectl explain`. На экзамен отведено 45 минут. Он засчитан, если решены обе обязательные карточки и набрано не меньше 70 баллов из 100. Если экзамен не сдан, через сутки откроется пересдача с другим вариантом карточек.',
+      'The check has five questions, takes about ten minutes and shows whether you understand who writes which fields of your kind, how a finalizer is removed, why an operator writes observedGeneration, what is lost without a conversion webhook and what Helm does not do with CRDs. Once the check is passed, go on to the [module exam](#/exam/deep.exam.m08). The exam has seven cards from teams that use the site operator: five tasks, each on its own cluster, and two questions. Neighbours in a group get different variants of the cards, and one card asks for something the course did not show and is solved with the `kubectl explain` help. The exam takes 45 minutes. It passes when both mandatory cards are solved and the score reaches 70 points of 100. If it is not passed, a retake with another variant of the cards opens after a day.',
       'review',
     ),
   ],

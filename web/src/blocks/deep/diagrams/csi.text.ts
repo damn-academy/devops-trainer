@@ -89,7 +89,7 @@ export const text: Record<string, ItemText> = {
       ru: 'Контроллер подключений замечает под с диском, назначенный на узел, и создаёт для пары «диск и узел» объект VolumeAttachment. Когда под уходит с узла, он удаляет этот объект, и диск отключается.',
       en: 'The attach/detach controller notices a pod with a disk assigned to a node and creates a VolumeAttachment object for the pair “disk and node”. When the pod leaves the node, it deletes the object, and the disk is detached.',
     },
-    who: { ru: 'Компонент управляющего слоя Kubernetes.', en: 'A component of the Kubernetes control plane.' },
+    who: { ru: 'Компонент control plane Kubernetes.', en: 'A component of the Kubernetes control plane.' },
     see: ['kubectl -n kube-system logs -l component=kube-controller-manager | grep -i attach'],
   },
   sc: {

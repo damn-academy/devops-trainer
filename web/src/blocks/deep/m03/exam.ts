@@ -46,8 +46,8 @@ spec:
       image: trainer/web:1.0
 `);
 const STOPPED = simOnly(
-  'Управляющий слой во вкладке нельзя остановить по частям, поэтому это задание идёт в симуляторе. ' + REAL_CP[0],
-  'The control plane in the tab cannot be stopped piece by piece, so this task runs in the simulator. ' + REAL_CP[1],
+  'Control plane во вкладке нельзя остановить по частям, поэтому задание проверяется в симуляторе. ' + REAL_CP[0],
+  'The control plane in the tab cannot be stopped piece by piece, so the task is checked in the simulator. ' + REAL_CP[1],
   SHARED_CP,
 );
 const IMG = { images: ['trainer/web:1.0'] };
@@ -56,9 +56,9 @@ const k8sOf = (f: unknown) => (f as { k8s: { objects: { kind: string; metadata?:
 export const M03_EXAM: Exam = {
   id: 'deep.exam.m03',
   block: 'deep',
-  title: bi('Экзамен модуля 3: дежурство у управляющего слоя', 'Module 3 exam: on duty at the control plane'),
+  title: bi('Экзамен модуля 3: дежурство у control plane', 'Module 3 exam: on duty at the control plane'),
   intro: bi(
-    'Перед вами шесть карточек из трекера, и у каждой свой кластер. Сначала выясните, на каком участке управляющего слоя застряла работа, а потом чините так, как написано в карточке: если сказано «не перезапуская поды», пересоздание подов не засчитывается. Открыты справка kubectl, `kubectl explain` и страницы kubernetes.io, а наставник выключен. Одна карточка требует того, чего в курсе не было: ответ найдётся в справке kubectl. Задания проверяются по состоянию кластера.',
+    'Перед вами шесть карточек из трекера, и у пяти из них свой кластер. Сначала выясните, на каком участке control plane застряла работа, а потом чините так, как написано в карточке: если сказано «не перезапуская поды», пересоздание подов не засчитывается. Открыты справка kubectl, `kubectl explain` и страницы kubernetes.io, а наставник выключен. Одна карточка требует того, чего в курсе не было: ответ найдётся в справке kubectl. Задания проверяются по состоянию кластера.',
     'Six cards from the tracker, each with its own cluster. First find out at which part of the control plane the work got stuck, then fix it the way the card says: where it says “without restarting the pods”, recreated pods do not count. The kubectl help, `kubectl explain` and the kubernetes.io pages are open; the mentor is off. One card asks for something the course did not show: the answer is in the kubectl help. Tasks are checked by the state of the cluster.',
   ),
   story: bi(
@@ -77,7 +77,7 @@ export const M03_EXAM: Exam = {
       setup: cluster({ files: { 'api.yaml': API }, manifests: [API] }),
       task: {
         id: 'x-rename',
-        prompt: bi('Карточка «Переименовать `api` в `api-v2`». Deployment `api` должен называться `api-v2`, не перезапуская поды: те же два пода, теперь под управлением `api-v2`. Описание лежит в `api.yaml`.', 'Card “Rename `api` to `api-v2`”. The Deployment `api` must be called `api-v2` without restarting the pods: the same two pods, now managed by `api-v2`. The description is in `api.yaml`.'),
+        prompt: bi('Карточка «Переименовать `api` в `api-v2`». Deployment `api` должен называться `api-v2`, а поды при этом перезапускать нельзя: те же два пода должны работать под управлением `api-v2`. Описание лежит в `api.yaml`.', 'Card “Rename `api` to `api-v2`”. The Deployment `api` must be called `api-v2` without restarting the pods: the same two pods, now managed by `api-v2`. The description is in `api.yaml`.'),
         check: {
           when: (f, start) => {
             const k = k8sOf(f);
@@ -96,7 +96,7 @@ export const M03_EXAM: Exam = {
       setup: cluster({ manifests: [deployment('shop', 2)], components: { 'controller-manager': false } }),
       task: {
         id: 'x-stopped',
-        prompt: bi('Карточка «Магазин не поднимается». Deployment `shop` применён, а подов нет. Добейтесь двух готовых подов `shop`.', 'Card “The shop does not come up”. The Deployment `shop` is applied, and there are no pods. Get two ready `shop` pods.'),
+        prompt: bi('Карточка «Магазин не запускается». Deployment `shop` применён, а подов нет. Добейтесь двух готовых подов `shop`.', 'Card “The shop does not come up”. The Deployment `shop` is applied, and there are no pods. Get two ready `shop` pods.'),
         check: { when: 'k8s.pods[labels.app=shop][ready=true]#=2' },
         concepts: ['deep.kcm'],
         real: STOPPED,
@@ -182,7 +182,7 @@ export const M03_EXAM: Exam = {
       kind: 'quiz',
       item: mcq(
         'deep.q.m03-exam-410',
-        bi('Карточка «Оператор пишет в журнал код 410 (Expired) и начинает всё заново». Свой контроллер команды после каждого долгого обрыва связи перечитывает все объекты. Что это значит?', 'Card “The operator logs code 410 (Expired) and starts over”. A team’s own controller re-reads all objects after every long loss of connection. What does it mean?'),
+        bi('Карточка «Оператор пишет в журнал код 410 (Expired) и начинает всё заново». Контроллер, который команда написала сама, после каждого долгого обрыва связи перечитывает все объекты. Что это значит?', 'Card “The operator logs code 410 (Expired) and starts over”. A team’s own controller re-reads all objects after every long loss of connection. What does it mean?'),
         options(
           [bi('Контроллер ведёт себя правильно: истории, с которой он хотел продолжить watch, у API-сервера уже нет, и единственный выход — прочитать список заново.', 'The controller behaves correctly: the API server no longer has the history it wanted to continue its watch from, and the only way out is to read the list again.'), bi('Ответ 410 означает, что номер ревизии стал слишком старым. Повторное чтение списка — штатное поведение client-go.', 'The 410 answer means the revision number has become too old. Reading the list again is the normal behaviour of client-go.')],
           [bi('etcd потерял данные, и кластер нужно восстанавливать из резервной копии.', 'etcd has lost data, and the cluster must be restored from a backup.'), bi('Уплотнение удаляет только старые версии объектов; текущие данные на месте.', 'Compaction removes only old versions of objects; the current data is in place.')],
@@ -198,7 +198,7 @@ export const M03_EXAM: Exam = {
       prompt: bi('Объясните, почему контроллеру Kubernetes не страшно пропустить событие.', 'Explain why a Kubernetes controller does not mind missing an event.'),
       keyPoints: [
         bi('контроллер сравнивает желаемое состояние с фактическим целиком', 'the controller compares the whole desired state with the actual one'),
-        bi('пропущенная разница видна на следующем круге', 'a missed difference is visible on the next round'),
+        bi('пропущенную разницу контроллер увидит на следующем проходе цикла', 'a missed difference is visible on the next round'),
         bi('после переподключения контроллер читает список заново', 'after reconnecting the controller reads the list again'),
       ],
     },

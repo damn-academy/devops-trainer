@@ -27,7 +27,7 @@ export const JOB_TASKS: Task[] = [
     prompt: bi('Создайте Job `import` из файла `import.yaml`. Его контейнер завершается с кодом 1. Посмотрите, сколько попыток сделает Job и чем закончится, в `kubectl describe job import`.', 'Create the Job `import` from `import.yaml`. Its container exits with code 1. See how many attempts the Job makes and how it ends in `kubectl describe job import`.'),
     check: { when: (f) => failed(job(f, 'import')) && cond(job(f, 'import'), 'Failed')?.reason === 'BackoffLimitExceeded' },
     chips: 'kubectl apply -f import.yaml && kubectl get pods -w',
-    hints: { H1: bi('На настоящем кластере попытки идут с растущей паузой, 10 секунд, 20, 40, поэтому подождите около минуты. В модели пауз нет, и попытки идут одна за другой.', 'On a real cluster attempts come with a growing pause, 10 seconds, 20, 40, so wait about a minute. The model has no pauses, and the attempts follow one another.') },
+    hints: { H1: bi('На настоящем кластере попытки идут с растущей паузой, 10 секунд, 20, 40, поэтому подождите около минуты. В симуляторе пауз нет, и попытки идут одна за другой.', 'On a real cluster attempts come with a growing pause, 10 seconds, 20, 40, so wait about a minute. The model has no pauses, and the attempts follow one another.') },
   },
 ];
 
@@ -37,7 +37,7 @@ export const CRON_TASKS: Task[] = [
     prompt: bi('В файле `cleanup.yaml` CronJob запускается раз в сутки в три часа ночи. Поменяйте расписание на «каждую минуту», создайте CronJob и дождитесь двух завершённых запусков.', 'In `cleanup.yaml` the CronJob runs once a day at three in the morning. Change the schedule to “every minute”, create the CronJob and wait for two finished runs.'),
     check: {
       when: (f) => ['* * * * *', '*/1 * * * *'].includes(obj(f, 'CronJob', 'cleanup')?.spec?.schedule) && cronJobs(f).filter(done).length >= 2,
-      fail: [{ if: (f) => obj(f, 'CronJob', 'cleanup')?.spec?.schedule === '0 3 * * *', say: bi('В CronJob всё ещё расписание `0 3 * * *`, то есть раз в сутки в 03:00. Каждую минуту — это `* * * * *`.', 'The CronJob still has the schedule `0 3 * * *`, once a day at 03:00. Every minute is `* * * * *`.') }],
+      fail: [{ if: (f) => obj(f, 'CronJob', 'cleanup')?.spec?.schedule === '0 3 * * *', say: bi('В CronJob всё ещё расписание `0 3 * * *`, то есть раз в сутки в 03:00. Расписание «каждую минуту» записывается как `* * * * *`.', 'The CronJob still has the schedule `0 3 * * *`, once a day at 03:00. Every minute is `* * * * *`.') }],
     },
     chips: `sed -i 's|0 3 \\* \\* \\*|* * * * *|' cleanup.yaml && kubectl apply -f cleanup.yaml && kubectl get jobs -w`,
   },

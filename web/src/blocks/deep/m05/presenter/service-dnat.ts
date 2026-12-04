@@ -36,7 +36,7 @@ export const SERVICE_DNAT_PRESENTER: Record<string, PresenterNote> = {
       'Верен ответ 1/2: после первого правила остаются два пода, и второе правило делит остаток пополам.',
       'The answer is 1/2: after the first rule two pods remain, and the second rule splits the rest in half.',
     ),
-    skip: bi('Вопрос можно пропустить, если не хватает времени.', 'The question can be skipped when short of time.'),
+    skip: bi('Вопрос можно пропустить.', 'The question can be skipped.'),
   },
   bridge: { minutes: 2 },
   'try-pod': {
@@ -54,12 +54,12 @@ export const SERVICE_DNAT_PRESENTER: Record<string, PresenterNote> = {
   'try-nodeport': {
     minutes: 3,
     answer: bi('`curl -s http://10.0.0.11:30080` из пода `client` получает ответ одного из веб-подов: правило с `addrtype --dst-type LOCAL` узнало адрес узла и отправило пакет в `LAB-SVC-WEB`.', '`curl -s http://10.0.0.11:30080` from pod `client` gets an answer from one of the web pods: the rule with `addrtype --dst-type LOCAL` recognised the node’s address and sent the packet into `LAB-SVC-WEB`.'),
-    skip: bi('Если времени мало, покажите этот шаг на своём экране.', 'When short of time, show this step on your own screen.'),
+    skip: bi('Покажите этот шаг на своём экране.', 'Show this step on your own screen.'),
   },
   'quiz-ping': {
     minutes: 2,
     answer: bi(
-      'Адреса сервиса нет ни на одном интерфейсе, а правила DNAT ловят только TCP или UDP на портах сервиса, поэтому ping никто не обрабатывает. Так в режиме iptables; в режиме IPVS адрес висит на интерфейсе `kube-ipvs0`, и узел отвечает на ping.',
+      'Адреса сервиса нет ни на одном интерфейсе, а правила DNAT ловят только TCP или UDP на портах сервиса, поэтому ping никто не обрабатывает. Так в режиме iptables; в режиме IPVS адрес назначен интерфейсу `kube-ipvs0`, и узел отвечает на ping.',
       'No interface has the Service’s address, and the DNAT rules catch only TCP or UDP on the Service’s ports, so nobody handles the ping. That holds in iptables mode; in IPVS mode the address sits on the interface `kube-ipvs0`, and the node answers the ping.',
     ),
   },

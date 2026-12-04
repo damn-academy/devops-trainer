@@ -11,7 +11,7 @@ export const text: Record<string, ItemText> = {
     label: 'kube-apiserver',
     sub: b('единственный путь к объектам', 'the only way to the objects'),
     what: b('Оператор, как и любой контроллер, не говорит ни с etcd, ни с другими контроллерами: он подписывается на изменения через API-сервер и пишет через него же.', 'An operator, like any controller, talks neither to etcd nor to other controllers: it watches for changes through the API server and writes through it too.'),
-    who: b('Статический под на узлах управляющего слоя.', 'A static pod on the control-plane nodes.'),
+    who: b('Статический под на узлах control plane.', 'A static pod on the control-plane nodes.'),
     see: ['kubectl get --raw "/apis/web.example.com/v1/websites?watch=1"'],
   },
   site: {

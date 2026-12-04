@@ -1,4 +1,4 @@
-// Module 3 «Управляющий слой изнутри» of the course `deep` (text:
+// Module 3 «Control plane изнутри» of the course `deep` (text:
 // ~/projects/damn-academy/deep/module-03/). One course module: the theory
 // lessons, each opening with its idea and an everyday picture and practising
 // it inline in a Kubernetes terminal (the simulator, or the real Kubernetes
@@ -54,7 +54,7 @@ export const M03_EXAMS: Exam[] = [M03_EXAM];
 export const M03_EXPLAINERS: ExplainerReg[] = m03Explainers;
 
 export const M03_MODULE: CourseModule = {
-  title: bi('Модуль 3. Управляющий слой изнутри', 'Module 3. The control plane from the inside'),
+  title: bi('Модуль 3. Control plane изнутри', 'Module 3. The control plane from the inside'),
   lessons: M03_LESSONS.map((l) => l.id),
   presenter: MODULE_NOTE,
   exam: M03_EXAM.id,

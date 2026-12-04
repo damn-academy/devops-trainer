@@ -36,7 +36,7 @@ export const HW_STATIC_TASKS: DeepGoal[] = [
   {
     id: 'shop',
     prompt: bi(
-      `Без управляющего слоя, только через каталог \`${MANIFESTS}\`, запустите статический под \`shop\` из двух контейнеров на образе \`busybox:1.37\`. Контейнер \`app\` раз в две секунды дописывает строку с текущим временем в файл \`/data/app.log\` и при запуске создаёт файл \`/tmp/alive\`, а контейнер \`tail\` выводит этот же файл командой \`tail -F\`. Файл должен лежать в общем томе, который переживает перезапуск контейнеров, а у контейнера \`app\` должна быть проверка жизнеспособности, которая раз в пять секунд проверяет \`/tmp/alive\`.`,
+      `Без control plane, только через каталог \`${MANIFESTS}\`, запустите статический под \`shop\` из двух контейнеров на образе \`busybox:1.37\`. Контейнер \`app\` раз в две секунды дописывает строку с текущим временем в файл \`/data/app.log\` и при запуске создаёт файл \`/tmp/alive\`, а контейнер \`tail\` выводит этот же файл командой \`tail -F\`. Файл должен лежать в общем томе, который переживает перезапуск контейнеров, а у контейнера \`app\` должна быть проверка жизнеспособности, которая раз в пять секунд проверяет \`/tmp/alive\`.`,
       `Without the control plane, only through \`${MANIFESTS}\`, run the static pod \`shop\` of two containers from \`busybox:1.37\`. The \`app\` container appends a line with the current time to \`/data/app.log\` every two seconds and creates \`/tmp/alive\` at start, and the \`tail\` container prints the same file with \`tail -F\`. The file must live in a shared volume that survives container restarts, and the \`app\` container must have a liveness probe that checks \`/tmp/alive\` every five seconds.`,
     ),
     reads: ['cri', 'shop'],
@@ -74,7 +74,7 @@ export const HW_STATIC_TASKS: DeepGoal[] = [
         const app = sb && containers(f).find((c) => c.podId === sb.id && c.name === 'app' && c.state === 'CONTAINER_RUNNING');
         return !!app && app.attempt >= 1 && tags(f, 'shop', 'tail').filter((l) => /\d\d:\d\d:\d\d/.test(l)).length >= 10;
       },
-      fail: [{ if: () => true, say: bi('Kubelet ещё не перезапускал `app`. Команда `crictl exec <контейнер> rm /tmp/alive`, а перезапуск видно в колонке ATTEMPT вывода `crictl ps -a` примерно через сорок пять секунд: пятнадцать на три неудачные проверки и полминуты срока остановки, потому что процесс номер 1 без обработчика TERM не слышит.', 'The kubelet has not restarted `app` yet. The command is `crictl exec <container> rm /tmp/alive`, and the restart shows in the ATTEMPT column of `crictl ps -a` about forty-five seconds later: fifteen for three failed probes and half a minute of the grace period, because process 1 without a handler does not hear TERM.') }],
+      fail: [{ if: () => true, say: bi('Kubelet ещё не перезапускал `app`. Команда `crictl exec <контейнер> rm /tmp/alive`, а перезапуск видно в колонке ATTEMPT вывода `crictl ps -a` примерно через сорок пять секунд: пятнадцать на три неудачные проверки и полминуты срока остановки, потому что процесс номер 1 без обработчика не получает TERM.', 'The kubelet has not restarted `app` yet. The command is `crictl exec <container> rm /tmp/alive`, and the restart shows in the ATTEMPT column of `crictl ps -a` about forty-five seconds later: fifteen for three failed probes and half a minute of the grace period, because process 1 without a handler does not hear TERM.') }],
     },
     hints: { H2: bi('`kubectl` здесь нет: войти в контейнер можно командой `crictl exec`.', 'There is no `kubectl` here: `crictl exec` gets you into a container.') },
   },
@@ -82,24 +82,24 @@ export const HW_STATIC_TASKS: DeepGoal[] = [
 
 export const HW_STATIC_LAB = kubeLab({
   id: 'm02.lab-static',
-  machines: [nodeMachine(bi('узел node-1: kubelet без управляющего слоя', 'node node-1: the kubelet without a control plane'))],
+  machines: [nodeMachine(bi('узел node-1: kubelet без control plane', 'node node-1: the kubelet without a control plane'))],
   probes: [criProbe, shopProbe],
   tasks: HW_STATIC_TASKS,
 });
 
 export const hwStatic = practiceLesson({
   id: 'deep.m02.lab-static',
-  title: bi('Статический под с журналом и проверками', 'A static pod with a log and probes'),
+  title: bi('Лабораторная: статический под с журналом и проверками', 'Lab: a static pod with a log and probes'),
   summary: bi(
-    'Без управляющего слоя соберите статический под из двух контейнеров: один пишет журнал в общий том, другой его выводит, а проверка жизнеспособности перезапускает первый, когда пропадает его файл. Журнал при этом не должен теряться.',
+    'Без control plane соберите статический под из двух контейнеров: один пишет журнал в общий том, другой его выводит, а проверка жизнеспособности перезапускает первый, когда пропадает его файл. Журнал при этом не должен теряться.',
     'Without the control plane, build a static pod of two containers: one writes a log to a shared volume, the other prints it, and a liveness probe restarts the first when its file disappears. The log must not be lost on the way.',
   ),
   intro: bi(
-    'Без управляющего слоя соберите статический под из двух контейнеров: один пишет журнал в общий том, другой его выводит, а проверка жизнеспособности перезапускает первый, когда пропадает его файл. Журнал при этом не должен теряться. Узел работает в эмуляторе браузера, поэтому команда `crictl` идёт здесь секунду-три, а `kubectl` — от двух до пятнадцати секунд; это не поломка.',
+    'Без control plane соберите статический под из двух контейнеров: один пишет журнал в общий том, другой его выводит, а проверка жизнеспособности перезапускает первый, когда пропадает его файл. Журнал при этом не должен теряться. Узел работает в эмуляторе браузера, поэтому команда `crictl` идёт здесь секунду-три, а `kubectl` — от двух до пятнадцати секунд; это не поломка.',
     'Without the control plane, build a static pod of two containers: one writes a log to a shared volume, the other prints it, and a liveness probe restarts the first when its file disappears. The log must not be lost on the way. The node runs in the browser’s emulator, so a `crictl` command takes one to three seconds here and `kubectl` two to fifteen; this is not a fault.',
   ),
   minutes: 45,
-  theory: { slug: 'static-pod', title: bi('Под из файла: kubelet без управляющего слоя', 'A pod from a file: the kubelet without a control plane') },
+  theory: { slug: 'static-pod', title: bi('Под из файла: kubelet без control plane', 'A pod from a file: the kubelet without a control plane') },
   sources: src([M.staticPod, M.probes, M.volumes], [M.ruStaticPod, M.ruProbes]),
   sections: [lab('lab', HW_STATIC_LAB)],
 });

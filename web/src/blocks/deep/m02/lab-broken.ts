@@ -58,7 +58,7 @@ export const HW_BROKEN_LAB = kubeLab({
 
 export const hwBroken = practiceLesson({
   id: 'deep.m02.lab-broken',
-  title: bi('Почему под не работает', 'Why the pod does not work'),
+  title: bi('Лабораторная: почему под не работает', 'Lab: why the pod does not work'),
   summary: bi(
     'Команда `lab-break pods` уже создала в API четыре пода: `api`, `worker`, `report` и `front`, и ни один не работает как нужно. Для каждого найдите причину по тому, что записал kubelet, исправьте её и запишите в файл `/root/pods.txt` по строке на под: что было не так и по какому признаку вы это нашли.',
     'The command `lab-break pods` has already created four pods in the API: `api`, `worker`, `report` and `front`, and none of them works as it should. For each, find the cause from what the kubelet recorded, fix it, and write one line per pod into `/root/pods.txt`: what was wrong and by which sign you found it.',

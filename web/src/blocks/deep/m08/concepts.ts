@@ -24,7 +24,7 @@ export const M08_CONCEPTS: Concept[] = [
     'A custom resource is an object of a kind added through a CRD, for example a Website. It has the same `apiVersion`, `kind`, `metadata`, `spec` and `status` as built-in objects, it is read and changed through kubectl the same way, and its behaviour comes from a separate program, an operator.',
   ], { ru: ['пользовательского ресурса', 'пользовательские ресурсы', 'пользовательских ресурсов'], en: ['custom resources'] }),
   c('deep.pruning', 'deep.crd-intro', ['отсечение неизвестных полей', 'pruning'], [
-    'Отсечение (pruning) — правило API-сервера для пользовательских ресурсов: поля, которых нет в схеме CRD, не сохраняются. kubectl по умолчанию просит сервер проверять поля строго, и тогда объект с опечаткой в имени поля отвергается с ошибкой `unknown field`; без строгой проверки сервер молча выбрасывает такое поле.',
+    'Отсечение (pruning) — правило API-сервера для пользовательских ресурсов: поля, которых нет в схеме CRD, не сохраняются. kubectl по умолчанию просит сервер проверять поля строго, и тогда объект с опечаткой в имени поля отвергается с ошибкой `unknown field`; без строгой проверки сервер выбрасывает такое поле и ничего об этом не сообщает.',
     'Pruning is a rule of the API server for custom resources: fields that are not in the CRD schema are not stored. By default kubectl asks the server for strict field validation, and then an object with a typo in a field name is rejected with an `unknown field` error; without strict validation the server silently drops such a field.',
   ]),
   // ── lesson 2: checks at the door ──
@@ -59,11 +59,11 @@ export const M08_CONCEPTS: Concept[] = [
   ]),
   // ── lesson 4: the operator ──
   c('deep.operator', 'deep.operator-loop', ['оператор', 'operator'], [
-    'Оператор — контроллер для пользовательского ресурса, который знает, как воплотить и обслуживать то, что ресурс описывает: создаёт обычные объекты Kubernetes и внешние ресурсы, следит за ними, чинит разошедшееся и пишет итог в `status`. CRD даёт API новый вид объектов, оператор даёт этим объектам поведение.',
+    'Оператор — контроллер для пользовательского ресурса, который знает, как воплотить и обслуживать то, что ресурс описывает: создаёт обычные объекты Kubernetes и внешние ресурсы, следит за ними, исправляет расхождения и пишет итог в `status`. CRD даёт API новый вид объектов, оператор даёт этим объектам поведение.',
     'An operator is a controller for a custom resource that knows how to make real and look after what the resource describes: it creates ordinary Kubernetes objects and outside resources, watches them, repairs what drifted and writes the outcome into `status`. A CRD gives the API a new kind of object; an operator gives those objects behaviour.',
   ], { ru: ['оператора', 'оператору', 'оператором', 'операторе', 'операторы', 'операторов'], en: ['operators'] }),
   c('deep.informer', 'deep.operator-loop', ['информер', 'informer'], [
-    'Информер (informer) — часть клиента Kubernetes, которая один раз читает список объектов вида, затем держит подписку watch и обновляет по её событиям копию объектов в памяти (кэш). Контроллер читает из кэша, не нагружая API-сервер, а на каждое событие информер вызывает обработчик, который кладёт ключ объекта в очередь.',
+    'Информер (informer) — часть клиента Kubernetes, которая один раз читает список объектов вида, затем держит подписку watch и обновляет по её событиям копию объектов в памяти (кеш). Контроллер читает из кеша, не нагружая API-сервер, а на каждое событие информер вызывает обработчик, который кладёт ключ объекта в очередь.',
     'An informer is a part of the Kubernetes client that lists the objects of a kind once, then keeps a watch and updates an in-memory copy of the objects (the cache) from its events. The controller reads from the cache without loading the API server, and on every event the informer calls a handler that puts the object’s key into the queue.',
   ], { ru: ['информера', 'информеры', 'информеров'], en: ['informers'] }),
   c('deep.work-queue', 'deep.operator-loop', ['очередь работ', 'work queue'], [
@@ -71,12 +71,12 @@ export const M08_CONCEPTS: Concept[] = [
     'A work queue holds object keys of the form `namespace/name`, not events. One key is in the queue at most once, so ten events about one object lead to one reconcile call. While a key is being processed it is not handed to a second worker, and a key whose processing returned an error goes back into the queue after a growing pause: in controller-runtime it starts at five milliseconds and doubles up to 1000 seconds.',
   ], { ru: ['очереди работ', 'очередь'], en: ['work queues'] }),
   c('deep.controller-runtime', 'deep.operator-loop', ['controller-runtime', 'controller-runtime'], [
-    'controller-runtime — библиотека на Go, на которой пишут большинство операторов (её используют Kubebuilder и Operator SDK). Она собирает информеры, кэш, очереди и клиент в объект Manager, а от автора оператора требует одну функцию `Reconcile(ctx, req)`, которая получает только ключ объекта.',
+    'controller-runtime — библиотека на Go, на которой пишут большинство операторов (её используют Kubebuilder и Operator SDK). Она собирает информеры, кеш, очереди и клиент в объект Manager, а от автора оператора требует одну функцию `Reconcile(ctx, req)`, которая получает только ключ объекта.',
     'controller-runtime is the Go library most operators are written with (Kubebuilder and the Operator SDK use it). It assembles informers, the cache, queues and the client into a Manager and asks the operator’s author for one function, `Reconcile(ctx, req)`, which receives only the object’s key.',
   ]),
   c('deep.condition', 'deep.operator-loop', ['условие в status', 'status condition'], [
-    'Условие (condition) — запись в `status.conditions` с полями `type` (например `Ready`), `status` (`True`, `False` или `Unknown`), `reason` одним словом, `message` для человека, `observedGeneration` и `lastTransitionTime`. По условиям люди и программы узнают, чего добился оператор: `kubectl wait --for=condition=Ready` ждёт именно их.',
-    'A condition is an entry in `status.conditions` with the fields `type` (for example `Ready`), `status` (`True`, `False` or `Unknown`), a one-word `reason`, a `message` for people, `observedGeneration` and `lastTransitionTime`. People and programs learn from conditions what the operator has achieved: `kubectl wait --for=condition=Ready` waits for exactly them.',
+    'Условие (condition) — запись в `status.conditions` с полями `type` (например `Ready`), `status` (`True`, `False` или `Unknown`), `reason` одним словом, `message` для человека, `observedGeneration` и `lastTransitionTime`. По условиям люди и программы узнают, чего добился оператор: команда `kubectl wait --for=condition=Ready` ждёт, пока условие `Ready` станет `True`. Условия есть и у встроенных объектов: у пода из второго модуля это `PodScheduled`, `ContainersReady` и `Ready`, и устроены они так же.',
+    'A condition is an entry in `status.conditions` with the fields `type` (for example `Ready`), `status` (`True`, `False` or `Unknown`), a one-word `reason`, a `message` for people, `observedGeneration` and `lastTransitionTime`. People and programs learn from conditions what the operator has achieved: `kubectl wait --for=condition=Ready` waits until the `Ready` condition becomes `True`. Built-in objects have conditions too: a pod from module 2 has `PodScheduled`, `ContainersReady` and `Ready`, and they work the same way.',
   ], { ru: ['условия', 'условий'], en: ['conditions'] }),
   c('deep.observed-generation', 'deep.operator-loop', ['observedGeneration', 'observedGeneration'], [
     '`observedGeneration` — номер поколения `spec`, которое оператор учёл, когда писал `status`. API-сервер увеличивает `metadata.generation` при каждом изменении `spec`, и `kubectl wait` не засчитывает условие, у которого observedGeneration меньше; если `status.observedGeneration` меньше, `status` описывает прежнее желание и ему ещё нельзя верить.',
@@ -89,7 +89,7 @@ export const M08_CONCEPTS: Concept[] = [
   ], { ru: ['finalizers', 'финализатор'], en: ['finalizers'] }),
   // ── lesson 6: Helm and the patterns ──
   c('deep.helm', 'deep.operator-vs-helm', ['Helm', 'Helm'], [
-    'Helm — менеджер пакетов Kubernetes. Чарт — набор шаблонов манифестов со значениями по умолчанию (`values.yaml`); `helm install` подставляет значения, отправляет готовые манифесты в API и записывает выпуск (release) с номером ревизии в Secret, а `helm upgrade` и `helm rollback` создают следующие ревизии. После установки Helm за объектами не следит.',
+    'Helm — менеджер пакетов Kubernetes. Чарт — набор шаблонов манифестов со значениями по умолчанию (`values.yaml`); `helm install` подставляет значения, отправляет готовые манифесты в API и записывает релиз (release) с номером ревизии в Secret, а `helm upgrade` и `helm rollback` создают следующие ревизии. После установки Helm за объектами не следит.',
     'Helm is the package manager of Kubernetes. A chart is a set of manifest templates with default values (`values.yaml`); `helm install` fills in the values, sends the resulting manifests to the API and records a release with a revision number in a Secret, and `helm upgrade` and `helm rollback` create the next revisions. After the installation Helm does not watch the objects.',
   ]),
 ];

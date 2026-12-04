@@ -56,7 +56,7 @@ spec:
     kind: 'order',
     prompt: bi('Расставьте по порядку, что происходит с новым подом, которому хватает места в кластере.', 'Put in order what happens to a new pod that has room in the cluster.'),
     steps: [
-      { id: 'queue', text: bi('под ждёт в очереди планировщика, важные поды раньше', 'the pod waits in the scheduler’s queue, important pods first') },
+      { id: 'queue', text: bi('под ждёт в очереди планировщика, где важные поды стоят впереди', 'the pod waits in the scheduler’s queue, important pods first') },
       { id: 'filter', text: bi('узлы, которые не подходят по запросам, меткам и запретам, отбрасываются', 'nodes that do not fit by requests, labels and taints are dropped') },
       { id: 'score', text: bi('оставшиеся узлы получают баллы', 'the remaining nodes get points') },
       { id: 'bind', text: bi('в под записывается имя узла с наибольшей суммой', 'the name of the node with the highest total is written into the pod') },
@@ -64,9 +64,9 @@ spec:
     ],
     concepts: ['deep.filter-score'],
   },
-  mcq('deep.q.m04-job-restart', bi('Job с `backoffLimit: 2` и `restartPolicy: Never` раз за разом падает с кодом 1. Сколько подов Job вы увидите, когда он сдастся?', 'A Job with `backoffLimit: 2` and `restartPolicy: Never` keeps failing with code 1. How many of its pods will you see once it gives up?'),
+  mcq('deep.q.m04-job-restart', bi('Job с `backoffLimit: 2` и `restartPolicy: Never` раз за разом завершается с кодом 1. Сколько подов Job вы увидите, когда он сдастся?', 'A Job with `backoffLimit: 2` and `restartPolicy: Never` keeps failing with code 1. How many of its pods will you see once it gives up?'),
     options(
-      [bi('Три, каждая попытка в своём поде.', 'Three, each attempt in its own pod.'), bi('С `Never` каждая попытка — новый под, и Job сдаётся, когда неудач стало больше `backoffLimit`.', 'With `Never` every attempt is a new pod, and the Job gives up once failures exceed `backoffLimit`.')],
+      [bi('Три, каждая попытка в своём поде.', 'Three, each attempt in its own pod.'), bi('С `Never` каждая попытка запускается в новом поде, и Job сдаётся, когда неудач стало больше `backoffLimit`.', 'With `Never` every attempt is a new pod, and the Job gives up once failures exceed `backoffLimit`.')],
       [bi('Один, с тремя перезапусками.', 'One, with three restarts.'), bi('Так было бы с `OnFailure`: контейнер перезапускается внутри того же пода.', 'That would be so with `OnFailure`: the container restarts inside the same pod.')],
       [bi('Два: первая попытка и одна повторная.', 'Two: the first attempt and one retry.'), bi('`backoffLimit` считает повторные попытки, а первая попытка идёт сверх них.', '`backoffLimit` counts retries, and the first attempt comes on top of them.')],
     ), ['deep.job']),
@@ -81,7 +81,7 @@ spec:
 export const final: Lesson = {
   id: 'deep.m04.final',
   block: 'deep',
-  title: bi('Итоги модуля: квиз и экзамен', 'Module review: quiz and exam'),
+  title: bi('Итоги модуля 4: проверка и экзамен', 'Module 4 wrap-up: quiz and exam'),
   summary: bi(
     'Квиз модуля проверяет, как связаны выкладка, планировщик и пути, которыми под уходит с узла, а экзамен — что вы умеете управлять нагрузками на кластере.',
     'The module quiz checks how rollouts, the scheduler and the ways a pod leaves a node fit together, and the exam checks that you can manage workloads on a cluster.',
@@ -97,7 +97,7 @@ export const final: Lesson = {
       kind: 'text',
       step: 'hook',
       body: bi(
-        'Пять вопросов по всему модулю, около десяти минут. В двух нужно найти ошибку в манифесте или дописать команду, остальные спрашивают, как механизмы модуля работают вместе.',
+        'Квиз модуля из пяти вопросов охватывает весь модуль и занимает около десяти минут. В двух вопросах нужно найти ошибку в манифесте или дописать команду, а остальные проверяют, понимаете ли вы, как выкладка, планировщик и выселение работают вместе.',
         'Five questions on the whole module, about ten minutes. Two of them ask you to find a mistake in a manifest or complete a command; the rest ask how the module’s mechanisms work together.',
       ),
     },
@@ -109,7 +109,7 @@ export const final: Lesson = {
       step: 'review',
       title: bi('Экзамен модуля', 'The module exam'),
       body: bi(
-        '[Экзамен модуля](#/exam/deep.exam.m04) состоит из шести задач на свежих кластерах: вернуть сломанную выкладку, запустить поды, которым мешают правила размещения, провести обслуживание узла при строгом бюджете, запустить уборку вне расписания, придержать разовый запуск до разрешения и ответить на вопрос о выселении. Для предпоследней задачи нужное поле придётся найти в документации, в уроках его не было. Документация Kubernetes и `kubectl explain` открыты. Экзамен засчитан при 70 % баллов, если решены обе обязательные задачи; пересдача — через сутки, с другим вариантом.',
+        '[Экзамен модуля](#/exam/deep.exam.m04) длится 45 минут и состоит из шести задач: пяти на свежих кластерах и одного вопроса. На кластерах нужно вернуть сломанную выкладку, запустить поды, которым мешают правила размещения, провести обслуживание узла при строгом бюджете, запустить уборку вне расписания и придержать разовый запуск до разрешения, а вопрос касается выселения. Поле, нужное для задачи о разовом запуске, в уроках не встречалось, и его придётся найти в документации: документация Kubernetes и `kubectl explain` во время экзамена открыты. Экзамен засчитан, если вы набрали 70 % баллов и решили обе обязательные задачи, то есть вернули рабочую версию и разместили поды на выделенном узле. Пересдать экзамен можно через сутки, и тогда вам достанется другой вариант задач.',
         '[The module exam](#/exam/deep.exam.m04) has six tasks on fresh clusters: recover a broken rollout, get pods running that placement rules hold back, carry out node maintenance under a strict budget, run a cleanup outside its schedule, hold a one-off run until it is allowed, and answer a question on eviction. For the next-to-last task you will find the field you need in the documentation; the lessons did not show it. The Kubernetes documentation and `kubectl explain` are open. The exam passes at 70% of the points if both required tasks are solved; a retake comes after a day, with another variant.',
       ),
     },

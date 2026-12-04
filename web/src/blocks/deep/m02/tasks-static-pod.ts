@@ -1,4 +1,4 @@
-// Tasks of lesson 1 «Под из файла: kubelet без управляющего слоя»
+// Tasks of lesson 1 «Под из файла: kubelet без control plane»
 // (module-02/text-1.ru.md, deep.static-pod). The node runs the kubelet alone:
 // no API server, so everything is read through crictl and files.
 
@@ -163,7 +163,7 @@ export const STATIC_TASKS: DeepGoal[] = [
 
 export const STATIC_LAB = kubeLab({
   id: 'static-pod',
-  machines: [nodeMachine(bi('узел node-1: kubelet без управляющего слоя', 'node node-1: the kubelet without a control plane'))],
+  machines: [nodeMachine(bi('узел node-1: kubelet без control plane', 'node node-1: the kubelet without a control plane'))],
   probes: [criProbe, podProbe],
   tasks: STATIC_TASKS,
 });

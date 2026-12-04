@@ -8,14 +8,14 @@ export const POD_LIFE_PRESENTER: Record<string, PresenterNote> = {
   idea: {
     minutes: 2,
     note: bi(
-      'Аналогия с дежурным, который перезапускает упавшую программу всё реже, хорошо работает и вслух: спросите зал, почему он не перезапускает её сразу. Ломается аналогия в одном месте: дежурный может перенести программу на другой сервер, а kubelet под никуда не переносит. Он отвечает только за свой узел, а куда поставить новый под, решают планировщик и контроллеры из модулей 3 и 4.',
+      'Аналогия с дежурным, который перезапускает упавшую программу всё реже, удобна и для рассказа вслух: спросите зал, почему он не перезапускает её сразу. Неточна аналогия в одном месте: дежурный может перенести программу на другой сервер, а kubelet под никуда не переносит. Он отвечает только за свой узел, а куда поставить новый под, решают планировщик и контроллеры из третьего и четвёртого модулей.',
       'The analogy of the on-call engineer who restarts a crashed program less and less often works well aloud too: ask the room why he does not restart it at once. The analogy breaks in one place: the engineer can move the program to another server, while the kubelet moves the pod nowhere. It is responsible only for its own node, and where a new pod goes is decided by the scheduler and the controllers of modules 3 and 4.',
     ),
   },
   api: {
     minutes: 4,
     note: bi(
-      'Частый вопрос: «Почему бы не перезапустить под вместо того, чтобы пересоздавать его?» Команды перезапуска пода нет, а описание пода после создания почти не меняется, поэтому под с исправлениями удаляют и создают заново. В модуле 4 эту работу возьмёт на себя Deployment, и команда `kubectl rollout restart` пересоздаёт его поды по одному.',
+      'Частый вопрос: «Почему бы не перезапустить под вместо того, чтобы пересоздавать его?» Команды перезапуска пода нет, а описание пода после создания почти не меняется, поэтому под с исправлениями удаляют и создают заново. В четвёртом модуле эту работу возьмёт на себя Deployment, и команда `kubectl rollout restart` пересоздаёт его поды по одному.',
       'A frequent question: “Why not restart the pod instead of creating it again?” There is no command to restart a pod, and a pod’s spec hardly changes after creation, so a corrected pod is deleted and created again. In module 4 a Deployment takes over this work, and `kubectl rollout restart` recreates its pods one by one.',
     ),
   },
@@ -61,7 +61,7 @@ export const POD_LIFE_PRESENTER: Record<string, PresenterNote> = {
   'try-probes': {
     minutes: 8,
     note: bi(
-      'Перезапуска по проверке жизнеспособности придётся ждать около сорока пяти секунд, а не пятнадцати. Пятнадцать секунд занимают три неудачные проверки, а потом ещё полминуты kubelet ждёт срок остановки, потому что процесс номер 1 контейнера — оболочка без обработчика, которая TERM не слышит. Это повторение модуля 1, и его стоит назвать вслух.',
+      'Перезапуска по проверке жизнеспособности придётся ждать около сорока пяти секунд, а не пятнадцати. Пятнадцать секунд занимают три неудачные проверки, а потом ещё полминуты kubelet ждёт срок остановки, потому что процесс номер 1 контейнера — оболочка без обработчика, которая не получает TERM. Это повторение первого модуля, и его стоит назвать вслух.',
       'The restart by the liveness probe takes about forty-five seconds, not fifteen. Three failed probes take fifteen seconds, and then the kubelet waits another half minute of the grace period, because the container’s process 1 is a shell without a handler, which does not hear TERM. This repeats module 1, and it is worth saying aloud.',
     ),
     answer: bi('В событиях пода есть `Liveness probe failed` и `Killing`, а счётчик перезапусков вырос. READY было `0/1`, а через десять секунд после `touch /tmp/ready` стало `1/1`.', 'The pod’s events show `Liveness probe failed` and `Killing`, and the restart count went up. READY was `0/1`, and ten seconds after `touch /tmp/ready` it became `1/1`.'),

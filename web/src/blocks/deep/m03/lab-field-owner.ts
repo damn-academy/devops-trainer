@@ -9,14 +9,14 @@ import { RECORDED } from './recorded';
 
 const SHOP = deployment('shop', 2);
 const SSA = realOnly(
-  'Симулятор не ведёт записи о владельцах полей и не выполняет server-side apply, поэтому эту лабораторную проверяет только настоящий кластер во вкладке.',
-  'The simulator keeps no records of field owners and does not run server-side apply, so this lab is checked only on the real cluster in the tab.',
+  'Симулятор не ведёт записи о владельцах полей и не выполняет server-side apply, поэтому задание проверяется только на настоящем кластере во вкладке.',
+  'The simulator keeps no records of field owners and does not run server-side apply, so the task is checked only on the real cluster in the tab.',
 );
 
 export const labFieldOwner = lab('deep.m03.lab-field-owner', ['Лабораторная: отдать поле автоматике', 'Lab: hand a field over to the autoscaler'], 25, ['deep.ssa', 'deep.managed-fields'], ['apply', 'Подписи на полях: server-side apply и managedFields', 'Signatures on the fields: server-side apply and managedFields'], [
   text(
     'situation',
-    'Вы применяете `shop.yaml` способом server-side apply при каждой выкладке, а число реплик теперь должна менять автоматика под именем `autoscaler`. После первого же её изменения ваша выкладка начала падать с конфликтом. Настройте всё так, чтобы автоматика управляла числом реплик, а ваши выкладки проходили без конфликтов и без флага `--force-conflicts`. Работает только на настоящем кластере во вкладке.',
+    'Вы применяете `shop.yaml` способом server-side apply при каждой выкладке, а число реплик теперь должна менять автоматика под именем `autoscaler`. После первого же её изменения ваша выкладка стала завершаться конфликтом. Настройте всё так, чтобы автоматика управляла числом реплик, а ваши выкладки проходили без конфликтов и без флага `--force-conflicts`. Эта лабораторная работает только на настоящем кластере во вкладке.',
     'You apply `shop.yaml` with server-side apply on every rollout, and now an automated client named `autoscaler` is to change the number of replicas. After its very first change your rollout started failing with a conflict. Set things up so that the autoscaler manages the replicas while your rollouts go through without conflicts and without `--force-conflicts`. Works only on the real cluster in the tab.',
     'hook',
   ),

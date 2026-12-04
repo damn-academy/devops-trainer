@@ -32,7 +32,7 @@ export const VAP_QUIZ: QuizItem[] = [
     options(
       [bi('Deployment создастся, kubectl напечатает предупреждение с сообщением политики, а в журнал аудита попадёт пометка о нарушении.', 'The Deployment is created, kubectl prints a warning with the policy’s message, and the audit log gets a note of the violation.'), bi('`Warn` и `Audit` не отклоняют запрос: так политику пробуют на работающем кластере, прежде чем включить `Deny`.', '`Warn` and `Audit` do not reject the request: that is how a policy is tried on a working cluster before `Deny` is switched on.')],
       [bi('Сервер отклонит запрос, потому что выражение ложно.', 'The server rejects the request because the expression is false.'), bi('Отклоняет только действие `Deny`. В этой привязке его нет.', 'Only the `Deny` action rejects. This binding does not have it.')],
-      [bi('Deployment создастся молча: предупреждения видны только в журнале аудита.', 'The Deployment is created silently: warnings are visible only in the audit log.'), bi('`Warn` возвращает предупреждение клиенту, и kubectl печатает его строкой `Warning:`.', '`Warn` returns a warning to the client, and kubectl prints it as a `Warning:` line.')],
+      [bi('Deployment создастся без предупреждения: нарушение видно только в журнале аудита.', 'The Deployment is created silently: warnings are visible only in the audit log.'), bi('`Warn` возвращает предупреждение клиенту, и kubectl печатает его строкой `Warning:`.', '`Warn` returns a warning to the client, and kubectl prints it as a `Warning:` line.')],
     ),
     ['deep.vap'],
   ),

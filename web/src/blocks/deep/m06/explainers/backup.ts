@@ -79,7 +79,7 @@ export function run(p: Params): Frame<BState>[] {
     'Velero puts the objects into the store: the namespace, the Deployment, the pod, the Service, the claim and the PV. These are descriptions of the objects in JSON, not data from the disk.'), 'bucket', { store: { objs: true, vol: null }, fly: 'objs-out' });
   if (vol === 'none') {
     push('b-vol', bi(
-      'Копировать тома не просили, флаг --snapshot-volumes=false даже запрещает снимки. Файл orders.txt в копию не попадает: в хранилище лежат только описания заявки и PV.',
+      'Копировать тома Velero не просили, а флаг --snapshot-volumes=false ещё и запрещает снимки. Файл orders.txt в копию не попадает: в хранилище лежат только описания заявки и PV.',
       'Nobody asked to copy volumes, and --snapshot-volumes=false even forbids snapshots. The file orders.txt does not get into the backup: the store holds only the descriptions of the claim and the PV.'), 'disk', {});
   } else if (vol === 'fs') {
     push('b-vol', bi(
@@ -211,7 +211,7 @@ export const backupScene: Scene<BState> = {
   id: 'deep.m06-backup',
   title: bi('Резервная копия Velero: что уезжает и что возвращается', 'A Velero backup: what leaves and what comes back'),
   summary: bi(
-    'Слева кластер: пространство имён shop с объектами, Velero с агентом node-agent и внизу система хранения с диском. Справа хранилище объектов за пределами кластера. При копировании объекты улетают в хранилище карточками, а файлы тома — отдельным зелёным предметом, если их копируют; пунктирная карточка — только ссылка на снимок. Бледные объекты удалены. Под схемой вывод команд velero и kubectl.',
+    'Слева кластер: пространство имён shop с объектами, Velero с агентом node-agent и внизу система хранения с диском. Справа хранилище объектов за пределами кластера. При копировании объекты улетают в хранилище карточками, а файлы тома, если их копируют, летят отдельным зелёным предметом; пунктирная карточка обозначает только ссылку на снимок. Бледные объекты удалены. Под схемой выводится результат команд velero и kubectl.',
     'On the left is the cluster: the namespace shop with its objects, Velero with the node-agent, and the storage system with the disk at the bottom. On the right is an object store outside the cluster. During a backup the objects fly to the store as cards, and the volume’s files as a separate green item when they are copied; a dashed card is only a reference to a snapshot. Pale objects are deleted. Under the drawing is the output of velero and kubectl.'),
   legend: [
     { cls: 'sw-x6-item', text: bi('описание объекта в хранилище', 'an object description in the store') },

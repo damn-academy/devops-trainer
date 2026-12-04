@@ -8,7 +8,7 @@ export const POD_CONFIG_PRESENTER: Record<string, PresenterNote> = {
   idea: {
     minutes: 2,
     note: bi(
-      'Аналогия с конвертом ломается там, где начинается главная мысль урока. Конверт, вложенный в коробку, сам не меняется, а файл из ConfigMap kubelet подменяет на месте, пока контейнер работает. Не меняется только то, что процесс прочитал при запуске, то есть переменные окружения.',
+      'Аналогия с конвертом перестаёт работать там, где начинается главная мысль урока. Конверт, вложенный в коробку, сам не меняется, а файл из ConfigMap kubelet подменяет на месте, пока контейнер работает. Не меняется только то, что процесс прочитал при запуске, то есть переменные окружения.',
       'The envelope analogy breaks right where the main idea of the lesson begins. An envelope put into the box does not change by itself, while the kubelet swaps a file from a ConfigMap in place while the container runs. Only what the process read at start, that is, the environment variables, stays the same.',
     ),
   },
@@ -33,7 +33,7 @@ export const POD_CONFIG_PRESENTER: Record<string, PresenterNote> = {
   look: {
     minutes: 3,
     note: bi('Включите переключатель «Изменили ConfigMap» и покажите на схеме то, что группа только что видела на узле: файл поменялся, а переменная осталась прежней.', 'Turn on the “ConfigMap changed” switch and show on the diagram what the group has just seen on the node: the file changed, while the variable stayed the same.'),
-    skip: bi('Если времени мало, схему можно оставить на самостоятельный разбор.', 'If time is short, the diagram can be left for self-study.'),
+    skip: bi('Схему можно оставить на самостоятельный разбор.', 'If time is short, the diagram can be left for self-study.'),
   },
   'quiz-config': {
     minutes: 2,

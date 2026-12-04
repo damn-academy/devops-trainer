@@ -150,7 +150,7 @@ export const flashScene: Scene<FState> = {
   id: 'deep.m06-flash',
   title: bi('Отдельные снимки и групповой снимок', 'Separate snapshots and a group snapshot'),
   summary: bi(
-    'Слева база shop-db, а посередине её тома с таблицей заказов data и журналом log. Конверт показывает, на какой том база пишет сейчас. Вспышка над томом — снимок: она замораживает содержимое тома в кадр справа от него, и дальше кадр не меняется. Пунктирная рамка вокруг обоих кадров обозначает групповой снимок. Справа база, восстановленная из кадров, и проверка: у каждого ли заказа есть запись в журнале.',
+    'Слева база shop-db, а посередине её тома с таблицей заказов data и журналом log. Конверт показывает, на какой том база пишет сейчас. Вспышка над томом изображает снимок: она замораживает содержимое тома в кадр справа от него, и дальше кадр не меняется. Пунктирная рамка вокруг обоих кадров обозначает групповой снимок. Справа база, восстановленная из кадров, и проверка: у каждого ли заказа есть запись в журнале.',
     'On the left is the database shop-db, in the middle its volumes: the order table data and the log. The envelope shows which volume the database writes to now. A flash over a volume is a snapshot: it freezes the volume’s contents into the frame to its right, and the frame does not change afterwards. A dashed frame around both frames is a group snapshot. On the right is the database restored from the frames, with the check: does every order have a record in the log.'),
   legend: [
     { cls: 'sw-x6-vol', text: bi('том, на который база пишет', 'a volume the database writes to') },

@@ -95,8 +95,8 @@ export function chainRun(p: Params): Frame<CS>[] {
     : fmt(bi('{low} запускает в подготовленной среде nginx, передаёт процесс shim и завершается. Родителем процесса контейнера остаётся shim: он держит его ввод и вывод и заберёт код выхода.', '{low} starts nginx in the prepared environment, hands the process to the shim and exits. The shim stays the parent of the container process: it holds its input and output and will collect the exit code.'), { low: LOW[rt] }),
   'proc', { proc: true, runc: rt === 'kata' ? 'working' : 'gone', tools: false });
   push('running', k8s
-    ? bi('Контейнер работает. Живут kubelet, containerd, shim и сам процесс; runc уже нет.', 'The container runs. kubelet, containerd, the shim and the process itself are alive; runc is gone.')
-    : bi('Контейнер работает, а клиент docker уже вернул вам приглашение и завершился. Живут dockerd, containerd, shim и сам процесс; runc уже нет.', 'The container runs, and the docker client has already given you the prompt back and exited. dockerd, containerd, the shim and the process itself are alive; runc is gone.'),
+    ? bi('Контейнер работает. Работают kubelet, containerd, shim и сам процесс, а runc уже завершился.', 'The container runs. kubelet, containerd, the shim and the process itself are alive; runc is gone.')
+    : bi('Контейнер работает, а клиент docker уже вернул вам приглашение и завершился. Работают dockerd, containerd, shim и сам процесс, а runc уже завершился.', 'The container runs, and the docker client has already given you the prompt back and exited. dockerd, containerd, the shim and the process itself are alive; runc is gone.'),
   'shim', { lit: k8s ? ['kubelet', 'containerd', 'shim', 'proc'] : ['dockerd', 'containerd', 'shim', 'proc'], pale: k8s ? ['cli', 'dockerd'] : ['cli', 'kubelet'] });
   for (let r = 0; r < restarts; r++) {
     push(`restart-${r}-down`, bi(

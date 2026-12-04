@@ -54,7 +54,7 @@ export const HW_NOSHELL_TASKS: DeepGoal[] = [
 
 export const HW_NOSHELL_LAB = kubeLab({
   id: 'm02.lab-noshell',
-  machines: [nodeMachine(bi('узел node-1 с управляющим слоем и подом vault-agent', 'node node-1 with the control plane and the pod vault-agent'), [...API_SETUP, 'lab-pods vault-agent >/dev/null 2>&1; true'])],
+  machines: [nodeMachine(bi('узел node-1 с control planeм и подом vault-agent', 'node node-1 with the control plane and the pod vault-agent'), [...API_SETUP, 'lab-pods vault-agent >/dev/null 2>&1; true'])],
   probes: [podsProbe, debugNotesProbe],
   tasks: HW_NOSHELL_TASKS,
 });
@@ -66,7 +66,7 @@ const STORY = bi(
 
 export const hwNoshell = practiceLesson({
   id: 'deep.m02.lab-noshell',
-  title: bi('Отладка без оболочки', 'Debugging without a shell'),
+  title: bi('Лабораторная: отладка без оболочки', 'Lab: debugging without a shell'),
   summary: STORY,
   intro: STORY,
   minutes: 30,

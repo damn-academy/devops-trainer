@@ -118,7 +118,7 @@ export const CNI_TASKS: DeepGoal[] = [
     },
     hints: { H2: bi(`\`${cniCall('DEL', 'pod-b')}\``, `\`${cniCall('DEL', 'pod-b')}\``) },
     explain: bi(
-      'Плагин удалил свой конец пары veth, и вместе с ним исчез `eth0` в поде, потому что пара не живёт без одного из концов. Файл с адресом тоже удалён. Само пространство имён осталось: его создавала и удалит контейнерная среда.',
+      'Плагин удалил свой конец пары veth, и вместе с ним исчез `eth0` в поде, потому что пара veth не существует без одного из концов. Файл с адресом тоже удалён. Само пространство имён осталось: его создавала и удалит контейнерная среда.',
       'The plugin deleted its end of the veth pair, and `eth0` in the pod went with it, because a pair does not live without one of its ends. The address file is removed too. The namespace itself is still there: the runtime created it and will delete it.',
     ),
   },

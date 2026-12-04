@@ -16,7 +16,7 @@ export const text: Record<string, ItemText> = {
   },
   dPromise: {
     label: b('Обещает держать заданное число одинаковых копий', 'Promises to keep the given number of identical copies'),
-    what: b('Deployment не важно, какой именно под работает: любой под с тем же шаблоном годится. Пропавший под заменяется новым с другим именем.', 'The Deployment does not care which pod runs: any pod from the same template will do. A lost pod is replaced by a new one with a different name.'),
+    what: b('Для Deployment неважно, какой под работает: любой под с тем же шаблоном годится. Пропавший под заменяется новым с другим именем.', 'The Deployment does not care which pod runs: any pod from the same template will do. A lost pod is replaced by a new one with a different name.'),
     who: b('Контроллеры Deployment и ReplicaSet вместе.', 'The Deployment and ReplicaSet controllers together.'),
     see: ['kubectl get deployment web -o jsonpath={.status.readyReplicas}'],
   },
@@ -136,13 +136,13 @@ export const text: Record<string, ItemText> = {
   dsHead: {
     label: 'DaemonSet node-agent',
     sub: 'apps/v1, namespace kube-system',
-    what: b('Описание служебной программы, которая должна работать на каждом узле: сборщика журналов, агента мониторинга, сетевого модуля.', 'The description of a system program that has to run on every node: a log collector, a monitoring agent, a network plugin.'),
+    what: b('Описание служебной программы, которая должна работать на каждом узле: сборщика журналов, агента мониторинга, сетевого плагина.', 'The description of a system program that has to run on every node: a log collector, a monitoring agent, a network plugin.'),
     who: b('Его пишете вы или установщик кластера, а работу выполняет контроллер DaemonSet.', 'You or the cluster installer write it; the DaemonSet controller does the work.'),
     see: ['kubectl get daemonset -n kube-system node-agent'],
   },
   dsPromise: {
     label: b('Обещает ровно один под на каждом подходящем узле', 'Promises exactly one pod on every matching node'),
-    what: b('Появился новый узел, и на нём появляется под. Узел удалили, и под удаляется вместе с ним. Поды DaemonSet терпят отметку unschedulable, поэтому drain их не выселяет.', 'A new node appears, and a pod appears on it. A node is removed, and its pod goes with it. DaemonSet pods tolerate the unschedulable mark, so drain does not evict them.'),
+    what: b('Появился новый узел, и на нём появляется под. Узел удалили, и под удаляется вместе с ним. Поды DaemonSet получают исключение для запрета unschedulable и встают даже на закрытый узел, а drain с флагом --ignore-daemonsets их пропускает.', 'A new node appears, and a pod appears on it. A node is removed, and its pod goes with it. DaemonSet pods tolerate the unschedulable mark, so drain does not evict them.'),
     who: b('Контроллер DaemonSet.', 'The DaemonSet controller.'),
     see: ['kubectl get daemonset -n kube-system node-agent -o wide'],
   },

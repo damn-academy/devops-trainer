@@ -97,9 +97,9 @@ export const FINAL_QUIZ: QuizItem[] = [
 export const final: Lesson = {
   id: 'deep.m01.final',
   block: 'deep',
-  title: bi('Итоги модуля: квиз и экзамен', 'Module review: quiz and exam'),
+  title: bi('Итоги модуля 1: проверка и экзамен', 'Module 1 wrap-up: quiz and exam'),
   summary: bi(
-    'Квиз модуля проверяет, как связаны между собой механизмы, из которых ядро собирает контейнер, а экзамен — что вы умеете обращаться с контейнером с хоста на настоящей машине.',
+    'Проверка по модулю показывает, понимаете ли вы, как связаны механизмы, из которых ядро собирает контейнер, а экзамен — умеете ли вы обращаться с контейнером с хоста на настоящей машине.',
     'The module quiz checks how the mechanisms the kernel builds a container from fit together, and the exam checks that you can handle a container from the host on a real machine.',
   ),
   introduces: [],
@@ -113,11 +113,11 @@ export const final: Lesson = {
       kind: 'text',
       step: 'hook',
       body: bi(
-        'Модуль закончен. Квиз ниже состоит из пяти заданий и занимает около десяти минут. Он проверяет не отдельный урок, а то, как механизмы ядра складываются в контейнер: какой механизм за что отвечает, как попасть в пространство имён процесса с хоста, почему лимит памяти не сработал и почему контейнер долго останавливается.',
+        'Первый модуль пройден. Проверка ниже состоит из пяти заданий и занимает около десяти минут. Она спрашивает не о каком-то одном уроке, а о том, как механизмы ядра складываются в контейнер: какой механизм за что отвечает, как попасть в пространство имён процесса с хоста, почему лимит памяти не сработал и почему контейнер долго останавливается.',
         'The module is done. The quiz below has five items and takes about ten minutes. It checks not a single lesson but how the kernel’s mechanisms add up to a container: which mechanism is responsible for what, how to get into a process’s namespace from the host, why a memory limit did not work and why a container takes long to stop.',
       ),
     },
-    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Квиз модуля', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
+    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Проверка по модулю', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
     {
       id: 'exam',
       kind: 'callout',
@@ -125,8 +125,8 @@ export const final: Lesson = {
       tone: 'note',
       title: bi('Экзамен модуля', 'The module exam'),
       body: bi(
-        'На [экзамене модуля](#/exam/deep.exam.m01) вы разбираетесь с контейнером, который коллега запустил на сервере своим скриптом и оставил без присмотра. Задачи решаются с хоста на настоящей машине Linux в браузере: найти процесс контейнера и его пространства имён, ограничить его память, не перезапуская, и вернуть ему выход в сеть. На экзамен отведено 40 минут, и время только записывается в протокол. Экзамен засчитан, если набрано 70 баллов из 100 и решены обе обязательные задачи. Подсказок нет, справка машины открыта, а пересдача с другим вариантом открывается через сутки.',
-        'In [the module exam](#/exam/deep.exam.m01) you deal with a container that a colleague started on a server with his own script and left unattended. The tasks are solved from the host on a real Linux machine in the browser: find the container’s process and its namespaces, limit its memory without restarting it, and give it its way out to the network back. The exam takes 40 minutes, and the time only goes into the record. It passes with 70 points of 100 and both required tasks solved. There are no hints, the machine’s documentation is open, and a retake with another variant opens after a day.',
+        'На [экзамене модуля](#/exam/deep.exam.m01) вы разбираетесь с контейнером, который коллега запустил на сервере своим скриптом и оставил без присмотра. В нём пять задач, и все они решаются с хоста на настоящей машине Linux в браузере: нужно найти процесс контейнера и его пространства имён, ограничить его память, не перезапуская контейнер, и вернуть ему выход в сеть. На экзамен отведено 40 минут; если вы не уложитесь, экзамен не прервётся, а время только запишется в протокол. Экзамен засчитан, если набрано 70 баллов из 100 и решены обе обязательные задачи. Подсказок нет, справка машины открыта. Если экзамен не сдан, через сутки откроется пересдача с другим вариантом задач.',
+        'In [the module exam](#/exam/deep.exam.m01) you deal with a container that a colleague started on a server with their own script and left unattended. It has five tasks, all solved from the host on a real Linux machine in the browser: find the container’s process and its namespaces, limit its memory without restarting it, and give it its way out to the network back. The exam takes 40 minutes; if you run over, it is not cut off, and the time only goes into the record. It passes with 70 points of 100 and both required tasks solved. There are no hints, the machine’s documentation is open, and a retake with another variant opens after a day.',
       ),
     },
   ],

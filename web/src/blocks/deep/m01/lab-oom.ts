@@ -199,7 +199,7 @@ export const hwOom = practiceLesson({
     'Процесс в контрольной группе раз в несколько минут пропадает: по её счётчикам и сообщениям ядра найдите причину и подберите лимиты.',
     'A process in a cgroup disappears every few minutes: find the cause from the group’s counters and the kernel’s messages, and choose the limits.',
   ),
-  title: bi('Почему перезапускается приложение', 'Why the application keeps restarting'),
+  title: bi('Лабораторная: почему перезапускается приложение', 'Lab: why the application keeps restarting'),
   minutes: 45,
   theory: { slug: 'cgroups', title: bi('Контрольные группы: сколько процесс потребляет', 'Cgroups: how much a process uses') },
   intro: bi(

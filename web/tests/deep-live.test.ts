@@ -15,6 +15,8 @@ import { PRESENTER as M06_PRESENTER } from '../src/blocks/deep/m06/presenter';
 // The lessons with a presenter layer in this file's map; other modules check theirs in their own tests.
 const PRESENTER = { ...M01_PRESENTER, ...M04_PRESENTER, ...M05_PRESENTER, ...M06_PRESENTER };
 
+// Labs and the final lesson are homework and the module quiz: they carry notes but no session minutes.
+const taught = (l: Lesson) => !/\.(lab-[a-z0-9-]+|final)$/.test(l.id);
 const lesson = (id: string): Lesson => DEEP_LESSONS.find((l) => l.id === id)!;
 const main = (l: Lesson) => l.sections.filter((s) => !s.detail).map((s) => s.id);
 const detail = (l: Lesson) => l.sections.filter((s) => s.detail).map((s) => s.id);
@@ -85,7 +87,7 @@ describe('deep modules 1 and 4: the presenter layer', () => {
   };
 
   it('gives every portion of the main line its minutes, and every question its expected answer', () => {
-    for (const l of DEEP_LESSONS.filter((x) => PRESENTER[x.id])) {
+    for (const l of DEEP_LESSONS.filter((x) => PRESENTER[x.id] && taught(x))) {
       for (const s of l.sections) {
         if (s.detail) continue;
         expect(s.presenter?.minutes, `${l.id}/${s.id}: minutes`).toBeGreaterThan(0);
@@ -95,7 +97,7 @@ describe('deep modules 1 and 4: the presenter layer', () => {
   });
 
   it('makes every taught lesson fit one sitting of at most 90 minutes and gives the module a note', () => {
-    for (const l of DEEP_LESSONS.filter((x) => PRESENTER[x.id])) {
+    for (const l of DEEP_LESSONS.filter((x) => PRESENTER[x.id] && taught(x))) {
       const total = l.sections.reduce((k, s) => k + (s.detail ? 0 : s.presenter?.minutes ?? 0), 0);
       expect(total, l.id).toBeGreaterThan(0);
       expect(total, l.id).toBeLessThanOrEqual(90);

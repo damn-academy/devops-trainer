@@ -49,7 +49,7 @@ const cache = webDeploy({ replicas: 3 }).replace(/: web\b/g, ': cache').replace(
 
 export const labPending: Lesson = practiceLesson({
   id: 'deep.m04.lab-pending',
-  title: bi('Лабораторная модуля 4: почему поды не запускаются', 'Module 4 lab: why the pods do not start'),
+  title: bi('Лабораторная: почему поды не запускаются', 'Lab: why the pods do not start'),
   theory: { slug: 'scheduling', title: scheduling.title },
   summary: bi('Найти по событиям, почему поды трёх Deployment застряли в Pending, и запустить их, не снимая запрета с выделенного узла.', 'Find from the events why the pods of three Deployments are stuck in Pending, and start them without removing the taint from the dedicated node.'),
   minutes: 40,
@@ -95,5 +95,5 @@ export const labPending: Lesson = practiceLesson({
         ],
       },
     },
-  ]), bi('Кластер с тремя застрявшими Deployment.', 'A cluster with three stuck Deployments.'))],
+  ]), bi('В кластере три Deployment, поды которых застряли в `Pending`.', 'A cluster with three stuck Deployments.'))],
 });

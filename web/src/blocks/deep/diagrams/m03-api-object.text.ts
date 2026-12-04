@@ -113,8 +113,8 @@ export const text: Record<string, ItemText> = {
     label: 'kube-apiserver',
     sub: b('выдаёт uid и resourceVersion, дописывает значения по умолчанию и managedFields', 'assigns uid and resourceVersion, adds defaults and managedFields'),
     src: 'kube-apiserver',
-    what: b('kube-apiserver — единственная программа управляющего слоя, которая читает и пишет базу данных etcd. Каждый запрос на запись он дополняет значениями по умолчанию, проверяет по схеме, записывает в etcd и отвечает сохранённым объектом.', 'kube-apiserver is the only control plane program that reads and writes the etcd database. It completes every write with defaults, checks it against the schema, writes it to etcd and answers with the stored object.'),
-    who: b('Работает на узлах управляющего слоя, во вкладке тренажёра — внутри kube.wasm.', 'It runs on the control plane nodes; in the trainer tab, inside kube.wasm.'),
+    what: b('kube-apiserver — единственная программа control plane, которая читает и пишет базу данных etcd. Каждый запрос на запись он дополняет значениями по умолчанию, проверяет по схеме, записывает в etcd и отвечает сохранённым объектом.', 'kube-apiserver is the only control plane program that reads and writes the etcd database. It completes every write with defaults, checks it against the schema, writes it to etcd and answers with the stored object.'),
+    who: b('Работает на узлах control plane, во вкладке тренажёра — внутри kube.wasm.', 'It runs on the control plane nodes; in the trainer tab, inside kube.wasm.'),
     see: ['kubectl get --raw /readyz'],
   },
   ctrl: {

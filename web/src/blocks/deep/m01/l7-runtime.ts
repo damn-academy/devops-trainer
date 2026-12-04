@@ -59,7 +59,7 @@ export const runtime: Lesson = {
   block: 'deep',
   title: bi('Docker, containerd и runc: кто собирает контейнер', 'Docker, containerd and runc: who builds a container'),
   summary: bi(
-    'Docker — это клиент и dockerd, которые поручают запуск контейнеров containerd, а containerd через shim вызывает runc, который выполняет все шаги этого модуля по описанию из `config.json`.',
+    'Docker состоит из клиента `docker` и службы dockerd, которые поручают запуск контейнеров containerd, а containerd через shim вызывает runc, который выполняет все шаги этого модуля по описанию из `config.json`.',
     'Docker is a client plus dockerd, which hand the running of containers to containerd. Containerd calls runc through the shim, and runc performs all the steps of this module from the description in `config.json`.',
   ),
   introduces: ['deep.containerd', 'deep.runc', 'deep.cri', 'deep.bundle'],
@@ -130,7 +130,7 @@ export const runtime: Lesson = {
       tone: 'note',
       step: 'review',
       body: bi(
-        'Docker — это клиент и dockerd, которые поручают запуск контейнеров containerd. Containerd готовит образ, корень и `config.json`, запускает shim, а shim вызывает runc, который выполняет все шаги этого модуля по описанию из `config.json`, запускает процесс и завершается. Kubelet говорит с containerd или CRI-O по CRI напрямую, без Docker. Формат образов и бандлов задаёт стандарт OCI, поэтому runc можно заменить на crun, youki, gVisor или Kata.',
+        'Docker состоит из клиента `docker` и службы dockerd, которые поручают запуск контейнеров containerd. Containerd готовит образ, корень и `config.json`, запускает shim, а shim вызывает runc, который выполняет все шаги этого модуля по описанию из `config.json`, запускает процесс и завершается. Kubelet обращается к containerd или CRI-O по CRI напрямую, без Docker. Формат образов и бандлов задаёт стандарт OCI, поэтому runc можно заменить на crun, youki, gVisor или Kata.',
         'Docker is a client plus dockerd, which hand the running of containers to containerd. Containerd prepares the image, the root filesystem and `config.json` and starts the shim. The shim calls runc, which performs all the steps of this module from the description in `config.json`, starts the process and exits. The kubelet talks to containerd or CRI-O over CRI directly, without Docker. The format of images and bundles is set by the OCI standard, so runc can be replaced with crun, youki, gVisor or Kata.',
       ),
     },

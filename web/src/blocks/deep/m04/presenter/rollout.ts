@@ -11,7 +11,7 @@ export const ROLLOUT_PRESENTER: Record<string, PresenterNote> = {
   },
   'try-template': {
     minutes: 11,
-    answer: bi('Ответ на вопрос: после `kubectl scale` второй ReplicaSet не появляется, потому что число реплик не входит в шаблон пода. Эталонное решение (любое другое с тем же результатом тоже засчитывается): `apply`: `kubectl apply -f web.yaml`; `scale`: `kubectl scale deployment web --replicas=5`; `image`: `kubectl set image deployment/web web=trainer/web:1.1`; `kubectl rollout status deployment/web --timeout=180s`', 'The answer to the question: after `kubectl scale` no second ReplicaSet appears, because the replica count is not part of the pod template. The reference solution (any other with the same result counts too): `apply`: `kubectl apply -f web.yaml`; `scale`: `kubectl scale deployment web --replicas=5`; `image`: `kubectl set image deployment/web web=trainer/web:1.1`; `kubectl rollout status deployment/web --timeout=180s`'),
+    answer: bi('После `kubectl scale` второй ReplicaSet не появляется, потому что число реплик не входит в шаблон пода. Эталонное решение (любое другое с тем же результатом тоже засчитывается): `apply`: `kubectl apply -f web.yaml`; `scale`: `kubectl scale deployment web --replicas=5`; `image`: `kubectl set image deployment/web web=trainer/web:1.1`; `kubectl rollout status deployment/web --timeout=180s`', 'The answer to the question: after `kubectl scale` no second ReplicaSet appears, because the replica count is not part of the pod template. The reference solution (any other with the same result counts too): `apply`: `kubectl apply -f web.yaml`; `scale`: `kubectl scale deployment web --replicas=5`; `image`: `kubectl set image deployment/web web=trainer/web:1.1`; `kubectl rollout status deployment/web --timeout=180s`'),
   },
   template: { minutes: 2 },
   bounds: { minutes: 2 },
@@ -23,7 +23,7 @@ export const ROLLOUT_PRESENTER: Record<string, PresenterNote> = {
   'look-intro': { minutes: 1 },
   look: {
     minutes: 6,
-    note: bi('Покажите на своём экране один прогон модели при `maxSurge: 1`, `maxUnavailable: 0`, затем попросите группу предсказать, что изменится при `maxUnavailable: 1`.', 'Show one run of the model on your screen with `maxSurge: 1`, `maxUnavailable: 0`, then ask the group to predict what changes with `maxUnavailable: 1`.'),
+    note: bi('Покажите на своём экране один прогон схемы при `maxSurge: 1`, `maxUnavailable: 0`, затем попросите группу предсказать, что изменится при `maxUnavailable: 1`.', 'Show one run of the model on your screen with `maxSurge: 1`, `maxUnavailable: 0`, then ask the group to predict what changes with `maxUnavailable: 1`.'),
   },
   readiness: {
     minutes: 3,

@@ -161,8 +161,9 @@ async function type(l: V86Lab, name: string, line: string, waitMs = 0, maxMs = 6
 }
 
 const labs = enabled ? allLabs() : new Map<string, DeepLabProps>();
-/** Half an hour a lab; an hour for a lab on the Kubernetes node (module 2). */
-const labTimeout = (id: string): number => (labs.get(id)?.machines.some((m) => m.profile?.startsWith('lab-kube')) ? 3_600_000 : 1_800_000);
+/** Half an hour a lab, an hour for a lab on the Kubernetes node (module 2) and two hours for a module exam, which chains many steps and already takes 40-50 minutes on CI runners. */
+const labTimeout = (id: string): number =>
+  id.startsWith('exam.') ? 7_200_000 : labs.get(id)?.machines.some((m) => m.profile?.startsWith('lab-kube')) ? 3_600_000 : 1_800_000;
 
 describe.skipIf(!enabled)('deep labs and module exams on the real emulator', () => {
   it('has a reference solution for every lab', () => {

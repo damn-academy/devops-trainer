@@ -24,7 +24,7 @@ const CRD_INTRO: Notes = {
   form: {
     minutes: 4,
     note: bi(
-      'Если спросят, чем CRD лучше ConfigMap с JSON внутри: у CRD есть схема и проверка на сервере, свои права RBAC на вид, `kubectl get` с колонками, подписка watch на вид, подресурс status и версии. ConfigMap — просто текст, который никто не проверяет.',
+      'Если спросят, чем CRD лучше ConfigMap с JSON внутри: у CRD есть схема и проверка на сервере, свои права RBAC на вид, `kubectl get` с колонками, подписка watch на вид, подресурс status и версии. ConfigMap хранит текст, который никто не проверяет.',
       'If asked why a CRD beats a ConfigMap with JSON inside: a CRD has a schema checked on the server, RBAC permissions of its own kind, `kubectl get` with columns, a watch on the kind, the status subresource and versions. A ConfigMap is just text nobody checks.',
     ),
   },
@@ -40,7 +40,7 @@ const CRD_INTRO: Notes = {
   pruning: {
     minutes: 3,
     note: bi(
-      'Разведите две вещи, которые группа легко путает. Строгую проверку включает kubectl: по умолчанию он просит сервер отвечать ошибкой на неизвестное поле. Отсекает поле сам сервер по схеме, когда проверку выключили флагом `--validate=false`, и молча.',
+      'Разведите две вещи, которые группа легко путает. Строгую проверку включает kubectl: по умолчанию он просит сервер отвечать ошибкой на неизвестное поле. А поле по схеме отсекает сам сервер, когда проверку выключили флагом `--validate=false`, и об этом сервер ничего не сообщает.',
       'Separate two things the group easily mixes up. kubectl switches on the strict check: by default it asks the server to answer an unknown field with an error. The server itself prunes the field by the schema, silently, when the check is switched off with `--validate=false`.',
     ),
   },
@@ -67,7 +67,7 @@ const VALIDATION: Notes = {
   cel: {
     minutes: 4,
     note: bi(
-      'Прочитайте `!self.tls || has(self.domain)` вслух: «либо HTTPS выключен, либо домен задан». Если спросят, почему не вебхук допуска: CEL выполняется внутри API-сервера, и не нужна отдельная программа, которая может лечь и остановить запись. Вебхук нужен, когда правилу нужны данные извне объекта.',
+      'Прочитайте `!self.tls || has(self.domain)` вслух: «либо HTTPS выключен, либо домен задан». Если спросят, почему не вебхук допуска: CEL выполняется внутри API-сервера, и не нужна отдельная программа, которая может отказать и остановить запись. Вебхук нужен, когда правилу нужны данные извне объекта.',
       'Read `!self.tls || has(self.domain)` aloud: “either HTTPS is off, or the domain is set”. If asked why not an admission webhook: CEL runs inside the API server, so there is no separate program that can go down and stop writes. A webhook is needed when a rule needs data from outside the object.',
     ),
   },
@@ -79,7 +79,7 @@ const VALIDATION: Notes = {
   },
   status: { minutes: 4, note: bi('Скажите главное правило: spec пишет человек, status пишет оператор, и подресурс status их разводит. Условие объясните одной фразой: запись «чего добился оператор» с типом и значением True или False.', 'State the main rule: people write spec, the operator writes status, and the status subresource keeps them apart. Explain a condition in one phrase: a record of “what the operator achieved” with a type and the value True or False.') },
   'status-try': { minutes: 7, answer: bi('Обычная правка status даёт `(no change)`, правка с `--subresource=status` записывает условие, и `kubectl wait` печатает `condition met`.', 'An ordinary status edit gives `(no change)`, an edit with `--subresource=status` writes the condition, and `kubectl wait` prints `condition met`.') },
-  check: { minutes: 3, answer: bi('`maximum: 5`, `enum`, правило CEL на `spec` и правило перехода `self == oldSelf`. Человеческий `status` сервер пропустит молча: его меняют только запросы к `/status`.', '`maximum: 5`, `enum`, a CEL rule on `spec` and the transition rule `self == oldSelf`. The server silently skips a hand-written `status`: only requests to `/status` change it.') },
+  check: { minutes: 3, answer: bi('`maximum: 5`, `enum`, правило CEL на `spec` и правило перехода `self == oldSelf`. `status`, написанный человеком, сервер не запишет и ошибки не вернёт: это поле меняют только запросы к `/status`.', '`maximum: 5`, `enum`, a CEL rule on `spec` and the transition rule `self == oldSelf`. The server silently skips a hand-written `status`: only requests to `/status` change it.') },
   summary: { minutes: 1, note: bi('Одной фразой: всё, что можно проверить по самому объекту, проверяет сервер, и оператору это проверять не нужно.', 'In one phrase: everything that can be checked from the object itself is checked by the server, so the operator need not check it.') },
 };
 
@@ -124,7 +124,7 @@ const OPERATOR: Notes = {
   idea: {
     minutes: 5,
     note: bi(
-      'Расскажите про управляющего с копией картотеки и лотком для номеров дел без экрана. Спросите, почему в лоток кладут номер, а не описание изменения. Где аналогия перестаёт работать: управляющий в ведомстве один, а копий оператора бывает несколько, и работает одна из них, та, что держит аренду Lease. И очередь живёт в памяти оператора: после перезапуска информер перечитает список и положит ключи всех объектов заново.',
+      'Расскажите про управляющего с копией картотеки и лотком для номеров дел без экрана. Спросите, почему в лоток кладут номер, а не описание изменения. Где аналогия перестаёт работать: управляющий в ведомстве один, а копий оператора бывает несколько, и работает одна из них, та, что держит аренду Lease. Кроме того, очередь хранится в памяти оператора: после перезапуска информер перечитает список и положит ключи всех объектов заново.',
       'Tell the manager-with-a-copy-of-the-cabinet picture before showing the screen. Ask why the tray gets the file number and not a description of the change. Where the picture stops working: the office has one manager, while an operator may run in several copies, and only the one holding the Lease works. And the queue lives in the operator’s memory: after a restart the informer reads the list again and puts the keys of all objects back.',
     ),
     answer: bi('Управляющий всё равно достанет дело целиком и сравнит с тем, что есть; описание изменения ему не нужно, а пропущенное изменение ничего не сломает.', 'The manager will pull out the whole file anyway and compare it with what exists; the description is not needed, and a missed change breaks nothing.'),
@@ -140,14 +140,14 @@ const OPERATOR: Notes = {
   'look-queue': {
     minutes: 7,
     note: bi(
-      'Сначала три правки вместе: один вызов. Потом по одной: три вызова. Потом «Сломать»: ошибка даёт паузы, которые растут вдвое; в модели это 1, 2 и 4 с, а в controller-runtime пауза начинается с 5 мс и растёт до 1000 с. Лишняя запись в status даёт горячий цикл.',
+      'Сначала пусть три правки придут вместе, и вызов будет один. Потом пусть они придут по одной, и вызовов будет три. Потом «Сломать»: ошибка даёт паузы, которые растут вдвое; в модели это 1, 2 и 4 с, а в controller-runtime пауза начинается с 5 мс и растёт до 1000 с. Лишняя запись в status даёт горячий цикл.',
       'First three edits together: one call. Then one at a time: three calls. Then “Break it”: an error gives pauses that double; the model shows 1, 2 and 4 s, while in controller-runtime the pause starts at 5 ms and grows up to 1000 s. An extra status write gives a hot loop.',
     ),
   },
   reconcile: {
     minutes: 4,
     note: bi(
-      'Назовите три свойства и запишите их на доске: управляется по уровню, даёт один результат при повторах, не пишет без изменений. Если спросят, почему оператор крутит reconcile без конца: он пишет в status или в объект на каждом проходе. Писать нужно только при изменении или поставить фильтр `GenerationChangedPredicate`.',
+      'Назовите три свойства и запишите их на доске: управляется по уровню, даёт один результат при повторах, не пишет без изменений. Если спросят, почему оператор вызывает reconcile без конца: он пишет в status или в объект на каждом проходе. Писать нужно только при изменении или поставить фильтр `GenerationChangedPredicate`.',
       'Name the three properties and write them on the board: level-triggered, idempotent, no writes without a change. If asked why an operator runs reconcile endlessly: it writes to status or to the object on every pass. Write only on a change, or add the `GenerationChangedPredicate` filter.',
     ),
   },

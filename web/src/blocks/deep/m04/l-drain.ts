@@ -21,8 +21,8 @@ const allowsOne = (f: Facts) => pdb(f)?.spec?.maxUnavailable === 1 || (pdb(f)?.s
 
 const simOnly = (ts: Task[]): Task[] => ts.map((t) => ({ ...t, real: { simOnly: MAINT_WHY, onServer: { simOnly: MAINT_WHY } } }));
 const MAINT_WHY = bi(
-  'Задание рассчитано на три рабочих узла с одним подом web на каждом; на настоящем кластере раскладка подов зависит от числа его узлов, и на выбранном узле пода web может не оказаться.',
-  'The task assumes three workers with one web pod on each; on a real cluster the placement depends on how many nodes it has, and the chosen node may hold no web pod at all.',
+  'Задание рассчитано на три рабочих узла с одним подом web на каждом; на настоящем кластере раскладка подов зависит от числа его узлов, и на выбранном узле пода web может не оказаться, поэтому задание проверяется в симуляторе.',
+  'The task assumes three workers with one web pod on each; on a real cluster the placement depends on how many nodes it has, and the chosen node may hold no web pod at all, so the task is checked in the simulator.',
 );
 
 export const DRAIN_TASKS: Task[] = simOnly([
@@ -70,7 +70,7 @@ export const STUCK_TASKS: Task[] = simOnly([
 export const DRAIN_QUIZ: QuizItem[] = [
   mcq('deep.q.drain-delete', bi('Под защищён бюджетом перебоев, который сейчас не разрешает ни одного нарушения. Что ответит команда `kubectl delete pod web-1`?', 'A pod is covered by a disruption budget that allows no disruption right now. What does `kubectl delete pod web-1` answer?'),
     options(
-      [bi('Удалит под: обычное удаление бюджеты не проверяет.', 'It deletes the pod: a plain delete does not check budgets.'), bi('Бюджет проверяет только API выселения, которым пользуется `kubectl drain`.', 'Only the eviction API, which `kubectl drain` uses, checks budgets.')],
+      [bi('Удалит под, потому что обычное удаление бюджеты не проверяет.', 'It deletes the pod: a plain delete does not check budgets.'), bi('Бюджет проверяет только API выселения, которым пользуется `kubectl drain`.', 'Only the eviction API, which `kubectl drain` uses, checks budgets.')],
       [bi('Откажет с ошибкой 429.', 'It refuses with error 429.'), bi('Ответ 429 даёт API выселения, а `kubectl delete` к нему не обращается.', 'The 429 answer comes from the eviction API, and `kubectl delete` does not use it.')],
       [bi('Будет ждать, пока бюджет разрешит.', 'It waits until the budget allows.'), bi('Ждёт и повторяет попытки `kubectl drain`, а не `kubectl delete`.', 'It is `kubectl drain` that waits and retries, not `kubectl delete`.')],
     ), ['deep.eviction-api']),
@@ -83,7 +83,7 @@ export const DRAIN_QUIZ: QuizItem[] = [
   mcq('deep.q.drain-failure', bi('От какого события бюджет перебоев не защищает?', 'Which event does a disruption budget not protect against?'),
     options(
       [bi('Отказ узла, на котором работали два пода из трёх.', 'The failure of a node that ran two of the three pods.'), bi('Бюджет действует только на плановые перебои, то есть на выселения через API.', 'The budget covers only planned disruptions, that is, evictions through the API.')],
-      [bi('`kubectl drain` узла, на котором работают два пода из трёх.', '`kubectl drain` of a node running two of the three pods.'), bi('Drain выселяет через API выселения и бюджет соблюдает.', 'Drain evicts through the eviction API and respects the budget.')],
+      [bi('`kubectl drain` узла, на котором работают два пода из трёх.', '`kubectl drain` of a node running two of the three pods.'), bi('Команда drain выселяет поды через API выселения и соблюдает бюджет.', 'Drain evicts through the eviction API and respects the budget.')],
       [bi('Автомасштабировщик кластера удаляет недогруженный узел.', 'The cluster autoscaler removes an underused node.'), bi('Автомасштабировщик освобождает узел тем же API выселения и тоже соблюдает бюджет.', 'The autoscaler drains a node through the same eviction API and respects the budget too.')],
     ), ['deep.pdb']),
 ];
@@ -103,14 +103,14 @@ export const drain: Lesson = {
   sources: srcs([M.drain, M.disruptions, M.pdbTask, M.eviction]),
   sections: [
     text('hook',
-      'Узлу нужно обновить ядро и перезагрузиться. Если просто выключить машину, поды на ней завершатся аварийно, а пересоздание займёт минуты, пока кластер не заметит пропажу узла. Если удалить поды вручную, может случиться, что две из трёх реплик сервиса жили на этом узле, и на время пересоздания сервис останется на одной. Для планового обслуживания в Kubernetes есть порядок, который учитывает и то и другое.',
+      'Узлу нужно обновить ядро и перезагрузиться. Если просто выключить машину, поды на ней завершатся аварийно, а пересоздание займёт минуты, пока кластер не заметит пропажу узла. Если удалить поды вручную, может случиться, что две из трёх реплик сервиса работали на этом узле, и на время пересоздания сервис останется на одной. Для планового обслуживания в Kubernetes есть порядок, который учитывает и то и другое.',
       'A node needs a kernel update and a reboot. If you just switch the machine off, its pods end abnormally, and recreating them takes minutes until the cluster notices the node is gone. If you delete the pods by hand, it may happen that two of the service’s three replicas lived on this node, and while they are recreated the service runs on one. Kubernetes has a procedure for planned maintenance that takes care of both.',
       'hook'),
     text('idea',
       'Представьте ремонт одного этажа в офисе. Сначала на дверь вешают табличку «закрыто», чтобы туда никого больше не сажали, но те, кто уже работает, пока остаются. Потом сотрудников переселяют на другие этажи по одному. В офисе действует правило: на ресепшене всегда сидят не меньше двух из трёх дежурных. Поэтому одного дежурного с ремонтируемого этажа можно перевести сразу, а второго — только когда первый уже сел за стойку на другом этаже. Если бы правило требовало всех троих, ремонт не начался бы никогда: увести нельзя было бы ни одного.\n\nВ Kubernetes табличка «закрыто» — команда [[deep.cordon|`kubectl cordon`]], которая закрывает узел для новых подов. Переселение по одному — команда [[deep.drain|`kubectl drain`]]: она так же закрывает узел и выселяет поды через [[deep.eviction-api|API выселения]]. Правило ресепшена — [[deep.pdb|бюджет перебоев (PodDisruptionBudget)]], объект, который говорит, сколько подов приложения можно потерять одновременно. Пока выселение нарушило бы бюджет, API выселения его не выполняет, и `drain` ждёт.',
       'Picture renovating one floor of an office. First a “closed” sign goes on the door so that nobody else is seated there, while those already working stay for now. Then the staff move to other floors one by one. The office has a rule: at least two of the three on duty always sit at reception. So one of them can be moved off the floor being renovated at once, and a second one only once the first has sat down at the desk on another floor. If the rule demanded all three, the renovation would never start: not a single one could be moved.\n\nIn Kubernetes the “closed” sign is [[deep.cordon|`kubectl cordon`]], which marks a node unschedulable. Moving people one by one is [[deep.drain|`kubectl drain`]]: it cordons the node and evicts the pods through the [[deep.eviction-api|eviction API]]. The reception rule is a [[deep.pdb|PodDisruptionBudget]], an object that says how many of an application’s pods may be lost at once. While an eviction would break the budget, the eviction API does not carry it out, and `drain` waits.'),
     term('try-drain', DRAIN_LAB, DRAIN_TASKS, bi(
-      'Три рабочих узла. Deployment `web` из трёх реплик разложен по одной на узел, а DaemonSet `agent` держит по поду на каждом узле.',
+      'В кластере три рабочих узла. Deployment `web` из трёх реплик разложен по одной на узел, а DaemonSet `agent` держит по поду на каждом узле.',
       'Three workers. The Deployment `web` with three replicas has one on each node, and the DaemonSet `agent` keeps a pod on every node.',
     )),
     text('eviction',
@@ -127,7 +127,7 @@ export const drain: Lesson = {
       'Бюджет задают одним из двух полей. `minAvailable` говорит, сколько подов должно оставаться готовыми, `maxUnavailable` — сколько может отсутствовать; оба принимают число или процент. Для Deployment удобнее `maxUnavailable`: он остаётся верным при любом числе реплик, а `minAvailable`, равный числу реплик, не разрешает ни одного выселения, и обслуживание узла останавливается навсегда. Именно такой бюджет ждёт вас в следующем задании.\n\nБюджет защищает только от плановых, добровольных перебоев: выселений через API, которыми пользуются `drain`, автомасштабировщик кластера и системы обновления узлов. От отказа узла, выселения kubelet при нехватке памяти и обычного `kubectl delete pod` он не защищает, а вытеснение планировщиком учитывает его лишь по возможности. Выкладка Deployment бюджет тоже не смотрит: контроллер удаляет старые поды напрямую, а не через API выселения. От неё сервис защищают `maxUnavailable` и проверка готовности из первого урока.',
       'A budget is set with one of two fields. `minAvailable` says how many pods must stay ready, `maxUnavailable` how many may be missing; both take a number or a percentage. For a Deployment `maxUnavailable` is handier: it stays right with any replica count, while `minAvailable` equal to the replica count allows no eviction at all, and the node’s maintenance stops forever. That is exactly the budget waiting for you in the next task.\n\nA budget protects only against planned, voluntary disruptions: evictions through the API, used by `drain`, the cluster autoscaler and node upgrade tools. It does not protect against a node failure, a kubelet eviction under memory pressure or a plain `kubectl delete pod`, and scheduler preemption takes it into account only where possible. A Deployment rollout ignores the budget too: the controller deletes old pods directly, not through the eviction API. What protects the service from a rollout is `maxUnavailable` and the readiness probe from the first lesson.'),
     term('try-stuck', DRAIN_STUCK, STUCK_TASKS, bi(
-      'Тот же кластер, но у сервиса `web` бюджет `minAvailable: 3`.',
+      'Кластер тот же, но у сервиса `web` теперь бюджет `minAvailable: 3`.',
       'The same cluster, but the service `web` has a budget of `minAvailable: 3`.',
     )),
     quiz('q-drain', 'deep.q.drain-delete', 'deep.q.drain-minavail', 'deep.q.drain-failure'),

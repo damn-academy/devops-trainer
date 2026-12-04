@@ -90,7 +90,7 @@ export const labWebhookOutage = lab('deep.m07.lab-webhook-outage', ['Лабор�
   step('lab', cluster({ namespaces: ['shop'], manifests: [TAG_GUARD, SHOP_WEB], files: { 'tag-guard.txt': TAG_GUARD_README, 'tag-policy.yaml': TAG_POLICY } }), [
     {
       id: 'cause',
-      prompt: bi('Найдена причина: события набора реплик `web` в `shop` говорят, что сервер не смог вызвать вебхук `tag-guard.policy.example.com`.', 'The cause is found: the events of the `web` ReplicaSet in `shop` say the server could not call the webhook `tag-guard.policy.example.com`.'),
+      prompt: bi('Найдена причина: события набора реплик `web` в `shop` говорят, что серверу не удалось вызвать вебхук `tag-guard.policy.example.com`.', 'The cause is found: the events of the `web` ReplicaSet in `shop` say the server could not call the webhook `tag-guard.policy.example.com`.'),
       check: { stdout: /FailedCreate[\s\S]*failed calling webhook "tag-guard\.policy\.example\.com"/ },
       chips: 'kubectl -n shop get deployment web; kubectl -n shop get events --field-selector=reason=FailedCreate',
       concepts: ['deep.webhook'],
@@ -127,7 +127,7 @@ export const labWebhookOutage = lab('deep.m07.lab-webhook-outage', ['Лабор�
   ]),
   text(
     'after',
-    'Вебхук с `failurePolicy: Fail` пережил свою программу и остановил создание подов во всех пространствах имён: в этом кластере ему не ограничили охват `namespaceSelector`. Правило, которое он проверял, укладывается в одно выражение CEL, поэтому вебхук ему не нужен: политику выполняет сам API-сервер, и отдельной программы, которая может упасть, у неё нет. Удалить конфигурацию удалось, хотя вебхук лежал: запросы к самим ValidatingWebhookConfiguration и MutatingWebhookConfiguration сервер вебхукам не отправляет. Когда программу с вебхуком удаляют, её конфигурацию удаляют тем же шагом; надёжнее всего, если и то и другое ставит и убирает один и тот же манифест.',
+    'Вебхук с `failurePolicy: Fail` пережил свою программу и остановил создание подов во всех пространствах имён: в этом кластере ему не ограничили охват `namespaceSelector`. Правило, которое он проверял, укладывается в одно выражение CEL, поэтому вебхук ему не нужен: политику выполняет сам API-сервер, и отдельной программы, которая может упасть, у неё нет. Удалить конфигурацию удалось, хотя вебхук был недоступен: запросы к самим ValidatingWebhookConfiguration и MutatingWebhookConfiguration сервер вебхукам не отправляет. Когда программу с вебхуком удаляют, её конфигурацию удаляют тем же шагом; надёжнее всего, если и то и другое ставит и убирает один и тот же манифест.',
     'A webhook with `failurePolicy: Fail` outlived its program and stopped pod creation in every namespace: in this cluster its reach was not limited with `namespaceSelector`. The rule it checked fits into one CEL expression, so it needs no webhook: the API server runs the policy itself, and there is no separate program that can go down. The configuration could be deleted although the webhook was down: the server does not send requests to ValidatingWebhookConfiguration and MutatingWebhookConfiguration objects to webhooks. When a program with a webhook is removed, its configuration is removed in the same step; it is safest when one manifest installs and removes both.',
     'review',
   ),

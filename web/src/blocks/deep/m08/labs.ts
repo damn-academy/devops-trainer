@@ -41,7 +41,7 @@ export const labCrdDesign = lab(
         check: { when: 'k8s.objects[kind=CustomResourceDefinition][metadata.name=backups.ops.example.com]#=1' },
         hints: {
           H1: bi('Начните с CRD из первого урока модуля: поменяйте группу, имена и поля схемы.', 'Start from the CRD of the module’s first lesson: change the group, the names and the schema fields.'),
-          H2: bi('Имя CRD — множественное число и группа: `backups.ops.example.com`. Поля `schedule` и `target` строковые и обязательные.', 'The CRD name is the plural plus the group: `backups.ops.example.com`. The `schedule` and `target` fields are strings and required.'),
+          H2: bi('Имя CRD складывается из множественного числа и группы: `backups.ops.example.com`. Поля `schedule` и `target` строковые и обязательные.', 'The CRD name is the plural plus the group: `backups.ops.example.com`. The `schedule` and `target` fields are strings and required.'),
         },
         concepts: ['deep.crd'],
       },
@@ -199,7 +199,7 @@ spec:
 `;
 
 const GO_CLUSTER = serverOnly(
-  'Оператору на Go нужен настоящий кластер, к которому он подключается сам, а ни в симуляторе, ни в кластере во вкладке программы на Go не запускаются. Тренажёр проверяет эти задания, когда терминал подключён к кластеру dtlab или к кластеру компании. На своём кластере проверкой служит вывод `verify.sh`: каждое свойство он помечает словом PASS или FAIL.',
+  'Оператор на Go подключается к кластеру сам, а программы на Go не запускаются ни в симуляторе, ни в кластере во вкладке, поэтому задание проверяется только на настоящем кластере: тренажёр засчитывает его, когда терминал подключён к кластеру dtlab или к кластеру компании. На своём кластере проверкой служит вывод `verify.sh`, который помечает каждое свойство словом PASS или FAIL.',
   'A Go operator needs a real cluster it connects to itself, and Go programs run neither in the simulator nor in the cluster in the tab. The trainer checks these tasks when the terminal is connected to the dtlab cluster or the company’s cluster. On your own cluster the check is the output of `verify.sh`: it marks each property PASS or FAIL.',
 );
 
@@ -223,7 +223,7 @@ const goLab = lab(
   'deep.m08.lab-go-operator',
   ['Лабораторная: тот же оператор на Go и controller-runtime', 'Lab: the same operator in Go with controller-runtime'],
   [
-    'Собрать и запустить оператор Website на Go с controller-runtime против настоящего кластера и проверить его тем же сценарием возмущений, что и в лаборатории на JavaScript.',
+    'Собрать и запустить оператор Website на Go с controller-runtime, запустить его на настоящем кластере и проверить его тем же сценарием возмущений, что и в лаборатории на JavaScript.',
     'Build and run the Website operator in Go with controller-runtime against a real cluster and check it with the same perturbation scenario as in the JavaScript lab.',
   ],
   45,
@@ -232,7 +232,7 @@ const goLab = lab(
   [
     text(
       'situation',
-      'Эта лабораторная необязательна: модуль засчитывается и без неё. Она для тех, у кого есть настоящий кластер с правами администратора и Go. Оператор из лаборатории на JavaScript повторяет по шагам оператор на Go из репозитория тренажёра, [tools/deep-operator](https://github.com/damn-academy/devops-trainer/tree/main/tools/deep-operator). Соберите его и запустите против настоящего кластера: на dtlab, на кластере компании или на своём. Нужны Go 1.26 и kubectl. Оператор работает на вашей машине под вашими правами из `~/.kube/config`, как работает `make run` в проектах Kubebuilder.',
+      'Эта лабораторная необязательна: модуль засчитывается и без неё. Она для тех, у кого есть настоящий кластер с правами администратора и Go. Оператор из лаборатории на JavaScript повторяет по шагам оператор на Go из репозитория тренажёра, [tools/deep-operator](https://github.com/damn-academy/devops-trainer/tree/main/tools/deep-operator). Соберите его и подключите к настоящему кластеру: к кластеру dtlab, к кластеру компании или к своему. Нужны Go 1.26 и kubectl. Оператор работает на вашей машине под вашими правами из `~/.kube/config`, как работает `make run` в проектах Kubebuilder.',
       'This lab is optional: the module counts as done without it. It is for those who have a real cluster with admin permissions and Go. The operator of the JavaScript lab follows, step by step, the Go operator in the trainer’s repository, [tools/deep-operator](https://github.com/damn-academy/devops-trainer/tree/main/tools/deep-operator). Build it and run it against a real cluster: on dtlab, on the company’s cluster or on your own. You need Go 1.26 and kubectl. The operator runs on your machine with your credentials from `~/.kube/config`, as `make run` does in Kubebuilder projects.',
       'hook',
     ),
@@ -273,7 +273,7 @@ const goLab = lab(
     ]),
     text(
       'after',
-      'В журнале оператора видно, как controller-runtime повторяет ваш JavaScript: сначала запись `deployment` с `"operation": "created"`, потом обновления, потом `dns record removed, finalizer released`. Сравните `main.go` с кодом лаборатории: `CreateOrUpdate` делает то же, что пара `k.get` и `k.create`, `SetControllerReference` — то же, что `ownerRef(site)`, а `meta.SetStatusCondition` — то же, что `k.setCondition`. Два отличия всё же есть. `k.setCondition` в лаборатории сам ставит в условие observedGeneration, а в Go его передают явно. Кроме того, Go-оператор пишет ещё и `status.observedGeneration` для всего отчёта. Так устроены и операторы, которые собирает Kubebuilder: он лишь добавляет к этому коду типы на Go вместо unstructured, манифесты RBAC и CRD, порождённые из комментариев, и тесты на envtest.',
+      'В журнале оператора видно, как controller-runtime повторяет ваш JavaScript: сначала запись `deployment` с `"operation": "created"`, потом обновления, потом `dns record removed, finalizer released`. Сравните `main.go` с кодом лаборатории: `CreateOrUpdate` делает то же, что пара `k.get` и `k.create`, `SetControllerReference` — то же, что `ownerRef(site)`, а `meta.SetStatusCondition` — то же, что `k.setCondition`. Два отличия всё же есть. `k.setCondition` в лаборатории сам ставит в условие observedGeneration, а в Go его передают явно. Кроме того, Go-оператор пишет ещё и `status.observedGeneration` для всего отчёта. Так устроены и операторы, которые собирает Kubebuilder: он лишь добавляет к этому коду типы на Go вместо unstructured, манифесты RBAC и CRD, которые генерируются по комментариям в коде, и тесты на envtest.',
       'The operator’s log shows controller-runtime repeating your JavaScript: first a `deployment` entry with `"operation": "created"`, then updates, then `dns record removed, finalizer released`. Compare `main.go` with the lab’s code: `CreateOrUpdate` does what the pair `k.get` and `k.create` does, `SetControllerReference` what `ownerRef(site)` does, and `meta.SetStatusCondition` what `k.setCondition` does. There are two differences, though. In the lab `k.setCondition` puts observedGeneration into the condition itself, while in Go it is passed explicitly. And the Go operator also writes `status.observedGeneration` for the whole report. Operators built with Kubebuilder are made the same way: it only adds Go types instead of unstructured, RBAC and CRD manifests generated from comments, and envtest tests.',
       'review',
     ),

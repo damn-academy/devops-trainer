@@ -6,8 +6,8 @@ import type { Obj } from '../../../engine/kube-lite/util';
 import { live, obj, podsOf, ready } from './shared';
 
 export const why = bi(
-  'Лабораторная рассчитана на узлы модели с их именами и размерами; на настоящем кластере их число и размеры другие, и условие задачи там не воспроизводится.',
-  'The lab is built for the model’s nodes with their names and sizes; a real cluster has other numbers and sizes, and the problem cannot be reproduced there.',
+  'Лабораторная рассчитана на узлы симулятора с их именами и размерами. У настоящего кластера число и размеры узлов другие, и условие задачи там не воспроизводится, поэтому задание проверяется в симуляторе.',
+  'The lab is built for the simulator’s nodes with their names and sizes; a real cluster has other numbers and sizes and cannot reproduce the problem, so the task is checked in the simulator.',
 );
 export const simOnly = (ts: Task[]): Task[] => ts.map((t) => ({ ...t, real: { simOnly: why, onServer: { simOnly: why } } }));
 export const readyCount = (f: Facts, app: string) => podsOf(f, app).filter((p) => live(p) && ready(p)).length;

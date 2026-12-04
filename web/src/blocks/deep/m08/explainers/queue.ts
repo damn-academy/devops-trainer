@@ -71,7 +71,7 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
     if (broken.has('fail') && st.calls <= 3) {
       const sec = 2 ** (st.calls - 1);
       push(`fail-${i}`, fmt(bi(
-        'Reconcile вернул ошибку, потому что провайдер DNS не отвечает. Ключ возвращается в очередь не сразу, а через {s} с (в модели паузы растянуты), и с каждой новой ошибкой пауза удваивается, чтобы не бить по больному сервису.',
+        'Reconcile вернул ошибку, потому что провайдер DNS не отвечает. Ключ возвращается в очередь не сразу, а через {s} с (в модели паузы растянуты), и с каждой новой ошибкой пауза удваивается, чтобы не перегружать сервис, у которого и так сбой.',
         'Reconcile returned an error: the DNS provider does not answer. The key goes back to the queue not at once but after {s} s (the model stretches the pauses), and every new error doubles the pause so as not to hammer a sick service.'), { s: sec }),
       'retry', { fly: null, working: false, error: true, retry: { key: KEY, sec } },
       st.calls === 3 ? { tool: `ERROR\tReconciler error\t{"controller": "website", "Website": {"name":"blog","namespace":"default"}, "error": "dns provider: connection refused"}`, note: bi('Так ошибку видно в журнале оператора на controller-runtime. Ключ не теряется: очередь будет повторять его с растущей паузой, пока reconcile не пройдёт. В controller-runtime первая пауза — пять миллисекунд, а до секунды она дорастает примерно за восемь ошибок подряд.', 'This is how the error shows in the log of a controller-runtime operator. The key is not lost: the queue repeats it with a growing pause until reconcile passes. In controller-runtime the first pause is five milliseconds, and it grows to a second after about eight errors in a row.') } : undefined);
@@ -91,9 +91,9 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
       'queue', { fly: { what: KEY, from: 'inf', to: 'queue' }, queue: [KEY], working: false, writes: st.writes + 1 });
       if (st.calls >= 3) {
         push('hot', bi(
-          'Круг замкнулся, ведь каждый проход пишет status, а каждая запись будит оператора. Reconcile крутится без конца, нагружает API-сервер и etcd, а в журнале оператора одна и та же строка.',
+          'Круг замкнулся, ведь каждый проход пишет status, а каждая запись будит оператора. Reconcile вызывается без конца, нагружает API-сервер и etcd, а в журнале оператора одна и та же строка.',
           'The loop is closed: every pass writes status, every write wakes the operator. Reconcile spins without end, loads the API server and etcd, and the operator’s log repeats one line.'),
-        'worker', { fly: null }, { tool: 'controller_runtime_reconcile_total{controller="website",result="success"} 5812\n$ kubectl get website blog -o jsonpath={.metadata.resourceVersion}   # grows every second', note: bi('Так горячий цикл видно на метриках оператора: счётчик вызовов растёт, хотя никто ничего не меняет. Лечится сравнением: писать status только если он изменился.', 'This is how a hot loop shows in the operator’s metrics: the call counter grows although nobody changes anything. The cure is a comparison: write status only when it changed.') });
+        'worker', { fly: null }, { tool: 'controller_runtime_reconcile_total{controller="website",result="success"} 5812\n$ kubectl get website blog -o jsonpath={.metadata.resourceVersion}   # grows every second', note: bi('Так горячий цикл видно на метриках оператора: счётчик вызовов растёт, хотя никто ничего не меняет. Исправляют это сравнением: оператор пишет status, только если тот изменился.', 'This is how a hot loop shows in the operator’s metrics: the call counter grows although nobody changes anything. The cure is a comparison: write status only when it changed.') });
         return false;
       }
       return reconcile(i + 1);
@@ -133,7 +133,7 @@ const POS = (n: boolean): Record<'api' | 'inf' | 'queue' | 'worker', Pt> => (n
 
 export const queueScene: Scene<S> = {
   id: 'deep.work-queue',
-  title: bi('Очередь работ, которая склеивает', 'The work queue that merges'),
+  title: bi('Очередь работ, которая склеивает повторные правки', 'The work queue that merges repeated edits'),
   summary: bi(
     'Слева API-сервер, от него к информеру оператора летят события об изменениях. Информер превращает событие в ключ объекта и кладёт его в очередь, а рабочий берёт ключи по одному и вызывает reconcile. Внизу счётчики: сколько было правок, сколько вызовов reconcile и сколько записей сделал оператор.',
     'On the left is the API server; events about changes fly from it to the operator’s informer. The informer turns an event into the object’s key and puts it into the queue, and a worker takes keys one at a time and calls reconcile. At the bottom are the counters: how many edits there were, how many reconcile calls and how many writes the operator made.'),
@@ -161,7 +161,7 @@ export const queueScene: Scene<S> = {
     why: bi('Очередь хранит ключ default/blog один раз. Пять событий дают один ключ, а reconcile читает объект целиком и видит последнюю правку.', 'The queue holds the key default/blog once. Five events give one key, and reconcile reads the whole object and sees the last edit.'),
   }],
   cards: {
-    api: { title: 'kube-apiserver', what: bi('Принимает правки Website и рассылает подписчикам события ADDED, MODIFIED и DELETED.', 'Accepts edits of the Website and sends ADDED, MODIFIED and DELETED events to its watchers.'), who: bi('Статический под управляющего слоя.', 'A static pod of the control plane.'), see: 'kubectl get websites --watch' },
+    api: { title: 'kube-apiserver', what: bi('Принимает правки Website и рассылает подписчикам события ADDED, MODIFIED и DELETED.', 'Accepts edits of the Website and sends ADDED, MODIFIED and DELETED events to its watchers.'), who: bi('Статический под control plane.', 'A static pod of the control plane.'), see: 'kubectl get websites --watch' },
     informer: { title: bi('Информер', 'Informer'), what: bi('Получает события по подписке, обновляет кеш и через обработчики превращает событие в ключ объекта.', 'Receives events over the watch, updates the cache and, through the handlers, turns an event into the object’s key.'), who: bi('Менеджер controller-runtime.', 'The controller-runtime manager.'), see: 'kubectl get websites -w -o name' },
     queue: { title: bi('Очередь работ', 'Work queue'), what: bi('Хранит ключи «пространство имён/имя», каждый не больше одного раза. Ключ, который сейчас в работе, в очередь не попадёт второй раз до конца reconcile, а придёт снова после.', 'Holds “namespace/name” keys, each at most once. A key being worked on does not enter the queue a second time until reconcile ends; it comes again afterwards.'), who: bi('client-go/util/workqueue внутри controller-runtime.', 'client-go/util/workqueue inside controller-runtime.'), see: 'workqueue_depth{name="website"}' },
     worker: { title: bi('Рабочий и reconcile', 'Worker and reconcile'), what: bi('Берёт ключ, вызывает reconcile и ждёт результата. По умолчанию рабочий один; MaxConcurrentReconciles добавляет ещё, но один ключ никогда не обрабатывают двое сразу.', 'Takes a key, calls reconcile and waits for the result. By default there is one worker; MaxConcurrentReconciles adds more, but two never work on one key at once.'), who: bi('Код автора оператора.', 'The operator author’s code.'), see: 'controller_runtime_reconcile_total{controller="website"}' },

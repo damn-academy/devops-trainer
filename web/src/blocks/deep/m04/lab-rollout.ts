@@ -18,7 +18,7 @@ const zeroish = (v: unknown) => v === 0 || v === '0' || v === '0%';
 
 export const labRollout: Lesson = practiceLesson({
   id: 'deep.m04.lab-rollout',
-  title: bi('Лабораторная модуля 4: выкладка, которую не замечают пользователи', 'Module 4 lab: a rollout users do not notice'),
+  title: bi('Лабораторная: выкладка, которую не замечают пользователи', 'Lab: a rollout users do not notice'),
   theory: { slug: 'rollout', title: rollout.title },
   summary: bi('Настроить Deployment так, чтобы выкладка сломанной версии не задевала пользователей и сама сообщала о провале, а потом вернуть рабочую версию с причиной в истории.', 'Set up a Deployment so that a broken version’s rollout does not touch users and reports its own failure, then bring the working version back with a cause in the history.'),
   minutes: 40,
@@ -35,8 +35,8 @@ export const labRollout: Lesson = practiceLesson({
         when: (f) => !!tpl(f, 'shop')?.containers?.[0]?.readinessProbe && zeroish(dep(f, 'shop')?.spec?.strategy?.rollingUpdate?.maxUnavailable) && (dep(f, 'shop')?.spec?.minReadySeconds ?? 0) >= 5 && (dep(f, 'shop')?.spec?.progressDeadlineSeconds ?? 600) <= 120 && (dep(f, 'shop')?.status?.availableReplicas ?? 0) >= 4 && (dep(f, 'shop')?.status?.updatedReplicas ?? 0) >= 4 && (dep(f, 'shop')?.status?.replicas ?? 0) === 4,
         fail: [
           { if: (f) => !tpl(f, 'shop')?.containers?.[0]?.readinessProbe, say: bi('У контейнера `shop` нет проверки готовности, поэтому новый под считается готовым сразу после запуска. Добавьте `readinessProbe` с `httpGet` на путь `/ready` и порт 80.', 'The `shop` container has no readiness probe, so a new pod counts as ready right after it starts. Add a `readinessProbe` with `httpGet` on the path `/ready` and port 80.') },
-          { if: (f) => !zeroish(dep(f, 'shop')?.spec?.strategy?.rollingUpdate?.maxUnavailable), say: bi('Выкладка ещё может убрать старый под раньше, чем новый станет доступным: поставьте `maxUnavailable: 0` в `spec.strategy.rollingUpdate`.', 'A rollout can still remove an old pod before a new one is available: set `maxUnavailable: 0` in `spec.strategy.rollingUpdate`.') },
-          { if: (f) => (dep(f, 'shop')?.spec?.minReadySeconds ?? 0) < 5, say: bi('Версия, которая несколько секунд проходит проверку, а потом падает, сейчас будет засчитана доступной. Задайте `minReadySeconds` хотя бы в пять секунд.', 'A version that passes the probe for a few seconds and then crashes would count as available now. Set `minReadySeconds` to at least five seconds.') },
+          { if: (f) => !zeroish(dep(f, 'shop')?.spec?.strategy?.rollingUpdate?.maxUnavailable), say: bi('Выкладка ещё может убрать старый под раньше, чем новый станет доступным. Поставьте `maxUnavailable: 0` в `spec.strategy.rollingUpdate`.', 'A rollout can still remove an old pod before a new one is available: set `maxUnavailable: 0` in `spec.strategy.rollingUpdate`.') },
+          { if: (f) => (dep(f, 'shop')?.spec?.minReadySeconds ?? 0) < 5, say: bi('Версия, которая несколько секунд проходит проверку, а потом завершается с ошибкой, сейчас будет засчитана доступной. Задайте `minReadySeconds` хотя бы в пять секунд.', 'A version that passes the probe for a few seconds and then crashes would count as available now. Set `minReadySeconds` to at least five seconds.') },
           { if: (f) => (dep(f, 'shop')?.spec?.progressDeadlineSeconds ?? 600) > 120, say: bi('Срок выкладки больше двух минут: по умолчанию Deployment сообщает о провале только через десять. Задайте `progressDeadlineSeconds` не больше 120.', 'The progress deadline is over two minutes: by default a Deployment reports a failure only after ten. Set `progressDeadlineSeconds` to 120 at most.') },
         ],
       },
@@ -65,5 +65,5 @@ export const labRollout: Lesson = practiceLesson({
         ],
       },
     },
-  ], bi('Кластер с Deployment `shop`.', 'A cluster with the Deployment `shop`.'))],
+  ], bi('В кластере работает Deployment `shop`.', 'A cluster with the Deployment `shop`.'))],
 });

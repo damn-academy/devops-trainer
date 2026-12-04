@@ -12,8 +12,8 @@ import { cluster, cond, imageOf, live, nodeName, nodeObj, obj, podsOf, ready } f
 // ── the module exam ──
 
 const MAINT_WHY = bi(
-  'Задача рассчитана на три рабочих узла с одним подом web на каждом; на настоящем кластере раскладка подов зависит от числа его узлов, и на worker-1 пода web может не оказаться.',
-  'The task assumes three workers with one web pod on each; on a real cluster the placement depends on how many nodes it has, and worker-1 may hold no web pod at all.',
+  'Задача рассчитана на три рабочих узла с одним подом web на каждом. На настоящем кластере раскладка подов зависит от числа его узлов, и на worker-1 пода web может не оказаться, поэтому задача проверяется в симуляторе.',
+  'The task assumes three workers with one web pod on each; on a real cluster the placement depends on how many nodes it has, and worker-1 may hold no web pod at all, so the task is checked in the simulator.',
 );
 
 const deployOf = (f: Facts, name: string) => obj(f, 'Deployment', name);
@@ -163,7 +163,7 @@ export const M04_EXAM: Exam = {
   block: 'deep',
   title: bi('Экзамен модуля 4: нагрузки и планирование', 'Module 4 exam: workloads and scheduling'),
   intro: bi(
-    'Шесть задач: пять на свежих кластерах и один вопрос. Засчитывается состояние кластера, а какими командами вы к нему пришли, не проверяется. Документация Kubernetes и `kubectl explain` открыты, подсказок нет. Экзамен засчитан при 70 % баллов, если решены обе обязательные задачи: возврат рабочей версии и размещение подов на выделенном узле.',
+    'Экзамен состоит из шести задач: пяти на свежих кластерах и одного вопроса. Засчитывается состояние кластера, а какими командами вы к нему пришли, не проверяется. Документация Kubernetes и `kubectl explain` открыты, подсказок нет. Экзамен засчитан при 70 % баллов, если решены обе обязательные задачи: возврат рабочей версии и размещение подов на выделенном узле.',
     'Six tasks: five on fresh clusters and one question. The state of the cluster counts; which commands got you there is not checked. The Kubernetes documentation and `kubectl explain` are open, and there are no hints. The exam passes at 70% of the points if both required tasks are solved: bringing the working version back and placing pods on the dedicated node.',
   ),
   story: bi(

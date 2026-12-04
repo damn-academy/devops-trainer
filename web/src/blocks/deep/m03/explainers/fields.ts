@@ -71,10 +71,10 @@ export function fieldsRun(next: Next, csa: boolean): Frame<FieldState>[] {
     rep.value = '2'; rep.owners = [{ m: 'csa', op: 'Update' }];
     st.sent = 'kubectl apply -f shop.yaml';
     push('csa', bi(
-      'Вы применили тот же манифест без --server-side. Слияние сделал kubectl у себя и отправил обычное изменение: никакой проверки владельцев не было, и число реплик молча вернулось к 3.',
+      'Вы применили тот же манифест без --server-side. Слияние сделал kubectl у себя и отправил обычное изменение: никакой проверки владельцев не было, и число реплик вернулось к 3 без единого предупреждения.',
       'You applied the same manifest without --server-side. kubectl did the merge itself and sent an ordinary update: there was no owner check, and the replica count silently went back to 3.'), 'field', {
       tool: '$ kubectl apply -f shop.yaml\nWarning: resource deployments/shop is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.\ndeployment.apps/shop configured',
-      note: bi('Ошибки нет, есть только предупреждение о служебной аннотации. Значение autoscaler потеряно, а владельцем поля записан kubectl-client-side-apply; autoscaler на следующем круге снова поставит 5, и поле будет переключаться туда и обратно.', 'There is no error, only a warning about a bookkeeping annotation. The autoscaler’s value is lost, and kubectl-client-side-apply is recorded as the owner; on its next turn the autoscaler sets 5 again, and the field keeps flipping back and forth.'),
+      note: bi('Ошибки нет, есть только предупреждение о служебной аннотации. Значение autoscaler потеряно, а владельцем поля записан kubectl-client-side-apply; autoscaler на следующем проходе цикла снова поставит 5, и поле будет переключаться туда и обратно.', 'There is no error, only a warning about a bookkeeping annotation. The autoscaler’s value is lost, and kubectl-client-side-apply is recorded as the owner; on its next turn the autoscaler sets 5 again, and the field keeps flipping back and forth.'),
     });
     return frames;
   }
@@ -91,7 +91,7 @@ export function fieldsRun(next: Next, csa: boolean): Frame<FieldState>[] {
     rep.value = '2'; rep.owners = [K];
     st.sent = 'kubectl apply --server-side --force-conflicts -f shop.yaml';
     push('force', bi(
-      'С флагом --force-conflicts сервер отдал поле вам: replicas снова 2, бирка autoscaler снята. Autoscaler об этом не узнает и на следующем круге снова поставит 5.',
+      'С флагом --force-conflicts сервер отдал поле вам: replicas снова 2, бирка autoscaler снята. Autoscaler об этом не узнает и на следующем проходе цикла снова поставит 5.',
       'With --force-conflicts the server gave the field to you: replicas is 2 again, and the autoscaler tag is gone. The autoscaler is not told and on its next turn sets 5 again.'), 'field');
   } else if (next === 'drop') {
     st.sent = bi('kubectl apply --server-side -f shop.yaml  # без replicas', 'kubectl apply --server-side -f shop.yaml  # without replicas');
@@ -174,7 +174,7 @@ export const fieldsScene: Scene<FieldState> = {
     'mgr-kcm': {
       title: 'kube-controller-manager',
       what: bi('Контроллер Deployment пишет статус через подресурс status, поэтому в managedFields у него операция Update и подресурс status. С вашими полями spec он не спорит.', 'The Deployment controller writes the status through the status subresource, so its managedFields entry has the Update operation and the status subresource. It does not dispute your spec fields.'),
-      who: bi('Процесс управляющего слоя.', 'A control-plane process.'),
+      who: bi('Процесс control plane.', 'A control-plane process.'),
     },
     'mgr-autoscaler': {
       title: 'autoscaler',
@@ -238,7 +238,7 @@ export const fieldsScene: Scene<FieldState> = {
     if (c.kind !== 'param') return null;
     if (last.stop) return bi('Сервер отказал, потому что поле replicas принадлежит autoscaler.', 'The server refused: the replicas field belongs to the autoscaler.');
     return ({
-      force: bi('Поле отобрано у autoscaler, и он вернёт своё значение на следующем круге.', 'The field was taken from the autoscaler, and it will set its value back on its next turn.'),
+      force: bi('Поле отобрано у autoscaler, и он вернёт своё значение на следующем проходе цикла.', 'The field was taken from the autoscaler, and it will set its value back on its next turn.'),
       drop: bi('Вы отказались от поля, и спор исчез.', 'You gave up the field, and the dispute is gone.'),
       same: bi('Поле стало общим, и у него теперь две бирки.', 'The field is shared now: it has two tags.'),
     } as Record<string, Bi>)[String(c.value)] ?? null;

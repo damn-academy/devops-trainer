@@ -73,14 +73,14 @@ export const HW_SHUTDOWN_TASKS: DeepGoal[] = [
 
 export const HW_SHUTDOWN_LAB = kubeLab({
   id: 'm02.lab-shutdown',
-  machines: [nodeMachine(bi('узел node-1 с управляющим слоем и файлом /root/logger.yaml', 'node node-1 with the control plane and /root/logger.yaml'), [...API_SETUP, 'lab-pods logger >/dev/null 2>&1; true'])],
+  machines: [nodeMachine(bi('узел node-1 с control planeм и файлом /root/logger.yaml', 'node node-1 with the control plane and /root/logger.yaml'), [...API_SETUP, 'lab-pods logger >/dev/null 2>&1; true'])],
   probes: [podsProbe, shippedProbe],
   tasks: HW_SHUTDOWN_TASKS,
 });
 
 export const hwShutdown = practiceLesson({
   id: 'deep.m02.lab-shutdown',
-  title: bi('Выкладка без потерянных строк', 'A rollout without lost lines'),
+  title: bi('Лабораторная: выкладка без потерянных строк', 'Lab: a rollout without lost lines'),
   summary: bi(
     'Под `logger` из файла `/root/logger.yaml` пишет журнал приложения в общий том, а отправитель `shipper` пересылает каждую строку в файл `/var/log/shipped.log` на узле. Когда под удаляют, последняя строка приложения не доходит до файла, потому что отправитель останавливается одновременно с приложением. Исправьте описание пода.',
     'The pod `logger` from `/root/logger.yaml` writes the application’s log to a shared volume, and the `shipper` forwards every line to `/var/log/shipped.log` on the node. When the pod is deleted, the application’s last line never reaches the file, because the shipper stops at the same time as the application. Fix the pod spec.',

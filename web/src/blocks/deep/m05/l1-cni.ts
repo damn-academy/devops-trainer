@@ -33,7 +33,7 @@ export const CNI_QUIZ: QuizItem[] = [
     options(
       [bi('Контейнерная среда, например containerd.', 'The runtime, such as containerd.'), bi('Плагин получает уже готовое пространство: путь к нему приходит в переменной `CNI_NETNS`.', 'The plugin gets a namespace that already exists: its path arrives in the variable `CNI_NETNS`.')],
       [bi('Плагин CNI, когда получает команду ADD.', 'The CNI plugin, when it receives ADD.'), bi('Плагин только проводит сеть в пространство, которое ему передали, и при `DEL` его не удаляет.', 'The plugin only wires the namespace it was given, and on `DEL` it does not delete it.')],
-      [bi('kube-apiserver, когда под назначен на узел.', 'kube-apiserver, once the pod is scheduled.'), bi('Управляющий слой не трогает узлы; пространства имён создаются на узле.', 'The control plane does not touch nodes; namespaces are created on the node.')],
+      [bi('kube-apiserver, когда под назначен на узел.', 'kube-apiserver, once the pod is scheduled.'), bi('Control plane не трогает узлы; пространства имён создаются на узле.', 'The control plane does not touch nodes; namespaces are created on the node.')],
     ),
     ['deep.cni-plugin'],
   ),
@@ -117,14 +117,14 @@ kubelet ──CRI──▶ containerd ──▶ ip netns: pod-a (empty)
     step('try-add', CNI_LAB, ['sandbox', 'add']),
     text(
       'ipam',
-      'Откуда плагин взял адрес `10.244.1.2`? Весь кластер при установке получает большой диапазон адресов подов, например `10.244.0.0/16`, и [[deep.kcm|kube-controller-manager]] нарезает из него каждому узлу свой кусок, [[deep.pod-cidr|podCIDR]]. Этому узлу достался `10.244.1.0/24`, соседнему достанется `10.244.2.0/24`. Поэтому по адресу пода сразу видно, на каком узле он живёт, и это пригодится в следующем уроке.\n\nВнутри своего куска плагин должен помнить, какие номера уже заняты. Эту часть плагина называют [[deep.ipam|IPAM]], а простейший вариант ведёт домовую книгу прямо в файлах: на каждый выданный адрес — файл с этим адресом в имени.',
+      'Откуда плагин взял адрес `10.244.1.2`? Весь кластер при установке получает большой диапазон адресов подов, например `10.244.0.0/16`, и [[deep.kcm|kube-controller-manager]] нарезает из него каждому узлу свой кусок, [[deep.pod-cidr|podCIDR]]. Этому узлу достался `10.244.1.0/24`, соседнему достанется `10.244.2.0/24`. Поэтому по адресу пода сразу видно, на каком узле он работает, и это пригодится в следующем уроке.\n\nВнутри своего куска плагин должен помнить, какие номера уже заняты. Эту часть плагина называют [[deep.ipam|IPAM]], а простейший вариант ведёт домовую книгу прямо в файлах: на каждый выданный адрес — файл с этим адресом в имени.',
       'Where did the plugin get the address `10.244.1.2`? At installation the whole cluster gets a large range of pod addresses, for example `10.244.0.0/16`, and [[deep.kcm|kube-controller-manager]] cuts each node a piece of it, the [[deep.pod-cidr|podCIDR]]. This node got `10.244.1.0/24`, the next one will get `10.244.2.0/24`. So a pod’s address tells at once which node it lives on, and that will come in handy in the next lesson.\n\nWithin its piece the plugin has to remember which numbers are taken. This part of a plugin is called [[deep.ipam|IPAM]], and the simplest variant keeps the house register right in files: for every address given out, a file named after that address.',
     ),
     step('try-ipam', CNI_LAB, ['ipam', 'second']),
     quiz('quiz-who', 'deep.q.m05-cni-who', 'deep.q.m05-cni-order'),
     text(
       'del',
-      'Когда под удаляют, containerd вызывает тот же плагин с командой `DEL`. Плагин убирает кабель и вычёркивает адрес из книги, а пространство имён удаляет уже сама контейнерная среда. Если узел упал и `DEL` никто не вызвал, записи о давно исчезнувших подах остаются, и однажды плагин скажет, что свободных адресов нет, хотя подов на узле мало. Настоящие плагины при запуске сверяют книгу с живыми подами, но эту ошибку полезно узнавать в лицо.',
+      'Когда под удаляют, containerd вызывает тот же плагин с командой `DEL`. Плагин убирает кабель и вычёркивает адрес из книги, а пространство имён удаляет уже сама контейнерная среда. Если узел аварийно выключился и `DEL` никто не вызвал, записи о давно исчезнувших подах остаются, и однажды плагин скажет, что свободных адресов нет, хотя подов на узле мало. Настоящие плагины при запуске сверяют книгу с подами, которые на самом деле работают, но такую ошибку полезно узнавать сразу.',
       'When a pod is deleted, containerd calls the same plugin with the command `DEL`. The plugin removes the cable and strikes the address out of the register, and the runtime deletes the namespace itself. If a node crashed and nobody called `DEL`, the records of long-gone pods remain, and one day the plugin says there are no free addresses although the node runs few pods. Real plugins check the register against the living pods when they start, but it is worth knowing this error on sight.',
     ),
     step('try-del', CNI_LAB, ['del']),

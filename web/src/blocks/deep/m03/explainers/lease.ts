@@ -36,7 +36,7 @@ export function leaseRun(dur: number, hang: boolean): Frame<LeaseState>[] {
     frames.push({ id, caption, focus, state: { ...st, roles: { ...st.roles }, writes: st.writes.map((w) => ({ ...w })) }, stop });
 
   push('start', bi(
-    'Запущены три копии kube-controller-manager на трёх узлах управляющего слоя. Вести контроллеры может только одна копия, поэтому каждая сначала читает аренду. Держателем в ней записана копия cp-1_09d2, работавшая до перезапуска, но срок её аренды давно истёк.',
+    'Запущены три копии kube-controller-manager на трёх узлах control plane. Вести контроллеры может только одна копия, поэтому каждая сначала читает аренду. Держателем в ней записана копия cp-1_09d2, работавшая до перезапуска, но срок её аренды давно истёк.',
     'Three copies of kube-controller-manager have started on three control-plane nodes. Only one copy may run the controllers, so each first reads the lease. It still names cp-1_09d2, the copy that ran before the restart, but that lease ran out long ago.'), 'lease');
   st.writes = (['a', 'b', 'c'] as CopyId[]).map((from) => ({ from, rv: 4180, ok: false, sent: true }));
   push('race', bi(
@@ -150,7 +150,7 @@ export const leaseScene: Scene<LeaseState> = {
     copy: {
       title: bi('Копия kube-controller-manager', 'A copy of kube-controller-manager'),
       what: bi('Выбор лидера позволяет запустить несколько копий программы так, чтобы работала только одна. Каждая копия пытается записать своё имя в одну и ту же аренду, и запись удаётся только той, что успела первой. Остальные ждут и следят за арендой.', 'Leader election lets several copies of a program run so that only one works. Each copy tries to write its name into the same lease, and only the one that gets there first succeeds. The others wait and watch the lease.'),
-      who: bi('Копии запускает kubelet каждого узла управляющего слоя как статические поды; имя держателя состоит из имени узла и случайного номера.', 'The kubelet of each control-plane node starts the copies as static pods; the holder name consists of the node name and a random number.'),
+      who: bi('Копии запускает kubelet каждого узла control plane как статические поды; имя держателя состоит из имени узла и случайного номера.', 'The kubelet of each control-plane node starts the copies as static pods; the holder name consists of the node name and a random number.'),
       see: 'kubectl -n kube-system get pods -l component=kube-controller-manager -o wide',
     },
     clock: {

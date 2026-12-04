@@ -20,7 +20,7 @@ export const SERVICES_QUIZ: QuizItem[] = [
       'A pod behind a Service runs, but has stopped passing its readiness check. What does the cluster do with it?',
     ),
     options(
-      [bi('Его адрес в EndpointSlice станет неготовым, и kube-proxy перестанет слать на него трафик; сам под продолжит работать.', 'Its address in the EndpointSlice turns not ready, and kube-proxy stops sending it traffic; the pod itself keeps running.'), bi('Готовность решает, получает ли под трафик, а не живёт ли он.', 'Readiness decides whether a pod gets traffic, not whether it lives.')],
+      [bi('Его адрес в EndpointSlice станет неготовым, и kube-proxy перестанет слать на него трафик; сам под продолжит работать.', 'Its address in the EndpointSlice turns not ready, and kube-proxy stops sending it traffic; the pod itself keeps running.'), bi('Готовность решает, получает ли под трафик, но не решает, работает ли он.', 'Readiness decides whether a pod gets traffic, not whether it lives.')],
       [bi('kubelet перезапустит контейнер.', 'kubelet restarts the container.'), bi('Перезапуск делает проверка живости (liveness), а не готовности.', 'A restart comes from the liveness check, not the readiness check.')],
       [bi('Сразу ничего: kube-proxy заметит проблему по ошибкам соединений с этим подом и исключит его из балансировки только после нескольких неудач.', 'Nothing at first: kube-proxy notices the problem from failed connections to this pod and drops it from balancing only after several failures.'), bi('kube-proxy не следит за соединениями, он только переписывает правила по EndpointSlice.', 'kube-proxy does not watch connections; it only rewrites the rules from the EndpointSlice.')],
     ),

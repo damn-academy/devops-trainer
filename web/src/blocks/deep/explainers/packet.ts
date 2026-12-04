@@ -131,7 +131,7 @@ export function packetRun(p: Params, broken: Set<string>): Frame<PState>[] {
   const nomasq = broken.has('nomasq');
   if (nomasq) {
     push('nat', bi(
-      'В цепочке POSTROUTING таблицы nat правила MASQUERADE нет, и штамп не срабатывает: адрес отправителя остаётся частным, 10.200.0.2. Conntrack всё равно записывает соединение, но без подмены.',
+      'В цепочке POSTROUTING таблицы nat правила MASQUERADE нет, и отметка NAT не ставится: адрес отправителя остаётся частным, 10.200.0.2. Conntrack всё равно записывает соединение, но без подмены.',
       'There is no MASQUERADE rule in the POSTROUTING chain of the nat table, and the stamp does nothing: the sender address stays private, 10.200.0.2. conntrack still records the connection, but without any rewrite.'),
     'nat', { at: 'nat', conntrack: `tcp      6 118 SYN_SENT src=${RED} dst=${SERVER} sport=${SPORT} dport=80 [UNREPLIED] src=${SERVER} dst=${RED} sport=80 dport=${SPORT} mark=0 use=1` });
     push('out', bi(
@@ -149,7 +149,7 @@ export function packetRun(p: Params, broken: Set<string>): Frame<PState>[] {
   }
   const ct = `tcp      6 118 SYN_SENT src=${RED} dst=${SERVER} sport=${SPORT} dport=80 [UNREPLIED] src=${SERVER} dst=${HOST} sport=80 dport=${SPORT} mark=0 use=1`;
   push('nat', bi(
-    'Штамп NAT в цепочке POSTROUTING: правило MASQUERADE заменяет адрес отправителя 10.200.0.2 адресом eth0 хоста, 203.0.113.10. Ядро кладёт карточку об этой подмене в картотеку conntrack.',
+    'Отметка NAT в цепочке POSTROUTING: правило MASQUERADE заменяет адрес отправителя 10.200.0.2 адресом eth0 хоста, 203.0.113.10. Ядро кладёт карточку об этой подмене в картотеку conntrack.',
     'The NAT stamp in the POSTROUTING chain: the MASQUERADE rule replaces the sender address 10.200.0.2 with the address of the host’s eth0, 203.0.113.10. The kernel files a card about this rewrite into the conntrack drawer.'),
   'nat', { at: 'nat', src: HOST, conntrack: ct });
   push('out', bi(
@@ -180,7 +180,7 @@ export const packetScene: Scene<PState> = {
   id: 'deep.packet',
   title: bi('Путь пакета из контейнера в интернет и обратно', 'The path of a packet from a container to the internet and back'),
   summary: bi(
-    'Слева пространства имён red и blue, посередине мост br-lab и стек хоста с таблицей маршрутов, турникетом FORWARD и штампом NAT, справа eth0 хоста и сервер в интернете. Пакет изображён конвертом с адресами отправителя и получателя. Под схемой стетоскоп показывает, что увидел бы tcpdump на выбранном интерфейсе.',
+    'Слева пространства имён red и blue, посередине мост br-lab и стек хоста с таблицей маршрутов, турникетом FORWARD и отметкой NAT, справа eth0 хоста и сервер в интернете. Пакет изображён конвертом с адресами отправителя и получателя. Под схемой стетоскоп показывает, что увидел бы tcpdump на выбранном интерфейсе.',
     'On the left are the red and blue namespaces; in the middle the br-lab bridge and the host stack with the route table, the FORWARD turnstile and the NAT stamp; on the right the host’s eth0 and a server on the internet. The packet is an envelope with the sender and receiver addresses. Under the drawing is a stethoscope: what tcpdump would see on the chosen interface.'),
   legend: [
     { cls: 'sw-env', text: bi('пакет: адрес отправителя и адрес получателя', 'the packet: sender and receiver addresses') },
@@ -217,7 +217,7 @@ export const packetScene: Scene<PState> = {
     bridge: { title: bi('Мост br-lab', 'The br-lab bridge'), what: ENT.bridge, who: bi('ip link add br-lab type bridge, адрес — ip addr add 10.200.0.1/24 dev br-lab.', 'ip link add br-lab type bridge; the address is ip addr add 10.200.0.1/24 dev br-lab.'), see: 'bridge fdb show br br-lab' },
     route: { title: bi('Таблица маршрутов хоста', 'The host’s route table'), what: ENT.defaultRoute, who: bi('Ядро и администратор: ip route, sysctl.', 'The kernel and the administrator: ip route, sysctl.'), see: 'ip route; sysctl net.ipv4.ip_forward' },
     fwd: { title: bi('Цепочка FORWARD', 'The FORWARD chain'), what: ENT.netfilter, who: bi('iptables, а Docker ставит политику DROP сам.', 'iptables; Docker sets the DROP policy itself.'), see: 'iptables -L FORWARD -v -n' },
-    nat: { title: bi('Штамп NAT (MASQUERADE)', 'The NAT stamp (MASQUERADE)'), what: ENT.nat, who: bi('iptables -t nat -A POSTROUTING -s 10.200.0.0/24 -j MASQUERADE.', 'iptables -t nat -A POSTROUTING -s 10.200.0.0/24 -j MASQUERADE.'), see: 'iptables -t nat -L POSTROUTING -v -n' },
+    nat: { title: bi('Отметка NAT (MASQUERADE)', 'The NAT stamp (MASQUERADE)'), what: ENT.nat, who: bi('iptables -t nat -A POSTROUTING -s 10.200.0.0/24 -j MASQUERADE.', 'iptables -t nat -A POSTROUTING -s 10.200.0.0/24 -j MASQUERADE.'), see: 'iptables -t nat -L POSTROUTING -v -n' },
     conntrack: { title: bi('Картотека conntrack', 'The conntrack drawer'), what: ENT.conntrack, who: bi('Ядро заполняет её само для каждого нового соединения.', 'The kernel fills it by itself for every new connection.'), see: 'conntrack -L' },
     eth0: { title: bi('eth0 хоста', 'The host’s eth0'), what: bi('Внешний интерфейс хоста с адресом 203.0.113.10.', 'The host’s external interface with the address 203.0.113.10.'), who: bi('Настроен при установке машины.', 'Set up when the machine was installed.'), see: 'tcpdump -ni eth0 port 80' },
     server: { title: bi('Сервер в интернете', 'A server on the internet'), what: bi('Веб-сервер 198.51.100.7. Он видит только адрес отправителя на конверте.', 'The web server 198.51.100.7. It sees only the sender address on the envelope.'), who: bi('Чужая машина.', 'Someone else’s machine.'), see: `curl -v http://${SERVER}/` },

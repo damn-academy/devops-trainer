@@ -26,8 +26,8 @@ export const NETPOL_PRESENTER: Record<string, PresenterNote> = {
       'Show the difference between one rule with two conditions and two separate rules, then switch the plugin to flannel.',
     ),
     skip: bi(
-      'Если времени мало, покажите только варианты «никакой политики» и «запретить всё».',
-      'When short of time, show only the variants with no policy and with everything denied.',
+      'Покажите только варианты «никакой политики» и «запретить всё».',
+      'Show only the variants with no policy and with everything denied.',
     ),
   },
   quiz: {

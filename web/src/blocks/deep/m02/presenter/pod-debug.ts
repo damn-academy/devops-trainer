@@ -8,7 +8,7 @@ export const POD_DEBUG_PRESENTER: Record<string, PresenterNote> = {
   idea: {
     minutes: 2,
     note: bi(
-      'Аналогия с техником ломается, когда работа закончена. Техник забирает ящик и уходит из цеха, а отладочный контейнер из пода убрать нельзя: после выхода из оболочки он остаётся в описании пода завершённым, пока под не создадут заново.',
+      'Аналогия с техником перестаёт работать, когда работа закончена. Техник забирает ящик и уходит из цеха, а отладочный контейнер из пода убрать нельзя: после выхода из оболочки он остаётся в описании пода завершённым, пока под не создадут заново.',
       'The technician analogy breaks when the work is done. The technician takes his toolbox and leaves the shop, while a debugging container cannot be removed from the pod: after you leave its shell it stays in the pod spec as finished until the pod is created again.',
     ),
   },

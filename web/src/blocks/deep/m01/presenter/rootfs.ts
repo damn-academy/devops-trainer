@@ -12,7 +12,13 @@ export const ROOTFS_PRESENTER: Record<string, PresenterNote> = {
       'Draw the two halves of the lesson on the board: on the left “image layers → one directory”, on the right “directory → the process’s root”. It helps to come back to this picture when you move to the second half.',
     ),
   },
-  overlay: { minutes: 3 },
+  overlay: {
+    minutes: 3,
+    note: bi(
+      'Аналогию с плёнками на проекторе удобно показать руками: положите друг на друга два листа, на верхнем часть текста закрашена. Так видно, почему верхний слой закрывает нижний.',
+      'The overhead-projector analogy is easy to show by hand: lay two sheets on top of each other, with part of the text painted over on the top one. This shows why the upper layer hides the lower one.',
+    ),
+  },
   'try-layers': {
     minutes: 4,
     note: bi('Сюда входит загрузка машины урока, около минуты.', 'This includes booting the lesson machine, about a minute.'),
@@ -24,7 +30,13 @@ export const ROOTFS_PRESENTER: Record<string, PresenterNote> = {
       'A common mistake is the order of layers in `lowerdir`: the topmost lower layer comes first, that is `/lab/img/app`, and only then `/lab/img/base`.',
     ),
   },
-  cow: { minutes: 2 },
+  cow: {
+    minutes: 2,
+    note: bi(
+      'Свяжите копирование при записи с практикой: первая запись в большой файл образа, например в базу данных, лежащую в образе, медленная. Поэтому такие данные хранят в томах.',
+      'Tie copy-on-write to practice: the first write to a large file of the image, such as a database shipped inside the image, is slow. This is why such data is kept in volumes.',
+    ),
+  },
   'try-cow': {
     minutes: 3,
     answer: bi(
@@ -40,7 +52,7 @@ export const ROOTFS_PRESENTER: Record<string, PresenterNote> = {
       'Show three actions on the model: changing a file from a lower layer (a copy goes up), deleting one (a placeholder in the upper layer) and the “Recreate the container” button, after which the upper layer is empty.',
     ),
     skip: bi(
-      'Если не хватает времени, пропустите модель: задание `try-cow` показало то же самое на настоящей машине.',
+      'Пропустите модель: задание `try-cow` показало то же самое на настоящей машине.',
       'If short of time, skip the model: the `try-cow` task showed the same on a real machine.',
     ),
   },
@@ -58,8 +70,20 @@ export const ROOTFS_PRESENTER: Record<string, PresenterNote> = {
       'Ask the learners to run `findmnt` on the lesson machine and find the root `/` and `/proc` in the output: that way the idea of a mount point lands on real output.',
     ),
   },
-  rootfs: { minutes: 2 },
-  'pivot-conditions': { minutes: 1 },
+  rootfs: {
+    minutes: 2,
+    note: bi(
+      'Это переход ко второй половине урока. Вернитесь к картинке на доске и покажите правую половину: каталог, собранный overlayfs, становится корнем процесса.',
+      'This is the turn to the second half of the lesson. Go back to the picture on the board and show its right half: the directory overlayfs assembled becomes the process’s root.',
+    ),
+  },
+  'pivot-conditions': {
+    minutes: 1,
+    note: bi(
+      'Три условия pivot_root понадобятся в следующем задании. Попросите слушателей записать их или держать порцию открытой.',
+      'The three conditions of pivot_root are needed in the next task. Ask learners to write them down or keep the portion open.',
+    ),
+  },
   'look-mounts-intro': { minutes: 1 },
   'look-mounts': {
     minutes: 3,
@@ -93,7 +117,7 @@ export const ROOTFS_PRESENTER: Record<string, PresenterNote> = {
       'In `/proc/1/root/` you see the host’s root filesystem, including the `/lab` directory, which the image does not have.',
     ),
     skip: bi(
-      'Задание только для уровня «Опытный». Если не хватает времени, скажите одной фразой, что из chroot процесс с правами root выходит через `/proc/1/root`, а после pivot_root такого пути нет.',
+      'Задание только для уровня «Опытный», поэтому скажите одной фразой, что из chroot процесс с правами root выходит через `/proc/1/root`, а после pivot_root такого пути нет.',
       'The task is for the Experienced level only. If short of time, say in one sentence that a process running as root gets out of a chroot through `/proc/1/root`, while after pivot_root there is no such path.',
     ),
   },
