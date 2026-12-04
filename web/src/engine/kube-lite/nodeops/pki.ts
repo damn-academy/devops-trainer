@@ -23,6 +23,8 @@ export interface Cert {
   serial: string;
   san?: string[];
   ca?: boolean;
+  /** The issuer's CN when it is not one of the cluster's authorities (the kubelet's self-signed CA). */
+  issuerCn?: string;
 }
 
 /** The leaf certificates kubeadm issues and renews, in the order `kubeadm certs check-expiration` prints them. */
@@ -33,7 +35,7 @@ export const LEAVES: { name: string; path: string; cn: string; o?: string[]; iss
     path: '/etc/kubernetes/pki/apiserver.crt',
     cn: 'kube-apiserver',
     issuer: 'ca',
-    san: ['DNS:cp-1', 'DNS:kubernetes', 'DNS:kubernetes.default', 'DNS:kubernetes.default.svc', 'DNS:kubernetes.default.svc.cluster.local', 'IP Address:10.96.0.1', 'IP Address:192.168.56.11'],
+    san: ['DNS:cp-1', 'DNS:kubernetes', 'DNS:kubernetes.default', 'DNS:kubernetes.default.svc', 'DNS:kubernetes.default.svc.cluster.local', 'IP Address:10.96.0.1', 'IP Address:192.168.56.11', 'IP Address:127.0.0.1'],
   },
   { name: 'apiserver-etcd-client', path: '/etc/kubernetes/pki/apiserver-etcd-client.crt', cn: 'kube-apiserver-etcd-client', issuer: 'etcd-ca' },
   { name: 'apiserver-kubelet-client', path: '/etc/kubernetes/pki/apiserver-kubelet-client.crt', cn: 'kube-apiserver-kubelet-client', o: ['kubeadm:cluster-admins'], issuer: 'ca' },

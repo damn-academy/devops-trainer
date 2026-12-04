@@ -140,6 +140,31 @@ describe('kubeadm node in the simulator', () => {
     expect((facts as any).node.abrupt).toEqual(['worker-2']);
   });
 
+  it('runs the kubelet of cp-1 as a systemd service that reads its configuration', async () => {
+    const m = await node();
+    expect((await m.exec('systemctl status kubelet')).out).toContain('Active: active (running)');
+    await m.exec('systemctl stop kubelet');
+    await m.exec('cluster ff 60s');
+    expect((await m.exec('kubectl get nodes')).out).toMatch(/cp-1\s+NotReady/);
+    // The static pods keep running without the kubelet.
+    expect((await m.exec('kubectl get pods -n kube-system')).out).toContain('kube-apiserver-cp-1');
+    await m.exec("sed -i 's#containerd/containerd.sock#containerd/containerd.socket#' /var/lib/kubelet/config.yaml");
+    await m.exec('systemctl start kubelet');
+    const st = await m.exec('systemctl status kubelet');
+    expect(st.out).toContain('activating (auto-restart)');
+    expect((await m.exec('journalctl -u kubelet -n 5')).out).toContain('validate CRI v1 runtime API for endpoint \\"unix:///var/run/containerd/containerd.socket\\"');
+    await m.exec("sed -i 's#containerd/containerd.socket#containerd/containerd.sock#' /var/lib/kubelet/config.yaml");
+    await m.exec('systemctl restart kubelet');
+    await m.exec('cluster ff 20s');
+    expect((await m.exec('kubectl get nodes')).out).toMatch(/cp-1\s+Ready/);
+  });
+
+  it('starts a scenario with a broken kubelet configuration', async () => {
+    const m = await node({ kubeletConfig: 'apiVersion: kubelet.config.k8s.io/v1beta1\nkind: KubeletConfiguration\nstaticPodPath: /etc/kubernetes/manifests\nauthentication:\n  x509:\n    clientCAFile: /etc/kubernetes/pki/ca.pem\n' });
+    expect((await m.exec('kubectl get nodes')).out).toMatch(/cp-1\s+NotReady/);
+    expect((await m.exec('journalctl -u kubelet')).out).toContain('unable to load client CA file /etc/kubernetes/pki/ca.pem');
+  });
+
   it('refuses to skip a minor version', async () => {
     const m = await node({ version: 'v1.35.11', kubeadm: 'v1.37.3' }, { kubeadmVersion: 'v1.35.11' });
     const r = await m.exec('kubeadm upgrade apply v1.37.3 -y');

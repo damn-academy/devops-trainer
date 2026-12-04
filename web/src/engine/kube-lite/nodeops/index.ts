@@ -13,6 +13,8 @@ import { k8sState } from '../state';
 import { iso, type Obj } from '../util';
 import { NODE_COMMANDS } from './commands';
 import { serialIn } from './pki';
+import { CP_IP } from './files';
+import { initKubelet, KUBELET_CONFIG_PATH, kubeletJournalctl, kubeletSystemctl, startKubelet, stopKubelet } from './kubelet';
 import { certBySerial, nodeOps, nodeTick, setupNode, snapIdIn, sync, type NodeOpsSetup } from './state';
 
 export type { NodeOpsSetup } from './state';
@@ -28,13 +30,20 @@ export function certGate(m: SimMachineApi, c: Cluster, k: KubectlGateInput): str
   if (!c.components.apiserver) return null;
   // The API server serves the certificate it loaded at its last start.
   const serving = certBySerial(d, d.loaded['kube-apiserver'] ?? '');
-  if (serving && serving.notAfter <= c.now)
-    return `Unable to connect to the server: tls: failed to verify certificate: x509: certificate has expired or is not yet valid: current time ${iso(c.now)} is after ${iso(serving.notAfter)}\n`;
+  if (serving && serving.notAfter <= c.now) {
+    // kubectl retries discovery five times before it gives up (kubectl 1.37, recorded in deep/module-09/real/04-certs.txt).
+    const why = `tls: failed to verify certificate: x509: certificate has expired or is not yet valid: current time ${iso(c.now)} is after ${iso(serving.notAfter)}`;
+    const d0 = new Date(c.now);
+    const p2 = (n: number) => String(n).padStart(2, '0');
+    const stamp = (i: number) => `E${p2(d0.getUTCMonth() + 1)}${p2(d0.getUTCDate())} ${p2(d0.getUTCHours())}:${p2(d0.getUTCMinutes())}:${p2(d0.getUTCSeconds())}.${String(407528 + i * 2400)}    4613 memcache.go:265]`;
+    const line = (i: number) => `${stamp(i)} "Unhandled Error" err="couldn't get current server API group list: Get \\"https://${CP_IP}:6443/api?timeout=32s\\": ${why}"\n`;
+    return [0, 1, 2, 3, 4].map(line).join('') + `Unable to connect to the server: ${why}\n`;
+  }
   // The client certificate embedded in the kubeconfig.
   const user = ((k.kubeconfig.users ?? []) as Obj[]).find((u) => u?.name === k.user)?.user ?? {};
   const data = user['client-certificate-data'];
   const cert = typeof data === 'string' ? certBySerial(d, serialIn(data)) : undefined;
-  if (cert && cert.notAfter <= c.now) return 'error: You must be logged in to the server (the server has asked for the client to provide credentials)\n';
+  if (cert && cert.notAfter <= c.now) return 'error: You must be logged in to the server (Unauthorized)\n';
   return null;
 }
 KUBECTL_GATES.push(certGate);
@@ -44,7 +53,16 @@ async function applyNodeOps(m: SimMachineApi, value: unknown): Promise<void> {
   if (!c) throw new Error('ext.nodeops needs ext.k8s');
   const v = (value ?? {}) as NodeOpsSetup;
   const d = setupNode(m, c, v);
-  for (const cmd of NODE_COMMANDS) m.addLocalCommand?.(cmd);
+  initKubelet(m, c, d);
+  for (const cmd of [...NODE_COMMANDS, kubeletSystemctl, kubeletJournalctl]) m.addLocalCommand?.(cmd);
+  // A broken kubelet configuration, applied the way a node finds it after a reboot.
+  if (v.kubeletConfig !== undefined) {
+    m.rootFs.writeFile(KUBELET_CONFIG_PATH, v.kubeletConfig);
+    stopKubelet(c, d);
+    c.advance(60_000);
+    startKubelet(m, c, d);
+    c.advance(5_000);
+  }
   for (const line of v.after ?? []) await runKubectl(m, c, line.split(/\s+/).filter(Boolean).slice(line.startsWith('kubectl') ? 1 : 0), { quiet: true });
   if (v.after?.length) c.advance(5000);
   if (v.watch) {
@@ -73,6 +91,8 @@ export interface NodeFacts {
   watchMin?: number;
   /** Nodes an upgrade rebooted while ordinary pods still ran on them. */
   abrupt: string[];
+  /** etcd runs as a member restored from a snapshot (its member ID is not the one it began with). */
+  restored: boolean;
 }
 
 export function nodeFacts(m: SimMachineApi): NodeFacts | null {
@@ -134,5 +154,6 @@ export function nodeFacts(m: SimMachineApi): NodeFacts | null {
     snapshots,
     ...(d.watch ? { watchMin: d.watch.min } : {}),
     abrupt: (d.abrupt ?? []).map((a) => a.node),
+    restored: !!d.firstMember && d.member !== d.firstMember,
   };
 }

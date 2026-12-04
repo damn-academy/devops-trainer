@@ -44,7 +44,7 @@ const cmpV = (a: string, b: string) => {
 /** The newest patch release the simulated package repository has of each minor (pkgs.k8s.io on 03.12.2026). */
 export const LATEST: Record<number, string> = { 35: 'v1.35.11', 36: 'v1.36.7', 37: 'v1.37.3' };
 /** The etcd and CoreDNS kubeadm of each minor installs. */
-const ETCD_OF: Record<number, string> = { 36: '3.6.6-0', 37: '3.6.6-0' };
+const ETCD_OF: Record<number, string> = { 36: '3.6.8-0', 37: '3.6.8-0' };
 const COREDNS_OF: Record<number, string> = { 36: 'v1.12.1', 37: 'v1.12.4' };
 
 function need(ctx: CmdContext): { c: Cluster; d: NodeOpsData } | null {
@@ -122,6 +122,12 @@ function newToken(seed: string): string {
 const unb64 = (s: string) => (typeof atob === 'function' ? atob(s) : Buffer.from(s, 'base64').toString());
 const caHash = (d: NodeOpsData) => `sha256:${hex(sha256(`ca-spki:${d.certs.ca.serial}`))}`;
 
+/** Columns separated by three spaces, each at least `min` wide (kubeadm's tabwriter). */
+function table(rows: string[][], min: number[]): string {
+  const w = rows[0].map((_, i) => Math.max(min[i] ?? 0, ...rows.map((r) => (r[i] ?? '').length)));
+  return rows.map((r) => r.map((x, i) => (i === r.length - 1 ? x : x.padEnd(w[i] + 3))).join('')).join('\n') + '\n';
+}
+
 function tokenRows(c: Cluster): string[][] {
   return c
     .list('Secret', 'kube-system')
@@ -138,7 +144,8 @@ function kubeadmToken(ctx: CmdContext, c: Cluster, d: NodeOpsData, args: string[
   const sub = args[0];
   if (sub === 'list') {
     const rows = tokenRows(c);
-    if (rows.length) ctx.out(pad([['TOKEN', 'TTL', 'EXPIRES', 'USAGES', 'DESCRIPTION', 'EXTRA GROUPS'], ...rows]));
+    // kubeadm sizes TTL and DESCRIPTION for their longest possible values (<forever>, the description of kubeadm init's token).
+    if (rows.length) ctx.out(table([['TOKEN', 'TTL', 'EXPIRES', 'USAGES', 'DESCRIPTION', 'EXTRA GROUPS'], ...rows], [0, 9, 0, 0, 56, 0]));
     return 0;
   }
   if (sub === 'create') {
@@ -200,9 +207,11 @@ function checkExpiration(ctx: CmdContext, c: Cluster, d: NodeOpsData): number {
     const x = fileCert(l.name);
     return x ? [l.name, kubeadmDate(x.notAfter), shortHuman(x.notAfter - c.now), l.issuer, 'no'] : [l.name, '', '', l.issuer, 'no'];
   });
-  ctx.out(pad([['CERTIFICATE', 'EXPIRES', 'RESIDUAL TIME', 'CERTIFICATE AUTHORITY', 'EXTERNALLY MANAGED'], ...rows]));
+  // kubeadm's tabwriter pads every cell, the last one too ("no" and six spaces).
+  const trail = (rs: string[][]) => rs.map((r, i) => (i === 0 ? r : [...r.slice(0, -1), r[r.length - 1].padEnd(8)]));
+  ctx.out(table(trail([['CERTIFICATE', 'EXPIRES', 'RESIDUAL TIME', 'CERTIFICATE AUTHORITY', 'EXTERNALLY MANAGED'], ...rows]), []));
   ctx.out('\n');
-  ctx.out(pad([['CERTIFICATE AUTHORITY', 'EXPIRES', 'RESIDUAL TIME', 'EXTERNALLY MANAGED'], ...AUTHORITIES.map((a) => [a.name, kubeadmDate(d.certs[a.name].notAfter), shortHuman(d.certs[a.name].notAfter - c.now), 'no'])]));
+  ctx.out(table(trail([['CERTIFICATE AUTHORITY', 'EXPIRES', 'RESIDUAL TIME', 'EXTERNALLY MANAGED'], ...AUTHORITIES.map((a) => [a.name, kubeadmDate(d.certs[a.name].notAfter), shortHuman(d.certs[a.name].notAfter - c.now), 'no'])]), []));
   return 0;
 }
 
@@ -229,7 +238,7 @@ function kubeadmCerts(ctx: CmdContext, c: Cluster, d: NodeOpsData, args: string[
     renew(m, c, d, names);
     const say = (n: string) => (n.endsWith('.conf') ? `certificate embedded in the kubeconfig file for ${n === 'admin.conf' ? 'the admin to use and for kubeadm itself' : n === 'super-admin.conf' ? 'the super-admin' : n === 'controller-manager.conf' ? 'the controller manager to use' : 'the scheduler manager to use'} renewed` : `certificate ${n === 'apiserver' ? 'for serving the Kubernetes API' : n === 'apiserver-etcd-client' ? 'the apiserver uses to access etcd' : n === 'apiserver-kubelet-client' ? 'for the API server to connect to kubelet' : n === 'etcd-healthcheck-client' ? 'for liveness probes to healthcheck etcd' : n === 'etcd-peer' ? 'for etcd nodes to communicate with each other' : n === 'etcd-server' ? 'for serving etcd' : 'for the front proxy client'} renewed`);
     for (const n of names) ctx.out(`${say(n)}\n`);
-    ctx.out(names.length > 1 || ['apiserver', 'etcd-server', 'admin.conf'].includes(names[0]) ? `\nDone renewing certificates. You must restart the kube-apiserver, kube-controller-manager, kube-scheduler and etcd, so that they can use the new certificates.\n` : '');
+    if (names.length > 1) ctx.out(`\nDone renewing certificates. You must restart the kube-apiserver, kube-controller-manager, kube-scheduler and etcd, so that they can use the new certificates.\n`);
     return 0;
   }
   ctx.err('Error: unknown command for "kubeadm certs"\nRun \'kubeadm certs --help\' for usage.\n');
@@ -369,6 +378,7 @@ export const kubeadmCommand: ShellCommand = {
 };
 
 // ── etcdctl and etcdutl ──
+// Output as recorded from etcd 3.6.8 on a kubeadm cluster (deep/module-09/real/05-etcd-snapshot-restore.txt).
 
 const ETCD_PKI = '/etc/kubernetes/pki/etcd';
 const etcdVersion = (d: NodeOpsData) => d.etcd.replace(/-0$/, '');
@@ -378,7 +388,7 @@ function etcdTable(head: string[], rows: string[][]): string {
   const w = head.map((h, i) => Math.max(h.length, ...rows.map((r) => (r[i] ?? '').length)));
   const line = '+' + w.map((n) => '-'.repeat(n + 2)).join('+') + '+';
   const centre = (s: string, n: number) => {
-    const left = Math.floor((n - s.length) / 2);
+    const left = Math.ceil((n - s.length) / 2);
     return ' '.repeat(left) + s + ' '.repeat(n - s.length - left);
   };
   const out = [line, '|' + head.map((h, i) => ` ${centre(h, w[i])} `).join('|') + '|', line, ...rows.map((r) => '|' + r.map((x, i) => ` ${x.padStart(w[i])} `).join('|') + '|'), line];
@@ -386,37 +396,66 @@ function etcdTable(head: string[], rows: string[][]): string {
 }
 
 const humanBytes = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} kB`);
-const dbSize = (objects: number) => 2_400_000 + objects * 9_000;
+const dbSize = (objects: number) => 2_000_000 + objects * 1_500;
 const totalKeys = (objects: Obj[]) => objects.length + 9;
 const crc = (s: string) => hex(sha256(s)).slice(0, 8);
+const jsonTs = (ms: number, us = 271552) => iso(ms).replace('Z', `.${String(us).padStart(6, '0')}Z`);
 
-function etcdAuth(ctx: CmdContext, args: string[]): string | null {
+const METHOD: Record<string, string> = { member: '/etcdserverpb.Cluster/MemberList', endpoint: '/etcdserverpb.Maintenance/Status', snapshot: '/etcdserverpb.Maintenance/Snapshot', get: '/etcdserverpb.KV/Range', put: '/etcdserverpb.KV/Put' };
+
+/** Why etcdctl cannot talk to the etcd of cp-1 with these flags, as the gRPC client reports it, or null. */
+function etcdRefusal(ctx: CmdContext, args: string[]): { reason: string } | { missing: string } | null {
   const eps = flagOf(args, 'endpoints') ?? '127.0.0.1:2379';
-  const tls = /^https:/.test(eps) || eps.startsWith('127.0.0.1') || eps.startsWith(CP_IP);
+  const ep = eps.split(',')[0];
   const cacert = flagOf(args, 'cacert');
   const cert = flagOf(args, 'cert');
   const key = flagOf(args, 'key');
   const fs = (ctx.machine as SimMachineApi).rootFs;
-  const exists = (p?: string) => !!p && fs.exists(p);
-  for (const p of [cacert, cert, key]) if (p && !exists(p)) return `Error: open ${p}: no such file or directory`;
-  const ok = tls && cacert === `${ETCD_PKI}/ca.crt` && exists(cert) && exists(key) && /\/etc\/kubernetes\/pki\/(etcd\/(server|peer|healthcheck-client)|apiserver-etcd-client)\.crt$/.test(cert!) && key === cert!.replace(/\.crt$/, '.key');
-  if (!ok || !/^https:\/\//.test(eps.split(',')[0])) return 'Error: context deadline exceeded';
+  for (const p of [cacert, cert, key]) if (p && !fs.exists(p)) return { missing: p };
+  // etcd serves only TLS: a plain-text client reads a TLS record where it expects the HTTP/2 preface.
+  if (!/^https:\/\//.test(ep)) return { reason: 'error reading server preface: EOF' };
+  if (cacert !== `${ETCD_PKI}/ca.crt`) return { reason: 'transport: authentication handshake failed: tls: failed to verify certificate: x509: certificate signed by unknown authority' };
+  // etcd asks for a client certificate of its own CA (--client-cert-auth=true).
+  const good = !!cert && /\/etc\/kubernetes\/pki\/(etcd\/(server|peer|healthcheck-client)|apiserver-etcd-client)\.crt$/.test(cert) && key === cert.replace(/\.crt$/, '.key');
+  if (!good) return { reason: 'transport: authentication handshake failed: remote error: tls: certificate required' };
   return null;
 }
 
-const DEADLINE = (eps: string) => `{"level":"warn","ts":"2026-12-03T10:00:05.000000Z","logger":"etcd-client","caller":"v3@v3.6.6/retry_interceptor.go:65","msg":"retrying of unary invoker failed","target":"etcd-endpoints://0xc000358000/${eps}","method":"/etcdserverpb.Maintenance/Status","attempt":0,"error":"rpc error: code = DeadlineExceeded desc = latest balancer error: last connection error: connection error: desc = \\"error reading server preface: EOF\\""}\n`;
+const SNAPSHOT_HELP = `NAME:
+  snapshot - Manages etcd node snapshots
+
+USAGE:
+  etcdctl snapshot <subcommand> [flags]
+
+API VERSION:
+  3.6
+
+Examples:
+  # Save snapshot to a given file
+  etcdctl snapshot save /backup/etcd-snapshot.db
+
+  # Get snapshot from given address with certificates
+  etcdctl --endpoints=https://127.0.0.1:2379 --cacert=/etc/etcd/ca.crt --cert=/etc/etcd/etcd.crt --key=/etc/etcd/etcd.key snapshot save /backup/etcd-snapshot.db
+
+COMMANDS:
+  save	Stores an etcd node backend snapshot to a given file
+
+OPTIONS:
+  -h, --help[=false]	help for snapshot
+
+`;
 
 export const etcdctlCommand: ShellCommand = {
   name: 'etcdctl',
   summary: { ru: 'клиент etcd: участники, состояние, снимок', en: 'the etcd client: members, status, snapshot' },
-  help: 'NAME:\n\tetcdctl - A simple command line client for etcd3.\n\nUSAGE:\n\tetcdctl [flags]\n\nCOMMANDS:\n\tendpoint health\t\tChecks the healthiness of endpoints specified in `--endpoints` flag\n\tendpoint status\t\tPrints out the status of endpoints specified in `--endpoints` flag\n\tget\t\t\tGets the key or a range of keys\n\tmember list\t\tLists all members in the cluster\n\tsnapshot save\t\tStores an etcd node backend snapshot to a given file\n\tversion\t\t\tPrints the version of etcdctl\n\nOPTIONS:\n      --cacert=""\t\t\tverify certificates of TLS-enabled secure servers using this CA bundle\n      --cert=""\t\t\t\tidentify secure client using this TLS certificate file\n      --endpoints=[127.0.0.1:2379]\tgRPC endpoints\n      --key=""\t\t\t\tidentify secure client using this TLS key file\n  -w, --write-out="simple"\t\tset the output format (fields, json, protobuf, simple, table)\n',
+  help: 'NAME:\n\tetcdctl - A simple command line client for etcd3.\n\nUSAGE:\n\tetcdctl [flags]\n\nVERSION:\n\t3.6.8\n\nAPI VERSION:\n\t3.6\n\nCOMMANDS:\n\tendpoint health\tChecks the healthiness of endpoints specified in `--endpoints` flag\n\tendpoint status\tPrints out the status of endpoints specified in `--endpoints` flag\n\tget\t\t\tGets the key or a range of keys\n\tmember list\t\tLists all members in the cluster\n\tsnapshot save\t\tStores an etcd node backend snapshot to a given file\n\tversion\t\t\tPrints the version of etcdctl\n\nOPTIONS:\n      --cacert=""\t\t\t\tverify certificates of TLS-enabled secure servers using this CA bundle\n      --cert=""\t\t\t\t\tidentify secure client using this TLS certificate file\n      --endpoints=[127.0.0.1:2379]\t\tgRPC endpoints\n      --key=""\t\t\t\t\tidentify secure client using this TLS key file\n  -w, --write-out="simple"\t\t\tset the output format (fields, json, protobuf, simple, table)\n',
   handlesHelp: true,
   run(ctx) {
     const args = ctx.argv.slice(1);
     const x = need(ctx);
     if (!x) return 1;
     const { c, d } = x;
-    const words = positional(args, ['--endpoints', '--cacert', '--cert', '--key', '-w', '--write-out', '--command-timeout', '--dial-timeout']);
+    const words = positional(args, ['--endpoints', '--cacert', '--cert', '--key', '-w', '--write-out', '--command-timeout', '--dial-timeout', '--limit']);
     const out = flagOf(args, 'write-out') ?? (args.includes('-w') ? args[args.indexOf('-w') + 1] : undefined) ?? 'simple';
     if (!words.length || args.includes('--help') || args.includes('-h')) {
       ctx.out(this.help as string);
@@ -426,42 +465,54 @@ export const etcdctlCommand: ShellCommand = {
       ctx.out(`etcdctl version: ${etcdVersion(d)}\nAPI version: 3.6\n`);
       return 0;
     }
+    // etcd 3.6 moved snapshot status and restore to etcdutl: etcdctl prints its help.
     if (words[0] === 'snapshot' && words[1] !== 'save') {
-      ctx.err(`Error: unknown command "${words[1] ?? ''}" for "etcdctl snapshot"\n\nDid you mean this?\n\tsave\n\nRun 'etcdctl snapshot --help' for usage.\n`);
+      ctx.out(SNAPSHOT_HELP);
+      return 0;
+    }
+    const ep = (flagOf(args, 'endpoints') ?? '127.0.0.1:2379').split(',')[0];
+    const refusal = etcdRefusal(ctx, args);
+    const t = c.now;
+    const fail = (reason: string) => {
+      ctx.err(`{"level":"warn","ts":"${jsonTs(t + 5000, 667283)}","logger":"etcd-client","caller":"v3@v3.6.8/retry_interceptor.go:65","msg":"retrying of unary invoker failed","target":"etcd-endpoints://0xc0002fa5a0/${ep.replace(/^https?:\/\//, '')}","method":"${METHOD[words[0]] ?? METHOD.get}","attempt":0,"error":"rpc error: code = DeadlineExceeded desc = latest balancer error: connection error: desc = \\"${reason.replace(/"/g, '\\\\\\"')}\\""}\nError: context deadline exceeded\n`);
+      return 1;
+    };
+    if (refusal && 'missing' in refusal) {
+      ctx.err(`Error: open ${refusal.missing}: no such file or directory\n`);
       return 1;
     }
-    const eps = flagOf(args, 'endpoints') ?? '127.0.0.1:2379';
-    const auth = etcdAuth(ctx, args);
-    if (auth) {
-      if (auth.includes('deadline')) ctx.err(DEADLINE(eps.replace(/^https?:\/\//, '')));
-      ctx.err(`${auth}\n`);
-      return 1;
-    }
-    if (!c.components.etcd) {
-      ctx.err(DEADLINE(eps.replace(/^https?:\/\//, '')) + 'Error: context deadline exceeded\n');
-      return 1;
-    }
-    const peer = `https://${CP_IP}:2380`;
+    if (refusal) return fail(refusal.reason);
+    if (!c.components.etcd) return fail('transport: Error while dialing: dial tcp 127.0.0.1:2379: connect: connection refused');
+    const peer = d.peer ?? `https://${CP_IP}:2380`;
     const client = `https://${CP_IP}:2379`;
     const objects = c.all();
+    // A restored member starts a new raft log; the original one has been counting since kubeadm init.
+    const raft = d.raftBase ?? 2000 + (c.rv % 1000);
     if (words[0] === 'member' && words[1] === 'list') {
       const row = [d.member, 'started', 'cp-1', peer, client, 'false'];
       ctx.out(out === 'table' ? etcdTable(['ID', 'STATUS', 'NAME', 'PEER ADDRS', 'CLIENT ADDRS', 'IS LEARNER'], [row]) : `${row.join(', ')}\n`);
       return 0;
     }
     if (words[0] === 'endpoint' && words[1] === 'status') {
-      const size = humanBytes(dbSize(objects.length));
-      const row = [eps.split(',')[0], d.member, etcdVersion(d), '3.6.0', size, humanBytes(dbSize(objects.length) * 0.6), 'true', 'false', '2', String(c.rv + 12), String(c.rv + 12), ''];
-      ctx.out(out === 'table' ? etcdTable(['ENDPOINT', 'ID', 'VERSION', 'STORAGE VERSION', 'DB SIZE', 'IN USE', 'IS LEADER', 'IS LEARNER', 'RAFT TERM', 'RAFT INDEX', 'RAFT APPLIED INDEX', 'ERRORS'], [row]) : `${row.slice(0, 11).join(', ')}, \n`);
+      const size = dbSize(objects.length);
+      const inUse = Math.round(size * 0.58);
+      const row = [ep, d.member, etcdVersion(d), '3.6.0', humanBytes(size), humanBytes(inUse), `${Math.round((1 - inUse / size) * 100)}%`, '2.1 GB', 'true', 'false', d.raftBase !== undefined ? '2' : '3', String(raft), String(raft), '', '', 'false'];
+      ctx.out(
+        out === 'table'
+          ? etcdTable(['ENDPOINT', 'ID', 'VERSION', 'STORAGE VERSION', 'DB SIZE', 'IN USE', 'PERCENTAGE NOT IN USE', 'QUOTA', 'IS LEADER', 'IS LEARNER', 'RAFT TERM', 'RAFT INDEX', 'RAFT APPLIED INDEX', 'ERRORS', 'DOWNGRADE TARGET VERSION', 'DOWNGRADE ENABLED'], [row])
+          : `${[row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12], row[13], row[14], row[15]].join(', ')}\n`,
+      );
       return 0;
     }
     if (words[0] === 'endpoint' && words[1] === 'health') {
-      ctx.out(`${eps.split(',')[0]} is healthy: successfully committed proposal: took = 9.581386ms\n`);
+      ctx.out(out === 'table' ? etcdTable(['ENDPOINT', 'HEALTH', 'TOOK', 'ERROR'], [[ep, 'true', '11.858701ms', '']]) : `${ep} is healthy: successfully committed proposal: took = 11.333334ms\n`);
       return 0;
     }
     if (words[0] === 'get') {
       const prefix = words[1] ?? '';
-      const keys = objects.map((o) => etcdKey(o)).filter((k) => (args.includes('--prefix') ? k.startsWith(prefix) : k === prefix)).sort();
+      const limit = Number(flagOf(args, 'limit') ?? 0);
+      let keys = objects.map((o) => etcdKey(o)).filter((k) => (args.includes('--prefix') ? k.startsWith(prefix) : k === prefix)).sort();
+      if (limit > 0) keys = keys.slice(0, limit);
       if (args.includes('--keys-only')) ctx.out(keys.map((k) => `${k}\n\n`).join(''));
       else ctx.out(keys.map((k) => `${k}\nk8s\x00\n\x02v1\x12\x04...\n`).join(''));
       return 0;
@@ -473,15 +524,15 @@ export const etcdctlCommand: ShellCommand = {
         return 1;
       }
       const fs = (ctx.machine as SimMachineApi).rootFs;
-      const dir = file.startsWith('/') ? file.slice(0, file.lastIndexOf('/')) || '/' : '.';
       const abs = file.startsWith('/') ? file : `${ctx.cwd.replace(/\/$/, '')}/${file}`;
-      if (file.startsWith('/') && !fs.exists(dir)) {
-        ctx.err(`Error: could not open ${file}.part (open ${file}.part: no such file or directory)\n`);
+      const dir = abs.slice(0, abs.lastIndexOf('/')) || '/';
+      if (!fs.exists(dir)) {
+        ctx.err(`{"level":"info","ts":"${jsonTs(t)}","caller":"snapshot/v3_snapshot.go:83","msg":"created temporary db file","path":"${file}.part"}\nError: could not open ${file}.part (open ${file}.part: no such file or directory)\n`);
         return 1;
       }
       const st = saveSnapshot(ctx.machine as SimMachineApi, c, d, abs);
-      const t = iso(c.now).replace('Z', '.000000Z');
-      ctx.out(`{"level":"info","ts":"${t}","caller":"snapshot/v3_snapshot.go:83","msg":"created temporary db file","path":"${file}.part"}\n{"level":"info","ts":"${t}","logger":"client","caller":"v3@v3.6.6/maintenance.go:236","msg":"opened snapshot stream; downloading"}\n{"level":"info","ts":"${t}","caller":"snapshot/v3_snapshot.go:96","msg":"fetching snapshot","endpoint":"${eps.split(',')[0]}"}\n{"level":"info","ts":"${t}","logger":"client","caller":"v3@v3.6.6/maintenance.go:302","msg":"completed snapshot read; closing"}\n{"level":"info","ts":"${t}","caller":"snapshot/v3_snapshot.go:111","msg":"fetched snapshot","endpoint":"${eps.split(',')[0]}","size":"${humanBytes(dbSize(st.objects.length))}","took":"now"}\n{"level":"info","ts":"${t}","caller":"snapshot/v3_snapshot.go:120","msg":"saved","path":"${file}"}\nSnapshot saved at ${file}\nServer version ${etcdVersion(d)}\n`);
+      const size = humanBytes(dbSize(st.objects.length));
+      ctx.out(`{"level":"info","ts":"${jsonTs(t, 271552)}","caller":"snapshot/v3_snapshot.go:83","msg":"created temporary db file","path":"${file}.part"}\n{"level":"info","ts":"${jsonTs(t, 279155)}","logger":"client","caller":"v3@v3.6.8/maintenance.go:236","msg":"opened snapshot stream; downloading"}\n{"level":"info","ts":"${jsonTs(t, 286107)}","caller":"snapshot/v3_snapshot.go:96","msg":"fetching snapshot","endpoint":"${ep}"}\n{"level":"info","ts":"${jsonTs(t, 330946)}","logger":"client","caller":"v3@v3.6.8/maintenance.go:302","msg":"completed snapshot read; closing"}\n{"level":"info","ts":"${jsonTs(t, 340592)}","caller":"snapshot/v3_snapshot.go:111","msg":"fetched snapshot","endpoint":"${ep}","size":"${size}","took":"68.932604ms","etcd-version":"3.6.0"}\n{"level":"info","ts":"${jsonTs(t, 340713)}","caller":"snapshot/v3_snapshot.go:121","msg":"saved","path":"${file}"}\nSnapshot saved at ${file}\nServer version 3.6.0\n`);
       return 0;
     }
     ctx.err(`Error: unknown command "${words.join(' ')}" for "etcdctl"\nRun 'etcdctl --help' for usage.\n`);
@@ -492,16 +543,19 @@ export const etcdctlCommand: ShellCommand = {
 function etcdKey(o: Obj): string {
   const ns = o.metadata?.namespace;
   const group = String(o.apiVersion ?? '').includes('/') ? String(o.apiVersion).split('/')[0] : '';
-  const plural = o.kind === 'Endpoints' ? 'services/endpoints' : o.kind === 'Service' ? 'services/specs' : o.kind === 'Ingress' ? 'ingress' : o.kind.toLowerCase().replace(/y$/, 'ie') + 's';
-  const res = ['apps', 'batch', 'policy', 'autoscaling', 'storage.k8s.io', 'rbac.authorization.k8s.io', 'networking.k8s.io', 'coordination.k8s.io', 'discovery.k8s.io', 'scheduling.k8s.io', 'certificates.k8s.io', ''].includes(group) ? plural : `${group}/${plural}`;
-  const named = o.kind === 'Role' || o.kind === 'RoleBinding' || o.kind === 'ClusterRole' || o.kind === 'ClusterRoleBinding' ? plural : res;
-  return `/registry/${named}/${ns ? `${ns}/` : ''}${o.metadata?.name}`;
+  const plural = o.kind === 'Endpoints' ? 'services/endpoints' : o.kind === 'Service' ? 'services/specs' : o.kind.toLowerCase().replace(/y$/, 'ie').replace(/s$/, 'se') + 's';
+  const builtin = ['apps', 'batch', 'policy', 'autoscaling', 'storage.k8s.io', 'rbac.authorization.k8s.io', 'networking.k8s.io', 'coordination.k8s.io', 'discovery.k8s.io', 'scheduling.k8s.io', 'certificates.k8s.io', ''];
+  const res = builtin.includes(group) ? plural : `${group}/${plural}`;
+  return `/registry/${res}/${ns ? `${ns}/` : ''}${o.metadata?.name}`;
 }
+
+/** etcdutl logs with zap's console encoder: time, level, caller, message and the fields as JSON. */
+const zap = (ms: number, caller: string, msg: string, fields: Obj) => `${iso(ms)}\tinfo\t${caller}\t${msg}\t${JSON.stringify(fields).replace(/":/g, '": ').replace(/,"/g, ', "')}\n`;
 
 export const etcdutlCommand: ShellCommand = {
   name: 'etcdutl',
   summary: { ru: 'утилита etcd для файлов данных: состояние снимка, восстановление', en: 'the etcd utility for data files: snapshot status, restore' },
-  help: 'NAME:\n\tetcdutl - An administrative command line tool for etcd3.\n\nUSAGE:\n\tetcdutl [flags]\n\nCOMMANDS:\n\tsnapshot restore\tRestores an etcd member snapshot to an etcd directory\n\tsnapshot status\t\tGets backend snapshot status of a given file\n\tversion\t\t\tPrints the version of etcdutl\n\nOPTIONS:\n      --data-dir=""\t\tPath to the output data directory (restore)\n  -w, --write-out="simple"\tset the output format (fields, json, protobuf, simple, table)\n',
+  help: 'NAME:\n\tetcdutl - An administrative command line tool for etcd3.\n\nUSAGE:\n\tetcdutl [flags]\n\nCOMMANDS:\n\tsnapshot restore\tRestores an etcd member snapshot to an etcd directory\n\tsnapshot status\t\tGets backend snapshot status of a given file\n\tversion\t\t\tPrints the version of etcdutl\n\nOPTIONS (snapshot restore):\n      --data-dir=""\t\t\t\tPath to the output data directory\n      --name="default"\t\t\t\tHuman-readable name for this member\n      --initial-cluster="default=http://localhost:2380"\tInitial cluster configuration for restore bootstrap\n      --initial-advertise-peer-urls="http://localhost:2380"\tList of this member\'s peer URLs to advertise to the rest of the cluster\n      --bump-revision=0\t\t\tHow much to increase the latest revision after restore\n      --mark-compacted[=false]\t\tMark the latest revision after restore as the point of scheduled compaction (required if --bump-revision > 0)\n  -w, --write-out="simple"\t\t\tset the output format (fields, json, protobuf, simple, table)\n',
   handlesHelp: true,
   run(ctx) {
     const args = ctx.argv.slice(1);
@@ -548,15 +602,21 @@ export const etcdutlCommand: ShellCommand = {
         ctx.out(out === 'table' ? etcdTable(['HASH', 'REVISION', 'TOTAL KEYS', 'TOTAL SIZE', 'VERSION'], [row]) : `${row.join(', ')}\n`);
         return 0;
       }
-      const dir = flagOf(args, 'data-dir') ?? `${(flagOf(args, 'name') ?? 'default')}.etcd`;
-      const target = dir.startsWith('/') ? dir.replace(/\/+$/, '') : `${ctx.cwd.replace(/\/$/, '')}/${dir}`;
+      const dir = (flagOf(args, 'data-dir') ?? `${flagOf(args, 'name') ?? 'default'}.etcd`).replace(/\/+$/, '');
+      const target = dir.startsWith('/') ? dir : `${ctx.cwd.replace(/\/$/, '')}/${dir}`;
       if (m.rootFs.exists(target)) {
         ctx.err(`Error: data-dir "${dir}" not empty or could not be read\n`);
         return 1;
       }
-      const ids = restoreSnapshot(m, d, snap, target);
-      const t = iso(c.now).replace('Z', '.000000Z');
-      ctx.out(`{"level":"info","ts":"${t}","caller":"snapshot/v3_snapshot.go:299","msg":"restoring snapshot","path":"${file}","wal-dir":"${dir}/member/wal","data-dir":"${dir}","snap-dir":"${dir}/member/snap","initial-memory-map-size":10737418240}\n{"level":"info","ts":"${t}","caller":"membership/store.go:138","msg":"Trimming membership information from the backend..."}\n{"level":"info","ts":"${t}","caller":"membership/cluster.go:424","msg":"added member","cluster-id":"${ids.cluster}","local-member-id":"0","added-peer-id":"${ids.member}","added-peer-peer-urls":["http://localhost:2380"],"added-peer-is-learner":false}\n{"level":"info","ts":"${t}","caller":"snapshot/v3_snapshot.go:327","msg":"restored snapshot","path":"${file}","wal-dir":"${dir}/member/wal","data-dir":"${dir}","snap-dir":"${dir}/member/snap","initial-memory-map-size":10737418240}\n`);
+      const ids = restoreSnapshot(m, d, snap, target, { name: flagOf(args, 'name'), peer: flagOf(args, 'initial-advertise-peer-urls'), cluster: flagOf(args, 'initial-cluster') });
+      const t = c.now;
+      const where = { path: file, 'wal-dir': `${dir}/member/wal`, 'data-dir': dir, 'snap-dir': `${dir}/member/snap`, 'initial-memory-map-size': 10737418240 };
+      ctx.out(
+        zap(t, 'snapshot/v3_snapshot.go:305', 'restoring snapshot', where) +
+          zap(t, 'schema/membership.go:138', 'Trimming membership information from the backend...', {}).replace('\t{}\n', '\n') +
+          zap(t, 'membership/cluster.go:424', 'added member', { 'cluster-id': ids.cluster, 'local-member-id': '0', 'added-peer-id': ids.member, 'added-peer-peer-urls': [ids.peer], 'added-peer-is-learner': false }) +
+          zap(t, 'snapshot/v3_snapshot.go:333', 'restored snapshot', where),
+      );
       return 0;
     }
     ctx.err(`Error: unknown command "${words.join(' ')}" for "etcdutl"\nRun 'etcdutl --help' for usage.\n`);
@@ -596,7 +656,7 @@ export const opensslCommand: ShellCommand = {
       ctx.err('Could not find certificate from <stdin>\n40E7A9C1D27F0000:error:1608010C:STORE routines:ossl_store_handle_load_result:unsupported:../crypto/store/store_result.c:162:\nUnable to load certificate\n');
       return 1;
     }
-    const issuerCn = cert.issuer === 'self' ? cert.cn : cert.issuer === 'ca' ? 'kubernetes' : cert.issuer;
+    const issuerCn = cert.issuerCn ?? (cert.issuer === 'self' ? cert.cn : cert.issuer === 'ca' ? 'kubernetes' : cert.issuer);
     let code = 0;
     for (let i = 1; i < args.length; i++) {
       const a = args[i];
@@ -607,9 +667,19 @@ export const opensslCommand: ShellCommand = {
       else if (a === '-enddate') ctx.out(`notAfter=${opensslDate(cert.notAfter)}\n`);
       else if (a === '-serial') ctx.out(`serial=${cert.serial.toUpperCase()}\n`);
       else if (a === '-ext') {
-        i++;
-        if (cert.san?.length) ctx.out(`X509v3 Subject Alternative Name: \n    ${cert.san.join(', ')}\n`);
-        else ctx.out('No extensions matched with -ext subjectAltName\n');
+        const want = (args[++i] ?? '').split(',');
+        const san = cert.san ?? (cert.issuer === 'self' ? [`DNS:${cert.cn}`] : []);
+        const eku = cert.issuer === 'self' ? '' : cert.name === 'apiserver' ? 'TLS Web Server Authentication' : cert.name === 'etcd-server' || cert.name === 'etcd-peer' ? 'TLS Web Server Authentication, TLS Web Client Authentication' : 'TLS Web Client Authentication';
+        let shown = 0;
+        if (want.includes('extendedKeyUsage') && eku) {
+          ctx.out(`X509v3 Extended Key Usage: \n    ${eku}\n`);
+          shown++;
+        }
+        if (want.includes('subjectAltName') && san.length) {
+          ctx.out(`X509v3 Subject Alternative Name: \n    ${san.join(', ')}\n`);
+          shown++;
+        }
+        if (!shown) ctx.out(`No extensions matched with -ext ${want.join(',')}\n`);
       } else if (a === '-checkend') {
         const secs = Number(args[++i]);
         const ends = cert.notAfter <= now + secs * 1000;

@@ -58,6 +58,10 @@ export interface NodeSim {
   cpu: string;
   memory: string;
   labels: Record<string, string>;
+  /** The node's system as the kubelet reports it (an immutable node image); default Ubuntu. */
+  osImage?: string;
+  kernelVersion?: string;
+  containerRuntimeVersion?: string;
   /** Set on a kubeadm cluster: the plain kubelet version; unset, a k3s node at K8S_VERSION. */
   kubeadmVersion?: string;
 }
@@ -847,12 +851,12 @@ export function nodeStatus(n: NodeSim, ready: boolean | 'unknown', now: number, 
     daemonEndpoints: { kubeletEndpoint: { Port: 10250 } },
     nodeInfo: {
       architecture: 'amd64',
-      containerRuntimeVersion: n.kubeadmVersion ? 'containerd://2.1.4' : 'containerd://2.1.4-k3s1',
-      kernelVersion: '6.8.0-88-generic',
+      containerRuntimeVersion: n.containerRuntimeVersion ?? (n.kubeadmVersion ? 'containerd://2.1.4' : 'containerd://2.1.4-k3s1'),
+      kernelVersion: n.kernelVersion ?? '6.8.0-88-generic',
       kubeProxyVersion: n.kubeadmVersion ? '' : K8S_VERSION,
       kubeletVersion: n.kubeadmVersion ?? K8S_VERSION,
       operatingSystem: 'linux',
-      osImage: 'Ubuntu 24.04.3 LTS',
+      osImage: n.osImage ?? 'Ubuntu 24.04.3 LTS',
       machineID: (n.name + '0000000000000000000000000000').slice(0, 32).replace(/[^0-9a-f]/g, 'a'),
     },
     images: n.images.map((i) => ({ names: [i], sizeBytes: lookupImage(i)?.size ?? 1_000_000 })),

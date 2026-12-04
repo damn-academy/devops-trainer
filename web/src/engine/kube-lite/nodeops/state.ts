@@ -31,6 +31,10 @@ export interface Store {
   at: number;
   member: string;
   cluster: string;
+  /** The member's peer URL as the data remembers it (a restore without --initial-advertise-peer-urls leaves http://localhost:2380). */
+  peer?: string;
+  /** Raft term and index right after a restore (a new cluster starts counting again). */
+  raft?: number;
 }
 
 export interface NodeOpsData {
@@ -39,7 +43,7 @@ export interface NodeOpsData {
   version: string;
   /** The kubeadm binary installed on cp-1. */
   kubeadm: string;
-  /** The etcd image tag, e.g. 3.6.6-0. */
+  /** The etcd image tag, e.g. 3.6.8-0. */
   etcd: string;
   /** Certificates by name (kubeadm's) and the kubelet certificates by `kubelet-client:<node>`. */
   certs: Record<string, Cert>;
@@ -53,6 +57,12 @@ export interface NodeOpsData {
   snaps: Record<string, Store>;
   member: string;
   clusterId: string;
+  /** The peer URL of the running member. */
+  peer?: string;
+  /** Raft index of a freshly restored member. */
+  raftBase?: number;
+  /** The member ID etcd had when the scenario began: a restore makes a new one. */
+  firstMember?: string;
   /** Static pod manifests as the kubelet saw them at the last sync: name → the manifest's text (absent: removed). */
   seen: Record<string, string>;
   /** Availability watch: the least ready replicas of a Deployment since the watch began. */
@@ -60,6 +70,19 @@ export interface NodeOpsData {
   issued: number;
   /** Nodes rebooted by an upgrade while ordinary pods still ran on them (not drained). */
   abrupt?: { node: string; pods: string[] }[];
+  /** The kubelet of cp-1 as a systemd service: its state, its log and the static pod directory it read at start. */
+  kubelet?: KubeletState;
+}
+
+export interface KubeletState {
+  running: boolean;
+  since: number;
+  pid: number;
+  staticPodPath: string;
+  /** Why the last start failed (the line kubelet logs before it exits). */
+  error?: string;
+  restarts: number;
+  log: { at: number; line: string }[];
 }
 
 export class NodeOpsState implements Snapshotable {
@@ -104,7 +127,8 @@ export function nodeTick(c: Cluster): void {
 
 let seq = 0;
 export function issue(d: NodeOpsData, spec: { name: string; path: string; cn: string; o?: string[]; issuer: Cert['issuer']; san?: string[] }, now: number, lifetime = YEAR): Cert {
-  const c: Cert = { ...spec, o: spec.o ?? [], notBefore: now, notAfter: now + lifetime, serial: serialOf(`${spec.name}:${now}:${++seq}:${d.issued++}`) };
+  // kubeadm backdates NotBefore by five minutes (pkiutil: certificates valid from now - 5m).
+  const c: Cert = { ...spec, o: spec.o ?? [], notBefore: now - 300_000, notAfter: now + lifetime, serial: serialOf(`${spec.name}:${now}:${++seq}:${d.issued++}`) };
   d.certs[spec.name] = c;
   return c;
 }
@@ -175,9 +199,11 @@ export interface NodeOpsSetup {
   watch?: { ns?: string; name: string };
   /** The node's OS and kernel as the kubelet reports them (an immutable node image). */
   nodeInfo?: Record<string, { osImage?: string; kernelVersion?: string; containerRuntimeVersion?: string }>;
+  /** /var/lib/kubelet/config.yaml as the node finds it after a reboot (the kubelet of cp-1 restarts on it). */
+  kubeletConfig?: string;
 }
 
-export const DEFAULT_ETCD = '3.6.6-0';
+export const DEFAULT_ETCD = '3.6.8-0';
 
 export function setupNode(m: SimMachineApi, c: Cluster, v: NodeOpsSetup): NodeOpsData {
   const now = c.now;
@@ -199,6 +225,7 @@ export function setupNode(m: SimMachineApi, c: Cluster, v: NodeOpsSetup): NodeOp
     seen: {},
     issued: 0,
   };
+  d.firstMember = d.member;
   nodeOpsState(m).data = d;
   watched.set(c, m);
   registerImages([v.version, v.kubeadm ?? v.version], [d.etcd]);
@@ -206,7 +233,7 @@ export function setupNode(m: SimMachineApi, c: Cluster, v: NodeOpsSetup): NodeOp
   for (const dir of ['/etc/kubernetes/pki/etcd', MANIFESTS, '/var/lib/kubelet/pki', `${ETCD_DATA}/member/snap`, `${ETCD_DATA}/member/wal`, '/var/backups'])
     if (!fs.exists(dir)) fs.mkdir(dir, { parents: true });
   // The authorities live ten years, the rest one year (kubeadm's defaults).
-  for (const a of AUTHORITIES) writeCert(m, d, issue(d, { name: a.name, path: a.path, cn: a.cn, issuer: 'self' }, born, 10 * YEAR));
+  for (const a of AUTHORITIES) writeCert(m, d, issue(d, { name: a.name, path: a.path, cn: a.cn, issuer: 'self' }, born, 3650 * DAY));
   for (const l of LEAVES) writeCert(m, d, issue(d, l, born));
   fs.writeFile('/etc/kubernetes/pki/sa.key', keyPem(d.certs.ca).replace('kube-lite-key', 'kube-lite-sa'));
   fs.writeFile('/etc/kubernetes/pki/sa.pub', '-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0sa0kube0lite0sa0pub0\n-----END PUBLIC KEY-----\n');
@@ -215,6 +242,11 @@ export function setupNode(m: SimMachineApi, c: Cluster, v: NodeOpsSetup): NodeOp
     const cert = issue(d, { name: `kubelet-client:${n.name}`, path: '/var/lib/kubelet/pki/kubelet-client-current.pem', cn: `system:node:${n.name}`, o: ['system:nodes'], issuer: 'ca' }, born);
     if (n.name === 'cp-1') writeCert(m, d, cert);
   }
+  // The kubelet's own serving certificate, self-signed at its first start (no serverTLSBootstrap).
+  const unix = Math.floor(born / 1000);
+  const serve = issue(d, { name: 'kubelet-serving:cp-1', path: '/var/lib/kubelet/pki/kubelet.crt', cn: `cp-1@${unix}`, issuer: 'self', san: ['DNS:cp-1'] }, born);
+  serve.issuerCn = `cp-1-ca@${unix}`;
+  writeCert(m, d, serve);
   fs.writeFile('/etc/kubernetes/kubelet.conf', KUBELET_CONF(b64pem(pem(d.certs.ca))));
   fs.writeFile('/var/lib/kubelet/config.yaml', KUBELET_CONFIG);
   fs.writeFile(`${ETCD_DATA}/member/snap/db`, dbMarker('live'));
@@ -394,10 +426,13 @@ export function sync(m: SimMachineApi, c: Cluster): void {
   const d = nodeOps(m);
   if (!d) return;
   watched.set(c, m);
+  // A stopped kubelet does not watch the directory: the static pods keep running as they were.
+  if (d.kubelet && !d.kubelet.running) return;
+  const dir = d.kubelet?.staticPodPath ?? MANIFESTS;
   const fs = m.rootFs;
   const text = (s: Static) => {
     try {
-      return fs.readFile(`${MANIFESTS}/${s}.yaml`);
+      return fs.readFile(`${dir}/${s}.yaml`);
     } catch {
       return '';
     }
@@ -440,7 +475,7 @@ function switchStore(m: SimMachineApi, c: Cluster, d: NodeOpsData, host: string)
   const fs = m.rootFs;
   const s = c.snapshot();
   // What etcd leaves behind in the directory it stops on.
-  const leaving: Store = { objects: s.objects, rv: s.rv, at: c.now, member: d.member, cluster: d.clusterId };
+  const leaving: Store = { objects: s.objects, rv: s.rv, at: c.now, member: d.member, cluster: d.clusterId, peer: d.peer };
   let target: Store | null | undefined;
   let id = '';
   try {
@@ -470,6 +505,8 @@ function switchStore(m: SimMachineApi, c: Cluster, d: NodeOpsData, host: string)
   d.dataDir = host;
   d.member = target.member;
   d.clusterId = target.cluster;
+  d.peer = target.peer;
+  d.raftBase = target.raft;
   // The revision keeps growing past the old one, as `etcdutl snapshot restore --bump-revision` leaves it;
   // the API server's watch caches start again from a fresh list.
   c.restore({ ...s, objects: clone(target.objects), rv: Math.max(s.rv, target.rv) + 1 });
@@ -485,7 +522,7 @@ function switchStore(m: SimMachineApi, c: Cluster, d: NodeOpsData, host: string)
 export function saveSnapshot(m: SimMachineApi, c: Cluster, d: NodeOpsData, file: string): Store {
   const s = c.snapshot();
   const id = hex(sha256(`snap:${file}:${c.now}:${s.rv}`)).slice(0, 12);
-  const st: Store = { objects: s.objects.filter((o) => o.kind !== 'Event'), rv: s.rv, at: c.now, member: d.member, cluster: d.clusterId };
+  const st: Store = { objects: s.objects.filter((o) => o.kind !== 'Event'), rv: s.rv, at: c.now, member: d.member, cluster: d.clusterId, peer: d.peer };
   d.snaps[id] = st;
   const fs = m.rootFs;
   const dir = file.slice(0, file.lastIndexOf('/')) || '/';
@@ -496,17 +533,27 @@ export function saveSnapshot(m: SimMachineApi, c: Cluster, d: NodeOpsData, file:
 }
 
 /** Restores a snapshot into a new data directory (etcdutl snapshot restore). */
-export function restoreSnapshot(m: SimMachineApi, d: NodeOpsData, snap: Store, dir: string): { member: string; cluster: string } {
+/**
+ * Restores a snapshot into a new data directory (etcdutl snapshot restore).
+ * A restore makes a new member of a new cluster: etcdutl derives both IDs
+ * from --name, --initial-cluster, --initial-advertise-peer-urls and the
+ * cluster token, and without them from the defaults (name "default", peer
+ * http://localhost:2380), which always give the same IDs.
+ */
+export function restoreSnapshot(m: SimMachineApi, d: NodeOpsData, snap: Store, dir: string, o: { name?: string; peer?: string; cluster?: string } = {}): { member: string; cluster: string; peer: string } {
   const fs = m.rootFs;
   const id = `restored-${hex(sha256(dir + snap.rv + snap.at)).slice(0, 8)}`;
   fs.mkdir(`${dir}/member/snap`, { parents: true });
   fs.mkdir(`${dir}/member/wal`, { parents: true });
   fs.writeFile(`${dir}/member/snap/db`, dbMarker(id));
   fs.writeFile(`${dir}/member/wal/0000000000000000-0000000000000000.wal`, '\x00wal');
-  // A restore makes a new member of a new cluster (etcdutl derives both from the name, the peer URLs and the token).
-  const restored: Store = { ...clone(snap), member: hex(sha256(`member:restored:${dir}`)).slice(0, 16), cluster: hex(sha256(`cluster:restored:${dir}`)).slice(0, 16) };
+  const peer = o.peer ?? 'http://localhost:2380';
+  const plain = !o.name && !o.peer && !o.cluster;
+  const member = plain ? '8e9e05c52164694d' : hex(sha256(`member:${o.name ?? 'default'}:${peer}:${o.cluster ?? ''}`)).slice(0, 16);
+  const cluster = plain ? 'cdf818194e3a8c32' : hex(sha256(`cluster:${o.cluster ?? ''}:${peer}`)).slice(0, 16);
+  const restored: Store = { ...clone(snap), member, cluster, peer, raft: 4 };
   d.dirs[id] = restored;
-  return { member: restored.member, cluster: restored.cluster };
+  return { member, cluster, peer };
 }
 
 // ── kubelet upgrades and certificate rotation ──
