@@ -80,7 +80,7 @@ EOF
 # a kubectl process takes seconds of CPU just to start, and polling with it
 # slowed the very start it waited for. The admin key is 1024 bits, below
 # openssl's default security level (see certs).
-ready() { printf 'GET /readyz HTTP/1.0\r\nHost: localhost\r\n\r\n' | timeout 60 openssl s_client -quiet -cipher DEFAULT@SECLEVEL=0 -connect 127.0.0.1:6443 -cert $P/admin.crt -key $P/admin.key 2>/dev/null | grep -q '^ok'; }
+ready() { printf 'GET /readyz HTTP/1.0\r\nHost: localhost\r\n\r\n' | timeout 60 nice -n 10 openssl s_client -quiet -cipher DEFAULT@SECLEVEL=0 -connect 127.0.0.1:6443 -cert $P/admin.crt -key $P/admin.key 2>/dev/null | grep -q '^ok'; }
 apiserver() {
   nice -n -5 setsid $APISERVER >> /var/log/kube-apiserver.log 2>&1 < /dev/null &
   echo $! > /run/kube-apiserver.pid
@@ -99,7 +99,7 @@ plane() {
     sleep 2
   done
   echo $$ > /run/lab-api.lock/pid
-  trap 'rm -rf /run/lab-api.lock' EXIT
+  trap 'resume_kubelet; rm -rf /run/lab-api.lock' EXIT
   start_plane; rc=$?
   rm -rf /run/lab-api.lock
   return $rc
@@ -128,17 +128,30 @@ start_plane() {
   # On the emulated CPU the API server's requests to itself may outlast their
   # timeouts while it starts, and it exits; started again, it usually comes up,
   # so it is started again for as long as the deadline allows.
-  end=$(( $(date +%s) + 1800 )); tries=1
-  until ready || [ $(date +%s) -ge $end ]; do
+  # While it starts, its post-start hooks talk to it over loopback TLS with a
+  # ten-second handshake timeout, and a hook that misses its deadline makes it
+  # exit. Every other program's CPU time lengthens those handshakes: the
+  # standalone kubelet is paused until the API server is ready, and the
+  # readiness probe (an openssl process and a TLS handshake of its own) runs
+  # every 30 seconds, not every 5.
+  pause_kubelet
+  end=$(( $(date +%s) + 1800 )); tries=1; n=0
+  until { [ $((n % 6)) -eq 5 ] && ready; } || [ $(date +%s) -ge $end ]; do
+    n=$((n + 1))
     if ! running kube-apiserver; then
       tries=$((tries + 1))
       echo "lab-api: kube-apiserver exited while starting, starting it again (attempt $tries)"
       apiserver
+      n=0
     fi
     sleep 5
   done
+  resume_kubelet
   ready || { echo "lab-api: kube-apiserver is not ready, see /var/log/kube-apiserver.log" >&2; return 1; }
 }
+
+pause_kubelet() { if alive /run/kubelet.pid; then kill -STOP "$(cat /run/kubelet.pid)" && kubelet_paused=1; fi; }
+resume_kubelet() { if [ -n "${kubelet_paused:-}" ]; then kill -CONT "$(cat /run/kubelet.pid)" 2>/dev/null; kubelet_paused=""; fi; }
 
 # kubectl proxy: on the emulated CPU a new TLS handshake for every kubectl
 # command takes seconds and, on a busy node, outlasts kubectl's ten-second

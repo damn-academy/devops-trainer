@@ -57,7 +57,8 @@ try {
               const d = await m.exec('ls -la /run/lab-api.lock; cat /run/lab-api.lock/pid; ps -o pid,stat,time,args | grep -E "etcd|apiserver|lab-api" | grep -v grep; tail -n 30 /var/log/kube-apiserver.log; tail -n 10 /var/log/etcd.log; tail -n 20 /var/log/lab-api-boot.log 2>/dev/null; true');
               throw new Error(`kube-apiserver is not ready after an hour: ${r.out}\n${d.out}`);
             }
-            await new Promise((res) => setTimeout(res, 10_000));
+            // Each probe runs processes on the emulated CPU the start needs: once in 30 seconds is enough.
+            await new Promise((res) => setTimeout(res, 30_000));
           }
           readyMs = Math.round(performance.now() - t0);
         }
