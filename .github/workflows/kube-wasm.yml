@@ -105,8 +105,9 @@ jobs:
           pattern: kube-wasm-*
       - name: size delta
         run: |
-          read -r _ br_raw br_gz br_br < kube-wasm-branch/size-branch.txt
-          read -r _ m_raw m_gz m_br < kube-wasm-main/size-main.txt
+          # upload-artifact keeps the paths below the files' common root.
+          read -r _ br_raw br_gz br_br < "$(find kube-wasm-branch -name size-branch.txt)"
+          read -r _ m_raw m_gz m_br < "$(find kube-wasm-main -name size-main.txt)"
           mb() { awk -v b="$1" 'BEGIN { printf "%.2f MB", b / 1e6 }'; }
           {
             echo "### kube.wasm: this branch against main"
