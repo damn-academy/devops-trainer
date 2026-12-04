@@ -53,12 +53,12 @@ metadata:
   name: logger
 spec:
   nodeName: node-1
-  terminationGracePeriodSeconds: 12
+  terminationGracePeriodSeconds: 14
   initContainers:
   - name: shipper
     image: busybox:1.37
     restartPolicy: Always
-    command: ["sh", "-c", "touch /data/app.log; tail -n +1 -F /data/app.log >> /out/shipped.log & trap 'sleep 1; exit 0' TERM; while true; do sleep 1 & wait $!; done"]
+    command: ["sh", "-c", "touch /data/app.log; n=0; ship() { t=$(wc -l < /data/app.log); head -n $t /data/app.log | tail -n +$((n+1)) >> /out/shipped.log; n=$t; }; trap 'ship; exit 0' TERM; while true; do ship; sleep 1 & wait $!; done"]
     volumeMounts: [{name: data, mountPath: /data}, {name: out, mountPath: /out}]
   containers:
   - name: app
@@ -88,7 +88,7 @@ const SOLUTIONS: Record<string, Sol> = {
   'pod-life': [
     { goal: 'api', lines: ['lab-api up', 'kubectl get nodes'], waitMs: 5000 },
     { goal: 'mirror', lines: [file(`${M}/web.yaml`, WEB_YAML), until('kubectl get pods', 'web-node-1', 90), 'kubectl delete pod web-node-1', until('kubectl get pods', 'web-node-1', 60)] },
-    { goal: 'crash', lines: [file('/root/crash.yaml', CRASH), 'kubectl apply -f /root/crash.yaml', until('kubectl get pod crash', 'CrashLoopBackOff +([3-9]|[1-9][0-9])', 300), 'kubectl logs crash --previous'], waitMs: 5000 },
+    { goal: 'crash', lines: [file('/root/crash.yaml', CRASH), 'kubectl apply -f /root/crash.yaml', until('kubectl get pod crash', 'CrashLoopBackOff +([3-9]|[1-9][0-9])', 300), until('kubectl logs crash --previous', 'giving up', 120)], waitMs: 5000 },
     { goal: 'onfailure', lines: [file('/root/once.yaml', ONCE), 'kubectl apply -f /root/once.yaml', until('kubectl get pod once', 'Completed|Succeeded', 90)] },
     { goal: 'liveness', lines: [file('/root/probe.yaml', PROBE), 'kubectl apply -f /root/probe.yaml', `kubectl wait --for=jsonpath='{.status.phase}'=Running pod/probe --timeout=120s`, 'kubectl exec probe -- rm /tmp/alive', until('kubectl get pod probe', 'probe +[^ ]+ +[^ ]+ +[1-9]', 90), 'kubectl describe pod probe | tail -n 12'] },
     { goal: 'readiness', lines: ['kubectl get pod probe', 'kubectl exec probe -- touch /tmp/ready', until('kubectl get pod probe', '1/1', 60)] },

@@ -50,7 +50,11 @@ try {
             // openssl, not kubectl: a kubectl process takes seconds of the emulated CPU the start needs.
             const r = await m.exec("[ -d /run/lab-api.lock ] || printf 'GET /readyz HTTP/1.0\\r\\n\\r\\n' | timeout 60 openssl s_client -quiet -cipher DEFAULT@SECLEVEL=0 -connect 127.0.0.1:6443 -cert /etc/kubernetes/pki/admin.crt -key /etc/kubernetes/pki/admin.key 2>/dev/null");
             if (/^ok/m.test(r.out)) break;
-            if (performance.now() - t0 > 3_600_000) throw new Error(`kube-apiserver is not ready after an hour: ${r.out}`);
+            if (performance.now() - t0 > 3_600_000) {
+              // What the boot's `lab-api plane` left behind, for the job log.
+              const d = await m.exec('ls -la /run/lab-api.lock; cat /run/lab-api.lock/pid; ps -o pid,stat,time,args | grep -E "etcd|apiserver|lab-api" | grep -v grep; tail -n 30 /var/log/kube-apiserver.log; tail -n 10 /var/log/etcd.log; tail -n 20 /var/log/lab-api-boot.log 2>/dev/null; true');
+              throw new Error(`kube-apiserver is not ready after an hour: ${r.out}\n${d.out}`);
+            }
             await new Promise((res) => setTimeout(res, 10_000));
           }
           readyMs = Math.round(performance.now() - t0);

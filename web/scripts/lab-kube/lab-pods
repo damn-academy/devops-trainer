@@ -64,9 +64,9 @@ spec:
     volumeMounts: [{name: data, mountPath: /data}]
   - name: shipper
     image: busybox:1.37
-    # Forwards every line to /var/log/shipped.log on the node; on TERM it
-    # ships what is left within a second and exits.
-    command: ["sh", "-c", "touch /data/app.log; tail -n +1 -F /data/app.log >> /out/shipped.log & trap 'sleep 1; exit 0' TERM; while true; do sleep 1 & wait $!; done"]
+    # Forwards new lines to /var/log/shipped.log on the node every second;
+    # on TERM it ships whatever is in the file at that moment and exits.
+    command: ["sh", "-c", "touch /data/app.log; n=0; ship() { t=$(wc -l < /data/app.log); head -n $t /data/app.log | tail -n +$((n+1)) >> /out/shipped.log; n=$t; }; trap 'ship; exit 0' TERM; while true; do ship; sleep 1 & wait $!; done"]
     volumeMounts: [{name: data, mountPath: /data}, {name: out, mountPath: /out}]
   volumes:
   - name: data
@@ -98,11 +98,21 @@ EOF
             g=$(echo "$j" | sed -n "s/.*\"deletionGracePeriodSeconds\": *\([0-9]*\).*/\1/p" | head -n 1)
             uid=$(echo "$j" | sed -n "s/.*\"uid\": *\"\([^\"]*\)\".*/\1/p" | head -n 1)
             ids=$(crictl ps -a -q --label io.kubernetes.pod.uid=$uid 2>/dev/null)
-            until [ -z "$(crictl ps -q --state running --label io.kubernetes.pod.name=logger 2>/dev/null)" ]; do sleep 0.3; done
+            # The exit code of each container is read as soon as it stops: the
+            # kubelet removes the containers of a deleted pod right after.
+            got=""; codes=""
+            while true; do
+              run=$(crictl ps -q --state running --label io.kubernetes.pod.uid=$uid 2>/dev/null)
+              for c in $ids; do
+                case " $got $run " in *" $c "*) continue ;; esac
+                s=$(crictl inspect -o go-template --template "{{.status.metadata.name}}={{.status.exitCode}}" $c 2>/dev/null)
+                got="$got $c"; codes="$codes $s"
+              done
+              [ -z "$run" ] && break
+              sleep 0.3
+            done
             end=$(date +%s)
-            for c in $ids; do
-              crictl inspect -o go-template --template "{{.status.metadata.name}}={{.status.exitCode}} " $c 2>/dev/null
-            done > /var/log/lab-logger-codes
+            echo $codes > /var/log/lab-logger-codes
             echo $(( end - $(date -d "$ts" +%s) + ${g:-0} )) > /var/log/lab-logger-stop
           fi
         fi
