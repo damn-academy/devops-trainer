@@ -14,6 +14,7 @@ import { FAMILY_BINS } from './catalog';
 import { diff, type LayerEntry, type LayerFiles } from './layers';
 import { commitChanges, containerView } from './rootfs';
 import type { ContainerRec, DockerSnapshot } from './state';
+import { pgDump, psql } from './pgsim';
 import { shellQuote } from './util';
 
 /** What the network commands inside a container need to know about where they run. */
@@ -424,6 +425,8 @@ const LOCAL: Record<string, ShellCommand> = {
     c.out(`${new Date(Date.UTC(2026, 10, 18, 9, 0, 0)).toUTCString().replace('GMT', 'UTC')}\n`);
     return 0;
   }),
+  psql: local('psql', (c) => psql(c, c.env.PGDATA || '/var/lib/postgresql/data'), bi('клиент PostgreSQL', 'the PostgreSQL client')),
+  pg_dump: local('pg_dump', (c) => pgDump(c, c.env.PGDATA || '/var/lib/postgresql/data'), bi('выгрузка базы PostgreSQL в SQL', 'dumps a PostgreSQL database as SQL')),
   which: local('which', (c) => {
     let code = 0;
     for (const n of c.argv.slice(1)) {
@@ -453,7 +456,7 @@ function commandsFor(family: string, bins: Set<string>): ShellCommand[] {
     if (bins.has('bash')) add({ ...sh, name: 'bash', aliases: ['sh'] });
     else if (bins.has('sh')) add({ ...sh, name: 'sh', aliases: bins.has('ash') ? ['ash'] : [] });
   }
-  const containerAware = new Set(['ps', 'hostname', 'env', 'printenv', 'id', 'whoami', 'uname', 'mount', 'nslookup', 'ping', 'wget', 'kill', 'sleep', 'date']);
+  const containerAware = new Set(['ps', 'hostname', 'env', 'printenv', 'id', 'whoami', 'uname', 'mount', 'nslookup', 'ping', 'wget', 'kill', 'sleep', 'date', 'psql', 'pg_dump']);
   for (const n of bins) {
     if (['sh', 'bash', 'ash', 'dash'].includes(n)) continue;
     if (containerAware.has(n) && LOCAL[n]) add(LOCAL[n]);

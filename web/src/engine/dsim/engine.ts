@@ -706,7 +706,7 @@ export function removeContainer(m: SimMachineApi, st: DockerSnapshot, c: Contain
 }
 
 /** `docker exec`: run one command in a running container; `-it` attaches a shell session. */
-export async function execIn(m: SimMachineApi, st: DockerSnapshot, c: ContainerRec, argv: string[], o: { interactive: boolean; tty: boolean; user?: string; workdir?: string; env?: Record<string, string> }, io: Out): Promise<number> {
+export async function execIn(m: SimMachineApi, st: DockerSnapshot, c: ContainerRec, argv: string[], o: { interactive: boolean; tty: boolean; user?: string; workdir?: string; env?: Record<string, string>; stdin?: string }, io: Out): Promise<number> {
   const ctx: ContainerCtx = { host: m, st, containerId: c.id };
   const opened = await openContainer(ctx, c, { user: o.user, workdir: o.workdir, extraEnv: o.env });
   const name = argv[0];
@@ -730,6 +730,14 @@ export async function execIn(m: SimMachineApi, st: DockerSnapshot, c: ContainerR
   }
   if (isShell && !o.interactive) return 0; // a shell without stdin reads EOF and exits
   const line = argv.map((w) => (/^[\w@%+=:,./-]+$/.test(w) ? w : `'${w.replace(/'/g, `'\\''`)}'`)).join(' ');
+  if (o.stdin) {
+    // `docker exec -i … < file`: the file goes to the command's stdin inside the container.
+    let out = '';
+    const exit = await opened.cm.runScript(line, [], { writeOut: (s) => (out += s), writeErr: (s) => io.err(s), stdin: o.stdin });
+    opened.commit();
+    io.out(out);
+    return exit;
+  }
   const r = await opened.cm.exec(line);
   opened.commit();
   io.out(r.out);
