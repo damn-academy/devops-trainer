@@ -17,6 +17,34 @@ describe('PromptTracker', () => {
     expect(tr.last).toEqual({ exit: 1, cwd: '/root' });
   });
 
+  it('gives late output of a background job to the command before it, not to the prompt line', () => {
+    // The learner's report of 6 December: the trap handler printed "got TERM" after kill returned.
+    const tr = new PromptTracker();
+    tr.output(`${mark(0, '/root')}root@host:~# `);
+    tr.input('kill -TERM 3859\r');
+    tr.output(`kill -TERM 3859\r\n${mark(0, '/root')}root@host:~# `);
+    tr.output('got TERM\r\n');
+    tr.input('ps\r');
+    tr.output(`ps\r\n  PID CMD\r\n    1 sh\r\n${mark(0, '/root')}root@host:~# `);
+    expect(tr.records).toEqual([
+      { line: 'kill -TERM 3859', exit: 0, out: 'got TERM\n' },
+      { line: 'ps', exit: 0, out: '  PID CMD\n    1 sh\n' },
+    ]);
+  });
+
+  it('keeps the command echo out of the output when nothing came late', () => {
+    const tr = new PromptTracker();
+    tr.output(`${mark(0, '/root')}root@host:~# `);
+    tr.input('true\r');
+    tr.output(`true\r\n${mark(0, '/root')}root@host:~# `);
+    tr.input('echo hi\r');
+    tr.output(`echo hi\r\nhi\r\n${mark(0, '/root')}root@host:~# `);
+    expect(tr.records).toEqual([
+      { line: 'true', exit: 0, out: '' },
+      { line: 'echo hi', exit: 0, out: 'hi\n' },
+    ]);
+  });
+
   it('handles a marker split across chunks', () => {
     const tr = new PromptTracker();
     tr.output(mark(0, '/'));
