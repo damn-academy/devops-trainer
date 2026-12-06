@@ -286,7 +286,7 @@ export const runModel = defineModel<P>({
       steps.push({
         id: 'missing',
         label: bi('файла нет', 'no file'),
-        caption: bi('Компьютер идёт на диск за файлом программы и не находит его, потому что файл удалили, а иконка остался. Копировать в память нечего, поэтому программа не запустится, сколько бы вы ни щёлкали.', 'The computer goes to the disk for the program file and does not find it. There is nothing to copy into memory, so the program will not start.'),
+        caption: bi('Компьютер идёт на диск за файлом программы и не находит его, потому что файл удалили, а иконка осталась. Копировать в память нечего, поэтому программа не запустится, сколько бы вы ни щёлкали.', 'The computer goes to the disk for the program file and does not find it. There is nothing to copy into memory, so the program will not start.'),
         focus: ['disk'],
         say: { disk: bi('Файла «Заметок» на диске больше нет, и копировать в память нечего.', 'The “Notes” file is gone; there is nothing to copy.') },
         states: { disk: 'err' },
