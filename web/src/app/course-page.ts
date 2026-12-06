@@ -6,6 +6,7 @@ import { store } from '../core/store';
 import { productById } from '../core/products';
 import type { CourseModule } from '../core/types';
 import { blockCrumbs, emptyState, setTitle, type Page } from './common';
+import { certificateSection } from './certificate';
 import { lessonStatus } from './status';
 import { PRESENTER_UI, presenterOn } from './presenter';
 
@@ -42,5 +43,6 @@ export function coursePage(id: string): Page {
           h('p.small.muted', {}, t(bi(`≈${lesson.minutes ?? 0} мин`, `≈${lesson.minutes ?? 0} min`)), done ? h('span.course-card-done', {}, ' · ✓ ', t(st === 'credited' ? bi('зачтён проверкой уровня', 'credited by the level check') : bi('пройден', 'done'))) : null));
       }),
       group.exam ? examCard(group.exam) : null))),
+    certificateSection(id, [id]),
   ) };
 }
