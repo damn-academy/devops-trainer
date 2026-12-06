@@ -86,7 +86,7 @@ export const DSIM_FACTS: FactsProvider[] = [
   }),
   scope('volumes', (m) => {
     const st = dockerOf(m).s;
-    return st.volumes.map((v) => ({ name: v.name, files: Object.keys(v.files), usedBy: st.containers.filter((c) => c.mounts.some((x) => x.type === 'volume' && x.source === v.name)).map((c) => c.name), anonymous: /^[0-9a-f]{64}$/.test(v.name) }));
+    return st.volumes.map((v) => ({ name: v.name, files: Object.keys(v.files), tables: volumeTables(v.files), usedBy: st.containers.filter((c) => c.mounts.some((x) => x.type === 'volume' && x.source === v.name)).map((c) => c.name), anonymous: /^[0-9a-f]{64}$/.test(v.name) }));
   }),
   scope('builds', (m) => dockerOf(m).s.builds.map((b) => ({ ...b, cachedSteps: b.steps.filter((s) => s.cached).map((s) => s.text), rebuiltSteps: b.steps.filter((s) => !s.cached && s.layer).map((s) => s.text) }))),
   scope('registry', (m) => {
@@ -99,3 +99,15 @@ export const DSIM_FACTS: FactsProvider[] = [
     return { running: st.daemon.running, events: st.events.slice(-60).map((e) => ({ type: e.type, action: e.action, name: e.name ?? e.id })), danglingImages: st.images.filter((i) => !i.repoTags.length).length, buildCacheEntries: Object.keys(st.buildCache).length };
   }),
 ];
+
+/** The PostgreSQL tables a volume holds when it is a data directory: name → rows (see pgsim.ts). */
+function volumeTables(files: Record<string, { text?: string }>): Record<string, string[][]> {
+  const text = files['/base/tables.json']?.text;
+  if (!text) return {};
+  try {
+    const d = JSON.parse(text) as { tables: Record<string, { rows: string[][] }> };
+    return Object.fromEntries(Object.entries(d.tables).map(([n, t]) => [n, t.rows]));
+  } catch {
+    return {};
+  }
+}
