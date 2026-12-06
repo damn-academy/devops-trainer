@@ -85,6 +85,11 @@ spec:
             - {name: REPORT_LIMIT_PER_HOUR, value: {{ $fb.limits.reports | quote }}}
             - {name: FOLLOW_LIMIT_PER_HOUR, value: {{ $fb.limits.follows | quote }}}
             - {name: TRANSFER_LIMIT_PER_HOUR, value: {{ $fb.limits.transfers | quote }}}
+            - {name: CERT_LIMIT_PER_HOUR, value: {{ $fb.limits.certificates | quote }}}
+            - {name: CERT_CATALOG_URL, value: {{ printf "https://%s/catalog-courses.json" .Values.host | quote }}}
+            {{- with $fb.linkedinOrganizationId }}
+            - {name: CERT_LINKEDIN_ORG_ID, value: {{ . | quote }}}
+            {{- end }}
             - {name: TMPDIR, value: /tmp}
             {{- with $fb.instanceName }}
             - {name: INSTANCE_NAME, value: {{ . | quote }}}

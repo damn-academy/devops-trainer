@@ -44,5 +44,6 @@ spec:
         paths:
           - {path: /api/feedback, pathType: Prefix, backend: {service: {name: {{ .Release.Name }}-feedback, port: {name: http}}}}
           - {path: /admin, pathType: Prefix, backend: {service: {name: {{ .Release.Name }}-feedback, port: {name: http}}}}
+          - {path: /cert, pathType: Prefix, backend: {service: {name: {{ .Release.Name }}-feedback, port: {name: http}}}}
 {{- end }}
 {{- end }}

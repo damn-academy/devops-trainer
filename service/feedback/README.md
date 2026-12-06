@@ -62,6 +62,8 @@ On the author's install, the form «Загрузить выгрузку друг
 
 **Progress transfer short codes.** When a learner's transfer link is too long for a messenger or a QR code, the course offers a short one. The browser packs the progress, encrypts it with AES-GCM under a fresh random key and sends only the ciphertext. `POST /api/feedback/transfer` with `Content-Type: application/octet-stream` and at most 256 KiB returns `201 {"id":"<10 characters>","expires":"<RFC 3339>"}`, and `GET /api/feedback/transfer/{id}` returns the same bytes, or 404 once the code has expired. The key travels only in the link fragment (`#/p/<id>.<key>`), which browsers never send to a server, so the service cannot read the progress. Codes live for seven days (`transferTTL`) and may be read more than once. Each upload first deletes expired rows from the `transfers` table, which `openDB` creates next to the others. Uploads are limited per address (`TRANSFER_LIMIT_PER_HOUR`), downloads share the thread limit, and at most 50 000 live codes are kept (`transferMaxRows`); further uploads get 503 until old codes expire. The routes sit under `/api/feedback`, so an existing Ingress needs no change.
 
+**Certificates of completion.** When a learner finishes a course or a profession, the browser sends `POST /api/feedback/cert` with `{"product","name","lang","completed":"YYYY-MM-DD","lessons","exams"}`. The service takes the title of the product from the site's catalog (`CERT_CATALOG_URL`, cached for ten minutes) and refuses unknown products, signs the record with an Ed25519 key it creates on first use and keeps in the `cert_keys` table, stores it in `certificates` and returns `201 {"id","url"}`. `GET /cert/{id}` is the page anyone opens to check the certificate; it shows whether the signature checks out and lets the learner download a PNG, print a PDF and add the certificate to LinkedIn. `GET /api/feedback/cert/{id}` returns the signed JSON and `GET /api/feedback/cert/key` the public key. Issuing is limited per address (`CERT_LIMIT_PER_HOUR`). The page lives at `/cert`, so the Ingress needs that path next to `/api/feedback` and `/admin`.
+
 ## Using it on its own
 
 ### Running locally
@@ -96,6 +98,9 @@ Build the course with `VITE_FEEDBACK_URL=https://feedback.example/api/feedback`.
 | `REPORT_LIMIT_PER_HOUR` | Reports per client address per hour, default 20 |
 | `FOLLOW_LIMIT_PER_HOUR` | Thread reads, replies and transfer downloads per client address per hour, default 240 |
 | `TRANSFER_LIMIT_PER_HOUR` | Progress transfer uploads per client address per hour, default 30 |
+| `CERT_LIMIT_PER_HOUR` | Certificates issued per client address per hour, default 10 |
+| `CERT_CATALOG_URL` | The site's `catalog-courses.json`; certificates take their titles from it, and without it none are issued |
+| `CERT_LINKEDIN_ORG_ID` | The id of the install's LinkedIn page, named as the issuer when a learner adds a certificate to LinkedIn; without it the issuer is the name "damn.academy" |
 | `GITHUB_REPO`, `GITHUB_TOKEN` | Issue notices, only when both are set; a fine-grained token with issue write access |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Telegram notices to the author, only when both are set |
 | `TELEGRAM_CONTACTS` | JSON map from a learner's Telegram contact to a chat ID, for reply notifications |
