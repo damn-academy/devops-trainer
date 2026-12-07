@@ -4,8 +4,9 @@
 // practice inline, practice lessons, the final lesson with the module quiz),
 // its quiz bank, its exam and its CourseModule. Shared here: concepts,
 // explainers and diagrams, the lab helpers (lab.ts, practice.ts, shared.ts)
-// and the step widget. Not in the catalog yet (hidden: true); reachable by
-// #/course/deep. How to add a module: ~/projects/damn-academy/deep/STRUCTURE.md.
+// and the step widget. The block is off the profession route map (hidden:
+// true); the course is in the catalog at #/course/deep.
+// How to add a module: ~/projects/damn-academy/deep/STRUCTURE.md.
 
 import { defineModule } from '../../core/define';
 import { bi } from '../../core/i18n';

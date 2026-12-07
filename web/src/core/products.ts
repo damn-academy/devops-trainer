@@ -251,7 +251,6 @@ export const PRODUCTS: Product[] = [
   {
     kind: 'course',
     id: 'deep',
-    hidden: true,
     title: bi('Kubernetes Deep Dive', 'Kubernetes Deep Dive'),
     summary: bi(
       'Как Kubernetes устроен изнутри, начиная с контейнера: пространства имён, корень контейнера из слоёв образа, контрольные группы, сеть контейнера и программа runc, которая собирает из всего этого контейнер.',
