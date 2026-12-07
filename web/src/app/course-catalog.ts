@@ -6,7 +6,10 @@ import { catalogGroups, type Product } from '../core/products';
 const BENTO = ['l', 'm', 'm', 's', 's', 's', 'w', 's'];
 
 export function courseCatalog(products: Product[], tile: (p: Product, size?: string) => HTMLElement): HTMLElement {
-  return h('div.course-shelves', {}, ...catalogGroups(products).map(group =>
+  // One grid in shelf order: the shelves have no headings on the page, and a
+  // shelf of one course would leave a large card alone in its row.
+  const ordered = catalogGroups(products).flatMap(group => group.products);
+  return h('div.course-shelves', {},
     h('section.catalog-shelf', {},
-      h('ul.catalog-grid.bento', {}, ...group.products.map((p, i) => tile(p, BENTO[i % BENTO.length]))))));
+      h('ul.catalog-grid.bento', {}, ...ordered.map((p, i) => tile(p, BENTO[i % BENTO.length])))));
 }
