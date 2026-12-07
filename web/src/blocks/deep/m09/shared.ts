@@ -84,13 +84,13 @@ export function step(id: string, setup: TerminalSetup, tasks: Task[], intro?: Bi
  */
 export const ON_NODE: RealSupport = {
   simOnly: bi(
-    'Задание выполняется на управляющем узле кластера kubeadm, а в настоящем кластере вкладки нет ни kubeadm, ни файлов узла: его etcd хранит данные в памяти. На настоящем кластере те же команды выполняют от root на управляющем узле, зайдя на него по ssh.',
-    'The task runs on the control-plane node of a kubeadm cluster, and the real cluster in the tab has neither kubeadm nor the node’s files: its etcd keeps the data in memory. On a real cluster the same commands are run as root on the control-plane node over ssh.',
+    'Задание выполняется на управляющем узле кластера kubeadm, а в настоящем кластере во вкладке нет ни kubeadm, ни файлов узла, и его etcd хранит данные в памяти, поэтому задание проверяется в симуляторе. На настоящем кластере те же команды выполняют от root на управляющем узле, зайдя на него по ssh.',
+    'The task runs on the control-plane node of a kubeadm cluster, and the real cluster in the tab has neither kubeadm nor the node’s files: its etcd keeps the data in memory, so the task is checked in the simulator. On a real cluster the same commands are run as root on the control-plane node over ssh.',
   ),
   onServer: {
     simOnly: bi(
-      'Задание ломает и чинит управляющий узел, а кластер компании для этого не предназначен: его узлы неизменяемые и управляются через API. Те же команды выполняют на учебном кластере kubeadm.',
-      'The task breaks and repairs the control-plane node, and the company’s cluster is not meant for that: its nodes are immutable and managed through an API. The same commands are run on a training kubeadm cluster.',
+      'Задание ломает и чинит управляющий узел, а кластер компании для этого не предназначен: его узлы неизменяемые и управляются через API, поэтому задание проверяется в симуляторе. Те же команды выполняют на учебном кластере kubeadm.',
+      'The task breaks and repairs the control-plane node, and the company’s cluster is not meant for that: its nodes are immutable and managed through an API, so the task is checked in the simulator. The same commands are run on a training kubeadm cluster.',
     ),
   },
 };

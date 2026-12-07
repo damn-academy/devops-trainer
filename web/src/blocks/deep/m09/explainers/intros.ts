@@ -22,7 +22,7 @@ export const M09_INTROS: Record<string, { intro: Bi; howto: Bi }> = {
   },
   'deep.x.m09-snapshot': {
     intro: bi(
-      'Всё, что знает кластер о своих объектах, лежит в etcd. Если удалить пространство имён по ошибке или потерять узлы управляющего слоя, вернуть объекты можно только из снимка etcd. Модель показывает, что попадает в снимок, что остаётся за его пределами и что теряется при восстановлении.',
+      'Всё, что знает кластер о своих объектах, лежит в etcd. Если удалить пространство имён по ошибке или потерять узлы control plane, вернуть объекты можно только из снимка etcd. Модель показывает, что попадает в снимок, что остаётся за его пределами и что теряется при восстановлении.',
       'Everything the cluster knows about its objects is kept in etcd. If a namespace is deleted by mistake or the control-plane nodes are lost, the objects can come back only from an etcd snapshot. The model shows what goes into a snapshot, what stays outside it and what a restore loses.'),
     howto: bi(
       'Нажмите «Прожить утро», чтобы снять снимок и пережить беду, затем «Восстановить из снимка» и сравните карточки etcd с фотографией. Переключатель «А данные тома?» добавляет базе том. Ручка «Когда снят снимок» сдвигает снимок после беды.',

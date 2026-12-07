@@ -64,7 +64,7 @@ export function run(p: Params, broken: Set<string>): Frame<CState>[] {
           'Наступило {d}. Срок сертификата API-сервера и файла admin.conf истёк вчера. kubectl отказывается подключаться, а узлы и controller-manager тоже не проходят проверку сертификатов.',
           'It is {d}. The API server certificate and the file admin.conf expired yesterday. kubectl refuses to connect, and the nodes and the controller-manager fail the certificate check too.'), { d }), 'leaf', { m, broken: 'kubectl' },
         { tool: `$ kubectl get nodes\nUnable to connect to the server: x509: certificate has expired or is not yet valid: current time ${d.split('.').reverse().join('-')}T09:12:40Z is after ${dateOf(st.leaf.to, 1).split('.').reverse().join('-')}T08:04:11Z`,
-          note: bi('Кластер не сломан, у него кончились сертификаты. Команда kubeadm certs renew all на каждом узле управляющего слоя выпустит новые на год от того же корневого сертификата, затем нужно перезапустить статические поды и заново скопировать admin.conf.', 'The cluster is not broken; its certificates ran out. kubeadm certs renew all on every control-plane node issues new ones for a year from the same CA; then restart the static pods and copy admin.conf again.') });
+          note: bi('Кластер не сломан, у него кончились сертификаты. Команда kubeadm certs renew all на каждом узле control plane выпустит новые на год от того же корневого сертификата, затем нужно перезапустить статические поды и заново скопировать admin.conf.', 'The cluster is not broken; its certificates ran out. kubeadm certs renew all on every control-plane node issues new ones for a year from the same CA; then restart the static pods and copy admin.conf again.') });
         return frames;
       }
       if (!valid(st.mem, m)) {
@@ -77,7 +77,7 @@ export function run(p: Params, broken: Set<string>): Frame<CState>[] {
       }
       if (!valid(st.kubelet, m)) {
         push('kexp', fmt(bi(
-          'Наступило {d}. Сертификаты управляющего слоя в порядке, но клиентский сертификат kubelet истёк, и API-сервер его не принимает. Kubelet больше не продлевает аренду, и через 50 секунд узел становится NotReady.',
+          'Наступило {d}. Сертификаты control plane в порядке, но клиентский сертификат kubelet истёк, и API-сервер его не принимает. Kubelet больше не продлевает аренду, и через 50 секунд узел становится NotReady.',
           'It is {d}. The control-plane certificates are fine, but the kubelet client certificate has expired, and the API server rejects it. The kubelet no longer renews its lease, and 50 seconds later the node is NotReady.'), { d }), 'kubelet', { m, broken: 'kubelet' },
         { tool: '$ journalctl -u kubelet | tail -1\nE0302 09:12:40 kubelet_node_status.go:549] "Error updating node status, will retry" err="error getting node \\"worker-1\\": Unauthorized"',
           note: bi('Без rotateCertificates сертификат kubelet нужно выпускать заново вручную. Включите в /var/lib/kubelet/config.yaml параметр rotateCertificates: true, и kubelet будет менять его сам.', 'Without rotateCertificates the kubelet certificate must be reissued by hand. Set rotateCertificates: true in /var/lib/kubelet/config.yaml, and the kubelet will replace it itself.') });
@@ -98,7 +98,7 @@ export function run(p: Params, broken: Set<string>): Frame<CState>[] {
     }
     if (m === up) {
       push('upgrade', fmt(bi(
-        'В {d} администратор обновляет кластер командой kubeadm upgrade apply. Заодно kubeadm выпускает все свои сертификаты и файлы kubeconfig заново на год, до {u}, и перезапускает компоненты управляющего слоя.',
+        'В {d} администратор обновляет кластер командой kubeadm upgrade apply. Заодно kubeadm выпускает все свои сертификаты и файлы kubeconfig заново на год, до {u}, и перезапускает компоненты control plane.',
         'On {d} the administrator upgrades the cluster with kubeadm upgrade apply. Along the way kubeadm reissues all its certificates and kubeconfig files for a year, until {u}, and restarts the control-plane components.'), { d: dateOf(m), u: dateOf(m + 12, 1) }), 'leaf',
       { leaf: { from: m, to: m + 12 }, mem: { from: m, to: m + 12 } });
     }

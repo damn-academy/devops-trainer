@@ -6,7 +6,7 @@ import { bi, type Bi } from '../../../../core/i18n';
 import type { LessonId, PresenterNote } from '../../../../core/types';
 
 const ANATOMY: Record<string, PresenterNote> = {
-  idea: { minutes: 4, note: bi('Аналогию с мастером цеха стоит рассказать вслух: kubelet выполняет решения управляющего слоя, но сам их не принимает.', 'Tell the foreman analogy out loud: the kubelet carries out the control plane’s decisions but does not make them.') },
+  idea: { minutes: 4, note: bi('Аналогию с мастером цеха стоит рассказать вслух: kubelet выполняет решения control plane, но сам их не принимает.', 'Tell the foreman analogy out loud: the kubelet carries out the control plane’s decisions but does not make them.') },
   config: { minutes: 5 },
   inside: {
     minutes: 12,
@@ -96,7 +96,7 @@ const UPGRADE: Record<string, PresenterNote> = {
     note: bi('cp-1 тоже освобождают: на нём работает CoreDNS, и без drain её поды остановятся вместе с перезагрузкой.', 'cp-1 is drained too: CoreDNS runs on it, and without drain its pods stop with the reboot.'),
     answer: bi('Для каждого узла: `kubectl drain УЗЕЛ --ignore-daemonsets`, `cluster ff 30s`, `cluster upgrade-node УЗЕЛ v1.37.3`, `kubectl uncordon УЗЕЛ`.', 'For each node: `kubectl drain NODE --ignore-daemonsets`, `cluster ff 30s`, `cluster upgrade-node NODE v1.37.3`, `kubectl uncordon NODE`.'),
   },
-  check: { minutes: 3, answer: bi('kubelet v1.34 при сервере v1.37 допустим; управляющий слой первым, потому что kubelet не может быть новее сервера; порядок: kubeadm, plan, apply, drain, kubelet, uncordon.', 'kubelet v1.34 with server v1.37 is allowed; the control plane first because a kubelet may not be newer than the server; the order: kubeadm, plan, apply, drain, kubelet, uncordon.') },
+  check: { minutes: 3, answer: bi('kubelet v1.34 при сервере v1.37 допустим; control plane первым, потому что kubelet не может быть новее сервера; порядок: kubeadm, plan, apply, drain, kubelet, uncordon.', 'kubelet v1.34 with server v1.37 is allowed; the control plane first because a kubelet may not be newer than the server; the order: kubeadm, plan, apply, drain, kubelet, uncordon.') },
   summary: { minutes: 1 },
 };
 
@@ -148,7 +148,7 @@ export const PRESENTER: Record<LessonId, Record<string, PresenterNote>> = {
 
 /** What the presenter of the whole module prepares. */
 export const MODULE_NOTE = bi(
-  'Модуль опирается на модули 2–8: объекты API, контроллеры, планировщик, Service и RBAC слушатели уже знают. Практика уроков идёт в симуляторе, от root на управляющем узле cp-1 кластера kubeadm, потому что настоящий кластер вкладки не даёт ни kubeadm, ни файлов узла. Исключение — шаг урока 1 на настоящем узле из модуля 2, машине Linux в браузере с настоящим kubelet. Всё, что показано в выводах команд, записано на настоящем кластере kubeadm v1.36.7 → v1.37.3 с etcd 3.6.8, и этим можно сослаться, если спросят. Модуль идёт четырьмя встречами до 90 минут: уроки 1 и 2, урок 3, урок 4, уроки 5 и 6. Практические уроки в конце модуля слушатели проходят сами между встречами.',
+  'Модуль опирается на модули 2–8: объекты API, контроллеры, планировщик, Service и RBAC слушатели уже знают. Практика уроков идёт в симуляторе, от root на управляющем узле cp-1 кластера kubeadm, потому что настоящий кластер во вкладке не даёт ни kubeadm, ни файлов узла. Исключение — шаг урока 1 на настоящем узле из модуля 2, машине Linux в браузере с настоящим kubelet. Всё, что показано в выводах команд, записано на настоящем кластере kubeadm v1.36.7 → v1.37.3 с etcd 3.6.8, и этим можно сослаться, если спросят. Модуль идёт четырьмя встречами до 90 минут: уроки 1 и 2, урок 3, урок 4, уроки 5 и 6. Практические уроки в конце модуля слушатели проходят сами между встречами.',
   'The module builds on modules 2–8: learners already know API objects, controllers, the scheduler, Services and RBAC. The practice of the lessons runs in the simulator, as root on the control-plane node cp-1 of a kubeadm cluster, because the tab’s real cluster offers neither kubeadm nor the node’s files. The exception is the step of lesson 1 on the real node from module 2, a Linux machine in the browser with a real kubelet. Everything shown in command output was recorded on a real kubeadm cluster v1.36.7 → v1.37.3 with etcd 3.6.8, and one may point to that if asked. The module runs as four meetings of up to 90 minutes: lessons 1 and 2, lesson 3, lesson 4, lessons 5 and 6. Learners do the practice lessons at the end of the module on their own between meetings.',
 );
 

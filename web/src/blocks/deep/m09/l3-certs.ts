@@ -25,7 +25,7 @@ export const CERTS_QUIZ: QuizItem[] = [
       'An administrator ran `kubeadm certs renew all`, the command reported that every certificate was renewed, and `kubectl get nodes` still answers `x509: certificate has expired`. Why?',
     ),
     options(
-      [bi('API-сервер прочитал сертификат при запуске и держит старый в памяти, пока его статический под не перезапустят.', 'The API server read its certificate at start and keeps the old one in memory until its static pod is restarted.'), bi('kubeadm переписывает только файлы. Работающие процессы управляющего слоя видят новые сертификаты после перезапуска, поэтому kubeadm и напоминает о нём в последней строке.', 'kubeadm rewrites only the files. The running control-plane processes see the new certificates after a restart, which is why kubeadm reminds about it in its last line.')],
+      [bi('API-сервер прочитал сертификат при запуске и держит старый в памяти, пока его статический под не перезапустят.', 'The API server read its certificate at start and keeps the old one in memory until its static pod is restarted.'), bi('kubeadm переписывает только файлы. Работающие процессы control plane видят новые сертификаты после перезапуска, поэтому kubeadm и напоминает о нём в последней строке.', 'kubeadm rewrites only the files. The running control-plane processes see the new certificates after a restart, which is why kubeadm reminds about it in its last line.')],
       [bi('Продлевать нужно и удостоверяющий центр, иначе новые сертификаты подписаны старым ключом.', 'The certificate authority has to be renewed too, otherwise the new certificates are signed with an old key.'), bi('CA кластера kubeadm действует десять лет, и `renew all` его не трогает. Подпись старым ключом CA действительна, пока действует сам CA.', 'The CA of a kubeadm cluster lives ten years, and `renew all` does not touch it. A signature with the CA’s old key is valid as long as the CA itself.')],
       [bi('kubectl кеширует ответы сервера, и кеш нужно очистить.', 'kubectl caches the server’s answers, and the cache has to be cleared.'), bi('Ошибка x509 возникает при установке TLS-соединения, до любого кеша: её вызывает сертификат, который сервер предъявляет прямо сейчас.', 'An x509 error arises while setting up the TLS connection, before any cache: it is caused by the certificate the server presents right now.')],
     ),
@@ -33,7 +33,7 @@ export const CERTS_QUIZ: QuizItem[] = [
   ),
   mcq(
     'deep.q.m09-yearly-upgrade',
-    bi('Кластер kubeadm обновляют до следующей минорной версии каждые четыре месяца. Сколько раз за эти годы истекали сертификаты управляющего слоя?', 'A kubeadm cluster is upgraded to the next minor version every four months. How many times did the control plane’s certificates expire over those years?'),
+    bi('Кластер kubeadm обновляют до следующей минорной версии каждые четыре месяца. Сколько раз за эти годы истекали сертификаты control plane?', 'A kubeadm cluster is upgraded to the next minor version every four months. How many times did the control plane’s certificates expire over those years?'),
     options(
       [bi('Ни разу: их продлевает каждый `kubeadm upgrade apply`.', 'Never: every `kubeadm upgrade apply` renews them.'), bi('Каждое обновление выписывает сертификаты ещё на год, поэтому кластер, который обновляют чаще раза в год, до истечения не доходит.', 'Every upgrade issues the certificates for another year, so a cluster upgraded more often than once a year never reaches the expiry.')],
       [bi('Раз в год, как у любого кластера kubeadm, независимо от обновлений.', 'Once a year, as in any kubeadm cluster, whatever the upgrades.'), bi('Сроки отсчитываются от последнего выпуска, а выпускает их и `kubeadm upgrade apply`.', 'The terms count from the last issue, and `kubeadm upgrade apply` issues them too.')],
@@ -44,11 +44,11 @@ export const CERTS_QUIZ: QuizItem[] = [
   {
     id: 'deep.q.m09-renew-order',
     kind: 'order',
-    prompt: bi('Сертификаты управляющего слоя истекли, kubectl на cp-1 отвечает ошибкой x509. Расставьте шаги восстановления по порядку.', 'The control plane’s certificates have expired, and kubectl on cp-1 answers with an x509 error. Put the recovery steps in order.'),
+    prompt: bi('Сертификаты control plane истекли, kubectl на cp-1 отвечает ошибкой x509. Расставьте шаги восстановления по порядку.', 'The control plane’s certificates have expired, and kubectl on cp-1 answers with an x509 error. Put the recovery steps in order.'),
     steps: [
       { id: 'check', text: bi('`kubeadm certs check-expiration` — убедиться, что причина в истёкших сертификатах', '`kubeadm certs check-expiration`: make sure it is the certificates that expired') },
       { id: 'renew', text: bi('`kubeadm certs renew all` — выписать новые файлы', '`kubeadm certs renew all`: issue new files') },
-      { id: 'out', text: bi('Вынести манифесты управляющего слоя из `/etc/kubernetes/manifests`', 'Move the control-plane manifests out of `/etc/kubernetes/manifests`') },
+      { id: 'out', text: bi('Вынести манифесты control plane из `/etc/kubernetes/manifests`', 'Move the control-plane manifests out of `/etc/kubernetes/manifests`') },
       { id: 'back', text: bi('Через 20 секунд вернуть манифесты обратно', 'After 20 seconds move the manifests back') },
       { id: 'copy', text: bi('Скопировать новый `/etc/kubernetes/admin.conf` в `~/.kube/config`', 'Copy the new `/etc/kubernetes/admin.conf` to `~/.kube/config`') },
     ],
@@ -105,7 +105,7 @@ export const clusterCerts: Lesson = {
     ),
     text(
       'terms',
-      'Сроки у них разные. Удостоверяющие центры kubeadm выписывает на десять лет, а все остальные, листовые, сертификаты на год. Ниже вывод `kubeadm certs check-expiration` на настоящем кластере в день установки: одиннадцать листовых сертификатов с остатком 364 дня и три центра с остатком в девять лет с небольшим. Строки с расширением `.conf` — это сертификаты, встроенные в файлы kubeconfig: `admin.conf` для администратора, `controller-manager.conf` и `scheduler.conf` для компонентов управляющего слоя.',
+      'Сроки у них разные. Удостоверяющие центры kubeadm выписывает на десять лет, а все остальные, листовые, сертификаты на год. Ниже вывод `kubeadm certs check-expiration` на настоящем кластере в день установки: одиннадцать листовых сертификатов с остатком 364 дня и три центра с остатком в девять лет с небольшим. Строки с расширением `.conf` — это сертификаты, встроенные в файлы kubeconfig: `admin.conf` для администратора, `controller-manager.conf` и `scheduler.conf` для компонентов control plane.',
       'Their terms differ. kubeadm issues the authorities for ten years and all the other, leaf, certificates for one year. Below is the output of `kubeadm certs check-expiration` on a real cluster on the day of installation: eleven leaf certificates with 364 days left and three authorities with a little over nine years. Rows ending in `.conf` are certificates embedded in kubeconfig files: `admin.conf` for the administrator, `controller-manager.conf` and `scheduler.conf` for the control-plane components.',
     ),
     figure('check-expiration', CHECK_EXPIRATION),
@@ -159,7 +159,7 @@ export const clusterCerts: Lesson = {
       },
       {
         id: 'files',
-        prompt: bi('Выпишите новые сертификаты управляющего слоя.', 'Issue new certificates for the control plane.'),
+        prompt: bi('Выпишите новые сертификаты control plane.', 'Issue new certificates for the control plane.'),
         check: {
           when: (f) => {
             const n = nodeFacts(f);
@@ -179,7 +179,7 @@ export const clusterCerts: Lesson = {
         check: {
           when: (f) => apiWorks(f),
           fail: [
-            { if: (f) => !nodeFacts(f)?.serving, say: bi('API-сервер всё ещё предъявляет старый сертификат: он прочитал его при запуске. Перезапустите статические поды управляющего слоя.', 'The API server still presents the old certificate: it read it at start. Restart the control-plane static pods.') },
+            { if: (f) => !nodeFacts(f)?.serving, say: bi('API-сервер всё ещё предъявляет старый сертификат: он прочитал его при запуске. Перезапустите статические поды control plane.', 'The API server still presents the old certificate: it read it at start. Restart the control-plane static pods.') },
             { if: (f) => !nodeFacts(f)?.admin, say: bi('Сервер работает, но в `~/.kube/config` старый клиентский сертификат. Новый лежит в `/etc/kubernetes/admin.conf`.', 'The server works, but `~/.kube/config` holds the old client certificate. The new one is in `/etc/kubernetes/admin.conf`.') },
           ],
         },
@@ -224,7 +224,7 @@ export const clusterCerts: Lesson = {
     ]),
     quiz('check', 'deep.q.m09-renewed-still-broken', 'deep.q.m09-yearly-upgrade', 'deep.q.m09-renew-order'),
     summary(
-      'kubeadm выписывает три удостоверяющих центра на десять лет и листовые сертификаты на год. Сроки показывает `kubeadm certs check-expiration`, продлевает `kubeadm certs renew all`, а `kubeadm upgrade apply` продлевает их при каждом обновлении. После продления статические поды управляющего слоя перезапускают, вынося и возвращая манифесты, и заново копируют `admin.conf` в `~/.kube/config`. Клиентский сертификат kubelet ротируется сам, пока работает API-сервер. Следующий урок — об обновлении кластера и о том, какие версии компонентов могут работать вместе.',
+      'kubeadm выписывает три удостоверяющих центра на десять лет и листовые сертификаты на год. Сроки показывает `kubeadm certs check-expiration`, продлевает `kubeadm certs renew all`, а `kubeadm upgrade apply` продлевает их при каждом обновлении. После продления статические поды control plane перезапускают, вынося и возвращая манифесты, и заново копируют `admin.conf` в `~/.kube/config`. Клиентский сертификат kubelet ротируется сам, пока работает API-сервер. Следующий урок — об обновлении кластера и о том, какие версии компонентов могут работать вместе.',
       'kubeadm issues three certificate authorities for ten years and the leaf certificates for one year. `kubeadm certs check-expiration` shows the terms, `kubeadm certs renew all` renews them, and `kubeadm upgrade apply` renews them at every upgrade. After a renewal the control-plane static pods are restarted by moving the manifests out and back, and `admin.conf` is copied to `~/.kube/config` again. The kubelet’s client certificate rotates itself while the API server works. The next lesson is about upgrading a cluster and which versions of the components can work together.',
     ),
   ],

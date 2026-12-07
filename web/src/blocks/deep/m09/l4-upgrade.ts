@@ -18,7 +18,7 @@ export const UPGRADE_QUIZ: QuizItem[] = [
     'deep.q.m09-skew-kubelet',
     bi('API-сервер кластера уже обновлён до v1.37, а на одном из узлов работает kubelet v1.34. Что говорит об этом политика перекоса версий?', 'The cluster’s API server is already at v1.37, and one node runs kubelet v1.34. What does the version skew policy say about it?'),
     options(
-      [bi('Поддерживается: kubelet может отставать на три версии.', 'Supported: a kubelet may lag by three versions.'), bi('Отставать kubelet может, опережать нельзя. Но следующее обновление управляющего слоя, до v1.38, kubeadm уже не выполнит, пока этот узел не обновят.', 'A kubelet may lag behind but never run ahead. But kubeadm will not perform the next control-plane upgrade, to v1.38, until this node is upgraded.')],
+      [bi('Поддерживается: kubelet может отставать на три версии.', 'Supported: a kubelet may lag by three versions.'), bi('Отставать kubelet может, опережать нельзя. Но следующее обновление control plane, до v1.38, kubeadm уже не выполнит, пока этот узел не обновят.', 'A kubelet may lag behind but never run ahead. But kubeadm will not perform the next control-plane upgrade, to v1.38, until this node is upgraded.')],
       [bi('Не поддерживается: версии kubelet и API-сервера всегда должны совпадать.', 'Not supported: the kubelet and API server versions must always match.'), bi('Если бы версии должны были совпадать, кластер нельзя было бы обновить без остановки: узлы обновляются по одному.', 'If the versions had to match, a cluster could not be upgraded without stopping: nodes are upgraded one at a time.')],
       [bi('Не поддерживается: kubelet может отставать от API-сервера только на одну версию.', 'Not supported: a kubelet may lag behind the API server by one version only.'), bi('На одну версию может отставать controller-manager и scheduler, а для kubelet правило мягче: три версии.', 'One version of lag applies to controller-manager and scheduler; for the kubelet the rule is softer: three versions.')],
     ),
@@ -26,10 +26,10 @@ export const UPGRADE_QUIZ: QuizItem[] = [
   ),
   mcq(
     'deep.q.m09-nodes-first',
-    bi('Почему кластер обновляют, начиная с управляющего слоя, а не с узлов?', 'Why is a cluster upgraded starting with the control plane rather than the nodes?'),
+    bi('Почему кластер обновляют, начиная с control plane, а не с узлов?', 'Why is a cluster upgraded starting with the control plane rather than the nodes?'),
     options(
       [bi('kubelet не может быть новее API-сервера: новый kubelet может пользоваться полями и API, которых старый сервер ещё не знает.', 'A kubelet must not be newer than the API server: a new kubelet may use fields and APIs that the old server does not know yet.'), bi('Политика перекоса версий разрешает узлам отставать, поэтому сначала поднимают сервер, а узлы догоняют его по одному.', 'The version skew policy lets the nodes lag behind, so the server goes up first and the nodes catch up one at a time.')],
-      [bi('Управляющий слой обновляется быстрее, и так меньше время простоя.', 'The control plane upgrades faster, and so the downtime is shorter.'), bi('Порядок определяют правила совместимости версий, а не скорость.', 'The order is set by the version compatibility rules, not by speed.')],
+      [bi('Control plane обновляется быстрее, и так меньше время простоя.', 'The control plane upgrades faster, and so the downtime is shorter.'), bi('Порядок определяют правила совместимости версий, а не скорость.', 'The order is set by the version compatibility rules, not by speed.')],
       [bi('Узлы нельзя обновлять, пока на них работают поды.', 'Nodes cannot be upgraded while pods run on them.'), bi('Поды с узла выселяют командой `kubectl drain` перед его обновлением, и это не связано с порядком «сервер, потом узлы».', 'Pods are evicted from a node with `kubectl drain` before its upgrade, and this is unrelated to the “server, then nodes” order.')],
     ),
     ['deep.version-skew', 'deep.kubeadm-upgrade'],
@@ -47,7 +47,7 @@ export const UPGRADE_QUIZ: QuizItem[] = [
       { id: 'uncordon', text: bi('`kubectl uncordon` этого узла', '`kubectl uncordon` that node') },
     ],
     explain: bi(
-      'kubeadm обновляет кластер только до своей версии, поэтому сначала ставят новый kubeadm. План показывает, что изменится, `apply` обновляет управляющий слой, и только после этого узлы по одному освобождают от подов, обновляют и возвращают в работу.',
+      'kubeadm обновляет кластер только до своей версии, поэтому сначала ставят новый kubeadm. План показывает, что изменится, `apply` обновляет control plane, и только после этого узлы по одному освобождают от подов, обновляют и возвращают в работу.',
       'kubeadm upgrades a cluster only up to its own version, so the new kubeadm goes first. The plan shows what will change, `apply` upgrades the control plane, and only then the nodes are emptied of pods one by one, upgraded and returned to work.',
     ),
     concepts: ['deep.kubeadm-upgrade'],
@@ -75,7 +75,7 @@ export const clusterUpgrade: Lesson = {
   block: 'deep',
   title: bi('Обновление кластера: порядок версий и узлы по одному', 'Upgrading a cluster: the order of versions and nodes one at a time'),
   summary: bi(
-    'Кластер обновляют на одну минорную версию за раз: сначала управляющий слой, потом узлы. Политика перекоса версий разрешает kubelet отставать от API-сервера на три версии, но не опережать его. kubeadm обновляет управляющий слой командами `kubeadm upgrade plan` и `kubeadm upgrade apply`, а каждый узел перед обновлением освобождают от подов через `kubectl drain` и после возвращают через `kubectl uncordon`, чтобы приложения продолжали работать.',
+    'Кластер обновляют на одну минорную версию за раз: сначала control plane, потом узлы. Политика перекоса версий разрешает kubelet отставать от API-сервера на три версии, но не опережать его. kubeadm обновляет control plane командами `kubeadm upgrade plan` и `kubeadm upgrade apply`, а каждый узел перед обновлением освобождают от подов через `kubectl drain` и после возвращают через `kubectl uncordon`, чтобы приложения продолжали работать.',
     'A cluster is upgraded one minor version at a time: the control plane first, then the nodes. The version skew policy lets a kubelet lag behind the API server by three versions, but never run ahead of it. kubeadm upgrades the control plane with `kubeadm upgrade plan` and `kubeadm upgrade apply`, and each node is emptied of pods with `kubectl drain` before its upgrade and returned with `kubectl uncordon` after it, so the applications keep running.',
   ),
   introduces: ['deep.version-skew', 'deep.kubeadm-upgrade'],
@@ -93,7 +93,7 @@ export const clusterUpgrade: Lesson = {
     ),
     text(
       'skew',
-      'Главная фигура в ней — API-сервер, остальные компоненты меряются от него. controller-manager и scheduler могут отставать от него на одну минорную версию, kubelet и kube-proxy — на три. Опережать API-сервер не может никто: новый компонент может обратиться к полю или API, которых старый сервер ещё не знает. Отсюда порядок обновления. Сначала управляющий слой, потом узлы, а сам управляющий слой обновляют на одну минорную версию за раз: с v1.36 на v1.38 идут через v1.37.',
+      'Главная фигура в ней — API-сервер, остальные компоненты меряются от него. controller-manager и scheduler могут отставать от него на одну минорную версию, kubelet и kube-proxy — на три. Опережать API-сервер не может никто: новый компонент может обратиться к полю или API, которых старый сервер ещё не знает. Отсюда порядок обновления. Сначала control plane, потом узлы, а сам control plane обновляют на одну минорную версию за раз: с v1.36 на v1.38 идут через v1.37.',
       'Its central figure is the API server, and the other components are measured from it. controller-manager and scheduler may lag behind it by one minor version, the kubelet and kube-proxy by three. None may run ahead of the API server: a newer component may use a field or an API that the old server does not know yet. Hence the order of an upgrade. The control plane goes first, then the nodes, and the control plane itself goes up one minor version at a time: from v1.36 to v1.38 one goes through v1.37.',
     ),
     ...look('ladder', 'deep.x.m09-skew'),
@@ -111,7 +111,7 @@ export const clusterUpgrade: Lesson = {
     step('control-plane', node({ version: 'v1.36.7', kubeadm: 'v1.37.3' }), [
       {
         id: 'nodes-first',
-        prompt: bi('Попробуйте начать не с того конца: обновите kubelet на worker-1 до v1.37.3 раньше управляющего слоя и прочитайте, почему пульт отказался.', 'Try starting from the wrong end: upgrade the kubelet on worker-1 to v1.37.3 before the control plane and read why the panel refused.'),
+        prompt: bi('Попробуйте начать не с того конца: обновите kubelet на worker-1 до v1.37.3 раньше control plane и прочитайте, почему пульт отказался.', 'Try starting from the wrong end: upgrade the kubelet on worker-1 to v1.37.3 before the control plane and read why the panel refused.'),
         check: { stdout: /would be newer than kube-apiserver v1\.36\.7/ },
         hints: { H1: bi('`cluster upgrade-node worker-1 v1.37.3`', '`cluster upgrade-node worker-1 v1.37.3`') },
         concepts: ['deep.version-skew'],
@@ -119,7 +119,7 @@ export const clusterUpgrade: Lesson = {
       },
       {
         id: 'plan',
-        prompt: bi('Посмотрите план обновления: до какой версии kubeadm предлагает обновить управляющий слой и какую команду для этого выполнить.', 'Look at the upgrade plan: to which version kubeadm offers to raise the control plane and which command to run for it.'),
+        prompt: bi('Посмотрите план обновления: до какой версии kubeadm предлагает обновить control plane и какую команду для этого выполнить.', 'Look at the upgrade plan: to which version kubeadm offers to raise the control plane and which command to run for it.'),
         check: { stdout: /kubeadm upgrade apply v1\.37\.3/ },
         hints: { H1: bi('`kubeadm upgrade` и подкоманда, которая строит план.', '`kubeadm upgrade` and the subcommand that builds the plan.') },
         concepts: ['deep.kubeadm-upgrade'],
@@ -127,7 +127,7 @@ export const clusterUpgrade: Lesson = {
       },
       {
         id: 'apply',
-        prompt: bi('Обновите управляющий слой до v1.37.3.', 'Upgrade the control plane to v1.37.3.'),
+        prompt: bi('Обновите control plane до v1.37.3.', 'Upgrade the control plane to v1.37.3.'),
         check: {
           when: (f) => nodeFacts(f)?.version === 'v1.37.3',
           fail: [{ if: (f) => nodeFacts(f)?.version !== 'v1.37.3', say: bi('API-сервер всё ещё v1.36.7. Без флага `-y` kubeadm спрашивает подтверждение и в терминале без ответа отказывается.', 'The API server is still v1.36.7. Without the `-y` flag kubeadm asks for confirmation and, getting no answer in the terminal, refuses.') }],
@@ -139,7 +139,7 @@ export const clusterUpgrade: Lesson = {
     ]),
     text(
       'drain-idea',
-      'Управляющий слой обновлён, а узлы пока на v1.36.7, и политика это разрешает. Обновление узла кончается перезапуском kubelet, а часто и перезагрузкой машины, и поды на нём при этом останавливаются. Чтобы приложения этого не заметили, узел перед обновлением освобождают. `kubectl cordon` запрещает планировщику ставить на узел новые поды, а `kubectl drain` делает то же и вдобавок выселяет поды, которые там работают. Контроллеры создают им замену на других узлах. Поды DaemonSet drain не трогает, их всё равно ничем не заменить, поэтому для него нужен флаг `--ignore-daemonsets`. После обновления узел возвращают в работу командой `kubectl uncordon`. Так узлы проходят по одному, и в каждый момент остальные держат нагрузку.',
+      'Control plane обновлён, а узлы пока на v1.36.7, и политика это разрешает. Обновление узла кончается перезапуском kubelet, а часто и перезагрузкой машины, и поды на нём при этом останавливаются. Чтобы приложения этого не заметили, узел перед обновлением освобождают. `kubectl cordon` запрещает планировщику ставить на узел новые поды, а `kubectl drain` делает то же и вдобавок выселяет поды, которые там работают. Контроллеры создают им замену на других узлах. Поды DaemonSet drain не трогает, их всё равно ничем не заменить, поэтому для него нужен флаг `--ignore-daemonsets`. После обновления узел возвращают в работу командой `kubectl uncordon`. Так узлы проходят по одному, и в каждый момент остальные держат нагрузку.',
       'The control plane is upgraded, while the nodes are still at v1.36.7, and the policy allows it. Upgrading a node ends with a restart of the kubelet, often with a reboot of the machine too, and the pods on it stop. So that the applications do not notice, the node is emptied before the upgrade. `kubectl cordon` forbids the scheduler to put new pods on the node, and `kubectl drain` does the same and also evicts the pods running there. Their controllers create replacements on other nodes. drain leaves DaemonSet pods alone, since nothing could replace them anyway, so it needs the `--ignore-daemonsets` flag. After the upgrade the node is returned to work with `kubectl uncordon`. So the nodes go one at a time, and at every moment the others carry the load.',
     ),
     step('nodes', node({ ...READY_FOR_NODES, kubectl: SHOP }), [
@@ -178,7 +178,7 @@ export const clusterUpgrade: Lesson = {
     ]),
     quiz('check', 'deep.q.m09-skew-kubelet', 'deep.q.m09-nodes-first', 'deep.q.m09-upgrade-order'),
     summary(
-      'Политика перекоса версий меряет всё от API-сервера: controller-manager и scheduler могут отставать на одну минорную версию, kubelet и kube-proxy на три, а опережать его не может никто. Поэтому кластер kubeadm обновляют на одну версию за раз: новый kubeadm, `kubeadm upgrade plan`, `kubeadm upgrade apply`, а потом узлы по одному через drain, обновление kubelet и uncordon. В следующем уроке разберём, как сохранить и вернуть то, что хранит управляющий слой: базу etcd.',
+      'Политика перекоса версий меряет всё от API-сервера: controller-manager и scheduler могут отставать на одну минорную версию, kubelet и kube-proxy на три, а опережать его не может никто. Поэтому кластер kubeadm обновляют на одну версию за раз: новый kubeadm, `kubeadm upgrade plan`, `kubeadm upgrade apply`, а потом узлы по одному через drain, обновление kubelet и uncordon. В следующем уроке разберём, как сохранить и вернуть то, что хранит control plane: базу etcd.',
       'The version skew policy measures everything from the API server: controller-manager and scheduler may lag by one minor version, the kubelet and kube-proxy by three, and nothing may run ahead of it. So a kubeadm cluster is upgraded one version at a time: a new kubeadm, `kubeadm upgrade plan`, `kubeadm upgrade apply`, then the nodes one by one with drain, a kubelet upgrade and uncordon. The next lesson shows how to save and bring back what the control plane keeps: the etcd database.',
     ),
   ],

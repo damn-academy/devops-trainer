@@ -46,7 +46,7 @@ const TASKS: ExamTask[] = [
     task: task(
       'upgrade',
       [
-        'Прежний администратор начал обновлять кластер до v1.37.3 и не закончил: управляющий слой обновлён, worker-1 обновлён, но так и остался закрытым для подов, а cp-1 и worker-2 ещё на v1.36.7. Доведите обновление до конца так, чтобы приложение `orders` в `shop` работало всеми четырьмя подами и ни один узел не перезагрузился с подами приложения.',
+        'Прежний администратор начал обновлять кластер до v1.37.3 и не закончил: control plane обновлён, worker-1 обновлён, но так и остался закрытым для подов, а cp-1 и worker-2 ещё на v1.36.7. Доведите обновление до конца так, чтобы приложение `orders` в `shop` работало всеми четырьмя подами и ни один узел не перезагрузился с подами приложения.',
         'The previous administrator started upgrading the cluster to v1.37.3 and did not finish: the control plane is upgraded, worker-1 is upgraded but still closed to pods, and cp-1 and worker-2 are still at v1.36.7. Finish the upgrade so that the `orders` application in `shop` runs all four pods and no node reboots with application pods on it.',
       ],
       { when: (f) => upgraded(f, 'v1.37.3', { ns: 'shop', name: 'orders', replicas: 4 }), fail: UPGRADE_FAIL },
@@ -250,11 +250,11 @@ export const M09_EXAM: Exam = {
   explain: [
     {
       id: 'e1',
-      prompt: bi('Руководитель спрашивает: «Почему нельзя сразу поставить на все узлы kubelet новой версии, а потом обновить управляющий слой?»', 'The team lead asks: “Why can’t we put the new kubelet on all nodes first and upgrade the control plane after?”'),
+      prompt: bi('Руководитель спрашивает: «Почему нельзя сразу поставить на все узлы kubelet новой версии, а потом обновить control plane?»', 'The team lead asks: “Why can’t we put the new kubelet on all nodes first and upgrade the control plane after?”'),
       keyPoints: [
         bi('политика перекоса версий не разрешает kubelet быть новее API-сервера', 'the version skew policy does not allow a kubelet newer than the API server'),
         bi('новый kubelet может обратиться к полям и API, которых старый сервер не знает', 'a new kubelet may use fields and APIs the old server does not know'),
-        bi('kubelet может отставать на три минорные версии, поэтому узлы обновляют после управляющего слоя и по одному', 'a kubelet may lag by three minor versions, so nodes are upgraded after the control plane and one at a time'),
+        bi('kubelet может отставать на три минорные версии, поэтому узлы обновляют после control plane и по одному', 'a kubelet may lag by three minor versions, so nodes are upgraded after the control plane and one at a time'),
       ],
     },
     {

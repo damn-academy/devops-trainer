@@ -63,7 +63,7 @@ export function run(p: Params, broken: Set<string>): Frame<SState>[] {
     push('nf-start', bi('Весь кластер на 1.36. Администратор решил начать обновление с рабочих узлов, потому что они кажутся безопаснее.', 'The whole cluster is on 1.36. The administrator decides to start the upgrade with the worker nodes, because they look safer.'), 'kl-w1', v);
     v = { ...v, 'kl-w1': 37, 'kp-w1': 37 };
     push('nf-kubelet', bi('На worker-1 поставили kubelet и kube-proxy 1.37. Они встали на ступень выше API-сервера, и их верёвки порвались: компонент узла не может быть новее kube-apiserver.', 'worker-1 got kubelet and kube-proxy 1.37. They now stand a rung above the API server, and their ropes broke: a node component must not be newer than kube-apiserver.'), 'kl-w1', v, ['kl-w1', 'kp-w1'],
-      { tool: 'kubelet must not be newer than kube-apiserver.', note: bi('Это строка из Version Skew Policy. Новый kubelet может обращаться к полям и версиям API, которых старый сервер не знает, поэтому сначала обновляют управляющий слой, а узлы потом.', 'This is a line of the Version Skew Policy. A newer kubelet may use API fields and versions the older server does not know, so the control plane is upgraded first and the nodes after it.') });
+      { tool: 'kubelet must not be newer than kube-apiserver.', note: bi('Это строка из Version Skew Policy. Новый kubelet может обращаться к полям и версиям API, которых старый сервер не знает, поэтому сначала обновляют control plane, а узлы потом.', 'This is a line of the Version Skew Policy. A newer kubelet may use API fields and versions the older server does not know, so the control plane is upgraded first and the nodes after it.') });
     return frames;
   }
   if (broken.has('skip')) {
@@ -76,11 +76,11 @@ export function run(p: Params, broken: Set<string>): Frame<SState>[] {
   }
   if (Number(p.phase) === 1) {
     let v = all(36);
-    push('o-start', bi('Весь кластер на версии 1.36, и его нужно обновить до 1.37. Сначала обновляют управляющий слой, потом узлы по одному: так ни одна верёвка не порвётся.', 'The whole cluster is on 1.36, the goal is 1.37. The control plane is upgraded first, then the nodes one by one: that way no rope breaks.'), 'api-a', v);
+    push('o-start', bi('Весь кластер на версии 1.36, и его нужно обновить до 1.37. Сначала обновляют control plane, потом узлы по одному: так ни одна верёвка не порвётся.', 'The whole cluster is on 1.36, the goal is 1.37. The control plane is upgraded first, then the nodes one by one: that way no rope breaks.'), 'api-a', v);
     v = { ...v, 'api-a': 37 };
     push('o-api-a', bi('kubeadm upgrade apply на cp-1 переводит первый kube-apiserver на 1.37. Второй экземпляр на 1.36: разница в одну версию допустима, и обе верёвки целы.', 'kubeadm upgrade apply on cp-1 moves the first kube-apiserver to 1.37. The second instance is on 1.36: a difference of one version is allowed, and both ropes hold.'), 'api-a', v, ['api-a']);
     v = { ...v, 'api-b': 37 };
-    push('o-api-b', bi('kubeadm upgrade node на втором узле управляющего слоя переводит второй kube-apiserver. Оба сервера на 1.37, и остальные компоненты стоят не выше них.', 'kubeadm upgrade node on the second control-plane node moves the second kube-apiserver. Both servers are on 1.37, and every other component stands no higher than they do.'), 'api-b', v, ['api-b']);
+    push('o-api-b', bi('kubeadm upgrade node на втором узле control plane переводит второй kube-apiserver. Оба сервера на 1.37, и остальные компоненты стоят не выше них.', 'kubeadm upgrade node on the second control-plane node moves the second kube-apiserver. Both servers are on 1.37, and every other component stands no higher than they do.'), 'api-b', v, ['api-b']);
     v = { ...v, kcm: 37, sched: 37 };
     push('o-cp', bi('Тем же шагом kubeadm обновляет controller-manager и scheduler: им можно отставать на одну версию, но не опережать сервер, поэтому их очередь после kube-apiserver.', 'In the same step kubeadm upgrades the controller-manager and scheduler: they may lag one version but never lead the server, so their turn comes after kube-apiserver.'), 'kcm', v, ['kcm', 'sched']);
     for (const [kl, node, extra] of [['kl-cp', 'cp-1', []], ['kl-w1', 'worker-1', ['kp-w1']], ['kl-w2', 'worker-2', []]] as [Comp, string, Comp[]][]) {
@@ -88,7 +88,7 @@ export function run(p: Params, broken: Set<string>): Frame<SState>[] {
       push(`o-${node}`, fmt(bi('Узел {n}: drain выселяет поды, на узле ставят kubelet 1.37 и перезапускают его, uncordon возвращает узел в работу. Узлы обновляют по одному, чтобы приложениям хватало места.', 'Node {n}: drain evicts its pods, the node gets kubelet 1.37 and restarts it, uncordon returns the node to work. Nodes go one at a time so that applications have room.'), { n: node }), kl, v, [kl, ...extra]);
     }
     v = { ...v, kubectl: 37 };
-    push('o-done', bi('Все компоненты на 1.37. kube-proxy на узлах kubeadm обновил вместе с управляющим слоем, потому что это DaemonSet. kubectl администратора тоже стоит обновить, хотя ему можно отличаться от сервера на одну версию.', 'Every component is on 1.37. kubeadm upgraded kube-proxy together with the control plane, because it is a DaemonSet. The administrator’s kubectl is worth upgrading too: it may differ from the server by one version.'), 'kubectl', v, ['kubectl']);
+    push('o-done', bi('Все компоненты на 1.37. kube-proxy на узлах kubeadm обновил вместе с control plane, потому что это DaemonSet. kubectl администратора тоже стоит обновить, хотя ему можно отличаться от сервера на одну версию.', 'Every component is on 1.37. kubeadm upgraded kube-proxy together with the control plane, because it is a DaemonSet. The administrator’s kubectl is worth upgrading too: it may differ from the server by one version.'), 'kubectl', v, ['kubectl']);
     return frames;
   }
   const v = fromParams(p);
@@ -99,7 +99,7 @@ export function run(p: Params, broken: Set<string>): Frame<SState>[] {
   return frames;
 }
 
-const CP = bi('Управляющий слой', 'The control plane');
+const CP = bi('Control plane', 'The control plane');
 const NODES = bi('Узлы', 'The nodes');
 const knobs: Knob[] = [
   ...COMPS.map((c): Knob => ({ id: c, label: bi(`${LABEL[c]}, версия 1.x`, `${LABEL[c]}, version 1.x`), kind: 'range', min: MIN, max: MAX, step: 1, default: 36, group: ['api-a', 'api-b', 'kcm', 'sched'].includes(c) ? CP : c === 'kubectl' ? bi('Администратор', 'The administrator') : NODES })),
@@ -117,12 +117,12 @@ const card = (c: Comp): { title: string; what: Bi; who: Bi; see: string } => {
     api: bi('Экземпляр kube-apiserver. В отказоустойчивом кластере их несколько, и во время обновления они ненадолго стоят на соседних версиях.', 'An instance of kube-apiserver. A highly available cluster has several, and during an upgrade they briefly stand on neighbouring versions.'),
     kcm: bi('kube-controller-manager: может отставать от kube-apiserver на одну версию, но не опережать его.', 'kube-controller-manager: may lag kube-apiserver by one version but never lead it.'),
     sched: bi('kube-scheduler: правило то же, что у controller-manager.', 'kube-scheduler: the same rule as the controller-manager.'),
-    kl: bi('kubelet узла не может быть новее kube-apiserver и может отставать от него не больше чем на три версии. Обновляют его после управляющего слоя, вынув с узла поды командой drain.', 'The node’s kubelet: no newer than kube-apiserver and at most three versions older. It is upgraded after the control plane, with the node drained first.'),
+    kl: bi('kubelet узла не может быть новее kube-apiserver и может отставать от него не больше чем на три версии. Обновляют его после control plane, вынув с узла поды командой drain.', 'The node’s kubelet: no newer than kube-apiserver and at most three versions older. It is upgraded after the control plane, with the node drained first.'),
     'kp-w1': bi('kube-proxy на worker-1: не новее kube-apiserver, не старше на три версии и не дальше трёх версий от kubelet своего узла.', 'kube-proxy on worker-1: no newer than kube-apiserver, at most three versions older and within three versions of its node’s kubelet.'),
     kubectl: bi('kubectl администратора должен быть в пределах одной версии от kube-apiserver в любую сторону.', 'The administrator’s kubectl: within one version of kube-apiserver either way.'),
   };
   const see: Record<string, string> = { api: 'kubectl version', kcm: 'kubectl -n kube-system get pod -l component=kube-controller-manager -o wide', sched: 'kubectl -n kube-system get pod -l component=kube-scheduler -o wide', kl: 'kubectl get nodes', 'kp-w1': 'kubectl -n kube-system get ds kube-proxy -o wide', kubectl: 'kubectl version --client' };
-  return { title: LABEL[c], what: what[kind], who: bi('Версию меняет администратор: kubeadm upgrade для управляющего слоя, пакет kubelet на узле, новый файл kubectl у себя.', 'The administrator changes it: kubeadm upgrade for the control plane, the kubelet package on the node, a new kubectl binary on their own machine.'), see: see[kind] };
+  return { title: LABEL[c], what: what[kind], who: bi('Версию меняет администратор: kubeadm upgrade для control plane, пакет kubelet на узле, новый файл kubectl у себя.', 'The administrator changes it: kubeadm upgrade for the control plane, the kubelet package on the node, a new kubectl binary on their own machine.'), see: see[kind] };
 };
 
 export const skewScene: Scene<SState> = {
@@ -145,7 +145,7 @@ export const skewScene: Scene<SState> = {
   ],
   asks: [{
     id: 'skew-kubelet',
-    prompt: bi('Управляющий слой обновлён до 1.37. Какие версии kubelet на узлах допускает политика?', 'The control plane is on 1.37. Which kubelet versions on the nodes does the policy allow?'),
+    prompt: bi('Control plane обновлён до 1.37. Какие версии kubelet на узлах допускает политика?', 'The control plane is on 1.37. Which kubelet versions on the nodes does the policy allow?'),
     options: [
       { id: '3637', text: bi('Только 1.36 и 1.37', 'Only 1.36 and 1.37') },
       { id: '3437', text: bi('От 1.34 до 1.37', 'From 1.34 to 1.37') },
@@ -156,7 +156,7 @@ export const skewScene: Scene<SState> = {
       const [lo, hi] = kubeletRange(37);
       return lo === 34 && hi === 37 ? '3437' : '3637';
     },
-    why: bi('Kubelet может отставать от kube-apiserver на три минорные версии, но не может его опережать. Поэтому узлы можно обновлять не в тот же день, а 1.38 появится на узлах только после управляющего слоя.', 'A kubelet may lag kube-apiserver by three minor versions but may never lead it. So the nodes need not be upgraded the same day, and 1.38 comes to the nodes only after the control plane.'),
+    why: bi('Kubelet может отставать от kube-apiserver на три минорные версии, но не может его опережать. Поэтому узлы можно обновлять не в тот же день, а 1.38 появится на узлах только после control plane.', 'A kubelet may lag kube-apiserver by three minor versions but may never lead it. So the nodes need not be upgraded the same day, and 1.38 comes to the nodes only after the control plane.'),
   }],
   cards: Object.fromEntries(COMPS.map((c) => [c, card(c)])),
   size: (narrow) => (narrow ? { w: 390, h: 560 } : { w: 800, h: 400 }),

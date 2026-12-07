@@ -13,7 +13,7 @@ const DAY = 86_400_000;
 
 export const labNode: Lesson = practiceLesson({
   id: 'deep.m09.lab-node',
-  title: bi('Практика: узел не выходит на связь', 'Practice: a node that does not come back'),
+  title: bi('Лабораторная: узел не выходит на связь', 'Lab: a node that does not come back'),
   summary: bi('Коллега поправил конфигурацию kubelet на cp-1 и перезагрузил узел, после чего узел стал NotReady. Найдите причину по журналу службы и верните узел в работу.', 'A colleague edited the kubelet configuration on cp-1 and rebooted the node, after which the node became NotReady. Find the cause in the service’s journal and bring the node back.'),
   intro: bi(
     'Вчера вечером коллега поправил конфигурацию kubelet на управляющем узле cp-1 и перезагрузил машину. Сегодня cp-1 в состоянии NotReady, а поды, которые должны на нём работать, никуда не переезжают. Найдите, почему kubelet не запускается, и почините узел так, чтобы все три узла кластера снова были Ready.',
@@ -49,10 +49,10 @@ export const labNode: Lesson = practiceLesson({
 
 export const labUpgrade: Lesson = practiceLesson({
   id: 'deep.m09.lab-upgrade',
-  title: bi('Практика: обновление кластера без простоя', 'Practice: upgrading a cluster without downtime'),
+  title: bi('Лабораторная: обновление кластера без простоя', 'Lab: upgrading a cluster without downtime'),
   summary: bi('Обновите кластер kubeadm с v1.36.7 до v1.37.3 целиком, не остановив ни одного пода приложения перезагрузкой узла.', 'Upgrade a kubeadm cluster from v1.36.7 to v1.37.3 entirely without stopping a single application pod with a node reboot.'),
   intro: bi(
-    'В кластере работает корзина интернет-магазина, Deployment `cart` в пространстве имён `shop`. На cp-1 уже стоит kubeadm v1.37.3. Обновите весь кластер до v1.37.3: управляющий слой и kubelet на всех трёх узлах. Ни один узел не должен перезагрузиться, пока на нём работают поды приложения, а после обновления все узлы должны снова принимать поды.',
+    'В кластере работает корзина интернет-магазина, Deployment `cart` в пространстве имён `shop`. На cp-1 уже стоит kubeadm v1.37.3. Обновите весь кластер до v1.37.3: control plane и kubelet на всех трёх узлах. Ни один узел не должен перезагрузиться, пока на нём работают поды приложения, а после обновления все узлы должны снова принимать поды.',
     'The cluster runs the cart of an online shop, the Deployment `cart` in the `shop` namespace. kubeadm v1.37.3 is already installed on cp-1. Upgrade the whole cluster to v1.37.3: the control plane and the kubelet on all three nodes. No node may reboot while application pods run on it, and after the upgrade all nodes must accept pods again.',
   ),
   minutes: 20,
@@ -63,7 +63,7 @@ export const labUpgrade: Lesson = practiceLesson({
     step('lab', node({ version: 'v1.36.7', kubeadm: 'v1.37.3', watch: { ns: 'shop', name: 'cart' }, kubectl: ['kubectl create namespace shop', 'kubectl create deployment cart --image=nginx:1.27 --replicas=3 -n shop'] }), [
       {
         id: 'control-plane',
-        prompt: bi('Обновите управляющий слой до v1.37.3.', 'Upgrade the control plane to v1.37.3.'),
+        prompt: bi('Обновите control plane до v1.37.3.', 'Upgrade the control plane to v1.37.3.'),
         check: { when: (f) => nodeFacts(f)?.version === 'v1.37.3' },
         concepts: ['deep.kubeadm-upgrade'],
         real: ON_NODE,
@@ -89,7 +89,7 @@ const BILLING = ['kubectl create namespace billing', 'kubectl create deployment 
 
 export const labEtcd: Lesson = practiceLesson({
   id: 'deep.m09.lab-etcd',
-  title: bi('Практика: вернуть удалённое пространство имён из снимка', 'Practice: bring a deleted namespace back from a snapshot'),
+  title: bi('Лабораторная: вернуть удалённое пространство имён из снимка', 'Lab: bring a deleted namespace back from a snapshot'),
   summary: bi('Пространство имён `billing` удалено по ошибке. Восстановите etcd из ночного снимка и доведите кластер до рабочего состояния.', 'The `billing` namespace was deleted by mistake. Restore etcd from the nightly snapshot and bring the cluster back into working order.'),
   intro: bi(
     'Ночью на cp-1 сняли снимок etcd в `/var/backups/nightly.db`. Утром пространство имён `billing` с приложением `invoices` и ConfigMap `tariffs` удалили по ошибке. Восстановите etcd из снимка в новый каталог данных, чтобы `billing` вернулось, а кластер снова работал целиком, включая под etcd в `kube-system`.',
@@ -124,10 +124,10 @@ export const labEtcd: Lesson = practiceLesson({
 
 export const labCerts: Lesson = practiceLesson({
   id: 'deep.m09.lab-certs',
-  title: bi('Практика: кластер, который забыли обновить', 'Practice: the cluster nobody upgraded'),
+  title: bi('Лабораторная: кластер, который забыли обновить', 'Lab: the cluster nobody upgraded'),
   summary: bi('Кластеру год и две недели, его ни разу не обновляли, и kubectl перестал работать. Верните доступ к кластеру.', 'The cluster is a year and two weeks old, it was never upgraded, and kubectl stopped working. Get access to the cluster back.'),
   intro: bi(
-    'Кластер kubeadm поставили год и две недели назад и с тех пор не трогали. Сегодня утром kubectl на cp-1 перестал работать. Верните кластер в рабочее состояние так, чтобы kubectl на cp-1 снова отвечал, а сертификатам управляющего слоя хватило ещё почти на год.',
+    'Кластер kubeadm поставили год и две недели назад и с тех пор не трогали. Сегодня утром kubectl на cp-1 перестал работать. Верните кластер в рабочее состояние так, чтобы kubectl на cp-1 снова отвечал, а сертификатам control plane хватило ещё почти на год.',
     'The kubeadm cluster was installed a year and two weeks ago and left alone since. This morning kubectl on cp-1 stopped working. Bring the cluster back into working order so that kubectl on cp-1 answers again and the control plane’s certificates are good for almost another year.',
   ),
   minutes: 15,
@@ -138,7 +138,7 @@ export const labCerts: Lesson = practiceLesson({
     step('lab', node({ version: 'v1.37.3', age: 380 }), [
       {
         id: 'access',
-        prompt: bi('Верните работу kubectl на cp-1 так, чтобы все сертификаты управляющего слоя действовали ещё не меньше 300 дней.', 'Bring kubectl on cp-1 back so that all the control plane’s certificates are valid for at least 300 more days.'),
+        prompt: bi('Верните работу kubectl на cp-1 так, чтобы все сертификаты control plane действовали ещё не меньше 300 дней.', 'Bring kubectl on cp-1 back so that all the control plane’s certificates are valid for at least 300 more days.'),
         check: {
           when: (f) => {
             const n = nodeFacts(f);

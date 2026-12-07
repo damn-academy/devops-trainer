@@ -68,7 +68,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     'deep.q.m09-skew-order',
     bi('В кластере API-сервер v1.36, kubelet на узлах v1.36. Какое из действий политика перекоса версий запрещает?', 'In a cluster the API server is v1.36 and the kubelets on the nodes are v1.36. Which action does the version skew policy forbid?'),
     options(
-      [bi('Поставить на один из узлов kubelet v1.37 до обновления управляющего слоя.', 'Put kubelet v1.37 on one of the nodes before the control plane is upgraded.'), bi('kubelet не может быть новее API-сервера, поэтому узлы обновляют после управляющего слоя.', 'A kubelet must not be newer than the API server, so nodes are upgraded after the control plane.')],
+      [bi('Поставить на один из узлов kubelet v1.37 до обновления control plane.', 'Put kubelet v1.37 on one of the nodes before the control plane is upgraded.'), bi('kubelet не может быть новее API-сервера, поэтому узлы обновляют после control plane.', 'A kubelet must not be newer than the API server, so nodes are upgraded after the control plane.')],
       [bi('Обновить API-сервер до v1.37, оставив kubelet на v1.36.', 'Upgrade the API server to v1.37 and leave the kubelets at v1.36.'), bi('kubelet может отставать от API-сервера на три минорные версии, так что это обычное состояние посреди обновления.', 'A kubelet may lag behind the API server by three minor versions, so this is the normal state in the middle of an upgrade.')],
       [bi('Заменить узел новой машиной из образа v1.36.', 'Replace a node with a new machine from a v1.36 image.'), bi('Новая машина той же версии, что и API-сервер, ничего не нарушает.', 'A new machine of the same version as the API server breaks nothing.')],
     ),
@@ -79,9 +79,9 @@ export const FINAL_QUIZ: QuizItem[] = [
 export const final: Lesson = {
   id: 'deep.m09.final',
   block: 'deep',
-  title: bi('Итоги модуля: квиз и экзамен', 'Module review: quiz and exam'),
+  title: bi('Итоги модуля 9: проверка и экзамен', 'Module 9 wrap-up: quiz and exam'),
   summary: bi(
-    'Квиз модуля проверяет, как связаны между собой узел, сертификаты, версии и etcd, а экзамен — что вы умеете обновить кластер, восстановить etcd и вернуть узел и доступ к кластеру.',
+    'Проверка по модулю показывает, как связаны между собой узел, сертификаты, версии и etcd, а экзамен — что вы умеете обновить кластер, восстановить etcd и вернуть узел и доступ к кластеру.',
     'The module quiz checks how the node, the certificates, the versions and etcd fit together, and the exam checks that you can upgrade a cluster, restore etcd and bring back a node and access to the cluster.',
   ),
   introduces: [],
@@ -95,11 +95,11 @@ export const final: Lesson = {
       kind: 'text',
       step: 'hook',
       body: bi(
-        'Модуль закончен. Квиз ниже состоит из пяти заданий и занимает около десяти минут. Он проверяет не отдельный урок, а то, как работа с узлом складывается в целое: у какого сертификата какая судьба, как освободить узел перед обновлением, где ошибка в восстановлении etcd, как доказать, что восстановление произошло, и в каком порядке можно менять версии.',
+        'Модуль закончен. Проверка ниже состоит из пяти заданий и занимает около десяти минут. Она проверяет не отдельный урок, а то, как работа с узлом складывается в целое: у какого сертификата какая судьба, как освободить узел перед обновлением, где ошибка в восстановлении etcd, как доказать, что восстановление произошло, и в каком порядке можно менять версии.',
         'The module is done. The quiz below has five items and takes about ten minutes. It checks not a single lesson but how the work with a node adds up: which certificate has which fate, how to empty a node before an upgrade, where the mistake in an etcd restore is, how to prove that a restore has happened, and in which order versions may change.',
       ),
     },
-    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Квиз модуля', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
+    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Проверка по модулю', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
     {
       id: 'exam',
       kind: 'callout',

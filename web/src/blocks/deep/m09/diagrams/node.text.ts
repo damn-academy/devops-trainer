@@ -4,9 +4,9 @@ import type { ItemText } from '../../diagrams/engine/types';
 export const text: Record<string, ItemText> = {
   apiserver: {
     label: 'kube-apiserver',
-    sub: { ru: 'на узле управляющего слоя', en: 'on a control-plane node' },
+    sub: { ru: 'на узле control plane', en: 'on a control-plane node' },
     what: { ru: 'API-сервер кластера. Узел общается только с ним: получает описания своих подов, отправляет состояние и продлевает аренду. С etcd и другими узлами kubelet напрямую не говорит.', en: 'The cluster’s API server. The node talks only to it: it receives its pods, sends its state and renews its lease. The kubelet never talks to etcd or to other nodes directly.' },
-    who: { ru: 'Kubelet узла управляющего слоя запускает его как статический под.', en: 'The kubelet of a control-plane node runs it as a static pod.' },
+    who: { ru: 'Kubelet узла control plane запускает его как статический под.', en: 'The kubelet of a control-plane node runs it as a static pod.' },
     see: ['kubectl cluster-info', 'kubectl get --raw /readyz?verbose'],
   },
   node: {
@@ -45,8 +45,8 @@ export const text: Record<string, ItemText> = {
   fManifests: {
     label: 'manifests/',
     sub: '/etc/kubernetes/',
-    what: { ru: 'Каталог статических подов. Kubelet запускает всё, что лежит здесь, без API-сервера; так на узлах управляющего слоя работают сам API-сервер, etcd, controller-manager и scheduler. На рабочем узле каталог обычно пуст.', en: 'The static pod directory. The kubelet runs whatever lies here without the API server; that is how the API server itself, etcd, the controller-manager and the scheduler run on control-plane nodes. On a worker node the directory is usually empty.' },
-    who: { ru: 'kubeadm init кладёт сюда манифесты управляющего слоя.', en: 'kubeadm init puts the control-plane manifests here.' },
+    what: { ru: 'Каталог статических подов. Kubelet запускает всё, что лежит здесь, без API-сервера; так на узлах control plane работают сам API-сервер, etcd, controller-manager и scheduler. На рабочем узле каталог обычно пуст.', en: 'The static pod directory. The kubelet runs whatever lies here without the API server; that is how the API server itself, etcd, the controller-manager and the scheduler run on control-plane nodes. On a worker node the directory is usually empty.' },
+    who: { ru: 'kubeadm init кладёт сюда манифесты control plane.', en: 'kubeadm init puts the control-plane manifests here.' },
     see: ['ls /etc/kubernetes/manifests', 'crictl pods'],
   },
   kubelet: {
