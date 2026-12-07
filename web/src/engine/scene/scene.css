@@ -116,7 +116,7 @@
 
 /* rope */
 .sc-svg .sc-rope { fill: none; stroke-width: 2; stroke-linecap: round; }
-.sc-svg .sc-rope-slack { stroke: var(--c-neutral); }
+.sc-svg .sc-rope-slack { stroke: var(--c-neutral); opacity: 0.7; }
 .sc-svg .sc-rope-taut { stroke: oklch(0.6 0.13 80); stroke-width: 2.6; }
 .sc-svg .sc-rope-broken { stroke: var(--c-err); stroke-width: 2.4; }
 

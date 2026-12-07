@@ -108,10 +108,10 @@ const envelope: KindDef = {
     const bad = o.state === 'rejected' || o.state === 'broken';
     const seal = P<string | undefined>(o, 'seal', undefined);
     return [
-      open ? path(`M0 0L${w / 2} ${-h * 0.45}L${w} 0Z`, 'sc-env-flap-open') : null,
+      open ? path(`M0 0L${w / 2} ${-h * 0.3}L${w} 0Z`, 'sc-env-flap-open') : null,
       rect(0, 0, w, h, `sc-env${bad ? ' sc-st-err' : ''}`, 3),
-      open ? null : path(`M0 0L${w / 2} ${h * 0.45}L${w} 0`, 'sc-env-flap'),
-      o.label ? txt(8, h - (o.sub ? 20 : 10), o.label, 'sc-t sc-t-mono sc-t-small') : null,
+      open ? null : path(`M0 0L${w / 2} ${Math.min(h * 0.3, 12)}L${w} 0`, 'sc-env-flap'),
+      o.label ? txt(8, h - (o.sub ? 19 : 10), o.label, 'sc-t sc-t-mono sc-t-small') : null,
       o.sub ? txt(8, h - 8, o.sub, 'sc-t sc-t-small sc-t-muted') : null,
       seal ? s('g', { class: `sc-seal sc-st-${seal}` }, s('circle', { cx: w - 12, cy: h - 12, r: 9 }), txt(w - 12, h - 8, glyph(seal) || '•', 'sc-t sc-t-small sc-seal-g', 'middle')) : null,
     ];
@@ -213,7 +213,7 @@ const hourglass: KindDef = {
         path(glass, `sc-glass-line${empty ? ' sc-st-err' : ''}`),
         path(`M2 1.5H${w - 2}M2 ${h - 1.5}H${w - 2}`, 'sc-glass-cap')),
       o.label ? txt(w / 2, h + 13, o.label, 'sc-t sc-t-tiny sc-t-mono', 'middle') : null,
-      empty ? txt(w + 4, mid + 4, '⨯', 'sc-t sc-t-err') : null,
+      empty ? txt(w / 2, -4, '⨯', 'sc-t sc-t-err', 'middle') : null,
     ];
   },
 };
@@ -250,7 +250,7 @@ const rack: KindDef = {
     // A scene can move the lamp, the socket or the stamp place (the phone layout of a narrow rack).
     return { ...a, ...P<Record<string, [number, number]>>(o, 'anchorsAt', {}) };
   },
-  lean: (o) => (o.state === 'down' ? { deg: 4, pivot: [o.w / 2, o.h] } : null),
+  lean: (o) => (o.state === 'down' ? { deg: P(o, 'leanDeg', 4), pivot: [o.w / 2, o.h] } : null),
   draw(o) {
     const { w, h } = o;
     const down = o.state === 'down';
@@ -301,7 +301,7 @@ const plug: KindDef = {
       path(`M${o.w} ${o.h / 2}c10 0 14 ${out ? 22 : -10} 22 ${out ? 26 : -8}`, 'sc-cable'),
       rect(6, 0, o.w - 6, o.h, `sc-plug${out ? ' sc-st-err' : ''}`, 3),
       path(`M6 ${o.h / 2 - 4}h-6M6 ${o.h / 2 + 4}h-6`, 'sc-prong'),
-      o.label ? txt(o.w / 2 + 3, -5, o.label, 'sc-t sc-t-tiny sc-t-mono', 'middle') : null,
+      o.label ? txt(-4, o.h / 2 + 4, o.label, 'sc-t sc-t-tiny sc-t-mono', 'end') : null,
     ];
   },
 };
@@ -324,8 +324,8 @@ const rope: KindDef = {
       return [path(`M${a[0]} ${a[1]}Q${mx} ${my} ${b[0]} ${b[1]}`, `sc-rope sc-rope-${st}`, { 'data-morph': 'rope' })];
     }
     // Two halves hang from their ends; the engine swings them apart around those ends.
-    const ka: Pt = [a[0] + (b[0] - a[0]) * 0.38, a[1] + (b[1] - a[1]) * 0.38 + 26];
-    const kb: Pt = [a[0] + (b[0] - a[0]) * 0.62, a[1] + (b[1] - a[1]) * 0.62 + 26];
+    const ka: Pt = [a[0] + (b[0] - a[0]) * 0.28, a[1] + (b[1] - a[1]) * 0.28 + 18];
+    const kb: Pt = [a[0] + (b[0] - a[0]) * 0.72, a[1] + (b[1] - a[1]) * 0.72 + 18];
     return [
       s('g', { class: 'sc-rope-half', 'data-pivot': `${a[0]} ${a[1]}`, 'data-swing': '-1' }, path(`M${a[0]} ${a[1]}Q${(a[0] + ka[0]) / 2} ${ka[1]} ${ka[0]} ${ka[1]}`, 'sc-rope sc-rope-broken')),
       s('g', { class: 'sc-rope-half', 'data-pivot': `${b[0]} ${b[1]}`, 'data-swing': '1' }, path(`M${b[0]} ${b[1]}Q${(b[0] + kb[0]) / 2} ${kb[1]} ${kb[0]} ${kb[1]}`, 'sc-rope sc-rope-broken')),
@@ -343,7 +343,7 @@ export function ropeEnds(o: Placed, world: World): [Pt, Pt] {
 
 function ropeSag(o: Placed, a: Pt, b: Pt): number {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  return o.state === 'taut' ? 0 : o.state === 'broken' ? 26 : Math.min(40, 10 + len * 0.12);
+  return o.state === 'taut' ? 0 : o.state === 'broken' ? 18 : Math.min(P(o, 'maxSag', 40), 8 + len * 0.1);
 }
 
 /** A camera: a flash, then a print where the state froze. */
