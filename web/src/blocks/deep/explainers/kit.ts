@@ -523,6 +523,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     // The drawing.
     const size = scene.size(narrow);
     if (stage && scene.objects) {
+      // The stage joins the page first, so its motions and clock run on a connected drawing.
+      wrapEl.append(stage.el);
       const objs = scene.objects(f, { narrow, animate, focus: f.focus, p });
       const tNow = scene.time?.(f);
       const fresh = shownFrame !== `${index}|${f.id}`;
@@ -533,7 +535,6 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       });
       if (fresh) shownTime = tNow;
       shownFrame = `${index}|${f.id}`;
-      wrapEl.append(stage.el);
     }
     const svg = s('svg', { viewBox: `0 0 ${size.w} ${size.h}`, class: `dx-svg${animate ? '' : ' dx-still'}`, role: 'img', 'aria-label': t(f.caption).replace(/`/g, '') }) as SVGSVGElement;
     const g = s('g') as SVGGElement;

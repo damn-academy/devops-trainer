@@ -324,12 +324,14 @@ const rope: KindDef = {
       return [path(`M${a[0]} ${a[1]}Q${mx} ${my} ${b[0]} ${b[1]}`, `sc-rope sc-rope-${st}`, { 'data-morph': 'rope' })];
     }
     // Two halves hang from their ends; the engine swings them apart around those ends.
-    const ka: Pt = [a[0] + (b[0] - a[0]) * 0.28, a[1] + (b[1] - a[1]) * 0.28 + 18];
-    const kb: Pt = [a[0] + (b[0] - a[0]) * 0.72, a[1] + (b[1] - a[1]) * 0.72 + 18];
+    // Each half is at most 80 px long, so the gap between the torn ends stays visible.
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const k = Math.min(0.3, 80 / len);
+    const ka: Pt = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + 18];
+    const kb: Pt = [b[0] - (b[0] - a[0]) * k, b[1] - (b[1] - a[1]) * k + 18];
     return [
       s('g', { class: 'sc-rope-half', 'data-pivot': `${a[0]} ${a[1]}`, 'data-swing': '-1' }, path(`M${a[0]} ${a[1]}Q${(a[0] + ka[0]) / 2} ${ka[1]} ${ka[0]} ${ka[1]}`, 'sc-rope sc-rope-broken')),
       s('g', { class: 'sc-rope-half', 'data-pivot': `${b[0]} ${b[1]}`, 'data-swing': '1' }, path(`M${b[0]} ${b[1]}Q${(b[0] + kb[0]) / 2} ${kb[1]} ${kb[0]} ${kb[1]}`, 'sc-rope sc-rope-broken')),
-      txt(mx, (a[1] + b[1]) / 2 + 4, '⨯', 'sc-t sc-t-err', 'middle'),
     ];
   },
 };

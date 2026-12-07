@@ -453,7 +453,7 @@ export class Stage {
     cancelAnimationFrame(this.raf);
     const loop = () => {
       this.paintClock();
-      if (!this.clock.done() && this.svg.isConnected) this.raf = requestAnimationFrame(loop);
+      if (!this.clock.done()) this.raf = requestAnimationFrame(loop);
       else this.paintClock(); // the end of the span: the readout lands on the frame's time
     };
     loop();
