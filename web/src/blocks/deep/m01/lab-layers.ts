@@ -142,7 +142,7 @@ export const hwLayers = practiceLesson({
     'Корень контейнера из трёх слоёв, два из которых вы собираете сами: свой скрипт, заменённый файл и файл, удалённый заглушкой.',
     'A container root from three layers, two of which you build yourself: your own script, a replaced file and a file deleted with a whiteout.',
   ),
-  title: bi('Образ из слоёв руками', 'An image from layers by hand'),
+  title: bi('Лабораторная: собрать образ из слоёв вручную', 'Lab: build an image from layers by hand'),
   minutes: 40,
   theory: { slug: 'rootfs', title: bi('Своё дерево монтирования и корень из образа', 'The container’s own mount tree and its root filesystem') },
   intro: bi(

@@ -6,8 +6,9 @@ import type { ExplainerSection, Level, QuizItem, QuizOption, Section, TextSectio
 import type { DeepLabProps } from './lab';
 import { diagrams } from './diagrams';
 import { explainers } from './explainers';
+import { explainersM06 } from './m06/explainers';
 
-const KNOWN = new Set([...explainers, ...diagrams].map((e) => e.id));
+const KNOWN = new Set([...explainers, ...explainersM06, ...diagrams].map((e) => e.id));
 
 /**
  * The look step of a lesson: the lead's text before the diagram and the
@@ -102,7 +103,7 @@ export function mcq(id: string, prompt: Bi, opts: QuizOption[], concepts?: strin
  */
 export function dHowto(extra?: Bi): Bi {
   return bi(
-    `Щёлкните по любому блоку или связи на схеме, и откроется карточка: что это, что это создаёт и какой командой посмотреть на настоящей машине.${extra ? ` ${extra.ru}` : ''}`,
+    `Щёлкните по любому блоку или связи на схеме, и откроется карточка: что это, кто это создаёт и какой командой посмотреть на настоящей машине.${extra ? ` ${extra.ru}` : ''}`,
     `Click any box or link in the diagram to open its card: what it is, what creates it and which command shows it on a real machine.${extra ? ` ${extra.en}` : ''}`,
   );
 }

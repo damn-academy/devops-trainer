@@ -412,6 +412,7 @@ const RECIPES: Recipe[] = [
         files: {
           '/usr/local/bin/postgres': bin(9_800_000, { text: `\x7fELF ${arch} postgres 17.6\n` }),
           '/usr/local/bin/psql': bin(820_000),
+          '/usr/local/bin/pg_dump': bin(640_000),
           '/usr/local/bin/initdb': bin(310_000),
           '/usr/local/bin/docker-entrypoint.sh': file(PG_ENTRYPOINT, { mode: 0o755, size: 12_224 }),
           '/usr/local/share/postgresql': file('(timezones, catalogs)\n', { size: 6_400_000 }),

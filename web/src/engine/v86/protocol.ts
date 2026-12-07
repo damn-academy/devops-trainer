@@ -55,10 +55,13 @@ export class PromptTracker {
   private segment = '';
   private typed: string[] = [];
   private draft = '';
+  /** True between a prompt and the learner's first keystroke after it. */
+  private atPrompt = false;
   constructor(private keep = 20) {}
 
   /** Keystrokes the learner sent: used only to remember the typed line (never for checks). */
   input(data: string): void {
+    if (this.atPrompt && data) this.takeLateOutput();
     for (const ch of data) {
       if (ch === '\r' || ch === '\n') {
         this.typed.push(this.draft);
@@ -104,7 +107,24 @@ export class PromptTracker {
     return { text, marks };
   }
 
+  /**
+   * Output that came after the prompt and before the learner typed anything:
+   * a background job printing late, such as a shell's TERM handler after
+   * `kill` returned. It belongs to the command before, so it is added to that
+   * command's output; otherwise it would sit on the prompt line, which the
+   * next record drops as the echo of the command.
+   */
+  private takeLateOutput() {
+    this.atPrompt = false;
+    const late = stripAnsi(this.segment).replace(/\r/g, '').replace(/^[^\n]*?[#$] /, '');
+    this.segment = '';
+    const last = this.records.at(-1);
+    if (!late.trim() || !last) return;
+    last.out += (last.out && !last.out.endsWith('\n') ? '\n' : '') + late.replace(/^\n+/, '');
+  }
+
   private onMark(mark: PromptMark) {
+    this.atPrompt = true;
     const seg = stripAnsi(this.segment).replace(/\r/g, '');
     this.segment = '';
     const hadPrompt = this.last !== null;
@@ -135,6 +155,7 @@ export class PromptTracker {
     this.pendingOsc = '';
     this.typed = [];
     this.draft = '';
+    this.atPrompt = false;
   }
 }
 

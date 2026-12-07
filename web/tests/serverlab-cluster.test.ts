@@ -3,7 +3,7 @@
 // kubeconfig, and which tasks run on the server.
 
 import { describe, expect, it } from 'vitest';
-import { learnerKubeconfig, requestAttributes, splitVerbose } from '../src/engine/serverlab/cluster';
+import { learnerKubeconfig, RELAXED_PSA, requestAttributes, splitVerbose, withoutRelaxed } from '../src/engine/serverlab/cluster';
 import { offersReal, taskOnReal } from '../src/app/real-engine';
 import { bi } from '../src/core/i18n';
 import type { Task } from '../src/core/types';
@@ -51,7 +51,19 @@ describe('the cluster on the company’s server', () => {
     expect(taskOnReal(task({ simOnly: why }), 'server')).toEqual({ runs: false, why });
     expect(taskOnReal(task({ simOnly: why, onServer: { simOnly: serverWhy } }), 'server')).toEqual({ runs: false, why: serverWhy });
     expect(taskOnReal(task({ images: ['postgres:17'] }), 'server')).toEqual({ runs: true });
+    expect(taskOnReal(task({ onServer: { simOnly: serverWhy } }), 'server')).toEqual({ runs: false, why: serverWhy });
+    expect(taskOnReal(task({ onServer: { simOnly: serverWhy } }), 'real')).toEqual({ runs: true });
     expect(offersReal([task({ simOnly: why, onServer: true })], {}, 'server')).toBe(true);
     expect(offersReal([task({ simOnly: why, onServer: true })], {})).toBe(false);
+  });
+
+  it('shows the checks only the Pod Security labels the learner or the setup set, not the ones the trainer relaxed', () => {
+    const ns = { metadata: { name: 'shop', annotations: { [RELAXED_PSA]: 'warn,audit' }, labels: {
+      'kubernetes.io/metadata.name': 'shop',
+      'pod-security.kubernetes.io/enforce': 'restricted',
+      'pod-security.kubernetes.io/warn': 'privileged',
+      'pod-security.kubernetes.io/audit': 'privileged' } } };
+    expect(withoutRelaxed(ns)).toEqual({ 'kubernetes.io/metadata.name': 'shop', 'pod-security.kubernetes.io/enforce': 'restricted' });
+    expect(withoutRelaxed({ metadata: { name: 'x', labels: { 'pod-security.kubernetes.io/enforce': 'privileged' } } })).toEqual({ 'pod-security.kubernetes.io/enforce': 'privileged' });
   });
 });

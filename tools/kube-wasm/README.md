@@ -128,14 +128,17 @@ Size patches (only for this build):
   serviceaccount-token, garbage-collector, pod-gc, resourcequota,
   node-lifecycle, taint-eviction, node-ipam, ttl, ttl-after-finished,
   csr signing/approving/cleaning, bootstrap-signer, token-cleaner,
-  clusterrole-aggregation and root-ca-cert-publisher. Left out:
-  horizontal-pod-autoscaler, disruption (PodDisruptionBudget status),
-  persistent volume binder/attach-detach/expander/protection, ephemeral
+  clusterrole-aggregation, root-ca-cert-publisher and the persistent volume
+  controllers persistentvolume-binder, persistentvolume-expander,
+  pvc-protection and pv-protection. Left out: horizontal-pod-autoscaler,
+  disruption (PodDisruptionBudget status), attach-detach, ephemeral
   volumes, VolumeAttributesClass protection, DRA controllers,
   storage-version GC and migrator, SELinux warning, admission policy
   status, legacy token cleaner, pod group protection, pod certificate
-  request cleaner, ClusterTrustBundle publisher. Consequence: PVCs are not
-  bound and PDBs get no status.
+  request cleaner, ClusterTrustBundle publisher. Consequence: PDBs get no
+  status and HPAs do nothing; static PersistentVolumes are bound to claims,
+  released and protected as upstream (dynamic provisioning needs a CSI
+  driver, which the node does not have).
 - `overlay.py`: build overlay for `text/template` and `reflect`, see
   "Linker method DCE".
 
@@ -210,7 +213,7 @@ a go-template, then wait 5 s and check that 3 pods exist with
 
 | What | Result |
 |---|---|
-| `kube.wasm` raw / gzip -9 / brotli q11 | 233.2 MB / 38.1 MB / 22.2 MB |
+| `kube.wasm` raw / gzip -9 / brotli q11 | 233.2 MB / 38.1 MB / 22.2 MB before the persistent volume controllers came back (+1.26 / +0.25 / +0.13 MB, see below); the other rows were measured with that build |
 | Build from a clean cache | ~4.5 min; relink after a change in `src/` ~10 s |
 | Compile (`compileStreaming`, also from a brotli-served file) | 0.2–0.4 s |
 | Go runtime init | ~0.25 s |
@@ -233,6 +236,7 @@ garbage collection stops the only thread.
 | Round 1 build | 290.7 | 25.4 | 0.90–0.91 GB | 4.2–4.7 s | the "3.3 GiB RSS" reported in round 1 was wrong: it summed every Chrome process on the machine |
 | Linker method DCE (`overlay.py`, patch 0002) | 238.9 | 22.8 | 0.83 GB | ~4 s | see below |
 | Lite controller-manager (patch 0003) | 233.2 | 22.1 | 0.83 GB | 3.8–4.2 s | default |
+| + persistent volume controllers back (patch 0003, CI) | +1.26 | +0.13 | not measured | not measured | default; measured in CI (`.github/workflows/kube-wasm.yml`) against the previous patch: 228.58 → 229.83 MB raw, 37.81 → 38.06 MB gzip, 22.21 → 22.34 MB brotli on ubuntu-latest with Go 1.27.4 (the absolute numbers differ from the pod's) |
 | + `wasm-opt -Oz` (binaryen 133, on the Mac) | 190.5 | 22.2 | 0.76 GB | 4.1 s | 220 s, 9.2 GB peak; smaller in memory, not on the wire; not in the default build |
 | `-gcflags=all=-l` (no inlining) | 220.4 | – | 0.83 GB | 6.8 s | rejected: commands ~30 % slower, ready over 5 s |
 | `GOGC=50` / `GOMEMLIMIT=256MiB` | – | – | 0.90 / 0.90 GB | – | no effect: wasm memory never shrinks and its peak is reached during start |
@@ -355,7 +359,9 @@ use, so the same checks judge both engines (tests:
 - kubectl's warning printer is process-wide while a command runs, so a
   controller warning could appear in that command's stderr.
 - The plain listener makes every in-process client an admin.
-- The lite build has no PersistentVolume, HPA or PDB controllers (see patch 0003).
+- The lite build has no HPA, PDB or attach-detach controllers (see patch 0003),
+  and the node has no CSI driver: only static PersistentVolumes (hostPath,
+  local) are bound.
 - Go's js/wasm runtime is single-threaded: all components share one core,
   and a long CPU-bound step (for example building the OpenAPI spec) blocks
   everything else until it finishes.

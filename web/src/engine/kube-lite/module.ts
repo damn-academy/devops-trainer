@@ -1,4 +1,5 @@
 import { helmCommand } from './helm';
+import { veleroCommand } from './velero';
 // kube-lite: the Kubernetes engine of the trainer (05 §5). It registers
 // kubectl and the trainer's `cluster` panel, the k8s facts scope, the
 // TerminalSetup.ext.k8s hook, the documentation pages (kubectl explain,
@@ -16,7 +17,7 @@ import { KUBE_WIDGETS } from './ui/widgets';
 import { NODEOPS_SETUP, nodeFacts } from './nodeops/index';
 
 export default defineModule({
-  commands: [kubectlCommand(), helmCommand(), clusterCommand()],
+  commands: [kubectlCommand(), helmCommand(), clusterCommand(), veleroCommand()],
   facts: [
     // Module 9's control-plane node first: it syncs the static pods, so the cluster's facts see them.
     { scope: 'node', collect: (m) => nodeFacts(m) },

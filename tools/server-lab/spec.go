@@ -39,6 +39,10 @@ type SpecNeeds struct {
 	Kernel bool       `json:"kernel,omitempty"`
 	Disks  []SpecDisk `json:"disks,omitempty"`
 	Nested bool       `json:"nested,omitempty"`
+	// Kubelet: the Kubernetes node kit (kit.go); ControlPlane: etcd and
+	// kube-apiserver start at boot, as in the browser's lab-kube-api.
+	Kubelet      bool `json:"kubelet,omitempty"`
+	ControlPlane bool `json:"controlPlane,omitempty"`
 }
 
 // SpecNIC is a machine's card on a lab network.
@@ -79,7 +83,7 @@ var krMachine = regexp.MustCompile(`^kr-[0-9]+$`)
 // container reports whether a container serves the machine: Alpine with
 // nothing a container cannot give.
 func (m SpecMachine) container() bool {
-	return m.OS == "alpine" && !m.Needs.Kernel && len(m.Needs.Disks) == 0 && !m.Needs.Nested
+	return m.OS == "alpine" && !m.Needs.Kernel && len(m.Needs.Disks) == 0 && !m.Needs.Nested && !m.Needs.Kubelet
 }
 
 // vlans are the VLANs a card's port carries; the first is untagged.
@@ -119,6 +123,9 @@ func (sp *LabSpec) check(maxMachines int) error {
 		case "alpine", "ubuntu", "installer":
 		default:
 			return fmt.Errorf("%s: unknown OS class %q", m.Name, m.OS)
+		}
+		if m.Needs.Kubelet && m.OS != "alpine" {
+			return fmt.Errorf("%s: the Kubernetes node kit runs on Alpine", m.Name)
 		}
 		if len(m.NICs) > 4 {
 			return fmt.Errorf("%s: at most 4 network cards", m.Name)

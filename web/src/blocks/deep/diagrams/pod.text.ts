@@ -82,9 +82,9 @@ export const text: Record<string, ItemText> = {
   },
   vol: {
     label: b('Том emptyDir', 'emptyDir volume'),
-    sub: b('каталог узла, живёт столько же, сколько под', 'a node directory that lives as long as the pod'),
+    sub: b('каталог узла, существует столько же, сколько под', 'a node directory that lives as long as the pod'),
     src: 'Том',
-    what: b('Том — это каталог, подключённый в контейнер мимо overlayfs, обычно через bind mount. Он не входит в верхний слой, поэтому переживает пересоздание контейнера. В Kubernetes томом может быть каталог узла, сетевой диск или временный каталог `emptyDir`, который живёт столько же, сколько под.', 'A volume is a directory attached to the container past overlayfs, usually with a bind mount. It is not part of the upper layer, so it survives the container being recreated. In Kubernetes a volume can be a node directory, a network disk or a temporary `emptyDir` directory that lives as long as the pod.'),
+    what: b('Том — это каталог, подключённый в контейнер мимо overlayfs, обычно через bind mount. Он не входит в верхний слой, поэтому переживает пересоздание контейнера. В Kubernetes томом может быть каталог узла, сетевой диск или временный каталог `emptyDir`, который существует столько же, сколько под.', 'A volume is a directory attached to the container past overlayfs, usually with a bind mount. It is not part of the upper layer, so it survives the container being recreated. In Kubernetes a volume can be a node directory, a network disk or a temporary `emptyDir` directory that lives as long as the pod.'),
     who: b('kubelet создаёт каталог в /var/lib/kubelet/pods/<uid>/volumes, а runc подключает его в контейнеры по разделу mounts.', 'kubelet creates the directory under /var/lib/kubelet/pods/<uid>/volumes, and runc mounts it into the containers from the mounts section.'),
     see: ['ls /var/lib/kubelet/pods/<uid>/volumes/kubernetes.io~empty-dir/', 'kubectl get pod web-7f9c -o jsonpath={.spec.volumes}'],
   },
@@ -106,7 +106,7 @@ export const text: Record<string, ItemText> = {
   },
   eHold: {
     label: b('создаёт и держит NET, IPC, UTS', 'creates and holds NET, IPC, UTS'),
-    what: b('Пространства NET, IPC и UTS пода принадлежат контейнеру pause и живут, пока он жив, даже если контейнеры приложений перезапускаются.', 'The pod’s NET, IPC and UTS namespaces belong to the pause container and live while it lives, even when the application containers restart.'),
+    what: b('Пространства NET, IPC и UTS пода принадлежат контейнеру pause и существуют, пока он работает, даже если контейнеры приложений перезапускаются.', 'The pod’s NET, IPC and UTS namespaces belong to the pause container and live while it lives, even when the application containers restart.'),
     who: b('runc при запуске pause.', 'runc, when pause starts.'),
     see: ['lsns -p <pid pause>'],
   },

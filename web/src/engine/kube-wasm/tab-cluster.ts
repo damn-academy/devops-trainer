@@ -10,6 +10,7 @@ import { nodeIdentity, startExtraNode, type ExtraNode } from './extra-node';
 import { AUDIT_ARGS, AUDIT_LOG, AUDIT_POLICY, AUDIT_POLICY_PATH, auditDecisions, realK8sFacts, RealTimeline, REAL_RESOURCES, type Decision } from '../kube-lite/real-facts';
 import type { K8sFacts } from '../kube-lite/facts';
 import { DNS_MANIFEST, dnsHosts } from '../kube-lite/real-dns';
+import { auditView } from '../kube-lite/audit-view';
 import { applySetup, clearExercises, clusterBaseline, listItems } from '../kube-lite/real-reset';
 import type { K8sSetup } from '../kube-lite/state';
 import type { Obj } from '../kube-lite/util';
@@ -68,6 +69,8 @@ class TabCluster {
   nodeConsole = '';
   private dnsHosts?: string;
   private auditOffset = 0;
+  /** Where the audit log of the current exercise starts (`cluster audit`). */
+  private exerciseAudit = 0;
   private baseline?: Set<string>;
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -216,6 +219,25 @@ class TabCluster {
     if (!r.code) this.dnsHosts = hosts;
   }
 
+  /**
+   * `cluster audit`: the events of the audit log since the exercise took the
+   * cluster, as the simulator's command shows them (audit-view.ts), without
+   * the trainer's own writes (the cluster DNS names it keeps in coredns-hosts).
+   */
+  audit(): string[] {
+    const bytes = this.k.memfs.readFile(AUDIT_LOG, this.exerciseAudit);
+    const text = bytes?.length ? new TextDecoder().decode(bytes) : '';
+    const own = (line: string) => {
+      try {
+        const ref = (JSON.parse(line) as Obj).objectRef ?? {};
+        return ref.namespace === 'kube-system' && ref.resource === 'configmaps' && ref.name === 'coredns-hosts';
+      } catch {
+        return false;
+      }
+    };
+    return auditView(text.split('\n').filter((l) => l && !own(l)).join('\n'));
+  }
+
   /** Raw lists for recording fixtures (tests of real-facts.ts). */
   async dump(): Promise<{ list: Obj; audit: string }> {
     const list = await this.listAll();
@@ -247,7 +269,10 @@ class TabCluster {
     // on the simulator, instead of all landing on the first node while the
     // others are still joining.
     if ((setup.workers ?? 1) > 1) await this.ensureWorkers(setup.workers!);
-    await applySetup(this.adminLine, setup);
+    // `cluster audit` shows the exercise from here: its setup and the learner's requests, not the reset.
+    this.readAudit();
+    this.exerciseAudit = this.auditOffset;
+    await applySetup(this.adminLine, setup, (line, stdin) => this.kubectl(splitArgs(line), stdin));
     for (const key of ['addons', 'nodes', 'components', 'after', 'bare', 'kubeadmVersion', 'proxyReplacement'] as const) {
       if (setup[key] !== undefined && !(Array.isArray(setup[key]) && !(setup[key] as unknown[]).length)) skipped.push(key);
     }

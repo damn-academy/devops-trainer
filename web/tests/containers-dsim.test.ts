@@ -9,7 +9,8 @@ import { dockerOf, parseRef, stopOutcome } from '../src/engine/dsim/engine';
 import { diff, merge, chainIds, makeLayer, file, whiteout } from '../src/engine/dsim/layers';
 import { render } from '../src/engine/dsim/template';
 import { parseDockerfile, ignoredBy } from '../src/engine/dsim/build';
-import type { TerminalSetup } from '../src/core/types';
+import type { TerminalSection, TerminalSetup } from '../src/core/types';
+import { composeLesson } from '../src/blocks/containers/lessons/compose';
 
 beforeAll(() => {
   for (const c of [...BUILTINS, ...BASIC_COMMANDS, ...(dsim.commands ?? [])]) if (!terminalRegistry.commands.get(c.name)) terminalRegistry.commands.add(c);
@@ -275,6 +276,62 @@ describe('dsim: compose', () => {
     await sh(m, 'docker compose down');
     expect((await m.facts()).containers).toEqual([]);
     expect(((await m.facts()).volumes as { name: string }[]).map((v) => v.name)).toContain('shop_db-data');
+  });
+
+  it('keeps tables in the volume and moves them with pg_dump and psql', async () => {
+    const yaml = 'services:\n  db:\n    image: postgres:17-alpine\n    environment:\n      POSTGRES_PASSWORD: pw\n    volumes:\n      - db-data:/var/lib/postgresql/data\nvolumes:\n  db-data:\n';
+    const seed = 'CREATE TABLE orders (id integer NOT NULL, item text, qty integer);\nINSERT INTO orders VALUES (1, \'green tea\', 2), (2, \'oolong\', 1), (3, \'pu-erh\', 5);\n';
+    const m = await mk({ files: [{ path: '~/shop/compose.yaml', content: yaml }, { path: '~/seed.sql', content: seed }, { path: '~/shop-new/compose.yaml', content: yaml }], cwd: '~/shop', ext: { docker: { timeScale: 0 } } });
+    expect((await sh(m, 'docker compose up -d')).exit).toBe(0);
+    const seeded = await sh(m, 'docker compose exec -T db psql -U postgres < ~/seed.sql');
+    expect(seeded.out).toContain('INSERT 0 3');
+    expect((await sh(m, 'docker compose exec -T db psql -U postgres -tA -c "SELECT count(*) FROM orders"')).out.trim()).toBe('3');
+    const dump = await sh(m, 'docker compose exec -T db pg_dump -U postgres postgres > ~/backup.sql');
+    expect(dump.exit).toBe(0);
+    expect((await sh(m, 'cat ~/backup.sql')).out).toContain('COPY public.orders (id, item, qty) FROM stdin;');
+    // The same compose.yaml in another directory is another project with its own, empty volume.
+    await sh(m, 'cd ~/shop-new');
+    expect((await sh(m, 'docker compose up -d')).exit).toBe(0);
+    const empty = await sh(m, 'docker compose exec -T db psql -U postgres -c "SELECT count(*) FROM orders"');
+    expect(empty.exit).toBe(1);
+    expect(empty.out).toContain('relation "orders" does not exist');
+    expect((await sh(m, 'docker compose exec -T db psql -U postgres < ~/backup.sql')).out).toContain('COPY 3');
+    const rows = await sh(m, 'docker compose exec -T db psql -U postgres -c "SELECT * FROM orders ORDER BY id"');
+    expect(rows.out).toContain('pu-erh');
+    expect(rows.out).toContain('(3 rows)');
+    // The data survives re-creating the destination, and the source volume is untouched.
+    await sh(m, 'docker compose down');
+    await sh(m, 'docker compose up -d');
+    expect((await sh(m, 'docker compose exec -T db psql -U postgres -tA -c "SELECT count(*) FROM orders"')).out.trim()).toBe('3');
+    const a = (await sh(m, 'docker compose exec -T db pg_dump -U postgres -a -t orders | sha256sum')).out.split(' ')[0];
+    await sh(m, 'cd ~/shop');
+    const b = (await sh(m, 'docker compose exec -T db pg_dump -U postgres -a -t orders | sha256sum')).out.split(' ')[0];
+    expect(a).toMatch(/^[0-9a-f]{64}$/);
+    expect(a).toBe(b);
+    const tables = Object.fromEntries(((await m.facts()).volumes as { name: string; tables: Record<string, string[][]> }[]).map((v) => [v.name, v.tables]));
+    expect(tables['shop-new_db-data'].orders).toEqual(tables['shop_db-data'].orders);
+    expect(tables['shop_db-data'].orders).toHaveLength(3);
+    const vols = ((await m.facts()).volumes as { name: string }[]).map((v) => v.name);
+    expect(vols).toEqual(expect.arrayContaining(['shop_db-data', 'shop-new_db-data']));
+  });
+
+  it('passes the optional migration exercise of the Compose lesson with its own setup and checks', async () => {
+    const sec = composeLesson.sections.find((x) => x.id === 'move') as TerminalSection;
+    const m = await mk(sec.setup);
+    const check = async (id: string) => evaluateCheck(sec.tasks.find((t) => t.id === id)!.check, await m.facts()).pass;
+    expect((await sh(m, 'pwd')).out.trim()).toMatch(/shop-copy$/);
+    expect((await sh(m, 'ls /tmp')).out).not.toContain('seed.sql');
+    expect(await check('restore')).toBe(false);
+    await sh(m, 'docker compose up -d');
+    expect((await sh(m, 'docker compose exec -T db psql -U postgres -c "SELECT count(*) FROM orders"')).out).toContain('does not exist');
+    expect(await check('empty')).toBe(true);
+    await sh(m, 'cd ~/shop && docker compose exec -T db pg_dump -U postgres postgres > ~/orders.sql');
+    await sh(m, 'cd ~/shop-copy && docker compose exec -T db psql -U postgres < ~/orders.sql');
+    expect(await check('restore')).toBe(true);
+    expect(await check('persist')).toBe(false);
+    await sh(m, 'docker compose down && docker compose up -d');
+    await sh(m, 'docker compose exec -T db psql -U postgres -c "SELECT count(*) FROM orders"');
+    expect(await check('persist')).toBe(true);
   });
 
   it('starts the API too early without a health condition', async () => {

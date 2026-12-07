@@ -27,6 +27,12 @@
 //          pipelines and glab on the simulated forge)
 
 import { CATALOG_DEEP_M09 } from './catalog-deep-m09.mjs';
+import { DEEP_M03_CATALOG } from './catalog-deep-m03.mjs';
+import { CATALOG_DEEP_M04 } from './catalog-deep-m04.mjs';
+import { CATALOG_DEEP_M05 } from './catalog-deep-m05.mjs';
+import { CATALOG_DEEP_M06 } from './catalog-deep-m06.mjs';
+import { DEEP_M07_CATALOG } from './catalog-deep-m07.mjs';
+import { DEEP_M08_CATALOG } from './catalog-deep-m08.mjs';
 
 /** A heredoc that writes `text` into `path`. */
 const file = (path, text) => `cat > ${path} <<'EOF'\n${text.endsWith('\n') ? text : `${text}\n`}EOF`;
@@ -83,7 +89,6 @@ ${manual ? '      when: manual\n' : ''}`;
 const ciProduction = (manual) => `stages: [build, deploy, rollback, production]\n\n${BUILD_TAG}\n${deployJob('', '', WAIT)}\n${ROLLBACK_JOB}\n${productionJob(manual)}`;
 const ANNOTATE = '    - kubectl annotate deployment/web kubernetes.io/change-cause="commit $CI_COMMIT_SHORT_SHA" --overwrite\n';
 const CI_CAUSE = `stages: [build, deploy, rollback]\n\n${BUILD_TAG}\n${deployJob('', ANNOTATE, WAIT)}\n${ROLLBACK_JOB}`;
-const CI_CAUSE_LATE = `stages: [build, deploy, rollback]\n\n${BUILD_TAG}\n${deployJob('', '', ANNOTATE + WAIT)}\n${ROLLBACK_JOB}`;
 
 const push = (message) => [`git commit -am "${message}"`, 'git push'];
 const pushEmpty = (message) => [`git commit --allow-empty -m "${message}"`, 'git push'];
@@ -350,6 +355,12 @@ const SA_CI = '--as=system:serviceaccount:prod:ci-deployer';
 const HELM_REPO = 'helm repo add training https://charts.example.test';
 
 export const CATALOG = {
+  // ── Kubernetes Deep Dive, module 3 (deep.* and training.*) ──
+  ...DEEP_M03_CATALOG,
+  // ── Kubernetes Deep Dive, module 7 (deep.*) ──
+  ...DEEP_M07_CATALOG,
+  // ── Kubernetes Deep Dive, module 8 (deep.*) ──
+  ...DEEP_M08_CATALOG,
   // ── deploying from CI: the lab ──
   'cicd-k8s.deploy/lab': [
     { task: 'key', needs: CI,
@@ -848,9 +859,20 @@ export const CATALOG = {
   ],
   'cicd-k8s.exam/cause': [
     { task: 'x-cause', needs: CI,
-      // The cause is recorded after the new revision appeared.
-      wrong: [file('.gitlab-ci.yml', CI_CAUSE_LATE), ...push('Record the cause')],
+      // The pipeline waits for the rollout but records no cause. (Recording
+      // it after the rollout works too: the Deployment controller copies
+      // change-cause to the current revision's ReplicaSet on every sync.)
+      wrong: [file('.gitlab-ci.yml', CI_GOOD), ...push('Wait for the rollout')],
       do: [file('.gitlab-ci.yml', CI_CAUSE), ...push('Record the cause first')] },
   ],
+  ...CATALOG_DEEP_M04,
+
+  // ── Kubernetes Deep Dive, module 5 ──
+  ...CATALOG_DEEP_M05,
+
+  // ── Kubernetes Deep Dive, module 6 ──
+  ...CATALOG_DEEP_M06,
+
+  // ── Kubernetes Deep Dive, module 9 ──
   ...CATALOG_DEEP_M09,
 };

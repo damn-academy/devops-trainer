@@ -9,6 +9,7 @@ import { nodeUsage, podRequests } from '../scheduler';
 import { age, fmtMem, fmtMilli, bytes, cpuMilli, type Obj } from '../util';
 import { podStatusWord, nodeStatusWord, toYaml } from './printers';
 import { unb64 } from '../admission';
+import { storageDescribe } from '../storage';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -174,8 +175,11 @@ function describePod(c: Cluster, p: Obj): string {
   s += annotationsBlock(p.metadata.annotations, W);
   if (p.metadata.deletionTimestamp) s += `${'Status:'.padEnd(W)}Terminating (lasts ${age(Math.max(0, c.now - Date.parse(p.metadata.deletionTimestamp) + (p.metadata.deletionGracePeriodSeconds ?? 30) * 1000))})\n${'Termination Grace Period:'.padEnd(W)}${p.metadata.deletionGracePeriodSeconds ?? 30}s\n`;
   else s += `${'Status:'.padEnd(W)}${p.status?.phase ?? 'Pending'}\n`;
+  if (p.status?.reason) s += `${'Reason:'.padEnd(W)}${p.status.reason}\n`;
+  if (p.status?.message) s += `${'Message:'.padEnd(W)}${p.status.message}\n`;
   s += `${'IP:'.padEnd(W)}${p.status?.podIP ?? ''}\n`;
   s += `IPs:${p.status?.podIP ? `\n  IP:  ${p.status.podIP}` : `               <none>`}\n`;
+  if (p.status?.nominatedNodeName) s += `NominatedNodeName:  ${p.status.nominatedNodeName}\n`;
   const owner = controllerOf(p);
   if (owner) s += `Controlled By:  ${owner.kind}/${owner.name}\n`;
   s += 'Containers:\n' + containersBlock(c, p, p.spec, p.metadata.namespace, '  ');
@@ -382,8 +386,9 @@ function describeJob(c: Cluster, j: Obj): string {
   s += kv(
     [
       ['Parallelism', String(j.spec.parallelism ?? 1)],
-      ['Completions', String(j.spec.completions ?? 1)],
+      ['Completions', j.spec.completions !== undefined ? String(j.spec.completions) : '<unset>'],
       ['Completion Mode', j.spec.completionMode ?? 'NonIndexed'],
+      ...(j.spec.completionMode === 'Indexed' ? ([['Completed Indexes', j.status?.completedIndexes || '<none>']] as [string, string][]) : []),
       ['Suspend', String(j.spec.suspend ?? false)],
       ['Backoff Limit', String(j.spec.backoffLimit ?? 6)],
       ...(j.spec.activeDeadlineSeconds ? ([['Active Deadline Seconds', `${j.spec.activeDeadlineSeconds}s`]] as [string, string][]) : []),
@@ -395,6 +400,65 @@ function describeJob(c: Cluster, j: Obj): string {
   );
   s += podTemplateBlock(c, j.spec.template, j.metadata.namespace);
   s += eventsBlock(c, j);
+  return s;
+}
+
+function selectorText(sel: Obj | undefined): string {
+  if (!sel) return '<unset>';
+  const parts = [
+    ...Object.entries(sel.matchLabels ?? {}).map(([k, v]) => `${k}=${v}`),
+    ...(sel.matchExpressions ?? []).map((e: Obj) => (e.operator === 'Exists' ? e.key : e.operator === 'DoesNotExist' ? `!${e.key}` : `${e.key} ${e.operator === 'In' ? 'in' : 'notin'} (${(e.values ?? []).join(',')})`)),
+  ];
+  return parts.length ? parts.join(',') : '<none>';
+}
+
+function describePdb(c: Cluster, b: Obj): string {
+  const st = b.status ?? {};
+  const rows: [string, string][] = [['Name', b.metadata.name], ['Namespace', b.metadata.namespace]];
+  if (b.spec?.minAvailable !== undefined) rows.push(['Min available', String(b.spec.minAvailable)]);
+  else if (b.spec?.maxUnavailable !== undefined) rows.push(['Max unavailable', String(b.spec.maxUnavailable)]);
+  rows.push(['Selector', selectorText(b.spec?.selector)]);
+  const W = 26;
+  let s = kv(rows, W);
+  s += 'Status:\n';
+  s += kv([['    Allowed disruptions', String(st.disruptionsAllowed ?? 0)], ['    Current', String(st.currentHealthy ?? 0)], ['    Desired', String(st.desiredHealthy ?? 0)], ['    Total', String(st.expectedPods ?? 0)]], W);
+  s += eventsBlock(c, b);
+  return s;
+}
+
+function describePriorityClass(c: Cluster, pc: Obj): string {
+  const W = 19;
+  let s = kv([['Name', pc.metadata.name], ['Value', String(pc.value ?? 0)], ['GlobalDefault', String(!!pc.globalDefault)], ['PreemptionPolicy', pc.preemptionPolicy ?? 'PreemptLowerPriority'], ['Description', pc.description ?? '']], W);
+  s += annotationsBlock(pc.metadata.annotations, W);
+  s += eventsBlock(c, pc);
+  return s;
+}
+
+function describeCronJob(c: Cluster, cj: Obj): string {
+  const W = 31;
+  const spec = cj.spec ?? {};
+  const jt = spec.jobTemplate?.spec ?? {};
+  let s = kv([['Name', cj.metadata.name], ['Namespace', cj.metadata.namespace]], W);
+  s += labelsBlock('Labels', cj.metadata.labels, W);
+  s += annotationsBlock(cj.metadata.annotations, W);
+  s += kv(
+    [
+      ['Schedule', spec.schedule ?? ''],
+      ['Concurrency Policy', spec.concurrencyPolicy ?? 'Allow'],
+      ['Suspend', spec.suspend ? 'True' : 'False'],
+      ['Successful Job History Limit', String(spec.successfulJobsHistoryLimit ?? 3)],
+      ['Failed Job History Limit', String(spec.failedJobsHistoryLimit ?? 1)],
+      ['Starting Deadline Seconds', typeof spec.startingDeadlineSeconds === 'number' ? `${spec.startingDeadlineSeconds}s` : '<unset>'],
+      ['Selector', jt.selector ? selectorText(jt.selector) : '<unset>'],
+      ['Parallelism', jt.parallelism !== undefined ? String(jt.parallelism) : '<unset>'],
+      ['Completions', jt.completions !== undefined ? String(jt.completions) : '<unset>'],
+    ],
+    W,
+  );
+  s += podTemplateBlock(c, jt.template ?? {}, cj.metadata.namespace);
+  s += `Last Schedule Time:  ${cj.status?.lastScheduleTime ? rfc1123(cj.status.lastScheduleTime) : '<unset>'}\n`;
+  s += `Active Jobs:         ${(cj.status?.active ?? []).map((r: Obj) => r.name).join(', ') || '<none>'}\n`;
+  s += eventsBlock(c, cj);
   return s;
 }
 
@@ -429,7 +493,15 @@ export function describe(c: Cluster, o: Obj): string {
       return describeNamespace(c, o);
     case 'Job':
       return describeJob(c, o);
+    case 'PodDisruptionBudget':
+      return describePdb(c, o);
+    case 'PriorityClass':
+      return describePriorityClass(c, o);
+    case 'CronJob':
+      return describeCronJob(c, o);
     default: {
+      const storage = storageDescribe(c, o);
+      if (storage) return storage;
       let s = kv([['Name', o.metadata.name], ...(o.metadata.namespace ? ([['Namespace', o.metadata.namespace]] as [string, string][]) : [])], 14);
       s += labelsBlock('Labels', o.metadata.labels, 14);
       s += annotationsBlock(o.metadata.annotations, 14);

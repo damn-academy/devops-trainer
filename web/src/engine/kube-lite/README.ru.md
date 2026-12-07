@@ -56,6 +56,16 @@ Error from server (Forbidden): pods is forbidden: User "developer" cannot list r
 `sh -c 'curl -k -H "Authorization: Bearer $(cat /var/run/secrets/kubernetes.io/serviceaccount/token)" https://kubernetes.default.svc/api/v1/namespaces/default/pods'`.
 Эти токены намеренно действуют только в симуляторе и не являются криптографическими токенами Kubernetes.
 
+### Удостоверения, допуск и аудит
+
+Модуль 7 курса Kubernetes Deep Dive (доступ, удостоверения, допуск) работает в симуляторе с текстами самого API-сервера. Стенограммы в `tests/fixtures/kube-wasm-m07`, записанные на kube-apiserver 1.37 (kube.wasm), воспроизводит тест `tests/kube-lite-m07.test.ts`, который сравнивает каждую строку.
+
+Учётные данные (`authn.ts`). kubectl проверяет пользователя из kubeconfig до любого запроса. Токен ServiceAccount, выданный командой `kubectl create token NAME [--duration=10m] [--audience=…] [-o yaml]`, представляет собой подписанный JWT с UID учётной записи: он перестаёт действовать, когда истекает срок или учётную запись удаляют, даже если затем создают новую с тем же именем. Клиентский сертификат получают через CertificateSigningRequest: запрос одобряют командой `kubectl certificate approve|deny NAME`, после чего подписывающий контроллер в controller manager выпускает сертификат для `kubernetes.io/kube-apiserver-client`, а закрытый ключ в kubeconfig должен ему соответствовать. На неизвестный токен или сертификат, который кластер не подписывал, kubectl отвечает `error: You must be logged in to the server (Unauthorized)`. Команды `kubectl config set-cluster` и `set-credentials` записывают kubeconfig (с `--embed-certs` содержимое файлов встраивается в него), а `kubectl auth whoami [-o yaml]` показывает пользователя, его UID, группы и идентификатор учётных данных. Флаги `--as` и `--as-group` по-прежнему подменяют пользователя, а `base64` (кодирование и `-d`) работает как команда оболочки.
+
+Допуск (`admit.ts`, `policy.ts`, `psa.ts`, `cel.ts`). Каждое создание, обновление, patch и apply, в том числе с `--dry-run=server`, а также поды, которые создают контроллеры, проходят цепочку в том порядке, в каком её проходит kube-apiserver: встроенные значения по умолчанию, MutatingAdmissionPolicy, изменяющие вебхуки, проверка схемы, Pod Security admission, ValidatingAdmissionPolicy и проверяющие вебхуки. Политики выполняют подмножество CEL (макросы, необязательные значения, строки, списки, словари, значения `Object{}` и JSONPatch) и сообщают об ошибках компиляции и вычисления теми же словами, что и API-сервер; поддерживаются действия привязки Deny, Warn и Audit, а также `reason`, `messageExpression`, `matchConditions`, `variables` и `failurePolicy`. Команда `kubectl scale` идёт через подресурс `scale`, поэтому правило для `deployments` её не видит. Вебхуки сопоставляются с запросом так же, как настоящие, но отвечать им некому: подходящий вебхук завершается ошибкой `service "x" not found` или `connection refused`, и дальнейшее решает его `failurePolicy`. Pod Security читает метки пространства имён `pod-security.kubernetes.io/{enforce,warn,audit}` и выполняет проверки уровней baseline и restricted в порядке API-сервера: уровень enforce отклоняет под, рабочие нагрузки и уровень warn получают предупреждения, а при смене метки пространства имён API-сервер предупреждает о подах, которые в нём уже работают. Отклонённый под контроллера становится событием `FailedCreate` его ReplicaSet.
+
+Аудит (`audit.ts`). Каждый запрос kubectl ученика записывается как событие аудита в формате JSON, которым пользуется kube-apiserver: с пользователем, подменённым пользователем, причиной решения RBAC и аннотациями `pod-security.kubernetes.io/*` и `validation.policy.admission.k8s.io/validation_failure`. Команда `cluster audit` печатает изменения и отказы из журнала, по одному событию в строке; в кластере во вкладке браузера она читает журнал самого kube-apiserver с того момента, когда упражнение получило кластер.
+
 ### StatefulSet
 
 Контроллер создаёт поды с порядковыми номерами в именах, полями hostname и subdomain и метками `statefulset.kubernetes.io/pod-name`, `apps.kubernetes.io/pod-index` и `controller-revision-hash`. Политика OrderedReady запускает следующий под только после готовности предыдущего, а при уменьшении числа реплик удаляет поды начиная со старшего номера и дожидается их завершения. Политика Parallel создаёт и завершает реплики одновременно. Скользящее обновление заменяет сначала под со старшим номером и ждёт его готовности, прежде чем двигаться дальше; поддерживаются partition и OnDelete. ControllerRevision хранят историю шаблона в хранилище объектов.
@@ -106,6 +116,20 @@ helm uninstall web [--keep-history]
 NAME  NAMESPACE  REVISION  UPDATED  STATUS  CHART  APP VERSION
 REVISION  UPDATED  STATUS  CHART  APP VERSION  DESCRIPTION
 ```
+
+### Планирование, приоритеты и бюджеты прерываний
+
+Планировщик проверяет узлы фильтрами профиля по умолчанию в том же порядке, что и kube-scheduler, и пишет в FailedScheduling настоящие причины, в том числе про правила совместного и раздельного размещения подов и про ограничения равномерного распределения. Оценка узлов складывается из взвешенных плагинов, приведённых к шкале 0–100, поэтому предпочтительное сродство с узлом, ограничения PreferNoSchedule, предпочтительное (анти)сродство подов и ScheduleAnyway влияют на выбор узла. Ожидающие поды планировщик берёт по убыванию приоритета.
+
+Классы приоритета (`pc`) уже содержат `system-cluster-critical` и `system-node-critical`. Плагин допуска Priority вычисляет `spec.priority`, отклоняет неизвестный класс (у ReplicaSet тогда появляется событие FailedCreate) и не принимает приоритет, записанный вручную. При вытеснении планировщик выбирает узел и жертвы по правилам kube-scheduler, в первую очередь щадит поды, защищённые бюджетом, помечает жертвы условием DisruptionTarget и событием Preempted и записывает узел в `status.nominatedNodeName` вытесняющего пода.
+
+Бюджет прерываний (`pdb`) обслуживает контроллер, который считает здоровые поды и допустимое число прерываний. API выселения отвечает кодом 429 с настоящим сообщением, а `kubectl drain` выселяет поды через него и повторяет попытку каждые 5 секунд виртуального времени. Без `--timeout` команда останавливается через 5 виртуальных минут с пометкой `(trainer)`, а с `--timeout` завершается настоящей ошибкой `global timeout reached`.
+
+### CronJob, Job и выселение при нехватке памяти
+
+CronJob (`cj`) понимает синтаксис cron с именами, шагами, дескрипторами и `@every`, а также поле `timeZone`. Контроллер создаёт Job с именем `<cronjob>-<минуты с начала эпохи>`, соблюдает `concurrencyPolicy`, `suspend`, `startingDeadlineSeconds` и пределы истории и пишет те же события, что настоящий. Job поддерживает режим Indexed, очередь работ без `completions` и `podFailurePolicy` с действиями FailJob и Ignore.
+
+Каждый kubelet считает свободную память узла как объём памяти за вычетом системной части и рабочих наборов контейнеров. Когда её становится меньше 100Mi, узел сообщает MemoryPressure, получает ограничение `node.kubernetes.io/memory-pressure:NoSchedule`, а kubelet раз в 10 секунд выселяет по одному поду в порядке, принятом в Kubernetes. Выселенный под остаётся в API в состоянии Failed с причиной Evicted, и контроллер создаёт ему замену. Условие снимается через 5 минут после последнего превышения порога.
 
 ### Ограничения
 
@@ -207,6 +231,7 @@ const facts = await m.facts();                   // facts.k8s.pods, facts.k8s.ob
 - `tests/kubernetes-kube-lite.test.ts` проверяет вспомогательные функции (хеши, количества ресурсов, возраст объектов) и кластер: хранилище, контроллеры, планировщик, kubelet, сеть и вывод kubectl.
 - `tests/kube-lite-depth.test.ts` проверяет границу авторизации API и команды RBAC, согласование StatefulSet, жизненный цикл релизов Helm, а также отказы при авторизации и выкатке.
 - `tests/kube-lite-fidelity.test.ts` содержит регрессионные проверки точности уроков.
+- `tests/kube-lite-m07.test.ts`, `tests/kube-lite-cel.test.ts` и `tests/kube-lite-real-reset.test.ts` сверяют модуль 7 с записями kube-apiserver 1.37, проверяют подмножество CEL и сброс настоящего кластера: удаление объектов допуска и меток Pod Security.
 - `tests/kubernetes-addons.test.ts` проверяет, что каждое дополнение работает, только пока оно установлено и его под запущен, и что каждый сценарий конструктора показывает свой настоящий симптом.
 - `tests/kubernetes-access-storage-helm.test.ts`, `tests/kubernetes-content.test.ts`, `tests/kubernetes-beginner-solutions.test.ts`, `tests/kubernetes-round2.test.ts`, `tests/kubernetes-w4.test.ts` и `tests/kubernetes-exams.test.ts` доказывают, что каждое задание по Kubernetes в начале не выполнено и выполняется после эталонного решения.
 - `tests/kubernetes-realcheck.test.ts` проверяет `trainer-check.sh` и разбор напечатанного им блока.

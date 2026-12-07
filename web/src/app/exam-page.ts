@@ -19,7 +19,7 @@ import { href } from '../core/router';
 import { store } from '../core/store';
 import type { Exam, ExamTask, Facts, Mounted } from '../core/types';
 import { openDoc } from '../engine/docs/viewer';
-import { examGate, newSeed, pickTasks, protocol, scoreExam, type ExamProtocol } from '../engine/quiz/exam';
+import { examGate, newSeed, pickExplain, pickTasks, protocol, scoreExam, type ExamProtocol } from '../engine/quiz/exam';
 import { mountQuiz } from '../engine/quiz/render';
 import { conceptLink, emptyState, levelFor, prose, setTitle, type Page } from './common';
 import { mountRealCard, mountRealLab, realHowTo, type RealCardView } from './real/panel';
@@ -233,7 +233,7 @@ export function examPage(id: string): Page {
 
   const explainStep = (mode: 'exam' | 'training', seed: string, tasks: ExamTask[], results: Map<string, number>, started: Date) => {
     const finished = new Date();
-    const qs = exam.explain ?? [];
+    const qs = pickExplain(exam, seed);
     if (!qs.length) return result(mode, seed, tasks, results, started, finished, []);
     clear(root);
     const covered = new Map<string, Set<number>>(qs.map((q) => [q.id, new Set()]));

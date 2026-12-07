@@ -71,6 +71,7 @@ export const ENGINE_L = {
   nodeWait: bi('Узел подключается к кластеру, и поды запустятся, когда он ответит', 'The node is joining the cluster, and pods start once it answers'),
   nodeUp: bi('Узел подключился к кластеру и запускает поды', 'The node has joined the cluster and runs pods'),
   simOnly: bi('Только в симуляторе', 'Simulator only'),
+  realOnly: bi('Только в настоящем кластере', 'Real cluster only'),
   /** An exercise that needs more than the restored worker node. */
   workers: (n: number) => bi(
     `Этому упражнению нужно ${n} рабочих узла. Первый узел вкладка восстанавливает из снимка, а каждый следующий загружается в своём эмуляторе с нуля, примерно за ${WORKER_BOOT_MIN} минут, и добавляет к памяти вкладки около ${WORKER_GB.toLocaleString('ru')} ГБ. Всего вкладка займёт около ${(3 + (n - 1) * WORKER_GB).toLocaleString('ru')} ГБ, поэтому на компьютере с 8 ГБ памяти лучше закрыть другие программы.`,
@@ -103,19 +104,29 @@ export function taskOnReal(task: Task, engine: K8sEngine = 'real'): { runs: bool
   const r: RealSupport = task.real ?? {};
   if (engine === 'server') {
     if ('simOnly' in r) return r.onServer === true ? { runs: true } : { runs: false, why: r.onServer?.simOnly ?? r.simOnly };
-    return { runs: true };
+    return 'onServer' in r && r.onServer ? { runs: false, why: r.onServer.simOnly } : { runs: true };
   }
   if ('simOnly' in r) return { runs: false, why: r.simOnly };
+  if ('realOnly' in r && r.serverOnly) return { runs: false, why: r.realOnly };
   const missing = missingImages(r.images);
   return missing.length ? { runs: true, missing } : { runs: true };
 }
+
+/** How a task fares on the simulator: it runs unless it needs the real API (realOnly, with the reason). */
+export function taskOnSim(task: Task): { runs: boolean; why?: Bi } {
+  const r: RealSupport = task.real ?? {};
+  return 'realOnly' in r ? { runs: false, why: r.realOnly } : { runs: true };
+}
+
+/** Does this task run on the engine the terminal uses now? */
+export const taskRunsOn = (task: Task, engine: K8sEngine): boolean => (engine === 'sim' ? taskOnSim(task).runs : taskOnReal(task, engine).runs);
 
 /** Does a terminal offer the real cluster at all (the tab's, or with engine 'server' the server's)? */
 export const offersReal = (tasks: Task[], k8s: unknown, engine: K8sEngine = 'real') => !!k8s && tasks.some((x) => taskOnReal(x, engine).runs);
 
 // ── the terminal on the real cluster ──
 
-const FILE_FLAGS = new Set(['-f', '--filename', '--from-file', '--from-env-file', '-k', '--kustomize']);
+const FILE_FLAGS = new Set(['-f', '--filename', '--from-file', '--from-env-file', '-k', '--kustomize', '--client-certificate', '--client-key', '--certificate-authority']);
 
 /** Paths the Go side resolves from its working directory, "/". */
 const goPath = (p: string) => (p.startsWith('/') ? p : `/${p}`).replace(/\/\.\//g, '/');
@@ -292,6 +303,15 @@ function realClusterCommand(cluster: RealCluster): ShellCommand {
         if (r.stdout) ctx.out(r.stdout);
         if (r.stderr) ctx.err(r.stderr);
         return r.code;
+      }
+      if (sub === 'audit') {
+        // The company's server writes its audit log on the control-plane host, which the trainer does not read.
+        if (cluster.kind === 'server') {
+          ctx.out(`${TRAINER} ${t(bi('Журнал аудита API-сервера компании лежит на её управляющем узле, и тренажёр его не читает. Команда cluster audit работает в симуляторе и в кластере во вкладке браузера.', 'The audit log of the company’s API server is kept on its control-plane host, and the trainer does not read it. cluster audit works on the simulator and on the cluster in the browser tab.'))}\n`);
+          return 0;
+        }
+        for (const line of cluster.audit()) ctx.out(line + '\n');
+        return 0;
       }
       if (sub !== 'power' || (state !== 'off' && state !== 'on') || !node) return simOnly.run(ctx);
       try {

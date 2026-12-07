@@ -83,6 +83,10 @@ spec:
             # learner shares one bucket: these are effectively global limits.
             - {name: REPORT_LIMIT_PER_HOUR, value: '300'}
             - {name: FOLLOW_LIMIT_PER_HOUR, value: '3000'}
+            - {name: CERT_LIMIT_PER_HOUR, value: '300'}
+            # Certificates take course titles from the published catalog and name the LinkedIn page as the issuer.
+            - {name: CERT_CATALOG_URL, value: 'https://DT_HOST/catalog-courses.json'}
+            - {name: CERT_LINKEDIN_ORG_ID, value: '147065894'}
             - {name: TMPDIR, value: /tmp}
           envFrom:
             - secretRef: {name: feedback-secrets}
@@ -206,6 +210,7 @@ spec:
         paths:
           - {path: /api/feedback, pathType: Prefix, backend: {service: {name: feedback, port: {name: http}}}}
           - {path: /admin, pathType: Prefix, backend: {service: {name: feedback, port: {name: http}}}}
+          - {path: /cert, pathType: Prefix, backend: {service: {name: feedback, port: {name: http}}}}
 ---
 # The first testers got the stand address; keep their links working.
 apiVersion: networking.k8s.io/v1

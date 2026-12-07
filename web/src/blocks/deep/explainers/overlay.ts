@@ -112,7 +112,7 @@ export function apply(fs0: Fs, a: Action, n: number): Step[] {
         'The container deletes {p}. The lower layers are read-only, and overlayfs cannot remove the file from them. Instead it puts a whiteout into the upper layer, a character device with numbers 0, 0. The whiteout hides the file in merged, while in the lower layers it is still there.'), { p }) }];
     }
     delete fs.upper[p];
-    return [{ id, focus: 'upper', fs, caption: fmt(bi('Контейнер удаляет {p}. Файл лежал только в верхнем слое, поэтому overlayfs просто удаляет его оттуда, и заглушка не нужна.', 'The container deletes {p}. The file lay only in the upper layer, so overlayfs just removes it from there, and no whiteout is needed.'), { p }) }];
+    return [{ id, focus: 'upper', fs, caption: fmt(bi('Контейнер удаляет {p}. Файл лежал только в верхнем слое, поэтому overlayfs удаляет его оттуда, и заглушка не нужна.', 'The container deletes {p}. The file lay only in the upper layer, so overlayfs just removes it from there, and no whiteout is needed.'), { p }) }];
   }
   if (a.op === 'create') {
     const fs = clone(fs0);

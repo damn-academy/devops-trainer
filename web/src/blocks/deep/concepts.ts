@@ -13,6 +13,13 @@
 
 import { bi } from '../../core/i18n';
 import type { Concept } from '../../core/types';
+import { M02_CONCEPTS } from './m02/concepts';
+import { M03_CONCEPTS } from './m03/concepts';
+import { M04_CONCEPTS } from './m04/concepts';
+import { M05_CONCEPTS } from './m05/concepts';
+import { M06_CONCEPTS } from './m06/concepts';
+import { M07_CONCEPTS } from './m07/concepts';
+import { M08_CONCEPTS } from './m08/concepts';
 import { M09_CONCEPTS } from './m09/concepts';
 
 const c = (id: string, introducedIn: string, term: [string, string], short: [string, string], forms?: Concept['forms']): Concept => ({
@@ -122,7 +129,7 @@ export const DEEP_CONCEPTS: Concept[] = [
     'In a container’s description in Kubernetes you set requests (`requests`) and limits (`limits`). Requests are what the scheduler reserves for the pod on a node; limits are the line the container cannot cross. Kubelet turns them into the files of the container’s cgroup: the CPU request becomes `cpu.weight`, the CPU limit `cpu.max`, the memory limit `memory.max`. The formula that turns a request into a weight has changed: a `500m` request gives weight 59 in runc 1.4 and newer and 20 in older versions, so the number in the file can differ from node to node. The memory request is usually not reflected in the files; it is used only for scheduling and for choosing whom to evict when the node runs short of memory.',
   ]),
   c('deep.kubelet', 'deep.cgroups', ['kubelet', 'kubelet'], [
-    'Kubelet — агент Kubernetes на каждом узле. Он получает от управляющего слоя описания подов, назначенных на этот узел, и добивается, чтобы они работали: через CRI просит containerd создать песочницу и контейнеры, создаёт контрольные группы по запросам и лимитам, проверяет живость контейнеров и перезапускает упавшие, а при нехватке ресурсов на узле выселяет поды. Kubelet сам контейнеры не запускает, он только командует средой.',
+    'Kubelet — агент Kubernetes на каждом узле. Он получает от control plane описания подов, назначенных на этот узел, и добивается, чтобы они работали: через CRI просит containerd создать песочницу и контейнеры, создаёт контрольные группы по запросам и лимитам, проверяет живость контейнеров и перезапускает упавшие, а при нехватке ресурсов на узле выселяет поды. Kubelet сам контейнеры не запускает, он только командует средой.',
     'Kubelet is the Kubernetes agent on every node. It receives from the control plane the descriptions of the pods assigned to this node and makes sure they run: through CRI it asks containerd to create the sandbox and the containers, creates cgroups from the requests and limits, checks that containers are alive and restarts the ones that crashed, and evicts pods when the node runs short of resources. Kubelet does not start containers itself; it only commands the runtime.',
   ]),
   // ── network ──
@@ -209,7 +216,13 @@ export const DEEP_CONCEPTS: Concept[] = [
     'AppArmor и SELinux — модули безопасности ядра (LSM), которые ограничивают доступ процесса к файлам, сокетам и другим объектам по правилам, заданным администратором, независимо от прав root. Docker на Ubuntu применяет к контейнерам профиль AppArmor `docker-default`, на Red Hat — метки SELinux. Активные модули перечислены в файле `/sys/kernel/security/lsm`.',
     'AppArmor and SELinux are Linux security modules (LSM) that limit a process’s access to files, sockets and other objects by rules the administrator set, regardless of root’s rights. Docker on Ubuntu applies the AppArmor profile `docker-default` to containers, on Red Hat SELinux labels. The active modules are listed in the file `/sys/kernel/security/lsm`.',
   ]),
+  // Modules 2 and on keep their concepts beside their lessons.
+  ...M02_CONCEPTS,
+  ...M03_CONCEPTS,
+  ...M04_CONCEPTS,
+  ...M05_CONCEPTS,
+  ...M06_CONCEPTS,
+  ...M07_CONCEPTS,
+  ...M08_CONCEPTS,
+  ...M09_CONCEPTS,
 ];
-
-// Concepts of later modules live in their folders (mNN/concepts.ts).
-DEEP_CONCEPTS.push(...M09_CONCEPTS);

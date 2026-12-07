@@ -1,0 +1,120 @@
+{
+ "recorded": "kube.wasm 1.37.2 under Node.js, no worker node",
+ "scenario": "01-authn.sh",
+ "steps": [
+  {
+   "line": "kubectl config set-cluster tls --server=https://127.0.0.1:6443 --insecure-skip-tls-verify=true",
+   "code": 0,
+   "stdout": "Cluster \"tls\" set.\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl config set-credentials stranger --token=not-a-real-token",
+   "code": 0,
+   "stdout": "User \"stranger\" set.\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl config set-context stranger --cluster=tls --user=stranger",
+   "code": 0,
+   "stdout": "Context \"stranger\" created.\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl auth whoami",
+   "code": 0,
+   "stdout": "ATTRIBUTE   VALUE\nUsername    admin\nUID         admin\nGroups      [system:masters system:authenticated]\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl --context=alice auth whoami",
+   "code": 1,
+   "stdout": "",
+   "stderr": "error: context \"alice\" does not exist\n"
+  },
+  {
+   "line": "kubectl apply -f alice-csr.yaml",
+   "code": 0,
+   "stdout": "certificatesigningrequest.certificates.k8s.io/alice created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get csr",
+   "code": 0,
+   "stdout": "NAME    AGE   SIGNERNAME                            REQUESTOR   REQUESTEDDURATION   CONDITION\nalice   0s    kubernetes.io/kube-apiserver-client   admin       24h                 Pending\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl certificate approve alice",
+   "code": 0,
+   "stdout": "certificatesigningrequest.certificates.k8s.io/alice approved\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get csr",
+   "code": 0,
+   "stdout": "NAME    AGE   SIGNERNAME                            REQUESTOR   REQUESTEDDURATION   CONDITION\nalice   2s    kubernetes.io/kube-apiserver-client   admin       24h                 Approved,Issued\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get csr alice -o jsonpath='{.status.certificate}' | base64 -d > alice.crt",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl config set-credentials alice --client-certificate=alice.crt --client-key=alice.key --embed-certs=true",
+   "code": 0,
+   "stdout": "User \"alice\" set.\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl config set-context alice --cluster=tls --user=alice",
+   "code": 0,
+   "stdout": "Context \"alice\" created.\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl --context=alice auth whoami",
+   "code": 0,
+   "stdout": "ATTRIBUTE                                           VALUE\nUsername                                            alice\nGroups                                              [devs system:authenticated]\nExtra: authentication.kubernetes.io/credential-id   [X509SHA256=d167a6377f41f15dcf6f3545a1f43098fc2eaa31aef1f81b9a9e8acc93595adb]\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl --context=alice get pods",
+   "code": 1,
+   "stdout": "",
+   "stderr": "Error from server (Forbidden): pods is forbidden: User \"alice\" cannot list resource \"pods\" in API group \"\" in the namespace \"default\"\n"
+  },
+  {
+   "line": "kubectl --context=stranger get pods",
+   "code": 1,
+   "stdout": "",
+   "stderr": "error: You must be logged in to the server (Unauthorized)\n"
+  },
+  {
+   "line": "kubectl --context=stranger auth whoami",
+   "code": 1,
+   "stdout": "",
+   "stderr": "error: You must be logged in to the server (Unauthorized)\n"
+  },
+  {
+   "line": "kubectl --as=alice --as-group=devs auth whoami",
+   "code": 0,
+   "stdout": "ATTRIBUTE   VALUE\nUsername    alice\nGroups      [devs system:authenticated]\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl certificate deny alice",
+   "code": 1,
+   "stdout": "",
+   "stderr": "error: certificate signing request \"alice\" is already Approved\n"
+  }
+ ]
+}

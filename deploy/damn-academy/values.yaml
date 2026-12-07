@@ -39,7 +39,9 @@ feedback:
   extraOrigins: []
   # Behind an ingress that hides client addresses every learner shares one
   # bucket, so these are effectively global limits per hour.
-  limits: {reports: 300, follows: 3000, transfers: 300}
+  limits: {reports: 300, follows: 3000, transfers: 300, certificates: 300}
+  # The LinkedIn page of the install, named as the issuer when a learner adds a certificate to LinkedIn; empty: the name «damn.academy».
+  linkedinOrganizationId: ""
   # The install's name in the export for the course author (/admin, «Export
   # for the course author»), e.g. the host; empty: the export is unnamed.
   instanceName: ""

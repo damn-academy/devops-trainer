@@ -140,6 +140,8 @@ type server struct {
 	limit                 limiter
 	followLimit           limiter
 	transferLimit         limiter
+	certLimit             limiter
+	catalog               *catalog
 	csrf                  string
 	sqlite                bool
 }
@@ -265,6 +267,9 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("/api/feedback/", s.follow)
 	mux.HandleFunc("/api/feedback/transfer", s.transfer)
 	mux.HandleFunc("/api/feedback/transfer/", s.transfer)
+	mux.HandleFunc("/api/feedback/cert", s.cert)
+	mux.HandleFunc("/api/feedback/cert/", s.cert)
+	mux.HandleFunc("/cert/", s.certPage)
 	mux.HandleFunc("/admin/backup", s.backup)
 	mux.HandleFunc("/admin/schema", s.schema)
 	mux.HandleFunc("/admin/share", s.share)
@@ -514,7 +519,7 @@ func main() {
 		log.Fatal("set ADMIN_TOKEN or ADMIN_USER and ADMIN_PASSWORD")
 	}
 	csrfHash := sha256.Sum256([]byte(token + "\x00" + password + "\x00csrf"))
-	s := &server{limit: limiter{max: envLimit("REPORT_LIMIT_PER_HOUR", 20)}, followLimit: limiter{max: envLimit("FOLLOW_LIMIT_PER_HOUR", 240)}, transferLimit: limiter{max: envLimit("TRANSFER_LIMIT_PER_HOUR", 30)}, db: db, origins: map[string]bool{}, sqlite: !strings.HasPrefix(dsn, "postgres"), token: token, user: user, password: password, csrf: hex.EncodeToString(csrfHash[:])}
+	s := &server{limit: limiter{max: envLimit("REPORT_LIMIT_PER_HOUR", 20)}, followLimit: limiter{max: envLimit("FOLLOW_LIMIT_PER_HOUR", 240)}, transferLimit: limiter{max: envLimit("TRANSFER_LIMIT_PER_HOUR", 30)}, certLimit: limiter{max: envLimit("CERT_LIMIT_PER_HOUR", 10)}, catalog: &catalog{url: os.Getenv("CERT_CATALOG_URL")}, db: db, origins: map[string]bool{}, sqlite: !strings.HasPrefix(dsn, "postgres"), token: token, user: user, password: password, csrf: hex.EncodeToString(csrfHash[:])}
 	for _, o := range strings.Split(os.Getenv("ALLOWED_ORIGINS"), ",") {
 		if o = strings.TrimSpace(o); o != "" {
 			s.origins[o] = true

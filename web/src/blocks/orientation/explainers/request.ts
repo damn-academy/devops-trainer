@@ -38,7 +38,7 @@ export function reqNumbers(p: P): ReqNumbers {
   return { load: Math.min(100, Math.round(rho * 100)), wait, net: ONE_WAY[p.distance] ?? ONE_WAY.country, overload };
 }
 
-const ALL = ['browser', 'others', 'net', 'queue', 'app', 'data', 'server', 'e-req', 'e-others', 'e-net', 'e-take', 'e-read', 'e-resp'];
+const ALL = ['browser', 'others', 'net', 'queue', 'app', 'data', 'server', 'e-req', 'e-others', 'e-net', 'e-take', 'e-read', 'e-resp', 'e-back'];
 const WHERE: Record<string, Bi> = { city: bi('в вашем городе', 'in your city'), country: bi('в другом конце страны', 'across the country'), ocean: bi('за океаном', 'across the ocean') };
 const shoppers = (n: number) => `${n} ${pluralRu(n, ['покупатель', 'покупателя', 'покупателей'])}`;
 const r1 = (x: number) => Math.round(x * 10) / 10;
@@ -101,14 +101,28 @@ export const requestModel = defineModel<P>({
       {
         id: 'e-resp',
         from: 'app',
+        to: 'net',
+        via: [
+          [644, 340],
+          [500, 340],
+          [500, 172],
+          [432, 172],
+        ],
+        labelAt: 0.3,
+        label: bi('ответ сервера', 'the server’s answer'),
+        card: card(bi('Ответ начинается с числа: 200 означает «всё в порядке», 404 — «такой страницы нет», 503 — «сервер перегружен». За числом идёт сама страница. Сервер отправляет ответ в сеть, и она везёт его обратно тем же путём, каким пришёл запрос.', '200 means all is well, 404 no such page, 503 overloaded. The page follows. The server sends the answer into the network, which carries it back the way the request came.'), bi('Ответ отправляет программа магазина.', 'The shop program.'), { see: 'curl -I https://shop.example/', doc: MDN }),
+      },
+      {
+        id: 'e-back',
+        from: 'net',
         to: 'browser',
         via: [
-          [644, 360],
-          [116, 360],
+          [300, 168],
+          [116, 168],
         ],
-        labelAt: 0.4,
-        label: bi('ответ сервера', 'the server’s answer'),
-        card: card(bi('Ответ начинается с числа: 200 означает «всё в порядке», 404 — «такой страницы нет», 503 — «сервер перегружен». За числом идёт сама страница.', '200 means all is well, 404 no such page, 503 overloaded. The page follows.'), bi('Ответ отправляет программа магазина.', 'The shop program.'), { see: 'curl -I https://shop.example/', doc: MDN }),
+        labelAt: 0.5,
+        label: bi('ответ к вам', 'the answer to you'),
+        card: card(bi('Обратная дорога через сети провайдеров занимает столько же миллисекунд, сколько дорога туда, поэтому расстояние до сервера считается в общем времени дважды.', 'The way back through the providers’ networks takes as many milliseconds as the way there, so the distance to the server counts twice in the total time.'), bi('Ответ доставляют провайдеры.', 'The providers.'), { see: 'ping -c 3 shop.example' }),
       },
     ],
   },
@@ -290,9 +304,9 @@ export const requestModel = defineModel<P>({
           id: 'overload',
           label: '503',
           caption: bi('Ваш запрос не поместился в очередь, и сервер сразу отвечает числом 503, которое означает «сервер перегружен». Страницы вы не получите. Помочь могут второй сервер или более лёгкие страницы, на которые уходит меньше времени.', 'Your request did not fit, and the server answers 503: “overloaded”. A second server or lighter pages would help.'),
-          focus: ['e-resp', 'browser'],
-          reveal: ['e-resp'],
-          tokens: [{ edge: 'e-resp', label: '503 Service Unavailable' }],
+          focus: ['e-resp', 'e-back', 'browser'],
+          reveal: ['e-resp', 'e-back'],
+          tokens: [{ edge: 'e-resp', label: '503 Service Unavailable' }, { edge: 'e-back', label: '503 Service Unavailable' }],
           say: { browser: bi('Браузер получил ответ 503, то есть сервер перегружен.', 'The browser got 503, meaning the server is overloaded.') },
           states: { browser: 'warn' },
           metrics: m(n.net * 2 + 1),
@@ -345,15 +359,26 @@ export const requestModel = defineModel<P>({
         metrics: m(n.net + n.wait + SERVICE_MS),
       },
       {
-        id: 'back',
+        id: 'reply',
         label: bi('ответ', 'answer'),
-        caption: fmtb(
-          bi('Ответ «200 OK» со страницей возвращается к вам ещё {d} мс, и браузер рисует каталог. Весь путь занял {t} мс, и больше всего времени ушло {most}.', 'The answer “200 OK” with the page comes back to you in another {d} ms, and the browser draws the catalogue. The whole path took {t} ms, and most of the time went {most}.'),
-          { d: n.net, t: bi(ruNum(r1(n.net * 2 + n.wait + SERVICE_MS)), String(r1(n.net * 2 + n.wait + SERVICE_MS))), most: biggest(n) },
-        ),
-        focus: ['e-resp', 'browser'],
+        caption: bi('Страница готова. Программа магазина отправляет ответ «200 OK» вместе со страницей обратно в сеть.', 'The page is ready. The shop program sends the answer “200 OK” with the page back into the network.'),
+        focus: ['e-resp', 'net'],
         reveal: ['e-resp'],
         tokens: [{ edge: 'e-resp', label: bi('200 OK и страница', '200 OK + page') }],
+        say: { net: bi('Сеть везёт ответ обратно к браузеру тем же путём, каким пришёл запрос.', 'The network carries the answer back to the browser the way the request came.') },
+        states: { net: 'on' },
+        metrics: m(n.net + n.wait + SERVICE_MS),
+      },
+      {
+        id: 'back',
+        label: bi('доставка', 'delivery'),
+        caption: fmtb(
+          bi('Сеть доставляет ответ к вам ещё за {d} мс, и браузер рисует каталог. Весь путь занял {t} мс, и больше всего времени ушло {most}.', 'The network delivers the answer to you in another {d} ms, and the browser draws the catalogue. The whole path took {t} ms, and most of the time went {most}.'),
+          { d: n.net, t: bi(ruNum(r1(n.net * 2 + n.wait + SERVICE_MS)), String(r1(n.net * 2 + n.wait + SERVICE_MS))), most: biggest(n) },
+        ),
+        focus: ['e-back', 'browser'],
+        reveal: ['e-back'],
+        tokens: [{ edge: 'e-back', label: bi('200 OK и страница', '200 OK + page') }],
         say: { browser: bi('Браузер получил ответ 200 OK и рисует каталог.', 'The browser got 200 OK and draws the page.') },
         states: { browser: 'ok' },
         metrics: m(n.net * 2 + n.wait + SERVICE_MS),

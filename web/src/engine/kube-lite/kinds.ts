@@ -15,6 +15,10 @@ export interface KindInfo {
   readOnly?: boolean;
   /** Defined by a CustomResourceDefinition. */
   custom?: boolean;
+  /** The CRD's spec.names.categories: `kubectl get all` lists the kinds in the category all. */
+  categories?: string[];
+  /** A version-qualified name of a version the CRD lists but does not serve (the server answers 404). */
+  unserved?: boolean;
 }
 
 export const apiVersionOf = (k: KindInfo) => (k.group ? `${k.group}/${k.version}` : k.version);
@@ -52,6 +56,9 @@ export const BUILTIN_KINDS: KindInfo[] = [
   k('ReplicaSet', 'apps', 'v1', 'replicasets', ['rs']),
   k('DaemonSet', 'apps', 'v1', 'daemonsets', ['ds']),
   k('Job', 'batch', 'v1', 'jobs', []),
+  k('CronJob', 'batch', 'v1', 'cronjobs', ['cj']),
+  k('PodDisruptionBudget', 'policy', 'v1', 'poddisruptionbudgets', ['pdb']),
+  k('PriorityClass', 'scheduling.k8s.io', 'v1', 'priorityclasses', ['pc'], false),
   k('EndpointSlice', 'discovery.k8s.io', 'v1', 'endpointslices', []),
   k('Ingress', 'networking.k8s.io', 'v1', 'ingresses', ['ing']),
   k('IngressClass', 'networking.k8s.io', 'v1', 'ingressclasses', [], false),
@@ -64,10 +71,19 @@ export const BUILTIN_KINDS: KindInfo[] = [
   k('HorizontalPodAutoscaler', 'autoscaling', 'v2', 'horizontalpodautoscalers', ['hpa']),
   k('Lease', 'coordination.k8s.io', 'v1', 'leases', []),
   k('CustomResourceDefinition', 'apiextensions.k8s.io', 'v1', 'customresourcedefinitions', ['crd', 'crds'], false),
+  k('CertificateSigningRequest', 'certificates.k8s.io', 'v1', 'certificatesigningrequests', ['csr'], false),
+  k('ValidatingAdmissionPolicy', 'admissionregistration.k8s.io', 'v1', 'validatingadmissionpolicies', [], false),
+  k('ValidatingAdmissionPolicyBinding', 'admissionregistration.k8s.io', 'v1', 'validatingadmissionpolicybindings', [], false),
+  k('MutatingAdmissionPolicy', 'admissionregistration.k8s.io', 'v1', 'mutatingadmissionpolicies', [], false),
+  k('MutatingAdmissionPolicyBinding', 'admissionregistration.k8s.io', 'v1', 'mutatingadmissionpolicybindings', [], false),
+  k('ValidatingWebhookConfiguration', 'admissionregistration.k8s.io', 'v1', 'validatingwebhookconfigurations', [], false),
+  k('MutatingWebhookConfiguration', 'admissionregistration.k8s.io', 'v1', 'mutatingwebhookconfigurations', [], false),
+  k('APIService', 'apiregistration.k8s.io', 'v1', 'apiservices', [], false, { readOnly: true }),
+  k('StorageVersionMigration', 'storagemigration.k8s.io', 'v1', 'storageversionmigrations', [], false),
 ];
 
 /** The order `kubectl api-resources` prints and `get all` uses. */
-export const GET_ALL = ['Pod', 'Service', 'DaemonSet', 'Deployment', 'ReplicaSet', 'StatefulSet', 'Job'];
+export const GET_ALL = ['Pod', 'Service', 'DaemonSet', 'Deployment', 'ReplicaSet', 'StatefulSet', 'CronJob', 'Job'];
 
 export class KindTable {
   private list: KindInfo[];

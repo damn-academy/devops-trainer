@@ -13,7 +13,13 @@ export const BOUNDARIES_PRESENTER: Record<string, PresenterNote> = {
       'Start the lesson machine at the beginning of the session while you tell the opening story: the first task comes after several portions of theory, and the machine will have booted by then. If asked for details, Dirty Pipe is CVE-2022-0847, fixed in kernels 5.16.11, 5.15.25 and 5.10.102.',
     ),
   },
-  shared: { minutes: 4 },
+  shared: {
+    minutes: 4,
+    note: bi(
+      'Не пугайте зал: мысль порции в том, что контейнер не граница безопасности сам по себе. Спросите, кто запускает на одном узле код разных заказчиков.',
+      'Do not frighten the room: the point of the portion is that a container is not a security boundary by itself. Ask who runs code of different customers on one node.',
+    ),
+  },
   'd-shared-kernel-intro': { minutes: 1 },
   'd-shared-kernel': {
     minutes: 3,
@@ -36,7 +42,13 @@ export const BOUNDARIES_PRESENTER: Record<string, PresenterNote> = {
       'The kernel with its vulnerabilities, the wall clock and the memory information in `/proc/meminfo` stay shared. The PID namespace separates the list of processes, and the UTS namespace separates the hostname.',
     ),
   },
-  userns: { minutes: 4 },
+  userns: {
+    minutes: 4,
+    note: bi(
+      'Пространство имён USER меняет смысл root, и это стоит сказать прямо: root внутри может оказаться обычным пользователем снаружи.',
+      'The USER namespace changes what root means, and it is worth saying plainly: root inside can be an ordinary user outside.',
+    ),
+  },
   'd-userns-intro': { minutes: 1 },
   'd-userns': {
     minutes: 3,

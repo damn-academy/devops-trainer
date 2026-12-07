@@ -41,7 +41,7 @@ const DATA: Record<Row, { name: string; what: Bi; cells: { what: Bi; inside: Bi 
   },
   mnt: {
     name: 'MNT',
-    what: b('MNT (mount) отделяет дерево монтирования, то есть список того, какая файловая система к какому каталогу подключена. Это первое пространство имён в истории Linux, поэтому флаг `clone` у него называется просто `CLONE_NEWNS`.', 'MNT (mount) separates the mount tree: the list of which file system is attached to which directory. It was the first namespace in Linux history, so its `clone` flag is simply `CLONE_NEWNS`.'),
+    what: b('MNT (mount) отделяет дерево монтирования, то есть список того, какая файловая система к какому каталогу подключена. Это первое пространство имён в истории Linux, поэтому флаг `clone` у него называется `CLONE_NEWNS`, без названия типа.', 'MNT (mount) separates the mount tree: the list of which file system is attached to which directory. It was the first namespace in Linux history, so its `clone` flag is simply `CLONE_NEWNS`.'),
     cells: {
       what: b('дерево точек монтирования', 'the tree of mount points'),
       inside: b('корень из слоёв образа, свой /proc', 'a root made of image layers, its own /proc'),

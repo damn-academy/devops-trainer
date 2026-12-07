@@ -225,11 +225,11 @@ export const hwInit = practiceLesson({
     'Контейнер копит зомби и упирается в лимит процессов: напишите маленький init, который пересылает сигналы и забирает коды выхода.',
     'A container piles up zombies and hits its process limit: write a small init that forwards signals and collects exit codes.',
   ),
-  title: bi('Зомби и правильный init', 'Zombies and a proper init'),
+  title: bi('Лабораторная: зомби и правильный init', 'Lab: zombies and a proper init'),
   minutes: 45,
   theory: { slug: 'pid1', title: bi('Процесс номер 1: сигналы и зомби', 'PID 1: signals and zombies') },
   intro: bi(
-    'Команда `lab-break zombies` запускает контейнер `forker`, в котором процесс номер 1 — скрипт, порождающий дочерние процессы, и не забирающий коды выхода сирот. Через несколько минут контейнер упирается в `pids.max` и перестаёт работать. Напишите на sh маленький init `/root/mini-init.sh`, который запускает переданную ему команду, пересылает ей сигналы TERM и INT и забирает коды выхода всех завершившихся потомков, и перезапустите `forker` так, чтобы процессом номер 1 был ваш init. Проверьте, что зомби не копятся и что `kill -TERM` первого процесса контейнера останавливает контейнер меньше чем за две секунды.',
+    'Команда `lab-break zombies` запускает контейнер `forker`, в котором процесс номер 1 — скрипт, который порождает дочерние процессы и не забирает коды выхода сирот. Через несколько минут контейнер упирается в `pids.max` и перестаёт работать. Напишите на sh маленький init `/root/mini-init.sh`, который запускает переданную ему команду, пересылает ей сигналы TERM и INT и забирает коды выхода всех завершившихся потомков, и перезапустите `forker` так, чтобы процессом номер 1 был ваш init. Проверьте, что зомби не копятся и что `kill -TERM` первого процесса контейнера останавливает контейнер меньше чем за две секунды.',
     'The command `lab-break zombies` starts the container `forker`, in which PID 1 is a script that spawns child processes and does not collect the exit codes of orphans. After a few minutes the container runs into `pids.max` and stops working. Write a small init in sh, `/root/mini-init.sh`, that starts the command given to it, forwards the signals TERM and INT to it and collects the exit codes of all finished descendants, and restart `forker` so that your init is PID 1. Make sure that zombies do not pile up and that `kill -TERM` of the container’s first process stops the container in less than two seconds.',
   ),
   sources: src([S.pidNs, S.signal, S.wait, S.tini, S.dockerRunInit, S.k8sTermination], [S.pidNs, S.signal, S.wait, S.tini]),

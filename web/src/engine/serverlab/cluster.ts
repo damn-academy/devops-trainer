@@ -144,6 +144,17 @@ function identityFlags(args: string[]): { as?: string; flags: string[] } {
   return { as, flags };
 }
 
+const PSA = 'pod-security.kubernetes.io';
+const PSA_MODES = ['enforce', 'warn', 'audit'] as const;
+/** The annotation that lists the Pod Security labels the trainer set to privileged on a namespace. */
+export const RELAXED_PSA = 'trainer.damn.academy/relaxed-pod-security';
+const relaxedOf = (ns: Obj): string[] => String(ns.metadata?.annotations?.[RELAXED_PSA] ?? '').split(',').filter(Boolean);
+/** A namespace's labels without the ones the trainer relaxed. */
+export function withoutRelaxed(ns: Obj): Record<string, string> {
+  const relaxed = new Set(relaxedOf(ns).map((m) => `${PSA}/${m}`));
+  return Object.fromEntries(Object.entries((ns.metadata?.labels ?? {}) as Record<string, string>).filter(([k]) => !relaxed.has(k)));
+}
+
 export class ServerCluster {
   status: ServerClusterStatus = { phase: 'idle', marks: {}, nodeUp: false };
   readonly kind = 'server' as const;
@@ -233,8 +244,10 @@ export class ServerCluster {
     if (r.code) throw new Error(`add-ons: ${r.stderr}`);
     // The CSI driver labels the node it registers on (topology.hostpath.csi/node): a check that the
     // learner left the node labels alone compares them with the exercise's start, so they settle first.
+    // Clusters set up before the driver moved to its upstream place keep the old Deployment: remove it.
+    await this.admin('delete deployment/csi-hostpathplugin serviceaccount/csi-hostpathplugin -n kube-system --ignore-not-found --wait=false');
     await this.exec(`export KUBECONFIG=${ADMIN}
-kubectl -n kube-system rollout status deployment/csi-hostpathplugin --timeout=3m >/dev/null 2>&1
+kubectl -n default rollout status statefulset/csi-hostpathplugin --timeout=3m >/dev/null 2>&1
 for i in $(seq 1 60); do kubectl get nodes -o jsonpath='{.items[*].metadata.labels.topology\\.hostpath\\.csi/node}' | grep -q . && break; sleep 2; done`, '', 300);
   }
 
@@ -273,6 +286,7 @@ for i in $(seq 1 60); do kubectl get nodes -o jsonpath='{.items[*].metadata.labe
    * names. The requests it made become authorization decisions.
    */
   async kubectl(args: string[], stdin = ''): Promise<KubectlResult> {
+    await this.learnerLabelsPsa(args);
     return this.run('kubectl', args, stdin);
   }
 
@@ -492,20 +506,69 @@ rm -f $t.*`;
    * kuberoot enforces the baseline Pod Security level and warns at the
    * restricted one in every namespace but kube-system; the simulator and
    * the tab's cluster check neither, so a lesson's pod would be refused or
-   * answered with warnings there only. Namespaces get the privileged level,
-   * as on a cluster without Pod Security admission.
+   * answered with warnings there only. Each Pod Security label a namespace
+   * lacks is set to privileged, as on a cluster without Pod Security
+   * admission, and the annotation RELAXED_PSA lists the labels set so. A
+   * label the setup or the learner set is never touched; when the learner
+   * sets one of the relaxed labels, the trainer's value goes first
+   * (learnerLabelsPsa), so `kubectl label` works without --overwrite as on
+   * a clean cluster, and the facts leave the trainer's labels out.
    */
   private async relaxPodSecurity(names?: string[]) {
-    const which = names?.length ? names.join(' ') : '--all';
-    await this.admin(`label namespace ${which} pod-security.kubernetes.io/enforce=privileged pod-security.kubernetes.io/warn=privileged pod-security.kubernetes.io/audit=privileged --overwrite`);
+    const all = (await listItems(this.adminLine, 'namespaces', '')).filter((o) => !names?.length || names.includes(o.metadata.name as string));
+    for (const ns of all) {
+      const labels = (ns.metadata?.labels ?? {}) as Record<string, string>;
+      const missing = PSA_MODES.filter((m) => labels[`${PSA}/${m}`] === undefined);
+      if (!missing.length) continue;
+      const had = relaxedOf(ns);
+      // A label the learner set in the meantime makes kubectl refuse the whole line, and the namespace waits for the next poll.
+      if ((await this.admin(`label namespace ${ns.metadata.name} ${missing.map((m) => `${PSA}/${m}=privileged`).join(' ')}`)).code) continue;
+      await this.admin(`annotate namespace ${ns.metadata.name} ${RELAXED_PSA}=${[...new Set([...had, ...missing])].join(',')} --overwrite`);
+    }
+  }
+
+  /** Takes the trainer's privileged labels and their annotation off every namespace. */
+  private async unrelaxPodSecurity() {
+    for (const ns of await listItems(this.adminLine, 'namespaces', '')) {
+      const had = relaxedOf(ns);
+      if (!had.length) continue;
+      await this.admin(`label namespace ${ns.metadata.name} ${had.map((m) => `${PSA}/${m}-`).join(' ')}`);
+      await this.admin(`annotate namespace ${ns.metadata.name} ${RELAXED_PSA}-`);
+    }
+  }
+
+  /**
+   * Before the learner's `kubectl label namespace … pod-security.kubernetes.io/MODE=…`:
+   * the relaxed labels it names leave the namespaces it names, so the
+   * learner's label lands as on a namespace without Pod Security labels.
+   */
+  private async learnerLabelsPsa(args: string[]): Promise<void> {
+    const i = args.indexOf('label');
+    if (i < 0 || !['namespace', 'namespaces', 'ns'].includes(args[i + 1] ?? '')) return;
+    const modes = PSA_MODES.filter((m) => args.some((a) => a.startsWith(`${PSA}/${m}=`) || a === `${PSA}/${m}-`));
+    if (!modes.length || args.some((a) => a.startsWith('--dry-run'))) return;
+    const named = args.slice(i + 2).filter((a) => !a.startsWith('-') && !a.includes('='));
+    const every = args.includes('--all');
+    for (const ns of await listItems(this.adminLine, 'namespaces', '')) {
+      const name = ns.metadata.name as string;
+      if (!every && !named.includes(name)) continue;
+      const had = relaxedOf(ns);
+      const drop = modes.filter((m) => had.includes(m));
+      if (!drop.length) continue;
+      await this.admin(`label namespace ${name} ${drop.map((m) => `${PSA}/${m}-`).join(' ')}`);
+      const left = had.filter((m) => !(drop as string[]).includes(m));
+      await this.admin(left.length ? `annotate namespace ${name} ${RELAXED_PSA}=${left.join(',')} --overwrite` : `annotate namespace ${name} ${RELAXED_PSA}-`);
+    }
   }
 
   /** facts.k8s of the cluster now. */
   async facts(): Promise<K8sFacts> {
     const { list, context, helm } = await this.listAll();
     // A namespace the learner created since gets the same level as the others.
-    const plain = (list.items ?? []).filter((o) => o.kind === 'Namespace' && o.metadata?.labels?.['pod-security.kubernetes.io/warn'] !== 'privileged').map((o) => o.metadata.name as string);
+    const plain = (list.items ?? []).filter((o) => o.kind === 'Namespace' && PSA_MODES.some((m) => o.metadata?.labels?.[`${PSA}/${m}`] === undefined)).map((o) => o.metadata.name as string);
     if (plain.length) void this.relaxPodSecurity(plain);
+    // The checks see the learner's and the setup's Pod Security labels only, as on the other engines.
+    for (const o of list.items ?? []) if (o.kind === 'Namespace' && o.metadata) o.metadata.labels = withoutRelaxed(o);
     // Argo CD reports the forge's revisions: in the simulator's names, as the forge facts have them.
     for (const [i, o] of (list.items ?? []).entries()) if (o.kind === 'Application' && o.status) list.items![i] = { ...o, status: JSON.parse(this.forge.mapText(JSON.stringify(o.status))) };
     this.timeline.observe(list);
@@ -602,7 +665,9 @@ kubectl -n traefik rollout status deployment/traefik --timeout=4m`, '', 300);
       await this.runner.install();
       await this.runner.seed(setup.images);
     }
-    await applySetup(this.adminLine, setup);
+    // The setup labels namespaces as on a clean cluster: the trainer's privileged labels go first, and come back after for those it left without one.
+    await this.unrelaxPodSecurity();
+    await applySetup(this.adminLine, setup, (line, stdin) => this.kubectl(splitArgs(line), stdin));
     await this.relaxPodSecurity();
     this.deployerKey = setup.namespace && setup.trainingDeployer !== false ? await this.trainingDeployer(setup) : undefined;
     // A setup that breaks something (CoreDNS scaled to zero, for one) is broken before the prompt:

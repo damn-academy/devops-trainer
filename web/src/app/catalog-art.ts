@@ -9,6 +9,7 @@ interface Art { paths: string[]; hue: number }
 
 const ART: Record<string, Art> = {
   // An endless delivery loop with a forward arrow.
+  deep: { hue: 220, paths: ['M12 3.5 19.5 7.5 21 15.5 16 21h-8L3 15.5 4.5 7.5 12 3.5Z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z', 'M12 9V5.5', 'M14.6 10.5l3.1-1.8', 'M14.6 13.5l3.1 1.8', 'M12 15v3.5', 'M9.4 13.5l-3.1 1.8', 'M9.4 10.5 6.3 8.7'] },
   devops: { hue: 238, paths: ['M7 8.5a3.5 3.5 0 1 0 0 7c2.2 0 3.3-1.6 5-3.5s2.8-3.5 5-3.5a3.5 3.5 0 1 1 0 7c-2.2 0-3.3-1.6-5-3.5S9.2 8.5 7 8.5Z', 'M15.5 6.5 17 8.5l-2 1.2'] },
   // A megaphone with sound lines.
   marketing: { hue: 14, paths: ['M4 10v4h3l6 4V6L7 10H4Z', 'M7 14l1 5h2.2l-.8-4', 'M16.5 9.5a3.5 3.5 0 0 1 0 5', 'M18.8 7.3a6.6 6.6 0 0 1 0 9.4'] },

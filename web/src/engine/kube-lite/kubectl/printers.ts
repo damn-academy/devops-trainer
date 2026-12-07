@@ -5,7 +5,11 @@
 import YAML from 'yaml';
 import type { Cluster } from '../cluster';
 import { controllerOf, podReady } from '../controllers';
+import { storageTable } from '../storage';
 import { age, fmtLabels, isObj, pad, type Obj } from '../util';
+import { accessTable } from '../policy';
+import { csrRow } from '../authn';
+import { printerColumns, storageVersion } from '../crd';
 
 const ago = (c: Cluster, ts: string | undefined) => (ts ? age(c.now - Date.parse(ts)) : '<unknown>');
 
@@ -84,10 +88,21 @@ function images(spec: Obj | undefined): [string, string] {
 
 function jobStatus(j: Obj): string {
   const conds: Obj[] = j.status?.conditions ?? [];
-  if (conds.some((x) => x.type === 'Complete' && x.status === 'True')) return 'Complete';
-  if (conds.some((x) => x.type === 'Failed' && x.status === 'True')) return 'Failed';
-  if (conds.some((x) => x.type === 'FailureTarget' && x.status === 'True')) return 'FailureTarget';
+  const on = (t: string) => conds.some((x) => x.type === t && x.status === 'True');
+  if (on('Complete')) return 'Complete';
+  if (on('Failed')) return 'Failed';
+  if (j.metadata.deletionTimestamp) return 'Terminating';
+  if (on('Suspended')) return 'Suspended';
+  if (on('FailureTarget')) return 'FailureTarget';
+  if (on('SuccessCriteriaMet')) return 'SuccessCriteriaMet';
   return 'Running';
+}
+
+function jobCompletions(j: Obj): string {
+  const done = j.status?.succeeded ?? 0;
+  if (j.spec.completions !== undefined) return `${done}/${j.spec.completions}`;
+  const par = j.spec.parallelism ?? 1;
+  return par > 1 ? `${done}/1 of ${par}` : `${done}/1`;
 }
 
 function duration(c: Cluster, j: Obj): string {
@@ -104,8 +119,28 @@ export interface Table {
   wide?: (o: Obj) => string[];
 }
 
-export function tableFor(c: Cluster, kind: string): Table {
+export function tableFor(c: Cluster, kind: string, version?: string): Table {
+  const custom = c.kinds.byKind(kind);
+  const columns = custom?.custom ? printerColumns(c, custom, version ?? custom.version) : undefined;
+  if (columns) {
+    // A CRD's additionalPrinterColumns replace AGE; priority > 0 columns show only with -o wide.
+    const cell = (o: Obj, col: { type: string; jsonPath: string }) => {
+      const v = evalPath(o, col.jsonPath);
+      if (!v.length || v[0] === undefined || v[0] === null) return '';
+      return col.type === 'date' ? ago(c, String(v[0])) : v.map(show).join(',');
+    };
+    const main = columns.filter((x) => !x.priority);
+    const extra = columns.filter((x) => x.priority);
+    return {
+      head: ['NAME', ...main.map((x) => x.name.toUpperCase())],
+      rows: (o) => [o.metadata.name, ...main.map((x) => cell(o, x))],
+      wideHead: extra.map((x) => x.name.toUpperCase()),
+      wide: (o) => extra.map((x) => cell(o, x)),
+    };
+  }
   switch (kind) {
+    case 'APIService':
+      return { head: ['NAME', 'SERVICE', 'AVAILABLE', 'AGE'], rows: (a) => [a.metadata.name, a.spec?.service ? `${a.spec.service.namespace}/${a.spec.service.name}` : 'Local', a.status?.conditions?.find((x: Obj) => x.type === 'Available')?.status ?? 'Unknown', ago(c, a.metadata.creationTimestamp)] };
     case 'Pod':
       return {
         head: ['NAME', 'READY', 'STATUS', 'RESTARTS', 'AGE'],
@@ -115,7 +150,24 @@ export function tableFor(c: Cluster, kind: string): Table {
           return [p.metadata.name, `${cs.filter((x) => x.ready).length}/${total}`, podStatusWord(p), restarts(c, p), ago(c, p.metadata.creationTimestamp)];
         },
         wideHead: ['IP', 'NODE', 'NOMINATED NODE', 'READINESS GATES'],
-        wide: (p) => [p.status?.podIP ?? '<none>', p.spec.nodeName ?? '<none>', '<none>', '<none>'],
+        wide: (p) => [p.status?.podIP ?? '<none>', p.spec.nodeName ?? '<none>', p.status?.nominatedNodeName || '<none>', '<none>'],
+      };
+    case 'PodDisruptionBudget':
+      return {
+        head: ['NAME', 'MIN AVAILABLE', 'MAX UNAVAILABLE', 'ALLOWED DISRUPTIONS', 'AGE'],
+        rows: (b) => [b.metadata.name, b.spec?.minAvailable !== undefined ? String(b.spec.minAvailable) : 'N/A', b.spec?.maxUnavailable !== undefined ? String(b.spec.maxUnavailable) : 'N/A', String(b.status?.disruptionsAllowed ?? 0), ago(c, b.metadata.creationTimestamp)],
+      };
+    case 'PriorityClass':
+      return {
+        head: ['NAME', 'VALUE', 'GLOBAL-DEFAULT', 'AGE', 'PREEMPTIONPOLICY'],
+        rows: (pc) => [pc.metadata.name, String(pc.value ?? 0), String(!!pc.globalDefault), ago(c, pc.metadata.creationTimestamp), pc.preemptionPolicy ?? 'PreemptLowerPriority'],
+      };
+    case 'CronJob':
+      return {
+        head: ['NAME', 'SCHEDULE', 'TIMEZONE', 'SUSPEND', 'ACTIVE', 'LAST SCHEDULE', 'AGE'],
+        rows: (j) => [j.metadata.name, j.spec?.schedule ?? '', j.spec?.timeZone ?? '<none>', String(!!j.spec?.suspend), String((j.status?.active ?? []).length), j.status?.lastScheduleTime ? ago(c, j.status.lastScheduleTime) : '<none>', ago(c, j.metadata.creationTimestamp)],
+        wideHead: ['CONTAINERS', 'IMAGES', 'SELECTOR'],
+        wide: (j) => [...images(j.spec?.jobTemplate?.spec?.template?.spec), selectorStr(j.spec?.jobTemplate?.spec?.selector)],
       };
     case 'StatefulSet':
       return { head: ['NAME', 'READY', 'AGE'], rows: s => [s.metadata.name, `${s.status?.readyReplicas ?? 0}/${s.spec.replicas}`, ago(c, s.metadata.creationTimestamp)], wideHead: ['CONTAINERS', 'IMAGES'], wide: s => images(s.spec.template.spec) };
@@ -149,7 +201,7 @@ export function tableFor(c: Cluster, kind: string): Table {
     case 'Job':
       return {
         head: ['NAME', 'STATUS', 'COMPLETIONS', 'DURATION', 'AGE'],
-        rows: (j) => [j.metadata.name, jobStatus(j), `${j.status?.succeeded ?? 0}/${j.spec.completions ?? 1}`, duration(c, j), ago(c, j.metadata.creationTimestamp)],
+        rows: (j) => [j.metadata.name, jobStatus(j), jobCompletions(j), duration(c, j), ago(c, j.metadata.creationTimestamp)],
         wideHead: ['CONTAINERS', 'IMAGES', 'SELECTOR'],
         wide: (j) => [...images(j.spec.template?.spec), selectorStr(j.spec.selector)],
       };
@@ -191,7 +243,17 @@ export function tableFor(c: Cluster, kind: string): Table {
     case 'Secret':
       return { head: ['NAME', 'TYPE', 'DATA', 'AGE'], rows: (s) => [s.metadata.name, s.type ?? 'Opaque', String(Object.keys(s.data ?? {}).length), ago(c, s.metadata.creationTimestamp)] };
     case 'ServiceAccount':
-      return { head: ['NAME', 'SECRETS', 'AGE'], rows: (s) => [s.metadata.name, String((s.secrets ?? []).length), ago(c, s.metadata.creationTimestamp)] };
+      // The SECRETS column is gone from kube-apiserver 1.37's table.
+      return { head: ['NAME', 'AGE'], rows: (s) => [s.metadata.name, ago(c, s.metadata.creationTimestamp)] };
+    case 'CertificateSigningRequest':
+      return { head: ['NAME', 'AGE', 'SIGNERNAME', 'REQUESTOR', 'REQUESTEDDURATION', 'CONDITION'], rows: (o) => csrRow(o, (ts) => ago(c, ts)) };
+    case 'ValidatingAdmissionPolicy':
+    case 'MutatingAdmissionPolicy':
+    case 'ValidatingAdmissionPolicyBinding':
+    case 'MutatingAdmissionPolicyBinding':
+    case 'ValidatingWebhookConfiguration':
+    case 'MutatingWebhookConfiguration':
+      return accessTable(kind, (ts) => ago(c, ts));
     case 'Event':
       return {
         head: ['LAST SEEN', 'TYPE', 'REASON', 'OBJECT', 'MESSAGE'],
@@ -207,7 +269,10 @@ export function tableFor(c: Cluster, kind: string): Table {
     case 'Lease':
       return { head: ['NAME', 'HOLDER', 'AGE'], rows: (l) => [l.metadata.name, l.spec?.holderIdentity ?? '', ago(c, l.metadata.creationTimestamp)] };
     case 'CustomResourceDefinition':
-      return { head: ['NAME', 'CREATED AT'], rows: (d) => [d.metadata.name, d.metadata.creationTimestamp] };
+      return {
+        head: ['NAME', 'SCOPE', 'VERSIONS', 'CREATED AT'],
+        rows: (d) => [d.metadata.name, d.spec?.scope ?? 'Namespaced', ((d.spec?.versions ?? []) as Obj[]).map((v) => `${v.name}${v.name === storageVersion(d) ? '(storage)' : ''}`).join(','), d.metadata.creationTimestamp],
+      };
     case 'PersistentVolumeClaim':
       return {
         head: ['NAME', 'STATUS', 'VOLUME', 'CAPACITY', 'ACCESS MODES', 'STORAGECLASS', 'VOLUMEATTRIBUTESCLASS', 'AGE'],
@@ -265,11 +330,13 @@ export function tableFor(c: Cluster, kind: string): Table {
     case 'IPAddressPool':
       return { head: ['NAME', 'AUTO ASSIGN', 'AVOID BUGGY IPS', 'ADDRESSES'], rows: (v) => [v.metadata.name, String(v.spec?.autoAssign ?? true), String(!!v.spec?.avoidBuggyIPs), JSON.stringify(v.spec?.addresses ?? [])] };
     default:
-      return { head: ['NAME', 'AGE'], rows: (o) => [o.metadata.name, ago(c, o.metadata.creationTimestamp)] };
+      return storageTable(c, kind) ?? { head: ['NAME', 'AGE'], rows: (o) => [o.metadata.name, ago(c, o.metadata.creationTimestamp)] };
   }
 }
 
 export interface PrintOpts {
+  /** The version a custom kind is read in (its printer columns). */
+  version?: string;
   wide?: boolean;
   allNamespaces?: boolean;
   showLabels?: boolean;
@@ -280,7 +347,7 @@ export interface PrintOpts {
 }
 
 export function printTable(c: Cluster, kind: string, objs: Obj[], o: PrintOpts): string {
-  const t = tableFor(c, kind);
+  const t = tableFor(c, kind, o.version);
   const head = [...(o.allNamespaces && kind !== 'Node' && kind !== 'Namespace' ? ['NAMESPACE'] : []), ...t.head, ...(o.wide && t.wideHead ? t.wideHead : []), ...(o.labelColumns ?? []).map((l) => l.toUpperCase()), ...(o.showLabels ? ['LABELS'] : [])];
   const rows = objs.map((obj) => {
     const r = t.rows(obj);
@@ -311,8 +378,14 @@ function sortKeys(v: unknown): unknown {
   return v;
 }
 
+const YAML_OPTS = { lineWidth: 0, indentSeq: false, defaultStringType: 'PLAIN', defaultKeyType: 'PLAIN', aliasDuplicateObjects: false } as const;
+/** A string Go's YAML encoder quotes because YAML 1.1 would read it as a timestamp. */
+const TIMESTAMP = /^\d{4}-\d\d-\d\d([Tt ]\d\d?:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d(:\d\d)?)?)?$/;
+
 export function toYaml(o: unknown): string {
-  return YAML.stringify(o, { lineWidth: 0, indentSeq: false, defaultStringType: 'PLAIN', defaultKeyType: 'PLAIN', aliasDuplicateObjects: false });
+  const doc = new YAML.Document(o, YAML_OPTS);
+  YAML.visit(doc, { Scalar(_, n) { if (typeof n.value === 'string' && TIMESTAMP.test(n.value)) n.type = 'QUOTE_DOUBLE'; } });
+  return doc.toString(YAML_OPTS);
 }
 
 export function listOf(items: Obj[]): Obj {

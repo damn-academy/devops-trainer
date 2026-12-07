@@ -33,7 +33,13 @@ export const RUNTIME_PRESENTER: Record<string, PresenterNote> = {
       'The runc program only builds the environment, starts the process and exits, while the shim stays as the parent, holds the container’s input and output and collects its exit code.',
     ),
   },
-  cri: { minutes: 2 },
+  cri: {
+    minutes: 2,
+    note: bi(
+      'Часто спрашивают, работает ли Docker в Kubernetes. Ответ: образы Docker работают, а dockerd в цепочке запуска с версии 1.24 нет.',
+      'People often ask whether Docker works in Kubernetes. The answer: Docker images do, while dockerd has not been in the launch chain since version 1.24.',
+    ),
+  },
   'quiz-kubelet': {
     minutes: 1,
     answer: bi(
@@ -41,7 +47,13 @@ export const RUNTIME_PRESENTER: Record<string, PresenterNote> = {
       'A container runtime that speaks CRI, for example containerd or CRI-O; dockerd is not needed.',
     ),
   },
-  oci: { minutes: 4 },
+  oci: {
+    minutes: 4,
+    note: bi(
+      'Пройдите по таблице и для каждой строки назовите урок модуля, где слушатели делали это руками. Так таблица становится повторением модуля.',
+      'Go through the table and for each row name the lesson of the module where learners did this by hand. This makes the table a review of the module.',
+    ),
+  },
   'd-bundle-intro': { minutes: 1 },
   'd-bundle': {
     minutes: 3,

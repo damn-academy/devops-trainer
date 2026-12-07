@@ -27,6 +27,32 @@ volumes:
   db-data:
 `;
 
+/** The database of the shop alone: the same file lies in ~/shop and ~/shop-copy for the migration exercise. */
+const COMPOSE_DB = `services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - db-data:/var/lib/postgresql/data
+volumes:
+  db-data:
+`;
+
+/** Three synthetic orders the shop database starts with in the migration exercise. */
+const ORDERS_SEED = `CREATE TABLE orders (id integer NOT NULL, item text, qty integer);
+INSERT INTO orders VALUES (1, 'green tea', 2), (2, 'oolong', 1), (3, 'pu-erh', 5);
+`;
+
+type Vol = { name: string; tables?: Record<string, string[][]> };
+const orders = (f: Facts, volume: string) => ((f.volumes as Vol[] | undefined) ?? []).find((v) => v.name === volume)?.tables?.orders;
+const sameOrders = (f: Facts) => {
+  const src = orders(f, 'shop_db-data');
+  const dst = orders(f, 'shop-copy_db-data');
+  return !!src && src.length === 3 && JSON.stringify(src) === JSON.stringify(dst);
+};
+const copyDb = (f: Facts) => cs(f).find((c) => c.compose?.project === 'shop-copy' && c.compose.service === 'db');
+
 export const composeQuiz: QuizItem[] = [
   {
     id: 'containers.q.depends-short',
@@ -162,6 +188,68 @@ export const composeLesson: Lesson = {
         'Именованный том переживает пересоздание контейнера, но резервной копией он не служит. Том лежит на том же диске, что и контейнер, его удалит неосторожный `docker compose down -v`, а файлы работающей базы, скопированные как есть, часто оказываются несогласованными. Поэтому копию базы снимают средствами самой базы. У postgres это дамп, то есть файл с командами SQL, из которых база собирается заново:\n\n```bash\ndocker compose exec -T db pg_dump -U postgres postgres > backup.sql\n```\n\nФлаг `-T` отключает терминал, чтобы в файл попал только вывод `pg_dump`, без служебных символов терминала. Дамп кладут не на тот же сервер, а в другое место, например в объектное хранилище. Восстановление выглядит так же, только в обратную сторону:\n\n```bash\ndocker compose exec -T db psql -U postgres postgres < backup.sql\n```\n\nКопия, из которой ни разу не восстанавливали базу, ничего не гарантирует. Поэтому восстановление регулярно проверяют на отдельном стенде: запускают пустую базу, загружают в неё дамп и смотрят, что таблицы и данные на месте.',
         'A named volume survives re-creating the container, but it is not a backup. The volume sits on the same disk as the container, a careless `docker compose down -v` deletes it, and the files of a running database copied as they are often turn out inconsistent. So a copy of the database is taken with the database’s own tools. For postgres that is a dump, a file of SQL commands from which the database is rebuilt:\n\n```bash\ndocker compose exec -T db pg_dump -U postgres postgres > backup.sql\n```\n\nThe `-T` flag turns the terminal off so that only the output of `pg_dump` lands in the file, with no terminal control characters. The dump is kept not on the same server but elsewhere, for example in object storage. Restoring looks the same, only the other way round:\n\n```bash\ndocker compose exec -T db psql -U postgres postgres < backup.sql\n```\n\nA copy from which the database has never been restored guarantees nothing. So restoring is checked regularly on a separate setup: start an empty database, load the dump into it and see that the tables and the data are in place.',
       ),
+    },
+    {
+      id: 'move',
+      kind: 'terminal',
+      step: 'practice',
+      detail: true,
+      machine: 'sim',
+      setup: dockerHost(
+        { cwd: '~/shop-copy', files: [{ path: '~/shop/compose.yaml', content: COMPOSE_DB }, { path: '~/shop-copy/compose.yaml', content: COMPOSE_DB }, { path: '/tmp/seed.sql', content: ORDERS_SEED }] },
+        { pull: ['postgres:17-alpine'], run: ['cd ~/shop && docker compose up -d && docker compose exec -T db psql -U postgres < /tmp/seed.sql; rm -f /tmp/seed.sql; cd ~/shop-copy'] },
+      ),
+      intro: bi(
+        'Магазин переезжает в новый каталог. В `~/shop` работает его база с таблицей заказов `orders`, а в `~/shop-copy` лежит точно такой же compose.yaml. Кажется, что проект во втором каталоге подхватит те же данные, ведь файл тот же и том называется так же, `db-data`. Но Compose называет проект по имени каталога, а тома проекта — по имени проекта, поэтому у `~/shop-copy` окажется свой том `shop-copy_db-data`, и база в нём будет пустой. Если не заметить этого при переезде, магазин продолжит работу без заказов.\n\nУпражнение необязательное. Его сценарий взят из [учебного восстановления базы](https://github.com/motsell/compose-migration-lab), которое прислали инженеры MOTSELL Engineering.',
+        'The shop is moving to a new directory. Its database with the `orders` table runs in `~/shop`, and `~/shop-copy` holds exactly the same compose.yaml. It looks as if the project in the second directory will pick up the same data: the file is the same and the volume has the same name, `db-data`. But Compose names a project after its directory and the project’s volumes after the project, so `~/shop-copy` gets its own volume `shop-copy_db-data` with an empty database in it. Miss that during a move, and the shop carries on without its orders.\n\nThe exercise is optional. Its scenario comes from the [database restore drill](https://github.com/motsell/compose-migration-lab) that the engineers of MOTSELL Engineering sent in.',
+      ),
+      tasks: [
+        {
+          id: 'empty',
+          prompt: bi(
+            'Запустите проект в `~/shop-copy` и посчитайте в его базе заказы командой `docker compose exec -T db psql -U postgres -c "SELECT count(*) FROM orders"`. Потом сравните тома в выводе `docker volume ls`.',
+            'Bring the project up in `~/shop-copy` and count the orders in its database with `docker compose exec -T db psql -U postgres -c "SELECT count(*) FROM orders"`. Then compare the volumes in the output of `docker volume ls`.',
+          ),
+          check: { when: (f) => copyDb(f)?.state === 'running', stdout: /relation "orders" does not exist|shop-copy_db-data/ },
+          chips: 'docker compose up -d; docker compose exec -T db psql -U postgres -c "SELECT count(*) FROM orders"; docker volume ls',
+          concepts: ['docker.compose', 'docker.volume'],
+          hints: { H1: bi('Таблицы `orders` в новой базе нет совсем: том `shop-copy_db-data` создан пустым.', 'The new database has no `orders` table at all: the volume `shop-copy_db-data` was created empty.') },
+        },
+        {
+          id: 'restore',
+          prompt: bi(
+            'Перенесите заказы. Снимите дамп базы в `~/shop` в файл `~/orders.sql`, как в разделе о резервных копиях, и загрузите его в базу `~/shop-copy`. Убедитесь, что заказов три и что база в `~/shop` осталась прежней.',
+            'Move the orders. Dump the database in `~/shop` to the file `~/orders.sql`, as in the section on backups, and load it into the database of `~/shop-copy`. Check that there are three orders and that the database in `~/shop` stayed as it was.',
+          ),
+          check: {
+            when: sameOrders,
+            fail: [{ if: (f) => !orders(f, 'shop-copy_db-data'), say: bi('В базе `~/shop-copy` всё ещё нет таблицы заказов. Дамп загружают командой `psql` внутри контейнера db, перенаправив в неё файл: `< ~/orders.sql`.', 'The database of `~/shop-copy` still has no orders table. The dump is loaded with `psql` inside the db container, with the file redirected into it: `< ~/orders.sql`.') }],
+          },
+          chips: 'cd ~/shop && docker compose exec -T db pg_dump -U postgres postgres > ~/orders.sql; cd ~/shop-copy && docker compose exec -T db psql -U postgres < ~/orders.sql',
+          concepts: ['docker.volume'],
+          hints: {
+            H1: bi('Дамп снимают в каталоге `~/shop`, а загружают в каталоге `~/shop-copy`: команда `docker compose` работает с проектом того каталога, в котором её запустили.', 'Take the dump in `~/shop` and load it in `~/shop-copy`: `docker compose` works with the project of the directory it runs in.'),
+            H2: bi('Сверить содержимое двух баз можно контрольной суммой: `docker compose exec -T db pg_dump -U postgres -a -t orders | sha256sum` в обоих каталогах должна дать одно и то же число.', 'You can compare the two databases by checksum: `docker compose exec -T db pg_dump -U postgres -a -t orders | sha256sum` gives the same number in both directories.'),
+          },
+        },
+        {
+          id: 'persist',
+          prompt: bi(
+            'Проверьте, что перенесённые заказы переживают пересоздание проекта: выполните в `~/shop-copy` команды `docker compose down` и `docker compose up -d` и снова посчитайте заказы.',
+            'Check that the moved orders survive re-creating the project: run `docker compose down` and `docker compose up -d` in `~/shop-copy` and count the orders again.',
+          ),
+          check: {
+            when: (f) => {
+              const events = (f.docker as { events: { type: string; action: string; name: string }[] }).events;
+              const created = events.filter((e) => e.type === 'network' && e.action === 'create' && e.name === 'shop-copy_default').length;
+              return copyDb(f)?.state === 'running' && created >= 2 && sameOrders(f);
+            },
+            stdout: /\b3\b/,
+          },
+          chips: 'docker compose down && docker compose up -d; docker compose exec -T db psql -U postgres -c "SELECT count(*) FROM orders"',
+          concepts: ['docker.volume'],
+        },
+      ],
     },
     {
       id: 'heredoc',

@@ -13,6 +13,7 @@ import { href, navigate } from '../core/router';
 import { store } from '../core/store';
 import { LEVELS, type Block, type Level } from '../core/types';
 import type { Page } from './common';
+import { certificateSection } from './certificate';
 import { infoTip } from './common';
 import { chosenLevel, lessonComplete, lessonStatus, remainingShare, setDescription, setTitle } from './status';
 
@@ -150,6 +151,7 @@ export function professionPage(id: string): Page {
       ),
       h('h2.route-title', {}, t(UI.map)),
       h('ol.route', {}, ...items.map((it) => (it.kind === 'block' ? blockItem(it.block, it.entry) : placeholderItem(it.entry)))),
+      certificateSection(id, ROUTE.map((r) => r.id)),
     );
   };
   draw();

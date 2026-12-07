@@ -267,7 +267,7 @@ export function aboutPage(id: string | undefined, section?: string): Page {
   if (pg) {
     const target = (section && el.querySelector<HTMLElement>(`#${anchor(pg.id, section)}`)) || el.querySelector<HTMLElement>(`#${anchor(pg.id)}`);
     // The shell scrolls a new page to the top in the next frame; the jump to the part comes after it.
-    if (target && typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(() => requestAnimationFrame(() => target.scrollIntoView({ block: 'start' })));
+    if (target && typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(() => requestAnimationFrame(() => target.scrollIntoView?.({ block: 'start' })));
   }
   return { el };
 }

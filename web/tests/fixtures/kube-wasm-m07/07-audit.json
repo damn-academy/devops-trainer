@@ -1,0 +1,73 @@
+{
+ "recorded": "kube.wasm 1.37.2 under Node.js, no worker node",
+ "scenario": "07-audit.sh",
+ "steps": [
+  {
+   "line": "kubectl create namespace shop",
+   "code": 0,
+   "stdout": "namespace/shop created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop create configmap settings --from-literal=color=blue",
+   "code": 0,
+   "stdout": "configmap/settings created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop create rolebinding bob-edit --clusterrole=edit --user=bob",
+   "code": 0,
+   "stdout": "rolebinding.rbac.authorization.k8s.io/bob-edit created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop create rolebinding carol-edit --clusterrole=edit --user=carol",
+   "code": 0,
+   "stdout": "rolebinding.rbac.authorization.k8s.io/carol-edit created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop delete configmap settings --as=bob",
+   "code": 0,
+   "stdout": "configmap \"settings\" deleted from shop namespace\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop delete pod x --as=alice",
+   "code": 1,
+   "stdout": "",
+   "stderr": "Error from server (Forbidden): pods \"x\" is forbidden: User \"alice\" cannot delete resource \"pods\" in API group \"\" in the namespace \"shop\"\n"
+  },
+  {
+   "line": "kubectl apply -f replicas-limit-warn.yaml",
+   "code": 0,
+   "stdout": "validatingadmissionpolicy.admissionregistration.k8s.io/replicas-limit created\nvalidatingadmissionpolicybinding.admissionregistration.k8s.io/replicas-limit-shop created\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl -n shop create deployment big --image=trainer/web:1.0 --replicas=7",
+   "code": 0,
+   "stdout": "deployment.apps/big created\n",
+   "stderr": "Warning: Validation failed for ValidatingAdmissionPolicy 'replicas-limit' with binding 'replicas-limit-shop': no more than 5 replicas\n"
+  },
+  {
+   "line": "cluster audit",
+   "code": 0,
+   "stdout": "{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Metadata\",\"auditID\":\"085f1642-e0f3-4399-81b2-1e3a71aaf039\",\"stage\":\"ResponseComplete\",\"requestURI\":\"/api/v1/namespaces?fieldManager=kubectl-create\\u0026fieldValidation=Strict\",\"verb\":\"create\",\"user\":{\"username\":\"admin\",\"uid\":\"admin\",\"groups\":[\"system:masters\",\"system:authenticated\"]},\"sourceIPs\":[\"127.0.0.1\"],\"userAgent\":\"kube-wasm/v0.0.0 (js/wasm) kubernetes/$Format\",\"objectRef\":{\"resource\":\"namespaces\",\"name\":\"shop\",\"apiVersion\":\"v1\"},\"responseStatus\":{\"metadata\":{},\"code\":201},\"requestReceivedTimestamp\":\"2026-12-03T21:05:53.625000Z\",\"stageTimestamp\":\"2026-12-03T21:05:53.628000Z\",\"annotations\":{\"authorization.k8s.io/decision\":\"allow\",\"authorization.k8s.io/reason\":\"\"}}\n{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Metadata\",\"auditID\":\"e1e07bca-da20-42cf-a112-e8bc5d33a28d\",\"stage\":\"ResponseComplete\",\"requestURI\":\"/api/v1/namespaces/shop/configmaps?fieldManager=kubectl-create\\u0026fieldValidation=Strict\",\"verb\":\"create\",\"user\":{\"username\":\"admin\",\"uid\":\"admin\",\"groups\":[\"system:masters\",\"system:authenticated\"]},\"sourceIPs\":[\"127.0.0.1\"],\"userAgent\":\"kube-wasm/v0.0.0 (js/wasm) kubernetes/$Format\",\"objectRef\":{\"resource\":\"configmaps\",\"namespace\":\"shop\",\"name\":\"settings\",\"apiVersion\":\"v1\"},\"responseStatus\":{\"metadata\":{},\"code\":201},\"requestReceivedTimestamp\":\"2026-12-03T21:05:53.718000Z\",\"stageTimestamp\":\"2026-12-03T21:05:53.720000Z\",\"annotations\":{\"authorization.k8s.io/decision\":\"allow\",\"authorization.k8s.io/reason\":\"\"}}\n{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Metadata\",\"auditID\":\"d3030f36-f06f-4fee-949c-b59e2862c039\",\"stage\":\"ResponseComplete\",\"requestURI\":\"/apis/rbac.authorization.k8s.io/v1/namespaces/shop/rolebindings?fieldManager=kubectl-create\\u0026fieldValidation=Strict\",\"verb\":\"create\",\"user\":{\"username\":\"admin\",\"uid\":\"admin\",\"groups\":[\"system:masters\",\"system:authenticated\"]},\"sourceIPs\":[\"127.0.0.1\"],\"userAgent\":\"kube-wasm/v0.0.0 (js/wasm) kubernetes/$Format\",\"objectRef\":{\"resource\":\"rolebindings\",\"namespace\":\"shop\",\"name\":\"bob-edit\",\"apiGroup\":\"rbac.authorization.k8s.io\",\"apiVersion\":\"v1\"},\"responseStatus\":{\"metadata\":{},\"code\":201},\"requestReceivedTimestamp\":\"2026-12-03T21:05:53.730000Z\",\"stageTimestamp\":\"2026-12-03T21:05:53.733000Z\",\"annotations\":{\"authorization.k8s.io/decision\":\"allow\",\"authorization.k8s.io/reason\":\"\"}}\n{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Metadata\",\"auditID\":\"6d204181-d4d2-4ff6-9733-52460ac74003\",\"stage\":\"ResponseComplete\",\"requestURI\":\"/apis/rbac.authorization.k8s.io/v1/namespaces/shop/rolebindings?fieldManager=kubectl-create\\u0026fieldValidation=Strict\",\"verb\":\"create\",\"user\":{\"username\":\"admin\",\"uid\":\"admin\",\"groups\":[\"system:masters\",\"system:authenticated\"]},\"sourceIPs\":[\"127.0.0.1\"],\"userAgent\":\"kube-wasm/v0.0.0 (js/wasm) kubernetes/$Format\",\"objectRef\":{\"resource\":\"rolebindings\",\"namespace\":\"shop\",\"name\":\"carol-edit\",\"apiGroup\":\"rbac.authorization.k8s.io\",\"apiVersion\":\"v1\"},\"responseStatus\":{\"metadata\":{},\"code\":201},\"requestReceivedTimestamp\":\"2026-12-03T21:05:53.760000Z\",\"stageTimestamp\":\"2026-12-03T21:05:53.762000Z\",\"annotations\":{\"authorization.k8s.io/decision\":\"allow\",\"authorization.k8s.io/reason\":\"\"}}\n{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Metadata\",\"auditID\":\"090ac577-7fcb-4c4d-a374-b31682efc76e\",\"stage\":\"ResponseComplete\",\"requestURI\":\"/api/v1/namespaces/shop/configmaps/settings\",\"verb\":\"delete\",\"user\":{\"username\":\"admin\",\"uid\":\"admin\",\"groups\":[\"system:masters\",\"system:authenticated\"]},\"impersonatedUser\":{\"username\":\"bob\",\"groups\":[\"system:authenticated\"]},\"authenticationMetadata\":{\"impersonationConstraint\":\"impersonate:user-info\"},\"sourceIPs\":[\"127.0.0.1\"],\"userAgent\":\"kube-wasm/v0.0.0 (js/wasm) kubernetes/$Format\",\"objectRef\":{\"resource\":\"configmaps\",\"namespace\":\"shop\",\"name\":\"settings\",\"apiVersion\":\"v1\"},\"responseStatus\":{\"metadata\":{},\"status\":\"Success\",\"details\":{\"name\":\"settings\",\"kind\":\"configmaps\",\"uid\":\"03e04847-d066-4beb-aeb5-4a207ca8fa58\"},\"code\":200},\"requestReceivedTimestamp\":\"2026-12-03T21:05:54.076000Z\",\"stageTimestamp\":\"2026-12-03T21:05:54.079000Z\",\"annotations\":{\"authorization.k8s.io/decision\":\"allow\",\"authorization.k8s.io/reason\":\"RBAC: allowed by RoleBinding \\\"bob-edit/shop\\\" of ClusterRole \\\"edit\\\" to User \\\"bob\\\"\"}}\n{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Metadata\",\"auditID\":\"77f71764-aec2-4686-afe8-142a8c022280\",\"stage\":\"ResponseComplete\",\"requestURI\":\"/api/v1/namespaces/shop/pods/x\",\"verb\":\"delete\",\"user\":{\"username\":\"admin\",\"uid\":\"admin\",\"groups\":[\"system:masters\",\"system:authenticated\"]},\"impersonatedUser\":{\"username\":\"alice\",\"groups\":[\"system:authenticated\"]},\"authenticationMetadata\":{\"impersonationConstraint\":\"impersonate:user-info\"},\"sourceIPs\":[\"127.0.0.1\"],\"userAgent\":\"kube-wasm/v0.0.0 (js/wasm) kubernetes/$Format\",\"objectRef\":{\"resource\":\"pods\",\"namespace\":\"shop\",\"name\":\"x\",\"apiVersion\":\"v1\"},\"responseStatus\":{\"metadata\":{},\"status\":\"Failure\",\"message\":\"pods \\\"x\\\" is forbidden: User \\\"alice\\\" cannot delete resource \\\"pods\\\" in API group \\\"\\\" in the namespace \\\"shop\\\"\",\"reason\":\"Forbidden\",\"details\":{\"name\":\"x\",\"kind\":\"pods\"},\"code\":403},\"requestReceivedTimestamp\":\"2026-12-03T21:05:54.110000Z\",\"stageTimestamp\":\"2026-12-03T21:05:54.111000Z\",\"annotations\":{\"authorization.k8s.io/decision\":\"forbid\",\"authorization.k8s.io/reason\":\"\"}}\n{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Metadata\",\"auditID\":\"4125f869-b73f-44b4-a767-7f2a054b20e0\",\"stage\":\"ResponseComplete\",\"requestURI\":\"/apis/admissionregistration.k8s.io/v1/validatingadmissionpolicies?fieldManager=kubectl-client-side-apply\\u0026fieldValidation=Strict\",\"verb\":\"create\",\"user\":{\"username\":\"admin\",\"uid\":\"admin\",\"groups\":[\"system:masters\",\"system:authenticated\"]},\"sourceIPs\":[\"127.0.0.1\"],\"userAgent\":\"kube-wasm/v0.0.0 (js/wasm) kubernetes/$Format\",\"objectRef\":{\"resource\":\"validatingadmissionpolicies\",\"name\":\"replicas-limit\",\"apiGroup\":\"admissionregistration.k8s.io\",\"apiVersion\":\"v1\"},\"responseStatus\":{\"metadata\":{},\"code\":201},\"requestReceivedTimestamp\":\"2026-12-03T21:05:54.322000Z\",\"stageTimestamp\":\"2026-12-03T21:05:54.356000Z\",\"annotations\":{\"authorization.k8s.io/decision\":\"allow\",\"authorization.k8s.io/reason\":\"\"}}\n{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Metadata\",\"auditID\":\"482db41c-1052-4312-aa90-817c9aa2d93f\",\"stage\":\"ResponseComplete\",\"requestURI\":\"/apis/admissionregistration.k8s.io/v1/validatingadmissionpolicybindings?fieldManager=kubectl-client-side-apply\\u0026fieldValidation=Strict\",\"verb\":\"create\",\"user\":{\"username\":\"admin\",\"uid\":\"admin\",\"groups\":[\"system:masters\",\"system:authenticated\"]},\"sourceIPs\":[\"127.0.0.1\"],\"userAgent\":\"kube-wasm/v0.0.0 (js/wasm) kubernetes/$Format\",\"objectRef\":{\"resource\":\"validatingadmissionpolicybindings\",\"name\":\"replicas-limit-shop\",\"apiGroup\":\"admissionregistration.k8s.io\",\"apiVersion\":\"v1\"},\"responseStatus\":{\"metadata\":{},\"code\":201},\"requestReceivedTimestamp\":\"2026-12-03T21:05:54.360000Z\",\"stageTimestamp\":\"2026-12-03T21:05:54.364000Z\",\"annotations\":{\"authorization.k8s.io/decision\":\"allow\",\"authorization.k8s.io/reason\":\"\"}}\n{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Metadata\",\"auditID\":\"fe86aa74-0877-4221-9c25-e7001e86ecfc\",\"stage\":\"ResponseComplete\",\"requestURI\":\"/apis/apps/v1/namespaces/shop/deployments?fieldManager=kubectl-create\\u0026fieldValidation=Strict\",\"verb\":\"create\",\"user\":{\"username\":\"admin\",\"uid\":\"admin\",\"groups\":[\"system:masters\",\"system:authenticated\"]},\"sourceIPs\":[\"127.0.0.1\"],\"userAgent\":\"kube-wasm/v0.0.0 (js/wasm) kubernetes/$Format\",\"objectRef\":{\"resource\":\"deployments\",\"namespace\":\"shop\",\"name\":\"big\",\"apiGroup\":\"apps\",\"apiVersion\":\"v1\"},\"responseStatus\":{\"metadata\":{},\"code\":201},\"requestReceivedTimestamp\":\"2026-12-03T21:05:56.371000Z\",\"stageTimestamp\":\"2026-12-03T21:05:56.395000Z\",\"annotations\":{\"authorization.k8s.io/decision\":\"allow\",\"authorization.k8s.io/reason\":\"\",\"validation.policy.admission.k8s.io/validation_failure\":\"[{\\\"message\\\":\\\"no more than 5 replicas\\\",\\\"policy\\\":\\\"replicas-limit\\\",\\\"binding\\\":\\\"replicas-limit-shop\\\",\\\"expressionIndex\\\":0,\\\"validationActions\\\":[\\\"Warn\\\",\\\"Audit\\\"]}]\"}}\n",
+   "stderr": "",
+   "audit": true
+  },
+  {
+   "line": "kubectl -n shop delete rolebinding bob-edit",
+   "code": 0,
+   "stdout": "rolebinding.rbac.authorization.k8s.io \"bob-edit\" deleted from shop namespace\n",
+   "stderr": ""
+  }
+ ]
+}

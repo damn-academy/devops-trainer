@@ -528,7 +528,7 @@ async function cmdExec(ctx: CmdContext, args: string[], m: SimMachineApi, st: Do
   if (on(p, 'tty') && !on(p, 'interactive')) {
     /* -t without -i: still runs, output goes to the terminal */
   }
-  return execIn(m, st, c, cmd, { interactive: on(p, 'interactive'), tty: on(p, 'tty'), user: str(p, 'user'), workdir: str(p, 'workdir'), env }, io(ctx));
+  return execIn(m, st, c, cmd, { interactive: on(p, 'interactive'), tty: on(p, 'tty'), user: str(p, 'user'), workdir: str(p, 'workdir'), env, stdin: on(p, 'interactive') ? ctx.stdin : undefined }, io(ctx));
 }
 
 async function cmdStop(ctx: CmdContext, args: string[], m: SimMachineApi, st: DockerSnapshot, restart = false): Promise<number> {
@@ -956,7 +956,7 @@ async function cmdCompose(ctx: CmdContext, args: string[], m: SimMachineApi): Pr
         ctx.err(`service "${svc}" is not running\n`);
         return 1;
       }
-      return execIn(m, st, c, cmd, { interactive: true, tty: !on(p, 'no-TTY'), user: str(p, 'user'), workdir: str(p, 'workdir') }, io(ctx));
+      return execIn(m, st, c, cmd, { interactive: true, tty: !on(p, 'no-TTY'), user: str(p, 'user'), workdir: str(p, 'workdir'), stdin: ctx.stdin }, io(ctx));
     }
     case 'stop':
     case 'restart':

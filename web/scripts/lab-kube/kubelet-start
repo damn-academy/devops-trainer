@@ -1,0 +1,16 @@
+#!/bin/sh
+# (Re)starts the kubelet. Standalone by default; with the API server's
+# kubeconfig in place (written by `lab-api up`) it registers the node.
+set -u
+# A pid file names a live process (BusyBox `kill -0 ""` succeeds, so an empty pid must not reach it).
+alive() { p=$(cat "$1" 2>/dev/null); [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
+if alive /run/kubelet.pid; then
+  kill "$(cat /run/kubelet.pid)"
+  for i in $(seq 1 20); do alive /run/kubelet.pid || break; sleep 0.5; done
+fi
+EXTRA=""
+[ -f /etc/kubernetes/kubelet.kubeconfig ] && EXTRA="--kubeconfig=/etc/kubernetes/kubelet.kubeconfig"
+IP=$(ip -4 -o addr show eth0 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -1)
+GODEBUG=tlsmlkem=0 nice -n 5 setsid kubelet --config=/var/lib/kubelet/config.yaml --hostname-override=node-1 \
+  ${IP:+--node-ip=$IP} --fail-swap-on=false $EXTRA -v=2 >> /var/log/kubelet.log 2>&1 < /dev/null &
+echo $! > /run/kubelet.pid

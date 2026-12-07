@@ -62,6 +62,8 @@ type Config struct {
 	AlpinePackages   string
 	GatewayURL       string
 	AgentDir         string
+	KitDir           string
+	KubePackages     string
 	VMMemoryMB       int
 	KuberootMemoryMB int
 	VMQuota          map[string]string
@@ -148,9 +150,12 @@ func loadConfig() Config {
 		AlpineDisk:    env("SL_ALPINE_DISK", "ghcr.io/damn-academy/alpine-disk:0.1.0"),
 		InstallerDisk: env("SL_INSTALLER_DISK", ""),
 		// The lab-node image's packages (images/build.sh NODE_PACKAGES) without the manuals.
-		AlpinePackages:   env("SL_ALPINE_PACKAGES", "openrc bash bash-completion coreutils util-linux util-linux-misc findutils grep sed gawk diffutils procps-ng psmisc shadow sudo less nano vim file tar gzip xz tzdata sfdisk lsblk blkid parted gptfdisk sgdisk lvm2 e2fsprogs e2fsprogs-extra dosfstools openssh openssh-server openssh-keygen nginx curl wget ca-certificates openssl iproute2 bridge-utils iptables ip6tables nftables dnsmasq tcpdump bind-tools iputils ethtool socat netcat-openbsd iperf3 lsof strace rsync git git-daemon jq"),
-		GatewayURL:       os.Getenv("SL_GATEWAY_URL"),
-		AgentDir:         env("SL_AGENT_DIR", "/opt/server-lab/agent"),
+		AlpinePackages: env("SL_ALPINE_PACKAGES", "openrc bash bash-completion coreutils util-linux util-linux-misc findutils grep sed gawk diffutils procps-ng psmisc shadow sudo less nano vim file tar gzip xz tzdata sfdisk lsblk blkid parted gptfdisk sgdisk lvm2 e2fsprogs e2fsprogs-extra dosfstools openssh openssh-server openssh-keygen nginx curl wget ca-certificates openssl iproute2 bridge-utils iptables ip6tables nftables dnsmasq tcpdump bind-tools iputils ethtool socat netcat-openbsd iperf3 lsof strace rsync git git-daemon jq"),
+		GatewayURL:     os.Getenv("SL_GATEWAY_URL"),
+		AgentDir:       env("SL_AGENT_DIR", "/opt/server-lab/agent"),
+		// The node kits machines install from the gateway (kit.go).
+		KitDir:           env("SL_KIT_DIR", "/opt/server-lab/kits"),
+		KubePackages:     env("SL_KUBE_PACKAGES", kubeKitPackages),
 		VMMemoryMB:       atoi("SL_VM_MEMORY_MB", "1024"),
 		KuberootMemoryMB: atoi("SL_KUBEROOT_MEMORY_MB", "2560"),
 		VMQuota:          jsonEnv("SL_VM_QUOTA", map[string]string{"pods": "16", "count/virtualmachineinstances.kubevirt.io": "6"}),
@@ -251,6 +256,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /agent/stream/{sid}", s.agentStream)
 	mux.HandleFunc("GET /agent/download/{arch}", s.agentDownload)
 	mux.HandleFunc("GET /agent/version", s.agentVersion)
+	mux.HandleFunc("GET /agent/kit/{kit}/{file...}", s.serveKit)
 	mux.HandleFunc("GET /api/v1/whoami", s.authed(s.whoami))
 	mux.HandleFunc("GET /api/v1/spaces", s.authed(s.listSpaces))
 	mux.HandleFunc("POST /api/v1/spaces", s.authed(s.createSpace))

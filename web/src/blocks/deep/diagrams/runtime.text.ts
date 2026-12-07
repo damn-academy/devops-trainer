@@ -24,7 +24,7 @@ export const text: Record<string, ItemText> = {
     sub: { ru: 'агент узла Kubernetes', en: 'the Kubernetes node agent' },
     src: 'kubelet',
     what: {
-      ru: 'Kubelet — агент Kubernetes на каждом узле. Он получает от управляющего слоя описания подов, назначенных на этот узел, и добивается, чтобы они работали: через CRI просит containerd создать песочницу и контейнеры, создаёт контрольные группы по запросам и лимитам, проверяет живость контейнеров и перезапускает упавшие, а при нехватке ресурсов на узле выселяет поды. Kubelet сам контейнеры не запускает, он только командует средой.',
+      ru: 'Kubelet — агент Kubernetes на каждом узле. Он получает от control plane описания подов, назначенных на этот узел, и добивается, чтобы они работали: через CRI просит containerd создать песочницу и контейнеры, создаёт контрольные группы по запросам и лимитам, проверяет живость контейнеров и перезапускает упавшие, а при нехватке ресурсов на узле выселяет поды. Kubelet сам контейнеры не запускает, он только командует средой.',
       en: 'Kubelet is the Kubernetes agent on every node. It receives from the control plane the pods assigned to this node and makes sure they run: over CRI it asks containerd to create the sandbox and the containers, it creates cgroups from requests and limits, checks that containers are alive and restarts the ones that fail, and evicts pods when the node runs short of resources. Kubelet does not start containers itself, it only directs the runtime.',
     },
     who: { ru: 'systemd запускает kubelet на каждом узле кластера.', en: 'systemd starts kubelet on every node of the cluster.' },

@@ -11,7 +11,13 @@ export const BY_HAND_PRESENTER: Record<string, PresenterNote> = {
       'The lesson has its own machine, with the bridge `br-lab` and NAT already set up. Start it now, while you go through the plan, and ask the learners to do the same.',
     ),
   },
-  plan: { minutes: 3 },
+  plan: {
+    minutes: 3,
+    note: bi(
+      'Нарисуйте план на доске тремя колонками: снаружи, внутри и поле `config.json`. Слушатели будут возвращаться к нему на каждом задании.',
+      'Draw the plan on the board in three columns: outside, inside and the `config.json` field. Learners come back to it at every task.',
+    ),
+  },
   'd-by-hand-intro': { minutes: 1 },
   'd-by-hand': {
     minutes: 3,

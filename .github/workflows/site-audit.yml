@@ -1,0 +1,101 @@
+name: site audit
+
+# The agent-proof site check (tym83/agent-proof, runners/web) on every page of
+# the site: accessibility (axe, WCAG 2.2 AA) in the light and dark theme,
+# sideways scrolling, console errors and failed requests, placeholders, layout
+# defects across widths from 320 to 1440 px and the design conventions of its
+# principle 9. tests/agent-proof-routes.test.ts lists the pages from the
+# course content. The check is split into shards that run at once; the last
+# job merges their results into one report.
+#
+# Runs by hand, against the deployed site or another address:
+#   gh workflow run site-audit.yml -R damn-academy/devops-trainer [-f base-url=https://damn.academy]
+
+on:
+  workflow_dispatch:
+    inputs:
+      base-url:
+        description: Address of the site to check
+        default: https://damn.academy
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-audit
+  cancel-in-progress: true
+
+env:
+  AGENT_PROOF_REF: 5583b0ebf2e1b241ada54df3623ebbbe07bc5b05 # tym83/agent-proof main, v0.3.0
+
+jobs:
+  check:
+    name: shard ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+      options: --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: tym83/agent-proof
+          ref: ${{ env.AGENT_PROOF_REF }}
+          path: agent-proof
+          persist-credentials: false
+      - name: List the pages
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          AGENT_PROOF_ROUTES_OUT="$RUNNER_TEMP/agent-proof-web.yaml" npx vitest run tests/agent-proof-routes.test.ts
+      - name: Check the pages of this shard
+        working-directory: agent-proof/runners/web
+        env:
+          AGENT_PROOF_BASE_URL: ${{ inputs.base-url }}
+          AGENT_PROOF_WEB_WORKERS: '2'
+          SHARD: ${{ matrix.shard }}
+        run: |
+          npm ci --no-audit --no-fund
+          export AGENT_PROOF_WEB_CONFIG="$RUNNER_TEMP/agent-proof-web.yaml" AGENT_PROOF_WEB_OUT="$GITHUB_WORKSPACE/out"
+          npx playwright test --shard="$SHARD/20" || echo "shard $SHARD has failed checks"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: site-audit-${{ matrix.shard }}
+          path: |
+            out/web-result.json
+            out/junit.xml
+            out/test-results/**/*.png
+            out/test-results/**/problems.json
+          retention-days: 14
+
+  report:
+    name: report
+    needs: check
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: site-audit-*
+          path: shards
+      - name: Merge the results
+        run: |
+          jq -s '{results: (map(.results) | add)}' shards/*/web-result.json > web-result.json
+          jq -r '"checks: \(.results | length), failed: \([.results[] | select(.status == "fail")] | length)",
+                 ([.results[] | select(.status == "fail")] | group_by(.rule)
+                  | map("\(.[0].rule) \(.[0].check): \(length) failed on \(map(.route) | unique | length) pages") | .[]),
+                 "signals: \([.results[].signals // [] | length] | add)"' web-result.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: site-audit-report
+          path: web-result.json
+          retention-days: 30

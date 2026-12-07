@@ -130,7 +130,7 @@ export const hwNetdebug = practiceLesson({
     'Сеть из двух пространств имён и моста сломана в четырёх местах: найдите поломки и исправьте их, ничего не пересоздавая.',
     'A network of two namespaces and a bridge is broken in four places: find the breaks and fix them without creating anything anew.',
   ),
-  title: bi('Сеть не работает: найдите четыре поломки', 'The network is down: find four breaks'),
+  title: bi('Лабораторная: в сети четыре поломки', 'Lab: four breaks in the network'),
   minutes: 55,
   theory: { slug: 'net', title: bi('Сеть контейнера: пара veth, мост и NAT', 'The container’s network: a veth pair, a bridge and NAT') },
   intro: bi(

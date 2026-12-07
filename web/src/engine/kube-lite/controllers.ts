@@ -6,7 +6,9 @@ import { reconcileStatefulSet } from './statefulset';
 // costs nothing.
 
 import { qosClass, selects, selectsMap } from './admission';
-import type { Cluster } from './cluster';
+import { ApiError, type Cluster } from './cluster';
+import { parseSchedule, rfc3339In, scheduledTimes } from './cron';
+import { reconcilePdb } from './disruption';
 import { tolerates } from './scheduler';
 import { clone, deepEqual, intOrPercent, iso, parseDuration, templateHash, type Obj } from './util';
 
@@ -25,11 +27,33 @@ export function runControllers(c: Cluster): void {
   namespaces(c);
   for (const d of c.list('Deployment')) deployment(c, d);
   for (const rs of c.list('ReplicaSet')) replicaSet(c, rs);
+  for (const cj of c.list('CronJob')) cronJob(c, cj);
   for (const j of c.list('Job')) job(c, j);
   for (const s of c.list('StatefulSet')) reconcileStatefulSet(c, s);
   for (const ds of c.list('DaemonSet')) daemonSet(c, ds);
   garbageCollector(c);
   for (const s of c.list('Service')) endpointSlices(c, s);
+  for (const b of c.list('PodDisruptionBudget')) reconcilePdb(c, b);
+}
+
+// A pod a controller may not create (admission said no) is reported as
+// FailedCreate and retried with a back-off, not on every tick.
+const createBackoff = new Map<string, number>();
+
+/** Create a pod for a controller; on an API error record FailedCreate and return undefined. */
+export function createOwnedPod(c: Cluster, owner: Obj, pod: Obj, source: string, message: (e: ApiError) => string): Obj | undefined {
+  const until = createBackoff.get(owner.metadata.uid);
+  if (until !== undefined && c.now < until) return undefined;
+  try {
+    const made = c.create(pod);
+    createBackoff.delete(owner.metadata.uid);
+    return made;
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e;
+    createBackoff.set(owner.metadata.uid, c.now + 10_000);
+    c.event(owner, 'Warning', 'FailedCreate', message(e), source);
+    return undefined;
+  }
 }
 
 // ── node lifecycle: Lease timeouts, taints, eviction ──
@@ -68,6 +92,12 @@ function nodeLifecycle(c: Cluster): void {
     const st = (fresh.status?.conditions ?? []).find((x: Obj) => x.type === 'Ready')?.status;
     setTaints('node.kubernetes.io/unreachable', st === 'Unknown');
     setTaints('node.kubernetes.io/not-ready', st === 'False');
+    // TaintNodesByCondition: a pressure condition keeps new pods away (NoSchedule only).
+    for (const [type, key] of [['MemoryPressure', 'node.kubernetes.io/memory-pressure'], ['DiskPressure', 'node.kubernetes.io/disk-pressure'], ['PIDPressure', 'node.kubernetes.io/pid-pressure']]) {
+      const on = (fresh.status?.conditions ?? []).some((x: Obj) => x.type === type && x.status === 'True');
+      if (on && !has(key, 'NoSchedule')) taints.push({ key, effect: 'NoSchedule' });
+      if (!on) taints = taints.filter((t) => !(t.key === key && t.effect === 'NoSchedule'));
+    }
     if (!deepEqual(taints, fresh.spec?.taints ?? [])) {
       const spec = { ...fresh.spec, taints };
       if (!taints.length) delete spec.taints;
@@ -98,6 +128,23 @@ function nodeLifecycle(c: Cluster): void {
   }
 }
 
+/**
+ * The status of a Terminating namespace that still holds objects, with the
+ * conditions the namespace controller writes: what is left and which
+ * finalizers hold it.
+ */
+function namespaceStatus(c: Cluster, left: Obj[], prev: Obj[]): Obj {
+  const count = (xs: string[]) => [...xs.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].sort(([a], [b]) => a.localeCompare(b));
+  const content = count(left.map((o) => c.pluralOf(o.kind)));
+  const fins = count(left.flatMap((o) => (o.metadata.finalizers ?? []) as string[]));
+  const since = (type: string) => prev.find((x) => x.type === type && x.status === 'True')?.lastTransitionTime ?? iso(c.now);
+  const conditions: Obj[] = [
+    { type: 'NamespaceContentRemaining', status: 'True', reason: 'SomeResourcesRemain', message: `Some resources are remaining: ${content.map(([r, n]) => `${r} has ${n} resource instances`).join(', ')}`, lastTransitionTime: since('NamespaceContentRemaining') },
+  ];
+  if (fins.length) conditions.push({ type: 'NamespaceFinalizersRemaining', status: 'True', reason: 'SomeFinalizersRemain', message: `Some content in the namespace has finalizers remaining: ${fins.map(([f, n]) => `${f} in ${n} resource instances`).join(', ')}`, lastTransitionTime: since('NamespaceFinalizersRemaining') });
+  return { phase: 'Terminating', conditions };
+}
+
 // ── namespaces: default ServiceAccount, kube-root-ca.crt, termination ──
 
 function namespaces(c: Cluster): void {
@@ -108,9 +155,14 @@ function namespaces(c: Cluster): void {
       for (const o of left) {
         if (o.kind === 'Pod' && o.spec.nodeName && c.node(o.spec.nodeName)?.power && c.node(o.spec.nodeName)?.kubelet) {
           if (!o.metadata.deletionTimestamp) c.put({ ...o, metadata: { ...o.metadata, deletionTimestamp: iso(c.now + 30_000), deletionGracePeriodSeconds: 30 } });
+        } else if (o.metadata.finalizers?.length) {
+          // An object with finalizers waits for them; the namespace waits for the object.
+          if (!o.metadata.deletionTimestamp) c.put({ ...o, metadata: { ...o.metadata, deletionTimestamp: iso(c.now), deletionGracePeriodSeconds: 0 } });
         } else c.remove(o.kind, name, o.metadata.name);
       }
-      if (!c.all().some((o) => o.metadata.namespace === name)) c.remove('Namespace', undefined, name);
+      const remaining = c.all().filter((o) => o.metadata.namespace === name);
+      if (!remaining.length) c.remove('Namespace', undefined, name);
+      else c.putStatus(ns, namespaceStatus(c, remaining, ns.status?.conditions ?? []));
       continue;
     }
     if (!c.get('ServiceAccount', name, 'default')) c.put({ apiVersion: 'v1', kind: 'ServiceAccount', metadata: { name: 'default', namespace: name } });
@@ -157,6 +209,13 @@ export function templateWithoutHash(t: Obj): Obj {
 
 function deployment(c: Cluster, d: Obj): void {
   const ns = d.metadata.namespace;
+  // Claim ReplicaSets without a controller that match the selector, as the
+  // real controller does (ClaimReplicaSets): a Deployment created under a new
+  // name with the same selector and template adopts the orphans of the old one.
+  for (const rs of c.list('ReplicaSet', ns)) {
+    if (!controllerOf(rs) && !rs.metadata.deletionTimestamp && selects(d.spec.selector, rs.metadata.labels))
+      c.put({ ...rs, metadata: { ...rs.metadata, ownerReferences: [...(rs.metadata.ownerReferences ?? []), ownerRef(d)] } });
+  }
   const owned = c.list('ReplicaSet', ns).filter((rs) => controllerOf(rs)?.uid === d.metadata.uid);
   const hash = templateHash(templateWithoutHash(d.spec.template));
   let newRs = owned.find((rs) => rs.metadata.labels?.['pod-template-hash'] === hash);
@@ -192,6 +251,13 @@ function deployment(c: Cluster, d: Obj): void {
       // A rollback: an old template is current again and gets the next revision.
       newRs = c.put({ ...newRs, metadata: { ...newRs.metadata, annotations: { ...newRs.metadata.annotations, 'deployment.kubernetes.io/revision': String(maxRev + 1), ...(d.metadata.annotations?.['kubernetes.io/change-cause'] ? { 'kubernetes.io/change-cause': d.metadata.annotations['kubernetes.io/change-cause'] } : {}) } } });
       c.event(d, 'Normal', 'DeploymentRollback', `Rolled back deployment "${d.metadata.name}" to revision ${revisionOf(newRs)}`, 'deployment-controller');
+    }
+    // As in deployment/util SetNewReplicaSetAnnotations: on every sync the
+    // Deployment's change-cause is copied to the current revision's ReplicaSet,
+    // so annotating right after a rollout still records its cause.
+    const cause = d.metadata.annotations?.['kubernetes.io/change-cause'];
+    if (cause !== undefined && newRs.metadata.annotations?.['kubernetes.io/change-cause'] !== cause) {
+      newRs = c.put({ ...newRs, metadata: { ...newRs.metadata, annotations: { ...newRs.metadata.annotations, 'kubernetes.io/change-cause': cause } } });
     }
     const replicas = d.spec.replicas ?? 1;
     const all = () => c.list('ReplicaSet', ns).filter((rs) => controllerOf(rs)?.uid === d.metadata.uid);
@@ -327,10 +393,8 @@ function replicaSet(c: Cluster, rs: Obj): void {
   if (active.length < want) {
     for (let i = active.length; i < want; i++) {
       const tpl = clone(rs.spec.template);
-      const pod = c.create(
-        { apiVersion: 'v1', kind: 'Pod', metadata: { generateName: `${rs.metadata.name}-`, namespace: ns, labels: tpl.metadata?.labels ?? {}, annotations: tpl.metadata?.annotations, ownerReferences: [ownerRef(rs)] }, spec: tpl.spec },
-        {},
-      );
+      const pod = createOwnedPod(c, rs, { apiVersion: 'v1', kind: 'Pod', metadata: { generateName: `${rs.metadata.name}-`, namespace: ns, labels: tpl.metadata?.labels ?? {}, annotations: tpl.metadata?.annotations, ownerReferences: [ownerRef(rs)] }, spec: tpl.spec }, 'replicaset-controller', (e) => `Error creating: ${e.message}`);
+      if (!pod) break;
       c.event(rs, 'Normal', 'SuccessfulCreate', `Created pod: ${pod.metadata.name}`, 'replicaset-controller');
     }
   } else if (active.length > want) {
@@ -356,6 +420,41 @@ function replicaSet(c: Cluster, rs: Obj): void {
 
 // ── Job ──
 
+const INDEX_KEY = 'batch.kubernetes.io/job-completion-index';
+
+/** "0-2,4" as status.completedIndexes prints a set of indexes. */
+function indexRanges(xs: number[]): string {
+  const sorted = [...new Set(xs)].sort((a, b) => a - b);
+  const out: string[] = [];
+  for (let i = 0; i < sorted.length; ) {
+    let j = i;
+    while (j + 1 < sorted.length && sorted[j + 1] === sorted[j] + 1) j++;
+    out.push(j > i ? `${sorted[i]}-${sorted[j]}` : String(sorted[i]));
+    i = j + 1;
+  }
+  return out.join(',');
+}
+
+/** The first podFailurePolicy rule a failed pod matches (exit codes and pod conditions). */
+function failureRule(j: Obj, p: Obj): { action: string; index: number; container?: string; code?: number } | undefined {
+  const rules: Obj[] = j.spec.podFailurePolicy?.rules ?? [];
+  for (const [index, r] of rules.entries()) {
+    if (r.onExitCodes) {
+      for (const cs of p.status?.containerStatuses ?? []) {
+        if (r.onExitCodes.containerName && r.onExitCodes.containerName !== cs.name) continue;
+        const code = cs.state?.terminated?.exitCode;
+        if (code === undefined || code === 0) continue;
+        const inList = (r.onExitCodes.values ?? []).includes(code);
+        if (r.onExitCodes.operator === 'In' ? inList : !inList) return { action: r.action, index, container: cs.name, code };
+      }
+    }
+    for (const pc of r.onPodConditions ?? []) {
+      if ((p.status?.conditions ?? []).some((x: Obj) => x.type === pc.type && x.status === (pc.status ?? 'True'))) return { action: r.action, index };
+    }
+  }
+  return undefined;
+}
+
 function job(c: Cluster, j: Obj): void {
   const ns = j.metadata.namespace;
   const st: Obj = clone(j.status ?? {});
@@ -366,34 +465,189 @@ function job(c: Cluster, j: Obj): void {
     if (typeof ttl === 'number' && at && c.now >= at + ttl * 1000) c.delete('Job', ns, j.metadata.name);
     return;
   }
-  st.startTime ??= iso(c.now);
   const pods = c.list('Pod', ns).filter((p) => controllerOf(p)?.uid === j.metadata.uid);
-  const succeeded = pods.filter((p) => p.status?.phase === 'Succeeded').length;
-  const failedPods = pods.filter((p) => p.status?.phase === 'Failed').length;
-  const restarts = pods.reduce((s, p) => s + (p.status?.containerStatuses ?? []).reduce((x: number, cs: Obj) => x + (cs.restartCount ?? 0), 0), 0);
-  const failed = failedPods + (j.spec.template.spec.restartPolicy === 'OnFailure' ? restarts : 0);
   const active = pods.filter(isActive);
-  const completions = j.spec.completions ?? 1;
+  if (j.spec.suspend) {
+    for (const p of active) c.delete('Pod', ns, p.metadata.name);
+    if (!(st.conditions ?? []).some((x: Obj) => x.type === 'Suspended' && x.status === 'True')) {
+      c.putStatus(j, { ...st, active: undefined, conditions: [...(st.conditions ?? []).filter((x: Obj) => x.type !== 'Suspended'), { type: 'Suspended', status: 'True', lastProbeTime: iso(c.now), lastTransitionTime: iso(c.now), reason: 'JobSuspended', message: 'Job suspended' }] });
+      c.event(j, 'Normal', 'Suspended', 'Job suspended', 'job-controller');
+    }
+    return;
+  }
+  if ((st.conditions ?? []).some((x: Obj) => x.type === 'Suspended' && x.status === 'True')) {
+    st.conditions = st.conditions.map((x: Obj) => (x.type === 'Suspended' ? { ...x, status: 'False', reason: 'JobResumed', message: 'Job resumed', lastTransitionTime: iso(c.now) } : x));
+    st.startTime = iso(c.now);
+    c.event(j, 'Normal', 'Resumed', 'Job resumed', 'job-controller');
+  }
+  st.startTime ??= iso(c.now);
+  const indexed = j.spec.completionMode === 'Indexed';
+  const succeededPods = pods.filter((p) => p.status?.phase === 'Succeeded');
+  const succeeded = succeededPods.length;
+  const failedPods = pods.filter((p) => p.status?.phase === 'Failed');
+  let ignored = 0;
+  let failJob: { index: number; container?: string; code?: number; pod: Obj } | undefined;
+  for (const p of failedPods) {
+    const r = failureRule(j, p);
+    if (r?.action === 'Ignore') ignored++;
+    if (r?.action === 'FailJob' && !failJob) failJob = { ...r, pod: p };
+  }
+  const restarts = pods.reduce((s, p) => s + (p.status?.containerStatuses ?? []).reduce((x: number, cs: Obj) => x + (cs.restartCount ?? 0), 0), 0);
+  const failed = failedPods.length - ignored + (j.spec.template.spec.restartPolicy === 'OnFailure' ? restarts : 0);
+  const completions: number | undefined = j.spec.completions;
+  const doneIdx = indexed ? [...new Set(succeededPods.map((p) => Number(p.metadata.annotations?.[INDEX_KEY])))] : [];
   const finish = (type: 'Complete' | 'Failed', reason?: string, message?: string) => {
     for (const p of active) c.delete('Pod', ns, p.metadata.name);
     const conds = [
       ...(type === 'Complete' ? [{ type: 'SuccessCriteriaMet', status: 'True', lastProbeTime: iso(c.now), lastTransitionTime: iso(c.now), reason: 'CompletionsReached', message: 'Reached expected number of succeeded pods' }] : [{ type: 'FailureTarget', status: 'True', lastProbeTime: iso(c.now), lastTransitionTime: iso(c.now), reason, message }]),
       { type, status: 'True', lastProbeTime: iso(c.now), lastTransitionTime: iso(c.now), ...(reason ? { reason, message } : { reason: 'CompletionsReached', message: 'Reached expected number of succeeded pods' }) },
     ];
-    c.putStatus(c.get('Job', ns, j.metadata.name)!, { ...st, active: undefined, ready: 0, succeeded: succeeded || undefined, failed: failed || undefined, terminating: 0, conditions: conds, ...(type === 'Complete' ? { completionTime: iso(c.now) } : {}) });
+    c.putStatus(c.get('Job', ns, j.metadata.name)!, { ...st, active: undefined, ready: 0, succeeded: succeeded || undefined, failed: failed || undefined, terminating: 0, ...(indexed ? { completedIndexes: indexRanges(doneIdx) || undefined } : {}), conditions: conds, ...(type === 'Complete' ? { completionTime: iso(c.now) } : {}) });
     c.event(j, type === 'Complete' ? 'Normal' : 'Warning', type === 'Complete' ? 'Completed' : reason!, type === 'Complete' ? 'Job completed' : message!, 'job-controller');
   };
-  if (succeeded >= completions) return finish('Complete');
+  if (failJob) return finish('Failed', 'PodFailurePolicy', `Container ${failJob.container} for pod ${ns}/${failJob.pod.metadata.name} failed with exit code ${failJob.code} matching FailJob rule at index ${failJob.index}`);
+  if (indexed ? doneIdx.length >= (completions ?? 1) : completions === undefined ? succeeded >= 1 && !active.length : succeeded >= completions) return finish('Complete');
   if (failed > (j.spec.backoffLimit ?? 6)) return finish('Failed', 'BackoffLimitExceeded', 'Job has reached the specified backoff limit');
   if (typeof j.spec.activeDeadlineSeconds === 'number' && c.now - Date.parse(st.startTime) >= j.spec.activeDeadlineSeconds * 1000) return finish('Failed', 'DeadlineExceeded', 'Job was active longer than specified deadline');
-  const want = Math.min(j.spec.parallelism ?? 1, completions - succeeded) - active.length;
-  for (let i = 0; i < want; i++) {
-    const tpl = clone(j.spec.template);
-    const pod = c.create({ apiVersion: 'v1', kind: 'Pod', metadata: { generateName: `${j.metadata.name}-`, namespace: ns, labels: tpl.metadata?.labels ?? {}, ownerReferences: [ownerRef(j)] }, spec: tpl.spec });
-    c.event(j, 'Normal', 'SuccessfulCreate', `Created pod: ${pod.metadata.name}`, 'job-controller');
+  const parallelism = j.spec.parallelism ?? 1;
+  const tplOf = () => clone(j.spec.template);
+  const make = (index?: number) => {
+    const tpl = tplOf();
+    const meta: Obj = { generateName: index === undefined ? `${j.metadata.name}-` : `${j.metadata.name}-${index}-`, namespace: ns, labels: { ...(tpl.metadata?.labels ?? {}) }, ownerReferences: [ownerRef(j)] };
+    if (tpl.metadata?.annotations) meta.annotations = { ...tpl.metadata.annotations };
+    const spec = tpl.spec;
+    if (index !== undefined) {
+      meta.annotations = { ...(meta.annotations ?? {}), [INDEX_KEY]: String(index) };
+      meta.labels[INDEX_KEY] = String(index);
+      spec.hostname = `${j.metadata.name}-${index}`;
+      // The job controller injects the index as an env var read from the annotation.
+      spec.containers = (spec.containers ?? []).map((ct: Obj) => ({ ...ct, env: [...(ct.env ?? []), { name: 'JOB_COMPLETION_INDEX', valueFrom: { fieldRef: { fieldPath: `metadata.annotations['${INDEX_KEY}']` } } }] }));
+    }
+    const pod = createOwnedPod(c, j, { apiVersion: 'v1', kind: 'Pod', metadata: meta, spec }, 'job-controller', (e) => `Error creating: ${e.message}`);
+    if (pod) c.event(j, 'Normal', 'SuccessfulCreate', `Created pod: ${pod.metadata.name}`, 'job-controller');
+    return pod;
+  };
+  if (indexed) {
+    const busy = new Set(active.map((p) => Number(p.metadata.annotations?.[INDEX_KEY])));
+    let room = parallelism - active.length;
+    for (let i = 0; i < (completions ?? 1) && room > 0; i++) {
+      if (doneIdx.includes(i) || busy.has(i)) continue;
+      if (!make(i)) break;
+      room--;
+    }
+  } else {
+    const left = completions === undefined ? (succeeded ? 0 : parallelism) : completions - succeeded;
+    const want = Math.min(parallelism, left) - active.length;
+    for (let i = 0; i < want; i++) if (!make()) break;
   }
   const now = c.list('Pod', ns).filter((p) => controllerOf(p)?.uid === j.metadata.uid);
-  c.putStatus(c.get('Job', ns, j.metadata.name)!, { ...st, active: now.filter(isActive).length || undefined, ready: now.filter(podReady).length, succeeded: succeeded || undefined, failed: failed || undefined, terminating: 0, uncountedTerminatedPods: {} });
+  c.putStatus(c.get('Job', ns, j.metadata.name)!, { ...st, active: now.filter(isActive).length || undefined, ready: now.filter(podReady).length, succeeded: succeeded || undefined, failed: failed || undefined, terminating: 0, ...(indexed ? { completedIndexes: indexRanges(doneIdx) || undefined } : {}), uncountedTerminatedPods: {} });
+}
+
+// ── CronJob: Jobs on a schedule ──
+
+/** Per CronJob: the scheduled time we already reported (JobAlreadyActive, MissSchedule) — the real controller requeues to the next time instead of looping. */
+const reported = new Map<string, number>();
+
+const jobFinished = (j: Obj): string | undefined => (j.status?.conditions ?? []).find((x: Obj) => (x.type === 'Complete' || x.type === 'Failed') && x.status === 'True')?.type;
+
+function cronJob(c: Cluster, cj: Obj): void {
+  const ns = cj.metadata.namespace;
+  const name = cj.metadata.name;
+  const spec = cj.spec ?? {};
+  const st: Obj = clone(cj.status ?? {});
+  let active: Obj[] = st.active ?? [];
+  const jobs = c.list('Job', ns).filter((j) => controllerOf(j)?.uid === cj.metadata.uid);
+  for (const j of jobs) {
+    const done = jobFinished(j);
+    const inActive = active.some((r) => r.uid === j.metadata.uid);
+    if (!inActive && !done) {
+      if (!c.eventsFor(cj).some((e) => e.reason === 'UnexpectedJob' && e.message.endsWith(`: ${j.metadata.name}`))) c.event(cj, 'Warning', 'UnexpectedJob', `Saw a job that the controller did not create or forgot: ${j.metadata.name}`, 'cronjob-controller');
+    } else if (inActive && done) {
+      active = active.filter((r) => r.uid !== j.metadata.uid);
+      c.event(cj, 'Normal', 'SawCompletedJob', `Saw completed job: ${j.metadata.name}, condition: ${done}`, 'cronjob-controller');
+    }
+    if (done === 'Complete' && j.status?.completionTime && (!st.lastSuccessfulTime || Date.parse(j.status.completionTime) > Date.parse(st.lastSuccessfulTime))) st.lastSuccessfulTime = j.status.completionTime;
+  }
+  for (const r of [...active]) {
+    if (!jobs.some((j) => j.metadata.uid === r.uid)) {
+      active = active.filter((x) => x.uid !== r.uid);
+      c.event(cj, 'Normal', 'MissingJob', `Active job went missing: ${r.name}`, 'cronjob-controller');
+    }
+  }
+  // History limits: the oldest finished Jobs beyond the limit are deleted.
+  const byStart = (a: Obj, b: Obj) => (Date.parse(a.status?.startTime ?? a.metadata.creationTimestamp) || 0) - (Date.parse(b.status?.startTime ?? b.metadata.creationTimestamp) || 0);
+  const drop = (list: Obj[], limit: number | undefined) => {
+    if (typeof limit !== 'number') return;
+    const sorted = [...list].sort(byStart);
+    for (const j of sorted.slice(0, Math.max(0, sorted.length - limit))) {
+      c.delete('Job', ns, j.metadata.name);
+      c.event(cj, 'Normal', 'SuccessfulDelete', `Deleted job ${j.metadata.name}`, 'cronjob-controller');
+    }
+  };
+  drop(jobs.filter((j) => jobFinished(j) === 'Complete' && c.get('Job', ns, j.metadata.name)), spec.successfulJobsHistoryLimit);
+  drop(jobs.filter((j) => jobFinished(j) === 'Failed' && c.get('Job', ns, j.metadata.name)), spec.failedJobsHistoryLimit);
+  const save = () => {
+    const status: Obj = { ...st, active: active.length ? active : undefined };
+    for (const k of Object.keys(status)) if (status[k] === undefined) delete status[k];
+    c.putStatus(c.get('CronJob', ns, name)!, status);
+  };
+  if (spec.suspend) return save();
+  let sched;
+  try {
+    sched = parseSchedule(spec.schedule, spec.timeZone);
+  } catch (e) {
+    if (!c.eventsFor(cj).some((x) => x.reason === 'UnparseableSchedule')) c.event(cj, 'Warning', 'UnparseableSchedule', `unparseable schedule: "${spec.schedule}" : ${(e as Error).message}`, 'cronjob-controller');
+    return save();
+  }
+  let earliest = Date.parse(st.lastScheduleTime ?? cj.metadata.creationTimestamp);
+  if (typeof spec.startingDeadlineSeconds === 'number') earliest = Math.max(earliest, c.now - spec.startingDeadlineSeconds * 1000);
+  const { last } = scheduledTimes(sched, earliest, c.now, `${cj.metadata.uid}|${spec.schedule}|${spec.timeZone ?? ''}`);
+  if (last === undefined) return save();
+  const key = cj.metadata.uid;
+  if (typeof spec.startingDeadlineSeconds === 'number' && last + spec.startingDeadlineSeconds * 1000 < c.now) {
+    if (reported.get(`miss:${key}`) !== last) {
+      reported.set(`miss:${key}`, last);
+      c.event(cj, 'Warning', 'MissSchedule', `Missed scheduled time to start a job: ${rfc3339In(last, spec.timeZone)}`, 'cronjob-controller');
+    }
+    return save();
+  }
+  if (spec.concurrencyPolicy === 'Forbid' && active.length) {
+    if (reported.get(`forbid:${key}`) !== last) {
+      reported.set(`forbid:${key}`, last);
+      c.event(cj, 'Normal', 'JobAlreadyActive', 'Not starting job because prior execution is running and concurrency policy is Forbid', 'cronjob-controller');
+    }
+    return save();
+  }
+  if (spec.concurrencyPolicy === 'Replace') {
+    for (const r of active) {
+      if (c.get('Job', ns, r.name)) {
+        c.delete('Job', ns, r.name);
+        c.event(cj, 'Normal', 'SuccessfulDelete', `Deleted job ${r.name}`, 'cronjob-controller');
+      }
+    }
+    active = [];
+  }
+  const jobName = `${name}-${Math.floor(last / 60_000)}`;
+  if (!c.get('Job', ns, jobName)) {
+    const tpl = clone(spec.jobTemplate ?? {});
+    try {
+      const made = c.create({
+        apiVersion: 'batch/v1',
+        kind: 'Job',
+        metadata: { name: jobName, namespace: ns, labels: tpl.metadata?.labels ?? {}, annotations: { ...(tpl.metadata?.annotations ?? {}), 'batch.kubernetes.io/cronjob-scheduled-timestamp': rfc3339In(last, spec.timeZone) }, ownerReferences: [ownerRef(cj)] },
+        spec: tpl.spec ?? {},
+      });
+      active.push({ apiVersion: 'batch/v1', kind: 'Job', name: made.metadata.name, namespace: ns, resourceVersion: made.metadata.resourceVersion, uid: made.metadata.uid });
+      c.event(cj, 'Normal', 'SuccessfulCreate', `Created job ${jobName}`, 'cronjob-controller');
+    } catch (e) {
+      if (!(e instanceof ApiError)) throw e;
+      c.event(cj, 'Warning', 'FailedCreate', `Error creating job: ${e.message}`, 'cronjob-controller');
+      return save();
+    }
+  }
+  st.lastScheduleTime = iso(last);
+  save();
 }
 
 // ── DaemonSet: one pod on every node it may run on ──
@@ -425,7 +679,8 @@ function daemonSet(c: Cluster, ds: Obj): void {
     const spec = clone(tpl.spec);
     spec.tolerations = tolerations;
     spec.affinity = { nodeAffinity: { requiredDuringSchedulingIgnoredDuringExecution: { nodeSelectorTerms: [{ matchFields: [{ key: 'metadata.name', operator: 'In', values: [name] }] }] } } };
-    const pod = c.create({ apiVersion: 'v1', kind: 'Pod', metadata: { generateName: `${ds.metadata.name}-`, namespace: ns, labels: { ...(tpl.metadata?.labels ?? {}), 'controller-revision-hash': hash, 'pod-template-generation': String(ds.metadata.generation ?? 1) }, ownerReferences: [ownerRef(ds)] }, spec });
+    const pod = createOwnedPod(c, ds, { apiVersion: 'v1', kind: 'Pod', metadata: { generateName: `${ds.metadata.name}-`, namespace: ns, labels: { ...(tpl.metadata?.labels ?? {}), 'controller-revision-hash': hash, 'pod-template-generation': String(ds.metadata.generation ?? 1) }, ownerReferences: [ownerRef(ds)] }, spec }, 'daemonset-controller', (e) => `Error creating: ${e.message}`);
+    if (!pod) break;
     c.event(ds, 'Normal', 'SuccessfulCreate', `Created pod: ${pod.metadata.name}`, 'daemonset-controller');
   }
   for (const p of owned) if (!eligible.some((n) => n.metadata.name === nodeOf(p)) && !p.metadata.deletionTimestamp) c.delete('Pod', ns, p.metadata.name);

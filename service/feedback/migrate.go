@@ -34,6 +34,9 @@ var migrations = []migration{
  CREATE INDEX IF NOT EXISTS transfers_expires ON transfers(expires);`},
 	// The review page and the export list reports newest first.
 	{2, "feedback_received_index", `CREATE INDEX IF NOT EXISTS feedback_received ON feedback(received);`},
+	// Certificates of completion (cert.go) and the key that signs them.
+	{3, "certificates", `CREATE TABLE IF NOT EXISTS certificates (id TEXT PRIMARY KEY, payload TEXT NOT NULL, signature TEXT NOT NULL, issued TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS cert_keys (id INTEGER PRIMARY KEY, private TEXT NOT NULL);`},
 }
 
 // schemaVersion is the version this build brings a database to.

@@ -71,6 +71,8 @@ export interface ServiceCtx {
 }
 
 interface Frame {
+  /** Stdin of a script run with input (`docker exec -i … < file`): the first command that reads it takes all of it. */
+  stdin?: string;
   out: (s: string) => void;
   err: (s: string) => void;
   args: string[];
@@ -1287,7 +1289,8 @@ export class SimMachine implements SimMachineApi {
       frame.err(`real ${seconds.toFixed(3)}\nuser 0.000\nsys 0.000\n`);
       return result;
     }
-    let input = '';
+    let input = frame.stdin ?? '';
+    frame.stdin = undefined;
     let exit = 0;
     const statuses: number[] = [];
     // A pipeline's readers already exist while its writer runs. Keep literal
@@ -1867,6 +1870,7 @@ export class SimMachine implements SimMachineApi {
       service: io.service,
       opts: io.source ? this.opts : defaultOpts(),
       ppid: io.ppid ?? this.shellPid,
+      stdin: io.stdin,
       loopInput: io.stdin ? io.stdin.split('\n').filter((l, i, a) => i < a.length - 1 || l !== '') : undefined,
     };
     const body = text.startsWith('#!') ? text.slice(text.indexOf('\n') + 1) : text;

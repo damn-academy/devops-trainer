@@ -1,0 +1,121 @@
+{
+ "recorded": "kube.wasm 1.37.2 under Node.js, no worker node",
+ "scenario": "07-exam-crd.sh",
+ "steps": [
+  {
+   "line": "kubectl apply -f crd-domain.yaml",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl wait --for=condition=Established crd/websites.web.example.com --timeout=30s",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com condition met\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl apply -f sites.yaml",
+   "code": 0,
+   "stdout": "website.web.example.com/blog created\nwebsite.web.example.com/shop created\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get websites",
+   "code": 0,
+   "stdout": "NAME   AGE\nblog   0s\nshop   0s\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl patch crd websites.web.example.com --type=json -p '[{\"op\":\"add\",\"path\":\"/spec/versions/0/additionalPrinterColumns\",\"value\":[{\"name\":\"Replicas\",\"type\":\"integer\",\"jsonPath\":\".spec.replicas\"}]}]'",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com patched\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get websites",
+   "code": 0,
+   "stdout": "NAME   REPLICAS\nblog   2\nshop   3\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl patch crd websites.web.example.com --type=json -p '[{\"op\":\"add\",\"path\":\"/spec/versions/0/additionalPrinterColumns/-\",\"value\":{\"name\":\"Domain\",\"type\":\"string\",\"jsonPath\":\".spec.domain\",\"priority\":1}}]'",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com patched\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get websites",
+   "code": 0,
+   "stdout": "NAME   REPLICAS\nblog   2\nshop   3\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get websites -o wide",
+   "code": 0,
+   "stdout": "NAME   REPLICAS   DOMAIN\nblog   2          blog.example.com\nshop   3          shop.example.com\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get all",
+   "code": 0,
+   "stdout": "NAME                 TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)   AGE\nservice/kubernetes   ClusterIP   10.96.0.1    <none>        443/TCP   7s\n",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl patch crd websites.web.example.com --type=json -p '[{\"op\":\"add\",\"path\":\"/spec/names/categories\",\"value\":[\"all\"]}]'",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com patched\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get all",
+   "code": 0,
+   "stdout": "NAME                 TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)   AGE\nservice/kubernetes   ClusterIP   10.96.0.1    <none>        443/TCP   9s\n",
+   "stderr": "",
+   "loose": "service/kubernetes"
+  },
+  {
+   "line": "kubectl get site",
+   "code": 1,
+   "stdout": "",
+   "stderr": "error: the server doesn't have a resource type \"site\"\n"
+  },
+  {
+   "line": "kubectl patch crd websites.web.example.com --type=json -p '[{\"op\":\"add\",\"path\":\"/spec/names/shortNames/-\",\"value\":\"site\"}]'",
+   "code": 0,
+   "stdout": "customresourcedefinition.apiextensions.k8s.io/websites.web.example.com patched\n",
+   "stderr": ""
+  },
+  {
+   "line": "sleep 2",
+   "code": 0,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "line": "kubectl get site",
+   "code": 0,
+   "stdout": "NAME   REPLICAS\nblog   2\nshop   3\n",
+   "stderr": ""
+  }
+ ]
+}

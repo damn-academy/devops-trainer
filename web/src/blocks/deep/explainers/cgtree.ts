@@ -99,7 +99,7 @@ function run(p: Params, broken: Set<string>): Frame<S>[] {
     ? fmt(bi('Лимит памяти {l} МиБ становится memory.max = {v}. Запрос памяти в файлы не попадает: им пользуются только планировщик и выселение.', 'The memory limit of {l} MiB becomes memory.max = {v}. The memory request does not go into the files: only the scheduler and eviction use it.'), { l: sp.memLim, v: files['memory.max'] })
     : bi('Лимита памяти нет, и в memory.max записано max. Запрос памяти в файлы не попадает: им пользуются только планировщик и выселение.', 'There is no memory limit, and memory.max says max. The memory request does not go into the files: only the scheduler and eviction use it.'), 'f-mem');
   push('leaves', 7, bi(
-    'Процессы живут только в листьях: pause в своей группе, приложение в своей. Промежуточные группы, такие как kubepods.slice и группа пода, процессов не содержат, они только учитывают и ограничивают.',
+    'Процессы находятся только в листьях: pause в своей группе, приложение в своей. Промежуточные группы, такие как kubepods.slice и группа пода, процессов не содержат, они только учитывают и ограничивают.',
     'Processes live only in the leaves: pause in its group, the application in its own. Intermediate groups such as kubepods.slice and the pod’s group hold no processes; they only count and limit.'), 'app');
   return f;
 }
@@ -112,7 +112,7 @@ export const cgTreeScene: Scene<S> = {
     'The /sys/fs/cgroup tree from top to bottom: the root, kubepods.slice, the QoS class layer, the pod’s group and the container groups. The coloured cpu, memory and pids chips are the controllers a parent enabled for its children in cgroup.subtree_control. The knobs above are the requests and limits from the pod spec, and the container’s frame shows the files kubelet wrote them into.'),
   legend: [
     { cls: 'sw-ok', text: bi('контроллер, включённый для этой группы', 'a controller enabled for this group') },
-    { cls: 'sw-ns', text: bi('лист дерева, в нём живут процессы', 'a leaf of the tree, where processes live') },
+    { cls: 'sw-ns', text: bi('лист дерева, в нём находятся процессы', 'a leaf of the tree, where processes live') },
   ],
   knobs: [
     { id: 'cpuReq', label: bi('requests.cpu', 'requests.cpu'), kind: 'range', min: 0, max: 2000, step: 100, default: 500, unit: bi('m', 'm'), group: bi('Описание контейнера в поде', 'The container in the pod spec') },

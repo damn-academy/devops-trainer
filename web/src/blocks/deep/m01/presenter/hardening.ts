@@ -11,7 +11,13 @@ export const HARDENING_PRESENTER: Record<string, PresenterNote> = {
       'Start the lesson machine now: when it boots, it starts the container `prior-box` through runc by itself, and it will be running by the time of the task.',
     ),
   },
-  caps: { minutes: 5 },
+  caps: {
+    minutes: 5,
+    note: bi(
+      'Покажите на своей машине с Docker `docker run --rm alpine grep Cap /proc/self/status` и `capsh --decode` для маски `CapEff`: в списке четырнадцать полномочий.',
+      'On your own machine with Docker show `docker run --rm alpine grep Cap /proc/self/status` and `capsh --decode` for the `CapEff` mask: the list has fourteen capabilities.',
+    ),
+  },
   'try-caps': {
     minutes: 8,
     note: bi('Сюда входит загрузка машины урока.', 'This includes booting the lesson machine.'),
@@ -27,7 +33,13 @@ export const HARDENING_PRESENTER: Record<string, PresenterNote> = {
       'Mounting requires `CAP_SYS_ADMIN`, which the container’s process does not have by default. `privileged: true` gives the process all capabilities and all of the host’s devices back and lifts seccomp, AppArmor and the hidden paths.',
     ),
   },
-  seccomp: { minutes: 3 },
+  seccomp: {
+    minutes: 3,
+    note: bi(
+      'Если спросят, почему профиль seccomp не включён в Kubernetes сам, ответьте, что `RuntimeDefault` включают явно в `securityContext` или настройкой kubelet.',
+      'If asked why the seccomp profile is not on by itself in Kubernetes, answer that `RuntimeDefault` is turned on explicitly in `securityContext` or with a kubelet setting.',
+    ),
+  },
   lsm: {
     minutes: 3,
     skip: bi(
@@ -35,7 +47,13 @@ export const HARDENING_PRESENTER: Record<string, PresenterNote> = {
       'Say in one sentence that AppArmor and SELinux check accesses against their own rules, while runc hides `/proc/kcore` and similar paths and sets the `no_new_privs` flag; the table in the next portion lists all of this.',
     ),
   },
-  table: { minutes: 2 },
+  table: {
+    minutes: 2,
+    note: bi(
+      'Таблица — это итог урока одним взглядом. Обратите внимание на правый столбец: это то, чего не хватает контейнеру, который слушатели соберут в следующем уроке.',
+      'The table is the lesson at a glance. Point to the right column: it is what the container the learners build in the next lesson lacks.',
+    ),
+  },
   'd-security-intro': { minutes: 1 },
   'd-security': {
     minutes: 3,
