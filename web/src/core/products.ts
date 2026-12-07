@@ -251,8 +251,11 @@ export const PRODUCTS: Product[] = [
   {
     kind: 'course',
     id: 'deep',
-    hidden: true,
     title: bi('Kubernetes Deep Dive', 'Kubernetes Deep Dive'),
+    card: bi(
+      'Как Kubernetes устроен изнутри: от контейнера в ядре Linux до control plane, сети, хранилищ, доступа и своих операторов. Задания выполняются на настоящем kube-apiserver прямо в браузере.',
+      'How Kubernetes works on the inside: from the container in the Linux kernel to the control plane, networking, storage, access and your own operators. The tasks run on a real kube-apiserver in your browser.',
+    ),
     summary: bi(
       'Как Kubernetes устроен изнутри, начиная с контейнера: пространства имён, корень контейнера из слоёв образа, контрольные группы, сеть контейнера и программа runc, которая собирает из всего этого контейнер.',
       'How Kubernetes works on the inside, starting with the container: namespaces, a root made of image layers, control groups, the container network and the runc runtime.',

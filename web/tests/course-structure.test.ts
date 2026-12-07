@@ -57,20 +57,20 @@ for (const lang of ['ru', 'en'] as const) {
   });
 }
 for (const lang of ['ru', 'en'] as const) {
-  it(`shows all business courses on home in shelf order, outside the profession route map in ${lang}`, () => {
+  it(`shows Deep Dive and all business courses on home in shelf order, outside the profession route map in ${lang}`, () => {
     setLang(lang);
     const ids = ['marketing', 'sales', 'product', 'metrics', 'events', 'oss', 'strategy', 'finance', 'pr', 'aicontent', 'scithink'];
     const courses = visibleProducts('course');
-    expect(courses.map(p => p.id)).toEqual(ids);
-    expect(courses.every(p => p.shelf === 'business')).toBe(true);
-    expect(catalogGroups(courses).map(group => group.products.map(p => p.id))).toEqual([ids]);
+    expect(courses.map(p => p.id).sort()).toEqual(['deep', ...ids].sort());
+    expect(courses.filter(p => p.id !== 'deep').every(p => p.shelf === 'business')).toBe(true);
+    expect(catalogGroups(courses).map(group => group.products.map(p => p.id))).toEqual([['deep'], ids]);
     for (const page of [homePage(), coursesPage()]) {
       const shelves = page.el.querySelectorAll('.catalog-shelf');
       expect(shelves).toHaveLength(1);
       expect(shelves[0]!.querySelector('h2')).toBeNull();
       expect(shelves[0]!.querySelector(':scope > p')).toBeNull();
       expect([...shelves[0]!.querySelectorAll('.catalog-tile')].map(el => el.getAttribute('href')))
-        .toEqual(ids.map(id => `#/course/${id}`));
+        .toEqual(['deep', ...ids].map(id => `#/course/${id}`));
       for (const course of courses) expect(shelves[0]!.textContent).toContain(course.title[lang]);
       page.dispose?.();
     }
