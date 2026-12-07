@@ -109,13 +109,13 @@ describe('the stage', () => {
   const frameA: Obj[] = [
     { key: 'n1', kind: 'rack', x: 10, y: 10, label: 'worker-1', card: 'node' },
     { key: 'n2', kind: 'rack', x: 300, y: 10, label: 'worker-2', card: 'node' },
-    { key: 'l1', kind: 'lamp', at: 'n1/socket', state: 'on', card: 'lamp', bg: { kind: 'pulse', period: 10, note: bi('лампа мигает раз в 10 секунд', 'the light flashes every 10 seconds') } },
+    { key: 'l1', kind: 'lamp', at: 'n1/lamp', state: 'on', card: 'lamp', bg: { kind: 'pulse', period: 10, note: bi('лампа мигает раз в 10 секунд', 'the light flashes every 10 seconds') } },
     { key: 'p', kind: 'pod', at: 'n1/slot-0', label: 'web', card: 'pod', drag: { alt: 'act:move', targets: [{ id: 'n2', x: 410, y: 90 }] } },
   ];
   const frameB: Obj[] = [
     { key: 'n1', kind: 'rack', x: 10, y: 10, label: 'worker-1', card: 'node', state: 'down' },
     { key: 'n2', kind: 'rack', x: 300, y: 10, label: 'worker-2', card: 'node' },
-    { key: 'l1', kind: 'lamp', at: 'n1/socket', state: 'off', card: 'lamp' },
+    { key: 'l1', kind: 'lamp', at: 'n1/lamp', state: 'off', card: 'lamp' },
     { key: 'p', kind: 'pod', at: 'n2/slot-0', label: 'web', card: 'pod' },
     { key: 'st', kind: 'stamp', x: 40, y: 40, label: 'NotReady', state: 'err', seq: 1 },
   ];

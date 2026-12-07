@@ -66,8 +66,8 @@ const sz = (full: number, v: number) => Math.max(full * 0.002, full * clamp01(v)
 const box: KindDef = {
   size: [160, 60],
   draw(o) {
-    const fam = P(o, 'fam', 'neutral');
-    const shape = P(o, 'shape', 'rect');
+    const fam = P<string>(o, 'fam', 'neutral');
+    const shape = P<string>(o, 'shape', 'rect');
     const off = o.state === 'off';
     const cls = `sc-fill sc-fam-${fam}${off ? ' sc-off' : ''}${o.state === 'err' ? ' sc-st-err' : ''}`;
     const body = shape === 'hex'
@@ -90,7 +90,7 @@ const text: KindDef = {
   size: [120, 16],
   glide: true,
   draw(o) {
-    const size = P(o, 'size', 'normal');
+    const size = P<string>(o, 'size', 'normal');
     const anchor = P<'start' | 'middle' | 'end'>(o, 'anchor', 'start');
     const x = anchor === 'middle' ? o.w / 2 : anchor === 'end' ? o.w : 0;
     const cls = `sc-t${size === 'big' ? ' sc-t-big' : size === 'small' ? ' sc-t-small' : ''}${P(o, 'mono', false) ? ' sc-t-mono' : ''}${o.state === 'err' ? ' sc-t-err' : o.state === 'ok' ? ' sc-t-ok' : o.state === 'muted' ? ' sc-t-muted' : ''}`;
@@ -243,7 +243,7 @@ const rack: KindDef = {
     const n = P(o, 'slots', 3);
     const top = P(o, 'slotTop', 58);
     const gap = P(o, 'slotGap', 44);
-    const a: Record<string, [number, number]> = { socket: [o.w - 40, 8], stamp: [o.w - 118, 28] };
+    const a: Record<string, [number, number]> = { lamp: [o.w - 30, 8], socket: [o.w - 80, 11], stamp: [o.w - 116, 26] };
     for (let i = 0; i < n; i++) a[`slot-${i}`] = [8, top + i * gap];
     return a;
   },
