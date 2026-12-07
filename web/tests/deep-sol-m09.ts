@@ -136,3 +136,21 @@ export const SOL_M09_EXAM: Record<string, string[]> = {
   'tokens-forever': ['kubeadm token list', 'kubeadm token delete k7x2qa p0m9n8'],
   'tokens-named': ['kubeadm token delete a1b2c3 q1w2e3'],
 };
+
+/**
+ * The lab-kube step of lesson 1 on the real emulator (deep-reallab-v86.test.ts):
+ * the lines typed into the node's terminal, per goal. A line that waits for the
+ * kubelet or a container waits in the shell, for at most three minutes.
+ */
+const wait = (cond: string) => `end=$(($(date +%s) + 180)); until ${cond} || [ $(date +%s) -ge $end ]; do sleep 3; done`;
+const KUBELET_ALIVE = 'p=$(cat /run/kubelet.pid 2>/dev/null); [ -n "$p" ] && kill -0 "$p" 2>/dev/null';
+export const SOL_M09_REAL: Record<string, { goal: string; lines: string[]; waitMs?: number }[]> = {
+  'm09-kubelet-real': [
+    { goal: 'config', lines: ['cat /var/lib/kubelet/config.yaml'] },
+    {
+      goal: 'stopped',
+      lines: [wait('crictl ps --name web --state running -q | grep -q .'), 'kill $(cat /run/kubelet.pid)', wait(`! { ${KUBELET_ALIVE}; }`), 'crictl ps'],
+    },
+    { goal: 'back', lines: ['/usr/libexec/dt/lab-kube/kubelet-start', wait(KUBELET_ALIVE), 'crictl ps'], waitMs: 3000 },
+  ],
+};
