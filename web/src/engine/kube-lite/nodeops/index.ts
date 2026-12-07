@@ -7,12 +7,13 @@
 
 import type { SetupHook, SimMachineApi } from '../../../core/types';
 import { TICK_HOOKS, type Cluster } from '../cluster';
+import { CERT_AUTHENTICATORS, principalOf } from '../authn';
 import { KUBECTL_GATES, SERVER_VERSION, type KubectlGateInput } from '../kubectl/gates';
 import { runKubectl } from '../kubectl/index';
 import { k8sState } from '../state';
 import { iso, type Obj } from '../util';
 import { NODE_COMMANDS } from './commands';
-import { serialIn } from './pki';
+import { cnIn, serialIn } from './pki';
 import { CP_IP } from './files';
 import { initKubelet, KUBELET_CONFIG_PATH, kubeletJournalctl, kubeletSystemctl, startKubelet, stopKubelet } from './kubelet';
 import { POD_HOLDS } from '../kubelet';
@@ -49,6 +50,10 @@ export function certGate(m: SimMachineApi, c: Cluster, k: KubectlGateInput): str
   return null;
 }
 KUBECTL_GATES.push(certGate);
+
+// The kubeconfigs kubeadm wrote on the node carry certificates of this
+// engine; their expiry is checked by certGate, so here they name the user.
+CERT_AUTHENTICATORS.push((_c, certPem) => (serialIn(certPem) ? principalOf(cnIn(certPem) || 'kubernetes-admin') : null));
 
 async function applyNodeOps(m: SimMachineApi, value: unknown): Promise<void> {
   const c = k8sState(m).cluster;

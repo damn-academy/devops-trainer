@@ -92,6 +92,17 @@ export function serialIn(text: string): string {
   }
 }
 
+/** The common name a certificate of this engine names, or ''. */
+export function cnIn(text: string): string {
+  const m = /-----BEGIN CERTIFICATE-----\s*([A-Za-z0-9+/=\s]+?)\s*-----END CERTIFICATE-----/.exec(text);
+  if (!m) return '';
+  try {
+    return / cn=(\S+) /.exec(unb64(m[1].replace(/\s+/g, '')))?.[1] ?? '';
+  } catch {
+    return '';
+  }
+}
+
 export const b64pem = (text: string) => b64(text);
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

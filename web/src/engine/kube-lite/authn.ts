@@ -24,6 +24,12 @@ const ADMIN_CERT = 'LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUJrVENDQVRlZ0F3SUJB
 
 export const ADMIN: Principal = { user: 'admin', uid: 'admin', groups: ['system:masters', 'system:authenticated'] };
 /** Whom kube-apiserver (--anonymous-auth=true, the default) makes of a request no authenticator recognises and that carries no bearer token or client certificate. */
+/**
+ * Engines that issue client certificates of their own (module 9's kubeadm
+ * node) recognise them here: a hook returns the principal of a certificate
+ * it issued, or null to leave it to the simulator's own check.
+ */
+export const CERT_AUTHENTICATORS: ((c: Cluster, certPem: string) => Principal | null)[] = [];
 export const ANONYMOUS: Principal = { user: 'system:anonymous', groups: ['system:unauthenticated'] };
 
 /** A principal from a plain user name and groups (impersonation, the trainer's named users). */
@@ -363,6 +369,10 @@ export function authenticate(c: Cluster, raw: Obj | undefined, userName: string 
       const f = file(certFile!);
       if ('error' in f) return { error: f.error! };
       cert = f.text!;
+    }
+    for (const hook of CERT_AUTHENTICATORS) {
+      const who = hook(c, cert);
+      if (who) return who;
     }
     if (entry['client-key-data'] !== undefined) {
       try { keyText = fromUtf8(unb64bytes(entry['client-key-data'])); } catch { keyText = ''; }
