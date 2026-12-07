@@ -159,6 +159,8 @@ export class Stage {
         prevNode.removeAttribute('tabindex');
         prevNode.removeAttribute('data-card');
         prevNode.setAttribute('aria-hidden', 'true');
+        const pd = this.kinds[c.prev!.kind];
+        if (pd?.strikeOnRemove) prevNode.querySelector('.sc-body')?.append(s('path', { d: `M4 ${c.prev!.h / 2}L${c.prev!.w - 4} ${c.prev!.h / 2 - 2}`, class: 'sc-strike' }));
         this.layer.append(prevNode);
         ghosts.push(prevNode);
       }
@@ -341,6 +343,11 @@ export class Stage {
         }
         case 'grow':
         case 'drain': {
+          if (!c.prev && c.next && body) {
+            body.style.transformOrigin = '50% 100%';
+            this.play(body, [{ transform: 'scaleY(0.04)', opacity: 0.3 }, { transform: 'scaleY(1)', opacity: 1 }], opt('cubic-bezier(.2,.7,.3,1)'));
+            break;
+          }
           if (!c.prev || !c.next) break;
           const lvPrev = levelsOf(this.kinds, c.prev), lvNext = levelsOf(this.kinds, c.next);
           const easing = m === 'drain' ? 'linear' : 'cubic-bezier(.3,0,.3,1)';

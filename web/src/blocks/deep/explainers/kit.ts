@@ -128,6 +128,8 @@ export interface Scene<S> {
   timeLabel?(t: number): string;
   /** The card the clock opens. */
   clockCard?: string;
+  /** Where the clock readout sits (its centre), when the top right corner is taken. */
+  clockAt?(size: { w: number; h: number }): [number, number];
   /** Model seconds per screen second when a frame covers no model time. */
   idleRate?: number;
   /** A drag of `key` ended on `target`: the control it stands for, `act:<id>` or `knob:<id>=<value>`. */
@@ -318,6 +320,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     altLabel: (alt) => control(alt)?.label,
     timeLabel: scene.timeLabel,
     clockCard: scene.clockCard,
+    clockAt: scene.clockAt,
     idleRate: scene.idleRate,
   }) : null;
   let shownTime: number | undefined;

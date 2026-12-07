@@ -107,6 +107,13 @@
 .sc-svg .sc-prong { stroke: var(--ink-2); stroke-width: 2; }
 .sc-svg .sc-cable { fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; }
 
+.sc-svg .sc-rack-quiet { opacity: 0.6; stroke-dasharray: 6 3; }
+.sc-svg .sc-chip-err { fill: var(--c-err-bg); stroke: var(--c-err); stroke-width: 2; }
+.sc-svg .sc-chip-warn { fill: var(--c-warn-bg); stroke: oklch(0.6 0.13 80); }
+.sc-svg .sc-line { stroke: var(--line-2); stroke-width: 1; fill: none; }
+.sc-svg .sc-line-dash { stroke-dasharray: 2 4; }
+.sc-svg .sc-line-axis { stroke: var(--ink-2); stroke-width: 1.2; }
+
 /* rope */
 .sc-svg .sc-rope { fill: none; stroke-width: 2; stroke-linecap: round; }
 .sc-svg .sc-rope-slack { stroke: var(--c-neutral); }

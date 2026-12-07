@@ -35,7 +35,7 @@ An object has a `key` that stays the same across frames and a `kind` from the li
 - `motion` names the motion explicitly when the table picks the wrong one;
 - `drag` makes the object draggable, and `drag.alt` names the action or knob that does the same.
 
-The library (`library.ts`) holds the things the design calls for: an envelope with an address, a seal and an opening flap; an index card with its revision; a vessel with a limit mark that spills over; a tape with ticks and a window; a lamp; an hourglass; a gear; a node rack with pod slots, resource gauges and a socket for the kubelet's plug; a pod; a plug; a rope; a camera and a photograph; a key, a padlock, a seal and a rubber stamp; a text buffer and a cursor for the editor courses; a wrench; a "today" marker; a counter; and a plain labelled box and text. A scene can add its own kind with `defineKind`.
+The library (`library.ts`) holds the things the design calls for: an envelope with an address, a seal and an opening flap; an index card with its revision; a vessel with a limit mark that spills over; a tape with ticks and a window; a lamp; an hourglass; a gear; a node rack with pod slots, resource gauges and a socket for the kubelet's plug; a pod; a plug; a rope; a camera and a photograph; a key, a padlock, a seal and a rubber stamp; a text buffer and a cursor for the editor courses; a wrench; a "today" marker; a counter; a chip (a small labelled part, such as a component on a version ladder); and a plain labelled box, line and text. A scene can add its own kind with `defineKind`.
 
 ## Motions
 
@@ -47,8 +47,10 @@ The library (`library.ts`) holds the things the design calls for: an envelope wi
 | a heavy object (a rack) changes place, or an object moves to another anchor | detach: lift, carry, set down |
 | a new object with `from` | flight from that object |
 | a new stamp or seal | stamp: it lands from above |
+| a new rack (a machine, a node) | grow: it rises from the floor |
 | any other new object | layer: it appears on top |
 | a rack is removed | fall: it tilts and drops out of the frame, accelerating |
+| an index card is removed | it is crossed out and falls out of its drawer |
 | an object with `to` is removed | flight to that object |
 | any other removal | leave |
 | a rope becomes `broken` | rupture: the halves swing apart |

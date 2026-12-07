@@ -121,6 +121,8 @@ const envelope: KindDef = {
 /** An index card: an API object or an etcd record, with its revision in the corner. */
 const card: KindDef = {
   size: [170, 28],
+  remove: 'fall',
+  strikeOnRemove: true,
   draw(o) {
     const { w, h } = o;
     const struck = o.state === 'struck';
@@ -243,22 +245,25 @@ const rack: KindDef = {
     const n = P(o, 'slots', 3);
     const top = P(o, 'slotTop', 58);
     const gap = P(o, 'slotGap', 44);
-    const a: Record<string, [number, number]> = { lamp: [o.w - 30, 8], socket: [o.w - 80, 11], stamp: [o.w - 116, 26] };
+    const a: Record<string, [number, number]> = { lamp: [o.w - 30, 8], socket: [o.w - 80, 11], stamp: [o.w - 116, 34], floor: [o.w / 2, o.h + 10] };
     for (let i = 0; i < n; i++) a[`slot-${i}`] = [8, top + i * gap];
-    return a;
+    // A scene can move the lamp, the socket or the stamp place (the phone layout of a narrow rack).
+    return { ...a, ...P<Record<string, [number, number]>>(o, 'anchorsAt', {}) };
   },
   lean: (o) => (o.state === 'down' ? { deg: 4, pivot: [o.w / 2, o.h] } : null),
   draw(o) {
     const { w, h } = o;
     const down = o.state === 'down';
+    const quiet = o.state === 'leaving' || o.state === 'starting';
     const n = P(o, 'slots', 3);
     const top = P(o, 'slotTop', 58), gap = P(o, 'slotGap', 44);
     const gauges = P<{ label: string; value: number }[]>(o, 'gauges', []);
     const out: El[] = [
-      rect(0, 0, w, h, `sc-rack${down ? ' sc-st-err sc-dim' : ''}`, 8),
+      rect(0, 0, w, h, `sc-rack${down ? ' sc-st-err sc-dim' : ''}${quiet ? ' sc-rack-quiet' : ''}`, 8),
       path(`M10 ${h}v6M${w - 10} ${h}v6`, 'sc-rack-feet'),
       txt(10, 20, o.label ?? '', 'sc-t sc-t-mono sc-t-strong'),
-      o.sub ? txt(10, 38, o.sub, `sc-t sc-t-small ${down ? 'sc-t-err' : 'sc-t-ok'}`) : null,
+      o.sub ? txt(10, 38, o.sub, `sc-t sc-t-small ${down ? 'sc-t-err' : quiet ? 'sc-t-muted' : 'sc-t-ok'}`) : null,
+      P<string>(o, 'note', '') ? txt(10, 54, P<string>(o, 'note', ''), 'sc-t sc-t-tiny sc-t-mono sc-t-muted') : null,
     ];
     for (let i = 0; i < n; i++) out.push(rect(6, top + i * gap - 2, w - 12, gap - 6, 'sc-slot', 5));
     const taints = P<string[]>(o, 'taints', []);
@@ -481,8 +486,38 @@ const counter: KindDef = {
   },
 };
 
+/** A small labelled part (a component on a version ladder): a rounded block with a centred label. */
+const chip: KindDef = {
+  size: [70, 30],
+  glide: true,
+  draw(o) {
+    const st = o.state;
+    const fam = P<string>(o, 'fam', 'cp');
+    const ls = (o.label ?? '').split('\n');
+    return [
+      rect(0, 0, o.w, o.h, `sc-fill sc-fam-${fam}${st === 'err' ? ' sc-chip-err' : st === 'warn' ? ' sc-chip-warn' : ''}`, 5),
+      ...ls.map((l, i) => txt(o.w / 2, o.h / 2 + 4 - ((ls.length - 1) * 11) / 2 + i * 11, l, `sc-t sc-t-mono ${o.w < 50 ? 'sc-t-tiny' : 'sc-t-small'}`, 'middle')),
+      st === 'err' ? txt(o.w - 2, -3, '⨯', 'sc-t sc-t-small sc-t-err', 'end') : null,
+    ];
+  },
+};
+
+/** A plain line in scene coordinates (a rung, an axis). */
+const line: KindDef = {
+  size: [0, 0],
+  absolute: true,
+  bbox(o) {
+    const a = P<Pt>(o, 'pa', [0, 0]), b = P<Pt>(o, 'pb', [0, 0]);
+    return { x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(a[0] - b[0]), h: Math.abs(a[1] - b[1]) };
+  },
+  draw(o) {
+    const a = P<Pt>(o, 'pa', [0, 0]), b = P<Pt>(o, 'pb', [0, 0]);
+    return [path(`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`, `sc-line${o.state ? ` sc-line-${o.state}` : ''}`)];
+  },
+};
+
 export const KINDS: Record<string, KindDef> = {
-  box, text, envelope, card, vessel, tape, lamp, hourglass, gear, rack, pod, plug, rope, camera, photo, key, lock, seal, stamp, buffer, cursor, wrench, marker, counter,
+  chip, line, box, text, envelope, card, vessel, tape, lamp, hourglass, gear, rack, pod, plug, rope, camera, photo, key, lock, seal, stamp, buffer, cursor, wrench, marker, counter,
 };
 
 /** Add or replace a kind (a scene may need a thing of its own). */

@@ -21,16 +21,18 @@ describe('the motion table', () => {
     const b = P([{ key: 'n1', kind: 'rack', x: 0, y: 0 }, { key: 'n2', kind: 'rack', x: 300, y: 0 }, { key: 'p', kind: 'pod', at: 'n2/slot-1' }]);
     expect(pickMotion(a.get('p'), b.get('p'), KINDS)).toEqual(['detach']);
   });
-  it('removal: a rack falls, a card leaves, an envelope with a target flies there', () => {
+  it('removal: a rack falls, a card is thrown out, a lamp leaves, an envelope with a target flies there', () => {
     expect(motion({ key: 'r', kind: 'rack' }, undefined)).toEqual(['fall']);
     expect(motion({ key: 'r', kind: 'rack' }, { key: 'r', kind: 'rack', state: 'removed' })).toEqual(['fall']);
-    expect(motion({ key: 'c', kind: 'card' }, undefined)).toEqual(['leave']);
+    expect(motion({ key: 'c', kind: 'card' }, undefined)).toEqual(['fall']);
+    expect(motion({ key: 'l', kind: 'lamp' }, undefined)).toEqual(['leave']);
     expect(motion({ key: 'e', kind: 'envelope', to: 'api' }, undefined)).toEqual(['flight']);
   });
   it('appearance: a stamp lands, a print flies out of the camera, the rest layers on top', () => {
     expect(motion(undefined, { key: 's', kind: 'stamp' })).toEqual(['stamp']);
     expect(motion(undefined, { key: 'ph', kind: 'photo', from: 'cam' })).toEqual(['flight']);
     expect(motion(undefined, { key: 'c', kind: 'card' })).toEqual(['layer']);
+    expect(motion(undefined, { key: 'r', kind: 'rack' })).toEqual(['grow']);
   });
   it('state: a torn rope ruptures, a refused envelope shakes, a down rack tilts, a camera flashes', () => {
     expect(motion({ key: 'r', kind: 'rope', state: 'taut', props: { pa: [0, 0], pb: [100, 0] } }, { key: 'r', kind: 'rope', state: 'broken', props: { pa: [0, 0], pb: [100, 0] } })).toContain('rupture');
@@ -55,7 +57,7 @@ describe('the motion table', () => {
     const b = P([{ key: 'x', kind: 'card', x: 0, y: 0 }]);
     const d = diff(a, b, KINDS);
     expect(d.map((c) => c.key)).toEqual(['y']);
-    expect(d[0].motions).toEqual(['leave']);
+    expect(d[0].motions).toEqual(['fall']);
   });
 });
 

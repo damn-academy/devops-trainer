@@ -124,6 +124,7 @@ export function pickMotion(prev: Placed | undefined, next: Placed | undefined, k
   if (!prev && next) {
     if (next.state === 'removed') return ['none'];
     if (next.from) return [def?.heavy ? 'detach' : 'flight'];
+    if (def?.heavy) return ['grow']; // a new rack rises from the floor
     if (next.kind === 'stamp' || next.kind === 'seal') return ['stamp'];
     return ['layer'];
   }
@@ -131,7 +132,7 @@ export function pickMotion(prev: Placed | undefined, next: Placed | undefined, k
   if (prev && (!next || (next.state === 'removed' && prev.state !== 'removed'))) {
     if (prev.motion && !next) return [prev.motion];
     if (prev.to) return ['flight'];
-    return [def?.heavy ? 'fall' : 'leave'];
+    return [def?.remove ?? (def?.heavy ? 'fall' : 'leave')];
   }
   if (!prev || !next) return ['none'];
   if (next.state === 'removed') return ['none'];

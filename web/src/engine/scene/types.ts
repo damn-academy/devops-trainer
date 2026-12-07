@@ -130,6 +130,10 @@ export interface KindDef {
   bbox?(o: Placed, world: World): Box;
   /** Absolute geometry: the kind draws in scene coordinates and ignores x, y (ropes). */
   absolute?: boolean;
+  /** The motion of a removal when it is not the default (cards are thrown out: `fall`). */
+  remove?: MotionKind;
+  /** A removed object is crossed out before it goes. */
+  strikeOnRemove?: boolean;
   /** A number in `[data-count]` that counts up or down between frames. */
   count?(o: Placed): number | undefined;
 }
