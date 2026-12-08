@@ -298,7 +298,7 @@ const plug: KindDef = {
   draw(o) {
     const out = o.state === 'out';
     return [
-      path(`M${o.w} ${o.h / 2}c10 0 14 ${out ? 22 : -10} 22 ${out ? 26 : -8}`, 'sc-cable'),
+      out ? path(`M${o.w} ${o.h / 2}c10 0 14 22 22 26`, 'sc-cable') : null,
       rect(6, 0, o.w - 6, o.h, `sc-plug${out ? ' sc-st-err' : ''}`, 3),
       path(`M6 ${o.h / 2 - 4}h-6M6 ${o.h / 2 + 4}h-6`, 'sc-prong'),
       o.label ? txt(-4, o.h / 2 + 4, o.label, 'sc-t sc-t-tiny sc-t-mono', 'end') : null,
