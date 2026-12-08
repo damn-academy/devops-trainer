@@ -327,6 +327,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   }) : null;
   let shownTime: number | undefined;
   let shownFrame = '';
+  let changes = 0;
   const wrapEl = h('section.dx', { 'aria-label': t(title), tabindex: 0, 'data-dx-key': 'root' });
   root.append(wrapEl);
 
@@ -400,6 +401,11 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       const same = frames.findIndex((f) => f.id === before[index]?.id);
       index = same >= 0 ? same : Math.min(index, frames.length - 1);
       animate = false;
+    }
+    // A living scene moves its things into the new state: the stage compares what it shows with the new frame.
+    if (stage) {
+      animate = !calm();
+      changes++;
     }
     seen.add(index);
   };
@@ -531,14 +537,14 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       wrapEl.append(stage.el);
       const objs = scene.objects(f, { narrow, animate, focus: f.focus, p });
       const tNow = scene.time?.(f);
-      const fresh = shownFrame !== `${index}|${f.id}`;
+      const fresh = shownFrame !== `${index}|${f.id}|${changes}`;
       const move = animate && fresh;
       stage.show(objs, {
         size, animate: move, t: tNow, tPrev: move && tNow !== undefined ? shownTime : tNow,
         focus: f.focus, picked: card, label: t(f.caption).replace(/`/g, ''), sig: `${t(bi('ru', 'en'))}|${narrow}|${index}|${f.id}`,
       });
       if (fresh) shownTime = tNow;
-      shownFrame = `${index}|${f.id}`;
+      shownFrame = `${index}|${f.id}|${changes}`;
     }
     const svg = s('svg', { viewBox: `0 0 ${size.w} ${size.h}`, class: `dx-svg${animate ? '' : ' dx-still'}`, role: 'img', 'aria-label': t(f.caption).replace(/`/g, '') }) as SVGSVGElement;
     const g = s('g') as SVGGElement;
