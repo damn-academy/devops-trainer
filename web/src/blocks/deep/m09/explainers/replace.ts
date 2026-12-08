@@ -174,9 +174,10 @@ export const replaceScene: Scene<RState> = {
       out.push({ key: `wrench-${i}`, kind: 'wrench', x: x + w - 36, y: y + 6, card: `snow-${i}` });
     });
     const M = N ? { x: 6, y: 170, w: 378, h: 520 } : { x: 266, y: 16, w: 518, h: 388 };
-    out.push({ key: 'md', kind: 'box', ...M, label: 'MachineDeployment workers', sub: `image: kuberoot v${st.image} · replicas: 3`, props: { fam: 'obj' }, card: 'md' });
-    out.push({ key: 'mhc', kind: 'box', x: M.x + M.w - (N ? 162 : 170), y: M.y + 8, w: N ? 156 : 160, h: 36, label: 'MachineHealthCheck', props: { fam: 'obj' }, card: 'mhc' });
-    if (!N) out.push({ key: 'md-gear', kind: 'gear', x: M.x + M.w - 214, y: M.y + 8, w: 34, h: 34, state: 'run', card: 'md', bg: { kind: 'spin', period: 10, note: bi('Шестерня контроллера MachineDeployment крутится, пока контроллер сверяет машины с описанием.', 'The gear of the MachineDeployment controller turns while it compares the machines with their description.') } });
+    out.push({ key: 'md', kind: 'box', ...M, label: 'MachineDeployment workers · replicas: 3', props: { fam: 'obj' }, card: 'md' });
+    // The controller's side (its gear and MachineHealthCheck) comes in on the second step, which tells about it.
+    if (f.id !== 'start') out.push({ key: 'mhc', kind: 'box', x: M.x + M.w - (N ? 162 : 170), y: M.y + 8, w: N ? 156 : 160, h: 36, label: 'MachineHealthCheck', props: { fam: 'obj' }, card: 'mhc' });
+    if (!N && f.id !== 'start') out.push({ key: 'md-gear', kind: 'gear', x: M.x + M.w - 214, y: M.y + 8, w: 34, h: 34, state: 'run', card: 'md', bg: { kind: 'spin', period: 10, note: bi('Шестерня контроллера MachineDeployment крутится, пока контроллер сверяет машины с описанием.', 'The gear of the MachineDeployment controller turns while it compares the machines with their description.') } });
     const slotOf = (name: string) => (OLD.includes(name) ? OLD.indexOf(name) : NEW.includes(name) ? [3, 0, 1][NEW.indexOf(name)] : name === HEAL_NEW ? 2 : 3);
     const mw = N ? 176 : 118, mh = N ? 170 : 176;
     const where = (slot: number): [number, number] => (N ? [M.x + 10 + (slot % 2) * (mw + 6), M.y + 56 + Math.floor(slot / 2) * (mh + 14)] : [M.x + 10 + slot * (mw + 8), M.y + 60]);
@@ -184,6 +185,9 @@ export const replaceScene: Scene<RState> = {
     const rackState: Record<MSt, string> = { running: 'ok', provisioning: 'starting', deleting: 'leaving', failed: 'down', unhealthy: 'down' };
     for (const m of st.machines) {
       const [x, y] = where(slotOf(m.name));
+      // A machine whose node has just become Ready gets the stamp.
+      const justReady = m.st === 'running' && ((f.id.startsWith('ready') && f.focus === m.name) || (f.id === 'healed' && (m.name === HEAL_NEW || m.name === HEAL_OLD)));
+      if (justReady) out.push({ key: `ready-${m.name}`, kind: 'stamp', at: `${m.name}/stamp`, x: N ? -2 : 24, y: 0, w: N ? 96 : 88, h: 26, label: 'Ready', state: 'ok', card: m.name, seq: 1 });
       out.push({ key: m.name, kind: 'rack', x, y: y + (m.st === 'deleting' ? 22 : 0), w: mw, h: mh, label: m.name.replace('md-', ''), sub: t(status[m.st]), state: rackState[m.st], props: { slots: 2, slotTop: 70, slotGap: 46, note: `kuberoot v${m.ver}` }, card: m.name, seq: m.st === 'provisioning' ? 0 : 1 });
     }
     // The three web replicas: each lives on its old machine until that machine goes, then on a ready one.
@@ -199,6 +203,13 @@ export const replaceScene: Scene<RState> = {
       const sick = host.st === 'unhealthy' || host.st === 'failed';
       out.push({ key: `replica-${r}`, kind: 'pod', at: `${host.name}/slot-${k}`, w: mw - 16, h: 38, label: 'web', sub: t(sick ? bi('не готов', 'not ready') : bi('готов', 'ready')), state: sick ? 'notready' : 'ready', card: 'md', seq: 2 });
     }
+    // The image tag of the MachineDeployment and its two MachineSets: the old one empties and goes, the new one fills.
+    out.push({ key: `image-${st.image}`, kind: 'chip', x: M.x + 12, y: M.y + 28, w: 150, h: 20, label: `image: kuberoot v${st.image}`, props: { fam: 'obj' }, card: 'md' });
+    const oldN = st.machines.filter((m) => m.name.startsWith('md-7f9c4')).length, newN = st.machines.filter((m) => m.name.startsWith('md-5b8d2')).length;
+    const cw = N ? 116 : 150;
+    const healing = ['sick', 'mhc', 'refill', 'healed'].includes(f.id);
+    if (oldN || (f.id !== 'done' && !healing)) out.push({ key: 'ms-old', kind: 'counter', x: M.x + 12 + cw, y: M.y + M.h - 48, w: cw - 8, h: 40, label: 'MachineSet 7f9c4', props: { n: oldN }, card: 'md' });
+    if (st.image === '1.37') out.push({ key: 'ms-new', kind: 'counter', x: M.x + 12 + cw * 2, y: M.y + M.h - 48, w: cw - 8, h: 40, label: 'MachineSet 5b8d2', props: { n: newN }, card: 'md' });
     out.push({ key: 'count', kind: 'counter', x: M.x + 12, y: M.y + M.h - 48, w: 140, h: 40, label: t(bi('машин', 'machines')), props: { n: st.machines.length }, card: 'md' });
     return out;
   },

@@ -213,7 +213,7 @@ export const heartbeatScene: Scene<HState> = {
   time: (f) => f.state.t,
   timeLabel: (sec) => `t = ${Math.round(sec)} ${t(bi('с', 's'))}`,
   clockCard: 'clock',
-  clockAt: (size) => (size.w < 500 ? [222, 100] : [size.w - 110, 24]),
+  clockAt: (size) => (size.w < 500 ? [200, 100] : [size.w - 110, 24]),
   drop: (key, target) => (key === 'plug-victim' && target === 'unplug' ? 'act:stop' : null),
   // The living model: the controller's gear turns, every node's light flashes
   // with the kubelet's lease renewal and the lease hourglass flips full again.
@@ -231,6 +231,9 @@ export const heartbeatScene: Scene<HState> = {
     // The first step shows the nodes and their leases; the controller that watches them joins on the second.
     if (f.id !== 'start') out.push({ key: 'kcm', kind: 'box', ...K, label: 'kube-controller-manager', sub: t(st.kcm ? bi('контроллер узлов: проверка раз в 5 с', 'node controller: checks every 5 s') : bi('остановлен', 'stopped')), state: st.kcm ? undefined : 'err', props: { fam: 'cp', shape: 'hex' }, card: 'kcm' });
     if (f.id !== 'start') out.push({ key: 'gear', kind: 'gear', x: K.x + K.w - 58, y: K.y + (K.h - 38) / 2, w: 38, h: 38, state: st.kcm ? 'run' : 'stop', card: 'kcm', bg: st.kcm ? { kind: 'spin', period: MONITOR, note: gearNote } : undefined });
+    // The Service's endpoints: a pod that is not ready leaves them (shown from the step that explains it).
+    const ready = st.pods.filter((x) => x.st === 'ready').length;
+    out.push({ key: 'ep', kind: 'counter', x: N ? 300 : 530, y: N ? 80 : 14, w: N ? 84 : 140, h: 40, label: 'Endpoints web', props: { n: f.id === 'notready' ? 3 : ready, suffix: ' / 3' }, card: 'rs', seq: 1 });
     out.push({ key: 'rs', kind: 'box', x: N ? 6 : 344, y: N ? 80 : 14, w: 170, h: N ? 40 : 46, label: 'ReplicaSet web', sub: 'replicas: 3', props: { fam: 'obj' }, card: 'rs' });
     const colW = N ? 128 : 260, rackW = N ? 118 : 240;
     const leaseY = N ? 132 : 100, rackY = N ? 234 : 184, rackH = N ? 280 : 250;
@@ -266,13 +269,15 @@ export const heartbeatScene: Scene<HState> = {
       // Pods: a replica keeps its key when it moves to another node; the container left behind is a ghost.
       st.pods.filter((p) => p.node === i).forEach((p, k) => {
         const idx = POD_NAMES.indexOf(p.name);
-        const replica = idx >= 0 ? idx : victim;
+        const replica = idx >= 0 ? idx : v.p.node === 'worker-1' ? 1 : 2;
         const replaced = p.st === 'ghost' && st.pods.some((q) => q.name === NEW_POD);
         const sub = p.st === 'ready' ? (N ? bi('готов', 'ready') : bi('готов', 'ready')) : p.st === 'notready' ? bi('не готов', 'not ready') : N ? bi('не в API', 'not in API') : bi('нет в API, контейнер работает', 'not in the API, container runs');
         out.push({
           key: replaced ? `ghost-${idx}` : `replica-${replica}`, kind: 'pod', at: `node-${i}/slot-${k}`, w: rackW - 16, h: 38,
           label: N ? p.name.replace('web-7c9d4-', 'web-') : p.name, sub: t(sub), state: p.st, card: idx >= 0 ? `pod-${idx}` : 'pod-new', seq: 2,
         });
+        // An evicted pod on a silent node stays Terminating: only its kubelet could confirm the deletion.
+        if (p.st === 'ghost') out.push({ key: `term-${idx}`, kind: 'stamp', at: `node-${i}/slot-${k}`, x: rackW - 16 - (N ? 96 : 116), y: -10, w: N ? 92 : 112, h: 24, label: 'Terminating', state: 'warn', card: idx >= 0 ? `pod-${idx}` : 'pod-new', seq: 1 });
       });
     }
     return out;

@@ -140,6 +140,20 @@ const actions: Act[] = [
   { id: 'reset', label: bi('Начать заново', 'Start over'), apply: (p) => ({ ...p, upAt: -1, renewAt: -1 }), when: (p) => Number(p.upAt) >= 0 || Number(p.renewAt) >= 0 },
 ];
 
+const EPOCH = Date.UTC(2026, 2, 1);
+const DAY = 86_400_000;
+const pad2 = (n: number) => String(n).padStart(2, '0');
+/** Days from the install (01.03.2026) to the date of a step: the model clock counts days. */
+export function daysOf(m: number): number {
+  const [d, mo, y] = dateOf(m).split('.').map(Number);
+  return Math.round((Date.UTC(y, mo - 1, d) - EPOCH) / DAY);
+}
+/** The date `days` after the install, as the clock shows it. */
+export function dateFromDays(days: number): string {
+  const dt = new Date(EPOCH + Math.round(days) * DAY);
+  return `${pad2(dt.getUTCDate())}.${pad2(dt.getUTCMonth() + 1)}.${dt.getUTCFullYear()}`;
+}
+
 export const certsScene: Scene<CState> = {
   id: 'deep.x.m09-certs',
   title: bi('Календарь сертификатов', 'The certificate calendar'),
@@ -206,6 +220,8 @@ export const certsScene: Scene<CState> = {
       ['mem', st.mem, bi('в памяти kcm и scheduler', 'in kcm and scheduler memory')],
     ];
     rows.forEach(([id, b, label], i) => {
+      // The kubelet's own certificate comes in on the second step, which tells about it.
+      if (id === 'kubelet' && f.id === 'install') return;
       const y = top + 18 + i * rh;
       const ty = N ? y + 16 : y;
       const ok = valid(b, st.m);
@@ -239,6 +255,7 @@ export const certsScene: Scene<CState> = {
       const bad = refused(who);
       const ew = N ? 150 : 200;
       const okX = N ? 92 : 416, badX = N ? 8 : 236;
+      if (who === 'kubelet' && f.id === 'install') return;
       if (!N) out.push({ key: `client-${who}`, kind: 'text', x: 10, y: y + 14, w: 210, label: name, props: { mono: true }, card });
       out.push({ key: `env-${who}`, kind: 'envelope', x: bad ? badX : okX, y, w: ew, h: 40, label: N ? name : `→ kube-apiserver`, sub: N && who === 'kubelet' ? 'kubelet.conf' : file, state: bad ? 'rejected' : undefined, props: { seal: bad ? 'err' : 'ok' }, card, seq: 2 });
     });

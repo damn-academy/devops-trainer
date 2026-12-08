@@ -205,8 +205,9 @@ export const snapshotScene: Scene<PState> = {
     if (lostAfter) out.push({ key: 'card-ns-after', kind: 'card', x: E.x, y: N ? 500 : E.y + E.h + 10, w: N ? 260 : 320, h: 28, label: 'Namespace after-backup', state: 'struck', card: 'ns-after', seq: 2 });
     // The camera and the photograph (the snapshot file).
     const C = N ? { x: 6, y: 318 } : { x: 466, y: 24 };
-    out.push({ key: 'camera', kind: 'camera', ...C, state: f.id === 'snap' ? 'flash' : 'idle', card: 'photo' });
-    if (!st.photo) out.push({ key: 'nophoto', kind: 'text', x: N ? 84 : 466, y: N ? 326 : 96, w: 200, label: t(bi('Снимка пока нет', 'No snapshot yet')), state: 'muted', props: { size: 'small' }, card: 'photo' });
+    // The camera comes in at the time of the scheduled snapshot.
+    if (f.id !== 'start') out.push({ key: 'camera', kind: 'camera', ...C, state: f.id === 'snap' ? 'flash' : 'idle', card: 'photo' });
+    if (!st.photo && f.id !== 'start') out.push({ key: 'nophoto', kind: 'text', x: N ? 84 : 466, y: N ? 326 : 96, w: 200, label: t(bi('Снимка пока нет', 'No snapshot yet')), state: 'muted', props: { size: 'small' }, card: 'photo' });
     else {
       const Ph = N ? { x: 84, y: 306, w: 300, h: 186 } : { x: 548, y: 16, w: 236, h: 236 };
       out.push({
@@ -220,7 +221,7 @@ export const snapshotScene: Scene<PState> = {
     out.push({ key: 'nodes', kind: 'box', ...B, label: t(bi('Узлы: поды магазина', 'The nodes: shop pods')), props: { fam: 'node' }, card: 'pods' });
     for (let i = 0; i < 3; i++) {
       const pw = N ? 112 : 126;
-      out.push({ key: `pod-${i}`, kind: 'pod', x: B.x + 10 + i * (pw + 8), y: B.y + (N ? 40 : 52), w: pw, h: 38, label: 'shop/web', sub: t(i < st.pods ? bi('работает', 'running') : bi('остановлен', 'stopped')), state: i < st.pods ? 'ready' : 'ghost', card: 'pods', seq: 2 });
+      out.push({ key: `pod-${i}`, kind: 'pod', x: B.x + 10 + i * (pw + 8), y: B.y + (N ? 40 : 52), w: pw, h: 38, label: 'shop/web', sub: t(i < st.pods ? bi('работает', 'running') : bi('остановлен', 'stopped')), state: i < st.pods ? 'ready' : 'ghost', card: 'pods', seq: 2, motion: f.id === 'result' && i < st.pods ? 'layer' : undefined });
     }
     if (st.disk !== 'none') {
       const D = N ? { x: 6, y: 646 } : { x: 470, y: 368 };
