@@ -10,10 +10,16 @@
 //
 // A scene is pure logic plus a drawing: `run(params, broken)` returns frames,
 // and `draw` paints one frame. Tests call `run` directly.
+//
+// A living scene returns `objects` instead of `draw`: keyed things with
+// state, which the shared engine (src/engine/scene) moves from frame to frame
+// with motions that mean what happened, runs on a model clock and lets the
+// learner drag (always duplicated by a button or a knob).
 
 import { clear, calm, h, s } from '../../../core/dom';
 import { bi, onLangChange, t, type Bi } from '../../../core/i18n';
 import type { ExplainerCtx, ExplainerReg, Mounted } from '../../../core/types';
+import { Stage, undoubled, type Obj } from '../../../engine/scene';
 
 export type Val = number | boolean | string;
 export type Params = Record<string, Val>;
@@ -43,6 +49,8 @@ export interface Knob {
   hidden?: boolean;
   /** Drawn only when true (a knob that matters in one part of a model). */
   when?(p: Params): boolean;
+  /** How a range shows its value (`37` as `1.37`). */
+  format?(v: number): string;
 }
 
 export interface Brk {
@@ -112,7 +120,22 @@ export interface Scene<S> {
   cards: Record<string, Card>;
   size(narrow: boolean): { w: number; h: number };
   run(p: Params, broken: Set<string>): Frame<S>[];
-  draw(g: SVGGElement, f: Frame<S>, v: View): void;
+  /** Paints one frame from scratch (the older scenes). */
+  draw?(g: SVGGElement, f: Frame<S>, v: View): void;
+  /** A living scene: the keyed objects of a frame; the engine moves them between frames. */
+  objects?(f: Frame<S>, v: View): Obj[];
+  /** Model seconds at the end of a frame: drives the clock readout and the background processes. */
+  time?(f: Frame<S>): number;
+  /** The clock readout for a model time («t = 40 s», a date). */
+  timeLabel?(t: number): string;
+  /** The card the clock opens. */
+  clockCard?: string;
+  /** Where the clock readout sits (its centre), when the top right corner is taken. */
+  clockAt?(size: { w: number; h: number }): [number, number];
+  /** Model seconds per screen second when a frame covers no model time. */
+  idleRate?: number;
+  /** A drag of `key` ended on `target`: the control it stands for, `act:<id>` or `knob:<id>=<value>`. */
+  drop?(key: string, target: string, p: Params): string | null;
   /** Extra HTML under the drawing: counters, tcpdump, command output. */
   below?(f: Frame<S>, p: Params, api: SceneApi, all: Frame<S>[], index: number): HTMLElement | null;
   /** Extra buttons inside a card (overlay: actions on a file). */
@@ -275,6 +298,36 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   let narrow = false;
 
   const title = scene.titleFor?.(p) ?? scene.title;
+  // The control a drag stands for: the same action or knob a keyboard user presses.
+  const control = (alt: string): { label: string; run(): void } | null => {
+    const [kind, rest] = [alt.slice(0, alt.indexOf(':')), alt.slice(alt.indexOf(':') + 1)];
+    if (kind === 'act') {
+      const a = scene.actions?.find((x) => x.id === rest);
+      if (!a || (a.when && !a.when(p))) return null;
+      return { label: t(a.label), run: () => api.change({ kind: 'action', id: a.id }, a.apply({ ...p })) };
+    }
+    if (kind === 'knob') {
+      const [id, raw] = rest.split('=');
+      const k = scene.knobs.find((x) => x.id === id && !x.hidden);
+      if (!k) return null;
+      const value: Val = raw === undefined ? p[id] : k.kind === 'range' ? Number(raw) : k.kind === 'toggle' ? raw === 'true' : raw;
+      return { label: t(k.label), run: () => api.change({ kind: 'param', id, value }) };
+    }
+    return null;
+  };
+  const stage = scene.objects ? new Stage({
+    cardLabel: (id) => { const c = scene.cards[id]; return c ? t(c.title) : id; },
+    onPick: (id) => openCard(id),
+    onDrop: (key, target) => { const alt = scene.drop?.(key, target, { ...p }); if (alt) control(alt)?.run(); },
+    altLabel: (alt) => control(alt)?.label,
+    timeLabel: scene.timeLabel,
+    clockCard: scene.clockCard,
+    clockAt: scene.clockAt,
+    idleRate: scene.idleRate,
+  }) : null;
+  let shownTime: number | undefined;
+  let shownFrame = '';
+  let changes = 0;
   const wrapEl = h('section.dx', { 'aria-label': t(title), tabindex: 0, 'data-dx-key': 'root' });
   root.append(wrapEl);
 
@@ -349,6 +402,11 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       index = same >= 0 ? same : Math.min(index, frames.length - 1);
       animate = false;
     }
+    // A living scene moves its things into the new state: the stage compares what it shows with the new frame.
+    if (stage) {
+      animate = !calm();
+      changes++;
+    }
     seen.add(index);
   };
 
@@ -396,11 +454,13 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
             h('input', { type: 'radio', name: id, value: o.id, checked: p[k.id] === o.id, onchange: () => api.change({ kind: 'param', id: k.id, value: o.id }) }),
             h('span', {}, t(o.label))))));
     }
-    const out = h('output.dx-knob-val', {}, `${p[k.id]}${k.unit ? ' ' + t(k.unit) : ''}`);
+    const show = (v: Val) => `${k.format ? k.format(Number(v)) : v}${k.unit ? ' ' + t(k.unit) : ''}`;
+    const out = h('output.dx-knob-val', {}, show(p[k.id]));
     return h('label.dx-knob.dx-range', {},
       h('span.dx-knob-label', {}, t(k.label), ' ', out),
       h('input', { type: 'range', id, min: k.min ?? 0, max: k.max ?? 100, step: k.step ?? 1, value: String(p[k.id]),
-        oninput: (e: Event) => { out.textContent = `${(e.target as HTMLInputElement).value}${k.unit ? ' ' + t(k.unit) : ''}`; },
+        'aria-valuetext': show(p[k.id]),
+        oninput: (e: Event) => { out.textContent = show((e.target as HTMLInputElement).value); },
         onchange: (e: Event) => api.change({ kind: 'param', id: k.id, value: Number((e.target as HTMLInputElement).value) }) }));
   };
 
@@ -465,17 +525,32 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
         btn(L.back, '◀', () => { stopPlay(); go(index - 1); }, index === 0, 'back'),
         h('button.btn.small.primary', { type: 'button', disabled: !!pending, 'data-dx-key': 'play', onclick: () => (playing ? (stopPlay(), render()) : (index >= frames.length - 1 ? (go(0), schedule()) : schedule())) }, t(playing ? L.pause : L.play)),
         btn(L.fwd, '▶', () => { stopPlay(); go(index + 1, true); }, index >= frames.length - 1, 'fwd'),
+        stage?.hasTime && scene.time ? (stage.relabel(), stage.controls) : null,
         h('span.dx-count', {}, `${t(L.step)} ${index + 1} ${t(L.of)} ${frames.length}`)),
       h('p.dx-caption', { 'aria-live': 'polite' }, ...inline(t(f.caption))));
     wrapEl.append(bar);
 
     // The drawing.
     const size = scene.size(narrow);
+    if (stage && scene.objects) {
+      // The stage joins the page first, so its motions and clock run on a connected drawing.
+      wrapEl.append(stage.el);
+      const objs = scene.objects(f, { narrow, animate, focus: f.focus, p });
+      const tNow = scene.time?.(f);
+      const fresh = shownFrame !== `${index}|${f.id}|${changes}`;
+      const move = animate && fresh;
+      stage.show(objs, {
+        size, animate: move, t: tNow, tPrev: move && tNow !== undefined ? shownTime : tNow,
+        focus: f.focus, picked: card, label: t(f.caption).replace(/`/g, ''), sig: `${t(bi('ru', 'en'))}|${narrow}|${index}|${f.id}`,
+      });
+      if (fresh) shownTime = tNow;
+      shownFrame = `${index}|${f.id}|${changes}`;
+    }
     const svg = s('svg', { viewBox: `0 0 ${size.w} ${size.h}`, class: `dx-svg${animate ? '' : ' dx-still'}`, role: 'img', 'aria-label': t(f.caption).replace(/`/g, '') }) as SVGSVGElement;
     const g = s('g') as SVGGElement;
     svg.append(g);
-    scene.draw(g, f, { narrow, animate, focus: f.focus, p });
-    for (const node of Array.from(g.querySelectorAll<SVGGElement>('[data-card]'))) {
+    if (!stage) scene.draw?.(g, f, { narrow, animate, focus: f.focus, p });
+    for (const node of stage ? [] : Array.from(g.querySelectorAll<SVGGElement>('[data-card]'))) {
       const id = node.getAttribute('data-card')!;
       if (id === f.focus) node.classList.add('dx-focus');
       if (id === card) node.classList.add('dx-picked');
@@ -483,7 +558,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       node.addEventListener('click', (e) => { e.stopPropagation(); openCard(id); });
       node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCard(id); } });
     }
-    wrapEl.append(h('div.dx-stage', {}, svg));
+    if (!stage) wrapEl.append(h('div.dx-stage', {}, svg));
     wrapEl.append(h('p.dx-hint', {}, t(L.hint)));
 
     if (f.stop) wrapEl.append(h('div.dx-stop', { role: 'status' }, h('p.dx-ask-title', {}, t(L.stoppedAt)), h('pre.dx-tool', {}, f.stop.tool), h('p', {}, t(f.stop.note))));
@@ -537,10 +612,23 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       stopPlay();
       off();
       ro?.disconnect();
+      stage?.dispose();
       wrapEl.remove();
     },
     describe: () => `${t(title)}. ${t(frames[index].caption)}`,
   };
+}
+
+/** Draggable objects of a frame whose duplicating button or knob is missing (for tests). */
+export function dragWithoutControl<S>(scene: Scene<S>, f: Frame<S>, p: Params, narrow = false): string[] {
+  if (!scene.objects) return [];
+  return undoubled(scene.objects(f, { narrow, animate: false, focus: f.focus, p }), (alt) => {
+    const i = alt.indexOf(':');
+    const kind = alt.slice(0, i), rest = alt.slice(i + 1);
+    if (kind === 'act') return !!scene.actions?.some((a) => a.id === rest);
+    if (kind === 'knob') return scene.knobs.some((k) => k.id === rest.split('=')[0] && !k.hidden);
+    return false;
+  });
 }
 
 export function register<S>(scene: Scene<S>, concepts?: string[]): ExplainerReg {

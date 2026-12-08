@@ -12,7 +12,8 @@
 
 import { h } from '../../../../core/dom';
 import { bi, fmt, t, type Bi } from '../../../../core/i18n';
-import { el, rect, text, type Act, type Frame, type Knob, type Params, type Scene } from '../../explainers/kit';
+import { type Act, type Frame, type Knob, type Params, type Scene } from '../../explainers/kit';
+import type { Obj as Thing } from '../../../../engine/scene';
 
 export const HB_NODES = ['cp-1', 'worker-1', 'worker-2'];
 /** node-monitor-grace-period of kube-controller-manager (default 50 s since Kubernetes 1.32). */
@@ -21,6 +22,16 @@ export const GRACE = 50;
 export const MONITOR = 5;
 /** The kubelet renews its lease every 10 s (nodeLeaseDurationSeconds 40, renew interval a quarter of it). */
 export const RENEW = 10;
+/** nodeLeaseDurationSeconds of the kubelet (default 40 s); the renew interval is a quarter of it. */
+export const LEASE = 40;
+/** The wall clock at t = 0, when the kubelet stops (UTC). Lease.spec.renewTime is a timestamp; the model shows its time of day. */
+export const T0 = 9 * 3600 + 12 * 60;
+/** The time of day of a model second, as a Lease's renewTime shows it. */
+export function wall(sec: number): string {
+  const x = T0 + sec;
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(Math.floor(x / 3600) % 24)}:${p(Math.floor(x / 60) % 60)}:${p(x % 60)}Z`;
+}
 
 type PodSt = 'ready' | 'notready' | 'ghost' | 'starting' | 'gone';
 export interface HPod { name: string; node: number; st: PodSt }
@@ -72,8 +83,8 @@ export function run(p: Params, broken: Set<string>): Frame<HState>[] {
   { nodes: st.nodes.map((n, i) => (i === victim ? { ...n, kubelet: false } : n)) });
   for (const sec of [20, 40]) {
     push(`t${sec}`, fmt(bi(
-      'Прошло {s} секунд. Две другие аренды продлены, а renewTime у {n} застыл на нуле. Узел всё ещё Ready, потому что с последнего продления прошло меньше 50 секунд.',
-      '{s} seconds have passed. The two other leases have been renewed, while the renewTime of {n} is stuck at zero. The node is still Ready, because less than 50 seconds have passed since the last renewal.'), { s: sec, n: vName }), `lease-${victim}`,
+      'Прошло {s} секунд. Две другие аренды продлены, а renewTime у {n} не меняется с {r}. Узел всё ещё Ready, потому что с последнего продления прошло меньше 50 секунд.',
+      '{s} seconds have passed. The two other leases have been renewed, while the renewTime of {n} is stuck at {r}. The node is still Ready, because less than 50 seconds have passed since the last renewal.'), { s: sec, n: vName, r: wall(0) }), `lease-${victim}`,
     { t: sec, nodes: at(sec) });
   }
   const mark = markedAt(0);
@@ -196,51 +207,73 @@ export const heartbeatScene: Scene<HState> = {
     'pod-0': podCard(0), 'pod-1': podCard(1), 'pod-2': podCard(2),
     'pod-new': { title: NEW_POD, what: bi('Замена выселенного пода на другом узле.', 'The replacement of the evicted pod on another node.'), who: bi('ReplicaSet web и планировщик.', 'The web ReplicaSet and the scheduler.'), see: 'kubectl get pods -o wide' },
   },
-  size: (narrow) => (narrow ? { w: 390, h: 620 } : { w: 800, h: 430 }),
+  size: (narrow) => (narrow ? { w: 390, h: 574 } : { w: 800, h: 488 }),
   run,
-  draw(g, f, v) {
+  time: (f) => f.state.t,
+  timeLabel: (sec) => `t = ${Math.round(sec)} ${t(bi('с', 's'))}`,
+  clockCard: 'clock',
+  clockAt: (size) => (size.w < 500 ? [222, 100] : [size.w - 110, 24]),
+  drop: (key, target) => (key === 'plug-victim' && target === 'unplug' ? 'act:stop' : null),
+  // The living model: the controller's gear turns, every node's light flashes
+  // with the kubelet's lease renewal and the lease hourglass flips full again.
+  // Pulled plug: the light goes dark, the sand runs out, the controller stamps
+  // NotReady, the rack leans; after the toleration the replica detaches and
+  // settles on a healthy node, leaving the still-running container behind.
+  objects(f, v) {
     const st = f.state;
     const N = v.narrow;
-    // top: the controller, the clock and the leases
-    const K = N ? { x: 6, y: 8, w: 378, h: 56 } : { x: 20, y: 16, w: 250, h: 120 };
-    g.append(el('kcm', heartbeatScene, st.kcm ? '' : 'pale', rect(K.x, K.y, K.w, K.h, st.kcm ? 'box-proc' : 'box-err', 6),
-      text(K.x + 10, K.y + 20, 'kube-controller-manager', 'dx-mono'),
-      text(K.x + 10, K.y + 38, t(st.kcm ? bi('контроллер узлов: проверка раз в 5 с', 'node controller: checks every 5 s') : bi('остановлен', 'stopped')), st.kcm ? 'dx-small' : 'dx-small dx-errt')));
-    g.append(el('clock', heartbeatScene, '', text(N ? 300 : 30, N ? 84 : 160, `t = ${st.t} ${t(bi('с', 's'))}`, 'dx-big dx-mono')));
+    const victim = st.nodes.findIndex((n) => !n.kubelet);
+    const out: Thing[] = [];
+    const gearNote = bi('Шестерня контроллера узлов делает оборот за пять секунд: так часто контроллер проверяет аренды узлов.', 'The node controller’s gear turns once every five seconds, as often as it checks the nodes’ leases.');
+    const lampNote = bi('Лампа на узле вспыхивает раз в десять секунд, когда kubelet продлевает аренду, и в тот же момент переворачиваются песочные часы аренды.', 'The light on a node flashes every ten seconds, when the kubelet renews the lease, and the lease hourglass flips over at the same moment.');
+    const K = N ? { x: 6, y: 8, w: 378, h: 64 } : { x: 16, y: 14, w: 310, h: 70 };
+    out.push({ key: 'kcm', kind: 'box', ...K, label: 'kube-controller-manager', sub: t(st.kcm ? bi('контроллер узлов: проверка раз в 5 с', 'node controller: checks every 5 s') : bi('остановлен', 'stopped')), state: st.kcm ? undefined : 'err', props: { fam: 'cp', shape: 'hex' }, card: 'kcm' });
+    out.push({ key: 'gear', kind: 'gear', x: K.x + K.w - 58, y: K.y + (K.h - 38) / 2, w: 38, h: 38, state: st.kcm ? 'run' : 'stop', card: 'kcm', bg: st.kcm ? { kind: 'spin', period: MONITOR, note: gearNote } : undefined });
+    out.push({ key: 'rs', kind: 'box', x: N ? 6 : 344, y: N ? 80 : 14, w: 170, h: N ? 40 : 46, label: 'ReplicaSet web', sub: 'replicas: 3', props: { fam: 'obj' }, card: 'rs' });
+    const colW = N ? 128 : 260, rackW = N ? 118 : 240;
+    const leaseY = N ? 132 : 100, rackY = N ? 234 : 184, rackH = N ? 280 : 250;
+    const slotTop = N ? 112 : 72, slotGap = 46;
     for (let i = 0; i < 3; i++) {
-      const L = N ? { x: 6 + i * 128, y: 96, w: 122, h: 54 } : { x: 300 + i * 165, y: 16, w: 155, h: 64 };
-      const stale = !st.nodes[i].kubelet;
-      g.append(el(`lease-${i}`, heartbeatScene, '', rect(L.x, L.y, L.w, L.h, stale ? 'box-warn' : 'box', 6),
-        text(L.x + 8, L.y + 18, `lease ${HB_NODES[i]}`, 'dx-mono dx-small'),
-        text(L.x + 8, L.y + 36, `renewTime: ${st.nodes[i].renew} ${t(bi('с', 's'))}`, 'dx-mono dx-small'),
-        stale ? text(L.x + 8, L.y + (N ? 50 : 54), t(bi('не продлевается', 'not renewed')), 'dx-small dx-errt') : null));
-    }
-    g.append(el('rs', heartbeatScene, '', rect(N ? 6 : 300, N ? 158 : 96, N ? 160 : 160, 30, 'box', 6), text(N ? 86 : 380, N ? 177 : 115, 'ReplicaSet web', 'dx-mono dx-small', 0, 'middle')));
-    // nodes
-    const ny = N ? 200 : 180, nh = N ? 410 : 240;
-    for (let i = 0; i < 3; i++) {
-      const x = N ? 6 + i * 128 : 20 + i * 260, w = N ? 122 : 240;
       const n = st.nodes[i];
+      const rx = (N ? 6 : 20) + i * colW;
+      const left = n.kubelet ? 0 : Math.max(0, 1 - (st.t - n.renew) / LEASE);
+      // The lease: an hourglass that a live kubelet flips every 10 s, and its renewTime.
+      out.push({ key: `glass-${i}`, kind: 'hourglass', x: rx + 6, y: leaseY, value: n.kubelet ? 0.9 : left, card: `lease-${i}`, bg: n.kubelet ? { kind: 'flip', period: RENEW, note: lampNote } : undefined });
+      const tx = N ? rx + 4 : rx + 48;
+      out.push({ key: `lease-name-${i}`, kind: 'text', x: N ? rx + 42 : tx, y: leaseY + 2, w: N ? 80 : 190, label: N ? `lease\n${HB_NODES[i]}` : `lease ${HB_NODES[i]}`, props: { mono: true, size: 'small', wrap: N ? 9 : 0 }, card: `lease-${i}` });
+      out.push({ key: `lease-renew-${i}`, kind: 'text', x: tx, y: N ? leaseY + 52 : leaseY + 18, w: N ? 118 : 190, label: N ? `renewTime:\n${wall(n.renew)}` : `renewTime: …T${wall(n.renew)}`, props: { mono: true, size: N ? 'tiny' : 'small', wrap: N ? 12 : 0 }, card: `lease-${i}` });
+      if (!N) out.push({ key: `lease-dur-${i}`, kind: 'text', x: tx, y: leaseY + 34, w: 190, label: `leaseDurationSeconds: ${LEASE}`, state: 'muted', props: { mono: true, size: 'small' }, card: `lease-${i}` });
+      if (!n.kubelet) out.push({ key: `lease-stale-${i}`, kind: 'text', x: tx, y: N ? leaseY + 78 : leaseY + 50, w: N ? 118 : 190, label: `⨯ ${t(bi('не продлевается', 'not renewed'))}`, state: 'err', props: { size: 'small' }, card: `lease-${i}` });
+      // The node: a rack with a pulse light and the kubelet's plug.
       const bad = n.ready !== 'True';
-      const node = el(`node-${i}`, heartbeatScene, '', rect(x, ny, w, nh, bad ? 'x9-node-bad' : 'x9-node', 8),
-        text(x + 10, ny + 20, HB_NODES[i], 'dx-mono dx-big'),
-        text(x + 10, ny + 40, bad ? 'NotReady' : 'Ready', bad ? 'dx-small dx-errt' : 'dx-small dx-okt'));
-      const lamp = rect(x + w - 30, ny + 8, 18, 18, n.kubelet ? (v.animate ? 'x9-lamp x9-pulse' : 'x9-lamp') : 'x9-lamp-off', 9);
-      node.append(lamp, text(x + w - 36, ny + 22, 'kubelet', 'dx-small dx-muted', 0, 'end'));
-      if (n.taints) {
-        node.append(text(x + 10, ny + 60, 'unreachable:NoSchedule', 'dx-mono dx-small dx-errt'), text(x + 10, ny + 76, 'unreachable:NoExecute', 'dx-mono dx-small dx-errt'));
-      }
-      g.append(node);
+      const taints = n.taints ? (N ? ['NoSchedule', 'NoExecute'] : ['unreachable:NoSchedule', 'unreachable:NoExecute']) : [];
+      out.push({
+        key: `node-${i}`, kind: 'rack', x: rx, y: rackY, w: rackW, h: rackH, label: HB_NODES[i], sub: bad ? '⨯ NotReady' : '✓ Ready', state: bad ? 'down' : 'ok', card: `node-${i}`, seq: 1,
+        props: { slots: 3, slotTop, slotGap, taints, leanDeg: N ? 1.6 : 4, anchorsAt: N ? { socket: [rackW - 40, 50], stamp: [8, 76] } : { socket: [rackW - 74, 12] } },
+      });
+      out.push({ key: `lamp-${i}`, kind: 'lamp', at: `node-${i}/lamp`, state: n.kubelet ? 'on' : 'off', card: `node-${i}`, bg: n.kubelet ? { kind: 'pulse', period: RENEW, note: lampNote } : undefined });
+      const isVictim = i === victim || (victim < 0 && HB_NODES[i] === v.p.node);
+      const plugKey = isVictim ? 'plug-victim' : `plug-${i}`;
+      const canPull = isVictim && n.kubelet && Number(v.p.phase) === 0;
+      const floor: [number, number] = [rx + rackW / 2 + 4, rackY + rackH + 22];
+      out.push({
+        key: plugKey, kind: 'plug', ...(n.kubelet ? { at: `node-${i}/socket` } : { x: floor[0], y: floor[1] }), state: n.kubelet ? 'in' : 'out', label: 'kubelet', card: `node-${i}`, motion: undefined,
+        drag: canPull ? { alt: 'act:stop', targets: [{ id: 'unplug', x: floor[0] + 16, y: floor[1] + 9, r: 60, label: bi('выдернуть', 'pull out') }] } : undefined,
+      });
+      if (bad) out.push({ key: `stamp-${i}`, kind: 'stamp', at: `node-${i}/stamp`, label: 'NotReady', state: 'err', card: `node-${i}`, seq: 0 });
+      // Pods: a replica keeps its key when it moves to another node; the container left behind is a ghost.
       st.pods.filter((p) => p.node === i).forEach((p, k) => {
-        const y = ny + 96 + k * 50;
-        const cls = p.st === 'ready' ? 'x9-pod' : p.st === 'notready' ? 'x9-pod x9-notready' : 'x9-pod x9-ghost';
         const idx = POD_NAMES.indexOf(p.name);
-        const sub = p.st === 'ready' ? bi('готов', 'ready') : p.st === 'notready' ? bi('не готов', 'not ready') : bi('нет в API, контейнер работает', 'not in the API, container runs');
-        g.append(el(idx >= 0 ? `pod-${idx}` : 'pod-new', heartbeatScene, '', rect(x + 8, y, w - 16, 40, cls, 5),
-          text(x + 14, y + 16, N ? p.name.replace('web-7c9d4-', 'web-') : p.name, 'dx-mono dx-small'),
-          text(x + 14, y + 32, t(sub), 'dx-small dx-muted', N ? 18 : 0)));
+        const replica = idx >= 0 ? idx : victim;
+        const replaced = p.st === 'ghost' && st.pods.some((q) => q.name === NEW_POD);
+        const sub = p.st === 'ready' ? (N ? bi('готов', 'ready') : bi('готов', 'ready')) : p.st === 'notready' ? bi('не готов', 'not ready') : N ? bi('не в API', 'not in API') : bi('нет в API, контейнер работает', 'not in the API, container runs');
+        out.push({
+          key: replaced ? `ghost-${idx}` : `replica-${replica}`, kind: 'pod', at: `node-${i}/slot-${k}`, w: rackW - 16, h: 38,
+          label: N ? p.name.replace('web-7c9d4-', 'web-') : p.name, sub: t(sub), state: p.st, card: idx >= 0 ? `pod-${idx}` : 'pod-new', seq: 2,
+        });
       });
     }
+    return out;
   },
   below(f) {
     return h('div.dx-below', {}, h('h5', {}, t(bi('Что покажет kubectl get nodes', 'What kubectl get nodes shows'))), h('pre.dx-term', {}, `$ kubectl get nodes\n${getNodes(f.state)}`));

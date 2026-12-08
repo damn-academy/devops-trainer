@@ -3,12 +3,13 @@
 import { describe, expect, it } from 'vitest';
 import { setLang, type Bi } from '../src/core/i18n';
 import { lintRuStyle } from '../scripts/lint-ru-style.mjs';
-import type { Frame, Params, Scene } from '../src/blocks/deep/explainers/kit';
+import { dragWithoutControl, type Frame, type Params, type Scene } from '../src/blocks/deep/explainers/kit';
+import { KINDS, outside, place } from '../src/engine/scene';
 import { M09_EXPLAINERS, M09_SCENES } from '../src/blocks/deep/m09/explainers';
 import { M09_INTROS } from '../src/blocks/deep/m09/explainers/intros';
 import { M09_DIAGRAMS, M09_DIAGRAM_SPECS } from '../src/blocks/deep/m09/diagrams';
 import { ropes, kubeletRange, COMPS, type Versions, type Comp } from '../src/blocks/deep/m09/explainers/skew';
-import { run as heartbeat, getNodes, markedAt } from '../src/blocks/deep/m09/explainers/heartbeat';
+import { run as heartbeat, getNodes, markedAt, LEASE, RENEW } from '../src/blocks/deep/m09/explainers/heartbeat';
 import { run as snapshot } from '../src/blocks/deep/m09/explainers/snapshot';
 import { run as certs, dateOf } from '../src/blocks/deep/m09/explainers/certs';
 import { run as replace, peak } from '../src/blocks/deep/m09/explainers/replace';
@@ -248,4 +249,51 @@ describe('deep.d.m09-node', () => {
     }
     setLang('ru');
   });
+});
+
+describe('module-9 models on the scene engine', () => {
+  const states = (s: Scene<any>) => {
+    const d = defaults(s);
+    const reach: Params[] = [d];
+    for (let i = 0; i < 8; i++) {
+      const p = reach.at(-1)!;
+      const next = (s.actions ?? []).find((a) => a.id !== 'reset' && a.id !== 'free' && (a.when?.(p) ?? true));
+      if (!next) break;
+      reach.push(next.apply(p));
+    }
+    for (const a of s.actions ?? []) if (a.when?.(d) ?? true) reach.push(a.apply(d));
+    const out: { p: Params; b: Set<string> }[] = [];
+    for (const p of reach) {
+      out.push({ p, b: new Set() });
+      for (const k of s.knobs.filter((x) => !x.hidden)) {
+        const values = k.kind === 'choice' ? k.options!.map((o) => o.id) : k.kind === 'toggle' ? [true, false] : [k.min ?? 0, k.max ?? 100];
+        for (const v of values) out.push({ p: { ...p, [k.id]: v }, b: new Set() });
+      }
+      for (const b of s.breaks ?? []) out.push({ p, b: new Set([b.id]) });
+    }
+    return out;
+  };
+
+  it('the lease facts: renewal every 10 s is a quarter of the 40 s lease', () => {
+    expect(LEASE).toBe(40);
+    expect(RENEW).toBe(LEASE / 4);
+  });
+
+  for (const s of M09_SCENES as Scene<any>[]) {
+    it(`${s.id}: every frame names unique objects that stay inside the drawing on a desktop and a phone, with cards and with a control for every drag`, () => {
+      expect(typeof s.objects).toBe('function');
+      for (const { p, b } of states(s)) {
+        for (const f of s.run(p, b)) {
+          for (const narrow of [false, true]) {
+            const objs = s.objects!(f, { narrow, animate: false, focus: f.focus, p });
+            const keys = objs.map((o) => o.key);
+            expect(keys.filter((k, i) => keys.indexOf(k) !== i), `${s.id} ${f.id} duplicate keys`).toEqual([]);
+            expect(outside(place(objs, KINDS), KINDS, s.size(narrow), 2), `${s.id} ${f.id} narrow=${narrow}`).toEqual([]);
+            for (const o of objs) if (o.card) expect(s.cards[o.card], `${s.id} ${f.id} card ${o.card}`).toBeDefined();
+            expect(dragWithoutControl(s, f, p, narrow), `${s.id} ${f.id} drag`).toEqual([]);
+          }
+        }
+      }
+    });
+  }
 });

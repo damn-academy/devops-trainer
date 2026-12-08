@@ -10,7 +10,8 @@
 
 import { h } from '../../../../core/dom';
 import { bi, fmt, t, type Bi } from '../../../../core/i18n';
-import { el, rect, text, type Act, type Frame, type Knob, type Params, type Scene } from '../../explainers/kit';
+import { type Act, type Frame, type Knob, type Params, type Scene } from '../../explainers/kit';
+import type { Obj as Thing } from '../../../../engine/scene';
 
 export type MSt = 'running' | 'provisioning' | 'deleting' | 'failed' | 'unhealthy';
 export interface Machine { name: string; ver: '1.36' | '1.37'; st: MSt }
@@ -145,39 +146,53 @@ export const replaceScene: Scene<RState> = {
     'snow-0': snowCard(0), 'snow-1': snowCard(1), 'snow-2': snowCard(2),
     ...Object.fromEntries([...OLD, ...NEW, 'md-7f9c4-w7bns'].map((n) => [n, machineCard(n)])),
   },
-  size: (narrow) => (narrow ? { w: 390, h: 640 } : { w: 800, h: 400 }),
+  size: (narrow) => (narrow ? { w: 390, h: 700 } : { w: 800, h: 420 }),
   run,
-  draw(g, f, v) {
+  // The living model: on the left, hand-repaired nodes with a wrench each; on
+  // the right, the machines of the MachineDeployment as racks. A new machine
+  // rises from the floor, the web replica on an old machine detaches and
+  // settles on a ready one, the old machine sinks while it is drained and
+  // falls out of the frame when it is deleted.
+  objects(f, v) {
     const st = f.state;
     const N = v.narrow;
-    // left: snowflakes
-    const S = N ? { x: 6, y: 8, w: 378, h: 150 } : { x: 16, y: 16, w: 230, h: 368 };
-    g.append(el('snow', replaceScene, '', rect(S.x, S.y, S.w, S.h, 'box', 8), text(S.x + 10, S.y + 20, t(bi('Чинят вручную', 'Repaired by hand')), 'dx-big')));
+    const out: Thing[] = [];
+    const S = N ? { x: 6, y: 8, w: 378, h: 150 } : { x: 16, y: 16, w: 230, h: 388 };
+    out.push({ key: 'snow', kind: 'box', ...S, label: t(bi('Чинят вручную', 'Repaired by hand')), props: { fam: 'neutral' }, card: 'snow' });
     const snows = [['node-a', 'kubelet 1.37.1', 'kernel 6.8'], ['node-b', 'kubelet 1.36.2', 'sysctl ip_forward'], ['node-c', 'kubelet 1.35.4', 'kernel 6.1']];
     snows.forEach(([n, a, b], i) => {
-      const x = N ? S.x + 8 + i * 124 : S.x + 10, y = N ? S.y + 32 : S.y + 36 + i * 108, w = N ? 116 : S.w - 20;
-      g.append(el(`snow-${i}`, replaceScene, '', rect(x, y, w, N ? 108 : 96, `x9-snow x9-snow-${i}`, 10 + i * 6),
-        text(x + 10, y + 20, n, 'dx-mono'), text(x + 10, y + 40, a, 'dx-mono dx-small'), text(x + 10, y + 56, b, 'dx-mono dx-small'),
-        text(x + 10, y + 76, t(bi('правки по SSH', 'patched over SSH')), 'dx-small dx-muted')));
+      const x = N ? S.x + 8 + i * 122 : S.x + 10, y = N ? S.y + 32 : S.y + 36 + i * 116, w = N ? 116 : S.w - 20;
+      out.push({ key: `snow-${i}`, kind: 'box', x, y, w, h: N ? 110 : 104, label: n, sub: `${a}\n${b}\n${t(bi('правки по SSH', 'patched over SSH'))}`, cls: `x9s x9s-${i}`, props: { fam: 'neutral' }, card: `snow-${i}` });
+      out.push({ key: `wrench-${i}`, kind: 'wrench', x: x + w - 36, y: y + 6, card: `snow-${i}` });
     });
-    // right: the MachineDeployment
-    const M = N ? { x: 6, y: 170, w: 378, h: 460 } : { x: 266, y: 16, w: 518, h: 368 };
-    g.append(el('md', replaceScene, '', rect(M.x, M.y, M.w, M.h, 'box-proc', 8),
-      text(M.x + 10, M.y + 20, 'MachineDeployment workers', 'dx-mono'),
-      text(M.x + 10, M.y + 38, `image: kuberoot v${st.image} · replicas: 3`, 'dx-mono dx-small')));
-    g.append(el('mhc', replaceScene, '', rect(M.x + M.w - 160, M.y + 8, 150, 34, 'box', 6), text(M.x + M.w - 85, M.y + 30, 'MachineHealthCheck', 'dx-mono dx-small', 0, 'middle')));
-    st.machines.forEach((m, i) => {
-      const cols = N ? 2 : 4;
-      const w = N ? 176 : 118, hh = N ? 120 : 140;
-      const x = M.x + 10 + (i % cols) * (w + 8), y = M.y + 56 + Math.floor(i / cols) * (hh + 10);
-      const cls = m.st === 'running' ? 'box-ok' : m.st === 'failed' || m.st === 'unhealthy' ? 'box-err' : 'box-warn';
-      const state: Record<MSt, Bi> = { running: bi('Ready', 'Ready'), provisioning: bi('создаётся', 'provisioning'), deleting: bi('удаляется', 'deleting'), failed: bi('не загрузилась', 'did not boot'), unhealthy: bi('NotReady', 'NotReady') };
-      g.append(el(m.name, replaceScene, v.animate && m.st === 'provisioning' ? 'dx-pop' : m.st === 'deleting' ? 'pale' : '', rect(x, y, w, hh, cls, 6),
-        text(x + 8, y + 20, m.name.replace('md-', ''), 'dx-mono dx-small'),
-        text(x + 8, y + 40, `kuberoot v${m.ver}`, 'dx-mono dx-small'),
-        text(x + 8, y + 60, t(state[m.st]), m.st === 'running' ? 'dx-small dx-okt' : m.st === 'failed' || m.st === 'unhealthy' ? 'dx-small dx-errt' : 'dx-small')));
-    });
-    g.append(text(M.x + 10, M.y + M.h - 12, `${t(bi('машин', 'machines'))}: ${st.machines.length}`, 'dx-big dx-mono'));
+    const M = N ? { x: 6, y: 170, w: 378, h: 520 } : { x: 266, y: 16, w: 518, h: 388 };
+    out.push({ key: 'md', kind: 'box', ...M, label: 'MachineDeployment workers', sub: `image: kuberoot v${st.image} · replicas: 3`, props: { fam: 'obj' }, card: 'md' });
+    out.push({ key: 'mhc', kind: 'box', x: M.x + M.w - (N ? 162 : 170), y: M.y + 8, w: N ? 156 : 160, h: 36, label: 'MachineHealthCheck', props: { fam: 'obj' }, card: 'mhc' });
+    if (!N) out.push({ key: 'md-gear', kind: 'gear', x: M.x + M.w - 214, y: M.y + 8, w: 34, h: 34, state: 'run', card: 'md', bg: { kind: 'spin', period: 10, note: bi('Шестерня контроллера MachineDeployment крутится, пока контроллер сверяет машины с описанием.', 'The gear of the MachineDeployment controller turns while it compares the machines with their description.') } });
+    const slotOf = (name: string) => (OLD.includes(name) ? OLD.indexOf(name) : NEW.includes(name) ? [3, 0, 1][NEW.indexOf(name)] : 3);
+    const mw = N ? 176 : 118, mh = N ? 170 : 176;
+    const where = (slot: number): [number, number] => (N ? [M.x + 10 + (slot % 2) * (mw + 6), M.y + 56 + Math.floor(slot / 2) * (mh + 14)] : [M.x + 10 + slot * (mw + 8), M.y + 60]);
+    const status: Record<MSt, Bi> = { running: bi('✓ Ready', '✓ Ready'), provisioning: bi('! создаётся', '! provisioning'), deleting: bi('удаляется', 'deleting'), failed: bi('⨯ не загрузилась', '⨯ did not boot'), unhealthy: bi('⨯ NotReady', '⨯ NotReady') };
+    const rackState: Record<MSt, string> = { running: 'ok', provisioning: 'starting', deleting: 'leaving', failed: 'down', unhealthy: 'down' };
+    for (const m of st.machines) {
+      const [x, y] = where(slotOf(m.name));
+      out.push({ key: m.name, kind: 'rack', x, y: y + (m.st === 'deleting' ? 22 : 0), w: mw, h: mh, label: m.name.replace('md-', ''), sub: t(status[m.st]), state: rackState[m.st], props: { slots: 2, slotTop: 70, slotGap: 46, note: `kuberoot v${m.ver}` }, card: m.name, seq: m.st === 'provisioning' ? 0 : 1 });
+    }
+    // The three web replicas: each lives on its old machine until that machine goes, then on a ready one.
+    const ready = st.machines.filter((m) => m.st === 'running');
+    const used = new Map<string, number>();
+    for (let r = 0; r < 3; r++) {
+      const own = st.machines.find((m) => m.name === OLD[r] && m.st !== 'deleting');
+      const next = st.machines.find((m) => m.name === NEW[r] && m.st === 'running');
+      const host = own ?? next ?? ready.find((m) => (used.get(m.name) ?? 0) < 2) ?? st.machines.find((m) => m.st !== 'deleting');
+      if (!host) continue;
+      const k = used.get(host.name) ?? 0;
+      used.set(host.name, k + 1);
+      const sick = host.st === 'unhealthy' || host.st === 'failed';
+      out.push({ key: `replica-${r}`, kind: 'pod', at: `${host.name}/slot-${k}`, w: mw - 16, h: 38, label: 'web', sub: t(sick ? bi('не готов', 'not ready') : bi('готов', 'ready')), state: sick ? 'notready' : 'ready', card: 'md', seq: 2 });
+    }
+    out.push({ key: 'count', kind: 'counter', x: M.x + 12, y: M.y + M.h - 48, w: 140, h: 40, label: t(bi('машин', 'machines')), props: { n: st.machines.length }, card: 'md' });
+    return out;
   },
   below(f) {
     return h('div.dx-below', {}, h('h5', {}, t(bi('Что покажет kubectl get machines', 'What kubectl get machines shows'))),

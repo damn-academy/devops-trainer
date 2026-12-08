@@ -1,0 +1,162 @@
+/* The living-model engine (engine/scene). Colours come from tokens.css, so
+   both themes work; family colours for things, green/amber/red only for
+   state. Lines 1.5 px, corners 6 px, no shadows and no gradients (08 §6.1). */
+
+.sc-svg { touch-action: manipulation; overflow: visible; }
+.sc-svg .sc-obj:focus { outline: none; }
+.sc-svg .sc-obj[data-card] { cursor: pointer; }
+.sc-svg .sc-obj[data-drag] { cursor: grab; }
+.sc-svg .sc-obj.sc-dragging { cursor: grabbing; }
+.sc-svg .sc-obj[data-card]:focus-visible .sc-body > :is(rect, path, circle):first-child,
+.sc-svg .sc-focus .sc-body > :is(rect, path, circle):first-child,
+.sc-svg .sc-focus .sc-body > g:first-child > :is(rect, path, circle):first-child { stroke: var(--focus); stroke-width: 3; }
+.sc-svg .sc-picked .sc-body > :is(rect, path, circle):first-child { stroke: var(--focus); stroke-width: 3; stroke-dasharray: 5 3; }
+.sc-svg .sc-ghost { pointer-events: none; }
+.sc-svg .sc-body { transform-box: fill-box; transform-origin: 50% 50%; }
+
+/* text */
+.sc-svg .sc-t { font-family: var(--font-ui); font-size: 12px; fill: var(--ink); white-space: pre; }
+.sc-svg .sc-t-strong { font-weight: 650; }
+.sc-svg .sc-t-big { font-size: 15px; font-weight: 650; }
+.sc-svg .sc-t-small { font-size: 11px; }
+.sc-svg .sc-t-tiny { font-size: 10px; }
+.sc-svg .sc-t-mono { font-family: var(--font-mono); }
+.sc-svg .sc-t-muted { fill: var(--muted); }
+.sc-svg .sc-t-err { fill: var(--c-err); font-weight: 650; }
+.sc-svg .sc-t-ok { fill: var(--c-ok); font-weight: 650; }
+
+/* families */
+.sc-svg .sc-fill { stroke-width: 1.5; fill: var(--surface); stroke: var(--line-2); }
+.sc-svg .sc-fam-cp { fill: color-mix(in oklch, var(--c-cp) 9%, var(--surface)); stroke: var(--c-cp); }
+.sc-svg .sc-fam-node { fill: color-mix(in oklch, var(--c-node) 8%, var(--surface)); stroke: var(--c-node); }
+.sc-svg .sc-fam-obj { fill: color-mix(in oklch, var(--c-obj) 8%, var(--surface)); stroke: var(--c-obj); }
+.sc-svg .sc-fam-store { fill: color-mix(in oklch, var(--c-store) 10%, var(--surface)); stroke: var(--c-store); }
+.sc-svg .sc-fam-flow { fill: var(--surface); stroke: var(--c-flow); }
+.sc-svg .sc-fam-neutral { fill: var(--surface); stroke: var(--c-neutral); }
+.sc-svg .sc-off { opacity: 0.45; stroke-dasharray: 5 3; }
+.sc-svg .sc-dim { opacity: 0.82; }
+.sc-svg .sc-hidden { display: none; }
+
+/* state: always with a glyph next to it */
+.sc-svg .sc-st-ok { stroke: var(--c-ok); }
+.sc-svg .sc-st-warn { stroke: oklch(0.6 0.13 80); }
+.sc-svg .sc-st-err { stroke: var(--c-err); stroke-width: 2; }
+
+/* envelope, card, photo */
+.sc-svg .sc-env { fill: color-mix(in oklch, var(--c-l7) 10%, var(--surface)); stroke: var(--c-l4); stroke-width: 1.5; }
+.sc-svg .sc-env-flap { fill: none; stroke: var(--c-l4); stroke-width: 1.2; }
+.sc-svg .sc-env-flap-open { fill: color-mix(in oklch, var(--c-l7) 18%, var(--surface)); stroke: var(--c-l4); stroke-width: 1.2; }
+.sc-svg .sc-seal circle, .sc-svg .sc-seal-big { fill: var(--c-ok-bg); stroke: var(--c-ok); stroke-width: 1.5; }
+.sc-svg .sc-seal.sc-st-err circle, .sc-svg .sc-seal-big.sc-st-err { fill: var(--c-err-bg); stroke: var(--c-err); }
+.sc-svg .sc-seal-g { font-weight: 700; }
+.sc-svg .sc-card { fill: color-mix(in oklch, var(--c-obj) 7%, var(--surface)); stroke: var(--c-obj); stroke-width: 1.5; }
+.sc-svg .sc-card.sc-st-err { fill: var(--c-err-bg); stroke: var(--c-err); }
+.sc-svg .sc-card-fold { fill: none; stroke: var(--c-obj); stroke-width: 1.2; }
+.sc-svg .sc-strike { stroke: var(--c-err); stroke-width: 2.2; }
+.sc-svg .sc-photo { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.5; }
+.sc-svg .sc-photo-pic { fill: color-mix(in oklch, var(--c-store) 8%, var(--surface)); stroke: var(--line-2); }
+.sc-svg .sc-flash { fill: var(--surface); stroke: none; pointer-events: none; opacity: 0; }
+
+/* vessel, tape, gauges */
+.sc-svg .sc-vessel { fill: none; stroke: var(--c-gauge); stroke-width: 2; }
+.sc-svg .sc-water { fill: color-mix(in oklch, var(--c-l4) 45%, var(--surface)); }
+.sc-svg .sc-water.sc-st-err { fill: var(--c-err-bg); }
+.sc-svg .sc-limit { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 3; }
+.sc-svg .sc-tape { fill: var(--bg-2); stroke: var(--line-2); stroke-width: 1.2; }
+.sc-svg .sc-tick { stroke: var(--line-2); stroke-width: 1; }
+.sc-svg .sc-win { fill: var(--c-ok-bg); stroke-width: 1.5; }
+.sc-svg .sc-win.sc-st-warn { fill: var(--c-warn-bg); }
+.sc-svg .sc-win.sc-st-err { fill: var(--c-err-bg); }
+.sc-svg .sc-tape-more { fill: none; stroke-width: 2; }
+.sc-svg [data-axis='x'] { transform-box: fill-box; transform-origin: 0% 50%; }
+.sc-svg [data-axis='y'] { transform-box: fill-box; transform-origin: 50% 100%; }
+.sc-svg .sc-gauge { fill: var(--bg-2); stroke: var(--line-2); }
+.sc-svg .sc-gauge-fill { fill: color-mix(in oklch, var(--c-gauge) 55%, var(--surface)); stroke: var(--c-gauge); }
+
+/* lamp, hourglass, gear, clock */
+.sc-svg .sc-lamp { stroke-width: 1.5; }
+.sc-svg .sc-lamp-on { fill: var(--c-ok); stroke: var(--c-ok); }
+.sc-svg .sc-lamp-off { fill: var(--bg-2); stroke: var(--muted); stroke-dasharray: 2 2; }
+.sc-svg .sc-lamp-warn { fill: var(--c-warn); stroke: oklch(0.6 0.13 80); }
+.sc-svg .sc-lamp-err { fill: var(--c-err); stroke: var(--c-err); }
+.sc-svg .sc-halo { fill: none; stroke: var(--c-ok); stroke-width: 3; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+.sc-svg .sc-glass { transform-box: fill-box; transform-origin: 50% 50%; }
+.sc-svg .sc-glass-line { fill: none; stroke: var(--c-node); stroke-width: 1.5; }
+.sc-svg .sc-glass-cap { stroke: var(--c-node); stroke-width: 3; stroke-linecap: round; }
+.sc-svg .sc-sand { fill: color-mix(in oklch, var(--c-obj) 55%, var(--surface)); }
+.sc-svg .sc-spin { transform-box: fill-box; transform-origin: 50% 50%; }
+.sc-svg .sc-gear { fill: color-mix(in oklch, var(--c-cp) 22%, var(--surface)); stroke: var(--c-cp); stroke-width: 1.5; }
+.sc-svg .sc-gear-hub { fill: var(--surface); stroke: var(--c-cp); stroke-width: 1.5; }
+.sc-svg .sc-clock-face { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.5; }
+.sc-svg .sc-clock-hand { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.sc-svg .sc-clock { cursor: pointer; }
+.sc-svg .sc-clock.sc-focus .sc-clock-face { stroke: var(--focus); stroke-width: 3; }
+
+/* rack, pods, plug */
+.sc-svg .sc-rack { fill: color-mix(in oklch, var(--c-node) 7%, var(--surface)); stroke: var(--c-node); stroke-width: 1.8; }
+.sc-svg .sc-rack.sc-st-err { fill: color-mix(in oklch, var(--c-err) 6%, var(--surface)); }
+.sc-svg .sc-rack-feet { stroke: var(--c-node); stroke-width: 3; stroke-linecap: round; }
+.sc-svg .sc-slot { fill: none; stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 3 3; }
+.sc-svg .sc-pod { stroke-width: 1.5; }
+.sc-svg .sc-pod-ready { fill: color-mix(in oklch, var(--c-l4) 22%, var(--surface)); stroke: var(--c-l3); }
+.sc-svg .sc-pod-starting { fill: color-mix(in oklch, var(--c-l4) 10%, var(--surface)); stroke: var(--c-l3); stroke-dasharray: 5 3; }
+.sc-svg .sc-pod-notready { fill: var(--bg-2); stroke: var(--muted); stroke-dasharray: 4 3; }
+.sc-svg .sc-pod-ghost { fill: none; stroke: var(--muted); stroke-dasharray: 2 3; opacity: 0.75; }
+.sc-svg .sc-plug { fill: var(--c-node); stroke: var(--c-node); }
+.sc-svg .sc-plug.sc-st-err { fill: var(--surface); }
+.sc-svg .sc-prong { stroke: var(--ink-2); stroke-width: 2; }
+.sc-svg .sc-cable { fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; }
+
+.sc-svg .sc-rack-quiet { opacity: 0.6; stroke-dasharray: 6 3; }
+.sc-svg .sc-chip-err { fill: var(--c-err-bg); stroke: var(--c-err); stroke-width: 2; }
+.sc-svg .sc-chip-warn { fill: var(--c-warn-bg); stroke: oklch(0.6 0.13 80); }
+.sc-svg .sc-line { stroke: var(--line-2); stroke-width: 1; fill: none; }
+.sc-svg .sc-line-dash { stroke-dasharray: 2 4; }
+.sc-svg .sc-line-axis { stroke: var(--ink-2); stroke-width: 1.2; }
+
+/* rope */
+.sc-svg .sc-rope { fill: none; stroke-width: 2; stroke-linecap: round; }
+.sc-svg .sc-rope-slack { stroke: var(--c-neutral); opacity: 0.7; }
+.sc-svg .sc-rope-taut { stroke: oklch(0.6 0.13 80); stroke-width: 2.6; }
+.sc-svg .sc-rope-broken { stroke: var(--c-err); stroke-width: 2.4; }
+
+/* camera, keys, locks, seals, stamps */
+.sc-svg .sc-cam { fill: color-mix(in oklch, var(--c-process) 14%, var(--surface)); stroke: var(--c-process); stroke-width: 1.5; }
+.sc-svg .sc-lens { fill: var(--surface); stroke: var(--c-process); stroke-width: 2; }
+.sc-svg .sc-lens-in { fill: var(--c-process); }
+.sc-svg .sc-bulb { fill: var(--surface); stroke: var(--c-process); }
+.sc-svg .sc-key { fill: color-mix(in oklch, var(--c-obj) 25%, var(--surface)); stroke: var(--c-obj); stroke-width: 1.5; }
+.sc-svg .sc-key.sc-st-err { fill: var(--c-err-bg); stroke: var(--c-err); }
+.sc-svg .sc-key.sc-st-warn { fill: var(--c-warn-bg); }
+.sc-svg .sc-key-hole { fill: var(--surface); stroke: var(--c-obj); }
+.sc-svg .sc-lock { fill: color-mix(in oklch, var(--c-obj) 18%, var(--surface)); stroke: var(--c-obj); stroke-width: 1.5; }
+.sc-svg .sc-shackle { fill: none; stroke: var(--ink-2); stroke-width: 3; }
+.sc-svg .sc-stamp .sc-stamp-frame { fill: color-mix(in oklch, var(--surface) 70%, transparent); stroke-width: 2.2; }
+.sc-svg .sc-stamp .sc-stamp-frame2 { fill: none; stroke-width: 1; }
+.sc-svg .sc-stamp.sc-st-ok :is(.sc-stamp-frame, .sc-stamp-frame2) { stroke: var(--c-ok); }
+.sc-svg .sc-stamp.sc-st-err :is(.sc-stamp-frame, .sc-stamp-frame2) { stroke: var(--c-err); }
+.sc-svg .sc-stamp.sc-st-warn :is(.sc-stamp-frame, .sc-stamp-frame2) { stroke: oklch(0.6 0.13 80); }
+.sc-svg .sc-stamp-t { font-weight: 750; font-size: 12.5px; letter-spacing: 0.06em; text-transform: uppercase; }
+.sc-svg .sc-stamp.sc-st-ok .sc-stamp-t { fill: var(--c-ok); }
+.sc-svg .sc-stamp.sc-st-err .sc-stamp-t { fill: var(--c-err); }
+
+/* editor things, wrench, marker, drag targets */
+.sc-svg .sc-buffer { fill: var(--term-bg, var(--bg-2)); stroke: var(--line-2); }
+.sc-svg .sc-sel { fill: var(--highlight); }
+.sc-svg .sc-cursor { fill: var(--focus); }
+.sc-svg .sc-wrench { fill: color-mix(in oklch, var(--c-neutral) 20%, var(--surface)); stroke: var(--c-neutral); stroke-width: 1.5; }
+.sc-svg .sc-marker { stroke: var(--focus); stroke-width: 2; stroke-dasharray: 5 3; }
+.sc-svg .sc-marker-dot { fill: var(--focus); }
+.sc-svg .sc-target-ring { fill: color-mix(in oklch, var(--focus) 10%, transparent); stroke: var(--focus); stroke-width: 2; stroke-dasharray: 4 3; }
+
+/* time controls and reduced-motion notes */
+.sc-time { display: inline-flex; gap: 6px; align-items: center; }
+.sc-time-btn { white-space: nowrap; }
+.sc-calm { margin: 6px 4px 2px; padding: 0 0 0 18px; font-size: 0.85rem; color: var(--ink-2); }
+.sc-calm-title { list-style: none; margin-left: -18px; color: var(--muted); }
+.dx-narrow .sc-time { width: 100%; }
+
+/* Reduced motion: the engine draws end states; these rules stop anything left. */
+@media (prefers-reduced-motion: reduce) {
+  .sc-svg * { animation: none !important; transition: none !important; }
+}
