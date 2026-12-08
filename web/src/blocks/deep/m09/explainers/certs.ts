@@ -30,6 +30,8 @@ export interface CState {
   broken?: 'kubectl' | 'mem' | 'kubelet';
   /** During the repair: the clients the API server still refuses. */
   refused?: ('kubectl' | 'kubelet' | 'mem')[];
+  /** The day of the month when it is not the step's usual day (the repair happens the next day). */
+  day?: number;
 }
 
 /** Is a certificate valid at month m? It is issued on the 1st and expires on the 1st, a year later. */
@@ -61,7 +63,7 @@ export function run(p: Params, broken: Set<string>): Frame<CState>[] {
           'Kubelet обращается к API-серверу со своим клиентским сертификатом, выданным на год. В этом кластере rotateCertificates выключен, поэтому сам kubelet новый сертификат не попросит.',
           'The kubelet talks to the API server with its own one-year client certificate. In this cluster rotateCertificates is off, so the kubelet will not ask for a new certificate itself.'), 'kubelet', {});
     } else {
-      st = { ...st, m };
+      st = { ...st, m, day: undefined };
       if (!valid(st.leaf, m)) {
         push('expired', fmt(bi(
           'Наступило {d}. Срок сертификата API-сервера и файла admin.conf истёк вчера. kubectl отказывается подключаться, а узлы и controller-manager тоже не проходят проверку сертификатов.',
@@ -76,7 +78,7 @@ export function run(p: Params, broken: Set<string>): Frame<CState>[] {
         push('renew-all', bi(
           'На следующий день администратор выполняет kubeadm certs renew all, и файлы сертификатов выпущены ещё на год. API-сервер сам перечитывает свой серверный сертификат, и kubelet снова подключается. Controller-manager, scheduler и копия admin.conf у администратора пока со старыми сертификатами.',
           'The next day the administrator runs kubeadm certs renew all, reissuing the certificate files for a year. The API server reloads its serving certificate itself, so the kubelet connects again. The controller-manager, the scheduler and the copy of admin.conf still hold old certificates.'), 'leaf',
-        { leaf: { from: m, to: m + 12 }, broken: undefined, refused: ['kubectl', 'mem'] });
+        { leaf: { from: m, to: m + 12 }, broken: undefined, refused: ['kubectl', 'mem'], day: 3 });
         push('restart-pods', bi(
           'Администратор по очереди убирает манифесты из /etc/kubernetes/manifests и возвращает их. Kubelet перезапускает статические поды, и controller-manager и scheduler читают новые сертификаты и снова проходят проверку.',
           'The administrator moves the manifests out of /etc/kubernetes/manifests one at a time and back. The kubelet restarts the static pods, and the controller-manager and scheduler read the new certificates and pass the check again.'), 'mem',
@@ -157,8 +159,8 @@ const EPOCH = Date.UTC(2026, 2, 1);
 const DAY = 86_400_000;
 const pad2 = (n: number) => String(n).padStart(2, '0');
 /** Days from the install (01.03.2026) to the date of a step: the model clock counts days. */
-export function daysOf(m: number): number {
-  const [d, mo, y] = dateOf(m).split('.').map(Number);
+export function daysOf(m: number, day?: number): number {
+  const [d, mo, y] = (day ? dateOf(m, day) : dateOf(m)).split('.').map(Number);
   return Math.round((Date.UTC(y, mo - 1, d) - EPOCH) / DAY);
 }
 /** The date `days` after the install, as the clock shows it. */
@@ -202,7 +204,7 @@ export const certsScene: Scene<CState> = {
   },
   size: (narrow) => (narrow ? { w: 390, h: 560 } : { w: 800, h: 440 }),
   run,
-  time: (f) => daysOf(f.state.m),
+  time: (f) => daysOf(f.state.m, f.state.day),
   timeLabel: (d) => dateFromDays(d),
   clockCard: 'clock',
   clockAt: (size) => (size.w < 500 ? [24, 540] : [24, 426]),
@@ -255,7 +257,7 @@ export const certsScene: Scene<CState> = {
     const lineTop = top - 2, lineH = (N ? 34 : 18) + 4 * rh - 8;
     const canFwd = st.m < 15;
     out.push({
-      key: 'today', kind: 'marker', x: now - 1, y: lineTop, w: 2, h: lineH, label: dateOf(st.m), props: { anchor: st.m >= 12 ? 'end' : st.m === 0 ? 'start' : 'middle' }, card: 'clock',
+      key: 'today', kind: 'marker', x: now - 1, y: lineTop, w: 2, h: lineH, label: st.day ? dateOf(st.m, st.day) : dateOf(st.m), props: { anchor: st.m >= 12 ? 'end' : st.m === 0 ? 'start' : 'middle' }, card: 'clock',
       drag: canFwd ? { alt: 'act:fwd', axis: 'x', targets: [{ id: 'next', x: x(st.m + 3), y: lineTop + lineH / 2, r: 50, label: dateOf(st.m + 3, 1) }] } : undefined,
     });
     // The clients and the API server: an envelope reaches the server while its certificate holds.
