@@ -89,8 +89,8 @@ export const ON_NODE: RealSupport = {
   ),
   onServer: {
     simOnly: bi(
-      'Задание ломает и чинит управляющий узел, а кластер компании для этого не предназначен: его узлы неизменяемые и управляются через API, поэтому задание проверяется в симуляторе. Те же команды выполняют на учебном кластере kubeadm.',
-      'The task breaks and repairs the control-plane node, and the company’s cluster is not meant for that: its nodes are immutable and managed through an API, so the task is checked in the simulator. The same commands are run on a training kubeadm cluster.',
+      'Задание выполняется от root на управляющем узле, а на узлы кластера компании так не заходят: они неизменяемые и управляются через API, поэтому задание проверяется в симуляторе. Те же команды выполняют на учебном кластере kubeadm.',
+      'The task runs as root on the control-plane node, and nobody logs in to the company’s nodes that way: they are immutable and managed through an API, so the task is checked in the simulator. The same commands are run on a training kubeadm cluster.',
     ),
   },
 };

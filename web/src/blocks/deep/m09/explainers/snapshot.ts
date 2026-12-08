@@ -76,7 +76,7 @@ export function run(p: Params, broken: Set<string>): Frame<PState>[] {
 
   if (broken.has('olddir')) {
     push('wrongdir', bi(
-      'В 10:10 etcdutl snapshot restore разворачивает снимок в новый каталог /var/lib/etcd-restore. Но в манифесте etcd.yaml том данных по-прежнему указывает на /var/lib/etcd, и etcd поднимается на старых данных.',
+      'В 10:10 etcdutl snapshot restore разворачивает снимок в новый каталог /var/lib/etcd-restore. Но в манифесте etcd.yaml том данных по-прежнему указывает на /var/lib/etcd, и etcd запускается на старых данных.',
       'At 10:10 etcdutl snapshot restore unpacks the snapshot into the new directory /var/lib/etcd-restore. But in the manifest etcd.yaml the data volume still points at /var/lib/etcd, and etcd comes up on the old data.'), 'etcd',
     { clock: '10:10' },
     { tool: '$ kubectl get ns shop\nError from server (NotFound): namespaces "shop" not found', note: bi('Восстановленные данные лежат в новом каталоге, но etcd о нём не знает. Поменяйте в /etc/kubernetes/manifests/etcd.yaml путь hostPath тома etcd-data на /var/lib/etcd-restore, и kubelet перезапустит etcd на них.', 'The restored data is in the new directory, but etcd does not know about it. Change the hostPath of the etcd-data volume in /etc/kubernetes/manifests/etcd.yaml to /var/lib/etcd-restore, and the kubelet restarts etcd on it.') });
@@ -125,7 +125,7 @@ export const snapshotScene: Scene<PState> = {
   id: 'deep.x.m09-snapshot',
   title: bi('Снимок картотеки', 'A snapshot of the card index'),
   summary: bi(
-    'Слева etcd: карточки объектов и счётчик ревизий. Справа камера и фотография, то есть файл снимка. Внизу узлы с подами магазина и диск тома. Проживите утро со снимком и бедой, затем восстановите кластер и сравните карточки с фотографией.',
+    'Слева etcd: карточки объектов и счётчик ревизий. Справа камера и фотография, то есть файл снимка. Внизу узлы с подами магазина и диск тома. Пройдите утро, в которое снимают снимок и случается авария, затем восстановите кластер и сравните карточки с фотографией.',
     'Left: etcd with object cards and the revision counter. Right: the camera and the photo, that is the snapshot file. Below: the nodes with the shop pods and the volume disk. Live through a morning with a snapshot and an accident, then restore the cluster and compare the cards with the photo.'),
   legend: [
     { cls: 'sw-ok', text: bi('объект есть в etcd', 'the object is in etcd') },

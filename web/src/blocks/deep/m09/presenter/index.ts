@@ -21,7 +21,7 @@ const ANATOMY: Record<string, PresenterNote> = {
   },
   heartbeat: { minutes: 4 },
   'look-heartbeat-intro': { minutes: 1 },
-  'look-heartbeat': { minutes: 4, skip: bi('Скажите одной фразой: узел молчит 50 секунд и становится NotReady, ещё через 300 секунд его поды выселяют.', 'Say it in one sentence: a node silent for 50 seconds becomes NotReady, and 300 seconds later its pods are evicted.') },
+  'look-heartbeat': { minutes: 4, skip: bi('Скажите одной фразой: узел 50 секунд не продлевает аренду и становится NotReady, ещё через 300 секунд его поды выселяют.', 'Say it in one sentence: a node silent for 50 seconds becomes NotReady, and 300 seconds later its pods are evicted.') },
   'outage-intro': { minutes: 1 },
   outage: {
     minutes: 8,
@@ -47,12 +47,12 @@ const JOIN: Record<string, PresenterNote> = {
     minutes: 5,
     answer: bi('`openssl x509 -in /var/lib/kubelet/pki/kubelet-client-current.pem -noout -subject` печатает `subject=O=system:nodes, CN=system:node:cp-1`; с `-dates` — `notBefore` и `notAfter` через год.', '`openssl x509 -in /var/lib/kubelet/pki/kubelet-client-current.pem -noout -subject` prints `subject=O=system:nodes, CN=system:node:cp-1`; with `-dates`, `notBefore` and `notAfter` a year later.'),
   },
-  check: { minutes: 3, answer: bi('Хеш CA защищает машину от подставного сервера. Утёкший токен позволяет подключить свою машину, пока он жив, поэтому его удаляют командой `kubeadm token delete`.', 'The CA hash protects the machine from a fake server. A leaked token lets one join a machine while it lives, so it is deleted with `kubeadm token delete`.') },
+  check: { minutes: 3, answer: bi('Хеш CA защищает машину от подставного сервера. Утёкший токен позволяет подключить свою машину, пока он действует, поэтому его удаляют командой `kubeadm token delete`.', 'The CA hash protects the machine from a fake server. A leaked token lets one join a machine while it lives, so it is deleted with `kubeadm token delete`.') },
   summary: { minutes: 1 },
 };
 
 const CERTS: Record<string, PresenterNote> = {
-  idea: { minutes: 4, note: bi('Если в зале кто-то встречал такую аварию на своём кластере, дайте ему рассказать: это лучший крючок урока.', 'If someone in the room has met this failure on their own cluster, let them tell it: it is the best hook of the lesson.') },
+  idea: { minutes: 4, note: bi('Если в зале кто-то встречал такую аварию на своём кластере, дайте ему рассказать: такой рассказ лучше всего заинтересует зал.', 'If someone in the room has met this failure on their own cluster, let them tell it: it is the best hook of the lesson.') },
   terms: { minutes: 3 },
   'check-expiration': { minutes: 2 },
   read: { minutes: 1 },
@@ -88,12 +88,12 @@ const UPGRADE: Record<string, PresenterNote> = {
   'panel-howto': { minutes: 1, note: bi('Объясните, что `cluster upgrade-node` заменяет работу по ssh на другом узле: пакеты, перезапуск kubelet и перезагрузку.', 'Explain that `cluster upgrade-node` stands for the work over ssh on another node: packages, a kubelet restart and a reboot.') },
   'control-plane': {
     minutes: 8,
-    answer: bi('`cluster upgrade-node worker-1 v1.37.3` отказывает: kubelet был бы новее kube-apiserver v1.36.7; `kubeadm upgrade plan` предлагает `kubeadm upgrade apply v1.37.3`; `kubeadm upgrade apply v1.37.3 -y` заканчивается строкой SUCCESS.', '`cluster upgrade-node worker-1 v1.37.3` refuses: the kubelet would be newer than kube-apiserver v1.36.7; `kubeadm upgrade plan` offers `kubeadm upgrade apply v1.37.3`; `kubeadm upgrade apply v1.37.3 -y` ends with a SUCCESS line.'),
+    answer: bi('`cluster upgrade-node worker-1 v1.37.3` отказывается: kubelet стал бы новее kube-apiserver v1.36.7; `kubeadm upgrade plan` предлагает `kubeadm upgrade apply v1.37.3`; `kubeadm upgrade apply v1.37.3 -y` заканчивается строкой SUCCESS.', '`cluster upgrade-node worker-1 v1.37.3` refuses: the kubelet would be newer than kube-apiserver v1.36.7; `kubeadm upgrade plan` offers `kubeadm upgrade apply v1.37.3`; `kubeadm upgrade apply v1.37.3 -y` ends with a SUCCESS line.'),
   },
   'drain-idea': { minutes: 4 },
   nodes: {
     minutes: 12,
-    note: bi('cp-1 тоже освобождают: на нём работает CoreDNS, и без drain её поды остановятся вместе с перезагрузкой.', 'cp-1 is drained too: CoreDNS runs on it, and without drain its pods stop with the reboot.'),
+    note: bi('cp-1 тоже освобождают: на нём работает CoreDNS, и без drain поды CoreDNS остановятся при перезагрузке.', 'cp-1 is drained too: CoreDNS runs on it, and without drain its pods stop with the reboot.'),
     answer: bi('Для каждого узла: `kubectl drain УЗЕЛ --ignore-daemonsets`, `cluster ff 30s`, `cluster upgrade-node УЗЕЛ v1.37.3`, `kubectl uncordon УЗЕЛ`.', 'For each node: `kubectl drain NODE --ignore-daemonsets`, `cluster ff 30s`, `cluster upgrade-node NODE v1.37.3`, `kubectl uncordon NODE`.'),
   },
   check: { minutes: 3, answer: bi('kubelet v1.34 при сервере v1.37 допустим; control plane первым, потому что kubelet не может быть новее сервера; порядок: kubeadm, plan, apply, drain, kubelet, uncordon.', 'kubelet v1.34 with server v1.37 is allowed; the control plane first because a kubelet may not be newer than the server; the order: kubeadm, plan, apply, drain, kubelet, uncordon.') },
@@ -102,7 +102,7 @@ const UPGRADE: Record<string, PresenterNote> = {
 
 const ETCD: Record<string, PresenterNote> = {
   idea: { minutes: 4 },
-  tls: { minutes: 4, note: bi('Покажите строку `etcdctl member list` без флагов: она ждёт пять секунд. Пусть слушатели увидят это сами, прежде чем добавить флаги.', 'Show `etcdctl member list` without flags: it waits five seconds. Let learners see it themselves before adding the flags.') },
+  tls: { minutes: 4, note: bi('Покажите, как `etcdctl member list` без флагов пять секунд ждёт ответа и завершается с ошибкой. Пусть слушатели увидят это сами, прежде чем добавить флаги.', 'Show `etcdctl member list` without flags: it waits five seconds. Let learners see it themselves before adding the flags.') },
   'flags-howto': { minutes: 1 },
   save: {
     minutes: 8,
@@ -148,7 +148,7 @@ export const PRESENTER: Record<LessonId, Record<string, PresenterNote>> = {
 
 /** What the presenter of the whole module prepares. */
 export const MODULE_NOTE = bi(
-  'Модуль опирается на модули 2–8: объекты API, контроллеры, планировщик, Service и RBAC слушатели уже знают. Практика уроков идёт в симуляторе, от root на управляющем узле cp-1 кластера kubeadm, потому что настоящий кластер во вкладке не даёт ни kubeadm, ни файлов узла. Исключение — шаг урока 1 на настоящем узле из модуля 2, машине Linux в браузере с настоящим kubelet. Всё, что показано в выводах команд, записано на настоящем кластере kubeadm v1.36.7 → v1.37.3 с etcd 3.6.8, и этим можно сослаться, если спросят. Модуль идёт четырьмя встречами до 90 минут: уроки 1 и 2, урок 3, урок 4, уроки 5 и 6. Практические уроки в конце модуля слушатели проходят сами между встречами.',
+  'Модуль опирается на модули 2–8: объекты API, контроллеры, планировщик, Service и RBAC слушатели уже знают. Практика уроков идёт в симуляторе, от root на управляющем узле cp-1 кластера kubeadm, потому что настоящий кластер во вкладке не даёт ни kubeadm, ни файлов узла. Исключение — шаг урока 1 на настоящем узле из модуля 2, машине Linux в браузере с настоящим kubelet. Всё, что показано в выводах команд, записано на настоящем кластере kubeadm v1.36.7 → v1.37.3 с etcd 3.6.8, и на это можно сослаться, если спросят. Модуль рассчитан на четыре встречи до 90 минут: уроки 1 и 2, урок 3, урок 4, уроки 5 и 6. Лабораторные в конце модуля слушатели проходят сами между встречами.',
   'The module builds on modules 2–8: learners already know API objects, controllers, the scheduler, Services and RBAC. The practice of the lessons runs in the simulator, as root on the control-plane node cp-1 of a kubeadm cluster, because the tab’s real cluster offers neither kubeadm nor the node’s files. The exception is the step of lesson 1 on the real node from module 2, a Linux machine in the browser with a real kubelet. Everything shown in command output was recorded on a real kubeadm cluster v1.36.7 → v1.37.3 with etcd 3.6.8, and one may point to that if asked. The module runs as four meetings of up to 90 minutes: lessons 1 and 2, lesson 3, lesson 4, lessons 5 and 6. Learners do the practice lessons at the end of the module on their own between meetings.',
 );
 

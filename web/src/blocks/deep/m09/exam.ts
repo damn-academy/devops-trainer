@@ -63,7 +63,7 @@ const TASKS: ExamTask[] = [
     task: task(
       'upgrade',
       [
-        'Кластер работает на v1.35.11, и её поддержка скоро кончится. На cp-1 уже стоит kubeadm v1.36.7. Обновите весь кластер до v1.36.7 так, чтобы приложение `catalog` в `shop` работало всеми тремя подами и ни один узел не перезагрузился с подами приложения.',
+        'Кластер работает на версии v1.35.11, и её поддержка скоро закончится. На cp-1 уже стоит kubeadm v1.36.7. Обновите весь кластер до v1.36.7 так, чтобы приложение `catalog` в `shop` работало всеми тремя подами и ни один узел не перезагрузился с подами приложения.',
         'The cluster runs v1.35.11, and its support ends soon. kubeadm v1.36.7 is already installed on cp-1. Upgrade the whole cluster to v1.36.7 so that the `catalog` application in `shop` runs all three pods and no node reboots with application pods on it.',
       ],
       { when: (f) => upgraded(f, 'v1.36.7', { ns: 'shop', name: 'catalog', replicas: 3 }), fail: UPGRADE_FAIL },
@@ -236,7 +236,7 @@ export const M09_EXAM: Exam = {
   block: 'deep',
   title: bi('Экзамен модуля 9: дежурство по кластеру kubeadm', 'Module 9 exam: on call for a kubeadm cluster'),
   intro: bi(
-    'Пять задач от root на управляющем узле cp-1 кластера kubeadm в симуляторе. Засчитывается состояние кластера и узла: версии компонентов, данные etcd, сертификаты и условия узлов, а не набранные команды. Подсказок нет, справка команд открыта: `--help` у kubeadm, etcdctl, etcdutl и kubectl. Время перематывает команда пульта `cluster ff`, а работу на других узлах заменяют `cluster upgrade-node`. Экзамен засчитан, если набрано 70 баллов из 100 и решены обе обязательные задачи. Пересдача открывается через сутки, и в ней будет другой вариант.',
+    'Экзамен состоит из пяти задач, которые решаются от root на управляющем узле cp-1 кластера kubeadm в симуляторе. Засчитывается состояние кластера и узла: версии компонентов, данные etcd, сертификаты и условия узлов, а не набранные команды. Подсказок нет, справка команд открыта: `--help` у kubeadm, etcdctl, etcdutl и kubectl. Время перематывает команда пульта `cluster ff`, а работу на других узлах заменяет команда `cluster upgrade-node`. Экзамен засчитан, если набрано 70 баллов из 100 и решены обе обязательные задачи. Пересдача открывается через сутки, и в ней будет другой вариант.',
     'Five tasks as root on the control-plane node cp-1 of a kubeadm cluster in the simulator. What counts is the state of the cluster and the node: component versions, etcd’s data, the certificates and the nodes’ conditions, not the commands you typed. There are no hints, and the commands’ help is open: `--help` of kubeadm, etcdctl, etcdutl and kubectl. The panel command `cluster ff` moves time forward, and `cluster upgrade-node` stands for the work on other nodes. The exam passes with 70 points of 100 and both required tasks solved. A retake opens after a day, and it has another variant.',
   ),
   story: bi(

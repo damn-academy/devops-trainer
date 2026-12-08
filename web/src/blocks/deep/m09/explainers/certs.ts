@@ -52,10 +52,10 @@ export function run(p: Params, broken: Set<string>): Frame<CState>[] {
         'Кластер установлен командой kubeadm init 01.03.2026. Корневой сертификат кластера действует 10 лет, до 01.03.2036. Сертификаты API-сервера и etcd, а также файлы admin.conf, controller-manager.conf и scheduler.conf действуют один год.',
         'The cluster was installed with kubeadm init on 01.03.2026. The cluster CA is valid for 10 years, until 01.03.2036. The certificates of the API server and etcd, and the files admin.conf, controller-manager.conf and scheduler.conf, are valid for one year.'), 'leaf', {});
       push('kubelet', rotate ? bi(
-        'Kubelet ходит в API-сервер со своим клиентским сертификатом /var/lib/kubelet/pki/kubelet-client-current.pem. Он тоже выдан на год, но kubelet сам попросит новый, когда пройдёт от 70 до 90 процентов срока.',
+        'Kubelet обращается к API-серверу со своим клиентским сертификатом /var/lib/kubelet/pki/kubelet-client-current.pem. Он тоже выдан на год, но kubelet сам попросит новый, когда пройдёт от 70 до 90 процентов срока.',
         'The kubelet talks to the API server with its own client certificate /var/lib/kubelet/pki/kubelet-client-current.pem. It is also issued for a year, but the kubelet asks for a new one itself once 70 to 90 percent of the term has passed.')
         : bi(
-          'Kubelet ходит в API-сервер со своим клиентским сертификатом на год. В этом кластере rotateCertificates выключен, поэтому сам kubelet новый сертификат не попросит.',
+          'Kubelet обращается к API-серверу со своим клиентским сертификатом, выданным на год. В этом кластере rotateCertificates выключен, поэтому сам kubelet новый сертификат не попросит.',
           'The kubelet talks to the API server with its own one-year client certificate. In this cluster rotateCertificates is off, so the kubelet will not ask for a new certificate itself.'), 'kubelet', {});
     } else {
       st = { ...st, m };

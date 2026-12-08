@@ -16,7 +16,7 @@ export const labNode: Lesson = practiceLesson({
   title: bi('Лабораторная: узел не выходит на связь', 'Lab: a node that does not come back'),
   summary: bi('Коллега поправил конфигурацию kubelet на cp-1 и перезагрузил узел, после чего узел стал NotReady. Найдите причину по журналу службы и верните узел в работу.', 'A colleague edited the kubelet configuration on cp-1 and rebooted the node, after which the node became NotReady. Find the cause in the service’s journal and bring the node back.'),
   intro: bi(
-    'Вчера вечером коллега поправил конфигурацию kubelet на управляющем узле cp-1 и перезагрузил машину. Сегодня cp-1 в состоянии NotReady, а поды, которые должны на нём работать, никуда не переезжают. Найдите, почему kubelet не запускается, и почините узел так, чтобы все три узла кластера снова были Ready.',
+    'Вчера вечером коллега поправил конфигурацию kubelet на управляющем узле cp-1 и перезагрузил машину. Сегодня cp-1 в состоянии NotReady, а поды, которые должны на нём работать, так и не запустились. Найдите, почему kubelet не запускается, и почините узел так, чтобы все три узла кластера снова были Ready.',
     'Last night a colleague edited the kubelet configuration on the control-plane node cp-1 and rebooted the machine. Today cp-1 is NotReady, and the pods that should run on it do not move anywhere. Find why the kubelet does not start, and repair the node so that all three nodes of the cluster are Ready again.',
   ),
   minutes: 15,
@@ -27,7 +27,7 @@ export const labNode: Lesson = practiceLesson({
     step('lab', node({ version: 'v1.37.3', kubeletConfig: brokenKubelet('socket') }), [
       {
         id: 'cause',
-        prompt: bi('Найдите в журнале службы kubelet строку, из-за которой она завершается.', 'Find the line in the kubelet service’s journal that makes it exit.'),
+        prompt: bi('Найдите в журнале службы kubelet строку с причиной, по которой служба завершается.', 'Find the line in the kubelet service’s journal that makes it exit.'),
         check: { stdout: /dial unix \/var\/run\/containerd\/containerd\.socket: connect: no such file or directory/ },
         hints: { H1: bi('Журнал службы systemd показывает `journalctl -u ИМЯ`.', '`journalctl -u NAME` shows a systemd service’s journal.') },
         concepts: ['deep.kubelet-config'],
@@ -70,7 +70,7 @@ export const labUpgrade: Lesson = practiceLesson({
       },
       {
         id: 'nodes',
-        prompt: bi('Обновите kubelet на всех трёх узлах так, чтобы ни один не перезагрузился с подами приложения, и верните узлы в работу.', 'Upgrade the kubelet on all three nodes so that none reboots with application pods, and return the nodes to work.'),
+        prompt: bi('Обновите kubelet на всех трёх узлах так, чтобы ни один узел не перезагрузился с подами приложения, и верните узлы в работу.', 'Upgrade the kubelet on all three nodes so that none reboots with application pods, and return the nodes to work.'),
         check: {
           when: (f) => (k8s(f).nodes ?? []).length === 3 && (k8s(f).nodes ?? []).every((n) => n.version === 'v1.37.3') && allReady(f) && (nodeFacts(f)?.abrupt ?? []).length === 0 && deployment(f, 'shop', 'cart')?.ready === 3,
           fail: [
@@ -113,7 +113,7 @@ export const labEtcd: Lesson = practiceLesson({
       },
       {
         id: 'healthy',
-        prompt: bi('Доведите восстановление до конца: под etcd в `kube-system` работает, kubectl на cp-1 отвечает.', 'Finish the restore: the etcd pod in `kube-system` runs, and kubectl on cp-1 answers.'),
+        prompt: bi('Доведите восстановление до конца, чтобы под etcd в `kube-system` работал, а kubectl на cp-1 отвечал.', 'Finish the restore: the etcd pod in `kube-system` runs, and kubectl on cp-1 answers.'),
         check: { when: (f) => !!nodeFacts(f)?.restored && apiWorks(f) && find(f, 'Pod', 'etcd-cp-1', 'kube-system')?.status?.phase === 'Running' },
         concepts: ['deep.etcd-restore'],
         real: ON_NODE,
@@ -127,7 +127,7 @@ export const labCerts: Lesson = practiceLesson({
   title: bi('Лабораторная: кластер, который забыли обновить', 'Lab: the cluster nobody upgraded'),
   summary: bi('Кластеру год и две недели, его ни разу не обновляли, и kubectl перестал работать. Верните доступ к кластеру.', 'The cluster is a year and two weeks old, it was never upgraded, and kubectl stopped working. Get access to the cluster back.'),
   intro: bi(
-    'Кластер kubeadm поставили год и две недели назад и с тех пор не трогали. Сегодня утром kubectl на cp-1 перестал работать. Верните кластер в рабочее состояние так, чтобы kubectl на cp-1 снова отвечал, а сертификатам control plane хватило ещё почти на год.',
+    'Кластер kubeadm поставили год и две недели назад и с тех пор не трогали. Сегодня утром kubectl на cp-1 перестал работать. Верните кластер в рабочее состояние так, чтобы kubectl на cp-1 снова отвечал, а сертификаты control plane действовали ещё почти год.',
     'The kubeadm cluster was installed a year and two weeks ago and left alone since. This morning kubectl on cp-1 stopped working. Bring the cluster back into working order so that kubectl on cp-1 answers again and the control plane’s certificates are good for almost another year.',
   ),
   minutes: 15,

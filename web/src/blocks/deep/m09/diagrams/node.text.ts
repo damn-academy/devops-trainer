@@ -5,7 +5,7 @@ export const text: Record<string, ItemText> = {
   apiserver: {
     label: 'kube-apiserver',
     sub: { ru: 'на узле control plane', en: 'on a control-plane node' },
-    what: { ru: 'API-сервер кластера. Узел общается только с ним: получает описания своих подов, отправляет состояние и продлевает аренду. С etcd и другими узлами kubelet напрямую не говорит.', en: 'The cluster’s API server. The node talks only to it: it receives its pods, sends its state and renews its lease. The kubelet never talks to etcd or to other nodes directly.' },
+    what: { ru: 'API-сервер кластера. Узел обменивается данными только с ним: получает описания своих подов, отправляет состояние и продлевает аренду. С etcd и с другими узлами kubelet напрямую не связывается.', en: 'The cluster’s API server. The node talks only to it: it receives its pods, sends its state and renews its lease. The kubelet never talks to etcd or to other nodes directly.' },
     who: { ru: 'Kubelet узла control plane запускает его как статический под.', en: 'The kubelet of a control-plane node runs it as a static pod.' },
     see: ['kubectl cluster-info', 'kubectl get --raw /readyz?verbose'],
   },
@@ -24,22 +24,22 @@ export const text: Record<string, ItemText> = {
   fConfig: {
     label: 'config.yaml',
     sub: '/var/lib/kubelet/',
-    what: { ru: 'Настройки kubelet: драйвер контрольных групп, адрес DNS кластера, пороги выселения, включена ли смена сертификата rotateCertificates. После правки kubelet нужно перезапустить.', en: 'The kubelet’s settings: the cgroup driver, the cluster DNS address, the eviction thresholds, whether rotateCertificates is on. After an edit the kubelet must be restarted.' },
+    what: { ru: 'В файле записаны настройки kubelet: драйвер контрольных групп, адрес DNS кластера, пороги выселения, включена ли смена сертификата rotateCertificates. После правки kubelet нужно перезапустить.', en: 'The kubelet’s settings: the cgroup driver, the cluster DNS address, the eviction thresholds, whether rotateCertificates is on. After an edit the kubelet must be restarted.' },
     who: { ru: 'kubeadm init и kubeadm join; kubeadm upgrade node обновляет его.', en: 'kubeadm init and kubeadm join; kubeadm upgrade node updates it.' },
     see: ['cat /var/lib/kubelet/config.yaml', 'systemctl restart kubelet'],
   },
   fKubeconf: {
     label: 'kubelet.conf',
     sub: '/etc/kubernetes/',
-    what: { ru: 'Kubeconfig kubelet: адрес API-сервера, корневой сертификат кластера и путь к клиентскому сертификату kubelet. Сертификат в него не вписан, а лежит отдельным файлом, поэтому смена сертификата не меняет kubelet.conf.', en: 'The kubelet’s kubeconfig: the API server address, the cluster CA and the path to the kubelet client certificate. The certificate is not embedded but kept in a separate file, so replacing it does not change kubelet.conf.' },
+    what: { ru: 'В kubeconfig kubelet записаны адрес API-сервера, корневой сертификат кластера и путь к клиентскому сертификату kubelet. Сам сертификат в файл не вписан и лежит отдельно, поэтому смена сертификата не меняет kubelet.conf.', en: 'The kubelet’s kubeconfig: the API server address, the cluster CA and the path to the kubelet client certificate. The certificate is not embedded but kept in a separate file, so replacing it does not change kubelet.conf.' },
     who: { ru: 'kubeadm join после первого обмена сертификатами.', en: 'kubeadm join after the first certificate exchange.' },
     see: ['cat /etc/kubernetes/kubelet.conf'],
   },
   fPem: {
     label: 'kubelet-client-current.pem',
     sub: '/var/lib/kubelet/pki/',
-    what: { ru: 'Клиентский сертификат и ключ kubelet. Это ссылка на файл с датой выпуска: когда пройдёт от 70 до 90 процентов срока, kubelet получит новый сертификат и переставит ссылку.', en: 'The kubelet’s client certificate and key. It is a link to a file named after its issue date: once 70 to 90 percent of the term has passed, the kubelet gets a new certificate and moves the link.' },
-    who: { ru: 'Kubelet по запросу на подпись сертификата, подписывает controller-manager.', en: 'The kubelet, through a certificate signing request that the controller-manager signs.' },
+    what: { ru: 'Клиентский сертификат и ключ kubelet. Это ссылка на файл с датой выпуска: когда пройдёт от 70 до 90 процентов срока, kubelet получит новый сертификат и переключит ссылку на него.', en: 'The kubelet’s client certificate and key. It is a link to a file named after its issue date: once 70 to 90 percent of the term has passed, the kubelet gets a new certificate and moves the link.' },
+    who: { ru: 'Kubelet заказывает его заявкой на подпись сертификата, а подписывает controller-manager.', en: 'The kubelet, through a certificate signing request that the controller-manager signs.' },
     see: ['ls -l /var/lib/kubelet/pki/', 'openssl x509 -noout -enddate -in /var/lib/kubelet/pki/kubelet-client-current.pem'],
   },
   fManifests: {
@@ -52,7 +52,7 @@ export const text: Record<string, ItemText> = {
   kubelet: {
     label: 'kubelet',
     sub: { ru: 'служба systemd, агент узла', en: 'a systemd service, the node agent' },
-    what: { ru: 'Агент узла. Следит в API-сервере за подами своего узла, просит containerd создать их контейнеры, проверяет их живость и отправляет статус. Раз в десять секунд продлевает аренду узла, по которой кластер понимает, что узел жив.', en: 'The node agent. It watches the API server for its node’s pods, asks containerd to create their containers, checks that they are alive and sends their status. Every ten seconds it renews the node’s lease, by which the cluster knows the node is alive.' },
+    what: { ru: 'Kubelet служит агентом узла: следит в API-сервере за подами своего узла, просит containerd создать их контейнеры, проверяет, работают ли они, и отправляет статус. Раз в десять секунд он продлевает аренду узла, по которой кластер понимает, что узел работает.', en: 'The node agent. It watches the API server for its node’s pods, asks containerd to create their containers, checks that they are alive and sends their status. Every ten seconds it renews the node’s lease, by which the cluster knows the node is alive.' },
     who: { ru: 'systemd запускает его как kubelet.service.', en: 'systemd starts it as kubelet.service.' },
     see: ['systemctl status kubelet', 'journalctl -u kubelet -f'],
   },
@@ -100,14 +100,14 @@ export const text: Record<string, ItemText> = {
   pause: {
     label: 'pause',
     sub: { ru: 'держит сеть пода', en: 'holds the pod’s network' },
-    what: { ru: 'Первый контейнер пода. Он ничего не делает, но владеет сетевым пространством имён пода, поэтому адрес пода переживает перезапуск контейнеров приложения.', en: 'The first container of the pod. It does nothing but own the pod’s network namespace, so the pod address survives restarts of the application containers.' },
+    what: { ru: 'Первый контейнер пода. Он ничего не делает, но владеет сетевым пространством имён пода, поэтому адрес пода сохраняется при перезапуске контейнеров приложения.', en: 'The first container of the pod. It does nothing but own the pod’s network namespace, so the pod address survives restarts of the application containers.' },
     who: { ru: 'containerd при создании песочницы пода.', en: 'containerd, when it creates the pod sandbox.' },
     see: ['crictl ps -a --pod $(crictl pods -q --name web)'],
   },
   app: {
     label: { ru: 'Контейнер app', en: 'The app container' },
     sub: { ru: 'процесс приложения', en: 'the application process' },
-    what: { ru: 'Контейнер приложения из описания пода. Это обычный процесс на узле, которого держит shim.', en: 'The application container from the pod spec. It is an ordinary process on the node, held by the shim.' },
+    what: { ru: 'Контейнер приложения из описания пода. Это обычный процесс на узле, родителем которого остаётся shim.', en: 'The application container from the pod spec. It is an ordinary process on the node, held by the shim.' },
     who: { ru: 'runc по просьбе shim, которого вызвал containerd по команде kubelet.', en: 'runc at the shim’s request, which containerd made on the kubelet’s command.' },
     see: ['crictl ps --name app', 'crictl inspect $(crictl ps -q --name app) | grep pid'],
   },

@@ -12,11 +12,11 @@ export const FINAL_QUIZ: QuizItem[] = [
   {
     id: 'deep.q.m09-cert-fates',
     kind: 'match',
-    prompt: bi('Сопоставьте сертификат кластера kubeadm с тем, как кончается его срок', 'Match each certificate of a kubeadm cluster with how its term ends'),
+    prompt: bi('Сопоставьте сертификат кластера kubeadm с тем, сколько он действует и как его продлевают', 'Match each certificate of a kubeadm cluster with how long it lasts and how it is renewed'),
     pairs: [
       { id: 'ca', left: bi('`ca.crt`, удостоверяющий центр', '`ca.crt`, the certificate authority'), right: bi('действует десять лет, `kubeadm certs renew` его не трогает', 'lives ten years, `kubeadm certs renew` does not touch it') },
       { id: 'apiserver', left: bi('`apiserver.crt`', '`apiserver.crt`'), right: bi('действует год, продлевается `kubeadm certs renew` или `kubeadm upgrade apply`', 'lives a year, renewed by `kubeadm certs renew` or `kubeadm upgrade apply`') },
-      { id: 'client', left: bi('`kubelet-client-current.pem`', '`kubelet-client-current.pem`'), right: bi('действует год, kubelet сам заказывает новый по заявке CSR', 'lives a year, the kubelet orders a new one itself with a CSR') },
+      { id: 'client', left: bi('`kubelet-client-current.pem`', '`kubelet-client-current.pem`'), right: bi('действует год, kubelet сам получает новый, отправив заявку CertificateSigningRequest', 'lives a year, the kubelet orders a new one itself with a CSR') },
       { id: 'serving', left: bi('`kubelet.crt`', '`kubelet.crt`'), right: bi('самоподписанный, по умолчанию не ротируется', 'self-signed, not rotated by default') },
     ],
     concepts: ['deep.cluster-ca', 'deep.cert-renewal', 'deep.cert-rotation'],
@@ -48,7 +48,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     bug: [2],
     why: {
       1: bi('API-сервер останавливают первым, чтобы никто не писал в базу во время подмены. Строка верна.', 'The API server is stopped first so that nobody writes to the database during the switch. The line is right.'),
-      2: bi('`--data-dir /var/lib/etcd` — каталог, на котором работает etcd. etcdutl отказывается писать в непустой каталог, и восстанавливают в новый, например `/var/lib/etcd-restore`, а потом переключают на него манифест etcd. Этого шага в скрипте тоже нет.', '`--data-dir /var/lib/etcd` is the directory etcd runs on. etcdutl refuses to write into a non-empty directory, and the restore goes into a new one, for example `/var/lib/etcd-restore`, with etcd’s manifest then switched to it. The script lacks that step too.'),
+      2: bi('Флаг `--data-dir /var/lib/etcd` указывает на каталог, на котором уже работает etcd. etcdutl отказывается писать в непустой каталог, и восстанавливают в новый, например `/var/lib/etcd-restore`, а потом переключают на него манифест etcd. Этого шага в скрипте тоже нет.', '`--data-dir /var/lib/etcd` is the directory etcd runs on. etcdutl refuses to write into a non-empty directory, and the restore goes into a new one, for example `/var/lib/etcd-restore`, with etcd’s manifest then switched to it. The script lacks that step too.'),
       3: bi('Манифест API-сервера возвращают на место после подмены etcd. Строка верна.', 'The API server’s manifest goes back after etcd is switched. The line is right.'),
       4: bi('Перезапуск kubelet после восстановления советует документация Kubernetes. Строка верна.', 'The Kubernetes documentation advises restarting the kubelet after a restore. The line is right.'),
     },
@@ -58,7 +58,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     'deep.q.m09-restore-proof',
     bi('Как убедиться, что etcd на cp-1 работает на восстановленных данных, а не на прежнем каталоге?', 'How do you make sure etcd on cp-1 runs on the restored data rather than on its old directory?'),
     options(
-      [bi('Сравнить ID участника в `etcdctl member list` с прежним.', 'Compare the member ID in `etcdctl member list` with the old one.'), bi('Восстановление создаёт нового участника нового кластера, и прежний ID после него не возвращается. Вернувшиеся объекты дополняют проверку.', 'A restore creates a new member of a new cluster, and the old ID does not come back after it. The returned objects complete the check.')],
+      [bi('Сравнить ID участника в `etcdctl member list` с прежним.', 'Compare the member ID in `etcdctl member list` with the old one.'), bi('Восстановление создаёт нового участника нового кластера, и прежний ID после него не возвращается. Вернувшиеся объекты подтверждают результат.', 'A restore creates a new member of a new cluster, and the old ID does not come back after it. The returned objects complete the check.')],
       [bi('Посмотреть, что под etcd в пространстве имён `kube-system` в состоянии Running.', 'See that the etcd pod in the `kube-system` namespace is in the Running state.'), bi('Под etcd работает и на прежнем каталоге: его состояние не говорит, какие данные он читает.', 'The etcd pod runs on the old directory too: its state does not tell which data it reads.')],
       [bi('Проверить, что файл снимка по-прежнему лежит в каталоге `/var/backups`.', 'Check that the snapshot file is still in the `/var/backups` directory.'), bi('Восстановление читает файл снимка и не меняет его, поэтому файл на месте в обоих случаях.', 'A restore reads the snapshot file and does not change it, so the file is there in both cases.')],
     ),
@@ -81,7 +81,7 @@ export const final: Lesson = {
   block: 'deep',
   title: bi('Итоги модуля 9: проверка и экзамен', 'Module 9 wrap-up: quiz and exam'),
   summary: bi(
-    'Проверка по модулю показывает, как связаны между собой узел, сертификаты, версии и etcd, а экзамен — что вы умеете обновить кластер, восстановить etcd и вернуть узел и доступ к кластеру.',
+    'Проверка по модулю связывает в одно целое узел, сертификаты, версии и etcd, а экзамен показывает, умеете ли вы обновить кластер, восстановить etcd и вернуть в работу узел и доступ к кластеру.',
     'The module quiz checks how the node, the certificates, the versions and etcd fit together, and the exam checks that you can upgrade a cluster, restore etcd and bring back a node and access to the cluster.',
   ),
   introduces: [],
@@ -95,7 +95,7 @@ export const final: Lesson = {
       kind: 'text',
       step: 'hook',
       body: bi(
-        'Модуль закончен. Проверка ниже состоит из пяти заданий и занимает около десяти минут. Она проверяет не отдельный урок, а то, как работа с узлом складывается в целое: у какого сертификата какая судьба, как освободить узел перед обновлением, где ошибка в восстановлении etcd, как доказать, что восстановление произошло, и в каком порядке можно менять версии.',
+        'Модуль закончен. Проверка ниже состоит из пяти заданий и занимает около десяти минут. Задания касаются не отдельного урока, а того, как работа с узлом складывается в целое: как продлевается каждый сертификат, как освободить узел перед обновлением, где ошибка в восстановлении etcd, как доказать, что восстановление произошло, и в каком порядке можно менять версии.',
         'The module is done. The quiz below has five items and takes about ten minutes. It checks not a single lesson but how the work with a node adds up: which certificate has which fate, how to empty a node before an upgrade, where the mistake in an etcd restore is, how to prove that a restore has happened, and in which order versions may change.',
       ),
     },
@@ -107,7 +107,7 @@ export const final: Lesson = {
       tone: 'note',
       title: bi('Экзамен модуля', 'The module exam'),
       body: bi(
-        'На [экзамене модуля](#/exam/deep.exam.m09) вы дежурите по кластеру kubeadm, который достался команде от прежних администраторов. Задачи решаются от root на управляющем узле cp-1 в симуляторе: довести обновление кластера до конца без простоя, восстановить etcd из снимка, вернуть доступ к кластеру после истечения сертификатов и починить узел, который не выходит на связь. Две первые задачи обязательные. На экзамен отведено 60 минут, и время только записывается в протокол. Экзамен засчитан, если набрано 70 баллов из 100 и решены обе обязательные задачи. Подсказок нет, а пересдача с другим вариантом открывается через сутки.',
+        'На [экзамене модуля](#/exam/deep.exam.m09) вы дежурите по кластеру kubeadm, который достался команде от прежних администраторов. Задачи решаются от root на управляющем узле cp-1 в симуляторе: довести обновление кластера до конца без простоя, восстановить etcd из снимка, вернуть доступ к кластеру после истечения сертификатов и починить узел, который не выходит на связь. Первые две задачи обязательные. На экзамен отведено 60 минут, но время не ограничивает работу и только записывается в протокол. Экзамен засчитан, если набрано 70 баллов из 100 и решены обе обязательные задачи. Подсказок нет, а пересдача с другим вариантом открывается через сутки.',
         'In [the module exam](#/exam/deep.exam.m09) you are on call for a kubeadm cluster the team inherited from earlier administrators. The tasks are solved as root on the control-plane node cp-1 in the simulator: finish the cluster upgrade without downtime, restore etcd from a snapshot, get access to the cluster back after the certificates expired, and repair a node that does not come back. The first two tasks are required. The exam takes 60 minutes, and the time only goes into the record. It passes with 70 points of 100 and both required tasks solved. There are no hints, and a retake with another variant opens after a day.',
       ),
     },
