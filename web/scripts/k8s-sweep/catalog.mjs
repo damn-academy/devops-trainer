@@ -26,6 +26,7 @@
 //          'forge' (git push to the simulated forge), 'ci' (GitLab CI
 //          pipelines and glab on the simulated forge)
 
+import { CATALOG_DEEP_M09 } from './catalog-deep-m09.mjs';
 import { DEEP_M03_CATALOG } from './catalog-deep-m03.mjs';
 import { CATALOG_DEEP_M04 } from './catalog-deep-m04.mjs';
 import { CATALOG_DEEP_M05 } from './catalog-deep-m05.mjs';
@@ -871,4 +872,7 @@ export const CATALOG = {
 
   // ── Kubernetes Deep Dive, module 6 ──
   ...CATALOG_DEEP_M06,
+
+  // ── Kubernetes Deep Dive, module 9 ──
+  ...CATALOG_DEEP_M09,
 };

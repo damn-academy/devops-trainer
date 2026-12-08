@@ -1,0 +1,25 @@
+/* Living models of module 9 (heartbeat, skew, snapshot, certs, replace). The
+   frame around them comes from ../../explainers/explainers.css; these are the
+   colours of the things inside: nodes, the pulse light, ropes, bars, photos. */
+.dx-svg .x9-node { fill: color-mix(in oklch, var(--c-node) 8%, var(--surface)); stroke: var(--c-node); stroke-width: 1.2; }
+.dx-svg .x9-node-bad { fill: var(--c-err-bg); stroke: var(--c-err); stroke-width: 1.8; }
+.dx-svg .x9-lamp { fill: var(--c-ok); stroke: var(--c-ok); }
+.dx-svg .x9-lamp-off { fill: var(--bg-2); stroke: var(--muted); stroke-dasharray: 2 2; }
+.dx-svg .x9-pulse { animation: x9-pulse 2s ease-in-out infinite; }
+@keyframes x9-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .dx-svg .x9-pulse { animation: none; } }
+.dx-svg .x9-pod { fill: color-mix(in oklch, var(--c-l4) 35%, var(--surface)); stroke: var(--c-l3); stroke-width: 1; }
+.dx-svg .x9-pod.x9-notready { fill: var(--bg-2); stroke: var(--muted); stroke-dasharray: 4 3; }
+.dx-svg .x9-pod.x9-ghost { fill: none; stroke: var(--muted); stroke-dasharray: 2 3; opacity: 0.7; }
+.dx-svg .x9-rung { stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 2 4; }
+.dx-svg .x9-rope { stroke: var(--c-ok); stroke-width: 1.4; opacity: 0.7; }
+.dx-svg .x9-rope-bad { stroke: var(--c-err); stroke-width: 2.4; stroke-dasharray: 6 3; }
+.dx-svg .x9-photo { fill: var(--c-warn-bg); stroke: oklch(0.55 0.1 80); stroke-width: 1.4; }
+.dx-svg .x9-disk { fill: color-mix(in oklch, var(--c-store) 15%, var(--surface)); stroke: var(--c-store); stroke-width: 1.2; }
+.dx-svg .x9-bar { fill: color-mix(in oklch, var(--c-ok) 35%, var(--surface)); stroke: var(--c-ok); stroke-width: 1; }
+.dx-svg .x9-bar-warn { fill: var(--c-warn-bg); stroke: oklch(0.55 0.1 80); stroke-width: 1.2; }
+.dx-svg .x9-bar-bad { fill: var(--c-err-bg); stroke: var(--c-err); stroke-width: 1.8; }
+.dx-svg .x9-today { stroke: var(--c-err); stroke-width: 1.6; stroke-dasharray: 4 2; }
+.dx-svg .x9-snow { fill: color-mix(in oklch, var(--c-neutral) 12%, var(--surface)); stroke: var(--c-neutral); stroke-width: 1.2; }
+.dx-svg .x9-snow-1 { stroke-dasharray: 6 2; }
+.dx-svg .x9-snow-2 { stroke-dasharray: 2 2; }

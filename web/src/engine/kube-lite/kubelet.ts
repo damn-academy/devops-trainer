@@ -412,6 +412,13 @@ export function podStatus(c: Cluster, pod: Obj, rt: PodRuntime, node: NodeSim): 
   };
 }
 
+/**
+ * Pods whose status a kubelet does not move forward, as an extension sees it
+ * (the node module: the etcd mirror pod a kubelet keeps stale after an etcd
+ * restore). A hook returns the status to report, or null.
+ */
+export const POD_HOLDS: ((c: Cluster, pod: Obj) => Obj | null)[] = [];
+
 // ── node-pressure eviction (pkg/kubelet/eviction) ──
 
 /** What the OS, kubelet and containerd use on a node (the same base as kubectl top node). */
@@ -575,6 +582,11 @@ export function runKubelets(c: Cluster): void {
       }
       // An evicted pod keeps its Failed status; nothing runs for it any more.
       if (pod.status?.phase === 'Failed' && pod.status?.reason === 'Evicted') continue;
+      const held = POD_HOLDS.map((h) => h(c, pod)).find((x) => x);
+      if (held) {
+        c.putStatus(pod, held);
+        continue;
+      }
       if (!rt) {
         rt = c.runtime[pod.metadata.uid] = { uid: pod.metadata.uid, ns: pod.metadata.namespace, name: pod.metadata.name, node: node.name, sandbox: false, containers: (pod.spec.containers ?? []).map((ct: Obj) => newContainer(ct, node.boot)), boot: node.boot };
       }

@@ -28,7 +28,7 @@ export function podStatusWord(p: Obj): string {
     else if (s.ready && s.state?.running) running = true;
   }
   if (reason === 'Completed' && running) reason = 'Running';
-  if (!cs.length && p.spec.nodeName && reason === 'Pending') reason = 'ContainerCreating';
+  if (!cs.length && p.spec.nodeName && reason === 'Pending' && !p.metadata?.annotations?.['kubernetes.io/config.mirror']) reason = 'ContainerCreating';
   return reason;
 }
 

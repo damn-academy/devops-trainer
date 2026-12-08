@@ -4,7 +4,7 @@ import { currentCall, serveCall, type CallTarget, type Session } from './audit';
 
 export interface Identity { user: string; groups: string[] }
 // Groups in the order kube-apiserver lists them: the user's own, then system:authenticated.
-export const identity = (user = 'default', groups: string[] = []): Identity => ({ user, groups: [...groups, ...(['default', 'admin'].includes(user) ? ['system:masters'] : []), ...(user.startsWith('system:serviceaccount:') ? ['system:serviceaccounts', `system:serviceaccounts:${user.split(':')[2]}`] : []), 'system:authenticated'] });
+export const identity = (user = 'default', groups: string[] = []): Identity => ({ user, groups: [...groups, ...(['default', 'admin', 'kubernetes-admin', 'kubernetes-super-admin'].includes(user) ? ['system:masters'] : []), ...(user.startsWith('system:serviceaccount:') ? ['system:serviceaccounts', `system:serviceaccounts:${user.split(':')[2]}`] : []), 'system:authenticated'] });
 export function rulesFor(c: Cluster, who: Identity, ns?: string): Obj[] {
   if (who.groups.includes('system:masters')) return [{ apiGroups: ['*'], resources: ['*'], verbs: ['*'] }];
   return [...c.list('ClusterRoleBinding'), ...(ns ? c.list('RoleBinding', ns) : [])].flatMap(b => {

@@ -33,7 +33,8 @@ because of time, power cuts and broken components.
 
 Usage:
   cluster status                       components, nodes and the virtual clock
-  cluster ff DURATION                  fast-forward virtual time (30s, 5m, 1h)
+  cluster ff DURATION                  fast-forward virtual time (30s, 5m, 1h,
+                                       400d: whole days pass in steps)
   cluster audit                        the API server's audit log: changes and
                                        refusals, one JSON event per line
   cluster power off|on NODE            cut or restore a node's power
@@ -110,9 +111,10 @@ export function clusterCommand(): ShellCommand {
             ctx.err('cluster: usage: cluster ff DURATION (for example 30s, 5m, 1h)\n');
             return 2;
           }
-          const capped = Math.min(ms, 6 * 3_600_000);
           const before = c.timeline.length;
-          c.advance(capped);
+          // Up to six hours second by second; beyond that (a certificate's year) in day-sized steps.
+          if (ms > 6 * 3_600_000) c.jump(ms);
+          else c.advance(ms);
           ctx.out(`virtual time +${a}: now ${iso(c.now)} (${c.timeline.length - before} changes in the store)\n`);
           return 0;
         }
