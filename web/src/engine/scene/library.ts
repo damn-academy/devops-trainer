@@ -345,7 +345,10 @@ export function ropeEnds(o: Placed, world: World): [Pt, Pt] {
 
 function ropeSag(o: Placed, a: Pt, b: Pt): number {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  return o.state === 'taut' ? 0 : o.state === 'broken' ? 18 : Math.min(P(o, 'maxSag', 40), 8 + len * 0.1);
+  if (o.state === 'taut') return 0;
+  if (o.state === 'broken') return 18;
+  // A scene can give each slack rope its own depth, so ropes between the same rungs nest instead of overlapping.
+  return P<number | undefined>(o, 'sag', undefined) ?? Math.min(P(o, 'maxSag', 40), 8 + len * 0.1);
 }
 
 /** A camera: a flash, then a print where the state froze. */

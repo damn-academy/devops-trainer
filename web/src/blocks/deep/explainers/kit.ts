@@ -49,6 +49,8 @@ export interface Knob {
   hidden?: boolean;
   /** Drawn only when true (a knob that matters in one part of a model). */
   when?(p: Params): boolean;
+  /** How a range shows its value (`37` as `1.37`). */
+  format?(v: number): string;
 }
 
 export interface Brk {
@@ -446,11 +448,13 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
             h('input', { type: 'radio', name: id, value: o.id, checked: p[k.id] === o.id, onchange: () => api.change({ kind: 'param', id: k.id, value: o.id }) }),
             h('span', {}, t(o.label))))));
     }
-    const out = h('output.dx-knob-val', {}, `${p[k.id]}${k.unit ? ' ' + t(k.unit) : ''}`);
+    const show = (v: Val) => `${k.format ? k.format(Number(v)) : v}${k.unit ? ' ' + t(k.unit) : ''}`;
+    const out = h('output.dx-knob-val', {}, show(p[k.id]));
     return h('label.dx-knob.dx-range', {},
       h('span.dx-knob-label', {}, t(k.label), ' ', out),
       h('input', { type: 'range', id, min: k.min ?? 0, max: k.max ?? 100, step: k.step ?? 1, value: String(p[k.id]),
-        oninput: (e: Event) => { out.textContent = `${(e.target as HTMLInputElement).value}${k.unit ? ' ' + t(k.unit) : ''}`; },
+        'aria-valuetext': show(p[k.id]),
+        oninput: (e: Event) => { out.textContent = show((e.target as HTMLInputElement).value); },
         onchange: (e: Event) => api.change({ kind: 'param', id: k.id, value: Number((e.target as HTMLInputElement).value) }) }));
   };
 
