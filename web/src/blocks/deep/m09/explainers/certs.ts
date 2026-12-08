@@ -172,8 +172,8 @@ export const certsScene: Scene<CState> = {
   id: 'deep.x.m09-certs',
   title: bi('Календарь сертификатов', 'The certificate calendar'),
   summary: bi(
-    'По горизонтали календарь с марта 2026 по июнь 2027, вертикальная линия отмечает сегодняшний день. Каждая полоса показывает срок действия одного вида сертификатов. Перематывайте время по три месяца и попробуйте обновить кластер или выпустить сертификаты заново до того, как полосы закончатся.',
-    'Horizontally: a calendar from March 2026 to June 2027; the vertical line marks today. Each bar shows how long one kind of certificate is valid. Fast-forward three months at a time and try upgrading the cluster or reissuing the certificates before the bars run out.'),
+    'По горизонтали календарь с марта 2026 по июнь 2027, вертикальная линия отмечает сегодняшний день. Каждая полоса показывает срок действия одного вида сертификатов. Внизу конверты клиентов: kubectl, kubelet и controller-manager. API-сервер принимает конверт, пока действуют и его сертификат, и сертификат клиента, а отбрасывает, когда один из них истёк.',
+    'Horizontally: a calendar from March 2026 to June 2027; the vertical line marks today. Each bar shows how long one kind of certificate is valid. At the bottom are the clients’ envelopes: kubectl, the kubelet and the controller-manager. The API server accepts an envelope while both its own certificate and the client’s are valid, and throws it back once either has expired.'),
   legend: [
     { cls: 'sw-ok', text: bi('сертификат действует', 'the certificate is valid') },
     { cls: 'sw-env', text: bi('осталось меньше трёх месяцев', 'less than three months left') },
@@ -282,7 +282,10 @@ export const certsScene: Scene<CState> = {
   below(f) {
     const st = f.state;
     const res = (b: Bar) => (valid(b, st.m) ? `${Math.round((b.to - st.m) * 30.4)}d` : '<invalid>');
+    // kubeadm prints dates as «Mar 01, 2027 08:04 UTC».
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const kd = (m: number) => { const [d, mo, y] = dateOf(m, 1).split('.'); return `${MON[Number(mo) - 1]} ${d}, ${y} 08:04 UTC`; };
     return h('div.dx-below', {}, h('h5', {}, t(bi('Что покажет kubeadm certs check-expiration', 'What kubeadm certs check-expiration shows'))),
-      h('pre.dx-term', {}, `$ kubeadm certs check-expiration\nCERTIFICATE                EXPIRES                  RESIDUAL TIME\nadmin.conf                 ${dateOf(st.leaf.to, 1)} 08:04 UTC   ${res(st.leaf)}\napiserver                  ${dateOf(st.leaf.to, 1)} 08:04 UTC   ${res(st.leaf)}\ncontroller-manager.conf    ${dateOf(st.leaf.to, 1)} 08:04 UTC   ${res(st.leaf)}\n\nCERTIFICATE AUTHORITY      EXPIRES                  RESIDUAL TIME\nca                         01.03.2036 08:04 UTC   ${Math.round((120 - st.m) / 12)}y`));
+      h('pre.dx-term', {}, `$ kubeadm certs check-expiration\nCERTIFICATE                EXPIRES                  RESIDUAL TIME\nadmin.conf                 ${kd(st.leaf.to)}   ${res(st.leaf)}\napiserver                  ${kd(st.leaf.to)}   ${res(st.leaf)}\ncontroller-manager.conf    ${kd(st.leaf.to)}   ${res(st.leaf)}\n\nCERTIFICATE AUTHORITY      EXPIRES                  RESIDUAL TIME\nca                         Mar 01, 2036 08:04 UTC   ${Math.round((120 - st.m) / 12)}y`));
   },
 };
