@@ -66,26 +66,25 @@ export function run(p: Params, broken: Set<string>): Frame<CState>[] {
       st = { ...st, m, day: undefined };
       if (!valid(st.leaf, m)) {
         push('expired', fmt(bi(
-          'Наступило {d}. Срок сертификата API-сервера и файла admin.conf истёк вчера. kubectl отказывается подключаться, а узлы и controller-manager тоже не проходят проверку сертификатов.',
-          'It is {d}. The API server certificate and the file admin.conf expired yesterday. kubectl refuses to connect, and the nodes and the controller-manager fail the certificate check too.'), { d }), 'leaf', { m, broken: 'kubectl' },
+          'Наступило {d}. Срок сертификата API-сервера и файла admin.conf истёк вчера. API-сервер предъявляет просроченный сертификат, поэтому к нему не может подключиться ни kubectl, ни kubelet на узлах, ни controller-manager.',
+          'It is {d}. The API server certificate and the file admin.conf expired yesterday. The API server presents an expired certificate, so neither kubectl nor the kubelets on the nodes nor the controller-manager can connect to it.'), { d }), 'leaf', { m, broken: 'kubectl' },
         { tool: `$ kubectl get nodes\nUnable to connect to the server: x509: certificate has expired or is not yet valid: current time ${d.split('.').reverse().join('-')}T09:12:40Z is after ${dateOf(st.leaf.to, 1).split('.').reverse().join('-')}T08:04:11Z`,
-          note: bi('Кластер не сломан, у него кончились сертификаты. Команда kubeadm certs renew all на каждом узле control plane выпустит новые на год от того же корневого сертификата, затем нужно перезапустить статические поды и заново скопировать admin.conf.', 'The cluster is not broken; its certificates ran out. kubeadm certs renew all on every control-plane node issues new ones for a year from the same CA; then restart the static pods and copy admin.conf again.') });
+          note: bi('Кластер не сломан, у него кончились сертификаты. Команда kubeadm certs renew all на каждом управляющем узле выпустит новые на год от того же корневого сертификата, затем нужно перезапустить статические поды и заново скопировать admin.conf.', 'The cluster is not broken; its certificates ran out. kubeadm certs renew all on every control-plane node issues new ones for a year from the same CA; then restart the static pods and copy admin.conf again.') });
         // The default story goes on: the administrator repairs the cluster the next day, in the three steps the lesson checks.
         // kube-apiserver reloads its serving certificate from disk (dynamiccertificates, fsnotify), so after the renewal
         // the kubelet connects again; controller-manager and scheduler keep their old client certificates until restarted,
         // and the administrator's copy of admin.conf stays old until copied again.
-        // RU-DRAFT: the captions of 'renew-all', 'restart-pods' and 'copy-conf'.
         push('renew-all', bi(
-          'На следующий день администратор выполняет kubeadm certs renew all, и файлы сертификатов выпущены ещё на год. API-сервер сам перечитывает свой серверный сертификат, и kubelet снова подключается. Controller-manager, scheduler и копия admin.conf у администратора пока со старыми сертификатами.',
+          'На следующий день администратор выполняет kubeadm certs renew all, и сертификаты выпущены ещё на год. API-сервер сам перечитывает свой серверный сертификат, и kubelet снова подключается, а controller-manager, scheduler и kubectl с копией admin.conf пока входят со старыми сертификатами.',
           'The next day the administrator runs kubeadm certs renew all, reissuing the certificate files for a year. The API server reloads its serving certificate itself, so the kubelet connects again. The controller-manager, the scheduler and the copy of admin.conf still hold old certificates.'), 'leaf',
         { leaf: { from: m, to: m + 12 }, broken: undefined, refused: ['kubectl', 'mem'], day: 3 });
         push('restart-pods', bi(
-          'Администратор по очереди убирает манифесты из /etc/kubernetes/manifests и возвращает их. Kubelet перезапускает статические поды, и controller-manager и scheduler читают новые сертификаты и снова проходят проверку.',
-          'The administrator moves the manifests out of /etc/kubernetes/manifests one at a time and back. The kubelet restarts the static pods, and the controller-manager and scheduler read the new certificates and pass the check again.'), 'mem',
+          'Администратор выносит манифесты из /etc/kubernetes/manifests и через 20 секунд возвращает их. Kubelet перезапускает статические поды, controller-manager и scheduler при запуске читают свои новые kubeconfig, и API-сервер снова их пускает.',
+          'The administrator moves the manifests out of /etc/kubernetes/manifests and back after 20 seconds. The kubelet restarts the static pods, the controller-manager and scheduler read their new kubeconfigs at start, and the API server lets them in again.'), 'mem',
         { mem: { from: m, to: m + 12 }, refused: ['kubectl'] });
         push('copy-conf', bi(
-          'Администратор заново копирует /etc/kubernetes/admin.conf в ~/.kube/config. В копии теперь новый клиентский сертификат, и kubectl снова подключается.',
-          'The administrator copies /etc/kubernetes/admin.conf to ~/.kube/config again. The copy now holds the new client certificate, and kubectl connects again.'), 'leaf',
+          'Остался kubectl администратора. Администратор заново копирует /etc/kubernetes/admin.conf в ~/.kube/config, в копии теперь новый клиентский сертификат, и kubectl снова подключается. Кластер, который обновляют чаще раза в год, до такого утра не доходит.',
+          'The administrator’s kubectl is left. The administrator copies /etc/kubernetes/admin.conf to ~/.kube/config again, the copy now holds the new client certificate, and kubectl connects again. A cluster upgraded more often than once a year never reaches such a morning.'), 'leaf',
         { refused: undefined });
         continue;
       }
@@ -126,8 +125,8 @@ export function run(p: Params, broken: Set<string>): Frame<CState>[] {
     }
     if (m === rn) {
       push('renew', fmt(bi(
-        'В {d} администратор выполняет kubeadm certs renew all. Файлы сертификатов и kubeconfig выпущены заново до {u}, но работающие процессы продолжают пользоваться тем, что прочитали при запуске.',
-        'On {d} the administrator runs kubeadm certs renew all. The certificate and kubeconfig files are reissued until {u}, but the running processes keep using what they read at start.'), { d: dateOf(m), u: dateOf(m + 12, 1) }), 'leaf',
+        'В {d} администратор выполняет kubeadm certs renew all и заново копирует admin.conf в ~/.kube/config. Файлы выпущены до {u}. API-сервер сразу перечитывает свой серверный сертификат, а controller-manager и scheduler продолжают входить с сертификатами, прочитанными при запуске.',
+        'On {d} the administrator runs kubeadm certs renew all and copies admin.conf to ~/.kube/config again; the files are good until {u}. The API server reloads its serving certificate at once, while the controller-manager and scheduler keep the certificates they read at start.'), { d: dateOf(m), u: dateOf(m + 12, 1) }), 'leaf',
       { leaf: { from: m, to: m + 12 } });
       if (!norestart) {
         push('restart', bi(
@@ -193,7 +192,7 @@ export const certsScene: Scene<CState> = {
     ],
     trigger: (c, p) => c.kind === 'frame' && c.id === 'expired' && Number(p.upAt) < 0 && Number(p.renewAt) < 0,
     resolve: (f) => (f.some((x) => x.state.broken === 'kubectl') ? 'x509' : 'ok'),
-    why: bi('Kubelet меняет только свой клиентский сертификат. Сертификаты, которые выпустил kubeadm, действуют год, и продлевает их только kubeadm upgrade apply или kubeadm certs renew all. Корневой сертификат действует десять лет.', 'The kubelet replaces only its own client certificate. The certificates kubeadm issued live for a year, and only kubeadm upgrade apply or kubeadm certs renew all renews them. The CA is valid for ten years.'),
+    why: bi('Kubelet меняет только свой клиентский сертификат. Сертификаты, которые выпустил kubeadm, действуют год, и продлевает их только kubeadm upgrade apply или kubeadm certs renew all. Корневой сертификат действует десять лет.', 'The kubelet replaces only its own client certificate. The certificates kubeadm issued are valid for a year, and only kubeadm upgrade apply or kubeadm certs renew all renews them. The CA is valid for ten years.'),
   }],
   cards: {
     clock: { title: bi('Сегодня', 'Today'), what: bi('Дата в модели. Перематывайте её действием «Перемотать на три месяца».', 'The date in the model. Move it with the “Fast-forward three months” action.'), who: bi('Модель.', 'The model.'), see: 'date' },
@@ -232,8 +231,7 @@ export const certsScene: Scene<CState> = {
       ['ca', st.ca, bi('ca.crt, 10 лет', 'ca.crt, 10 years')],
       ['leaf', st.leaf, bi('apiserver.crt, admin.conf, 1 год', 'apiserver.crt, admin.conf, 1 year')],
       ['kubelet', st.kubelet, bi('сертификат kubelet, 1 год', 'kubelet certificate, 1 year')],
-      // RU-DRAFT: «в памяти controller-manager и scheduler».
-      ['mem', st.mem, bi('в памяти controller-manager и scheduler', 'in controller-manager and scheduler memory')],
+      ['mem', st.mem, bi('сертификаты в памяти controller-manager и scheduler', 'certificates in controller-manager and scheduler memory')],
     ];
     rows.forEach(([id, b, label], i) => {
       // The kubelet's own certificate comes in on the second step, which tells about it.

@@ -66,8 +66,7 @@ export function run(p: Params, broken: Set<string>): Frame<SState>[] {
     let v = all(36);
     push('nf-start', bi('Весь кластер на 1.36. Администратор решил начать обновление с рабочих узлов, потому что они кажутся безопаснее.', 'The whole cluster is on 1.36. The administrator decides to start the upgrade with the worker nodes, because they look safer.'), 'kl-w1', v);
     v = { ...v, 'kl-w1': 37, 'kp-w1': 37 };
-    // RU-DRAFT: «Они упёрлись в балку API-сервера…».
-    push('nf-kubelet', bi('На worker-1 поставили kubelet и kube-proxy 1.37. Они упёрлись в балку API-сервера и не могут подняться выше: компонент узла не может быть новее kube-apiserver.', 'worker-1 got kubelet and kube-proxy 1.37. They hit the API server beam and cannot rise above it: a node component must not be newer than kube-apiserver.'), 'kl-w1', v, ['kl-w1', 'kp-w1'],
+    push('nf-kubelet', bi('На worker-1 поставили kubelet и kube-proxy 1.37, но выше балки kube-apiserver, который ещё на 1.36, они подняться не могут и упираются в неё: компонент узла не может быть новее kube-apiserver.', 'worker-1 got kubelet and kube-proxy 1.37, but they cannot rise above the beam of kube-apiserver, still on 1.36, and hit it: a node component must not be newer than kube-apiserver.'), 'kl-w1', v, ['kl-w1', 'kp-w1'],
       { tool: 'kubelet must not be newer than kube-apiserver.', note: bi('Это строка из Version Skew Policy. Новый kubelet может обращаться к полям и версиям API, которых старый сервер не знает, поэтому сначала обновляют control plane, а узлы потом.', 'This is a line of the Version Skew Policy. A newer kubelet may use API fields and versions the older server does not know, so the control plane is upgraded first and the nodes after it.') });
     return frames;
   }
@@ -76,8 +75,8 @@ export function run(p: Params, broken: Set<string>): Frame<SState>[] {
     push('sk-start', bi('Весь кластер на 1.36, а последняя версия уже 1.38. Хочется перепрыгнуть сразу на неё и сэкономить одно обновление.', 'The whole cluster is on 1.36, and the latest version is already 1.38. It is tempting to jump straight to it and save one upgrade.'), 'api-a', v);
     v = { ...v, 'api-a': 38 };
     push('sk-api', bi('Первый kube-apiserver поставили на 1.38. Он на две ступени выше второго экземпляра, а controller-manager и scheduler отстали от него на две версии: порвались сразу три верёвки.', 'The first kube-apiserver went to 1.38. It is two rungs above the second instance, and the controller-manager and scheduler are two versions behind it: three ropes broke at once.'), 'api-a', v, ['api-a'],
-      { tool: 'require kube-apiserver to not skip minor versions when upgrading, even in single-instance clusters.', // RU-DRAFT: the note (why a minor version cannot be skipped).
-        note: bi('Это строка из Version Skew Policy. Проект проверяет обновление только на одну минорную версию вперёд, а устаревшие версии API убирает тоже по одной версии за раз. kubeadm поэтому обновляет на одну минорную версию за раз.', 'This is a line of the Version Skew Policy. The project tests an upgrade only one minor version ahead and removes deprecated API versions one release at a time too. That is why kubeadm upgrades one minor version at a time.') });
+      { tool: 'require kube-apiserver to not skip minor versions when upgrading, even in single-instance clusters.',
+        note: bi('Это строка из Version Skew Policy. Проект Kubernetes проверяет обновление только на одну минорную версию вперёд, а устаревшие версии API убирает тоже по одной за выпуск, поэтому переход через версию никто не проверял. Так что kubeadm обновляет кластер на одну минорную версию за раз.', 'This is a line of the Version Skew Policy. The project tests an upgrade only one minor version ahead and removes deprecated API versions one release at a time too. That is why kubeadm upgrades one minor version at a time.') });
     return frames;
   }
   if (ordered(p)) {
@@ -87,16 +86,15 @@ export function run(p: Params, broken: Set<string>): Frame<SState>[] {
     push('o-api-a', bi('kubeadm upgrade apply на cp-1 переводит первый kube-apiserver на 1.37. Второй экземпляр на 1.36: разница в одну версию допустима, и обе верёвки целы.', 'kubeadm upgrade apply on cp-1 moves the first kube-apiserver to 1.37. The second instance is on 1.36: a difference of one version is allowed, and both ropes hold.'), 'api-a', v, ['api-a']);
     // Since kubeadm 1.28 the addons (kube-proxy, CoreDNS) are upgraded once the last control-plane instance is upgraded.
     v = { ...v, 'api-b': 37, 'kp-w1': 37 };
-    // RU-DRAFT: the caption (kube-proxy goes up with the last control-plane instance).
-    push('o-api-b', bi('kubeadm upgrade node на втором узле control plane переводит второй kube-apiserver на 1.37. Это последний управляющий узел, поэтому kubeadm заодно обновляет DaemonSet kube-proxy, и kube-proxy на узлах переходит на 1.37 раньше своих kubelet.', 'kubeadm upgrade node on the second control-plane node moves the second kube-apiserver to 1.37. This is the last control-plane node, so kubeadm also upgrades the kube-proxy DaemonSet, and kube-proxy on the nodes moves to 1.37 ahead of their kubelets.'), 'api-b', v, ['api-b', 'kp-w1']);
+    push('o-api-b', bi('kubeadm upgrade node на втором управляющем узле переводит второй kube-apiserver на 1.37. Это последний управляющий узел, поэтому kubeadm заодно обновляет DaemonSet kube-proxy, и kube-proxy на рабочих узлах переходит на 1.37 раньше своих kubelet.', 'kubeadm upgrade node on the second control-plane node moves the second kube-apiserver to 1.37. This is the last control-plane node, so kubeadm also upgrades the kube-proxy DaemonSet, and kube-proxy on the nodes moves to 1.37 ahead of their kubelets.'), 'api-b', v, ['api-b', 'kp-w1']);
     v = { ...v, kcm: 37, sched: 37 };
-    push('o-cp', bi('Тем же шагом kubeadm обновляет controller-manager и scheduler: им можно отставать на одну версию, но не опережать сервер, поэтому их очередь после kube-apiserver.', 'In the same step kubeadm upgrades the controller-manager and scheduler: they may lag one version but never lead the server, so their turn comes after kube-apiserver.'), 'kcm', v, ['kcm', 'sched']);
+    push('o-cp', bi('Следующим шагом на 1.37 переходят controller-manager и scheduler. В схеме они обращаются к обоим kube-apiserver через общий адрес, а быть новее любого из них им нельзя, поэтому их обновляют, когда оба сервера уже на 1.37. Отставать на одну версию им можно.', 'Next the controller-manager and scheduler move to 1.37. In the model they reach both kube-apiservers through a shared address and must not be newer than either, so they go up once both servers are on 1.37. Lagging one version behind is allowed.'), 'kcm', v, ['kcm', 'sched']);
     for (const [kl, node, extra] of [['kl-cp', 'cp-1', []], ['kl-w1', 'worker-1', []], ['kl-w2', 'worker-2', []]] as [Comp, string, Comp[]][]) {
       v = { ...v, [kl]: 37, ...Object.fromEntries(extra.map((c) => [c, 37])) };
       push(`o-${node}`, fmt(bi('Узел {n}: drain выселяет поды, на узле ставят kubelet 1.37 и перезапускают его, uncordon возвращает узел в работу. Узлы обновляют по одному, чтобы приложениям хватало места.', 'Node {n}: drain evicts its pods, the node gets kubelet 1.37 and restarts it, uncordon returns the node to work. Nodes go one at a time so that applications have room.'), { n: node }), kl, v, [kl, ...extra]);
     }
     v = { ...v, kubectl: 37 };
-    push('o-done', bi('Все компоненты на 1.37. kube-proxy на узлах kubeadm обновил вместе с control plane, потому что это DaemonSet. kubectl администратора тоже стоит обновить, хотя ему можно отличаться от сервера на одну версию.', 'Every component is on 1.37. kubeadm upgraded kube-proxy together with the control plane, because it is a DaemonSet. The administrator’s kubectl is worth upgrading too: it may differ from the server by one version.'), 'kubectl', v, ['kubectl']);
+    push('o-done', bi('Все компоненты на 1.37. kube-proxy kubeadm обновил ещё вместе с последним управляющим узлом, потому что это DaemonSet. Последним обновляют kubectl администратора, хотя ему и можно отличаться от сервера на одну версию в любую сторону.', 'Every component is on 1.37. kubeadm upgraded kube-proxy already with the last control-plane node, because it is a DaemonSet. The administrator’s kubectl goes last, although it may differ from the server by one version either way.'), 'kubectl', v, ['kubectl']);
     return frames;
   }
   const v = fromParams(p);
@@ -157,13 +155,12 @@ export const skewScene: Scene<SState> = {
   id: 'deep.x.m09-skew',
   title: bi('Лестница версий', 'The version ladder'),
   summary: bi(
-    'По вертикали ступени минорных версий от 1.33 до 1.38, по горизонтали компоненты кластера. Верёвка соединяет компонент с тем, от кого зависит его версия, и показывает правило допустимого перекоса; порванная верёвка красная. Ползунками двигайте компоненты по ступеням.',
-    'Vertically: the rungs of minor versions from 1.33 to 1.38; horizontally: the components of the cluster. A rope joins a component to the one its version depends on and stands for a skew rule; a broken rope is red. Move the components up and down the rungs with the sliders.'),
+    'Каждый компонент кластера стоит на ступени своей минорной версии, от 1.33 до 1.38; на широком экране версии растут снизу вверх, а на телефоне лестница лежит на боку, и версии растут слева направо. Балка kube-apiserver — потолок, выше которого другие компоненты подняться не могут. Верёвка соединяет компонент с kube-apiserver и показывает правило допустимого перекоса, а порванная верёвка красная.',
+    'Every component of the cluster stands on the rung of its minor version, from 1.33 to 1.38; on a wide screen the versions rise from bottom to top, while on a phone the ladder lies on its side and the versions rise from left to right. The kube-apiserver beam is a ceiling the other components cannot rise above. A rope joins a component to kube-apiserver and stands for a skew rule, and a torn rope is red.'),
   legend: [
-    // RU-DRAFT: the three legend lines.
-    { cls: 'sw-ok', text: bi('верёвка провисла: правило соблюдено с запасом', 'a slack rope: the rule holds with room to spare') },
-    { cls: 'sw-env', text: bi('верёвка натянута: правило на пределе', 'a taut rope: the rule is at its limit') },
-    { cls: 'sw-err', text: bi('верёвка порвана или компонент упёрся в балку: правило нарушено', 'a torn rope or a component against the beam: the rule is broken') },
+    { cls: 'sw-ok', text: bi('провисшая верёвка: правило соблюдено с запасом', 'a slack rope: the rule holds with room to spare') },
+    { cls: 'sw-env', text: bi('натянутая верёвка: правило на пределе, ещё одна версия разницы его нарушит', 'a taut rope: the rule is at its limit, one more version of gap breaks it') },
+    { cls: 'sw-err', text: bi('порванная верёвка или компонент, упёршийся в балку: правило нарушено', 'a torn rope or a component against the beam: the rule is broken') },
   ],
   knobs,
   actions,
@@ -210,7 +207,6 @@ export const skewScene: Scene<SState> = {
     const DEP: Comp[] = ['kcm', 'sched', 'kl-cp', 'kl-w1', 'kp-w1', 'kl-w2', 'kubectl'];
     const fam = (c: Comp) => (c === 'kcm' || c === 'sched' ? 'cp' : c === 'kubectl' ? 'neutral' : 'node');
     const chipState = (c: Comp) => (blocked(c) || st.ropes.some((r) => !r.ok && r.a === c) ? 'err' : undefined);
-    // RU-DRAFT: «на пределе» (the label on a rope pulled to its limit).
     const limit = t(bi('на пределе', 'at the limit'));
     if (!v.narrow) {
       const left = 60, top = 74, rung = 54, w = 724, bh = 40, beamH = 14;

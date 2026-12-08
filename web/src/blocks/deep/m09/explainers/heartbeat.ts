@@ -94,35 +94,32 @@ export function run(p: Params, broken: Set<string>): Frame<HState>[] {
       '{s} seconds have passed and the lease of {n} has not been renewed for a long time, yet the node is still Ready. The node lifecycle controller should mark it, and kube-controller-manager is stopped.'), { s: 120, n: vName }), 'kcm',
     { t: 120, nodes: at(120) },
     { tool: `$ kubectl get nodes\nNAME       STATUS   ROLES           AGE   VERSION\ncp-1       Ready    control-plane   12d   v1.36.7\nworker-1   Ready    <none>          12d   v1.36.7\nworker-2   Ready    <none>          12d   v1.36.7`,
-      note: bi('Состояние узла пишут двое: kubelet сообщает, что жив, а контроллер в kube-controller-manager отмечает молчащий узел. Без контроллера кластер не узнаёт о потере узла, и поды на нём числятся готовыми.', 'Two parties write a node’s state: the kubelet reports that it is alive, and the controller in kube-controller-manager marks a silent node. Without the controller the cluster never learns the node is lost, and its pods still count as ready.') });
+      note: bi('Состояние узла пишут двое: kubelet сообщает, что работает, а контроллер в kube-controller-manager отмечает узел, который перестал продлевать аренду. Без контроллера кластер не узнаёт о потере узла, и поды на нём числятся готовыми.', 'Two parties write a node’s state: the kubelet reports that it is alive, and the controller in kube-controller-manager marks a node that stopped renewing its lease. Without the controller the cluster never learns the node is lost, and its pods still count as ready.') });
     return frames;
   }
-  // RU-DRAFT: «…: аренды он проверяет раз в пять секунд» (why 55 and not 50 seconds).
   push('notready', fmt(bi(
-    'Через {s} секунд контроллер видит, что аренда {n} не продлевалась дольше 50 секунд: аренды он проверяет раз в пять секунд. Он ставит условию Ready значение Unknown с причиной NodeStatusUnknown и вешает на узел два запрета node.kubernetes.io/unreachable, NoSchedule и NoExecute.',
+    'На {s}-й секунде контроллер, который проверяет аренды раз в пять секунд, замечает, что аренда {n} не продлевалась дольше 50 секунд. Он ставит условию Ready значение Unknown и добавляет узлу taint node.kubernetes.io/unreachable с эффектами NoSchedule и NoExecute.',
     'At {s} seconds the controller, which checks the leases every five seconds, sees that {n} has not renewed its lease for over 50 seconds. It sets Ready to Unknown with the reason NodeStatusUnknown and puts two node.kubernetes.io/unreachable taints, NoSchedule and NoExecute, on the node.'), { s: mark, n: vName }), `node-${victim}`,
   { t: mark, nodes: at(mark).map((n, i) => (i === victim ? { ...n, ready: 'Unknown', taints: true } : n)), pods: st.pods.map((x) => (x.node === victim ? { ...x, st: 'notready' } : x)) });
   push('endpoints', fmt(bi(
-    'Под {p} на узле {n} больше не считается готовым, и сервис перестаёт слать ему запросы. Сам под пока остаётся в API: запрет NoExecute он терпит {tol} секунд, такой срок ему добавил плагин допуска DefaultTolerationSeconds.',
+    'Под {p} на узле {n} больше не считается готовым, и сервис перестаёт слать ему запросы. Сам под пока остаётся в API: taint NoExecute он терпит {tol} секунд, такой срок ему добавил плагин допуска DefaultTolerationSeconds.',
     'The pod {p} on {n} no longer counts as ready, and the Service stops sending it requests. The pod itself stays in the API for now: it tolerates the NoExecute taint for {tol} seconds, a term the DefaultTolerationSeconds admission plugin added to it.'), { p: POD_NAMES[victim], n: vName, tol }), `pod-${victim}`, {});
   const evict = mark + tol;
   if (phase >= 1) {
-    // RU-DRAFT: the whole caption (the pod is marked for deletion and stays Terminating).
     push('evict', fmt(bi(
-      'Через {tol} секунд после запрета, на {s}-й секунде, контроллер помечает под {p} на удаление. В API под остаётся в состоянии Terminating, пока kubelet узла не подтвердит остановку. Kubelet молчит, поэтому контейнер пода на узле продолжает работать.',
-      '{tol} seconds after the taint, at second {s}, the controller marks the pod {p} for deletion. The pod stays in the API as Terminating until the node’s kubelet confirms that it has stopped. The kubelet is silent, so the pod’s container keeps running on the node.'), { tol, s: evict, p: POD_NAMES[victim] }), `pod-${victim}`,
+      'Через {tol} секунд после появления taint, на {s}-й секунде, контроллер помечает под {p} на удаление. В API под остаётся в состоянии Terminating, пока kubelet узла не подтвердит остановку, а kubelet остановлен, поэтому контейнер пода на узле продолжает работать.',
+      '{tol} seconds after the taint, at second {s}, the controller marks the pod {p} for deletion. The pod stays in the API as Terminating until the node’s kubelet confirms that it has stopped. The kubelet is stopped, so the pod’s container keeps running on the node.'), { tol, s: evict, p: POD_NAMES[victim] }), `pod-${victim}`,
     { t: evict, nodes: at(evict), pods: st.pods.map((x) => (x.node === victim ? { ...x, st: 'ghost' } : x)) });
     const dest = victim === 2 ? 1 : 2;
     push('replace', fmt(bi(
-      'ReplicaSet видит, что подов web стало меньше, и создаёт {q}. Планировщик ставит его на {d}: на {n} висит запрет NoSchedule. Через несколько секунд новый под готов, и у сервиса снова три адреса.',
-      'The ReplicaSet sees one web pod missing and creates {q}. The scheduler puts it on {d}: {n} carries the NoSchedule taint. A few seconds later the new pod is ready, and the Service has three addresses again.'), { q: NEW_POD, d: HB_NODES[dest], n: vName }), 'rs',
+      'ReplicaSet видит, что подов web стало меньше, и создаёт {q}. Планировщик ставит его на {d}, потому что у {n} есть taint NoSchedule. Через несколько секунд новый под готов, и у сервиса снова три адреса.',
+      'The ReplicaSet sees one web pod missing and creates {q}. The scheduler puts it on {d}, because {n} has the NoSchedule taint. A few seconds later the new pod is ready, and the Service has three addresses again.'), { q: NEW_POD, d: HB_NODES[dest], n: vName }), 'rs',
     { t: evict + 5, nodes: at(evict + 5), pods: [...st.pods, { name: NEW_POD, node: dest, st: 'ready' }] });
   }
   if (phase >= 2) {
     const back = evict + 60;
-    // RU-DRAFT: the last sentence (the kubelet confirms the stop, and the pod leaves the API).
     push('back', fmt(bi(
-      'Kubelet на {n} снова запущен. Он сразу продлевает аренду, контроллер возвращает узлу Ready и снимает запреты. Kubelet видит, что под {p} помечен на удаление, останавливает его контейнер и подтверждает остановку, и под исчезает из API.',
+      'Kubelet на {n} снова запущен. Он сразу продлевает аренду, и контроллер возвращает узлу Ready и снимает taint. Затем kubelet находит, что под {p} помечен на удаление, останавливает его контейнер и сообщает API-серверу об остановке, после чего под удаляется из API.',
       'The kubelet on {n} is started again. It renews the lease at once, the controller sets the node back to Ready and removes the taints. The kubelet sees that the pod {p} is marked for deletion, stops its container and confirms the stop, and the pod leaves the API.'), { n: vName, p: POD_NAMES[victim] }), `node-${victim}`,
     { t: back, nodes: st.nodes.map((n, i) => (i === victim ? { kubelet: true, renew: back, ready: 'True', taints: false } : { ...n, renew: Math.floor(back / RENEW) * RENEW })), pods: st.pods.filter((x) => x.st !== 'ghost') });
   }
@@ -133,7 +130,7 @@ const NODE = bi('Узлы', 'The nodes');
 const POD = bi('Поды', 'The pods');
 const knobs: Knob[] = [
   { id: 'node', label: bi('На каком узле остановить kubelet', 'Which node’s kubelet to stop'), kind: 'choice', default: 'worker-2', group: NODE, options: [{ id: 'worker-1', label: bi('worker-1', 'worker-1') }, { id: 'worker-2', label: bi('worker-2', 'worker-2') }] },
-  { id: 'tol', label: bi('Сколько секунд под терпит запрет unreachable', 'How many seconds a pod tolerates the unreachable taint'), kind: 'range', min: 60, max: 300, step: 60, default: 300, unit: bi('с', 's'), group: POD },
+  { id: 'tol', label: bi('Сколько секунд под терпит taint unreachable', 'How many seconds a pod tolerates the unreachable taint'), kind: 'range', min: 60, max: 300, step: 60, default: 300, unit: bi('с', 's'), group: POD },
   // The whole story plays by default: the kubelet stops, the node is marked, the pod is replaced, the kubelet returns.
   { id: 'phase', label: bi('Ход событий', 'The course of events'), kind: 'range', default: 2, hidden: true },
 ];
@@ -168,13 +165,12 @@ const leaseCard = (i: number) => ({
 const nodeCard = (i: number) => ({
   title: HB_NODES[i],
   what: bi('Узел кластера. Лампа вспыхивает, когда kubelet продлевает аренду, а метка показывает условие Ready из `kubectl get nodes`.', 'A node of the cluster. The light flashes when the kubelet renews the lease, and the badge shows the Ready condition from `kubectl get nodes`.'),
-  who: bi('Объект Node регистрирует kubelet, условие Unknown и запреты ставит контроллер жизненного цикла узлов.', 'The kubelet registers the Node object; the node lifecycle controller sets Unknown and the taints.'),
+  who: bi('Объект Node регистрирует kubelet, условие Unknown и taint ставит контроллер жизненного цикла узлов.', 'The kubelet registers the Node object; the node lifecycle controller sets Unknown and the taints.'),
   see: `kubectl describe node ${HB_NODES[i]}`,
 });
 const podCard = (i: number) => ({
   title: POD_NAMES[i],
-  // RU-DRAFT: «бледный контур с пометкой Terminating…».
-  what: bi('Под Deployment web. Серый пунктир значит, что под больше не готов; бледный контур с пометкой Terminating значит, что под помечен на удаление, а его контейнер ещё работает на узле.', 'A pod of the web Deployment. A grey dashed frame means the pod is no longer ready; a pale outline marked Terminating means the pod is marked for deletion while its container still runs on the node.'),
+  what: bi('Под Deployment web. Серая пунктирная рамка показывает, что под больше не готов, а бледный контур с пометкой Terminating — что под помечен на удаление, хотя его контейнер ещё работает на узле.', 'A pod of the web Deployment. A grey dashed frame means the pod is no longer ready; a pale outline marked Terminating means the pod is marked for deletion while its container still runs on the node.'),
   who: bi('ReplicaSet web; выселяет его контроллер жизненного цикла узлов.', 'The web ReplicaSet; the node lifecycle controller evicts it.'),
   see: 'kubectl get pods -o wide',
 });
@@ -182,15 +178,13 @@ const podCard = (i: number) => ({
 export const heartbeatScene: Scene<HState> = {
   id: 'deep.x.m09-heartbeat',
   title: bi('Пульс узла', 'The node’s pulse'),
-  // RU-DRAFT: the summary.
   summary: bi(
-    'Три узла с лампой пульса и песочными часами аренды. Часы отсчитывают 50 секунд, которые контроллер узлов ждёт без продления аренды. Схема показывает, как kubelet одного узла останавливается, контроллер отмечает узел и ReplicaSet создаёт новый под.',
+    'На схеме три узла, у каждого лампа пульса и песочные часы аренды. Часы отсчитывают 50 секунд, которые контроллер узлов ждёт продления аренды, прежде чем отметить узел. Схема показывает, как останавливается kubelet одного узла, как контроллер отмечает этот узел и как ReplicaSet создаёт вместо его пода новый под на другом узле.',
     'Three nodes, each with a pulse light and a lease hourglass. The hourglass counts the 50 seconds the node controller waits without a lease renewal. The diagram shows the kubelet of one node stopping, the controller marking the node and the ReplicaSet creating a new pod.'),
   legend: [
     { cls: 'sw-ok', text: bi('kubelet продлевает аренду, узел Ready', 'the kubelet renews the lease, the node is Ready') },
-    { cls: 'sw-err', text: bi('узел NotReady, на нём запреты unreachable', 'the node is NotReady and carries the unreachable taints') },
-    // RU-DRAFT: the legend line of a Terminating pod.
-    { cls: 'sw-pale', text: bi('под помечен на удаление (Terminating), контейнер ещё работает', 'the pod is marked for deletion (Terminating), its container still runs') },
+    { cls: 'sw-err', text: bi('узел NotReady, у него taint unreachable', 'the node is NotReady and has the unreachable taints') },
+    { cls: 'sw-pale', text: bi('под помечен на удаление (Terminating), а его контейнер ещё работает', 'the pod is marked for deletion (Terminating), its container still runs') },
   ],
   knobs,
   actions,
@@ -214,7 +208,7 @@ export const heartbeatScene: Scene<HState> = {
     why: bi('Узел отмечает не kubelet, а контроллер в kube-controller-manager, и он ждёт 50 секунд без продления аренды. Через 30 секунд узел ещё Ready, к 60-й секунде он уже NotReady. Если kube-controller-manager остановлен, узел остаётся Ready.', 'It is not the kubelet that marks the node but the controller in kube-controller-manager, and it waits 50 seconds without a lease renewal. After 30 seconds the node is still Ready; by second 60 it is NotReady. With kube-controller-manager stopped, the node stays Ready.'),
   }],
   cards: {
-    kcm: { title: bi('Контроллер жизненного цикла узлов', 'The node lifecycle controller'), what: bi('Часть kube-controller-manager. Раз в пять секунд проверяет аренды узлов. Если узел молчит дольше 50 секунд (флаг --node-monitor-grace-period), ставит Ready=Unknown и запреты unreachable, а по истечении терпения подов помечает их на удаление.', 'Part of kube-controller-manager. Every five seconds it checks the nodes’ leases. If a node is silent for more than 50 seconds (the --node-monitor-grace-period flag), it sets Ready=Unknown and the unreachable taints, and once the pods’ toleration runs out it marks them for deletion.'), who: bi('kube-controller-manager на узле control plane.', 'kube-controller-manager on a control-plane node.'), see: 'kubectl -n kube-system logs kube-controller-manager-cp-1 | grep -i node' },
+    kcm: { title: bi('Контроллер жизненного цикла узлов', 'The node lifecycle controller'), what: bi('Часть kube-controller-manager. Раз в пять секунд проверяет аренды узлов. Если аренда узла не продлевалась дольше 50 секунд (флаг --node-monitor-grace-period), контроллер ставит Ready=Unknown и taint unreachable, а когда истекает терпимость подов, помечает их на удаление.', 'Part of kube-controller-manager. Every five seconds it checks the nodes’ leases. If a node has not renewed its lease for more than 50 seconds (the --node-monitor-grace-period flag), it sets Ready=Unknown and the unreachable taints, and once the pods’ toleration runs out it marks them for deletion.'), who: bi('kube-controller-manager на управляющем узле.', 'kube-controller-manager on a control-plane node.'), see: 'kubectl -n kube-system logs kube-controller-manager-cp-1 | grep -i node' },
     rs: { title: 'ReplicaSet web', what: bi('Держит три пода web и создаёт замену вместо удалённого.', 'Keeps three web pods and creates a replacement for a deleted one.'), who: bi('Deployment web.', 'The web Deployment.'), see: 'kubectl get rs -l app=web' },
     clock: { title: bi('Часы', 'The clock'), what: bi('Секунды с момента, когда остановили kubelet.', 'Seconds since the kubelet was stopped.'), who: bi('Модель.', 'The model.'), see: 'date' },
     'lease-0': leaseCard(0), 'lease-1': leaseCard(1), 'lease-2': leaseCard(2),
@@ -279,8 +273,7 @@ export const heartbeatScene: Scene<HState> = {
       if (f.id !== 'start' && f.id !== 'watcher') st.pods.filter((p) => p.node === i).forEach((p, k) => {
         const idx = POD_NAMES.indexOf(p.name);
         const term = p.st === 'ghost';
-        // RU-DRAFT: «контейнер работает» (under a Terminating pod).
-        const sub = p.st === 'ready' ? bi('готов', 'ready') : p.st === 'notready' ? bi('не готов', 'not ready') : bi('контейнер работает', 'container runs');
+        const sub = p.st === 'ready' ? bi('готов', 'ready') : p.st === 'notready' ? bi('не готов', 'not ready') : bi('контейнер ещё работает', 'container still runs');
         out.push({
           key: `pod-${p.name}`, kind: 'pod', at: `node-${i}/slot-${k}`, w: rackW - 16, h: 38,
           label: N ? p.name.replace('web-7c9d4-', 'web-') : p.name, sub: N && term ? '' : t(sub), state: p.st, card: idx >= 0 ? `pod-${idx}` : 'pod-new', seq: 2,
@@ -293,7 +286,6 @@ export const heartbeatScene: Scene<HState> = {
     return out;
   },
   below(f) {
-    // RU-DRAFT: «Что покажет kubectl get pods -o wide».
     return h('div.dx-below', {},
       h('h5', {}, t(bi('Что покажет kubectl get nodes', 'What kubectl get nodes shows'))), h('pre.dx-term', {}, `$ kubectl get nodes\n${getNodes(f.state)}`),
       h('h5', {}, t(bi('Что покажет kubectl get pods -o wide', 'What kubectl get pods -o wide shows'))), h('pre.dx-term', {}, `$ kubectl get pods -o wide\n${getPods(f.state)}`));

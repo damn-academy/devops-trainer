@@ -14,9 +14,9 @@ export const FINAL_QUIZ: QuizItem[] = [
     kind: 'match',
     prompt: bi('Сопоставьте сертификат кластера kubeadm с тем, сколько он действует и как его продлевают', 'Match each certificate of a kubeadm cluster with how long it lasts and how it is renewed'),
     pairs: [
-      { id: 'ca', left: bi('`ca.crt`, удостоверяющий центр', '`ca.crt`, the certificate authority'), right: bi('действует десять лет, `kubeadm certs renew` его не трогает', 'lives ten years, `kubeadm certs renew` does not touch it') },
-      { id: 'apiserver', left: bi('`apiserver.crt`', '`apiserver.crt`'), right: bi('действует год, продлевается `kubeadm certs renew` или `kubeadm upgrade apply`', 'lives a year, renewed by `kubeadm certs renew` or `kubeadm upgrade apply`') },
-      { id: 'client', left: bi('`kubelet-client-current.pem`', '`kubelet-client-current.pem`'), right: bi('действует год, kubelet сам получает новый, отправив заявку CertificateSigningRequest', 'lives a year, the kubelet orders a new one itself with a CSR') },
+      { id: 'ca', left: bi('`ca.crt`, удостоверяющий центр', '`ca.crt`, the certificate authority'), right: bi('действует десять лет, `kubeadm certs renew` его не трогает', 'valid for ten years, `kubeadm certs renew` does not touch it') },
+      { id: 'apiserver', left: bi('`apiserver.crt`', '`apiserver.crt`'), right: bi('действует год, продлевается `kubeadm certs renew` или `kubeadm upgrade apply`', 'valid for a year, renewed by `kubeadm certs renew` or `kubeadm upgrade apply`') },
+      { id: 'client', left: bi('`kubelet-client-current.pem`', '`kubelet-client-current.pem`'), right: bi('действует год, kubelet сам получает новый, отправив заявку CertificateSigningRequest', 'valid for a year, the kubelet orders a new one itself with a CSR') },
       { id: 'serving', left: bi('`kubelet.crt`', '`kubelet.crt`'), right: bi('самоподписанный, по умолчанию не ротируется', 'self-signed, not rotated by default') },
     ],
     concepts: ['deep.cluster-ca', 'deep.cert-renewal', 'deep.cert-rotation'],
@@ -34,7 +34,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     answers: ['kubectl drain worker-2 --ignore-daemonsets'],
     misconceptions: [
       { match: '^kubectl cordon', why: bi('cordon только запрещает ставить новые поды, а работающие остаются на узле и остановятся вместе с ним.', 'cordon only forbids new pods, while the running ones stay on the node and stop together with it.') },
-      { match: '^kubectl drain worker-2\\s*$', why: bi('Без `--ignore-daemonsets` drain отказывается работать, потому что поды DaemonSet нечем заменить на других узлах.', 'Without `--ignore-daemonsets` drain refuses to work, because DaemonSet pods cannot be replaced on other nodes.') },
+      { match: '^kubectl drain worker-2\\s*$', why: bi('Без `--ignore-daemonsets` drain отказывается работать, потому что поды DaemonSet нечем заменить на других узлах.', 'Without `--ignore-daemonsets` drain fails, because DaemonSet pods cannot be replaced on other nodes.') },
     ],
     explain: bi('`kubectl drain` сначала делает то же, что cordon, а затем выселяет поды, и их контроллеры создают замену на других узлах. Поды DaemonSet остаются на месте, и флаг `--ignore-daemonsets` говорит, что это ожидаемо.', '`kubectl drain` first does what cordon does and then evicts the pods, and their controllers create replacements on other nodes. DaemonSet pods stay in place, and the `--ignore-daemonsets` flag says that this is expected.'),
     concepts: ['deep.kubeadm-upgrade'],
@@ -48,7 +48,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     bug: [2],
     why: {
       1: bi('API-сервер останавливают первым, чтобы никто не писал в базу во время подмены. Строка верна.', 'The API server is stopped first so that nobody writes to the database during the switch. The line is right.'),
-      2: bi('Флаг `--data-dir /var/lib/etcd` указывает на каталог, на котором уже работает etcd. etcdutl отказывается писать в непустой каталог, и восстанавливают в новый, например `/var/lib/etcd-restore`, а потом переключают на него манифест etcd. Этого шага в скрипте тоже нет.', '`--data-dir /var/lib/etcd` is the directory etcd runs on. etcdutl refuses to write into a non-empty directory, and the restore goes into a new one, for example `/var/lib/etcd-restore`, with etcd’s manifest then switched to it. The script lacks that step too.'),
+      2: bi('Флаг `--data-dir /var/lib/etcd` указывает на каталог, на котором уже работает etcd. etcdutl отказывается писать в непустой каталог, и восстанавливают в новый, например `/var/lib/etcd-restore`, а потом переключают на него манифест etcd. Этого шага в скрипте тоже нет.', '`--data-dir /var/lib/etcd` is the directory etcd runs on. etcdutl will not write into a non-empty directory, and the restore goes into a new one, for example `/var/lib/etcd-restore`, with etcd’s manifest then switched to it. The script lacks that step too.'),
       3: bi('Манифест API-сервера возвращают на место после подмены etcd. Строка верна.', 'The API server’s manifest goes back after etcd is switched. The line is right.'),
       4: bi('Перезапуск kubelet после восстановления советует документация Kubernetes. Строка верна.', 'The Kubernetes documentation advises restarting the kubelet after a restore. The line is right.'),
     },
@@ -100,6 +100,16 @@ export const final: Lesson = {
       ),
     },
     { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Проверка по модулю', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
+    {
+      id: 'cheatsheet',
+      kind: 'text',
+      step: 'review',
+      title: bi('Шпаргалка дежурного по кластеру kubeadm', 'An on-call cheat sheet for a kubeadm cluster'),
+      body: bi(
+        'Здесь собрано в одном месте то, что модуль разбирал по урокам. Эти задачи достаются дежурному по кластеру, собранному своими руками, а обновление кластера и поиск неисправности на узле входят в программу экзамена CKA.\n\n**Обновление на следующую минорную версию**\n\n1. Снять снимок etcd.\n2. Поставить на первый управляющий узел пакет kubeadm новой версии.\n3. `kubeadm upgrade plan`, затем `kubeadm upgrade apply v1.N.M`.\n4. На остальных управляющих узлах `kubeadm upgrade node`.\n5. Каждый узел по очереди: `kubectl drain УЗЕЛ --ignore-daemonsets`, пакеты kubelet и kubectl новой версии, `systemctl restart kubelet`, `kubectl uncordon УЗЕЛ`.\n\n**Продление сертификатов**\n\n1. `kubeadm certs check-expiration`, чтобы убедиться, что дело в сроках.\n2. `kubeadm certs renew all` на каждом управляющем узле.\n3. Перезапустить статические поды: вынести манифесты из `/etc/kubernetes/manifests` и через 20 секунд вернуть.\n4. Скопировать `/etc/kubernetes/admin.conf` в `~/.kube/config`.\n\n**Восстановление etcd из снимка**\n\n1. Вынести манифест `kube-apiserver.yaml` из `/etc/kubernetes/manifests`.\n2. `etcdutl snapshot restore СНИМОК --data-dir НОВЫЙ_КАТАЛОГ`.\n3. Поменять `hostPath` тома данных в `etcd.yaml` на новый каталог.\n4. Вернуть манифест API-сервера.\n5. `systemctl restart kubelet`.\n6. Записать новый каталог в `etcd.local.dataDir` ConfigMap `kubeadm-config`.\n\n**Узел NotReady**\n\n1. `systemctl status kubelet` и `journalctl -u kubelet`: причина почти всегда записана там.\n2. Конфигурация kubelet лежит в `/var/lib/kubelet/config.yaml`, а после правки kubelet перезапускают.\n3. Если kubelet работает, а API-сервер не отвечает, проверить каталог статических подов (`staticPodPath`).',
+        'This gathers in one place what the module covered lesson by lesson. These are the tasks that fall to the on-call engineer of a self-built cluster, and upgrading a cluster and troubleshooting a node are part of the CKA exam curriculum.\n\n**Upgrading to the next minor version**\n\n1. Take an etcd snapshot.\n2. Install the new kubeadm package on the first control-plane node.\n3. `kubeadm upgrade plan`, then `kubeadm upgrade apply v1.N.M`.\n4. On the other control-plane nodes, `kubeadm upgrade node`.\n5. Each node in turn: `kubectl drain NODE --ignore-daemonsets`, the new kubelet and kubectl packages, `systemctl restart kubelet`, `kubectl uncordon NODE`.\n\n**Renewing certificates**\n\n1. `kubeadm certs check-expiration`, to make sure the terms are the cause.\n2. `kubeadm certs renew all` on every control-plane node.\n3. Restart the static pods: move the manifests out of `/etc/kubernetes/manifests` and back after 20 seconds.\n4. Copy `/etc/kubernetes/admin.conf` to `~/.kube/config`.\n\n**Restoring etcd from a snapshot**\n\n1. Move the `kube-apiserver.yaml` manifest out of `/etc/kubernetes/manifests`.\n2. `etcdutl snapshot restore SNAPSHOT --data-dir NEW_DIRECTORY`.\n3. Change the `hostPath` of the data volume in `etcd.yaml` to the new directory.\n4. Move the API server’s manifest back.\n5. `systemctl restart kubelet`.\n6. Write the new directory into `etcd.local.dataDir` of the `kubeadm-config` ConfigMap.\n\n**A NotReady node**\n\n1. `systemctl status kubelet` and `journalctl -u kubelet`: the cause is almost always written there.\n2. The kubelet configuration is in `/var/lib/kubelet/config.yaml`, and the kubelet is restarted after an edit.\n3. If the kubelet runs but the API server does not answer, check the static pod directory (`staticPodPath`).',
+      ),
+    },
     {
       id: 'exam',
       kind: 'callout',

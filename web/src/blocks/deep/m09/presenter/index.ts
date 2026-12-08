@@ -4,137 +4,148 @@
 // prepare. The module index puts it onto the lessons.
 import { bi, type Bi } from '../../../../core/i18n';
 import type { LessonId, PresenterNote } from '../../../../core/types';
+import { FINAL_PRESENTER, LAB_CERTS_PRESENTER, LAB_ETCD_PRESENTER, LAB_NODE_PRESENTER, LAB_UPGRADE_PRESENTER } from './practice';
 
 const ANATOMY: Record<string, PresenterNote> = {
-  idea: { minutes: 4, note: bi('Аналогию с мастером цеха стоит рассказать вслух: kubelet выполняет решения control plane, но сам их не принимает.', 'Tell the foreman analogy out loud: the kubelet carries out the control plane’s decisions but does not make them.') },
-  config: { minutes: 5 },
+  idea: { minutes: 4, note: bi('Аналогию с мастером цеха стоит рассказать вслух: kubelet выполняет решения control plane, но сам их не принимает. Скажите и о том, где аналогия сознательно неполна: станки на заводе без мастера останавливаются, а контейнеры без kubelet продолжают работать. Это и есть главный опыт шага на настоящем узле дальше.', 'Tell the foreman analogy out loud: the kubelet carries out the control plane’s decisions but does not make them. Say also where the analogy is deliberately incomplete: machines in a factory stop without the foreman, while containers keep running without the kubelet. That is the main experience of the step on the real node later.') },
+  config: { minutes: 5, note: bi('kubeadm здесь упомянут впервые: скажите, что это программа, которой собран учебный кластер, а подробно её разберут в следующем уроке.', 'kubeadm is mentioned here for the first time: say it is the tool that built the training cluster, and the next lesson covers it.') },
   inside: {
     minutes: 12,
     note: bi('Слушатели работают от root на cp-1 в симуляторе. Покажите, что `cluster ff 60s` перематывает время: без этого узел не успеет стать NotReady.', 'Learners work as root on cp-1 in the simulator. Show that `cluster ff 60s` moves time forward: without it the node has no time to become NotReady.'),
     answer: bi('`cat /var/lib/kubelet/config.yaml` показывает `staticPodPath: /etc/kubernetes/manifests`; `kubectl get nodes -o wide` — колонку CONTAINER-RUNTIME с `containerd://`; после `systemctl stop kubelet` и `cluster ff 60s` cp-1 NotReady, а `kubectl get pods -n kube-system` по-прежнему отвечает; после `systemctl start kubelet` все узлы снова Ready.', '`cat /var/lib/kubelet/config.yaml` shows `staticPodPath: /etc/kubernetes/manifests`; `kubectl get nodes -o wide` shows the CONTAINER-RUNTIME column with `containerd://`; after `systemctl stop kubelet` and `cluster ff 60s` cp-1 is NotReady while `kubectl get pods -n kube-system` still answers; after `systemctl start kubelet` all nodes are Ready again.'),
   },
-  'real-intro': { minutes: 1 },
   real: {
-    minutes: 8,
+    minutes: 9,
     note: bi('Машина в браузере загружается около минуты: попросите слушателей открыть её, пока вы рассказываете вступление.', 'The machine in the browser boots in about a minute: ask learners to open it while you tell the introduction.'),
     answer: bi('`cat /var/lib/kubelet/config.yaml`; `kill $(cat /run/kubelet.pid)` и `crictl ps`: контейнер `web` в состоянии Running; `/usr/libexec/dt/lab-kube/kubelet-start` и снова `crictl ps`: тот же идентификатор контейнера, ATTEMPT 0.', '`cat /var/lib/kubelet/config.yaml`; `kill $(cat /run/kubelet.pid)` and `crictl ps`: the `web` container is Running; `/usr/libexec/dt/lab-kube/kubelet-start` and `crictl ps` again: the same container ID, ATTEMPT 0.'),
   },
-  heartbeat: { minutes: 4 },
-  'look-heartbeat-intro': { minutes: 1 },
-  'look-heartbeat': { minutes: 4, skip: bi('Скажите одной фразой: узел 50 секунд не продлевает аренду и становится NotReady, ещё через 300 секунд его поды выселяют.', 'Say it in one sentence: a node silent for 50 seconds becomes NotReady, and 300 seconds later its pods are evicted.') },
-  'outage-intro': { minutes: 1 },
+  heartbeat: {
+    minutes: 4,
+    note: bi('Здесь два таймера, и зал их путает. Первый, 50 секунд, решает, что узел пропал: контроллер не получал продления аренды. Второй, 300 секунд, даёт узлу шанс вернуться, прежде чем поды выселят: создавать поды заново дорого, а связь с узлом часто возвращается через минуту. Если спросят, почему 300 секунд, а не меньше: срок меняют терпимостью пода (`tolerationSeconds`), и для подов, которым важна быстрая замена, его уменьшают.', 'There are two timers here, and the room mixes them up. The first, 50 seconds, decides that the node is gone: the controller got no lease renewal. The second, 300 seconds, gives the node a chance to come back before its pods are evicted: recreating pods is costly, and contact with a node often returns within a minute. If asked why 300 seconds and not less: the term is changed with the pod’s toleration (`tolerationSeconds`), and pods that need a fast replacement get a shorter one.'),
+  },
+  'look-heartbeat': {
+    minutes: 5,
+    note: bi('Нажмите «Проиграть» и остановитесь после шага «Прошло 40 секунд»: «Узел ещё Ready. Кто и когда решит, что он пропал?» Ответ: контроллер в kube-controller-manager, когда аренда не продлевалась дольше 50 секунд, а замечает он это на 55-й секунде, потому что проверяет раз в пять секунд. Перед выселением спросите: «Под удалят. Остановится ли его контейнер на узле?» Ответ: нет, остановить его может только kubelet, поэтому под висит в Terminating. В конце скажите вслух, что под не переезжает: ReplicaSet создаёт новый под с новым именем на другом узле.', 'Press Play and stop after the step “40 seconds have passed”: “The node is still Ready. Who decides it is gone, and when?” The answer: the controller in kube-controller-manager, once the lease has not been renewed for over 50 seconds, and it notices at second 55 because it checks every five seconds. Before the eviction ask: “The pod will be deleted. Will its container stop on the node?” The answer: no, only the kubelet could stop it, so the pod hangs in Terminating. At the end say out loud that the pod does not move: the ReplicaSet creates a new pod with a new name on another node.'),
+    skip: bi('Скажите одной фразой: узел 50 секунд не продлевает аренду и становится NotReady, ещё через 300 секунд его поды выселяют.', 'Say it in one sentence: a node that has not renewed its lease for 50 seconds becomes NotReady, and 300 seconds later its pods are evicted.') },
   outage: {
-    minutes: 8,
+    minutes: 9,
+    note: bi('Команды `cluster …` — команды тренажёра, их нет в настоящем кластере. Скажите это при первом же упоминании, иначе слушатели будут искать их в документации.', 'The `cluster …` commands are trainer commands that a real cluster does not have. Say so at the first mention, or learners will look for them in the documentation.'),
     answer: bi('`cluster power off worker-1`, `cluster ff 60s`: worker-1 NotReady; после `cluster ff 6m` все четыре пода `web` работают на других узлах.', '`cluster power off worker-1`, `cluster ff 60s`: worker-1 is NotReady; after `cluster ff 6m` all four `web` pods run on other nodes.'),
   },
-  'look-node-intro': { minutes: 1 },
-  'look-node': { minutes: 3 },
-  check: { minutes: 3, answer: bi('Остановленный kubelet не трогает работающие контейнеры. Порядок: аренда перестаёт обновляться, NotReady через 50 секунд, выселение через 300, замена на других узлах.', 'A stopped kubelet leaves running containers alone. The order: the lease stops being renewed, NotReady after 50 seconds, eviction after 300, replacements on other nodes.') },
-  summary: { minutes: 1 },
+  'look-node': {
+    minutes: 4,
+    note: bi('Это справочная схема, а не история: пройдите её сверху вниз одной фразой на элемент и откройте две карточки, kubelet и линию 10250. Линия 10250 понадобится в уроке о сертификатах: по ней API-сервер приходит к kubelet за журналами и `exec`. Попросите слушателей вернуться к схеме, когда в лабораторной узел не выйдет на связь.', 'This is a reference diagram, not a story: walk it top to bottom with one sentence per element and open two cards, the kubelet and the line 10250. The line 10250 will matter in the lesson on certificates: over it the API server comes to the kubelet for logs and `exec`. Ask learners to come back to the diagram when a node does not come back in the lab.'),
+  },
+  check: { minutes: 4, answer: bi('Остановленный kubelet не трогает работающие контейнеры. Порядок: аренда перестаёт обновляться, NotReady через 50 секунд, выселение через 300, замена на других узлах.', 'A stopped kubelet leaves running containers alone. The order: the lease stops being renewed, NotReady after 50 seconds, eviction after 300, replacements on other nodes.') },
 };
 
 const JOIN: Record<string, PresenterNote> = {
   idea: { minutes: 4, note: bi('Спросите зал, как новая машина может доказать кластеру, что она своя, если сертификата у неё ещё нет.', 'Ask the room how a new machine can prove to the cluster that it belongs if it has no certificate yet.') },
-  kubeadm: { minutes: 4 },
+  kubeadm: { minutes: 4, note: bi('Вопрос зала «у нас EKS (GKE, Yandex Managed Kubernetes), нам это нужно?». Ответ: control plane, его сертификаты и etcd там обслуживает провайдер, и снимок etcd вам не дадут. Узлы, порядок версий, drain и uncordon, обновление групп узлов остаются вашей работой и там, а токены и подключение узлов облако делает само по тем же правилам.', 'A question from the room: “We run EKS (GKE, Yandex Managed Kubernetes); do we need this?” The answer: there the provider runs the control plane, its certificates and etcd, and you will not get an etcd snapshot. Nodes, the order of versions, drain and uncordon, upgrading node groups remain your work there too, and the cloud handles tokens and node joining itself by the same rules.') },
   tokens: {
     minutes: 8,
     answer: bi('`kubeadm token create --ttl 2h --print-join-command`, затем `kubeadm token list` (TTL 1h с минутами) и `kubectl get secrets -n kube-system` с `bootstrap-token-…` типа `bootstrap.kubernetes.io/token`.', '`kubeadm token create --ttl 2h --print-join-command`, then `kubeadm token list` (a TTL of 1h and minutes) and `kubectl get secrets -n kube-system` with `bootstrap-token-…` of type `bootstrap.kubernetes.io/token`.'),
   },
-  csr: { minutes: 4 },
-  'join-output': { minutes: 2 },
-  cert: { minutes: 3 },
+  csr: { minutes: 4, note: bi('Обратите внимание зала на то, что заявку на сертификат узла одобряет контроллер, а не человек: kubeadm заранее разрешил группе `system:bootstrappers` создавать такие заявки и включил их автоматическое одобрение.', 'Point out that a controller, not a person, approves the node’s certificate request: kubeadm allowed the `system:bootstrappers` group to create such requests and turned on their automatic approval in advance.') },
+  'join-output': { minutes: 2, note: bi('Прочитайте вывод сверху вниз и найдите в нём оба шага: проверку хеша CA и получение сертификата по заявке.', 'Read the output top to bottom and find both steps in it: the CA hash check and getting the certificate through the request.') },
+  cert: { minutes: 3, note: bi('Здесь заканчивается аналогия с пропуском: постоянный пропуск — это файл `kubelet-client-current.pem`, и в следующем уроке у него появится дата окончания.', 'This is where the pass analogy ends: the permanent pass is the file `kubelet-client-current.pem`, and in the next lesson it gets an end date.') },
   'node-cert': {
     minutes: 5,
     answer: bi('`openssl x509 -in /var/lib/kubelet/pki/kubelet-client-current.pem -noout -subject` печатает `subject=O=system:nodes, CN=system:node:cp-1`; с `-dates` — `notBefore` и `notAfter` через год.', '`openssl x509 -in /var/lib/kubelet/pki/kubelet-client-current.pem -noout -subject` prints `subject=O=system:nodes, CN=system:node:cp-1`; with `-dates`, `notBefore` and `notAfter` a year later.'),
   },
-  check: { minutes: 3, answer: bi('Хеш CA защищает машину от подставного сервера. Утёкший токен позволяет подключить свою машину, пока он действует, поэтому его удаляют командой `kubeadm token delete`.', 'The CA hash protects the machine from a fake server. A leaked token lets one join a machine while it lives, so it is deleted with `kubeadm token delete`.') },
-  summary: { minutes: 1 },
+  check: { minutes: 4, answer: bi('Хеш CA защищает машину от подставного сервера. Утёкший токен позволяет подключить свою машину, пока он действует, поэтому его удаляют командой `kubeadm token delete`.', 'The CA hash protects the machine from a fake server. A leaked token lets one join a machine while it is valid, so it is deleted with `kubeadm token delete`.') },
 };
 
 const CERTS: Record<string, PresenterNote> = {
-  idea: { minutes: 4, note: bi('Если в зале кто-то встречал такую аварию на своём кластере, дайте ему рассказать: такой рассказ лучше всего заинтересует зал.', 'If someone in the room has met this failure on their own cluster, let them tell it: it is the best hook of the lesson.') },
-  terms: { minutes: 3 },
-  'check-expiration': { minutes: 2 },
-  read: { minutes: 1 },
+  idea: { minutes: 4, note: bi('Если в зале кто-то встречал такую аварию на своём кластере, дайте ему рассказать: такой рассказ лучше всего заинтересует зал. Свяжите урок с заводом из первых уроков: у каждого пропуска есть дата, и наутро после неё проходная никого с таким пропуском не пускает.', 'If someone in the room has met this failure on their own cluster, let them tell it: it is the best hook of the lesson. Tie the lesson to the factory of the first lessons: every pass has a date, and the morning after it the gate lets nobody in with such a pass.') },
+  terms: { minutes: 3, note: bi('Если спросят, что будет, когда истечёт сам центр: через десять лет придётся выпускать новый CA и все сертификаты заново, а заодно раздать новый CA всем клиентам. Это отдельная процедура, и `kubeadm certs renew` её не делает.', 'If asked what happens when the authority itself expires: in ten years a new CA and all certificates have to be issued anew, and the new CA handed to every client. That is a separate procedure, and `kubeadm certs renew` does not do it.') },
+  'check-expiration': { minutes: 3, note: bi('Попросите зал найти в выводе строку `super-admin.conf` и объясните, чем она отличается от `admin.conf`: её сертификат в группе `system:masters`, которую RBAC не ограничивает, поэтому файл держат про запас.', 'Ask the room to find the `super-admin.conf` row in the output and explain how it differs from `admin.conf`: its certificate is in the `system:masters` group, which RBAC does not restrict, so the file is kept in reserve.') },
   expiry: {
     minutes: 6,
     answer: bi('`kubeadm certs check-expiration` показывает около 64 дней у листовых сертификатов; `openssl x509 -in /etc/kubernetes/pki/apiserver.crt -noout -ext subjectAltName` печатает имена `kubernetes…` и адреса 10.96.0.1, 192.168.56.11, 127.0.0.1.', '`kubeadm certs check-expiration` shows about 64 days for the leaf certificates; `openssl x509 -in /etc/kubernetes/pki/apiserver.crt -noout -ext subjectAltName` prints the `kubernetes…` names and the addresses 10.96.0.1, 192.168.56.11, 127.0.0.1.'),
   },
-  'calendar-intro': { minutes: 1 },
-  calendar: { minutes: 4, skip: bi('Покажите только перемотку до истечения и `kubeadm upgrade apply`, который сдвигает все полосы.', 'Show only the fast-forward to the expiry and `kubeadm upgrade apply`, which moves all the bars.') },
-  renewal: { minutes: 5 },
-  'renew-howto': { minutes: 1 },
-  renew: {
-    minutes: 12,
-    note: bi('Самая частая ошибка: после `renew all` слушатели сразу проверяют kubectl и думают, что продление не сработало. Попросите прочитать последнюю строку вывода kubeadm.', 'The most common mistake: after `renew all` learners check kubectl at once and think renewal failed. Ask them to read the last line of kubeadm’s output.'),
-    answer: bi('`kubectl get nodes` даёт ошибку x509; `kubeadm certs renew all`; манифесты в `/etc/kubernetes/manifests-off`, `cluster ff 20s`, обратно, `cluster ff 20s`; `cp /etc/kubernetes/admin.conf /root/.kube/config`; узлы видны.', '`kubectl get nodes` gives the x509 error; `kubeadm certs renew all`; the manifests to `/etc/kubernetes/manifests-off`, `cluster ff 20s`, back, `cluster ff 20s`; `cp /etc/kubernetes/admin.conf /root/.kube/config`; the nodes are visible.'),
+  calendar: {
+    minutes: 5,
+    note: bi('Проиграйте до вопроса «Что будет 02.03.2027?» и дайте залу ответить. После истечения спросите: «Что нужно сделать, чтобы кластер снова заработал целиком?» Добейтесь трёх ответов и покажите их на схеме по шагам: после `renew all` API-сервер сам перечитывает свой сертификат и kubelet снова подключается; после перезапуска статических подов controller-manager и scheduler входят с новыми сертификатами; после копии `admin.conf` проходит конверт kubectl. В конце нажмите «kubeadm upgrade apply» и покажите, что кластер, который обновляют, до этого дня не доходит.', 'Play up to the question “What happens on 02.03.2027?” and let the room answer. After the expiry ask: “What has to be done to make the whole cluster work again?” Get three answers and show them on the diagram step by step: after `renew all` the API server reloads its certificate itself and the kubelet connects again; after the static pods restart, controller-manager and scheduler log in with the new certificates; after the copy of `admin.conf`, kubectl’s envelope goes through. Finally press “kubeadm upgrade apply” and show that a cluster that gets upgraded never reaches that day.'),
+    skip: bi('Покажите только перемотку до истечения и `kubeadm upgrade apply`, который сдвигает все полосы.', 'Show only the fast-forward to the expiry and `kubeadm upgrade apply`, which moves all the bars.'),
   },
-  rotation: { minutes: 4 },
+  renewal: {
+    minutes: 5,
+    note: bi('Главное в этой порции — кто и как читает свой сертификат. kube-apiserver следит за файлом серверного сертификата и перечитывает его без перезапуска. controller-manager и scheduler прочитали клиентские сертификаты, вписанные в их kubeconfig, один раз при запуске, и без перезапуска входят со старыми. Спросите зал: «kubeadm только что выписал новый admin.conf. Почему ваш kubectl им не пользуется?» Ответ: kubectl читает `~/.kube/config`, а это копия, сделанная в день установки.', 'The key of this portion is who reads its certificate and how. kube-apiserver watches its serving certificate file and reloads it without a restart. controller-manager and scheduler read the client certificates embedded in their kubeconfigs once, at start, and keep logging in with the old ones until restarted. Ask the room: “kubeadm has just issued a new admin.conf. Why doesn’t your kubectl use it?” The answer: kubectl reads `~/.kube/config`, which is a copy made on the day of installation.'),
+  },
+  renew: {
+    minutes: 13,
+    note: bi('Самая частая ошибка: после `renew all` kubectl отвечает уже не x509, а Unauthorized, и слушатели думают, что продление не сработало. Попросите прочитать ошибку: сервер теперь в порядке, не пускают их собственный kubectl со старой копией `admin.conf`. Вторая ошибка: скопировав `admin.conf`, слушатели забывают про статические поды, и цель подсказывает, что controller-manager и scheduler входят со старыми сертификатами.', 'The most common mistake: after `renew all` kubectl answers Unauthorized instead of x509, and learners think the renewal failed. Ask them to read the error: the server is fine now, it is their own kubectl with the old copy of `admin.conf` that is turned away. The second mistake: having copied `admin.conf`, learners forget the static pods, and the goal tells them that controller-manager and scheduler log in with old certificates.'),
+    answer: bi('`kubectl get nodes` даёт ошибку x509; `kubeadm certs renew all`; `kubectl get nodes` теперь отвечает Unauthorized; `cp /etc/kubernetes/admin.conf /root/.kube/config`; манифесты в `/etc/kubernetes/manifests-off`, `cluster ff 20s`, обратно, `cluster ff 20s`; узлы видны, controller-manager и scheduler работают.', '`kubectl get nodes` gives the x509 error; `kubeadm certs renew all`; `kubectl get nodes` now answers Unauthorized; `cp /etc/kubernetes/admin.conf /root/.kube/config`; the manifests to `/etc/kubernetes/manifests-off`, `cluster ff 20s`, back, `cluster ff 20s`; the nodes are visible, controller-manager and scheduler work.'),
+  },
+  rotation: { minutes: 4, note: bi('Подчеркните разницу: свой клиентский сертификат kubelet продлевает сам, а сертификаты control plane продлевает администратор или `kubeadm upgrade apply`. Ротация работает, только пока работает API-сервер.', 'Stress the difference: the kubelet renews its own client certificate, while the control-plane certificates are renewed by the administrator or by `kubeadm upgrade apply`. Rotation works only while the API server works.') },
   rotate: {
     minutes: 6,
     answer: bi('`grep rotateCertificates /var/lib/kubelet/config.yaml` печатает `rotateCertificates: true`; после `cluster ff 300d` в `ls -l /var/lib/kubelet/pki` два файла `kubelet-client-…pem`, и ссылка current указывает на новый.', '`grep rotateCertificates /var/lib/kubelet/config.yaml` prints `rotateCertificates: true`; after `cluster ff 300d`, `ls -l /var/lib/kubelet/pki` has two `kubelet-client-…pem` files, and the current link points to the new one.'),
   },
-  check: { minutes: 3, answer: bi('API-сервер держит старый сертификат до перезапуска; при обновлениях чаще раза в год сертификаты не истекают; порядок: проверка, renew, манифесты наружу, обратно, копия admin.conf.', 'The API server keeps the old certificate until a restart; with upgrades more often than once a year the certificates never expire; the order: check, renew, manifests out, back, copy admin.conf.') },
-  summary: { minutes: 1 },
+  check: { minutes: 4, answer: bi('После `renew all` Unauthorized даёт старая копия `admin.conf` в `~/.kube/config`, а свой серверный сертификат API-сервер перечитал сам; при обновлениях чаще раза в год сертификаты не истекают; порядок: проверка, renew, манифесты наружу, обратно, копия admin.conf.', 'After `renew all` the Unauthorized comes from the old copy of `admin.conf` in `~/.kube/config`, while the API server reloaded its serving certificate itself; with upgrades more often than once a year the certificates never expire; the order: check, renew, manifests out, back, copy admin.conf.') },
 };
 
 const UPGRADE: Record<string, PresenterNote> = {
-  idea: { minutes: 3 },
-  skew: { minutes: 4 },
-  'ladder-intro': { minutes: 1 },
-  ladder: { minutes: 5, note: bi('Сначала нажмите «Показать правильный порядок», потом попросите зал предложить, что сломать.', 'Press “Show the right order” first, then ask the room what to break.') },
-  kubeadm: { minutes: 4 },
-  skip: { minutes: 1 },
-  'panel-howto': { minutes: 1, note: bi('Объясните, что `cluster upgrade-node` заменяет работу по ssh на другом узле: пакеты, перезапуск kubelet и перезагрузку.', 'Explain that `cluster upgrade-node` stands for the work over ssh on another node: packages, a kubelet restart and a reboot.') },
+  idea: { minutes: 3, note: bi('Скажите, что обновление кластера kubeadm входит в программу экзамена CKA, а на работе его делают три раза в год: это главная причина, по которой урок стоит пройти руками.', 'Say that upgrading a kubeadm cluster is part of the CKA exam curriculum, and at work it is done three times a year: that is the main reason to do the lesson by hand.') },
+  skew: { minutes: 4, note: bi('Назовите исключение для kubectl, иначе первый же опытный слушатель поймает вас: kubectl — клиент, и ему можно отличаться от API-сервера на одну версию в обе стороны. Если управляющих узлов несколько, их API-серверы отличаются не больше чем на одну версию.', 'Name the exception for kubectl, or the first experienced learner will catch you: kubectl is a client and may differ from the API server by one version either way. With several control-plane nodes, their API servers differ by at most one version.') },
+  ladder: {
+    minutes: 6,
+    note: bi('В схеме два управляющих узла, A и B, как в отказоустойчивом кластере; скажите это до первого шага. Нажмите «Проиграть» и остановитесь на шаге с controller-manager и scheduler: в схеме они ходят к обоим API-серверам через общий адрес, поэтому их обновляют после второго. На настоящем kubeadm controller-manager обращается к API-серверу своего узла, и `kubeadm upgrade apply` обновляет его сразу после API-сервера. Затем в «Сломать» отметьте «Обновить сначала узлы» и спросите, почему kubelet упёрся в балку. Ответ: новый kubelet может обратиться к полям, которых старый сервер не знает.', 'The diagram has two control-plane nodes, A and B, as in a highly available cluster; say so before the first step. Press Play and stop at the step with controller-manager and scheduler: in the diagram they reach both API servers through a shared address, so they go up after the second one. On a real kubeadm cluster controller-manager talks to the API server of its own node, and `kubeadm upgrade apply` upgrades it right after that API server. Then under Break it tick “Upgrade the nodes first” and ask why the kubelet hit the beam. The answer: a new kubelet may use fields the old server does not know.'),
+  },
+  kubeadm: { minutes: 4, note: bi('Вопрос зала «а если управляющих узлов три?». Ответ: `kubeadm upgrade apply` выполняют на первом, а на остальных `kubeadm upgrade node`; kube-proxy и CoreDNS kubeadm обновляет, когда обновлён последний управляющий узел.', 'A question from the room: “What if there are three control-plane nodes?” The answer: `kubeadm upgrade apply` runs on the first one and `kubeadm upgrade node` on the others; kubeadm upgrades kube-proxy and CoreDNS once the last control-plane node is upgraded.') },
+  skip: { minutes: 1, note: bi('Прочитайте с залом обе строки ошибки: kubeadm отказывается перепрыгнуть версию ещё на предварительной проверке, ничего не изменив.', 'Read both lines of the error with the room: kubeadm declines to skip a version in its preflight checks, before changing anything.') },
+  'panel-howto': { minutes: 1, note: bi('Объясните, что `cluster upgrade-node` — команда тренажёра: она заменяет работу по ssh на другом узле (пакеты, перезапуск kubelet и перезагрузку) и перед этим проверяет политику перекоса версий.', 'Explain that `cluster upgrade-node` is a trainer command: it stands for the work over ssh on another node (packages, a kubelet restart and a reboot) and checks the version skew policy first.') },
   'control-plane': {
     minutes: 8,
     answer: bi('`cluster upgrade-node worker-1 v1.37.3` отказывается: kubelet стал бы новее kube-apiserver v1.36.7; `kubeadm upgrade plan` предлагает `kubeadm upgrade apply v1.37.3`; `kubeadm upgrade apply v1.37.3 -y` заканчивается строкой SUCCESS.', '`cluster upgrade-node worker-1 v1.37.3` refuses: the kubelet would be newer than kube-apiserver v1.36.7; `kubeadm upgrade plan` offers `kubeadm upgrade apply v1.37.3`; `kubeadm upgrade apply v1.37.3 -y` ends with a SUCCESS line.'),
   },
-  'drain-idea': { minutes: 4 },
+  'drain-idea': { minutes: 4, note: bi('Если спросят, что будет, если у приложения PodDisruptionBudget: drain выселяет поды через Eviction API и ждёт, пока бюджет разрешит убрать следующий под. Бюджет, который не разрешает убрать ни одного, остановит drain навсегда, и это частая причина зависшего обновления.', 'If asked what happens when an application has a PodDisruptionBudget: drain evicts the pods through the Eviction API and waits until the budget allows the next pod to go. A budget that allows none stops drain forever, and that is a frequent cause of a stuck upgrade.') },
   nodes: {
     minutes: 12,
-    note: bi('cp-1 тоже освобождают: на нём работает CoreDNS, и без drain поды CoreDNS остановятся при перезагрузке.', 'cp-1 is drained too: CoreDNS runs on it, and without drain its pods stop with the reboot.'),
-    answer: bi('Для каждого узла: `kubectl drain УЗЕЛ --ignore-daemonsets`, `cluster ff 30s`, `cluster upgrade-node УЗЕЛ v1.37.3`, `kubectl uncordon УЗЕЛ`.', 'For each node: `kubectl drain NODE --ignore-daemonsets`, `cluster ff 30s`, `cluster upgrade-node NODE v1.37.3`, `kubectl uncordon NODE`.'),
+    note: bi('cp-1 тоже освобождают: на нём работают поды CoreDNS, и без drain они остановятся при перезагрузке.', 'cp-1 is drained too: CoreDNS runs on it, and without drain its pods stop with the reboot.'),
+    answer: bi('Для каждого узла: `kubectl drain УЗЕЛ --ignore-daemonsets`, `cluster upgrade-node УЗЕЛ v1.37.3`, `kubectl uncordon УЗЕЛ`.', 'For each node: `kubectl drain NODE --ignore-daemonsets`, `cluster upgrade-node NODE v1.37.3`, `kubectl uncordon NODE`.'),
   },
-  check: { minutes: 3, answer: bi('kubelet v1.34 при сервере v1.37 допустим; control plane первым, потому что kubelet не может быть новее сервера; порядок: kubeadm, plan, apply, drain, kubelet, uncordon.', 'kubelet v1.34 with server v1.37 is allowed; the control plane first because a kubelet may not be newer than the server; the order: kubeadm, plan, apply, drain, kubelet, uncordon.') },
-  summary: { minutes: 1 },
+  check: { minutes: 4, answer: bi('kubelet v1.34 при сервере v1.37 допустим; control plane первым, потому что kubelet не может быть новее сервера; порядок: kubeadm, plan, apply, drain, kubelet, uncordon.', 'kubelet v1.34 with server v1.37 is allowed; the control plane first because a kubelet may not be newer than the server; the order: kubeadm, plan, apply, drain, kubelet, uncordon.') },
 };
 
 const ETCD: Record<string, PresenterNote> = {
-  idea: { minutes: 4 },
-  tls: { minutes: 4, note: bi('Покажите, как `etcdctl member list` без флагов пять секунд ждёт ответа и завершается с ошибкой. Пусть слушатели увидят это сами, прежде чем добавить флаги.', 'Show `etcdctl member list` without flags: it waits five seconds. Let learners see it themselves before adding the flags.') },
-  'flags-howto': { minutes: 1 },
+  idea: { minutes: 4, note: bi('Вопрос зала «как часто снимать снимок?». Ответ: по расписанию и обязательно перед каждым обновлением control plane, хранить вне кластера и время от времени проверять восстановлением на отдельном стенде, иначе неизвестно, рабочий ли снимок.', 'A question from the room: “How often should we take a snapshot?” The answer: on a schedule and always before every control-plane upgrade, keep it outside the cluster and now and then check it by restoring on a separate test cluster, otherwise nobody knows whether the snapshot works.') },
+  tls: { minutes: 4, note: bi('Покажите, как `etcdctl member list` без флагов пять секунд ждёт ответа и завершается с ошибкой. Пусть слушатели увидят это сами, прежде чем добавить флаги. Вопрос зала «где на настоящем узле взять etcdctl?»: на узле kubeadm его нет; ставят ту же версию, что у etcd, или запускают внутри пода: `kubectl -n kube-system exec etcd-cp-1 -- etcdctl …`.', 'Show `etcdctl member list` without flags: it waits five seconds and fails. Let learners see it themselves before adding the flags. A question from the room: “Where do we get etcdctl on a real node?” A kubeadm node does not have it; install the same version as etcd or run it inside the pod: `kubectl -n kube-system exec etcd-cp-1 -- etcdctl …`.') },
   save: {
-    minutes: 8,
+    minutes: 9,
+    note: bi('На телефоне четыре флага неудобны: предложите вариант с переменными `ETCDCTL_*` из панели «Как пользоваться». Он работает и в симуляторе, и на настоящем узле.', 'On a phone four flags are awkward: suggest the variant with the `ETCDCTL_*` variables from the how-to panel. It works both in the simulator and on a real node.'),
     answer: bi('`etcdctl <флаги> member list -w table`; `etcdctl <флаги> snapshot save /var/backups/etcd-snap.db`; `etcdutl snapshot status /var/backups/etcd-snap.db -w table`.', '`etcdctl <flags> member list -w table`; `etcdctl <flags> snapshot save /var/backups/etcd-snap.db`; `etcdutl snapshot status /var/backups/etcd-snap.db -w table`.'),
   },
-  'photo-intro': { minutes: 1 },
-  photo: { minutes: 4, skip: bi('Скажите одной фразой: снимок возвращает объекты, но не данные томов.', 'Say it in one sentence: a snapshot brings back objects, but not volume data.') },
-  'restore-order': { minutes: 6 },
-  members: { minutes: 2 },
-  'restore-howto': { minutes: 1 },
+  photo: {
+    minutes: 5,
+    note: bi('Проиграйте до вопроса об after-backup и дайте залу ответить. Затем пройдите восстановление по четырём шагам схемы: API-сервер гаснет, снимок разворачивается в новый каталог, etcd переключают на этот каталог, API-сервер возвращается; это те же шаги, что в практике ниже. Потом в «Сломать» пропустите переключение каталога и спросите, почему shop не вернулся. Включите «А данные тома?» и покажите заявку в состоянии Lost: снимок etcd не резервная копия данных.', 'Play up to the question about after-backup and let the room answer. Then walk the restore through the four steps of the diagram: the API server goes dark, the snapshot is unpacked into a new directory, etcd is switched to that directory, the API server returns; these are the same steps as in the practice below. Then under Break it skip the directory switch and ask why shop did not come back. Switch on “What about volume data?” and show the claim in the Lost state: an etcd snapshot is not a backup of data.'),
+    skip: bi('Скажите одной фразой: снимок возвращает объекты, но не данные томов.', 'Say it in one sentence: a snapshot brings back objects, but not volume data.'),
+  },
+  'restore-order': { minutes: 6, note: bi('Самое трудное место урока — почему в `etcd.yaml` меняют путь тома, а флаг `--data-dir` оставляют прежним. Нарисуйте на доске: внутри контейнера путь `/var/lib/etcd` тот же, а снаружи на него смонтирован новый каталог узла. Если спросят про три управляющих узла: etcd из трёх участников восстанавливают на каждом узле из одного снимка с флагами `--name`, `--initial-cluster` и `--initial-advertise-peer-urls`.', 'The hardest place of the lesson is why the volume path changes in `etcd.yaml` while the `--data-dir` flag stays the same. Draw it on the board: inside the container the path `/var/lib/etcd` is the same, while outside the node’s new directory is mounted onto it. If asked about three control-plane nodes: a three-member etcd is restored on each node from one snapshot with the flags `--name`, `--initial-cluster` and `--initial-advertise-peer-urls`.') },
+  members: { minutes: 2, note: bi('Попросите зал найти два отличия до и после: новый ID участника и peer URL `http://localhost:2380`. Второе безвредно, пока участник один.', 'Ask the room to find two differences before and after: the new member ID and the peer URL `http://localhost:2380`. The second is harmless while there is one member.') },
   restore: {
-    minutes: 14,
-    note: bi('Попросите слушателей до перезапуска kubelet посмотреть `kubectl get pod etcd-cp-1 -n kube-system`: Pending после восстановления видели и на настоящем кластере.', 'Ask learners to look at `kubectl get pod etcd-cp-1 -n kube-system` before restarting the kubelet: Pending after a restore was seen on a real cluster too.'),
+    minutes: 15,
+    note: bi('Попросите слушателей до перезапуска kubelet посмотреть `kubectl get pod etcd-cp-1 -n kube-system`: Pending после восстановления видели и на настоящем кластере. Если цель не закрывается, сообщение называет пропущенный шаг: каталог не переключён, снимок не развёрнут или API-сервер не возвращён.', 'Ask learners to look at `kubectl get pod etcd-cp-1 -n kube-system` before restarting the kubelet: Pending after a restore was seen on a real cluster too. If the goal does not close, the message names the missed step: the directory is not switched, the snapshot is not unpacked or the API server is not back.'),
     answer: bi('`mv /etc/kubernetes/manifests/kube-apiserver.yaml /root/`; `etcdutl snapshot restore /var/backups/etcd-snap.db --data-dir /var/lib/etcd-restore`; `sed` меняет путь тома в `etcd.yaml`; `cluster ff 20s`; манифест API-сервера обратно; `cluster ff 20s`; `systemctl restart kubelet`.', '`mv /etc/kubernetes/manifests/kube-apiserver.yaml /root/`; `etcdutl snapshot restore /var/backups/etcd-snap.db --data-dir /var/lib/etcd-restore`; `sed` changes the volume path in `etcd.yaml`; `cluster ff 20s`; the API server’s manifest back; `cluster ff 20s`; `systemctl restart kubelet`.'),
   },
-  check: { minutes: 2, answer: bi('Вернутся объекты, но не данные тома; API-сервер останавливают, чтобы никто не писал в базу и кеш сервера не разошёлся с новой базой.', 'The objects come back, but not the volume data; the API server is stopped so nobody writes to the database and the server’s cache does not diverge from the new database.') },
-  summary: { minutes: 1 },
+  check: { minutes: 3, answer: bi('Вернутся объекты, но не данные тома; API-сервер останавливают, чтобы никто не писал в базу и кеш сервера не разошёлся с новой базой.', 'The objects come back, but not the volume data; the API server is stopped so nobody writes to the database and the server’s cache does not diverge from the new database.') },
 };
 
 const IMMUTABLE: Record<string, PresenterNote> = {
   idea: { minutes: 5, note: bi('Спросите зал, сколько у них узлов, которые никто не решится пересоздать.', 'Ask the room how many of their nodes nobody would dare to recreate.') },
-  capi: { minutes: 5 },
-  'machines-intro': { minutes: 1 },
-  machines: { minutes: 5 },
-  'panel-howto': { minutes: 1 },
+  capi: { minutes: 5, note: bi('Объясните, зачем нужен отдельный управляющий кластер: кластер не может надёжно заменять собственные управляющие машины, ведь на время замены он лишился бы той части себя, которая её ведёт. Подчеркните, что машины не переносят: контроллер создаёт новые и удаляет старые, как Deployment с подами.', 'Explain why a separate management cluster is needed: a cluster cannot reliably replace its own control-plane machines, because during the replacement it would lose the very part of itself that runs it. Stress that machines are not moved: the controller creates new ones and deletes old ones, as a Deployment does with pods.') },
+  machines: {
+    minutes: 6,
+    note: bi('Проиграйте до вопроса о пике и дайте залу ответить: четыре машины, потому что maxSurge 1 разрешает одну лишнюю. Обратите внимание на первые шаги: сначала KubeadmControlPlane заменяет управляющие машины, и только потом MachineDeployment меняет образ рабочих. Остальное можно пролистать до «Сломать диск» и показать, что сломанную машину не чинят, а заменяют.', 'Play up to the question about the peak and let the room answer: four machines, because maxSurge 1 allows one extra. Point out the first steps: the KubeadmControlPlane replaces the control-plane machines first, and only then the MachineDeployment changes the workers’ image. The rest can be skipped to “Break the disk” to show that a broken machine is not repaired but replaced.'),
+  },
+  'panel-howto': { minutes: 1, note: bi('`cluster replace-node` — команда тренажёра. В отличие от настоящего Cluster API, она не освобождает узел сама, и это сделано нарочно: слушатели увидят, зачем нужен drain.', '`cluster replace-node` is a trainer command. Unlike the real Cluster API it does not drain the node itself, and on purpose: learners see why drain is needed.') },
   replace: {
     minutes: 8,
-    answer: bi('`kubectl get nodes -o wide` показывает OS-IMAGE kuberoot; для каждого рабочего узла `kubectl drain УЗЕЛ --ignore-daemonsets`, `cluster ff 30s`, `cluster replace-node УЗЕЛ v1.37.3`; появляются worker-3 и worker-4.', '`kubectl get nodes -o wide` shows the kuberoot OS-IMAGE; for each worker `kubectl drain NODE --ignore-daemonsets`, `cluster ff 30s`, `cluster replace-node NODE v1.37.3`; worker-3 and worker-4 appear.'),
+    answer: bi('`kubectl get nodes -o wide` показывает OS-IMAGE kuberoot; для каждого рабочего узла `kubectl drain УЗЕЛ --ignore-daemonsets` и `cluster replace-node УЗЕЛ v1.37.3`; появляются worker-3 и worker-4.', '`kubectl get nodes -o wide` shows the kuberoot OS-IMAGE; for each worker `kubectl drain NODE --ignore-daemonsets` and `cluster replace-node NODE v1.37.3`; worker-3 and worker-4 appear.'),
   },
-  where: { minutes: 2 },
-  check: { minutes: 2, answer: bi('Узел заменяют машиной из того же образа; Machine — Pod, MachineSet — ReplicaSet, MachineDeployment — Deployment.', 'The node is replaced with a machine from the same image; Machine is Pod, MachineSet is ReplicaSet, MachineDeployment is Deployment.') },
-  summary: { minutes: 1 },
+  where: { minutes: 2, note: bi('Скажите, что имена узлов в Cluster API часто, но не всегда совпадают с именами Machine: это зависит от провайдера инфраструктуры.', 'Say that node names in Cluster API often, but not always, match the Machine names: it depends on the infrastructure provider.') },
+  check: { minutes: 3, answer: bi('Узел заменяют машиной из того же образа; Machine — Pod, MachineSet — ReplicaSet, MachineDeployment — Deployment.', 'The node is replaced with a machine from the same image; Machine is Pod, MachineSet is ReplicaSet, MachineDeployment is Deployment.') },
 };
 
 export const PRESENTER: Record<LessonId, Record<string, PresenterNote>> = {
@@ -144,22 +155,27 @@ export const PRESENTER: Record<LessonId, Record<string, PresenterNote>> = {
   'deep.cluster-upgrade': UPGRADE,
   'deep.etcd-backup': ETCD,
   'deep.immutable-nodes': IMMUTABLE,
+  'deep.m09.lab-node': LAB_NODE_PRESENTER,
+  'deep.m09.lab-upgrade': LAB_UPGRADE_PRESENTER,
+  'deep.m09.lab-etcd': LAB_ETCD_PRESENTER,
+  'deep.m09.lab-certs': LAB_CERTS_PRESENTER,
+  'deep.m09.final': FINAL_PRESENTER,
 };
 
 /** What the presenter of the whole module prepares. */
 export const MODULE_NOTE = bi(
-  'Модуль опирается на модули 2–8: объекты API, контроллеры, планировщик, Service и RBAC слушатели уже знают. Практика уроков идёт в симуляторе, от root на управляющем узле cp-1 кластера kubeadm, потому что настоящий кластер во вкладке не даёт ни kubeadm, ни файлов узла. Исключение — шаг урока 1 на настоящем узле из модуля 2, машине Linux в браузере с настоящим kubelet. Всё, что показано в выводах команд, записано на настоящем кластере kubeadm v1.36.7 → v1.37.3 с etcd 3.6.8, и на это можно сослаться, если спросят. Модуль рассчитан на четыре встречи до 90 минут: уроки 1 и 2, урок 3, урок 4, уроки 5 и 6. Лабораторные в конце модуля слушатели проходят сами между встречами.',
-  'The module builds on modules 2–8: learners already know API objects, controllers, the scheduler, Services and RBAC. The practice of the lessons runs in the simulator, as root on the control-plane node cp-1 of a kubeadm cluster, because the tab’s real cluster offers neither kubeadm nor the node’s files. The exception is the step of lesson 1 on the real node from module 2, a Linux machine in the browser with a real kubelet. Everything shown in command output was recorded on a real kubeadm cluster v1.36.7 → v1.37.3 with etcd 3.6.8, and one may point to that if asked. The module runs as four meetings of up to 90 minutes: lessons 1 and 2, lesson 3, lesson 4, lessons 5 and 6. Learners do the practice lessons at the end of the module on their own between meetings.',
+  'Модуль опирается на модули 2–8: объекты API, контроллеры, планировщик, Service и RBAC слушатели уже знают. Практика уроков идёт в симуляторе, от root на управляющем узле cp-1 кластера kubeadm, потому что настоящий кластер во вкладке не даёт ни kubeadm, ни файлов узла. Исключение — шаг урока 1 на настоящем узле из модуля 2, машине Linux в браузере с настоящим kubelet. Всё, что показано в выводах команд, записано на настоящем кластере kubeadm v1.36.7 → v1.37.3 с etcd 3.6.8, и на это можно сослаться, если спросят. Модуль рассчитан на четыре встречи до 90 минут: урок 1 (56 минут, с запасом на загрузку машины в браузере), уроки 2 и 3 (около 90 минут), урок 4 (около 50 минут) и уроки 5 и 6 (около 80 минут), а в конце четвёртой встречи — проверка по модулю. Лабораторные в конце модуля слушатели проходят сами между встречами, а ответы к ним и к экзамену есть в слое ведущего этих уроков.\n\nВопрос, который зададут почти наверняка: «у нас управляемый кластер, EKS или GKE, нам это нужно?» Control plane, его сертификаты и etcd там обслуживает провайдер, и снимок etcd вам не дадут. Узлы, порядок версий, drain и uncordon и обновление групп узлов остаются вашей работой и там.',
+  'The module builds on modules 2–8: learners already know API objects, controllers, the scheduler, Services and RBAC. The practice of the lessons runs in the simulator, as root on the control-plane node cp-1 of a kubeadm cluster, because the tab’s real cluster offers neither kubeadm nor the node’s files. The exception is the step of lesson 1 on the real node from module 2, a Linux machine in the browser with a real kubelet. Everything shown in command output was recorded on a real kubeadm cluster v1.36.7 → v1.37.3 with etcd 3.6.8, and one may point to that if asked. The module runs as four meetings of up to 90 minutes: lesson 1 (56 minutes, with room for the browser machine to boot), lessons 2 and 3 (about 90 minutes), lesson 4 (about 50 minutes) and lessons 5 and 6 (about 80 minutes), with the module quiz at the end of the fourth meeting. Learners do the labs at the end of the module on their own between meetings, and the presenter layer of those lessons has the answers to them and to the exam.\n\nA question that will almost certainly come: “We have a managed cluster, EKS or GKE; do we need this?” There the provider runs the control plane, its certificates and etcd, and you will not get an etcd snapshot. Nodes, the order of versions, drain and uncordon and upgrading node groups remain your work there too.',
 );
 
 /** Notes for the presenter of a whole lesson. */
 export const LESSON_NOTES: Record<LessonId, Bi> = {
   'deep.cluster-certs': bi(
-    'Перед уроком откройте модель календаря сертификатов и проверьте, что перемотка доходит до истечения. Во время практики следите, чтобы слушатели перематывали время после каждого перемещения манифестов.',
-    'Before the lesson open the certificate calendar model and check that fast-forward reaches the expiry. During the practice watch that learners move time forward after each move of the manifests.',
+    'Перед уроком откройте модель календаря сертификатов и проверьте, что «Проиграть» доходит до продления. Во время практики следите, чтобы слушатели перематывали время после каждого перемещения манифестов. Если спросят, откуда известно, что API-сервер перечитывает сертификат без перезапуска: так устроен kube-apiserver (пакет dynamiccertificates в k8s.io/apiserver следит за файлом), а клиентские сертификаты, вписанные в kubeconfig, client-go читает один раз.',
+    'Before the lesson open the certificate calendar model and check that Play reaches the renewal. During the practice watch that learners move time forward after each move of the manifests. If asked how we know the API server reloads its certificate without a restart: that is how kube-apiserver works (the dynamiccertificates package in k8s.io/apiserver watches the file), while client-go reads client certificates embedded in a kubeconfig once.',
   ),
   'deep.etcd-backup': bi(
-    'Флаги etcdctl длинные: подготовьте их в заметке, которую можно показать на экране, или попросите слушателей скопировать их из панели «Как выполнить».',
-    'The etcdctl flags are long: have them in a note you can show on screen, or ask learners to copy them from the how-to panel.',
+    'Флаги etcdctl длинные: подготовьте их в заметке, которую можно показать на экране, или попросите слушателей задать переменные `ETCDCTL_*` из панели «Как пользоваться».',
+    'The etcdctl flags are long: have them in a note you can show on screen, or ask learners to set the `ETCDCTL_*` variables from the how-to panel.',
   ),
 };

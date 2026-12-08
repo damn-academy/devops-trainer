@@ -4,9 +4,9 @@ import type { ItemText } from '../../diagrams/engine/types';
 export const text: Record<string, ItemText> = {
   apiserver: {
     label: 'kube-apiserver',
-    sub: { ru: 'на узле control plane', en: 'on a control-plane node' },
+    sub: { ru: 'на управляющем узле', en: 'on a control-plane node' },
     what: { ru: 'API-сервер кластера. Узел обменивается данными только с ним: получает описания своих подов, отправляет состояние и продлевает аренду. С etcd и с другими узлами kubelet напрямую не связывается.', en: 'The cluster’s API server. The node talks only to it: it receives its pods, sends its state and renews its lease. The kubelet never talks to etcd or to other nodes directly.' },
-    who: { ru: 'Kubelet узла control plane запускает его как статический под.', en: 'The kubelet of a control-plane node runs it as a static pod.' },
+    who: { ru: 'Kubelet управляющего узла запускает его как статический под.', en: 'The kubelet of a control-plane node runs it as a static pod.' },
     see: ['kubectl cluster-info', 'kubectl get --raw /readyz?verbose'],
   },
   node: {
@@ -24,14 +24,14 @@ export const text: Record<string, ItemText> = {
   fConfig: {
     label: 'config.yaml',
     sub: '/var/lib/kubelet/',
-    what: { ru: 'В файле записаны настройки kubelet: драйвер контрольных групп, адрес DNS кластера, пороги выселения, включена ли смена сертификата rotateCertificates. После правки kubelet нужно перезапустить.', en: 'The kubelet’s settings: the cgroup driver, the cluster DNS address, the eviction thresholds, whether rotateCertificates is on. After an edit the kubelet must be restarted.' },
+    what: { ru: 'В файле записаны настройки kubelet: драйвер контрольных групп, адрес DNS кластера, пороги выселения, включена ли ротация сертификата (rotateCertificates). После правки kubelet нужно перезапустить.', en: 'The kubelet’s settings: the cgroup driver, the cluster DNS address, the eviction thresholds, whether rotateCertificates is on. After an edit the kubelet must be restarted.' },
     who: { ru: 'kubeadm init и kubeadm join; kubeadm upgrade node обновляет его.', en: 'kubeadm init and kubeadm join; kubeadm upgrade node updates it.' },
     see: ['cat /var/lib/kubelet/config.yaml', 'systemctl restart kubelet'],
   },
   fKubeconf: {
     label: 'kubelet.conf',
     sub: '/etc/kubernetes/',
-    what: { ru: 'В kubeconfig kubelet записаны адрес API-сервера, корневой сертификат кластера и путь к клиентскому сертификату kubelet. Сам сертификат в файл не вписан и лежит отдельно, поэтому смена сертификата не меняет kubelet.conf.', en: 'The kubelet’s kubeconfig: the API server address, the cluster CA and the path to the kubelet client certificate. The certificate is not embedded but kept in a separate file, so replacing it does not change kubelet.conf.' },
+    what: { ru: 'В kubeconfig kubelet записаны адрес API-сервера, корневой сертификат кластера и путь к клиентскому сертификату kubelet. Сам сертификат в файл не вписан и лежит отдельно, поэтому ротация сертификата не меняет kubelet.conf.', en: 'The kubelet’s kubeconfig: the API server address, the cluster CA and the path to the kubelet client certificate. The certificate is not embedded but kept in a separate file, so replacing it does not change kubelet.conf.' },
     who: { ru: 'kubeadm join после первого обмена сертификатами.', en: 'kubeadm join after the first certificate exchange.' },
     see: ['cat /etc/kubernetes/kubelet.conf'],
   },
@@ -45,7 +45,7 @@ export const text: Record<string, ItemText> = {
   fManifests: {
     label: 'manifests/',
     sub: '/etc/kubernetes/',
-    what: { ru: 'Каталог статических подов. Kubelet запускает всё, что лежит здесь, без API-сервера; так на узлах control plane работают сам API-сервер, etcd, controller-manager и scheduler. На рабочем узле каталог обычно пуст.', en: 'The static pod directory. The kubelet runs whatever lies here without the API server; that is how the API server itself, etcd, the controller-manager and the scheduler run on control-plane nodes. On a worker node the directory is usually empty.' },
+    what: { ru: 'Каталог статических подов. Kubelet запускает всё, что лежит здесь, без API-сервера; так на управляющих узлах работают сам API-сервер, etcd, controller-manager и scheduler. На рабочем узле каталог обычно пуст.', en: 'The static pod directory. The kubelet runs whatever lies here without the API server; that is how the API server itself, etcd, the controller-manager and the scheduler run on control-plane nodes. On a worker node the directory is usually empty.' },
     who: { ru: 'kubeadm init кладёт сюда манифесты control plane.', en: 'kubeadm init puts the control-plane manifests here.' },
     see: ['ls /etc/kubernetes/manifests', 'crictl pods'],
   },
@@ -65,7 +65,7 @@ export const text: Record<string, ItemText> = {
   },
   containerd: {
     label: 'containerd',
-    sub: { ru: 'контейнерная среда', en: 'the container runtime' },
+    sub: { ru: 'среда выполнения', en: 'the container runtime' },
     what: { ru: 'Служба, которая хранит образы и управляет контейнерами. Kubelet обращается к ней по CRI через сокет /run/containerd/containerd.sock.', en: 'The service that keeps images and manages containers. The kubelet talks to it over CRI through the socket /run/containerd/containerd.sock.' },
     who: { ru: 'systemd запускает её как containerd.service.', en: 'systemd starts it as containerd.service.' },
     see: ['systemctl status containerd', 'crictl ps'],
@@ -129,11 +129,10 @@ export const text: Record<string, ItemText> = {
     who: { ru: 'Kubelet.', en: 'The kubelet.' },
     see: ['kubectl -n kube-node-lease get lease worker-1 -o yaml'],
   },
-  // RU-DRAFT: what and who of eExec.
   eExec: {
     label: '10250: logs, exec',
-    what: { ru: 'API-сервер сам обращается к kubelet на порт 10250, когда вы выполняете kubectl logs, exec или port-forward. Для этого он предъявляет клиентский сертификат apiserver-kubelet-client.', en: 'The API server itself connects to the kubelet on port 10250 when you run kubectl logs, exec or port-forward. For that it presents the client certificate apiserver-kubelet-client.' },
-    who: { ru: 'kube-apiserver по запросу kubectl.', en: 'kube-apiserver, on a kubectl request.' },
+    what: { ru: 'По этой линии API-сервер сам обращается к kubelet на порт 10250, когда вы выполняете kubectl logs, exec или port-forward. API-сервер предъявляет клиентский сертификат apiserver-kubelet-client, и kubelet пускает его по этому сертификату; самоподписанный серверный сертификат kubelet в кластере kubeadm по умолчанию никто не проверяет.', en: 'The API server itself connects to the kubelet on port 10250 when you run kubectl logs, exec or port-forward. It presents the client certificate apiserver-kubelet-client, and the kubelet admits it by that certificate; in a kubeadm cluster nobody checks the kubelet’s self-signed serving certificate by default.' },
+    who: { ru: 'kube-apiserver, когда kubectl просит журнал или доступ к контейнеру.', en: 'kube-apiserver, on a kubectl request.' },
     see: ['ss -tlnp | grep 10250', 'ls /etc/kubernetes/pki/apiserver-kubelet-client.crt'],
   },
   eProxy: {
@@ -150,7 +149,7 @@ export const text: Record<string, ItemText> = {
   },
   eCri: {
     label: 'CRI',
-    what: { ru: 'Интерфейс, по которому kubelet просит контейнерную среду создать песочницу пода и контейнеры в ней.', en: 'The interface over which the kubelet asks the container runtime to create a pod sandbox and the containers in it.' },
+    what: { ru: 'Интерфейс, по которому kubelet просит среду выполнения создать песочницу пода и контейнеры в ней.', en: 'The interface over which the kubelet asks the container runtime to create a pod sandbox and the containers in it.' },
     who: { ru: 'Kubelet через сокет containerd.', en: 'The kubelet, through containerd’s socket.' },
     see: ['crictl info'],
   },
