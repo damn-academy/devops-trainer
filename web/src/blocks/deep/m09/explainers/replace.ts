@@ -151,8 +151,8 @@ export const replaceScene: Scene<RState> = {
   id: 'deep.x.m09-replace',
   title: bi('Замена вместо ремонта', 'Replace instead of repair'),
   summary: bi(
-    'Слева узлы, которые чинили вручную, справа MachineDeployment из Cluster API с тремя машинами. Поменяйте образ и посмотрите, в каком порядке контроллер создаёт новые машины и удаляет старые, или сломайте один узел и посмотрите, кто его заменит.',
-    'Left: nodes repaired by hand; right: a Cluster API MachineDeployment with three machines. Change the image and watch the order in which the controller creates new machines and deletes old ones, or break one node and watch who replaces it.'),
+    'Слева узлы, которые чинили вручную, справа MachineDeployment из Cluster API с тремя рабочими машинами, а под ним KubeadmControlPlane с управляющими машинами, которые при обновлении заменяют первыми. Схема показывает, в каком порядке контроллеры создают новые машины и удаляют старые и кто заменяет сломанный узел.',
+    'On the left are nodes repaired by hand; on the right, a Cluster API MachineDeployment with three worker machines, and under it the KubeadmControlPlane with the control-plane machines, which an upgrade replaces first. The model shows the order in which the controllers create new machines and delete old ones, and who replaces a broken node.'),
   legend: [
     { cls: 'sw-ok', text: bi('машина работает, узел Ready', 'the machine runs, the node is Ready') },
     { cls: 'sw-env', text: bi('машина создаётся или удаляется', 'the machine is being created or deleted') },
