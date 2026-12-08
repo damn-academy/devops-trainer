@@ -6,8 +6,10 @@
 // A toggle adds the database volume of shop: the PVC object comes back, but
 // the disk it pointed to was deleted with the namespace, so the claim is
 // Lost; files on volumes are what Velero (module 6) keeps, not etcd.
-// Break: the snapshot is restored into a new directory, but etcd.yaml still
-// points at the old one, so nothing changes.
+// The restore takes the four steps of the lesson: the API server is stopped,
+// etcdutl unpacks the photo into a new directory, the hostPath of etcd.yaml
+// is switched to it (the kubelet restarts etcd on the restored data), and the
+// API server comes back. Break: the switch is skipped, so nothing changes.
 
 import { h } from '../../../../core/dom';
 import { bi, fmt, t, type Bi } from '../../../../core/i18n';
@@ -24,6 +26,11 @@ export interface PState {
   pods: number;
   disk: 'there' | 'gone' | 'none';
   restored: boolean;
+  /** The API server: not drawn yet, running, or stopped for the restore. */
+  api: 'none' | 'on' | 'off';
+  /** The new data directory etcdutl wrote, and the directory etcd.yaml mounts. */
+  newDir: boolean;
+  dataDir: string;
 }
 
 const BASE: Obj[] = [
@@ -43,7 +50,7 @@ export function run(p: Params, broken: Set<string>): Frame<PState>[] {
   const volume = !!p.volume;
   const late = p.snapAt === 'after';
   const frames: Frame<PState>[] = [];
-  let st: PState = { clock: '09:55', rev: 216, objs: volume ? [...BASE, PVC] : BASE, photo: null, pods: 3, disk: volume ? 'there' : 'none', restored: false };
+  let st: PState = { clock: '09:55', rev: 216, objs: volume ? [...BASE, PVC] : BASE, photo: null, pods: 3, disk: volume ? 'there' : 'none', restored: false, api: 'none', newDir: false, dataDir: '/var/lib/etcd' };
   const push = (id: string, caption: Bi, focus: string, patch: Partial<PState>, stop?: Frame<PState>['stop']) => {
     st = { ...st, ...patch };
     frames.push({ id, caption, focus, state: st, ...(stop ? { stop } : {}) });
@@ -64,7 +71,7 @@ export function run(p: Params, broken: Set<string>): Frame<PState>[] {
     push('delete', bi(
       'В 10:05 кто-то по ошибке удаляет пространство имён shop. Вместе с ним API-сервер удаляет все его объекты, а kubelet на узлах останавливает поды магазина.',
       'At 10:05 someone deletes the namespace shop by mistake. The API server deletes all its objects with it, and the kubelets on the nodes stop the shop pods.'), 'ns-shop',
-    { clock: '10:05', rev: st.rev + (volume ? 9 : 8), objs: without(st.objs, 'shop'), pods: 0, disk: volume ? 'gone' : 'none' });
+    { api: 'on', clock: '10:05', rev: st.rev + (volume ? 9 : 8), objs: without(st.objs, 'shop'), pods: 0, disk: volume ? 'gone' : 'none' });
     if (volume) push('disk', bi('Заявка data-db удалена, и том с политикой Delete удаляется вместе с ней: диска с файлами базы больше нет.', 'The claim data-db is deleted, and its volume with the Delete policy goes with it: the disk with the database files no longer exists.'), 'disk', {});
     push('after', bi(
       'В 10:07 другая команда создаёт пространство имён after-backup и работает в нём. Кластер работает дальше, и счётчик ревизий растёт.',
@@ -75,27 +82,39 @@ export function run(p: Params, broken: Set<string>): Frame<PState>[] {
   else { push('clock', bi('Наступает 10:00, время планового снимка.', 'It is 10:00, the time of the scheduled snapshot.'), 'photo', { clock: '10:00' }); snap(); disaster(); }
   if (phase === 1) return frames;
 
+  push('stop-api', bi(
+    'В 10:10 администратор выносит манифест kube-apiserver.yaml из /etc/kubernetes/manifests, и kubelet останавливает API-сервер. Пока идёт восстановление, ни один клиент и ни один контроллер не пишет в etcd.',
+    'At 10:10 the administrator moves the manifest kube-apiserver.yaml out of /etc/kubernetes/manifests, and the kubelet stops the API server. While the restore goes on, no client and no controller writes to etcd.'), 'api',
+  { clock: '10:10', api: 'off' });
+  push('unpack', bi(
+    'Команда etcdutl snapshot restore разворачивает файл снимка в новый каталог /var/lib/etcd-restore. etcd по-прежнему работает на прежнем каталоге /var/lib/etcd, поэтому карточки в ящике пока не изменились.',
+    'etcdutl snapshot restore unpacks the snapshot file into the new directory /var/lib/etcd-restore. etcd still runs on its old directory /var/lib/etcd, so the cards in the drawer have not changed yet.'), 'newdir',
+  { clock: '10:11', newDir: true });
   if (broken.has('olddir')) {
     push('wrongdir', bi(
-      'В 10:10 etcdutl snapshot restore разворачивает снимок в новый каталог /var/lib/etcd-restore. Но в манифесте etcd.yaml том данных по-прежнему указывает на /var/lib/etcd, и etcd запускается на старых данных.',
-      'At 10:10 etcdutl snapshot restore unpacks the snapshot into the new directory /var/lib/etcd-restore. But in the manifest etcd.yaml the data volume still points at /var/lib/etcd, and etcd comes up on the old data.'), 'etcd',
-    { clock: '10:10' },
+      'Манифест etcd.yaml не поправили, и том данных etcd по-прежнему указывает на /var/lib/etcd. Администратор возвращает API-сервер, и кластер работает на прежних данных, в которых shop нет.',
+      'The manifest etcd.yaml was left unchanged, and etcd’s data volume still points at /var/lib/etcd. The administrator brings the API server back, and the cluster runs on the old data, which has no shop.'), 'etcd',
+    { clock: '10:12', api: 'on' },
     { tool: '$ kubectl get ns shop\nError from server (NotFound): namespaces "shop" not found', note: bi('Восстановленные данные лежат в новом каталоге, но etcd о нём не знает. Поменяйте в /etc/kubernetes/manifests/etcd.yaml путь hostPath тома etcd-data на /var/lib/etcd-restore, и kubelet перезапустит etcd на них.', 'The restored data is in the new directory, but etcd does not know about it. Change the hostPath of the etcd-data volume in /etc/kubernetes/manifests/etcd.yaml to /var/lib/etcd-restore, and the kubelet restarts etcd on it.') });
     return frames;
   }
   const photo = st.photo!;
   const shopBack = photo.objs.some((o) => o.id === 'ns-shop');
-  push('restore', fmt(bi(
-    'В 10:10 администратор останавливает API-сервер, разворачивает снимок командой etcdutl snapshot restore и запускает etcd на восстановленных данных. Картотека снова такая, какой была на ревизии {r} в {c}.',
-    'At 10:10 the administrator stops the API server, unpacks the snapshot with etcdutl snapshot restore and starts etcd on the restored data. The card index is again as it was at revision {r} at {c}.'), { r: photo.rev, c: photo.clock }), 'etcd',
-  { clock: '10:10', objs: photo.objs.map((o) => (o.id === 'pvc' ? { ...o, note: 'lost' as const } : o)), rev: photo.rev, restored: true });
+  push('switch', fmt(bi(
+    'В манифесте etcd.yaml путь hostPath тома etcd-data меняют на /var/lib/etcd-restore. Kubelet замечает правку и перезапускает etcd, и etcd читает восстановленный каталог: картотека снова такая, какой была на ревизии {r} в {c}.',
+    'In the manifest etcd.yaml the hostPath of the etcd-data volume is changed to /var/lib/etcd-restore. The kubelet notices the edit and restarts etcd, and etcd reads the restored directory: the card index is again as it was at revision {r} at {c}.'), { r: photo.rev, c: photo.clock }), 'etcd',
+  { clock: '10:12', objs: photo.objs.map((o) => (o.id === 'pvc' ? { ...o, note: 'lost' as const } : o)), rev: photo.rev, restored: true, dataDir: '/var/lib/etcd-restore' });
+  push('api-up', bi(
+    'Манифест API-сервера возвращают в /etc/kubernetes/manifests, kubelet запускает API-сервер, и он читает все объекты заново из восстановленной базы. Клиенты и контроллеры снова читают и пишут в кластер.',
+    'The API server’s manifest goes back into /etc/kubernetes/manifests, the kubelet starts the API server, and it reads every object anew from the restored database. Clients and controllers read and write to the cluster again.'), 'api',
+  { clock: '10:13', api: 'on' });
   push('result', shopBack ? bi(
-    'Пространство имён shop вернулось, и контроллеры снова создают его поды: kubelet запускает их на узлах. Пространства имён after-backup нет, потому что его создали после снимка, и всё записанное после снимка потеряно.',
+    'Пространство имён shop вернулось, и контроллеры снова создают его поды, а kubelet запускает их на узлах. Пространства имён after-backup нет, потому что его создали после снимка, и всё записанное после снимка потеряно.',
     'The namespace shop is back, and the controllers create its pods again: the kubelets start them on the nodes. The namespace after-backup is gone, because it was created after the snapshot, and everything written after the snapshot is lost.')
     : bi(
       'Снимок сделан уже после удаления shop, поэтому восстановление его не вернуло, а after-backup остался: он был на фотографии. Снимок спасает только то, что было в кластере в момент съёмки.',
       'The snapshot was taken after shop had been deleted, so the restore did not bring it back, while after-backup stayed: it was in the photo. A snapshot saves only what the cluster had at the moment it was taken.'), shopBack ? 'ns-shop' : 'photo',
-  { pods: shopBack ? 3 : 0 });
+  { clock: '10:14', pods: shopBack ? 3 : 0 });
   if (volume && shopBack) {
     push('lost', bi(
       'Заявка data-db вернулась из снимка, но диска, на который она указывала, больше нет: заявка в состоянии Lost, и база не запускается. Снимок etcd хранит объекты API, а не файлы на томах; файлы сохраняет Velero.',
@@ -117,8 +136,8 @@ const knobs: Knob[] = [
 
 const actions: Act[] = [
   // Shortcuts to the key moments; Play and the step buttons walk through all of them.
-  { id: 'day', label: bi('Прожить утро: снимок и беда', 'Live through the morning: the snapshot and the accident'), apply: (p) => p, goto: 'snap' },
-  { id: 'restore', label: bi('Восстановить из снимка', 'Restore from the snapshot'), apply: (p) => p, goto: (f) => f.findIndex((x) => x.id === 'restore' || x.id === 'wrongdir') },
+  { id: 'day', label: bi('К снимку и аварии', 'To the snapshot and the accident'), apply: (p) => p, goto: 'snap' },
+  { id: 'restore', label: bi('К восстановлению из снимка', 'To the restore from the snapshot'), apply: (p) => p, goto: 'stop-api' },
 ];
 
 const objCard = (what: Bi) => ({ what, who: bi('Пишет API-сервер в etcd по запросам людей и контроллеров.', 'The API server writes it to etcd on the requests of people and controllers.') });
@@ -138,8 +157,8 @@ export const snapshotScene: Scene<PState> = {
   id: 'deep.x.m09-snapshot',
   title: bi('Снимок картотеки', 'A snapshot of the card index'),
   summary: bi(
-    'Слева etcd: карточки объектов и счётчик ревизий. Справа камера и фотография, то есть файл снимка. Внизу узлы с подами магазина и диск тома. Пройдите утро, в которое снимают снимок и случается авария, затем восстановите кластер и сравните карточки с фотографией.',
-    'Left: etcd with object cards and the revision counter. Right: the camera and the photo, that is the snapshot file. Below: the nodes with the shop pods and the volume disk. Live through a morning with a snapshot and an accident, then restore the cluster and compare the cards with the photo.'),
+    'Слева etcd: карточки объектов и счётчик ревизий. Справа камера и фотография, то есть файл снимка. Под ними API-сервер и каталог, в который разворачивают снимок, а внизу узлы с подами магазина и диск тома. Схема проходит утро, в которое снимают снимок и случается авария, и восстановление кластера; после него сравните карточки с фотографией.',
+    'On the left, etcd with object cards and the revision counter; on the right, the camera and the photo, that is the snapshot file. Under them are the API server and the directory the snapshot is unpacked into, and at the bottom the nodes with the shop pods and the volume disk. The model plays a morning with a snapshot and an accident, then the restore of the cluster; afterwards compare the cards with the photo.'),
   legend: [
     { cls: 'sw-ok', text: bi('объект есть в etcd', 'the object is in etcd') },
     { cls: 'sw-err', text: bi('объект вернулся, но его данных нет', 'the object is back, but its data is not') },
@@ -155,12 +174,12 @@ export const snapshotScene: Scene<PState> = {
       { id: 'no', text: bi('Нет, его нет на снимке', 'No, it is not in the snapshot') },
       { id: 'yes', text: bi('Да, восстановление только добавляет недостающее', 'Yes, a restore only adds what is missing') },
     ],
-    trigger: (c) => c.kind === 'frame' && c.id === 'restore',
+    trigger: (c) => c.kind === 'frame' && c.id === 'stop-api',
     resolve: (f) => (f.at(-1)!.state.objs.some((o: Obj) => o.id === 'ns-after') ? 'yes' : 'no'),
     why: bi('Восстановление не сливает снимок с текущими данными, а заменяет картотеку целиком. Всё, что записано после снимка, пропадает, поэтому снимки снимают часто и по расписанию.', 'A restore does not merge the snapshot with the current data; it replaces the whole card index. Everything written after the snapshot is lost, which is why snapshots are taken often and on a schedule.'),
   }],
   cards: {
-    etcd: { title: 'etcd', what: bi('Хранилище всех объектов кластера. Счётчик ревизий растёт с каждой записью.', 'The store of every object of the cluster. The revision counter grows with every write.'), who: bi('Статический под etcd на узле control plane, данные в /var/lib/etcd.', 'The etcd static pod on a control-plane node, data in /var/lib/etcd.'), see: 'etcdctl endpoint status -w table' },
+    etcd: { title: 'etcd', what: bi('Хранилище всех объектов кластера. Счётчик ревизий растёт с каждой записью.', 'The store of every object of the cluster. The revision counter grows with every write.'), who: bi('Статический под etcd на управляющем узле; каталог данных задаёт том etcd-data в /etc/kubernetes/manifests/etcd.yaml.', 'The etcd static pod on a control-plane node; the etcd-data volume in /etc/kubernetes/manifests/etcd.yaml sets its data directory.'), see: 'etcdctl endpoint status -w table' },
     photo: { title: 'etcd-snap.db', what: bi('Снимок — это копия всей базы etcd на одной ревизии в одном файле. Хранить его нужно вне кластера.', 'The snapshot: a copy of the whole etcd database at one revision in one file. Keep it outside the cluster.'), who: bi('Администратор командой etcdctl snapshot save или задание по расписанию.', 'The administrator with etcdctl snapshot save, or a scheduled job.'), see: 'etcdutl snapshot status etcd-snap.db -w table' },
     'ns-default': { title: 'Namespace default', ...objCard(bi('Пространство имён по умолчанию.', 'The default namespace.')), see: 'kubectl get ns' },
     'ns-shop': { title: 'Namespace shop', ...objCard(bi('Пространство имён магазина. При его удалении удаляются все объекты внутри.', 'The shop namespace. Deleting it deletes every object inside.')), see: 'kubectl get ns shop' },
@@ -170,13 +189,15 @@ export const snapshotScene: Scene<PState> = {
     secret: { title: 'Secret shop/db-password', ...objCard(bi('Пароль базы. Снимок etcd содержит секреты, поэтому его хранят так же бережно, как ключи кластера.', 'The database password. An etcd snapshot contains secrets, so it is kept as carefully as the cluster keys.')), see: 'kubectl -n shop get secret' },
     pvc: { title: 'PVC shop/data-db', ...objCard(bi('Заявка на том базы. Сама заявка — объект API, а файлы базы лежат на диске тома.', 'The database volume claim. The claim is an API object, while the database files are on the volume’s disk.')), see: 'kubectl -n shop get pvc' },
     disk: { title: bi('Диск тома', 'The volume disk'), what: bi('Диск с файлами базы. Его нет в etcd, и снимок etcd его не сохраняет.', 'The disk with the database files. It is not in etcd, and an etcd snapshot does not keep it.'), who: bi('Драйвер CSI по заявке data-db.', 'The CSI driver for the claim data-db.'), see: 'kubectl get pv' },
+    api: { title: 'kube-apiserver', what: bi('Через API-сервер в etcd пишут все клиенты и контроллеры. На время восстановления его останавливают, чтобы в базу никто не писал, а после запуска он читает объекты заново.', 'The API server: every client and controller writes to etcd through it. It is stopped for the restore so that nobody writes to the database, and once started it reads the objects anew.'), who: bi('Kubelet управляющего узла запускает его как статический под из /etc/kubernetes/manifests.', 'The kubelet of the control-plane node runs it as a static pod from /etc/kubernetes/manifests.'), see: 'ls /etc/kubernetes/manifests' },
+    newdir: { title: '/var/lib/etcd-restore', what: bi('Новый каталог данных, который etcdutl snapshot restore пишет из файла снимка. etcd начнёт работать на нём, только когда на этот каталог укажет том etcd-data в etcd.yaml.', 'The new data directory etcdutl snapshot restore writes from the snapshot file. etcd starts working on it only once the etcd-data volume in etcd.yaml points at it.'), who: bi('Администратор командой etcdutl snapshot restore etcd-snap.db --data-dir /var/lib/etcd-restore.', 'The administrator, with etcdutl snapshot restore etcd-snap.db --data-dir /var/lib/etcd-restore.'), see: 'ls /var/lib/etcd-restore/member' },
     pods: { title: bi('Поды магазина', 'The shop pods'), what: bi('Процессы на узлах. Их запускает kubelet по объектам из etcd и останавливает, когда объектов нет.', 'Processes on the nodes. The kubelet starts them from the objects in etcd and stops them when the objects are gone.'), who: bi('ReplicaSet и kubelet.', 'The ReplicaSet and the kubelet.'), see: 'kubectl -n shop get pods -o wide' },
   },
-  size: (narrow) => (narrow ? { w: 390, h: 720 } : { w: 800, h: 496 }),
+  size: (narrow) => (narrow ? { w: 390, h: 800 } : { w: 800, h: 496 }),
   run,
   time: (f) => secondsOf(f.state.clock),
   timeLabel: (sec) => hhmm(sec),
-  clockAt: (size) => (size.w < 500 ? [296, 514] : [size.w - 96, 344]),
+  clockAt: (size) => (size.w < 500 ? [296, 588] : [size.w - 96, 350]),
   // The living model: the drawer of etcd holds index cards and a revision
   // counter. The camera flashes and prints a photograph of the drawer; the
   // accident crosses cards out and throws them out of the drawer; the
@@ -187,7 +208,8 @@ export const snapshotScene: Scene<PState> = {
     const N = v.narrow;
     const out: Thing[] = [];
     const E = N ? { x: 6, y: 8, w: 378, h: 290 } : { x: 20, y: 16, w: 420, h: 300 };
-    out.push({ key: 'drawer', kind: 'box', ...E, label: 'etcd', props: { fam: 'store', shape: 'drawer' }, card: 'etcd' });
+    // The drawer is etcd on the data directory its manifest mounts: the switch of the restore changes it.
+    out.push({ key: 'drawer', kind: 'box', ...E, label: 'etcd', sub: `${t(bi('каталог данных', 'data directory'))}: ${st.dataDir}`, props: { fam: 'store', shape: 'drawer' }, card: 'etcd' });
     out.push({ key: 'rev', kind: 'counter', x: E.x + E.w - 130, y: E.y + 4, w: 120, h: 40, label: t(bi('ревизия', 'revision')), props: { n: st.rev }, card: 'etcd', seq: 1 });
     const name = (o: Obj) => `${o.kind} ${o.ns ? `${o.ns}/` : ''}${o.name}`;
     const ids = ['ns-default', 'ns-shop', 'deploy', 'cm', 'secret', 'pvc', 'ns-after'];
@@ -197,12 +219,12 @@ export const snapshotScene: Scene<PState> = {
       if (!o) continue;
       out.push({
         key: `card-${id}`, kind: 'card', x: E.x + 12, y: E.y + 48 + row++ * 34, w: E.w - 24, h: 28, label: name(o), state: o.note === 'lost' ? 'lost' : undefined,
-        props: { rev: o.rev }, card: id, from: st.restored ? 'photo' : undefined, seq: st.restored ? 1 + row * 0.4 : 0,
+        props: { rev: o.rev }, card: id, from: st.restored ? 'newdir' : undefined, seq: st.restored ? 1 + row * 0.4 : 0,
       });
     }
     // A namespace written after the snapshot is not in the photograph: the restore leaves its card outside.
     const lostAfter = st.restored && !st.objs.some((o) => o.id === 'ns-after') && st.photo && !st.photo.objs.some((o) => o.id === 'ns-after');
-    if (lostAfter) out.push({ key: 'card-ns-after', kind: 'card', x: E.x, y: N ? 500 : E.y + E.h + 10, w: N ? 260 : 320, h: 28, label: 'Namespace after-backup', state: 'struck', card: 'ns-after', seq: 2 });
+    if (lostAfter) out.push({ key: 'card-ns-after', kind: 'card', x: E.x, y: N ? 574 : E.y + E.h + 10, w: N ? 260 : 320, h: 28, label: 'Namespace after-backup', state: 'struck', card: 'ns-after', seq: 2 });
     // The camera and the photograph (the snapshot file).
     const C = N ? { x: 6, y: 318 } : { x: 466, y: 24 };
     // The camera comes in at the time of the scheduled snapshot.
@@ -217,15 +239,27 @@ export const snapshotScene: Scene<PState> = {
         props: { lines: st.photo.objs.map(name), lh: N ? 18 : 24 },
       });
     }
+    // The API server, which writes to etcd, and the new data directory of the restore.
+    if (st.api !== 'none') {
+      const A = N ? { x: 6, y: 504, w: 136, h: 56 } : { x: 466, y: 264, w: 150, h: 56 };
+      // The stopped API server: its manifest lies outside the static pod directory until the restore is done.
+      if (st.api === 'off') out.push({ key: 'api-out', kind: 'text', x: A.x, y: A.y + A.h + 4, w: A.w, label: t(bi('манифест вынесен', 'manifest moved out')), state: 'muted', props: { size: 'small' }, card: 'api' });
+      out.push({ key: 'api', kind: 'box', ...A, label: 'kube-apiserver', sub: t(st.api === 'on' ? bi('работает', 'running') : bi('остановлен', 'stopped')), state: st.api === 'off' ? 'off' : undefined, props: { fam: 'cp', shape: 'hex' }, card: 'api' });
+    }
+    if (st.newDir) {
+      const D = N ? { x: 150, y: 504, w: 234, h: 56 } : { x: 626, y: 264, w: 158, h: 70 };
+      const mounted = st.dataDir === '/var/lib/etcd-restore';
+      out.push({ key: 'newdir', kind: 'box', ...D, label: '/var/lib/etcd-restore', sub: t(mounted ? bi('etcd работает на нём', 'etcd runs on it') : fmt(bi('снимок, ревизия {r}', 'the snapshot, revision {r}'), { r: st.photo?.rev ?? st.rev })), from: 'photo', props: { fam: 'store' }, card: 'newdir' });
+    }
     // The nodes with the shop pods, and the volume disk.
-    const B = N ? { x: 6, y: 540, w: 378, h: 92 } : { x: 20, y: 368, w: 420, h: 112 };
+    const B = N ? { x: 6, y: 610, w: 378, h: 92 } : { x: 20, y: 368, w: 420, h: 112 };
     out.push({ key: 'nodes', kind: 'box', ...B, label: t(bi('Узлы: поды магазина', 'The nodes: shop pods')), props: { fam: 'node' }, card: 'pods' });
     for (let i = 0; i < 3; i++) {
       const pw = N ? 112 : 126;
       out.push({ key: `pod-${i}`, kind: 'pod', x: B.x + 10 + i * (pw + 8), y: B.y + (N ? 40 : 52), w: pw, h: 38, label: 'shop/web', sub: t(i < st.pods ? bi('работает', 'running') : bi('остановлен', 'stopped')), state: i < st.pods ? 'ready' : 'ghost', card: 'pods', seq: 2, motion: f.id === 'result' && i < st.pods ? 'layer' : undefined });
     }
     if (st.disk !== 'none') {
-      const D = N ? { x: 6, y: 646 } : { x: 470, y: 368 };
+      const D = N ? { x: 6, y: 716 } : { x: 470, y: 368 };
       if (st.disk === 'there') out.push({ key: 'disk', kind: 'vessel', x: D.x + 4, y: D.y + 8, w: 44, h: 60, value: 0.7, card: 'disk' });
       out.push({ key: 'disk-t', kind: 'text', x: D.x + 60, y: D.y + 16, w: 240, label: t(st.disk === 'gone' ? bi('⨯ Диск тома удалён', '⨯ The volume disk is deleted') : bi('Диск тома: файлы базы', 'The volume disk: database files')), state: st.disk === 'gone' ? 'err' : undefined, props: { size: 'small' }, card: 'disk' });
       out.push({ key: 'disk-n', kind: 'text', x: D.x + 60, y: D.y + 34, w: 240, label: t(bi('не в etcd', 'not in etcd')), state: 'muted', props: { size: 'small' }, card: 'disk' });
@@ -234,6 +268,9 @@ export const snapshotScene: Scene<PState> = {
   },
   below(f) {
     const ns = ['default', 'kube-system', ...f.state.objs.filter((o) => o.kind === 'Namespace' && o.name !== 'default').map((o) => o.name)];
-    return h('div.dx-below', {}, h('h5', {}, t(bi('Что покажет kubectl get ns', 'What kubectl get ns shows'))), h('pre.dx-term', {}, `$ kubectl get ns\nNAME           STATUS   AGE\n${ns.map((n) => `${n.padEnd(15)}Active   12d`).join('\n')}`));
+    // after-backup was created at 10:07; the rest of the cluster is twelve days old.
+    const age = (n: string) => (n === 'after-backup' ? `${Math.max(1, Math.round((secondsOf(f.state.clock) - secondsOf('10:07')) / 60))}m` : '12d');
+    const body = f.state.api === 'off' ? 'The connection to the server 192.168.56.11:6443 was refused - did you specify the right host or port?' : `NAME           STATUS   AGE\n${ns.map((n) => `${n.padEnd(15)}Active   ${age(n)}`).join('\n')}`;
+    return h('div.dx-below', {}, h('h5', {}, t(bi('Что покажет kubectl get ns', 'What kubectl get ns shows'))), h('pre.dx-term', {}, `$ kubectl get ns\n${body}`));
   },
 };

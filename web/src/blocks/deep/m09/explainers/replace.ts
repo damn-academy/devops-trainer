@@ -7,6 +7,9 @@
 // node is Ready. Break: the new image does not boot into a node, and the
 // rollout pauses with the old machines untouched. Action: a node breaks, and
 // MachineHealthCheck deletes its machine so the MachineSet creates a new one.
+// Before the workers, the KubeadmControlPlane replaces the control-plane
+// machines the same way (scale up by one, then remove an old one), because
+// the control plane is upgraded first.
 
 import { h } from '../../../../core/dom';
 import { bi, fmt, t, type Bi } from '../../../../core/i18n';
@@ -15,13 +18,16 @@ import type { Obj as Thing } from '../../../../engine/scene';
 
 export type MSt = 'running' | 'provisioning' | 'deleting' | 'failed' | 'unhealthy';
 export interface Machine { name: string; ver: '1.36' | '1.37'; st: MSt }
-export interface RState { image: '1.36' | '1.37'; machines: Machine[] }
+export interface RState { image: '1.36' | '1.37'; machines: Machine[]; cp: Machine[] }
 
 const OLD = ['md-7f9c4-2xkqp', 'md-7f9c4-8hd5n', 'md-7f9c4-q4wzt'];
 const NEW = ['md-5b8d2-c6rjm', 'md-5b8d2-k9tfv', 'md-5b8d2-x2lph'];
 /** The machines MachineHealthCheck gets created in place of a broken one: from the old image and from the new one. */
 const HEAL_OLD = 'md-7f9c4-w7bns';
 const HEAL_NEW = 'md-5b8d2-w7bns';
+/** The control-plane machines of the KubeadmControlPlane, before and after its version change. */
+const CP_OLD = ['cp-8x2fd', 'cp-k4m9q', 'cp-t7wzn'];
+const CP_NEW = ['cp-r5n2b', 'cp-h6v8c', 'cp-z3q7m'];
 
 /** The largest number of machines in a run: the busiest moment of a rollout. */
 export const peak = (frames: Frame<RState>[]) => Math.max(...frames.map((f) => f.state.machines.length));
@@ -31,9 +37,9 @@ export function run(p: Params, broken: Set<string>): Frame<RState>[] {
   const surge = p.strategy !== 'unavail';
   const bad = broken.has('badimage');
   const frames: Frame<RState>[] = [];
-  let st: RState = { image: '1.36', machines: OLD.map((name) => ({ name, ver: '1.36' as const, st: 'running' as MSt })) };
-  const push = (id: string, caption: Bi, focus: string, machines: Machine[], stop?: Frame<RState>['stop'], image?: RState['image']) => {
-    st = { image: image ?? st.image, machines };
+  let st: RState = { image: '1.36', machines: OLD.map((name) => ({ name, ver: '1.36' as const, st: 'running' as MSt })), cp: CP_OLD.map((name) => ({ name, ver: '1.36' as const, st: 'running' as MSt })) };
+  const push = (id: string, caption: Bi, focus: string, machines: Machine[], stop?: Frame<RState>['stop'], image?: RState['image'], cp?: Machine[]) => {
+    st = { image: image ?? st.image, machines, cp: cp ?? st.cp };
     frames.push({ id, caption, focus, state: st, ...(stop ? { stop } : {}) });
   };
   const set = (name: string, patch: Partial<Machine>) => st.machines.map((m) => (m.name === name ? { ...m, ...patch } : m));
@@ -58,20 +64,27 @@ export function run(p: Params, broken: Set<string>): Frame<RState>[] {
     return frames;
   }
 
-  // RU-DRAFT: «…начинает по одной создавать новые машины и удалять старые».
+  // The control plane goes first: the KubeadmControlPlane adds a new machine, then removes an old one, three times.
+  push('kcp', bi(
+    'Сначала обновляют control plane. Управляющие машины описывает отдельный объект, KubeadmControlPlane: в нём меняют версию на v1.37, и его контроллер создаёт четвёртую управляющую машину из нового образа, а её etcd входит в кластер etcd четвёртым участником.',
+    'The control plane goes first. Its machines are described by a separate object, the KubeadmControlPlane: its version is changed to v1.37, and its controller creates a fourth control-plane machine from the new image, whose etcd joins the etcd cluster as a fourth member.'), 'kcp', st.machines, undefined, undefined,
+    [...st.cp, { name: CP_NEW[0], ver: '1.37', st: 'provisioning' }]);
+  push('kcp-done', bi(
+    'Так же, по одной, контроллер KubeadmControlPlane заменяет все три управляющие машины: добавляет новую, выводит старую из кластера etcd и удаляет её. Control plane теперь на v1.37, и только после этого меняют образ рабочих машин.',
+    'The KubeadmControlPlane controller replaces all three control-plane machines the same way, one at a time: it adds a new one, removes an old one from the etcd cluster and deletes it. The control plane is now on v1.37, and only then is the image of the worker machines changed.'), 'kcp', st.machines, undefined, undefined,
+    CP_NEW.map((name) => ({ name, ver: '1.37' as const, st: 'running' as MSt })));
   push('bump', bi(
-    'В MachineDeployment поменяли образ на kuberoot v1.37. Контроллер создаёт новый MachineSet для новой версии и начинает по одной создавать новые машины и удалять старые.',
+    'В MachineDeployment меняют образ на kuberoot v1.37. Контроллер создаёт для новой версии новый MachineSet и начинает по одной создавать в нём машины и удалять старые машины из прежнего MachineSet.',
     'The MachineDeployment image was changed to kuberoot v1.37. The controller creates a new MachineSet for the new version and starts creating new machines and deleting old ones, one at a time.'), 'md', st.machines, undefined, '1.37');
   for (let i = 0; i < 3; i++) {
     const old = OLD[i], fresh = NEW[i];
     // The first machine is replaced step by step; the second and third the same way, in one step each.
     if (i > 0 && !bad) {
-      // RU-DRAFT: the caption of the 'rest' step.
       if (i === 1) push('rest', surge ? bi(
-        'Так же, по одной, контроллер заменяет вторую и третью машины: создаёт новую, ждёт, пока её узел станет Ready, и только потом выселяет поды со старой и удаляет её.',
+        'Вторую и третью машины контроллер заменяет так же, по одной: создаёт новую, ждёт, пока её узел станет Ready, и только после этого выселяет поды со старой машины и удаляет её.',
         'The controller replaces the second and third machines the same way, one at a time: it creates a new one, waits until its node is Ready, and only then drains the old one and deletes it.')
         : bi(
-          'Так же, по одной, контроллер заменяет вторую и третью машины: выселяет поды со старой, удаляет её и создаёт новую.',
+          'Вторую и третью машины контроллер заменяет так же, по одной: выселяет поды со старой машины, удаляет её и создаёт новую.',
           'The controller replaces the second and third machines the same way, one at a time: it drains an old one, deletes it and creates a new one.'), NEW[1],
       [...st.machines.filter((m) => m.name !== OLD[1] && m.name !== OLD[2]), { name: NEW[1], ver: '1.37', st: 'running' }, { name: NEW[2], ver: '1.37', st: 'running' }]);
       continue;
@@ -113,7 +126,7 @@ const knobs: Knob[] = [
 ];
 const actions: Act[] = [
   // Shortcuts to the key moments; Play and the step buttons walk through all of them.
-  { id: 'upgrade', label: bi('Поменять образ на kuberoot v1.37', 'Change the image to kuberoot v1.37'), apply: (p) => p, goto: 'bump' },
+  { id: 'upgrade', label: bi('Обновить до v1.37: control plane, затем образ рабочих машин', 'Upgrade to v1.37: the control plane, then the worker image'), apply: (p) => p, goto: 'kcp' },
   { id: 'breaknode', label: bi('Сломать диск на одном узле', 'Break the disk on one node'), apply: (p) => p, goto: 'sick' },
 ];
 
@@ -161,13 +174,15 @@ export const replaceScene: Scene<RState> = {
     why: bi('maxSurge 1 разрешает одну лишнюю машину, а maxUnavailable 0 запрещает удалять старую, пока новая не готова. Поэтому машин становится четыре, и так три раза подряд.', 'maxSurge 1 allows one extra machine, and maxUnavailable 0 forbids deleting an old one until the new one is ready. So there are four machines, three times in a row.'),
   }],
   cards: {
-    md: { title: 'MachineDeployment workers', what: bi('Описание группы рабочих узлов, где сказано, сколько машин, из какого образа и как их заменять. Как Deployment для подов, только для машин.', 'The description of a group of worker nodes: how many machines, from which image and how to replace them. Like a Deployment for pods, only for machines.'), who: bi('Администратор в Git или kubectl apply в кластере управления.', 'The administrator, in Git or with kubectl apply in the management cluster.'), see: 'kubectl get machinedeployments' },
+    md: { title: 'MachineDeployment workers', what: bi('Описание группы рабочих узлов, где сказано, сколько машин, из какого образа и как их заменять. Как Deployment для подов, только для машин.', 'The description of a group of worker nodes: how many machines, from which image and how to replace them. Like a Deployment for pods, only for machines.'), who: bi('Администратор в Git или командой kubectl apply в управляющем кластере.', 'The administrator, in Git or with kubectl apply in the management cluster.'), see: 'kubectl get machinedeployments' },
+    kcp: { title: 'KubeadmControlPlane', what: bi('Объект описывает, сколько в кластере управляющих машин, какой они версии Kubernetes и из какого образа. Его контроллер заменяет их по одной, как MachineDeployment заменяет рабочие машины, и при этом переносит участников кластера etcd на новые машины.', 'The description of the cluster’s control-plane machines: how many, which Kubernetes version and which image. Its controller replaces them one at a time, as a MachineDeployment replaces worker machines, and moves the etcd members onto the new machines on the way.'), who: bi('Администратор в управляющем кластере; работает контроллер control plane из Cluster API.', 'The administrator, in the management cluster; the control-plane controller of Cluster API enforces it.'), see: 'kubectl get kubeadmcontrolplane' },
+    ...Object.fromEntries([...CP_OLD, ...CP_NEW].map((n) => [n, { title: n, what: bi('На управляющей машине работают API-сервер, controller-manager, scheduler и участник кластера etcd.', 'A control-plane machine: it runs the API server, the controller-manager, the scheduler and an etcd member.'), who: bi('KubeadmControlPlane.', 'The KubeadmControlPlane.'), see: 'kubectl get machines -l cluster.x-k8s.io/control-plane' }])),
     mhc: { title: 'MachineHealthCheck', what: bi('Правило: если узел машины не Ready дольше пяти минут, машину удалить, и MachineSet создаст новую.', 'A rule: if a machine’s node is not Ready for more than five minutes, delete the machine, and the MachineSet creates a new one.'), who: bi('Администратор; работает контроллер Cluster API.', 'The administrator; the Cluster API controller enforces it.'), see: 'kubectl get machinehealthchecks' },
     snow: { title: bi('Узлы-снежинки', 'Snowflake nodes'), what: bi('Узлы, которые годами меняли вручную. Каждый уникален, как снежинка, и повторить его нельзя.', 'Nodes changed by hand for years. Each is unique, like a snowflake, and cannot be reproduced.'), who: bi('Администраторы по SSH.', 'Administrators over SSH.'), see: 'kubectl get nodes -o wide' },
     'snow-0': snowCard(0), 'snow-1': snowCard(1), 'snow-2': snowCard(2),
     ...Object.fromEntries([...OLD, ...NEW, HEAL_OLD, HEAL_NEW].map((n) => [n, machineCard(n)])),
   },
-  size: (narrow) => (narrow ? { w: 390, h: 700 } : { w: 800, h: 420 }),
+  size: (narrow) => (narrow ? { w: 390, h: 700 } : { w: 800, h: 450 }),
   run,
   // The living model: on the left, hand-repaired nodes with a wrench each; on
   // the right, the machines of the MachineDeployment as racks. A new machine
@@ -189,7 +204,20 @@ export const replaceScene: Scene<RState> = {
       out.push({ key: `wrench-${i}`, kind: 'wrench', x: x + w - 36, y: y + 6, card: `snow-${i}` });
     });
     // Once the hand-repaired side has left, the MachineDeployment takes the whole drawing.
-    const M = N ? (snowy ? { x: 6, y: 170, w: 378, h: 520 } : { x: 6, y: 8, w: 378, h: 520 }) : snowy ? { x: 266, y: 16, w: 518, h: 388 } : { x: 16, y: 16, w: 768, h: 388 };
+    const M = N ? (snowy ? { x: 6, y: 170, w: 378, h: 520 } : { x: 6, y: 8, w: 378, h: 520 }) : snowy ? { x: 266, y: 16, w: 518, h: 388 } : { x: 16, y: 16, w: 768, h: 330 };
+    // The KubeadmControlPlane under the workers: its machines are replaced before theirs.
+    if (!snowy) {
+      const K = N ? { x: 6, y: 540, w: 378, h: 124 } : { x: 16, y: 360, w: 768, h: 76 };
+      out.push({ key: 'kcp', kind: 'box', ...K, label: 'KubeadmControlPlane · replicas: 3', props: { fam: 'cp' }, card: 'kcp' });
+      const slot = (name: string) => (CP_OLD.includes(name) ? CP_OLD.indexOf(name) : 3);
+      const order = [...st.cp].sort((a, b) => slot(a.name) - slot(b.name) || CP_NEW.indexOf(a.name) - CP_NEW.indexOf(b.name));
+      order.forEach((m, k) => {
+        const cw = N ? 176 : 112;
+        const x = N ? K.x + 10 + (k % 2) * (cw + 6) : K.x + 250 + k * (cw + 10);
+        const y = N ? K.y + 32 + Math.floor(k / 2) * 44 : K.y + 30;
+        out.push({ key: m.name, kind: 'chip', x, y, w: cw, h: 36, label: `${m.name}\nv${m.ver}`, state: m.st === 'provisioning' ? 'warn' : undefined, props: { fam: 'cp' }, card: m.name, seq: m.st === 'provisioning' ? 1 : 0 });
+      });
+    }
     out.push({ key: 'md', kind: 'box', ...M, label: 'MachineDeployment workers · replicas: 3', props: { fam: 'obj' }, card: 'md' });
     // The controller's side (its gear and MachineHealthCheck) comes in on the second step, which tells about it.
     if (f.id !== 'start') out.push({ key: 'mhc', kind: 'box', x: M.x + M.w - (N ? 162 : 170), y: M.y + 8, w: N ? 156 : 160, h: 36, label: 'MachineHealthCheck', props: { fam: 'obj' }, card: 'mhc' });
