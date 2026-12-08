@@ -189,7 +189,8 @@ export const heartbeatScene: Scene<HState> = {
   legend: [
     { cls: 'sw-ok', text: bi('kubelet продлевает аренду, узел Ready', 'the kubelet renews the lease, the node is Ready') },
     { cls: 'sw-err', text: bi('узел NotReady, на нём запреты unreachable', 'the node is NotReady and carries the unreachable taints') },
-    { cls: 'sw-pale', text: bi('под удалён из API, контейнер ещё работает', 'the pod is deleted from the API, its container still runs') },
+    // RU-DRAFT: the legend line of a Terminating pod.
+    { cls: 'sw-pale', text: bi('под помечен на удаление (Terminating), контейнер ещё работает', 'the pod is marked for deletion (Terminating), its container still runs') },
   ],
   knobs,
   actions,
@@ -251,7 +252,7 @@ export const heartbeatScene: Scene<HState> = {
     if (st.pods.some((x) => x.name === NEW_POD)) out.push({ key: 'rs', kind: 'box', x: N ? 6 : 344, y: N ? 80 : 14, w: 170, h: N ? 40 : 46, label: 'ReplicaSet web', sub: 'replicas: 3', props: { fam: 'obj' }, card: 'rs' });
     const colW = N ? 128 : 260, rackW = N ? 118 : 240;
     const leaseY = N ? 132 : 100, rackY = N ? 234 : 184, rackH = N ? 280 : 250;
-    const slotTop = N ? 112 : 72, slotGap = 46;
+    const slotTop = N ? 112 : 84, slotGap = 46;
     for (let i = 0; i < 3; i++) {
       const n = st.nodes[i];
       const rx = (N ? 6 : 20) + i * colW;
@@ -268,11 +269,11 @@ export const heartbeatScene: Scene<HState> = {
       const taints = n.taints ? (N ? ['NoSchedule', 'NoExecute'] : ['unreachable:NoSchedule', 'unreachable:NoExecute']) : [];
       out.push({
         key: `node-${i}`, kind: 'rack', x: rx, y: rackY, w: rackW, h: rackH, label: HB_NODES[i], sub: bad ? '⨯ NotReady' : '✓ Ready', state: bad ? 'down' : 'ok', card: `node-${i}`, seq: 1,
-        props: { slots: 3, slotTop, slotGap, taints, leanDeg: 0, anchorsAt: N ? { socket: [rackW - 62, 48], stamp: [8, 72] } : { socket: [rackW - 112, 12] } },
+        props: { slots: 3, slotTop, slotGap, taints, leanDeg: 0, anchorsAt: N ? { socket: [rackW - 70, 46], stamp: [8, 70] } : { socket: [rackW - 112, 12], stamp: [10, 46] } },
       });
       out.push({ key: `lamp-${i}`, kind: 'lamp', at: `node-${i}/lamp`, state: n.kubelet ? 'on' : 'off', card: `node-${i}`, bg: n.kubelet ? { kind: 'pulse', period: RENEW, note: lampNote } : undefined });
       // The kubelet service: ▶ while it runs, ⏸ once it is stopped (systemctl stop kubelet).
-      out.push({ key: `kubelet-${n.kubelet ? 'run' : 'stop'}-${i}`, kind: 'chip', at: `node-${i}/socket`, w: N ? 56 : 76, h: 20, label: n.kubelet ? 'kubelet ▶' : 'kubelet ⏸', state: n.kubelet ? undefined : 'warn', props: { fam: 'node' }, card: `node-${i}` });
+      out.push({ key: `kubelet-${n.kubelet ? 'run' : 'stop'}-${i}`, kind: 'chip', at: `node-${i}/socket`, w: N ? 66 : 76, h: 20, label: n.kubelet ? 'kubelet ▶' : 'kubelet ⏸', state: n.kubelet ? undefined : 'warn', props: { fam: 'node' }, card: `node-${i}` });
       if (bad) out.push({ key: `stamp-${i}`, kind: 'stamp', at: `node-${i}/stamp`, label: 'NotReady', state: 'err', card: `node-${i}`, seq: 0 });
       // Pods keep their names: an evicted pod stays where it is as Terminating, the new pod comes from the ReplicaSet.
       if (f.id !== 'start' && f.id !== 'watcher') st.pods.filter((p) => p.node === i).forEach((p, k) => {
@@ -286,7 +287,7 @@ export const heartbeatScene: Scene<HState> = {
           from: idx < 0 ? 'rs' : undefined,
         });
         // An evicted pod on a silent node stays Terminating: only its kubelet could confirm the deletion.
-        if (term) out.push({ key: `term-${p.name}`, kind: 'stamp', at: `node-${i}/slot-${k}`, x: N ? 4 : rackW - 16 - 120, y: N ? 17 : 7, w: N ? 92 : 112, h: N ? 18 : 24, label: 'Terminating', state: 'warn', card: idx >= 0 ? `pod-${idx}` : 'pod-new', seq: 1 });
+        if (term) out.push({ key: `term-${p.name}`, kind: 'stamp', at: `node-${i}/slot-${k}`, x: N ? 4 : rackW - 16 - 114, y: N ? 20 : -14, w: N ? 94 : 112, h: N ? 16 : 24, label: 'Terminating', state: 'warn', card: idx >= 0 ? `pod-${idx}` : 'pod-new', seq: 1 });
       });
     }
     return out;

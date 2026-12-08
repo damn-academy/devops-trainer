@@ -35,6 +35,8 @@
 .dx-stop { border: 1px solid var(--c-err); background: var(--c-err-bg); border-radius: var(--r-lg); padding: 8px 12px; margin: 0 0 10px; font-size: 0.9rem; }
 .dx-stop .dx-ask-title { color: var(--c-err); }
 .dx-tool, .dx-term { font: 0.8rem/1.45 var(--font-mono); background: var(--term-bg); color: var(--term-fg); border-radius: var(--r); padding: 8px 10px; margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Command output keeps its columns; a narrow screen scrolls it sideways. */
+.dx-term { white-space: pre; overflow-wrap: normal; overflow-x: auto; }
 .dx-card { border: 1px solid var(--line-2); border-left: 4px solid var(--focus); border-radius: var(--r-lg); padding: 8px 14px; margin: 0 0 10px; font-size: 0.92rem; background: var(--surface); }
 .dx-card:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
 .dx-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }

@@ -160,9 +160,10 @@ export const skewScene: Scene<SState> = {
     'По вертикали ступени минорных версий от 1.33 до 1.38, по горизонтали компоненты кластера. Верёвка соединяет компонент с тем, от кого зависит его версия, и показывает правило допустимого перекоса; порванная верёвка красная. Ползунками двигайте компоненты по ступеням.',
     'Vertically: the rungs of minor versions from 1.33 to 1.38; horizontally: the components of the cluster. A rope joins a component to the one its version depends on and stands for a skew rule; a broken rope is red. Move the components up and down the rungs with the sliders.'),
   legend: [
-    { cls: 'sw-ok', text: bi('правило соблюдено', 'the rule holds') },
-    { cls: 'sw-err', text: bi('правило нарушено, верёвка порвана', 'the rule is broken, the rope is torn') },
-    { cls: 'sw-env', text: bi('компонент только что сдвинули', 'the component has just been moved') },
+    // RU-DRAFT: the three legend lines.
+    { cls: 'sw-ok', text: bi('верёвка провисла: правило соблюдено с запасом', 'a slack rope: the rule holds with room to spare') },
+    { cls: 'sw-env', text: bi('верёвка натянута: правило на пределе', 'a taut rope: the rule is at its limit') },
+    { cls: 'sw-err', text: bi('верёвка порвана или компонент упёрся в балку: правило нарушено', 'a torn rope or a component against the beam: the rule is broken') },
   ],
   knobs,
   actions,
@@ -187,7 +188,7 @@ export const skewScene: Scene<SState> = {
     why: bi('Kubelet может отставать от kube-apiserver на три минорные версии, но не может его опережать. Поэтому узлы можно обновлять не в тот же день, а 1.38 появится на узлах только после control plane.', 'A kubelet may lag kube-apiserver by three minor versions but may never lead it. So the nodes need not be upgraded the same day, and 1.38 comes to the nodes only after the control plane.'),
   }],
   cards: Object.fromEntries(COMPS.map((c) => [c, card(c)])),
-  size: (narrow) => (narrow ? { w: 390, h: 452 } : { w: 800, h: 446 }),
+  size: (narrow) => (narrow ? { w: 390, h: 452 } : { w: 800, h: 360 }),
   run,
   knobsFor: (f) => (f.id === 'now' || f.id === 'ok' || f.id.startsWith('bad-') ? {} : f.state.v),
   drop: (key, target) => (COMPS.includes(key as Comp) && /^v\d+$/.test(target) ? `knob:${key}=${target.slice(1)}` : null),
@@ -212,7 +213,7 @@ export const skewScene: Scene<SState> = {
     // RU-DRAFT: «на пределе» (the label on a rope pulled to its limit).
     const limit = t(bi('на пределе', 'at the limit'));
     if (!v.narrow) {
-      const left = 60, top = 74, rung = 60, w = 724, bh = 40, beamH = 14;
+      const left = 60, top = 74, rung = 54, w = 724, bh = 40, beamH = 14;
       const y = (n: number) => top + (MAX - n) * rung;
       const colW = w / (DEP.length + 1);
       const cx = (c: Comp) => left + colW * (DEP.indexOf(c) + 1) + colW / 2;
@@ -223,8 +224,8 @@ export const skewScene: Scene<SState> = {
       }
       // The beams: a ceiling right above the chips that stand on the beam's own rung.
       const ceil = (n: number) => y(n) - bh;
-      const beamA = { x0: left + colW + 6, x1: left + w - 4 };
-      const beamB = { x0: left + 4, x1: left + colW - 18 };
+      const beamA = { x0: left + colW + 8, x1: left + w - 4 };
+      const beamB = { x0: left + 2, x1: left + colW - 8 };
       const ha = st.ropes.find((r) => r.id === 'ha')!;
       out.push({ key: 'rope-ha', kind: 'rope', state: ropeState(ha), props: { pa: [beamB.x1, ceil(st.v['api-b']) - beamH / 2], pb: [beamA.x0, ceil(st.v['api-a']) - beamH / 2], sag: 4 } });
       out.push({ key: 'api-a', kind: 'chip', x: beamA.x0, y: ceil(st.v['api-a']) - beamH, w: beamA.x1 - beamA.x0, h: beamH, label: `kube-apiserver A · 1.${st.v['api-a']}`, state: ha.ok ? undefined : 'err', props: { fam: 'cp' }, card: 'api-a',
@@ -238,7 +239,7 @@ export const skewScene: Scene<SState> = {
         if (r && !blocked(c) && st.v['api-a'] > st.v[c]) {
           const s0 = ropeState(r);
           out.push({ key: `rope-${r.id}`, kind: 'rope', state: s0, props: { pa: [cx(c), ceil(st.v['api-a'])], pb: [cx(c), y(st.v[c]) - bh], sag: 7 } });
-          if (s0 === 'taut') out.push({ key: `limit-${r.id}`, kind: 'text', x: cx(c) + 4, y: (ceil(st.v['api-a']) + y(st.v[c]) - bh) / 2 - 6, w: colW / 2 - 6, label: limit, state: 'muted', props: { size: 'small' } });
+          if (s0 === 'taut') out.push({ key: `limit-${r.id}`, kind: 'text', x: c === 'kubectl' ? cx(c) - 70 : cx(c) + 4, y: (ceil(st.v['api-a']) + y(st.v[c]) - bh) / 2 - 6, w: colW / 2 - 6, label: limit, state: 'muted', props: { size: 'small' } });
         }
         out.push({
           key: c, kind: 'chip', x: cx(c) - bw / 2, y: y(shown) - bh, w: bw, h: bh, label: `${CHIP[c]}\n1.${st.v[c]}`, state: chipState(c), props: { fam: fam(c) }, card: c,
