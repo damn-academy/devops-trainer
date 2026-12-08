@@ -188,14 +188,16 @@ export const replaceScene: Scene<RState> = {
       out.push({ key: `snow-${i}`, kind: 'box', x, y, w, h: N ? 110 : 104, label: n, sub: `${a}\n${b}\n${t(bi('правки по SSH', 'patched over SSH'))}`, cls: `x9s x9s-${i}`, props: { fam: 'neutral' }, card: `snow-${i}` });
       out.push({ key: `wrench-${i}`, kind: 'wrench', x: x + w - 36, y: y + 6, card: `snow-${i}` });
     });
-    const M = N ? { x: 6, y: 170, w: 378, h: 520 } : { x: 266, y: 16, w: 518, h: 388 };
+    // Once the hand-repaired side has left, the MachineDeployment takes the whole drawing.
+    const M = N ? (snowy ? { x: 6, y: 170, w: 378, h: 520 } : { x: 6, y: 8, w: 378, h: 520 }) : snowy ? { x: 266, y: 16, w: 518, h: 388 } : { x: 16, y: 16, w: 768, h: 388 };
     out.push({ key: 'md', kind: 'box', ...M, label: 'MachineDeployment workers · replicas: 3', props: { fam: 'obj' }, card: 'md' });
     // The controller's side (its gear and MachineHealthCheck) comes in on the second step, which tells about it.
     if (f.id !== 'start') out.push({ key: 'mhc', kind: 'box', x: M.x + M.w - (N ? 162 : 170), y: M.y + 8, w: N ? 156 : 160, h: 36, label: 'MachineHealthCheck', props: { fam: 'obj' }, card: 'mhc' });
     if (!N && f.id !== 'start') out.push({ key: 'md-gear', kind: 'gear', x: M.x + M.w - 214, y: M.y + 8, w: 34, h: 34, state: 'run', card: 'md', bg: f.id === 'idea' || f.id === 'done' || f.id === 'healed' ? undefined : { kind: 'spin', period: 10, note: bi('Шестерня контроллера MachineDeployment крутится, пока контроллер сверяет машины с описанием.', 'The gear of the MachineDeployment controller turns while it compares the machines with their description.') } });
     const slotOf = (name: string) => (OLD.includes(name) ? OLD.indexOf(name) : NEW.includes(name) ? [3, 0, 1][NEW.indexOf(name)] : name === HEAL_NEW ? 2 : 3);
     const mw = N ? 176 : 118, mh = N ? 170 : 176;
-    const where = (slot: number): [number, number] => (N ? [M.x + 10 + (slot % 2) * (mw + 6), M.y + 56 + Math.floor(slot / 2) * (mh + 14)] : [M.x + 10 + slot * (mw + 8), M.y + 60]);
+    const pad = N ? 10 : Math.max(10, (M.w - 4 * (mw + 8)) / 2);
+    const where = (slot: number): [number, number] => (N ? [M.x + 10 + (slot % 2) * (mw + 6), M.y + 56 + Math.floor(slot / 2) * (mh + 14)] : [M.x + pad + slot * (mw + 8), M.y + 60]);
     const status: Record<MSt, Bi> = { running: bi('✓ Ready', '✓ Ready'), provisioning: bi('! создаётся', '! provisioning'), deleting: bi('удаляется', 'deleting'), failed: bi('⨯ не загрузилась', '⨯ did not boot'), unhealthy: bi('⨯ NotReady', '⨯ NotReady') };
     const rackState: Record<MSt, string> = { running: 'ok', provisioning: 'starting', deleting: 'leaving', failed: 'down', unhealthy: 'down' };
     for (const m of st.machines) {
