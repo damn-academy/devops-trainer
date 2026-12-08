@@ -207,8 +207,9 @@ export const snapshotScene: Scene<PState> = {
     const C = N ? { x: 6, y: 318 } : { x: 466, y: 24 };
     // The camera comes in at the time of the scheduled snapshot.
     if (f.id !== 'start') out.push({ key: 'camera', kind: 'camera', ...C, state: f.id === 'snap' ? 'flash' : 'idle', card: 'photo' });
-    if (!st.photo && f.id !== 'start') out.push({ key: 'nophoto', kind: 'text', x: N ? 84 : 466, y: N ? 326 : 96, w: 200, label: t(bi('Снимка пока нет', 'No snapshot yet')), state: 'muted', props: { size: 'small' }, card: 'photo' });
-    else {
+    if (!st.photo) {
+      if (f.id !== 'start') out.push({ key: 'nophoto', kind: 'text', x: N ? 84 : 466, y: N ? 326 : 96, w: 200, label: t(bi('Снимка пока нет', 'No snapshot yet')), state: 'muted', props: { size: 'small' }, card: 'photo' });
+    } else {
       const Ph = N ? { x: 84, y: 306, w: 300, h: 186 } : { x: 548, y: 16, w: 236, h: 236 };
       out.push({
         key: 'photo', kind: 'photo', ...Ph, from: 'camera', seq: 1, card: 'photo',
