@@ -1,0 +1,17 @@
+# damn-academy-mirror: appended to the host's Caddyfile by `mirror.sh --setup`.
+# The site comes from the mirror container. Learners' reports and
+# certificates go to the main install, so there is one database and every
+# certificate link points at the main domain.
+MIRROR_DOMAIN, www.MIRROR_DOMAIN {
+	@main path /api/feedback /api/feedback/* /cert/*
+	handle @main {
+		reverse_proxy https://MAIN_DOMAIN {
+			header_up Host MAIN_DOMAIN
+			header_up X-Forwarded-Host MAIN_DOMAIN
+		}
+	}
+	handle {
+		reverse_proxy damn-academy-mirror:8080
+	}
+}
+# /damn-academy-mirror

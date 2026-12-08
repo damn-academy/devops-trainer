@@ -77,7 +77,8 @@ spec:
           env:
             - {name: ADDR, value: ':6101'}
             - {name: DATABASE_URL, value: /data/feedback.sqlite}
-            - {name: ALLOWED_ORIGINS, value: 'https://DT_HOST'}
+            # The mirror for readers in Russia sends reports through its own proxy (deploy/mirror).
+            - {name: ALLOWED_ORIGINS, value: 'https://DT_HOST,https://damn-academy.ru,https://www.damn-academy.ru'}
             - {name: BUILD_ID, value: 'BUILD_ID'}
             # The ingress hides client addresses (SSL passthrough), so every
             # learner shares one bucket: these are effectively global limits.

@@ -83,8 +83,12 @@ for attempt in {1..40}; do
     if [[ $code == 502 || $code == 503 ]]; then sleep 5; continue; fi
     [[ $code == 401 ]] || { echo "admin without credentials returned $code, want 401" >&2; exit 1; }
     echo "Deployed $short: $WEB_IMAGE, $FEEDBACK_IMAGE at https://$DT_HOST"
-    [[ ${1:-} == --smoke ]] && exec "$repo/deploy/smoke.sh"
-    exit 0
+    # The copy for readers in Russia (deploy/mirror/README.md); MIRROR=0 skips it.
+    mirror=0
+    if [[ ${MIRROR:-1} != 0 ]]; then "$repo/deploy/mirror/mirror.sh" || mirror=1; fi
+    [[ $mirror == 0 ]] || echo 'warning: the mirror was not updated, rerun deploy/mirror/mirror.sh' >&2
+    if [[ ${1:-} == --smoke ]]; then "$repo/deploy/smoke.sh" || exit 1; fi
+    exit $mirror
   fi
   sleep 5
 done
