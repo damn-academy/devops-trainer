@@ -31,7 +31,7 @@ export const CATALOG_DEEP_M09 = {
     step('read-config', ['cat /etc/kubernetes/kubelet.conf'], ['cat /var/lib/kubelet/config.yaml'], { look: 'cat /var/lib/kubelet/config.yaml' }),
     step('versions', ['kubectl get nodes'], ['kubectl get nodes -o wide'], { look: 'kubectl get nodes -o wide' }),
     step('stop', ['systemctl status kubelet'], ['systemctl stop kubelet', 'cluster ff 60s']),
-    step('still-running', ['kubectl get ns'], ['kubectl get pods -n kube-system'], { look: 'kubectl get pods -n kube-system' }),
+    step('still-running', ['systemctl status kubelet'], ['kubectl get pods -n kube-system'], { look: 'kubectl get pods -n kube-system' }),
     step('start', ['systemctl status kubelet'], ['systemctl start kubelet', 'cluster ff 30s']),
   ],
   'deep.node-anatomy/outage': [

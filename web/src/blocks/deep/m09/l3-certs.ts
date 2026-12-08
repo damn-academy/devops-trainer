@@ -180,7 +180,7 @@ export const clusterCerts: Lesson = {
         check: {
           when: (f) => apiWorks(f) && !!nodeFacts(f)?.controllers,
           fail: [
-            { if: (f) => !nodeFacts(f)?.serving, say: bi('Сертификат API-сервера на диске всё ещё просрочен: сначала выпишите новые файлы.', 'The API server’s certificate on disk is still expired: issue the new files first.') },
+            { if: (f) => !nodeFacts(f)?.serving, say: bi('Сертификат API-сервера на диске всё ещё просрочен, поэтому сначала выпишите новые файлы.', 'The API server’s certificate on disk is still expired: issue the new files first.') },
             { if: (f) => !nodeFacts(f)?.admin, say: bi('API-сервер уже предъявляет новый сертификат, но в `~/.kube/config` старый клиентский сертификат. Новый лежит в `/etc/kubernetes/admin.conf`.', 'The API server already presents the new certificate, but `~/.kube/config` holds the old client certificate. The new one is in `/etc/kubernetes/admin.conf`.') },
             { if: (f) => !nodeFacts(f)?.controllers, say: bi('kubectl работает, но controller-manager и scheduler входят с сертификатами, которые прочитали при запуске, и API-сервер отвечает им Unauthorized. Перезапустите статические поды control plane.', 'kubectl works, but controller-manager and scheduler log in with the certificates they read at start, and the API server answers them Unauthorized. Restart the control-plane static pods.') },
           ],

@@ -164,7 +164,7 @@ export const clusterUpgrade: Lesson = {
       },
       {
         id: 'all',
-        prompt: bi('Обновите так же worker-2 и сам cp-1, чтобы ни один узел не перезагрузился с работающими подами приложения. cp-1 тоже освобождают: на нём работают поды CoreDNS и, возможно, поды приложения.', 'Upgrade worker-2 and cp-1 itself the same way, so that no node reboots with application pods still running on it. cp-1 is drained too: CoreDNS pods and perhaps application pods run on it.'),
+        prompt: bi('Обновите так же worker-2 и сам cp-1, чтобы ни один узел не перезагрузился с работающими подами приложения. cp-1 тоже освобождают, потому что на нём работают поды CoreDNS и, возможно, поды приложения.', 'Upgrade worker-2 and cp-1 itself the same way, so that no node reboots with application pods still running on it. cp-1 is drained too: CoreDNS pods and perhaps application pods run on it.'),
         check: {
           when: (f) => (k8s(f).nodes ?? []).length === 3 && (k8s(f).nodes ?? []).every((n) => n.version === 'v1.37.3' && n.ready) && !['cp-1', 'worker-1', 'worker-2'].some((n) => cordoned(f, n)) && (nodeFacts(f)?.abrupt ?? []).length === 0,
           fail: [
