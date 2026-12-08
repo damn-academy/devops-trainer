@@ -312,29 +312,46 @@ const rope: KindDef = {
   absolute: true,
   bbox(o, world) {
     const [a, b] = ropeEnds(o, world);
-    const sag = ropeSag(o, a, b);
-    return { x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(a[0] - b[0]), h: Math.abs(a[1] - b[1]) + Math.max(0, sag) };
+    const c = ropeBend(o, a, b);
+    const xs = [a[0], b[0], c[0]], ys = [a[1], b[1], c[1]];
+    return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
   },
   draw(o, world) {
     const [a, b] = ropeEnds(o, world);
     const st = o.state ?? 'slack';
-    const sag = ropeSag(o, a, b);
-    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 + sag;
     if (st !== 'broken') {
+      const [mx, my] = ropeBend(o, a, b);
       return [path(`M${a[0]} ${a[1]}Q${mx} ${my} ${b[0]} ${b[1]}`, `sc-rope sc-rope-${st}`, { 'data-morph': 'rope' })];
     }
     // Two halves hang from their ends; the engine swings them apart around those ends.
     // Each half is at most 80 px long, so the gap between the torn ends stays visible.
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     const k = Math.min(0.3, 80 / len);
-    const ka: Pt = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + 18];
-    const kb: Pt = [b[0] - (b[0] - a[0]) * k, b[1] - (b[1] - a[1]) * k + 18];
+    const n = ropeNormal(a, b);
+    const ka: Pt = [a[0] + (b[0] - a[0]) * k + n[0] * 14, a[1] + (b[1] - a[1]) * k + n[1] * 14];
+    const kb: Pt = [b[0] - (b[0] - a[0]) * k + n[0] * 14, b[1] - (b[1] - a[1]) * k + n[1] * 14];
     return [
-      s('g', { class: 'sc-rope-half', 'data-pivot': `${a[0]} ${a[1]}`, 'data-swing': '-1' }, path(`M${a[0]} ${a[1]}Q${(a[0] + ka[0]) / 2} ${ka[1]} ${ka[0]} ${ka[1]}`, 'sc-rope sc-rope-broken')),
-      s('g', { class: 'sc-rope-half', 'data-pivot': `${b[0]} ${b[1]}`, 'data-swing': '1' }, path(`M${b[0]} ${b[1]}Q${(b[0] + kb[0]) / 2} ${kb[1]} ${kb[0]} ${kb[1]}`, 'sc-rope sc-rope-broken')),
+      s('g', { class: 'sc-rope-half', 'data-pivot': `${a[0]} ${a[1]}`, 'data-swing': '-1' }, path(`M${a[0]} ${a[1]}Q${(a[0] + ka[0]) / 2 + n[0] * 6} ${(a[1] + ka[1]) / 2 + n[1] * 6} ${ka[0]} ${ka[1]}`, 'sc-rope sc-rope-broken')),
+      s('g', { class: 'sc-rope-half', 'data-pivot': `${b[0]} ${b[1]}`, 'data-swing': '1' }, path(`M${b[0]} ${b[1]}Q${(b[0] + kb[0]) / 2 + n[0] * 6} ${(b[1] + kb[1]) / 2 + n[1] * 6} ${kb[0]} ${kb[1]}`, 'sc-rope sc-rope-broken')),
     ];
   },
 };
+
+/** The side a rope sags to: down for a lying rope, to the right for a hanging one. */
+function ropeNormal(a: Pt, b: Pt): Pt {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const len = Math.hypot(dx, dy) || 1;
+  let n: Pt = [-dy / len, dx / len];
+  if (Math.abs(n[1]) > 0.3 ? n[1] < 0 : n[0] < 0) n = [-n[0], -n[1]];
+  return n;
+}
+
+/** The control point of a rope: its middle, moved sideways by the sag. */
+function ropeBend(o: Placed, a: Pt, b: Pt): Pt {
+  const sag = ropeSag(o, a, b);
+  const n = ropeNormal(a, b);
+  return [(a[0] + b[0]) / 2 + n[0] * sag, (a[1] + b[1]) / 2 + n[1] * sag];
+}
 
 export function ropeEnds(o: Placed, world: World): [Pt, Pt] {
   const pa = P<Pt | undefined>(o, 'pa', undefined), pb = P<Pt | undefined>(o, 'pb', undefined);
