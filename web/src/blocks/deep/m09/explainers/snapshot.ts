@@ -150,7 +150,7 @@ export const snapshotScene: Scene<PState> = {
   breaks: [{ id: 'olddir', label: bi('Восстановить в новый каталог и не поправить etcd.yaml', 'Restore into a new directory and leave etcd.yaml unchanged') }],
   asks: [{
     id: 'snap-after',
-    prompt: bi('Снимок снят в 10:00, пространство имён after-backup создано в 10:05, восстановление в 10:10. Будет ли after-backup в кластере после восстановления?', 'The snapshot is taken at 10:00, the namespace after-backup is created at 10:05, the restore happens at 10:10. Is after-backup in the cluster after the restore?'),
+    prompt: bi('Снимок снят в 10:00, пространство имён after-backup создано в 10:07, восстановление в 10:10. Будет ли after-backup в кластере после восстановления?', 'The snapshot is taken at 10:00, the namespace after-backup is created at 10:07, the restore happens at 10:10. Is after-backup in the cluster after the restore?'),
     options: [
       { id: 'no', text: bi('Нет, его нет на снимке', 'No, it is not in the snapshot') },
       { id: 'yes', text: bi('Да, восстановление только добавляет недостающее', 'Yes, a restore only adds what is missing') },

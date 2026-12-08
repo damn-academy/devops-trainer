@@ -461,7 +461,8 @@ export class Stage {
 
   private paintClock(): void {
     if (!this.clockG || !this.o.timeLabel) return;
-    const tm = this.clock.time();
+    // The readout shows the frame's time at once, so it never lags the caption; the motions take the span.
+    const tm = this.clock.to;
     const tx = this.clockG.querySelector('.sc-clock-t');
     if (tx) tx.textContent = this.o.timeLabel(tm);
     this.clockG.querySelector('.sc-clock-hand')?.setAttribute('transform', `rotate(${r2(((tm % 60) / 60) * 360)})`);

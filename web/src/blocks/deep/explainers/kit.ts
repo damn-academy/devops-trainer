@@ -137,6 +137,8 @@ export interface Scene<S> {
   clockAt?(size: { w: number; h: number }): [number, number];
   /** Model seconds per screen second when a frame covers no model time. */
   idleRate?: number;
+  /** Knob values the current frame shows (a story that moves the quantity a knob controls). */
+  knobsFor?(f: Frame<S>, p: Params): Params;
   /** A drag of `key` ended on `target`: the control it stands for, `act:<id>` or `knob:<id>=<value>`. */
   drop?(key: string, target: string, p: Params): string | null;
   /** Extra HTML under the drawing: counters, tcpdump, command output. */
@@ -363,6 +365,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       }
     }
     animate = anim && next === index + 1 && !calm();
+    // The answer to a prediction stays for the step it predicted and folds away on the next one.
+    if (next !== index) verdict = null;
     index = next;
     markSeen();
     render();
@@ -458,7 +462,10 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     render();
   };
 
+  // A story may move a knob's quantity itself (versions on the ladder): the control shows the value of the frame.
+  const shownParams = (): Params => ({ ...p, ...(scene.knobsFor?.(frames[index], p) ?? {}) });
   const knobEl = (k: Knob): HTMLElement => {
+    const p = shownParams();
     const id = `${scene.id}-${k.id}`;
     if (k.kind === 'toggle') {
       return h('label.dx-knob.dx-toggle', {},
@@ -512,7 +519,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       ...scene.breaks.map((b) => h('label.dx-knob.dx-toggle', {},
         h('input', { type: 'checkbox', checked: broken.has(b.id), 'data-dx-key': `brk-${b.id}`, onchange: (e: Event) => api.change({ kind: 'break', id: b.id, on: (e.target as HTMLInputElement).checked }) }),
         h('span', {}, t(b.label))))));
-    wrapEl.append(panel);
+    // On a phone the drawing comes first and the controls follow it.
+    if (!narrow) wrapEl.append(panel);
 
     if (deltaText) wrapEl.append(h('p.dx-delta', { role: 'status' }, h('strong', {}, `${t(L.changed)}. `), ...inline(t(deltaText))));
 
@@ -596,7 +604,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
         extra));
     }
 
-    if (scene.legend?.length) wrapEl.append(h('details.dx-legend', {}, h('summary', {}, t(L.legend)),
+    if (narrow) wrapEl.append(panel);
+    if (scene.legend?.length) wrapEl.append(h('details.dx-legend', { open: true }, h('summary', {}, t(L.legend)),
       h('ul', {}, ...scene.legend.map((l) => h('li', {}, h(`span.dx-sw.${l.cls}`, { 'aria-hidden': 'true' }), t(l.text))))));
     if (complete) wrapEl.append(h('p.task-completion.lab-ok', { role: 'status' }, t(L.done)));
 

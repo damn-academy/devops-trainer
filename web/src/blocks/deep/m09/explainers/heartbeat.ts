@@ -97,18 +97,20 @@ export function run(p: Params, broken: Set<string>): Frame<HState>[] {
       note: bi('Состояние узла пишут двое: kubelet сообщает, что жив, а контроллер в kube-controller-manager отмечает молчащий узел. Без контроллера кластер не узнаёт о потере узла, и поды на нём числятся готовыми.', 'Two parties write a node’s state: the kubelet reports that it is alive, and the controller in kube-controller-manager marks a silent node. Without the controller the cluster never learns the node is lost, and its pods still count as ready.') });
     return frames;
   }
+  // RU-DRAFT: the second sentence (why 55 and not 50 seconds).
   push('notready', fmt(bi(
-    'Через {s} секунд контроллер видит, что аренда {n} не продлевалась дольше 50 секунд. Он ставит условию Ready значение Unknown с причиной NodeStatusUnknown и вешает на узел два запрета node.kubernetes.io/unreachable, NoSchedule и NoExecute.',
-    'At {s} seconds the controller sees that the lease of {n} has not been renewed for more than 50 seconds. It sets the Ready condition to Unknown with the reason NodeStatusUnknown and puts two node.kubernetes.io/unreachable taints, NoSchedule and NoExecute, on the node.'), { s: mark, n: vName }), `node-${victim}`,
+    'Через {s} секунд контроллер видит, что аренда {n} не продлевалась дольше 50 секунд. Он проверяет аренды раз в пять секунд, поэтому замечает это на первой проверке после 50-й секунды. Контроллер ставит условию Ready значение Unknown с причиной NodeStatusUnknown и вешает на узел два запрета node.kubernetes.io/unreachable, NoSchedule и NoExecute.',
+    'At {s} seconds the controller sees that the lease of {n} has not been renewed for more than 50 seconds. It checks the leases every five seconds, so it notices at the first check after second 50. The controller sets the Ready condition to Unknown with the reason NodeStatusUnknown and puts two node.kubernetes.io/unreachable taints, NoSchedule and NoExecute, on the node.'), { s: mark, n: vName }), `node-${victim}`,
   { t: mark, nodes: at(mark).map((n, i) => (i === victim ? { ...n, ready: 'Unknown', taints: true } : n)), pods: st.pods.map((x) => (x.node === victim ? { ...x, st: 'notready' } : x)) });
   push('endpoints', fmt(bi(
     'Под {p} на узле {n} больше не считается готовым, и сервис перестаёт слать ему запросы. Сам под пока остаётся в API: запрет NoExecute он терпит {tol} секунд, такой срок ему добавил плагин допуска DefaultTolerationSeconds.',
     'The pod {p} on {n} no longer counts as ready, and the Service stops sending it requests. The pod itself stays in the API for now: it tolerates the NoExecute taint for {tol} seconds, a term the DefaultTolerationSeconds admission plugin added to it.'), { p: POD_NAMES[victim], n: vName, tol }), `pod-${victim}`, {});
   const evict = mark + tol;
   if (phase >= 1) {
+    // RU-DRAFT: the whole caption (the pod is marked for deletion and stays Terminating).
     push('evict', fmt(bi(
-      'Через {tol} секунд после запрета, на {s}-й секунде, контроллер удаляет под {p} из API. На самом узле контейнер этого пода продолжает работать, потому что остановить его может только kubelet, а он молчит.',
-      '{tol} seconds after the taint, at second {s}, the controller deletes the pod {p} from the API. On the node itself the container of that pod keeps running, because only the kubelet could stop it, and the kubelet is silent.'), { tol, s: evict, p: POD_NAMES[victim] }), `pod-${victim}`,
+      'Через {tol} секунд после запрета, на {s}-й секунде, контроллер помечает под {p} на удаление. В API под остаётся в состоянии Terminating, пока kubelet узла не подтвердит остановку. Kubelet молчит, поэтому контейнер пода на узле продолжает работать.',
+      '{tol} seconds after the taint, at second {s}, the controller marks the pod {p} for deletion. The pod stays in the API as Terminating until the node’s kubelet confirms that it has stopped. The kubelet is silent, so the pod’s container keeps running on the node.'), { tol, s: evict, p: POD_NAMES[victim] }), `pod-${victim}`,
     { t: evict, nodes: at(evict), pods: st.pods.map((x) => (x.node === victim ? { ...x, st: 'ghost' } : x)) });
     const dest = victim === 2 ? 1 : 2;
     push('replace', fmt(bi(
@@ -118,9 +120,10 @@ export function run(p: Params, broken: Set<string>): Frame<HState>[] {
   }
   if (phase >= 2) {
     const back = evict + 60;
+    // RU-DRAFT: the last sentence (the kubelet confirms the stop, and the pod leaves the API).
     push('back', fmt(bi(
-      'Kubelet на {n} снова запущен. Он сразу продлевает аренду, контроллер возвращает узлу Ready и снимает запреты. Kubelet сверяет контейнеры с API и останавливает контейнер пода, которого в API больше нет.',
-      'The kubelet on {n} is started again. It renews the lease at once, the controller sets the node back to Ready and removes the taints. The kubelet compares its containers with the API and stops the container of the pod the API no longer has.'), { n: vName }), `node-${victim}`,
+      'Kubelet на {n} снова запущен. Он сразу продлевает аренду, контроллер возвращает узлу Ready и снимает запреты. Kubelet видит, что под {p} помечен на удаление, останавливает его контейнер и подтверждает остановку, и под исчезает из API.',
+      'The kubelet on {n} is started again. It renews the lease at once, the controller sets the node back to Ready and removes the taints. The kubelet sees that the pod {p} is marked for deletion, stops its container and confirms the stop, and the pod leaves the API.'), { n: vName, p: POD_NAMES[victim] }), `node-${victim}`,
     { t: back, nodes: st.nodes.map((n, i) => (i === victim ? { kubelet: true, renew: back, ready: 'True', taints: false } : { ...n, renew: Math.floor(back / RENEW) * RENEW })), pods: st.pods.filter((x) => x.st !== 'ghost') });
   }
   return frames;
@@ -142,6 +145,14 @@ const actions: Act[] = [
   { id: 'start', label: bi('Запустить kubelet снова', 'Start the kubelet again'), apply: (p) => p, goto: 'back' },
 ];
 
+/** `kubectl get pods -o wide` for a frame (a Terminating pod stays listed on its node). */
+export function getPods(st: HState): string {
+  const status = (p: HPod) => (p.st === 'ghost' ? 'Terminating' : 'Running');
+  const ready = (p: HPod) => (p.st === 'ready' ? '1/1' : '0/1');
+  const rows = st.pods.map((p) => `${p.name.padEnd(18)}${ready(p).padEnd(7)}${status(p).padEnd(13)}${HB_NODES[p.node]}`);
+  return ['NAME              READY  STATUS       NODE', ...rows].join('\n');
+}
+
 /** `kubectl get nodes` for a frame. */
 export function getNodes(st: HState): string {
   const rows = HB_NODES.map((n, i) => `${n.padEnd(9)}${(st.nodes[i].ready === 'True' ? 'Ready' : 'NotReady').padEnd(9)}${(i === 0 ? 'control-plane' : '<none>').padEnd(16)}12d   v1.36.7`);
@@ -162,7 +173,8 @@ const nodeCard = (i: number) => ({
 });
 const podCard = (i: number) => ({
   title: POD_NAMES[i],
-  what: bi('Под Deployment web. Серый пунктир значит, что под больше не готов; бледный контур значит, что под удалён из API, а его контейнер ещё работает на узле.', 'A pod of the web Deployment. A grey dashed frame means the pod is no longer ready; a pale outline means the pod is deleted from the API while its container still runs on the node.'),
+  // RU-DRAFT: «бледный контур с пометкой Terminating…».
+  what: bi('Под Deployment web. Серый пунктир значит, что под больше не готов; бледный контур с пометкой Terminating значит, что под помечен на удаление, а его контейнер ещё работает на узле.', 'A pod of the web Deployment. A grey dashed frame means the pod is no longer ready; a pale outline marked Terminating means the pod is marked for deletion while its container still runs on the node.'),
   who: bi('ReplicaSet web; выселяет его контроллер жизненного цикла узлов.', 'The web ReplicaSet; the node lifecycle controller evicts it.'),
   see: 'kubectl get pods -o wide',
 });
@@ -170,9 +182,10 @@ const podCard = (i: number) => ({
 export const heartbeatScene: Scene<HState> = {
   id: 'deep.x.m09-heartbeat',
   title: bi('Пульс узла', 'The node’s pulse'),
+  // RU-DRAFT: the summary.
   summary: bi(
-    'Вверху kube-controller-manager с контроллером жизненного цикла узлов и три карточки аренд из kube-node-lease. Внизу три узла с лампой пульса, состоянием Ready и подами web. Остановите kubelet одного узла и следите за его арендой, состоянием и подами.',
-    'At the top: kube-controller-manager with the node lifecycle controller and three lease cards from kube-node-lease. At the bottom: three nodes with a pulse light, the Ready state and the web pods. Stop the kubelet of one node and watch its lease, its state and its pods.'),
+    'Три узла с лампой пульса и песочными часами аренды. Часы отсчитывают 50 секунд, которые контроллер узлов ждёт без продления аренды. Схема показывает, как kubelet одного узла останавливается, контроллер отмечает узел и ReplicaSet создаёт новый под.',
+    'Three nodes, each with a pulse light and a lease hourglass. The hourglass counts the 50 seconds the node controller waits without a lease renewal. The diagram shows the kubelet of one node stopping, the controller marking the node and the ReplicaSet creating a new pod.'),
   legend: [
     { cls: 'sw-ok', text: bi('kubelet продлевает аренду, узел Ready', 'the kubelet renews the lease, the node is Ready') },
     { cls: 'sw-err', text: bi('узел NotReady, на нём запреты unreachable', 'the node is NotReady and carries the unreachable taints') },
@@ -200,7 +213,7 @@ export const heartbeatScene: Scene<HState> = {
     why: bi('Узел отмечает не kubelet, а контроллер в kube-controller-manager, и он ждёт 50 секунд без продления аренды. Через 30 секунд узел ещё Ready, к 60-й секунде он уже NotReady. Если kube-controller-manager остановлен, узел остаётся Ready.', 'It is not the kubelet that marks the node but the controller in kube-controller-manager, and it waits 50 seconds without a lease renewal. After 30 seconds the node is still Ready; by second 60 it is NotReady. With kube-controller-manager stopped, the node stays Ready.'),
   }],
   cards: {
-    kcm: { title: bi('Контроллер жизненного цикла узлов', 'The node lifecycle controller'), what: bi('Часть kube-controller-manager. Раз в пять секунд проверяет аренды узлов. Если узел молчит дольше 50 секунд (флаг --node-monitor-grace-period), ставит Ready=Unknown и запреты unreachable, а по истечении терпения подов удаляет их.', 'Part of kube-controller-manager. Every five seconds it checks the nodes’ leases. If a node is silent for more than 50 seconds (the --node-monitor-grace-period flag), it sets Ready=Unknown and the unreachable taints, and once the pods’ toleration runs out it deletes them.'), who: bi('kube-controller-manager на узле control plane.', 'kube-controller-manager on a control-plane node.'), see: 'kubectl -n kube-system logs kube-controller-manager-cp-1 | grep -i node' },
+    kcm: { title: bi('Контроллер жизненного цикла узлов', 'The node lifecycle controller'), what: bi('Часть kube-controller-manager. Раз в пять секунд проверяет аренды узлов. Если узел молчит дольше 50 секунд (флаг --node-monitor-grace-period), ставит Ready=Unknown и запреты unreachable, а по истечении терпения подов помечает их на удаление.', 'Part of kube-controller-manager. Every five seconds it checks the nodes’ leases. If a node is silent for more than 50 seconds (the --node-monitor-grace-period flag), it sets Ready=Unknown and the unreachable taints, and once the pods’ toleration runs out it marks them for deletion.'), who: bi('kube-controller-manager на узле control plane.', 'kube-controller-manager on a control-plane node.'), see: 'kubectl -n kube-system logs kube-controller-manager-cp-1 | grep -i node' },
     rs: { title: 'ReplicaSet web', what: bi('Держит три пода web и создаёт замену вместо удалённого.', 'Keeps three web pods and creates a replacement for a deleted one.'), who: bi('Deployment web.', 'The web Deployment.'), see: 'kubectl get rs -l app=web' },
     clock: { title: bi('Часы', 'The clock'), what: bi('Секунды с момента, когда остановили kubelet.', 'Seconds since the kubelet was stopped.'), who: bi('Модель.', 'The model.'), see: 'date' },
     'lease-0': leaseCard(0), 'lease-1': leaseCard(1), 'lease-2': leaseCard(2),
@@ -214,12 +227,13 @@ export const heartbeatScene: Scene<HState> = {
   timeLabel: (sec) => `t = ${Math.round(sec)} ${t(bi('с', 's'))}`,
   clockCard: 'clock',
   clockAt: (size) => (size.w < 500 ? [200, 100] : [size.w - 110, 24]),
-  drop: (key, target) => (key === 'plug-victim' && target === 'unplug' ? 'act:stop' : null),
   // The living model: the controller's gear turns, every node's light flashes
-  // with the kubelet's lease renewal and the lease hourglass flips full again.
-  // Pulled plug: the light goes dark, the sand runs out, the controller stamps
-  // NotReady, the rack leans; after the toleration the replica detaches and
-  // settles on a healthy node, leaving the still-running container behind.
+  // with the kubelet's lease renewal and its hourglass, which counts the 50 s
+  // the controller waits, flips full again. The kubelet of one node is
+  // paused: its light goes dark, the sand runs out, the controller stamps
+  // NotReady and taints the node; the machine and its containers keep running.
+  // After the toleration the pod is marked Terminating where it is, and the
+  // ReplicaSet creates a new pod on a healthy node.
   objects(f, v) {
     const st = f.state;
     const N = v.narrow;
@@ -233,56 +247,55 @@ export const heartbeatScene: Scene<HState> = {
     if (f.id !== 'start') out.push({ key: 'gear', kind: 'gear', x: K.x + K.w - 58, y: K.y + (K.h - 38) / 2, w: 38, h: 38, state: st.kcm ? 'run' : 'stop', card: 'kcm', bg: st.kcm ? { kind: 'spin', period: MONITOR, note: gearNote } : undefined });
     // The Service's endpoints: a pod that is not ready leaves them (shown from the step that explains it).
     const ready = st.pods.filter((x) => x.st === 'ready').length;
-    out.push({ key: 'ep', kind: 'counter', x: N ? 300 : 530, y: N ? 80 : 14, w: N ? 84 : 140, h: 40, label: 'Endpoints web', props: { n: f.id === 'notready' ? 3 : ready, suffix: ' / 3' }, card: 'rs', seq: 1 });
-    out.push({ key: 'rs', kind: 'box', x: N ? 6 : 344, y: N ? 80 : 14, w: 170, h: N ? 40 : 46, label: 'ReplicaSet web', sub: 'replicas: 3', props: { fam: 'obj' }, card: 'rs' });
+    if (st.pods.some((x) => x.st !== 'ready')) out.push({ key: 'ep', kind: 'counter', x: N ? 300 : 530, y: N ? 80 : 14, w: N ? 84 : 140, h: 40, label: 'Endpoints web', props: { n: f.id === 'notready' ? 3 : ready, suffix: ' / 3' }, card: 'rs', seq: 1 });
+    // The ReplicaSet comes in on the step where it creates the new pod.
+    if (st.pods.some((x) => x.name === NEW_POD)) out.push({ key: 'rs', kind: 'box', x: N ? 6 : 344, y: N ? 80 : 14, w: 170, h: N ? 40 : 46, label: 'ReplicaSet web', sub: 'replicas: 3', props: { fam: 'obj' }, card: 'rs' });
     const colW = N ? 128 : 260, rackW = N ? 118 : 240;
     const leaseY = N ? 132 : 100, rackY = N ? 234 : 184, rackH = N ? 280 : 250;
     const slotTop = N ? 112 : 72, slotGap = 46;
     for (let i = 0; i < 3; i++) {
       const n = st.nodes[i];
       const rx = (N ? 6 : 20) + i * colW;
-      const left = n.kubelet ? 0 : Math.max(0, 1 - (st.t - n.renew) / LEASE);
-      // The lease: an hourglass that a live kubelet flips every 10 s, and its renewTime.
+      const left = n.kubelet ? 0 : Math.max(0, 1 - (st.t - n.renew) / GRACE);
+      // The lease: an hourglass that counts the 50 s the node controller waits; a live kubelet flips it every 10 s.
       out.push({ key: `glass-${i}`, kind: 'hourglass', x: rx + 6, y: leaseY, value: n.kubelet ? 0.9 : left, card: `lease-${i}`, bg: n.kubelet ? { kind: 'flip', period: RENEW, note: lampNote } : undefined });
       const tx = N ? rx + 4 : rx + 48;
       out.push({ key: `lease-name-${i}`, kind: 'text', x: N ? rx + 42 : tx, y: leaseY + 2, w: N ? 80 : 190, label: N ? `lease\n${HB_NODES[i]}` : `lease ${HB_NODES[i]}`, props: { mono: true, size: 'small', wrap: N ? 9 : 0 }, card: `lease-${i}` });
       out.push({ key: `lease-renew-${i}`, kind: 'text', x: tx, y: N ? leaseY + 52 : leaseY + 18, w: N ? 118 : 190, label: N ? `renewTime:\n${wall(n.renew)}` : `renewTime: …T${wall(n.renew)}`, props: { mono: true, size: N ? 'tiny' : 'small', wrap: N ? 12 : 0 }, card: `lease-${i}` });
-      if (!N) out.push({ key: `lease-dur-${i}`, kind: 'text', x: tx, y: leaseY + 34, w: 190, label: `leaseDurationSeconds: ${LEASE}`, state: 'muted', props: { mono: true, size: 'small' }, card: `lease-${i}` });
+      if (!N) out.push({ key: `lease-grace-${i}`, kind: 'text', x: tx, y: leaseY + 34, w: 190, label: `node-monitor-grace-period: ${GRACE}s`, state: 'muted', props: { mono: true, size: 'small' }, card: 'kcm' });
       if (!n.kubelet) out.push({ key: `lease-stale-${i}`, kind: 'text', x: tx, y: N ? leaseY + 78 : leaseY + 50, w: N ? 118 : 190, label: `⨯ ${t(bi('не продлевается', 'not renewed'))}`, state: 'err', props: { size: 'small' }, card: `lease-${i}` });
-      // The node: a rack with a pulse light and the kubelet's plug.
+      // The node: a rack with a pulse light and the kubelet's service badge. A silent node stands upright: the machine runs.
       const bad = n.ready !== 'True';
       const taints = n.taints ? (N ? ['NoSchedule', 'NoExecute'] : ['unreachable:NoSchedule', 'unreachable:NoExecute']) : [];
       out.push({
         key: `node-${i}`, kind: 'rack', x: rx, y: rackY, w: rackW, h: rackH, label: HB_NODES[i], sub: bad ? '⨯ NotReady' : '✓ Ready', state: bad ? 'down' : 'ok', card: `node-${i}`, seq: 1,
-        props: { slots: 3, slotTop, slotGap, taints, leanDeg: N ? 1.6 : 4, anchorsAt: N ? { socket: [rackW - 40, 50], stamp: [8, 76] } : { socket: [rackW - 74, 12] } },
+        props: { slots: 3, slotTop, slotGap, taints, leanDeg: 0, anchorsAt: N ? { socket: [rackW - 62, 48], stamp: [8, 72] } : { socket: [rackW - 112, 12] } },
       });
       out.push({ key: `lamp-${i}`, kind: 'lamp', at: `node-${i}/lamp`, state: n.kubelet ? 'on' : 'off', card: `node-${i}`, bg: n.kubelet ? { kind: 'pulse', period: RENEW, note: lampNote } : undefined });
-      const isVictim = i === victim || (victim < 0 && HB_NODES[i] === v.p.node);
-      const plugKey = isVictim ? 'plug-victim' : `plug-${i}`;
-      const canPull = isVictim && n.kubelet && (f.id === 'start' || f.id === 'watcher');
-      const floor: [number, number] = [rx + rackW / 2 + 4, rackY + rackH + 22];
-      out.push({
-        key: plugKey, kind: 'plug', ...(n.kubelet ? { at: `node-${i}/socket` } : { x: floor[0], y: floor[1] }), state: n.kubelet ? 'in' : 'out', label: 'kubelet', card: `node-${i}`, motion: undefined,
-        drag: canPull ? { alt: 'act:stop', targets: [{ id: 'unplug', x: floor[0] + 16, y: floor[1] + 9, r: 60, label: bi('выдернуть', 'pull out') }] } : undefined,
-      });
+      // The kubelet service: ▶ while it runs, ⏸ once it is stopped (systemctl stop kubelet).
+      out.push({ key: `kubelet-${n.kubelet ? 'run' : 'stop'}-${i}`, kind: 'chip', at: `node-${i}/socket`, w: N ? 56 : 76, h: 20, label: n.kubelet ? 'kubelet ▶' : 'kubelet ⏸', state: n.kubelet ? undefined : 'warn', props: { fam: 'node' }, card: `node-${i}` });
       if (bad) out.push({ key: `stamp-${i}`, kind: 'stamp', at: `node-${i}/stamp`, label: 'NotReady', state: 'err', card: `node-${i}`, seq: 0 });
-      // Pods: a replica keeps its key when it moves to another node; the container left behind is a ghost.
-      st.pods.filter((p) => p.node === i).forEach((p, k) => {
+      // Pods keep their names: an evicted pod stays where it is as Terminating, the new pod comes from the ReplicaSet.
+      if (f.id !== 'start' && f.id !== 'watcher') st.pods.filter((p) => p.node === i).forEach((p, k) => {
         const idx = POD_NAMES.indexOf(p.name);
-        const replica = idx >= 0 ? idx : v.p.node === 'worker-1' ? 1 : 2;
-        const replaced = p.st === 'ghost' && st.pods.some((q) => q.name === NEW_POD);
-        const sub = p.st === 'ready' ? (N ? bi('готов', 'ready') : bi('готов', 'ready')) : p.st === 'notready' ? bi('не готов', 'not ready') : N ? bi('не в API', 'not in API') : bi('нет в API, контейнер работает', 'not in the API, container runs');
+        const term = p.st === 'ghost';
+        // RU-DRAFT: «контейнер работает» (under a Terminating pod).
+        const sub = p.st === 'ready' ? bi('готов', 'ready') : p.st === 'notready' ? bi('не готов', 'not ready') : bi('контейнер работает', 'container runs');
         out.push({
-          key: replaced ? `ghost-${idx}` : `replica-${replica}`, kind: 'pod', at: `node-${i}/slot-${k}`, w: rackW - 16, h: 38,
-          label: N ? p.name.replace('web-7c9d4-', 'web-') : p.name, sub: t(sub), state: p.st, card: idx >= 0 ? `pod-${idx}` : 'pod-new', seq: 2,
+          key: `pod-${p.name}`, kind: 'pod', at: `node-${i}/slot-${k}`, w: rackW - 16, h: 38,
+          label: N ? p.name.replace('web-7c9d4-', 'web-') : p.name, sub: N && term ? '' : t(sub), state: p.st, card: idx >= 0 ? `pod-${idx}` : 'pod-new', seq: 2,
+          from: idx < 0 ? 'rs' : undefined,
         });
         // An evicted pod on a silent node stays Terminating: only its kubelet could confirm the deletion.
-        if (p.st === 'ghost') out.push({ key: `term-${idx}`, kind: 'stamp', at: `node-${i}/slot-${k}`, x: rackW - 16 - (N ? 96 : 116), y: -10, w: N ? 92 : 112, h: 24, label: 'Terminating', state: 'warn', card: idx >= 0 ? `pod-${idx}` : 'pod-new', seq: 1 });
+        if (term) out.push({ key: `term-${p.name}`, kind: 'stamp', at: `node-${i}/slot-${k}`, x: N ? 4 : rackW - 16 - 120, y: N ? 17 : 7, w: N ? 92 : 112, h: N ? 18 : 24, label: 'Terminating', state: 'warn', card: idx >= 0 ? `pod-${idx}` : 'pod-new', seq: 1 });
       });
     }
     return out;
   },
   below(f) {
-    return h('div.dx-below', {}, h('h5', {}, t(bi('Что покажет kubectl get nodes', 'What kubectl get nodes shows'))), h('pre.dx-term', {}, `$ kubectl get nodes\n${getNodes(f.state)}`));
+    // RU-DRAFT: «Что покажет kubectl get pods -o wide».
+    return h('div.dx-below', {},
+      h('h5', {}, t(bi('Что покажет kubectl get nodes', 'What kubectl get nodes shows'))), h('pre.dx-term', {}, `$ kubectl get nodes\n${getNodes(f.state)}`),
+      h('h5', {}, t(bi('Что покажет kubectl get pods -o wide', 'What kubectl get pods -o wide shows'))), h('pre.dx-term', {}, `$ kubectl get pods -o wide\n${getPods(f.state)}`));
   },
 };

@@ -129,6 +129,13 @@ export const text: Record<string, ItemText> = {
     who: { ru: 'Kubelet.', en: 'The kubelet.' },
     see: ['kubectl -n kube-node-lease get lease worker-1 -o yaml'],
   },
+  // RU-DRAFT: what and who of eExec.
+  eExec: {
+    label: '10250: logs, exec',
+    what: { ru: 'API-сервер сам обращается к kubelet на порт 10250, когда вы выполняете kubectl logs, exec или port-forward. Для этого он предъявляет клиентский сертификат apiserver-kubelet-client.', en: 'The API server itself connects to the kubelet on port 10250 when you run kubectl logs, exec or port-forward. For that it presents the client certificate apiserver-kubelet-client.' },
+    who: { ru: 'kube-apiserver по запросу kubectl.', en: 'kube-apiserver, on a kubectl request.' },
+    see: ['ss -tlnp | grep 10250', 'ls /etc/kubernetes/pki/apiserver-kubelet-client.crt'],
+  },
   eProxy: {
     label: { ru: 'watch: Service', en: 'watch: Services' },
     what: { ru: 'kube-proxy или Cilium следит за сервисами и их адресами и переписывает правила узла при каждом изменении.', en: 'kube-proxy or Cilium watches Services and their addresses and rewrites the node’s rules on every change.' },

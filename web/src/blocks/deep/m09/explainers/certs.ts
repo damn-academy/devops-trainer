@@ -28,6 +28,8 @@ export interface CState {
   ca: Bar; leaf: Bar; kubelet: Bar; mem: Bar;
   rotate: boolean;
   broken?: 'kubectl' | 'mem' | 'kubelet';
+  /** During the repair: the clients the API server still refuses. */
+  refused?: ('kubectl' | 'kubelet' | 'mem')[];
 }
 
 /** Is a certificate valid at month m? It is issued on the 1st and expires on the 1st, a year later. */
@@ -66,12 +68,23 @@ export function run(p: Params, broken: Set<string>): Frame<CState>[] {
           'It is {d}. The API server certificate and the file admin.conf expired yesterday. kubectl refuses to connect, and the nodes and the controller-manager fail the certificate check too.'), { d }), 'leaf', { m, broken: 'kubectl' },
         { tool: `$ kubectl get nodes\nUnable to connect to the server: x509: certificate has expired or is not yet valid: current time ${d.split('.').reverse().join('-')}T09:12:40Z is after ${dateOf(st.leaf.to, 1).split('.').reverse().join('-')}T08:04:11Z`,
           note: bi('Кластер не сломан, у него кончились сертификаты. Команда kubeadm certs renew all на каждом узле control plane выпустит новые на год от того же корневого сертификата, затем нужно перезапустить статические поды и заново скопировать admin.conf.', 'The cluster is not broken; its certificates ran out. kubeadm certs renew all on every control-plane node issues new ones for a year from the same CA; then restart the static pods and copy admin.conf again.') });
-        // The default story goes on: the administrator repairs the cluster the next day.
-        // RU-DRAFT: the caption of the 'recover' frame.
-        push('recover', bi(
-          'На следующий день администратор выполняет kubeadm certs renew all на узле control plane, перезапускает статические поды и заново копирует admin.conf. Сертификаты выпущены ещё на год, и kubectl снова подключается.',
-          'The next day the administrator runs kubeadm certs renew all on the control-plane node, restarts the static pods and copies admin.conf again. The certificates are reissued for another year, and kubectl connects again.'), 'leaf',
-        { leaf: { from: m, to: m + 12 }, mem: { from: m, to: m + 12 }, broken: undefined });
+        // The default story goes on: the administrator repairs the cluster the next day, in the three steps the lesson checks.
+        // kube-apiserver reloads its serving certificate from disk (dynamiccertificates, fsnotify), so after the renewal
+        // the kubelet connects again; controller-manager and scheduler keep their old client certificates until restarted,
+        // and the administrator's copy of admin.conf stays old until copied again.
+        // RU-DRAFT: the captions of 'renew-all', 'restart-pods' and 'copy-conf'.
+        push('renew-all', bi(
+          'На следующий день администратор выполняет kubeadm certs renew all. Файлы сертификатов выпущены заново ещё на год. API-сервер сам перечитывает с диска свой серверный сертификат, поэтому kubelet снова подключается. Controller-manager и scheduler держат в памяти старые сертификаты, и копия admin.conf у администратора тоже старая.',
+          'The next day the administrator runs kubeadm certs renew all. The certificate files are reissued for another year. The API server reloads its serving certificate from disk by itself, so the kubelet connects again. The controller-manager and scheduler keep the old certificates in memory, and the administrator’s copy of admin.conf is old too.'), 'leaf',
+        { leaf: { from: m, to: m + 12 }, broken: undefined, refused: ['kubectl', 'mem'] });
+        push('restart-pods', bi(
+          'Администратор по очереди убирает манифесты из /etc/kubernetes/manifests и возвращает их. Kubelet перезапускает статические поды, и controller-manager и scheduler читают новые сертификаты и снова проходят проверку.',
+          'The administrator moves the manifests out of /etc/kubernetes/manifests one at a time and back. The kubelet restarts the static pods, and the controller-manager and scheduler read the new certificates and pass the check again.'), 'mem',
+        { mem: { from: m, to: m + 12 }, refused: ['kubectl'] });
+        push('copy-conf', bi(
+          'Администратор заново копирует /etc/kubernetes/admin.conf в ~/.kube/config. В копии теперь новый клиентский сертификат, и kubectl снова подключается.',
+          'The administrator copies /etc/kubernetes/admin.conf to ~/.kube/config again. The copy now holds the new client certificate, and kubectl connects again.'), 'leaf',
+        { refused: undefined });
         continue;
       }
       if (!valid(st.mem, m)) {
@@ -217,20 +230,25 @@ export const certsScene: Scene<CState> = {
       ['ca', st.ca, bi('ca.crt, 10 лет', 'ca.crt, 10 years')],
       ['leaf', st.leaf, bi('apiserver.crt, admin.conf, 1 год', 'apiserver.crt, admin.conf, 1 year')],
       ['kubelet', st.kubelet, bi('сертификат kubelet, 1 год', 'kubelet certificate, 1 year')],
-      ['mem', st.mem, bi('в памяти kcm и scheduler', 'in kcm and scheduler memory')],
+      // RU-DRAFT: «в памяти controller-manager и scheduler».
+      ['mem', st.mem, bi('в памяти controller-manager и scheduler', 'in controller-manager and scheduler memory')],
     ];
     rows.forEach(([id, b, label], i) => {
       // The kubelet's own certificate comes in on the second step, which tells about it.
       if (id === 'kubelet' && f.id === 'install') return;
+      // The memory of controller-manager and scheduler is a bar of its own only while it differs from the files.
+      if (id === 'mem' && st.mem.to === st.leaf.to && st.broken !== 'mem') return;
       const y = top + 18 + i * rh;
       const ty = N ? y + 16 : y;
       const ok = valid(b, st.m);
       const state = !ok ? 'err' : b.to - st.m <= 3 ? 'warn' : 'ok';
       const until = b.to > span ? `→ ${dateOf(b.to, 1)}` : `${t(bi('до', 'until'))} ${dateOf(b.to, 1)}`;
-      out.push({ key: `label-${id}`, kind: 'text', x: N ? L : 10, y: N ? y : y + 6, w: N ? 370 : 214, label: t(label), props: { size: 'small' }, card: id });
+      out.push({ key: `label-${id}`, kind: 'text', x: N ? L : 10, y: N ? y : y + 6, w: N ? 370 : 214, label: t(label), props: { size: 'small', wrap: N ? 0 : 34 }, card: id });
       out.push({ key: `tape-${id}`, kind: 'tape', x: L, y: ty, w: R - L, h: 26, state, label: until, props: { a: b.from / span, b: Math.min(b.to, span) / span, ticks: span, open: b.to > span }, card: id, seq: 1 });
-      const keyX = Math.max(x(b.from) + 4, Math.min(x(b.to), R) - 52);
-      out.push({ key: `key-${id}`, kind: 'key', x: keyX, y: ty + 3, state: ok ? (state === 'warn' ? 'warn' : 'ok') : 'broken', card: id, seq: 1 });
+      // At the end of the validity window a seal: ✓ while valid, ! close to the end, ⨯ stamped on the day it expires.
+      const sealX = Math.max(x(b.from) + 4, Math.min(x(b.to), R) - 32);
+      const stampNow = !ok && (f.id === 'expired' || f.id === 'mem' || f.id === 'kexp');
+      out.push({ key: `seal-${id}`, kind: 'seal', x: sealX, y: ty - 1, state: ok ? (state === 'warn' ? 'warn' : 'ok') : 'err', card: id, seq: 1, motion: stampNow ? 'stamp' : undefined });
     });
     // Today: a line that glides along the tapes; drag it to the next quarter.
     const now = x(st.m === 12 ? 12.1 : st.m);
@@ -244,7 +262,7 @@ export const certsScene: Scene<CState> = {
     const stripY = N ? top + 26 + 4 * rh + 40 : top + 14 + 4 * rh + 26;
     const api = N ? { x: 246, y: stripY + 30, w: 138, h: 80 } : { x: 620, y: stripY + 24, w: 170, h: 90 };
     out.push({ key: 'api', kind: 'box', ...api, label: 'kube-apiserver', sub: 'apiserver.crt', state: st.broken === 'kubectl' ? 'err' : undefined, props: { fam: 'cp', shape: 'hex' }, card: 'leaf' });
-    const refused = (who: 'kubectl' | 'kubelet' | 'mem') => st.broken === 'kubectl' || st.broken === who;
+    const refused = (who: 'kubectl' | 'kubelet' | 'mem') => (st.refused ? st.refused.includes(who) : st.broken === 'kubectl' || st.broken === who);
     const clients: ['kubectl' | 'kubelet' | 'mem', string, string, string][] = [
       ['kubectl', 'leaf', 'kubectl', 'admin.conf'],
       ['kubelet', 'kubelet', 'kubelet', 'kubelet-client-current.pem'],

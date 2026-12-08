@@ -58,11 +58,24 @@ export function run(p: Params, broken: Set<string>): Frame<RState>[] {
     return frames;
   }
 
+  // RU-DRAFT: «…начинает по одной создавать новые машины и удалять старые».
   push('bump', bi(
-    'В MachineDeployment поменяли образ на kuberoot v1.37. Контроллер создаёт новый MachineSet для новой версии и начинает переносить машины из старого в новый по одной.',
-    'The MachineDeployment image was changed to kuberoot v1.37. The controller creates a new MachineSet for the new version and starts moving machines from the old one to the new one, one at a time.'), 'md', st.machines, undefined, '1.37');
+    'В MachineDeployment поменяли образ на kuberoot v1.37. Контроллер создаёт новый MachineSet для новой версии и начинает по одной создавать новые машины и удалять старые.',
+    'The MachineDeployment image was changed to kuberoot v1.37. The controller creates a new MachineSet for the new version and starts creating new machines and deleting old ones, one at a time.'), 'md', st.machines, undefined, '1.37');
   for (let i = 0; i < 3; i++) {
     const old = OLD[i], fresh = NEW[i];
+    // The first machine is replaced step by step; the second and third the same way, in one step each.
+    if (i > 0 && !bad) {
+      // RU-DRAFT: the caption of the 'rest' step.
+      if (i === 1) push('rest', surge ? bi(
+        'Так же, по одной, контроллер заменяет вторую и третью машины: создаёт новую, ждёт, пока её узел станет Ready, и только потом выселяет поды со старой и удаляет её.',
+        'The controller replaces the second and third machines the same way, one at a time: it creates a new one, waits until its node is Ready, and only then drains the old one and deletes it.')
+        : bi(
+          'Так же, по одной, контроллер заменяет вторую и третью машины: выселяет поды со старой, удаляет её и создаёт новую.',
+          'The controller replaces the second and third machines the same way, one at a time: it drains an old one, deletes it and creates a new one.'), NEW[1],
+      [...st.machines.filter((m) => m.name !== OLD[1] && m.name !== OLD[2]), { name: NEW[1], ver: '1.37', st: 'running' }, { name: NEW[2], ver: '1.37', st: 'running' }]);
+      continue;
+    }
     if (surge) {
       push(`new${i}`, fmt(bi('maxSurge 1 разрешает одну машину сверх трёх. Контроллер создаёт {n} из образа v1.37, и машин сейчас {c}.', 'maxSurge 1 allows one machine above three. The controller creates {n} from the v1.37 image, and there are now {c} machines.'), { n: fresh, c: st.machines.length + 1 }), fresh,
         [...st.machines, { name: fresh, ver: '1.37', st: 'provisioning' }]);
@@ -165,10 +178,12 @@ export const replaceScene: Scene<RState> = {
     const st = f.state;
     const N = v.narrow;
     const out: Thing[] = [];
+    // The hand-repaired nodes are the contrast of the first two steps; once the rollout starts they leave the drawing.
+    const snowy = f.id === 'start' || f.id === 'idea';
     const S = N ? { x: 6, y: 8, w: 378, h: 150 } : { x: 16, y: 16, w: 230, h: 388 };
-    out.push({ key: 'snow', kind: 'box', ...S, label: t(bi('Чинят вручную', 'Repaired by hand')), props: { fam: 'neutral' }, card: 'snow' });
+    if (snowy) out.push({ key: 'snow', kind: 'box', ...S, label: t(bi('Чинят вручную', 'Repaired by hand')), props: { fam: 'neutral' }, card: 'snow' });
     const snows = [['node-a', 'kubelet 1.37.1', 'kernel 6.8'], ['node-b', 'kubelet 1.36.2', 'sysctl ip_forward'], ['node-c', 'kubelet 1.35.4', 'kernel 6.1']];
-    snows.forEach(([n, a, b], i) => {
+    if (snowy) snows.forEach(([n, a, b], i) => {
       const x = N ? S.x + 8 + i * 122 : S.x + 10, y = N ? S.y + 32 : S.y + 36 + i * 116, w = N ? 116 : S.w - 20;
       out.push({ key: `snow-${i}`, kind: 'box', x, y, w, h: N ? 110 : 104, label: n, sub: `${a}\n${b}\n${t(bi('правки по SSH', 'patched over SSH'))}`, cls: `x9s x9s-${i}`, props: { fam: 'neutral' }, card: `snow-${i}` });
       out.push({ key: `wrench-${i}`, kind: 'wrench', x: x + w - 36, y: y + 6, card: `snow-${i}` });
@@ -177,7 +192,7 @@ export const replaceScene: Scene<RState> = {
     out.push({ key: 'md', kind: 'box', ...M, label: 'MachineDeployment workers · replicas: 3', props: { fam: 'obj' }, card: 'md' });
     // The controller's side (its gear and MachineHealthCheck) comes in on the second step, which tells about it.
     if (f.id !== 'start') out.push({ key: 'mhc', kind: 'box', x: M.x + M.w - (N ? 162 : 170), y: M.y + 8, w: N ? 156 : 160, h: 36, label: 'MachineHealthCheck', props: { fam: 'obj' }, card: 'mhc' });
-    if (!N && f.id !== 'start') out.push({ key: 'md-gear', kind: 'gear', x: M.x + M.w - 214, y: M.y + 8, w: 34, h: 34, state: 'run', card: 'md', bg: { kind: 'spin', period: 10, note: bi('Шестерня контроллера MachineDeployment крутится, пока контроллер сверяет машины с описанием.', 'The gear of the MachineDeployment controller turns while it compares the machines with their description.') } });
+    if (!N && f.id !== 'start') out.push({ key: 'md-gear', kind: 'gear', x: M.x + M.w - 214, y: M.y + 8, w: 34, h: 34, state: 'run', card: 'md', bg: f.id === 'idea' || f.id === 'done' || f.id === 'healed' ? undefined : { kind: 'spin', period: 10, note: bi('Шестерня контроллера MachineDeployment крутится, пока контроллер сверяет машины с описанием.', 'The gear of the MachineDeployment controller turns while it compares the machines with their description.') } });
     const slotOf = (name: string) => (OLD.includes(name) ? OLD.indexOf(name) : NEW.includes(name) ? [3, 0, 1][NEW.indexOf(name)] : name === HEAL_NEW ? 2 : 3);
     const mw = N ? 176 : 118, mh = N ? 170 : 176;
     const where = (slot: number): [number, number] => (N ? [M.x + 10 + (slot % 2) * (mw + 6), M.y + 56 + Math.floor(slot / 2) * (mh + 14)] : [M.x + 10 + slot * (mw + 8), M.y + 60]);
@@ -190,18 +205,21 @@ export const replaceScene: Scene<RState> = {
       if (justReady) out.push({ key: `ready-${m.name}`, kind: 'stamp', at: `${m.name}/stamp`, x: N ? -2 : 24, y: 0, w: N ? 96 : 88, h: 26, label: 'Ready', state: 'ok', card: m.name, seq: 1 });
       out.push({ key: m.name, kind: 'rack', x, y: y + (m.st === 'deleting' ? 22 : 0), w: mw, h: mh, label: m.name.replace('md-', ''), sub: t(status[m.st]), state: rackState[m.st], props: { slots: 2, slotTop: 70, slotGap: 46, note: `kuberoot v${m.ver}` }, card: m.name, seq: m.st === 'provisioning' ? 0 : 1 });
     }
-    // The three web replicas: each lives on its old machine until that machine goes, then on a ready one.
+    // The three web pods. A pod never moves: when its machine is drained or broken, the ReplicaSet of the
+    // application creates a new pod with a new name on a ready machine, and the old one goes with its machine.
+    const podName = (r: number, host: string) => `web-${(host.slice(-5) + 'kq7zx').split('').map((c, i) => 'abcdfghjklmnpqrstvwxz2456789'[(c.charCodeAt(0) * (i + 3) + r * 7) % 28]).slice(0, 5).join('')}`;
     const ready = st.machines.filter((m) => m.st === 'running');
     const used = new Map<string, number>();
     for (let r = 0; r < 3; r++) {
-      const own = st.machines.find((m) => m.name === OLD[r] && m.st !== 'deleting');
+      const own = st.machines.find((m) => m.name === OLD[r]);
       const next = st.machines.find((m) => m.name === NEW[r] && m.st === 'running');
-      const host = own ?? next ?? ready.find((m) => (used.get(m.name) ?? 0) < 2) ?? st.machines.find((m) => m.st !== 'deleting');
+      const host = (own && own.st !== 'deleting' ? own : undefined) ?? next ?? ready.find((m) => (used.get(m.name) ?? 0) < 2) ?? st.machines.find((m) => m.st !== 'deleting');
       if (!host) continue;
       const k = used.get(host.name) ?? 0;
       used.set(host.name, k + 1);
       const sick = host.st === 'unhealthy' || host.st === 'failed';
-      out.push({ key: `replica-${r}`, kind: 'pod', at: `${host.name}/slot-${k}`, w: mw - 16, h: 38, label: 'web', sub: t(sick ? bi('не готов', 'not ready') : bi('готов', 'ready')), state: sick ? 'notready' : 'ready', card: 'md', seq: 2 });
+      const name = podName(r, host.name);
+      out.push({ key: `pod-${name}`, kind: 'pod', at: `${host.name}/slot-${k}`, w: mw - 16, h: 38, label: name, sub: t(sick ? bi('не готов', 'not ready') : bi('готов', 'ready')), state: sick ? 'notready' : 'ready', card: 'md', seq: 2 });
     }
     // The image tag of the MachineDeployment and its two MachineSets: the old one empties and goes, the new one fills.
     out.push({ key: `image-${st.image}`, kind: 'chip', x: M.x + 12, y: M.y + 28, w: 150, h: 20, label: `image: kuberoot v${st.image}`, props: { fam: 'obj' }, card: 'md' });

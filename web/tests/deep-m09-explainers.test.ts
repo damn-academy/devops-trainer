@@ -304,10 +304,10 @@ describe('module-9 models on the scene engine', () => {
 describe('module-9 scenes play the whole story from the default state', () => {
   const MAIN: Record<string, string[]> = {
     'deep.x.m09-heartbeat': ['start', 'watcher', 'stop', 't20', 't40', 'notready', 'evict', 'replace', 'back'],
-    'deep.x.m09-certs': ['install', 'd3', 'd6', 'expired', 'recover', 'd15'],
+    'deep.x.m09-certs': ['install', 'd3', 'd6', 'expired', 'renew-all', 'restart-pods', 'copy-conf', 'd15'],
     'deep.x.m09-skew': ['o-start', 'o-api-a', 'o-api-b', 'o-cp', 'o-cp-1', 'o-worker-1', 'o-worker-2', 'o-done'],
     'deep.x.m09-snapshot': ['start', 'clock', 'snap', 'delete', 'after', 'restore', 'result'],
-    'deep.x.m09-replace': ['start', 'bump', 'new0', 'ready0', 'drain0', 'done', 'sick', 'mhc', 'refill', 'healed'],
+    'deep.x.m09-replace': ['start', 'bump', 'new0', 'ready0', 'drain0', 'rest', 'done', 'sick', 'mhc', 'refill', 'healed'],
   };
   for (const s of M09_SCENES as Scene<any>[]) {
     it(`${s.id}: Play from the defaults walks the main story, and every step moves something on the drawing`, () => {
