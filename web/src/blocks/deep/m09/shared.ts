@@ -110,7 +110,7 @@ export const objects = (f: Facts | undefined) => k8s(f).objects ?? [];
 export const find = (f: Facts | undefined, kind: string, name: string, ns?: string) => objects(f).find((o) => o.kind === kind && o.metadata?.name === name && (!ns || (o.metadata?.namespace ?? 'default') === ns));
 export const deployment = (f: Facts | undefined, ns: string, name: string) => (k8s(f).deployments ?? []).find((d) => d.ns === ns && d.name === name);
 export const nodeFacts = (f: Facts | undefined) =>
-  (f as unknown as { node?: { version: string; kubeadm: string; dataDir: string; now: number; certs: Record<string, { valid: boolean; notAfter: number }>; serving: boolean; admin: boolean; snapshots: string[]; abrupt: string[]; restored: boolean; kubeletSince: number } })?.node;
+  (f as unknown as { node?: { version: string; kubeadm: string; dataDir: string; now: number; certs: Record<string, { valid: boolean; notAfter: number }>; serving: boolean; controllers: boolean; admin: boolean; snapshots: string[]; abrupt: string[]; restored: boolean; kubeletSince: number } })?.node;
 /** kubectl on cp-1 works: the API server is up and both its own and the admin's certificates are valid. */
 export const apiWorks = (f: Facts | undefined) => {
   const n = nodeFacts(f);

@@ -61,18 +61,30 @@ describe('kubeadm node in the simulator', () => {
     expect(broken.exit).toBe(1);
     expect(broken.out).toContain('x509: certificate has expired or is not yet valid');
     expect((await m.exec('kubeadm certs renew all')).out).toContain('Done renewing certificates');
-    // The API server still serves the certificate it loaded.
-    expect((await m.exec('kubectl get nodes')).exit).toBe(1);
-    await m.exec('mv /etc/kubernetes/manifests/kube-apiserver.yaml /root/');
-    const down = await m.exec('kubectl get nodes');
-    expect(down.out).toContain('was refused');
-    await m.exec('mv /root/kube-apiserver.yaml /etc/kubernetes/manifests/');
+    // The API server reloads its serving certificate from disk: the old copy of admin.conf is what fails now.
     const old = await m.exec('kubectl get nodes');
+    expect(old.exit).toBe(1);
     expect(old.out).toContain('You must be logged in to the server');
     await m.exec('cp /etc/kubernetes/admin.conf /root/.kube/config');
     const ok = await m.exec('kubectl get nodes');
     expect(ok.exit).toBe(0);
     expect(ok.out).toMatch(/worker-1\s+Ready/);
+    // controller-manager and scheduler still sign in with the client certificates they loaded at start.
+    expect((await m.exec('kubectl -n kube-system logs kube-scheduler-cp-1')).out).toContain('Unauthorized');
+    await m.exec('kubectl create deployment late --image=nginx:1.27');
+    await m.exec('cluster ff 20s');
+    expect((await m.exec('kubectl get pods')).out).not.toMatch(/late-/);
+    await m.exec('mkdir -p /etc/kubernetes/off && mv /etc/kubernetes/manifests/kube-controller-manager.yaml /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/off/');
+    await m.exec('cluster ff 20s');
+    await m.exec('mv /etc/kubernetes/off/*.yaml /etc/kubernetes/manifests/');
+    await m.exec('cluster ff 20s');
+    expect((await m.exec('kubectl get pods')).out).toMatch(/late-\S+/);
+  });
+
+  it('etcdctl takes its flags from ETCDCTL_* variables', async () => {
+    const m = await node();
+    await m.exec('export ETCDCTL_ENDPOINTS=https://127.0.0.1:2379 ETCDCTL_CACERT=/etc/kubernetes/pki/etcd/ca.crt ETCDCTL_CERT=/etc/kubernetes/pki/etcd/server.crt ETCDCTL_KEY=/etc/kubernetes/pki/etcd/server.key');
+    expect((await m.exec('etcdctl member list')).out).toMatch(/started, cp-1,/);
   });
 
   it('restores etcd from a snapshot into a new data directory', async () => {

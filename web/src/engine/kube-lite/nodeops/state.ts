@@ -47,7 +47,11 @@ export interface NodeOpsData {
   etcd: string;
   /** Certificates by name (kubeadm's) and the kubelet certificates by `kubelet-client:<node>`. */
   certs: Record<string, Cert>;
-  /** Serials the running components loaded at their last start: a renewed file counts only after a restart. */
+  /**
+   * Serials the running components loaded at their last start. etcd and the
+   * client certificates embedded in controller-manager.conf and scheduler.conf
+   * count only after a restart; kube-apiserver serves the file on disk (see certGate).
+   */
   loaded: Record<string, string>;
   /** The etcd data directory etcd runs on (the hostPath of etcd.yaml at its last start). */
   dataDir: string;
@@ -281,7 +285,7 @@ export function setupNode(m: SimMachineApi, c: Cluster, v: NodeOpsSetup): NodeOp
     if (!fs.exists(`${home}/.kube`)) fs.mkdir(`${home}/.kube`, { parents: true });
     fs.writeFile(`${home}/.kube/config`, fs.readFile('/etc/kubernetes/admin.conf'));
   }
-  d.loaded = { 'kube-apiserver': d.certs.apiserver.serial, etcd: d.certs['etcd-server'].serial };
+  d.loaded = { 'kube-apiserver': d.certs.apiserver.serial, etcd: d.certs['etcd-server'].serial, 'kube-controller-manager': d.certs['controller-manager.conf'].serial, 'kube-scheduler': d.certs['scheduler.conf'].serial };
   // Versions of the nodes.
   for (const n of c.nodes) {
     n.kubeadmVersion = v.kubelets?.[n.name] ?? v.version;
@@ -476,18 +480,38 @@ export function sync(m: SimMachineApi, c: Cluster): void {
   for (const s of ['kube-apiserver', 'kube-controller-manager', 'kube-scheduler'] as Static[]) {
     if (changed(s) && now[s]) {
       if (s === 'kube-apiserver') d.loaded['kube-apiserver'] = d.certs.apiserver.serial;
+      // controller-manager and scheduler read the client certificate embedded in their kubeconfig once, at start
+      // (client-go keeps CertData static; only certificates given as files are reloaded).
+      if (s !== 'kube-apiserver') d.loaded[s] = d.certs[`${s.replace('kube-', '')}.conf`]?.serial ?? '';
       const v = /:(v\d+\.\d+\.\d+)$/.exec(imageOf(now[s]))?.[1];
       if (s === 'kube-apiserver' && v) d.version = v;
     }
   }
   c.components.etcd = etcdOk;
   c.components.apiserver = !!now['kube-apiserver'];
-  c.components['controller-manager'] = !!now['kube-controller-manager'];
-  c.components.scheduler = !!now['kube-scheduler'];
+  // With an expired client certificate in memory the process runs, but the API server answers it Unauthorized.
+  c.components['controller-manager'] = !!now['kube-controller-manager'] && signedIn(c, d, 'kube-controller-manager');
+  c.components.scheduler = !!now['kube-scheduler'] && signedIn(c, d, 'kube-scheduler');
   d.seen = now;
   if (c.components.apiserver && c.components.etcd) {
     for (const s of STATIC) mirror(c, s, imageOf(now[s]), !!now[s]);
   }
+}
+
+/**
+ * A controller-manager or scheduler whose client certificate (loaded at start)
+ * has expired: the process keeps running and logs Unauthorized on every call.
+ */
+function signedIn(c: Cluster, d: NodeOpsData, s: 'kube-controller-manager' | 'kube-scheduler'): boolean {
+  const cert = certBySerial(d, d.loaded[s] ?? '');
+  const ok = !cert || cert.notAfter > c.now;
+  const pod = c.get('Pod', 'kube-system', `${s}-cp-1`);
+  const cr = pod ? c.runtime[pod.metadata.uid]?.containers[0] : undefined;
+  const line = s === 'kube-scheduler'
+    ? 'E0101 00:00:00.000000       1 reflector.go:158] "Unhandled Error" err="k8s.io/client-go/informers/factory.go:160: Failed to watch *v1.Pod: failed to list *v1.Pod: Unauthorized" logger="UnhandledError"'
+    : 'E0101 00:00:00.000000       1 leaderelection.go:436] error retrieving resource lock kube-system/kube-controller-manager: Unauthorized';
+  if (!ok && cr && !cr.logs.some((l) => l.includes('Unauthorized'))) cr.logs.push(`${iso(c.now)} ${line}`);
+  return ok;
 }
 
 /** etcd starts on another data directory: the current store is left in its directory, the other one loaded. */

@@ -127,8 +127,8 @@ export const labCerts: Lesson = practiceLesson({
   title: bi('Лабораторная: кластер, который забыли обновить', 'Lab: the cluster nobody upgraded'),
   summary: bi('Кластеру год и две недели, его ни разу не обновляли, и kubectl перестал работать. Верните доступ к кластеру.', 'The cluster is a year and two weeks old, it was never upgraded, and kubectl stopped working. Get access to the cluster back.'),
   intro: bi(
-    'Кластер kubeadm поставили год и две недели назад и с тех пор не трогали. Сегодня утром kubectl на cp-1 перестал работать. Верните кластер в рабочее состояние так, чтобы kubectl на cp-1 снова отвечал, а сертификаты control plane действовали ещё почти год.',
-    'The kubeadm cluster was installed a year and two weeks ago and left alone since. This morning kubectl on cp-1 stopped working. Bring the cluster back into working order so that kubectl on cp-1 answers again and the control plane’s certificates are good for almost another year.',
+    'Кластер kubeadm поставили год и две недели назад и с тех пор не трогали. Сегодня утром kubectl на cp-1 перестал работать. Верните кластер в рабочее состояние так, чтобы kubectl на cp-1 снова отвечал, controller-manager и scheduler работали с новыми сертификатами, а все сертификаты control plane действовали ещё почти год.',
+    'The kubeadm cluster was installed a year and two weeks ago and left alone since. This morning kubectl on cp-1 stopped working. Bring the cluster back into working order so that kubectl on cp-1 answers again, controller-manager and scheduler run with the new certificates, and all the control plane’s certificates are good for almost another year.',
   ),
   minutes: 15,
   sources: src([M.kubeadmCerts, M.pki]),
@@ -138,16 +138,16 @@ export const labCerts: Lesson = practiceLesson({
     step('lab', node({ version: 'v1.37.3', age: 380 }), [
       {
         id: 'access',
-        prompt: bi('Верните работу kubectl на cp-1 так, чтобы все сертификаты control plane действовали ещё не меньше 300 дней.', 'Bring kubectl on cp-1 back so that all the control plane’s certificates are valid for at least 300 more days.'),
+        prompt: bi('Верните работу kubectl на cp-1 и всего control plane так, чтобы все его сертификаты действовали ещё не меньше 300 дней.', 'Bring back kubectl on cp-1 and the whole control plane so that all its certificates are valid for at least 300 more days.'),
         check: {
           when: (f) => {
             const n = nodeFacts(f);
-            return !!n && apiWorks(f) && ['apiserver', 'admin.conf', 'etcd-server', 'apiserver-etcd-client', 'apiserver-kubelet-client', 'controller-manager.conf', 'scheduler.conf', 'front-proxy-client'].every((k) => (n.certs[k]?.notAfter ?? 0) - n.now > 300 * DAY);
+            return !!n && apiWorks(f) && n.controllers && ['apiserver', 'admin.conf', 'etcd-server', 'apiserver-etcd-client', 'apiserver-kubelet-client', 'controller-manager.conf', 'scheduler.conf', 'front-proxy-client'].every((k) => (n.certs[k]?.notAfter ?? 0) - n.now > 300 * DAY);
           },
           fail: [
             { if: (f) => !nodeFacts(f)?.certs.apiserver?.valid, say: bi('Сертификаты на диске всё ещё просрочены.', 'The certificates on disk are still expired.') },
-            { if: (f) => !nodeFacts(f)?.serving, say: bi('Файлы новые, но API-сервер предъявляет сертификат, прочитанный при запуске.', 'The files are new, but the API server presents the certificate it read at start.') },
             { if: (f) => !nodeFacts(f)?.admin, say: bi('Сервер работает, но kubectl входит со старым сертификатом из своей копии kubeconfig.', 'The server works, but kubectl logs in with the old certificate from its copy of the kubeconfig.') },
+            { if: (f) => !nodeFacts(f)?.controllers, say: bi('kubectl работает, но controller-manager и scheduler по-прежнему входят с сертификатами, которые прочитали при запуске, и новые поды не появляются.', 'kubectl works, but controller-manager and scheduler still log in with the certificates they read at start, and no new pods appear.') },
           ],
         },
         concepts: ['deep.cert-renewal'],

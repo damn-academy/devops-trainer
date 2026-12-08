@@ -120,14 +120,14 @@ const TASKS: ExamTask[] = [
     pool: 'certs',
     weight: 20,
     kind: 'task',
-    setup: node({ version: 'v1.37.3', age: 372, script: ['kubeadm certs renew all'] }),
+    setup: node({ version: 'v1.37.3', age: 372, script: ['kubeadm certs renew all', 'cp /etc/kubernetes/admin.conf /root/.kube/config'] }),
     task: task(
       'certs',
       [
-        'Ночью дежурный заметил, что кластер не отвечает, выполнил `kubeadm certs renew all` и ушёл спать. kubectl на cp-1 по-прежнему не работает. Верните его работу.',
-        'At night the on-call engineer noticed that the cluster did not answer, ran `kubeadm certs renew all` and went to sleep. kubectl on cp-1 still does not work. Bring it back.',
+        'Ночью дежурный заметил, что кластер не отвечает, выполнил `kubeadm certs renew all`, скопировал новый `admin.conf` в `~/.kube/config` и ушёл спать. kubectl на cp-1 работает, но утром разработчики жалуются, что новые поды их приложений не появляются. Верните кластер в работу целиком.',
+        'At night the on-call engineer noticed that the cluster did not answer, ran `kubeadm certs renew all`, copied the new `admin.conf` to `~/.kube/config` and went to sleep. kubectl on cp-1 works, but in the morning developers complain that new pods of their applications do not appear. Bring the whole cluster back.',
       ],
-      { when: (f) => apiWorks(f), fail: [{ if: (f) => !nodeFacts(f)?.serving, say: bi('API-сервер предъявляет сертификат, прочитанный при запуске.', 'The API server presents the certificate it read at start.') }] },
+      { when: (f) => apiWorks(f) && !!nodeFacts(f)?.controllers, fail: [{ if: (f) => !nodeFacts(f)?.controllers, say: bi('controller-manager и scheduler входят с сертификатами, которые прочитали при запуске.', 'controller-manager and scheduler log in with the certificates they read at start.') }] },
       ['deep.cert-renewal'],
     ),
   },
@@ -139,13 +139,13 @@ const TASKS: ExamTask[] = [
     setup: node({
       version: 'v1.37.3',
       age: 375,
-      script: ['kubeadm certs renew all', 'mkdir -p /etc/kubernetes/off', 'mv /etc/kubernetes/manifests/kube-apiserver.yaml /etc/kubernetes/off/', 'cluster ff 20s', 'mv /etc/kubernetes/off/kube-apiserver.yaml /etc/kubernetes/manifests/', 'cluster ff 20s'],
+      script: ['kubeadm certs renew all', 'mkdir -p /etc/kubernetes/off', 'mv /etc/kubernetes/manifests/kube-apiserver.yaml /etc/kubernetes/manifests/kube-controller-manager.yaml /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/off/', 'cluster ff 20s', 'mv /etc/kubernetes/off/kube-apiserver.yaml /etc/kubernetes/off/kube-controller-manager.yaml /etc/kubernetes/off/kube-scheduler.yaml /etc/kubernetes/manifests/', 'cluster ff 20s'],
     }),
     task: task(
       'certs',
       [
-        'Сертификаты кластера истекли, коллега продлил их и перезапустил API-сервер, но kubectl на cp-1 у вас всё равно отвечает ошибкой. Верните работу kubectl.',
-        'The cluster’s certificates expired, a colleague renewed them and restarted the API server, but kubectl on cp-1 still answers you with an error. Bring kubectl back.',
+        'Сертификаты кластера истекли, коллега продлил их и перезапустил статические поды control plane, но kubectl на cp-1 у вас всё равно отвечает ошибкой. Верните работу kubectl.',
+        'The cluster’s certificates expired, a colleague renewed them and restarted the control-plane static pods, but kubectl on cp-1 still answers you with an error. Bring kubectl back.',
       ],
       { when: (f) => apiWorks(f) && (nodeFacts(f)?.certs['admin.conf']?.notAfter ?? 0) - (nodeFacts(f)?.now ?? 0) > 300 * DAY },
       ['deep.cert-renewal'],
@@ -236,8 +236,8 @@ export const M09_EXAM: Exam = {
   block: 'deep',
   title: bi('Экзамен модуля 9: дежурство по кластеру kubeadm', 'Module 9 exam: on call for a kubeadm cluster'),
   intro: bi(
-    'Экзамен состоит из пяти задач, которые решаются от root на управляющем узле cp-1 кластера kubeadm в симуляторе. Засчитывается состояние кластера и узла: версии компонентов, данные etcd, сертификаты и условия узлов, а не набранные команды. Подсказок нет, справка команд открыта: `--help` у kubeadm, etcdctl, etcdutl и kubectl. Время перематывает команда пульта `cluster ff`, а работу на других узлах заменяет команда `cluster upgrade-node`. Экзамен засчитан, если набрано 70 баллов из 100 и решены обе обязательные задачи. Пересдача открывается через сутки, и в ней будет другой вариант.',
-    'Five tasks as root on the control-plane node cp-1 of a kubeadm cluster in the simulator. What counts is the state of the cluster and the node: component versions, etcd’s data, the certificates and the nodes’ conditions, not the commands you typed. There are no hints, and the commands’ help is open: `--help` of kubeadm, etcdctl, etcdutl and kubectl. The panel command `cluster ff` moves time forward, and `cluster upgrade-node` stands for the work on other nodes. The exam passes with 70 points of 100 and both required tasks solved. A retake opens after a day, and it has another variant.',
+    'Экзамен состоит из пяти задач, которые решаются от root на управляющем узле cp-1 кластера kubeadm в симуляторе. Засчитывается состояние кластера и узла: версии компонентов, данные etcd, сертификаты и условия узлов, а не набранные команды. Подсказок нет, справка команд открыта: `--help` у kubeadm, etcdctl, etcdutl и kubectl. Время перематывает команда тренажёра `cluster ff`, а работу на других узлах заменяет команда тренажёра `cluster upgrade-node`. Экзамен засчитан, если набрано 70 баллов из 100 и решены обе обязательные задачи. Пересдача открывается через сутки, и в ней будет другой вариант.',
+    'Five tasks as root on the control-plane node cp-1 of a kubeadm cluster in the simulator. What counts is the state of the cluster and the node: component versions, etcd’s data, the certificates and the nodes’ conditions, not the commands you typed. There are no hints, and the commands’ help is open: `--help` of kubeadm, etcdctl, etcdutl and kubectl. The trainer command `cluster ff` moves time forward, and the trainer command `cluster upgrade-node` simulates the work on other nodes. The exam passes with 70 points of 100 and both required tasks solved. A retake opens after a day, and it has another variant.',
   ),
   story: bi(
     'Команде достался кластер kubeadm от прежних администраторов. Документации нет, обновления делали урывками, резервные копии etcd кто-то настроил, но никто их не проверял. Сегодня ваша смена, и в очереди пять заявок.',
