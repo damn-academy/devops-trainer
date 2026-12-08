@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { setLang, type Bi } from '../src/core/i18n';
 import { lintRuStyle } from '../scripts/lint-ru-style.mjs';
 import { dragWithoutControl, type Frame, type Params, type Scene } from '../src/blocks/deep/explainers/kit';
-import { KINDS, outside, place } from '../src/engine/scene';
+import { KINDS, diff, outside, place } from '../src/engine/scene';
 import { M09_EXPLAINERS, M09_SCENES } from '../src/blocks/deep/m09/explainers';
 import { M09_INTROS } from '../src/blocks/deep/m09/explainers/intros';
 import { M09_DIAGRAMS, M09_DIAGRAM_SPECS } from '../src/blocks/deep/m09/diagrams';
@@ -74,9 +74,12 @@ describe('module-9 facts', () => {
   it('certs: untouched, kubectl fails on 02.03.2027; an upgrade on the way keeps it working', () => {
     const s = sc('deep.x.m09-certs');
     expect(dateOf(12)).toBe('02.03.2027');
-    const f = certs({ ...defaults(s), months: 12 }, new Set());
-    expect(f.at(-1)!.state.broken).toBe('kubectl');
-    expect(f.at(-1)!.stop!.tool).toContain('x509: certificate has expired or is not yet valid');
+    const f = certs(defaults(s), new Set());
+    const expired = f.find((x) => x.id === 'expired')!;
+    expect(expired.state.broken).toBe('kubectl');
+    expect(expired.stop!.tool).toContain('x509: certificate has expired or is not yet valid');
+    // the default story goes on: the certificates are renewed the next day and kubectl works again
+    expect(f.at(-1)!.state.broken).toBeUndefined();
     expect(certs({ ...defaults(s), months: 15, upAt: 6 }, new Set()).at(-1)!.state.broken).toBeUndefined();
     expect(certs({ ...defaults(s), months: 15, renewAt: 6 }, new Set(['norestart'])).at(-1)!.state.broken).toBe('mem');
     expect(certs({ ...defaults(s), months: 15, upAt: 6, rotate: false }, new Set()).at(-1)!.state.broken).toBe('kubelet');
@@ -293,6 +296,30 @@ describe('module-9 models on the scene engine', () => {
             expect(dragWithoutControl(s, f, p, narrow), `${s.id} ${f.id} drag`).toEqual([]);
           }
         }
+      }
+    });
+  }
+});
+
+describe('module-9 scenes play the whole story from the default state', () => {
+  const MAIN: Record<string, string[]> = {
+    'deep.x.m09-heartbeat': ['start', 'watcher', 'stop', 't20', 't40', 'notready', 'evict', 'replace', 'back'],
+    'deep.x.m09-certs': ['install', 'd3', 'd6', 'expired', 'recover', 'd15'],
+    'deep.x.m09-skew': ['o-start', 'o-api-a', 'o-api-b', 'o-cp', 'o-cp-1', 'o-worker-1', 'o-worker-2', 'o-done'],
+    'deep.x.m09-snapshot': ['start', 'clock', 'snap', 'delete', 'after', 'restore', 'result'],
+    'deep.x.m09-replace': ['start', 'bump', 'new0', 'ready0', 'drain0', 'done', 'sick', 'mhc', 'refill', 'healed'],
+  };
+  for (const s of M09_SCENES as Scene<any>[]) {
+    it(`${s.id}: Play from the defaults walks the main story, and every step moves something on the drawing`, () => {
+      const p = defaults(s);
+      const frames = s.run(p, new Set());
+      expect(frames.length, s.id).toBeGreaterThanOrEqual(6);
+      const ids = frames.map((f) => f.id);
+      for (const id of MAIN[s.id]) expect(ids, `${s.id} ${id}`).toContain(id);
+      for (let i = 1; i < frames.length; i++) {
+        const view = (f: Frame<any>) => place(s.objects!(f, { narrow: false, animate: true, focus: f.focus, p }), KINDS);
+        const moves = diff(view(frames[i - 1]), view(frames[i]), KINDS).filter((c) => c.motions.some((m) => m !== 'none'));
+        expect(moves.length, `${s.id}: nothing moves from ${frames[i - 1].id} to ${frames[i].id}`).toBeGreaterThan(0);
       }
     });
   }

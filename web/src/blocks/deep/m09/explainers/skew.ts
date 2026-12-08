@@ -54,6 +54,9 @@ export interface SState { v: Versions; ropes: Rope[]; moved?: Comp[]; note?: Bi 
 const all = (n: number): Versions => Object.fromEntries(COMPS.map((c) => [c, n])) as Versions;
 const fromParams = (p: Params): Versions => Object.fromEntries(COMPS.map((c) => [c, Number(p[c])])) as Versions;
 
+/** The scripted upgrade plays while no component has been moved by hand; moving one switches to the free ladder. */
+export const ordered = (p: Params) => Number(p.phase) === 1 && COMPS.every((c) => Number(p[c] ?? 36) === 36);
+
 export function run(p: Params, broken: Set<string>): Frame<SState>[] {
   const frames: Frame<SState>[] = [];
   const push = (id: string, caption: Bi, focus: string, v: Versions, moved?: Comp[], stop?: Frame<SState>['stop']) => {
@@ -75,7 +78,7 @@ export function run(p: Params, broken: Set<string>): Frame<SState>[] {
       { tool: 'require kube-apiserver to not skip minor versions when upgrading, even in single-instance clusters.', note: bi('Это строка из Version Skew Policy. Кроме перекоса есть вторая причина: при обновлении API-сервер переписывает хранимые объекты, и каждая версия умеет переходить только с предыдущей. kubeadm поэтому обновляет на одну минорную версию за раз.', 'This is a line of the Version Skew Policy. Besides the skew there is a second reason: on an upgrade the API server migrates stored objects, and each version only knows how to move on from the previous one. That is why kubeadm upgrades one minor version at a time.') });
     return frames;
   }
-  if (Number(p.phase) === 1) {
+  if (ordered(p)) {
     let v = all(36);
     push('o-start', bi('Весь кластер на версии 1.36, и его нужно обновить до 1.37. Сначала обновляют control plane, потом узлы по одному: так ни одна верёвка не порвётся.', 'The whole cluster is on 1.36, the goal is 1.37. The control plane is upgraded first, then the nodes one by one: that way no rope breaks.'), 'api-a', v);
     v = { ...v, 'api-a': 37 };
@@ -104,12 +107,13 @@ const CP = bi('Control plane', 'The control plane');
 const NODES = bi('Узлы', 'The nodes');
 const knobs: Knob[] = [
   ...COMPS.map((c): Knob => ({ id: c, label: bi(`${LABEL[c]}, версия`, `${LABEL[c]}, version`), kind: 'range', min: MIN, max: MAX, step: 1, default: 36, format: (n) => `1.${n}`, group: ['api-a', 'api-b', 'kcm', 'sched'].includes(c) ? CP : c === 'kubectl' ? bi('Администратор', 'The administrator') : NODES })),
-  { id: 'phase', label: bi('Сценарий', 'Scenario'), kind: 'range', default: 0, hidden: true },
+  // The right upgrade order plays by default; the wrong orders are under «Сломать».
+  { id: 'phase', label: bi('Сценарий', 'Scenario'), kind: 'range', default: 1, hidden: true },
 ];
 
 const actions: Act[] = [
-  { id: 'order', label: bi('Показать правильный порядок 1.36 → 1.37', 'Show the right order 1.36 → 1.37'), apply: (p) => ({ ...p, phase: 1 }), when: (p) => Number(p.phase) === 0 },
-  { id: 'free', label: bi('Вернуться к своим версиям', 'Back to your own versions'), apply: (p) => ({ ...p, phase: 0 }), when: (p) => Number(p.phase) === 1 },
+  { id: 'order', label: bi('Показать правильный порядок 1.36 → 1.37', 'Show the right order 1.36 → 1.37'), apply: (p) => ({ ...p, phase: 1, ...Object.fromEntries(COMPS.map((c) => [c, 36])) }), when: (p) => !ordered(p) },
+  { id: 'free', label: bi('Вернуться к своим версиям', 'Back to your own versions'), apply: (p) => ({ ...p, phase: 0 }), when: (p) => ordered(p) },
 ];
 
 const card = (c: Comp): { title: string; what: Bi; who: Bi; see: string } => {
@@ -171,7 +175,7 @@ export const skewScene: Scene<SState> = {
       { id: '3437', text: bi('От 1.34 до 1.37', 'From 1.34 to 1.37') },
       { id: '3438', text: bi('От 1.34 до 1.38', 'From 1.34 to 1.38') },
     ],
-    trigger: (c) => c.kind === 'action' && c.id === 'order',
+    trigger: (c) => c.kind === 'frame' && c.id === 'o-cp-1',
     resolve: () => {
       const [lo, hi] = kubeletRange(37);
       return lo === 34 && hi === 37 ? '3437' : '3637';
@@ -204,7 +208,8 @@ export const skewScene: Scene<SState> = {
     const above = (c: Comp) => st.v[c] > st.v['api-a'];
     const chipTop = (c: Comp) => (above(c) ? y(st.v[c]) - bh - 2 : y(st.v[c]) + G);
     const out: Thing[] = [];
-    const free = f.id === 'now' || f.id === 'ok' || f.id.startsWith('bad-');
+    // Any chip can be pulled to another rung, also during the scripted upgrade: that switches to the free ladder.
+    const free = !f.id.startsWith('nf-') && !f.id.startsWith('sk-');
     const targets = (x: number, dy: number) => Array.from({ length: MAX - MIN + 1 }, (_, i) => ({ id: `v${MIN + i}`, x, y: y(MIN + i) + dy, r: rung / 2 }));
     for (let n = MAX; n >= MIN; n--) {
       out.push({ key: `rung-${n}`, kind: 'line', state: 'dash', props: { pa: [left, y(n)], pb: [left + w, y(n)] } });

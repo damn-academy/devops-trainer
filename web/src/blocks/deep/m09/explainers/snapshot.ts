@@ -111,13 +111,14 @@ const knobs: Knob[] = [
     { id: 'after', label: bi('В 10:08, после удаления shop', 'At 10:08, after shop was deleted') },
   ] },
   { id: 'volume', label: bi('А данные тома? У базы в shop есть том data-db', 'What about volume data? The database in shop has the volume data-db'), kind: 'toggle', default: false },
-  { id: 'phase', label: bi('Ход событий', 'The course of events'), kind: 'range', default: 0, hidden: true },
+  // The whole morning plays by default: the snapshot, the accident, the restore.
+  { id: 'phase', label: bi('Ход событий', 'The course of events'), kind: 'range', default: 2, hidden: true },
 ];
 
 const actions: Act[] = [
-  { id: 'day', label: bi('Прожить утро: снимок и беда', 'Live through the morning: the snapshot and the accident'), apply: (p) => ({ ...p, phase: 1 }), when: (p) => Number(p.phase) === 0 },
-  { id: 'restore', label: bi('Восстановить из снимка', 'Restore from the snapshot'), apply: (p) => ({ ...p, phase: 2 }), when: (p) => Number(p.phase) === 1 },
-  { id: 'reset', label: bi('Начать заново', 'Start over'), apply: (p) => ({ ...p, phase: 0 }), when: (p) => Number(p.phase) > 0 },
+  // Shortcuts to the key moments; Play and the step buttons walk through all of them.
+  { id: 'day', label: bi('Прожить утро: снимок и беда', 'Live through the morning: the snapshot and the accident'), apply: (p) => p, goto: 'snap' },
+  { id: 'restore', label: bi('Восстановить из снимка', 'Restore from the snapshot'), apply: (p) => p, goto: (f) => f.findIndex((x) => x.id === 'restore' || x.id === 'wrongdir') },
 ];
 
 const objCard = (what: Bi) => ({ what, who: bi('Пишет API-сервер в etcd по запросам людей и контроллеров.', 'The API server writes it to etcd on the requests of people and controllers.') });
@@ -154,7 +155,7 @@ export const snapshotScene: Scene<PState> = {
       { id: 'no', text: bi('Нет, его нет на снимке', 'No, it is not in the snapshot') },
       { id: 'yes', text: bi('Да, восстановление только добавляет недостающее', 'Yes, a restore only adds what is missing') },
     ],
-    trigger: (c) => c.kind === 'action' && c.id === 'restore',
+    trigger: (c) => c.kind === 'frame' && c.id === 'restore',
     resolve: (f) => (f.at(-1)!.state.objs.some((o: Obj) => o.id === 'ns-after') ? 'yes' : 'no'),
     why: bi('Восстановление не сливает снимок с текущими данными, а заменяет картотеку целиком. Всё, что записано после снимка, пропадает, поэтому снимки снимают часто и по расписанию.', 'A restore does not merge the snapshot with the current data; it replaces the whole card index. Everything written after the snapshot is lost, which is why snapshots are taken often and on a schedule.'),
   }],

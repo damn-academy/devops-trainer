@@ -66,7 +66,13 @@ export function run(p: Params, broken: Set<string>): Frame<CState>[] {
           'It is {d}. The API server certificate and the file admin.conf expired yesterday. kubectl refuses to connect, and the nodes and the controller-manager fail the certificate check too.'), { d }), 'leaf', { m, broken: 'kubectl' },
         { tool: `$ kubectl get nodes\nUnable to connect to the server: x509: certificate has expired or is not yet valid: current time ${d.split('.').reverse().join('-')}T09:12:40Z is after ${dateOf(st.leaf.to, 1).split('.').reverse().join('-')}T08:04:11Z`,
           note: bi('Кластер не сломан, у него кончились сертификаты. Команда kubeadm certs renew all на каждом узле control plane выпустит новые на год от того же корневого сертификата, затем нужно перезапустить статические поды и заново скопировать admin.conf.', 'The cluster is not broken; its certificates ran out. kubeadm certs renew all on every control-plane node issues new ones for a year from the same CA; then restart the static pods and copy admin.conf again.') });
-        return frames;
+        // The default story goes on: the administrator repairs the cluster the next day.
+        // RU-DRAFT: the caption of the 'recover' frame.
+        push('recover', bi(
+          'На следующий день администратор выполняет kubeadm certs renew all на узле control plane, перезапускает статические поды и заново копирует admin.conf. Сертификаты выпущены ещё на год, и kubectl снова подключается.',
+          'The next day the administrator runs kubeadm certs renew all on the control-plane node, restarts the static pods and copies admin.conf again. The certificates are reissued for another year, and kubectl connects again.'), 'leaf',
+        { leaf: { from: m, to: m + 12 }, mem: { from: m, to: m + 12 }, broken: undefined });
+        continue;
       }
       if (!valid(st.mem, m)) {
         push('mem', fmt(bi(
@@ -121,31 +127,18 @@ export function run(p: Params, broken: Set<string>): Frame<CState>[] {
 
 const knobs: Knob[] = [
   { id: 'rotate', label: bi('Kubelet сам меняет свой сертификат (rotateCertificates)', 'The kubelet replaces its own certificate (rotateCertificates)'), kind: 'toggle', default: true },
-  { id: 'months', label: bi('Месяцев с установки', 'Months since the install'), kind: 'range', default: 0, hidden: true },
+  // The whole story plays by default: fifteen months, the expiry and the repair.
+  { id: 'months', label: bi('Месяцев с установки', 'Months since the install'), kind: 'range', default: 15, hidden: true },
   { id: 'upAt', label: bi('Когда выполнен kubeadm upgrade apply', 'When kubeadm upgrade apply ran'), kind: 'range', default: -1, hidden: true },
   { id: 'renewAt', label: bi('Когда выполнен kubeadm certs renew all', 'When kubeadm certs renew all ran'), kind: 'range', default: -1, hidden: true },
 ];
-const idle = (p: Params) => Number(p.upAt) !== Number(p.months) && Number(p.renewAt) !== Number(p.months);
 const actions: Act[] = [
-  { id: 'fwd', label: bi('Перемотать на три месяца', 'Fast-forward three months'), apply: (p) => ({ ...p, months: Number(p.months) + 3 }), when: (p) => Number(p.months) < 15 },
-  { id: 'upgrade', label: bi('kubeadm upgrade apply', 'kubeadm upgrade apply'), apply: (p) => ({ ...p, upAt: p.months }), when: (p) => Number(p.months) > 0 && Number(p.months) < 12 && idle(p) },
-  { id: 'renew', label: bi('kubeadm certs renew all', 'kubeadm certs renew all'), apply: (p) => ({ ...p, renewAt: p.months }), when: (p) => Number(p.months) > 0 && Number(p.months) < 12 && idle(p) },
-  { id: 'reset', label: bi('Начать заново', 'Start over'), apply: (p) => ({ ...p, months: 0, upAt: -1, renewAt: -1 }), when: (p) => Number(p.months) > 0 },
+  // A shortcut: jump to the next quarter of the run; Play and the step buttons walk through all of them.
+  { id: 'fwd', label: bi('Перемотать на три месяца', 'Fast-forward three months'), apply: (p) => p, goto: (f, i) => f.findIndex((x, k) => k > i && x.state.m > f[i].state.m) },
+  { id: 'upgrade', label: bi('kubeadm upgrade apply', 'kubeadm upgrade apply'), apply: (p) => ({ ...p, upAt: 6 }), when: (p) => Number(p.upAt) < 0 && Number(p.renewAt) < 0 },
+  { id: 'renew', label: bi('kubeadm certs renew all', 'kubeadm certs renew all'), apply: (p) => ({ ...p, renewAt: 6 }), when: (p) => Number(p.upAt) < 0 && Number(p.renewAt) < 0 },
+  { id: 'reset', label: bi('Начать заново', 'Start over'), apply: (p) => ({ ...p, upAt: -1, renewAt: -1 }), when: (p) => Number(p.upAt) >= 0 || Number(p.renewAt) >= 0 },
 ];
-
-const EPOCH = Date.UTC(2026, 2, 1);
-const DAY = 86_400_000;
-const pad2 = (n: number) => String(n).padStart(2, '0');
-/** Days from the install (01.03.2026) to the date of a step: the model clock counts days. */
-export function daysOf(m: number): number {
-  const [d, mo, y] = dateOf(m).split('.').map(Number);
-  return Math.round((Date.UTC(y, mo - 1, d) - EPOCH) / DAY);
-}
-/** The date `days` after the install, as the clock shows it. */
-export function dateFromDays(days: number): string {
-  const dt = new Date(EPOCH + Math.round(days) * DAY);
-  return `${pad2(dt.getUTCDate())}.${pad2(dt.getUTCMonth() + 1)}.${dt.getUTCFullYear()}`;
-}
 
 export const certsScene: Scene<CState> = {
   id: 'deep.x.m09-certs',
@@ -169,8 +162,8 @@ export const certsScene: Scene<CState> = {
       { id: 'x509', text: bi('kubectl не подключается: сертификат истёк', 'kubectl cannot connect: a certificate has expired') },
       { id: 'ca', text: bi('Истёк корневой сертификат, кластер придётся ставить заново', 'The CA has expired, and the cluster must be reinstalled') },
     ],
-    trigger: (c, p) => c.kind === 'action' && c.id === 'fwd' && Number(p.months) === 9 && Number(p.upAt) < 0 && Number(p.renewAt) < 0,
-    resolve: (f) => (f.at(-1)!.state.broken === 'kubectl' ? 'x509' : 'ok'),
+    trigger: (c, p) => c.kind === 'frame' && c.id === 'expired' && Number(p.upAt) < 0 && Number(p.renewAt) < 0,
+    resolve: (f) => (f.some((x) => x.state.broken === 'kubectl') ? 'x509' : 'ok'),
     why: bi('Kubelet меняет только свой клиентский сертификат. Сертификаты, которые выпустил kubeadm, действуют год, и продлевает их только kubeadm upgrade apply или kubeadm certs renew all. Корневой сертификат действует десять лет.', 'The kubelet replaces only its own client certificate. The certificates kubeadm issued live for a year, and only kubeadm upgrade apply or kubeadm certs renew all renews them. The CA is valid for ten years.'),
   }],
   cards: {
@@ -226,7 +219,7 @@ export const certsScene: Scene<CState> = {
     // Today: a line that glides along the tapes; drag it to the next quarter.
     const now = x(st.m === 12 ? 12.1 : st.m);
     const lineTop = top - 2, lineH = (N ? 34 : 18) + 4 * rh - 8;
-    const canFwd = Number(v.p.months) < 15 && st.m === Number(v.p.months);
+    const canFwd = st.m < 15;
     out.push({
       key: 'today', kind: 'marker', x: now - 1, y: lineTop, w: 2, h: lineH, label: dateOf(st.m), props: { anchor: st.m >= 12 ? 'end' : st.m === 0 ? 'start' : 'middle' }, card: 'clock',
       drag: canFwd ? { alt: 'act:fwd', axis: 'x', targets: [{ id: 'next', x: x(st.m + 3), y: lineTop + lineH / 2, r: 50, label: dateOf(st.m + 3, 1) }] } : undefined,

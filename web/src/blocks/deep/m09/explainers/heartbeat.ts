@@ -131,14 +131,15 @@ const POD = bi('Поды', 'The pods');
 const knobs: Knob[] = [
   { id: 'node', label: bi('На каком узле остановить kubelet', 'Which node’s kubelet to stop'), kind: 'choice', default: 'worker-2', group: NODE, options: [{ id: 'worker-1', label: bi('worker-1', 'worker-1') }, { id: 'worker-2', label: bi('worker-2', 'worker-2') }] },
   { id: 'tol', label: bi('Сколько секунд под терпит запрет unreachable', 'How many seconds a pod tolerates the unreachable taint'), kind: 'range', min: 60, max: 300, step: 60, default: 300, unit: bi('с', 's'), group: POD },
-  { id: 'phase', label: bi('Ход событий', 'The course of events'), kind: 'range', default: 0, hidden: true },
+  // The whole story plays by default: the kubelet stops, the node is marked, the pod is replaced, the kubelet returns.
+  { id: 'phase', label: bi('Ход событий', 'The course of events'), kind: 'range', default: 2, hidden: true },
 ];
 
 const actions: Act[] = [
-  { id: 'stop', label: bi('Остановить kubelet', 'Stop the kubelet'), apply: (p) => ({ ...p, phase: 0.5 }), when: (p) => Number(p.phase) === 0 },
-  { id: 'wait', label: bi('Подождать, пока истечёт терпение подов', 'Wait until the pods’ toleration runs out'), apply: (p) => ({ ...p, phase: 1 }), when: (p) => Number(p.phase) === 0.5 },
-  { id: 'start', label: bi('Запустить kubelet снова', 'Start the kubelet again'), apply: (p) => ({ ...p, phase: 2 }), when: (p) => Number(p.phase) === 1 },
-  { id: 'reset', label: bi('Начать заново', 'Start over'), apply: (p) => ({ ...p, phase: 0 }), when: (p) => Number(p.phase) > 0 },
+  // Shortcuts to the key moments of the story; Play and the step buttons walk through all of them.
+  { id: 'stop', label: bi('Остановить kubelet', 'Stop the kubelet'), apply: (p) => p, goto: 'stop' },
+  { id: 'wait', label: bi('Подождать, пока истечёт терпение подов', 'Wait until the pods’ toleration runs out'), apply: (p) => p, goto: 'evict' },
+  { id: 'start', label: bi('Запустить kubelet снова', 'Start the kubelet again'), apply: (p) => p, goto: 'back' },
 ];
 
 /** `kubectl get nodes` for a frame. */
@@ -188,7 +189,7 @@ export const heartbeatScene: Scene<HState> = {
       { id: 'rn', text: bi('Через 30 секунд Ready, через 60 секунд NotReady', 'Ready after 30 seconds, NotReady after 60 seconds') },
       { id: 'nn', text: bi('NotReady уже через 30 секунд', 'NotReady already after 30 seconds') },
     ],
-    trigger: (c) => c.kind === 'action' && c.id === 'stop',
+    trigger: (c) => c.kind === 'frame' && c.id === 't20',
     resolve: (f) => {
       const v = (sec: number) => [...f].reverse().find((x) => x.state.t <= sec);
       const victim = f.find((x) => x.id === 'stop')?.state.nodes.findIndex((n: HNode) => !n.kubelet) ?? 2;
@@ -227,8 +228,9 @@ export const heartbeatScene: Scene<HState> = {
     const gearNote = bi('Шестерня контроллера узлов делает оборот за пять секунд: так часто контроллер проверяет аренды узлов.', 'The node controller’s gear turns once every five seconds, as often as it checks the nodes’ leases.');
     const lampNote = bi('Лампа на узле вспыхивает раз в десять секунд, когда kubelet продлевает аренду, и в тот же момент переворачиваются песочные часы аренды.', 'The light on a node flashes every ten seconds, when the kubelet renews the lease, and the lease hourglass flips over at the same moment.');
     const K = N ? { x: 6, y: 8, w: 378, h: 64 } : { x: 16, y: 14, w: 310, h: 70 };
-    out.push({ key: 'kcm', kind: 'box', ...K, label: 'kube-controller-manager', sub: t(st.kcm ? bi('контроллер узлов: проверка раз в 5 с', 'node controller: checks every 5 s') : bi('остановлен', 'stopped')), state: st.kcm ? undefined : 'err', props: { fam: 'cp', shape: 'hex' }, card: 'kcm' });
-    out.push({ key: 'gear', kind: 'gear', x: K.x + K.w - 58, y: K.y + (K.h - 38) / 2, w: 38, h: 38, state: st.kcm ? 'run' : 'stop', card: 'kcm', bg: st.kcm ? { kind: 'spin', period: MONITOR, note: gearNote } : undefined });
+    // The first step shows the nodes and their leases; the controller that watches them joins on the second.
+    if (f.id !== 'start') out.push({ key: 'kcm', kind: 'box', ...K, label: 'kube-controller-manager', sub: t(st.kcm ? bi('контроллер узлов: проверка раз в 5 с', 'node controller: checks every 5 s') : bi('остановлен', 'stopped')), state: st.kcm ? undefined : 'err', props: { fam: 'cp', shape: 'hex' }, card: 'kcm' });
+    if (f.id !== 'start') out.push({ key: 'gear', kind: 'gear', x: K.x + K.w - 58, y: K.y + (K.h - 38) / 2, w: 38, h: 38, state: st.kcm ? 'run' : 'stop', card: 'kcm', bg: st.kcm ? { kind: 'spin', period: MONITOR, note: gearNote } : undefined });
     out.push({ key: 'rs', kind: 'box', x: N ? 6 : 344, y: N ? 80 : 14, w: 170, h: N ? 40 : 46, label: 'ReplicaSet web', sub: 'replicas: 3', props: { fam: 'obj' }, card: 'rs' });
     const colW = N ? 128 : 260, rackW = N ? 118 : 240;
     const leaseY = N ? 132 : 100, rackY = N ? 234 : 184, rackH = N ? 280 : 250;
@@ -254,7 +256,7 @@ export const heartbeatScene: Scene<HState> = {
       out.push({ key: `lamp-${i}`, kind: 'lamp', at: `node-${i}/lamp`, state: n.kubelet ? 'on' : 'off', card: `node-${i}`, bg: n.kubelet ? { kind: 'pulse', period: RENEW, note: lampNote } : undefined });
       const isVictim = i === victim || (victim < 0 && HB_NODES[i] === v.p.node);
       const plugKey = isVictim ? 'plug-victim' : `plug-${i}`;
-      const canPull = isVictim && n.kubelet && Number(v.p.phase) === 0;
+      const canPull = isVictim && n.kubelet && (f.id === 'start' || f.id === 'watcher');
       const floor: [number, number] = [rx + rackW / 2 + 4, rackY + rackH + 22];
       out.push({
         key: plugKey, kind: 'plug', ...(n.kubelet ? { at: `node-${i}/socket` } : { x: floor[0], y: floor[1] }), state: n.kubelet ? 'in' : 'out', label: 'kubelet', card: `node-${i}`, motion: undefined,

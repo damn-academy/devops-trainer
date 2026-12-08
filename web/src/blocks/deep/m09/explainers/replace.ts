@@ -19,6 +19,9 @@ export interface RState { image: '1.36' | '1.37'; machines: Machine[] }
 
 const OLD = ['md-7f9c4-2xkqp', 'md-7f9c4-8hd5n', 'md-7f9c4-q4wzt'];
 const NEW = ['md-5b8d2-c6rjm', 'md-5b8d2-k9tfv', 'md-5b8d2-x2lph'];
+/** The machines MachineHealthCheck gets created in place of a broken one: from the old image and from the new one. */
+const HEAL_OLD = 'md-7f9c4-w7bns';
+const HEAL_NEW = 'md-5b8d2-w7bns';
 
 /** The largest number of machines in a run: the busiest moment of a rollout. */
 export const peak = (frames: Frame<RState>[]) => Math.max(...frames.map((f) => f.state.machines.length));
@@ -42,14 +45,16 @@ export function run(p: Params, broken: Set<string>): Frame<RState>[] {
     'A machine on the right is never repaired or upgraded in place. When it must change, the controller creates a new machine from a new image and deletes the old one, so all nodes are always alike.'), 'md', st.machines);
   if (phase === 0) return frames;
 
-  if (phase === 2) {
-    const victim = OLD[1];
+  // A node breaks and MachineHealthCheck replaces its machine with a new one from the same image.
+  const heal = (victim: string, fresh: string, ver: Machine['ver']) => {
     push('sick', fmt(bi('На узле {m} отказал диск, kubelet перестал продлевать аренду, и узел стал NotReady.', 'The disk on {m} failed, the kubelet stopped renewing its lease, and the node became NotReady.'), { m: victim }), victim, set(victim, { st: 'unhealthy' }));
     push('mhc', fmt(bi('MachineHealthCheck ждёт пять минут, не вернётся ли узел. Узел не вернулся, и проверка помечает машину {m} неисправной, а контроллер удаляет её вместе с виртуальной машиной.', 'MachineHealthCheck waits five minutes for the node to come back. It does not, so the check marks the machine {m} unhealthy, and the controller deletes it together with its virtual machine.'), { m: victim }), 'mhc', set(victim, { st: 'deleting' }));
-    const fresh = 'md-7f9c4-w7bns';
     push('refill', fmt(bi('MachineSet видит две машины вместо трёх и создаёт {n} из того же образа. Через несколько минут новый узел готов, и никто не заходил на сломанный по SSH.', 'The MachineSet sees two machines instead of three and creates {n} from the same image. A few minutes later the new node is ready, and nobody logged in to the broken one over SSH.'), { n: fresh }), fresh,
-      [...st.machines.filter((m) => m.name !== victim), { name: fresh, ver: '1.36', st: 'provisioning' }]);
+      [...st.machines.filter((m) => m.name !== victim), { name: fresh, ver, st: 'provisioning' }]);
     push('healed', bi('Узлов снова три, и все из одного образа. Сломанный узел не ремонтировали, а заменили, как заменяют под.', 'There are three nodes again, all from one image. The broken node was not repaired: it was replaced, the way a pod is replaced.'), 'md', st.machines.map((m) => ({ ...m, st: 'running' as MSt })));
+  };
+  if (phase === 2) {
+    heal(OLD[1], HEAL_OLD, '1.36');
     return frames;
   }
 
@@ -80,6 +85,8 @@ export function run(p: Params, broken: Set<string>): Frame<RState>[] {
     }
   }
   push('done', bi('Все три машины из образа v1.37, старый MachineSet пуст. Ни на один узел никто не заходил, и все узлы одинаковые.', 'All three machines run the v1.37 image, and the old MachineSet is empty. Nobody logged in to any node, and every node is alike.'), 'md', st.machines);
+  // The default story goes on: one of the new machines breaks and is replaced as well.
+  if (phase >= 3) heal(NEW[1], HEAL_NEW, '1.37');
   return frames;
 }
 
@@ -88,12 +95,13 @@ const knobs: Knob[] = [
     { id: 'surge', label: bi('maxSurge 1, maxUnavailable 0: сначала новая', 'maxSurge 1, maxUnavailable 0: new one first') },
     { id: 'unavail', label: bi('maxSurge 0, maxUnavailable 1: сначала удалить старую', 'maxSurge 0, maxUnavailable 1: delete an old one first') },
   ] },
-  { id: 'phase', label: bi('Ход событий', 'The course of events'), kind: 'range', default: 0, hidden: true },
+  // The whole story plays by default: the image change rolls the machines, then a broken node is replaced.
+  { id: 'phase', label: bi('Ход событий', 'The course of events'), kind: 'range', default: 3, hidden: true },
 ];
 const actions: Act[] = [
-  { id: 'upgrade', label: bi('Поменять образ на kuberoot v1.37', 'Change the image to kuberoot v1.37'), apply: (p) => ({ ...p, phase: 1 }), when: (p) => Number(p.phase) === 0 },
-  { id: 'breaknode', label: bi('Сломать диск на одном узле', 'Break the disk on one node'), apply: (p) => ({ ...p, phase: 2 }), when: (p) => Number(p.phase) === 0 },
-  { id: 'reset', label: bi('Начать заново', 'Start over'), apply: (p) => ({ ...p, phase: 0 }), when: (p) => Number(p.phase) > 0 },
+  // Shortcuts to the key moments; Play and the step buttons walk through all of them.
+  { id: 'upgrade', label: bi('Поменять образ на kuberoot v1.37', 'Change the image to kuberoot v1.37'), apply: (p) => p, goto: 'bump' },
+  { id: 'breaknode', label: bi('Сломать диск на одном узле', 'Break the disk on one node'), apply: (p) => p, goto: 'sick' },
 ];
 
 const machineCard = (name: string) => ({
@@ -135,7 +143,7 @@ export const replaceScene: Scene<RState> = {
       { id: '4', text: bi('Четыре', 'Four') },
       { id: '6', text: bi('Шесть', 'Six') },
     ],
-    trigger: (c, p) => c.kind === 'action' && c.id === 'upgrade' && p.strategy !== 'unavail',
+    trigger: (c, p) => c.kind === 'frame' && c.id === 'new0' && p.strategy !== 'unavail',
     resolve: (f) => String(peak(f)),
     why: bi('maxSurge 1 разрешает одну лишнюю машину, а maxUnavailable 0 запрещает удалять старую, пока новая не готова. Поэтому машин становится четыре, и так три раза подряд.', 'maxSurge 1 allows one extra machine, and maxUnavailable 0 forbids deleting an old one until the new one is ready. So there are four machines, three times in a row.'),
   }],
@@ -144,7 +152,7 @@ export const replaceScene: Scene<RState> = {
     mhc: { title: 'MachineHealthCheck', what: bi('Правило: если узел машины не Ready дольше пяти минут, машину удалить, и MachineSet создаст новую.', 'A rule: if a machine’s node is not Ready for more than five minutes, delete the machine, and the MachineSet creates a new one.'), who: bi('Администратор; работает контроллер Cluster API.', 'The administrator; the Cluster API controller enforces it.'), see: 'kubectl get machinehealthchecks' },
     snow: { title: bi('Узлы-снежинки', 'Snowflake nodes'), what: bi('Узлы, которые годами меняли вручную. Каждый уникален, как снежинка, и повторить его нельзя.', 'Nodes changed by hand for years. Each is unique, like a snowflake, and cannot be reproduced.'), who: bi('Администраторы по SSH.', 'Administrators over SSH.'), see: 'kubectl get nodes -o wide' },
     'snow-0': snowCard(0), 'snow-1': snowCard(1), 'snow-2': snowCard(2),
-    ...Object.fromEntries([...OLD, ...NEW, 'md-7f9c4-w7bns'].map((n) => [n, machineCard(n)])),
+    ...Object.fromEntries([...OLD, ...NEW, HEAL_OLD, HEAL_NEW].map((n) => [n, machineCard(n)])),
   },
   size: (narrow) => (narrow ? { w: 390, h: 700 } : { w: 800, h: 420 }),
   run,
@@ -169,7 +177,7 @@ export const replaceScene: Scene<RState> = {
     out.push({ key: 'md', kind: 'box', ...M, label: 'MachineDeployment workers', sub: `image: kuberoot v${st.image} · replicas: 3`, props: { fam: 'obj' }, card: 'md' });
     out.push({ key: 'mhc', kind: 'box', x: M.x + M.w - (N ? 162 : 170), y: M.y + 8, w: N ? 156 : 160, h: 36, label: 'MachineHealthCheck', props: { fam: 'obj' }, card: 'mhc' });
     if (!N) out.push({ key: 'md-gear', kind: 'gear', x: M.x + M.w - 214, y: M.y + 8, w: 34, h: 34, state: 'run', card: 'md', bg: { kind: 'spin', period: 10, note: bi('Шестерня контроллера MachineDeployment крутится, пока контроллер сверяет машины с описанием.', 'The gear of the MachineDeployment controller turns while it compares the machines with their description.') } });
-    const slotOf = (name: string) => (OLD.includes(name) ? OLD.indexOf(name) : NEW.includes(name) ? [3, 0, 1][NEW.indexOf(name)] : 3);
+    const slotOf = (name: string) => (OLD.includes(name) ? OLD.indexOf(name) : NEW.includes(name) ? [3, 0, 1][NEW.indexOf(name)] : name === HEAL_NEW ? 2 : 3);
     const mw = N ? 176 : 118, mh = N ? 170 : 176;
     const where = (slot: number): [number, number] => (N ? [M.x + 10 + (slot % 2) * (mw + 6), M.y + 56 + Math.floor(slot / 2) * (mh + 14)] : [M.x + 10 + slot * (mw + 8), M.y + 60]);
     const status: Record<MSt, Bi> = { running: bi('✓ Ready', '✓ Ready'), provisioning: bi('! создаётся', '! provisioning'), deleting: bi('удаляется', 'deleting'), failed: bi('⨯ не загрузилась', '⨯ did not boot'), unhealthy: bi('⨯ NotReady', '⨯ NotReady') };
