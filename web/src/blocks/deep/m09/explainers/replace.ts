@@ -18,7 +18,13 @@ import type { Obj as Thing } from '../../../../engine/scene';
 
 export type MSt = 'running' | 'provisioning' | 'deleting' | 'failed' | 'unhealthy';
 export interface Machine { name: string; ver: '1.36' | '1.37'; st: MSt }
-export interface RState { image: '1.36' | '1.37'; machines: Machine[]; cp: Machine[] }
+export interface RState {
+  image: '1.36' | '1.37'; machines: Machine[]; cp: Machine[];
+  /** The machine each web replica's pod runs on; a pod never moves, a replacement is a new pod. */
+  hosts: string[];
+  /** Pods terminating on a machine that is being drained or deleted in this frame. */
+  ghosts: { r: number; host: string }[];
+}
 
 const OLD = ['md-7f9c4-2xkqp', 'md-7f9c4-8hd5n', 'md-7f9c4-q4wzt'];
 const NEW = ['md-5b8d2-c6rjm', 'md-5b8d2-k9tfv', 'md-5b8d2-x2lph'];
@@ -37,9 +43,20 @@ export function run(p: Params, broken: Set<string>): Frame<RState>[] {
   const surge = p.strategy !== 'unavail';
   const bad = broken.has('badimage');
   const frames: Frame<RState>[] = [];
-  let st: RState = { image: '1.36', machines: OLD.map((name) => ({ name, ver: '1.36' as const, st: 'running' as MSt })), cp: CP_OLD.map((name) => ({ name, ver: '1.36' as const, st: 'running' as MSt })) };
+  let st: RState = { image: '1.36', machines: OLD.map((name) => ({ name, ver: '1.36' as const, st: 'running' as MSt })), cp: CP_OLD.map((name) => ({ name, ver: '1.36' as const, st: 'running' as MSt })), hosts: [...OLD], ghosts: [] };
   const push = (id: string, caption: Bi, focus: string, machines: Machine[], stop?: Frame<RState>['stop'], image?: RState['image'], cp?: Machine[]) => {
-    st = { image: image ?? st.image, machines, cp: cp ?? st.cp };
+    // A pod whose machine is drained or deleted terminates there; the ReplicaSet creates a new one on the least loaded ready machine.
+    const hosts = [...st.hosts];
+    const ghosts: RState['ghosts'] = [];
+    hosts.forEach((hname, r) => {
+      const m = machines.find((x) => x.name === hname);
+      if (m && m.st !== 'deleting') return;
+      if (m) ghosts.push({ r, host: hname });
+      const load = (n: string) => hosts.filter((x) => x === n).length;
+      const next = machines.filter((x) => x.st === 'running' && x.name !== hname).sort((a, b) => load(a.name) - load(b.name))[0];
+      if (next) hosts[r] = next.name;
+    });
+    st = { image: image ?? st.image, machines, cp: cp ?? st.cp, hosts, ghosts };
     frames.push({ id, caption, focus, state: st, ...(stop ? { stop } : {}) });
   };
   const set = (name: string, patch: Partial<Machine>) => st.machines.map((m) => (m.name === name ? { ...m, ...patch } : m));
@@ -53,8 +70,8 @@ export function run(p: Params, broken: Set<string>): Frame<RState>[] {
 
   // A node breaks and MachineHealthCheck replaces its machine with a new one from the same image.
   const heal = (victim: string, fresh: string, ver: Machine['ver']) => {
-    push('sick', fmt(bi('На узле {m} отказал диск, kubelet перестал продлевать аренду, и узел стал NotReady.', 'The disk on {m} failed, the kubelet stopped renewing its lease, and the node became NotReady.'), { m: victim }), victim, set(victim, { st: 'unhealthy' }));
-    push('mhc', fmt(bi('MachineHealthCheck ждёт пять минут, не вернётся ли узел. Узел не вернулся, и проверка помечает машину {m} неисправной, а контроллер удаляет её вместе с виртуальной машиной.', 'MachineHealthCheck waits five minutes for the node to come back. It does not, so the check marks the machine {m} unhealthy, and the controller deletes it together with its virtual machine.'), { m: victim }), 'mhc', set(victim, { st: 'deleting' }));
+    push('sick', fmt(bi('На узле {m} отказал диск, kubelet перестал продлевать аренду, и узел стал NotReady. Под на этой машине остаётся на месте, но больше не готов.', 'The disk on {m} failed, the kubelet stopped renewing its lease, and the node became NotReady. The pod on that machine stays where it is but is no longer ready.'), { m: victim }), victim, set(victim, { st: 'unhealthy' }));
+    push('mhc', fmt(bi('MachineHealthCheck ждёт пять минут, не вернётся ли узел. Узел не вернулся, и контроллер удаляет машину {m} вместе с её узлом; под с удалённого узла ReplicaSet создаёт заново на другой машине.', 'MachineHealthCheck waits five minutes for the node to come back. It does not, so the controller deletes the machine {m} together with its node, and the ReplicaSet recreates the pod from that node on another machine.'), { m: victim }), 'mhc', set(victim, { st: 'deleting' }));
     push('refill', fmt(bi('MachineSet видит две машины вместо трёх и создаёт {n} из того же образа. Через несколько минут новый узел готов, и никто не заходил на сломанный по SSH.', 'The MachineSet sees two machines instead of three and creates {n} from the same image. A few minutes later the new node is ready, and nobody logged in to the broken one over SSH.'), { n: fresh }), fresh,
       [...st.machines.filter((m) => m.name !== victim), { name: fresh, ver, st: 'provisioning' }]);
     push('healed', bi('Узлов снова три, и все из одного образа. Сломанный узел не ремонтировали, а заменили, как заменяют под.', 'There are three nodes again, all from one image. The broken node was not repaired: it was replaced, the way a pod is replaced.'), 'md', st.machines.map((m) => ({ ...m, st: 'running' as MSt })));
@@ -86,7 +103,7 @@ export function run(p: Params, broken: Set<string>): Frame<RState>[] {
         : bi(
           'Вторую и третью машины контроллер заменяет так же, по одной: выселяет поды со старой машины, удаляет её и создаёт новую.',
           'The controller replaces the second and third machines the same way, one at a time: it drains an old one, deletes it and creates a new one.'), NEW[1],
-      [...st.machines.filter((m) => m.name !== OLD[1] && m.name !== OLD[2]), { name: NEW[1], ver: '1.37', st: 'running' }, { name: NEW[2], ver: '1.37', st: 'running' }]);
+      [...st.machines.filter((m) => !OLD.includes(m.name)), { name: NEW[1], ver: '1.37', st: 'running' }, { name: NEW[2], ver: '1.37', st: 'running' }]);
       continue;
     }
     if (surge) {
@@ -106,8 +123,8 @@ export function run(p: Params, broken: Set<string>): Frame<RState>[] {
     }
     push(`ready${i}`, fmt(bi('Узел {n} зарегистрировался в кластере и стал Ready.', 'The node {n} registered with the cluster and became Ready.'), { n: fresh }), fresh, set(fresh, { st: 'running' }));
     if (surge) {
-      push(`drain${i}`, fmt(bi('Только теперь контроллер выселяет поды со старой машины {o} так же, как kubectl drain, и удаляет её. Машин снова три.', 'Only now does the controller evict the pods from the old machine {o}, as kubectl drain does, and delete it. There are three machines again.'), { o: old }), old,
-        st.machines.filter((m) => m.name !== old));
+      push(`drain${i}`, fmt(bi('Только теперь контроллер выселяет поды со старой машины {o} так же, как kubectl drain: её под завершается, а ReplicaSet создаёт новый на готовой машине. Затем контроллер удаляет старую машину, и машин снова будет три.', 'Only now does the controller evict the pods from the old machine {o}, as kubectl drain does: its pod terminates, and the ReplicaSet creates a new one on a ready machine. Then the controller deletes the old machine, and there will be three machines again.'), { o: old }), old,
+        set(old, { st: 'deleting' }));
     }
   }
   push('done', bi('Все три машины из образа v1.37, старый MachineSet пуст. Ни на один узел никто не заходил, и все узлы одинаковые.', 'All three machines run the v1.37 image, and the old MachineSet is empty. Nobody logged in to any node, and every node is alike.'), 'md', st.machines);
@@ -220,37 +237,42 @@ export const replaceScene: Scene<RState> = {
     }
     out.push({ key: 'md', kind: 'box', ...M, label: 'MachineDeployment workers · replicas: 3', props: { fam: 'obj' }, card: 'md' });
     // The controller's side (its gear and MachineHealthCheck) comes in on the second step, which tells about it.
-    if (f.id !== 'start') out.push({ key: 'mhc', kind: 'box', x: M.x + M.w - (N ? 162 : 170), y: M.y + 8, w: N ? 156 : 160, h: 36, label: 'MachineHealthCheck', props: { fam: 'obj' }, card: 'mhc' });
+    if (f.id !== 'start') out.push({ key: 'mhc', kind: 'box', x: M.x + M.w - (N ? 170 : 170), y: N ? M.y + 24 : M.y + 8, w: N ? 164 : 160, h: N ? 28 : 36, label: 'MachineHealthCheck', props: { fam: 'obj' }, card: 'mhc' });
     if (!N && f.id !== 'start') out.push({ key: 'md-gear', kind: 'gear', x: M.x + M.w - 214, y: M.y + 8, w: 34, h: 34, state: 'run', card: 'md', bg: f.id === 'idea' || f.id === 'done' || f.id === 'healed' ? undefined : { kind: 'spin', period: 10, note: bi('Шестерня контроллера MachineDeployment крутится, пока контроллер сверяет машины с описанием.', 'The gear of the MachineDeployment controller turns while it compares the machines with their description.') } });
-    const slotOf = (name: string) => (OLD.includes(name) ? OLD.indexOf(name) : NEW.includes(name) ? [3, 0, 1][NEW.indexOf(name)] : name === HEAL_NEW ? 2 : 3);
+    // A replacement takes the place of the machine it replaces; the machines are laid out left to right without gaps.
+    const slotOf = (name: string) => (OLD.includes(name) ? OLD.indexOf(name) : NEW.includes(name) ? [3, 0, 1][NEW.indexOf(name)] : name === HEAL_NEW ? 0 : name === HEAL_OLD ? 1 : 3);
+    const ranked = [...st.machines].sort((a, b) => slotOf(a.name) - slotOf(b.name));
+    const rankOf = (name: string) => ranked.findIndex((m) => m.name === name);
     const mw = N ? 176 : 118, mh = N ? 170 : 176;
     const pad = N ? 10 : Math.max(10, (M.w - 4 * (mw + 8)) / 2);
     const where = (slot: number): [number, number] => (N ? [M.x + 10 + (slot % 2) * (mw + 6), M.y + 56 + Math.floor(slot / 2) * (mh + 14)] : [M.x + pad + slot * (mw + 8), M.y + 60]);
     const status: Record<MSt, Bi> = { running: bi('✓ Ready', '✓ Ready'), provisioning: bi('! создаётся', '! provisioning'), deleting: bi('удаляется', 'deleting'), failed: bi('⨯ не загрузилась', '⨯ did not boot'), unhealthy: bi('⨯ NotReady', '⨯ NotReady') };
     const rackState: Record<MSt, string> = { running: 'ok', provisioning: 'starting', deleting: 'leaving', failed: 'down', unhealthy: 'down' };
     for (const m of st.machines) {
-      const [x, y] = where(slotOf(m.name));
+      const [x, y] = where(rankOf(m.name));
       // A machine whose node has just become Ready gets the stamp.
       const justReady = m.st === 'running' && ((f.id.startsWith('ready') && f.focus === m.name) || (f.id === 'healed' && (m.name === HEAL_NEW || m.name === HEAL_OLD)));
-      if (justReady) out.push({ key: `ready-${m.name}`, kind: 'stamp', at: `${m.name}/stamp`, x: N ? -2 : 24, y: 0, w: N ? 96 : 88, h: 26, label: 'Ready', state: 'ok', card: m.name, seq: 1 });
+      // The stamp lands on the top edge of the rack, clear of its name, status and image.
+      if (justReady) out.push({ key: `ready-${m.name}`, kind: 'stamp', x: x + mw - (N ? 92 : 84), y: y - 14, w: N ? 86 : 78, h: 24, label: 'Ready', state: 'ok', card: m.name, seq: 1 });
       out.push({ key: m.name, kind: 'rack', x, y: y + (m.st === 'deleting' ? 22 : 0), w: mw, h: mh, label: m.name.replace('md-', ''), sub: t(status[m.st]), state: rackState[m.st], props: { slots: 2, slotTop: 70, slotGap: 46, note: `kuberoot v${m.ver}` }, card: m.name, seq: m.st === 'provisioning' ? 0 : 1 });
     }
     // The three web pods. A pod never moves: when its machine is drained or broken, the ReplicaSet of the
     // application creates a new pod with a new name on a ready machine, and the old one goes with its machine.
     const podName = (r: number, host: string) => `web-${(host.slice(-5) + 'kq7zx').split('').map((c, i) => 'abcdfghjklmnpqrstvwxz2456789'[(c.charCodeAt(0) * (i + 3) + r * 7) % 28]).slice(0, 5).join('')}`;
-    const ready = st.machines.filter((m) => m.st === 'running');
     const used = new Map<string, number>();
-    for (let r = 0; r < 3; r++) {
-      const own = st.machines.find((m) => m.name === OLD[r]);
-      const next = st.machines.find((m) => m.name === NEW[r] && m.st === 'running');
-      const host = (own && own.st !== 'deleting' ? own : undefined) ?? next ?? ready.find((m) => (used.get(m.name) ?? 0) < 2) ?? st.machines.find((m) => m.st !== 'deleting');
-      if (!host) continue;
-      const k = used.get(host.name) ?? 0;
-      used.set(host.name, k + 1);
-      const sick = host.st === 'unhealthy' || host.st === 'failed';
-      const name = podName(r, host.name);
-      out.push({ key: `pod-${name}`, kind: 'pod', at: `${host.name}/slot-${k}`, w: mw - 16, h: 38, label: name, sub: t(sick ? bi('не готов', 'not ready') : bi('готов', 'ready')), state: sick ? 'notready' : 'ready', card: 'md', seq: 2 });
+    const place = (host: string) => { const k = used.get(host) ?? 0; used.set(host, k + 1); return k; };
+    for (const g of st.ghosts) {
+      const name = podName(g.r, g.host);
+      out.push({ key: `pod-${name}`, kind: 'pod', at: `${g.host}/slot-${place(g.host)}`, w: mw - 16, h: 38, label: name, sub: 'Terminating', state: 'ghost', card: 'md', seq: 1 });
     }
+    st.hosts.forEach((hname, r) => {
+      const m = st.machines.find((x) => x.name === hname);
+      if (!m || m.st === 'deleting') return;
+      const name = podName(r, hname);
+      // A pod on a NotReady machine stays where it is, not ready; it goes only with its machine.
+      const sick = m.st === 'unhealthy';
+      out.push({ key: `pod-${name}`, kind: 'pod', at: `${hname}/slot-${place(hname)}`, w: mw - 16, h: 38, label: name, sub: t(sick ? bi('не готов', 'not ready') : bi('готов', 'ready')), state: sick ? 'notready' : 'ready', card: 'md', seq: 2 });
+    });
     // The image tag of the MachineDeployment and its two MachineSets: the old one empties and goes, the new one fills.
     out.push({ key: `image-${st.image}`, kind: 'chip', x: M.x + 12, y: M.y + 28, w: 150, h: 20, label: `image: kuberoot v${st.image}`, props: { fam: 'obj' }, card: 'md' });
     const oldN = st.machines.filter((m) => m.name.startsWith('md-7f9c4')).length, newN = st.machines.filter((m) => m.name.startsWith('md-5b8d2')).length;
@@ -263,6 +285,6 @@ export const replaceScene: Scene<RState> = {
   },
   below(f) {
     return h('div.dx-below', {}, h('h5', {}, t(bi('Что покажет kubectl get machines', 'What kubectl get machines shows'))),
-      h('pre.dx-term', {}, `$ kubectl get machines\nNAME             PHASE          VERSION\n${f.state.machines.map((m) => `${m.name.padEnd(17)}${({ running: 'Running', provisioning: 'Provisioning', deleting: 'Deleting', failed: 'Provisioned', unhealthy: 'Running' } as Record<MSt, string>)[m.st].padEnd(15)}v${m.ver}.0`).join('\n')}`));
+      h('pre.dx-term', {}, `$ kubectl get machines\nNAME             PHASE          VERSION\n${f.state.cp.map((m) => `${m.name.padEnd(17)}${(m.st === 'provisioning' ? 'Provisioning' : 'Running').padEnd(15)}v${m.ver}.0`).join('\n')}\n${f.state.machines.map((m) => `${m.name.padEnd(17)}${({ running: 'Running', provisioning: 'Provisioning', deleting: 'Deleting', failed: 'Provisioned', unhealthy: 'Running' } as Record<MSt, string>)[m.st].padEnd(15)}v${m.ver}.0`).join('\n')}`));
   },
 };

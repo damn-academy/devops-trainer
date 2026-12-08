@@ -415,10 +415,14 @@ export class Stage {
         const v = Math.max(0.3, Math.min(0.97, o.value ?? 0.9));
         const drop = 0.25;
         const top = node.querySelector('[data-level="top"]'), bot = node.querySelector('[data-level="bottom"]');
-        const opts = { duration: ms, iterations: Infinity, delay: phase, fill: 'none' as FillMode };
-        if (glass) this.play(glass, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(0deg)', offset: 0.86 }, { transform: 'rotate(180deg)' }], opts, true);
-        if (top) this.play(top, [{ transform: 'scaleY(1)' }, { transform: `scaleY(${(v - drop) / v})`, offset: 0.86 }, { transform: 'scaleY(1)' }], { ...opts, easing: 'linear' }, true);
-        if (bot) this.play(bot, [{ transform: 'scaleY(1)' }, { transform: `scaleY(${(1 - v + drop) / Math.max(0.03, 1 - v)})`, offset: 0.86 }, { transform: 'scaleY(1)' }], { ...opts, easing: 'linear' }, true);
+        // The flip is a short turn of fixed screen length at the renewal; between renewals the glass stands upright,
+        // so a frame never rests on a glass lying on its side, whatever the model time of the step.
+        const cycle = Math.max(ms, 1500);
+        const turn = 1 - Math.min(0.3, 420 / cycle);
+        const opts = { duration: cycle, iterations: Infinity, delay: phase, fill: 'none' as FillMode };
+        if (glass) this.play(glass, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(0deg)', offset: turn }, { transform: 'rotate(180deg)' }], opts, true);
+        if (top) this.play(top, [{ transform: 'scaleY(1)' }, { transform: `scaleY(${(v - drop) / v})`, offset: turn }, { transform: 'scaleY(1)' }], { ...opts, easing: 'linear' }, true);
+        if (bot) this.play(bot, [{ transform: 'scaleY(1)' }, { transform: `scaleY(${(1 - v + drop) / Math.max(0.03, 1 - v)})`, offset: turn }, { transform: 'scaleY(1)' }], { ...opts, easing: 'linear' }, true);
       }
     }
     this.notes.hidden = !reduced || !notes.size;

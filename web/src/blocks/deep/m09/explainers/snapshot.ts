@@ -109,8 +109,8 @@ export function run(p: Params, broken: Set<string>): Frame<PState>[] {
     'The API server’s manifest goes back into /etc/kubernetes/manifests, the kubelet starts the API server, and it reads every object anew from the restored database. Clients and controllers read and write to the cluster again.'), 'api',
   { clock: '10:13', api: 'on' });
   push('result', shopBack ? bi(
-    'Пространство имён shop вернулось, и контроллеры снова создают его поды, а kubelet запускает их на узлах. Пространства имён after-backup нет, потому что его создали после снимка, и всё записанное после снимка потеряно.',
-    'The namespace shop is back, and the controllers create its pods again: the kubelets start them on the nodes. The namespace after-backup is gone, because it was created after the snapshot, and everything written after the snapshot is lost.')
+    'Пространство имён shop вернулось вместе с объектами его подов, и kubelet на узлах снова запускает их контейнеры. Пространства имён after-backup нет, потому что его создали после снимка, и всё записанное после снимка потеряно.',
+    'The namespace shop is back together with its pod objects, and the kubelets on the nodes start their containers again. The namespace after-backup is gone, because it was created after the snapshot, and everything written after the snapshot is lost.')
     : bi(
       'Снимок сделан уже после удаления shop, поэтому восстановление его не вернуло, а after-backup остался: он был на фотографии. Снимок спасает только то, что было в кластере в момент съёмки.',
       'The snapshot was taken after shop had been deleted, so the restore did not bring it back, while after-backup stayed: it was in the photo. A snapshot saves only what the cluster had at the moment it was taken.'), shopBack ? 'ns-shop' : 'photo',
@@ -160,9 +160,9 @@ export const snapshotScene: Scene<PState> = {
     'Слева etcd: карточки объектов и счётчик ревизий. Справа камера и фотография, то есть файл снимка. Под ними API-сервер и каталог, в который разворачивают снимок, а внизу узлы с подами магазина и диск тома. Схема проходит утро, в которое снимают снимок и случается авария, и восстановление кластера; после него сравните карточки с фотографией.',
     'On the left, etcd with object cards and the revision counter; on the right, the camera and the photo, that is the snapshot file. Under them are the API server and the directory the snapshot is unpacked into, and at the bottom the nodes with the shop pods and the volume disk. The model plays a morning with a snapshot and an accident, then the restore of the cluster; afterwards compare the cards with the photo.'),
   legend: [
-    { cls: 'sw-ok', text: bi('объект есть в etcd', 'the object is in etcd') },
-    { cls: 'sw-err', text: bi('объект вернулся, но его данных нет', 'the object is back, but its data is not') },
-    { cls: 'sw-env', text: bi('фотография: файл снимка', 'the photo: the snapshot file') },
+    { cls: 'x9w-card', text: bi('карточка: объект, записанный в etcd', 'a card: an object written to etcd') },
+    { cls: 'x9w-lost', text: bi('объект вернулся, но его данных нет', 'the object is back, but its data is not') },
+    { cls: 'x9w-photo', text: bi('фотография: файл снимка', 'the photo: the snapshot file') },
   ],
   knobs,
   actions,
@@ -224,7 +224,7 @@ export const snapshotScene: Scene<PState> = {
     }
     // A namespace written after the snapshot is not in the photograph: the restore leaves its card outside.
     const lostAfter = st.restored && !st.objs.some((o) => o.id === 'ns-after') && st.photo && !st.photo.objs.some((o) => o.id === 'ns-after');
-    if (lostAfter) out.push({ key: 'card-ns-after', kind: 'card', x: E.x, y: N ? 574 : E.y + E.h + 10, w: N ? 260 : 320, h: 28, label: 'Namespace after-backup', state: 'struck', card: 'ns-after', seq: 2 });
+    if (lostAfter) out.push({ key: 'card-ns-after', kind: 'card', x: E.x, y: N ? 572 : E.y + E.h + 8, w: N ? 230 : 300, h: 28, label: 'Namespace after-backup', state: 'struck', card: 'ns-after', seq: 2 });
     // The camera and the photograph (the snapshot file).
     const C = N ? { x: 6, y: 318 } : { x: 466, y: 24 };
     // The camera comes in at the time of the scheduled snapshot.
@@ -254,9 +254,10 @@ export const snapshotScene: Scene<PState> = {
     // The nodes with the shop pods, and the volume disk.
     const B = N ? { x: 6, y: 610, w: 378, h: 92 } : { x: 20, y: 368, w: 420, h: 112 };
     out.push({ key: 'nodes', kind: 'box', ...B, label: t(bi('Узлы: поды магазина', 'The nodes: shop pods')), props: { fam: 'node' }, card: 'pods' });
-    for (let i = 0; i < 3; i++) {
+    // Pods exist only while their objects do: after the namespace is deleted the cells stay empty.
+    for (let i = 0; i < st.pods; i++) {
       const pw = N ? 112 : 126;
-      out.push({ key: `pod-${i}`, kind: 'pod', x: B.x + 10 + i * (pw + 8), y: B.y + (N ? 40 : 52), w: pw, h: 38, label: 'shop/web', sub: t(i < st.pods ? bi('работает', 'running') : bi('остановлен', 'stopped')), state: i < st.pods ? 'ready' : 'ghost', card: 'pods', seq: 2, motion: f.id === 'result' && i < st.pods ? 'layer' : undefined });
+      out.push({ key: `pod-${i}`, kind: 'pod', x: B.x + 10 + i * (pw + 8), y: B.y + (N ? 40 : 52), w: pw, h: 38, label: 'shop/web', sub: t(bi('работает', 'running')), state: 'ready', card: 'pods', seq: 2, motion: f.id === 'result' ? 'layer' : undefined });
     }
     if (st.disk !== 'none') {
       const D = N ? { x: 6, y: 716 } : { x: 470, y: 368 };
@@ -267,7 +268,7 @@ export const snapshotScene: Scene<PState> = {
     return out;
   },
   below(f) {
-    const ns = ['default', 'kube-system', ...f.state.objs.filter((o) => o.kind === 'Namespace' && o.name !== 'default').map((o) => o.name)];
+    const ns = ['default', ...f.state.objs.filter((o) => o.kind === 'Namespace' && o.name !== 'default').map((o) => o.name)];
     // after-backup was created at 10:07; the rest of the cluster is twelve days old.
     const age = (n: string) => (n === 'after-backup' ? `${Math.max(1, Math.round((secondsOf(f.state.clock) - secondsOf('10:07')) / 60))}m` : '12d');
     const body = f.state.api === 'off' ? 'The connection to the server 192.168.56.11:6443 was refused - did you specify the right host or port?' : `NAME           STATUS   AGE\n${ns.map((n) => `${n.padEnd(15)}Active   ${age(n)}`).join('\n')}`;
