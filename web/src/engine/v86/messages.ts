@@ -18,6 +18,13 @@ export interface BootConfig {
   bzimage?: string;
   initrd?: string;
   cmdline: string;
+  /**
+   * The kernel the machine boots when the guest reboots itself. v86 writes the
+   * kernel and the initramfs into guest memory once, at construction, and a
+   * reboot keeps memory as the running system left it; a restored state has
+   * no kernel at all. The host loads these again on every guest reboot.
+   */
+  kernel?: { bzimage: string; initrd?: string; cmdline: string };
   /** A 9p root file system: the v86 index (fs.json) and the base URL of its content files. */
   filesystem?: { basefs: string; baseurl: string };
   /** IDE disks (sparse: only written blocks take memory and go into snapshots). */

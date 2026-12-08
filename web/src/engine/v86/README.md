@@ -55,6 +55,7 @@ The Buildroot kernel and the BIOS files come from `scripts/fetch-v86.mjs` into `
 - `clone-identity.ts` gives each clone a new machine id and, when the profile runs sshd, a new Ed25519 host key in OpenSSH format, generated with the host's WebCrypto.
 - `state-cache.ts` stores states gzip-compressed (browser `CompressionStream`) in the Origin Private File System under `vm/`. Without OPFS, keys starting with `boot-` stay compressed in memory for the tab, so the second machine of a lab still starts from the first one's snapshot.
 - `sparse-disk.ts` implements v86's buffer interface as a map of 64 KiB chunks: unwritten chunks read as zeros and a snapshot carries only written chunks, so a 2 GiB disk with a fresh install adds about the size of the install.
+- `kernel-boot.ts` and `rebootWithKernel` in `host.ts` make a guest `reboot` work. v86 writes the kernel and the initramfs into guest memory only when the emulator is built, and a reboot keeps memory as the running system left it, so a restored machine had nothing to boot and a cold-booted one jumped into an overwritten kernel. The worker holds the reboot until it has loaded the kernel and the initramfs again, writes them with the layout of v86's loader and restores the option ROM that enters them; the page then sets up the prompt marker, the service shell and the lab's MAC again.
 
 ### Several machines and the switch
 

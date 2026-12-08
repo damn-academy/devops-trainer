@@ -4,7 +4,8 @@
 // paths execute the same code.
 
 import { V86, type V86Options } from 'v86';
-import type { WorkerIn, WorkerOut } from './messages';
+import { KERNEL_ROM, linuxBoot } from './kernel-boot';
+import type { BootConfig, WorkerIn, WorkerOut } from './messages';
 import { SparseDisk } from './sparse-disk';
 
 export type Post = (m: WorkerOut, transfer?: Transferable[]) => void;
@@ -61,6 +62,64 @@ export function symlinkSizes(fs: Fs9p | undefined): void {
 }
 
 const fs9pOf = (emu: V86 | null) => (emu as unknown as { fs9p?: Fs9p } | null)?.fs9p;
+
+/** Read a boot file: fetch in the browser, the file system for a plain path in Node (the integration tests). */
+export async function loadFile(url: string): Promise<ArrayBuffer> {
+  const fs = (globalThis as { process?: { getBuiltinModule?(id: string): unknown } }).process?.getBuiltinModule?.('fs') as
+    | { promises: { readFile(p: string): Promise<Uint8Array> } }
+    | undefined;
+  if (fs && !/^[a-z]+:/i.test(url)) {
+    const b = await fs.promises.readFile(url);
+    return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
+  }
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  return r.arrayBuffer();
+}
+
+/** The part of v86's CPU that a guest reboot goes through. */
+type RebootCpu = { reboot_internal(): void; option_roms: { name: string; data: Uint8Array }[]; dtReboot?: true };
+
+/**
+ * Make a guest reboot boot the kernel again. v86 resets the CPU and devices
+ * on a reboot (port 0xCF9, the keyboard controller) but neither reloads the
+ * kernel and initramfs into memory nor, on a machine restored from a state,
+ * has the option ROM that enters them. The reboot is held until the boot
+ * files are loaded, then done with a fresh kernel, initramfs and ROM.
+ */
+export function rebootWithKernel(emu: V86, kernel: NonNullable<BootConfig['kernel']>, load: (url: string) => Promise<ArrayBuffer> = loadFile, onError: (e: Error) => void = () => {}): void {
+  const cpu = (emu as unknown as { v86?: { cpu?: RebootCpu } }).v86?.cpu;
+  if (!cpu || cpu.dtReboot) return;
+  cpu.dtReboot = true;
+  const reboot = cpu.reboot_internal;
+  let files: Promise<[ArrayBuffer, ArrayBuffer | undefined]> | null = null;
+  let busy = false;
+  cpu.reboot_internal = function (this: RebootCpu) {
+    if (busy) return;
+    busy = true;
+    // Called from inside the CPU loop: stop at the end of this slice, reboot once the files are here.
+    const stopped = emu.stop();
+    files ??= Promise.all([load(kernel.bzimage), kernel.initrd ? load(kernel.initrd) : Promise.resolve(undefined)]);
+    void Promise.all([files, stopped])
+      .then(async ([[bz, rd]]) => {
+        const boot = linuxBoot(bz, rd, kernel.cmdline);
+        reboot.call(cpu);
+        if (boot) {
+          for (const w of boot.writes) emu.write_memory(w.data, w.offset);
+          cpu.option_roms = [...cpu.option_roms.filter((r) => r.name !== KERNEL_ROM), boot.rom];
+        }
+        await emu.run();
+      })
+      .catch((e: Error) => {
+        files = null;
+        onError(e);
+        // Without the files the reset still happens, as v86 would do it.
+        reboot.call(cpu);
+        void emu.run();
+      })
+      .finally(() => (busy = false));
+  };
+}
 
 export function createHost(post: Post, close: () => void = () => {}): (m: WorkerIn) => Promise<void> {
   let emu: V86 | null = null;
@@ -129,6 +188,7 @@ export function createHost(post: Post, close: () => void = () => {}): (m: Worker
           });
           emu.add_listener('emulator-ready', async () => {
             symlinkSizes(fs9pOf(emu));
+            if (c.kernel) rebootWithKernel(emu!, c.kernel, loadFile, (e) => post({ op: 'error', message: `reboot: ${e.message}` }));
             if (c.initialState) await emu!.run();
             post({ op: 'ready', ms: Math.round(performance.now() - started), restored: !!c.initialState });
           });

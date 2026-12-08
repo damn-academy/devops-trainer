@@ -292,7 +292,7 @@ export class V86Machine implements Machine {
 
   private config(a: MachineAssets, initialState?: ArrayBuffer, fromDisk?: SparseDiskData[]): BootConfig {
     const base = { wasm: a.wasm, bios: a.bios, vgaBios: a.vgaBios, memoryMB: this.memoryMB, nic: this.profile.nic, initialState };
-    if (!this.lab) return { ...base, bzimage: a.bzimage, cmdline: BUILDROOT_CMDLINE };
+    if (!this.lab) return { ...base, bzimage: a.bzimage, cmdline: BUILDROOT_CMDLINE, kernel: { bzimage: a.bzimage, cmdline: BUILDROOT_CMDLINE } };
     const disks = fromDisk ? fromDisk.map((data, i) => ({ slot: this.diskSlot(i), data })) : this.disks.map(blankDisk);
     if (this.bootFrom === 'disk') return { ...base, cmdline: '', disks };
     return {
@@ -301,6 +301,8 @@ export class V86Machine implements Machine {
       bzimage: initialState ? undefined : a.bzimage,
       initrd: initialState ? undefined : a.initrd,
       cmdline: a.cmdline ?? BUILDROOT_CMDLINE,
+      // A guest `reboot` boots these again (host.ts rebootWithKernel), restored or not.
+      kernel: { bzimage: a.bzimage, initrd: a.initrd, cmdline: a.cmdline ?? BUILDROOT_CMDLINE },
       filesystem: { basefs: a.fsJson!, baseurl: a.filesBase! },
       disks,
     };
@@ -551,10 +553,52 @@ export class V86Machine implements Machine {
   private async onGuestReboot(): Promise<void> {
     if (this.rebooting) return;
     this.consoleTail = '';
-    if (this.bootFrom === 'disk' || this.onReboot !== 'disk' || !this.disks.length) return;
-    const disks = await this.exportDisks();
-    if (!disks.some((d) => isBootable(d))) return; // v86 resets into the installer media again
-    await this.bootFromDisk(disks);
+    if (this.bootFrom === 'disk') return;
+    if (this.onReboot === 'disk' && this.disks.length) {
+      const disks = await this.exportDisks();
+      if (disks.some((d) => isBootable(d))) return void (await this.bootFromDisk(disks));
+    }
+    // The same image boots again (the worker reloads the kernel, host.ts).
+    await this.rebootImage();
+  }
+
+  /**
+   * After a guest reboot of the image: the guest boots its kernel again with
+   * the same root, and everything the page set up in the old shell is gone,
+   * the prompt marker and the service shell on ttyS1 among them. Wait for the
+   * new login shell and set them up again, as after a cold boot. Hostname,
+   * address and keys live in the guest's files and survive; the MAC does not,
+   * the network card comes up with its own, so it is set again.
+   */
+  private async rebootImage(): Promise<void> {
+    this.rebooting = true;
+    const t0 = performance.now();
+    this.forwarding = false;
+    this.svc = new ServiceParser();
+    this.tracker = new PromptTracker();
+    this.replies.clear();
+    this.bootBuffer = '';
+    this.setPhase('boot');
+    try {
+      await this.waitFor(/[#$%] (\x1b\[\?2004h)?$/, 600_000);
+      this.setPhase('setup');
+      await this.bootstrap();
+      const id = this.identity;
+      if (id.mac) {
+        const cmds = ['ip link set eth0 down', `ip link set eth0 address ${id.mac}`, 'ip link set eth0 up'];
+        if (id.gateway && !id.dhcp) cmds.push(`ip route replace default via ${id.gateway} dev eth0`);
+        await this.svcRun(cmds.join('; '));
+      }
+      this.forwarding = true;
+      this.write('\r');
+      this.boot = { kind: 'cold', ms: Math.round(performance.now() - t0), downloaded: 0 };
+      this.setPhase('ready');
+      this.emit('machine.reboot', { from: 'image' });
+    } catch (e) {
+      this.fail((e as Error).message);
+    } finally {
+      this.rebooting = false;
+    }
   }
 
   /**
