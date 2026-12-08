@@ -10,7 +10,7 @@ export const M09_INTROS: Record<string, { intro: Bi; howto: Bi }> = {
       'A node can vanish for many reasons: the power goes off, a cable breaks, the kubelet exits. The cluster learns about it neither at once nor from the node itself, since a vanished node can report nothing. The model shows who notices the node’s silence, how many seconds it waits and what happens to the pods that ran on the node.'),
     // RU-DRAFT: the howto (it starts with «Проиграть»).
     howto: bi(
-      'Нажмите «Проиграть»: схема пройдёт историю от работающих узлов до возвращения kubelet. Следите за песочными часами, меткой Ready на узле и подами. Кнопки в разделе «Действия» переносят к ключевым моментам истории. Потом поменяйте узел и срок терпения подов, а в разделе «Сломать» остановите kube-controller-manager.',
+      'Нажмите «Проиграть», и схема пройдёт историю от работающих узлов до возвращения kubelet. Следите за песочными часами, меткой Ready на узле и подами. Кнопки в разделе «Действия» переносят к ключевым моментам истории. Потом поменяйте узел и срок терпения подов, а в разделе «Сломать» остановите kube-controller-manager.',
       'Press “Play”: the diagram walks the story from working nodes to the kubelet’s return. Watch the hourglasses, the Ready badge on the node and the pods. The buttons under “Actions” jump to the key moments of the story. Then change the node and the pods’ toleration, and under “Break it”, stop kube-controller-manager.'),
   },
   'deep.x.m09-skew': {
@@ -19,7 +19,7 @@ export const M09_INTROS: Record<string, { intro: Bi; howto: Bi }> = {
       'A cluster cannot be upgraded in one second: the components move to the new version in turn, and for a while different versions run together. The version skew policy says which combinations are supported. The model turns its rules into a ladder where the components stand on rungs and the rules are ropes stretched between them.'),
     // RU-DRAFT: the howto (it starts with «Проиграть»).
     howto: bi(
-      'Нажмите «Проиграть»: схема пройдёт обновление с 1.36 на 1.37 в правильном порядке. Следите за верёвками: провисшая верёвка значит запас, натянутая — предел, порванная — нарушенное правило. Потом двигайте компоненты ползунками или перетаскивайте их по ступеням, а в разделе «Сломать» начните с узлов или перепрыгните через версию.',
+      'Нажмите «Проиграть», и схема пройдёт обновление с 1.36 на 1.37 в правильном порядке. Следите за верёвками: провисшая верёвка значит запас, натянутая — предел, порванная — нарушенное правило. Потом двигайте компоненты ползунками или перетаскивайте их по ступеням, а в разделе «Сломать» начните с узлов или перепрыгните через версию.',
       'Press “Play”: the diagram walks the upgrade from 1.36 to 1.37 in the right order. Watch the ropes: a slack rope means room, a taut one the limit, a torn one a broken rule. Then move the components with the sliders or drag them along the rungs, and under “Break it”, start with the nodes or skip a version.'),
   },
   'deep.x.m09-snapshot': {
@@ -28,7 +28,7 @@ export const M09_INTROS: Record<string, { intro: Bi; howto: Bi }> = {
       'Everything the cluster knows about its objects is kept in etcd. If a namespace is deleted by mistake or the control-plane nodes are lost, the objects can come back only from an etcd snapshot. The model shows what goes into a snapshot, what stays outside it and what a restore loses.'),
     // RU-DRAFT: the howto (it starts with «Проиграть»).
     howto: bi(
-      'Нажмите «Проиграть»: схема пройдёт утро от снимка через аварию до восстановления. Сравните карточки etcd с фотографией после восстановления. Кнопки в разделе «Действия» переносят к снимку и к восстановлению. Потом включите «А данные тома?» и перенесите снимок на время после аварии.',
+      'Нажмите «Проиграть», и схема пройдёт утро от снимка через аварию до восстановления. Сравните карточки etcd с фотографией после восстановления. Кнопки в разделе «Действия» переносят к снимку и к восстановлению. Потом включите «А данные тома?» и перенесите снимок на время после аварии.',
       'Press “Play”: the diagram walks the morning from the snapshot through the accident to the restore. Compare the etcd cards with the photo after the restore. The buttons under “Actions” jump to the snapshot and to the restore. Then switch on “What about volume data?” and move the snapshot to after the accident.'),
   },
   'deep.x.m09-certs': {
@@ -37,7 +37,7 @@ export const M09_INTROS: Record<string, { intro: Bi; howto: Bi }> = {
       'Every component of the cluster proves who it is to the others with certificates, and every certificate has a term. A cluster that ran untended for a year one morning stops answering, although nobody changed anything. The model lays out the certificates of a kubeadm cluster on a calendar and shows which renew themselves and which do not.'),
     // RU-DRAFT: the howto (it starts with «Проиграть»).
     howto: bi(
-      'Нажмите «Проиграть»: схема пройдёт пятнадцать месяцев от установки кластера через истечение сертификатов до их продления. Следите, как линия сегодняшнего дня подходит к концам полос. Потом нажмите kubeadm upgrade apply или kubeadm certs renew all и проиграйте снова. Под схемой показан вывод kubeadm certs check-expiration на текущую дату.',
+      'Нажмите «Проиграть», и схема пройдёт пятнадцать месяцев от установки кластера через истечение сертификатов до их продления. Следите, как линия сегодняшнего дня подходит к концам полос. Потом нажмите kubeadm upgrade apply или kubeadm certs renew all и проиграйте снова. Под схемой показан вывод kubeadm certs check-expiration на текущую дату.',
       'Press “Play”: the diagram walks fifteen months from the install through the expiry of the certificates to their renewal. Watch the line of today approach the ends of the bars. Then press kubeadm upgrade apply or kubeadm certs renew all and play again. Under the diagram is the output of kubeadm certs check-expiration for the current date.'),
   },
   'deep.x.m09-replace': {
@@ -46,7 +46,7 @@ export const M09_INTROS: Record<string, { intro: Bi; howto: Bi }> = {
       'A node repaired by hand for years becomes one of a kind: nobody can reproduce it, and upgrading it is frightening. Cluster API treats machines the way a Deployment treats pods: never changing them in place but replacing them with new ones from one image. The model puts both approaches side by side.'),
     // RU-DRAFT: the howto (it starts with «Проиграть»).
     howto: bi(
-      'Нажмите «Проиграть»: схема пройдёт замену образа машина за машиной, а потом замену сломанного узла. Считайте машины внизу. Кнопки в разделе «Действия» переносят к смене образа и к поломке диска. Потом переключите стратегию замены, а в разделе «Сломать» выберите образ, с которого машина не загружается.',
+      'Нажмите «Проиграть», и схема пройдёт замену образа машина за машиной, а потом замену сломанного узла. Считайте машины внизу. Кнопки в разделе «Действия» переносят к смене образа и к поломке диска. Потом переключите стратегию замены, а в разделе «Сломать» выберите образ, с которого машина не загружается.',
       'Press “Play”: the diagram walks the image change machine by machine, then the replacement of a broken node. Count the machines at the bottom. The buttons under “Actions” jump to the image change and to the disk failure. Then switch the replacement strategy, and under “Break it”, pick an image the machine cannot boot from.'),
   },
   'deep.d.m09-node': {

@@ -87,8 +87,8 @@ export function run(p: Params, broken: Set<string>): Frame<SState>[] {
     push('o-api-a', bi('kubeadm upgrade apply на cp-1 переводит первый kube-apiserver на 1.37. Второй экземпляр на 1.36: разница в одну версию допустима, и обе верёвки целы.', 'kubeadm upgrade apply on cp-1 moves the first kube-apiserver to 1.37. The second instance is on 1.36: a difference of one version is allowed, and both ropes hold.'), 'api-a', v, ['api-a']);
     // Since kubeadm 1.28 the addons (kube-proxy, CoreDNS) are upgraded once the last control-plane instance is upgraded.
     v = { ...v, 'api-b': 37, 'kp-w1': 37 };
-    // RU-DRAFT: the last two sentences (kube-proxy goes up with the last control-plane instance).
-    push('o-api-b', bi('kubeadm upgrade node на втором узле control plane переводит второй kube-apiserver. Оба сервера на 1.37, и остальные компоненты стоят не выше них. Это последний управляющий узел, поэтому kubeadm заодно обновляет DaemonSet kube-proxy. kube-proxy на узлах переходит на 1.37 раньше своих kubelet.', 'kubeadm upgrade node on the second control-plane node moves the second kube-apiserver. Both servers are on 1.37, and every other component stands no higher than they do. This is the last control-plane node, so kubeadm also upgrades the kube-proxy DaemonSet. kube-proxy on the nodes moves to 1.37 ahead of their kubelets.'), 'api-b', v, ['api-b', 'kp-w1']);
+    // RU-DRAFT: the caption (kube-proxy goes up with the last control-plane instance).
+    push('o-api-b', bi('kubeadm upgrade node на втором узле control plane переводит второй kube-apiserver на 1.37. Это последний управляющий узел, поэтому kubeadm заодно обновляет DaemonSet kube-proxy, и kube-proxy на узлах переходит на 1.37 раньше своих kubelet.', 'kubeadm upgrade node on the second control-plane node moves the second kube-apiserver to 1.37. This is the last control-plane node, so kubeadm also upgrades the kube-proxy DaemonSet, and kube-proxy on the nodes moves to 1.37 ahead of their kubelets.'), 'api-b', v, ['api-b', 'kp-w1']);
     v = { ...v, kcm: 37, sched: 37 };
     push('o-cp', bi('Тем же шагом kubeadm обновляет controller-manager и scheduler: им можно отставать на одну версию, но не опережать сервер, поэтому их очередь после kube-apiserver.', 'In the same step kubeadm upgrades the controller-manager and scheduler: they may lag one version but never lead the server, so their turn comes after kube-apiserver.'), 'kcm', v, ['kcm', 'sched']);
     for (const [kl, node, extra] of [['kl-cp', 'cp-1', []], ['kl-w1', 'worker-1', []], ['kl-w2', 'worker-2', []]] as [Comp, string, Comp[]][]) {
@@ -187,7 +187,7 @@ export const skewScene: Scene<SState> = {
     why: bi('Kubelet может отставать от kube-apiserver на три минорные версии, но не может его опережать. Поэтому узлы можно обновлять не в тот же день, а 1.38 появится на узлах только после control plane.', 'A kubelet may lag kube-apiserver by three minor versions but may never lead it. So the nodes need not be upgraded the same day, and 1.38 comes to the nodes only after the control plane.'),
   }],
   cards: Object.fromEntries(COMPS.map((c) => [c, card(c)])),
-  size: (narrow) => (narrow ? { w: 390, h: 452 } : { w: 800, h: 436 }),
+  size: (narrow) => (narrow ? { w: 390, h: 452 } : { w: 800, h: 446 }),
   run,
   knobsFor: (f) => (f.id === 'now' || f.id === 'ok' || f.id.startsWith('bad-') ? {} : f.state.v),
   drop: (key, target) => (COMPS.includes(key as Comp) && /^v\d+$/.test(target) ? `knob:${key}=${target.slice(1)}` : null),
@@ -212,7 +212,7 @@ export const skewScene: Scene<SState> = {
     // RU-DRAFT: «на пределе» (the label on a rope pulled to its limit).
     const limit = t(bi('на пределе', 'at the limit'));
     if (!v.narrow) {
-      const left = 60, top = 64, rung = 60, w = 724, bh = 40, beamH = 14;
+      const left = 60, top = 74, rung = 60, w = 724, bh = 40, beamH = 14;
       const y = (n: number) => top + (MAX - n) * rung;
       const colW = w / (DEP.length + 1);
       const cx = (c: Comp) => left + colW * (DEP.indexOf(c) + 1) + colW / 2;

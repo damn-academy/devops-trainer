@@ -74,8 +74,8 @@ export function run(p: Params, broken: Set<string>): Frame<CState>[] {
         // and the administrator's copy of admin.conf stays old until copied again.
         // RU-DRAFT: the captions of 'renew-all', 'restart-pods' and 'copy-conf'.
         push('renew-all', bi(
-          'На следующий день администратор выполняет kubeadm certs renew all. Файлы сертификатов выпущены заново ещё на год. API-сервер сам перечитывает с диска свой серверный сертификат, поэтому kubelet снова подключается. Controller-manager и scheduler держат в памяти старые сертификаты, и копия admin.conf у администратора тоже старая.',
-          'The next day the administrator runs kubeadm certs renew all. The certificate files are reissued for another year. The API server reloads its serving certificate from disk by itself, so the kubelet connects again. The controller-manager and scheduler keep the old certificates in memory, and the administrator’s copy of admin.conf is old too.'), 'leaf',
+          'На следующий день администратор выполняет kubeadm certs renew all, и файлы сертификатов выпущены ещё на год. API-сервер сам перечитывает свой серверный сертификат, и kubelet снова подключается. Controller-manager, scheduler и копия admin.conf у администратора пока со старыми сертификатами.',
+          'The next day the administrator runs kubeadm certs renew all, and the certificate files are reissued for a year. The API server reloads its serving certificate by itself, so the kubelet connects again. The controller-manager, the scheduler and the administrator’s copy of admin.conf still hold old certificates.'), 'leaf',
         { leaf: { from: m, to: m + 12 }, broken: undefined, refused: ['kubectl', 'mem'] });
         push('restart-pods', bi(
           'Администратор по очереди убирает манифесты из /etc/kubernetes/manifests и возвращает их. Kubelet перезапускает статические поды, и controller-manager и scheduler читают новые сертификаты и снова проходят проверку.',

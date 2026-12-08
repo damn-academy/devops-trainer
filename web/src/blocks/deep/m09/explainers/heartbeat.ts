@@ -97,10 +97,10 @@ export function run(p: Params, broken: Set<string>): Frame<HState>[] {
       note: bi('Состояние узла пишут двое: kubelet сообщает, что жив, а контроллер в kube-controller-manager отмечает молчащий узел. Без контроллера кластер не узнаёт о потере узла, и поды на нём числятся готовыми.', 'Two parties write a node’s state: the kubelet reports that it is alive, and the controller in kube-controller-manager marks a silent node. Without the controller the cluster never learns the node is lost, and its pods still count as ready.') });
     return frames;
   }
-  // RU-DRAFT: the second sentence (why 55 and not 50 seconds).
+  // RU-DRAFT: «…: аренды он проверяет раз в пять секунд» (why 55 and not 50 seconds).
   push('notready', fmt(bi(
-    'Через {s} секунд контроллер видит, что аренда {n} не продлевалась дольше 50 секунд. Он проверяет аренды раз в пять секунд, поэтому замечает это на первой проверке после 50-й секунды. Контроллер ставит условию Ready значение Unknown с причиной NodeStatusUnknown и вешает на узел два запрета node.kubernetes.io/unreachable, NoSchedule и NoExecute.',
-    'At {s} seconds the controller sees that the lease of {n} has not been renewed for more than 50 seconds. It checks the leases every five seconds, so it notices at the first check after second 50. The controller sets the Ready condition to Unknown with the reason NodeStatusUnknown and puts two node.kubernetes.io/unreachable taints, NoSchedule and NoExecute, on the node.'), { s: mark, n: vName }), `node-${victim}`,
+    'Через {s} секунд контроллер видит, что аренда {n} не продлевалась дольше 50 секунд: аренды он проверяет раз в пять секунд. Он ставит условию Ready значение Unknown с причиной NodeStatusUnknown и вешает на узел два запрета node.kubernetes.io/unreachable, NoSchedule и NoExecute.',
+    'At {s} seconds the controller, which checks the leases every five seconds, sees that {n} has not renewed its lease for over 50 seconds. It sets Ready to Unknown with the reason NodeStatusUnknown and puts two node.kubernetes.io/unreachable taints, NoSchedule and NoExecute, on the node.'), { s: mark, n: vName }), `node-${victim}`,
   { t: mark, nodes: at(mark).map((n, i) => (i === victim ? { ...n, ready: 'Unknown', taints: true } : n)), pods: st.pods.map((x) => (x.node === victim ? { ...x, st: 'notready' } : x)) });
   push('endpoints', fmt(bi(
     'Под {p} на узле {n} больше не считается готовым, и сервис перестаёт слать ему запросы. Сам под пока остаётся в API: запрет NoExecute он терпит {tol} секунд, такой срок ему добавил плагин допуска DefaultTolerationSeconds.',
@@ -237,7 +237,6 @@ export const heartbeatScene: Scene<HState> = {
   objects(f, v) {
     const st = f.state;
     const N = v.narrow;
-    const victim = st.nodes.findIndex((n) => !n.kubelet);
     const out: Thing[] = [];
     const gearNote = bi('Шестерня контроллера узлов делает оборот за пять секунд: так часто контроллер проверяет аренды узлов.', 'The node controller’s gear turns once every five seconds, as often as it checks the nodes’ leases.');
     const lampNote = bi('Лампа на узле вспыхивает раз в десять секунд, когда kubelet продлевает аренду, и в тот же момент переворачиваются песочные часы аренды.', 'The light on a node flashes every ten seconds, when the kubelet renews the lease, and the lease hourglass flips over at the same moment.');
