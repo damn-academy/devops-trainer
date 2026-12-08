@@ -81,10 +81,9 @@ export function run(p: Params, broken: Set<string>): Frame<HState>[] {
     'Kubelet на {n} остановлен, например командой systemctl stop kubelet. Контейнеры подов на узле продолжают работать, потому что их держит containerd, а не kubelet. Лампа {n} больше не вспыхивает.',
     'The kubelet on {n} is stopped, say with systemctl stop kubelet. The pod containers on the node keep running: containerd holds them, not the kubelet. The light of {n} no longer flashes.'), { n: vName }), `node-${victim}`,
   { nodes: st.nodes.map((n, i) => (i === victim ? { ...n, kubelet: false } : n)) });
-  // RU-DRAFT: «а renewTime у {n} застыл на {r}» (renewTime is shown as the time of the last renewal, not a number of seconds).
   for (const sec of [20, 40]) {
     push(`t${sec}`, fmt(bi(
-      'Прошло {s} секунд. Две другие аренды продлены, а renewTime у {n} застыл на {r}. Узел всё ещё Ready, потому что с последнего продления прошло меньше 50 секунд.',
+      'Прошло {s} секунд. Две другие аренды продлены, а renewTime у {n} не меняется с {r}. Узел всё ещё Ready, потому что с последнего продления прошло меньше 50 секунд.',
       '{s} seconds have passed. The two other leases have been renewed, while the renewTime of {n} is stuck at {r}. The node is still Ready, because less than 50 seconds have passed since the last renewal.'), { s: sec, n: vName, r: wall(0) }), `lease-${victim}`,
     { t: sec, nodes: at(sec) });
   }
@@ -225,10 +224,8 @@ export const heartbeatScene: Scene<HState> = {
     const N = v.narrow;
     const victim = st.nodes.findIndex((n) => !n.kubelet);
     const out: Thing[] = [];
-    // RU-DRAFT: «Шестерня контроллера узлов делает оборот за пять секунд, так часто он проверяет аренды узлов.»
-    const gearNote = bi('Шестерня контроллера узлов делает оборот за пять секунд, так часто он проверяет аренды узлов.', 'The node controller’s gear turns once every five seconds, as often as it checks the nodes’ leases.');
-    // RU-DRAFT: «Лампа на узле вспыхивает раз в десять секунд, когда kubelet продлевает аренду, и песочные часы аренды при этом переворачиваются.»
-    const lampNote = bi('Лампа на узле вспыхивает раз в десять секунд, когда kubelet продлевает аренду, и песочные часы аренды при этом переворачиваются.', 'The light on a node flashes every ten seconds, when the kubelet renews the lease, and the lease hourglass flips over at the same moment.');
+    const gearNote = bi('Шестерня контроллера узлов делает оборот за пять секунд: так часто контроллер проверяет аренды узлов.', 'The node controller’s gear turns once every five seconds, as often as it checks the nodes’ leases.');
+    const lampNote = bi('Лампа на узле вспыхивает раз в десять секунд, когда kubelet продлевает аренду, и в тот же момент переворачиваются песочные часы аренды.', 'The light on a node flashes every ten seconds, when the kubelet renews the lease, and the lease hourglass flips over at the same moment.');
     const K = N ? { x: 6, y: 8, w: 378, h: 64 } : { x: 16, y: 14, w: 310, h: 70 };
     out.push({ key: 'kcm', kind: 'box', ...K, label: 'kube-controller-manager', sub: t(st.kcm ? bi('контроллер узлов: проверка раз в 5 с', 'node controller: checks every 5 s') : bi('остановлен', 'stopped')), state: st.kcm ? undefined : 'err', props: { fam: 'cp', shape: 'hex' }, card: 'kcm' });
     out.push({ key: 'gear', kind: 'gear', x: K.x + K.w - 58, y: K.y + (K.h - 38) / 2, w: 38, h: 38, state: st.kcm ? 'run' : 'stop', card: 'kcm', bg: st.kcm ? { kind: 'spin', period: MONITOR, note: gearNote } : undefined });

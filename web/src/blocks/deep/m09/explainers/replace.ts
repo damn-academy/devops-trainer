@@ -168,8 +168,7 @@ export const replaceScene: Scene<RState> = {
     const M = N ? { x: 6, y: 170, w: 378, h: 520 } : { x: 266, y: 16, w: 518, h: 388 };
     out.push({ key: 'md', kind: 'box', ...M, label: 'MachineDeployment workers', sub: `image: kuberoot v${st.image} · replicas: 3`, props: { fam: 'obj' }, card: 'md' });
     out.push({ key: 'mhc', kind: 'box', x: M.x + M.w - (N ? 162 : 170), y: M.y + 8, w: N ? 156 : 160, h: 36, label: 'MachineHealthCheck', props: { fam: 'obj' }, card: 'mhc' });
-    // RU-DRAFT: «Шестерня контроллера MachineDeployment крутится, пока он сверяет машины с описанием.»
-    if (!N) out.push({ key: 'md-gear', kind: 'gear', x: M.x + M.w - 214, y: M.y + 8, w: 34, h: 34, state: 'run', card: 'md', bg: { kind: 'spin', period: 10, note: bi('Шестерня контроллера MachineDeployment крутится, пока он сверяет машины с описанием.', 'The gear of the MachineDeployment controller turns while it compares the machines with their description.') } });
+    if (!N) out.push({ key: 'md-gear', kind: 'gear', x: M.x + M.w - 214, y: M.y + 8, w: 34, h: 34, state: 'run', card: 'md', bg: { kind: 'spin', period: 10, note: bi('Шестерня контроллера MachineDeployment крутится, пока контроллер сверяет машины с описанием.', 'The gear of the MachineDeployment controller turns while it compares the machines with their description.') } });
     const slotOf = (name: string) => (OLD.includes(name) ? OLD.indexOf(name) : NEW.includes(name) ? [3, 0, 1][NEW.indexOf(name)] : 3);
     const mw = N ? 176 : 118, mh = N ? 170 : 176;
     const where = (slot: number): [number, number] => (N ? [M.x + 10 + (slot % 2) * (mw + 6), M.y + 56 + Math.floor(slot / 2) * (mh + 14)] : [M.x + 10 + slot * (mw + 8), M.y + 60]);

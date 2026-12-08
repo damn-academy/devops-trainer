@@ -219,7 +219,6 @@ export const snapshotScene: Scene<PState> = {
     out.push({ key: 'nodes', kind: 'box', ...B, label: t(bi('Узлы: поды магазина', 'The nodes: shop pods')), props: { fam: 'node' }, card: 'pods' });
     for (let i = 0; i < 3; i++) {
       const pw = N ? 112 : 126;
-      // RU-DRAFT: «работает», «остановлен» (state of a shop pod on the nodes).
       out.push({ key: `pod-${i}`, kind: 'pod', x: B.x + 10 + i * (pw + 8), y: B.y + (N ? 40 : 52), w: pw, h: 38, label: 'shop/web', sub: t(i < st.pods ? bi('работает', 'running') : bi('остановлен', 'stopped')), state: i < st.pods ? 'ready' : 'ghost', card: 'pods', seq: 2 });
     }
     if (st.disk !== 'none') {
