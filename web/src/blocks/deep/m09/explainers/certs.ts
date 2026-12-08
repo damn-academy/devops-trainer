@@ -10,7 +10,8 @@
 
 import { h } from '../../../../core/dom';
 import { bi, fmt, t, type Bi } from '../../../../core/i18n';
-import { el, line, rect, text, type Act, type Frame, type Knob, type Params, type Scene } from '../../explainers/kit';
+import { type Act, type Frame, type Knob, type Params, type Scene } from '../../explainers/kit';
+import type { Obj as Thing } from '../../../../engine/scene';
 
 /** The moments the learner can stop at, in months after the install. */
 export const STEPS = [0, 3, 6, 9, 12, 15];
@@ -132,6 +133,20 @@ const actions: Act[] = [
   { id: 'reset', label: bi('Начать заново', 'Start over'), apply: (p) => ({ ...p, months: 0, upAt: -1, renewAt: -1 }), when: (p) => Number(p.months) > 0 },
 ];
 
+const EPOCH = Date.UTC(2026, 2, 1);
+const DAY = 86_400_000;
+const pad2 = (n: number) => String(n).padStart(2, '0');
+/** Days from the install (01.03.2026) to the date of a step: the model clock counts days. */
+export function daysOf(m: number): number {
+  const [d, mo, y] = dateOf(m).split('.').map(Number);
+  return Math.round((Date.UTC(y, mo - 1, d) - EPOCH) / DAY);
+}
+/** The date `days` after the install, as the clock shows it. */
+export function dateFromDays(days: number): string {
+  const dt = new Date(EPOCH + Math.round(days) * DAY);
+  return `${pad2(dt.getUTCDate())}.${pad2(dt.getUTCMonth() + 1)}.${dt.getUTCFullYear()}`;
+}
+
 export const certsScene: Scene<CState> = {
   id: 'deep.x.m09-certs',
   title: bi('Календарь сертификатов', 'The certificate calendar'),
@@ -165,37 +180,76 @@ export const certsScene: Scene<CState> = {
     kubelet: { title: 'kubelet-client-current.pem', what: bi('Клиентский сертификат kubelet. Файл /etc/kubernetes/kubelet.conf ссылается на него, поэтому смена сертификата не требует правки kubeconfig.', 'The kubelet client certificate. The file /etc/kubernetes/kubelet.conf points at it, so replacing the certificate needs no kubeconfig edit.'), who: bi('Kubelet просит его через запрос на подпись сертификата, controller-manager подписывает.', 'The kubelet requests it with a certificate signing request; the controller-manager signs it.'), see: 'kubectl get csr' },
     mem: { title: bi('В памяти controller-manager и scheduler', 'In the memory of the controller-manager and scheduler'), what: bi('Сертификаты, которые эти процессы прочитали из своих kubeconfig при запуске. Новые файлы на диске они не видят, пока их не перезапустят.', 'The certificates these processes read from their kubeconfigs at start. They do not see new files on disk until they are restarted.'), who: bi('Kubelet запускает их как статические поды из /etc/kubernetes/manifests.', 'The kubelet runs them as static pods from /etc/kubernetes/manifests.'), see: 'ls /etc/kubernetes/manifests' },
   },
-  size: (narrow) => (narrow ? { w: 390, h: 440 } : { w: 800, h: 340 }),
+  size: (narrow) => (narrow ? { w: 390, h: 560 } : { w: 800, h: 440 }),
   run,
-  draw(g, f, v) {
+  time: (f) => daysOf(f.state.m),
+  timeLabel: (d) => dateFromDays(d),
+  clockCard: 'clock',
+  clockAt: (size) => (size.w < 500 ? [24, 540] : [24, 426]),
+  drop: (key, target) => (key === 'today' && target === 'next' ? 'act:fwd' : null),
+  // The living model: one tape per kind of certificate, its window is the
+  // validity period and a key sits at its end. The «today» line glides along
+  // the tapes; a tape that ends before it breaks its key, and the envelope of
+  // the client that uses it is shaken off by the API server. An upgrade or a
+  // renewal grows the window by a year and moves the key along.
+  objects(f, v) {
     const st = f.state;
     const N = v.narrow;
     const L = N ? 8 : 230, R = N ? 382 : 780, span = 16;
     const x = (m: number) => L + ((R - L) * Math.min(m, span)) / span;
-    const top = N ? 30 : 40;
-    // the axis
-    g.append(line([L, top], [R, top], 'wire-thin'));
-    for (const m of [0, 3, 6, 9, 12, 15]) g.append(line([x(m), top - 4], [x(m), top + 4], 'wire-thin'), text(x(m), top - 8, dateOf(m, 1).slice(3), 'dx-small dx-muted', 0, m === 15 ? 'end' : m === 0 ? 'start' : 'middle'));
+    const top = N ? 26 : 34;
+    const rh = N ? 66 : 50;
+    const out: Thing[] = [];
+    out.push({ key: 'axis', kind: 'line', state: 'axis', props: { pa: [L, top], pb: [R, top] } });
+    for (const m of [0, 3, 6, 9, 12, 15]) {
+      const named = !N || m % 6 === 0;
+      out.push({ key: `tick-${m}`, kind: 'line', state: 'axis', props: { pa: [x(m), top - 4], pb: [x(m), top + 4] } });
+      if (named) out.push({ key: `tick-t-${m}`, kind: 'text', x: m === 15 ? x(m) - 60 : m === 0 ? x(m) : x(m) - 30, y: top - 20, w: 60, label: dateOf(m, 1).slice(3), state: 'muted', props: { size: 'small', anchor: m === 15 ? 'end' : m === 0 ? 'start' : 'middle' } });
+    }
     const rows: [string, Bar, Bi][] = [
       ['ca', st.ca, bi('ca.crt, 10 лет', 'ca.crt, 10 years')],
       ['leaf', st.leaf, bi('apiserver.crt, admin.conf, 1 год', 'apiserver.crt, admin.conf, 1 year')],
       ['kubelet', st.kubelet, bi('сертификат kubelet, 1 год', 'kubelet certificate, 1 year')],
       ['mem', st.mem, bi('в памяти kcm и scheduler', 'in kcm and scheduler memory')],
     ];
-    const rh = N ? 80 : 60;
     rows.forEach(([id, b, label], i) => {
-      const y = top + 24 + i * rh;
+      const y = top + 18 + i * rh;
+      const ty = N ? y + 16 : y;
       const ok = valid(b, st.m);
-      const cls = !ok ? 'x9-bar-bad' : b.to - st.m <= 3 ? 'x9-bar-warn' : 'x9-bar';
-      const lx = N ? L : 10;
-      g.append(el(id, certsScene, '',
-        text(lx, N ? y : y + 18, t(label), 'dx-small'),
-        rect(x(b.from), N ? y + 8 : y, Math.max(4, x(b.to) - x(b.from)), 26, cls, 4),
-        text(Math.min(x(b.to), R) - 6, (N ? y + 8 : y) + 18, b.to > span ? `→ ${dateOf(b.to, 1)}` : `${t(bi('до', 'until'))} ${dateOf(b.to, 1)}`, 'dx-small dx-mono', 0, 'end')));
+      const state = !ok ? 'err' : b.to - st.m <= 3 ? 'warn' : 'ok';
+      const until = b.to > span ? `→ ${dateOf(b.to, 1)}` : `${t(bi('до', 'until'))} ${dateOf(b.to, 1)}`;
+      out.push({ key: `label-${id}`, kind: 'text', x: N ? L : 10, y: N ? y : y + 6, w: N ? 370 : 214, label: t(label), props: { size: 'small' }, card: id });
+      out.push({ key: `tape-${id}`, kind: 'tape', x: L, y: ty, w: R - L, h: 26, state, label: until, props: { a: b.from / span, b: Math.min(b.to, span) / span, ticks: span, open: b.to > span }, card: id, seq: 1 });
+      const keyX = Math.max(x(b.from) + 4, Math.min(x(b.to), R) - 52);
+      out.push({ key: `key-${id}`, kind: 'key', x: keyX, y: ty + 3, state: ok ? (state === 'warn' ? 'warn' : 'ok') : 'broken', card: id, seq: 1 });
     });
+    // Today: a line that glides along the tapes; drag it to the next quarter.
     const now = x(st.m === 12 ? 12.1 : st.m);
-    g.append(el('clock', certsScene, '', line([now, top - 2], [now, top + 24 + 4 * rh], 'x9-today'),
-      text(now, top + 40 + 4 * rh - 6, dateOf(st.m), 'dx-mono dx-small', 0, st.m >= 12 ? 'end' : 'middle')));
+    const lineTop = top - 2, lineH = (N ? 34 : 18) + 4 * rh - 8;
+    const canFwd = Number(v.p.months) < 15 && st.m === Number(v.p.months);
+    out.push({
+      key: 'today', kind: 'marker', x: now - 1, y: lineTop, w: 2, h: lineH, label: dateOf(st.m), props: { anchor: st.m >= 12 ? 'end' : st.m === 0 ? 'start' : 'middle' }, card: 'clock',
+      drag: canFwd ? { alt: 'act:fwd', axis: 'x', targets: [{ id: 'next', x: x(st.m + 3), y: lineTop + lineH / 2, r: 50, label: dateOf(st.m + 3, 1) }] } : undefined,
+    });
+    // The clients and the API server: an envelope reaches the server while its certificate holds.
+    const stripY = N ? top + 26 + 4 * rh + 40 : top + 14 + 4 * rh + 26;
+    const api = N ? { x: 246, y: stripY + 30, w: 138, h: 80 } : { x: 620, y: stripY + 24, w: 170, h: 90 };
+    out.push({ key: 'api', kind: 'box', ...api, label: 'kube-apiserver', sub: 'apiserver.crt', state: st.broken === 'kubectl' ? 'err' : undefined, props: { fam: 'cp', shape: 'hex' }, card: 'leaf' });
+    const refused = (who: 'kubectl' | 'kubelet' | 'mem') => st.broken === 'kubectl' || st.broken === who;
+    const clients: ['kubectl' | 'kubelet' | 'mem', string, string, string][] = [
+      ['kubectl', 'leaf', 'kubectl', 'admin.conf'],
+      ['kubelet', 'kubelet', 'kubelet', 'kubelet-client-current.pem'],
+      ['mem', 'mem', 'controller-manager', 'controller-manager.conf'],
+    ];
+    clients.forEach(([who, card, name, file], k) => {
+      const y = N ? stripY + k * 50 : stripY + k * 48;
+      const bad = refused(who);
+      const ew = N ? 150 : 200;
+      const okX = N ? 92 : 416, badX = N ? 8 : 236;
+      if (!N) out.push({ key: `client-${who}`, kind: 'text', x: 10, y: y + 14, w: 210, label: name, props: { mono: true }, card });
+      out.push({ key: `env-${who}`, kind: 'envelope', x: bad ? badX : okX, y, w: ew, h: 40, label: N ? name : `→ kube-apiserver`, sub: N && who === 'kubelet' ? 'kubelet.conf' : file, state: bad ? 'rejected' : undefined, props: { seal: bad ? 'err' : 'ok' }, card, seq: 2 });
+    });
+    return out;
   },
   below(f) {
     const st = f.state;

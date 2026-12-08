@@ -9,7 +9,10 @@ import '../../../styles/base.css';
 import '../../../styles/app.css';
 import '../../../styles/explainer.css';
 import { setLang } from '../../../core/i18n';
-import { explainers } from '.';
+import { explainers as m01 } from '.';
+import { M09_EXPLAINERS } from '../m09/explainers';
+
+const explainers = [...m01, ...M09_EXPLAINERS];
 
 const q = new URLSearchParams(location.search);
 setLang(q.get('lang') === 'en' ? 'en' : 'ru');

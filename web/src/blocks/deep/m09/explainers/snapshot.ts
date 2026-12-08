@@ -11,7 +11,8 @@
 
 import { h } from '../../../../core/dom';
 import { bi, fmt, t, type Bi } from '../../../../core/i18n';
-import { el, rect, text, type Act, type Frame, type Knob, type Params, type Scene } from '../../explainers/kit';
+import { type Act, type Frame, type Knob, type Params, type Scene } from '../../explainers/kit';
+import type { Obj as Thing } from '../../../../engine/scene';
 
 export interface Obj { id: string; kind: string; name: string; ns: string; rev: number; note?: 'lost' }
 export interface PState {
@@ -121,6 +122,17 @@ const actions: Act[] = [
 
 const objCard = (what: Bi) => ({ what, who: bi('Пишет API-сервер в etcd по запросам людей и контроллеров.', 'The API server writes it to etcd on the requests of people and controllers.') });
 
+/** Seconds since midnight of a wall-clock time «HH:MM»: the model clock counts them. */
+export function secondsOf(clock: string): number {
+  const [hh, mm] = clock.split(':').map(Number);
+  return hh * 3600 + mm * 60;
+}
+/** «HH:MM» for seconds since midnight, as the clock shows it. */
+export function hhmm(sec: number): string {
+  const m = Math.floor(sec / 60);
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+
 export const snapshotScene: Scene<PState> = {
   id: 'deep.x.m09-snapshot',
   title: bi('Снимок картотеки', 'A snapshot of the card index'),
@@ -159,44 +171,64 @@ export const snapshotScene: Scene<PState> = {
     disk: { title: bi('Диск тома', 'The volume disk'), what: bi('Диск с файлами базы. Его нет в etcd, и снимок etcd его не сохраняет.', 'The disk with the database files. It is not in etcd, and an etcd snapshot does not keep it.'), who: bi('Драйвер CSI по заявке data-db.', 'The CSI driver for the claim data-db.'), see: 'kubectl get pv' },
     pods: { title: bi('Поды магазина', 'The shop pods'), what: bi('Процессы на узлах. Их запускает kubelet по объектам из etcd и останавливает, когда объектов нет.', 'Processes on the nodes. The kubelet starts them from the objects in etcd and stops them when the objects are gone.'), who: bi('ReplicaSet и kubelet.', 'The ReplicaSet and the kubelet.'), see: 'kubectl -n shop get pods -o wide' },
   },
-  size: (narrow) => (narrow ? { w: 390, h: 600 } : { w: 800, h: 420 }),
+  size: (narrow) => (narrow ? { w: 390, h: 720 } : { w: 800, h: 496 }),
   run,
-  draw(g, f, v) {
+  time: (f) => secondsOf(f.state.clock),
+  timeLabel: (sec) => hhmm(sec),
+  clockAt: (size) => (size.w < 500 ? [296, 514] : [size.w - 96, 344]),
+  // The living model: the drawer of etcd holds index cards and a revision
+  // counter. The camera flashes and prints a photograph of the drawer; the
+  // accident crosses cards out and throws them out of the drawer; the
+  // restore lays the cards of the photograph back, and a card written after
+  // the snapshot is left outside the drawer.
+  objects(f, v) {
     const st = f.state;
     const N = v.narrow;
-    const E = N ? { x: 6, y: 8, w: 378, h: 290 } : { x: 20, y: 16, w: 440, h: 290 };
-    const etcd = el('etcd', snapshotScene, '', rect(E.x, E.y, E.w, E.h, 'box-kernel', 8),
-      text(E.x + 10, E.y + 20, 'etcd', 'dx-big dx-white'),
-      text(E.x + E.w - 10, E.y + 20, `${t(bi('ревизия', 'revision'))} ${st.rev} · ${st.clock}`, 'dx-mono dx-small dx-white', 0, 'end'));
-    g.append(etcd);
+    const out: Thing[] = [];
+    const E = N ? { x: 6, y: 8, w: 378, h: 290 } : { x: 20, y: 16, w: 420, h: 300 };
+    out.push({ key: 'drawer', kind: 'box', ...E, label: 'etcd', props: { fam: 'store', shape: 'drawer' }, card: 'etcd' });
+    out.push({ key: 'rev', kind: 'counter', x: E.x + E.w - 130, y: E.y + 4, w: 120, h: 40, label: t(bi('ревизия', 'revision')), props: { n: st.rev }, card: 'etcd', seq: 1 });
+    const name = (o: Obj) => `${o.kind} ${o.ns ? `${o.ns}/` : ''}${o.name}`;
     const ids = ['ns-default', 'ns-shop', 'deploy', 'cm', 'secret', 'pvc', 'ns-after'];
     let row = 0;
     for (const id of ids) {
       const o = st.objs.find((x) => x.id === id);
       if (!o) continue;
-      const y = E.y + 34 + row++ * 36;
-      g.append(el(id, snapshotScene, st.restored && v.animate ? 'dx-pop' : '', rect(E.x + 10, y, E.w - 20, 30, o.note === 'lost' ? 'box-err' : 'box-ok', 5),
-        text(E.x + 18, y + 19, `${o.kind} ${o.ns ? `${o.ns}/` : ''}${o.name}`, 'dx-mono dx-small'),
-        o.note === 'lost' ? text(E.x + E.w - 18, y + 19, 'Lost', 'dx-small dx-errt', 0, 'end') : null));
+      out.push({
+        key: `card-${id}`, kind: 'card', x: E.x + 12, y: E.y + 48 + row++ * 34, w: E.w - 24, h: 28, label: name(o), state: o.note === 'lost' ? 'lost' : undefined,
+        props: { rev: o.rev }, card: id, from: st.restored ? 'photo' : undefined, seq: st.restored ? 1 + row * 0.4 : 0,
+      });
     }
-    // the photo
-    const P = N ? { x: 6, y: 306, w: 378, h: 150 } : { x: 480, y: 16, w: 300, h: 290 };
-    const ph = el('photo', snapshotScene, st.photo ? '' : 'pale', rect(P.x, P.y, P.w, P.h, st.photo ? 'x9-photo' : 'box', 8),
-      text(P.x + 10, P.y + 20, st.photo ? `etcd-snap.db · ${t(bi('ревизия', 'revision'))} ${st.photo.rev} · ${st.photo.clock}` : t(bi('Снимка пока нет', 'No snapshot yet')), 'dx-mono dx-small'));
-    if (st.photo) st.photo.objs.forEach((o, i) => ph.append(text(P.x + 14, P.y + 40 + i * (N ? 16 : 22), `${o.kind} ${o.ns ? `${o.ns}/` : ''}${o.name}`, 'dx-mono dx-small dx-muted')));
-    g.append(ph);
-    // pods and disk
-    const B = N ? { x: 6, y: 466, w: 378 } : { x: 20, y: 326, w: 760 };
-    const pods = el('pods', snapshotScene, st.pods ? '' : 'pale', rect(B.x, B.y, N ? B.w : 440, 60, 'x9-node', 8),
-      text(B.x + 10, B.y + 20, t(bi('Узлы: поды магазина', 'The nodes: shop pods')), 'dx-small'));
-    for (let i = 0; i < 3; i++) pods.append(rect(B.x + 10 + i * 70, B.y + 28, 60, 24, i < st.pods ? 'x9-pod' : 'x9-pod x9-ghost', 4));
-    g.append(pods);
+    // A namespace written after the snapshot is not in the photograph: the restore leaves its card outside.
+    const lostAfter = st.restored && !st.objs.some((o) => o.id === 'ns-after') && st.photo && !st.photo.objs.some((o) => o.id === 'ns-after');
+    if (lostAfter) out.push({ key: 'card-ns-after', kind: 'card', x: E.x, y: N ? 500 : E.y + E.h + 10, w: N ? 260 : 320, h: 28, label: 'Namespace after-backup', state: 'struck', card: 'ns-after', seq: 2 });
+    // The camera and the photograph (the snapshot file).
+    const C = N ? { x: 6, y: 318 } : { x: 466, y: 24 };
+    out.push({ key: 'camera', kind: 'camera', ...C, state: f.id === 'snap' ? 'flash' : 'idle', card: 'photo' });
+    if (!st.photo) out.push({ key: 'nophoto', kind: 'text', x: N ? 84 : 466, y: N ? 326 : 96, w: 200, label: t(bi('Снимка пока нет', 'No snapshot yet')), state: 'muted', props: { size: 'small' }, card: 'photo' });
+    else {
+      const Ph = N ? { x: 84, y: 306, w: 300, h: 186 } : { x: 548, y: 16, w: 236, h: 236 };
+      out.push({
+        key: 'photo', kind: 'photo', ...Ph, from: 'camera', seq: 1, card: 'photo',
+        label: `etcd-snap.db · ${t(bi('ревизия', 'revision'))} ${st.photo.rev} · ${st.photo.clock}`,
+        props: { lines: st.photo.objs.map(name), lh: N ? 18 : 24 },
+      });
+    }
+    // The nodes with the shop pods, and the volume disk.
+    const B = N ? { x: 6, y: 540, w: 378, h: 92 } : { x: 20, y: 368, w: 420, h: 112 };
+    out.push({ key: 'nodes', kind: 'box', ...B, label: t(bi('Узлы: поды магазина', 'The nodes: shop pods')), props: { fam: 'node' }, card: 'pods' });
+    for (let i = 0; i < 3; i++) {
+      const pw = N ? 112 : 126;
+      // RU-DRAFT: «работает», «остановлен» (state of a shop pod on the nodes).
+      out.push({ key: `pod-${i}`, kind: 'pod', x: B.x + 10 + i * (pw + 8), y: B.y + (N ? 40 : 52), w: pw, h: 38, label: 'shop/web', sub: t(i < st.pods ? bi('работает', 'running') : bi('остановлен', 'stopped')), state: i < st.pods ? 'ready' : 'ghost', card: 'pods', seq: 2 });
+    }
     if (st.disk !== 'none') {
-      const D = N ? { x: 6, y: 534 } : { x: 480, y: 326 };
-      g.append(el('disk', snapshotScene, st.disk === 'gone' ? 'pale' : '', rect(D.x, D.y, N ? 378 : 300, 60, st.disk === 'gone' ? 'box-err' : 'x9-disk', 8),
-        text(D.x + 10, D.y + 24, t(st.disk === 'gone' ? bi('Диск тома удалён', 'The volume disk is deleted') : bi('Диск тома: файлы базы', 'The volume disk: database files')), 'dx-small'),
-        text(D.x + 10, D.y + 44, t(bi('не в etcd', 'not in etcd')), 'dx-small dx-muted')));
+      const D = N ? { x: 6, y: 646 } : { x: 470, y: 368 };
+      if (st.disk === 'there') out.push({ key: 'disk', kind: 'vessel', x: D.x + 4, y: D.y + 8, w: 44, h: 60, value: 0.7, card: 'disk' });
+      out.push({ key: 'disk-t', kind: 'text', x: D.x + 60, y: D.y + 16, w: 240, label: t(st.disk === 'gone' ? bi('⨯ Диск тома удалён', '⨯ The volume disk is deleted') : bi('Диск тома: файлы базы', 'The volume disk: database files')), state: st.disk === 'gone' ? 'err' : undefined, props: { size: 'small' }, card: 'disk' });
+      out.push({ key: 'disk-n', kind: 'text', x: D.x + 60, y: D.y + 34, w: 240, label: t(bi('не в etcd', 'not in etcd')), state: 'muted', props: { size: 'small' }, card: 'disk' });
     }
+    return out;
   },
   below(f) {
     const ns = ['default', 'kube-system', ...f.state.objs.filter((o) => o.kind === 'Namespace' && o.name !== 'default').map((o) => o.name)];

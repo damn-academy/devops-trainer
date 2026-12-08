@@ -9,16 +9,18 @@ export const M09_INTROS: Record<string, { intro: Bi; howto: Bi }> = {
       'Узел может пропасть по многим причинам: отключили питание, порвался кабель или завершился kubelet на самой машине. Кластер узнаёт об этом не сразу и не от самого узла, ведь пропавший узел ничего сообщить не может. Схема показывает, какой компонент замечает, что узел замолчал, сколько секунд этот компонент ждёт и что происходит с подами, которые на узле работали.',
       'A node can vanish for many reasons: the power goes off, a cable breaks, the kubelet exits. The cluster learns about it neither at once nor from the node itself, since a vanished node can report nothing. The model shows who notices the node’s silence, how many seconds it waits and what happens to the pods that ran on the node.'),
     howto: bi(
-      'Нажмите «Остановить kubelet» и шагайте вперёд, следя за полем renewTime на карточке аренды и за меткой Ready на узле. Затем нажмите «Подождать» и посмотрите, куда уходит под. В разделе «Сломать» остановите kube-controller-manager и сравните.',
-      'Press “Stop the kubelet” and step forward, watching the renewTime field on the lease card and the Ready badge on the node. Then press “Wait” and see where the pod goes. Under “Break it”, stop kube-controller-manager and compare.'),
+      // RU-DRAFT: the last sentence (dragging the plug).
+      'Нажмите «Остановить kubelet» и шагайте вперёд, следя за полем renewTime на карточке аренды и за меткой Ready на узле. Затем нажмите «Подождать» и посмотрите, куда уходит под. В разделе «Сломать» остановите kube-controller-manager и сравните. Вилку kubelet можно и вытащить из узла мышью или пальцем.',
+      'Press “Stop the kubelet” and step forward, watching the renewTime field on the lease card and the Ready badge on the node. Then press “Wait” and see where the pod goes. Under “Break it”, stop kube-controller-manager and compare. You can also pull the kubelet’s plug out of the node with the mouse or a finger.'),
   },
   'deep.x.m09-skew': {
     intro: bi(
       'Кластер нельзя обновить за одну секунду: компоненты переходят на новую версию по очереди, и какое-то время разные версии работают вместе. Политика перекоса версий говорит, какие сочетания поддерживаются. Схема превращает её правила в лестницу, где компоненты стоят на ступенях, а правила натянуты между ними верёвками.',
       'A cluster cannot be upgraded in one second: the components move to the new version in turn, and for a while different versions run together. The version skew policy says which combinations are supported. The model turns its rules into a ladder where the components stand on rungs and the rules are ropes stretched between them.'),
     howto: bi(
-      'Двигайте ползунками версии компонентов и смотрите, какая верёвка краснеет; под схемой написано, какое правило нарушено. Действие «Показать правильный порядок» проводит обновление с 1.36 на 1.37 шаг за шагом. В разделе «Сломать» попробуйте начать с узлов или перепрыгнуть через версию.',
-      'Move the component versions with the sliders and watch which rope turns red; the broken rule is written under the diagram. The “Show the right order” action walks the upgrade from 1.36 to 1.37 step by step. Under “Break it”, try starting with the nodes or skipping a version.'),
+      // RU-DRAFT: the last sentence (dragging a component).
+      'Двигайте ползунками версии компонентов и смотрите, какая верёвка краснеет; под схемой написано, какое правило нарушено. Действие «Показать правильный порядок» проводит обновление с 1.36 на 1.37 шаг за шагом. В разделе «Сломать» попробуйте начать с узлов или перепрыгнуть через версию. Компонент можно и перетащить на другую ступень мышью или пальцем.',
+      'Move the component versions with the sliders and watch which rope turns red; the broken rule is written under the diagram. The “Show the right order” action walks the upgrade from 1.36 to 1.37 step by step. Under “Break it”, try starting with the nodes or skipping a version. You can also drag a component to another rung with the mouse or a finger.'),
   },
   'deep.x.m09-snapshot': {
     intro: bi(
@@ -33,8 +35,9 @@ export const M09_INTROS: Record<string, { intro: Bi; howto: Bi }> = {
       'Все компоненты кластера доказывают друг другу, кто они, сертификатами, а у каждого сертификата есть срок. Кластер, который год работал без внимания, однажды утром перестаёт отвечать, хотя никто ничего не менял. Схема раскладывает сертификаты кластера kubeadm по календарю и показывает, какие продлеваются сами, а какие нет.',
       'Every component of the cluster proves who it is to the others with certificates, and every certificate has a term. A cluster that ran untended for a year one morning stops answering, although nobody changed anything. The model lays out the certificates of a kubeadm cluster on a calendar and shows which renew themselves and which do not.'),
     howto: bi(
-      'Нажимайте «Перемотать на три месяца» и следите, как вертикальная линия сегодняшнего дня подходит к концам полос. По дороге попробуйте kubeadm upgrade apply или kubeadm certs renew all. Под схемой показан вывод kubeadm certs check-expiration на текущую дату.',
-      'Press “Fast-forward three months” and watch the vertical line of today approach the ends of the bars. On the way, try kubeadm upgrade apply or kubeadm certs renew all. Under the diagram is the output of kubeadm certs check-expiration for the current date.'),
+      // RU-DRAFT: the last sentence (dragging the line of today).
+      'Нажимайте «Перемотать на три месяца» и следите, как вертикальная линия сегодняшнего дня подходит к концам полос. По дороге попробуйте kubeadm upgrade apply или kubeadm certs renew all. Под схемой показан вывод kubeadm certs check-expiration на текущую дату. Линию сегодняшнего дня можно и перетащить на следующий квартал, это то же, что «Перемотать на три месяца».',
+      'Press “Fast-forward three months” and watch the vertical line of today approach the ends of the bars. On the way, try kubeadm upgrade apply or kubeadm certs renew all. Under the diagram is the output of kubeadm certs check-expiration for the current date. You can also drag the line of today to the next quarter, which does the same as “Fast-forward three months”.'),
   },
   'deep.x.m09-replace': {
     intro: bi(

@@ -23,3 +23,6 @@
 .dx-svg .x9-snow { fill: color-mix(in oklch, var(--c-neutral) 12%, var(--surface)); stroke: var(--c-neutral); stroke-width: 1.2; }
 .dx-svg .x9-snow-1 { stroke-dasharray: 6 2; }
 .dx-svg .x9-snow-2 { stroke-dasharray: 2 2; }
+/* engine scenes (engine/scene): the hand-repaired nodes differ by their outline */
+.sc-svg .x9s-1 .sc-fill { stroke-dasharray: 7 3; }
+.sc-svg .x9s-2 .sc-fill { stroke-dasharray: 2 3; }

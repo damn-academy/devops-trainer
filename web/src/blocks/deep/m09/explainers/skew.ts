@@ -9,7 +9,8 @@
 
 import { h } from '../../../../core/dom';
 import { bi, fmt, t, type Bi } from '../../../../core/i18n';
-import { el, line, rect, text, type Act, type Frame, type Knob, type Params, type Scene } from '../../explainers/kit';
+import { type Act, type Frame, type Knob, type Params, type Scene } from '../../explainers/kit';
+import type { Obj as Thing } from '../../../../engine/scene';
 
 export type Comp = 'api-a' | 'api-b' | 'kcm' | 'sched' | 'kl-cp' | 'kl-w1' | 'kp-w1' | 'kl-w2' | 'kubectl';
 export const COMPS: Comp[] = ['api-a', 'api-b', 'kcm', 'sched', 'kl-cp', 'kl-w1', 'kp-w1', 'kl-w2', 'kubectl'];
@@ -102,7 +103,7 @@ export function run(p: Params, broken: Set<string>): Frame<SState>[] {
 const CP = bi('Control plane', 'The control plane');
 const NODES = bi('Узлы', 'The nodes');
 const knobs: Knob[] = [
-  ...COMPS.map((c): Knob => ({ id: c, label: bi(`${LABEL[c]}, версия 1.x`, `${LABEL[c]}, version 1.x`), kind: 'range', min: MIN, max: MAX, step: 1, default: 36, group: ['api-a', 'api-b', 'kcm', 'sched'].includes(c) ? CP : c === 'kubectl' ? bi('Администратор', 'The administrator') : NODES })),
+  ...COMPS.map((c): Knob => ({ id: c, label: bi(`${LABEL[c]}, версия`, `${LABEL[c]}, version`), kind: 'range', min: MIN, max: MAX, step: 1, default: 36, format: (n) => `1.${n}`, group: ['api-a', 'api-b', 'kcm', 'sched'].includes(c) ? CP : c === 'kubectl' ? bi('Администратор', 'The administrator') : NODES })),
   { id: 'phase', label: bi('Сценарий', 'Scenario'), kind: 'range', default: 0, hidden: true },
 ];
 
@@ -124,6 +125,25 @@ const card = (c: Comp): { title: string; what: Bi; who: Bi; see: string } => {
   const see: Record<string, string> = { api: 'kubectl version', kcm: 'kubectl -n kube-system get pod -l component=kube-controller-manager -o wide', sched: 'kubectl -n kube-system get pod -l component=kube-scheduler -o wide', kl: 'kubectl get nodes', 'kp-w1': 'kubectl -n kube-system get ds kube-proxy -o wide', kubectl: 'kubectl version --client' };
   return { title: LABEL[c], what: what[kind], who: bi('Версию меняет администратор: kubeadm upgrade для control plane, пакет kubelet на узле, новый файл kubectl у себя.', 'The administrator changes it: kubeadm upgrade for the control plane, the kubelet package on the node, a new kubectl binary on their own machine.'), see: see[kind] };
 };
+
+/** Two-line labels of the components on the wide ladder. */
+export const CHIP: Record<Comp, string> = {
+  'api-a': 'apiserver\nA', 'api-b': 'apiserver\nB', kcm: 'controller\nmanager', sched: 'scheduler',
+  'kl-cp': 'kubelet\ncp-1', 'kl-w1': 'kubelet\nworker-1', 'kp-w1': 'kube-proxy\nworker-1', 'kl-w2': 'kubelet\nworker-2', kubectl: 'kubectl',
+};
+
+/** A rule met with no room left: the rope is pulled taut (one more version would tear it). */
+export function atLimit(id: string, v: Versions): boolean {
+  const newest = Math.max(v['api-a'], v['api-b']);
+  const oldest = Math.min(v['api-a'], v['api-b']);
+  if (id === 'ha') return newest - oldest === 1;
+  if (id === 'kcm' || id === 'sched') return newest - v[id as Comp] === 1;
+  if (id === 'kl-cp' || id === 'kl-w1' || id === 'kl-w2') return newest - v[id as Comp] === 3;
+  if (id === 'kp-api') return newest - v['kp-w1'] === 3;
+  if (id === 'kp-kl') return Math.abs(v['kp-w1'] - v['kl-w1']) === 3;
+  if (id === 'kubectl') return Math.max(Math.abs(v.kubectl - newest), Math.abs(v.kubectl - oldest)) === 1;
+  return false;
+}
 
 export const skewScene: Scene<SState> = {
   id: 'deep.x.m09-skew',
@@ -159,32 +179,74 @@ export const skewScene: Scene<SState> = {
     why: bi('Kubelet может отставать от kube-apiserver на три минорные версии, но не может его опережать. Поэтому узлы можно обновлять не в тот же день, а 1.38 появится на узлах только после control plane.', 'A kubelet may lag kube-apiserver by three minor versions but may never lead it. So the nodes need not be upgraded the same day, and 1.38 comes to the nodes only after the control plane.'),
   }],
   cards: Object.fromEntries(COMPS.map((c) => [c, card(c)])),
-  size: (narrow) => (narrow ? { w: 390, h: 560 } : { w: 800, h: 400 }),
+  size: (narrow) => (narrow ? { w: 390, h: 530 } : { w: 800, h: 424 }),
   run,
-  draw(g, f, v) {
+  drop: (key, target) => (COMPS.includes(key as Comp) && /^v\d+$/.test(target) ? `knob:${key}=${target.slice(1)}` : null),
+  // The living model: each kube-apiserver is a beam lying on the rung of its
+  // version; every other component hangs under the beam on its own short
+  // vertical rope, so the rope's length is the version gap. A rope with room
+  // bulges slack, a rope at the limit is pulled straight and amber, a broken
+  // rule tears it. kube-proxy is tied to the kubelet of its node under the two
+  // chips, and the two apiservers are tied end to end. In the free mode the
+  // learner pulls a chip or a beam to another rung by hand (the same as its
+  // slider).
+  objects(f, v) {
     const st = f.state;
     const N = v.narrow;
-    const left = N ? 46 : 60, top = N ? 20 : 24, rung = N ? 88 : 60, w = N ? 336 : 720;
+    const left = N ? 34 : 60, top = N ? 36 : 40, rung = N ? 88 : 64, w = N ? 350 : 724;
     const y = (n: number) => top + (MAX - n) * rung;
+    const G = N ? 14 : 16;
+    const bw = N ? 38 : 76, bh = N ? 26 : 30, beamH = N ? 14 : 16;
+    const DEP: Comp[] = ['kcm', 'sched', 'kl-cp', 'kl-w1', 'kp-w1', 'kl-w2', 'kubectl'];
+    const colW = w / (DEP.length + 1);
+    const cx = (c: Comp) => left + colW * (DEP.indexOf(c) + 1) + colW / 2;
+    // A component no newer than apiserver A hangs under its rung; a newer one stands on its rung above the beam.
+    const above = (c: Comp) => st.v[c] > st.v['api-a'];
+    const chipTop = (c: Comp) => (above(c) ? y(st.v[c]) - bh - 2 : y(st.v[c]) + G);
+    const out: Thing[] = [];
+    const free = f.id === 'now' || f.id === 'ok' || f.id.startsWith('bad-');
+    const targets = (x: number, dy: number) => Array.from({ length: MAX - MIN + 1 }, (_, i) => ({ id: `v${MIN + i}`, x, y: y(MIN + i) + dy, r: rung / 2 }));
     for (let n = MAX; n >= MIN; n--) {
-      g.append(line([left, y(n)], [left + w, y(n)], 'x9-rung'), text(6, y(n) + 4, `1.${n}`, 'dx-mono dx-small'));
+      out.push({ key: `rung-${n}`, kind: 'line', state: 'dash', props: { pa: [left, y(n)], pb: [left + w, y(n)] } });
+      out.push({ key: `rung-t-${n}`, kind: 'text', x: 2, y: y(n) - 8, w: 30, label: `1.${n}`, props: { mono: true, size: 'small' } });
     }
-    const colW = w / COMPS.length;
-    const pos = (c: Comp): [number, number] => [left + colW * COMPS.indexOf(c) + colW / 2, y(st.v[c])];
-    for (const r of st.ropes) {
-      const [a, b] = [pos(r.a), pos(r.b)];
-      g.append(line([a[0], a[1] - 2], [b[0], b[1] - 2], r.ok ? 'x9-rope' : 'x9-rope-bad'));
-    }
-    for (const c of COMPS) {
-      const [cx, cy] = pos(c);
+    // The apiservers: beam B in the first column, beam A over all the components that depend on it.
+    const beamA = { x0: left + colW + 6, x1: left + w - 4 };
+    const beamB = { x0: left + 4, x1: left + colW - 18 };
+    const state = (c: Comp) => {
       const bad = st.ropes.some((r) => !r.ok && (r.a === c || r.b === c) && st.moved?.includes(c));
-      const moved = st.moved?.includes(c);
-      const bw = N ? 34 : 70;
-      const bh = N ? 20 : 32;
-      g.append(el(c, skewScene, bad ? 'dx-shake' : '', rect(cx - bw / 2, cy - bh - 2, bw, bh, bad ? 'box-err' : moved ? 'box-warn' : 'box-proc', 4),
-        N ? text(cx, cy - 8, SHORT[c], 'dx-small dx-mono', 0, 'middle')
-          : text(cx, cy - 20, LABEL[c].replace('kube-apiserver', 'apiserver').replace('controller-manager', 'controller'), 'dx-small dx-mono', 11, 'middle', 11)));
+      return bad ? 'err' : st.moved?.includes(c) ? 'warn' : undefined;
+    };
+    const rope = (r: (typeof st.ropes)[number]) => (r.ok ? (atLimit(r.id, st.v) ? 'taut' : 'slack') : 'broken');
+    const sag = N ? 5 : 8;
+    for (const r of st.ropes) {
+      if (r.id === 'ha') {
+        out.push({ key: 'rope-ha', kind: 'rope', state: rope(r), props: { pa: [beamB.x1, y(st.v['api-b']) - beamH / 2], pb: [beamA.x0, y(st.v['api-a']) - beamH / 2], sag: 4 } });
+      } else if (r.id === 'kp-kl') {
+        const a: [number, number] = [cx('kl-w1') + bw / 4, chipTop('kl-w1') + bh];
+        const b: [number, number] = [cx('kp-w1') - bw / 4, chipTop('kp-w1') + bh];
+        out.push({ key: 'rope-kp-kl', kind: 'rope', state: rope(r), props: { pa: a, pb: b, sag: 6 } });
+      } else {
+        const c: Comp = r.id === 'kp-api' ? 'kp-w1' : (r.a as Comp);
+        out.push({ key: `rope-${r.id}`, kind: 'rope', state: rope(r), props: { pa: [cx(c), above(c) ? y(st.v['api-a']) - beamH : y(st.v['api-a'])], pb: [cx(c), above(c) ? chipTop(c) + bh : chipTop(c)], sag } });
+      }
     }
+    out.push({
+      key: 'api-a', kind: 'chip', x: beamA.x0, y: y(st.v['api-a']) - beamH, w: beamA.x1 - beamA.x0, h: beamH, label: N ? 'kube-apiserver A' : `kube-apiserver A · 1.${st.v['api-a']}`, state: state('api-a'), props: { fam: 'cp' }, card: 'api-a',
+      drag: free ? { alt: 'knob:api-a', axis: 'y', targets: targets((beamA.x0 + beamA.x1) / 2, -beamH / 2) } : undefined,
+    });
+    out.push({
+      key: 'api-b', kind: 'chip', x: beamB.x0, y: y(st.v['api-b']) - beamH, w: beamB.x1 - beamB.x0, h: beamH, label: N ? 'B' : 'apiserver B', state: state('api-b'), props: { fam: 'cp' }, card: 'api-b',
+      drag: free ? { alt: 'knob:api-b', axis: 'y', targets: targets((beamB.x0 + beamB.x1) / 2, -beamH / 2) } : undefined,
+    });
+    for (const c of DEP) {
+      out.push({
+        key: c, kind: 'chip', x: cx(c) - bw / 2, y: chipTop(c), w: bw, h: bh, label: N ? SHORT[c] : CHIP[c], state: state(c),
+        props: { fam: c === 'kcm' || c === 'sched' ? 'cp' : c === 'kubectl' ? 'neutral' : 'node' }, card: c,
+        drag: free ? { alt: `knob:${c}`, axis: 'y', targets: targets(cx(c), G + bh / 2) } : undefined,
+      });
+    }
+    return out;
   },
   below(f) {
     const bad = f.state.ropes.filter((r) => !r.ok);
