@@ -41,15 +41,15 @@ On any computer with internet and Docker (Linux, macOS or Windows with Docker De
 ```sh
 git clone --depth 1 https://github.com/damn-academy/devops-trainer.git
 cd devops-trainer/deploy/compose
-./pack.sh                 # damn-academy-0.4.1-amd64.tar, about 1.1 GB
+./pack.sh                 # damn-academy-0.5.0-amd64.tar, about 1.1 GB
 ARCH=arm64 ./pack.sh      # for an arm64 server
 ```
 
 The archive holds both images (`images.tar`), Docker's packages for Ubuntu 24.04 with all their dependencies (`debs/`), and the files of this directory. Carry it to the server on a USB drive or over the local network, then:
 
 ```sh
-tar -xf damn-academy-0.4.1-amd64.tar
-cd damn-academy-0.4.1
+tar -xf damn-academy-0.5.0-amd64.tar
+cd damn-academy-0.5.0
 sudo ./install.sh
 ```
 
@@ -72,7 +72,7 @@ Everything a lesson needs comes from the server: the lessons, the diagrams, the 
 
 Learners' reports go to the feedback service on this server. On the review page `https://<server>/admin` (user `token`, password: the admin token from `sudo grep ADMIN_TOKEN .env`) the teacher reads them, answers and keeps notes. The link "Export for the course author" there downloads one JSON file with the course reports, without learners' contacts, notes, replies or terminal output. Bring it to a computer with internet and attach it to a new issue at <https://github.com/damn-academy/devops-trainer/issues/new>, so the authors can fix the course.
 
-Certificates of completion, which arrive with the first release after 0.4.1, are issued by this server too. The feedback service signs them with its own key, which it creates in its database on first use, and takes the course titles from the site's catalog over the internal network. A certificate page is `https://<server>/cert/<id>`, so it opens only where the server is reachable, and damn.academy does not know these certificates. The "Add to LinkedIn" button on that page needs internet.
+Certificates of completion, are issued by this server too. The feedback service signs them with its own key, which it creates in its database on first use, and takes the course titles from the site's catalog over the internal network. A certificate page is `https://<server>/cert/<id>`, so it opens only where the server is reachable, and damn.academy does not know these certificates. The "Add to LinkedIn" button on that page needs internet.
 
 Links to sources and documentation on other sites, the buttons that open a public AI chat with the question, and the notice about a newer release (turned off in `site-config.json`) need internet. The AI tutor in the page talks to the provider the learner connects in Settings, so it needs internet too, unless that provider is Ollama on the learner's own computer (`http://localhost:11434`); a model server elsewhere on the network has to be served over HTTPS, because the course page cannot call plain HTTP addresses other than localhost.
 
@@ -93,7 +93,7 @@ Keep a copy of `ca/` and `.env` somewhere safe: without `ca.key` a new server ne
 
 ## Update
 
-With internet: `git pull`, then set the new version in `.env` (`DAMN_ACADEMY_VERSION="0.4.2"`) and run `sudo ./install.sh`. Without internet: pack the new version with `./pack.sh 0.4.2`, unpack it on the server next to the old directory, copy `.env`, `ca/` and `tls/` from the old directory into the new one, and run `sudo ./install.sh` there. The reports stay in the Docker volume, and the service migrates its database on start after saving a copy of it, `feedback.sqlite.before-v<N>`, in the same volume. Learners' progress lives in their browsers and is kept.
+With internet: `git pull`, then set the new version in `.env` (`DAMN_ACADEMY_VERSION="0.5.1"`) and run `sudo ./install.sh`. Without internet: pack the new version with `./pack.sh 0.5.1`, unpack it on the server next to the old directory, copy `.env`, `ca/` and `tls/` from the old directory into the new one, and run `sudo ./install.sh` there. The reports stay in the Docker volume, and the service migrates its database on start after saving a copy of it, `feedback.sqlite.before-v<N>`, in the same volume. Learners' progress lives in their browsers and is kept.
 
 ## License
 
