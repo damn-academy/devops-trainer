@@ -14,7 +14,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 repo=$PWD
-stand=${SANKOFA_ROOT:-$HOME/projects/sankofa-int}
+stand=${SANKOFA_ROOT:-$HOME/projects/sankofa-media/sankofa}
 source "$stand/hack/stand/env.sh"
 export DT_HOST=${DT_HOST:-damn.academy}
 [[ $DT_HOST =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]] || { echo 'Invalid DT_HOST' >&2; exit 1; }

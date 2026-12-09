@@ -24,7 +24,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 repo=$PWD
-stand=${SANKOFA_ROOT:-$HOME/projects/sankofa-int}
+stand=${SANKOFA_ROOT:-$HOME/projects/sankofa-media/sankofa}
 type km >/dev/null 2>&1 || source "$stand/hack/stand/env.sh"
 MIRROR_DOMAIN=${MIRROR_DOMAIN:-damn-academy.ru}
 MIRROR_SSH=${MIRROR_SSH:-root@$MIRROR_DOMAIN}

@@ -21,7 +21,7 @@ nginx отдаёт на каждый ответ `Cross-Origin-Opener-Policy: sam
 
 ## Что нужно
 
-- Копия стенда Sankofa в `~/projects/sankofa-int` (или путь в `SANKOFA_ROOT`):
+- Копия стенда Sankofa в `~/projects/sankofa-media/sankofa` (или путь в `SANKOFA_ROOT`):
   `hack/stand/env.sh` задаёт `km` — это `kubectl` с kubeconfig кластера museum
   и явным `--context`. Реестр на узлах работает в пространстве имён
   `sankofa-registry`.
@@ -97,7 +97,7 @@ SQLite лежит в `/var/local/devops-trainer/feedback` на одном узл
 создаёт его один раз и нигде не печатает. Прочитать токен:
 
 ```sh
-source ~/projects/sankofa-int/hack/stand/env.sh
+source ~/projects/sankofa-media/sankofa/hack/stand/env.sh
 km -n devops-trainer get secret feedback-secrets -o jsonpath='{.data.ADMIN_TOKEN}' | base64 -d; echo
 ```
 
@@ -118,7 +118,7 @@ km -n devops-trainer get secret feedback-secrets -o jsonpath='{.data.ADMIN_TOKEN
 старые образы:
 
 ```sh
-source ~/projects/sankofa-int/hack/stand/env.sh
+source ~/projects/sankofa-media/sankofa/hack/stand/env.sh
 km -n devops-trainer rollout history deploy/web
 km -n devops-trainer rollout undo deploy/web                 # предыдущая сборка курса
 km -n devops-trainer rollout undo deploy/web --to-revision=N
@@ -138,7 +138,7 @@ CronJob `feedback-backup` каждую ночь (03:23 по расписанию
 выгрузки со стенда. Проверить расписание и прогоны:
 
 ```sh
-source ~/projects/sankofa-int/hack/stand/env.sh
+source ~/projects/sankofa-media/sankofa/hack/stand/env.sh
 km -n devops-trainer get cronjob feedback-backup
 km -n devops-trainer get jobs -l app.kubernetes.io/name=feedback-backup
 ```
