@@ -60,9 +60,20 @@ if [[ ${1:-} == --setup ]]; then
 fi
 
 # 1. What the cluster serves now (path, MD5, size).
-km -n $ns exec deploy/web -- sh -c "cd $html && find . -type f -exec md5sum {} +" | LC_ALL=C sort -k2 > "$work/new.md5"
-km -n $ns exec deploy/web -- sh -c "cd $html && find . -type f -exec stat -c '%s %n' {} +" > "$work/sizes"
-[[ -s $work/new.md5 ]] || { echo 'empty manifest from the web pod' >&2; exit 1; }
+#    A kubectl exec stream sometimes breaks off, so each list is taken again
+#    until it names as many files as the pod has.
+files=$(km -n $ns exec deploy/web -- sh -c "cd $html && find . -type f | wc -l" | tr -d ' \r')
+pod_list() { # <command> <output file>
+  for attempt in 1 2 3 4 5; do
+    km -n $ns exec deploy/web -- sh -c "cd $html && $1" 2>/dev/null | LC_ALL=C sort -k2 > "$2" || true
+    [[ $(wc -l < "$2" | tr -d ' ') == "$files" ]] && return 0
+    echo "Mirror: the file list from the pod broke off, retrying" >&2
+  done
+  echo 'Mirror: could not read the file list from the web pod' >&2; exit 1
+}
+[[ $files -gt 0 ]] || { echo 'no files in the web pod' >&2; exit 1; }
+pod_list 'find . -type f -exec md5sum {} +' "$work/new.md5"
+pod_list "find . -type f -exec stat -c '%s %n' {} +" "$work/sizes"
 release=$(km -n $ns get deploy/web -o jsonpath='{.spec.template.spec.containers[0].image}' | sed 's/.*sha256://' | cut -c1-16)
 rel="releases/$release"
 
@@ -77,15 +88,41 @@ sed 's/^[0-9a-f]*  //' "$work/new.md5" > "$work/paths"
 remote "cd '$MIRROR_DIR/$rel.new' && find . -type f | LC_ALL=C sort" > "$work/have"
 LC_ALL=C comm -23 "$work/have" "$work/paths" | tr '\n' '\0' | remote "cd '$MIRROR_DIR/$rel.new' && xargs -0 -r rm -f --"
 
-# 3. Send what differs, in batches of up to 150 MB: a long kubectl exec
-#    stream through the API server times out. After every pass the mirror
-#    checks all MD5 sums, and only the files that still differ go again.
+# 3. Send what differs: small files in tar batches of up to 50 MB through
+#    kubectl exec, large ones over HTTPS (see send_big). After every pass the
+#    mirror checks all MD5 sums, and only the files that still differ go again.
+# send_big <path>: large files do not go through kubectl exec at all, because
+# its stream breaks off within minutes. They are downloaded from the main site
+# over HTTPS, which resumes after a break, into a cache on this machine, and
+# rsync writes each one to a new file on the mirror, so a hard link into the
+# previous release is never touched.
+cache=${MIRROR_CACHE:-$HOME/.cache/damn-academy-mirror}/$release
+send_big() {
+  local f=${1#./}
+  echo "Mirror: downloading $f from https://$DT_HOST"
+  mkdir -p "$cache/$(dirname "$f")"
+  for attempt in 1 2 3 4 5 6 7 8 9 10; do
+    curl -fsS --max-time 900 -C - -o "$cache/$f" "https://$DT_HOST/$f" && break
+    echo "Mirror: the download of $f broke off, resuming" >&2
+  done
+}
+
 for pass in 1 2 3 4 5; do
   remote "cd '$MIRROR_DIR/$rel.new' && md5sum -c - 2>/dev/null | grep -v ': OK\$' | sed 's/: FAILED.*//'" < "$work/new.md5" > "$work/send" || true
   [[ -s $work/send ]] || break
   echo "Mirror, pass $pass: $(wc -l < "$work/send" | tr -d ' ') files to send for release $release"
-  awk 'NR==FNR { size[$2] = $1; next } { s = size[$0] + 0; if (n && total + s > 150000000) { batch++; total = 0; n = 0 } total += s; n++; print > (dir "/batch." batch+0) }' \
+  # Files over 32 MB go in chunks, the rest in tar batches of up to 50 MB:
+  # a long kubectl exec stream breaks off, so no single stream may run long.
+  awk 'NR==FNR { size[$2] = $1; next } { s = size[$0] + 0; if (s > 32000000) { print s, $0 > (dir "/big"); next } if (n && total + s > 50000000) { batch++; total = 0; n = 0 } total += s; n++; print > (dir "/batch." batch+0) }' \
     dir="$work" "$work/sizes" "$work/send"
+  if [[ -s $work/big ]]; then
+    while read -r size f; do send_big "$f"; done < "$work/big"
+    (cd "$cache" && md5sum -c --quiet - ) < <(awk 'NR==FNR { big["./" $1] = 1; next } ($2 in big) { sub(/^\.\//, "", $2); printf "%s  %s\n", $1, $2 }' \
+      <(sed 's#^[0-9]* \./##' "$work/big") "$work/new.md5") || { echo 'Mirror: a downloaded file differs from the pod, dropping the cache' >&2; rm -rf "$cache"; }
+    [[ -d $cache ]] && rsync -a --partial --timeout=120 -e 'ssh -o BatchMode=yes -o ConnectTimeout=15' "$cache/" "$MIRROR_SSH:$MIRROR_DIR/$rel.new/" \
+      || echo 'Mirror: rsync broke off, it will be sent again' >&2
+    rm -f "$work/big"
+  fi
   for b in "$work"/batch.*; do
     # tar replaces a file by unlinking it first, so the previous release's hard links stay intact.
     km -n $ns exec -i deploy/web -- tar -C $html -cf - -T - < "$b" | remote "tar -C '$MIRROR_DIR/$rel.new' -xf -" || echo "Mirror: a batch broke off, it will be sent again" >&2
@@ -93,6 +130,8 @@ for pass in 1 2 3 4 5; do
   done
 done
 [[ ! -s $work/send ]] || { echo 'the mirror copy still differs from the pod after five passes' >&2; exit 1; }
+
+rm -rf "${MIRROR_CACHE:-$HOME/.cache/damn-academy-mirror}"
 
 # 4. Switch the link and keep two releases.
 scp -q -o BatchMode=yes "$work/new.md5" "$MIRROR_SSH:$MIRROR_DIR/$rel.new/.manifest.md5"
