@@ -4,7 +4,8 @@
 // inner import into its preload helper as usual; a retry repeats the preload
 // of the chunk's stylesheets too. Imports of computed addresses (the RV64
 // cores the workers load by URL) are not chunks of the build and stay as they
-// are.
+// are. Loaders of import.meta.glob appear after this step, so their callers
+// (core/registry.ts, app/sandbox/kube-real.ts) call retryImport themselves.
 
 import { fileURLToPath } from 'node:url';
 import { parseSync, Visitor, type Plugin } from 'vite';

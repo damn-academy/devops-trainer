@@ -7,7 +7,7 @@ import { corpus as globalCorpus, Corpus } from '../engine/docs/corpus';
 import { createTerminalRegistry, setTerminalReady, terminalRegistry, type TerminalRegistry } from '../engine/terminal/registry';
 import type { LoadPlan } from './load-plan';
 import { fromManifest, type Manifest } from './manifest';
-import { withRetry } from './retry';
+import { retryImport } from './chunk-load';
 import { addClusterEvidence } from './placement-evidence';
 import { ROUTE, type RouteEntry } from './route';
 import type { Block, BlockModule, Concept, Exam, ExplainerReg, Lesson, Mentor, QuizItem, SettingsSectionReg, WidgetReg } from './types';
@@ -265,7 +265,7 @@ async function loadFiles(files: string[]): Promise<Registry> {
     missing.map((file) => {
       let p = pending.get(file);
       if (!p) {
-        p = withRetry(() => loaders[file]()).then(
+        p = retryImport(() => loaders[file]()).then(
           (mod) => {
             loaded.set(file, mod);
             pending.delete(file);
