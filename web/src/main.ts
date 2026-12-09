@@ -14,6 +14,7 @@ import './styles/widgets.css';
 import './styles/explainer.css';
 
 import manifest from 'virtual:dt-manifest';
+import { installNetworkNotice } from './app/network-notice';
 import { startApp } from './app/shell';
 import { initLang } from './core/i18n';
 import { loadSiteConfig } from './core/site-config';
@@ -22,6 +23,7 @@ import { store } from './core/store';
 
 async function boot(): Promise<void> {
   initLang();
+  installNetworkNotice();
   useManifest(manifest);
   // The operator's settings (feedback address) are read before anything sends a report.
   await Promise.all([store.init(), loadSiteConfig().catch(() => undefined)]);

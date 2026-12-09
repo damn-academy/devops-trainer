@@ -7,6 +7,8 @@ export interface RetryOptions {
   delays?: number[];
   /** How to wait; tests pass a fake. */
   sleep?: (ms: number) => Promise<void>;
+  /** Whether an error is worth another attempt; by default every one is. */
+  retryIf?: (e: unknown) => boolean;
 }
 
 export const RETRY_DELAYS = [600, 2000];
@@ -21,7 +23,7 @@ export async function withRetry<T>(step: (attempt: number) => Promise<T>, o: Ret
     try {
       return await step(attempt);
     } catch (e) {
-      if (attempt >= delays.length) throw e;
+      if (attempt >= delays.length || (o.retryIf && !o.retryIf(e))) throw e;
       await sleep(delays[attempt]);
     }
   }
