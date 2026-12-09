@@ -38,9 +38,9 @@ export function ropes(v: Versions): Rope[] {
     out.push({ id: c, a: c, b: 'api-a', ok: v[c] <= v['api-a'] && v['api-a'] - v[c] <= 1, why: fmt(bi('{c} не может быть новее kube-apiserver, к которому обращается, то есть API-сервера своего узла, и может отставать от него не больше чем на одну минорную версию.', '{c} must not be newer than the kube-apiserver it talks to, the API server of its own node, and may be at most one minor version older.'), { c: LABEL[c] }) });
   }
   for (const c of ['kl-cp', 'kl-w1', 'kl-w2'] as Comp[]) {
-    out.push({ id: c, a: c, b: 'api-a', ok: v[c] <= oldest && newest - v[c] <= 3, why: fmt(bi('{c} не может быть новее kube-apiserver и может отставать от него не больше чем на три минорные версии.', '{c} must not be newer than kube-apiserver and may be at most three minor versions older.'), { c: LABEL[c] }) });
+    out.push({ id: c, a: c, b: 'api-a', ok: v[c] <= oldest && newest - v[c] <= 3, why: fmt(bi('{c} не может быть новее самого старого kube-apiserver и может отставать от самого нового не больше чем на три минорные версии.', '{c} must not be newer than the oldest kube-apiserver and may be at most three minor versions older than the newest.'), { c: LABEL[c] }) });
   }
-  out.push({ id: 'kp-api', a: 'kp-w1', b: 'api-a', ok: v['kp-w1'] <= oldest && newest - v['kp-w1'] <= 3, why: bi('kube-proxy не может быть новее kube-apiserver и может отставать от него не больше чем на три минорные версии.', 'kube-proxy must not be newer than kube-apiserver and may be at most three minor versions older.') });
+  out.push({ id: 'kp-api', a: 'kp-w1', b: 'api-a', ok: v['kp-w1'] <= oldest && newest - v['kp-w1'] <= 3, why: bi('kube-proxy не может быть новее самого старого kube-apiserver и может отставать от самого нового не больше чем на три минорные версии.', 'kube-proxy must not be newer than the oldest kube-apiserver and may be at most three minor versions older than the newest.') });
   out.push({ id: 'kp-kl', a: 'kp-w1', b: 'kl-w1', ok: Math.abs(v['kp-w1'] - v['kl-w1']) <= 3, why: bi('kube-proxy может отличаться от kubelet своего узла не больше чем на три минорные версии в любую сторону.', 'kube-proxy may differ from the kubelet on its node by at most three minor versions either way.') });
   out.push({ id: 'kubectl', a: 'kubectl', b: 'api-a', ok: Math.abs(v.kubectl - newest) <= 1 && Math.abs(v.kubectl - oldest) <= 1, why: bi('kubectl поддерживается в пределах одной минорной версии от kube-apiserver, старше или новее.', 'kubectl is supported within one minor version of kube-apiserver, older or newer.') });
   return out;
@@ -66,7 +66,7 @@ export function run(p: Params, broken: Set<string>): Frame<SState>[] {
     let v = all(36);
     push('nf-start', bi('Весь кластер на 1.36. Администратор решил начать обновление с рабочих узлов, потому что они кажутся безопаснее.', 'The whole cluster is on 1.36. The administrator decides to start the upgrade with the worker nodes, because they look safer.'), 'kl-w1', v);
     v = { ...v, 'kl-w1': 37, 'kp-w1': 37 };
-    push('nf-kubelet', bi('На worker-1 поставили kubelet и kube-proxy 1.37, но выше потолка над kube-apiserver, который ещё на 1.36, они подняться не могут и упираются в него: компонент узла не может быть новее kube-apiserver.', 'worker-1 got kubelet and kube-proxy 1.37, but they cannot rise above the ceiling over kube-apiserver, still on 1.36, and hit it: a node component must not be newer than kube-apiserver.'), 'kl-w1', v, ['kl-w1', 'kp-w1'],
+    push('nf-kubelet', bi('На worker-1 поставили kubelet и kube-proxy 1.37, но выше потолка узлов над kube-apiserver, который ещё на 1.36, они подняться не могут и упираются в него: компонент узла не может быть новее kube-apiserver.', 'worker-1 got kubelet and kube-proxy 1.37, but they cannot rise above the node ceiling of kube-apiserver, still on 1.36, and hit it: a node component must not be newer than kube-apiserver.'), 'kl-w1', v, ['kl-w1', 'kp-w1'],
       { tool: 'kubelet must not be newer than kube-apiserver.', note: bi('Это строка из Version Skew Policy. Новый kubelet может обращаться к полям и версиям API, которых старый сервер не знает, поэтому сначала обновляют control plane, а узлы потом.', 'This is a line of the Version Skew Policy. A newer kubelet may use API fields and versions the older server does not know, so the control plane is upgraded first and the nodes after it.') });
     return frames;
   }
@@ -86,7 +86,7 @@ export function run(p: Params, broken: Set<string>): Frame<SState>[] {
     push('o-api-a', bi('kubeadm upgrade apply на cp-1 переводит на 1.37 все компоненты control plane этого узла: kube-apiserver A, controller-manager и scheduler. Последние двое обращаются к API-серверу своего узла, а Version Skew Policy запрещает им быть новее только тех kube-apiserver, с которыми они общаются.', 'kubeadm upgrade apply on cp-1 moves every control-plane component of that node to 1.37: kube-apiserver A, the controller-manager and the scheduler. These two talk to their own node’s API server, and the Version Skew Policy only forbids them to be newer than the kube-apiserver they talk to.'), 'api-a', v, ['api-a', 'kcm', 'sched']);
     // Since kubeadm 1.28 the addons (kube-proxy, CoreDNS) are upgraded once the last control-plane instance is upgraded.
     v = { ...v, 'api-b': 37, 'kp-w1': 37 };
-    push('o-api-b', bi('kubeadm upgrade node на втором управляющем узле переводит второй kube-apiserver с 1.36 на 1.37. Это последний управляющий узел, поэтому kubeadm заодно обновляет DaemonSet kube-proxy, и kube-proxy на рабочих узлах переходит на 1.37 раньше своих kubelet.', 'kubeadm upgrade node on the second control-plane node moves the second kube-apiserver to 1.37. This is the last control-plane node, so kubeadm also upgrades the kube-proxy DaemonSet, and kube-proxy on the nodes moves to 1.37 ahead of their kubelets.'), 'api-b', v, ['api-b', 'kp-w1']);
+    push('o-api-b', bi('kubeadm upgrade node на cp-2, втором управляющем узле, переводит kube-apiserver B на 1.37, и вместе с ним поднимается потолок узлов: kubelet и kube-proxy не могут быть новее самого старого kube-apiserver. Узел последний, поэтому kubeadm заодно обновляет DaemonSet kube-proxy до 1.37.', 'kubeadm upgrade node on cp-2, the second control-plane node, moves kube-apiserver B to 1.37, and the node ceiling rises with it: kubelets and kube-proxy must not be newer than the oldest kube-apiserver. It is the last control-plane node, so kubeadm upgrades kube-proxy too.'), 'api-b', v, ['api-b', 'kp-w1']);
     for (const [kl, node, extra] of [['kl-cp', 'cp-1', []], ['kl-w1', 'worker-1', []], ['kl-w2', 'worker-2', []]] as [Comp, string, Comp[]][]) {
       v = { ...v, [kl]: 37, ...Object.fromEntries(extra.map((c) => [c, 37])) };
       push(`o-${node}`, fmt(bi('Узел {n}: drain выселяет поды, на узле ставят kubelet 1.37 и перезапускают его, uncordon возвращает узел в работу. Узлы обновляют по одному, чтобы приложениям хватало места.', 'Node {n}: drain evicts its pods, the node gets kubelet 1.37 and restarts it, uncordon returns the node to work. Nodes go one at a time so that applications have room.'), { n: node }), kl, v, [kl, ...extra]);
@@ -153,10 +153,10 @@ export const skewScene: Scene<SState> = {
   id: 'deep.x.m09-skew',
   title: bi('Лестница версий', 'The version ladder'),
   summary: bi(
-    'Каждый компонент кластера стоит на ступени своей минорной версии, от 1.33 до 1.38; на широком экране версии растут снизу вверх, а на телефоне лестница лежит на боку, и версии растут слева направо. Пунктирная линия на полступени выше kube-apiserver A — потолок, выше которого зависящие от него компоненты подняться не могут. Верёвка соединяет компонент с kube-apiserver и показывает правило допустимого перекоса, а порванная верёвка красная.',
-    'Every component of the cluster stands on the rung of its minor version, from 1.33 to 1.38; on a wide screen the versions rise from bottom to top, while on a phone the ladder lies on its side and the versions rise from left to right. The dashed line half a rung above kube-apiserver A is a ceiling the components that depend on it cannot rise above. A rope joins a component to kube-apiserver and stands for a skew rule, and a torn rope is red.'),
+    'Каждый компонент кластера стоит на ступени своей минорной версии, от 1.33 до 1.38; на широком экране версии растут снизу вверх, а на телефоне лестница лежит на боку, и версии растут слева направо. Пунктирные линии на полступени выше kube-apiserver — потолки: controller-manager и scheduler не поднимаются выше kube-apiserver A, а kubelet и kube-proxy — выше самого старого kube-apiserver. Верёвка соединяет компонент с kube-apiserver и показывает правило допустимого перекоса, а порванная верёвка красная.',
+    'Every component of the cluster stands on the rung of its minor version, from 1.33 to 1.38; on a wide screen the versions rise from bottom to top, while on a phone the ladder lies on its side and the versions rise from left to right. The dashed lines half a rung above the kube-apiservers are ceilings: controller-manager and scheduler cannot rise above kube-apiserver A, and the kubelets and kube-proxy above the oldest kube-apiserver. A rope joins a component to kube-apiserver and stands for a skew rule, and a torn rope is red.'),
   legend: [
-    { cls: 'x9w-ceiling', text: bi('потолок на полступени выше kube-apiserver A: компоненты, которые от него зависят, не могут быть новее', 'the ceiling half a rung above kube-apiserver A: the components that depend on it cannot be newer') },
+    { cls: 'x9w-ceiling', text: bi('потолок на полступени выше kube-apiserver: над controller-manager и scheduler по kube-apiserver A, над kubelet и kube-proxy по самому старому kube-apiserver', 'a ceiling half a rung above a kube-apiserver: over controller-manager and scheduler at kube-apiserver A, over the kubelets and kube-proxy at the oldest kube-apiserver') },
     { cls: 'x9w-slack', text: bi('провисшая верёвка: правило соблюдено с запасом', 'a slack rope: the rule holds with room to spare') },
     { cls: 'x9w-taut', text: bi('натянутая верёвка: правило на пределе, ещё одна версия разницы его нарушит', 'a taut rope: the rule is at its limit, one more version of gap breaks it') },
     { cls: 'sw-err', text: bi('порванная верёвка или красный компонент, упёршийся в потолок: правило нарушено', 'a torn rope or a red component pressed against the ceiling: the rule is broken') },
@@ -199,7 +199,12 @@ export const skewScene: Scene<SState> = {
     const out: Thing[] = [];
     const free = !f.id.startsWith('nf-') && !f.id.startsWith('sk-');
     const ropeOf = (c: Comp) => st.ropes.find((r) => r.a === c && r.id !== 'kp-kl' && r.id !== 'ha') ?? st.ropes.find((r) => r.id === 'kp-api' && c === 'kp-w1');
-    const blocked = (c: Comp) => st.v[c] > st.v['api-a'] && c !== 'kubectl';
+    // Two ceilings: controller-manager and scheduler must not be newer than their local kube-apiserver A;
+    // the kubelets and kube-proxy must not be newer than the oldest kube-apiserver. kubectl has none: it may be one newer.
+    const oldestApi = Math.min(st.v['api-a'], st.v['api-b']);
+    const NODE_COMPS: Comp[] = ['kl-cp', 'kl-w1', 'kp-w1', 'kl-w2'];
+    const limitOf = (c: Comp): number | null => (c === 'kcm' || c === 'sched' ? st.v['api-a'] : NODE_COMPS.includes(c) ? oldestApi : null);
+    const blocked = (c: Comp) => { const l = limitOf(c); return l !== null && st.v[c] > l; };
     const ropeState = (r: Rope) => (r.ok ? (atLimit(r.id, st.v) ? 'taut' : 'slack') : 'broken');
     const DEP: Comp[] = ['kcm', 'sched', 'kl-cp', 'kl-w1', 'kp-w1', 'kl-w2', 'kubectl'];
     const fam = (c: Comp) => (c === 'kcm' || c === 'sched' ? 'cp' : c === 'kubectl' ? 'neutral' : 'node');
@@ -217,13 +222,17 @@ export const skewScene: Scene<SState> = {
         out.push({ key: `rung-${n}`, kind: 'line', state: 'dash', props: { pa: [left, y(n)], pb: [left + w, y(n)] } });
         out.push({ key: `rung-t-${n}`, kind: 'text', x: 4, y: y(n) - 8, w: 40, label: `1.${n}`, props: { mono: true, size: 'small' } });
       }
-      // The ceiling: half a rung above kube-apiserver A, over the components that must not be newer than it.
-      const ceilY = y(st.v['api-a']) - rung / 2;
-      const cx0 = left + colW * 2 + 2, cx1 = left + w - 2;
-      out.push({ key: 'ceiling', kind: 'line', state: 'ceiling', props: { pa: [cx0, ceilY], pb: [cx1, ceilY] } });
-      out.push({ key: 'ceiling-t', kind: 'text', x: cx1 - 300, y: ceilY - 16, w: 300, label: t(fmt(bi('потолок: не новее kube-apiserver A, 1.{n}', 'ceiling: not newer than kube-apiserver A, 1.{n}'), { n: st.v['api-a'] })), state: 'muted', props: { size: 'small', anchor: 'end' }, card: 'api-a' });
+      // The ceilings, half a rung above the version they stand for.
+      const ceilA = y(st.v['api-a']) - rung / 2, ceilN = y(oldestApi) - rung / 2;
+      const colX = (c: Comp) => left + colW * COLS.indexOf(c);
+      const ceilOf = (c: Comp) => (limitOf(c) === null ? y(Math.max(st.v['api-a'], st.v['api-b'])) - rung / 2 : c === 'kcm' || c === 'sched' ? ceilA : ceilN);
+      const ax0 = colX('kcm') + 2, ax1 = colX('kl-cp') - 4, nx0 = colX('kl-cp') + 4, nx1 = colX('kubectl') - 4;
+      out.push({ key: 'ceiling', kind: 'line', state: 'ceiling', props: { pa: [ax0, ceilA], pb: [ax1, ceilA] } });
+      out.push({ key: 'ceiling-t', kind: 'text', x: ax0, y: ceilA - 16, w: 190, label: t(fmt(bi('потолок: kube-apiserver A, 1.{n}', 'ceiling: kube-apiserver A, 1.{n}'), { n: st.v['api-a'] })), state: 'muted', props: { size: 'small' }, card: 'api-a' });
+      out.push({ key: 'ceiling-n', kind: 'line', state: 'ceiling', props: { pa: [nx0, ceilN], pb: [nx1, ceilN] } });
+      out.push({ key: 'ceiling-n-t', kind: 'text', x: nx0 + 30, y: ceilN - 16, w: 290, label: t(fmt(bi('потолок узлов: самый старый kube-apiserver, 1.{n}', 'node ceiling: the oldest kube-apiserver, 1.{n}'), { n: oldestApi })), state: 'muted', props: { size: 'small' }, card: 'api-b' });
       const ha = st.ropes.find((r) => r.id === 'ha')!;
-      const chipY = (c: Comp) => (blocked(c) ? ceilY : y(st.v[c]) - bh / 2);
+      const chipY = (c: Comp) => (blocked(c) ? ceilOf(c) : y(st.v[c]) - bh / 2);
       out.push({ key: 'rope-ha', kind: 'rope', state: ropeState(ha), props: { pa: [cx('api-b') + bw / 2, y(st.v['api-b'])], pb: [cx('api-a') - bw / 2, y(st.v['api-a'])], sag: 4 } });
       for (const c of ['api-b', 'api-a'] as Comp[]) {
         out.push({ key: c, kind: 'chip', x: cx(c) - bw / 2, y: y(st.v[c]) - bh / 2, w: bw, h: bh, label: `${CHIP[c]}\n1.${st.v[c]}`, state: ha.ok ? undefined : 'err', props: { fam: 'cp' }, card: c,
@@ -232,10 +241,12 @@ export const skewScene: Scene<SState> = {
       for (const c of DEP) {
         const r = ropeOf(c);
         // The rope from the ceiling down to an older component: as long as the version gap.
-        if (r && !blocked(c) && st.v['api-a'] > st.v[c]) {
+        const top0 = ceilOf(c);
+        if (r && !blocked(c) && (limitOf(c) ?? Math.max(st.v['api-a'], st.v['api-b'])) > st.v[c]) {
           const s0 = ropeState(r);
-          out.push({ key: `rope-${r.id}`, kind: 'rope', state: s0, props: { pa: [cx(c), ceilY], pb: [cx(c), y(st.v[c]) - bh / 2], sag: 7 } });
-          if (s0 === 'taut') out.push({ key: `limit-${r.id}`, kind: 'text', x: c === 'kubectl' ? cx(c) - 70 : cx(c) + 4, y: (ceilY + y(st.v[c]) - bh / 2) / 2 - 6, w: colW / 2 + 6, label: limit, state: 'muted', props: { size: 'small' } });
+          out.push({ key: `rope-${r.id}`, kind: 'rope', state: s0, props: { pa: [cx(c), top0], pb: [cx(c), y(st.v[c]) - bh / 2], sag: 7 } });
+          // kubectl's label goes above its rope, clear of the neighbouring chip.
+          if (s0 === 'taut') out.push({ key: `limit-${r.id}`, kind: 'text', x: c === 'kubectl' ? cx(c) - 62 : cx(c) + 4, y: c === 'kubectl' ? top0 - 16 : (top0 + y(st.v[c]) - bh / 2) / 2 - 6, w: c === 'kubectl' ? 66 : colW / 2 + 6, label: limit, state: 'muted', props: { size: 'small' } });
         }
         out.push({
           key: c, kind: 'chip', x: cx(c) - bw / 2, y: chipY(c), w: bw, h: bh, label: `${CHIP[c]}\n1.${st.v[c]}`, state: chipState(c), props: { fam: fam(c) }, card: c,
@@ -260,20 +271,23 @@ export const skewScene: Scene<SState> = {
       out.push({ key: `rung-t-${n}`, kind: 'text', x: x(n) - 20, y: 6, w: 40, label: `1.${n}`, props: { mono: true, size: 'small', anchor: 'middle' } });
     }
     for (const c of rows) out.push({ key: `name-${c}`, kind: 'text', x: 4, y: ry(c) - 14, w: nameW, label: `${LABEL[c]}\n1.${st.v[c]}`, state: chipState(c) === 'err' ? 'err' : undefined, props: { size: 'small', wrap: 22 }, card: c });
-    const ceilX = Math.min(x(st.v['api-a']) + step / 2, x(MAX) + step / 2 - 2);
-    out.push({ key: 'ceiling', kind: 'line', state: 'ceiling', props: { pa: [ceilX, ry(DEP[0]) - row / 2 + 2], pb: [ceilX, top + rows.length * row] } });
+    const cx = (n: number) => Math.min(x(n) + step / 2, x(MAX) + step / 2 - 2);
+    const ceilA = cx(st.v['api-a']), ceilN = cx(oldestApi);
+    const ceilOfX = (c: Comp) => (limitOf(c) === null ? cx(Math.max(st.v['api-a'], st.v['api-b'])) : c === 'kcm' || c === 'sched' ? ceilA : ceilN);
+    out.push({ key: 'ceiling', kind: 'line', state: 'ceiling', props: { pa: [ceilA, ry('kcm') - row / 2 + 2], pb: [ceilA, ry('sched') + row / 2 - 2] } });
+    out.push({ key: 'ceiling-n', kind: 'line', state: 'ceiling', props: { pa: [ceilN, ry('kl-cp') - row / 2 + 2], pb: [ceilN, ry('kl-w2') + row / 2 - 2] } });
     const ha = st.ropes.find((r) => r.id === 'ha')!;
     for (const c of ['api-a', 'api-b'] as Comp[]) {
       out.push({ key: c, kind: 'chip', x: x(st.v[c]) - tok, y: ry(c) - tok, w: tok * 2, h: tok * 2, label: '', state: ha.ok ? undefined : 'err', props: { fam: 'cp' }, card: c,
         drag: free ? { alt: `knob:${c}`, axis: 'x', targets: Array.from({ length: MAX - MIN + 1 }, (_, i) => ({ id: `v${MIN + i}`, x: x(MIN + i), y: ry(c), r: step / 2 })) } : undefined });
     }
     out.push({ key: 'rope-ha', kind: 'rope', state: ropeState(ha), props: { pa: [x(st.v['api-a']), ry('api-a') + tok], pb: [x(st.v['api-b']), ry('api-b') - tok], sag: 3 } });
-    const px = (c: Comp) => (blocked(c) ? ceilX - tok : x(st.v[c]));
+    const px = (c: Comp) => (blocked(c) ? ceilOfX(c) - tok : x(st.v[c]));
     for (const c of DEP) {
       const r = ropeOf(c);
-      if (r && !blocked(c) && st.v['api-a'] > st.v[c]) {
+      if (r && !blocked(c) && (limitOf(c) ?? Math.max(st.v['api-a'], st.v['api-b'])) > st.v[c]) {
         const s0 = ropeState(r);
-        out.push({ key: `rope-${r.id}`, kind: 'rope', state: s0, props: { pa: [x(st.v[c]) + tok, ry(c)], pb: [ceilX, ry(c)], sag: 6 } });
+        out.push({ key: `rope-${r.id}`, kind: 'rope', state: s0, props: { pa: [x(st.v[c]) + tok, ry(c)], pb: [ceilOfX(c), ry(c)], sag: 6 } });
       }
       out.push({
         key: c, kind: 'chip', x: px(c) - tok, y: ry(c) - tok, w: tok * 2, h: tok * 2, label: '', state: chipState(c), props: { fam: fam(c) }, card: c,

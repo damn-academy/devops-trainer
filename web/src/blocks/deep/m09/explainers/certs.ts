@@ -33,6 +33,8 @@ export interface CState {
   refused?: ('kubectl' | 'kubelet' | 'mem')[];
   /** The day of the month when it is not the step's usual day (the repair happens the next day). */
   day?: number;
+  /** When the administrator's copy of admin.conf in ~/.kube/config expires (months after the install). */
+  copy: number;
 }
 
 /** Is a certificate valid at month m? It is issued on the 1st and expires on the 1st, a year later. */
@@ -45,7 +47,7 @@ export function run(p: Params, broken: Set<string>): Frame<CState>[] {
   const rotate = !!p.rotate;
   const norestart = broken.has('norestart');
   const frames: Frame<CState>[] = [];
-  let st: CState = { m: 0, ca: { from: 0, to: 120 }, leaf: { from: 0, to: 12 }, kubelet: { from: 0, to: 12 }, mem: { from: 0, to: 12 }, rotate };
+  let st: CState = { m: 0, ca: { from: 0, to: 120 }, leaf: { from: 0, to: 12 }, kubelet: { from: 0, to: 12 }, mem: { from: 0, to: 12 }, rotate, copy: 12 };
   const push = (id: string, caption: Bi, focus: string, patch: Partial<CState>, stop?: Frame<CState>['stop']) => {
     st = { ...st, ...patch };
     frames.push({ id, caption, focus, state: st, ...(stop ? { stop } : {}) });
@@ -69,7 +71,7 @@ export function run(p: Params, broken: Set<string>): Frame<CState>[] {
         push('expired', fmt(bi(
           'Наступило {d}. Срок сертификата API-сервера и файла admin.conf истёк вчера. API-сервер предъявляет просроченный сертификат, поэтому к нему не может подключиться ни kubectl, ни kubelet на узлах, ни controller-manager.',
           'It is {d}. The API server certificate and the file admin.conf expired yesterday. The API server presents an expired certificate, so neither kubectl nor the kubelets on the nodes nor the controller-manager can connect to it.'), { d }), 'leaf', { m, broken: 'kubectl' },
-        { tool: `$ kubectl get nodes\nUnable to connect to the server: x509: certificate has expired or is not yet valid: current time ${d.split('.').reverse().join('-')}T09:12:40Z is after ${dateOf(st.leaf.to, 1).split('.').reverse().join('-')}T08:04:11Z`,
+        { tool: `$ kubectl get nodes\nUnable to connect to the server: tls: failed to verify certificate: x509: certificate has expired or is not yet valid: current time ${d.split('.').reverse().join('-')}T09:12:40Z is after ${dateOf(st.leaf.to, 1).split('.').reverse().join('-')}T08:04:11Z`,
           note: bi('Кластер не сломан, у него кончились сертификаты. Команда kubeadm certs renew all на каждом управляющем узле выпустит новые на год от того же корневого сертификата, затем нужно перезапустить статические поды и заново скопировать admin.conf.', 'The cluster is not broken; its certificates ran out. kubeadm certs renew all on every control-plane node issues new ones for a year from the same CA; then restart the static pods and copy admin.conf again.') });
         // The default story goes on: the administrator repairs the cluster the next day, in the three steps the lesson checks.
         // kube-apiserver reloads its serving certificate from disk (dynamiccertificates, fsnotify), so after the renewal
@@ -84,9 +86,17 @@ export function run(p: Params, broken: Set<string>): Frame<CState>[] {
           'The administrator moves the manifests out of /etc/kubernetes/manifests and back after 20 seconds. The kubelet restarts the static pods, the controller-manager and scheduler read their new kubeconfigs at start, and the API server lets them in again.'), 'mem',
         { mem: { from: m, to: m + 12, day: 3 }, refused: ['kubectl'] });
         push('copy-conf', bi(
-          'Остался kubectl администратора. Администратор заново копирует /etc/kubernetes/admin.conf в ~/.kube/config, в копии теперь новый клиентский сертификат, и kubectl снова подключается. Кластер, который обновляют чаще раза в год, до такого утра не доходит.',
-          'The administrator’s kubectl is left. The administrator copies /etc/kubernetes/admin.conf to ~/.kube/config again, the copy now holds the new client certificate, and kubectl connects again. A cluster upgraded more often than once a year never reaches such a morning.'), 'leaf',
-        { refused: undefined });
+          'Остался kubectl администратора. Администратор заново копирует /etc/kubernetes/admin.conf в ~/.kube/config, в копии теперь новый клиентский сертификат, и kubectl снова подключается. Кластер, который обновляют чаще раза в год, до такого утра не доходит, но копию admin.conf заменяют и там.',
+          'Only kubectl is left. The administrator copies /etc/kubernetes/admin.conf to ~/.kube/config again, the copy holds the new client certificate, and kubectl connects. A cluster upgraded more than once a year never reaches such a morning, yet its admin.conf copy is replaced too.'), 'leaf',
+        { refused: undefined, copy: m + 12 });
+        continue;
+      }
+      // An upgraded cluster: the certificates on the node are fresh, but the copy in ~/.kube/config is from the install.
+      if (m >= st.copy && !st.refused?.includes('kubectl')) {
+        push('copy-old', fmt(bi(
+          'Наступило {d}. Сертификаты на узле продлило обновление, а копия admin.conf в ~/.kube/config осталась со дня установки и вчера истекла: kubectl получает Unauthorized, пока её не заменят новым /etc/kubernetes/admin.conf.',
+          'It is {d}. The upgrade renewed the certificates on the node, but the copy of admin.conf in ~/.kube/config is from the day of installation and expired yesterday: kubectl gets Unauthorized until it is replaced with the new /etc/kubernetes/admin.conf.'), { d }), 'copy',
+        { m, refused: ['kubectl'] });
         continue;
       }
       if (!valid(st.mem, m)) {
@@ -120,15 +130,15 @@ export function run(p: Params, broken: Set<string>): Frame<CState>[] {
     }
     if (m === up) {
       push('upgrade', fmt(bi(
-        'В {d} администратор обновляет кластер командой kubeadm upgrade apply. Заодно kubeadm выпускает все свои сертификаты и файлы kubeconfig заново на год, до {u}, и перезапускает компоненты control plane.',
-        'On {d} the administrator upgrades the cluster with kubeadm upgrade apply. Along the way kubeadm reissues all its certificates and kubeconfig files for a year, until {u}, and restarts the control-plane components.'), { d: dateOf(m), u: dateOf(m + 12, 1) }), 'leaf',
+        'В {d} администратор обновляет кластер командой kubeadm upgrade apply. Заодно kubeadm выпускает все свои сертификаты и файлы kubeconfig заново на год, до {u}, и перезапускает компоненты control plane, а копию admin.conf в ~/.kube/config не трогает.',
+        'On {d} the administrator upgrades the cluster with kubeadm upgrade apply. Along the way kubeadm reissues all its certificates and kubeconfig files for a year, until {u}, and restarts the control-plane components, but leaves the copy of admin.conf in ~/.kube/config alone.'), { d: dateOf(m), u: dateOf(m + 12, 1) }), 'leaf',
       { leaf: { from: m, to: m + 12 }, mem: { from: m, to: m + 12 } });
     }
     if (m === rn) {
       push('renew', fmt(bi(
         'В {d} администратор выполняет kubeadm certs renew all и заново копирует admin.conf в ~/.kube/config. Файлы выпущены до {u}. API-сервер сразу перечитывает свой серверный сертификат, а controller-manager и scheduler продолжают входить с сертификатами, прочитанными при запуске.',
         'On {d} the administrator runs kubeadm certs renew all and copies admin.conf to ~/.kube/config again; the files are good until {u}. The API server reloads its serving certificate at once, while the controller-manager and scheduler keep the certificates they read at start.'), { d: dateOf(m), u: dateOf(m + 12, 1) }), 'leaf',
-      { leaf: { from: m, to: m + 12 } });
+      { leaf: { from: m, to: m + 12 }, copy: m + 12 });
       if (!norestart) {
         push('restart', bi(
           'Администратор по очереди убирает манифесты из /etc/kubernetes/manifests и возвращает их. Kubelet перезапускает API-сервер, controller-manager, scheduler и etcd, и они читают новые сертификаты.',
@@ -173,8 +183,8 @@ export const certsScene: Scene<CState> = {
   id: 'deep.x.m09-certs',
   title: bi('Календарь сертификатов', 'The certificate calendar'),
   summary: bi(
-    'По горизонтали календарь с марта 2026 по июнь 2027, вертикальная линия отмечает сегодняшний день. Каждая полоса показывает срок действия одного вида сертификатов. Внизу конверты клиентов: kubectl, kubelet и controller-manager. API-сервер принимает конверт, пока действуют и его сертификат, и сертификат клиента, а отбрасывает, когда один из них истёк.',
-    'Horizontally: a calendar from March 2026 to June 2027; the vertical line marks today. Each bar shows how long one kind of certificate is valid. At the bottom are the clients’ envelopes: kubectl, the kubelet and the controller-manager. The API server accepts an envelope while both its own certificate and the client’s are valid, and throws it back once either has expired.'),
+    'По горизонтали календарь с марта 2026 по июнь 2027, вертикальная линия отмечает сегодняшний день. Каждая полоса показывает срок действия одного вида сертификатов. Внизу конверты клиентов: kubectl, kubelet и controller-manager. API-сервер принимает конверт, пока действуют и его сертификат, и сертификат клиента. Если истёк сертификат клиента, API-сервер отбрасывает конверт, а если истёк его собственный, соединение обрывает сам клиент, потому что не доверяет серверу с просроченным сертификатом.',
+    'A calendar runs from March 2026 to June 2027, and the vertical line marks today. Each bar shows how long one kind of certificate is valid. At the bottom are the clients’ envelopes: kubectl, the kubelet and the controller-manager. The API server accepts an envelope while both its own certificate and the client’s are valid. When the client’s certificate has expired, the API server throws the envelope back; when its own has expired, the client drops the connection itself, because it does not trust a server with an expired certificate.'),
   legend: [
     { cls: 'sw-ok', text: bi('сертификат действует', 'the certificate is valid') },
     { cls: 'sw-env', text: bi('осталось меньше трёх месяцев; сам кластер об этом не напоминает, это видно только в kubeadm certs check-expiration', 'less than three months left; the cluster itself gives no warning, only kubeadm certs check-expiration shows it') },
@@ -245,7 +255,9 @@ export const certsScene: Scene<CState> = {
       const ok = valid(b, st.m);
       const state = !ok ? 'err' : b.to - st.m <= 3 ? 'warn' : 'ok';
       const end = dateOf(b.to, b.day ?? 1);
-      const until = N ? end : b.to > span ? `→ ${end}` : `${t(bi('до', 'until'))} ${end}`;
+      const until = N ? '' : b.to > span ? `→ ${end}` : `${t(bi('до', 'until'))} ${end}`;
+      // On a phone the date goes under the bar, where the seal does not cover it.
+      if (N) out.push({ key: `until-${id}`, kind: 'text', x: L, y: ty + 28, w: R - L, label: b.to > span ? `→ ${end}` : end, state: ok ? 'muted' : 'err', props: { size: 'small', anchor: 'end' }, card: id });
       out.push({ key: `label-${id}`, kind: 'text', x: N ? L : 10, y: N ? y : y + 6, w: N ? 370 : 214, label: t(label), props: { size: 'small', wrap: N ? 0 : 34 }, card: id });
       out.push({ key: `tape-${id}`, kind: 'tape', x: L, y: ty, w: R - L, h: 26, state, label: until, props: { a: b.from / span, b: Math.min(b.to, span) / span, ticks: span, open: b.to > span }, card: id, seq: 1 });
       // At the end of the validity window a seal: ✓ while valid, ! close to the end, ⨯ stamped on the day it expires.
@@ -271,6 +283,8 @@ export const certsScene: Scene<CState> = {
       ['kubelet', 'kubelet', 'kubelet', 'kubelet-client-current.pem'],
       ['mem', 'mem', 'controller-manager', 'controller-manager.conf'],
     ];
+    const serverExpired = st.broken === 'kubectl';
+    if (serverExpired) out.push({ key: 'drop-note', kind: 'text', x: N ? 8 : 236, y: N ? stripY - 18 : stripY + 3 * 48 + 4, w: N ? 230 : 360, label: t(bi('клиенты сами обрывают соединение: сертификат сервера просрочен', 'the clients drop the connection themselves: the server’s certificate has expired')), state: 'err', props: { size: 'small' }, card: 'leaf' });
     clients.forEach(([who, card, name, file], k) => {
       const y = N ? stripY + k * 50 : stripY + k * 48;
       const bad = refused(who);
@@ -278,7 +292,11 @@ export const certsScene: Scene<CState> = {
       const okX = N ? 92 : 416, badX = N ? 8 : 236;
       if (who === 'kubelet' && f.id === 'install') return;
       if (!N) out.push({ key: `client-${who}`, kind: 'text', x: 10, y: y + 14, w: 210, label: name, props: { mono: true }, card });
-      out.push({ key: `env-${who}`, kind: 'envelope', x: bad ? badX : okX, y, w: ew, h: 40, label: N ? name : `→ kube-apiserver`, sub: who === 'kubectl' && st.refused?.includes('kubectl') ? `~/.kube/config · ${t(bi('старая копия', 'old copy'))}` : N && who === 'kubelet' ? 'kubelet.conf' : N && who === 'mem' ? 'kubeconfig' : file, state: bad ? 'rejected' : undefined, props: { seal: bad ? 'err' : 'ok' }, card, seq: 2 });
+      const oldCopy = who === 'kubectl' && st.refused?.includes('kubectl');
+      const sub = oldCopy ? (N ? t(bi('старая копия', 'old copy')) : `~/.kube/config · ${t(bi('старая копия', 'old copy'))}`) : N && who === 'kubelet' ? 'kubelet.conf' : N && who === 'mem' ? 'kubeconfig' : file;
+      // The server's own certificate expired: the client checks it and drops the connection at its side, the envelope never leaves.
+      if (serverExpired) out.push({ key: `env-${who}-drop`, kind: 'envelope', x: badX, y, w: ew, h: 40, label: N ? name : `→ kube-apiserver`, sub, state: 'broken', props: { seal: 'err' }, card, seq: 2, motion: 'shake' });
+      else out.push({ key: `env-${who}`, kind: 'envelope', x: bad ? badX : okX, y, w: ew, h: 40, label: N ? name : `→ kube-apiserver`, sub, state: bad ? 'rejected' : undefined, props: { seal: bad ? 'err' : 'ok' }, card, seq: 2 });
     });
     return out;
   },
@@ -287,14 +305,17 @@ export const certsScene: Scene<CState> = {
     // kubeadm prints dates as «Mar 01, 2027 08:04 UTC».
     const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const kd = (b: Bar) => { const [d, mo, y] = dateOf(b.to, b.day ?? 1).split('.'); return `${MON[Number(mo) - 1]} ${d}, ${y} 08:04 UTC`; };
-    const resid = (b: Bar) => (valid(b, st.m) ? `${Math.round((b.to - st.m) * 30.4 + (b.day ?? 1) - (st.day ?? 1))}d` : '<invalid>');
+    // kubeadm counts the time left from 08:04 of the issue day, so on the day of issue a one-year certificate shows 364d.
+    const today = daysOf(st.m, st.day);
+    const resid = (b: Bar) => (valid(b, st.m) ? `${daysOf(b.to, b.day ?? 1) - today - 1}d` : '<invalid>');
+    const caYears = Math.floor((daysOf(120, 1) - today - 1) / 365);
     // What the administrator's kubectl answers: x509 while the server's certificate is expired, Unauthorized while its own copy is old.
     const old = st.refused?.includes('kubectl');
     const kubectl = st.broken === 'kubectl'
-      ? `Unable to connect to the server: tls: failed to verify certificate: x509: certificate has expired or is not yet valid`
+      ? `Unable to connect to the server: tls: failed to verify certificate: x509: certificate has expired or is not yet valid: current time ${dateOf(st.m).split('.').reverse().join('-')}T09:12:40Z is after ${dateOf(st.leaf.to, 1).split('.').reverse().join('-')}T08:04:11Z`
       : old ? 'error: You must be logged in to the server (Unauthorized)' : 'NAME       STATUS   ROLES           AGE    VERSION\ncp-1       Ready    control-plane   ' + `${Math.round(st.m * 30.4)}d`.padEnd(7) + 'v1.36.7';
     return h('div.dx-below', {}, h('h5', {}, t(bi('Что ответит kubectl get nodes администратора', 'What the administrator’s kubectl get nodes answers'))), h('pre.dx-term', {}, `$ kubectl get nodes\n${kubectl}`),
       h('h5', {}, t(bi('Что покажет kubeadm certs check-expiration', 'What kubeadm certs check-expiration shows'))),
-      h('pre.dx-term', {}, `$ kubeadm certs check-expiration\nCERTIFICATE                EXPIRES                  RESIDUAL TIME\nadmin.conf                 ${kd(st.leaf)}   ${resid(st.leaf)}\napiserver                  ${kd(st.leaf)}   ${resid(st.leaf)}\ncontroller-manager.conf    ${kd(st.leaf)}   ${resid(st.leaf)}\n\nCERTIFICATE AUTHORITY      EXPIRES                  RESIDUAL TIME\nca                         Mar 01, 2036 08:04 UTC   ${Math.round((120 - st.m) / 12)}y`));
+      h('pre.dx-term', {}, `$ kubeadm certs check-expiration\nCERTIFICATE                EXPIRES                  RESIDUAL TIME\nadmin.conf                 ${kd(st.leaf)}   ${resid(st.leaf)}\napiserver                  ${kd(st.leaf)}   ${resid(st.leaf)}\ncontroller-manager.conf    ${kd(st.leaf)}   ${resid(st.leaf)}\n\nCERTIFICATE AUTHORITY      EXPIRES                  RESIDUAL TIME\nca                         Mar 01, 2036 08:04 UTC   ${caYears}y`));
   },
 };

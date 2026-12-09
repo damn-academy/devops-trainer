@@ -270,7 +270,7 @@ export const M09_EXAM: Exam = {
       id: 'e3',
       prompt: bi('«Как сделать, чтобы сертификаты кластера больше никогда не истекали внезапно?»', '“How do we make sure the cluster’s certificates never expire by surprise again?”'),
       keyPoints: [
-        bi('`kubeadm upgrade apply` продлевает сертификаты управляющего узла, и кластер, который обновляют чаще раза в год, сроков не видит', '`kubeadm upgrade apply` renews the control-plane node’s certificates, and a cluster upgraded more often than once a year never sees the terms'),
+        bi('`kubeadm upgrade apply` продлевает сертификаты управляющего узла, и у кластера, который обновляют чаще раза в год, они не истекают; копию `admin.conf` в `~/.kube/config` после обновления заменяют вручную', '`kubeadm upgrade apply` renews the control-plane node’s certificates, so a cluster upgraded more often than once a year never reaches their expiry; the copy of `admin.conf` in `~/.kube/config` still has to be replaced by hand after each upgrade'),
         bi('сроки показывает `kubeadm certs check-expiration`, и за ними следят мониторингом', '`kubeadm certs check-expiration` shows the terms, and monitoring watches them'),
         bi('клиентский сертификат kubelet ротируется сам, пока работает API-сервер', 'the kubelet’s client certificate rotates itself while the API server works'),
       ],

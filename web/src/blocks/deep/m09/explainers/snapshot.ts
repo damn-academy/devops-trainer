@@ -193,11 +193,11 @@ export const snapshotScene: Scene<PState> = {
     newdir: { title: '/var/lib/etcd-restore', what: bi('Новый каталог данных, который etcdutl snapshot restore пишет из файла снимка. etcd начнёт работать на нём, только когда на этот каталог укажет том etcd-data в etcd.yaml.', 'The new data directory etcdutl snapshot restore writes from the snapshot file. etcd starts working on it only once the etcd-data volume in etcd.yaml points at it.'), who: bi('Администратор командой etcdutl snapshot restore etcd-snap.db --data-dir /var/lib/etcd-restore.', 'The administrator, with etcdutl snapshot restore etcd-snap.db --data-dir /var/lib/etcd-restore.'), see: 'ls /var/lib/etcd-restore/member' },
     pods: { title: bi('Поды магазина', 'The shop pods'), what: bi('Процессы на узлах. Их запускает kubelet по объектам из etcd и останавливает, когда объектов нет.', 'Processes on the nodes. The kubelet starts them from the objects in etcd and stops them when the objects are gone.'), who: bi('ReplicaSet и kubelet.', 'The ReplicaSet and the kubelet.'), see: 'kubectl -n shop get pods -o wide' },
   },
-  size: (narrow) => (narrow ? { w: 390, h: 800 } : { w: 800, h: 496 }),
+  size: (narrow) => (narrow ? { w: 390, h: 820 } : { w: 800, h: 496 }),
   run,
   time: (f) => secondsOf(f.state.clock),
   timeLabel: (sec) => hhmm(sec),
-  clockAt: (size) => (size.w < 500 ? [296, 588] : [size.w - 96, 350]),
+  clockAt: (size) => (size.w < 500 ? [300, 604] : [size.w - 96, 350]),
   // The living model: the drawer of etcd holds index cards and a revision
   // counter. The camera flashes and prints a photograph of the drawer; the
   // accident crosses cards out and throws them out of the drawer; the
@@ -224,7 +224,7 @@ export const snapshotScene: Scene<PState> = {
     }
     // A namespace written after the snapshot is not in the photograph: the restore leaves its card outside.
     const lostAfter = st.restored && !st.objs.some((o) => o.id === 'ns-after') && st.photo && !st.photo.objs.some((o) => o.id === 'ns-after');
-    if (lostAfter) out.push({ key: 'card-ns-after', kind: 'card', x: E.x, y: N ? 572 : E.y + E.h + 8, w: N ? 230 : 300, h: 28, label: 'Namespace after-backup', state: 'struck', card: 'ns-after', seq: 2 });
+    if (lostAfter) out.push({ key: 'card-ns-after', kind: 'card', x: E.x, y: N ? 590 : E.y + E.h + 8, w: N ? 230 : 300, h: 28, label: 'Namespace after-backup', state: 'struck', card: 'ns-after', seq: 2 });
     // The camera and the photograph (the snapshot file).
     const C = N ? { x: 6, y: 318 } : { x: 466, y: 24 };
     // The camera comes in at the time of the scheduled snapshot.
@@ -252,7 +252,7 @@ export const snapshotScene: Scene<PState> = {
       out.push({ key: 'newdir', kind: 'box', ...D, label: '/var/lib/etcd-restore', sub: t(mounted ? bi('etcd работает на нём', 'etcd runs on it') : fmt(bi('снимок, ревизия {r}', 'the snapshot, revision {r}'), { r: st.photo?.rev ?? st.rev })), from: 'photo', props: { fam: 'store' }, card: 'newdir' });
     }
     // The nodes with the shop pods, and the volume disk.
-    const B = N ? { x: 6, y: 610, w: 378, h: 92 } : { x: 20, y: 368, w: 420, h: 112 };
+    const B = N ? { x: 6, y: 628, w: 378, h: 92 } : { x: 20, y: 368, w: 420, h: 112 };
     out.push({ key: 'nodes', kind: 'box', ...B, label: t(bi('Узлы: поды магазина', 'The nodes: shop pods')), props: { fam: 'node' }, card: 'pods' });
     // Pods exist only while their objects do: after the namespace is deleted the cells stay empty.
     for (let i = 0; i < st.pods; i++) {
@@ -260,7 +260,7 @@ export const snapshotScene: Scene<PState> = {
       out.push({ key: `pod-${i}`, kind: 'pod', x: B.x + 10 + i * (pw + 8), y: B.y + (N ? 40 : 52), w: pw, h: 38, label: 'shop/web', sub: t(bi('работает', 'running')), state: 'ready', card: 'pods', seq: 2, motion: f.id === 'result' ? 'layer' : undefined });
     }
     if (st.disk !== 'none') {
-      const D = N ? { x: 6, y: 716 } : { x: 470, y: 368 };
+      const D = N ? { x: 6, y: 732 } : { x: 470, y: 368 };
       if (st.disk === 'there') out.push({ key: 'disk', kind: 'vessel', x: D.x + 4, y: D.y + 8, w: 44, h: 60, value: 0.7, card: 'disk' });
       out.push({ key: 'disk-t', kind: 'text', x: D.x + 60, y: D.y + 16, w: 240, label: t(st.disk === 'gone' ? bi('⨯ Диск тома удалён', '⨯ The volume disk is deleted') : bi('Диск тома: файлы базы', 'The volume disk: database files')), state: st.disk === 'gone' ? 'err' : undefined, props: { size: 'small' }, card: 'disk' });
       out.push({ key: 'disk-n', kind: 'text', x: D.x + 60, y: D.y + 34, w: 240, label: t(bi('не в etcd', 'not in etcd')), state: 'muted', props: { size: 'small' }, card: 'disk' });

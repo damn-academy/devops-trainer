@@ -253,8 +253,10 @@ export const replaceScene: Scene<RState> = {
       // A machine whose node has just become Ready gets the stamp.
       const justReady = m.st === 'running' && ((f.id.startsWith('ready') && f.focus === m.name) || (f.id === 'healed' && (m.name === HEAL_NEW || m.name === HEAL_OLD)));
       // The stamp lands on the top edge of the rack, clear of its name, status and image.
-      if (justReady) out.push({ key: `ready-${m.name}`, kind: 'stamp', x: x + mw - (N ? 92 : 84), y: y - 14, w: N ? 86 : 78, h: 24, label: 'Ready', state: 'ok', card: m.name, seq: 1 });
-      out.push({ key: m.name, kind: 'rack', x, y: y + (m.st === 'deleting' ? 22 : 0), w: mw, h: mh, label: m.name.replace('md-', ''), sub: t(status[m.st]), state: rackState[m.st], props: { slots: 2, slotTop: 70, slotGap: 46, note: `kuberoot v${m.ver}` }, card: m.name, seq: m.st === 'provisioning' ? 0 : 1 });
+      if (justReady) out.push({ key: `ready-${m.name}`, kind: 'stamp', x: x + mw - (N ? 92 : 84), y: y + mh - 32, w: N ? 86 : 78, h: 24, label: 'Ready', state: 'ok', card: m.name, seq: 1 });
+      // A deleting machine sinks a little; a replacement rises only after the machine it replaces has gone.
+      const heal = (m.name === HEAL_NEW || m.name === HEAL_OLD) && m.st === 'provisioning';
+      out.push({ key: m.name, kind: 'rack', x, y: y + (m.st === 'deleting' ? (N ? 8 : 22) : 0), w: mw, h: mh, label: m.name.replace('md-', ''), sub: t(status[m.st]), state: rackState[m.st], props: { slots: 2, slotTop: 70, slotGap: 46, note: `kuberoot v${m.ver}` }, card: m.name, seq: heal ? 3 : m.st === 'provisioning' ? 0 : 1 });
     }
     // The three web pods. A pod never moves: when its machine is drained or broken, the ReplicaSet of the
     // application creates a new pod with a new name on a ready machine, and the old one goes with its machine.

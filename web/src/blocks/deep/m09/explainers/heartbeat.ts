@@ -273,17 +273,19 @@ export const heartbeatScene: Scene<HState> = {
       out.push({ key: `kubelet-${n.kubelet ? 'run' : 'stop'}-${i}`, kind: 'chip', at: `node-${i}/socket`, w: N ? 66 : 76, h: 20, label: n.kubelet ? 'kubelet ▶' : 'kubelet ⏸', state: n.kubelet ? undefined : 'warn', props: { fam: 'node' }, card: `node-${i}` });
       if (bad) out.push({ key: `stamp-${i}`, kind: 'stamp', at: `node-${i}/stamp`, label: 'NotReady', state: 'err', card: `node-${i}`, seq: 0 });
       // Pods keep their names: an evicted pod stays where it is as Terminating, the new pod comes from the ReplicaSet.
-      if (f.id !== 'start' && f.id !== 'watcher') st.pods.filter((p) => p.node === i).forEach((p, k) => {
+      st.pods.filter((p) => p.node === i).forEach((p, k) => {
         const idx = POD_NAMES.indexOf(p.name);
         const term = p.st === 'ghost';
         const sub = p.st === 'ready' ? bi('готов', 'ready') : p.st === 'notready' ? bi('не готов', 'not ready') : bi('контейнер ещё работает', 'container still runs');
         out.push({
           key: `pod-${p.name}`, kind: 'pod', at: `node-${i}/slot-${k}`, w: rackW - 16, h: 38,
-          label: N ? p.name.replace('web-7c9d4-', 'web-') : p.name, sub: N && term ? '' : t(sub), state: p.st, card: idx >= 0 ? `pod-${idx}` : 'pod-new', seq: 2,
+          label: N ? p.name.replace('web-7c9d4-', 'web-') : p.name, sub: N && term ? 'Terminating' : t(sub), state: p.st, card: idx >= 0 ? `pod-${idx}` : 'pod-new', seq: 2,
           from: idx < 0 ? 'rs' : undefined,
         });
         // An evicted pod on a silent node stays Terminating: only its kubelet could confirm the deletion.
-        if (term) out.push({ key: `term-${p.name}`, kind: 'stamp', at: `node-${i}/slot-${k}`, x: N ? 4 : rackW - 16 - 114, y: N ? 20 : -14, w: N ? 94 : 112, h: N ? 16 : 24, label: 'Terminating', state: 'warn', card: idx >= 0 ? `pod-${idx}` : 'pod-new', seq: 1 });
+        // The stamp sits in the empty slot under the pod, clear of its name and of the NotReady stamp.
+        // On a phone the pod's own line says Terminating: a stamp would not fit the narrow rack.
+        if (term && !N) out.push({ key: `term-${p.name}`, kind: 'stamp', at: `node-${i}/slot-${k}`, x: 4, y: 44, w: 112, h: 22, label: 'Terminating', state: 'warn', card: idx >= 0 ? `pod-${idx}` : 'pod-new', seq: 1 });
       });
     }
     return out;
