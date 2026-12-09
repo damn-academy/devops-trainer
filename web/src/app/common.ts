@@ -170,7 +170,9 @@ export function sameSourceUrls(s: Sources): boolean {
 export function blockCrumbs(id: string): HTMLElement {
   const product = productById(id);
   const block = registry.blocks.get(id);
+  const track = product?.track ? productById(product.track) : undefined;
   return h('nav.crumbs', { 'aria-label': 'breadcrumbs' },
-    product?.kind === 'course' ? h('a', { href: href({ name: 'courses' }) }, t(bi('Курсы', 'Courses'))) : crumbProfession(),
+    track ? h('a', { href: href({ name: 'track', id: track.id }) }, t(track.title))
+      : product?.kind === 'course' ? h('a', { href: href({ name: 'courses' }) }, t(bi('Курсы', 'Courses'))) : crumbProfession(),
     ' › ', h('a', { href: href(product?.kind === 'course' ? { name: 'course', id } : { name: 'block', id }) }, t(product?.title ?? block?.title ?? bi(id, id))));
 }

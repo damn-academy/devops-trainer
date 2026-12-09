@@ -33,6 +33,10 @@ const ART: Record<string, Art> = {
   scithink: { hue: 92, paths: ['M9.5 3.5h5', 'M10.5 3.5v5.2L5.4 17.4A2 2 0 0 0 7.1 20.5h9.8a2 2 0 0 0 1.7-3.1l-5.1-8.7V3.5', 'M7.5 14h9', 'M13.5 17a.8.8 0 1 0 0-.01'] },
 };
 
+// A speech bubble with a line of text: the language school.
+ART.english = { hue: 352, paths: ['M4.5 5.5h15a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V16.5h-2A1.5 1.5 0 0 1 3 15V7a1.5 1.5 0 0 1 1.5-1.5Z', 'M7 9.5h10', 'M7 12.5h6'] };
+ART['en-b1'] = ART.english;
+
 const FALLBACK: Art = { hue: 238, paths: ['M5 5h14v14H5z'] };
 
 const NS = 'http://www.w3.org/2000/svg';

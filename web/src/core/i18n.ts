@@ -88,10 +88,33 @@ export function initLang(): Lang {
   return current;
 }
 
-/** Pick the current language from a Bi. Plain strings pass through (commands, identifiers). */
-export function t(b: Bi | string | undefined | null, l: Lang = current): string {
+/**
+ * A target-language string of a language course: an example, a dialogue line,
+ * an exercise or an answer. It is the material being learnt, so the interface
+ * switch never translates it and it has no Russian half (the linter checks
+ * only that the text is there). `ipa` and `audio` (a clip id of the course's
+ * audio manifest) are optional.
+ */
+export interface En {
+  target: string;
+  ipa?: string;
+  audio?: string;
+}
+
+export function isEn(v: unknown): v is En {
+  return typeof v === 'object' && v !== null && typeof (v as En).target === 'string' && !('ru' in v);
+}
+
+/** Shorthand for a target-language string: en('I was walking home when it started to rain.'). */
+export function en(target: string, extra: Omit<En, 'target'> = {}): En {
+  return { target, ...extra };
+}
+
+/** Pick the current language from a Bi. Plain strings pass through (commands, identifiers), and so does target-language text. */
+export function t(b: Bi | En | string | undefined | null, l: Lang = current): string {
   if (b === undefined || b === null) return '';
   if (typeof b === 'string') return b;
+  if (isEn(b)) return b.target;
   return b[l] || b.ru || b.en || '';
 }
 

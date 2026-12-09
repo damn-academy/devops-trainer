@@ -10,6 +10,7 @@
 //   #/p/<code>             progress sent from another device (see core/progress-transfer)
 //   #/review               the review queue
 //   #/course/<id>          a hidden pilot course on its own page
+//   #/track/<id>           a track: the level courses of a line (General English A1–C2)
 //   #/lab/<id>             a standalone lab page (widget `lab:<id>`, e.g. the multi-machine lab)
 //   #/sandbox              every emulator on its own (optionally #/sandbox/<id>: one emulator)
 //   #/local-lab            how to install the local lab dtlab on your own computer
@@ -31,6 +32,7 @@ export type Route =
   | { name: 'courses' }
   | { name: 'professions' }
   | { name: 'course'; id: string }
+  | { name: 'track'; id: string }
   | { name: 'plan'; id: string; n?: number }
   | { name: 'lab'; id: string }
   | { name: 'local-lab' }
@@ -81,6 +83,9 @@ export function parseRoute(hash: string): Route {
     case 'course':
       if (id && parts.length === 2) return { name: 'course', id };
       break;
+    case 'track':
+      if (id && parts.length === 2) return { name: 'track', id };
+      break;
     case 'plan':
       if (id && extra && /^\d+$/.test(extra) && parts.length === 3) return { name: 'plan', id, n: Number(extra) };
       if (id && parts.length === 2) return { name: 'plan', id };
@@ -128,6 +133,8 @@ export function href(r: Route): string {
       return '#/professions';
     case 'course':
       return `#/course/${e(r.id)}`;
+    case 'track':
+      return `#/track/${e(r.id)}`;
     case 'plan':
       return r.n ? `#/plan/${e(r.id)}/${r.n}` : `#/plan/${e(r.id)}`;
     case 'lab':

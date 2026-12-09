@@ -359,3 +359,12 @@
 .plan-notes, .plan-skip { margin: 18px 0; }
 .plan-skip li { margin: 6px 0; }
 .plan-skip li > p { display: inline; }
+
+/* Track page: the level courses of a line, in order. */
+.track-levels { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 12px; }
+.track-level .course-card { display: grid; gap: 4px; position: relative; padding-left: 72px; }
+.track-level h2 { margin: 0; font-size: 1.15rem; }
+.track-level p { margin: 0; }
+.track-name { position: absolute; left: 18px; top: 18px; font: 700 1.4rem/1 var(--font-ui); color: var(--c-cp); }
+.track-level.coming .course-card { opacity: .62; }
+.track-level.coming .track-name { color: var(--muted); }

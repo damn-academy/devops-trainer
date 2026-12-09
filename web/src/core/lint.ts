@@ -8,6 +8,8 @@
 import { plainText, conceptLinks } from './markdown';
 import { compile, readsTypedText } from './predicate';
 import type { Registry } from './registry';
+import { isEn, type En } from './i18n';
+import { RU_DRAFT } from './instruction';
 import type { Bi, Check, Exam, Lesson, ProcessModel, QuizItem, RealTask, Task } from './types';
 
 export interface LintIssue {
@@ -29,6 +31,32 @@ export function collectBis(v: unknown, path = '', out: { path: string; bi: Bi }[
   }
   if (Array.isArray(v)) v.forEach((x, i) => collectBis(x, `${path}[${i}]`, out, seen));
   else for (const [k, x] of Object.entries(v)) if (typeof x !== 'function') collectBis(x, path ? `${path}.${k}` : k, out, seen);
+  return out;
+}
+
+/** Every target-language string (`En`) inside a value, with its path. */
+export function collectEns(v: unknown, path = '', out: { path: string; en: En }[] = [], seen = new Set<unknown>()): { path: string; en: En }[] {
+  if (!v || typeof v !== 'object' || seen.has(v)) return out;
+  seen.add(v);
+  if (isEn(v)) {
+    out.push({ path, en: v });
+    return out;
+  }
+  if (Array.isArray(v)) v.forEach((x, i) => collectEns(x, `${path}[${i}]`, out, seen));
+  else for (const [k, x] of Object.entries(v)) if (typeof x !== 'function') collectEns(x, path ? `${path}.${k}` : k, out, seen);
+  return out;
+}
+
+/** Every string inside a value that matches `test`, with its path. */
+export function collectStrings(v: unknown, test: (s: string) => boolean, path = '', out: { path: string; text: string }[] = [], seen = new Set<unknown>()): { path: string; text: string }[] {
+  if (typeof v === 'string') {
+    if (test(v)) out.push({ path, text: v });
+    return out;
+  }
+  if (!v || typeof v !== 'object' || seen.has(v)) return out;
+  seen.add(v);
+  if (Array.isArray(v)) v.forEach((x, i) => collectStrings(x, test, `${path}[${i}]`, out, seen));
+  else for (const [k, x] of Object.entries(v)) if (typeof x !== 'function') collectStrings(x, test, path ? `${path}.${k}` : k, out, seen);
   return out;
 }
 
@@ -203,6 +231,10 @@ export function lintRegistry(reg: Registry): LintIssue[] {
   for (const { path, bi } of collectBis(all)) {
     if (!bi.ru.trim() || !bi.en.trim()) issues.push({ level: 'error', where: path, msg: `missing ${!bi.ru.trim() ? 'Russian' : 'English'} text` });
   }
+  // Target-language text of language courses has no Russian half, but it must be there.
+  for (const { path, en } of collectEns(all)) if (!en.target.trim()) issues.push({ level: 'error', where: path, msg: 'empty target-language text' });
+  // Russian learner text drafted by an agent waits for the owner's rewrite.
+  for (const { path } of collectStrings(all, (s) => s.trimStart().startsWith(RU_DRAFT))) issues.push({ level: 'warn', where: path, msg: `${RU_DRAFT} Russian text is a draft` });
 
   // Blocks and lessons.
   const owner = new Map<string, string>();

@@ -19,8 +19,8 @@
 //    and documentation pages are plain English strings.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import type { Bi, Lang } from './i18n';
-export type { Bi, Lang };
+import type { Bi, En, Lang } from './i18n';
+export type { Bi, En, Lang };
 
 export type Level = 'beginner' | 'intermediate' | 'experienced';
 export const LEVELS: readonly Level[] = ['beginner', 'intermediate', 'experienced'];
@@ -123,7 +123,17 @@ export interface Block {
   docSources?: DocSource[];
   /** Id of the block exam (see Exam). */
   exam?: string;
+  /**
+   * The CEFR level of a language course. It sets the instruction policy
+   * (core/instruction.ts): how much of the explanation layer is shown in the
+   * learner's interface language and how much in the language being learnt.
+   */
+  cefr?: Cefr;
 }
+
+/** A level of the Common European Framework of Reference for languages. */
+export type Cefr = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+export const CEFR_LEVELS: readonly Cefr[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 /** Lesson step of the anatomy (01 §7.2). */
 export type LessonStep = 'hook' | 'look' | 'try' | 'explain' | 'practice' | 'exit' | 'review';

@@ -30,7 +30,10 @@ export function coursePage(id: string): Page {
   return { el: h('div.courses-page', {}, blockCrumbs(id),
     h('h1', {}, t(product.title)),
     h('p.lede', {}, t(product.subtitle ?? product.summary)),
-    ...groups.map((group, gi) => h('section.course-module', {},
+    ...groups.map((group, gi) => group.title && !group.lessons.length ? h('section.course-module.coming', {},
+      h('h2', {}, t(group.title)),
+      // A module listed in the plan whose lessons are not written yet (a language level built module by module).
+      h('p.small.muted', {}, t(bi('Модуль готовится.', 'This module is in preparation.')))) : h('section.course-module', {},
       group.title ? h('h2', {}, t(group.title)) : null,
       group.title && presenterOn() ? h('p.small', {}, h('a', { href: href({ name: 'plan', id, n: gi + 1 }) }, t(PRESENTER_UI.plan))) : null,
       h('div.course-cards', {}, ...group.lessons.map(id => {

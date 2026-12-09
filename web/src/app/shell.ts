@@ -17,6 +17,7 @@ import { exportProgressFile, importProgressFile } from './progress-io';
 import { helpLink } from './help';
 import { coursesPage, professionsPage } from './courses-page';
 import { homePage, professionPage } from './home';
+import { trackPage } from './track-page';
 import { routeNeeds, type Need } from './route-needs';
 import { getTheme, setTheme, shownTheme } from './theme';
 
@@ -46,6 +47,7 @@ async function loadContent(need: Need): Promise<void> {
 /** Pages that paint from the manifest alone. */
 function manifestPage(r: Route): Page {
   if (r.name === 'profession') return professionPage(r.id);
+  if (r.name === 'track') return trackPage(r.id);
   if (r.name === 'professions') return professionsPage();
   if (r.name === 'courses') return coursesPage();
   return homePage();
