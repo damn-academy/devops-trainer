@@ -14,21 +14,21 @@ export const ASSETS = '/cozystack-kw/';
 const NODE_JSON = '/rv64/node/node.json';
 
 const L = {
-  who: bi('RU-DRAFT: Войти как', 'Sign in as'),
-  starting: bi('RU-DRAFT: Платформа запускается', 'The platform is starting'),
-  ready: bi('RU-DRAFT: Платформа работает. Консоль и терминал подключены к API Cozystack в этой вкладке.', 'The platform is running. The console and the terminal talk to the Cozystack API in this tab.'),
-  failed: bi('RU-DRAFT: Платформа не запустилась', 'The platform did not start'),
-  missing: bi('RU-DRAFT: Файлы платформы ещё не опубликованы на этом сайте.', 'The platform files are not published on this site yet.'),
-  nodes: bi('RU-DRAFT: Серверы', 'Servers'),
-  fail: bi('RU-DRAFT: Отключить', 'Power off'),
-  recover: bi('RU-DRAFT: Включить', 'Power on'),
+  who: bi('Войти как', 'Sign in as'),
+  starting: bi('Платформа запускается', 'The platform is starting'),
+  ready: bi('Платформа работает: консоль и терминал подключены к API Cozystack в этой вкладке.', 'The platform is running. The console and the terminal talk to the Cozystack API in this tab.'),
+  failed: bi('Платформа не запустилась', 'The platform did not start'),
+  missing: bi('Файлы платформы на этом сайте ещё не опубликованы, поэтому запустить её здесь пока нельзя.', 'The platform files are not published on this site yet.'),
+  nodes: bi('Серверы', 'Servers'),
+  fail: bi('Отключить сервер', 'Power off'),
+  recover: bi('Включить сервер', 'Power on'),
 };
 
 const IDENTITY_LABELS: Record<string, ReturnType<typeof bi>> = {
-  'platform-admin': bi('RU-DRAFT: администратор платформы', 'platform administrator'),
-  'root-super-admin': bi('RU-DRAFT: суперадминистратор тенанта root (carol)', 'super-administrator of tenant root (carol)'),
-  'root-admin': bi('RU-DRAFT: администратор тенанта root (alice)', 'administrator of tenant root (alice)'),
-  'root-view': bi('RU-DRAFT: наблюдатель тенанта root (bob)', 'viewer of tenant root (bob)'),
+  'platform-admin': bi('администратор платформы', 'platform administrator'),
+  'root-super-admin': bi('суперадминистратор тенанта root (carol)', 'super-administrator of tenant root (carol)'),
+  'root-admin': bi('администратор тенанта root (alice)', 'administrator of tenant root (alice)'),
+  'root-view': bi('наблюдатель тенанта root (bob)', 'viewer of tenant root (bob)'),
 };
 
 async function kubeSource(): Promise<{ wasmUrl: string; wasmExecUrl: string; wasmObject?: { base: string; sha256: string; bytes: number; encoding?: 'gzip' | 'zstd' } }> {
