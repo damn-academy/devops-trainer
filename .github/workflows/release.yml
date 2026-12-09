@@ -13,6 +13,12 @@ on:
 permissions:
   contents: read
 
+# An explicit bash shell runs every step with pipefail, so a script piped
+# into tee (images.sh | tee images.log) fails the step when the script fails.
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
