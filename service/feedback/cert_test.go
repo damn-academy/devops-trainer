@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -75,6 +76,13 @@ func TestCertificateIsIssuedSignedAndShown(t *testing.T) {
 		if !strings.Contains(string(html), want) {
 			t.Fatalf("page lacks %q", want)
 		}
+	}
+	// The buttons work only when the policy lets the page's own script run:
+	// by the nonce of this response, with no inline event handlers.
+	csp := page.Header.Get("Content-Security-Policy")
+	nonce := regexp.MustCompile(`script-src 'nonce-([0-9a-f]+)'`).FindStringSubmatch(csp)
+	if nonce == nil || !strings.Contains(string(html), `<script nonce="`+nonce[1]+`">`) || strings.Contains(string(html), `onclick="`) {
+		t.Fatalf("the page's script is blocked by its policy %q", csp)
 	}
 	page, _ = http.Get(srv.URL + "/cert/" + out["id"] + "?lang=ru")
 	html, _ = io.ReadAll(page.Body)

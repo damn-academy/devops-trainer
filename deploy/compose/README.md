@@ -20,6 +20,10 @@ The real Linux machines of the lessons run in the browser on v86, and v86 needs 
 
 A public certificate (Let's Encrypt) needs a public domain name and a connection from the internet, which a school network usually does not have. `install.sh` therefore creates a small certificate authority on the server (`ca/ca.crt`, valid for ten years) and issues a server certificate for the names and addresses learners open (valid for 825 days, the longest that Apple devices accept, and renewed by every later run of `install.sh` when fewer than 30 days remain). Every learner's computer trusts that authority once, and after that the course opens without warnings. If the school already has its own certificate authority or a certificate for the server, put `server.crt` (with the full chain) and `server.key` into `tls/` and `install.sh` keeps them as long as the list of addresses in `tls/hosts` does not change.
 
+## A virtual machine instead of a server
+
+If the course goes into a virtual machine (VirtualBox, VMware, Hyper-V), switch its network adapter to bridged mode. The machine then gets its own address on the local network, and learners' computers can reach it. In NAT mode, which VirtualBox uses by default, the course opens only on the computer that runs the virtual machine. The course itself needs 1 GB of memory, one or two CPU cores and 10 GB of disk, because the Linux machines run in learners' browsers, not on the server.
+
 ## Install on a server with internet
 
 ```sh
@@ -41,7 +45,7 @@ On any computer with internet and Docker (Linux, macOS or Windows with Docker De
 ```sh
 git clone --depth 1 https://github.com/damn-academy/devops-trainer.git
 cd devops-trainer/deploy/compose
-./pack.sh                 # damn-academy-0.5.1-amd64.tar, about 1.1 GB
+./pack.sh                 # damn-academy-0.5.1-amd64.tar, about 1.5 GB
 ARCH=arm64 ./pack.sh      # for an arm64 server
 ```
 
@@ -72,7 +76,7 @@ Everything a lesson needs comes from the server: the lessons, the diagrams, the 
 
 Learners' reports go to the feedback service on this server. On the review page `https://<server>/admin` (user `token`, password: the admin token from `sudo grep ADMIN_TOKEN .env`) the teacher reads them, answers and keeps notes. The link "Export for the course author" there downloads one JSON file with the course reports, without learners' contacts, notes, replies or terminal output. Bring it to a computer with internet and attach it to a new issue at <https://github.com/damn-academy/devops-trainer/issues/new>, so the authors can fix the course.
 
-Certificates of completion, are issued by this server too. The feedback service signs them with its own key, which it creates in its database on first use, and takes the course titles from the site's catalog over the internal network. A certificate page is `https://<server>/cert/<id>`, so it opens only where the server is reachable, and damn.academy does not know these certificates. The "Add to LinkedIn" button on that page needs internet.
+Certificates of completion are issued by this server too. The feedback service signs them with its own key, which it creates in its database on first use, and takes the course titles from the site's catalog over the internal network. A certificate page is `https://<server>/cert/<id>`, so it opens only where the server is reachable, and damn.academy does not know these certificates. The "Add to LinkedIn" button on that page needs internet.
 
 Links to sources and documentation on other sites, the buttons that open a public AI chat with the question, and the notice about a newer release (turned off in `site-config.json`) need internet. The AI tutor in the page talks to the provider the learner connects in Settings, so it needs internet too, unless that provider is Ollama on the learner's own computer (`http://localhost:11434`); a model server elsewhere on the network has to be served over HTTPS, because the course page cannot call plain HTTP addresses other than localhost.
 

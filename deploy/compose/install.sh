@@ -169,9 +169,13 @@ done
 curl -fsS --cacert tls/ca.crt -o /dev/null https://localhost/healthz \
   || die "the site does not answer on https://localhost/: see 'docker compose logs'"
 
+# A clone has no VERSION file and .env no version: Compose then runs the
+# version written in compose.yml.
+running=$(sed -n 's/^DAMN_ACADEMY_VERSION="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' .env)
+[[ -n $running ]] || running=$(sed -n 's/.*DAMN_ACADEMY_VERSION:-\([0-9][^}]*\)}.*/\1/p' compose.yml | head -1)
 cat <<EOF
 
-damn.academy $(sed -n 's/^DAMN_ACADEMY_VERSION="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' .env) is running.
+damn.academy $running is running.
 
 Learners open one of these addresses:
 $(for h in $hosts; do [[ $h == localhost || $h == 127.0.0.1 ]] || echo "  https://$h/"; done)
