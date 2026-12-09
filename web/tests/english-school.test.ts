@@ -1,0 +1,197 @@
+// @vitest-environment jsdom
+// The English school, phase 0: the languages shelf and the track kind, the
+// instruction policy, the audio manifest and its rendered clips, module 2 of
+// B1, the tense timeline and the scenario role-play.
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { coursePage } from '../src/app/course-page';
+import { trackPage } from '../src/app/track-page';
+import { AUDIO } from '../src/blocks/en-b1/data';
+import { LESSONS } from '../src/blocks/en-b1/lessons';
+import { run, tenseFor, timelineScene } from '../src/blocks/en-b1/timeline';
+import { en, setLang, t } from '../src/core/i18n';
+import { instructionPlan } from '../src/core/instruction';
+import { lintRegistry } from '../src/core/lint';
+import { catalogGroups, PRODUCTS, productById, productRoute, trackOf, visibleProducts } from '../src/core/products';
+import { registry } from '../src/core/registry';
+import { href, parseRoute } from '../src/core/router';
+import type { WidgetCtx } from '../src/core/types';
+import { clipHash, type Sidecar } from '../src/engine/audio/clip';
+import { mountRule } from '../src/engine/lang/rule';
+import { parseDebrief, scenarioSystemPrompt, type Turn } from '../src/engine/trainers/scenario';
+import { TRIP_SCENARIO } from '../src/blocks/en-b1/data';
+
+afterEach(() => setLang('ru'));
+const media = (f: string) => join(process.cwd(), 'public/media/en-b1/audio', f);
+const ctx = (): WidgetCtx => ({ level: 'intermediate', complete: () => {}, record: () => {}, openDoc: () => {}, lessonId: 'x', sectionId: 'y' });
+
+describe('the languages shelf and the track kind', () => {
+  it('shows General English as a track of six levels on the languages shelf, B1 open', () => {
+    const track = productById('english')!;
+    expect(track).toMatchObject({ kind: 'track', shelf: 'languages' });
+    expect(visibleProducts('track')).toContain(track);
+    expect(track.levels!.map((l) => l.name)).toEqual(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
+    expect(track.levels!.filter((l) => !l.coming).map((l) => l.block)).toEqual(['en-b1']);
+    expect(trackOf('en-b1')).toBe(track);
+    expect(parseRoute(href(productRoute(track)))).toEqual({ name: 'track', id: 'english' });
+    expect(catalogGroups(PRODUCTS).find((g) => g.products.includes(track))?.title?.en).toBe('Languages');
+  });
+
+  it.each(['ru', 'en'] as const)('renders the track page in %s with B1 linked and the rest coming', (lang) => {
+    setLang(lang);
+    const el = trackPage('english').el;
+    expect(el.querySelectorAll('.track-level')).toHaveLength(6);
+    expect(el.querySelectorAll('.track-level.coming')).toHaveLength(5);
+    expect(el.querySelector('a.course-card')?.getAttribute('href')).toBe('#/course/en-b1');
+  });
+
+  it('renders the B1 course with the nine lessons of module 2 and the other modules coming', () => {
+    const el = coursePage('en-b1').el;
+    expect(el.querySelectorAll('a.course-card')).toHaveLength(9);
+    expect(el.querySelectorAll('.course-module.coming')).toHaveLength(9);
+    expect(el.querySelector('nav.crumbs a')?.getAttribute('href')).toBe('#/track/english');
+  });
+});
+
+describe('instruction policy', () => {
+  it('follows the table of RESEARCH.md 2.2 for the Russian interface', () => {
+    expect(instructionPlan('A1', 'ru')).toEqual({ rules: 'ru', russian: 'full', feedback: 'ru' });
+    expect(instructionPlan('A2', 'ru')).toMatchObject({ rules: 'en', russian: 'full' });
+    expect(instructionPlan('B1', 'ru')).toEqual({ rules: 'en', russian: 'detail', feedback: 'en-gloss' });
+    expect(instructionPlan('B2', 'ru')).toMatchObject({ russian: 'contrast' });
+    expect(instructionPlan('C2', 'ru')).toMatchObject({ rules: 'en', russian: 'none' });
+    for (const l of ['A1', 'B1', 'C1'] as const) expect(instructionPlan(l, 'en')).toEqual({ rules: 'en', russian: 'none', feedback: 'en' });
+  });
+
+  it('keeps target-language strings untranslated', () => {
+    setLang('ru');
+    expect(t(en('We were walking along the river.'))).toBe('We were walking along the river.');
+  });
+
+  it('renders a B1 rule box in English with the Russian summary under «Подробнее» only in the Russian interface', () => {
+    const props = { cefr: 'B1' as const, title: 'Past perfect', rule: 'Use **had** + past participle.', ru: 'Русское пояснение.', examples: ['It *had* started.'] };
+    setLang('ru');
+    const host = document.createElement('div');
+    mountRule(host, props, ctx());
+    expect(host.querySelector('.lang-rule-body')?.textContent).toContain('Use had + past participle.');
+    expect(host.querySelector('details.lang-rule-more summary')?.textContent).toBe('Подробнее');
+    expect(host.querySelector('.lang-rule-ru')?.textContent).toContain('Русское пояснение.');
+    setLang('en');
+    const host2 = document.createElement('div');
+    mountRule(host2, props, ctx());
+    expect(host2.querySelector('details')).toBeNull();
+    expect(host2.textContent).not.toContain('Русское');
+  });
+
+  it('lints the module without errors and lists its Russian drafts as warnings', () => {
+    const issues = lintRegistry(registry);
+    expect(issues.filter((i) => i.level === 'error' && i.where.includes('en-b1'))).toEqual([]);
+    expect(issues.some((i) => i.level === 'warn' && i.msg.startsWith('RU-DRAFT'))).toBe(true);
+  });
+});
+
+describe('rendered lesson audio', () => {
+  it('has an Opus file and an up-to-date sidecar for every clip of the manifest', async () => {
+    for (const clip of AUDIO.clips) {
+      expect(existsSync(media(`${clip.id}.opus`)), clip.id).toBe(true);
+      const side = JSON.parse(readFileSync(media(`${clip.id}.json`), 'utf8')) as Sidecar;
+      expect(side.hash, `${clip.id}: the text changed after rendering; rerun web/scripts/tts/render.py`).toBe(await clipHash(AUDIO, clip));
+      expect(side.words.length, clip.id).toBeGreaterThan(0);
+      expect(side.peaks.length).toBeGreaterThan(side.duration * side.peaksPerSecond - 2);
+      for (let i = 1; i < side.words.length; i++) expect(side.words[i].s, clip.id).toBeGreaterThanOrEqual(side.words[i - 1].s);
+      expect(side.lines.map((l) => l.text)).toEqual(clip.lines.map((l) => l.text));
+    }
+  });
+
+  it('refers only to clips that exist', () => {
+    const ids = new Set(AUDIO.clips.map((c) => c.id));
+    const used = new Set<string>();
+    const visit = (v: unknown, key = ''): void => {
+      if (typeof v === 'string' && (key === 'clip' || key === 'audio')) used.add(v);
+      else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) visit(x, Array.isArray(v) ? key : k);
+    };
+    visit(LESSONS);
+    expect(used.size).toBeGreaterThan(25);
+    for (const id of used) expect(ids.has(id), id).toBe(true);
+  });
+
+  it('uses only the two main narrators with open weights', () => {
+    expect(Object.values(AUDIO.voices).sort()).toEqual(['bf_emma', 'bm_george']);
+  });
+});
+
+describe('the tense timeline', () => {
+  it('derives the tense from the shape and the place of the event', () => {
+    expect(tenseFor('point', 'at')).toBe('past simple');
+    expect(tenseFor('span', 'at')).toBe('past continuous');
+    expect(tenseFor('point', 'before')).toBe('past perfect');
+    expect(tenseFor('span', 'before')).toBe('past perfect continuous');
+    expect(tenseFor('habit', 'before')).toBe('used to');
+  });
+
+  it('builds up the line, the reference point, the event and the tense', () => {
+    const frames = run({ shape: 'point', place: 'before' }, new Set());
+    expect(frames.map((f) => f.id)).toEqual(['line', 'ref', 'event', 'tense']);
+    expect(frames.at(-1)!.state.tense).toBe('past perfect');
+  });
+
+  it('breaks the meaning when an earlier event is told in the past simple', () => {
+    const frames = run({ shape: 'point', place: 'before' }, new Set(['no-perfect']));
+    const last = frames.at(-1)!;
+    expect(last.state).toMatchObject({ broken: true, tense: 'past simple', place: 'at' });
+    expect(last.stop?.tool).toBe('When we got back, the owner locked the door.');
+  });
+
+  it('gives every drawn object a place and every draggable one a control', () => {
+    for (const narrow of [false, true]) {
+      const objs = timelineScene.objects!(run({ shape: 'point', place: 'at' }, new Set()).at(-1)!, { narrow, p: { shape: 'point', place: 'at' }, animate: false });
+      const event = objs.find((o) => o.key === 'event')!;
+      expect(event.drag?.alt).toBe('knob:place');
+      expect(timelineScene.drop!('event', 'before', {})).toBe('knob:place=before');
+      for (const o of objs) if (o.x !== undefined) expect(o.x).toBeLessThanOrEqual(narrow ? 390 : 800);
+    }
+  });
+});
+
+describe('scenario role-play', () => {
+  const turns: Turn[] = [
+    { who: 'character', text: 'How was the trip?' },
+    { who: 'learner', text: 'It was great. We were sitting in a café when it started to rain.' },
+    { who: 'learner', text: 'By the time we got back the hotel had given our room to someone else.' },
+  ];
+
+  it('keeps the hidden goal and the limits in the system prompt and varies by seed', () => {
+    const p = scenarioSystemPrompt(TRIP_SCENARIO, 1);
+    expect(p).toContain(TRIP_SCENARIO.goal);
+    expect(p).toContain('Level B1');
+    expect(scenarioSystemPrompt(TRIP_SCENARIO, 2)).not.toBe(p);
+  });
+
+  it('keeps a high score only with a quote from the learner', () => {
+    const answer = JSON.stringify({
+      scores: [
+        { id: 'tenses', score: 3, evidence: 'We were sitting in a café when it started to rain', note: 'good' },
+        { id: 'linking', score: 3, evidence: 'and then eventually we flew home', note: 'invented' },
+        { id: 'unknown', score: 3, evidence: null },
+      ],
+      well: ['You used the past continuous for the background.'],
+      next: [{ said: 'By the time we got back the hotel had given our room', better: 'By the time we got back, the hotel had given our room', why: 'comma' }, { said: 'I goed home', better: 'I went home', why: 'never said' }],
+    });
+    const d = parseDebrief(`Here you are: ${answer}`, TRIP_SCENARIO, turns)!;
+    expect(d.scores.find((s) => s.id === 'tenses')).toMatchObject({ score: 3, verified: true });
+    expect(d.scores.find((s) => s.id === 'linking')).toMatchObject({ score: 1, lowered: true });
+    expect(d.scores.some((s) => s.id === 'unknown')).toBe(false);
+    expect(d.next.map((n) => n.said)).toEqual(['By the time we got back the hotel had given our room']);
+    expect(parseDebrief('no json', TRIP_SCENARIO, turns)).toBeNull();
+  });
+
+  it('plays a scenario through the generic role-play widget', () => {
+    const w = registry.widgets.get('roleplay')!;
+    const host = document.createElement('div');
+    const m = w.mount(host, { scenario: TRIP_SCENARIO }, ctx());
+    expect(host.querySelector('.sc-roleplay h3')?.textContent).toBe(TRIP_SCENARIO.title.ru);
+    expect(host.querySelector('.sc-turn')?.textContent).toContain(TRIP_SCENARIO.opening);
+    m.dispose();
+  });
+});
