@@ -17,6 +17,7 @@ import { effectiveStep, hintPolicy, shouldRecord } from '../engine/docs/ladder';
 import { docChip, docFragment, openDoc } from '../engine/docs/viewer';
 import { createSimMachine, type SimMachine } from '../engine/terminal/shell';
 import { mountTerminal, type TerminalHandle } from '../engine/terminal/widget';
+import { attachTermResize } from '../engine/terminal/resize';
 import { prose } from './common';
 import { externalButton } from '../engine/ai/external-panel';
 import { askBox } from './mentor';
@@ -148,6 +149,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
   engineSlot.append(engineBar());
   clear(root);
   root.append(el);
+  const detachResize = attachTermResize(termBox);
 
   el.dataset.feedbackLab = o.key;
   const unregisterFeedback = registerFeedbackSnapshot(el, async () => ({
@@ -534,6 +536,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
       unsubscribeEngine?.();
       unsubscribeCluster?.();
       disposed = true;
+      detachResize();
       if (el.classList.contains('lab-expanded')) document.documentElement.classList.remove('lab-fullscreen');
       term?.dispose();
       machine?.dispose();
