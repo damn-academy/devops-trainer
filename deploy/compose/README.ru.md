@@ -41,7 +41,7 @@ sudo ./install.sh academy.school.lan 10.0.0.5
 ```sh
 git clone --depth 1 https://github.com/damn-academy/devops-trainer.git
 cd devops-trainer/deploy/compose
-./pack.sh                 # damn-academy-0.5.1-amd64.tar, около 1,1 ГБ
+./pack.sh                 # damn-academy-0.5.1-amd64.tar, около 1,5 ГБ
 ARCH=arm64 ./pack.sh      # для сервера на arm64
 ```
 
