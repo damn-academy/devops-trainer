@@ -1,0 +1,139 @@
+// Widgets of the three journalism trainers. The checks live in trainers.ts;
+// these functions only draw, collect the answer and mark the section done.
+
+import { h } from '../../core/dom';
+import type { Mounted, WidgetCtx, WidgetReg } from '../../core/types';
+import { parseGrader, verifyScores, type CriterionScore } from '../quiz/rubric';
+import { randomSeed } from '../deptsim/model';
+import { ai } from '../ai/service';
+import { DOSSIER, LEDES, PYRAMID } from '../../newsroom/trainer-data';
+import { exchange, type Exchange, type ExchangeAi } from './exchange';
+import { css } from './widget';
+import { T, tx } from './strings';
+import { prose } from './world';
+import { LEDE_RUBRIC, VERDICTS, checkFactcheck, checkLede, checkPyramid, ledeRubricPrompt, shuffled, type FactcheckAnswer, type Verdict } from './trainers';
+
+const mark = (ok: boolean) => (ok ? '✓ ' : '✗ ');
+function frame(el: HTMLElement): { root: HTMLElement; done(): void } {
+  const root = h('div.newsroom');
+  const style = h('style', {}, css);
+  el.append(style, root);
+  return { root, done: () => { root.remove(); style.remove(); } };
+}
+const button = (label: string, onclick: () => void) => {
+  const b = h('button.btn', { type: 'button' }, label) as HTMLButtonElement;
+  b.onclick = onclick;
+  return b;
+};
+
+export function mountLede(el: HTMLElement, _props: unknown, ctx: WidgetCtx, service: ExchangeAi = ai(), now: () => number = () => Date.now()): Mounted {
+  const { root, done } = frame(el);
+  let index = randomSeed() % LEDES.length;
+  let started = 0;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let ex: Exchange | undefined;
+  const draw = () => {
+    clearInterval(timer);
+    ex?.dispose();
+    const item = LEDES[index];
+    root.replaceChildren(h('h3', {}, tx(T.lede)), h('p', {}, prose(item.situation)));
+    const box = h('div');
+    root.append(button(tx(T.ledeStart), () => {
+      started = now();
+      const left = h('p', { role: 'timer' });
+      const ta = h('textarea', { rows: 4, 'aria-label': tx(T.lede) }) as HTMLTextAreaElement;
+      const result = h('div', { role: 'status' });
+      const tick = () => { left.textContent = `${Math.max(0, item.seconds - Math.floor((now() - started) / 1000))} ${tx(T.seconds)}`; };
+      tick();
+      timer = setInterval(tick, 500);
+      box.replaceChildren(h('ul', {}, ...item.facts.map((f) => h('li', {}, prose(f.text)))), left, ta, button(tx(T.ledeCheck), () => {
+        clearInterval(timer);
+        const r = checkLede(item, ta.value, (now() - started) / 1000);
+        result.replaceChildren(
+          h('p', {}, h('strong', {}, tx(r.passed ? T.passed : T.notPassed))),
+          h('ul', {},
+            h('li', {}, mark(r.lengthOk), `${tx(T.length)} ${item.minWords}–${item.maxWords}: ${r.words} ${tx(T.words)}`),
+            h('li', {}, mark(!r.missing.length), tx(T.essentials), r.missing.length ? `: ${r.missing.map((id) => prose(item.facts.find((f) => f.id === id)!.text)).join('; ')}` : ''),
+            h('li', {}, mark(!r.rumours.length), tx(T.rumours)),
+            h('li', {}, mark(r.attribution), tx(T.attribution)),
+            h('li', {}, mark(!r.opinion.length), tx(T.noOpinion), r.opinion.length ? `: ${r.opinion.join(', ')}` : ''),
+            h('li', {}, mark(r.inTime), tx(T.inTime))),
+        );
+        if (r.passed) ctx.complete();
+        ex?.dispose();
+        const text = ta.value;
+        ex = exchange(ledeRubricPrompt(item, text), (answer) => {
+          const g = parseGrader(answer);
+          const scores: CriterionScore[] = verifyScores(g?.answers[0]?.criteria ?? [], text);
+          ex?.dispose();
+          result.append(h('h4', {}, tx(T.rubric)), h('ul', {}, ...LEDE_RUBRIC.criteria.map((c) => {
+            const s = scores.find((x) => x.id === c.id);
+            return h('li', {}, `${tx(c.title)}: ${s ? s.score : 0}/3`, s?.lowered ? ` (${tx(T.notConfirmed)})` : '', s?.note ? ` — ${s.note}` : '');
+          })));
+        }, service, 600);
+        result.append(ex.el);
+      }), result);
+    }), box, button(tx(T.ledeNext), () => { index = (index + 1) % LEDES.length; draw(); }));
+  };
+  draw();
+  return { dispose() { clearInterval(timer); ex?.dispose(); done(); } };
+}
+
+export function mountPyramid(el: HTMLElement, _props: unknown, ctx: WidgetCtx): Mounted {
+  const { root, done } = frame(el);
+  let order = shuffled(PYRAMID, randomSeed());
+  const result = h('div', { role: 'status' });
+  const draw = () => {
+    const list = h('ol', {}, ...order.map((pid, i) => h('li', {},
+      h('p', {}, prose(PYRAMID.paragraphs.find((p) => p.id === pid)!.text)),
+      h('div.nr-row', {},
+        i > 0 ? button(tx(T.up), () => { [order[i - 1], order[i]] = [order[i], order[i - 1]]; order = [...order]; draw(); }) : null,
+        i < order.length - 1 ? button(tx(T.down), () => { [order[i + 1], order[i]] = [order[i], order[i + 1]]; order = [...order]; draw(); }) : null))));
+    root.replaceChildren(h('h3', {}, tx(T.pyramid)), h('p', {}, prose(PYRAMID.title)), list, button(tx(T.pyramidCheck), () => {
+      const r = checkPyramid(PYRAMID, order);
+      result.replaceChildren(
+        h('p', {}, h('strong', {}, tx(r.passed ? T.passed : T.notPassed))),
+        h('p', {}, `${tx(T.order)}: ${r.correctPairs} / ${r.pairs} (${r.score}%)`),
+        h('h4', {}, tx(T.cut)),
+        h('ul', {}, ...r.cuts.map((c) => h('li', {}, `${c.keep} ${tx(T.keep)}: `, c.lost.length ? h('span.nr-false', {}, `${tx(T.lost)} (${c.lost.length})`) : '✓'))));
+      if (r.passed) ctx.complete();
+    }), result);
+  };
+  draw();
+  return { dispose: done };
+}
+
+export function mountFactcheck(el: HTMLElement, _props: unknown, ctx: WidgetCtx): Mounted {
+  const { root, done } = frame(el);
+  const answers: FactcheckAnswer[] = DOSSIER.claims.map((c) => ({ claim: c.id, verdict: '', doc: '', quote: '' }));
+  const result = h('div', { role: 'status' });
+  const vLabel = (v: Verdict) => tx(T[`v${v}` as 'vtrue']);
+  root.append(h('h3', {}, tx(T.factcheck)), h('p', {}, prose(DOSSIER.title)),
+    ...DOSSIER.docs.map((d) => h('details', {}, h('summary', {}, `${prose(d.title)} — ${prose(d.outlet)}`), h('p', {}, prose(d.text)))),
+    ...DOSSIER.claims.map((c, i) => {
+      const verdict = h('select', { 'aria-label': tx(T.verdict) }, h('option', { value: '' }, '—'), ...VERDICTS.map((v) => h('option', { value: v }, vLabel(v)))) as HTMLSelectElement;
+      verdict.onchange = () => { answers[i].verdict = verdict.value as Verdict | ''; };
+      const docSel = h('select', { 'aria-label': tx(T.evidence) }, h('option', { value: '' }, '—'), ...DOSSIER.docs.map((d) => h('option', { value: d.id }, prose(d.title)))) as HTMLSelectElement;
+      docSel.onchange = () => { answers[i].doc = docSel.value; };
+      const quote = h('textarea', { rows: 2, 'aria-label': tx(T.quote) }) as HTMLTextAreaElement;
+      quote.oninput = () => { answers[i].quote = quote.value; };
+      return h('section', {}, h('p', {}, h('strong', {}, prose(c.text))), h('label', {}, tx(T.verdict), ' ', verdict), h('label', {}, tx(T.evidence), ' ', docSel), h('label', {}, tx(T.quote), quote));
+    }),
+    button(tx(T.fcCheck), () => {
+      const r = checkFactcheck(DOSSIER, answers);
+      result.replaceChildren(h('p', {}, h('strong', {}, `${tx(r.passed ? T.passed : T.notPassed)} · ${r.score}%`)), h('ul', {}, ...r.results.map((x) => {
+        const c = DOSSIER.claims.find((y) => y.id === x.claim)!;
+        const why = [!x.verdictOk && tx(T.wrongVerdict), x.satireTrap && tx(T.satire), !x.satireTrap && !x.docOk && tx(T.wrongDoc), !x.quoteOk && tx(T.quoteMissing)].filter(Boolean).join('; ');
+        return h('li', {}, mark(x.ok), prose(c.text), why ? ` — ${why}` : '', x.ok ? null : h('div.small', {}, prose(c.explain)));
+      })));
+      if (r.passed) ctx.complete();
+    }), result);
+  return { dispose: done };
+}
+
+export const trainerWidgets: WidgetReg[] = [
+  { id: 'news.lede', mount: (el, props, ctx) => mountLede(el, props, ctx) },
+  { id: 'news.pyramid', mount: mountPyramid },
+  { id: 'news.factcheck', mount: mountFactcheck },
+];
+
