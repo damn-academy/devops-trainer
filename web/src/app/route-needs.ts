@@ -5,6 +5,7 @@
 // settings, the sandbox) need every block.
 
 import type { Route } from '../core/router';
+import { productById } from '../core/products';
 
 export type Need =
   /** Rendered by the shell from the manifest, without the content pages chunk. */
@@ -25,9 +26,12 @@ export interface NeedLookup {
 
 export function routeNeeds(r: Route, lookup: NeedLookup): Need {
   switch (r.name) {
+    case 'profession':
+      // DevOps and professions built from courses are drawn from the manifest;
+      // another profession is one block drawn like a course.
+      return r.id === 'devops' || productById(r.id)?.courses ? { kind: 'manifest' } : { kind: 'blocks', blocks: [r.id] };
     case 'home':
     case 'professions':
-    case 'profession':
     case 'track':
     case 'courses':
       return { kind: 'manifest' };

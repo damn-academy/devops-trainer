@@ -173,6 +173,8 @@ export function blockCrumbs(id: string): HTMLElement {
   const track = product?.track ? productById(product.track) : undefined;
   return h('nav.crumbs', { 'aria-label': 'breadcrumbs' },
     track ? h('a', { href: href({ name: 'track', id: track.id }) }, t(track.title))
-      : product?.kind === 'course' ? h('a', { href: href({ name: 'courses' }) }, t(bi('Курсы', 'Courses'))) : crumbProfession(),
-    ' › ', h('a', { href: href(product?.kind === 'course' ? { name: 'course', id } : { name: 'block', id }) }, t(product?.title ?? block?.title ?? bi(id, id))));
+      : product?.kind === 'course' ? h('a', { href: href({ name: 'courses' }) }, t(bi('Курсы', 'Courses')))
+      : product?.kind === 'profession' ? h('a', { href: href({ name: 'professions' }) }, t(bi('Профессии', 'Professions')))
+      : crumbProfession(),
+    ' › ', h('a', { href: href(product?.kind === 'course' ? { name: 'course', id } : product?.kind === 'profession' ? { name: 'profession', id } : { name: 'block', id }) }, t(product?.title ?? block?.title ?? bi(id, id))));
 }

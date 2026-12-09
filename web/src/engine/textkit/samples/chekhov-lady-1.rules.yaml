@@ -1,0 +1,9 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "молодая дама‸, невысокого", rule: punct.apposition }
+  - { at: "роста блондинка‸, в берете", rule: punct.apposition }
+  - { at: "гуляла одна‸, всё в том же", rule: punct.detached }
+  - { at: "том же берете‸, с белым", rule: punct.detached }
+fragile:
+  # Chekhov writes «не лишнее» apart; today's norm is «нелишне».
+  - { at: "было бы ‸не лишнее‸ познакомиться", why: "author's spelling of the 1890s" }

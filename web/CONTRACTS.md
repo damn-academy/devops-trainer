@@ -181,6 +181,13 @@ Pages come from commands (`man`, `help`) and from `docs: DocPage[]` (ids like
   keys. `applyDrill(engine, start, keys)` (`session.ts`) replays keys headless
   for tests and for the comparison with the real Vim and Emacs. CodeMirror
   loads only with the widget. Sample drills: `#/lab/editor-keys`.
+- **Proofreader's trainers** (`src/engine/proof` on `textkit`, `textmark`, `refcompare`; profession «Корректор и литературный редактор»):
+  `{ kind: 'widget', widget: 'proof.page' | 'proof.punct' | 'proof.typo', props: { text?, texts?, ... } }`.
+  Texts are `textkit/1` annotations (`src/engine/textkit/samples/<id>.json`)
+  made by `npm run annotate:texts` from `<id>.md` and `<id>.rules.yaml`; never
+  edit the JSON by hand. A learner's variant comes from a seed (learner id,
+  exercise, attempt), and the key is a by-product of injection. Scoring is by
+  result, not by the shape of the marks. Sample page: `#/lab/proof`.
 
 ## Progress store
 
