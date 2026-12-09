@@ -3,7 +3,7 @@
 # images, Docker's Ubuntu 24.04 packages and the files of this directory.
 #
 #   ./pack.sh [version]          default: the version in compose.yml
-#   ARCH=arm64 ./pack.sh 0.5.1   for an arm64 server (default amd64)
+#   ARCH=arm64 ./pack.sh 0.5.2   for an arm64 server (default amd64)
 #   DEBS=0 ./pack.sh             without Docker's packages (the server has Docker)
 #
 # Run it on any machine with internet and Docker (Linux, macOS or Windows
