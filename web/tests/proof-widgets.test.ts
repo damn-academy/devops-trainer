@@ -61,7 +61,7 @@ describe('punctuation placement', () => {
     expect(completed).toBe(1);
     // A dispute from the detail of a gap goes to the log.
     click(root.querySelector(`[data-gap="${want[1].id}"]`));
-    click([...root.querySelectorAll('.pf-detail button')].find((b) => b.textContent?.endsWith('Оспорить')));
+    click([...root.querySelectorAll('.pf-detail button')].find((b) => b.textContent?.endsWith('Оспорить оценку')));
     (root.querySelector('.pf-detail textarea') as HTMLTextAreaElement).value = 'Я считаю, что верно без запятой.';
     click([...root.querySelectorAll('.pf-detail button')].at(-1));
     expect(listDisputes()).toMatchObject([{ exercise: 'proof.punct:tolstoy-anna-1', itemId: want[1].id, learner: '', expected: ',' }]);

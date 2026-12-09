@@ -21,7 +21,7 @@ Every result row has a "Dispute" button that saves the learner's argument to the
 { kind: 'widget', widget: 'proof.typo', props: { text: 'chekhov-fat-thin-1', paragraphs: 2 } }
 ```
 
-`text` picks one text, `texts` offers several, and with neither the learner chooses among all sample texts. `rules` filters by rule code (a prefix ends with a dot), `mix` weighs the fault groups (`orth`, `punct-remove`, `punct-insert`, `gram`, `typo`), `count` or `density` sets the number of errors. The sample page `#/lab/proof` shows all three trainers. The hidden profession `#/profession/editor` hosts the skeleton of module 4 (punctuation) with the punctuation trainer in every topic lesson.
+`text` picks one text, `texts` offers several, and with neither the learner chooses among all sample texts. `rules` filters by rule code (a prefix ends with a dot), `mix` weighs the fault groups (`orth`, `punct-remove`, `punct-insert`, `gram`, `typo`), `count` or `density` sets the number of errors. The sample page `#/lab/proof` shows all three trainers. The hidden profession `#/profession/editor` hosts module 4 on punctuation: every lesson has its theory, and the lessons whose rules have marks in the sample texts also have the punctuation trainer.
 
 Each check records an `x.proof.check`, `x.proof.punct` or `x.proof.typo` event with the text, recall, precision and score, and marks the section done.
 

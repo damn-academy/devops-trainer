@@ -9,7 +9,7 @@ import type { Mounted, WidgetCtx } from '../../core/types';
 import { scoreSlots, type SlotScore } from '../refcompare/gaps';
 import { buildGapExercise, normalizeMarks } from '../textkit/gaps';
 import type { GapExercise } from '../textkit/types';
-import { disputeButton, disputesFooter, pct, pickTexts, ruleTitle, textHeader, type TextProps } from './common';
+import { disputeButton, disputesFooter, pct, pickTexts, ruleShort, ruleTitle, textHeader, type TextProps } from './common';
 import { L } from './strings';
 import './proof.css';
 
@@ -91,7 +91,7 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
         };
         paras[paras.length - 1].append(btn);
         // After the check every gap where a mark stood shows its rule under the text.
-        if (result && g.expected) paras[paras.length - 1].append(h('sub.gp-rule', {}, g.rules.map(ruleTitle).map((x) => x.replace(/^RU-DRAFT: /, '')).join('; ')));
+        if (result && g.expected) paras[paras.length - 1].append(h('sub.gp-rule', {}, g.rules.map(ruleShort).join('; ')));
       }
     }
     text.replaceChildren(...paras);

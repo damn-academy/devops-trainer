@@ -43,6 +43,12 @@ export function ruleTitle(code: string): string {
   return r ? t(r.title) : code;
 }
 
+/** The short name of a rule for a mark inside the text; falls back to the full title. */
+export function ruleShort(code: string): string {
+  const r = ruleByCode(code);
+  return r ? t(r.short ?? r.title) : code;
+}
+
 /** The title, the source and, for several texts, a picker. */
 export function textHeader(texts: AnnotatedText[], current: AnnotatedText, onPick: (id: string) => void): HTMLElement {
   const picker =
