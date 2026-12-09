@@ -25,10 +25,9 @@ export const MODELS = [
   { id: 'onnx-community/whisper-small', label: 'Whisper small', mb: { wasm: 249, webgpu: 486 } },
 ] as const;
 
-// RU-DRAFT: the Russian halves are an agent's draft waiting for the owner's rewrite.
 const S = {
   title: bi('Замер распознавания речи на этом устройстве', 'Speech recognition benchmark on this device'),
-  intro: bi('RU-DRAFT: Страница скачивает модели Whisper и распознаёт девять фраз курса с известным текстом. Результат копируется в JSON.', 'The page downloads Whisper models and transcribes nine course clips whose text is known. Copy the results as JSON when the runs finish.'),
+  intro: bi('Страница скачивает модели Whisper и распознаёт девять фраз курса, текст которых известен заранее. Когда замеры закончатся, скопируйте результаты в формате JSON.', 'The page downloads Whisper models and transcribes nine course clips whose text is known. Copy the results as JSON when the runs finish.'),
   device: bi('Устройство', 'Device'),
   run: bi('Запустить', 'Run'),
   runAll: bi('Запустить все четыре', 'Run all four'),
@@ -36,7 +35,7 @@ const S = {
   copied: bi('Скопировано.', 'Copied.'),
   noGpu: bi('WebGPU недоступен в этом браузере', 'WebGPU is not available in this browser'),
   loading: bi('Загрузка модели', 'Loading the model'),
-  running: bi('Распознаю', 'Transcribing'),
+  running: bi('Идёт распознавание', 'Transcribing'),
 };
 
 interface Asr {

@@ -86,8 +86,8 @@ export const SPEAKERS = { emma: 'Emma', george: bi('Вы (Джордж)', 'You (
 
 export const TRIP_SCENARIO: Scenario = {
   id: 'en-b1.trip-story',
-  title: bi('RU-DRAFT: Расскажите другу о поездке', 'Tell a friend what happened on a trip'),
-  task: bi('RU-DRAFT: Вы вернулись из поездки. Подруга Эмма расспрашивает, как всё прошло. Расскажите историю по порядку: что вы делали, что случилось неожиданно и что было до этого. Используйте past simple, past continuous и past perfect.', 'You are back from a trip. Your friend Emma asks how it went. Tell the story in order: what you were doing, what happened unexpectedly and what had happened before. Use the past simple, the past continuous and the past perfect.'),
+  title: bi('Рассказ подруге о поездке', 'Tell a friend what happened on a trip'),
+  task: bi('Вы вернулись из поездки, и подруга Эмма расспрашивает, как всё прошло. Расскажите ей историю по порядку: чем вы были заняты, что случилось неожиданно и что произошло до этого. Для этого вам понадобятся past simple, past continuous и past perfect.', 'You are back from a trip. Your friend Emma asks how it went. Tell the story in order: what you were doing, what happened unexpectedly and what had happened before. Use the past simple, the past continuous and the past perfect.'),
   character: 'Emma, a friendly British woman in her thirties, the learner’s friend. She is curious, reacts warmly and asks follow-up questions.',
   goal: 'Find out one thing that went wrong on the trip and how it ended, and whether the learner would go there again. Ask what the learner was doing when something happened, and what had happened before it, so the learner needs the past continuous and the past perfect.',
   limits: 'Level B1: everyday vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use the past simple, the past continuous and the past perfect naturally in your own turns.',
@@ -99,10 +99,10 @@ export const TRIP_SCENARIO: Scenario = {
     'Ask about the weather and how it affected the plans.',
   ],
   criteria: [
-    { id: 'story', title: bi('RU-DRAFT: История рассказана по порядку', 'The story is told in order'), rubric: '0: no story; 3: a clear sequence with a beginning, a problem and an ending.' },
-    { id: 'tenses', title: bi('RU-DRAFT: Времена рассказа', 'Narrative tenses'), rubric: '0: only the present; 3: the past simple, the past continuous for background and the past perfect for an earlier event, used correctly.' },
-    { id: 'linking', title: bi('RU-DRAFT: Связки', 'Linking words'), rubric: '0: none; 3: several linkers such as when, while, by the time, then, in the end, so, although.' },
-    { id: 'interaction', title: bi('RU-DRAFT: Разговор', 'Conversation'), rubric: '0: one-word answers; 3: answers the questions, adds details and keeps the conversation going.' },
+    { id: 'story', title: bi('История рассказана по порядку', 'The story is told in order'), rubric: '0: no story; 3: a clear sequence with a beginning, a problem and an ending.' },
+    { id: 'tenses', title: bi('Времена рассказа выбраны верно', 'Narrative tenses'), rubric: '0: only the present; 3: the past simple, the past continuous for background and the past perfect for an earlier event, used correctly.' },
+    { id: 'linking', title: bi('События связаны связками', 'Linking words'), rubric: '0: none; 3: several linkers such as when, while, by the time, then, in the end, so, although.' },
+    { id: 'interaction', title: bi('Разговор поддержан', 'Conversation'), rubric: '0: one-word answers; 3: answers the questions, adds details and keeps the conversation going.' },
   ],
   debriefLanguage: 'en+ru',
   maxTurns: 8,

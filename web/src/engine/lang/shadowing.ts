@@ -24,7 +24,6 @@ export interface ShadowingProps {
   items: { clip: string }[];
 }
 
-// RU-DRAFT: the Russian halves below are an agent's draft waiting for the owner's rewrite.
 export function commentText(c: Comment): Bi {
   const pct = (x: number) => Math.round(Math.abs(x - 1) * 100);
   switch (c.kind) {
@@ -32,10 +31,10 @@ export function commentText(c: Comment): Bi {
     case 'too-short': return bi('Запись намного короче фразы: похоже, прозвучала только её часть.', 'The recording is much shorter than the phrase: it looks like only part of it was said.');
     case 'tempo': return c.dir === 'slow'
       ? bi(`Вы говорите на ${pct(c.ratio)}% медленнее диктора. Сначала сократите паузы, потом ускоряйтесь.`, `You speak ${pct(c.ratio)}% slower than the speaker. Shorten the pauses first, then speed up.`)
-      : bi(`Вы говорите на ${pct(c.ratio)}% быстрее диктора; замедлитесь, чтобы слова не сливались.`, `You speak ${pct(c.ratio)}% faster than the speaker; slow down so the words stay clear.`);
+      : bi(`Вы говорите на ${pct(c.ratio)}% быстрее диктора. Говорите чуть медленнее, чтобы слова не сливались.`, `You speak ${pct(c.ratio)}% faster than the speaker; slow down so the words stay clear.`);
     case 'pause-inside': return bi(`Пауза ${c.ms} мс между «${c.word}» и «${c.next}» разрывает одну смысловую группу. Скажите их вместе.`, `A ${c.ms} ms pause between “${c.word}” and “${c.next}” breaks one chunk. Say them together.`);
     case 'pause-in-word': return bi(`Пауза ${c.ms} мс посреди слова «${c.word}»: повторите слово по слогам, потом целиком.`, `A ${c.ms} ms pause in the middle of “${c.word}”: practise the word in syllables, then as a whole.`);
-    case 'pause-missed': return bi(`После «${c.word}» диктор делает паузу, а вы нет. Пауза на границе помогает слушателю.`, `The speaker pauses after “${c.word}” and you do not. A pause at the boundary helps the listener.`);
+    case 'pause-missed': return bi(`После «${c.word}» диктор делает паузу, а вы нет. Пауза на границе смысловых групп помогает слушателю понять фразу.`, `The speaker pauses after “${c.word}” and you do not. A pause at the boundary helps the listener.`);
     case 'stretched': return bi(`Слово «${c.word}» звучит заметно дольше остальных: возможно, вы на нём споткнулись.`, `“${c.word}” is much longer than your other words: you may have hesitated on it.`);
     case 'rushed': return bi(`Слово «${c.word}» проглочено: оно короче, чем требует темп фразы.`, `“${c.word}” is swallowed: it is shorter than the pace of the phrase needs.`);
     case 'all-clear': return bi('Темп и паузы совпадают с дикторскими, ни одно слово не растянуто и не проглочено.', 'Your pace and pauses match the speaker’s, and no word is stretched or swallowed.');

@@ -13,28 +13,27 @@ import { copyScenarioPrompt, debriefPrompt, parseDebrief, scenarioSystemPrompt, 
 import { clearDraft, loadDraft, saveDraft } from './storage';
 import './scenario.css';
 
-// RU-DRAFT: every Russian string in this object is an agent's draft waiting for the owner's rewrite.
 const S = {
   you: bi('Вы', 'You'),
   send: bi('Отправить', 'Send'),
   debrief: bi('Разбор разговора', 'Debrief'),
   restart: bi('Начать заново', 'Start again'),
   copy: bi('Скопировать упражнение для другого чата', 'Copy the exercise for another chat'),
-  copied: bi('Упражнение скопировано. Вставьте его в чат с нейросетью и разговаривайте там; разбор попросите словом Debrief.', 'The exercise is copied. Paste it into a chat with an AI and talk there; ask for feedback with the word Debrief.'),
-  selfReview: bi('Я поговорил в другом чате и прочитал разбор', 'I talked in another chat and read the feedback'),
+  copied: bi('Упражнение скопировано. Вставьте его в чат с нейросетью и разговаривайте там, а когда закончите, напишите Debrief, чтобы получить разбор.', 'The exercise is copied. Paste it into a chat with an AI and talk there; ask for feedback with the word Debrief.'),
+  selfReview: bi('Разговор в другом чате закончен, разбор прочитан', 'I talked in another chat and read the feedback'),
   input: bi('Ваша реплика по-английски', 'Your turn, in English'),
   busy: bi('Собеседник отвечает…', 'Your partner is answering…'),
   noAi: bi('Чтобы разговаривать на странице, подключите нейросеть в настройках. Можно и без неё: скопируйте упражнение в любой чат с нейросетью.', 'To talk on this page, connect an AI in the settings. You can also copy the exercise into any AI chat.'),
   settings: bi('настройках', 'settings'),
   error: bi('Нейросеть не ответила. Попробуйте ещё раз.', 'The AI did not answer. Try again.'),
-  badDebrief: bi('Разбор пришёл в неожиданном виде; ниже он показан как есть.', 'The feedback came in an unexpected form; it is shown as it is below.'),
+  badDebrief: bi('Нейросеть прислала разбор не в том виде, которого ждала страница, поэтому ниже он показан как есть.', 'The feedback came in an unexpected form; it is shown as it is below.'),
   well: bi('Что получилось', 'What went well'),
   next: bi('Следующий шаг', 'Next steps'),
   scores: bi('Оценка по критериям', 'Scores'),
-  lowered: bi('цитата не найдена в ваших репликах, оценка снижена до 1', 'the quote is not in your turns, so the score was lowered to 1'),
+  lowered: bi('этой цитаты нет в ваших репликах, поэтому оценка снижена до 1', 'the quote is not in your turns, so the score was lowered to 1'),
   said: bi('Вы сказали', 'You said'),
   better: bi('Лучше', 'Better'),
-  howto: bi('RU-DRAFT: Пишите реплики по-английски и нажимайте «Отправить». Когда разговор закончится, нажмите «Разбор разговора».', 'Write your turns in English and press Send. When the conversation ends, press Debrief.'),
+  howto: bi('Пишите реплики по-английски и нажимайте «Отправить». Когда разговор закончится, нажмите «Разбор разговора»: разбор начнётся с того, что у вас получилось, а потом покажет, что улучшить.', 'Write your turns in English and press Send. When the conversation ends, press Debrief.'),
 };
 
 export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, service?: Pick<AiService, 'status' | 'ready' | 'onChange' | 'stream'>): Mounted {

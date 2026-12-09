@@ -311,15 +311,15 @@ export const PRODUCTS: Product[] = [
     id: 'english',
     shelf: 'languages',
     title: bi('Общий английский: от A1 до C2', 'General English: A1 to C2'),
-    card: bi('RU-DRAFT: Шесть уровней по шкале CEFR, от первых фраз до свободного владения: грамматика на живых моделях, аудирование, произношение с записью голоса и разговор с нейросетью.', 'Six CEFR levels, from first phrases to mastery: grammar as living models, listening, pronunciation with voice recording and conversation with an AI.'),
-    summary: bi('RU-DRAFT: Линейка общего английского: шесть курсов-уровней по шкале CEFR, которые проходятся по порядку.', 'The General English line: six level courses on the CEFR scale, taken in order.'),
+    card: bi('Шесть уровней по шкале CEFR, от первых фраз до свободного владения. Грамматика объясняется на живых моделях, слух тренируется на записях, произношение разбирается по записи вашего голоса, а говорить вы учитесь в разговоре с нейросетью.', 'Six CEFR levels, from first phrases to mastery: grammar as living models, listening, pronunciation with voice recording and conversation with an AI.'),
+    summary: bi('Линейка общего английского из шести курсов-уровней по шкале CEFR, которые проходятся по порядку.', 'The General English line: six level courses on the CEFR scale, taken in order.'),
     levels: [
-      { block: 'en-a1', name: 'A1', hours: 55, coming: true, title: bi('A1: первые шаги', 'A1: first steps'), summary: bi('RU-DRAFT: Знакомство, числа, время, семья, покупки и простые вопросы.', 'Introductions, numbers, time, family, shopping and simple questions.') },
-      { block: 'en-a2', name: 'A2', hours: 70, coming: true, title: bi('A2: повседневная жизнь', 'A2: everyday life'), summary: bi('RU-DRAFT: Прошлое и планы, путешествия, работа, сравнения, просьбы и советы.', 'The past and plans, travel, work, comparisons, requests and advice.') },
-      { block: 'en-b1', name: 'B1', hours: 90, title: bi('B1: самостоятельный пользователь', 'B1: independent user'), summary: bi('RU-DRAFT: Рассказы о прошлом, процессы, предположения, чужая речь и дискуссия.', 'Stories about the past, processes, hypotheticals, reported speech and discussion.') },
-      { block: 'en-b2', name: 'B2', hours: 100, coming: true, title: bi('B2: уверенный пользователь', 'B2: confident user'), summary: bi('RU-DRAFT: Сложные времена и модальность, аргументация, деловая переписка и естественная речь.', 'Complex tenses and modality, argument, business writing and natural speech.') },
-      { block: 'en-c1', name: 'C1', hours: 103, coming: true, title: bi('C1: профессиональное владение', 'C1: proficient user'), summary: bi('RU-DRAFT: Регистр и стиль, идиоматика, академическое письмо и публичные выступления.', 'Register and style, idiom, academic writing and public speaking.') },
-      { block: 'en-c2', name: 'C2', hours: 100, coming: true, title: bi('C2: свободное владение', 'C2: mastery'), summary: bi('RU-DRAFT: Тонкости значения, литература, юмор и речь носителей в любом темпе.', 'Shades of meaning, literature, humour and native speech at any pace.') },
+      { block: 'en-a1', name: 'A1', hours: 55, coming: true, title: bi('A1: первые шаги', 'A1: first steps'), summary: bi('Как познакомиться, назвать числа и время, рассказать о семье, сделать покупку и задать простой вопрос.', 'Introductions, numbers, time, family, shopping and simple questions.') },
+      { block: 'en-a2', name: 'A2', hours: 70, coming: true, title: bi('A2: повседневная жизнь', 'A2: everyday life'), summary: bi('Как рассказать о прошлом и планах, о поездках и работе, сравнить, попросить и посоветовать.', 'The past and plans, travel, work, comparisons, requests and advice.') },
+      { block: 'en-b1', name: 'B1', hours: 90, title: bi('B1: самостоятельный пользователь', 'B1: independent user'), summary: bi('Как рассказать историю о прошлом, объяснить, как что устроено, построить предположение, передать чужие слова и поспорить.', 'Stories about the past, processes, hypotheticals, reported speech and discussion.') },
+      { block: 'en-b2', name: 'B2', hours: 100, coming: true, title: bi('B2: уверенный пользователь', 'B2: confident user'), summary: bi('Сложные времена и модальные глаголы, аргументация, деловая переписка и естественная разговорная речь.', 'Complex tenses and modality, argument, business writing and natural speech.') },
+      { block: 'en-c1', name: 'C1', hours: 103, coming: true, title: bi('C1: профессиональное владение', 'C1: proficient user'), summary: bi('Регистр и стиль, идиомы, академическое письмо и публичные выступления.', 'Register and style, idiom, academic writing and public speaking.') },
+      { block: 'en-c2', name: 'C2', hours: 100, coming: true, title: bi('C2: свободное владение', 'C2: mastery'), summary: bi('Тонкие оттенки значения, литература, юмор и речь носителей в любом темпе.', 'Shades of meaning, literature, humour and native speech at any pace.') },
     ],
   },
   {
@@ -329,8 +329,8 @@ export const PRODUCTS: Product[] = [
     track: 'english',
     shelf: 'languages',
     title: bi('Английский B1: самостоятельный пользователь', 'English B1: independent user'),
-    summary: bi('RU-DRAFT: Курс уровня B1 линейки общего английского.', 'The B1 course of the General English line.'),
-    subtitle: bi('RU-DRAFT: Правила даются по-английски, краткий пересказ по-русски открывается кнопкой «Подробнее». Открыт модуль 2, «Рассказы о прошлом».', 'Rules are in English. Module 2, “Narratives”, is open.'),
+    summary: bi('Курс уровня B1 в линейке общего английского.', 'The B1 course of the General English line.'),
+    subtitle: bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Подробнее». Сейчас открыт модуль 2, «Рассказы о прошлом».', 'Rules are in English. Module 2, “Narratives”, is open.'),
   },
 ];
 
@@ -361,7 +361,7 @@ export const BUSINESS_SHELF = {
 const BUSINESS_ORDER = ['marketing', 'sales', 'product', 'metrics', 'events', 'oss', 'strategy', 'finance', 'pr', 'aicontent', 'scithink'];
 export const LANGUAGES_SHELF = {
   title: bi('Языки', 'Languages'),
-  summary: bi('RU-DRAFT: Школа иностранных языков: линейки уровней и курсы по навыкам.', 'The language school: level tracks and skill courses.'),
+  summary: bi('Школа иностранных языков с линейками уровней и курсами по отдельным навыкам.', 'The language school: level tracks and skill courses.'),
 };
 export function catalogGroups(products: Product[]): { title?: Bi; summary?: Bi; products: Product[] }[] {
   const ordinary = products.filter(p => !p.shelf);

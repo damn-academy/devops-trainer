@@ -84,10 +84,10 @@ describe('instruction policy', () => {
     expect(host2.textContent).not.toContain('Русское');
   });
 
-  it('lints the module without errors and lists its Russian drafts as warnings', () => {
+  it('lints the module without errors and without Russian drafts', () => {
     const issues = lintRegistry(registry);
     expect(issues.filter((i) => i.level === 'error' && i.where.includes('en-b1'))).toEqual([]);
-    expect(issues.some((i) => i.level === 'warn' && i.msg.startsWith('RU-DRAFT'))).toBe(true);
+    expect(issues.filter((i) => i.level === 'warn' && i.msg.startsWith('RU-DRAFT'))).toEqual([]);
   });
 });
 

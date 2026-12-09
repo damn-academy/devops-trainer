@@ -36,13 +36,12 @@ export const EXAMPLE: Record<Tense, { sentence: string; form: string }> = {
   'used to': { sentence: 'We used to think that holidays were about famous places.', form: 'used to + verb' },
 };
 
-// RU-DRAFT: the Russian halves of this scene are an agent's draft waiting for the owner's rewrite.
 const WHY: Record<Tense, Bi> = {
-  'past simple': bi('RU-DRAFT: Событие-точка стоит в самой точке отсчёта: это следующий шаг истории, поэтому past simple.', 'The event is a point at the reference point: it is the next step of the story, so the past simple.'),
-  'past continuous': bi('RU-DRAFT: Действие началось раньше точки отсчёта и шло после неё: это фон, на котором случилось событие, поэтому past continuous.', 'The action started before the reference point and went on after it: it is the background the event happened in, so the past continuous.'),
-  'past perfect': bi('RU-DRAFT: Событие закончилось раньше точки отсчёта: это прошлое внутри прошлого, поэтому past perfect.', 'The event was over before the reference point: it is the past before the past, so the past perfect.'),
-  'past perfect continuous': bi('RU-DRAFT: Действие длилось до точки отсчёта и к ней закончилось или ещё продолжалось: past perfect continuous. Подробно эта форма разбирается на уровне B2.', 'The action went on up to the reference point: the past perfect continuous. Level B2 covers this form in detail.'),
-  'used to': bi('RU-DRAFT: Привычка повторялась в прошлом, а сейчас её нет: used to.', 'A habit repeated in the past and is over now: used to.'),
+  'past simple': bi('Событие-точка стоит в самой точке отсчёта. Это следующий шаг истории, поэтому глагол стоит в past simple.', 'The event is a point at the reference point: it is the next step of the story, so the past simple.'),
+  'past continuous': bi('Действие началось раньше точки отсчёта и продолжалось после неё. Это фон, на котором случилось событие, поэтому глагол стоит в past continuous.', 'The action started before the reference point and went on after it: it is the background the event happened in, so the past continuous.'),
+  'past perfect': bi('Событие закончилось раньше точки отсчёта. Это прошлое внутри прошлого, поэтому глагол стоит в past perfect.', 'The event was over before the reference point: it is the past before the past, so the past perfect.'),
+  'past perfect continuous': bi('Действие длилось вплоть до точки отсчёта, поэтому глагол стоит в past perfect continuous. Подробно эту форму разбирает уровень B2.', 'The action went on up to the reference point: the past perfect continuous. Level B2 covers this form in detail.'),
+  'used to': bi('Привычка повторялась в прошлом, а сейчас её уже нет, поэтому нужна конструкция used to.', 'A habit repeated in the past and is over now: used to.'),
 };
 
 export interface TState { shape: Shape; place: Place; tense: Tense; stage: 'line' | 'ref' | 'event' | 'tense'; broken?: boolean }
@@ -53,22 +52,22 @@ export function run(p: Params, broken: Set<string>): Frame<TState>[] {
   const tense = tenseFor(shape, place);
   const st = (stage: TState['stage'], extra: Partial<TState> = {}): TState => ({ shape, place, tense, stage, ...extra });
   const frames: Frame<TState>[] = [
-    { id: 'line', focus: 'now', caption: bi('RU-DRAFT: Это линия времени. Справа отмечено «сейчас», а история целиком лежит левее: всё в ней прошлое.', 'This is the line of time. "Now" is on the right, and the whole story lies to the left of it: everything in it is past.'), state: st('line') },
-    { id: 'ref', focus: 'ref', caption: bi('RU-DRAFT: У рассказа есть своё «сейчас»: момент, о котором говорит рассказчик. Здесь это «когда мы вернулись в кафе». Назовём его точкой отсчёта.', 'A story has its own "now": the moment the narrator is talking about, here "when we got back to the café". Call it the reference point.'), state: st('ref') },
+    { id: 'line', focus: 'now', caption: bi('Перед вами линия времени. Справа отмечен момент «сейчас», а вся история лежит левее него, потому что всё в ней уже прошло.', 'This is the line of time. "Now" is on the right, and the whole story lies to the left of it: everything in it is past.'), state: st('line') },
+    { id: 'ref', focus: 'ref', caption: bi('У рассказа есть своё «сейчас», то есть момент, о котором говорит рассказчик. Здесь это «когда мы вернулись в кафе», и мы будем называть его точкой отсчёта.', 'A story has its own "now": the moment the narrator is talking about, here "when we got back to the café". Call it the reference point.'), state: st('ref') },
   ];
   if (broken.has('no-perfect') && shape !== 'habit') {
     frames.push(
-      { id: 'b-event', focus: 'event', caption: bi('RU-DRAFT: Хозяйка заперла дверь раньше, чем мы вернулись. По-русски хватает прошедшего времени: «хозяйка закрыла дверь».', 'The owner locked the door before we got back. In Russian one past tense is enough: "хозяйка закрыла дверь".'), state: st('event', { place: 'before', shape: 'point', tense: 'past perfect' }) },
-      { id: 'b-moved', focus: 'event', caption: bi('RU-DRAFT: Скажем по-английски в past simple: «When we got back, the owner locked the door». Past simple ставит событие в точку отсчёта, и замок щёлкает у нас на глазах: смысл стал другим.', 'Say it in English in the past simple: "When we got back, the owner locked the door." The past simple puts the event at the reference point, and the door is locked in front of us: the meaning has changed.'), state: st('tense', { place: 'at', shape: 'point', tense: 'past simple', broken: true }), stop: { tool: 'When we got back, the owner locked the door.', note: bi('RU-DRAFT: Чтобы сказать, что дверь уже была заперта, нужен past perfect: had locked.', 'To say the door was already locked, English needs the past perfect: had locked.') } },
+      { id: 'b-event', focus: 'event', caption: bi('Хозяйка заперла дверь раньше, чем мы вернулись. По-русски для этого хватает обычного прошедшего времени: «хозяйка закрыла дверь».', 'The owner locked the door before we got back. In Russian one past tense is enough: "хозяйка закрыла дверь".'), state: st('event', { place: 'before', shape: 'point', tense: 'past perfect' }) },
+      { id: 'b-moved', focus: 'event', caption: bi('Скажем то же по-английски в past simple: When we got back, the owner locked the door. Past simple ставит событие в точку отсчёта, и теперь хозяйка запирает дверь у нас на глазах, то есть смысл стал другим.', 'Say it in English in the past simple: "When we got back, the owner locked the door." The past simple puts the event at the reference point, and the door is locked in front of us: the meaning has changed.'), state: st('tense', { place: 'at', shape: 'point', tense: 'past simple', broken: true }), stop: { tool: 'When we got back, the owner locked the door.', note: bi('Чтобы сказать, что дверь к нашему приходу уже была заперта, нужен past perfect: had locked.', 'To say the door was already locked, English needs the past perfect: had locked.') } },
     );
     return frames;
   }
   frames.push(
     { id: 'event', focus: 'event', caption: shape === 'habit'
-      ? bi('RU-DRAFT: Привычка — это много одинаковых событий в прошлом. У «сейчас» её уже нет.', 'A habit is many similar events in the past. By "now" it has stopped.')
+      ? bi('Привычка складывается из многих похожих событий в прошлом. К моменту «сейчас» она прекратилась.', 'A habit is many similar events in the past. By "now" it has stopped.')
       : shape === 'point'
-        ? (place === 'before' ? bi('RU-DRAFT: Событие-точка стоит левее точки отсчёта: оно закончилось раньше.', 'A point event stands to the left of the reference point: it was over earlier.') : bi('RU-DRAFT: Событие-точка стоит в самой точке отсчёта.', 'A point event stands at the reference point itself.'))
-        : (place === 'before' ? bi('RU-DRAFT: Длительное действие тянется до точки отсчёта.', 'An ongoing action stretches up to the reference point.') : bi('RU-DRAFT: Длительное действие охватывает точку отсчёта: оно шло до неё и после.', 'An ongoing action surrounds the reference point: it went on before and after it.')),
+        ? (place === 'before' ? bi('Событие-точка стоит левее точки отсчёта, потому что оно закончилось раньше неё.', 'A point event stands to the left of the reference point: it was over earlier.') : bi('Событие-точка стоит в самой точке отсчёта, то есть происходит в тот момент, о котором идёт рассказ.', 'A point event stands at the reference point itself.'))
+        : (place === 'before' ? bi('Длительное действие тянется вплоть до точки отсчёта.', 'An ongoing action stretches up to the reference point.') : bi('Длительное действие охватывает точку отсчёта, потому что оно шло и до неё, и после.', 'An ongoing action surrounds the reference point: it went on before and after it.')),
       state: st('event') },
     { id: 'tense', focus: 'stamp', caption: WHY[tense], state: st('tense') },
   );
@@ -76,20 +75,20 @@ export function run(p: Params, broken: Set<string>): Frame<TState>[] {
 }
 
 const knobs: Knob[] = [
-  { id: 'shape', label: bi('RU-DRAFT: Какое событие', 'The event is'), kind: 'choice', default: 'point', options: [
-    { id: 'point', label: bi('RU-DRAFT: точка (случилось и всё)', 'a point (it happened)') },
-    { id: 'span', label: bi('RU-DRAFT: отрезок (шло какое-то время)', 'a stretch (it went on for a while)') },
-    { id: 'habit', label: bi('RU-DRAFT: привычка (повторялось, теперь нет)', 'a habit (it repeated, not any more)') },
+  { id: 'shape', label: bi('Какое это событие', 'The event is'), kind: 'choice', default: 'point', options: [
+    { id: 'point', label: bi('точка (случилось один раз)', 'a point (it happened)') },
+    { id: 'span', label: bi('отрезок (шло какое-то время)', 'a stretch (it went on for a while)') },
+    { id: 'habit', label: bi('привычка (повторялось, а теперь нет)', 'a habit (it repeated, not any more)') },
   ] },
-  { id: 'place', label: bi('RU-DRAFT: Где событие относительно точки отсчёта', 'Where the event is, against the reference point'), kind: 'choice', default: 'before', when: (p) => p.shape !== 'habit', options: [
-    { id: 'before', label: bi('RU-DRAFT: раньше неё', 'before it') },
-    { id: 'at', label: bi('RU-DRAFT: в ней или вокруг неё', 'at it or around it') },
+  { id: 'place', label: bi('Где событие стоит относительно точки отсчёта', 'Where the event is, against the reference point'), kind: 'choice', default: 'before', when: (p) => p.shape !== 'habit', options: [
+    { id: 'before', label: bi('раньше неё', 'before it') },
+    { id: 'at', label: bi('в ней или вокруг неё', 'at it or around it') },
   ] },
 ];
 
 const asks: Ask[] = [{
   id: 'which-tense',
-  prompt: bi('RU-DRAFT: Событие закончилось раньше точки отсчёта. Какое время нужно?', 'The event was over before the reference point. Which tense does English need?'),
+  prompt: bi('Событие закончилось раньше точки отсчёта. Какое время нужно английскому глаголу?', 'The event was over before the reference point. Which tense does English need?'),
   options: [
     { id: 'past simple', text: bi('past simple', 'past simple') },
     { id: 'past continuous', text: bi('past continuous', 'past continuous') },
@@ -97,23 +96,23 @@ const asks: Ask[] = [{
   ],
   trigger: (c, p) => c.kind === 'frame' && c.id === 'tense' && p.shape === 'point' && p.place === 'before',
   resolve: (_f, p) => tenseFor(String(p.shape) as Shape, String(p.place) as Place),
-  why: bi('RU-DRAFT: Прошлое внутри прошлого — это past perfect: had + третья форма глагола.', 'The past before the past is the past perfect: had + past participle.'),
+  why: bi('Для прошлого внутри прошлого английский использует past perfect: had и третью форму глагола.', 'The past before the past is the past perfect: had + past participle.'),
 }];
 
 const cards: Scene<TState>['cards'] = {
-  now: { title: bi('Сейчас', 'Now'), what: bi('RU-DRAFT: Момент, когда рассказчик говорит. Всё, что левее, — прошлое.', 'The moment the narrator speaks. Everything to the left is the past.'), who: bi('RU-DRAFT: Рассказчик.', 'The narrator.') },
-  ref: { title: bi('Точка отсчёта', 'The reference point'), what: bi('RU-DRAFT: Момент в прошлом, о котором сейчас идёт рассказ. Времена глагола показывают, где событие стоит относительно него.', 'The moment in the past the story is about. The tense of a verb shows where an event stands against it.'), who: bi('RU-DRAFT: Её задаёт придаточное с when, by the time, while.', 'A clause with when, by the time or while sets it.') },
-  event: { title: bi('Событие', 'The event'), what: bi('RU-DRAFT: То, о чём сообщает глагол. Перетащите его или выберите место переключателем.', 'What the verb tells about. Drag it, or choose its place with the switch.'), who: bi('RU-DRAFT: Ученик ставит его на линию.', 'You place it on the line.') },
-  stamp: { title: bi('Время глагола', 'The tense'), what: bi('RU-DRAFT: Время глагола вытекает из положения события относительно точки отсчёта.', 'The tense follows from where the event stands against the reference point.'), who: bi('RU-DRAFT: Грамматика английского языка.', 'The grammar of English.') },
+  now: { title: bi('Сейчас', 'Now'), what: bi('Момент, когда рассказчик говорит. Всё, что стоит левее него, относится к прошлому.', 'The moment the narrator speaks. Everything to the left is the past.'), who: bi('Его задаёт сам рассказчик.', 'The narrator.') },
+  ref: { title: bi('Точка отсчёта', 'The reference point'), what: bi('Момент в прошлом, о котором сейчас идёт рассказ. Время глагола показывает, где событие стоит относительно этого момента.', 'The moment in the past the story is about. The tense of a verb shows where an event stands against it.'), who: bi('Её задаёт придаточное предложение с when, by the time или while.', 'A clause with when, by the time or while sets it.') },
+  event: { title: bi('Событие', 'The event'), what: bi('То, о чём сообщает глагол. Перетащите событие на линии или выберите его место переключателем.', 'What the verb tells about. Drag it, or choose its place with the switch.'), who: bi('Его ставите на линию вы.', 'You place it on the line.') },
+  stamp: { title: bi('Время глагола', 'The tense'), what: bi('Время глагола следует из того, где событие стоит относительно точки отсчёта.', 'The tense follows from where the event stands against the reference point.'), who: bi('Его определяет грамматика английского языка.', 'The grammar of English.') },
 };
 
 export const timelineScene: Scene<TState> = {
   id: 'en-b1.x.timeline',
   title: bi('Линия времени рассказа', 'The tense timeline'),
-  summary: bi('RU-DRAFT: Линия времени с моментом «сейчас» и точкой отсчёта рассказа. Событие ставится точкой или отрезком раньше точки отсчёта или в ней, и из положения следует время глагола.', 'A line of time with "now" and the reference point of a story. An event is placed as a point or a stretch, before the reference point or at it, and the tense follows from its place.'),
+  summary: bi('На линии времени отмечены момент «сейчас» и точка отсчёта рассказа. Событие можно поставить точкой или отрезком раньше точки отсчёта или в неё саму, и из его положения следует время глагола.', 'A line of time with "now" and the reference point of a story. An event is placed as a point or a stretch, before the reference point or at it, and the tense follows from its place.'),
   knobs,
-  breaks: [{ id: 'no-perfect', label: bi('RU-DRAFT: Рассказать раннее событие в past simple', 'Tell an earlier event in the past simple') }],
-  breakTitle: bi('RU-DRAFT: Привычка русского языка', 'A habit from Russian'),
+  breaks: [{ id: 'no-perfect', label: bi('Рассказать раннее событие в past simple', 'Tell an earlier event in the past simple') }],
+  breakTitle: bi('Привычка, перенесённая из русского языка', 'A habit from Russian'),
   asks,
   cards,
   size: (narrow) => (narrow ? { w: 390, h: 330 } : { w: 800, h: 300 }),

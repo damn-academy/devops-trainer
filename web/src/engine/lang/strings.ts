@@ -1,5 +1,4 @@
 // Interface strings of the language trainers.
-// RU-DRAFT: every Russian string in this file is an agent's draft waiting for the owner's rewrite.
 
 import { bi } from '../../core/i18n';
 
@@ -33,9 +32,9 @@ export const S = {
   analysing: bi('Сравниваю вашу запись с образцом…', 'Comparing your recording with the model…'),
   tempoLine: bi('Темп: у диктора {model} слов в минуту, у вас {learner}.', 'Pace: the speaker {model} words a minute, you {learner}.'),
   wordsTitle: bi('Слова по длительности (сравнение с темпом фразы)', 'Words by length (in proportion to your pace)'),
-  noMic: bi('Я повторил фразу вслух', 'I repeated the phrase aloud'),
+  noMic: bi('Фраза повторена вслух', 'I repeated the phrase aloud'),
   shadowAll: bi('Все фразы записаны и разобраны.', 'Every phrase is recorded and analysed.'),
-  shadowHow: bi('RU-DRAFT: Послушайте фразу, включите повтор на трудном месте, затем нажмите «Записать» и повторите фразу в темпе диктора. После остановки записи появится разбор пауз и темпа.', 'Listen to the phrase and loop the hard part. Then press Record and say the phrase at the speaker’s pace. When you stop, you see your pauses and pace next to the speaker’s.'),
+  shadowHow: bi('Послушайте фразу и включите повтор на трудном месте. Затем нажмите «Записать» и скажите фразу в темпе диктора. Когда вы остановите запись, появится разбор ваших пауз и темпа рядом с дикторскими.', 'Listen to the phrase and loop the hard part. Then press Record and say the phrase at the speaker’s pace. When you stop, you see your pauses and pace next to the speaker’s.'),
   // Vocabulary
   vocabTitle: bi('Слова модуля', 'Words of the module'),
   vocabDue: bi('Сегодня к повторению: {n}', 'To review today: {n}'),
@@ -48,8 +47,8 @@ export const S = {
   right: bi('Верно.', 'Right.'),
   rightTypo: bi('Верно, но проверьте написание: {word}.', 'Right, but check the spelling: {word}.'),
   wrong: bi('Нет. Правильно: {word}.', 'No. The answer is {word}.'),
-  nextIn: bi('Следующий раз: через {days} дн.', 'Next time: in {days} days.'),
-  nextToday: bi('Вернётся сегодня.', 'Comes back today.'),
+  nextIn: bi('Следующее повторение через {days} дн.', 'Next time: in {days} days.'),
+  nextToday: bi('Карточка вернётся сегодня.', 'Comes back today.'),
   dictionary: bi('Ваш словарь', 'Your dictionary'),
   dirNames: { recognition: bi('узнавание', 'recognition'), production: bi('вспомнить слово', 'production'), listening: bi('на слух', 'listening') },
   never: bi('ещё не было', 'not yet'),
@@ -63,13 +62,13 @@ export const S = {
   stepListen: bi('1. Слушайте и повторяйте', '1. Listen and repeat'),
   stepAnswer: bi('2. Отвечайте с подсказками, которые исчезают', '2. Answer with prompts that fade'),
   stepFree: bi('3. Свободный разговор', '3. Free conversation'),
-  listenHow: bi('RU-DRAFT: Прослушайте весь диалог. Реплики вашего героя повторите вслух, можно записать себя и сравнить.', 'Listen to the whole dialogue. Repeat your character’s lines aloud; you can record yourself and compare.'),
-  listenDone: bi('Я прослушал и повторил диалог', 'I have listened and repeated'),
+  listenHow: bi('Прослушайте весь диалог и повторите вслух реплики вашего героя. Себя можно записать и сравнить с диктором.', 'Listen to the whole dialogue. Repeat your character’s lines aloud; you can record yourself and compare.'),
+  listenDone: bi('Диалог прослушан и повторён', 'I have listened and repeated'),
   round: bi('Круг {n} из 3', 'Round {n} of 3'),
   roundHints: [bi('Подсказка: ключевые слова', 'Prompt: the key words'), bi('Подсказка: первые буквы', 'Prompt: first letters'), bi('Без подсказки', 'No prompt')],
   yourReply: bi('Ваш ответ', 'Your reply'),
-  missingUnits: bi('Не хватает: {list}.', 'Missing: {list}.'),
-  replyOk: bi('Подходит.', 'That works.'),
+  missingUnits: bi('В ответе не хватает: {list}.', 'Missing: {list}.'),
+  replyOk: bi('Ответ подходит.', 'That works.'),
   model: bi('Как сказал герой', 'What the character said'),
   roundDone: bi('Круг пройден.', 'Round complete.'),
   drillDone: bi('Все три круга пройдены. Теперь поговорите свободно.', 'All three rounds are done. Now talk freely.'),

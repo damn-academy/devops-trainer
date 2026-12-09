@@ -12,22 +12,21 @@ import { href } from '../core/router';
 import type { Cefr } from '../core/types';
 import { emptyState, setTitle, type Page } from './common';
 
-// RU-DRAFT: the Russian halves are an agent's draft waiting for the owner's rewrite.
 const S = {
   kicker: bi('Линейка уровней', 'A level track'),
   open: bi('Открыть курс', 'Open the course'),
   coming: bi('Готовится', 'In preparation'),
   hours: bi('часов на платформе', 'hours on the platform'),
-  order: bi('RU-DRAFT: Уровни проходятся по порядку. Если ваш уровень выше A1, начните с курса своего уровня: проверка уровня в начале курса засчитает уроки, которые вы уже знаете.', 'Levels are taken in order. If your level is above A1, start with the course of your level: its level check credits the lessons you already know.'),
+  order: bi('Уровни проходятся по порядку. Если ваш английский уже выше A1, начните с курса своего уровня: проверка в начале курса засчитает уроки, которые вы уже знаете.', 'Levels are taken in order. If your level is above A1, start with the course of your level: its level check credits the lessons you already know.'),
 };
 
 /** In which language a level explains things, for the line under it. */
 export function policyLine(plan: InstructionPlan): Bi {
-  if (plan.rules === 'ru') return bi('RU-DRAFT: Объяснения по-русски, английские термины рядом.', 'Explanations in graded English.');
-  if (plan.russian === 'full') return bi('RU-DRAFT: Правила по-английски, рядом полное объяснение по-русски.', 'Rules in graded English.');
-  if (plan.russian === 'detail') return bi('RU-DRAFT: Правила по-английски, краткий пересказ по-русски под кнопкой «Подробнее».', 'Rules in graded English.');
-  if (plan.russian === 'contrast') return bi('RU-DRAFT: Всё по-английски; по-русски только глоссарий и заметки о разнице с русским.', 'Everything in English.');
-  return bi('RU-DRAFT: Всё по-английски.', 'Everything in English.');
+  if (plan.rules === 'ru') return bi('Объяснения идут по-русски, а английские термины стоят рядом.', 'Explanations in graded English.');
+  if (plan.russian === 'full') return bi('Правила даются по-английски, а рядом стоит полное объяснение по-русски.', 'Rules in graded English.');
+  if (plan.russian === 'detail') return bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Подробнее».', 'Rules in graded English.');
+  if (plan.russian === 'contrast') return bi('Всё идёт по-английски, а по-русски написаны только глоссарий и заметки о том, чем английский отличается от русского.', 'Everything in English.');
+  return bi('Весь курс идёт по-английски.', 'Everything in English.');
 }
 
 export function trackPage(id: string): Page {
