@@ -102,12 +102,12 @@ export function onMainHost(hostname: string): boolean {
 }
 
 export const NETWORK_FAILED: Bi = bi(
-  'Страница не смогла загрузить часть сайта, потому что прервалось соединение с сетью. Перезагрузите страницу, и загрузка начнётся заново.',
+  'Не удалось загрузить часть сайта, потому что прервалось соединение с сетью. Перезагрузите страницу, чтобы загрузить её заново.',
   'The page could not load part of the site because the network connection dropped. Reload the page to start the download again.',
 );
 
 export const MIRROR_HINT: Bi = bi(
-  'Если сайт и дальше загружается с перебоями, откройте копию курса на сервере в России: damn-academy.ru. Прогресс переносится между адресами через «Настройки»: выгрузите файл прогресса здесь и загрузите его там.',
+  'Если сайт и дальше загружается с перебоями, откройте зеркало курса damn-academy.ru: это копия сайта на сервере в России. Чтобы перенести туда прогресс, выгрузите его в «Настройках» здесь и загрузите в «Настройках» на зеркале.',
   'If the site keeps failing to load, open the copy of the course on a server in Russia: damn-academy.ru. To take your progress there, export the progress file in Settings here and import it in Settings there.',
 );
 

@@ -63,7 +63,7 @@ export function saveTermHeight(storage: Pick<Storage, 'setItem' | 'removeItem'> 
 
 const LABEL = bi('Высота терминала', 'Terminal height');
 const TITLE = bi(
-  'Потяните, чтобы изменить высоту терминала. Клавиши со стрелками вверх и вниз тоже меняют её, а двойной щелчок возвращает исходную высоту.',
+  'Потяните, чтобы изменить высоту терминала. Высоту меняют и клавиши со стрелками вверх и вниз, а двойной щелчок возвращает исходную.',
   'Drag to change the height of the terminal. The Up and Down arrow keys change it too, and a double click restores the default height.',
 );
 
