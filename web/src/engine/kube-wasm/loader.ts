@@ -59,6 +59,8 @@ export interface BridgeConn {
 
 export interface LoadOptions {
   wasmUrl: string;
+  /** An already compiled kube.wasm (tests under Node); wins over wasmUrl and wasmObject. */
+  wasmModule?: WebAssembly.Module;
   /** A published kube.wasm (tools/kube-wasm/publish-node.mjs) instead of
    * wasmUrl: the object `<sha256>.<encoding>` in the directory `base`, kept
    * in Cache Storage. The encoding's own checksum (gzip: CRC-32) and the
@@ -116,7 +118,9 @@ export async function loadKubeWasm(o: LoadOptions): Promise<Loaded> {
   // stub fs fails every call with ENOSYS; the control plane needs files.
   const memfs = createMemFs(out);
   g.fs = memfs.fs;
-  (g as unknown as { process: unknown }).process = {
+  // Under Node (tests) the real process object stays: wasm_exec.js uses it as is.
+  const isNode = typeof process !== 'undefined' && !!process.versions?.node;
+  if (!isNode) (g as unknown as { process: unknown }).process = {
     getuid: () => 0, getgid: () => 0, geteuid: () => 0, getegid: () => 0,
     getgroups: () => [0], pid: 1, ppid: 0, umask: () => 0o022,
     cwd: () => '/',
@@ -128,7 +132,7 @@ export async function loadKubeWasm(o: LoadOptions): Promise<Loaded> {
   go.env = { HOME: '/root', USER: 'root', PATH: '/usr/bin', ...o.env };
 
   const t0 = performance.now();
-  const module = o.wasmObject ? await compileObject(o.wasmObject) : await WebAssembly.compileStreaming(fetch(o.wasmUrl));
+  const module = o.wasmModule ?? (o.wasmObject ? await compileObject(o.wasmObject) : await WebAssembly.compileStreaming(fetch(o.wasmUrl)));
   const t1 = performance.now();
   const instance = await WebAssembly.instantiate(module, go.importObject);
   const loaded = new Promise<void>((resolve) => { g.__kubeWasmLoaded = resolve; });

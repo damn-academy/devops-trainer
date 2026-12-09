@@ -1,0 +1,190 @@
+// Three nodes of the in-tab Cozystack, as a JavaScript virtual kubelet: real
+// Node objects with the capacity and identity of Talos servers, kept alive
+// with node Leases like a kubelet does; pods the real kube-scheduler binds to
+// them are reported Running (Job pods Succeeded) without containers. The same
+// file emulates the storage layer: a PersistentVolumeClaim of a LINSTOR class
+// gets a PersistentVolume with its replicas placed on two of the nodes.
+//
+// A node can be failed (it stops renewing its Lease, so the real node
+// lifecycle controller marks it NotReady and taints it) and drained with
+// kubectl as on a real cluster.
+
+import { apiPath, Kube, now, type Obj } from './client';
+
+export interface NodeSpec {
+  name: string;
+  ip: string;
+  podCIDR: string;
+}
+
+/** Three servers of the size the Cozystack docs call "recommended" (16–32 cores, 64 GB and more). */
+export const NODES: NodeSpec[] = [
+  { name: 'srv1', ip: '192.168.100.11', podCIDR: '10.244.0.0/24' },
+  { name: 'srv2', ip: '192.168.100.12', podCIDR: '10.244.1.0/24' },
+  { name: 'srv3', ip: '192.168.100.13', podCIDR: '10.244.2.0/24' },
+];
+
+const TALOS = 'v1.14.4';
+const KUBELET = 'v1.37.2';
+const LEASE_SECONDS = 40;
+
+function nodeObject(n: NodeSpec): Obj {
+  return {
+    apiVersion: 'v1',
+    kind: 'Node',
+    metadata: {
+      name: n.name,
+      labels: {
+        'kubernetes.io/hostname': n.name,
+        'kubernetes.io/os': 'linux',
+        'kubernetes.io/arch': 'amd64',
+        'beta.kubernetes.io/os': 'linux',
+        'beta.kubernetes.io/arch': 'amd64',
+        'node-role.kubernetes.io/control-plane': '',
+        'node.kubernetes.io/exclude-from-external-load-balancers': '',
+        'topology.kubernetes.io/zone': n.name,
+      },
+      annotations: { 'talos.dev/owned-labels': '["node-role.kubernetes.io/control-plane"]', 'node.alpha.kubernetes.io/ttl': '0' },
+    },
+    spec: { podCIDR: n.podCIDR, podCIDRs: [n.podCIDR] },
+  };
+}
+
+function nodeStatus(n: NodeSpec): Obj {
+  const t = now();
+  const cond = (type: string, status: string, reason: string, message: string) => ({ type, status, reason, message, lastHeartbeatTime: t, lastTransitionTime: t });
+  return {
+    capacity: { cpu: '32', memory: '131899788Ki', pods: '250', 'ephemeral-storage': '488245288Ki', 'hugepages-1Gi': '0', 'hugepages-2Mi': '0', 'devices.kubevirt.io/kvm': '1k', 'devices.kubevirt.io/tun': '1k' },
+    allocatable: { cpu: '31800m', memory: '130851212Ki', pods: '250', 'ephemeral-storage': '449960184Ki', 'hugepages-1Gi': '0', 'hugepages-2Mi': '0', 'devices.kubevirt.io/kvm': '1k', 'devices.kubevirt.io/tun': '1k' },
+    conditions: [
+      cond('MemoryPressure', 'False', 'KubeletHasSufficientMemory', 'kubelet has sufficient memory available'),
+      cond('DiskPressure', 'False', 'KubeletHasNoDiskPressure', 'kubelet has no disk pressure'),
+      cond('PIDPressure', 'False', 'KubeletHasSufficientPID', 'kubelet has sufficient PID available'),
+      cond('Ready', 'True', 'KubeletReady', 'kubelet is posting ready status'),
+    ],
+    addresses: [{ type: 'InternalIP', address: n.ip }, { type: 'Hostname', address: n.name }],
+    daemonEndpoints: { kubeletEndpoint: { Port: 10250 } },
+    nodeInfo: {
+      machineID: `${n.name}00000000000000000000000000`.slice(0, 32), systemUUID: `4c4c4544-0000-1000-8000-00000000000${n.name.slice(-1)}`, bootID: crypto.randomUUID(),
+      kernelVersion: '6.18.12-talos', osImage: `Talos (${TALOS})`, containerRuntimeVersion: 'containerd://2.1.6',
+      kubeletVersion: KUBELET, kubeProxyVersion: '', operatingSystem: 'linux', architecture: 'amd64',
+    },
+  };
+}
+
+export interface NodeSim {
+  /** The node stops renewing its Lease, like a server that lost power. */
+  fail(name: string): void;
+  /** The node comes back: it renews its Lease and reports Ready again. */
+  recover(name: string): Promise<void>;
+  failed(): string[];
+  stop(): void;
+}
+
+export async function startNodes(kube: Kube, onLog: (s: string) => void = () => {}): Promise<NodeSim> {
+  const down = new Set<string>();
+  const byName = new Map(NODES.map((n) => [n.name, n]));
+  for (const n of NODES) {
+    await kube.ensure('/api/v1/nodes', nodeObject(n));
+    await kube.merge(`/api/v1/nodes/${n.name}/status`, { status: nodeStatus(n) });
+  }
+  const renew = async (n: NodeSpec) => {
+    const path = `/apis/coordination.k8s.io/v1/namespaces/kube-node-lease/leases/${n.name}`;
+    const spec = { holderIdentity: n.name, leaseDurationSeconds: LEASE_SECONDS, renewTime: new Date().toISOString().replace('Z', '000Z') };
+    const cur = await kube.getOr(path);
+    if (cur) await kube.merge(path, { spec });
+    else await kube.ensure('/apis/coordination.k8s.io/v1/namespaces/kube-node-lease/leases', { apiVersion: 'coordination.k8s.io/v1', kind: 'Lease', metadata: { name: n.name, namespace: 'kube-node-lease' }, spec });
+  };
+  const beat = async () => {
+    for (const n of NODES) if (!down.has(n.name)) await renew(n).catch((e) => onLog(`lease ${n.name}: ${String(e)}`));
+  };
+  await beat();
+  const timer = setInterval(() => void beat(), 10_000);
+
+  // Pods bound to our nodes: Running (Job pods: Succeeded after a moment); deleted ones confirmed.
+  const ipNext = new Map(NODES.map((n) => [n.name, 10]));
+  const stopPods = kube.informer('/api/v1/pods', async (type, pod) => {
+    if (type === 'DELETED') return;
+    const node = byName.get(pod.spec?.nodeName ?? '');
+    if (!node || down.has(node.name)) return;
+    const path = apiPath('v1', 'pods', pod.metadata.namespace, pod.metadata.name);
+    if (pod.metadata.deletionTimestamp) {
+      await kube.del(path, { apiVersion: 'v1', kind: 'DeleteOptions', gracePeriodSeconds: 0 });
+      return;
+    }
+    const phase = pod.status?.phase ?? 'Pending';
+    const isJob = (pod.metadata.ownerReferences ?? []).some((o: Obj) => o.kind === 'Job');
+    if (phase === 'Pending' && !pod.status?.podIP) {
+      const ip = `${node.podCIDR.split('.').slice(0, 3).join('.')}.${ipNext.get(node.name)!}`;
+      ipNext.set(node.name, ipNext.get(node.name)! + 1);
+      const t = now();
+      const running = (pod.spec.containers ?? []).map((c: Obj) => ({
+        name: c.name, image: c.image, imageID: `${c.image}@sha256:${'0'.repeat(64)}`, containerID: `containerd://${crypto.randomUUID().replace(/-/g, '')}`,
+        ready: !isJob, started: true, restartCount: 0, state: { running: { startedAt: t } },
+      }));
+      await kube.merge(`${path}/status`, {
+        status: {
+          phase: 'Running', hostIP: node.ip, hostIPs: [{ ip: node.ip }], podIP: ip, podIPs: [{ ip }], startTime: t, qosClass: pod.status?.qosClass ?? 'Burstable',
+          conditions: [
+            { type: 'PodReadyToStartContainers', status: 'True', lastTransitionTime: t },
+            { type: 'Initialized', status: 'True', lastTransitionTime: t },
+            { type: 'Ready', status: isJob ? 'False' : 'True', lastTransitionTime: t },
+            { type: 'ContainersReady', status: isJob ? 'False' : 'True', lastTransitionTime: t },
+            { type: 'PodScheduled', status: 'True', lastTransitionTime: t },
+          ],
+          containerStatuses: running,
+        },
+      }).catch((e) => onLog(`pod ${pod.metadata.name}: ${String(e)}`));
+      if (isJob) {
+        setTimeout(() => {
+          const t2 = now();
+          const done = running.map((c: Obj) => ({ ...c, ready: false, started: false, state: { terminated: { exitCode: 0, reason: 'Completed', startedAt: t, finishedAt: t2, containerID: c.containerID } } }));
+          void kube.merge(`${path}/status`, { status: { phase: 'Succeeded', containerStatuses: done, conditions: [{ type: 'Ready', status: 'False', reason: 'PodCompleted', lastTransitionTime: t2 }, { type: 'Initialized', status: 'True', reason: 'PodCompleted', lastTransitionTime: t }, { type: 'PodScheduled', status: 'True', lastTransitionTime: t }] } }).catch(() => {});
+        }, 2000);
+      }
+    }
+  });
+
+  // Storage: LINSTOR provisions a volume for every claim of its classes; two replicas on two nodes.
+  let volumes = 0;
+  const stopPvc = kube.informer('/api/v1/persistentvolumeclaims', async (type, pvc) => {
+    if (type === 'DELETED' || pvc.spec?.volumeName) return;
+    const sc = pvc.spec?.storageClassName ?? 'local';
+    if (!/^(replicated|local)$/.test(sc)) return;
+    const pvName = `pvc-${pvc.metadata.uid}`;
+    const nodes = NODES.map((n) => n.name);
+    const first = volumes++ % nodes.length;
+    const replicas = sc === 'replicated' ? [nodes[first], nodes[(first + 1) % nodes.length]] : [nodes[first]];
+    await kube.ensure('/api/v1/persistentvolumes', {
+      apiVersion: 'v1', kind: 'PersistentVolume',
+      metadata: { name: pvName, annotations: { 'pv.kubernetes.io/provisioned-by': 'linstor.csi.linbit.com', 'dt.cozystack-kw/replicas': replicas.join(',') } },
+      spec: {
+        capacity: { storage: pvc.spec.resources?.requests?.storage ?? '1Gi' },
+        accessModes: pvc.spec.accessModes ?? ['ReadWriteOnce'],
+        persistentVolumeReclaimPolicy: 'Delete', storageClassName: sc, volumeMode: pvc.spec.volumeMode ?? 'Filesystem',
+        claimRef: { apiVersion: 'v1', kind: 'PersistentVolumeClaim', namespace: pvc.metadata.namespace, name: pvc.metadata.name, uid: pvc.metadata.uid },
+        csi: { driver: 'linstor.csi.linbit.com', volumeHandle: pvName, fsType: 'ext4', volumeAttributes: { 'linstor.csi.linbit.com/storagePool': 'data' } },
+        nodeAffinity: { required: { nodeSelectorTerms: [{ matchExpressions: [{ key: 'kubernetes.io/hostname', operator: 'In', values: sc === 'replicated' ? nodes : replicas }] }] } },
+      },
+    }).catch((e) => onLog(`pv ${pvName}: ${String(e)}`));
+  });
+
+  return {
+    fail(name) {
+      if (byName.has(name)) down.add(name);
+    },
+    async recover(name) {
+      const n = byName.get(name);
+      if (!n) return;
+      down.delete(name);
+      await renew(n);
+      await kube.merge(`/api/v1/nodes/${n.name}/status`, { status: nodeStatus(n) });
+    },
+    failed: () => [...down],
+    stop() {
+      clearInterval(timer);
+      stopPods();
+      stopPvc();
+    },
+  };
+}

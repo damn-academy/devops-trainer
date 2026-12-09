@@ -514,9 +514,37 @@ export const EMULATORS: SandboxEmulator[] = [
   },
 ];
 
+/**
+ * Experiments with a page of their own but no card on the Sandbox page: they
+ * open only by their address, while they are measured and reviewed.
+ */
+export const HIDDEN_EMULATORS: SandboxEmulator[] = [
+  {
+    id: 'cozystack',
+    group: 'cloud',
+    icon: 'cube',
+    title: bi('RU-DRAFT: Cozystack во вкладке (эксперимент)', 'Cozystack in the tab (experiment)'),
+    tagline: bi(
+      'RU-DRAFT: Настоящий API и настоящая консоль Cozystack 1.8 поверх кластера Kubernetes во вкладке.',
+      'The real Cozystack 1.8 API and console on top of the Kubernetes cluster in this tab.',
+    ),
+    intro: bi(
+      'RU-DRAFT: Здесь работает настоящий `cozystack-api` версии 1.8 как агрегированный API-сервер настоящего kube-apiserver во вкладке, с настоящими CRD и ApplicationDefinitions платформы. Консоль Cozystack — та же сборка, что в платформе. Платформа показывает три сервера; базы данных заказываются через `apps.cozystack.io`, а их операторы и Helm эмулируются. Postgres отвечает на SQL через PGlite.',
+      'This runs the real `cozystack-api` 1.8 as an aggregated API server of the real kube-apiserver in the tab, with the platform’s real CRDs and ApplicationDefinitions. The Cozystack console is the same build the platform ships. The platform has three servers; databases are ordered through `apps.cozystack.io`, while their operators and Helm are emulated. Postgres answers SQL through PGlite.',
+    ),
+    limits: bi(
+      'RU-DRAFT: Из приложений устанавливаются только тенанты и Postgres; остальные остаются в состоянии «не готово». Поды не запускают контейнеров, кроме Postgres на PGlite. Состояние пропадает при перезагрузке страницы.',
+      'Only tenants and Postgres install; other applications stay not ready. Pods run no containers, apart from Postgres on PGlite. The state is lost when the page reloads.',
+    ),
+    needs: { downloadMB: 80, ramMB: 1500, device: 'computer' },
+    source: ['tools/cozy-wasm', 'web/src/engine/cozystack-kw'],
+    run: { kind: 'widget', widget: 'cozystack.kw' },
+  },
+];
+
 export function emulator(id: string): SandboxEmulator | undefined {
   const real = ALIASES[id] ?? id;
-  return EMULATORS.find((e) => e.id === real);
+  return EMULATORS.find((e) => e.id === real) ?? HIDDEN_EMULATORS.find((e) => e.id === real);
 }
 
 /** A source path on GitHub: folders open as trees, files as blobs. */

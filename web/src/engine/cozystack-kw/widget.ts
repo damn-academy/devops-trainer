@@ -1,0 +1,122 @@
+// The widget of the in-tab Cozystack (Sandbox route #/sandbox/cozystack):
+// it boots the platform, shows the real Cozystack console in a frame, the
+// three servers with their state, and a terminal with kubectl and psql.
+// Heavy parts (the Go programs, PGlite, xterm) load only on mount.
+
+import { clear, h } from '../../core/dom';
+import { bi, t } from '../../core/i18n';
+import type { Mounted, WidgetReg } from '../../core/types';
+import './cozystack-kw.css';
+
+/** Where the published assets live (tools/cozy-wasm/publish.mjs). */
+export const ASSETS = '/cozystack-kw/';
+/** The kube.wasm of the published node, when the site has one. */
+const NODE_JSON = '/rv64/node/node.json';
+
+const L = {
+  who: bi('RU-DRAFT: Войти как', 'Sign in as'),
+  starting: bi('RU-DRAFT: Платформа запускается', 'The platform is starting'),
+  ready: bi('RU-DRAFT: Платформа работает. Консоль и терминал подключены к API Cozystack в этой вкладке.', 'The platform is running. The console and the terminal talk to the Cozystack API in this tab.'),
+  failed: bi('RU-DRAFT: Платформа не запустилась', 'The platform did not start'),
+  missing: bi('RU-DRAFT: Файлы платформы ещё не опубликованы на этом сайте.', 'The platform files are not published on this site yet.'),
+  nodes: bi('RU-DRAFT: Серверы', 'Servers'),
+  fail: bi('RU-DRAFT: Отключить', 'Power off'),
+  recover: bi('RU-DRAFT: Включить', 'Power on'),
+};
+
+const IDENTITY_LABELS: Record<string, ReturnType<typeof bi>> = {
+  'platform-admin': bi('RU-DRAFT: администратор платформы', 'platform administrator'),
+  'root-super-admin': bi('RU-DRAFT: суперадминистратор тенанта root (carol)', 'super-administrator of tenant root (carol)'),
+  'root-admin': bi('RU-DRAFT: администратор тенанта root (alice)', 'administrator of tenant root (alice)'),
+  'root-view': bi('RU-DRAFT: наблюдатель тенанта root (bob)', 'viewer of tenant root (bob)'),
+};
+
+async function kubeSource(): Promise<{ wasmUrl: string; wasmExecUrl: string; wasmObject?: { base: string; sha256: string; bytes: number; encoding?: 'gzip' | 'zstd' } }> {
+  // The published node carries kube.wasm as a checksummed object; reuse it when the site has one.
+  const r = await fetch(NODE_JSON).catch(() => undefined);
+  if (r?.ok && /json/.test(r.headers.get('content-type') ?? '')) {
+    const b = await r.json() as { objects: string; kubeWasm: { sha256: string; bytes: number }; wasmExec: { sha256: string }; encoding?: 'gzip' | 'zstd' };
+    const base = new URL(b.objects, new URL(NODE_JSON, location.href)).href;
+    return { wasmUrl: '', wasmExecUrl: `${base}${b.wasmExec.sha256}.js`, wasmObject: { base, sha256: b.kubeWasm.sha256, bytes: b.kubeWasm.bytes, encoding: b.encoding } };
+  }
+  return { wasmUrl: `${ASSETS}kube.wasm`, wasmExecUrl: `${ASSETS}wasm_exec.js` };
+}
+
+export function mountCozystack(root: HTMLElement): Mounted {
+  clear(root);
+  let disposed = false;
+  let stopAll = () => {};
+  const status = h('p.small.muted.ckw-status', { role: 'status', 'aria-live': 'polite' }, t(L.starting));
+  const who = h('select', { id: 'ckw-who' }) as HTMLSelectElement;
+  const nodesBox = h('div.ckw-nodes', { 'aria-label': t(L.nodes) });
+  const consoleBox = h('div.ckw-console-box');
+  const termBox = h('div.ckw-term');
+  root.append(h('div.ckw', {}, h('div.ckw-bar', {}, h('label.sb-field', { for: 'ckw-who' }, h('span', {}, t(L.who)), who), status), nodesBox, consoleBox, termBox));
+
+  void (async () => {
+    const head = await fetch(`${ASSETS}cozystack-bundle.json`, { method: 'HEAD' }).catch(() => undefined);
+    if (!head?.ok || !/json/.test(head.headers.get('content-type') ?? '')) {
+      status.textContent = t(L.missing);
+      return;
+    }
+    const [{ bootCozystack, IDENTITIES }, { mountConsole }, { CozyShell }, { mountTerminal }, { splitArgs }] = await Promise.all([
+      import('./platform'), import('./console'), import('./shell'), import('../terminal/widget'), import('../kube-wasm/loader'),
+    ]);
+    for (const i of IDENTITIES) who.append(h('option', { value: i.id }, `${i.user} — ${t(IDENTITY_LABELS[i.id] ?? bi(i.id, i.id))}`));
+    who.value = 'root-admin';
+    const identity = () => IDENTITIES.find((i) => i.id === who.value) ?? IDENTITIES[0];
+    const marks: string[] = [];
+    const tab = await bootCozystack({
+      kube: await kubeSource(),
+      cozy: `${ASSETS}cozy.wasm`,
+      bundle: `${ASSETS}cozystack-bundle.json`,
+      onMark: (m, ms) => {
+        marks.push(`${m} ${(ms / 1000).toFixed(1)} s`);
+        status.textContent = `${t(L.starting)}: ${marks.join(' · ')}`;
+      },
+      onLog: (l) => console.info(`[cozystack-kw] ${l}`),
+    });
+    (globalThis as unknown as { __cozystackTab?: unknown }).__cozystackTab = tab;
+    if (disposed) return tab.stop();
+    status.textContent = `${t(L.ready)} (${marks.at(-1) ?? ''})`;
+
+    const con = mountConsole(consoleBox, tab, identity);
+    who.addEventListener('change', () => con.reload());
+
+    // The three servers: Ready state from the API, a switch per server.
+    const renderNodes = async () => {
+      const r = await tab.kubectl(['get', 'nodes', '-o', 'jsonpath={range .items[*]}{.metadata.name}={.status.conditions[?(@.type=="Ready")].status};{end}']);
+      clear(nodesBox);
+      for (const item of r.stdout.split(';').filter(Boolean)) {
+        const [name, ready] = item.split('=');
+        const down = tab.nodes.failed().includes(name);
+        const btn = h('button.btn.small.ghost', { type: 'button' }, t(down ? L.recover : L.fail)) as HTMLButtonElement;
+        btn.addEventListener('click', () => void (down ? tab.nodes.recover(name) : Promise.resolve(tab.nodes.fail(name))).then(renderNodes));
+        nodesBox.append(h('span.ckw-node', { 'data-ready': ready }, h('b', {}, name), ` ${ready === 'True' ? 'Ready' : 'NotReady'} `, btn));
+      }
+    };
+    await renderNodes();
+    const timer = setInterval(() => void renderNodes(), 5000);
+
+    const term = await mountTerminal(termBox, { machine: new CozyShell(tab, identity, splitArgs), rows: 16, banner: 'Type help for the commands of this terminal.\r\n' });
+    stopAll = () => {
+      clearInterval(timer);
+      term.dispose();
+      con.dispose();
+      tab.stop();
+    };
+    if (disposed) stopAll();
+  })().catch((e) => {
+    status.textContent = `${t(L.failed)}: ${String(e)}`;
+  });
+
+  return {
+    dispose() {
+      disposed = true;
+      stopAll();
+    },
+    describe: () => status.textContent ?? '',
+  };
+}
+
+export const cozystackWidget: WidgetReg = { id: 'cozystack.kw', mount: (el) => mountCozystack(el) };

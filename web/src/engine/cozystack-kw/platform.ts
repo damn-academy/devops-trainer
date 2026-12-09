@@ -1,0 +1,243 @@
+// Boots Cozystack in the tab: kube.wasm (the real Kubernetes control plane),
+// cozy.wasm (the real cozystack-api as an aggregated API server), the real
+// CRDs, ApplicationDefinitions and platform objects of the release, three
+// virtual nodes, and the emulated controllers (helm-controller, CloudNativePG).
+//
+// Wiring, as on a real cluster: kube-apiserver serves APIServices
+// v1alpha1.apps.cozystack.io and v1alpha1.core.cozystack.io from Service
+// cozy-system/cozystack-api (ClusterIP API_IP); the page forwards
+// connections to API_IP:443 inside kube.wasm to cozystack-api's 127.0.0.1:443
+// inside cozy.wasm, and cozystack-api reaches kube-apiserver through
+// KUBE_LINK inside cozy.wasm, forwarded to kube.wasm's plain listener.
+// Requests carry the identity with front-proxy client certificates and
+// X-Remote-User headers, and cozystack-api checks them with TokenReview and
+// SubjectAccessReview, as it does on a real cluster.
+
+import { loadKubeWasm, type KubeWasm, type LoadOptions, type Loaded } from '../kube-wasm/loader';
+import { guarded, loadCozyWasm, pipeListener, type CozyWasm, type LoadedCozy } from './gowasm';
+import { httpRequest, type RequestInitLite } from './http';
+import { Kube, type Obj } from './client';
+import { startNodes, type NodeSim } from './nodes';
+import { startHelmEmulator, type Bundle, type HelmEmulator } from './helm';
+import { startCnpg, type CnpgEmulator } from './cnpg';
+
+export const API_IP = '10.96.100.100';
+const PKI = '/etc/cozy/pki';
+const KUBECONFIG = '/etc/cozy/kubeconfig';
+/** Where cozystack-api finds kube-apiserver inside cozy.wasm (its manager's metrics server takes :8080). */
+const KUBE_LINK = '127.0.0.1:6080';
+
+/** Who the console and kubectl act as: a user name and groups, as Keycloak would assert them. */
+export interface Identity {
+  id: string;
+  user: string;
+  groups: string[];
+}
+
+export const IDENTITIES: Identity[] = [
+  { id: 'platform-admin', user: 'admin', groups: ['system:masters'] },
+  { id: 'root-super-admin', user: 'carol@example.org', groups: ['tenant-root-super-admin', 'system:authenticated'] },
+  { id: 'root-admin', user: 'alice@example.org', groups: ['tenant-root-admin', 'system:authenticated'] },
+  { id: 'root-view', user: 'bob@example.org', groups: ['tenant-root-view', 'system:authenticated'] },
+];
+
+export interface BootOptions {
+  kube: Omit<LoadOptions, 'onOutput'>;
+  cozy: WebAssembly.Module | string;
+  bundle: Bundle | string;
+  onMark?: (name: string, ms: number) => void;
+  onLog?: (line: string) => void;
+  /** Delay between the emulated operator's steps, ms. */
+  stepMs?: number;
+}
+
+export interface CozystackTab {
+  kube: KubeWasm;
+  cozy: CozyWasm;
+  loaded: { kube: Loaded; cozy: LoadedCozy };
+  bundle: Bundle;
+  client: Kube;
+  nodes: NodeSim;
+  marks: Record<string, number>;
+  /** A fetch into kube-apiserver as an identity (impersonation of the platform admin, like an OIDC token would carry). */
+  fetch(path: string, init?: RequestInitLite, who?: Identity): Promise<Response>;
+  kubectl(args: string[], stdin?: string): Promise<{ stdout: string; stderr: string; code: number }>;
+  stop(): void;
+}
+
+/** Impersonation headers for an identity; none for the platform admin (the plain listener's own identity). */
+export function identityHeaders(who?: Identity): [string, string][] {
+  if (!who || who.groups.includes('system:masters')) return [];
+  return [['Impersonate-User', who.user], ...who.groups.map((g): [string, string] => ['Impersonate-Group', g])];
+}
+
+function mergeHeaders(h: RequestInitLite['headers'], extra: [string, string][]): [string, string][] {
+  return [...(Array.isArray(h) ? h : Object.entries(h ?? {})), ...extra];
+}
+
+export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
+  const t0 = performance.now();
+  const marks: Record<string, number> = {};
+  const mark = (name: string) => {
+    marks[name] = Math.round(performance.now() - t0);
+    o.onMark?.(name, marks[name]);
+  };
+  const log = o.onLog ?? (() => {});
+  const goOut = (fd: number, text: string) => { if (fd === 2 && /^[EF]\d{4}|^Error|panic|fatal|exited/.test(text) && !/fsnotify|manifest file is empty/.test(text)) log(text); };
+
+  const bundleP = typeof o.bundle === 'string' ? fetch(o.bundle).then((r) => { if (!r.ok) throw new Error(`${o.bundle}: HTTP ${r.status}`); return r.json() as Promise<Bundle>; }) : Promise.resolve(o.bundle);
+  const kubeLoaded = await loadKubeWasm({ ...o.kube, onOutput: goOut });
+  mark('kube.wasm loaded');
+  const cozyLoaded = await loadCozyWasm(o.cozy, { onOutput: goOut, env: o.kube.env });
+  mark('cozy.wasm loaded');
+  const kube = kubeLoaded.api;
+  const cozy = cozyLoaded.api;
+  const bundle = await bundleP;
+
+  await cozy.writePKI(PKI);
+  await kube.start({
+    apiserverArgs: [
+      `--requestheader-client-ca-file=${PKI}/front-proxy-ca.crt`,
+      '--requestheader-allowed-names=front-proxy-client',
+      '--requestheader-username-headers=X-Remote-User',
+      '--requestheader-group-headers=X-Remote-Group',
+      '--requestheader-extra-headers-prefix=X-Remote-Extra-',
+      `--proxy-client-cert-file=${PKI}/front-proxy-client.crt`,
+      `--proxy-client-key-file=${PKI}/front-proxy-client.key`,
+    ],
+  });
+  await kube.ready();
+  mark('kube-apiserver ready');
+
+  const dialKube = (onData: (b: Uint8Array) => void, onClose: (e?: string) => void) => guarded(kube.connect('127.0.0.1:8080', (b) => queueMicrotask(() => onData(b)), (e) => queueMicrotask(() => onClose(e))));
+  const fetchAs = (path: string, init: RequestInitLite = {}, who?: Identity) => httpRequest(dialKube, path, { ...init, headers: mergeHeaders(init.headers, identityHeaders(who)) });
+  const client = new Kube((path, init) => fetchAs(path, init));
+  const kubectl = (args: string[], stdin?: string) => kube.kubectl(args, stdin);
+  const must = async (what: string, args: string[], stdin?: string) => {
+    const r = await kubectl(args, stdin);
+    if (r.code !== 0) throw new Error(`${what}: ${r.stderr || r.stdout}`);
+    return r.stdout;
+  };
+
+  // CRDs first (create, not apply: the CloudNativePG CRD is larger than the last-applied annotation allows).
+  await must('CRDs', ['create', '-f', '-'], bundle.crds);
+  await must('CRDs established', ['wait', '--for=condition=Established', 'crd', '--all', '--timeout=120s']);
+  mark('CRDs established');
+  await must('platform', ['create', '-f', '-'], [
+    'apiVersion: v1\nkind: Namespace\nmetadata:\n  name: cozy-system',
+    'apiVersion: v1\nkind: Namespace\nmetadata:\n  name: cozy-monitoring',
+    STORAGE_CLASSES,
+    bundle.platform,
+  ].join('\n---\n'));
+  await must('ApplicationDefinitions', ['create', '-f', '-'], bundle.definitions);
+  await must('cozystack-api wiring', ['create', '-f', '-'], apiWiring());
+  mark('platform objects applied');
+
+  pipeListener((a, cb) => kube.listen(a, cb), `${API_IP}:443`, (a, d, c) => cozy.connect(a, d, c), '127.0.0.1:443');
+  pipeListener((a, cb) => cozy.listen(a, cb), KUBE_LINK, (a, d, c) => kube.connect(a, d, c), '127.0.0.1:8080');
+  kubeLoaded.memfs.writeFile(KUBECONFIG, `apiVersion: v1\nkind: Config\nclusters:\n- name: default\n  cluster:\n    server: http://${KUBE_LINK}\nusers:\n- name: default\n  user: {}\ncontexts:\n- name: default\n  context:\n    cluster: default\n    user: default\ncurrent-context: default\n`);
+  await cozy.start([
+    '--secure-port=443', '--bind-address=127.0.0.1',
+    `--tls-cert-file=${PKI}/cozystack-api.crt`, `--tls-private-key-file=${PKI}/cozystack-api.key`,
+    `--kubeconfig=${KUBECONFIG}`, `--authentication-kubeconfig=${KUBECONFIG}`, `--authorization-kubeconfig=${KUBECONFIG}`,
+    '--serve-sdn=false', '--enable-priority-and-fairness=false', '--profiling=false',
+  ]);
+  await cozy.ready();
+  mark('cozystack-api ready');
+  for (let i = 0; ; i++) {
+    const r = await kubectl(['get', 'apiservice', 'v1alpha1.apps.cozystack.io', '-o', 'jsonpath={.status.conditions[?(@.type=="Available")].status}']);
+    if (r.stdout.trim() === 'True') break;
+    if (i > 600) throw new Error(`APIService v1alpha1.apps.cozystack.io is not available: ${r.stdout}${r.stderr}`);
+    await new Promise((res) => setTimeout(res, 100));
+  }
+  mark('apps.cozystack.io available');
+
+  const nodes = await startNodes(client, log);
+  mark('three nodes registered');
+  const chartVersion = bundle.cozystack.replace(/^v/, '');
+  const helm: HelmEmulator = startHelmEmulator(client, kubectl, bundle, chartVersion, log);
+  const cnpg: CnpgEmulator = startCnpg(client, log, o.stepMs);
+
+  return {
+    kube, cozy, bundle, client, nodes, marks,
+    loaded: { kube: kubeLoaded, cozy: cozyLoaded },
+    fetch: fetchAs,
+    kubectl,
+    stop() {
+      nodes.stop();
+      helm.stop();
+      cnpg.stop();
+    },
+  };
+}
+
+const STORAGE_CLASSES = `apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: local
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: linstor.csi.linbit.com
+parameters:
+  linstor.csi.linbit.com/storagePool: data
+  linstor.csi.linbit.com/layerList: storage
+  linstor.csi.linbit.com/allowRemoteVolumeAccess: "false"
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: replicated
+provisioner: linstor.csi.linbit.com
+parameters:
+  linstor.csi.linbit.com/storagePool: data
+  linstor.csi.linbit.com/autoPlace: "2"
+  linstor.csi.linbit.com/layerList: drbd storage
+  linstor.csi.linbit.com/allowRemoteVolumeAccess: "true"
+  property.linstor.csi.linbit.com/DrbdOptions/auto-quorum: suspend-io
+volumeBindingMode: Immediate
+allowVolumeExpansion: true`;
+
+/** Service, Endpoints and APIServices of packages/system/cozystack-api, with a fixed ClusterIP and no pods behind it. */
+function apiWiring(): string {
+  const svc = `apiVersion: v1
+kind: Service
+metadata:
+  name: cozystack-api
+  namespace: cozy-system
+spec:
+  clusterIP: ${API_IP}
+  ports:
+  - port: 443
+    protocol: TCP
+    targetPort: 443
+---
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: cozystack-api
+  namespace: cozy-system
+subsets:
+- addresses:
+  - ip: ${API_IP}
+  ports:
+  - port: 443
+    protocol: TCP`;
+  const apiservice = (group: string) => `apiVersion: apiregistration.k8s.io/v1
+kind: APIService
+metadata:
+  name: v1alpha1.${group}
+spec:
+  group: ${group}
+  groupPriorityMinimum: 1000
+  versionPriority: 15
+  insecureSkipTLSVerify: true
+  service:
+    name: cozystack-api
+    namespace: cozy-system
+  version: v1alpha1`;
+  return [svc, apiservice('apps.cozystack.io'), apiservice('core.cozystack.io')].join('\n---\n');
+}
+
+export type { Obj };
