@@ -1,0 +1,129 @@
+// The lexical SRS: spaced review of words, not of concepts. A lexical item
+// (a word or a phrase in one sense) is reviewed in three directions:
+// recognition (see the word, pick its meaning), production (read the
+// meaning and the gapped example, type the word) and listening (hear the
+// word, type it). Each direction is its own FSRS card, scheduled by the same
+// ts-fsrs scheduler, retention and rating rules as the concept review
+// (engine/quiz/fsrs.ts). As there, nothing is stored apart from the event
+// log: `x.lex.add` puts an item into the learner's dictionary and
+// `x.lex.grade` moves one card; the cards are a replay of the log.
+
+import { createEmptyCard, type Card, type Grade } from 'ts-fsrs';
+import type { StoreEvent } from '../../core/types';
+import { ratingFor, Rating, scheduler, State, type ReviewOutcome } from '../quiz/fsrs';
+
+export const LEX_ADD = 'x.lex.add';
+export const LEX_GRADE = 'x.lex.grade';
+
+export type Direction = 'recognition' | 'production' | 'listening';
+export const DIRECTIONS: readonly Direction[] = ['recognition', 'production', 'listening'];
+
+/** A lexical item as a course authors it. */
+export interface LexItem {
+  /** `<lemma>#<sense>`, stable: progress is keyed by it. */
+  id: string;
+  /** The headword as shown: "look forward to". */
+  word: string;
+  /** Part of speech and pattern: "verb", "phrasal verb + -ing". */
+  pos: string;
+  /** A learner's-dictionary definition in graded English. */
+  meaning: string;
+  /** An example with the word in it; the production card gaps it. */
+  example: string;
+  /** Forms accepted when the learner types the word (booked for book). */
+  forms?: string[];
+  /** A clip of the course's audio manifest: the word, then the example. */
+  audio?: string;
+  ipa?: string;
+}
+
+export interface LexAddEvent { kind: typeof LEX_ADD; item: string; source: string }
+export interface LexGradeEvent { kind: typeof LEX_GRADE; item: string; dir: Direction; rating: Grade; correct: boolean; ms: number }
+
+export interface LexCard {
+  item: string;
+  dir: Direction;
+  card: Card;
+  reviews: number;
+  lapses: number;
+}
+
+const DAY = 24 * 3600 * 1000;
+/** A direction becomes due only after the one before it was answered right once: recognise first, then produce, then hear. */
+const UNLOCK: Record<Direction, Direction | null> = { recognition: null, production: 'recognition', listening: 'production' };
+
+export const cardKey = (item: string, dir: Direction) => `${item}:${dir}`;
+
+/** Replay the log into lexical cards. */
+export function buildLexCards(events: readonly StoreEvent[], f = scheduler()): Map<string, LexCard> {
+  const cards = new Map<string, LexCard>();
+  const rightOnce = new Set<string>();
+  for (const e of events) {
+    const at = new Date(e.t);
+    if (e.kind === LEX_ADD) {
+      const item = (e as unknown as LexAddEvent).item;
+      for (const dir of DIRECTIONS) {
+        const k = cardKey(item, dir);
+        if (!cards.has(k)) cards.set(k, { item, dir, card: createEmptyCard(at), reviews: 0, lapses: 0 });
+      }
+    } else if (e.kind === LEX_GRADE) {
+      const g = e as unknown as LexGradeEvent;
+      const k = cardKey(g.item, g.dir);
+      const c = cards.get(k) ?? { item: g.item, dir: g.dir, card: createEmptyCard(at), reviews: 0, lapses: 0 };
+      c.card = f.next(c.card, at, g.rating).card;
+      c.reviews++;
+      if (!g.correct) c.lapses++;
+      else rightOnce.add(k);
+      cards.set(k, c);
+    }
+  }
+  // A locked direction waits: its due date is pushed far away until the previous direction was right once.
+  for (const c of cards.values()) {
+    const prev = UNLOCK[c.dir];
+    if (prev && !rightOnce.has(cardKey(c.item, prev)) && c.reviews === 0) c.card = { ...c.card, due: new Date(8.64e15) };
+  }
+  return cards;
+}
+
+/** Cards due now, new ones after the reviews that are overdue, at most `max`; one direction of an item per session. */
+export function dueLexCards(cards: Map<string, LexCard>, now: Date, max = 20): LexCard[] {
+  const due = [...cards.values()].filter((c) => c.card.due.getTime() <= now.getTime());
+  due.sort((a, b) => Number(a.card.state === State.New) - Number(b.card.state === State.New) || a.card.due.getTime() - b.card.due.getTime() || a.item.localeCompare(b.item) || DIRECTIONS.indexOf(a.dir) - DIRECTIONS.indexOf(b.dir));
+  const seen = new Set<string>();
+  const out: LexCard[] = [];
+  for (const c of due) {
+    if (seen.has(c.item)) continue;
+    seen.add(c.item);
+    out.push(c);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/** Seconds a card of each direction normally takes (the time norm of ratingFor). */
+export const LEX_SECONDS: Record<Direction, number> = { recognition: 12, production: 25, listening: 25 };
+
+/**
+ * The rating of a lexical answer. A typo in a typed answer is right but Hard
+ * (the word is known, its spelling is not yet), so it comes back sooner.
+ */
+export function lexRating(dir: Direction, result: 'ok' | 'typo' | 'wrong', ms: number): Grade {
+  if (result === 'wrong') return Rating.Again;
+  const o: ReviewOutcome = { correct: true, confidence: 2, ms, normMs: LEX_SECONDS[dir] * 1000, hinted: result === 'typo' };
+  return ratingFor(o);
+}
+
+/** Days until the card is due again, for the line under an answered card. */
+export function daysUntil(card: Card, now: Date): number {
+  return Math.max(0, Math.round((card.due.getTime() - now.getTime()) / DAY));
+}
+
+/** The example with the word replaced by a gap, matching any accepted form. */
+export function gapExample(item: LexItem): string {
+  const forms = [...(item.forms ?? []), item.word].sort((a, b) => b.length - a.length);
+  for (const f of forms) {
+    const re = new RegExp(`\\b${f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+    if (re.test(item.example)) return item.example.replace(re, '_____');
+  }
+  return item.example;
+}

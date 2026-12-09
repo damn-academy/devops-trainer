@@ -1,0 +1,175 @@
+// The scenario role-play widget (`roleplay` with `{ scenario }` in props).
+// A typed conversation with the connected model playing the scenario's
+// character, then a debrief scored with evidence quotes. Without a model the
+// learner copies the whole exercise into any chat and finishes with an
+// explicit self-review, as the other trainers do.
+
+import { copyText, h } from '../../core/dom';
+import { bi, t } from '../../core/i18n';
+import type { Mounted, WidgetCtx } from '../../core/types';
+import type { ChatMessage } from '../ai/client';
+import { ai, type AiService } from '../ai/service';
+import { copyScenarioPrompt, debriefPrompt, parseDebrief, scenarioSystemPrompt, turnData, type Debrief, type Scenario, type Turn } from './scenario';
+import { clearDraft, loadDraft, saveDraft } from './storage';
+import './scenario.css';
+
+// RU-DRAFT: every Russian string in this object is an agent's draft waiting for the owner's rewrite.
+const S = {
+  you: bi('Вы', 'You'),
+  send: bi('Отправить', 'Send'),
+  debrief: bi('Разбор разговора', 'Debrief'),
+  restart: bi('Начать заново', 'Start again'),
+  copy: bi('Скопировать упражнение для другого чата', 'Copy the exercise for another chat'),
+  copied: bi('Упражнение скопировано. Вставьте его в чат с нейросетью и разговаривайте там; разбор попросите словом Debrief.', 'The exercise is copied. Paste it into a chat with an AI and talk there; ask for feedback with the word Debrief.'),
+  selfReview: bi('Я поговорил в другом чате и прочитал разбор', 'I talked in another chat and read the feedback'),
+  input: bi('Ваша реплика по-английски', 'Your turn, in English'),
+  busy: bi('Собеседник отвечает…', 'Your partner is answering…'),
+  noAi: bi('Чтобы разговаривать на странице, подключите нейросеть в настройках. Можно и без неё: скопируйте упражнение в любой чат с нейросетью.', 'To talk on this page, connect an AI in the settings. You can also copy the exercise into any AI chat.'),
+  settings: bi('настройках', 'settings'),
+  error: bi('Нейросеть не ответила. Попробуйте ещё раз.', 'The AI did not answer. Try again.'),
+  badDebrief: bi('Разбор пришёл в неожиданном виде; ниже он показан как есть.', 'The feedback came in an unexpected form; it is shown as it is below.'),
+  well: bi('Что получилось', 'What went well'),
+  next: bi('Следующий шаг', 'Next steps'),
+  scores: bi('Оценка по критериям', 'Scores'),
+  lowered: bi('цитата не найдена в ваших репликах, оценка снижена до 1', 'the quote is not in your turns, so the score was lowered to 1'),
+  said: bi('Вы сказали', 'You said'),
+  better: bi('Лучше', 'Better'),
+  howto: bi('RU-DRAFT: Пишите реплики по-английски и нажимайте «Отправить». Когда разговор закончится, нажмите «Разбор разговора».', 'Write your turns in English and press Send. When the conversation ends, press Debrief.'),
+};
+
+export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, service?: Pick<AiService, 'status' | 'ready' | 'onChange' | 'stream'>): Mounted {
+  const svc = service ?? ai();
+  const key = `scenario.${s.id}`;
+  const saved = loadDraft<{ seed: number; turns: Turn[] }>(key, { seed: Math.floor(Math.random() * 1e6), turns: [] });
+  let turns: Turn[] = saved.turns.length ? saved.turns : [{ who: 'character', text: s.opening }];
+  const seed = saved.seed;
+  let busy = false;
+  let disposed = false;
+  let request: { abort(): void } | undefined;
+
+  const log = h('div.sc-log', { 'aria-live': 'polite' });
+  const input = h('textarea.sc-input', { rows: 3, 'aria-label': t(S.input), lang: 'en', spellcheck: 'false' }) as HTMLTextAreaElement;
+  input.value = loadDraft(`${key}.input`, '');
+  const status = h('p.small', { role: 'status' });
+  const debriefBox = h('div.sc-debrief');
+  const send = h('button.btn.primary', { type: 'button' }, t(S.send)) as HTMLButtonElement;
+  const debrief = h('button.btn', { type: 'button' }, t(S.debrief)) as HTMLButtonElement;
+  const restart = h('button.btn.ghost', { type: 'button' }, t(S.restart)) as HTMLButtonElement;
+  const copy = h('button.btn.ghost', { type: 'button' }, t(S.copy)) as HTMLButtonElement;
+  const self = h('button.btn.ghost', { type: 'button' }, t(S.selfReview)) as HTMLButtonElement;
+  const noAi = h('p.small.muted', {}, t(S.noAi));
+  const root = h('section.course-trainer.sc-roleplay', {},
+    h('h3', {}, t(s.title)),
+    h('p', {}, t(s.task)),
+    h('p.task-guide', {}, t(S.howto)),
+    log,
+    h('label', {}, t(S.input), input),
+    h('div.tr-actions', {}, send, debrief, restart),
+    status,
+    noAi,
+    h('div.tr-actions', {}, copy, self),
+    debriefBox,
+  );
+  el.append(root);
+
+  const persist = () => saveDraft(key, { seed, turns });
+  const draw = () => {
+    log.replaceChildren(...turns.map((x) => h(`p.sc-turn.sc-${x.who}`, { lang: 'en' }, h('b', {}, x.who === 'learner' ? `${t(S.you)}: ` : `${s.character.split(/[,.]/)[0]}: `), x.text)));
+  };
+  const sync = () => {
+    if (disposed) return;
+    const ready = svc.status.configured && !svc.status.locked;
+    send.disabled = busy || !ready || !input.value.trim();
+    debrief.disabled = busy || !ready || !turns.some((x) => x.who === 'learner');
+    noAi.hidden = ready;
+    status.textContent = busy ? t(S.busy) : '';
+  };
+  draw();
+  sync();
+  const offChange = svc.onChange?.(() => sync());
+  void svc.ready.then(() => sync());
+
+  const messages = (): ChatMessage[] => [
+    { role: 'system', content: scenarioSystemPrompt(s, seed) },
+    ...turns.map((x): ChatMessage => (x.who === 'learner' ? { role: 'user', content: turnData(x.text) } : { role: 'assistant', content: x.text })),
+  ];
+
+  async function ask(msgs: ChatMessage[], temperature: number): Promise<string | null> {
+    busy = true; sync();
+    try {
+      const r = svc.stream({ messages: msgs, maxTokens: 1200, temperature }, () => {});
+      request = r;
+      return await r.done;
+    } catch {
+      if (!disposed) status.textContent = t(S.error);
+      return null;
+    } finally {
+      busy = false; request = undefined; sync();
+    }
+  }
+
+  send.addEventListener('click', async () => {
+    const text = input.value.trim();
+    if (!text || busy) return;
+    turns = [...turns, { who: 'learner', text }];
+    input.value = '';
+    saveDraft(`${key}.input`, '');
+    persist(); draw();
+    const answer = await ask(messages(), 0.7);
+    if (disposed || answer === null) return;
+    turns = [...turns, { who: 'character', text: answer.trim() }];
+    persist(); draw();
+  });
+
+  debrief.addEventListener('click', async () => {
+    const answer = await ask([{ role: 'user', content: debriefPrompt(s, turns) }], 0.2);
+    if (disposed || answer === null) return;
+    showDebrief(parseDebrief(answer, s, turns), answer);
+    ctx.complete();
+  });
+
+  restart.addEventListener('click', () => {
+    request?.abort();
+    turns = [{ who: 'character', text: s.opening }];
+    clearDraft(key);
+    persist(); draw(); debriefBox.replaceChildren(); sync();
+  });
+
+  copy.addEventListener('click', async () => {
+    const ok = await copyText(copyScenarioPrompt(s, seed));
+    if (!disposed) status.textContent = ok ? t(S.copied) : '';
+  });
+  self.addEventListener('click', () => ctx.complete());
+
+  input.addEventListener('input', () => { saveDraft(`${key}.input`, input.value); sync(); });
+  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) send.click(); });
+
+  function showDebrief(d: Debrief | null, raw: string): void {
+    if (!d) {
+      debriefBox.replaceChildren(h('p.small', {}, t(S.badDebrief)), h('pre', { lang: 'en' }, raw));
+      return;
+    }
+    const crit = (id: string) => s.criteria.find((c) => c.id === id);
+    debriefBox.replaceChildren(
+      d.well.length ? h('div', {}, h('h4', {}, t(S.well)), h('ul', { lang: 'en' }, ...d.well.map((w) => h('li', {}, w)))) : '',
+      h('h4', {}, t(S.scores)),
+      h('ul.sc-scores', {}, ...d.scores.map((x) => h('li', {},
+        h('b', {}, `${t(crit(x.id)?.title ?? bi(x.id, x.id))}: ${x.score}/3`),
+        x.evidence ? h('q', { lang: 'en' }, ` ${x.evidence}`) : '',
+        x.note ? h('span', { lang: 'en' }, ` — ${x.note}`) : '',
+        x.lowered ? h('span.small.muted', {}, ` (${t(S.lowered)})`) : '',
+      ))),
+      d.next.length ? h('div', {}, h('h4', {}, t(S.next)), h('ul', {}, ...d.next.map((n) => h('li', { lang: 'en' }, `${t(S.said)}: “${n.said}” → ${t(S.better)}: “${n.better}”`, n.why ? ` ${n.why}` : '')))) : '',
+    );
+  }
+
+  return {
+    dispose() {
+      disposed = true;
+      request?.abort();
+      offChange?.();
+      root.remove();
+    },
+    describe: () => `Role-play "${t(s.title)}": ${turns.length} turns`,
+  };
+}

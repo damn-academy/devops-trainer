@@ -1,0 +1,199 @@
+// Graders of the language trainers. Pure functions, tested in
+// tests/lang-grade.test.ts: dictation (word alignment with errors classified
+// as spelling, wrong form, missing word, extra word and punctuation), listening
+// gaps (exact with variants), short spoken-style replies checked by required
+// meaning units, and typed answers with a typo tolerance.
+
+/** Lowercase, curly quotes to straight ones, collapsed spaces. */
+export function normalise(s: string): string {
+  return s.normalize('NFC').replace(/[’‘`]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+/** Letters only (and the apostrophe inside a word), for comparing words without punctuation. */
+export function bare(w: string): string {
+  return normalise(w).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+}
+
+/** Damerau–Levenshtein distance (optimal string alignment) between two strings. */
+export function editDistance(a: string, b: string): number {
+  const m = a.length, n = b.length;
+  const d = Array.from({ length: m + 1 }, (_, i) => Array.from({ length: n + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[m][n];
+}
+
+/** A typo, not another word: one edit in words of up to six letters, two in longer ones. */
+export function isTypo(typed: string, expected: string): boolean {
+  const a = bare(typed), b = bare(expected);
+  if (!a || a === b) return false;
+  const limit = b.length <= 3 ? 0 : b.length <= 6 ? 1 : 2;
+  return editDistance(a, b) <= limit;
+}
+
+// Irregular verb forms the dictation may meet; a wrong form is a form of the same verb.
+const IRREGULAR: string[][] = [
+  ['be', 'am', 'is', 'are', 'was', 'were', 'been', 'being'],
+  ['have', 'has', 'had', 'having'],
+  ['do', 'does', 'did', 'done'],
+  ['go', 'goes', 'went', 'gone'],
+  ['get', 'gets', 'got', 'gotten'],
+  ['leave', 'leaves', 'left'],
+  ['hear', 'hears', 'heard'],
+  ['buy', 'buys', 'bought'],
+  ['die', 'dies', 'died', 'dying'],
+  ['fly', 'flies', 'flew', 'flown'],
+  ['take', 'takes', 'took', 'taken'],
+  ['find', 'finds', 'found'],
+  ['see', 'sees', 'saw', 'seen'],
+  ['run', 'runs', 'ran'],
+  ['tell', 'tells', 'told'],
+  ['say', 'says', 'said'],
+  ['come', 'comes', 'came'],
+  ['sit', 'sits', 'sat'],
+  ['learn', 'learns', 'learnt', 'learned'],
+];
+
+/** A crude stem: enough to tell `walk`/`walked`/`walking` apart from another word. */
+function stem(w: string): string {
+  return w.replace(/(ing|ed|es|s)$/, '').replace(/(.)\1$/, '$1').replace(/e$/, '');
+}
+
+/** Two different forms of one word: walk/walked, wait/waiting, go/went. */
+export function sameLemma(a: string, b: string): boolean {
+  const x = bare(a), y = bare(b);
+  if (!x || !y || x === y) return false;
+  if (IRREGULAR.some((set) => set.includes(x) && set.includes(y))) return true;
+  const sx = stem(x), sy = stem(y);
+  return sx.length >= 3 && sx === sy;
+}
+
+export type DictationOp =
+  | { kind: 'ok'; word: string }
+  | { kind: 'spelling'; word: string; typed: string }
+  | { kind: 'form'; word: string; typed: string }
+  | { kind: 'wrong'; word: string; typed: string }
+  | { kind: 'missing'; word: string }
+  | { kind: 'extra'; typed: string }
+  | { kind: 'punctuation'; word: string; typed: string };
+
+export interface DictationResult {
+  ops: DictationOp[];
+  /** Counts of each kind of error. */
+  counts: Record<'spelling' | 'form' | 'wrong' | 'missing' | 'extra' | 'punctuation', number>;
+  /** Share of reference words written correctly (punctuation ignored), 0…1. */
+  accuracy: number;
+  /** Passed: every word right, punctuation may differ. */
+  passed: boolean;
+}
+
+const tokens = (s: string) => s.replace(/[“”"]/g, '').split(/\s+/).filter(Boolean);
+
+/**
+ * Align the typed text with the reference word by word (Levenshtein over
+ * words, where a substitution of a typo or another form costs less than of an
+ * unrelated word) and classify every difference.
+ */
+export function gradeDictation(reference: string, typed: string): DictationResult {
+  const ref = tokens(reference), got = tokens(typed);
+  const subCost = (r: string, g: string) => (bare(r) === bare(g) ? 0 : isTypo(g, r) || sameLemma(g, r) ? 0.6 : 1);
+  const n = ref.length, m = got.length;
+  const d = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + subCost(ref[i - 1], got[j - 1]));
+  const ops: DictationOp[] = [];
+  let i = n, j = m;
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + subCost(ref[i - 1], got[j - 1])) {
+      const r = ref[i - 1], g = got[j - 1];
+      if (bare(r) === bare(g)) ops.push(punct(r) === punct(g) && caseOk(r, g, i === 1) ? { kind: 'ok', word: r } : { kind: 'punctuation', word: r, typed: g });
+      else if (sameLemma(g, r)) ops.push({ kind: 'form', word: r, typed: g });
+      else if (isTypo(g, r)) ops.push({ kind: 'spelling', word: r, typed: g });
+      else ops.push({ kind: 'wrong', word: r, typed: g });
+      i--; j--;
+    } else if (i > 0 && d[i][j] === d[i - 1][j] + 1) {
+      ops.push({ kind: 'missing', word: ref[i - 1] });
+      i--;
+    } else {
+      ops.push({ kind: 'extra', typed: got[j - 1] });
+      j--;
+    }
+  }
+  ops.reverse();
+  const counts = { spelling: 0, form: 0, wrong: 0, missing: 0, extra: 0, punctuation: 0 };
+  for (const o of ops) if (o.kind !== 'ok') counts[o.kind]++;
+  const right = ops.filter((o) => o.kind === 'ok' || o.kind === 'punctuation').length;
+  return { ops, counts, accuracy: n ? right / n : 0, passed: right === n && counts.extra === 0 };
+}
+
+/** The punctuation around a word, the apostrophe excluded. */
+function punct(w: string): string {
+  return w.replace(/[\p{L}\p{N}'’]/gu, '');
+}
+
+/** Capitals matter for proper nouns and the pronoun I, and at the start; elsewhere case is ignored. */
+function caseOk(r: string, g: string, first: boolean): boolean {
+  const cr = r.replace(/[^\p{L}]/gu, ''), cg = g.replace(/[^\p{L}]/gu, '');
+  if (first) return cr[0] === cg[0];
+  if (/^\p{Lu}/u.test(cr)) return /^\p{Lu}/u.test(cg);
+  return true;
+}
+
+/** A listening gap: the typed word matches the answer or one of its variants (case and spaces ignored). */
+export function checkGap(typed: string, answer: string, variants: readonly string[] = []): 'ok' | 'typo' | 'wrong' {
+  const x = normalise(typed).replace(/[.,!?;:]+$/, '');
+  for (const a of [answer, ...variants]) if (x === normalise(a)) return 'ok';
+  return [answer, ...variants].some((a) => isTypo(x, a)) ? 'typo' : 'wrong';
+}
+
+/**
+ * A short reply checked by meaning units: each unit is a list of accepted
+ * forms, and the reply must contain one form of every unit (whole words, in
+ * any order). Units name the grammar the drill trains, such as the past
+ * participle after "had".
+ */
+export interface ReplyUnit {
+  /** Accepted forms: words or short phrases. */
+  any: string[];
+  /** What the unit is for, for the feedback: "the past perfect: had given". */
+  label: string;
+}
+
+export function checkReply(reply: string, units: readonly ReplyUnit[]): { ok: boolean; missing: ReplyUnit[] } {
+  const text = ` ${normalise(reply).replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ')} `;
+  const expand = (f: string) => {
+    const n = normalise(f);
+    // A contraction and its full form count the same: we'd = we had, didn't = did not.
+    return [n, n.replace(/n't\b/g, ' not').replace(/'d\b/g, ' had').replace(/'re\b/g, ' are').replace(/'s\b/g, ' is').replace(/'ll\b/g, ' will')];
+  };
+  const full = text.replace(/n't\b/g, ' not').replace(/'d\b/g, ' had').replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will');
+  const missing = units.filter((u) => !u.any.some((f) => expand(f).some((x) => text.includes(` ${x} `) || full.includes(` ${x} `))));
+  return { ok: missing.length === 0, missing };
+}
+
+/** A typed answer with accepted variants: exact, a typo (counts, with a spelling note), or wrong. */
+export function checkTyped(typed: string, accepted: readonly string[]): 'ok' | 'typo' | 'wrong' {
+  const x = normalise(typed).replace(/[.!?]+$/, '');
+  if (!x) return 'wrong';
+  if (accepted.some((a) => normalise(a) === x)) return 'ok';
+  // A typo is judged word by word, so one wrong word in a phrase is not excused.
+  const close = (a: string) => {
+    const wa = normalise(a).split(' '), wx = x.split(' ');
+    return wa.length === wx.length && wa.every((w, i) => w === wx[i] || isTypo(wx[i], w)) && wa.some((w, i) => w !== wx[i]);
+  };
+  return accepted.some(close) ? 'typo' : 'wrong';
+}
+
+/**
+ * The prompt of a fading drill: round 0 shows the key words of the model
+ * line, round 1 the first letter of every word, round 2 nothing but the cue.
+ */
+export function fadePrompt(model: string, keys: readonly string[], round: number): string {
+  if (round <= 0) return keys.join(' · ');
+  if (round === 1) return model.split(/\s+/).map((w) => w.replace(/^([^\p{L}]*\p{L})[\p{L}'’-]*/u, '$1…')).join(' ');
+  return '';
+}

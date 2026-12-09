@@ -1,0 +1,142 @@
+// Phrasal verbs by particle (`lang.phrasal`). The particle is shown as a
+// direction: each meaning of a particle is a small living model (a dot that
+// leaves a platform for "off", enters a box for "in", a vessel that empties
+// for "run out"). First the learner sorts the verbs of the topic into these
+// meanings and sees the verb land in its model; then the learner uses each
+// verb in a sentence, in the right form.
+
+import { h, s } from '../../core/dom';
+import { fmt, t } from '../../core/i18n';
+import type { Mounted, WidgetCtx } from '../../core/types';
+import { loadDraft, saveDraft } from '../trainers/storage';
+import { checkTyped } from './grade';
+import { S } from './strings';
+import './lang.css';
+
+export type Motion = 'away' | 'in' | 'out' | 'up' | 'back' | 'down' | 'empty';
+
+export interface ParticleMeaning {
+  id: string;
+  particle: string;
+  /** The direction in graded English: "away from a place: a journey starts". */
+  meaning: string;
+  motion: Motion;
+}
+
+export interface PhrasalVerb {
+  verb: string;
+  /** The id of its particle meaning. */
+  meaning: string;
+  /** What the whole verb means, in graded English. */
+  gloss: string;
+  example: string;
+}
+
+export interface PhrasalProps {
+  meanings: ParticleMeaning[];
+  verbs: PhrasalVerb[];
+  /** Sentences with a gap (___) and the accepted forms. */
+  sentences: { text: string; answers: string[] }[];
+}
+
+/** The model of one direction: a 120×64 drawing whose dot moves in a loop (still when motion is reduced). */
+export function motionSvg(m: Motion): SVGElement {
+  const parts: SVGElement[] = [];
+  const dot = (cls: string) => s('circle', { class: `ph-dot ph-${cls}`, cx: 0, cy: 0, r: 6 });
+  switch (m) {
+    case 'away': parts.push(s('path', { class: 'ph-ground', d: 'M8 46H56' }), dot('away')); break;
+    case 'in': parts.push(s('rect', { class: 'ph-box', x: 70, y: 14, width: 42, height: 36, rx: 4 }), s('path', { class: 'ph-ground', d: 'M70 14V24M70 40V50' }), dot('in')); break;
+    case 'out': parts.push(s('rect', { class: 'ph-box', x: 8, y: 14, width: 42, height: 36, rx: 4 }), dot('out')); break;
+    case 'up': parts.push(s('path', { class: 'ph-ground', d: 'M8 56H112' }), s('path', { class: 'ph-goal', d: 'M40 10H80' }), dot('up')); break;
+    case 'back': parts.push(s('path', { class: 'ph-ground', d: 'M8 46H112' }), s('circle', { class: 'ph-home', cx: 20, cy: 34, r: 8 }), dot('back')); break;
+    case 'down': parts.push(s('path', { class: 'ph-ground', d: 'M8 56H112' }), dot('down')); break;
+    case 'empty': parts.push(s('rect', { class: 'ph-box', x: 44, y: 6, width: 32, height: 52, rx: 4 }), s('rect', { class: 'ph-level', x: 46, y: 8, width: 28, height: 48, rx: 2 })); break;
+  }
+  return s('svg', { class: 'ph-model', viewBox: '0 0 120 64', width: 120, height: 64, 'aria-hidden': 'true' }, ...parts);
+}
+
+export function mountPhrasal(el: HTMLElement, p: PhrasalProps, ctx: WidgetCtx): Mounted {
+  const key = `lang.phrasal.${ctx.lessonId}.${ctx.sectionId}`;
+  const placed = new Map<string, string>(Object.entries(loadDraft<Record<string, string>>(`${key}.placed`, {})));
+  const solved = new Set<number>(loadDraft<number[]>(`${key}.used`, []));
+  let selected: string | null = null;
+
+  const boxes = new Map<string, HTMLElement>();
+  const cards = p.meanings.map((m) => {
+    const slot = h('div.ph-slot');
+    boxes.set(m.id, slot);
+    return h('button.ph-meaning', { type: 'button', 'data-id': m.id, 'aria-label': `${m.particle}: ${m.meaning}` },
+      h('span.ph-particle', { lang: 'en' }, m.particle), motionSvg(m.motion), h('span.ph-gloss', { lang: 'en' }, m.meaning), slot);
+  });
+  const tray = h('div.ph-tray', { role: 'group' });
+  const note = h('p.lang-feedback', { 'aria-live': 'polite' });
+  const sortDone = h('p.lang-good', { hidden: true }, t(S.phrasalSorted));
+  const useBox = h('div.ph-use');
+  const root = h('section.lang-trainer.ph', {},
+    h('p', {}, t(S.phrasalSort)), tray, h('div.ph-board', {}, ...cards), note, sortDone,
+    h('h4', {}, t(S.phrasalUse)), useBox);
+  el.append(root);
+
+  const chip = (v: PhrasalVerb) => h('button.ph-chip', { type: 'button', lang: 'en', 'aria-pressed': String(selected === v.verb), title: v.gloss }, v.verb);
+
+  const drawSort = () => {
+    tray.replaceChildren(...p.verbs.filter((v) => !placed.has(v.verb)).map((v) => {
+      const c = chip(v);
+      c.addEventListener('click', () => { selected = v.verb; note.textContent = ''; drawSort(); });
+      return c;
+    }));
+    for (const [id, slot] of boxes) slot.replaceChildren(...p.verbs.filter((v) => placed.get(v.verb) === id).map((v) => h('span.ph-placed', { lang: 'en', title: v.gloss }, v.verb)));
+    const all = placed.size === p.verbs.length;
+    sortDone.hidden = !all;
+  };
+
+  for (const c of cards) c.addEventListener('click', () => {
+    if (!selected) return;
+    const v = p.verbs.find((x) => x.verb === selected)!;
+    const id = c.dataset.id!;
+    if (v.meaning === id) {
+      placed.set(v.verb, id);
+      saveDraft(`${key}.placed`, Object.fromEntries(placed));
+      note.className = 'lang-feedback lang-good';
+      note.replaceChildren(h('b', { lang: 'en' }, v.verb), ': ', h('span', { lang: 'en' }, `${v.gloss} — ${v.example}`));
+      selected = null;
+      c.classList.add('ph-hit');
+      setTimeout(() => c.classList.remove('ph-hit'), 700);
+    } else {
+      const right = p.meanings.find((m) => m.id === v.meaning)!;
+      note.className = 'lang-feedback lang-bad';
+      note.replaceChildren(h('span', { lang: 'en' }, `“${v.verb}”: ${v.gloss}. The particle “${right.particle}” here means: ${right.meaning}.`));
+    }
+    drawSort();
+    maybeComplete();
+  });
+
+  const drawUse = () => {
+    useBox.replaceChildren(...p.sentences.map((x, i) => {
+      const [before, after] = x.text.split('___');
+      const input = h('input.lang-gap', { type: 'text', lang: 'en', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', size: 12, 'aria-label': t(fmt(S.gapLabel, { n: i + 1 })) }) as HTMLInputElement;
+      const mark = h('span.small');
+      if (solved.has(i)) { input.value = x.answers[0]; input.readOnly = true; input.classList.add('lang-gap-ok'); }
+      const go = () => {
+        const r = checkTyped(input.value, x.answers);
+        input.classList.toggle('lang-gap-ok', r !== 'wrong');
+        input.classList.toggle('lang-gap-err', r === 'wrong');
+        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? ' ✗' : ' ✓';
+        if (r !== 'wrong') { solved.add(i); saveDraft(`${key}.used`, [...solved]); input.readOnly = true; maybeComplete(); }
+      };
+      input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });
+      return h('p.ph-sentence', { lang: 'en' }, `${i + 1}. ${before}`, input, after ?? '', ' ', h('button.btn.ghost', { type: 'button', onclick: go }, t(S.check)), mark);
+    }));
+  };
+
+  const maybeComplete = () => {
+    if (placed.size === p.verbs.length && solved.size === p.sentences.length) {
+      if (!root.querySelector('.ph-all')) root.append(h('p.lang-good.ph-all', {}, t(S.phrasalUsed)));
+      ctx.complete();
+    }
+  };
+  drawSort();
+  drawUse();
+  maybeComplete();
+  return { dispose: () => root.remove(), describe: () => `Phrasal verbs: ${placed.size}/${p.verbs.length} sorted, ${solved.size}/${p.sentences.length} used` };
+}

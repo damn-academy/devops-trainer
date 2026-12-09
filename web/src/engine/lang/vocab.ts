@@ -1,0 +1,129 @@
+// The vocabulary review of a lesson (`lang.vocab`). Mounting it puts the
+// lesson's words into the learner's dictionary (`x.lex.add`); then the
+// widget shows the cards due today, one direction of each word per session:
+// recognition first, production after the word was recognised once,
+// listening after it was produced once. Answers are graded automatically and
+// rated for FSRS (engine/lang/lexicon.ts).
+
+import { h } from '../../core/dom';
+import { fmt, lang, t } from '../../core/i18n';
+import type { Mounted, WidgetCtx } from '../../core/types';
+import { store } from '../../core/store';
+import { mountPlayer, type Player } from '../audio/player';
+import { shuffle } from '../quiz/shuffle';
+import { checkTyped } from './grade';
+import { buildLexCards, cardKey, daysUntil, dueLexCards, gapExample, LEX_ADD, LEX_GRADE, lexRating, type LexCard, type LexItem } from './lexicon';
+import { S } from './strings';
+import './lang.css';
+
+export interface VocabProps {
+  course: string;
+  items: LexItem[];
+  /** Cards per session. */
+  max?: number;
+}
+
+export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Mounted {
+  const byId = new Map(p.items.map((x) => [x.id, x]));
+  // Add the lesson's words that are not in the dictionary yet.
+  const added = new Set(store.log.filter((e) => e.kind === LEX_ADD).map((e) => (e as unknown as { item: string }).item));
+  for (const it of p.items) if (!added.has(it.id)) ctx.record({ kind: LEX_ADD, item: it.id, source: ctx.lessonId ?? '' });
+
+  let queue: LexCard[] = [];
+  let pos = 0;
+  let player: Player | null = null;
+  const head = h('p.small.muted');
+  const card = h('div.lang-card.lang-vocab-card', { 'aria-live': 'polite' });
+  const list = h('details.lang-dict', {}, h('summary', {}, t(S.dictionary)));
+  const root = h('section.lang-trainer', {}, head, card, list);
+  el.append(root);
+
+  const cards = () => buildLexCards(store.log);
+  const words = () => p.items.map((x) => x.word);
+
+  const drawList = () => {
+    const all = cards();
+    const now = new Date();
+    const when = (it: LexItem) => {
+      const dues = (['recognition', 'production', 'listening'] as const).map((d) => all.get(cardKey(it.id, d))).filter((c): c is LexCard => !!c && c.card.due.getTime() < 8e15);
+      const next = Math.min(...dues.map((c) => c.card.due.getTime()));
+      return Number.isFinite(next) ? (next <= now.getTime() ? t(S.today) : new Date(next).toLocaleDateString(lang())) : t(S.never);
+    };
+    list.replaceChildren(h('summary', {}, t(S.dictionary)), h('table.lang-dict-table', {},
+      h('tbody', {}, ...p.items.map((it) => h('tr', {}, h('td', { lang: 'en' }, h('b', {}, it.word), ' ', h('span.small.muted', {}, it.pos)), h('td', { lang: 'en' }, it.meaning), h('td.small', {}, when(it)))))));
+  };
+
+  const start = () => {
+    queue = dueLexCards(cards(), new Date(), p.max ?? 10).filter((c) => byId.has(c.item));
+    pos = 0;
+    drawCard();
+  };
+
+  const drawCard = () => {
+    player?.dispose();
+    player = null;
+    drawList();
+    if (pos >= queue.length) {
+      const all = [...cards().values()].filter((c) => byId.has(c.item) && c.card.due.getTime() < 8e15);
+      const next = Math.min(...all.map((c) => c.card.due.getTime()));
+      head.textContent = '';
+      card.replaceChildren(h('p', {}, queue.length ? t(S.vocabDoneSession) : t(fmt(S.vocabNone, { when: Number.isFinite(next) ? new Date(next).toLocaleDateString(lang()) : '—' }))));
+      if (queue.length) ctx.complete();
+      return;
+    }
+    head.textContent = t(fmt(S.vocabDue, { n: queue.length - pos }));
+    const c = queue[pos];
+    const it = byId.get(c.item)!;
+    const started = performance.now();
+    const feedback = h('p.lang-feedback', { 'aria-live': 'polite' });
+    const next = h('button.btn', { type: 'button', hidden: true, onclick: () => { pos++; drawCard(); } }, t(S.next)) as HTMLButtonElement;
+    const grade = (result: 'ok' | 'typo' | 'wrong') => {
+      const ms = performance.now() - started;
+      const rating = lexRating(c.dir, result, ms);
+      ctx.record({ kind: LEX_GRADE, item: c.item, dir: c.dir, rating, correct: result !== 'wrong', ms: Math.round(ms) });
+      const after = cards().get(cardKey(c.item, c.dir));
+      const days = after ? daysUntil(after.card, new Date()) : 0;
+      feedback.className = `lang-feedback ${result === 'wrong' ? 'lang-bad' : 'lang-good'}`;
+      feedback.replaceChildren(
+        result === 'ok' ? t(S.right) : result === 'typo' ? t(fmt(S.rightTypo, { word: it.word })) : t(fmt(S.wrong, { word: it.word })),
+        ' ',
+        h('span.small.muted', {}, days > 0 ? t(fmt(S.nextIn, { days })) : t(S.nextToday)),
+      );
+      next.hidden = false;
+      next.focus();
+    };
+    const dirLine = h('p.small.muted', {}, t(S.dirNames[c.dir]));
+    if (c.dir === 'recognition') {
+      const others = shuffle(p.items.filter((x) => x.id !== it.id), `${it.id}:${c.reviews}`).slice(0, 3);
+      const options = shuffle([it, ...others], `${it.id}:o${c.reviews}`);
+      const buttons = options.map((o) => h('button.q-option', { type: 'button', lang: 'en' }, o.meaning) as HTMLButtonElement);
+      buttons.forEach((b, i) => b.addEventListener('click', () => {
+        buttons.forEach((x) => { x.disabled = true; });
+        b.classList.add(options[i].id === it.id ? 'is-right' : 'is-wrong');
+        buttons[options.indexOf(it)].classList.add('is-right');
+        grade(options[i].id === it.id ? 'ok' : 'wrong');
+      }));
+      card.replaceChildren(dirLine, h('h3.lang-word', { lang: 'en' }, it.word, ' ', h('span.small.muted', {}, it.pos)), h('p', {}, t(S.recognition)), h('div.q-options', { role: 'group' }, ...buttons), feedback, next);
+    } else {
+      const input = h('input.lang-input', { type: 'text', lang: 'en', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', 'aria-label': t(S.typeWord) }) as HTMLInputElement;
+      const check = h('button.btn.primary', { type: 'button' }, t(S.check)) as HTMLButtonElement;
+      const submit = () => {
+        if (check.disabled || !input.value.trim()) return;
+        check.disabled = true; input.readOnly = true;
+        grade(checkTyped(input.value, [it.word, ...(it.forms ?? [])]));
+      };
+      check.addEventListener('click', submit);
+      input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') submit(); });
+      const playerHost = h('div');
+      if (c.dir === 'production') {
+        card.replaceChildren(dirLine, h('p', {}, t(S.production)), h('p.lang-meaning', { lang: 'en' }, it.meaning), h('p.lang-example', { lang: 'en' }, gapExample(it)), h('div.lang-answer', {}, input, check), feedback, next);
+      } else {
+        card.replaceChildren(dirLine, h('p', {}, t(S.listening)), playerHost, h('div.lang-answer', {}, input, check), feedback, next);
+        if (it.audio) player = mountPlayer(playerHost, { course: p.course, clip: it.audio, transcript: 'none', compact: true });
+      }
+      queueMicrotask(() => input.focus({ preventScroll: true }));
+    }
+  };
+  start();
+  return { dispose: () => { player?.dispose(); root.remove(); }, describe: () => `Vocabulary review: ${words().join(', ')}` };
+}

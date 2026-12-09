@@ -8,6 +8,8 @@ import { eventVisitor } from './events';
 import { trainers, datasets, systemPrompt, learnerData, copyPrompt, verdict, boundaryScore, breakEven, simulate, uniqueTargetAccounts, roiDefaults, type Verdict, type Choice, type RoiInput } from './model';
 import { loadAttempts, saveAttempts, loadDraft, saveDraft, clearDraft } from './storage';
 import { strings as s } from './strings';
+import { mountScenario } from './scenario-widget';
+import type { Scenario } from './scenario';
 /** How a template is used depends on the file: a model's formulas read the example cells, a sample only shows a filled-in row. */
 function sharedGuide(file: string) {
   const open = bi('Скачайте шаблон и откройте его в Excel или Google Sheets на своём компьютере. ', 'Download the template and open it in Excel or Google Sheets on your computer. ');
@@ -319,4 +321,6 @@ export function mountTrainer(kind: Kind, el: HTMLElement, props: unknown, ctx: W
   }
   return mounted;
 }
-export const widgets: WidgetReg[] = (['rubric', 'roleplay', 'signal-feed', 'boundary', 'events.roi', 'governance', 'health', 'template'] as const).map(id => ({ id, mount: (el, props, ctx) => mountTrainer(id, el, props, ctx) }));
+/** A role-play with a scenario in its props plays that scenario; `{ trainer: 'events.booth-visitor' }` keeps the booth visitor. */
+const hasScenario = (props: unknown): props is { scenario: Scenario } => !!props && typeof props === 'object' && 'scenario' in props && !!(props as { scenario?: unknown }).scenario;
+export const widgets: WidgetReg[] = (['rubric', 'roleplay', 'signal-feed', 'boundary', 'events.roi', 'governance', 'health', 'template'] as const).map(id => ({ id, mount: (el, props, ctx) => id === 'roleplay' && hasScenario(props) ? mountScenario(el, props.scenario, ctx) : mountTrainer(id, el, props, ctx) }));
