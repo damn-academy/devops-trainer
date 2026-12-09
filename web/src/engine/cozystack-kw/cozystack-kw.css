@@ -1,0 +1,8 @@
+.ckw { display: flex; flex-direction: column; gap: .75rem; }
+.ckw-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.ckw-status { margin: 0; }
+.ckw-nodes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ckw-node { display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .6rem; border: 1px solid var(--line, #ccc); border-radius: 6px; font-family: var(--mono, monospace); font-size: .85rem; }
+.ckw-node[data-ready="True"] b { color: var(--ok, #1a7f37); }
+.ckw-node:not([data-ready="True"]) b { color: var(--bad, #cf222e); }
+.ckw-console { width: 100%; height: 70vh; min-height: 480px; border: 1px solid var(--line, #ccc); border-radius: 6px; background: #fff; }

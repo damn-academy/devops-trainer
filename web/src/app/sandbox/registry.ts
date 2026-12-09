@@ -514,9 +514,37 @@ export const EMULATORS: SandboxEmulator[] = [
   },
 ];
 
+/**
+ * Experiments with a page of their own but no card on the Sandbox page: they
+ * open only by their address, while they are measured and reviewed.
+ */
+export const HIDDEN_EMULATORS: SandboxEmulator[] = [
+  {
+    id: 'cozystack',
+    group: 'cloud',
+    icon: 'cube',
+    title: bi('Cozystack во вкладке браузера (эксперимент)', 'Cozystack in the tab (experiment)'),
+    tagline: bi(
+      'Настоящий API и настоящая консоль Cozystack 1.8 работают поверх кластера Kubernetes прямо во вкладке браузера.',
+      'The real Cozystack 1.8 API and console on top of the Kubernetes cluster in this tab.',
+    ),
+    intro: bi(
+      'В этой вкладке работает настоящий `cozystack-api` версии 1.8. Он подключён к настоящему kube-apiserver через API Aggregation Layer, а в кластер загружены те же CRD и ApplicationDefinitions, что в платформе. Консоль Cozystack собрана из того же релиза, что ставится на серверы. Платформа состоит из трёх серверов, и любой из них можно отключить, чтобы посмотреть, как база данных переключится на реплику. Базы данных заказываются через `apps.cozystack.io` так же, как на настоящей платформе, но их операторы и Helm здесь эмулируются, а Postgres отвечает на SQL через PGlite.',
+      'This runs the real `cozystack-api` 1.8 as an aggregated API server of the real kube-apiserver in the tab, with the platform’s real CRDs and ApplicationDefinitions. The Cozystack console is the same build the platform ships. The platform has three servers; databases are ordered through `apps.cozystack.io`, while their operators and Helm are emulated. Postgres answers SQL through PGlite.',
+    ),
+    limits: bi(
+      'Пока из каталога устанавливаются только тенанты и Postgres, а остальные приложения остаются в состоянии «не готово». Поды здесь не запускают контейнеры, кроме Postgres на PGlite. После перезагрузки страницы платформа запускается заново с чистого состояния.',
+      'Only tenants and Postgres install; other applications stay not ready. Pods run no containers, apart from Postgres on PGlite. The state is lost when the page reloads.',
+    ),
+    needs: { downloadMB: 71, ramMB: 2400, device: 'computer' },
+    source: ['tools/cozy-wasm', 'web/src/engine/cozystack-kw'],
+    run: { kind: 'widget', widget: 'cozystack.kw' },
+  },
+];
+
 export function emulator(id: string): SandboxEmulator | undefined {
   const real = ALIASES[id] ?? id;
-  return EMULATORS.find((e) => e.id === real);
+  return EMULATORS.find((e) => e.id === real) ?? HIDDEN_EMULATORS.find((e) => e.id === real);
 }
 
 /** A source path on GitHub: folders open as trees, files as blobs. */

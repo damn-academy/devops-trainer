@@ -28,3 +28,5 @@ web/src/engine/rv64/core/target/
 scratchpad/
 # Helm dependencies, built by helm dependency build
 deploy/damn-academy/charts/
+# In-tab Cozystack assets, built by tools/cozy-wasm (build.sh, publish.mjs)
+web/public/cozystack-kw/

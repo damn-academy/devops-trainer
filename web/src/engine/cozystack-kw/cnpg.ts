@@ -1,0 +1,229 @@
+// The CloudNativePG operator, emulated: for every postgresql.cnpg.io Cluster
+// it creates what the real operator creates (instance pods with their
+// claims, the -rw/-ro/-r Services, the -app and -superuser Secrets, the
+// initdb and join Jobs) and walks the Cluster's status through the phases
+// the operator reports. The real kube-scheduler places the pods on the three
+// nodes; the virtual kubelet (nodes.ts) runs them. When the node of the
+// primary stops answering, a replica is promoted, as CNPG's failover does.
+// It also plays cozystack-controller's part for the application's
+// WorkloadMonitor (status.operational from the ready instances).
+//
+// Phase names, condition reasons and messages match a real Cozystack 1.8.0
+// (course plan goldens/1.8.0: transcripts/03-postgres.txt and
+// yaml/live/cnpg-cluster-postgres-orders.yaml, recorded 2026-12-09).
+
+import { apiPath, ApiError, Kube, setCondition, type Obj } from './client';
+
+const CNPG = 'postgresql.cnpg.io/v1';
+export const PHASE = {
+  primary: 'Setting up primary',
+  replica: 'Creating a new replica',
+  waiting: 'Waiting for the instances to become active',
+  healthy: 'Cluster in healthy state',
+  failover: 'Failing over',
+} as const;
+
+const b64 = (s: string) => btoa(s);
+function password(): string {
+  const a = new Uint8Array(24);
+  crypto.getRandomValues(a);
+  return btoa(String.fromCharCode(...a)).replace(/[^A-Za-z0-9]/g, '').slice(0, 32);
+}
+
+export interface CnpgEmulator {
+  stop(): void;
+  /** Database credentials of a cluster (for the psql prompt). */
+  clusters(): string[];
+}
+
+export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, stepMs = 1500): CnpgEmulator {
+  const busy = new Set<string>();
+  const known = new Map<string, Obj>();
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  const owner = (c: Obj) => [{ apiVersion: CNPG, kind: 'Cluster', name: c.metadata.name, uid: c.metadata.uid, controller: true, blockOwnerDeletion: true }];
+  const setStatus = async (c: Obj, s: Obj) => {
+    const path = apiPath(CNPG, 'clusters', c.metadata.namespace, c.metadata.name, 'status');
+    const cur = await kube.get(apiPath(CNPG, 'clusters', c.metadata.namespace, c.metadata.name));
+    await kube.merge(path, { status: { ...s } });
+    return cur;
+  };
+  const podsOf = async (c: Obj): Promise<Obj[]> => (await kube.get(`/api/v1/namespaces/${c.metadata.namespace}/pods?labelSelector=${encodeURIComponent(`cnpg.io/cluster=${c.metadata.name}`)}`)).items ?? [];
+
+  const instancePod = (c: Obj, i: number, role: 'primary' | 'replica'): Obj => {
+    const name = `${c.metadata.name}-${i}`;
+    const labels = { 'cnpg.io/cluster': c.metadata.name, 'cnpg.io/instanceName': name, 'cnpg.io/podRole': 'instance', 'cnpg.io/instanceRole': role, role, ...(c.spec?.inheritedMetadata?.labels ?? {}) };
+    return {
+      apiVersion: 'v1', kind: 'Pod',
+      metadata: { name, namespace: c.metadata.namespace, labels, annotations: { 'cnpg.io/operatorVersion': '1.30.0', 'cnpg.io/podSpec': '{}' }, ownerReferences: owner(c) },
+      spec: {
+        hostname: name, subdomain: `${c.metadata.name}-any`,
+        affinity: { podAntiAffinity: { preferredDuringSchedulingIgnoredDuringExecution: [{ weight: 100, podAffinityTerm: { topologyKey: 'kubernetes.io/hostname', labelSelector: { matchExpressions: [{ key: 'cnpg.io/cluster', operator: 'In', values: [c.metadata.name] }, { key: 'cnpg.io/podRole', operator: 'In', values: ['instance'] }] } } }] } },
+        containers: [{ name: 'postgres', image: c.spec?.imageName ?? 'ghcr.io/cloudnative-pg/postgresql:18', ports: [{ name: 'postgresql', containerPort: 5432 }, { name: 'metrics', containerPort: 9187 }], resources: c.spec?.resources ?? {} }],
+        volumes: [{ name: 'pgdata', persistentVolumeClaim: { claimName: name } }],
+        terminationGracePeriodSeconds: 1800,
+      },
+    };
+  };
+  const claim = (c: Obj, i: number): Obj => ({
+    apiVersion: 'v1', kind: 'PersistentVolumeClaim',
+    metadata: { name: `${c.metadata.name}-${i}`, namespace: c.metadata.namespace, labels: { 'cnpg.io/cluster': c.metadata.name, 'cnpg.io/instanceName': `${c.metadata.name}-${i}`, 'cnpg.io/pvcRole': 'PG_DATA' }, ownerReferences: owner(c) },
+    spec: { accessModes: ['ReadWriteOnce'], resources: { requests: { storage: c.spec?.storage?.size ?? '1Gi' } }, storageClassName: c.spec?.storage?.storageClass ?? 'replicated' },
+  });
+  const job = (c: Obj, i: number, kind: 'initdb' | 'join'): Obj => ({
+    apiVersion: 'batch/v1', kind: 'Job',
+    metadata: { name: `${c.metadata.name}-${i}-${kind}`, namespace: c.metadata.namespace, labels: { 'cnpg.io/cluster': c.metadata.name, 'cnpg.io/jobRole': kind }, ownerReferences: owner(c) },
+    spec: { backoffLimit: 6, template: { metadata: { labels: { 'cnpg.io/cluster': c.metadata.name, 'cnpg.io/jobRole': kind } }, spec: { restartPolicy: 'Never', containers: [{ name: kind, image: c.spec?.imageName ?? 'ghcr.io/cloudnative-pg/postgresql:18', command: ['/controller/manager', 'instance', kind] }] } } },
+  });
+  const service = (c: Obj, suffix: string, selector: Obj): Obj => ({
+    apiVersion: 'v1', kind: 'Service',
+    metadata: { name: `${c.metadata.name}-${suffix}`, namespace: c.metadata.namespace, labels: { 'cnpg.io/cluster': c.metadata.name }, ownerReferences: owner(c) },
+    spec: { type: 'ClusterIP', selector, ports: [{ name: 'postgres', port: 5432, targetPort: 5432, protocol: 'TCP' }] },
+  });
+  const secret = (c: Obj, suffix: string, user: string, db: string): Obj => {
+    const pw = password();
+    const host = `${c.metadata.name}-rw`;
+    return {
+      apiVersion: 'v1', kind: 'Secret', type: 'kubernetes.io/basic-auth',
+      metadata: { name: `${c.metadata.name}-${suffix}`, namespace: c.metadata.namespace, labels: { 'cnpg.io/cluster': c.metadata.name, 'cnpg.io/reload': 'true' }, ownerReferences: owner(c) },
+      data: {
+        username: b64(user), password: b64(pw), dbname: b64(db), host: b64(host), port: b64('5432'),
+        uri: b64(`postgresql://${user}:${pw}@${host}.${c.metadata.namespace}:5432/${db}`),
+        'jdbc-uri': b64(`jdbc:postgresql://${host}.${c.metadata.namespace}:5432/${db}?password=${pw}&user=${user}`),
+        pgpass: b64(`${host}:5432:${db}:${user}:${pw}\n`),
+      },
+    };
+  };
+  const waitRunning = async (c: Obj, name: string) => {
+    for (let i = 0; i < 600; i++) {
+      const p = await kube.getOr(`/api/v1/namespaces/${c.metadata.namespace}/pods/${name}`);
+      if (p?.status?.phase === 'Running' || p?.status?.phase === 'Succeeded') return p;
+      await sleep(250);
+    }
+    throw new Error(`pod ${name} did not start`);
+  };
+  const waitJob = async (c: Obj, name: string) => {
+    for (let i = 0; i < 600; i++) {
+      const j = await kube.getOr(`/apis/batch/v1/namespaces/${c.metadata.namespace}/jobs/${name}`);
+      if ((j?.status?.succeeded ?? 0) > 0) return;
+      await sleep(250);
+    }
+    throw new Error(`job ${name} did not complete`);
+  };
+  const ensure = async (path: string, obj: Obj) => {
+    try {
+      await kube.create(path, obj);
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 409)) throw e;
+    }
+  };
+
+  const conditionsFor = (c: Obj, ready: boolean, reason: string, message: string) => setCondition(c.status?.conditions, { type: 'Ready', status: ready ? 'True' : 'False', reason, message });
+  // The conditions a real cluster reports after i of n instances are up (goldens/1.8.0/yaml/live/cnpg-cluster-postgres-orders.yaml).
+  const progressConditions = (c: Obj, i: number, n: number) => {
+    let conds = setCondition(c.status?.conditions, { type: 'Initialized', status: 'True', reason: 'BootstrapCompleted', message: 'Cluster has been bootstrapped' });
+    if (i > 1) conds = setCondition(conds, { type: 'ConsistentSystemID', status: 'True', reason: 'Unique', message: 'A single, unique system ID was found across reporting instances.' });
+    return setCondition(conds, i < n ? { type: 'Ready', status: 'False', reason: 'ClusterIsNotReady', message: 'Cluster Is Not Ready' } : { type: 'Ready', status: 'True', reason: 'ClusterIsReady', message: 'Cluster is Ready' });
+  };
+
+  /** Creates the cluster from nothing: primary, then one replica at a time. */
+  const provision = async (c: Obj) => {
+    const ns = c.metadata.namespace;
+    const n: number = c.spec?.instances ?? 1;
+    const names = Array.from({ length: n }, (_, i) => `${c.metadata.name}-${i + 1}`);
+    let cur = await setStatus(c, { phase: PHASE.primary, phaseReason: `Creating primary instance ${names[0]}`, instances: n, readyInstances: 0, latestGeneratedNode: 1, targetPrimary: names[0], instanceNames: [], writeService: `${c.metadata.name}-rw`, readService: `${c.metadata.name}-r`, image: c.spec?.imageName, conditions: conditionsFor(c, false, 'ClusterIsNotReady', 'Cluster Is Not Ready') });
+    await ensure(`/api/v1/namespaces/${ns}/secrets`, secret(c, 'app', 'app', 'app'));
+    if (c.spec?.enableSuperuserAccess) await ensure(`/api/v1/namespaces/${ns}/secrets`, secret(c, 'superuser', 'postgres', '*'));
+    await ensure(`/api/v1/namespaces/${ns}/services`, service(c, 'rw', { 'cnpg.io/cluster': c.metadata.name, 'cnpg.io/instanceRole': 'primary' }));
+    await ensure(`/api/v1/namespaces/${ns}/services`, service(c, 'ro', { 'cnpg.io/cluster': c.metadata.name, 'cnpg.io/instanceRole': 'replica' }));
+    await ensure(`/api/v1/namespaces/${ns}/services`, service(c, 'r', { 'cnpg.io/cluster': c.metadata.name, 'cnpg.io/podRole': 'instance' }));
+    for (let i = 1; i <= n; i++) {
+      await ensure(`/api/v1/namespaces/${ns}/persistentvolumeclaims`, claim(c, i));
+      await ensure(`/apis/batch/v1/namespaces/${ns}/jobs`, job(c, i, i === 1 ? 'initdb' : 'join'));
+      await waitJob(c, `${c.metadata.name}-${i}-${i === 1 ? 'initdb' : 'join'}`);
+      await ensure(`/api/v1/namespaces/${ns}/pods`, instancePod(c, i, i === 1 ? 'primary' : 'replica'));
+      await waitRunning(c, `${c.metadata.name}-${i}`);
+      await sleep(stepMs);
+      const created = names.slice(0, i);
+      cur = await setStatus(cur, {
+        phase: i < n ? PHASE.replica : PHASE.healthy, phaseReason: i < n ? `Creating replica ${names[i]}` : '',
+        readyInstances: i, latestGeneratedNode: i, currentPrimary: names[0], currentPrimaryTimestamp: cur.status?.currentPrimaryTimestamp ?? new Date().toISOString().replace('Z', '000Z'),
+        instanceNames: created, instancesStatus: { healthy: created }, healthyPVC: created, instancesReportedState: Object.fromEntries(await Promise.all(created.map(async (x, k) => [x, { ip: (await kube.getOr(`/api/v1/namespaces/${ns}/pods/${x}`))?.status?.podIP ?? '', isPrimary: k === 0, timeLineID: 1 }]))),
+        conditions: progressConditions(cur, i, n),
+      });
+    }
+    onLog(`${ns}/${c.metadata.name}: ${PHASE.healthy}, ${n} instances`);
+  };
+
+  /** Promotes a healthy replica when the primary's node is NotReady. */
+  const failover = async (c: Obj) => {
+    const pods = await podsOf(c);
+    const nodes = (await kube.get('/api/v1/nodes')).items as Obj[];
+    const ready = new Set(nodes.filter((n) => (n.status?.conditions ?? []).some((x: Obj) => x.type === 'Ready' && x.status === 'True')).map((n) => n.metadata.name));
+    const primary = pods.find((p) => p.metadata.labels?.['cnpg.io/instanceRole'] === 'primary');
+    if (!primary || ready.has(primary.spec.nodeName)) return;
+    const candidate = pods.find((p) => p !== primary && ready.has(p.spec.nodeName));
+    if (!candidate) return;
+    const ns = c.metadata.namespace;
+    await setStatus(c, { phase: PHASE.failover, phaseReason: `Failing over from ${primary.metadata.name} to ${candidate.metadata.name}`, targetPrimary: candidate.metadata.name, conditions: conditionsFor(c, false, 'ClusterIsNotReady', 'Cluster Is Not Ready') });
+    await sleep(stepMs);
+    await kube.merge(`/api/v1/namespaces/${ns}/pods/${candidate.metadata.name}`, { metadata: { labels: { 'cnpg.io/instanceRole': 'primary', role: 'primary' } } });
+    await kube.merge(`/api/v1/namespaces/${ns}/pods/${primary.metadata.name}`, { metadata: { labels: { 'cnpg.io/instanceRole': 'replica', role: 'replica' } } });
+    const healthy = pods.filter((p) => ready.has(p.spec.nodeName)).map((p) => p.metadata.name);
+    const timeline = (c.status?.timelineID ?? 1) + 1;
+    await setStatus(c, {
+      phase: PHASE.waiting, phaseReason: `Instance ${primary.metadata.name} is not ready`, currentPrimary: candidate.metadata.name, currentPrimaryTimestamp: new Date().toISOString().replace('Z', '000Z'), timelineID: timeline,
+      readyInstances: healthy.length, instancesStatus: { healthy, failed: pods.filter((p) => !ready.has(p.spec.nodeName)).map((p) => p.metadata.name) },
+      conditions: conditionsFor(c, false, 'ClusterIsNotReady', 'Cluster Is Not Ready'),
+    });
+    onLog(`${ns}/${c.metadata.name}: failed over to ${candidate.metadata.name}`);
+  };
+
+  const run = async (c: Obj) => {
+    const key = `${c.metadata.namespace}/${c.metadata.name}`;
+    known.set(key, c);
+    if (busy.has(key) || c.metadata.deletionTimestamp) return;
+    busy.add(key);
+    try {
+      if (!c.status?.phase) await provision(c);
+      else if (c.status.phase === PHASE.healthy || c.status.phase === PHASE.waiting) await failover(c);
+    } catch (e) {
+      onLog(`${key}: ${String(e)}`);
+    } finally {
+      busy.delete(key);
+    }
+  };
+
+  // WorkloadMonitor (cozystack-controller's reconciler): the pods its selector
+  // matches are counted, and the workload is operational while at least
+  // minReplicas of them are ready.
+  const monitors = async () => {
+    const list = (await kube.get('/apis/cozystack.io/v1alpha1/workloadmonitors')).items as Obj[];
+    for (const m of list) {
+      const sel = Object.entries(m.spec?.selector ?? {}).map(([k, v]) => `${k}=${v}`).join(',');
+      if (!sel) continue;
+      const pods = ((await kube.get(`/api/v1/namespaces/${m.metadata.namespace}/pods?labelSelector=${encodeURIComponent(sel)}`)).items ?? []) as Obj[];
+      const observed = pods.length;
+      const available = pods.filter((p) => (p.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True')).length;
+      const operational = available >= (m.spec?.minReplicas ?? 1);
+      if (m.status?.operational === operational && m.status?.availableReplicas === available && m.status?.observedReplicas === observed) continue;
+      await kube.merge(apiPath('cozystack.io/v1alpha1', 'workloadmonitors', m.metadata.namespace, m.metadata.name, 'status'), { status: { operational, observedReplicas: observed, availableReplicas: available } }).catch(() => {});
+    }
+  };
+  const tick = setInterval(() => {
+    void monitors().catch(() => {});
+    for (const c of known.values()) void kube.getOr(apiPath(CNPG, 'clusters', c.metadata.namespace, c.metadata.name)).then((cur) => cur && run(cur));
+  }, 3000);
+
+  const stop = kube.informer(`/apis/${CNPG}/clusters`, (type, c) => {
+    if (type === 'DELETED') known.delete(`${c.metadata.namespace}/${c.metadata.name}`);
+    else void run(c);
+  });
+  return {
+    stop() {
+      clearInterval(tick);
+      stop();
+    },
+    clusters: () => [...known.keys()],
+  };
+}
