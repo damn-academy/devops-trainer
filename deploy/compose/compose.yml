@@ -1,0 +1,74 @@
+# damn.academy on one server with Docker Compose, without Kubernetes.
+# install.sh prepares .env, ca/ and tls/ and starts this file; see README.md.
+#
+#   web       the release's site image: the course on 8080 inside the
+#             container (the same nginx configuration as damn.academy) and,
+#             from nginx/tls.conf, HTTPS on 443 and plain HTTP on 80
+#   feedback  learners' reports, the review page /admin and certificates,
+#             on SQLite in the volume feedback-data
+name: damn-academy
+
+services:
+  web:
+    image: ghcr.io/damn-academy/site:${DAMN_ACADEMY_VERSION:-0.4.1}
+    restart: unless-stopped
+    ports:
+      - "80:8081"
+      - "443:8443"
+    volumes:
+      - ./nginx/tls.conf:/etc/nginx/conf.d/tls.conf:ro
+      - ./nginx/feedback-proxy.inc:/etc/nginx/conf.d/feedback-proxy.inc:ro
+      - ./site-config.json:/usr/share/nginx/html/site-config.json:ro
+      # server.crt, server.key and ca.crt; the directory, not the files, so a
+      # reissued certificate is seen after "nginx -s reload".
+      - ./tls:/etc/nginx/tls:ro
+    depends_on:
+      feedback:
+        condition: service_started
+
+  feedback:
+    image: ghcr.io/damn-academy/feedback:${DAMN_ACADEMY_VERSION:-0.4.1}
+    restart: unless-stopped
+    environment:
+      ADDR: ":6101"
+      DATABASE_URL: /data/feedback.sqlite
+      TMPDIR: /tmp
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?ADMIN_TOKEN is not set; run install.sh or put it in .env}
+      BUILD_ID: ${DAMN_ACADEMY_VERSION:-0.4.1}
+      # Reports from the page's own address need no entry (nginx/tls.conf);
+      # list other origins that post reports here, comma-separated.
+      ALLOWED_ORIGINS: ${DAMN_ACADEMY_ORIGINS:-}
+      # Every learner reaches the service through nginx, so they share one
+      # bucket per hour.
+      REPORT_LIMIT_PER_HOUR: ${DAMN_ACADEMY_REPORT_LIMIT:-300}
+      FOLLOW_LIMIT_PER_HOUR: "3000"
+      TRANSFER_LIMIT_PER_HOUR: "300"
+      CERT_LIMIT_PER_HOUR: "300"
+      # Certificates take course titles from the site's catalog, read over
+      # the Compose network, so they are issued without internet.
+      CERT_CATALOG_URL: http://web:8080/catalog-courses.json
+      # The install's name in the export for the course author.
+      INSTANCE_NAME: ${DAMN_ACADEMY_NAME:-}
+    # "web" is looked up as is before the search domains of the server's
+    # network: without that an offline server waits for its DNS on every
+    # catalog request.
+    dns_opt: ["ndots:0"]
+    volumes:
+      - feedback-data:/data
+    depends_on:
+      data-owner:
+        condition: service_completed_successfully
+
+  # The service runs as user 65532 and Docker creates a new volume owned by
+  # root, so this one-shot container hands the volume over before the
+  # service starts. It reuses the site image to need no extra image.
+  data-owner:
+    image: ghcr.io/damn-academy/site:${DAMN_ACADEMY_VERSION:-0.4.1}
+    user: "0:0"
+    entrypoint: ["chown", "65532:65532", "/data"]
+    restart: "no"
+    volumes:
+      - feedback-data:/data
+
+volumes:
+  feedback-data:

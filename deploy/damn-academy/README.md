@@ -4,6 +4,8 @@ English · [Русский](README.ru.md)
 
 This Helm chart installs the whole damn.academy platform in a company's, school's or person's own cluster with one command, and keeps it up to date with another. It runs the course site, the feedback service that collects learners' reports and, when you turn it on, the server lab that runs lesson machines on the same cluster. Learners' progress stays in their browsers, as on damn.academy, so an upgrade never touches it.
 
+No Kubernetes? [deploy/compose](../compose/README.md) runs the same images on one Ubuntu server with Docker Compose, also without internet.
+
 ## What it installs
 
 | Part | What it is | Kubernetes objects |

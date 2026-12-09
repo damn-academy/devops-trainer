@@ -1,6 +1,6 @@
 # Deployment
 
-This page describes how damn.academy itself is deployed from `main`. To run your own copy of the platform, install the Helm chart [deploy/damn-academy](damn-academy/README.md), which uses the released images and updates with `helm upgrade`.
+This page describes how damn.academy itself is deployed from `main`. To run your own copy of the platform, install the Helm chart [deploy/damn-academy](damn-academy/README.md), which uses the released images and updates with `helm upgrade`. Without Kubernetes, on one Ubuntu server and even without internet, use [deploy/compose](compose/README.md): one script installs Docker and starts the same images.
 
 The course and the feedback service run on the Sankofa stand (the `museum`
 cluster in the workshop Cozystack) at
