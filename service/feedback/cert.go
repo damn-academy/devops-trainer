@@ -320,6 +320,9 @@ type certView struct {
 	Lang, Title         string
 	URL, LinkedIn, Date string
 	Valid               bool
+	// Nonce lets the page's own script run under the service's strict
+	// Content-Security-Policy, which otherwise blocks every script.
+	Nonce string
 }
 
 var certPage = template.Must(template.New("cert").Parse(`<!doctype html><html lang="{{.Lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -348,10 +351,11 @@ main{max-width:960px;margin:0 auto;padding:32px 20px}
 <div class="meta"><span>{{.L.on}} {{.Date}}{{if .C.Lessons}} · {{.C.Lessons}} {{.L.lessons}}{{end}}{{if .C.Exams}} · {{.C.Exams}} {{.L.exams}}{{end}}</span><span>{{.L.id}} {{.C.ID}} · {{.URL}}</span></div>
 </section>
 <p class="check{{if not .Valid}} bad{{end}}">{{if .Valid}}{{.L.valid}}{{else}}{{.L.invalid}}{{end}}</p>
-<div class="actions"><a class="primary" href="{{.LinkedIn}}" target="_blank" rel="noopener">{{.L.linkedin}}</a><button id="png">{{.L.png}}</button><button onclick="print()">{{.L.pdf}}</button><button id="copy">{{.L.copy}}</button></div>
+<div class="actions"><a class="primary" href="{{.LinkedIn}}" target="_blank" rel="noopener">{{.L.linkedin}}</a><button id="png">{{.L.png}}</button><button id="pdf">{{.L.pdf}}</button><button id="copy">{{.L.copy}}</button></div>
 <p class="about">{{.L.about}}</p>
 </main>
-<script>
+<script nonce="{{.Nonce}}">
+document.getElementById('pdf').onclick=function(){print()};
 document.getElementById('copy').onclick=function(){navigator.clipboard.writeText({{.URL}});this.textContent={{.L.copied}}};
 document.getElementById('png').onclick=function(){
  var W=1600,H=1131,c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d');
@@ -403,7 +407,11 @@ func (s *server) certPage(w http.ResponseWriter, r *http.Request) {
 	} else {
 		li.Set("organizationName", "damn.academy")
 	}
+	// The service's policy (handler) has default-src 'none', which blocks the
+	// script of the buttons: allow only this response's script by its nonce.
+	nonce := randomToken()[:32]
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "public, max-age=300")
-	certPage.Execute(w, certView{C: c, L: certText[lang], Lang: lang, Title: title, URL: page, LinkedIn: "https://www.linkedin.com/profile/add?" + li.Encode(), Date: date, Valid: valid})
+	certPage.Execute(w, certView{C: c, L: certText[lang], Lang: lang, Title: title, URL: page, LinkedIn: "https://www.linkedin.com/profile/add?" + li.Encode(), Date: date, Valid: valid, Nonce: nonce})
 }
