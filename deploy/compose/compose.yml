@@ -10,7 +10,7 @@ name: damn-academy
 
 services:
   web:
-    image: ghcr.io/damn-academy/site:${DAMN_ACADEMY_VERSION:-0.5.0}
+    image: ghcr.io/damn-academy/site:${DAMN_ACADEMY_VERSION:-0.5.1}
     restart: unless-stopped
     ports:
       - "80:8081"
@@ -27,14 +27,14 @@ services:
         condition: service_started
 
   feedback:
-    image: ghcr.io/damn-academy/feedback:${DAMN_ACADEMY_VERSION:-0.5.0}
+    image: ghcr.io/damn-academy/feedback:${DAMN_ACADEMY_VERSION:-0.5.1}
     restart: unless-stopped
     environment:
       ADDR: ":6101"
       DATABASE_URL: /data/feedback.sqlite
       TMPDIR: /tmp
       ADMIN_TOKEN: ${ADMIN_TOKEN:?ADMIN_TOKEN is not set; run install.sh or put it in .env}
-      BUILD_ID: ${DAMN_ACADEMY_VERSION:-0.5.0}
+      BUILD_ID: ${DAMN_ACADEMY_VERSION:-0.5.1}
       # Reports from the page's own address need no entry (nginx/tls.conf);
       # list other origins that post reports here, comma-separated.
       ALLOWED_ORIGINS: ${DAMN_ACADEMY_ORIGINS:-}
@@ -63,7 +63,7 @@ services:
   # root, so this one-shot container hands the volume over before the
   # service starts. It reuses the site image to need no extra image.
   data-owner:
-    image: ghcr.io/damn-academy/site:${DAMN_ACADEMY_VERSION:-0.5.0}
+    image: ghcr.io/damn-academy/site:${DAMN_ACADEMY_VERSION:-0.5.1}
     user: "0:0"
     entrypoint: ["chown", "65532:65532", "/data"]
     restart: "no"

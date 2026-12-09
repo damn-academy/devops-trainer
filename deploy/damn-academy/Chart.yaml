@@ -4,8 +4,8 @@ description: The damn.academy course site, its feedback service and, optionally,
 type: application
 # The platform's version: a release tag v<version> publishes this chart,
 # ghcr.io/damn-academy/site:<appVersion> and ghcr.io/damn-academy/feedback:<appVersion>.
-version: 0.5.0
-appVersion: "0.5.0"
+version: 0.5.1
+appVersion: "0.5.1"
 home: https://damn.academy
 sources:
   - https://github.com/damn-academy/devops-trainer
