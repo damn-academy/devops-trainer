@@ -26,7 +26,7 @@ The traffic, trust and legal models are stylised teaching models: they show the 
 - `claims.ts` is the claim ledger (`ledger`, `sourcingLevel`, `legalExposure`) and the AI-proposed mapping (`mappingPrompt`, `parseMapping`).
 - `models.ts` holds the traffic and legal models; `debrief.ts` builds the debrief and its Markdown.
 - `exchange.ts` is one AI request in either mode; `widget.ts` is the desk; `trainers.ts` holds the trainer checks and `trainer-widgets.ts` their widgets; `strings.ts` the interface strings.
-- The scenario «Пожар на химзаводе у реки» (`news.chem-fire`) lives in `src/newsroom/chem-fire.ts`, the trainer data in `src/newsroom/trainer-data.ts`. Russian texts marked `RU-DRAFT:` are placeholders for the prose owner; the engine strips the marker when it shows them. The patterns of facts and trainers match the learner's text, not the prose, so rewriting the prose does not break them as long as numbers and names stay the same.
+- The scenario «Пожар на химзаводе у реки» (`news.chem-fire`) lives in `src/newsroom/chem-fire.ts`, the trainer data in `src/newsroom/trainer-data.ts`. The patterns of facts and trainers match the learner's text, not the prose, so rewriting the prose does not break them as long as numbers and names stay the same.
 
 The module plugs in through `module.ts`, which registers the scenario and exports `defineModule({ widgets })` with `newsroom`, `news.lede`, `news.pyramid` and `news.factcheck`. Engine modules are discovered automatically by `src/core/registry.ts`.
 

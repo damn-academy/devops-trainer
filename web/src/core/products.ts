@@ -35,9 +35,9 @@ export const PRODUCTS: Product[] = [
     kind: 'profession',
     id: 'journalist',
     hidden: true,
-    title: bi('RU-DRAFT: Журналист', 'Journalist'),
+    title: bi('Журналист', 'Journalist'),
     summary: bi(
-      'RU-DRAFT: Профессия целиком: от новостной заметки до расследования, от проверки фактов до работы главного редактора, с практикой в симуляторе редакции.',
+      'Профессия целиком: от новостной заметки до расследования, от проверки фактов до работы главного редактора, с практикой в симуляторе редакции.',
       'The whole profession: from a news item to an investigation, from fact-checking to running a newsroom, with practice in a newsroom simulator.',
     ),
     courses: ['journalist-0'],
@@ -46,9 +46,9 @@ export const PRODUCTS: Product[] = [
     kind: 'course',
     id: 'journalist-0',
     hidden: true,
-    title: bi('RU-DRAFT: Что делает журналист', 'What a journalist does'),
+    title: bi('Что делает журналист', 'What a journalist does'),
     summary: bi(
-      'RU-DRAFT: Курс 0 профессии «Журналист»: смена в симуляторе редакции и три тренажёра — лид, перевёрнутая пирамида и фактчекинг.',
+      'Первый курс профессии «Журналист»: смена в симуляторе редакции и три тренажёра — лид, перевёрнутая пирамида и фактчекинг.',
       'Course 0 of the journalist profession: a shift in the newsroom simulator and three trainers: the lede, the inverted pyramid and fact-checking.',
     ),
   },

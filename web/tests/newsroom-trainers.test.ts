@@ -105,7 +105,7 @@ describe('widgets', () => {
     const paste = el.querySelector('.nr-paste') as HTMLTextAreaElement;
     paste.value = 'Горит склад растворителей на химзаводе.\n\n```reveal\n{"facts":[{"id":"F-warehouse","quote":"Горит склад растворителей"}],"emotion":"calm"}\n```';
     click('Принять ответ');
-    expect(el.textContent).toContain('Горит склад растворителей (толуол).');
+    expect(el.textContent).toContain('Горит склад растворителей, в нём хранится толуол.');
     click('Закончить смену');
     expect(c.done).toBe(1);
     expect(el.textContent).toContain('Разбор смены');

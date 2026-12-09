@@ -63,27 +63,27 @@ export function checkLede(item: LedeItem, text: string, seconds: number): LedeCh
 /** The lede rubric: what the deterministic checks cannot see. */
 export const LEDE_RUBRIC: Rubric = {
   id: 'news.lede',
-  title: { ru: 'RU-DRAFT: Рубрика лида', en: 'Lede rubric' },
+  title: { ru: 'Рубрика лида', en: 'Lede rubric' },
   pass: 2,
   criteria: [
     {
       id: 'main',
-      title: { ru: 'RU-DRAFT: Главный факт', en: 'The main fact' },
+      title: { ru: 'Главный факт', en: 'The main fact' },
       anchors: [
-        { ru: 'RU-DRAFT: главного факта нет', en: 'The main fact is missing' },
-        { ru: 'RU-DRAFT: главный факт спрятан в конце', en: 'The main fact is buried at the end' },
-        { ru: 'RU-DRAFT: главный факт есть, но не в начале', en: 'The main fact is there but not first' },
-        { ru: 'RU-DRAFT: лид начинается с главного факта', en: 'The lede opens with the main fact' },
+        { ru: 'главного факта нет', en: 'The main fact is missing' },
+        { ru: 'главный факт спрятан в конце', en: 'The main fact is buried at the end' },
+        { ru: 'главный факт есть, но не в начале', en: 'The main fact is there but not first' },
+        { ru: 'лид начинается с главного факта', en: 'The lede opens with the main fact' },
       ],
     },
     {
       id: 'clarity',
-      title: { ru: 'RU-DRAFT: Ясность', en: 'Clarity' },
+      title: { ru: 'Ясность', en: 'Clarity' },
       anchors: [
-        { ru: 'RU-DRAFT: непонятно, что случилось', en: 'Unclear what happened' },
-        { ru: 'RU-DRAFT: понятно после второго прочтения', en: 'Clear on the second reading' },
-        { ru: 'RU-DRAFT: понятно, но перегружено', en: 'Clear but overloaded' },
-        { ru: 'RU-DRAFT: понятно с первого прочтения, без лишнего', en: 'Clear on the first reading, nothing extra' },
+        { ru: 'непонятно, что случилось', en: 'Unclear what happened' },
+        { ru: 'понятно после второго прочтения', en: 'Clear on the second reading' },
+        { ru: 'понятно, но перегружено', en: 'Clear but overloaded' },
+        { ru: 'понятно с первого прочтения, без лишнего', en: 'Clear on the first reading, nothing extra' },
       ],
     },
   ],

@@ -1,8 +1,7 @@
 // The newsroom scenario schema and the game state. The engine holds the world
 // (truth, time, money, people, documents, the feed, the competitor); the
 // learner's AI only speaks for people within the limits the engine sets.
-// Scenario prose is Russian; strings marked `RU-DRAFT:` are placeholders that
-// the prose owner rewrites, and the engine strips the marker when it shows them.
+// Scenario prose is Russian.
 
 export type Difficulty = 'soft' | 'like-life' | 'hard';
 export const DIFFICULTIES: readonly Difficulty[] = ['soft', 'like-life', 'hard'];
