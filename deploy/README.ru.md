@@ -1,6 +1,6 @@
 # Выкладка
 
-Здесь описано, как выкладывается сам damn.academy из ветки `main`. Чтобы запустить свою копию платформы, поставьте Helm-чарт [deploy/damn-academy](damn-academy/README.ru.md): он берёт образы выпусков и обновляется командой `helm upgrade`.
+Здесь описано, как выкладывается сам damn.academy из ветки `main`. Чтобы запустить свою копию платформы, поставьте Helm-чарт [deploy/damn-academy](damn-academy/README.ru.md): он берёт образы выпусков и обновляется командой `helm upgrade`. Если Kubernetes нет, подойдёт [deploy/compose](compose/README.ru.md): один скрипт ставит Docker на сервер Ubuntu и запускает те же образы, в том числе в сети без интернета.
 
 Курс и сервис отзывов работают на стенде Sankofa (кластер `museum` в
 Cozystack воркшопов) по адресу
