@@ -1,7 +1,8 @@
 // deep.d.m09-node — a node from inside: the kubelet and the files it reads at
 // start, the chain containerd → shim → runc that builds containers, a pod with
 // its pause container, the network parts (CNI, kube-proxy or Cilium), and the
-// three links to kube-apiserver: watch, status and Lease.
+// links to kube-apiserver: watch, status and Lease, and the API server's own
+// connection to the kubelet on port 10250 (logs, exec).
 
 import type { DiagramSpec, Item } from '../../diagrams/engine/types';
 import { text } from './node.text';
@@ -31,6 +32,7 @@ const items: Item[] = [
   { id: 'eWatch', kind: 'edge', from: 'apiserver', to: 'kubelet', fromAt: [470, 90], toAt: [470, 190], labelAt: [470, 140], tone: 'k8s' },
   { id: 'eStatus', kind: 'edge', from: 'kubelet', to: 'apiserver', fromAt: [600, 190], toAt: [600, 90], labelAt: [600, 112], tone: 'k8s' },
   { id: 'eLease', kind: 'edge', from: 'kubelet', to: 'apiserver', fromAt: [730, 190], toAt: [730, 90], labelAt: [730, 140], tone: 'k8s' },
+  { id: 'eExec', kind: 'edge', from: 'apiserver', to: 'kubelet', fromAt: [770, 90], toAt: [770, 190], labelAt: [770, 112], tone: 'k8s' },
   { id: 'eProxy', kind: 'edge', from: 'kubeproxy', to: 'apiserver', fromAt: [1010, 190], via: [[1010, 55]], toAt: [840, 55], labelAt: [1010, 120], tone: 'net' },
   // inside the node
   { id: 'eRead', kind: 'edge', from: 'files', to: 'kubelet', fromAt: [380, 230], toAt: [420, 230], labelAt: [400, 205] },

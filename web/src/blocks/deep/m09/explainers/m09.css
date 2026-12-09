@@ -23,6 +23,15 @@
 .dx-svg .x9-snow { fill: color-mix(in oklch, var(--c-neutral) 12%, var(--surface)); stroke: var(--c-neutral); stroke-width: 1.2; }
 .dx-svg .x9-snow-1 { stroke-dasharray: 6 2; }
 .dx-svg .x9-snow-2 { stroke-dasharray: 2 2; }
-/* engine scenes (engine/scene): the hand-repaired nodes differ by their outline */
-.sc-svg .x9s-1 .sc-fill { stroke-dasharray: 7 3; }
-.sc-svg .x9s-2 .sc-fill { stroke-dasharray: 2 3; }
+/* engine scenes (engine/scene): the version ceiling of the skew ladder */
+.sc-svg .sc-line-ceiling { stroke: var(--c-cp); stroke-width: 2; stroke-dasharray: 8 4; }
+/* legend swatches that look like the things on the drawing */
+.dx-sw.x9w-slack { background: none; border: 0; border-top: 2px solid var(--c-neutral); height: 0; opacity: 0.8; }
+.dx-sw.x9w-taut { background: none; border: 0; border-top: 3px solid oklch(0.6 0.13 80); height: 0; }
+.dx-sw.x9w-torn { background: none; border: 0; border-top: 3px dashed var(--c-err); height: 0; }
+.dx-sw.x9w-ceiling { background: none; border: 0; border-top: 2px dashed var(--c-cp); height: 0; }
+.dx-sw.x9w-notready { background: var(--bg-2); border: 1px dashed var(--muted); }
+.dx-sw.x9w-terminating { background: none; border: 1px dashed var(--muted); box-shadow: inset 0 -3px 0 oklch(0.75 0.12 80); }
+.dx-sw.x9w-card { background: color-mix(in oklch, var(--c-obj) 7%, var(--surface)); border-color: var(--c-obj); }
+.dx-sw.x9w-lost { background: var(--c-err-bg); border-color: var(--c-err); }
+.dx-sw.x9w-photo { background: var(--surface); border: 1.5px solid var(--ink-2); }

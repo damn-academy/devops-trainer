@@ -53,8 +53,9 @@ export function place(objs: Obj[], kinds: Kinds): Map<string, Placed> {
       const a = def(parent)?.anchors?.(parent)?.[anchor];
       const p = base(o);
       if (a) {
-        p.x = parent.x + a[0];
-        p.y = parent.y + a[1];
+        // On an anchor, x and y are an offset from it.
+        p.x = parent.x + a[0] + (o.x ?? 0);
+        p.y = parent.y + a[1] + (o.y ?? 0);
       }
       // A child leans with its parent around the parent's pivot.
       const own = def(o)?.lean?.(p) ?? null;

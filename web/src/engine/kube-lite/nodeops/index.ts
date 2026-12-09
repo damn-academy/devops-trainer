@@ -31,8 +31,9 @@ export function certGate(m: SimMachineApi, c: Cluster, k: KubectlGateInput): str
   if (!d) return null;
   sync(m, c);
   if (!c.components.apiserver) return null;
-  // The API server serves the certificate it loaded at its last start.
-  const serving = certBySerial(d, d.loaded['kube-apiserver'] ?? '');
+  // kube-apiserver watches its serving certificate on disk and reloads it without a restart
+  // (k8s.io/apiserver dynamiccertificates.NewDynamicServingContentFromFiles, fsnotify).
+  const serving = d.certs.apiserver;
   if (serving && serving.notAfter <= c.now) {
     // kubectl retries discovery five times before it gives up (kubectl 1.37, recorded in deep/module-09/real/04-certs.txt).
     const why = `tls: failed to verify certificate: x509: certificate has expired or is not yet valid: current time ${iso(c.now)} is after ${iso(serving.notAfter)}`;
@@ -88,8 +89,10 @@ export interface NodeFacts {
   now: number;
   /** Each leaf certificate as its file on disk holds it: valid now or expired. */
   certs: Record<string, { notAfter: number; valid: boolean }>;
-  /** The certificate the running API server serves is valid. */
+  /** The certificate the running API server serves is valid (it reloads the file on disk). */
   serving: boolean;
+  /** controller-manager and scheduler run with valid client certificates (the ones they loaded at start). */
+  controllers: boolean;
   /** The client certificate of root's ~/.kube/config is valid. */
   admin: boolean;
   /** Snapshot files on the node (their paths). */
@@ -127,7 +130,7 @@ export function nodeFacts(m: SimMachineApi): NodeFacts | null {
     const f = fileCert(x.path);
     if (f) certs[x.name] = { notAfter: f.notAfter, valid: f.notAfter > c.now };
   }
-  const serving = certBySerial(d, d.loaded['kube-apiserver'] ?? '');
+  const serving = d.certs.apiserver;
   const admin = fileCert('/root/.kube/config');
   const snapshots: string[] = [];
   const walk = (dir: string, depth: number) => {
@@ -159,6 +162,7 @@ export function nodeFacts(m: SimMachineApi): NodeFacts | null {
     now: c.now,
     certs,
     serving: !!serving && serving.notAfter > c.now,
+    controllers: !!c.components['controller-manager'] && !!c.components.scheduler,
     admin: !!admin && admin.notAfter > c.now,
     snapshots,
     ...(d.watch ? { watchMin: d.watch.min } : {}),

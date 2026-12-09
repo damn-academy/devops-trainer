@@ -63,6 +63,9 @@ export interface Act {
   id: string;
   label: Bi;
   apply(p: Params): Params;
+  /** A shortcut: instead of changing the parameters, jump to this frame of the current run
+   * (a frame id, or a function of the frames and the current index that returns the index). */
+  goto?: string | ((frames: Frame<any>[], index: number) => number);
   /** Hidden when false. */
   when?(p: Params): boolean;
 }
@@ -134,6 +137,8 @@ export interface Scene<S> {
   clockAt?(size: { w: number; h: number }): [number, number];
   /** Model seconds per screen second when a frame covers no model time. */
   idleRate?: number;
+  /** Knob values the current frame shows (a story that moves the quantity a knob controls). */
+  knobsFor?(f: Frame<S>, p: Params): Params;
   /** A drag of `key` ended on `target`: the control it stands for, `act:<id>` or `knob:<id>=<value>`. */
   drop?(key: string, target: string, p: Params): string | null;
   /** Extra HTML under the drawing: counters, tcpdump, command output. */
@@ -304,7 +309,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     if (kind === 'act') {
       const a = scene.actions?.find((x) => x.id === rest);
       if (!a || (a.when && !a.when(p))) return null;
-      return { label: t(a.label), run: () => api.change({ kind: 'action', id: a.id }, a.apply({ ...p })) };
+      return { label: t(a.label), run: () => act(a) };
     }
     if (kind === 'knob') {
       const [id, raw] = rest.split('=');
@@ -360,6 +365,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       }
     }
     animate = anim && next === index + 1 && !calm();
+    // The answer to a prediction stays for the step it predicted and folds away on the next one.
+    if (next !== index) verdict = null;
     index = next;
     markSeen();
     render();
@@ -428,6 +435,22 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     rerender: () => render(),
   };
 
+  // An action either changes the parameters (and the run) or, as a shortcut, jumps to a frame of the run.
+  const act = (a: Act) => {
+    if (!a.goto) return api.change({ kind: 'action', id: a.id }, a.apply({ ...p }));
+    const target = typeof a.goto === 'string' ? frames.findIndex((f) => f.id === a.goto) : a.goto(frames, index);
+    if (target < 0) return;
+    stopPlay();
+    card = null;
+    verdict = null;
+    deltaText = null;
+    animate = !!stage && !calm();
+    index = Math.max(0, Math.min(frames.length - 1, target));
+    ctx.record({ kind: 'x.explainer.action', explainer: scene.id, action: a.id });
+    markSeen();
+    render();
+  };
+
   const answer = (choice: string) => {
     if (!pending) return;
     const { ask, apply } = pending;
@@ -439,7 +462,10 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     render();
   };
 
+  // A story may move a knob's quantity itself (versions on the ladder): the control shows the value of the frame.
+  const shownParams = (): Params => ({ ...p, ...(scene.knobsFor?.(frames[index], p) ?? {}) });
   const knobEl = (k: Knob): HTMLElement => {
+    const p = shownParams();
     const id = `${scene.id}-${k.id}`;
     if (k.kind === 'toggle') {
       return h('label.dx-knob.dx-toggle', {},
@@ -488,12 +514,13 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     for (const [g, els] of groups) panel.append(h('div.dx-group', {}, h('p.dx-group-title', {}, g), ...els));
     const acts = (scene.actions ?? []).filter((a) => !a.when || a.when(p));
     if (acts.length) panel.append(h('div.dx-group', {}, h('p.dx-group-title', {}, t(L.actions)),
-      ...acts.map((a) => h('button.btn.small', { type: 'button', 'data-dx-key': `act-${a.id}`, onclick: () => api.change({ kind: 'action', id: a.id }, a.apply({ ...p })) }, t(a.label)))));
+      ...acts.map((a) => h('button.btn.small', { type: 'button', 'data-dx-key': `act-${a.id}`, onclick: () => act(a) }, t(a.label)))));
     if (scene.breaks?.length) panel.append(h('div.dx-group.dx-breaks', {}, h('p.dx-group-title', {}, t(scene.breakTitle ?? L.breakIt)),
       ...scene.breaks.map((b) => h('label.dx-knob.dx-toggle', {},
         h('input', { type: 'checkbox', checked: broken.has(b.id), 'data-dx-key': `brk-${b.id}`, onchange: (e: Event) => api.change({ kind: 'break', id: b.id, on: (e.target as HTMLInputElement).checked }) }),
         h('span', {}, t(b.label))))));
-    wrapEl.append(panel);
+    // On a phone the drawing comes first and the controls follow it.
+    if (!narrow) wrapEl.append(panel);
 
     if (deltaText) wrapEl.append(h('p.dx-delta', { role: 'status' }, h('strong', {}, `${t(L.changed)}. `), ...inline(t(deltaText))));
 
@@ -577,7 +604,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
         extra));
     }
 
-    if (scene.legend?.length) wrapEl.append(h('details.dx-legend', {}, h('summary', {}, t(L.legend)),
+    if (narrow) wrapEl.append(panel);
+    if (scene.legend?.length) wrapEl.append(h('details.dx-legend', { open: true }, h('summary', {}, t(L.legend)),
       h('ul', {}, ...scene.legend.map((l) => h('li', {}, h(`span.dx-sw.${l.cls}`, { 'aria-hidden': 'true' }), t(l.text))))));
     if (complete) wrapEl.append(h('p.task-completion.lab-ok', { role: 'status' }, t(L.done)));
 

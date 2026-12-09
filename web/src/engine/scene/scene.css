@@ -48,6 +48,7 @@
 .sc-svg .sc-env-flap-open { fill: color-mix(in oklch, var(--c-l7) 18%, var(--surface)); stroke: var(--c-l4); stroke-width: 1.2; }
 .sc-svg .sc-seal circle, .sc-svg .sc-seal-big { fill: var(--c-ok-bg); stroke: var(--c-ok); stroke-width: 1.5; }
 .sc-svg .sc-seal.sc-st-err circle, .sc-svg .sc-seal-big.sc-st-err { fill: var(--c-err-bg); stroke: var(--c-err); }
+.sc-svg .sc-seal-big.sc-st-warn { fill: var(--c-warn-bg); stroke: oklch(0.6 0.13 80); }
 .sc-svg .sc-seal-g { font-weight: 700; }
 .sc-svg .sc-card { fill: color-mix(in oklch, var(--c-obj) 7%, var(--surface)); stroke: var(--c-obj); stroke-width: 1.5; }
 .sc-svg .sc-card.sc-st-err { fill: var(--c-err-bg); stroke: var(--c-err); }

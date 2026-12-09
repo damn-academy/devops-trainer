@@ -64,7 +64,7 @@ export interface Obj {
   key: string;
   /** A kind from the library (library.ts) or one a scene registered. */
   kind: string;
-  /** Top-left corner in scene coordinates; ignored when `at` resolves. */
+  /** Top-left corner in scene coordinates; with `at`, an offset from the anchor. */
   x?: number;
   y?: number;
   /** Sit on an anchor of another object instead: `rack-2/slot-1`. */

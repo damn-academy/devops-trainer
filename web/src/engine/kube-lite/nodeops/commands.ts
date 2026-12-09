@@ -476,7 +476,9 @@ export const etcdctlCommand: ShellCommand = {
   help: 'NAME:\n\tetcdctl - A simple command line client for etcd3.\n\nUSAGE:\n\tetcdctl [flags]\n\nVERSION:\n\t3.6.8\n\nAPI VERSION:\n\t3.6\n\nCOMMANDS:\n\tendpoint health\tChecks the healthiness of endpoints specified in `--endpoints` flag\n\tendpoint status\tPrints out the status of endpoints specified in `--endpoints` flag\n\tget\t\t\tGets the key or a range of keys\n\tmember list\t\tLists all members in the cluster\n\tsnapshot save\t\tStores an etcd node backend snapshot to a given file\n\tversion\t\t\tPrints the version of etcdctl\n\nOPTIONS:\n      --cacert=""\t\t\t\tverify certificates of TLS-enabled secure servers using this CA bundle\n      --cert=""\t\t\t\t\tidentify secure client using this TLS certificate file\n      --endpoints=[127.0.0.1:2379]\t\tgRPC endpoints\n      --key=""\t\t\t\t\tidentify secure client using this TLS key file\n  -w, --write-out="simple"\t\t\tset the output format (fields, json, protobuf, simple, table)\n',
   handlesHelp: true,
   run(ctx) {
-    const args = ctx.argv.slice(1);
+    // etcdctl takes every global flag from an ETCDCTL_<FLAG> variable too; a flag on the line wins.
+    const fromEnv = ['endpoints', 'cacert', 'cert', 'key'].filter((k) => flagOf(ctx.argv, k) === undefined && ctx.env?.[`ETCDCTL_${k.toUpperCase()}`]).map((k) => `--${k}=${ctx.env[`ETCDCTL_${k.toUpperCase()}`]}`);
+    const args = [...fromEnv, ...ctx.argv.slice(1)];
     const x = need(ctx);
     if (!x) return 1;
     const { c, d } = x;
