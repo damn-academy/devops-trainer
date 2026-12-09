@@ -14,6 +14,8 @@ export function precacheable(file: string): boolean {
   if (/^(v86|rv64)\//.test(file)) return false;
   if (/(^|\/)(?:libv86|v86|rv64)[^/]*\.(wasm|js|bin|img)$/.test(file)) return false;
   if (file === 'sw.js' || file.startsWith('.vite/')) return false;
+  // The Az.js morphology dictionaries (about 11 MB) load on first use by a text trainer (engine/textkit/morph.ts).
+  if (/(^|\/)(?:words|prediction-suffixes-\d|p_t_given_w|paradigms|gramtab-opencorpora-(?:int|ext)|suffixes|grammemes|az\.min)-[\w-]+\.(?:dawg|intdawg|array|json|js)$/.test(file)) return false;
   return true;
 }
 

@@ -56,6 +56,16 @@ export const PRODUCTS: Product[] = [
   },
   {
     kind: 'profession',
+    id: 'editor',
+    hidden: true,
+    title: bi('Корректор и литературный редактор', 'Proofreader and literary editor'),
+    summary: bi(
+      'Профессия для тех, кто хочет править тексты за деньги или для себя: вычитка и пунктуация, типографика, стилистическая и структурная правка, работа с автором и правка текстов, написанных нейросетью.',
+      'A profession about editing text: proofreading, punctuation, typography, stylistic and structural editing, working with authors and with AI drafts.',
+    ),
+  },
+  {
+    kind: 'profession',
     id: 'journalist',
     hidden: true,
     title: bi('Журналист', 'Journalist'),

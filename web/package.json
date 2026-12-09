@@ -26,7 +26,8 @@
     "build:lab-snapshots": "node scripts/build-lab-snapshots.mjs",
     "measure:lab-snapshots": "node scripts/measure-lab-snapshots.mjs",
     "lint:explainers": "node scripts/lint-explainers.mjs",
-    "build:share": "node scripts/build-share.mjs"
+    "build:share": "node scripts/build-share.mjs",
+    "annotate:texts": "node scripts/textkit-annotate.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.1",
@@ -40,17 +41,21 @@
     "@replit/codemirror-vim": "6.4.0",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
+    "az": "^0.2.3",
     "idb": "^8.0.4",
     "qrcode-generator": "2.0.4",
     "ts-fsrs": "^5.4.2",
+    "typograf": "^7.9.1",
     "v86": "0.5.473",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.6",
+    "dictionary-ru": "^3.0.0",
     "exceljs": "^4.4.0",
     "jsdom": "^31.0.1",
+    "nspell": "^2.1.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vitest": "^5.1.1"

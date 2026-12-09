@@ -1,0 +1,158 @@
+// proof.typo: the typography trainer. The clean text is turned into a
+// typewriter version (straight quotes, hyphens, three dots, ordinary
+// spaces); typograf with the house rules gives the reference. Every quote,
+// hyphen, dot run and space is a slot: the learner taps it and picks a
+// character; the check compares each slot with the reference.
+
+import { clear, h, put } from '../../core/dom';
+import { t } from '../../core/i18n';
+import type { Mounted, WidgetCtx } from '../../core/types';
+import { scoreSlots, type SlotScore } from '../refcompare/gaps';
+import { buildTypoExercise, degrade, SLOT_OPTIONS, typografReference, type TypoExercise, type TypoPiece } from '../textkit/typography';
+import { disputeButton, disputesFooter, pct, pickTexts, textHeader, type TextProps } from './common';
+import { L } from './strings';
+import './proof.css';
+
+export interface TypoProps extends TextProps {
+  /** Use only the first N paragraphs of the text. */
+  paragraphs?: number;
+}
+
+const visible = (s: string, inv: boolean) => {
+  if (s === ' ') return inv ? '°' : ' ';
+  if (s === ' ') return inv ? '·' : ' ';
+  return s;
+};
+
+const optionLabel = (s: string) => (s === ' ' ? t(L.space) : s === ' ' ? t(L.nbsp) : s);
+
+export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mounted {
+  const props = (raw ?? {}) as TypoProps;
+  const texts = pickTexts(props);
+  let current = texts[0];
+  let ex: TypoExercise | null = null;
+  let answers: Record<string, string> = {};
+  let active: string | null = null;
+  let result: SlotScore | null = null;
+  let inv = false;
+  let gen = 0;
+
+  const box = h('div.pf');
+  const head = h('div');
+  const toggle = h('input', { type: 'checkbox' }) as HTMLInputElement;
+  const text = h('div.pf-text.ty');
+  const palette = h('div.pf-tools');
+  const out = h('div.pf-result', { 'aria-live': 'polite' });
+  const checkBtn = h('button.btn', { type: 'button' }, t(L.check)) as HTMLButtonElement;
+  const resetBtn = h('button.btn.ghost', { type: 'button' }, t(L.reset)) as HTMLButtonElement;
+  const footer = disputesFooter();
+  box.append(head, h('p.pf-howto', {}, t(L.howtoTypo)), h('label.pf-toggle', {}, toggle, ' ', t(L.invisibles)), text, palette, h('div.pf-actions', {}, checkBtn, resetBtn), out, footer, h('p.small.muted.pf-credit', {}, t(L.morphCredit)));
+  root.append(box);
+  toggle.onchange = () => { inv = toggle.checked; draw(); };
+
+  const start = async () => {
+    const my = ++gen;
+    answers = {};
+    active = null;
+    result = null;
+    out.replaceChildren();
+    checkBtn.disabled = true;
+    head.replaceChildren(textHeader(texts, current, (id) => { current = texts.find((x) => x.id === id)!; void start(); }));
+    text.replaceChildren(h('p.muted', {}, t(L.loading)));
+    const paras = current.text.split(/\n{2,}/);
+    const rawText = degrade(paras.slice(0, props.paragraphs ?? paras.length).join('\n\n'));
+    const reference = await typografReference(rawText);
+    if (my !== gen) return;
+    ex = buildTypoExercise(rawText, reference);
+    checkBtn.disabled = false;
+    draw();
+  };
+
+  const slot = (p: Extract<TypoPiece, { t: 'slot' }>) => answers[p.id] ?? p.raw;
+
+  const draw = () => {
+    if (!ex) return;
+    const paras: HTMLElement[] = [h('p.tm-p')];
+    for (const p of ex.pieces) {
+      if (p.t === 'para') paras.push(h('p.tm-p'));
+      else if (p.t === 'text') paras[paras.length - 1].append(p.text);
+      else {
+        const v = slot(p);
+        const st = result?.slots.find((s) => s.id === p.id)?.status;
+        const cls = ['ty-slot', `ty-${p.kind}`];
+        if (v === ' ') cls.push('ty-nbsp');
+        if (active === p.id) cls.push('gp-active');
+        if (st && st !== 'empty') cls.push(`gp-${st}`);
+        const el = h(`button.${cls.join('.')}`, { type: 'button', 'aria-label': optionLabel(v) }, visible(v, inv || (!!st && st !== 'empty' && (p.kind === 'space'))));
+        if (st === 'missed' || st === 'wrong') el.title = `${t(L.expected)}: ${optionLabel(ex.expected[p.id])}`;
+        el.onclick = () => {
+          if (result) return;
+          active = active === p.id ? null : p.id;
+          draw();
+        };
+        paras[paras.length - 1].append(el);
+      }
+    }
+    text.replaceChildren(...paras);
+    palette.replaceChildren();
+    const piece = ex.pieces.find((p): p is Extract<TypoPiece, { t: 'slot' }> => p.t === 'slot' && p.id === active);
+    if (piece && !result) {
+      palette.append(
+        h('p.pf-sel', {}, t(L.palette)),
+        h('div.pf-quick', {}, ...SLOT_OPTIONS[piece.kind].map((o) => h(`button.btn.small.pf-q${slot(piece) === o ? '.on' : ''}`, { type: 'button', onclick: () => { answers[piece.id] = o; active = null; draw(); } }, optionLabel(o)))),
+        h('div.pf-row', {}, h('button.btn.small.ghost', { type: 'button', onclick: () => { active = null; draw(); } }, t(L.close))),
+      );
+    }
+  };
+
+  /** A few words around a slot, with the slot marked, for the result list. */
+  const contextOf = (id: string) => {
+    let before = '';
+    let after = '';
+    let found = false;
+    for (const p of ex!.pieces) {
+      const piece = p.t === 'para' ? ' ' : p.t === 'text' ? p.text : visible(slot(p), true);
+      if (p.t === 'slot' && p.id === id) found = true;
+      else if (found) after += piece;
+      else before += piece;
+      if (found && after.length > 16) break;
+    }
+    const v = ex!.pieces.find((p): p is Extract<TypoPiece, { t: 'slot' }> => p.t === 'slot' && p.id === id)!;
+    return h('span.pf-ctx', {}, `…${before.slice(-16)}`, h('mark', {}, visible(v.raw, true)), `${after.slice(0, 16)}…`);
+  };
+
+  checkBtn.onclick = () => {
+    if (!ex) return;
+    const slots = ex.pieces.filter((p): p is Extract<TypoPiece, { t: 'slot' }> => p.t === 'slot');
+    result = scoreSlots(slots.map((p) => ({ id: p.id, expected: ex!.expected[p.id], accept: [ex!.expected[p.id]], original: p.raw })), answers);
+    active = null;
+    checkBtn.disabled = true;
+    draw();
+    const wrong = result.slots.filter((s) => s.status === 'missed' || s.status === 'wrong' || s.status === 'extra');
+    const need = slots.filter((p) => ex!.expected[p.id] !== p.raw).length;
+    const got = result.slots.filter((s) => s.status === 'correct' && ex!.expected[s.id] !== slots.find((p) => p.id === s.id)!.raw).length;
+    clear(out);
+    put(out,
+      h('p.pf-score', {}, h('strong', {}, `${t(L.score)}: ${result.score}`), ' · ', `${t(L.correct)}: ${got} / ${need} (${pct(result.recall)})`, ' · ', `${t(L.precision)}: ${pct(result.precision)}`),
+      ex.disagreements.length ? h('p.small.muted', {}, `${t(L.houseStyle)}: ${ex.disagreements.length}`) : null,
+      wrong.length
+        ? h('ul.pf-items', {}, ...wrong.slice(0, 30).map((s) => {
+            const p = slots.find((x) => x.id === s.id)!;
+            return h('li.pf-item', { 'data-status': s.status }, contextOf(s.id), ` ${t(L.expected)}: ${optionLabel(ex!.expected[s.id])} · ${t(L.yours)}: ${optionLabel(s.learner)} `,
+              disputeButton({ exercise: `proof.typo:${current.id}`, textId: current.id, itemId: s.id, shown: p.raw, learner: s.learner, expected: ex!.expected[s.id] }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.()));
+          }))
+        : null,
+    );
+    ctx.record({ kind: 'x.proof.typo', text: current.id, score: result.score, recall: result.recall, precision: result.precision, extra: result.extra });
+    ctx.complete();
+  };
+  resetBtn.onclick = () => void start();
+  void start();
+
+  return {
+    dispose() {
+      gen++;
+    },
+    describe: () => `${current.title}: typography${result ? `, score ${result.score}` : ''}`,
+  };
+}

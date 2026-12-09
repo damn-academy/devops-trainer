@@ -194,6 +194,13 @@ export default defineModule({ blocks, lessons, concepts, quiz, explainers, comma
   нажатия без экрана — для тестов и для сверки с настоящими Vim и Emacs.
   CodeMirror грузится только вместе с виджетом. Образцы упражнений —
   `#/lab/editor-keys`.
+- **Тренажёры корректора** (`src/engine/proof` на `textkit`, `textmark`, `refcompare`; профессия «Корректор и литературный редактор»):
+  `{ kind: 'widget', widget: 'proof.page' | 'proof.punct' | 'proof.typo', props: { text?, texts?, ... } }`.
+  Тексты — разметка `textkit/1` (`src/engine/textkit/samples/<id>.json`),
+  которую делает `npm run annotate:texts` из `<id>.md` и `<id>.rules.yaml`;
+  JSON вручную не править. Вариант ученика строится по зерну (номер ученика,
+  упражнение, попытка), ключ получается попутно при внесении ошибок. Оценка
+  идёт по результату, а не по форме правки. Образцы — `#/lab/proof`.
 
 ## Хранилище прогресса
 

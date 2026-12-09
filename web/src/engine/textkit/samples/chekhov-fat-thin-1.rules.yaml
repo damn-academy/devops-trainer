@@ -1,0 +1,8 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "один толстый‸, другой", rule: punct.asyndetic-comma }
+  - { at: "его жена‸, и высокий", rule: punct.apposition }
+  - { at: "Сколько зим‸, сколько лет", rule: punct.homogeneous }
+  - { at: "друг на друга глаза‸, полные", rule: punct.detached }
+fragile:
+  - { at: "хересом и ‸флёр-д’оранжем‸.", why: "an old borrowing the dictionaries lack" }

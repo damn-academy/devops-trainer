@@ -24,7 +24,7 @@ function examCard(id: string): HTMLElement | null {
 export function coursePage(id: string): Page {
   const product = productById(id);
   const block = registry.blocks.get(id);
-  if (product?.kind !== 'course' || !block) return { el: emptyState(bi('Такого курса пока нет.', 'There is no such course yet.')) };
+  if (!product || !block) return { el: emptyState(bi('Такого курса пока нет.', 'There is no such course yet.')) };
   setTitle(t(product.title));
   const groups: { title?: CourseModule['title']; lessons: string[]; exam?: string }[] = block.modules ?? [{ lessons: block.lessons }];
   return { el: h('div.courses-page', {}, blockCrumbs(id),

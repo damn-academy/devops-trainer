@@ -7,6 +7,7 @@ import { clear, h, icon, put } from '../core/dom';
 import { bi, count, t, UI } from '../core/i18n';
 import { catalogArt } from './catalog-art';
 import { LANGUAGES_SHELF, productById, visibleProducts, productRoute, type Product } from '../core/products';
+import { coursePage } from './course-page';
 import { registry } from '../core/registry';
 import { ROUTE, type RouteEntry } from '../core/route';
 import { href, navigate } from '../core/router';
@@ -108,6 +109,8 @@ export function professionPage(id: string): Page {
   if (!product || product.kind !== 'profession') {
     return { el: h('div.profession', {}, h('p.muted', {}, t(bi('Такой профессии пока нет.', 'There is no such profession yet.')))) };
   }
+  // A profession other than DevOps is one hidden block with modules, drawn like a course page.
+  if (id !== 'devops' && registry.blocks.has(id)) return coursePage(id);
   setTitle(t(product.title));
   setDescription(t(product.summary));
   if (product.courses) return courseListProfession(product);

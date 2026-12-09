@@ -1,0 +1,14 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+# `at`: the text with a caret ‸ before the mark, or two carets around a span.
+punct:
+  - { at: "друг на друга‸, каждая", rule: punct.asyndetic-comma }
+  - { at: "гувернанткой‸, и объявила", rule: punct.subordinate }
+  - { at: "между собой‸, чем они", rule: punct.comparative }
+  - { at: "чем они‸, члены семьи", rule: punct.apposition }
+  - { at: "своих комнат‸, мужа", rule: punct.asyndetic-comma }
+  - { at: "со двора‸, во время", rule: punct.apposition }
+skip:
+  # «семья несчастлива» next to «счастливые семьи»: the separate spelling is a matter of style here.
+  - { at: "семья ‸несчастлива‸ по-своему" }
+  # «во время» is a derived preposition here, not a noun after a preposition.
+  - { at: "со двора, во ‸время‸ самого" }
