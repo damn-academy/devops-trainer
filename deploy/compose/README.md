@@ -12,7 +12,7 @@ This directory runs the whole course on a single Ubuntu 24.04 server with Docker
 | `feedback` | `ghcr.io/damn-academy/feedback:<version>` | stores learners' reports, serves the review page `/admin` and issues certificates of completion; SQLite in the Docker volume `damn-academy_feedback-data` |
 | `data-owner` | the site image | runs once at start and hands the new volume to the service's user (65532) |
 
-Port 443 serves the course at `/`, and nginx passes `/api/feedback`, `/admin` and `/cert/` to the feedback service. Port 80 redirects to HTTPS and serves the certificate of the server's own certificate authority at `/ca.crt`. Nothing else is published.
+Port 443 serves the course at `/`, and nginx passes `/api/feedback`, `/admin` and `/cert/` to the feedback service. Port 80 redirects to HTTPS and serves the certificate of the server's own certificate authority at `/ca.crt`, and the server publishes no other ports.
 
 ## Why HTTPS, and why a certificate of our own
 
@@ -57,14 +57,14 @@ sudo ./install.sh
 
 ## Trust the certificate
 
-Each learner's computer does this once. The file is `http://<server>/ca.crt` (plain HTTP, so it downloads before the certificate is trusted), or `tls/ca.crt` on the server to hand out on a USB drive.
+Every learner's computer needs this step once, before the course opens. The file is `http://<server>/ca.crt`, which downloads as `damn-academy-ca.crt` (plain HTTP, so it downloads before the certificate is trusted), or `tls/ca.crt` on the server to hand out on a USB drive.
 
 - **Windows** (Chrome, Edge and Firefox use the system store): open the file, choose "Install Certificate", "Local Machine", "Place all certificates in the following store", "Trusted Root Certification Authorities". From an administrator's command line: `certutil -addstore -f Root damn-academy-ca.crt`. For a whole classroom, a domain administrator can publish it with a Group Policy.
 - **Ubuntu and other Debian-based Linux**: `sudo cp damn-academy-ca.crt /usr/local/share/ca-certificates/ && sudo update-ca-certificates`. Chrome and Chromium on Linux keep their own list: add the file in Settings, Privacy and security, Security, Manage certificates, Authorities, Import, and tick "Trust this certificate for identifying websites".
 - **Firefox on Linux and macOS**: Settings, Privacy & Security, Certificates, View Certificates, Authorities, Import, and tick "Trust this CA to identify websites".
 - **macOS**: open the file in Keychain Access, add it to the System keychain, open it, and under Trust set "When using this certificate" to "Always Trust".
 
-Then open `https://<server>/`. The course checks the isolation by itself: when the Linux labs start, the setup is right.
+Then open `https://<server>/`. The course checks the isolation itself, so when the Linux labs start, the setup is right.
 
 ## What works without internet
 
@@ -78,7 +78,7 @@ Links to sources and documentation on other sites, the buttons that open a publi
 
 ## Everyday operations
 
-All commands run in this directory.
+Run every command below in the directory that holds `compose.yml`.
 
 | Task | Command |
 |---|---|
@@ -97,4 +97,4 @@ With internet: `git pull`, then set the new version in `.env` (`DAMN_ACADEMY_VER
 
 ## License
 
-Apache License 2.0, see [LICENSE](../../LICENSE).
+The course is licensed under the Apache License 2.0; the text is in [LICENSE](../../LICENSE).
