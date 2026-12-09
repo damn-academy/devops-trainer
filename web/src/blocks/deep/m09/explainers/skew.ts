@@ -38,9 +38,9 @@ export function ropes(v: Versions): Rope[] {
     out.push({ id: c, a: c, b: 'api-a', ok: v[c] <= v['api-a'] && v['api-a'] - v[c] <= 1, why: fmt(bi('{c} не может быть новее kube-apiserver, к которому обращается, то есть API-сервера своего узла, и может отставать от него не больше чем на одну минорную версию.', '{c} must not be newer than the kube-apiserver it talks to, the API server of its own node, and may be at most one minor version older.'), { c: LABEL[c] }) });
   }
   for (const c of ['kl-cp', 'kl-w1', 'kl-w2'] as Comp[]) {
-    out.push({ id: c, a: c, b: 'api-a', ok: v[c] <= oldest && newest - v[c] <= 3, why: fmt(bi('{c} не может быть новее самого старого kube-apiserver и может отставать от самого нового не больше чем на три минорные версии.', '{c} must not be newer than the oldest kube-apiserver and may be at most three minor versions older than the newest.'), { c: LABEL[c] }) });
+    out.push({ id: c, a: c, b: 'api-a', ok: v[c] <= oldest && oldest - v[c] <= 3, why: fmt(bi('{c} не может быть новее самого старого kube-apiserver и может отставать от него не больше чем на три минорные версии.', '{c} must not be newer than the oldest kube-apiserver and may be at most three minor versions older than it.'), { c: LABEL[c] }) });
   }
-  out.push({ id: 'kp-api', a: 'kp-w1', b: 'api-a', ok: v['kp-w1'] <= oldest && newest - v['kp-w1'] <= 3, why: bi('kube-proxy не может быть новее самого старого kube-apiserver и может отставать от самого нового не больше чем на три минорные версии.', 'kube-proxy must not be newer than the oldest kube-apiserver and may be at most three minor versions older than the newest.') });
+  out.push({ id: 'kp-api', a: 'kp-w1', b: 'api-a', ok: v['kp-w1'] <= oldest && oldest - v['kp-w1'] <= 3, why: bi('kube-proxy не может быть новее самого старого kube-apiserver и может отставать от него не больше чем на три минорные версии.', 'kube-proxy must not be newer than the oldest kube-apiserver and may be at most three minor versions older than it.') });
   out.push({ id: 'kp-kl', a: 'kp-w1', b: 'kl-w1', ok: Math.abs(v['kp-w1'] - v['kl-w1']) <= 3, why: bi('kube-proxy может отличаться от kubelet своего узла не больше чем на три минорные версии в любую сторону.', 'kube-proxy may differ from the kubelet on its node by at most three minor versions either way.') });
   out.push({ id: 'kubectl', a: 'kubectl', b: 'api-a', ok: Math.abs(v.kubectl - newest) <= 1 && Math.abs(v.kubectl - oldest) <= 1, why: bi('kubectl поддерживается в пределах одной минорной версии от kube-apiserver, старше или новее.', 'kubectl is supported within one minor version of kube-apiserver, older or newer.') });
   return out;
@@ -86,7 +86,7 @@ export function run(p: Params, broken: Set<string>): Frame<SState>[] {
     push('o-api-a', bi('kubeadm upgrade apply на cp-1 переводит на 1.37 все компоненты control plane этого узла: kube-apiserver A, controller-manager и scheduler. Последние двое обращаются к API-серверу своего узла, а Version Skew Policy запрещает им быть новее только тех kube-apiserver, с которыми они общаются.', 'kubeadm upgrade apply on cp-1 moves every control-plane component of that node to 1.37: kube-apiserver A, the controller-manager and the scheduler. These two talk to their own node’s API server, and the Version Skew Policy only forbids them to be newer than the kube-apiserver they talk to.'), 'api-a', v, ['api-a', 'kcm', 'sched']);
     // Since kubeadm 1.28 the addons (kube-proxy, CoreDNS) are upgraded once the last control-plane instance is upgraded.
     v = { ...v, 'api-b': 37, 'kp-w1': 37 };
-    push('o-api-b', bi('kubeadm upgrade node на cp-2, втором управляющем узле, переводит kube-apiserver B на 1.37, и вместе с ним поднимается потолок узлов: kubelet и kube-proxy не могут быть новее самого старого kube-apiserver. Узел последний, поэтому kubeadm заодно обновляет DaemonSet kube-proxy до 1.37.', 'kubeadm upgrade node on cp-2, the second control-plane node, moves kube-apiserver B to 1.37, and the node ceiling rises with it: kubelets and kube-proxy must not be newer than the oldest kube-apiserver. It is the last control-plane node, so kubeadm upgrades kube-proxy too.'), 'api-b', v, ['api-b', 'kp-w1']);
+    push('o-api-b', bi('kubeadm upgrade node на cp-2 переводит kube-apiserver B на 1.37, и вместе с ним поднимается потолок узлов: kubelet и kube-proxy не могут быть новее самого старого kube-apiserver. Это последний управляющий узел, поэтому kubeadm заодно обновляет DaemonSet kube-proxy до 1.37.', 'kubeadm upgrade node on cp-2, the second control-plane node, moves kube-apiserver B to 1.37, and the node ceiling rises with it: kubelets and kube-proxy must not be newer than the oldest kube-apiserver. It is the last control-plane node, so kubeadm upgrades kube-proxy too.'), 'api-b', v, ['api-b', 'kp-w1']);
     for (const [kl, node, extra] of [['kl-cp', 'cp-1', []], ['kl-w1', 'worker-1', []], ['kl-w2', 'worker-2', []]] as [Comp, string, Comp[]][]) {
       v = { ...v, [kl]: 37, ...Object.fromEntries(extra.map((c) => [c, 37])) };
       push(`o-${node}`, fmt(bi('Узел {n}: drain выселяет поды, на узле ставят kubelet 1.37 и перезапускают его, uncordon возвращает узел в работу. Узлы обновляют по одному, чтобы приложениям хватало места.', 'Node {n}: drain evicts its pods, the node gets kubelet 1.37 and restarts it, uncordon returns the node to work. Nodes go one at a time so that applications have room.'), { n: node }), kl, v, [kl, ...extra]);
@@ -117,16 +117,17 @@ const actions: Act[] = [
 ];
 
 const card = (c: Comp): { title: string; what: Bi; who: Bi; see: string } => {
-  const kind = c.startsWith('api') ? 'api' : c.startsWith('kl') ? 'kl' : c;
+  const kind = c === 'api-b' ? 'api-b' : c.startsWith('api') ? 'api' : c.startsWith('kl') ? 'kl' : c;
   const what: Record<string, Bi> = {
     api: bi('Экземпляр kube-apiserver. В отказоустойчивом кластере их несколько, и во время обновления они ненадолго стоят на соседних версиях.', 'An instance of kube-apiserver. A highly available cluster has several, and during an upgrade they briefly stand on neighbouring versions.'),
+    'api-b': bi('kube-apiserver B работает на cp-2, втором управляющем узле. Kubelet этого узла на лестнице не показан, чтобы не загромождать схему: для него действуют те же правила, что и для kubelet на cp-1.', 'kube-apiserver B runs on cp-2, the second control-plane node. That node’s kubelet is left off the ladder to keep the picture clear; the same rules apply to it as to the kubelet on cp-1.'),
     kcm: bi('kube-controller-manager: может отставать от kube-apiserver на одну версию, но не опережать его.', 'kube-controller-manager: may lag kube-apiserver by one version but never lead it.'),
     sched: bi('kube-scheduler: правило то же, что у controller-manager.', 'kube-scheduler: the same rule as the controller-manager.'),
     kl: bi('kubelet узла не может быть новее kube-apiserver и может отставать от него не больше чем на три версии. Обновляют его после control plane, вынув с узла поды командой drain.', 'The node’s kubelet: no newer than kube-apiserver and at most three versions older. It is upgraded after the control plane, with the node drained first.'),
     'kp-w1': bi('kube-proxy на worker-1: не новее kube-apiserver, не старше на три версии и не дальше трёх версий от kubelet своего узла.', 'kube-proxy on worker-1: no newer than kube-apiserver, at most three versions older and within three versions of its node’s kubelet.'),
     kubectl: bi('kubectl администратора должен быть в пределах одной версии от kube-apiserver в любую сторону.', 'The administrator’s kubectl: within one version of kube-apiserver either way.'),
   };
-  const see: Record<string, string> = { api: 'kubectl version', kcm: 'kubectl -n kube-system get pod -l component=kube-controller-manager -o wide', sched: 'kubectl -n kube-system get pod -l component=kube-scheduler -o wide', kl: 'kubectl get nodes', 'kp-w1': 'kubectl -n kube-system get ds kube-proxy -o wide', kubectl: 'kubectl version --client' };
+  const see: Record<string, string> = { api: 'kubectl version', 'api-b': 'kubectl version', kcm: 'kubectl -n kube-system get pod -l component=kube-controller-manager -o wide', sched: 'kubectl -n kube-system get pod -l component=kube-scheduler -o wide', kl: 'kubectl get nodes', 'kp-w1': 'kubectl -n kube-system get ds kube-proxy -o wide', kubectl: 'kubectl version --client' };
   return { title: LABEL[c], what: what[kind], who: bi('Версию меняет администратор: kubeadm upgrade для control plane, пакет kubelet на узле, новый файл kubectl у себя.', 'The administrator changes it: kubeadm upgrade for the control plane, the kubelet package on the node, a new kubectl binary on their own machine.'), see: see[kind] };
 };
 
@@ -142,8 +143,9 @@ export function atLimit(id: string, v: Versions): boolean {
   const oldest = Math.min(v['api-a'], v['api-b']);
   if (id === 'ha') return newest - oldest === 1;
   if (id === 'kcm' || id === 'sched') return v['api-a'] - v[id as Comp] === 1;
-  if (id === 'kl-cp' || id === 'kl-w1' || id === 'kl-w2') return newest - v[id as Comp] === 3;
-  if (id === 'kp-api') return newest - v['kp-w1'] === 3;
+  // The policy counts the three versions of the kubelet and kube-proxy from the oldest kube-apiserver.
+  if (id === 'kl-cp' || id === 'kl-w1' || id === 'kl-w2') return oldest - v[id as Comp] === 3;
+  if (id === 'kp-api') return oldest - v['kp-w1'] === 3;
   if (id === 'kp-kl') return Math.abs(v['kp-w1'] - v['kl-w1']) === 3;
   if (id === 'kubectl') return Math.max(Math.abs(v.kubectl - newest), Math.abs(v.kubectl - oldest)) === 1;
   return false;
@@ -156,7 +158,7 @@ export const skewScene: Scene<SState> = {
     'Каждый компонент кластера стоит на ступени своей минорной версии, от 1.33 до 1.38; на широком экране версии растут снизу вверх, а на телефоне лестница лежит на боку, и версии растут слева направо. Пунктирные линии на полступени выше kube-apiserver — потолки: controller-manager и scheduler не поднимаются выше kube-apiserver A, а kubelet и kube-proxy — выше самого старого kube-apiserver. Верёвка соединяет компонент с kube-apiserver и показывает правило допустимого перекоса, а порванная верёвка красная.',
     'Every component of the cluster stands on the rung of its minor version, from 1.33 to 1.38; on a wide screen the versions rise from bottom to top, while on a phone the ladder lies on its side and the versions rise from left to right. The dashed lines half a rung above the kube-apiservers are ceilings: controller-manager and scheduler cannot rise above kube-apiserver A, and the kubelets and kube-proxy above the oldest kube-apiserver. A rope joins a component to kube-apiserver and stands for a skew rule, and a torn rope is red.'),
   legend: [
-    { cls: 'x9w-ceiling', text: bi('потолок на полступени выше kube-apiserver: над controller-manager и scheduler по kube-apiserver A, над kubelet и kube-proxy по самому старому kube-apiserver', 'a ceiling half a rung above a kube-apiserver: over controller-manager and scheduler at kube-apiserver A, over the kubelets and kube-proxy at the oldest kube-apiserver') },
+    { cls: 'x9w-ceiling', text: bi('пунктир на полступени выше kube-apiserver — потолок: над controller-manager и scheduler он проходит по kube-apiserver A, над kubelet и kube-proxy — по самому старому kube-apiserver', 'a ceiling half a rung above a kube-apiserver: over controller-manager and scheduler at kube-apiserver A, over the kubelets and kube-proxy at the oldest kube-apiserver') },
     { cls: 'x9w-slack', text: bi('провисшая верёвка: правило соблюдено с запасом', 'a slack rope: the rule holds with room to spare') },
     { cls: 'x9w-taut', text: bi('натянутая верёвка: правило на пределе, ещё одна версия разницы его нарушит', 'a taut rope: the rule is at its limit, one more version of gap breaks it') },
     { cls: 'sw-err', text: bi('порванная верёвка или красный компонент, упёршийся в потолок: правило нарушено', 'a torn rope or a red component pressed against the ceiling: the rule is broken') },

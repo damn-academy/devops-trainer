@@ -120,6 +120,10 @@ export function run(p: Params, broken: Set<string>): Frame<CState>[] {
           'Наступило {d}, прошло 75 процентов срока сертификата kubelet. Kubelet отправил запрос на подпись сертификата, controller-manager его одобрил и подписал, и kubelet перешёл на новый сертификат до {u}.',
           'It is {d}, and 75 percent of the kubelet certificate’s term has passed. The kubelet sent a certificate signing request, the controller-manager approved and signed it, and the kubelet switched to the new certificate valid until {u}.'), { d, u: dateOf(m + 12, 1) }), 'kubelet',
         { m, kubelet: { from: m, to: m + 12 } });
+        // The same day the API server's bar has three months left: a step of its own, so the yellow is explained.
+        if (st.leaf.to - m <= 3) push('soon', bi(
+          'Полоса сертификатов API-сервера пожелтела. До срока осталось три месяца, но кластер об этом не предупреждает: срок видно только в выводе kubeadm certs check-expiration.',
+          'The bar of the API server certificates has turned yellow. Three months are left, but the cluster gives no warning: the term shows only in the output of kubeadm certs check-expiration.'), 'leaf', {});
       } else {
         const left = st.leaf.to - m;
         push(`d${m}`, fmt(left <= 3 ? bi(
@@ -210,7 +214,7 @@ export const certsScene: Scene<CState> = {
     ca: { title: 'ca.crt', what: bi('Корневой сертификат кластера подписывает все остальные сертификаты. kubeadm выпускает его на 10 лет и не продлевает сам.', 'The cluster CA: it signs every other certificate. kubeadm issues it for 10 years and does not renew it itself.'), who: bi('kubeadm init.', 'kubeadm init.'), see: 'openssl x509 -noout -enddate -in /etc/kubernetes/pki/ca.crt' },
     leaf: { title: bi('Сертификаты и kubeconfig от kubeadm', 'Certificates and kubeconfigs from kubeadm'), what: bi('apiserver.crt, сертификаты etcd, front-proxy, а также admin.conf, controller-manager.conf и scheduler.conf. Всё это действует один год.', 'apiserver.crt, the etcd and front-proxy certificates, and admin.conf, controller-manager.conf and scheduler.conf. All of them are valid for one year.'), who: bi('kubeadm init; продлевают kubeadm upgrade apply и kubeadm certs renew all.', 'kubeadm init; kubeadm upgrade apply and kubeadm certs renew all renew them.'), see: 'kubeadm certs check-expiration' },
     kubelet: { title: 'kubelet-client-current.pem', what: bi('Клиентский сертификат kubelet. Файл /etc/kubernetes/kubelet.conf ссылается на него, поэтому смена сертификата не требует правки kubeconfig.', 'The kubelet client certificate. The file /etc/kubernetes/kubelet.conf points at it, so replacing the certificate needs no kubeconfig edit.'), who: bi('Kubelet просит его через запрос на подпись сертификата, controller-manager подписывает.', 'The kubelet requests it with a certificate signing request; the controller-manager signs it.'), see: 'kubectl get csr' },
-    copy: { title: '~/.kube/config', what: bi('Копия admin.conf, которую администратор сделал в день установки. kubeadm certs renew all пишет новый /etc/kubernetes/admin.conf, а эта копия остаётся старой, пока её не скопируют заново, и API-сервер отвечает на неё Unauthorized.', 'The copy of admin.conf the administrator made on the day of installation. kubeadm certs renew all writes a new /etc/kubernetes/admin.conf, while this copy stays old until it is copied again, and the API server answers it with Unauthorized.'), who: bi('Администратор командой cp /etc/kubernetes/admin.conf ~/.kube/config.', 'The administrator, with cp /etc/kubernetes/admin.conf ~/.kube/config.'), see: 'kubectl config view --raw' },
+    copy: { title: '~/.kube/config', what: bi('Копия admin.conf, которую администратор сделал в день установки. kubeadm certs renew all пишет новый /etc/kubernetes/admin.conf, а эта копия остаётся старой, пока её не скопируют заново, и API-сервер отвечает на неё Unauthorized. Ни kubeadm certs renew all, ни kubeadm upgrade apply эту копию не обновляют: после них в неё заново копируют /etc/kubernetes/admin.conf.', 'The copy of admin.conf the administrator made on the day of installation. kubeadm certs renew all writes a new /etc/kubernetes/admin.conf, while this copy stays old until it is copied again, and the API server answers it with Unauthorized. Neither kubeadm certs renew all nor kubeadm upgrade apply updates this copy: after either of them /etc/kubernetes/admin.conf is copied into it again.'), who: bi('Администратор командой cp /etc/kubernetes/admin.conf ~/.kube/config.', 'The administrator, with cp /etc/kubernetes/admin.conf ~/.kube/config.'), see: 'kubectl config view --raw' },
     mem: { title: bi('В памяти controller-manager и scheduler', 'In the memory of the controller-manager and scheduler'), what: bi('Сертификаты, которые эти процессы прочитали из своих kubeconfig при запуске. Новые файлы на диске они не видят, пока их не перезапустят.', 'The certificates these processes read from their kubeconfigs at start. They do not see new files on disk until they are restarted.'), who: bi('Kubelet запускает их как статические поды из /etc/kubernetes/manifests.', 'The kubelet runs them as static pods from /etc/kubernetes/manifests.'), see: 'ls /etc/kubernetes/manifests' },
   },
   size: (narrow) => (narrow ? { w: 390, h: 560 } : { w: 800, h: 440 }),
@@ -253,7 +257,8 @@ export const certsScene: Scene<CState> = {
       const y = top + 18 + i * rh;
       const ty = N ? y + 16 : y;
       const ok = valid(b, st.m);
-      const state = !ok ? 'err' : b.to - st.m <= 3 ? 'warn' : 'ok';
+      // The yellow comes on the step that explains it, not with the kubelet's rotation on the same day.
+      const state = !ok ? 'err' : b.to - st.m <= 3 && !f.id.startsWith('rot') ? 'warn' : 'ok';
       const end = dateOf(b.to, b.day ?? 1);
       const until = N ? '' : b.to > span ? `→ ${end}` : `${t(bi('до', 'until'))} ${end}`;
       // On a phone the date goes under the bar, where the seal does not cover it.
@@ -262,7 +267,7 @@ export const certsScene: Scene<CState> = {
       out.push({ key: `tape-${id}`, kind: 'tape', x: L, y: ty, w: R - L, h: 26, state, label: until, props: { a: b.from / span, b: Math.min(b.to, span) / span, ticks: span, open: b.to > span }, card: id, seq: 1 });
       // At the end of the validity window a seal: ✓ while valid, ! close to the end, ⨯ stamped on the day it expires.
       const sealX = Math.max(x(b.from) + 4, Math.min(x(b.to), R) - 32);
-      const stampNow = !ok && (f.id === 'expired' || f.id === 'mem' || f.id === 'kexp');
+      const stampNow = (!ok && (f.id === 'expired' || f.id === 'mem' || f.id === 'kexp')) || (f.id === 'soon' && id === 'leaf');
       out.push({ key: `seal-${id}`, kind: 'seal', x: sealX, y: ty - 1, state: ok ? (state === 'warn' ? 'warn' : 'ok') : 'err', card: id, seq: 1, motion: stampNow ? 'stamp' : undefined });
     });
     // Today: a line that glides along the tapes; drag it to the next quarter.

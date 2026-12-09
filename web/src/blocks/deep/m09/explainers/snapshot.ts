@@ -69,8 +69,8 @@ export function run(p: Params, broken: Set<string>): Frame<PState>[] {
   { photo: { rev: st.rev, clock: st.clock, objs: st.objs } });
   const disaster = () => {
     push('delete', bi(
-      'В 10:05 кто-то по ошибке удаляет пространство имён shop. Вместе с ним API-сервер удаляет все его объекты, а kubelet на узлах останавливает поды магазина.',
-      'At 10:05 someone deletes the namespace shop by mistake. The API server deletes all its objects with it, and the kubelets on the nodes stop the shop pods.'), 'ns-shop',
+      'В 10:05 кто-то по ошибке удаляет пространство имён shop. Вместе с ним контроллер пространств имён удаляет все его объекты, а kubelet на узлах останавливает поды магазина.',
+      'At 10:05 someone deletes the namespace shop by mistake. The namespace controller deletes all its objects with it, and the kubelets on the nodes stop the shop pods.'), 'ns-shop',
     { api: 'on', clock: '10:05', rev: st.rev + (volume ? 9 : 8), objs: without(st.objs, 'shop'), pods: 0, disk: volume ? 'gone' : 'none' });
     if (volume) push('disk', bi('Заявка data-db удалена, и том с политикой Delete удаляется вместе с ней: диска с файлами базы больше нет.', 'The claim data-db is deleted, and its volume with the Delete policy goes with it: the disk with the database files no longer exists.'), 'disk', {});
     push('after', bi(
@@ -109,8 +109,8 @@ export function run(p: Params, broken: Set<string>): Frame<PState>[] {
     'The API server’s manifest goes back into /etc/kubernetes/manifests, the kubelet starts the API server, and it reads every object anew from the restored database. Clients and controllers read and write to the cluster again.'), 'api',
   { clock: '10:13', api: 'on' });
   push('result', shopBack ? bi(
-    'Пространство имён shop вернулось вместе с объектами его подов, и kubelet на узлах снова запускает их контейнеры. Пространства имён after-backup нет, потому что его создали после снимка, и всё записанное после снимка потеряно.',
-    'The namespace shop is back together with its pod objects, and the kubelets on the nodes start their containers again. The namespace after-backup is gone, because it was created after the snapshot, and everything written after the snapshot is lost.')
+    'Пространство имён shop вернулось вместе со всеми его объектами, и kubelet на узлах снова запускает контейнеры его подов. Пространства имён after-backup нет, потому что его создали после снимка, и всё записанное после снимка потеряно.',
+    'The namespace shop is back with all its objects, and the kubelets on the nodes start its pods’ containers again. The namespace after-backup is gone, because it was created after the snapshot, and everything written after the snapshot is lost.')
     : bi(
       'Снимок сделан уже после удаления shop, поэтому восстановление его не вернуло, а after-backup остался: он был на фотографии. Снимок спасает только то, что было в кластере в момент съёмки.',
       'The snapshot was taken after shop had been deleted, so the restore did not bring it back, while after-backup stayed: it was in the photo. A snapshot saves only what the cluster had at the moment it was taken.'), shopBack ? 'ns-shop' : 'photo',
