@@ -41,15 +41,15 @@ On any computer with internet and Docker (Linux, macOS or Windows with Docker De
 ```sh
 git clone --depth 1 https://github.com/damn-academy/devops-trainer.git
 cd devops-trainer/deploy/compose
-./pack.sh                 # damn-academy-0.5.0-amd64.tar, about 1.1 GB
+./pack.sh                 # damn-academy-0.5.1-amd64.tar, about 1.1 GB
 ARCH=arm64 ./pack.sh      # for an arm64 server
 ```
 
 The archive holds both images (`images.tar`), Docker's packages for Ubuntu 24.04 with all their dependencies (`debs/`), and the files of this directory. Carry it to the server on a USB drive or over the local network, then:
 
 ```sh
-tar -xf damn-academy-0.5.0-amd64.tar
-cd damn-academy-0.5.0
+tar -xf damn-academy-0.5.1-amd64.tar
+cd damn-academy-0.5.1
 sudo ./install.sh
 ```
 
@@ -93,7 +93,7 @@ Keep a copy of `ca/` and `.env` somewhere safe: without `ca.key` a new server ne
 
 ## Update
 
-With internet: `git pull`, then set the new version in `.env` (`DAMN_ACADEMY_VERSION="0.5.1"`) and run `sudo ./install.sh`. Without internet: pack the new version with `./pack.sh 0.5.1`, unpack it on the server next to the old directory, copy `.env`, `ca/` and `tls/` from the old directory into the new one, and run `sudo ./install.sh` there. The reports stay in the Docker volume, and the service migrates its database on start after saving a copy of it, `feedback.sqlite.before-v<N>`, in the same volume. Learners' progress lives in their browsers and is kept.
+With internet: `git pull`, then set the new version in `.env` (`DAMN_ACADEMY_VERSION="0.5.2"`) and run `sudo ./install.sh`. Without internet: pack the new version with `./pack.sh 0.5.2`, unpack it on the server next to the old directory, copy `.env`, `ca/` and `tls/` from the old directory into the new one, and run `sudo ./install.sh` there. The reports stay in the Docker volume, and the service migrates its database on start after saving a copy of it, `feedback.sqlite.before-v<N>`, in the same volume. Learners' progress lives in their browsers and is kept.
 
 ## License
 
