@@ -17,6 +17,8 @@ export interface Product {
   /** A short line for the catalog card; the full summary stays for page descriptions. */
   card?: Bi;
   shelf?: 'business';
+  /** For a profession without a route map: its courses, in order. */
+  courses?: string[];
 }
 
 export const PRODUCTS: Product[] = [
@@ -27,6 +29,27 @@ export const PRODUCTS: Product[] = [
     summary: bi(
       'Профессия целиком: от первой команды в терминале до Kubernetes в облаке. Теория, практика на настоящих машинах, проверки уровня и экзамены.',
       'The whole profession: from your first command in the terminal to Kubernetes in the cloud. Theory, practice on real machines, level checks and exams.',
+    ),
+  },
+  {
+    kind: 'profession',
+    id: 'journalist',
+    hidden: true,
+    title: bi('RU-DRAFT: Журналист', 'Journalist'),
+    summary: bi(
+      'RU-DRAFT: Профессия целиком: от новостной заметки до расследования, от проверки фактов до работы главного редактора, с практикой в симуляторе редакции.',
+      'The whole profession: from a news item to an investigation, from fact-checking to running a newsroom, with practice in a newsroom simulator.',
+    ),
+    courses: ['journalist-0'],
+  },
+  {
+    kind: 'course',
+    id: 'journalist-0',
+    hidden: true,
+    title: bi('RU-DRAFT: Что делает журналист', 'What a journalist does'),
+    summary: bi(
+      'RU-DRAFT: Курс 0 профессии «Журналист»: смена в симуляторе редакции и три тренажёра — лид, перевёрнутая пирамида и фактчекинг.',
+      'Course 0 of the journalist profession: a shift in the newsroom simulator and three trainers: the lede, the inverted pyramid and fact-checking.',
     ),
   },
   {

@@ -110,6 +110,7 @@ export function professionPage(id: string): Page {
   }
   setTitle(t(product.title));
   setDescription(t(product.summary));
+  if (product.courses) return courseListProfession(product);
   const root = h('div.home');
   const draw = () => {
     clear(root);
@@ -156,6 +157,16 @@ export function professionPage(id: string): Page {
   };
   draw();
   return { el: root };
+}
+
+// A profession built from courses rather than the route map: its summary and the list of its courses.
+function courseListProfession(product: Product): Page {
+  const courses = (product.courses ?? []).map(productById).filter((p): p is Product => !!p);
+  return {
+    el: h('div.home', {},
+      h('section.hero', {}, h('p.kicker', {}, t(bi('Профессия', 'A profession'))), h('h1', {}, t(product.title)), h('p.lede', {}, t(product.summary))),
+      h('ul.catalog-grid.bento', {}, ...courses.map((c) => productTile(c)))),
+  };
 }
 
 export function durationWeeks(hours: number, weekly: number): number {
