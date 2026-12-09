@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 repo=$PWD
-source "${SANKOFA_ROOT:-$HOME/projects/sankofa-int}/hack/stand/env.sh"
+source "${SANKOFA_ROOT:-$HOME/projects/sankofa-media/sankofa}/hack/stand/env.sh"
 DT_HOST=${DT_HOST:-damn.academy}
 GIT_URL=${GIT_URL:-https://github.com/damn-academy/devops-trainer}
 ns=devops-trainer

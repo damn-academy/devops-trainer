@@ -26,7 +26,7 @@ layer to the site image; see "Publishing a node" in `tools/kube-wasm/README.md`.
 
 ## Requirements
 
-- A checkout of the Sankofa stand at `~/projects/sankofa-int` (or `SANKOFA_ROOT`):
+- A checkout of the Sankofa stand at `~/projects/sankofa-media/sankofa` (or `SANKOFA_ROOT`):
   `hack/stand/env.sh` defines `km`, which is `kubectl` with the museum
   kubeconfig and an explicit `--context`. The node-local registry runs in the
   `sankofa-registry` namespace.
@@ -104,7 +104,7 @@ Open <https://damn.academy/admin>. User name
 generates once and never prints:
 
 ```sh
-source ~/projects/sankofa-int/hack/stand/env.sh
+source ~/projects/sankofa-media/sankofa/hack/stand/env.sh
 km -n devops-trainer get secret feedback-secrets -o jsonpath='{.data.ADMIN_TOKEN}' | base64 -d; echo
 ```
 
@@ -125,7 +125,7 @@ Every rollout keeps its image digest in the ReplicaSet history, and the
 registry keeps the old images:
 
 ```sh
-source ~/projects/sankofa-int/hack/stand/env.sh
+source ~/projects/sankofa-media/sankofa/hack/stand/env.sh
 km -n devops-trainer rollout history deploy/web
 km -n devops-trainer rollout undo deploy/web                 # previous course build
 km -n devops-trainer rollout undo deploy/web --to-revision=N
@@ -145,7 +145,7 @@ SQLite file. This survives database corruption but not the loss of the node,
 so copy the exports off the stand regularly. Check the schedule and the runs:
 
 ```sh
-source ~/projects/sankofa-int/hack/stand/env.sh
+source ~/projects/sankofa-media/sankofa/hack/stand/env.sh
 km -n devops-trainer get cronjob feedback-backup
 km -n devops-trainer get jobs -l app.kubernetes.io/name=feedback-backup
 ```
