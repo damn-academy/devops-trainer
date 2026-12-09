@@ -20,6 +20,10 @@ The real Linux machines of the lessons run in the browser on v86, and v86 needs 
 
 A public certificate (Let's Encrypt) needs a public domain name and a connection from the internet, which a school network usually does not have. `install.sh` therefore creates a small certificate authority on the server (`ca/ca.crt`, valid for ten years) and issues a server certificate for the names and addresses learners open (valid for 825 days, the longest that Apple devices accept, and renewed by every later run of `install.sh` when fewer than 30 days remain). Every learner's computer trusts that authority once, and after that the course opens without warnings. If the school already has its own certificate authority or a certificate for the server, put `server.crt` (with the full chain) and `server.key` into `tls/` and `install.sh` keeps them as long as the list of addresses in `tls/hosts` does not change.
 
+## A virtual machine instead of a server
+
+If the course goes into a virtual machine (VirtualBox, VMware, Hyper-V), switch its network adapter to bridged mode. The machine then gets its own address on the local network, and learners' computers can reach it. In NAT mode, which VirtualBox uses by default, the course opens only on the computer that runs the virtual machine. The course itself needs 1 GB of memory, one or two CPU cores and 10 GB of disk, because the Linux machines run in learners' browsers, not on the server.
+
 ## Install on a server with internet
 
 ```sh
