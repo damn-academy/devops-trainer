@@ -1,0 +1,9 @@
+/* Scenario role-play */
+.sc-log { display: grid; gap: 6px; }
+.sc-turn { margin: 0; padding: 8px 12px; border-radius: var(--r); max-width: 92%; }
+.sc-character { background: var(--surface); border: 1px solid var(--line); justify-self: start; }
+.sc-learner { background: var(--c-ok-bg); justify-self: end; }
+
+.sc-input { width: 100%; font: 1rem/1.5 var(--font-text); }
+.sc-scores { padding-left: 1.2em; display: grid; gap: 6px; }
+.sc-roleplay [hidden] { display: none !important; }

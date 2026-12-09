@@ -6,7 +6,7 @@ import { courseCatalog } from './course-catalog';
 import { clear, h, icon, put } from '../core/dom';
 import { bi, count, t, UI } from '../core/i18n';
 import { catalogArt } from './catalog-art';
-import { productById, visibleProducts, productRoute, type Product } from '../core/products';
+import { LANGUAGES_SHELF, productById, visibleProducts, productRoute, type Product } from '../core/products';
 import { registry } from '../core/registry';
 import { ROUTE, type RouteEntry } from '../core/route';
 import { href, navigate } from '../core/router';
@@ -217,11 +217,11 @@ export function productTile(p: Product, size?: string): HTMLElement {
       ghost,
       h('span.catalog-head', {},
         h('span.catalog-badge', {}, art.svg),
-        h('span.catalog-kind', {}, t(p.kind === 'profession' ? bi('Профессия', 'Profession') : bi('Курс', 'Course')))),
+        h('span.catalog-kind', {}, t(p.kind === 'profession' ? bi('Профессия', 'Profession') : p.kind === 'track' ? bi('Линейка уровней', 'Level track') : bi('Курс', 'Course')))),
       h('span.catalog-title', {}, t(p.title)),
       h('span.catalog-summary', {}, t(p.card ?? p.summary)),
       size === 'hero' ? professionFacts() : null,
-      h('span.catalog-cta', {}, t(p.kind === 'profession' ? bi('Начать профессию', 'Start the profession') : bi('Открыть курс', 'Open the course'))),
+      h('span.catalog-cta', {}, t(p.kind === 'profession' ? bi('Начать профессию', 'Start the profession') : p.kind === 'track' ? bi('Открыть линейку', 'Open the track') : bi('Открыть курс', 'Open the course'))),
     ),
   );
   item.style.setProperty('--hue', String(art.hue));
@@ -234,6 +234,7 @@ export function homePage(): Page {
   setTitle();
   const professions = visibleProducts('profession');
   const courses = visibleProducts('course');
+  const tracks = visibleProducts('track');
   return {
     el: h(
       'div.home.catalog',
@@ -274,6 +275,13 @@ export function homePage(): Page {
         h('p.small.muted', {}, t(bi('Отдельный навык или область работы, которую можно освоить без смены профессии.', 'One skill or area of work you can learn without changing your profession.'))),
         courses.length ? courseCatalog(courses, productTile) : h('p.small.muted', {}, t(bi('Курсы появятся чуть позже.', 'Courses are coming soon.'))),
       ),
+      tracks.length ? h(
+        'section.catalog-section.catalog-languages',
+        {},
+        h('h2', {}, t(LANGUAGES_SHELF.title)),
+        h('p.small.muted', {}, t(LANGUAGES_SHELF.summary)),
+        h('ul.catalog-grid.bento', {}, ...tracks.map(p => productTile(p, 'w'))),
+      ) : null,
     ),
   };
 }

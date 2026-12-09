@@ -1,0 +1,273 @@
+// The audio player of language lessons: a waveform drawn from the sidecar's
+// precomputed peaks, a karaoke transcript from its word timings (hidden until
+// the learner opens it), an A–B loop, speed from 0.5 to 1.25 with the pitch
+// preserved, and full keyboard control. It uses a plain <audio> element, so
+// the browser streams and decodes the Opus file itself.
+
+import { h } from '../../core/dom';
+import { fmt, t } from '../../core/i18n';
+import type { Mounted } from '../../core/types';
+import { clipUrl, lastWordBefore, loadSidecar, loopJump, SPEEDS, stepSpeed, type Sidecar } from './clip';
+import { S } from './strings';
+import './audio.css';
+
+export interface PlayerOptions {
+  course: string;
+  clip: string;
+  /** 'hidden': a button opens the transcript; 'shown': open from the start; 'none': never (dictation). */
+  transcript?: 'hidden' | 'shown' | 'none';
+  /** Names shown before each line of a dialogue, by speaker id. */
+  speakers?: Record<string, string>;
+  /** Limit on how many times playback may start (dictation); unlimited when absent. */
+  maxPlays?: number;
+  /** A smaller player: no waveform, no loop controls (a word card, a dialogue line). */
+  compact?: boolean;
+  onPlay?(): void;
+  onEnded?(): void;
+}
+
+export interface Player extends Mounted {
+  audio: HTMLAudioElement;
+  ready: Promise<Sidecar>;
+  play(): Promise<void>;
+  pause(): void;
+}
+
+const fmtTime = (x: number) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+
+export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
+  const audio = h('audio', { preload: 'metadata', src: clipUrl(o.course, o.clip, 'opus') }) as HTMLAudioElement;
+  // preservesPitch is standard; the prefixed names cover older Safari and Firefox.
+  const pitch = audio as HTMLAudioElement & { mozPreservesPitch?: boolean; webkitPreservesPitch?: boolean };
+  pitch.preservesPitch = true;
+  pitch.mozPreservesPitch = true;
+  pitch.webkitPreservesPitch = true;
+
+  let side: Sidecar | null = null;
+  let a: number | null = null, b: number | null = null, looping = false;
+  let plays = 0;
+  let raf = 0;
+  let disposed = false;
+
+  const playBtn = h('button.btn.au-play', { type: 'button', 'aria-label': t(S.play) }, '▶') as HTMLButtonElement;
+  const time = h('span.au-time', { 'aria-live': 'off' }, '0:00');
+  const canvas = h('canvas.au-wave', { role: 'slider', tabindex: '-1', 'aria-label': t(S.waveform), title: t(S.synthetic), 'aria-valuemin': 0, 'aria-valuenow': 0 }) as HTMLCanvasElement;
+  const speed = h('select.au-speed', { 'aria-label': t(S.speed) }, ...SPEEDS.map((v) => h('option', { value: String(v), selected: v === 1 }, `${v}×`))) as HTMLSelectElement;
+  const aBtn = h('button.btn.ghost.au-mark', { type: 'button', title: t(S.setA) }, 'A');
+  const bBtn = h('button.btn.ghost.au-mark', { type: 'button', title: t(S.setB) }, 'B');
+  const loopBtn = h('button.btn.ghost.au-loop', { type: 'button', 'aria-pressed': 'false', title: t(S.loop) }, '⟲ A–B');
+  const textBtn = h('button.btn.ghost.au-text-btn', { type: 'button', 'aria-expanded': String(o.transcript === 'shown') }, t(o.transcript === 'shown' ? S.hideText : S.showText));
+  const playsLine = h('span.au-plays.small.muted');
+  const transcript = h('div.au-transcript', { hidden: o.transcript !== 'shown' });
+  const status = h('p.au-status.small', { role: 'status' });
+  const spans: HTMLElement[] = [];
+
+  const root = h(`div.au-player${o.compact ? '.au-compact' : ''}`, { tabindex: '0', 'aria-keyshortcuts': 'Space ArrowLeft ArrowRight A B L Escape T Minus Equal', title: o.compact ? undefined : t(S.keys) },
+    audio,
+    h('div.au-row', {}, playBtn, o.compact ? null : canvas, time, o.compact ? playsLine : null),
+    o.compact ? null : h('div.au-row.au-tools', {}, aBtn, bBtn, loopBtn, h('label.au-speed-l', {}, t(S.speed), ' ', speed), o.transcript === 'none' ? null : textBtn, playsLine),
+    o.compact || o.transcript === 'none' ? null : transcript,
+    status,
+  );
+  el.append(root);
+
+  const playsLeft = () => (o.maxPlays === undefined ? Infinity : o.maxPlays - plays);
+  const syncPlays = () => {
+    if (o.maxPlays === undefined) return;
+    const left = playsLeft();
+    playsLine.textContent = left > 0 ? t(fmt(S.playsLeft, { n: left })) : t(S.noPlays);
+    playBtn.disabled = left <= 0 && audio.paused;
+  };
+  syncPlays();
+
+  const draw = () => {
+    if (!side || o.compact) return;
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth || 600, hgt = canvas.clientHeight || 56;
+    if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(hgt * dpr); }
+    const g = canvas.getContext('2d');
+    if (!g) return;
+    const css = getComputedStyle(root);
+    const ink = css.getPropertyValue('--ink').trim() || '#333', muted = css.getPropertyValue('--line').trim() || '#ccc', hi = css.getPropertyValue('--highlight').trim() || '#ffd';
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, hgt);
+    const dur = side.duration || audio.duration || 1;
+    if (a !== null && b !== null) {
+      g.fillStyle = hi;
+      g.fillRect((a / dur) * w, 0, ((b - a) / dur) * w, hgt);
+    }
+    const peaks = side.peaks;
+    const bars = Math.min(peaks.length, Math.floor(w / 3));
+    const per = peaks.length / bars;
+    const played = audio.currentTime / dur;
+    for (let i = 0; i < bars; i++) {
+      let m = 0;
+      for (let k = Math.floor(i * per); k < Math.floor((i + 1) * per); k++) m = Math.max(m, peaks[k]);
+      const bh = Math.max(2, (m / 255) * (hgt - 6));
+      g.fillStyle = i / bars <= played ? ink : muted;
+      g.fillRect(i * 3, (hgt - bh) / 2, 2, bh);
+    }
+    for (const [x, label] of [[a, 'A'], [b, 'B']] as const) {
+      if (x === null) continue;
+      g.fillStyle = ink;
+      g.fillRect((x / dur) * w, 0, 1.5, hgt);
+      g.font = '11px var(--font-ui, sans-serif)';
+      g.fillText(label, (x / dur) * w + 3, 11);
+    }
+  };
+
+  let current = -1;
+  const tick = () => {
+    if (disposed) return;
+    const tNow = audio.currentTime;
+    time.textContent = `${fmtTime(tNow)} / ${fmtTime(side?.duration ?? audio.duration ?? 0)}`;
+    canvas.setAttribute('aria-valuenow', String(Math.round(tNow)));
+    const jump = looping ? loopJump(a, b, tNow) : null;
+    if (jump !== null && !audio.paused) audio.currentTime = jump;
+    if (side) {
+      const i = lastWordBefore(side.words, tNow);
+      const on = i >= 0 && tNow < side.words[i].e + 0.25 ? i : -1;
+      if (on !== current) {
+        spans[current]?.classList.remove('au-on');
+        spans[on]?.classList.add('au-on');
+        current = on;
+      }
+    }
+    draw();
+    if (!audio.paused) raf = requestAnimationFrame(tick);
+  };
+
+  const ready = loadSidecar(o.course, o.clip).then((sc) => {
+    if (disposed) return sc;
+    side = sc;
+    canvas.setAttribute('aria-valuemax', String(Math.round(sc.duration)));
+    let line = -1;
+    let p: HTMLElement | null = null;
+    sc.words.forEach((w) => {
+      if (w.line !== line) {
+        line = w.line;
+        const who = sc.lines[line]?.speaker;
+        p = h('p.au-line', {}, o.speakers && who ? h('span.au-speaker', {}, `${o.speakers[who] ?? who}: `) : null);
+        transcript.append(p);
+      }
+      const span = h('span.au-word', { 'data-s': w.s }, w.w);
+      span.addEventListener('click', () => { audio.currentTime = w.s; void doPlay(); });
+      spans.push(span);
+      p!.append(span, ' ');
+    });
+    draw();
+    return sc;
+  });
+  ready.catch(() => { if (!disposed) status.textContent = t(S.loadError); });
+
+  async function doPlay(): Promise<void> {
+    if (!audio.paused) return;
+    if (playsLeft() <= 0) return;
+    if (audio.ended || (audio.duration && audio.currentTime >= audio.duration - 0.05)) audio.currentTime = looping && a !== null ? a : 0;
+    try {
+      await audio.play();
+    } catch {
+      status.textContent = t(S.loadError);
+    }
+  }
+  const pause = () => audio.pause();
+  const toggle = () => (audio.paused ? void doPlay() : pause());
+
+  audio.addEventListener('play', () => {
+    plays++;
+    syncPlays();
+    playBtn.textContent = '❚❚';
+    playBtn.setAttribute('aria-label', t(S.pause));
+    o.onPlay?.();
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(tick);
+  });
+  audio.addEventListener('pause', () => { playBtn.textContent = '▶'; playBtn.setAttribute('aria-label', t(S.play)); syncPlays(); tick(); });
+  audio.addEventListener('ended', () => {
+    if (looping && a !== null && b !== null) { audio.currentTime = a; void audio.play(); return; }
+    o.onEnded?.();
+  });
+  audio.addEventListener('loadedmetadata', () => tick());
+  audio.addEventListener('seeked', () => tick());
+
+  const seekBy = (d: number) => { audio.currentTime = Math.max(0, Math.min((side?.duration ?? audio.duration) || 0, audio.currentTime + d)); tick(); };
+  const setRate = (v: number) => { audio.playbackRate = v; speed.value = String(v); };
+  const setLoop = (on: boolean) => { looping = on && a !== null && b !== null && b > a; loopBtn.setAttribute('aria-pressed', String(looping)); draw(); };
+  const markA = () => { a = audio.currentTime; if (b !== null && b <= a) b = null; setLoop(looping); draw(); };
+  const markB = () => { b = audio.currentTime; if (a === null) a = 0; if (b <= a) { b = null; } setLoop(b !== null); draw(); };
+  const clearLoop = () => { a = b = null; setLoop(false); };
+  const toggleText = () => {
+    if (o.transcript === 'none') return;
+    transcript.hidden = !transcript.hidden;
+    textBtn.textContent = t(transcript.hidden ? S.showText : S.hideText);
+    textBtn.setAttribute('aria-expanded', String(!transcript.hidden));
+  };
+
+  playBtn.addEventListener('click', toggle);
+  aBtn.addEventListener('click', markA);
+  bBtn.addEventListener('click', markB);
+  loopBtn.addEventListener('click', () => (looping ? setLoop(false) : setLoop(true)));
+  speed.addEventListener('change', () => setRate(Number(speed.value)));
+  textBtn.addEventListener('click', toggleText);
+
+  // The waveform: a click jumps, a Shift-drag selects the loop.
+  const at = (ev: PointerEvent) => {
+    const r = canvas.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * ((side?.duration ?? audio.duration) || 0);
+  };
+  let dragFrom: number | null = null;
+  canvas.addEventListener('pointerdown', (ev) => {
+    if (ev.shiftKey) { dragFrom = at(ev); canvas.setPointerCapture(ev.pointerId); return; }
+    audio.currentTime = at(ev);
+    tick();
+  });
+  canvas.addEventListener('pointermove', (ev) => {
+    if (dragFrom === null) return;
+    const x = at(ev);
+    a = Math.min(dragFrom, x); b = Math.max(dragFrom, x);
+    draw();
+  });
+  canvas.addEventListener('pointerup', () => { if (dragFrom !== null) { dragFrom = null; setLoop(true); } });
+
+  root.addEventListener('keydown', (ev) => {
+    const tag = (ev.target as HTMLElement).tagName;
+    if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA' || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    // A focused button handles its own Space and Enter.
+    if (tag === 'BUTTON' && (ev.key === ' ' || ev.key === 'Enter')) return;
+    const k = ev.key;
+    const handled = (() => {
+      if (k === ' ' || k === 'k' || k === 'K') { toggle(); return true; }
+      if (k === 'ArrowLeft') { seekBy(-2); return true; }
+      if (k === 'ArrowRight') { seekBy(2); return true; }
+      if (o.compact) return false;
+      if (k === 'a' || k === 'A') { markA(); return true; }
+      if (k === 'b' || k === 'B') { markB(); return true; }
+      if (k === 'l' || k === 'L') { setLoop(!looping); return true; }
+      if (k === 'Escape') { clearLoop(); return true; }
+      if (k === '-' || k === '_') { setRate(stepSpeed(audio.playbackRate, -1)); return true; }
+      if (k === '=' || k === '+') { setRate(stepSpeed(audio.playbackRate, 1)); return true; }
+      if (k === 't' || k === 'T') { toggleText(); return true; }
+      return false;
+    })();
+    if (handled) ev.preventDefault();
+  });
+
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => draw()) : null;
+  ro?.observe(canvas);
+
+  return {
+    audio,
+    ready,
+    play: doPlay,
+    pause,
+    dispose() {
+      disposed = true;
+      cancelAnimationFrame(raf);
+      ro?.disconnect();
+      audio.pause();
+      audio.removeAttribute('src');
+      root.remove();
+    },
+    describe: () => `Audio player: ${o.clip}${side ? `, ${Math.round(side.duration)} s` : ''}`,
+  };
+}

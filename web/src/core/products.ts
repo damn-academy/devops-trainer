@@ -7,8 +7,27 @@
 import { bi, type Bi } from './i18n';
 import type { Route } from './router';
 
+/** One level of a track: a course (block) of its own, delivered or still to come. */
+export interface TrackLevel {
+  /** The block id of the level course. */
+  block: string;
+  /** The level's short name: "B1". */
+  name: string;
+  title: Bi;
+  summary: Bi;
+  /** Platform hours planned for the level. */
+  hours: number;
+  /** Not built yet: shown on the track as coming. */
+  coming?: boolean;
+}
+
 export interface Product {
-  kind: 'profession' | 'course';
+  /**
+   * profession: a route of blocks that leads to a new job; course: one block;
+   * track: a route of level courses (General English A1–C2) taken in order,
+   * without the promise of a career change.
+   */
+  kind: 'profession' | 'course' | 'track';
   id: string;
   title: Bi;
   summary: Bi;
@@ -16,9 +35,13 @@ export interface Product {
   subtitle?: Bi;
   /** A short line for the catalog card; the full summary stays for page descriptions. */
   card?: Bi;
-  shelf?: 'business';
+  shelf?: 'business' | 'languages';
   /** For a profession without a route map: its courses, in order. */
   courses?: string[];
+  /** The levels of a track, in order. */
+  levels?: TrackLevel[];
+  /** A course that is a level of a track: the track's id (for the breadcrumb). */
+  track?: string;
 }
 
 export const PRODUCTS: Product[] = [
@@ -283,13 +306,43 @@ export const PRODUCTS: Product[] = [
       'Как Kubernetes устроен изнутри, начиная с контейнера: пространства имён, корень контейнера из слоёв образа, контрольные группы, сеть контейнера и программа runc, которая собирает из всего этого контейнер.',
       'How Kubernetes works on the inside, starting with the container: namespaces, a root made of image layers, control groups, the container network and the runc runtime.',
     ),
+  },  {
+    kind: 'track',
+    id: 'english',
+    shelf: 'languages',
+    title: bi('Общий английский: от A1 до C2', 'General English: A1 to C2'),
+    card: bi('Шесть уровней по шкале CEFR, от первых фраз до свободного владения. Грамматика объясняется на живых моделях, слух тренируется на записях, произношение разбирается по записи вашего голоса, а говорить вы учитесь в разговоре с нейросетью.', 'Six CEFR levels, from first phrases to mastery: grammar as living models, listening, pronunciation with voice recording and conversation with an AI.'),
+    summary: bi('Линейка общего английского из шести курсов-уровней по шкале CEFR, которые проходятся по порядку.', 'The General English line: six level courses on the CEFR scale, taken in order.'),
+    levels: [
+      { block: 'en-a1', name: 'A1', hours: 55, coming: true, title: bi('A1: первые шаги', 'A1: first steps'), summary: bi('Как познакомиться, назвать числа и время, рассказать о семье, сделать покупку и задать простой вопрос.', 'Introductions, numbers, time, family, shopping and simple questions.') },
+      { block: 'en-a2', name: 'A2', hours: 70, coming: true, title: bi('A2: повседневная жизнь', 'A2: everyday life'), summary: bi('Как рассказать о прошлом и планах, о поездках и работе, сравнить, попросить и посоветовать.', 'The past and plans, travel, work, comparisons, requests and advice.') },
+      { block: 'en-b1', name: 'B1', hours: 90, title: bi('B1: самостоятельный пользователь', 'B1: independent user'), summary: bi('Как рассказать историю о прошлом, объяснить, как что устроено, построить предположение, передать чужие слова и поспорить.', 'Stories about the past, processes, hypotheticals, reported speech and discussion.') },
+      { block: 'en-b2', name: 'B2', hours: 100, coming: true, title: bi('B2: уверенный пользователь', 'B2: confident user'), summary: bi('Сложные времена и модальные глаголы, аргументация, деловая переписка и естественная разговорная речь.', 'Complex tenses and modality, argument, business writing and natural speech.') },
+      { block: 'en-c1', name: 'C1', hours: 103, coming: true, title: bi('C1: профессиональное владение', 'C1: proficient user'), summary: bi('Регистр и стиль, идиомы, академическое письмо и публичные выступления.', 'Register and style, idiom, academic writing and public speaking.') },
+      { block: 'en-c2', name: 'C2', hours: 100, coming: true, title: bi('C2: свободное владение', 'C2: mastery'), summary: bi('Тонкие оттенки значения, литература, юмор и речь носителей в любом темпе.', 'Shades of meaning, literature, humour and native speech at any pace.') },
+    ],
+  },
+  {
+    kind: 'course',
+    id: 'en-b1',
+    hidden: true,
+    track: 'english',
+    shelf: 'languages',
+    title: bi('Английский B1: самостоятельный пользователь', 'English B1: independent user'),
+    summary: bi('Курс уровня B1 в линейке общего английского.', 'The B1 course of the General English line.'),
+    subtitle: bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Подробнее». Сейчас открыт модуль 2, «Рассказы о прошлом».', 'Rules are in English. Module 2, “Narratives”, is open.'),
   },
 ];
 
 export const visibleProducts = (kind: Product['kind']): Product[] => PRODUCTS.filter((p) => p.kind === kind && !p.hidden);
 
 export function productRoute(p: Product): Route {
-  return p.kind === 'profession' ? { name: 'profession', id: p.id } : { name: 'course', id: p.id };
+  return p.kind === 'profession' ? { name: 'profession', id: p.id } : p.kind === 'track' ? { name: 'track', id: p.id } : { name: 'course', id: p.id };
+}
+
+/** The track a level course belongs to. */
+export function trackOf(courseId: string): Product | undefined {
+  return PRODUCTS.find((p) => p.kind === 'track' && p.levels?.some((l) => l.block === courseId));
 }
 
 export function productById(id: string): Product | undefined {
@@ -306,8 +359,17 @@ export const BUSINESS_SHELF = {
   summary: bi('Курсы для тех, кто продвигает, продаёт и развивает открытый инфраструктурный продукт: каждый можно проходить отдельно, а вместе они складываются в работу компании от продукта до продаж.', 'Courses for people who promote, sell and develop an open infrastructure product: each stands on its own, and together they cover a company’s work from product to sales'),
 };
 const BUSINESS_ORDER = ['marketing', 'sales', 'product', 'metrics', 'events', 'oss', 'strategy', 'finance', 'pr', 'aicontent', 'scithink'];
+export const LANGUAGES_SHELF = {
+  title: bi('Языки', 'Languages'),
+  summary: bi('Школа иностранных языков с линейками уровней и курсами по отдельным навыкам.', 'The language school: level tracks and skill courses.'),
+};
 export function catalogGroups(products: Product[]): { title?: Bi; summary?: Bi; products: Product[] }[] {
   const ordinary = products.filter(p => !p.shelf);
   const business = products.filter(p => p.shelf === 'business').sort((a, b) => BUSINESS_ORDER.indexOf(a.id) - BUSINESS_ORDER.indexOf(b.id));
-  return [...(ordinary.length ? [{ products: ordinary }] : []), ...(business.length ? [{ ...BUSINESS_SHELF, products: business }] : [])];
+  const languages = products.filter(p => p.shelf === 'languages');
+  return [
+    ...(ordinary.length ? [{ products: ordinary }] : []),
+    ...(languages.length ? [{ ...LANGUAGES_SHELF, products: languages }] : []),
+    ...(business.length ? [{ ...BUSINESS_SHELF, products: business }] : []),
+  ];
 }

@@ -1,0 +1,55 @@
+{
+  "course": "en-b1",
+  "engine": "kokoro-82M",
+  "voices": { "emma": "bf_emma", "george": "bm_george" },
+  "clips": [
+    {
+      "id": "story-porto",
+      "lines": [
+        { "voice": "emma", "text": "Last summer my friend Dan and I went to Porto for a long weekend. We had booked a small flat near the river, and we were really looking forward to it." },
+        { "voice": "emma", "text": "On the first evening we were walking along the river when it started to rain. We didn't have an umbrella, so we ran into a little café to wait. While we were drinking hot chocolate, the owner told us about a festival in the old town." },
+        { "voice": "emma", "text": "By the time the rain stopped, the festival had already started. The streets were full of music, and people were dancing everywhere. Then Dan realised that he had left his phone in the café." },
+        { "voice": "emma", "text": "We ran back, but the café was closed. In the end, the owner was still inside, cleaning the tables, and she opened the door for us." },
+        { "voice": "emma", "text": "We used to think that holidays were about seeing famous places. That night we learnt that the best moments are often the ones you don't plan." }
+      ]
+    },
+    { "id": "dict-1", "lines": [{ "voice": "george", "text": "I was waiting on the platform when I heard the announcement." }] },
+    { "id": "dict-2", "lines": [{ "voice": "george", "text": "The train had already left, so I had to wait for the next one." }] },
+    { "id": "dict-3", "lines": [{ "voice": "george", "text": "While I was buying a coffee, my phone battery died." }] },
+    { "id": "dict-4", "lines": [{ "voice": "george", "text": "We used to travel by coach, but now we usually fly." }] },
+    { "id": "dict-5", "lines": [{ "voice": "george", "text": "By the time I got home, everyone had gone to bed." }] },
+    {
+      "id": "gaps-station",
+      "lines": [
+        { "voice": "emma", "text": "When I got to the station, the train had just left. I was really annoyed, because I had got up at six to catch it." },
+        { "voice": "emma", "text": "A man was standing next to me, and he said there was another train in half an hour. We started talking, and it turned out that we were going to the same conference." }
+      ]
+    },
+    { "id": "shadow-1", "lines": [{ "voice": "emma", "text": "We were walking along the river, when it started to rain." }] },
+    { "id": "shadow-2", "lines": [{ "voice": "emma", "text": "By the time the rain stopped, the festival had already started." }] },
+    { "id": "shadow-3", "lines": [{ "voice": "emma", "text": "Dan realised that he had left his phone in the café." }] },
+    { "id": "shadow-4", "lines": [{ "voice": "emma", "text": "In the end, the owner opened the door for us." }] },
+    { "id": "dlg-01", "lines": [{ "voice": "emma", "text": "Hi! You're back! How was Edinburgh?" }] },
+    { "id": "dlg-02", "lines": [{ "voice": "george", "text": "It was great, thanks, although it didn't start very well." }] },
+    { "id": "dlg-03", "lines": [{ "voice": "emma", "text": "Oh no, what happened?" }] },
+    { "id": "dlg-04", "lines": [{ "voice": "george", "text": "Our flight was delayed by two hours, so we missed the last train into the city." }] },
+    { "id": "dlg-05", "lines": [{ "voice": "emma", "text": "So how did you get to the hotel?" }] },
+    { "id": "dlg-06", "lines": [{ "voice": "george", "text": "We took a taxi in the end. By the time we arrived, the hotel had given our room to someone else." }] },
+    { "id": "dlg-07", "lines": [{ "voice": "emma", "text": "You're joking! What did you do?" }] },
+    { "id": "dlg-08", "lines": [{ "voice": "george", "text": "The manager found us another room, and it was even better. It had a view of the castle." }] },
+    { "id": "dlg-09", "lines": [{ "voice": "emma", "text": "That sounds amazing. What was the best part of the trip?" }] },
+    { "id": "dlg-10", "lines": [{ "voice": "george", "text": "Probably the day we walked up Arthur's Seat. We were sitting at the top when the sun came out, and we could see the whole city." }] },
+    { "id": "dlg-11", "lines": [{ "voice": "emma", "text": "I'd love to go there one day." }] },
+    { "id": "dlg-12", "lines": [{ "voice": "george", "text": "You should! I'll send you some photos." }] },
+    { "id": "word-book", "lines": [{ "voice": "george", "text": "book. We had booked a small flat near the river." }] },
+    { "id": "word-look-forward-to", "lines": [{ "voice": "george", "text": "look forward to. We were really looking forward to it." }] },
+    { "id": "word-realise", "lines": [{ "voice": "george", "text": "realise. Dan realised that he had left his phone in the café." }] },
+    { "id": "word-owner", "lines": [{ "voice": "george", "text": "owner. The owner told us about a festival." }] },
+    { "id": "word-delay", "lines": [{ "voice": "george", "text": "delay. Our flight was delayed by two hours." }] },
+    { "id": "word-luggage", "lines": [{ "voice": "george", "text": "luggage. We left our luggage at the hotel and went for a walk." }] },
+    { "id": "word-miss", "lines": [{ "voice": "george", "text": "miss. We missed the last train into the city." }] },
+    { "id": "word-sightseeing", "lines": [{ "voice": "george", "text": "sightseeing. We spent the whole morning sightseeing." }] },
+    { "id": "word-unforgettable", "lines": [{ "voice": "george", "text": "unforgettable. The view from the top was unforgettable." }] },
+    { "id": "word-eventually", "lines": [{ "voice": "george", "text": "eventually. We eventually found the hotel at midnight." }] }
+  ]
+}

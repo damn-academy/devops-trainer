@@ -28,6 +28,7 @@ export function routeNeeds(r: Route, lookup: NeedLookup): Need {
     case 'home':
     case 'professions':
     case 'profession':
+    case 'track':
     case 'courses':
       return { kind: 'manifest' };
     case 'about':

@@ -1,0 +1,166 @@
+// Smoke of the English school, phase 0: the track, the B1 course page and
+// the module's trainers in a real browser, on a desktop and a phone width.
+// Screenshots go to SHOT_DIR (default /tmp/english-phase0). The microphone
+// is Chromium's fake device; FAKE_AUDIO may name a WAV file it plays (a
+// recording of a shadowing phrase), otherwise it plays a beep.
+import { expect, test, type Page } from '@playwright/test';
+
+const SHOTS = process.env.SHOT_DIR ?? '/tmp/english-phase0';
+const fakeAudio = process.env.FAKE_AUDIO;
+
+test.use({
+  launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', ...(fakeAudio ? [`--use-file-for-fake-audio-capture=${fakeAudio}`] : [])] },
+  permissions: ['microphone'],
+});
+
+const shot = async (page: Page, name: string, full = true) => {
+  await page.addStyleTag({ content: '.top { position: static !important }' });
+  await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: full });
+};
+
+for (const [label, width, lang] of [['desktop', 1366, 'ru'], ['phone', 390, 'ru']] as const) {
+  test.describe(`${label}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript((l) => localStorage.setItem('dt.lang', l), lang);
+      await page.setViewportSize({ width, height: label === 'phone' ? 844 : 900 });
+    });
+
+    test('the languages shelf, the track and the B1 course', async ({ page }) => {
+      await page.goto('/#/');
+      const shelf = page.locator('.catalog-languages');
+      await expect(shelf).toBeVisible();
+      await shelf.scrollIntoViewIfNeeded();
+      await shelf.screenshot({ path: `${SHOTS}/${label}-01-shelf.png` });
+      await shelf.locator('a.catalog-tile').first().click();
+      await expect(page).toHaveURL(/#\/track\/english$/);
+      await expect(page.locator('.track-level')).toHaveCount(6);
+      await expect(page.locator('.track-level.coming')).toHaveCount(5);
+      await shot(page, `${label}-02-track`);
+      await page.locator('a.course-card[href="#/course/en-b1"]').click();
+      await expect(page.locator('.course-module:not(.coming) a.course-card')).toHaveCount(9);
+      await shot(page, `${label}-03-course-b1`);
+    });
+
+    test('the story player with karaoke, loop and speed, then the vocabulary card', async ({ page }) => {
+      await page.goto('/#/lesson/en-b1.porto');
+      const player = page.locator('.au-player').first();
+      await expect(player.locator('canvas.au-wave')).toBeVisible();
+      await player.getByRole('button', { name: 'Показать текст' }).click();
+      await expect(player.locator('.au-word')).toHaveCount(163);
+      await player.locator('.au-speed').selectOption('0.75');
+      await player.locator('.au-play').click();
+      await expect.poll(() => player.locator('audio').evaluate((a: HTMLAudioElement) => a.currentTime), { timeout: 15_000 }).toBeGreaterThan(1.2);
+      await expect(player.locator('.au-word.au-on')).toHaveCount(1);
+      expect(await player.locator('audio').evaluate((a: HTMLAudioElement) => [a.playbackRate, a.preservesPitch])).toEqual([0.75, true]);
+      // A–B loop from the keyboard.
+      await player.focus();
+      await page.keyboard.press('a');
+      await page.waitForTimeout(1200);
+      await page.keyboard.press('b');
+      await expect(player.locator('.au-loop')).toHaveAttribute('aria-pressed', 'true');
+      await player.scrollIntoViewIfNeeded();
+      await player.screenshot({ path: `${SHOTS}/${label}-04-player.png` });
+      await page.keyboard.press('Space');
+
+      const vocab = page.locator('.lang-vocab-card');
+      await vocab.scrollIntoViewIfNeeded();
+      await expect(vocab.locator('.lang-word')).toBeVisible();
+      await vocab.locator('.q-option').first().click();
+      await expect(vocab.locator('.lang-feedback')).not.toBeEmpty();
+      await vocab.screenshot({ path: `${SHOTS}/${label}-05-vocab.png` });
+    });
+
+    test('the rule box and the tense timeline', async ({ page }) => {
+      await page.goto('/#/lesson/en-b1.past-perfect');
+      const rule = page.locator('.lang-rule').first();
+      await expect(rule).toContainText('Past perfect');
+      await rule.locator('summary').click();
+      await expect(rule.locator('.lang-rule-ru')).toBeVisible();
+      await rule.screenshot({ path: `${SHOTS}/${label}-06-rule.png` });
+      const ex = page.locator('section.dx').first();
+      await ex.scrollIntoViewIfNeeded();
+      const next = ex.getByRole('button', { name: 'Шаг вперёд' });
+      const ask = ex.locator('.dx-ask-opts button', { hasText: 'past perfect' });
+      for (let i = 0; i < 6; i++) {
+        if (await ask.count()) { await ask.click(); continue; }
+        if (await next.isEnabled()) await next.click();
+        await page.waitForTimeout(400);
+      }
+      await expect(ex.locator('.dx-verdict')).toBeVisible();
+      await page.waitForTimeout(1500);
+      await ex.screenshot({ path: `${SHOTS}/${label}-07-timeline.png` });
+    });
+
+    test('dictation and listening gaps', async ({ page }) => {
+      await page.goto('/#/lesson/en-b1.dictation');
+      const dict = page.locator('.lang-trainer').first();
+      await dict.locator('textarea').fill('I was waitting on the platfrom when I hear the anouncement');
+      await dict.getByRole('button', { name: 'Проверить' }).click();
+      await expect(dict.locator('.lang-diff .lang-err').first()).toBeVisible();
+      await dict.screenshot({ path: `${SHOTS}/${label}-08-dictation.png` });
+      const gaps = page.locator('.lang-gaps').first();
+      const inputs = gaps.locator('input');
+      await expect(inputs).toHaveCount(8);
+      for (const [i, v] of ['had', 'was', 'had', 'to', 'was', 'a', 'and', 'were'].entries()) await inputs.nth(i).fill(v);
+      const trainer = page.locator('.lang-trainer').nth(1);
+      await trainer.getByRole('button', { name: 'Проверить' }).click();
+      await expect(trainer.locator('.lang-gap-err')).toHaveCount(1);
+      await trainer.screenshot({ path: `${SHOTS}/${label}-09-gaps.png` });
+    });
+
+    test('shadowing: record with the fake microphone and get the rule-layer feedback', async ({ page }) => {
+      await page.goto('/#/lesson/en-b1.shadowing');
+      const tr = page.locator('.lang-trainer').first();
+      const rec = tr.locator('.au-rec');
+      await rec.click();
+      await expect(tr.locator('.au-meter')).toBeVisible();
+      await page.waitForTimeout(4500);
+      await rec.click();
+      await expect(tr.locator('.lang-report, .lang-comments, p.err').first()).toBeVisible({ timeout: 20_000 });
+      await expect(tr.locator('audio.au-take')).toBeVisible();
+      await tr.screenshot({ path: `${SHOTS}/${label}-10-shadowing.png` });
+    });
+
+    test('phrasal verbs by particle', async ({ page }) => {
+      await page.goto('/#/lesson/en-b1.phrasal');
+      const ph = page.locator('.ph').first();
+      await ph.locator('.ph-chip', { hasText: 'set off' }).click();
+      await ph.locator('.ph-meaning[data-id="off-depart"]').click();
+      await expect(ph.locator('.ph-placed', { hasText: 'set off' })).toBeVisible();
+      await ph.locator('.ph-chip', { hasText: 'run out of' }).click();
+      await ph.locator('.ph-meaning[data-id="out-leave"]').click();
+      await expect(ph.locator('.lang-feedback.lang-bad')).toBeVisible();
+      await ph.screenshot({ path: `${SHOTS}/${label}-11-phrasal.png` });
+    });
+
+    test('the dialogue drill and the role-play', async ({ page }) => {
+      await page.goto('/#/lesson/en-b1.trip-dialogue');
+      const dl = page.locator('.lang-dialogue');
+      await expect(dl.locator('.lang-dl-line')).toHaveCount(12);
+      await dl.getByRole('button', { name: /прослушал/ }).click();
+      const first = dl.locator('.lang-dl-turn').first();
+      await first.locator('textarea').fill('It was great, although it started badly.');
+      await first.getByRole('button', { name: 'Проверить' }).click();
+      await expect(first.locator('.lang-feedback.lang-good')).toBeVisible();
+      await dl.locator('.lang-step').nth(1).screenshot({ path: `${SHOTS}/${label}-12-dialogue-drill.png` });
+    });
+
+    test('the role-play scenario without a connected model', async ({ page }) => {
+      await page.goto('/#/lesson/en-b1.trip-dialogue');
+      // Jump the drill to its last step, as after three rounds.
+      await page.evaluate(() => localStorage.setItem('dt.draft.lang.dialogue.en-b1.trip-dialogue.dialogue', JSON.stringify({ step: 3, round: 2, solved: [] })));
+      await page.reload();
+      const sc = page.locator('.sc-roleplay');
+      await expect(sc.locator('.sc-turn').first()).toContainText('How was the trip?');
+      await sc.scrollIntoViewIfNeeded();
+      await sc.screenshot({ path: `${SHOTS}/${label}-13-roleplay.png` });
+    });
+  });
+}
+
+test('the speech benchmark page opens without loading models', async ({ page }) => {
+  await page.goto('/#/lab/speech-bench');
+  await expect(page.locator('.bench h1')).toBeVisible();
+  await expect(page.locator('.bench button')).toHaveCount(6);
+  await page.screenshot({ path: `${SHOTS}/desktop-14-bench.png`, fullPage: true });
+});

@@ -16,6 +16,7 @@ import { explainerPage } from './pages';
 import { reviewPage } from './review-page';
 import { coursesPage, professionsPage } from './courses-page';
 import { coursePage } from './course-page';
+import { trackPage } from './track-page';
 import { lessonPlanPage, planPage } from './plan-page';
 import { professionPage } from './home';
 import { settingsPage } from './settings';
@@ -51,6 +52,8 @@ export function renderPage(r: Exclude<Route, { name: 'home' }>): Page {
       return professionsPage();
     case 'course':
       return coursePage(r.id);
+    case 'track':
+      return trackPage(r.id);
     case 'plan':
       return r.n ? planPage(r.id, r.n) : lessonPlanPage(r.id);
     case 'lab':

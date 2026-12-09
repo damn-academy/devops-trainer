@@ -1,0 +1,109 @@
+// Learning material of module 2 (narratives): words, phrasal verbs, the
+// dialogue drill and the role-play scenario. The English text is the target
+// language; it is never translated by the interface switch.
+
+import { bi } from '../../core/i18n';
+import type { AudioManifest } from '../../engine/audio/clip';
+import audio from './audio.json';
+import type { DialogueLine } from '../../engine/lang/dialogue';
+import type { LexItem } from '../../engine/lang/lexicon';
+import type { ParticleMeaning, PhrasalVerb } from '../../engine/lang/phrasal';
+import type { Scenario } from '../../engine/trainers/scenario';
+
+export const COURSE = 'en-b1';
+export const AUDIO = audio as AudioManifest;
+
+/** The text of a clip, from the audio manifest, so a dictation checks exactly what the voice says. */
+export function clipText(id: string): string {
+  const clip = AUDIO.clips.find((c) => c.id === id);
+  if (!clip) throw new Error(`no audio clip ${id}`);
+  return clip.lines.map((l) => l.text).join(' ');
+}
+
+export const WORDS: LexItem[] = [
+  { id: 'book#arrange', word: 'book', pos: 'verb', forms: ['booked', 'booking', 'books'], meaning: 'to arrange to have a room, a seat or a ticket at a particular time', example: 'We had booked a small flat near the river.', audio: 'word-book' },
+  { id: 'look-forward-to#wait-happily', word: 'look forward to', pos: 'phrasal verb + noun or -ing', forms: ['looking forward to', 'looked forward to'], meaning: 'to feel happy about something that is going to happen', example: 'We were really looking forward to it.', audio: 'word-look-forward-to' },
+  { id: 'realise#notice', word: 'realise', pos: 'verb', forms: ['realised', 'realize', 'realized'], meaning: 'to suddenly understand or notice something', example: 'Dan realised that he had left his phone in the café.', audio: 'word-realise' },
+  { id: 'owner#belongs', word: 'owner', pos: 'noun', forms: ['owners'], meaning: 'the person something belongs to, such as a shop or a café', example: 'The owner told us about a festival.', audio: 'word-owner' },
+  { id: 'delay#later', word: 'delay', pos: 'verb, often passive: be delayed', forms: ['delayed', 'delays'], meaning: 'to make something happen later than planned', example: 'Our flight was delayed by two hours.', audio: 'word-delay' },
+  { id: 'luggage#bags', word: 'luggage', pos: 'noun, uncountable', meaning: 'the bags and cases you take on a journey', example: 'We left our luggage at the hotel and went for a walk.', audio: 'word-luggage' },
+  { id: 'miss#too-late', word: 'miss', pos: 'verb', forms: ['missed', 'missing', 'misses'], meaning: 'to arrive too late to get on a train, bus or plane', example: 'We missed the last train into the city.', audio: 'word-miss' },
+  { id: 'sightseeing#visit', word: 'sightseeing', pos: 'noun, uncountable', meaning: 'visiting famous or interesting places as a tourist', example: 'We spent the whole morning sightseeing.', audio: 'word-sightseeing' },
+  { id: 'unforgettable#remember', word: 'unforgettable', pos: 'adjective', meaning: 'so special that you will always remember it', example: 'The view from the top was unforgettable.', audio: 'word-unforgettable' },
+  { id: 'eventually#in-the-end', word: 'eventually', pos: 'adverb', meaning: 'in the end, after a long time or many problems', example: 'We eventually found the hotel at midnight.', audio: 'word-eventually' },
+];
+
+export const PARTICLES: ParticleMeaning[] = [
+  { id: 'off-depart', particle: 'off', meaning: 'away from a place: a journey starts', motion: 'away' },
+  { id: 'in-enter', particle: 'in', meaning: 'into a place or a system: you arrive and register', motion: 'in' },
+  { id: 'out-leave', particle: 'out', meaning: 'out of a place: you leave', motion: 'out' },
+  { id: 'out-empty', particle: 'out', meaning: 'to the end of a supply: nothing is left', motion: 'empty' },
+  { id: 'up-end', particle: 'up', meaning: 'to a final point: where you arrive at the end', motion: 'up' },
+  { id: 'back-return', particle: 'back', meaning: 'to where you were before', motion: 'back' },
+  { id: 'down-stop', particle: 'down', meaning: 'down and out of order: it stops working', motion: 'down' },
+];
+
+export const PHRASAL: PhrasalVerb[] = [
+  { verb: 'set off', meaning: 'off-depart', gloss: 'to start a journey', example: 'We set off at six to catch the ferry.' },
+  { verb: 'take off', meaning: 'off-depart', gloss: 'to leave the ground (a plane)', example: 'The plane took off an hour late.' },
+  { verb: 'check in', meaning: 'in-enter', gloss: 'to arrive at a hotel or an airport and give your details', example: 'We checked in at the hotel after midnight.' },
+  { verb: 'check out', meaning: 'out-leave', gloss: 'to pay and leave a hotel', example: 'We had to check out by eleven.' },
+  { verb: 'run out of', meaning: 'out-empty', gloss: 'to have none of something left', example: 'We ran out of money on the last day.' },
+  { verb: 'end up', meaning: 'up-end', gloss: 'to be in a place or situation in the end, without planning it', example: 'We ended up sleeping at the airport.' },
+  { verb: 'get back', meaning: 'back-return', gloss: 'to return to a place', example: 'When we got back to the café, it was closed.' },
+  { verb: 'break down', meaning: 'down-stop', gloss: 'to stop working (a car, a machine)', example: 'Our hire car broke down on the motorway.' },
+];
+
+export const PHRASAL_SENTENCES: { text: string; answers: string[] }[] = [
+  { text: 'We ___ early in the morning, before it got hot.', answers: ['set off'] },
+  { text: 'The plane couldn’t ___ because of the fog, so we waited for three hours.', answers: ['take off'] },
+  { text: 'By the time we ___ at the hotel, the restaurant had closed.', answers: ['checked in'] },
+  { text: 'On the last day we ___ of the hotel at eleven and left our bags at reception.', answers: ['checked out'] },
+  { text: 'We ___ of cash, so we had to find a machine.', answers: ['ran out', 'had run out'] },
+  { text: 'We took the wrong bus and ___ in a village we had never heard of.', answers: ['ended up'] },
+  { text: 'When we ___ to the car park, our car had gone.', answers: ['got back'] },
+  { text: 'The coach ___ halfway up the mountain, so we walked the rest of the way.', answers: ['broke down'] },
+];
+
+const u = (label: string, ...any: string[]) => ({ label, any });
+
+export const DIALOGUE: DialogueLine[] = [
+  { clip: 'dlg-01', speaker: 'emma', text: 'Hi! You’re back! How was Edinburgh?' },
+  { clip: 'dlg-02', speaker: 'george', text: 'It was great, thanks, although it didn’t start very well.', keys: ['great', 'although', 'start', 'well'], units: [u('a past verb: it was great', 'was great', 'was amazing', 'was lovely', 'was fantastic', 'was really good', 'was good'), u('a contrast: although / but', 'although', 'but', 'though')] },
+  { clip: 'dlg-03', speaker: 'emma', text: 'Oh no, what happened?' },
+  { clip: 'dlg-04', speaker: 'george', text: 'Our flight was delayed by two hours, so we missed the last train into the city.', keys: ['flight', 'delayed', 'two hours', 'so', 'missed', 'last train'], units: [u('the flight was delayed', 'was delayed', 'were delayed', 'was late'), u('the past simple: missed', 'missed'), u('the result: so', 'so', 'and that is why', 'which meant')] },
+  { clip: 'dlg-05', speaker: 'emma', text: 'So how did you get to the hotel?' },
+  { clip: 'dlg-06', speaker: 'george', text: 'We took a taxi in the end. By the time we arrived, the hotel had given our room to someone else.', keys: ['taxi', 'in the end', 'by the time', 'arrived', 'had given', 'room'], units: [u('the past simple: took / got', 'took', 'got', 'caught'), u('by the time / when', 'by the time', 'when'), u('the past perfect: had given', 'had given', 'had already given', 'had let')] },
+  { clip: 'dlg-07', speaker: 'emma', text: 'You’re joking! What did you do?' },
+  { clip: 'dlg-08', speaker: 'george', text: 'The manager found us another room, and it was even better. It had a view of the castle.', keys: ['manager', 'found', 'another room', 'better', 'view', 'castle'], units: [u('the past simple: found / gave', 'found', 'gave', 'got'), u('a comparison: better', 'better', 'nicer', 'bigger')] },
+  { clip: 'dlg-09', speaker: 'emma', text: 'That sounds amazing. What was the best part of the trip?' },
+  { clip: 'dlg-10', speaker: 'george', text: 'Probably the day we walked up Arthur’s Seat. We were sitting at the top when the sun came out, and we could see the whole city.', keys: ['walked up', 'were sitting', 'top', 'when', 'sun came out', 'whole city'], units: [u('the past continuous: were sitting', 'were sitting', 'was sitting', 'were standing', 'was standing', 'were walking', 'was walking'), u('when + the past simple', 'when the sun came out', 'when it came out', 'when the sun appeared', 'when')] },
+  { clip: 'dlg-11', speaker: 'emma', text: 'I’d love to go there one day.' },
+  { clip: 'dlg-12', speaker: 'george', text: 'You should! I’ll send you some photos.', keys: ['should', 'send', 'photos'], units: [u('advice: you should', 'should'), u('an offer: I’ll send', "i'll send", 'i will send', "i'll show", 'i will show')] },
+];
+
+export const SPEAKERS = { emma: 'Emma', george: bi('Вы (Джордж)', 'You (George)') };
+
+export const TRIP_SCENARIO: Scenario = {
+  id: 'en-b1.trip-story',
+  title: bi('Рассказ подруге о поездке', 'Tell a friend what happened on a trip'),
+  task: bi('Вы вернулись из поездки, и подруга Эмма расспрашивает, как всё прошло. Расскажите ей историю по порядку: чем вы были заняты, что случилось неожиданно и что произошло до этого. Для этого вам понадобятся past simple, past continuous и past perfect.', 'You are back from a trip. Your friend Emma asks how it went. Tell the story in order: what you were doing, what happened unexpectedly and what had happened before. Use the past simple, the past continuous and the past perfect.'),
+  character: 'Emma, a friendly British woman in her thirties, the learner’s friend. She is curious, reacts warmly and asks follow-up questions.',
+  goal: 'Find out one thing that went wrong on the trip and how it ended, and whether the learner would go there again. Ask what the learner was doing when something happened, and what had happened before it, so the learner needs the past continuous and the past perfect.',
+  limits: 'Level B1: everyday vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use the past simple, the past continuous and the past perfect naturally in your own turns.',
+  opening: 'Hey, you’re back! How was the trip? Tell me everything!',
+  variations: [
+    'Mention that you went to the same city years ago and ask whether a place you remember is still there.',
+    'Say that you are planning a trip yourself and ask for one piece of advice.',
+    'Ask about the food and whether anything surprised the learner.',
+    'Ask about the weather and how it affected the plans.',
+  ],
+  criteria: [
+    { id: 'story', title: bi('История рассказана по порядку', 'The story is told in order'), rubric: '0: no story; 3: a clear sequence with a beginning, a problem and an ending.' },
+    { id: 'tenses', title: bi('Времена рассказа выбраны верно', 'Narrative tenses'), rubric: '0: only the present; 3: the past simple, the past continuous for background and the past perfect for an earlier event, used correctly.' },
+    { id: 'linking', title: bi('События связаны связками', 'Linking words'), rubric: '0: none; 3: several linkers such as when, while, by the time, then, in the end, so, although.' },
+    { id: 'interaction', title: bi('Разговор поддержан', 'Conversation'), rubric: '0: one-word answers; 3: answers the questions, adds details and keeps the conversation going.' },
+  ],
+  debriefLanguage: 'en+ru',
+  maxTurns: 8,
+};
