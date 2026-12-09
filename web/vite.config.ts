@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 import { manifestPlugin } from './src/core/manifest-plugin.ts';
 import { pwaPlugin } from './src/engine/pwa/vite-plugin.ts';
 import { publicRawPlugin } from './src/core/public-raw-plugin.ts';
+import { chunkRetryPlugin } from './src/core/chunk-retry-plugin.ts';
 
 // Cross-origin isolation lets later engines (v86, the RV64 track) share memory
 // between workers through SharedArrayBuffer. The production server must send
@@ -16,8 +17,9 @@ const isolation = {
 export default defineConfig({
   base: './',
   // virtual:dt-manifest: the light course manifest the home page paints from;
-  // sw.js + manifest.webmanifest for offline use (design 09 §3.2).
-  plugins: [lessonMediaPlugin(), feedbackPlugin(), publicRawPlugin(), manifestPlugin(), pwaPlugin()],
+  // sw.js + manifest.webmanifest for offline use (design 09 §3.2);
+  // every dynamic import retried on a dropped connection (chunk-load.ts).
+  plugins: [lessonMediaPlugin(), feedbackPlugin(), publicRawPlugin(), manifestPlugin(), pwaPlugin(), chunkRetryPlugin()],
   server: { headers: isolation, ...(process.env.RV64_MEASURE === '1' ? { hmr: false, watch: null } : {}) },
   preview: { headers: isolation },
   build: {

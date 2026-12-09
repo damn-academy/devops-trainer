@@ -8,6 +8,7 @@
 // the published node page (kube-lite/ui/real-cluster.ts: node.html) runs in a
 // frame with its own kubectl prompt and one worker node.
 
+import { retryImport } from '../../core/chunk-load';
 import { clear, h, icon } from '../../core/dom';
 import { bi, fmt, t, type Bi } from '../../core/i18n';
 import type { ExecResult, Facts, Machine, Mounted } from '../../core/types';
@@ -214,7 +215,7 @@ function mountInPage(root: HTMLElement, workers: number): KubeSandbox {
   });
 
   void (async () => {
-    const [mod, { splitArgs }] = await Promise.all([Object.values(TAB_CLUSTER)[0](), import('../../engine/kube-wasm/loader')]);
+    const [mod, { splitArgs }] = await Promise.all([retryImport(Object.values(TAB_CLUSTER)[0]), import('../../engine/kube-wasm/loader')]);
     if (disposed) return;
     cluster = mod.tabCluster();
     const kubeconfig = mod.kubeconfigFor?.() ?? '';

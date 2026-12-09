@@ -174,6 +174,15 @@
 .lab-env { display: inline-flex; gap: 6px; align-items: center; font-size: 0.82rem; color: var(--muted); }
 .lab-term-box { background: var(--term-bg); border-radius: var(--r-lg); padding: 10px 6px 6px 10px; min-height: 260px; color: var(--term-fg); }
 .lab-term-box .xterm { height: 100%; }
+/* Wide screens: the box takes the height engine/terminal/resize.ts gives it, and the handle under it changes that height.
+   A panel or a loading line in place of the terminal keeps its own height. */
+.lab-term-box.term-sized { height: var(--term-h, 260px); }
+.lab-term-box.term-sized:not(:has(> .xterm)) { height: auto; }
+.term-resize { height: 14px; margin: 2px 0 0; display: grid; place-items: center; cursor: ns-resize; touch-action: none; border-radius: 6px; }
+.term-resize::before { content: ''; width: 44px; height: 4px; border-radius: 2px; background: var(--line); }
+.term-resize:hover::before, .term-resize.dragging::before { background: var(--muted); }
+.term-resize:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.term-resize[hidden] { display: none; }
 .lab-term-box .xterm-viewport { background: transparent !important; }
 .lab-term-box .xterm .xterm-viewport::-webkit-scrollbar { width: 8px; }
 .lab-term-box .xterm .xterm-viewport::-webkit-scrollbar-thumb { background: #3a3f4a; border-radius: 4px; }

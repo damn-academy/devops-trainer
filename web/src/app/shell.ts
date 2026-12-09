@@ -7,6 +7,8 @@ import { clear, h, icon } from '../core/dom';
 import { bi, lang, onLangChange, setLang, t, UI } from '../core/i18n';
 import { blocksLoaded, itemLoaded, loadBlocks, loadItem, loadRegistry, registry } from '../core/registry';
 import { withRetry } from '../core/retry';
+import { mirrorHint } from '../core/chunk-load';
+import { helpParagraph } from './network-notice';
 import { href, onRoute, type Route } from '../core/router';
 import { store } from '../core/store';
 import { checkForUpdate, type Update } from '../core/site-version';
@@ -178,7 +180,8 @@ export function startApp(root: HTMLElement): void {
         failures++;
         // Every download was already retried; a second failure in a row reloads the page, which drops anything the browser kept from the failed requests.
         const retry = h('button.btn', { type: 'button', onclick: () => (failures > 1 ? location.reload() : show(r, keepScroll)) }, t(bi('Попробовать ещё раз', 'Try again')));
-        main.replaceChildren(h('div.empty', {}, h('p', {}, t(bi('Не удалось загрузить учебник. Проверьте соединение с сетью.', 'The textbook could not be loaded. Check the network connection.'))), retry));
+        const mirror = mirrorHint(location.hostname);
+        main.replaceChildren(h('div.empty', {}, h('p', {}, t(bi('Не удалось загрузить учебник. Проверьте соединение с сетью.', 'The textbook could not be loaded. Check the network connection.'))), mirror ? helpParagraph(mirror) : null, retry));
       },
     );
   };

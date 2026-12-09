@@ -17,6 +17,8 @@ import { clear, h, icon, toast } from '../../../core/dom';
 import { bi, fmt, t, type Bi } from '../../../core/i18n';
 import { renderInline } from '../../../core/markdown';
 import { prose } from '../../../app/common';
+import { helpParagraph, networkHelpNodes } from '../../../app/network-notice';
+import { isChunkLoadError, mirrorHint } from '../../../core/chunk-load';
 import { store } from '../../../core/store';
 import type { Facts, Mounted, WidgetCtx } from '../../../core/types';
 import { formatMB, labDownloadBytes, loadLabManifest } from '../../../engine/v86/assets';
@@ -334,7 +336,14 @@ export function mountRealLab(root: HTMLElement, raw: unknown, ctx?: WidgetCtx): 
     } catch (e) {
       ready = false;
       clear(status);
-      status.append(h('p.v86-phase', { 'data-phase': 'error' }, h('span.st-icon.err', { 'aria-hidden': 'true' }, '⨯'), h('span', {}, t(T.error))), h('p.small.err', {}, (e as Error).message));
+      status.append(h('p.v86-phase', { 'data-phase': 'error' }, h('span.st-icon.err', { 'aria-hidden': 'true' }, '⨯'), h('span', {}, t(T.error))));
+      // A chunk of the site that did not arrive is a network problem, and so, most often, is a start that ran out of time.
+      if (isChunkLoadError(e)) status.append(...networkHelpNodes());
+      else {
+        status.append(h('p.small.err', {}, (e as Error).message));
+        const mirror = (e as Error).message === t(T.timeout) ? mirrorHint(location.hostname) : null;
+        if (mirror) status.append(helpParagraph(mirror, 'p.small'));
+      }
     }
   };
 

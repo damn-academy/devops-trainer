@@ -179,6 +179,16 @@ input[type='range'] { accent-color: var(--ink); width: 100%; margin-inline: 0; b
 }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
+/* a code chunk did not load after its retries (app/network-notice.ts) */
+.net-notice {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 70;
+  width: min(560px, calc(100vw - 24px)); padding: 12px 16px; border-radius: var(--r-lg);
+  background: var(--surface); color: var(--ink); border: 1px solid var(--c-warn);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 18%, transparent); font: 0.95rem/1.45 var(--font-ui);
+}
+.net-notice p { margin: 0 0 8px; }
+.net-notice-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
 /* calm mode and reduced motion: no animation, instant transitions */
 :root[data-calm] *, :root[data-calm] *::before, :root[data-calm] *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) {
