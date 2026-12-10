@@ -6,7 +6,8 @@ import type { Mounted, WidgetCtx, WidgetReg } from '../../core/types';
 import { parseGrader, verifyScores, type CriterionScore } from '../quiz/rubric';
 import { randomSeed } from '../deptsim/model';
 import { ai } from '../ai/service';
-import { DOSSIER, LEDES, PYRAMID } from '../../newsroom/trainer-data';
+import { trainerData } from '../../newsroom/trainer-data';
+import { lang } from '../../core/i18n';
 import { exchange, type Exchange, type ExchangeAi } from './exchange';
 import { css } from './widget';
 import { T, nplural, tx } from './strings';
@@ -28,6 +29,8 @@ const button = (label: string, onclick: () => void) => {
 
 export function mountLede(el: HTMLElement, _props: unknown, ctx: WidgetCtx, service: ExchangeAi = ai(), now: () => number = () => Date.now()): Mounted {
   const { root, done } = frame(el);
+  const language = lang() === 'en' ? 'en' : 'ru';
+  const { LEDES } = trainerData(language);
   let index = randomSeed() % LEDES.length;
   let started = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -76,7 +79,7 @@ export function mountLede(el: HTMLElement, _props: unknown, ctx: WidgetCtx, serv
             return h('li', {}, `${tx(c.title)}: ${s ? s.score : 0}/3`, s?.lowered ? ` (${tx(T.notConfirmed)})` : '', s?.note ? ` — ${s.note}` : '');
           })));
         };
-        ex = exchange(ledeRubricPrompt(item, text), graded, service, 900);
+        ex = exchange(ledeRubricPrompt(item, text, language), graded, service, 900);
         result.append(ex.el);
       }), result);
     }), box);
@@ -99,6 +102,7 @@ export function mountLede(el: HTMLElement, _props: unknown, ctx: WidgetCtx, serv
 }
 
 export function mountPyramid(el: HTMLElement, _props: unknown, ctx: WidgetCtx): Mounted {
+  const { PYRAMID } = trainerData(lang() === 'en' ? 'en' : 'ru');
   const { root, done } = frame(el);
   let order = shuffled(PYRAMID, randomSeed());
   const result = h('div', { role: 'status' });
@@ -126,6 +130,7 @@ export function mountPyramid(el: HTMLElement, _props: unknown, ctx: WidgetCtx): 
 }
 
 export function mountFactcheck(el: HTMLElement, _props: unknown, ctx: WidgetCtx): Mounted {
+  const { DOSSIER } = trainerData(lang() === 'en' ? 'en' : 'ru');
   const { root, done } = frame(el);
   const answers: FactcheckAnswer[] = DOSSIER.claims.map((c) => ({ claim: c.id, verdict: '', doc: '', quote: '' }));
   const result = h('div', { role: 'status' });

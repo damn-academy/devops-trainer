@@ -1,7 +1,8 @@
 // The newsroom scenario schema and the game state. The engine holds the world
 // (truth, time, money, people, documents, the feed, the competitor); the
 // learner's AI only speaks for people within the limits the engine sets.
-// Scenario prose is Russian.
+// A scenario is written in one language (`lang`); the same world can have a
+// version per language.
 
 export type Difficulty = 'soft' | 'like-life' | 'hard';
 export const DIFFICULTIES: readonly Difficulty[] = ['soft', 'like-life', 'hard'];
@@ -11,7 +12,7 @@ export type Truth = 'true' | 'false' | 'partly' | 'unknowable';
 
 export interface Fact {
   id: string;
-  /** What happened, in one sentence (scenario data, Russian). */
+  /** What happened, in one sentence (scenario data, in the scenario's language). */
   statement: string;
   truth: Truth;
   category: string;
@@ -168,6 +169,8 @@ export interface LevelParams {
 
 export interface Scenario {
   id: string;
+  /** The language of the scenario's prose, its patterns and the people's speech. */
+  lang: 'ru' | 'en';
   title: string;
   premise: string;
   /** The shift starts at this wall-clock time, minutes after midnight. */
@@ -250,8 +253,6 @@ export interface LogEntry {
   fallback?: boolean;
   /** A free-text move that matches no action of the shift. */
   noMove?: boolean;
-  /** A story was not published: it has no Russian text. */
-  notRussian?: boolean;
 }
 
 export interface GameState {

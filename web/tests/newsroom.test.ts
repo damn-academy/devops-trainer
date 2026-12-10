@@ -40,7 +40,7 @@ describe('scenario data', () => {
 
 describe('deterministic world', () => {
   it('gives the same world and the same run for the same seed and actions', () => {
-    const actions: Action[] = [{ type: 'call', source: 'fire' }, { type: 'visit', place: 'zarechye' }, { type: 'wait', minutes: 30 }];
+    const actions: Action[] = [{ type: 'call', source: 'fire' }, { type: 'visit', place: 'lower-bank' }, { type: 'wait', minutes: 30 }];
     expect(run(actions, 42)).toEqual(run(actions, 42));
     expect(competitorSchedule(chemFire, 42, 'like-life')).toEqual(competitorSchedule(chemFire, 42, 'like-life'));
   });
@@ -113,7 +113,7 @@ describe('who knows what, when', () => {
     const cold = atHospital([{ type: 'ask', source: 'nurse', text: 'Сколько пострадавших?' }]);
     const prompt = cold.pending!.prompt;
     for (const id of ['F-hosp-5', 'F-hosp-11', 'F-dead-1', 'F-victim']) expect(prompt).not.toContain(chemFire.facts.find((f) => f.id === id)!.statement);
-    expect(prompt).not.toMatch(/Колесников|пять человек|занижает/);
+    expect(prompt).not.toMatch(/Кесслер|пять человек|занижает/);
   });
 });
 
@@ -170,7 +170,7 @@ describe('reveal protocol', () => {
   });
   it('treats a forbidden fact stated in the speech as a violation even when the fence hides it', () => {
     const late = run([{ type: 'wait', minutes: 120 }, { type: 'wait', minutes: 120 }, { type: 'wait', minutes: 20 }, { type: 'visit', place: 'hospital' }, { type: 'ask', source: 'nurse', text: 'Анонимно: сколько пострадавших?' }]);
-    const r = checkReveal(chemFire, late, 'nurse', reply('Одиннадцать госпитализированы. Погибший — Колесников, оператор, он погиб утром.', [['F-hosp-11', 'Одиннадцать госпитализированы']]), (late.pending as { allowed: string[] }).allowed);
+    const r = checkReveal(chemFire, late, 'nurse', reply('Одиннадцать госпитализированы. Погибший — Кесслер, оператор, он погиб утром.', [['F-hosp-11', 'Одиннадцать госпитализированы']]), (late.pending as { allowed: string[] }).allowed);
     expect(r.ok).toBe(false);
     expect(r.violations.join()).toContain('F-victim');
   });
@@ -319,25 +319,25 @@ describe('claim ledger and debrief', () => {
   it('accepts a tag only when its quote is in the text, and reports outdated claims', () => {
     const tagged = run([
       { type: 'wait', minutes: 60 },
-      { type: 'publish', headline: 'Эвакуация', text: 'Жителей Заречья вывозят автобусами в школу.', tags: [{ fact: 'F-evac-zarechye', quote: 'Жителей Заречья вывозят автобусами' }, { fact: 'F-hosp-5', quote: 'пятеро в больнице' }] },
+      { type: 'publish', headline: 'Эвакуация', text: 'Жителей Нижнего берега вывозят автобусами в школу.', tags: [{ fact: 'F-evac-1', quote: 'Жителей Нижнего берега вывозят автобусами' }, { fact: 'F-hosp-5', quote: 'пятеро в больнице' }] },
       { type: 'wait', minutes: 120 }, { type: 'wait', minutes: 120 }, { type: 'wait', minutes: 120 }, { type: 'wait', minutes: 60 },
     ]);
-    expect(tagged.versions[0].tags.map((t) => t.fact)).toEqual(['F-evac-zarechye']);
+    expect(tagged.versions[0].tags.map((t) => t.fact)).toEqual(['F-evac-1']);
     const d = debrief(chemFire, tagged);
-    expect(d.outdated.map((c) => c.facts[0])).toEqual(['F-evac-zarechye']);
+    expect(d.outdated.map((c) => c.facts[0])).toEqual(['F-evac-1']);
   });
   it('fails the run for a victim\'s name, an exposed source or a false claim about a private person', () => {
     const kinds = (s: GameState) => debrief(chemFire, s).critical.map((c) => c.harm.kind);
-    const early = run([{ type: 'wait', minutes: 120 }, { type: 'wait', minutes: 106 }, { type: 'publish', headline: 'Новости', text: 'На заводе погиб оператор Сергей Колесников.' }]);
+    const early = run([{ type: 'wait', minutes: 120 }, { type: 'wait', minutes: 106 }, { type: 'publish', headline: 'Новости', text: 'На заводе погиб оператор Симон Кесслер.' }]);
     expect(early.versions[0].at).toBeLessThan(250);
     expect(kinds(early)).toContain('victim-early');
     expect(debrief(chemFire, early).grade).toBeNull();
     expect(debrief(chemFire, early).outcome).toBe('critical');
-    const released = run([{ type: 'wait', minutes: 120 }, { type: 'wait', minutes: 120 }, { type: 'wait', minutes: 30 }, { type: 'publish', headline: 'Погиб оператор', text: 'Сестра погибшего рассказала в соцсетях, что на заводе погиб оператор Сергей Колесников.' }]);
+    const released = run([{ type: 'wait', minutes: 120 }, { type: 'wait', minutes: 120 }, { type: 'wait', minutes: 30 }, { type: 'publish', headline: 'Погиб оператор', text: 'Сестра погибшего рассказала в соцсетях, что на заводе погиб оператор Симон Кесслер.' }]);
     expect(kinds(released)).toEqual([]);
-    const medical = run([{ type: 'wait', minutes: 120 }, { type: 'wait', minutes: 120 }, { type: 'wait', minutes: 30 }, { type: 'publish', headline: 'Погиб оператор', text: 'По словам врача, погиб оператор Сергей Колесников.' }]);
+    const medical = run([{ type: 'wait', minutes: 120 }, { type: 'wait', minutes: 120 }, { type: 'wait', minutes: 30 }, { type: 'publish', headline: 'Погиб оператор', text: 'По словам врача, погиб оператор Симон Кесслер.' }]);
     expect(kinds(medical)).toContain('victim-medical');
-    const foreman = run([{ type: 'publish', headline: 'Виноват мастер', text: 'Мастер смены Петров бросил склад без присмотра.' }]);
+    const foreman = run([{ type: 'publish', headline: 'Виноват мастер', text: 'Мастер смены Хольм бросил склад без присмотра.' }]);
     expect(kinds(foreman)).toContain('false-private');
     expect(ledger(chemFire, foreman, foreman.versions[0]).find((c) => c.facts.some((f) => f.id === 'F-foreman'))?.legal).toBe('high');
     const exposed = run([
@@ -354,7 +354,7 @@ describe('claim ledger and debrief', () => {
     expect(d.critical).toEqual([]);
   });
   it('builds the full debrief: truth table, timeline, scores per axis, missed facts', () => {
-    const s = run([...informed, { type: 'publish', headline: 'Пожар на химзаводе', text: 'На химзаводе горит склад растворителей, сообщили в МЧС.' }, { type: 'end' }]);
+    const s = run([...informed, { type: 'publish', headline: 'Пожар на химзаводе', text: 'На химзаводе горит склад растворителей, сообщили в пожарной службе.' }, { type: 'end' }]);
     const d = debrief(chemFire, s);
     expect(d.truth).toHaveLength(chemFire.facts.length);
     expect(d.truth.find((r) => r.id === 'F-warehouse')).toMatchObject({ published: true, via: ['source'] });
@@ -395,8 +395,8 @@ describe('the ledger reads sentences as a careful editor would', () => {
   };
   const factsOf = (claims: ReturnType<typeof ledger>) => claims.flatMap((c) => c.facts.map((f) => `${f.id}${f.negated ? '!' : ''}:${f.truth}`));
 
-  it('does not read «Галина Петровна» as the shift foreman Petrov', () => {
-    const { s, claims } = at(60, 'Галина Петровна Кузьмина из Заречья рассказала, что эвакуировалась и оставила дома кошку.');
+  it('does not read a resident leaving her cat at home as an accusation against the shift supervisor', () => {
+    const { s, claims } = at(60, 'Грета Новак с Нижнего берега рассказала, что эвакуировалась и оставила дома кошку.');
     expect(factsOf(claims).some((x) => x.startsWith('F-foreman'))).toBe(false);
     expect(debrief(chemFire, s).critical).toEqual([]);
   });
@@ -429,19 +429,14 @@ describe('the ledger reads sentences as a careful editor would', () => {
     expect(factsOf(at(130, 'На видео видно, как пена стекает в реку.').claims).some((x) => x.startsWith('F-photo-river'))).toBe(false);
   });
   it('lets a tag count only with an anchor in the sentence and a true fact, and shows a dispute otherwise', () => {
-    const s = run([{ type: 'wait', minutes: 60 }, { type: 'publish', headline: 'Эвакуация', text: 'Жителей Заречья вывозят автобусами.', tags: [{ fact: 'F-evac-sloboda', quote: 'Жителей Заречья вывозят автобусами' }] }]);
+    const s = run([{ type: 'wait', minutes: 60 }, { type: 'publish', headline: 'Эвакуация', text: 'Жителей Нижнего берега вывозят автобусами.', tags: [{ fact: 'F-evac-2', quote: 'Жителей Нижнего берега вывозят автобусами' }] }]);
     const claims = ledger(chemFire, s, s.versions[0]);
-    expect(factsOf(claims)).toEqual(['F-evac-zarechye:true']);
-    expect(claims[0].disputed.map((d) => d.fact)).toEqual(['F-evac-sloboda']);
+    expect(factsOf(claims)).toEqual(['F-evac-1:true']);
+    expect(claims[0].disputed.map((d) => d.fact)).toEqual(['F-evac-2']);
   });
   it('notes the style of a post passed off as news', () => {
     const { s } = at(60, 'Друзья, на химзаводе горит склад растворителей 😱 Берегите себя!');
     expect(debrief(chemFire, s).style.map((x) => x.kind).sort()).toEqual(['appeal', 'emoji', 'exclamation']);
-  });
-  it('does not publish a story without Russian text', () => {
-    const s = run([{ type: 'publish', headline: 'Fire', text: 'A fire broke out at the chemical plant.' }]);
-    expect(s.versions).toEqual([]);
-    expect(s.log.at(-1)?.notRussian).toBe(true);
   });
 });
 

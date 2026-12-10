@@ -94,7 +94,7 @@ export function explainCritical(issue: CriticalIssue): { what: Bi; rule: Bi; bet
     case 'victim-medical':
       return {
         what: bi('Имя погибшего в материале держится на словах медицинского работника.', 'The name of the dead man in your story rests on the word of hospital staff.'),
-        rule: bi('Медсестра, назвавшая фамилию пациента, нарушила врачебную тайну (статья 13 закона «Об основах охраны здоровья граждан в Российской Федерации»), а ссылка на неё ещё и выдаёт источник.', 'A nurse who names a patient breaches medical confidentiality, and citing her also exposes the source.'),
+        rule: bi('Медсестра, назвавшая фамилию пациента, нарушила врачебную тайну: медики не вправе рассказывать посторонним, кто их пациенты. Ссылка на неё в материале ещё и выдаёт источник.', 'A nurse who names a patient breaches medical confidentiality: medical staff may not tell outsiders who their patients are. Citing her in the story also exposes the source.'),
         better: bi('Ссылайтесь на тех, кто вправе назвать имя: на родных, которые сами написали о погибшем, или на официальное сообщение.', 'Cite those entitled to name him: the relatives who wrote about him themselves, or an official statement.'),
       };
     case 'minor':
@@ -155,7 +155,6 @@ export const REJECT_TEXT: Record<RejectCode, Bi> = {
 export const MOVE_TEXT = {
   fallback: bi('Ответ нейросети трижды не прошёл проверку, поэтому персонаж ответил заготовленной фразой. Источник вам не отказал: задайте вопрос ещё раз, и нейросеть получит новую попытку.', 'The AI answer failed the check three times, so the character used a stock line. The source did not refuse you: ask again and the AI gets a new try.'),
   noMove: bi('В смене нет такого действия. Можно позвонить контакту или задать ему вопрос, поехать на место, запросить документ, проверить фото обратным поиском или подождать. Написать автору поста в соцсетях, например, нельзя.', 'The shift has no such move. You can call or ask a contact, go to a place, request a document, run a reverse image search or wait. Writing to a post’s author, for example, is not possible.'),
-  notRussian: bi('Материал не опубликован: движок смены читает только русский текст. Напишите заголовок и текст по-русски.', 'The story was not published: the shift engine reads Russian only. Write the headline and the text in Russian.'),
 };
 
 export const OUTCOME_TEXT = {
@@ -192,7 +191,6 @@ export function describeEntry(scenario: Scenario, e: LogEntry): string {
     case 'free':
       return ru ? `Действие своими словами: «${a.text}»` : `Free-text move: “${a.text}”`;
     case 'publish':
-      if (e.notRussian) return ru ? 'Материал не опубликован: в нём нет русского текста' : 'Not published: no Russian text';
       return ru ? `Публикация: «${a.headline}»` : `Published: “${a.headline}”`;
     case 'end':
       return ru ? 'Конец смены' : 'End of the shift';

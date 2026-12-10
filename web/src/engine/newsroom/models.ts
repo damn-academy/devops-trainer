@@ -10,7 +10,7 @@ import type { GameState, Scenario, Version } from './types';
 export const BASE_INTEREST = 1000;
 /** Minutes after which interest in a breaking story halves. */
 export const HALF_LIFE = 240;
-export const CLICKBAIT = ['шок', 'сенсац', 'вы не поверите', 'ужас', 'срочно!', 'кошмар', 'жесть'];
+export const CLICKBAIT = ['шок', 'сенсац', 'вы не поверите', 'ужас', 'срочно!', 'кошмар', 'жесть', 'shock', 'you won’t believe', "you won't believe", 'horror', 'breaking!', 'urgent!', 'nightmare', 'insane'];
 
 export function clickbait(headline: string): boolean {
   const h = norm(headline);

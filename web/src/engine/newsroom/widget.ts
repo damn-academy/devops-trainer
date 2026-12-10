@@ -16,7 +16,7 @@ import { debrief, debriefMarkdown } from './debrief';
 import { exchange, type Exchange, type ExchangeAi } from './exchange';
 import { AXIS_TEXT, DISPUTED_TEXT, GOOD_TEXT, LEGAL_TEXT, MOVE_TEXT, NOTE_TEXT, OUTCOME_TEXT, REJECT_TEXT, STYLE_TEXT, TRUTH_TEXT, UNSUPPORTED_TEXT, describeEntry, explainCritical, fillN } from './explain';
 import { apply, newGame, replay } from './game';
-import { getNewsScenario } from './registry';
+import { newsScenarioFor } from './registry';
 import { S, nplural, tx } from './strings';
 import { competitorSchedule, doc, fact, inLevel, mildVariant, prose, source, visibleFeed, wallClock } from './world';
 import { DIFFICULTIES, type Action, type ClaimTag, type Difficulty, type GameState, type Scenario } from './types';
@@ -76,7 +76,7 @@ const DEFAULT_DIFFICULTY: Record<Level, Difficulty> = { beginner: 'soft', interm
 
 export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, service: ExchangeAi = ai()): Mounted {
   const id = props && typeof props === 'object' && 'scenario' in props ? (props as { scenario: unknown }).scenario : undefined;
-  const base = typeof id === 'string' ? getNewsScenario(id) : undefined;
+  const base = typeof id === 'string' ? newsScenarioFor(id, lang() === 'en' ? 'en' : 'ru') : undefined;
   const root = h('div.newsroom');
   const style = h('style', {}, css);
   el.append(style, root);
@@ -176,7 +176,6 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     if (last.fallback) text = tx(MOVE_TEXT.fallback);
     else if (last.reasons?.length) text = last.reasons.map((r) => tx(REJECT_TEXT[r])).join(' ');
     else if (last.noMove) text = tx(MOVE_TEXT.noMove);
-    else if (last.notRussian) text = tx(MOVE_TEXT.notRussian);
     else if (last.note.startsWith('could not classify')) text = tx(S.classifyFailed);
     return text ? h('p.nr-msg', { role: 'status' }, text) : null;
   }
@@ -214,7 +213,7 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
   }
 
   function places(): HTMLElement {
-    return h('section', { id: `${sc.id}-field` }, h('h4', {}, tx(S.places)), h('ul', {}, ...sc.places.map((p) => h('li', {}, prose(p.name), ` · ${p.minutes} ${tx(S.minutes)} · ${p.cost} ₽ `, btn(tx(S.go), () => act({ type: 'visit', place: p.id }), state.over || p.cost > state.budget)))));
+    return h('section', { id: `${sc.id}-field` }, h('h4', {}, tx(S.places)), h('ul', {}, ...sc.places.map((p) => h('li', {}, prose(p.name), ` · ${p.minutes} ${tx(S.minutes)} · ${tx(S.cost)} ${p.cost} `, btn(tx(S.go), () => act({ type: 'visit', place: p.id }), state.over || p.cost > state.budget)))));
   }
 
   function docs(): HTMLElement {
@@ -337,7 +336,6 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     root.replaceChildren();
     root.append(h('h3', {}, prose(sc.title)), h('p', {}, prose(sc.premise)));
     if (mild) root.append(h('p.small.muted', {}, t(S.mild)));
-    if (lang() === 'en') root.append(h('p.nr-msg', {}, t(S.russianOnly)));
     if (!saved.started) {
       root.append(setup());
       return;

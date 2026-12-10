@@ -14,7 +14,6 @@ export function nplural(n: number, forms: Bi): string {
 
 export const S = {
   missing: bi('Сценарий не найден.', 'Scenario not found.'),
-  russianOnly: bi('', 'The newsroom simulator works in Russian only: the people answer in Russian, and the engine checks your questions and stories by Russian words. Write in Russian, or come back to this lesson when the English version of the shift is ready.'),
   level: bi('Сложность', 'Difficulty'),
   soft: bi('мягко', 'soft'),
   'like-life': bi('как в жизни', 'like life'),
@@ -24,7 +23,8 @@ export const S = {
   restart: bi('Начать заново', 'Start over'),
   time: bi('Время', 'Time'),
   shiftEnds: bi('смена до', 'shift ends at'),
-  budget: bi('Бюджет, ₽', 'Budget, ₽'),
+  budget: bi('Бюджет смены', 'Shift budget'),
+  cost: bi('расход', 'cost'),
   feed: bi('Лента соцсетей', 'Social feed'),
   shares: bi('репост|репоста|репостов', 'share|shares'),
   checkImage: bi('Проверить фото обратным поиском (15 мин)', 'Reverse image search (15 min)'),

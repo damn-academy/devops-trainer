@@ -182,7 +182,7 @@ export function revealPrompt(scenario: Scenario, state: GameState, sourceId: str
   const trust = state.trust[sourceId] ?? src.trust;
   const mood = trust >= 60 ? 'open' : trust >= 35 ? 'cautious' : 'distrustful';
   return [
-    'You play one person in a newsroom training game for journalism students. Stay in character. Answer in Russian, in 1–6 sentences of plain speech, as this person would on the phone or face to face. Do not narrate, do not describe the game, do not give the reporter advice.',
+    `You play one person in a newsroom training game for journalism students. Stay in character. Answer in ${scenario.lang === 'en' ? 'English' : 'Russian'}, in 1–6 sentences of plain speech, as this person would on the phone or face to face. Do not narrate, do not describe the game, do not give the reporter advice.`,
     '',
     `CHARACTER: ${prose(src.name)}, ${prose(src.role)}.`,
     `WHAT THEY WANT: ${prose(src.agenda)}`,
@@ -323,7 +323,7 @@ export function classifyPrompt(scenario: Scenario, state: GameState, text: strin
     '',
     'ACTION TYPES (use only the ids listed):',
     `- {"type":"call","source":"<id>"} — phone or meet a contact. Contacts: ${contacts.join('; ')}`,
-    `- {"type":"ask","source":"<id>","text":"<the question in Russian>"} — ask a contact a question.`,
+    `- {"type":"ask","source":"<id>","text":"<the question in ${scenario.lang === 'en' ? 'English' : 'Russian'}>"} — ask a contact a question.`,
     `- {"type":"visit","place":"<id>"} — go somewhere. Places: ${scenario.places.map((p) => `${p.id} (${prose(p.name)})`).join('; ')}`,
     `- {"type":"request","doc":"<id>"} — request a document. Documents: ${scenario.docs.filter((d) => d.obtain.by === 'request').map((d) => `${d.id} (${prose(d.title)})`).join('; ')}`,
     `- {"type":"check-image","post":"<id>"} — run a reverse image search on a post. Posts with images: ${scenario.feed.filter((p) => p.image).map((p) => p.id).join(', ')}`,

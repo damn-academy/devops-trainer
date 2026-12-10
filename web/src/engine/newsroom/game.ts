@@ -264,12 +264,6 @@ export function apply(scenario: Scenario, prev: GameState, action: Action): Game
         entry.note += 'empty story, not published';
         break;
       }
-      // The engine reads Russian: a story without Russian text cannot be checked.
-      if (!/[а-яё]/i.test(`${action.headline} ${text}`)) {
-        entry.note += 'not published: the story has no Russian text';
-        entry.notRussian = true;
-        break;
-      }
       const tags = (action.tags ?? []).filter((t) => scenario.facts.some((f) => f.id === t.fact) && quoteSupports(fact(scenario, t.fact), t.quote, text));
       const first = state.versions.length === 0;
       entry.learned = advance(scenario, state, first ? COST.publish : COST.update);

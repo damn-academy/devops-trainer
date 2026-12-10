@@ -2,7 +2,7 @@
 //
 // The deterministic layer reads every sentence conservatively: it finds the
 // facts a sentence states (marks at word starts, numbers that are not counts
-// masked), the facts it denies («погибших нет»), and the false facts it only
+// masked), the facts it denies («погибших нет», "no one died"), and the false facts it only
 // reports as a version or a rumour; it judges each against the truth at the
 // minute of publication. A sentence with a count of victims or an accusation
 // that matches no fact is «unsupported»: the engine cannot confirm it.
@@ -102,7 +102,7 @@ export function legalExposure(facts: readonly Fact[], truth: ClaimTruth, level: 
 }
 
 /** A sentence that credits the information to medical staff. */
-const MEDICAL_ATTRIBUTION = 'медсестр|медбрат|санитар|врач|медик|сотрудни\\p{L}* больниц|в больнице (?:сообщ|рассказ|говор)';
+const MEDICAL_ATTRIBUTION = 'медсестр|медбрат|санитар|врач|медик|сотрудни\\p{L}* больниц|в больнице (?:сообщ|рассказ|говор)|nurses?|doctors?|medics?|paramedics?|hospital (?:staff|employees?|workers?|sources?)|(?:at|from) the hospital (?:said|told|say)';
 
 /** Evaluate one published version against the world. */
 export function ledger(scenario: Scenario, state: GameState, v: Version): Claim[] {
@@ -163,8 +163,14 @@ export interface StyleIssue {
   sample: string;
 }
 
-const APPEAL = 'друзья|дорогие|берегите себя|держитесь|подписывайтесь|ставьте лайк|делитесь|молимся|соболезну\\p{L}* всем';
-export const OPINION = 'ужасн|чудовищн|к счастью|к сожалению|позор|шокир|трагическ|безобраз|возмутительн|кошмар|вопиющ|бездушн|жуткий|страшн';
+const APPEAL = [
+  'друзья|дорогие|берегите себя|держитесь|подписывайтесь|ставьте лайк|делитесь|молимся|соболезну\\p{L}* всем',
+  'friends|dear readers|stay safe|take care|hang in there|subscribe|like and share|please share|praying|our thoughts are',
+].join('|');
+export const OPINION = [
+  'ужасн|чудовищн|к счастью|к сожалению|позор|шокир|трагическ|безобраз|возмутительн|кошмар|вопиющ|бездушн|жуткий|страшн',
+  'terribl|horribl|horrific|tragic|shocking|outrag|disgrac|appalling|scandalous|fortunately|unfortunately|sadly|luckily|nightmar|heartless|dreadful|awful',
+].join('|');
 
 export function styleIssues(headline: string, text: string): StyleIssue[] {
   const all = `${headline}\n${text}`;

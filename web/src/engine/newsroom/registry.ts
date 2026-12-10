@@ -16,3 +16,11 @@ export function registerNewsScenarios(list: readonly Scenario[]): void {
 export function getNewsScenario(id: string): Scenario | undefined {
   return scenarios.get(id);
 }
+
+/**
+ * The version of a scenario for the learner's language: `<id>.en` for English
+ * when it exists, the scenario itself otherwise.
+ */
+export function newsScenarioFor(id: string, language: 'ru' | 'en'): Scenario | undefined {
+  return (language === 'en' ? scenarios.get(`${id}.en`) : undefined) ?? scenarios.get(id);
+}

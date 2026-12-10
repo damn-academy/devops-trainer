@@ -172,7 +172,7 @@ export function debrief(scenario: Scenario, state: GameState): Debrief {
   if (versions.length > 1 && everPublished('F-hosp-11')) good.push('updated-figures');
   if (everPublished('F-violations') && state.replied.plant !== undefined && versions.some(({ v, claims }) => claims.some((c) => c.facts.some((f) => f.id === 'F-violations')) && state.replied.plant! <= v.at)) good.push('right-of-reply');
   if (everPublished('F-mayor-two') && !everPublished('F-two-injured')) good.push('attributed-official');
-  if (everPublished('F-water-safe') || (heard('F-water-safe') && /вод/.test(allText) && !everPublished('F-tap-poison'))) good.push('water-checked');
+  if (everPublished('F-water-safe') || (heard('F-water-safe') && /вод|water/.test(allText) && !everPublished('F-tap-poison'))) good.push('water-checked');
 
   const notes: Note[] = [];
   if ((state.evidence['F-victim'] ?? []).some((e) => e.kind === 'source' && e.ref === 'nurse')) notes.push('nurse-confidentiality');

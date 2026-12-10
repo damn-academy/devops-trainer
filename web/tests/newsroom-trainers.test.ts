@@ -31,12 +31,12 @@ describe('lede trainer', () => {
   });
   it('does not find «яд» inside «ряде»', () => {
     const water = LEDES.find((l) => l.id === 'lede.water')!;
-    const r = checkLede(water, 'В ряде районов города с 9:00 нет холодной воды: Заречный, Центральный и Слободской остались без воды из-за прорыва магистрали, сообщил «Горводоканал».', 30);
+    const r = checkLede(water, 'В ряде районов города с 9:00 нет холодной воды: Нижний берег, Центр и Мельничный квартал остались без воды из-за прорыва магистрали, сообщил городской водоканал.', 30);
     expect(r.rumours).toEqual([]);
     expect(r.attribution).toBe(true);
   });
   it('accepts the usual ways to name a source', () => {
-    for (const a of ['по информации департамента', 'объявили в департаменте транспорта', 'в «Горводоканале» говорят']) expect(checkLede(bridge, `Северный мост закрыт из-за трещины в опоре, ${a}.`, 30).attribution, a).toBe(true);
+    for (const a of ['по информации департамента', 'объявили в департаменте транспорта', 'в «Водоканале» говорят']) expect(checkLede(bridge, `Северный мост закрыт из-за трещины в опоре, ${a}.`, 30).attribution, a).toBe(true);
   });
   it('accepts a rumour reported as a rumour, with its source', () => {
     const r = checkLede(bridge, 'Северный мост закрыт для машин из-за трещины в опоре, сообщил департамент транспорта; в чате жителей пишут, что мост вот-вот рухнет, но это не подтверждено.', 30);
@@ -138,7 +138,7 @@ describe('widgets', () => {
     click('Принять ответ');
     expect(el.textContent).toContain('Горит склад растворителей, в нём хранится толуол.');
     const body = el.querySelector('textarea[aria-label="Текст"]') as HTMLTextAreaElement;
-    body.value = 'На химзаводе горит склад растворителей, сообщили в МЧС.';
+    body.value = 'На химзаводе горит склад растворителей, сообщили в пожарной службе.';
     body.dispatchEvent(new Event('input'));
     click('Опубликовать');
     expect(c.done).toBe(0);
