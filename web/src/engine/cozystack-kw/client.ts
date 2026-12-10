@@ -18,10 +18,18 @@ export class Kube {
   constructor(private f: KFetch) {}
 
   async req(method: string, path: string, body?: unknown, contentType = 'application/json'): Promise<Obj> {
-    const r = await this.f(path, { method, headers: body === undefined ? { Accept: 'application/json' } : { 'Content-Type': contentType, Accept: 'application/json' }, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) });
-    const text = await r.text();
-    if (!r.ok) throw new ApiError(r.status, text);
-    return text ? JSON.parse(text) : {};
+    // 429 comes while the apiserver's storage for a new CRD (re)initialises: retry with backoff, as client-go does.
+    for (let attempt = 0; ; attempt++) {
+      const r = await this.f(path, { method, headers: body === undefined ? { Accept: 'application/json' } : { 'Content-Type': contentType, Accept: 'application/json' }, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) });
+      const text = await r.text();
+      if (r.status === 429 && attempt < 10) {
+        const after = Number(r.headers.get('retry-after')) || 1;
+        await new Promise((res) => setTimeout(res, Math.min(5, after) * 1000 * (attempt < 3 ? 0.5 : 1)));
+        continue;
+      }
+      if (!r.ok) throw new ApiError(r.status, text);
+      return text ? JSON.parse(text) : {};
+    }
   }
   get(path: string): Promise<Obj> { return this.req('GET', path); }
   async getOr(path: string): Promise<Obj | undefined> {
