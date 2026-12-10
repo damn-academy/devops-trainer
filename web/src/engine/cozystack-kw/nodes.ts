@@ -179,6 +179,15 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
       down.delete(name);
       await renew(n);
       await kube.merge(`/api/v1/nodes/${n.name}/status`, { status: nodeStatus(n) });
+      // The kubelet reports its pods again: the node lifecycle controller set them Ready=False while the node was away.
+      const pods = await kube.get(`/api/v1/pods?fieldSelector=${encodeURIComponent(`spec.nodeName=${n.name}`)}`).catch(() => ({ items: [] as Obj[] }));
+      const t = now();
+      for (const p of pods.items ?? []) {
+        if (p.metadata.deletionTimestamp || p.status?.phase !== 'Running') continue;
+        const conds = (p.status?.conditions ?? []).map((c: Obj) => (c.type === 'Ready' || c.type === 'ContainersReady') && c.status !== 'True' ? { ...c, status: 'True', reason: undefined, message: undefined, lastTransitionTime: t } : c);
+        const cs = (p.status?.containerStatuses ?? []).map((c: Obj) => ({ ...c, ready: true }));
+        await kube.merge(apiPath('v1', 'pods', p.metadata.namespace, p.metadata.name, 'status'), { status: { conditions: conds, containerStatuses: cs } }).catch((e) => onLog(`pod ${p.metadata.name}: ${String(e)}`));
+      }
     },
     failed: () => [...down],
     stop() {
