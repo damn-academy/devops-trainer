@@ -65,7 +65,7 @@ export function mountCloud90(root: HTMLElement): Mounted {
     if (disposed) return tab.stop();
 
     // ── Workspace ──────────────────────────────────────────────────────
-    let font = Number(localStorage.getItem(FONT_KEY)) || (window.innerWidth >= 1700 ? 16 : 13);
+    let font = Number(localStorage.getItem(FONT_KEY)) || (window.innerWidth >= 1700 ? 16 : 12);
     const prompt = () => `\x1b[32mstudent@cloud-90\x1b[0m:\x1b[34m${tab.homeFs?.cwd() ?? '~'}\x1b[0m$ `;
     const mainShell = new LabShell(tab, splitArgs);
     const watchShell = new LabShell(tab, splitArgs);
