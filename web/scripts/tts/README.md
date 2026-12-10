@@ -28,4 +28,6 @@ The first run downloads the model (about 330 MB) from Hugging Face. A clip whose
   "words": [{ "w": "I", "s": 0.375, "e": 0.5, "line": 0 }, …] }
 ```
 
+A manifest line may carry `chunks`: the phrase groups of a shadowing model. The script voices them one by one, trims Kokoro's padding and puts 350 ms of silence between them, so the model phrase has the pauses the lesson teaches; the chunks are part of the hash.
+
 Word timings come from Kokoro's duration predictions (`start_ts` and `end_ts` of every token). `web/tests/english-school.test.ts` fails when a clip in the manifest has no file or when its text changed after rendering.

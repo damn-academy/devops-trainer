@@ -13,6 +13,7 @@ export function recorderError(e: unknown): RecorderError {
   const name = (e as { name?: string })?.name ?? '';
   if (name === 'NotAllowedError' || name === 'SecurityError') return 'denied';
   if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'no-device';
+  if (name === 'NotSupportedError') return 'unsupported';
   if (name === 'NotReadableError' || name === 'AbortError') return 'busy';
   return 'failed';
 }

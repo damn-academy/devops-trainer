@@ -86,7 +86,8 @@ describe('rule layer of shadowing feedback', () => {
     const learner = utterance(1.5, { 2: 0.06, 4: 0.5 });
     const r = compareReadAloud(model.samples, model.timed, learner.samples);
     const kinds = r.comments.map((c) => c.kind);
-    expect(kinds).toContain('tempo');
+    // The debrief keeps the two most useful remarks; the slow tempo is in the report.
+    expect(r.tempo).toBeGreaterThan(1.35);
     expect(r.comments.find((c) => c.kind === 'pause-inside')).toMatchObject({ after: 4, word: 'w4', next: 'w5' });
     expect(r.missed).toEqual([2]);
     expect(kinds).not.toContain('chunking-ok');

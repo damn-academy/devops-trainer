@@ -9,6 +9,8 @@ export interface ManifestLine {
   voice: string;
   text: string;
   speed?: number;
+  /** Phrase groups rendered separately with a pause between them (shadowing models). */
+  chunks?: string[];
 }
 
 export interface AudioManifest {
@@ -49,9 +51,9 @@ export interface Sidecar {
   words: TimedWord[];
 }
 
-/** The same rows render.py hashes: `<voice id>|<speed>|<text>` per line. */
+/** The same rows render.py hashes: `<voice id>|<speed>|<text>` per line, plus `|<chunk> / <chunk>` when a line is rendered in chunks. */
 export function clipHashInput(manifest: AudioManifest, clip: AudioManifest['clips'][number]): string {
-  return clip.lines.map((l) => `${manifest.voices[l.voice]}|${l.speed ?? 1}|${l.text}`).join('\n');
+  return clip.lines.map((l) => `${manifest.voices[l.voice]}|${l.speed ?? 1}|${l.text}${l.chunks?.length ? `|${l.chunks.join(' / ')}` : ''}`).join('\n');
 }
 
 export async function clipHash(manifest: AudioManifest, clip: AudioManifest['clips'][number]): Promise<string> {

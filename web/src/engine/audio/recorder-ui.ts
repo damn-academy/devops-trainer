@@ -37,12 +37,12 @@ export function mountRecorderUi(el: HTMLElement, o: RecorderUiOptions): Recorder
   let rec: Recorder | null = null;
   let url = '';
   let disposed = false;
-  const btn = h('button.btn.au-rec', { type: 'button', 'aria-pressed': 'false', title: t(S.private) }, '● ', t(S.record)) as HTMLButtonElement;
+  const btn = h('button.btn.au-rec', { type: 'button', 'aria-pressed': 'false' }, '● ', t(S.record)) as HTMLButtonElement;
   const meter = h('span.au-meter', { role: 'meter', 'aria-label': t(S.level), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': 0, hidden: true }, h('span.au-meter-fill'));
   const fill = meter.firstElementChild as HTMLElement;
   const back = h('audio.au-take', { controls: true, hidden: true, 'aria-label': t(S.listenBack) }) as HTMLAudioElement;
   const msg = h('p.au-status.small', { role: 'status' });
-  const root = h('div.au-recorder', {}, h('div.au-row', {}, btn, meter), back, msg);
+  const root = h('div.au-recorder', {}, h('div.au-row', {}, btn, meter), h('p.small.muted.au-private', {}, t(S.private)), back, msg);
   el.append(root);
 
   const showTake = (samples: Float32Array) => {

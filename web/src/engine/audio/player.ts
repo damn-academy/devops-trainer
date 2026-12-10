@@ -46,6 +46,9 @@ export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
   let side: Sidecar | null = null;
   let a: number | null = null, b: number | null = null, looping = false;
   let plays = 0;
+  // A listen is counted when playback starts from the beginning or after the end,
+  // not when the learner resumes after a pause (dictation limits listens).
+  let fresh = true;
   let raf = 0;
   let disposed = false;
 
@@ -64,7 +67,7 @@ export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
 
   const root = h(`div.au-player${o.compact ? '.au-compact' : ''}`, { tabindex: '0', 'aria-keyshortcuts': 'Space ArrowLeft ArrowRight A B L Escape T Minus Equal', title: o.compact ? undefined : t(S.keys) },
     audio,
-    h('div.au-row', {}, playBtn, o.compact ? null : canvas, time, o.compact ? playsLine : null),
+    h('div.au-row', {}, playBtn, o.compact ? null : canvas, time, o.compact ? h('label.au-speed-l', {}, speed) : null, o.compact ? playsLine : null),
     o.compact ? null : h('div.au-row.au-tools', {}, aBtn, bBtn, loopBtn, h('label.au-speed-l', {}, t(S.speed), ' ', speed), o.transcript === 'none' ? null : textBtn, playsLine),
     o.compact || o.transcript === 'none' ? null : transcript,
     status,
@@ -160,10 +163,20 @@ export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
   });
   ready.catch(() => { if (!disposed) status.textContent = t(S.loadError); });
 
+  // The lock screen of a phone shows the clip and its play and pause buttons.
+  const setMediaSession = () => {
+    const ms = typeof navigator !== 'undefined' ? navigator.mediaSession : undefined;
+    if (!ms || typeof MediaMetadata === 'undefined') return;
+    ms.metadata = new MediaMetadata({ title: side?.lines.map((l) => l.text).join(' ').slice(0, 80) || o.clip, artist: 'damn.academy' });
+    ms.setActionHandler('play', () => void doPlay());
+    ms.setActionHandler('pause', () => pause());
+  };
+
   async function doPlay(): Promise<void> {
     if (!audio.paused) return;
     if (playsLeft() <= 0) return;
-    if (audio.ended || (audio.duration && audio.currentTime >= audio.duration - 0.05)) audio.currentTime = looping && a !== null ? a : 0;
+    if (audio.ended || (audio.duration && audio.currentTime >= audio.duration - 0.05)) { audio.currentTime = looping && a !== null ? a : 0; fresh = true; }
+    if (audio.currentTime < 0.05) fresh = true;
     try {
       await audio.play();
     } catch {
@@ -174,7 +187,8 @@ export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
   const toggle = () => (audio.paused ? void doPlay() : pause());
 
   audio.addEventListener('play', () => {
-    plays++;
+    if (fresh) { plays++; fresh = false; }
+    setMediaSession();
     syncPlays();
     playBtn.textContent = '❚❚';
     playBtn.setAttribute('aria-label', t(S.pause));
@@ -185,6 +199,7 @@ export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
   audio.addEventListener('pause', () => { playBtn.textContent = '▶'; playBtn.setAttribute('aria-label', t(S.play)); syncPlays(); tick(); });
   audio.addEventListener('ended', () => {
     if (looping && a !== null && b !== null) { audio.currentTime = a; void audio.play(); return; }
+    fresh = true;
     o.onEnded?.();
   });
   audio.addEventListener('loadedmetadata', () => tick());
