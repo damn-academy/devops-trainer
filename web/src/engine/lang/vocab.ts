@@ -23,6 +23,14 @@ export interface VocabProps {
   max?: number;
 }
 
+/** «через 1 день», «через 3 дня», «через 5 дней» and the English plural. */
+export function inDays(n: number): string {
+  if (lang() === 'en') return n === 1 ? 'in 1 day' : `in ${n} days`;
+  const m10 = n % 10, m100 = n % 100;
+  const w = m10 === 1 && m100 !== 11 ? 'день' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'дня' : 'дней';
+  return `через ${n} ${w}`;
+}
+
 export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Mounted {
   const byId = new Map(p.items.map((x) => [x.id, x]));
   // Add the lesson's words that are not in the dictionary yet.
@@ -68,7 +76,8 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
       const next = Math.min(...all.map((c) => c.card.due.getTime()));
       head.textContent = '';
       card.replaceChildren(h('p', {}, queue.length ? t(S.vocabDoneSession) : t(fmt(S.vocabNone, { when: Number.isFinite(next) ? new Date(next).toLocaleDateString(lang()) : '—' }))));
-      if (queue.length) ctx.complete();
+      // Nothing due today also completes the section: the words were reviewed elsewhere (the Review page).
+      if (queue.length || all.length) ctx.complete();
       return;
     }
     head.textContent = t(fmt(S.vocabDue, { n: queue.length - pos }));
@@ -87,7 +96,7 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
       feedback.replaceChildren(
         result === 'ok' ? t(S.right) : result === 'typo' ? t(fmt(S.rightTypo, { word: it.word })) : t(fmt(S.wrong, { word: it.word })),
         ' ',
-        h('span.small.muted', {}, days > 0 ? t(fmt(S.nextIn, { days })) : t(S.nextToday)),
+        h('span.small.muted', {}, days > 0 ? t(fmt(S.nextIn, { when: inDays(days) })) : t(result === 'wrong' ? S.againToday : S.nextToday)),
       );
       next.hidden = false;
       next.focus();

@@ -7,13 +7,13 @@
 import { defineModule } from '../../core/define';
 import { bi } from '../../core/i18n';
 import type { Block, CourseModule } from '../../core/types';
-import { LESSONS } from './lessons';
+import { LESSONS, MODULE2_EXAM } from './lessons';
 import { timelineExplainer } from './timeline';
 
 /** The ten modules of B1 (RESEARCH.md, section 4.3); only module 2 has lessons in phase 0. */
 export const EN_B1_MODULES: CourseModule[] = [
-  { title: bi('1. Жизнь до сегодняшнего дня', '1. Life so far'), lessons: [] },
-  { title: bi('2. Рассказы о прошлом', '2. Narratives'), lessons: LESSONS.map((l) => l.id) },
+  { title: bi('1. Что с вами уже случалось', '1. Life so far'), lessons: [] },
+  { title: bi('2. Рассказы о прошлом', '2. Narratives'), lessons: LESSONS.map((l) => l.id), exam: MODULE2_EXAM.id },
   { title: bi('3. Как всё устроено и делается', '3. Processes'), lessons: [] },
   { title: bi('4. Если бы всё было иначе', '4. Imagined worlds'), lessons: [] },
   { title: bi('5. Кто что сказал', '5. Who said what'), lessons: [] },
@@ -46,5 +46,6 @@ const block: Block = {
 export default defineModule({
   blocks: [block],
   lessons: LESSONS,
+  exams: [MODULE2_EXAM],
   explainers: [timelineExplainer],
 });

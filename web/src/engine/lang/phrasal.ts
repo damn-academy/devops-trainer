@@ -9,6 +9,7 @@ import { h, s } from '../../core/dom';
 import { fmt, t } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import { loadDraft, saveDraft } from '../trainers/storage';
+import { shuffle } from '../quiz/shuffle';
 import { checkTyped } from './grade';
 import { S } from './strings';
 import './lang.css';
@@ -91,7 +92,7 @@ export function mountPhrasal(el: HTMLElement, p: PhrasalProps, ctx: WidgetCtx): 
   };
 
   for (const c of cards) c.addEventListener('click', () => {
-    if (!selected) return;
+    if (!selected) { note.className = 'lang-feedback'; note.textContent = t(S.pickVerbFirst); return; }
     const v = p.verbs.find((x) => x.verb === selected)!;
     const id = c.dataset.id!;
     if (v.meaning === id) {
@@ -111,21 +112,29 @@ export function mountPhrasal(el: HTMLElement, p: PhrasalProps, ctx: WidgetCtx): 
     maybeComplete();
   });
 
+  // The sentences come in a fixed shuffle, so their order does not follow the verbs on the buttons.
+  const order = shuffle(p.sentences.map((_, i) => i), `${key}.order`);
   const drawUse = () => {
-    useBox.replaceChildren(...p.sentences.map((x, i) => {
+    useBox.replaceChildren(...order.map((i, k) => {
+      const x = p.sentences[i];
       const [before, after] = x.text.split('___');
-      const input = h('input.lang-gap', { type: 'text', lang: 'en', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', size: 12, 'aria-label': t(fmt(S.gapLabel, { n: i + 1 })) }) as HTMLInputElement;
+      // A learner who writes the whole verb from the button ("ran out of") is right when the rest is already in the sentence.
+      const tail = (after ?? '').trim().split(/\s+/)[0]?.replace(/[^\p{L}']/gu, '') ?? '';
+      let misses = 0;
+      const input = h('input.lang-gap', { type: 'text', lang: 'en', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', size: 12, 'aria-label': t(fmt(S.gapLabel, { n: k + 1 })) }) as HTMLInputElement;
       const mark = h('span.small');
       if (solved.has(i)) { input.value = x.answers[0]; input.readOnly = true; input.classList.add('lang-gap-ok'); }
       const go = () => {
-        const r = checkTyped(input.value, x.answers);
+        const typed = tail && new RegExp(`\\s+${tail}\\s*$`, 'i').test(input.value.trim()) ? input.value.trim().replace(new RegExp(`\\s+${tail}\\s*$`, 'i'), '') : input.value;
+        const r = checkTyped(typed, x.answers);
         input.classList.toggle('lang-gap-ok', r !== 'wrong');
         input.classList.toggle('lang-gap-err', r === 'wrong');
-        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? ' ✗' : ' ✓';
+        if (r === 'wrong') misses++;
+        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? (misses >= 2 ? ` ${t(fmt(S.phrasalAnswer, { answer: x.answers[0] }))}` : ` ${t(S.phrasalTryAgain)}`) : ' ✓';
         if (r !== 'wrong') { solved.add(i); saveDraft(`${key}.used`, [...solved]); input.readOnly = true; maybeComplete(); }
       };
       input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });
-      return h('p.ph-sentence', { lang: 'en' }, `${i + 1}. ${before}`, input, after ?? '', ' ', h('button.btn.ghost', { type: 'button', onclick: go }, t(S.check)), mark);
+      return h('p.ph-sentence', { lang: 'en' }, `${k + 1}. ${before}`, input, after ?? '', ' ', h('button.btn.ghost', { type: 'button', onclick: go }, t(S.check)), mark);
     }));
   };
 

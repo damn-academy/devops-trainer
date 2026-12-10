@@ -133,13 +133,52 @@ export function parseDebrief(answer: string, s: Scenario, turns: readonly Turn[]
   };
 }
 
-/** The whole exercise as one prompt for a separate chat, when no model is connected. */
+/**
+ * The whole exercise as one prompt for an ordinary chat, when no model is
+ * connected to the page. It has no page-only parts (no fenced data blocks, no
+ * "hidden goal" wording the learner would read), asks for the same debrief as
+ * the page does, and ends the debrief with a JSON block the learner pastes
+ * back into the page (`parsePastedDebrief`).
+ */
 export function copyScenarioPrompt(s: Scenario, seed: number): string {
+  const vary = pickVariation(s, seed);
   return [
-    scenarioSystemPrompt(s, seed),
-    '',
+    `Let's do a speaking exercise. I am learning English, and you play a character in a short chat with me.`,
+    `Character: ${s.character}`,
+    `During the chat, also try to find out this: ${s.goal}`,
+    `Language limits: ${s.limits}`,
+    vary ? `This time, also: ${vary}` : '',
+    `Stay in character. Write one short turn of 1–3 sentences, as in a real chat between friends, and ask one question at a time.`,
+    `Do not correct my English during the chat; react to what I mean. If you cannot understand, ask me to say it another way.`,
+    `After about ${s.maxTurns ?? 8} of my turns, bring the conversation to a natural end.`,
     `Start the conversation with this line: "${s.opening}"`,
-    `When the learner writes "Debrief", step out of the role and give feedback: start with what went well, score these criteria from 0 to 3 with a quote of the learner's words for every score above 1, then give at most three next steps.`,
+    '',
+    `When I write "Debrief", step out of the role and act as a friendly English teacher. Task I had: ${s.task.en}`,
+    `Start with what went well. Score each criterion from 0 to 3, and for every score above 1 quote my exact words as evidence:`,
     ...s.criteria.map((c) => `- ${c.id}: ${c.rubric}`),
-  ].join('\n');
+    `Then give at most three next steps, each as "you said → better" with a short reason.`,
+    s.debriefLanguage === 'en+ru' ? `Write the feedback in simple English (B1), and after each next step add a short Russian gloss in brackets.` : `Write the feedback in simple English.`,
+    `At the very end, add this JSON block so I can paste it into my course page, with my turns copied exactly:`,
+    '```json',
+    `{"learner":["<each of my turns, word for word>"],"scores":[{"id":"<criterion id>","score":0,"evidence":"<my words or null>","note":"<one sentence>"}],"well":["..."],"next":[{"said":"...","better":"...","why":"..."}]}`,
+    '```',
+  ].filter(Boolean).join('\n');
+}
+
+/**
+ * A debrief pasted back from another chat: the JSON block at its end, with the
+ * learner's turns inside it. The evidence rule is applied to those turns.
+ */
+export function parsePastedDebrief(answer: string, s: Scenario): Debrief | null {
+  const m = /\{[\s\S]*\}/.exec(answer);
+  if (!m) return null;
+  let learner: unknown;
+  try {
+    learner = (JSON.parse(m[0]) as { learner?: unknown }).learner;
+  } catch {
+    return null;
+  }
+  const turns: Turn[] = (Array.isArray(learner) ? learner : []).filter((x): x is string => typeof x === 'string').map((text) => ({ who: 'learner' as const, text }));
+  if (!turns.length) return null;
+  return parseDebrief(m[0], s, turns);
 }

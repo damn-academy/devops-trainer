@@ -9,7 +9,7 @@ import { bi, t } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import type { ChatMessage } from '../ai/client';
 import { ai, type AiService } from '../ai/service';
-import { copyScenarioPrompt, debriefPrompt, parseDebrief, scenarioSystemPrompt, turnData, type Debrief, type Scenario, type Turn } from './scenario';
+import { copyScenarioPrompt, debriefPrompt, parseDebrief, parsePastedDebrief, scenarioSystemPrompt, turnData, type Debrief, type Scenario, type Turn } from './scenario';
 import { clearDraft, loadDraft, saveDraft } from './storage';
 import './scenario.css';
 
@@ -19,8 +19,11 @@ const S = {
   debrief: bi('Разбор разговора', 'Debrief'),
   restart: bi('Начать заново', 'Start again'),
   copy: bi('Скопировать упражнение для другого чата', 'Copy the exercise for another chat'),
-  copied: bi('Упражнение скопировано. Вставьте его в чат с нейросетью и разговаривайте там, а когда закончите, напишите Debrief, чтобы получить разбор.', 'The exercise is copied. Paste it into a chat with an AI and talk there; ask for feedback with the word Debrief.'),
-  selfReview: bi('Разговор в другом чате закончен, разбор прочитан', 'I talked in another chat and read the feedback'),
+  copied: bi('Упражнение скопировано. Вставьте его в чат с нейросетью и разговаривайте там. Когда закончите, напишите Debrief: нейросеть даст разбор, а в конце разбора будет блок JSON. Вставьте весь разбор в поле ниже, и страница сохранит его.', 'The exercise is copied. Paste it into a chat with an AI and talk there. When you finish, write Debrief: the AI gives feedback ending with a JSON block. Paste the whole feedback into the field below, and the page keeps it.'),
+  selfReview: bi('Закончить без разбора', 'Finish without feedback'),
+  pasteLabel: bi('Разбор из другого чата: вставьте его сюда целиком', 'Feedback from another chat: paste all of it here'),
+  pasteSave: bi('Показать разбор на странице', 'Show the feedback on this page'),
+  pasteBad: bi('В тексте не нашлось блока JSON с вашими репликами. Попросите нейросеть повторить его в конце разбора.', 'The text has no JSON block with your turns. Ask the AI to repeat it at the end of the feedback.'),
   input: bi('Ваша реплика по-английски', 'Your turn, in English'),
   busy: bi('Собеседник отвечает…', 'Your partner is answering…'),
   noAi: bi('Чтобы разговаривать на странице, подключите нейросеть в настройках. Можно и без неё: скопируйте упражнение в любой чат с нейросетью.', 'To talk on this page, connect an AI in the settings. You can also copy the exercise into any AI chat.'),
@@ -33,7 +36,7 @@ const S = {
   lowered: bi('этой цитаты нет в ваших репликах, поэтому оценка снижена до 1', 'the quote is not in your turns, so the score was lowered to 1'),
   said: bi('Вы сказали', 'You said'),
   better: bi('Лучше', 'Better'),
-  howto: bi('Пишите реплики по-английски и нажимайте «Отправить». Когда разговор закончится, нажмите «Разбор разговора»: разбор начнётся с того, что у вас получилось, а потом покажет, что улучшить.', 'Write your turns in English and press Send. When the conversation ends, press Debrief.'),
+  howto: bi('Пишите реплики по-английски и нажимайте «Отправить». Когда разговор закончится, нажмите «Разбор разговора»: разбор начнётся с того, что у вас получилось, а потом покажет, что улучшить.', 'Write your turns in English and press Send. When the conversation ends, press Debrief: the feedback starts with what went well and then shows what to improve.'),
 };
 
 export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, service?: Pick<AiService, 'status' | 'ready' | 'onChange' | 'stream'>): Mounted {
@@ -41,7 +44,7 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
   const key = `scenario.${s.id}`;
   const saved = loadDraft<{ seed: number; turns: Turn[] }>(key, { seed: Math.floor(Math.random() * 1e6), turns: [] });
   let turns: Turn[] = saved.turns.length ? saved.turns : [{ who: 'character', text: s.opening }];
-  const seed = saved.seed;
+  let seed = saved.seed;
   let busy = false;
   let disposed = false;
   let request: { abort(): void } | undefined;
@@ -57,6 +60,9 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
   const copy = h('button.btn.ghost', { type: 'button' }, t(S.copy)) as HTMLButtonElement;
   const self = h('button.btn.ghost', { type: 'button' }, t(S.selfReview)) as HTMLButtonElement;
   const noAi = h('p.small.muted', {}, t(S.noAi));
+  const paste = h('textarea.sc-input', { rows: 4, 'aria-label': t(S.pasteLabel), lang: 'en', spellcheck: 'false' }) as HTMLTextAreaElement;
+  const pasteBtn = h('button.btn', { type: 'button' }, t(S.pasteSave)) as HTMLButtonElement;
+  const pasteBox = h('details.sc-paste', {}, h('summary', {}, t(S.pasteLabel)), paste, h('div.tr-actions', {}, pasteBtn));
   const root = h('section.course-trainer.sc-roleplay', {},
     h('h3', {}, t(s.title)),
     h('p', {}, t(s.task)),
@@ -67,6 +73,7 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
     status,
     noAi,
     h('div.tr-actions', {}, copy, self),
+    pasteBox,
     debriefBox,
   );
   el.append(root);
@@ -129,6 +136,8 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
 
   restart.addEventListener('click', () => {
     request?.abort();
+    // A new variation of the partner's questions each time.
+    seed = Math.floor(Math.random() * 1e6);
     turns = [{ who: 'character', text: s.opening }];
     clearDraft(key);
     persist(); draw(); debriefBox.replaceChildren(); sync();
@@ -139,6 +148,15 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
     if (!disposed) status.textContent = ok ? t(S.copied) : '';
   });
   self.addEventListener('click', () => ctx.complete());
+  pasteBtn.addEventListener('click', () => {
+    const d = parsePastedDebrief(paste.value, s);
+    if (!d) { status.textContent = t(S.pasteBad); return; }
+    status.textContent = '';
+    saveDraft(`${key}.pasted`, paste.value);
+    showDebrief(d, paste.value);
+    ctx.record({ kind: 'x.scenario.pasted', scenario: s.id, scores: d.scores.map((x) => x.score) });
+    ctx.complete();
+  });
 
   input.addEventListener('input', () => { saveDraft(`${key}.input`, input.value); sync(); });
   input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) send.click(); });

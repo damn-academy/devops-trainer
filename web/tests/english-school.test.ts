@@ -19,7 +19,7 @@ import { href, parseRoute } from '../src/core/router';
 import type { WidgetCtx } from '../src/core/types';
 import { clipHash, type Sidecar } from '../src/engine/audio/clip';
 import { mountRule } from '../src/engine/lang/rule';
-import { parseDebrief, scenarioSystemPrompt, type Turn } from '../src/engine/trainers/scenario';
+import { copyScenarioPrompt, parseDebrief, parsePastedDebrief, scenarioSystemPrompt, type Turn } from '../src/engine/trainers/scenario';
 import { TRIP_SCENARIO } from '../src/blocks/en-b1/data';
 
 afterEach(() => setLang('ru'));
@@ -48,7 +48,9 @@ describe('the languages shelf and the track kind', () => {
 
   it('renders the B1 course with the nine lessons of module 2 and the other modules coming', () => {
     const el = coursePage('en-b1').el;
-    expect(el.querySelectorAll('a.course-card')).toHaveLength(9);
+    expect([...el.querySelectorAll('a.course-card')].filter((a) => a.getAttribute('href')?.includes('/lesson/'))).toHaveLength(9);
+    // Module 2 ends with its check, which counts towards the certificate.
+    expect(el.querySelector('a[href*="en-b1.m2.check"]')).not.toBeNull();
     expect(el.querySelectorAll('.course-module.coming')).toHaveLength(9);
     expect(el.querySelector('nav.crumbs a')?.getAttribute('href')).toBe('#/track/english');
   });
@@ -184,6 +186,18 @@ describe('scenario role-play', () => {
     expect(d.scores.some((s) => s.id === 'unknown')).toBe(false);
     expect(d.next.map((n) => n.said)).toEqual(['By the time we got back the hotel had given our room']);
     expect(parseDebrief('no json', TRIP_SCENARIO, turns)).toBeNull();
+  });
+
+  it('copies a prompt that works in an ordinary chat and reads the debrief pasted back', () => {
+    const p = copyScenarioPrompt(TRIP_SCENARIO, 1);
+    expect(p).not.toMatch(/fenced|hidden goal/i);
+    expect(p).toContain('"learner"');
+    expect(p).toContain(TRIP_SCENARIO.opening);
+    const pasted = `Great job! ...\n\`\`\`json\n${JSON.stringify({ learner: ['It was great. We were sitting in a café when it started to rain.'], scores: [{ id: 'tenses', score: 3, evidence: 'We were sitting in a café when it started to rain', note: 'ok' }, { id: 'linking', score: 3, evidence: 'never said this', note: 'x' }], well: ['Good background.'], next: [] })}\n\`\`\``;
+    const d = parsePastedDebrief(pasted, TRIP_SCENARIO)!;
+    expect(d.scores.find((x) => x.id === 'tenses')).toMatchObject({ score: 3 });
+    expect(d.scores.find((x) => x.id === 'linking')).toMatchObject({ score: 1, lowered: true });
+    expect(parsePastedDebrief('{"scores":[]}', TRIP_SCENARIO)).toBeNull();
   });
 
   it('plays a scenario through the generic role-play widget', () => {

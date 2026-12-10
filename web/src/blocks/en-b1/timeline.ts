@@ -37,7 +37,7 @@ export const EXAMPLE: Record<Tense, { sentence: string; form: string }> = {
 };
 
 const WHY: Record<Tense, Bi> = {
-  'past simple': bi('Событие-точка стоит в самой точке отсчёта. Это следующий шаг истории, поэтому глагол стоит в past simple.', 'The event is a point at the reference point: it is the next step of the story, so the past simple.'),
+  'past simple': bi('Однократное событие стоит в самой точке отсчёта. Это следующий шаг истории, поэтому глагол стоит в past simple.', 'The event is a point at the reference point: it is the next step of the story, so the past simple.'),
   'past continuous': bi('Действие началось раньше точки отсчёта и продолжалось после неё. Это фон, на котором случилось событие, поэтому глагол стоит в past continuous.', 'The action started before the reference point and went on after it: it is the background the event happened in, so the past continuous.'),
   'past perfect': bi('Событие закончилось раньше точки отсчёта. Это прошлое внутри прошлого, поэтому глагол стоит в past perfect.', 'The event was over before the reference point: it is the past before the past, so the past perfect.'),
   'past perfect continuous': bi('Действие длилось вплоть до точки отсчёта, поэтому глагол стоит в past perfect continuous. Подробно эту форму разбирает уровень B2.', 'The action went on up to the reference point: the past perfect continuous. Level B2 covers this form in detail.'),
@@ -57,7 +57,7 @@ export function run(p: Params, broken: Set<string>): Frame<TState>[] {
   ];
   if (broken.has('no-perfect') && shape !== 'habit') {
     frames.push(
-      { id: 'b-event', focus: 'event', caption: bi('Хозяйка заперла дверь раньше, чем мы вернулись. По-русски для этого хватает обычного прошедшего времени: «хозяйка закрыла дверь».', 'The owner locked the door before we got back. In Russian one past tense is enough: "хозяйка закрыла дверь".'), state: st('event', { place: 'before', shape: 'point', tense: 'past perfect' }) },
+      { id: 'b-event', focus: 'event', caption: bi('Хозяйка заперла дверь раньше, чем мы вернулись. По-русски для этого хватает обычного прошедшего времени: «хозяйка заперла дверь».', 'The owner locked the door before we got back. In Russian one past tense is enough: "хозяйка заперла дверь".'), state: st('event', { place: 'before', shape: 'point', tense: 'past perfect' }) },
       { id: 'b-moved', focus: 'event', caption: bi('Скажем то же по-английски в past simple: When we got back, the owner locked the door. Past simple ставит событие в точку отсчёта, и теперь хозяйка запирает дверь у нас на глазах, то есть смысл стал другим.', 'Say it in English in the past simple: "When we got back, the owner locked the door." The past simple puts the event at the reference point, and the door is locked in front of us: the meaning has changed.'), state: st('tense', { place: 'at', shape: 'point', tense: 'past simple', broken: true }), stop: { tool: 'When we got back, the owner locked the door.', note: bi('Чтобы сказать, что дверь к нашему приходу уже была заперта, нужен past perfect: had locked.', 'To say the door was already locked, English needs the past perfect: had locked.') } },
     );
     return frames;
@@ -66,7 +66,7 @@ export function run(p: Params, broken: Set<string>): Frame<TState>[] {
     { id: 'event', focus: 'event', caption: shape === 'habit'
       ? bi('Привычка складывается из многих похожих событий в прошлом. К моменту «сейчас» она прекратилась.', 'A habit is many similar events in the past. By "now" it has stopped.')
       : shape === 'point'
-        ? (place === 'before' ? bi('Событие-точка стоит левее точки отсчёта, потому что оно закончилось раньше неё.', 'A point event stands to the left of the reference point: it was over earlier.') : bi('Событие-точка стоит в самой точке отсчёта, то есть происходит в тот момент, о котором идёт рассказ.', 'A point event stands at the reference point itself.'))
+        ? (place === 'before' ? bi('Однократное событие стоит левее точки отсчёта, потому что оно закончилось раньше неё.', 'A point event stands to the left of the reference point: it was over earlier.') : bi('Событие-точка стоит в самой точке отсчёта, то есть происходит в тот момент, о котором идёт рассказ.', 'A point event stands at the reference point itself.'))
         : (place === 'before' ? bi('Длительное действие тянется вплоть до точки отсчёта.', 'An ongoing action stretches up to the reference point.') : bi('Длительное действие охватывает точку отсчёта, потому что оно шло и до неё, и после.', 'An ongoing action surrounds the reference point: it went on before and after it.')),
       state: st('event') },
     { id: 'tense', focus: 'stamp', caption: WHY[tense], state: st('tense') },
@@ -76,11 +76,11 @@ export function run(p: Params, broken: Set<string>): Frame<TState>[] {
 
 const knobs: Knob[] = [
   { id: 'shape', label: bi('Какое это событие', 'The event is'), kind: 'choice', default: 'point', options: [
-    { id: 'point', label: bi('точка (случилось один раз)', 'a point (it happened)') },
+    { id: 'point', label: bi('точка (случилось один раз)', 'a single event (it happened once)') },
     { id: 'span', label: bi('отрезок (шло какое-то время)', 'a stretch (it went on for a while)') },
     { id: 'habit', label: bi('привычка (повторялось, а теперь нет)', 'a habit (it repeated, not any more)') },
   ] },
-  { id: 'place', label: bi('Где событие стоит относительно точки отсчёта', 'Where the event is, against the reference point'), kind: 'choice', default: 'before', when: (p) => p.shape !== 'habit', options: [
+  { id: 'place', label: bi('Где событие стоит относительно точки отсчёта', 'Where is the event? Before the reference point or at it'), kind: 'choice', default: 'before', when: (p) => p.shape !== 'habit', options: [
     { id: 'before', label: bi('раньше неё', 'before it') },
     { id: 'at', label: bi('в ней или вокруг неё', 'at it or around it') },
   ] },
@@ -101,9 +101,9 @@ const asks: Ask[] = [{
 
 const cards: Scene<TState>['cards'] = {
   now: { title: bi('Сейчас', 'Now'), what: bi('Момент, когда рассказчик говорит. Всё, что стоит левее него, относится к прошлому.', 'The moment the narrator speaks. Everything to the left is the past.'), who: bi('Его задаёт сам рассказчик.', 'The narrator.') },
-  ref: { title: bi('Точка отсчёта', 'The reference point'), what: bi('Момент в прошлом, о котором сейчас идёт рассказ. Время глагола показывает, где событие стоит относительно этого момента.', 'The moment in the past the story is about. The tense of a verb shows where an event stands against it.'), who: bi('Её задаёт придаточное предложение с when, by the time или while.', 'A clause with when, by the time or while sets it.') },
+  ref: { title: bi('Точка отсчёта', 'The reference point'), what: bi('Момент в прошлом, о котором сейчас идёт рассказ. Время глагола показывает, где событие стоит относительно этого момента.', 'The moment in the past the story is about. The tense of a verb shows where an event stands relative to it.'), who: bi('Её задаёт придаточное предложение с when, by the time или while.', 'A clause with when, by the time or while sets it.') },
   event: { title: bi('Событие', 'The event'), what: bi('То, о чём сообщает глагол. Перетащите событие на линии или выберите его место переключателем.', 'What the verb tells about. Drag it, or choose its place with the switch.'), who: bi('Его ставите на линию вы.', 'You place it on the line.') },
-  stamp: { title: bi('Время глагола', 'The tense'), what: bi('Время глагола следует из того, где событие стоит относительно точки отсчёта.', 'The tense follows from where the event stands against the reference point.'), who: bi('Его определяет грамматика английского языка.', 'The grammar of English.') },
+  stamp: { title: bi('Время глагола', 'The tense'), what: bi('Время глагола следует из того, где событие стоит относительно точки отсчёта.', 'The tense follows from where the event stands relative to the reference point.'), who: bi('Его определяет грамматика английского языка.', 'The grammar of English.') },
 };
 
 export const timelineScene: Scene<TState> = {
@@ -111,7 +111,7 @@ export const timelineScene: Scene<TState> = {
   title: bi('Линия времени рассказа', 'The tense timeline'),
   summary: bi('На линии времени отмечены момент «сейчас» и точка отсчёта рассказа. Событие можно поставить точкой или отрезком раньше точки отсчёта или в неё саму, и из его положения следует время глагола.', 'A line of time with "now" and the reference point of a story. An event is placed as a point or a stretch, before the reference point or at it, and the tense follows from its place.'),
   knobs,
-  breaks: [{ id: 'no-perfect', label: bi('Рассказать раннее событие в past simple', 'Tell an earlier event in the past simple') }],
+  breaks: [{ id: 'no-perfect', label: bi('Рассказать о раннем событии в past simple', 'Describe the earlier event in the past simple') }],
   breakTitle: bi('Привычка, перенесённая из русского языка', 'A habit from Russian'),
   asks,
   cards,
@@ -140,7 +140,7 @@ export const timelineScene: Scene<TState> = {
         out.push({ key: 'habit-end', kind: 'text', x: X(600), y: y - 60, w: X(150), label: t(bi('больше нет', 'not any more')), state: 'err', props: { size: 'small' } });
       } else if (st.shape === 'point') {
         const x = st.place === 'before' ? 250 : 430;
-        out.push({ key: 'event', kind: 'chip', x: X(x) - 50, y: y - 48, w: 100, h: 34, label: st.broken ? 'locked' : 'the door\nlocked', state: st.broken ? 'err' : undefined, props: { fam }, card: 'event', drag });
+        out.push({ key: 'event', kind: 'chip', x: X(x) - 50, y: y - 48, w: 100, h: 34, label: st.broken ? 'locked' : st.place === 'before' ? 'had locked\nthe door' : 'opened\nthe door', state: st.broken ? 'err' : undefined, props: { fam }, card: 'event', drag });
       } else {
         const [a, b] = st.place === 'before' ? [110, 410] : [330, 560];
         out.push({ key: 'event', kind: 'chip', x: X(a), y: y - 48, w: X(b - a), h: 34, label: 'cleaning the tables', props: { fam }, card: 'event', drag });
