@@ -57,7 +57,7 @@ export const PHRASAL: PhrasalVerb[] = [
 export const PHRASAL_SENTENCES: { text: string; answers: string[] }[] = [
   { text: 'We ___ early in the morning, before it got hot.', answers: ['set off'] },
   { text: 'The plane couldn’t ___ because of the fog, so we waited for three hours.', answers: ['take off'] },
-  { text: 'By the time we ___ at the hotel, the restaurant had closed.', answers: ['checked in'] },
+  { text: 'By the time we ___ at the hotel, the restaurant had closed.', answers: ['checked in', 'had checked in'] },
   { text: 'On the last day we ___ of the hotel at eleven and left our bags at reception.', answers: ['checked out'] },
   { text: 'We ___ of cash, so we had to find a machine.', answers: ['ran out', 'had run out'] },
   { text: 'We took the wrong bus and ___ in a village we had never heard of.', answers: ['ended up'] },
@@ -65,24 +65,65 @@ export const PHRASAL_SENTENCES: { text: string; answers: string[] }[] = [
   { text: 'The coach ___ halfway up the mountain, so we walked the rest of the way.', answers: ['broke down'] },
 ];
 
-const u = (label: string, ...any: string[]) => ({ label, any });
+// Meaning units of the learner's replies: grammar patterns over the reply
+// with contractions written out (we'd → we had), so a natural answer in other
+// words passes and a reply without the structure does not.
+const u = (ru: string, en: string, ...re: RegExp[]) => ({ label: { ru, en }, re });
+const PAST_BE = String.raw`(was|were)`;
+const GOOD = String.raw`(great|good|amazing|lovely|fantastic|wonderful|brilliant|nice|fun|fine|ok|okay|excellent|perfect)`;
 
 export const DIALOGUE: DialogueLine[] = [
   { clip: 'dlg-01', speaker: 'emma', text: 'Hi! You’re back! How was Edinburgh?' },
-  { clip: 'dlg-02', speaker: 'george', text: 'It was great, thanks, although it didn’t start very well.', keys: ['great', 'although', 'start', 'well'], units: [u('a past verb: it was great', 'was great', 'was amazing', 'was lovely', 'was fantastic', 'was really good', 'was good'), u('a contrast: although / but', 'although', 'but', 'though')] },
+  { clip: 'dlg-02', speaker: 'george', text: 'It was great, thanks, although it didn’t start very well.', keys: ['great', 'although', 'start', 'well'], units: [
+    u('оценка поездки в прошедшем времени, как в it was great', 'how the trip was, in the past: it was great',
+      new RegExp(String.raw`\b(it|that|edinburgh|the trip|everything)\s+${PAST_BE}\s+(\w+\s+){0,2}${GOOD}\b`),
+      new RegExp(String.raw`\b(we|i)\s+had\s+an?\s+(\w+\s+){0,2}${GOOD}\s+time\b`),
+      /\b(we|i)\s+(really\s+)?(loved|enjoyed|liked)\b/),
+    u('противопоставление в прошедшем времени: although it didn’t start very well', 'a contrast in the past: although it didn’t start very well',
+      /\b(but|although|though|even though|except)\b(\s+\w+){0,6}\s+(did not|was|were|was not|were not|had|went|started|began|got)\b/),
+  ] },
   { clip: 'dlg-03', speaker: 'emma', text: 'Oh no, what happened?' },
-  { clip: 'dlg-04', speaker: 'george', text: 'Our flight was delayed by two hours, so we missed the last train into the city.', keys: ['flight', 'delayed', 'two hours', 'so', 'missed', 'last train'], units: [u('the flight was delayed', 'was delayed', 'were delayed', 'was late'), u('the past simple: missed', 'missed'), u('the result: so', 'so', 'and that is why', 'which meant')] },
+  { clip: 'dlg-04', speaker: 'george', text: 'Our flight was delayed by two hours, so we missed the last train into the city.', keys: ['flight', 'delayed', 'two hours', 'so', 'missed', 'last train'], units: [
+    u('задержка рейса в прошедшем времени: our flight was delayed', 'the delay, in the past: our flight was delayed',
+      new RegExp(String.raw`\b${PAST_BE}\s+(\w+\s+){0,3}(delayed|late|cancelled)\b`),
+      /\b(flight|plane|train)\s+(left|took off|arrived|landed)\s+(\w+\s+){0,3}(late|hours? late)\b/),
+    u('что вы пропустили: we missed the last train', 'what you missed: we missed the last train',
+      /\b(missed|did not catch|could not catch|did not get)\b/),
+    u('следствие: so или which meant', 'the result: so or which meant',
+      /\b(so|which meant|that is why|and that is why|as a result|because of that|because of this)\b/),
+  ] },
   { clip: 'dlg-05', speaker: 'emma', text: 'So how did you get to the hotel?' },
-  { clip: 'dlg-06', speaker: 'george', text: 'We took a taxi in the end. By the time we arrived, the hotel had given our room to someone else.', keys: ['taxi', 'in the end', 'by the time', 'arrived', 'had given', 'room'], units: [u('the past simple: took / got', 'took', 'got', 'caught'), u('by the time / when', 'by the time', 'when'), u('the past perfect: had given', 'had given', 'had already given', 'had let')] },
+  { clip: 'dlg-06', speaker: 'george', text: 'We took a taxi in the end. By the time we arrived, the hotel had given our room to someone else.', keys: ['taxi', 'in the end', 'by the time', 'arrived', 'had given', 'room'], units: [
+    u('как вы добрались, в past simple: we took a taxi', 'how you got there, in the past simple: we took a taxi',
+      /\b(took|got|caught|found|walked|ended up|had to take|had to get)\b/),
+    u('момент отсчёта: by the time we arrived или when we arrived', 'the reference point: by the time we arrived or when we arrived',
+      /\b(by the time|when|after|as soon as)\b(\s+\w+){0,3}\s+(arrived|got there|got to|reached|came)\b/),
+    u('то, что случилось раньше, в past perfect: the hotel had given our room away', 'the earlier event in the past perfect: the hotel had given our room away',
+      /\bhad\s+(already\s+|just\s+)?(given|let|sold|taken|lost|cancelled|forgotten|booked|rented|\w+ed)\b/),
+  ] },
   { clip: 'dlg-07', speaker: 'emma', text: 'You’re joking! What did you do?' },
-  { clip: 'dlg-08', speaker: 'george', text: 'The manager found us another room, and it was even better. It had a view of the castle.', keys: ['manager', 'found', 'another room', 'better', 'view', 'castle'], units: [u('the past simple: found / gave', 'found', 'gave', 'got'), u('a comparison: better', 'better', 'nicer', 'bigger')] },
+  { clip: 'dlg-08', speaker: 'george', text: 'The manager found us another room, and it was even better. It had a view of the castle.', keys: ['manager', 'found', 'another room', 'better', 'view', 'castle'], units: [
+    u('что сделал администратор, в past simple: found us another room', 'what the manager did, in the past simple: found us another room',
+      /\b(found|gave|got|offered|moved|put|booked)\b/),
+    u('сравнение: it was even better', 'a comparison: it was even better',
+      /\b(better|nicer|bigger|larger|quieter|more \w+)\b/),
+  ] },
   { clip: 'dlg-09', speaker: 'emma', text: 'That sounds amazing. What was the best part of the trip?' },
-  { clip: 'dlg-10', speaker: 'george', text: 'Probably the day we walked up Arthur’s Seat. We were sitting at the top when the sun came out, and we could see the whole city.', keys: ['walked up', 'were sitting', 'top', 'when', 'sun came out', 'whole city'], units: [u('the past continuous: were sitting', 'were sitting', 'was sitting', 'were standing', 'was standing', 'were walking', 'was walking'), u('when + the past simple', 'when the sun came out', 'when it came out', 'when the sun appeared', 'when')] },
+  { clip: 'dlg-10', speaker: 'george', text: 'Probably the day we walked up Arthur’s Seat. We were sitting at the top when the sun came out, and we could see the whole city.', keys: ['walked up', 'were sitting', 'top', 'when', 'sun came out', 'whole city'], units: [
+    u('фон событий: past continuous, как в we were sitting, или past perfect с just', 'the background: the past continuous (we were sitting) or the past perfect with just',
+      new RegExp(String.raw`\b${PAST_BE}\s+(just\s+|still\s+)?\w+ing\b`),
+      /\bhad\s+just\s+\w+/),
+    u('событие в past simple после when: when the sun came out', 'the event in the past simple after when: when the sun came out',
+      /\bwhen\b(\s+\w+){0,3}\s+(came|appeared|broke|started|began|went|saw|rose|\w+ed)\b/),
+  ] },
   { clip: 'dlg-11', speaker: 'emma', text: 'I’d love to go there one day.' },
-  { clip: 'dlg-12', speaker: 'george', text: 'You should! I’ll send you some photos.', keys: ['should', 'send', 'photos'], units: [u('advice: you should', 'should'), u('an offer: I’ll send', "i'll send", 'i will send', "i'll show", 'i will show')] },
+  { clip: 'dlg-12', speaker: 'george', text: 'You should! I’ll send you some photos.', keys: ['should', 'send', 'photos'], units: [
+    u('совет: you should', 'advice: you should', /\b(should|must|have to|ought to)\b/),
+    u('предложение что-то сделать: I’ll send you some photos', 'an offer: I’ll send you some photos', /\b(i|we)\s+will\s+(\w+\s+)?(send|show|share|give|lend)\b/, /\bi\s+can\s+(send|show|share)\b/),
+  ] },
 ];
 
-export const SPEAKERS = { emma: 'Emma', george: bi('Вы (Джордж)', 'You (George)') };
+export const SPEAKERS = { emma: 'Emma', george: bi('Вы', 'You') };
 
 export const TRIP_SCENARIO: Scenario = {
   id: 'en-b1.trip-story',
