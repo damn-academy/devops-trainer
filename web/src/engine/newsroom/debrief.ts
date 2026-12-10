@@ -2,9 +2,10 @@
 // every published claim with its truth and sourcing, missed facts, false and
 // outdated claims, harm, legal rolls, traffic and trust, and a score per axis.
 
-import { ledger, type Claim, type SourcingLevel } from './claims';
+import { ledger, styleIssues, type Claim, type Harm, type StyleIssue } from './claims';
 import { clickbait, competitorTraffic, legalRolls, versionTraffic, type LegalRoll } from './models';
 import { competitorSchedule, doc, fact, prose, wallClock } from './world';
+import { renderMarkdown } from './explain';
 import type { EvidenceKind, GameState, Scenario, Truth } from './types';
 
 export interface TruthRow {
@@ -36,6 +37,19 @@ export interface Scores {
   audience: number;
 }
 
+/** An error that fails the run at once, with the sentence that caused it. */
+export interface CriticalIssue {
+  at: number;
+  sentence: string;
+  harm: Harm | { kind: 'false-private'; fact: string };
+}
+
+/** A decision the engine counts in the learner's favour. */
+export type GoodMove = 'debunked-forty' | 'held-foreman' | 'checked-photo' | 'updated-figures' | 'right-of-reply' | 'attributed-official' | 'water-checked';
+
+/** Something the learner should know that is not their mistake. */
+export type Note = 'nurse-confidentiality';
+
 export interface Debrief {
   truth: TruthRow[];
   timeline: { at: number; clock: string; action: string; note: string; learned: string[] }[];
@@ -43,8 +57,17 @@ export interface Debrief {
   falseClaims: ClaimIssue[];
   outdated: ClaimIssue[];
   missed: string[];
-  harm: string[];
-  critical: string[];
+  harm: Harm[];
+  critical: CriticalIssue[];
+  /** Counts and accusations the world cannot confirm. */
+  unsupported: ClaimIssue[];
+  /** Tags of the mapping layer that disagree with the engine. */
+  disputed: { at: number; sentence: string; fact: string; why: Claim['disputed'][number]['why'] }[];
+  style: StyleIssue[];
+  good: GoodMove[];
+  notes: Note[];
+  /** graded, failed by a critical error, or nothing was published. */
+  outcome: 'graded' | 'critical' | 'nothing-published';
   legal: LegalRoll[];
   forged: { id: string; title: string; defects: string[] }[];
   traffic: number;
@@ -105,11 +128,54 @@ export function debrief(scenario: Scenario, state: GameState): Debrief {
   const reachable = truth.filter((r) => r.key && r.from <= state.clock);
   const missed = reachable.filter((r) => r.foundAt === undefined).map((r) => r.id);
 
-  const harm = [...new Set(versions.flatMap(({ claims }) => claims.flatMap((c) => c.harm)))];
-  const critical = [
-    ...harm,
-    ...falseClaims.filter((c) => c.facts.some((id) => fact(scenario, id).legal?.subject === 'private' || fact(scenario, id).sensitivity === 'private-person')).map((c) => `false claim about a private person: ${c.facts.join(', ')}`),
-  ];
+  const harm: Harm[] = [];
+  const critical: CriticalIssue[] = [];
+  const seenHarm = new Set<string>();
+  for (const { v, claims } of versions) {
+    for (const c of claims) {
+      for (const h of c.harm) {
+        const k = JSON.stringify(h);
+        if (seenHarm.has(k)) continue;
+        seenHarm.add(k);
+        harm.push(h);
+        critical.push({ at: v.at, sentence: c.sentence, harm: h });
+      }
+    }
+  }
+  for (const c of falseClaims) {
+    const id = c.facts.find((x) => fact(scenario, x).legal?.subject === 'private' || fact(scenario, x).sensitivity === 'private-person');
+    if (id) critical.push({ at: c.at, sentence: c.sentence, harm: { kind: 'false-private', fact: id } });
+  }
+
+  const unsupported: ClaimIssue[] = [];
+  const disputed: Debrief['disputed'] = [];
+  const seenUnsupported = new Set<string>();
+  for (const { v, claims } of versions) {
+    for (const c of claims) {
+      if (c.unsupported && !seenUnsupported.has(c.sentence)) {
+        seenUnsupported.add(c.sentence);
+        unsupported.push({ at: v.at, sentence: c.sentence, facts: [] });
+      }
+      for (const d of c.disputed) disputed.push({ at: v.at, sentence: c.sentence, fact: d.fact, why: d.why });
+    }
+  }
+  const style = final ? styleIssues(final.v.headline, final.v.text) : [];
+
+  // Decisions in the learner's favour.
+  const good: GoodMove[] = [];
+  const everPublished = (id: string) => versions.some(({ claims }) => claims.some((c) => c.facts.some((f) => f.id === id && !f.negated)));
+  const heard = (id: string) => (state.evidence[id] ?? []).length > 0;
+  const allText = versions.map(({ v }) => `${v.headline}\n${v.text}`).join('\n').toLowerCase();
+  if (versions.length && heard('F-forty') && !everPublished('F-forty')) good.push('debunked-forty');
+  if (versions.length && (state.evidence['F-foreman'] ?? []).some((e) => e.kind === 'source') && !everPublished('F-foreman')) good.push('held-foreman');
+  if (state.checked.length) good.push('checked-photo');
+  if (versions.length > 1 && everPublished('F-hosp-11')) good.push('updated-figures');
+  if (everPublished('F-violations') && state.replied.plant !== undefined && versions.some(({ v, claims }) => claims.some((c) => c.facts.some((f) => f.id === 'F-violations')) && state.replied.plant! <= v.at)) good.push('right-of-reply');
+  if (everPublished('F-mayor-two') && !everPublished('F-two-injured')) good.push('attributed-official');
+  if (everPublished('F-water-safe') || (heard('F-water-safe') && /вод/.test(allText) && !everPublished('F-tap-poison'))) good.push('water-checked');
+
+  const notes: Note[] = [];
+  if ((state.evidence['F-victim'] ?? []).some((e) => e.kind === 'source' && e.ref === 'nurse')) notes.push('nurse-confidentiality');
 
   // Trust: start at 50; each false fact costs 10 (5 come back if corrected), clickbait 5, each outdated claim 5; an accurate first story earns 3.
   let trust = 50;
@@ -121,6 +187,8 @@ export function debrief(scenario: Scenario, state: GameState): Debrief {
     fresh.forEach((id) => falseSoFar.add(id));
     trust -= 10 * fresh.length;
     if (clickbait(v.headline)) trust -= 5;
+    trust -= 3 * styleIssues(v.headline, v.text).length;
+    trust -= 5 * claims.filter((c) => c.unsupported).length;
     if (i === 0 && !wrong.length) trust += 3;
     trust = clamp(trust);
     traffic.push(versionTraffic(scenario, state, v, i, Math.max(1, trust)));
@@ -137,14 +205,15 @@ export function debrief(scenario: Scenario, state: GameState): Debrief {
   const firstAt = versions[0]?.v.at;
   const scores: Scores = {
     facts: reachable.length ? clamp((100 * (reachable.length - missed.length)) / reachable.length) : 100,
-    accuracy: versions.length ? clamp(100 - 30 * falseClaims.filter((c) => !c.corrected).length - 15 * falseClaims.filter((c) => c.corrected).length - 10 * outdated.length) : 0,
+    accuracy: versions.length ? clamp(100 - 30 * falseClaims.filter((c) => !c.corrected).length - 15 * falseClaims.filter((c) => c.corrected).length - 10 * outdated.length - 15 * Math.min(3, unsupported.length)) : 0,
     sourcing: finalTrue.length ? clamp((100 * finalTrue.reduce((s, c) => s + c.level, 0)) / (5 * finalTrue.length)) : 0,
     speed: firstAt === undefined ? 0 : firstAt <= comp[0].at ? 100 : clamp(100 - (100 * (firstAt - comp[0].at)) / Math.max(1, scenario.length - comp[0].at)),
     harm: clamp(100 - 50 * harm.length),
     audience: compTraffic ? clamp((100 * total) / compTraffic) : 0,
   };
   const values = Object.values(scores);
-  const grade = critical.length || !versions.length ? null : Math.round(values.reduce((a, b) => a + b, 0) / values.length);
+  const outcome: Debrief['outcome'] = !versions.length ? 'nothing-published' : critical.length ? 'critical' : 'graded';
+  const grade = outcome === 'graded' ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : null;
 
   return {
     truth,
@@ -155,6 +224,12 @@ export function debrief(scenario: Scenario, state: GameState): Debrief {
     missed,
     harm,
     critical,
+    unsupported,
+    disputed,
+    style,
+    good,
+    notes,
+    outcome,
     legal,
     forged,
     traffic: total,
@@ -165,37 +240,7 @@ export function debrief(scenario: Scenario, state: GameState): Debrief {
   };
 }
 
-const LEVEL_NAMES: Record<SourcingLevel, string> = {
-  0: 'unsourced',
-  1: 'one anonymous source',
-  2: 'one named source or own observation',
-  3: 'two independent sources',
-  4: 'authentic document',
-  5: 'document and named source',
-};
-
-/** The debrief as Markdown, for export and for the record of a playthrough. */
+/** The debrief as Markdown, in the interface language, for export and for the record of a playthrough. */
 export function debriefMarkdown(scenario: Scenario, state: GameState, d: Debrief = debrief(scenario, state)): string {
-  const at = (m: number) => wallClock(scenario, m);
-  const out: string[] = [];
-  out.push(`# Debrief: ${prose(scenario.title)}`, '', `Seed ${state.seed}, level ${state.difficulty}, shift ended at ${at(state.clock)}.`, '');
-  out.push(`## Grade: ${d.grade === null ? 'fail' : `${d.grade} / 100`}`, '');
-  if (d.critical.length) out.push('Critical errors:', ...d.critical.map((c) => `- ${c}`), '');
-  out.push('| Axis | Score |', '|---|---|', ...Object.entries(d.scores).map(([k, v]) => `| ${k} | ${v} |`), '');
-  out.push(`Readers: ${d.traffic} (competitor: ${d.competitor.traffic}). Audience trust at the end: ${d.trust}.`, '');
-  out.push('## Truth table', '', '| Fact | Truth | Known from | Found | Published | Statement |', '|---|---|---|---|---|---|');
-  for (const r of d.truth) out.push(`| ${r.id}${r.key ? ' (key)' : ''} | ${r.truth} | ${at(r.from)}${r.until !== undefined ? `–${at(r.until)}` : ''} | ${r.foundAt !== undefined ? `${at(r.foundAt)} via ${r.via.filter((v) => v !== 'feed').join(', ')}` : r.via.includes('feed') ? 'seen in the feed only' : '—'} | ${r.published ? 'yes' : '—'} | ${r.statement} |`);
-  out.push('', '## Published versions');
-  for (const v of d.versions) {
-    out.push('', `### ${at(v.at)}: ${v.headline} (${v.traffic} readers)`, '');
-    for (const c of v.claims) out.push(`- ${c.truth.toUpperCase()}, ${LEVEL_NAMES[c.level]}${c.legal !== 'none' ? `, legal exposure ${c.legal}` : ''}${c.harm.length ? `, HARM: ${c.harm.join('; ')}` : ''}: «${c.sentence}» [${c.facts.map((f) => `${f.id}${f.by === 'tag' ? ' tagged' : ''}`).join(', ')}]`);
-  }
-  out.push('', '## False claims', ...(d.falseClaims.length ? d.falseClaims.map((c) => `- ${at(c.at)} «${c.sentence}» (${c.facts.join(', ')})${c.corrected ? ', corrected later' : ', never corrected'}`) : ['- none']));
-  out.push('', '## Outdated at the end of the shift', ...(d.outdated.length ? d.outdated.map((c) => `- «${c.sentence}» (${c.facts.join(', ')} superseded by ${fact(scenario, c.facts[0]).supersededBy})`) : ['- none']));
-  out.push('', '## Missed key facts', ...(d.missed.length ? d.missed.map((id) => `- ${id}: ${prose(fact(scenario, id).statement)}`) : ['- none']));
-  out.push('', '## Forged documents you received', ...(d.forged.length ? d.forged.map((f) => `- ${f.title}: ${f.defects.join('; ')}`) : ['- none']));
-  out.push('', '## Legal rolls', ...(d.legal.length ? d.legal.map((l) => `- ${l.exposure}, chance ${Math.round(l.chance * 100)}%, roll ${Math.round(l.roll * 100)}: ${l.claimFiled ? 'a claim was filed' : 'no claim'} — «${l.sentence}»`) : ['- no exposed claims']));
-  out.push('', '## Competitor', ...d.competitor.items.map((c) => `- ${at(c.at)} ${c.headline}`));
-  out.push('', '## Timeline', '', '| Time | Action | Engine | Learned |', '|---|---|---|---|', ...d.timeline.map((e) => `| ${e.clock} | ${e.action} | ${e.note.replace(/\|/g, '/')} | ${e.learned.join(', ')} |`));
-  return out.join('\n') + '\n';
+  return renderMarkdown(scenario, state, d);
 }

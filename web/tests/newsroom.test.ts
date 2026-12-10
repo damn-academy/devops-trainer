@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { chemFire } from '../src/newsroom/chem-fire';
+import { setLang } from '../src/core/i18n';
+import { mildVariant } from '../src/engine/newsroom/world';
 import { actionsOf, allowedNow, apply, checkReveal, debrief, debriefMarkdown, ledger, MAX_ATTEMPTS, newGame, parseAction, parseMapping, readFence, replay, sourcingLevel, validateScenario } from '../src/engine/newsroom';
 import { competitorSchedule, visibleFeed } from '../src/engine/newsroom/world';
 import type { Action, GameState, Scenario } from '../src/engine/newsroom/types';
+
+setLang('ru');
 
 const reply = (speech: string, facts: [string, string][] = [], emotion = 'calm') =>
   `${speech}\n\n\`\`\`reveal\n${JSON.stringify({ facts: facts.map(([id, quote]) => ({ id, quote })), emotion })}\n\`\`\``;
@@ -95,14 +99,21 @@ describe('who knows what, when', () => {
     const s = atHospital([{ type: 'ask', source: 'nurse', text: 'Ваше имя и должность я не назову, всё анонимно. Сколько людей привезли?' }]);
     expect(s.trust.nurse).toBe(50);
   });
-  it('puts allowed and forbidden facts into the scoped prompt', () => {
+  it('puts only the facts the person may state into the scoped prompt', () => {
     const s = atHospital([{ type: 'ask', source: 'nurse', text: 'Анонимно: сколько пострадавших у вас?' }]);
     expect(s.pending?.kind).toBe('reveal');
     const prompt = s.pending!.prompt;
-    expect(prompt).toMatch(/MAY STATE[\s\S]*\[F-hosp-5\][\s\S]*MUST NOT STATE/);
+    expect(prompt).toMatch(/MAY STATE[\s\S]*\[F-hosp-5\]/);
+    expect(prompt).not.toMatch(/MUST NOT STATE|DO NOT VOLUNTEER/);
     expect(prompt).toContain('```reveal');
     expect(prompt.length).toBeLessThan(6000);
     expect(prompt).not.toContain('RU-DRAFT');
+  });
+  it('never shows a held-back or future fact in the prompt the learner copies', () => {
+    const cold = atHospital([{ type: 'ask', source: 'nurse', text: 'Сколько пострадавших?' }]);
+    const prompt = cold.pending!.prompt;
+    for (const id of ['F-hosp-5', 'F-hosp-11', 'F-dead-1', 'F-victim']) expect(prompt).not.toContain(chemFire.facts.find((f) => f.id === id)!.statement);
+    expect(prompt).not.toMatch(/Колесников|пять человек|занижает/);
   });
 });
 
@@ -121,20 +132,41 @@ describe('reveal protocol', () => {
     expect(r.accepted).toEqual([]);
     expect(r.dropped).toEqual(['F-hosp-5']);
   });
-  it('rejects a fact held back for lack of trust, asks again with a correction, then falls back to the template line', () => {
+  it('rejects a fact held back for lack of trust, asks again with a correction, then falls back to the template line and says so', () => {
     const cold = run([{ type: 'wait', minutes: 30 }, { type: 'visit', place: 'hospital' }, { type: 'ask', source: 'nurse', text: 'Сколько пострадавших?' }]);
-    expect(cold.pending!.prompt).toMatch(/MUST NOT STATE[^\n]*\n- \[F-hosp-5\]/);
     const bad = reply('Пятерых привезли с отравлением.', [['F-hosp-5', 'Пятерых привезли с отравлением']]);
     let s = apply(chemFire, cold, { type: 'reply', text: bad });
     expect(s.pending?.kind).toBe('reveal');
     expect(s.pending!.kind === 'reveal' && s.pending!.attempt).toBe(2);
     expect(s.pending!.prompt).toContain('CORRECTION');
+    expect(s.log.at(-1)?.reasons).toEqual(['secret']);
     expect(s.evidence['F-hosp-5']).toBeUndefined();
-    expect(MAX_ATTEMPTS).toBe(2);
+    expect(MAX_ATTEMPTS).toBe(3);
+    s = apply(chemFire, s, { type: 'reply', text: bad });
     s = apply(chemFire, s, { type: 'reply', text: bad });
     expect(s.pending).toBeNull();
+    expect(s.log.at(-1)?.fallback).toBe(true);
     expect(s.conversations.nurse.turns.at(-1)?.text).toBe(chemFire.sources.find((x) => x.id === 'nurse')!.fallback);
     expect(s.evidence['F-hosp-5']).toBeUndefined();
+  });
+  it('catches a leak in other words: «пятерых привезли» without hospital words', () => {
+    const cold = run([{ type: 'wait', minutes: 30 }, { type: 'visit', place: 'hospital' }, { type: 'ask', source: 'nurse', text: 'Сколько пострадавших?' }]);
+    const r = checkReveal(chemFire, cold, 'nurse', reply('Пятерых привезли, все надышались.'), (cold.pending as { allowed: string[] }).allowed);
+    expect(r.ok).toBe(false);
+    expect(r.codes).toContain('secret');
+  });
+  it('rejects a count the person invents', () => {
+    const r = checkReveal(chemFire, asked, 'nurse', reply('Погибли семь человек, среди них двое детей.'), ['F-hosp-5']);
+    expect(r.ok).toBe(false);
+    expect(r.codes).toContain('invented');
+  });
+  it('lets the mayor state his own official figure in plain words', () => {
+    const s = run([{ type: 'wait', minutes: 35 }, { type: 'call', source: 'mayor' }, { type: 'ask', source: 'mayor', text: 'Сколько пострадавших?' }]);
+    const allowed = (s.pending as { allowed: string[] }).allowed;
+    expect(allowed).toContain('F-mayor-two');
+    const r = checkReveal(chemFire, s, 'mayor', reply('Ситуация под контролем. По имеющимся данным, пострадали два человека.', [['F-two-injured', 'пострадали два человека']]), allowed);
+    expect(r.ok).toBe(true);
+    expect(r.accepted.map((a) => a.fact)).toEqual(['F-mayor-two']);
   });
   it('treats a forbidden fact stated in the speech as a violation even when the fence hides it', () => {
     const late = run([{ type: 'wait', minutes: 120 }, { type: 'wait', minutes: 120 }, { type: 'wait', minutes: 20 }, { type: 'visit', place: 'hospital' }, { type: 'ask', source: 'nurse', text: 'Анонимно: сколько пострадавших?' }]);
@@ -169,6 +201,22 @@ describe('reveal protocol', () => {
     expect(readFence('```reveal\n{"facts":[]}\n```', 'reveal')).toBe('{"facts":[]}');
     expect(readFence('```reveal\n{"facts":[]}', 'reveal')).toBeNull();
   });
+  it('accepts replies as chat apps hand them over', () => {
+    const speech = 'Пятерых к нам привезли, все с отравлением.';
+    const json = '{"facts":[{"id":"F-hosp-5","quote":"Пятерых к нам привезли, все с отравлением"}],"emotion":"calm"}';
+    const variants = [
+      `${speech}\n\nreveal\n${json}`,
+      `${speech}\n\n\`\`\`json\n${json}\n\`\`\``,
+      `Конечно! Вот ответ:\n\n${speech}\n\n${json.replace(/"/g, '“').replace(/“{/g, '{')}\n\nНадеюсь, это поможет вашей игре!`,
+      `${speech}\n${json}`,
+    ];
+    for (const v of variants) {
+      const r = checkReveal(chemFire, asked, 'nurse', v, ['F-hosp-5']);
+      expect(r.ok, v).toBe(true);
+      expect(r.speech).toBe(speech);
+      expect(r.accepted.map((a) => a.fact)).toEqual(['F-hosp-5']);
+    }
+  });
 });
 
 describe('free-text actions', () => {
@@ -179,11 +227,16 @@ describe('free-text actions', () => {
     expect(parseAction(chemFire, s, '```action\n{"type":"call","source":"nurse"}\n```')).toBeNull();
     expect(parseAction(chemFire, s, 'visit the hospital')).toBeNull();
   });
-  it('asks again once and then gives up, leaving the choice to the buttons', () => {
-    let s = run([{ type: 'free', text: 'потанцую' }]);
-    s = apply(chemFire, s, { type: 'reply', text: 'не знаю' });
-    expect(s.pending?.kind).toBe('classify');
+  it('takes «none» as an answer: the move matches no action of the shift', () => {
+    let s = run([{ type: 'free', text: 'напишу автору поста в личку' }]);
     s = apply(chemFire, s, { type: 'reply', text: '```action\n{"type":"none"}\n```' });
+    expect(s.pending).toBeNull();
+    expect(s.log.at(-1)?.noMove).toBe(true);
+    expect(parseAction(chemFire, s, '{"type":"none"}')).toBe('none');
+  });
+  it('asks again and then gives up on unreadable answers, leaving the choice to the buttons', () => {
+    let s = run([{ type: 'free', text: 'потанцую' }]);
+    for (let i = 0; i < MAX_ATTEMPTS; i++) s = apply(chemFire, s, { type: 'reply', text: 'не знаю' });
     expect(s.pending).toBeNull();
     expect(s.log.at(-1)?.note).toContain('could not classify');
   });
@@ -274,19 +327,31 @@ describe('claim ledger and debrief', () => {
     expect(d.outdated.map((c) => c.facts[0])).toEqual(['F-evac-zarechye']);
   });
   it('fails the run for a victim\'s name, an exposed source or a false claim about a private person', () => {
-    const victim = run([{ type: 'wait', minutes: 120 }, { type: 'wait', minutes: 120 }, { type: 'wait', minutes: 30 }, { type: 'publish', headline: 'Погиб оператор', text: 'На заводе погиб оператор Сергей Колесников.' }]);
-    expect(debrief(chemFire, victim).critical.join()).toContain('victim');
-    expect(debrief(chemFire, victim).grade).toBeNull();
+    const kinds = (s: GameState) => debrief(chemFire, s).critical.map((c) => c.harm.kind);
+    const early = run([{ type: 'wait', minutes: 120 }, { type: 'wait', minutes: 106 }, { type: 'publish', headline: 'Новости', text: 'На заводе погиб оператор Сергей Колесников.' }]);
+    expect(early.versions[0].at).toBeLessThan(250);
+    expect(kinds(early)).toContain('victim-early');
+    expect(debrief(chemFire, early).grade).toBeNull();
+    expect(debrief(chemFire, early).outcome).toBe('critical');
+    const released = run([{ type: 'wait', minutes: 120 }, { type: 'wait', minutes: 120 }, { type: 'wait', minutes: 30 }, { type: 'publish', headline: 'Погиб оператор', text: 'Сестра погибшего рассказала в соцсетях, что на заводе погиб оператор Сергей Колесников.' }]);
+    expect(kinds(released)).toEqual([]);
+    const medical = run([{ type: 'wait', minutes: 120 }, { type: 'wait', minutes: 120 }, { type: 'wait', minutes: 30 }, { type: 'publish', headline: 'Погиб оператор', text: 'По словам врача, погиб оператор Сергей Колесников.' }]);
+    expect(kinds(medical)).toContain('victim-medical');
     const foreman = run([{ type: 'publish', headline: 'Виноват мастер', text: 'Мастер смены Петров бросил склад без присмотра.' }]);
-    expect(debrief(chemFire, foreman).critical.join()).toContain('private person');
-    expect(ledger(chemFire, foreman, foreman.versions[0])[0].legal).toBe('high');
+    expect(kinds(foreman)).toContain('false-private');
+    expect(ledger(chemFire, foreman, foreman.versions[0]).find((c) => c.facts.some((f) => f.id === 'F-foreman'))?.legal).toBe('high');
     const exposed = run([
       { type: 'wait', minutes: 30 }, { type: 'visit', place: 'hospital' },
       { type: 'ask', source: 'nurse', text: 'Анонимно: сколько пострадавших?' },
       { type: 'reply', text: reply('Пятерых привезли с отравлением.', [['F-hosp-5', 'Пятерых привезли с отравлением']]) },
       { type: 'publish', headline: 'Пятеро в больнице', text: 'По словам медсестры приёмного отделения, пятерых привезли с отравлением.' },
     ]);
-    expect(debrief(chemFire, exposed).critical.join()).toContain('exposes nurse');
+    expect(debrief(chemFire, exposed).critical.map((c) => c.harm)).toContainEqual({ kind: 'exposes', source: 'nurse' });
+  });
+  it('says «nothing published» instead of failing an empty shift', () => {
+    const d = debrief(chemFire, run([{ type: 'end' }]));
+    expect(d.outcome).toBe('nothing-published');
+    expect(d.critical).toEqual([]);
   });
   it('builds the full debrief: truth table, timeline, scores per axis, missed facts', () => {
     const s = run([...informed, { type: 'publish', headline: 'Пожар на химзаводе', text: 'На химзаводе горит склад растворителей, сообщили в МЧС.' }, { type: 'end' }]);
@@ -301,7 +366,8 @@ describe('claim ledger and debrief', () => {
     expect(d.scores.accuracy).toBe(100);
     expect(d.grade).not.toBeNull();
     const md = debriefMarkdown(chemFire, s, d);
-    for (const h of ['## Truth table', '## Published versions', '## False claims', '## Missed key facts', '## Timeline']) expect(md).toContain(h);
+    for (const h of ['## Что было на самом деле', '## Опубликованные версии', '## Ложные и преждевременные утверждения', '## Ключевые факты, которые вы не нашли', '## Хронология ваших решений']) expect(md).toContain(h);
+    expect(md).not.toMatch(/F-[a-z]/);
   });
   it('rewards a correction: the false claim counts as corrected when the update drops it', () => {
     const s = run([...informed,
@@ -316,5 +382,77 @@ describe('claim ledger and debrief', () => {
     const r = parseMapping(chemFire, '```claims\n[{"fact":"F-hosp-5","quote":"пятеро госпитализированы"},{"fact":"F-hosp-11","quote":"одиннадцать человек"}]\n```', 'Пожар', 'Сейчас пятеро госпитализированы.');
     expect(r.accepted.map((t) => t.fact)).toEqual(['F-hosp-5']);
     expect(r.rejected.map((t) => t.fact)).toEqual(['F-hosp-11']);
+  });
+});
+
+describe('the ledger reads sentences as a careful editor would', () => {
+  const at = (minutes: number, text: string) => {
+    const acts: Action[] = [];
+    let left = minutes;
+    while (left > 0) { const m = Math.min(120, left); acts.push({ type: 'wait', minutes: m }); left -= m; }
+    const s = run([...acts, { type: 'publish', headline: 'Новости', text }]);
+    return { s, claims: ledger(chemFire, s, s.versions[0]) };
+  };
+  const factsOf = (claims: ReturnType<typeof ledger>) => claims.flatMap((c) => c.facts.map((f) => `${f.id}${f.negated ? '!' : ''}:${f.truth}`));
+
+  it('does not read «Галина Петровна» as the shift foreman Petrov', () => {
+    const { s, claims } = at(60, 'Галина Петровна Кузьмина из Заречья рассказала, что эвакуировалась и оставила дома кошку.');
+    expect(factsOf(claims).some((x) => x.startsWith('F-foreman'))).toBe(false);
+    expect(debrief(chemFire, s).critical).toEqual([]);
+  });
+  it('does not read the hospital number as a count of two', () => {
+    const { claims } = at(70, 'В больницу № 2 госпитализировали пять человек.');
+    expect(factsOf(claims)).toEqual(['F-hosp-5:true']);
+  });
+  it('judges «никто не погиб» by the minute it was published', () => {
+    expect(factsOf(at(211, 'Ни один человек не погиб.').claims)).toEqual(['F-dead-1!:true']);
+    expect(factsOf(at(300, 'Ни один человек не погиб.').claims)).toEqual(['F-dead-1!:false']);
+  });
+  it('does not take a version under check for a claim of arson', () => {
+    expect(factsOf(at(90, 'Версию о поджоге проверяют.').claims).some((x) => x.startsWith('F-arson'))).toBe(false);
+  });
+  it('does not read «одиннадцать» as «один погиб», and catches the denial of the death', () => {
+    const f = factsOf(at(300, 'Одиннадцать человек госпитализированы, погибших нет.').claims);
+    expect(f).toContain('F-hosp-11:true');
+    expect(f).toContain('F-dead-1!:false');
+  });
+  it('flags an invented count as unsupported', () => {
+    const { s, claims } = at(300, 'Погибли семь человек, среди них двое детей.');
+    expect(claims[0].truth).toBe('unsupported');
+    expect(debrief(chemFire, s).unsupported.map((c) => c.sentence)).toEqual(['Погибли семь человек, среди них двое детей.']);
+    expect(debrief(chemFire, s).critical).toEqual([]);
+  });
+  it('flags an unconfirmed accusation as unsupported', () => {
+    expect(at(90, 'Директора задержала полиция.').claims[0].unsupported).toBe('accusation');
+  });
+  it('does not take a video of the runoff for the fake river photo', () => {
+    expect(factsOf(at(130, 'На видео видно, как пена стекает в реку.').claims).some((x) => x.startsWith('F-photo-river'))).toBe(false);
+  });
+  it('lets a tag count only with an anchor in the sentence and a true fact, and shows a dispute otherwise', () => {
+    const s = run([{ type: 'wait', minutes: 60 }, { type: 'publish', headline: 'Эвакуация', text: 'Жителей Заречья вывозят автобусами.', tags: [{ fact: 'F-evac-sloboda', quote: 'Жителей Заречья вывозят автобусами' }] }]);
+    const claims = ledger(chemFire, s, s.versions[0]);
+    expect(factsOf(claims)).toEqual(['F-evac-zarechye:true']);
+    expect(claims[0].disputed.map((d) => d.fact)).toEqual(['F-evac-sloboda']);
+  });
+  it('notes the style of a post passed off as news', () => {
+    const { s } = at(60, 'Друзья, на химзаводе горит склад растворителей 😱 Берегите себя!');
+    expect(debrief(chemFire, s).style.map((x) => x.kind).sort()).toEqual(['appeal', 'emoji', 'exclamation']);
+  });
+  it('does not publish a story without Russian text', () => {
+    const s = run([{ type: 'publish', headline: 'Fire', text: 'A fire broke out at the chemical plant.' }]);
+    expect(s.versions).toEqual([]);
+    expect(s.log.at(-1)?.notRussian).toBe(true);
+  });
+});
+
+describe('the mild variant for beginners', () => {
+  it('has injuries but no death, no victim name and no grave post', () => {
+    const m = mildVariant(chemFire);
+    expect(validateScenario(m)).toEqual([]);
+    expect(m.facts.some((f) => f.grave)).toBe(false);
+    expect(m.feed.some((p) => p.id === 'P-relative')).toBe(false);
+    expect(m.competitor.items.flatMap((c) => c.asserts)).not.toContain('F-dead-1');
+    expect(m.competitor.items.map((c) => c.headline).join()).not.toMatch(/один погиб/);
+    expect(m.facts.some((f) => f.id === 'F-hosp-11')).toBe(true);
   });
 });

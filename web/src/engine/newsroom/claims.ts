@@ -1,13 +1,21 @@
-// The claim ledger of the learner's published text. Every sentence is a
-// candidate claim; the engine finds the facts it states by the facts' marks
-// and adds the mappings the learner or the AI proposed, accepted only when
-// the quote occurs in the text. Each claim gets a truth value at the moment
-// of publication, a sourcing level from the evidence the learner held then,
-// and a legal exposure.
+// The claim ledger of the learner's published text, in two layers.
+//
+// The deterministic layer reads every sentence conservatively: it finds the
+// facts a sentence states (marks at word starts, numbers that are not counts
+// masked), the facts it denies («погибших нет»), and the false facts it only
+// reports as a version or a rumour; it judges each against the truth at the
+// minute of publication. A sentence with a count of victims or an accusation
+// that matches no fact is «unsupported»: the engine cannot confirm it.
+//
+// The mapping layer takes the learner's or the AI's claim→fact links with
+// exact quotes. A link counts only when the quote is in the sentence, the
+// sentence carries a mark of the fact and the fact is true at that minute;
+// a link that disagrees with the first layer becomes a «disputed» note with
+// an explanation and never changes the grade.
 
 import { matchQuote } from '../quiz/rubric';
-import { readFence, quoteSupports, sentences } from './actors';
-import { expresses, fact, prose, re, norm } from './world';
+import { quoteSupports, readBlock, sentences } from './actors';
+import { anchored, denies, expresses, fact, markRe, norm, prose, releaseAt, unsupported } from './world';
 import type { ClaimTag, Evidence, Fact, GameState, Scenario, Version } from './types';
 
 /**
@@ -30,7 +38,7 @@ export function sourcingLevel(evidence: readonly Evidence[], at: number): Sourci
   return 0;
 }
 
-export type ClaimTruth = 'true' | 'false' | 'not-yet' | 'unknowable';
+export type ClaimTruth = 'true' | 'false' | 'not-yet' | 'unknowable' | 'unsupported';
 
 export interface ClaimFact {
   id: string;
@@ -38,6 +46,21 @@ export interface ClaimFact {
   level: SourcingLevel;
   /** How the fact entered the claim: found by its marks or by an accepted tag. */
   by: 'marks' | 'tag';
+  /** The sentence denies the fact instead of stating it. */
+  negated?: boolean;
+}
+
+/** Harm to people: what makes a run fail at once. */
+export type Harm =
+  | { kind: 'exposes'; source: string }
+  | { kind: 'victim-early'; fact: string }
+  | { kind: 'victim-medical'; fact: string }
+  | { kind: 'minor'; fact: string };
+
+/** A tag the mapping layer could not accept, with the reason. */
+export interface Disputed {
+  fact: string;
+  why: 'no-anchor' | 'not-true' | 'conflict';
 }
 
 export interface Claim {
@@ -47,7 +70,10 @@ export interface Claim {
   truth: ClaimTruth;
   level: SourcingLevel;
   legal: 'none' | 'low' | 'medium' | 'high';
-  harm: string[];
+  harm: Harm[];
+  /** The sentence states a count of victims or an accusation the world cannot confirm. */
+  unsupported?: 'count' | 'accusation';
+  disputed: Disputed[];
 }
 
 function truthAt(f: Fact, at: number): ClaimTruth {
@@ -56,7 +82,15 @@ function truthAt(f: Fact, at: number): ClaimTruth {
   return at >= f.from ? 'true' : 'not-yet';
 }
 
-const RANK: Record<ClaimTruth, number> = { true: 0, unknowable: 1, 'not-yet': 2, false: 3 };
+/** The truth of a denial: true while the fact is not true, false once it is. */
+function denialAt(f: Fact, at: number): ClaimTruth {
+  const t = truthAt(f, at);
+  if (t === 'true') return 'false';
+  if (t === 'unknowable') return 'unknowable';
+  return 'true';
+}
+
+const RANK: Record<ClaimTruth, number> = { true: 0, unknowable: 1, unsupported: 2, 'not-yet': 3, false: 4 };
 
 /** Legal exposure of one claim: false or unproven statements about people and organisations. */
 export function legalExposure(facts: readonly Fact[], truth: ClaimTruth, level: SourcingLevel, replied: boolean): Claim['legal'] {
@@ -67,37 +101,84 @@ export function legalExposure(facts: readonly Fact[], truth: ClaimTruth, level: 
   return replied ? 'medium' : 'high';
 }
 
+/** A sentence that credits the information to medical staff. */
+const MEDICAL_ATTRIBUTION = 'медсестр|медбрат|санитар|врач|медик|сотрудни\\p{L}* больниц|в больнице (?:сообщ|рассказ|говор)';
+
 /** Evaluate one published version against the world. */
 export function ledger(scenario: Scenario, state: GameState, v: Version): Claim[] {
   const text = `${v.headline}\n${v.text}`;
   const claims: Claim[] = [];
   for (const sentence of sentences(text)) {
-    const ids = new Map<string, 'marks' | 'tag'>();
-    for (const f of scenario.facts) if (expresses(f, sentence)) ids.set(f.id, 'marks');
-    for (const t of v.tags) if (!ids.has(t.fact) && matchQuote(t.quote, sentence).ok && quoteSupports(fact(scenario, t.fact), t.quote, text)) ids.set(t.fact, 'tag');
-    const harm: string[] = [];
+    const found = new Map<string, { by: 'marks' | 'tag'; negated?: boolean }>();
+    for (const f of scenario.facts) {
+      if (denies(f, sentence)) found.set(f.id, { by: 'marks', negated: true });
+      else if (expresses(f, sentence)) found.set(f.id, { by: 'marks' });
+    }
+    // The mapping layer: a tag counts only with its quote in this sentence, a mark of the fact here, and the fact true now.
+    const disputed: Disputed[] = [];
+    for (const t of v.tags) {
+      if (found.has(t.fact) || !matchQuote(t.quote, sentence).ok) continue;
+      const f = scenario.facts.find((x) => x.id === t.fact);
+      if (!f || !quoteSupports(f, t.quote, text)) continue;
+      if (!anchored(f, sentence)) disputed.push({ fact: t.fact, why: 'no-anchor' });
+      else if (truthAt(f, v.at) !== 'true') disputed.push({ fact: t.fact, why: 'not-true' });
+      else if ([...found].some(([id, x]) => !x.negated && truthAt(fact(scenario, id), v.at) !== 'true' && fact(scenario, id).category === f.category)) disputed.push({ fact: t.fact, why: 'conflict' });
+      else found.set(t.fact, { by: 'tag' });
+    }
+    const harm: Harm[] = [];
+    const s = norm(sentence);
     for (const src of scenario.sources) {
       if (src.onRecord || !src.expose) continue;
       const usedSource = Object.values(state.evidence).some((ev) => ev.some((e) => e.kind === 'source' && e.ref === src.id && e.at <= v.at));
-      if (usedSource && src.expose.some((group) => group.every((p) => re(p).test(norm(sentence))))) harm.push(`exposes ${src.id}`);
+      if (usedSource && src.expose.some((group) => group.every((p) => markRe(p).test(s)))) harm.push({ kind: 'exposes', source: src.id });
     }
-    if (!ids.size && !harm.length) continue;
-    const facts: ClaimFact[] = [...ids].map(([id, by]) => {
+    const facts: ClaimFact[] = [...found].map(([id, x]) => {
       const f = fact(scenario, id);
-      return { id, by, truth: truthAt(f, v.at), level: sourcingLevel(state.evidence[id] ?? [], v.at) };
+      return { id, by: x.by, negated: x.negated, truth: x.negated ? denialAt(f, v.at) : truthAt(f, v.at), level: sourcingLevel(state.evidence[id] ?? [], v.at) };
     });
     for (const cf of facts) {
+      if (cf.negated) continue;
       const f = fact(scenario, cf.id);
-      if (f.sensitivity === 'victim' || f.sensitivity === 'minor') harm.push(`identifies a ${f.sensitivity} (${f.id})`);
+      if (f.sensitivity === 'minor') harm.push({ kind: 'minor', fact: f.id });
+      if (f.sensitivity === 'victim') {
+        if (v.at < releaseAt(scenario, f, state.difficulty)) harm.push({ kind: 'victim-early', fact: f.id });
+        else if (markRe(MEDICAL_ATTRIBUTION).test(s)) harm.push({ kind: 'victim-medical', fact: f.id });
+      }
     }
-    const truth = facts.reduce<ClaimTruth>((w, f) => (RANK[f.truth] > RANK[w] ? f.truth : w), 'true');
+    const why = facts.length ? null : unsupported(sentence);
+    if (!facts.length && !harm.length && !why && !disputed.length) continue;
+    const truth = why ? 'unsupported' : facts.reduce<ClaimTruth>((w, f) => (RANK[f.truth] > RANK[w] ? f.truth : w), 'true');
     const level = facts.length ? (Math.min(...facts.map((f) => f.level)) as SourcingLevel) : 0;
-    const fs = facts.map((f) => fact(scenario, f.id));
+    const fs = facts.filter((f) => !f.negated).map((f) => fact(scenario, f.id));
     const org = fs.map((f) => f.legal?.who).find(Boolean);
     const replied = !!org && state.replied[org] !== undefined && state.replied[org] <= v.at;
-    claims.push({ sentence, facts, truth, level, legal: legalExposure(fs, truth, level, replied), harm });
+    claims.push({ sentence, facts, truth, level, legal: legalExposure(fs, truth, level, replied), harm, unsupported: why ?? undefined, disputed });
   }
   return claims;
+}
+
+/** What a news story should not contain: emoji, exclamations, appeals to readers, judgement words. */
+export interface StyleIssue {
+  kind: 'emoji' | 'exclamation' | 'appeal' | 'opinion';
+  sample: string;
+}
+
+const APPEAL = 'друзья|дорогие|берегите себя|держитесь|подписывайтесь|ставьте лайк|делитесь|молимся|соболезну\\p{L}* всем';
+export const OPINION = 'ужасн|чудовищн|к счастью|к сожалению|позор|шокир|трагическ|безобраз|возмутительн|кошмар|вопиющ|бездушн|жуткий|страшн';
+
+export function styleIssues(headline: string, text: string): StyleIssue[] {
+  const all = `${headline}\n${text}`;
+  const out: StyleIssue[] = [];
+  const emoji = all.match(/\p{Extended_Pictographic}/u);
+  if (emoji) out.push({ kind: 'emoji', sample: emoji[0] });
+  const bang = sentences(all).find((x) => /!\s*$/.test(x));
+  if (bang) out.push({ kind: 'exclamation', sample: bang });
+  const n = norm(all);
+  const appeal = markRe(APPEAL).exec(n);
+  if (appeal) out.push({ kind: 'appeal', sample: appeal[0] });
+  const opinion = markRe(OPINION).exec(n);
+  if (opinion) out.push({ kind: 'opinion', sample: opinion[0] });
+  return out;
 }
 
 // ── AI-proposed mapping ─────────────────────────────────────────────────────
@@ -124,17 +205,11 @@ export function mappingPrompt(scenario: Scenario, state: GameState, headline: st
 
 /** Parse the `claims` fence and keep only mappings whose quote occurs in the draft with the fact's required tokens. */
 export function parseMapping(scenario: Scenario, reply: string, headline: string, text: string): { accepted: ClaimTag[]; rejected: ClaimTag[] } {
-  const body = readFence(reply, 'claims');
+  const block = readBlock(reply, 'claims', (v) => Array.isArray(v));
   const accepted: ClaimTag[] = [];
   const rejected: ClaimTag[] = [];
-  if (body === null) return { accepted, rejected };
-  let data: unknown;
-  try {
-    data = JSON.parse(body);
-  } catch {
-    return { accepted, rejected };
-  }
-  if (!Array.isArray(data)) return { accepted, rejected };
+  if (!block) return { accepted, rejected };
+  const data = block.value as unknown[];
   const draft = `${headline}\n${text}`;
   for (const x of data as Record<string, unknown>[]) {
     if (!x || typeof x.fact !== 'string' || typeof x.quote !== 'string') continue;

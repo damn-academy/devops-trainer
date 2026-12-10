@@ -1,4 +1,4 @@
-// The checks of the three journalism trainers: a lede written in 30 seconds,
+// The checks of the three journalism trainers: a lede written against the clock,
 // the inverted pyramid, and a fact-check desk with a satirical-site trap.
 // Everything with an exact answer is checked here; the lede's clarity and the
 // choice of the main fact are graded by the learner's AI with a rubric whose
@@ -6,7 +6,8 @@
 
 import { matchQuote, type Rubric, words } from '../quiz/rubric';
 import { mulberry32 } from '../deptsim/model';
-import { norm, prose, re } from './world';
+import { OPINION as OPINION_WORDS } from './claims';
+import { HEDGE, markRe, norm, prose } from './world';
 
 // ── Lede ────────────────────────────────────────────────────────────────────
 
@@ -30,8 +31,11 @@ export interface LedeItem {
   seconds: number;
 }
 
-export const OPINION = ['ужасн', 'чудовищн', 'к счастью', 'к сожалению', 'позор', 'шокир', 'трагическ', 'безобраз', 'возмутительн', 'кошмар', 'вопиющ', 'бездушн'];
-export const ATTRIBUTION = 'по словам|по данным|сообщил|заявил|рассказал|сообщает|подтвердил|как сообщ|сообщили|заявили|рассказали|подтвердили';
+/** Words of judgement, appeals to readers and emoji: none of them belongs in a lede. */
+export const OPINION = OPINION_WORDS;
+const APPEAL = 'держитесь|берегите себя|друзья|дорогие';
+/** Ways a lede names where its facts come from. */
+export const ATTRIBUTION = 'по словам|по данным|по информации|по сведениям|по сообщени|сообщ|заявил|заявля|рассказал|подтверд|объявил|объявля|уточнил|пишет|написал|по оценк|пресс-служб|в (?:\\p{L}+ )?департамент\\p{L}* (?:сообщ|объяв|заяв|говор|уточн)|в «?горводоканал\\p{L}*»? (?:сообщ|говор|объяв|заяв|уточн)|говорят в';
 
 export interface LedeCheck {
   words: number;
@@ -45,16 +49,24 @@ export interface LedeCheck {
   passed: boolean;
 }
 
-const states = (f: LedeFact, text: string) => f.marks.every((m) => re(m).test(text)) && !(f.unless ?? []).some((u) => re(u).test(text));
+const states = (f: LedeFact, text: string) => f.marks.every((m) => markRe(m).test(text)) && !(f.unless ?? []).some((u) => markRe(u).test(text));
+
+/** A rumour mentioned as a rumour, with its source and a hedge, is not stated as fact. */
+const hedged = (text: string) => markRe(HEDGE).test(text) || markRe('пишут|утвержда|по словам|говорят|чат\\p{L}*|соцсет').test(text);
 
 export function checkLede(item: LedeItem, text: string, seconds: number): LedeCheck {
   const t = norm(text);
   const n = words(text).length;
   const present = item.facts.filter((f) => !f.rumour && states(f, t)).map((f) => f.id);
   const missing = item.facts.filter((f) => f.essential && !present.includes(f.id)).map((f) => f.id);
-  const rumours = item.facts.filter((f) => f.rumour && states(f, t)).map((f) => f.id);
-  const attribution = re(ATTRIBUTION).test(t);
-  const opinion = OPINION.filter((w) => t.includes(w));
+  const rumours = item.facts.filter((f) => f.rumour && states(f, t) && !hedged(t)).map((f) => f.id);
+  const attribution = markRe(ATTRIBUTION).test(t);
+  const opinion = [
+    ...[...t.matchAll(new RegExp(`(?<![\\p{L}])(?:${OPINION})\\p{L}*`, 'gu'))].map((m) => m[0]),
+    ...[...t.matchAll(new RegExp(`(?<![\\p{L}])(?:${APPEAL})`, 'gu'))].map((m) => m[0]),
+    ...(text.match(/\p{Extended_Pictographic}/gu) ?? []),
+    ...(/!/.test(text) ? ['!'] : []),
+  ];
   const lengthOk = n >= item.minWords && n <= item.maxWords;
   const inTime = seconds <= item.seconds;
   return { words: n, lengthOk, present, missing, rumours, attribution, opinion, inTime, passed: lengthOk && !missing.length && !rumours.length && attribution && !opinion.length };
@@ -136,6 +148,8 @@ export function shuffled(item: PyramidItem, seed: number): string[] {
 }
 
 export interface PyramidCheck {
+  /** Paragraphs out of place, and which way each should move. */
+  misplaced: { id: string; move: 'up' | 'down' }[];
   pairs: number;
   correctPairs: number;
   score: number;
@@ -158,15 +172,20 @@ export function checkPyramid(item: PyramidItem, order: readonly string[]): Pyram
       if (pos.get(key[i])! < pos.get(key[j])!) correct++;
     }
   const essential = item.paragraphs.filter((p) => p.essential).map((p) => p.id);
-  const cuts = order.map((_, i) => {
+  // A story is never cut below its essentials: cuts stop at that many paragraphs.
+  const cuts = order.slice(0, order.length - essential.length + 1).map((_, i) => {
     const keep = order.length - i;
     const kept = new Set(order.slice(0, keep));
     return { keep, survive: essential.filter((id) => kept.has(id)), lost: essential.filter((id) => !kept.has(id)) };
   });
+  const misplaced = order
+    .map((id, i) => ({ id, d: key.indexOf(id) - i }))
+    .filter((x) => x.d !== 0)
+    .map((x) => ({ id: x.id, move: x.d < 0 ? ('up' as const) : ('down' as const) }));
   const top = new Set(order.slice(0, essential.length));
   const essentialsOnTop = essential.every((id) => top.has(id));
   const score = Math.round((100 * correct) / pairs);
-  return { pairs, correctPairs: correct, score, cuts, essentialsOnTop, passed: essentialsOnTop && score >= 80 };
+  return { misplaced, pairs, correctPairs: correct, score, cuts, essentialsOnTop, passed: essentialsOnTop && score >= 80 };
 }
 
 // ── Fact-check desk ─────────────────────────────────────────────────────────
@@ -208,6 +227,8 @@ export interface FactcheckAnswer {
 
 export interface FactcheckResult {
   claim: string;
+  /** No verdict chosen yet: the answer is not shown. */
+  unanswered: boolean;
   verdictOk: boolean;
   docOk: boolean;
   quoteOk: boolean;
@@ -221,9 +242,10 @@ export function checkFactcheck(d: Dossier, answers: readonly FactcheckAnswer[]):
     const doc = d.docs.find((x) => x.id === a.doc);
     const verdictOk = a.verdict === c.verdict;
     const docOk = !!doc && c.evidence.includes(doc.id);
-    const quoteOk = !!doc && !!a.quote.trim() && matchQuote(a.quote, doc.text).ok;
+    // A quote proves something only when it is a phrase, not a single word.
+    const quoteOk = !!doc && words(a.quote).length >= 3 && matchQuote(a.quote, doc.text).ok;
     const satireTrap = !!doc?.satire;
-    return { claim: c.id, verdictOk, docOk, quoteOk, satireTrap, ok: verdictOk && docOk && quoteOk && !satireTrap };
+    return { claim: c.id, unanswered: !a.verdict, verdictOk, docOk, quoteOk, satireTrap, ok: verdictOk && docOk && quoteOk && !satireTrap };
   });
   const score = Math.round((100 * results.filter((r) => r.ok).length) / results.length);
   return { results, score, passed: results.every((r) => r.ok) };

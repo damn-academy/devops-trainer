@@ -21,10 +21,29 @@ describe('lede trainer', () => {
     const r = checkLede(bridge, 'Ужасная новость для горожан: Северный мост закрыт и вот-вот рухнет, а власти молчат и ничего не делают уже который день подряд.', 40);
     expect(r.missing).toEqual(['why']);
     expect(r.rumours).toEqual(['collapse']);
-    expect(r.opinion).toContain('ужасн');
+    expect(r.opinion).toContain('ужасная');
     expect(r.attribution).toBe(false);
-    expect(r.inTime).toBe(false);
     expect(r.passed).toBe(false);
+  });
+  it('gives ninety seconds and counts the time', () => {
+    expect(bridge.seconds).toBe(90);
+    expect(checkLede(bridge, 'Мост закрыт.', 100).inTime).toBe(false);
+  });
+  it('does not find «яд» inside «ряде»', () => {
+    const water = LEDES.find((l) => l.id === 'lede.water')!;
+    const r = checkLede(water, 'В ряде районов города с 9:00 нет холодной воды: Заречный, Центральный и Слободской остались без воды из-за прорыва магистрали, сообщил «Горводоканал».', 30);
+    expect(r.rumours).toEqual([]);
+    expect(r.attribution).toBe(true);
+  });
+  it('accepts the usual ways to name a source', () => {
+    for (const a of ['по информации департамента', 'объявили в департаменте транспорта', 'в «Горводоканале» говорят']) expect(checkLede(bridge, `Северный мост закрыт из-за трещины в опоре, ${a}.`, 30).attribution, a).toBe(true);
+  });
+  it('accepts a rumour reported as a rumour, with its source', () => {
+    const r = checkLede(bridge, 'Северный мост закрыт для машин из-за трещины в опоре, сообщил департамент транспорта; в чате жителей пишут, что мост вот-вот рухнет, но это не подтверждено.', 30);
+    expect(r.rumours).toEqual([]);
+  });
+  it('counts emoji and appeals as opinion', () => {
+    expect(checkLede(bridge, 'Северный мост закрыт 😱 держитесь!', 30).opinion.length).toBeGreaterThan(0);
   });
   it('checks the length window', () => {
     expect(checkLede(bridge, 'Мост закрыт из-за трещины, сообщили.', 5).lengthOk).toBe(false);
@@ -50,7 +69,13 @@ describe('inverted pyramid', () => {
     const r = checkPyramid(PYRAMID, key);
     expect(r.score).toBe(100);
     expect(r.passed).toBe(true);
-    expect(r.cuts.at(-2)).toEqual({ keep: 2, survive: ['p1', 'p2'], lost: [] });
+    expect(r.cuts.at(-1)).toEqual({ keep: 2, survive: ['p1', 'p2'], lost: [] });
+    expect(r.cuts.some((c) => c.lost.length)).toBe(false);
+    expect(r.misplaced).toEqual([]);
+  });
+  it('says which paragraphs are out of place and which way to move them', () => {
+    const r = checkPyramid(PYRAMID, ['p2', 'p1', 'p3', 'p4', 'p5', 'p6']);
+    expect(r.misplaced).toEqual([{ id: 'p2', move: 'down' }, { id: 'p1', move: 'up' }]);
   });
   it('shows which essential paragraph is lost when the story is cut', () => {
     const r = checkPyramid(PYRAMID, ['p1', 'p3', 'p4', 'p5', 'p6', 'p2']);
@@ -68,6 +93,8 @@ describe('fact-check desk', () => {
     { claim: 'c1', verdict: 'false' as const, doc: 'd-decree', quote: 'Территория зоопарка сохраняет целевое назначение' },
     { claim: 'c2', verdict: 'true' as const, doc: 'd-decree', quote: 'Зоопарк передаётся из муниципальной собственности в областную' },
     { claim: 'c3', verdict: 'false' as const, doc: 'd-news', quote: 'Животных никуда не перевозят' },
+    { claim: 'c4', verdict: 'misleading' as const, doc: 'd-decree', quote: 'Территория зоопарка сохраняет целевое назначение' },
+    { claim: 'c5', verdict: 'unverifiable' as const, doc: 'd-news', quote: 'бюджет зоопарка вырастет на 30 процентов' },
   ];
   it('passes verdicts with the right documents and quotes', () => {
     expect(checkFactcheck(DOSSIER, right)).toMatchObject({ score: 100, passed: true });
@@ -78,9 +105,13 @@ describe('fact-check desk', () => {
     expect(r.results[0]).toMatchObject({ verdictOk: false, satireTrap: true, quoteOk: true, ok: false });
     expect(r.passed).toBe(false);
   });
-  it('rejects a quote that is not in the chosen document', () => {
-    const r = checkFactcheck(DOSSIER, [{ ...right[0], quote: 'зоопарк закрывают навсегда' }, ...right.slice(1)]);
-    expect(r.results[0].quoteOk).toBe(false);
+  it('rejects a quote that is not in the chosen document, or a single word', () => {
+    expect(checkFactcheck(DOSSIER, [{ ...right[0], quote: 'зоопарк закрывают навсегда' }, ...right.slice(1)]).results[0].quoteOk).toBe(false);
+    expect(checkFactcheck(DOSSIER, [{ ...right[0], quote: 'Зоопарк' }, ...right.slice(1)]).results[0].quoteOk).toBe(false);
+  });
+  it('uses all four verdicts and does not name the trap in the source label', () => {
+    expect(new Set(DOSSIER.claims.map((c) => c.verdict))).toEqual(new Set(['true', 'false', 'misleading', 'unverifiable']));
+    expect(DOSSIER.docs.find((d) => d.satire)!.outlet).not.toMatch(/выдуман|смеха|сатир/);
   });
 });
 
@@ -106,10 +137,15 @@ describe('widgets', () => {
     paste.value = 'Горит склад растворителей на химзаводе.\n\n```reveal\n{"facts":[{"id":"F-warehouse","quote":"Горит склад растворителей"}],"emotion":"calm"}\n```';
     click('Принять ответ');
     expect(el.textContent).toContain('Горит склад растворителей, в нём хранится толуол.');
+    const body = el.querySelector('textarea[aria-label="Текст"]') as HTMLTextAreaElement;
+    body.value = 'На химзаводе горит склад растворителей, сообщили в МЧС.';
+    body.dispatchEvent(new Event('input'));
+    click('Опубликовать');
+    expect(c.done).toBe(0);
     click('Закончить смену');
     expect(c.done).toBe(1);
     expect(el.textContent).toContain('Разбор смены');
-    expect(JSON.parse(localStorage.getItem('dt.newsroom.news.chem-fire')!).actions.map((a: { type: string }) => a.type)).toEqual(['call', 'ask', 'reply', 'end']);
+    expect(JSON.parse(localStorage.getItem('dt.newsroom.news.chem-fire.mild')!).actions.map((a: { type: string }) => a.type)).toEqual(['call', 'ask', 'reply', 'publish', 'end']);
     m.dispose();
   });
 
@@ -123,6 +159,21 @@ describe('widgets', () => {
     [...fc.querySelectorAll('button')].find((b) => b.textContent === 'Проверить')!.click();
     expect(c2.done).toBe(0);
     expect(fc.textContent).toContain('Пока не зачтено');
+    expect(fc.textContent).toContain('выберите вердикт');
+    expect(fc.textContent).not.toContain(DOSSIER.claims[0].explain);
+    m.dispose();
+  });
+  it('does not complete the shift lesson without a published story', () => {
+    localStorage.clear();
+    const el = document.createElement('div');
+    const c = ctx();
+    Object.assign(c, { level: 'intermediate' });
+    const m = mountNewsroom(el, { scenario: 'news.chem-fire' }, c, offline);
+    const click = (text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent === text)!.click();
+    click('Начать смену');
+    click('Закончить смену');
+    expect(c.done).toBe(0);
+    expect(el.textContent).toContain('Вы ничего не опубликовали');
     m.dispose();
   });
 });

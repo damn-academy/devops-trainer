@@ -9,7 +9,7 @@ import type { Action, Difficulty, Evidence, GameState, LogEntry, Scenario } from
 /** Minutes each kind of action takes. */
 export const COST = { call: 5, ask: 5, request: 10, checkImage: 15, publish: 20, update: 10 } as const;
 /** Failed protocol replies before the engine falls back to the source's template line. */
-export const MAX_ATTEMPTS = 2;
+export const MAX_ATTEMPTS = 3;
 
 export function newGame(scenario: Scenario, seed: number, difficulty: Difficulty): GameState {
   const level = levelOf(scenario, difficulty);
@@ -152,14 +152,23 @@ export function apply(scenario: Scenario, prev: GameState, action: Action): Game
         } else if (p.attempt < MAX_ATTEMPTS) {
           state.pending = { ...p, attempt: p.attempt + 1, prompt: revealPrompt(scenario, state, p.source, question, p.allowed, r.violations.join(' ')) };
           entry.note = `rejected reply: ${r.violations.join(' ')}`;
+          entry.reasons = r.codes;
         } else {
           const src = source(scenario, p.source);
           convo.turns.push({ who: 'source', text: src.fallback, at: state.clock });
-          entry.note = `rejected reply twice, used the template line: ${r.violations.join(' ')}`;
+          entry.note = `rejected reply ${MAX_ATTEMPTS} times, used the template line: ${r.violations.join(' ')}`;
+          entry.reasons = r.codes;
+          entry.fallback = true;
           state.pending = null;
         }
       } else {
         const a = parseAction(scenario, state, action.text);
+        if (a === 'none') {
+          state.pending = null;
+          entry.note = 'the move matches no action of the shift';
+          entry.noMove = true;
+          break;
+        }
         if (a) {
           state.pending = null;
           const next = apply(scenario, state, a);
@@ -253,6 +262,12 @@ export function apply(scenario: Scenario, prev: GameState, action: Action): Game
       const text = action.text.trim();
       if (!text) {
         entry.note += 'empty story, not published';
+        break;
+      }
+      // The engine reads Russian: a story without Russian text cannot be checked.
+      if (!/[а-яё]/i.test(`${action.headline} ${text}`)) {
+        entry.note += 'not published: the story has no Russian text';
+        entry.notRussian = true;
         break;
       }
       const tags = (action.tags ?? []).filter((t) => scenario.facts.some((f) => f.id === t.fact) && quoteSupports(fact(scenario, t.fact), t.quote, text));

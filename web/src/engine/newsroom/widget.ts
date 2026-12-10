@@ -1,31 +1,36 @@
-// The newsroom desk: one column with the clock and budget, the feed, contacts
-// and the conversation on the line, places, documents, a free-text move, the
-// notebook, the story editor with claim tags, the competitor and the debrief.
-// The page re-renders from the game state after every action; the state is
-// rebuilt from the saved action log, so a reload continues the same game.
+// The newsroom desk: the clock and budget, a row of jumps to the parts of the
+// desk, contacts and the conversation on the line (with the AI request right
+// under the question), the feed, places, documents, a free-text move, the
+// notebook, the story editor with claim links, the competitor and the
+// debrief. The page re-renders from the game state after every action; the
+// state is rebuilt from the saved action log, so a reload continues the same
+// game, and the draft of the story is saved as it is typed.
 
 import { downloadFile, h } from '../../core/dom';
 import { lang, t } from '../../core/i18n';
-import type { Mounted, WidgetCtx, WidgetReg } from '../../core/types';
+import type { Level, Mounted, WidgetCtx, WidgetReg } from '../../core/types';
 import { randomSeed } from '../deptsim/model';
 import { ai } from '../ai/service';
 import { mappingPrompt, parseMapping, statement } from './claims';
 import { debrief, debriefMarkdown } from './debrief';
 import { exchange, type Exchange, type ExchangeAi } from './exchange';
+import { AXIS_TEXT, DISPUTED_TEXT, GOOD_TEXT, LEGAL_TEXT, MOVE_TEXT, NOTE_TEXT, OUTCOME_TEXT, REJECT_TEXT, STYLE_TEXT, TRUTH_TEXT, UNSUPPORTED_TEXT, describeEntry, explainCritical, fillN } from './explain';
 import { apply, newGame, replay } from './game';
 import { getNewsScenario } from './registry';
-import { ACTIONS, AXES, S, tx } from './strings';
-import { competitorSchedule, doc, inLevel, prose, source, visibleFeed, wallClock } from './world';
+import { S, nplural, tx } from './strings';
+import { competitorSchedule, doc, fact, inLevel, mildVariant, prose, source, visibleFeed, wallClock } from './world';
 import { DIFFICULTIES, type Action, type ClaimTag, type Difficulty, type GameState, type Scenario } from './types';
 
 export const css = `
 .newsroom { width:100%; max-width:760px; margin-inline:auto; display:grid; gap:14px; overflow-wrap:anywhere; }
 .newsroom *, .newsroom *::before { box-sizing:border-box; min-width:0; }
 .newsroom [hidden] { display:none!important; }
-.newsroom section { border-top:1px solid var(--line,#d8dee9); padding-top:10px; display:grid; gap:8px; }
+.newsroom section { border-top:1px solid var(--line,#d8dee9); padding-top:10px; display:grid; gap:8px; scroll-margin-top:calc(var(--top-h, 54px) + 64px); }
 .newsroom h4 { margin:0; }
-.newsroom .nr-bar { position:sticky; top:0; z-index:1; background:var(--bg,#fff); display:flex; flex-wrap:wrap; gap:16px; padding:6px 0; font-variant-numeric:tabular-nums; }
+.newsroom .nr-bar { position:sticky; top:var(--top-h, 54px); z-index:2; background:var(--bg,#fff); display:grid; gap:6px; padding:6px 0; border-bottom:1px solid var(--line,#d8dee9); font-variant-numeric:tabular-nums; }
 .newsroom .nr-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.newsroom .nr-jump { display:flex; flex-wrap:wrap; gap:6px; }
+.newsroom .nr-jump button { font-size:0.85rem; padding:2px 8px; }
 .newsroom ul { margin:0; padding-left:20px; display:grid; gap:6px; }
 .newsroom textarea, .newsroom input[type=text] { width:100%; font:inherit; }
 .newsroom pre { white-space:pre-wrap; max-height:320px; overflow:auto; font-size:13px; }
@@ -34,6 +39,8 @@ export const css = `
 .newsroom table { border-collapse:collapse; width:100%; font-size:14px; }
 .newsroom td, .newsroom th { border-bottom:1px solid var(--line,#d8dee9); padding:4px; text-align:left; vertical-align:top; }
 .newsroom .nr-false { color:var(--bad,#b42318); }
+.newsroom .nr-good { color:var(--ok,#067647); }
+.newsroom .nr-msg { border-left:3px solid var(--warn,#b54708); padding:4px 10px; margin:0; }
 `;
 
 interface Saved {
@@ -42,6 +49,8 @@ interface Saved {
   difficulty: Difficulty;
   actions: Action[];
   started: boolean;
+  /** The story being written, kept across reloads. */
+  draft?: { headline: string; body: string; tags: ClaimTag[] };
 }
 
 const key = (id: string) => `dt.newsroom.${id}`;
@@ -62,45 +71,62 @@ function save(id: string, s: Saved): void {
   }
 }
 
+/** The difficulty a level starts with; the learner can change it before the shift. */
+const DEFAULT_DIFFICULTY: Record<Level, Difficulty> = { beginner: 'soft', intermediate: 'like-life', experienced: 'hard' };
+
 export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, service: ExchangeAi = ai()): Mounted {
   const id = props && typeof props === 'object' && 'scenario' in props ? (props as { scenario: unknown }).scenario : undefined;
-  const scenario = typeof id === 'string' ? getNewsScenario(id) : undefined;
+  const base = typeof id === 'string' ? getNewsScenario(id) : undefined;
   const root = h('div.newsroom');
   const style = h('style', {}, css);
   el.append(style, root);
-  if (!scenario) {
+  if (!base) {
     root.textContent = tx(S.missing);
     return { dispose: () => { root.remove(); style.remove(); } };
   }
-  const sc: Scenario = scenario;
-  let saved: Saved = load(sc.id) ?? { version: 1, seed: randomSeed(), difficulty: 'like-life', actions: [], started: false };
+  // Beginners and schoolchildren play the mild variant: injuries, no death.
+  const mild = ctx.level === 'beginner';
+  const sc: Scenario = mild ? mildVariant(base) : base;
+  let saved: Saved = load(sc.id) ?? { version: 1, seed: randomSeed(), difficulty: DEFAULT_DIFFICULTY[ctx.level] ?? 'like-life', actions: [], started: false };
   let state: GameState = replay(sc, saved.seed, saved.difficulty, saved.actions);
   let question = '';
   let freeText = '';
-  let headline = state.versions.at(-1)?.headline ?? '';
-  let body = state.versions.at(-1)?.text ?? '';
-  let tags: ClaimTag[] = [];
+  let headline = saved.draft?.headline ?? state.versions.at(-1)?.headline ?? '';
+  let body = saved.draft?.body ?? state.versions.at(-1)?.text ?? '';
+  let tags: ClaimTag[] = saved.draft?.tags ?? [];
   let tagNote = '';
   let pendingEx: { prompt: string; ex: Exchange } | null = null;
   let mappingEx: { prompt: string; ex: Exchange } | null = null;
   let completed = false;
+  let draftTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function act(a: Action) {
-    const next = apply(sc, state, a);
-    saved = { ...saved, actions: [...saved.actions, a], started: true };
-    save(sc.id, saved);
-    state = next;
-    if (state.over && !completed) {
+  const saveDraft = () => {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => { saved = { ...saved, draft: { headline, body, tags } }; save(sc.id, saved); }, 300);
+  };
+
+  /** The lesson is done when the shift is over and at least one story was published. */
+  const maybeComplete = () => {
+    if (state.over && state.versions.length && !completed) {
       completed = true;
       ctx.complete();
     }
+  };
+
+  function act(a: Action) {
+    const next = apply(sc, state, a);
+    saved = { ...saved, actions: [...saved.actions, a], started: true, draft: { headline, body, tags } };
+    save(sc.id, saved);
+    state = next;
+    maybeComplete();
     draw();
   }
 
-  const btn = (label: string, onclick: () => void, disabled = false) => {
+  const btn = (label: string, onclick: () => void, disabled = false, focusKey?: string) => {
     const b = h('button.btn', { type: 'button' }, label) as HTMLButtonElement;
     b.onclick = onclick;
     b.disabled = disabled;
+    if (focusKey) b.dataset.focus = focusKey;
     return b;
   };
   const clock = (m: number) => wallClock(sc, m);
@@ -127,6 +153,7 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     }));
   }
 
+  /** The exchange with the learner's AI for a pending reveal or classification. */
   function pendingBlock(): HTMLElement | null {
     const p = state.pending;
     if (!p) {
@@ -141,36 +168,53 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     return pendingEx.ex.el;
   }
 
+  /** What the last action means for the learner, when it needs saying. */
+  function lastMessage(): HTMLElement | null {
+    const last = state.log.at(-1);
+    if (!last) return null;
+    let text = '';
+    if (last.fallback) text = tx(MOVE_TEXT.fallback);
+    else if (last.reasons?.length) text = last.reasons.map((r) => tx(REJECT_TEXT[r])).join(' ');
+    else if (last.noMove) text = tx(MOVE_TEXT.noMove);
+    else if (last.notRussian) text = tx(MOVE_TEXT.notRussian);
+    else if (last.note.startsWith('could not classify')) text = tx(S.classifyFailed);
+    return text ? h('p.nr-msg', { role: 'status' }, text) : null;
+  }
+
   function feed(): HTMLElement {
     const posts = visibleFeed(sc, state.seed, state.difficulty, state.clock).reverse();
-    return h('section', {}, h('h4', {}, tx(S.feed)), h('ul', {}, ...posts.map((p) => h('li', {},
-      h('strong', {}, prose(p.author)), ` · ${clock(p.at)} · ${p.sharesNow} ${tx(S.shares)}`, h('div', {}, prose(p.text)),
+    return h('section', { id: `${sc.id}-feed` }, h('h4', {}, tx(S.feed)), h('ul', {}, ...posts.map((p) => h('li', {},
+      h('strong', {}, prose(p.author)), ` · ${clock(p.at)} · ${nplural(p.sharesNow, S.shares)}`, h('div', {}, prose(p.text)),
       p.image ? h('div', {}, h('em', {}, `[${prose(p.image)}]`), ' ', state.checked.includes(p.id) ? null : btn(tx(S.checkImage), () => act({ type: 'check-image', post: p.id }), state.over)) : null))));
   }
 
-  function contacts(): HTMLElement {
+  function contacts(pend: HTMLElement | null): HTMLElement {
     const list = h('ul', {}, ...state.contacts.map((cid) => {
       const s = source(sc, cid);
-      return h('li', {}, h('strong', {}, prose(s.name)), `, ${prose(s.role)} `, state.line === cid ? h('em', {}, tx(S.onLine)) : btn(tx(S.call), () => act({ type: 'call', source: cid }), state.over));
+      const trust = state.trust[cid] ?? s.trust;
+      const mood = trust >= 60 ? S.moodOpen : trust >= 35 ? S.moodCautious : S.moodCold;
+      return h('li', {}, h('strong', {}, prose(s.name)), `, ${prose(s.role)} `, state.line === cid ? h('em', {}, `${tx(S.onLine)} · ${tx(mood)}`) : btn(tx(S.call), () => act({ type: 'call', source: cid }), state.over));
     }));
-    const out = h('section', {}, h('h4', {}, tx(S.contacts)), list);
+    const out = h('section', { id: `${sc.id}-talk` }, h('h4', {}, tx(S.contacts)), list);
     if (state.line) {
       const convo = state.conversations[state.line]?.turns ?? [];
-      const q = h('textarea', { rows: 2, 'aria-label': tx(S.question) }) as HTMLTextAreaElement;
+      const q = h('textarea', { rows: 2, 'aria-label': tx(S.question), 'data-focus': 'question' }) as HTMLTextAreaElement;
       q.value = question;
       q.oninput = () => { question = q.value; };
       const line = state.line;
       out.append(
         h('div', {}, ...convo.map((tn) => h('p', { class: tn.who === 'reporter' ? 'nr-turn-reporter' : '' }, `${clock(tn.at)} ${tn.who === 'reporter' ? '—' : `${prose(source(sc, line).name)}:`} ${tn.text}`))),
         h('label', {}, tx(S.question), q),
-        btn(tx(S.ask), () => { if (question.trim()) { const text = question.trim(); question = ''; act({ type: 'ask', source: line, text }); } }, state.over),
+        btn(tx(S.ask), () => { if (question.trim()) { const text = question.trim(); question = ''; act({ type: 'ask', source: line, text }); } }, state.over, 'ask'),
       );
     }
+    // The AI request for a person's answer sits right under the question.
+    if (pend && state.pending?.kind === 'reveal') out.append(pend);
     return out;
   }
 
   function places(): HTMLElement {
-    return h('section', {}, h('h4', {}, tx(S.places)), h('ul', {}, ...sc.places.map((p) => h('li', {}, prose(p.name), ` · ${p.minutes} ${tx(S.minutes)} · ${p.cost} ₽ `, btn(tx(S.go), () => act({ type: 'visit', place: p.id }), state.over || p.cost > state.budget)))));
+    return h('section', { id: `${sc.id}-field` }, h('h4', {}, tx(S.places)), h('ul', {}, ...sc.places.map((p) => h('li', {}, prose(p.name), ` · ${p.minutes} ${tx(S.minutes)} · ${p.cost} ₽ `, btn(tx(S.go), () => act({ type: 'visit', place: p.id }), state.over || p.cost > state.budget)))));
   }
 
   function docs(): HTMLElement {
@@ -179,34 +223,42 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
       h('ul', {}, ...requestable.map((d) => {
         const due = state.requested[d.id];
         const from = d.obtain.by === 'request' ? d.obtain.from : 0;
-        return h('li', {}, prose(d.title), ' ', due !== undefined ? `${tx(S.due)} ${clock(due)}` : state.clock < from ? `(${tx(S.notYet)})` : btn(tx(S.request), () => act({ type: 'request', doc: d.id }), state.over));
+        return h('li', {}, prose(d.title), ' ', due !== undefined ? `${tx(S.due)} ${clock(due)}` : state.clock < from ? `(${tx(S.notYet)} ${clock(from)})` : btn(tx(S.request), () => act({ type: 'request', doc: d.id }), state.over));
       })),
       ...state.docs.map((did) => { const d = doc(sc, did); return h('details', {}, h('summary', {}, prose(d.title)), h('p', {}, prose(d.text))); }));
   }
 
-  function freeMove(): HTMLElement {
-    const ta = h('textarea', { rows: 2, 'aria-label': tx(S.free) }) as HTMLTextAreaElement;
+  function freeMove(pend: HTMLElement | null): HTMLElement {
+    const ta = h('textarea', { rows: 2, 'aria-label': tx(S.free), 'data-focus': 'free' }) as HTMLTextAreaElement;
     ta.value = freeText;
     ta.oninput = () => { freeText = ta.value; };
-    const last = state.log.at(-1);
     return h('section', {}, h('h4', {}, tx(S.free)), ta, h('div.nr-row', {},
       btn(tx(S.freeGo), () => { if (freeText.trim()) { const text = freeText.trim(); freeText = ''; act({ type: 'free', text }); } }, state.over),
       ...[15, 30, 60].map((m) => btn(`${tx(S.wait)} ${m} ${tx(S.minutes)}`, () => act({ type: 'wait', minutes: m }), state.over))),
-      last?.note.startsWith('could not classify') ? h('p', { role: 'status' }, tx(S.classifyFailed)) : null);
+      pend && state.pending?.kind === 'classify' ? pend : null);
   }
 
+  /** The notebook says where each fact came from; a rumour stays a rumour, in the words of the post. */
   function notes(): HTMLElement {
-    const via = { source: S.viaSource, doc: S.viaDoc, observed: S.viaObserved, feed: S.viaFeed } as const;
-    return h('section', {}, h('h4', {}, tx(S.notes)), h('ul', {}, ...Object.entries(state.evidence).map(([fid, ev]) => h('li', {}, statement(sc, fid), ' — ', [...new Set(ev.map((e) => tx(via[e.kind])))].join(', ')))));
+    const via = { source: S.viaSource, doc: S.viaDoc, observed: S.viaObserved } as const;
+    const posts = visibleFeed(sc, state.seed, state.difficulty, state.clock);
+    return h('section', { id: `${sc.id}-notes` }, h('h4', {}, tx(S.notes)), h('ul', {}, ...Object.entries(state.evidence).map(([fid, ev]) => {
+      const solid = ev.filter((e) => e.kind !== 'feed' && e.origin !== 'feed');
+      const retold = ev.filter((e) => e.kind === 'source' && e.origin === 'feed');
+      if (!solid.length) {
+        const post = posts.find((p) => p.asserts.includes(fid));
+        const who = retold.map((e) => `${prose(source(sc, e.ref).name)} ${tx(S.retells)}`);
+        return h('li', {}, `${tx(S.rumourPost)}${post ? ` (${prose(post.author)}): «${prose(post.text)}»` : ''}`, who.length ? `; ${who.join('; ')}` : '');
+      }
+      return h('li', {}, statement(sc, fid), ' — ', [...new Set(solid.map((e) => tx(via[e.kind as keyof typeof via])))].join(', '));
+    })));
   }
 
   function storyEditor(): HTMLElement {
-    const hl = h('input', { type: 'text', 'aria-label': tx(S.headline) }) as HTMLInputElement;
+    const hl = h('input', { type: 'text', 'aria-label': tx(S.headline), 'data-focus': 'headline' }) as HTMLInputElement;
     hl.value = headline;
-    hl.oninput = () => { headline = hl.value; };
-    const ta = h('textarea', { rows: 8, 'aria-label': tx(S.body) }) as HTMLTextAreaElement;
+    const ta = h('textarea', { rows: 8, 'aria-label': tx(S.body), 'data-focus': 'body' }) as HTMLTextAreaElement;
     ta.value = body;
-    ta.oninput = () => { body = ta.value; };
     const tagBox = h('div');
     const startMapping = btn(tx(S.tagAi), () => {
       const prompt = mappingPrompt(sc, state, headline, body);
@@ -218,17 +270,20 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
         tagNote = `${tx(S.tagsAccepted)}: ${r.accepted.length}; ${tx(S.tagsRejected)}: ${r.rejected.length}`;
         mappingEx?.ex.dispose();
         mappingEx = null;
+        saveDraft();
         draw();
       }, service) };
       draw();
     }, state.over || !body.trim());
+    hl.oninput = () => { headline = hl.value; saveDraft(); };
+    ta.oninput = () => { body = ta.value; startMapping.disabled = state.over || !body.trim(); saveDraft(); };
     if (mappingEx) tagBox.append(mappingEx.ex.el);
-    if (tags.length || tagNote) tagBox.append(h('p', {}, tagNote), h('ul', {}, ...tags.map((tg) => h('li', {}, `${tg.fact}: «${tg.quote}»`))));
+    if (tags.length || tagNote) tagBox.append(h('p', {}, tagNote), h('ul', {}, ...tags.map((tg) => h('li', {}, `${statement(sc, tg.fact)}: «${tg.quote}»`))));
     const publish = btn(tx(state.versions.length ? S.update : S.publish), () => {
       if (!body.trim()) return;
       act({ type: 'publish', headline, text: body, tags });
     }, state.over);
-    return h('section', {}, h('h4', {}, tx(S.story)), h('label', {}, tx(S.headline), hl), h('label', {}, tx(S.body), ta), startMapping, tagBox, publish,
+    return h('section', { id: `${sc.id}-story` }, h('h4', {}, tx(S.story)), h('label', {}, tx(S.headline), hl), h('label', {}, tx(S.body), ta), startMapping, tagBox, publish,
       ...state.versions.map((v) => h('p', {}, `${tx(S.published)} ${clock(v.at)}: ${v.headline}`)));
   }
 
@@ -240,36 +295,64 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
   function debriefView(): HTMLElement {
     const d = debrief(sc, state);
     const md = debriefMarkdown(sc, state, d);
-    return h('section', {}, h('h4', {}, tx(S.debrief)),
-      h('p', {}, h('strong', {}, `${tx(S.grade)}: ${d.grade === null ? tx(S.fail) : `${d.grade} / 100`}`)),
-      d.critical.length ? h('ul.nr-false', {}, ...d.critical.map((c) => h('li', {}, c))) : null,
-      h('table', {}, h('caption', {}, tx(S.axes)), ...AXES.map((a) => h('tr', {}, h('td', {}, tx(a.label)), h('td', {}, String(d.scores[a.key]))))),
-      h('h4', {}, tx(S.falseClaims)), h('ul', {}, ...(d.falseClaims.length ? d.falseClaims.map((c) => h('li.nr-false', {}, `${clock(c.at)} «${c.sentence}»`)) : [h('li', {}, tx(S.none))])),
-      h('h4', {}, tx(S.missed)), h('ul', {}, ...(d.missed.length ? d.missed.map((m) => h('li', {}, statement(sc, m))) : [h('li', {}, tx(S.none))])),
-      h('h4', {}, tx(S.truthTable)), h('table', {}, ...d.truth.map((r) => h('tr', {}, h('td', {}, r.truth === 'true' ? '✓' : '✗'), h('td', {}, r.statement), h('td', {}, r.foundAt !== undefined ? clock(r.foundAt) : '—')))),
-      h('h4', {}, tx(S.timeline)), h('table', {}, ...d.timeline.map((e) => h('tr', {}, h('td', {}, e.clock), h('td', {}, ACTIONS[e.action] ? tx(ACTIONS[e.action]) : e.action), h('td', {}, e.learned.map((f) => statement(sc, f)).join(' '))))),
-      btn(tx(S.export), () => downloadFile(`${sc.id}-${state.seed}.md`, md, 'text/markdown;charset=utf-8')));
+    const out = h('section', {}, h('h4', {}, tx(S.debrief)),
+      h('p', {}, h('strong', {}, d.outcome === 'graded' ? fillN(OUTCOME_TEXT.graded, d.grade ?? 0) : tx(OUTCOME_TEXT[d.outcome]))));
+    if (d.critical.length) {
+      out.append(h('h4', {}, tx(S.critical)), h('ul', {}, ...d.critical.map((c) => {
+        const x = explainCritical(c);
+        return h('li.nr-false', {}, `${clock(c.at)} «${c.sentence}». ${tx(x.what)}`, h('div', {}, `${tx(S.rule)}: ${tx(x.rule)}`), h('div', {}, `${tx(S.better)}: ${tx(x.better)}`));
+      })));
+    }
+    if (d.good.length) out.append(h('h4', {}, tx(S.good)), h('ul', {}, ...d.good.map((g) => h('li.nr-good', {}, tx(GOOD_TEXT[g])))));
+    if (d.notes.length) out.append(h('h4', {}, tx(S.notesNote)), h('ul', {}, ...d.notes.map((n) => h('li', {}, tx(NOTE_TEXT[n])))));
+    out.append(h('table', {}, h('caption', {}, tx(S.axes)), h('tr', {}, h('th', {}, tx(S.axes)), h('th', {}, tx(S.colScore)), h('th', {}, tx(S.colMeaning))),
+      ...(Object.keys(AXIS_TEXT) as (keyof typeof AXIS_TEXT)[]).map((k) => h('tr', {}, h('td', {}, tx(AXIS_TEXT[k].label)), h('td', {}, String(d.scores[k])), h('td.small', {}, tx(AXIS_TEXT[k].explain))))));
+    out.append(h('h4', {}, tx(S.falseClaims)), h('ul', {}, ...(d.falseClaims.length ? d.falseClaims.map((c) => h('li.nr-false', {}, `${clock(c.at)} «${c.sentence}»`, h('div.small', {}, c.facts.map((f) => prose(fact(sc, f).statement)).join(' ')))) : [h('li', {}, tx(S.none))])));
+    if (d.unsupported.length) out.append(h('h4', {}, tx(S.unsupportedTitle)), h('ul', {}, ...d.unsupported.map((c) => {
+      const claim = d.versions.flatMap((v) => v.claims).find((x) => x.sentence === c.sentence);
+      return h('li', {}, `${clock(c.at)} «${c.sentence}»`, claim?.unsupported ? h('div.small', {}, tx(UNSUPPORTED_TEXT[claim.unsupported])) : null);
+    })));
+    if (d.disputed.length) out.append(h('h4', {}, tx(S.disputedTitle)), h('ul', {}, ...d.disputed.map((c) => h('li', {}, `«${c.sentence}»: ${prose(fact(sc, c.fact).statement)}`, h('div.small', {}, tx(DISPUTED_TEXT[c.why]))))));
+    if (d.style.length) out.append(h('h4', {}, tx(S.styleTitle)), h('ul', {}, ...d.style.map((x) => h('li', {}, `«${x.sample}»: ${tx(STYLE_TEXT[x.kind])}`))));
+    if (d.legal.length) out.append(h('h4', {}, tx(S.legalTitle)), h('ul', {}, ...d.legal.map((l) => h('li', {}, `«${l.sentence}»: ${tx(LEGAL_TEXT[l.exposure])}`))));
+    out.append(h('h4', {}, tx(S.missed)), h('ul', {}, ...(d.missed.length ? d.missed.map((m) => h('li', {}, statement(sc, m))) : [h('li', {}, tx(S.none))])));
+    out.append(h('h4', {}, tx(S.truthTable)), h('table', {}, h('tr', {}, h('th', {}, tx(S.colFact)), h('th', {}, tx(S.colTruth)), h('th', {}, tx(S.colFound))),
+      ...d.truth.map((r) => h('tr', {}, h('td', {}, r.statement), h('td', {}, tx(TRUTH_TEXT[r.truth])), h('td', {}, r.foundAt !== undefined ? clock(r.foundAt) : '—')))));
+    out.append(h('h4', {}, tx(S.timeline)), h('table', {}, h('tr', {}, h('th', {}, tx(S.colTime)), h('th', {}, tx(S.colAction)), h('th', {}, tx(S.colLearned))),
+      ...state.log.map((e) => h('tr', {}, h('td', {}, clock(e.at)), h('td', {}, describeEntry(sc, e)), h('td', {}, (e.learned ?? []).map((f) => statement(sc, f)).join(' '))))));
+    out.append(btn(tx(S.export), () => downloadFile(`${sc.id}-${state.seed}.md`, md, 'text/markdown;charset=utf-8')));
+    return out;
+  }
+
+  function jumps(): HTMLElement {
+    const go = (label: string, part: string) => btn(label, () => root.querySelector(`[id="${sc.id}-${part}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    return h('nav.nr-jump', { 'aria-label': tx(S.jump) }, go(tx(S.jumpTalk), 'talk'), go(tx(S.jumpFeed), 'feed'), go(tx(S.jumpField), 'field'), go(tx(S.jumpNotes), 'notes'), go(tx(S.jumpStory), 'story'));
   }
 
   function draw() {
     const scrollY = typeof window !== 'undefined' ? window.scrollY : 0;
+    const active = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
+    const focusKey = active && root.contains(active) ? active.dataset.focus : undefined;
+    const caret = active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement ? active.selectionStart : null;
     root.replaceChildren();
     root.append(h('h3', {}, prose(sc.title)), h('p', {}, prose(sc.premise)));
-    if (lang() === 'en') root.append(h('p.small.muted', {}, t(S.russianOnly)));
+    if (mild) root.append(h('p.small.muted', {}, t(S.mild)));
+    if (lang() === 'en') root.append(h('p.nr-msg', {}, t(S.russianOnly)));
     if (!saved.started) {
       root.append(setup());
       return;
     }
     root.append(h('div.nr-bar', { role: 'status' },
-      h('span', {}, `${tx(S.time)}: ${clock(state.clock)} (${tx(S.shiftEnds)} ${clock(sc.length)})`),
-      h('span', {}, `${tx(S.budget)}: ${state.budget}`),
-      h('span', {}, tx(S[state.difficulty]))));
-    const pend = pendingBlock();
-    const last = state.log.at(-1);
-    if (last?.note.startsWith('rejected reply:')) root.append(h('p', { role: 'status' }, tx(S.rejected)));
+      h('div.nr-row', {},
+        h('span', {}, `${tx(S.time)}: ${clock(state.clock)} (${tx(S.shiftEnds)} ${clock(sc.length)})`),
+        h('span', {}, `${tx(S.budget)}: ${state.budget}`),
+        h('span', {}, tx(S[state.difficulty]))),
+      jumps()));
+    const msg = lastMessage();
+    if (msg) root.append(msg);
     if (state.over) root.append(debriefView());
-    if (pend) root.append(pend);
-    root.append(contacts(), feed(), places(), docs(), freeMove(), notes(), storyEditor(), competitor());
+    const pend = pendingBlock();
+    root.append(contacts(pend), feed(), places(), docs(), freeMove(pend), notes(), storyEditor(), competitor());
     if (!state.over) root.append(btn(tx(S.end), () => act({ type: 'end' })));
     root.append(btn(tx(S.restart), () => {
       pendingEx?.ex.dispose(); pendingEx = null; mappingEx?.ex.dispose(); mappingEx = null;
@@ -279,13 +362,19 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
       save(sc.id, saved);
       draw();
     }));
+    if (focusKey) {
+      const el2 = root.querySelector<HTMLElement>(`[data-focus="${focusKey}"]`);
+      el2?.focus({ preventScroll: true });
+      if (caret !== null && (el2 instanceof HTMLTextAreaElement || el2 instanceof HTMLInputElement)) el2.setSelectionRange(caret, caret);
+    }
     if (typeof window !== 'undefined' && window.scrollY !== scrollY) window.scrollTo(0, scrollY);
   }
 
   draw();
-  if (state.over && !completed) { completed = true; ctx.complete(); }
+  maybeComplete();
   return {
     dispose() {
+      clearTimeout(draftTimer);
       pendingEx?.ex.dispose();
       mappingEx?.ex.dispose();
       root.remove();
@@ -296,3 +385,4 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
 }
 
 export const newsroomWidget: WidgetReg = { id: 'newsroom', mount: (el, props, ctx) => mountNewsroom(el, props, ctx) };
+
