@@ -23,6 +23,10 @@ async function kubeSource(): Promise<{ wasmUrl: string; wasmExecUrl: string; was
 }
 
 const FONT_KEY = 'cloud90.font';
+/** Narrow columns so the watch pane does not wrap at 1280×800. */
+const COLS = '-o custom-columns=NAME:.metadata.name,STATUS:.status.phase,NODE:.spec.nodeName';
+const WATCH_ALL = `watch kubectl get pods -A ${COLS.replace('=NAME:', '=NS:.metadata.namespace,NAME:')}`;
+const WATCH_APP = `watch kubectl get pods -n duckeats ${COLS}`;
 const PART_KEY = 'cloud90.part';
 
 export function mountCloud90(root: HTMLElement): Mounted {
@@ -70,7 +74,7 @@ export function mountCloud90(root: HTMLElement): Mounted {
     const mainShell = new LabShell(tab, splitArgs);
     const watchShell = new LabShell(tab, splitArgs);
     const main = new Pane({ title: '1 · shell', shell: mainShell, prompt, fontSize: font });
-    const watch = new Pane({ title: '2 · watch', shell: watchShell, prompt, autorun: 'watch kubectl get pods -A -o wide', fontSize: font });
+    const watch = new Pane({ title: '2 · watch', shell: watchShell, prompt, autorun: WATCH_ALL, fontSize: font });
     const events = new Pane({ title: '3 · events', fontSize: font });
     const panes = [main, watch, events];
     const nodesBar = h('div.cl-nodes', { 'aria-label': 'Nodes' });
@@ -126,6 +130,18 @@ export function mountCloud90(root: HTMLElement): Mounted {
     };
     await renderNodes();
     const nodesTimer = setInterval(() => void renderNodes(), 3000);
+
+    // Once the duckeats namespace exists, the watch pane follows it, unless the learner runs their own command there.
+    let followed = false;
+    const followApp = setInterval(() => {
+      if (followed || watch.runningLine !== WATCH_ALL) return;
+      void tab.kube.getOr('/api/v1/namespaces/duckeats').then((ns) => {
+        if (!ns || followed || watch.runningLine !== WATCH_ALL) return;
+        followed = true;
+        watch.interrupt();
+        setTimeout(() => watch.type(WATCH_APP, true), 300);
+      });
+    }, 3000);
 
     // ── Steps ──────────────────────────────────────────────────────────
     // Goals start empty on every boot: a reload starts a new cluster.
@@ -204,6 +220,7 @@ export function mountCloud90(root: HTMLElement): Mounted {
 
     stopAll = () => {
       clearInterval(nodesTimer);
+      clearInterval(followApp);
       clearInterval(stepsTimer);
       window.removeEventListener('resize', onResize);
       unLog();

@@ -20,6 +20,22 @@ const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((res) => {
   signal.addEventListener('abort', () => { clearTimeout(t); res(); }, { once: true });
 });
 
+/** Cuts a line to n visible columns, keeping ANSI colour codes intact. */
+export function cut(line: string, n: number): string {
+  let out = '';
+  let seen = 0;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '\x1b') {
+      const m = /^\x1b\[[0-9;]*[A-Za-z]/.exec(line.slice(i));
+      if (m) { out += m[0]; i += m[0].length - 1; continue; }
+    }
+    if (seen >= n) break;
+    out += line[i];
+    seen++;
+  }
+  return out;
+}
+
 /** Every command line typed in any pane, newest last; the steps read it. */
 export const typed: { line: string; at: number; exit?: number }[] = [];
 
@@ -271,11 +287,14 @@ export class LabShell {
       await this.runQuiet(line, cap);
       if (io.signal.aborted) break;
       io.clear();
-      const head = `Every ${every.toFixed(1)}s: ${line}`;
+      // Like watch(1): the header and every line are cut at the pane's width, so nothing wraps.
       const clock = new Date(this.tab.clock()).toLocaleTimeString();
-      io.out(`${DIM}${head}${' '.repeat(Math.max(1, io.cols - head.length - clock.length - 1))}${clock}${OFF}\n\n`);
+      let head = `Every ${every.toFixed(1)}s: ${line}`;
+      const room = Math.max(10, io.cols - clock.length - 2);
+      if (head.length > room) head = `${head.slice(0, room - 1)}…`;
+      io.out(`${DIM}${head}${' '.repeat(Math.max(1, io.cols - head.length - clock.length))}${clock}${OFF}\n\n`);
       const rows = buf.replace(/\n$/, '').split('\n').slice(0, Math.max(1, io.rows - 3));
-      io.out(rows.map((r) => r.slice(0, io.cols + 40)).join('\n') + '\n');
+      io.out(rows.map((r) => cut(r, io.cols)).join('\n') + '\n');
       await sleep(every * 1000, io.signal);
     }
     return 130;
