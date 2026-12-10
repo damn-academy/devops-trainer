@@ -1,0 +1,296 @@
+// The command interpreter of a terminal pane: real kubectl against the
+// kube-apiserver of the tab, `watch`, a few shell built-ins and pipes into
+// grep/head/tail/wc, and dispatch to the commands that modules register.
+// Output streams through CmdIO; Ctrl+C aborts the running command.
+
+import type { LabTab } from './platform';
+import type { CmdIO } from './types';
+
+export interface ShellIO extends CmdIO {
+  clear(): void;
+}
+
+const BOLD = '\x1b[1m';
+const DIM = '\x1b[2m';
+const OFF = '\x1b[0m';
+
+const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((res) => {
+  if (signal.aborted) return res();
+  const t = setTimeout(res, ms);
+  signal.addEventListener('abort', () => { clearTimeout(t); res(); }, { once: true });
+});
+
+/** Every command line typed in any pane, newest last; the steps read it. */
+export const typed: { line: string; at: number; exit?: number }[] = [];
+
+/** Splits a line at unquoted pipes. */
+export function splitPipes(line: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  let q: string | null = null;
+  for (const c of line) {
+    if (q) {
+      if (c === q) q = null;
+      cur += c;
+    } else if (c === '"' || c === "'") {
+      q = c;
+      cur += c;
+    } else if (c === '|') {
+      out.push(cur.trim());
+      cur = '';
+    } else cur += c;
+  }
+  out.push(cur.trim());
+  return out.filter((s, i) => s || i === 0);
+}
+
+/** grep, head, tail, wc after a pipe; null when the command is not a filter. */
+export function filter(argv: string[], text: string): string | null {
+  const [cmd, ...a] = argv;
+  const lines = text.replace(/\n$/, '').split('\n');
+  const num = (def: number) => {
+    const i = a.findIndex((x) => x === '-n');
+    if (i >= 0) return Number(a[i + 1]);
+    const short = a.find((x) => /^-\d+$/.test(x));
+    return short ? Number(short.slice(1)) : def;
+  };
+  const join = (l: string[]) => (l.length ? `${l.join('\n')}\n` : '');
+  switch (cmd) {
+    case 'grep': {
+      const flags = a.filter((x) => x.startsWith('-')).join('');
+      const pat = a.find((x) => !x.startsWith('-')) ?? '';
+      let re: RegExp;
+      try {
+        re = new RegExp(pat, flags.includes('i') ? 'i' : '');
+      } catch {
+        re = new RegExp(pat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      }
+      return join(lines.filter((l) => re.test(l) !== flags.includes('v')));
+    }
+    case 'head': return join(lines.slice(0, num(10)));
+    case 'tail': return join(lines.slice(-num(10)));
+    case 'wc': return `${a.includes('-l') ? lines.filter((l, i) => l || i < lines.length - 1).length : text.split(/\s+/).filter(Boolean).length}\n`;
+    case 'sort': return join([...lines].sort());
+    default: return null;
+  }
+}
+
+const BUILTINS = ['help', 'clear', 'history', 'echo', 'ls', 'cat', 'sleep', 'watch', 'kubectl', 'k', 'date'];
+
+export class LabShell {
+  readonly history: string[] = [];
+
+  constructor(private tab: LabTab, private split: (line: string) => string[]) {}
+
+  complete(line: string): string[] {
+    const words = line.split(/\s+/);
+    const word = words.at(-1) ?? '';
+    const first = words.length <= 1;
+    const pool = first
+      ? [...BUILTINS, ...this.tab.commands.keys()]
+      : ['get', 'describe', 'delete', 'apply', 'create', 'scale', 'top', 'logs', 'pods', 'nodes', 'deployments', 'services', 'events', 'hpa', 'clusters', 'namespaces', '-n', '-o', 'wide', 'yaml', '--all-namespaces', '-A', '-w', 'srv1', 'srv2', 'srv3', 'off', 'on', ...this.tab.files.list()];
+    return [...new Set(pool)].filter((w) => w.startsWith(word) && word.length > 0);
+  }
+
+  /** Runs one command line; resolves with its exit code. */
+  async run(line: string, io: ShellIO): Promise<number> {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) return 0;
+    if (trimmed !== this.history.at(-1)) this.history.push(trimmed);
+    const rec: { line: string; at: number; exit?: number } = { line: trimmed, at: Date.now() };
+    typed.push(rec);
+    const stages = splitPipes(trimmed);
+    let code: number;
+    if (stages.length === 1) {
+      code = await this.one(this.split(stages[0]), io);
+    } else {
+      let buf = '';
+      const cap: ShellIO = { ...io, out: (s) => { buf += s; }, err: (s) => io.err(s), clear: () => {} };
+      code = await this.one(this.split(stages[0]), cap);
+      for (const st of stages.slice(1)) {
+        const argv = this.split(st);
+        const r = filter(argv, buf);
+        if (r === null) {
+          io.err(`${argv[0]}: only grep, head, tail, wc and sort work after a pipe here\n`);
+          return 127;
+        }
+        buf = r;
+      }
+      io.out(buf);
+    }
+    rec.exit = code;
+    return code;
+  }
+
+  private async one(argv: string[], io: ShellIO): Promise<number> {
+    const [cmd, ...args] = argv;
+    if (!cmd) return 0;
+    const reg = this.tab.commands.get(cmd);
+    if (reg) {
+      try {
+        return await reg.fn(args, io, this.tab);
+      } catch (e) {
+        io.err(`${cmd}: ${(e as Error).message ?? String(e)}\n`);
+        return 1;
+      }
+    }
+    switch (cmd) {
+      case 'help': return this.help(io);
+      case 'clear': io.clear(); return 0;
+      case 'history': this.history.forEach((h, i) => io.out(`${String(i + 1).padStart(5)}  ${h}\n`)); return 0;
+      case 'echo': io.out(`${args.join(' ')}\n`); return 0;
+      case 'date': io.out(`${new Date(this.tab.clock()).toUTCString()}\n`); return 0;
+      case 'ls': io.out(this.tab.files.list().join('  ') + '\n'); return 0;
+      case 'cat': {
+        let code = 0;
+        for (const f of args) {
+          const t = this.tab.files.read(f);
+          if (t === undefined) {
+            io.err(`cat: ${f}: No such file or directory\n`);
+            code = 1;
+          } else io.out(t.endsWith('\n') ? t : `${t}\n`);
+        }
+        return code;
+      }
+      case 'sleep': await sleep(Number(args[0] ?? 1) * 1000, io.signal); return io.signal.aborted ? 130 : 0;
+      case 'watch': return this.watch(args, io);
+      case 'k':
+      case 'kubectl': return this.kubectl(args, io);
+      case 'exit':
+      case 'logout': io.out('This terminal stays open; close the tab to leave the lab.\n'); return 0;
+      default:
+        io.err(`${cmd}: command not found (type help)\n`);
+        return 127;
+    }
+  }
+
+  private help(io: ShellIO): number {
+    const rows: [string, string][] = [
+      ['kubectl <args>', 'the real kubectl, against the cluster in this tab (k is short for it)'],
+      ['watch [-n SEC] <command>', 'run a command every 2 seconds, full screen; Ctrl+C stops it'],
+      ['ls, cat <file>', 'the files in your home directory'],
+      ['history, clear, echo, sleep, date', 'the usual shell built-ins'],
+      ['<cmd> | grep|head|tail|wc|sort', 'filter the output of a command'],
+    ];
+    io.out(`${BOLD}Commands${OFF}\n`);
+    for (const [c, d] of rows) io.out(`  ${c.padEnd(34)} ${DIM}${d}${OFF}\n`);
+    for (const [, e] of [...this.tab.commands].sort(([a], [b]) => a.localeCompare(b))) {
+      const [c, ...d] = e.help.split(/\s{2,}/);
+      io.out(`  ${c.padEnd(34)} ${DIM}${d.join(' ')}${OFF}\n`);
+    }
+    io.out(`\n${DIM}Panes: Ctrl+B then an arrow key or 1–3 switches panes (Alt+1..3 also works). Up and Down walk the history.${OFF}\n`);
+    return 0;
+  }
+
+  private async kubectl(args: string[], io: ShellIO): Promise<number> {
+    const w = args.findIndex((a) => a === '-w' || a === '--watch' || a === '--watch-only');
+    if (w >= 0 && args[0] === 'get') return this.kubectlWatch(args.filter((_, i) => i !== w), args[w] === '--watch-only', io);
+    // kubectl plugins: kubectl <name> runs the command kubectl-<name>, as kubectl does with binaries on PATH.
+    const plugin = args[0] && !args[0].startsWith('-') ? this.tab.commands.get(`kubectl-${args[0]}`) : undefined;
+    if (plugin) return plugin.fn(args.slice(1), io, this.tab);
+    if (args[0] === 'edit') {
+      io.err('kubectl edit needs an editor; here, change the file and kubectl apply -f it, or use kubectl patch / kubectl scale\n');
+      return 1;
+    }
+    if (args[0] === 'exec' || args[0] === 'attach' || args[0] === 'port-forward' || args[0] === 'proxy') {
+      const reg = args[0] === 'exec' && args.includes('psql') ? this.tab.commands.get('psql') : undefined;
+      if (reg) return reg.fn(args.slice(args.indexOf('psql') + 1), io, this.tab);
+      io.err(`kubectl ${args[0]}: the pods of this lab run no containers you can enter; use the lab commands (type help)\n`);
+      return 1;
+    }
+    // Files live in the learner's home (the gitops module's file system): hand them to kubectl as stdin.
+    let stdin = io.stdin;
+    const fi = args.findIndex((a) => a === '-f' || a === '--filename' || a.startsWith('--filename=') || (a.startsWith('-f') && a.length > 2 && !a.startsWith('--')));
+    if (fi >= 0 && this.tab.homeFs) {
+      const a = args[fi];
+      const path = a === '-f' || a === '--filename' ? args[fi + 1] : a.startsWith('--filename=') ? a.slice(11) : a.slice(2);
+      if (path && path !== '-' && !/^https?:/.test(path)) {
+        const text = this.tab.files.read(path);
+        if (text === undefined) {
+          io.err(`error: the path "${path}" does not exist\n`);
+          return 1;
+        }
+        stdin = text;
+        args = a === '-f' || a === '--filename' ? [...args.slice(0, fi), '-f', '-', ...args.slice(fi + 2)] : [...args.slice(0, fi), '-f', '-', ...args.slice(fi + 1)];
+      }
+    }
+    const r = await this.tab.kubectl(args, stdin);
+    io.out(r.stdout);
+    if (r.stderr) io.err(r.stderr);
+    return r.code;
+  }
+
+  /** kubectl get -w: kubectl's own watch would hold the in-process kubectl; print rows as they change instead. */
+  private async kubectlWatch(args: string[], only: boolean, io: ShellIO): Promise<number> {
+    const seen = new Map<string, string>();
+    let first = true;
+    while (!io.signal.aborted) {
+      const r = await this.tab.kubectl(args);
+      if (r.code !== 0) {
+        io.err(r.stderr || r.stdout);
+        return r.code;
+      }
+      const lines = r.stdout.replace(/\n$/, '').split('\n');
+      const [head, ...rows] = lines;
+      if (first && !only) io.out(`${head}\n`);
+      const now = new Map<string, string>();
+      for (const row of rows) {
+        const k = row.split(/\s+/).slice(0, args.includes('-A') || args.includes('--all-namespaces') ? 2 : 1).join(' ');
+        now.set(k, row);
+        const before = seen.get(k);
+        if (before !== row && (!first || !only)) io.out(`${row}\n`);
+      }
+      for (const [k, row] of seen) if (!now.has(k)) io.out(`${row.replace(/\s+\S+$/, '')}  ${DIM}(deleted)${OFF}\n`);
+      seen.clear();
+      for (const [k, v] of now) seen.set(k, v);
+      first = false;
+      await sleep(1000, io.signal);
+    }
+    return 130;
+  }
+
+  private async watch(args: string[], io: ShellIO): Promise<number> {
+    let every = 2;
+    let i = 0;
+    while (i < args.length && args[i].startsWith('-')) {
+      if (args[i] === '-n') every = Math.max(0.5, Number(args[++i]) || 2);
+      i++;
+    }
+    const line = args.slice(i).map((a) => (/\s/.test(a) ? `'${a}'` : a)).join(' ');
+    if (!line) {
+      io.err('usage: watch [-n SEC] <command>\n');
+      return 2;
+    }
+    if (/^watch\b/.test(line)) {
+      io.err('watch: not inside another watch\n');
+      return 2;
+    }
+    while (!io.signal.aborted) {
+      let buf = '';
+      const cap: ShellIO = { ...io, out: (s) => { buf += s; }, err: (s) => { buf += s; }, clear: () => {} };
+      await this.runQuiet(line, cap);
+      if (io.signal.aborted) break;
+      io.clear();
+      const head = `Every ${every.toFixed(1)}s: ${line}`;
+      const clock = new Date(this.tab.clock()).toLocaleTimeString();
+      io.out(`${DIM}${head}${' '.repeat(Math.max(1, io.cols - head.length - clock.length - 1))}${clock}${OFF}\n\n`);
+      const rows = buf.replace(/\n$/, '').split('\n').slice(0, Math.max(1, io.rows - 3));
+      io.out(rows.map((r) => r.slice(0, io.cols + 40)).join('\n') + '\n');
+      await sleep(every * 1000, io.signal);
+    }
+    return 130;
+  }
+
+  /** Runs a line without recording it in the history (for watch). */
+  private async runQuiet(line: string, io: ShellIO): Promise<number> {
+    const stages = splitPipes(line);
+    let buf = '';
+    const cap: ShellIO = { ...io, out: (s) => { buf += s; } };
+    const code = await this.one(this.split(stages[0]), stages.length > 1 ? cap : io);
+    if (stages.length > 1) {
+      for (const st of stages.slice(1)) buf = filter(this.split(st), buf) ?? buf;
+      io.out(buf);
+    }
+    return code;
+  }
+}
