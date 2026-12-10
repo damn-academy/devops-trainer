@@ -1189,7 +1189,7 @@ const diff: ShellCommand = {
     summary: bi('сравнить файлы построчно', 'compare files line by line'),
     whatis: 'compare files line by line',
     synopsis: ['diff [OPTION]... FILES'],
-    description: 'Compare FILES line by line. With -u the output is in the unified format: lines starting with - are only in the first file, with + only in the second.',
+    description: 'Compare FILES line by line. By default the output is in the normal format: each change starts with a line such as 2c2 (line 2 of the first file changed into line 2 of the second; a means added, d deleted), then lines from the first file marked with <, a --- separator, and lines from the second file marked with >. With -u the output is in the unified format: lines starting with - are only in the first file, with + only in the second.',
     options: [
       ['-u, -U NUM, --unified[=NUM]', 'output NUM (default 3) lines of unified context'],
       ['-q, --brief', 'report only when files differ'],
