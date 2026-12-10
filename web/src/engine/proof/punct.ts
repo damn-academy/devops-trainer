@@ -9,7 +9,7 @@ import type { Mounted, WidgetCtx } from '../../core/types';
 import { scoreSlots, type SlotScore } from '../refcompare/gaps';
 import { buildGapExercise, normalizeMarks } from '../textkit/gaps';
 import type { GapExercise } from '../textkit/types';
-import { disputeButton, disputesFooter, pct, pickTexts, ruleShort, ruleTitle, textHeader, type TextProps } from './common';
+import { disputeButton, disputesFooter, markName, PASS_SCORE, pct, pickTexts, precisionText, ruleShort, ruleTitle, textHeader, type TextProps } from './common';
 import { L } from './strings';
 import './proof.css';
 
@@ -35,6 +35,8 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
   let active: string | null = null;
   let result: SlotScore | null = null;
   let detail: string | null = null;
+  /** The learner reached a gap with the keyboard: redraws give the focus back to it. */
+  let keyboardFocus = false;
 
   const box = h('div.pf');
   const head = h('div');
@@ -80,6 +82,7 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
           value || (result && (st === 'missed') ? '' : ' '),
           result && st === 'missed' ? h('span.gp-expect', {}, g.expected) : null,
           result && st === 'wrong' ? h('span.gp-expect', {}, g.expected) : null);
+        btn.onfocus = () => { keyboardFocus = true; };
         btn.onclick = () => {
           if (result) {
             detail = g.id;
@@ -95,6 +98,8 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
       }
     }
     text.replaceChildren(...paras);
+    // Redrawing replaces the buttons: keep the keyboard on the active gap.
+    if (active && !result && keyboardFocus) (text.querySelector(`[data-gap="${active}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
     palette.replaceChildren();
     if (active && !result) {
       const id = active;
@@ -118,13 +123,15 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
     clear(info);
     put(info,
       h('p', {}, h('strong', {}, t(status)), g.optional ? ` · ${t(L.optionalMark)}` : ''),
-      h('p', {}, `${t(L.expected)}: ${g.expected || t(L.nothing)} · ${t(L.yours)}: ${st.learner || t(L.nothing)}`),
+      h('p', {}, `${t(L.expected)}: ${named(g.accept.filter(Boolean).join(' / ') ? g.accept : [''])} · ${t(L.yours)}: ${named([st.learner])}`),
       g.rules.length ? h('p.small', {}, `${t(L.rule)}: ${g.rules.map(ruleTitle).join('; ')}`) : null,
       st.status !== 'correct' && st.status !== 'empty'
         ? disputeButton({ exercise: `proof.punct:${current.id}`, textId: current.id, itemId: g.id, rule: g.rules[0], shown: neighbourhood(g.id), learner: st.learner, expected: g.accept.join(' / ') }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.())
         : null,
     );
   };
+
+  const named = (list: string[]) => [...new Set(list)].map((m) => markName(m, t(L.markNames).split('|'), t(L.nothing))).join(' / ');
 
   /** The words around a gap, for the dispute log. */
   const neighbourhood = (id: string) => {
@@ -139,6 +146,16 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
   const onKey = (e: KeyboardEvent) => {
     if (!active || result || e.metaKey || e.ctrlKey) return;
     const id = active;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      // Arrows move between gaps, so the keyboard reaches every gap without Tab.
+      const i = ex.gaps.findIndex((g) => g.id === id) + (e.key === 'ArrowRight' ? 1 : -1);
+      if (i < 0 || i >= ex.gaps.length) return;
+      active = ex.gaps[i].id;
+      keyboardFocus = true;
+      e.preventDefault();
+      draw();
+      return;
+    }
     if (e.key === 'Backspace') answers[id] = (answers[id] ?? '').slice(0, -1);
     else if (e.key === 'Escape') active = null;
     else if (e.key === '-' || e.key === '—') answers[id] = (answers[id] ?? '') + '—';
@@ -151,7 +168,7 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
 
   checkBtn.onclick = () => {
     active = null;
-    result = scoreSlots(ex.gaps.map((g) => ({ id: g.id, expected: g.expected, accept: g.accept, original: '' })), answers, normalizeMarks);
+    result = scoreSlots(ex.gaps.map((g) => ({ id: g.id, expected: g.expected, accept: g.accept, original: '', pair: g.pair, variants: g.variants })), answers, normalizeMarks);
     checkBtn.disabled = true;
     draw();
     const need = ex.gaps.filter((g) => g.expected && !g.accept.includes('')).length;
@@ -159,9 +176,12 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
     out.replaceChildren(h('p.pf-score', {},
       h('strong', {}, `${t(L.score)}: ${result.score}`), ' · ',
       `${t(L.correct)}: ${got} / ${need} (${pct(result.recall)})`, ' · ',
-      `${t(L.precision)}: ${pct(result.precision)}`));
+      `${t(L.precision)}: ${precisionText(result.precision, result.put, t(L.noChanges))}`),
+      h('p.small', {}, t(L.legend)),
+      h('p', {}, t(result.score >= PASS_SCORE ? L.passed : L.notPassed)));
     ctx.record({ kind: 'x.proof.punct', text: current.id, score: result.score, recall: result.recall, precision: result.precision, extra: result.extra });
-    ctx.complete();
+    // A lesson counts only from the pass line: an empty check is not a passed lesson.
+    if (result.score >= PASS_SCORE) ctx.complete();
   };
   resetBtn.onclick = start;
   start();

@@ -1,9 +1,12 @@
 # Overrides for the annotation pipeline (README "The annotation pipeline").
 punct:
+  # «дама с собачкой» is an apposition without a predicate, not a clause: a colon or a dash.
+  - { at: "новое лицо‸: дама", rule: punct.apposition-dash, alt: ["—"] }
+  - { at: "просто так‸: дама", rule: punct.apposition-dash, alt: ["—"] }
   - { at: "молодая дама‸, невысокого", rule: punct.apposition }
-  - { at: "роста блондинка‸, в берете", rule: punct.apposition }
+  - { at: "роста блондинка‸, в берете", rule: punct.detached }
   - { at: "гуляла одна‸, всё в том же", rule: punct.detached }
   - { at: "том же берете‸, с белым", rule: punct.detached }
 fragile:
   # Chekhov writes «не лишнее» apart; today's norm is «нелишне».
-  - { at: "было бы ‸не лишнее‸ познакомиться", why: "author's spelling of the 1890s" }
+  - { at: "было бы ‸не лишнее‸ познакомиться", why: "author's spelling of the 1890s", accept: ["нелишне", "нелишнее"] }

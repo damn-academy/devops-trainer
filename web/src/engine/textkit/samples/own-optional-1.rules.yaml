@@ -1,0 +1,14 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  # «ввиду»: setting off the circumstance is the writer's choice.
+  - { at: "позднего часа‸, заседание", rule: punct.circumstance, optional: true }
+  # A dash before «не» only for emphasis.
+  - { at: "‸— не учебник", rule: punct.subject-dash, optional: true }
+  - { at: "учебник‸, а сборник", rule: punct.homogeneous-adversative }
+  # The dash before «и» marks surprise: an author's mark.
+  - { at: "‸— и замер", rule: punct.author, optional: true }
+  - { at: "вёрстку‸, автор", rule: punct.subordinate }
+  - { at: "редактора‸, правка", rule: punct.intro }
+  - { at: "длинная‸, но интересная", rule: punct.homogeneous-adversative }
+  - { at: "на дождь‸, мы", rule: punct.circumstance }
+  - { at: "Возможно‸, это", rule: punct.intro }

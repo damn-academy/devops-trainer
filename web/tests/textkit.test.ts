@@ -6,9 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { buildGapExercise, normalizeMarks } from '../src/engine/textkit/gaps';
 import { exerciseSeed, faultPool, inject, restore } from '../src/engine/textkit/inject';
 import { ruleByCode, ruleMatches } from '../src/engine/textkit/rules';
-import { SAMPLE_TEXTS, textById } from '../src/engine/textkit/samples';
+import { SAMPLE_TEXTS, TOPIC_TEXTS, textById } from '../src/engine/textkit/samples';
 import { tokenize } from '../src/engine/textkit/tokenize';
-import { buildTypoExercise, degrade, typografReference } from '../src/engine/textkit/typography';
+import { buildTypoExercise, degrade, houseDashes, typografReference } from '../src/engine/textkit/typography';
 import type { AnnotatedText } from '../src/engine/textkit/types';
 import { normalize } from '../src/engine/refcompare/normalize';
 import { precacheable } from '../src/engine/pwa/vite-plugin';
@@ -187,5 +187,60 @@ describe('service worker', () => {
     expect(precacheable('assets/gramtab-opencorpora-int-Zz9.json')).toBe(false);
     expect(precacheable('assets/az.min-Q1.js')).toBe(false);
     expect(precacheable('assets/page-Q1.js')).toBe(true);
+  });
+});
+
+describe('the course’s own sentence sets and the review fixes', () => {
+  it('are the course’s own texts, NFC, with a rule for every mark', () => {
+    expect(TOPIC_TEXTS.map((t) => t.id).sort()).toEqual(['own-homogeneous-1', 'own-intro-1', 'own-optional-1']);
+    for (const a of TOPIC_TEXTS) {
+      expect(a.source.license).toBe('own');
+      expect(a.sample).toBeUndefined();
+      expect(a.text).toBe(a.text.normalize('NFC'));
+      const marks = tokenize(a.text).filter((t) => t.kind === 'punct');
+      expect(a.punct.map((p) => p.s)).toEqual(marks.map((m) => m.start));
+      for (const p of a.punct) expect(ruleByCode(p.rule), p.rule).toBeDefined();
+    }
+  });
+  it('keeps the words that are never introductory free of commas in the intro set', () => {
+    const a = textById('own-intro-1')!;
+    for (const w of ['Вдруг', 'даже', 'тоже', 'буквально']) {
+      const i = a.text.indexOf(w);
+      expect(i, w).toBeGreaterThanOrEqual(0);
+      expect(a.punct.some((p) => Math.abs(p.s - i) <= 1 || p.s === i + w.length), w).toBe(false);
+    }
+  });
+  it('never removes an optional mark as an error', () => {
+    const anna = textById('tolstoy-anna-1')!;
+    const opt = anna.punct.filter((p) => p.optional);
+    expect(opt.map((p) => anna.text.slice(p.s - 10, p.s))).toEqual(expect.arrayContaining(['всему дому', 'а со двора']));
+    const removals = faultPool(anna).filter((f) => f.group === 'punct-remove');
+    for (const p of opt) expect(removals.some((f) => f.s <= p.s && p.e <= f.e)).toBe(false);
+  });
+  it('accepts the norm’s alternatives where a removed mark has them', () => {
+    const anna = textById('tolstoy-anna-1')!;
+    for (const seed of SEEDS) {
+      const v = inject(anna, { seed, mix: { 'punct-remove': 1 }, rules: ['punct.asyndetic-comma'], count: 2 });
+      const first = v.key.find((k) => k.kind === 'error' && k.accept.includes('—'));
+      if (first) {
+        expect(first.accept).toEqual([',', '—', ';']);
+        return;
+      }
+    }
+    throw new Error('no variant removed the contrast comma');
+  });
+  it('plants an ordinary space for a non-breaking one only where invisible characters can be shown', () => {
+    const a = textById('chekhov-fat-thin-1')!;
+    for (const seed of SEEDS.slice(0, 50)) {
+      expect(inject(a, { seed, mix: { typo: 1 }, count: 6 }).key.some((k) => k.rule === 'typo.nbsp')).toBe(false);
+    }
+    expect(SEEDS.slice(0, 50).some((seed) => inject(a, { seed, mix: { typo: 1 }, count: 6, invisible: true }).key.some((k) => k.rule === 'typo.nbsp'))).toBe(true);
+  });
+  it('puts the non-breaking space before a dash inside a line, never after it', () => {
+    expect(houseDashes('Порфирий! —\u00A0воскликнул толстый')).toBe('Порфирий!\u00A0— воскликнул толстый');
+    expect(houseDashes('—\u00A0Порфирий!')).toBe('—\u00A0Порфирий!');
+    const a = textById('chekhov-fat-thin-1')!;
+    expect(a.text).toContain('Порфирий!\u00A0— воскликнул');
+    expect(a.text).not.toMatch(/ —\u00A0/);
   });
 });

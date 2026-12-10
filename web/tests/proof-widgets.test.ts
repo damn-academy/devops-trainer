@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // engine/proof in a page: the three trainers mount, take a learner's
 // corrections through the screen and check them; the hidden profession
-// «Корректор и литературный редактор» hosts the punctuation trainer.
+// «Корректор» hosts the punctuation trainer.
 
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { registry } from '../src/core/registry';
@@ -58,7 +58,9 @@ describe('punctuation placement', () => {
     expect(root.querySelectorAll('.gp-rule')).toHaveLength(2);
     expect(root.querySelector('.gp-rule')!.textContent).toContain('однородные');
     expect(events.at(-1)).toMatchObject({ kind: 'x.proof.punct', text: 'tolstoy-anna-1', recall: 0.5, precision: 0.5 });
-    expect(completed).toBe(1);
+    // A score of 25 is below the pass line: the lesson is not marked done.
+    expect(completed).toBe(0);
+    expect(root.querySelector('.pf-result')!.textContent).toContain('с оценки 70');
     // A dispute from the detail of a gap goes to the log.
     click(root.querySelector(`[data-gap="${want[1].id}"]`));
     click([...root.querySelectorAll('.pf-detail button')].find((b) => b.textContent?.endsWith('Оспорить оценку')));
@@ -76,6 +78,78 @@ describe('punctuation placement', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: ',' }));
     document.dispatchEvent(new KeyboardEvent('keydown', { key: '-' }));
     expect(root.querySelector('.gp-gap')!.textContent).toBe(',—');
+    m.dispose();
+  });
+});
+
+describe('pass line, pairs and keyboard', () => {
+  it('marks the lesson done only from a score of 70', () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const m = mountPunct(root, { texts: ['own-homogeneous-1'], rules: ['punct.homogeneous', 'punct.homogeneous-adversative'] }, ctx);
+    click([...root.querySelectorAll('button')].find((b) => b.textContent?.endsWith('Проверить')));
+    expect(completed).toBe(0);
+    expect(root.querySelector('.pf-score')!.textContent).toContain('правок нет');
+    m.dispose();
+    root.replaceChildren();
+    const m2 = mountPunct(root, { texts: ['own-homogeneous-1'], rules: ['punct.homogeneous', 'punct.homogeneous-adversative'] }, ctx);
+    const ex = buildGapExercise(textById('own-homogeneous-1')!, { rules: ['punct.homogeneous', 'punct.homogeneous-adversative'] });
+    for (const g of ex.gaps.filter((x) => x.expected)) {
+      click(root.querySelector(`[data-gap="${g.id}"]`));
+      click([...root.querySelectorAll('.pf-q')].find((b) => b.textContent === g.expected));
+    }
+    click([...root.querySelectorAll('button')].find((b) => b.textContent?.endsWith('Проверить')));
+    expect(events.at(-1)).toMatchObject({ score: 100 });
+    expect(completed).toBe(1);
+    m2.dispose();
+  });
+  it('accepts the dash for a contrast where Tolstoy put a comma', () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const props = { text: 'tolstoy-anna-1', rules: ['punct.asyndetic-comma'] };
+    const m = mountPunct(root, props, ctx);
+    const first = buildGapExercise(textById('tolstoy-anna-1')!, props).gaps.find((g) => g.expected)!;
+    expect(first.accept).toEqual(expect.arrayContaining([',', '—', ';']));
+    click(root.querySelector(`[data-gap="${first.id}"]`));
+    click([...root.querySelectorAll('.pf-q')].find((b) => b.textContent === '—'));
+    click([...root.querySelectorAll('button')].find((b) => b.textContent?.endsWith('Проверить')));
+    expect(root.querySelector(`[data-gap="${first.id}"]`)!.className).toContain('gp-correct');
+    m.dispose();
+  });
+  it('keeps paired marks consistent: two dashes or two commas, not a dash and a comma', () => {
+    const props = { text: 'chekhov-fat-thin-1', rules: ['punct.apposition-dash'] };
+    const pair = buildGapExercise(textById('chekhov-fat-thin-1')!, props).gaps.filter((g) => g.pair === 'wife');
+    expect(pair).toHaveLength(2);
+    const run = (open: string, close: string) => {
+      const root = document.createElement('div');
+      document.body.append(root);
+      const m = mountPunct(root, props, ctx);
+      for (const [g, mark] of [[pair[0], open], [pair[1], close]] as const) {
+        click(root.querySelector(`[data-gap="${g.id}"]`));
+        click([...root.querySelectorAll('.pf-q')].find((b) => b.textContent === mark));
+      }
+      click([...root.querySelectorAll('button')].find((b) => b.textContent?.endsWith('Проверить')));
+      const cls = pair.map((g) => root.querySelector(`[data-gap="${g.id}"]`)!.className);
+      m.dispose();
+      root.remove();
+      return cls.every((c) => c.includes('gp-correct'));
+    };
+    expect(run('—', ',')).toBe(true);
+    expect(run('—', '—')).toBe(true);
+    expect(run(',', ',')).toBe(true);
+    expect(run(',', '—')).toBe(false);
+  });
+  it('keeps the keyboard on the active gap and moves between gaps with the arrows', () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const m = mountPunct(root, { texts: ['own-intro-1'], rules: ['punct.intro', 'punct.address', 'punct.interjection'] }, ctx);
+    const gaps = [...root.querySelectorAll<HTMLElement>('.gp-gap')];
+    gaps[0].focus();
+    click(gaps[0]);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: ',' }));
+    expect((document.activeElement as HTMLElement).dataset.gap).toBe(gaps[0].dataset.gap);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    expect((document.activeElement as HTMLElement).dataset.gap).toBe(gaps[1].dataset.gap);
     m.dispose();
   });
 });
@@ -108,6 +182,22 @@ describe('proofreading page', () => {
     expect(root.querySelector('.pf-extra')).not.toBeNull();
     m.dispose();
   });
+  it('never plants an invisible fault on the screen page, and the lab shows two different variants', async () => {
+    const { mountProofLab } = await import('../src/engine/proof/lab');
+    const root = document.createElement('div');
+    document.body.append(root);
+    const m = mountProofLab(root, {}, ctx);
+    const pages = [...root.querySelectorAll('.pf-lab')].slice(0, 2).map((s) => s.querySelector('.pf-text')!.textContent);
+    expect(pages[0]).not.toBe(pages[1]);
+    m.dispose();
+  });
+  it('accepts today’s spelling of an old form kept from the source', () => {
+    const ann = textById('chekhov-lady-1')!;
+    const v = inject(ann, { seed: 1, count: 1, mix: { 'punct-insert': 1 } });
+    const item = v.key.find((k) => k.rule === 'orth.variant')!;
+    expect(item.kind).toBe('optional');
+    expect(item.accept).toEqual(['не лишнее', 'нелишне', 'нелишнее']);
+  });
   it('runs a countdown in the timed mode', () => {
     const root = document.createElement('div');
     const m = mountProofPage(root, { text: 'chekhov-lady-1', timed: 90 }, ctx);
@@ -139,21 +229,30 @@ describe('typography trainer', () => {
 describe('platform wiring', () => {
   it('registers the trainers lazily and the hidden profession with module 4', () => {
     for (const id of ['proof.page', 'proof.punct', 'proof.typo', 'lab:proof']) expect(registry.widgets.has(id)).toBe(true);
-    expect(productById('editor')).toMatchObject({ kind: 'profession', hidden: true });
-    const block = registry.blocks.get('editor')!;
+    expect(productById('proofreader')).toMatchObject({ kind: 'profession', hidden: true });
+    // The id `editor` stays free for the next profession, «Литературный редактор».
+    expect(productById('editor')).toBeUndefined();
+    const block = registry.blocks.get('proofreader')!;
     expect(block.hidden).toBe(true);
-    expect(block.modules![0].lessons).toContain('editor.punct-practice');
-    const page = professionPage('editor').el;
-    expect(page.querySelector('.course-module h2')!.textContent).toContain('Пунктуация');
+    expect(block.modules!.map((m) => m.lessons.length)).toEqual([0, 0, 0, 8, 0, 0, 0]);
+    expect(block.modules![3].lessons).toContain('proofreader.punct-practice');
+    const page = professionPage('proofreader').el;
+    expect([...page.querySelectorAll('.course-module h2')].map((x) => x.textContent).join(' ')).toContain('Пунктуация');
+    expect(page.querySelectorAll('.course-module.coming')).toHaveLength(6);
     expect(page.querySelectorAll('.course-card').length).toBe(block.lessons.length);
     expect(page.querySelector('.crumbs a')!.getAttribute('href')).toBe('#/professions');
   });
   it('gives every punctuation lesson a sample text that has marks of its rules', () => {
-    for (const id of registry.blocks.get('editor')!.lessons) {
-      for (const s of registry.lessons.get(id)!.sections) {
-        if (s.kind !== 'widget' || s.widget !== 'proof.punct') continue;
-        const props = (s.props ?? {}) as { rules?: string[] };
-        expect(pickTexts({}, (x) => buildGapExercise(x, props).gaps.some((g) => g.expected)).length, id).toBeGreaterThan(0);
+    for (const id of registry.blocks.get('proofreader')!.lessons) {
+      const trainers = registry.lessons.get(id)!.sections.filter((s) => s.kind === 'widget' && s.widget === 'proof.punct');
+      // Every lesson has practice, including introductory words and optional marks.
+      expect(trainers.length, id).toBeGreaterThan(0);
+      for (const s of trainers) {
+        const props = ((s as { props?: unknown }).props ?? {}) as { rules?: string[]; texts?: string[] };
+        const texts = pickTexts(props, (x) => buildGapExercise(x, props).gaps.some((g) => g.expected));
+        expect(texts.length, id).toBeGreaterThan(0);
+        // A topic lesson needs repetition: at least eight marks of its rules.
+        if (props.texts) expect(buildGapExercise(texts[0], props).gaps.filter((g) => g.expected).length, id).toBeGreaterThanOrEqual(8);
       }
     }
   });

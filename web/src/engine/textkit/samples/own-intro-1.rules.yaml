@@ -1,0 +1,19 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "Он‸, кажется", rule: punct.intro }
+  - { at: "кажется‸, опоздал", rule: punct.intro }
+  - { at: "Конечно‸, мы", rule: punct.intro }
+  - { at: "Анна‸, подойдите", rule: punct.address }
+  - { at: "подойдите‸, пожалуйста", rule: punct.intro }
+  - { at: "пожалуйста‸, к столу", rule: punct.intro }
+  - { at: "Скажите‸, доктор", rule: punct.address }
+  - { at: "доктор‸, это", rule: punct.address }
+  - { at: "Во-первых‸, текст", rule: punct.intro }
+  - { at: "длинный‸, во-вторых", rule: punct.intro }
+  - { at: "во-вторых‸, в нём", rule: punct.intro }
+  - { at: "По-моему‸, заголовок", rule: punct.intro }
+  - { at: "Да‸, я согласен", rule: punct.interjection }
+  - { at: "Ах‸, какая", rule: punct.interjection }
+  - { at: "Ребята‸, кто", rule: punct.address }
+  - { at: "решение‸, безусловно", rule: punct.intro }
+  - { at: "безусловно‸, правильное", rule: punct.intro }

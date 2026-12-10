@@ -12,7 +12,7 @@ import { mountTypo } from './typo';
 export function mountProofLab(root: HTMLElement, _props: unknown, ctx: WidgetCtx): Mounted {
   const parts = [
     { title: L.labPage, mount: mountProofPage, props: {} },
-    { title: L.labTimed, mount: mountProofPage, props: { timed: 300, text: 'chekhov-fat-thin-1' } },
+    { title: L.labTimed, mount: mountProofPage, props: { timed: 300, text: 'chekhov-lady-1' } },
     { title: L.labPunct, mount: mountPunct, props: {} },
     { title: L.labTypo, mount: mountTypo, props: { text: 'chekhov-fat-thin-1' } },
   ];

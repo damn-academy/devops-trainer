@@ -30,7 +30,7 @@ let failed = false;
 try {
   const { annotate } = await server.ssrLoadModule('/src/engine/textkit/pipeline/annotate.ts');
   const { loadMorphFrom } = await server.ssrLoadModule('/src/engine/textkit/morph.ts');
-  const { HOUSE_DISABLED_RULES } = await server.ssrLoadModule('/src/engine/textkit/typography.ts');
+  const { HOUSE_DISABLED_RULES, houseDashes } = await server.ssrLoadModule('/src/engine/textkit/typography.ts');
   const Az = require('az');
   const morph = await loadMorphFrom(Az, join(dirname(require.resolve('az/package.json')), 'dicts'));
   const nspell = require('nspell');
@@ -46,7 +46,7 @@ try {
     if (!m) throw new Error(`${file}: no front matter`);
     const meta = YAML.parse(m[1]);
     const body = m[2].trim().normalize('NFC');
-    const text = body.split(/\n{2,}/).map((p) => typograf.execute(p)).join('\n\n');
+    const text = body.split(/\n{2,}/).map((p) => houseDashes(typograf.execute(p))).join('\n\n');
     const changed = [];
     for (let i = 0, j = 0; i < body.length || j < text.length; i++, j++) {
       if (body[i] === text[j]) continue;

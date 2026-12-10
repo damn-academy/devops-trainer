@@ -111,3 +111,22 @@ export function disputesFooter(): HTMLElement {
 }
 
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+/** The pass line of a lesson trainer: below it the lesson is not marked done. */
+export const PASS_SCORE = 70;
+
+/** Precision means nothing when the learner changed nothing. */
+export const precisionText = (precision: number, put: number, none: string) => (put ? pct(precision) : none);
+
+const MARKS = [',', '—', ':', ';', '«»', '()', '.', '…', '?', '!'];
+
+/** A mark or a run of marks by name: «запятая», «запятая и тире». */
+export function markName(marks: string, names: string[], nothing: string): string {
+  if (!marks) return nothing;
+  const out: string[] = [];
+  for (const c of marks) {
+    const i = MARKS.findIndex((m) => m.includes(c));
+    out.push(i >= 0 ? names[i] : c);
+  }
+  return out.join(' + ');
+}

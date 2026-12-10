@@ -9,7 +9,7 @@ import { t } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import { scoreSlots, type SlotScore } from '../refcompare/gaps';
 import { buildTypoExercise, degrade, SLOT_OPTIONS, typografReference, type TypoExercise, type TypoPiece } from '../textkit/typography';
-import { disputeButton, disputesFooter, pct, pickTexts, textHeader, type TextProps } from './common';
+import { disputeButton, disputesFooter, PASS_SCORE, pct, pickTexts, precisionText, textHeader, type TextProps } from './common';
 import { L } from './strings';
 import './proof.css';
 
@@ -28,7 +28,8 @@ const optionLabel = (s: string) => (s === ' ' ? t(L.space) : s === ' ' ? t(L.nb
 
 export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mounted {
   const props = (raw ?? {}) as TypoProps;
-  const texts = pickTexts(props);
+  // A text without quotes, dashes or ellipses has nothing to typeset: it would score 100 untouched.
+  const texts = pickTexts(props, (x) => /[«»„“—…’]/.test(x.text));
   let current = texts[0];
   let ex: TypoExercise | null = null;
   let answers: Record<string, string> = {};
@@ -133,7 +134,7 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
     const got = result.slots.filter((s) => s.status === 'correct' && ex!.expected[s.id] !== slots.find((p) => p.id === s.id)!.raw).length;
     clear(out);
     put(out,
-      h('p.pf-score', {}, h('strong', {}, `${t(L.score)}: ${result.score}`), ' · ', `${t(L.correct)}: ${got} / ${need} (${pct(result.recall)})`, ' · ', `${t(L.precision)}: ${pct(result.precision)}`),
+      h('p.pf-score', {}, h('strong', {}, `${t(L.score)}: ${result.score}`), ' · ', `${t(L.correct)}: ${got} / ${need} (${pct(result.recall)})`, ' · ', `${t(L.precision)}: ${precisionText(result.precision, result.put, t(L.noChanges))}`),
       ex.disagreements.length ? h('p.small.muted', {}, `${t(L.houseStyle)}: ${ex.disagreements.length}`) : null,
       wrong.length
         ? h('ul.pf-items', {}, ...wrong.slice(0, 30).map((s) => {
@@ -144,7 +145,7 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
         : null,
     );
     ctx.record({ kind: 'x.proof.typo', text: current.id, score: result.score, recall: result.recall, precision: result.precision, extra: result.extra });
-    ctx.complete();
+    if (result.score >= PASS_SCORE) ctx.complete();
   };
   resetBtn.onclick = () => void start();
   void start();

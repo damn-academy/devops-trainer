@@ -13,6 +13,10 @@ export interface SlotKey {
   accept: string[];
   /** The original value shown before the learner's change (typography); '' for gaps. */
   original?: string;
+  /** Paired slots (the two commas around an apposition) share a group id. */
+  pair?: string;
+  /** For a paired slot: its value in every variant of the group, by index. */
+  variants?: string[];
 }
 
 export interface SlotResult {
@@ -28,21 +32,34 @@ export interface SlotScore {
   score: number;
   /** Changes where nothing had to change (extra marks, changed correct characters). */
   extra: number;
+  /** Slots the learner changed: precision means nothing when this is 0. */
+  put: number;
 }
 
 export function scoreSlots(keys: readonly SlotKey[], answers: Readonly<Record<string, string>>, norm: (s: string) => string = (s) => s): SlotScore {
+  const rows = keys.map((k) => {
+    const base = k.original ?? '';
+    const learner = norm(answers[k.id] ?? base);
+    const accepted = k.accept.map(norm);
+    return { k, learner, ok: accepted.includes(learner), mustChange: !accepted.includes(norm(base)), changed: learner !== norm(base) };
+  });
+  // Paired marks: each value may be accepted on its own, but the pair must be
+  // one variant (two commas or two dashes, not a comma and a dash).
+  const groups = new Map<string, typeof rows>();
+  for (const r of rows) if (r.k.pair && r.k.variants) groups.set(r.k.pair, [...(groups.get(r.k.pair) ?? []), r]);
+  for (const members of groups.values()) {
+    if (!members.every((m) => m.ok)) continue;
+    const n = Math.max(...members.map((m) => m.k.variants!.length));
+    const consistent = Array.from({ length: n }, (_, i) => i).some((i) => members.every((m) => norm(m.k.variants![i] ?? '') === m.learner || (!m.mustChange && !m.changed)));
+    if (!consistent) for (const m of members) if (m.changed) m.ok = false;
+  }
   const slots: SlotResult[] = [];
   let need = 0;
   let got = 0;
   let put = 0;
   let right = 0;
   let extra = 0;
-  for (const k of keys) {
-    const base = k.original ?? '';
-    const learner = norm(answers[k.id] ?? base);
-    const ok = k.accept.map(norm).includes(learner);
-    const mustChange = !k.accept.map(norm).includes(norm(base));
-    const changed = learner !== norm(base);
+  for (const { k, learner, ok, mustChange, changed } of rows) {
     if (mustChange) need++;
     if (changed) put++;
     let status: SlotStatus;
@@ -57,5 +74,5 @@ export function scoreSlots(keys: readonly SlotKey[], answers: Readonly<Record<st
   }
   const recall = need ? got / need : 1;
   const precision = put ? right / put : 1;
-  return { slots, recall, precision, score: Math.round(100 * recall * precision), extra };
+  return { slots, recall, precision, score: Math.round(100 * recall * precision), extra, put };
 }

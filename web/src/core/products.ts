@@ -56,12 +56,12 @@ export const PRODUCTS: Product[] = [
   },
   {
     kind: 'profession',
-    id: 'editor',
+    id: 'proofreader',
     hidden: true,
-    title: bi('Корректор и литературный редактор', 'Proofreader and literary editor'),
+    title: bi('Корректор', 'Proofreader of Russian text'),
     summary: bi(
-      'Профессия для тех, кто хочет править тексты за деньги или для себя: вычитка и пунктуация, типографика, стилистическая и структурная правка, работа с автором и правка текстов, написанных нейросетью.',
-      'A profession about editing text: proofreading, punctuation, typography, stylistic and structural editing, working with authors and with AI drafts.',
+      'Профессия для тех, кто хочет вычитывать тексты за деньги или для себя: нормы и справочники, орфография, пунктуация, грамматика, типографика и вычитка на экране и в вёрстке. Первым открыт модуль о пунктуации: теория с примерами и тренажёры, в которых у каждого ученика свой вариант ошибок. Остальные модули профессии выходят следом, а стилистическая и структурная правка и работа с автором войдут в следующую профессию — «Литературный редактор».',
+      'A profession for proofreaders of Russian text: norms and references, spelling, punctuation, grammar, typography and proofreading on screen and in layout. The punctuation module opens first, with theory, examples and trainers that give every learner their own set of errors. The other modules follow, and stylistic and structural editing and work with authors belong to the next profession, Literary editor.',
     ),
   },
   {

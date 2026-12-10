@@ -17,6 +17,8 @@ interface Fault {
   e: number;
   /** Alternative wrong texts; the injector picks one. */
   repl: string[];
+  /** Other texts the norm accepts in place of the original (an alternative mark). */
+  alt?: string[];
 }
 
 export const DEFAULT_MIX: Record<FaultGroup, number> = { orth: 3, 'punct-remove': 3, 'punct-insert': 1, gram: 2, typo: 1 };
@@ -50,7 +52,7 @@ export function faultPool(ann: AnnotatedText): Fault[] {
     if (p.optional || KEEP_RULES.has(p.rule) || !REMOVABLE.has(p.mark)) continue;
     // A dash goes together with the space before it, so the text keeps one space.
     const s = p.mark === '—' && /[\s ]/u.test(ann.text[p.s - 1] ?? '') ? p.s - 1 : p.s;
-    pool.push({ group: 'punct-remove', rule: p.rule, s, e: p.e, repl: [''] });
+    pool.push({ group: 'punct-remove', rule: p.rule, s, e: p.e, repl: [''], alt: (p.alt ?? []).map((m) => (s < p.s ? ` ${m}` : m)) });
   }
   for (const site of ann.inserts) pool.push({ group: 'punct-insert', rule: site.rule, s: site.at, e: site.at, repl: [site.mark] });
   pool.push(...typographyFaults(ann.text));
@@ -64,6 +66,8 @@ export function inject(ann: AnnotatedText, opts: InjectOptions): Variant {
   const mix = opts.mix ?? DEFAULT_MIX;
   const pool = faultPool(ann)
     .filter((f) => (mix[f.group] ?? 0) > 0 && ruleMatches(f.rule, opts.rules))
+    // A fault the learner cannot see is planted only where invisible characters can be shown.
+    .filter((f) => opts.invisible || f.rule !== 'typo.nbsp')
     .filter((f) => !ann.fragile.some((fr) => near(fr, f, 0)));
   const want = opts.count ?? Math.max(1, Math.round((ann.text.length / 1000) * (opts.density ?? 6)));
 
@@ -104,7 +108,7 @@ export function inject(ann: AnnotatedText, opts: InjectOptions): Variant {
       span: [start, start + c.pick.length],
       rule: c.rule,
       shown: c.pick,
-      accept: [ann.text.slice(c.s, c.e)],
+      accept: [ann.text.slice(c.s, c.e), ...(c.alt ?? [])],
       severity: SEVERITY[c.group],
     });
     at = c.e;
@@ -120,6 +124,13 @@ export function inject(ann: AnnotatedText, opts: InjectOptions): Variant {
   for (const p of ann.punct) {
     if (!p.optional || touched(p.s, p.e)) continue;
     key.push({ id: `o${++n}`, kind: 'optional', span: [map(p.s), map(p.e)], rule: p.rule, shown: p.mark, accept: [p.mark, ''], severity: 'minor' });
+  }
+
+  // Old spellings kept from the source: today's norm is accepted as well.
+  for (const fr of ann.fragile) {
+    if (!fr.accept?.length || touched(fr.s, fr.e)) continue;
+    const word = ann.text.slice(fr.s, fr.e);
+    key.push({ id: `o${++n}`, kind: 'optional', span: [map(fr.s), map(fr.e)], rule: 'orth.variant', shown: word, accept: [word, ...fr.accept], severity: 'minor' });
   }
 
   // Traps: correct words of the same rule classes that were left alone.

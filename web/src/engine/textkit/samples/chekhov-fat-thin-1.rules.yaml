@@ -1,8 +1,13 @@
 # Overrides for the annotation pipeline (README "The annotation pipeline").
+# `pair`: the two marks around an apposition choose one variant together:
+# Chekhov's dash and comma, two dashes, or two commas.
 punct:
   - { at: "один толстый‸, другой", rule: punct.asyndetic-comma }
-  - { at: "его жена‸, и высокий", rule: punct.apposition }
-  - { at: "Сколько зим‸, сколько лет", rule: punct.homogeneous }
+  - { at: "‸— его жена", rule: punct.apposition-dash, alt: ["—", ","], pair: wife }
+  - { at: "его жена‸, и высокий", rule: punct.apposition-dash, alt: ["—", ","], pair: wife }
+  - { at: "Сколько зим‸, сколько лет", rule: punct.asyndetic-comma }
   - { at: "друг на друга глаза‸, полные", rule: punct.detached }
+  # A comparative phrase next to the verb may read as the manner of action: the comma is the author's choice.
+  - { at: "лоснились‸, как спелые", rule: punct.comparative, optional: true }
 fragile:
-  - { at: "хересом и ‸флёр-д’оранжем‸.", why: "an old borrowing the dictionaries lack" }
+  - { at: "хересом и ‸флёр-д’оранжем‸.", why: "an old spelling; the RAS dictionary writes флёрдоранж", accept: ["флёрдоранжем"] }

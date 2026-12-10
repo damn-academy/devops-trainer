@@ -1,0 +1,14 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "И редактор‸, и автор", rule: punct.homogeneous }
+  - { at: "и автор‸, и верстальщик", rule: punct.homogeneous }
+  - { at: "яблоки‸, груши", rule: punct.homogeneous }
+  - { at: "по набережной‸, заходили", rule: punct.homogeneous }
+  - { at: "обсудили сроки‸, бюджет", rule: punct.homogeneous }
+  - { at: "бюджет‸, состав", rule: punct.homogeneous }
+  - { at: "Ветер то стихал‸, то налетал", rule: punct.homogeneous }
+  - { at: "ни уговоры‸, ни угрозы", rule: punct.homogeneous }
+  - { at: "коротким‸, но вежливым", rule: punct.homogeneous-adversative }
+  - { at: "о погоде‸, а о деле", rule: punct.homogeneous-adversative }
+  - { at: "прочитать‸, но и проверить", rule: punct.homogeneous-adversative }
+  - { at: "старый‸, зато крепкий", rule: punct.homogeneous-adversative }

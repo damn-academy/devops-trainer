@@ -10,8 +10,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import YAML from 'yaml';
 import { annotate, resolveAnchor, type Speller } from '../src/engine/textkit/pipeline/annotate';
 import { loadMorphFrom, type AzLike, type Morph } from '../src/engine/textkit/morph';
-import { HOUSE_DISABLED_RULES } from '../src/engine/textkit/typography';
-import { SAMPLE_TEXTS } from '../src/engine/textkit/samples';
+import { HOUSE_DISABLED_RULES, houseDashes } from '../src/engine/textkit/typography';
+import { SAMPLE_TEXTS, TOPIC_TEXTS } from '../src/engine/textkit/samples';
 
 const require = createRequire(import.meta.url);
 const SAMPLES = join(dirname(new URL(import.meta.url).pathname), '../src/engine/textkit/samples');
@@ -54,12 +54,12 @@ describe('anchors', () => {
 
 describe('pipeline', () => {
   it('reproduces every committed sample annotation from its source', async () => {
-    for (const a of SAMPLE_TEXTS) {
+    for (const a of [...SAMPLE_TEXTS, ...TOPIC_TEXTS]) {
       const raw = await readFile(join(SAMPLES, `${a.id}.md`), 'utf8');
       const m = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(raw)!;
       const meta = YAML.parse(m[1]);
       const body = m[2].trim().normalize('NFC');
-      const text = body.split(/\n{2,}/).map((p) => typograf.execute(p)).join('\n\n');
+      const text = body.split(/\n{2,}/).map((p) => houseDashes(typograf.execute(p))).join('\n\n');
       const ov = YAML.parse(await readFile(join(SAMPLES, `${a.id}.rules.yaml`), 'utf8'));
       const { ann, report } = annotate({ id: meta.id, title: meta.title, sample: meta.sample, source: meta.source, text }, ov, morph, speller);
       expect(report.unclassified).toEqual([]);

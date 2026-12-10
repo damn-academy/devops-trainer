@@ -14,7 +14,7 @@ import { tokenize } from '../textkit/tokenize';
 import type { FaultGroup, Variant } from '../textkit/types';
 import { putMark, toggleCase, type Mark } from '../textmark/model';
 import { renderMarker, showSpaces, widen, type Decoration, type Selection } from '../textmark/view';
-import { disputeButton, disputesFooter, learnerId, pct, pickTexts, ruleTitle, textHeader, type TextProps } from './common';
+import { disputeButton, disputesFooter, learnerId, PASS_SCORE, pct, pickTexts, precisionText, ruleTitle, textHeader, type TextProps } from './common';
 import { L } from './strings';
 import './proof.css';
 
@@ -61,7 +61,8 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
   root.append(box);
 
   const start = () => {
-    const seed = exerciseSeed(learnerId(), `proof.page:${ctx.lessonId ?? 'lab'}:${current.id}`, attempt);
+    // The timed page gets its own seed: on one page the two exercises never show the same variant.
+    const seed = exerciseSeed(learnerId(), `proof.page:${ctx.lessonId ?? 'lab'}:${props.timed ? 'timed:' : ''}${current.id}`, attempt);
     variant = inject(current, { seed, count: props.count, density: props.density, mix: props.mix, rules: props.rules });
     marks = [];
     sel = null;
@@ -176,12 +177,13 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
       h('p.pf-score', {},
         h('strong', {}, `${t(L.score)}: ${result.score}`), ' · ',
         `${t(L.recall)}: ${found} / ${errors.length} (${pct(result.recall)})`, ' · ',
-        `${t(L.precision)}: ${pct(result.precision)}`,
+        `${t(L.precision)}: ${precisionText(result.precision, marks.length, t(L.noChanges))}`,
         props.timed ? ` · ${t(L.timeUsed)}: ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : ''),
       h('ul.pf-items', {}, ...rows),
+      h('p', {}, t(result.score >= PASS_SCORE ? L.passed : L.notPassed)),
     );
     ctx.record({ kind: 'x.proof.check', text: current.id, seed: variant.seed, score: result.score, recall: result.recall, precision: result.precision, extra: result.extra.length, seconds, timed: !!props.timed });
-    ctx.complete();
+    if (result.score >= PASS_SCORE) ctx.complete();
     if (result.extra.length) adjudicate(result, dictNotes);
   };
 
