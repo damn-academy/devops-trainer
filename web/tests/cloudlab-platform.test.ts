@@ -12,7 +12,7 @@ import vm from 'node:vm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { makeIdentity, tlsServer } from '../src/engine/cloudlab/tls';
 import { httpServer } from '../src/engine/cloudlab/httpserve';
-import { filter, splitPipes } from '../src/engine/cloudlab/shell';
+import { cut, filter, splitPipes } from '../src/engine/cloudlab/shell';
 import { ALL_GOALS, PARTS, type StepFacts } from '../src/engine/cloudlab/steps';
 import type { LabTab } from '../src/engine/cloudlab/platform';
 
@@ -83,6 +83,12 @@ describe('cloudlab: shell pipes', () => {
     expect(filter(['head', '-n', '2'], t)).toBe('NAME READY\nweb-1 1/1\n');
     expect(filter(['wc', '-l'], t)).toBe('4\n');
     expect(filter(['awk'], t)).toBeNull();
+  });
+
+  it('cuts watch lines at the pane width without breaking colours', () => {
+    expect(cut('abcdef', 4)).toBe('abcd');
+    expect(cut('\x1b[2mabcdef\x1b[0m', 3)).toBe('\x1b[2mabc');
+    expect(cut('ab', 10)).toBe('ab');
   });
 });
 

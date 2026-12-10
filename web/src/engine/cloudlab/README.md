@@ -85,9 +85,11 @@ directory holds `db.yaml`, `backup.yaml`, `backup-now.yaml` and
 
 ## The terminal
 
-Three panes: the main shell, a watch pane that starts with
-`watch kubectl get pods -A -o wide`, and the events pane with cluster events
-and lab messages. Ctrl+B then an arrow key or 1–3 (or Alt+1..3) moves
+Three panes: the main shell, a watch pane, and the events pane with cluster
+events and lab messages. The watch pane starts with every pod, its status and
+its node in narrow custom columns, and switches to the `duckeats` namespace
+once it exists, unless the learner runs their own command there. `watch`
+cuts each line at the pane's width, as watch(1) does, so nothing wraps. Ctrl+B then an arrow key or 1–3 (or Alt+1..3) moves
 between panes; Ctrl+C stops a command; A− and A+ change the text size for a
 projector. `kubectl get -w` is emulated by polling, because kube.wasm runs
 one kubectl at a time and a real watch would hold it.

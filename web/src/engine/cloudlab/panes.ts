@@ -28,6 +28,8 @@ export class Pane {
   private hist = -1;
   private running: AbortController | null = null;
   private keyListeners = new Set<(d: string) => void>();
+  /** The command line running now, if any. */
+  runningLine: string | null = null;
   private pending: string[] = [];
   private ready: Promise<void>;
   onFocus: () => void = () => {};
@@ -236,8 +238,14 @@ export class Pane {
     this.redraw();
   }
 
+  /** Stops the running command, as Ctrl+C would. */
+  interrupt(): void {
+    this.running?.abort();
+  }
+
   private enter() {
     const line = this.line;
+    this.runningLine = line.trim();
     this.term.write('\r\n');
     const ctrl = new AbortController();
     this.running = ctrl;
@@ -260,6 +268,7 @@ export class Pane {
     };
     void this.o.shell!.run(line, io).catch((e) => term.write(`\x1b[31m${String(e)}\x1b[0m\r\n`)).finally(() => {
       this.running = null;
+      this.runningLine = null;
       this.keyListeners.clear();
       if (ctrl.signal.aborted) term.write('\r\n');
       // Keep the cursor at the start of a fresh line.

@@ -59,7 +59,7 @@ export const PARTS: Part[] = [
     body: [
       'This tab runs a real Kubernetes control plane: kube-apiserver, etcd, the scheduler and the controller manager, compiled to WebAssembly. Three worker nodes, `srv1`, `srv2` and `srv3`, are simulated in JavaScript. Everything you type goes to the real API.',
       'Start by looking at the nodes: `kubectl get nodes -o wide`. Then ask for three copies of a web server: `kubectl create deployment hello --image=nginx --replicas=3`.',
-      'The right-hand pane runs `watch kubectl get pods -A -o wide`. Delete one of the hello pods with `kubectl delete pod <name>` and watch that pane: a controller notices that three is not two and creates a new pod. That loop, compare the desired state with the real one and fix the difference, is all Kubernetes does.',
+      'The watch pane below lists every pod with its node, and once the duckeats namespace exists it follows that namespace. Delete one of the hello pods with `kubectl delete pod <name>` and watch that pane: a controller notices that three is not two and creates a new pod. That loop, compare the desired state with the real one and fix the difference, is all Kubernetes does.',
     ],
     goals: [
       { id: 'nodes', text: 'List the three nodes', hint: 'Run `kubectl get nodes`. All three should say Ready.', check: (f) => ran(f, /^(kubectl|k)\s+get\s+(nodes?|no)\b/) && (C(f).nodes ?? []).filter((n: Any) => n.ready).length >= 3 },
