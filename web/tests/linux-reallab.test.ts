@@ -10,7 +10,7 @@ import { lintRegistry } from '../src/core/lint';
 import { compile, readsTypedText } from '../src/core/predicate';
 import { registry } from '../src/core/registry';
 import type { Facts, WidgetSection } from '../src/core/types';
-import { ACCESS_EXAM_LAB, DISK_EXAM_LAB, DISK_LAB, INSTALL_EXAM, INSTALL_LAB, LAB_PAGES, SSH_LAB, WEB_LAB } from '../src/blocks/linux/reallab/labs';
+import { ACCESS_EXAM_LAB, DISK_EXAM_LAB, DISK_LAB, INSTALL_EXAM, INSTALL_LAB, INSTALLER_CLOCAL, LAB_PAGES, SSH_LAB, WEB_LAB } from '../src/blocks/linux/reallab/labs';
 import { goalProbes, labMemoryMB, labScore, probesNamed, withProbes, type RealLabProps } from '../src/blocks/linux/reallab/spec';
 
 const ALL: Record<string, RealLabProps> = { SSH_LAB, WEB_LAB, INSTALL_LAB, DISK_LAB, INSTALL_EXAM, DISK_EXAM_LAB, ACCESS_EXAM_LAB };
@@ -66,6 +66,12 @@ describe('linux labs on real machines: the frame', () => {
   it('the exams on own machines point to their in-browser variants', () => {
     expect(registry.exams.get('linux.exam.disk')!.intro.ru).toContain('#/lab/linux-disk');
     expect(registry.exams.get('linux.exam.access')!.intro.en).toContain('#/lab/linux-access');
+  });
+
+  it('the installer machines make the serial console a local line, so setup-disk can read its speed', () => {
+    // On a real tty setup-disk runs `stty speed < /dev/ttyS0`, which waits for a carrier without CLOCAL.
+    for (const lab of [INSTALL_LAB, INSTALL_EXAM]) expect(lab.machines[0].setup).toContain(INSTALLER_CLOCAL);
+    expect(INSTALLER_CLOCAL).toMatch(/stty -F \/dev\/ttyS0 clocal/);
   });
 
   it('memory and score helpers', () => {

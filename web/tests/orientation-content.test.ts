@@ -141,6 +141,8 @@ describe('orientation labs are solvable', () => {
 
   it('working together, including the doc-ladder find task', async () => {
     const m = await solve('orient.together', 'try', 0, ['diff menu-anna.txt menu-boris.txt']);
+    // The task text explains the `<` and `>` marks, so the default output must be GNU diff's normal format.
+    expect(await sh(await createSimMachine(lab('orient.together', 'try').setup), 'diff menu-anna.txt menu-boris.txt')).toBe('2c2\n< Black tea — 250\n---\n> Black tea — 280\n');
     await solve('orient.together', 'try', 1, ['cp menu-boris.txt menu.txt'], m);
     await solve('orient.together', 'find', 0, ['diff -u menu-anna.txt menu-boris.txt']);
     const doc = registry.corpus.get('man/diff.1')!;

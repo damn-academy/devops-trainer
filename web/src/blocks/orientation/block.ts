@@ -106,10 +106,10 @@ const placement: PlacementTask[] = [
     item: {
       id: 'orient.place.q.exp.semver',
       kind: 'mcq',
-      prompt: bi('После выпуска 3.7.4 переименовали параметр в файле настроек, и старое имя больше не читается. Какой номер получит выпуск с этим изменением?', 'After release 3.7.4 a settings-file parameter was renamed; the old name is no longer read. What number does the release with this change get?'),
+      prompt: bi('Программа версии 3.7.4 берёт из файла настроек параметр «timeout». В следующем выпуске его переименовали в «request_timeout», и программа перестала понимать старое имя: у всех, кто оставил в файле «timeout», эта настройка перестанет действовать. Какой номер получит такой выпуск?', 'Version 3.7.4 of a program reads the “timeout” parameter from its settings file. The next release renames it to “request_timeout”, and the program no longer understands the old name: anyone whose file still says “timeout” loses that setting. What number does this release get?'),
       options: [
         { id: 'major', text: '4.0.0', correct: true },
-        { id: 'minor', text: '3.8.0', why: bi('Старые файлы настроек перестанут работать, а это несовместимое изменение.', 'Old settings files stop working: that is an incompatible change.') },
+        { id: 'minor', text: '3.8.0', why: bi('Старые файлы настроек перестанут работать, а это несовместимое изменение. По правилам семантических версий первое число меняют при любом несовместимом изменении, даже самом маленьком.', 'Old settings files stop working, and that is an incompatible change. Under semantic versioning the first number changes for any incompatible change, however small.') },
         { id: 'patch', text: '3.7.5', why: bi('Последнее число увеличивают только тогда, когда исправляют ошибку. Здесь у пользователей перестанут работать их файлы настроек, поэтому изменение несовместимое и меняется первое число.', 'The last number goes up only when a bug is fixed. Here users’ settings files stop working, so the change is incompatible and the first number changes.') },
       ],
     },
