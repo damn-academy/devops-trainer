@@ -159,7 +159,7 @@ export const PARTS: Part[] = [
     minutes: '65–85',
     body: [
       'A cluster keeps its state in three places: etcd holds the objects, git holds the desired state, and backups hold the data. In the finale you delete everything and bring it back from the last two.',
-      `First, send the database's backups to object storage: \`cat backup.yaml\`, then \`kubectl apply -f backup.yaml\`, and take a base backup with \`kubectl apply -f backup-now.yaml\`. \`kubectl get backups -n ${APP_NS}\` shows it completed. Place a few more orders and note the time with \`date\`.`,
+      `First, send the database's backups to object storage, a MinIO server in the \`backup\` namespace. Go back home with \`cd ~\`, read \`cat backup.yaml\`, then \`kubectl apply -f backup.yaml\` and take a base backup with \`kubectl apply -f backup-now.yaml\`. \`kubectl get backups -n ${APP_NS}\` shows it completed, and \`mc ls -r minio/backups\` lists the files. Place a few more orders after it: the write-ahead log carries them to the bucket too.`,
       `Now \`nuke\`. It deletes the ${APP_NS} namespace with the app, the database and every order. Within a minute Flux puts the app back from git, but \`curl http://duckeats.${APP_NS}/orders\` returns nothing: the database it created is new and empty.`,
       'Restore the orders. `nuke` wrote the moment just before it into `restore.yaml`: read it with `cat restore.yaml`, then `kubectl apply -f restore.yaml`. CloudNativePG creates the cluster from the base backup and replays the write-ahead log up to that moment. List the orders again.',
     ],

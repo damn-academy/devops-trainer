@@ -185,6 +185,9 @@ export class LabShell {
   private async kubectl(args: string[], io: ShellIO): Promise<number> {
     const w = args.findIndex((a) => a === '-w' || a === '--watch' || a === '--watch-only');
     if (w >= 0 && args[0] === 'get') return this.kubectlWatch(args.filter((_, i) => i !== w), args[w] === '--watch-only', io);
+    // kubectl plugins: kubectl <name> runs the command kubectl-<name>, as kubectl does with binaries on PATH.
+    const plugin = args[0] && !args[0].startsWith('-') ? this.tab.commands.get(`kubectl-${args[0]}`) : undefined;
+    if (plugin) return plugin.fn(args.slice(1), io, this.tab);
     if (args[0] === 'edit') {
       io.err('kubectl edit needs an editor; here, change the file and kubectl apply -f it, or use kubectl patch / kubectl scale\n');
       return 1;

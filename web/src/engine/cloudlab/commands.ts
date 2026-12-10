@@ -24,15 +24,20 @@ spec:
   instances: 3
   storage:
     size: 1Gi
-  bootstrap:
-    initdb:
-      database: orders
-      owner: duckeats
 `;
 
 /** Where the backups go: the in-tab object storage. */
-export const BACKUP_PATH = `s3://backups/${DB_CLUSTER}`;
-export const S3_ENDPOINT = 'http://s3.storage';
+export const BACKUP_PATH = 's3://backups/';
+export const S3_ENDPOINT = 'http://minio.backup.svc:9000';
+const CREDS = `apiVersion: v1
+kind: Secret
+metadata:
+  name: backup-creds
+  namespace: ${APP_NS}
+stringData:
+  ACCESS_KEY_ID: BACKUPLAB
+  ACCESS_SECRET_KEY: backup-lab-secret
+`;
 
 export const BACKUP_YAML = `# Continuous backup of ${DB_CLUSTER} to object storage: base backups plus
 # the write-ahead log, so the database can be restored to any moment.
@@ -45,10 +50,6 @@ spec:
   instances: 3
   storage:
     size: 1Gi
-  bootstrap:
-    initdb:
-      database: orders
-      owner: duckeats
   backup:
     barmanObjectStore:
       destinationPath: ${BACKUP_PATH}
@@ -61,15 +62,7 @@ spec:
           name: backup-creds
           key: ACCESS_SECRET_KEY
 ---
-apiVersion: v1
-kind: Secret
-metadata:
-  name: backup-creds
-  namespace: ${APP_NS}
-stringData:
-  ACCESS_KEY_ID: lab
-  ACCESS_SECRET_KEY: lab-secret
-`;
+${CREDS}`;
 
 export const BACKUP_NOW_YAML = `# Take a base backup now.
 apiVersion: postgresql.cnpg.io/v1
@@ -95,14 +88,14 @@ spec:
     size: 1Gi
   bootstrap:
     recovery:
-      source: backup
+      source: ${DB_CLUSTER}
       recoveryTarget:
-        targetTime: "2026-12-10 21:00:00+00"
+        targetTime: "2026-12-10T21:00:00Z"
   externalClusters:
-  - name: backup
+  - name: ${DB_CLUSTER}
     barmanObjectStore:
       serverName: ${DB_CLUSTER}
-      destinationPath: s3://backups/
+      destinationPath: ${BACKUP_PATH}
       endpointURL: ${S3_ENDPOINT}
       s3Credentials:
         accessKeyId:
@@ -112,15 +105,7 @@ spec:
           name: backup-creds
           key: ACCESS_SECRET_KEY
 ---
-apiVersion: v1
-kind: Secret
-metadata:
-  name: backup-creds
-  namespace: ${APP_NS}
-stringData:
-  ACCESS_KEY_ID: lab
-  ACCESS_SECRET_KEY: lab-secret
-`;
+${CREDS}`;
 
 const sleep = (ms: number, signal?: AbortSignal) => new Promise<void>((res) => {
   const t = setTimeout(res, ms);
@@ -234,7 +219,7 @@ async function nuke(tab: LabTab, args: string[], io: CmdIO): Promise<number> {
   }
   // The last moment with all the orders, for the point-in-time restore.
   const before = new Date(tab.clock() - 5000);
-  const pg = before.toISOString().replace('T', ' ').replace(/\.\d+Z$/, '+00');
+  const pg = before.toISOString().replace(/\.\d+Z$/, 'Z');
   tab.files.write('restore.yaml', RESTORE_YAML.replace(/targetTime: ".*"/, `targetTime: "${pg}"`));
   tab.log(`${RED}nuke: deleting namespace ${ns}${OFF}`);
   for (const c of clusters) {

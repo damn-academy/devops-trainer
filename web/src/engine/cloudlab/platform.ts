@@ -338,6 +338,7 @@ export async function bootLab(o: BootLabOptions): Promise<LabTab> {
 const MODULES = import.meta.glob<Record<string, unknown>>(['./cnpg/module.ts', './gitops/module.ts', './app/module.ts']);
 
 export async function startModules(tab: LabTab): Promise<void> {
+  const loadedMods: Record<string, Record<string, unknown>> = {};
   const want: [string, string][] = [['./cnpg/module.ts', 'startCnpgModule'], ['./gitops/module.ts', 'startGitopsModule'], ['./app/module.ts', 'startAppModule']];
   for (const [path, fnName] of want) {
     const load = MODULES[path];
@@ -350,12 +351,36 @@ export async function startModules(tab: LabTab): Promise<void> {
       if (typeof start !== 'function') throw new Error(`${path} exports no ${fnName}`);
       await (start as (lab: Lab) => Promise<void> | void).call(exp, tab);
       tab.modules.started.push(name);
+      loadedMods[name] = m;
       if (name === 'gitops') adoptGitopsFs(tab, m);
     } catch (e) {
       tab.modules.failed[name] = String(e);
       tab.log(`\x1b[31mmodule ${name} failed to start: ${String(e)}\x1b[0m`);
     }
   }
+  wireAppToDatabase(tab, loadedMods);
+}
+
+type PgQuery = (lab: Lab, uri: string, sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>;
+
+/**
+ * DuckEats reaches Postgres the way a real app does: through the -rw Service
+ * of the CloudNativePG cluster named in its secret, so failover and restore
+ * act on the app (cnpg's SQL-over-HTTP service, pgQuery).
+ */
+function wireAppToDatabase(tab: LabTab, mods: Record<string, Record<string, unknown>>): void {
+  const setResolver = mods.app?.setDatabaseResolver as ((fn: (ns: string, cluster: string) => Promise<unknown>) => void) | undefined;
+  const pgQuery = mods.cnpg?.pgQuery as PgQuery | undefined;
+  if (!setResolver || !pgQuery) return;
+  setResolver(async (ns, cluster) => {
+    const sec = await tab.kube.getOr(`/api/v1/namespaces/${ns}/secrets/${cluster}-app`);
+    const uri = sec?.data?.uri ? atob(sec.data.uri) : '';
+    if (!uri) throw new Error(`secret ${ns}/${cluster}-app has no uri`);
+    return {
+      query: async (sql: string, params?: unknown[]) => ({ rows: (await pgQuery(tab, uri, sql, params ?? [])).rows }),
+      exec: (sql: string) => pgQuery(tab, uri, sql),
+    };
+  });
 }
 
 /** The gitops module's in-memory home directory becomes the learner's home: the platform's files move there. */
