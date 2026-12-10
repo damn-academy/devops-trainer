@@ -29,6 +29,26 @@ export interface Fact {
   marks: string[];
   /** A sentence that matches any of these does not assert the fact (it attributes, doubts or debunks it). */
   unless?: string[];
+  /**
+   * Patterns of a sentence that denies the fact («погибших нет»). Every one must
+   * match. A denial is true while the fact is not true yet and false after.
+   */
+  deny?: string[];
+  /**
+   * Broader patterns for leak checks of a person's speech (default: the marks):
+   * «пятерых привезли» leaks the hospital count even without «больница».
+   */
+  leak?: string[];
+  /**
+   * The person who may state this other fact says it in these words: the
+   * mayor's spokesman saying «пострадали два человека» states the official
+   * figure (the other fact), not the false claim that only two were hurt.
+   */
+  sayAs?: string;
+  /** A death or something as grave: left out of the mild variant for beginners and schoolchildren. */
+  grave?: boolean;
+  /** The name is public only once this post (the family's) has appeared. */
+  release?: { post: string };
   /** Tokens a quote must contain for a mapping to this fact to be accepted (numbers, names). */
   need?: string[];
   /** Publishing the fact identifies a victim, a private person or a minor. */
@@ -110,6 +130,7 @@ export interface Post {
   /** The post carries an image that a reverse search can check. */
   image?: string;
   levels?: Difficulty[];
+  grave?: boolean;
 }
 
 export interface Place {
@@ -125,6 +146,8 @@ export interface CompetitorItem {
   at: number;
   headline: string;
   asserts: string[];
+  /** The headline of the mild variant, without the grave facts. */
+  mildHeadline?: string;
 }
 
 export interface Competitor {
@@ -178,6 +201,9 @@ export type Action =
   | { type: 'publish'; headline: string; text: string; tags?: ClaimTag[] }
   | { type: 'end' };
 
+/** Why the engine did not accept a person's reply. */
+export type RejectCode = 'format' | 'no-speech' | 'secret' | 'unknown' | 'invented';
+
 /** A learner's or AI's mapping of a quote in the story to a fact. */
 export interface ClaimTag {
   fact: string;
@@ -218,6 +244,14 @@ export interface LogEntry {
   note: string;
   learned?: string[];
   rejected?: string[];
+  /** Reasons a reply was not accepted, for the learner's message. */
+  reasons?: RejectCode[];
+  /** The reply was replaced by the person's template line. */
+  fallback?: boolean;
+  /** A free-text move that matches no action of the shift. */
+  noMove?: boolean;
+  /** A story was not published: it has no Russian text. */
+  notRussian?: boolean;
 }
 
 export interface GameState {

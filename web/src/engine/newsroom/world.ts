@@ -40,6 +40,7 @@ export function norm(s: string): string {
 }
 
 const cache = new Map<string, RegExp>();
+/** A free pattern: matches anywhere in the text (topics of questions, trust rules). */
 export function re(src: string): RegExp {
   let r = cache.get(src);
   if (!r) {
@@ -49,10 +50,118 @@ export function re(src: string): RegExp {
   return r;
 }
 
-/** Does a sentence assert the fact (every mark matches, no `unless` matches)? */
+const markCache = new Map<string, RegExp>();
+/**
+ * A mark: every alternative must start a word, so «петров» does not match
+ * «Петровна», «яд» does not match «ряде» and «один» does not start «одиннадцать»
+ * unless the pattern allows it.
+ */
+export function markRe(src: string): RegExp {
+  let r = markCache.get(src);
+  if (!r) {
+    r = new RegExp(`(?<![\\p{L}\\p{N}])(?:${src})`, 'iu');
+    markCache.set(src, r);
+  }
+  return r;
+}
+
+/**
+ * Hide numbers that are not counts: «больница № 2», «школа 14», clock times.
+ * The text is already normalised.
+ */
+export function maskNumbers(s: string): string {
+  return s
+    .replace(/№\s*\d+/g, '№')
+    .replace(/(?<![\p{L}])((?:больниц|школ|дом|склад|корпус|улиц|отделени|палат|участ|район)\p{L}*)\s+(?:номер\s+)?\d+/gu, '$1')
+    .replace(/(?<!\d)\d{1,2}[:.]\d{2}(?!\d)/g, ' ');
+}
+
+/**
+ * Words that report a claim as a version, a rumour or a doubt rather than
+ * assert it. A sentence with one of them does not state a false fact as true.
+ */
+export const HEDGE = [
+  'провер\\p{L}* верси', 'верси[яюиейм]', 'якобы', 'не подтвержд', 'не подтвердил', 'не подтвердил\\p{L}*', 'слух', 'фейк', 'ложн', 'опроверг', 'не соответству',
+  'в соцсетях (?:пишут|сообщают|утверждают|говорят)', 'пишут в соцсетях', 'в сети (?:пишут|утверждают)', 'предположительно', 'возможно', 'выясня', 'устанавлива', 'нет данных', 'не известно', 'неизвестно', 'проверяют',
+].join('|');
+
+const prepared = (sentence: string) => maskNumbers(norm(sentence));
+
+/** Does a sentence assert the fact (every mark matches, no `unless` matches, a false fact is not hedged)? */
 export function expresses(fact: Fact, sentence: string): boolean {
-  const s = norm(sentence);
-  return fact.marks.every((m) => re(m).test(s)) && !(fact.unless ?? []).some((u) => re(u).test(s));
+  const s = prepared(sentence);
+  if (!fact.marks.every((m) => markRe(m).test(s))) return false;
+  if ((fact.unless ?? []).some((u) => markRe(u).test(s))) return false;
+  if (fact.truth === 'false' && markRe(HEDGE).test(s)) return false;
+  if (denies(fact, sentence)) return false;
+  return true;
+}
+
+/** Does a sentence deny the fact («погибших нет», «никто не погиб»)? */
+export function denies(fact: Fact, sentence: string): boolean {
+  if (!fact.deny?.length) return false;
+  const s = prepared(sentence);
+  return fact.deny.every((m) => markRe(m).test(s));
+}
+
+/** Does a person's sentence give the fact away, even in other words? */
+export function leaks(fact: Fact, sentence: string): boolean {
+  const s = prepared(sentence);
+  return (fact.leak ?? fact.marks).every((m) => markRe(m).test(s)) && !markRe(HEDGE).test(s) && !denies(fact, sentence);
+}
+
+/** Does the sentence carry at least one meaningful mark of the fact (an anchor for an AI tag)? */
+export function anchored(fact: Fact, sentence: string): boolean {
+  const s = prepared(sentence);
+  return fact.marks.some((m) => markRe(m).test(s));
+}
+
+const NUMERAL = '\\d+|один(?![\\p{L}])|одн(?:а|ого|ой|у)(?![\\p{L}])|дв(?:а|е|ое|оих|ух)(?![\\p{L}])|тр(?:и|ое|оих|ех|ёх)(?![\\p{L}])|четыр|пят|шест|сем(?:ь|ер|и)|восем|девят|десят|десятк|двенадцат|двадцат|тридцат|сорок|сотн';
+const CASUALTY = 'погиб|жертв|пострада|ранен|госпитализ|отравил|отравлен|ожог|ожоги|скончал|умер|мертв|травм|надыш';
+const ACCUSE = 'задержа|арестова|обвин|виновн|виноват|подж[её]г|подожгл|поджигател|уголовн\\p{L}* дел|халатн';
+
+/**
+ * A sentence that states a count of victims or accuses someone, and matched no
+ * fact of the world: the engine cannot confirm it. Hedged sentences are not
+ * flagged. Returns the reason or null.
+ */
+export function unsupported(sentence: string): 'count' | 'accusation' | null {
+  const s = prepared(sentence);
+  if (markRe(HEDGE).test(s)) return null;
+  if (markRe(ACCUSE).test(s)) return 'accusation';
+  if (markRe(NUMERAL).test(s) && markRe(CASUALTY).test(s)) return 'count';
+  return null;
+}
+
+/** The minute a victim's name becomes public, or Infinity when the family never names him. */
+export function releaseAt(scenario: Scenario, f: Fact, d: Difficulty): number {
+  if (!f.release) return Infinity;
+  const post = scenario.feed.find((p) => p.id === f.release!.post);
+  return post && inLevel(post, d) ? post.at : Infinity;
+}
+
+/**
+ * The mild variant of a scenario for beginners and schoolchildren: no death,
+ * no victim's name, no grave posts; the competitor's headlines without them.
+ */
+export function mildVariant(s: Scenario): Scenario {
+  const facts = s.facts.filter((f) => !f.grave);
+  const ids = new Set(facts.map((f) => f.id));
+  const keep = (list: string[]) => list.filter((id) => ids.has(id));
+  return {
+    ...s,
+    id: `${s.id}.mild`,
+    facts: facts.map((f) => (f.supersededBy && !ids.has(f.supersededBy) ? { ...f, supersededBy: undefined, until: undefined } : f)),
+    sources: s.sources.map((src) => ({ ...src, knows: src.knows.filter((k) => ids.has(k.fact)) })),
+    docs: s.docs.filter((d) => keep(d.asserts).length).map((d) => ({ ...d, asserts: keep(d.asserts) })),
+    feed: s.feed.filter((p) => !p.grave).map((p) => ({ ...p, asserts: keep(p.asserts) })),
+    competitor: {
+      ...s.competitor,
+      items: s.competitor.items
+        .map((c) => (c.asserts.every((a) => ids.has(a)) ? c : c.mildHeadline ? { ...c, headline: c.mildHeadline, asserts: keep(c.asserts) } : null))
+        .filter((c): c is NonNullable<typeof c> => c !== null),
+    },
+  };
 }
 
 export function wallClock(scenario: Scenario, minute: number): string {
@@ -129,7 +238,9 @@ export function validateScenario(s: Scenario): string[] {
   dup(s.places.map((f) => f.id), 'place');
   for (const f of s.facts) {
     if (!f.marks.length) errors.push(`fact ${f.id} has no marks`);
-    for (const m of [...f.marks, ...(f.unless ?? []), ...(f.need ?? [])]) {
+    if (f.sayAs && !facts.has(f.sayAs)) errors.push(`fact ${f.id} is said as unknown fact ${f.sayAs}`);
+    if (f.release && !posts.has(f.release.post)) errors.push(`fact ${f.id} is released by unknown post ${f.release.post}`);
+    for (const m of [...f.marks, ...(f.unless ?? []), ...(f.need ?? []), ...(f.deny ?? []), ...(f.leak ?? [])]) {
       try {
         new RegExp(m, 'iu');
       } catch {
