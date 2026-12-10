@@ -61,10 +61,10 @@ spec:
                   key: uri
           resources:
             requests:
-              cpu: 100m
+              cpu: 300m
               memory: 64Mi
             limits:
-              cpu: 500m
+              cpu: 600m
               memory: 128Mi
           readinessProbe:
             httpGet:
@@ -103,7 +103,7 @@ spec:
 #     kind: Deployment
 #     name: duckeats
 #   minReplicas: 2
-#   maxReplicas: 10
+#   maxReplicas: 20
 #   metrics:
 #     - type: Resource
 #       resource:
@@ -111,5 +111,8 @@ spec:
 #         target:
 #           type: Utilization
 #           averageUtilization: 50
+#   behavior:
+#     scaleDown:
+#       stabilizationWindowSeconds: 30
 `,
 };

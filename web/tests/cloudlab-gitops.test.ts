@@ -341,7 +341,7 @@ describe('cloudlab gitops: Flux', () => {
     expect(r.out).toContain('► annotating GitRepository duckeats in flux-system namespace');
     expect(r.out).toMatch(/applied revision main@sha1:[0-9a-f]{40}/);
     const hpa = l.api.get('apis/autoscaling/v2', 'duckeats', 'horizontalpodautoscalers', 'duckeats')!;
-    expect(hpa.spec).toMatchObject({ minReplicas: 2, maxReplicas: 10, scaleTargetRef: { kind: 'Deployment', name: 'duckeats' } });
+    expect(hpa.spec).toMatchObject({ minReplicas: 2, maxReplicas: 20, scaleTargetRef: { kind: 'Deployment', name: 'duckeats' } });
     // the HPA scales the Deployment; Flux must not take it back
     await l.kube.merge('/apis/apps/v1/namespaces/duckeats/deployments/duckeats', { spec: { replicas: 6 } });
     for (let i = 0; i < 3; i++) {

@@ -112,15 +112,15 @@ export const PARTS: Part[] = [
     title: 'Autoscaling is a feedback loop',
     minutes: '40–55',
     body: [
-      'The HorizontalPodAutoscaler reads CPU usage from the metrics API and changes the number of replicas. It is a controller like the others, with a delay and limits. See the metrics first: `kubectl top nodes` and `kubectl top pods -n duckeats`. Each node here has 2 CPUs, so the cluster fills up quickly.',
+      'The HorizontalPodAutoscaler reads CPU usage from the metrics API and changes the number of replicas. It is a controller like the others, with a delay and limits. See the metrics first: `kubectl top nodes` and `kubectl top pods -n duckeats`. Each node here has 2 CPUs and each DuckEats pod asks for 0.3 of a CPU, so the cluster fills up quickly.',
       'Add the autoscaler through git, not kubectl. In the `duckeats` clone, enable the HPA with `sed -i \'s/^# //\' hpa.yaml`, list it in the kustomization with `sed -i \'s/# - hpa.yaml/- hpa.yaml/\' kustomization.yaml`, and drop the fixed replica count with `sed -i \'s/replicas: 2//\' deployment.yaml`; otherwise Flux and the autoscaler would fight over it. (`edit <file>` opens a full-screen editor if you prefer.) Then `git commit -am "autoscale duckeats"`, `git push` and `flux reconcile kustomization duckeats --with-source`. A short dip to one replica while Flux applies the change is normal.',
-      'Start the load: `hey -z 3m -q 50 -c 4 http://duckeats.duckeats.svc/orders -m POST` runs in the background. Run `dashboard` in the watch pane (Ctrl+C there first) to see requests per second, latency, CPU and replicas. When the nodes run out of CPU, new pods stay Pending: the scheduler has nowhere to put them. When the load stops (`load stop`), the autoscaler waits for its stabilisation window and scales down.',
+      'Start the load: `hey -z 3m -q 25 -c 4 -m POST http://duckeats.duckeats.svc/orders` runs in the background. Run `dashboard` in the watch pane (Ctrl+C there first) to see requests per second, latency, CPU and replicas. When the nodes run out of CPU, new pods stay Pending: the scheduler has nowhere to put them. When the load stops (`load stop`), the autoscaler waits for its stabilisation window and scales down.',
     ],
     goals: [
       { id: 'top', text: 'Read the metrics with kubectl top', hint: '`kubectl top pods -n duckeats`', check: (f) => ran(f, /^(kubectl|k)\s+top\b/) },
       { id: 'hpa', text: 'Create the autoscaler through git', hint: 'Edit the clone, `git commit -am …`, `git push`, then `kubectl get hpa -n duckeats`.', check: (f) => !!hpa(f) },
-      { id: 'scale-up', text: 'Load makes the replicas grow', hint: '`hey -z 3m -q 50 -c 4 http://duckeats.duckeats.svc/orders -m POST`, then watch `kubectl get hpa -n duckeats -w`.', check: (f) => { const x = hpa(f); return !!x && x.current > x.min; } },
-      { id: 'pending', text: 'See a pod stuck in Pending', hint: 'Raise the load (another `hey` with a higher -q) until the autoscaler asks for more pods than the nodes can hold. `kubectl describe pod <name>` tells why.', check: (f) => appPods(f).some((p: Any) => p.phase === 'Pending') },
+      { id: 'scale-up', text: 'Load makes the replicas grow', hint: '`hey -z 3m -q 25 -c 4 -m POST http://duckeats.duckeats.svc/orders`, then watch `kubectl get hpa -n duckeats -w`.', check: (f) => { const x = hpa(f); return !!x && x.current > x.min; } },
+      { id: 'pending', text: 'See a pod stuck in Pending', hint: 'Keep the load running: at 100 requests per second the autoscaler asks for more pods than the nodes can hold. `kubectl get pods -n duckeats` shows them, and `kubectl describe pod <name>` tells why.', check: (f) => appPods(f).some((p: Any) => p.phase === 'Pending') },
       { id: 'scale-down', text: 'The load stops and replicas go back down', hint: '`load stop`, then wait about a minute.', check: (f) => { const x = hpa(f); return !!x && f.done.has('scale-up') && x.current <= x.min; } },
     ],
   },
@@ -160,7 +160,7 @@ export const PARTS: Part[] = [
     body: [
       'A cluster keeps its state in three places: etcd holds the objects, git holds the desired state, and backups hold the data. In the finale you delete everything and bring it back from the last two.',
       `First, send the database's backups to object storage, a MinIO server in the \`backup\` namespace. Go back home with \`cd ~\`, read \`cat backup.yaml\`, then \`kubectl apply -f backup.yaml\` and take a base backup with \`kubectl apply -f backup-now.yaml\`. \`kubectl get backups -n ${APP_NS}\` shows it completed, and \`mc ls -r minio/backups\` lists the files. Place a few more orders after it: the write-ahead log carries them to the bucket too.`,
-      `Now \`nuke\`. It deletes the ${APP_NS} namespace with the app, the database and every order. Within a minute Flux puts the app back from git, but \`curl http://duckeats.${APP_NS}/orders\` returns nothing: the database it created is new and empty.`,
+      `Now \`nuke\`. It deletes the ${APP_NS} namespace with the app, the database and every order. Within a minute Flux puts the app back from git, but \`curl http://duckeats.${APP_NS}.svc/orders\` fails: git holds the app, not the database, so the orders exist only in the backup now.`,
       'Restore the orders. `nuke` wrote the moment just before it into `restore.yaml`: read it with `cat restore.yaml`, then `kubectl apply -f restore.yaml`. CloudNativePG creates the cluster from the base backup and replays the write-ahead log up to that moment. List the orders again.',
     ],
     goals: [
@@ -169,7 +169,10 @@ export const PARTS: Part[] = [
       { id: 'nuke', text: 'Nuke the namespace', hint: '`nuke`', check: (f) => ran(f, /^nuke\b/) },
       { id: 'flux-back', text: 'Flux brings the app back, without orders', hint: `\`kubectl get pods -n ${APP_NS}\` and \`curl http://duckeats.${APP_NS}/orders\`.`, check: (f) => f.done.has('nuke') && (app(f)?.ready ?? 0) >= 1 },
       { id: 'restored', text: 'Restore the database to a point in time', hint: '`cat restore.yaml` shows the target time, then `kubectl apply -f restore.yaml`.', check: (f) => f.done.has('nuke') && !!db(f)?.recovery && (db(f)?.ready ?? 0) >= 1 },
-      { id: 'orders-back', text: 'The orders are back', hint: `\`curl http://duckeats.${APP_NS}/orders\``, check: (f) => ran(f, /^curl\b.*duckeats.*orders/, after(f, 'restored')) },
+      { id: 'orders-back', text: 'The orders are back', hint: `\`curl http://duckeats.${APP_NS}/orders\``, check: (f) => {
+        const restored = ((f.p.cnpg as Any)?.clusters ?? []).find((c: Any) => c.namespace === APP_NS && c.recoveredFrom);
+        return ran(f, /^curl\b.*duckeats.*orders/, after(f, 'restored')) && Number(restored?.orders ?? 0) > 0 && Number((f.p.app as Any)?.totalOrders ?? 0) > 0;
+      } },
     ],
   },
   {
