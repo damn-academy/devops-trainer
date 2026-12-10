@@ -57,6 +57,7 @@ const IRREGULAR: string[][] = [
   ['come', 'comes', 'came'],
   ['sit', 'sits', 'sat'],
   ['learn', 'learns', 'learnt', 'learned'],
+  ['use', 'uses', 'used', 'using'],
 ];
 
 /** A crude stem: enough to tell `walk`/`walked`/`walking` apart from another word. */
@@ -151,28 +152,55 @@ export function checkGap(typed: string, answer: string, variants: readonly strin
 }
 
 /**
- * A short reply checked by meaning units: each unit is a list of accepted
- * forms, and the reply must contain one form of every unit (whole words, in
- * any order). Units name the grammar the drill trains, such as the past
- * participle after "had".
+ * A short reply checked by meaning units. A unit is grammar, not a list of
+ * exact words: it passes when one of its patterns matches the reply (regular
+ * expressions over the normalised text, with contractions expanded) or, for
+ * simple units, when one of its words or phrases occurs as whole words.
+ * Before the units, the reply is checked for a bare present verb right after
+ * a subject in a story about the past ("it start bad"), which no unit would
+ * catch on its own.
  */
 export interface ReplyUnit {
-  /** Accepted forms: words or short phrases. */
-  any: string[];
-  /** What the unit is for, for the feedback: "the past perfect: had given". */
-  label: string;
+  /** Accepted words or short phrases, matched as whole words. */
+  any?: string[];
+  /** Accepted patterns over the normalised reply (contractions expanded: we'd → we had). */
+  re?: RegExp[];
+  /** What the unit is for, shown when it is missing. */
+  label: string | { ru: string; en: string };
 }
 
-export function checkReply(reply: string, units: readonly ReplyUnit[]): { ok: boolean; missing: ReplyUnit[] } {
-  const text = ` ${normalise(reply).replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ')} `;
-  const expand = (f: string) => {
-    const n = normalise(f);
-    // A contraction and its full form count the same: we'd = we had, didn't = did not.
-    return [n, n.replace(/n't\b/g, ' not').replace(/'d\b/g, ' had').replace(/'re\b/g, ' are').replace(/'s\b/g, ' is').replace(/'ll\b/g, ' will')];
-  };
-  const full = text.replace(/n't\b/g, ' not').replace(/'d\b/g, ' had').replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will');
-  const missing = units.filter((u) => !u.any.some((f) => expand(f).some((x) => text.includes(` ${x} `) || full.includes(` ${x} `))));
-  return { ok: missing.length === 0, missing };
+export type ReplyVerdict =
+  | { ok: true; missing: ReplyUnit[]; near?: false }
+  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; near: boolean };
+
+/** Verbs a B1 story often needs in the past; after a subject their bare form is a tense slip. */
+const STORY_VERBS = ['start', 'miss', 'take', 'find', 'arrive', 'walk', 'sit', 'get', 'go', 'come', 'see', 'give', 'leave', 'stay', 'decide', 'realise', 'realize', 'happen', 'begin', 'catch', 'lose', 'forget', 'book', 'wait'];
+
+/** The reply as plain lowercase words, contractions written out. */
+export function replyText(reply: string): string {
+  const text = normalise(reply).replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ').trim();
+  return text.replace(/n't\b/g, ' not').replace(/\bcan not\b/g, 'cannot').replace(/'d\b/g, ' had').replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will').replace(/'ve\b/g, ' have').replace(/\s+/g, ' ');
+}
+
+/** A bare present verb right after a subject or a linking word (it start, but start), not after "did not", a modal or "to". */
+export function bareStoryVerb(reply: string): string | null {
+  const text = ` ${replyText(reply)} `;
+  // After a subject (it start) or right after a linking word with no subject (but start).
+  const m = text.match(new RegExp(`\\b(i|we|it|they|he|she|the trip|the flight|the plane|our flight|but|although|then)\\s+(${STORY_VERBS.join('|')})\\b`));
+  return m ? m[2] : null;
+}
+
+export function checkReply(reply: string, units: readonly ReplyUnit[]): ReplyVerdict {
+  const full = ` ${replyText(reply)} `;
+  const raw = ` ${normalise(reply).replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ')} `;
+  const has = (u: ReplyUnit) =>
+    (u.re ?? []).some((r) => r.test(full)) ||
+    (u.any ?? []).some((f) => { const x = replyText(f); return full.includes(` ${x} `) || raw.includes(` ${normalise(f)} `); });
+  const missing = units.filter((u) => !has(u));
+  const bareVerb = bareStoryVerb(reply);
+  if (!missing.length && !bareVerb) return { ok: true, missing };
+  // Near: every unit but one is there and nothing is broken; the drill then shows the model gently.
+  return { ok: false, missing, bareVerb: bareVerb ?? undefined, near: !bareVerb && missing.length === 1 && units.length > 1 };
 }
 
 /** A typed answer with accepted variants: exact, a typo (counts, with a spelling note), or wrong. */

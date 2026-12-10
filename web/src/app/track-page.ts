@@ -17,16 +17,16 @@ const S = {
   open: bi('Открыть курс', 'Open the course'),
   coming: bi('Готовится', 'In preparation'),
   hours: bi('часов на платформе', 'hours on the platform'),
-  order: bi('Уровни проходятся по порядку. Если ваш английский уже выше A1, начните с курса своего уровня: проверка в начале курса засчитает уроки, которые вы уже знаете.', 'Levels are taken in order. If your level is above A1, start with the course of your level: its level check credits the lessons you already know.'),
+  order: bi('Уровни идут по порядку, но все уроки курса открыты сразу. Если ваш английский уже выше A1, начните с курса своего уровня и пропускайте темы, которые уже знаете.', 'Levels go in order, but all lessons of a course are open. If your level is above A1, start with the course of your level and skip what you already know.'),
 };
 
 /** In which language a level explains things, for the line under it. */
 export function policyLine(plan: InstructionPlan): Bi {
-  if (plan.rules === 'ru') return bi('Объяснения идут по-русски, а английские термины стоят рядом.', 'Explanations in graded English.');
-  if (plan.russian === 'full') return bi('Правила даются по-английски, а рядом стоит полное объяснение по-русски.', 'Rules in graded English.');
-  if (plan.russian === 'detail') return bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Подробнее».', 'Rules in graded English.');
-  if (plan.russian === 'contrast') return bi('Всё идёт по-английски, а по-русски написаны только глоссарий и заметки о том, чем английский отличается от русского.', 'Everything in English.');
-  return bi('Весь курс идёт по-английски.', 'Everything in English.');
+  if (plan.rules === 'ru') return bi('Объяснения идут по-русски, а английские термины стоят рядом.', 'Explanations in Russian, with the English terms alongside.');
+  if (plan.russian === 'full') return bi('Правила даются по-английски, а рядом стоит полное объяснение по-русски.', 'Rules in simple English, with a full Russian explanation alongside.');
+  if (plan.russian === 'detail') return bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Подробнее».', 'Rules in simple English, with a short Russian summary under “More detail”.');
+  if (plan.russian === 'contrast') return bi('Всё идёт по-английски, а по-русски написаны только глоссарий и заметки о том, чем английский отличается от русского.', 'Explanations in English, with a glossary and notes on Russian.');
+  return bi('Весь курс идёт по-английски.', 'Explanations in English only.');
 }
 
 export function trackPage(id: string): Page {

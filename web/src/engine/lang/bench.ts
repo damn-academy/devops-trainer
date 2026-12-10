@@ -17,7 +17,9 @@ import { decodeTo16k } from '../audio/recorder';
 import { summarise, wer, type BenchRun } from './bench-model';
 import './lang.css';
 
-export const TRANSFORMERS_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.web.min.js';
+// The +esm build of jsDelivr rewrites bare imports (onnxruntime-web) to CDN URLs,
+// so the browser resolves them without an import map.
+export const TRANSFORMERS_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/+esm';
 const COURSE = 'en-b1';
 const CLIPS = ['dict-1', 'dict-2', 'dict-3', 'dict-4', 'dict-5', 'shadow-1', 'shadow-2', 'shadow-3', 'shadow-4'];
 export const MODELS = [
@@ -30,7 +32,7 @@ const S = {
   intro: bi('Страница скачивает модели Whisper и распознаёт девять фраз курса, текст которых известен заранее. Когда замеры закончатся, скопируйте результаты в формате JSON.', 'The page downloads Whisper models and transcribes nine course clips whose text is known. Copy the results as JSON when the runs finish.'),
   device: bi('Устройство', 'Device'),
   run: bi('Запустить', 'Run'),
-  runAll: bi('Запустить все четыре', 'Run all four'),
+  runAll: bi('Запустить все доступные', 'Run all available'),
   copy: bi('Скопировать результаты (JSON)', 'Copy the results (JSON)'),
   copied: bi('Скопировано.', 'Copied.'),
   noGpu: bi('WebGPU недоступен в этом браузере', 'WebGPU is not available in this browser'),
@@ -139,7 +141,8 @@ export function mountBench(el: HTMLElement): Mounted {
   for (const m of MODELS) for (const d of ['webgpu', 'wasm'] as const) {
     buttons.append(h('button.btn', { type: 'button', onclick: guard(() => runOne(m, d)) }, `${t(S.run)}: ${m.label}, ${d === 'webgpu' ? 'WebGPU' : 'WebAssembly'} (~${m.mb[d]} MB)`));
   }
-  buttons.append(h('button.btn.primary', { type: 'button', onclick: guard(async () => { for (const m of MODELS) for (const d of ['webgpu', 'wasm'] as const) await runOne(m, d); }) }, t(S.runAll)));
+  // «Run all» skips WebGPU where the browser has none, instead of filling the table with errors.
+  buttons.append(h('button.btn.primary', { type: 'button', onclick: guard(async () => { for (const m of MODELS) for (const d of ['webgpu', 'wasm'] as const) if (d === 'wasm' || gpu.ok) await runOne(m, d); }) }, t(S.runAll)));
   buttons.append(h('button.btn.ghost.bench-copy', { type: 'button', onclick: async () => {
     const ok = await copyText(JSON.stringify({ at: new Date().toISOString(), userAgent: navigator.userAgent, threads: navigator.hardwareConcurrency, memoryGb: nav.deviceMemory, gpu, runs: runs.map((r) => ({ ...r, summary: summarise(r) })) }, null, 2));
     status.textContent = ok ? t(S.copied) : '';

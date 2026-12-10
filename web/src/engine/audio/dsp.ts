@@ -201,9 +201,19 @@ export function logMel(samples: Float32Array): Float32Array[] {
  * carried to the learner's utterance.
  */
 export function dtwMap(a: Float32Array[], b: Float32Array[], band = 0.4): Int32Array {
+  return dtwAlign(a, b, band).map;
+}
+
+/**
+ * The same alignment with its quality: `cost` is the mean frame distance along
+ * the path divided by the mean distance between random frame pairs of the two
+ * utterances. The same phrase aligns well below 1; another phrase or noise
+ * stays close to 1, because no warping makes unrelated frames similar.
+ */
+export function dtwAlign(a: Float32Array[], b: Float32Array[], band = 0.4): { map: Int32Array; cost: number } {
   const n = a.length, m = b.length;
   const map = new Int32Array(n);
-  if (!n || !m) return map;
+  if (!n || !m) return { map, cost: 1 };
   const w = Math.max(Math.ceil(Math.max(n, m) * band), Math.abs(n - m) + 2);
   const INF = Number.POSITIVE_INFINITY;
   const cost = new Float64Array(n * m).fill(INF);
@@ -236,5 +246,14 @@ export function dtwMap(a: Float32Array[], b: Float32Array[], band = 0.4): Int32A
     else j--;
     map[i] = j;
   }
-  return map;
+  let pathSum = 0;
+  for (let k = 0; k < n; k++) pathSum += dist(k, map[k]);
+  // Baseline: distances of evenly spread frame pairs that are not aligned.
+  let base = 0, pairs = 0;
+  for (let k = 0; k < 400; k++) {
+    const x = Math.floor(((k * 0.618034) % 1) * n), y = Math.floor(((k * 0.414214) % 1) * m);
+    base += dist(x, y); pairs++;
+  }
+  const meanBase = base / pairs || 1;
+  return { map, cost: pathSum / n / meanBase };
 }

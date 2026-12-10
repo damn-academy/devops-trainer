@@ -321,8 +321,8 @@ export const PRODUCTS: Product[] = [
     id: 'english',
     shelf: 'languages',
     title: bi('Общий английский: от A1 до C2', 'General English: A1 to C2'),
-    card: bi('Шесть уровней по шкале CEFR, от первых фраз до свободного владения. Грамматика объясняется на живых моделях, слух тренируется на записях, произношение разбирается по записи вашего голоса, а говорить вы учитесь в разговоре с нейросетью.', 'Six CEFR levels, from first phrases to mastery: grammar as living models, listening, pronunciation with voice recording and conversation with an AI.'),
-    summary: bi('Линейка общего английского из шести курсов-уровней по шкале CEFR, которые проходятся по порядку.', 'The General English line: six level courses on the CEFR scale, taken in order.'),
+    card: bi('Шесть уровней по шкале CEFR, от первых фраз до свободного владения. Грамматика объясняется на живых моделях, слух тренируется на записях, темп и паузы вашей речи разбираются по записи голоса, а говорить вы учитесь в разговоре с нейросетью.', 'Six CEFR levels, from first phrases to mastery: grammar as living models, listening, your pace and pauses checked from a recording of your voice and conversation with an AI.'),
+    summary: bi('Линейка общего английского из шести курсов-уровней по шкале CEFR, которые проходятся по порядку.', 'General English: six level courses on the CEFR scale, taken in order.'),
     levels: [
       { block: 'en-a1', name: 'A1', hours: 55, coming: true, title: bi('A1: первые шаги', 'A1: first steps'), summary: bi('Как познакомиться, назвать числа и время, рассказать о семье, сделать покупку и задать простой вопрос.', 'Introductions, numbers, time, family, shopping and simple questions.') },
       { block: 'en-a2', name: 'A2', hours: 70, coming: true, title: bi('A2: повседневная жизнь', 'A2: everyday life'), summary: bi('Как рассказать о прошлом и планах, о поездках и работе, сравнить, попросить и посоветовать.', 'The past and plans, travel, work, comparisons, requests and advice.') },
@@ -339,8 +339,8 @@ export const PRODUCTS: Product[] = [
     track: 'english',
     shelf: 'languages',
     title: bi('Английский B1: самостоятельный пользователь', 'English B1: independent user'),
-    summary: bi('Курс уровня B1 в линейке общего английского.', 'The B1 course of the General English line.'),
-    subtitle: bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Подробнее». Сейчас открыт модуль 2, «Рассказы о прошлом».', 'Rules are in English. Module 2, “Narratives”, is open.'),
+    summary: bi('Курс уровня B1 в линейке общего английского.', 'The B1 level of General English.'),
+    subtitle: bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Подробнее». Сейчас открыт модуль 2, «Рассказы о прошлом».', 'Rules are in English, with a short Russian summary under “More detail”. Module 2, “Narratives”, is open.'),
   },
 ];
 

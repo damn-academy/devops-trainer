@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { summarise, wer } from '../src/engine/lang/bench-model';
 import { parseGaps } from '../src/engine/lang/gaps';
-import { checkGap, checkReply, checkTyped, editDistance, fadePrompt, gradeDictation, isTypo, sameLemma } from '../src/engine/lang/grade';
+import { bareStoryVerb, checkGap, checkReply, checkTyped, editDistance, fadePrompt, gradeDictation, isTypo, sameLemma } from '../src/engine/lang/grade';
+import { DIALOGUE } from '../src/blocks/en-b1/data';
 
 describe('dictation grader', () => {
   const ref = 'The train had already left, so I had to wait for the next one.';
@@ -71,6 +72,35 @@ describe('dialogue replies', () => {
     expect(r.ok).toBe(false);
     expect(r.missing.map((u) => u.label)).toEqual(['past perfect']);
   });
+  const line = (clip: string) => DIALOGUE.find((l) => l.clip === clip)!.units!;
+  it('accepts natural answers in other words (review of 09.12.2026)', () => {
+    expect(checkReply('It was really great, thanks, but it didn’t start very well', line('dlg-02')).ok).toBe(true);
+    expect(checkReply('It was really nice, thanks, though it didn’t start very well', line('dlg-02')).ok).toBe(true);
+    expect(checkReply('We had a lovely time, although the first day was awful', line('dlg-02')).ok).toBe(true);
+    expect(checkReply('Our plane was two hours late, so we missed the last train', line('dlg-04')).ok).toBe(true);
+    expect(checkReply("The best bit was climbing Arthur's Seat — we'd just sat down at the top when the sun broke through", line('dlg-10')).ok).toBe(true);
+    expect(checkReply('We were sitting on a bench when the sun came out', line('dlg-10')).ok).toBe(true);
+    expect(checkReply("We got a taxi. When we arrived, they'd given our room away", line('dlg-06')).ok).toBe(true);
+    expect(checkReply("You should go! I'll show you my photos", line('dlg-12')).ok).toBe(true);
+  });
+  it('rejects broken grammar and a missing structure', () => {
+    const r = checkReply('it was good but start bad', line('dlg-02'));
+    expect(r.ok).toBe(false);
+    expect(r.ok === false && r.bareVerb).toBe('start');
+    expect(checkReply('So we sat in the park', line('dlg-10')).ok).toBe(false);
+    expect(checkReply('When we arrived the hotel gave our room to someone', line('dlg-06')).ok).toBe(false);
+    expect(checkReply('Yes, so', line('dlg-04')).ok).toBe(false);
+  });
+  it('marks a reply that misses only one unit as near', () => {
+    const r = checkReply('When we arrived the hotel gave our room to someone, so we took a taxi', line('dlg-06'));
+    expect(r.ok).toBe(false);
+    expect(r.ok === false && r.near).toBe(true);
+  });
+  it('finds a bare present verb after a subject, not after did not or to', () => {
+    expect(bareStoryVerb('it start bad')).toBe('start');
+    expect(bareStoryVerb("it didn't start well")).toBeNull();
+    expect(bareStoryVerb('we decided to walk')).toBeNull();
+  });
   it('fades the prompt over three rounds', () => {
     expect(fadePrompt('We took a taxi in the end.', ['taxi', 'in the end'], 0)).toBe('taxi · in the end');
     expect(fadePrompt('We took a taxi in the end.', [], 1)).toBe('W… t… a… t… i… t… e….');
@@ -102,5 +132,22 @@ describe('benchmark maths', () => {
     expect(s.rtf).toBeCloseTo(0.5);
     expect(s.wer).toBeCloseTo(0.05);
     expect(s.clips).toBe(2);
+  });
+});
+
+describe('written gaps and review wording', () => {
+  it('says how many days in Russian and English', async () => {
+    const { inDays } = await import('../src/engine/lang/vocab');
+    const { setLang } = await import('../src/core/i18n');
+    setLang('ru');
+    expect([1, 3, 5, 21, 22, 11].map(inDays)).toEqual(['через 1 день', 'через 3 дня', 'через 5 дней', 'через 21 день', 'через 22 дня', 'через 11 дней']);
+    setLang('en');
+    expect([1, 3].map(inDays)).toEqual(['in 1 day', 'in 3 days']);
+    setLang('ru');
+  });
+  it('treats used and use as one word in dictation', () => {
+    const r = gradeDictation('We used to travel by coach.', 'We use to travel by coach.');
+    expect(r.counts.form).toBe(1);
+    expect(r.counts.spelling).toBe(0);
   });
 });

@@ -24,19 +24,26 @@ export interface ShadowingProps {
   items: { clip: string }[];
 }
 
+/** How much slower or faster the learner speaks, by speed (words a second), not by duration. */
+export function tempoPercent(ratio: number, dir: 'slow' | 'fast'): number {
+  return Math.round((dir === 'slow' ? 1 - 1 / ratio : 1 / ratio - 1) * 100);
+}
+
 export function commentText(c: Comment): Bi {
-  const pct = (x: number) => Math.round(Math.abs(x - 1) * 100);
   switch (c.kind) {
     case 'silent': return bi('Запись почти беззвучная: проверьте, тот ли микрофон выбран, и говорите ближе к нему.', 'The recording is almost silent: check that the right microphone is selected and speak closer to it.');
-    case 'too-short': return bi('Запись намного короче фразы: похоже, прозвучала только её часть.', 'The recording is much shorter than the phrase: it looks like only part of it was said.');
+    case 'too-short': return bi('Запись намного короче фразы: похоже, вы сказали только её часть. Попробуйте ещё раз целиком.', 'The recording is much shorter than the phrase: it looks like only part of it was said. Try the whole phrase again.');
+    case 'mismatch': return bi('В записи не удалось узнать эту фразу: возможно, мешает шум или прозвучала другая фраза. Послушайте образец и запишите фразу ещё раз.', 'This phrase could not be recognised in the recording: there may be noise, or another sentence was said. Listen to the model and record the phrase again.');
     case 'tempo': return c.dir === 'slow'
-      ? bi(`Вы говорите на ${pct(c.ratio)}% медленнее диктора. Сначала сократите паузы, потом ускоряйтесь.`, `You speak ${pct(c.ratio)}% slower than the speaker. Shorten the pauses first, then speed up.`)
-      : bi(`Вы говорите на ${pct(c.ratio)}% быстрее диктора. Говорите чуть медленнее, чтобы слова не сливались.`, `You speak ${pct(c.ratio)}% faster than the speaker; slow down so the words stay clear.`);
-    case 'pause-inside': return bi(`Пауза ${c.ms} мс между «${c.word}» и «${c.next}» разрывает одну смысловую группу. Скажите их вместе.`, `A ${c.ms} ms pause between “${c.word}” and “${c.next}” breaks one chunk. Say them together.`);
-    case 'pause-in-word': return bi(`Пауза ${c.ms} мс посреди слова «${c.word}»: повторите слово по слогам, потом целиком.`, `A ${c.ms} ms pause in the middle of “${c.word}”: practise the word in syllables, then as a whole.`);
-    case 'pause-missed': return bi(`После «${c.word}» диктор делает паузу, а вы нет. Пауза на границе смысловых групп помогает слушателю понять фразу.`, `The speaker pauses after “${c.word}” and you do not. A pause at the boundary helps the listener.`);
-    case 'stretched': return bi(`Слово «${c.word}» звучит заметно дольше остальных: возможно, вы на нём споткнулись.`, `“${c.word}” is much longer than your other words: you may have hesitated on it.`);
-    case 'rushed': return bi(`Слово «${c.word}» проглочено: оно короче, чем требует темп фразы.`, `“${c.word}” is swallowed: it is shorter than the pace of the phrase needs.`);
+      ? bi(`Вы говорите примерно на ${tempoPercent(c.ratio, 'slow')}% медленнее диктора. На первых попытках это нормально: сначала сократите паузы между словами, потом ускоряйтесь.`, `You speak about ${tempoPercent(c.ratio, 'slow')}% slower than the speaker. That is normal at first: shorten the gaps between words first, then speed up.`)
+      : bi(`Вы говорите примерно на ${tempoPercent(c.ratio, 'fast')}% быстрее диктора. Чуть замедлитесь, чтобы слова не сливались.`, `You speak about ${tempoPercent(c.ratio, 'fast')}% faster than the speaker. Slow down a little so the words stay clear.`);
+    case 'tempo-ok': return bi('Ваш темп близок к темпу диктора, и это хорошая основа.', 'Your pace is close to the speaker’s, which is a good base.');
+    case 'whole': return bi('Вы произнесли фразу целиком, и запись получилась разборчивой.', 'You said the whole phrase, and the recording is clear.');
+    case 'pause-inside': return bi(`Между ${c.word} и ${c.next} вышла пауза в ${c.ms} мс, а эти слова входят в одну смысловую группу: попробуйте сказать их слитно.`, `There is a ${c.ms} ms pause between “${c.word}” and “${c.next}”, which belong to one chunk: try saying them together.`);
+    case 'pause-in-word': return bi(`Посреди слова ${c.word} вышла пауза в ${c.ms} мс: повторите его сначала по слогам, а потом целиком.`, `There is a ${c.ms} ms pause in the middle of “${c.word}”: practise it in syllables first, then as a whole.`);
+    case 'pause-missed': return bi(`После ${c.word} диктор делает паузу, а у вас её нет. Такая пауза на границе смысловых групп помогает слушателю понять фразу.`, `The speaker pauses after “${c.word}” and you do not. A pause at the boundary between chunks helps the listener follow.`);
+    case 'stretched': return bi(`Слово ${c.word} звучит заметно дольше остальных: похоже, на нём вы задержались. Повторите его отдельно два-три раза.`, `“${c.word}” is much longer than your other words: you may have lingered on it. Say it on its own two or three times.`);
+    case 'rushed': return bi(`Слово ${c.word} прозвучало слишком коротко для темпа фразы: произнесите его чуть отчётливее.`, `“${c.word}” came out too short for the pace of the phrase: say it a little more clearly.`);
     case 'all-clear': return bi('Темп и паузы совпадают с дикторскими, ни одно слово не растянуто и не проглочено.', 'Your pace and pauses match the speaker’s, and no word is stretched or swallowed.');
     case 'chunking-ok': return bi('Паузы стоят там же, где у диктора: вы делите фразу на смысловые группы.', 'Your pauses are where the speaker’s are: you split the phrase into chunks.');
   }
@@ -68,6 +75,7 @@ export function mountShadowing(el: HTMLElement, p: ShadowingProps, ctx: WidgetCt
     const max = Math.max(1.6, ...r.words.map((w) => w.relative));
     return h('div.lang-report', {},
       r.words.length ? h('p', {}, t(fmt(S.tempoLine, { model: Math.round(r.wpmModel), learner: Math.round(r.wpmLearner) }))) : null,
+      r.words.length ? h('p.small.muted', {}, t(S.wordsTitle)) : null,
       r.words.length ? h('div.lang-bars', { role: 'img', 'aria-label': t(S.wordsTitle) },
         ...r.words.map((w, i) => h('span.lang-bar', { class: w.relative > 1.9 ? 'long' : w.relative < 0.45 && w.model >= 0.12 ? 'short' : '', title: `${w.w}: ×${w.relative.toFixed(2)}` },
           h('span.lang-bar-fill', { style: `height:${Math.round((Math.min(w.relative, max) / max) * 100)}%` }),
@@ -85,14 +93,13 @@ export function mountShadowing(el: HTMLElement, p: ShadowingProps, ctx: WidgetCt
     const nav = h('div.tr-actions', {},
       index > 0 ? h('button.btn.ghost', { type: 'button', onclick: () => { index--; saveDraft(key, index); draw(); } }, '←') : null,
       index < p.items.length - 1 ? h('button.btn', { type: 'button', onclick: () => { index++; saveDraft(key, index); draw(); } }, t(S.next)) : null);
-    const fallback = h('button.btn.ghost', { type: 'button', hidden: true, onclick: () => { finish(index); fallback.disabled = true; } }, t(S.noMic)) as HTMLButtonElement;
+    const fallback = h('button.btn.ghost', { type: 'button', onclick: () => { finish(index); fallback.disabled = true; } }, t(S.noMic)) as HTMLButtonElement;
     body.replaceChildren(h('p.small.muted', {}, t(fmt(S.phrase, { n: index + 1, total: p.items.length }))), playerHost, recHost, fallback, out, nav);
     player = mountPlayer(playerHost, { course: p.course, clip: item.clip, transcript: 'shown' });
     if (!models.has(item.clip)) models.set(item.clip, decodeTo16k(clipUrl(p.course, item.clip, 'opus')));
     rec = mountRecorderUi(recHost, {
       key: `${ctx.lessonId}/${ctx.sectionId}/${item.clip}`,
       maxSeconds: 15,
-      onUnavailable: () => { fallback.hidden = false; },
       onTake: async (samples) => {
         out.replaceChildren(h('p.small.muted', {}, t(S.analysing)));
         try {

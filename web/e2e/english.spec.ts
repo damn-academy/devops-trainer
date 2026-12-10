@@ -37,7 +37,7 @@ for (const [label, width, lang] of [['desktop', 1366, 'ru'], ['phone', 390, 'ru'
       await expect(page.locator('.track-level.coming')).toHaveCount(5);
       await shot(page, `${label}-02-track`);
       await page.locator('a.course-card[href="#/course/en-b1"]').click();
-      await expect(page.locator('.course-module:not(.coming) a.course-card')).toHaveCount(9);
+      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(9);
       await shot(page, `${label}-03-course-b1`);
     });
 
@@ -46,7 +46,7 @@ for (const [label, width, lang] of [['desktop', 1366, 'ru'], ['phone', 390, 'ru'
       const player = page.locator('.au-player').first();
       await expect(player.locator('canvas.au-wave')).toBeVisible();
       await player.getByRole('button', { name: 'Показать текст' }).click();
-      await expect(player.locator('.au-word')).toHaveCount(163);
+      await expect(player.locator('.au-word')).toHaveCount(161);
       await player.locator('.au-speed').selectOption('0.75');
       await player.locator('.au-play').click();
       await expect.poll(() => player.locator('audio').evaluate((a: HTMLAudioElement) => a.currentTime), { timeout: 15_000 }).toBeGreaterThan(1.2);
@@ -137,7 +137,7 @@ for (const [label, width, lang] of [['desktop', 1366, 'ru'], ['phone', 390, 'ru'
       await page.goto('/#/lesson/en-b1.trip-dialogue');
       const dl = page.locator('.lang-dialogue');
       await expect(dl.locator('.lang-dl-line')).toHaveCount(12);
-      await dl.getByRole('button', { name: /прослушал/ }).click();
+      await dl.getByRole('button', { name: /Перейти к ответам/ }).click();
       const first = dl.locator('.lang-dl-turn').first();
       await first.locator('textarea').fill('It was great, although it started badly.');
       await first.getByRole('button', { name: 'Проверить' }).click();

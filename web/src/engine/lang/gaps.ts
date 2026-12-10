@@ -1,7 +1,9 @@
-// Listening gaps (`lang.gaps`): a transcript with gaps on the words that
-// carry the difficulty, usually weak forms (had, was, to, an) that are almost
-// swallowed in natural speech. The gaps are marked in the text as [answer] or
-// [answer|variant]. After checking, the full transcript with timings opens.
+// Gaps (`lang.gaps`): a text with gaps marked as [answer] or
+// [answer|variant]. With a clip it is a listening task on the words that
+// carry the difficulty, usually weak forms (had, was, to, an); without a clip
+// it is a production task: the learner builds the form, with the base verb
+// given in brackets in the text, or completes an English sentence that
+// translates a Russian one. After checking, every wrong gap says why.
 
 import { h } from '../../core/dom';
 import { fmt, t } from '../../core/i18n';
@@ -12,9 +14,10 @@ import { S } from './strings';
 import './lang.css';
 
 export interface GapsProps {
-  course: string;
-  clip: string;
-  /** The transcript with gaps: "the train [had] just left". */
+  course?: string;
+  /** The clip to listen to; without one the task is written, not heard. */
+  clip?: string;
+  /** The text with gaps: "the train [had] just left". Lines are separated by blank lines. */
   text: string;
 }
 
@@ -35,40 +38,42 @@ export function parseGaps(text: string): (string | Gap)[] {
 }
 
 export function mountGaps(el: HTMLElement, p: GapsProps, ctx: WidgetCtx): Mounted {
-  const parts = parseGaps(p.text);
   const inputs: { input: HTMLInputElement; gap: Gap }[] = [];
   let n = 0;
-  const para = h('p.lang-gaps', { lang: 'en' }, ...parts.map((x) => {
+  const notes: HTMLElement[] = [];
+  const para = h('div.lang-gaps', { lang: 'en' }, ...p.text.split(/\n\s*\n/).map((block) => h('p', {}, ...parseGaps(block).map((x) => {
     if (typeof x === 'string') return x;
     const input = h('input.lang-gap', { type: 'text', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', 'aria-label': t(fmt(S.gapLabel, { n: ++n })), size: Math.max(3, x.answer.length + 1) }) as HTMLInputElement;
+    const note = h('span.lang-gap-note.small', { 'aria-live': 'polite' });
     inputs.push({ input, gap: x });
-    return input;
-  }));
+    notes.push(note);
+    return h('span.lang-gap-wrap', {}, input, note);
+  }))));
   const playerHost = h('div');
   const result = h('p', { 'aria-live': 'polite' });
   const check = h('button.btn.primary', { type: 'button' }, t(S.check)) as HTMLButtonElement;
   const reveal = h('button.btn.ghost', { type: 'button' }, t(S.showAnswers)) as HTMLButtonElement;
   const root = h('section.lang-trainer', {}, playerHost, para, h('div.tr-actions', {}, check, reveal), result);
   el.append(root);
-  const player: Player = mountPlayer(playerHost, { course: p.course, clip: p.clip, transcript: 'hidden' });
+  const player: Player | null = p.clip && p.course ? mountPlayer(playerHost, { course: p.course, clip: p.clip, transcript: 'hidden' }) : null;
 
   check.addEventListener('click', () => {
     let right = 0;
-    for (const { input, gap } of inputs) {
+    inputs.forEach(({ input, gap }, k) => {
       const r = checkGap(input.value, gap.answer, gap.variants);
       input.classList.toggle('lang-gap-ok', r === 'ok');
       input.classList.toggle('lang-gap-typo', r === 'typo');
       input.classList.toggle('lang-gap-err', r === 'wrong');
-      input.title = r === 'typo' ? t(S.typo) : '';
+      notes[k].textContent = r === 'typo' ? t(S.typo) : r === 'wrong' && input.value.trim() ? t(S.gapWrong) : r === 'wrong' ? t(S.gapEmpty) : '';
       if (r === 'ok') right++;
-    }
-    ctx.record({ kind: 'x.lang.gaps', clip: p.clip, right, total: inputs.length });
-    result.textContent = right === inputs.length ? t(S.gapsAll) : t(fmt(S.gapsLeft, { right, total: inputs.length }));
+    });
+    ctx.record({ kind: 'x.lang.gaps', clip: p.clip ?? 'written', right, total: inputs.length });
+    result.textContent = right === inputs.length ? t(S.gapsAll) : t(fmt(p.clip ? S.gapsLeft : S.formsLeft, { right, total: inputs.length }));
     if (right === inputs.length) ctx.complete();
   });
   reveal.addEventListener('click', () => {
-    for (const { input, gap } of inputs) { input.value = gap.answer; input.classList.remove('lang-gap-err', 'lang-gap-typo'); input.classList.add('lang-gap-shown'); }
+    inputs.forEach(({ input, gap }, k) => { input.value = gap.answer; notes[k].textContent = ''; input.classList.remove('lang-gap-err', 'lang-gap-typo'); input.classList.add('lang-gap-shown'); });
     ctx.complete();
   });
-  return { dispose: () => { player.dispose(); root.remove(); }, describe: () => `Listening gaps: ${inputs.length}` };
+  return { dispose: () => { player?.dispose(); root.remove(); }, describe: () => `${p.clip ? 'Listening gaps' : 'Written gaps'}: ${inputs.length}` };
 }

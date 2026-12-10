@@ -36,11 +36,15 @@ import soundfile as sf
 RATE = 24000
 PEAKS_PER_SECOND = 50
 LINE_GAP = 0.45  # seconds of silence between the lines of one clip
+CHUNK_GAP = 0.35  # seconds of silence between the phrase groups of a chunked line
 EDGE = 0.15  # seconds of silence before the first and after the last line
 
 
 def clip_hash(voices: dict, clip: dict) -> str:
-    rows = [f"{voices[line['voice']]}|{line.get('speed', 1)}|{line['text']}" for line in clip["lines"]]
+    rows = [
+        f"{voices[line['voice']]}|{line.get('speed', 1)}|{line['text']}" + (f"|{' / '.join(line['chunks'])}" if line.get("chunks") else "")
+        for line in clip["lines"]
+    ]
     return hashlib.sha256("\n".join(rows).encode("utf-8")).hexdigest()
 
 
@@ -52,6 +56,18 @@ def peaks(samples: np.ndarray) -> list[int]:
     top = padded.reshape(n, step).max(axis=1)
     scale = float(top.max()) or 1.0
     return [int(round(v / scale * 255)) for v in top]
+
+
+def trim(audio: np.ndarray, margin: float = 0.04) -> tuple[np.ndarray, float]:
+    """Cut leading and trailing silence (below 2% of the peak), keeping a short margin; returns the audio and the seconds cut at the start."""
+    level = np.abs(audio)
+    on = np.nonzero(level > 0.02 * (float(level.max()) or 1.0))[0]
+    if not len(on):
+        return audio, 0.0
+    pad = int(margin * RATE)
+    start = max(0, int(on[0]) - pad)
+    end = min(len(audio), int(on[-1]) + pad)
+    return audio[start:end], start / RATE
 
 
 def words_of(result, offset: float, line_index: int) -> list[dict]:
@@ -91,11 +107,30 @@ def render_clip(pipeline, voices: dict, clip: dict) -> tuple[np.ndarray, list[di
             parts.append(np.zeros(int(LINE_GAP * RATE), dtype=np.float32))
             t += LINE_GAP
         start = t
-        for result in pipeline(line["text"], voice=voices[line["voice"]], speed=line.get("speed", 1)):
-            audio = result.audio.numpy().astype(np.float32)
-            words.extend(words_of(result, t, li))
-            parts.append(audio)
-            t += len(audio) / RATE
+        # A chunked line is voiced group by group with a pause between them, so
+        # the model phrase carries the pauses the lesson teaches.
+        for ci, chunk in enumerate(line.get("chunks") or [line["text"]]):
+            if ci:
+                parts.append(np.zeros(int(CHUNK_GAP * RATE), dtype=np.float32))
+                t += CHUNK_GAP
+            for result in pipeline(chunk, voice=voices[line["voice"]], speed=line.get("speed", 1)):
+                audio = result.audio.numpy().astype(np.float32)
+                lead = 0.0
+                if line.get("chunks"):
+                    # Kokoro pads every chunk with silence; trim it so the pause
+                    # between groups is CHUNK_GAP, not CHUNK_GAP plus two paddings.
+                    audio, lead = trim(audio)
+                got = words_of(result, t - lead, li)
+                parts.append(audio)
+                t += len(audio) / RATE
+                if line.get("chunks"):
+                    # A word's end may include the padding that was trimmed; keep it inside the audio.
+                    for w in got:
+                        if w["e"] is not None and w["e"] > t:
+                            w["e"] = round(t, 3)
+                        if w["s"] is not None and w["s"] > t:
+                            w["s"] = round(t, 3)
+                words.extend(got)
         lines.append({"speaker": line["voice"], "voice": voices[line["voice"]], "text": line["text"], "s": round(start, 3), "e": round(t, 3)})
     parts.append(np.zeros(int(EDGE * RATE), dtype=np.float32))
     fill_gaps(words)

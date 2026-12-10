@@ -5,13 +5,16 @@
 // 2) answer the partner's lines with prompts that fade over three rounds:
 //    the key words, then the first letters, then only the partner's line;
 //    a reply is checked by its meaning units (the structures the module
-//    trains), not by the exact words;
+//    trains, as grammar patterns), not by the exact words; the first round
+//    opens the free conversation, the next rounds are optional practice, and
+//    the learner may skip to the conversation at any time;
 // 3) a free role-play of the same situation with the AI, which varies its
 //    lines each time (engine/trainers scenario role-play).
 
 import { h } from '../../core/dom';
 import { fmt, t, type Bi } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
+import { clipUrl } from '../audio/clip';
 import { mountPlayer, type Player } from '../audio/player';
 import { mountRecorderUi, type RecorderUi } from '../audio/recorder-ui';
 import type { Scenario } from '../trainers/scenario';
@@ -43,7 +46,7 @@ export interface DialogueProps {
 
 export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx): Mounted {
   const key = `lang.dialogue.${ctx.lessonId}.${ctx.sectionId}`;
-  const state = loadDraft<{ step: number; round: number; solved: number[] }>(key, { step: 1, round: 0, solved: [] });
+  const state = loadDraft<{ step: number; round: number; solved: number[]; rounds?: number }>(key, { step: 1, round: 0, solved: [], rounds: 0 });
   const mounts: Mounted[] = [];
   const save = () => saveDraft(key, state);
   const step1 = h('section.lang-step'), step2 = h('section.lang-step'), step3 = h('section.lang-step');
@@ -61,9 +64,27 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
       if (l.speaker === p.learner) mounts.push(mountRecorderUi(recHost, { key: `${ctx.lessonId}/${ctx.sectionId}/${l.clip}`, maxSeconds: 12 }));
       return row;
     });
+    // The whole dialogue in a row, with a pause after each of the learner's lines to repeat it.
+    let chain: HTMLAudioElement | null = null;
+    const allBtn = h('button.btn', { type: 'button' }, t(S.listenAll)) as HTMLButtonElement;
+    const playFrom = (k: number) => {
+      if (k >= p.lines.length) { chain = null; allBtn.textContent = t(S.listenAll); return; }
+      chain = new Audio(clipUrl(p.course, p.lines[k].clip, 'opus'));
+      chain.addEventListener('ended', () => {
+        const wait = p.lines[k].speaker === p.learner ? Math.max(1500, (chain?.duration ?? 2) * 1000 + 800) : 400;
+        setTimeout(() => { if (chain) playFrom(k + 1); }, wait);
+      });
+      void chain.play().catch(() => { chain = null; allBtn.textContent = t(S.listenAll); });
+    };
+    allBtn.addEventListener('click', () => {
+      if (chain) { chain.pause(); chain = null; allBtn.textContent = t(S.listenAll); return; }
+      allBtn.textContent = t(S.listenStop);
+      playFrom(0);
+    });
+    mounts.push({ dispose: () => { chain?.pause(); chain = null; }, describe: () => 'listen all' });
     const doneBtn = h('button.btn.primary', { type: 'button', disabled: state.step > 1 }, t(S.listenDone)) as HTMLButtonElement;
     doneBtn.addEventListener('click', () => { state.step = Math.max(state.step, 2); save(); doneBtn.disabled = true; drawStep2(); step2.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-    step1.replaceChildren(h('h4', {}, t(S.stepListen)), h('p.task-guide', {}, t(S.listenHow)), ...rows, doneBtn);
+    step1.replaceChildren(h('h4', {}, t(S.stepListen)), h('p.task-guide', {}, t(S.listenHow)), h('div.tr-actions', {}, allBtn), ...rows, doneBtn);
   };
 
   let step2Players: (Player | RecorderUi)[] = [];
@@ -82,28 +103,50 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
       const out = h('div.lang-feedback', { 'aria-live': 'polite' });
       const check = h('button.btn', { type: 'button' }, t(S.check)) as HTMLButtonElement;
       if (solved.has(i)) { out.className = 'lang-feedback lang-good'; out.append(t(S.replyOk)); input.disabled = true; check.disabled = true; }
+      const accept = (override: boolean) => {
+        solved.add(i); state.solved = [...solved]; save(); input.disabled = true; check.disabled = true;
+        if (override) ctx.record({ kind: 'x.lang.reply.override', clip: l.clip, round, text: input.value.slice(0, 300) });
+        if (learnerLines.every((x) => solved.has(x.i))) {
+          state.rounds = (state.rounds ?? 0) + 1;
+          const first = state.step < 3;
+          state.step = 3;
+          save();
+          out.append(h('p', {}, t(first ? S.firstRoundDone : S.roundDone)));
+          drawStep3();
+          drawRoundNav();
+        }
+      };
       check.addEventListener('click', () => {
         const r = checkReply(input.value, l.units ?? []);
-        out.className = `lang-feedback ${r.ok ? 'lang-good' : 'lang-bad'}`;
-        out.replaceChildren(
-          r.ok ? t(S.replyOk) : t(fmt(S.missingUnits, { list: r.missing.map((u) => u.label).join('; ') })),
-          ' ', h('span.small.muted', {}, `${t(S.model)}: `), h('span.small', { lang: 'en' }, l.text),
-        );
+        const label = (u: ReplyUnit) => (typeof u.label === 'string' ? u.label : t(u.label));
+        out.className = `lang-feedback ${r.ok ? 'lang-good' : r.near ? 'lang-near' : 'lang-bad'}`;
+        const why = r.ok ? t(S.replyOk)
+          : r.bareVerb ? t(fmt(S.bareVerb, { verb: r.bareVerb }))
+          : t(fmt(r.near ? S.nearUnits : S.missingUnits, { list: r.missing.map(label).join('; ') }));
+        const mine = r.ok ? null : h('button.btn.ghost.small', { type: 'button', onclick: () => { out.className = 'lang-feedback lang-good'; out.replaceChildren(t(S.replyMine)); accept(true); } }, t(S.mineToo));
+        out.replaceChildren(why, ' ', h('span.small.muted', {}, `${t(S.model)}: `), h('span.small', { lang: 'en' }, l.text), mine ? h('div', {}, mine) : '');
         ctx.record({ kind: 'x.lang.reply', clip: l.clip, round, ok: r.ok });
-        if (r.ok) {
-          solved.add(i); state.solved = [...solved]; save(); input.disabled = true; check.disabled = true;
-          if (learnerLines.every((x) => solved.has(x.i))) {
-            if (state.round < 2) { state.round++; state.solved = []; save(); setTimeout(drawStep2, 900); out.append(h('p', {}, t(S.roundDone))); }
-            else { state.step = 3; save(); out.append(h('p', {}, t(S.drillDone))); drawStep3(); }
-          }
-        }
+        if (r.ok) accept(false);
       });
       return h('div.lang-dl-turn', {},
         before ? h('div.lang-dl-line.lang-dl-them', {}, h('span.lang-dl-who', {}, t(p.speakers[before.speaker] ?? before.speaker)), host, round < 2 ? h('p.lang-dl-text', { lang: 'en' }, before.text) : null) : null,
         h('div.lang-dl-line.lang-dl-me', {}, h('span.lang-dl-who', {}, t(p.speakers[p.learner])),
           prompt ? h('p.lang-dl-prompt', { lang: 'en' }, prompt) : null, input, check, out));
     });
-    step2.replaceChildren(h('h4', {}, t(S.stepAnswer)), h('p.small.muted', {}, t(fmt(S.round, { n: round + 1 }))), h('p.small', {}, t(S.roundHints[round])), ...items);
+    step2.replaceChildren(h('h4', {}, t(S.stepAnswer)), h('p.task-guide', {}, t(S.answerHow)), h('p.small.muted', {}, t(fmt(S.round, { n: round + 1 }))), h('p.small', {}, t(S.roundHints[round])), ...items, roundNav);
+    drawRoundNav();
+  };
+
+  // Under the replies: the next round with fewer prompts, or straight to the conversation.
+  const roundNav = h('div.tr-actions');
+  const drawRoundNav = () => {
+    const finished = learnerLines.every((x) => state.solved.includes(x.i));
+    roundNav.replaceChildren(
+      ...[
+        finished && state.round < 2 ? h('button.btn', { type: 'button', onclick: () => { state.round++; state.solved = []; save(); drawStep2(); } }, t(S.nextRound)) : null,
+        state.step < 3 ? h('button.btn.ghost', { type: 'button', onclick: () => { state.step = 3; save(); drawStep3(); drawRoundNav(); step3.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, t(S.skipToTalk)) : null,
+      ].filter((x): x is HTMLElement => x !== null),
+    );
   };
 
   let scenarioMount: Mounted | null = null;
