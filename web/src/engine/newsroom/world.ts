@@ -72,8 +72,11 @@ export function markRe(src: string): RegExp {
 export function maskNumbers(s: string): string {
   return s
     .replace(/№\s*\d+/g, '№')
+    .replace(/(?<![\p{L}])(?:no\.?|number)\s*\d+/gu, '№')
     .replace(/(?<![\p{L}])((?:больниц|школ|дом|склад|корпус|улиц|отделени|палат|участ|район)\p{L}*)\s+(?:номер\s+)?\d+/gu, '$1')
-    .replace(/(?<!\d)\d{1,2}[:.]\d{2}(?!\d)/g, ' ');
+    .replace(/(?<![\p{L}])((?:hospital|school|house|warehouse|building|street|ward|room|district|precinct|block)s?)\s+\d+/gu, '$1')
+    .replace(/(?<!\d)\d{1,2}[:.]\d{2}(?!\d)/g, ' ')
+    .replace(/(?<!\d)\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?)(?![\p{L}])/gu, ' ');
 }
 
 /**
@@ -83,6 +86,10 @@ export function maskNumbers(s: string): string {
 export const HEDGE = [
   'провер\\p{L}* верси', 'верси[яюиейм]', 'якобы', 'не подтвержд', 'не подтвердил', 'не подтвердил\\p{L}*', 'слух', 'фейк', 'ложн', 'опроверг', 'не соответству',
   'в соцсетях (?:пишут|сообщают|утверждают|говорят)', 'пишут в соцсетях', 'в сети (?:пишут|утверждают)', 'предположительно', 'возможно', 'выясня', 'устанавлива', 'нет данных', 'не известно', 'неизвестно', 'проверяют',
+  // English: a version, a rumour or a doubt.
+  'allegedly', 'reportedly', 'rumou?rs?', 'unconfirmed', 'not (?:been |yet been )?confirmed', 'could not (?:be )?confirm', 'cannot (?:be )?confirm', 'fake', 'false', 'hoax', 'debunk',
+  'denied', 'denies', 'social media (?:users |posts )?(?:claim|say|report)', 'posts (?:online |on social media )?claim', 'claims? (?:online|on social media)', 'possibly', 'may have', 'might have',
+  'under investigation', 'being investigated', 'looking into', 'no data', 'not known', 'unknown', 'unclear', '(?:is|are) checking', 'being checked', 'versions?',
 ].join('|');
 
 const prepared = (sentence: string) => maskNumbers(norm(sentence));
@@ -116,9 +123,18 @@ export function anchored(fact: Fact, sentence: string): boolean {
   return fact.marks.some((m) => markRe(m).test(s));
 }
 
-const NUMERAL = '\\d+|один(?![\\p{L}])|одн(?:а|ого|ой|у)(?![\\p{L}])|дв(?:а|е|ое|оих|ух)(?![\\p{L}])|тр(?:и|ое|оих|ех|ёх)(?![\\p{L}])|четыр|пят|шест|сем(?:ь|ер|и)|восем|девят|десят|десятк|двенадцат|двадцат|тридцат|сорок|сотн';
-const CASUALTY = 'погиб|жертв|пострада|ранен|госпитализ|отравил|отравлен|ожог|ожоги|скончал|умер|мертв|травм|надыш';
-const ACCUSE = 'задержа|арестова|обвин|виновн|виноват|подж[её]г|подожгл|поджигател|уголовн\\p{L}* дел|халатн';
+const NUMERAL = [
+  '\\d+|один(?![\\p{L}])|одн(?:а|ого|ой|у)(?![\\p{L}])|дв(?:а|е|ое|оих|ух)(?![\\p{L}])|тр(?:и|ое|оих|ех|ёх)(?![\\p{L}])|четыр|пят|шест|сем(?:ь|ер|и)|восем|девят|десят|десятк|двенадцат|двадцат|тридцат|сорок|сотн',
+  'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|dozens?|hundreds?|several',
+].join('|');
+const CASUALTY = [
+  'погиб|жертв|пострада|ранен|госпитализ|отравил|отравлен|ожог|ожоги|скончал|умер|мертв|травм|надыш',
+  'dead|died|killed|deaths?|victims?|casualt|injur|hurt|hospitali[sz]|poison|burns?|fatal',
+].join('|');
+const ACCUSE = [
+  'задержа|арестова|обвин|виновн|виноват|подж[её]г|подожгл|поджигател|уголовн\\p{L}* дел|халатн',
+  'arrest|detain|charged|accus|guilty|to blame|blamed|arson|set fire|set (?:the |it )\\p{L}* on fire|torched|negligen|criminal (?:case|investigation|probe)',
+].join('|');
 
 /**
  * A sentence that states a count of victims or accuses someone, and matched no

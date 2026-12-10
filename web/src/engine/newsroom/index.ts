@@ -1,5 +1,5 @@
 export type * from './types';
-export { registerNewsScenarios, getNewsScenario } from './registry';
+export { registerNewsScenarios, getNewsScenario, newsScenarioFor } from './registry';
 export { newGame, apply, replay, actionsOf, COST, MAX_ATTEMPTS } from './game';
 export { readFence, speechOf, allowedNow, knownNow, revealPrompt, checkReveal, classifyPrompt, parseAction, quoteSupports } from './actors';
 export { ledger, sourcingLevel, mappingPrompt, parseMapping } from './claims';
