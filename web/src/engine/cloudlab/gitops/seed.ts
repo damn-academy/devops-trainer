@@ -47,6 +47,15 @@ spec:
       labels:
         app: duckeats
     spec:
+      # Keep the copies of the app on different nodes, so that losing one
+      # node never takes the whole app down.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: duckeats
       containers:
         - name: web
           image: ${DUCKEATS_IMAGE}
