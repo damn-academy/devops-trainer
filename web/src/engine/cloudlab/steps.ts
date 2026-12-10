@@ -88,20 +88,23 @@ export const PARTS: Part[] = [
     title: 'The app comes from git',
     minutes: '25–40',
     body: [
-      'Nobody runs `kubectl apply` by hand on a production cluster. The desired state lives in a git repository, and Flux, another controller, keeps the cluster equal to it. A git server runs in this tab, and Flux already watches its repository with the DuckEats app.',
-      'Look at the repository with `git log --oneline` and `git show`, and at what Flux did with it: `flux get kustomizations`. In a few seconds the app appears: `kubectl get deploy,svc,pods -n duckeats`.',
-      `Now try to change the cluster behind git's back: \`kubectl scale deployment duckeats -n ${APP_NS} --replicas=5\`. Watch the pods. At its next sync Flux puts the number from git back.`,
-      `Place an order: \`curl -X POST http://duckeats.${APP_NS}/orders -d '{"item":"duck burger"}'\`, then list them with \`curl http://duckeats.${APP_NS}/orders\`. The rows are in Postgres; check with psql.`,
+      'Nobody runs `kubectl apply` by hand on a production cluster. The desired state lives in a git repository, and Flux, another set of controllers, keeps the cluster equal to it. A git server runs in this tab with the DuckEats repository.',
+      'Clone it and look inside: `git clone http://git.lab/duckeats.git`, `cd duckeats`, `ls`, `cat deployment.yaml`, `git log --oneline`.',
+      'Install Flux and point it at the repository: `flux install`, then `flux create source git duckeats --url=http://git.lab/duckeats.git --branch=main --interval=30s` and `flux create kustomization duckeats --source=GitRepository/duckeats --path=./ --prune=true --interval=30s`. Within seconds the app appears: `kubectl get deploy,svc,pods -n duckeats`.',
+      `Now change the cluster behind git's back: \`kubectl scale deployment duckeats -n ${APP_NS} --replicas=5\`. Watch the pods. At its next sync, at most 30 seconds later, Flux puts the number from git back.`,
+      `Place an order: \`curl -X POST http://duckeats.${APP_NS}.svc/orders -d '{"item":"quackburger"}'\`, then list the orders with \`curl http://duckeats.${APP_NS}.svc/orders\`. The rows are in Postgres; check with psql.`,
     ],
     goals: [
-      { id: 'app-up', text: 'Flux deployed DuckEats', hint: `\`flux get kustomizations\`, then \`kubectl get pods -n ${APP_NS}\`. The app pods should be Running.`, check: (f) => (app(f)?.ready ?? 0) >= 1 },
-      { id: 'drift', text: 'Scale by hand and watch Flux revert it', hint: `\`kubectl scale deployment duckeats -n ${APP_NS} --replicas=5\`, then wait for the next Flux sync.`, check: (f) => {
-        const s = [...f.typed].reverse().find((t) => t.exit === 0 && /scale\b.*--replicas[= ](\d+)/.test(t.line));
+      { id: 'flux', text: 'Point Flux at the repository', hint: '`flux install`, then `flux create source git …` and `flux create kustomization …` from the text above. `flux get kustomizations` shows READY True.', check: (f) => !!(f.p.gitops as Any)?.kustomizationReady || (app(f)?.ready ?? 0) >= 1 },
+      { id: 'app-up', text: 'Flux deployed DuckEats', hint: `\`kubectl get pods -n ${APP_NS}\`: the app pods should be Running.`, check: (f) => (app(f)?.ready ?? 0) >= 1 },
+      { id: 'drift', text: 'Scale by hand and watch Flux revert it', hint: `\`kubectl scale deployment duckeats -n ${APP_NS} --replicas=5\`, then wait for the next Flux sync or run \`flux reconcile kustomization duckeats\`.`, check: (f) => {
+        if (Number((f.p.gitops as Any)?.driftCorrections ?? 0) > 0 && ran(f, /scale\b.*duckeats/)) return true;
+        const s = [...f.typed].reverse().find((t) => t.exit === 0 && /scale\b.*duckeats/.test(t.line) && /--replicas[= ](\d+)/.test(t.line));
         if (!s) return false;
         const want = Number(/--replicas[= ](\d+)/.exec(s.line)![1]);
         return !!app(f) && app(f).replicas !== want;
       } },
-      { id: 'order', text: 'Place an order with curl', hint: `\`curl -X POST http://duckeats.${APP_NS}/orders -d '{"item":"duck burger"}'\``, check: (f) => ran(f, /^curl\b.*(-X\s*POST|-d|--data)\b.*duckeats/) },
+      { id: 'order', text: 'Place an order with curl', hint: `\`curl -X POST http://duckeats.${APP_NS}.svc/orders -d '{"item":"quackburger"}'\``, check: (f) => ran(f, /^curl\b.*(-X\s*POST|-d|--data)\b.*duckeats/) },
     ],
   },
   {
@@ -109,16 +112,16 @@ export const PARTS: Part[] = [
     title: 'Autoscaling is a feedback loop',
     minutes: '40–55',
     body: [
-      'The HorizontalPodAutoscaler reads CPU usage from the metrics API and changes the number of replicas. It is a controller like the others, with a delay and limits. See the metrics first: `kubectl top nodes` and `kubectl top pods -n duckeats`.',
-      'Add the autoscaler through git, not kubectl: `edit hpa.yaml` in the repository, add it to the kustomization, then `git commit -am "autoscale duckeats"` and `git push`. Flux applies it: `kubectl get hpa -n duckeats`.',
-      'Start the load in the main pane: `hey -z 3m -c 50 http://duckeats.duckeats/`, and in another pane run `dashboard` to see requests per second, latency, CPU and replicas. When the nodes run out of CPU, new pods stay Pending: the scheduler has nowhere to put them. When the load stops, the autoscaler waits for its stabilisation window and scales down.',
+      'The HorizontalPodAutoscaler reads CPU usage from the metrics API and changes the number of replicas. It is a controller like the others, with a delay and limits. See the metrics first: `kubectl top nodes` and `kubectl top pods -n duckeats`. Each node here has 2 CPUs, so the cluster fills up quickly.',
+      'Add the autoscaler through git, not kubectl. In the `duckeats` clone, enable the HPA with `sed -i \'s/^# //\' hpa.yaml`, list it in the kustomization with `sed -i \'s/# - hpa.yaml/- hpa.yaml/\' kustomization.yaml`, and drop the fixed replica count with `sed -i \'s/replicas: 2//\' deployment.yaml`; otherwise Flux and the autoscaler would fight over it. (`edit <file>` opens a full-screen editor if you prefer.) Then `git commit -am "autoscale duckeats"`, `git push` and `flux reconcile kustomization duckeats --with-source`. A short dip to one replica while Flux applies the change is normal.',
+      'Start the load: `hey -z 3m -q 50 -c 4 http://duckeats.duckeats.svc/orders -m POST` runs in the background. Run `dashboard` in the watch pane (Ctrl+C there first) to see requests per second, latency, CPU and replicas. When the nodes run out of CPU, new pods stay Pending: the scheduler has nowhere to put them. When the load stops (`load stop`), the autoscaler waits for its stabilisation window and scales down.',
     ],
     goals: [
       { id: 'top', text: 'Read the metrics with kubectl top', hint: '`kubectl top pods -n duckeats`', check: (f) => ran(f, /^(kubectl|k)\s+top\b/) },
-      { id: 'hpa', text: 'Create the autoscaler through git', hint: 'Edit the repository, `git commit`, `git push`, then `kubectl get hpa -n duckeats`.', check: (f) => !!hpa(f) },
-      { id: 'scale-up', text: 'Load makes the replicas grow', hint: '`hey -z 3m -c 50 http://duckeats.duckeats/` and watch `kubectl get hpa -n duckeats -w`.', check: (f) => { const x = hpa(f); return !!x && x.current > x.min; } },
-      { id: 'pending', text: 'See a pod stuck in Pending', hint: 'With enough load the autoscaler asks for more pods than the three nodes can hold. `kubectl describe pod <name>` tells why.', check: (f) => appPods(f).some((p: Any) => p.phase === 'Pending') },
-      { id: 'scale-down', text: 'The load stops and replicas go back down', hint: 'Stop `hey` with Ctrl+C or let it finish, then wait about a minute.', check: (f) => { const x = hpa(f); return !!x && f.done.has('scale-up') && x.current <= x.min; } },
+      { id: 'hpa', text: 'Create the autoscaler through git', hint: 'Edit the clone, `git commit -am …`, `git push`, then `kubectl get hpa -n duckeats`.', check: (f) => !!hpa(f) },
+      { id: 'scale-up', text: 'Load makes the replicas grow', hint: '`hey -z 3m -q 50 -c 4 http://duckeats.duckeats.svc/orders -m POST`, then watch `kubectl get hpa -n duckeats -w`.', check: (f) => { const x = hpa(f); return !!x && x.current > x.min; } },
+      { id: 'pending', text: 'See a pod stuck in Pending', hint: 'Raise the load (another `hey` with a higher -q) until the autoscaler asks for more pods than the nodes can hold. `kubectl describe pod <name>` tells why.', check: (f) => appPods(f).some((p: Any) => p.phase === 'Pending') },
+      { id: 'scale-down', text: 'The load stops and replicas go back down', hint: '`load stop`, then wait about a minute.', check: (f) => { const x = hpa(f); return !!x && f.done.has('scale-up') && x.current <= x.min; } },
     ],
   },
   {
@@ -127,7 +130,7 @@ export const PARTS: Part[] = [
     minutes: '55–65',
     body: [
       `Find the node of the database primary: \`kubectl get clusters -n ${APP_NS}\` names the primary pod, and \`kubectl get pods -n ${APP_NS} -o wide\` shows its node.`,
-      `Keep the load running (\`hey -z 5m http://duckeats.${APP_NS}/orders\`) and power that node off: \`node off srv2\` (use your node's name). Requests start to fail. About 20 seconds later the node turns NotReady, CloudNativePG promotes a replica, and Kubernetes moves traffic away from the dead pods. Count how long the app was down.`,
+      `Keep the load running (\`hey -z 5m -q 20 http://duckeats.${APP_NS}.svc/orders\`) and power that node off: \`node off srv2\` (use your node's name). Requests start to fail. About 20 seconds later the node turns NotReady, CloudNativePG promotes a replica, and Kubernetes moves traffic away from the dead pods. Count how long the app was down.`,
       'Then power the node back on with `node on <name>`; the old primary rejoins as a replica.',
     ],
     goals: [

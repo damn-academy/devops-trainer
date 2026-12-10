@@ -1,6 +1,11 @@
 import type { Kube } from '../cozystack-kw/client';
 import type { NodeSim } from '../cozystack-kw/nodes';
-export interface CmdIO { out(s: string): void; err(s: string): void; stdin?: string; signal: AbortSignal; cols: number; rows: number; }
+export interface CmdIO {
+  out(s: string): void; err(s: string): void; stdin?: string; signal: AbortSignal; cols: number; rows: number;
+  // raw terminal input while the command runs (full-screen programs); both deliver every chunk until the returned function is called; Ctrl-C still aborts signal
+  onKey?(fn: (key: string) => void): () => void;
+  keys?(onData: (data: string) => void): () => void;
+}
 export type Command = (args: string[], io: CmdIO, lab: Lab) => Promise<number>;
 export interface ServiceHandler { (req: Request): Promise<Response> }
 export interface Lab {

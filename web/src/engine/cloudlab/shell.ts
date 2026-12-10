@@ -195,7 +195,23 @@ export class LabShell {
       io.err(`kubectl ${args[0]}: the pods of this lab run no containers you can enter; use the lab commands (type help)\n`);
       return 1;
     }
-    const r = await this.tab.kubectl(args, io.stdin);
+    // Files live in the learner's home (the gitops module's file system): hand them to kubectl as stdin.
+    let stdin = io.stdin;
+    const fi = args.findIndex((a) => a === '-f' || a === '--filename' || a.startsWith('--filename=') || (a.startsWith('-f') && a.length > 2 && !a.startsWith('--')));
+    if (fi >= 0 && this.tab.homeFs) {
+      const a = args[fi];
+      const path = a === '-f' || a === '--filename' ? args[fi + 1] : a.startsWith('--filename=') ? a.slice(11) : a.slice(2);
+      if (path && path !== '-' && !/^https?:/.test(path)) {
+        const text = this.tab.files.read(path);
+        if (text === undefined) {
+          io.err(`error: the path "${path}" does not exist\n`);
+          return 1;
+        }
+        stdin = text;
+        args = a === '-f' || a === '--filename' ? [...args.slice(0, fi), '-f', '-', ...args.slice(fi + 2)] : [...args.slice(0, fi), '-f', '-', ...args.slice(fi + 1)];
+      }
+    }
+    const r = await this.tab.kubectl(args, stdin);
     io.out(r.stdout);
     if (r.stderr) io.err(r.stderr);
     return r.code;

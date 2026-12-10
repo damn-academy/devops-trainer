@@ -10,7 +10,7 @@ import { loadKubeWasm, type KubeWasm, type KubectlResult, type LoadOptions, type
 import { guarded } from '../cozystack-kw/gowasm';
 import { httpRequest, type RequestInitLite } from '../cozystack-kw/http';
 import { ApiError, Kube, type Obj } from '../cozystack-kw/client';
-import { startNodes } from '../cozystack-kw/nodes';
+import { NODES, startNodes, type NodeSim } from '../cozystack-kw/nodes';
 import { makeIdentity, tlsServer, type ServerIdentity } from './tls';
 import { httpServer } from './httpserve';
 import type { Command, Lab, ServiceHandler } from './types';
@@ -20,9 +20,13 @@ export interface BootLabOptions {
   onMark?: (name: string, ms: number) => void;
   /** Lines for the events/log pane (also gets lab.log). */
   onLog?: (line: string) => void;
+  /** Size of each node; the lab's default is small (2 CPU, 4 GiB) so a load fills the cluster. */
+  nodeCapacity?: { cpu: string; memory: string; pods?: string };
   /** Start the modules (cnpg, gitops, app) found next to this file. Default true. */
   modules?: boolean;
 }
+
+export interface HomeFs { list(): string[]; read(name: string): string | undefined; write(name: string, text: string): void; remove(name: string): void }
 
 export interface CommandEntry { fn: Command; help: string }
 
@@ -37,7 +41,9 @@ export interface LabTab extends Lab {
   /** Subscribe to the log (lab.log and cluster events). */
   onLog(fn: (line: string) => void): () => void;
   /** Files of the learner's home directory, mirrored into kube.wasm's file system so kubectl -f finds them. */
-  files: { list(): string[]; read(name: string): string | undefined; write(name: string, text: string): void; remove(name: string): void };
+  files: HomeFs;
+  /** The learner's home file system when a module provides one (gitops: ls, cat, cd, git); paths resolve against its cwd. */
+  homeFs?: HomeFs & { cwd(): string };
   /** Modules that started, and those that failed with their error. */
   modules: { started: string[]; failed: Record<string, string> };
   memory(): { goHeapMB: number; wasmMB: number; jsHeapMB?: number };
@@ -85,7 +91,15 @@ export async function bootLab(o: BootLabOptions): Promise<LabTab> {
   const kubectl = (args: string[], stdin?: string) => kw.kubectl(args, stdin);
 
   await kube.ensure('/apis/storage.k8s.io/v1/storageclasses', { apiVersion: 'storage.k8s.io/v1', kind: 'StorageClass', metadata: { name: 'local', annotations: { 'storageclass.kubernetes.io/is-default-class': 'true' } }, provisioner: 'local.csi.lab', volumeBindingMode: 'WaitForFirstConsumer', allowVolumeExpansion: true });
-  const nodes = await startNodes(kube, log);
+  const rawNodes = await startNodes(kube, log);
+  const cap = o.nodeCapacity ?? { cpu: '2', memory: '4Gi', pods: '110' };
+  const size = async (name: string) => {
+    const r = { cpu: cap.cpu, memory: cap.memory, pods: cap.pods ?? '110' };
+    await kube.merge(`/api/v1/nodes/${name}/status`, { status: { capacity: r, allocatable: r } }).catch((e) => log(`node ${name}: ${String(e)}`));
+  };
+  for (const n of NODES) await size(n.name);
+  // recover() reports the node's full status again; keep the lab's size.
+  const nodes: NodeSim = { ...rawNodes, async recover(name) { await rawNodes.recover(name); await size(name); } };
   mark('three nodes registered');
 
   // ── Caches for the service network ─────────────────────────────────────
@@ -252,18 +266,20 @@ export async function bootLab(o: BootLabOptions): Promise<LabTab> {
   const commands = new Map<string, CommandEntry>();
   const factProviders = new Map<string, () => Promise<Record<string, unknown>>>();
   const homeFiles = new Map<string, string>();
+  const norm = (n: string) => n.replace(/^(~\/|\.\/|\/)/, '');
+  // Until a module brings a home file system (gitops), the files live here.
   const files: LabTab['files'] = {
-    list: () => [...homeFiles.keys()].sort(),
-    read: (n) => homeFiles.get(n.replace(/^(~\/|\.\/|\/)/, '')),
+    list: () => (tab.homeFs ? tab.homeFs.list() : [...homeFiles.keys()].sort()),
+    read: (n) => (tab.homeFs ? tab.homeFs.read(n) : homeFiles.get(norm(n))),
     write(n, text) {
-      const name = n.replace(/^(~\/|\.\/|\/)/, '');
-      homeFiles.set(name, text);
-      loaded.memfs.writeFile(`${HOME}${name}`, text);
+      if (tab.homeFs) return tab.homeFs.write(n, text);
+      homeFiles.set(norm(n), text);
+      loaded.memfs.writeFile(`${HOME}${norm(n)}`, text);
     },
     remove(n) {
-      const name = n.replace(/^(~\/|\.\/|\/)/, '');
-      homeFiles.delete(name);
-      loaded.memfs.remove(`${HOME}${name}`);
+      if (tab.homeFs) return tab.homeFs.remove(n);
+      homeFiles.delete(norm(n));
+      loaded.memfs.remove(`${HOME}${norm(n)}`);
     },
   };
 
@@ -329,15 +345,34 @@ export async function startModules(tab: LabTab): Promise<void> {
     const name = path.split('/')[1];
     try {
       const m = await load();
-      const start = (m[fnName] ?? (m.default as { start?: unknown } | undefined)?.start) as ((lab: Lab) => Promise<void> | void) | undefined;
+      const exp = (m[fnName] ?? m.default) as unknown;
+      const start = typeof exp === 'function' ? exp : (exp as { start?: unknown } | undefined)?.start;
       if (typeof start !== 'function') throw new Error(`${path} exports no ${fnName}`);
-      await start(tab);
+      await (start as (lab: Lab) => Promise<void> | void).call(exp, tab);
       tab.modules.started.push(name);
+      if (name === 'gitops') adoptGitopsFs(tab, m);
     } catch (e) {
       tab.modules.failed[name] = String(e);
       tab.log(`\x1b[31mmodule ${name} failed to start: ${String(e)}\x1b[0m`);
     }
   }
+}
+
+/** The gitops module's in-memory home directory becomes the learner's home: the platform's files move there. */
+function adoptGitopsFs(tab: LabTab, m: Record<string, unknown>): void {
+  type GFs = { resolve(p: string): string; read(p: string): string | undefined; write(p: string, c: string): void; remove(p: string, r?: boolean): boolean; list(d: string): string[]; isFile(p: string): boolean; cwd: string; pretty(): string };
+  const g = (m.gitops as (() => { fs: GFs } | undefined) | undefined)?.();
+  if (!g) return;
+  const fs = g.fs;
+  const before = tab.files.list().map((n) => [n, tab.files.read(n) ?? ''] as const);
+  tab.homeFs = {
+    list: () => fs.list(fs.cwd),
+    read: (n) => (fs.isFile(fs.resolve(n)) ? fs.read(fs.resolve(n)) : undefined),
+    write: (n, t) => fs.write(fs.resolve(n.includes('/') ? n : `~/${n}`), t),
+    remove: (n) => { fs.remove(fs.resolve(n)); },
+    cwd: () => fs.pretty(),
+  };
+  for (const [n, t] of before) fs.write(fs.resolve(`~/${n}`), t);
 }
 
 /** Facts about the cluster the steps check: nodes, the workloads of the lab namespaces, deletions seen. */

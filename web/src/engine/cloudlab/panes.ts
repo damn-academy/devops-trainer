@@ -27,6 +27,7 @@ export class Pane {
   private cursor = 0;
   private hist = -1;
   private running: AbortController | null = null;
+  private keyListeners = new Set<(d: string) => void>();
   private pending: string[] = [];
   private ready: Promise<void>;
   onFocus: () => void = () => {};
@@ -137,6 +138,11 @@ export class Pane {
 
   private input(d: string) {
     if (this.running) {
+      if (this.keyListeners.size) {
+        for (const f of [...this.keyListeners]) f(d);
+        if (d === '\x03') this.running?.abort();
+        return;
+      }
       if (d === '\x03') {
         this.running.abort();
         this.term.write('^C');
@@ -243,9 +249,18 @@ export class Pane {
       signal: ctrl.signal,
       cols: term.cols,
       rows: term.rows,
+      onKey: (fn) => {
+        this.keyListeners.add(fn);
+        return () => { this.keyListeners.delete(fn); };
+      },
+      keys: (fn) => {
+        this.keyListeners.add(fn);
+        return () => { this.keyListeners.delete(fn); };
+      },
     };
     void this.o.shell!.run(line, io).catch((e) => term.write(`\x1b[31m${String(e)}\x1b[0m\r\n`)).finally(() => {
       this.running = null;
+      this.keyListeners.clear();
       if (ctrl.signal.aborted) term.write('\r\n');
       // Keep the cursor at the start of a fresh line.
       term.write('\x1b[0m');
