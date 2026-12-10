@@ -1,0 +1,267 @@
+// Terminal panes like tmux: each pane is an xterm with its own line editor
+// and history, running LabShell; one pane only shows the log (lab.log and
+// cluster events). Ctrl+B then an arrow or 1–3 (or Alt+1..3) moves between
+// panes; Ctrl+C stops the running command; Up/Down walk the history; Tab
+// completes; a pasted block runs line by line.
+
+import { h } from '../../core/dom';
+import { bindClipboard, loadXterm, readTheme } from '../terminal/widget';
+import type { LabShell, ShellIO } from './shell';
+
+type XTerm = import('@xterm/xterm').Terminal;
+
+export interface PaneOptions {
+  title: string;
+  shell?: LabShell;
+  prompt?: () => string;
+  /** A command to start with, as if typed. */
+  autorun?: string;
+  fontSize: number;
+}
+
+export class Pane {
+  readonly el: HTMLElement;
+  term!: XTerm;
+  private fit!: { fit(): void };
+  private line = '';
+  private cursor = 0;
+  private hist = -1;
+  private running: AbortController | null = null;
+  private pending: string[] = [];
+  private ready: Promise<void>;
+  onFocus: () => void = () => {};
+  onPrefix: (key: string) => boolean = () => false;
+
+  constructor(private o: PaneOptions) {
+    const box = h('div.cl-term');
+    this.el = h('section.cl-pane', { 'aria-label': o.title }, h('header.cl-pane-title', {}, o.title), box);
+    this.ready = this.open(box);
+  }
+
+  private async open(box: HTMLElement) {
+    const { Terminal, FitAddon } = await loadXterm();
+    this.term = new Terminal({
+      fontFamily: '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+      fontSize: this.o.fontSize,
+      lineHeight: 1.2,
+      cursorBlink: !!this.o.shell,
+      cursorStyle: this.o.shell ? 'block' : 'underline',
+      scrollback: 5000,
+      theme: readTheme(),
+      convertEol: true,
+      disableStdin: !this.o.shell,
+    });
+    const fit = new FitAddon();
+    this.fit = fit;
+    this.term.loadAddon(fit);
+    this.term.open(box);
+    bindClipboard(this.term, { ctrlV: true });
+    this.term.textarea?.addEventListener('focus', () => { this.el.classList.add('focused'); this.onFocus(); });
+    this.term.textarea?.addEventListener('blur', () => this.el.classList.remove('focused'));
+    let prefix = false;
+    this.term.attachCustomKeyEventHandler((e) => {
+      if (e.type !== 'keydown') return true;
+      if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'b') {
+        prefix = true;
+        return false;
+      }
+      if (prefix && !['Control', 'Shift'].includes(e.key)) {
+        prefix = false;
+        return !this.onPrefix(e.key);
+      }
+      if (e.altKey && /^[1-9]$/.test(e.key)) return !this.onPrefix(e.key);
+      return true;
+    });
+    if (this.o.shell) this.term.onData((d) => this.input(d));
+    this.refit();
+    if (this.o.shell) {
+      this.showPrompt();
+      if (this.o.autorun) this.type(this.o.autorun, true);
+    }
+  }
+
+  refit(): void {
+    try {
+      this.fit?.fit();
+    } catch {
+      /* not visible yet */
+    }
+  }
+
+  setFontSize(px: number): void {
+    void this.ready.then(() => {
+      this.term.options.fontSize = px;
+      this.refit();
+    });
+  }
+
+  focus(): void {
+    void this.ready.then(() => this.term.focus());
+  }
+
+  /** Writes text into the pane (for the log pane). */
+  write(s: string): void {
+    void this.ready.then(() => this.term.write(s));
+  }
+
+  /** Types a command into the prompt; with run, presses Enter. */
+  type(text: string, run = false): void {
+    void this.ready.then(() => {
+      if (this.running) {
+        if (run) this.pending.push(text);
+        return;
+      }
+      this.line = text;
+      this.cursor = text.length;
+      this.redraw();
+      if (run) this.input('\r');
+    });
+  }
+
+  private promptText() {
+    return this.o.prompt?.() ?? '$ ';
+  }
+
+  private showPrompt() {
+    this.line = '';
+    this.cursor = 0;
+    this.hist = -1;
+    this.term.write(this.promptText());
+  }
+
+  private redraw() {
+    this.term.write(`\r\x1b[K${this.promptText()}${this.line}`);
+    const back = this.line.length - this.cursor;
+    if (back > 0) this.term.write(`\x1b[${back}D`);
+  }
+
+  private input(d: string) {
+    if (this.running) {
+      if (d === '\x03') {
+        this.running.abort();
+        this.term.write('^C');
+      }
+      return;
+    }
+    // A pasted block: run each line in turn.
+    if (d.length > 1 && /[\r\n]/.test(d) && !d.startsWith('\x1b')) {
+      const lines = d.replace(/\r\n?/g, '\n').split('\n');
+      const last = lines.pop() ?? '';
+      const first = lines.shift();
+      if (first !== undefined) {
+        this.pending.push(...lines);
+        this.insert(first);
+        this.enter();
+      }
+      if (last) this.pending.push(`\u0000${last}`);
+      return;
+    }
+    switch (d) {
+      case '\r': this.enter(); return;
+      case '\x7f':
+      case '\b':
+        if (this.cursor > 0) {
+          this.line = this.line.slice(0, this.cursor - 1) + this.line.slice(this.cursor);
+          this.cursor--;
+          this.redraw();
+        }
+        return;
+      case '\x03':
+        this.term.write('^C\r\n');
+        this.showPrompt();
+        return;
+      case '\x0c':
+        this.term.clear();
+        this.redraw();
+        return;
+      case '\x15':
+        this.line = this.line.slice(this.cursor);
+        this.cursor = 0;
+        this.redraw();
+        return;
+      case '\x01':
+      case '\x1b[H':
+        this.cursor = 0;
+        this.redraw();
+        return;
+      case '\x05':
+      case '\x1b[F':
+        this.cursor = this.line.length;
+        this.redraw();
+        return;
+      case '\x1b[D':
+        if (this.cursor > 0) { this.cursor--; this.term.write(d); }
+        return;
+      case '\x1b[C':
+        if (this.cursor < this.line.length) { this.cursor++; this.term.write(d); }
+        return;
+      case '\x1b[A':
+      case '\x1b[B': {
+        const hs = this.o.shell!.history;
+        if (!hs.length) return;
+        if (d === '\x1b[A') this.hist = this.hist < 0 ? hs.length - 1 : Math.max(0, this.hist - 1);
+        else this.hist = this.hist < 0 ? -1 : this.hist + 1;
+        if (this.hist >= hs.length) this.hist = -1;
+        this.line = this.hist < 0 ? '' : hs[this.hist];
+        this.cursor = this.line.length;
+        this.redraw();
+        return;
+      }
+      case '\t': {
+        const c = this.o.shell!.complete(this.line.slice(0, this.cursor));
+        if (c.length === 1) {
+          const word = this.line.slice(0, this.cursor).split(/\s+/).pop() ?? '';
+          this.insert(`${c[0].slice(word.length)} `);
+        } else if (c.length > 1) {
+          this.term.write(`\r\n${c.join('  ')}\r\n`);
+          this.redraw();
+        }
+        return;
+      }
+      default:
+        if (d.startsWith('\x1b')) return;
+        this.insert(d.replace(/[\x00-\x1f]/g, ''));
+    }
+  }
+
+  private insert(s: string) {
+    this.line = this.line.slice(0, this.cursor) + s + this.line.slice(this.cursor);
+    this.cursor += s.length;
+    this.redraw();
+  }
+
+  private enter() {
+    const line = this.line;
+    this.term.write('\r\n');
+    const ctrl = new AbortController();
+    this.running = ctrl;
+    const term = this.term;
+    const io: ShellIO = {
+      out: (s) => term.write(s),
+      err: (s) => term.write(`\x1b[31m${s}\x1b[0m`),
+      clear: () => term.write('\x1b[H\x1b[2J\x1b[3J'),
+      signal: ctrl.signal,
+      cols: term.cols,
+      rows: term.rows,
+    };
+    void this.o.shell!.run(line, io).catch((e) => term.write(`\x1b[31m${String(e)}\x1b[0m\r\n`)).finally(() => {
+      this.running = null;
+      if (ctrl.signal.aborted) term.write('\r\n');
+      // Keep the cursor at the start of a fresh line.
+      term.write('\x1b[0m');
+      const buf = term.buffer.active;
+      if (buf.cursorX !== 0) term.write('\r\n');
+      this.showPrompt();
+      const next = this.pending.shift();
+      if (next !== undefined) {
+        if (next.startsWith('\u0000')) this.insert(next.slice(1));
+        else this.type(next, true);
+      }
+    });
+  }
+
+  dispose(): void {
+    this.running?.abort();
+    this.term?.dispose();
+  }
+}
