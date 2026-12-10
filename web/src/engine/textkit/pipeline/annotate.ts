@@ -29,8 +29,10 @@ export interface CleanSource {
 
 /** `at` holds the text with one caret ‸ at the mark (punct) or two carets around a span (fragile, skip). */
 export interface Overrides {
-  punct?: { at: string; rule: string; optional?: boolean }[];
-  fragile?: { at: string; why: string }[];
+  /** `alt`: other marks the norm accepts here; `pair`: a group id shared by paired marks. */
+  punct?: { at: string; rule: string; optional?: boolean; alt?: string[]; pair?: string }[];
+  /** `accept`: today's spelling of an old form kept from the source. */
+  fragile?: { at: string; why: string; accept?: string[] }[];
   /** Words that must not become candidates or insertion sites (a proper name the dictionary lacks, an archaic form). */
   skip?: { at: string }[];
 }
@@ -119,11 +121,11 @@ export function annotate(src: CleanSource, ov: Overrides, morph: Morph, speller:
   }));
 
   // Overrides.
-  const punctOv = new Map<number, { rule: string; optional?: boolean }>();
+  const punctOv = new Map<number, { rule: string; optional?: boolean; alt?: string[]; pair?: string }>();
   for (const o of ov.punct ?? []) {
     const pos = resolveAnchor(text, o.at);
     if (!pos || pos.length !== 1 || !ruleByCode(o.rule)) report.badAnchors.push(`punct ${o.at} (${o.rule})`);
-    else punctOv.set(pos[0], { rule: o.rule, optional: o.optional });
+    else punctOv.set(pos[0], { rule: o.rule, optional: o.optional, alt: o.alt, pair: o.pair });
   }
   const spanOv = (list: { at: string }[] | undefined, kind: string) => {
     const out: [number, number][] = [];
@@ -135,7 +137,7 @@ export function annotate(src: CleanSource, ov: Overrides, morph: Morph, speller:
     return out;
   };
   const fragileSpans = spanOv(ov.fragile, 'fragile');
-  const fragile: Fragile[] = fragileSpans.map(([s, e], k) => ({ s, e, why: ov.fragile![k].why }));
+  const fragile: Fragile[] = fragileSpans.map(([s, e], k) => ({ s, e, why: ov.fragile![k].why, ...(ov.fragile![k].accept ? { accept: ov.fragile![k].accept } : {}) }));
   const skipSpans = spanOv(ov.skip, 'skip');
   const skipped = (s: number, e: number) => skipSpans.some(([a, b]) => s < b && a < e);
 
@@ -267,7 +269,12 @@ export function annotate(src: CleanSource, ov: Overrides, morph: Morph, speller:
       report.unclassified.push(`${tok.text}  ${context(text, tok.start)}`);
       return;
     }
-    punct.push({ s: tok.start, e: tok.end, mark: tok.text === '...' ? '…' : tok.text, rule, ...(o?.optional ? { optional: true as const } : {}) });
+    punct.push({
+      s: tok.start, e: tok.end, mark: tok.text === '...' ? '…' : tok.text, rule,
+      ...(o?.optional ? { optional: true as const } : {}),
+      ...(o?.alt?.length ? { alt: o.alt } : {}),
+      ...(o?.pair ? { pair: o.pair } : {}),
+    });
     report.counts[rule] = (report.counts[rule] ?? 0) + 1;
   });
 

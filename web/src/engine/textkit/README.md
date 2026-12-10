@@ -2,7 +2,7 @@
 
 English · [Русский](README.ru.md)
 
-textkit is the shared text library of the proofreader and editor profession and of the journalist profession. It stores a clean Russian text together with machine-readable notes: the rule behind every punctuation mark, the grammar of every word, and the wrong forms each word can take. From such a text the seeded injector makes a learner's own variant with planted errors and writes the answer key as it goes, so nobody types keys by hand and no two learners see the same errors. The library has no widget of its own; the trainers of [engine/proof](../proof/README.md) use it, and the scoring lives in [engine/refcompare](../refcompare/README.md).
+textkit is the shared text library of the proofreader profession and of the journalist profession. It stores a clean Russian text together with machine-readable notes: the rule behind every punctuation mark, the grammar of every word, and the wrong forms each word can take. From such a text the seeded injector makes a learner's own variant with planted errors and writes the answer key as it goes, so nobody types keys by hand and no two learners see the same errors. The library has no widget of its own; the trainers of [engine/proof](../proof/README.md) use it, and the scoring lives in [engine/refcompare](../refcompare/README.md).
 
 ## What it can do
 
@@ -23,10 +23,10 @@ A clean text lives as Markdown with front matter in `samples/<id>.md`. The pipel
 | `sample` | `true` for placeholder texts that the course's own texts will replace. |
 | `text` | The clean text after house typography (typograf), paragraphs separated by a blank line. |
 | `words[]` | `{s, e, lemma, pos, gr, guess?}` for every word: OpenCorpora part of speech and grammemes of the most likely parse; `guess` when the analyser guessed by the suffix. |
-| `punct[]` | `{s, e, mark, rule, optional?}` for every mark of the text, without exception; `optional` marks may be left out. |
+| `punct[]` | `{s, e, mark, rule, optional?, alt?, pair?}` for every mark of the text, without exception; `optional` marks may be left out, `alt` lists other marks the norm accepts in the same place (a dash where the author put a comma), and paired marks around one construction share a `pair` id so that a learner's choice in both places must form one variant (`alt[i]` of every mark of the group is variant *i*). |
 | `candidates[]` | `{s, e, rule, wrong[]}`: a span that can carry a spelling or grammar error of the class `rule`, with wrong forms already checked against the dictionaries. |
 | `inserts[]` | `{at, mark, rule}`: a place where inserting the mark is an error (`punct.extra.subject-predicate`, `punct.extra.single-and`). |
-| `fragile[]` | `{s, e, why}`: spans the injector never touches, because variants are acceptable or the case is disputed. |
+| `fragile[]` | `{s, e, why, accept?}`: spans the injector never touches, because variants are acceptable or the case is disputed; `accept` lists today's spelling of an old form kept from the source, and the key accepts it as an equal correction. |
 
 The answer key that the injector produces is a list of `KeyItem` in offsets of the shown text: `kind` is `error`, `optional` (either way is right) or `trap` (correct text that looks wrong, for counting over-corrections); `accept` lists every text that may stand in the span after the correction; `severity` weighs the item in recall.
 
@@ -45,7 +45,7 @@ For each `samples/<id>.md` the pipeline:
 1. Applies the house typography with typograf and reports any change other than spaces, so the clean text and the typography reference agree.
 2. Parses every word with Az.js.
 3. Gives every mark a rule code from heuristics over the words around it: the conjunction or relative word after a comma, a participle or adverbial participle that opens or closes a phrase, a dash at the start of a dialogue line, and so on (`pipeline/annotate.ts`).
-4. Takes overrides from `samples/<id>.rules.yaml` where the heuristics cannot decide. An override names the place by its text with a caret: `{ at: "один толстый‸, другой", rule: punct.asyndetic-comma }`; `fragile` and `skip` take two carets around a span. An anchor that does not occur exactly once fails the run.
+4. Takes overrides from `samples/<id>.rules.yaml` where the heuristics cannot decide. An override names the place by its text with a caret: `{ at: "один толстый‸, другой", rule: punct.asyndetic-comma }`; `fragile` and `skip` take two carets around a span. A `punct` override may add `optional: true`, `alt: ["—", ";"]` and `pair: <id>`; a `fragile` override may add `accept: [...]`. An anchor that does not occur exactly once fails the run. The injector plants an ordinary space for a non-breaking one only when the trainer passes `invisible: true`, because only then can the learner see it.
 5. Prepares spelling and grammar candidates by class (Н and НН, НЕ with verbs and adjectives, ПРЕ- and ПРИ-, -ТСЯ and -ТЬСЯ, hyphens, capital letters of names, derived prepositions, agreement, government after a preposition). A one-word wrong form enters only if neither Hunspell nor Az.js knows it as a word.
 6. Marks the places for wrong commas.
 7. Prints a report: marks without a rule (the run fails), bad anchors, and words both dictionaries lack.

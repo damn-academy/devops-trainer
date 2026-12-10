@@ -31,7 +31,7 @@ export function buildGapExercise(ann: AnnotatedText, opts: GapOptions = {}): Gap
   const tokens = tokenize(ann.text);
   const pieces: GapPiece[] = [];
   const gaps: Gap[] = [];
-  let slotMarks: { mark: string; rule: string; optional: boolean }[] = [];
+  let slotMarks: { mark: string; rule: string; optional: boolean; alt: string[]; pair?: string }[] = [];
   let slotHasSpace = false;
   let text = '';
 
@@ -43,10 +43,21 @@ export function buildGapExercise(ann: AnnotatedText, opts: GapOptions = {}): Gap
     if (slotMarks.length || (force && slotHasSpace)) {
       flushText();
       const expected = normalizeMarks(slotMarks.map((m) => m.mark).join(''));
-      const required = normalizeMarks(slotMarks.filter((m) => !m.optional).map((m) => m.mark).join(''));
-      const accept = [expected, ...(required !== expected ? [required] : [])];
+      // Every combination of the marks' accepted forms: the mark itself, its
+      // alternatives and, for an optional mark, nothing.
+      let combos = [''];
+      for (const m of slotMarks) {
+        const forms = [m.mark, ...m.alt, ...(m.optional ? [''] : [])];
+        combos = combos.flatMap((c) => forms.map((f) => c + f));
+      }
+      const accept = [...new Set([expected, ...combos.map(normalizeMarks)])];
       const id = `g${gaps.length + 1}`;
-      gaps.push({ id, expected, accept, rules: slotMarks.map((m) => m.rule), optional: slotMarks.length > 0 && slotMarks.every((m) => m.optional) });
+      const paired = slotMarks.find((m) => m.pair);
+      gaps.push({
+        id, expected, accept, rules: slotMarks.map((m) => m.rule),
+        optional: slotMarks.length > 0 && slotMarks.every((m) => m.optional),
+        ...(paired && slotMarks.length === 1 ? { pair: paired.pair, variants: [paired.mark, ...paired.alt].map(normalizeMarks) } : {}),
+      });
       pieces.push({ t: 'gap', id });
       if (slotHasSpace) text += ' ';
     } else if (slotHasSpace) text += ' ';
@@ -66,7 +77,7 @@ export function buildGapExercise(ann: AnnotatedText, opts: GapOptions = {}): Gap
       } else slotHasSpace = true;
     } else if (removed(tok)) {
       const p = byStart.get(tok.start)!;
-      slotMarks.push({ mark: p.mark, rule: p.rule, optional: !!p.optional });
+      slotMarks.push({ mark: p.mark, rule: p.rule, optional: !!p.optional, alt: p.alt ?? [], pair: p.pair });
     } else {
       // A kept mark splits the slot: the marks before it and after it are different gaps.
       closeSlot(false);

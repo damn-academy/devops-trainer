@@ -119,6 +119,16 @@ type TypografCtor = new (opts: { locale: string[]; disableRule?: string[] }) => 
 
 let typograf: Promise<{ execute(text: string): string }> | null = null;
 
+/**
+ * The house rule for a dash inside a line: the non-breaking space goes before
+ * the dash, so a line never starts with it («Порфирий!°— воскликнул»).
+ * typograf puts it after a dash that follows the end of a remark; the dash
+ * that opens a dialogue line (at the start of a paragraph) keeps its space after.
+ */
+export function houseDashes(s: string): string {
+  return s.replace(/ —\u00A0/g, '\u00A0— ');
+}
+
 /** Lazily load typograf and run the house rules. */
 export async function typografReference(raw: string): Promise<string> {
   typograf ??= import('typograf').then((m) => {
@@ -126,5 +136,5 @@ export async function typografReference(raw: string): Promise<string> {
     return new T({ locale: ['ru', 'en-US'], disableRule: HOUSE_DISABLED_RULES });
   });
   const t = await typograf;
-  return raw.split(/\n{2,}/).map((p) => t.execute(p)).join('\n\n');
+  return raw.split(/\n{2,}/).map((p) => houseDashes(t.execute(p))).join('\n\n');
 }

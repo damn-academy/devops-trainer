@@ -118,7 +118,7 @@
   ],
   "punct": [
     {"s":8,"e":9,"mark":",","rule":"punct.subordinate"},
-    {"s":48,"e":49,"mark":":","rule":"punct.asyndetic-colon"},
+    {"s":48,"e":49,"mark":":","rule":"punct.apposition-dash","alt":["—"]},
     {"s":65,"e":66,"mark":".","rule":"punct.end"},
     {"s":88,"e":89,"mark":",","rule":"punct.participial"},
     {"s":137,"e":138,"mark":",","rule":"punct.participial"},
@@ -126,7 +126,7 @@
     {"s":203,"e":204,"mark":",","rule":"punct.adverbial"},
     {"s":213,"e":214,"mark":",","rule":"punct.subordinate"},
     {"s":252,"e":253,"mark":",","rule":"punct.apposition"},
-    {"s":280,"e":281,"mark":",","rule":"punct.apposition"},
+    {"s":280,"e":281,"mark":",","rule":"punct.detached"},
     {"s":290,"e":291,"mark":";","rule":"punct.asyndetic-semicolon"},
     {"s":315,"e":316,"mark":".","rule":"punct.end"},
     {"s":393,"e":394,"mark":".","rule":"punct.end"},
@@ -135,7 +135,7 @@
     {"s":447,"e":448,"mark":";","rule":"punct.asyndetic-semicolon"},
     {"s":462,"e":463,"mark":",","rule":"punct.subordinate"},
     {"s":471,"e":472,"mark":",","rule":"punct.subordinate"},
-    {"s":497,"e":498,"mark":":","rule":"punct.asyndetic-colon"},
+    {"s":497,"e":498,"mark":":","rule":"punct.apposition-dash","alt":["—"]},
     {"s":514,"e":515,"mark":".","rule":"punct.end"},
     {"s":517,"e":518,"mark":"«","rule":"punct.speech-quotes"},
     {"s":556,"e":557,"mark":",","rule":"punct.speech-comma"},
@@ -172,6 +172,6 @@
     {"at":398,"mark":",","rule":"punct.extra.subject-predicate"}
   ],
   "fragile": [
-    {"s":590,"e":599,"why":"author's spelling of the 1890s"}
+    {"s":590,"e":599,"why":"author's spelling of the 1890s","accept":["нелишне","нелишнее"]}
   ]
 }

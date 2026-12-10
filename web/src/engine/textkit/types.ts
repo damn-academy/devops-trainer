@@ -40,6 +40,14 @@ export interface PunctAnn {
   rule: string;
   /** The rule allows the mark to be left out (a factual or author's mark). */
   optional?: true;
+  /** Other marks the norm accepts in this place (a dash where the author put a comma). */
+  alt?: string[];
+  /**
+   * Paired marks (the two commas or dashes around an apposition) share a group
+   * id: a choice in one place must match the choice in the other, `alt[i]` of
+   * every mark of the group forming one consistent variant.
+   */
+  pair?: string;
 }
 
 /**
@@ -70,6 +78,8 @@ export interface Fragile {
   s: number;
   e: number;
   why: string;
+  /** Other spellings a proofreader may put here (today's norm for an old spelling); the key accepts them. */
+  accept?: string[];
 }
 
 export interface AnnotatedText {
@@ -132,6 +142,11 @@ export interface InjectOptions {
   rules?: string[];
   /** Number of correct spans marked as traps for over-correction (default 3). */
   traps?: number;
+  /**
+   * The trainer can show invisible characters: only then may the injector
+   * plant faults the eye cannot see (an ordinary space for a non-breaking one).
+   */
+  invisible?: boolean;
 }
 
 // ── Punctuation placement ──────────────────────────────────────────────────
@@ -148,6 +163,10 @@ export interface Gap {
   /** Rule codes of the removed marks, in order. */
   rules: string[];
   optional: boolean;
+  /** Group id of paired marks: accepted fillings of the group's gaps must come from one variant. */
+  pair?: string;
+  /** For a paired gap: its filling in every variant of the group, by variant index. */
+  variants?: string[];
 }
 
 export interface GapExercise {
