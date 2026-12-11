@@ -83,7 +83,7 @@ const block: Block = {
   order: 1100,
   hidden: true,
   title: bi('Что делает журналист', 'What a journalist does'),
-  summary: bi('Первый курс профессии «Журналист»: как устроена редакция, три тренажёра — лид, перевёрнутая пирамида и фактчекинг — и итоговая смена в симуляторе редакции.', 'Course 0 of the journalist profession: how a newsroom works, three trainers and a final shift in the newsroom simulator.'),
+  summary: bi('Вводный курс профессии «Журналист»: как устроена редакция, три тренажёра — лид, перевёрнутая пирамида и фактчекинг — и итоговая смена в симуляторе редакции.', 'Course 0 of the journalist profession: how a newsroom works, three trainers and a final shift in the newsroom simulator.'),
   checklistStep: null,
   levels: {
     beginner: bi('Первое знакомство с журналистикой', 'First contact with journalism'),

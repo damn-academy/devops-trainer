@@ -129,7 +129,7 @@ export const PRODUCTS: Product[] = [
     hidden: true,
     title: bi('Что делает журналист', 'What a journalist does'),
     summary: bi(
-      'Первый курс профессии «Журналист»: смена в симуляторе редакции и три тренажёра — лид, перевёрнутая пирамида и фактчекинг.',
+      'Вводный курс профессии «Журналист»: смена в симуляторе редакции и три тренажёра — лид, перевёрнутая пирамида и фактчекинг.',
       'Course 0 of the journalist profession: a shift in the newsroom simulator and three trainers: the lede, the inverted pyramid and fact-checking.',
     ),
   },

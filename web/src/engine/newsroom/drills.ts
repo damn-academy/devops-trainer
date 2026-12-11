@@ -164,7 +164,7 @@ const REPORTED = [
 ].join('|');
 /** Words that deny the claim: «сноса не будет», «не снесут», "will not be demolished". */
 const DENIED = [
-  'не (?:\\p{L}+ )?(?:снес|снос|скрыв|скрыл|прятал|утаил|закрыва|закрыт\\p{L}* навсегда|будут|будет|планир|собира|идёт|идет)|нет решени|решени\\p{L}* (?:о снос\\p{L}* )?нет|сноса не|не навсегда|опроверг|ложн|неправд',
+  'не (?:\\p{L}+ )?(?:снес|снос|скрыв|скрыл|прятал|утаил|закрыва|закрыт\\p{L}* навсегда|будут|будет|планир|собира|идёт|идет)|нет решени|решени\\p{L}* (?:о (?:\\p{L}+ ){1,3})?нет|сноса не|не навсегда|опроверг|ложн|неправд',
   "not (?:being )?planned|not (?:be )?(?:\\p{L}+ )?(?:demolish|knock|pull|torn|close\\p{L}* for good|hid|hidden|conceal)|won't|will not|no plans?|no decision|not for good|did not|didn't|has not|hasn't|never hid|denied|denies|false|untrue",
 ].join('|');
 

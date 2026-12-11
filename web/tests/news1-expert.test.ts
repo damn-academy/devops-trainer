@@ -193,6 +193,8 @@ story('ru', 'hid-napisali', H, goodRuBody('Школа № 14 на Садовой
 story('ru', 'hid-roditeli-schitayut', H, goodRuBody('Школа № 14 на Садовой улице с 1 февраля закроется на полгода на капитальный ремонт, сообщило управление образования.', 'Некоторые родители уверены, что управление год скрывало акт.'), true);
 story('ru', 'lede-mln', H, goodRuBody('Ремонт школы № 14 на Садовой улице обойдётся в 84 млн. нордов: с 1 февраля она закроется на полгода, сообщило управление образования.'), true);
 story('ru', 'ne-snesut-sato', H, goodRuBody('Школа № 14 на Садовой улице с 1 февраля закроется на полгода на капитальный ремонт, сообщило управление образования.', 'Сноса не будет, заверил Игорь Сато.'), true);
+// Found by the interactives reviewer: the department's own words deny the rumour.
+story('ru', 'reshenia-o-snose-zdania-net', H, goodRuBody('Школа № 14 на Садовой улице с 1 февраля закроется на полгода на капитальный ремонт, сообщило управление образования.', 'Решения о сносе здания нет, после ремонта школа вернётся в своё здание.'), true);
 log('[SENT] ' + JSON.stringify(sentencesOf('School No. 14 will close. Pupils will move to Schools Nos. 3 and 9. The bus leaves at 7.30 a.m. on Mon. 1 February.')));
 
 test('the checks agree with the expert on every text', () => {

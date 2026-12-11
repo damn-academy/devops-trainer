@@ -16,6 +16,9 @@ import { STYLE_TEXT } from './explain';
 import { T, nplural, tx } from './strings';
 import { D, q } from './drill-strings';
 import { prose } from './world';
+import { words } from '../quiz/rubric';
+
+const countWords = (s: string): number => words(s).length;
 import {
   HEADLINE_RUBRIC, STORY_RUBRIC, checkCard, checkDrill, checkHeadline, checkQuote, checkStory, optionsOf, rubricPrompt,
   type DrillCard, type DrillSet, type HeadlineCheck, type HeadlineItem, type TextFact,
@@ -145,7 +148,7 @@ export function mountDrill(el: HTMLElement, props: unknown, ctx: WidgetCtx): Mou
     }
     summary.replaceChildren(
       h('p', {}, h('strong', {}, tx(r.passed ? T.passed : T.notPassed)), ` · ${tx(D.rightFirst)} ${r.correct} / ${s.cards.length}. ${r.passed ? '' : `${tx(D.need)} ${need}. ${tx(D.again)}`}`),
-      button(tx(D.restart), () => { answers = {}; save(s.id, answers); reshuffle(); draw(); }),
+      button(tx(D.restart), () => { answers = {}; save(s.id, answers); reshuffle(); draw(); (root.querySelector('.dr-card button') as HTMLElement | null)?.focus(); root.scrollIntoView?.({ block: 'start' }); }),
     );
     if (r.passed && !completed) {
       completed = true;
@@ -167,8 +170,10 @@ function rubricBlock(rubric: Rubric, prompt: string, text: string, service: Exch
   let ex: Exchange | undefined;
   const graded = (answer: string) => {
     const g = parseGrader(answer);
-    if (!g?.answers[0]?.criteria?.length) {
-      into.append(h('p.nr-msg', { role: 'status' }, tx(T.graderFailed)));
+    into.querySelector('.nr-grader-failed')?.remove();
+    // A grade that names none of the rubric's criteria is not a grade: say so instead of showing zeros.
+    if (!g?.answers[0]?.criteria?.length || !g.answers[0].criteria.some((c) => rubric.criteria.some((r) => r.id === c.id))) {
+      into.append(h('p.nr-msg.nr-grader-failed', { role: 'status' }, tx(T.graderFailed)));
       return;
     }
     const scores: CriterionScore[] = verifyScores(g.answers[0].criteria, text);
@@ -280,7 +285,7 @@ export function mountStory(el: HTMLElement, _props: unknown, ctx: WidgetCtx, ser
   const ta = h('textarea', { rows: 14, 'aria-label': tx(D.storyText) }) as HTMLTextAreaElement;
   ta.value = draft.text;
   const counter = h('span.small', { 'aria-live': 'polite' });
-  const count = () => { counter.textContent = `${tx(D.storyLength)} ${STORY.minWords}–${STORY.maxWords}: ${nplural(ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0, T.words)}`; };
+  const count = () => { counter.textContent = `${tx(D.storyLength)} ${STORY.minWords}–${STORY.maxWords}: ${nplural(countWords(ta.value), T.words)}`; };
   const keep = () => { save(`story.${STORY.id}`, { headline: hl.value, text: ta.value }); count(); };
   hl.oninput = keep;
   ta.oninput = keep;
@@ -308,8 +313,9 @@ export function mountStory(el: HTMLElement, _props: unknown, ctx: WidgetCtx, ser
         h('li', {}, mark(!r.loaded.length), tx(D.qNeutral), r.loaded.length ? `: ${r.loaded.map(q).join(', ')} ${tx(D.qLoadedWhy)}` : ''),
         h('li', {}, mark(!r.style.length), tx(D.hlStyle), r.style.length ? `: ${r.style.map((x) => `${tx(STYLE_TEXT[x.kind])} (${q(x.sample)})`).join('; ')}` : ''),
       ];
+      queueMicrotask(() => { result.scrollIntoView?.({ block: 'start' }); (result.firstElementChild as HTMLElement | null)?.focus?.(); });
       result.replaceChildren(
-        h('p', {}, h('strong', {}, tx(r.passed ? T.passed : T.notPassed))),
+        h('p', { tabindex: -1 }, h('strong', {}, tx(r.passed ? T.passed : T.notPassed))),
         h('h4', {}, tx(D.storyChecks)), h('ul', {}, ...lines),
         h('h4', {}, tx(D.headline)), h('ul', {}, ...headlineLines(STORY.headline, r.headline)),
       );
