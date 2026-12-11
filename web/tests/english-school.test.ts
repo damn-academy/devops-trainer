@@ -331,6 +331,17 @@ describe('spelling by ear (persona pass of 11.12.2026)', () => {
     expect(checkGap('sit', 'sat')).toBe('wrong');
   });
 
+  it('names a missed weak form in the dictation (She for She’s)', () => {
+    expect(gradeDictation('She’s worked here.', 'She worked here.').ops[0].kind).toBe('contraction');
+  });
+
+  it('the nowline does not put a state verb in the -ing form', () => {
+    const f = runNow({ shape: 'span', verb: 'state', ago: 6 }, new Set()).find((x) => x.id === 'span')!;
+    const labels = nowlineScene.objects!(f, { narrow: false, p: { shape: 'span', verb: 'state', ago: 6 }, animate: false }).map((o) => o.label);
+    expect(labels).toContain('know Ana');
+    expect(labels.join(' ')).not.toMatch(/knowing/);
+  });
+
   it('keeps the chosen speed for the next player', async () => {
     const { mountPlayer } = await import('../src/engine/audio/player');
     const a = document.createElement('div');

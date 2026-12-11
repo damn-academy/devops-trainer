@@ -20,7 +20,7 @@ export interface DictationProps {
 }
 
 const LABEL: Record<Exclude<DictationOp['kind'], 'ok'>, typeof S.errForm> = {
-  spelling: S.errSpelling, form: S.errForm, wrong: S.errWrong, missing: S.errMissing, extra: S.errExtra, punctuation: S.errPunctuation,
+  spelling: S.errSpelling, form: S.errForm, contraction: S.errContraction, wrong: S.errWrong, missing: S.errMissing, extra: S.errExtra, punctuation: S.errPunctuation,
 };
 
 /**
@@ -95,7 +95,7 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
       ctx.record({ kind: 'x.lang.dictation', clip: item.clip, accuracy: r.accuracy, counts: r.counts, tries });
       // A second try before the answer is shown; after it, or after a clean first try, the reference opens.
       if (done) finishItem();
-      else { again.hidden = false; show.hidden = false; result.append(h('p.small', {}, t(S.tryAgainHint))); }
+      else { again.hidden = false; show.hidden = true; result.append(h('p.small', {}, t(S.tryAgainHint))); }
     });
     next.addEventListener('click', () => { index++; saveDraft(key, index); draw(); });
   };

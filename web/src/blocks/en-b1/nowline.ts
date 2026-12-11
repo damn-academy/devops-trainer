@@ -59,7 +59,7 @@ const WHY: Record<NowShape | 'state', Bi> = {
   dated: bi('Время события названо (in May), и это время уже прошло. О событии, у которого названо прошедшее время, в английском рассказывают в past simple, даже если результат виден и сейчас.', 'The time is named (in May), and it is over. For a finished time in the past English uses the past simple, even if the result is still there.'),
 };
 
-export interface NState { shape: NowShape; verb: NowVerb; ago: number; tense: NowTense; stage: 'line' | 'start' | 'span' | 'tense'; broken?: boolean }
+export interface NState { shape: NowShape; verb: NowVerb; ago: number; tense: NowTense; stage: 'line' | 'start' | 'span' | 'tense'; broken?: boolean; lisbon?: boolean }
 
 export function runNow(p: Params, broken: Set<string>): Frame<NState>[] {
   const shape = String(p.shape ?? 'span') as NowShape;
@@ -72,7 +72,7 @@ export function runNow(p: Params, broken: Set<string>): Frame<NState>[] {
   ];
   if (broken.has('present-for') && shape === 'span') {
     frames.push(
-      { id: 'b-start', focus: 'span', caption: bi(`Вы приехали в Лиссабон в январе и живёте там до сих пор. По-русски хватает настоящего времени: «я в Лиссабоне восемь месяцев».`, 'You came to Lisbon in January and are still there. In Russian the present tense is enough: literally, “I am in Lisbon eight months”.'), state: st('span', { shape: 'span', ago: 8 }) },
+      { id: 'b-start', focus: 'span', caption: bi(`Вы приехали в Лиссабон в январе и живёте там до сих пор. По-русски хватает настоящего времени: «я в Лиссабоне восемь месяцев».`, 'You came to Lisbon in January and are still there. In Russian the present tense is enough: literally, “I am in Lisbon eight months”.'), state: st('span', { shape: 'span', ago: 8, lisbon: true }) },
       { id: 'b-moved', focus: 'span', caption: bi('Скажем это по-английски в настоящем времени: I’m in Lisbon for eight months. Носитель услышит, сколько всего продлится ваше пребывание, как будто это план: восемь месяцев, и все они ещё впереди. Поэтому отрезок на схеме сдвигается в будущее.', 'Say it in English in the present: “I’m in Lisbon for eight months.” A native speaker hears the length of your whole stay, as if it were planned: eight months, still ahead of you. The stretch moves into the future.'), state: st('tense', { shape: 'span', ago: 8, broken: true }), stop: { tool: 'I’m in Lisbon for eight months.', note: bi('Чтобы сказать, что вы приехали восемь месяцев назад и всё ещё там, нужен present perfect: I’ve been in Lisbon for eight months.', 'To say that you came eight months ago and are still there, English needs the present perfect: I’ve been in Lisbon for eight months.') } },
     );
     return frames;
@@ -160,7 +160,7 @@ export const nowlineScene: Scene<NState> = {
     const at = (ago: number) => NOWX - ago * STEP;
     const out: Obj[] = [
       { key: 'axis', kind: 'line', state: 'axis', props: { pa: [X(30), y], pb: [X(770), y] } },
-      { key: 'now', kind: 'marker', x: X(NOWX), y: y - 90, h: 110, label: t(bi('сейчас (сентябрь)', 'now (September)')), card: 'now' },
+      { key: 'now', kind: 'marker', x: X(NOWX), y: y - 90, h: 110, label: t(bi('сейчас (сентябрь)', 'now (September)')), card: 'now', props: { anchor: 'start' } },
       { key: 'past-t', kind: 'text', x: X(40), y: y + 14, w: 120, label: t(bi('прошлое', 'the past')), state: 'muted', props: { size: 'small' } },
       { key: 'future-t', kind: 'text', x: X(650), y: y + 14, w: 120, label: t(bi('будущее', 'the future')), state: 'muted', props: { size: 'small' } },
     ];
@@ -174,9 +174,14 @@ export const nowlineScene: Scene<NState> = {
     if (st.shape === 'span') {
       const x0 = at(st.ago);
       const targets = Array.from({ length: 12 }, (_, i) => ({ id: `m${i + 1}`, x: X(at(i + 1)), y }));
-      out.push({ key: 'since', kind: 'marker', x: X(x0), y: y - 70, h: 90, label: sincePhrase(st.ago), card: 'since', props: { anchor: 'middle' }, drag: { alt: 'knob:ago', axis: 'x', targets } });
+      out.push({ key: 'since', kind: 'marker', x: X(x0), y: y - 70, h: 90, label: sincePhrase(st.ago), card: 'since', props: { anchor: st.ago <= 6 ? 'end' : 'middle' }, drag: { alt: 'knob:ago', axis: 'x', targets } });
       if (st.stage !== 'start') {
-        out.push({ key: 'span', kind: 'chip', x: X(x0), y: y - 48, w: X(NOWX - x0), h: 34, label: st.verb === 'state' ? 'knowing Ana' : 'learning Portuguese', props: { fam: 'flow' }, card: 'span' });
+        // A state verb is not put in the -ing form, so its stretch is labelled with the bare verb.
+        const what = st.lisbon ? 'in Lisbon' : st.verb === 'state' ? 'know Ana' : 'learning Portuguese';
+        const roomy = NOWX - x0 >= 170;
+        out.push({ key: 'span', kind: 'chip', x: X(x0), y: y - 48, w: X(NOWX - x0), h: 34, label: roomy ? what : '', props: { fam: 'flow' }, card: 'span' });
+        // A short stretch cannot hold its label: it goes above, ending at now.
+        if (!roomy) out.push({ key: 'span-t', kind: 'text', x: X(NOWX - 200), y: y - 76, w: X(200), label: what, props: { size: 'small', anchor: 'end' } });
         out.push({ key: 'for-brace', kind: 'line', state: 'axis', props: { pa: [X(x0), y + 46], pb: [X(NOWX), y + 46] } });
         out.push({ key: 'for', kind: 'text', x: X(x0), y: y + 52, w: X(NOWX - x0), label: forPhrase(st.ago), card: 'for', props: { size: 'small', mono: true } });
       }

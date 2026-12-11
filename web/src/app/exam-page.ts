@@ -186,7 +186,7 @@ export function examPage(id: string): Page {
         const left = Math.max(0, exam.minutes - elapsed);
         timer.textContent = `${Math.floor(left)}:${String(Math.floor((left % 1) * 60)).padStart(2, '0')}`;
         timer.classList.toggle('over', left <= 10);
-        if (left <= 0 && !submitted) submit();
+        if (left <= 0 && !submitted) submit(true);
       } else {
         timer.textContent = `${Math.floor(elapsed)} / ${exam.minutes} ${t(E.minutes)}`;
         // The timer keeps its colour until the last ten minutes (10 §6.6).
@@ -235,8 +235,16 @@ export function examPage(id: string): Page {
         );
     });
     const submitBtn = h('button.btn.primary', { type: 'button', onclick: () => submit() }, t(check ? E.submitCheck : E.submit));
-    const submit = () => {
+    let warned = false;
+    const submit = (force = false) => {
       if (submitted) return;
+      // A check finished with questions left unanswered: say so once before it is graded.
+      const open = check ? tasks.filter((x) => x.kind === 'quiz' && !results.has(x.id)).length : 0;
+      if (open && !warned && !force) {
+        warned = true;
+        submitBtn.before(h('p.small.ex2-open', { role: 'status' }, t(fmt(bi('Без ответа осталось вопросов: {n}. Они будут засчитаны как неверные. Чтобы всё равно завершить проверку, нажмите кнопку ещё раз.', 'Questions without an answer: {n}. They count as wrong. To finish the check anyway, press the button again.'), { n: open }))));
+        return;
+      }
       submitted = true;
       disposeAll();
       explainStep(mode, seed, tasks, results, started);

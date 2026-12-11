@@ -87,6 +87,7 @@ export type DictationOp =
   | { kind: 'ok'; word: string }
   | { kind: 'spelling'; word: string; typed: string }
   | { kind: 'form'; word: string; typed: string }
+  | { kind: 'contraction'; word: string; typed: string }
   | { kind: 'wrong'; word: string; typed: string }
   | { kind: 'missing'; word: string }
   | { kind: 'extra'; typed: string }
@@ -95,7 +96,7 @@ export type DictationOp =
 export interface DictationResult {
   ops: DictationOp[];
   /** Counts of each kind of error. */
-  counts: Record<'spelling' | 'form' | 'wrong' | 'missing' | 'extra' | 'punctuation', number>;
+  counts: Record<'spelling' | 'form' | 'contraction' | 'wrong' | 'missing' | 'extra' | 'punctuation', number>;
   /** Share of reference words written correctly (punctuation ignored), 0…1. */
   accuracy: number;
   /** Passed: every word right, punctuation may differ. */
@@ -121,6 +122,8 @@ export function gradeDictation(reference: string, typed: string): DictationResul
     if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + subCost(ref[i - 1], got[j - 1])) {
       const r = ref[i - 1], g = got[j - 1];
       if (bare(r) === bare(g)) ops.push(punct(r) === punct(g) && caseOk(r, g, i === 1) ? { kind: 'ok', word: r } : { kind: 'punctuation', word: r, typed: g });
+      // "She" for "She's": the word is heard, its weak has or have is not; that is the point of the drill.
+      else if (bare(r).replace(/'(s|ve|d|ll|re|m)$/, '') === bare(g) && bare(r) !== bare(g)) ops.push({ kind: 'contraction', word: r, typed: g });
       else if (sameLemma(g, r)) ops.push({ kind: 'form', word: r, typed: g });
       else if (isTypo(g, r)) ops.push({ kind: 'spelling', word: r, typed: g });
       else ops.push({ kind: 'wrong', word: r, typed: g });
@@ -134,7 +137,7 @@ export function gradeDictation(reference: string, typed: string): DictationResul
     }
   }
   ops.reverse();
-  const counts = { spelling: 0, form: 0, wrong: 0, missing: 0, extra: 0, punctuation: 0 };
+  const counts = { spelling: 0, form: 0, contraction: 0, wrong: 0, missing: 0, extra: 0, punctuation: 0 };
   for (const o of ops) if (o.kind !== 'ok') counts[o.kind]++;
   const right = ops.filter((o) => o.kind === 'ok' || o.kind === 'punctuation').length;
   return { ops, counts, accuracy: n ? right / n : 0, passed: right === n && counts.extra === 0 };

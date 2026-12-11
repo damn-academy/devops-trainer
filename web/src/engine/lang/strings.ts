@@ -14,6 +14,7 @@ export const S = {
   dictationField: bi('Запишите, что услышали', 'Write what you hear'),
   dictationAll: bi('Диктант пройден: все фразы проверены.', 'Dictation finished: every sentence is checked.'),
   errSpelling: bi('орфография', 'spelling'),
+  errContraction: bi('слово верное, но не услышано короткое ’s, ’ve, ’d или ’ll после него', 'the word is right, but the short ’s, ’ve, ’d or ’ll after it is missing'),
   errForm: bi('не та форма слова', 'wrong form'),
   errWrong: bi('другое слово', 'another word'),
   errMissing: bi('пропущено слово', 'missing word'),

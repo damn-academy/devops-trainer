@@ -126,18 +126,21 @@ export function mountPhrasal(el: HTMLElement, p: PhrasalProps, ctx: WidgetCtx): 
       if (solved.has(i)) { input.value = x.answers[0]; input.readOnly = true; input.classList.add('lang-gap-ok'); }
       const go = () => {
         const typed = tail && new RegExp(`\\s+${tail}\\s*$`, 'i').test(input.value.trim()) ? input.value.trim().replace(new RegExp(`\\s+${tail}\\s*$`, 'i'), '') : input.value;
-        const r = checkTyped(typed, x.answers);
+        let r = checkTyped(typed, x.answers);
+        // "take up" for "taken up" is one letter off, but it is the wrong form, not a slip of the pen.
+        const ending = (a: string, b: string) => a !== b && (a.startsWith(b) || b.startsWith(a)) && /^(e?n|e?d|s|es|ing)$/.test(a.length > b.length ? a.slice(b.length) : b.slice(a.length));
+        if (r === 'typo' && x.answers.some((a) => { const aw = a.toLowerCase().split(' '), tw0 = typed.trim().toLowerCase().split(/\s+/); return aw.length === tw0.length && aw.slice(1).join(' ') === tw0.slice(1).join(' ') && ending(aw[0], tw0[0]); })) r = 'wrong';
         input.classList.toggle('lang-gap-ok', r !== 'wrong');
         input.classList.toggle('lang-gap-err', r === 'wrong');
         if (r === 'wrong') misses++;
         // The particle is right and only the verb's form differs (take up for taken up): say so, and keep the answer back once more.
         const tw = typed.trim().toLowerCase().split(/\s+/);
         const formOnly = r === 'wrong' && tw.length >= 2 && x.answers.some((a) => { const aw = a.toLowerCase().split(' '); return aw.length >= tw.length && aw.slice(aw.length - tw.length + 1).join(' ') === tw.slice(1).join(' ') && aw[aw.length - tw.length] !== tw[0]; });
-        if (formOnly && misses === 2) misses = 1;
         // The verb is right but the particle is missing (settled for settled in): say that, not "wrong verb".
         const noParticle = r === 'wrong' && tw.length >= 1 && x.answers.some((a) => { const aw = a.toLowerCase().split(' '); return aw.length > tw.length && aw.slice(0, tw.length).join(' ') === tw.join(' '); });
-        if (noParticle && misses === 2) misses = 1;
-        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? (misses >= 2 ? ` ${t(fmt(S.phrasalAnswer, { answer: x.answers[0] }))}` : ` ${t(noParticle ? S.phrasalParticle : formOnly ? S.phrasalForm : S.phrasalTryAgain)}`) : ' ✓';
+        // A near miss earns one more try before the answer is shown, not endless ones.
+        const limit = formOnly || noParticle ? 3 : 2;
+        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? (misses >= limit ? ` ${t(fmt(S.phrasalAnswer, { answer: x.answers[0] }))}` : ` ${t(noParticle ? S.phrasalParticle : formOnly ? S.phrasalForm : S.phrasalTryAgain)}`) : ' ✓';
         if (r !== 'wrong') { solved.add(i); saveDraft(`${key}.used`, [...solved]); input.readOnly = true; maybeComplete(); }
       };
       input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });
