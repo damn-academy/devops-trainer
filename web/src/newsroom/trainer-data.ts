@@ -37,6 +37,35 @@ export const LEDES: LedeItem[] = [
       { id: 'poison', text: 'В соцсетях пишут, что воду отключили из-за отравления, но это ничем не подтверждено.', rumour: true, marks: ['отрав|яд'], unless: ['слух|не подтвержд|пишут'] },
     ],
   },
+  {
+    id: 'lede.fare',
+    situation: 'Вечер среды, и в редакцию пришли итоги заседания городского совета.',
+    minWords: 20,
+    maxWords: 40,
+    seconds: 90,
+    facts: [
+      { id: 'fare', text: 'С 1 марта проезд в городских автобусах подорожает с 50 до 56 нордов, то есть на 12 %.', essential: true, marks: ['проезд|билет|автобус', 'подорож|повыс|вырас|дорож|56|12'] },
+      { id: 'when', text: 'Новые цены начнут действовать 1 марта.', essential: true, marks: ['март'] },
+      { id: 'who', text: 'Решение принял городской совет в среду: 21 депутат за, 4 против.', marks: ['совет|депутат'] },
+      { id: 'kids', text: 'Льготы для школьников и пенсионеров сохранятся.', marks: ['льгот'] },
+      { id: 'why', text: 'Депутаты объяснили решение ростом цен на топливо.', marks: ['топлив|бензин|солярк'] },
+      { id: 'double', text: 'В городском чате пишут, что к лету проезд подорожает вдвое, но это ничем не подтверждено.', rumour: true, marks: ['вдвое|в два раза|в 2 раза'], unless: ['слух|не подтвержд|пишут'] },
+    ],
+  },
+  {
+    id: 'lede.rink',
+    situation: 'Утро четверга, и в редакцию пришло сообщение администрации парка.',
+    minWords: 20,
+    maxWords: 40,
+    seconds: 90,
+    facts: [
+      { id: 'closed', text: 'Каток в Центральном парке закрыт с утра четверга.', essential: true, marks: ['като', 'закры|не работа'] },
+      { id: 'why', text: 'В среду вечером лёд у бортика треснул под двумя подростками; оба выбрались сами, никто не пострадал.', essential: true, marks: ['лед|трещин|треснул|провалил'] },
+      { id: 'who', text: 'Об этом сообщила администрация парка.', marks: ['администрац|парк'] },
+      { id: 'check', text: 'Специалисты проверяют толщину льда; когда каток откроется, пока не известно.', marks: ['толщин|провер|откро'] },
+      { id: 'drown', text: 'В соцсетях пишут, что под лёд «ушли пятеро детей», но это ничем не подтверждено.', rumour: true, marks: ['пятер|5 дет|утон|погиб'], unless: ['слух|не подтвержд|пишут|никто не'] },
+    ],
+  },
 ];
 
 export const LEDES_EN: LedeItem[] = [
@@ -70,6 +99,35 @@ export const LEDES_EN: LedeItem[] = [
       { id: 'poison', text: 'Social media posts say the water was cut off because of poisoning, but nothing confirms it.', rumour: true, marks: ['poison|toxic'], unless: ['rumou?r|unconfirmed|not confirmed|claim'] },
     ],
   },
+  {
+    id: 'lede.fare',
+    situation: 'It is Wednesday evening, and the newsroom has received the results of the city council meeting.',
+    minWords: 20,
+    maxWords: 40,
+    seconds: 90,
+    facts: [
+      { id: 'fare', text: 'From 1 March a city bus fare will rise from 50 to 56 nords, an increase of 12%.', essential: true, marks: ['fare|ticket|bus', 'rise|rising|up|increase|hike|56|12'] },
+      { id: 'when', text: 'The new fares take effect on 1 March.', essential: true, marks: ['march'] },
+      { id: 'who', text: 'The city council decided on Wednesday by 21 votes to 4.', marks: ['council'] },
+      { id: 'kids', text: 'Discounts for schoolchildren and pensioners will stay.', marks: ['discount|concession'] },
+      { id: 'why', text: 'Council members cited rising fuel prices.', marks: ['fuel|diesel|petrol'] },
+      { id: 'double', text: 'A city chat says fares will double by the summer, but nothing confirms it.', rumour: true, marks: ['double|twice|two-?fold'], unless: ['rumou?r|unconfirmed|not confirmed|claim'] },
+    ],
+  },
+  {
+    id: 'lede.rink',
+    situation: 'It is Thursday morning, and the newsroom has received a notice from the park management.',
+    minWords: 20,
+    maxWords: 40,
+    seconds: 90,
+    facts: [
+      { id: 'closed', text: 'The ice rink in Central Park has been closed since Thursday morning.', essential: true, marks: ['rink|ice', 'clos|shut'] },
+      { id: 'why', text: 'On Wednesday evening the ice by the barrier cracked under two teenagers; both climbed out and nobody was hurt.', essential: true, marks: ['crack|broke|gave way|fell through'] },
+      { id: 'who', text: 'The park management announced the closure.', marks: ['management|park'] },
+      { id: 'check', text: 'Specialists are checking the thickness of the ice; no reopening date has been given.', marks: ['thick|check|reopen'] },
+      { id: 'drown', text: 'Social media posts say “five children went under the ice”, but nothing confirms it.', rumour: true, marks: ['five|5 child|drown|died|dead'], unless: ['rumou?r|unconfirmed|not confirmed|claim|nobody|no one'] },
+    ],
+  },
 ];
 
 export const PYRAMID: PyramidItem = {
@@ -95,6 +153,33 @@ export const PYRAMID_EN: PyramidItem = {
     { id: 'p4', text: 'The building was last fully renovated in 1987.' },
     { id: 'p5', text: 'The library’s director said the reading room was 14 degrees in winter.' },
     { id: 'p6', text: 'The library opened in 1956 and holds 400,000 books.' },
+  ],
+};
+
+/** The second pyramid, for course 1: a council decision on fares. */
+export const PYRAMID_FARE: PyramidItem = {
+  id: 'pyramid.fare',
+  title: 'Проезд в автобусах подорожает с 1 марта',
+  paragraphs: [
+    { id: 'p1', essential: true, text: 'С 1 марта проезд в городских автобусах подорожает на 12 %, с 50 до 56 нордов, решил в среду городской совет.' },
+    { id: 'p2', essential: true, text: 'Льготы для школьников и пенсионеров сохранятся, а проездной на месяц подорожает на 20 %.' },
+    { id: 'p3', text: '«Топливо за год подорожало на треть, и держать старую цену мы больше не можем», — сказал на заседании председатель транспортной комиссии совета Пол Ли.' },
+    { id: 'p4', text: 'Против голосовали четыре депутата из 25. Депутат Анна Орлова предложила сначала проверить расходы перевозчика, но предложение не прошло.' },
+    { id: 'p5', text: 'В последний раз проезд дорожал три года назад, тогда на 8 %.' },
+    { id: 'p6', text: 'Городские автобусы перевозят около 90 тысяч пассажиров в день.' },
+  ],
+};
+
+export const PYRAMID_FARE_EN: PyramidItem = {
+  id: 'pyramid.fare',
+  title: 'Bus fares to rise from 1 March',
+  paragraphs: [
+    { id: 'p1', essential: true, text: 'Bus fares in the city will rise by 12%, from 50 to 56 nords, from 1 March, the city council decided on Wednesday.' },
+    { id: 'p2', essential: true, text: 'Discounts for schoolchildren and pensioners will stay, while the monthly pass will go up by 20%.' },
+    { id: 'p3', text: '“Fuel has gone up by a third in a year, and we can no longer hold the old fare,” Paul Lee, who chairs the council’s transport committee, told the meeting.' },
+    { id: 'p4', text: 'Four of the 25 council members voted against. Councillor Anna Orlova proposed auditing the bus operator’s costs first, but the proposal failed.' },
+    { id: 'p5', text: 'Fares last went up three years ago, by 8%.' },
+    { id: 'p6', text: 'City buses carry about 90,000 passengers a day.' },
   ],
 };
 
@@ -177,6 +262,8 @@ export const DOSSIER_EN: Dossier = {
 };
 
 /** The trainers' data in the learner's language. */
-export function trainerData(language: 'ru' | 'en'): { LEDES: LedeItem[]; PYRAMID: PyramidItem; DOSSIER: Dossier } {
-  return language === 'en' ? { LEDES: LEDES_EN, PYRAMID: PYRAMID_EN, DOSSIER: DOSSIER_EN } : { LEDES, PYRAMID, DOSSIER };
+export function trainerData(language: 'ru' | 'en'): { LEDES: LedeItem[]; PYRAMID: PyramidItem; PYRAMIDS: PyramidItem[]; DOSSIER: Dossier } {
+  return language === 'en'
+    ? { LEDES: LEDES_EN, PYRAMID: PYRAMID_EN, PYRAMIDS: [PYRAMID_EN, PYRAMID_FARE_EN], DOSSIER: DOSSIER_EN }
+    : { LEDES, PYRAMID, PYRAMIDS: [PYRAMID, PYRAMID_FARE], DOSSIER };
 }

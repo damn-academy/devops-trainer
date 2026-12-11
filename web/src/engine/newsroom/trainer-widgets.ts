@@ -27,10 +27,17 @@ const button = (label: string, onclick: () => void) => {
   return b;
 };
 
-export function mountLede(el: HTMLElement, _props: unknown, ctx: WidgetCtx, service: ExchangeAi = ai(), now: () => number = () => Date.now()): Mounted {
+/** Props of the lede trainer: which fact sets this lesson uses (all by default). */
+export interface LedeProps { items?: string[] }
+/** Props of the pyramid trainer: which story this lesson uses (the library story by default). */
+export interface PyramidProps { item?: string }
+
+export function mountLede(el: HTMLElement, props: unknown, ctx: WidgetCtx, service: ExchangeAi = ai(), now: () => number = () => Date.now()): Mounted {
   const { root, done } = frame(el);
   const language = lang() === 'en' ? 'en' : 'ru';
-  const { LEDES } = trainerData(language);
+  const wanted = (props as LedeProps | undefined)?.items;
+  const all = trainerData(language).LEDES;
+  const LEDES = wanted?.length ? all.filter((l) => wanted.includes(l.id)) : all;
   let index = randomSeed() % LEDES.length;
   let started = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -101,8 +108,10 @@ export function mountLede(el: HTMLElement, _props: unknown, ctx: WidgetCtx, serv
   return { dispose() { clearInterval(timer); ex?.dispose(); done(); } };
 }
 
-export function mountPyramid(el: HTMLElement, _props: unknown, ctx: WidgetCtx): Mounted {
-  const { PYRAMID } = trainerData(lang() === 'en' ? 'en' : 'ru');
+export function mountPyramid(el: HTMLElement, props: unknown, ctx: WidgetCtx): Mounted {
+  const { PYRAMIDS } = trainerData(lang() === 'en' ? 'en' : 'ru');
+  const wanted = (props as PyramidProps | undefined)?.item;
+  const PYRAMID = PYRAMIDS.find((x) => x.id === wanted) ?? PYRAMIDS[0];
   const { root, done } = frame(el);
   let order = shuffled(PYRAMID, randomSeed());
   const result = h('div', { role: 'status' });
