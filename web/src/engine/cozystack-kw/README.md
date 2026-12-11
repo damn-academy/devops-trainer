@@ -110,8 +110,7 @@ VMInstance its first disk. The KubeVirt and CDI CRDs are written by hand
 with the real printer columns, and a migration starts when the VMI's node is
 cordoned rather than from the eviction webhook. kubectl runs one command at
 a time in the tab, so a `kubectl drain` without its own `--timeout` gets
-`--timeout=240s`, and `kubectl get -w` is a poll every 1.5 s. The quota
-object `tenant-quota-allocated` of 1.8.0 is not created. The CirrOS shell
+`--timeout=240s`, and `kubectl get -w` is a poll every 1.5 s. The CirrOS shell
 knows a few commands (`help` lists them). The state is lost on reload, and a
 tab can hold one kube.wasm, so the labs and the real-cluster lesson
 terminals cannot run in the same tab.
