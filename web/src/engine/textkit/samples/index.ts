@@ -25,6 +25,22 @@ import ownTypoNbsp1 from './own-typo-nbsp-1.json';
 import ownTypoPractice1 from './own-typo-practice-1.json';
 import ownLists1 from './own-lists-1.json';
 import ownLists2 from './own-lists-2.json';
+import ownOrthRoots2 from './own-orth-roots-2.json';
+import ownOrthSuffixes2 from './own-orth-suffixes-2.json';
+import ownOrthNn2 from './own-orth-nn-2.json';
+import ownOrthNeNi2 from './own-orth-ne-ni-2.json';
+import ownOrthHyphen2 from './own-orth-hyphen-2.json';
+import ownOrthCapital2 from './own-orth-capital-2.json';
+import ownOrthNames2 from './own-orth-names-2.json';
+import ownHomogeneous2 from './own-homogeneous-2.json';
+import ownDetached1 from './own-detached-1.json';
+import ownIntro2 from './own-intro-2.json';
+import ownComplex1 from './own-complex-1.json';
+import ownSpeech1 from './own-speech-1.json';
+import ownDashColon2 from './own-dash-colon-2.json';
+import ownTypoQuotes2 from './own-typo-quotes-2.json';
+import ownTypoDashes2 from './own-typo-dashes-2.json';
+import ownTypoNbsp2 from './own-typo-nbsp-2.json';
 import tolstoyAnna from './tolstoy-anna-1.json';
 
 /** The classic passages: the default set of the trainers on #/lab/proof and in the practice lesson. */
@@ -34,6 +50,22 @@ export const SAMPLE_TEXTS: AnnotatedText[] = [chekhovFatThin, chekhovLady, tolst
 export const TOPIC_TEXTS: AnnotatedText[] = [
   ownHomogeneous, ownIntro, ownOptional, ownDashColon1,
   ownOrthRoots1, ownOrthSuffixes1, ownOrthNn1, ownOrthNeNi1, ownOrthHyphen1, ownOrthCapital1, ownOrthNames1, ownOrthPractice1, ownOrthPractice2, ownTypoQuotes1, ownTypoDashes1, ownTypoNbsp1, ownTypoPractice1, ownLists1, ownLists2,
+  ownOrthRoots2,
+  ownOrthSuffixes2,
+  ownOrthNn2,
+  ownOrthNeNi2,
+  ownOrthHyphen2,
+  ownOrthCapital2,
+  ownOrthNames2,
+  ownHomogeneous2,
+  ownDetached1,
+  ownIntro2,
+  ownComplex1,
+  ownSpeech1,
+  ownDashColon2,
+  ownTypoQuotes2,
+  ownTypoDashes2,
+  ownTypoNbsp2,
 ] as unknown as AnnotatedText[];
 
 const ALL = [...SAMPLE_TEXTS, ...TOPIC_TEXTS];

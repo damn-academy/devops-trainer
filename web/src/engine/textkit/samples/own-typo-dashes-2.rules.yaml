@@ -1,0 +1,22 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "12‸–24", rule: punct.range }
+  - { at: "1‸–2", rule: punct.range }
+  - { at: "3‸–5", rule: punct.range }
+  - { at: "от ‸−20", rule: punct.sign }
+  - { at: "40 ‸°C", rule: punct.sign }
+  - { at: "с 9‸:00", rule: punct.sign }
+  - { at: "до 21‸:00", rule: punct.sign }
+  - { at: "Термос ‸— лучший", rule: punct.subject-dash }
+  - { at: "Объём ‸— 500", rule: punct.subject-dash }
+  - { at: "вес ‸— 350", rule: punct.subject-dash }
+  - { at: "500 мл‸, вес", rule: punct.asyndetic-comma }
+  - { at: "по городу ‸— 1", rule: punct.ellipsis-dash }
+  - { at: "дня‸, по стране", rule: punct.asyndetic-comma }
+  - { at: "по стране ‸— 3", rule: punct.ellipsis-dash }
+  - { at: "‸— Подойдёт", rule: punct.speech-dash }
+  - { at: "для чая? ‸— спрашивает", rule: punct.speech-dash }
+  - { at: "‸— Да", rule: punct.speech-dash }
+  - { at: "Да‸, и для", rule: punct.interjection }
+  - { at: "кофе тоже‸,", rule: punct.speech-comma }
+  - { at: "тоже, ‸— отвечает", rule: punct.speech-dash }

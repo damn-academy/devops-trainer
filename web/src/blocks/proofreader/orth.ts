@@ -10,8 +10,13 @@ import { bi } from '../../core/i18n';
 import type { Lesson } from '../../core/types';
 import { topicLesson, trainer, SOURCES } from './common';
 
-const page = (text: string, rules: string[], count = 8, id = 'trainer') =>
-  trainer(id, 'proof.page', id === 'trainer' ? bi('вычитка страницы', 'proofreading a page') : bi('вычитка страницы, вторая часть', 'proofreading a page, part two'), { text, rules, count, mix: { orth: 1 } });
+/**
+ * A proofreading trainer on the lesson's two texts: the course's sentence set and a text of a working genre
+ * (product cards, a newsletter, interface messages, a user guide). The first text is shown first; another
+ * variant moves to the other one, and the second part of a lesson starts with the text the first part did not use.
+ */
+const page = (texts: [string, string], rules: string[], count = 8, id = 'trainer') =>
+  trainer(id, 'proof.page', id === 'trainer' ? bi('вычитка страницы', 'proofreading a page') : bi('вычитка страницы, вторая часть', 'proofreading a page, part two'), { texts, rules, count, mix: { orth: 1 } });
 
 const ROOTS = topicLesson({
   id: 'proofreader.orth-roots',
@@ -34,7 +39,7 @@ Some roots cannot be checked by stress, because their vowel alternates by a rule
 
 In the first trainer of the lesson the generator plants errors in roots only. Mark every misspelt word and type the correct form; similar words that look suspicious but are right are left alone on purpose.`,
   ],
-  practice: [page('own-orth-roots-1', ['orth.root'], 5)],
+  practice: [page(['own-orth-roots-1', 'own-orth-roots-2'], ['orth.root'], 5)],
   more: {
     body: [
       `Приставки, которые кончаются на «з» или «с», пишутся по произношению: перед звонкой согласной и перед гласной пишется «з», а перед глухой согласной «с», например «разрастался», «бесконечные», «расписание». Если корень сам начинается на «с», на стыке оказываются две «с»: «расстелил», «бессрочный».
@@ -52,7 +57,7 @@ After a prefix that ends in a consonant, a root beginning with *и* is written w
 
 In the second trainer the generator plants errors in prefixes.`,
     ],
-    practice: [page('own-orth-roots-1', ['orth.prefix', 'orth.pre-pri'], 5, 'trainer-2')],
+    practice: [page(['own-orth-roots-2', 'own-orth-roots-1'], ['orth.prefix', 'orth.pre-pri'], 5, 'trainer-2')],
   },
 });
 
@@ -81,7 +86,7 @@ In nouns the suffix *ик* keeps its *и* in every case, while *ек* drops its 
 
 The first trainer of the lesson covers *-тся* and *-ться* and the suffixes.`,
   ],
-  practice: [page('own-orth-suffixes-1', ['orth.tsya', 'orth.suffix'], 6)],
+  practice: [page(['own-orth-suffixes-1', 'own-orth-suffixes-2'], ['orth.tsya', 'orth.suffix'], 6)],
   more: {
     body: [
       `Безударное личное окончание глагола зависит от спряжения. Ко второму спряжению относятся все глаголы на «-ить», кроме «брить», «стелить» и «зиждиться», а также одиннадцать глаголов-исключений на «-ать» и «-еть»: «гнать», «держать», «дышать», «слышать», «смотреть», «видеть», «ненавидеть», «зависеть», «терпеть», «обидеть», «вертеть». Глаголы второго спряжения пишутся в безударных личных окончаниях с «и», а в третьем лице множественного числа с «ат» или «ят»: «клеят», «видишь», «ненавидят». Остальные глаголы относятся к первому спряжению и пишутся с «е» и с «ут» или «ют»: «борются», «колеблешься».
@@ -99,7 +104,7 @@ Nouns in *-ий*, *-ия* and *-ие* end in *и* in the prepositional case: *в
 
 The second trainer covers the endings of verbs and nouns and the suffixes of participles.`,
     ],
-    practice: [page('own-orth-suffixes-1', ['orth.ending', 'orth.suffix-participle'], 6, 'trainer-2')],
+    practice: [page(['own-orth-suffixes-2', 'own-orth-suffixes-1'], ['orth.ending', 'orth.suffix-participle'], 6, 'trainer-2')],
   },
 });
 
@@ -124,7 +129,7 @@ A participle is the verb form that answers “which?” and names a quality thro
 
 A short participle always takes one *н*: *статьи написаны*, *сроки утверждены*. A short adjective keeps as many *н* as its full form: *туманная история*, *история туманна*. Nouns formed from adjectives and participles keep their spelling: *гостиная*, *приданое*, *копчёности*.`,
   ],
-  practice: [page('own-orth-nn-1', ['orth.nn'])],
+  practice: [page(['own-orth-nn-1', 'own-orth-nn-2'], ['orth.nn'])],
 });
 
 const NE_NI = topicLesson({
@@ -152,7 +157,7 @@ With full participles *не* is written together if the participle has no depend
 
 The particle *ни* strengthens a negation already present in the sentence: *ни один корректор не пропустит*, *нисколько не сомневаюсь*, *ни разу не закрывался*. In concessive clauses *ни* stands without a negation and means “however” or “however much”: *сколько ни правь этот текст, лучше он не станет*. In negative pronouns and adverbs a stressed particle is *не* and an unstressed one *ни*: *не́кого спросить*, but *никого нет*; *не́где сесть*, but *нигде не видно*. When a preposition stands between the particle and the pronoun, all three are written apart: *ни у кого*, *не с кем*.`,
   ],
-  practice: [page('own-orth-ne-ni-1', ['orth.ne-verb', 'orth.ne-adj', 'orth.ni'])],
+  practice: [page(['own-orth-ne-ni-1', 'own-orth-ne-ni-2'], ['orth.ne-verb', 'orth.ne-adj', 'orth.ni'])],
 });
 
 const HYPHEN = topicLesson({
@@ -184,7 +189,7 @@ A compound adjective is one word if it comes from a phrase where one word depend
 
 The first trainer covers the hyphen.`,
   ],
-  practice: [page('own-orth-hyphen-1', ['orth.hyphen'], 5)],
+  practice: [page(['own-orth-hyphen-1', 'own-orth-hyphen-2'], ['orth.hyphen'], 5)],
   more: {
     body: [
       `Производные предлоги образованы от других слов, и их легко спутать с сочетанием предлога и существительного. «В течение» и «в продолжение» отвечают на вопрос «сколько времени?», пишутся раздельно и кончаются на «е»: «в течение недели». «Вследствие» значит «из-за» и пишется слитно; раздельно пишется сочетание «в следствии», когда речь идёт о расследовании: «в следствии по делу». «Насчёт» значит «о» и тоже пишется слитно, а «на счёт» — это сочетание предлога и существительного: «деньги пришли на счёт».
@@ -198,7 +203,7 @@ The conjunctions *тоже*, *также* and *чтобы* are one word. They ar
 
 The second trainer covers prepositions, conjunctions and adverbs written as one word.`,
     ],
-    practice: [page('own-orth-hyphen-1', ['orth.together', 'orth.derived-prep'], 5, 'trainer-2')],
+    practice: [page(['own-orth-hyphen-2', 'own-orth-hyphen-1'], ['orth.together', 'orth.derived-prep'], 5, 'trainer-2')],
   },
 });
 
@@ -223,7 +228,7 @@ A word is shortened at a consonant before a vowel, and the abbreviation ends in 
 
 Abbreviations made of initial letters are set in capitals, whether they are read letter by letter, like *МГУ*, or as a word: *ООН*, *СМИ*. A few such words have become ordinary words by tradition and are lowercase: *вуз*, *дот*, *дзот*. The dictionary does not allow *ВУЗ*, while *загс* may be written either way. Because the general rule has many exceptions, a proofreader checks every acronym in the dictionary.`,
   ],
-  practice: [page('own-orth-capital-1', ['orth.capital', 'orth.abbr'])],
+  practice: [page(['own-orth-capital-1', 'own-orth-capital-2'], ['orth.capital', 'orth.abbr'])],
 });
 
 const NAMES = topicLesson({
@@ -247,7 +252,7 @@ An ordinal number in Arabic figures takes a short case ending after a hyphen: th
 
 In ordinary texts the letter *ё* is used selectively. The 2006 reference *Rules of Russian spelling and punctuation* recommends it where its absence would mislead the reader: *всё готово* (“everything is ready”) and *все довольны* (“everyone is pleased”), *мы узнаём* (“we learn”) and *мы узнаем* (“we will learn”), *совершённый подвиг* (“an accomplished feat”) and *совершенный рисунок* (“a perfect drawing”), and also in surnames and place names. It is mandatory throughout in books for young children, in textbooks for younger pupils and for foreigners learning Russian, and in texts with stress marks. If an edition chooses to print *ё* throughout, the proofreader checks that it appears in every word that needs it. This course prints *ё* everywhere, so the trainer counts a word without it as an error.`,
   ],
-  practice: [page('own-orth-names-1', ['orth.name', 'orth.number', 'orth.yo'])],
+  practice: [page(['own-orth-names-1', 'own-orth-names-2'], ['orth.name', 'orth.number', 'orth.yo'])],
 });
 
 const ORTH_RULES = ['orth.'];

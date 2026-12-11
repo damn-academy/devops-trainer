@@ -17,12 +17,12 @@ interface Topic {
 
 // Topic titles are those of the plan's module 4.
 const TOPICS: Topic[] = [
-  { id: 'proofreader.punct-homogeneous', title: bi('Однородные члены', 'Homogeneous parts of the sentence'), minutes: 25, trainer: { texts: ['own-homogeneous-1'], rules: ['punct.homogeneous', 'punct.homogeneous-adversative'] } },
-  { id: 'proofreader.punct-detached', title: bi('Обособление', 'Detached constructions (обособление)'), minutes: 30, trainer: { rules: ['punct.participial', 'punct.adverbial', 'punct.detached', 'punct.apposition', 'punct.apposition-dash', 'punct.comparative'] } },
-  { id: 'proofreader.punct-intro', title: bi('Вводные слова и обращения', 'Introductory words and forms of address'), minutes: 25, trainer: { texts: ['own-intro-1'], rules: ['punct.intro', 'punct.address', 'punct.interjection'] } },
-  { id: 'proofreader.punct-complex', title: bi('Сложные предложения', 'Complex sentences'), minutes: 30, trainer: { rules: ['punct.compound', 'punct.subordinate', 'punct.asyndetic-comma', 'punct.asyndetic-semicolon', 'punct.asyndetic-colon', 'punct.asyndetic-dash'] } },
-  { id: 'proofreader.punct-speech', title: bi('Прямая речь и цитаты', 'Direct speech and quotations'), minutes: 25, trainer: { rules: ['punct.speech-dash', 'punct.speech-comma', 'punct.speech-quotes', 'punct.speech-colon'] } },
-  { id: 'proofreader.punct-dash-colon', title: bi('Тире и двоеточие', 'The dash and the colon'), minutes: 25, trainer: { texts: ['own-dash-colon-1', 'chekhov-lady-1'], rules: ['punct.asyndetic-colon', 'punct.asyndetic-dash', 'punct.generalizing-colon', 'punct.generalizing-dash', 'punct.apposition-dash', 'punct.subject-dash', 'punct.ellipsis-dash'] } },
+  { id: 'proofreader.punct-homogeneous', title: bi('Однородные члены', 'Homogeneous parts of the sentence'), minutes: 25, trainer: { texts: ['own-homogeneous-1', 'own-homogeneous-2'], rules: ['punct.homogeneous', 'punct.homogeneous-adversative'] } },
+  { id: 'proofreader.punct-detached', title: bi('Обособление', 'Detached constructions (обособление)'), minutes: 30, trainer: { texts: ['own-detached-1', 'chekhov-fat-thin-1', 'chekhov-lady-1', 'tolstoy-anna-1'], rules: ['punct.participial', 'punct.adverbial', 'punct.detached', 'punct.apposition', 'punct.apposition-dash', 'punct.comparative'] } },
+  { id: 'proofreader.punct-intro', title: bi('Вводные слова и обращения', 'Introductory words and forms of address'), minutes: 25, trainer: { texts: ['own-intro-1', 'own-intro-2'], rules: ['punct.intro', 'punct.address', 'punct.interjection'] } },
+  { id: 'proofreader.punct-complex', title: bi('Сложные предложения', 'Complex sentences'), minutes: 30, trainer: { texts: ['own-complex-1', 'chekhov-fat-thin-1', 'chekhov-lady-1', 'tolstoy-anna-1'], rules: ['punct.compound', 'punct.subordinate', 'punct.asyndetic-comma', 'punct.asyndetic-semicolon', 'punct.asyndetic-colon', 'punct.asyndetic-dash'] } },
+  { id: 'proofreader.punct-speech', title: bi('Прямая речь и цитаты', 'Direct speech and quotations'), minutes: 25, trainer: { texts: ['own-speech-1', 'chekhov-fat-thin-1', 'chekhov-lady-1', 'tolstoy-anna-1'], rules: ['punct.speech-dash', 'punct.speech-comma', 'punct.speech-quotes', 'punct.speech-colon'] } },
+  { id: 'proofreader.punct-dash-colon', title: bi('Тире и двоеточие', 'The dash and the colon'), minutes: 25, trainer: { texts: ['own-dash-colon-1', 'own-dash-colon-2', 'chekhov-lady-1'], rules: ['punct.asyndetic-colon', 'punct.asyndetic-dash', 'punct.generalizing-colon', 'punct.generalizing-dash', 'punct.apposition-dash', 'punct.subject-dash', 'punct.ellipsis-dash'] } },
   { id: 'proofreader.punct-optional', title: bi('Факультативные и авторские знаки', 'Optional marks and the author’s choices'), minutes: 20, trainer: { texts: ['own-optional-1'] } },
 ];
 

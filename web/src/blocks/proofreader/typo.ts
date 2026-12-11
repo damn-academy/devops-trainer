@@ -11,7 +11,8 @@ import { topicLesson, trainer, SOURCES } from './common';
 
 const NB = ' ';
 
-const typo = (text: string, rules?: string[]) => trainer('trainer', 'proof.typo', bi('набор символов', 'setting the characters'), rules ? { text, rules } : { text });
+/** The typography trainer on the lesson's sentence set and on a text of a working genre; «Другой текст» switches between them. */
+const typo = (texts: string[], rules?: string[]) => trainer('trainer', 'proof.typo', bi('набор символов', 'setting the characters'), rules ? { texts, rules } : { texts });
 
 const QUOTES = topicLesson({
   id: 'proofreader.typo-quotes',
@@ -38,7 +39,7 @@ The apostrophe in foreign names is the typographic ’, shaped like a raised com
 
 In this lesson’s trainer the characters that later lessons cover are already set.`,
   ],
-  practice: [typo('own-typo-quotes-1', ['typo.quotes', 'typo.quotes-inner', 'typo.apostrophe', 'typo.ellipsis'])],
+  practice: [typo(['own-typo-quotes-1', 'own-typo-quotes-2'], ['typo.quotes', 'typo.quotes-inner', 'typo.apostrophe', 'typo.ellipsis'])],
 });
 
 const DASHES = topicLesson({
@@ -74,7 +75,7 @@ In documentation and interfaces the same rule holds for prose but not for code. 
 
 In this lesson’s trainer the characters that other lessons cover are already set.`,
   ],
-  practice: [typo('own-typo-dashes-1', ['typo.dash', 'typo.en-dash', 'typo.minus', 'typo.hyphen'])],
+  practice: [typo(['own-typo-dashes-1', 'own-typo-dashes-2'], ['typo.dash', 'typo.en-dash', 'typo.minus', 'typo.hyphen'])],
 });
 
 const NBSP = topicLesson({
@@ -102,7 +103,7 @@ Initials are never parted from each other or from the surname: *А.${NB}С.${NB}
 
 In this lesson’s trainer the quotes and dashes are already set, and you choose the spaces.`,
   ],
-  practice: [typo('own-typo-nbsp-1', ['typo.nbsp', 'typo.space'])],
+  practice: [typo(['own-typo-nbsp-1', 'own-typo-nbsp-2'], ['typo.nbsp', 'typo.space'])],
 });
 
 const LISTS = topicLesson({
