@@ -60,7 +60,7 @@ describe('punctuation placement', () => {
     expect(events.at(-1)).toMatchObject({ kind: 'x.proof.punct', text: 'tolstoy-anna-1', recall: 0.5, precision: 0.5 });
     // A score of 25 is below the pass line: the lesson is not marked done.
     expect(completed).toBe(0);
-    expect(root.querySelector('.pf-result')!.textContent).toContain('с оценки 70');
+    expect(root.querySelector('.pf-result')!.textContent).toContain('не ниже 70');
     // A dispute from the detail of a gap goes to the log.
     click(root.querySelector(`[data-gap="${want[1].id}"]`));
     click([...root.querySelectorAll('.pf-detail button')].find((b) => b.textContent?.endsWith('Оспорить оценку')));

@@ -6,7 +6,7 @@ source:
   work: Упражнения курса «Корректор»
   year: 2026
   license: own
-  note: Written for the course; hyphens in adverbs, pronouns, compound adjectives and with ПОЛ-, derived prepositions, ТОЖЕ and ТО ЖЕ, ЧТОБЫ and ЧТО БЫ, adverbs written as one word.
+  note: Written for the course; hyphens in adverbs, pronouns, compound adjectives and with ПОЛ-, derived prepositions, ТОЖЕ and ТО ЖЕ, ЧТОБЫ, КАК БУДТО, adverbs written as one word.
 ---
 По-моему, заголовок слишком длинный.
 
@@ -18,7 +18,7 @@ source:
 
 Вследствие ошибки весь тираж пришлось перепечатать.
 
-Таблица заняла пол-листа, а фотография заняла полстраницы.
+Таблица заняла пол-листа, а фотография — полстраницы.
 
 Северо-западный ветер дул всю неделю.
 

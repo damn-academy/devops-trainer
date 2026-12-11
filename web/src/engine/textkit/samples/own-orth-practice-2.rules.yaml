@@ -1,0 +1,29 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "машины‸, а аренда", rule: punct.compound }
+  - { at: "рассказал‸, что переезд", rule: punct.subordinate }
+  - { at: "запасной машине‸, поэтому", rule: punct.compound }
+  - { at: "каждую деталь‸, чтобы", rule: punct.subordinate }
+  - { at: "просторнее‸:", rule: punct.asyndetic-colon }
+  - { at: "на юг‸, а потолки", rule: punct.compound }
+  - { at: "Кроме того‸, рядом", rule: punct.intro }
+  - { at: "для бумаги‸, которая", rule: punct.subordinate }
+  - { at: "признаются‸, что им", rule: punct.subordinate }
+  - { at: "городскую газету‸, и кирпичные", rule: punct.compound }
+  - { at: "вывеску‸, и руководство", rule: punct.compound }
+candidates:
+  - { at: "на ‸Речной‸ улице", rule: orth.capital, wrong: ["речной"], force: true }
+  - { at: "‸вмещает‸", rule: orth.root, wrong: ["вмищает"] }
+  - { at: "‸выросла‸", rule: orth.root, wrong: ["вырасла"] }
+  - { at: "‸Всё‸ это время", rule: orth.yo, wrong: ["Все"], force: true }
+  - { at: "‸полдня‸", rule: orth.hyphen, wrong: ["пол-дня", "пол дня"] }
+  - { at: "‸разобрали‸", rule: orth.prefix, wrong: ["розобрали"] }
+  - { at: "‸перепутать‸", rule: orth.root, wrong: ["перепотать"] }
+  - { at: "‸поднимаются‸", rule: orth.tsya, wrong: ["поднимаються"] }
+  - { at: "в ‸неотапливаемом‸", rule: orth.ne-adj, wrong: ["не отапливаемом"], force: true }
+  - { at: "‸признаются‸", rule: orth.tsya, wrong: ["признаються"] }
+  - { at: "‸1970-х‸", rule: orth.number, wrong: ["1970-ых", "1970х"] }
+  - { at: "‸кирпичные‸", rule: orth.root, wrong: ["кирпечные"] }
+  - { at: "‸до сих пор‸", rule: orth.together, wrong: ["досих пор", "до сихпор"] }
+  - { at: "‸хотя бы‸", rule: orth.together, wrong: ["хотябы"] }
+  - { at: "‸руководство‸", rule: orth.root, wrong: ["рукаводство"] }

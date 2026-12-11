@@ -63,7 +63,7 @@ export function mountLayout(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mo
   const palette = h('div.pf-tools');
   const out = h('div.pf-result', { 'aria-live': 'polite' });
   const checkBtn = h('button.btn', { type: 'button' }, t(L.check)) as HTMLButtonElement;
-  const resetBtn = h('button.btn.ghost', { type: 'button' }, t(L.reset)) as HTMLButtonElement;
+  const resetBtn = h('button.btn.ghost', { type: 'button' }, t(L.layoutReset)) as HTMLButtonElement;
   const footer = disputesFooter();
   box.append(h('p.pf-title', {}, t(layout.title)), h('p.pf-howto', {}, t(L.howtoLayout)), pagesEl, palette, h('div.pf-actions', {}, checkBtn, resetBtn), out, footer);
   root.append(box);
@@ -133,7 +133,7 @@ export function mountLayout(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mo
     const rows = [
       ...result.defects.map((d) => {
         const ln = lines[d.line];
-        const label = d.status === 'found' ? L.found : d.status === 'wrong' ? L.layoutWrongKind : L.missed;
+        const label = d.status === 'found' ? L.layoutFound : d.status === 'wrong' ? L.layoutWrongKind : L.missed;
         return h(`li.pf-item.pf-${d.status}`, {},
           h('strong', {}, t(label)), `: «${ln.t}» · ${kindTitle(ln.defect!)}`,
           d.status === 'wrong' ? ` (${t(L.yours)}: ${kindTitle(d.kind!)})` : '',
@@ -148,6 +148,8 @@ export function mountLayout(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mo
     out.replaceChildren(
       h('p.pf-score', {}, h('strong', {}, `${t(L.score)}: ${result.score}`), ' · ', `${t(L.recall)}: ${found} / ${result.defects.length} (${pct(result.recall)})`, ' · ', `${t(L.precision)}: ${precisionText(result.precision, marks.size, t(L.noChanges))}`),
       h('ul.pf-items', {}, ...rows),
+      h('p.small', {}, t(L.legendLayout)),
+      h('p.small.muted', {}, t(L.scoreHow)),
       h('p', {}, t(result.score >= PASS_SCORE ? L.passed : L.notPassedLayout)),
     );
     ctx.record({ kind: 'x.proof.layout', text: layout.id, score: result.score, recall: result.recall, precision: result.precision, extra: result.extra.length });

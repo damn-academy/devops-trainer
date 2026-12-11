@@ -2,10 +2,10 @@
 punct:
   # «ввиду»: setting off the circumstance is the writer's choice.
   - { at: "позднего часа‸, заседание", rule: punct.circumstance, optional: true }
-  # A dash before «не» only for emphasis.
-  - { at: "‸— не учебник", rule: punct.subject-dash, optional: true }
+  # «не… а»: the contrast requires the dash (Lopatin 2006, § 15).
+  - { at: "‸— не учебник", rule: punct.subject-dash }
   - { at: "учебник‸, а сборник", rule: punct.homogeneous-adversative }
-  # The dash before «и» marks surprise: an author's mark.
+  # The dash before «и» marks surprise; whether there is one, the author decides.
   - { at: "‸— и замер", rule: punct.dash-and, optional: true }
   - { at: "вёрстку‸, автор", rule: punct.subordinate }
   - { at: "редактора‸, правка", rule: punct.intro }

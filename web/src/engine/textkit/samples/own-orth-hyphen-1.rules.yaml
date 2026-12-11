@@ -2,6 +2,8 @@
 punct:
   - { at: "По-моему‸, заголовок", rule: punct.intro }
   - { at: "пол-листа‸, а фотография", rule: punct.compound }
+  # The dash stands in place of the omitted verb «заняла»; typograf puts a non-breaking space before it.
+  - { at: "фотография ‸— полстраницы", rule: punct.ellipsis-dash }
   - { at: "так думаю‸, и мой", rule: punct.compound }
   - { at: "к сроку‸, мы", rule: punct.subordinate }
   - { at: "говорил так‸, как будто", rule: punct.subordinate }

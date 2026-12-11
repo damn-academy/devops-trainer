@@ -2,7 +2,7 @@
 punct:
   - { at: "Дверь‸, покрашенная", rule: punct.participial }
   - { at: "вчера‸, ещё", rule: punct.participial }
-  - { at: "приняты‸, и сроки", rule: punct.compound }
+  - { at: "написаны‸, и сроки", rule: punct.compound }
   - { at: "история‸, изложенная", rule: punct.participial }
   - { at: "в книге‸, удивила", rule: punct.participial }
 candidates:

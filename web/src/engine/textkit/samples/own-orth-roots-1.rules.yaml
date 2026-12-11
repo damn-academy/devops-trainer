@@ -5,7 +5,7 @@ punct:
 candidates:
   - { at: "‸сравнивал‸", rule: orth.root, wrong: ["сровнивал"] }
   - { at: "‸предлагает‸", rule: orth.root, wrong: ["предлогает"] }
-  - { at: "‸расстелил‸", rule: orth.root, wrong: ["расстилил", "растелил"] }
+  - { at: "‸расстелил‸", rule: orth.root, wrong: ["расстилил"] }
   - { at: "‸разрастался‸", rule: orth.root, wrong: ["разростался"] }
   - { at: "‸росла‸", rule: orth.root, wrong: ["расла"] }
   - { at: "‸безударной‸", rule: orth.prefix, wrong: ["бесударной"] }
@@ -15,5 +15,5 @@ candidates:
   - { at: "‸Подытожим‸", rule: orth.prefix, wrong: ["Подитожим"] }
   - { at: "‸Объявление‸", rule: orth.prefix, wrong: ["Обьявление", "Обявление"] }
   - { at: "‸вычитали‸", rule: orth.root, wrong: ["вычетали"] }
-  - { at: "‸терпеливого‸", rule: orth.root, wrong: ["терпиливого"] }
+  - { at: "‸терпеливого‸", rule: orth.suffix, wrong: ["терпиливого"] }
   - { at: "‸заглянул‸", rule: orth.root, wrong: ["загленул"] }

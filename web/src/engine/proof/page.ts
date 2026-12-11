@@ -65,7 +65,7 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
   const start = () => {
     // The timed page gets its own seed: on one page the two exercises never show the same variant.
     const seed = exerciseSeed(learnerId(), `proof.page:${ctx.lessonId ?? 'lab'}:${props.timed ? 'timed:' : ''}${current.id}`, attempt);
-    variant = inject(current, { seed, count: props.count, density: props.density, mix: props.mix, rules: props.rules });
+    variant = inject(current, { seed, count: props.count, density: props.density, mix: props.mix, rules: props.rules, spread: (props.rules?.length ?? 0) > 1 });
     marks = [];
     sel = null;
     result = null;
@@ -150,6 +150,8 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
         existing.length ? h('button.btn.small.ghost', { type: 'button', onclick: () => { marks = marks.filter((m) => !existing.includes(m)); sel = null; draw(); } }, t(L.unmark)) : null,
         h('button.btn.small.ghost', { type: 'button', onclick: () => { sel = null; draw(); } }, t(L.close))),
     );
+    // With a keyboard or a mouse the field takes the focus at once; on a touch screen it waits for a tap, so the keyboard does not cover the text.
+    if (window.matchMedia?.('(pointer: fine)').matches) { input.focus({ preventScroll: true }); input.select(); }
   };
 
   const context = (span: [number, number]) => variant.text.slice(Math.max(0, span[0] - 30), Math.min(variant.text.length, span[1] + 30));
@@ -170,6 +172,7 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
       rows.push(h(`li.pf-item.pf-${r.status}`, {},
         h('strong', {}, t(label)), ': ',
         h('span.pf-shown', {}, `«${showSpaces(r.item.shown, true) || '⁁'}»`), ' → ', h('span.pf-accept', {}, r.item.accept[0] ? `«${showSpaces(r.item.accept[0], true)}»` : t(L.nothing)),
+        r.status === 'wrong' && r.learner !== undefined ? [' · ', `${t(L.yours)}: «${showSpaces(r.learner, true)}»`] : null,
         h('br'), h('span.small', {}, `${t(L.rule)}: ${ruleTitle(r.item.rule)}`),
         r.status !== 'found' ? disputeButton({ exercise: `proof.page:${current.id}`, textId: current.id, seed: variant.seed, itemId: r.item.id, rule: r.item.rule, shown: context(r.item.span), learner, expected: r.item.accept.join(' / ') }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.()) : null));
     }
@@ -190,6 +193,8 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
         `${t(L.precision)}: ${precisionText(result.precision, marks.length, t(L.noChanges))}`,
         props.timed ? ` · ${t(L.timeUsed)}: ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : ''),
       h('ul.pf-items', {}, ...rows),
+      h('p.small', {}, t(L.legendPage)),
+      h('p.small.muted', {}, t(L.scoreHow)),
       h('p', {}, t(result.score >= PASS_SCORE ? L.passed : L.notPassed)),
     );
     ctx.record({ kind: 'x.proof.check', text: current.id, seed: variant.seed, score: result.score, recall: result.recall, precision: result.precision, extra: result.extra.length, seconds, timed: !!props.timed });

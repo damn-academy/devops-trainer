@@ -5,3 +5,5 @@ punct:
   - { at: "14‸–15 января", rule: punct.range }
   - { at: "к 7‸:00", rule: punct.sign }
   - { at: "к 9‸:30", rule: punct.sign }
+  - { at: "заголовком ‸„Город", rule: punct.quotes }
+  - { at: "Город замёрз‸“", rule: punct.quotes }

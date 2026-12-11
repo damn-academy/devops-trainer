@@ -60,7 +60,7 @@
   "punct": [
     {"s":19,"e":20,"mark":",","rule":"punct.circumstance","optional":true},
     {"s":48,"e":49,"mark":".","rule":"punct.end"},
-    {"s":61,"e":62,"mark":"—","rule":"punct.subject-dash","optional":true},
+    {"s":61,"e":62,"mark":"—","rule":"punct.subject-dash"},
     {"s":73,"e":74,"mark":",","rule":"punct.homogeneous-adversative"},
     {"s":94,"e":95,"mark":".","rule":"punct.end"},
     {"s":113,"e":114,"mark":"—","rule":"punct.dash-and","optional":true},

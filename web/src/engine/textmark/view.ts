@@ -59,10 +59,19 @@ export function renderMarker(root: HTMLElement, o: MarkerOptions): void {
 
   const caret = (m: Mark) =>
     h('span.tm-ins', { 'data-mark': m.id, title: m.text }, h('span.tm-caret', { 'aria-hidden': 'true' }, '⁁'), h('span.tm-sup', {}, showSpaces(m.text, true)));
+  /** The gap after the last word of a paragraph: an end-of-line mark is inserted here. */
+  const eol = (at: number) => {
+    const cls = ['tm-tok', 'tm-space', 'tm-eol'];
+    if (sel?.kind === 'gap' && sel.at === at) cls.push('tm-sel');
+    for (const d of (o.decorations ?? []).filter((d) => d.start === d.end && d.start === at)) cls.push(d.cls);
+    const el = h(`span.${cls.join('.')}`, { 'data-s': at, 'data-e': at }, ' ');
+    for (const m of insertsAt(at)) el.prepend(caret(m));
+    return el;
+  };
 
   tokens.forEach((t, i) => {
     if (t.kind === 'space' && t.text.includes('\n')) {
-      for (const m of insertsAt(t.start)) add(caret(m));
+      add(eol(t.start));
       paras.push(h('p.tm-p'));
       return;
     }
@@ -85,15 +94,42 @@ export function renderMarker(root: HTMLElement, o: MarkerOptions): void {
     if (click) el.addEventListener('click', (ev) => { ev.stopPropagation(); click(); });
     add(el);
   });
-  for (const m of insertsAt(o.text.length)) add(caret(m));
+  if (!o.text.endsWith('\n')) add(eol(o.text.length));
+
+  // Keyboard: the text is one tab stop; the arrow keys move between words and gaps, Enter or Space selects.
+  const stops = paras.flatMap((p) => [...p.querySelectorAll<HTMLElement>('.tm-tok')]);
+  const want = Number(root.dataset.focus ?? NaN);
+  const current = stops.find((el) => Number(el.dataset.s) === want) ?? stops[0];
+  for (const el of stops) el.tabIndex = el === current ? 0 : -1;
+  for (const el of stops) if (el.classList.contains('tm-space')) el.setAttribute('aria-label', 'gap');
 
   root.replaceChildren(...paras);
+  if (root.dataset.kbd === '1' && current && !o.readOnly) current.focus({ preventScroll: false });
+  root.dataset.kbd = '';
   root.classList.add('tm');
   root.classList.toggle('tm-readonly', !!o.readOnly);
   root.classList.toggle('tm-inv', !!o.invisibles);
   if (o.readOnly || !o.onSelect) return;
 
   const onSelect = o.onSelect;
+  root.onkeydown = (ev) => {
+    const at = stops.indexOf(document.activeElement as HTMLElement);
+    if (at < 0) return;
+    const go = (i: number) => {
+      const el = stops[Math.max(0, Math.min(stops.length - 1, i))];
+      for (const x of stops) x.tabIndex = x === el ? 0 : -1;
+      root.dataset.focus = el.dataset.s;
+      el.focus();
+    };
+    if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') { ev.preventDefault(); go(at + 1); }
+    else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') { ev.preventDefault(); go(at - 1); }
+    else if (ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      root.dataset.focus = stops[at].dataset.s;
+      root.dataset.kbd = '1';
+      stops[at].click();
+    }
+  };
   root.onclick = (ev) => {
     const s = window.getSelection();
     if (s && !s.isCollapsed && root.contains(s.anchorNode)) return; // handled by mouseup

@@ -47,10 +47,14 @@ describe('module 3: spelling', () => {
         const p = w.props as { text?: string; texts?: string[]; rules: string[]; count: number };
         for (const textId of p.text ? [p.text] : p.texts!) {
           for (const seed of [1, 2, 3, 4, 5]) {
-            const v = inject(textById(textId)!, { seed, count: p.count, mix: { orth: 1 }, rules: p.rules });
+            const v = inject(textById(textId)!, { seed, count: p.count, mix: { orth: 1 }, rules: p.rules, spread: p.rules.length > 1 });
             const errors = v.key.filter((k) => k.kind === 'error');
             expect(errors.length, `${id} ${textId} ${seed}`).toBe(p.count);
             for (const k of errors) expect(ruleMatches(k.rule, p.rules), `${id} ${k.rule}`).toBe(true);
+            // With several rules the generator plants one error of every rule first.
+            if (p.rules.length > 1 && p.count >= p.rules.length) {
+              for (const r of p.rules) expect(errors.some((k) => ruleMatches(k.rule, [r])), `${id} ${textId} ${seed} ${r}`).toBe(true);
+            }
           }
         }
       }
@@ -91,7 +95,47 @@ describe('module 6: typography', () => {
   });
 });
 
+describe('module 6: lesson scope and lists', () => {
+  it('scores only the slots of the lesson’s rules and shows the rest already set', async () => {
+    const count = async (rules?: string[]) => {
+      const root = document.createElement('div');
+      document.body.append(root);
+      const m = mountTypo(root, rules ? { text: 'own-typo-quotes-1', rules } : { text: 'own-typo-quotes-1' }, ctx);
+      for (let i = 0; i < 20 && !root.querySelector('.ty-slot'); i++) await tick();
+      const n = root.querySelectorAll('.ty-slot').length;
+      m.dispose();
+      root.remove();
+      return n;
+    };
+    const all = await count();
+    const quotes = await count(['typo.quotes', 'typo.quotes-inner', 'typo.apostrophe', 'typo.ellipsis']);
+    expect(quotes).toBeGreaterThan(0);
+    expect(quotes).toBeLessThan(all);
+  });
+
+  it('swaps the marks of a list for the marks of the other pattern', () => {
+    const v = inject(textById('own-lists-2')!, { seed: 3, count: 6, mix: { orth: 1, 'punct-remove': 1 }, rules: ['orth.list', 'punct.list', 'punct.list-number'], spread: true });
+    const errors = v.key.filter((k) => k.kind === 'error');
+    expect(errors.length).toBe(6);
+    const list = errors.find((k) => k.rule === 'punct.list')!;
+    expect(list).toBeDefined();
+    expect([';', '.']).toContain(list.shown.trim());
+    expect(list.accept).not.toContain(list.shown);
+    expect(errors.some((k) => k.rule === 'punct.list-number')).toBe(true);
+    expect(errors.some((k) => k.rule === 'orth.list')).toBe(true);
+  });
+});
+
 describe('module 6: layout', () => {
+  it('has every page solvable: all defects marked score 100', () => {
+    for (const layout of LAYOUTS) {
+      const ls = layout.pages.flat();
+      const marks = new Map(ls.flatMap((l, i) => (l.defect ? [[i, l.defect] as [number, DefectKind]] : [])));
+      expect(marks.size, layout.id).toBeGreaterThan(3);
+      expect(scoreLayout(ls, marks).score, layout.id).toBe(100);
+    }
+  });
+
   const page = LAYOUTS[0];
   const lines = page.pages.flat();
   const all = () => new Map(lines.flatMap((l, i) => (l.defect ? [[i, l.defect] as [number, DefectKind]] : [])));

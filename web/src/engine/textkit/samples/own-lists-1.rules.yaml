@@ -1,4 +1,6 @@
 # Overrides for the annotation pipeline (README "The annotation pipeline").
+# The generator swaps the marks of a list for the marks of the other pattern
+# (a full stop for a semicolon, «1.» for «1)») and changes the case of the first letter.
 punct:
   - { at: "проверяет‸:", rule: punct.generalizing-colon }
   - { at: "1‸) заголовки", rule: punct.list-number }
@@ -11,9 +13,13 @@ punct:
   - { at: "4‸) номера", rule: punct.list-number }
   - { at: "страниц‸.", rule: punct.list }
   - { at: "1‸. Автор", rule: punct.list-number }
+  - { at: "текст редактору‸.", rule: punct.list }
   - { at: "2‸. Редактор", rule: punct.list-number }
+  - { at: "правку с автором‸.", rule: punct.list }
   - { at: "3‸. Верстальщик", rule: punct.list-number }
+  - { at: "верстает полосы‸.", rule: punct.list }
   - { at: "4‸. Корректор", rule: punct.list-number }
+  - { at: "отмечает ошибки‸.", rule: punct.list }
 candidates:
   - { at: "1) ‸заголовки‸", rule: orth.list, wrong: ["Заголовки"], force: true }
   - { at: "2) ‸подписи‸", rule: orth.list, wrong: ["Подписи"], force: true }

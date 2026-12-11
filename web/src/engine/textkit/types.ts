@@ -142,6 +142,8 @@ export interface InjectOptions {
   mix?: Partial<Record<FaultGroup, number>>;
   /** Only rules with these codes or prefixes (`orth.`, `punct.participial`). */
   rules?: string[];
+  /** Plant one fault of every rule in `rules` first, then the rest at random. */
+  spread?: boolean;
   /** Number of correct spans marked as traps for over-correction (default 3). */
   traps?: number;
   /**

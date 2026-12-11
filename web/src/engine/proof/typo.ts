@@ -11,11 +11,18 @@ import { scoreSlots, type SlotScore } from '../refcompare/gaps';
 import { buildTypoExercise, degrade, SLOT_OPTIONS, slotAccept, slotRule, typografReference, type TypoExercise, type TypoPiece } from '../textkit/typography';
 import { disputeButton, disputesFooter, PASS_SCORE, pct, pickTexts, precisionText, ruleTitle, textHeader, type TextProps } from './common';
 import { L } from './strings';
+import { ruleMatches } from '../textkit/rules';
 import './proof.css';
 
 export interface TypoProps extends TextProps {
   /** Use only the first N paragraphs of the text. */
   paragraphs?: number;
+  /**
+   * Only slots of these rules (codes or prefixes, as in `slotRule`) are
+   * exercised; the others are shown already set, so that a lesson does not
+   * test what a later lesson teaches.
+   */
+  rules?: string[];
 }
 
 const visible = (s: string, inv: boolean) => {
@@ -24,7 +31,11 @@ const visible = (s: string, inv: boolean) => {
   return s;
 };
 
-const optionLabel = (s: string) => (s === ' ' ? t(L.space) : s === ' ' ? t(L.nbsp) : s);
+const NAMES: Record<string, () => string> = { ' ': () => t(L.space), ' ': () => t(L.nbsp), '-': () => t(L.hyphenName), '–': () => t(L.enDashName), '—': () => t(L.emDashName), '−': () => t(L.minusName) };
+const optionLabel = (s: string) => NAMES[s]?.() ?? s;
+const optionButton = (s: string) => (NAMES[s] && s.trim() ? `${s} ${NAMES[s]()}` : optionLabel(s));
+
+const LIST_MAX = 30;
 
 export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mounted {
   const props = (raw ?? {}) as TypoProps;
@@ -33,6 +44,7 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
   const texts = pickTexts(props, (x) => x.typography === 'own' || /[«»„“—…’]/.test(x.text));
   let current = texts[0];
   let ex: TypoExercise | null = null;
+  let refocus: string | null = null;
   let answers: Record<string, string> = {};
   let active: string | null = null;
   let result: SlotScore | null = null;
@@ -49,7 +61,7 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
   const resetBtn = h('button.btn.ghost', { type: 'button' }, t(L.reset)) as HTMLButtonElement;
   const footer = disputesFooter();
   const credit = h('p.small.muted.pf-credit');
-  box.append(head, h('p.pf-howto', {}, t(L.howtoTypo)), h('label.pf-toggle', {}, toggle, ' ', t(L.invisibles)), text, palette, h('div.pf-actions', {}, checkBtn, resetBtn), out, footer, credit);
+  box.append(head, h('p.pf-howto', {}, t(L.howtoTypo), props.rules?.length ? ` ${t(L.typoScope)}` : ''), h('label.pf-toggle', {}, toggle, ' ', t(L.invisibles)), text, palette, h('div.pf-actions', {}, checkBtn, resetBtn), out, footer, credit);
   root.append(box);
   toggle.onchange = () => { inv = toggle.checked; draw(); };
 
@@ -83,6 +95,7 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
     return [ex!.pieces.slice(Math.max(0, i - 2), i).map(piece).join(''), ex!.pieces.slice(i + 1, i + 3).map(piece).join('')];
   };
   const ruleOf = (p: Extract<TypoPiece, { t: 'slot' }>) => slotRule(p.kind, ex!.expected[p.id], ...around(p.id));
+  const inScope = (p: Extract<TypoPiece, { t: 'slot' }>) => !props.rules?.length || ruleMatches(ruleOf(p), props.rules);
 
   const draw = () => {
     if (!ex) return;
@@ -90,7 +103,11 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
     for (const p of ex.pieces) {
       if (p.t === 'para') paras.push(h('p.tm-p'));
       else if (p.t === 'text') paras[paras.length - 1].append(p.text);
-      else {
+      else if (!inScope(p)) {
+        // A character of another lesson is set already and is not a slot.
+        const v = ex.expected[p.id];
+        paras[paras.length - 1].append(inv && (v === ' ' || v === '\u00A0') ? h('span.ty-fixed', {}, visible(v, true)) : v);
+      } else {
         const v = slot(p);
         const st = result?.slots.find((s) => s.id === p.id)?.status;
         const cls = ['ty-slot', `ty-${p.kind}`];
@@ -99,21 +116,25 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
         if (st && st !== 'empty') cls.push(`gp-${st}`);
         const el = h(`button.${cls.join('.')}`, { type: 'button', 'aria-label': optionLabel(v) }, visible(v, inv || (!!st && st !== 'empty' && (p.kind === 'space'))));
         if (st === 'missed' || st === 'wrong') el.title = `${t(L.expected)}: ${optionLabel(ex.expected[p.id])}`;
+        el.dataset.slot = p.id;
         el.onclick = () => {
           if (result) return;
           active = active === p.id ? null : p.id;
           draw();
+          // The palette takes the focus, so the keyboard reaches the options at once.
+          if (active) (palette.querySelector('button') as HTMLElement | null)?.focus({ preventScroll: true });
         };
         paras[paras.length - 1].append(el);
       }
     }
     text.replaceChildren(...paras);
+    if (refocus) { (text.querySelector(`[data-slot="${refocus}"]`) as HTMLElement | null)?.focus({ preventScroll: true }); refocus = null; }
     palette.replaceChildren();
     const piece = ex.pieces.find((p): p is Extract<TypoPiece, { t: 'slot' }> => p.t === 'slot' && p.id === active);
     if (piece && !result) {
       palette.append(
         h('p.pf-sel', {}, t(L.palette)),
-        h('div.pf-quick', {}, ...SLOT_OPTIONS[piece.kind].map((o) => h(`button.btn.small.pf-q${slot(piece) === o ? '.on' : ''}`, { type: 'button', onclick: () => { answers[piece.id] = o; active = null; draw(); } }, optionLabel(o)))),
+        h('div.pf-quick', {}, ...SLOT_OPTIONS[piece.kind].map((o) => h(`button.btn.small.pf-q${slot(piece) === o ? '.on' : ''}`, { type: 'button', onclick: () => { answers[piece.id] = o; refocus = piece.id; active = null; draw(); } }, optionButton(o)))),
         h('div.pf-row', {}, h('button.btn.small.ghost', { type: 'button', onclick: () => { active = null; draw(); } }, t(L.close))),
       );
     }
@@ -137,7 +158,7 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
 
   checkBtn.onclick = () => {
     if (!ex) return;
-    const slots = ex.pieces.filter((p): p is Extract<TypoPiece, { t: 'slot' }> => p.t === 'slot');
+    const slots = ex.pieces.filter((p): p is Extract<TypoPiece, { t: 'slot' }> => p.t === 'slot' && inScope(p));
     result = scoreSlots(slots.map((p) => ({ id: p.id, expected: ex!.expected[p.id], accept: slotAccept(ex!.expected[p.id], ...around(p.id)), original: p.raw })), answers);
     active = null;
     checkBtn.disabled = true;
@@ -150,13 +171,17 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
       h('p.pf-score', {}, h('strong', {}, `${t(L.score)}: ${result.score}`), ' · ', `${t(L.correct)}: ${got} / ${need} (${pct(result.recall)})`, ' · ', `${t(L.precision)}: ${precisionText(result.precision, result.put, t(L.noChanges))}`),
       ex.disagreements.length ? h('p.small.muted', {}, `${t(L.houseStyle)}: ${ex.disagreements.length}`) : null,
       wrong.length
-        ? h('ul.pf-items', {}, ...wrong.slice(0, 30).map((s) => {
+        ? h('ul.pf-items', {}, ...wrong.slice(0, LIST_MAX).map((s) => {
             const p = slots.find((x) => x.id === s.id)!;
             return h('li.pf-item', { 'data-status': s.status }, contextOf(s.id), ` ${t(L.expected)}: ${optionLabel(ex!.expected[s.id])} · ${t(L.yours)}: ${optionLabel(s.learner)} `,
               h('br'), h('span.small', {}, `${t(L.rule)}: ${ruleTitle(ruleOf(p))}`),
               disputeButton({ exercise: `proof.typo:${current.id}`, textId: current.id, itemId: s.id, shown: p.raw, learner: s.learner, expected: ex!.expected[s.id] }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.()));
           }))
         : null,
+      wrong.length > LIST_MAX ? h('p.small.muted', {}, t(L.moreErrors).replace('{n}', String(LIST_MAX))) : null,
+      h('p.small', {}, t(L.legendTypo)),
+      h('p.small.muted', {}, t(L.scoreHow)),
+      h('p', {}, t(result.score >= PASS_SCORE ? L.passed : L.notPassed)),
     );
     ctx.record({ kind: 'x.proof.typo', text: current.id, score: result.score, recall: result.recall, precision: result.precision, extra: result.extra });
     if (result.score >= PASS_SCORE) ctx.complete();
