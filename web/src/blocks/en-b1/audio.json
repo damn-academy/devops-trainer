@@ -771,6 +771,76 @@
           "text": "look back on. I look back on my first week here and laugh."
         }
       ]
+    },
+    {
+      "id": "shadow-m1-5",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "text": "She's been working from home since the spring.",
+          "chunks": [
+            "She's been working from home",
+            "since the spring."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m1-6",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "text": "How long have you been learning English?",
+          "chunks": [
+            "How long have you been",
+            "learning English?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m1-ph-1",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.88,
+          "text": "I moved in last spring, and I've settled in quite quickly.",
+          "chunks": [
+            "I moved in last spring,",
+            "and I've settled in quite quickly."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m1-ph-2",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.88,
+          "text": "I've taken up running since I moved here.",
+          "chunks": [
+            "I've taken up running",
+            "since I moved here."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m1-ph-3",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.88,
+          "text": "When I look back on my first week, I just laugh.",
+          "chunks": [
+            "When I look back on my first week,",
+            "I just laugh."
+          ]
+        }
+      ]
     }
   ]
 }

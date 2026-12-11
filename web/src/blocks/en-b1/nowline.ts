@@ -70,7 +70,7 @@ export function runNow(p: Params, broken: Set<string>): Frame<NState>[] {
   const frames: Frame<NState>[] = [
     { id: 'line', focus: 'now', caption: bi('Перед вами линия времени. На ней отмечен момент «сейчас»: в этой модели сейчас сентябрь. Левее лежит прошлое, правее будущее.', 'This is a timeline with “now” marked on it: it is September. The past is to the left, the future to the right.'), state: st('line') },
   ];
-  if (broken.has('present-for')) {
+  if (broken.has('present-for') && shape === 'span') {
     frames.push(
       { id: 'b-start', focus: 'span', caption: bi(`Вы приехали в Лиссабон в январе и живёте там до сих пор. По-русски хватает настоящего времени: «я в Лиссабоне восемь месяцев».`, 'You came to Lisbon in January and are still there. In Russian the present tense is enough: literally, “I am in Lisbon eight months”.'), state: st('span', { shape: 'span', ago: 8 }) },
       { id: 'b-moved', focus: 'span', caption: bi('Скажем это по-английски в настоящем времени: I’m in Lisbon for eight months. Носитель услышит, сколько всего продлится ваше пребывание, как будто это план: восемь месяцев, и все они ещё впереди. Поэтому отрезок на схеме сдвигается в будущее.', 'Say it in English in the present: “I’m in Lisbon for eight months.” A native speaker hears the length of your whole stay, as if it were planned: eight months, still ahead of you. The stretch moves into the future.'), state: st('tense', { shape: 'span', ago: 8, broken: true }), stop: { tool: 'I’m in Lisbon for eight months.', note: bi('Чтобы сказать, что вы приехали восемь месяцев назад и всё ещё там, нужен present perfect: I’ve been in Lisbon for eight months.', 'To say that you came eight months ago and are still there, English needs the present perfect: I’ve been in Lisbon for eight months.') } },
@@ -141,7 +141,8 @@ export const nowlineScene: Scene<NState> = {
   title: bi('Линия времени до «сейчас»', 'A timeline up to now'),
   summary: bi('На линии времени отмечен момент «сейчас». Прошлое на ней может быть отрезком, который тянется до «сейчас», событием без даты или событием с датой, и от этого зависит время глагола. У отрезка видно, что называет since и что называет for.', 'A timeline with “now” marked on it. The past can be a stretch that reaches now, an event without a date or an event with a date, and the tense follows from that choice. For a stretch you can see what “since” names and what “for” names.'),
   knobs,
-  breaks: [{ id: 'present-for', label: bi('Сказать по-английски в настоящем времени, как по-русски', 'Say it in the present, as Russian does') }],
+  // The Russian habit is about a stretch up to now, so it is offered only for a stretch.
+  breaks: [{ id: 'present-for', label: bi('Сказать по-английски в настоящем времени, как по-русски', 'Say it in the present, as Russian does'), when: (p) => (p.shape ?? 'span') === 'span' }],
   breakTitle: bi('Привычка, перенесённая из русского языка', 'A habit from Russian'),
   asks,
   cards,
@@ -176,8 +177,8 @@ export const nowlineScene: Scene<NState> = {
       out.push({ key: 'since', kind: 'marker', x: X(x0), y: y - 70, h: 90, label: sincePhrase(st.ago), card: 'since', props: { anchor: 'middle' }, drag: { alt: 'knob:ago', axis: 'x', targets } });
       if (st.stage !== 'start') {
         out.push({ key: 'span', kind: 'chip', x: X(x0), y: y - 48, w: X(NOWX - x0), h: 34, label: st.verb === 'state' ? 'knowing Ana' : 'learning Portuguese', props: { fam: 'flow' }, card: 'span' });
-        out.push({ key: 'for-brace', kind: 'line', state: 'axis', props: { pa: [X(x0), y + 30], pb: [X(NOWX), y + 30] } });
-        out.push({ key: 'for', kind: 'text', x: X(x0), y: y + 36, w: X(NOWX - x0), label: forPhrase(st.ago), card: 'for', props: { size: 'small', mono: true } });
+        out.push({ key: 'for-brace', kind: 'line', state: 'axis', props: { pa: [X(x0), y + 46], pb: [X(NOWX), y + 46] } });
+        out.push({ key: 'for', kind: 'text', x: X(x0), y: y + 52, w: X(NOWX - x0), label: forPhrase(st.ago), card: 'for', props: { size: 'small', mono: true } });
       }
     } else {
       const x = st.shape === 'point' ? 330 : 380;
@@ -193,7 +194,8 @@ export const nowlineScene: Scene<NState> = {
     if (st.stage === 'tense') {
       const ex = nowSentence(st.shape, st.verb, st.ago);
       out.push({ key: 'stamp', kind: 'stamp', x: v.narrow ? 20 : X(60), y: 18, w: v.narrow ? 230 : 280, h: 34, label: st.tense.toUpperCase(), state: 'ok', card: 'stamp', from: st.shape === 'span' ? 'span' : 'event' });
-      const yy = y + (st.shape === 'span' ? 64 : 50);
+      // Below the labels of since and now (y + 34) and the for brace (y + 52).
+      const yy = y + (st.shape === 'span' ? 78 : 50);
       out.push({ key: 'sentence', kind: 'text', x: X(40), y: yy, w: W - X(80), label: ex.alt ? `${ex.sentence}  ${ex.alt}` : ex.sentence, props: { wrap: v.narrow ? 52 : 100 } });
       out.push({ key: 'form', kind: 'text', x: X(40), y: yy + (v.narrow ? 40 : 26), w: W - X(80), label: `form: ${ex.form}`, state: 'muted', props: { size: 'small', mono: true, wrap: v.narrow ? 56 : 110 } });
     }

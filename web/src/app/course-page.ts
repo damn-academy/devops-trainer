@@ -43,6 +43,8 @@ export function coursePage(id: string): Page {
       h('p.small.muted', {}, t(bi('Модуль готовится.', 'This module is in preparation.')))) : h('section.course-module', {},
       group.title ? h('h2', {}, t(group.title)) : null,
       group.title && presenterOn() ? h('p.small', {}, h('a', { href: href({ name: 'plan', id, n: gi + 1 }) }, t(PRESENTER_UI.plan))) : null,
+      // In a language course the module check can stand in for the lessons; say so above them, not only on the last card.
+      block.cefr && group.exam ? h('p.small', {}, t(bi('Если тема модуля вам знакома, начните с ', 'If you already know the topic of this module, start with ')), h('a', { href: href({ name: 'exam', id: group.exam }) }, t(bi('проверки модуля', 'the module check'))), t(bi(': сданная проверка засчитает его уроки.', ': passing it counts its lessons as done.'))) : null,
       h('div.course-cards', {}, ...group.lessons.map(id => {
         const lesson = registry.lessons.get(id)!;
         const st = lessonStatus(lesson);

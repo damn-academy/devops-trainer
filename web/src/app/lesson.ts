@@ -22,7 +22,7 @@ import { emptyState, levelBadge, levelFor, setDescription, setTitle, sourcesBloc
 import { renderSection } from './sections';
 import { blockCrumbs } from './common';
 import { selfReviewedWidgets } from './task-guidance';
-import { lessonComplete, lessonStatus } from './status';
+import { creditedByModuleCheck, lessonComplete, lessonStatus } from './status';
 
 /** Experienced learners start with the challenge: the first practice section moves up after the hook. */
 export function orderSections(sections: Section[], level: Level): Section[] {
@@ -105,7 +105,9 @@ export function lessonPage(id: string, focusSection?: string): Page {
   const updateBanner = () => {
     const st = lessonStatus(lesson);
     doneBanner.hidden = st !== 'done' && st !== 'credited';
-    doneText.textContent = t(st === 'credited'
+    doneText.textContent = t(st === 'credited' && creditedByModuleCheck(lesson.id)
+      ? bi('Урок засчитан проверкой модуля. Его можно пройти, чтобы повторить тему: когда все разделы будут пройдены, он будет отмечен как пройденный.', 'This lesson is credited by the module check. You can take it as a refresher: once every section is done, it is marked as done.')
+      : st === 'credited'
       ? bi('Урок зачтён проверкой уровня. Его можно пройти, чтобы повторить тему: прогресс от этого не изменится.', 'This lesson is credited by the level check. You can take it as a refresher; your progress stays the same.')
       : bi('Урок пройден. Понятия ушли в повторение.', 'Lesson done. Its concepts are now in your review queue.'));
   };
@@ -116,7 +118,8 @@ export function lessonPage(id: string, focusSection?: string): Page {
   const leftList = h('span.lesson-left-list');
   const leftNote = h('p.lesson-left', { role: 'status', hidden: true }, t(bi('Урок засчитывается, когда пройдены все его разделы. Осталось пройти: ', 'A lesson counts once all its sections are done. Still to do: ')), leftList);
   const updateLeft = () => {
-    const left = lessonComplete(lesson) ? [] : sections.filter((s) => !doneSet.has(s.id));
+    // A lesson credited by a module check but taken again still lists what is left, so the learner can finish it.
+    const left = finished() || (lessonComplete(lesson) && !creditedByModuleCheck(lesson.id)) ? [] : sections.filter((s) => !doneSet.has(s.id));
     leftNote.hidden = !left.length || doneSet.size === 0;
     clear(leftList);
     left.forEach((s, i) => {

@@ -177,8 +177,14 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
   drawStep1();
   drawStep2();
   drawStep3();
+  // Opened again in the middle: once the lesson has scrolled to this drill, go on to the step the learner was on.
+  const resume = state.step >= 2 ? window.setTimeout(() => {
+    const r = root.getBoundingClientRect();
+    if (!root.isConnected || r.bottom < 0 || r.top > window.innerHeight) return;
+    (state.step >= 3 ? step3 : step2).scrollIntoView({ block: 'start' });
+  }, 700) : 0;
   return {
-    dispose: () => { mounts.forEach((m) => m.dispose()); step2Players.forEach((m) => m.dispose()); scenarioMount?.dispose(); root.remove(); },
+    dispose: () => { window.clearTimeout(resume); mounts.forEach((m) => m.dispose()); step2Players.forEach((m) => m.dispose()); scenarioMount?.dispose(); root.remove(); },
     describe: () => `Dialogue drill: step ${state.step}, round ${state.round + 1}`,
   };
 }

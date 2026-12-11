@@ -37,7 +37,7 @@ export const PHRASAL_M1: PhrasalVerb[] = [
   { verb: 'move away', meaning: 'away-leave', gloss: 'to leave your town and go to live somewhere else', example: 'Most of my school friends have moved away.' },
   { verb: 'find out', meaning: 'out-known', gloss: 'to learn a fact that you did not know', example: 'Did you find out who lives upstairs?' },
   { verb: 'take up', meaning: 'up-start', gloss: 'to start a new hobby or activity', example: 'I’ve taken up running since I moved here.' },
-  { verb: 'pick up', meaning: 'up-start', gloss: 'to learn something by hearing or doing it, without studying', example: 'She’s picked up a lot of Portuguese at work.' },
+  { verb: 'pick up', meaning: 'up-start', gloss: 'to start to know a language or a skill by hearing or doing it, without studying', example: 'She’s picked up a lot of Portuguese at work.' },
   { verb: 'settle down', meaning: 'down-stay', gloss: 'to start living a calm life in one place', example: 'He travelled for years, but now he’s settled down.' },
   { verb: 'look back on', meaning: 'back-remember', gloss: 'to think about something in your past', example: 'I look back on my first week here and laugh.' },
 ];

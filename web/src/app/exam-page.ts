@@ -306,6 +306,8 @@ export function examPage(id: string): Page {
     });
     const gaps = [...new Set(tasks.filter((x) => (results.get(x.id) ?? 0) < 1).flatMap(taskConcepts))];
     clear(root);
+    // The result opens at its title and score, not where the last question was.
+    requestAnimationFrame(() => window.scrollTo({ top: 0 }));
     put(root, 
       crumbs(),
       h('h1', {}, t(mode === 'training' ? E.trainingDone : s.passed ? (check ? E.checkPassed : E.passed) : (check ? E.checkFailed : E.failed))),
@@ -320,9 +322,11 @@ export function examPage(id: string): Page {
       h(
         'ul.placement-results.ex2-results',
         {},
-        ...tasks.map((x) => {
+        // Missed tasks come first, so a learner sees what to review without scrolling past the right ones.
+        // The class is "miss", not "skip": .skip is the global skip link, which is moved off screen.
+        ...[...tasks].sort((a, b) => Number((results.get(a.id) ?? 0) >= 1) - Number((results.get(b.id) ?? 0) >= 1)).map((x) => {
           const ok = (results.get(x.id) ?? 0) >= 1;
-          return h('li', { class: ok ? 'ok' : x.critical ? 'err' : 'skip' }, h('span.st-icon', { 'aria-hidden': 'true' }, ok ? '✓' : x.critical ? '⨯' : '·'), h('div', {}, ...renderInline(taskTitle(x)), x.kind === 'quiz' ? referenceAnswer(x.item) : null), h('span.muted.small', {}, ` — ${count(x.weight, ['балл', 'балла', 'баллов'], ['point', 'points'])}${x.critical ? ', ' + t(E.critical) : ''}${x.beyond ? ', ' + t(E.beyond) : ''}`));
+          return h('li', { class: ok ? 'ok' : x.critical ? 'err' : 'miss' }, h('span.st-icon', { 'aria-hidden': 'true' }, ok ? '✓' : '⨯'), h('div', {}, ...renderInline(taskTitle(x)), x.kind === 'quiz' ? referenceAnswer(x.item) : null), h('span.muted.small', {}, ` — ${count(x.weight, ['балл', 'балла', 'баллов'], ['point', 'points'])}${x.critical ? ', ' + t(E.critical) : ''}${x.beyond ? ', ' + t(E.beyond) : ''}`));
         }),
       ),
       explain.length ? h('p', {}, t(proto.readinessMark ? E.ready : E.notReady)) : null,

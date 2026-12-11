@@ -67,6 +67,7 @@ export const S = {
   phrasalSort: bi('Куда ведёт частица? Нажмите на глагол вверху, а потом на карточку значения, к которому он относится. Так разложите все глаголы.', 'Where does the particle take the action? Press a verb at the top, then the card of the meaning it belongs to, until every verb is sorted.'),
   pickVerbFirst: bi('Сначала выберите глагол вверху, а потом нажмите на значение.', 'First choose a verb at the top, then press a meaning.'),
   phrasalTryAgain: bi('Не тот глагол или не та форма. Подумайте, куда ведёт частица, и попробуйте ещё раз.', 'Not this verb or not this form. Think where the particle takes the action, and try again.'),
+  phrasalParticle: bi('Глагол верный, но без частицы он значит другое. Допишите частицу.', 'The verb is right, but without its particle it means something else. Add the particle.'),
   phrasalForm: bi('Частица верная, а форма глагола другая. Посмотрите на время в предложении: нужна ли форма прошедшего времени или третья форма после have?', 'The particle is right, but the form of the verb is not. Look at the tense of the sentence: does it need the past simple, or the past participle after have?'),
   phrasalAnswer: bi('Здесь нужно {answer}.', 'The answer is {answer}.'),
   phrasalUse: bi('Вставьте фразовый глагол в нужной форме', 'Put the phrasal verb in the right form'),

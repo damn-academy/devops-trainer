@@ -134,7 +134,10 @@ export function mountPhrasal(el: HTMLElement, p: PhrasalProps, ctx: WidgetCtx): 
         const tw = typed.trim().toLowerCase().split(/\s+/);
         const formOnly = r === 'wrong' && tw.length >= 2 && x.answers.some((a) => { const aw = a.toLowerCase().split(' '); return aw.length >= tw.length && aw.slice(aw.length - tw.length + 1).join(' ') === tw.slice(1).join(' ') && aw[aw.length - tw.length] !== tw[0]; });
         if (formOnly && misses === 2) misses = 1;
-        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? (misses >= 2 ? ` ${t(fmt(S.phrasalAnswer, { answer: x.answers[0] }))}` : ` ${t(formOnly ? S.phrasalForm : S.phrasalTryAgain)}`) : ' ✓';
+        // The verb is right but the particle is missing (settled for settled in): say that, not "wrong verb".
+        const noParticle = r === 'wrong' && tw.length >= 1 && x.answers.some((a) => { const aw = a.toLowerCase().split(' '); return aw.length > tw.length && aw.slice(0, tw.length).join(' ') === tw.join(' '); });
+        if (noParticle && misses === 2) misses = 1;
+        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? (misses >= 2 ? ` ${t(fmt(S.phrasalAnswer, { answer: x.answers[0] }))}` : ` ${t(noParticle ? S.phrasalParticle : formOnly ? S.phrasalForm : S.phrasalTryAgain)}`) : ' ✓';
         if (r !== 'wrong') { solved.add(i); saveDraft(`${key}.used`, [...solved]); input.readOnly = true; maybeComplete(); }
       };
       input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });

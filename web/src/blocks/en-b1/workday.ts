@@ -39,6 +39,9 @@ export function workSentence(focus: WorkFocus, hours: number): { sentence: strin
     : { sentence: `I’ve been answering calls since ${CLOCK(startHour(hours))} o’clock, for ${NUM[hours]}.`, form: 'have / has been + verb-ing: what you have been doing and how long' };
 }
 
+/** The mix that English does not say, for the chosen morning. */
+export const mixSentence = (hours: number): string => `I’ve been answering ${WORDS[hours]} calls.`;
+
 export interface WState { focus: WorkFocus; hours: number; form: WorkForm; stage: 'day' | 'start' | 'calls' | 'form'; broken?: boolean }
 
 export function runWork(p: Params, broken: Set<string>): Frame<WState>[] {
@@ -52,7 +55,8 @@ export function runWork(p: Params, broken: Set<string>): Frame<WState>[] {
     { id: 'calls', focus: 'pile', caption: bi(`Отрезок дня тянется до «сейчас», и на нём копятся отвеченные звонки: к часу дня их уже ${callsBy(hours)}. У одного и того же утра есть две стороны: занятие, которое длится, и результат, который можно посчитать.`, `The stretch of the day reaches now, and answered calls pile up along it: by one o’clock there are ${callsBy(hours)}. The same morning has two sides: an activity that goes on, and a result you can count.`), state: st('calls') },
   ];
   if (broken.has('count-continuous')) {
-    frames.push({ id: 'b-mix', focus: 'pile', caption: bi('Назовём число звонков в длительной форме: I’ve been answering forty calls. Длительная форма говорит о занятии, а число говорит о результате, поэтому носитель так не скажет.', 'Say the number of calls in the continuous form: “I’ve been answering forty calls.” The continuous form is about the activity, but a number is about the result, so a native speaker does not say this.'), state: st('form', { broken: true }), stop: { tool: 'I’ve been answering forty calls.', note: bi('С числом сделанного нужна простая форма: I’ve answered forty calls. Длительная остаётся для занятия и его длины: I’ve been answering calls since nine.', 'With a number of things done, English needs the simple form: I’ve answered forty calls. The continuous form is for the activity and how long: I’ve been answering calls since nine.') } });
+    const n = WORDS[hours], since = CLOCK(startHour(hours));
+    frames.push({ id: 'b-mix', focus: 'pile', caption: bi(`Назовём число звонков в длительной форме: I’ve been answering ${n} calls. Длительная форма говорит о занятии, а число говорит о результате, поэтому носитель так не скажет.`, `Say the number of calls in the continuous form: “I’ve been answering ${n} calls.” The continuous form is about the activity, but a number is about the result, so a native speaker does not say this.`), state: st('form', { broken: true }), stop: { tool: mixSentence(hours), note: bi(`С числом сделанного нужна простая форма: I’ve answered ${n} calls. Длительная остаётся для занятия и его длины: I’ve been answering calls since ${since}.`, `With a number of things done, English needs the simple form: I’ve answered ${n} calls. The continuous form is for the activity and how long: I’ve been answering calls since ${since}.`) } });
     return frames;
   }
   frames.push({
@@ -128,21 +132,21 @@ export const workdayScene: Scene<WState> = {
     // One small mark per ten calls along the stretch: the pile grows with the day.
     for (let i = 1; i <= st.hours; i++) out.push({ key: `call-${i}`, kind: 'text', x: X(at(st.hours - i + 1)) + 4, y: y + 6, w: X(STEP) - 8, label: '☎×10', state: 'muted', props: { size: 'small' } });
     const pileOn = st.stage !== 'form' || st.focus === 'count' || st.broken;
-    out.push({ key: 'pile', kind: 'chip', x: X(NOWX) + 12, y: y - 48, w: X(150), h: 34, label: `${callsBy(st.hours)} calls`, state: st.broken ? 'err' : pileOn ? undefined : 'off', props: { fam: 'store' }, card: 'pile' });
+    out.push({ key: 'pile', kind: 'chip', x: X(NOWX) - X(130), y: y - 88, w: X(126), h: 30, label: `${callsBy(st.hours)} calls`, state: st.broken ? 'err' : pileOn ? undefined : 'off', props: { fam: 'store' }, card: 'pile' });
     if (st.focus === 'activity' && st.stage === 'form' && !st.broken) {
-      out.push({ key: 'for-brace', kind: 'line', state: 'axis', props: { pa: [X(x0), y + 30], pb: [X(NOWX), y + 30] } });
-      out.push({ key: 'for', kind: 'text', x: X(x0), y: y + 36, w: X(NOWX - x0), label: `for ${NUM[st.hours]}`, props: { size: 'small', mono: true } });
+      out.push({ key: 'for-brace', kind: 'line', state: 'axis', props: { pa: [X(x0), y + 46], pb: [X(NOWX), y + 46] } });
+      out.push({ key: 'for', kind: 'text', x: X(x0), y: y + 52, w: X(NOWX - x0), label: `for ${NUM[st.hours]}`, props: { size: 'small', mono: true } });
     }
     if (st.stage === 'form') {
       if (st.broken) {
         out.push({ key: 'stamp', kind: 'stamp', x: v.narrow ? 20 : X(60), y: 18, w: v.narrow ? 230 : 300, h: 34, label: t(bi('ТАК НЕ ГОВОРЯТ', 'NOT SAID THIS WAY')), state: 'err', card: 'stamp', from: 'pile' });
-        out.push({ key: 'sentence', kind: 'text', x: X(40), y: y + 64, w: W - X(80), label: 'I’ve been answering forty calls.', props: { wrap: v.narrow ? 52 : 100 } });
+        out.push({ key: 'sentence', kind: 'text', x: X(40), y: y + 78, w: W - X(80), label: mixSentence(st.hours), props: { wrap: v.narrow ? 52 : 100 } });
         return out;
       }
       const ex = workSentence(st.focus, st.hours);
       out.push({ key: 'stamp', kind: 'stamp', x: v.narrow ? 20 : X(60), y: 18, w: v.narrow ? 260 : 330, h: 34, label: st.form.toUpperCase(), state: 'ok', card: 'stamp', from: st.focus === 'count' ? 'pile' : 'stretch' });
-      out.push({ key: 'sentence', kind: 'text', x: X(40), y: y + 64, w: W - X(80), label: ex.sentence, props: { wrap: v.narrow ? 52 : 100 } });
-      out.push({ key: 'form', kind: 'text', x: X(40), y: y + 64 + (v.narrow ? 40 : 26), w: W - X(80), label: `form: ${ex.form}`, state: 'muted', props: { size: 'small', mono: true, wrap: v.narrow ? 56 : 110 } });
+      out.push({ key: 'sentence', kind: 'text', x: X(40), y: y + 78, w: W - X(80), label: ex.sentence, props: { wrap: v.narrow ? 52 : 100 } });
+      out.push({ key: 'form', kind: 'text', x: X(40), y: y + 78 + (v.narrow ? 40 : 26), w: W - X(80), label: `form: ${ex.form}`, state: 'muted', props: { size: 'small', mono: true, wrap: v.narrow ? 56 : 110 } });
     }
     return out;
   },

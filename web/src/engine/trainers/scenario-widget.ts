@@ -26,6 +26,7 @@ const S = {
   pasteBad: bi('В тексте не нашлось блока JSON с вашими репликами. Попросите нейросеть повторить его в конце разбора.', 'The text has no JSON block with your turns. Ask the AI to repeat it at the end of the feedback.'),
   input: bi('Ваша реплика по-английски', 'Your turn, in English'),
   busy: bi('Собеседник отвечает…', 'Your partner is answering…'),
+  sendNeedsAi: bi('Кнопка «Отправить» заработает, когда вы подключите нейросеть в настройках. Без неё скопируйте упражнение кнопкой выше.', '“Send” works once you connect an AI in the settings. Without one, copy the exercise with the button above.'),
   noAi: bi('Чтобы разговаривать на странице, подключите нейросеть в настройках. Можно и без неё: скопируйте упражнение в любой чат с нейросетью.', 'To talk on this page, connect an AI in the settings. You can also copy the exercise into any AI chat.'),
   settings: bi('настройках', 'settings'),
   error: bi('Нейросеть не ответила. Попробуйте ещё раз.', 'The AI did not answer. Try again.'),
@@ -89,7 +90,8 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
     send.disabled = busy || !ready || !input.value.trim();
     debrief.disabled = busy || !ready || !turns.some((x) => x.who === 'learner');
     noAi.hidden = ready;
-    status.textContent = busy ? t(S.busy) : '';
+    // Next to the greyed Send, say why it is grey: the explanation above may be off screen on a phone.
+    status.textContent = busy ? t(S.busy) : ready ? '' : t(S.sendNeedsAi);
   };
   draw();
   sync();
