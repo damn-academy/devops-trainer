@@ -12,6 +12,9 @@
 .cl-part-tab[data-done="1"]:not([aria-current]) { background: var(--c-ok-bg); border-color: var(--c-ok); }
 .cl-part-title { margin: .6rem 0 0; font-size: 1.2rem; }
 .cl-prose { margin: .5rem 0; }
+.cl-prose > p { margin: 0 0 .35rem; }
+.cl-list { margin: .25rem 0 .5rem; padding-left: 1.1rem; }
+.cl-list li { margin: .3rem 0; }
 .cl-cmd { font-family: var(--mono, monospace); font-size: .85em; padding: .05rem .35rem; margin: 0 .1rem; border: 1px solid var(--line-2); border-radius: 4px; background: var(--bg-2); color: var(--ink); cursor: pointer; text-align: left; }
 .cl-cmd:hover, .cl-cmd:focus-visible { border-color: var(--focus); }
 .cl-goals { list-style: none; padding: 0; margin: .4rem 0 1rem; display: flex; flex-direction: column; gap: .3rem; }
