@@ -14,7 +14,7 @@ import './workshop.css';
 const UI = {
   steps: bi("Шаги", 'Steps'),
   parts: bi("Части", 'Parts'),
-  minutes: bi("минут", 'minutes'),
+  minutes: bi('{m}\u00a0мин', 'minutes {m}'),
   next: bi("Дальше:", 'Next:'),
   goalsReached: bi("Достигнуто целей", 'Goals reached'),
   of: bi("из", 'of'),
@@ -76,7 +76,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         return b;
       })));
       const p = parts[current];
-      steps.append(h('h2.cl-part-title', {}, `${current + 1}. ${t(p.title)}`), h('p.small.muted', {}, `${t(UI.minutes)} ${p.minutes}`));
+      steps.append(h('h2.cl-part-title', {}, `${current + 1}. ${t(p.title)}`), h('p.small.muted', {}, t(UI.minutes).replace('{m}', p.minutes)));
       for (const para of p.body) steps.append(text(t(para)));
       if (p.goals.length) {
         const ul = h('ul.cl-goals');
