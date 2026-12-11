@@ -38,7 +38,7 @@ export interface Progress {
   /** Ladder step per documentation source; never goes down. `block` is where it was reached. */
   docLadder: Record<string, { step: DocStep; block: BlockId; streak: number }>;
   explainers: Record<string, { maxStep: number; total: number; done: boolean; predictions: number; right: number }>;
-  quiz: Record<string, { firstCorrect: boolean; attempts: number; lastAt: string; confidence: number[] }>;
+  quiz: Record<string, { firstCorrect: boolean; attempts: number; lastAt: string; confidence: number[]; /** The last answer given in a lesson, to show it again after a reload. */ last?: unknown }>;
   tasks: Record<string, { passedAt: string; hintLevel: number; docStep: DocStep; docOpened: boolean }>;
   exams: Record<string, { mode: 'exam' | 'training'; score: number; passed: boolean; at: string }[]>;
   /** Pages opened, newest last (the doc trail for the mentor and the exam review). */
@@ -123,6 +123,7 @@ export function apply(p: Progress, e: StoreEvent): Progress {
       const q = (p.quiz[e.item] ??= { firstCorrect: e.correct, attempts: 0, lastAt: e.t, confidence: [] });
       q.attempts++;
       q.lastAt = e.t;
+      if (e.context === 'lesson' && e.answer !== undefined) q.last = e.answer;
       q.confidence.push(e.confidence);
       if (q.attempts === 1) {
         p.calibration[e.confidence].n++;

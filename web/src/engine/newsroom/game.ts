@@ -2,7 +2,7 @@
 // state. The log of actions is the whole game: replaying it with the same seed
 // gives the same world, which is what saving, tests and the debrief rely on.
 
-import { allowedNow, checkReveal, classifyPrompt, parseAction, quoteSupports, revealPrompt } from './actors';
+import { actionCorrection, allowedNow, checkReveal, classifyPrompt, parseAction, quoteSupports, revealPrompt } from './actors';
 import { between, doc, fact, inLevel, levelOf, source, stream, visibleFeed } from './world';
 import type { Action, Difficulty, Evidence, GameState, LogEntry, Scenario } from './types';
 
@@ -176,7 +176,7 @@ export function apply(scenario: Scenario, prev: GameState, action: Action): Game
           return next;
         }
         if (p.attempt < MAX_ATTEMPTS) {
-          state.pending = { ...p, attempt: p.attempt + 1, prompt: classifyPrompt(scenario, state, p.text, 'the previous answer was not one valid ```action block with existing ids.') };
+          state.pending = { ...p, attempt: p.attempt + 1, prompt: classifyPrompt(scenario, state, p.text, actionCorrection(scenario)) };
           entry.note = 'could not read the action block';
         } else {
           state.pending = null;
