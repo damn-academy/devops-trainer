@@ -19,28 +19,35 @@ export const I = {
   turns: bi('Времени осталось на', 'Time left for'),
   question: bi('вопрос|вопроса|вопросов', 'question|questions'),
   mood: bi('Собеседник', 'The interviewee is'),
-  calm: bi('спокоен и готов говорить', 'calm and willing to talk'),
-  tense: bi('раздражён', 'irritated'),
+  hostile: bi('настроен враждебно', 'hostile'),
+  wary: bi('насторожен', 'wary'),
+  open: bi('готов говорить', 'willing to talk'),
+  trusts: bi('доверяет вам', 'trusts you'),
+  tense: bi('теряет терпение', 'losing patience'),
   edge: bi('на пределе: ещё один неудачный вопрос, и он прекратит разговор', 'at the end of his patience: one more bad question and he will end the call'),
   choose: bi('Выберите следующий вопрос', 'Choose your next question'),
   what: bi('Что сделал вопрос', 'What the question did'),
   over: bi('Разговор окончен', 'The interview is over'),
   walked: bi('Собеседник прекратил разговор.', 'The interviewee ended the conversation.'),
   debrief: bi('Что можно опубликовать', 'What you can publish'),
-  onRecord: bi('Под запись, с именем', 'On the record, with the name'),
-  background: bi('Без указания имени', 'Without the name'),
+  onRecord: bi('Под запись, с именем', 'On the record, named'),
+  background: bi('Без указания имени', 'On background (source not named)'),
   off: bi('Не для печати: опубликовать нельзя, можно только искать подтверждение в другом месте', 'Off the record: you cannot publish it, only look for confirmation elsewhere'),
   refused: bi('Отказ отвечать: в материале можно написать, что собеседник не ответил на этот вопрос', 'Refusals: the story can say the interviewee did not answer this'),
   missingNeed: bi('Для материала не хватает', 'The story still lacks'),
   mistakes: bi('Неудачных вопросов', 'Bad questions'),
   passed: bi('Интервью дало всё, что нужно для материала.', 'The interview gave you everything the story needs.'),
   failed: bi('Для материала не хватает сведений. Прочитайте, что сделал каждый вопрос, и попробуйте ещё раз.', 'The story lacks information. Read what each question did and try again.'),
+  tooMany: bi('Нужные сведения вы получили, но неудачных вопросов было больше двух. В настоящем разговоре собеседник запомнил бы нажим, поэтому попробуйте получить то же спокойнее.', 'You got the facts you needed, but asked more than two bad questions. In a real conversation the person would remember the pressure, so try to get the same answers more calmly.'),
   restart: bi('Начать интервью заново', 'Start the interview again'),
   none: bi('нет', 'none'),
 };
 
+/** How the interviewee feels: trust (what he is willing to tell) and patience (how close he is to ending the call). */
 function mood(s: InterviewState): string {
-  return tx(s.patience >= 3 ? I.calm : s.patience === 2 ? I.tense : I.edge);
+  const trust = tx(s.trust < 20 ? I.hostile : s.trust < 35 ? I.wary : s.trust < 50 ? I.open : I.trusts);
+  const patience = s.patience <= 1 ? tx(I.edge) : s.patience === 2 ? tx(I.tense) : '';
+  return patience ? `${trust}, ${patience}` : trust;
 }
 
 export function mountInterview(el: HTMLElement, props: unknown, ctx: WidgetCtx): Mounted {
@@ -51,10 +58,10 @@ export function mountInterview(el: HTMLElement, props: unknown, ctx: WidgetCtx):
     return { dispose: done };
   }
   const iv: Interview = found;
-  const hard = ctx.level === 'experienced';
-  const key = `iv.${iv.id}${hard ? '.hard' : ''}`;
+  const mode = ctx.level === 'experienced' || ctx.level === 'beginner' ? ctx.level : 'intermediate';
+  const key = `iv.${iv.id}${mode === 'experienced' ? '.hard' : mode === 'beginner' ? '.easy' : ''}`;
   let ids: string[] = load<string[]>(key) ?? [];
-  let state = replayInterview(iv, ids, hard);
+  let state = replayInterview(iv, ids, mode);
   let completed = false;
 
   const factText = (id: string) => prose(iv.facts.find((f) => f.id === id)?.text ?? id);
@@ -90,7 +97,7 @@ export function mountInterview(el: HTMLElement, props: unknown, ctx: WidgetCtx):
       parts.push(
         h('h4', {}, tx(I.over)),
         state.walkedOut ? h('p', {}, tx(I.walked)) : null,
-        h('p', { role: 'status' }, h('strong', {}, tx(d.passed ? T.passed : T.notPassed)), ' ', tx(d.passed ? I.passed : I.failed)),
+        h('p', { role: 'status' }, h('strong', {}, tx(d.passed ? T.passed : T.notPassed)), ' ', tx(d.passed ? I.passed : d.missing.length ? I.failed : I.tooMany)),
         h('h4', {}, tx(I.debrief)),
         list(tx(I.onRecord), d.onRecord),
         list(tx(I.background), d.background),
@@ -99,7 +106,7 @@ export function mountInterview(el: HTMLElement, props: unknown, ctx: WidgetCtx):
         d.missing.length ? h('p', {}, h('strong', {}, `${tx(I.missingNeed)}: `), d.missing.map(factText).join('; ')) : null,
         h('p.small', {}, `${tx(I.mistakes)}: ${d.mistakes}`),
         h('p', {}, prose(iv.moral)),
-        button(tx(I.restart), () => { ids = []; save(key, ids); state = replayInterview(iv, ids, hard); draw(); }),
+        button(tx(I.restart), () => { ids = []; save(key, ids); state = replayInterview(iv, ids, mode); draw(); }),
       );
     }
     root.replaceChildren(h('style', {}, CSS), ...parts.filter((x): x is HTMLElement => !!x));

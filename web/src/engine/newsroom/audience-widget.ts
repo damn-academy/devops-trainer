@@ -15,7 +15,7 @@ import { D } from './drill-strings';
 export const A = {
   title: bi('Два заголовка к одной новости', 'Two headlines for one story'),
   task: bi(
-    'Редакции часто показывают читателям два заголовка к одной новости и смотрят, какой сработает лучше. Напишите два разных заголовка к новости ниже, например точный и заманивающий, и сравните, как на них отзовётся тысяча человек, которые видят заголовок в ленте.',
+    'Редакции часто показывают читателям два заголовка к одной новости и смотрят, какой из них привлечёт больше читателей. Напишите два разных заголовка к новости ниже, например точный и заманивающий, и сравните, как на них отзовётся тысяча человек, которые видят заголовок в ленте.',
     'Newsrooms often show readers two headlines for the same story and watch which works better. Write two different headlines for the story below, for example an accurate one and a teasing one, and compare how a thousand people who see the headline in a feed respond to each.',
   ),
   a: bi('Заголовок А', 'Headline A'),
@@ -29,19 +29,19 @@ export const A = {
   trust: bi('Доверие к изданию', 'Trust in the site'),
   of: bi('из', 'of'),
   model: bi(
-    'Модель условная: она показывает, в какую сторону действует каждый приём, а не настоящие доли. Из тысячи человек примерно 300 новость касается напрямую, 600 листают ленту и редко что-то открывают, а 100 читают внимательно и не любят приманок. Заголовок, который сообщает главное, многие не открывают, но новость узнают из него самого. Приманка и вопрос собирают больше щелчков у тех, кто листает, но читатель, который открыл новость ради обещанного, разочаровывается, и издание теряет доверие.',
-    'The model is stylised: it shows which way each technique pushes, not real rates. Of a thousand people, about 300 are directly concerned by the news, 600 scroll the feed and rarely open anything, and 100 read carefully and dislike bait. Many people do not open a headline that states the main point, but they learn the news from the headline itself. Bait and questions win more clicks from people who scroll, but a reader who opened the story for what was promised is let down, and the site loses trust.',
+    'Модель условная: она показывает, в какую сторону действует каждый приём, а не настоящие доли. Из тысячи человек примерно 300 новость касается напрямую, 600 листают ленту и редко что-то открывают, а 100 читают внимательно и не любят приманок. Заголовок, который сообщает главное, многие не открывают, но новость узнают из него самого. Заголовок-приманка и заголовок-вопрос собирают больше щелчков у тех, кто листает, но читатель, который открыл новость ради обещанного, разочаровывается, и издание теряет доверие.',
+    'The model is stylised: it shows which way each technique pushes, not real rates. Of a thousand people, about 300 are directly affected by the news, 600 scroll the feed and rarely open anything, and 100 read carefully and dislike bait. Many people do not click on a headline that states the main point, but they learn the news from the headline itself. Bait and questions win more clicks from people who scroll, but a reader who opened the story for what was promised is let down, and the site loses trust.',
   ),
   whyClear: bi('Заголовок сообщает главное, поэтому новость узнают и те, кто не стал её открывать.', 'The headline states the main point, so even people who do not open the story learn the news.'),
-  whyVague: bi('В заголовке нет главного, поэтому кто не открыл новость, так ничего и не узнал.', 'The headline lacks the main point, so people who do not open the story learn nothing.'),
-  whyBait: bi('Приманка или вопрос заманивают тех, кто листает ленту, но больше половины открывших не находят обещанного.', 'Bait or a question lures people who scroll, but more than half of those who open the story do not find what was promised.'),
+  whyVague: bi('В заголовке нет главного, поэтому те, кто не открыл новость, так ничего и не узнали.', 'The headline lacks the main point, so people who do not open the story learn nothing.'),
+  whyBait: bi('Приманка или вопрос заманивают тех, кто листает ленту, но больше половины тех, кто открыл новость, не находят обещанного.', 'Bait or a question lures people who scroll, but more than half of those who open the story do not find what was promised.'),
   whyWrong: bi('В заголовке есть неправда, и каждый, кто не открыл новость, запомнил её как факт.', 'The headline contains a false claim, and everyone who does not open the story remembers it as fact.'),
   verdict: bi('Что показал опыт', 'What the test showed'),
   moreClicks: bi('Больше щелчков собрал заголовок', 'More clicks went to headline'),
   moreInformed: bi('Больше людей узнали новость благодаря заголовку', 'More people learned the news thanks to headline'),
-  same: bi('Оба заголовка сработали одинаково.', 'Both headlines did the same.'),
+  same: bi('Оба заголовка сработали одинаково.', 'Both headlines performed equally.'),
   lesson: bi(
-    'Редакция выбирает заголовок не только по щелчкам: щелчок, за которым следует разочарование, стоит доверия, а доверие возвращается медленно.',
+    'Редакция выбирает заголовок не только по щелчкам: щелчок, за которым следует разочарование, обходится изданию потерей доверия, а доверие возвращается медленно.',
     'A newsroom does not choose a headline by clicks alone: a click followed by disappointment costs trust, and trust comes back slowly.',
   ),
 };

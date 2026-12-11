@@ -124,6 +124,8 @@ export interface WritingTask {
   what: string;
   /** The task at the Experienced level: a new brief, more materials and stricter parts. */
   hard?: HardVariant;
+  /** The Beginner variant: usually the same task with a tip in the brief. */
+  easy?: HardVariant;
 }
 
 /** What changes in a task at the Experienced level. */
@@ -138,8 +140,8 @@ export interface HardVariant {
 
 /** The task as the learner at this level sees it. */
 export function forLevel(task: WritingTask, level: string): WritingTask {
-  const hv = task.hard;
-  if (level !== 'experienced' || !hv) return task;
+  const hv = level === 'experienced' ? task.hard : level === 'beginner' ? task.easy : undefined;
+  if (!hv) return task;
   return {
     ...task,
     brief: hv.brief,
@@ -156,12 +158,12 @@ export function forLevel(task: WritingTask, level: string): WritingTask {
 /** A question that leads the person to the answer the reporter wants. */
 export const LEADING = [
   'не кажется ли|не считаете ли|не думаете ли|не правда ли|не так ли|согласитесь|признайте|разве|неужели|ведь|правда же|наверное, вы|вы же',
-  "isn't it|aren't you|don't you (?:think|agree)|wouldn't you (?:say|agree)|surely|admit|you must|isn't that|wasn't it|right\\?|correct\\?|you would agree",
+  "isn't it|aren't you|don't you (?:think|agree)|wouldn't you (?:say|agree)|surely|admit|you must|isn't that|wasn't it|you would agree|didn't (?:the|you)|weren't you|wasn't the|shouldn't you|isn't it (?:true|fair)|is it fair to say|come on|you knew",
 ].join('|');
 /** Two questions in one: «Сколько стоит ремонт и почему его отложили?». */
 export const DOUBLE = [
   '(?: и|, а| а также) (?:почему|зачем|как|когда|сколько|кто|где|каким|какие|какой|что)(?![\\p{L}])',
-  '(?:,? and|,? as well as) (?:why|how|when|who|where|which|what)(?![\\p{L}])',
+  '(?:,? and|,? as well as) (?:why|how|when|who|where|which|what|is|are|was|did|will|has|can|does)(?![\\p{L}])',
 ].join('|');
 
 // ── Checks ──────────────────────────────────────────────────────────────────

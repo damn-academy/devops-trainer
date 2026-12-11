@@ -13,25 +13,12 @@
 
 import { defineModule } from '../../core/define';
 import { bi } from '../../core/i18n';
-import type { Block, Lesson, Sources } from '../../core/types';
+import type { Block, Lesson } from '../../core/types';
+import { SOURCES1, sources1 } from './sources';
 
-const sources: Sources = {
-  en: [
-    { title: 'AP Stylebook — Associated Press', url: 'https://www.apstylebook.com/' },
-    { title: 'Inverted pyramid (journalism) — Wikipedia', url: 'https://en.wikipedia.org/wiki/Inverted_pyramid_(journalism)' },
-    { title: 'Corrections and clarifications — the Guardian’s editorial code', url: 'https://www.theguardian.com/info/2015/aug/05/the-guardians-editorial-code' },
-    { title: 'Reporting numbers — BBC Editorial Guidelines', url: 'https://www.bbc.co.uk/editorialguidelines/guidelines/accuracy/' },
-  ],
-  ru: [
-    { title: 'AP Stylebook — справочник агентства Associated Press (на английском)', url: 'https://www.apstylebook.com/' },
-    { title: 'Перевёрнутая пирамида — Википедия (статья на английском)', url: 'https://en.wikipedia.org/wiki/Inverted_pyramid_(journalism)' },
-    { title: 'Поправки и уточнения — редакционный кодекс газеты The Guardian (на английском)', url: 'https://www.theguardian.com/info/2015/aug/05/the-guardians-editorial-code' },
-    { title: 'Точность и числа — редакционные правила Би-би-си (на английском)', url: 'https://www.bbc.co.uk/editorialguidelines/guidelines/accuracy/' },
-  ],
-};
 
 function lesson(l: Omit<Lesson, 'block' | 'tier' | 'introduces' | 'uses' | 'sources'>): Lesson {
-  return { block: 'journalist-1', tier: 'core', introduces: [], uses: [], sources, ...l };
+  return { block: 'journalist-1', tier: 'core', introduces: [], uses: [], sources: sources1(l.id), ...l };
 }
 
 const write = (task: string) => ({ id: 'write', kind: 'widget' as const, step: 'practice' as const, widget: 'news.write', props: { task } });
@@ -352,7 +339,7 @@ const block: Block = {
   },
   modules: [{ title: bi('Курс 1. Новости', 'Course 1. News'), lessons: JOURNALIST1_LESSONS.map((l) => l.id) }],
   lessons: JOURNALIST1_LESSONS.map((l) => l.id),
-  sources,
+  sources: SOURCES1.attribution,
   placement: [],
 };
 

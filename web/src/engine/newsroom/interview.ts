@@ -93,8 +93,15 @@ export interface InterviewState {
   walkedOut: boolean;
 }
 
-export function startInterview(iv: Interview, hard = false): InterviewState {
-  const p = hard ? iv.hard : { trust: iv.trust, patience: iv.patience, turns: iv.turns };
+/** How hard the interviewee is: `true` or 'experienced' is the hard script, 'beginner' a gentler one (more trust, patience and time). */
+export type InterviewMode = boolean | 'beginner' | 'intermediate' | 'experienced';
+
+export function startInterview(iv: Interview, mode: InterviewMode = false): InterviewState {
+  const p = mode === true || mode === 'experienced'
+    ? iv.hard
+    : mode === 'beginner'
+      ? { trust: iv.trust + 10, patience: iv.patience + 1, turns: iv.turns + 1 }
+      : { trust: iv.trust, patience: iv.patience, turns: iv.turns };
   return { trust: p.trust, patience: p.patience, turnsLeft: p.turns, asked: [], got: {}, log: [], over: false, walkedOut: false };
 }
 
@@ -139,8 +146,8 @@ export function ask(iv: Interview, s0: InterviewState, questionId: string): Inte
 }
 
 /** Replay a saved list of question ids. */
-export function replayInterview(iv: Interview, ids: readonly string[], hard = false): InterviewState {
-  return ids.reduce((s, id) => ask(iv, s, id), startInterview(iv, hard));
+export function replayInterview(iv: Interview, ids: readonly string[], mode: InterviewMode = false): InterviewState {
+  return ids.reduce((s, id) => ask(iv, s, id), startInterview(iv, mode));
 }
 
 export interface InterviewDebrief {
@@ -155,12 +162,15 @@ export interface InterviewDebrief {
   passed: boolean;
 }
 
+/** An interview with more bad questions than this does not count, even if it got every fact. */
+export const MAX_MISTAKES = 2;
+
 export function debriefInterview(iv: Interview, s: InterviewState): InterviewDebrief {
   const by = (r: Usage) => iv.facts.filter((f) => s.got[f.id] === r).map((f) => f.id);
   const publishable = (f: string) => s.got[f] === 'on' || s.got[f] === 'background';
   const missing = iv.need.filter((f) => !publishable(f));
   const mistakes = s.log.filter((t) => t.mistake).length;
-  return { onRecord: by('on'), background: by('background'), off: by('off'), refused: by('refused'), missing, mistakes, passed: s.over && !missing.length };
+  return { onRecord: by('on'), background: by('background'), off: by('off'), refused: by('refused'), missing, mistakes, passed: s.over && !missing.length && mistakes <= MAX_MISTAKES };
 }
 
 /** Problems in an interview script: references to unknown facts or questions. */

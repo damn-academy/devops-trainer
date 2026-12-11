@@ -21,14 +21,14 @@ function build(lang: Lang) {
     id: 'news2.history',
     title: p('Что доказывает интервью', 'What an interview proves'),
     task: p(
-      'Три вопроса о том, что интервью может доказать и чего не может. После ответа появится объяснение.',
-      'Three questions about what an interview can prove and what it cannot. An explanation appears after each answer.',
+      'Ответьте на четыре вопроса о том, что интервью может доказать и чего не может. После ответа появится объяснение.',
+      'Four questions about what an interview can prove and what it cannot. An explanation appears after each answer.',
     ),
     pass: 0.66,
     cards: [
       {
         id: 'greeley', kind: 'choice', answer: 'said',
-        text: p('Хорас Грили напечатал вопросы, которые он задавал Бригаму Янгу, и его ответы. Что доказывает такая публикация?', 'Horace Greeley printed his questions to Brigham Young and Young’s answers. What does such a publication prove?'),
+        text: p('Хорас Грили напечатал вопросы, которые он задавал Бригаму Янгу, и ответы Янга. Что доказывает такая публикация?', 'Horace Greeley printed his questions to Brigham Young and Young’s answers. What does such a publication prove?'),
         options: [
           { id: 'said', text: p('Что Янг сказал именно это', 'That Young said exactly this') },
           { id: 'true', text: p('Что слова Янга — правда', 'That what Young said is true') },
@@ -48,10 +48,20 @@ function build(lang: Lang) {
         whyNot: { fact: p('Интервью доказывает, что заместитель начальника так сказал, но не доказывает, что мост был в порядке. Это нужно проверить по акту обследования.', 'The interview proves the deputy head said it, not that the bridge was sound. That has to be checked against the inspection report.') },
       },
       {
-        id: 'humbug', kind: 'choice', answer: 'stage',
-        text: p('В 1869 году американский журнал The Nation назвал интервью совместным изделием двух обманщиков: политика и репортёра. Какую опасность имели в виду критики?', 'In 1869 the American weekly The Nation called the interview the joint product of two humbugs: a politician and a reporter. What danger did the critics have in mind?'),
+        id: 'bennett', kind: 'choice', answer: 'proof',
+        text: p('Историки до сих пор спорят, говорил ли Беннет в 1836 году с хозяйкой дома или выдумал интервью. Что из этого следует для репортёра?', 'Historians still argue over whether Bennett really talked to the woman who kept the house in 1836 or made the interview up. What follows for a reporter?'),
         options: [
-          { id: 'stage', text: p('Политик получает трибуну, а газета печатает его слова без проверки', 'The politician gets a platform, and the paper prints his words unchecked') },
+          { id: 'proof', text: p('Публикация не доказывает даже того, что разговор был: нужны запись и проверка', 'A published interview does not even prove the conversation took place: you need a recording and checks') },
+          { id: 'old', text: p('Так поступали в XIX веке, сегодня это неважно', 'That was the 19th century; it does not matter today') },
+          { id: 'trust', text: p('Известному издателю можно верить на слово', 'A well-known publisher can be taken at his word') },
+        ],
+        why: p('Запись разговора и пометки о том, когда и где он шёл, защищают и собеседника, и редакцию. Без них слова «он сказал мне» держатся только на доверии к репортёру.', 'A recording of the conversation and notes of when and where it took place protect both the person and the newsroom. Without them, “he told me” rests only on trust in the reporter.'),
+      },
+      {
+        id: 'humbug', kind: 'choice', answer: 'stage',
+        text: p('В 1869 году американский журнал The Nation написал, что интервью в том виде, как его тогда вели, — совместное изделие двух обманщиков, продажного политика и газетного репортёра. Что критики ставили интервью в вину?', 'In 1869 the American weekly The Nation called the interview, “as at present managed”, “the joint production of some humbug of a hack politician and another humbug of a newspaper reporter”. What were the critics objecting to?'),
+        options: [
+          { id: 'stage', text: p('Собеседник говорит что хочет, а газета печатает это без проверки', 'The interviewee says what he likes, and the paper prints it unchecked') },
           { id: 'long', text: p('Интервью слишком длинные для газеты', 'Interviews are too long for a paper') },
           { id: 'rude', text: p('Вопросы репортёров невежливы', 'Reporters’ questions are rude') },
         ],
@@ -62,7 +72,7 @@ function build(lang: Lang) {
 
   const map: DrillSet = {
     id: 'news2.map',
-    title: p('Кто может это знать', 'Who can know this'),
+    title: p('Кто может это знать', 'Who would know this'),
     task: p(
       'Ночью закрыли старый пешеходный мост между Заречьем и центром Нордвика. Для каждого вопроса выберите источник, который ответит на него надёжнее всего. После ответа появится объяснение.',
       'The Old Footbridge between Riverside and the centre of Nordwick was closed overnight. For each question, choose the source that can answer it most reliably. An explanation appears after each answer.',
@@ -79,7 +89,7 @@ function build(lang: Lang) {
         id: 'survey', kind: 'choice', answer: 'doc',
         text: p('Когда мост последний раз обследовали и что тогда нашли?', 'When was the bridge last inspected, and what was found?'),
         why: p('Обследование заканчивается актом с датой и выводами. Слова чиновника об акте — пересказ, а сам акт показывает, что и когда записали инженеры.', 'An inspection ends with a report that has a date and findings. An official’s account of the report is a retelling; the report itself shows what the engineers wrote and when.'),
-        whyNot: { official: p('Дорожное управление может рассказать об акте, но ему выгодно рассказать о нём удобно для себя. Попросите сам акт.', 'The roads department can describe the report, but it has every reason to describe it in a way that suits it. Ask for the report itself.') },
+        whyNot: { official: p('Дорожное управление может рассказать об акте, но оно заинтересовано пересказать акт в свою пользу. Попросите сам акт.', 'The roads department can describe the report, but it has every reason to describe it in a way that suits it. Ask for the report itself.') },
       },
       {
         id: 'detour', kind: 'choice', answer: 'witness',
@@ -89,7 +99,7 @@ function build(lang: Lang) {
       {
         id: 'crack', kind: 'choice', answer: 'expert',
         text: p('Опасна ли для пешеходов трещина такой ширины, как на снимке?', 'Is a crack as wide as the one in the photo dangerous for pedestrians?'),
-        why: p('Оценить опасность может инженер-мостостроитель, который не связан ни с управлением, ни с подрядчиком. У обоих есть интерес в ответе.', 'A bridge engineer with no ties to the department or the contractor can judge the danger. Both of them have a stake in the answer.'),
+        why: p('Оценить опасность может инженер-мостостроитель, который не связан ни с управлением, ни с подрядчиком. Оба заинтересованы в определённом ответе.', 'A bridge engineer with no ties to the department or the contractor can judge the danger. Both of them have a stake in the answer.'),
         whyNot: { official: p('Управление отвечает за мост и заинтересовано в ответе «опасности нет» или, наоборот, в оправдании внезапного закрытия.', 'The department is responsible for the bridge and has a stake in saying “no danger”, or in justifying the sudden closure.') },
       },
       {
@@ -106,12 +116,12 @@ function build(lang: Lang) {
       {
         id: 'concrete', kind: 'choice', answer: 'witness',
         text: p('Видел ли кто-нибудь, как от опоры отваливались куски бетона?', 'Did anyone see chunks of concrete falling off the pier?'),
-        why: p('Видеть могли рыбаки, жители ближних домов, люди, которые ходят по мосту. Спросите нескольких, независимо друг от друга, и узнайте у каждого, когда и что он видел сам, а что слышал от других.', 'Anglers, people in the nearest houses and people who use the bridge could have seen it. Ask several of them separately, and find out from each what they saw themselves and what they heard from others.'),
+        why: p('Видеть могли рыбаки, жители ближних домов, люди, которые ходят по мосту. Спросите нескольких человек по отдельности и узнайте у каждого, когда и что он видел сам, а что слышал от других.', 'Anglers, people in the nearest houses and people who use the bridge could have seen it. Ask several of them separately, and find out from each what they saw themselves and what they heard from others.'),
       },
       {
         id: 'land', kind: 'choice', answer: 'doc',
-        text: p('В соцсетях пишут, что мост закрыли, чтобы продать землю под ним. Как это проверить?', 'Posts say the bridge was closed so that the land under it can be sold. How do you check?'),
-        why: p('Кому принадлежит земля и были ли сделки, показывает выписка из земельного реестра. После неё можно спросить мэрию, но начинать с документа надёжнее.', 'An extract from the land register shows who owns the land and whether it has changed hands. After that you can ask the city hall, but the document is the safer place to start.'),
+        text: p('В городском чате пишут, что мост закрыли, чтобы продать землю под ним. Как это проверить?', 'Posts in a local group chat say the bridge was closed so that the land under it can be sold. How do you check?'),
+        why: p('Кому принадлежит земля и были ли сделки, показывает выписка из земельного реестра. После неё можно спросить мэрию, но начинать с документа надёжнее.', 'An extract from the land register shows who owns the land and whether it has changed hands. After that you can ask city hall, but the document is the safer place to start.'),
       },
     ],
   };
@@ -125,7 +135,7 @@ function build(lang: Lang) {
     ),
     options: [
       { id: 'name', text: p('Публиковать и называть источник', 'Publish and name the source') },
-      { id: 'noname', text: p('Публиковать без имени', 'Publish without the name') },
+      { id: 'noname', text: p('Публиковать без имени', 'Publish without naming the source') },
       { id: 'no', text: p('Не публиковать, искать подтверждение', 'Do not publish; look for confirmation') },
       { id: 'wait', text: p('Публиковать после назначенного срока', 'Publish after the set time') },
     ],
@@ -144,19 +154,19 @@ function build(lang: Lang) {
       {
         id: 'late', kind: 'choice', answer: 'name',
         text: p('Чиновник час говорил с вами под запись, а в конце сказал: «Знаете, всё это не для печати». Заранее вы ни о чём не договаривались.', 'An official talked to you on the record for an hour and at the end said: “You know, all of this is off the record.” You agreed on nothing in advance.'),
-        why: p('Условия разговора договаривают до того, как сказаны слова, а не после. Задним числом отменить запись нельзя. Но обсудите просьбу с редактором: если публикация может навредить человеку, например стоить ему безопасности, редакция может решить иначе.', 'The terms of a conversation are agreed before the words are said, not after. An on-the-record conversation cannot be withdrawn afterwards. Still, discuss the request with your editor: if publishing could harm the person, for example put them at risk, the newsroom may decide otherwise.'),
+        why: p('Об условиях разговора договариваются до того, как сказаны слова, а не после. Задним числом объявить сказанное не для печати нельзя. Но обсудите просьбу с редактором: если публикация может навредить человеку, например поставить под угрозу его безопасность, редакция может решить иначе.', 'The terms of a conversation are agreed before the words are said, not after. An on-the-record conversation cannot be withdrawn afterwards. Still, discuss the request with your editor: if publishing could harm the person, for example put them at risk, the newsroom may decide otherwise.'),
         whyNot: { no: p('Собеседник не ставил условий, пока говорил, поэтому договорённости «не для печати» нет. Отказ задним числом редакция обсуждает, но не обязана принимать.', 'The person set no terms while talking, so there is no off-the-record agreement. The newsroom discusses a retroactive request but is not bound by it.') },
       },
       {
         id: 'embargo', kind: 'choice', answer: 'wait',
         text: p('Университет прислал исследование с пометкой «эмбарго до четверга, 10:00». Сейчас среда.', 'The university has sent a study marked “embargoed until Thursday, 10 am”. It is Wednesday.'),
-        why: p('Эмбарго — договорённость не публиковать материал до назначенного часа. Его дают, чтобы редакции успели разобраться в исследовании и задать вопросы. Нарушившему эмбарго в следующий раз материалы заранее не пришлют.', 'An embargo is an agreement not to publish before a set time. It gives newsrooms time to understand the study and ask questions. An outlet that breaks an embargo will not get advance copies next time.'),
+        why: p('Эмбарго — договорённость не публиковать материал до назначенного часа. Его дают, чтобы редакции успели разобраться в исследовании и задать вопросы. Изданию, которое нарушило эмбарго, в следующий раз материалы заранее не пришлют. Снять эмбарго раньше срока может только тот, кто его поставил.', 'An embargo is an agreement not to publish before a set time. It gives newsrooms time to understand the study and ask questions. An outlet that breaks an embargo will not get advance copies next time. Only whoever set the embargo can lift it early.'),
       },
       {
         id: 'off', kind: 'choice', answer: 'no',
         text: p('До разговора вы договорились: «не для печати». Собеседник рассказал, что мэр собирается уйти в отставку.', 'Before the conversation you agreed it was off the record. The person told you the mayor is about to resign.'),
-        why: p('Сказанное не для печати нельзя публиковать ни с именем, ни без него. Это подсказка, где искать: попросите подтверждения у тех, кто может говорить открыто, и в документах.', 'What was said off the record cannot be published, with or without a name. It is a pointer to where to look: ask for confirmation from people who can speak openly, and in documents.'),
-        whyNot: { noname: p('«Без имени» и «не для печати» — разные условия. Без имени сведения публикуют, не называя источник, а не для печати их не публикуют вовсе.', '“Without the name” and “off the record” are different terms. Information without the name is published without naming the source; off-the-record information is not published at all.') },
+        why: p('Сказанное не для печати нельзя публиковать ни с именем, ни без него. Это подсказка, где искать: ищите подтверждение в документах и у тех, кто готов говорить под запись.', 'What was said off the record cannot be published, with or without a name. It is a pointer to where to look: look for confirmation in documents and from people who will speak on the record.'),
+        whyNot: { noname: p('«Без имени» и «не для печати» — разные условия. Без имени сведения публикуют, не называя источник, а не для печати их не публикуют вовсе.', '“On background” and “off the record” are different terms. Information on background is published without naming the source; off-the-record information is not published at all.') },
       },
       {
         id: 'confirmed', kind: 'choice', answer: 'name',
@@ -165,7 +175,7 @@ function build(lang: Lang) {
       },
       {
         id: 'few', kind: 'choice', answer: 'noname',
-        text: p('Источник говорит без имени, но о проекте знают только три человека в управлении, и одна его должность его выдаст.', 'A source speaks on condition of anonymity, but only three people in the department know about the project, and his job title alone would give him away.'),
+        text: p('Источник говорит без имени, но о проекте знают только три человека в управлении, и даже должность выдаст этого человека.', 'A source speaks on condition of anonymity, but only three people in the department know about the project, and his job title alone would give him away.'),
         why: p('Публиковать можно, но описание источника должно быть таким, чтобы его не вычислили: «сотрудник мэрии», а не «один из трёх инженеров проекта». Подумайте и о самих сведениях: если о подробности знает один человек, она тоже его выдаст.', 'You can publish, but describe the source so that he cannot be identified: “a city hall employee”, not “one of the three engineers on the project”. Think about the information too: a detail only one person knows will give him away as well.'),
       },
     ],
@@ -187,8 +197,8 @@ function build(lang: Lang) {
     pass: 0.7,
     cards: [
       { id: 'why', kind: 'choice', answer: 'open', text: p('«Почему мост закрыли ночью, без предупреждения?»', '“Why was the bridge closed overnight, with no warning?”'), why: p('На открытый вопрос нельзя ответить «да» или «нет»: человек объясняет своими словами. С таких вопросов начинают, чтобы услышать версию собеседника.', 'An open question cannot be answered with “yes” or “no”: the person explains in their own words. Start with such questions to hear their version.') },
-      { id: 'spring', kind: 'choice', answer: 'closed', text: p('«Мост откроют до весны?»', '“Will the bridge reopen before spring?”'), why: p('На закрытый вопрос отвечают «да» или «нет». Он хорош, чтобы закрепить точный ответ, но от уклончивого собеседника получит «мы постараемся». Лучше спросить «Когда откроют мост?».', 'A closed question is answered with “yes” or “no”. It pins down an exact answer, but an evasive person will say “we will try”. Better ask “When will the bridge reopen?”') },
-      { id: 'delay', kind: 'choice', answer: 'leading', text: p('«Не кажется ли вам, что управление тянуло с ремонтом?»', '“Don’t you think the department dragged its feet on the repair?”'), why: p('Наводящий вопрос подсказывает ответ, который хочет услышать репортёр. Чиновник от него закроется, а согласие под таким нажимом ничего не стоит. Спросите, когда нашли трещины и когда начали ремонт, и пусть даты скажут сами.', 'A leading question suggests the answer the reporter wants. The official will clam up, and agreement under such pressure is worth nothing. Ask when the cracks were found and when the repair started, and let the dates speak.') },
+      { id: 'spring', kind: 'choice', answer: 'closed', text: p('«Мост откроют до весны?»', '“Will the bridge reopen before spring?”'), why: p('На закрытый вопрос отвечают «да» или «нет». Он хорош, чтобы закрепить точный ответ, но уклончивый собеседник ответит на него «мы постараемся». Лучше спросить «Когда откроют мост?»', 'A closed question is answered with “yes” or “no”. It pins down an exact answer, but an evasive person will say “we will try”. It is better to ask “When will the bridge reopen?”') },
+      { id: 'delay', kind: 'choice', answer: 'leading', text: p('«Не кажется ли вам, что управление тянуло с ремонтом?»', '“Don’t you think the department dragged its feet on the repair?”'), why: p('Наводящий вопрос подсказывает ответ, который хочет услышать репортёр. Чиновник от него закроется, а согласие под таким нажимом ничего не стоит. Спросите, когда нашли трещины и когда начали ремонт, и даты покажут всё без вашей оценки.', 'A leading question suggests the answer the reporter wants. The official will clam up, and agreement under such pressure is worth nothing. Ask when the cracks were found and when the repair started, and the dates will make the point without your judgement.') },
       { id: 'cost', kind: 'choice', answer: 'double', text: p('«Сколько стоит ремонт и кто за него заплатит?»', '“How much will the repair cost, and who will pay for it?”'), why: p('В двойном вопросе спрятаны два, и собеседник ответит на тот, что ему удобнее. Задавайте их по одному.', 'A double question hides two, and the person will answer whichever suits them. Ask them one at a time.') },
       { id: 'how', kind: 'choice', answer: 'open', text: p('«Как вы узнали о трещинах?»', '“How did you find out about the cracks?”'), why: p('Открытый вопрос о том, как было дело, часто приносит подробности, о которых репортёр не знал: кто заметил, когда, кому сообщил.', 'An open question about how it happened often brings details the reporter did not know: who noticed, when, whom they told.') },
       { id: 'read', kind: 'choice', answer: 'closed', text: p('«Вы читали акт обследования от 2 ноября?»', '“Have you read the inspection report of 2 November?”'), why: p('Этот закрытый вопрос полезен: он закрепляет факт, от которого нельзя уйти. Если ответ «да», следующий вопрос — что вы сделали после этого.', 'This closed question is useful: it pins down a fact that cannot be dodged. If the answer is “yes”, the next question is what you did next.') },
@@ -210,10 +220,10 @@ function build(lang: Lang) {
     ],
     pass: 0.7,
     cards: [
-      { id: 'district', kind: 'choice', answer: 'no', text: p('«Мальчик 12 лет, который был в автобусе».', '“A 12-year-old boy who was on the bus.”'), why: p('В автобусе ехали 23 ученика, и по такому описанию ребёнка не выделить.', 'There were 23 pupils on the bus, and this description does not single anyone out.') },
-      { id: 'class', kind: 'choice', answer: 'yes', text: p('«Ученик 6 «Б» класса, который живёт на Речной улице».', '“A pupil in class 6B who lives on River Street.”'), why: p('Класс и улица вместе почти всегда указывают на одного ребёнка. Каждая подробность по отдельности безобидна, а вместе они выдают.', 'A class and a street together nearly always point to one child. Each detail is harmless on its own; together they give the child away.') },
+      { id: 'district', kind: 'choice', answer: 'no', text: p('«Один из мальчиков, которые ехали в автобусе».', '“One of the boys who were on the bus.”'), why: p('В автобусе ехали 23 ученика, и по такому описанию ребёнка не выделить. А вот возраст уже сузил бы круг: двенадцатилетних мальчиков в автобусе могло быть всего двое или трое.', 'There were 23 pupils on the bus, and this description does not single anyone out. An age would already narrow it down: there may have been only two or three 12-year-old boys on board.') },
+      { id: 'class', kind: 'choice', answer: 'yes', text: p('«Шестиклассник, который живёт на Речной улице».', '“A Year 6 pupil who lives on River Street.”'), why: p('Класс и улица вместе почти всегда указывают на одного ребёнка. Каждая подробность по отдельности безобидна, а вместе они выдают ребёнка.', 'A class and a street together nearly always point to one child. Each detail is harmless on its own; together they give the child away.') },
       { id: 'photo', kind: 'choice', answer: 'yes', text: p('Снимок ребёнка со спины во дворе его дома.', 'A photo of the child from behind, in the yard of his home.'), why: p('Двор, куртку и рюкзак узнают соседи и одноклассники. Лицо — не единственное, что выдаёт человека.', 'Neighbours and classmates will recognise the yard, the jacket and the backpack. A face is not the only thing that identifies a person.') },
-      { id: 'driver', kind: 'choice', answer: 'yes', text: p('«Сын водителя автобуса» — при том что в городе один школьный автобус.', '“The bus driver’s son”, when the town has one school bus.'), why: p('Водителя знает вся школа, а значит, и его сына. Родство выдаёт так же, как имя.', 'The whole school knows the driver, and so knows his son. A family tie identifies as surely as a name.') },
+      { id: 'driver', kind: 'choice', answer: 'yes', text: p('«Сын водителя автобуса» — при том что в городе один школьный автобус.', '“The bus driver’s son”, when the town has one school bus.'), why: p('Водителя знает вся школа, а значит, и его сына. Родство выдаёт ребёнка так же надёжно, как имя.', 'The whole school knows the driver, and so knows his son. A family tie identifies as surely as a name.') },
       { id: 'girl', kind: 'choice', answer: 'yes', text: p('«Девочка, которая в прошлом месяце пожаловалась директору на учителя физкультуры».', '“The girl who complained to the head about the PE teacher last month.”'), why: p('О жалобе знают учителя и, скорее всего, одноклассники. Описание по поступку выдаёт так же надёжно, как по имени.', 'The teachers, and very likely the classmates, know about the complaint. A description by what someone did identifies as reliably as a name.') },
       { id: 'one', kind: 'choice', answer: 'no', text: p('«Одна из учениц, ехавших в автобусе, рассказала, что автобус сначала занесло».', '“One of the girls on the bus said the bus skidded first.”'), why: p('Девочек в автобусе было много, и по этим словам ни одну не выделить. Но если рассказ содержит подробность, которую видела только она, например с какого места она смотрела, подробность её выдаст.', 'There were many girls on the bus, and this does not single anyone out. But if her account contains something only she could have seen, such as where she was sitting, that detail would identify her.') },
     ],
@@ -221,7 +231,7 @@ function build(lang: Lang) {
 
   const TRANSCRIPT = p(
     'Расшифровка: «Ну, э-э, мост мы, мост мы откроем к апрелю. Если, конечно, подрядчик выйдет на работы в январе. А деньги… деньги в бюджете пока не заложены, мы их ищем».',
-    'Transcript: “Well, er, the bridge we, the bridge we will reopen by April. If, of course, the contractor starts work in January. As for money… the money is not in the budget yet, we are looking for it.”',
+    'Transcript: “Well, er, we’ll, we’ll reopen the bridge by April. If, of course, the contractor starts work in January. As for money… the money is not in the budget yet, we are looking for it.”',
   );
   const transcript: DrillSet = {
     id: 'news2.transcript',
@@ -236,13 +246,15 @@ function build(lang: Lang) {
     ],
     pass: 0.7,
     cards: [
-      { id: 'nocond', kind: 'choice', answer: 'no', context: TRANSCRIPT, text: p('«Мост мы откроем к апрелю», — сказал Холм.', '“The bridge we will reopen by April,” Holm said.'), why: p('Цитата дословная, но из неё выпало условие: Холм обещал апрель, только если подрядчик выйдет на работы в январе. Без условия обещание звучит твёрже, чем было сказано.', 'The words are exact, but the condition is gone: Holm promised April only if the contractor starts in January. Without it the promise sounds firmer than it was.') },
-      { id: 'clean', kind: 'choice', answer: 'ok', context: TRANSCRIPT, text: p('«Мост мы откроем к апрелю. Если, конечно, подрядчик выйдет на работы в январе», — сказал Холм.', '“The bridge we will reopen by April. If, of course, the contractor starts work in January,” Holm said.'), why: p('Из цитаты убраны «ну, э-э» и повтор, а слова и смысл остались прежними. Так поступает большинство редакций: запинки устной речи не несут смысла.', '“Well, er” and the repetition are gone, and the words and meaning are unchanged. Most newsrooms do this: the hesitations of speech carry no meaning.') },
+      { id: 'nocond', kind: 'choice', answer: 'no', context: TRANSCRIPT, text: p('«Мост мы откроем к апрелю», — сказал Холм.', '“We’ll reopen the bridge by April,” Holm said.'), why: p('Цитата дословная, но из неё выпало условие: Холм обещал апрель, только если подрядчик выйдет на работы в январе. Без условия обещание звучит твёрже, чем было сказано.', 'The words are exact, but the condition is gone: Holm promised April only if the contractor starts in January. Without it the promise sounds firmer than it was.') },
+      { id: 'clean', kind: 'choice', answer: 'ok', context: TRANSCRIPT, text: p('«Мост мы откроем к апрелю. Если, конечно, подрядчик выйдет на работы в январе», — сказал Холм.', '“We’ll reopen the bridge by April. If, of course, the contractor starts work in January,” Holm said.'), why: p('Из цитаты убраны «ну, э-э» и повтор, а слова и смысл остались прежними. Многие редакции так поступают, потому что запинки устной речи не несут смысла. Другие требуют обозначить пропуск многоточием или пересказать слова без кавычек, поэтому правило своей редакции стоит узнать заранее.', '“Well, er” and the repetition are gone, and the words and meaning are unchanged. Many newsrooms do this, because the hesitations of speech carry no meaning. Others require an ellipsis for the cut or a paraphrase without quotation marks, so find out your newsroom’s rule in advance.') },
       { id: 'money', kind: 'choice', answer: 'ok', context: TRANSCRIPT, text: p('«Деньги в бюджете пока не заложены», — сказал Холм.', '“The money is not in the budget yet,” Holm said.'), why: p('Это отдельная законченная мысль, и цитата передаёт её дословно.', 'This is a separate, complete thought, and the quote gives it word for word.') },
       { id: 'invent', kind: 'choice', answer: 'no', context: TRANSCRIPT, text: p('«Мост откроем к апрелю, деньги на ремонт есть», — сказал Холм.', '“We will reopen the bridge by April, the money for the repair is there,” Holm said.'), why: p('Холм сказал обратное: денег в бюджете пока нет. Цитата не только не дословна, она переворачивает смысл.', 'Holm said the opposite: the money is not in the budget yet. The quote is not just inexact; it reverses the meaning.') },
-      { id: 'ellipsis', kind: 'choice', answer: 'no', context: TRANSCRIPT, text: p('«Мост мы откроем к апрелю… деньги в бюджете пока не заложены», — сказал Холм.', '“The bridge we will reopen by April… the money is not in the budget yet,” Holm said.'), why: p('Многоточие честно показывает пропуск, но пропущено условие, без которого меняется смысл. Многоточием можно убрать лишнее, а не оговорку.', 'The ellipsis does show a cut, but what was cut is the condition, and without it the meaning changes. An ellipsis may remove padding, not a caveat.') },
-      { id: 'para', kind: 'choice', answer: 'ok', context: TRANSCRIPT, text: p('Холм сказал, что мост откроют к апрелю, если подрядчик выйдет на работы в январе.', 'Holm said the bridge would reopen by April if the contractor starts work in January.'), why: p('Пересказ без кавычек передаёт смысл с условием. Когда устная речь сбивчива, пересказ часто честнее цитаты.', 'The paraphrase, without quotation marks, keeps the meaning and the condition. When speech is muddled, a paraphrase is often fairer than a quote.') },
-      { id: 'mock', kind: 'choice', answer: 'no', context: TRANSCRIPT, text: p('«Ну, э-э, мост мы, мост мы откроем к апрелю», — промямлил Холм.', '“Well, er, the bridge we, the bridge we will reopen by April,” Holm mumbled.'), why: p('Запинки, оставленные в цитате нарочно, и глагол «промямлил» высмеивают собеседника, а не передают его слова. К тому же из цитаты снова выпало условие.', 'Hesitations kept on purpose and the verb “mumbled” mock the speaker instead of reporting what he said. And the condition has fallen out again.') },
+      { id: 'ellipsis', kind: 'choice', answer: 'no', context: TRANSCRIPT, text: p('«Мост мы откроем к апрелю… деньги в бюджете пока не заложены», — сказал Холм.', '“We’ll reopen the bridge by April… the money is not in the budget yet,” Holm said.'), why: p('Многоточие обозначает пропуск, но пропущено условие, без которого меняется смысл. Многоточием можно убрать лишнее, а не оговорку.', 'The ellipsis does show a cut, but what was cut is the condition, and without it the meaning changes. An ellipsis may remove padding, not a caveat.') },
+      { id: 'para', kind: 'choice', answer: 'ok', context: TRANSCRIPT, text: p('Холм сказал, что мост откроют к апрелю, если подрядчик выйдет на работы в январе.', 'Holm said the bridge would reopen by April if the contractor started work in January.'), why: p('Пересказ без кавычек передаёт смысл с условием. Когда устная речь сбивчива, пересказ часто честнее цитаты.', 'The paraphrase, without quotation marks, keeps the meaning and the condition. When speech is muddled, a paraphrase is often fairer than a quote.') },
+      { id: 'mock', kind: 'choice', answer: 'no', context: TRANSCRIPT, text: p('«Ну, э-э, мост мы, мост мы откроем к апрелю», — промямлил Холм.', '“Well, er, we’ll, we’ll reopen the bridge by April,” Holm mumbled.'), why: p('Запинки, оставленные в цитате нарочно, и глагол «промямлил» высмеивают собеседника, а не передают его слова. К тому же из цитаты снова выпало условие.', 'Hesitations kept on purpose and the verb “mumbled” mock the speaker instead of reporting what he said. And the condition has fallen out again.') },
+      { id: 'glue', kind: 'choice', answer: 'no', context: p('Расшифровка, 10:02, ответ на вопрос о сроках: «Ремонт продлится до апреля». 10:09, ответ на вопрос о бюджете: «Деньги ищем».', 'Transcript, 10:02, answering a question about timing: “The repair will run until April.” 10:09, answering a question about the budget: “We are looking for the money.”'), text: p('«Ремонт продлится до апреля, деньги ищем», — сказал Холм.', '“The repair will run until April; we are looking for the money,” Holm said.'), why: p('Ответы на разные вопросы, сказанные с разницей в семь минут, склеены в одну цитату. Так получается фраза, которой человек не произносил. Приведите их как две цитаты или перескажите.', 'Answers to two different questions, seven minutes apart, are glued into one quote. That makes a sentence the person never said. Give them as two quotes or paraphrase them.') },
+      { id: 'misheard', kind: 'choice', answer: 'no', context: p('Пометка в блокноте во время разговора: «трещины до 13 мм». Запись разговора, 10:05: «Трещины там до трёх, ну, до трёх миллиметров».', 'Notebook jotting during the call: “cracks up to 13 mm”. Recording, 10:05: “The cracks are up to three, well, up to three millimetres.”'), text: p('Трещины в опоре достигают 13 мм, сказал Холм.', 'The cracks in the pier are up to 13 mm wide, Holm said.'), why: p('Репортёр ослышался, а на записи «до трёх». Числа, имена и даты сверяют с записью по меткам времени, а затем с документом, например с актом обследования.', 'The reporter misheard; the recording says “up to three”. Numbers, names and dates are checked against the recording by its time marks, and then against the document, such as the inspection report.') },
     ],
   };
 
@@ -264,15 +276,15 @@ function build(lang: Lang) {
     hard: { trust: 15, patience: 2, turns: 7 },
     need: ['closed', 'known', 'until', 'shuttle'],
     facts: [
-      { id: 'closed', text: p('Мост закрыли из-за трещин в средней опоре', 'The bridge was closed because of cracks in the middle pier') },
-      { id: 'known', text: p('Трещины нашло обследование в начале ноября', 'The inspection in early November found the cracks') },
-      { id: 'until', text: p('Ремонт займёт до апреля', 'The repair will take until April') },
-      { id: 'shuttle', text: p('С понедельника через Северный мост пойдёт бесплатный автобус', 'From Monday a free bus will run via the North Bridge') },
-      { id: 'delay', text: p('Ремонт не начали в ноябре, потому что подрядчик не вышел на работы', 'The repair did not start in November because the contractor did not turn up') },
-      { id: 'cost', text: p('Ремонт оценивают примерно в 4 млн нордов', 'The repair is estimated at about 4 million nords') },
+      { id: 'closed', text: p('Холм: мост закрыли из-за трещин в средней опоре', 'Holm: the bridge was closed because of cracks in the middle pier') },
+      { id: 'known', text: p('Холм: трещины нашло обследование в начале ноября', 'Holm: the inspection in early November found the cracks') },
+      { id: 'until', text: p('Холм: ремонт рассчитывают закончить к апрелю', 'Holm: the repair is expected to be finished by April') },
+      { id: 'shuttle', text: p('Холм: с понедельника через Северный мост пойдёт бесплатный автобус', 'Holm: from Monday a free bus will run via the North Bridge') },
+      { id: 'delay', text: p('Холм: ремонт не начали в ноябре, потому что подрядчик не вышел на работы', 'Holm: the repair did not start in November because the contractor did not turn up') },
+      { id: 'cost', text: p('Холм: ремонт оценивают примерно в 4 млн нордов', 'Holm: the repair is estimated at about 4 million nords') },
       { id: 'budget', text: p('Есть ли деньги на ремонт в бюджете', 'Whether the money for the repair is in the budget') },
-      { id: 'report', text: p('Акт обследования: Холм обещал прислать его', 'The inspection report: Holm promised to send it') },
-      { id: 'blame', text: p('Подрядчик в 2024 году сэкономил на опорах', 'The contractor cut corners on the piers in 2024') },
+      { id: 'report', text: p('Холм обещал прислать акт обследования', 'Holm promised to send the inspection report') },
+      { id: 'blame', text: p('Холм, не для печати: подрядчик в 2024 году сэкономил на опорах', 'Holm, off the record: the contractor cut corners on the piers in 2024') },
       { id: 'nodanger', text: p('По словам Холма, опасности для пешеходов до последнего замера не было', 'Holm says there was no danger to pedestrians until the last measurement') },
     ],
     questions: [
@@ -282,11 +294,11 @@ function build(lang: Lang) {
       },
       {
         id: 'danger', kind: 'closed', text: p('Мост опасен?', 'Is the bridge dangerous?'),
-        outcomes: [{ say: p('Мы приняли все необходимые меры.', 'We have taken all the necessary measures.'), note: p('На закрытый вопрос можно ответить «да» или «нет», а можно не ответить вовсе, как здесь. Вопрос потрачен.', 'A closed question can be answered with “yes” or “no”, or, as here, not answered at all. A question wasted.') }],
+        outcomes: [{ say: p('Мы приняли все необходимые меры.', 'We have taken all the necessary measures.'), note: p('На закрытый вопрос можно ответить «да» или «нет», а можно не ответить вовсе, как здесь. Вопрос потрачен впустую.', 'A closed question can be answered with “yes” or “no”, or, as here, not answered at all. A question wasted.') }],
       },
       {
         id: 'admit', kind: 'leading', text: p('Признайте, вы ведь давно знали о трещинах?', 'Come on, you knew about the cracks for a long time, didn’t you?'),
-        outcomes: [{ say: p('Я не буду отвечать на вопросы в таком тоне.', 'I am not going to answer questions put like that.'), trust: -15, patience: -1, mistake: true, note: p('Наводящий вопрос с обвинением: собеседник закрылся и стал осторожнее. Ту же мысль проверяют спокойным вопросом о дате обследования.', 'A leading question with an accusation: the person closed up and became more careful. The same point is checked with a calm question about the date of the inspection.') }],
+        outcomes: [{ say: p('Я не буду отвечать на вопросы в таком тоне.', 'I’m not answering questions put like that.'), trust: -15, patience: -1, mistake: true, note: p('Наводящий вопрос с обвинением: собеседник закрылся и стал осторожнее. Ту же мысль проверяют спокойным вопросом о дате обследования.', 'A leading question with an accusation: the person closed up and became more careful. The same point is checked with a calm question about the date of the inspection.') }],
       },
       {
         id: 'what', kind: 'narrow', text: p('Какие именно дефекты нашли и где?', 'What defects exactly, and where?'), after: ['why'],
@@ -305,26 +317,26 @@ function build(lang: Lang) {
       },
       {
         id: 'repeat', kind: 'repeat', text: p('Я спрашивал о дате. Когда именно было обследование, которое нашло трещины?', 'I asked about the date. When exactly was the inspection that found the cracks?'), after: ['when'], until: ['known'],
-        outcomes: [{ say: p('В начале ноября, второго числа.', 'In early November, on the second.'), reveals: [{ fact: 'known', record: 'on' }], note: p('Повтор вопроса спокойно и теми же словами — самый простой способ получить ответ от уклончивого собеседника: уйти от второго такого же вопроса труднее.', 'Repeating the question calmly in the same words is the simplest way to get an answer from an evasive person: dodging the same question twice is harder.') }],
+        outcomes: [{ say: p('В начале ноября, второго числа.', 'In early November, on the second.'), reveals: [{ fact: 'known', record: 'on' }], note: p('Спокойно повторить вопрос теми же словами — самый простой способ получить ответ от уклончивого собеседника: уйти от второго такого же вопроса труднее.', 'Repeating the question calmly in the same words is the simplest way to get an answer from an evasive person: dodging the same question twice is harder.') }],
       },
       {
         id: 'report', kind: 'document', text: p('Можете прислать акт обследования?', 'Can you send me the inspection report?'),
         outcomes: [
-          { when: { trust: 35 }, say: p('Пришлю сегодня на почту.', 'I will email it today.'), reveals: [{ fact: 'report', record: 'on' }], note: p('Документ надёжнее любых слов: по акту вы проверите и дату, и выводы инженеров.', 'A document beats any words: the report lets you check both the date and the engineers’ findings.') },
+          { when: { trust: 35 }, say: p('Пришлю сегодня на почту.', 'I’ll email it to you today.'), reveals: [{ fact: 'report', record: 'on' }], note: p('Документ надёжнее любых слов: по акту вы проверите и дату, и выводы инженеров.', 'A document beats any words: the report lets you check both the date and the engineers’ findings.') },
           { say: p('Направьте официальный запрос, мы ответим в установленный срок.', 'Send an official request; we will answer within the set time.'), note: p('Отказ дать документ сразу — обычное дело. Отправьте официальный запрос сегодня же и напишите в материале, что запрос отправлен.', 'Refusing to hand over a document on the spot is normal. Send the official request today and say in the story that it was sent.') },
         ],
       },
       {
         id: 'silence', kind: 'silence', text: p('[Промолчать и подождать]', '[Say nothing and wait]'), afterFacts: ['known'],
-        outcomes: [{ say: p('Ну… мы рассчитывали отремонтировать опору до морозов, но подрядчик в ноябре на работы так и не вышел.', 'Well… we were counting on repairing the pier before the frosts, but the contractor never turned up in November.'), reveals: [{ fact: 'delay', record: 'on' }], note: p('Пауза после неудобного ответа заставляет собеседника объяснить его. Так вы узнали, почему ремонт отложили.', 'A pause after an awkward answer pushes the person to explain it. That is how you learned why the repair was put off.') }],
+        outcomes: [{ say: p('Ну… мы рассчитывали отремонтировать опору до морозов, но подрядчик в ноябре на работы так и не вышел.', 'Well… we were counting on repairing the pier before the frost set in, but the contractor never turned up in November.'), reveals: [{ fact: 'delay', record: 'on' }], note: p('Пауза после неудобного ответа заставляет собеседника объяснить его. Так вы узнали, почему ремонт отложили.', 'A pause after an awkward answer pushes the person to explain it. That is how you learned why the repair was put off.') }],
       },
       {
         id: 'until', kind: 'open', text: p('Когда мост откроют?', 'When will the bridge reopen?'),
-        outcomes: [{ say: p('Ремонт займёт до апреля.', 'The repair will take until April.'), reveals: [{ fact: 'until', record: 'on' }], note: p('Прямой вопрос о том, что важно читателям. Это обещание управления, и в материале его приписывают Холму.', 'A direct question about what matters to readers. It is the department’s promise, and the story attributes it to Holm.') }],
+        outcomes: [{ say: p('Рассчитываем закончить ремонт к апрелю.', 'We expect to finish the repair by April.'), reveals: [{ fact: 'until', record: 'on' }], note: p('Вы прямо спросили о том, что важно читателям. Это обещание управления, и в материале его приписывают Холму.', 'You asked directly about what matters to readers. It is the department’s promise, and the story attributes it to Holm.') }],
       },
       {
         id: 'money', kind: 'double', text: p('Сколько стоит ремонт и есть ли на него деньги в бюджете?', 'How much will the repair cost, and is the money in the budget?'),
-        outcomes: [{ say: p('Смета — около 4 миллионов нордов.', 'The estimate is about 4 million nords.'), reveals: [{ fact: 'cost', record: 'on' }], mistake: true, note: p('Двойной вопрос: Холм ответил на удобную половину и промолчал о бюджете. Вторую половину придётся задать отдельно.', 'A double question: Holm answered the convenient half and said nothing about the budget. You will have to ask the other half separately.') }],
+        outcomes: [{ say: p('Смета — около 4 миллионов нордов.', 'The estimate is about 4 million nords.'), reveals: [{ fact: 'cost', record: 'on' }], mistake: true, note: p('Двойной вопрос: Холм ответил на удобную половину и промолчал о бюджете. Вопрос о бюджете придётся задать отдельно.', 'A double question: Holm answered the convenient half and said nothing about the budget. You will have to ask about the budget separately.') }],
       },
       {
         id: 'budget', kind: 'closed', text: p('Эти деньги есть в бюджете?', 'Is that money in the budget?'), afterFacts: ['cost'],
@@ -332,17 +344,17 @@ function build(lang: Lang) {
       },
       {
         id: 'shuttle', kind: 'open', text: p('Как теперь добираться жителям Заречья?', 'How are Riverside residents supposed to get across now?'),
-        outcomes: [{ say: p('С понедельника пустим бесплатный автобус через Северный мост, каждые двадцать минут.', 'From Monday we will run a free bus via the North Bridge, every twenty minutes.'), reveals: [{ fact: 'shuttle', record: 'on' }], trust: 10, note: p('Вопрос о пользе для людей: собеседнику приятно на него отвечать, и доверие выросло. Такие вопросы хорошо ставить в начало.', 'A question about help for people: the person is glad to answer, and trust grew. Such questions work well early on.') }],
+        outcomes: [{ say: p('С понедельника пустим бесплатный автобус через Северный мост, каждые двадцать минут.', 'From Monday we will run a free bus via the North Bridge, every twenty minutes.'), reveals: [{ fact: 'shuttle', record: 'on' }], trust: 10, note: p('Вы спросили о том, как управление помогает людям, и на такой вопрос собеседнику приятно отвечать: доверие выросло. Такие вопросы хорошо ставить в начало.', 'You asked how the department is helping people, a question the person is glad to answer, and trust grew. Such questions work well early on.') }],
       },
       {
         id: 'offrecord', kind: 'offrecord', text: p('Давайте не для печати: кто на самом деле виноват?', 'Off the record, then: who is really to blame?'),
         outcomes: [
-          { when: { trust: 30 }, say: p('Между нами: подрядчик в 2024 году сэкономил на опорах. Но этого я вам не говорил.', 'Between us: the contractor cut corners on the piers in 2024. But I never told you that.'), reveals: [{ fact: 'blame', record: 'off' }], mistake: true, note: p('Вы сами предложили «не для печати» и получили сведения, которые теперь нельзя опубликовать даже без имени. Это подсказка, где искать: акт приёмки работ 2024 года и разговор с подрядчиком.', 'You offered “off the record” yourself and got information you now cannot publish, not even without a name. It is a pointer: look at the 2024 acceptance report and talk to the contractor.') },
-          { say: p('Не для печати я ничего говорить не буду.', 'I am not saying anything off the record.'), note: p('Собеседник ещё не доверяет вам настолько, чтобы говорить не для печати. И хорошо: сказанное не для печати всё равно нельзя опубликовать.', 'The person does not trust you enough yet to talk off the record. Just as well: off-the-record information cannot be published anyway.') },
+          { when: { trust: 30 }, say: p('Между нами: подрядчик в 2024 году сэкономил на опорах. Но этого я вам не говорил.', 'Between you and me: the contractor cut corners on the piers in 2024. But you didn’t hear it from me.'), reveals: [{ fact: 'blame', record: 'off' }], mistake: true, note: p('Вы сами предложили «не для печати» и получили сведения, которые теперь нельзя опубликовать даже без имени. Вы сами сменили условия посреди разговора под запись, и это ловушка. Сведения годятся только как подсказка, где искать: акт приёмки работ 2024 года и разговор с подрядчиком.', 'You offered “off the record” yourself and got information you now cannot publish, not even without a name. You changed the terms in the middle of an on-the-record conversation, and that is the trap. The information is only a pointer: look at the 2024 acceptance report and talk to the contractor.') },
+          { say: p('Не для печати я ничего говорить не буду.', 'I’m not saying anything off the record.'), note: p('Собеседник ещё не доверяет вам настолько, чтобы говорить не для печати. И хорошо: сказанное не для печати всё равно нельзя опубликовать.', 'The person does not trust you enough yet to talk off the record. Just as well: off-the-record information cannot be published anyway.') },
         ],
       },
       {
-        id: 'recap', kind: 'recap', text: p('Правильно ли я понимаю: о трещинах знали с начала ноября, а мост закрыли только сейчас?', 'Do I understand correctly: you knew about the cracks from early November, and closed the bridge only now?'), afterFacts: ['known'],
+        id: 'recap', kind: 'recap', text: p('Правильно ли я понимаю: о трещинах знали с начала ноября, а мост закрыли только сейчас?', 'So just to be clear: you’ve known about the cracks since early November and only closed the bridge now?'), afterFacts: ['known'],
         outcomes: [{ say: p('Да, но опасности для пешеходов до последнего замера не было. Трещины расширились на прошлой неделе.', 'Yes, but there was no danger to pedestrians until the last measurement. The cracks widened last week.'), reveals: [{ fact: 'nodanger', record: 'on' }], trust: -5, note: p('Пересказ своими словами закрепил главное, а собеседник получил возможность ответить. Его объяснение должно стоять в материале рядом с фактом.', 'Summing up in your own words pinned down the main point, and the person got a chance to answer. His explanation belongs in the story next to the fact.') }],
       },
       {
@@ -351,8 +363,8 @@ function build(lang: Lang) {
       },
     ],
     moral: p(
-      'Уклончивого собеседника не побеждают нажимом. Спокойный повтор вопроса, точный вопрос вместо общего, пауза и пересказ своими словами дают больше, чем обвинение. А то, на что он так и не ответил, тоже идёт в материал: «Холм не сказал, есть ли деньги на ремонт в бюджете».',
-      'An evasive person is not beaten by pressure. A calm repeat, a precise question instead of a general one, a pause and a summary in your own words get more than an accusation. And what he never answered goes into the story too: “Holm would not say whether the repair money is in the budget.”',
+      'На уклончивого собеседника нажим не действует. Спокойный повтор вопроса, точный вопрос вместо общего, пауза и пересказ своими словами дают больше, чем обвинение. А то, на что он так и не ответил, тоже идёт в материал: «Холм не сказал, есть ли деньги на ремонт в бюджете».',
+      'Pressure doesn’t work on an evasive person. A calm repeat, a precise question instead of a general one, a pause and a summary in your own words get more than an accusation. And what he never answered goes into the story too: “Holm would not say whether the repair money is in the budget.”',
     ),
   };
 
@@ -360,7 +372,7 @@ function build(lang: Lang) {
     id: 'iv.rimer',
     title: p('Интервью: владелец фирмы-подрядчика', 'Interview: the contractor’s owner'),
     name: p('Ример', 'Rimer'),
-    person: p('Густав Ример, владелец фирмы «Мостострой-Н», которая в 2024 году ремонтировала опоры старого моста. Резок, не любит журналистов и считает, что его хотят сделать виноватым.', 'Gustav Rimer, owner of Bridgeworks North, the firm that repaired the Old Footbridge piers in 2024. Blunt, dislikes journalists and believes he is being set up to take the blame.'),
+    person: p('Густав Ример, владелец фирмы «Нордверк», которая в 2024 году ремонтировала опоры старого моста. Резок, не любит журналистов и считает, что его хотят сделать виноватым.', 'Gustav Rimer, owner of Bridgeworks North, the firm that repaired the Old Footbridge piers in 2024. Blunt, dislikes journalists and believes he is being set up to take the blame.'),
     brief: p(
       'Дорожное управление говорит, что в ноябре подрядчик не вышел на ремонт моста. У вас есть номер Римера. Материал выйдет в любом случае, и в нём должна быть позиция подрядчика. Нужно узнать под запись, какие работы фирма делала на мосту, почему не вышла на ремонт в ноябре, и дать Римеру ответить на то, что в опоре нашли трещины.',
       'The roads department says the contractor did not turn up for the repair in November. You have Rimer’s number. The story will run either way, and it must include the contractor’s side. You need, on the record, what work the firm did on the bridge and why it did not start the repair in November, and you need to give Rimer a chance to answer the fact that cracks were found in the pier.',
@@ -372,18 +384,18 @@ function build(lang: Lang) {
     hard: { trust: 5, patience: 2, turns: 6 },
     need: ['contract', 'nowork', 'reply'],
     facts: [
-      { id: 'contract', text: p('В 2024 году фирма по контракту с городом ремонтировала опоры моста', 'In 2024 the firm repaired the bridge piers under a contract with the city') },
-      { id: 'nowork', text: p('Фирма не вышла на ремонт, потому что город не заплатил 3 млн нордов за прошлые работы', 'The firm did not start the repair because the city has not paid 3 million nords for earlier work') },
-      { id: 'reply', text: p('Ответ Римера: опоры сдали без замечаний, акт приёмки подписал город', 'Rimer’s answer: the piers were handed over without remarks, and the city signed the acceptance report') },
-      { id: 'warranty', text: p('Гарантия на ремонт 2024 года — пять лет', 'The 2024 repair has a five-year warranty') },
+      { id: 'contract', text: p('Ример: в 2024 году фирма по контракту с городом ремонтировала опоры моста', 'Rimer: in 2024 the firm repaired the bridge piers under a contract with the city') },
+      { id: 'nowork', text: p('Ример: фирма не вышла на ремонт, потому что город не заплатил 3 млн нордов за прошлые работы', 'Rimer: the firm did not start the repair because the city has not paid 3 million nords for earlier work') },
+      { id: 'reply', text: p('Ответ Римера: опоры сдали без замечаний, акт приёмки подписал город', 'Rimer’s answer: the city signed off on the piers with no defects noted') },
+      { id: 'warranty', text: p('Ример: гарантия на ремонт 2024 года — пять лет', 'Rimer: the 2024 repair has a five-year warranty') },
       { id: 'design', text: p('Сделаны ли опоры по проекту', 'Whether the piers were built to the design') },
       { id: 'threat', text: p('Ример пригрозил подать в суд на редакцию', 'Rimer threatened to sue the paper') },
-      { id: 'title', text: p('Как подписать Римера: владелец фирмы «Мостострой-Н»', 'How to describe Rimer: owner of Bridgeworks North') },
+      { id: 'title', text: p('Как подписать Римера: владелец фирмы «Нордверк»', 'How to describe Rimer: owner of Bridgeworks North') },
     ],
     questions: [
       {
-        id: 'explain', kind: 'explain', text: p('Я пишу о закрытии моста и хочу, чтобы в материале была ваша позиция. Можно задать несколько вопросов?', 'I am writing about the bridge closure and want your side in the story. May I ask a few questions?'),
-        outcomes: [{ say: p('Ладно. Только быстро, у меня объект.', 'Fine. Make it quick, I’m on a site.'), trust: 15, patience: 1, note: p('Вы спокойно объяснили, о чём пишете и зачем звоните. Враждебному собеседнику важно услышать, что его слушают, а не обвиняют.', 'You calmly explained what you are writing and why you are calling. A hostile person needs to hear that he is being listened to, not accused.') }],
+        id: 'explain', kind: 'explain', text: p('Я пишу о закрытии моста и хочу, чтобы в материале была ваша позиция. Можно задать несколько вопросов?', 'I’m writing about the bridge closure and want your side in the story. May I ask a few questions?'),
+        outcomes: [{ say: p('Ладно. Только быстро, у меня объект.', 'Fine. Make it quick, I’m on site.'), trust: 15, patience: 1, note: p('Вы спокойно объяснили, о чём пишете и зачем звоните. Враждебному собеседнику важно услышать, что его слушают, а не обвиняют.', 'You calmly explained what you are writing and why you are calling. A hostile person needs to hear that he is being listened to, not accused.') }],
       },
       {
         id: 'accuse', kind: 'accusing', text: p('Это ваша фирма плохо отремонтировала опоры?', 'Was it your firm that botched the pier repair?'),
@@ -394,12 +406,12 @@ function build(lang: Lang) {
         outcomes: [{ say: p('А вы не имеете права меня оскорблять. Всё, разговор окончен.', 'And you have no right to insult me. That’s it, we’re done.'), patience: -3, end: true, mistake: true, note: p('Спор с собеседником ничего не даёт материалу. Угроза уже записана, и о ней можно написать, а позицию подрядчика вы так и не узнали.', 'Arguing gives the story nothing. The threat is already on record and can be reported, but you never got the contractor’s side.') }],
       },
       {
-        id: 'calm', kind: 'reply', text: p('Я ничего не утверждаю, поэтому и звоню вам. Что вы ответите на то, что в средней опоре нашли трещины?', 'I am not claiming anything; that is why I am calling you. What is your answer to the cracks found in the middle pier?'),
-        outcomes: [{ say: p('Опоры мы сдали без замечаний, акт приёмки подписал город. Если что-то треснуло через полтора года, спрашивайте, как мост содержали.', 'We handed the piers over without remarks, and the city signed the acceptance report. If something cracked a year and a half later, ask how the bridge was maintained.'), reveals: [{ fact: 'reply', record: 'on' }], trust: 10, note: p('Вы дали собеседнику право на ответ: назвали факт, который появится в материале, и спросили, что он скажет. Его ответ должен стоять рядом с фактом.', 'You gave the person the right of reply: you named the fact that will be in the story and asked for his answer. It belongs next to the fact.') }],
+        id: 'calm', kind: 'reply', text: p('Я ничего не утверждаю, поэтому и звоню вам. Что вы ответите на то, что в средней опоре нашли трещины?', 'I’m not accusing you of anything; that’s why I’m calling. How do you respond to the cracks found in the middle pier?'),
+        outcomes: [{ say: p('Опоры мы сдали без замечаний, акт приёмки подписал город. Если что-то треснуло через полтора года, спрашивайте, как мост содержали.', 'The city signed off on the piers with no defects noted. If something cracked a year and a half later, ask how the bridge was maintained.'), reveals: [{ fact: 'reply', record: 'on' }], trust: 10, note: p('Вы дали собеседнику право на ответ: назвали факт, который появится в материале, и спросили, что он скажет. Его ответ должен стоять рядом с фактом.', 'You gave the person the right of reply: you named the fact that will be in the story and asked for his answer. It belongs next to the fact.') }],
       },
       {
         id: 'contract', kind: 'open', text: p('Какие работы ваша фирма делала на мосту?', 'What work did your firm do on the bridge?'),
-        outcomes: [{ say: p('В 2024 году по контракту с городом укрепляли все три опоры. Работу приняли.', 'In 2024, under a contract with the city, we strengthened all three piers. The work was accepted.'), reveals: [{ fact: 'contract', record: 'on' }], trust: 5, note: p('Открытый нейтральный вопрос о фактах: на такой отвечает даже раздражённый человек.', 'An open, neutral question about facts: even an irritated person answers it.') }],
+        outcomes: [{ say: p('Укрепляли все три опоры, в двадцать четвёртом, по контракту с городом. Работу приняли, акт есть.', 'In 2024, under a contract with the city, we strengthened all three piers. The work was accepted.'), reveals: [{ fact: 'contract', record: 'on' }], trust: 5, note: p('Открытый нейтральный вопрос о фактах: на такой отвечает даже раздражённый человек.', 'An open, neutral question about facts: even an irritated person answers it.') }],
       },
       {
         id: 'november', kind: 'open', text: p('Почему в ноябре вы не вышли на ремонт?', 'Why didn’t you start the repair in November?'),
@@ -409,7 +421,7 @@ function build(lang: Lang) {
         ],
       },
       {
-        id: 'november2', kind: 'repeat', text: p('Управление говорит, что в ноябре вы не вышли на ремонт. Мне важно привести вашу версию: почему так вышло?', 'The department says you did not turn up for the repair in November. I want to give your version: why was that?'), after: ['november'], until: ['nowork'],
+        id: 'november2', kind: 'repeat', text: p('Управление говорит, что в ноябре вы не вышли на ремонт. Мне важно привести вашу версию: почему так вышло?', 'The department says you didn’t turn up for the repair in November. I want to include your side. Why didn’t you?'), after: ['november'], until: ['nowork'],
         outcomes: [
           { when: { trust: 25 }, say: p('Моя версия простая: город не заплатил нам три миллиона за прошлые работы.', 'My version is simple: the city has not paid us three million for the earlier work.'), reveals: [{ fact: 'nowork', record: 'on' }], note: p('Второй заход сработал: вы объяснили, зачем вам его ответ, и назвали утверждение второй стороны, на которое он может ответить.', 'The second try worked: you explained why you need his answer and named the other side’s claim for him to answer.') },
           { say: p('Я уже сказал: не ваше дело.', 'I told you: none of your business.'), patience: -1, note: p('Доверия всё ещё не хватает. Попробуйте сначала спросить о фактах, на которые ответить легко.', 'There is still not enough trust. Try asking first about facts that are easy to answer.') },
@@ -431,13 +443,13 @@ function build(lang: Lang) {
         outcomes: [{ say: p('Без комментариев.', 'No comment.'), reveals: [{ fact: 'design', record: 'refused' }], note: p('Отказ от комментария тоже записывают: в материале можно написать, что Ример на этот вопрос не ответил. Не пишите, что он «отмолчался» или «увильнул»: это оценка.', 'A “no comment” is recorded too: the story can say Rimer did not answer this question. Do not write that he “dodged” it: that is a judgement.') }],
       },
       {
-        id: 'name', kind: 'check', text: p('Как вас подписать в материале: владелец фирмы «Мостострой-Н»?', 'How should I describe you in the story: owner of Bridgeworks North?'),
-        outcomes: [{ say: p('Да, так. Всё, мне пора.', 'Yes, that’s right. I have to go.'), reveals: [{ fact: 'title', record: 'on' }], end: true, note: p('Сверить имя и должность — обязательная часть разговора: ошибка в подписи требует поправки. Этим вопросом можно и закончить.', 'Checking the name and title is a required part of the conversation: a wrong title needs a correction. It is also a natural way to finish.') }],
+        id: 'name', kind: 'check', text: p('Как вас подписать в материале: владелец фирмы «Нордверк»?', 'How should I describe you in the story: owner of Bridgeworks North?'), afterFacts: ['contract'],
+        outcomes: [{ say: p('Да, так. Всё, мне пора.', 'Yes, that’s right. I have to go.'), reveals: [{ fact: 'title', record: 'on' }], end: true, note: p('Сверить имя и должность — обязательная часть разговора: ошибка в подписи требует поправки. Этот вопрос заканчивает разговор, поэтому его задают последним.', 'Checking the name and title is a required part of the conversation: a wrong title needs a correction. This question ends the call, so ask it last.') }],
       },
     ],
     moral: p(
       'С враждебным собеседником не спорят и не соревнуются в резкости. Объясните, что пишете и зачем звоните, назовите факты, на которые он может ответить, и запишите дословно и ответы, и угрозы, и отказы. Угроза подать в суд — не повод снимать материал, а повод ещё раз проверить каждое утверждение о человеке.',
-      'Do not argue with a hostile person or try to out-blunt him. Explain what you are writing and why you are calling, name the facts he can answer, and write down word for word the answers, the threats and the refusals. A threat to sue is no reason to drop the story, but it is a reason to check every claim about the person once more.',
+      'Do not argue with a hostile person or get into a shouting match. Explain what you are writing and why you are calling, name the facts he can answer, and write down word for word the answers, the threats and the refusals. A threat to sue is no reason to drop the story, but it is a reason to check every claim about the person once more.',
     ),
   };
 

@@ -20,6 +20,7 @@ import { mountAbTest } from '../src/engine/newsroom/audience-widget';
 import { setLang } from '../src/core/i18n';
 import type { WidgetCtx } from '../src/core/types';
 import { JOURNALIST2_LESSONS } from '../src/blocks/journalist-2';
+import { JOURNALIST1_LESSONS } from '../src/blocks/journalist-1';
 
 type Lang = 'ru' | 'en';
 const failed = (r: WritingCheck) => r.parts.flatMap((p) => p.results.filter((x) => !x.ok).map((x) => `${p.part}:${x.rule}`));
@@ -46,13 +47,14 @@ const GOOD: Record<Lang, Record<string, Record<string, string>>> = {
       'Что я не спросил, а это важно знать жителям?',
     ].join('\n') },
     'w2.evasive': { text: 'Старый пешеходный мост закрыли из-за трещин в средней опоре, сообщил заместитель начальника дорожного управления Эрик Холм. По его словам, трещины нашло обследование в начале ноября, 2 числа. «Опасности для пешеходов до последнего замера не было. Трещины расширились на прошлой неделе», — сказал Холм. Ремонт займёт до апреля, добавил он. На вопрос, есть ли деньги на ремонт в бюджете, Холм не ответил: по его словам, вопрос финансирования сейчас прорабатывается. Пока мост закрыт, жителей Заречья будет возить бесплатный автобус через Северный мост.' },
+    'w2.reply': { text: 'Здравствуйте, господин Ример. Я корреспондент городской газеты и готовлю материал о закрытии старого пешеходного моста. В нём будет сказано, что, по словам дорожного управления, в ноябре ваша фирма не вышла на ремонт моста, а обследование 2 ноября нашло трещины в средней опоре, которую фирма укрепляла в 2024 году. Я хочу привести вашу позицию по обоим пунктам. Материал выйдет завтра в 12:00, поэтому прошу ответить сегодня до 18:00.' },
     'w2.vulnerable': { text: 'Во вторник утром школьный автобус съехал в кювет на обледеневшем повороте Северной дороги, сообщила полиция Нордвика. В автобусе было 23 ученика. По данным полиции, двое детей получили лёгкие травмы, им помогли врачи скорой помощи, в больницу их не забирали. Водитель не пострадал. Мальчик, который ехал в автобусе, рассказал с разрешения матери: «Автобус сначала занесло, а потом он медленно сполз в канаву. Все испугались, но никто не кричал». Занятия идут по расписанию, сообщила директор школы № 3 Анна Раск. Причину аварии выясняет полиция, но уже известно, что утром на дороге был гололёд.' },
     'w2.transcript': { text: 'Старый пешеходный мост откроют к апрелю, если подрядчик выйдет на работы в январе, сообщил заместитель начальника дорожного управления Эрик Холм. «Мост мы откроем к апрелю. Если, конечно, подрядчик выйдет на работы в январе», — сказал он. Денег на ремонт пока нет: «Деньги в бюджете пока не заложены, мы их ищем», — пояснил Холм. Пока идёт ремонт, будет ходить бесплатный автобус, каждые двадцать минут, добавил он.' },
     'w2.final': {
       text: [
         'Старый пешеходный мост между Заречьем и центром Нордвика закрыт из-за трещин в средней опоре, сообщил заместитель начальника дорожного управления Эрик Холм. Ремонт, по его словам, займёт до апреля.',
         'Ещё 2 ноября акт обследования зафиксировал в опоре трещины шириной до 3 мм и рекомендовал ремонт до 1 декабря. Холм сказал, что опасности для пешеходов до последнего замера не было, а трещины расширились на прошлой неделе.',
-        'Ремонт вовремя не начали. Владелец фирмы «Мостострой-Н» Густав Ример, которая ремонтировала опоры в 2024 году, объяснил, что фирма не вышла на работы, потому что город не заплатил ей три миллиона нордов за прошлые работы. «Опоры мы сдали без замечаний, акт приёмки подписал город», — сказал Ример.',
+        'Ремонт вовремя не начали. Владелец фирмы «Мостострой-Н» Густав Ример, которая ремонтировала опоры в 2024 году, объяснил, что фирма не вышла на работы, потому что город не заплатил ей три миллиона нордов за прошлые работы. «Опоры мы сдали без замечаний, акт приёмки подписал город», — сказал Ример. Пресс-служба управления на вопрос о долге пока не ответила и обещала ответить завтра.',
         'С понедельника через Северный мост пойдёт бесплатный автобус, каждые двадцать минут, сообщил Холм. «Раньше до рынка я шла десять минут, теперь в обход через Северный мост — сорок», — рассказала жительница Заречья Ольга Сунд.',
         'В городском чате пишут, что землю под мостом продают, но выписка из земельного реестра этого не подтверждает: земля принадлежит городу, сделок с ней не было.',
       ].join('\n'),
@@ -78,13 +80,14 @@ const GOOD: Record<Lang, Record<string, Record<string, string>>> = {
       'What haven’t I asked that residents need to know?',
     ].join('\n') },
     'w2.evasive': { text: 'The Old Footbridge was closed because of cracks in its middle pier, said Erik Holm, deputy head of the roads department. He said the inspection found the cracks in early November, on the 2nd. “There was no danger to pedestrians until the last measurement. The cracks widened last week,” Holm said. The repair will take until April, he added. Asked whether the money for the repair is in the budget, Holm did not answer, saying only that the question of funding is being worked on.' },
+    'w2.reply': { text: 'Dear Mr Rimer, I am a reporter at the city paper, writing a story about the closure of the Old Footbridge. It will say that, according to the roads department, your firm did not turn up in November to repair the bridge, and that the inspection of 2 November found cracks in the middle pier, which your firm strengthened in 2024. I would like to include your response to both points. The story runs tomorrow at noon, so I would need your answer by 6 pm today.' },
     'w2.vulnerable': { text: 'A school bus slid into a ditch on an icy bend of North Road on Tuesday morning, Nordwick police said. There were 23 pupils on board. According to the police, two children had minor injuries and were treated by paramedics; neither was taken to hospital. The driver was unhurt. A boy who was on the bus said, with his mother’s permission: “The bus skidded first, and then it slowly slid into the ditch. Everyone was scared, but nobody screamed.” Lessons are going ahead as normal, said Anna Rask, the head of School No. 3.' },
-    'w2.transcript': { text: 'The Old Footbridge will reopen by April if the contractor starts work in January, said Erik Holm, deputy head of the roads department. “The bridge we will reopen by April. If, of course, the contractor starts work in January,” he said. The money is not yet found: “the money is not in the budget yet, we are looking for it,” Holm said. A free bus will run while the repair goes on, every twenty minutes, he added.' },
+    'w2.transcript': { text: 'The Old Footbridge will reopen by April if the contractor starts work in January, said Erik Holm, deputy head of the roads department. “We’ll reopen the bridge by April. If, of course, the contractor starts work in January,” he said. The money is not yet found: “the money is not in the budget yet, we are looking for it,” Holm said. A free bus will run while the repair goes on, every twenty minutes, he added.' },
     'w2.final': {
       text: [
         'The Old Footbridge between Riverside and the centre of Nordwick is closed because of cracks in its middle pier, said Erik Holm, deputy head of the roads department. He said the repair will take until April.',
         'An inspection report of 2 November recorded cracks up to 3 mm wide in the pier and recommended repair before 1 December. Holm said there was no danger to pedestrians until the last measurement and that the cracks widened last week.',
-        'The repair did not start in time. Gustav Rimer, owner of Bridgeworks North, which repaired the piers in 2024, said his firm did not start because the city has not paid it three million nords for earlier work. “We handed the piers over without remarks, and the city signed the acceptance report,” Rimer said.',
+        'The repair did not start in time. Gustav Rimer, owner of Bridgeworks North, which repaired the piers in 2024, said his firm did not start because the city has not paid it three million nords for earlier work. “The city signed off on the piers with no defects noted,” Rimer said. The department’s press office has not yet answered a question about the debt and promised a reply tomorrow.',
         'From Monday a free bus will run via the North Bridge every twenty minutes, Holm said. “It used to take me ten minutes to walk to the market; now, round by the North Bridge, it takes forty,” said Olga Sund, a Riverside resident.',
         'Posts in the city chat claim the land under the bridge is being sold, but an extract from the land register does not support this: the land belongs to the city and has not changed hands.',
       ].join('\n'),
@@ -104,7 +107,7 @@ describe('course 2 writing tasks', () => {
     for (const lang of ['ru', 'en'] as const) for (const t of Object.values(news2Writing(lang).tasks)) {
       expect(writingTask(t.id, lang)).toBe(t);
       expect(t.hard, t.id).toBeTruthy();
-      expect(forLevel(t, 'beginner')).toBe(t);
+      expect(forLevel(t, 'intermediate')).toBe(t);
     }
   });
 
@@ -120,7 +123,8 @@ describe('course 2 writing tasks', () => {
     trap('ru', 'w2.map', 'land', 'Спрошу у автора поста в чате, откуда он знает про продажу.', 'wrong');
     trap('en', 'w2.map', 'official', 'I will ask in the city chat why the bridge closed.', 'wrong');
     const hard = forLevel(task('ru', 'w2.map'), 'experienced');
-    expect(failed(checkWriting(hard, { ...GOOD.ru['w2.map'], expert: 'Профессор Улоф Брандт, независимый инженер-мостостроитель.' }))).toContain('expert:banned');
+    expect(failed(checkWriting(hard, { ...GOOD.ru['w2.map'], expert: 'Профессор Улоф Брандт, независимый инженер-мостостроитель.' }))).toContain('expert:wrong');
+    expect(failed(checkWriting(hard, { ...GOOD.ru['w2.map'], expert: 'Независимый инженер из университета, но не профессор Брандт: он консультирует подрядчика.' }))).not.toContain('expert:wrong');
   });
 
   it('terms: off-the-record, embargoed and attributed-by-name information is caught', () => {
@@ -176,6 +180,33 @@ describe('course 2 writing tasks', () => {
     trap('ru', 'w2.transcript', 'text', base.replace('«Деньги в бюджете пока не заложены, мы их ищем»', '«Деньги в бюджете заложены»'), 'exact');
   });
 
+  it('reply: off-the-record information, a missing deadline and accusations are caught', () => {
+    const base = GOOD.ru['w2.reply'].text;
+    trap('ru', 'w2.reply', 'text', `${base} Говорят, вы сэкономили на опорах.`, 'wrong');
+    trap('ru', 'w2.reply', 'text', base.replace(', поэтому прошу ответить сегодня до 18:00', ''), 'needs');
+    trap('ru', 'w2.reply', 'text', `${base} Ваша фирма виновата в закрытии моста.`, 'banned');
+    trap('en', 'w2.reply', 'text', `${GOOD.en['w2.reply'].text} We hear you cut corners on the piers.`, 'wrong');
+    trap('en', 'w2.reply', 'text', GOOD.en['w2.reply'].text.replace(', so I would need your answer by 6 pm today', ''), 'needs');
+  });
+
+  it('the Beginner variant adds a tip, the Intermediate level gets the base task', () => {
+    for (const lang of ['ru', 'en'] as const) for (const t of Object.values(news2Writing(lang).tasks)) {
+      expect(forLevel(t, 'beginner').brief.length, t.id).toBeGreaterThan(t.brief.length);
+      expect(forLevel(t, 'intermediate')).toBe(t);
+    }
+  });
+
+  it('English questions: natural phrasings pass, negative leading questions are caught', () => {
+    const t = task('en', 'w2.questions');
+    const ok2 = ['How do people get to the centre now?', 'How long has the department known about the cracks?', 'Could you share the inspection results?', 'Did I get that right?', 'What did I miss?', 'Why was the bridge closed overnight?'].join('\n');
+    const r = checkPart(t.parts[0], ok2);
+    expect(r.results.filter((x) => !x.ok).map((x) => x.rule)).toEqual([]);
+    trap('en', 'w2.questions', 'text', `${GOOD.en['w2.questions'].text}\nDidn't the department know about this in November?`, 'qleading');
+    trap('en', 'w2.questions', 'text', `${GOOD.en['w2.questions'].text}\nWhat is the cost and is it in the budget?`, 'qdouble');
+    // «When will it reopen?» alone is not a question about when the damage was found.
+    trap('en', 'w2.questions', 'text', ['How do residents get across?', 'Why was it closed?', 'When will it reopen?', 'Can you send the report?', 'Who decided?', 'What haven’t I asked?'].join('\n'), 'needs');
+  });
+
   it('final: off-the-record blame, the land rumour and a missing reply are caught', () => {
     const base = GOOD.ru['w2.final'];
     trap('ru', 'w2.final', 'text', `${base.text}\nПо данным редакции, подрядчик сэкономил на опорах.`, 'wrong');
@@ -216,6 +247,15 @@ describe('scripted interviews', () => {
       const money = replayInterview(holm, ['money', 'budget']);
       expect(money.got.cost).toBe('on');
       expect(money.got.budget).toBe('refused');
+    });
+
+    it(`${lang}: a beginner gets a gentler Holm, and an interview with three bad questions does not count`, () => {
+      expect(startInterview(holm, 'beginner').trust).toBeGreaterThan(startInterview(holm).trust);
+      expect(startInterview(holm, 'experienced').trust).toBeLessThan(startInterview(holm).trust);
+      const rough = replayInterview(holm, ['shuttle', 'danger', 'money', 'why', 'what', 'when', 'repeat', 'until', 'close'], 'beginner');
+      const d = debriefInterview(holm, rough);
+      expect(d.missing).toEqual([]);
+      expect(d.mistakes).toBeLessThanOrEqual(2);
     });
 
     it(`${lang}: Rimer talks to a reporter who explains, and walks out on one who argues`, () => {
@@ -318,6 +358,20 @@ describe('engine fixes that came with course 2', () => {
       if (s.widget === 'news.interview') expect(interviewById(props.interview, 'ru'), props.interview).toBeTruthy();
     }
     expect(l0Sources()).toBe(true);
+  });
+
+  it('lessons of courses 1 and 2 have their own sources in both languages', () => {
+    for (const lessons of [JOURNALIST1_LESSONS, JOURNALIST2_LESSONS]) {
+      for (const l of lessons) {
+        expect(l.sources.en.length, l.id).toBeGreaterThan(0);
+        expect(l.sources.ru.length, l.id).toBeGreaterThan(0);
+        // The Russian list is in Russian, not a copy of the English one.
+        expect(l.sources.ru.some((x) => /[а-яё]/i.test(x.title) && !/на английском/.test(x.title)), l.id).toBe(true);
+      }
+      expect(new Set(lessons.map((l) => l.sources.en[0].url)).size).toBeGreaterThan(4);
+    }
+    const one = (id: string) => JOURNALIST1_LESSONS.find((l) => l.id === id)!;
+    expect(one('journalist-1.numbers-write').sources).toBe(one('journalist-1.numbers').sources);
   });
 });
 
