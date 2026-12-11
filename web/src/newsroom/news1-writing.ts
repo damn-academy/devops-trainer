@@ -635,10 +635,12 @@ function build(lang: Lang) {
           { id: 'detect', text: p('Доля раскрытых краж упала с 30 до 24 %, на 6 процентных пунктов', 'The share solved fell from 30% to 24%, by 6 percentage points'), essential: true, marks: p(['6 (?:процентн\\p{L}* пункт|п\\.\\s?п|пункт)|шесть (?:процентн|пункт)|30\\s?%? до 24|24\\s?%? с 30|24\\s?%[^.]{0,60}30\\s?%|30\\s?%[^.]{0,60}24\\s?%'], ['6 percentage points?|six percentage points?|6 (?:pp|p\\.p\\.|points?)|six points?|30%? to 24|30 per ?cent to 24|24%? from 30|24 per ?cent from 30|24%[^.]{0,60}30%|30%[^.]{0,60}24%']) },
           { id: 'source', text: p('Назван источник данных — полиция', 'The source of the figures, the police, is named'), essential: true, marks: p(['полици'], ['police']) },
           { id: 'detectwrong', text: p('Раскрываемость упала на 6 %', 'Solved share fell by 6%'), wrong: true, figure: true, marks: p(['6\\s?%|6 процент(?!н)|шесть процент(?!н)'], ['6\\s?%|6 per ?cent(?!age)|six per ?cent(?!age)']), explain: p('Доля раскрытых краж упала с 30 до 24 %, то есть на 6 процентных пунктов, или на 20 %. «На 6 %» здесь ошибка.', 'The share of solved burglaries fell from 30% to 24%, by 6 percentage points, or by 20%. “By 6%” is wrong here.') },
-          { id: 'olddouble', text: p('В Старом городе краж стало вдвое больше', 'Old Town burglaries doubled'), wrong: true, figure: true, marks: p(['стар\\p{L}* город', 'вдвое|в два раза|в 2 раза|на 100\\s?%|удвоил'], ['old town', 'doubl|twice|two-?fold|100\\s?%|100 per ?cent']), explain: p('В Старом городе краж стало 6 вместо 3. На таких маленьких числах «вдвое» пугает, но ничего не сообщает: пишите сами числа.', 'The Old Town had 6 burglaries instead of 3. With numbers this small, “doubled” alarms readers and tells them nothing: give the numbers.') },
+          { id: 'olddouble', text: p('В Старом городе краж стало вдвое больше', 'Old Town burglaries doubled'), wrong: true, figure: true, marks: p(['стар\\p{L}* город', 'вдвое|в два раза|в 2 раза|на 100\\s?%|удвоил'], ['old town', 'doubl|twice|two-?fold|100\\s?%|100 per ?cent']), unless: p(['тр[её]х|(?<!\\d)3 (?:краж|случа)|(?<!\\d)3 до 6|шест\\p{L}* вместо|(?<!\\d)6 вместо'], ['three|(?<!\\d)3 to 6|six instead|(?<!\\d)6 instead|from 3']), explain: p('В Старом городе краж стало 6 вместо 3. На таких маленьких числах «вдвое» пугает, но ничего не сообщает: пишите сами числа.', 'The Old Town had 6 burglaries instead of 3. With numbers this small, “doubled” alarms readers and tells them nothing: give the numbers.') },
           { id: 'north', text: p('Северный район самый опасный', 'The North district is the most dangerous'), wrong: true, unless: p(['заречь|в сравнении|тогда как|а в северн'], ['riverside|compared with|whereas|while']), marks: p(['северн', 'опасн|криминальн|неблагополуч|самый высокий|больше всего краж на'], ['north', 'dangerous|crime-ridden|worst|highest rate|most burglaries per']), explain: p('В Северном районе больше всего краж в абсолютных числах, но и жителей там больше всего. В расчёте на 1000 жителей больше всего краж в Заречье: 2,5 в сравнении с 1,3 в Северном районе и 1,0 в Старом городе.', 'The North district has the most burglaries in absolute terms, but also the most residents. Per 1,000 residents Riverside has the most: 2.5, compared with 1.3 in the North district and 1.0 in the Old Town.') },
-          { id: 'scare', text: p('Вывод, которого нет в справке', 'A conclusion the figures do not support'), wrong: true, figure: true, marks: p(['работает (?:все |всё )?хуже|боятся|боится|страх|бездейству|не справляется'], ['getting worse|afraid|fear|scared|failing|not coping']), explain: p('Справка сообщает числа, а не то, хорошо ли работает полиция и боятся ли жители. Такой вывод можно привести только со ссылкой на того, кто его сделал.', 'The figures give numbers, not whether the police are doing well or whether residents are afraid. Such a conclusion can appear only attributed to whoever drew it.') },
-          { id: 'zarwrong', text: p('В Заречье краж больше на 9 %', 'Riverside burglaries up 9%'), wrong: true, figure: true, marks: p(['9\\s?%|9 процент'], ['9\\s?%|9 per ?cent']), explain: p('В Заречье краж стало больше на 9, но в процентах это 9 ÷ 36 = 0,25, то есть рост на 25 %.', 'Riverside had 9 more burglaries, but as a percentage that is 9 ÷ 36 = 0.25, a rise of 25%.') },
+          { id: 'citywrong', text: p('Неверный рост по городу', 'A wrong citywide rise'), wrong: true, figure: true, marks: p(['(?<![\\d,.])(?:40|3[,.]9|0[,.]4)\\s?%|(?<![\\d,.])40 процент'], ['(?<![\\d,.])(?:40|3\\.9|0\\.4)\\s?%|(?<![\\d,.])40 per ?cent']), explain: p('Во всём городе краж стало 103 вместо 99: рост на 4, то есть 4 ÷ 99 ≈ 4 %. Процент считают от прошлого значения.', 'Citywide there were 103 burglaries instead of 99: up 4, and 4 ÷ 99 is about 4%. A percentage is taken from the earlier figure.') },
+          { id: 'detectup', text: p('Раскрываемость выросла', 'The solved share rose'), wrong: true, figure: true, marks: p(['раскр\\p{L}*[^.]{0,60}(?:вырос|увеличил|повысил|подрос)'], ['solved[^.]{0,60}(?:rose|risen|increased|went up|grew)|(?:rose|risen|increased|went up|grew)[^.]{0,30}solved']), explain: p('Доля раскрытых краж упала: с 30 % до 24 %.', 'The share of solved burglaries fell, from 30% to 24%.') },
+          { id: 'scare', text: p('Вывод, которого нет в справке', 'A conclusion the figures do not support'), wrong: true, figure: true, marks: p(['работает (?:все |всё )?хуже|боятся|боится|страх|бездейству|не справляется|резк|стремительн|взлет|взлёт'], ['getting worse|afraid|fear|scared|failing|not coping|sharp|soar|surg|rocket']), explain: p('Справка сообщает числа, а не то, хорошо ли работает полиция и боятся ли жители. Такой вывод можно привести только со ссылкой на того, кто его сделал.', 'The figures give numbers, not whether the police are doing well or whether residents are afraid. Such a conclusion can appear only attributed to whoever drew it.') },
+          { id: 'zarwrong', text: p('В Заречье краж больше на 9 %', 'Riverside burglaries up 9%'), wrong: true, figure: true, marks: p(['(?<![\\d,.])9\\s?%|(?<![\\d,.])9 процент|заречь[^.]{0,80}(?<![\\d,.])20\\s?%'], ['(?<![\\d,.])9\\s?%|(?<![\\d,.])9 per ?cent|riverside[^.]{0,80}(?<![\\d,.])20\\s?%']), explain: p('В Заречье краж стало больше на 9, но в процентах это 9 ÷ 36 = 0,25, то есть рост на 25 %.', 'Riverside had 9 more burglaries, but as a percentage that is 9 ÷ 36 = 0.25, a rise of 25%.') },
         ],
         sources: p(['полици'], ['police']),
         ledeSource: true,
@@ -650,6 +652,7 @@ function build(lang: Lang) {
 
   const PARKING = p('парков|стоянк', 'parking|park');
   const RUMOUR_200: TextFact = { id: 'price200', text: p('Час парковки за 200 нордов', 'Parking at 200 nords an hour'), wrong: true, figure: true, marks: ['200'], explain: p('200 нордов — слух из соцсетей, мэрия его опровергла. Час будет стоить 60 нордов.', '200 nords is a social media rumour that the city hall denied. An hour will cost 60 nords.') };
+  const PRICE_WRONG: TextFact = { id: 'price', text: p('Неверная цена часа', 'A wrong hourly price'), wrong: true, figure: true, marks: p(['(?<!\\d)(?!60(?!\\d))(?!200(?!\\d))\\d{2,4} ?норд'], ['(?<!\\d)(?!60(?!\\d))(?!200(?!\\d))\\d{2,4} ?nords?']), explain: p('Час парковки будет стоить 60 нордов.', 'An hour will cost 60 nords.') };
   const RUMOUR_200_SUB: TextFact = { ...RUMOUR_200, unless: p(['опроверг|не подтверд'], ['denied|deny|not confirmed']) };
   const headlines: WritingTask = {
     id: 'w.headlines',
@@ -683,6 +686,7 @@ function build(lang: Lang) {
           { id: 'parking', text: p('Речь о парковке', 'It is about parking'), essential: true, marks: [PARKING] },
           { id: 'paid', text: p('Парковка станет платной', 'Parking will be paid'), essential: true, marks: p(['платн|плат|60|стоить|стоит'], ['pay|paid|charg|fee|60|cost|no longer free']) },
           RUMOUR_200,
+          PRICE_WRONG,
         ],
       },
       {
@@ -694,8 +698,9 @@ function build(lang: Lang) {
         max: 180,
         notSame: 'headline',
         facts: [
-          { id: 'second', text: p('Второе по важности: жители получат бесплатные разрешения, первые 15 минут бесплатно или деньги пойдут на ремонт', 'The second point: free permits for residents, the first 15 minutes free, or the money going to repairs'), essential: true, marks: p(['жител|бесплатн|15 минут|разрешени|ремонт'], ['resident|free|15 minutes|permit|repair']) },
+          { id: 'second', text: p('Второе по важности: жители получат бесплатные разрешения, первые 15 минут бесплатно или деньги пойдут на ремонт', 'The second point: free permits for residents, the first 15 minutes free, or the money going to repairs'), essential: true, marks: p(['жител|бесплатн|15 минут|разрешени|ремонт|опроверг|60 норд'], ['resident|free|15 minutes|permit|repair|denied|60 nord']) },
           RUMOUR_200_SUB,
+          PRICE_WRONG,
         ],
       },
       {
@@ -707,8 +712,9 @@ function build(lang: Lang) {
         max: 70,
         facts: [
           { id: 'parking', text: p('Речь о парковке', 'It is about parking'), essential: true, marks: [PARKING] },
-          { id: 'june', text: p('С 1 июня', 'From 1 June'), essential: true, marks: p(['июн'], ['june']) },
+          { id: 'june', text: p('С 1 июня', 'From 1 June'), essential: true, marks: p(['июн|(?<!\\d)0?1[./]0?6(?!\\d)'], ['june|(?<!\\d)0?1[./]0?6(?!\\d)']) },
           RUMOUR_200,
+          PRICE_WRONG,
         ],
       },
     ],

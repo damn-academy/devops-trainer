@@ -440,3 +440,30 @@ describe('persona round 2026-12-11: Oleg', () => {
     expect(failed(checkWriting(RU.tasks.sourcing, { text: t }))).toContain('text:wrong');
   });
 });
+
+describe('persona round 2026-12-11: Alina, run 1', () => {
+  const N = GOOD.ru['w.numbers'].text;
+  const H = GOOD.ru['w.headlines'];
+  it('«вдвое» with the numbers beside it is accepted', () => {
+    expect(failed(checkWriting(RU.tasks.numbers, { text: N.replace('В Старом городе краж стало 6 вместо 3.', 'В Старом городе краж стало вдвое больше, но речь идёт о трёх и шести случаях.') }))).toEqual([]);
+    expect(failed(checkWriting(RU.tasks.numbers, { text: N.replace('В Старом городе краж стало 6 вместо 3.', 'В Старом городе краж стало в два раза больше, 6 вместо 3.') }))).toEqual([]);
+  });
+  it('wrong percentages, a rising solved share and «резко» are caught', () => {
+    for (const bad of [
+      N.replace('на 4 % больше', 'на 40 % больше'),
+      N.replace('то есть на 25 %', 'то есть на 20 %'),
+      N.replace('Доля раскрытых краж снизилась с 30 до 24 %, то есть на 6 процентных пунктов.', 'Доля раскрытых краж выросла на 6 процентных пунктов, с 30 до 24 %.'),
+      N.replace('В Заречье число краж выросло', 'В Заречье число краж резко выросло'),
+    ]) expect(failed(checkWriting(RU.tasks.numbers, { text: bad }))).toContain('text:wrong');
+  });
+  it('«3,9 %» is not explained as the Riverside error', () => {
+    const r = checkWriting(RU.tasks.numbers, { text: N.replace('на 4 % больше', 'на 3,9 % больше') });
+    expect(JSON.stringify(r)).not.toContain('9 ÷ 36');
+    expect(failed(r)).toContain('text:wrong');
+  });
+  it('a wrong price is caught, «01.06» and a denied rumour are accepted', () => {
+    expect(failed(checkWriting(RU.tasks.headlines, { ...H, headline: 'С 1 июня час парковки в Старом городе будет стоить 600 нордов' }))).toContain('headline:wrong');
+    expect(failed(checkWriting(RU.tasks.headlines, { ...H, push: 'Парковка в Старом городе станет платной с 01.06' }))).toEqual([]);
+    expect(failed(checkWriting(RU.tasks.headlines, { ...H, subhead: 'Час будет стоить 60 нордов, а не 200, как писали в соцсетях: в мэрии эти слухи опровергли' }))).toEqual([]);
+  });
+});
