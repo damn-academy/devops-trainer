@@ -337,7 +337,7 @@ const block: Block = {
   hidden: true,
   title: bi('Новости', 'News'),
   summary: bi(
-    'Курс 1 профессии «Журналист»: что делает событие новостью, факт, мнение и слух, атрибуция и цитаты, лид и структура заметки, числа, заголовки и подзаголовки, обновления и поправки. К каждой теме есть задание на письмо, а в конце — тестовое задание из двух частей: новость и её обновление после новых фактов.',
+    'Курс 1 профессии «Журналист»: что делает событие новостью, факт, мнение и слух, атрибуция и цитаты, лид и структура заметки, числа, заголовки и подзаголовки, обновления и поправки. К каждой теме есть письменное задание, а в конце — тестовое задание из двух частей: новость и её обновление после новых фактов.',
     'Course 1 of the journalist profession: what makes news, fact, opinion and rumour, attribution and quotes, the lede and the structure of a story, numbers, headlines and subheads, updates and corrections. Every topic has a writing task, and the course ends with a two-part test assignment: a story and its update after new facts.',
   ),
   checklistStep: null,
