@@ -11,7 +11,7 @@ import type { Lesson } from '../../core/types';
 import { topicLesson, trainer, SOURCES } from './common';
 
 const page = (text: string, rules: string[], count = 8, id = 'trainer') =>
-  trainer(id, 'proof.page', bi('вычитка страницы', 'proofreading a page'), { text, rules, count, mix: { orth: 1 } });
+  trainer(id, 'proof.page', id === 'trainer' ? bi('вычитка страницы', 'proofreading a page') : bi('вычитка страницы, вторая часть', 'proofreading a page, part two'), { text, rules, count, mix: { orth: 1 } });
 
 const ROOTS = topicLesson({
   id: 'proofreader.orth-roots',
@@ -99,7 +99,7 @@ Nouns in *-ий*, *-ия* and *-ие* end in *и* in the prepositional case: *в
 
 The second trainer covers the endings of verbs and nouns and the suffixes of participles.`,
     ],
-    practice: [page('own-orth-suffixes-1', ['orth.ending', 'orth.suffix'], 6, 'trainer-2')],
+    practice: [page('own-orth-suffixes-1', ['orth.ending', 'orth.suffix-participle'], 6, 'trainer-2')],
   },
 });
 
@@ -234,14 +234,14 @@ const NAMES = topicLesson({
   body: [
     `Имена, числа и буква «ё» — места, где ошибку замечает каждый читатель: неверную фамилию писателя, «1990-ых» на обложке или «все» вместо «всё», из-за которого фразу приходится перечитывать.
 
-Иноязычные имена и фамилии корректор сверяет со словарём имён или с энциклопедией, потому что их передача на русский язык закреплена традицией: «Хемингуэй», а не «Хэмингуэй». Двойные имена пишутся через дефис: «Жан-Жак Руссо». Служебные слова в западноевропейских фамилиях («ван», «да», «де», «фон») пишутся со строчной и раздельно: «Леонардо да Винчи», «Людвиг ван Бетховен». У этого правила есть исключения, закреплённые традицией: «Ван Гог», «Эль Греко», «Дос Пассос». Восточные части имён со значением «сын» пишутся иначе, обычно со строчной через дефис: «Турсун-заде», «Мамед-оглы».
+Иноязычные имена и фамилии корректор сверяет со словарём имён или с энциклопедией, потому что их передача на русский язык закреплена традицией: «Хемингуэй», а не «Хэмингуэй». Двойные имена пишутся через дефис: «Жан-Жак Руссо». Первая часть двойного французского имени не склоняется: «книги Жан-Жака Руссо». Служебные слова в западноевропейских фамилиях («ван», «да», «де», «фон») пишутся со строчной и раздельно: «Леонардо да Винчи», «Людвиг ван Бетховен». У этого правила есть исключения, закреплённые традицией: «Ван Гог», «Эль Греко», «Дос Пассос». Восточные части имён со значением «сын» пишутся иначе, обычно со строчной через дефис: «Турсун-заде», «Мамед-оглы».
 
 У порядкового числительного, записанного арабскими цифрами, через дефис ставят наращение, то есть последнюю букву или две последние буквы окончания. Одна буква ставится, если перед последней буквой окончания стоит гласная: «2-й этаж» («второй»), «5-я полоса» («пятая»). Две буквы ставятся, если перед последней буквой стоит согласная: «5-го числа», «10-му автору». В обозначении десятилетий наращение состоит из одной буквы: «в 1990-х годах», а не «1990-ых». Количественные числительные наращения не получают: пишут «пяти лет» словами или «5 лет» цифрами, но не «5-ти лет». Века и тома обозначают римскими цифрами без наращения: «XIX век», «в XIX веке», «II том».
 
 Буква «ё» в обычных текстах ставится выборочно. Справочник «Правила русской орфографии и пунктуации» 2006 года рекомендует ставить её там, где без неё слово можно прочитать неверно: «всё готово» и «все довольны», «мы узнаём» и «мы узнаем», «совершённый подвиг» и «совершенный рисунок», а также в фамилиях и географических названиях. Обязательна «ё» во всём тексте в книгах для детей младшего возраста, в учебниках для младших школьников и для иностранцев, изучающих русский язык, и в текстах с проставленными ударениями. Если издание решило ставить «ё» последовательно, корректор проверяет, что она стоит во всех словах, где нужна. В этом курсе «ё» ставится везде, поэтому тренажёр считает слово без неё ошибкой.`,
     `Names, numbers and the letter *ё* are where every reader notices an error: a misspelt name of a writer, *1990-ых* on a cover, or *все* for *всё*, which makes the reader go back over the sentence.
 
-Foreign names are checked against a dictionary of names or an encyclopedia, because their rendering in Russian is fixed by tradition: *Хемингуэй*, not *Хэмингуэй*. Double first names take a hyphen: *Жан-Жак Руссо*. The particles of Western European surnames (*ван*, *да*, *де*, *фон*) are lowercase and written apart: *Леонардо да Винчи*, *Людвиг ван Бетховен*. Tradition makes some exceptions: *Ван Гог*, *Эль Греко*, *Дос Пассос*. Eastern name parts meaning “son of” follow another pattern, usually lowercase after a hyphen: *Турсун-заде*, *Мамед-оглы*.
+Foreign names are checked against a dictionary of names or an encyclopedia, because their rendering in Russian is fixed by tradition: *Хемингуэй*, not *Хэмингуэй*. Double first names take a hyphen: *Жан-Жак Руссо*. The first part of a double French name does not decline: *книги Жан-Жака Руссо*. The particles of Western European surnames (*ван*, *да*, *де*, *фон*) are lowercase and written apart: *Леонардо да Винчи*, *Людвиг ван Бетховен*. Tradition makes some exceptions: *Ван Гог*, *Эль Греко*, *Дос Пассос*. Eastern name parts meaning “son of” follow another pattern, usually lowercase after a hyphen: *Турсун-заде*, *Мамед-оглы*.
 
 An ordinal number in Arabic figures takes a short case ending after a hyphen: the last letter or the last two letters of the word’s ending. One letter is used when a vowel precedes the last letter of the ending: *2-й этаж* (*второй*), *5-я полоса* (*пятая*). Two letters are used when a consonant precedes it: *5-го числа*, *10-му автору*. Decades take one letter: *в 1990-х годах*, not *1990-ых*. Cardinal numbers take no ending: *пяти лет* in words or *5 лет* in figures, never *5-ти лет*. Centuries and volumes are given in Roman numerals with no ending: *XIX век*, *в XIX веке*, *II том*.
 

@@ -62,6 +62,8 @@ export interface Candidate {
   rule: string;
   /** Wrong forms of the text in [s, e): each is not a dictionary word, or is a form the context forbids. */
   wrong: string[];
+  /** Other right forms the norm accepts here («50» as well as «пятидесяти»). */
+  accept?: string[];
 }
 
 /** A place where a mark is wrong to insert: the injector may add one there. */

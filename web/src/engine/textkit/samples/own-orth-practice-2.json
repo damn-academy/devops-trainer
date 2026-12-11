@@ -186,10 +186,9 @@
     {"s":121,"e":128,"rule":"orth.root","wrong":["вмищает"]},
     {"s":168,"e":175,"rule":"orth.root","wrong":["вырасла"]},
     {"s":253,"e":256,"rule":"orth.yo","wrong":["Все"]},
-    {"s":317,"e":326,"rule":"orth.ne-adj","wrong":["не которые"]},
     {"s":343,"e":353,"rule":"gram.government","wrong":["опозданию","опоздании"]},
     {"s":357,"e":363,"rule":"orth.hyphen","wrong":["пол-дня","пол дня"]},
-    {"s":381,"e":390,"rule":"orth.prefix","wrong":["розобрали"]},
+    {"s":381,"e":390,"rule":"orth.prefix","wrong":["расобрали"]},
     {"s":391,"e":398,"rule":"gram.agreement","wrong":["тяжёлому","тяжёлым"]},
     {"s":450,"e":463,"rule":"orth.ne-verb","wrong":["неперепутать"]},
     {"s":453,"e":463,"rule":"orth.root","wrong":["перепотать"]},
@@ -206,7 +205,6 @@
     {"s":828,"e":837,"rule":"orth.root","wrong":["кирпечные"]},
     {"s":844,"e":854,"rule":"orth.together","wrong":["досих пор","до сихпор"]},
     {"s":907,"e":914,"rule":"orth.together","wrong":["хотябы"]},
-    {"s":926,"e":937,"rule":"orth.root","wrong":["рукаводство"]},
     {"s":938,"e":950,"rule":"orth.ne-verb","wrong":["невозражает"]}
   ],
   "inserts": [

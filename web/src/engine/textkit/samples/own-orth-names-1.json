@@ -120,7 +120,7 @@
     {"s":166,"e":169,"rule":"orth.name","wrong":["Ван"]},
     {"s":170,"e":179,"rule":"orth.capital","wrong":["бетховена"]},
     {"s":184,"e":190,"rule":"orth.number","wrong":["1990-ых","1990х"]},
-    {"s":219,"e":229,"rule":"orth.number","wrong":["50-ти"]},
+    {"s":219,"e":229,"rule":"orth.number","wrong":["50-ти"],"accept":["50"]},
     {"s":274,"e":277,"rule":"orth.number","wrong":["2-ой","2-ий"]},
     {"s":285,"e":294,"rule":"orth.derived-prep","wrong":["В течении"]},
     {"s":287,"e":294,"rule":"gram.government","wrong":["течению","течением"]},

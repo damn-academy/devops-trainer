@@ -57,6 +57,8 @@ const DASHES = topicLesson({
 
 Минус (−) — математический знак, он шире дефиса и стоит на высоте середины цифр. Его набирают слитно с числом: «−25${NB}°C». Дефис вместо минуса короче и стоит ниже, поэтому в числе выглядит как случайная чёрточка.
 
+В документации и интерфейсах то же правило действует для текста, но не для кода. В командах, ключах командной строки, именах файлов, адресах и фрагментах программ чёрточки не меняют: в «--force», «report-2026.pdf» и «x - 1» стоят дефисы, и тире там сломало бы команду. Такие места в рукописи обычно выделены моноширинным шрифтом, и корректор их не трогает. Для текста интерфейса правило прежнее: «версии 1.2–1.4», «шаг 1 из 3», «Загрузка${NB}— 40${NB}%».
+
 Символы, которые разбирают другие уроки, в тренажёре этого урока уже набраны верно.`,
     `Authors type a hyphen wherever a stroke is needed, and the proofreader decides where the text needs an em dash, a hyphen, an en dash or a minus. The choice decides how a sentence reads and where a line can break.
 
@@ -67,6 +69,8 @@ The em dash (—) is a punctuation mark between words. In Russian it is set with
 Figures that mark a range take a dash without spaces: *страницы 45–48*, *в${NB}1990–2000${NB}гг.*, *13:00–14:00*. Russian typesetting uses the en dash (–) here, as English does, though many Russian editions use the em dash, so the trainer accepts both. If the range is written with *от… до* or *с… до*, no dash is needed: *от${NB}45 до 48${NB}страниц*, *с${NB}8:00 до 20:00*.
 
 The minus (−) is a mathematical sign, wider than the hyphen and sitting at the mid-height of the figures. It is set closed up to the number: *−25${NB}°C*. A hyphen in its place is shorter and sits lower, so in a number it looks like a stray mark.
+
+In documentation and interfaces the same rule holds for prose but not for code. In commands, command-line options, file names, addresses and program fragments the strokes stay as they are: *--force*, *report-2026.pdf* and *x - 1* contain hyphens, and a dash would break the command. Such places are usually set in a monospaced font in the manuscript, and the proofreader leaves them alone. Interface text follows the usual rule: *версии 1.2–1.4*, *шаг 1 из 3*, *Загрузка${NB}— 40${NB}%*.
 
 In this lesson’s trainer the characters that other lessons cover are already set.`,
   ],
@@ -83,7 +87,7 @@ const NBSP = topicLesson({
 
 Неразрывный пробел ставят после однобуквенных слов: предлогов, союзов и местоимения «я» («в${NB}библиотеке», «с${NB}гранками», «а${NB}заявку», «Я${NB}перечитал»). Иначе короткое слово остаётся в конце строки, оторванное от слова, к которому относится. После двухбуквенных слов («по», «на», «от») многие издания тоже ставят неразрывный пробел, но правила этого не требуют, поэтому тренажёр принимает и обычный, и неразрывный пробел.
 
-Число соединяют неразрывным пробелом с единицей измерения и с сокращённым словом: «12${NB}кг», «3${NB}км», «12${NB}500${NB}экз.», «с${NB}1926${NB}г.». Числа из пяти и более цифр делят на группы по три разряда, и между группами тоже стоит неразрывный пробел: «245${NB}000${NB}рублей». Четырёхзначные числа на группы не делят: «1926», «2500». Дробную часть отделяют запятой, а не точкой: «2,5${NB}кг». Единицы измерения сокращают без точки, а диапазон с единицей записывают так: «5–7${NB}кг».
+Число соединяют неразрывным пробелом с единицей измерения, с сокращённым словом и со словом, которое оно считает («245${NB}000${NB}рублей», «5${NB}страниц», «шаг${NB}1 из 3»): «12${NB}кг», «3${NB}км», «12${NB}500${NB}экз.», «с${NB}1926${NB}г.». Числа из пяти и более цифр делят на группы по три разряда, и между группами тоже стоит неразрывный пробел: «245${NB}000${NB}рублей». Четырёхзначные числа на группы не делят: «1926», «2500». Дробную часть отделяют запятой, а не точкой: «2,5${NB}кг». Единицы измерения сокращают без точки, а диапазон с единицей записывают так: «5–7${NB}кг».
 
 Инициалы не отрывают друг от друга и от фамилии: «А.${NB}С.${NB}Белов», «И.${NB}Петров». Сокращения из нескольких слов тоже не разрывают: «т.${NB}е.», «и${NB}т.${NB}д.». Знаки параграфа и номера отделяют от числа неразрывным пробелом: «§${NB}12», «№${NB}7». Кроме того, неразрывный пробел ставят перед тире внутри предложения, о чём говорилось в прошлом уроке.
 
@@ -92,7 +96,7 @@ const NBSP = topicLesson({
 
 A non-breaking space follows one-letter words: prepositions, conjunctions and the pronoun *я* (*в${NB}библиотеке*, *с${NB}гранками*, *а${NB}заявку*, *Я${NB}перечитал*). Otherwise the short word dangles at the end of a line, cut off from the word it belongs to. Many editions also put one after two-letter words (*по*, *на*, *от*), but the rules do not require it, so the trainer accepts either space there.
 
-A number is joined by a non-breaking space to its unit and to an abbreviated word: *12${NB}кг*, *3${NB}км*, *12${NB}500${NB}экз.*, *с${NB}1926${NB}г.* Numbers of five or more digits are split into groups of three, with a non-breaking space between the groups: *245${NB}000${NB}рублей*. Russian uses a space here, where English uses a comma. Four-digit numbers are not split: *1926*, *2500*. The decimal separator is a comma, not a point: *2,5${NB}кг*. Units are abbreviated without a full stop, and a range with a unit is written *5–7${NB}кг*.
+A number is joined by a non-breaking space to its unit, to an abbreviated word and to the word it counts (*245${NB}000${NB}рублей*, *5${NB}страниц*, *шаг${NB}1 из 3*): *12${NB}кг*, *3${NB}км*, *12${NB}500${NB}экз.*, *с${NB}1926${NB}г.* Numbers of five or more digits are split into groups of three, with a non-breaking space between the groups: *245${NB}000${NB}рублей*. Russian uses a space here, where English uses a comma. Four-digit numbers are not split: *1926*, *2500*. The decimal separator is a comma, not a point: *2,5${NB}кг*. Units are abbreviated without a full stop, and a range with a unit is written *5–7${NB}кг*.
 
 Initials are never parted from each other or from the surname: *А.${NB}С.${NB}Белов*, *И.${NB}Петров*. Abbreviations of several words are not parted either: *т.${NB}е.*, *и${NB}т.${NB}д.* The section and number signs are joined to the number by a non-breaking space: *§${NB}12*, *№${NB}7*. Finally, a non-breaking space goes before a dash inside a sentence, as the previous lesson explained.
 
@@ -135,7 +139,7 @@ const LAYOUT = topicLesson({
 
 Висячей называют строку, которая оторвана от своего абзаца переходом на другую полосу. Висят последняя строка абзаца, которая открывает новую полосу, и первая строка абзаца, которая стоит последней на полосе. Верстальщик убирает висячую строку вгонкой или выгонкой: немного сжимает или растягивает пробелы в абзаце, чтобы тот стал на строку короче или длиннее.
 
-Перенос делит слово по слогам. Нельзя оставлять на строке или переносить на следующую одну букву («о-поры»), отделять «й», «ь» и «ъ» от предыдущей буквы («бол-ьшой») и разбивать аббревиатуры. Сочетания согласных правила разрешают делить по-разному: «биб-лиотеку» и «би-блиотеку» одинаково верны. Подряд допускается не больше четырёх строк, которые кончаются переносом, а последнюю строку полосы стараются не заканчивать переносом.
+Перенос делит слово по слогам. Нельзя оставлять на строке или переносить на следующую одну букву («о-поры»), отделять «й», «ь» и «ъ» от предыдущей буквы («бол-ьшой») и разбивать аббревиатуры. Сочетания согласных правила разрешают делить по-разному: «биб-лиотеку» и «би-блиотеку» одинаково верны. Подряд допускается не больше четырёх строк, которые кончаются переносом. Переносить слово с нечётной полосы на следующую, чётную, нельзя: читателю пришлось бы переворачивать страницу посреди слова, а внутри разворота такой перенос допустим.
 
 Строку нельзя разрывать там, где в наборе должен стоять неразрывный пробел: между числом и единицей («240${NB}м»), между инициалами и фамилией, после однобуквенного предлога. Тире внутри предложения не должно начинать строку, а однобуквенный предлог не должен её заканчивать.
 
@@ -146,7 +150,7 @@ const LAYOUT = topicLesson({
 
 Russian calls a line cut off from its paragraph by a page break *висячая строка*, a hanging line. English names the two cases separately: a widow is the last line of a paragraph at the top of a new page, and an orphan is the first line of a paragraph at the foot of a page. The typesetter removes them by tightening or loosening the spacing of the paragraph so that it loses or gains a line; Russian typesetters call this *вгонка* and *выгонка*.
 
-Hyphenation splits a word by syllables. A single letter must not stay on a line or start the next one (*о-поры*), *й*, *ь* and *ъ* must not be parted from the letter before them (*бол-ьшой*), and abbreviations are not split. Clusters of consonants may be split in more than one way: *биб-лиотеку* and *би-блиотеку* are equally right. A page should not have more than four hyphenated lines in a row, and its last line should not end in a hyphen.
+Hyphenation splits a word by syllables. A single letter must not stay on a line or start the next one (*о-поры*), *й*, *ь* and *ъ* must not be parted from the letter before them (*бол-ьшой*), and abbreviations are not split. Clusters of consonants may be split in more than one way: *биб-лиотеку* and *би-блиотеку* are equally right. No more than four hyphenated lines may follow one another. A word must not break from an odd-numbered page to the next, even-numbered one, because the reader would turn the page in the middle of a word; within a spread such a break is allowed.
 
 A line must not break where typesetting needs a non-breaking space: between a number and its unit (*240${NB}м*), between initials and a surname, after a one-letter preposition. A dash inside a sentence must not open a line, and a one-letter preposition must not end it.
 

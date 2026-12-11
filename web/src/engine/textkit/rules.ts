@@ -63,7 +63,8 @@ export const RULES: Rule[] = [
   // Spelling
   r('orth.root', 'безударные и чередующиеся гласные в корне', 'Unstressed and alternating vowels in the root'),
   r('orth.prefix', 'приставки на З и С, буква Ы после приставки, разделительный Ъ', 'Prefixes ending in З or С, Ы after a prefix, the hard sign'),
-  r('orth.suffix', 'гласные в суффиксах существительных, глаголов и причастий', 'Vowels in suffixes of nouns, verbs and participles'),
+  r('orth.suffix', 'суффиксы существительных и глаголов: ик и ек, чик и щик, ова и ыва, гласная перед суффиксом л', 'Suffixes of nouns and verbs: ик and ек, чик and щик, ова and ыва, the vowel before л'),
+  r('orth.suffix-participle', 'суффиксы действительных причастий настоящего времени: ущ/ющ у первого спряжения, ащ/ящ у второго', 'Suffixes of active present participles: ущ/ющ in the first conjugation, ащ/ящ in the second'),
   r('orth.ending', 'личные окончания глаголов и падежные окончания существительных', 'Verb endings and noun case endings'),
   r('orth.ni', 'частицы НЕ и НИ и приставки НЕ- и НИ- в местоимениях и наречиях', 'НЕ and НИ: particles, and prefixes in negative pronouns and adverbs'),
   r('orth.together', 'слитное и раздельное написание', 'Written as one word or as two'),
@@ -77,8 +78,8 @@ export const RULES: Rule[] = [
   r('orth.ne-adj', 'слитное и раздельное написание НЕ с существительными, прилагательными, наречиями и причастиями', 'НЕ with nouns, adjectives, adverbs and participles'),
   r('orth.pre-pri', 'правописание приставок ПРЕ- и ПРИ-', 'The prefixes ПРЕ- and ПРИ-'),
   r('orth.tsya', '-ТСЯ и -ТЬСЯ в глаголах: мягкий знак пишется в неопределённой форме и не пишется в третьем лице', '-ТСЯ and -ТЬСЯ: ь in the infinitive, none in the third person'),
-  r('orth.hyphen', 'написание через дефис', 'Hyphenated spelling'),
-  r('orth.capital', 'прописная буква в именах собственных и названиях', 'Capital letters in proper names and titles'),
+  r('orth.hyphen', 'дефис: где он нужен и где его быть не должно', 'The hyphen: where it belongs and where it does not'),
+  r('orth.capital', 'прописная или строчная буква в именах собственных, названиях, датах и должностях', 'Capital or lowercase letters in proper names, titles, dates and positions'),
   r('orth.variant', 'устаревшее написание из источника: верно и оно, и написание по современной норме', 'An old spelling kept from the source: both it and today’s spelling are right'),
   r('orth.derived-prep', 'правописание производных предлогов (в течение, вследствие, ввиду)', 'Derived prepositions (в течение, вследствие, ввиду)'),
   // Grammar

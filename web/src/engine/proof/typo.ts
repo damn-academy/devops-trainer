@@ -9,7 +9,7 @@ import { t } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import { scoreSlots, type SlotScore } from '../refcompare/gaps';
 import { buildTypoExercise, degrade, SLOT_OPTIONS, slotAccept, slotRule, typografReference, type TypoExercise, type TypoPiece } from '../textkit/typography';
-import { disputeButton, disputesFooter, PASS_SCORE, pct, pickTexts, precisionText, ruleTitle, textHeader, type TextProps } from './common';
+import { arrowKeys, disputeButton, disputesFooter, PASS_SCORE, pct, pickTexts, precisionText, ruleTitle, textHeader, type TextProps } from './common';
 import { L } from './strings';
 import { ruleMatches } from '../textkit/rules';
 import './proof.css';
@@ -26,16 +26,42 @@ export interface TypoProps extends TextProps {
 }
 
 const visible = (s: string, inv: boolean) => {
-  if (s === ' ') return inv ? '°' : ' ';
+  if (s === ' ') return inv ? '⍽' : ' ';
   if (s === ' ') return inv ? '·' : ' ';
   return s;
 };
 
-const NAMES: Record<string, () => string> = { ' ': () => t(L.space), ' ': () => t(L.nbsp), '-': () => t(L.hyphenName), '–': () => t(L.enDashName), '—': () => t(L.emDashName), '−': () => t(L.minusName) };
+const NAMES: Record<string, () => string> = { ' ': () => t(L.space), ' ': () => t(L.nbsp), '-': () => t(L.hyphenName), '–': () => t(L.enDashName), '—': () => t(L.emDashName), '−': () => t(L.minusName), '…': () => t(L.ellipsisName), '...': () => t(L.dotsName) };
 const optionLabel = (s: string) => NAMES[s]?.() ?? s;
 const optionButton = (s: string) => (NAMES[s] && s.trim() ? `${s} ${NAMES[s]()}` : optionLabel(s));
 
 const LIST_MAX = 30;
+
+/** Wrap a slot that is not a space together with the letters touching it, so a line never breaks inside a word. */
+function keepWords(para: HTMLElement): void {
+  const nodes = [...para.childNodes];
+  const glued = (n: Node | undefined) => n instanceof HTMLElement && n.classList.contains('ty-slot') && !n.classList.contains('ty-space');
+  for (let i = 0; i < nodes.length; i++) {
+    if (!glued(nodes[i])) continue;
+    let a = i;
+    let b = i;
+    while (glued(nodes[b + 1]) || (nodes[b + 1]?.nodeType === 3 && glued(nodes[b + 2]) && !/\s/.test(nodes[b + 1].textContent!))) b++;
+    const word = h('span.ty-word');
+    const prev = nodes[a - 1];
+    const next = nodes[b + 1];
+    para.insertBefore(word, nodes[a]);
+    if (prev?.nodeType === 3) {
+      const m = /\S+$/.exec(prev.textContent!);
+      if (m) { prev.textContent = prev.textContent!.slice(0, m.index); word.append(m[0]); }
+    }
+    for (let k = a; k <= b; k++) word.append(nodes[k]);
+    if (next?.nodeType === 3) {
+      const m = /^\S+/.exec(next.textContent!);
+      if (m) { next.textContent = next.textContent!.slice(m[0].length); word.append(m[0]); }
+    }
+    i = b;
+  }
+}
 
 export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mounted {
   const props = (raw ?? {}) as TypoProps;
@@ -61,7 +87,7 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
   const resetBtn = h('button.btn.ghost', { type: 'button' }, t(L.reset)) as HTMLButtonElement;
   const footer = disputesFooter();
   const credit = h('p.small.muted.pf-credit');
-  box.append(head, h('p.pf-howto', {}, t(L.howtoTypo), props.rules?.length ? ` ${t(L.typoScope)}` : ''), h('label.pf-toggle', {}, toggle, ' ', t(L.invisibles)), text, palette, h('div.pf-actions', {}, checkBtn, resetBtn), out, footer, credit);
+  box.append(head, h('p.pf-howto', {}, props.rules?.length ? `${t(L.howtoTypoScoped)} ${t(L.typoScope)}` : t(L.howtoTypo)), h('label.pf-toggle', {}, toggle, ' ', t(L.invisibles)), text, palette, h('div.pf-actions', {}, checkBtn, resetBtn), out, footer, credit);
   root.append(box);
   toggle.onchange = () => { inv = toggle.checked; draw(); };
 
@@ -118,7 +144,10 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
         if (st === 'missed' || st === 'wrong') el.title = `${t(L.expected)}: ${optionLabel(ex.expected[p.id])}`;
         el.dataset.slot = p.id;
         el.onclick = () => {
-          if (result) return;
+          if (result) {
+            palette.replaceChildren(h('p.pf-sel', {}, `${t(L.expected)}: ${optionLabel(ex!.expected[p.id])} · ${t(L.yours)}: ${optionLabel(v)} · ${t(L.rule)}: ${ruleTitle(ruleOf(p))}`));
+            return;
+          }
           active = active === p.id ? null : p.id;
           draw();
           // The palette takes the focus, so the keyboard reaches the options at once.
@@ -127,6 +156,7 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
         paras[paras.length - 1].append(el);
       }
     }
+    for (const para of paras) keepWords(para);
     text.replaceChildren(...paras);
     if (refocus) { (text.querySelector(`[data-slot="${refocus}"]`) as HTMLElement | null)?.focus({ preventScroll: true }); refocus = null; }
     palette.replaceChildren();
@@ -134,7 +164,7 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
     if (piece && !result) {
       palette.append(
         h('p.pf-sel', {}, t(L.palette)),
-        h('div.pf-quick', {}, ...SLOT_OPTIONS[piece.kind].map((o) => h(`button.btn.small.pf-q${slot(piece) === o ? '.on' : ''}`, { type: 'button', onclick: () => { answers[piece.id] = o; refocus = piece.id; active = null; draw(); } }, optionButton(o)))),
+        arrowKeys(h('div.pf-quick', {}, ...SLOT_OPTIONS[piece.kind].map((o) => h(`button.btn.small.pf-q${slot(piece) === o ? '.on' : ''}`, { type: 'button', onclick: () => { answers[piece.id] = o; refocus = piece.id; active = null; draw(); } }, optionButton(o))))),
         h('div.pf-row', {}, h('button.btn.small.ghost', { type: 'button', onclick: () => { active = null; draw(); } }, t(L.close))),
       );
     }

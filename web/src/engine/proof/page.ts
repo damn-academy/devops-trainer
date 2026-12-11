@@ -169,8 +169,10 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
     for (const r of errors) {
       const label = r.status === 'found' ? L.found : r.status === 'wrong' ? L.foundWrong : L.missed;
       const learner = r.learner ?? r.item.shown;
+      const around = r.item.shown.trim().length <= 2 ? context(r.item.span).replace(/\s+/g, ' ').trim() : '';
       rows.push(h(`li.pf-item.pf-${r.status}`, {},
         h('strong', {}, t(label)), ': ',
+        around ? h('span.pf-ctx', {}, `…${around}… `) : null,
         h('span.pf-shown', {}, `«${showSpaces(r.item.shown, true) || '⁁'}»`), ' → ', h('span.pf-accept', {}, r.item.accept[0] ? `«${showSpaces(r.item.accept[0], true)}»` : t(L.nothing)),
         r.status === 'wrong' && r.learner !== undefined ? [' · ', `${t(L.yours)}: «${showSpaces(r.learner, true)}»`] : null,
         h('br'), h('span.small', {}, `${t(L.rule)}: ${ruleTitle(r.item.rule)}`),
@@ -182,6 +184,7 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
       dictNotes.set(i, note);
       rows.push(h('li.pf-item.pf-extra', {},
         h('strong', {}, t(x.trap ? L.trap : L.extra)), ': ',
+        x.original.trim().length <= 2 ? h('span.pf-ctx', {}, `…${context(x.window).replace(/\s+/g, ' ').trim()}… `) : null,
         h('span.pf-shown', {}, `«${showSpaces(x.original, true) || '⁁'}»`), ' → ', h('span', {}, x.learner ? `«${showSpaces(x.learner, true)}»` : t(L.nothing)), ' ', note,
         disputeButton({ exercise: `proof.page:${current.id}`, textId: current.id, seed: variant.seed, itemId: x.trap?.id, rule: x.trap?.rule, shown: context(x.window), learner: x.learner }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.())));
     });

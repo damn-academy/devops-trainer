@@ -7,7 +7,7 @@
 import { h } from '../../core/dom';
 import { t } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
-import { disputeButton, disputesFooter, PASS_SCORE, pct, precisionText } from './common';
+import { arrowKeys, disputeButton, disputesFooter, PASS_SCORE, pct, precisionText } from './common';
 import { DEFECT_KINDS, layoutById, LAYOUTS, type DefectKind, type LayoutLine } from './layouts';
 import { L } from './strings';
 import './proof.css';
@@ -70,6 +70,7 @@ export function mountLayout(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mo
 
   const kindTitle = (k: DefectKind) => t(DEFECT_KINDS.find((d) => d.id === k)!.title);
 
+  let back: number | null = null;
   const draw = () => {
     let n = 0;
     pagesEl.replaceChildren(...layout.pages.map((page, pi) => h('div.ly-page', {},
@@ -96,10 +97,12 @@ export function mountLayout(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mo
           }
           active = active === i ? null : i;
           draw();
+          if (active !== null) (palette.querySelector('.ly-kinds button') as HTMLElement | null)?.focus({ preventScroll: true });
         };
         return el;
       }))));
     drawPalette();
+    if (back !== null) { (pagesEl.querySelector(`[data-line="${back}"]`) as HTMLElement | null)?.focus({ preventScroll: true }); back = null; }
   };
 
   const drawPalette = () => {
@@ -117,10 +120,10 @@ export function mountLayout(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mo
     }
     palette.append(
       h('p.pf-sel', {}, `${t(L.lineSelected)}: «${ln.t}»`),
-      h('div.pf-quick.ly-kinds', {}, ...DEFECT_KINDS.map((k) => h(`button.btn.small.pf-q${marks.get(i) === k.id ? '.on' : ''}`, { type: 'button', onclick: () => { marks.set(i, k.id); active = null; draw(); } }, t(k.title)))),
+      arrowKeys(h('div.pf-quick.ly-kinds', {}, ...DEFECT_KINDS.map((k) => h(`button.btn.small.pf-q${marks.get(i) === k.id ? '.on' : ''}`, { type: 'button', onclick: () => { marks.set(i, k.id); active = null; back = i; draw(); } }, t(k.title))))),
       h('div.pf-row', {},
-        marks.has(i) ? h('button.btn.small.ghost', { type: 'button', onclick: () => { marks.delete(i); active = null; draw(); } }, t(L.unmark)) : null,
-        h('button.btn.small.ghost', { type: 'button', onclick: () => { active = null; draw(); } }, t(L.close))),
+        marks.has(i) ? h('button.btn.small.ghost', { type: 'button', onclick: () => { marks.delete(i); active = null; back = i; draw(); } }, t(L.unmark)) : null,
+        h('button.btn.small.ghost', { type: 'button', onclick: () => { active = null; back = i; draw(); } }, t(L.close))),
     );
   };
 
@@ -129,7 +132,6 @@ export function mountLayout(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mo
     active = null;
     checkBtn.disabled = true;
     draw();
-    const found = result.defects.filter((d) => d.status === 'found').length;
     const rows = [
       ...result.defects.map((d) => {
         const ln = lines[d.line];
@@ -146,9 +148,9 @@ export function mountLayout(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mo
         disputeButton({ exercise: `proof.layout:${layout.id}`, textId: layout.id, itemId: `line${i}`, shown: lines[i].t, learner: marks.get(i)!, expected: '' }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.()))),
     ];
     out.replaceChildren(
-      h('p.pf-score', {}, h('strong', {}, `${t(L.score)}: ${result.score}`), ' · ', `${t(L.recall)}: ${found} / ${result.defects.length} (${pct(result.recall)})`, ' · ', `${t(L.precision)}: ${precisionText(result.precision, marks.size, t(L.noChanges))}`),
+      h('p.pf-score', {}, h('strong', {}, `${t(L.score)}: ${result.score}`), ' · ', `${t(L.recall)}: ${String(Math.round(result.recall * result.defects.length * 10) / 10).replace('.', t(L.decimalSep))} / ${result.defects.length} (${pct(result.recall)})`, ' · ', `${t(L.precision)}: ${precisionText(result.precision, marks.size, t(L.noChanges))}`),
       h('ul.pf-items', {}, ...rows),
-      h('p.small', {}, t(L.legendLayout)),
+      h('p.small', {}, `${t(L.legendLayout)} ${t(L.halfPoint)}`),
       h('p.small.muted', {}, t(L.scoreHow)),
       h('p', {}, t(result.score >= PASS_SCORE ? L.passed : L.notPassedLayout)),
     );

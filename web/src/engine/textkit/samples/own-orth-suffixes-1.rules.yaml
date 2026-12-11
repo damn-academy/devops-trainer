@@ -14,8 +14,8 @@ candidates:
   - { at: "‸клеят‸", rule: orth.ending, wrong: ["клеют"] }
   - { at: "‸ненавидят‸", rule: orth.ending, wrong: ["ненавидют"] }
   - { at: "‸видишь‸", rule: orth.ending, wrong: ["видешь"] }
-  - { at: "‸Колеблющийся‸", rule: orth.suffix, wrong: ["Колеблящийся"] }
-  - { at: "‸зависящий‸", rule: orth.suffix, wrong: ["зависющий"] }
+  - { at: "‸Колеблющийся‸", rule: orth.suffix-participle, wrong: ["Колеблящийся"] }
+  - { at: "‸зависящий‸", rule: orth.suffix-participle, wrong: ["зависющий"] }
   - { at: "‸конференции‸", rule: orth.ending, wrong: ["конференцие"] }
   - { at: "‸планетарии‸", rule: orth.ending, wrong: ["планетарие"] }
   - { at: "‸надеялся‸", rule: orth.suffix, wrong: ["надеился"] }

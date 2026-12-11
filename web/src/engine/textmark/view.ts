@@ -36,7 +36,7 @@ const NBSP = /[  ]/u;
 
 export function showSpaces(s: string, on: boolean): string {
   if (!on) return s;
-  return s.replace(/[  ]/gu, '°').replace(/ /g, '·');
+  return s.replace(/[  ]/gu, '⍽').replace(/ /g, '·');
 }
 
 /** Token offsets for a DOM point inside the marker (mouse selection). */

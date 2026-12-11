@@ -54,7 +54,7 @@ export const topicLesson = (spec: TopicSpec): Lesson => ({
   sections: [
     { id: 'theory', kind: 'text', step: 'explain', body: bi(spec.body[0], spec.body[1]) },
     ...spec.practice,
-    ...(spec.more ? [{ id: 'theory-2', kind: 'text', step: 'explain', body: bi(spec.more.body[0], spec.more.body[1]) } as Section, ...spec.more.practice] : []),
+    ...(spec.more ? [{ id: 'theory-2', kind: 'text', step: 'explain', title: bi('теория, вторая часть', 'theory, part two'), body: bi(spec.more.body[0], spec.more.body[1]) } as Section, ...spec.more.practice] : []),
   ],
 });
 

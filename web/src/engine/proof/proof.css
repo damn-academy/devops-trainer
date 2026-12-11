@@ -35,7 +35,7 @@
 .tm-del { text-decoration: line-through; text-decoration-color: var(--c-err); text-decoration-thickness: 2px; }
 .tm-case { text-decoration: underline double var(--c-tls); text-underline-offset: 3px; }
 .tm-sup {
-  position: absolute; left: 0; bottom: 1.15em; white-space: nowrap; pointer-events: none;
+  position: absolute; left: 0; bottom: 1.15em; white-space: nowrap; pointer-events: none; z-index: 2;
   font: 600 0.78rem/1 var(--font-ui); color: var(--c-tls); background: var(--surface); padding: 0 2px; border-radius: 2px;
 }
 .tm-delsign { color: var(--c-err); }
@@ -100,6 +100,7 @@
 .gp-rule { display: inline-block; vertical-align: -1.2em; margin: 0 4px 0 -2px; max-width: 14em; font: 0.66rem/1.1 var(--font-ui); color: var(--muted); white-space: normal; }
 .ty-slot { padding: 0 1px; white-space: pre; box-shadow: inset 0 -1px 0 var(--c-muted, #999); }
 .ty-space { min-width: 0.5em; display: inline-block; }
+.ty-word { white-space: nowrap; }
 @media (pointer: coarse) { .ty-space { min-width: 0.9em; } }
 .ty-slot:focus-visible { outline: 2px solid var(--c-tls); }
 .ty-slot:hover { background: var(--bg-2); }

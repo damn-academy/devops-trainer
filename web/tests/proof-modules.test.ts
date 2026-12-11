@@ -17,6 +17,7 @@ import { ruleMatches } from '../src/engine/textkit/rules';
 import { textById } from '../src/engine/textkit/samples';
 import { slotAccept, slotRule } from '../src/engine/textkit/typography';
 import { scoreMarks } from '../src/engine/refcompare/score';
+import { renderMarker } from '../src/engine/textmark/view';
 
 const events: { kind: string; score?: number }[] = [];
 let completed = 0;
@@ -59,6 +60,15 @@ describe('module 3: spelling', () => {
         }
       }
     }
+  });
+
+  it('accepts every right form a candidate lists: «пятидесяти» and «50» for «50-ти»', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const v = inject(textById('own-orth-names-1')!, { seed, count: 2, mix: { orth: 1 }, rules: ['orth.number'] });
+      const item = v.key.find((k) => k.kind === 'error' && k.shown === '50-ти');
+      if (item) { expect(item.accept).toEqual(['пятидесяти', '50']); return; }
+    }
+    throw new Error('no variant planted «50-ти»');
   });
 
   it('accepts only the letter ё where the rules require it', () => {
@@ -173,6 +183,39 @@ describe('module 6: layout', () => {
     click([...root.querySelectorAll('button')].find((b) => b.textContent === 'Проверить'));
     expect(events.at(-1)).toMatchObject({ kind: 'x.proof.layout', score: 100 });
     expect(completed).toBe(1);
+    m.dispose();
+  });
+});
+
+describe('keyboard', () => {
+  it('makes the page text one tab stop that the arrow keys walk and Enter selects, with a gap after the last word', () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const picked: unknown[] = [];
+    const render = () => renderMarker(root, { text: 'Один два.\nТри', marks: [], onSelect: (sel) => { picked.push(sel); render(); } });
+    render();
+    const stops = [...root.querySelectorAll<HTMLElement>('.tm-tok')];
+    expect(stops.filter((el) => el.tabIndex === 0).length).toBe(1);
+    expect(root.querySelectorAll('.tm-eol').length).toBe(2);
+    stops[0].focus();
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(picked.at(-1)).toEqual({ kind: 'span', start: 5, end: 8 });
+    expect((document.activeElement as HTMLElement).dataset.s).toBe('5');
+  });
+
+  it('moves between the defect types with the arrow keys and returns the focus to the line', () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const m = mountLayout(root, { page: 'bridge' }, ctx);
+    click(root.querySelector('.ly-line[data-line="2"]'));
+    const kinds = [...root.querySelectorAll<HTMLElement>('.ly-kinds button')];
+    expect(document.activeElement).toBe(kinds[0]);
+    kinds[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(document.activeElement).toBe(kinds[1]);
+    click(kinds[1]);
+    expect((document.activeElement as HTMLElement).dataset.line).toBe('2');
     m.dispose();
   });
 });

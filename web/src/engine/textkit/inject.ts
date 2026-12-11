@@ -51,7 +51,7 @@ export function typographyFaults(text: string): Fault[] {
 /** Every fault the annotation allows, before the seed chooses. */
 export function faultPool(ann: AnnotatedText): Fault[] {
   const pool: Fault[] = [];
-  for (const c of ann.candidates) pool.push({ group: c.rule.startsWith('gram.') ? 'gram' : 'orth', rule: c.rule, s: c.s, e: c.e, repl: c.wrong });
+  for (const c of ann.candidates) pool.push({ group: c.rule.startsWith('gram.') ? 'gram' : 'orth', rule: c.rule, s: c.s, e: c.e, repl: c.wrong, ...(c.accept ? { alt: c.accept } : {}) });
   for (const p of ann.punct) {
     // In a list the typical fault is the mark of the other pattern: a full stop for a semicolon, «1.» for «1)».
     const swap = LIST_SWAP[p.rule]?.[p.mark];

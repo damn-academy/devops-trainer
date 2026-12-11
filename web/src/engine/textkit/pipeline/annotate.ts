@@ -43,7 +43,7 @@ export interface Overrides {
    * `force` says the wrong form is a real word that this context forbids
    * («все» for «всё», «кампания» for «компания»).
    */
-  candidates?: { at: string; rule: string; wrong: string[]; force?: boolean }[];
+  candidates?: { at: string; rule: string; wrong: string[]; force?: boolean; accept?: string[] }[];
 }
 
 export interface Report {
@@ -385,7 +385,7 @@ export function annotate(src: CleanSource, ov: Overrides, morph: Morph, speller:
     const orig = text.slice(s, e);
     const ok = [...new Set(o.wrong)].filter((x) => x !== orig && (o.force || x.includes(' ') || !known(x)));
     if (ok.length !== new Set(o.wrong).size) report.badAnchors.push(`candidate ${o.at}: a wrong form is a dictionary word, add force: true if the context forbids it`);
-    if (ok.length) manual.push({ s, e, rule: o.rule, wrong: ok });
+    if (ok.length) manual.push({ s, e, rule: o.rule, wrong: ok, ...(o.accept?.length ? { accept: o.accept } : {}) });
   }
   candidates.unshift(...manual);
   // One candidate per span: the first class wins.

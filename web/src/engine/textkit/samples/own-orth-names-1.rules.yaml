@@ -14,7 +14,7 @@ candidates:
   - { at: "и ‸все‸ довольны", rule: orth.yo, wrong: ["всё"], force: true }
   - { at: "‸узнаём‸", rule: orth.yo, wrong: ["узнаем"], force: true }
   - { at: "‸совершённый‸", rule: orth.yo, wrong: ["совершенный"], force: true }
-  - { at: "‸пятидесяти‸", rule: orth.number, wrong: ["50-ти"] }
+  - { at: "‸пятидесяти‸", rule: orth.number, wrong: ["50-ти"], accept: ["50"] }
 skip:
   - { at: "‸Винчи‸" }
   - { at: "‸Руссо‸" }

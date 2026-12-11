@@ -17,7 +17,7 @@ candidates:
   - { at: "‸выросла‸", rule: orth.root, wrong: ["вырасла"] }
   - { at: "‸Всё‸ это время", rule: orth.yo, wrong: ["Все"], force: true }
   - { at: "‸полдня‸", rule: orth.hyphen, wrong: ["пол-дня", "пол дня"] }
-  - { at: "‸разобрали‸", rule: orth.prefix, wrong: ["розобрали"] }
+  - { at: "‸разобрали‸", rule: orth.prefix, wrong: ["расобрали"] }
   - { at: "‸перепутать‸", rule: orth.root, wrong: ["перепотать"] }
   - { at: "‸поднимаются‸", rule: orth.tsya, wrong: ["поднимаються"] }
   - { at: "в ‸неотапливаемом‸", rule: orth.ne-adj, wrong: ["не отапливаемом"], force: true }
@@ -26,4 +26,5 @@ candidates:
   - { at: "‸кирпичные‸", rule: orth.root, wrong: ["кирпечные"] }
   - { at: "‸до сих пор‸", rule: orth.together, wrong: ["досих пор", "до сихпор"] }
   - { at: "‸хотя бы‸", rule: orth.together, wrong: ["хотябы"] }
-  - { at: "‸руководство‸", rule: orth.root, wrong: ["рукаводство"] }
+skip:
+  - { at: "‸некоторые‸" }
