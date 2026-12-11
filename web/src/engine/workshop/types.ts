@@ -8,7 +8,7 @@
 import type { Bi } from '../../core/i18n';
 
 /** A learner-visible text: a { ru, en } pair, picked by the site's language. */
-export type Text = Bi | string;
+export type Text = Bi;
 
 /** What every goal check gets: when each reached goal was reached. */
 export interface GoalFacts {

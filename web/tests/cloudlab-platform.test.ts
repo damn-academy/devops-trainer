@@ -99,6 +99,9 @@ describe('cloudlab: steps', () => {
     const ids = ALL_GOALS.map((g) => g.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const g of ALL_GOALS) expect(t(g.hint, 'en').length).toBeGreaterThan(5);
+    // Every learner-visible text has both languages, so the site's language picks it.
+    const texts = PARTS.flatMap((p) => [p.title, ...p.body, ...p.goals.flatMap((g) => [g.text, g.hint])]);
+    for (const x of texts) expect(x.ru && x.en, JSON.stringify(x)).toBeTruthy();
   });
 
   it('ticks the first part from cluster facts and typed commands', () => {
