@@ -12,6 +12,7 @@ import { exchange, type Exchange, type ExchangeAi } from './exchange';
 import { css } from './widget';
 import { T, nplural, tx } from './strings';
 import { prose } from './world';
+import { q } from './drill-strings';
 import { LEDE_RUBRIC, VERDICTS, checkFactcheck, checkLede, checkPyramid, ledeRubricPrompt, shuffled, type FactcheckAnswer, type Verdict } from './trainers';
 
 const mark = (ok: boolean) => (ok ? '✓ ' : '✗ ');
@@ -56,8 +57,12 @@ export function mountLede(el: HTMLElement, props: unknown, ctx: WidgetCtx, servi
       const tick = () => { left.textContent = `${tx(T.left)}: ${nplural(Math.max(0, item.seconds - Math.floor((now() - started) / 1000)), T.seconds)}`; };
       tick();
       timer = setInterval(tick, 500);
+      queueMicrotask(() => box.scrollIntoView?.({ block: 'start' }));
       box.replaceChildren(h('ul', {}, ...item.facts.map((f) => h('li', {}, prose(f.text)))), left, ta, button(tx(T.ledeCheck), () => {
         clearInterval(timer);
+        // The clock stops with the check; the verdict is brought into view.
+        left.textContent = `${tx(T.left)}: ${nplural(Math.max(0, item.seconds - Math.floor((now() - started) / 1000)), T.seconds)} · ${tx(T.stopped)}`;
+        queueMicrotask(() => result.scrollIntoView?.({ block: 'start' }));
         const r = checkLede(item, ta.value, (now() - started) / 1000);
         result.replaceChildren(
           h('p', {}, h('strong', {}, tx(r.passed ? T.passed : T.notPassed))),
@@ -118,7 +123,14 @@ export function mountPyramid(el: HTMLElement, props: unknown, ctx: WidgetCtx): M
   const { root, done } = frame(el);
   let order = shuffled(PYRAMID, randomSeed());
   const result = h('div', { role: 'status' });
-  const lostText = (id: string) => `«${prose(PYRAMID.paragraphs.find((p) => p.id === id)!.text).slice(0, 60)}…»`;
+  // The start of a paragraph, cut at a word boundary.
+  const start = (id: string) => {
+    const text = prose(PYRAMID.paragraphs.find((p) => p.id === id)!.text);
+    if (text.length <= 70) return text;
+    const cut = text.slice(0, 70);
+    return `${cut.slice(0, cut.lastIndexOf(' '))}…`;
+  };
+  const lostText = (id: string) => q(start(id));
   const draw = () => {
     const list = h('ol', {}, ...order.map((pid, i) => h('li', {},
       h('p', {}, prose(PYRAMID.paragraphs.find((p) => p.id === pid)!.text)),
@@ -131,7 +143,7 @@ export function mountPyramid(el: HTMLElement, props: unknown, ctx: WidgetCtx): M
         h('p', {}, h('strong', {}, tx(r.passed ? T.passed : T.notPassed))),
         h('p', {}, `${tx(T.order)}: ${r.correctPairs} / ${r.pairs} (${r.score}%)`),
         r.misplaced.length
-          ? h('ul', {}, ...r.misplaced.map((m) => h('li', {}, `«${prose(PYRAMID.paragraphs.find((p) => p.id === m.id)!.text).slice(0, 60)}…» ${tx(m.move === 'up' ? T.moveUp : T.moveDown)}`)))
+          ? h('ul', {}, ...r.misplaced.map((m) => h('li', {}, `${q(start(m.id))} ${tx(m.move === 'up' ? T.moveUp : T.moveDown)}`)))
           : h('p', {}, tx(T.allInPlace)),
         h('h4', {}, tx(T.cut)),
         h('ul', {}, ...r.cuts.map((c) => h('li', {}, `${nplural(c.keep, T.keep)}: `, c.lost.length ? h('span.nr-false', {}, `${tx(T.lost)}: ${c.lost.map(lostText).join('; ')}`) : '✓'))));

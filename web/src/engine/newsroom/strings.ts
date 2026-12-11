@@ -178,6 +178,7 @@ export const T = {
   moveUp: bi('стоит ниже, чем нужно', 'should be higher'),
   moveDown: bi('стоит выше, чем нужно', 'should be lower'),
   allInPlace: bi('Все абзацы на своих местах.', 'Every paragraph is in place.'),
+  stopped: bi('таймер остановлен', 'timer stopped'),
   lost: bi('выпадает главное', 'an essential paragraph is cut'),
   factcheck: bi('Фактчекинг по досье', 'Fact-checking a dossier'),
   unanswered: bi('выберите вердикт', 'choose a verdict'),

@@ -300,6 +300,9 @@ export function mountStory(el: HTMLElement, _props: unknown, ctx: WidgetCtx, ser
     ...STORY.materials.map((m) => h('details', { open: true }, h('summary', {}, prose(m.title)), h('div.dr-material', {}, ...prose(m.text).split('\n').map((x) => h('p', {}, x))))),
     h('label', {}, tx(D.headline), hl),
     h('label', {}, tx(D.storyText), ta), counter,
+    // On a phone the materials are screens above the field: a folded copy under it saves scrolling back to check a figure or a quote.
+    h('details.dr-materials-again', {}, h('summary', {}, tx(D.materialsAgain)),
+      ...STORY.materials.map((m) => h('div.dr-material', {}, h('strong', {}, prose(m.title)), ...prose(m.text).split('\n').map((x) => h('p', {}, x))))),
     button(tx(D.storyCheck), () => {
       const r = checkStory(STORY, hl.value, ta.value);
       const lines: HTMLElement[] = [

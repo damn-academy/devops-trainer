@@ -153,8 +153,8 @@ function build(lang: Lang) {
         why: p('«Признался» внушает, что директор скрывал что-то постыдное и его вынудили сказать правду. Если это не так, глагол обвиняет человека без доказательств. Нейтральный вариант — «сказал» или «сообщил».', '“Admitted” suggests he was hiding something shameful and was made to tell the truth. If that is not so, the verb accuses him without evidence. The neutral choice is “said”.'),
       },
       {
-        id: 'known', kind: 'choice', answer: 'none', text: p('Как известно, ремонт затянется до сентября.', 'As is well known, the repairs will drag on until September.'),
-        why: p('«Как известно» — кому известно? Оборот выдаёт утверждение за общее знание и прячет, что источника нет. Кроме того, «затянется» — оценка.', '“As is well known” — known to whom? The phrase passes a claim off as common knowledge and hides that there is no source. “Drag on” is a judgement too.'),
+        id: 'known', kind: 'choice', answer: 'vague', text: p('Как известно, ремонт затянется до сентября.', 'As is well known, the repairs will drag on until September.'),
+        why: p('«Как известно» — кому известно? Это размытая ссылка: оборот выдаёт утверждение за общее знание и прячет, что настоящего источника нет. Кроме того, слово «затянется» несёт оценку.', '“As is well known” — known to whom? This is a vague source: the phrase passes a claim off as common knowledge and hides that there is no real source. “Drag on” is a judgement too.'),
         whyNot: { vague: p('Размытый источник хотя бы намекает на говорящего, а «как известно» не называет никого.', 'A vague source at least hints at a speaker; “as is well known” names no one.') },
       },
       { id: 'data', kind: 'choice', answer: 'neutral', text: p('По данным департамента транспорта, ремонт продлится до сентября.', 'According to the transport department, the repairs will last until September.'), why: p('Источник — ведомство, которое отвечает за ремонт, и формула «по данным» ничего не оценивает.', 'The source is the department in charge of the repairs, and “according to” judges nothing.') },
@@ -170,7 +170,7 @@ function build(lang: Lang) {
         whyNot: { vague: p('Источник был бы размытым, если бы текст не объяснял, кто этот человек и почему его имя не названо. Здесь объяснено и то, и другое.', 'The source would be vague without saying who this is and why there is no name. Here both are explained.') },
       },
       { id: 'sources', kind: 'choice', answer: 'vague', text: p('Как сообщают источники, подрядчика сменят.', 'Sources say the contractor will be replaced.'), why: p('«Источники» без всякого пояснения — самая слабая атрибуция: читатель не знает ни сколько их, ни откуда они это знают.', '“Sources” with no explanation is the weakest attribution: the reader knows neither how many there are nor how they know.') },
-      { id: 'always', kind: 'choice', answer: 'loaded', text: p('Депутат Орлов в очередной раз обрушился на мэрию.', 'Council member Orlov once again lashed out at the city hall.'), why: p('«Как всегда» — оценка автора: она намекает, что критику Орлова не стоит принимать всерьёз. Новость пересказывает, что именно сказал депутат.', '“As usual” is the writer’s judgement: it hints that Orlov’s criticism need not be taken seriously. A news story reports what exactly he said.') },
+      { id: 'always', kind: 'choice', answer: 'loaded', text: p('Депутат Орлов в очередной раз обрушился на мэрию.', 'Council member Orlov once again lashed out at the city hall.'), why: p('Глагол «обрушился» и оборот «в очередной раз» оценивают депутата: они намекают, что его критику не стоит принимать всерьёз. Новость пересказывает, что именно сказал Орлов, глаголом «раскритиковал» или «сказал».', '“Lashed out” and “once again” judge the council member: they hint that his criticism need not be taken seriously. A news story reports what exactly Orlov said, with “criticised” or “said”.') },
     ],
   };
 
@@ -334,7 +334,7 @@ function build(lang: Lang) {
       'We will not be able to open the bridge by September. The crack in the pier turned out to be deeper than the first inspection showed. If the city pays for an extra night shift, we will finish by November, and if not, by the end of January. I understand that people are tired of the detour; I sit in those traffic jams myself every day.',
     ),
     task: p(
-      'Напишите абзац новости (от 25 до 80 слов) о том, что ремонт Северного моста затягивается. В абзаце должна быть хотя бы одна прямая цитата Евы Ланг в кавычках-«ёлочках», слово в слово.',
+      'Напишите абзац новости (от 25 до 80 слов) о том, что ремонт Северного моста затягивается. В абзаце должна быть хотя бы одна прямая цитата Евы Ланг в кавычках, слово в слово.',
       'Write one news paragraph (25 to 80 words) reporting that the North Bridge repairs are running late. It must contain at least one direct quote from Eva Lang in quotation marks, word for word.',
     ),
     facts: [

@@ -165,8 +165,8 @@ export const PYRAMID_FARE: PyramidItem = {
     { id: 'p2', essential: true, text: 'Льготы для школьников и пенсионеров сохранятся, а проездной на месяц подорожает на 20 %.' },
     { id: 'p3', text: '«Топливо за год подорожало на треть, и держать старую цену мы больше не можем», — сказал на заседании председатель транспортной комиссии совета Карл Вебер.' },
     { id: 'p4', text: 'Против голосовали четыре депутата из 25. Депутат Анна Орлова предложила сначала проверить расходы перевозчика, но предложение не прошло.' },
-    { id: 'p5', text: 'В последний раз проезд дорожал три года назад, тогда цена выросла на 8 %.' },
-    { id: 'p6', text: 'Городские автобусы перевозят около 90 тысяч пассажиров в день.' },
+    { id: 'p5', text: 'Городские автобусы перевозят около 90 тысяч пассажиров в день.' },
+    { id: 'p6', text: 'В последний раз проезд дорожал три года назад, тогда цена выросла на 8 %.' },
   ],
 };
 
@@ -174,12 +174,12 @@ export const PYRAMID_FARE_EN: PyramidItem = {
   id: 'pyramid.fare',
   title: 'Bus fares to rise from 1 March',
   paragraphs: [
-    { id: 'p1', essential: true, text: 'Bus fares in the city will rise by 12%, from 50 to 56 nords, from 1 March, the city council decided on Wednesday.' },
+    { id: 'p1', essential: true, text: 'The city council decided on Wednesday to raise bus fares by 12%, from 50 to 56 nords, from 1 March.' },
     { id: 'p2', essential: true, text: 'Discounts for schoolchildren and pensioners will stay, while the monthly pass will go up by 20%.' },
     { id: 'p3', text: '“Fuel has gone up by a third in a year, and we can no longer hold the old fare,” Karl Weber, who chairs the council’s transport committee, told the meeting.' },
     { id: 'p4', text: 'Four of the 25 council members voted against. Councillor Anna Orlova proposed auditing the bus operator’s costs first, but the proposal failed.' },
-    { id: 'p5', text: 'Fares last went up three years ago, by 8%.' },
-    { id: 'p6', text: 'City buses carry about 90,000 passengers a day.' },
+    { id: 'p5', text: 'City buses carry about 90,000 passengers a day.' },
+    { id: 'p6', text: 'Fares last went up three years ago, by 8%.' },
   ],
 };
 
