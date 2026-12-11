@@ -9,7 +9,7 @@ export interface SimScenario {
   turnUnit: Bi;
   prompt: { ru: string; en: string };
   world?: string;
-  department?: string;
+  department?: Bi;
   russianPrompt?: boolean;
 }
 export type Difficulty = 'soft' | 'like-life' | 'hard';

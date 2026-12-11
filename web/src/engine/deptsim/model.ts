@@ -53,7 +53,7 @@ export function buildPrompt(scenario: SimScenario, opts: SimOptions, lang: Lang)
   if (!compatibleCompany(scenario, opts)) throw new Error('Scenario requires the Incubating Lumenmesh legend');
   const values: Record<string, string> = {
     SEED: String(opts.seed >>> 0), DICE: diceTable(opts.seed), DIFFICULTY: difficultyTexts[opts.difficulty][lang],
-    TURNS: String(opts.turns), TURN_UNIT: scenario.turnUnit[lang], COMPANY: companyText(opts, lang), WORLD: scenario.world ?? '', DEPARTMENT: scenario.id === 'events.kubecon' ? eventDepartment(opts) : scenario.id === 'oss.incubation' ? incubationDepartment(scenario.department ?? '', opts) : scenario.department ?? '', LANG_RULES: strings.langRules[lang],
+    TURNS: String(opts.turns), TURN_UNIT: scenario.turnUnit[lang], COMPANY: companyText(opts, lang), WORLD: scenario.world ?? '', DEPARTMENT: departmentText(scenario, opts, lang), LANG_RULES: strings.langRules[lang],
   };
   const source = scenario.id === 'oss.incubation'
     ? scenario.prompt[lang].replace(/Бюджеты, размеры команды и показатели[^\n]+/, 'Если в карточке компании указаны числа мейнтейнеров, их организаций и пользователей, берите их; если нет, берите значения из описания отдела. Не пересчитывайте эти числа под стадию компании. Записывайте те же числа в блок state и в GOVERNANCE.')
@@ -91,9 +91,22 @@ export function trimHistory(messages: readonly ChatMessage[]): ChatMessage[] {
   return [...messages.filter(m => m.role === 'system'), ...history.filter((_, i) => i === ledger || i >= tail)];
 }
 
+function departmentText(scenario: SimScenario, opts: SimOptions, lang: Lang): string {
+  if (scenario.id === 'events.kubecon') return eventDepartment(opts);
+  const department = scenario.department?.[lang] ?? '';
+  return scenario.id === 'oss.incubation' ? incubationDepartment(department, opts, lang) : department;
+}
+
 /** Stage-specific targets; do not relabel graduation criteria as incubation criteria. */
-export function incubationDepartment(department: string, opts: SimOptions): string {
+export function incubationDepartment(department: string, opts: SimOptions, lang: Lang = 'ru'): string {
   if (opts.cncfStart !== 'sandbox') return department;
+  if (lang === 'en') return department
+    .replace('The project recently moved from Sandbox to Incubating.', 'The project is at the Sandbox level.')
+    .replace(/The goal for this period[^\n]+/, 'The goal for this period is to prepare the project for a future application to the Incubating level. Check the work against the Incubating application template: documented project governance that does not depend on a single company, with decisions recorded; the process by which people become maintainers and stop being maintainers, with examples; the maintainers’ current employers and enough active maintainers for the size of the project; a contributor ladder, public communication channels and contribution activity; the architecture, the roadmap and the release process; the vulnerability reporting process, roles in responding to vulnerabilities, access control, a security self-assessment and the basic OpenSSF Best Practices badge (passing); at least three independent adopters (use in development and testing also counts), a public list of adopters and integrations, a TOC review and five to seven candidates for interviews; a technical review, a governance review and a general project review. Keep required evidence separate from recommended evidence. An external security audit and maintainers from at least two organizations are not required for acceptance at this stage. Source: https://github.com/cncf/toc/blob/main/.github/ISSUE_TEMPLATE/template-incubation-application.md')
+    .replace('Security audit readiness from 0 to 100; an audit through the foundation takes several months, and there is a queue for it.', 'Security self-assessment readiness from 0 to 100; track the security policy and the vulnerability reporting process.')
+    .replace('including the maintainer track', 'in the formats available to the project')
+    .replace('for Incubating projects', 'for Sandbox projects')
+    .replace('Graduated-level criteria', 'Incubating-level criteria');
   return department
     .replace('Проект недавно перешёл с уровня Sandbox на уровень Incubating.', 'Проект находится на уровне Sandbox.')
     .replace(/Цель на этот срок[^\n]+/, 'Цель на этот срок — подготовить проект к будущей заявке на уровень Incubating. Сверяйтесь с шаблоном заявки на Incubating: задокументированное управление проектом, не зависящее от одной компании, и записанные решения; порядок, по которому люди становятся мейнтейнерами и перестают ими быть, с примерами; текущие места работы мейнтейнеров и достаточное для объёма проекта число активных мейнтейнеров; лестница участника, публичные каналы общения и активность вклада; архитектура, дорожная карта и процесс выпусков; порядок сообщения об уязвимостях, роли при ответе на них, контроль доступа, самооценка безопасности и базовый значок OpenSSF Best Practices (passing); не меньше трёх независимых пользователей (подходит и использование в разработке и тестах), публичный список пользователей и интеграций, проверка TOC и пять–семь кандидатов на интервью; техническая проверка, проверка управления и общая проверка проекта. Отделяйте обязательные свидетельства от рекомендованных. Внешний аудит безопасности и мейнтейнеры не меньше чем из двух организаций для принятия на этой стадии не требуются. Источник: https://github.com/cncf/toc/blob/main/.github/ISSUE_TEMPLATE/template-incubation-application.md')
