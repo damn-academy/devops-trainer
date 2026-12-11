@@ -140,11 +140,19 @@ export function states(f: TextFact, text: string): boolean {
 
 /** Split into sentences, keeping quoted speech with its sentence. */
 export function sentencesOf(text: string): string[] {
-  return text
+  const parts = text
     .replace(/\s+/g, ' ')
     .split(/(?<=[.!?…»"”])\s+(?=[«"“\p{Lu}\d])/u)
     .map((s) => s.trim())
     .filter(Boolean);
+  // «№», "No. 14", «ул. Садовая», «84 млн.» do not end a sentence.
+  const out: string[] = [];
+  for (const p of parts) {
+    const prev = out.at(-1);
+    if (prev && /(?:^|[\s(])(?:No|Nos|Mr|Mrs|Ms|Dr|St|ул|г|д|им|млн|тыс|п|ст)\.$/u.test(prev)) out[out.length - 1] = `${prev} ${p}`;
+    else out.push(p);
+  }
+  return out;
 }
 
 /** A wrong fact counts as stated only in a sentence that asserts it: a sentence that reports it as a rumour or a doubt does not. */
@@ -251,7 +259,8 @@ export const LOADED_VERBS = [
 export function quotedFragments(text: string): string[] {
   const out: string[] = [];
   for (const m of text.matchAll(/«([^«»]+)»|“([^“”]+)”|"([^"]+)"/g)) out.push((m[1] ?? m[2] ?? m[3]).trim());
-  return out.filter((q) => words(q).length > 0);
+  // One or two words in quotation marks are usually a name («Мостострой», «Север»), not a quote.
+  return out.filter((q) => words(q).length >= 3);
 }
 
 /** The text without its quoted speech: the speaker's own words are not the writer's opinion. */
@@ -346,7 +355,7 @@ export function checkStory(a: StoryAssignment, headline: string, text: string): 
     return s ? [{ id: f.id, sentence: s }] : [];
   });
   const quotable = a.materials.filter((m) => m.quotable).map((m) => m.text).join('\n');
-  const invented = quotedFragments(text).filter((q) => words(q).length >= 2 && !matchQuote(q, quotable, 0).ok);
+  const invented = quotedFragments(text).filter((q) => !matchQuote(q, quotable, 0).ok);
   const noReply = a.replies.filter((r) => states(byId(r.accusation), text) && !states(byId(r.reply), text)).map((r) => r.accusation);
   const h = checkHeadline({ id: `${a.id}.headline`, story: text, ...a.headline }, headline);
   const style = styleIssues('', unquoted(text));
