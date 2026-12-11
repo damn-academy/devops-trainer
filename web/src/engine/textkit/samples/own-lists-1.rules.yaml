@@ -1,0 +1,25 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "проверяет‸:", rule: punct.generalizing-colon }
+  - { at: "1‸) заголовки", rule: punct.list-number }
+  - { at: "подзаголовки‸;", rule: punct.list }
+  - { at: "2‸) подписи", rule: punct.list-number }
+  - { at: "фотографиям‸;", rule: punct.list }
+  - { at: "3‸) даты", rule: punct.list-number }
+  - { at: "даты‸, имена", rule: punct.homogeneous }
+  - { at: "числа‸;", rule: punct.list }
+  - { at: "4‸) номера", rule: punct.list-number }
+  - { at: "страниц‸.", rule: punct.list }
+  - { at: "1‸. Автор", rule: punct.list-number }
+  - { at: "2‸. Редактор", rule: punct.list-number }
+  - { at: "3‸. Верстальщик", rule: punct.list-number }
+  - { at: "4‸. Корректор", rule: punct.list-number }
+candidates:
+  - { at: "1) ‸заголовки‸", rule: orth.list, wrong: ["Заголовки"], force: true }
+  - { at: "2) ‸подписи‸", rule: orth.list, wrong: ["Подписи"], force: true }
+  - { at: "3) ‸даты‸", rule: orth.list, wrong: ["Даты"], force: true }
+  - { at: "4) ‸номера‸", rule: orth.list, wrong: ["Номера"], force: true }
+  - { at: "1. ‸Автор‸", rule: orth.list, wrong: ["автор"], force: true }
+  - { at: "2. ‸Редактор‸", rule: orth.list, wrong: ["редактор"], force: true }
+  - { at: "3. ‸Верстальщик‸", rule: orth.list, wrong: ["верстальщик"], force: true }
+  - { at: "4. ‸Корректор‸", rule: orth.list, wrong: ["корректор"], force: true }

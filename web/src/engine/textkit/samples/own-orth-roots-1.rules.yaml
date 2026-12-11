@@ -1,0 +1,19 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "Подытожим‸:", rule: punct.asyndetic-colon }
+  - { at: "разрастался‸, и газета", rule: punct.compound }
+candidates:
+  - { at: "‸сравнивал‸", rule: orth.root, wrong: ["сровнивал"] }
+  - { at: "‸предлагает‸", rule: orth.root, wrong: ["предлогает"] }
+  - { at: "‸расстелил‸", rule: orth.root, wrong: ["расстилил", "растелил"] }
+  - { at: "‸разрастался‸", rule: orth.root, wrong: ["разростался"] }
+  - { at: "‸росла‸", rule: orth.root, wrong: ["расла"] }
+  - { at: "‸безударной‸", rule: orth.prefix, wrong: ["бесударной"] }
+  - { at: "‸Расписание‸", rule: orth.prefix, wrong: ["Разписание"] }
+  - { at: "‸Бесконечные‸", rule: orth.prefix, wrong: ["Безконечные"] }
+  - { at: "‸Предыстория‸", rule: orth.prefix, wrong: ["Предистория"] }
+  - { at: "‸Подытожим‸", rule: orth.prefix, wrong: ["Подитожим"] }
+  - { at: "‸Объявление‸", rule: orth.prefix, wrong: ["Обьявление", "Обявление"] }
+  - { at: "‸вычитали‸", rule: orth.root, wrong: ["вычетали"] }
+  - { at: "‸терпеливого‸", rule: orth.root, wrong: ["терпиливого"] }
+  - { at: "‸заглянул‸", rule: orth.root, wrong: ["загленул"] }

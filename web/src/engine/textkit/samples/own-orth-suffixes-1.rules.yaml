@@ -1,0 +1,22 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "в срок‸, а правка", rule: punct.compound }
+  - { at: "вручную‸, как сорок", rule: punct.comparative }
+  - { at: "Гонорар‸, зависящий", rule: punct.participial }
+  - { at: "тиража‸, выплатят", rule: punct.participial }
+  - { at: "к сроку‸, но опоздал", rule: punct.homogeneous-adversative }
+  - { at: "опечатками‸, а опечатки", rule: punct.compound }
+candidates:
+  - { at: "‸советовал‸", rule: orth.suffix, wrong: ["советывал"] }
+  - { at: "‸исследовали‸", rule: orth.suffix, wrong: ["исследывали"] }
+  - { at: "‸ключик‸", rule: orth.suffix, wrong: ["ключек"] }
+  - { at: "‸Переплётчик‸", rule: orth.suffix, wrong: ["Переплётщик"] }
+  - { at: "‸клеят‸", rule: orth.ending, wrong: ["клеют"] }
+  - { at: "‸ненавидят‸", rule: orth.ending, wrong: ["ненавидют"] }
+  - { at: "‸видишь‸", rule: orth.ending, wrong: ["видешь"] }
+  - { at: "‸Колеблющийся‸", rule: orth.suffix, wrong: ["Колеблящийся"] }
+  - { at: "‸зависящий‸", rule: orth.suffix, wrong: ["зависющий"] }
+  - { at: "‸конференции‸", rule: orth.ending, wrong: ["конференцие"] }
+  - { at: "‸планетарии‸", rule: orth.ending, wrong: ["планетарие"] }
+  - { at: "‸надеялся‸", rule: orth.suffix, wrong: ["надеился"] }
+  - { at: "‸борются‸", rule: orth.ending, wrong: ["борятся"] }

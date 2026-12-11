@@ -1,0 +1,25 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "Дверь‸, покрашенная", rule: punct.participial }
+  - { at: "вчера‸, ещё", rule: punct.participial }
+  - { at: "приняты‸, и сроки", rule: punct.compound }
+  - { at: "история‸, изложенная", rule: punct.participial }
+  - { at: "в книге‸, удивила", rule: punct.participial }
+candidates:
+  - { at: "‸Деревянная‸", rule: orth.nn, wrong: ["Деревяная"] }
+  - { at: "‸стеклянная‸", rule: orth.nn, wrong: ["стекляная"] }
+  - { at: "‸оловянный‸", rule: orth.nn, wrong: ["оловяный"] }
+  - { at: "‸Кожаный‸", rule: orth.nn, wrong: ["Кожанный"] }
+  - { at: "‸Ветреный‸", rule: orth.nn, wrong: ["Ветренный"] }
+  - { at: "‸Прочитанная‸", rule: orth.nn, wrong: ["Прочитаная"] }
+  - { at: "‸крашеная‸", rule: orth.nn, wrong: ["крашенная"], force: true }
+  - { at: "‸покрашенная‸", rule: orth.nn, wrong: ["покрашеная"] }
+  - { at: "‸утверждены‸", rule: orth.nn, wrong: ["утвержденны"] }
+  - { at: "‸Туманная‸", rule: orth.nn, wrong: ["Туманая"] }
+  - { at: "‸изложенная‸", rule: orth.nn, wrong: ["изложеная"] }
+  - { at: "‸Кованые‸", rule: orth.nn, wrong: ["Кованные"], force: true }
+  - { at: "‸Длинная‸", rule: orth.nn, wrong: ["Длиная"] }
+  - { at: "‸Взволнованный‸", rule: orth.nn, wrong: ["Взволнованый"] }
+  - { at: "‸Рисованные‸", rule: orth.nn, wrong: ["Рисованые"] }
+  - { at: "‸завалена‸", rule: orth.nn, wrong: ["заваленна"] }
+  - { at: "‸Гостиная‸", rule: orth.nn, wrong: ["Гостинная"] }

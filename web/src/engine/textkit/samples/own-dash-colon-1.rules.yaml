@@ -1,0 +1,19 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+# The text goes through typograf, so a dash inside a line has a non-breaking space before it.
+punct:
+  - { at: "Корректор ‸— последний", rule: punct.subject-dash }
+  - { at: "всё нужное‸:", rule: punct.generalizing-colon }
+  - { at: "гранки‸, словари, карандаши.", rule: punct.homogeneous }
+  - { at: "гранки, словари‸, карандаши.", rule: punct.homogeneous }
+  - { at: "Гранки‸, словари", rule: punct.homogeneous }
+  - { at: "Гранки, словари‸, карандаши", rule: punct.homogeneous }
+  - { at: "карандаши ‸— всё", rule: punct.generalizing-dash }
+  - { at: "на планёрку‸:", rule: punct.asyndetic-colon }
+  - { at: "Смотрю‸:", rule: punct.asyndetic-colon }
+  - { at: "с текстом ‸— номер", rule: punct.asyndetic-dash }
+  - { at: "к пятнице ‸— поставим", rule: punct.asyndetic-dash }
+  - { at: "пишет быстро‸, другой", rule: punct.asyndetic-comma }
+  - { at: "другой ‸— медленно", rule: punct.ellipsis-dash }
+  - { at: "сотрудник ‸— верстальщик", rule: punct.apposition-dash, alt: [","] }
+  - { at: "Дважды два ‸— четыре", rule: punct.subject-dash }
+  - { at: "в среду‸, а в четверг", rule: punct.compound }

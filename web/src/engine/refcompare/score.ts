@@ -54,8 +54,9 @@ export interface MarkScore {
 
 const touches = (a: [number, number], m: Mark) => m.start <= a[1] && a[0] <= m.end;
 
+/** Typography items and the letter ё are compared strictly: there the character itself is the point. */
 function levelOf(items: KeyItem[]): Level {
-  return items.some((i) => i.rule.startsWith('typo.')) ? 'strict' : 'loose';
+  return items.some((i) => i.rule.startsWith('typo.') || i.rule === 'orth.yo') ? 'strict' : 'loose';
 }
 
 /** Every text the key accepts in the window: one choice per item, at most `cap` combinations. */

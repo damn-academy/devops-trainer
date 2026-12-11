@@ -1,0 +1,29 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "наводнение‸, но читальный", rule: punct.compound }
+  - { at: "рассказала‸, что первые", rule: punct.subordinate }
+  - { at: "томов‸, и каждый", rule: punct.compound }
+  - { at: "старожилы‸, и школьники", rule: punct.homogeneous }
+  - { at: "вспоминали‸, как в", rule: punct.subordinate }
+  - { at: "журналами‸, а дети", rule: punct.compound }
+  - { at: "соревновались‸, кто", rule: punct.subordinate }
+  - { at: "без подарка‸:", rule: punct.asyndetic-colon }
+  - { at: "закладку‸, нарисованную", rule: punct.participial }
+  - { at: "Чтобы собрать деньги‸, читатели", rule: punct.subordinate }
+candidates:
+  - { at: "‸Деревянное‸", rule: orth.nn, wrong: ["Деревяное"] }
+  - { at: "на ‸Садовой‸", rule: orth.capital, wrong: ["садовой"], force: true }
+  - { at: "‸ни разу‸", rule: orth.ni, wrong: ["не разу"] }
+  - { at: "‸привезли‸", rule: orth.pre-pri, wrong: ["превезли"] }
+  - { at: "‸соседнего‸", rule: orth.root, wrong: ["саседнего"] }
+  - { at: "‸прибавляется‸", rule: orth.tsya, wrong: ["прибавляеться"] }
+  - { at: "‸по-прежнему‸", rule: orth.hyphen, wrong: ["попрежнему", "по прежнему"] }
+  - { at: "‸старожилы‸", rule: orth.root, wrong: ["старажилы"] }
+  - { at: "‸1960-х‸", rule: orth.number, wrong: ["1960-ых", "1960х"] }
+  - { at: "‸соревновались‸", rule: orth.suffix, wrong: ["соревнывались"] }
+  - { at: "‸Никто‸", rule: orth.ni, wrong: ["Некто"], force: true }
+  - { at: "‸нарисованную‸", rule: orth.nn, wrong: ["нарисованую"] }
+  - { at: "‸В течение‸", rule: orth.derived-prep, wrong: ["В течении"] }
+  - { at: "‸отремонтировать‸", rule: orth.root, wrong: ["отреминтировать"] }
+  - { at: "‸Чтобы‸", rule: orth.together, wrong: ["Что бы"] }
+  - { at: "‸благотворительный‸", rule: orth.root, wrong: ["благотварительный"] }

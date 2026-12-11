@@ -8,8 +8,8 @@ import { clear, h, put } from '../../core/dom';
 import { t } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import { scoreSlots, type SlotScore } from '../refcompare/gaps';
-import { buildTypoExercise, degrade, SLOT_OPTIONS, typografReference, type TypoExercise, type TypoPiece } from '../textkit/typography';
-import { disputeButton, disputesFooter, PASS_SCORE, pct, pickTexts, precisionText, textHeader, type TextProps } from './common';
+import { buildTypoExercise, degrade, SLOT_OPTIONS, slotAccept, slotRule, typografReference, type TypoExercise, type TypoPiece } from '../textkit/typography';
+import { disputeButton, disputesFooter, PASS_SCORE, pct, pickTexts, precisionText, ruleTitle, textHeader, type TextProps } from './common';
 import { L } from './strings';
 import './proof.css';
 
@@ -29,7 +29,8 @@ const optionLabel = (s: string) => (s === ' ' ? t(L.space) : s === ' ' ? t(L.nb
 export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mounted {
   const props = (raw ?? {}) as TypoProps;
   // A text without quotes, dashes or ellipses has nothing to typeset: it would score 100 untouched.
-  const texts = pickTexts(props, (x) => /[«»„“—…’]/.test(x.text));
+  // A text with its own typography is its own reference and always has something to set.
+  const texts = pickTexts(props, (x) => x.typography === 'own' || /[«»„“—…’]/.test(x.text));
   let current = texts[0];
   let ex: TypoExercise | null = null;
   let answers: Record<string, string> = {};
@@ -47,7 +48,8 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
   const checkBtn = h('button.btn', { type: 'button' }, t(L.check)) as HTMLButtonElement;
   const resetBtn = h('button.btn.ghost', { type: 'button' }, t(L.reset)) as HTMLButtonElement;
   const footer = disputesFooter();
-  box.append(head, h('p.pf-howto', {}, t(L.howtoTypo)), h('label.pf-toggle', {}, toggle, ' ', t(L.invisibles)), text, palette, h('div.pf-actions', {}, checkBtn, resetBtn), out, footer, h('p.small.muted.pf-credit', {}, t(L.morphCredit)));
+  const credit = h('p.small.muted.pf-credit');
+  box.append(head, h('p.pf-howto', {}, t(L.howtoTypo)), h('label.pf-toggle', {}, toggle, ' ', t(L.invisibles)), text, palette, h('div.pf-actions', {}, checkBtn, resetBtn), out, footer, credit);
   root.append(box);
   toggle.onchange = () => { inv = toggle.checked; draw(); };
 
@@ -60,9 +62,12 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
     checkBtn.disabled = true;
     head.replaceChildren(textHeader(texts, current, (id) => { current = texts.find((x) => x.id === id)!; void start(); }));
     text.replaceChildren(h('p.muted', {}, t(L.loading)));
+    credit.textContent = t(current.typography === 'own' ? L.ownReference : L.morphCredit);
     const paras = current.text.split(/\n{2,}/);
-    const rawText = degrade(paras.slice(0, props.paragraphs ?? paras.length).join('\n\n'));
-    const reference = await typografReference(rawText);
+    const clean = paras.slice(0, props.paragraphs ?? paras.length).join('\n\n');
+    const rawText = degrade(clean);
+    // A course text that teaches typography is set by hand and is the reference itself; other texts get typograf's.
+    const reference = current.typography === 'own' ? clean : await typografReference(rawText);
     if (my !== gen) return;
     ex = buildTypoExercise(rawText, reference);
     checkBtn.disabled = false;
@@ -70,6 +75,14 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
   };
 
   const slot = (p: Extract<TypoPiece, { t: 'slot' }>) => answers[p.id] ?? p.raw;
+
+  /** The text right before and right after a slot (slots next to it count as their expected characters). */
+  const around = (id: string): [string, string] => {
+    const i = ex!.pieces.findIndex((p) => p.t === 'slot' && p.id === id);
+    const piece = (p: TypoPiece) => (p.t === 'text' ? p.text : p.t === 'slot' ? ex!.expected[p.id] : '\n');
+    return [ex!.pieces.slice(Math.max(0, i - 2), i).map(piece).join(''), ex!.pieces.slice(i + 1, i + 3).map(piece).join('')];
+  };
+  const ruleOf = (p: Extract<TypoPiece, { t: 'slot' }>) => slotRule(p.kind, ex!.expected[p.id], ...around(p.id));
 
   const draw = () => {
     if (!ex) return;
@@ -125,7 +138,7 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
   checkBtn.onclick = () => {
     if (!ex) return;
     const slots = ex.pieces.filter((p): p is Extract<TypoPiece, { t: 'slot' }> => p.t === 'slot');
-    result = scoreSlots(slots.map((p) => ({ id: p.id, expected: ex!.expected[p.id], accept: [ex!.expected[p.id]], original: p.raw })), answers);
+    result = scoreSlots(slots.map((p) => ({ id: p.id, expected: ex!.expected[p.id], accept: slotAccept(ex!.expected[p.id], ...around(p.id)), original: p.raw })), answers);
     active = null;
     checkBtn.disabled = true;
     draw();
@@ -140,6 +153,7 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
         ? h('ul.pf-items', {}, ...wrong.slice(0, 30).map((s) => {
             const p = slots.find((x) => x.id === s.id)!;
             return h('li.pf-item', { 'data-status': s.status }, contextOf(s.id), ` ${t(L.expected)}: ${optionLabel(ex!.expected[s.id])} · ${t(L.yours)}: ${optionLabel(s.learner)} `,
+              h('br'), h('span.small', {}, `${t(L.rule)}: ${ruleTitle(ruleOf(p))}`),
               disputeButton({ exercise: `proof.typo:${current.id}`, textId: current.id, itemId: s.id, shown: p.raw, learner: s.learner, expected: ex!.expected[s.id] }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.()));
           }))
         : null,

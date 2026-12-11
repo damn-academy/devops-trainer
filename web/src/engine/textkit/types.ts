@@ -87,6 +87,8 @@ export interface AnnotatedText {
   id: string;
   /** Marked true for placeholder texts that will be replaced by the course's own. */
   sample?: boolean;
+  /** The text keeps its own typography (non-breaking spaces, dashes, quotes): the typography trainer takes it as the reference instead of typograf. */
+  typography?: 'own';
   title: string;
   lang: 'ru';
   source: TextSource;

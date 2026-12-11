@@ -63,7 +63,7 @@
     {"s":61,"e":62,"mark":"—","rule":"punct.subject-dash","optional":true},
     {"s":73,"e":74,"mark":",","rule":"punct.homogeneous-adversative"},
     {"s":94,"e":95,"mark":".","rule":"punct.end"},
-    {"s":113,"e":114,"mark":"—","rule":"punct.author","optional":true},
+    {"s":113,"e":114,"mark":"—","rule":"punct.dash-and","optional":true},
     {"s":122,"e":123,"mark":".","rule":"punct.end"},
     {"s":155,"e":156,"mark":",","rule":"punct.subordinate"},
     {"s":172,"e":173,"mark":".","rule":"punct.end"},
@@ -77,7 +77,7 @@
     {"s":337,"e":338,"mark":".","rule":"punct.end"}
   ],
   "candidates": [
-    {"s":0,"e":5,"rule":"orth.derived-prep","wrong":["в виду"]},
+    {"s":0,"e":5,"rule":"orth.derived-prep","wrong":["В виду"]},
     {"s":6,"e":14,"rule":"gram.agreement","wrong":["поздний","позднему"]},
     {"s":44,"e":48,"rule":"gram.government","wrong":["утру","утром"]},
     {"s":178,"e":184,"rule":"gram.government","wrong":["словом"]},

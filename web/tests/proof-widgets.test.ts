@@ -117,7 +117,7 @@ describe('pass line, pairs and keyboard', () => {
     m.dispose();
   });
   it('keeps paired marks consistent: two dashes or two commas, not a dash and a comma', () => {
-    const props = { text: 'chekhov-fat-thin-1', rules: ['punct.apposition-dash'] };
+    const props = { text: 'chekhov-fat-thin-1', rules: ['punct.apposition-dash', 'punct.apposition'] };
     const pair = buildGapExercise(textById('chekhov-fat-thin-1')!, props).gaps.filter((g) => g.pair === 'wife');
     expect(pair).toHaveLength(2);
     const run = (open: string, close: string) => {
@@ -198,10 +198,16 @@ describe('proofreading page', () => {
     expect(item.kind).toBe('optional');
     expect(item.accept).toEqual(['не лишнее', 'нелишне', 'нелишнее']);
   });
-  it('runs a countdown in the timed mode', () => {
+  it('starts the countdown of the timed mode only on the learner\'s command', () => {
     const root = document.createElement('div');
     const m = mountProofPage(root, { text: 'chekhov-lady-1', timed: 90 }, ctx);
+    // Before the start the clock does not run and the text is hidden (persona pass, 11.12.2026: the clock ran out under other exercises).
+    expect(root.querySelector('.pf-clock')!.textContent).not.toMatch(/\d:\d\d$/);
+    expect(root.querySelector('.tm-tok')).toBeNull();
+    expect((root.querySelector('.pf-actions .btn') as HTMLButtonElement).disabled).toBe(true);
+    click([...root.querySelectorAll('button')].find((b) => b.textContent === 'Начать вычитку на время'));
     expect(root.querySelector('.pf-clock')!.textContent).toMatch(/1:30$/);
+    expect(root.querySelector('.tm-tok')).not.toBeNull();
     m.dispose();
   });
 });
@@ -227,23 +233,25 @@ describe('typography trainer', () => {
 });
 
 describe('platform wiring', () => {
-  it('registers the trainers lazily and the hidden profession with module 4', () => {
-    for (const id of ['proof.page', 'proof.punct', 'proof.typo', 'lab:proof']) expect(registry.widgets.has(id)).toBe(true);
+  it('registers the trainers lazily and the hidden profession with modules 3, 4 and 6', () => {
+    for (const id of ['proof.page', 'proof.punct', 'proof.typo', 'proof.layout', 'lab:proof']) expect(registry.widgets.has(id)).toBe(true);
     expect(productById('proofreader')).toMatchObject({ kind: 'profession', hidden: true });
     // The id `editor` stays free for the next profession, «Литературный редактор».
     expect(productById('editor')).toBeUndefined();
     const block = registry.blocks.get('proofreader')!;
     expect(block.hidden).toBe(true);
-    expect(block.modules!.map((m) => m.lessons.length)).toEqual([0, 0, 0, 8, 0, 0, 0]);
+    expect(block.modules!.map((m) => m.lessons.length)).toEqual([0, 0, 8, 8, 0, 6, 0]);
+    expect(block.modules![2].lessons).toContain('proofreader.orth-practice');
+    expect(block.modules![5].lessons).toContain('proofreader.typo-layout');
     expect(block.modules![3].lessons).toContain('proofreader.punct-practice');
     const page = professionPage('proofreader').el;
     expect([...page.querySelectorAll('.course-module h2')].map((x) => x.textContent).join(' ')).toContain('Пунктуация');
-    expect(page.querySelectorAll('.course-module.coming')).toHaveLength(6);
+    expect(page.querySelectorAll('.course-module.coming')).toHaveLength(4);
     expect(page.querySelectorAll('.course-card').length).toBe(block.lessons.length);
     expect(page.querySelector('.crumbs a')!.getAttribute('href')).toBe('#/professions');
   });
   it('gives every punctuation lesson a sample text that has marks of its rules', () => {
-    for (const id of registry.blocks.get('proofreader')!.lessons) {
+    for (const id of registry.blocks.get('proofreader')!.lessons.filter((x) => x.startsWith('proofreader.punct-'))) {
       const trainers = registry.lessons.get(id)!.sections.filter((s) => s.kind === 'widget' && s.widget === 'proof.punct');
       // Every lesson has practice, including introductory words and optional marks.
       expect(trainers.length, id).toBeGreaterThan(0);

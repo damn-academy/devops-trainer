@@ -45,6 +45,8 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
   let timer: ReturnType<typeof setInterval> | null = null;
   let startedAt = 0;
   let nextId = 1;
+  /** The timed page has been started by the learner. */
+  let running = false;
 
   const box = h('div.pf');
   const head = h('div');
@@ -73,6 +75,14 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
     if (timer) clearInterval(timer);
     timer = null;
     startedAt = Date.now();
+    if (props.timed && !running) {
+      // The countdown starts on the learner's command, not when the lesson opens: the page may sit below other exercises.
+      clock.textContent = t(L.timedReady).replace('{m}', String(Math.round(props.timed / 60)));
+      text.replaceChildren(h('button.btn', { type: 'button', onclick: () => { running = true; start(); } }, t(L.timedStart)));
+      tools.replaceChildren();
+      checkBtn.disabled = true;
+      return;
+    }
     if (props.timed) {
       const tick = () => {
         const left = Math.max(0, props.timed! - Math.floor((Date.now() - startedAt) / 1000));

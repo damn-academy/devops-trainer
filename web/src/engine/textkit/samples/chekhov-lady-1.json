@@ -137,12 +137,12 @@
     {"s":471,"e":472,"mark":",","rule":"punct.subordinate"},
     {"s":497,"e":498,"mark":":","rule":"punct.apposition-dash","alt":["—"]},
     {"s":514,"e":515,"mark":".","rule":"punct.end"},
-    {"s":517,"e":518,"mark":"«","rule":"punct.speech-quotes"},
+    {"s":517,"e":518,"mark":"«","rule":"punct.speech-quotes","alt":["«","—"],"pair":"thought"},
     {"s":556,"e":557,"mark":",","rule":"punct.speech-comma"},
     {"s":558,"e":559,"mark":"—","rule":"punct.speech-dash"},
     {"s":575,"e":576,"mark":",","rule":"punct.speech-comma"},
     {"s":577,"e":578,"mark":"—","rule":"punct.speech-dash"},
-    {"s":619,"e":620,"mark":"»","rule":"punct.speech-quotes"},
+    {"s":619,"e":620,"mark":"»","rule":"punct.speech-quotes","alt":["»",""],"pair":"thought"},
     {"s":620,"e":621,"mark":".","rule":"punct.end"}
   ],
   "candidates": [

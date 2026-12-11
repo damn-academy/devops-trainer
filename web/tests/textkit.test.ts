@@ -192,7 +192,11 @@ describe('service worker', () => {
 
 describe('the course’s own sentence sets and the review fixes', () => {
   it('are the course’s own texts, NFC, with a rule for every mark', () => {
-    expect(TOPIC_TEXTS.map((t) => t.id).sort()).toEqual(['own-homogeneous-1', 'own-intro-1', 'own-optional-1']);
+    expect(TOPIC_TEXTS.map((t) => t.id).sort()).toEqual([
+      'own-dash-colon-1', 'own-homogeneous-1', 'own-intro-1', 'own-lists-1', 'own-optional-1',
+      'own-orth-capital-1', 'own-orth-hyphen-1', 'own-orth-names-1', 'own-orth-ne-ni-1', 'own-orth-nn-1', 'own-orth-practice-1', 'own-orth-roots-1', 'own-orth-suffixes-1',
+      'own-typo-dashes-1', 'own-typo-nbsp-1', 'own-typo-practice-1', 'own-typo-quotes-1',
+    ]);
     for (const a of TOPIC_TEXTS) {
       expect(a.source.license).toBe('own');
       expect(a.sample).toBeUndefined();

@@ -42,11 +42,11 @@ node scripts/textkit-annotate.mjs --check   # fail if a JSON is out of date
 
 For each `samples/<id>.md` the pipeline:
 
-1. Applies the house typography with typograf and reports any change other than spaces, so the clean text and the typography reference agree.
+1. Applies the house typography with typograf and reports any change other than spaces, so the clean text and the typography reference agree. A text with `typography: own` in its front matter is set by hand and skips this step; the flag passes into the JSON, and the typography trainer then uses the text itself as the reference.
 2. Parses every word with Az.js.
 3. Gives every mark a rule code from heuristics over the words around it: the conjunction or relative word after a comma, a participle or adverbial participle that opens or closes a phrase, a dash at the start of a dialogue line, and so on (`pipeline/annotate.ts`).
 4. Takes overrides from `samples/<id>.rules.yaml` where the heuristics cannot decide. An override names the place by its text with a caret: `{ at: "один толстый‸, другой", rule: punct.asyndetic-comma }`; `fragile` and `skip` take two carets around a span. A `punct` override may add `optional: true`, `alt: ["—", ";"]` and `pair: <id>`; a `fragile` override may add `accept: [...]`. An anchor that does not occur exactly once fails the run. The injector plants an ordinary space for a non-breaking one only when the trainer passes `invisible: true`, because only then can the learner see it.
-5. Prepares spelling and grammar candidates by class (Н and НН, НЕ with verbs and adjectives, ПРЕ- and ПРИ-, -ТСЯ and -ТЬСЯ, hyphens, capital letters of names, derived prepositions, agreement, government after a preposition). A one-word wrong form enters only if neither Hunspell nor Az.js knows it as a word.
+5. Prepares spelling and grammar candidates by class (Н and НН, НЕ with verbs and adjectives, ПРЕ- and ПРИ-, -ТСЯ and -ТЬСЯ, hyphens, capital letters of names, derived prepositions, agreement, government after a preposition). A one-word wrong form enters only if neither Hunspell nor Az.js knows it as a word. Hand-made candidates come from `candidates: [{ at, rule, wrong: [...] }]` in the overrides, with two carets around the right form; they are checked against the dictionaries the same way, and `force: true` admits a wrong form that happens to be a real word (a lowercase name, a list item with a capital).
 6. Marks the places for wrong commas.
 7. Prints a report: marks without a rule (the run fails), bad anchors, and words both dictionaries lack.
 

@@ -100,3 +100,28 @@
 .ty-space { min-width: 0.35em; }
 .ty-slot:hover { background: var(--bg-2); }
 .ty-nbsp { background: color-mix(in oklch, var(--c-tls) 14%, transparent); }
+
+/* proof.layout: a page proof in a narrow column; every line is a button. */
+.ly-pages { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.ly-page {
+  width: min(100%, 21.5em); padding: 10px 12px 14px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  font: 0.98rem/1.55 var(--font-text); color: var(--ink);
+}
+.ly-folio { margin: 0 0 6px; font: 600 0.75rem/1.2 var(--font-ui); color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.04em; }
+.ly-line {
+  display: block; width: 100%; padding: 1px 2px; margin: 0; border: 0; border-radius: 3px; background: none;
+  font: inherit; color: inherit; cursor: pointer; text-align: justify; text-align-last: justify; white-space: nowrap; min-height: 1.55em;
+}
+.ly-line .ly-text { display: block; text-align: inherit; text-align-last: inherit; }
+.ly-indent .ly-text { text-indent: 1.4em; }
+.ly-end, .ly-end .ly-text { text-align: left; text-align-last: left; }
+.ly-line:hover { background: var(--bg-2); }
+.ly-active { outline: 2px solid var(--c-warn); }
+.ly-marked { background: var(--highlight); }
+.ly-tag { display: block; font: 600 0.72rem/1.2 var(--font-ui); color: var(--c-tls); text-align: left; text-align-last: left; white-space: normal; }
+.ly-found { box-shadow: inset 3px 0 0 var(--c-ok, #2e7d32); }
+.ly-wrong { box-shadow: inset 3px 0 0 var(--c-warn); }
+.ly-missed { box-shadow: inset 3px 0 0 var(--c-err); background: color-mix(in srgb, var(--c-err) 10%, transparent); }
+.ly-extra { box-shadow: inset 3px 0 0 var(--c-err); text-decoration: line-through; text-decoration-color: var(--c-err); }
+.ly-kinds { flex-wrap: wrap; }
