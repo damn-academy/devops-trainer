@@ -90,14 +90,15 @@ function build(lang: Lang) {
     id: 'news1.fact-opinion',
     title: p('Факт, мнение, прогноз', 'Fact, opinion, forecast'),
     task: p(
-      'Определите, что перед вами: проверяемый факт, мнение или оценка, прогноз или обещание либо факт, в который автор вставил свою оценку.',
-      'Decide what each sentence is: a fact that can be checked, an opinion or judgement, a forecast or promise, or a fact with the writer’s judgement slipped into it.',
+      'Определите, что перед вами: проверяемый факт, мнение или оценка, прогноз или обещание, факт, в который автор вставил свою оценку, или слух.',
+      'Decide what each sentence is: a fact that can be checked, an opinion or judgement, a forecast or promise, a fact with the writer’s judgement slipped into it, or a rumour.',
     ),
     options: [
       { id: 'fact', text: p('Факт: его можно проверить', 'Fact: it can be checked') },
       { id: 'opinion', text: p('Мнение или оценка', 'Opinion or judgement') },
       { id: 'forecast', text: p('Прогноз или обещание', 'Forecast or promise') },
       { id: 'mixed', text: p('Факт с оценкой автора внутри', 'Fact with the writer’s judgement inside') },
+      { id: 'rumour', text: p('Слух: неизвестно, правда ли это', 'Rumour: nobody knows yet whether it is true') },
     ],
     pass: 0.7,
     cards: [
@@ -128,6 +129,15 @@ function build(lang: Lang) {
       {
         id: 'scandal', kind: 'choice', answer: 'mixed', text: p('Скандальный депутат Орлов проголосовал против бюджета.', 'The controversial council member Orlov voted against the budget.'),
         why: p('То, что Орлов голосовал против, — факт из протокола. «Скандальный» — ярлык, который автор наклеил на человека; в новости о голосовании он не нужен.', 'That Orlov voted against is a fact from the minutes. “Controversial” is a label the writer stuck on him; a story about a vote does not need it.'),
+      },
+      {
+        id: 'bridge-year', kind: 'choice', answer: 'rumour', text: p('В районном чате пишут, что Северный мост закроют на целый год.', 'Posts in a district chat say the North Bridge will close for a whole year.'),
+        why: p('Кто и откуда это знает, неизвестно, и документа нет. Это слух: прежде чем о нём писать, спросите мэрию и подрядчика, на какой срок закрывают мост.', 'Nobody knows who says it or how they know, and there is no document. It is a rumour: before writing about it, ask the city hall and the contractor how long the bridge will be closed.'),
+        whyNot: { fact: p('Проверить, что в чате это пишут, можно, но это не значит, что мост закроют на год. Фактом здесь было бы только решение мэрии.', 'You can check that the chat says it, but that does not mean the bridge will close for a year. Only a city hall decision would be a fact here.'), forecast: p('Прогноз даёт тот, кто отвечает за дело или разбирается в нём, и его имя известно. У слуха автора нет.', 'A forecast comes from someone who is responsible for the matter or knows it, and whose name is known. A rumour has no author.') },
+      },
+      {
+        id: 'resign', kind: 'choice', answer: 'rumour', text: p('Говорят, что мэр Нильсен скоро уйдёт в отставку.', 'People are saying Mayor Nilsen will soon resign.'),
+        why: p('«Говорят» не называет никого, кто это сказал, и не опирается ни на какой документ. Такое утверждение проверяют у самого мэра и его пресс-службы, а пока его не подтвердили, его не публикуют.', '“People are saying” names nobody and rests on no document. Such a claim is checked with the mayor and his press office, and until it is confirmed it is not published.'),
       },
     ],
   };
@@ -450,8 +460,33 @@ function build(lang: Lang) {
     maxWords: 350,
   };
 
+  // ── When to break the pyramid ────────────────────────────────────────────
+
+  const forms: DrillSet = {
+    id: 'news1.forms',
+    title: p('Какую форму выбрать', 'Which form to choose'),
+    task: p(
+      'Для каждого материала выберите форму: перевёрнутая пирамида, отложенный лид со сцены или лид с главным, после которого события идут по порядку.',
+      'For each story choose a form: the inverted pyramid, a delayed lede that opens with a scene, or a lede with the news followed by the events in order.',
+    ),
+    options: [
+      { id: 'pyramid', text: p('Перевёрнутая пирамида', 'Inverted pyramid') },
+      { id: 'delayed', text: p('Отложенный лид: начать со сцены', 'Delayed lede: open with a scene') },
+      { id: 'hourglass', text: p('Главное в лиде, затем события по порядку', 'The news in the lede, then events in order') },
+    ],
+    pass: 0.8,
+    cards: [
+      { id: 'heat', kind: 'choice', answer: 'pyramid', text: p('Утром на теплотрассе в Заречье случилась авария, и без отопления остались 14 домов.', 'This morning a heating main failed in Riverside, and 14 homes are without heating.'), why: p('Это срочная новость: читателю нужно сразу узнать, чьи дома без тепла и когда его вернут. Её пишут перевёрнутой пирамидой, чтобы главное было в первой фразе.', 'This is breaking news: readers need to learn at once whose homes are cold and when the heating comes back. It is written as an inverted pyramid, with the news in the first sentence.') },
+      { id: 'baker', kind: 'choice', answer: 'delayed', text: p('Очерк о пекаре, который 50 лет печёт хлеб для всего Заречья и в этом году уходит на пенсию.', 'A profile of a baker who has baked bread for all of Riverside for 50 years and retires this year.'), why: p('В истории о человеке главное не в одном факте, а в самом человеке. Сцена в пекарне в четыре утра ведёт читателя лучше, чем сухое сообщение о том, что пекарь уходит на пенсию.', 'In a story about a person, the point lies not in one fact but in the person. A scene in the bakery at four in the morning draws readers in better than a dry statement that the baker is retiring.'), whyNot: { pyramid: p('Пирамиду можно сократить с конца, но в очерке конец часто самое сильное место. Срочности в этой истории нет.', 'A pyramid can be cut from the bottom, but in a profile the ending is often the strongest part. Nothing in this story is urgent.') } },
+      { id: 'court', kind: 'choice', answer: 'hourglass', text: p('Суд вынес приговор по делу о закупке автобусов, которое шло три года, и читатели хотят понять, как развивалось дело.', 'A court has passed sentence in a three-year bus procurement case, and readers want to understand how the case unfolded.'), why: p('Приговор — новость, и его сообщают в лиде. Но читателю важно и то, как шло дело, поэтому после главного события излагают по порядку, от первой проверки до приговора.', 'The sentence is the news and goes in the lede. But readers also care how the case went, so after the news the events are told in order, from the first audit to the verdict.') },
+      { id: 'budget', kind: 'choice', answer: 'pyramid', text: p('Городской совет утвердил бюджет на будущий год.', 'The city council has passed next year’s budget.'), why: p('Решение касается всех горожан, и читателю нужно сразу узнать, что изменится. Это обычная новость, и её пишут перевёрнутой пирамидой.', 'The decision affects every resident, and readers need to learn at once what will change. It is ordinary news, written as an inverted pyramid.') },
+      { id: 'night', kind: 'choice', answer: 'delayed', text: p('Репортаж о ночной смене в приёмном отделении больницы накануне его ночного закрытия.', 'A feature on the night shift in the hospital’s emergency department before it closes at night.'), why: p('Репортаж показывает, как выглядит ночь в отделении, и начинается со сцены. Новость о закрытии стоит во втором или третьем абзаце, и читатель понимает её лучше, потому что уже видел людей, которых она касается.', 'The feature shows what a night in the department looks like and opens with a scene. The news of the closure comes in the second or third paragraph, and readers grasp it better for having seen the people it affects.') },
+      { id: 'fire', kind: 'choice', answer: 'hourglass', text: p('Как за одну ночь спасатели вывели жильцов из горящего дома: материал на следующий день, когда известно, что все живы.', 'How rescuers got the residents out of a burning building in one night: a story the next day, when everyone is known to be safe.'), why: p('Главное, что все живы и как это удалось, сообщают сразу. Затем решения спасателей идут по порядку, час за часом, потому что в этом и состоит история.', 'The news, that everyone is safe and how, comes first. Then the rescuers’ decisions follow in order, hour by hour, because that sequence is the story.') },
+    ],
+  };
+
   return {
-    drills: { triage, factOpinion, speechVerbs, ledeErrors, numbers, headlineErrors, corrections },
+    drills: { triage, factOpinion, speechVerbs, ledeErrors, numbers, headlineErrors, corrections, forms },
     HEADLINES,
     QUOTE,
     STORY,

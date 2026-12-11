@@ -140,8 +140,8 @@ export const PRODUCTS: Product[] = [
     hidden: true,
     title: bi('Новости', 'News'),
     summary: bi(
-      'Курс 1 профессии «Журналист»: как отобрать новость, отделить факт от мнения, назвать источник, процитировать человека, написать лид и заголовок, не ошибиться в числах и исправить ошибку. В конце — тестовое задание, как при приёме в редакцию.',
-      'Course 1 of the journalist profession: choosing news, separating fact from opinion, naming sources, quoting people, writing the lede and the headline, getting numbers right and correcting mistakes. It ends with a test assignment of the kind newsrooms give applicants.',
+      'Курс 1 профессии «Журналист»: как отобрать новость, отделить факт от мнения и слуха, назвать источник, процитировать человека, написать лид и заголовок, не ошибиться в числах и исправить ошибку. К каждой теме есть задание на письмо, а в конце — тестовое задание, как при приёме в редакцию, и обновление новости после новых фактов.',
+      'Course 1 of the journalist profession: choosing news, separating fact from opinion and rumour, naming sources, quoting people, writing the lede and the headline, getting numbers right and correcting mistakes. Every topic has a writing task, and the course ends with a test assignment of the kind newsrooms give applicants and an update of the story after new facts.',
     ),
   },
   {

@@ -2,9 +2,12 @@
 // ~/projects/damn-academy/journalist-profession/PLAN.ru.md, course 1): what
 // makes an event news, fact and opinion, attribution, quotes, the lede, the
 // structure of a story, numbers, headlines, updates and corrections, and a
-// test assignment of the kind newsrooms give applicants. Every lesson ends with
-// a trainer on the newsroom engine (drills, headline, quote and story desks,
-// the lede and pyramid trainers of course 0). Not in the catalog (hidden:
+// test assignment of the kind newsrooms give applicants, in two parts: the story
+// and its update after new facts. Every theory lesson ends with a trainer on the
+// newsroom engine (drills, headline, quote and story desks, the lede and pyramid
+// trainers of course 0) and is followed by a writing task (news.write), checked
+// by the engine first and then by the learner's AI with a rubric. The course
+// opens with a short history segment, as every course of the profession does. Not in the catalog (hidden:
 // true); reachable by #/profession/journalist and #/course/journalist-1. The
 // Russian and English halves are full versions of the same lessons.
 
@@ -31,9 +34,25 @@ function lesson(l: Omit<Lesson, 'block' | 'tier' | 'introduces' | 'uses' | 'sour
   return { block: 'journalist-1', tier: 'core', introduces: [], uses: [], sources, ...l };
 }
 
+const write = (task: string) => ({ id: 'write', kind: 'widget' as const, step: 'practice' as const, widget: 'news.write', props: { task } });
 const drill = (set: string) => ({ id: 'trainer', kind: 'widget' as const, step: 'practice' as const, widget: 'news.drill', props: { set } });
 
 export const JOURNALIST1_LESSONS: Lesson[] = [
+  lesson({
+    id: 'journalist-1.history',
+    title: bi('Откуда взялась перевёрнутая пирамида', 'Where the inverted pyramid came from'),
+    summary: bi('Как газеты XIX века рассказывали новости по порядку событий и какую депешу 1865 года называют одним из первых прямых лидов.', 'How 19th-century papers told the news in the order of events, and which 1865 dispatch is cited as one of the first straight ledes.'),
+    minutes: 20,
+    sections: [
+      { id: 'why', kind: 'text', step: 'hook', body: bi(
+        'Газеты середины XIX века часто рассказывали о событии в том порядке, в каком оно происходило: сначала кто собрался и о чём говорили, а в конце, что решили. Читателю, который хотел узнать главное, приходилось дочитывать заметку до последнего абзаца. Форма, знакомая вам по [вводному курсу](#/course/journalist-0), когда главное стоит в первой фразе, появилась позже, и историки журналистики до сих пор спорят, откуда она взялась.',
+        'Newspapers of the mid-19th century often told an event in the order it happened: first who gathered and what was said, and only at the end what was decided. A reader who wanted the news had to read to the last paragraph. The form you know from the [introductory course](#/course/journalist-0), with the news in the first sentence, came later, and historians of journalism still argue about where it came from.') },
+      { id: 'stanton', kind: 'text', step: 'explain', body: bi(
+        'Одним из ранних образцов прямого лида часто называют депешу военного министра США Эдвина Стэнтона. Вечером 14 апреля 1865 года в вашингтонском театре Форда стреляли в президента Авраама Линкольна. Ночью Стэнтон рассылал телеграммы, в том числе генералу Джону Диксу в Нью-Йорк, и газеты печатали их. Утром 15 апреля The New York Times опубликовала депешу, первая фраза которой сообщала главное: когда и где это случилось, кто был рядом с президентом и что в него выстрелил убийца. Историк Дэвид Миндич в книге «Just the Facts» (1998) приводит эту депешу как пример того, как сухой официальный отчёт приучал газеты к новой форме.\n\nЧасто рассказывают и другую историю: будто перевёрнутую пирамиду придумали военные корреспонденты Гражданской войны в США, потому что телеграф работал ненадёжно и главное старались передать первым, пока линию не оборвали. Историки сомневаются в этой версии, потому что в газетах военных лет такая форма встречается редко. Обычной для американских новостей она становится только к концу XIX века. Для репортёра важнее другое: форма, которой полторы сотни лет, по-прежнему отвечает на первый вопрос читателя «что случилось?». В задании ниже вы перепишете в прямой лид заметку, сочинённую в манере газет того времени.',
+        'One of the early examples of a straight lede is often said to be a dispatch by the US Secretary of War, Edwin Stanton. On the evening of 14 April 1865 President Abraham Lincoln was shot at Ford’s Theatre in Washington. During the night Stanton sent telegrams, among them to General John Dix in New York, and the papers printed them. On the morning of 15 April The New York Times published a dispatch whose first sentence gave the news: when and where it happened, who was with the President, and that an assassin had shot him. The historian David Mindich, in his book “Just the Facts” (1998), cites this dispatch as an example of how a dry official report taught newspapers a new form.\n\nAnother story is often told: that the inverted pyramid was invented by American Civil War correspondents, because the telegraph was unreliable and they sent the news first in case the line was cut. Historians doubt it, because the form is rare in the papers of the war years. It became usual in American news only towards the end of the 19th century. What matters for a reporter is that a form 150 years old still answers the reader’s first question: what happened? In the task below you rewrite a report written in the manner of that time as a straight lede.') },
+      write('w.history'),
+    ],
+  }),
   lesson({
     id: 'journalist-1.newsworth',
     title: bi('Что делает событие новостью', 'What makes an event news'),
@@ -50,10 +69,22 @@ export const JOURNALIST1_LESSONS: Lesson[] = [
     ],
   }),
   lesson({
+    id: 'journalist-1.newsworth-write',
+    title: bi('Практика: новость из пресс-релиза', 'Practice: news from a press release'),
+    summary: bi('Найти в пресс-релизе то, что важно читателям, и написать об этом короткую новость без рекламы.', 'Find what matters to readers in a press release and write a short item without the advertising.'),
+    minutes: 45,
+    sections: [
+      { id: 'task', kind: 'text', step: 'hook', body: bi(
+        'Пресс-релиз пишет тот, кому выгодно, чтобы о нём написали, и главное в нём часто стоит в середине, после рекламы. Сейчас вы сделаете то, что репортёр делает каждое утро: найдёте в пресс-релизе новость для читателей и напишете её коротко, со ссылкой на источник. Тренажёр проверит, стоит ли главное в первой фразе, назван ли источник, на месте ли все сведения, важные для жителей, верно ли посчитано число и не осталось ли в тексте рекламы. Затем нейросеть оценит, удачно ли выбрано главное и ясно ли написан текст.',
+        'A press release is written by someone who wants coverage, and its news often sits in the middle, after the advertising. Here you do what a reporter does every morning: find the news for readers in a press release and write it briefly, with its source. The trainer checks that the news is in the first sentence, that the source is named, that everything residents need is there, that the figure is right and that no advertising is left. Then the AI grades whether you chose the right main point and wrote it clearly.') },
+      write('w.release'),
+    ],
+  }),
+  lesson({
     id: 'journalist-1.fact-opinion',
     title: bi('Факт, мнение и прогноз', 'Fact, opinion and forecast'),
-    summary: bi('Как отличить проверяемый факт от оценки и обещания и как оценка пробирается в новость одним словом.', 'How to tell a checkable fact from a judgement or a promise, and how a judgement slips into news in a single word.'),
-    minutes: 25,
+    summary: bi('Как отличить проверяемый факт от оценки, обещания и слуха и как оценка пробирается в новость одним словом.', 'How to tell a checkable fact from a judgement, a promise or a rumour, and how a judgement slips into news in a single word.'),
+    minutes: 30,
     sections: [
       { id: 'why', kind: 'text', step: 'hook', body: bi(
         'Многие начинающие авторы проваливают первое тестовое задание в редакции из-за одного слова. Они пишут, что совет «со скрипом» утвердил бюджет или что «горожане возмущены», и редактор возвращает текст с пометкой «откуда это известно?». Новость отличается от поста и колонки тем, что в ней сообщают только то, что можно проверить, а оценки приписывают тем, кто их высказал.',
@@ -61,7 +92,22 @@ export const JOURNALIST1_LESSONS: Lesson[] = [
       { id: 'kinds', kind: 'text', step: 'explain', body: bi(
         'Факт можно проверить: по документу, по записи, своими глазами. «Совет утвердил бюджет 21 голосом из 25» — факт, его подтверждает протокол заседания. Мнение или оценку проверить нельзя: верна ли оценка «бюджет неудачный», зависит от того, кто судит и по какому признаку. Прогноз и обещание говорят о будущем: «мост откроют до конца года» станет фактом или неправдой только в конце года.\n\nВ новости бывают все три вида утверждений, но каждый подаётся по-своему. Факт сообщают от редакции и указывают, откуда он известен. Мнение и прогноз приписывают человеку: «бюджет неудачный, считает депутат Берг», «мост откроют до конца года, пообещал мэр». Хуже всего, когда оценка спрятана в факте: в предложении «скандальный депутат Орлов проголосовал против» голосование — факт, а «скандальный» — ярлык автора, и читатель примет его за общеизвестную истину. Такие слова из новости убирают или заменяют тем, что за ними стоит: вместо «со скрипом» пишут «после трёхчасового спора».',
         'A fact can be checked: against a document, a recording or what you saw yourself. “The council passed the budget by 21 votes to 4” is a fact; the minutes confirm it. An opinion or judgement cannot be checked: whether “the budget is poor” depends on who is judging and by what standard. A forecast or a promise is about the future: “the bridge will open before the end of the year” becomes true or false only at the end of the year.\n\nA news story can contain all three, but each is handled differently. A fact is stated by the newsroom, with where it comes from. An opinion or a forecast is attributed to a person: “the budget is poor, says councillor Berg”, “the bridge will open before the end of the year, the mayor promised”. The worst case is a judgement hidden inside a fact. In “the controversial councillor Orlov voted against”, the vote is a fact and “controversial” is the writer’s label, which readers will take as common knowledge. Such words are cut, or replaced with what lies behind them: instead of “grudgingly”, write “after a three-hour debate”.') },
+      { id: 'rumour', kind: 'text', step: 'explain', body: bi(
+        'Есть и четвёртый вид утверждений — слух. Слух похож на факт, но у него нет ни автора, который за него отвечает, ни документа: «говорят, что мэр уходит в отставку», «в чате пишут, что мост закроют на год». Слух не публикуют как факт, даже если его повторяют сотни людей. Его проверяют у того, кого он касается. Если же слух уже разошёлся и пугает людей, о нём пишут как о слухе: кто его распространяет, что говорят о нём ответственные люди и подтвердилось ли хоть что-нибудь.',
+        'There is a fourth kind of claim: the rumour. A rumour looks like a fact, but it has neither an author who answers for it nor a document: “people are saying the mayor will resign”, “a chat says the bridge will close for a year”. A rumour is not published as fact, however many people repeat it. It is checked with whoever it concerns. If a rumour has already spread and is frightening people, it is reported as a rumour: who is spreading it, what the people responsible say about it, and whether any of it has been confirmed.') },
       drill('news1.fact-opinion'),
+    ],
+  }),
+  lesson({
+    id: 'journalist-1.fact-opinion-write',
+    title: bi('Практика: заметка без оценок', 'Practice: a story without judgements'),
+    summary: bi('Переписать заметку внештатного автора в новость: факты оставить, мнения приписать говорившим, оценки убрать.', 'Rewrite a freelancer’s draft as news: keep the facts, attribute the opinions, cut the judgements.'),
+    minutes: 45,
+    sections: [
+      { id: 'task', kind: 'text', step: 'hook', body: bi(
+        'Заметки с оценками приходят в редакцию постоянно: от внештатных авторов, от новичков, из пресс-релизов. Редактор не выбрасывает такую заметку, а переписывает её. Он сверяет каждое утверждение с записями репортёра, оставляет факты, отдаёт мнения тем, кто их высказал, а оценки автора заменяет тем, что за ними стоит. Тренажёр проверит, что факты на месте, что мнение о деньгах на дороги и обещание о мосте приписаны говорившим, что в тексте не осталось ярлыков и что неверные утверждения черновика не перешли в новость. Затем нейросеть оценит, насколько текст беспристрастен.',
+        'Drafts full of judgements reach newsrooms all the time: from freelancers, from beginners, from press releases. An editor does not throw such a draft away but rewrites it. They check every claim against the reporter’s notes, keep the facts, hand opinions back to whoever voiced them and replace the writer’s judgements with what lies behind them. The trainer checks that the facts are there, that the view on road money and the promise about the bridge are attributed, that no labels are left and that the draft’s false claims have not crept into the news. Then the AI grades how neutral the text is.') },
+      write('w.neutral'),
     ],
   }),
   lesson({
@@ -80,6 +126,18 @@ export const JOURNALIST1_LESSONS: Lesson[] = [
     ],
   }),
   lesson({
+    id: 'journalist-1.attribution-write',
+    title: bi('Практика: новость из нескольких источников', 'Practice: a story from several sources'),
+    summary: bi('Написать новость об обрушении крыши рынка, назвав источник у каждого утверждения и не выдав источник без имени.', 'Write a story about a market roof collapse with a source for every claim, without giving away an unnamed source.'),
+    minutes: 50,
+    sections: [
+      { id: 'task', kind: 'text', step: 'hook', body: bi(
+        'После обрушения, аварии или пожара сведения приходят из разных рук: от полиции, от свидетелей, от человека, который просит не называть его имени, из чатов. Каждому из этих источников читатель верит по-разному, поэтому в новости у каждого утверждения стоит свой источник. Тренажёр проверит, назван ли источник у важных утверждений, объяснено ли, почему один источник остался без имени, и не выдан ли этот человек подробностями. Ещё он проверит, не подана ли версия из чата как факт и сказано ли, ответила ли мэрия.',
+        'After a collapse, a crash or a fire, information comes from many hands: the police, witnesses, someone who asks not to be named, chats. Readers trust each of these sources differently, so in a news story every claim carries its own source. The trainer checks that important claims name their sources, that the story explains why one source is unnamed and does not give that person away with details. It also checks that the chat’s version is not stated as fact and that the story says whether the city hall answered.') },
+      write('w.sourcing'),
+    ],
+  }),
+  lesson({
     id: 'journalist-1.quotes',
     title: bi('Прямая и косвенная речь в новости', 'Quotes: direct and indirect speech'),
     summary: bi('Когда цитировать дословно, когда пересказывать и как цитата, вырванная из фразы, меняет её смысл.', 'When to quote word for word, when to paraphrase, and how a quote cut out of its sentence changes its meaning.'),
@@ -92,6 +150,18 @@ export const JOURNALIST1_LESSONS: Lesson[] = [
         'Прямая речь стоит в кавычках и передаёт слова человека дословно. Её берут, когда важно, как именно человек сказал: обещание, признание вины, живая подробность, которая в пересказе пропадёт. Цифры, даты и сухие сведения удобнее передать косвенной речью, без кавычек: «по словам директора, ремонт закончат к ноябрю». Косвенная речь тоже должна быть точной, но в ней можно сократить и переставить слова, а в прямой нельзя.\n\nСамая коварная ошибка — цитата, которая дословна, но вырвана из фразы. Если директор сказала «если город оплатит ночную смену, мы закончим к ноябрю», то цитата «мы закончим к ноябрю» состоит из её слов, но превращает условное обещание в твёрдое. Через полгода, когда мост не откроется, читатели обвинят директора во лжи, а виновата будет редакция. Условие, оговорку и «но» оставляют рядом с цитатой, в самой цитате или в пересказе. Глагол речи при цитате выбирают по правилам прошлого урока: «сказала», «объяснила», а не «призналась».',
         'Direct speech goes in quotation marks and gives the person’s words exactly. Use it when how something was said matters: a promise, an admission, a vivid detail that a paraphrase would kill. Figures, dates and dry information read better as indirect speech, without quotation marks: “the head of the company said the work would be finished by November”. Indirect speech must be accurate too, but you may shorten and reorder the words; in direct speech you may not.\n\nThe most treacherous error is a quote that is word for word but cut out of its sentence. If the head of a company said “if the city pays for a night shift, we will finish by November”, the quote “we will finish by November” uses her words but turns a conditional promise into a firm one. Six months later, when the bridge is still closed, readers will call her a liar, and the fault will be the newsroom’s. The condition, the caveat or the “but” stays next to the quote, inside it or in the paraphrase. The speech verb follows the rules of the previous lesson: “said” or “explained”, not “admitted”.') },
       { id: 'trainer', kind: 'widget', step: 'practice', widget: 'news.quote' },
+    ],
+  }),
+  lesson({
+    id: 'journalist-1.quotes-write',
+    title: bi('Практика: новость по расшифровке выступления', 'Practice: a story from a transcript'),
+    summary: bi('Написать новость по расшифровке выступления: выбрать цитату, пересказать числа и не потерять условие и отрицание.', 'Write a story from a transcript: choose a quote, paraphrase the figures and keep the condition and the negation.'),
+    minutes: 50,
+    sections: [
+      { id: 'task', kind: 'text', step: 'hook', body: bi(
+        'В уроке о цитатах вы писали абзац с одной цитатой. Теперь у вас расшифровка целого выступления, а в ней две ловушки, на которых ошибаются и опытные репортёры: условие, которое легко отрезать от обещания, и отрицание, которое легко потерять. Тренажёр сверит каждую цитату с расшифровкой слово в слово, проверит, что ни цитаты, ни пересказ не меняют смысла сказанного, и найдёт глаголы, которые оценивают говорящего.',
+        'In the lesson on quotes you wrote a paragraph with one quote. Now you have the transcript of a whole speech, with two traps that catch experienced reporters too: a condition that is easy to cut off a promise, and a negation that is easy to lose. The trainer checks every quote against the transcript word for word, checks that neither the quotes nor the paraphrase change the meaning, and finds verbs that judge the speaker.') },
+      write('w.quotes'),
     ],
   }),
   lesson({
@@ -111,15 +181,43 @@ export const JOURNALIST1_LESSONS: Lesson[] = [
     ],
   }),
   lesson({
+    id: 'journalist-1.lede-write',
+    title: bi('Практика: три слабых лида', 'Practice: three weak ledes'),
+    summary: bi('Переписать лид-календарь, лид-загадку и лид, где главное спрятано за подробностями.', 'Rewrite a calendar lede, a riddle lede and a lede that buries the news in detail.'),
+    minutes: 40,
+    sections: [
+      { id: 'task', kind: 'text', step: 'hook', body: bi(
+        'Редакторы чаще переписывают чужие лиды, чем пишут свои с нуля: новичок приносит текст, где главное спрятано в конце, а новость о решении комиссии открывает сообщение о том, что заседание состоялось. Здесь три таких лида, по одному на каждую ошибку из урока: календарь, загадка и главное, спрятанное за подробностями. Для каждого лида даны факты, из которых он написан. Тренажёр проверит каждый новый лид отдельно, а нейросеть оценит все три вместе.',
+        'Editors rewrite other people’s ledes more often than they write their own from scratch: a beginner brings a text with the news at the end, or opens a committee decision by saying that a meeting took place. Here are three such ledes, one for each error from the lesson: the calendar, the riddle and the news buried in detail. Each comes with the facts it was written from. The trainer checks each new lede separately, and the AI grades all three together.') },
+      write('w.ledes'),
+    ],
+  }),
+  lesson({
     id: 'journalist-1.structure',
     title: bi('Из чего состоит новость', 'How a news story is built'),
-    summary: bi('Лид, второй абзац, цитата, подробности и предыстория: порядок, который позволяет сократить текст с конца.', 'Lede, second paragraph, quote, details and background: an order that lets the story be cut from the bottom.'),
-    minutes: 20,
+    summary: bi('Лид, второй абзац, цитата, подробности и предыстория: порядок, который позволяет сократить текст с конца, и случаи, когда пирамиду нарушают.', 'Lede, second paragraph, quote, details and background: an order that lets the story be cut from the bottom, and when to break it.'),
+    minutes: 35,
     sections: [
       { id: 'parts', kind: 'text', step: 'explain', body: bi(
         'Во [вводном курсе](#/course/journalist-0) вы расставляли абзацы перевёрнутой пирамидой: главное наверху, подробности ниже, чтобы текст можно было сократить с конца. У новостной заметки обычно пять частей, и стоят они в таком порядке. Лид сообщает главное. Второй абзац отвечает на вопрос, который у читателя появится сразу после лида: что это значит для него, кого касается, сохранятся ли льготы. Третьим часто идёт цитата человека, который принял решение или пострадал от него: она добавляет голос и объясняет причины. Затем идут подробности и мнения других сторон, например тех, кто голосовал против. В конце стоит предыстория: что было раньше и как часто такое случается.\n\nТакой порядок не догма, но у него есть проверка. Отрежьте от текста последний абзац, потом ещё один: если после каждого сокращения читатель по-прежнему знает главное, порядок верный. Если же после сокращения из текста пропали сведения о том, кого касается решение, значит, этот абзац стоит слишком низко.',
         'In the [introductory course](#/course/journalist-0) you arranged paragraphs as an inverted pyramid: the main facts on top and the details below, so the story can be cut from the bottom. A news story usually has five parts, in this order. The lede gives the news. The second paragraph answers the question readers will ask straight after the lede: what does it mean for me, whom does it affect, do the discounts stay. A quote often comes third, from whoever made the decision or was hit by it; it adds a voice and explains the reasons. Then come the details and the other sides’ views, such as those who voted against. The background comes last: what happened before and how often this happens.\n\nThe order is not dogma, but it can be tested. Cut the last paragraph, then another: if after each cut readers still know the main point, the order is right. If a cut loses whom the decision affects, that paragraph is too low.') },
       { id: 'trainer', kind: 'widget', step: 'practice', widget: 'news.pyramid', props: { item: 'pyramid.fare' } },
+      { id: 'break', kind: 'text', step: 'explain', body: bi(
+        'Перевёрнутую пирамиду нарушают сознательно, когда другая форма лучше служит читателю. В репортаже и очерке о человеке текст начинают со сцены, а главное сообщают во втором или третьем абзаце: такую форму называют отложенным лидом. Когда читателю важно не только чем всё кончилось, но и как это происходило, например в истории о долгом судебном деле или о ночи, когда спасатели выводили людей из горящего дома, берут смешанную форму. Главное сообщают в лиде, как в пирамиде, а затем рассказывают события по порядку. Срочную новость, которую читают на ходу, по-прежнему пишут пирамидой, потому что у читателя нет времени ждать сцены.',
+        'The inverted pyramid is broken on purpose when another form serves readers better. A feature or a profile opens with a scene and gives the news in the second or third paragraph: this is called a delayed lede. When readers care not only about how things ended but also about how they unfolded, as in a long court case or a night when rescuers got people out of a burning building, a mixed form is used. The news goes in the lede, as in a pyramid, and then the events are told in order. Breaking news read on the move is still written as a pyramid, because readers have no time to wait for a scene.') },
+      drill('news1.forms'),
+    ],
+  }),
+  lesson({
+    id: 'journalist-1.structure-write',
+    title: bi('Практика: новость, которую можно сократить', 'Practice: a story that can be cut'),
+    summary: bi('Написать новость из четырёх и более абзацев по убыванию важности и проверить её сокращением снизу.', 'Write a story of four or more paragraphs in order of importance and test it by cutting from the bottom.'),
+    minutes: 55,
+    sections: [
+      { id: 'task', kind: 'text', step: 'hook', body: bi(
+        'Во [вводном курсе](#/course/journalist-0) вы расставляли готовые абзацы, а теперь напишете их сами. Тренажёр проверит, что главное стоит в первых абзацах, а предыстория в конце, что у причины решения назван источник и что у торговцев, недовольных решением, есть свой голос. Затем он сократит ваш текст снизу по одному абзацу и покажет, какие важные сведения пропадают с каждым сокращением, так что вы сами увидите, где порядок нарушен.',
+        'In the [introductory course](#/course/journalist-0) you arranged ready-made paragraphs; now you write them yourself. The trainer checks that the essentials are in the first paragraphs and the background at the end, that the reason for the decision has a source, and that the traders who oppose the decision have a voice. Then it cuts your story from the bottom one paragraph at a time and shows which important facts each cut loses, so you can see for yourself where the order breaks.') },
+      write('w.structure'),
     ],
   }),
   lesson({
@@ -138,10 +236,22 @@ export const JOURNALIST1_LESSONS: Lesson[] = [
     ],
   }),
   lesson({
+    id: 'journalist-1.numbers-write',
+    title: bi('Практика: новость с числами', 'Practice: a story with numbers'),
+    summary: bi('Написать новость по справке полиции: процент, процентный пункт, расчёт на 1000 жителей и маленькие числа.', 'Write a story from police figures: percentages, percentage points, rates per 1,000 residents and small numbers.'),
+    minutes: 50,
+    sections: [
+      { id: 'task', kind: 'text', step: 'hook', body: bi(
+        'Справка с числами — частый повод для новости и такой же частый повод для поправки. В этой справке спрятаны четыре ловушки из урока о числах: процент и процентный пункт, «вдвое» на маленьких числах, сравнение районов разного размера и рост, который легко посчитать не от того значения. Тренажёр проверит, что вы назвали нужные числа и не попали ни в одну ловушку, а нейросеть оценит, поймёт ли читатель, много это или мало.',
+        'A set of figures is a common reason for a story and an equally common reason for a correction. These figures hide four traps from the lesson on numbers: percentages and percentage points, “doubled” with small numbers, comparing districts of different size, and a rise that is easy to measure from the wrong base. The trainer checks that you give the numbers that matter and fall into none of the traps, and the AI grades whether readers will understand whether the numbers are large or small.') },
+      write('w.numbers'),
+    ],
+  }),
+  lesson({
     id: 'journalist-1.headlines',
     title: bi('Как написать заголовок новости', 'Headlines'),
-    summary: bi('Каким должен быть заголовок новости, чем вредит кликбейт и почему заголовок-вопрос почти всегда обман.', 'What a news headline must do, how clickbait does harm, and why a question headline is nearly always a trick.'),
-    minutes: 30,
+    summary: bi('Каким должен быть заголовок новости, что добавляет подзаголовок, чем вредит кликбейт и почему заголовок-вопрос почти всегда обман.', 'What a news headline must do, what the subhead adds, how clickbait does harm, and why a question headline is nearly always a trick.'),
+    minutes: 35,
     sections: [
       { id: 'why', kind: 'text', step: 'hook', body: bi(
         'Большинство людей видят только заголовок: в ленте соцсети, в поиске, в уведомлении на телефоне. Для них заголовок и есть вся новость. Поэтому заголовок должен быть точным сам по себе, без текста под ним, и не обещать больше, чем в тексте есть.',
@@ -149,8 +259,23 @@ export const JOURNALIST1_LESSONS: Lesson[] = [
       { id: 'rules', kind: 'text', step: 'explain', body: bi(
         'Хороший новостной заголовок сообщает главное, обычно с глаголом: «Проезд в автобусах подорожает с 1 марта на 12 %». Он короткий, не длиннее 80 знаков, то есть занимает на экране телефона не больше двух строк, и в нём нет оценок, восклицаний и эмодзи. Есть и заголовки, которые верны, но ничего не сообщают, например «Городской совет провёл очередное заседание»: читатель не узнаёт из них, ради чего стоит читать дальше. Кликбейтом называют заголовок-приманку: он прячет новость, чтобы читатель щёлкнул по ссылке, например «Вы не поверите, сколько будет стоить проезд». Такой приём срабатывает один раз, а потом читатель перестаёт верить изданию. Заголовок-вопрос вроде «Проезд подорожает вдвое?», на который текст отвечает «нет», позволяет сказать неправду, формально её не утверждая, и редакторы не любят его по той же причине, что и кликбейт: он подрывает доверие к изданию.\n\nЗаголовок, который противоречит тексту, — такая же ошибка, как неверная цифра в тексте, и её исправляют поправкой. Слух в заголовке нельзя подавать как факт даже со ссылкой: заголовок «Бассейн закрывают навсегда» читатель запомнит, а опровержение в третьем абзаце не прочтёт. Сначала вы разберёте заголовки к одной новости, затем напишете свой, и нейросеть оценит его точность и ясность, подкрепив оценку цитатой.',
         'A good news headline states the main point, usually with a verb: “Bus fares to rise 12% from 1 March”. It is short, no longer than 80 characters, which is at most two lines on a phone, and has no judgements, exclamations or emoji. Some headlines are true but say nothing, such as “City council holds another meeting”: readers learn nothing that would make them read on. Clickbait is a headline used as bait: it hides the news to make readers click, as in “You won’t believe what a bus ride will cost”. The trick works once; after that readers stop trusting the site. A question headline such as “Will bus fares double?”, which the story answers with “no”, suggests something false without actually saying it, and editors dislike it for the same reason as clickbait: it erodes trust in the site.\n\nA headline that contradicts the story is an error just like a wrong figure in the text, and it is fixed with a correction. A rumour must not appear in a headline as fact, even attributed: readers will remember “Pool closing for good” and never read the denial in the third paragraph. First you judge headlines for one story, then write your own, and the AI grades its accuracy and clarity, backing each score with a quote.') },
+      { id: 'subhead', kind: 'text', step: 'explain', body: bi(
+        'Под заголовком обычно стоит подзаголовок: одна-две строки, которые сообщают второе по важности, например кого касается решение или что останется прежним. Подзаголовок не повторяет заголовок другими словами, иначе читатель потратит время и ничего нового не узнает. Для уведомления на телефон новость сокращают ещё сильнее: в нём остаются предмет новости и день, с которого всё изменится, а подробности читатель узнает, когда откроет материал.',
+        'Below the headline there is usually a subhead: a line or two giving the second most important point, such as whom the decision affects or what stays the same. A subhead does not repeat the headline in other words, or readers spend time and learn nothing new. A phone notification cuts the story down even further: it keeps what the story is about and the day things change, and readers get the details when they open the story.') },
       drill('news1.headline-errors'),
       { id: 'desk', kind: 'widget', step: 'practice', widget: 'news.headline' },
+    ],
+  }),
+  lesson({
+    id: 'journalist-1.headlines-write',
+    title: bi('Практика: заголовок, подзаголовок и уведомление', 'Practice: headline, subhead and notification'),
+    summary: bi('Написать к одной новости заголовок, подзаголовок и уведомление на телефон.', 'Write a headline, a subhead and a phone notification for one story.'),
+    minutes: 40,
+    sections: [
+      { id: 'task', kind: 'text', step: 'hook', body: bi(
+        'Одну и ту же новость читатель встречает в разных местах: заголовок на главной странице сайта, подзаголовок под ним, уведомление на экране телефона. У каждой строки своя длина и своя работа. Тренажёр проверит, что заголовок сообщает главное и не повторяет слух, что подзаголовок добавляет новое, а не пересказывает заголовок, и что уведомление коротко говорит, о чём новость и с какого дня это начнётся.',
+        'Readers meet the same story in different places: a headline on the home page, a subhead below it, a notification on a phone screen. Each line has its own length and its own job. The trainer checks that the headline states the news and does not repeat the rumour, that the subhead adds something instead of restating the headline, and that the notification says briefly what the story is about and from what day it applies.') },
+      write('w.headlines'),
     ],
   }),
   lesson({
@@ -169,15 +294,39 @@ export const JOURNALIST1_LESSONS: Lesson[] = [
     ],
   }),
   lesson({
+    id: 'journalist-1.updates-write',
+    title: bi('Практика: обновление и поправка', 'Practice: an update and a correction'),
+    summary: bi('Обновить утреннюю новость новыми сведениями и написать поправку к ошибке, которую сделала редакция.', 'Update a morning story with new information and write a correction for the newsroom’s error.'),
+    minutes: 45,
+    sections: [
+      { id: 'task', kind: 'text', step: 'hook', body: bi(
+        'Утренняя новость к вечеру устарела, и в ней к тому же нашлась ошибка. Такое случается в любой редакции, и читатели судят издание не по тому, что оно ошиблось, а по тому, как оно исправило ошибку. Вам нужно сделать две разные вещи: обновить текст, потому что события пошли дальше, и написать поправку, потому что ошиблась редакция. Тренажёр проверит, что новое стоит наверху и отмечено, что неверное число исправлено в тексте и что поправка называет, что было неверно и как правильно.',
+        'By the evening the morning story is out of date, and an error has turned up in it as well. This happens in every newsroom, and readers judge an outlet not by the fact that it erred but by how it fixed the error. You need to do two different things: update the story, because events moved on, and write a correction, because the newsroom got something wrong. The trainer checks that the new information is on top and marked, that the wrong figure is fixed in the text, and that the correction says what was wrong and what is right.') },
+      write('w.update'),
+    ],
+  }),
+  lesson({
     id: 'journalist-1.test',
-    title: bi('Итоговое задание: новость для тестового в редакцию', 'Final assignment: a newsroom test story'),
+    title: bi('Итоговое задание, часть 1: новость для тестового в редакцию', 'Final assignment, part 1: a newsroom test story'),
     summary: bi('Новость из четырёх материалов со слухом, обвинением и сметой, как в настоящем тестовом задании.', 'A news story from four materials with a rumour, an accusation and an estimate, as in a real newsroom test.'),
     minutes: 60,
     sections: [
       { id: 'intro', kind: 'text', step: 'hook', body: bi(
-        'Городские издания часто дают соискателю тестовое задание: пакет материалов и час на новость. Редактор смотрит не на красоту слога, а на то, чему был посвящён этот курс. Есть ли главное в первой фразе и назван ли источник? Не подан ли слух как факт? Верно ли посчитаны числа? Дословны ли цитаты и не оценивает ли автор людей глаголами? Получила ли слово сторона, которую обвиняют? Нет ли в тексте оценок, восклицаний и обращений к читателю?\n\nВ этом задании вы пишете новость о закрытии школы на ремонт по четырём материалам. Тренажёр проверит всё, что можно проверить точно, и покажет, какое правило нарушено и в какой фразе. Затем нейросеть оценит порядок абзацев, ясность и беспристрастность по отношению к сторонам, подкрепив каждую оценку цитатой из вашего текста. Черновик сохраняется, пока вы пишете, так что задание можно отложить и вернуться к нему. Урок засчитывается, когда новость проходит все проверки тренажёра.',
-        'City news sites often give applicants a test: a set of materials and an hour to write a story. The editor looks not at fine writing but at what this course was about. Is the news in the first sentence, with its source? Is any rumour stated as fact? Are the numbers right? Are quotes word for word, and does the writer avoid judging people with verbs? Does the accused side get its say? Is the text free of judgements, exclamations and appeals to readers?\n\nIn this assignment you write a story about a school closing for repairs from four materials. The engine checks everything that can be checked exactly and shows which rule was broken and in which sentence. Then the AI grades the order of paragraphs, clarity and fairness, backing each score with a quote from your text. Your draft is saved as you type, so you can put the assignment aside and come back to it. The lesson counts as done when the story passes all the engine’s checks.') },
+        'Городские издания часто дают соискателю тестовое задание: пакет материалов и час на новость. Редактор смотрит не на красоту слога, а на то, чему был посвящён этот курс. Есть ли главное в первой фразе и назван ли источник? Не подан ли слух как факт? Верно ли посчитаны числа? Дословны ли цитаты и не оценивает ли автор людей глаголами? Получила ли слово сторона, которую обвиняют? Нет ли в тексте оценок, восклицаний и обращений к читателю?\n\nВ этом задании вы пишете новость о закрытии школы на ремонт по четырём материалам. Тренажёр проверит всё, что можно проверить точно, и покажет, какое правило нарушено и в какой фразе. Затем нейросеть оценит порядок абзацев, ясность и беспристрастность по отношению к сторонам, подкрепив каждую оценку цитатой из вашего текста. Черновик сохраняется, пока вы пишете, так что задание можно отложить и вернуться к нему. Урок засчитывается, когда новость проходит все проверки тренажёра. После этого откройте вторую часть задания: через два дня после публикации придут новые факты, и новость придётся обновить.',
+        'City news sites often give applicants a test: a set of materials and an hour to write a story. The editor looks not at fine writing but at what this course was about. Is the news in the first sentence, with its source? Is any rumour stated as fact? Are the numbers right? Are quotes word for word, and does the writer avoid judging people with verbs? Does the accused side get its say? Is the text free of judgements, exclamations and appeals to readers?\n\nIn this assignment you write a story about a school closing for repairs from four materials. The engine checks everything that can be checked exactly and shows which rule was broken and in which sentence. Then the AI grades the order of paragraphs, clarity and fairness, backing each score with a quote from your text. Your draft is saved as you type, so you can put the assignment aside and come back to it. The lesson counts as done when the story passes all the engine’s checks. Then open part 2 of the assignment: two days after publication new facts arrive, and the story has to be updated.') },
       { id: 'desk', kind: 'widget', step: 'practice', widget: 'news.story' },
+    ],
+  }),
+  lesson({
+    id: 'journalist-1.test-update',
+    title: bi('Итоговое задание, часть 2: обновление после публикации', 'Final assignment, part 2: updating the published story'),
+    summary: bi('Через два дня после публикации пришли новые факты: обновить новость о школе и, если нужно, написать поправку.', 'Two days after publication new facts arrive: update the school story and, if needed, write a correction.'),
+    minutes: 55,
+    sections: [
+      { id: 'intro', kind: 'text', step: 'hook', body: bi(
+        'В редакции работа над новостью не кончается публикацией. Через два дня после того, как вышла ваша новость о школе № 14, управление образования перенесло дату закрытия и признало ошибку в своём пресс-релизе, а директор изменила время автобуса. Обновите материал так, как сделал бы опытный репортёр. Новые сведения нужно внести в текст, чтобы он не противоречил сам себе, а сверху поставить отметку об обновлении. Если в опубликованной версии было число, которое оказалось неверным, внизу нужна поправка, а если такого числа не было, поправка не нужна.\n\nТренажёр сверит обновлённый текст с новыми материалами и снова проверит всё, что проверял в первой части, а нейросеть оценит, видно ли читателю, что изменилось, и честно ли названа ошибка. Тренажёр берёт текст, который прошёл проверки первой части, поэтому начать можно только после неё.',
+        'In a newsroom, work on a story does not end with publication. Two days after your story about School No. 14 came out, the education department moved the closing date and admitted an error in its press release, and the head changed the bus time. Update the story as an experienced reporter would. Work the new information into the text so that it does not contradict itself, and put an update line at the top. If the published version had a figure that turned out to be wrong, add a correction at the bottom; if it had no such figure, no correction is needed.\n\nThe trainer checks the updated text against the new materials and runs again everything it checked in part 1, and the AI grades whether readers can see what changed and whether the error is named honestly. The trainer works on the text that passed part 1, so this part opens only after it.') },
+      { id: 'desk', kind: 'widget', step: 'practice', widget: 'news.update' },
     ],
   }),
 ];
@@ -188,8 +337,8 @@ const block: Block = {
   hidden: true,
   title: bi('Новости', 'News'),
   summary: bi(
-    'Курс 1 профессии «Журналист»: что делает событие новостью, факт и мнение, атрибуция и цитаты, лид и структура заметки, числа, заголовки, обновления и поправки и итоговое тестовое задание.',
-    'Course 1 of the journalist profession: what makes news, fact and opinion, attribution and quotes, the lede and the structure of a story, numbers, headlines, updates and corrections, and a final test assignment.',
+    'Курс 1 профессии «Журналист»: что делает событие новостью, факт, мнение и слух, атрибуция и цитаты, лид и структура заметки, числа, заголовки и подзаголовки, обновления и поправки. К каждой теме есть задание на письмо, а в конце — тестовое задание из двух частей: новость и её обновление после новых фактов.',
+    'Course 1 of the journalist profession: what makes news, fact, opinion and rumour, attribution and quotes, the lede and the structure of a story, numbers, headlines and subheads, updates and corrections. Every topic has a writing task, and the course ends with a two-part test assignment: a story and its update after new facts.',
   ),
   checklistStep: null,
   levels: {

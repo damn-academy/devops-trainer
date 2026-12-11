@@ -21,17 +21,17 @@ import { words } from '../quiz/rubric';
 const countWords = (s: string): number => words(s).length;
 import {
   HEADLINE_RUBRIC, STORY_RUBRIC, checkCard, checkDrill, checkHeadline, checkQuote, checkStory, optionsOf, rubricPrompt,
-  type DrillCard, type DrillSet, type HeadlineCheck, type HeadlineItem, type TextFact,
+  type DrillCard, type DrillSet, type HeadlineCheck, type HeadlineItem, type StoryAssignment, type StoryCheck, type TextFact,
 } from './drills';
 
-const language = (): 'ru' | 'en' => (lang() === 'en' ? 'en' : 'ru');
-const mark = (ok: boolean) => (ok ? '✓ ' : '✗ ');
-const button = (label: string, onclick: () => void, cls = 'button.btn') => {
+export const language = (): 'ru' | 'en' => (lang() === 'en' ? 'en' : 'ru');
+export const mark = (ok: boolean) => (ok ? '✓ ' : '✗ ');
+export const button = (label: string, onclick: () => void, cls = 'button.btn') => {
   const b = h(cls, { type: 'button' }, label) as HTMLButtonElement;
   b.onclick = onclick;
   return b;
 };
-function frame(el: HTMLElement): { root: HTMLElement; done(): void } {
+export function frame(el: HTMLElement): { root: HTMLElement; done(): void } {
   const root = h('div.newsroom');
   const style = h('style', {}, css + DRILL_CSS);
   el.append(style, root);
@@ -56,14 +56,14 @@ const DRILL_CSS = `
 // ── Storage ──────────────────────────────────────────────────────────────────
 
 const key = (id: string) => `dt.news1.${language()}.${id}`;
-function load<T>(id: string): T | null {
+export function load<T>(id: string): T | null {
   try {
     return JSON.parse(localStorage.getItem(key(id)) ?? 'null') as T | null;
   } catch {
     return null;
   }
 }
-function save(id: string, v: unknown): void {
+export function save(id: string, v: unknown): void {
   try {
     localStorage.setItem(key(id), JSON.stringify(v));
   } catch {
@@ -170,7 +170,7 @@ export function mountDrill(el: HTMLElement, props: unknown, ctx: WidgetCtx): Mou
 
 // ── Shared: a rubric grade from the learner's AI ─────────────────────────────
 
-function rubricBlock(rubric: Rubric, prompt: string, text: string, service: ExchangeAi, into: HTMLElement): Exchange {
+export function rubricBlock(rubric: Rubric, prompt: string, text: string, service: ExchangeAi, into: HTMLElement): Exchange {
   let ex: Exchange | undefined;
   const graded = (answer: string) => {
     const g = parseGrader(answer);
@@ -191,9 +191,9 @@ function rubricBlock(rubric: Rubric, prompt: string, text: string, service: Exch
   return ex;
 }
 
-const factText = (facts: TextFact[], ids: string[]) => ids.map((id) => prose(facts.find((f) => f.id === id)!.text)).join('; ');
+export const factText = (facts: TextFact[], ids: string[]) => ids.map((id) => prose(facts.find((f) => f.id === id)!.text)).join('; ');
 
-function headlineLines(item: Pick<HeadlineItem, 'facts' | 'minChars' | 'maxChars'>, r: HeadlineCheck): HTMLElement[] {
+export function headlineLines(item: Pick<HeadlineItem, 'facts' | 'minChars' | 'maxChars'>, r: HeadlineCheck): HTMLElement[] {
   return [
     h('li', {}, mark(r.lengthOk), `${tx(D.hlLength)} ${item.minChars}–${item.maxChars}: ${nplural(r.chars, D.chars)}`),
     h('li', {}, mark(!r.missing.length), tx(D.hlMain), r.missing.length ? `: ${tx(D.missingWhat)} ${factText(item.facts, r.missing)}` : ''),
@@ -297,7 +297,6 @@ export function mountStory(el: HTMLElement, _props: unknown, ctx: WidgetCtx, ser
   const result = h('div', { role: 'status' });
   let ex: Exchange | undefined;
   let completed = false;
-  const byId = (id: string) => STORY.facts.find((f) => f.id === id)!;
   root.append(
     h('h3', {}, tx(D.storyTitle)),
     h('p', {}, prose(STORY.brief)),
@@ -309,23 +308,15 @@ export function mountStory(el: HTMLElement, _props: unknown, ctx: WidgetCtx, ser
       ...STORY.materials.map((m) => h('div.dr-material', {}, h('strong', {}, prose(m.title)), ...prose(m.text).split('\n').map((x) => h('p', {}, x))))),
     button(tx(D.storyCheck), () => {
       const r = checkStory(STORY, hl.value, ta.value);
-      const lines: HTMLElement[] = [
-        h('li', {}, mark(r.lengthOk), `${tx(D.storyLength)} ${STORY.minWords}–${STORY.maxWords}: ${nplural(r.words, T.words)}`),
-        h('li', {}, mark(!r.ledeMissing.length), tx(D.storyLede), r.ledeMissing.length ? `: ${tx(D.missingWhat)} ${factText(STORY.facts, r.ledeMissing)}` : ''),
-        h('li', {}, mark(r.ledeAttributed), tx(D.storyLedeSource)),
-        h('li', {}, mark(!r.missing.length), tx(D.storyFacts), r.missing.length ? `: ${tx(D.missingWhat)} ${factText(STORY.facts, r.missing)}` : ''),
-        h('li', {}, mark(!r.wrong.length), tx(D.storyTrue), ...r.wrong.map((w) => h('div.small', {}, `${q(w.sentence.replace(/«/g, '„').replace(/»/g, '“'))} — ${prose(byId(w.id).explain ?? '')}`))),
-        h('li', {}, mark(!r.invented.length), tx(D.qExact), r.invented.length ? `: ${r.invented.map(q).join(', ')} ${tx(D.storyNotInMaterials)}` : ''),
-        h('li', {}, mark(!r.noReply.length), tx(D.storyReply), r.noReply.length ? `: ${tx(D.storyReplyWhy)} ${r.noReply.map((id) => prose(byId(STORY.replies.find((x) => x.accusation === id)!.reply).text)).join('; ')}.` : ''),
-        h('li', {}, mark(!r.loaded.length), tx(D.qNeutral), r.loaded.length ? `: ${r.loaded.map(q).join(', ')} ${tx(D.qLoadedWhy)}` : ''),
-        h('li', {}, mark(!r.style.length), tx(D.hlStyle), r.style.length ? `: ${r.style.map((x) => `${tx(STYLE_TEXT[x.kind])} (${q(x.sample)})`).join('; ')}` : ''),
-      ];
+      const lines = storyLines(STORY, r);
       queueMicrotask(() => { result.scrollIntoView?.({ block: 'start' }); (result.firstElementChild as HTMLElement | null)?.focus?.(); });
       result.replaceChildren(
         h('p', { tabindex: -1 }, h('strong', {}, tx(r.passed ? T.passed : T.notPassed))),
         h('h4', {}, tx(D.storyChecks)), h('ul', {}, ...lines),
         h('h4', {}, tx(D.headline)), h('ul', {}, ...headlineLines(STORY.headline, r.headline)),
       );
+      // The second stage of the assignment updates the version that passed, kept apart from the draft.
+      if (r.passed) save(`story.${STORY.id}.published`, { headline: hl.value, text: ta.value });
       if (r.passed && !completed) { completed = true; ctx.complete(); }
       ex?.dispose();
       const text = `${hl.value}\n\n${ta.value}`;
@@ -335,6 +326,23 @@ export function mountStory(el: HTMLElement, _props: unknown, ctx: WidgetCtx, ser
     result,
   );
   return { dispose() { ex?.dispose(); done(); } };
+}
+
+
+/** The lines of the editor's check of a whole story (the test assignment and its update). */
+export function storyLines(STORY: StoryAssignment, r: StoryCheck): HTMLElement[] {
+  const byId = (id: string) => STORY.facts.find((f) => f.id === id)!;
+  return [
+    h('li', {}, mark(r.lengthOk), `${tx(D.storyLength)} ${STORY.minWords}–${STORY.maxWords}: ${nplural(r.words, T.words)}`),
+    h('li', {}, mark(!r.ledeMissing.length), tx(D.storyLede), r.ledeMissing.length ? `: ${tx(D.missingWhat)} ${factText(STORY.facts, r.ledeMissing)}` : ''),
+    h('li', {}, mark(r.ledeAttributed), tx(D.storyLedeSource)),
+    h('li', {}, mark(!r.missing.length), tx(D.storyFacts), r.missing.length ? `: ${tx(D.missingWhat)} ${factText(STORY.facts, r.missing)}` : ''),
+    h('li', {}, mark(!r.wrong.length), tx(D.storyTrue), ...r.wrong.map((w) => h('div.small', {}, `${q(w.sentence.replace(/«/g, '„').replace(/»/g, '“'))} — ${prose(byId(w.id).explain ?? '')}`))),
+    h('li', {}, mark(!r.invented.length), tx(D.qExact), r.invented.length ? `: ${r.invented.map(q).join(', ')} ${tx(D.storyNotInMaterials)}` : ''),
+    h('li', {}, mark(!r.noReply.length), tx(D.storyReply), r.noReply.length ? `: ${tx(D.storyReplyWhy)} ${r.noReply.map((id) => prose(byId(STORY.replies.find((x) => x.accusation === id)!.reply).text)).join('; ')}.` : ''),
+    h('li', {}, mark(!r.loaded.length), tx(D.qNeutral), r.loaded.length ? `: ${r.loaded.map(q).join(', ')} ${tx(D.qLoadedWhy)}` : ''),
+    h('li', {}, mark(!r.style.length), tx(D.hlStyle), r.style.length ? `: ${r.style.map((x) => `${tx(STYLE_TEXT[x.kind])} (${q(x.sample)})`).join('; ')}` : ''),
+  ];
 }
 
 export const drillWidgets: WidgetReg[] = [

@@ -158,7 +158,7 @@ export function sentencesOf(text: string): string[] {
 }
 
 /** Words that put a claim in someone else's mouth: «родители пишут», «в чате утверждают», "parents allege". */
-const REPORTED = [
+export const REPORTED = [
   'пишут|написал|написали|утвержда|считают|уверен|по словам|по мнению|обвиня|обвинени|жалуются|чат|слух|якобы|опасаются|боятся|подозрева|предполага',
   'chat|claim|alleg|believe|suspect|rumou?r|say|said|wrote|write|according to|accus|fear|worried',
 ].join('|');
@@ -169,7 +169,7 @@ const DENIED = [
 ].join('|');
 
 /** A wrong fact counts as stated only in a sentence that asserts it: a sentence that reports it as someone's claim, a doubt or a denial does not. A wrong figure is wrong anywhere. */
-function statesAsFact(f: TextFact, text: string, headline = false): string | null {
+export function statesAsFact(f: TextFact, text: string, headline = false): string | null {
   for (const s of sentencesOf(text)) {
     if (!states(f, s)) continue;
     if (f.figure) return s;
