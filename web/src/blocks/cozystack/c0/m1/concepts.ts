@@ -18,7 +18,7 @@ const c = (id: string, introducedIn: string, term: [string, string], short: [str
 export const M1_CONCEPTS: Concept[] = [
   c('cozy.managed-service', 'cloud-services', ['управляемая услуга', 'managed service'], [
     'Управляемая услуга — услуга облака, в которой клиент описывает, что ему нужно (например, PostgreSQL с двумя копиями и диском на 10 ГиБ), а установку, копии данных, обновления, резервное копирование и восстановление после сбоев берёт на себя поставщик. Клиент получает адрес и учётные данные, а не сервер, который надо обслуживать.',
-    'A managed service is a cloud service in which the client describes what it needs (for example, PostgreSQL with two copies and a 10 GiB disk), and the provider takes care of installation, data copies, upgrades, backups and recovery after failures. The client gets an address and credentials, not a server to look after.',
+    'A managed service is a cloud service in which the client describes what it needs (for example, PostgreSQL with two copies and a 10 GiB disk), and the provider takes care of installation, data copies, upgrades, backups and recovery after failures. The client gets an address and credentials, not a server to look after.',
   ], { ru: ['управляемой услуги', 'управляемые услуги', 'управляемых услуг', 'управляемую услугу', 'управляемыми услугами'], en: ['managed services'] }),
   c('cozy.self-service', 'cloud-services', ['самообслуживание', 'self-service'], [
     'Самообслуживание — свойство облака, при котором клиент сам заказывает, меняет и удаляет услуги через консоль или API, не отправляя заявку инженеру и не дожидаясь его. Заказ выполняет программа, поэтому он занимает минуты, а не дни.',

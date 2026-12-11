@@ -3,7 +3,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
-import { BLOCK, VERIFIED, mcq, options, S, src, text } from './shared';
+import { BLOCK, VERIFIED, finalTitle, mcq, moduleQuiz, options, S, src, text } from './shared';
 
 export const M3_FINAL_QUIZ: QuizItem[] = [
   {
@@ -11,13 +11,13 @@ export const M3_FINAL_QUIZ: QuizItem[] = [
     kind: 'order',
     prompt: bi('Администратор платформы выполнил `kubectl apply` с манифестом тенанта `academy` в `tenant-root`. Расставьте по порядку то, что происходит дальше.', 'The platform administrator ran `kubectl apply` with the manifest of tenant `academy` in `tenant-root`. Put what happens next in order.'),
     steps: [
-      { id: 'api', text: bi('`cozystack-api` принимает объект `Tenant`, сверив его квоту с остатком родителя', '`cozystack-api` accepts the `Tenant` object after checking its quota against what the parent has left') },
+      { id: 'api', text: bi('сервер `cozystack-api` принимает объект `Tenant`, сверив его квоту с остатком родителя', '`cozystack-api` accepts the `Tenant` object after checking its quota against what the parent has left') },
       { id: 'hr', text: bi('в `tenant-root` появляется HelmRelease `tenant-academy` с чартом `tenant`', 'the HelmRelease `tenant-academy` with the chart `tenant` appears in `tenant-root`') },
       { id: 'helm', text: bi('контроллер Helm из Flux устанавливает чарт', 'Flux’s Helm controller installs the chart') },
       { id: 'ns', text: bi('появляются пространство имён `tenant-academy` с метками и ResourceQuota `tenant-quota`', 'the namespace `tenant-academy` with its labels and the ResourceQuota `tenant-quota` appear') },
       { id: 'ready', text: bi('`kubectl get tenants` показывает academy с READY True', '`kubectl get tenants` shows academy with READY True') },
     ],
-    explain: bi('Тенант — приложение каталога, поэтому его путь тот же, что у базы данных: API, HelmRelease, установка чарта, объекты в кластере и условие Ready.', 'A tenant is a catalog application, so its way is the same as a database’s: the API, a HelmRelease, the chart install, objects in the cluster and the Ready condition.'),
+    explain: bi('Тенант — приложение каталога, поэтому его путь тот же, что у базы данных: API, HelmRelease, установка чарта, объекты в кластере и условие Ready.', 'A tenant is a catalog application, so its path is the same as a database’s: the API, a HelmRelease, the chart install, objects in the cluster and the Ready condition.'),
     concepts: ['cozy.tenant'],
   } as QuizItem,
   {
@@ -46,7 +46,7 @@ spec:
     'cozy.q.m3f-labels',
     bi('У корневого тенанта есть ingress, у тенанта academy своего ingress нет. Его дочерний тенант teama включает только свой мониторинг полем `monitoring: true`. Что покажут метки пространства имён `tenant-academy-teama`?', 'The root tenant has an ingress, and tenant academy has none of its own. Its child tenant teama turns on only its own monitoring with `monitoring: true`. What will the labels of the namespace `tenant-academy-teama` show?'),
     options(
-      ['`ingress=tenant-root`, `monitoring=tenant-academy-teama`', bi('Каждая служба наследуется отдельно: ingress берётся у ближайшего предка, у которого он есть, а мониторинг у teama теперь свой.', 'Each service is inherited on its own: the ingress comes from the nearest ancestor that has one, while teama now has monitoring of its own.')],
+      ['`ingress=tenant-root`, `monitoring=tenant-academy-teama`', bi('Каждый сервис наследуется отдельно: ingress берётся у ближайшего предка, у которого он есть, а мониторинг у teama теперь свой.', 'Each service is inherited on its own: the ingress comes from the nearest ancestor that has one, while teama now has monitoring of its own.')],
       ['`ingress=tenant-academy-teama`, `monitoring=tenant-academy-teama`', bi('Поле `monitoring` включает только мониторинг. Ingress тенант teama по-прежнему наследует.', 'The `monitoring` field turns on monitoring only. Tenant teama still inherits the ingress.')],
       ['`ingress=tenant-academy`, `monitoring=tenant-academy-teama`', bi('У academy своего ingress нет, поэтому метка указывает дальше вверх, на корневой тенант.', 'Academy has no ingress of its own, so the label points further up, to the root tenant.')],
     ),
@@ -55,7 +55,7 @@ spec:
   {
     id: 'cozy.q.m3f-use',
     kind: 'multi',
-    prompt: bi('Стажёр академии состоит в группе `tenant-academy-use`. Что из этого ему разрешено в `tenant-academy`?', 'An academy intern is in the group `tenant-academy-use`. Which of these is he allowed in `tenant-academy`?'),
+    prompt: bi('Стажёр академии состоит в группе `tenant-academy-use`. Что из этого ему разрешено в `tenant-academy`?', 'An academy intern is in the group `tenant-academy-use`. Which of these may they do in `tenant-academy`?'),
     options: [
       { id: 'console', text: bi('открыть последовательную консоль виртуальной машины', 'open a virtual machine’s serial console'), correct: true, why: bi('Консоль и экран машины открываются с уровня `use`.', 'The machine’s console and screen open from the `use` level up.') },
       { id: 'tsecrets', text: bi('прочитать секреты тенанта через `tenantsecrets`', 'read the tenant’s secrets through `tenantsecrets`'), correct: true, why: bi('`tenantsecrets` доступны с уровня `use`, в отличие от объектов Secret.', '`tenantsecrets` are available from the `use` level up, unlike Secret objects.') },
@@ -77,11 +77,11 @@ spec:
   ),
   mcq(
     'cozy.q.m3f-parent',
-    bi('Может ли пользователь из группы `tenant-root-admin` заказать Postgres в пространстве имён `tenant-academy`?', 'May a user of the group `tenant-root-admin` order a Postgres in the namespace `tenant-academy`?'),
+    bi('Может ли пользователь из группы `tenant-root-admin` заказать Postgres в пространстве имён `tenant-academy`?', 'Can a member of the `tenant-root-admin` group order a Postgres database in the namespace `tenant-academy`?'),
     options(
       [bi('Может, потому что права родителя действуют в дочерних тенантах.', 'Yes, because a parent’s rights hold in its child tenants.'), bi('В привязке `cozy:tenant:admin` в `tenant-academy` есть `Group:tenant-root-admin`.', 'The binding `cozy:tenant:admin` in `tenant-academy` lists `Group:tenant-root-admin`.')],
-      [bi('Не может: права одного тенанта не действуют в другом.', 'No: one tenant’s rights do not hold in another.'), bi('Так устроено между соседями и снизу вверх, а сверху вниз права наследуются.', 'That holds between neighbours and from the bottom up, while from the top down the rights are inherited.')],
-      [bi('Может, но только если academy выдала ему отдельную роль.', 'Yes, but only if academy gave him a separate role.'), bi('Отдельная роль не нужна: Cozystack сам вписывает группы предков в привязки ролей тенанта.', 'No separate role is needed: Cozystack itself adds the ancestors’ groups to the tenant’s role bindings.')],
+      [bi('Не может: права одного тенанта не действуют в другом.', 'No: one tenant’s rights do not hold in another.'), bi('Так устроено между соседями и снизу вверх, а сверху вниз права наследуются.', 'That holds between neighbors and from the bottom up, while from the top down the rights are inherited.')],
+      [bi('Может, но только если academy выдала ему отдельную роль.', 'Yes, but only if academy gave them a separate role.'), bi('Отдельная роль не нужна: Cozystack сам вписывает группы предков в привязки ролей тенанта.', 'No separate role is needed: Cozystack itself adds the ancestors’ groups to the tenant’s role bindings.')],
     ),
     ['cozy.access-level'],
   ),
@@ -90,8 +90,8 @@ spec:
 export const m3Final: Lesson = {
   id: 'cozystack-fundamentals.m3-final',
   block: BLOCK,
-  title: bi('Итоги модуля 3 и тест', 'Module 3 wrap-up and test'),
-  summary: bi('Тенанты, их дерево, пространства имён и наследуемые службы, квоты и уровни доступа в одном тесте.', 'Tenants, their tree, namespaces and inherited services, quotas and access levels in one test.'),
+  title: finalTitle(3),
+  summary: bi('Тест модуля проверяет, как вместе работают тенанты, их дерево, пространства имён и наследуемые сервисы, квоты и уровни доступа.', 'The module quiz checks how tenants, their tree, namespaces and inherited services, quotas and access levels work together.'),
   introduces: [],
   uses: ['cozy.tenant', 'cozy.root-tenant', 'cozy.tenant-namespace', 'cozy.inherited-service', 'cozy.tenant-quota', 'cozy.hierarchical-quota', 'cozy.access-level'],
   tier: 'core',
@@ -102,9 +102,9 @@ export const m3Final: Lesson = {
     text(
       'recap',
       'В этом модуле вы разобрали, как Cozystack делит одну платформу между клиентами и командами. Тенант — отдельное пространство со своими пользователями, квотой, доменом и приложениями, и тенанты растут деревом от корневого тенанта `root`. Пространство имён тенанта складывается из имени родителя и имени тенанта, поэтому в имени тенанта нет дефисов, а метки пространства имён говорят, чьими ingress, мониторингом, etcd и хранилищем он пользуется. Квота тенанта становится объектом `tenant-quota`, квота дочернего тенанта вычитается из квоты родителя, а уровни доступа `view`, `use`, `admin` и `super-admin` определяют, кто что делает в тенанте и в его потомках. Тест ниже проверяет всё это вместе; в следующем модуле вы закажете в своём тенанте первую базу данных.',
-      'In this module you saw how Cozystack shares one platform between customers and teams. A tenant is a separate space with its own users, quota, domain and applications, and tenants grow as a tree from the root tenant `root`. A tenant’s namespace joins its parent’s name and its own, which is why a tenant name has no dashes, and the namespace labels say whose ingress, monitoring, etcd and storage it uses. The tenant quota becomes the object `tenant-quota`, a child tenant’s quota is taken out of its parent’s, and the access levels `view`, `use`, `admin` and `super-admin` decide who does what in a tenant and its descendants. The test below checks all of this together; in the next module you will order the first database in your tenant.',
+      'In this module you saw how Cozystack shares one platform between customers and teams. A tenant is a separate space with its own users, quota, domain and applications, and tenants grow as a tree from the root tenant `root`. A tenant’s namespace joins its parent’s name and its own, which is why a tenant name has no dashes, and the namespace labels say whose ingress, monitoring, etcd and storage it uses. The tenant quota becomes the object `tenant-quota`, a child tenant’s quota is taken out of its parent’s, and the access levels `view`, `use`, `admin` and `super-admin` decide who does what in a tenant and its descendants. The quiz below checks all of this together; in the next module you will order the first database in your tenant.',
       'review',
     ),
-    { id: 'test', kind: 'quiz', step: 'exit', title: bi('Тест модуля', 'Module test'), items: M3_FINAL_QUIZ.map((q) => q.id) },
+    moduleQuiz(3, M3_FINAL_QUIZ.map((q) => q.id)),
   ],
 };

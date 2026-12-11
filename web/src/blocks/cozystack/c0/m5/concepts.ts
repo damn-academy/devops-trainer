@@ -3,22 +3,26 @@
 import { bi } from '../../../../core/i18n';
 import type { Concept } from '../../../../core/types';
 
-const VM = 'cozystack-fundamentals.vm-disk-instance';
+const DISK = 'cozystack-fundamentals.vm-disk';
+const VM = 'cozystack-fundamentals.vm-instance';
 const K8S = 'cozystack-fundamentals.tenant-kubernetes';
 
 export const M5_CONCEPTS: Concept[] = [
   {
     id: 'cozy.vmdisk',
     term: bi('VMDisk', 'VMDisk'),
+    // Named as catalog applications from module 1 on (the Marketplace cards), so not scanned.
+    scan: false,
     short: bi(
       'VMDisk — приложение каталога Cozystack, которое создаёт диск виртуальной машины из образа по ссылке, из коллекции образов, из загруженного файла или из копии другого диска. Диск существует отдельно от машины, поэтому его можно подключить к другой машине.',
       'VMDisk is a Cozystack catalog application that creates a virtual machine disk from an image at a URL, from the image collection, from an uploaded file or as a copy of another disk. The disk exists apart from any machine, so it can be attached to another machine.',
     ),
-    introducedIn: VM,
+    introducedIn: DISK,
   },
   {
     id: 'cozy.vminstance',
     term: bi('VMInstance', 'VMInstance'),
+    scan: false,
     short: bi(
       'VMInstance — приложение каталога Cozystack, которое описывает саму виртуальную машину: её размер, профиль гостевой системы, подключённые диски и сети. Платформа превращает его в объект VirtualMachine системы KubeVirt.',
       'VMInstance is a Cozystack catalog application that describes the virtual machine itself: its size, guest profile, attached disks and networks. The platform turns it into a KubeVirt VirtualMachine object.',
@@ -30,8 +34,8 @@ export const M5_CONCEPTS: Concept[] = [
     term: bi('тип экземпляра', 'instance type'),
     forms: { ru: ['типа экземпляра', 'типу экземпляра', 'типом экземпляра', 'типы экземпляров', 'типов экземпляров'], en: ['instance types'] },
     short: bi(
-      'Тип экземпляра — заранее заданный размер виртуальной машины, например `u1.small` с одним процессором и 2 ГиБ памяти. Профиль (`instanceProfile`) дополняет его настройками под гостевую систему.',
-      'An instance type is a predefined virtual machine size, such as `u1.small` with one CPU and 2 GiB of memory. A profile (`instanceProfile`) adds settings for the guest operating system.',
+      'Тип экземпляра — заранее заданный размер виртуальной машины, например `u1.small` с одним процессором и 2 ГиБ памяти. Профиль (`instanceProfile`) дополняет его настройками под гостевую систему.',
+      'An instance type is a predefined virtual machine size, such as `u1.small` with one CPU and 2 GiB of memory. A profile (`instanceProfile`) adds settings for the guest operating system.',
     ),
     introducedIn: VM,
     scan: false,
@@ -43,7 +47,7 @@ export const M5_CONCEPTS: Concept[] = [
       'CDI (Containerized Data Importer) — дополнение KubeVirt, которое наполняет том данными: скачивает образ по ссылке, принимает загрузку или копирует другой том. Его объект DataVolume показывает фазу и ход загрузки.',
       'CDI (Containerized Data Importer) is a KubeVirt add-on that fills a volume with data: it downloads an image from a URL, accepts an upload or copies another volume. Its DataVolume object shows the phase and the progress of the import.',
     ),
-    introducedIn: VM,
+    introducedIn: DISK,
   },
   {
     id: 'cozy.virt-launcher',
@@ -71,7 +75,7 @@ export const M5_CONCEPTS: Concept[] = [
     term: bi('Kubernetes тенанта', 'tenant Kubernetes'),
     forms: { ru: ['кластер тенанта', 'кластера тенанта', 'кластеры тенантов'], en: ['tenant cluster', 'tenant clusters'] },
     short: bi(
-      'Kubernetes тенанта — отдельный кластер Kubernetes, который команда заказывает в каталоге приложением `kubernetes`. Его control plane работает подами в управляющем кластере, а рабочие узлы — виртуальными машинами.',
+      'Kubernetes тенанта — отдельный кластер Kubernetes, который команда заказывает в каталоге приложением `kubernetes`. Его control plane работает подами в управляющем кластере, а рабочими узлами служат виртуальные машины.',
       'Tenant Kubernetes is a separate Kubernetes cluster that a team orders from the catalog as the `kubernetes` application. Its control plane runs as pods in the management cluster, and its worker nodes are virtual machines.',
     ),
     introducedIn: K8S,

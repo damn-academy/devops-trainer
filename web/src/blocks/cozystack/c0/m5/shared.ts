@@ -23,7 +23,13 @@ export const quiz = (id: string, ...items: string[]): Section => ({ id, kind: 'q
 /** The lab of a lesson on the in-tab Cozystack. */
 export const lab = (id: string): Section => ({ id: 'lab', kind: 'widget', step: 'try', widget: 'cozystack.lab', props: { lab: id } });
 
-export const summary = (ru: string, en: string): Section => ({ id: 'summary', kind: 'callout', tone: 'note', step: 'review', title: bi('Итог урока', 'Lesson summary'), body: bi(ru, en) });
+/**
+ * What the learner saw in a lab: folded under «После лабораторной: что вы
+ * увидели», so it does not spoil the lab and stays short on a phone.
+ */
+export const afterLab = (id: string, ru: string, en: string): Section => ({ id, kind: 'text', step: 'review', detail: true, title: bi('После лабораторной: что вы увидели', 'After the lab: what you saw'), body: bi(ru, en) });
+
+export const summary = (ru: string, en: string): Section =>({ id: 'summary', kind: 'callout', tone: 'note', step: 'review', title: bi('Итог урока', 'Lesson summary'), body: bi(ru, en) });
 
 /** Options of a single-answer item: the first is correct, the rest carry their "why". */
 export function options(right: Bi | string | [Bi | string, Bi], ...wrong: [Bi | string, Bi][]): QuizOption[] {

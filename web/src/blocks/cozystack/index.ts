@@ -26,12 +26,18 @@ export const C0_CONCEPTS = [...M1_CONCEPTS, ...M2_CONCEPTS, ...M3_CONCEPTS, ...M
 // Every concept is in its lesson's `introduces`, so that its card is in the glossary from there on.
 const withConcepts = (l: Lesson): Lesson => {
   const own = C0_CONCEPTS.filter((c) => c.introducedIn === l.id && !l.introduces.includes(c.id)).map((c) => c.id);
-  return { ...l, introduces: [...l.introduces, ...own] };
+  // Course cards and the lesson lede show the summary as plain text: no code marks.
+  const plain = (s: string) => s.replace(/`/g, '');
+  const summary = l.summary && bi(plain(l.summary.ru), plain(l.summary.en));
+  return { ...l, introduces: [...l.introduces, ...own], ...(summary ? { summary } : {}) };
 };
 
 export const C0_MODULES = [M1_MODULE, M2_MODULE, M3_MODULE, M4_MODULE, M5_MODULE, M6_MODULE].filter((m) => m.lessons.length > 0);
 export const C0_LESSONS: Lesson[] = [...M1_LESSONS, ...M2_LESSONS, ...M3_LESSONS, ...M4_LESSONS, ...M5_LESSONS, ...M6_LESSONS, ...FINAL_LESSONS].map(withConcepts);
 const finalModule = FINAL_LESSONS.length ? [{ title: bi('Итог курса', 'Course wrap-up'), lessons: FINAL_LESSONS.map((l) => l.id), ...(C0_EXAMS[0] ? { exam: C0_EXAMS[0].id } : {}) }] : [];
+
+/** The modules under the name scripts/export-module-text.mjs looks for (folder name in capitals). */
+export const COZYSTACK_MODULES = [...C0_MODULES, ...finalModule];
 
 const block: Block = {
   id: C0_ID,
@@ -48,7 +54,7 @@ const block: Block = {
     intermediate: bi('Работаете с Kubernetes и знаете Helm', 'You work with Kubernetes and know Helm'),
     experienced: bi('Обслуживаете платформы виртуализации или Kubernetes', 'You run virtualisation or Kubernetes platforms'),
   },
-  modules: [...C0_MODULES, ...finalModule],
+  modules: COZYSTACK_MODULES,
   lessons: C0_LESSONS.map((l) => l.id),
   sources: {
     en: [{ title: 'Cozystack documentation v1.8', url: 'https://cozystack.io/docs/v1.8/' }],

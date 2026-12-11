@@ -1,4 +1,4 @@
-// Module 5 wrap-up: a recap and the module quiz (six items of five kinds,
+// Module 5 summary: a recap and the module quiz (six items of five kinds,
 // with a bugfind on a VMDisk manifest as the application item).
 
 import { bi } from '../../../../core/i18n';
@@ -26,16 +26,16 @@ export const M5_FINAL_QUIZ: QuizItem[] = [
     id: 'cozy.q.m5f-local-bug',
     kind: 'bugfind',
     prompt: bi(
-      'Машина `billing` должна переживать обслуживание узлов без остановки. Коллега приготовил для неё манифест диска. Какая строка этому помешает?',
-      'The machine `billing` must survive node maintenance without stopping. A colleague prepared the disk manifest for it. Which line will get in the way?',
+      'Машина `billing` должна переживать обслуживание узлов без остановки. Коллега приготовил для неё манифест диска VMDisk `billing`. Какая строка этому помешает?',
+      'The machine `billing` must survive node maintenance without stopping. A colleague prepared the manifest of the VMDisk `billing` for it. Which line will get in the way?',
     ),
     code: 'apiVersion: apps.cozystack.io/v1alpha1\nkind: VMDisk\nmetadata:\n  name: billing\n  namespace: tenant-academy\nspec:\n  source:\n    http:\n      url: https://images.example.org/billing-2014.qcow2\n  storage: 20Gi\n  storageClass: local',
     lang: 'yaml',
     bug: [11],
     why: {
-      2: bi('Диск машины описывает приложение `VMDisk`. Строка верна.', 'A machine’s disk is described by the `VMDisk` application. The line is right.'),
-      8: bi('Источник `http` скачивает образ по ссылке, и на переезд машины он не влияет. Строка верна.', 'The `http` source downloads the image from a URL and does not affect moving the machine. The line is right.'),
-      10: bi('Размер диска на переезд машины не влияет. Строка верна.', 'The disk size does not affect moving the machine. The line is right.'),
+      2: bi('Диск машины описывает приложение `VMDisk`. Строка верна.', 'A machine’s disk is described by the `VMDisk` application. The line is correct.'),
+      8: bi('Источник `http` скачивает образ по ссылке, и на переезд машины он не влияет. Строка верна.', 'The `http` source downloads the image from a URL and does not affect moving the machine. The line is correct.'),
+      10: bi('Размер диска на переезд машины не влияет. Строка верна.', 'The disk size does not affect moving the machine. The line is correct.'),
       11: bi(
         'Том класса `local` лежит на одном узле, и новый под virt-launcher на другом узле не сможет его подключить, поэтому живой миграции не будет. Нужен класс `replicated`, и выбирать его надо сразу: поле `storageClass` у VMDisk после создания менять нельзя.',
         'A `local` volume sits on one node, and a new virt-launcher pod on another node cannot attach it, so there will be no live migration. The class must be `replicated`, and it has to be chosen at once: the `storageClass` field of a VMDisk cannot be changed after creation.',
@@ -59,7 +59,7 @@ export const M5_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.m5f-tenant-k8s',
     kind: 'multi',
-    prompt: bi('Какие утверждения о кластере тенанта в Cozystack 1.8 верны? Отметьте все верные.', 'Which statements about a tenant cluster in Cozystack 1.8 are true? Tick every true one.'),
+    prompt: bi('Какие утверждения о кластере тенанта в Cozystack 1.8 верны? Отметьте все подходящие пункты.', 'Which statements about a tenant cluster in Cozystack 1.8 are true? Select all that apply.'),
     options: [
       { id: 'kamaji', text: bi('Его control plane работает подами в управляющем кластере.', 'Its control plane runs as pods in the management cluster.'), correct: true, why: bi('Так control plane запускает Kamaji.', 'This is how Kamaji runs the control plane.') },
       { id: 'etcd', text: bi('У каждого нового кластера свой etcd.', 'Every new cluster has its own etcd.'), correct: true, why: bi('Это новшество версии 1.8: EtcdCluster `kubernetes-<кластер>-etcd`.', 'This is new in version 1.8: the EtcdCluster `kubernetes-<cluster>-etcd`.') },
@@ -71,7 +71,7 @@ export const M5_FINAL_QUIZ: QuizItem[] = [
   },
   mcq(
     'cozy.q.m5f-choose-db',
-    bi('Аналитикам клиента нужна база PostgreSQL для отчётов. Что посоветовать им заказать, чтобы обновления и реплики не легли на их команду?', 'The client’s analysts need a PostgreSQL database for reports. What should they order so that upgrades and replicas do not fall on their team?'),
+    bi('Аналитикам «Веллума» нужна база PostgreSQL для отчётов. Что посоветовать им заказать, чтобы обновления и реплики не легли на их команду?', 'Vellum’s analysts need a PostgreSQL database for reports. What should they order so that upgrades and replicas do not fall on their team?'),
     options(
       [bi('Приложение Postgres из каталога.', 'The Postgres application from the catalog.'), bi('Готовая услуга, у которой реплики, обновления и резервные копии берёт на себя платформа.', 'A ready service: the platform takes over replicas, upgrades and backups.')],
       [bi('Виртуальную машину с Ubuntu и установить PostgreSQL на неё самим.', 'A virtual machine with Ubuntu, and install PostgreSQL on it themselves.'), bi('Тогда обновления, реплики и резервные копии останутся на команде аналитиков, а этого они и хотят избежать.', 'Then upgrades, replicas and backups stay with the analysts’ team, which is what they want to avoid.')],
@@ -96,7 +96,7 @@ export const M5_FINAL_QUIZ: QuizItem[] = [
 export const m5Final: Lesson = {
   id: 'cozystack-fundamentals.m5-final',
   block: BLOCK,
-  title: bi('Итоги модуля 5 и тест', 'Module 5 wrap-up and quiz'),
+  title: bi('Итоги модуля 5 и тест', 'Module 5 summary and quiz'),
   summary: bi(
     'Тест модуля проверяет, как складываются в одно целое диск и машина, живая миграция и кластер тенанта и когда команде нужно каждое из них.',
     'The module quiz checks how the disk and the machine, live migration and the tenant cluster fit together, and when a team needs each of them.',
@@ -110,8 +110,8 @@ export const m5Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле вы увидели, что виртуальная машина в Cozystack складывается из двух приложений каталога. VMDisk хранит данные в томе, который наполняет CDI, а VMInstance задаёт размер и профиль машины, процесс которой KubeVirt запускает в поде virt-launcher. Поскольку машина для Kubernetes под, её размещает планировщик, учитывает квота тенанта, а при выводе узла на обслуживание она уезжает живой миграцией, если её диск лежит в классе `replicated`. Кластер тенанта собран из тех же деталей: его control plane работает подами благодаря Kamaji, а рабочие узлы — виртуальными машинами Talos, которые создаёт Cluster API. Тест ниже состоит из шести заданий, которые смешивают оба урока модуля.',
-      'In this module you saw that a virtual machine in Cozystack is made of two catalog applications. VMDisk keeps the data in a volume that CDI fills, and VMInstance sets the size and profile of the machine whose process KubeVirt runs in a virt-launcher pod. Because to Kubernetes the machine is a pod, the scheduler places it, the tenant’s quota counts it, and when its node is drained it leaves by live migration if its disk is in the `replicated` class. A tenant cluster is built of the same parts: its control plane runs as pods thanks to Kamaji, and its worker nodes are Talos virtual machines that Cluster API creates. The quiz below has six items that mix both lessons of the module.',
+      'В этом модуле вы увидели, что виртуальная машина в Cozystack складывается из двух приложений каталога. VMDisk хранит данные в томе, который наполняет CDI, а VMInstance задаёт размер и профиль машины, процесс которой KubeVirt запускает в поде virt-launcher. Поскольку машина для Kubernetes под, её размещает планировщик, учитывает квота тенанта, а при выводе узла на обслуживание она уезжает живой миграцией, если её диск лежит в классе `replicated`. Кластер тенанта собран из тех же деталей: его control plane работает подами благодаря Kamaji, а рабочими узлами служат виртуальные машины Talos, которые создаёт Cluster API. Тест ниже состоит из шести заданий, которые смешивают все уроки модуля.',
+      'In this module you saw that a virtual machine in Cozystack is made of two catalog applications. VMDisk keeps the data in a volume that CDI fills, and VMInstance sets the size and profile of the machine whose process KubeVirt runs in a virt-launcher pod. Because to Kubernetes the machine is a pod, the scheduler places it, the tenant’s quota counts it, and when its node is drained it leaves by live migration if its disk is in the `replicated` class. A tenant cluster is built of the same parts: its control plane runs as pods thanks to Kamaji, and its worker nodes are Talos virtual machines that Cluster API creates. The quiz below has six items that mix all the lessons of the module.',
       'review',
     ),
     { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Тест модуля 5', 'Module 5 quiz'), items: M5_FINAL_QUIZ.map((q) => q.id) },

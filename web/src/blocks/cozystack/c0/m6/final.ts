@@ -1,4 +1,4 @@
-// Module 6 wrap-up: a recap and the module quiz (six items of five kinds,
+// Module 6 summary: a recap and the module quiz (six items of five kinds,
 // with a bugfind on a node maintenance script as the application item).
 
 import { bi } from '../../../../core/i18n';
@@ -9,11 +9,11 @@ export const M6_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.m6f-where-store',
     kind: 'match',
-    prompt: bi('Сопоставьте данные клиента с тем, где их лучше хранить в Cozystack.', 'Match each kind of the client’s data with where to keep it in Cozystack.'),
+    prompt: bi('Сопоставьте данные финансовой команды с тем, где их лучше хранить в Cozystack.', 'Match each kind of the finance team’s data with where to keep it in Cozystack.'),
     pairs: [
       { id: 'db', left: bi('том экземпляра базы Postgres', 'the volume of a Postgres instance'), right: bi('класс `local`, копии делает сама база', 'the `local` class, the database makes the copies') },
       { id: 'vm', left: bi('единственный диск виртуальной машины', 'the only disk of a virtual machine'), right: bi('класс `replicated`, копии делает DRBD', 'the `replicated` class, DRBD makes the copies') },
-      { id: 's3', left: bi('архивы сборок, которые CI выгружает по S3', 'build archives that CI uploads over S3'), right: bi('приложение Bucket на SeaweedFS', 'a Bucket application on SeaweedFS') },
+      { id: 's3', left: bi('архивы сборок, которые конвейер сборки выгружает по S3', 'build archives that the CI pipeline uploads over S3'), right: bi('приложение Bucket на SeaweedFS', 'a Bucket application on SeaweedFS') },
     ],
     concepts: ['cozy.storage-class-local-replicated', 'cozy.drbd', 'cozy.bucket'],
   },
@@ -28,10 +28,10 @@ export const M6_FINAL_QUIZ: QuizItem[] = [
     lang: 'sh',
     bug: [5],
     why: {
-      1: bi('Перед обслуживанием полезно увидеть, какие машины работают на узле. Строка верна.', 'Before maintenance it helps to see which machines run on the node. The line is right.'),
-      2: bi('Вывод узла закрывает его для подов и выселяет их, а машины уезжают живой миграцией. Строка верна.', 'Draining closes the node to pods and evicts them, and machines leave by live migration. The line is right.'),
-      3: bi('Повторный вывод подтверждает, что машины переехали на другие узлы. Строка верна.', 'Listing again confirms that the machines have moved to other nodes. The line is right.'),
-      4: bi('В лабораторной так выключают узел перед заменой памяти. Строка верна.', 'In the lab this is how a node is powered off before the memory is replaced. The line is right.'),
+      1: bi('Перед обслуживанием полезно увидеть, какие машины работают на узле. Строка верна.', 'Before maintenance it helps to see which machines run on the node. The line is correct.'),
+      2: bi('Вывод узла закрывает его для подов и выселяет их, а машины уезжают живой миграцией. Строка верна.', 'Draining closes the node to pods and evicts them, and machines leave by live migration. The line is correct.'),
+      3: bi('Повторный вывод подтверждает, что машины переехали на другие узлы. Строка верна.', 'Listing again confirms that the machines have moved to other nodes. The line is correct.'),
+      4: bi('В лабораторной так выключают узел перед заменой памяти. Строка верна.', 'In the lab this is how a node is powered off before the memory is replaced. The line is correct.'),
       5: bi(
         'Удаление объекта Node убирает узел из кластера, а по условию он должен вернуться в работу. После обслуживания узел включают, и когда он снова Ready, открывают для подов командой `kubectl uncordon srv2`.',
         'Deleting the Node object removes the node from the cluster, while the task says it must return to work. After maintenance the node is powered on, and once it is Ready again it is opened to pods with `kubectl uncordon srv2`.',
@@ -42,26 +42,26 @@ export const M6_FINAL_QUIZ: QuizItem[] = [
   mcq(
     'cozy.q.m6f-failover-ready',
     bi(
-      'Узел с основным экземпляром базы `orders` внезапно выключился. Что покажет условие `Ready` приложения `orders` в первые секунды после отказа и через минуту?',
-      'The node with the primary of the database `orders` suddenly powered off. What will the application’s `Ready` condition show in the first seconds after the failure and a minute later?',
+      'Узел с основным экземпляром базы `orders` внезапно выключился, и через минуту основным экземпляром стала реплика, а узел пока не включили. Что показывают условия приложения `orders` и кластер CloudNativePG?',
+      'The node with the primary of the database `orders` suddenly powered off, and a minute later the replica became the primary, while the node is still off. What do the conditions of the application `orders` and the CloudNativePG cluster show?',
     ),
     options(
-      [bi('Сначала `False`, потом снова `True` с новым основным экземпляром.', 'First `False`, then `True` again with the new primary instance.'), bi('Отказ без предупреждения даёт короткий перерыв: CloudNativePG сначала замечает, что основной экземпляр не отвечает, и только потом переключает запись на реплику.', 'A failure without warning gives a short break: CloudNativePG first notices that the primary does not answer, and only then switches writes to the replica.')],
-      [bi('Всё время `True`, потому что у базы есть реплика на другом узле.', '`True` all the time, because the database has a replica on another node.'), bi('Реплика не принимает запись, пока её не назначат основной, поэтому короткий перерыв есть.', 'A replica takes no writes until it is promoted, so there is a short break.')],
-      [bi('`False` всё время, пока выключенный узел не включат снова.', '`False` the whole time until the powered-off node is back.'), bi('Переключению не нужен прежний узел: CloudNativePG назначает основной реплику на другом узле.', 'The failover does not need the old node: CloudNativePG promotes the replica on another node.')],
+      [bi('`Ready` и `WorkloadsReady` равны `True`, а кластер CloudNativePG показывает один готовый экземпляр из двух.', '`Ready` and `WorkloadsReady` are `True`, and the CloudNativePG cluster shows one ready instance out of two.'), bi('`Ready` повторяет HelmRelease, который отказ узла не меняет, а `WorkloadsReady` достаточно одного работающего экземпляра. Второй экземпляр ждёт свой том `local` на выключенном узле.', '`Ready` follows the HelmRelease, which a node failure does not change, and `WorkloadsReady` needs only one working instance. The second instance waits for its `local` volume on the powered-off node.')],
+      [bi('`Ready` равно `False`, пока выключенный узел не включат снова.', '`Ready` is `False` until the powered-off node is back.'), bi('`Ready` говорит об установке чарта, то есть повторяет HelmRelease, а отказ узла релиз не меняет.', '`Ready` is about the chart installation, that is, it follows the HelmRelease, and a node failure does not change the release.')],
+      [bi('Всё снова как до отказа: кластер CloudNativePG создал второй экземпляр на третьем узле и показывает два готовых экземпляра.', 'Everything is as before the failure: the CloudNativePG cluster created the second instance on the third node and shows two ready instances.'), bi('Том `local` второго экземпляра остался на выключенном узле, поэтому CloudNativePG не создаёт экземпляр в другом месте, а ждёт возвращения узла.', 'The second instance’s `local` volume stayed on the powered-off node, so CloudNativePG does not create the instance elsewhere but waits for the node to return.')],
     ),
-    ['cozy.failover', 'cozy.app-conditions'],
+    ['cozy.failover', 'cozy.app-conditions', 'cozy.storage-class-local-replicated'],
   ),
   {
     id: 'cozy.q.m6f-true',
     kind: 'multi',
-    prompt: bi('Какие утверждения о сети и наблюдении в Cozystack 1.8 верны? Отметьте все верные.', 'Which statements about networking and observability in Cozystack 1.8 are true? Tick every true one.'),
+    prompt: bi('Какие утверждения о сети и наблюдении в Cozystack 1.8 верны? Отметьте все подходящие пункты.', 'Which statements about networking and observability in Cozystack 1.8 are true? Select all that apply.'),
     options: [
       { id: 'inherit', text: bi('Тенант без `ingress: true` публикует сайты через контроллер ближайшего предка.', 'A tenant without `ingress: true` publishes its sites through the controller of its nearest ancestor.'), correct: true, why: bi('Ingress — наследуемый сервис, и метка `namespace.cozystack.io/ingress` показывает, чей контроллер работает.', 'Ingress is an inherited service, and the label `namespace.cozystack.io/ingress` shows whose controller is used.') },
-      { id: 'metallb', text: bi('Внешние адреса сервисов LoadBalancer выдаёт MetalLB из пула администратора.', 'MetalLB gives LoadBalancer services their external addresses from the administrator’s pool.'), correct: true, why: bi('На своих серверах нет провайдера, который выдал бы адрес, и эту работу делает MetalLB.', 'On your own servers there is no provider to give an address, so MetalLB does this work.') },
+      { id: 'metallb', text: bi('Внешние адреса объектам Service типа LoadBalancer выдаёт MetalLB из пула администратора.', 'MetalLB gives LoadBalancer Services their external addresses from the administrator’s pool.'), correct: true, why: bi('На своих серверах нет провайдера, который выдал бы адрес, и эту работу делает MetalLB.', 'On your own servers there is no provider to give an address, so MetalLB does this work.') },
       { id: 'logs', text: bi('Журналы приложений тенанта видны в консоли.', 'Logs of the tenant’s applications are shown in the console.'), correct: true, why: bi('Это новшество 1.8: консоль читает журналы через прокси, который проверяет права.', 'This is new in 1.8: the console reads logs through a proxy that checks rights.') },
       { id: 'kubectl-logs', text: bi('Администратор тенанта читает журналы подов командой `kubectl logs`.', 'A tenant administrator reads pod logs with `kubectl logs`.'), why: bi('Ни один уровень доступа тенанта не разрешает читать журналы подов через API Kubernetes.', 'No tenant access level allows reading pod logs through the Kubernetes API.') },
-      { id: 'subnets', text: bi('Каждый тенант получает свою подсеть, и это отделяет его от соседей.', 'Each tenant gets its own subnet, and that keeps it apart from its neighbours.'), why: bi('Поды всех тенантов получают адреса из общей сети, а изоляцию дают политики Cilium.', 'Pods of all tenants get addresses from a shared network, and isolation comes from Cilium policies.') },
+      { id: 'subnets', text: bi('Каждый тенант получает свою подсеть, и это отделяет его от соседей.', 'Each tenant gets its own subnet, and that keeps it apart from its neighbors.'), why: bi('Поды всех тенантов получают адреса из общей сети, а изоляцию дают политики Cilium.', 'Pods of all tenants get addresses from a shared network, and isolation comes from Cilium policies.') },
     ],
     concepts: ['cozy.tenant-ingress', 'cozy.metallb', 'cozy.tenant-monitoring', 'cozy.tenant-isolation'],
   },
@@ -73,7 +73,7 @@ export const M6_FINAL_QUIZ: QuizItem[] = [
       { id: 'off', text: bi('Узел с основным экземпляром выключается.', 'The node with the primary powers off.') },
       { id: 'notice', text: bi('CloudNativePG замечает, что основной экземпляр не отвечает.', 'CloudNativePG notices that the primary does not answer.') },
       { id: 'promote', text: bi('Реплика с самыми свежими данными становится основным экземпляром.', 'The replica with the freshest data becomes the primary.') },
-      { id: 'rw', text: bi('Сервис `-rw` начинает вести к новому основному экземпляру.', 'The `-rw` service starts leading to the new primary.') },
+      { id: 'rw', text: bi('Service `-rw` начинает указывать на новый основной экземпляр.', 'The `-rw` Service now points to the new primary.') },
       { id: 'rejoin', text: bi('Узел включают, и прежний основной экземпляр возвращается репликой.', 'The node is powered on, and the former primary returns as a replica.') },
     ],
     concepts: ['cozy.failover'],
@@ -81,8 +81,8 @@ export const M6_FINAL_QUIZ: QuizItem[] = [
   mcq(
     'cozy.q.m6f-bucket-ready',
     bi(
-      'Консоль показывает бакет `artifacts` готовым, но CI не может в него ничего выгрузить. Какое условие приложения скажет, существует ли бакет на самом деле?',
-      'The console shows the bucket `artifacts` as ready, but CI cannot upload anything to it. Which condition of the application tells whether the bucket really exists?',
+      'Консоль показывает бакет `artifacts` готовым, но конвейер сборки не может ничего в него выгрузить. Какое условие приложения скажет, существует ли бакет на самом деле?',
+      'The console shows the bucket `artifacts` as ready, but the CI pipeline cannot upload anything to it. Which condition of the application tells whether the bucket really exists?',
     ),
     options(
       [bi('условие `WorkloadsReady`', 'the `WorkloadsReady` condition'), bi('Оно смотрит на саму заявку BucketClaim и показывает `BucketClaimNotReady`, если хранилище бакет не создало.', 'It looks at the BucketClaim itself and shows `BucketClaimNotReady` if the store did not create the bucket.')],
@@ -96,7 +96,7 @@ export const M6_FINAL_QUIZ: QuizItem[] = [
 export const m6Final: Lesson = {
   id: 'cozystack-fundamentals.m6-final',
   block: BLOCK,
-  title: bi('Итоги модуля 6 и тест', 'Module 6 wrap-up and quiz'),
+  title: bi('Итоги модуля 6 и тест', 'Module 6 summary and quiz'),
   summary: bi(
     'Тест модуля проверяет, где и в скольких копиях лежат данные, как трафик доходит до приложений и как платформа переживает обслуживание и отказ узла.',
     'The module quiz checks where data is kept and in how many copies, how traffic reaches applications, and how the platform survives node maintenance and node failure.',
@@ -110,8 +110,8 @@ export const m6Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле вы увидели, на чём держится надёжность облака на Cozystack. LINSTOR и DRBD хранят тома класса `replicated` в нескольких копиях, поэтому диск виртуальной машины переживает потерю сервера, а база данных держит собственные реплики на томах `local`. Файлы S3 лежат в бакетах на SeaweedFS тенанта или его предка. Трафик из интернета приходит на адрес, который выдал MetalLB, и контроллер ingress направляет его к приложениям, а политики Cilium не пускают соседние тенанты друг к другу. Наконец, вы сами вывели узел на обслуживание без остановки машины и пережили отказ узла с основным экземпляром базы. Тест ниже состоит из шести заданий, которые смешивают все уроки модуля.',
-      'In this module you saw what the reliability of a cloud on Cozystack rests on. LINSTOR and DRBD keep `replicated` volumes in several copies, so a virtual machine’s disk survives the loss of a server, while a database keeps its own replicas on `local` volumes. S3 files sit in buckets on the SeaweedFS of the tenant or its ancestor. Traffic from the internet arrives at an address MetalLB gave out, and the ingress controller sends it to applications, while Cilium policies keep sibling tenants away from each other. Finally, you drained a node yourself without stopping a machine and lived through the failure of the node with the database primary. The quiz below has six items that mix all lessons of the module.',
+      'В этом модуле вы увидели, на чём держится надёжность облака на Cozystack. LINSTOR и DRBD хранят тома класса `replicated` в нескольких копиях, поэтому диск виртуальной машины переживает потерю сервера, а база данных держит собственные реплики на томах `local`. Файлы S3 лежат в бакетах на SeaweedFS тенанта или его предка. Трафик из интернета приходит на адрес, который выдал MetalLB, и контроллер ingress направляет его к приложениям, а политики Cilium не пускают соседние тенанты друг к другу. Наконец, вы сами вывели узел на обслуживание без остановки машины и пережили отказ узла с основным экземпляром базы, после которого база до возвращения узла работала на одном экземпляре из двух. Тест ниже состоит из шести заданий, которые смешивают все уроки модуля.',
+      'In this module you saw what the reliability of a cloud on Cozystack rests on. LINSTOR and DRBD keep `replicated` volumes in several copies, so a virtual machine’s disk survives the loss of a server, while a database keeps its own replicas on `local` volumes. S3 files sit in buckets on the SeaweedFS of the tenant or its ancestor. Traffic from the internet arrives at an address MetalLB gave out, and the ingress controller sends it to applications, while Cilium policies keep sibling tenants away from each other. Finally, you drained a node yourself without stopping a machine and lived through the failure of the node with the database primary, after which the database ran on one instance out of two until the node came back. The quiz below has six items that mix all the lessons of the module.',
       'review',
     ),
     { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Тест модуля 6', 'Module 6 quiz'), items: M6_FINAL_QUIZ.map((q) => q.id) },

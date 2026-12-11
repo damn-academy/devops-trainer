@@ -101,7 +101,7 @@ const NAMES: Record<LayerId, Bi> = {
   servers: bi('Серверы', 'Servers'),
   talos: bi('Talos Linux', 'Talos Linux'),
   k8s: bi('Управляющий кластер Kubernetes', 'Management Kubernetes cluster'),
-  services: bi('Хранилище, сеть, виртуализация', 'Storage, networking, virtualisation'),
+  services: bi('Хранилище, сеть, виртуализация', 'Storage, networking, virtualization'),
   cozy: bi('Cozystack', 'Cozystack'),
   apps: bi('Приложения клиентов', 'Clients’ applications'),
 };
@@ -114,7 +114,7 @@ const SUBS: Record<LayerId, Bi> = {
   apps: bi('', ''),
 };
 const WHO: Record<LayerId, Bi> = {
-  servers: bi('инженеры ЦОДа', 'data-centre engineers'),
+  servers: bi('инженеры ЦОДа', 'data center engineers'),
   talos: bi('администратор платформы', 'platform administrator'),
   k8s: bi('администратор платформы', 'platform administrator'),
   services: bi('ставит Cozystack', 'installed by Cozystack'),
@@ -150,7 +150,7 @@ const BREAK_LAYER: Record<BreakId, LayerId> = { power: 'servers', k8s: 'k8s', st
 const BUILD: { layer: LayerId; caption: Bi }[] = [
   { layer: 'servers', caption: bi(
     'В основании пирога лежат три сервера поставщика, srv1, srv2 и srv3. Всё, что платформа продаст клиентам, складывается из их процессоров, памяти, дисков и сети, а следят за ними инженеры центра обработки данных.',
-    'At the base of the cake are the provider’s three servers, srv1, srv2 and srv3. Everything the platform will sell to clients is made of their CPU, memory, disks and network, and data-centre engineers look after them.') },
+    'At the base of the cake are the provider’s three servers, srv1, srv2 and srv3. Everything the platform will sell to clients is made of their CPU, memory, disks and network, and data center engineers look after them.') },
   { layer: 'talos', caption: bi(
     'На серверы загружается Talos Linux. В этой системе нет оболочки и входа по SSH, поэтому администратор платформы настраивает и обновляет узлы только через API Talos, и все три узла остаются одинаковыми.',
     'The servers boot Talos Linux. The system has no shell and no SSH login, so the platform administrator configures and upgrades the nodes only through the Talos API, and all three nodes stay identical.') },
@@ -159,7 +159,7 @@ const BUILD: { layer: LayerId; caption: Bi }[] = [
     'Talos starts Kubernetes on the nodes, and the result is the management cluster. The whole platform will run in it, and its API server becomes the only door for every client order.') },
   { layer: 'services', caption: bi(
     'Поверх Kubernetes Cozystack ставит службы, без которых облака нет: хранилище LINSTOR для томов, сеть Kube-OVN и Cilium, виртуализацию KubeVirt и операторы баз данных, которые будут обслуживать заказанные базы.',
-    'On top of Kubernetes, Cozystack installs the services no cloud can do without: LINSTOR storage for volumes, Kube-OVN and Cilium networking, KubeVirt virtualisation and the database operators that will look after the ordered databases.') },
+    'On top of Kubernetes, Cozystack installs the services no cloud can do without: LINSTOR storage for volumes, Kube-OVN and Cilium networking, KubeVirt virtualization and the database operators that will look after the ordered databases.') },
   { layer: 'cozy', caption: bi(
     'Следующим слоем лежит сам Cozystack. Его оператор и Flux ставят и обновляют всё, что лежит ниже, cozystack-api принимает заказы в группе apps.cozystack.io, а консоль показывает клиентам каталог.',
     'The next layer is Cozystack itself. Its operator and Flux install and upgrade everything below, cozystack-api takes orders in the apps.cozystack.io group, and the console shows clients the catalog.') },
@@ -214,7 +214,7 @@ const TOOL_NOTE: Record<BreakId, Bi> = {
   power: bi('kubectl не находит API-сервер: машина, на которой он работал, выключена. Причину ищут не в Kubernetes, а в питании и сети серверов.', 'kubectl cannot find the API server: the machine it ran on is off. The cause is not in Kubernetes but in the servers’ power and network.'),
   k8s: bi('Сервер на месте, но порт 6443 закрыт: API-сервер не запущен. Приложения в это время работают, и клиенты могут даже не заметить сбоя, пока ничего не меняют.', 'The server is there, but port 6443 is closed: the API server is not running. Meanwhile the applications run, and clients may not even notice until they try to change something.'),
   storage: bi('Приложение заказано и установлено, поэтому READY показывает True, а столбец WORKLOADS показывает False: поды базы не работают. Как читать такие условия, разбирает модуль 4.', 'The application is ordered and installed, so READY shows True, while the WORKLOADS column shows False: the database’s pods are not working. Module 4 explains how to read such conditions.'),
-  network: bi('Пакеты до базы не доходят, и клиент ждёт до истечения времени ожидания. Сама база при этом работает, а сломана дорога к ней.', 'Packets do not reach the database, and the client waits until the timeout. The database itself works; the road to it is broken.'),
+  network: bi('Пакеты до базы не доходят, и клиент ждёт до истечения времени ожидания. Сама база при этом работает, а нарушен сетевой путь к ней.', 'Packets do not reach the database, and the client waits until the timeout. The database itself works; the network path to it is broken.'),
   cozy: bi('API-сервер Kubernetes отвечает, но группу apps.cozystack.io он передаёт cozystack-api, а тот не отвечает. Команды к обычным подам и узлам при этом работают.', 'The Kubernetes API server answers, but it hands the apps.cozystack.io group to cozystack-api, which does not answer. Commands about ordinary pods and nodes still work.'),
 };
 
@@ -273,10 +273,10 @@ export function run(_p: unknown, brokenSet: Set<string>): Frame<CakeState>[] {
 const layerCard = (l: LayerId): Card => ({
   title: NAMES[l],
   what: {
-    servers: bi('Физические серверы поставщика с процессорами, памятью, дисками и сетевыми картами. Для промышленной установки документация Cozystack называет минимум три сервера по восемь ядер и 24 ГБ памяти.', 'The provider’s physical servers with CPUs, memory, disks and network cards. For a production installation the Cozystack documentation names at least three servers with eight cores and 24 GB of memory each.'),
+    servers: bi('Физические серверы поставщика с процессорами, памятью, дисками и сетевыми картами. Для промышленной установки документация Cozystack называет минимум три сервера по восемь ядер и 24 ГБ памяти.', 'The provider’s physical servers with CPUs, memory, disks and network cards. For a production installation the Cozystack documentation names at least three servers with eight cores and 24 GB of memory each.'),
     talos: bi('Операционная система узлов, собранная только для Kubernetes: без оболочки, SSH и менеджера пакетов, с корневой файловой системой только для чтения. Узел настраивают файлом конфигурации через API Talos.', 'The nodes’ operating system, built only for Kubernetes: no shell, SSH or package manager, with a read-only root file system. A node is configured with a configuration file through the Talos API.'),
     k8s: bi('Кластер Kubernetes, в котором работает вся платформа. Его control plane работает на тех же трёх узлах, а API-сервер принимает все заказы клиентов, от базы данных до виртуальной машины.', 'The Kubernetes cluster in which the whole platform runs. Its control plane runs on the same three nodes, and its API server takes every client order, from a database to a virtual machine.'),
-    services: bi('Службы, которые превращают кластер Kubernetes в основу облака: блочное хранилище LINSTOR с копиями томов на нескольких узлах через модуль ядра DRBD, сеть Kube-OVN и Cilium с изоляцией клиентов, виртуализация KubeVirt и операторы баз данных и очередей, например CloudNativePG для PostgreSQL.', 'The services that turn a Kubernetes cluster into the base of a cloud: LINSTOR block storage with volume copies on several nodes through the DRBD kernel module, Kube-OVN and Cilium networking with client isolation, KubeVirt virtualisation, and the operators of databases and queues, such as CloudNativePG for PostgreSQL.'),
+    services: bi('Службы, которые превращают кластер Kubernetes в основу облака: блочное хранилище LINSTOR с копиями томов на нескольких узлах через модуль ядра DRBD, сеть Kube-OVN и Cilium с изоляцией клиентов, виртуализация KubeVirt и операторы баз данных и очередей, например CloudNativePG для PostgreSQL.', 'The services that turn a Kubernetes cluster into the base of a cloud: LINSTOR block storage with volume copies on several nodes through the DRBD kernel module, Kube-OVN and Cilium networking with client isolation, KubeVirt virtualization, and the operators of databases and queues, such as CloudNativePG for PostgreSQL.'),
     cozy: bi('Сама платформа: cozystack-operator и Flux ставят и обновляют все слои ниже по пакетам, cozystack-api обслуживает группу apps.cozystack.io, через которую делаются заказы, а консоль показывает каталог и заказанные приложения.', 'The platform itself: cozystack-operator and Flux install and upgrade every layer below from packages, cozystack-api serves the apps.cozystack.io group through which orders are made, and the console shows the catalog and the ordered applications.'),
     apps: bi('Базы данных, виртуальные машины и кластеры Kubernetes, которые клиенты заказали в каталоге. Клиент видит только этот слой и только свои приложения в нём.', 'The databases, virtual machines and Kubernetes clusters that clients ordered from the catalog. A client sees only this layer and only its own applications in it.'),
   }[l],
@@ -426,7 +426,7 @@ export const cakeScene: Scene<CakeState> = {
   title: bi('Слоёный пирог Cozystack', 'The Cozystack layer cake'),
   summary: bi(
     'Слои платформы лежат стопкой: внизу серверы, наверху приложения клиентов. Зелёная лампа означает, что слой работает; жёлтая лампа и замок — что он работает, но изменить его нельзя; красная рамка и красная лампа — что слой остановлен. Конверты наверху — две проверки: чтение клиента из базы и заказ новой базы, печать на конверте показывает, прошла ли проверка.',
-    'The platform’s layers lie in a stack: servers at the bottom, clients’ applications at the top. A green lamp means the layer works; an amber lamp and a lock mean it runs but cannot be changed; a red frame and a red lamp mean the layer is stopped. The envelopes at the top are two probes: a client reading from its database and a new database order, and the seal on each envelope shows whether the probe passed.',
+    'The platform’s layers lie in a stack: servers at the bottom, clients’ applications at the top. A green light means the layer works; an amber light and a lock mean it runs but cannot be changed; a red frame and a red light mean the layer is stopped. The envelopes at the top are two probes: a client reading from its database and a new database order, and the seal on each envelope shows whether the probe passed.',
   ),
   legend: [
     { cls: 'sw-ok', text: bi('слой работает', 'the layer works') },

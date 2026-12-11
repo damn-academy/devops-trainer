@@ -10,11 +10,24 @@ import { M6_CONCEPTS, M6_LESSONS, M6_MODULE, M6_QUIZ } from '../src/blocks/cozys
 import { FINAL_LESSONS } from '../src/blocks/cozystack/c0/final';
 import { C0_EXAMS } from '../src/blocks/cozystack/c0/exam';
 import { checkModule } from './cozystack-c0-shape';
+import { lintExam, pickExplain } from '../src/engine/quiz/exam';
 
 checkModule('module 6', M6_LESSONS, M6_CONCEPTS, M6_QUIZ, { 'cozystack-fundamentals.lab-node-maintenance': 'c0.node-maintenance' }, 'cozystack-fundamentals.m6-final');
 
 it('lists the module 6 lessons in order', () => {
   expect(M6_MODULE.lessons).toEqual(['cozystack-fundamentals.storage', 'cozystack-fundamentals.network-observability', 'cozystack-fundamentals.lab-node-maintenance', 'cozystack-fundamentals.m6-final']);
+});
+
+// Checked on the in-tab platform: after the primary's node powers off, the
+// application's Ready (from the HelmRelease) and WorkloadsReady (minReplicas 1)
+// stay True, while the CNPG cluster runs one of two instances until the node returns.
+it('keeps the application conditions True through a node failure', () => {
+  const q = M6_QUIZ.find((x) => x.id === 'cozy.q.m6f-failover-ready');
+  expect(q?.kind).toBe('mcq');
+  if (q?.kind === 'mcq') expect(JSON.stringify(q.options.find((o) => o.correct)?.text)).toContain('`Ready` and `WorkloadsReady` are `True`');
+  const lab = JSON.stringify(M6_LESSONS.find((l) => l.id === 'cozystack-fundamentals.lab-node-maintenance')!.sections);
+  expect(lab).not.toMatch(/stops being Ready|перестаёт быть Ready/);
+  expect(lab).toContain('Waiting for the instances to become active');
 });
 
 it('has the course final lesson leading to the exam', () => {
@@ -63,6 +76,21 @@ describe('the course exam', () => {
     }
   });
 
+  it('asks about every module, says how explain answers count and keeps the Vellum story', () => {
+    const quizIds = exam.tasks.flatMap((t) => (t.kind === 'quiz' ? [t.item.id] : []));
+    for (const m of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6']) expect(quizIds.some((id) => id.startsWith(`cozy.q.${m}`)), m).toBe(true);
+    // Every variant has ten quiz pools of equal weight, so every module is asked in every attempt.
+    const quizPools = new Set(exam.tasks.filter((t) => t.kind === 'quiz').map((t) => t.pool));
+    expect(quizPools.size).toBe(10);
+    expect(exam.intro.ru).toMatch(/«объясните».*в баллы не входят/s);
+    expect(exam.intro.en).toMatch(/do not count towards the points/);
+    expect(exam.story?.ru).toMatch(/«Веллума»/);
+    expect(JSON.stringify(exam)).not.toMatch(/Меридиан|Meridian/);
+    // Two "explain" questions per attempt, as the exam page announces.
+    expect(pickExplain(exam, 'a').length).toBe(2);
+    expect(lintExam(exam)).toEqual([]);
+  });
+
   it('judges the real tasks on the facts of the machine cozystack', () => {
     const empty: CozyFacts = { nodes: [], tenants: [], apps: [], releases: [], pods: [], pvcs: [], postgres: [], vms: [], dataVolumes: [], storageClasses: [], sql: {}, typed: [], console: { requests: [] }, vmConsole: { sessions: [] } };
     const facts = { cozy: empty } as unknown as Facts;
@@ -105,5 +133,12 @@ describe('the course exam', () => {
       if (t.kind !== 'real') continue;
       for (const g of t.real.goals ?? []) expect((g.check.when as (f: Facts) => boolean)(facts), `${id}.${g.id}`).toBe(true);
     }
+    // The vm-disk chart puts a VMDisk without storageClass into `replicated`, so the disk goal accepts it.
+    const disk = c.apps.find((a) => a.kind === 'VMDisk')!;
+    disk.spec = {};
+    const vmTask = exam.tasks.find((x) => x.id === 'vm-gateway')!;
+    if (vmTask.kind === 'real') expect((vmTask.real.goals![0]!.check.when as (f: Facts) => boolean)(facts)).toBe(true);
+    disk.spec = { storageClass: 'local' };
+    if (vmTask.kind === 'real') expect((vmTask.real.goals![0]!.check.when as (f: Facts) => boolean)(facts)).toBe(false);
   });
 });

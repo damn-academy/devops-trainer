@@ -12,34 +12,101 @@ import { BLOCK, VERIFIED, figure, mcq, more, options, quiz, S, src, summary, tex
 export const STATUS_QUIZ: QuizItem[] = [
   mcq(
     'cozy.q.m4-preflight',
-    bi('В `tenant-quota` тенанта academy занято 5750m процессора из 8, а задание `postgres-orders-preflight` не может создать под с `limits.cpu=1`. Почему?', 'In tenant academy’s `tenant-quota` 5750m of 8 CPU are used, yet the job `postgres-orders-preflight` cannot create a pod with `limits.cpu=1`. Why?'),
+    bi('В `tenant-quota` тенанта academy занято 5750m процессора из 8, а задание `postgres-orders-preflight` не может создать под с `limits.cpu=1`. Почему?', 'In tenant academy’s `tenant-quota` 5750m of 8 CPU are used, yet the job `postgres-orders-preflight` cannot create a pod with `limits.cpu=1`. Why?'),
     options(
       [bi('Его не пропускает `tenant-quota-allocated`, где из шести процессоров осталось только 250m', 'It is stopped by `tenant-quota-allocated`, where only 250m of six CPUs are left'), bi('Событие называет квоту прямо: `exceeded quota: tenant-quota-allocated, requested: limits.cpu=1, used: limits.cpu=5750m, limited: limits.cpu=6`.', 'The event names the quota itself: `exceeded quota: tenant-quota-allocated, requested: limits.cpu=1, used: limits.cpu=5750m, limited: limits.cpu=6`.')],
-      [bi('На узлах кластера не хватает процессора, и планировщик не может поставить под', 'The cluster nodes lack CPU, and the scheduler cannot place the pod'), bi('Тогда под был бы создан и висел бы в Pending. Здесь он не создан вовсе: его не пропустила квота.', 'Then the pod would exist and hang in Pending. Here it was not created at all: a quota did not let it through.')],
+      [bi('На узлах кластера не хватает процессора, и планировщик не может поставить под', 'The cluster nodes lack CPU, and the scheduler cannot place the pod'), bi('Тогда под был бы создан и остался бы в состоянии Pending. Здесь он не создан вовсе: его не пропустила квота.', 'Then the pod would exist and stay Pending. Here it was not created at all: a quota did not let it through.')],
       [bi('Задание preflight требует, чтобы база была остановлена', 'The preflight job requires the database to be stopped'), bi('Задание проверяет базу перед обновлением на работающем кластере. Его под не прошёл квоту.', 'The job checks the database before an upgrade on a running cluster. Its pod did not pass the quota.')],
     ),
     ['cozy.app-diagnosis', 'cozy.hierarchical-quota'],
   ),
   mcq(
     'cozy.q.m4-fix',
-    bi('Обновление базы `orders` упёрлось в квоту. Сначала квоту тенанта teama уменьшили с 2 до 1 CPU, но через десять минут обновление снова стояло. Почему первое исправление не помогло, а второе, увеличение квоты academy с 8 до 10 CPU, помогло?', 'The upgrade of the database `orders` hit the quota. First the quota of tenant teama was cut from 2 to 1 CPU, but ten minutes later the upgrade was stuck again. Why did the first fix not help, while the second, raising academy’s quota from 8 to 10 CPU, did?'),
+    bi('Обновление базы `orders` остановилось из-за квоты. Сначала квоту тенанта teama уменьшили с двух процессоров до одного, но и через десять минут обновление не завершилось. Почему первое исправление не помогло, а второе, увеличение квоты academy с восьми процессоров до десяти, помогло?', 'The upgrade of the database `orders` stopped because of the quota. First the quota of tenant teama was cut from two CPUs to one, but ten minutes later the upgrade still had not finished. Why did the first fix not help, while the second, increasing academy’s quota from eight CPUs to ten, did?'),
     options(
-      [bi('Выросшие экземпляры базы заняли освободившийся процессор', 'The grown database instances took the freed CPU'), bi('Пока HelmRelease повторяет обновление, хуки снова и снова требуют целый процессор, поэтому запас нужен с учётом выросших подов.', 'While the HelmRelease retries the upgrade, the hooks demand a whole CPU again and again, so the headroom must allow for the grown pods.')],
-      [bi('Квоту дочернего тенанта нельзя уменьшить, пока в нём есть хотя бы одно приложение, и платформа отменила изменение', 'A child tenant’s quota cannot be reduced while it holds at least one application, and the platform reverted the change'), bi('Изменение применилось: в `tenant-quota-allocated` предел вырос с 6 до 7 CPU. Его съели выросшие поды.', 'The change was applied: the ceiling of `tenant-quota-allocated` grew from 6 to 7 CPU. The grown pods ate it.')],
+      [bi('Выросшие экземпляры базы заняли освободившийся процессор', 'The grown database instances took the freed CPU'), bi('Пока HelmRelease повторяет обновление, проверочное задание при каждой попытке снова требует лимит в целый процессор, поэтому запас нужен с учётом выросших подов.', 'While the HelmRelease retries the upgrade, the preflight job asks again for a limit of a whole CPU on every attempt, so the headroom must allow for the grown pods.')],
+      [bi('Квоту дочернего тенанта нельзя уменьшить, пока в нём есть хотя бы одно приложение, и платформа отменила изменение', 'A child tenant’s quota cannot be reduced while it holds at least one application, and the platform reverted the change'), bi('Изменение применилось: в `tenant-quota-allocated` предел вырос с шести процессоров до семи, но освободившееся место заняли выросшие поды.', 'The change was applied: the ceiling of `tenant-quota-allocated` grew from six CPUs to seven, but the grown pods took the freed room.')],
       [bi('HelmRelease после первой ошибки больше не повторяет обновление сам', 'After the first error the HelmRelease no longer retries the upgrade on its own'), bi('Повторяет: после второго исправления он сам повторил попытку и стал готов, без чьих-либо команд.', 'It does: after the second fix it retried on its own and became ready, with no one’s command.')],
     ),
     ['cozy.app-diagnosis'],
   ),
   mcq(
     'cozy.q.m4-bucket',
-    bi('Приложение `Bucket` с именем `artifacts` показывает `Ready=True`, а `WorkloadsReady=False` с причиной `BucketClaimNotReady`. В событиях BucketClaim написано `bucketclasses.objectstorage.k8s.io "tenant-root" not found`. Где корень проблемы?', 'The `Bucket` application `artifacts` shows `Ready=True` and `WorkloadsReady=False` with reason `BucketClaimNotReady`. The BucketClaim events say `bucketclasses.objectstorage.k8s.io "tenant-root" not found`. Where is the root of the problem?'),
+    bi('Приложение `Bucket` с именем `artifacts` показывает `Ready=True`, а `WorkloadsReady=False` с причиной `BucketClaimNotReady`. В событиях BucketClaim написано `bucketclasses.objectstorage.k8s.io "tenant-root" not found`. Где искать причину?', 'The `Bucket` application `artifacts` shows `Ready=True` and `WorkloadsReady=False` with reason `BucketClaimNotReady`. The BucketClaim events say `bucketclasses.objectstorage.k8s.io "tenant-root" not found`. Where should you look for the cause?'),
     options(
-      [bi('У корневого тенанта, от которого academy наследует службу `seaweedfs` по метке', 'In the root tenant, whose `seaweedfs` service academy inherits through the namespace label'), bi('Хранилище S3 для academy должен давать ближайший предок, а у `root` поле `spec.seaweedfs` равно false, поэтому класса `tenant-root` нет.', 'The S3 storage for academy must come from the nearest ancestor, and `root` has `spec.seaweedfs` set to false, so there is no class `tenant-root`.')],
+      [bi('У корневого тенанта, от которого academy наследует сервис `seaweedfs` по метке', 'In the root tenant, whose `seaweedfs` service academy inherits through the namespace label'), bi('Хранилище S3 для academy должен давать ближайший предок, а у `root` поле `spec.seaweedfs` равно false, поэтому класса `tenant-root` нет.', 'The S3 storage for academy must come from the nearest ancestor, and `root` has `spec.seaweedfs` set to false, so there is no class `tenant-root`.')],
       [bi('Чарт `bucket` установился с ошибкой, и приложение нужно заказать заново', 'The `bucket` chart failed to install, and the application must be ordered again'), bi('Чарт установился успешно: Ready и Released равны True с причиной InstallSucceeded.', 'The chart installed fine: Ready and Released are True with reason InstallSucceeded.')],
       [bi('У тенанта academy кончилась квота на хранилище', 'Tenant academy ran out of storage quota'), bi('О квоте событие ничего не говорит: оно говорит, что класса хранилища нет.', 'The event says nothing about quota: it says that the storage class does not exist.')],
     ),
     ['cozy.workload-monitor', 'cozy.inherited-service'],
   ),
+  {
+    id: 'cozy.q.m4-route',
+    kind: 'order',
+    prompt: bi('База тенанта не готова. Расставьте шаги порядка диагностики так, как их проходят.', 'A tenant’s database is not ready. Arrange the steps of the order of diagnosis the way you walk them.'),
+    steps: [
+      { id: 'cond', text: bi('прочитать условия приложения: Ready, Released и WorkloadsReady с причинами', 'read the application’s conditions: Ready, Released and WorkloadsReady with their reasons') },
+      { id: 'hr', text: bi('посмотреть HelmRelease и его события', 'look at the HelmRelease and its events') },
+      { id: 'objs', text: bi('посмотреть объекты чарта, например Job и Cluster, и их события', 'look at the chart’s objects, such as the Job and the Cluster, and their events') },
+      { id: 'pods', text: bi('посмотреть поды и узлы, на которых они работают', 'look at the pods and the nodes they run on') },
+      { id: 'quota', text: bi('проверить квоты тенанта и общие сервисы предков', 'check the tenant’s quotas and the ancestors’ shared services') },
+    ],
+    explain: bi('Маршрут повторяет путь заказа в обратную сторону: от того, что видит пользователь, к тому, что лежит под приложением, и к тому, от чего оно зависит.', 'The route retraces the order path backwards: from what the user sees to what lies under the application, and on to what it depends on.'),
+    concepts: ['cozy.app-diagnosis'],
+  } as QuizItem,
+  mcq(
+    'cozy.q.m4-next',
+    bi(`Обновление базы \`orders\` не продвигается уже три минуты. Вот что показали первые шаги маршрута:
+
+\`\`\`
+$ kubectl get hr -n tenant-academy postgres-orders
+NAME              AGE   READY     STATUS
+postgres-orders   20m   Unknown   Running 'upgrade' action with timeout of 10m0s
+
+$ kubectl get jobs -n tenant-academy
+NAME                                     STATUS     COMPLETIONS   DURATION   AGE
+postgres-orders-collation-repair         Complete   1/1           12s        18m
+postgres-orders-collation-repair-start   Complete   1/1           10s        18m
+postgres-orders-init-job                 Complete   1/1           12s        18m
+postgres-orders-preflight                Running    0/1           58s        58s
+\`\`\`
+
+Какую команду выполнить следующей?`, `The upgrade of the database \`orders\` has not moved for three minutes. This is what the first steps of the route showed:
+
+\`\`\`
+$ kubectl get hr -n tenant-academy postgres-orders
+NAME              AGE   READY     STATUS
+postgres-orders   20m   Unknown   Running 'upgrade' action with timeout of 10m0s
+
+$ kubectl get jobs -n tenant-academy
+NAME                                     STATUS     COMPLETIONS   DURATION   AGE
+postgres-orders-collation-repair         Complete   1/1           12s        18m
+postgres-orders-collation-repair-start   Complete   1/1           10s        18m
+postgres-orders-init-job                 Complete   1/1           12s        18m
+postgres-orders-preflight                Running    0/1           58s        58s
+\`\`\`
+
+Which command should you run next?`),
+    options(
+      ['kubectl get events -n tenant-academy --field-selector involvedObject.name=postgres-orders-preflight', bi('Задание `postgres-orders-preflight` так и не завершилось ни разу, а его события скажут, что ему мешает. Это третий шаг маршрута: объекты чарта и их события.', 'The job `postgres-orders-preflight` has not completed once, and its events will say what stops it. This is the third step of the route: the chart’s objects and their events.')],
+      ['kubectl delete job -n tenant-academy postgres-orders-preflight', bi('Удаление задания уберёт улики, а причина останется: при следующей попытке обновления Helm создаст задание снова, и оно остановится там же.', 'Deleting the job removes the evidence while the cause stays: on the next upgrade attempt Helm creates the job again, and it stops in the same place.')],
+      ['kubectl get pods -n tenant-academy -o wide', bi('Поды — четвёртый шаг. Сначала стоит прочитать события задания: если под не создан вовсе, в списке подов его не будет, и причину вы не увидите.', 'Pods are the fourth step. Read the job’s events first: if the pod was never created, it is not in the pod list, and you will not see the cause.')],
+    ),
+    ['cozy.app-diagnosis'],
+  ),
+  {
+    id: 'cozy.q.m4-tenant-steps',
+    kind: 'multi',
+    prompt: bi('Сотрудник академии с уровнем доступа `admin` хочет сам пройти маршрут для своей базы. Что из этого ему покажет API?', 'An academy employee with the `admin` access level wants to walk the route for their own database. Which of these will the API show them?'),
+    options: [
+      { id: 'cond', text: bi('условия приложения `orders`', 'the conditions of the application `orders`'), correct: true, why: bi('Приложения своего тенанта читают все уровни доступа.', 'All access levels read the applications of their tenant.') },
+      { id: 'events', text: bi('события пространства имён `tenant-academy`, в том числе события заданий', 'the events of the namespace `tenant-academy`, the jobs’ events included'), correct: true, why: bi('События, поды и квоты своего пространства имён тенанту доступны с уровня `view`.', 'A tenant can read the events, pods and quotas of its namespace from the `view` level up.') },
+      { id: 'quota', text: bi('объекты `tenant-quota` и `tenant-quota-allocated`', 'the objects `tenant-quota` and `tenant-quota-allocated`'), correct: true, why: bi('Квоты своего пространства имён тенант читает.', 'A tenant reads the quotas of its namespace.') },
+      { id: 'hr', text: bi('HelmRelease `postgres-orders`', 'the HelmRelease `postgres-orders`'), why: bi('HelmRelease и другие объекты, которые платформа создаёт для приложения, видит только платформенная команда.', 'Only the platform team sees the HelmRelease and the other objects the platform creates for an application.') },
+      { id: 'job', text: bi('сам объект Job `postgres-orders-preflight`', 'the Job object `postgres-orders-preflight` itself'), why: bi('Объекты чарта, например Job и Cluster, тенанту API не показывает, хотя их события в своём пространстве имён он читает.', 'The API does not show a tenant the chart’s objects, such as the Job and the Cluster, although it reads their events in its namespace.') },
+    ],
+    concepts: ['cozy.app-diagnosis', 'cozy.access-level'],
+  },
 ];
 
 const STALL = `$ kubectl patch postgreses.apps.cozystack.io -n tenant-academy orders --type=merge -p '{"spec":{"resourcesPreset":"t1.small"}}'
@@ -127,57 +194,58 @@ export const appStatus: Lesson = {
   block: BLOCK,
   title: bi('Как читать состояние приложения', 'How to read an application’s state'),
   summary: bi(
-    'Если приложение не готово, причину ищут сверху вниз: условия приложения, HelmRelease и его события, объекты чарта и их события, поды, квоты тенанта и общие службы. Условие WorkloadsReady вычисляет WorkloadMonitor, и оно говорит правду даже тогда, когда Ready равно True. Два разбора с настоящей платформы: обновление, упёршееся в квоту, и хранилище S3, которое так и не появилось.',
-    'When an application is not ready, the cause is searched for from the top down: the application’s conditions, the HelmRelease and its events, the chart’s objects and their events, the pods, the tenant’s quotas and the shared services. The WorkloadsReady condition is computed by the WorkloadMonitor, and it tells the truth even when Ready is True. Two case studies from a real platform: an upgrade that hit the quota, and S3 storage that never appeared.',
+    'Если приложение не готово, причину ищут сверху вниз: условия приложения, HelmRelease и его события, объекты чарта и их события, поды, квоты тенанта и общие сервисы. Условие WorkloadsReady вычисляет WorkloadMonitor, и оно говорит правду даже тогда, когда Ready равно True. Урок разбирает два случая с настоящей платформы: обновление, которое остановилось из-за квоты, и хранилище S3, которое так и не появилось.',
+    'When an application is not ready, look for the cause from the top down: the application’s conditions, the HelmRelease and its events, the chart’s objects and their events, the pods, the tenant’s quotas and the shared services. The WorkloadsReady condition is computed by the WorkloadMonitor, and it tells the truth even when Ready is True. The lesson walks through two cases from a real platform: an upgrade stopped by the quota, and S3 storage that never appeared.',
   ),
   introduces: ['cozy.workload-monitor', 'cozy.app-diagnosis'],
-  uses: ['cozy.tenant', 'cozy.inherited-service', 'cozy.tenant-quota', 'cozy.hierarchical-quota', 'cozy.root-tenant', 'cozy.application', 'cozy.app-conditions', 'cozy.cloudnative-pg', 'cozy.console', 'k8s.events', 'k8s.helm-release', 'k8s.pod', 'k8s.resources'],
+  uses: ['cozy.tenant', 'cozy.access-level', 'cozy.inherited-service', 'cozy.tenant-quota', 'cozy.hierarchical-quota', 'cozy.root-tenant', 'cozy.application', 'cozy.app-conditions', 'cozy.cloudnative-pg', 'cozy.console', 'k8s.events', 'k8s.helm-release', 'k8s.pod', 'k8s.resources'],
   tier: 'core',
-  minutes: 20,
+  minutes: 25,
   verifiedVersion: VERIFIED,
   sources: src([S.deployApp, S.postgres, S.resources, S.helmRelease, S.quota, S.events]),
   sections: [
     text(
       'hook',
-      'Утром сотрудник академии пишет в чат платформенной команды: вчера он увеличил размер базы `orders` с `t1.micro` до `t1.small`, а консоль до сих пор показывает у неё «Progressing». База отвечает на запросы, но что-то явно не закончилось. Такие письма будут приходить постоянно, и отвечать на них проще всего, если идти по одному и тому же маршруту, а не перебирать команды наугад.',
-      'In the morning an academy employee writes to the platform team’s chat: yesterday he raised the size of the database `orders` from `t1.micro` to `t1.small`, and the console still shows “Progressing” for it. The database answers queries, but something has clearly not finished. Such messages will keep coming, and the easiest way to answer them is to follow the same route every time instead of trying commands at random.',
+      'Утром сотрудник академии пишет в чат платформенной команды «Веллума»: вчера он увеличил размер базы `orders` с `t1.micro` до `t1.small`, а консоль до сих пор показывает у неё «Progressing». База отвечает на запросы, но что-то явно не закончилось. Такие сообщения будут приходить постоянно, и отвечать на них проще всего, если идти по одному и тому же маршруту, а не перебирать команды наугад.',
+      'In the morning an academy employee writes to the chat of Vellum’s platform team: yesterday they changed the size of the database `orders` from `t1.micro` to `t1.small`, and the console still shows “Progressing” for it. The database answers queries, but something has clearly not finished. Such messages will keep coming, and the easiest way to answer them is to follow the same route every time instead of trying commands at random.',
       'hook',
     ),
     text(
       'route',
-      'Этот маршрут, [[cozy.app-diagnosis|порядок диагностики приложения]], повторяет путь заказа из первого урока модуля, только в обратную сторону, сверху вниз. Каждый шаг отвечает на свой вопрос, и следующий шаг нужен, только если на предыдущем причины не нашлось:\n\n1. Условия приложения: `kubectl get postgreses <имя> -o jsonpath=…` показывает Ready, Released и WorkloadsReady с причинами и сообщениями.\n2. HelmRelease и его события: `kubectl get hr` и `kubectl get events --field-selector involvedObject.kind=HelmRelease` говорят, что делает контроллер Helm и чем кончились попытки.\n3. Объекты чарта и их события: Cluster оператора, задания (Job), заявки на хранилище; `kubectl get events` по имени объекта показывает, кто кому отказал.\n4. Поды: `kubectl get pods -o wide` показывает, какие экземпляры работают и где.\n5. Квоты тенанта и общие службы: `kubectl get resourcequota` и метки `namespace.cozystack.io/...` пространства имён.',
-      'This route, the [[cozy.app-diagnosis|order of application diagnosis]], retraces the way of an order from the module’s first lesson, only backwards, from the top down. Each step answers its own question, and the next step is needed only if the previous one found no cause:\n\n1. The application’s conditions: `kubectl get postgreses <name> -o jsonpath=…` shows Ready, Released and WorkloadsReady with reasons and messages.\n2. The HelmRelease and its events: `kubectl get hr` and `kubectl get events --field-selector involvedObject.kind=HelmRelease` say what the Helm controller is doing and how its attempts ended.\n3. The chart’s objects and their events: the operator’s Cluster, jobs, storage claims; `kubectl get events` by the object’s name shows who refused whom.\n4. Pods: `kubectl get pods -o wide` shows which instances work and where.\n5. The tenant’s quotas and shared services: `kubectl get resourcequota` and the namespace’s `namespace.cozystack.io/...` labels.',
+      'Этот маршрут, [[cozy.app-diagnosis|порядок диагностики приложения]], повторяет путь заказа из первого урока модуля, только в обратную сторону, сверху вниз. Каждый шаг отвечает на свой вопрос, и следующий шаг нужен, только если на предыдущем причины не нашлось:\n\n1. Условия приложения: `kubectl get postgreses <имя> -o jsonpath=…` показывает Ready, Released и WorkloadsReady с причинами и сообщениями.\n2. HelmRelease и его события: `kubectl get hr` и `kubectl get events --field-selector involvedObject.kind=HelmRelease` говорят, что делает контроллер Helm и чем кончились попытки.\n3. Объекты чарта и их события: Cluster оператора, задания (Job), заявки на хранилище; `kubectl get events` по имени объекта показывает, кто кому отказал.\n4. Поды: `kubectl get pods -o wide` показывает, какие экземпляры работают и где.\n5. Квоты тенанта и общие сервисы: `kubectl get resourcequota` и метки `namespace.cozystack.io/...` пространства имён.\n\nЦеликом маршрут проходит платформенная команда. Сотрудник тенанта видит условия приложения, поды, квоты и события своего пространства имён, в том числе события заданий, но HelmRelease, объекты чарта вроде Job и Cluster и метки пространства имён API ему не показывает. Поэтому шаги 2 и 3 он проходит только по событиям, а если их не хватает, передаёт вопрос платформенной команде.',
+      'This route, the [[cozy.app-diagnosis|order of application diagnosis]], retraces the order path from the module’s first lesson, only backwards, from the top down. Each step answers its own question, and the next step is needed only if the previous one found no cause:\n\n1. The application’s conditions: `kubectl get postgreses <name> -o jsonpath=…` shows Ready, Released and WorkloadsReady with reasons and messages.\n2. The HelmRelease and its events: `kubectl get hr` and `kubectl get events --field-selector involvedObject.kind=HelmRelease` say what the Helm controller is doing and how its attempts ended.\n3. The chart’s objects and their events: the operator’s Cluster, jobs, storage claims; `kubectl get events` by the object’s name shows who refused whom.\n4. Pods: `kubectl get pods -o wide` shows which instances work and where.\n5. The tenant’s quotas and shared services: `kubectl get resourcequota` and the namespace’s `namespace.cozystack.io/...` labels.\n\nThe platform team walks the whole route. A tenant user sees the application’s conditions, the pods, the quotas and the events of their namespace, the jobs’ events included, but the API does not show them the HelmRelease, the chart’s objects such as the Job and the Cluster, or the namespace labels. So they walk steps 2 and 3 by the events only, and when the events are not enough, they pass the question to the platform team.',
     ),
     text(
       'case1',
-      'Пройдём этот маршрут на письме сотрудника академии. Вот что произошло на настоящей платформе, где записывали эталон: размер базы изменили командой `kubectl patch`, а через три минуты HelmRelease всё ещё выполнял обновление. Среди заданий тенанта одно, `postgres-orders-preflight`, висит без единого завершения. Это хук чарта, который проверяет базу перед обновлением:',
-      'Let us walk this route on the academy employee’s message. This is what happened on the real platform where the reference was recorded: the database size was changed with `kubectl patch`, and three minutes later the HelmRelease was still running the upgrade. Among the tenant’s jobs one, `postgres-orders-preflight`, hangs without a single completion. It is a chart hook that checks the database before an upgrade:',
+      'Пройдём этот маршрут на примере сообщения сотрудника академии. Вот что произошло на настоящей платформе, где записывали эталон: размер базы изменили командой `kubectl patch`, а через три минуты HelmRelease всё ещё выполнял обновление. Среди заданий тенанта одно, `postgres-orders-preflight`, так и не завершилось ни разу. Это проверочное задание чарта: Helm запускает его перед каждым обновлением, чтобы проверить базу, и в сообщениях Helm оно называется pre-upgrade hook:',
+      'Let’s walk this route through the academy employee’s message. This is what happened on the real platform where the reference was recorded: the database size was changed with `kubectl patch`, and three minutes later the HelmRelease was still running the upgrade. Among the tenant’s jobs one, `postgres-orders-preflight`, has not completed once. It is the chart’s preflight job: Helm runs it before every upgrade to check the database, and Helm’s messages call it a pre-upgrade hook:',
     ),
     figure('stall', STALL),
+    quiz('check-next', 'cozy.q.m4-next'),
     text(
       'case1-cause',
-      'События задания называют причину прямо: под не создан, потому что его не пропустила квота `tenant-quota-allocated`. Вспомните модуль 3: тенант academy выдал два процессора дочернему тенанту teama, и для своих приложений у него осталось шесть, из которых занято 5750 милли-процессоров. Хуку нужен целый процессор лимита, а свободно 250 милли-процессоров, хотя в `tenant-quota` запас выглядит достаточным:',
-      'The job’s events name the cause outright: the pod was not created because the quota `tenant-quota-allocated` did not let it through. Recall module 3: tenant academy handed two CPUs to its child tenant teama and has six left for its own applications, of which 5750 millicores are used. The hook needs a whole CPU of limits, and 250 millicores are free, even though `tenant-quota` seems to have enough headroom:',
+      'События задания называют причину прямо: под не создан, потому что его не пропустила квота `tenant-quota-allocated`. Вспомните модуль 3: тенант academy выдал два процессора дочернему тенанту teama, и для своих приложений у него осталось шесть, из которых занято 5750m, то есть 5,75 процессора. Проверочному заданию нужен лимит в целый процессор, а свободна только четверть процессора, 250m, хотя в `tenant-quota` запас выглядит достаточным:',
+      'The job’s events name the cause outright: the pod was not created because the quota `tenant-quota-allocated` did not let it through. Recall module 3: tenant academy handed two CPUs to its child tenant teama and has six left for its own applications, of which 5750m, 5.75 CPUs, are used. The preflight job needs a limit of a whole CPU, while only a quarter of a CPU, 250m, is free, even though `tenant-quota` seems to have enough headroom:',
     ),
     figure('cause', CAUSE),
     quiz('check-preflight', 'cozy.q.m4-preflight'),
     text(
       'case1-fix',
-      'Первое исправление напрашивается само: вернуть процессор от дочернего тенанта, уменьшив квоту teama до одного процессора. Через десять минут обновление всё ещё стояло. Пока HelmRelease повторял попытки, экземпляры базы успели перейти на новый размер с лимитом в один процессор каждый и заняли освободившееся место, а хук preflight при каждой попытке запускается заново и снова просит целый процессор:',
-      'The first fix suggests itself: take a CPU back from the child tenant by cutting the quota of teama to one CPU. Ten minutes later the upgrade was still stuck. While the HelmRelease kept retrying, the database instances moved to the new size with a limit of one CPU each and took the freed room, and the preflight hook starts again on every attempt and again asks for a whole CPU:',
+      'Первое исправление напрашивается само: вернуть процессор от дочернего тенанта, уменьшив квоту teama до одного процессора. Но и через десять минут обновление так и не завершилось. Пока HelmRelease повторял попытки, экземпляры базы успели перейти на новый размер с лимитом в один процессор каждый и заняли освободившееся место, а задание preflight при каждой попытке запускается заново и снова просит лимит в целый процессор:',
+      'The first fix suggests itself: take a CPU back from the child tenant by cutting the quota of teama to one CPU. But ten minutes later the upgrade still had not finished. While the HelmRelease kept retrying, the database instances moved to the new size with a limit of one CPU each and took the freed room, and the preflight job starts again on every attempt and again asks for a limit of a whole CPU:',
     ),
     figure('first-fix', FIRST_FIX),
     text(
       'case1-end',
-      'Обратите внимание на условия: `Released=False` с причиной UpgradeFailed, а `WorkloadsReady=True`. База работает, а обновление не прошло, и это ровно то, что видел сотрудник в консоли. Помогло второе исправление: администратор корневого тенанта поднял квоту academy с восьми до десяти процессоров. HelmRelease сам повторил попытку через полминуты и стал готов, никаких команд для этого не понадобилось:',
-      'Note the conditions: `Released=False` with reason UpgradeFailed, and `WorkloadsReady=True`. The database works while the upgrade failed, which is just what the employee saw in the console. The second fix helped: the root tenant’s administrator raised academy’s quota from eight to ten CPUs. The HelmRelease retried by itself half a minute later and became ready; no command was needed for that:',
+      'Обратите внимание на условия: `Released=False` с причиной UpgradeFailed, а `WorkloadsReady=True`. База работает, а обновление не прошло, и это и видел сотрудник в консоли. Помогло второе исправление: администратор корневого тенанта увеличил квоту academy с восьми до десяти процессоров. HelmRelease сам повторил попытку через полминуты и стал готов, никаких команд для этого не понадобилось:',
+      'Note the conditions: `Released=False` with reason UpgradeFailed, and `WorkloadsReady=True`. The database works while the upgrade failed, and that is what the employee saw in the console. The second fix helped: the root tenant’s administrator increased academy’s quota from eight to ten CPUs. The HelmRelease retried by itself half a minute later and became ready; no command was needed for that:',
     ),
     figure('second-fix', SECOND_FIX),
     quiz('check-fix', 'cozy.q.m4-fix'),
     text(
       'monitor',
-      'Теперь о том, откуда берётся условие WorkloadsReady. Чарт каждого приложения создаёт рядом с ним [[cozy.workload-monitor|WorkloadMonitor]]: объект, который находит рабочие нагрузки приложения, поды и тома, и сравнивает число работающих с нужным минимумом. У базы `orders` два экземпляра, минимум равен одному, работают оба, поэтому монитор пишет `OPERATIONAL true`, а приложение получает `WorkloadsReady=True`:',
-      'Now, where the WorkloadsReady condition comes from. Every application’s chart creates a [[cozy.workload-monitor|WorkloadMonitor]] next to it: an object that finds the application’s workloads, its pods and volumes, and compares the number of working ones with the required minimum. The database `orders` has two instances, the minimum is one, both work, so the monitor writes `OPERATIONAL true`, and the application gets `WorkloadsReady=True`:',
+      'Теперь о том, откуда берётся условие WorkloadsReady. Чарт приложения обычно создаёт рядом с ним [[cozy.workload-monitor|WorkloadMonitor]]: объект, который находит рабочие нагрузки приложения, поды и тома, и сравнивает число работающих с нужным минимумом. У базы `orders` два экземпляра, минимум равен одному, работают оба, поэтому монитор пишет `OPERATIONAL true`, а приложение получает `WorkloadsReady=True`:',
+      'Now, where the WorkloadsReady condition comes from. An application’s chart usually creates a [[cozy.workload-monitor|WorkloadMonitor]] next to it: an object that finds the application’s workloads, its pods and volumes, and compares the number of working ones with the required minimum. The database `orders` has two instances, the minimum is one, both work, so the monitor writes `OPERATIONAL true`, and the application gets `WorkloadsReady=True`:',
     ),
     figure('monitor-out', MONITOR),
     text(
@@ -188,21 +256,21 @@ export const appStatus: Lesson = {
     figure('bucket', BUCKET),
     text(
       'case2-root',
-      'Последний шаг маршрута — общие службы. Хранилище S3 тенант получает от службы `seaweedfs`, а своей у academy нет, поэтому метка пространства имён указывает на корневой тенант. У корневого тенанта эта служба выключена, и класса, который должен был выдать хранилище, на платформе нет. Исправляют это не в тенанте academy, а у предка: включают службу в корневом тенанте или в самой академии.',
-      'The last step of the route is the shared services. A tenant gets S3 storage from the `seaweedfs` service, and academy has none of its own, so the namespace label points to the root tenant. The root tenant has this service turned off, and the class that should have provided the storage does not exist on the platform. The fix is not in tenant academy but with its ancestor: the service is turned on in the root tenant or in the academy itself.',
+      'Последний шаг маршрута — общие сервисы. Хранилище S3 тенант получает от сервиса `seaweedfs`, а своего у academy нет, поэтому метка пространства имён указывает на корневой тенант. У корневого тенанта этот сервис выключен, и класса, который должен был выдать хранилище, на платформе нет. Исправляют это не в тенанте academy, а у предка: включают сервис в корневом тенанте или в самой академии.',
+      'The last step of the route is the shared services. A tenant gets S3 storage from the `seaweedfs` service, and academy has none of its own, so the namespace label points to the root tenant. The root tenant has this service turned off, and the class that should have provided the storage does not exist on the platform. You fix it not in tenant academy but in its ancestor: turn the service on in the root tenant or in the academy itself.',
     ),
     figure('bucket-root', BUCKET_ROOT),
-    quiz('check-bucket', 'cozy.q.m4-bucket'),
+    quiz('check-bucket', 'cozy.q.m4-bucket', 'cozy.q.m4-route', 'cozy.q.m4-tenant-steps'),
     ...more(
       text(
         'console-vs-kubectl',
-        'Консоль показывает у приложения состояние HelmRelease, поэтому `Bucket` из второго разбора выглядит в ней готовым, а база из первого — застрявшей в «Progressing», хотя работает. Когда состояние в консоли и жалоба пользователя не сходятся, проверьте все три условия приложения в терминале: только они вместе говорят и об установке, и о работе.',
-        'The console shows an application’s HelmRelease state, so the `Bucket` of the second case looks ready there, and the database of the first looks stuck in “Progressing”, although it works. When the console and a user’s complaint disagree, check all three of the application’s conditions in the terminal: only together do they speak both of the install and of the work.',
+        'Консоль показывает у приложения состояние HelmRelease, поэтому `Bucket` из второго разбора выглядит в ней готовым, а база из первого — так и оставшейся в состоянии «Progressing», хотя она работает. Когда состояние в консоли и жалоба пользователя не сходятся, проверьте все три условия приложения в терминале: Ready и Released говорят об установке чарта, а WorkloadsReady — о том, работает ли приложение.',
+        'The console shows an application’s HelmRelease state, so the `Bucket` of the second case looks ready there, and the database of the first looks as if it never left “Progressing”, although it works. When the console and a user’s complaint disagree, check all three of the application’s conditions in the terminal: Ready and Released describe the chart installation, and only WorkloadsReady says whether the application actually runs, so read all three.',
       ),
     ),
     summary(
-      'Причину неготовности приложения ищут сверху вниз: условия приложения, HelmRelease и его события, объекты чарта и их события, поды, квоты тенанта и общие службы. Ready и Released говорят об установке чарта, а WorkloadsReady, которое вычисляет WorkloadMonitor, говорит о том, работают ли нагрузки, и может расходиться с Ready в обе стороны. Отказ квоты виден только в событиях, а квота родителя, выданная детям, ограничивает его собственные приложения через `tenant-quota-allocated`.',
-      'The cause of an application not being ready is searched for from the top down: the application’s conditions, the HelmRelease and its events, the chart’s objects and their events, the pods, the tenant’s quotas and the shared services. Ready and Released speak of the chart install, while WorkloadsReady, computed by the WorkloadMonitor, speaks of whether the workloads work, and it can disagree with Ready either way. A quota refusal shows only in the events, and the quota a parent hands to its children limits its own applications through `tenant-quota-allocated`.',
+      'Причину неготовности приложения ищут сверху вниз: условия приложения, HelmRelease и его события, объекты чарта и их события, поды, квоты тенанта и общие сервисы. Целиком этот маршрут проходит платформенная команда, а сотрудник тенанта видит условия, поды, квоты и события своего пространства имён. Ready и Released говорят об установке чарта, а WorkloadsReady, которое вычисляет WorkloadMonitor, говорит о том, работают ли нагрузки, и может расходиться с Ready в обе стороны. Отказ квоты виден только в событиях, а часть квоты, выданная дочерним тенантам, вычитается из того, что остаётся приложениям самого родителя, и этот остаток показывает `tenant-quota-allocated`.',
+      'When an application is not ready, look for the cause from the top down: the application’s conditions, the HelmRelease and its events, the chart’s objects and their events, the pods, the tenant’s quotas and the shared services. The platform team walks the whole route, while a tenant user sees the conditions, pods, quotas and events of their namespace. Ready and Released describe the chart install, while WorkloadsReady, computed by the WorkloadMonitor, says whether the workloads work, and it can disagree with Ready either way. A quota refusal shows only in the events, and the part of a quota handed to child tenants is taken out of what is left for the parent’s own applications, which `tenant-quota-allocated` shows.',
     ),
   ],
 };

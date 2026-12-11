@@ -44,6 +44,18 @@ export function more(...parts: (Section | Section[])[]): Section[] {
   return parts.flat().map((s) => ({ ...s, detail: true }));
 }
 
+/**
+ * What the learner saw in a lab: folded like «Подробнее», so it does not spoil
+ * the lab and stays short on a phone; the first section carries the title.
+ */
+export function after(...parts: (Section | Section[])[]): Section[] {
+  return more(...parts).map((s, i) => (i === 0 && s.kind === 'text' ? { ...s, title: bi('После лабораторной: что вы увидели', 'After the lab: what you saw') } : s));
+}
+
+/** The final lesson's title and its quiz section, the same in every module. */
+export const finalTitle = (n: number) => bi(`Итоги модуля ${n} и тест`, `Module ${n} summary and quiz`);
+export const moduleQuiz = (n: number, items: string[]): Section => ({ id: 'test', kind: 'quiz', step: 'exit', title: bi(`Тест модуля ${n}`, `Module ${n} quiz`), items });
+
 /** Options of a choice item: the first is correct, the rest carry "why not". */
 export function options(right: Bi | string | [Bi | string, Bi], ...wrong: [Bi | string, Bi][]): QuizOption[] {
   const [t, why] = Array.isArray(right) ? right : [right, undefined];
@@ -94,6 +106,7 @@ export const S = {
   postgresChart: gh('The postgres chart', 'packages/apps/postgres'),
   quota: ext('Resource Quotas — Kubernetes documentation', 'https://kubernetes.io/docs/concepts/policy/resource-quotas/'),
   rbac: ext('Using RBAC Authorization — Kubernetes documentation', 'https://kubernetes.io/docs/reference/access-authn-authz/rbac/'),
+  canI: ext('Authorization: checking API access — Kubernetes documentation', 'https://kubernetes.io/docs/reference/access-authn-authz/authorization/#checking-api-access'),
   helmRelease: ext('Helm Releases — Flux documentation', 'https://fluxcd.io/flux/components/helm/helmreleases/'),
   cnpg: ext('CloudNativePG documentation', 'https://cloudnative-pg.io/documentation/current/'),
   events: ext('Debug Running Pods — Kubernetes documentation', 'https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/'),

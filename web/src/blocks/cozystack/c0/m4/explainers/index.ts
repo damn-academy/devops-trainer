@@ -1,4 +1,4 @@
-// The living model of module 4: the way of an order. It is built on the scene
+// The living model of module 4: the order path. It is built on the scene
 // kit of the deep course (frames, knobs, breaks, predictions, cards).
 import '../../../../deep/explainers/explainers.css';
 import type { ExplainerReg } from '../../../../../core/types';

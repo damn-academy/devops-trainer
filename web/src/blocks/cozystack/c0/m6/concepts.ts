@@ -83,8 +83,8 @@ export const M6_CONCEPTS: Concept[] = [
     id: 'cozy.failover',
     term: bi('переключение на реплику', 'failover'),
     short: bi(
-      'Переключение на реплику — то, что делает CloudNativePG, когда основной экземпляр базы недоступен: он назначает основным самую свежую реплику и направляет на неё сервис `-rw`. Вернувшийся прежний основной экземпляр становится репликой.',
-      'Failover is what CloudNativePG does when the primary instance of a database is unreachable: it promotes the most up-to-date replica and points the `-rw` service at it. The former primary rejoins as a replica when it comes back.',
+      'Переключение на реплику — то, что делает CloudNativePG, когда основной экземпляр базы недоступен: он назначает основным экземпляром самую свежую реплику и направляет на неё Service `-rw`. Когда прежний основной экземпляр возвращается, он становится репликой.',
+      'Failover is what CloudNativePG does when the primary instance of a database is unreachable: it promotes the most up-to-date replica and points the `-rw` Service at it. The former primary rejoins as a replica when it comes back.',
     ),
     introducedIn: LAB,
     scan: false,

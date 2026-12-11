@@ -8,11 +8,11 @@ import type { Concept, CourseModule, ExplainerReg, Lesson, QuizItem } from '../.
 import { M1_CONCEPTS as CONCEPTS } from './concepts';
 import { CLOUD_SERVICES_QUIZ, cloudServices } from './l1-cloud-services';
 import { WHY_K8S_QUIZ, whyKubernetes } from './l2-why-kubernetes';
-import { labFirstLook } from './lab';
+import { LAB_FIRST_LOOK_QUIZ, labFirstLook } from './lab';
 import { M1_FINAL_QUIZ, m1Final } from './final';
 
 export const M1_LESSONS: Lesson[] = [cloudServices, whyKubernetes, labFirstLook, m1Final];
-export const M1_QUIZ: QuizItem[] = [...CLOUD_SERVICES_QUIZ, ...WHY_K8S_QUIZ, ...M1_FINAL_QUIZ];
+export const M1_QUIZ: QuizItem[] = [...CLOUD_SERVICES_QUIZ, ...WHY_K8S_QUIZ, ...LAB_FIRST_LOOK_QUIZ, ...M1_FINAL_QUIZ];
 export const M1_CONCEPTS: Concept[] = CONCEPTS;
 export const M1_EXPLAINERS: ExplainerReg[] = [];
 export const M1_MODULE: CourseModule = {

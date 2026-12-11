@@ -91,7 +91,7 @@ export const S = {
   operator: gh('cozystack-operator', 'cmd/cozystack-operator'),
   appsDir: gh('Managed application charts', 'packages/apps'),
   release: ext('Cozystack v1.8.0 release notes', 'https://github.com/cozystack/cozystack/releases/tag/v1.8.0'),
-  license: ext('Cozystack licence (Apache License 2.0)', 'https://github.com/cozystack/cozystack/blob/v1.8.0/LICENSE'),
+  license: ext('Cozystack license (Apache License 2.0)', 'https://github.com/cozystack/cozystack/blob/v1.8.0/LICENSE'),
   cncf: ext('Cozystack — CNCF project page', 'https://www.cncf.io/projects/cozystack/'),
   sandbox: ext('cncf/sandbox#322: Cozystack application to the CNCF Sandbox', 'https://github.com/cncf/sandbox/issues/322'),
   operatorPattern: ext('Operator pattern — Kubernetes documentation', 'https://kubernetes.io/docs/concepts/extend-kubernetes/operator/'),

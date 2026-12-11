@@ -16,8 +16,10 @@ import { h } from '../../../../../core/dom';
 import { bi, t, type Bi } from '../../../../../core/i18n';
 import { el, envelope, line, mover, num, rect, text, type Frame, type Params, type Pt, type Scene } from '../../../../deep/explainers/kit';
 
-/** 1 экземпляр, 2 экземпляра, 5 экземпляров. */
-const inst = (n: number) => `${n} ${n === 1 ? 'экземпляр' : n < 5 ? 'экземпляра' : 'экземпляров'}`;
+/** 1 экземпляр, 2 экземпляра, 5 экземпляров. */
+const inst = (n: number) => `${n}\u00a0${n === 1 ? 'экземпляр' : n < 5 ? 'экземпляра' : 'экземпляров'}`;
+/** 1 instance, 2 instances. */
+const instEn = (n: number) => `${n}\u00a0instance${n === 1 ? '' : 's'}`;
 const gib = (x: number) => num(x, 2);
 
 export const NODES = ['srv1', 'srv2', 'srv3'];
@@ -81,15 +83,15 @@ export function orderRun(p: Params, broken: Set<string>): Frame<OrderState>[] {
   push('door', {
     console: cap(
       `Администратор тенанта academy открывает в консоли карточку Postgres из каталога, вводит имя \`orders\`, число экземпляров ${n} и размер \`${preset}\` и нажимает кнопку создания. Консоль отправляет в API тот же объект Postgres, который вы написали бы в YAML.`,
-      `The administrator of tenant academy opens the Postgres card of the catalog in the console, enters the name \`orders\`, ${n} instances and the size \`${preset}\`, and presses the create button. The console sends the API the same Postgres object you would write in YAML.`,
+      `The administrator of tenant academy opens the Postgres card of the catalog in the console, enters the name \`orders\`, ${instEn(n)} and the size \`${preset}\`, and presses the create button. The console sends the API the same Postgres object you would write in YAML.`,
     ),
     kubectl: cap(
       `Администратор тенанта academy выполняет \`kubectl apply -f postgres-orders.yaml\`. В файле объект Postgres с именем \`orders\`, числом экземпляров ${n} и размером \`${preset}\`, и kubectl отправляет его в API.`,
-      `The administrator of tenant academy runs \`kubectl apply -f postgres-orders.yaml\`. The file holds a Postgres object named \`orders\` with ${n} instances and the size \`${preset}\`, and kubectl sends it to the API.`,
+      `The administrator of tenant academy runs \`kubectl apply -f postgres-orders.yaml\`. The file holds a Postgres object named \`orders\` with ${instEn(n)} and the size \`${preset}\`, and kubectl sends it to the API.`,
     ),
     terraform: cap(
       `Администратор тенанта academy выполняет \`terraform apply\`. Ресурс \`kubernetes_manifest\` описывает объект Postgres с именем \`orders\`, числом экземпляров ${n} и размером \`${preset}\`, и провайдер kubernetes отправляет его в API.`,
-      `The administrator of tenant academy runs \`terraform apply\`. The resource \`kubernetes_manifest\` describes a Postgres object named \`orders\` with ${n} instances and the size \`${preset}\`, and the kubernetes provider sends it to the API.`,
+      `The administrator of tenant academy runs \`terraform apply\`. The resource \`kubernetes_manifest\` describes a Postgres object named \`orders\` with ${instEn(n)} and the size \`${preset}\`, and the kubernetes provider sends it to the API.`,
     ),
   }[door] ?? cap('', ''), 'door', { card, at: 'door' });
 
@@ -110,26 +112,26 @@ export function orderRun(p: Params, broken: Set<string>): Frame<OrderState>[] {
       'The Helm controller tries to create the Cluster object, but the CloudNativePG operator is stopped together with its admission webhook. Kubernetes cannot ask the webhook and refuses, so the install fails, and the application’s Ready becomes False with reason InstallFailed.',
     ), 'helm', { conditions: [`Ready=False InstallFailed: ${fail}`, `Released=False InstallFailed: ${fail}`], card: ['Cluster postgres-orders', 'webhook: no endpoints'], at: 'helm', from: 'hr' }, {
       tool: `$ kubectl get hr -n tenant-academy postgres-orders\nNAME              READY   STATUS\npostgres-orders   False   ${fail}`,
-      note: cap('Заказ застрял на HelmRelease: без оператора нельзя создать даже объект Cluster.', 'The order is stuck at the HelmRelease: without the operator not even the Cluster object can be created.'),
+      note: cap('Заказ остановился на HelmRelease: без оператора нельзя создать даже объект Cluster.', 'The order stopped at the HelmRelease: without the operator not even the Cluster object can be created.'),
     });
     return out;
   }
 
   push('helm', cap(
     `Контроллер Helm из Flux устанавливает чарт, и появляются объект Cluster \`postgres-orders\` на ${inst(n)}, WorkloadMonitor, который считает рабочие экземпляры, и записи учётных данных пользователей \`web\` и \`report\`. Экземпляров пока нет, поэтому WorkloadsReady равно False.`,
-    `Flux’s Helm controller installs the chart, and the Cluster \`postgres-orders\` for ${n} instances appears, with a WorkloadMonitor that counts working instances and the credential records of the users \`web\` and \`report\`. There are no instances yet, so WorkloadsReady is False.`,
+    `Flux’s Helm controller installs the chart, and the Cluster \`postgres-orders\` for ${instEn(n)} appears, with a WorkloadMonitor that counts working instances and the credential records of the users \`web\` and \`report\`. There are no instances yet, so WorkloadsReady is False.`,
   ), 'helm', { cluster: true, conditions: [...PROGRESS, NOT_OPERATIONAL], card: ['Cluster postgres-orders', `instances: ${n}`], at: 'cnpg', from: 'hr' });
 
   if (broken.has('quota')) {
     const event = 'Error creating: pods "postgres-orders-1-initdb-jdrsv" is forbidden: exceeded quota: tenant-quota, requested: limits.cpu=4,limits.memory=8Gi,requests.cpu=400m,requests.memory=8589934592, used: limits.cpu=0,limits.memory=0,requests.cpu=0,requests.memory=0, limited: limits.cpu=2,limits.memory=4Gi,requests.cpu=200m,requests.memory=4294967296';
     push('initdb', cap(
-      'Оператор создаёт задание initdb для первого экземпляра, но экземпляр просит 4 CPU и 8 ГиБ лимита, а квота тенанта 2 CPU и 4 ГиБ. Kubernetes отказывается создать под, оператор повторяет попытки, а Cluster висит в состоянии «Setting up primary» без подов.',
-      'The operator creates the initdb job for the first instance, but the instance asks for 4 CPU and 8 GiB of limits, while the tenant’s quota is 2 CPU and 4 GiB. Kubernetes refuses to create the pod, the operator keeps retrying, and the Cluster hangs in “Setting up primary” with no pods.',
+      'Оператор создаёт задание initdb для первого экземпляра, но экземпляр просит лимит в 4\u00a0процессора и 8\u00a0ГиБ, а квота тенанта — 2\u00a0процессора и 4\u00a0ГиБ. Kubernetes отказывается создать под, оператор повторяет попытки, а Cluster остаётся в состоянии «Setting up primary» без подов.',
+      'The operator creates the initdb job for the first instance, but the instance asks for limits of 4\u00a0CPUs and 8\u00a0GiB, while the tenant’s quota is 2\u00a0CPUs and 4\u00a0GiB. Kubernetes refuses to create the pod, the operator keeps retrying, and the Cluster stays in “Setting up primary” with no pods.',
     ), 'cnpg', { refused: true });
     const fail = `Helm install failed for release ${REL} with chart ${CHART}: timeout waiting for: [Cluster/tenant-academy/postgres-orders status: 'InProgress']`;
     push('timeout', cap(
-      'Через 10 минут контроллер Helm перестаёт ждать, пока Cluster станет готов, и установка завершается ошибкой. Ready и Released становятся False с причиной InstallFailed, WorkloadsReady остаётся False, а причину, превышение квоты, показывают только события пространства имён.',
-      'After 10 minutes the Helm controller stops waiting for the Cluster to become ready, and the install fails. Ready and Released become False with reason InstallFailed, WorkloadsReady stays False, and the cause, the exceeded quota, shows only in the namespace’s events.',
+      'Через 10\u00a0минут контроллер Helm перестаёт ждать, пока Cluster станет готов, и установка завершается ошибкой. Ready и Released становятся False с причиной InstallFailed, WorkloadsReady остаётся False, а причину, превышение квоты, показывают только события пространства имён.',
+      'After 10\u00a0minutes the Helm controller stops waiting for the Cluster to become ready, and the install fails. Ready and Released become False with reason InstallFailed, WorkloadsReady stays False, and the cause, the exceeded quota, shows only in the namespace’s events.',
     ), 'quota', { conditions: [`Ready=False InstallFailed: ${fail}`, `Released=False InstallFailed: ${fail}`, NOT_OPERATIONAL] }, {
       tool: `$ kubectl get events -n tenant-academy | grep -i quota\nWarning   FailedCreate   job/postgres-orders-1-initdb   ${event}`,
       note: cap('Приложение принято, а его поды не прошли квоту тенанта.', 'The application was accepted, and its pods did not pass the tenant’s quota.'),
@@ -145,8 +147,8 @@ export function orderRun(p: Params, broken: Set<string>): Frame<OrderState>[] {
     const used = BASE_GIB[node] + PRESETS[preset].gib;
     push(`pod-${i + 1}`, i === 0
       ? cap(
-        `Оператор CloudNativePG видит новый Cluster и создаёт первый экземпляр, \`${pod.name}\`, с томом 2 ГиБ на классе \`local\`. Планировщик ставит его на ${NODES[node]}, узел с самой свободной памятью, и экземпляр занимает там ${gib(PRESETS[preset].gib).ru} ГиБ. Этот экземпляр становится основным и принимает запись.`,
-        `The CloudNativePG operator sees the new Cluster and creates the first instance, \`${pod.name}\`, with a 2 GiB volume of class \`local\`. The scheduler puts it on ${NODES[node]}, the node with the most free memory, where it takes ${gib(PRESETS[preset].gib).en} GiB. It becomes the primary and takes the writes.`,
+        `Оператор CloudNativePG видит новый Cluster и создаёт первый экземпляр, \`${pod.name}\`, с томом 2 ГиБ на классе \`local\`. Планировщик ставит его на ${NODES[node]}, узел с самой свободной памятью, и экземпляр занимает там ${gib(PRESETS[preset].gib).ru} ГиБ. Этот экземпляр становится основным и принимает запись.`,
+        `The CloudNativePG operator sees the new Cluster and creates the first instance, \`${pod.name}\`, with a 2 GiB volume of class \`local\`. The scheduler puts it on ${NODES[node]}, the node with the most free memory, where it takes ${gib(PRESETS[preset].gib).en} GiB. It becomes the primary and takes the writes.`,
       )
       : cap(
         `Оператор создаёт реплику \`${pod.name}\`, которая копирует данные с основного экземпляра. Планировщик ставит её на ${NODES[node]}, где ещё нет экземпляра этой базы, поэтому отказ одного узла не уносит обе копии. Память узла заполнена на ${gib(used).ru} ГиБ из ${NODE_GIB}.`,
@@ -154,12 +156,12 @@ export function orderRun(p: Params, broken: Set<string>): Frame<OrderState>[] {
       ), `node${node}`, { pods: [...pods], at: `node${node}` as Spot, from: 'cnpg', card: [pod.name, PRESETS[preset].cpu + ' CPU'] });
   });
   push('services', cap(
-    'Оператор создаёт три Service: `postgres-orders-rw` ведёт к основному экземпляру и годится для записи, `postgres-orders-ro` только к репликам, а `postgres-orders-r` к любому экземпляру. Приложение тенанта подключается по этим именам, не зная, где работает основной экземпляр.',
-    'The operator creates three Services: `postgres-orders-rw` leads to the primary and is used for writes, `postgres-orders-ro` only to the replicas, and `postgres-orders-r` to any instance. The tenant’s application connects by these names without knowing where the primary runs.',
+    'Оператор создаёт три Service: `postgres-orders-rw` указывает на основной экземпляр и годится для записи, `postgres-orders-ro` только на реплики, а `postgres-orders-r` на любой экземпляр. Приложение тенанта подключается по этим именам, не зная, где работает основной экземпляр.',
+    'The operator creates three Services: `postgres-orders-rw` points to the primary and is used for writes, `postgres-orders-ro` only to the replicas, and `postgres-orders-r` to any instance. The tenant’s application connects by these names without knowing where the primary runs.',
   ), 'cnpg', { services: true });
   push('ready', cap(
     `WorkloadMonitor видит ${n} из ${n} рабочих экземпляров, и WorkloadsReady становится True. Контроллер Helm дождался готовности Cluster, поэтому Ready и Released тоже True. В эталонной записи от \`apply\` до этой минуты прошло около двух с половиной минут.`,
-    `The WorkloadMonitor sees ${n} of ${n} instances working, and WorkloadsReady becomes True. The Helm controller saw the Cluster become ready, so Ready and Released are True as well. In the reference recording this took about two and a half minutes from \`apply\`.`,
+    `The WorkloadMonitor sees ${n} of ${instEn(n)} working, and WorkloadsReady becomes True. The Helm controller saw the Cluster become ready, so Ready and Released are True as well. In the reference recording this took about two and a half minutes from \`apply\`.`,
   ), 'api', {
     conditions: [
       `Ready=True InstallSucceeded: Helm install succeeded for release ${REL}.v1 with chart ${CHART}`,
@@ -262,7 +264,7 @@ function draw(g: SVGGElement, f: Frame<OrderState>, v: { animate: boolean; p: Pa
 
 export const orderScene: Scene<OrderState> = {
   id: 'cozy.x.order-path',
-  title: bi('Путь заказа', 'The way of an order'),
+  title: bi('Путь заказа', 'The order path'),
   summary: bi(
     'Заявка на базу Postgres идёт от двери, через которую её подали, к серверу API Cozystack, превращается в HelmRelease, контроллер Helm ставит чарт, а оператор CloudNativePG раскладывает экземпляры по трём узлам. На каждом шаге видно, что изменилось в условиях Ready и WorkloadsReady приложения. Шкала памяти узла показывает, что уже занято платформой и сколько добавили экземпляры базы.',
     'An order for a Postgres database goes from the door it came through to the Cozystack API server, turns into a HelmRelease, the Helm controller installs the chart, and the CloudNativePG operator lays the instances out over three nodes. Each step shows what changed in the application’s Ready and WorkloadsReady conditions. A node’s memory bar shows what the platform already uses there and how much the database instances added.',
@@ -298,12 +300,12 @@ export const orderScene: Scene<OrderState> = {
   ],
   breaks: [
     { id: 'operator', label: bi('Оператор CloudNativePG остановлен вместе со своим admission webhook', 'The CloudNativePG operator is stopped together with its admission webhook') },
-    { id: 'quota', label: bi('Экземпляр просит 4 CPU, а квота тенанта 2 CPU', 'An instance asks for 4 CPU, while the tenant’s quota is 2 CPU') },
+    { id: 'quota', label: bi('Экземпляр просит 4\u00a0процессора, а квота тенанта — 2\u00a0процессора', 'An instance asks for 4\u00a0CPUs, while the tenant’s quota is 2\u00a0CPUs') },
   ],
   asks: [
     {
       id: 'operator',
-      prompt: bi('Оператор CloudNativePG остановлен, и его admission webhook, который проверяет объекты Cluster, тоже не отвечает. Администратор заказывает базу. Где заказ застрянет?', 'The CloudNativePG operator is stopped, and its admission webhook that checks Cluster objects does not answer either. The administrator orders a database. Where will the order get stuck?'),
+      prompt: bi('Оператор CloudNativePG остановлен, и его admission webhook, который проверяет объекты Cluster, тоже не отвечает. Администратор заказывает базу. На каком шаге заказ остановится?', 'The CloudNativePG operator is stopped, and its admission webhook that checks Cluster objects does not answer either. The administrator orders a database. At which step will the order stop?'),
       options: [
         { id: 'api', text: bi('cozystack-api откажется принять приложение Postgres', 'cozystack-api refuses to accept the Postgres application') },
         { id: 'hr', text: bi('Установка HelmRelease завершится ошибкой: объект Cluster не создастся', 'The HelmRelease install fails: the Cluster object is not created') },
@@ -318,7 +320,7 @@ export const orderScene: Scene<OrderState> = {
     },
     {
       id: 'quota',
-      prompt: bi('Экземпляр базы просит 4 CPU лимита, а квота тенанта 2 CPU. Примет ли cozystack-api объект Postgres?', 'A database instance asks for 4 CPU of limits, while the tenant’s quota is 2 CPU. Will cozystack-api accept the Postgres object?'),
+      prompt: bi('Экземпляр базы просит лимит в 4\u00a0процессора, а квота тенанта — 2\u00a0процессора. Примет ли cozystack-api объект Postgres?', 'A database instance asks for a limit of 4\u00a0CPUs, while the tenant’s quota is 2\u00a0CPUs. Will cozystack-api accept the Postgres object?'),
       options: [
         { id: 'accepted', text: bi('Примет, а под отклонит квота тенанта', 'It accepts it, and the tenant’s quota refuses the pod') },
         { id: 'refused', text: bi('Не примет и сразу ответит ошибкой о квоте', 'It refuses it and replies with a quota error at once') },
@@ -329,20 +331,20 @@ export const orderScene: Scene<OrderState> = {
     },
   ],
   cards: {
-    door: { title: bi('Дверь заказа', 'The door of the order'), what: bi('Консоль, kubectl и Terraform отправляют в API Cozystack один и тот же объект Postgres. Различает их только поле `managedFields[].manager`, где записано, какая программа создала объект.', 'The console, kubectl and Terraform send the Cozystack API the same Postgres object. Only the field `managedFields[].manager` tells them apart: it records which program created the object.'), who: bi('Администратор тенанта.', 'A tenant administrator.'), see: 'kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o yaml' },
+    door: { title: bi('Дверь заказа', 'The door of the order'), what: bi('Дверь — способ подать заказ: консоль, kubectl или Terraform. Все три отправляют в API Cozystack один и тот же объект Postgres, и по объекту нельзя узнать, через какую дверь он пришёл: `cozystack-api` хранит заказ как HelmRelease и этого не запоминает.', 'A door is the way an order is placed: the console, kubectl or Terraform. All three send the Cozystack API the same Postgres object, and the object does not tell which door it came through: `cozystack-api` keeps the order as a HelmRelease and does not remember that.'), who: bi('Администратор тенанта.', 'A tenant administrator.'), see: 'kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o yaml' },
     api: { title: 'cozystack-api', what: bi('Сервер API группы `apps.cozystack.io`. Он проверяет права и схему, хранит приложение как HelmRelease и показывает его условия Ready, Released и WorkloadsReady.', 'The API server of the group `apps.cozystack.io`. It checks rights and the schema, keeps the application as a HelmRelease and shows its conditions Ready, Released and WorkloadsReady.'), who: bi('Платформа, в пространстве имён `cozy-system`.', 'The platform, in the namespace `cozy-system`.'), see: "kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{\"\\n\"}{end}'" },
     hr: { title: 'HelmRelease postgres-orders', what: bi('Запись о том, какой чарт и с какими значениями установить. Её условие Ready приложение повторяет как свои Ready и Released.', 'The record of which chart to install with which values. The application repeats its Ready condition as its own Ready and Released.'), who: bi('cozystack-api по заказу.', 'cozystack-api, from the order.'), see: 'kubectl get hr -n tenant-academy postgres-orders' },
-    helm: { title: 'helm-controller', what: bi('Контроллер Flux, который устанавливает и обновляет чарты по объектам HelmRelease и ждёт готовности созданных объектов до 10 минут.', 'The Flux controller that installs and upgrades charts from HelmRelease objects and waits up to 10 minutes for the created objects to become ready.'), who: bi('Платформа.', 'The platform.'), see: 'kubectl describe hr -n tenant-academy postgres-orders' },
-    cnpg: { title: bi('Оператор CloudNativePG', 'The CloudNativePG operator'), what: bi('Оператор, который по объекту Cluster создаёт экземпляры PostgreSQL, их тома и Service, назначает основной экземпляр и переключает его при сбое.', 'The operator that creates PostgreSQL instances, their volumes and Services from a Cluster object, picks the primary and switches it on a failure.'), who: bi('Платформа, в пространстве имён `cozy-postgres-operator`.', 'The platform, in the namespace `cozy-postgres-operator`.'), see: 'kubectl get clusters.postgresql.cnpg.io -n tenant-academy' },
+    helm: { title: 'helm-controller', what: bi('Контроллер Flux, который устанавливает и обновляет чарты по объектам HelmRelease и ждёт готовности созданных объектов до 10 минут.', 'The Flux controller that installs and upgrades charts from HelmRelease objects and waits up to 10 minutes for the created objects to become ready.'), who: bi('Платформа.', 'The platform.'), see: 'kubectl describe hr -n tenant-academy postgres-orders' },
+    cnpg: { title: bi('Оператор CloudNativePG', 'The CloudNativePG operator'), what: bi('Оператор, который по объекту Cluster создаёт экземпляры PostgreSQL, их тома и Service, назначает основной экземпляр, а когда тот пропадает, делает основным экземпляром одну из реплик.', 'The operator that creates PostgreSQL instances, their volumes and Services from a Cluster object, picks the primary and fails over to a replica when the primary is lost.'), who: bi('Платформа, в пространстве имён `cozy-postgres-operator`.', 'The platform, in the namespace `cozy-postgres-operator`.'), see: 'kubectl get clusters.postgresql.cnpg.io -n tenant-academy' },
     quota: { title: 'tenant-quota', what: bi('Квота тенанта, которая не пропускает под экземпляра: он просит больше процессоров, чем у тенанта есть.', 'The tenant’s quota, which does not let the instance’s pod through: it asks for more CPU than the tenant has.'), who: bi('Cozystack по квоте тенанта.', 'Cozystack, from the tenant’s quota.'), see: 'kubectl get resourcequota -n tenant-academy' },
-    'svc-rw': { title: 'postgres-orders-rw', what: bi('Service, который ведёт к основному экземпляру. Через него приложение пишет в базу.', 'The Service that leads to the primary. The application writes to the database through it.'), who: bi('Оператор CloudNativePG.', 'The CloudNativePG operator.'), see: 'kubectl get svc -n tenant-academy' },
-    'svc-ro': { title: 'postgres-orders-ro', what: bi('Service, который ведёт только к репликам. Через него удобно читать отчёты, не нагружая основной экземпляр.', 'The Service that leads only to the replicas. Reports can read through it without loading the primary.'), who: bi('Оператор CloudNativePG.', 'The CloudNativePG operator.'), see: 'kubectl get svc -n tenant-academy' },
-    'svc-r': { title: 'postgres-orders-r', what: bi('Service, который ведёт к любому экземпляру, основному или реплике.', 'The Service that leads to any instance, the primary or a replica.'), who: bi('Оператор CloudNativePG.', 'The CloudNativePG operator.'), see: 'kubectl get svc -n tenant-academy' },
+    'svc-rw': { title: 'postgres-orders-rw', what: bi('Service, который указывает на основной экземпляр. Через него приложение пишет в базу.', 'The Service that points to the primary. The application writes to the database through it.'), who: bi('Оператор CloudNativePG.', 'The CloudNativePG operator.'), see: 'kubectl get svc -n tenant-academy' },
+    'svc-ro': { title: 'postgres-orders-ro', what: bi('Service, который указывает только на реплики. Через него удобно читать отчёты, не нагружая основной экземпляр.', 'The Service that points only to the replicas. Reports can read through it without loading the primary.'), who: bi('Оператор CloudNativePG.', 'The CloudNativePG operator.'), see: 'kubectl get svc -n tenant-academy' },
+    'svc-r': { title: 'postgres-orders-r', what: bi('Service, который указывает на любой экземпляр, основной или реплику.', 'The Service that points to any instance, the primary or a replica.'), who: bi('Оператор CloudNativePG.', 'The CloudNativePG operator.'), see: 'kubectl get svc -n tenant-academy' },
     node0: { title: 'srv1', what: bi('Узел кластера. Шкала показывает память, занятую платформой и экземплярами базы.', 'A cluster node. The bar shows the memory used by the platform and by the database instances.'), who: bi('Администратор платформы.', 'The platform administrator.'), see: 'kubectl describe node srv1' },
     node1: { title: 'srv2', what: bi('Узел кластера. Шкала показывает память, занятую платформой и экземплярами базы.', 'A cluster node. The bar shows the memory used by the platform and by the database instances.'), who: bi('Администратор платформы.', 'The platform administrator.'), see: 'kubectl describe node srv2' },
     node2: { title: 'srv3', what: bi('Узел кластера. Шкала показывает память, занятую платформой и экземплярами базы.', 'A cluster node. The bar shows the memory used by the platform and by the database instances.'), who: bi('Администратор платформы.', 'The platform administrator.'), see: 'kubectl describe node srv3' },
     'pod-postgres-orders-1': { title: 'postgres-orders-1', what: bi('Первый экземпляр базы, основной: он принимает запись. У него свой том на классе `local`, данные на другие узлы копирует сам PostgreSQL.', 'The first instance of the database, the primary: it takes the writes. It has its own volume of class `local`; PostgreSQL itself copies the data to the other nodes.'), who: bi('Оператор CloudNativePG.', 'The CloudNativePG operator.'), see: 'kubectl get pods -n tenant-academy -o wide' },
-    'pod-postgres-orders-2': { title: 'postgres-orders-2', what: bi('Реплика: копирует данные с основного экземпляра и может стать основной, если тот пропадёт.', 'A replica: it copies the data from the primary and can become the primary if that one is lost.'), who: bi('Оператор CloudNativePG.', 'The CloudNativePG operator.'), see: 'kubectl get pods -n tenant-academy -o wide' },
+    'pod-postgres-orders-2': { title: 'postgres-orders-2', what: bi('Реплика: копирует данные с основного экземпляра и может стать основным экземпляром, если тот пропадёт.', 'A replica: it copies the data from the primary and can become the primary if that one is lost.'), who: bi('Оператор CloudNativePG.', 'The CloudNativePG operator.'), see: 'kubectl get pods -n tenant-academy -o wide' },
     'pod-postgres-orders-3': { title: 'postgres-orders-3', what: bi('Вторая реплика на третьем узле.', 'The second replica, on the third node.'), who: bi('Оператор CloudNativePG.', 'The CloudNativePG operator.'), see: 'kubectl get pods -n tenant-academy -o wide' },
   },
   size: () => ({ w: 780, h: 440 }),
@@ -356,8 +358,8 @@ export const orderScene: Scene<OrderState> = {
   },
   delta(_prev, next, c) {
     const last = next[next.length - 1].state;
-    if (c.kind === 'param' && c.id === 'door') return bi('Дверь сменилась, а дальше путь тот же: в API приходит тот же объект Postgres.', 'The door changed, and the rest of the way is the same: the same Postgres object reaches the API.');
-    if (c.kind === 'param' && c.id === 'replicas') return bi(`Теперь база состоит из ${last.pods.length === 1 ? 'одного экземпляра' : `${last.pods.length} экземпляров`}, и каждый стоит на своём узле.`, `There are now ${last.pods.length} instances, each on a node of its own.`);
+    if (c.kind === 'param' && c.id === 'door') return bi('Дверь сменилась, а дальше путь тот же: в API приходит тот же объект Postgres.', 'The door changed, and the rest of the path is the same: the same Postgres object reaches the API.');
+    if (c.kind === 'param' && c.id === 'replicas') return bi(`Теперь база состоит из ${last.pods.length === 1 ? 'одного экземпляра' : `${last.pods.length}\u00a0экземпляров`}, и каждый стоит на своём узле.`, last.pods.length === 1 ? 'There is now one instance, on a node of its own.' : `There are now ${last.pods.length} instances, each on a node of its own.`);
     if (c.kind === 'param' && c.id === 'preset') return bi(`Каждый экземпляр теперь занимает ${gib(PRESETS[String(c.value)].gib).ru} ГиБ памяти узла, и шкалы узлов изменились.`, `Each instance now takes ${gib(PRESETS[String(c.value)].gib).en} GiB of node memory, and the node bars changed.`);
     return null;
   },

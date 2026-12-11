@@ -1,5 +1,5 @@
 // Module 4 «Каталог: заказать базу данных» of the course «Основы Cozystack»:
-// the way of an order, the labs c0.postgres-console and c0.postgres-kubectl,
+// the order path, the labs c0.postgres-console and c0.postgres-kubectl,
 // reading an application's state and the module test.
 
 import { bi } from '../../../../core/i18n';

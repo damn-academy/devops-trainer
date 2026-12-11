@@ -7,10 +7,10 @@ import { M2_EXPLAINERS as EXPLAINERS } from './explainers';
 import { M2_FINAL_QUIZ, m2Final } from './final';
 import { LAYERS_QUIZ, layers } from './l1-layers';
 import { PACKAGES_QUIZ, packages } from './l2-packages';
-import { labInspect } from './lab';
+import { LAB_INSPECT_QUIZ, labInspect } from './lab';
 
 export const M2_LESSONS: Lesson[] = [layers, packages, labInspect, m2Final];
-export const M2_QUIZ: QuizItem[] = [...LAYERS_QUIZ, ...PACKAGES_QUIZ, ...M2_FINAL_QUIZ];
+export const M2_QUIZ: QuizItem[] = [...LAYERS_QUIZ, ...PACKAGES_QUIZ, ...LAB_INSPECT_QUIZ, ...M2_FINAL_QUIZ];
 export const M2_CONCEPTS: Concept[] = CONCEPTS;
 export const M2_EXPLAINERS: ExplainerReg[] = EXPLAINERS;
 export const M2_MODULE: CourseModule = {
