@@ -108,7 +108,7 @@ export const SPEAKERS_M1 = { emma: 'Emma', george: bi('Вы', 'You') };
 export const NEWCOMER_SCENARIO: Scenario = {
   id: 'en-b1.new-in-town',
   title: bi('Знакомство на вечеринке у коллеги', 'Meeting someone at a colleague’s party'),
-  task: bi('Вы недавно переехали в другой город и пришли на вечеринку к коллеге. Эмма живёт здесь давно и хочет с вами познакомиться. Расскажите ей, как давно вы здесь, что успели сделать с переезда и чего ещё не успели, и расспросите её саму. Для этого вам понадобятся present perfect, present perfect continuous, for и since, а для законченного прошлого past simple.', 'You have recently moved to a new city and are at a colleague’s party. Emma has lived here for years and wants to get to know you. Tell her how long you have been here, what you have done since you moved and what you have not done yet, and ask her about herself. You need the present perfect, the present perfect continuous, for and since, and the past simple for the finished past.'),
+  task: bi('Вы недавно переехали в другой город и пришли на вечеринку к коллеге. Эмма живёт здесь давно и хочет с вами познакомиться. Расскажите ей, как давно вы здесь, что успели сделать после переезда и чего ещё не успели, и расспросите её саму. Для этого вам понадобятся present perfect, present perfect continuous, for и since, а для законченного прошлого past simple.', 'You have recently moved to a new city and are at a colleague’s party. Emma has lived here for years and wants to get to know you. Tell her how long you have been here, what you have done since you moved and what you have not done yet, and ask her about herself. You need the present perfect, the present perfect continuous, for and since, and the past simple for the finished past.'),
   character: 'Emma, a friendly British woman in her thirties who has lived in the city for years. She is curious, warm and a good listener, and she likes to give local tips.',
   goal: 'Find out how long the learner has lived and worked here, what they have done since they arrived, one thing they have not done yet, and whether they have ever lived abroad before. Ask "How long have you…?" at least once, so the learner needs for or since with the present perfect, and ask about one finished past event (when they arrived, what they did before), so the learner needs the past simple.',
   limits: 'Level B1: everyday vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use the present perfect, the present perfect continuous and the past simple naturally in your own turns.',
@@ -120,10 +120,10 @@ export const NEWCOMER_SCENARIO: Scenario = {
     'Ask how the learner found their flat and how long they have been living there.',
   ],
   criteria: [
-    { id: 'howlong', title: bi('Как долго: for, since и present perfect', 'How long: for, since and the present perfect'), rubric: '0: the present simple with for or since (I live here for two months); 3: the present perfect or the present perfect continuous with for and since, used correctly.' },
-    { id: 'perfect', title: bi('Present perfect и past simple различаются', 'Present perfect and past simple'), rubric: '0: one past form for everything; 3: the present perfect for life up to now and news, the past simple with a finished time (in May, two weeks ago, before that).' },
+    { id: 'howlong', title: bi('Вы говорите, как долго что-то длится, с for, since и present perfect', 'How long: for, since and the present perfect'), rubric: '0: the present simple with for or since (I live here for two months); 3: the present perfect or the present perfect continuous with for and since, used correctly.' },
+    { id: 'perfect', title: bi('Вы различаете present perfect и past simple', 'Present perfect and past simple'), rubric: '0: one past form for everything; 3: the present perfect for life up to now and news, the past simple with a finished time (in May, two weeks ago, before that).' },
     { id: 'questions', title: bi('Вы задали вопросы собеседнице', 'You asked questions back'), rubric: '0: no questions; 3: at least two natural questions back, such as How long have you lived here?' },
-    { id: 'interaction', title: bi('Разговор поддержан', 'Conversation'), rubric: '0: one-word answers; 3: answers the questions, adds details and keeps the conversation going.' },
+    { id: 'interaction', title: bi('Вы поддерживаете разговор', 'Conversation'), rubric: '0: one-word answers; 3: answers the questions, adds details and keeps the conversation going.' },
   ],
   debriefLanguage: 'en+ru',
   maxTurns: 8,
