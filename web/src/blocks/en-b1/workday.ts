@@ -26,7 +26,7 @@ const NOW_H = 13;
 const CALLS_PER_HOUR = 10;
 const NUM = ['', 'an hour', 'two hours', 'three hours', 'four hours', 'five hours', 'six hours'];
 const WORDS = ['', 'ten', 'twenty', 'thirty', 'forty', 'fifty', 'sixty'];
-const CLOCK = (h: number) => (h === 12 ? 'twelve' : h > 12 ? ['one', 'two', 'three'][h - 13] : ['', '', '', '', '', '', 'seven', 'eight', 'nine', 'ten', 'eleven'][h]);
+const CLOCK = (h: number) => (h === 12 ? 'twelve' : h > 12 ? ['one', 'two', 'three'][h - 13] : ['', '', '', '', '', '', '', 'seven', 'eight', 'nine', 'ten', 'eleven'][h]);
 
 /** The form the speaker's focus implies: the heart of the model, tested on its own. */
 export const workFormFor = (focus: WorkFocus): WorkForm => (focus === 'count' ? 'present perfect simple' : 'present perfect continuous');
