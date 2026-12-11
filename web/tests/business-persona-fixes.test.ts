@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { mountTrainer, type TrainerAi } from '../src/engine/trainers/widget';
 import { loadDraft, saveDraft, clearDraft } from '../src/engine/trainers/storage';
-import { governance, applicableChecks, governanceRemedies, health } from '../src/engine/trainers/oss';
+import { governanceIn, applicableChecks, remediesIn, healthIn } from '../src/engine/trainers/oss';
 import { mountOpencore, opencoreProject, OPENCORE_DEFAULTS } from '../src/blocks/product/opencore';
 import { mountValuemetric } from '../src/blocks/product/valuemetric';
 import { correlationModel, correlationChange } from '../src/blocks/scithink/correlation';
@@ -58,15 +58,15 @@ it('requires repository remedies and compatible choices before completing govern
   w.button('Compare with the repository').click(); expect(w.context.complete).not.toHaveBeenCalled();
   w.el.querySelector<HTMLInputElement>('input[value=A]')!.click();
   w.button('Compare with the repository').click(); expect(w.context.complete).toHaveBeenCalledTimes(1);
-  expect(w.el.querySelector('.tr-feedback')!.textContent).toContain(governanceRemedies[0] + ' ✓');
-  for (let mask = 0; mask < 64; mask++) {
+  expect(w.el.querySelector('.tr-feedback')!.textContent?.replace(/\u00a0/g, ' ')).toContain(remediesIn('en')[0] + ' ✓');
+  for (let mask = 0; mask < 64; mask++) for (const governance of [governanceIn('ru'), governanceIn('en')]) {
     const choices = Object.fromEntries(governance.groups.map((g,i) => [g.name, mask & 1 << i ? 'B' as const : 'A' as const]));
     expect(applicableChecks(governance, choices, { 0: true, 1: true, 2: true }).length === 0).toBe(mask === 0);
   }
 });
 it('renders revised health answer and restores the next question draft', () => {
   const a = trainer('health', 'oss.health'); a.button('Show analysis').click();
-  expect(a.el.textContent?.replace(/\u00a0/g, ' ')).toContain(health.questions[0].answer[0].toUpperCase() + health.questions[0].answer.slice(1));
+  expect(a.el.textContent?.replace(/\u00a0/g, ' ')).toContain(healthIn('en').questions[0].answer[0].toUpperCase() + healthIn('en').questions[0].answer.slice(1));
   a.button('Next').click(); change(a.el.querySelector('textarea')!, 'Second answer'); a.mounted.dispose();
   const b = trainer('health', 'oss.health'); expect(b.el.textContent).toContain('2/6'); expect(b.el.querySelector('textarea')!.value).toBe('Second answer');
 });

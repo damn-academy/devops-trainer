@@ -1,6 +1,7 @@
 import { openDB } from 'idb';
 import type { Report } from './data';
 import { siteConfig } from '../../core/site-config';
+import { lang } from '../../core/i18n';
 export interface Reply { id: string; author: 'author' | 'learner'; message: string; time: string }
 export interface Thread { status: string; fixedBuild: string; fixedAt: string; received?: string; merged: boolean; replies: Reply[] }
 export interface Follow { id: string; token: string; message: string; type: string; context: Record<string, unknown>; time?: string; thread?: Thread; seen?: string; fixedSeen?: boolean; checked?: number }
@@ -47,9 +48,12 @@ export async function replyTo(f: Follow, message: string, id: string) {
   f.thread = await res.json(); f.seen = revision(f.thread); await saveFollow(f);
 }
 export function statusText(t?: Thread) {
-  if (!t) return 'Сообщение сохранено и ожидает отправки.';
-  const status: Record<string, string> = { new: 'получено', triaged: 'разбираем', fixed: t.fixedAt ? `исправлено в версии от ${new Date(t.fixedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}` : 'исправлено', wontfix: 'не будем менять, ответ ниже', duplicate: 'уже известно, объединили с другим сообщением' };
-  return (t.merged ? 'уже известно, объединили с другим сообщением · ' : '') + (status[t.status] ?? 'получено');
+  const ru = lang() === 'ru', word = (r: string, e: string) => ru ? r : e;
+  if (!t) return word('Сообщение сохранено и ожидает отправки.', 'Your message is saved and waiting to be sent.');
+  const fixedOn = t.fixedAt ? new Date(t.fixedAt).toLocaleDateString(ru ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long' }) : '';
+  const merged = word('уже известно, объединили с другим сообщением', 'already known, merged with another report');
+  const status: Record<string, string> = { new: word('получено', 'received'), triaged: word('разбираем', 'in progress'), fixed: fixedOn ? word(`исправлено в версии от ${fixedOn}`, `fixed in the ${fixedOn} release`) : word('исправлено', 'fixed'), wontfix: word('не будем менять, ответ ниже', 'will not change, see the reply below'), duplicate: merged };
+  return (t.merged ? merged + ' · ' : '') + (status[t.status] ?? status.new);
 }
 export async function exportWithFeedback(progress: string) { return JSON.stringify({ ...JSON.parse(progress), feedback: await follows() }, null, 1); }
 export async function importFeedback(progress: string) {

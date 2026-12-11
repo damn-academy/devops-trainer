@@ -1052,7 +1052,7 @@ export class SimMachine implements SimMachineApi {
       await this.systemd.settle();
     }
     if (exit === 2 && /syntax error/.test(out) && /<[^<>\n]+>/.test(line)) {
-      out += '\nВместо текста в угловых скобках подставьте своё значение без скобок. Например, ssh <IP> нужно заменить на ssh 192.0.2.10.\n';
+      out += `\n${t(bi('Вместо текста в угловых скобках подставьте своё значение без скобок. Например, ssh <IP> нужно заменить на ssh 192.0.2.10.', 'Replace the text in angle brackets with your own value, without the brackets. For example, type ssh 192.0.2.10 instead of ssh <IP>.'))}\n`;
     }
     out += this.jobNotes();
     const effects = this.effects;
