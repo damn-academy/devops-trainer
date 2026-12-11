@@ -1,12 +1,12 @@
-import { courseCatalog } from './course-catalog';
+import { categoryFilter, courseCatalog, inCategory, savedCategory } from './course-catalog';
 // Home is the platform catalog: a short "what is this site" and tiles of
 // professions and courses — the two structural units. A profession page
 // carries the program of blocks (it used to be the home page).
 
 import { clear, h, icon, put } from '../core/dom';
-import { bi, count, t, UI } from '../core/i18n';
+import { bi, count, t, UI, type Bi } from '../core/i18n';
 import { catalogArt } from './catalog-art';
-import { LANGUAGES_SHELF, productById, visibleProducts, productRoute, type Product } from '../core/products';
+import { CATEGORY_SUMMARY, categoryById, productById, visibleProducts, productRoute, type CategoryId, type Product } from '../core/products';
 import { coursePage } from './course-page';
 import { registry } from '../core/registry';
 import { ROUTE, type RouteEntry } from '../core/route';
@@ -220,24 +220,32 @@ export function productTile(p: Product, size?: string): HTMLElement {
       ghost,
       h('span.catalog-head', {},
         h('span.catalog-badge', {}, art.svg),
-        h('span.catalog-kind', {}, t(p.kind === 'profession' ? bi('Профессия', 'Profession') : p.kind === 'track' ? bi('Линейка уровней', 'Level track') : bi('Курс', 'Course')))),
+        h('span.catalog-kind', {}, t(TILE_TEXT[p.kind].kind))),
       h('span.catalog-title', {}, t(p.title)),
       h('span.catalog-summary', {}, t(p.card ?? p.summary)),
       size === 'hero' ? professionFacts() : null,
-      h('span.catalog-cta', {}, t(p.kind === 'profession' ? bi('Начать профессию', 'Start the profession') : p.kind === 'track' ? bi('Открыть линейку', 'Open the track') : bi('Открыть курс', 'Open the course'))),
+      h('span.catalog-cta', {}, t(TILE_TEXT[p.kind].cta)),
     ),
   );
   item.style.setProperty('--hue', String(art.hue));
   return item;
 }
 
+/** The kind label and the call to action on a catalog tile. */
+const TILE_TEXT: Record<Product['kind'], { kind: Bi; cta: Bi }> = {
+  profession: { kind: bi('Профессия', 'Profession'), cta: bi('Начать профессию', 'Start the profession') },
+  course: { kind: bi('Курс', 'Course'), cta: bi('Открыть курс', 'Open the course') },
+  track: { kind: bi('Линейка уровней', 'Level track'), cta: bi('Открыть линейку', 'Open the track') },
+  workshop: { kind: bi('Воркшоп', 'Workshop'), cta: bi('Открыть воркшоп', 'Open the workshop') },
+};
+
 // Home: the platform catalog. A short explanation of what the site is, then
 // professions and courses as tiles — each opens its own page.
 export function homePage(): Page {
   setTitle();
-  const professions = visibleProducts('profession');
-  const courses = visibleProducts('course');
-  const tracks = visibleProducts('track');
+  const all = { professions: visibleProducts('profession'), courses: visibleProducts('course'), tracks: visibleProducts('track'), workshops: visibleProducts('workshop') };
+  const sections = h('div.catalog-sections', {}, ...catalogSections(all, savedCategory()));
+  const filter = categoryFilter(Object.values(all).flat(), savedCategory(), (c) => sections.replaceChildren(...catalogSections(all, c)));
   return {
     el: h(
       'div.home.catalog',
@@ -264,27 +272,47 @@ export function homePage(): Page {
           t(bi('.', '.')),
         ),
       ),
-      h(
-        'section.catalog-section',
-        {},
-        h('h2', {}, t(bi('Профессии', 'Professions'))),
-        h('p.small.muted', {}, t(bi('Долгий путь к новой профессии: теория, практика, проверки уровня и экзамены.', 'A long road to a new profession: theory, practice, level checks and exams.'))),
-        h('ul.catalog-grid.bento', {}, ...professions.map(p => productTile(p, 'hero'))),
-      ),
-      h(
-        'section.catalog-section',
-        {},
-        h('h2', {}, t(bi('Курсы', 'Courses'))),
-        h('p.small.muted', {}, t(bi('Отдельный навык или область работы, которую можно освоить без смены профессии.', 'One skill or area of work you can learn without changing your profession.'))),
-        courses.length ? courseCatalog(courses, productTile) : h('p.small.muted', {}, t(bi('Курсы появятся чуть позже.', 'Courses are coming soon.'))),
-      ),
-      tracks.length ? h(
-        'section.catalog-section.catalog-languages',
-        {},
-        h('h2', {}, t(LANGUAGES_SHELF.title)),
-        h('p.small.muted', {}, t(LANGUAGES_SHELF.summary)),
-        h('ul.catalog-grid.bento', {}, ...tracks.map(p => productTile(p, 'w'))),
-      ) : null,
+      filter,
+      sections,
     ),
   };
+}
+
+/** The catalog sections of home, kept to one category or to all of them. */
+function catalogSections(all: { professions: Product[]; courses: Product[]; tracks: Product[]; workshops: Product[] }, category: CategoryId | null): HTMLElement[] {
+  const professions = inCategory(all.professions, category);
+  const courses = inCategory(all.courses, category);
+  const tracks = inCategory(all.tracks, category);
+  const workshops = inCategory(all.workshops, category);
+  const languages = categoryById('languages')!;
+  return [
+    professions.length ? h(
+      'section.catalog-section',
+      {},
+      h('h2', {}, t(bi('Профессии', 'Professions'))),
+      h('p.small.muted', {}, t(bi('Долгий путь к новой профессии: теория, практика, проверки уровня и экзамены.', 'A long road to a new profession: theory, practice, level checks and exams.'))),
+      h('ul.catalog-grid.bento', {}, ...professions.map(p => productTile(p, 'hero'))),
+    ) : null,
+    courses.length || !category ? h(
+      'section.catalog-section',
+      {},
+      h('h2', {}, t(bi('Курсы', 'Courses'))),
+      h('p.small.muted', {}, t(bi('Отдельный навык или область работы, которую можно освоить без смены профессии.', 'One skill or area of work you can learn without changing your profession.'))),
+      courses.length ? courseCatalog(courses, productTile) : h('p.small.muted', {}, t(bi('Курсы появятся чуть позже.', 'Courses are coming soon.'))),
+    ) : null,
+    workshops.length ? h(
+      'section.catalog-section.catalog-workshops',
+      {},
+      h('h2', {}, t(bi('Воркшопы', 'Workshops'))),
+      h('p.small.muted', {}, t(bi('Практическое занятие на полтора-два часа: его проводят вживую с ведущим или проходят самостоятельно.', 'A hands-on session of an hour or two, run live with a presenter or taken on your own.'))),
+      h('ul.catalog-grid.bento', {}, ...workshops.map(p => productTile(p, 'w'))),
+    ) : null,
+    tracks.length ? h(
+      'section.catalog-section.catalog-languages',
+      {},
+      h('h2', {}, t(languages.title)),
+      h('p.small.muted', {}, t(CATEGORY_SUMMARY.languages!)),
+      h('ul.catalog-grid.bento', {}, ...tracks.map(p => productTile(p, 'w'))),
+    ) : null,
+  ].filter((s): s is HTMLElement => !!s);
 }

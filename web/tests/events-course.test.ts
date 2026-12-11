@@ -22,7 +22,7 @@ it('includes all eleven events lessons exactly once with summaries and resolved 
   }
   expect(registry.errors).toEqual([]);
   expect(visibleProducts('course')).toContain(productById('events'));
-  expect(productById('events')).toMatchObject({ shelf: 'business' });
+  expect(productById('events')).toMatchObject({ category: 'business' });
   expect(registry.blocks.get('events')!.hidden).toBe(true);
 });
 

@@ -17,9 +17,9 @@ it('assigns all twelve pilot lessons exactly once in source order', () => {
   expect(registry.blocks.get('scithink')?.modules).toEqual(SCITHINK_MODULES);
 });
 
-it('places the public course last on the business shelf', () => {
+it('places the public course last, in the science category', () => {
   const product = PRODUCTS.find(p => p.id === 'scithink');
-  expect(product).toMatchObject({ kind: 'course', shelf: 'business' });
+  expect(product).toMatchObject({ kind: 'course', category: 'science' });
   expect(product?.subtitle?.ru).toContain('Для всех');
   expect(catalogGroups(PRODUCTS).at(-1)?.products.at(-1)?.id).toBe('scithink');
   expect(visibleProducts('course')).toContain(product);

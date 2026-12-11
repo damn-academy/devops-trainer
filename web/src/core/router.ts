@@ -12,6 +12,8 @@
 //   #/course/<id>          a hidden pilot course on its own page
 //   #/track/<id>           a track: the level courses of a line (General English A1–C2)
 //   #/lab/<id>             a standalone lab page (widget `lab:<id>`, e.g. the multi-machine lab)
+//   #/workshop/<id>        a workshop's landing page; #/workshop/<id>/run is its interactive
+//                          part and #/workshop/<id>/host the material for running it yourself
 //   #/sandbox              every emulator on its own (optionally #/sandbox/<id>: one emulator)
 //   #/local-lab            how to install the local lab dtlab on your own computer
 //   #/about                the «Справка» page: all the help on one page (optionally #/about/<part> and
@@ -35,6 +37,7 @@ export type Route =
   | { name: 'track'; id: string }
   | { name: 'plan'; id: string; n?: number }
   | { name: 'lab'; id: string }
+  | { name: 'workshop'; id: string; part?: 'run' | 'host' }
   | { name: 'local-lab' }
   | { name: 'sandbox'; id?: string }
   | { name: 'about'; page?: string; section?: string }
@@ -85,6 +88,10 @@ export function parseRoute(hash: string): Route {
       break;
     case 'track':
       if (id && parts.length === 2) return { name: 'track', id };
+      break;
+    case 'workshop':
+      if (id && parts.length === 2) return { name: 'workshop', id };
+      if (id && (extra === 'run' || extra === 'host') && parts.length === 3) return { name: 'workshop', id, part: extra };
       break;
     case 'plan':
       if (id && extra && /^\d+$/.test(extra) && parts.length === 3) return { name: 'plan', id, n: Number(extra) };
@@ -139,6 +146,8 @@ export function href(r: Route): string {
       return r.n ? `#/plan/${e(r.id)}/${r.n}` : `#/plan/${e(r.id)}`;
     case 'lab':
       return `#/lab/${e(r.id)}`;
+    case 'workshop':
+      return `#/workshop/${e(r.id)}${r.part ? `/${r.part}` : ''}`;
     case 'local-lab':
       return '#/local-lab';
     case 'sandbox':

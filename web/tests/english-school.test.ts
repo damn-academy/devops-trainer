@@ -29,7 +29,7 @@ const ctx = (): WidgetCtx => ({ level: 'intermediate', complete: () => {}, recor
 describe('the languages shelf and the track kind', () => {
   it('shows General English as a track of six levels on the languages shelf, B1 open', () => {
     const track = productById('english')!;
-    expect(track).toMatchObject({ kind: 'track', shelf: 'languages' });
+    expect(track).toMatchObject({ kind: 'track', category: 'languages' });
     expect(visibleProducts('track')).toContain(track);
     expect(track.levels!.map((l) => l.name)).toEqual(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
     expect(track.levels!.filter((l) => !l.coming).map((l) => l.block)).toEqual(['en-b1']);

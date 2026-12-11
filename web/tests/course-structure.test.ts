@@ -62,8 +62,8 @@ for (const lang of ['ru', 'en'] as const) {
     const ids = ['marketing', 'sales', 'product', 'metrics', 'events', 'oss', 'strategy', 'finance', 'pr', 'aicontent', 'scithink'];
     const courses = visibleProducts('course');
     expect(courses.map(p => p.id).sort()).toEqual(['deep', ...ids].sort());
-    expect(courses.filter(p => p.id !== 'deep').every(p => p.shelf === 'business')).toBe(true);
-    expect(catalogGroups(courses).map(group => group.products.map(p => p.id))).toEqual([['deep'], ids]);
+    expect(courses.map(p => [p.id, p.category])).toEqual(expect.arrayContaining([['deep', 'infra'], ['aicontent', 'text-media'], ['scithink', 'science'], ...ids.slice(0, 9).map(id => [id, 'business'])]));
+    expect(catalogGroups(courses).map(group => group.products.map(p => p.id))).toEqual([['deep'], ids.slice(0, 9), ['aicontent'], ['scithink']]);
     for (const page of [homePage(), coursesPage()]) {
       const shelves = page.el.querySelectorAll('.catalog-shelf');
       expect(shelves).toHaveLength(1);

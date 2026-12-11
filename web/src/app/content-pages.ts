@@ -17,6 +17,7 @@ import { reviewPage } from './review-page';
 import { coursesPage, professionsPage } from './courses-page';
 import { coursePage } from './course-page';
 import { trackPage } from './track-page';
+import { workshopHostPage, workshopPage, workshopRunPage } from './workshop-page';
 import { lessonPlanPage, planPage } from './plan-page';
 import { professionPage } from './home';
 import { settingsPage } from './settings';
@@ -58,6 +59,8 @@ export function renderPage(r: Exclude<Route, { name: 'home' }>): Page {
       return r.n ? planPage(r.id, r.n) : lessonPlanPage(r.id);
     case 'lab':
       return labPage(r.id);
+    case 'workshop':
+      return r.part === 'run' ? workshopRunPage(r.id) : r.part === 'host' ? workshopHostPage(r.id) : workshopPage(r.id);
     case 'local-lab':
       return localLabPage();
     case 'sandbox':
