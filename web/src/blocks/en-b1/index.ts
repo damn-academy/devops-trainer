@@ -11,6 +11,7 @@ import type { Block, CourseModule } from '../../core/types';
 import { LESSONS, MODULE2_EXAM } from './lessons';
 import { LESSONS_M1, MODULE1_EXAM } from './lessons-m1';
 import { nowlineExplainer } from './nowline';
+import { workdayExplainer } from './workday';
 import { timelineExplainer } from './timeline';
 
 /** The ten modules of B1 (RESEARCH.md, section 4.3); modules 1 and 2 have lessons. */
@@ -50,5 +51,5 @@ export default defineModule({
   blocks: [block],
   lessons: [...LESSONS_M1, ...LESSONS],
   exams: [MODULE1_EXAM, MODULE2_EXAM],
-  explainers: [nowlineExplainer, timelineExplainer],
+  explainers: [nowlineExplainer, workdayExplainer, timelineExplainer],
 });

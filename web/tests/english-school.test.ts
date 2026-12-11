@@ -331,3 +331,25 @@ describe('inline markdown in rules', () => {
     expect(host.querySelectorAll('em')).toHaveLength(3);
   });
 });
+
+describe('result or activity model', () => {
+  it('picks the form from what the speaker wants to say', async () => {
+    const { workFormFor, workSentence, runWork, workdayScene, callsBy } = await import('../src/blocks/en-b1/workday');
+    expect(workFormFor('count')).toBe('present perfect simple');
+    expect(workFormFor('activity')).toBe('present perfect continuous');
+    expect(callsBy(4)).toBe(40);
+    expect(workSentence('count', 4).sentence).toBe('I’ve answered forty calls.');
+    expect(workSentence('activity', 4).sentence).toBe('I’ve been answering calls since nine o’clock, for four hours.');
+    const frames = runWork({ focus: 'activity', hours: 4 }, new Set());
+    expect(frames.map((f) => f.id)).toEqual(['day', 'start', 'calls', 'form']);
+    expect(runWork({ focus: 'count', hours: 4 }, new Set(['count-continuous'])).at(-1)!.stop?.tool).toBe('I’ve been answering forty calls.');
+    expect(workdayScene.drop!('start', 'h3', {})).toBe('knob:hours=3');
+    for (const narrow of [false, true]) for (const hours of [1, 6]) for (const focus of ['count', 'activity']) {
+      const objs = workdayScene.objects!(runWork({ focus, hours }, new Set()).at(-1)!, { narrow, p: { focus, hours }, animate: false });
+      for (const o of objs) if (o.x !== undefined) {
+        expect(o.x, o.key).toBeGreaterThanOrEqual(0);
+        expect(o.x + (o.w ?? 0), o.key).toBeLessThanOrEqual(narrow ? 390 : 800);
+      }
+    }
+  });
+});
