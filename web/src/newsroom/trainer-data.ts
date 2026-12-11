@@ -19,7 +19,7 @@ export const LEDES: LedeItem[] = [
       { id: 'who', text: 'Об этом сообщил городской департамент транспорта.', marks: ['департамент|мэри|транспорт'] },
       { id: 'detour', text: 'Объезжать придётся по Южному мосту, и дорога займёт на 20 минут больше.', marks: ['объезд|южн'] },
       { id: 'when', text: 'Когда закончится ремонт, пока не сообщают.', marks: ['срок|ремонт'] },
-      { id: 'collapse', text: 'В чате жителей пишут, что мост «вот-вот рухнет», но это ничем не подтверждено.', rumour: true, marks: ['рухн|обруш'], unless: ['слух|не подтвержд|пишут'] },
+      { id: 'collapse', text: 'В чате жителей пишут, что мост «вот-вот рухнет», но это ничем не подтверждено.', rumour: true, marks: ['рухн|обруш'], unless: ['слух|не подтвержд|ничем не'] },
     ],
   },
   {
@@ -34,7 +34,7 @@ export const LEDES: LedeItem[] = [
       { id: 'why', text: 'Воду отключили из-за прорыва магистрального водопровода на Кленовой улице.', marks: ['прорыв|авари|магистрал'] },
       { id: 'who', text: 'Об этом сообщил городской водоканал.', marks: ['водоканал'] },
       { id: 'until', text: 'Воду обещают дать к 18:00.', marks: ['18|вечер'] },
-      { id: 'poison', text: 'В соцсетях пишут, что воду отключили из-за отравления, но это ничем не подтверждено.', rumour: true, marks: ['отрав|яд'], unless: ['слух|не подтвержд|пишут'] },
+      { id: 'poison', text: 'В соцсетях пишут, что воду отключили из-за отравления, но это ничем не подтверждено.', rumour: true, marks: ['отрав|яд'], unless: ['слух|не подтвержд|ничем не'] },
     ],
   },
   {
@@ -49,7 +49,7 @@ export const LEDES: LedeItem[] = [
       { id: 'who', text: 'Решение принял городской совет в среду: 21 депутат за, 4 против.', marks: ['совет|депутат'] },
       { id: 'kids', text: 'Льготы для школьников и пенсионеров сохранятся.', marks: ['льгот'] },
       { id: 'why', text: 'Депутаты объяснили решение ростом цен на топливо.', marks: ['топлив|бензин|солярк'] },
-      { id: 'double', text: 'В городском чате пишут, что к лету проезд подорожает вдвое, но это ничем не подтверждено.', rumour: true, marks: ['вдвое|в два раза|в 2 раза'], unless: ['слух|не подтвержд|пишут'] },
+      { id: 'double', text: 'В городском чате пишут, что к лету проезд подорожает вдвое, но это ничем не подтверждено.', rumour: true, marks: ['вдвое|в два раза|в 2 раза'], unless: ['слух|не подтвержд|ничем не'] },
     ],
   },
   {
@@ -63,7 +63,7 @@ export const LEDES: LedeItem[] = [
       { id: 'why', text: 'В среду вечером лёд у бортика треснул под двумя подростками; оба выбрались сами, никто не пострадал.', essential: true, marks: ['лед|трещин|треснул|провалил'] },
       { id: 'who', text: 'Об этом сообщила администрация парка.', marks: ['администрац|парк'] },
       { id: 'check', text: 'Специалисты проверяют толщину льда; когда каток откроется, пока не известно.', marks: ['толщин|провер|откро'] },
-      { id: 'drown', text: 'В соцсетях пишут, что под лёд «ушли пятеро детей», но это ничем не подтверждено.', rumour: true, marks: ['пятер|5 дет|утон|погиб'], unless: ['слух|не подтвержд|пишут|никто не'] },
+      { id: 'drown', text: 'В соцсетях пишут, что под лёд «ушли пятеро детей», но это ничем не подтверждено.', rumour: true, marks: ['пятер|5 дет|утон|погиб'], unless: ['слух|не подтвержд|ничем не|никто не'] },
     ],
   },
 ];
@@ -81,7 +81,7 @@ export const LEDES_EN: LedeItem[] = [
       { id: 'who', text: 'The city transport department announced the closure.', marks: ['department|city hall|transport'] },
       { id: 'detour', text: 'Drivers will have to use the South Bridge, which adds 20 minutes to the trip.', marks: ['detour|diversion|south'] },
       { id: 'when', text: 'No date has been given for the end of the repairs.', marks: ['repair|reopen'] },
-      { id: 'collapse', text: 'A residents’ chat says the bridge is “about to collapse”, but nothing confirms it.', rumour: true, marks: ['collaps|fall down|give way'], unless: ['rumou?r|unconfirmed|not confirmed|claim'] },
+      { id: 'collapse', text: 'A residents’ chat says the bridge is “about to collapse”, but nothing confirms it.', rumour: true, marks: ['collaps|fall down|give way'], unless: ['rumou?r|unconfirmed|not confirmed|nothing confirms'] },
     ],
   },
   {
@@ -96,7 +96,7 @@ export const LEDES_EN: LedeItem[] = [
       { id: 'why', text: 'The water was cut off after a burst main on Maple Street.', marks: ['burst|main|leak|break'] },
       { id: 'who', text: 'The city water utility announced the outage.', marks: ['utility|water company|waterworks'] },
       { id: 'until', text: 'The supply is expected back by 18:00.', marks: ['18|evening|6 ?pm'] },
-      { id: 'poison', text: 'Social media posts say the water was cut off because of poisoning, but nothing confirms it.', rumour: true, marks: ['poison|toxic'], unless: ['rumou?r|unconfirmed|not confirmed|claim'] },
+      { id: 'poison', text: 'Social media posts say the water was cut off because of poisoning, but nothing confirms it.', rumour: true, marks: ['poison|toxic'], unless: ['rumou?r|unconfirmed|not confirmed|nothing confirms'] },
     ],
   },
   {
@@ -111,7 +111,7 @@ export const LEDES_EN: LedeItem[] = [
       { id: 'who', text: 'The city council decided on Wednesday by 21 votes to 4.', marks: ['council'] },
       { id: 'kids', text: 'Discounts for schoolchildren and pensioners will stay.', marks: ['discount|concession'] },
       { id: 'why', text: 'Council members cited rising fuel prices.', marks: ['fuel|diesel|petrol'] },
-      { id: 'double', text: 'A city chat says fares will double by the summer, but nothing confirms it.', rumour: true, marks: ['double|twice|two-?fold'], unless: ['rumou?r|unconfirmed|not confirmed|claim'] },
+      { id: 'double', text: 'A city chat says fares will double by the summer, but nothing confirms it.', rumour: true, marks: ['double|twice|two-?fold'], unless: ['rumou?r|unconfirmed|not confirmed|nothing confirms'] },
     ],
   },
   {
@@ -125,7 +125,7 @@ export const LEDES_EN: LedeItem[] = [
       { id: 'why', text: 'On Wednesday evening the ice by the barrier cracked under two teenagers; both climbed out and nobody was hurt.', essential: true, marks: ['crack|broke|gave way|fell through'] },
       { id: 'who', text: 'The park management announced the closure.', marks: ['management|park'] },
       { id: 'check', text: 'Specialists are checking the thickness of the ice; no reopening date has been given.', marks: ['thick|check|reopen'] },
-      { id: 'drown', text: 'Social media posts say “five children went under the ice”, but nothing confirms it.', rumour: true, marks: ['five|5 child|drown|died|dead'], unless: ['rumou?r|unconfirmed|not confirmed|claim|nobody|no one'] },
+      { id: 'drown', text: 'Social media posts say “five children went under the ice”, but nothing confirms it.', rumour: true, marks: ['five|5 child|drown|died|dead'], unless: ['rumou?r|unconfirmed|not confirmed|nothing confirms|nobody|no one'] },
     ],
   },
 ];
