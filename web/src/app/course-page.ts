@@ -32,7 +32,7 @@ export function coursePage(id: string): Page {
     h('h1', {}, t(product.title)),
     h('p.lede', {}, t(product.subtitle ?? product.summary)),
     // The level changes only how lessons are told; it is chosen on the block page.
-    h('p.small.course-level', {}, t(bi('Уровень подачи: ', 'Your level: ')), h('strong', {}, t(UI.levels[chosenLevel(id)])), ' · ',
+    h('p.small.course-level', {}, t(bi('Уровень подачи: ', 'Your level: ')), h('strong', {}, t(UI.levels[chosenLevel(id) ?? 'beginner'])), ' · ',
       h('a', { href: href({ name: 'block', id }) }, t(bi('сменить уровень', 'change the level')))),
     ...groups.map((group, gi) => group.title && !group.lessons.length ? h('section.course-module.coming', {},
       h('h2', {}, t(group.title)),

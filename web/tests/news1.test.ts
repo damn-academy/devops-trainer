@@ -130,7 +130,7 @@ describe('test assignment', () => {
       .replace(/В родительском чате[\s\S]*$/, 'Управление год скрывало акт обследования от родителей. Здание после ремонта снесут. «Мы ничего не скрывали», — сказал Игорь Сато.');
     const r = checkStory(RU.STORY, GOOD_RU.headline, bad);
     expect(r.wrong.map((w) => w.id).sort()).toEqual(['demolish', 'hid-year', 'pct-wrong']);
-    expect(r.noReply).toEqual(['accuse']);
+    expect(r.noReply).toEqual(['accuse', 'demolish-told']);
     expect(r.invented).toEqual(['Мы ничего не скрывали']);
     expect(r.passed).toBe(false);
   });

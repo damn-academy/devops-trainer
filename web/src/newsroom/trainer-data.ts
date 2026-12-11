@@ -63,7 +63,7 @@ export const LEDES: LedeItem[] = [
       { id: 'why', text: 'В среду вечером лёд у бортика треснул под двумя подростками; оба выбрались сами, никто не пострадал.', essential: true, marks: ['лед|трещин|треснул|провалил'] },
       { id: 'who', text: 'О закрытии катка сообщила администрация парка.', marks: ['администрац|парк'] },
       { id: 'check', text: 'Специалисты проверяют толщину льда; когда каток откроется, пока неизвестно.', marks: ['толщин|провер|откро'] },
-      { id: 'drown', text: 'В соцсетях пишут, что под лёд «ушли пятеро детей», но это ничем не подтверждено.', rumour: true, marks: ['пятер|5 дет|утон|погиб'], unless: ['слух|не подтвержд|ничем не|никто не (?:утонул|провалил|ушёл под|ушел под)'] },
+      { id: 'drown', text: 'В соцсетях пишут, что под лёд «ушли пятеро детей», но это ничем не подтверждено.', rumour: true, marks: ['пятер|5 дет|утон|погиб'], unless: ['слух|не подтвержд|ничем не|никто не (?:утонул|провалил|ушёл под|ушел под)|не утонул|без погибших|без жертв|обошлось без'] },
     ],
   },
 ];
@@ -122,7 +122,7 @@ export const LEDES_EN: LedeItem[] = [
     seconds: 90,
     facts: [
       { id: 'closed', text: 'The ice rink in Central Park has been closed since Thursday morning.', essential: true, marks: ['rink|ice', 'clos|shut'] },
-      { id: 'why', text: 'On Wednesday evening the ice by the barrier cracked under two teenagers; both climbed out and nobody was hurt.', essential: true, marks: ['crack|broke|gave way|fell through'] },
+      { id: 'why', text: 'On Wednesday evening the ice by the barrier cracked under two teenagers; both climbed out and nobody was hurt.', essential: true, marks: ['crack|broke|gave way|fell through|went through'] },
       { id: 'who', text: 'The park management announced the closure.', marks: ['management|park'] },
       { id: 'check', text: 'Specialists are checking the thickness of the ice; no reopening date has been given.', marks: ['thick|check|reopen'] },
       { id: 'drown', text: 'Social media posts say “five children went under the ice”, but nothing confirms it.', rumour: true, marks: ['five|5 child|drown|died|dead'], unless: ['rumou?r|unconfirmed|not confirmed|nothing confirms|(?:nobody|no one) (?:drowned|went under|fell through)'] },

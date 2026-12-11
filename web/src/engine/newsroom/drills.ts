@@ -377,7 +377,7 @@ export function checkStory(a: StoryAssignment, headline: string, text: string): 
   const byId = (id: string) => a.facts.find((f) => f.id === id)!;
   const ledeMissing = a.lede.filter((id) => !states(byId(id), first));
   // «Об этом сообщило управление» in the second sentence is a common way to attribute a lede.
-  const ledeAttributed = markRe(ATTRIBUTION).test(norm(first)) || (/^(?:об этом|такое решение|это решение|this was|the decision was|the move was)/iu.test(second.trim()) && markRe(ATTRIBUTION).test(norm(second)));
+  const ledeAttributed = markRe(ATTRIBUTION).test(norm(first)) || (/^(?:об этом|о закрыт|о решени|такое решение|это решение|решение|this|the|it was)\b/iu.test(second.trim()) && markRe(ATTRIBUTION).test(norm(second)));
   const missing = a.facts.filter((f) => f.essential && !states(f, text)).map((f) => f.id);
   const wrong = a.facts.flatMap((f) => {
     if (!f.wrong) return [];
@@ -389,7 +389,8 @@ export function checkStory(a: StoryAssignment, headline: string, text: string): 
   const noReply = a.replies.filter((r) => states(byId(r.accusation), text) && !states(byId(r.reply), text)).map((r) => r.accusation);
   const h = checkHeadline({ id: `${a.id}.headline`, story: text, ...a.headline }, headline);
   const style = styleIssues('', unquoted(text));
-  const loaded = loadedIn(text);
+  // «В чате утверждают» describes a rumour, not a speaker: sentences about the chat are not checked for loaded verbs.
+  const loaded = sentencesOf(text).filter((s) => !/чат|соцсет|chat|social media/iu.test(s)).flatMap(loadedIn);
   const lengthOk = n >= a.minWords && n <= a.maxWords;
   return {
     words: n, lengthOk, headline: h, ledeMissing, ledeAttributed, missing, wrong, invented, noReply, loaded, style,
