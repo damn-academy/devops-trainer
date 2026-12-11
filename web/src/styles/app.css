@@ -228,6 +228,19 @@
 
 /* Catalog: the platform home lists professions and courses as tiles. */
 .catalog-section { margin-top: 1.6em; }
+/* The category filter above the catalog: the chips of the site's other choosers. */
+.catalog-filter { margin-top: 1.6em; }
+.catalog-filter + .catalog-filtered { margin-top: 1em; }
+
+/* A workshop's landing (app/workshop-page.ts): the hero, then its facts as a two-column list. */
+.workshop-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 1.2em; }
+.workshop-facts { max-width: 760px; margin: 1.6em 0 0; display: grid; gap: 14px; }
+.workshop-fact { display: grid; grid-template-columns: minmax(9rem, 12rem) 1fr; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.workshop-fact dt { font: 600 0.9rem/1.5 var(--font-ui); color: var(--muted); }
+.workshop-fact dd { margin: 0; }
+.workshop-fact ul { margin: 0; padding-left: 1.1em; }
+@media (max-width: 620px) { .workshop-fact { grid-template-columns: 1fr; gap: 4px; } }
+.workshop-host { max-width: 760px; }
 .catalog-grid { list-style: none; padding: 0; margin: 0.4em 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
 .catalog-item { --accent: hsl(var(--hue, 238) 68% 52%); display: flex; }
 .catalog-tile { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; flex: 1; border: 1px solid var(--line-2); border-radius: 18px; padding: 20px 22px 22px; text-decoration: none; color: inherit;
