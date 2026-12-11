@@ -130,7 +130,11 @@ export function mountPhrasal(el: HTMLElement, p: PhrasalProps, ctx: WidgetCtx): 
         input.classList.toggle('lang-gap-ok', r !== 'wrong');
         input.classList.toggle('lang-gap-err', r === 'wrong');
         if (r === 'wrong') misses++;
-        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? (misses >= 2 ? ` ${t(fmt(S.phrasalAnswer, { answer: x.answers[0] }))}` : ` ${t(S.phrasalTryAgain)}`) : ' ✓';
+        // The particle is right and only the verb's form differs (take up for taken up): say so, and keep the answer back once more.
+        const tw = typed.trim().toLowerCase().split(/\s+/);
+        const formOnly = r === 'wrong' && tw.length >= 2 && x.answers.some((a) => { const aw = a.toLowerCase().split(' '); return aw.length >= tw.length && aw.slice(aw.length - tw.length + 1).join(' ') === tw.slice(1).join(' ') && aw[aw.length - tw.length] !== tw[0]; });
+        if (formOnly && misses === 2) misses = 1;
+        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? (misses >= 2 ? ` ${t(fmt(S.phrasalAnswer, { answer: x.answers[0] }))}` : ` ${t(formOnly ? S.phrasalForm : S.phrasalTryAgain)}`) : ' ✓';
         if (r !== 'wrong') { solved.add(i); saveDraft(`${key}.used`, [...solved]); input.readOnly = true; maybeComplete(); }
       };
       input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });

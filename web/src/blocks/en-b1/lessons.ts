@@ -9,46 +9,12 @@
 // explanations are English at B1 in both interfaces: the quiz engine takes a
 // Bi, so they are passed with the same text in both halves (`same`).
 
-import { bi, type Bi } from '../../core/i18n';
-import type { Exam, Lesson, QuizItem, Section, Sources } from '../../core/types';
-import { shuffle } from '../../engine/quiz/shuffle';
+import { bi } from '../../core/i18n';
+import type { Exam, Lesson, QuizItem } from '../../core/types';
 import { clipText, COURSE, DIALOGUE, PARTICLES, PHRASAL, PHRASAL_SENTENCES, SPEAKERS, TRIP_SCENARIO, WORDS } from './data';
+import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, same, src, text, widget } from './kit';
 
-const BLOCK = 'en-b1';
-/** Target-language text in a slot typed as Bi (quiz prompts and explanations at B1). */
-const same = (s: string): Bi => ({ ru: s, en: s });
-
-const text = (id: string, ru: string, en: string, step: Section['step'] = 'hook'): Section => ({ id, kind: 'text', step, body: bi(ru, en) });
-const rule = (id: string, title: string, ruleMd: string, ru: string, examples: string[]): Section => ({ id, kind: 'widget', step: 'explain', widget: 'lang.rule', props: { cefr: 'B1', title, rule: ruleMd, ru, examples } });
-const widget = (id: string, name: string, props: unknown, step: Section['step'] = 'practice'): Section => ({ id, kind: 'widget', step, widget: name, props });
-const quiz = (id: string, items: QuizItem[]): Section => ({ id, kind: 'quiz', step: 'practice', items });
-/** A written production task: the learner builds the forms in a text (lang.gaps without a clip). */
-const forms = (id: string, task: Bi, textWithGaps: string): Section[] => [
-  { id: `${id}-task`, kind: 'text', step: 'practice', body: task },
-  { id, kind: 'widget', step: 'practice', widget: 'lang.gaps', props: { text: textWithGaps } },
-];
-
-let mcqCount = 0;
-/**
- * A choice question. The quiz shows options in a shuffle keyed by the item id,
- * so the right option is placed in the source order that puts it on screen in
- * slot 1, 2, 3 in turn (tests/quiz-position-balance.test.ts).
- */
-function mcq(id: string, prompt: string, right: string, wrong: [string, string][], explain: string): QuizItem {
-  const full = `${BLOCK}.${id}`;
-  const correct = { id: 'a', text: right, correct: true };
-  const others = wrong.map(([w, why], i) => ({ id: String.fromCharCode(98 + i), text: w, why: same(why) }));
-  const target = mcqCount++ % (others.length + 1);
-  const orders = Array.from({ length: others.length + 1 }, (_, at) => [...others.slice(0, at), correct, ...others.slice(at)]);
-  const options = orders.find((o) => shuffle(o, full).findIndex((x) => x === correct) === target) ?? orders[0];
-  return { id: full, kind: 'mcq', prompt: same(prompt), explain: same(explain), options };
-}
-
-const CAMBRIDGE = 'https://dictionary.cambridge.org/grammar/british-grammar/';
-const src = (en: [string, string][], ru: [string, string][]): Sources => ({ en: en.map(([title, url]) => ({ title, url })), ru: ru.map(([title, url]) => ({ title, url })) });
-const KOKORO: [string, string] = ['Kokoro-82M: the speech model that voices the lessons', 'https://huggingface.co/hexgrad/Kokoro-82M'];
-
-const lesson = (id: string, title: Bi, summary: Bi, minutes: number, sections: Section[], sources: Sources): Lesson => ({ id: `${BLOCK}.${id}`, block: BLOCK, title, summary, minutes, introduces: [], uses: [], tier: 'core', sections, sources });
+const mcq = mcqMaker();
 
 export const LESSONS: Lesson[] = [
   lesson('porto', bi('Выходные в Порту', 'A weekend in Porto'), bi('Вы послушаете рассказ о выходных в Порту и запомните десять слов, которые пригодятся в ваших собственных историях.', 'Listen to a story about a weekend in Porto and learn ten words for telling your own.'), 15, [
@@ -70,7 +36,7 @@ export const LESSONS: Lesson[] = [
     quiz('practice', [
       mcq('bg.1', 'I ___ dinner when my phone rang.', 'was cooking', [['cooked', 'The past simple would mean you cooked after the phone rang, as the next event.'], ['had cooked', 'The past perfect would mean dinner was already finished before the call.']], 'The cooking was in progress when the call interrupted it: the past continuous.'),
       mcq('bg.2', 'When we arrived at the station, we ___ a taxi to the hotel.', 'took', [['were taking', 'The past continuous would describe a background action, but taking the taxi is the next step of the story.'], ['had taken', 'The past perfect would put the taxi before the arrival.']], 'One event after another: the past simple.'),
-      mcq('bg.3', 'It was a beautiful morning. The sun ___ and people were sitting outside the cafés.', 'was shining', [['shone', 'The past simple is possible in literature, but the scene is described as background here, next to “were sitting”.'], ['had shone', 'Nothing here happened before another past moment.']], 'Two background actions side by side: the past continuous.'),
+      mcq('bg.3', 'It was a beautiful morning. The sun ___ and people were sitting outside the cafés.', 'was shining', [['shines', 'The story is in the past.'], ['had shone', 'Nothing here happened before another past moment.']], 'Two background actions side by side: the past continuous.'),
     ]),
     ...forms('build', bi('Теперь постройте формы сами. Поставьте глагол из скобок в past simple или past continuous: что было фоном, а что событием, подскажет сам рассказ.', 'Now build the forms yourself. Put the verb in brackets into the past simple or the past continuous: the story itself shows what is background and what is an event.'),
       'It was a cold evening in Prague. We [were walking] (walk) back to the hotel when it [started] (start) to snow. People [were hurrying] (hurry) home, and an old man [was selling] (sell) hot chestnuts on the corner.\n\nWhile we [were buying] (buy) some, my phone [rang] (ring). It was the hotel: they [had|were having] (have) a problem with our booking.'),
@@ -78,7 +44,7 @@ export const LESSONS: Lesson[] = [
 
   lesson('past-perfect', bi('Прошлое раньше прошлого', 'The past before the past'), bi('Past perfect нужен для события, которое закончилось раньше момента, о котором идёт рассказ.', 'The past perfect is for an event that was over before the moment of the story.'), 30, [
     text('hook', 'В русском языке хватает одного прошедшего времени, а английский отделяет момент рассказа от того, что случилось до него. Если перепутать времена, слушатель поймёт события в другом порядке.', 'Russian manages with one past tense, while English separates the moment of the story from what happened before it. Mix them up, and the listener hears the events in another order.'),
-    rule('rule', 'Past perfect: had + past participle', 'A story has a **reference point**: the moment it is talking about (*when we got back*, *by the time the rain stopped*). For an event that was **over before** that point, use the **past perfect**: *had + past participle*.\n\n*When we got back, the café **had closed**.* (It was closed when we arrived.)\n\n*When we got back, the café **closed**.* (It closed as we arrived.)\n\nYou need the past perfect when the order would otherwise be unclear, or when you want to stress that one thing was already over. If the order is already clear from *after*, *before* or *then*, the past simple is fine too: *After we had dinner, we went for a walk* and *After we’d had dinner, we went for a walk* mean the same.\n\nIn a story about the past, *by the time*, *already* and *just* usually go with the past perfect.', 'У рассказа есть точка отсчёта, то есть момент, о котором идёт речь: «когда мы вернулись», «к тому времени, как кончился дождь». Для события, которое закончилось раньше этой точки, нужен past perfect: had и третья форма глагола. When we got back, the café had closed значит, что кафе уже было закрыто, когда мы пришли. When we got back, the café closed значит, что кафе закрылось в ту минуту, когда мы вернулись. Past perfect нужен тогда, когда без него порядок событий был бы неясен, или когда важно подчеркнуть, что одно уже закончилось к моменту другого. Если порядок и так понятен из after, before или then, годится и past simple: After we had dinner и After we’d had dinner, we went for a walk говорят одно и то же. В рассказе о прошлом by the time, already и just обычно идут вместе с past perfect.', ['By the time the rain **stopped**, the festival **had** already **started**.', 'Dan realised that he **had left** his phone in the café.']),
+    rule('rule', 'Past perfect: had + past participle', 'A story has a **reference point**: the moment it is talking about (*when we got back*, *by the time the rain stopped*). For an event that was **over before** that point, use the **past perfect**: *had + past participle*.\n\n*When we got back, the café **had closed**.* (It was closed when we arrived.)\n\n*When we got back, the café **closed**.* (It closed as we arrived.)\n\nYou need the past perfect when the order would otherwise be unclear, or when you want to stress that one thing was already over. If the order is already clear from *after*, *before* or *then*, the past simple is fine too: *After we visited the museum, we went for a coffee* and *After we’d visited the museum, we went for a coffee* mean the same (*we’d* is short for *we had*).\n\nWith *by the time*, the clause after it is usually in the past simple, and the event that was over before it takes the past perfect: *By the time the rain **stopped**, the festival **had** already **started**.* *Already* and *just* often go with the past perfect too.', 'У рассказа есть точка отсчёта, то есть момент, о котором идёт речь: «когда мы вернулись», «к тому времени, как кончился дождь». Для события, которое закончилось раньше этой точки, нужен past perfect: had и третья форма глагола. When we got back, the café had closed значит, что кафе уже было закрыто, когда мы пришли. When we got back, the café closed значит, что кафе закрылось в ту минуту, когда мы вернулись. Past perfect нужен тогда, когда без него порядок событий был бы неясен, или когда важно подчеркнуть, что одно уже закончилось к моменту другого. Если порядок и так понятен из after, before или then, годится и past simple: After we visited the museum и After we’d visited the museum, we went for a coffee говорят одно и то же, а we’d здесь сокращение от we had. После by the time обычно стоит past simple, а событие, которое закончилось раньше этого момента, идёт в past perfect: By the time the rain stopped, the festival had already started. Already и just тоже часто стоят рядом с past perfect.', ['By the time the rain **stopped**, the festival **had** already **started**.', 'Dan realised that he **had left** his phone in the café.']),
     { id: 'timeline', kind: 'explainer', step: 'try', explainer: 'en-b1.x.timeline', params: { shape: 'point', place: 'before' }, howto: bi('Пройдите шаги схемы и ответьте на вопрос. Затем включите переключатель «Рассказать о раннем событии в past simple» и посмотрите, как изменится смысл.', 'Go through the steps and answer the question. Then turn on “Describe the earlier event in the past simple” and see what happens to the meaning.') },
     quiz('practice', [
       mcq('pp.1', 'When I got to the cinema, the film ___. I missed the beginning.', 'had already started', [['already started', 'Without “had” this is informal American usage; in a British story about the past, the earlier event needs the past perfect.'], ['was starting', 'The past continuous would mean it was just in the middle of starting.']], 'The start of the film was before your arrival, and you missed it: the past perfect.'),
@@ -86,7 +52,7 @@ export const LESSONS: Lesson[] = [
       mcq('pp.3', 'We ___ our tickets, so we went straight to the gate.', 'had printed', [['were printing', 'They were not in the middle of printing: the printing was finished.'], ['print', 'The story is in the past.']], 'The printing was done before they went to the gate, and the past perfect stresses that it was ready; “We printed our tickets, so…” is also possible, because “so” already shows the order.'),
     ]),
     ...forms('build', bi('Постройте формы сами. В первом абзаце поставьте глагол из скобок в past perfect или past simple. Во втором переведите русскую фразу, дописав английскую: там, где порядок ясен и без past perfect, засчитывается и past simple.', 'Build the forms yourself. In the first paragraph put the verb in brackets into the past perfect or the past simple. In the second, complete the English sentence that translates the Russian one: where the order is clear anyway, the past simple counts too.'),
-      'When we got to the airport, our flight [had already left|had left|’d already left|\'d already left] (leave). We [had got|’d got|\'d got|had gotten] (get) up at five, but the taxi [was|had been] (be) late. By the time the next plane [took] (take) off, we [had waited|’d waited|\'d waited] (wait) for six hours.\n\n«Когда мы вернулись, кафе уже закрылось.» When we got back, the café [had already closed|had closed|’d already closed|\'d already closed].\n\n«Мы поужинали и пошли гулять.» After we [had had|had|’d had|\'d had] dinner, we went for a walk.\n\n«Дэн понял, что оставил телефон в кафе.» Dan realised that he [had left|’d left|\'d left] his phone in the café.'),
+      'When we got to the airport, our flight [had left|had already left|’d left|\'d left|’d already left|\'d already left] (leave). We [had got|’d got|\'d got|had gotten] (get) up at five, but the taxi [was|had been] (be) late. By the time the next plane [took] (take) off, we [had waited|’d waited|\'d waited] (wait) for six hours.\n\n«Когда мы вернулись, кафе уже закрылось.» When we got back, the café [had already closed|had closed|’d already closed|\'d already closed].\n\n«Мы сходили в музей, а потом пошли пить кофе.» After we [visited|had visited|’d visited|\'d visited] the museum, we went for a coffee.\n\n«Дэн понял, что оставил телефон в кафе.» Dan realised that he [had left|’d left|\'d left] his phone in the café.'),
   ], src([['Cambridge Dictionary: past perfect simple', `${CAMBRIDGE}past-perfect-simple`], ['Cambridge Dictionary: past perfect continuous', `${CAMBRIDGE}past-perfect-continuous-i-had-been-working`]], [['Past Perfect — native-english.ru', 'https://www.native-english.ru/grammar/past-perfect']])),
 
   lesson('used-to', bi('Used to: привычки, которых больше нет', 'Used to: habits that are over'), bi('Конструкция used to описывает привычки и состояния прошлого, которых сейчас уже нет.', 'Used to describes past habits and states that are not true now.'), 25, [
@@ -108,17 +74,17 @@ export const LESSONS: Lesson[] = [
     rule('rule', 'Linking words for stories', '**Time:** *when* (an event), *while* / *as* (something in progress), *as soon as* (immediately after), *by the time* (before or at that moment, often with the past perfect), *then*, *after that*.\n\n**The end:** *eventually* (after a long time or problems), *in the end* (the final result), *finally* (the last in a list or after a long wait).\n\n**Contrast and result:** *although*, *but*, *so*.', 'Время показывают несколько связок. When вводит событие, while и as вводят то, что шло в это время, а as soon as значит «сразу после». By the time значит «к тому моменту или раньше него» и чаще всего идёт вместе с past perfect, а then и after that значат «потом». Конец истории отмечают eventually, то есть «в конце концов, после долгого времени или трудностей», in the end, то есть «в итоге», и finally, которое значит «наконец» после долгого ожидания или «последним» в перечне. Противопоставление и результат выражают although, but и so.', ['**As soon as** we arrived, it started to rain.', '**By the time** we found the hotel, it **had got** dark.', 'We got lost twice, but **eventually** we found the way.']),
     quiz('practice', [
       { id: `${BLOCK}.ln.order`, kind: 'order', prompt: same('Put the story in order.'), explain: same('“Then” and “in the end” show the order; “by the time” refers back to the arrival.'), steps: [
-        { id: '1', text: 'We set off early in the morning.' },
-        { id: '2', text: 'While we were driving through the mountains, the car broke down.' },
-        { id: '3', text: 'Then we waited two hours for a mechanic.' },
-        { id: '4', text: 'By the time we arrived, the hotel had closed its kitchen.' },
-        { id: '5', text: 'In the end, we had pizza in our room and laughed about it.' },
+        { id: '1', text: same('We set off early in the morning.') },
+        { id: '2', text: same('While we were driving through the mountains, the car broke down.') },
+        { id: '3', text: same('Then we waited two hours for a mechanic.') },
+        { id: '4', text: same('By the time we arrived, the hotel had closed its kitchen.') },
+        { id: '5', text: same('In the end, we had pizza in our room and laughed about it.') },
       ] },
       mcq('ln.1', '___ we got off the plane, we turned on our phones.', 'As soon as', [['While', '“While” needs an action in progress; getting off the plane is a short event here.'], ['Eventually', '“Eventually” is not a linking word: it cannot join two clauses, and it means “after a long time”.']], 'Immediately after an event: as soon as.'),
       mcq('ln.2', 'We were lost for hours. ___, a farmer showed us the way.', 'Eventually', [['As soon as', '“As soon as” must join two clauses in one sentence.'], ['While', '“While” joins an action in progress to another one in the same sentence.']], 'After a long time and problems: eventually.'),
     ]),
     ...forms('build', bi('Соедините рассказ связками сами: впишите в каждый пропуск подходящую связку из урока. Где по смыслу годятся две, засчитывается любая.', 'Link the story yourself: write a linking word from the lesson in each gap. Where two fit, either counts.'),
-      'We set off early, but [while|as] we were driving through the hills, the car broke down. [Then|After that] we waited two hours for a mechanic.\n\n[By the time] he arrived, it had got dark, [so] we had to find a room in the village. [As soon as] we sat down for dinner, the lights went out. [In the end|Eventually|Finally], we ate by candlelight [and|but] laughed about it all evening.'),
+      'We set off early, but [while|as] we were driving through the hills, the car broke down. [Then|After that] we waited two hours for a mechanic.\n\n[By the time] he arrived, it had got dark, [so] we had to find a room in the village. [As soon as] we sat down for dinner, the lights went out. [In the end|Eventually|Finally], we ate by candlelight, [but|although|and] we laughed about it all evening.'),
   ], src([['Cambridge Dictionary: linking words and expressions', `${CAMBRIDGE}linking-words-and-expressions`], ['Cambridge Dictionary: as soon as', `${CAMBRIDGE}as-soon-as`]], [['Подчинительные союзы — native-english.ru', 'https://www.native-english.ru/grammar/subordinating-conjunctions']])),
 
   lesson('dictation', bi('Диктант: опоздали на поезд', 'Dictation: a missed train'), bi('Вы запишете на слух пять фраз и заполните пропуски там, где had, was, were, to и an звучат в слабой форме.', 'Write five sentences by ear and fill the gaps where had, was, were, to and an sound weak.'), 25, [
@@ -157,11 +123,11 @@ const EXAM_ITEMS: QuizItem[] = [
   mcq('x.1', 'We ___ dinner when the lights went out.', 'were having', [['had', 'The past simple would make dinner the next event, after the lights went out.'], ['had had', 'The past perfect would mean dinner was already over.']], 'Dinner was in progress when the event interrupted it: the past continuous.'),
   mcq('x.2', 'By the time we found the station, the last train ___.', 'had left', [['left', 'With “by the time” the earlier event needs the past perfect here: the train was gone when you arrived.'], ['was leaving', 'The past continuous would mean you could still see it leaving.']], 'An event over before the reference point: the past perfect.'),
   mcq('x.3', 'After we ___ the museum, we went for a coffee.', 'visited', [['were visiting', 'The visit is a finished step of the story, not a background.'], ['used to visit', 'This is one event, not a habit.']], '“After” already shows the order, so the past simple is fine here; “had visited” would be correct too.'),
-  mcq('x.4', 'When I was at school, I ___ to work by bike every day.', 'used to cycle', [['was used to cycling', '“Be used to + -ing” means that something is normal for you, not a habit that is over.'], ['use to cycle', 'In a positive sentence the form is “used to”.']], 'A past habit that is over now: used to (“would cycle” is also possible).'),
+  mcq('x.4', 'When I was at school, I ___ to school by bike every day.', 'used to cycle', [['was used to cycling', '“Be used to + -ing” means that something is normal for you, not a habit that is over.'], ['use to cycle', 'In a positive sentence the form is “used to”.']], 'A past habit that is over now: used to (“would cycle” is also possible).'),
   mcq('x.5', 'My grandparents ___ in a big old house near the river.', 'used to live', [['would live', '“Would” describes repeated actions, and living somewhere is a state.'], ['were living', 'This would describe a temporary background at one moment, not how things used to be.']], 'A past state: only used to.'),
   mcq('x.6', '___ the plane landed, everyone started clapping.', 'As soon as', [['While', '“While” needs an action in progress; landing here is a short event.'], ['Eventually', '“Eventually” cannot join two clauses.']], 'Immediately after an event: as soon as.'),
-  mcq('x.7', 'We waited for two hours. ___, a bus came and took us to the village.', 'In the end', [['As soon as', '“As soon as” must join two clauses in one sentence.'], ['While', '“While” joins an action in progress to another one in the same sentence.']], 'The final result after a long wait: in the end (or eventually).'),
-  mcq('x.8', 'She was tired because she ___ all day.', 'had been working', [['worked', 'Without the past perfect the work is not clearly before the moment she was tired.'], ['was worked', 'This is a passive form and makes no sense here.']], 'An activity that went on until a past moment: the past perfect continuous.'),
+  mcq('x.7', 'We waited for two hours. ___, a bus came and took us to the village.', 'Eventually', [['As soon as', '“As soon as” must join two clauses in one sentence.'], ['While', '“While” joins an action in progress to another one in the same sentence.']], 'After a long time: eventually. In the end and finally also fit here.'),
+  mcq('x.8', 'When I arrived at the party, most people ___ home.', 'had gone', [['went', 'The past simple would mean they left when you arrived, as the next event.'], ['were going', 'The past continuous would mean they were just on their way out.']], 'They left before you arrived and were not there: the past perfect.'),
 ];
 
 export const MODULE2_EXAM: Exam = {

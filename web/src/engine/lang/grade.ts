@@ -171,7 +171,15 @@ export interface ReplyUnit {
 
 export type ReplyVerdict =
   | { ok: true; missing: ReplyUnit[]; near?: false }
-  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; near: boolean };
+  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; presentFor?: string; near: boolean };
+
+/**
+ * Which tense slip a dialogue watches for: `past` (a story about the past,
+ * the default) flags a bare present verb after a subject; `perfect` (life up
+ * to now) flags the present simple with for or since ("I live here for two
+ * years"), the commonest slip of Russian speakers with the present perfect.
+ */
+export type TenseWatch = 'past' | 'perfect' | 'none';
 
 /** Verbs a B1 story often needs in the past; after a subject their bare form is a tense slip. */
 const STORY_VERBS = ['start', 'miss', 'take', 'find', 'arrive', 'walk', 'sit', 'get', 'go', 'come', 'see', 'give', 'leave', 'stay', 'decide', 'realise', 'realize', 'happen', 'begin', 'catch', 'lose', 'forget', 'book', 'wait'];
@@ -179,7 +187,9 @@ const STORY_VERBS = ['start', 'miss', 'take', 'find', 'arrive', 'walk', 'sit', '
 /** The reply as plain lowercase words, contractions written out. */
 export function replyText(reply: string): string {
   const text = normalise(reply).replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ').trim();
-  return text.replace(/n't\b/g, ' not').replace(/\bcan not\b/g, 'cannot').replace(/'d\b/g, ' had').replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will').replace(/'ve\b/g, ' have').replace(/\s+/g, ' ');
+  // Contractions typed without the apostrophe on a phone (didnt, ive) are read as the contraction.
+  const fixed = text.replace(/\b(do|does|did|is|are|was|were|has|have|had|could|would|should)nt\b/g, "$1n't").replace(/\bcant\b/g, "can't").replace(/\bwont\b/g, "won't").replace(/\b(i|we|they|you)ve\b/g, "$1've");
+  return fixed.replace(/won't\b/g, 'will not').replace(/can't\b/g, 'cannot').replace(/n't\b/g, ' not').replace(/\bcan not\b/g, 'cannot').replace(/'d\b/g, ' had').replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will').replace(/'ve\b/g, ' have').replace(/\s+/g, ' ');
 }
 
 /** A bare present verb right after a subject or a linking word (it start, but start), not after "did not", a modal or "to". */
@@ -190,17 +200,27 @@ export function bareStoryVerb(reply: string): string | null {
   return m ? m[2] : null;
 }
 
-export function checkReply(reply: string, units: readonly ReplyUnit[]): ReplyVerdict {
+/** The present simple with for + a length or since ("I live here for two years"), or null. */
+export function presentWithFor(reply: string): string | null {
+  const text = ` ${replyText(reply)} `;
+  const length = String.raw`(for\s+(a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+|several|many|a few|a couple of|ages|years|months|weeks|days|about|almost|nearly|over)|since)\b`;
+  const m = text.match(new RegExp(String.raw`\b(i'm|we're|they're|you're|i am|i|we are|we|they are|they|you are|you|he is|she is|it is|he|she)\s+(am\s+|are\s+|is\s+)?(live|lives|living|work|works|working|study|studies|studying|know|knows|learn|learns|learning|here|there|in \w+)\b(\s+\w+){0,4}?\s+${length}`));
+  return m ? m[0].trim() : null;
+}
+
+export function checkReply(reply: string, units: readonly ReplyUnit[], watch: TenseWatch = 'past'): ReplyVerdict {
   const full = ` ${replyText(reply)} `;
   const raw = ` ${normalise(reply).replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ')} `;
   const has = (u: ReplyUnit) =>
     (u.re ?? []).some((r) => r.test(full)) ||
     (u.any ?? []).some((f) => { const x = replyText(f); return full.includes(` ${x} `) || raw.includes(` ${normalise(f)} `); });
   const missing = units.filter((u) => !has(u));
-  const bareVerb = bareStoryVerb(reply);
-  if (!missing.length && !bareVerb) return { ok: true, missing };
+  const bareVerb = watch === 'past' ? bareStoryVerb(reply) : null;
+  const presentFor = watch === 'perfect' ? presentWithFor(reply) : null;
+  if (!missing.length && !bareVerb && !presentFor) return { ok: true, missing };
   // Near: every unit but one is there and nothing is broken; the drill then shows the model gently.
-  return { ok: false, missing, bareVerb: bareVerb ?? undefined, near: !bareVerb && missing.length === 1 && units.length > 1 };
+  const broken = Boolean(bareVerb || presentFor);
+  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: presentFor ?? undefined, near: !broken && missing.length === 1 && units.length > 1 };
 }
 
 /** A typed answer with accepted variants: exact, a typo (counts, with a spelling note), or wrong. */

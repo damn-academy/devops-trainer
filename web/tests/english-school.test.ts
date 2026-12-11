@@ -8,7 +8,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { coursePage } from '../src/app/course-page';
 import { trackPage } from '../src/app/track-page';
 import { AUDIO } from '../src/blocks/en-b1/data';
-import { LESSONS } from '../src/blocks/en-b1/lessons';
+import { LESSONS, MODULE2_EXAM } from '../src/blocks/en-b1/lessons';
+import { LESSONS_M1, MODULE1_EXAM } from '../src/blocks/en-b1/lessons-m1';
+import { DIALOGUE_M1, NEWCOMER_SCENARIO } from '../src/blocks/en-b1/data-m1';
+import { forPhrase, nowSentence, nowTenseFor, runNow, nowlineScene, sincePhrase, startMonth } from '../src/blocks/en-b1/nowline';
+import { checkReply, presentWithFor, replyText } from '../src/engine/lang/grade';
+import { creditedByModuleCheck, isQuizCheck } from '../src/app/status';
+import { store } from '../src/core/store';
 import { run, tenseFor, timelineScene } from '../src/blocks/en-b1/timeline';
 import { en, setLang, t } from '../src/core/i18n';
 import { instructionPlan } from '../src/core/instruction';
@@ -46,12 +52,14 @@ describe('the languages shelf and the track kind', () => {
     expect(el.querySelector('a.course-card')?.getAttribute('href')).toBe('#/course/en-b1');
   });
 
-  it('renders the B1 course with the nine lessons of module 2 and the other modules coming', () => {
+  it('renders the B1 course with modules 1 and 2 and the other modules coming', () => {
     const el = coursePage('en-b1').el;
-    expect([...el.querySelectorAll('a.course-card')].filter((a) => a.getAttribute('href')?.includes('/lesson/'))).toHaveLength(9);
-    // Module 2 ends with its check, which counts towards the certificate.
+    expect([...el.querySelectorAll('a.course-card')].filter((a) => a.getAttribute('href')?.includes('/lesson/'))).toHaveLength(LESSONS_M1.length + 9);
+    // Each module ends with its check, which counts towards the certificate.
+    expect(el.querySelector('a[href*="en-b1.m1.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m2.check"]')).not.toBeNull();
-    expect(el.querySelectorAll('.course-module.coming')).toHaveLength(9);
+    expect(el.querySelector('a[href*="en-b1.m2.check"]')?.textContent).not.toMatch(/машин|machine/);
+    expect(el.querySelectorAll('.course-module.coming')).toHaveLength(8);
     expect(el.querySelector('nav.crumbs a')?.getAttribute('href')).toBe('#/track/english');
   });
 });
@@ -113,7 +121,7 @@ describe('rendered lesson audio', () => {
       if (typeof v === 'string' && (key === 'clip' || key === 'audio')) used.add(v);
       else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) visit(x, Array.isArray(v) ? key : k);
     };
-    visit(LESSONS);
+    visit([...LESSONS_M1, ...LESSONS]);
     expect(used.size).toBeGreaterThan(25);
     for (const id of used) expect(ids.has(id), id).toBe(true);
   });
@@ -207,5 +215,87 @@ describe('scenario role-play', () => {
     expect(host.querySelector('.sc-roleplay h3')?.textContent).toBe(TRIP_SCENARIO.title.ru);
     expect(host.querySelector('.sc-turn')?.textContent).toContain(TRIP_SCENARIO.opening);
     m.dispose();
+  });
+});
+
+describe('module 1: life so far', () => {
+  it('derives the tense from the kind of past', () => {
+    expect(nowTenseFor('span', 'activity')).toBe('present perfect continuous');
+    expect(nowTenseFor('span', 'state')).toBe('present perfect');
+    expect(nowTenseFor('point')).toBe('present perfect');
+    expect(nowTenseFor('dated')).toBe('past simple');
+  });
+
+  it('names the start of the stretch with since and its length with for', () => {
+    expect(startMonth(6)).toBe('March');
+    expect(sincePhrase(6)).toBe('since March');
+    expect(forPhrase(6)).toBe('for six months');
+    expect(forPhrase(1)).toBe('for a month');
+    expect(forPhrase(12)).toBe('for a year');
+    expect(nowSentence('span', 'state', 2)).toMatchObject({ sentence: 'I’ve known Ana since July.', alt: 'I’ve known Ana for two months.' });
+  });
+
+  it('builds the stretch up to now, and the Russian present moves it into the future', () => {
+    const frames = runNow({ shape: 'span', verb: 'activity', ago: 4 }, new Set());
+    expect(frames.map((f) => f.id)).toEqual(['line', 'start', 'span', 'tense']);
+    const broken = runNow({ shape: 'span', verb: 'activity', ago: 4 }, new Set(['present-for']));
+    expect(broken.at(-1)!.stop?.tool).toBe('I’m in Lisbon for eight months.');
+    expect(nowlineScene.drop!('since', 'm3', {})).toBe('knob:ago=3');
+    for (const narrow of [false, true]) {
+      const objs = nowlineScene.objects!(frames.at(-1)!, { narrow, p: { shape: 'span', verb: 'activity', ago: 12 }, animate: false });
+      for (const o of objs) if (o.x !== undefined) expect(o.x, o.key).toBeGreaterThanOrEqual(0);
+      expect(objs.find((o) => o.key === 'since')?.drag?.alt).toBe('knob:ago');
+    }
+  });
+
+  it('flags the present simple with for or since, not the present perfect', () => {
+    expect(presentWithFor('I live here for two years')).toBeTruthy();
+    expect(presentWithFor('I’m working with her for two months')).toBeTruthy();
+    expect(presentWithFor('I know her since school')).toBeTruthy();
+    expect(presentWithFor('I’ve lived here for two years')).toBeNull();
+    expect(presentWithFor('I have been working here since May')).toBeNull();
+    expect(presentWithFor('I worked in a bank for five years')).toBeNull();
+  });
+
+  it('reads contractions typed without the apostrophe', () => {
+    expect(replyText('it didnt start well')).toContain('did not');
+    expect(replyText('Ive been here')).toContain('i have been');
+    expect(replyText('I cant')).toContain('cannot');
+  });
+
+  it('accepts natural answers in the party dialogue and catches the Russian present', () => {
+    const line = (clip: string) => DIALOGUE_M1.find((l) => l.clip === clip)!.units!;
+    expect(checkReply('I’ve been working with her for two months. Before that I was a teacher.', line('dlg-m1-04'), 'perfect').ok).toBe(true);
+    expect(checkReply('Since May. Before that I worked in Leeds.', line('dlg-m1-04'), 'perfect').ok).toBe(true);
+    const slip = checkReply('I work with her for two months. Before that I worked in a bank.', line('dlg-m1-04'), 'perfect');
+    expect(slip.ok).toBe(false);
+    expect(!slip.ok && slip.presentFor).toBeTruthy();
+    expect(checkReply('Yes, I’ve found a flat, but I haven’t met many people yet.', line('dlg-m1-06'), 'perfect').ok).toBe(true);
+    expect(checkReply('No, I’ve never lived abroad.', line('dlg-m1-08'), 'perfect').ok).toBe(true);
+    expect(checkReply('Yes, I lived in Spain for a year.', line('dlg-m1-08'), 'perfect').ok).toBe(true);
+    expect(checkReply('It’s getting better. I’ve been taking lessons since October.', line('dlg-m1-10'), 'perfect').ok).toBe(true);
+    expect(checkReply('Thank you! Shall we have lunch on Friday?', line('dlg-m1-12'), 'perfect').ok).toBe(true);
+    // The past-story watch is off in this dialogue: "I go to the gym" is fine here.
+    expect(checkReply('Thanks, that’s kind. Let’s meet next week, I go to the gym on Monday.', line('dlg-m1-12'), 'perfect').ok).toBe(true);
+  });
+
+  it('keeps the hidden goal of the party scenario in the system prompt', () => {
+    expect(scenarioSystemPrompt(NEWCOMER_SCENARIO, 1)).toContain(NEWCOMER_SCENARIO.goal);
+  });
+});
+
+describe('module checks of a language course', () => {
+  it('are quiz checks without machines or documentation', () => {
+    expect(isQuizCheck(MODULE1_EXAM)).toBe(true);
+    expect(isQuizCheck(MODULE2_EXAM)).toBe(true);
+  });
+
+  it('credit the lessons of the module once passed in exam mode, not in training', () => {
+    const first = LESSONS_M1[0].id;
+    store.record({ kind: 'exam.result', exam: MODULE1_EXAM.id, mode: 'training', score: 1, passed: false });
+    expect(creditedByModuleCheck(first)).toBe(false);
+    store.record({ kind: 'exam.result', exam: MODULE1_EXAM.id, mode: 'exam', score: 1, passed: true });
+    expect(creditedByModuleCheck(first)).toBe(true);
+    expect(creditedByModuleCheck(LESSONS[0].id)).toBe(false);
   });
 });

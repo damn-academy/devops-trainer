@@ -20,7 +20,7 @@ import { mountRecorderUi, type RecorderUi } from '../audio/recorder-ui';
 import type { Scenario } from '../trainers/scenario';
 import { mountScenario } from '../trainers/scenario-widget';
 import { loadDraft, saveDraft } from '../trainers/storage';
-import { checkReply, fadePrompt, type ReplyUnit } from './grade';
+import { checkReply, fadePrompt, type ReplyUnit, type TenseWatch } from './grade';
 import { S } from './strings';
 import './lang.css';
 
@@ -42,6 +42,8 @@ export interface DialogueProps {
   /** The lines in order, each with its own clip. */
   lines: DialogueLine[];
   scenario: Scenario;
+  /** The tense slip to watch for in the replies (grade.ts): `past` by default. */
+  watch?: TenseWatch;
 }
 
 export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx): Mounted {
@@ -102,6 +104,12 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
       const input = h('textarea.lang-input', { rows: 2, lang: 'en', spellcheck: 'false', 'aria-label': t(S.yourReply) }) as HTMLTextAreaElement;
       const out = h('div.lang-feedback', { 'aria-live': 'polite' });
       const check = h('button.btn', { type: 'button' }, t(S.check)) as HTMLButtonElement;
+      // A reply typed but not checked survives a reload or a closed tab.
+      const typedKey = `${key}.typed.${round}.${i}`;
+      if (!solved.has(i)) input.value = loadDraft<string>(typedKey, '');
+      const syncCheck = () => { if (!solved.has(i)) check.disabled = !input.value.trim(); };
+      input.addEventListener('input', () => { saveDraft(typedKey, input.value); syncCheck(); });
+      syncCheck();
       if (solved.has(i)) { out.className = 'lang-feedback lang-good'; out.append(t(S.replyOk)); input.disabled = true; check.disabled = true; }
       const accept = (override: boolean) => {
         solved.add(i); state.solved = [...solved]; save(); input.disabled = true; check.disabled = true;
@@ -117,11 +125,12 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
         }
       };
       check.addEventListener('click', () => {
-        const r = checkReply(input.value, l.units ?? []);
+        const r = checkReply(input.value, l.units ?? [], p.watch ?? 'past');
         const label = (u: ReplyUnit) => (typeof u.label === 'string' ? u.label : t(u.label));
         out.className = `lang-feedback ${r.ok ? 'lang-good' : r.near ? 'lang-near' : 'lang-bad'}`;
         const why = r.ok ? t(S.replyOk)
           : r.bareVerb ? t(fmt(S.bareVerb, { verb: r.bareVerb }))
+          : r.presentFor ? t(fmt(S.presentFor, { phrase: r.presentFor }))
           : t(fmt(r.near ? S.nearUnits : S.missingUnits, { list: r.missing.map(label).join('; ') }));
         const mine = r.ok ? null : h('button.btn.ghost.small', { type: 'button', onclick: () => { out.className = 'lang-feedback lang-good'; out.replaceChildren(t(S.replyMine)); accept(true); } }, t(S.mineToo));
         out.replaceChildren(why, ' ', h('span.small.muted', {}, `${t(S.model)}: `), h('span.small', { lang: 'en' }, l.text), mine ? h('div', {}, mine) : '');

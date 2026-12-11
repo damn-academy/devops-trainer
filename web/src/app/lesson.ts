@@ -38,6 +38,18 @@ export function orderSections(sections: Section[], level: Level): Section[] {
 }
 
 /** What a section is called in the "what is left" note at the end of a lesson. */
+/** Names of the trainers by what the learner does in them, so «still to do» lists can tell two trainers apart. */
+const WIDGET_NAMES: Record<string, ReturnType<typeof bi>> = {
+  'lang.rule': bi('правило', 'the rule'),
+  'lang.vocab': bi('карточки слов', 'the word cards'),
+  'lang.gaps': bi('пропуски', 'the gaps'),
+  'lang.dictation': bi('диктант', 'the dictation'),
+  'lang.shadowing': bi('повтор за диктором', 'the repeat-after-the-speaker trainer'),
+  'lang.phrasal': bi('фразовые глаголы', 'the phrasal verbs'),
+  'lang.dialogue': bi('диалог', 'the dialogue'),
+  'audio.player': bi('запись для прослушивания', 'the recording'),
+};
+
 export function sectionName(s: Section, n: number): string {
   const [open, close] = lang() === 'ru' ? ['«', '»'] : ['“', '”'];
   if ('title' in s && s.title) return `${open}${t(s.title)}${close}`;
@@ -53,7 +65,7 @@ export function sectionName(s: Section, n: number): string {
       return title ? `${open}${t(title)}${close}` : t(bi('схема', 'the diagram'));
     }
     case 'widget':
-      return t(bi('тренажёр', 'the trainer'));
+      return t(WIDGET_NAMES[s.widget] ?? bi('тренажёр', 'the trainer'));
     default:
       return t(bi(`раздел ${n}`, `section ${n}`));
   }
@@ -64,6 +76,7 @@ export function lessonPage(id: string, focusSection?: string): Page {
   if (!lesson) return { el: emptyState(UI.notFound, undefined, { label: UI.backHome, href: href({ name: 'home' }) }) };
   const block = registry.blocks.get(lesson.block);
   const level = levelFor(lesson.block);
+  const cefr = registry.blocks.get(lesson.block)?.cefr;
   const index = block ? block.lessons.indexOf(lesson.id) : 0;
   const total = block ? block.lessons.length : 1;
   setTitle(t(lesson.title), block ? t(block.title) : '');
@@ -193,7 +206,8 @@ export function lessonPage(id: string, focusSection?: string): Page {
       h(
         'div.lesson-meta',
         {},
-        levelBadge(level),
+        // A language course shows its CEFR level; the presentation levels (beginner…) belong to the IT courses.
+        cefr ? h('span.badge', {}, cefr) : levelBadge(level),
         h('span.badge.tier', { class: `tier-${lesson.tier}` }, t(UI.tiers[lesson.tier])),
         lesson.minutes ? h('span.muted', {}, `${lesson.minutes} ${t(bi('мин', 'min'))}`) : null,
         h('span.muted', {}, `${t(bi('Урок', 'Lesson'))} ${index + 1} / ${total}`),
@@ -207,7 +221,8 @@ export function lessonPage(id: string, focusSection?: string): Page {
     body,
     leftNote,
     doneBanner,
-    sourcesBlock(lesson.sources),
+    // In the English interface a language lesson lists only its English sources: the Russian ones explain the rules in Russian.
+    sourcesBlock(cefr && lang() === 'en' ? { en: lesson.sources.en, ru: lesson.sources.en } : lesson.sources),
     lesson.verifiedVersion ? h('footer.small.muted', {}, t(bi(`Сверено с версией ${lesson.verifiedVersion}.`, `Verified with version ${lesson.verifiedVersion}.`))) : null,
     h(
       'nav.lesson-nav',
@@ -244,6 +259,13 @@ export function lessonPage(id: string, focusSection?: string): Page {
     const fold = folds.get(focusSection);
     if (fold && !fold.open) fold.open = true;
     requestAnimationFrame(() => el.querySelector(`#s-${CSS.escape(focusSection)}`)?.scrollIntoView({ block: 'start' }));
+  } else if (cefr && doneSet.size && !lessonComplete(lesson)) {
+    // A language lesson opened again in the middle returns to the first section not done yet,
+    // instead of wherever the browser restores the scroll while the trainers load.
+    const resume = sections.find((s) => !doneSet.has(s.id));
+    if (resume) {
+      window.setTimeout(() => el.querySelector(`#s-${CSS.escape(resume.id)}`)?.scrollIntoView({ block: 'start' }), 400);
+    }
   }
   const removeKeys = installSectionKeys(el, lesson.id);
   return { el, dispose: () => { removeKeys(); tableCleanups.forEach(clean => clean()); mounts.forEach(m => m.dispose()); } };

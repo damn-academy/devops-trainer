@@ -1,0 +1,54 @@
+// Shared building blocks of the B1 lessons: sections, rule boxes, quizzes
+// and production tasks. Quiz prompts and explanations are English at B1 in
+// both interfaces: the quiz engine takes a Bi, so they are passed with the
+// same text in both halves (`same`).
+
+import { bi, type Bi } from '../../core/i18n';
+import type { Lesson, QuizItem, Section, Sources } from '../../core/types';
+import { shuffle } from '../../engine/quiz/shuffle';
+
+export const BLOCK = 'en-b1';
+/** Target-language text in a slot typed as Bi (quiz prompts and explanations at B1). */
+export const same = (s: string): Bi => ({ ru: s, en: s });
+
+export const text = (id: string, ru: string, en: string, step: Section['step'] = 'hook'): Section => ({ id, kind: 'text', step, body: bi(ru, en) });
+export const rule = (id: string, title: string, ruleMd: string, ru: string, examples: string[]): Section => ({ id, kind: 'widget', step: 'explain', widget: 'lang.rule', props: { cefr: 'B1', title, rule: ruleMd, ru, examples } });
+export const widget = (id: string, name: string, props: unknown, step: Section['step'] = 'practice'): Section => ({ id, kind: 'widget', step, widget: name, props });
+export const quiz = (id: string, items: QuizItem[]): Section => ({ id, kind: 'quiz', step: 'practice', items });
+/**
+ * A written production task: the learner builds the forms in a text (lang.gaps
+ * without a clip). The task line is an instruction step ('try'), not a
+ * 'practice' text: in a standalone course a practice text is a self-review
+ * writing task with its own field, which would ask for a second answer.
+ */
+export const forms = (id: string, task: Bi, textWithGaps: string): Section[] => [
+  { id: `${id}-task`, kind: 'text', step: 'try', body: task },
+  { id, kind: 'widget', step: 'practice', widget: 'lang.gaps', props: { text: textWithGaps } },
+];
+
+/**
+ * A maker of choice questions. The quiz shows options in a shuffle keyed by
+ * the item id, so the right option is placed in the source order that puts it
+ * on screen in slot 1, 2, 3 in turn (tests/quiz-position-balance.test.ts).
+ * Each lesson file makes its own, so adding a module does not move the
+ * answers of another.
+ */
+export function mcqMaker() {
+  let count = 0;
+  return function mcq(id: string, prompt: string, right: string, wrong: [string, string][], explain: string): QuizItem {
+    const full = `${BLOCK}.${id}`;
+    // Options as prose (a Bi), not as strings: the quiz sets a plain string in the code font.
+    const correct = { id: 'a', text: same(right), correct: true };
+    const others = wrong.map(([w, why], i) => ({ id: String.fromCharCode(98 + i), text: same(w), why: same(why) }));
+    const target = count++ % (others.length + 1);
+    const orders = Array.from({ length: others.length + 1 }, (_, at) => [...others.slice(0, at), correct, ...others.slice(at)]);
+    const options = orders.find((o) => shuffle(o, full).findIndex((x) => x === correct) === target) ?? orders[0];
+    return { id: full, kind: 'mcq', prompt: same(prompt), explain: same(explain), options };
+  };
+}
+
+export const CAMBRIDGE = 'https://dictionary.cambridge.org/grammar/british-grammar/';
+export const src = (en: [string, string][], ru: [string, string][]): Sources => ({ en: en.map(([title, url]) => ({ title, url })), ru: ru.map(([title, url]) => ({ title, url })) });
+export const KOKORO: [string, string] = ['Kokoro-82M: the speech model that voices the lessons', 'https://huggingface.co/hexgrad/Kokoro-82M'];
+
+export const lesson = (id: string, title: Bi, summary: Bi, minutes: number, sections: Section[], sources: Sources): Lesson => ({ id: `${BLOCK}.${id}`, block: BLOCK, title, summary, minutes, introduces: [], uses: [], tier: 'core', sections, sources });
