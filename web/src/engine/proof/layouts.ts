@@ -119,7 +119,7 @@ export const LAYOUTS: LayoutPage[] = [
   },
   {
     id: 'book',
-    title: bi('Книга «Река и город», глава 2 «Мосты», полосы 36–38', 'The book “The river and the town”, chapter 2 “Bridges”, pages 36–38'),
+    title: bi('Книга «Река и город», глава 2 «Мосты», полосы 36–38', 'The book «Река и город» (“The River and the Town”), chapter 2 «Мосты» (“Bridges”), pages 36–38'),
     kinds: ['widow', 'hyphen', 'split', 'dash', 'short-word', 'river', 'runhead', 'folio', 'footnote'],
     pages: [
       [

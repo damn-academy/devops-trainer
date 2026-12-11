@@ -41,6 +41,16 @@ import ownDashColon2 from './own-dash-colon-2.json';
 import ownTypoQuotes2 from './own-typo-quotes-2.json';
 import ownTypoDashes2 from './own-typo-dashes-2.json';
 import ownTypoNbsp2 from './own-typo-nbsp-2.json';
+import ownJobRoles1 from './own-job-roles-1.json';
+import ownJobRoles2 from './own-job-roles-2.json';
+import ownJobPath1 from './own-job-path-1.json';
+import ownJobPath2 from './own-job-path-2.json';
+import ownJobPlaces1 from './own-job-places-1.json';
+import ownJobPlaces2 from './own-job-places-2.json';
+import ownNormLexical1 from './own-norm-lexical-1.json';
+import ownNormLexical2 from './own-norm-lexical-2.json';
+import ownNormGrammar1 from './own-norm-grammar-1.json';
+import ownNormGrammar2 from './own-norm-grammar-2.json';
 import tolstoyAnna from './tolstoy-anna-1.json';
 
 /** The classic passages: the default set of the trainers on #/lab/proof and in the practice lesson. */
@@ -66,6 +76,16 @@ export const TOPIC_TEXTS: AnnotatedText[] = [
   ownTypoQuotes2,
   ownTypoDashes2,
   ownTypoNbsp2,
+  ownJobRoles1,
+  ownJobRoles2,
+  ownJobPath1,
+  ownJobPath2,
+  ownJobPlaces1,
+  ownJobPlaces2,
+  ownNormLexical1,
+  ownNormLexical2,
+  ownNormGrammar1,
+  ownNormGrammar2,
 ] as unknown as AnnotatedText[];
 
 const ALL = [...SAMPLE_TEXTS, ...TOPIC_TEXTS];

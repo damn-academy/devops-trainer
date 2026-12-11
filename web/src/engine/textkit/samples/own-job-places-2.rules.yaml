@@ -1,0 +1,20 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "будет готова‸, мы", rule: punct.subordinate }
+  - { at: "до приезда‸, поэтому", rule: punct.subordinate }
+  - { at: "назначенный день‸, перенесите", rule: punct.subordinate }
+  - { at: "получить её‸, назовите", rule: punct.subordinate }
+  - { at: "Оцените‸, пожалуйста", rule: punct.intro }
+  - { at: "пожалуйста‸, качество", rule: punct.intro }
+candidates:
+  - { at: "пришлём ‸вам‸", rule: orth.capital, wrong: ["Вам"], force: true }
+  - { at: "Если ‸вы‸ не", rule: orth.capital, wrong: ["Вы"], force: true }
+  - { at: "важно ‸ваше‸", rule: orth.capital, wrong: ["Ваше"], force: true }
+  - { at: "‸отслеживания‸", rule: orth.suffix, wrong: ["отслежевания"] }
+  - { at: "‸позвонит‸", rule: orth.root, wrong: ["пазвонит"] }
+  - { at: "‸назначенный‸", rule: orth.nn, wrong: ["назначеный"] }
+  - { at: "‸бесплатно‸", rule: orth.prefix, wrong: ["безплатно"] }
+  - { at: "‸не позднее‸", rule: orth.ne-adj, wrong: ["непозднее"], force: true }
+  - { at: "‸сотруднику‸", rule: orth.root, wrong: ["сотрутнику"] }
+  - { at: "‸пожалуйста‸", rule: orth.root, wrong: ["пожалуста"] }
+  - { at: "‸качество‸", rule: orth.root, wrong: ["качиство"] }
