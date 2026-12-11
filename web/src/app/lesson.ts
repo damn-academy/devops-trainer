@@ -51,8 +51,10 @@ const WIDGET_NAMES: Record<string, ReturnType<typeof bi>> = {
 };
 
 export function sectionName(s: Section, n: number): string {
-  const [open, close] = lang() === 'ru' ? ['«', '»'] : ['“', '”'];
-  if ('title' in s && s.title) return `${open}${t(s.title)}${close}`;
+  const ru = lang() === 'ru';
+  // A title that already has quotes gets the inner kind: «Линия времени до „сейчас“».
+  const q = (x: string) => ru ? `«${x.replace(/«/g, '„').replace(/»/g, '“')}»` : `“${x.replace(/“/g, '‘').replace(/”/g, '’')}”`;
+  if ('title' in s && s.title) return q(t(s.title));
   switch (s.kind) {
     case 'terminal':
       return t(bi('задания в терминале', 'the terminal tasks'));
@@ -62,10 +64,13 @@ export function sectionName(s: Section, n: number): string {
       return t(bi('вопросы для самопроверки', 'the check questions'));
     case 'explainer': {
       const title = registry.explainers.get(s.explainer)?.title;
-      return title ? `${open}${t(title)}${close}` : t(bi('схема', 'the diagram'));
+      return title ? q(t(title)) : t(bi('схема', 'the diagram'));
     }
     case 'widget':
       return t(WIDGET_NAMES[s.widget] ?? bi('тренажёр', 'the trainer'));
+    case 'text':
+      // Sections are not numbered on the page, so "section 5" cannot be found; name the kind instead.
+      return t(s.step === 'try' ? bi('текст задания', 'the task text') : bi('текст урока', 'the lesson text'));
     default:
       return t(bi(`раздел ${n}`, `section ${n}`));
   }
