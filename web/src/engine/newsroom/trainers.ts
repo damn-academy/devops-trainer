@@ -7,7 +7,7 @@
 import { matchQuote, type Rubric, words } from '../quiz/rubric';
 import { mulberry32 } from '../deptsim/model';
 import { OPINION as OPINION_WORDS } from './claims';
-import { HEDGE, markRe, norm, prose } from './world';
+import { markRe, norm, prose } from './world';
 
 // ── Lede ────────────────────────────────────────────────────────────────────
 
@@ -36,8 +36,8 @@ export const OPINION = OPINION_WORDS;
 const APPEAL = 'держитесь|берегите себя|друзья|дорогие|stay safe|take care|hang in there|friends|dear readers';
 /** Ways a lede names where its facts come from. */
 export const ATTRIBUTION = [
-  'по словам|по данным|по информации|по сведениям|по сообщени|сообщ|заявил|заявля|рассказал|подтверд|объявил|объявля|уточнил|пишет|написал|по оценк|пресс-служб|в (?:\\p{L}+ )?департамент\\p{L}* (?:сообщ|объяв|заяв|говор|уточн)|в «?горводоканал\\p{L}*»? (?:сообщ|говор|объяв|заяв|уточн)|в «?водоканал\\p{L}*»? (?:сообщ|говор|объяв|заяв|уточн)|говорят в',
-  'according to|said|says|told|announced|announces|confirmed|confirms|reported|reports|stated|states|spokes(?:man|woman|person)|press office|officials (?:said|say)|the (?:\\p{L}+ )*(?:department|utility|office|service|hall) (?:said|says|announced|reported|confirmed)',
+  'по словам|по данным|по информации|по сведениям|по сообщени|сообщ|заявил|заявля|рассказал|подтверд|объявил|объявля|уточнил|пишет|написал|по оценк|пресс-служб|решил|решила|решили|по решени|постановил|утвердил|одобрил|проголосова|принял\\p{L}* решени|согласно|говорится в|как следует из|в (?:\\p{L}+ )?департамент\\p{L}* (?:сообщ|объяв|заяв|говор|уточн)|в «?горводоканал\\p{L}*»? (?:сообщ|говор|объяв|заяв|уточн)|в «?водоканал\\p{L}*»? (?:сообщ|говор|объяв|заяв|уточн)|говорят в',
+  'according to|said|says|told|announced|announces|confirmed|confirms|reported|reports|stated|states|decided|decides|voted|approved|ruled|backed|passed|agreed|spokes(?:man|woman|person)|press office|officials (?:said|say)|the (?:\\p{L}+ )*(?:department|utility|office|service|hall) (?:said|says|announced|reported|confirmed)',
 ].join('|');
 
 export interface LedeCheck {
@@ -54,8 +54,10 @@ export interface LedeCheck {
 
 const states = (f: LedeFact, text: string) => f.marks.every((m) => markRe(m).test(text)) && !(f.unless ?? []).some((u) => markRe(u).test(text));
 
-/** A rumour mentioned as a rumour, with its source and a hedge, is not stated as fact. */
-const hedged = (text: string) => markRe(HEDGE).test(text) || markRe('пишут|утвержда|по словам|говорят|чат\\p{L}*|соцсет|claims?|posts?|online|social media|chat|according to|residents say|people say').test(text);
+/** Words that say a rumour is unconfirmed: naming who spreads it is not enough. */
+const DOUBT = 'не подтвержд|не подтвердил|ничем не подтвержд|слух|нет данных|неизвестно|не известно|опроверг|якобы|unconfirmed|not (?:been )?confirmed|rumou?r|no evidence|nothing confirms|denied|allegedly';
+/** A rumour mentioned as a rumour, with a word saying it is unconfirmed, is not stated as fact. */
+const hedged = (text: string) => markRe(DOUBT).test(text);
 
 export function checkLede(item: LedeItem, text: string, seconds: number): LedeCheck {
   const t = norm(text);

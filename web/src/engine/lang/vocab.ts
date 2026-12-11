@@ -58,7 +58,7 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
       return Number.isFinite(next) ? (next <= now.getTime() ? t(S.today) : new Date(next).toLocaleDateString(lang())) : t(S.never);
     };
     list.replaceChildren(h('summary', {}, t(S.dictionary)), h('table.lang-dict-table', {},
-      h('tbody', {}, ...p.items.map((it) => h('tr', {}, h('td', { lang: 'en' }, h('b', {}, it.word), ' ', h('span.small.muted', {}, it.pos)), h('td', { lang: 'en' }, it.meaning), h('td.small', {}, when(it)))))));
+      h('tbody', {}, ...p.items.map((it) => h('tr', {}, h('td', { lang: 'en' }, h('b', {}, it.word), ' ', h('span.small.muted', {}, it.pos)), h('td', {}, h('span', { lang: 'en' }, it.meaning), lang() === 'ru' && it.ru ? h('span.lang-gloss', {}, it.ru) : null), h('td.small', {}, when(it)))))));
   };
 
   const start = () => {
@@ -97,6 +97,8 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
         result === 'ok' ? t(S.right) : result === 'typo' ? t(fmt(S.rightTypo, { word: it.word })) : t(fmt(S.wrong, { word: it.word })),
         ' ',
         h('span.small.muted', {}, days > 0 ? t(fmt(S.nextIn, { when: inDays(days) })) : t(result === 'wrong' ? S.againToday : S.nextToday)),
+        // After the answer, the Russian interface adds the translation, so a learner without a dictionary is not left with a definition alone.
+        ...(lang() === 'ru' && it.ru ? [h('p.lang-gloss', {}, h('span', { lang: 'en' }, it.word), ` — ${it.ru}. `, h('span', { lang: 'en' }, it.meaning))] : []),
       );
       next.hidden = false;
       next.focus();

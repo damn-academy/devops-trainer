@@ -21,7 +21,9 @@ import type { Exam, ExamTask, Facts, Mounted } from '../core/types';
 import { openDoc } from '../engine/docs/viewer';
 import { examGate, newSeed, pickExplain, pickTasks, protocol, scoreExam, type ExamProtocol } from '../engine/quiz/exam';
 import { mountQuiz } from '../engine/quiz/render';
-import { conceptLink, emptyState, levelFor, prose, setTitle, type Page } from './common';
+import { blockCrumbs, conceptLink, emptyState, levelFor, prose, setTitle, type Page } from './common';
+import { productById } from '../core/products';
+import { isQuizCheck } from './status';
 import { mountRealCard, mountRealLab, realHowTo, type RealCardView } from './real/panel';
 import { mountLab } from './terminal-section';
 import './exam.css';
@@ -37,6 +39,11 @@ export function examsOfBlock(blockId: string): Exam[] {
 export const HONESTY = bi(
   'Мы не следим за вами и не проверяем, открыта ли у вас другая вкладка. Экзамен проверяет состояние системы, а не текст: сервис либо отвечает, либо нет. Встроенный наставник здесь выключен, открыта только официальная документация — как на настоящей работе и на CKA. Выберите режим честно. «Экзамен» — вы работаете только с документацией; так вы узнаете, где вы на самом деле, и закроете блок. «Тренировка» — с любыми помощниками; вы получите полный разбор, но блок не закроется. Если нейросеть сделает задание за вас, вы получите зелёную галочку и не получите умения, а на собеседовании вас попросят сделать то же самое при всех. Оба режима нормальные: тренировка ничем не наказывается.',
   'We do not watch you and do not check whether another tab is open. The exam checks the state of the system, not text: the service either answers or it does not. The built-in mentor is off here and only the official documentation is open — as at a real job and at the CKA. Choose the mode honestly. “Exam”: you work with the documentation only; this shows where you really are and closes the block. “Training”: any helpers you like; you get a full review, but the block does not close. If an AI does the task for you, you get a green tick and no skill, and at the interview you will be asked to do the same thing in front of people. Both modes are normal: training is never penalised.',
+);
+
+export const CHECK_HONESTY = bi(
+  'Мы не следим за вами и не проверяем, открыта ли у вас другая вкладка. Проверка показывает, что вы умеете без подсказок. Выберите режим честно. В режиме «Экзамен» вы отвечаете сами, без словаря, переводчика и нейросетей: так вы узнаете свой настоящий уровень, а сданная проверка засчитает уроки модуля. В режиме «Тренировка» можно пользоваться чем угодно, и после каждого ответа вы увидите разбор, но тренировочная попытка в курс не засчитывается. Оба режима нормальные, и за тренировку ничего не снимается.',
+  'We do not watch you and do not check whether another tab is open. The check shows what you can do without help. Choose the mode honestly. In “Exam” mode you answer on your own, without a dictionary, a translator or AI: this shows your real level, and if you pass, the lessons of the module count as done. In “Training” mode you may use anything and see a review after each answer, but a training attempt does not count towards the course. Both modes are fine: training is never penalised.',
 );
 
 const E = {
@@ -78,6 +85,11 @@ const E = {
   task: bi('Задача', 'Task'),
   story: bi('Ситуация', 'The situation'),
   back: bi('К блоку', 'Back to the block'),
+  backCourse: bi('К курсу', 'Back to the course'),
+  submitCheck: bi('Завершить проверку', 'Finish the check'),
+  checkPassed: bi('Проверка сдана', 'Check passed'),
+  checkFailed: bi('Проверка пока не сдана', 'Check not passed yet'),
+  credited: bi('Уроки этого модуля засчитаны: на странице курса у них стоит отметка «засчитан проверкой модуля».', 'The lessons of this module now count as done: the course page marks them as credited by the module check.'),
 };
 
 function fmtDate(iso: string): string {
@@ -112,7 +124,10 @@ export function examPage(id: string): Page {
   const root = h('div.exam.ex2');
   const mounts: Mounted[] = [];
   const disposeAll = () => mounts.splice(0).forEach((m) => m.dispose());
-  const crumbs = () => h('nav.crumbs', {}, crumbProfession(), block ? [' › ', h('a', { href: href({ name: 'block', id: block.id }) }, t(block.title))] : null);
+  const product = productById(exam.block);
+  const check = isQuizCheck(exam);
+  const crumbs = () => product ? blockCrumbs(exam.block) : h('nav.crumbs', {}, crumbProfession(), block ? [' › ', h('a', { href: href({ name: 'block', id: block.id }) }, t(block.title))] : null);
+  const backHref = product?.kind === 'course' ? href({ name: 'course', id: exam.block }) : block ? href({ name: 'block', id: block.id }) : null;
 
   const intro = () => {
     disposeAll();
@@ -130,9 +145,9 @@ export function examPage(id: string): Page {
         {},
         exam.minutes ? h('li', {}, icon('bolt'), ' ', `${exam.minutes} ${t(E.minutes)}. `, t(exam.hardTimer ? E.hard : E.soft)) : null,
         h('li', {}, icon('check'), ' ', t(fmt(critical ? E.pass : E.passOnly, { p: Math.round(exam.pass * 100) })), critical ? ` ${count(critical, ['критическое задание', 'критических задания', 'критических заданий'], ['critical task', 'critical tasks'])}.` : ''),
-        h('li', {}, icon('doc'), ' ', `${t(E.allowed)}: `, exam.allowedDocs.join(', ')),
+        exam.allowedDocs.length ? h('li', {}, icon('doc'), ' ', `${t(E.allowed)}: `, exam.allowedDocs.join(', ')) : null,
       ),
-      h('blockquote.ex2-honesty', {}, t(HONESTY)),
+      h('blockquote.ex2-honesty', {}, t(check ? CHECK_HONESTY : HONESTY)),
       gate.passed ? h('p.small', {}, t(E.passedBefore)) : null,
       !gate.allowed && gate.opensAt ? h('p.small.muted', {}, t(fmt(E.gate, { d: fmtDate(gate.opensAt) }))) : null,
       h(
@@ -171,7 +186,7 @@ export function examPage(id: string): Page {
         const left = Math.max(0, exam.minutes - elapsed);
         timer.textContent = `${Math.floor(left)}:${String(Math.floor((left % 1) * 60)).padStart(2, '0')}`;
         timer.classList.toggle('over', left <= 10);
-        if (left <= 0 && !submitted) submit();
+        if (left <= 0 && !submitted) submit(true);
       } else {
         timer.textContent = `${Math.floor(elapsed)} / ${exam.minutes} ${t(E.minutes)}`;
         // The timer keeps its colour until the last ten minutes (10 §6.6).
@@ -180,7 +195,7 @@ export function examPage(id: string): Page {
     };
     const iv = window.setInterval(tick, 1000);
     mounts.push({ dispose: () => clearInterval(iv) });
-    const docsBtn = h('button.btn.ghost.small', { type: 'button', onclick: () => openDoc({}, { mode: 'exam', allowed: exam.allowedDocs, via: 'exam' }) }, icon('doc'), t(E.docs));
+    const docsBtn = check ? null : h('button.btn.ghost.small', { type: 'button', onclick: () => openDoc({}, { mode: 'exam', allowed: exam.allowedDocs, via: 'exam' }) }, icon('doc'), t(E.docs));
     const list = h('ol.exam-tasks.ex2-tasks');
     const realCards: RealCardView[] = [];
     // With an in-tab lab the machines report their facts themselves: no paste panel.
@@ -194,7 +209,11 @@ export function examPage(id: string): Page {
       const host = h('div');
       const tags = [count(task.weight, ['балл', 'балла', 'баллов'], ['point', 'points']), task.critical ? t(E.critical) : '', task.beyond ? t(E.beyond) : ''].filter(Boolean).join(' · ');
       list.append(h('li.ex2-card', { 'data-feedback-id': task.id, 'data-critical': task.critical ? 'true' : undefined }, h('p.ex2-card-head', {}, h('span', {}, `${t(E.task)}\u00a0${i + 1}`), h('span.muted', {}, tags)), host));
-      if (task.kind === 'quiz') mounts.push(mountQuiz(host, task.item, { context: 'exam', feedback: mode === 'training', md: (b) => prose(b), onAnswered: (g) => setResult(task.id, g.correct ? 1 : g.score) }));
+      if (task.kind === 'quiz') {
+        mounts.push(mountQuiz(host, task.item, { context: 'exam', feedback: mode === 'training', md: (b) => prose(b), onAnswered: (g) => setResult(task.id, g.correct ? 1 : g.score) }));
+        // A quiz check explains how to answer once, above the first question, not under each of them.
+        if (check && i > 0) host.querySelector<HTMLElement>('.task-guide')?.setAttribute('hidden', '');
+      }
       else if (task.kind === 'real') {
         const card = mountRealCard(task.real, { feedback: mode === 'training', onScore: (sc) => setResult(task.id, sc), where: exam.inTab ? 'tab' : 'own', machines: () => lab?.el ?? tabLab?.el ?? null, howAbove: true });
         realCards.push(card);
@@ -215,9 +234,17 @@ export function examPage(id: string): Page {
           }),
         );
     });
-    const submitBtn = h('button.btn.primary', { type: 'button', onclick: () => submit() }, t(E.submit));
-    const submit = () => {
+    const submitBtn = h('button.btn.primary', { type: 'button', onclick: () => submit() }, t(check ? E.submitCheck : E.submit));
+    let warned = false;
+    const submit = (force = false) => {
       if (submitted) return;
+      // A check finished with questions left unanswered: say so once before it is graded.
+      const open = check ? tasks.filter((x) => x.kind === 'quiz' && !results.has(x.id)).length : 0;
+      if (open && !warned && !force) {
+        warned = true;
+        submitBtn.before(h('p.small.ex2-open', { role: 'status' }, t(fmt(bi('Без ответа осталось вопросов: {n}. Они будут засчитаны как неверные. Чтобы всё равно завершить проверку, нажмите кнопку ещё раз.', 'Questions without an answer: {n}. They count as wrong. To finish the check anyway, press the button again.'), { n: open }))));
+        return;
+      }
       submitted = true;
       disposeAll();
       explainStep(mode, seed, tasks, results, started);
@@ -287,9 +314,11 @@ export function examPage(id: string): Page {
     });
     const gaps = [...new Set(tasks.filter((x) => (results.get(x.id) ?? 0) < 1).flatMap(taskConcepts))];
     clear(root);
+    // The result opens at its title and score, not where the last question was.
+    requestAnimationFrame(() => window.scrollTo({ top: 0 }));
     put(root, 
       crumbs(),
-      h('h1', {}, t(mode === 'training' ? E.trainingDone : s.passed ? E.passed : E.failed)),
+      h('h1', {}, t(mode === 'training' ? E.trainingDone : s.passed ? (check ? E.checkPassed : E.passed) : (check ? E.checkFailed : E.failed))),
       h(
         'p.lede.ex2-score',
         {},
@@ -301,13 +330,16 @@ export function examPage(id: string): Page {
       h(
         'ul.placement-results.ex2-results',
         {},
-        ...tasks.map((x) => {
+        // Missed tasks come first, so a learner sees what to review without scrolling past the right ones.
+        // The class is "miss", not "skip": .skip is the global skip link, which is moved off screen.
+        ...[...tasks].sort((a, b) => Number((results.get(a.id) ?? 0) >= 1) - Number((results.get(b.id) ?? 0) >= 1)).map((x) => {
           const ok = (results.get(x.id) ?? 0) >= 1;
-          return h('li', { class: ok ? 'ok' : x.critical ? 'err' : 'skip' }, h('span.st-icon', { 'aria-hidden': 'true' }, ok ? '✓' : x.critical ? '⨯' : '·'), h('div', {}, ...renderInline(taskTitle(x)), x.kind === 'quiz' ? referenceAnswer(x.item) : null), h('span.muted.small', {}, ` — ${count(x.weight, ['балл', 'балла', 'баллов'], ['point', 'points'])}${x.critical ? ', ' + t(E.critical) : ''}${x.beyond ? ', ' + t(E.beyond) : ''}`));
+          return h('li', { class: ok ? 'ok' : x.critical ? 'err' : 'miss' }, h('span.st-icon', { 'aria-hidden': 'true' }, ok ? '✓' : '⨯'), h('div', {}, ...renderInline(taskTitle(x)), x.kind === 'quiz' ? referenceAnswer(x.item) : null), h('span.muted.small', {}, ` — ${count(x.weight, ['балл', 'балла', 'баллов'], ['point', 'points'])}${x.critical ? ', ' + t(E.critical) : ''}${x.beyond ? ', ' + t(E.beyond) : ''}`));
         }),
       ),
       explain.length ? h('p', {}, t(proto.readinessMark ? E.ready : E.notReady)) : null,
-      h(
+      check && mode === 'exam' && s.passed && product?.kind === 'course' ? h('p', {}, t(E.credited)) : null,
+      check ? null : h(
         'section.ex2-trail',
         {},
         h('h2', {}, t(E.trail)),
@@ -321,9 +353,9 @@ export function examPage(id: string): Page {
         {},
         h('button.btn', { type: 'button', onclick: () => downloadFile(`protocol-${exam.id}-${proto.finished.slice(0, 10)}.json`, JSON.stringify(proto, null, 2)) }, icon('download'), t(E.protocol)),
         h('button.btn.ghost', { type: 'button', onclick: () => window.print() }, t(E.print)),
-        block ? h('a.btn.ghost', { href: href({ name: 'block', id: block.id }) }, t(E.back)) : null,
+        backHref ? h('a.btn.ghost', { href: backHref }, t(product?.kind === 'course' ? E.backCourse : E.back)) : null,
       ),
-      h('p.small.muted', {}, t(E.notCert)),
+      check ? null : h('p.small.muted', {}, t(E.notCert)),
     );
   };
 

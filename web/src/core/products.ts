@@ -120,7 +120,7 @@ export const PRODUCTS: Product[] = [
       'Профессия целиком: от новостной заметки до расследования, от проверки фактов до работы главного редактора, с практикой в симуляторе редакции.',
       'The whole profession: from a news item to an investigation, from fact-checking to running a newsroom, with practice in a newsroom simulator.',
     ),
-    courses: ['journalist-0'],
+    courses: ['journalist-0', 'journalist-1'],
   },
   {
     kind: 'course',
@@ -129,8 +129,19 @@ export const PRODUCTS: Product[] = [
     hidden: true,
     title: bi('Что делает журналист', 'What a journalist does'),
     summary: bi(
-      'Первый курс профессии «Журналист»: смена в симуляторе редакции и три тренажёра — лид, перевёрнутая пирамида и фактчекинг.',
+      'Вводный курс профессии «Журналист»: смена в симуляторе редакции и три тренажёра — лид, перевёрнутая пирамида и фактчекинг.',
       'Course 0 of the journalist profession: a shift in the newsroom simulator and three trainers: the lede, the inverted pyramid and fact-checking.',
+    ),
+  },
+  {
+    kind: 'course',
+    id: 'journalist-1',
+    category: 'text-media',
+    hidden: true,
+    title: bi('Новости', 'News'),
+    summary: bi(
+      'Курс 1 профессии «Журналист»: как отобрать новость, отделить факт от мнения, назвать источник, процитировать человека, написать лид и заголовок, не ошибиться в числах и исправить ошибку. В конце — тестовое задание, как при приёме в редакцию.',
+      'Course 1 of the journalist profession: choosing news, separating fact from opinion, naming sources, quoting people, writing the lede and the headline, getting numbers right and correcting mistakes. It ends with a test assignment of the kind newsrooms give applicants.',
     ),
   },
   {
@@ -407,7 +418,7 @@ export const PRODUCTS: Product[] = [
     category: 'languages',
     title: bi('Английский B1: самостоятельный пользователь', 'English B1: independent user'),
     summary: bi('Курс уровня B1 в линейке общего английского.', 'The B1 level of General English.'),
-    subtitle: bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Подробнее». Сейчас открыт модуль 2, «Рассказы о прошлом».', 'Rules are in English, with a short Russian summary under “More detail”. Module 2, “Narratives”, is open.'),
+    subtitle: bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Подробнее». Сейчас открыты модули 1 и 2: «Что с вами уже случалось» и «Рассказы о прошлом».', 'Rules and explanations are in English. Modules 1 and 2, “Life so far” and “Narratives”, are open.'),
   },
   {
     kind: 'workshop',

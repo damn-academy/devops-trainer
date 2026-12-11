@@ -9,6 +9,7 @@ import { terminalRegistry } from '../src/engine/terminal/registry';
 
 const manifest = toManifest(registry);
 const json = JSON.stringify(manifest);
+// Raised with each content wave; the English school and the journalism course brought it past 155 kB.
 const MANIFEST_BUDGET = 165_000;
 
 describe('course manifest', () => {

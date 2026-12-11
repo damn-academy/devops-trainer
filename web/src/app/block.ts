@@ -16,6 +16,16 @@ import { examsOfBlock } from './exam-page';
 import { lessonComplete, lessonStatus, placementDisposition, remainingShare } from './status';
 import { mountLab } from './terminal-section';
 import { crumbProfession } from './common';
+import { PRODUCTS, productById } from '../core/products';
+
+/** The breadcrumb of a block page: a course leads back to its profession and its own page, a profession block to the profession. */
+function blockPageCrumb(id: string): (HTMLElement | string)[] {
+  const course = productById(id);
+  if (course?.kind !== 'course') return [crumbProfession()];
+  const prof = PRODUCTS.find((p) => p.kind === 'profession' && p.courses?.includes(id));
+  const courseLink = h('a', { href: href({ name: 'course', id }) }, t(course.title));
+  return prof ? [h('a', { href: href({ name: 'profession', id: prof.id }) }, t(prof.title)), ' › ', courseLink] : [courseLink];
+}
 
 const DISPOSITION = {
   credited: bi('Зачтено проверкой уровня: урок можно пропустить или пройти, чтобы повторить тему', 'Credited by the level check: skip it or take it as a refresher'),
@@ -68,7 +78,7 @@ export function blockPage(id: string): Page {
       h(
         'header.block-head',
         {},
-        h('nav.crumbs', {}, crumbProfession()),
+        h('nav.crumbs', {}, ...blockPageCrumb(b.id)),
         h('h1', {}, t(b.title)),
         h('p.lede', {}, t(b.summary)),
       ),

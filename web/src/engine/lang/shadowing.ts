@@ -93,8 +93,17 @@ export function mountShadowing(el: HTMLElement, p: ShadowingProps, ctx: WidgetCt
     const nav = h('div.tr-actions', {},
       index > 0 ? h('button.btn.ghost', { type: 'button', onclick: () => { index--; saveDraft(key, index); draw(); } }, '←') : null,
       index < p.items.length - 1 ? h('button.btn', { type: 'button', onclick: () => { index++; saveDraft(key, index); draw(); } }, t(S.next)) : null);
-    const fallback = h('button.btn.ghost', { type: 'button', onclick: () => { finish(index); fallback.disabled = true; } }, t(S.noMic)) as HTMLButtonElement;
-    body.replaceChildren(h('p.small.muted', {}, t(fmt(S.phrase, { n: index + 1, total: p.items.length }))), playerHost, recHost, fallback, out, nav);
+    const counter = h('p.small.muted');
+    const showCount = () => { counter.textContent = `${t(fmt(S.phrase, { n: index + 1, total: p.items.length }))} · ${t(fmt(S.phrasesDone, { n: done.size, total: p.items.length }))}`; };
+    showCount();
+    const status = h('p.small', { 'aria-live': 'polite' }, done.has(index) ? t(S.phraseDone) : '');
+    // Always available: a learner without a microphone, or in a noisy car, repeats aloud and moves on.
+    const fallback = h('button.btn', { type: 'button', disabled: done.has(index), onclick: () => {
+      finish(index); fallback.disabled = true; showCount();
+      status.textContent = t(done.size === p.items.length ? S.shadowSaidAll : S.phraseDone);
+      if (done.size < p.items.length && index < p.items.length - 1) { index++; saveDraft(key, index); window.setTimeout(draw, 700); }
+    } }, t(S.noMic)) as HTMLButtonElement;
+    body.replaceChildren(counter, playerHost, recHost, h('div.tr-actions', {}, fallback), status, out, nav);
     player = mountPlayer(playerHost, { course: p.course, clip: item.clip, transcript: 'shown' });
     if (!models.has(item.clip)) models.set(item.clip, decodeTo16k(clipUrl(p.course, item.clip, 'opus')));
     rec = mountRecorderUi(recHost, {
@@ -107,7 +116,7 @@ export function mountShadowing(el: HTMLElement, p: ShadowingProps, ctx: WidgetCt
           const r = compareReadAloud(model, side.words, samples);
           out.replaceChildren(report(r));
           ctx.record({ kind: 'x.lang.shadow', clip: item.clip, tempo: Number(r.tempo.toFixed(2)), comments: r.comments.map((c) => c.kind) });
-          if (r.words.length) finish(index);
+          if (r.words.length) { finish(index); showCount(); status.textContent = t(S.phraseDone); }
           if (done.size === p.items.length) out.append(h('p.lang-good', {}, t(S.shadowAll)));
         } catch (e) {
           out.replaceChildren(h('p.err', {}, (e as Error).message));

@@ -42,6 +42,10 @@ describe('lede trainer', () => {
     const r = checkLede(bridge, 'Северный мост закрыт для машин из-за трещины в опоре, сообщил департамент транспорта; в чате жителей пишут, что мост вот-вот рухнет, но это не подтверждено.', 30);
     expect(r.rumours).toEqual([]);
   });
+  it('wants a rumour called unconfirmed, not only attributed to a chat', () => {
+    const r = checkLede(bridge, 'Северный мост закрыт для машин из-за трещины в опоре, сообщил департамент транспорта; в чате пишут, что мост вот-вот рухнет.', 30);
+    expect(r.rumours).toEqual(['collapse']);
+  });
   it('counts emoji and appeals as opinion', () => {
     expect(checkLede(bridge, 'Северный мост закрыт 😱 держитесь!', 30).opinion.length).toBeGreaterThan(0);
   });
@@ -126,7 +130,7 @@ describe('widgets', () => {
     const m = mountNewsroom(el, { scenario: 'news.chem-fire' }, c, offline);
     const click = (text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent === text)!.click();
     click('Начать смену');
-    [...el.querySelectorAll('button')].find((b) => b.textContent === 'Позвонить')!.click();
+    [...el.querySelectorAll('button')].find((b) => b.textContent === 'Связаться')!.click();
     const q = el.querySelector('textarea[aria-label="Ваш вопрос"]') as HTMLTextAreaElement;
     q.value = 'Что горит?';
     q.dispatchEvent(new Event('input'));

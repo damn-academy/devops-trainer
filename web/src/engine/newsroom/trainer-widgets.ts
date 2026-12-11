@@ -12,6 +12,7 @@ import { exchange, type Exchange, type ExchangeAi } from './exchange';
 import { css } from './widget';
 import { T, nplural, tx } from './strings';
 import { prose } from './world';
+import { q } from './drill-strings';
 import { LEDE_RUBRIC, VERDICTS, checkFactcheck, checkLede, checkPyramid, ledeRubricPrompt, shuffled, type FactcheckAnswer, type Verdict } from './trainers';
 
 const mark = (ok: boolean) => (ok ? '✓ ' : '✗ ');
@@ -27,10 +28,17 @@ const button = (label: string, onclick: () => void) => {
   return b;
 };
 
-export function mountLede(el: HTMLElement, _props: unknown, ctx: WidgetCtx, service: ExchangeAi = ai(), now: () => number = () => Date.now()): Mounted {
+/** Props of the lede trainer: which fact sets this lesson uses (all by default). */
+export interface LedeProps { items?: string[] }
+/** Props of the pyramid trainer: which story this lesson uses (the library story by default). */
+export interface PyramidProps { item?: string }
+
+export function mountLede(el: HTMLElement, props: unknown, ctx: WidgetCtx, service: ExchangeAi = ai(), now: () => number = () => Date.now()): Mounted {
   const { root, done } = frame(el);
   const language = lang() === 'en' ? 'en' : 'ru';
-  const { LEDES } = trainerData(language);
+  const wanted = (props as LedeProps | undefined)?.items;
+  const all = trainerData(language).LEDES;
+  const LEDES = wanted?.length ? all.filter((l) => wanted.includes(l.id)) : all;
   let index = randomSeed() % LEDES.length;
   let started = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -49,8 +57,12 @@ export function mountLede(el: HTMLElement, _props: unknown, ctx: WidgetCtx, serv
       const tick = () => { left.textContent = `${tx(T.left)}: ${nplural(Math.max(0, item.seconds - Math.floor((now() - started) / 1000)), T.seconds)}`; };
       tick();
       timer = setInterval(tick, 500);
+      queueMicrotask(() => box.scrollIntoView?.({ block: 'start' }));
       box.replaceChildren(h('ul', {}, ...item.facts.map((f) => h('li', {}, prose(f.text)))), left, ta, button(tx(T.ledeCheck), () => {
         clearInterval(timer);
+        // The clock stops with the check; the verdict is brought into view.
+        left.textContent = `${tx(T.left)}: ${nplural(Math.max(0, item.seconds - Math.floor((now() - started) / 1000)), T.seconds)} · ${tx(T.stopped)}`;
+        queueMicrotask(() => result.scrollIntoView?.({ block: 'start' }));
         const r = checkLede(item, ta.value, (now() - started) / 1000);
         result.replaceChildren(
           h('p', {}, h('strong', {}, tx(r.passed ? T.passed : T.notPassed))),
@@ -69,9 +81,12 @@ export function mountLede(el: HTMLElement, _props: unknown, ctx: WidgetCtx, serv
           const g = parseGrader(answer);
           if (!g?.answers[0]?.criteria?.length) {
             // A cut-off or malformed answer: say so and keep the request open for another try.
-            result.append(h('p.nr-msg', { role: 'status' }, tx(T.graderFailed)));
+            result.querySelector('.nr-grader-failed')?.remove();
+            result.append(h('p.nr-msg.nr-grader-failed', { role: 'status' }, tx(T.graderFailed)));
             return;
           }
+          // A later successful grade replaces the message about a failed one.
+          result.querySelector('.nr-grader-failed')?.remove();
           const scores: CriterionScore[] = verifyScores(g.answers[0].criteria, text);
           ex?.dispose();
           result.append(h('h4', {}, tx(T.rubric)), h('ul', {}, ...LEDE_RUBRIC.criteria.map((c) => {
@@ -101,11 +116,21 @@ export function mountLede(el: HTMLElement, _props: unknown, ctx: WidgetCtx, serv
   return { dispose() { clearInterval(timer); ex?.dispose(); done(); } };
 }
 
-export function mountPyramid(el: HTMLElement, _props: unknown, ctx: WidgetCtx): Mounted {
-  const { PYRAMID } = trainerData(lang() === 'en' ? 'en' : 'ru');
+export function mountPyramid(el: HTMLElement, props: unknown, ctx: WidgetCtx): Mounted {
+  const { PYRAMIDS } = trainerData(lang() === 'en' ? 'en' : 'ru');
+  const wanted = (props as PyramidProps | undefined)?.item;
+  const PYRAMID = PYRAMIDS.find((x) => x.id === wanted) ?? PYRAMIDS[0];
   const { root, done } = frame(el);
   let order = shuffled(PYRAMID, randomSeed());
   const result = h('div', { role: 'status' });
+  // The start of a paragraph, cut at a word boundary.
+  const start = (id: string) => {
+    const text = prose(PYRAMID.paragraphs.find((p) => p.id === id)!.text);
+    if (text.length <= 70) return text;
+    const cut = text.slice(0, 70);
+    return `${cut.slice(0, cut.lastIndexOf(' '))}…`;
+  };
+  const lostText = (id: string) => q(start(id));
   const draw = () => {
     const list = h('ol', {}, ...order.map((pid, i) => h('li', {},
       h('p', {}, prose(PYRAMID.paragraphs.find((p) => p.id === pid)!.text)),
@@ -118,10 +143,10 @@ export function mountPyramid(el: HTMLElement, _props: unknown, ctx: WidgetCtx): 
         h('p', {}, h('strong', {}, tx(r.passed ? T.passed : T.notPassed))),
         h('p', {}, `${tx(T.order)}: ${r.correctPairs} / ${r.pairs} (${r.score}%)`),
         r.misplaced.length
-          ? h('ul', {}, ...r.misplaced.map((m) => h('li', {}, `«${prose(PYRAMID.paragraphs.find((p) => p.id === m.id)!.text).slice(0, 60)}…» ${tx(m.move === 'up' ? T.moveUp : T.moveDown)}`)))
+          ? h('ul', {}, ...r.misplaced.map((m) => h('li', {}, `${q(start(m.id))} ${tx(m.move === 'up' ? T.moveUp : T.moveDown)}`)))
           : h('p', {}, tx(T.allInPlace)),
         h('h4', {}, tx(T.cut)),
-        h('ul', {}, ...r.cuts.map((c) => h('li', {}, `${nplural(c.keep, T.keep)}: `, c.lost.length ? h('span.nr-false', {}, `${tx(T.lost)} (${c.lost.length})`) : '✓'))));
+        h('ul', {}, ...r.cuts.map((c) => h('li', {}, `${nplural(c.keep, T.keep)}: `, c.lost.length ? h('span.nr-false', {}, `${tx(T.lost)}: ${c.lost.map(lostText).join('; ')}`) : '✓'))));
       if (r.passed) ctx.complete();
     }), result);
   };

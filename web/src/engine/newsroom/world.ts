@@ -5,8 +5,13 @@ import { mulberry32 } from '../deptsim/model';
 import type { Difficulty, Doc, Fact, LevelParams, Post, Scenario, Source } from './types';
 
 /** Remove the placeholder marker from authored prose before it is shown. */
+/** Scenario text for display: without a draft mark, with no-break spaces after numbers and «№» and before a dash. */
 export function prose(s: string): string {
-  return s.replace(/^RU-DRAFT:\s*/, '');
+  return s
+    .replace(/^RU-DRAFT:\s*/, '')
+    .replace(/(\d) (?=[%\p{L}])/gu, '$1\u00a0')
+    .replace(/№ (?=\d)/g, '№\u00a0')
+    .replace(/ (?=—)/g, '\u00a0');
 }
 
 /** FNV-1a of a string, to derive one stream seed per subsystem. */
@@ -85,10 +90,10 @@ export function maskNumbers(s: string): string {
  */
 export const HEDGE = [
   'провер\\p{L}* верси', 'верси[яюиейм]', 'якобы', 'не подтвержд', 'не подтвердил', 'не подтвердил\\p{L}*', 'слух', 'фейк', 'ложн', 'опроверг', 'не соответству',
-  'в соцсетях (?:пишут|сообщают|утверждают|говорят)', 'пишут в соцсетях', 'в сети (?:пишут|утверждают)', 'предположительно', 'возможно', 'выясня', 'устанавлива', 'нет данных', 'не известно', 'неизвестно', 'проверяют',
+  'в соцсетях (?:пишут|сообщают|утверждают|говорят|распространя\\p{L}*|появил\\p{L}*|гуляет|ходит|ходят)', 'пишут в соцсетях', 'в сети (?:пишут|утверждают)', 'распространя\\p{L}*', 'не подтвердил\\p{L}* ни од', 'не подтверждены', 'предположительно', 'возможно', 'выясня', 'устанавлива', 'нет данных', 'не известно', 'неизвестно', 'проверяют',
   // English: a version, a rumour or a doubt.
   'allegedly', 'reportedly', 'rumou?rs?', 'unconfirmed', 'not (?:been |yet been )?confirmed', 'could not (?:be )?confirm', 'cannot (?:be )?confirm', 'fake', 'false', 'hoax', 'debunk',
-  'denied', 'denies', 'social media (?:users |posts )?(?:claim|say|report)', 'posts (?:online |on social media )?claim', 'claims? (?:online|on social media)', 'possibly', 'may have', 'might have',
+  'denied', 'denies', 'social media (?:users |posts )?(?:claim|say|report)', 'posts (?:online |on social media )?claim', 'claims? (?:online|on social media)', 'circulat\\p{L}*', 'on social media', 'possibly', 'may have', 'might have',
   'under investigation', 'being investigated', 'looking into', 'no data', 'not known', 'unknown', 'unclear', '(?:is|are) checking', 'being checked', 'versions?',
 ].join('|');
 

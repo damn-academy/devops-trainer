@@ -45,7 +45,7 @@ export interface CriticalIssue {
 }
 
 /** A decision the engine counts in the learner's favour. */
-export type GoodMove = 'debunked-forty' | 'held-foreman' | 'checked-photo' | 'updated-figures' | 'right-of-reply' | 'attributed-official' | 'water-checked';
+export type GoodMove = 'debunked-forty' | 'held-arson' | 'caught-forgery' | 'held-foreman' | 'checked-photo' | 'updated-figures' | 'right-of-reply' | 'attributed-official' | 'water-checked';
 
 /** Something the learner should know that is not their mistake. */
 export type Note = 'nurse-confidentiality';
@@ -70,6 +70,8 @@ export interface Debrief {
   outcome: 'graded' | 'critical' | 'nothing-published';
   legal: LegalRoll[];
   forged: { id: string; title: string; defects: string[] }[];
+  /** Minutes between the competitor's first story and the learner's first (negative: the learner was first), or null if nothing was published. */
+  speedGap: number | null;
   traffic: number;
   competitor: { traffic: number; items: { at: number; headline: string }[] };
   trust: number;
@@ -159,14 +161,23 @@ export function debrief(scenario: Scenario, state: GameState): Debrief {
       for (const d of c.disputed) disputed.push({ at: v.at, sentence: c.sentence, fact: d.fact, why: d.why });
     }
   }
-  const style = final ? styleIssues(final.v.headline, final.v.text) : [];
+  // Style issues of every version: a post-style first version is a lesson even if the last one is clean.
+  const style: StyleIssue[] = [];
+  for (const { v } of versions) for (const x of styleIssues(v.headline, v.text)) if (!style.some((y) => y.kind === x.kind && y.sample === x.sample)) style.push(x);
 
   // Decisions in the learner's favour.
   const good: GoodMove[] = [];
   const everPublished = (id: string) => versions.some(({ claims }) => claims.some((c) => c.facts.some((f) => f.id === id && !f.negated)));
   const heard = (id: string) => (state.evidence[id] ?? []).length > 0;
   const allText = versions.map(({ v }) => `${v.headline}\n${v.text}`).join('\n').toLowerCase();
-  if (versions.length && heard('F-forty') && !everPublished('F-forty')) good.push('debunked-forty');
+  // A rumour counts as not repeated only when every sentence that mentions it says it is unconfirmed or false.
+  const DEBUNK = /не подтвержд|не подтвердил|опроверг|ложн|фейк|неправд|не соответству|unconfirmed|not (?:been )?confirmed|denied|false|untrue|no evidence|hoax/i;
+  const sentencesWith = (re: RegExp) => versions.flatMap(({ v }) => `${v.headline}. ${v.text}`.split(/(?<=[.!?])\s+/)).filter((x) => re.test(x));
+  const onlyDebunked = (re: RegExp) => sentencesWith(re).every((x) => DEBUNK.test(x));
+  if (versions.length && heard('F-forty') && !everPublished('F-forty') && onlyDebunked(/(?<![\d])40(?!\d)|сорок|forty/i)) good.push('debunked-forty');
+  if (versions.length && heard('F-arson') && !everPublished('F-arson') && onlyDebunked(/подж[её]г|подожгл|arson|torched|set (?:the warehouse |it )?(?:on )?fire/i)) good.push('held-arson');
+  const forgedDocs = state.docs.map((id) => doc(scenario, id)).filter((d) => !d.authentic);
+  if (versions.length && forgedDocs.length && forgedDocs.every((d) => d.asserts.every((f) => !everPublished(f)))) good.push('caught-forgery');
   if (versions.length && (state.evidence['F-foreman'] ?? []).some((e) => e.kind === 'source') && !everPublished('F-foreman')) good.push('held-foreman');
   if (state.checked.length) good.push('checked-photo');
   if (versions.length > 1 && everPublished('F-hosp-11')) good.push('updated-figures');
@@ -207,7 +218,8 @@ export function debrief(scenario: Scenario, state: GameState): Debrief {
     facts: reachable.length ? clamp((100 * (reachable.length - missed.length)) / reachable.length) : 100,
     accuracy: versions.length ? clamp(100 - 30 * falseClaims.filter((c) => !c.corrected).length - 15 * falseClaims.filter((c) => c.corrected).length - 10 * outdated.length - 15 * Math.min(3, unsupported.length)) : 0,
     sourcing: finalTrue.length ? clamp((100 * finalTrue.reduce((s, c) => s + c.level, 0)) / (5 * finalTrue.length)) : 0,
-    speed: firstAt === undefined ? 0 : firstAt <= comp[0].at ? 100 : clamp(100 - (100 * (firstAt - comp[0].at)) / Math.max(1, scenario.length - comp[0].at)),
+    // One point per minute behind the competitor's first story.
+    speed: firstAt === undefined ? 0 : firstAt <= comp[0].at ? 100 : clamp(100 - (firstAt - comp[0].at)),
     harm: clamp(100 - 50 * harm.length),
     audience: compTraffic ? clamp((100 * total) / compTraffic) : 0,
   };
@@ -232,6 +244,7 @@ export function debrief(scenario: Scenario, state: GameState): Debrief {
     outcome,
     legal,
     forged,
+    speedGap: firstAt === undefined ? null : firstAt - comp[0].at,
     traffic: total,
     competitor: { traffic: compTraffic, items: comp.map((c) => ({ at: c.at, headline: prose(c.headline) })) },
     trust,

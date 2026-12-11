@@ -21,16 +21,16 @@ export function clipText(id: string): string {
 }
 
 export const WORDS: LexItem[] = [
-  { id: 'book#arrange', word: 'book', pos: 'verb', forms: ['booked', 'booking', 'books'], meaning: 'to arrange to have a room, a seat or a ticket at a particular time', example: 'We had booked a small flat near the river.', audio: 'word-book' },
-  { id: 'look-forward-to#wait-happily', word: 'look forward to', pos: 'phrasal verb + noun or -ing', forms: ['looking forward to', 'looked forward to'], meaning: 'to feel happy about something that is going to happen', example: 'We were really looking forward to it.', audio: 'word-look-forward-to' },
-  { id: 'realise#notice', word: 'realise', pos: 'verb', forms: ['realised', 'realize', 'realized'], meaning: 'to suddenly understand or notice something', example: 'Dan realised that he had left his phone in the café.', audio: 'word-realise' },
-  { id: 'owner#belongs', word: 'owner', pos: 'noun', forms: ['owners'], meaning: 'the person something belongs to, such as a shop or a café', example: 'The owner told us about a festival.', audio: 'word-owner' },
-  { id: 'delay#later', word: 'delay', pos: 'verb, often passive: be delayed', forms: ['delayed', 'delays'], meaning: 'to make something happen later than planned', example: 'Our flight was delayed by two hours.', audio: 'word-delay' },
-  { id: 'luggage#bags', word: 'luggage', pos: 'noun, uncountable', meaning: 'the bags and cases you take on a journey', example: 'We left our luggage at the hotel and went for a walk.', audio: 'word-luggage' },
-  { id: 'miss#too-late', word: 'miss', pos: 'verb', forms: ['missed', 'missing', 'misses'], meaning: 'to arrive too late to get on a train, bus or plane', example: 'We missed the last train into the city.', audio: 'word-miss' },
-  { id: 'sightseeing#visit', word: 'sightseeing', pos: 'noun, uncountable', meaning: 'visiting famous or interesting places as a tourist', example: 'We spent the whole morning sightseeing.', audio: 'word-sightseeing' },
-  { id: 'unforgettable#remember', word: 'unforgettable', pos: 'adjective', meaning: 'so special that you will always remember it', example: 'The view from the top was unforgettable.', audio: 'word-unforgettable' },
-  { id: 'eventually#in-the-end', word: 'eventually', pos: 'adverb', meaning: 'in the end, after a long time or many problems', example: 'We eventually found the hotel at midnight.', audio: 'word-eventually' },
+  { id: 'book#arrange', word: 'book', pos: 'verb', forms: ['booked', 'booking', 'books'], meaning: 'to arrange to have a room, a seat or a ticket at a particular time', example: 'We had booked a small flat near the river.', audio: 'word-book', ru: 'бронировать' },
+  { id: 'look-forward-to#wait-happily', word: 'look forward to', pos: 'phrasal verb + noun or -ing', forms: ['looking forward to', 'looked forward to'], meaning: 'to feel happy about something that is going to happen', example: 'We were really looking forward to it.', audio: 'word-look-forward-to', ru: 'ждать с нетерпением' },
+  { id: 'realise#notice', word: 'realise', pos: 'verb', forms: ['realised', 'realize', 'realized'], meaning: 'to suddenly understand or notice something', example: 'Dan realised that he had left his phone in the café.', audio: 'word-realise', ru: 'понять, осознать' },
+  { id: 'owner#belongs', word: 'owner', pos: 'noun', forms: ['owners'], meaning: 'the person something belongs to, such as a shop or a café', example: 'The owner told us about a festival.', audio: 'word-owner', ru: 'хозяин, хозяйка, владелец' },
+  { id: 'delay#later', word: 'delay', pos: 'verb, often passive: be delayed', forms: ['delayed', 'delays'], meaning: 'to make something happen later than planned', example: 'Our flight was delayed by two hours.', audio: 'word-delay', ru: 'задерживать' },
+  { id: 'luggage#bags', word: 'luggage', pos: 'noun, uncountable', meaning: 'the bags and cases you take on a journey', example: 'We left our luggage at the hotel and went for a walk.', audio: 'word-luggage', ru: 'багаж' },
+  { id: 'miss#too-late', word: 'miss', pos: 'verb', forms: ['missed', 'missing', 'misses'], meaning: 'to arrive too late to get on a train, bus or plane', example: 'We missed the last train into the city.', audio: 'word-miss', ru: 'опоздать на поезд, автобус или самолёт' },
+  { id: 'sightseeing#visit', word: 'sightseeing', pos: 'noun, uncountable', meaning: 'visiting famous or interesting places as a tourist', example: 'We spent the whole morning sightseeing.', audio: 'word-sightseeing', ru: 'осмотр достопримечательностей' },
+  { id: 'unforgettable#remember', word: 'unforgettable', pos: 'adjective', meaning: 'so special that you will always remember it', example: 'The view from the top was unforgettable.', audio: 'word-unforgettable', ru: 'незабываемый' },
+  { id: 'eventually#in-the-end', word: 'eventually', pos: 'adverb', meaning: 'in the end, after a long time or many problems', example: 'We eventually found the hotel at midnight.', audio: 'word-eventually', ru: 'в конце концов' },
 ];
 
 export const PARTICLES: ParticleMeaning[] = [
@@ -95,7 +95,7 @@ export const DIALOGUE: DialogueLine[] = [
   { clip: 'dlg-05', speaker: 'emma', text: 'So how did you get to the hotel?' },
   { clip: 'dlg-06', speaker: 'george', text: 'We took a taxi in the end. By the time we arrived, the hotel had given our room to someone else.', keys: ['taxi', 'in the end', 'by the time', 'arrived', 'had given', 'room'], units: [
     u('как вы добрались, в past simple: we took a taxi', 'how you got there, in the past simple: we took a taxi',
-      /\b(took|got|caught|found|walked|ended up|had to take|had to get)\b/),
+      /\b(took|got|caught|found|walked|went|drove|rode|came|ended up|had to take|had to get)\b/),
     u('момент отсчёта: by the time we arrived или when we arrived', 'the reference point: by the time we arrived or when we arrived',
       /\b(by the time|when|after|as soon as)\b(\s+\w+){0,3}\s+(arrived|got there|got to|reached|came)\b/),
     u('то, что случилось раньше, в past perfect: the hotel had given our room away', 'the earlier event in the past perfect: the hotel had given our room away',
