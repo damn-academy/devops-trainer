@@ -24,14 +24,17 @@ const L = {
   recover: bi('Включить сервер', 'Power on'),
 };
 
-const IDENTITY_LABELS: Record<string, ReturnType<typeof bi>> = {
+export const IDENTITY_LABELS: Record<string, ReturnType<typeof bi>> = {
   'platform-admin': bi('администратор платформы', 'platform administrator'),
   'root-super-admin': bi('суперадминистратор тенанта root (carol)', 'super-administrator of tenant root (carol)'),
   'root-admin': bi('администратор тенанта root (alice)', 'administrator of tenant root (alice)'),
   'root-view': bi('наблюдатель тенанта root (bob)', 'viewer of tenant root (bob)'),
+  'academy-super-admin': bi('суперадминистратор тенанта academy (dana)', 'super-administrator of tenant academy (dana)'),
+  'academy-admin': bi('администратор тенанта academy (erin)', 'administrator of tenant academy (erin)'),
+  'academy-view': bi('наблюдатель тенанта academy (frank)', 'viewer of tenant academy (frank)'),
 };
 
-async function kubeSource(): Promise<{ wasmUrl: string; wasmExecUrl: string; wasmObject?: { base: string; sha256: string; bytes: number; encoding?: 'gzip' | 'zstd' } }> {
+export async function kubeSource(): Promise<{ wasmUrl: string; wasmExecUrl: string; wasmObject?: { base: string; sha256: string; bytes: number; encoding?: 'gzip' | 'zstd' } }> {
   // The published node carries kube.wasm as a checksummed object; reuse it when the site has one.
   const r = await fetch(NODE_JSON).catch(() => undefined);
   if (r?.ok && /json/.test(r.headers.get('content-type') ?? '')) {

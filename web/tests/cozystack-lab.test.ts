@@ -1,0 +1,199 @@
+// Unit tests of the Cozystack lab stage's pieces that need no platform: the
+// facts helpers, the recorder, the CirrOS console, the tenant objects, and
+// every goal of every C0 lab on hand-made facts (each goal is false on an
+// empty platform and true on a state that reaches it).
+
+import { describe, expect, it } from 'vitest';
+import { C0_LABS } from '../src/blocks/cozystack/c0/labs';
+import { mebi, milli, pluralOf, podRequests } from '../src/engine/cozystack-kw/facts';
+import { GuestConsole } from '../src/engine/cozystack-kw/guest';
+import type { AppFact, CozyFacts, CozyStepFacts, TypedFact } from '../src/engine/cozystack-kw/lab-types';
+import { orderedByConsole, orderedByKubectl } from '../src/engine/cozystack-kw/record';
+import { tenantNamespace, tenantObjects, tenantQuota } from '../src/engine/cozystack-kw/tenant';
+
+const NODES = ['srv1', 'srv2', 'srv3'];
+const T = { status: 'True' as const };
+
+function empty(): CozyFacts {
+  return {
+    nodes: NODES.map((name) => ({ name, ready: true, unschedulable: false, off: false, cpu: 8000, memoryMi: 16384, cpuRequested: 0, memoryRequestedMi: 0, pods: 0, volumes: 0 })),
+    tenants: [{ name: 'root', parentNs: 'tenant-root', namespace: 'tenant-root', ready: true, quotas: {}, nsExists: true, nsLabels: {}, quotaObject: null }],
+    apps: [], releases: [{ name: 'tenant-root', ns: 'tenant-root', ready: T }], pods: [], pvcs: [], postgres: [], vms: [], dataVolumes: [],
+    storageClasses: ['local', 'replicated'], sql: {}, typed: [], console: { requests: [] }, vmConsole: { sessions: [] },
+  };
+}
+
+const typed = (line: string, out: string, who = 'platform-admin', exit = 0): TypedFact => ({ line, out, who, exit, at: 1 });
+const pgApp = (name: string, extra: Partial<AppFact> = {}): AppFact => ({ kind: 'Postgres', name, ns: 'tenant-academy', ready: T, workloadsReady: T, spec: {}, managers: [], deleting: false, ...extra });
+
+/** A state in which every goal of the lab is reached (done: the goals reached before, for goals that depend on earlier ones). */
+const REACHED: Record<string, () => CozyFacts> = {
+  'c0.first-look': () => ({
+    ...empty(),
+    typed: [
+      typed('kubectl get nodes -o wide', 'NAME STATUS\nsrv1 Ready\nsrv2 Ready\nsrv3 Ready\n'),
+      typed('kubectl describe node srv1', 'Name: srv1\nAllocatable:\n  cpu: 8\n'),
+      typed('kubectl get applicationdefinitions', 'NAME AGE\npostgres     1m\nvm-instance  1m\n'),
+      typed('kubectl api-resources --api-group=apps.cozystack.io', 'postgreses ...\ntenants ...\n'),
+    ],
+    console: { requests: [{ method: 'GET', path: '/apis/cozystack.io/v1alpha1/applicationdefinitions', who: 'platform-admin', at: 2 }] },
+  }),
+  'c0.inspect': () => ({
+    ...empty(),
+    typed: [
+      typed('kubectl get storageclass', 'NAME PROVISIONER\nlocal (default) linstor\nreplicated linstor\n'),
+      typed('kubectl get crd | grep cozystack.io', 'applicationdefinitions.cozystack.io 2026\n'),
+      typed('kubectl get hr -n tenant-root tenant-root', 'NAME AGE READY STATUS\ntenant-root   5m    True    Helm install succeeded\n'),
+      typed('kubectl explain postgres.spec', 'FIELDS:\n  replicas <integer>\n  size <string>\n'),
+    ],
+  }),
+  'c0.tenant': () => {
+    const f = empty();
+    f.tenants.push(
+      { name: 'academy', parentNs: 'tenant-root', namespace: 'tenant-academy', ready: true, quotas: { cpu: '8', memory: '16Gi', storage: '60Gi' }, nsExists: true, nsLabels: { 'namespace.cozystack.io/ingress': 'tenant-root' }, quotaObject: { 'limits.cpu': '8', 'limits.memory': '16Gi', 'requests.storage': '60Gi' } },
+      { name: 'teama', parentNs: 'tenant-academy', namespace: 'tenant-academy-teama', ready: true, quotas: { cpu: '2', memory: '4Gi' }, nsExists: true, nsLabels: {}, quotaObject: {} },
+    );
+    f.apps.push({ kind: 'Tenant', name: 'teama', ns: 'tenant-academy', ready: T, workloadsReady: null, spec: {}, managers: [], createdBy: 'dana@example.org', via: 'kubectl', deleting: false });
+    f.typed.push(
+      typed('kubectl get namespace tenant-academy --show-labels', 'tenant-academy Active 1m namespace.cozystack.io/ingress=tenant-root,x=y\n'),
+      typed('kubectl get resourcequota -n tenant-academy', 'NAME REQUEST LIMIT\ntenant-quota requests.cpu: 0/800m\n'),
+      typed('kubectl apply -f tenant-teama.yaml', 'Error from server (Forbidden): error when creating "STDIN": tenants.apps.cozystack.io "teama" is forbidden: User "erin@example.org" cannot create resource "tenants" in API group "apps.cozystack.io"\n', 'academy-admin', 1),
+    );
+    return f;
+  },
+  'c0.postgres-console': () => ({
+    ...empty(),
+    apps: [pgApp('orders', { via: 'console', createdBy: 'erin@example.org' })],
+    postgres: [{ name: 'orders', ns: 'tenant-academy', instances: 2, readyInstances: 2, phase: 'Cluster in healthy state', primary: 'postgres-orders-1', primaryNode: 'srv1', nodes: ['srv1', 'srv2'], failovers: 0 }],
+    sql: { 'tenant-academy/postgres-orders': { items: 1 } },
+    typed: [typed('kubectl get pods -n tenant-academy -o wide', 'postgres-orders-1 1/1 Running srv1\npostgres-orders-2 1/1 Running srv2\n')],
+  }),
+  'c0.postgres-kubectl': () => ({
+    ...empty(),
+    typed: [typed('kubectl get svc -n tenant-academy', 'NAME TYPE\npostgres-reports-r    ClusterIP\npostgres-reports-ro   ClusterIP\npostgres-reports-rw   ClusterIP\n')],
+  }),
+  'c0.vm': () => ({
+    ...empty(),
+    apps: [
+      { kind: 'VMDisk', name: 'cirros', ns: 'tenant-academy', ready: T, workloadsReady: T, spec: {}, managers: [], deleting: false },
+      { kind: 'VMInstance', name: 'demo', ns: 'tenant-academy', ready: T, workloadsReady: T, spec: { instanceType: 'u1.small' }, managers: [], deleting: false },
+    ],
+    dataVolumes: [{ name: 'vm-disk-cirros', ns: 'tenant-academy', phase: 'Succeeded', progress: '100.0%' }],
+    pvcs: [{ name: 'vm-disk-cirros', ns: 'tenant-academy', phase: 'Bound', storageClass: 'replicated', size: '1Gi', replicaNodes: ['srv1', 'srv2', 'srv3'] }],
+    vms: [{ name: 'demo', ns: 'tenant-academy', uid: 'u', phase: 'Running', ready: true, node: 'srv2', migrations: 0, nodesSeen: ['srv2'], interrupted: false }],
+    vmConsole: { sessions: [{ ns: 'tenant-academy', vm: 'vm-instance-demo', loggedIn: true, user: 'cirros', at: 3 }] },
+  }),
+  'c0.node-maintenance': () => ({
+    ...empty(),
+    apps: [pgApp('orders')],
+    postgres: [{ name: 'orders', ns: 'tenant-academy', instances: 2, readyInstances: 2, phase: 'Cluster in healthy state', primary: 'postgres-orders-2', primaryNode: 'srv3', nodes: ['srv3', 'srv1'], failovers: 1, switchovers: 1 }],
+    vms: [{ name: 'demo', ns: 'tenant-academy', uid: 'u', phase: 'Running', ready: true, node: 'srv3', migrations: 1, nodesSeen: ['srv1', 'srv3'], interrupted: false }],
+  }),
+};
+
+/** Per-goal overrides for goals that hold only at a moment the final state no longer shows. */
+const MOMENT: Record<string, (f: CozyFacts) => CozyFacts> = {
+  'c0.postgres-kubectl/created': (f) => ({ ...f, apps: [pgApp('reports', { via: 'kubectl', spec: { replicas: 1, size: '5Gi' } })] }),
+  'c0.postgres-kubectl/hr': (f) => ({ ...f, releases: [...f.releases, { name: 'postgres-reports', ns: 'tenant-academy', ready: T }] }),
+  'c0.node-maintenance/drained': (f) => ({ ...f, nodes: f.nodes.map((n) => (n.name === 'srv1' ? { ...n, unschedulable: true } : n)), pods: [{ name: 'postgres-orders-1', ns: 'tenant-academy', node: '', phase: 'Pending', ready: false, labels: {}, deleting: false }] }),
+  'c0.node-maintenance/failover': (f) => ({ ...f, nodes: f.nodes.map((n) => (n.name === 'srv1' ? { ...n, off: true, ready: false } : n)) }),
+};
+
+const step = (c: CozyFacts, done: string[] = []): CozyStepFacts => ({ c, done: new Map(done.map((d) => [d, 1])), now: 10 });
+
+describe('cozystack lab: helpers', () => {
+  it('reads quantities and pod requests', () => {
+    expect(milli('250m')).toBe(250);
+    expect(milli('1')).toBe(1000);
+    expect(milli('0.05')).toBe(50);
+    expect(mebi('2Gi')).toBe(2048);
+    expect(mebi('268435456')).toBe(256);
+    expect(podRequests({ spec: { containers: [{ resources: { requests: { cpu: '100m', memory: '2294Mi' } } }, { resources: { requests: { cpu: '0.05' } } }] } })).toEqual({ cpu: 150, mem: 2294 });
+    expect(pluralOf('Postgres')).toBe('postgreses');
+    expect(pluralOf('VMInstance')).toBe('vminstances');
+  });
+
+  it('tells console orders from kubectl orders', () => {
+    expect(orderedByKubectl('postgres.apps.cozystack.io/reports created\nservice/x created\n')).toEqual([{ kind: 'postgres', name: 'reports' }]);
+    expect(orderedByKubectl('tenant.apps.cozystack.io/academy unchanged\n')).toEqual([]);
+    expect(orderedByConsole('POST', '/apis/apps.cozystack.io/v1alpha1/namespaces/tenant-academy/postgreses')).toEqual({ ns: 'tenant-academy', plural: 'postgreses' });
+    expect(orderedByConsole('GET', '/apis/apps.cozystack.io/v1alpha1/namespaces/tenant-academy/postgreses')).toBeNull();
+    expect(orderedByConsole('POST', '/apis/apps.cozystack.io/v1alpha1/namespaces/tenant-academy/postgreses/orders')).toBeNull();
+  });
+
+  it('names tenant namespaces and quotas as the tenant chart of 1.8.0 does', () => {
+    expect(tenantNamespace('academy', 'tenant-root')).toBe('tenant-academy');
+    expect(tenantNamespace('teama', 'tenant-academy')).toBe('tenant-academy-teama');
+    const q = tenantQuota({ cpu: '8', memory: '16Gi', storage: '60Gi' });
+    expect(q).toMatchObject({ 'limits.cpu': '8', 'limits.memory': '16Gi', 'requests.cpu': '0.8', 'requests.memory': '17179869184', 'requests.storage': '60Gi' });
+    const docs = tenantObjects(
+      { metadata: { name: 'tenant-academy', namespace: 'tenant-root' }, spec: { values: { resourceQuotas: { cpu: '8', memory: '16Gi', storage: '60Gi' } } } },
+      { ingress: 'tenant-root', monitoring: 'tenant-root', etcd: 'tenant-root', seaweedfs: 'tenant-root', gateway: '', host: 'example.org' },
+    ).join('\n---\n');
+    expect(docs).toContain('namespace.cozystack.io/ingress: "tenant-root"');
+    expect(docs).toContain('namespace.cozystack.io/host: "academy.example.org"');
+    expect(docs).toContain('tenant.cozystack.io/tenant-academy: ""');
+    expect(docs).toContain('name: tenant-quota');
+  });
+
+  it('logs in to the CirrOS console and leaves it with Ctrl+]', () => {
+    let user = '';
+    const g = new GuestConsole({ vmi: 'vm-instance-demo', ip: '10.244.1.5', mac: '02:00:00:00:00:01', memoryMi: 2048, diskGi: 1 }, { onLogin: (u) => { user = u; } });
+    expect(g.start()).toBe('Successfully connected to vm-instance-demo console. Press Ctrl+] or Ctrl+5 to exit console.\r\n');
+    expect(g.key('\r')).toContain("login as 'cirros' user. default password: 'gocubsgo'. use 'sudo' for root.\r\ncirros login: ");
+    g.key('cirros\r');
+    expect(g.key('wrong\r')).toContain('Login incorrect');
+    g.key('cirros\r');
+    expect(g.key('gocubsgo\r')).toContain('$ ');
+    expect(user).toBe('cirros');
+    expect(g.key('hostname\r')).toContain('cirros');
+    expect(g.key('ip a\r')).toContain('inet 10.244.1.5/16');
+    g.key('\x1d');
+    expect(g.done).toBe(true);
+  });
+});
+
+describe('cozystack lab: C0 goals on hand-made facts', () => {
+  it('has the eight labs of the design note', () => {
+    expect(Object.keys(C0_LABS).sort()).toEqual(['c0.exam', 'c0.first-look', 'c0.inspect', 'c0.node-maintenance', 'c0.postgres-console', 'c0.postgres-kubectl', 'c0.tenant', 'c0.vm']);
+    expect(C0_LABS['c0.exam'].parts).toEqual([]);
+  });
+
+  for (const lab of Object.values(C0_LABS).filter((l) => l.parts.length)) {
+    const goals = lab.parts.flatMap((p) => p.goals);
+    it(`${lab.id}: every goal has text, a hint and a sample, and none holds on an empty platform`, () => {
+      expect(lab.sample?.command).toBeTruthy();
+      for (const g of goals) {
+        expect(g.text.ru && g.text.en && g.hint.ru && g.hint.en, `${lab.id}/${g.id}`).toBeTruthy();
+        expect(g.check(step(empty())), `${lab.id}/${g.id}`).toBe(false);
+      }
+    });
+    it(`${lab.id}: every goal holds on a state that reaches it`, () => {
+      const before: string[] = [];
+      for (const g of goals) {
+        const base = REACHED[lab.id]();
+        const f = MOMENT[`${lab.id}/${g.id}`]?.(base) ?? base;
+        expect(g.check(step(f, before)), `${lab.id}/${g.id}`).toBe(true);
+        before.push(g.id);
+      }
+    });
+  }
+
+  it('does not take a typed line alone for a goal about the cluster', () => {
+    const f = REACHED['c0.first-look']();
+    f.nodes[1] = { ...f.nodes[1], ready: false };
+    const nodes = C0_LABS['c0.first-look'].parts[0].goals[0];
+    expect(nodes.check(step(f))).toBe(false);
+    const t = REACHED['c0.tenant']();
+    t.apps = t.apps.map((a) => ({ ...a, createdBy: 'admin' }));
+    const teama = C0_LABS['c0.tenant'].parts[2].goals[1];
+    expect(teama.check(step(t))).toBe(false);
+  });
+
+  it('does not count a migration that stopped the machine', () => {
+    const f = REACHED['c0.node-maintenance']();
+    f.vms[0] = { ...f.vms[0], interrupted: true };
+    const g = C0_LABS['c0.node-maintenance'].parts[0].goals[1];
+    expect(g.check(step(f))).toBe(false);
+  });
+});

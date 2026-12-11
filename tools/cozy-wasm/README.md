@@ -96,6 +96,36 @@ seconds, the console 6 s. Then `npm run dev` in `web/` and open
 (`/rv64/node/node.json`) when the site has one, and from `/cozystack-kw/`
 otherwise.
 
+The bundle carries the charts of `tenant`, `tenant-root`, `postgres`,
+`vm-disk`, `vm-instance` and `info`, rendered by real helm with tokens the
+helm-controller emulator replaces, and the instance types and preferences of
+`packages/system/kubevirt-instancetypes`. The copy of `vm-instance` that is
+rendered answers its three cluster lookups (instance type, preference,
+DataVolume) with fixed values, because `helm template` has no cluster;
+`bundle.mjs` stops if the template changed.
+
+## Publishing on the site
+
+The files of `/cozystack-kw/` are not in git. `pack.sh` packs the directory
+`publish.mjs` wrote into one reproducible image layer
+(`usr/share/nginx/html/cozystack-kw/`, with `.gz` copies of the console's
+text files for `gzip_static`):
+
+```bash
+tools/cozy-wasm/pack.sh web/public/cozystack-kw /w/tmp/cozystack-kw.tar
+# LAYER <sha256> <bytes>
+crane append --platform linux/amd64 -f /w/tmp/cozystack-kw.tar \
+  -t <registry>:5000/sankofa/devops-trainer-cozystack:<version>
+crane digest <registry>:5000/sankofa/devops-trainer-cozystack:<version>
+```
+
+Write `sankofa/devops-trainer-cozystack@sha256:<digest>` into
+`deploy/cozystack-kw.ref`; `deploy/build/build.sh` appends the layer to the
+site image the way it appends the kube-wasm node. Without the file the site
+has no `/cozystack-kw/`, and the lab widget says the labs are not published
+on this site yet. `deploy/nginx.conf` serves the directory with the
+isolation headers, `application/wasm` and the `.gz` copies.
+
 ## Sizes (v1.8.0, Go 1.27.4, no method DCE overlay)
 
 | File | raw MB | gzip -9 MB | brotli q9 MB |

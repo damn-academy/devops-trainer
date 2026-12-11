@@ -1,104 +1,423 @@
 // The terminal of the in-tab Cozystack: kubectl against kube.wasm as the
 // chosen identity, a psql prompt on PGlite for the emulated Postgres
-// clusters, and the node controls (fail and recover a server).
+// clusters, `virtctl console` with the serial console of a CirrOS guest, the
+// node controls (power a server off and on), the files of the learner's home
+// directory, pipes into grep/head/tail/wc/sort, `watch` and `kubectl get -w`.
+//
+// It serves two front ends: the terminal widget of the Sandbox route (the
+// Machine interface, one line in, the output back) and the panes of the lab
+// stage (cloudlab panes.ts: `run(line, io)` with streaming output and raw
+// keys, which the serial console needs). Every command line is recorded with
+// its output and identity for the lab facts.
 
 import type { ExecResult, Facts, Machine } from '../../core/types';
+import { cut, filter, splitPipes, type ShellIO } from '../cloudlab/shell';
 import type { CozystackTab, Identity } from './platform';
 import { psqlSession, type PsqlSession } from './psql';
+import { GuestConsole } from './guest';
+import { newRecorder, orderedByKubectl, remember, type Recorder } from './record';
 
-const HELP = `kubectl <args>          kubectl against the platform, as the identity chosen above
-                        e.g. kubectl get postgreses -n tenant-root, kubectl get nodes -o wide
-psql [-h <host>] [dbname]
-                        a psql prompt on the Postgres of an application (PGlite);
-                        the host is <cluster>-rw, e.g. psql -h postgres-db-rw app
-kubectl exec -it <pod> -- psql
-                        the same, through an instance pod of the cluster
-node fail <name>        the server stops answering (no more heartbeats)
-node recover <name>     the server comes back
-clear                   clear the screen
-`;
+const DIM = '\x1b[2m';
+const BOLD = '\x1b[1m';
+const OFF = '\x1b[0m';
+
+/** kubectl drain waits forever for a pod a disruption budget protects; one kubectl runs at a time in the tab, so a drain without its own --timeout gets this one. */
+export const DRAIN_TIMEOUT = '240s';
+
+const HELP: [string, string][] = [
+  ['kubectl <args>', 'kubectl against the platform, as the identity chosen above (k is short for it)'],
+  ['kubectl get <what> -w', 'watch the rows change; Ctrl+C stops it'],
+  ['watch [-n SEC] <command>', 'run a command every 2 seconds; Ctrl+C stops it'],
+  ['psql -h <cluster>-rw[.<namespace>] [db]', 'a psql prompt on the Postgres of an application (PGlite); \\q leaves it'],
+  ['virtctl console -n <ns> <vmi>', 'the serial console of a virtual machine; Ctrl+] leaves it'],
+  ['node fail|recover <srv1|srv2|srv3>', 'power a server off (no more heartbeats) or on again'],
+  ['ls, cat <file>', 'the files in your home directory'],
+  ['<cmd> | grep|head|tail|wc|sort', 'filter the output of a command'],
+  ['history, clear, echo', 'the usual shell built-ins'],
+];
+
+const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((res) => {
+  if (signal.aborted) return res();
+  const t = setTimeout(res, ms);
+  signal.addEventListener('abort', () => { clearTimeout(t); res(); }, { once: true });
+});
+
+export interface ShellOptions {
+  /** Files of the learner's home directory: name → content. */
+  files?: () => Record<string, string>;
+  record?: Recorder;
+}
 
 export class CozyShell implements Machine {
   readonly kind = 'vm' as const;
   readonly id = 'cozystack-kw';
+  readonly history: string[] = [];
+  readonly record: Recorder;
   private session: PsqlSession | null = null;
 
-  constructor(private tab: CozystackTab, private identity: () => Identity, private split: (line: string) => string[]) {}
+  constructor(private tab: CozystackTab, private identity: () => Identity, private split: (line: string) => string[], private o: ShellOptions = {}) {
+    this.record = o.record ?? newRecorder();
+  }
 
   prompt(): string {
     if (this.session) return this.session.prompt();
     return `\x1b[32m${this.identity().user.split('@')[0]}@cozystack\x1b[0m:\x1b[34m~\x1b[0m$ `;
   }
 
-  complete(line: string): string[] {
-    const word = line.split(/\s+/).pop() ?? '';
-    return ['kubectl', 'psql', 'node', 'help', 'clear', 'postgreses', 'tenants', 'tenant-root', 'srv1', 'srv2', 'srv3'].filter((w) => w.startsWith(word) && word.length > 0);
+  private files(): Record<string, string> {
+    return this.o.files?.() ?? {};
   }
 
+  complete(line: string): string[] {
+    const words = line.split(/\s+/);
+    const word = words.at(-1) ?? '';
+    const pool = words.length <= 1
+      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'ls', 'cat', 'history', 'echo']
+      : ['get', 'describe', 'delete', 'apply', 'create', 'explain', 'api-resources', 'cordon', 'drain', 'uncordon', 'console', 'nodes', 'pods', 'pvc', 'tenants', 'postgreses', 'vmdisks', 'vminstances', 'applicationdefinitions', 'helmreleases', 'hr', 'resourcequota', 'namespaces', 'storageclasses', 'datavolumes', 'virtualmachines', 'virtualmachineinstances', 'vmi', 'tenant-root', 'tenant-academy', '-n', '-o', 'wide', 'yaml', '-A', '-w', '--ignore-daemonsets', '--delete-emptydir-data', 'srv1', 'srv2', 'srv3', 'fail', 'recover', ...Object.keys(this.files())];
+    return [...new Set(pool)].filter((w) => w.startsWith(word) && word.length > 0);
+  }
+
+  /** Machine interface (the Sandbox terminal): runs a line, returns everything it printed. */
   async exec(line: string): Promise<ExecResult> {
+    let out = '';
+    let cleared = false;
+    const io: ShellIO = {
+      out: (s) => { out += s; }, err: (s) => { out += s; }, clear: () => { cleared = true; },
+      signal: new AbortController().signal, cols: 120, rows: 40,
+      // One line in, the output back: no raw keys, so the serial console connects and leaves at once.
+      onKey: () => () => {}, keys: (fn: (d: string) => void) => { queueMicrotask(() => fn('\x1d')); return () => {}; },
+    } as ShellIO;
+    const exit = await this.run(line, io);
+    return { out, exit, effects: cleared ? [{ kind: 'clear' }] : undefined };
+  }
+
+  /** Pane interface (the lab stage): runs one line with streaming output; resolves with the exit code. */
+  async run(line: string, io: ShellIO): Promise<number> {
     if (this.session) {
       const r = await this.session.line(line);
       if (r.quit) this.session = null;
-      return { out: r.out, exit: 0 };
+      io.out(r.out);
+      this.track(line, 0, r.out, true);
+      return 0;
     }
-    const args = this.split(line.trim());
-    const [cmd, ...rest] = args;
-    if (!cmd) return { out: '', exit: 0 };
-    if (cmd === 'help') return { out: HELP, exit: 0 };
-    if (cmd === 'clear') return { out: '', exit: 0, effects: [{ kind: 'clear' }] };
-    if (cmd === 'node') return this.node(rest);
-    if (cmd === 'psql') return this.psql(rest);
-    if (cmd !== 'kubectl') return { out: `${cmd}: command not found (type help)\n`, exit: 127 };
-    const dash = rest.indexOf('--');
-    if (rest[0] === 'exec' && dash > 0 && rest[dash + 1] === 'psql') {
-      const nsAt = rest.slice(0, dash).findIndex((a) => a === '-n' || a === '--namespace');
-      const ns = nsAt >= 0 ? rest[nsAt + 1] : 'default';
-      const pod = rest.slice(1, dash).find((a, i, all) => !a.startsWith('-') && all[i - 1] !== '-n' && all[i - 1] !== '--namespace') ?? '';
-      const p = await this.tab.kubectl(['get', 'pod', pod, '-n', ns, '-o', 'jsonpath={.metadata.labels.cnpg\\.io/cluster}']);
-      if (p.code !== 0 || !p.stdout) return { out: p.stderr || `error: pod ${pod} is not an instance of a Postgres cluster\n`, exit: 1 };
-      return this.open(`${ns}/${p.stdout.trim()}`, 'postgres', 'postgres', '/var/run/postgresql');
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) return 0;
+    if (trimmed !== this.history.at(-1)) this.history.push(trimmed);
+    let captured = '';
+    const tee: ShellIO = { ...io, out: (s) => { captured += s; io.out(s); }, err: (s) => { captured += s; io.err(s); } };
+    const stages = splitPipes(trimmed);
+    let code: number;
+    if (stages.length === 1) code = await this.one(this.split(stages[0]), tee);
+    else {
+      let buf = '';
+      const cap: ShellIO = { ...io, out: (s) => { buf += s; }, err: (s) => tee.err(s), clear: () => {} };
+      code = await this.one(this.split(stages[0]), cap);
+      for (const st of stages.slice(1)) {
+        const argv = this.split(st);
+        const r = filter(argv, buf);
+        if (r === null) {
+          tee.err(`${argv[0]}: only grep, head, tail, wc and sort work after a pipe here\n`);
+          code = 127;
+          buf = '';
+          break;
+        }
+        buf = r;
+      }
+      tee.out(buf);
     }
-    const who = this.identity();
-    const as = who.groups.includes('system:masters') ? [] : [`--as=${who.user}`, ...who.groups.filter((g) => g !== 'system:authenticated').map((g) => `--as-group=${g}`)];
-    const r = await this.tab.kubectl([...rest, ...as]);
-    return { out: r.stdout + r.stderr, exit: r.code };
+    this.track(trimmed, code, captured, false);
+    return code;
   }
 
-  private async psql(args: string[]): Promise<ExecResult> {
+  private track(line: string, exit: number, out: string, inPsql: boolean) {
+    remember(this.record.typed, { line: inPsql ? `psql> ${line}` : line, at: this.record.clock(), exit, out: out.length > 6000 ? out.slice(0, 6000) : out, who: this.identity().id });
+  }
+
+  private async one(argv: string[], io: ShellIO): Promise<number> {
+    const [cmd, ...args] = argv;
+    if (!cmd) return 0;
+    switch (cmd) {
+      case 'help':
+        io.out(`${BOLD}Commands${OFF}\n`);
+        for (const [c, d] of HELP) io.out(`  ${c.padEnd(40)} ${DIM}${d}${OFF}\n`);
+        return 0;
+      case 'clear': io.clear(); return 0;
+      case 'history': this.history.forEach((h, i) => io.out(`${String(i + 1).padStart(5)}  ${h}\n`)); return 0;
+      case 'echo': io.out(`${args.join(' ')}\n`); return 0;
+      case 'ls': io.out(Object.keys(this.files()).sort().join('  ') + (Object.keys(this.files()).length ? '\n' : '')); return 0;
+      case 'cat': {
+        let code = 0;
+        for (const f of args) {
+          const t = this.files()[f.replace(/^~\//, '').replace(/^\.\//, '')];
+          if (t === undefined) {
+            io.err(`cat: ${f}: No such file or directory\n`);
+            code = 1;
+          } else io.out(t.endsWith('\n') ? t : `${t}\n`);
+        }
+        return code;
+      }
+      case 'watch': return this.watch(args, io);
+      case 'node': return this.node(args, io);
+      case 'psql': return this.psql(args, io);
+      case 'virtctl': return this.virtctl(args, io);
+      case 'k':
+      case 'kubectl': return this.kubectl(args, io);
+      default:
+        io.err(`${cmd}: command not found (type help)\n`);
+        return 127;
+    }
+  }
+
+  private asArgs(): string[] {
+    const who = this.identity();
+    return who.groups.includes('system:masters') ? [] : [`--as=${who.user}`, ...who.groups.filter((g) => g !== 'system:authenticated').map((g) => `--as-group=${g}`)];
+  }
+
+  /** A SubjectAccessReview for the chosen identity, sent as the platform administrator. */
+  private async allowed(attrs: { verb: string; resource: string; subresource?: string; group?: string; namespace: string; name?: string }): Promise<boolean> {
+    const who = this.identity();
+    if (who.groups.includes('system:masters')) return true;
+    const r = await this.tab.client.create('/apis/authorization.k8s.io/v1/subjectaccessreviews', {
+      apiVersion: 'authorization.k8s.io/v1', kind: 'SubjectAccessReview',
+      spec: { user: who.user, groups: who.groups, resourceAttributes: { verb: attrs.verb, resource: attrs.resource, subresource: attrs.subresource, group: attrs.group ?? '', namespace: attrs.namespace, name: attrs.name } },
+    });
+    return !!r.status?.allowed;
+  }
+
+  private nsOf(args: string[], def = 'default'): string {
+    for (let i = 0; i < args.length; i++) {
+      if (args[i] === '-n' || args[i] === '--namespace') return args[i + 1] ?? def;
+      if (args[i].startsWith('--namespace=')) return args[i].slice(12);
+      if (args[i].startsWith('-n') && args[i].length > 2 && !args[i].startsWith('--')) return args[i].slice(2);
+    }
+    return def;
+  }
+
+  private async kubectl(args: string[], io: ShellIO): Promise<number> {
+    const w = args.findIndex((a) => a === '-w' || a === '--watch' || a === '--watch-only');
+    if (w >= 0 && args[0] === 'get') return this.kubectlWatch(args.filter((_, i) => i !== w), args[w] === '--watch-only', io);
+    const dash = args.indexOf('--');
+    if (args[0] === 'exec' && dash > 0) return this.kubectlExec(args, dash, io);
+    if (args[0] === 'edit') {
+      io.err('kubectl edit needs an editor; here, write the change in a file and kubectl apply -f it, or use kubectl patch\n');
+      return 1;
+    }
+    if (['exec', 'attach', 'port-forward', 'proxy', 'logs', 'cp'].includes(args[0])) {
+      io.err(`kubectl ${args[0]}: the pods of this platform run no containers; read the state with get and describe (type help)\n`);
+      return 1;
+    }
+    if (args[0] === 'drain' && !args.some((a) => a === '--timeout' || a.startsWith('--timeout='))) args = [...args, `--timeout=${DRAIN_TIMEOUT}`];
+    // Files of the home directory go to kubectl as stdin.
+    let stdin: string | undefined;
+    const fi = args.findIndex((a) => a === '-f' || a === '--filename' || a.startsWith('--filename=') || (a.startsWith('-f') && a.length > 2 && !a.startsWith('--')));
+    if (fi >= 0) {
+      const a = args[fi];
+      const path = a === '-f' || a === '--filename' ? args[fi + 1] : a.startsWith('--filename=') ? a.slice(11) : a.slice(2);
+      if (path && path !== '-' && !/^https?:/.test(path)) {
+        const text = this.files()[path.replace(/^~\//, '').replace(/^\.\//, '')];
+        if (text === undefined) {
+          io.err(`error: the path "${path}" does not exist\n`);
+          return 1;
+        }
+        stdin = text;
+        args = a === '-f' || a === '--filename' ? [...args.slice(0, fi), '-f', '-', ...args.slice(fi + 2)] : [...args.slice(0, fi), '-f', '-', ...args.slice(fi + 1)];
+      }
+    }
+    const r = await this.tab.kubectl([...args, ...this.asArgs()], stdin);
+    io.out(r.stdout);
+    if (r.stderr) io.err(r.stderr);
+    if (r.code === 0 && (args[0] === 'apply' || args[0] === 'create')) {
+      const ns = stdin ? /^\s+namespace:\s*(\S+)/m.exec(stdin)?.[1] : undefined;
+      for (const o of orderedByKubectl(r.stdout)) remember(this.record.ordered, { plural: o.kind.endsWith('s') ? `${o.kind}es` : `${o.kind}s`, name: o.name, ns: ns ?? this.nsOf(args, ''), via: 'kubectl', who: this.identity().user, at: this.record.clock() });
+    }
+    return r.code;
+  }
+
+  /** kubectl get -w: kubectl's own watch would hold the one in-process kubectl; print rows as they change instead. */
+  private async kubectlWatch(args: string[], only: boolean, io: ShellIO): Promise<number> {
+    const seen = new Map<string, string>();
+    let first = true;
+    while (!io.signal.aborted) {
+      const r = await this.tab.kubectl([...args, ...this.asArgs()]);
+      if (r.code !== 0) {
+        io.err(r.stderr || r.stdout);
+        return r.code;
+      }
+      const lines = r.stdout.replace(/\n$/, '').split('\n');
+      const [head, ...rows] = lines;
+      if (first && !only && head) io.out(`${head}\n`);
+      const now = new Map<string, string>();
+      for (const row of rows) {
+        const k = row.split(/\s+/).slice(0, args.includes('-A') || args.includes('--all-namespaces') ? 2 : 1).join(' ');
+        now.set(k, row);
+        if (seen.get(k) !== row && (!first || !only)) io.out(`${row}\n`);
+      }
+      seen.clear();
+      for (const [k, v] of now) seen.set(k, v);
+      first = false;
+      await sleep(1500, io.signal);
+    }
+    return 130;
+  }
+
+  private async watch(args: string[], io: ShellIO): Promise<number> {
+    let every = 2;
+    let i = 0;
+    while (i < args.length && args[i].startsWith('-')) {
+      if (args[i] === '-n') every = Math.max(1, Number(args[++i]) || 2);
+      i++;
+    }
+    const line = args.slice(i).map((a) => (/\s/.test(a) ? `'${a}'` : a)).join(' ');
+    if (!line || /^watch\b/.test(line)) {
+      io.err('usage: watch [-n SEC] <command>\n');
+      return 2;
+    }
+    while (!io.signal.aborted) {
+      let buf = '';
+      const cap: ShellIO = { ...io, out: (s) => { buf += s; }, err: (s) => { buf += s; }, clear: () => {} };
+      const stages = splitPipes(line);
+      await this.one(this.split(stages[0]), cap);
+      for (const st of stages.slice(1)) buf = filter(this.split(st), buf) ?? buf;
+      if (io.signal.aborted) break;
+      io.clear();
+      const clock = new Date().toLocaleTimeString();
+      let head = `Every ${every.toFixed(1)}s: ${line}`;
+      const room = Math.max(10, io.cols - clock.length - 2);
+      if (head.length > room) head = `${head.slice(0, room - 1)}…`;
+      io.out(`${DIM}${head}${' '.repeat(Math.max(1, io.cols - head.length - clock.length))}${clock}${OFF}\n\n`);
+      io.out(buf.replace(/\n$/, '').split('\n').slice(0, Math.max(1, io.rows - 3)).map((r) => cut(r, io.cols)).join('\n') + '\n');
+      await sleep(every * 1000, io.signal);
+    }
+    return 130;
+  }
+
+  /** kubectl exec <pod> -- psql: the API decides whether the identity may exec, then psql opens on the pod's cluster. */
+  private async kubectlExec(args: string[], dash: number, io: ShellIO): Promise<number> {
+    const ns = this.nsOf(args.slice(0, dash));
+    const before = args.slice(1, dash);
+    const pod = before.find((a, i) => !a.startsWith('-') && !['-n', '--namespace', '-c', '--container'].includes(before[i - 1] ?? '')) ?? '';
+    if (!(await this.allowed({ verb: 'create', resource: 'pods', subresource: 'exec', namespace: ns, name: pod }))) {
+      io.err(`Error from server (Forbidden): pods "${pod}" is forbidden: User "${this.identity().user}" cannot create resource "pods/exec" in API group "" in the namespace "${ns}"\n`);
+      return 1;
+    }
+    if (args[dash + 1] !== 'psql') {
+      io.err('error: the pods of this platform run no containers; only `-- psql` opens a prompt (on the Postgres of the pod\'s cluster)\n');
+      return 1;
+    }
+    const p = await this.tab.kubectl(['get', 'pod', pod, '-n', ns, '-o', 'jsonpath={.metadata.labels.cnpg\\.io/cluster}']);
+    if (p.code !== 0 || !p.stdout.trim()) {
+      io.err(p.stderr || `error: pod ${pod} is not an instance of a Postgres cluster\n`);
+      return 1;
+    }
+    this.open(`${ns}/${p.stdout.trim()}`, 'postgres', 'postgres', '/var/run/postgresql', io);
+    return 0;
+  }
+
+  private async psql(args: string[], io: ShellIO): Promise<number> {
     let host = '';
     let user = 'app';
     let db = '';
     for (let i = 0; i < args.length; i++) {
-      if (args[i] === '-h') host = args[++i] ?? '';
-      else if (args[i] === '-U') user = args[++i] ?? user;
-      else if (args[i] === '-d') db = args[++i] ?? db;
+      if (args[i] === '-h' || args[i] === '--host') host = args[++i] ?? '';
+      else if (args[i] === '-U' || args[i] === '--username') user = args[++i] ?? user;
+      else if (args[i] === '-d' || args[i] === '--dbname') db = args[++i] ?? db;
       else if (!args[i].startsWith('-')) db = args[i];
     }
-    if (!host) return { out: 'psql: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: No such file or directory\n\tIs the server running locally and accepting connections on that socket?\n(give the service of a cluster with -h, e.g. psql -h postgres-db-rw app)\n', exit: 2 };
-    const cluster = host.split('.')[0].replace(/-(rw|ro|r)$/, '');
-    const ns = host.split('.')[1] ?? 'tenant-root';
+    if (!host) {
+      io.err('psql: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: No such file or directory\n\tIs the server running locally and accepting connections on that socket?\n(give the service of a cluster with -h, e.g. psql -h postgres-orders-rw.tenant-academy app)\n');
+      return 2;
+    }
+    const [svc, nsPart] = host.split('.');
+    const cluster = svc.replace(/-(rw|ro|r)$/, '');
+    const ns = nsPart ?? 'tenant-root';
     const c = await this.tab.kubectl(['get', 'clusters.postgresql.cnpg.io', cluster, '-n', ns, '-o', 'jsonpath={.status.readyInstances}']);
-    if (c.code !== 0) return { out: `psql: error: could not translate host name "${host}" to address: Name or service not known\n`, exit: 2 };
-    if (!Number(c.stdout)) return { out: `psql: error: connection to server at "${host}" (10.96.0.0), port 5432 failed: Connection refused\n`, exit: 2 };
-    return this.open(`${ns}/${cluster}`, user, db || user, host);
+    if (c.code !== 0) {
+      io.err(`psql: error: could not translate host name "${host}" to address: Name or service not known\n`);
+      return 2;
+    }
+    if (!Number(c.stdout)) {
+      io.err(`psql: error: connection to server at "${host}" (10.96.0.0), port 5432 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n`);
+      return 2;
+    }
+    this.open(`${ns}/${cluster}`, user, db || user, host, io);
+    return 0;
   }
 
-  private open(cluster: string, user: string, db: string, host: string): ExecResult {
+  private open(cluster: string, user: string, db: string, host: string, io: ShellIO) {
     this.session = psqlSession(cluster, user, db, host);
-    return { out: `psql (18.1, server 18.1)\nType "help" for help.\n\n`, exit: 0 };
+    io.out('psql (18.1, server 18.1)\nType "help" for help.\n\n');
   }
 
-  private async node(args: string[]): Promise<ExecResult> {
+  /** virtctl console: RBAC of subresources.kubevirt.io, the VMI's phase, then the guest's serial line on raw keys. */
+  private async virtctl(args: string[], io: ShellIO): Promise<number> {
+    const [sub, ...rest] = args;
+    if (sub === 'version') {
+      io.out('Client Version: version.Info{GitVersion:"v1.9.0", GoVersion:"go1.24.4", Compiler:"gc", Platform:"linux/amd64"}\nServer Version: version.Info{GitVersion:"v1.9.0", GoVersion:"go1.24.4", Compiler:"gc", Platform:"linux/amd64"}\n');
+      return 0;
+    }
+    if (sub !== 'console') {
+      io.err(`virtctl ${sub ?? ''}: only virtctl console works in this platform (type help)\n`);
+      return 1;
+    }
+    const ns = this.nsOf(rest);
+    const name = rest.find((a, i) => !a.startsWith('-') && !['-n', '--namespace'].includes(rest[i - 1] ?? '')) ?? '';
+    if (!name) {
+      io.err('argument validation failed\nUsage: virtctl console (VMI)\n');
+      return 1;
+    }
+    if (!(await this.allowed({ verb: 'get', group: 'subresources.kubevirt.io', resource: 'virtualmachineinstances', subresource: 'console', namespace: ns, name }))) {
+      io.err(`Can't access VMI ${name}: virtualmachineinstances.subresources.kubevirt.io "${name}" is forbidden: User "${this.identity().user}" cannot get resource "virtualmachineinstances/console" in API group "subresources.kubevirt.io" in the namespace "${ns}"\n`);
+      return 1;
+    }
+    const vmi = await this.tab.client.getOr(`/apis/kubevirt.io/v1/namespaces/${ns}/virtualmachineinstances/${name}`);
+    if (!vmi) {
+      io.err(`Can't access VMI ${name}: virtualmachineinstance.kubevirt.io "${name}" not found\n`);
+      return 1;
+    }
+    if (vmi.status?.phase !== 'Running') {
+      io.err(`Can't access VMI ${name}: Internal error occurred: Unable to connect to VM because phase is ${vmi.status?.phase ?? 'Pending'} instead of Running\n`);
+      return 1;
+    }
+    const iface = vmi.status?.interfaces?.[0] ?? {};
+    const memGi = String(vmi.spec?.domain?.memory?.guest ?? '1Gi');
+    const memoryMi = /Gi$/.test(memGi) ? Number(memGi.slice(0, -2)) * 1024 : Number(memGi.replace(/Mi$/, '')) || 1024;
+    const session = remember(this.record.vmSessions, { ns, vm: name, loggedIn: false, at: this.record.clock() });
+    const g = new GuestConsole({ vmi: name, ip: iface.ipAddress ?? '10.244.0.2', mac: iface.mac ?? '02:00:00:00:00:01', memoryMi, diskGi: 1 }, {
+      onLogin: (user) => {
+        session.loggedIn = true;
+        session.user = user;
+      },
+    });
+    io.out(g.start());
+    await new Promise<void>((resolve) => {
+      const listen = io.keys ?? io.onKey ?? (() => () => {});
+      const stop = listen((d) => {
+        const out = g.key(d);
+        if (out) io.out(out);
+        if (g.done) {
+          stop();
+          resolve();
+        }
+      });
+      io.signal.addEventListener('abort', () => { stop(); resolve(); }, { once: true });
+    });
+    return 0;
+  }
+
+  private async node(args: string[], io: ShellIO): Promise<number> {
     const [action, name] = args;
-    if (action === 'fail' && name) {
+    if (action === 'fail' && name && /^srv[1-3]$/.test(name)) {
       this.tab.nodes.fail(name);
-      return { out: `${name}: stopped answering. The node lifecycle controller marks it NotReady after about 40 seconds without a heartbeat.\n`, exit: 0 };
+      io.out(`${name}: powered off, it no longer sends heartbeats. The node lifecycle controller marks it NotReady about 40 seconds after the last one.\n`);
+      return 0;
     }
-    if (action === 'recover' && name) {
+    if (action === 'recover' && name && /^srv[1-3]$/.test(name)) {
       await this.tab.nodes.recover(name);
-      return { out: `${name}: answering again.\n`, exit: 0 };
+      io.out(`${name}: powered on, it answers again.\n`);
+      return 0;
     }
-    return { out: 'usage: node fail|recover <srv1|srv2|srv3>\n', exit: 2 };
+    io.err('usage: node fail|recover <srv1|srv2|srv3>\n');
+    return 2;
   }
 
   async facts(): Promise<Facts> {

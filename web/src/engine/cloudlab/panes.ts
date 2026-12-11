@@ -6,13 +6,20 @@
 
 import { h } from '../../core/dom';
 import { bindClipboard, loadXterm, readTheme } from '../terminal/widget';
-import type { LabShell, ShellIO } from './shell';
+import type { ShellIO } from './shell';
+
+/** What a pane runs: LabShell here, the Cozystack lab shell (engine/cozystack-kw/shell.ts) there. */
+export interface PaneShell {
+  readonly history: string[];
+  complete(line: string): string[];
+  run(line: string, io: ShellIO): Promise<number>;
+}
 
 type XTerm = import('@xterm/xterm').Terminal;
 
 export interface PaneOptions {
   title: string;
-  shell?: LabShell;
+  shell?: PaneShell;
   prompt?: () => string;
   /** A command to start with, as if typed. */
   autorun?: string;
