@@ -299,3 +299,14 @@ describe('module checks of a language course', () => {
     expect(creditedByModuleCheck(LESSONS[0].id)).toBe(false);
   });
 });
+
+describe('inline markdown in rules', () => {
+  it('keeps bold inside italic examples', async () => {
+    const { renderInline } = await import('../src/core/markdown');
+    const host = document.createElement('p');
+    host.append(...renderInline('*the train **had** left* and *Yes, it **was**!* or **bold** *em*'));
+    expect(host.textContent).not.toContain('*');
+    expect(host.querySelector('em strong')?.textContent).toBe('had');
+    expect(host.querySelectorAll('em')).toHaveLength(3);
+  });
+});
