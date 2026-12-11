@@ -321,6 +321,32 @@ describe('module checks of a language course', () => {
   });
 });
 
+describe('module check result page (persona pass of 11.12.2026)', () => {
+  it('lists missed questions first and on screen, not with the class of the skip link', async () => {
+    const { examPage } = await import('../src/app/exam-page');
+    const page = examPage(MODULE1_EXAM.id);
+    document.body.append(page.el);
+    page.el.querySelector<HTMLButtonElement>('.row .btn.primary')!.click();
+    // Answer every question with its first option: some are right, some are not.
+    for (const item of page.el.querySelectorAll('.quiz-item')) {
+      item.querySelector<HTMLButtonElement>('.q-option, input[type=radio]')?.click();
+      [...item.querySelectorAll<HTMLButtonElement>('button')].find((b) => /Проверить|Check/.test(b.textContent ?? ''))?.click();
+    }
+    // Only the first question explains how to answer.
+    expect([...page.el.querySelectorAll<HTMLElement>('.quiz-item .task-guide')].filter((g) => !g.hidden)).toHaveLength(1);
+    [...page.el.querySelectorAll<HTMLButtonElement>('button')].find((b) => /Сдать проверку|Submit the check/.test(b.textContent ?? ''))!.click();
+    const items = [...page.el.querySelectorAll('.ex2-results li')];
+    expect(items.length).toBe(10);
+    expect(page.el.querySelectorAll('.ex2-results li.skip')).toHaveLength(0);
+    const missed = items.filter((li) => !li.classList.contains('ok'));
+    expect(missed.length).toBeGreaterThan(0);
+    // Missed ones come first.
+    expect(items.slice(0, missed.length)).toEqual(missed);
+    page.dispose?.();
+    page.el.remove();
+  });
+});
+
 describe('inline markdown in rules', () => {
   it('keeps bold inside italic examples', async () => {
     const { renderInline } = await import('../src/core/markdown');
