@@ -64,7 +64,7 @@ export const S = {
   end: bi('Закончить смену', 'End the shift'),
   pending: bi('Запрос к нейросети', 'Request to the AI'),
   askAi: bi('Получить ответ нейросети', 'Get the AI answer'),
-  relay: bi('Если ключа нет, скопируйте запрос в любой чат с нейросетью и вставьте ответ сюда', 'Without a key: copy the request into any AI chat and paste the answer here'),
+  relay: bi('Если своего ключа нейросети нет, скопируйте запрос в любой чат с нейросетью, в том числе бесплатный, и вставьте сюда её ответ целиком', 'If you have no AI key of your own, copy the request into any AI chat, a free one will do, and paste its whole answer here'),
   copy: bi('Скопировать запрос', 'Copy the request'),
   showRequest: bi('Показать текст запроса (в нём есть подсказки, поэтому до ответа его лучше не читать)', 'Show the request text (it contains hints, so it is best not read before the answer)'),
   copied: bi('Скопировано', 'Copied'),
