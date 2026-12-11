@@ -71,7 +71,7 @@ function partLines(part: WritingPart, c: PartCheck): HTMLElement[] {
 
 function cutLines(c: PartCheck): HTMLElement | null {
   if (!c.cuts?.length) return null;
-  return h('div', {}, h('h4', {}, tx(W.cut)), h('ul', {}, ...c.cuts.map((x) => h('li', {}, mark(!x.lost.length), `${tx(W.cutKeep)} ${nplural(x.keep, T.keep)}: `, x.lost.length ? `${tx(W.cutLost)} ${x.lost.map(prose).join('; ')}` : tx(W.cutNothing)))));
+  return h('div', {}, h('h4', {}, tx(W.cut)), h('p.small', {}, tx(W.cutHint)), h('ul', {}, ...c.cuts.map((x) => h('li', {}, `${tx(W.cutKeep)} ${nplural(x.keep, T.keep)}: `, x.lost.length ? `${tx(W.cutLost)} ${x.lost.map(prose).join('; ')}` : tx(W.cutNothing)))));
 }
 
 function field(part: WritingPart, value: string, onInput: (v: string) => void): { el: HTMLElement; input: HTMLInputElement | HTMLTextAreaElement } {
@@ -136,6 +136,7 @@ export function mountUpdate(el: HTMLElement, _props: unknown, ctx: WidgetCtx, se
   const { root, done } = frame(el);
   const { STORY } = news1Data(language());
   const { SECOND } = news1Writing(language());
+  const FIRST = STORY.materials;
   const published = load<{ headline: string; text: string }>(`story.${STORY.id}.published`);
   if (!published) {
     root.append(h('h3', {}, tx(D.storyTitle)), h('p.nr-msg', { role: 'status' }, tx(W.updateNeedsFirst), ' ', h('a', { href: '#/lesson/journalist-1.test' }, tx(W.updateFirstLink))));
@@ -169,6 +170,7 @@ export function mountUpdate(el: HTMLElement, _props: unknown, ctx: WidgetCtx, se
     h('label', {}, tx(W.storyPart), ta), counter,
     h('label', {}, tx(W.note), note),
     h('details.dr-materials-again', {}, h('summary', {}, tx(D.materialsAgain)), ...SECOND.materials.map((m) => h('div.dr-material', {}, h('strong', {}, prose(m.title)), ...lines(m.text)))),
+    h('details', {}, h('summary', {}, tx(W.firstMaterials)), ...FIRST.map((m) => h('div.dr-material', {}, h('strong', {}, prose(m.title)), ...lines(m.text)))),
     button(tx(W.updateCheck), () => {
       const r = checkUpdate(SECOND, published.text, draft.line, draft.headline, draft.text, draft.note);
       const c = r.correction;
@@ -186,7 +188,7 @@ export function mountUpdate(el: HTMLElement, _props: unknown, ctx: WidgetCtx, se
       if (r.passed && !completed) { completed = true; ctx.complete(); }
       ex?.dispose();
       const text = `PUBLISHED VERSION:\n${published.headline}\n${published.text}\n\nUPDATED VERSION:\n${draft.line}\n${draft.headline}\n${draft.text}\n\nCORRECTION NOTE:\n${draft.note || '(none)'}`;
-      ex = rubricBlock(SECOND.rubric, rubricPrompt(SECOND.rubric, 'an update of a published news story and its correction note', ['NEW MATERIALS AFTER PUBLICATION:', ...SECOND.materials.map((m) => `${m.title}: ${m.text}`)], text, language()), text, service, result);
+      ex = rubricBlock(SECOND.rubric, rubricPrompt(SECOND.rubric, 'an update of a published news story and its correction note', ['MATERIALS OF THE ORIGINAL STORY:', ...FIRST.map((m) => `${m.title}: ${m.text}`), 'NEW MATERIALS AFTER PUBLICATION:', ...SECOND.materials.map((m) => `${m.title}: ${m.text}`), 'A correction is right whenever the published text had a wrong figure, even if the error came from a source; saying where the error came from is not shifting the blame.'], text, language()), text, service, result);
       result.append(ex.el);
     }),
     result,

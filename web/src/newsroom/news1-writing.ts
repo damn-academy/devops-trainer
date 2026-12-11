@@ -57,7 +57,7 @@ const RUBRICS = {
       anchors: [
         { ru: 'вместе с оценками пропали факты', en: 'Facts went out with the judgements' },
         { ru: 'пропал важный факт', en: 'An important fact is lost' },
-        { ru: 'факты на месте, но оценки заменены пустотой', en: 'The facts are there, but judgements were replaced with nothing' },
+        { ru: 'факты на месте, но оценки вычеркнуты, и на их месте ничего нет', en: 'The facts are there, but judgements were replaced with nothing' },
         { ru: 'на месте оценок стоят факты, которые за ними стояли', en: 'The facts behind each judgement replace it' },
       ],
     },
@@ -83,7 +83,7 @@ const RUBRICS = {
         { ru: 'цитаты нет или она искажает сказанное', en: 'No quote, or it distorts what was said' },
         { ru: 'в кавычках сухие сведения, которые лучше пересказать', en: 'Dry facts in quotation marks that should be paraphrased' },
         { ru: 'цитата уместна, но длинна или стоит без пояснения', en: 'The quote fits but is long or stands without context' },
-        { ru: 'цитата передаёт то, что важно, как сказано, и стоит в контексте', en: 'The quote carries what matters in the speaker’s words, in context' },
+        { ru: 'цитата передаёт важное словами самого человека и стоит рядом с пояснением', en: 'The quote carries what matters in the speaker’s words, in context' },
       ],
     },
     {
@@ -115,7 +115,7 @@ const RUBRICS = {
       anchors: [
         { ru: 'одна сторона, вторая не услышана', en: 'One side only' },
         { ru: 'вторая сторона упомянута для галочки', en: 'The other side is a token mention' },
-        { ru: 'обе стороны есть, но неравно', en: 'Both sides are there, unevenly' },
+        { ru: 'обе стороны представлены, но неравно', en: 'Both sides are there, unevenly' },
         { ru: 'каждая сторона сказала своё, оценок автора нет', en: 'Each side has its say, no judgement by the writer' },
       ],
     },
@@ -172,7 +172,7 @@ const RUBRICS = {
       anchors: [
         { ru: 'ошибка исправлена незаметно или новое событие названо ошибкой', en: 'The error is fixed without a note, or a new event is called an error' },
         { ru: 'поправка есть, но непонятно, что было неверно', en: 'There is a correction, but it is unclear what was wrong' },
-        { ru: 'поправка называет ошибку, но перекладывает её на других', en: 'The correction names the error but shifts the blame' },
+        { ru: 'поправка называет ошибку, но читатель не поймёт, какое число верное', en: 'The correction names the error, but readers cannot tell which figure is right' },
         { ru: 'читатель видит, что изменилось после публикации и что было неверно, если ошибка была', en: 'Readers see what changed after publication and what was wrong, if anything was' },
       ],
     },
@@ -191,16 +191,16 @@ function build(lang: Lang) {
     what: 'a straight news lede rewritten from a chronological 19th-century-style report',
     rubric: RUBRICS.ledes,
     brief: p(
-      'Ниже начало депеши 1865 года и заметка, написанная по старинке, в порядке событий. Заметку сочинили для этого урока в манере газет того времени. Перепишите её в прямой лид от 12 до 40 слов, как написал бы Стэнтон: сначала что решили, потом остальное.',
-      'Below are the opening of an 1865 dispatch and a report written the old way, in the order of events. The report was made up for this lesson in the manner of the papers of that time. Rewrite it as a straight lede of 12 to 40 words, the way Stanton would have: first what was decided, then the rest.',
+      'Ниже начало депеши 1865 года и заметка, написанная по старинке, в порядке событий. Заметку сочинили для этого урока в манере газет того времени. Перепишите её в прямой лид от 12 до 40 слов, то есть в первую фразу, которая сразу сообщает главное: что решило собрание и сколько денег выделили на мост. Подробности заседания в лид не берите.',
+      'Below are the opening of an 1865 dispatch and a report written the old way, in the order of events. The report was made up for this lesson in the manner of the papers of that time. Rewrite it as a straight lede of 12 to 40 words, that is, an opening sentence that gives the news at once: what the assembly decided and how much money it granted for the bridge. Leave the details of the meeting out of the lede.',
     ),
     materials: [
       {
         id: 'stanton',
         title: p('Начало депеши Эдвина Стэнтона, The New York Times, 15 апреля 1865 года', 'The opening of Edwin Stanton’s dispatch, The New York Times, 15 April 1865'),
         text: p(
-          '«Сегодня вечером, около 21:30, в театре Форда президент, сидевший в своей ложе с миссис Линкольн, миссис Харрис и майором Рэтберном, был ранен выстрелом убийцы, который внезапно вошёл в ложу и подошёл к президенту сзади».',
-          '“This evening at about 9.30 P.M., at Ford’s Theatre, the President, while sitting in his private box with Mrs. Lincoln, Mrs. Harris, and Major Rathburn, was shot by an assassin, who suddenly entered the box and approached behind the President.”',
+          '«Сегодня вечером, около половины десятого, в театре Форда в президента, сидевшего в своей ложе с миссис Линкольн, миссис Харрис и майором Рэтберном, выстрелил убийца, который внезапно вошёл в ложу и подошёл к президенту сзади». Фамилия майора в депеше написана с ошибкой: его звали Генри Рэтбоун.',
+          '“This evening at about 9:30 P.M., at Ford’s Theatre, the President, while sitting in his private box with Mrs. Lincoln, Mrs. Harris, and Major Rathburn [sic], was shot by an assassin, who suddenly entered the box and approached behind the President.” The major’s name was in fact Henry Rathbone.',
         ),
       },
       {
@@ -208,7 +208,7 @@ function build(lang: Lang) {
         title: p('Заметка в порядке событий', 'A report in the order of events'),
         text: p(
           'Вчера, в седьмом часу вечера, в зале городского собрания Нордвика собрались почтенные граждане города. Председатель открыл заседание речью о славном прошлом нашего города. Затем говорили купцы и доктор Эрн, и речи их были приняты с одобрением. Лишь к десяти часам, после долгих прений, собрание постановило построить через реку новый каменный мост и отпустить на это 30 000 нордов из городской казны.',
-          'Yesterday, shortly after six in the evening, the worthy citizens of Nordwick gathered in the hall of the town assembly. The chairman opened the meeting with a speech on the glorious past of our town. Then the merchants and Doctor Ern spoke, and their speeches were received with approval. Only towards ten o’clock, after long debate, did the assembly resolve to build a new stone bridge across the river and to grant 30,000 nords for it from the town treasury.',
+          'Yesterday, shortly after six in the evening, the worthy citizens of Nordwick gathered in the Assembly Rooms. The chairman opened the meeting with a speech on the glorious past of our town. Then the merchants and Doctor Ern spoke, and their speeches were received with approval. Only towards ten o’clock, after long debate, did the assembly resolve to build a new stone bridge across the river and to grant 30,000 nords for it from the town treasury.',
         ),
       },
     ],
@@ -219,13 +219,13 @@ function build(lang: Lang) {
         min: 12,
         max: 40,
         facts: [
-          { id: 'bridge', text: p('Решили построить мост', 'A bridge is to be built'), essential: true, marks: p(['мост', 'постанов|решил|решено|построят|постро|строить'], ['bridge', 'resolv|decid|build|built|approv|vot']) },
-          { id: 'money', text: p('На мост выделили 30 000 нордов', '30,000 nords are granted for it'), essential: true, marks: p(['30 ?000|30000|30 тысяч|тридцать тысяч'], ['30,?000|thirty thousand']) },
+          { id: 'bridge', text: p('Решили построить мост', 'A bridge is to be built'), essential: true, marks: p(['мост', 'постанов|решил|решено|построят|постро|строить|выдел|отпуст|направ'], ['bridge', 'resolv|decid|build|built|approv|vot|grant|allocat|earmark|set aside']) },
+          { id: 'money', text: p('На мост выделили 30 000 нордов', '30,000 nords are granted for it'), essential: true, marks: p(['30 ?000|30000|30 тыс|тридцать тысяч'], ['30,?000|thirty thousand']) },
         ],
         lede: ['bridge'],
         ledeSource: true,
-        sources: p(['собрани'], ['assembly']),
-        banned: [{ pattern: p('почтенн|славн|седьмом часу|собрались|речь|речи|речью|прени|одобрени', 'worthy|glorious|six in the evening|gathered|speech|debate|approval'), explain: p('Кто собрался, кто говорил и сколько шли прения, читателю лида не нужно: он хочет знать, что решили.', 'Who gathered, who spoke and how long the debate lasted is not what a lede reader needs: they want to know what was decided.') }],
+        sources: p(['собрани'], ['assembly|meeting|council|citizens']),
+        banned: [{ pattern: p('почтенн|славн|седьмом часу|собрались|речь|речи|речью|прени|одобрени', 'worthy|glorious|six in the evening|gathered|speech|debate|with approval'), explain: p('Кто собрался, кто выступал и как долго шли прения, читателю неважно. Из лида он хочет узнать, что решило собрание.', 'Who gathered, who spoke and how long the debate lasted is not what a lede reader needs: they want to know what was decided.') }],
         bannedLabel: p('Без хронологии заседания', 'No chronicle of the meeting'),
       },
     ],
@@ -239,8 +239,8 @@ function build(lang: Lang) {
     what: 'a short news item written from a utility’s press release',
     rubric: RUBRICS.release,
     brief: p(
-      'В редакцию пришёл пресс-релиз водоканала. Найдите в нём то, что меняет жизнь читателей, и напишите короткую новость для сайта, от 50 до 120 слов. Скажите, кто сообщает новость, и оставьте за пределами текста всё, что нужно водоканалу, а не читателю.',
-      'A press release from the water utility has reached the newsroom. Find what changes readers’ lives and write a short news item for the site, 50 to 120 words. Say who is reporting the news, and leave out everything that serves the utility rather than the reader.',
+      'В редакцию пришёл пресс-релиз водоканала. Найдите в нём то, что меняет жизнь читателей, и напишите короткую новость для сайта, от 50 до 120 слов. Укажите, от кого исходят сведения, и оставьте за пределами текста всё, что нужно водоканалу, а не читателю.',
+      'A press release from the water utility has reached the newsroom. Find what changes readers’ lives and write a short news item for the site, 50 to 120 words. Say where the news comes from, and leave out everything that serves the utility rather than the reader.',
     ),
     materials: [
       {
@@ -248,8 +248,8 @@ function build(lang: Lang) {
         quotable: true,
         title: p('Пресс-релиз водоканала Нордвика', 'Press release from Nordwick Water'),
         text: p(
-          'Водоканалу Нордвика 90 лет! В юбилейный год мы обновили фирменный стиль и запустили новый сайт с удобным личным кабинетом. Продолжая программу модернизации, с 3 по 5 марта мы заменим магистральную трубу на Речной улице, поэтому в эти дни в Заречье не будет холодной воды. Жителям привезут питьевую воду в цистернах, график подвоза появится на сайте водоканала. С 1 апреля тариф на холодную воду вырастет на 9 %, с 40 до 43,6 норда за кубометр, и это одно из самых низких повышений в стране. Благодарим горожан за понимание!',
-          'Nordwick Water turns 90! In our anniversary year we have refreshed our brand and launched a new website with a handy personal account. As part of our modernisation programme, from 3 to 5 March we will replace the main pipe on River Street, so Riverside will have no cold water on those days. Drinking water will be brought to residents in tankers, and the delivery schedule will appear on the utility’s website. From 1 April the cold water tariff will rise by 9%, from 40 to 43.6 nords per cubic metre, one of the smallest increases in the country. We thank residents for their understanding!',
+          'Водоканалу Нордвика 90 лет! В юбилейный год мы обновили фирменный стиль и запустили новый сайт с удобным личным кабинетом. Продолжая программу модернизации, с 3 по 5 марта мы заменим магистральную трубу на Речной улице, в связи с чем в эти дни в Заречье будет приостановлена подача холодной воды. Для жителей будет организован подвоз питьевой воды в цистернах, график подвоза появится на сайте водоканала. С 1 апреля тариф на холодную воду вырастет на 9 %, с 40 до 43,6 норда за кубометр, и это одно из самых низких повышений в стране. Благодарим горожан за понимание!',
+          'Nordwick Water turns 90! In our anniversary year we have refreshed our brand and launched a new website with a handy online account. As part of our modernisation programme, from 3 to 5 March we will replace the main pipe on River Street, so Riverside will have no cold water on those days. Drinking water will be brought to residents in tankers, and the delivery schedule will appear on the utility’s website. From 1 April the cold water tariff will rise by 9%, from 40 to 43.6 nords per cubic metre, one of the smallest increases in the country. We thank residents for their understanding!',
         ),
       },
       {
@@ -265,18 +265,19 @@ function build(lang: Lang) {
         min: 50,
         max: 120,
         facts: [
-          { id: 'outage', text: p('В Заречье не будет холодной воды', 'Riverside will have no cold water'), essential: true, marks: p(['заречь', 'без (?:холодной )?вод|не будет (?:холодной )?вод|отключ|перекро|нет (?:холодной )?вод|останутся без|остан\\p{L}* без'], ['riverside', 'no (?:cold )?water|without (?:cold )?water|cut off|shut off|water (?:will be )?(?:off|cut)|supply (?:will be )?(?:cut|off|stopped|interrupted)|go without']) },
+          { id: 'outage', text: p('В Заречье не будет холодной воды', 'Riverside will have no cold water'), essential: true, marks: p(['заречь', 'без (?:холодной )?вод|не будет (?:холодной )?вод|отключ|перекро|приостанов|нет (?:холодной )?вод|останутся без|остан\\p{L}* без'], ['riverside', 'no (?:cold )?water|turn(?:ed|ing)? off|switch(?:ed|ing)? off|lose (?:its |their )?(?:cold )?water|suspend|without (?:cold )?water|cut off|shut off|water (?:will be )?(?:off|cut)|supply (?:will be )?(?:cut|off|stopped|interrupted)|go without']) },
           { id: 'dates', text: p('С 3 по 5 марта', 'From 3 to 5 March'), essential: true, marks: p(['март', '3(?![\\d,.])|трет'], ['march', '3(?![\\d,.])|third']) },
           { id: 'tankers', text: p('Питьевую воду привезут в цистернах', 'Drinking water will come in tankers'), essential: true, marks: p(['цистерн|привез|подвоз|питьев'], ['tanker|bowser|drinking water|deliver|brought']) },
           { id: 'tariff', text: p('С 1 апреля тариф вырастет на 9 %', 'From 1 April the tariff rises by 9%'), essential: true, marks: p(['тариф|плат|стоимост|цен|подорож', '9\\s?%|9 процент|43[,.]6|подорож|вырас|повыс'], ['tariff|price|charge|rate|bill|cost', '9\\s?%|9 per ?cent|43\\.6|rise|rising|go up|increase|higher']) },
-          { id: 'pct', text: p('Неверный процент', 'A wrong percentage'), wrong: true, figure: true, marks: p(['(?<![\\d.,])(?<!\\d[ \\u00a0])(?!9\\s?%)\\d+(?:[,.]\\d+)?\\s?%|(?<![\\d.,])(?<!\\d[ \\u00a0])(?!9 процент)\\d+(?:[,.]\\d+)? процент'], ['(?<![\\d.,])(?<!\\d[ \\u00a0])(?!9\\s?%)\\d+(?:\\.\\d+)?\\s?%|(?<![\\d.,])(?<!\\d[ \\u00a0])(?!9 per ?cent)\\d+(?:\\.\\d+)? per ?cent']), explain: p('Тариф вырастет на 9 %: с 40 до 43,6 норда, это 3,6 ÷ 40 = 0,09.', 'The tariff rises by 9%: from 40 to 43.6 nords, which is 3.6 ÷ 40 = 0.09.') },
+          { id: 'pct', text: p('Неверный процент', 'A wrong percentage'), wrong: true, figure: true, marks: p(['(?<![\\d.,])(?<!\\d[ \\u00a0])(?!9\\s?%)\\d+(?:[,.]\\d+)?\\s?%|(?<![\\d.,])(?<!\\d[ \\u00a0])(?!9 процент)\\d+(?:[,.]\\d+)? процент'], ['(?<![\\d.,])(?<!\\d[ \\u00a0])(?!9\\s?%)\\d+(?:\\.\\d+)?\\s?%|(?<![\\d.,])(?<!\\d[ \\u00a0])(?!9 per ?cent)\\d+(?:\\.\\d+)? per ?cent']), explain: p('Тариф вырастет на 9 %: с 40 до 43,6 норда, то есть на 3,6 ÷ 40 = 0,09.', 'The tariff rises by 9%: from 40 to 43.6 nords, which is 3.6 ÷ 40 = 0.09.') },
         ],
         lede: ['outage'],
+        ledeAny: ['tariff'],
         ledeSource: true,
         sources: p(['водоканал'], ['nordwick water|(?:the )?(?:water )?utility|water company']),
         banned: [
-          { pattern: p('юбиле|90 лет|девяносто лет|надежн', 'anniversar|90 years|ninety years|turns 90'), explain: p('Юбилей водоканала ничего не меняет для читателей, это повод для поздравления, а не новость.', 'The utility’s anniversary changes nothing for readers; it calls for congratulations, not news.') },
-          { pattern: p('фирменн|новый сайт|новом сайте|нового сайта|личн\\p{L}* кабинет|удобн', 'brand|new website|personal account|handy'), explain: p('Новый сайт и фирменный стиль — реклама водоканала. Читателю важно, где найти график подвоза воды, а не каким стал сайт.', 'The new website and brand are the utility’s advertising. Readers need to know where to find the water delivery schedule, not what the site looks like.') },
+          { pattern: p('юбиле|90 лет|девяносто лет', 'anniversar|90 years|ninety years|turns 90'), explain: p('Юбилей водоканала ничего не меняет для читателей: это повод для поздравления, а не новость.', 'The utility’s anniversary changes nothing for readers; it calls for congratulations, not news.') },
+          { pattern: p('фирменн|новый сайт|новом сайте|нового сайта|личн\\p{L}* кабинет|удобн', 'brand|new website|personal account|online account|handy'), explain: p('Новый сайт и фирменный стиль — реклама водоканала. Читателю важно, где найти график подвоза воды, а не каким стал сайт.', 'The new website and brand are the utility’s advertising. Readers need to know where to find the water delivery schedule, not what the site looks like.') },
           { pattern: p('одно из самых низких|одним из самых низких|самых низких|самое низкое|самых маленьких', 'one of the smallest|smallest increase|lowest'), explain: p('Сравнение со страной — оценка самого водоканала, и проверить её по пресс-релизу нельзя. Чтобы сравнить, нужны тарифы других городов.', 'The comparison with the country is the utility’s own assessment, and the press release gives no way to check it. A comparison needs other cities’ tariffs.') },
           { pattern: p('благодар|понимани', 'thank|understanding'), explain: p('Благодарность за понимание — слова водоканала, а не сведения для читателя.', 'Thanking residents for their understanding is the utility’s voice, not information for readers.') },
         ],
@@ -302,7 +303,7 @@ function build(lang: Lang) {
         title: p('Заметка внештатного автора', 'The freelance writer’s draft'),
         text: p(
           'Скандальный депутат Орлов опять сорвал заседание городского совета. Со скрипом, после трёхчасовой перепалки, совет всё-таки утвердил бюджет на будущий год: за проголосовал 21 депутат из 25. Бюджет получился неудачным: на ремонт дорог выделили жалкие 120 млн нордов. Зато мэр Нильсен пообещал, что новый мост откроют до конца года. Горожане, разумеется, возмущены.',
-          'The controversial councillor Orlov has once again derailed a city council meeting. After a three-hour squabble the council grudgingly passed next year’s budget at last: 21 of its 25 members voted in favour. It is a poor budget, with a paltry 120 million nords for road repairs. Mayor Nilsen did at least promise that the new bridge will open before the end of the year. Residents are, of course, outraged.',
+          'Controversial councillor Orlov has once again derailed a city council meeting. After a three-hour squabble the council grudgingly passed next year’s budget at last: 21 of its 25 members voted in favour. It is a poor budget, with a paltry 120 million nords for road repairs. Mayor Nilsen did at least promise that the new bridge will open before the end of the year. Residents are, of course, outraged.',
         ),
       },
       {
@@ -328,7 +329,7 @@ function build(lang: Lang) {
           { id: 'little', text: p('Денег на дороги мало', 'There is too little money for roads'), marks: p(['мало|недостаточн|жалк|неудачн|скудн|не хватает'], ['too little|not enough|paltry|poor|meagre|meager|insufficient']), explain: p('Что денег мало, считает депутат Нина Берг. Это её мнение, и в новости его приписывают ей.', 'That the money is too little is councillor Nina Berg’s view, and the story attributes it to her.') },
           { id: 'bridge', text: p('Новый мост откроют до конца года', 'The new bridge will open by the end of the year'), marks: p(['мост', 'откро|открыт|заработ'], ['bridge', 'open']), explain: p('Открытие моста — обещание мэра, а не факт: в новости пишут, кто его дал.', 'The bridge opening is the mayor’s promise, not a fact: the story says who made it.') },
           { id: 'disrupt', text: p('Орлов сорвал заседание', 'Orlov derailed the meeting'), wrong: true, marks: p(['сорвал|сорван|срыв|сорвать'], ['derail|disrupt|wreck|sabotag']), explain: p('Заседание не сорвалось: оно шло три часа и закончилось голосованием. Факт в том, что Орлов 40 минут выступал против статьи о дорогах.', 'The meeting was not derailed: it lasted three hours and ended with a vote. The fact is that Orlov spoke for 40 minutes against the roads section.') },
-          { id: 'outrage', text: p('Горожане возмущены', 'Residents are outraged'), wrong: true, marks: p(['горожан|жител|избирател|люди', 'возмущ|недовол|негоду|злы|в ярости|разочарован'], ['residents|people|citizens|voters|townspeople', 'outrag|angry|unhappy|furious|upset|disappointed']), explain: p('Опросов никто не проводил, поэтому о том, что думают горожане, писать не на чем.', 'Nobody has polled residents, so there is nothing to base a claim about their mood on.') },
+          { id: 'outrage', text: p('Горожане возмущены', 'Residents are outraged'), wrong: true, marks: p(['горожан|жител|избирател|люди', 'возмущ|недовол|негоду|злы|в ярости|разочарован'], ['residents|people|citizens|voters|townspeople', 'outrag|angry|unhappy|furious|upset|disappointed']), explain: p('Опросов никто не проводил, поэтому редакция не знает, что думают горожане, и писать об их настроении не может.', 'Nobody has polled residents, so there is nothing to base a claim about their mood on.') },
         ],
         opinions: ['little', 'bridge'],
         sources: p(['берг|нильсен|мэр'], ['berg|nilsen|mayor']),
@@ -336,7 +337,7 @@ function build(lang: Lang) {
           { pattern: p('скандальн', 'controversial|scandal'), explain: p('Ярлык «скандальный» — оценка автора. В новости пишут, что депутат сделал.', 'The label “controversial” is the writer’s judgement. A news story says what the councillor did.') },
           { pattern: p('опять|в очередной раз', 'once again|yet again|as usual'), explain: p('Слово «опять» обвиняет человека в привычке, которую текст не доказывает.', '“Once again” accuses a person of a habit the story does not prove.') },
           { pattern: p('со скрипом|всё-таки|все-таки|наконец|зато', 'grudging|at last|finally|did at least'), explain: p('Эти слова передают отношение автора к решению, а не само решение. Как голосовали, показывают числа: 21 голос из 25 после трёхчасового обсуждения.', 'These words convey the writer’s attitude to the decision, not the decision. The numbers show how the vote went: 21 to 4 after a three-hour debate.') },
-          { pattern: p('перепалк|склок|ругань', 'squabbl|bicker|slanging'), explain: p('Три часа обсуждения можно назвать обсуждением или спором, а «перепалка» — оценка.', 'Three hours of debate is a debate; “squabble” is a judgement.') },
+          { pattern: p('перепалк|склок|ругань', 'squabbl|bicker|slanging'), explain: p('Трёхчасовое заседание можно описать как спор или обсуждение, а слово «перепалка» оценивает его участников.', 'Three hours of debate is a debate; “squabble” is a judgement.') },
           { pattern: p('жалк|разумеется|конечно', 'paltry|measly|of course|naturally'), explain: p('«Жалкие» и «разумеется» — голос автора. Чтобы читатель понял, много ли 120 млн, сравните с прошлым годом: тогда было 150 млн.', '“Paltry” and “of course” are the writer’s voice. To show whether 120 million is a lot, compare it with last year’s 150 million.') },
         ],
         bannedLabel: p('Без ярлыков и оценок автора', 'No labels or judgements by the writer'),
@@ -346,10 +347,10 @@ function build(lang: Lang) {
 
   // ── 3. Attribution: a story from five sources ────────────────────────────
 
-  const INSPECTION = p('октябр|осмотр|акт(?:е|а|у|ом)?(?![\\p{L}])', 'october|inspect');
+  const INSPECTION = p('октябр|акт\\p{L}* осмотр|акт(?:е|а|у|ом)?(?![\\p{L}])', 'october|inspection');
   const NO_ANSWER = p(
-    'не ответил|не ответила|без ответа|ответа нет|ответа не|не прокомментир|не получил\\p{L}* ответ|отказал\\p{L}* от комментар|не дала ответ|не дал ответ',
-    "did not respond|has not responded|hasn't responded|did not reply|has not replied|no reply|declined to comment|did not answer|has not answered|no answer|did not comment|has not commented",
+    'не ответил|не ответила|без ответа|ответа нет|ответа не|получить комментари\\p{L}* не удалось|не удалось получить|не удалось связаться|не прокомментир|не получил\\p{L}* ответ|отказал\\p{L}* от комментар|не дала ответ|не дал ответ',
+    "did not respond|could not be reached|could not be contacted|has not responded|hasn't responded|had not responded|had yet to respond|has yet to respond|did not immediately respond|no response|not respond|did not reply|has not replied|no reply|declined to comment|did not answer|has not answered|no answer|did not comment|has not commented",
   );
   const sourcing: WritingTask = {
     id: 'w.sourcing',
@@ -357,16 +358,16 @@ function build(lang: Lang) {
     what: 'a news item written from several sources of different reliability',
     rubric: RUBRICS.sourcing,
     brief: p(
-      'Утром на рынке обрушилась крыша. У вас сообщение полиции, разговоры с директором рынка, продавщицей и сотрудником мэрии, запрос в мэрию и сообщение из городского чата. Напишите новость от 80 до 160 слов. У каждого важного утверждения должен быть назван источник; источник без имени допустим, если объяснить, почему имя не названо, и не выдать человека подробностями.',
-      'This morning part of the market roof collapsed. You have a police statement, conversations with the market’s director, a stallholder and a city hall employee, a request to the city hall and a post from a city chat. Write a news story of 80 to 160 words. Every important claim must name its source; an unnamed source is acceptable if you explain why the name is withheld and do not give the person away with details.',
+      'Утром на крытом рынке обрушилась часть крыши. У вас есть сообщение полиции, разговоры с директором рынка, продавщицей и сотрудником мэрии, ваш запрос в мэрию, на который пока нет ответа, и сообщение из городского чата. Напишите новость от 80 до 160 слов. У каждого важного утверждения должен быть назван источник; источник без имени допустим, если объяснить, почему имя не названо, и не выдать человека подробностями.',
+      'This morning part of the market roof collapsed. You have a police statement, conversations with the market’s director, a stallholder and a city hall employee, your request to the city hall press office, still unanswered, and a post in a local group chat. Write a news story of 80 to 160 words. Every important claim must name its source; an unnamed source is acceptable if you explain why the name is withheld and do not give the person away with details.',
     ),
     materials: [
-      { id: 'police', quotable: true, title: p('Сообщение пресс-службы полиции Нордвика, среда, 7:30', 'Statement from the Nordwick police press office, Wednesday, 7.30 am'), text: p('Сегодня в 6:10 обрушилась часть крыши крытого рынка на Рыночной площади. Рынок в это время был закрыт, никто не пострадал. Площадь у рынка оцеплена.', 'At 6.10 am today part of the roof of the covered market on Market Square collapsed. The market was closed at the time, and nobody was hurt. The square around the market has been cordoned off.') },
+      { id: 'police', quotable: true, title: p('Сообщение пресс-службы полиции Нордвика, среда, 7:30', 'Statement from the Nordwick police press office, Wednesday, 7.30 am'), text: p('Сегодня в 6:10 обрушилась часть крыши крытого рынка на Рыночной площади. Рынок в это время был закрыт, пострадавших нет. Площадь у рынка оцеплена.', 'At 6.10 am today part of the roof of the covered market on Market Square collapsed. The market was closed at the time, and nobody was hurt. The square around the market has been cordoned off.') },
       { id: 'director', quotable: true, title: p('Расшифровка звонка директору рынка Хансу Вику', 'Transcript of a call to Hans Vik, the market’s director'), text: p('Рынок закрыт минимум на две недели, пока инженеры не проверят остальную крышу. Торговцам мы вернём арендную плату за эти дни.', 'The market is closed for at least two weeks, until engineers have checked the rest of the roof. We will refund the stallholders’ rent for those days.') },
       { id: 'trader', quotable: true, title: p('Разговор с продавщицей овощей Ольгой Сунд у оцепления', 'A conversation with Olga Sund, a vegetable seller, at the cordon'), text: p('Я приехала к шести разгружать овощи, услышала треск и успела отбежать к машине.', 'I came at six to unload vegetables, heard a crack and got back to my van in time.') },
-      { id: 'insider', quotable: true, title: p('Разговор с сотрудником мэрии', 'A conversation with a city hall employee'), text: p('Сотрудник попросил не называть его имени, потому что не уполномочен говорить с прессой. Он работает в отделе городского имущества, где рынок осматривают два человека. Его слова: «В октябре мы осматривали рынок, и в акте было написано, что крышу нужно ремонтировать до зимы».', 'The employee asked not to be named because he is not authorised to speak to the press. He works in the city property department, where two people inspect the market. His words: “We inspected the market in October, and the report said the roof had to be repaired before the winter.”') },
-      { id: 'cityhall', title: p('Запрос в пресс-службу мэрии', 'Request to the city hall press office'), text: p('Вы отправили запрос в 8:00 и спросили, проверяли ли осенью рынок и что нашли. К полудню ответа нет.', 'You sent a request at 8 am asking whether the market had been inspected in the autumn and what was found. By noon there is no answer.') },
-      { id: 'chat', quotable: true, title: p('Сообщение в городском чате', 'A post in a city chat'), text: p('Крыша рухнула из-за снега, который неделю никто не убирал!', 'The roof came down because of snow nobody had cleared for a week!') },
+      { id: 'insider', quotable: true, title: p('Разговор с сотрудником мэрии', 'A conversation with a city hall employee'), text: p('Сотрудник попросил не называть его имени, потому что не уполномочен говорить с прессой. Он работает в отделе городского имущества, где осмотром рынка занимаются два человека. Вот что он сказал: «В октябре мы осматривали рынок, и в акте было написано, что крышу нужно ремонтировать до зимы».', 'The employee asked not to be named because he is not authorised to speak to the press. He works in the city property department, where two people inspect the market. This is what he said: “We inspected the market in October, and the report said the roof had to be repaired before the winter.”') },
+      { id: 'cityhall', title: p('Запрос в пресс-службу мэрии', 'Request to the city hall press office'), text: p('Вы отправили запрос в 8:00 и спросили, проверяли ли осенью рынок и что нашли. К полудню ответа так и не пришло.', 'You sent a request at 8 am asking whether the market had been inspected in the autumn and what was found. By noon there is no answer.') },
+      { id: 'chat', quotable: true, title: p('Сообщение в городском чате', 'A post in a local group chat'), text: p('Крыша рухнула из-за снега, который неделю никто не убирал!', 'The roof came down because of snow nobody had cleared for a week!') },
     ],
     parts: [
       {
@@ -376,10 +377,10 @@ function build(lang: Lang) {
         max: 160,
         facts: [
           { id: 'collapse', text: p('Обрушилась крыша рынка', 'The market roof collapsed'), essential: true, marks: p(['крыш|кровл', 'обруш|рухн|провал|упал'], ['roof', 'collaps|cave|caved|fell|gave way|came down']) },
-          { id: 'noinjured', text: p('Никто не пострадал', 'Nobody was hurt'), essential: true, marks: p(['никто не пострадал|пострадавших нет|без пострадавших|не пострадал|обошлось без|никого не'], ['nobody was (?:hurt|injured)|no one was (?:hurt|injured)|no-one was|no injur|unhurt|nobody (?:was )?hurt|no one hurt|without injur|no casualties']), explain: p('Что никто не пострадал, сообщила полиция: скажите об этом.', 'The police said nobody was hurt: say so.') },
+          { id: 'noinjured', text: p('Никто не пострадал', 'Nobody was hurt'), essential: true, marks: p(['никто не пострадал|пострадавших нет|без пострадавших|не пострадал|обошлось без|никого не'], ['nobody was (?:hurt|injured)|no one was (?:hurt|injured)|no-one was|no injur|unhurt|nobody (?:was )?hurt|no one hurt|without injur|no casualties']), explain: p('Об этом сообщила полиция, и в новости это нужно написать со ссылкой на неё.', 'The police said so, and the story must say it, citing them.') },
           { id: 'closed', text: p('Рынок закрыт минимум на две недели', 'The market is closed for at least two weeks'), essential: true, marks: p(['закрыт|закроют|закрыв|не будет работать|не работает', 'две недел|2 недел|14 дней|двух недел'], ['clos|shut', 'two weeks|2 weeks|fortnight|14 days']), explain: p('Срок закрытия назвал директор рынка Ханс Вик.', 'The market’s director, Hans Vik, gave the length of the closure.') },
-          { id: 'rent', text: p('Торговцам вернут арендную плату', 'Stallholders will get their rent back'), essential: true, marks: p(['аренд'], ['rent']), explain: p('Вернуть аренду обещал директор рынка.', 'The market’s director promised the refund.') },
-          { id: 'inspection', text: p('В октябре в акте осмотра было написано, что крышу нужно ремонтировать', 'An October inspection report said the roof needed repairs'), essential: true, marks: [INSPECTION], explain: p('Об акте рассказал сотрудник мэрии: скажите, кто он, не называя имени.', 'A city hall employee told you about the report: say who he is without naming him.') },
+          { id: 'rent', text: p('Торговцам вернут арендную плату', 'Stallholders will get their rent back'), essential: true, marks: p(['аренд'], ['rent|refund|reimburs']), explain: p('Вернуть торговцам арендную плату обещал директор рынка.', 'The market’s director promised the refund.') },
+          { id: 'inspection', text: p('В октябре в акте осмотра было написано, что крышу нужно ремонтировать', 'An October inspection report said the roof needed repairs'), essential: true, marks: [INSPECTION], explain: p('Об акте рассказал сотрудник мэрии. Напишите, что это сотрудник мэрии, но не называйте ни имени, ни отдела.', 'A city hall employee told you about the report. Say he works at the city hall, but give neither his name nor his department.') },
           { id: 'identify', text: p('Подробности, по которым узнают источник', 'Details that identify the source'), wrong: true, figure: true, marks: p(['отдел\\p{L}* (?:городского )?имуществ|имущественн|двух сотрудник|два человека|двое сотрудник'], ['property department|department of (?:city )?property|property office|one of (?:the )?two|two people']), explain: p('По отделу, где рынок осматривают два человека, сотрудника легко узнать. Пишите «сотрудник мэрии».', 'A department where two people inspect the market gives the employee away. Write “a city hall employee”.') },
           { id: 'snow', text: p('Крыша рухнула из-за снега', 'Snow brought the roof down'), wrong: true, marks: p(['снег|снега|снегу|снегом', 'из-за|причин|под тяжест|не убира|не чистил|не убрал'], ['snow', 'because|cause|weight|cleared|due to|led to']), explain: p('Причину обрушения пока никто не установил, а о снеге пишут только в чате. Если упоминаете эту версию, скажите, что она не подтверждена.', 'Nobody has established the cause yet; only the chat mentions snow. If you mention that version, say it is unconfirmed.') },
         ],
@@ -390,7 +391,7 @@ function build(lang: Lang) {
         needs: [
           {
             id: 'anon',
-            if: p('не назв|не называть|анонимн|пожелал\\p{L}* остаться|не раскры|попросил\\p{L}* не|без имени', 'not to be named|not be named|anonymity|anonymous|declined to be named|unnamed|not named|withheld'),
+            if: INSPECTION,
             then: p('не уполномоч|не имеет права|не разреш|не вправе|не может говорить|не позволя|запрещ|боится|опасается', "not authori[sz]ed|not allowed|not permitted|no authority|cannot speak|can't speak|forbidden|fear|afraid"),
             label: p('Объяснено, почему источник не назван', 'It is explained why the source is unnamed'),
             explain: p('Если источник не назван, читателю нужно знать почему: сотрудник не уполномочен говорить с прессой.', 'If a source is unnamed, readers need to know why: the employee is not authorised to speak to the press.'),
@@ -399,7 +400,7 @@ function build(lang: Lang) {
             id: 'cityhall',
             if: INSPECTION,
             then: NO_ANSWER,
-            label: p('Сказано, что ответила мэрия', 'The story says how the city hall answered'),
+            label: p('Сказано, ответила ли мэрия на запрос', 'The story says whether the city hall answered'),
             explain: p('Сотрудник говорит о проверке, за которую отвечает мэрия. Читатель должен знать, что пресс-служба мэрии на запрос не ответила.', 'The employee describes an inspection the city hall is responsible for. Readers need to know that its press office has not answered the request.'),
           },
         ],
@@ -417,7 +418,7 @@ function build(lang: Lang) {
     what: 'a news item with direct and indirect speech written from a transcript',
     rubric: RUBRICS.quotes,
     brief: p(
-      'Директор департамента транспорта Пол Ли выступил в городском совете о новой трамвайной линии. Напишите новость от 70 до 150 слов: хотя бы одна прямая цитата в кавычках, слово в слово, а числа и сухие сведения пересказом. Следите, чтобы ни цитата, ни пересказ не меняли смысла сказанного.',
+      'Директор департамента транспорта Пол Ли рассказал в городском совете о новой трамвайной линии. Напишите новость от 70 до 150 слов. В ней должна быть хотя бы одна прямая цитата в кавычках, слово в слово, а числа и сухие сведения передайте пересказом. Следите, чтобы ни цитата, ни пересказ не меняли смысла сказанного.',
       'Paul Lee, head of the transport department, spoke to the city council about the new tram line. Write a news story of 70 to 150 words: at least one direct quote in quotation marks, word for word, with figures and dry facts in indirect speech. Make sure neither the quote nor the paraphrase changes the meaning of what he said.',
     ),
     materials: [
@@ -426,7 +427,7 @@ function build(lang: Lang) {
         quotable: true,
         title: p('Расшифровка выступления Пола Ли на слушаниях в городском совете', 'Transcript of Paul Lee’s remarks at a city council hearing'),
         text: p(
-          'Новую трамвайную линию в Заречье мы запустим в сентябре, если подрядчик получит рельсы до конца мая. Рельсы задерживаются на таможне, и я не могу сейчас назвать точную дату. Я не говорю, что проект провалился. Я говорю, что сентябрь — это лучший случай, а не обещание. Стоимость линии не изменилась, это по-прежнему 2,1 млрд нордов. Жители Заречья ждут трамвай восемь лет, и я понимаю их раздражение.',
+          'Новую трамвайную линию в Заречье мы запустим в сентябре, если подрядчик получит рельсы до конца мая. Рельсы застряли на таможне, и я не могу сейчас назвать точную дату. Я не говорю, что проект провалился. Я говорю, что сентябрь — это срок в лучшем случае, а не обещание. Стоимость линии не изменилась, это по-прежнему 2,1 млрд нордов. Жители Заречья ждут трамвай восемь лет, и я понимаю их раздражение.',
           'We will launch the new tram line to Riverside in September if the contractor gets the rails by the end of May. The rails are held up at customs, and I cannot give an exact date now. I am not saying the project has failed. I am saying that September is the best case, not a promise. The cost of the line has not changed; it is still 2.1 billion nords. Riverside residents have been waiting for the tram for eight years, and I understand their frustration.',
         ),
       },
@@ -443,13 +444,13 @@ function build(lang: Lang) {
           { id: 'rails', text: p('Всё зависит от рельсов, которые задерживаются на таможне', 'It depends on the rails held up at customs'), essential: true, marks: p(['рельс'], ['rail']) },
           { id: 'cost', text: p('Стоимость линии не изменилась: 2,1 млрд нордов', 'The cost is unchanged at 2.1 billion nords'), essential: true, marks: p(['2[,.]1'], ['2\\.1']) },
           { id: 'speaker', text: p('Назван тот, кто говорит: директор департамента транспорта Пол Ли', 'The speaker is named: Paul Lee, head of the transport department'), essential: true, marks: p(['пол\\p{L}* ли(?![\\p{L}])|директор\\p{L}* департамент\\p{L}* транспорт|глав\\p{L}* департамент\\p{L}* транспорт'], ['lee']) },
-          { id: 'firm', text: p('Ли пообещал сентябрь', 'Lee promised September'), wrong: true, figure: true, marks: p(['сентябр', 'пообещ|обеща|гарантир|заверил|тв[её]рдо|точно(?![\\p{L}])|наверняка'], ['september', 'promis|guarantee|assur|firm|certain|definitely']), unless: p(['не обещ|не обещани|лучш\\p{L}* случа|если|при условии|не может назвать|не стал обещать|не гарантир'], ["not (?:a )?promis|best case|if |provided|cannot give|can't give|no guarantee|would not promise|wouldn't promise"]), explain: p('Ли подчеркнул, что сентябрь — лучший случай, а не обещание. Пересказ, в котором он «пообещал» сентябрь, искажает его слова.', 'Lee stressed that September is the best case, not a promise. A paraphrase in which he “promised” September distorts his words.') },
-          { id: 'failed', text: p('Проект провалился', 'The project has failed'), wrong: true, figure: true, marks: p(['провал|провалил|крах|неудач'], ['fail|flop|fiasco']), unless: p(['не говор|не считает|не провал|не утвержда|отрица|не назвал'], ["not saying|isn't saying|did not say|didn't say|denied|not failed|has not failed|hasn't failed|rejected"]), explain: p('Ли сказал обратное: «Я не говорю, что проект провалился».', 'Lee said the opposite: “I am not saying the project has failed.”') },
-          { id: 'costup', text: p('Линия подорожала', 'The line costs more'), wrong: true, figure: true, marks: p(['стоимост|смет|подорож', 'вырос|увелич|подорож|выше'], ['cost|price|budget', 'rise|rose|grow|grew|increas|higher']), unless: p(['не измен|не вырос|прежн|не увелич|не подорож'], ["not changed|has not changed|hasn't changed|unchanged|still|not risen|did not rise"]), explain: p('Стоимость линии не изменилась: по-прежнему 2,1 млрд нордов.', 'The cost of the line has not changed: it is still 2.1 billion nords.') },
+          { id: 'firm', text: p('Ли пообещал сентябрь', 'Lee promised September'), wrong: true, figure: true, marks: p(['сентябр', 'пообещ|обеща|гарантир|заверил|тв[её]рдо|точно(?![\\p{L}])|наверняка'], ['september', 'promis|guarantee|assur|firm|certain|definitely']), unless: p(['не обещ|не обещани|лучш\\p{L}* случа|если (?:подрядчик|рельс)|при условии|не может|не мог|не уверен|не стал обещать|не гарантир'], ["not (?:a )?promis|could not say|cannot say|can't say|couldn't say|not certain|not sure|best case|if (?:the )?(?:contractor|rails?)|provided|cannot give|can't give|no guarantee|would not promise|wouldn't promise|could not guarantee|couldn't guarantee|declined to promise|no firm|not (?:a )?firm|refused to promise"]), explain: p('Ли подчеркнул, что сентябрь — срок в лучшем случае, а не обещание. Пересказ, в котором он «пообещал» сентябрь, искажает его слова.', 'Lee stressed that September is the best case, not a promise. A paraphrase in which he “promised” September distorts his words.') },
+          { id: 'failed', text: p('Проект провалился', 'The project has failed'), wrong: true, figure: true, marks: p(['провал|провалил|крах|неудач'], ['fail|flop|fiasco']), unless: p(['не говор|не считает|не провал|не утвержда|отрица|отверг|не назвал'], ["not saying|isn't saying|did not say|didn't say|denied|not failed|has not failed|hasn't failed|rejected|not a failure|if (?:the )?contractor|fails? to get|fails? to receive"]), explain: p('Ли сказал обратное: «Я не говорю, что проект провалился».', 'Lee said the opposite: “I am not saying the project has failed.”') },
+          { id: 'costup', text: p('Линия подорожала', 'The line costs more'), wrong: true, figure: true, marks: p(['стоимост|смет|подорож', 'вырос|увелич|подорож|выше'], ['cost|price|budget', 'rise|rose|grow|grew|increas|higher']), unless: p(['не измен|не вырос|прежн|не увелич|не подорож'], ["not changed|has not changed|hasn't changed|had not changed|unchanged|still|not risen|did not rise|not increased|had not increased|has not increased|not gone up|has not gone up|hadn't gone up|not go up"]), explain: p('Стоимость линии не изменилась: по-прежнему 2,1 млрд нордов.', 'The cost of the line has not changed: it is still 2.1 billion nords.') },
           { id: 'costwrong', text: p('Неверная стоимость', 'A wrong cost'), wrong: true, figure: true, marks: p(['(?<![\\d.,])(?<!\\d[ \\u00a0])(?!2[,.]1)\\d+(?:[,.]\\d+)? (?:млрд|миллиард)'], ['(?<![\\d.,])(?<!\\d[ \\u00a0])(?!2\\.1)\\d+(?:\\.\\d+)? billion']), explain: p('Линия стоит 2,1 млрд нордов.', 'The line costs 2.1 billion nords.') },
         ],
         distortions: [
-          { marks: p(['запустим в сентябре'], ['launch', 'in september']), unless: p(['если|при условии|только когда|лучш\\p{L}* случа|не обещ'], ['if |provided|only when|best case|not a promise']), scope: 'sentence', explain: p('Ли обещал сентябрь только при условии, что подрядчик получит рельсы до конца мая, и назвал сентябрь лучшим случаем. Условие должно стоять рядом с цитатой.', 'Lee offered September only if the contractor gets the rails by the end of May, and called it the best case. The condition must stand next to the quote.') },
+          { marks: p(['запустим в сентябре'], ['launch', 'in september']), unless: p(['если|при условии|только когда|лучш\\p{L}* случа|не обещ'], ['if |provided|only when|best case|not a promise']), scope: 'sentence', explain: p('Ли назвал сентябрь только при условии, что подрядчик получит рельсы до конца мая, и подчеркнул, что это срок в лучшем случае, а не обещание. Условие должно стоять рядом с цитатой.', 'Lee offered September only if the contractor gets the rails by the end of May, and called it the best case. The condition must stand next to the quote.') },
           { marks: p(['проект провалился'], ['project has failed']), unless: p(['не говорю'], ['not saying']), scope: 'quote', explain: p('Без слов «я не говорю» цитата утверждает обратное тому, что сказал Ли.', 'Without “I am not saying” the quote asserts the opposite of what Lee said.') },
         ],
       },
@@ -469,11 +470,11 @@ function build(lang: Lang) {
     ),
     materials: [
       { id: 'weak1', title: p('Слабый лид 1', 'Weak lede 1'), text: p('В четверг в администрации Нордвика состоялось заседание комиссии по транспорту, на котором обсуждались различные вопросы, в том числе вопрос о ночных автобусах.', 'On Thursday a meeting of the transport committee took place at Nordwick city hall, at which various matters were discussed, among them the question of night buses.') },
-      { id: 'facts1', title: p('Что решила комиссия, из протокола', 'What the committee decided, from the minutes'), text: p('Комиссия по транспорту городского совета в четверг единогласно решила, что с 1 мая по пятницам и субботам по городу будут ходить четыре ночных автобусных маршрута, с полуночи до 5 утра.', 'On Thursday the city council’s transport committee decided unanimously that from 1 May four night bus routes will run on Fridays and Saturdays, from midnight to 5 am.') },
+      { id: 'facts1', title: p('Что решила комиссия: выписка из протокола', 'What the committee decided, from the minutes'), text: p('Комиссия по транспорту городского совета в четверг единогласно решила, что с 1 мая по пятницам и субботам в городе будут работать четыре ночных автобусных маршрута, с полуночи до 5 утра.', 'On Thursday the city council’s transport committee decided unanimously that from 1 May four night bus routes would run on Fridays and Saturdays, from midnight to 5 am.') },
       { id: 'weak2', title: p('Слабый лид 2', 'Weak lede 2'), text: p('Знаете ли вы, сколько деревьев посадили в Нордвике этой весной?', 'Do you know how many trees were planted in Nordwick this spring?') },
       { id: 'facts2', title: p('Сообщение городской службы озеленения', 'Statement from the city parks service'), text: p('Этой весной в Нордвике посадили 3200 деревьев, вдвое больше, чем прошлой весной, когда посадили 1600. Больше всего деревьев, 1100, посадили в Заречье.', 'This spring 3,200 trees were planted in Nordwick, twice as many as last spring, when 1,600 were planted. The most, 1,100, went into Riverside.') },
-      { id: 'weak3', title: p('Слабый лид 3', 'Weak lede 3'), text: p('В большом зале Дома культуры на улице Лип, отремонтированном в 2019 году, где обычно выступает городской оркестр и проходят выпускные вечера, в понедельник выступил директор городской больницы Тор Хольм, который сообщил, что с 1 апреля приёмное отделение больницы будет закрыто по ночам.', 'In the main hall of the Lime Street Arts Centre, refurbished in 2019, where the city orchestra usually plays and school graduation parties are held, the director of the city hospital, Tor Holm, spoke on Monday and said that from 1 April the hospital’s emergency department will close at night.') },
-      { id: 'facts3', title: p('Из выступления Тора Хольма', 'From Tor Holm’s speech'), text: p('С 1 апреля приёмное отделение будет закрыто с 22:00 до 8:00, потому что в больнице не хватает ночных врачей. Ночью скорая будет везти больных в больницу соседнего Эльвсбю, это 40 километров.', 'From 1 April the emergency department will be closed from 10 pm to 8 am because the hospital is short of night doctors. At night ambulances will take patients to the hospital in neighbouring Elvsby, 40 kilometres away.') },
+      { id: 'weak3', title: p('Слабый лид 3', 'Weak lede 3'), text: p('В большом зале Дома культуры на улице Лип, отремонтированном в 2019 году, где обычно выступает городской оркестр и проходят выпускные вечера, в понедельник выступил директор городской больницы Тор Хольм, который сообщил, что с 1 апреля приёмное отделение больницы будет закрыто по ночам.', 'In the main hall of the Lime Street Arts Centre, refurbished in 2019, where the city orchestra usually plays and school proms are held, the director of the city hospital, Tor Holm, spoke on Monday and said that from 1 April the hospital’s emergency department will close at night.') },
+      { id: 'facts3', title: p('Из выступления Тора Хольма', 'From Tor Holm’s speech'), text: p('С 1 апреля приёмное отделение будет закрыто с 22:00 до 8:00, потому что в больнице не хватает врачей для ночных дежурств. Ночью скорая будет возить больных в больницу соседнего Эльвсбю, а до неё 40 километров.', 'From 1 April the emergency department will be closed from 10 pm to 8 am because the hospital is short of night doctors. At night ambulances will take patients to the hospital in neighbouring Elvsby, 40 kilometres away.') },
     ],
     parts: [
       {
@@ -534,13 +535,13 @@ function build(lang: Lang) {
     what: 'a news story of several paragraphs in inverted pyramid order',
     rubric: RUBRICS.structure,
     brief: p(
-      'Совет запретил грузовикам въезд в Старый город днём. Напишите новость от 150 до 260 слов, не меньше чем из четырёх абзацев, и начинайте каждый абзац с новой строки. Расставьте сведения по убыванию важности: после проверки тренажёр будет сокращать текст снизу и покажет, что пропадает с каждым абзацем.',
-      'The council has banned lorries from the Old Town in the daytime. Write a news story of 150 to 260 words in at least four paragraphs, starting each paragraph on a new line. Put the information in order of importance: after the check the trainer cuts the story from the bottom and shows what each cut loses.',
+      'Совет запретил грузовикам въезд в Старый город днём. Напишите новость от 150 до 260 слов, не меньше чем из четырёх абзацев, и начинайте каждый абзац с новой строки. Дайте хотя бы одну прямую цитату из материалов, слово в слово. Расставьте сведения по убыванию важности: после проверки тренажёр будет сокращать текст снизу и покажет, что пропадает с каждым абзацем.',
+      'The council has banned lorries from the Old Town in the daytime. Write a news story of 150 to 260 words in at least four paragraphs, starting each paragraph on a new line. Include at least one direct quote from the materials, word for word. Put the information in order of importance: after the check the trainer cuts the story from the bottom and shows what each cut loses.',
     ),
     materials: [
-      { id: 'decision', quotable: true, title: p('Решение городского совета, 12 апреля', 'City council decision, 12 April'), text: p('С 1 июня грузовикам массой больше 3,5 тонны запрещается въезжать в Старый город с 7:00 до 20:00. Магазины Старого города смогут получать товары с 20:00 до 7:00. Запрет не касается скорой помощи, пожарных машин и мусоровозов. За нарушение назначается штраф 5000 нордов. За решение проголосовали 17 депутатов, против — 8.', 'From 1 June lorries over 3.5 tonnes are banned from the Old Town between 7 am and 8 pm. Old Town shops may take deliveries between 8 pm and 7 am. The ban does not apply to ambulances, fire engines or refuse lorries. Breaking it carries a fine of 5,000 nords. Seventeen councillors voted for the decision and eight against.') },
+      { id: 'decision', quotable: true, title: p('Решение городского совета, 12 апреля', 'City council decision, 12 April'), text: p('С 1 июня грузовым автомобилям с разрешённой максимальной массой более 3,5 тонны запрещается въезд в Старый город с 7:00 до 20:00. Магазины Старого города смогут получать товары с 20:00 до 7:00. Запрет не касается скорой помощи, пожарных машин и мусоровозов. За нарушение назначается штраф 5000 нордов. За решение проголосовали 17 депутатов, против — 8.', 'From 1 June lorries over 3.5 tonnes are banned from the Old Town between 7 am and 8 pm. Old Town shops may take deliveries between 8 pm and 7 am. The ban does not apply to ambulances, fire engines or refuse lorries. Breaking it carries a fine of 5,000 nords. Seventeen councillors voted for the decision and eight against.') },
       { id: 'weber', quotable: true, title: p('Карл Вебер, председатель транспортной комиссии совета', 'Karl Weber, chair of the council’s transport committee'), text: p('В прошлом году грузовики в Старом городе стали причиной девяти аварий с пешеходами. Улицы там узкие, тротуаров почти нет.', 'Last year lorries caused nine accidents involving pedestrians in the Old Town. The streets there are narrow, and there are hardly any pavements.') },
-      { id: 'korn', quotable: true, title: p('Мия Корн, председатель ассоциации торговцев Старого города', 'Mia Korn, chair of the Old Town traders’ association'), text: p('Ночные разгрузки обойдутся нам дороже, а платить продавцам за ночную работу магазины не готовы.', 'Night deliveries will cost us more, and shops are not ready to pay staff for night work.') },
+      { id: 'korn', quotable: true, title: p('Мия Корн, председатель ассоциации торговцев Старого города', 'Mia Korn, chair of the Old Town traders’ association'), text: p('Ночные разгрузки обойдутся нам дороже, а платить продавцам за ночную работу магазины не готовы.', 'Night deliveries will cost us more, and shops cannot afford to pay staff for night work.') },
       { id: 'archive', title: p('Справка из архива редакции', 'From the newsroom archive'), text: p('Запрет на въезд грузовиков в Старый город совет обсуждает с 2021 года. В соседнем Эльвсбю такой запрет действует с 2018 года.', 'The council has been discussing a lorry ban for the Old Town since 2021. Neighbouring Elvsby has had such a ban since 2018.') },
     ],
     parts: [
@@ -559,8 +560,8 @@ function build(lang: Lang) {
           { id: 'fine', text: p('Штраф 5000 нордов', 'A fine of 5,000 nords'), essential: true, marks: p(['5 ?000|пять тысяч'], ['5,?000|five thousand']) },
           { id: 'reason', text: p('Причина: девять аварий с пешеходами', 'The reason: nine accidents with pedestrians'), essential: true, marks: p(['авари|пешеход|дтп'], ['accident|crash|pedestrian']), explain: p('Причину решения, девять аварий с пешеходами, назвал председатель транспортной комиссии Карл Вебер.', 'Karl Weber, chair of the transport committee, gave the reason: nine accidents involving pedestrians.') },
           { id: 'traders', text: p('Мнение торговцев', 'The traders’ view'), essential: true, marks: p(['корн|ассоциаци|торговц'], ['korn|association|traders']) },
-          { id: 'background', text: p('Предыстория: запрет обсуждают с 2021 года, в Эльвсбю он с 2018 года', 'Background: discussed since 2021, Elvsby has had a ban since 2018'), marks: p(['2021|2018|эльвсбю'], ['2021|2018|elvsby']) },
-          { id: 'costly', text: p('Ночные разгрузки обойдутся дороже', 'Night deliveries will cost more'), marks: p(['дороже|подорожа|убыт'], ['cost (?:us |them )?more|more expensive|costlier|dearer|losses']), explain: p('Что ночные разгрузки обойдутся дороже, считают торговцы. Это их мнение, и в новости его приписывают Мие Корн.', 'That night deliveries will cost more is the traders’ view; the story attributes it to Mia Korn.') },
+          { id: 'background', text: p('Предыстория: запрет обсуждают с 2021 года, а в Эльвсбю такой запрет действует с 2018 года', 'Background: discussed since 2021, Elvsby has had a ban since 2018'), marks: p(['2021|2018|эльвсбю'], ['2021|2018|elvsby']) },
+          { id: 'costly', text: p('Ночные разгрузки обойдутся дороже', 'Night deliveries will cost more'), marks: p(['дороже|подорожа|убыт'], ['cost (?:us |them )?more|more expensive|costlier|dearer|losses|push(?:es)? up (?:the )?costs?|rais(?:e|es|ing) (?:the )?costs?|higher costs']), explain: p('Что ночные разгрузки обойдутся дороже, считают торговцы. Это их мнение, и в новости его приписывают Мие Корн.', 'That night deliveries will cost more is the traders’ view; the story attributes it to Mia Korn.') },
           { id: 'finewrong', text: p('Неверный штраф', 'A wrong fine'), wrong: true, figure: true, marks: p(['(?<![\\d.,])(?<!\\d[ \\u00a0])(?!5 ?000)\\d{1,3}(?: ?\\d{3})? норд'], ['(?<![\\d.,])(?<!\\d[ \\u00a0])(?!5,?000)\\d{1,3}(?:,?\\d{3})? nords']), explain: p('Штраф составляет 5000 нордов.', 'The fine is 5,000 nords.') },
           { id: 'weightwrong', text: p('Неверная масса', 'A wrong weight'), wrong: true, figure: true, marks: p(['(?<![\\d.,])(?<!\\d[ \\u00a0])(?!3[,.]5)\\d+(?:[,.]\\d+)? тонн'], ['(?<![\\d.,])(?<!\\d[ \\u00a0])(?!3\\.5)\\d+(?:\\.\\d+)?[ -]?(?:tonnes?|tons?)']), explain: p('Запрет касается грузовиков массой больше 3,5 тонны.', 'The ban covers lorries over 3.5 tonnes.') },
         ],
@@ -583,8 +584,8 @@ function build(lang: Lang) {
     what: 'a news item written from a table of police figures',
     rubric: RUBRICS.numbers,
     brief: p(
-      'Полиция прислала справку о кражах из квартир за первые полугодия двух лет. Напишите новость от 70 до 150 слов. В ней должны быть три вещи: как изменилось число краж во всём городе, в каком районе больше всего краж в расчёте на 1000 жителей и как изменилась доля раскрытых краж. Посчитайте сами, калькулятор можно взять любой.',
-      'The police have sent figures on burglaries in the first halves of two years. Write a news item of 70 to 150 words. It must say three things: how the number of burglaries changed across the city, which district has the most burglaries per 1,000 residents, and how the share of solved burglaries changed. Do the sums yourself; any calculator will do.',
+      'Полиция прислала справку о кражах из квартир за первое полугодие 2025 и 2026 годов. Напишите новость от 70 до 150 слов. В ней должны быть три вещи: как изменилось число краж во всём городе, в каком районе больше всего краж в расчёте на 1000 жителей в первом полугодии 2026 года и как изменилась доля раскрытых краж. Посчитайте сами, калькулятор можно взять любой.',
+      'The police have sent figures on burglaries in the first half of 2025 and the first half of 2026. Write a news item of 70 to 150 words. It must say three things: how the number of burglaries changed across the city, which district had the most burglaries per 1,000 residents in the first half of 2026, and how the share of solved burglaries changed. Do the sums yourself; any calculator will do.',
     ),
     materials: [
       {
@@ -607,11 +608,11 @@ function build(lang: Lang) {
           { id: 'total', text: p('Во всём городе краж стало 103 вместо 99, на 4 % больше', 'Citywide, 103 burglaries instead of 99, up 4%'), essential: true, marks: p(['103|4\\s?%|4 процент|четыре процент'], ['103|4\\s?%|4 per ?cent|four per ?cent']) },
           { id: 'rate', text: p('В Заречье 2,5 кражи на 1000 жителей, больше всех', 'Riverside has 2.5 burglaries per 1,000 residents, the most'), essential: true, marks: p(['2[,.]5', '1 ?000|тысяч'], ['2\\.5', '1,?000|thousand']) },
           { id: 'zar', text: p('Район с наибольшим числом краж на жителя — Заречье', 'The district with the highest rate is Riverside'), essential: true, marks: p(['заречь'], ['riverside']) },
-          { id: 'detect', text: p('Доля раскрытых краж упала с 30 до 24 %, на 6 процентных пунктов', 'The share solved fell from 30% to 24%, by 6 percentage points'), essential: true, marks: p(['6 (?:процентн\\p{L}* пункт|п\\.\\s?п)|шесть процентн|30\\s?%? до 24'], ['6 percentage points?|six percentage points?|6 (?:pp|p\\.p\\.)|30%? to 24']) },
+          { id: 'detect', text: p('Доля раскрытых краж упала с 30 до 24 %, на 6 процентных пунктов', 'The share solved fell from 30% to 24%, by 6 percentage points'), essential: true, marks: p(['6 (?:процентн\\p{L}* пункт|п\\.\\s?п|пункт)|шесть (?:процентн|пункт)|30\\s?%? до 24|24\\s?%? с 30|24\\s?%[^.]{0,60}30\\s?%|30\\s?%[^.]{0,60}24\\s?%'], ['6 percentage points?|six percentage points?|6 (?:pp|p\\.p\\.|points?)|six points?|30%? to 24|30 per ?cent to 24|24%? from 30|24 per ?cent from 30|24%[^.]{0,60}30%|30%[^.]{0,60}24%']) },
           { id: 'source', text: p('Назван источник данных — полиция', 'The source of the figures, the police, is named'), essential: true, marks: p(['полици'], ['police']) },
           { id: 'detectwrong', text: p('Раскрываемость упала на 6 %', 'Solved share fell by 6%'), wrong: true, figure: true, marks: p(['6\\s?%|6 процент(?!н)|шесть процент(?!н)'], ['6\\s?%|6 per ?cent(?!age)|six per ?cent(?!age)']), explain: p('Доля раскрытых краж упала с 30 до 24 %, то есть на 6 процентных пунктов, или на 20 %. «На 6 %» здесь ошибка.', 'The share of solved burglaries fell from 30% to 24%, by 6 percentage points, or by 20%. “By 6%” is wrong here.') },
-          { id: 'olddouble', text: p('В Старом городе краж стало вдвое больше', 'Old Town burglaries doubled'), wrong: true, figure: true, marks: p(['вдвое|в два раза|в 2 раза|на 100\\s?%|удвоил'], ['doubl|twice|two-?fold|100\\s?%|100 per ?cent']), explain: p('В Старом городе краж стало 6 вместо 3. На таких маленьких числах «вдвое» пугает, но ничего не сообщает: пишите сами числа.', 'The Old Town had 6 burglaries instead of 3. With numbers this small, “doubled” alarms readers and tells them nothing: give the numbers.') },
-          { id: 'north', text: p('Северный район самый опасный', 'The North district is the most dangerous'), wrong: true, figure: true, marks: p(['северн', 'опасн|криминальн|неблагополуч|самый высокий|больше всего краж на'], ['north', 'dangerous|crime-ridden|worst|highest rate|most burglaries per']), explain: p('В Северном районе больше всего краж в штуках, но и жителей там больше всего. В расчёте на 1000 жителей больше всего краж в Заречье: 2,5 в сравнении с 1,3 в Северном районе и 1,0 в Старом городе.', 'The North district has the most burglaries in absolute terms, but also the most residents. Per 1,000 residents Riverside has the most: 2.5, compared with 1.3 in the North district and 1.0 in the Old Town.') },
+          { id: 'olddouble', text: p('В Старом городе краж стало вдвое больше', 'Old Town burglaries doubled'), wrong: true, figure: true, marks: p(['стар\\p{L}* город', 'вдвое|в два раза|в 2 раза|на 100\\s?%|удвоил'], ['old town', 'doubl|twice|two-?fold|100\\s?%|100 per ?cent']), explain: p('В Старом городе краж стало 6 вместо 3. На таких маленьких числах «вдвое» пугает, но ничего не сообщает: пишите сами числа.', 'The Old Town had 6 burglaries instead of 3. With numbers this small, “doubled” alarms readers and tells them nothing: give the numbers.') },
+          { id: 'north', text: p('Северный район самый опасный', 'The North district is the most dangerous'), wrong: true, unless: p(['заречь|в сравнении|тогда как|а в северн'], ['riverside|compared with|whereas|while']), marks: p(['северн', 'опасн|криминальн|неблагополуч|самый высокий|больше всего краж на'], ['north', 'dangerous|crime-ridden|worst|highest rate|most burglaries per']), explain: p('В Северном районе больше всего краж в абсолютных числах, но и жителей там больше всего. В расчёте на 1000 жителей больше всего краж в Заречье: 2,5 в сравнении с 1,3 в Северном районе и 1,0 в Старом городе.', 'The North district has the most burglaries in absolute terms, but also the most residents. Per 1,000 residents Riverside has the most: 2.5, compared with 1.3 in the North district and 1.0 in the Old Town.') },
           { id: 'zarwrong', text: p('В Заречье краж больше на 9 %', 'Riverside burglaries up 9%'), wrong: true, figure: true, marks: p(['9\\s?%|9 процент'], ['9\\s?%|9 per ?cent']), explain: p('В Заречье краж стало больше на 9, но в процентах это 9 ÷ 36 = 0,25, то есть рост на 25 %.', 'Riverside had 9 more burglaries, but as a percentage that is 9 ÷ 36 = 0.25, a rise of 25%.') },
         ],
       },
@@ -622,14 +623,15 @@ function build(lang: Lang) {
 
   const PARKING = p('парков|стоянк', 'parking|park');
   const RUMOUR_200: TextFact = { id: 'price200', text: p('Час парковки за 200 нордов', 'Parking at 200 nords an hour'), wrong: true, figure: true, marks: ['200'], explain: p('200 нордов — слух из соцсетей, мэрия его опровергла. Час будет стоить 60 нордов.', '200 nords is a social media rumour that the city hall denied. An hour will cost 60 nords.') };
+  const RUMOUR_200_SUB: TextFact = { ...RUMOUR_200, unless: p(['опроверг|слух|не будет стоить|не 200'], ['denied|deny|rumou?r|not 200']) };
   const headlines: WritingTask = {
     id: 'w.headlines',
     title: p('Заголовок, подзаголовок и уведомление', 'Headline, subhead and push notification'),
     what: 'a news headline, a subhead and a push notification for one story',
     rubric: RUBRICS.headlines,
     brief: p(
-      'Для новости о платной парковке нужны три строки: заголовок длиной от 30 до 80 знаков, подзаголовок от 60 до 180 знаков, который сообщает второе по важности и не повторяет заголовок, и уведомление на телефон от 20 до 70 знаков.',
-      'The story about paid parking needs three lines: a headline of 30 to 80 characters, a subhead of 60 to 180 characters that gives the second most important point and does not repeat the headline, and a phone notification of 20 to 70 characters.',
+      'Для новости о платной парковке нужны три строки: заголовок длиной от 30 до 80 знаков, подзаголовок от 60 до 180 знаков, который сообщает второе по важности и не повторяет заголовок, и уведомление на телефон от 20 до 70 знаков, в котором названы предмет новости и дата, с которой всё изменится.',
+      'The story about paid parking needs three lines: a headline of 30 to 80 characters, a subhead of 60 to 180 characters that gives the second most important point and does not repeat the headline, and a push notification of 20 to 70 characters that names the subject and the date the change takes effect.',
     ),
     materials: [
       {
@@ -638,7 +640,7 @@ function build(lang: Lang) {
         title: p('Новость', 'The story'),
         text: p(
           'С 1 июня парковка на улицах Старого города станет платной: час будет стоить 60 нордов, первые 15 минут бесплатно, решил городской совет. Жители Старого города получат бесплатные разрешения на парковку у своих домов. Деньги от парковки пойдут на ремонт улиц. В соцсетях пишут, что час парковки будет стоить 200 нордов, но в мэрии это опровергли.',
-          'From 1 June parking on Old Town streets will be paid, at 60 nords an hour with the first 15 minutes free, the city council decided. Old Town residents will get free permits to park near their homes. The parking money will go to street repairs. Social media posts say an hour will cost 200 nords, but the city hall has denied it.',
+          'From 1 June drivers will have to pay to park on Old Town streets, 60 nords an hour with the first 15 minutes free, the city council decided. Old Town residents will get free permits to park near their homes. The parking money will go to street repairs. Social media posts say an hour will cost 200 nords, but the city hall has denied it.',
         ),
       },
     ],
@@ -652,7 +654,7 @@ function build(lang: Lang) {
         max: 80,
         facts: [
           { id: 'parking', text: p('Речь о парковке', 'It is about parking'), essential: true, marks: [PARKING] },
-          { id: 'paid', text: p('Парковка станет платной', 'Parking will be paid'), essential: true, marks: p(['платн|плат|60|стоить|стоит'], ['pay|paid|charg|fee|60|cost']) },
+          { id: 'paid', text: p('Парковка станет платной', 'Parking will be paid'), essential: true, marks: p(['платн|плат|60|стоить|стоит'], ['pay|paid|charg|fee|60|cost|no longer free']) },
           RUMOUR_200,
         ],
       },
@@ -666,12 +668,12 @@ function build(lang: Lang) {
         notSame: 'headline',
         facts: [
           { id: 'second', text: p('Второе по важности: жители получат бесплатные разрешения, первые 15 минут бесплатно или деньги пойдут на ремонт', 'The second point: free permits for residents, the first 15 minutes free, or the money going to repairs'), essential: true, marks: p(['жител|бесплатн|15 минут|разрешени|ремонт'], ['resident|free|15 minutes|permit|repair']) },
-          RUMOUR_200,
+          RUMOUR_200_SUB,
         ],
       },
       {
         id: 'push',
-        label: p('Уведомление на телефон', 'Phone notification'),
+        label: p('Уведомление на телефон', 'Push notification'),
         line: true,
         headline: true,
         min: 20,
@@ -693,13 +695,13 @@ function build(lang: Lang) {
     what: 'an updated news item and a correction note',
     rubric: RUBRICS.update,
     brief: p(
-      'В 10:00 издание опубликовало новость об аварии на теплотрассе. К 16:00 случились две вещи: теплосеть сообщила новые сведения, а редактор заметил, что в новости неверное число домов: в сообщении теплосети было 14, а репортёр написал 40. Напишите обновлённый текст новости и поправку к нему.',
-      'At 10 am the site published a story about a heating main failure. By 4 pm two things had happened: the heating company reported new information, and the editor noticed that the story had the wrong number of homes: the company’s statement said 14, and the reporter wrote 40. Write the updated story and a correction to go with it.',
+      'В 10:00 издание опубликовало новость об аварии на теплотрассе. К 16:00 случились две вещи: теплосеть сообщила новые сведения, а редактор заметил в новости неверное число домов. В сообщении теплосети было 14 домов, а репортёр написал 40. Напишите обновлённый текст новости и поправку к нему.',
+      'At 10 am the site published a story about a heating main failure. By 4 pm two things had happened: the heating company reported new information, and the editor noticed that the story had the wrong number of homes. The company’s statement said 14, but the reporter had written 40. Write the updated story and a correction to go with it.',
     ),
     materials: [
-      { id: 'published', title: p('Опубликованная новость, 10:00', 'The published story, 10 am'), text: p('Без отопления остались 40 домов в Заречье после аварии на теплотрассе на улице Ив, сообщила теплосеть Нордвика. Ремонт обещают закончить к вечеру.', '40 homes in Riverside are without heating after a failure on the heating main in Willow Street, Nordwick Heat said. Repairs are expected to be finished by the evening.') },
-      { id: 'morning', quotable: true, title: p('Сообщение теплосети, 9:40, по нему писали новость', 'The heating company’s statement, 9.40 am, which the story was based on'), text: p('Из-за аварии на теплотрассе на улице Ив без отопления остались 14 домов в Заречье. Ремонт планируем закончить к вечеру.', 'Because of a failure on the heating main in Willow Street, 14 homes in Riverside are without heating. We plan to finish repairs by the evening.') },
-      { id: 'afternoon', quotable: true, title: p('Сообщение теплосети, 16:00', 'The heating company’s statement, 4 pm'), text: p('Отопление вернули в 10 домах из 14. В остальных четырёх домах ремонт продлится до утра среды: на трубе нашли второй разрыв.', 'Heating is back in 10 of the 14 homes. In the other four, repairs will go on until Wednesday morning: a second break was found in the pipe.') },
+      { id: 'published', title: p('Опубликованная новость, 10:00', 'The published story, 10 am'), text: p('Без отопления остались 40 домов в Заречье после аварии на теплотрассе на улице Ив, сообщила теплосеть Нордвика. Ремонт обещают закончить к вечеру.', 'Forty homes in Riverside are without heating after a failure on the heating main in Willow Street, Nordwick Heat said. Repairs are expected to be finished by the evening.') },
+      { id: 'morning', quotable: true, title: p('Сообщение теплосети в 9:40, по которому написана новость', 'The heating company’s statement, 9.40 am, which the story was based on'), text: p('Из-за аварии на теплотрассе на улице Ив без отопления остались 14 домов в Заречье. Ремонт планируем закончить к вечеру.', 'Because of a failure on the heating main in Willow Street, 14 homes in Riverside are without heating. We plan to finish repairs by the evening.') },
+      { id: 'afternoon', quotable: true, title: p('Сообщение теплосети, 16:00', 'The heating company’s statement, 4 pm'), text: p('Теплоснабжение восстановлено в 10 домах из 14. В остальных четырёх домах ремонт продлится до утра среды: на трубопроводе обнаружен второй порыв.', 'Heating is back in 10 of the 14 homes. In the other four, repairs will go on until Wednesday morning: a second break was found in the pipe.') },
     ],
     parts: [
       {
@@ -708,21 +710,21 @@ function build(lang: Lang) {
         hint: p('Первой строкой поставьте отметку об обновлении со временем, например «Обновлено в 16:30», затем текст с новыми сведениями в начале.', 'Start with an update line with the time, such as “Updated 4.30 pm”, then the story with the new information first.'),
         min: 40,
         max: 120,
-        marker: p('обновлено|обновлен', 'updated'),
+        marker: p('обновлено|обновлен|upd', 'updated?|upd'),
         facts: [
-          { id: 'restored', text: p('Отопление вернули в 10 домах из 14', 'Heating is back in 10 of the 14 homes'), essential: true, marks: p(['10 (?:дом|из 14)|десят\\p{L}* дом', 'верн|дали|восстанов|подключ|появил|есть отоплени|снова'], ['10 (?:of the 14 )?(?:homes|houses|buildings)|10 of (?:the )?14|ten (?:homes|houses)', 'restor|back|return|switched (?:back )?on|reconnect']) },
+          { id: 'restored', text: p('Отопление вернули в 10 домах из 14', 'Heating is back in 10 of the 14 homes'), essential: true, marks: p(['10 (?:дом|из 14)|десят\\p{L}* (?:дом|из 14)', 'верн|дали|восстанов|подключ|появил|есть отоплени|снова'], ['10 (?:of the 14 )?(?:homes|houses|buildings)|10 of (?:the )?14|ten (?:of (?:the )?(?:14|fourteen)|homes|houses)', 'restor|back|return|switched (?:back )?on|reconnect|on again|working again']) },
           { id: 'remain', text: p('В четырёх домах ремонт продлится до утра среды', 'Four homes wait until Wednesday morning'), essential: true, marks: p(['четыр\\p{L}* дом|4 дом|остальн', 'утр|сред'], ['four (?:homes|houses|buildings)|4 (?:homes|houses|buildings)|remaining|other four|rest', 'morning|wednesday']) },
           { id: 'wrong40', text: p('40 домов', '40 homes'), wrong: true, figure: true, marks: p(['40 дом|сорок дом'], ['40 (?:homes|houses|buildings)|forty (?:homes|houses)']), explain: p('Без отопления осталось 14 домов, а не 40. Неверное число исправляют в тексте и объясняют поправкой.', 'It was 14 homes, not 40. The wrong number is fixed in the text and explained in a correction.') },
         ],
         lede: ['restored'],
         ledeSource: true,
         sources: p(['теплосет'], ['nordwick heat|heating company|heat network|district heating']),
-        needs: [{ id: 'marker', if: '', then: p('обновлено|обновлен', 'updated'), label: p('Есть отметка об обновлении', 'There is an update line'), explain: p('Читатель, который видел утреннюю версию, должен понять, что текст изменился и когда.', 'A reader who saw the morning version must be able to tell that the story changed, and when.') }],
+        needs: [{ id: 'marker', if: '', then: p('обновлено|обновлен|upd', 'updated?|upd'), label: p('Есть отметка об обновлении', 'There is an update line'), explain: p('Читатель, который видел утреннюю версию, должен понять, что текст изменился и когда.', 'A reader who saw the morning version must be able to tell that the story changed, and when.') }],
       },
       {
         id: 'note',
         label: p('Поправка', 'Correction'),
-        hint: p('Поправка стоит в конце материала: что было неверно и как правильно.', 'The correction goes at the end: what was wrong and what is right.'),
+        hint: p('Поправка стоит в конце материала и сообщает, что было неверно и как правильно.', 'The correction goes at the end and says what was wrong and what is right.'),
         min: 12,
         max: 70,
         facts: [
@@ -738,40 +740,40 @@ function build(lang: Lang) {
 
   const { STORY } = news1Data(lang);
   const NEW: StoryMaterial[] = [
-    { id: 'release2', quotable: true, title: p('Пресс-релиз управления образования, 12 декабря', 'Press release from the education department, 12 December'), text: p('Школа № 14 закроется на ремонт не 1 февраля, а 15 февраля: школе № 9 нужно две недели, чтобы подготовить кабинеты для второй смены. Срок возвращения в своё здание не меняется, это 1 сентября.', 'School No. 14 will close for repairs on 15 February, not 1 February: School No. 9 needs two weeks to prepare classrooms for the second shift. The date of return to the building does not change; it is 1 September.') },
-    { id: 'letter', quotable: true, title: p('Письмо управления образования в редакцию, 12 декабря', 'Letter from the education department to the newsroom, 12 December'), text: p('В пресс-релизе от 10 декабря мы допустили ошибку: в школе № 14 учатся 640 учеников, а не 620. Приносим извинения.', 'Our press release of 10 December contained an error: School No. 14 has 640 pupils, not 620. We apologise.') },
-    { id: 'bus', quotable: true, title: p('Сообщение директора Марты Ли родителям, 12 декабря', 'Message from the head, Marta Lee, to parents, 12 December'), text: p('Автобус для старших классов будет отходить от школы не в 12:30, а в 12:15, чтобы дети успевали к началу второй смены.', 'The bus for the older classes will leave the school at 12:15 instead of 12:30, so that the children are in time for the start of the second shift.') },
+    { id: 'release2', quotable: true, title: p('Пресс-релиз управления образования, 12 декабря', 'Press release from the education department, 12 December'), text: p('Закрытие школы № 14 на ремонт переносится с 1 на 15 февраля. Две недели потребуются школе № 9, чтобы подготовить кабинеты к работе во вторую смену. Срок возвращения учащихся в здание школы № 14 остаётся прежним — 1 сентября.', 'The closure of School No. 14 for repairs has been moved from 1 February to 15 February. School No. 9 needs two weeks to prepare classrooms for the second shift. Pupils will still return to the School No. 14 building on 1 September.') },
+    { id: 'letter', quotable: true, title: p('Письмо управления образования в редакцию, 12 декабря', 'Letter from the education department to the newsroom, 12 December'), text: p('В пресс-релизе от 10 декабря допущена неточность: в школе № 14 обучаются 640 учащихся, а не 620. Приносим извинения.', 'Our press release of 10 December contained an error: School No. 14 has 640 pupils, not 620. We apologise.') },
+    { id: 'bus', quotable: true, title: p('Сообщение директора Марты Ли родителям, 12 декабря', 'Message from the head, Marta Lee, to parents, 12 December'), text: p('Уважаемые родители! Автобус для учеников старших классов будет отправляться от школы не в 12:30, а в 12:15, чтобы дети успевали к началу второй смены.', 'Dear parents, the bus for older pupils will leave the school at 12:15 instead of 12:30, so that the children are in time for the start of the second shift.') },
   ];
-  const swap = (f: TextFact): TextFact => (f.id === 'facts-wrong' ? { ...f, marks: f.marks.map((m) => m.replace(/620/g, '640')), explain: p('В материалах: школа закрывается на шесть с половиной месяцев, с 15 февраля по 1 сентября, в ней 640 учеников; смета выросла на 40 %.', 'The materials say: the school closes from 15 February to 1 September, it has 640 pupils, and the estimate grew by 40%.') } : f);
+  const swap = (f: TextFact): TextFact => (f.id === 'facts-wrong' ? { ...f, marks: f.marks.map((m) => m.replace(/620/g, '640')), explain: p('В материалах сказано, что школа закрывается 15 февраля и вернётся в своё здание 1 сентября, что в ней 640 учеников и что смета выросла на 40 %.', 'The materials say that the school closes on 15 February and returns to its building on 1 September, that it has 640 pupils and that the estimate grew by 40%.') } : f);
   const STORY2 = {
     ...STORY,
     id: 'story.school.update',
     materials: [...STORY.materials, ...NEW],
     facts: [
       ...STORY.facts.filter((f) => f.id !== 'when').map(swap),
-      { id: 'when', text: p('С 15 февраля', 'From 15 February'), essential: true, marks: p(['15 феврал|феврал\\p{L}* 15|середин\\p{L}* феврал'], ['15 february|february 15|mid-february|middle of february']) },
-      { id: 'old-date', text: p('Закрытие с 1 февраля', 'Closure from 1 February'), wrong: true, figure: true, marks: p(['(?<!\\d)1 феврал|первого феврал'], ['(?<!\\d)1 february|february 1(?!\\d)|1st of february']), unless: p(['вместо|а не|не 1|перенес|сдвин|изначальн|ранее|прежн|отлож|позже'], ['instead of|rather than|not (?:on )?1|moved|postponed|pushed back|originally|earlier|previously|delayed|later than']), explain: p('Управление перенесло закрытие на 15 февраля. Старую дату можно упомянуть, только сказав, что её перенесли.', 'The department has moved the closure to 15 February. The old date can appear only as the date that was moved.') },
+      { id: 'when', text: p('С 15 февраля', 'From 15 February'), essential: true, marks: p(['15 феврал|феврал\\p{L}* 15|середин\\p{L}* феврал'], ['15 february|february 15|feb\\.? 15|mid-february|middle of february']) },
+      { id: 'old-date', text: p('Закрытие с 1 февраля', 'Closure from 1 February'), wrong: true, figure: true, marks: p(['(?<!\\d)1 феврал|первого феврал'], ['(?<!\\d)1 february|february 1(?!\\d)|1st of february']), unless: p(['вместо|а не|не 1|перенес|сдвин|изначальн|ранее|прежн|отлож|позже|планировал|должн'], ['instead of|rather than|not (?:on )?1|moved|postponed|pushed back|originally|earlier|previously|delayed|later than|due to|had been|planned for|scheduled for|was to']), explain: p('Управление перенесло закрытие на 15 февраля. Старую дату можно упомянуть, только сказав, что её перенесли.', 'The department has moved the closure to 15 February. The old date can appear only as the date that was moved.') },
       { id: 'old-count', text: p('620 учеников', '620 pupils'), wrong: true, figure: true, marks: ['620'], explain: p('Управление исправило число: в школе 640 учеников. Старое число остаётся только в поправке.', 'The department corrected the figure: the school has 640 pupils. The old number belongs only in the correction.') },
     ],
   };
   const SECOND: UpdateAssignment = {
     id: 'story.school.update',
     brief: p(
-      'Ваша новость о школе № 14 опубликована. Через два дня в редакцию пришли три сообщения. Обновите материал: поставьте сверху отметку об обновлении, внесите новые сведения в текст так, чтобы он не противоречил сам себе, а если в опубликованной версии было число, которое оказалось неверным, напишите поправку. Если исправлять нечего, поле поправки оставьте пустым.',
-      'Your story about School No. 14 has been published. Two days later three messages reached the newsroom. Update the story: put an update line at the top, work the new information into the text so that it does not contradict itself, and if the published version had a figure that turned out to be wrong, write a correction. If there is nothing to correct, leave the correction field empty.',
+      'Ваша новость о школе № 14 опубликована. Через два дня в редакцию пришли три сообщения. Обновите материал: поставьте сверху отметку об обновлении с новой датой закрытия и внесите новые сведения в текст так, чтобы он не противоречил сам себе. Старых чисел и дат, которые больше не верны, в тексте оставаться не должно. Если в опубликованной версии было число, которое оказалось неверным, напишите поправку, даже если ошибку принёс источник. Если исправлять нечего, поле поправки оставьте пустым.',
+      'Your story about School No. 14 has been published. Two days later three messages reached the newsroom. Update the story: put an update line with the new closing date at the top, and work the new information into the text so that it does not contradict itself. No figure or date that is no longer true may stay in the text. If the published version had a figure that turned out to be wrong, write a correction, even if the error came from a source. If there is nothing to correct, leave the correction field empty.',
     ),
     materials: NEW,
     story: STORY2,
     line: {
       id: 'line',
       label: p('Отметка об обновлении', 'Update line'),
-      hint: p('Одной строкой: когда обновлён материал и что изменилось.', 'One line: when the story was updated and what changed.'),
+      hint: p('Напишите одной строкой, когда обновлён материал и что изменилось, и назовите новую дату закрытия.', 'In one line, say when the story was updated and what changed, and give the new closing date.'),
       line: true,
       min: 20,
       max: 200,
       facts: [
-        { id: 'marker', text: p('Слово «Обновлено»', 'The word “Updated”'), essential: true, marks: p(['обновлено|обновлен'], ['updated']) },
-        { id: 'date', text: p('Новая дата закрытия, 15 февраля', 'The new closing date, 15 February'), essential: true, marks: p(['15 феврал|феврал\\p{L}* 15'], ['15 february|february 15']) },
+        { id: 'marker', text: p('Слово «Обновлено»', 'The word “Updated”'), essential: true, marks: p(['обновлено|обновлен|upd'], ['updated?|upd']) },
+        { id: 'date', text: p('Новая дата закрытия, 15 февраля', 'The new closing date, 15 February'), essential: true, marks: p(['15 феврал|феврал\\p{L}* 15'], ['15 february|february 15|feb\\.? 15']) },
       ],
     },
     note: {
@@ -788,7 +790,7 @@ function build(lang: Lang) {
       bannedLabel: p('Поправка говорит только об ошибке', 'The correction is about the error only'),
     },
     error: '620',
-    stale: [{ re: '12[:.]30', unless: p('вместо|а не|не в|перенес|раньше|изменил', 'instead of|rather than|not at|moved|earlier|changed|brought forward'), explain: p('Автобус для старших классов теперь отходит в 12:15, а не в 12:30.', 'The bus for the older classes now leaves at 12:15, not 12:30.') }],
+    stale: [{ re: '12[:.]30', unless: p('вместо|а не|не в|перенес|раньше|изменил', 'instead of|instead|rather than|not at|not 12|moved|earlier|changed|brought forward'), explain: p('Автобус для старших классов теперь отходит в 12:15, а не в 12:30.', 'The bus for the older classes now leaves at 12:15, not 12:30.') }],
     rubric: RUBRICS.update,
   };
 

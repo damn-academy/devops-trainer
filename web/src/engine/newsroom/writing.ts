@@ -22,12 +22,12 @@ import {
 /** Words that report what someone said, thinks or promised: attribution in the wide sense. */
 export const SAID = [
   ATTRIBUTION,
-  'по (?:его|ее|их) (?:словам|данным|мнению)|сказал|говорит|считает|считают|полагает|по мнению|пообещал|обещает|обещал|отметил|добавил|подчеркнул|заметил|ответил|объяснил|пояснил|уверен|напомнил|предупредил|признал|сообщил|уточнил|выступил',
+  'по (?:его|ее|их) (?:словам|данным|мнению)|сказал|говорит|считает|считают|полагает|по мнению|пообещал|обещает|обещал|отметил|добавил|подчеркнул|заметил|ответил|объяснил|пояснил|уверен|напомнил|предупредил|сообщил|уточнил|выступил',
   'said|says|believes|believe|thinks|think|promised|promises|pledged|added|noted|explained|argued|in (?:his|her|their) view|warned|told|stressed|replied|answered',
 ].join('|');
 
 /** Words a writer uses to name an error in a correction note. */
-export const ERROR_WORDS = 'ошиб|неверн|неправильн|первой версии|предыдущей версии|ранее мы|ранее в материале|по ошибке|error|mistake|incorrect|wrong|wrongly|earlier version|previous version|first version|previously|we reported';
+export const ERROR_WORDS = 'ошиб|неверн|неправильн|неточн|исправлен|первой версии|первоначальной версии|предыдущей версии|ранее мы|ранее в материале|ранее сообщалось|было указано|по ошибке|error|mistake|incorrect|wrong|wrongly|inaccura|amended|corrected|correction|originally|misstated|correct figure|earlier version|previous version|first version|previously|we reported';
 
 // ── Tasks ───────────────────────────────────────────────────────────────────
 
@@ -71,6 +71,8 @@ export interface WritingPart {
   facts?: TextFact[];
   /** Facts that must be in the first sentence. */
   lede?: string[];
+  /** Alternatives to `lede`: the first sentence may give any one of these facts instead. */
+  ledeAny?: string[];
   /** Patterns that name the part's source: the source counts as attribution. */
   sources?: string[];
   /** The first sentence (or the next one, «Об этом сообщила…») names where the news comes from. */
@@ -178,7 +180,8 @@ export function checkPart(part: WritingPart, text: string, all: Readonly<Record<
 
   if (part.lede?.length) {
     const first = bodySentences[0] ?? '';
-    const missing = part.lede.filter((id) => !states(factById(part, id)!, first));
+    const alt = (part.ledeAny ?? []).some((id) => states(factById(part, id)!, first));
+    const missing = alt ? [] : part.lede.filter((id) => !states(factById(part, id)!, first));
     add('lede', !missing.length, missing.map((id) => ({ text: factById(part, id)!.text })));
   }
   if (part.ledeSource) {
