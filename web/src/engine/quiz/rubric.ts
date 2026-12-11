@@ -39,6 +39,15 @@ export interface CriterionScore {
   lowered?: boolean;
 }
 
+/**
+ * The rubric as lines of a grading prompt, in the language of the prompt:
+ * `- <criterion id>: 0 = …; 1 = …; 2 = …; 3 = …`. Criterion ids stay the same
+ * in every language, because the grader answer names them.
+ */
+export function rubricLines(rubric: Pick<Rubric, 'criteria'>, lang: 'ru' | 'en', sep = ' = '): string[] {
+  return rubric.criteria.map((c) => `- ${c.id}: ${c.anchors.map((a, i) => `${i}${sep}${a[lang]}`).join('; ')}`);
+}
+
 /** The interview rubric (10 §9.3), 0–3 with anchors. */
 export const INTERVIEW_RUBRIC: Rubric = {
   id: 'interview',

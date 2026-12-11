@@ -14,12 +14,13 @@ import { STYLE_TEXT } from './explain';
 import { T, nplural, tx } from './strings';
 import { D, W, q } from './drill-strings';
 import { prose } from './world';
-import { rubricPrompt, type StoryMaterial } from './drills';
+import { GRADER_TEXT, rubricPrompt, type StoryMaterial } from './drills';
 import { button, frame, language, load, mark, rubricBlock, save, storyLines } from './drill-widgets';
 import { checkUpdate, checkWriting, writingText, type PartCheck, type RuleResult, type WritingPart } from './writing';
 import type { StyleIssue } from './claims';
 import { words } from '../quiz/rubric';
 
+const G = () => GRADER_TEXT[language()];
 const lines = (text: string) => prose(text).split('\n').map((x) => h('p', {}, x));
 const material = (m: StoryMaterial, open = true) => h('details', { open }, h('summary', {}, prose(m.title)), h('div.dr-material', {}, ...lines(m.text)));
 const sizeText = (part: WritingPart, n: number) => `${tx(W.length)} ${part.min}–${part.max}: ${nplural(n, part.line ? W.chars : T.words)}`;
@@ -123,7 +124,7 @@ export function mountWrite(el: HTMLElement, props: unknown, ctx: WidgetCtx, serv
       if (r.passed && !completed) { completed = true; ctx.complete(); }
       ex?.dispose();
       const text = writingText(task, texts);
-      ex = rubricBlock(task.rubric, rubricPrompt(task.rubric, task.what, ['MATERIALS THE STUDENT HAD:', ...task.materials.map((m) => `${m.title}: ${m.text}`), ...(task.parts.length > 1 ? ['THE STUDENT FILLED IN SEVERAL FIELDS; GRADE THEM TOGETHER.'] : [])], text, language()), text, service, result);
+      ex = rubricBlock(task.rubric, rubricPrompt(task.rubric, task.what, [G().materials, ...task.materials.map((m) => `${m.title}: ${m.text}`), ...(task.parts.length > 1 ? [G().severalFields] : [])], text, language()), text, service, result);
       result.append(ex.el);
     }),
     result,
@@ -188,8 +189,9 @@ export function mountUpdate(el: HTMLElement, _props: unknown, ctx: WidgetCtx, se
       queueMicrotask(() => { result.scrollIntoView?.({ block: 'start' }); (result.firstElementChild as HTMLElement | null)?.focus?.(); });
       if (r.passed && !completed) { completed = true; ctx.complete(); }
       ex?.dispose();
-      const text = `PUBLISHED VERSION:\n${published.headline}\n${published.text}\n\nUPDATED VERSION:\n${draft.line}\n${draft.headline}\n${draft.text}\n\nCORRECTION NOTE:\n${draft.note || '(none)'}`;
-      ex = rubricBlock(SECOND.rubric, rubricPrompt(SECOND.rubric, 'an update of a published news story and its correction note', ['MATERIALS OF THE ORIGINAL STORY:', ...FIRST.map((m) => `${m.title}: ${m.text}`), 'NEW MATERIALS AFTER PUBLICATION:', ...SECOND.materials.map((m) => `${m.title}: ${m.text}`), 'A correction is right whenever the published text had a wrong figure, even if the error came from a source; saying where the error came from is not shifting the blame.'], text, language()), text, service, result);
+      const g = G();
+      const text = `${g.published}\n${published.headline}\n${published.text}\n\n${g.updated}\n${draft.line}\n${draft.headline}\n${draft.text}\n\n${g.correctionNote}\n${draft.note || g.none}`;
+      ex = rubricBlock(SECOND.rubric, rubricPrompt(SECOND.rubric, g.update, [g.originalMaterials, ...FIRST.map((m) => `${m.title}: ${m.text}`), g.newMaterials, ...SECOND.materials.map((m) => `${m.title}: ${m.text}`), g.correctionRule], text, language()), text, service, result);
       result.append(ex.el);
     }),
     result,
