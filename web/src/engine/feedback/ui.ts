@@ -33,7 +33,7 @@ export function mountFeedback(): void {
     const field = (name: string, input: HTMLElement) => { const label = document.createElement('label'); label.append(name, input); form.append(label); };
     form.append(title);
     let category = target?.closest('.lab')?.matches('[data-feedback-failed="true"]') || target?.closest('.lab')?.querySelector('.lab-fail,[data-feedback-failed="true"],.fail,.failed,.err,.no,[data-correct="false"]') || target?.closest('.lsec')?.querySelector('.lab-fail,[data-feedback-failed="true"],.lab .fail,.lab .err,.lab .no') ? 'broken' : 'other';
-    const chips = document.createElement('div'); chips.className = 'feedback-chips'; chips.setAttribute('aria-label', 'Тему можно уточнить.'); chips.role = 'group';
+    const chips = document.createElement('div'); chips.className = 'feedback-chips'; chips.setAttribute('aria-label', word('Тему можно уточнить.', 'You can pick a topic.')); chips.role = 'group';
     const ru = ['Ошибка в тексте', 'Непонятно', 'Не работает', 'Среда зависла', 'Предложение', 'Другое'];
     const en = ['Text error', 'Unclear', 'Not working', 'Frozen', 'Suggestion', 'Other'];
     categories.forEach((v, i) => {
@@ -43,10 +43,10 @@ export function mountFeedback(): void {
     if (type === 'report') form.append(chips);
     if (type === 'report' && matchMedia('(pointer: coarse)').matches) {
       const places = [...document.querySelectorAll<HTMLElement>('.lsec')];
-      const place = document.createElement('select'); place.add(new Option('Об открытой странице.', ''));
-      places.forEach((el,i) => { const option = new Option(el.querySelector('h2,h3')?.textContent ?? 'Раздел ' + (i + 1), String(i)); option.selected = el === target || !!target && el.contains(target); place.add(option); });
+      const place = document.createElement('select'); place.add(new Option(word('Об открытой странице.', 'About the open page.'), ''));
+      places.forEach((el,i) => { const option = new Option(el.querySelector('h2,h3')?.textContent ?? word('Раздел ', 'Section ') + (i + 1), String(i)); option.selected = el === target || !!target && el.contains(target); place.add(option); });
       place.onchange = () => { target = place.value === '' ? undefined : places[Number(place.value)]; };
-      field('О каком месте вы хотите сообщить?', place);
+      field(word('О каком месте вы хотите сообщить?', 'Which part of the page is this about?'), place);
     }
     const message = document.createElement('textarea'); message.name = 'message'; message.required = true; message.maxLength = 12000; message.rows = 4;
     field(type === 'contact' ? word('Напишите автору.', 'Write to the author.') : word('Расскажите, что произошло.', 'Describe what happened.'), message);
@@ -77,10 +77,10 @@ export function mountFeedback(): void {
       const hintURL = endpoint() + '/hint?' + query;
       void fetch(hintURL, { credentials: 'omit', signal: AbortSignal.timeout(5000) }).then(r => r.ok ? r.json() : null).then(hint => {
         if (!hint?.open || !dialog.isConnected) return;
-        const hintLine = document.createElement('p'); hintLine.className = 'feedback-hint'; hintLine.append('Об этом месте уже сообщили, мы разбираемся. ');
-        const same = button('У меня то же самое', () => {
+        const hintLine = document.createElement('p'); hintLine.className = 'feedback-hint'; hintLine.append(word('Об этом месте уже сообщили, мы разбираемся. ', 'Someone has already reported this part, and we are looking into it. '));
+        const same = button(word('У меня то же самое', 'I have the same problem'), () => {
           same.disabled = true;
-          void fetch(hintURL, { method: 'POST', credentials: 'omit', signal: AbortSignal.timeout(10000) }).then(r => { if (!r.ok) throw new Error(); close(); toast('Спасибо, мы учли ваше сообщение.'); }).catch(() => { same.disabled = false; error.textContent = 'Не удалось отправить сообщение. Попробуйте ещё раз.'; });
+          void fetch(hintURL, { method: 'POST', credentials: 'omit', signal: AbortSignal.timeout(10000) }).then(r => { if (!r.ok) throw new Error(); close(); toast(word('Спасибо, мы учли ваше сообщение.', 'Thank you, we have counted your report.')); }).catch(() => { same.disabled = false; error.textContent = word('Не удалось отправить сообщение. Попробуйте ещё раз.', 'The message could not be sent. Please try again.'); });
         });
         hintLine.append(same); form.insertBefore(hintLine, chips);
       }).catch(() => {});
@@ -98,7 +98,7 @@ export function mountFeedback(): void {
     form.onsubmit = async e => {
       e.preventDefault();
       const address = contact.value.trim();
-      if (address && !/^(?:[^\s@]+@[^\s@]+\.[^\s@]+|@[A-Za-z0-9_]{5,32})$/.test(address)) { error.textContent = 'Проверьте адрес почты или имя в Telegram, которое начинается с @.'; if (type === 'report') details.open = true; contact.focus(); return; }
+      if (address && !/^(?:[^\s@]+@[^\s@]+\.[^\s@]+|@[A-Za-z0-9_]{5,32})$/.test(address)) { error.textContent = word('Проверьте адрес почты или имя в Telegram, которое начинается с @.', 'Check the email address or the Telegram username, which starts with @.'); if (type === 'report') details.open = true; contact.focus(); return; }
       if (sending || send.disabled || !message.value.trim()) return; sending = true; send.disabled = true; await collecting; refresh(); send.disabled = true;
       try {
         await queue.enqueue({ ...payload!, followToken }); close();
@@ -147,7 +147,7 @@ export function mountFeedback(): void {
       if (f.fixedSeen || f.thread?.status !== 'fixed' || String(f.context.route).split('/').slice(0,3).join('/') !== location.hash.split('?')[0].split('/').slice(0,3).join('/')) continue;
       const section = typeof f.context.section === 'string' ? document.getElementById('s-' + f.context.section) : document.getElementById('main');
       if (!section) continue;
-      const note = document.createElement('p'); note.className = 'feedback-fixed'; note.textContent = 'Это место исправили по вашему сообщению. Спасибо.'; section.prepend(note);
+      const note = document.createElement('p'); note.className = 'feedback-fixed'; note.textContent = word('Это место исправили по вашему сообщению. Спасибо.', 'We fixed this part after your report. Thank you.'); section.prepend(note);
       f.fixedSeen = true; await saveFollow(f);
     }
   };
