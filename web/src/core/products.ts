@@ -1,8 +1,10 @@
 // The platform catalog: professions and courses are the two structural units
 // of the site. A profession is the big track (theory, practice, exams) that
 // can lead to changing careers; a course is a smaller standalone unit that
-// does not imply entering a profession. Hidden products stay reachable by
-// direct link but do not appear on the catalog page.
+// does not imply entering a profession. A workshop is a hands-on session of
+// an hour or two, run live by a presenter or alone. Every product belongs to
+// one category, by which the catalog filters and groups. Hidden products stay
+// reachable by direct link but do not appear on the catalog page.
 
 import { bi, type Bi } from './i18n';
 import type { Route } from './router';
@@ -21,21 +23,63 @@ export interface TrackLevel {
   coming?: boolean;
 }
 
+/** The catalog's categories, shared by professions, courses, tracks and workshops, in display order. */
+export const CATEGORIES = [
+  { id: 'infra', title: bi('Инфраструктура и DevOps', 'Infrastructure and DevOps') },
+  { id: 'tools', title: bi('Инструменты разработчика', 'Developer tools') },
+  { id: 'business', title: bi('Бизнес', 'Business') },
+  { id: 'languages', title: bi('Языки', 'Languages') },
+  { id: 'text-media', title: bi('Тексты и медиа', 'Text and media') },
+  { id: 'science', title: bi('Наука', 'Science') },
+] as const satisfies readonly { id: string; title: Bi }[];
+
+export type CategoryId = (typeof CATEGORIES)[number]['id'];
+
+export function categoryById(id: string): (typeof CATEGORIES)[number] | undefined {
+  return CATEGORIES.find((c) => c.id === id);
+}
+
+/** One time and place a workshop was held. */
+export interface WorkshopRun {
+  place: Bi;
+  /** YYYY-MM-DD. */
+  date: string;
+}
+
+/** What a workshop page shows besides the title and summary. */
+export interface WorkshopInfo {
+  /** Length in minutes. */
+  minutes: number;
+  level: Bi;
+  /** What the participants build. */
+  builds: Bi;
+  /** What a participant should know or bring, one item each. */
+  prerequisites: Bi[];
+  /** Where and when the workshop was held, newest first. */
+  held: WorkshopRun[];
+  /** Old #/lab/<id> addresses (printed QR codes) that now open the workshop's interactive part. */
+  formerLabIds?: string[];
+}
+
 export interface Product {
   /**
    * profession: a route of blocks that leads to a new job; course: one block;
    * track: a route of level courses (General English A1–C2) taken in order,
-   * without the promise of a career change.
+   * without the promise of a career change; workshop: a hands-on session of
+   * an hour or two, run live with a presenter or alone (see `workshop`).
    */
-  kind: 'profession' | 'course' | 'track';
+  kind: 'profession' | 'course' | 'track' | 'workshop';
   id: string;
   title: Bi;
   summary: Bi;
+  /** The catalog category; the catalog filters and groups by it. */
+  category: CategoryId;
   hidden?: boolean;
   subtitle?: Bi;
   /** A short line for the catalog card; the full summary stays for page descriptions. */
   card?: Bi;
-  shelf?: 'business' | 'languages';
+  /** For a workshop: its facts. */
+  workshop?: WorkshopInfo;
   /** For a profession without a route map: its courses, in order. */
   courses?: string[];
   /** The levels of a track, in order. */
@@ -48,6 +92,7 @@ export const PRODUCTS: Product[] = [
   {
     kind: 'profession',
     id: 'devops',
+    category: 'infra',
     title: bi('DevOps-инженер', 'DevOps engineer'),
     summary: bi(
       'Профессия целиком: от первой команды в терминале до Kubernetes в облаке. Теория, практика на настоящих машинах, проверки уровня и экзамены.',
@@ -57,6 +102,7 @@ export const PRODUCTS: Product[] = [
   {
     kind: 'profession',
     id: 'proofreader',
+    category: 'text-media',
     hidden: true,
     title: bi('Корректор', 'Proofreader of Russian text'),
     summary: bi(
@@ -67,6 +113,7 @@ export const PRODUCTS: Product[] = [
   {
     kind: 'profession',
     id: 'journalist',
+    category: 'text-media',
     hidden: true,
     title: bi('Журналист', 'Journalist'),
     summary: bi(
@@ -78,6 +125,7 @@ export const PRODUCTS: Product[] = [
   {
     kind: 'course',
     id: 'journalist-0',
+    category: 'text-media',
     hidden: true,
     title: bi('Что делает журналист', 'What a journalist does'),
     summary: bi(
@@ -101,7 +149,7 @@ export const PRODUCTS: Product[] = [
       "ru": "Для маркетологов, основателей и инженеров DevRel компаний, которые делают Kubernetes-платформы, базы данных, сети и другую инфраструктуру.",
       "en": "For marketers, founders and DevRel engineers at companies building Kubernetes platforms, databases, networks and other infrastructure."
     },
-    "shelf": "business"
+    "category": "business"
   },
   {
     "kind": "course",
@@ -119,7 +167,7 @@ export const PRODUCTS: Product[] = [
       "ru": "Для основателей и первых продавцов инфраструктурных компаний, которые продают сами.",
       "en": "For founders and early salespeople at infrastructure companies who sell themselves."
     },
-    "shelf": "business"
+    "category": "business"
   },
   {
     "kind": "course",
@@ -137,7 +185,7 @@ export const PRODUCTS: Product[] = [
       "ru": "Для продуктовых менеджеров и технических основателей инфраструктурных и open-source продуктов.",
       "en": "For product managers and technical founders of infrastructure and open-source products."
     },
-    "shelf": "business"
+    "category": "business"
   },
   {
     "kind": "course",
@@ -158,7 +206,7 @@ export const PRODUCTS: Product[] = [
       "ru": "Для маркетологов, руководителей продаж, продакт-менеджеров, аналитиков и основателей.",
       "en": "For marketers, sales leaders, product managers, analysts and founders."
     },
-    "shelf": "business"
+    "category": "business"
   },
   {
     "kind": "course",
@@ -176,7 +224,7 @@ export const PRODUCTS: Product[] = [
       "ru": "Для DevRel, маркетологов, основателей и инженеров-докладчиков.",
       "en": "For DevRel professionals, marketers, founders and engineers who give talks."
     },
-    "shelf": "business"
+    "category": "business"
   },
   {
     "kind": "course",
@@ -194,7 +242,7 @@ export const PRODUCTS: Product[] = [
       "ru": "Для мейнтейнеров, основателей и руководителей сообщества открытых инфраструктурных проектов.",
       "en": "For maintainers, founders and community leaders of open infrastructure projects."
     },
-    "shelf": "business"
+    "category": "business"
   },
   {
     "kind": "course",
@@ -212,12 +260,12 @@ export const PRODUCTS: Product[] = [
       "ru": "Для основателей и руководителей, которые отвечают за положение компании на рынке на годы вперёд.",
       "en": "For founders and executives responsible for the company’s position in the market for years to come."
     },
-    "shelf": "business"
+    "category": "business"
   },
   {
     "kind": "course",
     "id": "finance",
-    "shelf": "business",
+    "category": "business",
     "title": {
       "ru": "Финансы и учёт для основателя",
       "en": "Finance for founders"
@@ -251,7 +299,7 @@ export const PRODUCTS: Product[] = [
       "ru": "Для тех, кто говорит от имени компании: основателей, руководителей маркетинга и пресс-служб.",
       "en": "For people who speak on behalf of the company: founders, marketing leaders and press teams."
     },
-    "shelf": "business"
+    "category": "business"
   },
   {
     "kind": "course",
@@ -272,7 +320,7 @@ export const PRODUCTS: Product[] = [
       "ru": "Для редакторов, контент-маркетологов, авторов технических блогов и продюсеров видео и подкастов.",
       "en": "For editors, content marketers, technical bloggers and video and podcast producers."
     },
-    "shelf": "business"
+    "category": "text-media"
   },
   {
     "kind": "course",
@@ -290,11 +338,12 @@ export const PRODUCTS: Product[] = [
       "ru": "Для всех, кто принимает решения по данным и хочет отличать доказательство от убедительной истории.",
       "en": "For anyone who makes decisions from data and wants to tell evidence from a persuasive story."
     },
-    "shelf": "business"
+    "category": "science"
   },
   {
     kind: 'course',
     id: 'vim',
+    category: 'tools',
     hidden: true,
     title: bi('Vim и Neovim: от грамматики до своего плагина', 'Vim and Neovim: from the grammar to your own plugin'),
     card: bi('Правка как язык, справка редактора, макросы, работа на сервере, настройка и свой плагин в настоящих Vim и Neovim.', 'Editing as a language, the editor’s help, macros, work on a server, configuration and your own plugin in real Vim and Neovim.'),
@@ -307,6 +356,7 @@ export const PRODUCTS: Product[] = [
   {
     kind: 'course',
     id: 'deep',
+    category: 'infra',
     title: bi('Kubernetes Deep Dive', 'Kubernetes Deep Dive'),
     card: bi(
       'Как Kubernetes устроен изнутри: от контейнера в ядре Linux до control plane, сети, хранилищ, доступа и своих операторов. Задания выполняются на настоящем kube-apiserver прямо в браузере.',
@@ -319,7 +369,7 @@ export const PRODUCTS: Product[] = [
   },  {
     kind: 'track',
     id: 'english',
-    shelf: 'languages',
+    category: 'languages',
     title: bi('Общий английский: от A1 до C2', 'General English: A1 to C2'),
     card: bi('Шесть уровней по шкале CEFR, от первых фраз до свободного владения. Грамматика объясняется на живых моделях, слух тренируется на записях, темп и паузы вашей речи разбираются по записи голоса, а говорить вы учитесь в разговоре с нейросетью.', 'Six CEFR levels, from first phrases to mastery: grammar as living models, listening, your pace and pauses checked from a recording of your voice and conversation with an AI.'),
     summary: bi('Линейка общего английского из шести курсов-уровней по шкале CEFR, которые проходятся по порядку.', 'General English: six level courses on the CEFR scale, taken in order.'),
@@ -337,17 +387,48 @@ export const PRODUCTS: Product[] = [
     id: 'en-b1',
     hidden: true,
     track: 'english',
-    shelf: 'languages',
+    category: 'languages',
     title: bi('Английский B1: самостоятельный пользователь', 'English B1: independent user'),
     summary: bi('Курс уровня B1 в линейке общего английского.', 'The B1 level of General English.'),
     subtitle: bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Подробнее». Сейчас открыт модуль 2, «Рассказы о прошлом».', 'Rules are in English, with a short Russian summary under “More detail”. Module 2, “Narratives”, is open.'),
+  },
+  {
+    kind: 'workshop',
+    id: 'build-and-break-a-cloud',
+    category: 'infra',
+    title: bi('Build and break a cloud in 90 minutes', 'Build and break a cloud in 90 minutes'),
+    card: bi(
+      'A real Kubernetes cluster in your browser tab: build a small cloud with a managed database, GitOps and autoscaling, then pull the plug on a node and bring everything back.',
+      'A real Kubernetes cluster in your browser tab: build a small cloud with a managed database, GitOps and autoscaling, then pull the plug on a node and bring everything back.',
+    ),
+    summary: bi(
+      'You get a real Kubernetes cluster in this browser tab, with three nodes, a database operator, GitOps and autoscaling. You will build a small cloud for the DuckEats app, load it, pull the plug on a node, delete everything, and bring it back. Everything happens in the terminal.',
+      'You get a real Kubernetes cluster in this browser tab, with three nodes, a database operator, GitOps and autoscaling. You will build a small cloud for the DuckEats app, load it, pull the plug on a node, delete everything, and bring it back. Everything happens in the terminal.',
+    ),
+    workshop: {
+      minutes: 90,
+      level: bi('No Kubernetes experience needed', 'No Kubernetes experience needed'),
+      builds: bi(
+        'A small cloud for a food delivery app: a PostgreSQL cluster run by an operator, the app deployed from git by Flux, an autoscaler, backups to object storage and a restore to a point in time.',
+        'A small cloud for a food delivery app: a PostgreSQL cluster run by an operator, the app deployed from git by Flux, an autoscaler, backups to object storage and a restore to a point in time.',
+      ),
+      prerequisites: [
+        bi('A laptop with a desktop browser and about 1.5 GB of free memory', 'A laptop with a desktop browser and about 1.5 GB of free memory'),
+        bi('Basic comfort with typing commands in a terminal', 'Basic comfort with typing commands in a terminal'),
+      ],
+      held: [{ place: bi('Stevens Institute of Technology', 'Stevens Institute of Technology'), date: '2026-12-10' }],
+      formerLabIds: ['cloud-90'],
+    },
   },
 ];
 
 export const visibleProducts = (kind: Product['kind']): Product[] => PRODUCTS.filter((p) => p.kind === kind && !p.hidden);
 
 export function productRoute(p: Product): Route {
-  return p.kind === 'profession' ? { name: 'profession', id: p.id } : p.kind === 'track' ? { name: 'track', id: p.id } : { name: 'course', id: p.id };
+  if (p.kind === 'profession') return { name: 'profession', id: p.id };
+  if (p.kind === 'track') return { name: 'track', id: p.id };
+  if (p.kind === 'workshop') return { name: 'workshop', id: p.id };
+  return { name: 'course', id: p.id };
 }
 
 /** The track a level course belongs to. */
@@ -364,22 +445,28 @@ export function defaultProfession(): Product | undefined {
   return visibleProducts('profession')[0];
 }
 
-export const BUSINESS_SHELF = {
-  title: bi('Деловые курсы для инфраструктурных компаний', 'Business courses for infrastructure companies'),
-  summary: bi('Курсы для тех, кто продвигает, продаёт и развивает открытый инфраструктурный продукт: каждый можно проходить отдельно, а вместе они складываются в работу компании от продукта до продаж.', 'Courses for people who promote, sell and develop an open infrastructure product: each stands on its own, and together they cover a company’s work from product to sales'),
+/** What a category means, for the categories whose section carries a line under its title. */
+export const CATEGORY_SUMMARY: Partial<Record<CategoryId, Bi>> = {
+  business: bi('Курсы для тех, кто продвигает, продаёт и развивает открытый инфраструктурный продукт: каждый можно проходить отдельно, а вместе они складываются в работу компании от продукта до продаж.', 'Courses for people who promote, sell and develop an open infrastructure product: each stands on its own, and together they cover a company’s work from product to sales'),
+  languages: bi('Школа иностранных языков с линейками уровней и курсами по отдельным навыкам.', 'The language school: level tracks and skill courses.'),
 };
-const BUSINESS_ORDER = ['marketing', 'sales', 'product', 'metrics', 'events', 'oss', 'strategy', 'finance', 'pr', 'aicontent', 'scithink'];
-export const LANGUAGES_SHELF = {
-  title: bi('Языки', 'Languages'),
-  summary: bi('Школа иностранных языков с линейками уровней и курсами по отдельным навыкам.', 'The language school: level tracks and skill courses.'),
-};
-export function catalogGroups(products: Product[]): { title?: Bi; summary?: Bi; products: Product[] }[] {
-  const ordinary = products.filter(p => !p.shelf);
-  const business = products.filter(p => p.shelf === 'business').sort((a, b) => BUSINESS_ORDER.indexOf(a.id) - BUSINESS_ORDER.indexOf(b.id));
-  const languages = products.filter(p => p.shelf === 'languages');
-  return [
-    ...(ordinary.length ? [{ products: ordinary }] : []),
-    ...(languages.length ? [{ ...LANGUAGES_SHELF, products: languages }] : []),
-    ...(business.length ? [{ ...BUSINESS_SHELF, products: business }] : []),
-  ];
+
+/** The order of the business courses inside their category. */
+const BUSINESS_ORDER = ['marketing', 'sales', 'product', 'metrics', 'events', 'oss', 'strategy', 'finance', 'pr'];
+
+export interface CatalogGroup {
+  category: CategoryId;
+  title: Bi;
+  summary?: Bi;
+  products: Product[];
 }
+
+/** Products grouped by category, in category order; empty categories are left out. */
+export function catalogGroups(products: Product[]): CatalogGroup[] {
+  return CATEGORIES.map((c) => {
+    const inside = products.filter((p) => p.category === c.id);
+    if (c.id === 'business') inside.sort((a, b) => BUSINESS_ORDER.indexOf(a.id) - BUSINESS_ORDER.indexOf(b.id));
+    return { category: c.id, title: c.title, summary: CATEGORY_SUMMARY[c.id], products: inside };
+  }).filter((g) => g.products.length > 0);
+}
+

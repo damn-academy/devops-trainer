@@ -42,7 +42,7 @@ describe('product course integration', () => {
   it('registers a public product on the business shelf with bilingual catalog copy', () => {
     const p = productById('product')!;
     expect(visibleProducts('course')).toContain(p);
-    expect(p).toMatchObject({ shelf: 'business', title: { ru: 'Продукт', en: 'Product' } });
+    expect(p).toMatchObject({ category: 'business', title: { ru: 'Продукт', en: 'Product' } });
     expect(p.subtitle!.en).toContain('product managers');
     expect(catalogGroups([p])[0]!.products).toEqual([p]);
     expect(registry.blocks.get('product')!.hidden).toBe(true);

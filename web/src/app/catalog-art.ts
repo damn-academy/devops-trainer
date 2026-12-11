@@ -36,6 +36,8 @@ const ART: Record<string, Art> = {
 // A speech bubble with a line of text: the language school.
 ART.english = { hue: 352, paths: ['M4.5 5.5h15a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V16.5h-2A1.5 1.5 0 0 1 3 15V7a1.5 1.5 0 0 1 1.5-1.5Z', 'M7 9.5h10', 'M7 12.5h6'] };
 ART['en-b1'] = ART.english;
+// A cloud with a lightning bolt: the cloud you build and then break.
+ART['build-and-break-a-cloud'] = { hue: 200, paths: ['M7 18.5a4 4 0 0 1-.6-7.95 5.5 5.5 0 0 1 10.6-1.3A4.25 4.25 0 0 1 17.5 18.5', 'M12.5 12.5 10.5 16h3l-2 3.5'] };
 
 const FALLBACK: Art = { hue: 238, paths: ['M5 5h14v14H5z'] };
 

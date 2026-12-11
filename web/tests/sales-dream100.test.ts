@@ -27,7 +27,7 @@ it('appends Dream 100 and the partner module with every sales lesson exactly onc
   expect([...ids].sort()).toEqual([...registry.lessons.values()].filter(l => l.block === 'sales').map(l => l.id).sort());
   expect(registry.blocks.get('sales')!.hidden).toBe(true);
   expect(visibleProducts('course')).toContain(PRODUCTS.find(p => p.id === 'sales'));
-  expect(PRODUCTS.find(p => p.id === 'sales')).toMatchObject({ shelf: 'business', title: { ru: 'Продажи', en: 'Sales' } });
+  expect(PRODUCTS.find(p => p.id === 'sales')).toMatchObject({ category: 'business', title: { ru: 'Продажи', en: 'Sales' } });
   for (const l of SALES_LESSONS) {
     const registered = registry.lessons.get(l.id)!;
     expect(registered.summary).toEqual(l.summary);
