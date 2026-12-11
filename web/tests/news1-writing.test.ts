@@ -300,7 +300,7 @@ describe('persona round 2026-12-11: Alina, run 2', () => {
     ]) expect(failed(checkWriting(RU.tasks.structure, { text: bad }))).toContain('text:wrong');
   });
   it('«с 20:00 до 7:00» is enough for the deliveries', () => {
-    const t = G.ru['w.structure'].text.replace('Магазины Старого города смогут получать товары только вечером и ночью, с 20:00 до 7:00.', 'Магазины Старого города смогут получать товары с 20:00 до 7:00.');
+    const t = G.ru['w.structure'].text.replace('Магазины Старого города смогут получать товары только вечером и ночью, с 20:00 до 7:00.', 'Магазины Старого города смогут получать товары только с 20:00 до 7:00, когда покупателей на улицах почти нет.');
     expect(failed(checkWriting(RU.tasks.structure, { text: t }))).toEqual([]);
   });
 });
