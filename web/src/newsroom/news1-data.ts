@@ -354,8 +354,8 @@ function build(lang: Lang) {
   const STORY: StoryAssignment = {
     id: 'story.school',
     brief: p(
-      'Тестовое задание редакции городского издания Нордвика. Утром пришли материалы о том, что школу № 14 закрывают на ремонт. Напишите новость от 120 до 350 слов с заголовком. Перечитайте все материалы: в одном из них есть слух, в другом обвинение, на которое уже есть ответ, а рост сметы легко посчитать неверно.',
-      'A test assignment from the Nordwick city news site. This morning the newsroom received the materials below about School No. 14 closing for repairs. Write a news story of 120 to 350 words with a headline. Read all the materials: one contains a rumour, another an accusation that has already been answered, and the estimate is easy to miscalculate.',
+      'Тестовое задание редакции городского издания Нордвика. Утром пришли материалы о том, что школу № 14 закрывают на ремонт. Напишите новость от 120 до 350 слов с заголовком. Перечитайте все материалы внимательно: не всё, что в них сказано, можно писать от себя, и не всякое число стоит переписывать без проверки.',
+      'A test assignment from the Nordwick city news site. This morning the newsroom received the materials below about School No. 14 closing for repairs. Write a news story of 120 to 350 words with a headline. Read all the materials carefully: not everything they say can be stated in your own voice, and not every number should be copied without a check.',
     ),
     materials: [
       {
