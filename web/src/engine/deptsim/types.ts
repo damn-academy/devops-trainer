@@ -8,9 +8,8 @@ export interface SimScenario {
   turns: { min: number; max: number; default: number };
   turnUnit: Bi;
   prompt: { ru: string; en: string };
-  world?: string;
+  world?: { ru: string; en: string };
   department?: Bi;
-  russianPrompt?: boolean;
 }
 export type Difficulty = 'soft' | 'like-life' | 'hard';
 export interface SimOptions {

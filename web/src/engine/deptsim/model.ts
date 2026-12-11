@@ -1,6 +1,6 @@
 import { eventDepartment } from './events';
 import type { ChatMessage, Lang } from '../../core/types';
-import { companyGroups, validCompanyConfig, normalizeCompanyConfig, consistentCompanyConfig } from '../../sims/companies';
+import { companyGroups, companyGroupsByLang, validCompanyConfig, normalizeCompanyConfig, consistentCompanyConfig } from '../../sims/companies';
 import { legends } from './legends';
 import { difficultyTexts, strings } from './strings';
 import type { SimOptions, SimScenario } from './types';
@@ -34,14 +34,23 @@ const NAMES = ['Nordvia', 'Kestrel Cloud', 'Arvelo', 'Tessmark', 'Lumora', 'Brig
 export function companyName(seed: number): string {
   return NAMES[(seed >>> 0) % NAMES.length];
 }
+/** The Lumenmesh legend names its CNCF level in a phrase that a Sandbox start rewrites. */
+const stageLevel: Record<Lang, [string, string]> = { ru: ['на уровне Incubating', 'на уровне Sandbox'], en: ['at the Incubating level', 'at the Sandbox level'] };
+/** The heading of the dice table in the core prompt; prompts without it get the short dice rules appended. */
+export const diceHeading: Record<Lang, string> = { ru: 'Таблица случайных чисел', en: 'Random number table' };
+/** The CNCF scenario keeps the project's real numbers instead of rescaling them to the company stage. */
+const incubationScale: Record<Lang, [RegExp, string]> = {
+  ru: [/Бюджеты, размеры команды и показатели[^\n]+/, 'Если в карточке компании указаны числа мейнтейнеров, их организаций и пользователей, берите их; если нет, берите значения из описания отдела. Не пересчитывайте эти числа под стадию компании. Записывайте те же числа в блок state и в GOVERNANCE.'],
+  en: [/Budgets, team sizes and metrics[^\n]+/, 'If the company card gives the number of maintainers, their organizations and users, use those numbers; if it does not, take the values from the department description. Do not rescale these numbers to the company stage. Record the same numbers in the state block and in GOVERNANCE.'],
+};
 export function companyText(opts: SimOptions, lang: Lang): string {
   if (opts.companyMode === 'custom') {
     if (!validCompanyConfig(opts.companyConfig) || !consistentCompanyConfig(opts.companyConfig)) throw new Error('Invalid company configuration');
-    return strings.customIntro.ru.replace('{name}', companyName(opts.seed)) + '\n\n' + companyGroups.map(g => g.options.find(o => o.value === opts.companyConfig![g.key])!.text).join('\n\n');
+    return strings.customIntro[lang].replace('{name}', companyName(opts.seed)) + '\n\n' + companyGroupsByLang[lang].map(g => g.options.find(o => o.value === opts.companyConfig![g.key])!.text).join('\n\n');
   }
   const company = legends.find(l => l.id === opts.company);
   if (!company) throw new Error(`Unknown company: ${opts.company}`);
-  return opts.cncfStart === 'sandbox' ? company.text[lang].replace('на уровне Incubating', 'на уровне Sandbox') : company.text[lang];
+  return opts.cncfStart === 'sandbox' ? company.text[lang].replace(...stageLevel[lang]) : company.text[lang];
 }
 export function promptSize(prompt: string) { return { characters: prompt.length, tokens: Math.ceil(prompt.length / 3.5) }; }
 export function compatibleCompany(scenario: SimScenario, opts: SimOptions): boolean {
@@ -53,14 +62,14 @@ export function buildPrompt(scenario: SimScenario, opts: SimOptions, lang: Lang)
   if (!compatibleCompany(scenario, opts)) throw new Error('Scenario requires the Incubating Lumenmesh legend');
   const values: Record<string, string> = {
     SEED: String(opts.seed >>> 0), DICE: diceTable(opts.seed), DIFFICULTY: difficultyTexts[opts.difficulty][lang],
-    TURNS: String(opts.turns), TURN_UNIT: scenario.turnUnit[lang], COMPANY: companyText(opts, lang), WORLD: scenario.world ?? '', DEPARTMENT: departmentText(scenario, opts, lang), LANG_RULES: strings.langRules[lang],
+    TURNS: String(opts.turns), TURN_UNIT: scenario.turnUnit[lang], COMPANY: companyText(opts, lang), WORLD: scenario.world?.[lang] ?? '', DEPARTMENT: departmentText(scenario, opts, lang), LANG_RULES: strings.langRules[lang],
   };
   const source = scenario.id === 'oss.incubation'
-    ? scenario.prompt[lang].replace(/Бюджеты, размеры команды и показатели[^\n]+/, 'Если в карточке компании указаны числа мейнтейнеров, их организаций и пользователей, берите их; если нет, берите значения из описания отдела. Не пересчитывайте эти числа под стадию компании. Записывайте те же числа в блок state и в GOVERNANCE.')
+    ? scenario.prompt[lang].replace(...incubationScale[lang])
     : scenario.prompt[lang];
   const prompt = source.replace(/\{\{(\w+)\}\}/g, (match, key: string) => values[key] ?? match);
   if (prompt.includes('{{')) throw new Error(`Unresolved prompt placeholder in ${scenario.id}`);
-  return scenario.prompt[lang].includes('Таблица случайных чисел') ? prompt : `${prompt}\n\n${strings.diceRules[lang]}`;
+  return scenario.prompt[lang].includes(diceHeading[lang]) ? prompt : `${prompt}\n\n${strings.diceRules[lang]}`;
 }
 
 /** Match complete fences only; ignore apparent fences nested inside other code. */

@@ -5,7 +5,7 @@ import { renderMd } from '../../core/markdown';
 import { ai, type AiService } from '../ai/service';
 import { buildPrompt, compatibleCompany, companyText, hasFence, promptSize, randomCompany, randomSeed, trimHistory } from './model';
 import { getScenario } from './registry';
-import { companyGroups, defaultCompanyConfig, normalizeCompanyConfig } from '../../sims/companies';
+import { companyGroups, companyGroupsByLang, defaultCompanyConfig, normalizeCompanyConfig } from '../../sims/companies';
 import { legends } from './legends';
 import { loadGame, saveGame, storageKey } from './storage';
 import { strings as s } from './strings';
@@ -73,10 +73,11 @@ export function mountDeptSim(el: HTMLElement, props: unknown, ctx: WidgetCtx, se
   }
   const presetCompany = h('label', {}, text('preset'), company);
   const customCompany = h('div', { class: 'ds-company-config' });
-  const configSelects = companyGroups.map(group => {
-    const select = h('select', {}, ...group.options.map(o => h('option', { value: o.value }, o.label)));
+  const configSelects = companyGroups.map((group, g) => {
+    const en = companyGroupsByLang.en[g];
+    const select = h('select', {}, ...group.options.map((o, i) => h('option', { value: o.value }, t(bi(o.label, en.options[i].label)))));
     select.onchange = () => { game.options.companyConfig![group.key] = select.value; syncCompany(); updatePrompt(); };
-    customCompany.append(h('label', {}, group.label, select));
+    customCompany.append(h('label', {}, t(bi(group.label, en.label)), select));
     return select;
   });
   const randomize = button('randomCompany', () => {
@@ -126,7 +127,6 @@ export function mountDeptSim(el: HTMLElement, props: unknown, ctx: WidgetCtx, se
   const promptText = h('pre', { class: 'ds-prompt' });
   const size = h('span', { class: 'ds-prompt-size', 'aria-live': 'polite' });
   const longHint = h('p', { hidden: true }, text('longPrompt'));
-  const languageNotice = h('p', { hidden: !(scenario.russianPrompt && lang() === 'en') }, text('russianPrompt'));
   const promptDetails = h('details', {}, h('summary', {}, text('show')), promptText);
   const fallback = h('textarea', { readonly: true, hidden: true, 'aria-label': text('fallback') });
   const copy = button('copy', () => { void (async () => {
@@ -148,7 +148,7 @@ export function mountDeptSim(el: HTMLElement, props: unknown, ctx: WidgetCtx, se
   const newGame = button('newGame', () => { confirmation.hidden = false; });
   const exportButton = button('export', () => downloadFile(`${scenario.id}-${game.options.seed}.md`, exportGame(scenario, game), 'text/markdown;charset=utf-8'));
   root.append(h('h3', {}, t(scenario.title)), premiseBox, h('p', { class: 'deptsim-note' }, text('note')), h('p.task-guide', {}, t(bi('Выберите компанию и число ходов ниже. Чтобы играть на странице, подключите нейросеть по ссылке «Настройки» и нажмите «Играть здесь», затем отправляйте решения в поле «Ваше решение». Если вы играете на странице, итоговый разбор ведущего отметит раздел пройденным. Можно скопировать запрос в отдельный чат с нейросетью; тогда партия и разбор останутся в том чате, а страница их не получит. Играйте партию в одном разговоре до конца: скрытое состояние мира ведущий держит только в нём. После сверки своих решений с разбором запишите итог партии в поле в конце этого блока и нажмите «Завершить самопроверку симуляции».', 'Choose a company and the number of turns below. To play on this page, connect AI using the Settings link, press “Play here”, then submit decisions in “Your decision”. When you play on the page, the host’s final debrief marks the section complete. Alternatively, copy the request to a separate AI chat; the game and its debrief then stay in that chat and this page does not receive them. Play the whole game in one conversation: the host keeps the hidden state of the world only there. After comparing your decisions with the debrief, write the game outcome in the field at the end of this block and press “Finish the simulation self-review”.'))), settings,
-    h('div', { class: 'ds-actions' }, copy, h('button.btn', { type: 'button', onclick: () => downloadFile(`${scenario.id}-${game.options.seed}.prompt.txt`, game.prompt, 'text/plain;charset=utf-8') }, t(bi('Скачать запрос (.txt)', 'Download the request (.txt)'))), status, size, play, newGame, exportButton), longHint, languageNotice, link, promptDetails, fallback, confirmation, pane);
+    h('div', { class: 'ds-actions' }, copy, h('button.btn', { type: 'button', onclick: () => downloadFile(`${scenario.id}-${game.options.seed}.prompt.txt`, game.prompt, 'text/plain;charset=utf-8') }, t(bi('Скачать запрос (.txt)', 'Download the request (.txt)'))), status, size, play, newGame, exportButton), longHint, link, promptDetails, fallback, confirmation, pane);
   const selfReviewStatus = h('p', { role: 'status' });
   // A game played in a separate chat leaves its outcome here, so the finish button needs either a move on the page or this text.
   const notesKey = `${storageKey(scenario.id)}.notes`;

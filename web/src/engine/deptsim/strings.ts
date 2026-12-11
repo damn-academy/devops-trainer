@@ -1,16 +1,15 @@
-import russianLangRules from '../../sims/lang-rules.ru.md?raw';
+import langRulesRu from '../../sims/lang-rules.ru.md?raw';
+import langRulesEn from '../../sims/lang-rules.en.md?raw';
 import { bi } from '../../core/i18n';
 
 export const strings = {
   preset: bi('Готовая компания', 'Preset company'),
   custom: bi('Собрать свою', 'Build your own'),
   randomCompany: bi('Случайная компания', 'Random company'),
-  customIntro: bi('Компания «{name}» вымышленная. Игрок выбрал для неё такие свойства.', 'The company {name} is fictional. Company properties chosen by the player:'),
+  customIntro: bi('Компания «{name}» вымышленная. Игрок выбрал для неё такие свойства.', '{name} is a fictional company. The player chose the following properties for it.'),
   characters: bi('символов', 'characters'),
   tokens: bi('токенов, если считать примерно', 'approximate tokens'),
   longPrompt: bi('Бесплатные тарифы некоторых чатов обрезают такие длинные сообщения. В этом случае играйте прямо на странице со своей нейросетью.', 'Some free chat plans cut long messages. You can play here with your own AI.'),
-  // TODO(en-prompts): Remove when English GM prose is available.
-  russianPrompt: bi('', 'The game master prompt is in Russian for now; the model will answer in English'),
   company: bi('Компания', 'Company'),
   difficulty: bi('Сложность', 'Difficulty'),
   soft: bi('Мягко', 'Gentle'),
@@ -36,11 +35,11 @@ export const strings = {
   state: bi('Состояние компании', 'Company state'),
   assistant: bi('Ведущий', 'Game master'),
   user: bi('Вы', 'You'),
-  start: bi('Начинайте игру: представьте компанию, мою роль, цель отдела и персонажей, затем выведите первый ход.', 'Start the game: introduce the situation and ask for the first decision.'),
+  start: bi('Начинайте игру: представьте компанию, мою роль, цель отдела и персонажей, затем выведите первый ход.', 'Start the game: introduce the company, my role, the department\'s goal and the characters, then give the first turn.'),
   error: bi('Нейросеть не прислала ответ. Отправьте сообщение ещё раз; партия при этом сохранится.', 'The response failed. You can send another message to try again.'),
   missing: bi('Сценарий с таким названием в курсе не найден.', 'Scenario not found.'),
   note: bi('Симулятор показывает один из способов думать о работе отдела; законом и единственно верной стратегией он не служит. Жизнь сложнее любой игры: многое зависит от продукта, рынка, людей и момента, поэтому проверяйте выводы на практике.', 'The simulator shows one way to think about a department; it is not a law or the only right strategy. Life is more complex than any game: much depends on the product, the market, the people and the moment, so test the conclusions in practice.'),
-  langRules: bi(russianLangRules, 'Respond in English. Keep the fence names state and debrief unchanged.'),
+  langRules: bi(langRulesRu, langRulesEn),
   diceRules: bi('Для каждого исхода с неопределённостью берите следующее число из таблицы по порядку и называйте его. Не выбирайте удобные числа и не бросайте кубики сами. Решение срабатывает, если число не больше оценённой вероятности успеха. Номер следующего числа храните в блоке state.', 'For each uncertain outcome, consume the next table number in order and name it. Never cherry-pick or roll your own dice. Declare the success threshold before resolving: succeed if the number is at most that threshold. Keep the next number index in state. If the table runs out, stop and say so.'),
   demoTitle: bi('Запуск инфраструктурного продукта', 'Launching an infrastructure product'),
   demoPremise: bi('Вы руководите маркетингом компании с открытым инфраструктурным продуктом. Выберите канал запуска при ограниченном бюджете.', 'You lead marketing for an open-source infrastructure company. Choose a launch channel with a limited budget.'),
@@ -52,7 +51,7 @@ export const strings = {
 
 };
 export const difficultyTexts = {
-  soft: bi('мягкая. У игрока есть запас денег и времени, признаки скрытых карт мира появляются чаще и заметнее, скрытых карт в начале партии две, а конкуренты реагируют медленно. Ошибки исправимы, но у каждой есть цена, и игрок её видит. Разрешена команда «Отмотать ход».', 'Allow resource buffers and clear signals. Mistakes are recoverable but still have costs.'),
-  'like-life': bi('как в жизни. Ресурсы, задержки, шум в данных и поведение людей соответствуют настоящему рынку, число скрытых карт мира определяется броском, признаки появляются изредка. Хорошее решение повышает шанс, но успеха не гарантирует.', 'Use realistic constraints, delays and incomplete information. Good decisions do not guarantee success.'),
-  hard: bi('жёсткая. Денег и людей меньше, чем нужно, скрытых карт мира в начале партии четыре и среди них не меньше двух неблагоприятных, конкуренты реагируют на каждый заметный успех игрока, признаки появляются редко и тонут в шуме. Правила мира задним числом не меняются.', 'Resources are scarce, competitors are active and mistakes have serious consequences. Never change rules retroactively.'),
+  soft: bi('мягкая. У игрока есть запас денег и времени, признаки скрытых карт мира появляются чаще и заметнее, скрытых карт в начале партии две, а конкуренты реагируют медленно. Ошибки исправимы, но у каждой есть цена, и игрок её видит. Разрешена команда «Отмотать ход».', 'gentle. The player has a reserve of money and time, signs of the hidden world cards appear more often and more visibly, there are two hidden cards at the start of the game, and competitors react slowly. Mistakes can be corrected, but each one has a cost, and the player sees it. The "Undo turn" command is allowed.'),
+  'like-life': bi('как в жизни. Ресурсы, задержки, шум в данных и поведение людей соответствуют настоящему рынку, число скрытых карт мира определяется броском, признаки появляются изредка. Хорошее решение повышает шанс, но успеха не гарантирует.', 'like life. Resources, delays, noise in the data and people\'s behaviour match the real market, the number of hidden world cards is set by a roll, and their signs appear only now and then. A good decision raises the chance of success but does not guarantee it.'),
+  hard: bi('жёсткая. Денег и людей меньше, чем нужно, скрытых карт мира в начале партии четыре и среди них не меньше двух неблагоприятных, конкуренты реагируют на каждый заметный успех игрока, признаки появляются редко и тонут в шуме. Правила мира задним числом не меняются.', 'hard. There is less money and fewer people than the work needs, there are four hidden world cards at the start of the game and at least two of them are unfavourable, competitors react to every visible success of the player, and signs appear rarely and drown in noise. The rules of the world are never changed after the fact.'),
 };
