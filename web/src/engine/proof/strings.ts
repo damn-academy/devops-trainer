@@ -9,6 +9,8 @@ export const L = {
   chooseText: d('Текст для работы', 'Text'),
   check: d('Проверить', 'Check'),
   again: d('Другой вариант', 'Another variant'),
+  anotherText: d('Другой текст', 'Another text'),
+  schoolQuotes: d('Одинаковые кавычки внутри «ёлочек» пишут от руки и в школьных тетрадях, где кавычек другого рисунка нет. В наборе внутренние кавычки отличаются рисунком, поэтому такая пара считается одной ошибкой, и закрывающая кавычка этой пары отдельно не учитывается.', 'Guillemets inside guillemets are how people nest quotes by hand and in school notebooks, where no other shape is available. In typesetting the inner quotes have another shape, so the pair counts as one error, and its closing quote is not counted again.'),
   reset: d('Убрать все мои правки', 'Remove my corrections'),
   howtoPage: d(
     'В тексте спрятаны ошибки, и ваша задача — найти и исправить их. Нажмите на слово или знак, чтобы выделить его, а если ошибка занимает несколько слов, расширьте выделение кнопками со стрелками. Затем исправьте выделенное, удалите его или смените прописную букву на строчную и наоборот. Чтобы вставить пропущенный знак, нажмите на пробел между словами. Верный текст не трогайте: каждая лишняя правка снижает оценку, как и в настоящей корректуре.',
@@ -95,7 +97,7 @@ export const L = {
   nbsp: d('неразрывный пробел', 'non-breaking space'),
   houseStyle: d('Места, где программа набора и правила нашей редакции расходятся, не оценивались. Таких мест', 'Places not scored because the typesetting tool and our house rules disagree there'),
   loading: d('Загрузка…', 'Loading…'),
-  morphCredit: d('Формы слов определяет библиотека Az.js по словарю OpenCorpora (лицензия CC BY-SA), а эталон типографики строит библиотека typograf.', 'Morphology: Az.js with the OpenCorpora dictionary (CC BY-SA). Typography: typograf.'),
+  morphCredit: d('Есть ли исправленное вами слово в словаре, тренажёр узнаёт с помощью открытой библиотеки Az.js и словаря OpenCorpora (лицензия CC BY-SA), а образец типографики для сравнения строит открытая библиотека typograf.', 'The trainer looks up your corrected words with the open Az.js library and the OpenCorpora dictionary (CC BY-SA); the open typograf library sets the typography it compares your text with.'),
   howtoLayout: d(
     'Перед вами корректурные оттиски вёрстки: заметка, свёрстанная в узкую колонку на трёх полосах, с уже расставленными переносами и концами строк. Нажмите на строку, в которой видите дефект вёрстки, и выберите, какой это дефект. Строки без дефектов не отмечайте: каждая лишняя отметка снижает оценку. После проверки нажмите на любую строку, чтобы прочитать, что с ней не так или почему она верна.',
     'This is a page proof: a story set in a narrow column over three pages, with the line breaks already in place. Tap a line with a layout defect and choose its type. Do not mark lines without defects: each extra mark lowers the score. After the check, tap any line to read what is wrong with it or why it is right.',

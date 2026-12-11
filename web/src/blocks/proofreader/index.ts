@@ -31,7 +31,7 @@ const block: Block = {
   ),
   checklistStep: null,
   levels: {
-    beginner: bi('Только начинаете править тексты или готовитесь к ЕГЭ и ОГЭ по русскому языку', 'Just starting to edit texts or preparing for the Russian school exams'),
+    beginner: bi('Только начинаете править тексты или хотите писать без ошибок в школе и на работе', 'Just starting to edit texts or want to write without errors at school and at work'),
     intermediate: bi('Учитесь на филолога или журналиста или много пишете по работе', 'Studying philology or journalism, or writing a lot at work'),
     experienced: bi('Уже правите тексты и хотите привести знания в систему', 'Already editing texts and want to put your knowledge in order'),
   },

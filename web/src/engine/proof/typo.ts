@@ -85,9 +85,10 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
   const out = h('div.pf-result', { 'aria-live': 'polite' });
   const checkBtn = h('button.btn', { type: 'button' }, t(L.check)) as HTMLButtonElement;
   const resetBtn = h('button.btn.ghost', { type: 'button' }, t(L.reset)) as HTMLButtonElement;
+  const nextBtn = texts.length > 1 ? (h('button.btn.ghost', { type: 'button', onclick: () => { current = texts[(texts.indexOf(current) + 1) % texts.length]; void start(); } }, t(L.anotherText)) as HTMLButtonElement) : null;
   const footer = disputesFooter();
   const credit = h('p.small.muted.pf-credit');
-  box.append(head, h('p.pf-howto', {}, props.rules?.length ? `${t(L.howtoTypoScoped)} ${t(L.typoScope)}` : t(L.howtoTypo)), h('label.pf-toggle', {}, toggle, ' ', t(L.invisibles)), text, palette, h('div.pf-actions', {}, checkBtn, resetBtn), out, footer, credit);
+  box.append(head, h('p.pf-howto', {}, props.rules?.length ? `${t(L.howtoTypoScoped)} ${t(L.typoScope)}` : t(L.howtoTypo)), h('label.pf-toggle', {}, toggle, ' ', t(L.invisibles)), text, palette, h('div.pf-actions', {}, checkBtn, resetBtn, nextBtn), out, footer, credit);
   root.append(box);
   toggle.onchange = () => { inv = toggle.checked; draw(); };
 
@@ -189,7 +190,20 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
   checkBtn.onclick = () => {
     if (!ex) return;
     const slots = ex.pieces.filter((p): p is Extract<TypoPiece, { t: 'slot' }> => p.t === 'slot' && inScope(p));
-    result = scoreSlots(slots.map((p) => ({ id: p.id, expected: ex!.expected[p.id], accept: slotAccept(ex!.expected[p.id], ...around(p.id)), original: p.raw })), answers);
+    // The school way of nesting quotes («…«…»…») is one finding, not two: once the opening inner quote is
+    // counted wrong for it, the matching closing guillemet of the same pair is not counted again.
+    const school = new Set<string>();
+    const open: string[] = [];
+    for (const p of slots) {
+      if (p.kind !== 'quote') continue;
+      if (ex.expected[p.id] === '„') open.push(p.id);
+      else if (ex.expected[p.id] === '“') {
+        const o = open.pop();
+        if (o && answers[o] === '«' && answers[p.id] === '»') school.add(p.id);
+      }
+    }
+    result = scoreSlots(slots.map((p) => ({ id: p.id, expected: ex!.expected[p.id], accept: school.has(p.id) ? [ex!.expected[p.id], '»'] : slotAccept(ex!.expected[p.id], ...around(p.id)), original: p.raw })), answers);
+    const schoolOpen = new Set(slots.filter((p) => p.kind === 'quote' && ex!.expected[p.id] === '„' && answers[p.id] === '«').map((p) => p.id));
     active = null;
     checkBtn.disabled = true;
     draw();
@@ -205,6 +219,7 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
             const p = slots.find((x) => x.id === s.id)!;
             return h('li.pf-item', { 'data-status': s.status }, contextOf(s.id), ` ${t(L.expected)}: ${optionLabel(ex!.expected[s.id])} · ${t(L.yours)}: ${optionLabel(s.learner)} `,
               h('br'), h('span.small', {}, `${t(L.rule)}: ${ruleTitle(ruleOf(p))}`),
+              schoolOpen.has(s.id) ? [h('br'), h('span.small', {}, t(L.schoolQuotes))] : null,
               disputeButton({ exercise: `proof.typo:${current.id}`, textId: current.id, itemId: s.id, shown: p.raw, learner: s.learner, expected: ex!.expected[s.id] }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.()));
           }))
         : null,

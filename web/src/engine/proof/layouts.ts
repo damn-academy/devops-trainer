@@ -6,7 +6,7 @@
 
 import { bi, type Bi } from '../../core/i18n';
 
-export type DefectKind = 'widow' | 'hyphen' | 'split' | 'dash' | 'short-word';
+export type DefectKind = 'widow' | 'hyphen' | 'split' | 'dash' | 'short-word' | 'river' | 'runhead' | 'folio' | 'footnote';
 
 export const DEFECT_KINDS: { id: DefectKind; title: Bi }[] = [
   { id: 'widow', title: bi('Висячая строка', 'Widow or orphan') },
@@ -14,10 +14,19 @@ export const DEFECT_KINDS: { id: DefectKind; title: Bi }[] = [
   { id: 'split', title: bi('Разорвано то, что должно стоять на одной строке', 'Words split that must stay together') },
   { id: 'dash', title: bi('Тире в начале строки', 'A dash at the start of a line') },
   { id: 'short-word', title: bi('Однобуквенное слово в конце строки', 'A one-letter word at the end of a line') },
+  { id: 'river', title: bi('Коридор', 'A river') },
+  { id: 'runhead', title: bi('Ошибка в колонтитуле', 'A wrong running head') },
+  { id: 'folio', title: bi('Ошибка в колонцифре', 'A wrong page number (folio)') },
+  { id: 'footnote', title: bi('Ошибка в сноске', 'A misplaced or wrong footnote') },
 ];
+
+/** The defects a page of the first kind can have: a story in a newspaper column, without running heads, folios and notes. */
+export const STORY_KINDS: DefectKind[] = ['widow', 'hyphen', 'split', 'dash', 'short-word'];
 
 export interface LayoutLine {
   t: string;
+  /** A line outside the text: the running head above it, a footnote under it or the page number (folio). */
+  role?: 'head' | 'note' | 'folio';
   /** The first line of a paragraph: set with an indent. */
   indent?: true;
   /** The last line of a paragraph: not stretched to the full width. */
@@ -33,6 +42,8 @@ export interface LayoutLine {
 export interface LayoutPage {
   id: string;
   title: Bi;
+  /** The defect kinds the learner chooses from; by default those of a newspaper story. */
+  kinds?: DefectKind[];
   /** Lines of every page of the proof, page by page. */
   pages: LayoutLine[][];
 }
@@ -103,6 +114,52 @@ export const LAYOUTS: LayoutPage[] = [
       ],
       [
         { t: 'библиотеки города.', end: true, defect: 'widow', why: bi('Последняя строка абзаца открывает новую полосу. Это висячая строка: верстальщик убирает её вгонкой или выгонкой (немного сжимает или растягивает пробелы), чтобы на полосе оказалось не меньше двух строк абзаца.', 'The last line of a paragraph opens a new page. This is a widow: the typesetter removes it by tightening or loosening the paragraph so that at least two of its lines share the page.') },
+      ],
+    ],
+  },
+  {
+    id: 'book',
+    title: bi('Книга «Река и город», глава 2 «Мосты», полосы 36–38', 'The book “The river and the town”, chapter 2 “Bridges”, pages 36–38'),
+    kinds: ['widow', 'hyphen', 'split', 'dash', 'short-word', 'river', 'runhead', 'folio', 'footnote'],
+    pages: [
+      [
+        { t: 'Глава 2. Мосты', role: 'head', why: bi('Колонтитул верен: над полосой стоит заголовок главы, текст которой набран на этой полосе.', 'The running head is right: it names the chapter whose text is on this page.') },
+        { t: 'Первый мост через Ольховку по-', indent: true, why: bi('Перенос «по-строили» верен: приставку можно отделить от корня, и на строке остаётся больше одной буквы.', 'The break «по-строили» is right: a prefix may be split from the root, and more than one letter stays on the line.') },
+        { t: 'строили в 1886 году на деньги куп-' },
+        { t: 'ца Сафонова¹. Мост был деревян-' },
+        { t: 'ным, и каждую весну его ломал ле-', why: W.hyphenOk },
+        { t: 'доход, так что чинить переправу' },
+        { t: 'приходилось почти каждый год.', end: true },
+        { t: 'Ледоход 1908 года унёс мост цели-', indent: true },
+        { t: 'ком. Восстанавливать его городской' },
+        { t: 'совет отказался: ежегодный', defect: 'river', also: [10, 11], why: bi('В этой и двух следующих строках всего по три длинных слова, и выключка по формату растянула пробелы между ними. Широкие пробелы встали друг под другом и сложились в светлую полосу сверху вниз — коридор. Корректор отмечает коридор на поле, а верстальщик перебирает абзац: меняет переносы или немного сжимает соседние строки, чтобы пробелы разошлись.', 'This line and the next two hold three long words each, and justification has stretched the spaces between them. The wide spaces stand one under another and form a white streak down the page: a river. The proofreader marks the river in the margin, and the typesetter resets the paragraph, changing the breaks or tightening the neighbouring lines so that the spaces no longer line up.') },
+        { t: 'ремонт деревянной переправы' },
+        { t: 'обходился дороже перевоза' },
+        { t: 'на лодках.', end: true },
+        { t: '¹ Иван Петрович Сафонов (1841–1912), купец и меценат.', role: 'note', why: bi('Сноска верна: она стоит на той же полосе, что и знак сноски «¹» после фамилии, и начинается с того же знака.', 'The footnote is right: it is on the same page as its reference mark «¹» after the surname, and it opens with the same mark.') },
+        { t: '36', role: 'folio', why: bi('Колонцифра верна: чётный номер стоит на левой полосе разворота, а следующая полоса получит номер 37.', 'The folio is right: an even number is on the left-hand page of the spread, and the next page gets 37.') },
+      ],
+      [
+        { t: 'Глава 1. Пристань', role: 'head', defect: 'runhead', why: bi('Колонтитул называет первую главу, хотя на полосе продолжается вторая глава «Мосты». Переменный колонтитул повторяет заголовок той главы, текст которой стоит на полосе, поэтому здесь должно быть «Глава 2. Мосты». Такую ошибку оставляет верстальщик, который скопировал полосу из предыдущей главы.', 'The running head names chapter 1, but the page continues chapter 2, “Bridges”. A running head repeats the title of the chapter whose text is on the page, so it must read «Глава 2. Мосты». The error comes from a typesetter who copied the page from the previous chapter.') },
+        { t: 'Стальной мост поставили только', indent: true },
+        { t: 'в 1931 году. Его фермы привезли' },
+        { t: 'по реке на баржах² и за одно лето', why: bi('Знак сноски «²» стоит на этой полосе, а саму сноску ищите ниже на полосах.', 'The reference mark «²» is on this page; look further down the pages for its footnote.') },
+        { t: 'собрали на берегу. Мост выдержал' },
+        { t: 'и ледоходы, и войну, а в восьми-' },
+        { t: 'десятые годы его закрыли для ма-' },
+        { t: 'шин и оставили пешеходам.', end: true },
+        { t: '37', role: 'folio', why: bi('Колонцифра верна: нечётный номер стоит на правой полосе и идёт сразу после 36.', 'The folio is right: an odd number on the right-hand page, straight after 36.') },
+      ],
+      [
+        { t: 'Глава 2. Мосты', role: 'head', why: bi('Колонтитул верен: на полосе продолжается вторая глава.', 'The running head is right: the page continues chapter 2.') },
+        { t: 'Этот мост простоял почти девяно-', indent: true },
+        { t: 'сто лет. Когда его решили снести,' },
+        { t: 'горожане собрали подписи и доби-' },
+        { t: 'лись, чтобы одну из стальных ферм' },
+        { t: '— ту, что собрали первой, — оста-', defect: 'dash', why: bi('Тире внутри предложения открывает строку. Перед таким тире ставят неразрывный пробел, и оно остаётся в конце предыдущей строки.', 'A dash inside a sentence opens the line. Such a dash takes a non-breaking space before it and stays at the end of the previous line.') },
+        { t: 'вили на берегу как памятник.', end: true },
+        { t: '² Фермы изготовил мостовой завод в Нижнереченске.', role: 'note', defect: 'footnote', also: [18], why: bi('Знак сноски «²» стоит на предыдущей полосе, после слова «баржах», а сама сноска уехала на эту. Сноску ставят на ту же полосу, что и её знак; на следующую полосу разрешено переносить только окончание длинной сноски, которая не поместилась целиком.', 'The reference mark «²» is on the previous page, after «баржах», but the footnote has moved to this one. A footnote goes on the same page as its mark; only the end of a long footnote that does not fit may run over to the next page.') },
+        { t: '39', role: 'folio', defect: 'folio', why: bi('После полосы 37 идёт полоса 38, а здесь стоит 39. Колонцифры идут подряд, и корректор сверяет их на каждой полосе: пропущенный номер сбивает оглавление и ссылки на страницы.', 'Page 37 is followed by page 38, but this one says 39. Folios run without gaps, and the proofreader checks them on every page: a skipped number breaks the table of contents and every page reference.') },
       ],
     ],
   },
