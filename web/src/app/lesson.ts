@@ -42,7 +42,7 @@ export function orderSections(sections: Section[], level: Level): Section[] {
 const WIDGET_NAMES: Record<string, ReturnType<typeof bi>> = {
   'lang.rule': bi('правило', 'the rule'),
   'lang.vocab': bi('карточки слов', 'the word cards'),
-  'lang.gaps': bi('текст с пропусками', 'the text with gaps'),
+  'lang.gaps': bi('текст с пропусками', 'the gap fill'),
   'lang.dictation': bi('диктант', 'the dictation'),
   'lang.shadowing': bi('повтор за диктором', 'the repeat-after-the-speaker trainer'),
   'lang.phrasal': bi('фразовые глаголы', 'the phrasal verbs'),

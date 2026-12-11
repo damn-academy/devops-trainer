@@ -5,9 +5,10 @@
 // 2) answer the partner's lines with prompts that fade over three rounds:
 //    the key words, then the first letters, then only the partner's line;
 //    a reply is checked by its meaning units (the structures the module
-//    trains, as grammar patterns), not by the exact words; the first round
-//    opens the free conversation, the next rounds are optional practice, and
-//    the learner may skip to the conversation at any time;
+//    trains, as grammar patterns), not by the exact words; the round without
+//    prompts opens the free conversation, so the phrases come without help
+//    before the learner talks freely (the plan's "to automaticity"); after the
+//    first round the learner may still skip to the conversation;
 // 3) a free role-play of the same situation with the AI, which varies its
 //    lines each time (engine/trainers scenario role-play).
 
@@ -116,10 +117,11 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
         if (override) ctx.record({ kind: 'x.lang.reply.override', clip: l.clip, round, text: input.value.slice(0, 300) });
         if (learnerLines.every((x) => solved.has(x.i))) {
           state.rounds = (state.rounds ?? 0) + 1;
-          const first = state.step < 3;
-          state.step = 3;
+          const opens = state.step < 3 && round >= 2;
+          if (round >= 2) state.step = 3;
           save();
-          out.append(h('p', {}, t(first ? S.firstRoundDone : S.roundDone)));
+          // The message goes under the last reply, next to the round buttons, not into the card of this line.
+          roundMsg.replaceChildren(h('p.lang-good', {}, t(opens ? S.lastRoundDone : round < 2 ? S.roundDoneNext : S.roundDone)));
           drawStep3();
           drawRoundNav();
         }
@@ -131,8 +133,11 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
         const why = r.ok ? t(S.replyOk)
           : r.bareVerb ? t(fmt(S.bareVerb, { verb: r.bareVerb }))
           : r.presentFor ? t(fmt(S.presentFor, { phrase: r.presentFor }))
+          : r.sinceLength ? t(fmt(S.sinceLength, { phrase: r.sinceLength }))
+          : r.perfectDated ? t(fmt(S.perfectDated, { phrase: r.perfectDated }))
           : t(fmt(r.near ? S.nearUnits : S.missingUnits, { list: r.missing.map(label).join('; ') }));
-        const mine = r.ok ? null : h('button.btn.ghost.small', { type: 'button', onclick: () => { out.className = 'lang-feedback lang-good'; out.replaceChildren(t(S.replyMine)); accept(true); } }, t(S.mineToo));
+        const knownMistake = Boolean(r.bareVerb || r.presentFor || r.sinceLength || r.perfectDated);
+        const mine = r.ok || knownMistake ? null : h('button.btn.ghost.small', { type: 'button', onclick: () => { out.className = 'lang-feedback lang-good'; out.replaceChildren(t(S.replyMine)); accept(true); } }, t(S.mineToo));
         out.replaceChildren(why, ' ', h('span.small.muted', {}, `${t(S.model)}: `), h('span.small', { lang: 'en' }, l.text), mine ? h('div', {}, mine) : '');
         ctx.record({ kind: 'x.lang.reply', clip: l.clip, round, ok: r.ok });
         if (r.ok) accept(false);
@@ -147,15 +152,17 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
   };
 
   // Under the replies: the next round with fewer prompts, or straight to the conversation.
-  const roundNav = h('div.tr-actions');
+  const roundMsg = h('div', { 'aria-live': 'polite' });
+  const roundNav = h('div');
   const drawRoundNav = () => {
     const finished = learnerLines.every((x) => state.solved.includes(x.i));
-    roundNav.replaceChildren(
+    if (!finished) roundMsg.replaceChildren();
+    roundNav.replaceChildren(roundMsg, h('div.tr-actions', {},
       ...[
-        finished && state.round < 2 ? h('button.btn', { type: 'button', onclick: () => { state.round++; state.solved = []; save(); drawStep2(); } }, t(S.nextRound)) : null,
-        state.step < 3 ? h('button.btn.ghost', { type: 'button', onclick: () => { state.step = 3; save(); drawStep3(); drawRoundNav(); step3.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, t(S.skipToTalk)) : null,
+        finished && state.round < 2 ? h('button.btn.primary', { type: 'button', onclick: () => { state.round++; state.solved = []; save(); drawStep2(); } }, t(S.nextRound)) : null,
+        state.step < 3 && (state.rounds ?? 0) >= 1 ? h('button.btn.ghost', { type: 'button', onclick: () => { state.step = 3; save(); drawStep3(); drawRoundNav(); step3.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, t(S.skipToTalk)) : null,
       ].filter((x): x is HTMLElement => x !== null),
-    );
+    ));
   };
 
   let scenarioMount: Mounted | null = null;

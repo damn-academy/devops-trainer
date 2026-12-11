@@ -11,7 +11,7 @@ import type { Scenario } from '../../engine/trainers/scenario';
 
 export const WORDS_M1: LexItem[] = [
   { id: 'abroad#other-country', word: 'abroad', pos: 'adverb', meaning: 'in or to a country that is not your own', example: 'It’s the first time I’ve lived abroad.', audio: 'word-abroad', ru: 'за границей, за границу' },
-  { id: 'nervous#worried', word: 'nervous', pos: 'adjective', meaning: 'a little worried or afraid about something that is going to happen', example: 'At the beginning I was really nervous.', audio: 'word-nervous', ru: 'взволнованный, нервный' },
+  { id: 'nervous#worried', word: 'nervous', pos: 'adjective', meaning: 'a little worried or afraid about something that is going to happen', example: 'At the beginning I was really nervous.', audio: 'word-nervous', ru: 'взволнованный, нервничающий' },
   { id: 'get-lost#way', word: 'get lost', pos: 'phrase', forms: ['got lost', 'getting lost', 'gets lost'], meaning: 'to not know where you are or how to find your way', example: 'I got lost every time I left the flat.', audio: 'word-get-lost', ru: 'заблудиться' },
   { id: 'neighbourhood#area', word: 'neighbourhood', pos: 'noun', forms: ['neighbourhoods', 'neighborhood'], meaning: 'the area of a town around the place where you live', example: 'I’ve found a flat in a quiet neighbourhood near the river.', audio: 'word-neighbourhood', ru: 'район' },
   { id: 'colleague#work', word: 'colleague', pos: 'noun', forms: ['colleagues'], meaning: 'a person you work with', example: 'I’ve made friends with two of my colleagues.', audio: 'word-colleague', ru: 'коллега' },
@@ -19,7 +19,7 @@ export const WORDS_M1: LexItem[] = [
   { id: 'recently#not-long-ago', word: 'recently', pos: 'adverb', meaning: 'not long ago; in the last few days or weeks', example: 'My Portuguese has improved a lot recently.', audio: 'word-recently', ru: 'недавно' },
   { id: 'so-far#until-now', word: 'so far', pos: 'phrase', meaning: 'until now', example: 'My mum has visited me twice so far.', audio: 'word-so-far', ru: 'пока что, до сих пор' },
   { id: 'decide#choose', word: 'decide', pos: 'verb', forms: ['decided', 'deciding', 'decides'], meaning: 'to choose what you are going to do after thinking about it', example: 'I haven’t decided yet.', audio: 'word-decide', ru: 'решать, решить' },
-  { id: 'experience#event', word: 'experience', pos: 'noun', forms: ['experiences'], meaning: 'something that happens to you and affects how you feel', example: 'All in all, it’s been an amazing experience.', audio: 'word-experience', ru: 'опыт, впечатление' },
+  { id: 'experience#event', word: 'experience', pos: 'noun', forms: ['experiences'], meaning: 'something that happens to you and affects how you feel', example: 'All in all, it’s been an amazing experience.', audio: 'word-experience', ru: 'впечатление, случай из жизни; опыт' },
 ];
 
 export const PARTICLES_M1: ParticleMeaning[] = [
@@ -35,11 +35,23 @@ export const PHRASAL_M1: PhrasalVerb[] = [
   { verb: 'move in', meaning: 'in-belong', gloss: 'to start living in a new home', example: 'We moved in on a rainy Saturday.' },
   { verb: 'settle in', meaning: 'in-belong', gloss: 'to start to feel comfortable in a new place or job', example: 'It took me a few weeks to settle in.' },
   { verb: 'move away', meaning: 'away-leave', gloss: 'to leave your town and go to live somewhere else', example: 'Most of my school friends have moved away.' },
-  { verb: 'find out', meaning: 'out-known', gloss: 'to learn a fact that you did not know', example: 'I’ve just found out that the shop downstairs closes at six.' },
+  { verb: 'find out', meaning: 'out-known', gloss: 'to learn a fact that you did not know', example: 'Did you find out who lives upstairs?' },
   { verb: 'take up', meaning: 'up-start', gloss: 'to start a new hobby or activity', example: 'I’ve taken up running since I moved here.' },
   { verb: 'pick up', meaning: 'up-start', gloss: 'to learn something by hearing or doing it, without studying', example: 'She’s picked up a lot of Portuguese at work.' },
   { verb: 'settle down', meaning: 'down-stay', gloss: 'to start living a calm life in one place', example: 'He travelled for years, but now he’s settled down.' },
   { verb: 'look back on', meaning: 'back-remember', gloss: 'to think about something in your past', example: 'I look back on my first week here and laugh.' },
+];
+
+/** The phrasal verbs as word cards, so they come back in reviews like the words of the story. */
+export const PHRASAL_WORDS_M1: LexItem[] = [
+  { id: 'move-in#phrasal', word: 'move in', pos: 'phrasal verb', forms: ['moved in', 'moving in', 'moves in'], meaning: 'to start living in a new home', example: 'We moved in on a rainy Saturday.', audio: 'word-move-in', ru: 'въехать, заселиться' },
+  { id: 'settle-in#phrasal', word: 'settle in', pos: 'phrasal verb', forms: ['settled in', 'settling in', 'settles in'], meaning: 'to start to feel comfortable in a new place or job', example: 'It took me a few weeks to settle in.', audio: 'word-settle-in', ru: 'освоиться, обжиться' },
+  { id: 'move-away#phrasal', word: 'move away', pos: 'phrasal verb', forms: ['moved away', 'moving away', 'moves away'], meaning: 'to leave your town and go to live somewhere else', example: 'Most of my school friends have moved away.', audio: 'word-move-away', ru: 'уехать, переехать в другое место' },
+  { id: 'find-out#phrasal', word: 'find out', pos: 'phrasal verb', forms: ['found out', 'finding out', 'finds out'], meaning: 'to learn a fact that you did not know', example: 'Did you find out who lives upstairs?', audio: 'word-find-out', ru: 'узнать, выяснить' },
+  { id: 'take-up#phrasal', word: 'take up', pos: 'phrasal verb', forms: ['took up', 'taken up', 'taking up', 'takes up'], meaning: 'to start a new hobby or activity', example: 'I’ve taken up running since I moved here.', audio: 'word-take-up', ru: 'заняться, начать (хобби)' },
+  { id: 'pick-up#phrasal', word: 'pick up', pos: 'phrasal verb', forms: ['picked up', 'picking up', 'picks up'], meaning: 'to learn something by hearing or doing it, without studying', example: 'She’s picked up a lot of Portuguese at work.', audio: 'word-pick-up', ru: 'нахвататься, выучить без занятий' },
+  { id: 'settle-down#phrasal', word: 'settle down', pos: 'phrasal verb', forms: ['settled down', 'settling down', 'settles down'], meaning: 'to start living a calm life in one place', example: 'He travelled for years, but now he’s settled down.', audio: 'word-settle-down', ru: 'осесть, остепениться' },
+  { id: 'look-back-on#phrasal', word: 'look back on', pos: 'phrasal verb', forms: ['looked back on', 'looking back on', 'looks back on'], meaning: 'to think about something in your past', example: 'I look back on my first week here and laugh.', audio: 'word-look-back-on', ru: 'вспоминать, оглядываться на' },
 ];
 
 export const PHRASAL_SENTENCES_M1: { text: string; answers: string[] }[] = [
@@ -65,17 +77,17 @@ const FOR_SINCE = String.raw`\b(for|since)\b`;
 
 export const DIALOGUE_M1: DialogueLine[] = [
   { clip: 'dlg-m1-01', speaker: 'emma', text: 'Hi, I don’t think we’ve met. I’m Emma.' },
-  { clip: 'dlg-m1-02', speaker: 'george', text: 'Nice to meet you. I’m new here: I moved to Lisbon in September.', keys: ['nice to meet you', 'new', 'moved', 'September'], units: [
+  { clip: 'dlg-m1-02', speaker: 'george', text: 'Nice to meet you. I’m new here. I moved to Lisbon in September.', keys: ['nice to meet you', 'new', 'moved', 'September'], units: [
     u('приветствие: nice to meet you', 'a greeting: nice to meet you', /\b(nice|pleased|good|great|lovely)\s+to\s+meet\s+you\b/, /\b(hi|hello|hey)\b/),
-    u('когда вы приехали, в past simple: I moved here in September', 'when you came, in the past simple: I moved here in September',
-      /\b(moved|came|arrived|got here|got to)\b/, new RegExp(String.raw`\b(i|we)\s+${HAVE}?\s*(been|lived)\s+(\w+\s+){0,3}(for|since)\b`)),
+    u('когда вы приехали, в past simple: I moved here in September', 'when you arrived, in the past simple: I moved here in September',
+      /\b(moved|came|arrived|got here|got to)\b/, new RegExp(String.raw`\b(i|we)\s+${HAVE}\s+(been|lived)\s+(\w+\s+){0,3}(for|since)\b`)),
   ] },
   { clip: 'dlg-m1-03', speaker: 'emma', text: 'Oh, welcome! How long have you been working with Sofia?' },
   { clip: 'dlg-m1-04', speaker: 'george', text: 'I’ve been working with her for about two months. Before that, I worked in a bank in Manchester.', keys: ['been working', 'for', 'two months', 'before that', 'worked'], units: [
     u('как долго, в present perfect с for или since: I’ve been working with her for two months', 'how long, in the present perfect with for or since: I’ve been working with her for two months',
       new RegExp(String.raw`\b(have|has)\s+(been\s+\w+ing|${PP})\b.*${FOR_SINCE}`), new RegExp(String.raw`^\s*(for|since)\s+\w+`)),
     u('что было раньше, в past simple: before that, I worked in a bank', 'what you did before, in the past simple: before that, I worked in a bank',
-      /\b(worked|was|were|lived|studied|had|did|taught|ran)\b/),
+      /(?<!\b(have|has)\s+(\w+\s+)?)\b(worked|was|were|lived|studied|had|did|taught|ran)\b/),
   ] },
   { clip: 'dlg-m1-05', speaker: 'emma', text: 'And have you settled in?' },
   { clip: 'dlg-m1-06', speaker: 'george', text: 'Slowly. I’ve found a flat, but I haven’t made many friends yet.', keys: ['found', 'flat', 'but', 'haven’t made', 'friends', 'yet'], units: [
@@ -87,19 +99,19 @@ export const DIALOGUE_M1: DialogueLine[] = [
   { clip: 'dlg-m1-07', speaker: 'emma', text: 'Have you ever lived abroad before?' },
   { clip: 'dlg-m1-08', speaker: 'george', text: 'No, never. It’s the first time I’ve lived outside the UK.', keys: ['no', 'never', 'first time', 'lived'], units: [
     u('опыт в present perfect (I’ve never lived abroad) или законченный период в past simple (I lived in Spain for a year)', 'your experience in the present perfect (I’ve never lived abroad) or a finished period in the past simple (I lived in Spain for a year)',
-      /\b(have|has)\s+(never\s+|not\s+|ever\s+|always\s+)?(lived|been|worked|stayed|travelled|traveled|studied)\b/, /\b(lived|worked|stayed|studied|spent)\b(\s+\w+){0,4}\s+(for|in|when)\b/, /\bfirst time\b/),
+      /\b(have|has)\s+(never\s+|not\s+|ever\s+|always\s+)?(lived|been|worked|stayed|travelled|traveled|studied)\b/, /\b(lived|worked|stayed|studied|spent|was|were)\b(\s+\w+){0,4}\s+(for|in|when)\b/, /\bfirst time\b/),
   ] },
   { clip: 'dlg-m1-09', speaker: 'emma', text: 'And how’s your Portuguese?' },
   { clip: 'dlg-m1-10', speaker: 'george', text: 'It’s getting better. I’ve been taking lessons since October, and I’ve picked up quite a lot at work.', keys: ['getting better', 'been taking', 'since October', 'picked up'], units: [
     u('как долго вы учите язык: I’ve been taking lessons since October', 'how long you have been learning: I’ve been taking lessons since October',
-      new RegExp(String.raw`\b(have|has)\s+(been\s+\w+ing|had|taken|studied|learnt|learned|done)\b.*${FOR_SINCE}`)),
-    u('как идут дела: it’s getting better или I’ve picked up a lot', 'how it is going: it’s getting better or I’ve picked up a lot',
+      new RegExp(String.raw`\b(have|has)\s+(been\s+\w+ing|had|taken|studied|learnt|learned|done)\b.*${FOR_SINCE}`), /\b(started|began)\b.*\b(in|ago|last)\b/),
+    u('как идут дела: it’s getting better или I’ve picked up a lot', 'how it’s going: it’s getting better, or I’ve picked up a lot',
       /\b(getting better|improving|improved|picked up|learnt|learned|better|not bad|ok|okay|good|terrible|slowly)\b/),
   ] },
   { clip: 'dlg-m1-11', speaker: 'emma', text: 'Well, if you need anything, just ask. I’ve lived here for years.' },
   { clip: 'dlg-m1-12', speaker: 'george', text: 'Thanks, that’s really kind. Let’s have a coffee next week.', keys: ['thanks', 'kind', 'let’s', 'coffee'], units: [
-    u('благодарность: thanks, that’s kind', 'thanks: thanks, that’s kind', /\b(thanks|thank you|cheers|kind of you|that is kind|that's kind|very kind|really kind)\b/),
-    u('предложение встретиться: let’s have a coffee', 'a suggestion: let’s have a coffee', /\b(let's|let us|lets|shall we|would you like|why don't we|why do not we|we could|maybe we can|we should|how about)\b/),
+    u('благодарность: thanks, that’s kind', 'saying thank you: thanks, that’s kind', /\b(thanks|thank you|cheers|kind of you|that is kind|that's kind|very kind|really kind)\b/),
+    u('предложение встретиться: let’s have a coffee', 'suggesting you meet: let’s have a coffee', /\b(let's|let us|lets|shall we|would you like|why don't we|why do not we|we could|maybe we can|we can|we should|how about|do you fancy|fancy a|do you want to)\b/),
   ] },
 ];
 
@@ -120,10 +132,10 @@ export const NEWCOMER_SCENARIO: Scenario = {
     'Ask how the learner found their flat and how long they have been living there.',
   ],
   criteria: [
-    { id: 'howlong', title: bi('Вы говорите, как долго что-то длится, с for, since и present perfect', 'How long: for, since and the present perfect'), rubric: '0: the present simple with for or since (I live here for two months); 3: the present perfect or the present perfect continuous with for and since, used correctly.' },
+    { id: 'howlong', title: bi('Вы говорите, как долго что-то длится, с for, since и present perfect', 'How long: for, since and the present perfect'), rubric: '0: the present simple with for or since (I live here for two months); 3: the present perfect or the present perfect continuous with for or since, used correctly.' },
     { id: 'perfect', title: bi('Вы различаете present perfect и past simple', 'Present perfect and past simple'), rubric: '0: one past form for everything; 3: the present perfect for life up to now and news, the past simple with a finished time (in May, two weeks ago, before that).' },
     { id: 'questions', title: bi('Вы задали вопросы собеседнице', 'You asked questions back'), rubric: '0: no questions; 3: at least two natural questions back, such as How long have you lived here?' },
-    { id: 'interaction', title: bi('Вы поддерживаете разговор', 'Conversation'), rubric: '0: one-word answers; 3: answers the questions, adds details and keeps the conversation going.' },
+    { id: 'interaction', title: bi('Вы поддерживаете разговор', 'Keeping the conversation going'), rubric: '0: one-word answers; 3: answers the questions, adds details and keeps the conversation going.' },
   ],
   debriefLanguage: 'en+ru',
   maxTurns: 8,

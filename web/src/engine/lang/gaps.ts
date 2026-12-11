@@ -21,7 +21,8 @@ export interface GapsProps {
   text: string;
 }
 
-export interface Gap { answer: string; variants: string[] }
+/** A gap; `why`, written as a last variant starting with ?, says why another answer is wrong. */
+export interface Gap { answer: string; variants: string[]; why?: string }
 
 /** Split the authored text into plain parts and gaps. */
 export function parseGaps(text: string): (string | Gap)[] {
@@ -29,8 +30,10 @@ export function parseGaps(text: string): (string | Gap)[] {
   let last = 0;
   for (const m of text.matchAll(/\[([^\]]+)\]/g)) {
     out.push(text.slice(last, m.index));
-    const [answer, ...variants] = m[1].split('|').map((x) => x.trim());
-    out.push({ answer, variants });
+    const parts = m[1].split('|').map((x) => x.trim());
+    const why = parts.find((x) => x.startsWith('?'))?.slice(1).trim();
+    const [answer, ...variants] = parts.filter((x) => !x.startsWith('?'));
+    out.push(why ? { answer, variants, why } : { answer, variants });
     last = m.index! + m[0].length;
   }
   out.push(text.slice(last));
@@ -64,7 +67,7 @@ export function mountGaps(el: HTMLElement, p: GapsProps, ctx: WidgetCtx): Mounte
       input.classList.toggle('lang-gap-ok', r === 'ok');
       input.classList.toggle('lang-gap-typo', r === 'typo');
       input.classList.toggle('lang-gap-err', r === 'wrong');
-      notes[k].textContent = r === 'typo' ? t(S.typo) : r === 'wrong' && input.value.trim() ? t(S.gapWrong) : r === 'wrong' ? t(S.gapEmpty) : '';
+      notes[k].textContent = r === 'typo' ? t(S.typo) : r === 'wrong' && input.value.trim() ? (gap.why ?? t(S.gapWrong)) : r === 'wrong' ? t(S.gapEmpty) : '';
       if (r === 'ok') right++;
     });
     ctx.record({ kind: 'x.lang.gaps', clip: p.clip ?? 'written', right, total: inputs.length });

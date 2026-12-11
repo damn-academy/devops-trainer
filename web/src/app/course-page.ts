@@ -20,7 +20,7 @@ function examCard(id: string): HTMLElement | null {
   return h('a.course-card.course-exam', { href: href({ name: 'exam', id }), class: passed ? 'done' : '' },
     h('h3', {}, t(exam.title)),
     h('p', {}, t(check
-      ? bi('Проверка задаёт вопросы по всему модулю и не даёт подсказок. Если тема вам знакома, начните с проверки: сданная проверка засчитает уроки модуля.', 'Questions on the whole module, without hints. If you know the topic, start with the check: passing it counts the lessons of the module as done.')
+      ? bi('Проверка задаёт вопросы по всему модулю и не даёт подсказок. Если тема вам знакома, начните с проверки: сданная проверка засчитает уроки модуля.', 'Questions on the whole module, without hints. If you already know the topic, start with the check: passing it counts the lessons of the module as done.')
       : bi('Экзамен модуля на настоящей машине: задачи без подсказок, справка открыта.', 'The module exam on a real machine: tasks without hints, the documentation open.'))),
     h('p.small.muted', {}, exam.minutes ? t(bi(`≈${exam.minutes} мин`, `≈${exam.minutes} min`)) : '', passed ? h('span.course-card-done', {}, ' · ✓ ', t(check ? bi('сдана', 'passed') : bi('сдан', 'passed'))) : null));
 }

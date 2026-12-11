@@ -426,11 +426,11 @@
       "lines": [
         {
           "voice": "emma",
-          "text": "My new neighbour has been really kind. She has lived in this building for twenty years, and she has shown me all the best places nearby."
+          "text": "My new neighbour’s been really kind. She’s lived in this building for twenty years, and she’s shown me all the best places nearby."
         },
         {
           "voice": "emma",
-          "text": "We have had coffee together every Sunday since I moved in, and I have never met anyone so friendly."
+          "text": "We’ve had coffee together every Sunday since I moved in, and I’ve never met anyone so friendly."
         }
       ]
     },
@@ -482,10 +482,10 @@
         {
           "voice": "emma",
           "speed": 0.88,
-          "text": "I haven't decided yet, but I'm thinking about it.",
+          "text": "We've been waiting for the bus for twenty minutes.",
           "chunks": [
-            "I haven't decided yet,",
-            "but I'm thinking about it."
+            "We've been waiting for the bus",
+            "for twenty minutes."
           ]
         }
       ]
@@ -697,6 +697,78 @@
         {
           "voice": "george",
           "text": "experience. All in all, it's been an amazing experience."
+        }
+      ]
+    },
+    {
+      "id": "word-move-in",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "move in. We moved in on a rainy Saturday."
+        }
+      ]
+    },
+    {
+      "id": "word-settle-in",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "settle in. It took me a few weeks to settle in."
+        }
+      ]
+    },
+    {
+      "id": "word-move-away",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "move away. Most of my school friends have moved away."
+        }
+      ]
+    },
+    {
+      "id": "word-find-out",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "find out. Did you find out who lives upstairs?"
+        }
+      ]
+    },
+    {
+      "id": "word-take-up",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "take up. I've taken up running since I moved here."
+        }
+      ]
+    },
+    {
+      "id": "word-pick-up",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "pick up. She's picked up a lot of Portuguese at work."
+        }
+      ]
+    },
+    {
+      "id": "word-settle-down",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "settle down. He travelled for years, but now he's settled down."
+        }
+      ]
+    },
+    {
+      "id": "word-look-back-on",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "look back on. I look back on my first week here and laugh."
         }
       ]
     }

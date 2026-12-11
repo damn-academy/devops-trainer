@@ -43,7 +43,7 @@ export const HONESTY = bi(
 
 export const CHECK_HONESTY = bi(
   'Мы не следим за вами и не проверяем, открыта ли у вас другая вкладка. Проверка показывает, что вы умеете без подсказок. Выберите режим честно. В режиме «Экзамен» вы отвечаете сами, без словаря, переводчика и нейросетей: так вы узнаете свой настоящий уровень, а сданная проверка засчитает уроки модуля. В режиме «Тренировка» можно пользоваться чем угодно, и после каждого ответа вы увидите разбор, но тренировочная попытка в курс не засчитывается. Оба режима нормальные, и за тренировку ничего не снимается.',
-  'We do not watch you and do not check whether another tab is open. The check shows what you can do without help. Choose the mode honestly. In “Exam” you answer on your own, without a dictionary, a translator or AI: this shows your real level, and a passed check counts the lessons of the module as done. In “Training” you may use anything and see a review after each answer, but a training attempt does not count towards the course. Both modes are fine: training is never penalised.',
+  'We do not watch you and do not check whether another tab is open. The check shows what you can do without help. Choose the mode honestly. In “Exam” mode you answer on your own, without a dictionary, a translator or AI: this shows your real level, and if you pass, the lessons of the module count as done. In “Training” mode you may use anything and see a review after each answer, but a training attempt does not count towards the course. Both modes are fine: training is never penalised.',
 );
 
 const E = {
@@ -89,7 +89,7 @@ const E = {
   submitCheck: bi('Завершить проверку', 'Finish the check'),
   checkPassed: bi('Проверка сдана', 'Check passed'),
   checkFailed: bi('Проверка пока не сдана', 'Check not passed yet'),
-  credited: bi('Уроки этого модуля засчитаны: на странице курса у них стоит отметка «засчитан проверкой модуля».', 'The lessons of this module now count as done: the course page marks them as passed by the check.'),
+  credited: bi('Уроки этого модуля засчитаны: на странице курса у них стоит отметка «засчитан проверкой модуля».', 'The lessons of this module now count as done: the course page marks them as credited by the module check.'),
 };
 
 function fmtDate(iso: string): string {
@@ -209,7 +209,11 @@ export function examPage(id: string): Page {
       const host = h('div');
       const tags = [count(task.weight, ['балл', 'балла', 'баллов'], ['point', 'points']), task.critical ? t(E.critical) : '', task.beyond ? t(E.beyond) : ''].filter(Boolean).join(' · ');
       list.append(h('li.ex2-card', { 'data-feedback-id': task.id, 'data-critical': task.critical ? 'true' : undefined }, h('p.ex2-card-head', {}, h('span', {}, `${t(E.task)}\u00a0${i + 1}`), h('span.muted', {}, tags)), host));
-      if (task.kind === 'quiz') mounts.push(mountQuiz(host, task.item, { context: 'exam', feedback: mode === 'training', md: (b) => prose(b), onAnswered: (g) => setResult(task.id, g.correct ? 1 : g.score) }));
+      if (task.kind === 'quiz') {
+        mounts.push(mountQuiz(host, task.item, { context: 'exam', feedback: mode === 'training', md: (b) => prose(b), onAnswered: (g) => setResult(task.id, g.correct ? 1 : g.score) }));
+        // A quiz check explains how to answer once, above the first question, not under each of them.
+        if (check && i > 0) host.querySelector<HTMLElement>('.task-guide')?.setAttribute('hidden', '');
+      }
       else if (task.kind === 'real') {
         const card = mountRealCard(task.real, { feedback: mode === 'training', onScore: (sc) => setResult(task.id, sc), where: exam.inTab ? 'tab' : 'own', machines: () => lab?.el ?? tabLab?.el ?? null, howAbove: true });
         realCards.push(card);

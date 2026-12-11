@@ -12,7 +12,7 @@ import { LESSONS, MODULE2_EXAM } from '../src/blocks/en-b1/lessons';
 import { LESSONS_M1, MODULE1_EXAM } from '../src/blocks/en-b1/lessons-m1';
 import { DIALOGUE_M1, NEWCOMER_SCENARIO } from '../src/blocks/en-b1/data-m1';
 import { forPhrase, nowSentence, nowTenseFor, runNow, nowlineScene, sincePhrase, startMonth } from '../src/blocks/en-b1/nowline';
-import { checkReply, presentWithFor, replyText } from '../src/engine/lang/grade';
+import { checkReply, perfectWithFinishedTime, presentWithFor, replyText, sinceWithLength } from '../src/engine/lang/grade';
 import { creditedByModuleCheck, isQuizCheck } from '../src/app/status';
 import { store } from '../src/core/store';
 import { run, tenseFor, timelineScene } from '../src/blocks/en-b1/timeline';
@@ -255,6 +255,27 @@ describe('module 1: life so far', () => {
     expect(presentWithFor('I’ve lived here for two years')).toBeNull();
     expect(presentWithFor('I have been working here since May')).toBeNull();
     expect(presentWithFor('I worked in a bank for five years')).toBeNull();
+    // "for a bank" is not a length of time (review of 11.12.2026).
+    expect(presentWithFor('I work for a bank in Lisbon')).toBeNull();
+    expect(presentWithFor('I work for an IT company')).toBeNull();
+    expect(presentWithFor('I live here for the last two months')).toBeTruthy();
+    expect(presentWithFor('I live here for half a year')).toBeTruthy();
+  });
+
+  it('catches since with a length and the present perfect with a finished time', () => {
+    expect(sinceWithLength('I’ve been working with her since two months')).toBe('since two months');
+    expect(sinceWithLength('I’ve been working with her since May')).toBeNull();
+    expect(perfectWithFinishedTime('I have moved here in September')).toBeTruthy();
+    expect(perfectWithFinishedTime('I have found a flat last week')).toBeTruthy();
+    expect(perfectWithFinishedTime('I have lived in Spain in 2019')).toBeTruthy();
+    expect(perfectWithFinishedTime('I’ve been here since September')).toBeNull();
+    expect(perfectWithFinishedTime('I’ve lived here for two months and I moved in May')).toBeNull();
+    const line = (clip: string) => DIALOGUE_M1.find((l) => l.clip === clip)!.units!;
+    expect(checkReply('Nice to meet you. I have moved here in September.', line('dlg-m1-02'), 'perfect').ok).toBe(false);
+    expect(checkReply('Hi. I been here since September.', line('dlg-m1-02'), 'perfect').ok).toBe(false);
+    expect(checkReply('I have worked with her for two months.', line('dlg-m1-04'), 'perfect').ok).toBe(false);
+    expect(checkReply('Yes, I was in Germany for two years when I was a student.', line('dlg-m1-08'), 'perfect').ok).toBe(true);
+    expect(checkReply('Thanks a lot! Do you fancy a coffee next week?', line('dlg-m1-12'), 'perfect').ok).toBe(true);
   });
 
   it('reads contractions typed without the apostrophe', () => {

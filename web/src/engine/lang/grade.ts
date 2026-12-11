@@ -171,7 +171,7 @@ export interface ReplyUnit {
 
 export type ReplyVerdict =
   | { ok: true; missing: ReplyUnit[]; near?: false }
-  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; presentFor?: string; near: boolean };
+  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; presentFor?: string; sinceLength?: string; perfectDated?: string; near: boolean };
 
 /**
  * Which tense slip a dialogue watches for: `past` (a story about the past,
@@ -203,8 +203,27 @@ export function bareStoryVerb(reply: string): string | null {
 /** The present simple with for + a length or since ("I live here for two years"), or null. */
 export function presentWithFor(reply: string): string | null {
   const text = ` ${replyText(reply)} `;
-  const length = String.raw`(for\s+(a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+|several|many|a few|a couple of|ages|years|months|weeks|days|about|almost|nearly|over)|since)\b`;
+  // "for a bank" is not a length: after a, an or about a unit of time must follow.
+  const length = String.raw`(for\s+((a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+|several|many|a few|a couple of|about|almost|nearly|over|the last|the past|half a)\s+(\w+\s+)?(day|week|month|year)s?|ages|years|months|weeks|days)|since)\b`;
   const m = text.match(new RegExp(String.raw`\b(i'm|we're|they're|you're|i am|i|we are|we|they are|they|you are|you|he is|she is|it is|he|she)\s+(am\s+|are\s+|is\s+)?(live|lives|living|work|works|working|study|studies|studying|know|knows|learn|learns|learning|here|there|in \w+)\b(\s+\w+){0,4}?\s+${length}`));
+  return m ? m[0].trim() : null;
+}
+
+const NUMBER = String.raw`(a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+|several|a few|a couple of)`;
+const MONTH = String.raw`(january|february|march|april|may|june|july|august|september|october|november|december)`;
+
+/** Since with a length instead of a starting point ("since two months"), or null. */
+export function sinceWithLength(reply: string): string | null {
+  const m = ` ${replyText(reply)} `.match(new RegExp(String.raw`\bsince\s+${NUMBER}\s+(day|week|month|year)s?\b`));
+  return m ? m[0].trim() : null;
+}
+
+/** The present perfect with a finished time ("I have moved here in September"), or null. */
+export function perfectWithFinishedTime(reply: string): string | null {
+  const text = ` ${replyText(reply)} `;
+  const when = String.raw`(in\s+(19|20)\d\d|in\s+${MONTH}|last\s+(week|month|year|summer|spring|autumn|winter|night|${MONTH})|yesterday|${NUMBER}\s+(day|week|month|year)s?\s+ago)`;
+  // "have/has" + participle, then the time within a few words, with no "since" or "for" between them.
+  const m = text.match(new RegExp(String.raw`\b(have|has)\s+(\w+\s+)?(\w+(ed|en|t)|been|had|found|made|met|got|moved|came|come|done|seen|bought|taken)\b((?!\s(since|for)\b)\s+\w+){0,4}?\s+${when}\b`));
   return m ? m[0].trim() : null;
 }
 
@@ -217,10 +236,12 @@ export function checkReply(reply: string, units: readonly ReplyUnit[], watch: Te
   const missing = units.filter((u) => !has(u));
   const bareVerb = watch === 'past' ? bareStoryVerb(reply) : null;
   const presentFor = watch === 'perfect' ? presentWithFor(reply) : null;
-  if (!missing.length && !bareVerb && !presentFor) return { ok: true, missing };
+  const sinceLength = watch === 'perfect' ? sinceWithLength(reply) : null;
+  const perfectDated = watch === 'perfect' ? perfectWithFinishedTime(reply) : null;
+  if (!missing.length && !bareVerb && !presentFor && !sinceLength && !perfectDated) return { ok: true, missing };
   // Near: every unit but one is there and nothing is broken; the drill then shows the model gently.
-  const broken = Boolean(bareVerb || presentFor);
-  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: presentFor ?? undefined, near: !broken && missing.length === 1 && units.length > 1 };
+  const broken = Boolean(bareVerb || presentFor || sinceLength || perfectDated);
+  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: presentFor ?? undefined, sinceLength: sinceLength ?? undefined, perfectDated: perfectDated ?? undefined, near: !broken && missing.length === 1 && units.length > 1 };
 }
 
 /** A typed answer with accepted variants: exact, a typo (counts, with a spelling note), or wrong. */

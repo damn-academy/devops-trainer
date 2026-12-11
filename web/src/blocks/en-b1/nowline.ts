@@ -55,7 +55,7 @@ export function nowSentence(shape: NowShape, verb: NowVerb, ago: number): { sent
 const WHY: Record<NowShape | 'state', Bi> = {
   span: bi('Действие началось в прошлом и идёт до сих пор. Поэтому английский глагол ставят в present perfect continuous: have been и форма на -ing.', 'The activity started in the past and is still going on. English looks at it from now, so it takes the present perfect continuous: have been + -ing.'),
   state: bi('Состояние началось в прошлом и длится до сих пор. Глаголы состояния, такие как know, be и have, обычно не ставят в форму на -ing, поэтому нужен present perfect: I’ve known.', 'The state started in the past and is still true. State verbs such as know, be and have do not usually take -ing, so English uses the present perfect: I’ve known.'),
-  point: bi('Когда именно это случилось, не сказано, зато важен результат: квартира у вас есть сейчас. Такое прошлое связано с настоящим, поэтому в английском нужен present perfect.', 'When it happened is not said; what matters is the result: you have a flat now. English links this past with the present through the present perfect.'),
+  point: bi('Когда именно это случилось, не сказано, зато важен результат: квартира у вас есть сейчас. Такое прошлое связано с настоящим, поэтому в английском нужен present perfect.', 'We don’t say when it happened; what matters is the result: you have a flat now. This past is linked with the present, so English uses the present perfect.'),
   dated: bi('Время события названо (in May), и это время уже прошло. О событии, у которого названо прошедшее время, в английском рассказывают в past simple, даже если результат виден и сейчас.', 'The time is named (in May), and it is over. For a finished time in the past English uses the past simple, even if the result is still there.'),
 };
 
@@ -68,31 +68,31 @@ export function runNow(p: Params, broken: Set<string>): Frame<NState>[] {
   const tense = nowTenseFor(shape, verb);
   const st = (stage: NState['stage'], extra: Partial<NState> = {}): NState => ({ shape, verb, ago, tense, stage, ...extra });
   const frames: Frame<NState>[] = [
-    { id: 'line', focus: 'now', caption: bi('Перед вами линия времени. На ней отмечен момент «сейчас»: в этой модели сейчас сентябрь. Левее лежит прошлое, правее будущее.', 'This is the line of time with "now" marked on it: it is September. The past is to the left, the future to the right.'), state: st('line') },
+    { id: 'line', focus: 'now', caption: bi('Перед вами линия времени. На ней отмечен момент «сейчас»: в этой модели сейчас сентябрь. Левее лежит прошлое, правее будущее.', 'This is a timeline with “now” marked on it: it is September. The past is to the left, the future to the right.'), state: st('line') },
   ];
   if (broken.has('present-for')) {
     frames.push(
-      { id: 'b-start', focus: 'span', caption: bi(`Вы приехали в Лиссабон в январе и живёте там до сих пор. По-русски хватает настоящего времени: «я в Лиссабоне восемь месяцев».`, 'You came to Lisbon in January and are still there. In Russian the present tense is enough: "я в Лиссабоне восемь месяцев".'), state: st('span', { shape: 'span', ago: 8 }) },
-      { id: 'b-moved', focus: 'span', caption: bi('Скажем это по-английски в настоящем времени: I’m in Lisbon for eight months. Носитель услышит в этой фразе план на восемь месяцев вперёд, считая с сегодняшнего дня, поэтому отрезок на схеме сдвигается в будущее.', 'Say it in English in the present: "I’m in Lisbon for eight months." A native speaker hears a plan: eight months starting today. The stretch moves into the future.'), state: st('tense', { shape: 'span', ago: 8, broken: true }), stop: { tool: 'I’m in Lisbon for eight months.', note: bi('Чтобы сказать, что вы приехали восемь месяцев назад и всё ещё там, нужен present perfect: I’ve been in Lisbon for eight months.', 'To say that you came eight months ago and are still there, English needs the present perfect: I’ve been in Lisbon for eight months.') } },
+      { id: 'b-start', focus: 'span', caption: bi(`Вы приехали в Лиссабон в январе и живёте там до сих пор. По-русски хватает настоящего времени: «я в Лиссабоне восемь месяцев».`, 'You came to Lisbon in January and are still there. In Russian the present tense is enough: literally, “I am in Lisbon eight months”.'), state: st('span', { shape: 'span', ago: 8 }) },
+      { id: 'b-moved', focus: 'span', caption: bi('Скажем это по-английски в настоящем времени: I’m in Lisbon for eight months. Носитель услышит, сколько всего продлится ваше пребывание, как будто это план: восемь месяцев, и все они ещё впереди. Поэтому отрезок на схеме сдвигается в будущее.', 'Say it in English in the present: “I’m in Lisbon for eight months.” A native speaker hears the length of your whole stay, as if it were planned: eight months, still ahead of you. The stretch moves into the future.'), state: st('tense', { shape: 'span', ago: 8, broken: true }), stop: { tool: 'I’m in Lisbon for eight months.', note: bi('Чтобы сказать, что вы приехали восемь месяцев назад и всё ещё там, нужен present perfect: I’ve been in Lisbon for eight months.', 'To say that you came eight months ago and are still there, English needs the present perfect: I’ve been in Lisbon for eight months.') } },
     );
     return frames;
   }
   if (shape === 'span') {
     frames.push(
-      { id: 'start', focus: 'since', caption: bi(`В ${monthRu(ago)} вы ${verb === 'state' ? 'познакомились с Аной' : 'начали учить португальский'}. Этот момент называет since: ${sincePhrase(ago)}.`, `In ${ago === 12 ? 'September last year' : startMonth(ago)} you ${verb === 'state' ? 'met Ana' : 'began to learn Portuguese'}. Since names this point: ${sincePhrase(ago)}.`), state: st('start') },
-      { id: 'span', focus: 'for', caption: bi(`Отрезок тянется до самого «сейчас», потому что ${verb === 'state' ? 'вы знакомы с Аной' : 'вы учите португальский'} до сих пор. Его длину называет for: ${forPhrase(ago)}. Since и for описывают один и тот же отрезок: since называет его начало, for называет его длину.`, `The stretch goes all the way to now, because it is still going on. For names its length: ${forPhrase(ago)}. Since and for describe the same stretch: since names its start, for its length.`), state: st('span') },
+      { id: 'start', focus: 'since', caption: bi(`В ${monthRu(ago)} вы ${verb === 'state' ? 'познакомились с Аной' : 'начали учить португальский'}. Этот момент называет since: ${sincePhrase(ago)}.`, `In ${ago === 12 ? 'September last year' : startMonth(ago)} you ${verb === 'state' ? 'met Ana' : 'began to learn Portuguese'}. “Since” names this point: ${sincePhrase(ago)}.`), state: st('start') },
+      { id: 'span', focus: 'for', caption: bi(`Отрезок тянется до самого «сейчас», потому что ${verb === 'state' ? 'вы знакомы с Аной' : 'вы учите португальский'} до сих пор. Его длину называет for: ${forPhrase(ago)}. Since и for описывают один и тот же отрезок: since называет его начало, for называет его длину.`, `The stretch goes all the way to now, because it is still going on. “For” names its length: ${forPhrase(ago)}. “Since” and “for” describe the same stretch: since names its start, and for names its length.`), state: st('span') },
       { id: 'tense', focus: 'stamp', caption: verb === 'state' ? WHY.state : WHY.span, state: st('tense') },
     );
   } else if (shape === 'point') {
     frames.push(
-      { id: 'start', focus: 'event', caption: bi('Когда-то до сегодняшнего дня вы нашли квартиру. Когда именно, не сказано: событие стоит где-то в прошлом без даты.', 'At some time before today you found a flat. When exactly is not said: the event stands somewhere in the past, without a date.'), state: st('start') },
+      { id: 'start', focus: 'event', caption: bi('Когда-то до сегодняшнего дня вы нашли квартиру. Когда именно, не сказано: событие стоит где-то в прошлом без даты.', 'At some time before today you found a flat. We don’t say exactly when: the event sits somewhere in the past, without a date.'), state: st('start') },
       { id: 'span', focus: 'result', caption: bi('Важно другое: результат есть сейчас, ведь квартира у вас есть. Из-за этой связи с «сейчас» глагол ставят в present perfect.', 'What matters is that the result is here now: you have a flat. This link with now is what the present perfect expresses.'), state: st('span') },
       { id: 'tense', focus: 'stamp', caption: WHY.point, state: st('tense') },
     );
   } else {
     frames.push(
       { id: 'start', focus: 'event', caption: bi('Вы нашли квартиру в мае. У события есть дата, и этот месяц уже прошёл.', 'You found a flat in May. The event has a date, and that moment of the past is over.'), state: st('start') },
-      { id: 'span', focus: 'date', caption: bi('Слова in May относят событие к маю, который уже прошёл. Даже если вы и сейчас живёте в этой квартире, фраза рассказывает о мае, а не о «сейчас».', 'The date "in May" closes the event in the finished past. Even if you still live in that flat, the sentence is about May, not about now.'), state: st('span') },
+      { id: 'span', focus: 'date', caption: bi('Слова in May относят событие к маю, который уже прошёл. Даже если вы и сейчас живёте в этой квартире, фраза рассказывает о мае, а не о «сейчас».', 'The date “in May” puts the event in the finished past. Even if you still live in that flat, the sentence is about May, not about now.'), state: st('span') },
       { id: 'tense', focus: 'stamp', caption: WHY.dated, state: st('tense') },
     );
   }
@@ -101,11 +101,11 @@ export function runNow(p: Params, broken: Set<string>): Frame<NState>[] {
 
 const knobs: Knob[] = [
   { id: 'shape', label: bi('Какое это прошлое', 'What kind of past is it?'), kind: 'choice', default: 'span', options: [
-    { id: 'span', label: bi('началось в прошлом и продолжается сейчас', 'it started in the past and goes on now') },
-    { id: 'point', label: bi('случилось когда-то в прошлом, но когда, не сказано', 'it happened before now, the time is not said') },
+    { id: 'span', label: bi('началось в прошлом и продолжается сейчас', 'it started in the past and is still going on') },
+    { id: 'point', label: bi('случилось когда-то в прошлом, но когда, не сказано', 'it happened before now, but we don’t say when') },
     { id: 'dated', label: bi('случилось в названный момент прошлого', 'it happened at a named time in the past') },
   ] },
-  { id: 'verb', label: bi('Что продолжается', 'What goes on?'), kind: 'choice', default: 'activity', when: (p) => p.shape === 'span', options: [
+  { id: 'verb', label: bi('Что продолжается', 'What is still going on?'), kind: 'choice', default: 'activity', when: (p) => p.shape === 'span', options: [
     { id: 'activity', label: bi('действие: learn, work, wait', 'an activity: learn, work, wait') },
     { id: 'state', label: bi('состояние: know, be, have', 'a state: know, be, have') },
   ] },
@@ -129,8 +129,8 @@ const cards: Scene<NState>['cards'] = {
   now: { title: bi('Сейчас', 'Now'), what: bi('«Сейчас» отмечает момент, когда вы говорите. Present perfect смотрит на прошлое отсюда.', 'The moment you are speaking. The present perfect looks at the past from here.'), who: bi('Его задаёт сам говорящий.', 'The speaker.') },
   since: { title: 'since', what: bi('Since называет начало отрезка, то есть момент, когда действие или состояние началось: since March, since 2019, since I moved here.', 'The start of the stretch, the moment it began: since March, since 2019, since I moved here.'), who: bi('Вы двигаете начало отрезка ползунком «Сколько месяцев назад это началось» или перетаскиваете метку since мышью.', 'You move it with the slider or by dragging.') },
   for: { title: 'for', what: bi('For называет длину отрезка: for six months, for two years, for ages.', 'The length of the stretch: for six months, for two years, for ages.'), who: bi('Она следует из начала отрезка и момента «сейчас».', 'It follows from the start of the stretch and now.') },
-  span: { title: bi('Отрезок', 'The stretch'), what: bi('Отрезок показывает действие или состояние, которое началось в прошлом и продолжается до сих пор.', 'What started in the past and is still going on.'), who: bi('Его форму задаёт переключатель «Какое это прошлое».', 'The switch "What kind of past is it?"') },
-  event: { title: bi('Событие', 'The event'), what: bi('Событие показывает то, что случилось один раз.', 'Something that happened once.'), who: bi('Его вид задаёт переключатель «Какое это прошлое».', 'The switch "What kind of past is it?"') },
+  span: { title: bi('Отрезок', 'The stretch'), what: bi('Отрезок показывает действие или состояние, которое началось в прошлом и продолжается до сих пор.', 'What started in the past and is still going on.'), who: bi('Его форму задаёт переключатель «Какое это прошлое».', 'The switch “What kind of past is it?”') },
+  event: { title: bi('Событие', 'The event'), what: bi('Событие показывает то, что случилось один раз.', 'Something that happened once.'), who: bi('Его вид задаёт переключатель «Какое это прошлое».', 'The switch “What kind of past is it?”') },
   result: { title: bi('Результат сейчас', 'The result now'), what: bi('Событие оставило след в настоящем: квартира у вас есть. Из-за этого следа и нужен present perfect.', 'What the event left in the present: you have a flat. This is why English uses the present perfect.'), who: bi('Его показывает сама схема.', 'The model.') },
   date: { title: bi('Дата', 'The date'), what: bi('Дата называет момент прошлого: in May, last year, two weeks ago. С датой нужен past simple.', 'A named time in the past: in May, last year, two weeks ago. It takes the past simple.'), who: bi('Её называет говорящий.', 'The speaker.') },
   stamp: { title: bi('Время глагола', 'The tense'), what: bi('Время глагола следует из того, какое это прошлое и связано ли оно с «сейчас».', 'The tense follows from the kind of past and whether it is linked to now.'), who: bi('Его определяет грамматика английского языка.', 'The grammar of English.') },
@@ -138,8 +138,8 @@ const cards: Scene<NState>['cards'] = {
 
 export const nowlineScene: Scene<NState> = {
   id: 'en-b1.x.nowline',
-  title: bi('Линия времени до «сейчас»', 'The line of now'),
-  summary: bi('На линии времени отмечен момент «сейчас». Прошлое на ней может быть отрезком, который тянется до «сейчас», событием без даты или событием с датой, и от этого зависит время глагола. У отрезка видно, что называет since и что называет for.', 'A line of time with "now" on it. The past is a stretch that reaches now, an event without a date or an event with a date, and the tense follows from it. For a stretch you see what since names and what for names.'),
+  title: bi('Линия времени до «сейчас»', 'A timeline up to now'),
+  summary: bi('На линии времени отмечен момент «сейчас». Прошлое на ней может быть отрезком, который тянется до «сейчас», событием без даты или событием с датой, и от этого зависит время глагола. У отрезка видно, что называет since и что называет for.', 'A timeline with “now” marked on it. The past can be a stretch that reaches now, an event without a date or an event with a date, and the tense follows from that choice. For a stretch you can see what “since” names and what “for” names.'),
   knobs,
   breaks: [{ id: 'present-for', label: bi('Сказать по-английски в настоящем времени, как по-русски', 'Say it in the present, as Russian does') }],
   breakTitle: bi('Привычка, перенесённая из русского языка', 'A habit from Russian'),
@@ -167,7 +167,7 @@ export const nowlineScene: Scene<NState> = {
     if (st.broken) {
       out.push({ key: 'span', kind: 'chip', x: X(NOWX), y: y - 48, w: X(770 - NOWX), h: 34, label: 'in Lisbon →', state: 'err', props: { fam: 'neutral' }, card: 'span' });
       out.push({ key: 'sentence', kind: 'text', x: X(40), y: y + 40, w: W - X(80), label: 'I’m in Lisbon for eight months.', props: { wrap: v.narrow ? 52 : 100 } });
-      out.push({ key: 'stamp', kind: 'stamp', x: v.narrow ? 20 : X(60), y: 18, w: v.narrow ? 170 : 200, h: 34, label: t(bi('ПЛАН НА БУДУЩЕЕ', 'A PLAN')), state: 'err', card: 'stamp', from: 'span' });
+      out.push({ key: 'stamp', kind: 'stamp', x: v.narrow ? 20 : X(60), y: 18, w: v.narrow ? 170 : 200, h: 34, label: t(bi('ПЛАН НА БУДУЩЕЕ', 'A FUTURE PLAN')), state: 'err', card: 'stamp', from: 'span' });
       return out;
     }
     if (st.shape === 'span') {
