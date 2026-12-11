@@ -95,11 +95,46 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
     if (cur) await kube.merge(path, { spec });
     else await kube.ensure('/apis/coordination.k8s.io/v1/namespaces/kube-node-lease/leases', { apiVersion: 'coordination.k8s.io/v1', kind: 'Lease', metadata: { name: n.name, namespace: 'kube-node-lease' }, spec });
   };
+  // The kubelet reports its pods again: the node lifecycle controller set them Ready=False while the node was away.
+  const readyPods = async (n: NodeSpec) => {
+    const pods = await kube.get(`/api/v1/pods?fieldSelector=${encodeURIComponent(`spec.nodeName=${n.name}`)}`).catch(() => ({ items: [] as Obj[] }));
+    const t = now();
+    for (const p of pods.items ?? []) {
+      if (p.metadata.deletionTimestamp || p.status?.phase !== 'Running') continue;
+      const conds = (p.status?.conditions ?? []).map((c: Obj) => (c.type === 'Ready' || c.type === 'ContainersReady') && c.status !== 'True' ? { ...c, status: 'True', reason: undefined, message: undefined, lastTransitionTime: t } : c);
+      const cs = (p.status?.containerStatuses ?? []).map((c: Obj) => ({ ...c, ready: true }));
+      await kube.merge(apiPath('v1', 'pods', p.metadata.namespace, p.metadata.name, 'status'), { status: { conditions: conds, containerStatuses: cs } }).catch((e) => onLog(`pod ${p.metadata.name}: ${String(e)}`));
+    }
+  };
+  // Like a real kubelet, a live node posts Ready again if the controller marked it
+  // NotReady while the tab was throttled (a background tab runs timers rarely).
+  // Only the conditions are posted, so a lab's own node size stays as it was set.
+  const heal = async (n: NodeSpec) => {
+    const node = await kube.getOr(`/api/v1/nodes/${n.name}`);
+    const ready = (node?.status?.conditions ?? []).find((c: Obj) => c.type === 'Ready');
+    if (!node || ready?.status === 'True') return;
+    await kube.merge(`/api/v1/nodes/${n.name}/status`, { status: { conditions: nodeStatus(n).conditions } });
+    await readyPods(n);
+  };
+  let beating = false;
   const beat = async () => {
-    for (const n of NODES) if (!down.has(n.name)) await renew(n).catch((e) => onLog(`lease ${n.name}: ${String(e)}`));
+    if (beating) return;
+    beating = true;
+    try {
+      for (const n of NODES) {
+        if (down.has(n.name)) continue;
+        await renew(n).catch((e) => onLog(`lease ${n.name}: ${String(e)}`));
+        if (down.has(n.name)) continue;
+        await heal(n).catch((e) => onLog(`node ${n.name}: ${String(e)}`));
+      }
+    } finally {
+      beating = false;
+    }
   };
   await beat();
-  const timer = setInterval(() => void beat(), 10_000);
+  const timer = setInterval(() => void beat(), 5_000);
+  const onVisible = () => { if (typeof document !== 'undefined' && document.visibilityState === 'visible') void beat(); };
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
 
   // Pods bound to our nodes: Running (Job pods: Succeeded after a moment); deleted ones confirmed.
   const ipNext = new Map(NODES.map((n) => [n.name, 10]));
@@ -179,19 +214,12 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
       down.delete(name);
       await renew(n);
       await kube.merge(`/api/v1/nodes/${n.name}/status`, { status: nodeStatus(n) });
-      // The kubelet reports its pods again: the node lifecycle controller set them Ready=False while the node was away.
-      const pods = await kube.get(`/api/v1/pods?fieldSelector=${encodeURIComponent(`spec.nodeName=${n.name}`)}`).catch(() => ({ items: [] as Obj[] }));
-      const t = now();
-      for (const p of pods.items ?? []) {
-        if (p.metadata.deletionTimestamp || p.status?.phase !== 'Running') continue;
-        const conds = (p.status?.conditions ?? []).map((c: Obj) => (c.type === 'Ready' || c.type === 'ContainersReady') && c.status !== 'True' ? { ...c, status: 'True', reason: undefined, message: undefined, lastTransitionTime: t } : c);
-        const cs = (p.status?.containerStatuses ?? []).map((c: Obj) => ({ ...c, ready: true }));
-        await kube.merge(apiPath('v1', 'pods', p.metadata.namespace, p.metadata.name, 'status'), { status: { conditions: conds, containerStatuses: cs } }).catch((e) => onLog(`pod ${p.metadata.name}: ${String(e)}`));
-      }
+      await readyPods(n);
     },
     failed: () => [...down],
     stop() {
       clearInterval(timer);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
       stopPods();
       stopPvc();
     },
