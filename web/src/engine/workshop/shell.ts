@@ -12,13 +12,13 @@ import type { GoalFacts, Stage, Text, WorkshopDef } from './types';
 import './workshop.css';
 
 const UI = {
-  steps: bi('Steps', 'Steps'),
-  parts: bi('Parts', 'Parts'),
-  minutes: bi('minutes', 'minutes'),
-  next: bi('Next:', 'Next:'),
-  goalsReached: bi('Goals reached', 'Goals reached'),
-  of: bi('of', 'of'),
-  didNotStart: bi('The lab did not start:', 'The lab did not start:'),
+  steps: bi("Шаги", 'Steps'),
+  parts: bi("Части", 'Parts'),
+  minutes: bi("минут", 'minutes'),
+  next: bi("Дальше:", 'Next:'),
+  goalsReached: bi("Достигнуто целей", 'Goals reached'),
+  of: bi("из", 'of'),
+  didNotStart: bi("Лаборатория не запустилась:", 'The lab did not start:'),
 };
 
 export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: WorkshopDef<F>): Mounted {
