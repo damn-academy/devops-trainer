@@ -18,7 +18,7 @@ import { helpLink } from './help';
 import { coursesPage, professionsPage } from './courses-page';
 import { homePage, professionPage } from './home';
 import { trackPage } from './track-page';
-import { routeNeeds, type Need } from './route-needs';
+import { movedHash, routeNeeds, type Need } from './route-needs';
 import { getTheme, setTheme, shownTheme } from './theme';
 
 type ContentPages = typeof import('./content-pages');
@@ -257,6 +257,10 @@ export function startApp(root: HTMLElement): void {
 
   };
   mountFeedback();
-  onRoute((r) => show(r));
+  onRoute((r) => {
+    const moved = movedHash(r, location.hash);
+    if (moved) location.replace(moved);
+    else show(r);
+  });
   onLangChange(() => show(route, true));
 }
