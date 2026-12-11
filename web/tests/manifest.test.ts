@@ -9,7 +9,8 @@ import { terminalRegistry } from '../src/engine/terminal/registry';
 
 const manifest = toManifest(registry);
 const json = JSON.stringify(manifest);
-const MANIFEST_BUDGET = 155_000;
+// Raised with each content wave; the English school and the journalism course brought it past 155 kB.
+const MANIFEST_BUDGET = 165_000;
 
 describe('course manifest', () => {
   it('is plain data that survives JSON', () => {
