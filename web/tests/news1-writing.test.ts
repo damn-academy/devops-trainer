@@ -266,11 +266,42 @@ describe('persona round 2026-12-11', () => {
     expect(failed(checkWriting(RU.tasks.ledes, { ...G.ru['w.ledes'], night: 'С 1 мая по пятницам и субботам по Нордвику будут ходить четыре ночных автобуса, решила в четверг комиссия по транспорту городского совета.' }))).toContain('night:wrong');
   });
   it('Rustam: the update may open with the homes still cold', () => {
-    const t = 'Обновлено в 16:30\nВ четырёх домах в Заречье отопления не будет до утра среды, сообщила теплосеть Нордвика: на трубе нашли второй разрыв. В остальных 10 домах из 14, где утром из-за аварии на теплотрассе на улице Ив пропало тепло, отопление уже вернули, уточнили в теплосети.
+    const t = 'Обновлено в 16:30\nВ четырёх домах в Заречье отопления не будет до утра среды, сообщила теплосеть Нордвика: на трубе нашли второй разрыв. В остальных 10 домах из 14, где утром из-за аварии на теплотрассе на улице Ив пропало тепло, отопление уже вернули, уточнили в теплосети.';
     expect(failed(checkWriting(RU.tasks.update, { ...G.ru['w.update'], text: t }))).toEqual([]);
   });
   it('Vera: «наконец-то» and «целых» are not a straight lede', () => {
     expect(failed(checkWriting(RU.tasks.history, { lede: 'Городское собрание Нордвика после долгих споров наконец-то решило построить новый каменный мост и выделить на него целых 30 000 нордов.' }))).toContain('lede:banned');
+  });
+});
+
+describe('persona round 2026-12-11: Alina, run 2', () => {
+  const G = GOOD;
+  const L = G.ru['w.ledes'];
+  it('inverted ledes, wrong numbers and wrong causes are caught', () => {
+    const r = failed(checkWriting(RU.tasks.ledes, {
+      night: 'С 1 мая комиссия по транспорту городского совета решила отменить четыре ночных автобусных маршрута по пятницам и субботам.',
+      trees: 'Этой весной в Нордвике посадили 3200 деревьев, втрое больше, чем годом раньше, сообщила городская служба озеленения.',
+      er: 'С 1 апреля приёмное отделение городской больницы будет закрыто по ночам из-за нехватки денег, сообщил в понедельник директор больницы Тор Хольм.',
+    }));
+    expect(r).toEqual(expect.arrayContaining(['night:wrong', 'trees:wrong', 'er:wrong']));
+    expect(failed(checkWriting(RU.tasks.ledes, { ...L, night: L.night.replace('четыре ночных', 'пять ночных') }))).toContain('night:wrong');
+  });
+  it('«обсудила вопрос» is a calendar lede, «долгожданные» is a judgement', () => {
+    expect(failed(checkWriting(RU.tasks.ledes, { ...L, night: 'В четверг комиссия по транспорту городского совета обсудила вопрос о ночных автобусах, которые с 1 мая будут ходить по пятницам и субботам.' }))).toContain('night:banned');
+    expect(failed(checkWriting(RU.tasks.ledes, { ...L, night: 'С 1 мая по пятницам и субботам по Нордвику будут ходить долгожданные ночные автобусы четырёх маршрутов, решила в четверг комиссия по транспорту городского совета.' }))).toContain('night:banned');
+  });
+  it('a flipped paraphrase, «почти единогласно», ninety accidents and saved lives are caught', () => {
+    const base = G.ru['w.structure'].text;
+    for (const bad of [
+      base.replace('а платить продавцам за ночную работу магазины не готовы', 'а платить продавцам за ночную работу магазины не готовы»,  — сказала она. По её словам, магазины готовы платить за ночную работу, «но это дорого'),
+      base.replace('За решение проголосовали 17 депутатов, против — 8.', 'Решение приняли почти единогласно: 17 голосов против 8.'),
+      base.replace('девяти аварий', 'девяноста аварий'),
+      base.replace('Улицы там узкие, тротуаров почти нет', 'Запрет спасёт десятки жизней'),
+    ]) expect(failed(checkWriting(RU.tasks.structure, { text: bad }))).toContain('text:wrong');
+  });
+  it('«с 20:00 до 7:00» is enough for the deliveries', () => {
+    const t = G.ru['w.structure'].text.replace('Магазины Старого города смогут получать товары только вечером и ночью, с 20:00 до 7:00.', 'Магазины Старого города смогут получать товары с 20:00 до 7:00.');
+    expect(failed(checkWriting(RU.tasks.structure, { text: t }))).toEqual([]);
   });
 });
 
