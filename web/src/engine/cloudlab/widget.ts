@@ -244,20 +244,40 @@ function stamp(ms: number): string {
 }
 
 /** A paragraph where `code` spans become buttons that type the command into the main pane. */
+/**
+ * A paragraph of a part's text. `code` spans that look like commands become
+ * buttons that type the command into the terminal. Lines that start with
+ * "- " become a list, so each command can get its own explanation.
+ */
 function prose(text: string, typeCmd: (c: string) => void): HTMLElement {
-  const p = h('p.cl-prose');
-  text.split(/(`[^`]+`)/).forEach((part) => {
-    if (part.startsWith('`') && part.endsWith('`')) {
-      const cmd = part.slice(1, -1);
-      const looksLikeCommand = /^(kubectl|k|psql|git|flux|curl|hey|top|dashboard|node|nuke|cat|ls|date|edit|watch|help)\b/.test(cmd);
-      if (looksLikeCommand) {
-        const b = h('button.cl-cmd', { type: 'button', title: 'Type it into the terminal' }, cmd);
-        b.addEventListener('click', () => typeCmd(cmd.replace(/<[^>]+>/g, '')));
-        p.append(b);
-      } else p.append(h('code', {}, cmd));
-    } else p.append(part);
-  });
-  return p;
+  const inline = (line: string, into: HTMLElement): HTMLElement => {
+    line.split(/(`[^`]+`)/).forEach((part) => {
+      if (part.startsWith('`') && part.endsWith('`')) {
+        const cmd = part.slice(1, -1);
+        const looksLikeCommand = /^(kubectl|k|psql|git|flux|curl|hey|top|dashboard|node|nuke|cat|ls|cd|sed|mc|load|date|edit|watch|help)\b/.test(cmd);
+        if (looksLikeCommand) {
+          const b = h('button.cl-cmd', { type: 'button', title: 'Type it into the terminal' }, cmd);
+          b.addEventListener('click', () => typeCmd(cmd.replace(/<[^>]+>/g, '')));
+          into.append(b);
+        } else into.append(h('code', {}, cmd));
+      } else into.append(part);
+    });
+    return into;
+  };
+  const lines = text.split('\n');
+  if (lines.length === 1 && !text.startsWith('- ')) return inline(text, h('p.cl-prose'));
+  const box = h('div.cl-prose');
+  let list: HTMLElement | null = null;
+  for (const line of lines) {
+    if (line.startsWith('- ')) {
+      if (!list) box.append((list = h('ul.cl-list')));
+      list.append(inline(line.slice(2), h('li')));
+    } else {
+      list = null;
+      if (line.trim()) box.append(inline(line, h('p')));
+    }
+  }
+  return box;
 }
 
 function secs(done: Map<string, number>, a: string, b: string): string | null {
