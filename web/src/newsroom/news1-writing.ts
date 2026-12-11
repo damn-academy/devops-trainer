@@ -795,19 +795,20 @@ function build(lang: Lang) {
     line: {
       id: 'line',
       label: p('Отметка об обновлении', 'Update line'),
-      hint: p('Напишите одной строкой, когда обновлён материал и что изменилось, и назовите новую дату закрытия.', 'In one line, say when the story was updated and what changed, and give the new closing date.'),
+      hint: p('Напишите одной строкой, когда обновлён материал (дату или время) и что изменилось, и назовите новую дату закрытия.', 'In one line, say when the story was updated (the date or time) and what changed, and give the new closing date.'),
       line: true,
       min: 20,
       max: 200,
       facts: [
         { id: 'marker', text: p('Слово «Обновлено»', 'The word “Updated”'), essential: true, marks: p(['обновлено|обновлен|upd'], ['updated?|upd']) },
+        { id: 'when', text: p('Дата или время обновления', 'The date or time of the update'), essential: true, marks: p(['(?<!\\d)\\d{1,2}[:.]\\d{2}(?!\\d)|(?<!\\d)(?!15 феврал)\\d{1,2} (?:январ|феврал|март|апрел|ма[яй]|июн|июл|август|сентябр|октябр|ноябр|декабр)'], ['(?<!\\d)\\d{1,2}[:.]\\d{2}(?!\\d)|\\d{1,2} ?[ap]\\.?m|(?<!\\d)(?!15 feb)\\d{1,2} (?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)(?![\\p{L}])|(?<![\\p{L}])(?!feb\\p{L}*\\.? 15)(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\\.? \\d{1,2}(?!\\d)']), explain: p('По отметке читатель должен понять, когда изменился текст, поэтому в ней ставят дату или время, а не «сегодня».', 'The update line tells readers when the story changed, so it carries a date or time, not “today”.') },
         { id: 'date', text: p('Новая дата закрытия, 15 февраля', 'The new closing date, 15 February'), essential: true, marks: p(['15 феврал|феврал\\p{L}* 15'], ['15 february|february 15|feb\\.? 15']) },
       ],
     },
     note: {
       id: 'note',
       label: p('Поправка', 'Correction'),
-      min: 12,
+      min: 8,
       max: 80,
       facts: [
         { id: 'old', text: p('Неверное число из первой версии: 620', 'The wrong number of the first version: 620'), essential: true, marks: ['620'] },
@@ -815,7 +816,7 @@ function build(lang: Lang) {
         { id: 'error', text: p('Слова о том, что в первой версии была ошибка', 'Words saying the first version had an error'), essential: true, marks: [ERROR_WORDS] },
         { id: 'reversed', text: p('Числа перепутаны местами', 'The numbers are swapped'), wrong: true, figure: true, marks: p(['(?:на самом деле|в действительности|верно|правильно|правильное число|верное число)[^.]{0,50}620|(?:говорилось|написали|сообщалось|было указано)[^.]{0,50}640'], ['(?:in fact|actually|correct (?:number|figure))[^.]{0,50}620|(?:said|stated|reported)[^.]{0,50}640']), explain: p('Неверным было число 620, верное — 640.', 'The wrong number was 620 and the right one is 640.') },
       ],
-      banned: [{ pattern: p('феврал', 'february'), explain: p('Перенос даты — новое событие, а не ошибка: о нём сообщают в отметке об обновлении, а не в поправке.', 'The new date is a new event, not an error: it belongs in the update line, not in the correction.') }],
+      banned: [{ pattern: p('грубо|халатн|непростительн|безответствен|к сожалению|увы', 'gross|blatant|careless|negligen|unforgivabl|irresponsibl|unfortunately|sadly'), explain: p('Поправка называет ошибку и источник, но не оценивает их: оценка в поправке звучит как перекладывание вины.', 'A correction names the error and its source but does not judge them: a judgement sounds like shifting the blame.') }, { pattern: p('автобус|12[:.]15|12[:.]30', 'bus|12[:.]15|12[:.]30'), explain: p('Новое время автобуса — новое событие, а не ошибка: о нём пишут в тексте обновления, а не в поправке.', 'The new bus time is a new event, not an error: it belongs in the updated story, not in the correction.') }, { pattern: p('феврал', 'february'), explain: p('Перенос даты — новое событие, а не ошибка: о нём сообщают в отметке об обновлении, а не в поправке.', 'The new date is a new event, not an error: it belongs in the update line, not in the correction.') }],
       bannedLabel: p('Поправка говорит только об ошибке', 'The correction is about the error only'),
     },
     error: '620',
