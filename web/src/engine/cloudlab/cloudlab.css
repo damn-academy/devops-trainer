@@ -1,32 +1,4 @@
-/* Cloud-90 lab: steps on the left, terminal panes on the right. Fits 1280×800 and scales up on a projector. */
-.cl-landing { max-width: 44rem; margin: 2rem auto; display: flex; flex-direction: column; gap: 1rem; }
-.cl-landing h1 { margin: 0; }
-.cl-start { align-self: flex-start; font-size: 1.1rem; padding: .7rem 1.4rem; }
-.cl-status { font-family: var(--mono, monospace); }
-
-.cl-ws { display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; gap: .6rem; height: calc(100dvh - 5.5rem); min-height: 540px; }
-.cl-steps { overflow-y: auto; padding: .2rem .8rem .8rem 0; border-right: 1px solid var(--line); font-size: .92rem; line-height: 1.45; }
-.cl-parts { display: flex; gap: .3rem; position: sticky; top: 0; background: var(--bg); padding: .3rem 0; z-index: 1; }
-.cl-part-tab { width: 2rem; height: 2rem; border-radius: 50%; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 600; }
-.cl-part-tab[aria-current="step"] { background: var(--focus); color: #fff; border-color: var(--focus); }
-.cl-part-tab[data-done="1"]:not([aria-current]) { background: var(--c-ok-bg); border-color: var(--c-ok); }
-.cl-part-title { margin: .6rem 0 0; font-size: 1.2rem; }
-.cl-prose { margin: .5rem 0; }
-.cl-prose > p { margin: 0 0 .35rem; }
-.cl-list { margin: .25rem 0 .5rem; padding-left: 1.1rem; }
-.cl-list li { margin: .3rem 0; }
-.cl-cmd { font-family: var(--mono, monospace); font-size: .85em; padding: .05rem .35rem; margin: 0 .1rem; border: 1px solid var(--line-2); border-radius: 4px; background: var(--bg-2); color: var(--ink); cursor: pointer; text-align: left; }
-.cl-cmd:hover, .cl-cmd:focus-visible { border-color: var(--focus); }
-.cl-goals { list-style: none; padding: 0; margin: .4rem 0 1rem; display: flex; flex-direction: column; gap: .3rem; }
-.cl-goal { display: flex; align-items: center; gap: .5rem; width: 100%; text-align: left; background: none; border: 1px solid var(--line); border-radius: 6px; padding: .4rem .5rem; color: var(--ink); cursor: pointer; font: inherit; }
-.cl-tick { display: inline-grid; place-items: center; width: 1.2rem; height: 1.2rem; flex: none; border: 1.5px solid var(--line-2); border-radius: 4px; font-weight: 700; color: #fff; }
-.cl-goals li[data-done="1"] .cl-goal { border-color: var(--c-ok); background: var(--c-ok-bg); }
-.cl-goals li[data-done="1"] .cl-tick { background: var(--c-ok); border-color: var(--c-ok); }
-.cl-hint { margin: .3rem 0 .3rem 1.9rem; color: var(--ink-2); font-size: .9em; }
-.cl-recap table { border-collapse: collapse; margin: .5rem 0 1rem; }
-.cl-recap th, .cl-recap td { text-align: left; padding: .25rem .8rem .25rem 0; border-bottom: 1px solid var(--line); }
-.cl-lessons li { margin-bottom: .6rem; }
-
+/* The Kubernetes stage of the cloud workshop: the nodes bar and the terminal panes on the right of the workshop shell (engine/workshop). */
 .cl-work { display: flex; flex-direction: column; min-width: 0; min-height: 0; gap: .4rem; }
 .cl-bar { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .cl-spacer { flex: 1; }
@@ -45,7 +17,5 @@
 .cl-term .xterm { height: 100%; }
 
 @media (max-width: 1100px) {
-  .cl-ws { grid-template-columns: 1fr; height: auto; }
-  .cl-steps { border-right: 0; max-height: 40vh; }
   .cl-panes { grid-template-columns: 1fr; height: 80vh; }
 }

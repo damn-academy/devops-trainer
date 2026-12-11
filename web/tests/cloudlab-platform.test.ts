@@ -13,6 +13,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { makeIdentity, tlsServer } from '../src/engine/cloudlab/tls';
 import { httpServer } from '../src/engine/cloudlab/httpserve';
 import { cut, filter, splitPipes } from '../src/engine/cloudlab/shell';
+import { t } from '../src/core/i18n';
 import { ALL_GOALS, PARTS, type StepFacts } from '../src/engine/cloudlab/steps';
 import type { LabTab } from '../src/engine/cloudlab/platform';
 
@@ -97,7 +98,7 @@ describe('cloudlab: steps', () => {
     expect(PARTS).toHaveLength(7);
     const ids = ALL_GOALS.map((g) => g.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const g of ALL_GOALS) expect(g.hint.length).toBeGreaterThan(5);
+    for (const g of ALL_GOALS) expect(t(g.hint, 'en').length).toBeGreaterThan(5);
   });
 
   it('ticks the first part from cluster facts and typed commands', () => {

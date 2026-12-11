@@ -6,8 +6,10 @@ kube-apiserver, kube-controller-manager, kube-scheduler and etcd compiled to
 WebAssembly) with three nodes `srv1`–`srv3` simulated by a JavaScript
 kubelet. CNCF projects around it (CloudNativePG, Flux, the metrics API and
 the DuckEats app) are modules that plug into the platform through one
-contract, `types.ts`. Everything is done in a terminal; the page is the
-hidden route `#/lab/cloud-90`.
+contract, `types.ts`. Everything is done in a terminal. The page is
+`#/workshop/build-and-break-a-cloud/run` (the old `#/lab/cloud-90` redirects
+there): the workshop shell of `engine/workshop` runs the parts, and this
+engine is its stage, the right-hand side with the cluster and the terminals.
 
 ## The flow
 
@@ -81,7 +83,8 @@ directory holds `db.yaml`, `backup.yaml`, `backup-now.yaml` and
 | `shell.ts` | The command interpreter: kubectl, `watch`, built-ins, pipes, module commands |
 | `panes.ts` | Terminal panes with a line editor, history and pane switching |
 | `steps.ts` | The seven parts, their goals and checks |
-| `widget.ts`, `module.ts`, `cloudlab.css` | The page `lab:cloud-90` |
+| `stage.ts` | The stage for the workshop shell: boot, nodes bar, panes, facts |
+| `widget.ts`, `module.ts`, `cloudlab.css` | The workshop definition and the widget `lab:build-and-break-a-cloud` |
 
 ## The terminal
 

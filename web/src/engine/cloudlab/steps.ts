@@ -4,34 +4,19 @@
 // once reached, stays reached; some goals need the one before them, which
 // is how "after the node went down" or "after the nuke" are expressed.
 
+import type { GoalFacts, WorkshopGoal, WorkshopPart } from '../workshop/types';
 import { APP_NS, DB_CLUSTER } from './commands';
 
 export interface TypedLine { line: string; at: number; exit?: number }
 
-export interface StepFacts {
+export interface StepFacts extends GoalFacts {
   /** Facts by provider: 'cluster' (the platform), and each module's. */
   p: Record<string, Record<string, unknown>>;
   typed: TypedLine[];
-  /** When each reached goal was reached (ms). */
-  done: Map<string, number>;
-  now: number;
 }
 
-export interface Goal {
-  id: string;
-  text: string;
-  hint: string;
-  check(f: StepFacts): boolean;
-}
-
-export interface Part {
-  id: string;
-  title: string;
-  minutes: string;
-  /** Paragraphs; `code` spans are commands the learner can click to type them. */
-  body: string[];
-  goals: Goal[];
-}
+export type Goal = WorkshopGoal<StepFacts>;
+export type Part = WorkshopPart<StepFacts>;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
