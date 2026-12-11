@@ -57,9 +57,11 @@ export const PARTS: Part[] = [
     title: 'A real cluster',
     minutes: '0–10',
     body: [
-      'This tab runs a real Kubernetes control plane: kube-apiserver, etcd, the scheduler and the controller manager, compiled to WebAssembly. Three worker nodes, `srv1`, `srv2` and `srv3`, are simulated in JavaScript. Everything you type goes to the real API.',
-      'Start by looking at the nodes: `kubectl get nodes -o wide`. Then ask for three copies of a web server: `kubectl create deployment hello --image=nginx --replicas=3`.',
-      'The watch pane below lists every pod with its node, and once the duckeats namespace exists it follows that namespace. Delete one of the hello pods with `kubectl delete pod <name>` and watch that pane: a controller notices that three is not two and creates a new pod. That loop, compare the desired state with the real one and fix the difference, is all Kubernetes does.',
+      'This tab runs a real Kubernetes control plane: kube-apiserver, etcd, the scheduler and the controller manager, compiled to WebAssembly. Three worker nodes, `srv1`, `srv2` and `srv3`, are simulated in JavaScript. Each has 2 CPUs and 4 GiB of memory and reports itself as a Talos Linux machine. Everything you type goes to the real API, and `kubectl`, `psql`, `git`, `flux` and `curl` work as usual. A few commands belong to the lab itself: `node off` and `node on` power a node down and up, `hey` and `load` send traffic, and `nuke` waits for the finale.',
+      'You type in pane 1. Pane 2 lists every pod in the cluster with the node it runs on and refreshes every two seconds. Pane 3 shows the events of the cluster as they happen.',
+      'In the next hour you will build a small cloud for DuckEats, a food delivery app: its database in part 2 and the app itself in part 3. Both live in a namespace called `duckeats`, a separate area of the cluster that you create in part 2. Once it exists, pane 2 shows only that namespace.',
+      'Start by looking at the nodes: `kubectl get nodes`. `kubectl get nodes -o wide` adds more columns; if its lines wrap, make the text smaller with A− above the panes. Then ask for three copies of a web server: `kubectl create deployment hello --image=nginx --replicas=3`.',
+      'Delete one of the hello pods with `kubectl delete pod <name>` and watch pane 2: a controller notices that three is not two and creates a new pod. That loop, compare the desired state with the real one and fix the difference, is all Kubernetes does.',
     ],
     goals: [
       { id: 'nodes', text: 'List the three nodes', hint: 'Run `kubectl get nodes`. All three should say Ready.', check: (f) => ran(f, /^(kubectl|k)\s+get\s+(nodes?|no)\b/) && (C(f).nodes ?? []).filter((n: Any) => n.ready).length >= 3 },
