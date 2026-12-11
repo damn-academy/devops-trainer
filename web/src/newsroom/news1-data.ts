@@ -416,8 +416,8 @@ function build(lang: Lang) {
       },
       {
         id: 'facts-wrong', text: p('Неверный срок, число учеников или дата возвращения', 'A wrong length of closure, number of pupils or return date'), wrong: true, figure: true,
-        marks: p(['на год(?![\\p{L}])|на (?:два|три|четыре|пять|семь|восемь|девять) месяц|на (?:[2-57-9]|1[0-2]) месяц|около тысячи|тысяч\\p{L}* (?:учени|школьник|дет)|(?<![\\d])(?!620)\\d{3,4} (?:учени|школьник|дет)|(?:вернётся|вернется|вернутся|возобнов)\\p{L}*[^.]{0,40}(?:август|октябр|ноябр|декабр)|двадцать (?:девять|четыре) процент|сто сорок процент'],
-          ['for a year|for (?:two|three|four|five|seven|eight|nine) months|for (?:[2-57-9]|1[0-2]) months|about a thousand|thousands? (?:of )?(?:pupils|children)|(?<![\\d,])(?!620)\\d{3,4} (?:pupils|children)|return\\p{L}*[^.]{0,40}(?:august|october|november|december)|twenty-?(?:nine|four) per ?cent|hundred and forty per ?cent']),
+        marks: p(['(?:закр|ремонт)\\p{L}* (?:\\p{L}+ ){0,4}на год(?![\\p{L}])|на (?:два|три|четыре|пять|семь|восемь|девять) месяц|на (?:[2-57-9]|1[0-2]) месяц|около тысячи|тысяч\\p{L}* (?:учени|школьник|дет)|(?<![\\d])(?!620)\\d{3,4} (?:учени|школьник|дет)|(?:вернётся|вернется|вернутся|возобнов)\\p{L}*[^.]{0,40}(?:август|октябр|ноябр|декабр)|двадцать (?:девять|четыре) процент|сто сорок процент'],
+          ['(?:clos|shut|repair)\\p{L}* (?:\\p{L}+ ){0,4}for a year|for (?:two|three|four|five|seven|eight|nine) months|for (?:[2-57-9]|1[0-2]) months|about a thousand|thousands? (?:of )?(?:pupils|children)|(?<![\\d,])(?!620)\\d{3,4} (?:pupils|children)|return\\p{L}*[^.]{0,40}(?:august|october|november|december)|twenty-?(?:nine|four) per ?cent|hundred and forty per ?cent']),
         explain: p('В материалах: школа закрывается на шесть месяцев, в ней 620 учеников, и вернётся она в своё здание 1 сентября; смета выросла на 40 %.', 'The materials say: the school closes for six months, it has 620 pupils, and it returns to its building on 1 September; the estimate grew by 40%.'),
       },
       {
