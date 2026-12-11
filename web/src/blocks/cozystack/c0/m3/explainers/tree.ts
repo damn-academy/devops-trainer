@@ -14,7 +14,7 @@
 
 import { h } from '../../../../../core/dom';
 import { bi, t, type Bi } from '../../../../../core/i18n';
-import { el, envelope, line, mover, rect, text, type Frame, type Params, type Pt, type Scene } from '../../../../deep/explainers/kit';
+import { el, envelope, line, mover, path, rect, text, type Frame, type Params, type Pt, type Scene } from '../../../../deep/explainers/kit';
 
 export const ACADEMY_CPU = 8;
 export const ORDERS_CPU = 1;
@@ -97,15 +97,6 @@ export function treeRun(p: Params, broken: Set<string>): Frame<TreeState>[] {
     `The super-admin of academy creates the child tenant \`teama\` with a quota of ${cpuEn(n)} and the namespace \`tenant-academy-teama\`. These CPUs come out of academy’s quota and are marked at the right end of its bar, and academy keeps ${ACADEMY_CPU - n} for its own applications.`,
   ), 'teama', { teama: true, teamaCpu: n });
 
-  if (broken.has('toobig')) {
-    const r = remaining(n, true);
-    push('toobig', cap(
-      `Суперадминистратор academy просит ещё один дочерний тенант, \`toobig\`, с квотой 20${NB}процессоров, а у academy осталось ${r}: ${ACADEMY_CPU} минус ${n} у teama минус ${ORDERS_CPU} у базы \`orders\`. Cozystack отклоняет объект при создании и называет остаток в сообщении об ошибке.`,
-      `The super-admin of academy asks for one more child tenant, \`toobig\`, with a quota of 20${NB}CPUs, while academy has ${r} left: ${ACADEMY_CPU} minus ${n} for teama minus ${ORDERS_CPU} for the database \`orders\`. Cozystack refuses the object at creation and names what is left in the error.`,
-    ), 'toobig', { toobig: 'refused' }, { tool: refusal('toobig', 20, n), note: cap('Отказ на уровне родителя: дочерний тенант не может получить больше, чем у ближайшего предка осталось.', 'Refused at the parent’s level: a child tenant cannot get more than its nearest ancestor has left.') });
-    return out;
-  }
-
   const owner = own ? 'tenant-academy' : 'tenant-root';
   const gate: Spot = own ? 'ingress-academy' : 'ingress-root';
   if (own) {
@@ -132,22 +123,64 @@ export function treeRun(p: Params, broken: Set<string>): Frame<TreeState>[] {
       tool: `$ kubectl get events -n tenant-academy-teama | grep exceeded\nWarning   FailedCreate   job/postgres-big-1-initdb   Error creating: pods "postgres-big-1-initdb-jdrsv" is forbidden: exceeded quota: tenant-quota, requested: limits.cpu=${need}, used: limits.cpu=0, limited: limits.cpu=${n}`,
       note: cap('Приложение больше квоты своего тенанта: объект принят, а поды отклонены квотой тенанта teama.', 'The application is larger than its tenant’s quota: the object is accepted, and the pods are refused by the quota of tenant teama.'),
     });
-    return out;
+  } else {
+    push('order', cap(
+      `Администратор тенанта teama заказывает Postgres, которому нужен лимит в ${cpuRu(need)}. Квота teama — ${cpuRu(n)}, поды проходят, и шкала teama заполняется. Шкала academy при этом не меняется: процессоры teama уже вычтены из неё при создании дочернего тенанта.`,
+      `The administrator of tenant teama orders a Postgres that needs a limit of ${cpuEn(need)}. The quota of teama is ${cpuEn(n)}, the pods get through, and the bar of teama fills. Academy’s bar does not change: the CPUs of teama were taken out of it when the child tenant was created.`,
+    ), 'app-teama', { order: 'ok', teamaUsed: need });
   }
-  push('order', cap(
-    `Администратор тенанта teama заказывает Postgres, которому нужен лимит в ${cpuRu(need)}. Квота teama — ${cpuRu(n)}, поды проходят, и шкала teama заполняется. Шкала academy при этом не меняется: процессоры teama уже вычтены из неё при создании дочернего тенанта.`,
-    `The administrator of tenant teama orders a Postgres that needs a limit of ${cpuEn(need)}. The quota of teama is ${cpuEn(n)}, the pods get through, and the bar of teama fills. Academy’s bar does not change: the CPUs of teama were taken out of it when the child tenant was created.`,
-  ), 'app-teama', { order: 'ok', teamaUsed: need });
+  // The super-admin's second child tenant comes last, so the picture keeps every other knob.
+  if (broken.has('toobig')) {
+    const r = remaining(n, true);
+    push('toobig', cap(
+      `Суперадминистратор academy просит ещё один дочерний тенант, \`toobig\`, с квотой 20${NB}процессоров, а у academy осталось ${r}: ${ACADEMY_CPU} минус ${n} у teama минус ${ORDERS_CPU} у базы \`orders\`. Cozystack отклоняет объект при создании и называет остаток в сообщении об ошибке.`,
+      `The super-admin of academy asks for one more child tenant, \`toobig\`, with a quota of 20${NB}CPUs, while academy has ${r} left: ${ACADEMY_CPU} minus ${n} for teama minus ${ORDERS_CPU} for the database \`orders\`. Cozystack refuses the object at creation and names what is left in the error.`,
+    ), 'toobig', { toobig: 'refused' }, { tool: refusal('toobig', 20, n), note: cap('Отказ на уровне родителя: дочерний тенант не может получить больше, чем у ближайшего предка осталось.', 'Refused at the parent’s level: a child tenant cannot get more than its nearest ancestor has left.') });
+  }
+
   return out;
 }
 
 // ── drawing ─────────────────────────────────────────────────────────────
 
-const ROOT = { x: 20, y: 18, w: 330, h: 96 };
-const ACAD = { x: 60, y: 150, w: 330, h: 118 };
-const TEAM = { x: 100, y: 304, w: 300, h: 106 };
-const TOOB = { x: 440, y: 304, w: 160, h: 70 };
-const POS: Record<Spot, Pt> = { client: [655, 70], 'ingress-root': [290, 52], 'ingress-academy': [330, 186], teama: [340, 345] };
+type Rect = { x: number; y: number; w: number; h: number };
+interface Layout {
+  size: { w: number; h: number };
+  root: Rect;
+  acad: Rect;
+  team: Rect;
+  toob: Rect;
+  client: Rect;
+  /** Where the request envelope stands at each spot: beside the box it reached, never on its labels. */
+  pos: Record<Spot, Pt>;
+  /** On a phone the line from the client runs down a lane at the right edge instead of across the boxes. */
+  lane?: number;
+}
+
+/** A wide screen grows the tree to the right of the client; a phone stacks the client, the tenants and the envelope stops in one column. */
+const LAYOUT: Record<'wide' | 'narrow', Layout> = {
+  wide: {
+    size: { w: 800, h: 420 },
+    root: { x: 20, y: 18, w: 330, h: 96 },
+    acad: { x: 60, y: 150, w: 330, h: 118 },
+    team: { x: 100, y: 304, w: 300, h: 106 },
+    toob: { x: 440, y: 304, w: 160, h: 70 },
+    client: { x: 580, y: 40, w: 200, h: 60 },
+    pos: { client: [680, 70], 'ingress-root': [462, 52], 'ingress-academy': [502, 190], teama: [520, 357] },
+  },
+  narrow: {
+    size: { w: 390, h: 584 },
+    client: { x: 170, y: 8, w: 202, h: 50 },
+    root: { x: 6, y: 68, w: 366, h: 96 },
+    acad: { x: 14, y: 214, w: 358, h: 118 },
+    team: { x: 22, y: 382, w: 350, h: 106 },
+    toob: { x: 22, y: 504, w: 200, h: 70 },
+    pos: { client: [271, 33], 'ingress-root': [262, 189], 'ingress-academy': [262, 357], teama: [262, 513] },
+    lane: 381,
+  },
+};
+const layoutOf = (narrow: boolean) => LAYOUT[narrow ? 'narrow' : 'wide'];
+const HOST = 'teama.academy.example.org';
 
 /** A quota bar: own use, handed to children (hatched) and free, with a label under it. */
 function bar(g: SVGGElement, id: string, x: number, y: number, w: number, total: number, used: number, alloc: number, label: string, err = false) {
@@ -160,35 +193,41 @@ function bar(g: SVGGElement, id: string, x: number, y: number, w: number, total:
   for (let i = 1; i < total; i++) g.append(line([x + i * unit, y], [x + i * unit, y + 14], 'wire-thin'));
 }
 
-function draw(g: SVGGElement, f: Frame<TreeState>, v: { animate: boolean; p: Params }) {
+function draw(g: SVGGElement, f: Frame<TreeState>, v: { animate: boolean; p: Params; narrow?: boolean }) {
   const s = f.state;
+  const Lo = layoutOf(!!v.narrow);
+  const { root: ROOT, acad: ACAD, team: TEAM, toob: TOOB, client: CL } = Lo;
   const add = (...xs: SVGElement[]) => xs.forEach((x) => g.append(x));
   const own = s.ingressOf === 'tenant-academy';
+  // Red frames mark the level where the platform refused: academy for a child tenant too large, teama for an application too large.
+  const acadRefused = s.teamaRefused || s.toobig !== 'none';
   // branches
   add(line([ROOT.x + 40, ROOT.y + ROOT.h], [ACAD.x + 20, ACAD.y], s.academy ? 'wire' : 'wire-dash'));
   add(line([ACAD.x + 40, ACAD.y + ACAD.h], [TEAM.x + 20, TEAM.y], s.teama ? 'wire' : 'wire-dash'));
-  if (s.toobig !== 'none') add(line([ACAD.x + 250, ACAD.y + ACAD.h], [TOOB.x + 40, TOOB.y], 'wire-err'));
-  // root
+  if (s.toobig !== 'none') add(line(v.narrow ? [ACAD.x + 8, ACAD.y + ACAD.h] : [ACAD.x + 250, ACAD.y + ACAD.h], v.narrow ? [TOOB.x - 10, TOOB.y + 20] : [TOOB.x + 40, TOOB.y], 'wire-err'));
+  // root: its ingress keeps serving the root and every tenant without a nearer one, so it stays lit
+  const ingRoot: Rect = { x: ROOT.x + ROOT.w - 100, y: ROOT.y + 22, w: 86, h: 24 };
   g.append(el('root', scene, '', rect(ROOT.x, ROOT.y, ROOT.w, ROOT.h, 'box box-ns'),
     text(ROOT.x + 12, ROOT.y + 22, 'Tenant root', 'dx-big'),
     text(ROOT.x + 12, ROOT.y + 40, 'namespace tenant-root', 'dx-mono dx-small dx-muted'),
     text(ROOT.x + 12, ROOT.y + 62, t(bi('квота не задана', 'no quota set')), 'dx-small dx-muted')));
-  g.append(el('ingress-root', scene, own ? 'pale' : '', rect(ROOT.x + 230, ROOT.y + 22, 86, 24, own ? 'chip' : 'chip-hit', 4), text(ROOT.x + 273, ROOT.y + 38, 'ingress', 'dx-mono dx-small', 0, 'middle')));
-  g.append(el('monitoring', scene, '', rect(ROOT.x + 230, ROOT.y + 54, 86, 24, 'chip', 4), text(ROOT.x + 273, ROOT.y + 70, 'monitoring', 'dx-mono dx-small', 0, 'middle')));
+  g.append(el('ingress-root', scene, '', rect(ingRoot.x, ingRoot.y, ingRoot.w, ingRoot.h, 'chip-hit', 4), text(ingRoot.x + 43, ingRoot.y + 16, 'ingress', 'dx-mono dx-small', 0, 'middle')));
+  g.append(el('monitoring', scene, '', rect(ingRoot.x, ROOT.y + 54, 86, 24, 'chip', 4), text(ingRoot.x + 43, ROOT.y + 70, 'monitoring', 'dx-mono dx-small', 0, 'middle')));
   // academy
-  const acadCls = s.academy ? (s.teamaRefused || s.toobig !== 'none' ? 'box box-warn' : 'box box-ns') : 'box pale';
+  const acadCls = s.academy ? (acadRefused ? 'box box-err' : 'box box-ns') : 'box pale';
   g.append(el('academy', scene, s.academy ? '' : 'pale', rect(ACAD.x, ACAD.y, ACAD.w, ACAD.h, acadCls),
     text(ACAD.x + 12, ACAD.y + 22, 'Tenant academy', 'dx-big'),
     text(ACAD.x + 12, ACAD.y + 40, 'namespace tenant-academy', 'dx-mono dx-small dx-muted'),
     text(ACAD.x + 12, ACAD.y + 56, `ingress → ${s.ingressOf}`, 'dx-mono dx-small')));
   if (s.academy) {
     bar(g, 'quota-academy', ACAD.x + 12, ACAD.y + 66, 230, ACADEMY_CPU, s.academyUsed, s.teamaCpu,
-      t(bi(`процессоры: занято ${s.academyUsed}, детям ${s.teamaCpu}, из ${ACADEMY_CPU}`, `CPU: used ${s.academyUsed}, children ${s.teamaCpu}, of ${ACADEMY_CPU}`)), s.teamaRefused || s.toobig !== 'none');
+      t(bi(`процессоры: занято ${s.academyUsed}, детям ${s.teamaCpu}, из ${ACADEMY_CPU}`, `CPU: used ${s.academyUsed}, children ${s.teamaCpu}, of ${ACADEMY_CPU}`)), acadRefused);
   }
-  if (s.academyUsed > 0) g.append(el('app-orders', scene, '', rect(ACAD.x + 250, ACAD.y + 62, 72, 24, 'chip', 4), text(ACAD.x + 286, ACAD.y + 78, 'orders', 'dx-mono dx-small', 0, 'middle')));
-  if (own) g.append(el('ingress-academy', scene, '', rect(ACAD.x + 236, ACAD.y + 24, 86, 24, 'chip-hit', 4), text(ACAD.x + 279, ACAD.y + 40, 'ingress', 'dx-mono dx-small', 0, 'middle')));
+  if (s.academyUsed > 0) g.append(el('app-orders', scene, '', rect(ACAD.x + ACAD.w - 80, ACAD.y + 62, 72, 24, 'chip', 4), text(ACAD.x + ACAD.w - 44, ACAD.y + 78, 'orders', 'dx-mono dx-small', 0, 'middle')));
+  const ingAcad: Rect = { x: ACAD.x + ACAD.w - 94, y: ACAD.y + 24, w: 86, h: 24 };
+  if (own) g.append(el('ingress-academy', scene, '', rect(ingAcad.x, ingAcad.y, ingAcad.w, ingAcad.h, 'chip-hit', 4), text(ingAcad.x + 43, ingAcad.y + 16, 'ingress', 'dx-mono dx-small', 0, 'middle')));
   // teama
-  g.append(el('teama', scene, s.teama ? '' : 'pale', rect(TEAM.x, TEAM.y, TEAM.w, TEAM.h, s.teama ? (s.order === 'refused' ? 'box box-warn' : 'box box-ns') : s.teamaRefused ? 'box box-err' : 'box'),
+  g.append(el('teama', scene, s.teama ? '' : 'pale', rect(TEAM.x, TEAM.y, TEAM.w, TEAM.h, s.teama ? (s.order === 'refused' ? 'box box-err' : 'box box-ns') : s.teamaRefused ? 'box box-err' : 'box'),
     text(TEAM.x + 12, TEAM.y + 22, 'Tenant teama', 'dx-big'),
     text(TEAM.x + 12, TEAM.y + 40, s.teamaRefused ? t(bi('не создан: отказ при создании', 'not created: refused at creation')) : 'namespace tenant-academy-teama', s.teamaRefused ? 'dx-small dx-errt' : 'dx-mono dx-small dx-muted')));
   if (s.teama) {
@@ -198,21 +237,29 @@ function draw(g: SVGGElement, f: Frame<TreeState>, v: { animate: boolean; p: Par
   }
   if (s.order !== 'none') {
     const name = s.order === 'refused' ? 'big' : 'db';
-    g.append(el('app-teama', scene, '', rect(TEAM.x + 210, TEAM.y + 50, 78, 24, s.order === 'refused' ? 'box box-err' : 'chip', 4), text(TEAM.x + 249, TEAM.y + 66, name, 'dx-mono dx-small', 0, 'middle')));
+    g.append(el('app-teama', scene, '', rect(TEAM.x + TEAM.w - 90, TEAM.y + 50, 78, 24, s.order === 'refused' ? 'box box-err' : 'chip', 4), text(TEAM.x + TEAM.w - 51, TEAM.y + 66, name, 'dx-mono dx-small', 0, 'middle')));
   }
   // toobig
   if (s.toobig !== 'none') {
     g.append(el('toobig', scene, '', rect(TOOB.x, TOOB.y, TOOB.w, TOOB.h, 'box box-err'),
-      text(TOOB.x + 80, TOOB.y + 24, 'Tenant toobig', 'dx-small', 0, 'middle'),
-      text(TOOB.x + 80, TOOB.y + 42, 'cpu: 20', 'dx-mono dx-small', 0, 'middle'),
-      text(TOOB.x + 80, TOOB.y + 58, t(bi('отклонён', 'refused')), 'dx-small dx-errt', 0, 'middle')));
+      text(TOOB.x + TOOB.w / 2, TOOB.y + 24, 'Tenant toobig', 'dx-small', 0, 'middle'),
+      text(TOOB.x + TOOB.w / 2, TOOB.y + 42, 'cpu: 20', 'dx-mono dx-small', 0, 'middle'),
+      text(TOOB.x + TOOB.w / 2, TOOB.y + 58, t(bi('отклонён', 'refused')), 'dx-small dx-errt', 0, 'middle')));
   }
   // the client and the request
-  g.append(el('client', scene, '', rect(580, 40, 150, 60, 'box'), text(655, 64, t(bi('клиент', 'client')), 'dx-small', 0, 'middle'), text(655, 82, 'teama.academy…', 'dx-mono dx-small dx-muted', 0, 'middle')));
-  if (s.teama) add(line([580, 70], own ? [ACAD.x + ACAD.w, ACAD.y + 36] : [ROOT.x + ROOT.w, ROOT.y + 34], 'wire-dash'));
+  g.append(el('client', scene, '', rect(CL.x, CL.y, CL.w, CL.h, 'box'),
+    text(CL.x + CL.w / 2, CL.y + (v.narrow ? 20 : 24), t(bi('клиент', 'client')), 'dx-small', 0, 'middle'),
+    text(CL.x + CL.w / 2, CL.y + (v.narrow ? 38 : 42), HOST, 'dx-mono dx-small dx-muted', 0, 'middle')));
+  if (s.teama) {
+    // The line to the ingress that serves teama; the academy's own ingress gets the highlighted line.
+    const chip = own ? ingAcad : ingRoot;
+    const cls = own ? 'beam' : 'wire-dash';
+    if (Lo.lane !== undefined) add(path(`M${Lo.lane} ${CL.y + CL.h} V${chip.y + chip.h / 2} H${chip.x + chip.w}`, cls));
+    else add(line([CL.x, CL.y + CL.h / 2], [chip.x + chip.w, chip.y + chip.h / 2], cls));
+  }
   if (s.at) {
-    const from = s.from ? POS[s.from] : undefined;
-    g.append(mover(from, POS[s.at], { narrow: false, p: v.p, animate: v.animate }, envelope(['GET /', 'Host: teama.academy…'], '', 150)));
+    const from = s.from ? Lo.pos[s.from] : undefined;
+    g.append(mover(from, Lo.pos[s.at], { narrow: !!v.narrow, p: v.p, animate: v.animate }, envelope(['GET /', `Host: ${HOST}`], '', 220)));
   }
 }
 
@@ -227,7 +274,7 @@ export const treeScene: Scene<TreeState> = {
     { cls: 'sw-ok', text: bi('Левая часть шкалы: процессоры, занятые приложениями тенанта', 'Left part of a bar: CPUs used by the tenant’s applications') },
     { cls: 'sw-mem', text: bi('Часть у правого края шкалы: процессоры, выданные дочерним тенантам', 'Part at the right end of a bar: CPUs handed to child tenants') },
     { cls: 'sw-env', text: bi('Конверт: запрос клиента к сайту тенанта teama', 'Envelope: a client’s request to a site of tenant teama') },
-    { cls: 'sw-err', text: bi('Красная рамка: здесь платформа отказала', 'Red frame: the platform refused here') },
+    { cls: 'sw-err', text: bi('Красная рамка: тенант, в котором платформа отказала, и отклонённый объект', 'Red frame: the tenant where the platform refused, and the refused object') },
   ],
   knobs: [
     {
@@ -301,7 +348,19 @@ export const treeScene: Scene<TreeState> = {
     toobig: { title: bi('Тенант toobig', 'Tenant toobig'), what: bi('Дочерний тенант, который просит больше, чем осталось у academy. Cozystack отклоняет его при создании, поэтому объекта нет.', 'A child tenant that asks for more than academy has left. Cozystack refuses it at creation, so the object does not exist.'), who: bi('Суперадминистратор тенанта academy.', 'A super-admin of tenant academy.'), see: 'kubectl get tenants.apps.cozystack.io -n tenant-academy' },
     client: { title: bi('Клиент', 'Client'), what: bi('Браузер пользователя, который открывает сайт команды teama по имени из домена тенанта.', 'A user’s browser that opens a site of team teama by a name in the tenant’s domain.'), who: bi('Пользователь сайта.', 'A user of the site.'), see: 'kubectl get namespace tenant-academy-teama --show-labels' },
   },
-  size: () => ({ w: 760, h: 420 }),
+  size: (narrow) => layoutOf(narrow).size,
+  // After a knob changes, the model shows the step where its effect is visible.
+  jump(c, frames) {
+    const at = (id: string) => frames.findIndex((f) => f.id === id);
+    if (c.kind === 'param' && c.id === 'teamaCpu') return at('teama');
+    if (c.kind === 'param' && c.id === 'order') return at('order');
+    if (c.kind === 'param' && c.id === 'ingress') return at(c.value ? 'own-ingress' : 'request');
+    if (c.kind === 'break' && c.on) return at(c.id);
+    return undefined;
+  },
+  done: bi('Дерево выросло. Теперь двигайте квоту teama, закажите большую базу и включите ingress в academy.', 'The tree has grown. Now move the quota of teama, order the large database and turn on the ingress of academy.'),
+  cardUnderStage: true,
+  compactPhone: true,
   run: treeRun,
   draw: (g, f, v) => draw(g, f, v),
   below(f) {

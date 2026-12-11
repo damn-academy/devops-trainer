@@ -23,9 +23,11 @@ const instEn = (n: number) => `${n}\u00a0instance${n === 1 ? '' : 's'}`;
 const gib = (x: number) => num(x, 2);
 
 export const NODES = ['srv1', 'srv2', 'srv3'];
-/** Memory of each node available to applications, GiB, and what the platform already uses there. */
-export const NODE_GIB = 8;
-export const BASE_GIB = [3.5, 2.5, 3];
+/** Memory of each node available to pods, GiB (allocatable of the lab's Talos servers: 130851212Ki), and what the platform's services already use there. */
+export const NODE_GIB = 124.8;
+export const BASE_GIB = [11.5, 9.5, 10.5];
+/** The size the quota break orders: t1.large asks for 4 CPUs (cozy-lib _resourcepresets.tpl). */
+export const BIG_PRESET = 't1.large';
 export const PRESETS: Record<string, { cpu: string; gib: number }> = {
   't1.micro': { cpu: '500m', gib: 0.25 },
   't1.small': { cpu: '1', gib: 0.5 },
@@ -51,6 +53,8 @@ export interface OrderState {
   refused: boolean;
   /** Lines of the conditions output, as `kubectl get postgreses … -o jsonpath` prints them. */
   conditions: string[];
+  /** The instance size this run orders (the quota break orders t1.large whatever the knob says). */
+  preset?: string;
   at: Spot | null;
   from?: Spot;
   card?: string[];
@@ -70,10 +74,10 @@ export function place(replicas: number): number[] {
 
 export function orderRun(p: Params, broken: Set<string>): Frame<OrderState>[] {
   const n = Number(p.replicas);
-  const preset = String(p.preset);
+  const preset = broken.has('quota') ? BIG_PRESET : String(p.preset);
   const door = String(p.door);
   const out: Frame<OrderState>[] = [];
-  const base: OrderState = { app: false, hr: false, cluster: false, pods: [], services: false, refused: false, conditions: [], at: null };
+  const base: OrderState = { app: false, hr: false, cluster: false, pods: [], services: false, refused: false, conditions: [], at: null, preset };
   const push = (id: string, caption: Bi, focus: string, patch: Partial<OrderState> = {}, stop?: Frame<OrderState>['stop']) => {
     const prev = out.length ? out[out.length - 1].state : base;
     out.push({ id, caption, focus, state: { ...prev, at: null, from: undefined, card: undefined, ...patch }, ...(stop ? { stop } : {}) });
@@ -123,10 +127,11 @@ export function orderRun(p: Params, broken: Set<string>): Frame<OrderState>[] {
   ), 'helm', { cluster: true, conditions: [...PROGRESS, NOT_OPERATIONAL], card: ['Cluster postgres-orders', `instances: ${n}`], at: 'cnpg', from: 'hr' });
 
   if (broken.has('quota')) {
-    const event = 'Error creating: pods "postgres-orders-1-initdb-jdrsv" is forbidden: exceeded quota: tenant-quota, requested: limits.cpu=4,limits.memory=8Gi,requests.cpu=400m,requests.memory=8589934592, used: limits.cpu=0,limits.memory=0,requests.cpu=0,requests.memory=0, limited: limits.cpu=2,limits.memory=4Gi,requests.cpu=200m,requests.memory=4294967296';
+    // The event of transcript 08 for the requests of t1.large: 4 CPUs and 2Gi of limits, a tenth of the CPU as requests.
+    const event = 'Error creating: pods "postgres-orders-1-initdb-jdrsv" is forbidden: exceeded quota: tenant-quota, requested: limits.cpu=4,limits.memory=2Gi,requests.cpu=400m,requests.memory=2147483648, used: limits.cpu=0,limits.memory=0,requests.cpu=0,requests.memory=0, limited: limits.cpu=2,limits.memory=4Gi,requests.cpu=200m,requests.memory=4294967296';
     push('initdb', cap(
-      'Оператор создаёт задание initdb для первого экземпляра, но экземпляр просит лимит в 4\u00a0процессора и 8\u00a0ГиБ, а квота тенанта — 2\u00a0процессора и 4\u00a0ГиБ. Kubernetes отказывается создать под, оператор повторяет попытки, а Cluster остаётся в состоянии «Setting up primary» без подов.',
-      'The operator creates the initdb job for the first instance, but the instance asks for limits of 4\u00a0CPUs and 8\u00a0GiB, while the tenant’s quota is 2\u00a0CPUs and 4\u00a0GiB. Kubernetes refuses to create the pod, the operator keeps retrying, and the Cluster stays in “Setting up primary” with no pods.',
+      'Оператор создаёт задание initdb для первого экземпляра, но экземпляр размера `t1.large` просит лимит в 4\u00a0процессора, а квота тенанта — 2\u00a0процессора и 4\u00a0ГиБ. Kubernetes отказывается создать под, оператор повторяет попытки, а Cluster остаётся в состоянии «Setting up primary» без подов.',
+      'The operator creates the initdb job for the first instance, but a `t1.large` instance asks for a limit of 4\u00a0CPUs, while the tenant’s quota is 2\u00a0CPUs and 4\u00a0GiB. Kubernetes refuses to create the pod, the operator keeps retrying, and the Cluster stays in “Setting up primary” with no pods.',
     ), 'cnpg', { refused: true });
     const fail = `Helm install failed for release ${REL} with chart ${CHART}: timeout waiting for: [Cluster/tenant-academy/postgres-orders status: 'InProgress']`;
     push('timeout', cap(
@@ -151,17 +156,17 @@ export function orderRun(p: Params, broken: Set<string>): Frame<OrderState>[] {
         `The CloudNativePG operator sees the new Cluster and creates the first instance, \`${pod.name}\`, with a 2 GiB volume of class \`local\`. The scheduler puts it on ${NODES[node]}, the node with the most free memory, where it takes ${gib(PRESETS[preset].gib).en} GiB. It becomes the primary and takes the writes.`,
       )
       : cap(
-        `Оператор создаёт реплику \`${pod.name}\`, которая копирует данные с основного экземпляра. Планировщик ставит её на ${NODES[node]}, где ещё нет экземпляра этой базы, поэтому отказ одного узла не уносит обе копии. Память узла заполнена на ${gib(used).ru} ГиБ из ${NODE_GIB}.`,
-        `The operator creates the replica \`${pod.name}\`, which copies the data from the primary. The scheduler puts it on ${NODES[node]}, where no instance of this database runs yet, so the loss of one node does not take both copies. The node’s memory is now ${gib(used).en} GiB of ${NODE_GIB}.`,
-      ), `node${node}`, { pods: [...pods], at: `node${node}` as Spot, from: 'cnpg', card: [pod.name, PRESETS[preset].cpu + ' CPU'] });
+        `Оператор создаёт реплику \`${pod.name}\`, которая копирует данные с основного экземпляра. Планировщик ставит её на ${NODES[node]}, где ещё нет экземпляра этой базы, поэтому отказ одного узла не уносит ${n === 2 ? 'обе копии' : 'больше одной копии'}. Память узла заполнена на ${gib(used).ru} ГиБ из ${gib(NODE_GIB).ru}.`,
+        `The operator creates the replica \`${pod.name}\`, which copies the data from the primary. The scheduler puts it on ${NODES[node]}, where no instance of this database runs yet, so the loss of one node does not take ${n === 2 ? 'both copies' : 'more than one copy'}. The node’s memory is now ${gib(used).en} GiB of ${gib(NODE_GIB).en}.`,
+      ), `node${node}`, { pods: [...pods], at: `node${node}` as Spot, from: 'cnpg', card: [pod.name, t(bi(`${PRESETS[preset].cpu} CPU, ${gib(PRESETS[preset].gib).ru} ГиБ памяти`, `${PRESETS[preset].cpu} CPU, ${gib(PRESETS[preset].gib).en} GiB of memory`))] });
   });
   push('services', cap(
     'Оператор создаёт три Service: `postgres-orders-rw` указывает на основной экземпляр и годится для записи, `postgres-orders-ro` только на реплики, а `postgres-orders-r` на любой экземпляр. Приложение тенанта подключается по этим именам, не зная, где работает основной экземпляр.',
     'The operator creates three Services: `postgres-orders-rw` points to the primary and is used for writes, `postgres-orders-ro` only to the replicas, and `postgres-orders-r` to any instance. The tenant’s application connects by these names without knowing where the primary runs.',
   ), 'cnpg', { services: true });
   push('ready', cap(
-    `WorkloadMonitor видит ${n} из ${n} рабочих экземпляров, и WorkloadsReady становится True. Контроллер Helm дождался готовности Cluster, поэтому Ready и Released тоже True. В эталонной записи от \`apply\` до этой минуты прошло около двух с половиной минут.`,
-    `The WorkloadMonitor sees ${n} of ${instEn(n)} working, and WorkloadsReady becomes True. The Helm controller saw the Cluster become ready, so Ready and Released are True as well. In the reference recording this took about two and a half minutes from \`apply\`.`,
+    `WorkloadMonitor видит ${n} из ${n} рабочих экземпляров, и WorkloadsReady становится True. Контроллер Helm дождался готовности Cluster, поэтому Ready и Released тоже True. В эталонной записи от ${door === 'console' ? 'нажатия кнопки создания' : `\`${door} apply\``} до этой минуты прошло около двух с половиной минут.`,
+    `The WorkloadMonitor sees ${n} of ${instEn(n)} working, and WorkloadsReady becomes True. The Helm controller saw the Cluster become ready, so Ready and Released are True as well. In the reference recording this took about two and a half minutes from ${door === 'console' ? 'pressing the create button' : `\`${door} apply\``}.`,
   ), 'api', {
     conditions: [
       `Ready=True InstallSucceeded: Helm install succeeded for release ${REL}.v1 with chart ${CHART}`,
@@ -185,8 +190,10 @@ const NODE_X = [16, 278, 540];
 const NODE_Y = 236;
 const NODE_W = 224;
 const mid = (b: { x: number; y: number; w: number; h: number }): Pt => [b.x + b.w / 2, b.y + b.h / 2];
+/** The travelling envelope: wide enough for its longest line, «webhook: no endpoints» and the size of an instance. */
+const ENV_W = 196;
 const POS: Record<Spot, Pt> = {
-  door: [mid(BOX.door)[0], 132], api: [mid(BOX.api)[0], 132], hr: [mid(BOX.hr)[0], 214], helm: [mid(BOX.helm)[0], 214], cnpg: [mid(BOX.cnpg)[0], 214],
+  door: [Math.max(mid(BOX.door)[0], ENV_W / 2 + 4), 132], api: [mid(BOX.api)[0], 132], hr: [mid(BOX.hr)[0], 214], helm: [mid(BOX.helm)[0], 214], cnpg: [mid(BOX.cnpg)[0], 214],
   node0: [NODE_X[0] + NODE_W / 2, 214], node1: [NODE_X[1] + NODE_W / 2, 214], node2: [NODE_X[2] + NODE_W / 2, 214],
 };
 const DOOR_NAME: Record<string, Bi> = { console: bi('Консоль', 'Console'), kubectl: bi('kubectl', 'kubectl'), terraform: bi('Terraform', 'Terraform') };
@@ -195,7 +202,7 @@ function draw(g: SVGGElement, f: Frame<OrderState>, v: { animate: boolean; p: Pa
   const s = f.state;
   const add = (...xs: SVGElement[]) => xs.forEach((x) => g.append(x));
   const door = String(v.p.door);
-  const preset = PRESETS[String(v.p.preset)] ?? PRESETS['t1.micro'];
+  const preset = PRESETS[s.preset ?? String(v.p.preset)] ?? PRESETS['t1.micro'];
   const failed = s.conditions.some((c) => c.startsWith('Ready=False'));
   // wires
   add(line([BOX.door.x + BOX.door.w, 62], [BOX.api.x, 62], 'wire'));
@@ -216,7 +223,7 @@ function draw(g: SVGGElement, f: Frame<OrderState>, v: { animate: boolean; p: Pa
     text(mid(BOX.api)[0], BOX.api.y + 54, `Ready ${ready}`, ready === 'True' ? 'dx-mono dx-small dx-okt' : ready === 'False' ? 'dx-mono dx-small dx-errt' : 'dx-mono dx-small', 0, 'middle'),
     text(mid(BOX.api)[0], BOX.api.y + 68, `WorkloadsReady ${wl}`, wl === 'True' ? 'dx-mono dx-small dx-okt' : wl === 'False' ? 'dx-mono dx-small dx-errt' : 'dx-mono dx-small', 0, 'middle')));
   // HelmRelease and helm-controller
-  g.append(el('hr', scene, s.hr ? '' : 'pale', rect(BOX.hr.x, BOX.hr.y, BOX.hr.w, BOX.hr.h, s.hr ? (failed ? 'box box-err' : 'box box-ns') : 'box'),
+  g.append(el('hr', scene, s.hr ? '' : 'pale', rect(BOX.hr.x, BOX.hr.y, BOX.hr.w, BOX.hr.h, s.hr ? (failed ? 'box box-err' : ready === 'True' ? 'box box-ok' : 'box box-ns') : 'box'),
     text(mid(BOX.hr)[0], BOX.hr.y + 22, 'HelmRelease', 'dx-small', 0, 'middle'),
     text(mid(BOX.hr)[0], BOX.hr.y + 40, 'postgres-orders', 'dx-mono dx-small', 0, 'middle'),
     text(mid(BOX.hr)[0], BOX.hr.y + 58, 'chart: postgres', 'dx-mono dx-small dx-muted', 0, 'middle')));
@@ -245,10 +252,11 @@ function draw(g: SVGGElement, f: Frame<OrderState>, v: { animate: boolean; p: Pa
     const unit = (NODE_W - 24) / NODE_GIB;
     g.append(el(`node${i}`, scene, '', rect(x, NODE_Y, NODE_W, 190, 'box'),
       text(x + 12, NODE_Y + 22, name, 'dx-big'),
-      text(x + 12, NODE_Y + 40, t(bi(`память: ${gib(used).ru} из ${NODE_GIB} ГиБ`, `memory: ${gib(used).en} of ${NODE_GIB} GiB`)), 'dx-small dx-muted'),
+      text(x + 12, NODE_Y + 40, t(bi(`память: ${gib(used).ru} из ${gib(NODE_GIB).ru} ГиБ`, `memory: ${gib(used).en} of ${gib(NODE_GIB).en} GiB`)), 'dx-small dx-muted'),
       rect(x + 12, NODE_Y + 50, NODE_W - 24, 14, 'fill-idle', 3),
       rect(x + 12, NODE_Y + 50, BASE_GIB[i] * unit, 14, 'fill-mem', 3),
-      pods.length ? rect(x + 12 + BASE_GIB[i] * unit, NODE_Y + 50, pods.length * preset.gib * unit, 14, 'fill-ok', 3) : null));
+      // An instance takes a fraction of a percent of a large node: its part of the bar is never thinner than 5 px, so it stays visible.
+      pods.length ? rect(x + 12 + BASE_GIB[i] * unit, NODE_Y + 50, Math.max(5 * pods.length, pods.length * preset.gib * unit), 14, 'fill-ok', 3) : null));
     pods.forEach((p, k) => {
       g.append(el(`pod-${p.name}`, scene, '', rect(x + 12, NODE_Y + 76 + k * 54, NODE_W - 24, 46, 'box box-ok', 4),
         text(x + 22, NODE_Y + 94 + k * 54, p.name, 'dx-mono dx-small'),
@@ -258,7 +266,7 @@ function draw(g: SVGGElement, f: Frame<OrderState>, v: { animate: boolean; p: Pa
   // the card that travels
   if (s.at && s.card) {
     const from = s.from ? POS[s.from] : undefined;
-    g.append(mover(from, POS[s.at], { narrow: false, p: v.p, animate: v.animate }, envelope(s.card, failed ? 'kill' : '', 150)));
+    g.append(mover(from, POS[s.at], { narrow: false, p: v.p, animate: v.animate }, envelope(s.card, failed ? 'kill' : '', ENV_W)));
   }
 }
 
@@ -299,8 +307,8 @@ export const orderScene: Scene<OrderState> = {
     },
   ],
   breaks: [
-    { id: 'operator', label: bi('Оператор CloudNativePG остановлен вместе со своим admission webhook', 'The CloudNativePG operator is stopped together with its admission webhook') },
-    { id: 'quota', label: bi('Экземпляр просит 4\u00a0процессора, а квота тенанта — 2\u00a0процессора', 'An instance asks for 4\u00a0CPUs, while the tenant’s quota is 2\u00a0CPUs') },
+    { id: 'operator', label: bi('Оператор CloudNativePG остановлен вместе со своим admission webhook, который проверяет каждый новый объект Cluster', 'The CloudNativePG operator is stopped together with its admission webhook, which checks every new Cluster object') },
+    { id: 'quota', label: bi('Экземпляр размера t1.large просит 4\u00a0процессора, а квота тенанта — 2\u00a0процессора', 'An instance of size t1.large asks for 4\u00a0CPUs, while the tenant’s quota is 2\u00a0CPUs') },
   ],
   asks: [
     {
@@ -340,21 +348,27 @@ export const orderScene: Scene<OrderState> = {
     'svc-rw': { title: 'postgres-orders-rw', what: bi('Service, который указывает на основной экземпляр. Через него приложение пишет в базу.', 'The Service that points to the primary. The application writes to the database through it.'), who: bi('Оператор CloudNativePG.', 'The CloudNativePG operator.'), see: 'kubectl get svc -n tenant-academy' },
     'svc-ro': { title: 'postgres-orders-ro', what: bi('Service, который указывает только на реплики. Через него удобно читать отчёты, не нагружая основной экземпляр.', 'The Service that points only to the replicas. Reports can read through it without loading the primary.'), who: bi('Оператор CloudNativePG.', 'The CloudNativePG operator.'), see: 'kubectl get svc -n tenant-academy' },
     'svc-r': { title: 'postgres-orders-r', what: bi('Service, который указывает на любой экземпляр, основной или реплику.', 'The Service that points to any instance, the primary or a replica.'), who: bi('Оператор CloudNativePG.', 'The CloudNativePG operator.'), see: 'kubectl get svc -n tenant-academy' },
-    node0: { title: 'srv1', what: bi('Узел кластера. Шкала показывает память, занятую платформой и экземплярами базы.', 'A cluster node. The bar shows the memory used by the platform and by the database instances.'), who: bi('Администратор платформы.', 'The platform administrator.'), see: 'kubectl describe node srv1' },
-    node1: { title: 'srv2', what: bi('Узел кластера. Шкала показывает память, занятую платформой и экземплярами базы.', 'A cluster node. The bar shows the memory used by the platform and by the database instances.'), who: bi('Администратор платформы.', 'The platform administrator.'), see: 'kubectl describe node srv2' },
-    node2: { title: 'srv3', what: bi('Узел кластера. Шкала показывает память, занятую платформой и экземплярами базы.', 'A cluster node. The bar shows the memory used by the platform and by the database instances.'), who: bi('Администратор платформы.', 'The platform administrator.'), see: 'kubectl describe node srv3' },
+    node0: { title: 'srv1', what: bi('Узел кластера с 32\u00a0процессорами и 124,8\u00a0ГиБ памяти для подов, как у серверов в лабораторных. Шкала показывает память, занятую службами платформы и экземплярами базы.', 'A cluster node with 32\u00a0CPUs and 124.8\u00a0GiB of memory for pods, like the servers in the labs. The bar shows the memory used by the platform’s services and by the database instances.'), who: bi('Администратор платформы.', 'The platform administrator.'), see: 'kubectl describe node srv1' },
+    node1: { title: 'srv2', what: bi('Узел кластера с 32\u00a0процессорами и 124,8\u00a0ГиБ памяти для подов, как у серверов в лабораторных. Шкала показывает память, занятую службами платформы и экземплярами базы.', 'A cluster node with 32\u00a0CPUs and 124.8\u00a0GiB of memory for pods, like the servers in the labs. The bar shows the memory used by the platform’s services and by the database instances.'), who: bi('Администратор платформы.', 'The platform administrator.'), see: 'kubectl describe node srv2' },
+    node2: { title: 'srv3', what: bi('Узел кластера с 32\u00a0процессорами и 124,8\u00a0ГиБ памяти для подов, как у серверов в лабораторных. Шкала показывает память, занятую службами платформы и экземплярами базы.', 'A cluster node with 32\u00a0CPUs and 124.8\u00a0GiB of memory for pods, like the servers in the labs. The bar shows the memory used by the platform’s services and by the database instances.'), who: bi('Администратор платформы.', 'The platform administrator.'), see: 'kubectl describe node srv3' },
     'pod-postgres-orders-1': { title: 'postgres-orders-1', what: bi('Первый экземпляр базы, основной: он принимает запись. У него свой том на классе `local`, данные на другие узлы копирует сам PostgreSQL.', 'The first instance of the database, the primary: it takes the writes. It has its own volume of class `local`; PostgreSQL itself copies the data to the other nodes.'), who: bi('Оператор CloudNativePG.', 'The CloudNativePG operator.'), see: 'kubectl get pods -n tenant-academy -o wide' },
     'pod-postgres-orders-2': { title: 'postgres-orders-2', what: bi('Реплика: копирует данные с основного экземпляра и может стать основным экземпляром, если тот пропадёт.', 'A replica: it copies the data from the primary and can become the primary if that one is lost.'), who: bi('Оператор CloudNativePG.', 'The CloudNativePG operator.'), see: 'kubectl get pods -n tenant-academy -o wide' },
     'pod-postgres-orders-3': { title: 'postgres-orders-3', what: bi('Вторая реплика на третьем узле.', 'The second replica, on the third node.'), who: bi('Оператор CloudNativePG.', 'The CloudNativePG operator.'), see: 'kubectl get pods -n tenant-academy -o wide' },
   },
   size: () => ({ w: 780, h: 440 }),
+  // The instance size knob shows the size the run orders: the quota break orders t1.large.
+  knobsFor: (f): Params => (f.state.preset ? { preset: f.state.preset } : {}),
+  done: bi('Заказ дошёл до готовой базы. Теперь смените дверь или размер экземпляра либо сломайте заказ в разделе «Сломать».', 'The order reached a ready database. Now change the door or the instance size, or break the order under “Break it”.'),
+  cardUnderStage: true,
+  compactPhone: true,
+  scrollOnPhone: true,
   run: orderRun,
   draw: (g, f, v) => draw(g, f, v),
   below(f) {
     const s = f.state;
     if (!s.conditions.length) return null;
     const cmd = "$ kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{\"\\n\"}{end}'";
-    return h('div.dx-below', {}, h('h5', {}, t(bi('Что покажет kubectl', 'What kubectl shows'))), h('pre.dx-term', {}, [cmd, ...s.conditions].join('\n')));
+    return h('div.dx-below', {}, h('h5', {}, t(bi('Что покажет kubectl', 'What kubectl shows'))), h('pre.dx-term.dx-wrap', {}, [cmd, ...s.conditions].join('\n')));
   },
   delta(_prev, next, c) {
     const last = next[next.length - 1].state;

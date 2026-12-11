@@ -68,7 +68,7 @@ export const M2_FINAL_QUIZ: QuizItem[] = [
     pairs: [
       { id: 'k8s', left: bi('API-сервер управляющего кластера', 'the management cluster’s API server'), right: bi('базы отвечают, но заказать или изменить ничего нельзя, консоль не открывается', 'databases answer, but nothing can be ordered or changed, and the console does not open') },
       { id: 'storage', left: bi('хранилище', 'storage'), right: bi('консоль работает, а базы и машины с дисками не отвечают', 'the console works, while databases and machines with disks do not answer') },
-      { id: 'cozy', left: bi('cozystack-api', 'cozystack-api'), right: bi('базы отвечают, а kubectl к группе `apps.cozystack.io` возвращает ServiceUnavailable', 'databases answer, while kubectl against the `apps.cozystack.io` group returns ServiceUnavailable') },
+      { id: 'cozy', left: bi('cozystack-api', 'cozystack-api'), right: bi('базы отвечают, а kubectl к группе apps.cozystack.io возвращает ServiceUnavailable', 'databases answer, while kubectl for the apps.cozystack.io group returns ServiceUnavailable') },
       { id: 'power', left: bi('питание серверов', 'the servers’ power'), right: bi('не работает ничего, и kubectl не находит API-сервер', 'nothing works, and kubectl cannot find the API server') },
     ],
     concepts: ['cozy.management-cluster', 'cozy.linstor'],

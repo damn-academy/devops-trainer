@@ -90,3 +90,55 @@ describe('the layer cake', () => {
     expect([...new Set(findings)]).toEqual([]);
   });
 });
+
+describe('the cake controls', () => {
+  const mount = () => {
+    setLang('ru');
+    const host = document.createElement('div');
+    document.body.append(host);
+    const m = M2_EXPLAINERS[0].mount(host, { level: 'intermediate', onComplete: () => {}, record: () => {}, openDoc: () => {} });
+    return { host, m };
+  };
+  const radios = (host: HTMLElement) => Array.from(host.querySelectorAll<HTMLInputElement>('.dx-breaks input'));
+
+  it('locks the stops until the cake is built, then offers exactly one stop at a time', () => {
+    const { host, m } = mount();
+    expect(radios(host).every((r) => r.type === 'radio' && r.disabled)).toBe(true);
+    expect(host.querySelector('.dx-lock')).not.toBeNull();
+    const total = cakeScene.run({}, new Set()).length;
+    for (let i = 0; i < total; i++) host.querySelector('.dx')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(radios(host).every((r) => !r.disabled)).toBe(true);
+    expect(host.querySelector('.dx-lock')).toBeNull();
+    // Choose «network», which asks no prediction, then «cozy»: only one stop stays on.
+    const pick = (id: string) => {
+      const r = host.querySelector<HTMLInputElement>(`[data-dx-key="brk-${id}"]`)!;
+      r.checked = true;
+      r.dispatchEvent(new Event('change'));
+    };
+    pick('network');
+    pick('cozy');
+    expect(radios(host).filter((r) => r.checked).map((r) => r.dataset.dxKey)).toEqual(['brk-cozy']);
+    // The stopped run shows the administrator's output once, in the «Stopped» block.
+    expect(host.querySelectorAll('.dx-term').length).toBe(0);
+    m.dispose();
+    host.remove();
+  });
+
+  it('names the stopped part of a layer that keeps running', () => {
+    const f = cakeScene.run({}, new Set(['k8s'])).find((x) => x.id === 'above')!;
+    const services = cakeScene.objects!(f, { narrow: false } as never).find((o) => o.key === 'services')!;
+    expect(services.label).toContain('не меняется');
+    expect(services.label).toContain('операторы');
+  });
+
+  it('keeps the parts of every layer inside it on a phone', () => {
+    const f = cakeScene.run({}, new Set(['cozy'])).at(-1)!;
+    const objs = cakeScene.objects!(f, { narrow: true } as never);
+    for (const o of objs.filter((x) => x.key.startsWith('part-'))) {
+      const layer = objs.find((x) => x.kind === 'box' && (o.y ?? 0) >= (x.y ?? 0) && (o.y ?? 0) + (o.h ?? 0) <= (x.y ?? 0) + (x.h ?? 0));
+      expect(layer, o.key).toBeDefined();
+      expect((o.x ?? 0) + (o.w ?? 0), o.key).toBeLessThanOrEqual(390);
+    }
+    expect(objs.some((o) => o.key.startsWith('who-'))).toBe(false);
+  });
+});

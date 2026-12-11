@@ -3,7 +3,7 @@
 import { clear, h, icon } from '../core/dom';
 import { bi, t, UI, lang, type Bi } from '../core/i18n';
 import { defaultProfession, productById } from '../core/products';
-import { renderMd } from '../core/markdown';
+import { renderInline, renderMd } from '../core/markdown';
 import { registry } from '../core/registry';
 import { href } from '../core/router';
 import { store } from '../core/store';
@@ -84,7 +84,8 @@ export function infoTip(text: Bi): HTMLElement {
 export function conceptLink(id: string, words?: string): HTMLElement {
   const c = registry.concepts.get(id);
   const label = words ?? (c ? t(c.term) : id);
-  const btn = h('button.term', { type: 'button', 'data-concept': id, 'aria-haspopup': 'dialog' }, label);
+  // A label may hold inline code (`apps.cozystack.io`): it is shown as code, not with its backticks.
+  const btn = h('button.term', { type: 'button', 'data-concept': id, 'aria-haspopup': 'dialog' }, ...(label.includes('`') ? renderInline(label) : [label]));
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
     closeCard();
@@ -96,7 +97,7 @@ export function conceptLink(id: string, words?: string): HTMLElement {
         'div.gloss-card',
         { role: 'dialog', 'aria-label': t(c.term) },
         h('strong', {}, t(c.term)),
-        h('p', {}, t(c.short)),
+        h('p', {}, ...renderInline(t(c.short))),
         lesson ? h('a.small', { href: href({ name: 'lesson', id: lesson.id }) }, `${t(bi('Вводится в уроке', 'Introduced in'))}: ${t(lesson.title)}`) : null,
         c.docRef ? docChip(c.docRef, 'glossary') : null,
       ),

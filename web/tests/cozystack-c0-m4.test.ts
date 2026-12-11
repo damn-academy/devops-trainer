@@ -93,3 +93,20 @@ describe('the model «Путь заказа»', () => {
 it('spreads the instances over different nodes', () => {
   for (const n of [1, 2, 3]) expect(new Set(place(n)).size).toBe(n);
 });
+
+describe('the order path, details', () => {
+  const defaults = Object.fromEntries(orderScene.knobs.map((k) => [k.id, k.default]));
+  it('shows t1.large in the size knob when the instance is larger than the quota', () => {
+    const frames = orderScene.run(defaults as never, new Set(['quota']));
+    expect(orderScene.knobsFor!(frames.at(-1)!, defaults as never)).toEqual({ preset: 't1.large' });
+  });
+  it('labels an instance with its CPU and memory, and names the console door in the last step', () => {
+    const frames = orderScene.run(defaults as never, new Set());
+    expect(frames.find((f) => f.id === 'pod-1')!.state.card!.join(' ')).toMatch(/CPU.*(ГиБ|GiB)/);
+    expect(frames.at(-1)!.caption.ru).toContain('нажатия кнопки создания');
+  });
+  it('speaks of more than one copy when there are three instances', () => {
+    const frames = orderScene.run({ ...defaults, replicas: 3 } as never, new Set());
+    expect(frames.find((f) => f.id === 'pod-3')!.caption.ru).toContain('больше одной копии');
+  });
+});

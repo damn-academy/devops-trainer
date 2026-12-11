@@ -89,3 +89,26 @@ describe('the model «Дерево тенантов»', () => {
     expect([...new Set(findings)]).toEqual([]);
   });
 });
+
+describe('the tree after a knob changes', () => {
+  const defaults = Object.fromEntries(treeScene.knobs.map((k) => [k.id, k.default]));
+  it('keeps the other knobs when the super-admin asks for toobig', () => {
+    const frames = treeScene.run({ ...defaults, ingress: true } as never, new Set(['toobig']));
+    const last = frames.at(-1)!;
+    expect(last.id).toBe('toobig');
+    expect(last.state.ingressOf).toBe('tenant-academy');
+    expect(treeScene.jump!({ kind: 'break', id: 'toobig', on: true }, frames, {})).toBe(frames.length - 1);
+  });
+  it('jumps to the step that shows the effect of a knob', () => {
+    const p = { ...defaults, order: 'big', teamaCpu: 2 };
+    const frames = treeScene.run(p as never, new Set());
+    expect(frames[treeScene.jump!({ kind: 'param', id: 'order', value: 'big' }, frames, p as never)!].state.order).toBe('refused');
+  });
+  it('uses the domain of the lab and keeps the root ingress lit', () => {
+    const frames = treeScene.run({ ...defaults, ingress: true } as never, new Set());
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    treeScene.draw!(g, frames.find((f) => f.id === 'request')!, { narrow: false, p: { ...defaults, ingress: true }, animate: false } as never);
+    expect(g.textContent).toContain('teama.academy.example.org');
+    expect(g.querySelector('[data-card="ingress-root"]')!.getAttribute('class')).not.toContain('pale');
+  });
+});

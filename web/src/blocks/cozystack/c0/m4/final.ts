@@ -72,9 +72,9 @@ spec:
     'cozy.q.m4f-ro',
     bi('Отчёты академии только читают данные из базы `orders`, и их нужно увести с основного экземпляра. К какому Service подключать отчёты?', 'The academy’s reports only read data from the database `orders`, and they should be kept off the primary. Which Service should the reports connect to?'),
     options(
-      ['`postgres-orders-ro`', bi('`-ro` указывает только на реплики, и основной экземпляр остаётся для записи.', '`-ro` points only to the replicas, and the primary stays for writes.')],
-      ['`postgres-orders-rw`', bi('`-rw` указывает на основной экземпляр, а его нагрузку и нужно снять.', '`-rw` points to the primary, whose load is what should be taken off.')],
-      ['`postgres-orders-r`', bi('`-r` указывает на любой экземпляр, включая основной.', '`-r` points to any instance, the primary included.')],
+      ['postgres-orders-ro', bi('`-ro` указывает только на реплики, и основной экземпляр остаётся для записи.', '`-ro` points only to the replicas, and the primary stays for writes.')],
+      ['postgres-orders-rw', bi('`-rw` указывает на основной экземпляр, а его нагрузку и нужно снять.', '`-rw` points to the primary, whose load is what should be taken off.')],
+      ['postgres-orders-r', bi('`-r` указывает на любой экземпляр, включая основной.', '`-r` points to any instance, the primary included.')],
     ),
     ['cozy.cloudnative-pg'],
   ),

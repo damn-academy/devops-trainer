@@ -46,9 +46,9 @@ spec:
     'cozy.q.m3f-labels',
     bi('У корневого тенанта есть ingress, у тенанта academy своего ingress нет. Его дочерний тенант teama включает только свой мониторинг полем `monitoring: true`. Что покажут метки пространства имён `tenant-academy-teama`?', 'The root tenant has an ingress, and tenant academy has none of its own. Its child tenant teama turns on only its own monitoring with `monitoring: true`. What will the labels of the namespace `tenant-academy-teama` show?'),
     options(
-      ['`ingress=tenant-root`, `monitoring=tenant-academy-teama`', bi('Каждый сервис наследуется отдельно: ingress берётся у ближайшего предка, у которого он есть, а мониторинг у teama теперь свой.', 'Each service is inherited on its own: the ingress comes from the nearest ancestor that has one, while teama now has monitoring of its own.')],
-      ['`ingress=tenant-academy-teama`, `monitoring=tenant-academy-teama`', bi('Поле `monitoring` включает только мониторинг. Ingress тенант teama по-прежнему наследует.', 'The `monitoring` field turns on monitoring only. Tenant teama still inherits the ingress.')],
-      ['`ingress=tenant-academy`, `monitoring=tenant-academy-teama`', bi('У academy своего ingress нет, поэтому метка указывает дальше вверх, на корневой тенант.', 'Academy has no ingress of its own, so the label points further up, to the root tenant.')],
+      [bi('`ingress=tenant-root`, `monitoring=tenant-academy-teama`', '`ingress=tenant-root`, `monitoring=tenant-academy-teama`'), bi('Каждый сервис наследуется отдельно: ingress берётся у ближайшего предка, у которого он есть, а мониторинг у teama теперь свой.', 'Each service is inherited on its own: the ingress comes from the nearest ancestor that has one, while teama now has monitoring of its own.')],
+      [bi('`ingress=tenant-academy-teama`, `monitoring=tenant-academy-teama`', '`ingress=tenant-academy-teama`, `monitoring=tenant-academy-teama`'), bi('Поле `monitoring` включает только мониторинг. Ingress тенант teama по-прежнему наследует.', 'The `monitoring` field turns on monitoring only. Tenant teama still inherits the ingress.')],
+      [bi('`ingress=tenant-academy`, `monitoring=tenant-academy-teama`', '`ingress=tenant-academy`, `monitoring=tenant-academy-teama`'), bi('У academy своего ingress нет, поэтому метка указывает дальше вверх, на корневой тенант.', 'Academy has no ingress of its own, so the label points further up, to the root tenant.')],
     ),
     ['cozy.inherited-service'],
   ),
