@@ -14,7 +14,7 @@ import { exchange, type Exchange, type ExchangeAi } from './exchange';
 import { css } from './widget';
 import { STYLE_TEXT } from './explain';
 import { T, nplural, tx } from './strings';
-import { D } from './drill-strings';
+import { D, q } from './drill-strings';
 import { prose } from './world';
 import {
   HEADLINE_RUBRIC, STORY_RUBRIC, checkCard, checkDrill, checkHeadline, checkQuote, checkStory, optionsOf, rubricPrompt,
@@ -83,6 +83,16 @@ export function mountDrill(el: HTMLElement, props: unknown, ctx: WidgetCtx): Mou
   // First answers only: a card answered once stays answered until the learner starts over.
   let answers: Record<string, string> = load<Record<string, string>>(s.id) ?? {};
   let completed = false;
+  // A second try shows the cards in another order, so it checks the rule, not the memory of the first try.
+  let order: DrillCard[] = s.cards;
+  const reshuffle = () => {
+    const a = [...s.cards];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    order = a;
+  };
   const summary = h('div', { role: 'status', 'aria-live': 'polite' });
 
   const card = (c: DrillCard, i: number): HTMLElement => {
@@ -112,7 +122,7 @@ export function mountDrill(el: HTMLElement, props: unknown, ctx: WidgetCtx): Mou
       if (answered) {
         const rightText = prose(opts.find((o) => o.id === c.answer)!.text);
         const whyNot = !right && c.whyNot?.[given] ? ` ${prose(c.whyNot[given])}` : '';
-        box.append(h('p.dr-why', { tabindex: -1 }, h('strong', {}, right ? tx(D.right) : `${tx(D.wrong)} ${tx(D.rightIs)} «${rightText}».`), ' ', whyNot ? `${whyNot.trim()} ` : '', prose(c.why)));
+        box.append(h('p.dr-why', { tabindex: -1 }, h('strong', {}, right ? tx(D.right) : `${tx(D.wrong)} ${tx(D.rightIs)} ${q(rightText)}.`), ' ', whyNot ? `${whyNot.trim()} ` : '', prose(c.why)));
       }
     } else {
       const input = h('input', { type: 'text', inputmode: 'decimal', 'aria-label': tx(D.yourAnswer), value: answered ? given : '' }) as HTMLInputElement;
@@ -135,7 +145,7 @@ export function mountDrill(el: HTMLElement, props: unknown, ctx: WidgetCtx): Mou
     }
     summary.replaceChildren(
       h('p', {}, h('strong', {}, tx(r.passed ? T.passed : T.notPassed)), ` · ${tx(D.rightFirst)} ${r.correct} / ${s.cards.length}. ${r.passed ? '' : `${tx(D.need)} ${need}. ${tx(D.again)}`}`),
-      button(tx(D.restart), () => { answers = {}; save(s.id, answers); draw(); }),
+      button(tx(D.restart), () => { answers = {}; save(s.id, answers); reshuffle(); draw(); }),
     );
     if (r.passed && !completed) {
       completed = true;
@@ -144,7 +154,7 @@ export function mountDrill(el: HTMLElement, props: unknown, ctx: WidgetCtx): Mou
   };
 
   const draw = () => {
-    root.replaceChildren(h('h3', {}, prose(s.title)), h('p', {}, prose(s.task)), ...s.cards.map(card), summary);
+    root.replaceChildren(h('h3', {}, prose(s.title)), h('p', {}, prose(s.task)), ...order.map(card), summary);
     update();
   };
   draw();
@@ -179,9 +189,9 @@ function headlineLines(item: Pick<HeadlineItem, 'facts' | 'minChars' | 'maxChars
     h('li', {}, mark(r.lengthOk), `${tx(D.hlLength)} ${item.minChars}–${item.maxChars}: ${nplural(r.chars, D.chars)}`),
     h('li', {}, mark(!r.missing.length), tx(D.hlMain), r.missing.length ? `: ${tx(D.missingWhat)} ${factText(item.facts, r.missing)}` : ''),
     h('li', {}, mark(!r.wrong.length), tx(D.hlTrue), r.wrong.length ? `: ${r.wrong.map((id) => prose(item.facts.find((f) => f.id === id)!.explain ?? item.facts.find((f) => f.id === id)!.text)).join(' ')}` : ''),
-    h('li', {}, mark(!r.bait.length), tx(D.hlBait), r.bait.length ? `: «${r.bait.join('», «')}»` : ''),
+    h('li', {}, mark(!r.bait.length), tx(D.hlBait), r.bait.length ? `: ${r.bait.map(q).join(', ')}` : ''),
     h('li', {}, mark(!r.question), tx(D.hlQuestion)),
-    h('li', {}, mark(!r.style.length), tx(D.hlStyle), r.style.length ? `: ${r.style.map((x) => `${tx(STYLE_TEXT[x.kind])} («${x.sample}»)`).join('; ')}` : ''),
+    h('li', {}, mark(!r.style.length), tx(D.hlStyle), r.style.length ? `: ${r.style.map((x) => `${tx(STYLE_TEXT[x.kind])} (${q(x.sample)})`).join('; ')}` : ''),
   ];
 }
 
@@ -247,10 +257,10 @@ export function mountQuote(el: HTMLElement, _props: unknown, ctx: WidgetCtx): Mo
         h('ul', {},
           h('li', {}, mark(r.lengthOk), `${tx(T.length)} ${QUOTE.minWords}–${QUOTE.maxWords}: ${nplural(r.words, T.words)}`),
           h('li', {}, mark(r.quotes.length > 0), tx(D.qHas)),
-          h('li', {}, mark(!r.invented.length), tx(D.qExact), r.invented.length ? `: «${r.invented.join('», «')}» ${tx(D.qNotInTranscript)}` : ''),
+          h('li', {}, mark(!r.invented.length), tx(D.qExact), r.invented.length ? `: ${r.invented.map(q).join(', ')} ${tx(D.qNotInTranscript)}` : ''),
           h('li', {}, mark(!r.distorted.length), tx(D.qMeaning), r.distorted.length ? `: ${r.distorted.map(prose).join(' ')}` : ''),
           h('li', {}, mark(r.speakerNamed), tx(D.qSpeaker)),
-          h('li', {}, mark(!r.loaded.length), tx(D.qNeutral), r.loaded.length ? `: «${r.loaded.join('», «')}» ${tx(D.qLoadedWhy)}` : ''),
+          h('li', {}, mark(!r.loaded.length), tx(D.qNeutral), r.loaded.length ? `: ${r.loaded.map(q).join(', ')} ${tx(D.qLoadedWhy)}` : ''),
           h('li', {}, mark(!r.missing.length), tx(D.qFacts), r.missing.length ? `: ${tx(D.missingWhat)} ${factText(QUOTE.facts, r.missing)}` : '')),
       );
       if (r.passed && !completed) { completed = true; ctx.complete(); }
@@ -292,10 +302,11 @@ export function mountStory(el: HTMLElement, _props: unknown, ctx: WidgetCtx, ser
         h('li', {}, mark(!r.ledeMissing.length), tx(D.storyLede), r.ledeMissing.length ? `: ${tx(D.missingWhat)} ${factText(STORY.facts, r.ledeMissing)}` : ''),
         h('li', {}, mark(r.ledeAttributed), tx(D.storyLedeSource)),
         h('li', {}, mark(!r.missing.length), tx(D.storyFacts), r.missing.length ? `: ${tx(D.missingWhat)} ${factText(STORY.facts, r.missing)}` : ''),
-        h('li', {}, mark(!r.wrong.length), tx(D.storyTrue), ...r.wrong.map((w) => h('div.small', {}, `«${w.sentence}» — ${prose(byId(w.id).explain ?? '')}`))),
-        h('li', {}, mark(!r.invented.length), tx(D.qExact), r.invented.length ? `: «${r.invented.join('», «')}» ${tx(D.storyNotInMaterials)}` : ''),
-        h('li', {}, mark(!r.noReply.length), tx(D.storyReply), r.noReply.length ? `: ${tx(D.storyReplyWhy)}` : ''),
-        h('li', {}, mark(!r.style.length), tx(D.hlStyle), r.style.length ? `: ${r.style.map((x) => `${tx(STYLE_TEXT[x.kind])} («${x.sample}»)`).join('; ')}` : ''),
+        h('li', {}, mark(!r.wrong.length), tx(D.storyTrue), ...r.wrong.map((w) => h('div.small', {}, `${q(w.sentence.replace(/«/g, '„').replace(/»/g, '“'))} — ${prose(byId(w.id).explain ?? '')}`))),
+        h('li', {}, mark(!r.invented.length), tx(D.qExact), r.invented.length ? `: ${r.invented.map(q).join(', ')} ${tx(D.storyNotInMaterials)}` : ''),
+        h('li', {}, mark(!r.noReply.length), tx(D.storyReply), r.noReply.length ? `: ${tx(D.storyReplyWhy)} ${r.noReply.map((id) => prose(byId(STORY.replies.find((x) => x.accusation === id)!.reply).text)).join('; ')}.` : ''),
+        h('li', {}, mark(!r.loaded.length), tx(D.qNeutral), r.loaded.length ? `: ${r.loaded.map(q).join(', ')} ${tx(D.qLoadedWhy)}` : ''),
+        h('li', {}, mark(!r.style.length), tx(D.hlStyle), r.style.length ? `: ${r.style.map((x) => `${tx(STYLE_TEXT[x.kind])} (${q(x.sample)})`).join('; ')}` : ''),
       ];
       result.replaceChildren(
         h('p', {}, h('strong', {}, tx(r.passed ? T.passed : T.notPassed))),

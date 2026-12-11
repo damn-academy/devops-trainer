@@ -129,6 +129,8 @@ export interface TextFact {
   wrong?: boolean;
   /** Why the wrong statement is wrong, for feedback. */
   explain?: string;
+  /** A wrong figure: wrong wherever it stands, even next to a word of doubt or a source. */
+  figure?: boolean;
 }
 
 const prepared = (s: string) => maskNumbers(norm(s));
@@ -155,9 +157,26 @@ export function sentencesOf(text: string): string[] {
   return out;
 }
 
-/** A wrong fact counts as stated only in a sentence that asserts it: a sentence that reports it as a rumour or a doubt does not. */
+/** Words that put a claim in someone else's mouth: «родители пишут», «в чате утверждают», "parents allege". */
+const REPORTED = [
+  'пишут|написал|написали|утвержда|считают|уверен|по словам|по мнению|обвиня|обвинени|жалуются|чат|слух|якобы|опасаются|боятся|подозрева|предполага',
+  'chat|claim|alleg|believe|suspect|rumou?r|say|said|wrote|write|according to|accus|fear|worried',
+].join('|');
+/** Words that deny the claim: «сноса не будет», «не снесут», "will not be demolished". */
+const DENIED = [
+  'не (?:\\p{L}+ )?(?:снес|снос|скрыв|скрыл|прятал|утаил|закрыва|закрыт\\p{L}* навсегда|будут|будет|планир|собира|идёт|идет)|нет решени|решени\\p{L}* (?:о снос\\p{L}* )?нет|сноса не|не навсегда|опроверг|ложн|неправд',
+  "not (?:be )?(?:\\p{L}+ )?(?:demolish|knock|pull|torn|close\\p{L}* for good|hid|hidden|conceal)|won't|will not|no plans?|no decision|not for good|did not|didn't|has not|hasn't|never hid|denied|denies|false|untrue",
+].join('|');
+
+/** A wrong fact counts as stated only in a sentence that asserts it: a sentence that reports it as someone's claim, a doubt or a denial does not. A wrong figure is wrong anywhere. */
 function statesAsFact(f: TextFact, text: string): string | null {
-  for (const s of sentencesOf(text)) if (states(f, s) && !markRe(HEDGE).test(norm(s))) return s;
+  for (const s of sentencesOf(text)) {
+    if (!states(f, s)) continue;
+    if (f.figure) return s;
+    const n = norm(s);
+    if (markRe(HEDGE).test(n) || markRe(REPORTED).test(n) || markRe(DENIED).test(n)) continue;
+    return s;
+  }
   return null;
 }
 
@@ -174,7 +193,7 @@ export interface HeadlineItem {
 
 /** Bait that makes a reader click without telling them anything. */
 export const CLICKBAIT = [
-  'шок|вы не поверите|не поверите|узнайте|вот что|вот почему|вот как|такого еще не|вся правда|всё, что нужно знать|все, что нужно знать|эксклюзив|сенсац|срочно|жесть|скандал',
+  'шок(?![\\p{L}])|шокир|вы не поверите|не поверите|узнайте|вот что|вот почему|вот как|такого еще не|вся правда|всё, что нужно знать|все, что нужно знать|эксклюзив|сенсац|срочно(?![\\p{L}])|жесть|скандал',
   "shock|you won't believe|you will not believe|find out|here's why|here is why|here's what|here is what|this is why|the truth about|everything you need to know|exclusive|sensation|breaking|jaw-?dropping|mind-?blowing|scandal",
 ].join('|');
 
@@ -251,21 +270,29 @@ export interface QuoteItem {
 
 /** Verbs that judge the speaker instead of reporting their words. */
 export const LOADED_VERBS = [
-  'признал|признае|проговорил|похвастал|хвастает|пожаловал|жалуется|сетует|сетовал|негодует|негодовал|возмутил|возмущается|разоткровенничал|оправдыва|отмахнул|огрызнул|уверяет|уверял',
-  'admitted|admits|confessed|confesses|boasted|boasts|complained|complains|whined|blurted|let slip|conceded|concedes|insisted|insists|claimed|claims|grumbled|ranted|snapped|lamented',
+  'признал|признае|вынужден\\p{L}* призна|проговорил|похвастал|хвастает|пожаловал|жаловал|жалуется|сетует|сетовал|посетовал|сокруша|негодует|негодовал|возмутил|возмущается|разоткровенничал|оправдыва|отмахнул|огрызнул|уверяет|уверял|обрушил|как всегда|как обычно|в очередной раз',
+  'admitted|admits|acknowledged|acknowledges|confessed|confesses|boasted|boasts|bragged|brags|complained|complains|moaned|moans|whined|whinged|blurted|let slip|conceded|concedes|insisted|insists|claimed|claims|grumbled|ranted|snapped|lamented|lashed out|as usual|as always|once again',
 ].join('|');
 
-/** Quoted fragments in the learner's text: «…» and “…” and "…". */
+/** Quotation marks of every style: «…», “…”, "…", ‘…’ and '…' (an apostrophe inside a word does not open a quote). */
+const QUOTED = /«([^«»]+)»|“([^“”]+)”|"([^"]+)"|‘([^‘’]+)’|(?<![\p{L}\d])'([^']+)'(?![\p{L}\d])/gu;
+
+/** Quoted fragments in the learner's text. */
 export function quotedFragments(text: string): string[] {
   const out: string[] = [];
-  for (const m of text.matchAll(/«([^«»]+)»|“([^“”]+)”|"([^"]+)"/g)) out.push((m[1] ?? m[2] ?? m[3]).trim());
+  for (const m of text.matchAll(QUOTED)) out.push((m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5]).trim());
   // One or two words in quotation marks are usually a name («Мостострой», «Север»), not a quote.
   return out.filter((q) => words(q).length >= 3);
 }
 
 /** The text without its quoted speech: the speaker's own words are not the writer's opinion. */
 export function unquoted(text: string): string {
-  return text.replace(/«[^«»]*»|“[^“”]*”|"[^"]*"/g, ' … ');
+  return text.replace(QUOTED, ' … ');
+}
+
+/** Loaded verbs outside quotation marks, as whole words. */
+export function loadedIn(text: string): string[] {
+  return [...norm(unquoted(text)).matchAll(new RegExp(`(?<![\\p{L}])(?:${LOADED_VERBS})\\p{L}*`, 'gu'))].map((m) => m[0]);
 }
 
 export interface QuoteCheck {
@@ -292,7 +319,7 @@ export function checkQuote(item: QuoteItem, text: string): QuoteCheck {
     .map((d) => d.explain);
   const t = norm(text);
   const speakerNamed = item.speakerMarks.every((m) => markRe(m).test(t));
-  const loaded = [...norm(unquoted(text)).matchAll(new RegExp(`(?<![\\p{L}])(?:${LOADED_VERBS})\\p{L}*`, 'gu'))].map((m) => m[0]);
+  const loaded = loadedIn(text);
   const missing = item.facts.filter((f) => f.essential && !states(f, text)).map((f) => f.id);
   const lengthOk = n >= item.minWords && n <= item.maxWords;
   return { words: n, lengthOk, quotes, invented, distorted, speakerNamed, loaded, missing, passed: lengthOk && quotes.length > 0 && !invented.length && !distorted.length && speakerNamed && !loaded.length && !missing.length };
@@ -338,16 +365,19 @@ export interface StoryCheck {
   invented: string[];
   /** An accusation printed without the other side's answer. */
   noReply: string[];
+  /** Verbs and phrases that judge a speaker. */
+  loaded: string[];
   style: StyleIssue[];
   passed: boolean;
 }
 
 export function checkStory(a: StoryAssignment, headline: string, text: string): StoryCheck {
   const n = words(text).length;
-  const first = sentencesOf(text)[0] ?? '';
+  const [first = '', second = ''] = sentencesOf(text);
   const byId = (id: string) => a.facts.find((f) => f.id === id)!;
   const ledeMissing = a.lede.filter((id) => !states(byId(id), first));
-  const ledeAttributed = markRe(ATTRIBUTION).test(norm(first));
+  // «Об этом сообщило управление» in the second sentence is a common way to attribute a lede.
+  const ledeAttributed = markRe(ATTRIBUTION).test(norm(first)) || (/^(?:об этом|такое решение|это решение|this was|the decision was|the move was)/iu.test(second.trim()) && markRe(ATTRIBUTION).test(norm(second)));
   const missing = a.facts.filter((f) => f.essential && !states(f, text)).map((f) => f.id);
   const wrong = a.facts.flatMap((f) => {
     if (!f.wrong) return [];
@@ -359,10 +389,11 @@ export function checkStory(a: StoryAssignment, headline: string, text: string): 
   const noReply = a.replies.filter((r) => states(byId(r.accusation), text) && !states(byId(r.reply), text)).map((r) => r.accusation);
   const h = checkHeadline({ id: `${a.id}.headline`, story: text, ...a.headline }, headline);
   const style = styleIssues('', unquoted(text));
+  const loaded = loadedIn(text);
   const lengthOk = n >= a.minWords && n <= a.maxWords;
   return {
-    words: n, lengthOk, headline: h, ledeMissing, ledeAttributed, missing, wrong, invented, noReply, style,
-    passed: lengthOk && h.passed && !ledeMissing.length && ledeAttributed && !missing.length && !wrong.length && !invented.length && !noReply.length && !style.length,
+    words: n, lengthOk, headline: h, ledeMissing, ledeAttributed, missing, wrong, invented, noReply, loaded, style,
+    passed: lengthOk && h.passed && !ledeMissing.length && ledeAttributed && !missing.length && !wrong.length && !invented.length && !noReply.length && !loaded.length && !style.length,
   };
 }
 
@@ -393,7 +424,7 @@ export const STORY_RUBRIC: Rubric = {
     },
     {
       id: 'fairness',
-      title: { ru: 'Честность к сторонам', en: 'Fairness' },
+      title: { ru: 'Беспристрастность', en: 'Fairness' },
       anchors: [
         { ru: 'одна сторона, вторая не услышана', en: 'One side only' },
         { ru: 'вторая сторона упомянута для галочки', en: 'The other side is a token mention' },

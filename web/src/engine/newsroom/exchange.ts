@@ -53,7 +53,7 @@ export function exchange(prompt: string, onAnswer: (text: string) => void, servi
   accept.onclick = () => {
     if (paste.value.trim()) onAnswer(paste.value);
   };
-  const relay = h('details.nr-relay', { open: !service.status.configured }, h('summary', {}, tx(S.relay)), h('div.nr-row', {}, copy), pre, h('label', {}, tx(S.paste), paste), accept);
+  const relay = h('details.nr-relay', { open: !service.status.configured }, h('summary', {}, tx(S.relay)), h('div.nr-row', {}, copy), h('details.nr-request', {}, h('summary', {}, tx(S.showRequest)), pre), h('label', {}, tx(S.paste), paste), accept);
   const el = h('div.nr-exchange', {}, h('p', {}, h('strong', {}, tx(S.pending))), askAi, live, relay, status);
   return {
     el,

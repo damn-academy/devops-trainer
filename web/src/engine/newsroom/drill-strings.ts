@@ -1,6 +1,6 @@
 // Interface strings of the course 1 trainers (drill, headline, quote, test assignment).
 
-import { bi } from '../../core/i18n';
+import { bi, lang } from '../../core/i18n';
 
 export const D = {
   missing: bi('Набор заданий не найден.', 'Exercise set not found.'),
@@ -18,7 +18,7 @@ export const D = {
   chars: bi('знак|знака|знаков', 'character|characters'),
   headline: bi('Заголовок', 'Headline'),
   hlTitle: bi('Заголовок к новости', 'A headline for the story'),
-  hlTask: bi('Прочитайте новость и напишите к ней заголовок длиной от 25 до 80 знаков. Тренажёр проверит, что заголовок передаёт главное, не утверждает слух и не заманивает читателя, а нейросеть оценит его точность и ясность.', 'Read the story and write a headline for it, 25 to 80 characters long. The trainer checks that the headline states the main point, does not assert the rumour and does not bait the reader; the AI then grades its accuracy and clarity.'),
+  hlTask: bi('Прочитайте новость и напишите к ней заголовок длиной от 25 до 80 знаков. Тренажёр проверит, что заголовок передаёт главное, не выдаёт слух за факт и не заманивает читателя, а нейросеть оценит его точность и ясность.', 'Read the story and write a headline for it, 25 to 80 characters long. The trainer checks that the headline states the main point, does not assert the rumour and does not bait the reader; the AI then grades its accuracy and clarity.'),
   hlCheck: bi('Проверить заголовок', 'Check the headline'),
   otherStory: bi('Другая новость', 'Another story'),
   hlLength: bi('Длина в пределах', 'Length within'),
@@ -26,9 +26,9 @@ export const D = {
   missingWhat: bi('не хватает:', 'missing:'),
   hlTrue: bi('Заголовок не утверждает того, чего нет в тексте', 'The headline asserts nothing the story does not'),
   hlBait: bi('Без приманок вроде «шок» и «вы не поверите»', 'No bait such as “shock” or “you won’t believe”'),
-  hlQuestion: bi('Не вопрос', 'Not a question'),
+  hlQuestion: bi('Заголовок не задаёт вопрос', 'The headline is not a question'),
   hlStyle: bi('Без эмодзи, восклицаний, обращений и оценок', 'No emoji, exclamations, appeals or judgement words'),
-  quoteNotFound: bi('цитата не найдена в вашем тексте, балл снижен', 'the quote is not in your text, score lowered'),
+  quoteNotFound: bi('этой цитаты нет в вашем тексте, поэтому балл снижен', 'the quote is not in your text, score lowered'),
   qTitle: bi('Абзац с цитатой', 'A paragraph with a quote'),
   speaker: bi('Кто говорит:', 'Speaker:'),
   paragraph: bi('Ваш абзац', 'Your paragraph'),
@@ -39,7 +39,7 @@ export const D = {
   qMeaning: bi('Цитата не искажает смысл сказанного', 'The quote keeps the meaning of what was said'),
   qSpeaker: bi('Назван человек, которому принадлежит цитата', 'The speaker is named'),
   qNeutral: bi('Глагол речи нейтральный', 'The speech verb is neutral'),
-  qLoadedWhy: bi('— такой глагол оценивает говорящего. Пишите «сказала», «сообщила», «объяснила».', '— this verb judges the speaker. Write “said”.'),
+  qLoadedWhy: bi('— такой глагол оценивает говорящего. Пишите «сказала», «сообщила», «объяснила».', '— this verb judges the speaker. Write “said”, “told” or “explained”.'),
   qFacts: bi('Главные факты на месте', 'The essential facts are there'),
   storyTitle: bi('Тестовое задание: новость', 'Test assignment: a news story'),
   storyText: bi('Текст новости', 'Story text'),
@@ -52,5 +52,8 @@ export const D = {
   storyTrue: bi('Ни слух, ни неверная цифра не поданы как факт', 'No rumour or wrong figure is stated as fact'),
   storyNotInMaterials: bi('— этих слов нет ни в одном материале, который можно цитировать.', '— these words are in none of the quotable materials.'),
   storyReply: bi('У обвинения есть ответ второй стороны', 'The accusation comes with the other side’s answer'),
-  storyReplyWhy: bi('вы пишете, что управление скрывало акт, но не приводите его ответа, когда акт поступил и когда известили родителей.', 'you report that the department hid the report but not its answer: when the report arrived and when parents were told.'),
+  storyReplyWhy: bi('вы приводите обвинение или слух из чата, но не приводите ответ управления, а он есть в материалах:', 'you report an accusation or a rumour from the chat but not the department’s answer, which is in the materials:'),
 };
+
+/** A fragment of the learner's text in the quotation marks of the interface language. */
+export const q = (s: string): string => (lang() === 'en' ? `“${s}”` : `«${s}»`);

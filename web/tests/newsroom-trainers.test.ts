@@ -130,7 +130,7 @@ describe('widgets', () => {
     const m = mountNewsroom(el, { scenario: 'news.chem-fire' }, c, offline);
     const click = (text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent === text)!.click();
     click('Начать смену');
-    [...el.querySelectorAll('button')].find((b) => b.textContent === 'Позвонить')!.click();
+    [...el.querySelectorAll('button')].find((b) => b.textContent === 'Связаться')!.click();
     const q = el.querySelector('textarea[aria-label="Ваш вопрос"]') as HTMLTextAreaElement;
     q.value = 'Что горит?';
     q.dispatchEvent(new Event('input'));

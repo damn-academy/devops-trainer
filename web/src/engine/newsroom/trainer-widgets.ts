@@ -76,9 +76,12 @@ export function mountLede(el: HTMLElement, props: unknown, ctx: WidgetCtx, servi
           const g = parseGrader(answer);
           if (!g?.answers[0]?.criteria?.length) {
             // A cut-off or malformed answer: say so and keep the request open for another try.
-            result.append(h('p.nr-msg', { role: 'status' }, tx(T.graderFailed)));
+            result.querySelector('.nr-grader-failed')?.remove();
+            result.append(h('p.nr-msg.nr-grader-failed', { role: 'status' }, tx(T.graderFailed)));
             return;
           }
+          // A later successful grade replaces the message about a failed one.
+          result.querySelector('.nr-grader-failed')?.remove();
           const scores: CriterionScore[] = verifyScores(g.answers[0].criteria, text);
           ex?.dispose();
           result.append(h('h4', {}, tx(T.rubric)), h('ul', {}, ...LEDE_RUBRIC.criteria.map((c) => {
@@ -115,6 +118,7 @@ export function mountPyramid(el: HTMLElement, props: unknown, ctx: WidgetCtx): M
   const { root, done } = frame(el);
   let order = shuffled(PYRAMID, randomSeed());
   const result = h('div', { role: 'status' });
+  const lostText = (id: string) => `«${prose(PYRAMID.paragraphs.find((p) => p.id === id)!.text).slice(0, 60)}…»`;
   const draw = () => {
     const list = h('ol', {}, ...order.map((pid, i) => h('li', {},
       h('p', {}, prose(PYRAMID.paragraphs.find((p) => p.id === pid)!.text)),
@@ -130,7 +134,7 @@ export function mountPyramid(el: HTMLElement, props: unknown, ctx: WidgetCtx): M
           ? h('ul', {}, ...r.misplaced.map((m) => h('li', {}, `«${prose(PYRAMID.paragraphs.find((p) => p.id === m.id)!.text).slice(0, 60)}…» ${tx(m.move === 'up' ? T.moveUp : T.moveDown)}`)))
           : h('p', {}, tx(T.allInPlace)),
         h('h4', {}, tx(T.cut)),
-        h('ul', {}, ...r.cuts.map((c) => h('li', {}, `${nplural(c.keep, T.keep)}: `, c.lost.length ? h('span.nr-false', {}, `${tx(T.lost)} (${c.lost.length})`) : '✓'))));
+        h('ul', {}, ...r.cuts.map((c) => h('li', {}, `${nplural(c.keep, T.keep)}: `, c.lost.length ? h('span.nr-false', {}, `${tx(T.lost)}: ${c.lost.map(lostText).join('; ')}`) : '✓'))));
       if (r.passed) ctx.complete();
     }), result);
   };

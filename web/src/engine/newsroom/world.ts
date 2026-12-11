@@ -5,8 +5,13 @@ import { mulberry32 } from '../deptsim/model';
 import type { Difficulty, Doc, Fact, LevelParams, Post, Scenario, Source } from './types';
 
 /** Remove the placeholder marker from authored prose before it is shown. */
+/** Scenario text for display: without a draft mark, with no-break spaces after numbers and «№» and before a dash. */
 export function prose(s: string): string {
-  return s.replace(/^RU-DRAFT:\s*/, '');
+  return s
+    .replace(/^RU-DRAFT:\s*/, '')
+    .replace(/(\d) (?=[%\p{L}])/gu, '$1\u00a0')
+    .replace(/№ (?=\d)/g, '№\u00a0')
+    .replace(/ (?=—)/g, '\u00a0');
 }
 
 /** FNV-1a of a string, to derive one stream seed per subsystem. */
