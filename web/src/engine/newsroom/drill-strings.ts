@@ -52,6 +52,7 @@ export const D = {
   storyTrue: bi('Ни слух, ни неверная цифра не поданы как факт', 'No rumour or wrong figure is stated as fact'),
   storyNotInMaterials: bi('— этих слов нет ни в одном материале, который можно цитировать.', '— these words are in none of the quotable materials.'),
   storyReply: bi('У обвинения есть ответ второй стороны', 'The accusation comes with the other side’s answer'),
+  hlNegated: bi('Заголовок отрицает то, о чём сообщает новость.', 'The headline denies what the story reports.'),
   materialsAgain: bi('Материалы задания ещё раз', 'The materials again'),
   storyReplyWhy: bi('вы приводите обвинение или слух из чата, но не приводите ответ управления, а он есть в материалах:', 'you report an accusation or a rumour from the chat but not the department’s answer, which is in the materials:'),
 };

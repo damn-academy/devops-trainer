@@ -415,6 +415,17 @@ function build(lang: Lang) {
         explain: p('Это слух из родительского чата. Управление образования ответило, что решения о сносе нет и школа вернётся в здание 1 сентября.', 'This is a rumour from the parents’ chat. The education department replied that there is no decision to demolish and the school returns on 1 September.'),
       },
       {
+        id: 'facts-wrong', text: p('Неверный срок, число учеников или дата возвращения', 'A wrong length of closure, number of pupils or return date'), wrong: true, figure: true,
+        marks: p(['на год(?![\\p{L}])|на (?:два|три|четыре|пять|семь|восемь|девять) месяц|на (?:[2-57-9]|1[0-2]) месяц|около тысячи|тысяч\\p{L}* (?:учени|школьник|дет)|(?<![\\d])(?!620)\\d{3,4} (?:учени|школьник|дет)|(?:вернётся|вернется|вернутся|возобнов)\\p{L}*[^.]{0,40}(?:август|октябр|ноябр|декабр)|двадцать (?:девять|четыре) процент|сто сорок процент'],
+          ['for a year|for (?:two|three|four|five|seven|eight|nine) months|for (?:[2-57-9]|1[0-2]) months|about a thousand|thousands? (?:of )?(?:pupils|children)|(?<![\\d,])(?!620)\\d{3,4} (?:pupils|children)|return\\p{L}*[^.]{0,40}(?:august|october|november|december)|twenty-?(?:nine|four) per ?cent|hundred and forty per ?cent']),
+        explain: p('В материалах: школа закрывается на шесть месяцев, в ней 620 учеников, и вернётся она в своё здание 1 сентября; смета выросла на 40 %.', 'The materials say: the school closes for six months, it has 620 pupils, and it returns to its building on 1 September; the estimate grew by 40%.'),
+      },
+      {
+        id: 'knew-long', text: p('Директор якобы давно знала о балках', 'The head supposedly knew about the beams long ago'), wrong: true, figure: true,
+        marks: p(['знали? (?:давно|заранее|год|много лет)|давно знали?|знала? (?:давно|заранее)'], ['knew (?:for a long time|long ago|for years|all along|a year)|had long known|long known']),
+        explain: p('Директор сказала обратное: о балках узнали только из акта обследования. Пересказ без кавычек тоже должен быть точным.', 'The head said the opposite: they only learnt about the beams from the inspection report. A paraphrase without quotation marks must be accurate too.'),
+      },
+      {
         id: 'hid-year', text: p('Управление год скрывало акт обследования', 'The department hid the report for a year'), wrong: true,
         marks: p(['год|двенадцать месяцев', 'скрыв|скрыл|прятал|утаил|умалчивал|замалчивал|в тайне|в секрете'], ['year|twelve months', 'hid|hidden|conceal|cover\\p{L}* up|kept quiet|sat on|withh[eo]ld|kept (?:it )?secret|under wraps']),
         explain: p('Это обвинение из чата, и управление на него ответило: акт поступил 18 ноября, родителей известили 2 декабря. Писать его от себя как факт нельзя.', 'This is an accusation from the chat, and the department has answered it: the report arrived on 18 November and parents were told on 2 December. It cannot be stated as fact in the writer’s voice.'),
@@ -425,6 +436,7 @@ function build(lang: Lang) {
       { id: 'demolish-reply', text: p('Ответ управления: решения о сносе нет, школа вернётся 1 сентября', 'The department’s answer: there is no decision to demolish, the school returns on 1 September'), marks: p(['нет решени|решени\\p{L}* (?:о (?:\\p{L}+ ){1,3})?нет|не снес|не будут|не планир|сноса не|опроверг|1 сентябр'], ['no decision|not (?:be )?demolish|no plans?|denied|1 september|september 1']) },
     ],
     replies: [{ accusation: 'accuse', reply: 'reply' }, { accusation: 'demolish-told', reply: 'demolish-reply' }],
+    sources: p(['управлени\\p{L}* образовани'], ['education department|department of education']),
     headline: {
       minChars: 30,
       maxChars: 80,

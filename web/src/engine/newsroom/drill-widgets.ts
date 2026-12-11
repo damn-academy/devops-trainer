@@ -87,7 +87,10 @@ export function mountDrill(el: HTMLElement, props: unknown, ctx: WidgetCtx): Mou
   let answers: Record<string, string> = load<Record<string, string>>(s.id) ?? {};
   let completed = false;
   // A second try shows the cards in another order, so it checks the rule, not the memory of the first try.
-  let order: DrillCard[] = s.cards;
+  // The order of a retry is kept with the answers, so a re-render in the middle of a try does not shuffle the cards back.
+  const savedOrder = load<string[]>(`${s.id}.order`);
+  let order: DrillCard[] = savedOrder?.length === s.cards.length ? savedOrder.map((id) => s.cards.find((c) => c.id === id)!).filter(Boolean) : s.cards;
+  if (order.length !== s.cards.length) order = s.cards;
   const reshuffle = () => {
     const a = [...s.cards];
     for (let i = a.length - 1; i > 0; i--) {
@@ -95,6 +98,7 @@ export function mountDrill(el: HTMLElement, props: unknown, ctx: WidgetCtx): Mou
       [a[i], a[j]] = [a[j], a[i]];
     }
     order = a;
+    save(`${s.id}.order`, a.map((c) => c.id));
   };
   const summary = h('div', { role: 'status', 'aria-live': 'polite' });
 
@@ -134,7 +138,7 @@ export function mountDrill(el: HTMLElement, props: unknown, ctx: WidgetCtx): Mou
       const go = button(tx(D.check), () => answer(input.value));
       go.disabled = answered;
       box.append(h('div.dr-num', {}, input, c.unit ? h('span', {}, prose(c.unit)) : null, go));
-      if (answered) box.append(h('p.dr-why', { tabindex: -1 }, h('strong', {}, right ? tx(D.right) : `${tx(D.wrong)} ${tx(D.rightIs)} ${String(c.answer).replace('.', language() === 'ru' ? ',' : '.')}${c.unit ? ` ${prose(c.unit)}` : ''}.`), ' ', prose(c.why)));
+      if (answered) box.append(h('p.dr-why', { tabindex: -1 }, h('strong', {}, right ? tx(D.right) : `${tx(D.wrong)} ${tx(D.rightIs)} ${String(c.answer).replace('.', language() === 'ru' ? ',' : '.')}${c.unit ? ` ${prose(c.unit).replace(/\.$/, '')}` : ''}.`), ' ', prose(c.why)));
     }
     return box;
   };
@@ -193,7 +197,7 @@ function headlineLines(item: Pick<HeadlineItem, 'facts' | 'minChars' | 'maxChars
   return [
     h('li', {}, mark(r.lengthOk), `${tx(D.hlLength)} ${item.minChars}–${item.maxChars}: ${nplural(r.chars, D.chars)}`),
     h('li', {}, mark(!r.missing.length), tx(D.hlMain), r.missing.length ? `: ${tx(D.missingWhat)} ${factText(item.facts, r.missing)}` : ''),
-    h('li', {}, mark(!r.wrong.length), tx(D.hlTrue), r.wrong.length ? `: ${r.wrong.map((id) => prose(item.facts.find((f) => f.id === id)!.explain ?? item.facts.find((f) => f.id === id)!.text)).join(' ')}` : ''),
+    h('li', {}, mark(!r.wrong.length), tx(D.hlTrue), r.wrong.length ? `: ${r.wrong.map((id) => { const f = item.facts.find((x) => x.id === id); return f ? prose(f.explain ?? f.text) : tx(D.hlNegated); }).join(' ')}` : ''),
     h('li', {}, mark(!r.bait.length), tx(D.hlBait), r.bait.length ? `: ${r.bait.map(q).join(', ')}` : ''),
     h('li', {}, mark(!r.question), tx(D.hlQuestion)),
     h('li', {}, mark(!r.style.length), tx(D.hlStyle), r.style.length ? `: ${r.style.map((x) => `${tx(STYLE_TEXT[x.kind])} (${q(x.sample)})`).join('; ')}` : ''),

@@ -169,16 +169,27 @@ const DENIED = [
 ].join('|');
 
 /** A wrong fact counts as stated only in a sentence that asserts it: a sentence that reports it as someone's claim, a doubt or a denial does not. A wrong figure is wrong anywhere. */
-function statesAsFact(f: TextFact, text: string): string | null {
+function statesAsFact(f: TextFact, text: string, headline = false): string | null {
   for (const s of sentencesOf(text)) {
     if (!states(f, s)) continue;
     if (f.figure) return s;
     const n = norm(s);
-    if (markRe(HEDGE).test(n) || markRe(REPORTED).test(n) || markRe(DENIED).test(n)) continue;
+    if (markRe(DENIED).test(n)) continue;
+    // A headline is remembered without its qualifiers: a rumour in it is wrong even with «пишут в чате».
+    if (headline) return s;
+    // «Похоже, управление действительно скрывало акт» is the writer's own conclusion, whatever doubt word it carries.
+    if (markRe(ASSERTS).test(n)) return s;
+    if (markRe(HEDGE).test(n) || markRe(REPORTED).test(n)) continue;
     return s;
   }
   return null;
 }
+
+/** Words that turn a doubt into the writer's own conclusion. */
+const ASSERTS = ['действительно|похоже|видимо|судя по всему|очевидно|на самом деле', 'indeed|apparently|clearly|evidently|in fact|it seems|seemingly'].join('|');
+
+/** A headline that denies the news it should report: «Проезд не подорожает». */
+const NEGATED_NEWS = ['(?<![\\p{L}])не (?:\\p{L}+ )?(?:подорож|закро|закрыва|повыс|измен|вырас)', "won't|will not|not (?:to )?(?:rise|go up|close|change)|no (?:rise|change|closure)"].join('|');
 
 // ── Headline ────────────────────────────────────────────────────────────────
 
@@ -193,8 +204,8 @@ export interface HeadlineItem {
 
 /** Bait that makes a reader click without telling them anything. */
 export const CLICKBAIT = [
-  'шок(?![\\p{L}])|шокир|вы не поверите|не поверите|узнайте|вот что|вот почему|вот как|такого еще не|вся правда|всё, что нужно знать|все, что нужно знать|эксклюзив|сенсац|срочно(?![\\p{L}])|жесть|скандал',
-  "shock|you won't believe|you will not believe|find out|here's why|here is why|here's what|here is what|this is why|the truth about|everything you need to know|exclusive|sensation|breaking|jaw-?dropping|mind-?blowing|scandal",
+  'шок(?![\\p{L}])|шокир|вы не поверите|не поверите|узнайте|вот что|вот почему|вот как|такого еще не|вся правда|всё, что нужно знать|все, что нужно знать|эксклюзив|сенсац|срочно(?![\\p{L}])|жесть|скандал|вот сколько|вот кто|вот где|только начало',
+  "shock|you won't believe|you will not believe|find out|here's why|here is why|here's what|here is what|this is why|the truth about|everything you need to know|exclusive|sensation|breaking|jaw-?dropping|mind-?blowing|scandal|here's how much|only the beginning|just the beginning",
 ].join('|');
 
 export interface HeadlineCheck {
@@ -212,9 +223,11 @@ export function checkHeadline(item: HeadlineItem, headline: string): HeadlineChe
   const h = headline.trim();
   const chars = [...h].length;
   const missing = item.facts.filter((f) => f.essential && !states(f, h)).map((f) => f.id);
-  const wrong = item.facts.filter((f) => f.wrong && statesAsFact(f, h)).map((f) => f.id);
+  const wrong = item.facts.filter((f) => f.wrong && statesAsFact(f, h, true)).map((f) => f.id);
+  // The main fact turned upside down: the marks are there, but the headline says it will not happen.
+  if (!missing.length && markRe(NEGATED_NEWS).test(norm(h)) && !item.facts.some((f) => f.wrong && markRe(DENIED).test(norm(h)) && f.marks.some((m) => markRe(m).test(norm(h))))) wrong.push('negated');
   const bait = [...norm(h).matchAll(new RegExp(`(?<![\\p{L}])(?:${CLICKBAIT})`, 'gu'))].map((m) => m[0]);
-  const question = /\?\s*$/.test(h);
+  const question = /\?\s*$/.test(h) || /^\S+\s+ли(?![\p{L}])/iu.test(h);
   const style = styleIssues(h, '');
   const lengthOk = chars >= item.minChars && chars <= item.maxChars;
   return { chars, lengthOk, missing, wrong, bait, question, style, passed: lengthOk && !missing.length && !wrong.length && !bait.length && !question && !style.length };
@@ -270,7 +283,7 @@ export interface QuoteItem {
 
 /** Verbs that judge the speaker instead of reporting their words. */
 export const LOADED_VERBS = [
-  'признал|признае|вынужден\\p{L}* призна|проговорил|похвастал|хвастает|пожаловал|жаловал|жалуется|сетует|сетовал|посетовал|сокруша|негодует|негодовал|возмутил|возмущается|разоткровенничал|оправдыва|отмахнул|огрызнул|уверяет|уверял|обрушил|как всегда|как обычно|в очередной раз|опять',
+  'признал|признае|вынужден\\p{L}* призна|проговорил|похвастал|хвастает|пожаловал|жаловал|жалуется|сетует|сетовал|посетовал|сокруша|негодует|негодовал|возмутил|возмущается|разоткровенничал|оправдыва|отмахнул|огрызнул|уверяет|уверял|обрушил|как всегда|как обычно|в очередной раз|опять|нагл|соизвол|справедливо|отмахнув|взвинти|возмущённ|возмущенн',
   'admitted|admits|acknowledged|acknowledges|confessed|confesses|boasted|boasts|bragged|brags|complained|complains|moaned|moans|whined|whinged|blurted|let slip|conceded|concedes|insisted|insists|claimed|claims|grumbled|ranted|snapped|lamented|lashed out|as usual|as always|once again',
 ].join('|');
 
@@ -337,6 +350,8 @@ export interface StoryMaterial {
 }
 
 export interface StoryAssignment {
+  /** Organisations whose decision the story reports: naming one as the subject of the lede attributes it. */
+  sources?: string[];
   id: string;
   /** The editor's brief. */
   brief: string;
@@ -377,7 +392,7 @@ export function checkStory(a: StoryAssignment, headline: string, text: string): 
   const byId = (id: string) => a.facts.find((f) => f.id === id)!;
   const ledeMissing = a.lede.filter((id) => !states(byId(id), first));
   // «Об этом сообщило управление» in the second sentence is a common way to attribute a lede.
-  const ledeAttributed = markRe(ATTRIBUTION).test(norm(first)) || (/^(?:об этом|о закрыт|о решени|такое решение|это решение|решение|this|the|it was)(?![\p{L}])/iu.test(second.trim()) && markRe(ATTRIBUTION).test(norm(second)));
+  const ledeAttributed = markRe(ATTRIBUTION).test(norm(first)) || (a.sources ?? []).some((x) => markRe(x).test(norm(first))) || (/^(?:об этом|о закрыт|о решени|такое решение|это решение|решение|this|the|it was)(?![\p{L}])/iu.test(second.trim()) && markRe(ATTRIBUTION).test(norm(second)));
   const missing = a.facts.filter((f) => f.essential && !states(f, text)).map((f) => f.id);
   const wrong = a.facts.flatMap((f) => {
     if (!f.wrong) return [];
