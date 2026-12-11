@@ -359,6 +359,22 @@ describe('spelling by ear (persona pass of 11.12.2026)', () => {
   });
 });
 
+describe('gap fill keeps what was typed (persona pass of 11.12.2026)', () => {
+  it('restores the typed words after a reload', async () => {
+    const { mountGaps } = await import('../src/engine/lang/gaps');
+    const ctx = { lessonId: 'en-b1.test', sectionId: 'gaps', level: 'base', complete: () => {}, record: () => {} } as never;
+    const a = document.createElement('div');
+    const m1 = mountGaps(a, { text: 'She [has] lived here [for] years.' }, ctx);
+    const first = a.querySelector<HTMLInputElement>('input.lang-gap')!;
+    first.value = 'has';
+    first.dispatchEvent(new Event('input'));
+    m1.dispose?.();
+    const b = document.createElement('div');
+    mountGaps(b, { text: 'She [has] lived here [for] years.' }, ctx);
+    expect(b.querySelector<HTMLInputElement>('input.lang-gap')!.value).toBe('has');
+  });
+});
+
 describe('module check result page (persona pass of 11.12.2026)', () => {
   it('lists missed questions first and on screen, not with the class of the skip link', async () => {
     const { examPage } = await import('../src/app/exam-page');

@@ -9,6 +9,7 @@ import { h } from '../../core/dom';
 import { fmt, t } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import { mountPlayer, type Player } from '../audio/player';
+import { loadDraft, saveDraft } from '../trainers/storage';
 import { checkGap } from './grade';
 import { S } from './strings';
 import './lang.css';
@@ -46,7 +47,7 @@ export function mountGaps(el: HTMLElement, p: GapsProps, ctx: WidgetCtx): Mounte
   const notes: HTMLElement[] = [];
   const para = h('div.lang-gaps', { lang: 'en' }, ...p.text.split(/\n\s*\n/).map((block) => h('p', {}, ...parseGaps(block).map((x) => {
     if (typeof x === 'string') return x;
-    const input = h('input.lang-gap', { type: 'text', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', 'aria-label': t(fmt(S.gapLabel, { n: ++n })), size: Math.max(3, x.answer.length + 1) }) as HTMLInputElement;
+    const input = h('input.lang-gap', { type: 'text', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', 'aria-label': t(fmt(S.gapLabel, { n: ++n })), size: Math.max(3, x.answer.length + 1), oninput: (e: Event) => { const i = e.target as HTMLInputElement; i.size = Math.max(3, x.answer.length + 1, i.value.length + 1); } }) as HTMLInputElement;
     const note = h('span.lang-gap-note.small', { 'aria-live': 'polite' });
     inputs.push({ input, gap: x });
     notes.push(note);
@@ -59,6 +60,13 @@ export function mountGaps(el: HTMLElement, p: GapsProps, ctx: WidgetCtx): Mounte
   const root = h('section.lang-trainer', {}, playerHost, para, h('div.tr-actions', {}, check, reveal), result);
   el.append(root);
   const player: Player | null = p.clip && p.course ? mountPlayer(playerHost, { course: p.course, clip: p.clip, transcript: 'none' }) : null;
+  // What the learner typed survives a reload, as the page promises for every action.
+  const key = `lang.gaps.${ctx.lessonId}.${ctx.sectionId}`;
+  const typed = loadDraft<string[]>(key, []);
+  inputs.forEach(({ input }, k) => {
+    if (typed[k]) { input.value = typed[k]; input.size = Math.max(input.size, typed[k].length + 1); }
+    input.addEventListener('input', () => saveDraft(key, inputs.map((x) => x.input.value)));
+  });
 
   check.addEventListener('click', () => {
     let right = 0;
