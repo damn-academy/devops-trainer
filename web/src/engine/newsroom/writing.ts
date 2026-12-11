@@ -281,7 +281,7 @@ export function checkPart(part: WritingPart, text: string, all: Readonly<Record<
         return i < 0 || i >= t.within;
       });
       const names = t.facts.map((id) => factById(part, id)!.text).map((x) => x.charAt(0).toLowerCase() + x.slice(1)).join(', ');
-      add('top', !lost.length, lost.map((f) => ({ text: f.text })), `${t.within}: ${names}`);
+      add('top', !lost.length, lost.map((f) => ({ text: f.text })), `${t.within} (${names})`);
     }
     if (part.last) {
       const early = part.last.facts.map((id) => factById(part, id)!).filter((f) => {
