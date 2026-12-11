@@ -334,7 +334,7 @@ describe('module check result page (persona pass of 11.12.2026)', () => {
     }
     // Only the first question explains how to answer.
     expect([...page.el.querySelectorAll<HTMLElement>('.quiz-item .task-guide')].filter((g) => !g.hidden)).toHaveLength(1);
-    [...page.el.querySelectorAll<HTMLButtonElement>('button')].find((b) => /Сдать проверку|Submit the check/.test(b.textContent ?? ''))!.click();
+    [...page.el.querySelectorAll<HTMLButtonElement>('button')].find((b) => /Завершить проверку|Finish the check/.test(b.textContent ?? ''))!.click();
     const items = [...page.el.querySelectorAll('.ex2-results li')];
     expect(items.length).toBe(10);
     expect(page.el.querySelectorAll('.ex2-results li.skip')).toHaveLength(0);
