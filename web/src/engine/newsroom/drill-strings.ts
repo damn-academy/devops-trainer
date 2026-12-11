@@ -53,6 +53,7 @@ export const D = {
   storyNotInMaterials: bi('— этих слов нет ни в одном материале, который можно цитировать.', '— these words are in none of the quotable materials.'),
   storyReply: bi('У обвинения есть ответ второй стороны', 'The accusation comes with the other side’s answer'),
   hlNegated: bi('Заголовок отрицает то, о чём сообщает новость.', 'The headline denies what the story reports.'),
+  howModel: bi('Как устроена модель читателей', 'How the reader model works'),
   materialsAgain: bi('Материалы задания ещё раз', 'The materials again'),
   storyReplyWhy: bi('вы приводите обвинение или слух из чата, но не приводите ответ управления, а он есть в материалах:', 'you report an accusation or a rumour from the chat but not the department’s answer, which is in the materials:'),
 };
@@ -104,6 +105,14 @@ export const W = {
   correctionMissing: bi('в опубликованной версии было число, которое оказалось неверным, а поправки нет. Исправить число незаметно нельзя, даже если ошибку принёс источник: читатели, которые видели первую версию, должны узнать об ошибке.', 'the published version had a figure that turned out to be wrong, and there is no correction. A figure may not be fixed without a note, even if the error came from a source: readers who saw the first version must learn of the error.'),
   correctionNotNeeded: bi('Поправка не нужна, и её нет', 'No correction is needed, and there is none'),
   correctionExtra: bi('в опубликованной версии ошибки не было, поэтому исправлять нечего. Поправку пишут об ошибке, которая была в тексте, а новые события сообщают в отметке об обновлении.', 'the published version had no error, so there is nothing to correct. A correction is about an error that was in the text; new events go in the update line.'),
+  ledeLength: bi('Слов в первой фразе не больше', 'Words in the first sentence, at most'),
+  ledeLong: bi('первая фраза длиннее, чем нужно: оставьте в ней главное, а подробности перенесите в следующие фразы', 'the first sentence is too long: keep the main point in it and move the details to the next sentences'),
+  paraLength: bi('Слов в первом абзаце не больше', 'Words in the first paragraph, at most'),
+  qcount: bi('Вопросов в списке не меньше', 'Questions in the list, at least'),
+  qdouble: bi('Ни один вопрос не спрашивает о двух вещах сразу', 'No question asks about two things at once'),
+  qdoubleWhy: bi('в одном вопросе спрятаны два, и собеседник ответит на тот, что ему удобнее. Разделите их.', 'two questions are folded into one, and the person will answer whichever suits them. Split them.'),
+  qleading: bi('Нет наводящих вопросов', 'No leading questions'),
+  qleadingWhy: bi('вопрос подсказывает ответ, который хочет услышать репортёр. Спросите так, чтобы собеседник мог ответить по-своему.', 'the question suggests the answer the reporter wants. Ask so that the person can answer in their own way.'),
   storyPart: bi('Текст после обновления', 'The text after the update'),
 };
 

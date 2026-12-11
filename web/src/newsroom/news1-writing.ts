@@ -11,6 +11,7 @@ import type { Rubric, RubricCriterion } from '../engine/quiz/rubric';
 import type { StoryMaterial, TextFact } from '../engine/newsroom/drills';
 import { ERROR_WORDS, type UpdateAssignment, type WritingTask } from '../engine/newsroom/writing';
 import { news1Data } from './news1-data';
+import { news2Writing } from './news2-writing';
 
 type Lang = 'ru' | 'en';
 
@@ -827,9 +828,35 @@ function build(lang: Lang) {
       bannedLabel: p('Поправка говорит только об ошибке', 'The correction is about the error only'),
     },
     error: '620',
+    staleFacts: ['old-date', 'old-count'],
     stale: [{ re: '12[:.]30', unless: p('вместо|а не|не в|перенес|раньше|изменил', 'instead of|instead|rather than|not at|not 12|moved|earlier|changed|brought forward'), explain: p('Автобус для старших классов теперь отходит в 12:15, а не в 12:30.', 'The bus for the older classes now leaves at 12:15, not 12:30.') }],
     rubric: RUBRICS.update,
   };
+
+  // ── The Experienced variants ─────────────────────────────────────────────
+  // At the Experienced level the same tasks come with a newsroom's tighter
+  // limits: a shorter text, a first sentence that fits a phone screen and, in
+  // the structure task, a first paragraph that can stand alone. The brief says
+  // so in the same words as the base brief, with the new numbers.
+  const harden = (t: WritingTask, swaps: [string, string][], extra: string, parts: NonNullable<WritingTask['hard']>['parts']) => {
+    let brief = t.brief;
+    for (const [from, to] of swaps) {
+      if (!brief.includes(from)) throw new Error(`${t.id}: «${from}» is not in the brief`);
+      brief = brief.replace(from, to);
+    }
+    t.hard = { brief: `${brief} ${extra}`, parts };
+  };
+  const firstLine = (n: number) => p(`Первая фраза — не длиннее ${n} слов: так её целиком видно в ленте на телефоне.`, `The first sentence may be no longer than ${n} words, so that it fits whole in a phone feed.`);
+  harden(history, [[p('от 12 до 40 слов', '12 to 40 words'), p('от 12 до 30 слов', '12 to 30 words')]], p('Так короче, чем писали в 1865 году, и так пишут сегодня.', 'That is tighter than 1865, and it is how ledes are written today.'), { lede: { max: 30 } });
+  harden(release, [[p('от 50 до 120 слов', '50 to 120 words'), p('от 50 до 90 слов', '50 to 90 words')]], firstLine(30), { text: { max: 90, ledeMax: 30 } });
+  harden(neutral, [[p('от 60 до 130 слов', '60 to 130 words'), p('от 60 до 100 слов', '60 to 100 words')]], firstLine(30), { text: { max: 100, ledeMax: 30 } });
+  harden(sourcing, [[p('от 80 до 160 слов', '80 to 160 words'), p('от 80 до 130 слов', '80 to 130 words')]], firstLine(30), { text: { max: 130, ledeMax: 30 } });
+  harden(quotes, [[p('от 70 до 150 слов', '70 to 150 words'), p('от 70 до 120 слов', '70 to 120 words')]], firstLine(30), { text: { max: 120, ledeMax: 30 } });
+  harden(ledes, [[p('от 12 до 40 слов', '12 to 40 words'), p('от 12 до 25 слов', '12 to 25 words')]], p('Так пишут лиды для уведомлений и ленты: каждое слово должно работать.', 'That is the length of a lede for a push alert or a feed: every word has to work.'), { night: { max: 25 }, trees: { max: 25 }, er: { max: 25 } });
+  harden(structure, [[p('от 150 до 260 слов', '150 to 260 words'), p('от 150 до 220 слов', '150 to 220 words')]], p('Первая фраза — не длиннее 30 слов, а первый абзац — не длиннее 45: редактор поставит его в ленту отдельно, и он должен быть понятен без остального текста.', 'The first sentence may be no longer than 30 words and the first paragraph no longer than 45: the editor will run it alone in the feed, and it must make sense without the rest.'), { text: { max: 220, ledeMax: 30, firstParaMax: 45 } });
+  harden(numbers, [[p('от 70 до 150 слов', '70 to 150 words'), p('от 70 до 120 слов', '70 to 120 words')]], firstLine(30), { text: { max: 120, ledeMax: 30 } });
+  harden(headlines, [[p('от 30 до 80 знаков', '30 to 80 characters'), p('от 30 до 60 знаков', '30 to 60 characters')], [p('от 20 до 70 знаков', '20 to 70 characters'), p('от 20 до 50 знаков', '20 to 50 characters')]], p('Это лимиты мобильной ленты и уведомлений крупных изданий.', 'Those are the limits of a mobile feed and of push alerts at large outlets.'), { headline: { max: 60 }, push: { max: 50 } });
+  harden(update, [], p('Обновлённый текст — не длиннее 90 слов, а первая фраза — не длиннее 30: читатель, который открыл новость второй раз, должен сразу увидеть, что изменилось.', 'The updated story may be no longer than 90 words, and its first sentence no longer than 30: a reader opening the story a second time must see at once what has changed.'), { text: { max: 90, ledeMax: 30 } });
 
   return { tasks: { history, release, neutral, sourcing, quotes, ledes, structure, numbers, headlines, update }, SECOND };
 }
@@ -843,7 +870,7 @@ export function news1Writing(language: Lang): News1Writing {
   return language === 'en' ? EN : RU;
 }
 
-/** A writing task by id in a language. */
+/** A writing task of the journalist courses by id in a language. */
 export function writingTask(id: string, language: Lang): WritingTask | undefined {
-  return Object.values(news1Writing(language).tasks).find((t) => t.id === id);
+  return [...Object.values(news1Writing(language).tasks), ...Object.values(news2Writing(language).tasks)].find((t) => t.id === id);
 }

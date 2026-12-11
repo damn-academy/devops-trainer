@@ -8,6 +8,7 @@
 // and names stay the same.
 
 import type { DrillSet, HeadlineItem, QuoteItem, StoryAssignment } from '../engine/newsroom/drills';
+import { news2Data } from './news2-data';
 
 type Lang = 'ru' | 'en';
 
@@ -502,7 +503,7 @@ export function news1Data(language: Lang): News1Data {
   return language === 'en' ? EN : RU;
 }
 
-/** Every drill set in a language, by id. */
+/** Every drill set of the journalist courses in a language, by id. */
 export function drillSet(id: string, language: Lang): DrillSet | undefined {
-  return Object.values(news1Data(language).drills).find((d) => d.id === id);
+  return [...Object.values(news1Data(language).drills), ...Object.values(news2Data(language).drills)].find((d) => d.id === id);
 }

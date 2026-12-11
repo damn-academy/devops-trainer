@@ -338,9 +338,14 @@ describe('test assignment, part 2', () => {
   });
   it('the old date, the old count and the old bus time are caught', () => {
     const r = checkUpdate(S, PUBLISHED, LINE, HL, PUBLISHED, NOTE);
-    expect(r.story.wrong.map((w) => w.id)).toEqual(expect.arrayContaining(['old-date', 'old-count']));
+    // The outdated date and count are listed sentence by sentence under the outdated check, not once among wrong facts.
+    expect(r.story.wrong.map((w) => w.id)).not.toContain('old-date');
     expect(r.story.missing).toContain('when');
-    expect(r.stale.length).toBe(1);
+    const samples = r.stale.map((x) => x.sample).join(' | ');
+    expect(samples).toMatch(/1 февраля/);
+    expect(samples).toMatch(/620/);
+    expect(samples).toMatch(/12:30/);
+    expect(r.passed).toBe(false);
   });
   it('no correction is needed when the published story had no count, and a date change is not an error', () => {
     const noCount = PUBLISHED.replace('620 учеников', 'ученики');

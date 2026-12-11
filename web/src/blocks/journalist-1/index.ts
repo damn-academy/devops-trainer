@@ -250,8 +250,8 @@ export const JOURNALIST1_LESSONS: Lesson[] = [
   lesson({
     id: 'journalist-1.headlines',
     title: bi('Как написать заголовок новости', 'Headlines'),
-    summary: bi('Каким должен быть заголовок новости, что добавляет подзаголовок, чем вредит кликбейт и почему заголовок-вопрос почти всегда обман.', 'What a news headline must do, what the subhead adds, how clickbait does harm, and why a question headline is nearly always a trick.'),
-    minutes: 35,
+    summary: bi('Каким должен быть заголовок новости, что добавляет подзаголовок, чем вредит кликбейт, почему заголовок-вопрос почти всегда обман и как редакции сравнивают два заголовка.', 'What a news headline must do, what the subhead adds, how clickbait does harm, why a question headline is nearly always a trick, and how newsrooms compare two headlines.'),
+    minutes: 45,
     sections: [
       { id: 'why', kind: 'text', step: 'hook', body: bi(
         'Большинство людей видят только заголовок: в ленте соцсети, в поиске, в уведомлении на телефоне. Для них заголовок и есть вся новость. Поэтому заголовок должен быть точным сам по себе, без текста под ним, и не обещать больше, чем в тексте есть.',
@@ -264,6 +264,10 @@ export const JOURNALIST1_LESSONS: Lesson[] = [
         'Below the headline there is usually a subhead (British papers call it a standfirst): a line or two giving the second most important point, such as whom the decision affects or what stays the same. A subhead does not repeat the headline in other words, or readers spend time and learn nothing new. A push notification cuts the story down even further: it keeps what the story is about and the day the change takes effect, and readers get the details when they open the story.\n\nFirst you judge headlines for one story, then write your own, and the AI grades its accuracy and clarity, backing each score with a quote.') },
       drill('news1.headline-errors'),
       { id: 'desk', kind: 'widget', step: 'practice', widget: 'news.headline' },
+      { id: 'ab', kind: 'text', step: 'explain', body: bi(
+        'Многие редакции проверяют заголовки на читателях: показывают одной половине аудитории один вариант, другой — второй, и смотрят, какой открывают чаще. Такая проверка называется A/B-тестом. Опасность в том, что по одним щелчкам почти всегда побеждает приманка. Поэтому редакция смотрит ещё и на то, сколько людей узнали новость из заголовка, не открывая её, и сколько открыли и разочаровались. Ниже вы сравните два своих заголовка на модели читателей и увидите, как это выглядит.',
+        'Many newsrooms test headlines on readers: they show one variant to half the audience and another to the other half, and see which gets opened more. This is called an A/B test. The danger is that on clicks alone bait nearly always wins. So a newsroom also looks at how many people learned the news from the headline without opening the story, and how many opened it and were let down. Below you compare two headlines of your own on a reader model and see what that looks like.') },
+      { id: 'abtest', kind: 'widget', step: 'practice', widget: 'news.abtest' },
     ],
   }),
   lesson({

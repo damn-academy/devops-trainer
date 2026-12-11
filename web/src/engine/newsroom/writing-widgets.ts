@@ -16,7 +16,7 @@ import { D, W, q } from './drill-strings';
 import { prose } from './world';
 import { rubricPrompt, type StoryMaterial } from './drills';
 import { button, frame, language, load, mark, rubricBlock, save, storyLines } from './drill-widgets';
-import { checkUpdate, checkWriting, writingText, type PartCheck, type RuleResult, type WritingPart } from './writing';
+import { checkUpdate, checkWriting, forLevel, writingText, type PartCheck, type RuleResult, type WritingPart } from './writing';
 import type { StyleIssue } from './claims';
 import { words } from '../quiz/rubric';
 
@@ -34,6 +34,7 @@ const LABEL: Record<RuleResult['rule'], typeof W.lede> = {
   length: W.length, lede: W.lede, ledeSource: W.ledeSource, facts: W.facts, wrong: W.wrong, attributed: W.attributed, opinions: W.opinions,
   quotes: W.quotes, exact: W.exact, meaning: W.meaning, reply: W.reply, loaded: W.loaded, banned: W.banned, needs: W.banned,
   bait: W.bait, question: W.question, style: W.style, paragraphs: W.paragraphs, top: W.top, last: W.last, repeat: W.repeat,
+  ledeLength: W.ledeLength, paraLength: W.paraLength, qcount: W.qcount, qdouble: W.qdouble, qleading: W.qleading,
 };
 
 /** The list of checks of one field. */
@@ -42,9 +43,16 @@ function partLines(part: WritingPart, c: PartCheck): HTMLElement[] {
     let label = r.label ?? tx(LABEL[r.rule]);
     if (r.rule === 'length') label = sizeText(part, c.size);
     if (r.rule === 'paragraphs') label = `${tx(W.paragraphs)} ${part.paragraphs}`;
+    if (r.rule === 'ledeLength') label = `${tx(W.ledeLength)} ${part.ledeMax}`;
+    if (r.rule === 'paraLength') label = `${tx(W.paraLength)} ${part.firstParaMax}`;
+    if (r.rule === 'qcount') label = `${tx(W.qcount)} ${part.questions?.min}`;
     if (r.rule === 'top') label = `${tx(W.top)} ${r.label}`;
     let notes = r.notes;
     let tail = '';
+    if ((r.rule === 'qdouble' || r.rule === 'qleading' || r.rule === 'ledeLength') && notes.length) {
+      const why = tx(r.rule === 'qdouble' ? W.qdoubleWhy : r.rule === 'qleading' ? W.qleadingWhy : W.ledeLong);
+      notes = notes.map((n) => ({ sample: n.sample, text: why }));
+    }
     if (r.rule === 'facts' || r.rule === 'lede' || r.rule === 'top' || r.rule === 'reply') {
       tail = notes.length ? ` — ${tx(D.missingWhat)} ${notes.map((n) => prose(n.text.charAt(0).toLowerCase() + n.text.slice(1))).join('; ')}` : '';
       notes = [];
@@ -92,11 +100,12 @@ function field(part: WritingPart, value: string, onInput: (v: string) => void): 
 
 export function mountWrite(el: HTMLElement, props: unknown, ctx: WidgetCtx, service: ExchangeAi = ai()): Mounted {
   const { root, done } = frame(el);
-  const task = writingTask((props as { task?: string } | undefined)?.task ?? '', language());
-  if (!task) {
+  const found = writingTask((props as { task?: string } | undefined)?.task ?? '', language());
+  if (!found) {
     root.textContent = tx(W.missing);
     return { dispose: done };
   }
+  const task = forLevel(found, ctx.level);
   const texts: Record<string, string> = load<Record<string, string>>(`w.${task.id}`) ?? {};
   const result = h('div', { role: 'status', style: 'scroll-margin-top: 6rem' });
   let ex: Exchange | undefined;

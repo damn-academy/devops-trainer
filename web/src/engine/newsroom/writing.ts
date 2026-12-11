@@ -105,6 +105,12 @@ export interface WritingPart {
   notSame?: string;
   /** Loaded speech verbs are checked unless this is false. */
   loaded?: boolean;
+  /** The most words the first sentence (the lede) may have. */
+  ledeMax?: number;
+  /** The most words the first paragraph may have. */
+  firstParaMax?: number;
+  /** A list of interview questions, one per line: at least `min` questions, none double or leading. */
+  questions?: { min: number };
 }
 
 export interface WritingTask {
@@ -116,13 +122,54 @@ export interface WritingTask {
   rubric: Rubric;
   /** What the AI grades, for its prompt («a news item written from a press release»). */
   what: string;
+  /** The task at the Experienced level: a new brief, more materials and stricter parts. */
+  hard?: HardVariant;
 }
+
+/** What changes in a task at the Experienced level. */
+export interface HardVariant {
+  /** The brief at this level (it names the new limits). */
+  brief: string;
+  /** Materials added after the task's own (a second piece of news, a source not to be trusted). */
+  materials?: StoryMaterial[];
+  /** Changes to parts by id: new limits and rules, plus facts and banned words added to the part's own. */
+  parts?: { [id: string]: Partial<WritingPart> & { addFacts?: TextFact[]; addBanned?: Banned[]; addNeeds?: Needs[] } };
+}
+
+/** The task as the learner at this level sees it. */
+export function forLevel(task: WritingTask, level: string): WritingTask {
+  const hv = task.hard;
+  if (level !== 'experienced' || !hv) return task;
+  return {
+    ...task,
+    brief: hv.brief,
+    materials: [...task.materials, ...(hv.materials ?? [])],
+    parts: task.parts.map((p) => {
+      const c = hv.parts?.[p.id];
+      if (!c) return p;
+      const { addFacts, addBanned, addNeeds, ...rest } = c;
+      return { ...p, ...rest, facts: [...(p.facts ?? []), ...(addFacts ?? [])], banned: [...(p.banned ?? []), ...(addBanned ?? [])], needs: [...(p.needs ?? []), ...(addNeeds ?? [])] };
+    }),
+  };
+}
+
+/** A question that leads the person to the answer the reporter wants. */
+export const LEADING = [
+  'не кажется ли|не считаете ли|не думаете ли|не правда ли|не так ли|согласитесь|признайте|разве|неужели|ведь|правда же|наверное, вы|вы же',
+  "isn't it|aren't you|don't you (?:think|agree)|wouldn't you (?:say|agree)|surely|admit|you must|isn't that|wasn't it|right\\?|correct\\?|you would agree",
+].join('|');
+/** Two questions in one: «Сколько стоит ремонт и почему его отложили?». */
+export const DOUBLE = [
+  '(?: и|, а| а также) (?:почему|зачем|как|когда|сколько|кто|где|каким|какие|какой|что)(?![\\p{L}])',
+  '(?:,? and|,? as well as) (?:why|how|when|who|where|which|what)(?![\\p{L}])',
+].join('|');
 
 // ── Checks ──────────────────────────────────────────────────────────────────
 
 export type RuleCode =
   | 'length' | 'lede' | 'ledeSource' | 'facts' | 'wrong' | 'attributed' | 'opinions' | 'quotes' | 'exact' | 'meaning'
-  | 'reply' | 'loaded' | 'banned' | 'needs' | 'bait' | 'question' | 'style' | 'paragraphs' | 'top' | 'last' | 'repeat';
+  | 'reply' | 'loaded' | 'banned' | 'needs' | 'bait' | 'question' | 'style' | 'paragraphs' | 'top' | 'last' | 'repeat'
+  | 'ledeLength' | 'paraLength' | 'qcount' | 'qdouble' | 'qleading';
 
 /** One note under a rule: an explanation, optionally with the fragment of the learner's text it is about. */
 export interface Note {
@@ -185,6 +232,22 @@ export function checkPart(part: WritingPart, text: string, all: Readonly<Record<
     const alt = (part.ledeAny ?? []).some((id) => states(factById(part, id)!, first));
     const missing = alt ? [] : part.lede.filter((id) => !states(factById(part, id)!, first));
     add('lede', !missing.length, missing.map((id) => ({ text: factById(part, id)!.text })));
+  }
+  if (part.ledeMax) {
+    const n = words(bodySentences[0] ?? '').length;
+    add('ledeLength', n <= part.ledeMax, n > part.ledeMax ? [{ sample: bodySentences[0], text: '' }] : []);
+  }
+  if (part.firstParaMax) {
+    const first = paragraphsOf(body)[0] ?? '';
+    add('paraLength', words(first).length <= part.firstParaMax);
+  }
+  if (part.questions) {
+    const qs = paragraphsOf(text).map((l) => l.replace(/^\s*(?:\d+[.)]|[-–—•*])\s*/u, ''));
+    add('qcount', qs.filter((l) => /\?\s*$/.test(l)).length >= part.questions.min);
+    const double = qs.filter((l) => (l.match(/\?/g) ?? []).length > 1 || new RegExp(DOUBLE, 'u').test(norm(l)));
+    add('qdouble', !double.length, double.map((x) => ({ sample: x, text: '' })));
+    const leading = qs.filter((l) => markRe(LEADING).test(norm(l)));
+    add('qleading', !leading.length, leading.map((x) => ({ sample: x, text: '' })));
   }
   if (part.ledeSource) {
     const [first = '', second = ''] = bodySentences;
@@ -337,6 +400,12 @@ export interface UpdateAssignment {
   error: string;
   /** Clock times and other raw figures that are no longer right, with the words that make a mention of them correct. */
   stale: { re: string; unless: string; explain: string }[];
+  /**
+   * Wrong facts of the story that were true before the new facts arrived (the
+   * old date, the old count): they are reported as outdated, in every sentence
+   * of the headline and the text, rather than as a rumour stated as fact.
+   */
+  staleFacts?: string[];
   rubric: Rubric;
 }
 
@@ -350,10 +419,16 @@ export interface UpdateCheck {
 }
 
 export function checkUpdate(u: UpdateAssignment, published: string, line: string, headline: string, text: string, note: string): UpdateCheck {
-  const story = checkStory(u.story, headline, text);
+  const outdated = new Set(u.staleFacts ?? []);
+  const story = checkStory({ ...u.story, facts: u.story.facts.filter((f) => !outdated.has(f.id)) }, headline, text);
   const lineCheck = checkPart(u.line, line);
   const stale: Note[] = [];
-  for (const s of sentencesOf(text)) for (const x of u.stale) if (new RegExp(x.re, 'u').test(s) && !markRe(x.unless).test(norm(s))) stale.push({ sample: s, text: x.explain });
+  // Every sentence that still gives an outdated figure is listed, the headline first, so one check shows all the places to fix.
+  const all = [...(headline.trim() ? [headline.trim()] : []), ...sentencesOf(text)];
+  for (const s of all) {
+    for (const x of u.stale) if (new RegExp(x.re, 'u').test(s) && !markRe(x.unless).test(norm(s))) stale.push({ sample: s, text: x.explain });
+    for (const f of u.story.facts) if (outdated.has(f.id) && statesAsFact(f, s)) stale.push({ sample: s, text: f.explain ?? f.text });
+  }
   const needed = markRe(u.error).test(norm(published));
   const written = !!note.trim();
   const check = written ? checkPart(u.note, note) : null;
