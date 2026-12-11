@@ -35,7 +35,7 @@ function lesson(l: Omit<Lesson, 'block' | 'tier' | 'introduces' | 'uses' | 'sour
 }
 
 const write = (task: string) => ({ id: 'write', kind: 'widget' as const, step: 'practice' as const, widget: 'news.write', props: { task } });
-const drill = (set: string) => ({ id: 'trainer', kind: 'widget' as const, step: 'practice' as const, widget: 'news.drill', props: { set } });
+const drill = (set: string, id = 'trainer') => ({ id, kind: 'widget' as const, step: 'practice' as const, widget: 'news.drill', props: { set } });
 
 export const JOURNALIST1_LESSONS: Lesson[] = [
   lesson({
@@ -205,7 +205,7 @@ export const JOURNALIST1_LESSONS: Lesson[] = [
       { id: 'break', kind: 'text', step: 'explain', body: bi(
         'Перевёрнутую пирамиду нарушают сознательно, когда другая форма лучше служит читателю. В репортаже и очерке о человеке текст начинают со сцены, а главное сообщают во втором или третьем абзаце: такую форму называют отложенным лидом. Когда читателю важно не только чем всё кончилось, но и как это происходило, например в истории о долгом судебном деле или о ночи, когда спасатели выводили людей из горящего дома, берут смешанную форму. Главное сообщают в лиде, как в пирамиде, а затем рассказывают события по порядку. Срочную новость, которую читают на ходу, по-прежнему пишут пирамидой, потому что у читателя нет времени ждать сцены.',
         'The inverted pyramid is broken on purpose when another form serves readers better. A feature or a profile opens with a scene and gives the news in the second or third paragraph: this is called a delayed lede. When readers care not only about how things ended but also about how they unfolded, as in a long court case or a night when rescuers got people out of a burning building, a mixed form is used. The news goes in the lede, as in a pyramid, and then the events are told in order. Breaking news read on the move is still written as a pyramid, because readers have no time to wait for a scene.') },
-      drill('news1.forms'),
+      drill('news1.forms', 'forms'),
     ],
   }),
   lesson({
