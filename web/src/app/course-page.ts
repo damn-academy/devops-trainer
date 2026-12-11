@@ -5,7 +5,8 @@ import { registry } from '../core/registry';
 import { store } from '../core/store';
 import { productById } from '../core/products';
 import type { CourseModule } from '../core/types';
-import { blockCrumbs, emptyState, setTitle, type Page } from './common';
+import { blockCrumbs, chosenLevel, emptyState, setTitle, type Page } from './common';
+import { UI } from '../core/i18n';
 import { certificateSection } from './certificate';
 import { lessonStatus } from './status';
 import { PRESENTER_UI, presenterOn } from './presenter';
@@ -30,6 +31,9 @@ export function coursePage(id: string): Page {
   return { el: h('div.courses-page', {}, blockCrumbs(id),
     h('h1', {}, t(product.title)),
     h('p.lede', {}, t(product.subtitle ?? product.summary)),
+    // The level changes only how lessons are told; it is chosen on the block page.
+    h('p.small.course-level', {}, t(bi('Уровень подачи: ', 'Your level: ')), h('strong', {}, t(UI.levels[chosenLevel(id) ?? 'beginner'])), ' · ',
+      h('a', { href: href({ name: 'block', id }) }, t(bi('сменить уровень', 'change the level')))),
     ...groups.map((group, gi) => group.title && !group.lessons.length ? h('section.course-module.coming', {},
       h('h2', {}, t(group.title)),
       // A module listed in the plan whose lessons are not written yet (a language level built module by module).

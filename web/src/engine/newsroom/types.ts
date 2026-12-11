@@ -253,6 +253,8 @@ export interface LogEntry {
   fallback?: boolean;
   /** A free-text move that matches no action of the shift. */
   noMove?: boolean;
+  /** The minute the action finished (a call, a visit or a publication takes time). */
+  done?: number;
 }
 
 export interface GameState {

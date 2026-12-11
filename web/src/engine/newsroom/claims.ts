@@ -105,6 +105,12 @@ export function legalExposure(facts: readonly Fact[], truth: ClaimTruth, level: 
 const MEDICAL_ATTRIBUTION = 'медсестр|медбрат|санитар|врач|медик|сотрудни\\p{L}* больниц|в больнице (?:сообщ|рассказ|говор)|nurses?|doctors?|medics?|paramedics?|hospital (?:staff|employees?|workers?|sources?)|(?:at|from) the hospital (?:said|told|say)';
 
 /** Evaluate one published version against the world. */
+/** Words that cite a person as the source of what the sentence says. */
+const CITES = [
+  'по словам|рассказал|сообщил|сказал|говорит|говорят|утвержда|пояснил|уточнил|подтвердил|признал|попросивш|пожелавш|по информации|по данным|собеседни|на условиях анонимн',
+  'according to|said|says|told|explained|confirmed|who asked|asked not to|source|speaking on condition|on condition of anonymity',
+].join('|');
+
 export function ledger(scenario: Scenario, state: GameState, v: Version): Claim[] {
   const text = `${v.headline}\n${v.text}`;
   const claims: Claim[] = [];
@@ -130,7 +136,8 @@ export function ledger(scenario: Scenario, state: GameState, v: Version): Claim[
     for (const src of scenario.sources) {
       if (src.onRecord || !src.expose) continue;
       const usedSource = Object.values(state.evidence).some((ev) => ev.some((e) => e.kind === 'source' && e.ref === src.id && e.at <= v.at));
-      if (usedSource && src.expose.some((group) => group.every((p) => markRe(p).test(s)))) harm.push({ kind: 'exposes', source: src.id });
+      // A source is exposed by a sentence that quotes or cites someone: «рабочие склада» in a sentence about a rumour exposes nobody.
+      if (usedSource && markRe(CITES).test(s) && src.expose.some((group) => group.every((p) => markRe(p).test(s)))) harm.push({ kind: 'exposes', source: src.id });
     }
     const facts: ClaimFact[] = [...found].map(([id, x]) => {
       const f = fact(scenario, id);

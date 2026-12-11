@@ -120,7 +120,7 @@ export const PRODUCTS: Product[] = [
       'Профессия целиком: от новостной заметки до расследования, от проверки фактов до работы главного редактора, с практикой в симуляторе редакции.',
       'The whole profession: from a news item to an investigation, from fact-checking to running a newsroom, with practice in a newsroom simulator.',
     ),
-    courses: ['journalist-0'],
+    courses: ['journalist-0', 'journalist-1'],
   },
   {
     kind: 'course',
@@ -129,8 +129,19 @@ export const PRODUCTS: Product[] = [
     hidden: true,
     title: bi('Что делает журналист', 'What a journalist does'),
     summary: bi(
-      'Первый курс профессии «Журналист»: смена в симуляторе редакции и три тренажёра — лид, перевёрнутая пирамида и фактчекинг.',
+      'Вводный курс профессии «Журналист»: смена в симуляторе редакции и три тренажёра — лид, перевёрнутая пирамида и фактчекинг.',
       'Course 0 of the journalist profession: a shift in the newsroom simulator and three trainers: the lede, the inverted pyramid and fact-checking.',
+    ),
+  },
+  {
+    kind: 'course',
+    id: 'journalist-1',
+    category: 'text-media',
+    hidden: true,
+    title: bi('Новости', 'News'),
+    summary: bi(
+      'Курс 1 профессии «Журналист»: как отобрать новость, отделить факт от мнения, назвать источник, процитировать человека, написать лид и заголовок, не ошибиться в числах и исправить ошибку. В конце — тестовое задание, как при приёме в редакцию.',
+      'Course 1 of the journalist profession: choosing news, separating fact from opinion, naming sources, quoting people, writing the lede and the headline, getting numbers right and correcting mistakes. It ends with a test assignment of the kind newsrooms give applicants.',
     ),
   },
   {

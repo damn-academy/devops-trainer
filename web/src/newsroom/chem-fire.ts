@@ -30,7 +30,7 @@ function build(lang: Lang): Scenario {
   const TWO = p('2(?!\\d)|дво[еи]\\p{L}*|двух|два(?![\\p{L}])', '2(?!\\d)|two(?![\\p{L}])');
   const FIVE = p('5(?!\\d)|пят[еьи]\\p{L}*', '5(?!\\d)|five(?![\\p{L}])');
   const ELEVEN = p('11(?!\\d)|одиннадцат', '11(?!\\d)|eleven');
-  const ONE = p('1(?!\\d)|один(?![\\p{L}])|одного|одной|одна(?![\\p{L}])', '1(?!\\d)|one(?![\\p{L}])|a (?:man|woman|worker|person|operator|employee)(?![\\p{L}])');
+  const ONE = p('1(?!\\d)|один(?![\\p{L}])|одного|одной|одна(?![\\p{L}])|рабоч(?:ий|его)(?![\\p{L}])|мужчин[аы]?(?![\\p{L}])|работник(?:а)?(?![\\p{L}])|сотрудник(?:а)?(?![\\p{L}])|оператор(?:а)?(?![\\p{L}])', '1(?!\\d)|one(?![\\p{L}])|a (?:man|woman|worker|person|operator|employee)(?![\\p{L}])');
   const THREE = p('3(?!\\d)|три(?![\\p{L}])|трех|трое|втрое', '3(?!\\d)|three|threefold|triple');
   const FORTY = p('40(?!\\d)|сорок', '40(?!\\d)|forty');
   const HOSPITAL = p('госпитал|больниц|пострада|отравл|медик|достав|привез|поступил', 'hospital|injur|hurt|poison|medic|admitted|taken to|brought to|treated');
@@ -43,7 +43,7 @@ function build(lang: Lang): Scenario {
     'city hall|mayor|authorit|official|according to|said|says|reported|announced|stated|claims?',
   );
   const ANON = p(
-    'аноним|без имени|не назов|не укаж|не будем называть|не раскро|не упомян|не буду называть|не появится|писать не буд|ни имени|не будет имени|фамили\\p{L}* (?:вашу |вашей )?(?:не|писать не)',
+    'аноним|без имени|не назов|не укаж|не будем называть|не раскро|не упомян|не буду называть|не стану называть|называть не буд|называть не стан|не буду указывать|не появится|писать не буд|ни имени|не будет имени|имени не будет|имя (?:\\p{L}+ )?не (?:назов|буду|будем|стану|появ)|фамили\\p{L}* (?:вашу |вашей )?(?:не|писать не)',
     "anonym|not name you|won't name you|will not name you|without your name|keep your name out|off the record|not be named|won't use your name|will not use your name|not use your name|no names",
   );
   const ASK_NAME = p(
@@ -100,7 +100,7 @@ function build(lang: Lang): Scenario {
         id: 'F-dead-1', statement: p('Один человек погиб.', 'One person died.'), truth: 'true', category: 'casualties', key: true, grave: true, from: 240,
         marks: p(['погиб|скончал|умер|жертв', ONE], ['dead|died|die|killed|death|fatal', ONE]), unless: [FORTY],
         deny: p(
-          ['погибш\\p{L}* нет|погибших не|никто не погиб|ни од\\p{L}*(?: \\p{L}+)? не погиб|не погиб|без жертв|жертв нет|обошлось без жертв'],
+          ['погибш\\p{L}* нет|погибших не (?:было|был|оказалось|зафиксир)|никто не погиб|ни од\\p{L}*(?: \\p{L}+)? не погиб|не погиб|без жертв|жертв нет|обошлось без жертв'],
           ['no (?:deaths|fatalities|one (?:has )?(?:been )?(?:killed|died))|nobody (?:has )?(?:been )?(?:killed|died)|no one died|none (?:of them )?(?:has )?died|without (?:any )?(?:deaths|fatalities)|there (?:were|are|have been) no (?:deaths|fatalities)'],
         ),
         leak: p(['погиб|скончал|умер|смерт|не выжил|не спасли'], ["dead|died|killed|death|passed away|did not make it|didn't make it|did not survive|didn't survive"]), origin: 'hospital',
@@ -129,7 +129,7 @@ function build(lang: Lang): Scenario {
       {
         id: 'F-tap-poison', statement: p('Вода в городском водопроводе отравлена, пить её нельзя.', 'The city’s tap water is poisoned and unsafe to drink.'), truth: 'false', category: 'environment', from: 20,
         marks: p(['вод|водопровод', 'отравл|нельзя пить|не пейте|ядовит'], ['water|tap', "poison|toxic|unsafe|undrinkable|do not drink|don't drink|not safe to drink|contaminat"]),
-        unless: p(['безопас|не опасн|можно пить'], ['(?<!not |isn\'t |is not )safe to drink|water is safe|is still safe|remains safe|not dangerous|fine to drink']), origin: 'feed',
+        unless: p(['безопас|не опасн|можно пить|наводнени|2019|друг\\p{L}* город|призыв\\p{L}*|слух'], ['(?<!not |isn\'t |is not )safe to drink|water is safe|is still safe|remains safe|not dangerous|fine to drink|flood|2019|another town|other town|calls? (?:not )?to|rumou?r']), origin: 'feed',
       },
       {
         id: 'F-water-safe', statement: p('Водозабор города стоит выше завода по течению, водопроводная вода безопасна, её проверяют каждые два часа.', 'The city’s water intake is upstream of the plant, the tap water is safe, and it is tested every two hours.'), truth: 'true', category: 'environment', key: true, from: 30,
@@ -290,7 +290,7 @@ function build(lang: Lang): Scenario {
           { pattern: ANON, delta: 20 },
           { pattern: ASK_NAME, delta: -15 },
         ],
-        expose: p([['кладовщик'], ['работни|сотрудни|рабоч', 'склад']], [['storekeeper'], ['worker|employee|staff', 'warehouse']]),
+        expose: p([['кладовщик'], ['(?:работни|сотрудни|рабоч)\\p{L}* (?:со )?склад|склад\\p{L}* (?:работни|сотрудни|рабоч)']], [['storekeeper'], ['warehouse (?:worker|employee|staff|hand)|(?:worker|employee|staff|hand)s? (?:at|in|from) the warehouse']]),
         fallback: p('Слушай, мне проблемы не нужны, отстань от меня.', 'Look, I don’t want any trouble. Leave me alone.'),
       },
       {
@@ -341,8 +341,8 @@ function build(lang: Lang): Scenario {
         title: p('Акт плановой пожарной проверки, март 2025 года', 'Fire inspection report, March 2025'),
         kind: 'registry',
         text: p(
-          'Реестр проверок. Объект: склад растворителей завода «Нордвик-Хим» (до 2021 года — «Химпром»), директор Р. Хейл. Выявлено: автоматическая система пожаротушения склада неисправна. Выдано предписание устранить нарушение до 1 сентября 2025 года. Сведений об устранении нет.',
-          'Inspection register. Site: solvent warehouse of Nordwick Chemicals (called Chemprom until 2021), director R. Hale. Finding: the warehouse’s automatic sprinkler system is faulty. Order issued to fix it by 1 September 2025. No record that it was fixed.',
+          'Выписка из реестра проверок. Объект: склад растворителей завода «Нордвик-Хим» (до 2021 года — «Химпром»), директор Р. Хейл. Выявлено: автоматическая система пожаротушения склада неисправна. Выдано предписание устранить нарушение до 1 сентября 2025 года. Сведений об устранении нет.',
+          'Extract from the inspection register. Site: solvent warehouse of Nordwick Chemicals (called Chemprom until 2021), director R. Hale. Finding: the warehouse’s automatic sprinkler system is faulty. Order issued to fix it by 1 September 2025. No record that it was fixed.',
         ),
         authentic: true,
         asserts: ['F-violations'],
@@ -413,8 +413,8 @@ function build(lang: Lang): Scenario {
         title: p('Сообщение инспекции общественного здравоохранения области', 'Statement of the regional public health inspectorate'),
         kind: 'lab',
         text: p(
-          'Пробы водопроводной воды отобраны в 08:00 и 10:00 на водозаборе и в сети. Отклонений от нормативов питьевой воды не выявлено, вода безопасна для питья. Водозабор расположен выше химзавода по течению реки.',
-          'Tap water samples were taken at 08:00 and 10:00 at the intake and in the network. No deviations from drinking water standards were found; the water is safe to drink. The intake is upstream of the chemical plant.',
+          'Пробы водопроводной воды отобраны в 07:00 и 09:00 на водозаборе и в сети. Отклонений от нормативов питьевой воды не выявлено, вода безопасна для питья. Водозабор расположен выше химзавода по течению реки.',
+          'Tap water samples were taken at 07:00 and 09:00 at the intake and in the network. No deviations from drinking water standards were found; the water is safe to drink. The intake is upstream of the chemical plant.',
         ),
         authentic: true,
         asserts: ['F-water-safe'],
