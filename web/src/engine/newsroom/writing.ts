@@ -172,6 +172,8 @@ export function checkPart(part: WritingPart, text: string, all: Readonly<Record<
   const add = (rule: RuleCode, ok: boolean, notes: Note[] = [], label?: string) => results.push({ rule, ok, notes, label });
   const size = sizeOf(part, text);
   add('length', size >= part.min && size <= part.max);
+  // An empty field has nothing else to check: green ticks on it would mislead.
+  if (!text.trim()) return { part: part.id, size, results, passed: false };
   const sentences = sentencesOf(text);
   const plain = norm(unquoted(text));
   const paras0 = paragraphsOf(text);
@@ -219,11 +221,11 @@ export function checkPart(part: WritingPart, text: string, all: Readonly<Record<
   }
   const quotes = quotedFragments(text);
   if (part.quotes) add('quotes', quotes.length >= part.quotes);
-  if (quotable && (part.quotes || quotes.length)) {
+  if (quotable && quotes.length) {
     const invented = quotes.filter((x) => !matchQuote(x, quotable, 0).ok);
     add('exact', !invented.length, invented.map((x) => ({ sample: x, text: '' })));
   }
-  if (part.distortions?.length) {
+  if (part.distortions?.length && quotes.length) {
     // The words around a quote: its own sentence and the next one.
     const around = (x: string) => {
       const i = sentences.findIndex((s) => s.includes(x));
@@ -276,7 +278,8 @@ export function checkPart(part: WritingPart, text: string, all: Readonly<Record<
         const i = firstIn(f);
         return i < 0 || i >= t.within;
       });
-      add('top', !lost.length, lost.map((f) => ({ text: f.text })), String(t.within));
+      const names = t.facts.map((id) => factById(part, id)!.text).map((x) => x.charAt(0).toLowerCase() + x.slice(1)).join(', ');
+      add('top', !lost.length, lost.map((f) => ({ text: f.text })), `${t.within}: ${names}`);
     }
     if (part.last) {
       const early = part.last.facts.map((id) => factById(part, id)!).filter((f) => {

@@ -71,7 +71,7 @@ function partLines(part: WritingPart, c: PartCheck): HTMLElement[] {
 
 function cutLines(c: PartCheck): HTMLElement | null {
   if (!c.cuts?.length) return null;
-  return h('div', {}, h('h4', {}, tx(W.cut)), h('p.small', {}, tx(W.cutHint)), h('ul', {}, ...c.cuts.map((x) => h('li', {}, `${tx(W.cutKeep)} ${nplural(x.keep, T.keep)}: `, x.lost.length ? `${tx(W.cutLost)} ${x.lost.map(prose).join('; ')}` : tx(W.cutNothing)))));
+  return h('div', {}, h('h4', {}, tx(W.cut)), h('p.small', {}, tx(W.cutHint)), h('ul', {}, ...c.cuts.map((x) => h('li', {}, `${tx(W.cutKeep)} ${nplural(x.keep, T.keep)}: `, x.lost.length ? `${tx(W.cutLost)} ${x.lost.map((s) => prose(s.charAt(0).toLowerCase() + s.slice(1))).join('; ')}` : tx(W.cutNothing)))));
 }
 
 function field(part: WritingPart, value: string, onInput: (v: string) => void): { el: HTMLElement; input: HTMLInputElement | HTMLTextAreaElement } {
@@ -97,7 +97,7 @@ export function mountWrite(el: HTMLElement, props: unknown, ctx: WidgetCtx, serv
     return { dispose: done };
   }
   const texts: Record<string, string> = load<Record<string, string>>(`w.${task.id}`) ?? {};
-  const result = h('div', { role: 'status' });
+  const result = h('div', { role: 'status', style: 'scroll-margin-top: 6rem' });
   let ex: Exchange | undefined;
   let completed = false;
   const fields = task.parts.map((p) => field(p, texts[p.id] ?? '', (v) => { texts[p.id] = v; save(`w.${task.id}`, texts); }));
@@ -156,11 +156,11 @@ export function mountUpdate(el: HTMLElement, _props: unknown, ctx: WidgetCtx, se
   const note = h('textarea', { rows: 4, 'aria-label': tx(W.note) }) as HTMLTextAreaElement;
   note.value = draft.note;
   note.oninput = () => { draft.note = note.value; keep(); };
-  const result = h('div', { role: 'status' });
+  const result = h('div', { role: 'status', style: 'scroll-margin-top: 6rem' });
   let ex: Exchange | undefined;
   let completed = false;
   root.append(
-    h('h3', {}, tx(D.storyTitle)),
+    h('h3', {}, tx(W.updateTitle)),
     h('p', {}, prose(SECOND.brief)),
     h('details', {}, h('summary', {}, tx(W.published)), h('div.dr-material', {}, h('p', {}, h('strong', {}, published.headline)), ...published.text.split('\n').map((x) => h('p', {}, x)))),
     h('h4', {}, tx(W.newMaterials)),

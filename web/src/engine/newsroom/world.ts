@@ -41,7 +41,7 @@ export function between(next: () => number, lo: number, hi: number): number {
 
 /** Normalise text for pattern matching: lower case, ё as е. */
 export function norm(s: string): string {
-  return s.toLowerCase().replace(/ё/g, 'е');
+  return s.toLowerCase().replace(/ё/g, 'е').replace(/[’‘ʼ]/g, "'");
 }
 
 const cache = new Map<string, RegExp>();

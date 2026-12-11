@@ -223,6 +223,30 @@ describe('review round 2026-12-11: good answers the rules used to reject', () =>
   });
 });
 
+describe('review round 2026-12-11: bad answers the rules used to accept', () => {
+  const G = GOOD;
+  it('an unsupported conclusion and a missing source in the numbers item', () => {
+    const t = G.ru['w.numbers'].text.replace(', сообщила полиция.', '.') + ' Полиция работает всё хуже, а жители боятся оставлять квартиры.';
+    expect(failed(checkWriting(RU.tasks.numbers, { text: t }))).toEqual(expect.arrayContaining(['text:ledeSource', 'text:wrong']));
+  });
+  it('the writer’s verdict on the lorry ban needs a source', () => {
+    const t = G.ru['w.structure'].text.replace('Торговцы решением недовольны.', 'Торговцы решением возмущены, ведь ночная работа разорит их.');
+    expect(failed(checkWriting(RU.tasks.structure, { text: t }))).toContain('text:opinions');
+    expect(failed(checkWriting(EN.tasks.structure, { text: G.en['w.structure'].text.replace('Traders oppose the decision.', 'Traders are furious about the decision.') }))).toContain('text:opinions');
+  });
+  it('«считают» does not turn residents’ outrage into a sourced fact', () => {
+    const t = G.ru['w.neutral'].text + ' Горожане возмущены решением совета и считают его ошибкой.';
+    expect(failed(checkWriting(RU.tasks.neutral, { text: t }))).toContain('text:wrong');
+  });
+  it('bait with a typographic apostrophe is still bait', () => {
+    expect(failed(checkWriting(EN.tasks.headlines, { ...G.en['w.headlines'], push: 'You won’t believe the new Old Town parking fees from 1 June' }))).toContain('push:bait');
+  });
+  it('an empty field shows only its length', () => {
+    const r = checkWriting(RU.tasks.ledes, { ...G.ru['w.ledes'], trees: '' });
+    expect(r.parts.find((x) => x.part === 'trees')!.results.map((x) => x.rule)).toEqual(['length']);
+  });
+});
+
 // ── The second stage of the test assignment ────────────────────────────────
 
 const PUBLISHED = [
