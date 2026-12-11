@@ -150,6 +150,7 @@ export const nowlineScene: Scene<NState> = {
   // The mistake is about a stretch up to now, so it is offered only for a stretch.
   breaks: [{ id: 'present-for', label: bi('Сказать по-английски в настоящем времени, как по-русски', 'Say it in the present tense'), when: (p) => (p.shape ?? 'span') === 'span' }],
   breakTitle: bi('Привычка, перенесённая из русского языка', 'A common mistake'),
+  stopTitle: bi('Где здесь ошибка', 'What goes wrong'),
   asks,
   cards,
   size: (narrow) => (narrow ? { w: 390, h: 340 } : { w: 800, h: 300 }),

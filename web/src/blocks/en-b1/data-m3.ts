@@ -104,7 +104,7 @@ export const DIALOGUE_M3: DialogueLine[] = [
   ] },
   { clip: 'dlg-m3-09', speaker: 'emma', text: 'What’s in that box over there?' },
   { clip: 'dlg-m3-10', speaker: 'george', text: 'Those lamps were sent back by a customer last week. They were damaged on the way, so new ones are being made right now.', keys: ['were sent back', 'last week', 'were damaged', 'new ones', 'are being made'], units: [
-    u('что случилось, в пассиве прошедшего времени: they were sent back', 'what happened, in the past passive: they were sent back', new RegExp(String.raw`\b(was|were)\s+(\w+\s+)?${PP}\b`)),
+    u('что случилось, в пассиве прошедшего времени: they were sent back', 'what happened, in the past passive: they were sent back', new RegExp(String.raw`\b((?<!\b(they|we|you|lamps|ones)\s)was|were)\s+(\w+\s+)?${PP}\b`)),
     u('что делается сейчас: new ones are being made', 'what is being done now: new ones are being made', /\b(is|are|it's)\s+being\s+\w+/),
   ] },
   { clip: 'dlg-m3-11', speaker: 'emma', text: 'What a shame. Can I buy one?' },
@@ -129,6 +129,7 @@ export const TOUR_SCENARIO: Scenario = {
     'Ask whether anything is made by machines or whether it is all done by hand.',
     'Ask what is being made in the workshop right now.',
     'Say that you need two hundred pieces by next month and ask whether that can be done.',
+    'Be in a hurry: you have another meeting in ten minutes. Interrupt long answers politely (“Sorry, just the short version: how long does it take?”) and push for exact dates and numbers.',
   ],
   criteria: [
     { id: 'passive', title: bi('Вы строите пассив из be и третьей формы глагола', 'You build the passive with be and the past participle'), rubric: '0: no passive, or the passive without be (it made by hand); 3: the passive with the right form of be and the past participle in several sentences (it is made, they were sent, it will be delivered).' },

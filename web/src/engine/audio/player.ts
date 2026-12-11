@@ -184,13 +184,19 @@ export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
     if (audio.currentTime < 0.05) fresh = true;
     try {
       await audio.play();
-    } catch {
+    } catch (e) {
+      // A play cut short by a pause (another player of the dialogue starts) or refused before a
+      // tap is not a loading failure; only a real media error says the recording could not load.
+      const name = (e as { name?: string } | null)?.name;
+      if (name === 'AbortError' || name === 'NotAllowedError') return;
       status.textContent = t(S.loadError);
     }
   }
   const pause = () => audio.pause();
   const toggle = () => (audio.paused ? void doPlay() : pause());
 
+  // A recording that does play was loaded after all: drop an earlier error.
+  audio.addEventListener('playing', () => { if (status.textContent === t(S.loadError)) status.textContent = ''; });
   audio.addEventListener('play', () => {
     if (fresh) { plays++; fresh = false; }
     setMediaSession();

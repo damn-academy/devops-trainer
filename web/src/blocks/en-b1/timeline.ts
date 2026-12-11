@@ -115,6 +115,7 @@ export const timelineScene: Scene<TState> = {
   knobs,
   breaks: [{ id: 'no-perfect', label: bi('Рассказать о раннем событии в past simple', 'Describe the earlier event in the past simple') }],
   breakTitle: bi('Привычка, перенесённая из русского языка', 'A common mistake'),
+  stopTitle: bi('Где здесь ошибка', 'What goes wrong'),
   asks,
   cards,
   size: (narrow) => (narrow ? { w: 390, h: 330 } : { w: 800, h: 300 }),

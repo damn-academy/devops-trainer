@@ -73,6 +73,9 @@ const TENSE_PHRASE: Record<VoiceTense, { ru: string; en: string }> = {
   modal: { ru: 'после can', en: 'after can' },
 };
 
+/** Tenses where be changes with the number of the subject (is or are, was or were, has or have). */
+const AGREES: VoiceTense[] = ['present', 'past', 'continuous', 'pastcont', 'perfect'];
+
 export interface VState { focus: VoiceFocus; tense: VoiceTense; n: VoiceNumber; by: boolean; stage: 'scene' | 'front' | 'be' | 'doer' | 'done'; broken?: boolean }
 
 export function runVoice(p: Params, broken: Set<string>): Frame<VState>[] {
@@ -95,9 +98,9 @@ export function runVoice(p: Params, broken: Set<string>): Frame<VState>[] {
     return frames;
   }
   frames.push(
-    { id: 'be', focus: 'w-be', caption: bi(`Глагол распадается на две части. Время теперь показывает be (${beFor(tense, n)}), а painted остаётся третьей формой глагола и называет действие. Когда меняется время, меняется только be, а painted остаётся тем же. Be согласуется с плиткой, а не с Аной: ${n === 'many' ? 'плиток много, поэтому be стоит во множественном числе' : 'плитка одна, поэтому be стоит в единственном числе'}.`, `The verb splits into two parts. Be (${beFor(tense, n)}) now carries the tense, and painted, the past participle, names the action. When the tense changes, only be changes; painted stays the same. Be agrees with the tile${n === 'many' ? 's' : ''}, not with Ana: ${n === 'many' ? 'there are many, so it is plural' : 'there is one, so it is singular'}.`), state: st('be') },
+    { id: 'be', focus: 'w-be', caption: bi(`Глагол распадается на две части. Время теперь показывает be (${beFor(tense, n)}), а painted остаётся третьей формой глагола и называет действие. Когда меняется время, меняется только be, а painted остаётся тем же. ${AGREES.includes(tense) ? `Be согласуется с плиткой, а не с Аной: ${n === 'many' ? 'плиток много, поэтому be стоит во множественном числе' : 'плитка одна, поэтому be стоит в единственном числе'}.` : `Форма ${beFor(tense, n)} одна и та же для одной плитки и для многих.`}`, `The verb splits into two parts. Be (${beFor(tense, n)}) now carries the tense, and painted, the past participle, names the action. When the tense changes, only be changes; painted stays the same. ${AGREES.includes(tense) ? `Be agrees with the tile${n === 'many' ? 's' : ''}, not with Ana: ${n === 'many' ? 'there are many, so it is plural' : 'there is one, so it is singular'}.` : `The form ${beFor(tense, n)} is the same for one tile and for many.`}`), state: st('be') },
     { id: 'doer', focus: 'w-by', caption: by
-      ? bi('Ана не пропала из предложения: она ушла в конец, и перед ней стоит by. Её оставляют, когда важно, кто это сделал.', 'Ana has not gone: she moves to the end, after by. Keep the doer when it matters who did it.')
+      ? bi('Ана не пропала из предложения: она ушла в конец, и перед ней стоит by. В конце английского предложения стоит новая информация, поэтому by Ana оставляют, когда новость в том, кто это сделал: The tiles are painted by Ana, not by a machine.', 'Ana has not gone: she moves to the end, after by. The end of an English sentence carries the news, so keep “by Ana” when who did it is the news: the tiles are painted by Ana, not by a machine.')
       : bi('Кто расписал плитку, здесь не важно или и так понятно, поэтому Ана уходит из предложения совсем. Так чаще всего и строят пассив: без by.', 'It does not matter who painted the tile, or it is obvious, so Ana leaves the sentence. This is how the passive is most often used: without by.'),
       state: st('doer') },
     { id: 'done', focus: 'stamp', caption: bi(`Получился пассив ${TENSE_PHRASE[tense].ru}: ${voiceSentence('thing', tense, n, by)}`, `This is the passive ${TENSE_PHRASE[tense].en}: ${voiceSentence('thing', tense, n, by)}`), state: st('done') },
@@ -110,7 +113,7 @@ const knobs: Knob[] = [
     { id: 'doer', label: bi('о том, кто действует: об Ане', 'the doer: Ana') },
     { id: 'thing', label: bi('о том, с чем происходит действие: о плитке', 'what the action happens to: the tile') },
   ] },
-  { id: 'tense', label: bi('Время', 'Tense'), kind: 'choice', default: 'present', options: [
+  { id: 'tense', label: bi('Время или can', 'Tense, or can'), kind: 'choice', default: 'present', options: [
     { id: 'present', label: bi('present simple: как обычно', 'present simple: what usually happens') },
     { id: 'past', label: bi('past simple: в названный момент прошлого', 'past simple: at a finished time') },
     { id: 'continuous', label: bi('present continuous: прямо сейчас', 'present continuous: right now') },
@@ -140,7 +143,7 @@ const asks: Ask[] = [{
   ],
   trigger: (c, p) => c.kind === 'frame' && c.id === 'doer' && (p.focus ?? 'thing') === 'thing',
   resolve: () => 'be',
-  why: bi('Время пассива показывает только be (are, were, are being, have been, will be). Третья форма painted остаётся той же во всех временах.', 'Only be shows the tense of the passive (are, were, are being, have been, will be). The past participle painted is the same in every tense.'),
+  why: bi('Время пассива показывает be вместе со своими вспомогательными словами (are, were, are being, have been, will be). Третья форма painted остаётся той же во всех временах.', 'Only be, with its helping words, shows the tense of the passive (are, were, are being, have been, will be). The past participle painted is the same in every tense.'),
 }];
 
 const cards: Scene<VState>['cards'] = {
@@ -173,8 +176,10 @@ export const voiceScene: Scene<VState> = {
   title: bi('О ком или о чём предложение', 'Who or what the sentence is about'),
   summary: bi('На сцене Ана расписывает плитку в мастерской, а под сценой лежит предложение, собранное из карточек слов. Карточки Аны и плитки окрашены так же, как их фигуры на сцене, бледная карточка ещё ждёт своего места, жёлтая показывает форму, которую нужно исправить, а красная отмечает ошибку. Если предложение говорит о плитке, плитка переходит в начало, появляется be в нужном времени, глагол становится третьей формой, а Ана уходит в конец после by или пропадает совсем.', 'In the workshop Ana paints the tiles, and under the scene the sentence is laid out as word cards. The cards of Ana and the tiles have the colours of their figures in the scene; a pale card is waiting for its place, a yellow one shows a form still to be fixed, and a red one marks a mistake. When the sentence is about the tiles, they move to the front, be appears in the tense you need, the verb becomes the past participle, and Ana moves to the end after by, or leaves the sentence.'),
   knobs,
-  breaks: [{ id: 'no-be', label: bi('Построить пассив без be', 'Leave out be'), when: (p) => (p.focus ?? 'thing') === 'thing' }],
+  // The slip is shown where it happens: in the simple tenses, where leaving out be leaves a bare participle.
+  breaks: [{ id: 'no-be', label: bi('Построить пассив без be', 'Leave out be'), when: (p) => (p.focus ?? 'thing') === 'thing' && ['present', 'past'].includes(String(p.tense ?? 'present')) }],
   breakTitle: bi('Частая ошибка', 'A common mistake'),
+  stopTitle: bi('Где здесь ошибка', 'What goes wrong'),
   asks,
   cards,
   size: (narrow) => (narrow ? { w: 390, h: 340 } : { w: 800, h: 300 }),

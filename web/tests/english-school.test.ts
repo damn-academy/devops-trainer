@@ -570,6 +570,8 @@ describe('module 3: processes', () => {
     // A contracted be and a long participle count as the passive.
     expect(checkReply('First the shade’s cut from metal.', line('dlg-m3-06'), 'passive').ok).toBe(true);
     expect(checkReply('Sure, it’s going to be delivered on Monday.', line('dlg-m3-12'), 'passive').ok).toBe(true);
+    // Persona pass: be has to agree with a plural subject.
+    expect(checkReply('They was sent back last week, and new ones are being made now.', line('dlg-m3-10'), 'passive').ok).toBe(false);
   });
 
   it('gives the role-play debrief a Russian gloss only in the Russian interface', () => {

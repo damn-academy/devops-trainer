@@ -160,6 +160,14 @@ function caseOk(r: string, g: string, first: boolean): boolean {
 export function checkGap(typed: string, answer: string, variants: readonly string[] = []): 'ok' | 'typo' | 'wrong' {
   const x = normalise(typed).replace(/[.,!?;:]+$/, '');
   for (const a of [answer, ...variants]) if (x === normalise(a)) return 'ok';
+  // Another form of the same verb ("is pour in" for "is poured in") is the grammar slip the task
+  // is about, not a spelling slip, even when only a letter or two differ.
+  const words = (w: string) => normalise(w).replace(/[.,!?;:]+$/, '').split(' ');
+  const otherForm = (a: string) => {
+    const wa = words(a), wx = x.split(' ');
+    return wa.length === wx.length && wa.some((w, i) => w !== wx[i] && sameLemma(wx[i], w));
+  };
+  if ([answer, ...variants].some(otherForm)) return 'wrong';
   return [answer, ...variants].some((a) => isTypo(x, a)) ? 'typo' : 'wrong';
 }
 

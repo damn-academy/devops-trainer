@@ -57,6 +57,14 @@ export const FAMILIES: Record<StressFamily, Record<StressEnding, StressWord>> = 
   },
 };
 
+const PULLS = ['-tion', '-sion', '-ic', '-ical', '-ity', '-graphy', '-logy'];
+const KEEPS = ['-er', '-or', '-ment', '-ing', '-ness', '-ful', '-ist'];
+/** The other suffixes of the same group, without the one on the screen: "-tion, -ic and -ity". */
+const others = (all: string[], shown: string | undefined, and: string): string => {
+  const rest = all.filter((x) => x !== shown);
+  return `${rest.slice(0, -1).join(', ')} ${and} ${rest[rest.length - 1]}`;
+};
+
 /** The word written with its stressed syllable in capitals: pho·TO·gra·phy. */
 export const stressed = (w: StressWord, at = w.stress): string => w.syl.map((s, i) => (i === at ? s.toUpperCase() : s)).join('·');
 
@@ -80,14 +88,14 @@ export function runStress(p: Params, broken: Set<string>): Frame<SState>[] {
     { id: 'base', focus: 'dot', caption: bi(`Слово ${base.word} делится на слоги, и один из них ударный: ${stressed(base)}. Ударный слог звучит громче, длиннее и выше остальных, а безударные слоги рядом с ним сжимаются.`, `The word ${base.word} has ${['no', 'one', 'two', 'three', 'four', 'five'][base.syl.length]} syllables, and one of them is stressed: ${stressed(base)}. The stressed syllable is louder, longer and higher, and the syllables around it shrink.`), state: st('base', base.stress) },
   ];
   if (ending === 'base') return frames;
-  frames.push({ id: 'ending', focus: 'end', caption: bi(`К слову добавляется суффикс ${w.suffix}, и получается ${w.word}. Посмотрите, куда теперь встанет ударение.`, `The ending ${w.suffix} is added, and the word becomes ${w.word}. Watch where the stress goes now.`), state: st('ending', base.stress) });
+  frames.push({ id: 'ending', focus: 'end', caption: bi(`Слово становится длиннее: из ${base.word} получается ${w.word}, и теперь оно оканчивается на ${w.suffix}. Посмотрите, куда теперь встанет ударение.`, `The word grows: ${base.word} becomes ${w.word}, and now it ends in ${w.suffix}. Watch where the stress goes now.`), state: st('ending', base.stress) });
   if (broken.has('keep-stress') && ending === 'pull') {
     frames.push({ id: 'b-keep', focus: 'dot', caption: bi(`Оставим ударение там, где оно было в ${base.word}: ${stressed(w, base.stress)}. Слушатель узнаёт длинное слово прежде всего по ударению, поэтому такое слово он узнает с трудом или не узнает вовсе. Многие ученики переносят ударение короткого слова на длинное.`, `Keep the stress where it was in ${base.word}: ${stressed(w, base.stress)}. Listeners recognise a long word mostly by its stress, so this word is hard to recognise, or not recognised at all. Many learners carry the stress of the short word over to the long one.`), state: st('stress', base.stress, { broken: true }), stop: { tool: stressed(w, base.stress), note: bi(`Суффикс ${w.suffix} переносит ударение на слог прямо перед собой: ${stressed(w)}.`, `The ending ${w.suffix} puts the stress on the syllable just before it: ${stressed(w)}.`) } });
     return frames;
   }
   frames.push({ id: 'stress', focus: 'dot', caption: ending === 'pull'
-    ? bi(`Суффикс ${w.suffix} перетягивает ударение на слог прямо перед собой: ${stressed(w)}. Так же ведут себя -tion, -sion, -ic, -ical, -ity, -graphy и -logy.`, `The ending ${w.suffix} pulls the stress onto the syllable just before it: ${stressed(w)}. The endings -tion, -sion, -ic, -ical, -ity, -graphy and -logy work the same way.`)
-    : bi(`Суффикс ${w.suffix} не трогает ударение, и ударение остаётся там же, где было в слове ${base.word}: ${stressed(w)}. Так же ведут себя -er, -or, -ment, -ing, -ness, -ful и -ist.`, `The ending ${w.suffix} keeps the stress in place: it stays where it was in ${base.word}: ${stressed(w)}. The endings -er, -ment, -ing, -ness, -ful and -ist work the same way.`),
+    ? bi(`Суффикс ${w.suffix} перетягивает ударение на слог прямо перед собой: ${stressed(w)}. Так же ведут себя ${others(PULLS, w.suffix, 'и')}.`, `The ending ${w.suffix} pulls the stress onto the syllable just before it: ${stressed(w)}. The endings ${others(PULLS, w.suffix, 'and')} work the same way.`)
+    : bi(`Суффикс ${w.suffix} не трогает ударение, и ударение остаётся там же, где было в слове ${base.word}: ${stressed(w)}. Так же ведут себя ${others(KEEPS, w.suffix, 'и')}.`, `The ending ${w.suffix} keeps the stress in place: it stays where it was in ${base.word}: ${stressed(w)}. The endings ${others(KEEPS, w.suffix, 'and')} work the same way.`),
   state: st('stress', w.stress) });
   return frames;
 }
@@ -133,6 +141,7 @@ export const stressScene: Scene<SState> = {
   knobs,
   breaks: [{ id: 'keep-stress', label: bi('Оставить ударение короткого слова', 'Keep the stress of the short word'), when: (p) => (p.ending ?? 'pull') === 'pull' }],
   breakTitle: bi('Частая ошибка', 'A common mistake'),
+  stopTitle: bi('Где здесь ошибка', 'What goes wrong'),
   asks,
   cards,
   size: (narrow) => (narrow ? { w: 390, h: 300 } : { w: 800, h: 260 }),
