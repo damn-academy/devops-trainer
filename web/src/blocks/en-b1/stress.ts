@@ -1,13 +1,14 @@
 // en-b1.x.stress — where the stress goes in a long word, a living model of
 // word stress. A word is a row of syllable cards; the stressed card is taller
 // and carries a dot above it. The learner picks a word family (photograph,
-// produce, economy, science) and an ending:
-//   no ending → the stress of the base word (PHOtograph, proDUCE);
+// educate, economy, science) and an ending:
+//   no ending → the stress of the base word (PHOtograph, EDucate);
 //   an ending that pulls the stress (-tion, -ic, -ity, -graphy) → the
 //     ending cards fly in and the stress dot jumps to the syllable just
-//     before the ending (phoTOgraphy, proDUCtion, ecoNOmic);
+//     before the ending (phoTOgraphy, eduCAtion, ecoNOmic);
 //   an ending that leaves it (-er, -ing, -ist) → the ending cards fly in and
-//     the dot stays where it was (SCIentist, proDUcer).
+//     the dot stays where it was (SCIentist, EDucator). Every family is chosen so
+//   that the pulled stress lands on another syllable than in the base word.
 // "Break it" plays a common mistake: keeping the stress of the base word
 // before an ending that pulls it (PHOtography), which makes the word hard to
 // recognise, because listeners know a long word by its stress.
@@ -18,7 +19,7 @@ import { mountScene, type Ask, type Frame, type Knob, type Params, type Scene } 
 import type { Obj } from '../../engine/scene';
 import '../deep/explainers/explainers.css';
 
-export type StressFamily = 'photograph' | 'produce' | 'economy' | 'science';
+export type StressFamily = 'photograph' | 'educate' | 'economy' | 'science';
 export type StressEnding = 'base' | 'pull' | 'keep';
 
 export interface StressWord {
@@ -39,10 +40,10 @@ export const FAMILIES: Record<StressFamily, Record<StressEnding, StressWord>> = 
     pull: { word: 'photography', syl: ['pho', 'to', 'gra', 'phy'], stress: 1, ending: 2, suffix: '-graphy' },
     keep: { word: 'photographing', syl: ['pho', 'to', 'graph', 'ing'], stress: 0, ending: 1, suffix: '-ing' },
   },
-  produce: {
-    base: { word: 'produce', syl: ['pro', 'duce'], stress: 1, ending: 0 },
-    pull: { word: 'production', syl: ['pro', 'duc', 'tion'], stress: 1, ending: 1, suffix: '-tion' },
-    keep: { word: 'producer', syl: ['pro', 'du', 'cer'], stress: 1, ending: 1, suffix: '-er' },
+  educate: {
+    base: { word: 'educate', syl: ['ed', 'u', 'cate'], stress: 0, ending: 0 },
+    pull: { word: 'education', syl: ['ed', 'u', 'ca', 'tion'], stress: 2, ending: 1, suffix: '-tion' },
+    keep: { word: 'educator', syl: ['ed', 'u', 'ca', 'tor'], stress: 0, ending: 1, suffix: '-or' },
   },
   economy: {
     base: { word: 'economy', syl: ['e', 'co', 'no', 'my'], stress: 1, ending: 0 },
@@ -86,7 +87,7 @@ export function runStress(p: Params, broken: Set<string>): Frame<SState>[] {
   }
   frames.push({ id: 'stress', focus: 'dot', caption: ending === 'pull'
     ? bi(`Суффикс ${w.suffix} перетягивает ударение на слог прямо перед собой: ${stressed(w)}. Так же ведут себя -tion, -sion, -ic, -ical, -ity, -graphy и -logy.`, `The ending ${w.suffix} pulls the stress onto the syllable just before it: ${stressed(w)}. The endings -tion, -sion, -ic, -ical, -ity, -graphy and -logy work the same way.`)
-    : bi(`Суффикс ${w.suffix} не трогает ударение, и ударение остаётся там же, где было в слове ${base.word}: ${stressed(w)}. Так же ведут себя -er, -ment, -ing, -ness, -ful и -ist.`, `The ending ${w.suffix} keeps the stress in place: it stays where it was in ${base.word}: ${stressed(w)}. The endings -er, -ment, -ing, -ness, -ful and -ist work the same way.`),
+    : bi(`Суффикс ${w.suffix} не трогает ударение, и ударение остаётся там же, где было в слове ${base.word}: ${stressed(w)}. Так же ведут себя -er, -or, -ment, -ing, -ness, -ful и -ist.`, `The ending ${w.suffix} keeps the stress in place: it stays where it was in ${base.word}: ${stressed(w)}. The endings -er, -ment, -ing, -ness, -ful and -ist work the same way.`),
   state: st('stress', w.stress) });
   return frames;
 }
@@ -94,7 +95,7 @@ export function runStress(p: Params, broken: Set<string>): Frame<SState>[] {
 const knobs: Knob[] = [
   { id: 'family', label: bi('Слово', 'Word'), kind: 'choice', default: 'photograph', options: [
     { id: 'photograph', label: bi('photograph: фотография', 'photograph') },
-    { id: 'produce', label: bi('produce: производить', 'produce') },
+    { id: 'educate', label: bi('educate: обучать', 'educate') },
     { id: 'economy', label: bi('economy: экономика', 'economy') },
     { id: 'science', label: bi('science: наука', 'science') },
   ] },
@@ -154,7 +155,7 @@ export const stressScene: Scene<SState> = {
     out.push({ key: 'dot', kind: 'text', x: x0 + st.at * (cw + gap), y: y - 40, w: cw, label: '●', state: st.broken ? 'err' : undefined, card: 'dot', props: { anchor: 'middle', size: 'big' } });
     out.push({ key: 'plus', kind: 'text', x: W - (v.narrow ? 120 : 180), y: 20, w: v.narrow ? 100 : 160, label: st.stage === 'base' ? '' : w.suffix ?? '', state: 'muted', props: { size: 'small', mono: true, anchor: 'end' } });
     if (st.stage === 'stress') {
-      out.push({ key: 'stamp', kind: 'stamp', x: 20, y: 12, w: v.narrow ? 230 : 300, h: 34, label: stressed(w, st.at), state: st.broken ? 'err' : 'ok', card: 'stamp', from: 'dot' });
+      out.push({ key: 'stamp', kind: 'stamp', x: 20, y: 12, w: v.narrow ? 230 : 300, h: 34, label: stressed(w, st.at), state: st.broken ? 'err' : 'ok', card: 'stamp', from: 'dot', props: { keepCase: true } });
       out.push({ key: 'rule', kind: 'text', x: 20, y: v.narrow ? 220 : 200, w: W - 40, label: st.broken ? t(bi('ударение осталось на месте, хотя суффикс его тянет', 'the stress stayed, although the ending pulls it')) : st.ending === 'pull' ? t(bi(`${w.suffix}: ударение на слоге прямо перед суффиксом`, `${w.suffix}: the stress goes on the syllable just before the ending`)) : t(bi(`${w.suffix}: ударение остаётся на месте`, `${w.suffix}: the stress stays where it was`)), state: st.broken ? 'err' : 'muted', props: { size: 'small', wrap: v.narrow ? 52 : 100 } });
     }
     return out;

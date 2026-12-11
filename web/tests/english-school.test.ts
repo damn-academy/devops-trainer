@@ -514,7 +514,7 @@ describe('module 3: processes', () => {
     expect(voiceSentence('doer', 'continuous', 'many', true)).toBe('Ana is painting the tiles.');
     expect(runVoice({ focus: 'thing' }, new Set()).map((f) => f.id)).toEqual(['scene', 'front', 'be', 'doer', 'done']);
     expect(runVoice({ focus: 'doer' }, new Set()).map((f) => f.id)).toEqual(['scene', 'done']);
-    expect(runVoice({ focus: 'thing', number: 'many' }, new Set(['no-be'])).at(-1)!.stop?.tool).toBe('The tiles painted by Ana.');
+    expect(runVoice({ focus: 'thing', number: 'many' }, new Set(['no-be'])).at(-1)!.stop?.tool).toBe('The tiles painted.');
     for (const narrow of [false, true]) for (const tense of ['present', 'perfect', 'continuous', 'modal']) for (const focus of ['thing', 'doer']) {
       const p = { focus, tense, number: 'many', doer: 'matters' };
       for (const f of runVoice(p, new Set())) for (const o of voiceScene.objects!(f, { narrow, p, animate: false })) if (o.x !== undefined) {
@@ -527,7 +527,9 @@ describe('module 3: processes', () => {
   it('moves the stress to the syllable before -tion, -ic, -ity and -graphy and keeps it before -er, -ing, -ist', async () => {
     const { FAMILIES, stressAfter, stressed, runStress, stressScene } = await import('../src/blocks/en-b1/stress');
     expect(stressed(FAMILIES.photograph.pull)).toBe('pho·TO·gra·phy');
-    expect(stressed(FAMILIES.produce.pull)).toBe('pro·DUC·tion');
+    expect(stressed(FAMILIES.educate.pull)).toBe('ed·u·CA·tion');
+    // Interactives review of 11.12.2026: in every family the pulled stress moves, or the break would mark a right word red.
+    for (const fam of Object.values(FAMILIES)) expect(fam.pull.stress, fam.pull.word).not.toBe(fam.base.stress);
     expect(stressed(FAMILIES.economy.pull)).toBe('e·co·NO·mic');
     expect(stressed(FAMILIES.science.keep)).toBe('SCI·en·tist');
     for (const fam of Object.keys(FAMILIES) as (keyof typeof FAMILIES)[]) for (const e of ['base', 'pull', 'keep'] as const) expect(stressAfter(fam, e), `${fam} ${e}`).toBe(FAMILIES[fam][e].stress);

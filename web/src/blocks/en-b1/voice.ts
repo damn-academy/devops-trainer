@@ -91,7 +91,7 @@ export function runVoice(p: Params, broken: Set<string>): Frame<VState>[] {
   }
   frames.push({ id: 'front', focus: 'w-thing', caption: bi('Теперь предложение говорит о плитке: как её делают, а не чем занята Ана. Поэтому плитка переходит в начало предложения и становится подлежащим. Глагол пока стоит в активной форме, и карточки читаются как «' + thingWord(n, true) + ' ' + activeVerb(tense).replace(/^(is |was |has |had |will |can )/, '') + ' Ana». Так сказать нельзя, и следующий шаг исправит глагол.', 'Now the sentence is about the tile: how it is made, not what Ana is doing. So the tile moves to the front and becomes the subject. The verb is still active, so the cards now read “' + thingWord(n, true) + ' ' + activeVerb(tense).replace(/^(is |was |has |had |will |can )/, '') + ' Ana”, which is wrong; the next step fixes the verb.'), state: st('front') });
   if (broken.has('no-be')) {
-    frames.push({ id: 'b-nobe', focus: 'w-verb', caption: bi(`Поставим за плиткой одно слово painted, без be: The ${n === 'many' ? 'tiles' : 'tile'} painted by Ana. Читатель примет painted за обычное прошедшее время, и выйдет, что ${n === 'many' ? 'плитки сами что-то расписали' : 'плитка сама что-то расписала'}. Многие ученики пропускают be, потому что в их языке такая фраза обходится без него.`, `Put painted after the tile without be: “The ${n === 'many' ? 'tiles' : 'tile'} painted by Ana.” A reader takes painted as an ordinary past tense, and now the ${n === 'many' ? 'tiles seem' : 'tile seems'} to have painted something itself. Many learners leave out be, because in their language this kind of sentence works without it.`), state: st('done', { broken: true, by: true }), stop: { tool: `The ${n === 'many' ? 'tiles' : 'tile'} painted by Ana.`, note: bi(`В пассиве нужны обе части: be в нужном времени и третья форма глагола. ${voiceSentence('thing', tense, n, true)}`, `The passive needs both parts: be in the tense you need and the past participle. ${voiceSentence('thing', tense, n, true)}`) } });
+    frames.push({ id: 'b-nobe', focus: 'w-verb', caption: bi(`Поставим за плиткой одно слово painted, без be: The ${n === 'many' ? 'tiles' : 'tile'} painted. Читатель примет painted за обычное прошедшее время, и выйдет, что ${n === 'many' ? 'плитки сами что-то расписали' : 'плитка сама что-то расписала'}. Многие ученики пропускают be, потому что в их языке такая фраза обходится без него.`, `Put painted after the tile without be: “The ${n === 'many' ? 'tiles' : 'tile'} painted.” A reader takes painted as an ordinary past tense, and now the ${n === 'many' ? 'tiles seem' : 'tile seems'} to have painted something itself. Many learners leave out be, because in their language this kind of sentence works without it.`), state: st('done', { broken: true, by: false }), stop: { tool: `The ${n === 'many' ? 'tiles' : 'tile'} painted.`, note: bi(`В пассиве нужны обе части: be в нужном времени и третья форма глагола. ${voiceSentence('thing', tense, n, true)}`, `The passive needs both parts: be in the tense you need and the past participle. ${voiceSentence('thing', tense, n, true)}`) } });
     return frames;
   }
   frames.push(
@@ -132,13 +132,13 @@ const knobs: Knob[] = [
 
 const asks: Ask[] = [{
   id: 'what-changes',
-  prompt: bi('Плитка стала подлежащим. Какое слово изменится, если поменять время предложения, например с present simple на past simple?', 'The tile is now the subject. Which word changes when you change the tense, for example from the present simple to the past simple?'),
+  prompt: bi('Плитка стала подлежащим, а глагол распался на be и painted. Какое слово изменится, если поменять время предложения?', 'The tile is now the subject, and the verb has split into be and painted. Which word changes when you change the tense?'),
   options: [
-    { id: 'be', text: bi('be: например, are станет were', 'be: for example, are becomes were') },
+    { id: 'be', text: bi('be: например, are станет were, а is станет was', 'be: for example, are becomes were and is becomes was') },
     { id: 'painted', text: bi('painted: глагол примет другую форму', 'painted: the verb takes another form') },
     { id: 'tiles', text: bi('the tiles: подлежащее станет the tile', 'the tiles: the subject becomes the tile') },
   ],
-  trigger: (c, p) => c.kind === 'frame' && c.id === 'be' && (p.focus ?? 'thing') === 'thing',
+  trigger: (c, p) => c.kind === 'frame' && c.id === 'doer' && (p.focus ?? 'thing') === 'thing',
   resolve: () => 'be',
   why: bi('Время пассива показывает только be (are, were, are being, have been, will be). Третья форма painted остаётся той же во всех временах.', 'Only be shows the tense of the passive (are, were, are being, have been, will be). The past participle painted is the same in every tense.'),
 }];
@@ -206,7 +206,7 @@ export const voiceScene: Scene<VState> = {
       else if (st.stage === 'front') words.push({ key: 'w-verb', label: activeVerb(st.tense).replace(/^(is |was |has |had |will |can )/, ''), fam: 'flow', card: 'w-verb', state: 'warn' });
       else words.push({ key: 'w-be', label: beFor(st.tense, st.n), fam: 'neutral', card: 'w-be' }, { key: 'w-verb', label: 'painted', fam: 'flow', card: 'w-verb' });
       // Until the doer frame Ana waits at the end of the sentence; then she stays after by or leaves.
-      if (st.broken || st.stage === 'front' || st.stage === 'be' || st.by) words.push({ key: 'w-ana', label: st.stage === 'front' || st.stage === 'be' ? 'Ana' : 'by Ana', fam: 'cp', card: st.stage === 'front' || st.stage === 'be' ? 'ana' : 'w-by', state: st.stage === 'front' || st.stage === 'be' ? 'off' : undefined });
+      if (!st.broken && (st.stage === 'front' || st.stage === 'be' || st.by)) words.push({ key: 'w-ana', label: st.stage === 'front' || st.stage === 'be' ? 'Ana' : 'by Ana', fam: 'cp', card: st.stage === 'front' || st.stage === 'be' ? 'ana' : 'w-by', state: st.stage === 'front' || st.stage === 'be' ? 'off' : undefined });
     }
     out.push(...layout(words, W, y0));
     out.push({ key: 'sent-t', kind: 'text', x: 20, y: y0 - 22, w: W - 40, label: t(bi('предложение:', 'the sentence:')), state: 'muted', props: { size: 'small' } });
@@ -215,7 +215,7 @@ export const voiceScene: Scene<VState> = {
       out.push({ key: 'stamp', kind: 'stamp', x: v.narrow ? 20 : 20, y: 12, w: v.narrow ? 250 : 280, h: 34, label, state: st.broken ? 'err' : 'ok', card: 'stamp', from: st.focus === 'doer' ? 'w-ana' : 'w-thing' });
       if (!st.broken && st.focus === 'thing') {
         const yy = v.narrow ? 290 : 240;
-        out.push({ key: 'form', kind: 'text', x: 20, y: yy, w: W - 40, label: `form: be (${beFor(st.tense, st.n)}) + past participle (painted)`, state: 'muted', props: { size: 'small', mono: true, wrap: v.narrow ? 52 : 100 } });
+        out.push({ key: 'form', kind: 'text', x: 20, y: yy, w: W - 40, label: t(bi(`форма: ${beFor(st.tense, st.n)} + третья форма глагола (painted)`, `form: ${beFor(st.tense, st.n)} + past participle (painted)`)), state: 'muted', props: { size: 'small', mono: true, wrap: v.narrow ? 52 : 100 } });
       }
     }
     return out;
