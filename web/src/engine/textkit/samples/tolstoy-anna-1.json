@@ -4,8 +4,8 @@
   "sample": true,
   "title": "Лев Толстой. «Анна Каренина», часть первая, глава I (начало)",
   "lang": "ru",
-  "source": {"author":"Лев Николаевич Толстой (1828–1910)","work":"Анна Каренина","year":1875,"url":"https://ru.wikisource.org/wiki/Анна_Каренина_(Толстой)/Часть_I/Глава_I","license":"public-domain","note":"Sample text until the course's own texts arrive. Text of the 1970 Nauka edition as on Wikisource; ё restored (всё, ушёл, чёрная, расчёта)."},
-  "text": "Все счастливые семьи похожи друг на друга, каждая несчастливая семья несчастлива по-своему.\n\nВсё смешалось в доме Облонских. Жена узнала, что муж был в связи с бывшею в их доме француженкою-гувернанткой, и объявила мужу, что не может жить с ним в одном доме. Положение это продолжалось уже третий день и мучительно чувствовалось и самими супругами, и всеми членами семьи, и домочадцами. Все члены семьи и домочадцы чувствовали, что нет смысла в их сожительстве и что на каждом постоялом дворе случайно сошедшиеся люди более связаны между собой, чем они, члены семьи и домочадцы Облонских. Жена не выходила из своих комнат, мужа третий день не было дома. Дети бегали по всему дому, как потерянные; англичанка поссорилась с экономкой и написала записку приятельнице, прося приискать ей новое место; повар ушёл вчера со двора, во время самого обеда; чёрная кухарка и кучер просили расчёта.",
+  "source": {"author":"Лев Николаевич Толстой (1828–1910)","work":"Анна Каренина","year":1875,"url":"https://ru.wikisource.org/wiki/Анна_Каренина_(Толстой)/Часть_I/Глава_I","license":"public-domain","note":"Sample text until the course's own texts arrive. Text of the 1970 Nauka edition as on Wikisource; ё restored (всё, ушёл, ещё, чёрная, расчёта)."},
+  "text": "Все счастливые семьи похожи друг на друга, каждая несчастливая семья несчастлива по-своему.\n\nВсё смешалось в доме Облонских. Жена узнала, что муж был в связи с бывшею в их доме француженкою-гувернанткой, и объявила мужу, что не может жить с ним в одном доме. Положение это продолжалось уже третий день и мучительно чувствовалось и самими супругами, и всеми членами семьи, и домочадцами. Все члены семьи и домочадцы чувствовали, что нет смысла в их сожительстве и что на каждом постоялом дворе случайно сошедшиеся люди более связаны между собой, чем они, члены семьи и домочадцы Облонских. Жена не выходила из своих комнат, мужа третий день не было дома. Дети бегали по всему дому, как потерянные; англичанка поссорилась с экономкой и написала записку приятельнице, прося приискать ей новое место; повар ушёл ещё вчера со двора, во время самого обеда; чёрная кухарка и кучер просили расчёта.",
   "words": [
     {"s":0,"e":3,"lemma":"всё","pos":"ADVB","gr":[]},
     {"s":4,"e":14,"lemma":"счастливый","pos":"ADJF","gr":["Qual","plur","nomn"]},
@@ -133,19 +133,20 @@
     {"s":790,"e":795,"lemma":"место","pos":"NOUN","gr":["inan","neut","sing","accs"]},
     {"s":797,"e":802,"lemma":"повар","pos":"NOUN","gr":["anim","masc","sing","nomn"]},
     {"s":803,"e":807,"lemma":"уйти","pos":"VERB","gr":["perf","intr","masc","sing","past","indc"]},
-    {"s":808,"e":813,"lemma":"вчера","pos":"ADVB","gr":[]},
-    {"s":814,"e":816,"lemma":"с","pos":"PREP","gr":["Vpre"]},
-    {"s":817,"e":822,"lemma":"двор","pos":"NOUN","gr":["inan","masc","sing","gent"]},
-    {"s":824,"e":826,"lemma":"в","pos":"PREP","gr":["Vpre"]},
-    {"s":827,"e":832,"lemma":"время","pos":"NOUN","gr":["inan","neut","sing","accs"]},
-    {"s":833,"e":839,"lemma":"самый","pos":"ADJF","gr":["Apro","masc","sing","gent"]},
-    {"s":840,"e":845,"lemma":"обед","pos":"NOUN","gr":["inan","masc","sing","gent"]},
-    {"s":847,"e":853,"lemma":"чёрный","pos":"ADJF","gr":["Qual","femn","sing","nomn"]},
-    {"s":854,"e":861,"lemma":"кухарка","pos":"NOUN","gr":["anim","femn","sing","nomn"]},
-    {"s":862,"e":863,"lemma":"и","pos":"CONJ","gr":[]},
-    {"s":864,"e":869,"lemma":"кучер","pos":"NOUN","gr":["anim","masc","sing","nomn"]},
-    {"s":870,"e":877,"lemma":"просить","pos":"VERB","gr":["impf","tran","plur","past","indc"]},
-    {"s":878,"e":885,"lemma":"расчёт","pos":"NOUN","gr":["inan","masc","sing","gent"]}
+    {"s":808,"e":811,"lemma":"ещё","pos":"ADVB","gr":[]},
+    {"s":812,"e":817,"lemma":"вчера","pos":"ADVB","gr":[]},
+    {"s":818,"e":820,"lemma":"с","pos":"PREP","gr":["Vpre"]},
+    {"s":821,"e":826,"lemma":"двор","pos":"NOUN","gr":["inan","masc","sing","gent"]},
+    {"s":828,"e":830,"lemma":"в","pos":"PREP","gr":["Vpre"]},
+    {"s":831,"e":836,"lemma":"время","pos":"NOUN","gr":["inan","neut","sing","accs"]},
+    {"s":837,"e":843,"lemma":"самый","pos":"ADJF","gr":["Apro","masc","sing","gent"]},
+    {"s":844,"e":849,"lemma":"обед","pos":"NOUN","gr":["inan","masc","sing","gent"]},
+    {"s":851,"e":857,"lemma":"чёрный","pos":"ADJF","gr":["Qual","femn","sing","nomn"]},
+    {"s":858,"e":865,"lemma":"кухарка","pos":"NOUN","gr":["anim","femn","sing","nomn"]},
+    {"s":866,"e":867,"lemma":"и","pos":"CONJ","gr":[]},
+    {"s":868,"e":873,"lemma":"кучер","pos":"NOUN","gr":["anim","masc","sing","nomn"]},
+    {"s":874,"e":881,"lemma":"просить","pos":"VERB","gr":["impf","tran","plur","past","indc"]},
+    {"s":882,"e":889,"lemma":"расчёт","pos":"NOUN","gr":["inan","masc","sing","gent"]}
   ],
   "punct": [
     {"s":41,"e":42,"mark":",","rule":"punct.asyndetic-comma","alt":["—",";"]},
@@ -162,15 +163,15 @@
     {"s":543,"e":544,"mark":",","rule":"punct.comparative"},
     {"s":552,"e":553,"mark":",","rule":"punct.apposition"},
     {"s":587,"e":588,"mark":".","rule":"punct.end"},
-    {"s":621,"e":622,"mark":",","rule":"punct.asyndetic-comma"},
+    {"s":621,"e":622,"mark":",","rule":"punct.asyndetic-comma","alt":[";"]},
     {"s":652,"e":653,"mark":".","rule":"punct.end"},
     {"s":679,"e":680,"mark":",","rule":"punct.comparative","optional":true},
     {"s":695,"e":696,"mark":";","rule":"punct.asyndetic-semicolon"},
     {"s":763,"e":764,"mark":",","rule":"punct.adverbial"},
     {"s":795,"e":796,"mark":";","rule":"punct.asyndetic-semicolon"},
-    {"s":822,"e":823,"mark":",","rule":"punct.apposition","optional":true},
-    {"s":845,"e":846,"mark":";","rule":"punct.asyndetic-semicolon"},
-    {"s":885,"e":886,"mark":".","rule":"punct.end"}
+    {"s":826,"e":827,"mark":",","rule":"punct.apposition","optional":true},
+    {"s":849,"e":850,"mark":";","rule":"punct.asyndetic-semicolon"},
+    {"s":889,"e":890,"mark":".","rule":"punct.end"}
   ],
   "candidates": [
     {"s":4,"e":14,"rule":"gram.agreement","wrong":["счастливому","счастливым"]},
@@ -188,8 +189,8 @@
     {"s":722,"e":731,"rule":"gram.government","wrong":["экономка","экономке"]},
     {"s":771,"e":780,"rule":"orth.pre-pri","wrong":["преискать"]},
     {"s":784,"e":789,"rule":"gram.agreement","wrong":["новому","новым"]},
-    {"s":817,"e":822,"rule":"gram.government","wrong":["двору","дворе"]},
-    {"s":847,"e":853,"rule":"gram.agreement","wrong":["чёрного","чёрному"]}
+    {"s":821,"e":826,"rule":"gram.government","wrong":["двору","дворе"]},
+    {"s":851,"e":857,"rule":"gram.agreement","wrong":["чёрного","чёрному"]}
   ],
   "inserts": [
     {"at":129,"mark":",","rule":"punct.extra.subject-predicate"},
@@ -200,8 +201,8 @@
     {"at":658,"mark":",","rule":"punct.extra.subject-predicate"},
     {"at":707,"mark":",","rule":"punct.extra.subject-predicate"},
     {"at":802,"mark":",","rule":"punct.extra.subject-predicate"},
-    {"at":861,"mark":",","rule":"punct.extra.single-and"},
-    {"at":869,"mark":",","rule":"punct.extra.subject-predicate"}
+    {"at":865,"mark":",","rule":"punct.extra.single-and"},
+    {"at":873,"mark":",","rule":"punct.extra.subject-predicate"}
   ],
   "fragile": []
 }

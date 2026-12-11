@@ -7,6 +7,9 @@ punct:
   - { at: "роста блондинка‸, в берете", rule: punct.detached }
   - { at: "гуляла одна‸, всё в том же", rule: punct.detached }
   - { at: "том же берете‸, с белым", rule: punct.detached }
+  # Thoughts may be set in quotes or, from a new paragraph, as direct speech after a dash: both marks change together.
+  - { at: "‸«Если она", rule: punct.speech-quotes, alt: ["«", "—"], pair: thought }
+  - { at: "с ней‸».", rule: punct.speech-quotes, alt: ["»", ""], pair: thought }
 fragile:
   # Chekhov writes «не лишнее» apart; today's norm is «нелишне».
   - { at: "было бы ‸не лишнее‸ познакомиться", why: "author's spelling of the 1890s", accept: ["нелишне", "нелишнее"] }

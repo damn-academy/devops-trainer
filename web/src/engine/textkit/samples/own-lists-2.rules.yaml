@@ -1,0 +1,31 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+# The generator swaps the marks of a list for the marks of the other pattern
+# (a full stop for a semicolon, «1.» for «1)») and changes the case of the first letter.
+punct:
+  - { at: "прикладывает‸:", rule: punct.generalizing-colon }
+  - { at: "а‸) фотографии", rule: punct.list-number }
+  - { at: "с подписями‸;", rule: punct.list }
+  - { at: "б‸) имена", rule: punct.list-number }
+  - { at: "кого цитирует‸;", rule: punct.list }
+  - { at: "всех‸, кого", rule: punct.subordinate }
+  - { at: "в‸) ссылки", rule: punct.list-number }
+  - { at: "на документы‸;", rule: punct.list }
+  - { at: "г‸) свой", rule: punct.list-number }
+  - { at: "телефона‸.", rule: punct.list }
+  - { at: "1‸. Автор", rule: punct.list-number }
+  - { at: "до среды‸.", rule: punct.list }
+  - { at: "2‸. Редактор", rule: punct.list-number }
+  - { at: "двух дней‸.", rule: punct.list }
+  - { at: "3‸. Правку", rule: punct.list-number }
+  - { at: "или письмом‸.", rule: punct.list }
+  - { at: "4‸. Заметка", rule: punct.list-number }
+  - { at: "ближайшем номере‸.", rule: punct.list }
+candidates:
+  - { at: "а) ‸фотографии‸", rule: orth.list, wrong: ["Фотографии"], force: true }
+  - { at: "б) ‸имена‸", rule: orth.list, wrong: ["Имена"], force: true }
+  - { at: "в) ‸ссылки‸", rule: orth.list, wrong: ["Ссылки"], force: true }
+  - { at: "г) ‸свой‸", rule: orth.list, wrong: ["Свой"], force: true }
+  - { at: "1. ‸Автор‸", rule: orth.list, wrong: ["автор"], force: true }
+  - { at: "2. ‸Редактор‸", rule: orth.list, wrong: ["редактор"], force: true }
+  - { at: "3. ‸Правку‸", rule: orth.list, wrong: ["правку"], force: true }
+  - { at: "4. ‸Заметка‸", rule: orth.list, wrong: ["заметка"], force: true }
