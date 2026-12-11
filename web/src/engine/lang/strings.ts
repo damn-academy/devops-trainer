@@ -23,7 +23,7 @@ export const S = {
   dictationSummary: bi('Слов записано верно: {right} из {total}.', 'Words right: {right} of {total}.'),
   reference: bi('Как было в записи', 'What was said'),
   showReference: bi('Показать, как было в записи', 'Show what was said'),
-  tryAgainHint: bi('Послушайте фразу ещё раз, исправьте отмеченные места и проверьте снова. Ответ откроется после второй попытки.', 'Listen again, fix the marked places and check once more. The answer opens after the second try.'),
+  tryAgainHint: bi('Нажмите «Ещё раз»: фразу снова можно будет прослушать столько же раз, сколько в начале. Исправьте отмеченные места и проверьте снова. Ответ откроется после второй попытки.', 'Press “Try again”: you can listen to the sentence as many times as at the start. Fix the marked places and check once more. The answer opens after the second try.'),
   // Gaps
   gapLabel: bi('Пропуск {n}', 'Gap {n}'),
   gapsAll: bi('Все пропуски заполнены верно.', 'Every gap is right.'),

@@ -12,7 +12,7 @@ import { LESSONS, MODULE2_EXAM } from '../src/blocks/en-b1/lessons';
 import { LESSONS_M1, MODULE1_EXAM } from '../src/blocks/en-b1/lessons-m1';
 import { DIALOGUE_M1, NEWCOMER_SCENARIO } from '../src/blocks/en-b1/data-m1';
 import { forPhrase, nowSentence, nowTenseFor, runNow, nowlineScene, sincePhrase, startMonth } from '../src/blocks/en-b1/nowline';
-import { checkReply, perfectWithFinishedTime, presentWithFor, replyText, sinceWithLength } from '../src/engine/lang/grade';
+import { checkGap, checkReply, gradeDictation, perfectWithFinishedTime, presentWithFor, replyText, sinceWithLength } from '../src/engine/lang/grade';
 import { creditedByModuleCheck, isQuizCheck } from '../src/app/status';
 import { store } from '../src/core/store';
 import { run, tenseFor, timelineScene } from '../src/blocks/en-b1/timeline';
@@ -318,6 +318,33 @@ describe('module checks of a language course', () => {
     store.record({ kind: 'exam.result', exam: MODULE1_EXAM.id, mode: 'exam', score: 1, passed: true });
     expect(creditedByModuleCheck(first)).toBe(true);
     expect(creditedByModuleCheck(LESSONS[0].id)).toBe(false);
+  });
+});
+
+describe('spelling by ear (persona pass of 11.12.2026)', () => {
+  it('counts words written as they sound as spelling slips, not as another form', () => {
+    expect(checkGap('bin', 'been')).toBe('typo');
+    expect(checkGap('sins', 'since')).toBe('typo');
+    expect(gradeDictation('I’ve been here.', 'Ive been here.').ops[0].kind).toBe('spelling');
+    // A different form of a short verb stays a mistake of form.
+    expect(checkGap('had', 'has')).toBe('wrong');
+    expect(checkGap('sit', 'sat')).toBe('wrong');
+  });
+
+  it('keeps the chosen speed for the next player', async () => {
+    const { mountPlayer } = await import('../src/engine/audio/player');
+    const a = document.createElement('div');
+    const p1 = mountPlayer(a, { course: 'en-b1', clip: 'dict-m1-1', transcript: 'none', compact: true });
+    const sel = a.querySelector<HTMLSelectElement>('select.au-speed')!;
+    sel.value = '0.5';
+    sel.dispatchEvent(new Event('change'));
+    p1.dispose();
+    const b = document.createElement('div');
+    const p2 = mountPlayer(b, { course: 'en-b1', clip: 'dict-m1-1', transcript: 'none', compact: true });
+    expect(b.querySelector<HTMLSelectElement>('select.au-speed')!.value).toBe('0.5');
+    b.querySelector<HTMLSelectElement>('select.au-speed')!.value = '1';
+    b.querySelector<HTMLSelectElement>('select.au-speed')!.dispatchEvent(new Event('change'));
+    p2.dispose();
   });
 });
 

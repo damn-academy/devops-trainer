@@ -33,7 +33,16 @@ export function isTypo(typed: string, expected: string): boolean {
   const a = bare(typed), b = bare(expected);
   if (!a || a === b) return false;
   const limit = b.length <= 3 ? 0 : b.length <= 6 ? 1 : 2;
-  return editDistance(a, b) <= limit;
+  const d = editDistance(a, b);
+  if (d <= limit) return true;
+  // Spelled by ear: "bin" for been, "sins" for since, "Ive" for I've. The consonants are the same
+  // and only vowels or a silent letter differ, so it is a spelling slip, not another form.
+  return d <= 2 && a.length >= 3 && b.length >= 4 && sounds(a) === sounds(b);
+}
+
+/** The consonant outline of a word as it sounds: vowels, the apostrophe and a final silent e dropped, c before e/i as s. */
+function sounds(w: string): string {
+  return w.replace(/'/g, '').replace(/c(?=[eiy])/g, 's').replace(/ck/g, 'k').replace(/e$/, '').replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1');
 }
 
 // Irregular verb forms the dictation may meet; a wrong form is a form of the same verb.
