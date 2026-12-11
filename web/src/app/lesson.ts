@@ -109,7 +109,7 @@ export function lessonPage(id: string, focusSection?: string): Page {
       ? bi('Урок засчитан проверкой модуля. Его можно пройти, чтобы повторить тему: когда все разделы будут пройдены, он будет отмечен как пройденный.', 'This lesson is credited by the module check. You can take it as a refresher: once every section is done, it is marked as done.')
       : st === 'credited'
       ? bi('Урок зачтён проверкой уровня. Его можно пройти, чтобы повторить тему: прогресс от этого не изменится.', 'This lesson is credited by the level check. You can take it as a refresher; your progress stays the same.')
-      : bi('Урок пройден. Понятия ушли в повторение.', 'Lesson done. Its concepts are now in your review queue.'));
+      : bi('Урок пройден. Его понятия добавлены в раздел «Повторение»: тренажёр напомнит о них через несколько дней.', 'Lesson done. Its concepts are now in Review, and the trainer will bring them back in a few days.'));
   };
   updateBanner();
   // A lesson counts once every section is done, and before, it says at the
