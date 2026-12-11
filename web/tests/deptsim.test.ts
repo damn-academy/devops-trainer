@@ -10,7 +10,7 @@ import { exportGame, mountDeptSim, type SimAi } from '../src/engine/deptsim/widg
 import { loadGame, storageKey } from '../src/engine/deptsim/storage';
 import type { SimOptions } from '../src/engine/deptsim/types';
 import { scenarios, registerDepartmentScenarios } from '../src/sims/scenarios';
-import { companyGroups } from '../src/sims/companies';
+import { companyGroups, companyGroupsByLang } from '../src/sims/companies';
 import { randomCompany } from '../src/engine/deptsim/model';
 import module from '../src/engine/deptsim/module';
 
@@ -185,10 +185,10 @@ describe('department simulator widget', () => {
 
 // Test-only mounts: exercise real scenario widgets without attaching them to lessons.
 describe('authored scenario mounts and company configurator', () => {
-  it.each(scenarios)('mounts $id with English notice and prompt size', scenario => {
+  it.each(scenarios)('mounts $id with an English prompt and prompt size', scenario => {
     const m = mount(false, scenario);
     expect(m.host.textContent).toContain(scenario.title.en);
-    expect(m.host.textContent).toContain('The game master prompt is in Russian for now; the model will answer in English');
+    expect(loadGame(scenario)!.prompt).not.toMatch(/[А-Яа-яЁё]/);
     expect(m.host.querySelector('.ds-prompt-size')!.textContent).toContain(String(loadGame(scenario)!.prompt.length));
     expect(m.host.querySelectorAll('.ds-company-config select')).toHaveLength(6);
     m.button('Copy the request').click();
@@ -207,7 +207,7 @@ describe('authored scenario mounts and company configurator', () => {
     selects[0].dispatchEvent(new Event('change'));
     const saved = loadGame(scenario)!;
     expect(saved.options.companyConfig!.code).toBe(companyGroups[0].options[0].value);
-    expect(exportGame(scenario, saved)).toContain(companyGroups[0].options[0].text);
+    expect(exportGame(scenario, saved)).toContain(companyGroupsByLang.en[0].options[0].text);
     m.instance.dispose();
     const restored = mount(true, scenario);
     expect(loadGame(scenario)!.options).toEqual(saved.options);
@@ -220,9 +220,9 @@ describe('authored scenario mounts and company configurator', () => {
   it('switches between presets and custom properties and rejects corrupt saved configurations', () => {
     const scenario = scenarios[1]; const m = mount(false, scenario);
     m.host.querySelector<HTMLInputElement>('input[value=custom]')!.click();
-    expect(loadGame(scenario)!.prompt).toMatch(/Компания «[^»]+» вымышленная\. Игрок выбрал для неё такие свойства\./);
+    expect(loadGame(scenario)!.prompt).toMatch(/\w+ is a fictional company\. The player chose the following properties for it\./);
     m.host.querySelector<HTMLInputElement>('input[value=preset]')!.click();
-    expect(loadGame(scenario)!.prompt).toContain('Компания Stratova');
+    expect(loadGame(scenario)!.prompt).toContain('Stratova builds an open-source platform');
     const saved = loadGame(scenario)!;
     saved.options.companyMode = 'custom'; saved.options.companyConfig = { code: 'invalid' };
     localStorage.setItem(storageKey(scenario.id), JSON.stringify(saved));

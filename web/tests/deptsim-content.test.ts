@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { companyGroups, companyLegends, defaultCompanyConfig, normalizeCompanyConfig } from '../src/sims/companies';
+import { companyGroups, companyGroupsByLang, companyLegends, defaultCompanyConfig, legendsByLang, normalizeCompanyConfig } from '../src/sims/companies';
 import { parseCompanyConfig, parseLegends } from '../src/sims/parser';
 import configSource from '../src/sims/company-config.ru.md?raw';
 import legendSource from '../src/sims/legends.ru.md?raw';
 import core from '../src/sims/core.ru.md?raw';
+import coreEn from '../src/sims/core.en.md?raw';
 import world from '../src/sims/world.ru.md?raw';
+import worldEn from '../src/sims/world.en.md?raw';
+import configSourceEn from '../src/sims/company-config.en.md?raw';
 import languageRules from '../src/sims/lang-rules.ru.md?raw';
 import { scenarios, registerDepartmentScenarios } from '../src/sims/scenarios';
 import { getScenario } from '../src/engine/deptsim/registry';
-import { buildPrompt, compatibleCompany, companyText, diceTable, mulberry32, promptSize, randomCompany, companyName } from '../src/engine/deptsim/model';
+import { buildPrompt, compatibleCompany, companyText, diceHeading, incubationDepartment, diceTable, mulberry32, promptSize, randomCompany, companyName } from '../src/engine/deptsim/model';
 import { strings } from '../src/engine/deptsim/strings';
 
 const options = { seed: 42, company: 'stratova', difficulty: 'like-life' as const, turns: 6 };
@@ -47,8 +50,25 @@ describe('Markdown company content', () => {
     expect(diceTable(42)).toBe(before);
   });
   it('assembles custom properties as paragraphs in file order', () => {
-    expect(companyText({ ...options, companyMode: 'custom', companyConfig: defaultCompanyConfig() }, 'en'))
+    expect(companyText({ ...options, companyMode: 'custom', companyConfig: defaultCompanyConfig() }, 'ru'))
       .toBe(`Компания «${companyName(options.seed)}» вымышленная. Игрок выбрал для неё такие свойства.\n\n` + companyGroups.map(g => g.options.find(o => o.value === defaultCompanyConfig()[g.key])!.text).join('\n\n'));
+    expect(companyText({ ...options, companyMode: 'custom', companyConfig: defaultCompanyConfig() }, 'en'))
+      .toBe(`${companyName(options.seed)} is a fictional company. The player chose the following properties for it.\n\n` + companyGroupsByLang.en.map(g => g.options.find(o => o.value === defaultCompanyConfig()[g.key])!.text).join('\n\n'));
+  });
+  it('gives the English company content the same keys and English labels', () => {
+    const en = companyGroupsByLang.en;
+    expect(en.map(g => [g.key, g.options.map(o => o.value)])).toEqual(companyGroups.map(g => [g.key, g.options.map(o => o.value)]));
+    for (const group of en) {
+      expect(configSourceEn).toContain(`group: ${group.key} | ${group.label} -->`);
+      for (const item of [group.label, ...group.options.flatMap(o => [o.label, o.text])]) expect(item).not.toMatch(/[А-Яа-яЁё]/);
+    }
+    expect(legendsByLang.en.map(l => [l.id, l.label])).toEqual(companyLegends.map(l => [l.id, l.label]));
+    for (const legend of legendsByLang.en) expect(legend.text).not.toMatch(/[А-Яа-яЁё]/);
+    for (const text of [coreEn, worldEn, strings.langRules.en]) expect(text).not.toMatch(/[А-Яа-яЁё]/);
+  });
+  it('moves the English Lumenmesh legend to Sandbox for a Sandbox start', () => {
+    expect(companyText({ ...options, company: 'lumenmesh', cncfStart: 'sandbox' }, 'en')).toContain('at the Sandbox level');
+    expect(companyText({ ...options, company: 'lumenmesh', cncfStart: 'sandbox' }, 'en')).not.toContain('Incubating');
   });
 });
 describe('department content assembly', () => {
@@ -60,8 +80,10 @@ describe('department content assembly', () => {
     ]);
     for (const scenario of scenarios) {
       expect(getScenario(scenario.id)).toBe(scenario);
-      expect(scenario.department!.startsWith(scenario.premise.ru)).toBe(true);
-      expect(scenario.premise.ru.match(/[.!?]/g)).toHaveLength(2);
+      for (const lang of ['ru', 'en'] as const) {
+        expect(scenario.department![lang].startsWith(scenario.premise[lang])).toBe(true);
+        expect(scenario.premise[lang].match(/[.!?]/g)).toHaveLength(2);
+      }
     }
   });
   for (const scenario of scenarios) for (const lang of ['ru', 'en'] as const) for (const mode of ['preset', 'custom'] as const) {
@@ -72,17 +94,28 @@ describe('department content assembly', () => {
         const prompt = buildPrompt(scenario, opts, lang);
         if (scenario.id === 'oss.incubation') expect(company.text).toContain('на уровне Incubating');
         expect(prompt).not.toContain('{{');
-        expect(prompt).toContain(world);
+        expect(prompt).toContain(lang === 'ru' ? world : worldEn);
         if (scenario.id === 'events.kubecon') expect(prompt).toContain('Participation format: no booth');
-        else expect(prompt).toContain(scenario.department);
+        else expect(prompt).toContain(scenario.department![lang]);
         expect(prompt).toContain(lang === 'ru' ? languageRules : strings.langRules.en);
-        expect(prompt.split('Таблица случайных чисел')).toHaveLength(2);
+        expect(prompt.split(diceHeading[lang])).toHaveLength(2);
         expect(prompt).not.toContain(strings.diceRules[lang]);
         expect(prompt).toContain(diceTable(42));
-        expect(scenario.prompt[lang]).toBe(core);
+        expect(scenario.prompt[lang]).toBe(lang === 'ru' ? core : coreEn);
       }
     });
   }
+  it('rewrites every stage-specific line of the incubation scenario for a Sandbox start in both languages', () => {
+    const oss = scenarios.find(s => s.id === 'oss.incubation')!;
+    const sandbox = { ...options, company: 'lumenmesh', cncfStart: 'sandbox' as const };
+    const markers = { ru: ['Sandbox на уровень Incubating', 'уровень Graduated', 'аудиту безопасности', 'трек мейнтейнеров', 'уровня Graduated'], en: ['from Sandbox to Incubating', 'Graduated', 'Security audit readiness', 'maintainer track'] };
+    for (const lang of ['ru', 'en'] as const) {
+      const text = incubationDepartment(oss.department![lang], sandbox, lang);
+      expect(incubationDepartment(oss.department![lang], { ...sandbox, cncfStart: 'incubating' }, lang)).toBe(oss.department![lang]);
+      for (const marker of markers[lang]) expect(text).not.toContain(marker);
+      expect(text).toContain(lang === 'ru' ? 'Проект находится на уровне Sandbox.' : 'The project is at the Sandbox level.');
+    }
+  });
   it('measures characters and rounds approximate token counts up', () => {
     expect(promptSize('текст')).toEqual({ characters: 5, tokens: 2 });
   });
