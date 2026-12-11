@@ -49,7 +49,7 @@ export const K8S_QUIZ: QuizItem[] = [
     pairs: [
       { id: 'legacy', left: bi('старая программа, которая работает только под Windows Server', 'an old program that runs only on Windows Server'), right: bi('виртуальная машина: VMDisk и VMInstance', 'a virtual machine: VMDisk and VMInstance') },
       { id: 'db', left: bi('база PostgreSQL для отчётов с репликой', 'a PostgreSQL database for reports with a replica'), right: bi('приложение Postgres из каталога', 'the Postgres application from the catalog') },
-      { id: 'operators', left: bi('свои операторы и CRD, права администратора кластера', 'their own operators and CRDs, cluster administrator rights'), right: bi('приложение `kubernetes`, свой кластер', 'the `kubernetes` application, a cluster of their own') },
+      { id: 'operators', left: bi('свои операторы и CRD, права администратора кластера', 'their own operators and CRDs, cluster administrator rights'), right: bi('приложение kubernetes, свой кластер', 'the kubernetes application, a cluster of their own') },
     ],
     concepts: ['cozy.tenant-kubernetes', 'cozy.vminstance', 'cozy.managed-service'],
   },

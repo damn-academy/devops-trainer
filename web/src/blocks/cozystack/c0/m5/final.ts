@@ -87,7 +87,7 @@ export const M5_FINAL_QUIZ: QuizItem[] = [
       { id: 'vmdisk', left: 'VMDisk cirros', right: bi('вы, в консоли или через kubectl', 'you, in the console or with kubectl') },
       { id: 'dv', left: 'DataVolume vm-disk-cirros', right: bi('платформа, из чарта приложения VMDisk', 'the platform, from the VMDisk application chart') },
       { id: 'launcher', left: 'Pod virt-launcher-vm-instance-demo-…', right: bi('KubeVirt, по объекту VirtualMachineInstance', 'KubeVirt, from the VirtualMachineInstance object') },
-      { id: 'kcp', left: bi('поды control plane кластера тенанта', 'control-plane pods of a tenant cluster'), right: bi('Kamaji, по приложению `kubernetes`', 'Kamaji, from the `kubernetes` application') },
+      { id: 'kcp', left: bi('поды control plane кластера тенанта', 'control-plane pods of a tenant cluster'), right: bi('Kamaji, по приложению kubernetes', 'Kamaji, from the kubernetes application') },
     ],
     concepts: ['cozy.vmdisk', 'cozy.cdi', 'cozy.virt-launcher', 'cozy.kamaji'],
   },

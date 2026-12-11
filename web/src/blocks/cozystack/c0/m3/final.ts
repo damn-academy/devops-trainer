@@ -23,7 +23,7 @@ export const M3_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.m3f-bug',
     kind: 'bugfind',
-    prompt: bi('Суперадминистратор тенанта academy написал манифест дочернего тенанта для второй группы, но тенант так и не стал готов. Найдите строку с ошибкой.', 'The super-admin of tenant academy wrote a manifest of a child tenant for the second group, but the tenant never became ready. Find the line with the error.'),
+    prompt: bi('Суперадминистратор тенанта academy написал манифест дочернего тенанта для второй группы, но API отказался создать тенант. Найдите строку, из-за которой пришёл отказ.', 'The super-admin of tenant academy wrote a manifest of a child tenant for the second group, but the API refused to create the tenant. Find the line that caused the refusal.'),
     lang: 'yaml',
     code: `apiVersion: apps.cozystack.io/v1alpha1
 kind: Tenant
@@ -36,7 +36,7 @@ spec:
     memory: 4Gi`,
     bug: [4],
     why: {
-      4: bi('В имени тенанта дефис запрещён: чарт `tenant` отвечает ошибкой `should not contain any other dashes`, потому что по имени `tenant-academy-team-b` нельзя понять, где кончается имя родителя. Подойдёт имя `teamb`.', 'A dash is not allowed in a tenant name: the `tenant` chart fails with `should not contain any other dashes`, because the name `tenant-academy-team-b` does not tell where the parent’s name ends. The name `teamb` will do.'),
+      4: bi('В имени тенанта дефис запрещён: cozystack-api отклоняет объект при создании с ошибкой `metadata.name: Invalid value: "team-b": … dashes are not allowed`, потому что по имени пространства `tenant-academy-team-b` нельзя понять, где кончается имя родителя. Подойдёт имя `teamb`.', 'A dash is not allowed in a tenant name: cozystack-api refuses the object at creation with `metadata.name: Invalid value: "team-b": … dashes are not allowed`, because the namespace name `tenant-academy-team-b` does not tell where the parent’s name ends. The name `teamb` will do.'),
       5: bi('Здесь всё верно: объект дочернего тенанта кладут в пространство имён родителя.', 'This line is right: a child tenant object goes into its parent’s namespace.'),
       8: bi('Здесь всё верно: квота процессора записывается строкой, как в манифестах эталонной записи.', 'This line is right: the CPU quota is written as a string, as in the manifests of the reference recording.'),
     },
