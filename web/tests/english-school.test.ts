@@ -12,6 +12,7 @@ import { LESSONS, MODULE2_EXAM } from '../src/blocks/en-b1/lessons';
 import { LESSONS_M1, MODULE1_EXAM } from '../src/blocks/en-b1/lessons-m1';
 import { LESSONS_M3, MODULE3_EXAM } from '../src/blocks/en-b1/lessons-m3';
 import { DIALOGUE_M1, NEWCOMER_SCENARIO } from '../src/blocks/en-b1/data-m1';
+import { TOUR_SCENARIO } from '../src/blocks/en-b1/data-m3';
 import { forPhrase, nowSentence, nowTenseFor, runNow, nowlineScene, sincePhrase, startMonth } from '../src/blocks/en-b1/nowline';
 import { checkGap, checkReply, gradeDictation, perfectWithFinishedTime, presentWithFor, replyText, sinceWithLength } from '../src/engine/lang/grade';
 import { creditedByModuleCheck, isQuizCheck } from '../src/app/status';
@@ -26,7 +27,7 @@ import { href, parseRoute } from '../src/core/router';
 import type { WidgetCtx } from '../src/core/types';
 import { clipHash, type Sidecar } from '../src/engine/audio/clip';
 import { mountRule } from '../src/engine/lang/rule';
-import { copyScenarioPrompt, parseDebrief, parsePastedDebrief, scenarioSystemPrompt, type Turn } from '../src/engine/trainers/scenario';
+import { copyScenarioPrompt, debriefPrompt, parseDebrief, parsePastedDebrief, scenarioSystemPrompt, type Turn } from '../src/engine/trainers/scenario';
 import { TRIP_SCENARIO } from '../src/blocks/en-b1/data';
 
 afterEach(() => setLang('ru'));
@@ -542,7 +543,7 @@ describe('module 3: processes', () => {
 
   it('catches a passive without be and accepts natural answers in the workshop dialogue', async () => {
     const { passiveWithoutBe } = await import('../src/engine/lang/grade');
-    const { DIALOGUE_M3, TOUR_SCENARIO } = await import('../src/blocks/en-b1/data-m3');
+    const { DIALOGUE_M3 } = await import('../src/blocks/en-b1/data-m3');
     expect(passiveWithoutBe('They made by hand in our workshop.')).toBe('they made by');
     expect(passiveWithoutBe('It is make in Lisbon.')).toBe('is make');
     // A noun before the participle can be a shortened relative clause, which is right.
@@ -559,6 +560,33 @@ describe('module 3: processes', () => {
     expect(checkReply('Sure! It will be sent to you on Monday.', line('dlg-m3-12'), 'passive').ok).toBe(true);
     expect(checkReply('Sure, I will send it on Monday.', line('dlg-m3-12'), 'passive').ok).toBe(false);
     expect(scenarioSystemPrompt(TOUR_SCENARIO, 1)).toContain(TOUR_SCENARIO.goal);
+    // First pass of 11.12.2026: correct English must not be called a passive without be.
+    for (const right of ['They checked every lamp before it left.', 'They tested each lamp for an hour.', 'Then they put in the wires.', 'Those made in our workshop are the best.', 'Most of them sold in a day.', 'All we do is make lamps.', 'What we do here is design and build lamps.', 'They are sort of made by hand.']) {
+      expect(passiveWithoutBe(right), right).toBeNull();
+    }
+    expect(passiveWithoutBe('They make by hand in our workshop.')).toBe('they make by hand');
+    // A contracted be and a long participle count as the passive.
+    expect(checkReply('First the shade’s cut from metal.', line('dlg-m3-06'), 'passive').ok).toBe(true);
+    expect(checkReply('Sure, it’s going to be delivered on Monday.', line('dlg-m3-12'), 'passive').ok).toBe(true);
+  });
+
+  it('gives the role-play debrief a Russian gloss only in the Russian interface', () => {
+    setLang('en');
+    expect(debriefPrompt(TOUR_SCENARIO, [])).not.toContain('Russian');
+    expect(copyScenarioPrompt(TOUR_SCENARIO, 1)).not.toContain('Russian');
+    setLang('ru');
+    expect(debriefPrompt(TOUR_SCENARIO, [])).toContain('Russian gloss');
+    expect(copyScenarioPrompt(TOUR_SCENARIO, 1)).toContain('Russian gloss');
+  });
+
+  it('shows the passive in the past continuous and past perfect and names the form after can', async () => {
+    const { voiceSentence, runVoice } = await import('../src/blocks/en-b1/voice');
+    expect(voiceSentence('thing', 'pastcont', 'many', false)).toBe('The tiles were being painted.');
+    expect(voiceSentence('thing', 'pastperf', 'one', true)).toBe('The tile had been painted by Ana.');
+    setLang('en');
+    const last = runVoice({ focus: 'thing', tense: 'modal', number: 'one', doer: 'no' }, new Set()).at(-1)!;
+    expect(t(last.caption)).toBe('This is the passive after can: The tile can be painted.');
+    setLang('ru');
   });
 
   it('has a module check of ten questions that credits the module lessons', () => {

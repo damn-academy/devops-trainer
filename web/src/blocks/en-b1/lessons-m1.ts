@@ -44,7 +44,7 @@ export const LESSONS_M1: Lesson[] = [
       'Hi Mum! Sorry I [haven’t written|haven\'t written|have not written|?For a while up to now, with no finished time: the present perfect.] (not write) for a while. A lot [has happened|’s happened|\'s happened|?Since your visit, up to now: the present perfect.] (happen) since your visit. I [’ve found|\'ve found|have found|?No finished time is named, and it matters now: the present perfect.] (find) a new flat, and I [moved|?A finished time is named (last Saturday): the past simple.] (move) in last Saturday. [Have you ever been|Have you been|?A question about experience up to now: Have you ever been…?] (you / ever / be) to Belém? I [went|?A finished time is named (yesterday): the past simple.] (go) there yesterday with two colleagues.', [
         { ru: 'Я уже нашла квартиру.', en: 'News: you have a flat now, sooner than you expected.', gaps: 'I [’ve already found|\'ve already found|have already found|?News with already: the present perfect, with already after have.] a flat.' },
         { ru: 'Ты когда-нибудь жил за границей?', en: 'Ask a friend whether they have lived in another country at any time in their life.', gaps: '[Have you ever lived|?Experience up to now: Have you ever + past participle.] abroad?' },
-        { ru: 'Мы переехали сюда в марте.', en: 'Say when you moved here: in March.', gaps: 'We [moved|?A finished time is named (in March): the past simple.] here in March.' },
+        { ru: 'Мы переехали сюда в марте.', en: 'Say when you and your family moved here: in March.', gaps: 'We [moved|?A finished time is named (in March): the past simple.] here in March.' },
       ]),
   ], src([['Cambridge Dictionary: present perfect simple', `${CAMBRIDGE}present-perfect-simple-i-have-worked`], ['Cambridge Dictionary: present perfect or past simple', `${CAMBRIDGE}present-perfect-simple-or-past-simple-i-have-worked-or-i-worked`], ['Cambridge Dictionary: been and gone', `${CAMBRIDGE}been-or-gone`]], [['Present Perfect — native-english.ru', `${NATIVE}present-perfect`]])),
 
@@ -134,7 +134,7 @@ export const MODULE1_EXAM: Exam = {
   id: `${BLOCK}.m1.check`,
   block: BLOCK,
   title: bi('Проверка модуля «Что с вами уже случалось»', 'Check: Life so far'),
-  intro: bi('Десять вопросов по всему модулю на новых фразах: present perfect и past simple, for и since, простая и длительная формы, фразовые глаголы и ответ на вопрос «как давно». Для зачёта нужно 70 % верных ответов, а пересдать проверку можно через сутки.', 'Ten new questions covering the whole module: the present perfect and the past simple, for and since, the simple and the continuous forms, phrasal verbs and answering “How long…?”. You need 70 % to pass, and you can retake the check after 24 hours.'),
+  intro: bi('Десять вопросов по всему модулю на новых фразах: present perfect и past simple, for и since, простая и длительная формы, фразовые глаголы и ответ на вопрос «как давно». Для зачёта нужно 70 % верных ответов, а пересдать проверку можно через сутки.', 'Ten new questions covering the whole module: the present perfect and the past simple, for and since, the simple and the continuous forms, phrasal verbs and answering “How long…?”. You need 70% to pass, and you can retake the check after 24 hours.'),
   minutes: 15,
   pass: 0.7,
   allowedDocs: [],

@@ -18,7 +18,7 @@ import type { Scenario } from '../../engine/trainers/scenario';
 export const WORDS_M3: LexItem[] = [
   { id: 'workshop#room', word: 'workshop', pos: 'noun', forms: ['workshops'], meaning: 'a room or building where things are made or repaired by hand or with tools', example: 'Last Saturday I visited a small tile workshop.', audio: 'word-workshop', ru: 'мастерская' },
   { id: 'clay#earth', word: 'clay', pos: 'noun, uncountable', meaning: 'heavy, soft earth that becomes hard when it is heated; tiles and pots are made from it', example: 'The clay is pressed into a wooden mould.', audio: 'word-clay', ru: 'глина' },
-  { id: 'mould#shape', word: 'mould', pos: 'noun', forms: ['moulds', 'mold', 'molds'], meaning: 'a hollow container that gives a soft material its shape when it becomes hard', example: 'Each tile is shaped in a wooden mould.', audio: 'word-mould', ru: 'форма для отливки' },
+  { id: 'mould#shape', word: 'mould', pos: 'noun', forms: ['moulds', 'mold', 'molds'], meaning: 'a hollow container that gives a soft material its shape when it becomes hard', example: 'Each tile is shaped in a wooden mould.', audio: 'word-mould', ru: 'форма (для глины, теста или отливки)' },
   { id: 'kiln#oven', word: 'kiln', pos: 'noun', forms: ['kilns'], meaning: 'a very hot oven in which clay is baked until it becomes hard', example: 'The tiles are fired in a kiln.', audio: 'word-kiln', ru: 'печь для обжига' },
   { id: 'pattern#design', word: 'pattern', pos: 'noun', forms: ['patterns'], meaning: 'a design of lines, shapes or colours that is repeated', example: 'The patterns are copied from old designs.', audio: 'word-pattern', ru: 'узор' },
   { id: 'by-hand#not-machine', word: 'by hand', pos: 'phrase', meaning: 'by a person, not by a machine', example: 'The tiles are still made by hand.', audio: 'word-by-hand', ru: 'вручную' },
@@ -32,7 +32,7 @@ export const PARTICLES_M3: ParticleMeaning[] = [
   { id: 'in-add', particle: 'in', meaning: 'into a container or a mixture: something is added', motion: 'in' },
   { id: 'out-remove', particle: 'out', meaning: 'out of a container or a place: something is removed', motion: 'out' },
   { id: 'up-more', particle: 'up', meaning: 'up a scale: the temperature or the level rises', motion: 'up' },
-  { id: 'up-ready', particle: 'up', meaning: 'up and ready: something is prepared to work', motion: 'up' },
+  { id: 'up-ready', particle: 'up', meaning: 'up and ready: something is made ready to work', motion: 'up' },
   { id: 'down-less', particle: 'down', meaning: 'down a scale: the temperature or the speed falls', motion: 'down' },
   { id: 'away-gone', particle: 'away', meaning: 'away from you: you get rid of it', motion: 'away' },
   { id: 'back-return', particle: 'back', meaning: 'back to where it came from', motion: 'back' },
@@ -77,9 +77,9 @@ export const PHRASAL_SENTENCES_M3: { text: string; answers: string[] }[] = [
 // stays as it is, because it can be is or has).
 const u = (ru: string, en: string, ...re: RegExp[]) => ({ label: { ru, en }, re });
 /** Past participles a description of making things needs; regular ones end in -ed. */
-const PP = String.raw`(\w+ed|made|done|built|cut|put|sent|sold|bent|shown|given|taken|brought|bought|kept|left|found|thrown|known|seen|written|drawn|chosen|set|paid|told|broken|fixed)`;
+const PP = String.raw`((?!red\b|bed\b|need\b|feed\b)\w+ed|blown|sewn|cast|spun|stuck|hung|laid|woven|ground|held|fed|shut|made|done|built|cut|put|sent|sold|bent|shown|given|taken|brought|bought|kept|left|found|thrown|known|seen|written|drawn|chosen|set|paid|told|broken|fixed)`;
 /** A present passive: is / are (or it's) + past participle, with a short adverb between. */
-const PRESENT_PASSIVE = new RegExp(String.raw`\b(is|are|it's|that's|everything's|each one's)\s+(\w+\s+)?${PP}\b`);
+const PRESENT_PASSIVE = new RegExp(String.raw`\b(is|are|\w+'s)\s+(\w+\s+)?${PP}\b`);
 
 export const DIALOGUE_M3: DialogueLine[] = [
   { clip: 'dlg-m3-01', speaker: 'emma', text: 'Hi, George! So this is where you work. What exactly is made here?' },
@@ -110,7 +110,7 @@ export const DIALOGUE_M3: DialogueLine[] = [
   { clip: 'dlg-m3-11', speaker: 'emma', text: 'What a shame. Can I buy one?' },
   { clip: 'dlg-m3-12', speaker: 'george', text: 'Of course. It’ll be delivered to your flat on Friday.', keys: ['of course', 'will be delivered', 'flat', 'Friday'], units: [
     u('согласие: of course', 'saying yes: of course', /\b(of course|sure|yes|yeah|definitely|absolutely|no problem|certainly)\b/),
-    u('будущее в пассиве: it’ll be delivered', 'the future passive: it’ll be delivered', new RegExp(String.raw`\b(will|can|could|is going to|are going to|should)\s+be\s+${PP}\b`)),
+    u('будущее в пассиве: it’ll be delivered', 'the future passive: it’ll be delivered', new RegExp(String.raw`\b(will|can|could|is going to|are going to|it's going to|that's going to|they're going to|should)\s+be\s+${PP}\b`)),
   ] },
 ];
 
@@ -131,8 +131,8 @@ export const TOUR_SCENARIO: Scenario = {
     'Say that you need two hundred pieces by next month and ask whether that can be done.',
   ],
   criteria: [
-    { id: 'passive', title: bi('Вы строите пассив: be и третья форма глагола', 'The passive: be + past participle'), rubric: '0: no passive, or the passive without be (it made by hand); 3: the passive with the right form of be and the past participle in several sentences (it is made, they were sent, it will be delivered).' },
-    { id: 'tenses', title: bi('Пассив в разных временах', 'The passive in different tenses'), rubric: '0: one tense for everything; 3: the passive in at least three tenses used correctly, for example the present simple for steps, the past simple for a finished event, the present continuous or the future for now and later.' },
+    { id: 'passive', title: bi('Вы строите пассив из be и третьей формы глагола', 'You build the passive with be and the past participle'), rubric: '0: no passive, or the passive without be (it made by hand); 3: the passive with the right form of be and the past participle in several sentences (it is made, they were sent, it will be delivered).' },
+    { id: 'tenses', title: bi('Вы используете пассив в разных временах', 'You use the passive in different tenses'), rubric: '0: one tense for everything; 3: the passive in at least three tenses used correctly, for example the present simple for steps, the past simple for a finished event, the present continuous or the future for now and later.' },
     { id: 'sequence', title: bi('Шаги процесса связаны по порядку', 'The steps are told in order'), rubric: '0: steps without order or linking words; 3: a clear order with first, then, after that, once, finally.' },
     { id: 'interaction', title: bi('Вы поддерживаете разговор', 'Keeping the conversation going'), rubric: '0: one-word answers; 3: answers the questions, adds details and keeps the conversation going.' },
   ],

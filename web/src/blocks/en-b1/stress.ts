@@ -76,17 +76,17 @@ export function runStress(p: Params, broken: Set<string>): Frame<SState>[] {
   const base = fam.base, w = fam[ending];
   const st = (stage: SState['stage'], at: number, extra: Partial<SState> = {}): SState => ({ family, ending, stage, at, ...extra });
   const frames: Frame<SState>[] = [
-    { id: 'base', focus: 'dot', caption: bi(`Слово ${base.word} делится на слоги, и один из них ударный: ${stressed(base)}. Ударный слог звучит громче, длиннее и выше остальных, а безударные слоги рядом с ним сжимаются.`, `The word ${base.word} has ${base.syl.length} syllables, and one of them is stressed: ${stressed(base)}. The stressed syllable is louder, longer and higher, and the syllables around it shrink.`), state: st('base', base.stress) },
+    { id: 'base', focus: 'dot', caption: bi(`Слово ${base.word} делится на слоги, и один из них ударный: ${stressed(base)}. Ударный слог звучит громче, длиннее и выше остальных, а безударные слоги рядом с ним сжимаются.`, `The word ${base.word} has ${['no', 'one', 'two', 'three', 'four', 'five'][base.syl.length]} syllables, and one of them is stressed: ${stressed(base)}. The stressed syllable is louder, longer and higher, and the syllables around it shrink.`), state: st('base', base.stress) },
   ];
   if (ending === 'base') return frames;
-  frames.push({ id: 'ending', focus: 'end', caption: bi(`К слову добавляется окончание ${w.suffix}, и получается ${w.word}. Посмотрите, куда теперь встанет ударение.`, `The ending ${w.suffix} is added, and the word becomes ${w.word}. Watch where the stress goes now.`), state: st('ending', base.stress) });
+  frames.push({ id: 'ending', focus: 'end', caption: bi(`К слову добавляется суффикс ${w.suffix}, и получается ${w.word}. Посмотрите, куда теперь встанет ударение.`, `The ending ${w.suffix} is added, and the word becomes ${w.word}. Watch where the stress goes now.`), state: st('ending', base.stress) });
   if (broken.has('keep-stress') && ending === 'pull') {
-    frames.push({ id: 'b-keep', focus: 'dot', caption: bi(`Оставим ударение там, где оно было в ${base.word}: ${stressed(w, base.stress)}. Слушатель узнаёт длинное слово прежде всего по ударению, поэтому такое слово он узнает с трудом или не узнает вовсе. Многие ученики переносят ударение короткого слова на длинное.`, `Keep the stress where it was in ${base.word}: ${stressed(w, base.stress)}. Listeners recognise a long word mostly by its stress, so this word is hard to recognise, or not recognised at all. Many learners carry the stress of the short word over to the long one.`), state: st('stress', base.stress, { broken: true }), stop: { tool: stressed(w, base.stress), note: bi(`Окончание ${w.suffix} переносит ударение на слог прямо перед собой: ${stressed(w)}.`, `The ending ${w.suffix} puts the stress on the syllable just before it: ${stressed(w)}.`) } });
+    frames.push({ id: 'b-keep', focus: 'dot', caption: bi(`Оставим ударение там, где оно было в ${base.word}: ${stressed(w, base.stress)}. Слушатель узнаёт длинное слово прежде всего по ударению, поэтому такое слово он узнает с трудом или не узнает вовсе. Многие ученики переносят ударение короткого слова на длинное.`, `Keep the stress where it was in ${base.word}: ${stressed(w, base.stress)}. Listeners recognise a long word mostly by its stress, so this word is hard to recognise, or not recognised at all. Many learners carry the stress of the short word over to the long one.`), state: st('stress', base.stress, { broken: true }), stop: { tool: stressed(w, base.stress), note: bi(`Суффикс ${w.suffix} переносит ударение на слог прямо перед собой: ${stressed(w)}.`, `The ending ${w.suffix} puts the stress on the syllable just before it: ${stressed(w)}.`) } });
     return frames;
   }
   frames.push({ id: 'stress', focus: 'dot', caption: ending === 'pull'
-    ? bi(`Окончание ${w.suffix} перетягивает ударение на слог прямо перед собой: ${stressed(w)}. Так же ведут себя -tion, -sion, -ic, -ical, -ity, -graphy и -logy.`, `The ending ${w.suffix} pulls the stress onto the syllable just before it: ${stressed(w)}. The endings -tion, -sion, -ic, -ical, -ity, -graphy and -logy work the same way.`)
-    : bi(`Окончание ${w.suffix} ударение не трогает: оно остаётся там же, где в ${base.word}: ${stressed(w)}. Так же ведут себя -er, -ment, -ing, -ness, -ful и -ist.`, `The ending ${w.suffix} leaves the stress alone: it stays where it was in ${base.word}: ${stressed(w)}. The endings -er, -ment, -ing, -ness, -ful and -ist work the same way.`),
+    ? bi(`Суффикс ${w.suffix} перетягивает ударение на слог прямо перед собой: ${stressed(w)}. Так же ведут себя -tion, -sion, -ic, -ical, -ity, -graphy и -logy.`, `The ending ${w.suffix} pulls the stress onto the syllable just before it: ${stressed(w)}. The endings -tion, -sion, -ic, -ical, -ity, -graphy and -logy work the same way.`)
+    : bi(`Суффикс ${w.suffix} не трогает ударение, и ударение остаётся там же, где было в слове ${base.word}: ${stressed(w)}. Так же ведут себя -er, -ment, -ing, -ness, -ful и -ist.`, `The ending ${w.suffix} keeps the stress in place: it stays where it was in ${base.word}: ${stressed(w)}. The endings -er, -ment, -ing, -ness, -ful and -ist work the same way.`),
   state: st('stress', w.stress) });
   return frames;
 }
@@ -98,37 +98,37 @@ const knobs: Knob[] = [
     { id: 'economy', label: bi('economy: экономика', 'economy') },
     { id: 'science', label: bi('science: наука', 'science') },
   ] },
-  { id: 'ending', label: bi('Окончание', 'Ending'), kind: 'choice', default: 'pull', options: [
-    { id: 'base', label: bi('без окончания', 'no ending') },
-    { id: 'pull', label: bi('окончание, которое тянет ударение: -tion, -ic, -ity, -graphy', 'an ending that pulls the stress: -tion, -ic, -ity, -graphy') },
-    { id: 'keep', label: bi('окончание, которое ударение не трогает: -er, -ment, -ing, -ist', 'an ending that leaves the stress: -er, -ment, -ing, -ist') },
+  { id: 'ending', label: bi('Суффикс', 'Ending'), kind: 'choice', default: 'pull', options: [
+    { id: 'base', label: bi('без суффикса', 'no ending') },
+    { id: 'pull', label: bi('суффикс, который тянет ударение: -tion, -ic, -ity, -graphy', 'an ending that pulls the stress: -tion, -ic, -ity, -graphy') },
+    { id: 'keep', label: bi('суффикс, который ударение не трогает: -er, -ment, -ing, -ist', 'an ending that keeps the stress in place: -er, -ment, -ing, -ist') },
   ] },
 ];
 
 const asks: Ask[] = [{
   id: 'where-stress',
-  prompt: bi('К слову добавили окончание, которое тянет ударение. Куда встанет ударение?', 'An ending that pulls the stress has been added. Where will the stress go?'),
+  prompt: bi('К слову добавили суффикс, который тянет ударение. Куда встанет ударение?', 'An ending that pulls the stress has been added. Where will the stress go?'),
   options: [
     { id: 'same', text: bi('останется там же, где в коротком слове', 'it stays where it was in the short word') },
-    { id: 'before', text: bi('на слог прямо перед окончанием', 'onto the syllable just before the ending') },
-    { id: 'ending', text: bi('на само окончание', 'onto the ending itself') },
+    { id: 'before', text: bi('на слог прямо перед суффиксом', 'onto the syllable just before the ending') },
+    { id: 'ending', text: bi('на сам суффикс', 'onto the ending itself') },
   ],
   trigger: (c, p) => c.kind === 'frame' && c.id === 'stress' && (p.ending ?? 'pull') === 'pull',
   resolve: () => 'before',
-  why: bi('Окончания -tion, -ic, -ity и -graphy ставят ударение на слог прямо перед собой.', 'The endings -tion, -ic, -ity and -graphy put the stress on the syllable just before them.'),
+  why: bi('Суффиксы -tion, -ic, -ity и -graphy ставят ударение на слог прямо перед собой.', 'The endings -tion, -ic, -ity and -graphy put the stress on the syllable just before them.'),
 }];
 
 const cards: Scene<SState>['cards'] = {
-  dot: { title: bi('Ударение', 'The stress'), what: bi('Точка стоит над ударным слогом. Ударный слог звучит громче, длиннее и выше, а гласные безударных слогов часто сжимаются до короткого звука [ə].', 'The dot sits over the stressed syllable. It is louder, longer and higher; the vowels of the unstressed syllables often shrink to a short /ə/.'), who: bi('Его место следует из окончания слова.', 'Its place follows from the ending.') },
-  base: { title: bi('Основа', 'The base word'), what: bi('Короткое слово, от которого образовано длинное.', 'The short word the long one is made from.'), who: bi('Выбирается переключателем «Слово».', 'The switch “Word”.') },
-  end: { title: bi('Окончание', 'The ending'), what: bi('Одни окончания (-tion, -ic, -ity, -graphy) переносят ударение на слог перед собой, другие (-er, -ment, -ing, -ist) его не трогают.', 'Some endings (-tion, -ic, -ity, -graphy) move the stress to the syllable before them; others (-er, -ment, -ing, -ist) leave it alone.'), who: bi('Выбирается переключателем «Окончание».', 'The switch “Ending”.') },
-  stamp: { title: bi('Как произносить', 'How to say it'), what: bi('Слово, записанное с ударным слогом заглавными буквами.', 'The word with its stressed syllable in capitals.'), who: bi('Его даёт правило окончания.', 'The rule of the ending.') },
+  dot: { title: bi('Ударение', 'The stress'), what: bi('Точка стоит над ударным слогом. Ударный слог звучит громче, длиннее и выше, а гласные безударных слогов часто сжимаются до короткого звука [ə].', 'The dot sits over the stressed syllable. It is louder, longer and higher; the vowels of the unstressed syllables often shrink to a short /ə/.'), who: bi('Место ударения следует из суффикса слова.', 'Its place follows from the ending.') },
+  base: { title: bi('Основа', 'The base word'), what: bi('Основой здесь называется короткое слово, от которого образовано длинное.', 'The short word the long one is made from.'), who: bi('Основу выбирают переключателем «Слово».', 'The switch “Word”.') },
+  end: { title: bi('Суффикс', 'The ending'), what: bi('Одни суффиксы (-tion, -ic, -ity, -graphy) переносят ударение на слог перед собой, другие (-er, -ment, -ing, -ist) его не трогают.', 'Some endings (-tion, -ic, -ity, -graphy) move the stress to the syllable before them; others (-er, -ment, -ing, -ist) keep it in place.'), who: bi('Суффикс выбирают переключателем «Суффикс».', 'The switch “Ending”.') },
+  stamp: { title: bi('Как произносить', 'How to say it'), what: bi('Здесь слово записано так, что его ударный слог набран заглавными буквами.', 'The word with its stressed syllable in capitals.'), who: bi('Запись следует из правила, которое действует для этого суффикса.', 'The rule of the ending.') },
 };
 
 export const stressScene: Scene<SState> = {
   id: 'en-b1.x.stress',
   title: bi('Куда переходит ударение', 'Where the stress goes'),
-  summary: bi('Слово лежит рядом карточек-слогов, над ударным слогом стоит точка. Когда к слову прибавляется окончание, видно, остаётся ли ударение на месте или перепрыгивает на слог прямо перед окончанием.', 'A word as a row of syllable cards, with a dot over the stressed one. When an ending is added, you see whether the stress stays or jumps to the syllable just before the ending.'),
+  summary: bi('Слово разложено на карточки, по одной на каждый слог. Ударный слог стоит на высокой карточке, и над ним горит точка, а карточки, которые принёс суффикс, окрашены другим цветом. Когда к слову прибавляется суффикс, видно, остаётся ли ударение на месте или перепрыгивает на слог прямо перед суффиксом.', 'A word as a row of syllable cards, with a dot over the stressed one. When an ending is added, you see whether the stress stays or jumps to the syllable just before the ending.'),
   knobs,
   breaks: [{ id: 'keep-stress', label: bi('Оставить ударение короткого слова', 'Keep the stress of the short word'), when: (p) => (p.ending ?? 'pull') === 'pull' }],
   breakTitle: bi('Частая ошибка', 'A common mistake'),
@@ -155,7 +155,7 @@ export const stressScene: Scene<SState> = {
     out.push({ key: 'plus', kind: 'text', x: W - (v.narrow ? 120 : 180), y: 20, w: v.narrow ? 100 : 160, label: st.stage === 'base' ? '' : w.suffix ?? '', state: 'muted', props: { size: 'small', mono: true, anchor: 'end' } });
     if (st.stage === 'stress') {
       out.push({ key: 'stamp', kind: 'stamp', x: 20, y: 12, w: v.narrow ? 230 : 300, h: 34, label: stressed(w, st.at), state: st.broken ? 'err' : 'ok', card: 'stamp', from: 'dot' });
-      out.push({ key: 'rule', kind: 'text', x: 20, y: v.narrow ? 220 : 200, w: W - 40, label: st.broken ? t(bi('ударение осталось на месте, хотя окончание его тянет', 'the stress stayed, although the ending pulls it')) : st.ending === 'pull' ? t(bi(`${w.suffix}: ударение на слоге прямо перед окончанием`, `${w.suffix}: the stress goes on the syllable just before the ending`)) : t(bi(`${w.suffix}: ударение остаётся на месте`, `${w.suffix}: the stress stays where it was`)), state: st.broken ? 'err' : 'muted', props: { size: 'small', wrap: v.narrow ? 52 : 100 } });
+      out.push({ key: 'rule', kind: 'text', x: 20, y: v.narrow ? 220 : 200, w: W - 40, label: st.broken ? t(bi('ударение осталось на месте, хотя суффикс его тянет', 'the stress stayed, although the ending pulls it')) : st.ending === 'pull' ? t(bi(`${w.suffix}: ударение на слоге прямо перед суффиксом`, `${w.suffix}: the stress goes on the syllable just before the ending`)) : t(bi(`${w.suffix}: ударение остаётся на месте`, `${w.suffix}: the stress stays where it was`)), state: st.broken ? 'err' : 'muted', props: { size: 'small', wrap: v.narrow ? 52 : 100 } });
     }
     return out;
   },

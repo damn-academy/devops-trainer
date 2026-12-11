@@ -241,20 +241,27 @@ export function perfectWithFinishedTime(reply: string): string | null {
   return m ? m[0].trim() : null;
 }
 
-const MAKE_VERBS = ['make', 'design', 'paint', 'build', 'produce', 'send', 'check', 'test', 'fire', 'deliver', 'sell', 'pack', 'bake', 'repair', 'sort', 'ship', 'print', 'assemble', 'press', 'shape', 'bend'];
-const MAKE_PP = ['made', 'designed', 'painted', 'built', 'produced', 'sent', 'checked', 'tested', 'fired', 'delivered', 'sold', 'packed', 'baked', 'repaired', 'sorted', 'shipped', 'printed', 'assembled', 'pressed', 'shaped', 'bent', 'cut', 'put'];
+const MAKE_VERBS = ['make', 'design', 'paint', 'build', 'produce', 'send', 'check', 'test', 'fire', 'deliver', 'sell', 'pack', 'bake', 'repair', 'ship', 'print', 'assemble', 'press', 'shape', 'bend'];
+const MAKE_PP = ['made', 'designed', 'painted', 'built', 'produced', 'sent', 'checked', 'tested', 'fired', 'delivered', 'sold', 'packed', 'baked', 'repaired', 'sorted', 'shipped', 'printed', 'assembled', 'pressed', 'shaped', 'bent'];
 
 /**
  * A passive without be ("they made by hand", "it sent last week") or be with
  * the bare verb ("it is make"), or null. Only a pronoun counts as the subject
  * of the first kind: after a noun the same words can be a shortened relative
- * clause ("the lamps made here are expensive"), which is right.
+ * clause ("the lamps made here are expensive"), which is right; for the
+ * same reason "these" and "those" do not count, and neither do verbs whose
+ * past tense is their participle (cut, put) or that are also intransitive
+ * (sell: "most of them sold in a day"). An active verb with no object right
+ * before "by hand" ("they make by hand") is the other common slip.
  */
 export function passiveWithoutBe(reply: string): string | null {
   const text = ` ${replyText(reply)} `;
-  const noBe = text.match(new RegExp(String.raw`\b(it|they|these|those|everything|each one|all of them|most of them)\s+(${MAKE_PP.join('|')})\s+(by|in|from|at|here|there|every|each|on|to|for|last|yesterday|in)\b`));
+  const noBe = text.match(new RegExp(String.raw`\b(it|they|everything|each one|all of them|most of them)\s+(${MAKE_PP.filter((w) => w !== 'sold').join('|')})\s+(by|in|from|at|here|there|on|to|for|last|yesterday)\b`));
   if (noBe) return noBe[0].trim();
-  const bareAfterBe = text.match(new RegExp(String.raw`\b(is|are|was|were|be|been|being)\s+(${MAKE_VERBS.join('|')})\b`));
+  const noObject = text.match(new RegExp(String.raw`\b(it|they)\s+(make|build|produce|assemble|shape|press)(s|es)?\s+by hand\b`));
+  if (noObject) return noObject[0].trim();
+  // "All we do is make lamps": a clause with do before be takes the bare verb, and that is right.
+  const bareAfterBe = text.match(new RegExp(String.raw`(?<!\bdo(\s+\w+){0,2}\s)\b(is|are|was|were|be|been|being)\s+(${MAKE_VERBS.join('|')})\b`));
   return bareAfterBe ? bareAfterBe[0].trim() : null;
 }
 

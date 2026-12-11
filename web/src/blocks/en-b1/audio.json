@@ -855,7 +855,7 @@
         },
         {
           "voice": "emma",
-          "text": "After that, each tile is painted by hand. The patterns are copied from old designs, so no two tiles are exactly the same. Finally, the tiles are covered with a glaze and fired again, which makes the colours shine."
+          "text": "After that, each tile is covered with a white glaze and painted by hand. The patterns are copied from old designs, so no two tiles are exactly the same. Finally, the tiles are fired again, which makes the colours shine."
         },
         {
           "voice": "emma",
@@ -881,7 +881,7 @@
       "lines": [
         {
           "voice": "george",
-          "text": "The workshop was opened by his grandfather."
+          "text": "The workshop was opened by the owner's grandfather."
         }
       ]
     },
