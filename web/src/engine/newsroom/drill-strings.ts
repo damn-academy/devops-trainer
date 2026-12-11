@@ -39,7 +39,7 @@ export const D = {
   qMeaning: bi('Цитата не искажает смысл сказанного', 'The quote keeps the meaning of what was said'),
   qSpeaker: bi('Назван человек, которому принадлежит цитата', 'The speaker is named'),
   qNeutral: bi('Глагол речи нейтральный', 'The speech verb is neutral'),
-  qLoadedWhy: bi('— такие слова оценивают говорящего, а не передают его слова. Пишите «сказал», «сообщил», «объяснил» в нужном роде и убирайте «опять» и «как всегда».', '— such words judge the speaker instead of reporting what was said. Write “said”, “told” or “explained”, and drop “once again” and “as usual”.'),
+  qLoadedWhy: bi('— такие слова оценивают говорящего, а не передают его слова. Пишите «сказал», «сообщил», «объяснил» в нужном роде.', '— such words judge the speaker instead of reporting what was said. Write “said”, “told” or “explained”.'),
   qFacts: bi('Главные факты на месте', 'The essential facts are there'),
   storyTitle: bi('Тестовое задание: новость', 'Test assignment: a news story'),
   storyText: bi('Текст новости', 'Story text'),

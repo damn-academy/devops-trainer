@@ -433,3 +433,10 @@ describe('writing widgets', () => {
     expect(c.done).toBe(1);
   });
 });
+
+describe('persona round 2026-12-11: Oleg', () => {
+  it('an unnamed source described by the inspection job is given away', () => {
+    const t = GOOD.ru['w.sourcing'].text.replace('Сотрудник мэрии, попросивший', 'Сотрудник мэрии, который занимается осмотром рынка и попросил').replace('потому что не уполномочен', 'так как не уполномочен');
+    expect(failed(checkWriting(RU.tasks.sourcing, { text: t }))).toContain('text:wrong');
+  });
+});
