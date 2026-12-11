@@ -7,9 +7,10 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { coursePage } from '../src/app/course-page';
 import { trackPage } from '../src/app/track-page';
-import { AUDIO } from '../src/blocks/en-b1/data';
+import { AUDIO, clipText } from '../src/blocks/en-b1/data';
 import { LESSONS, MODULE2_EXAM } from '../src/blocks/en-b1/lessons';
 import { LESSONS_M1, MODULE1_EXAM } from '../src/blocks/en-b1/lessons-m1';
+import { LESSONS_M3, MODULE3_EXAM } from '../src/blocks/en-b1/lessons-m3';
 import { DIALOGUE_M1, NEWCOMER_SCENARIO } from '../src/blocks/en-b1/data-m1';
 import { forPhrase, nowSentence, nowTenseFor, runNow, nowlineScene, sincePhrase, startMonth } from '../src/blocks/en-b1/nowline';
 import { checkGap, checkReply, gradeDictation, perfectWithFinishedTime, presentWithFor, replyText, sinceWithLength } from '../src/engine/lang/grade';
@@ -52,14 +53,15 @@ describe('the languages shelf and the track kind', () => {
     expect(el.querySelector('a.course-card')?.getAttribute('href')).toBe('#/course/en-b1');
   });
 
-  it('renders the B1 course with modules 1 and 2 and the other modules coming', () => {
+  it('renders the B1 course with modules 1 to 3 and the other modules coming', () => {
     const el = coursePage('en-b1').el;
-    expect([...el.querySelectorAll('a.course-card')].filter((a) => a.getAttribute('href')?.includes('/lesson/'))).toHaveLength(LESSONS_M1.length + 9);
+    expect([...el.querySelectorAll('a.course-card')].filter((a) => a.getAttribute('href')?.includes('/lesson/'))).toHaveLength(LESSONS_M1.length + 9 + LESSONS_M3.length);
     // Each module ends with its check, which counts towards the certificate.
     expect(el.querySelector('a[href*="en-b1.m1.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m2.check"]')).not.toBeNull();
+    expect(el.querySelector('a[href*="en-b1.m3.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m2.check"]')?.textContent).not.toMatch(/машин|machine/);
-    expect(el.querySelectorAll('.course-module.coming')).toHaveLength(8);
+    expect(el.querySelectorAll('.course-module.coming')).toHaveLength(7);
     expect(el.querySelector('nav.crumbs a')?.getAttribute('href')).toBe('#/track/english');
   });
 });
@@ -121,7 +123,7 @@ describe('rendered lesson audio', () => {
       if (typeof v === 'string' && (key === 'clip' || key === 'audio')) used.add(v);
       else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) visit(x, Array.isArray(v) ? key : k);
     };
-    visit([...LESSONS_M1, ...LESSONS]);
+    visit([...LESSONS_M1, ...LESSONS, ...LESSONS_M3]);
     expect(used.size).toBeGreaterThan(25);
     for (const id of used) expect(ids.has(id), id).toBe(true);
   });
@@ -227,12 +229,15 @@ describe('module 1: life so far', () => {
   });
 
   it('names the start of the stretch with since and its length with for', () => {
-    expect(startMonth(6)).toBe('March');
-    expect(sincePhrase(6)).toBe('since March');
+    // Now is November in the model, as in the story: Emma moved in March, eight months ago.
+    expect(startMonth(8)).toBe('March');
+    expect(startMonth(6)).toBe('May');
+    expect(sincePhrase(6)).toBe('since May');
+    expect(sincePhrase(12)).toBe('since last November');
     expect(forPhrase(6)).toBe('for six months');
     expect(forPhrase(1)).toBe('for a month');
     expect(forPhrase(12)).toBe('for a year');
-    expect(nowSentence('span', 'state', 2)).toMatchObject({ sentence: 'I’ve known Ana since July.', alt: 'I’ve known Ana for two months.' });
+    expect(nowSentence('span', 'state', 2)).toMatchObject({ sentence: 'I’ve known Ana since September.', alt: 'I’ve known Ana for two months.' });
   });
 
   it('builds the stretch up to now, and the Russian present moves it into the future', () => {
@@ -309,6 +314,7 @@ describe('module checks of a language course', () => {
   it('are quiz checks without machines or documentation', () => {
     expect(isQuizCheck(MODULE1_EXAM)).toBe(true);
     expect(isQuizCheck(MODULE2_EXAM)).toBe(true);
+    expect(isQuizCheck(MODULE3_EXAM)).toBe(true);
   });
 
   it('credit the lessons of the module once passed in exam mode, not in training', () => {
@@ -431,5 +437,133 @@ describe('result or activity model', () => {
         expect(o.x + (o.w ?? 0), o.key).toBeLessThanOrEqual(narrow ? 390 : 800);
       }
     }
+  });
+});
+
+describe('the story timeline of modules 1 to 3 (review of 11.12.2026)', () => {
+  it('sets now in November, eight months after Emma moved in March', () => {
+    const line = runNow({ shape: 'span', verb: 'activity', ago: 6 }, new Set())[0];
+    expect(line.caption.en).toMatch(/November/);
+    expect(line.caption.ru).toMatch(/ноябрь/);
+    const broken = runNow({ shape: 'span', verb: 'activity', ago: 6 }, new Set(['present-for']));
+    expect(broken[1].caption.en).toMatch(/in March/);
+    expect(clipText('story-lisbon')).toMatch(/in March.*eight months/);
+  });
+});
+
+describe('the English interface does not rely on Russian (owner decision of 11.12.2026)', () => {
+  const cyr = /[А-Яа-яЁё]/;
+  it('names the break of the timelines a common mistake and explains it in English', () => {
+    for (const scene of [nowlineScene, timelineScene]) {
+      expect(scene.breakTitle!.en).toBe('A common mistake');
+      expect(scene.breakTitle!.ru).toMatch(/русского/);
+      for (const b of scene.breaks ?? []) expect(b.label.en).not.toMatch(/Russian/);
+    }
+    for (const f of [...runNow({ shape: 'span', verb: 'activity', ago: 6 }, new Set(['present-for'])), ...run({ shape: 'point', place: 'before' }, new Set(['no-perfect']))]) {
+      expect(f.caption.en, f.id).not.toMatch(cyr);
+      expect(f.caption.en, f.id).not.toMatch(/Russian/);
+    }
+  });
+
+  it('gives English cues, not Russian sentences, in the written tasks of the English interface', () => {
+    const lessons = [...LESSONS_M1, ...LESSONS, ...LESSONS_M3];
+    for (const l of lessons) for (const sec of l.sections) {
+      if (sec.kind !== 'widget' || sec.widget !== 'lang.gaps') continue;
+      const text = (sec.props as { text: string | { ru: string; en: string } }).text;
+      const en = typeof text === 'string' ? text : text.en;
+      expect(en, `${l.id} ${sec.id}`).not.toMatch(cyr);
+      if (typeof text !== 'string') expect(text.ru.match(/\[/g)?.length, `${l.id} ${sec.id}`).toBe(text.en.match(/\[/g)?.length);
+    }
+    for (const l of lessons) for (const sec of l.sections) if (sec.kind === 'text') expect(sec.body.en, `${l.id} ${sec.id}`).not.toMatch(/In Russian|Russian manages/);
+  });
+});
+
+describe('choice questions keep the chosen option over a reload (persona pass of 11.12.2026)', () => {
+  it('shows the counted answer as chosen and graded, and an exam restores nothing', async () => {
+    const { mountQuiz } = await import('../src/engine/quiz/render');
+    const section = LESSONS_M3[1].sections.find((x) => x.kind === 'quiz')!;
+    const q = (section as unknown as { items: { id: string; options: { id: string; correct?: boolean }[] }[] }).items[0];
+    const right = q.options.find((o) => o.correct)!.id;
+    const a = document.createElement('div');
+    document.body.append(a);
+    mountQuiz(a, q as never, { context: 'lesson' });
+    a.querySelector<HTMLInputElement>(`input[value="${right}"]`)!.click();
+    a.querySelector<HTMLButtonElement>('.q-actions .btn.primary')!.click();
+    await new Promise((r) => setTimeout(r, 0));
+    const b = document.createElement('div');
+    mountQuiz(b, q as never, { context: 'lesson' });
+    expect(b.querySelector<HTMLInputElement>(`input[value="${right}"]`)!.checked).toBe(true);
+    expect(b.querySelector('.q-result.ok')).not.toBeNull();
+    const c = document.createElement('div');
+    mountQuiz(c, q as never, { context: 'exam' });
+    expect(c.querySelector<HTMLInputElement>('input:checked')).toBeNull();
+  });
+});
+
+describe('module 3: processes', () => {
+  it('lets be carry the tense of the passive and agree with the thing', async () => {
+    const { beFor, voiceSentence, runVoice, voiceScene } = await import('../src/blocks/en-b1/voice');
+    expect(beFor('present', 'many')).toBe('are');
+    expect(beFor('past', 'one')).toBe('was');
+    expect(beFor('continuous', 'many')).toBe('are being');
+    expect(beFor('perfect', 'one')).toBe('has been');
+    expect(beFor('future', 'many')).toBe('will be');
+    expect(voiceSentence('thing', 'past', 'many', true)).toBe('The tiles were painted by Ana.');
+    expect(voiceSentence('thing', 'perfect', 'one', false)).toBe('The tile has been painted.');
+    expect(voiceSentence('doer', 'continuous', 'many', true)).toBe('Ana is painting the tiles.');
+    expect(runVoice({ focus: 'thing' }, new Set()).map((f) => f.id)).toEqual(['scene', 'front', 'be', 'doer', 'done']);
+    expect(runVoice({ focus: 'doer' }, new Set()).map((f) => f.id)).toEqual(['scene', 'done']);
+    expect(runVoice({ focus: 'thing', number: 'many' }, new Set(['no-be'])).at(-1)!.stop?.tool).toBe('The tiles painted by Ana.');
+    for (const narrow of [false, true]) for (const tense of ['present', 'perfect', 'continuous', 'modal']) for (const focus of ['thing', 'doer']) {
+      const p = { focus, tense, number: 'many', doer: 'matters' };
+      for (const f of runVoice(p, new Set())) for (const o of voiceScene.objects!(f, { narrow, p, animate: false })) if (o.x !== undefined) {
+        expect(o.x, o.key).toBeGreaterThanOrEqual(0);
+        expect(o.x + (o.w ?? 0), `${o.key} ${tense}`).toBeLessThanOrEqual(narrow ? 390 : 800);
+      }
+    }
+  });
+
+  it('moves the stress to the syllable before -tion, -ic, -ity and -graphy and keeps it before -er, -ing, -ist', async () => {
+    const { FAMILIES, stressAfter, stressed, runStress, stressScene } = await import('../src/blocks/en-b1/stress');
+    expect(stressed(FAMILIES.photograph.pull)).toBe('pho·TO·gra·phy');
+    expect(stressed(FAMILIES.produce.pull)).toBe('pro·DUC·tion');
+    expect(stressed(FAMILIES.economy.pull)).toBe('e·co·NO·mic');
+    expect(stressed(FAMILIES.science.keep)).toBe('SCI·en·tist');
+    for (const fam of Object.keys(FAMILIES) as (keyof typeof FAMILIES)[]) for (const e of ['base', 'pull', 'keep'] as const) expect(stressAfter(fam, e), `${fam} ${e}`).toBe(FAMILIES[fam][e].stress);
+    expect(runStress({ family: 'photograph', ending: 'pull' }, new Set(['keep-stress'])).at(-1)!.stop?.tool).toBe('PHO·to·gra·phy');
+    for (const narrow of [false, true]) for (const family of Object.keys(FAMILIES)) for (const ending of ['base', 'pull', 'keep']) {
+      const p = { family, ending };
+      for (const f of runStress(p, new Set())) for (const o of stressScene.objects!(f, { narrow, p, animate: false })) if (o.x !== undefined) {
+        expect(o.x, o.key).toBeGreaterThanOrEqual(0);
+        expect(o.x + (o.w ?? 0), o.key).toBeLessThanOrEqual(narrow ? 390 : 800);
+      }
+    }
+  });
+
+  it('catches a passive without be and accepts natural answers in the workshop dialogue', async () => {
+    const { passiveWithoutBe } = await import('../src/engine/lang/grade');
+    const { DIALOGUE_M3, TOUR_SCENARIO } = await import('../src/blocks/en-b1/data-m3');
+    expect(passiveWithoutBe('They made by hand in our workshop.')).toBe('they made by');
+    expect(passiveWithoutBe('It is make in Lisbon.')).toBe('is make');
+    // A noun before the participle can be a shortened relative clause, which is right.
+    expect(passiveWithoutBe('The lamps made here are expensive.')).toBeNull();
+    expect(passiveWithoutBe('They are made by hand.')).toBeNull();
+    expect(passiveWithoutBe('We made them by hand.')).toBeNull();
+    const line = (clip: string) => DIALOGUE_M3.find((l) => l.clip === clip)!.units!;
+    expect(checkReply('Lamps. They are all designed and made here.', line('dlg-m3-02'), 'passive').ok).toBe(true);
+    const slip = checkReply('Lamps. They made by hand here.', line('dlg-m3-02'), 'passive');
+    expect(slip.ok).toBe(false);
+    expect(!slip.ok && slip.missingBe).toBeTruthy();
+    expect(checkReply('First the metal is cut, then it’s painted.', line('dlg-m3-06'), 'passive').ok).toBe(true);
+    expect(checkReply('They were returned last week, and new ones are being made now.', line('dlg-m3-10'), 'passive').ok).toBe(true);
+    expect(checkReply('Sure! It will be sent to you on Monday.', line('dlg-m3-12'), 'passive').ok).toBe(true);
+    expect(checkReply('Sure, I will send it on Monday.', line('dlg-m3-12'), 'passive').ok).toBe(false);
+    expect(scenarioSystemPrompt(TOUR_SCENARIO, 1)).toContain(TOUR_SCENARIO.goal);
+  });
+
+  it('has a module check of ten questions that credits the module lessons', () => {
+    expect(MODULE3_EXAM.tasks).toHaveLength(10);
+    store.record({ kind: 'exam.result', exam: MODULE3_EXAM.id, mode: 'exam', score: 1, passed: true });
+    expect(creditedByModuleCheck(LESSONS_M3[0].id)).toBe(true);
   });
 });

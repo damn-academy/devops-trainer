@@ -21,10 +21,21 @@ export const quiz = (id: string, items: QuizItem[]): Section => ({ id, kind: 'qu
  * 'practice' text: in a standalone course a practice text is a self-review
  * writing task with its own field, which would ask for a second answer.
  */
-export const forms = (id: string, task: Bi, textWithGaps: string): Section[] => [
+export const forms = (id: string, task: Bi, textWithGaps: string, cued: Cued[] = []): Section[] => [
   { id: `${id}-task`, kind: 'text', step: 'try', body: task },
-  { id, kind: 'widget', step: 'practice', widget: 'lang.gaps', props: { text: textWithGaps } },
+  { id, kind: 'widget', step: 'practice', widget: 'lang.gaps', props: { text: cued.length ? withCues(textWithGaps, cued) : textWithGaps } },
 ];
+
+/**
+ * A sentence to complete from a cue. The Russian interface gives a Russian
+ * sentence to translate; the English interface is for learners of any first
+ * language, so it describes the meaning in English instead of quoting one.
+ */
+export interface Cued { ru: string; en: string; gaps: string }
+const withCues = (text: string, cued: Cued[]): Bi => ({
+  ru: [text, ...cued.map((c) => `«${c.ru}» ${c.gaps}`)].filter(Boolean).join('\n\n'),
+  en: [text, ...cued.map((c) => `(${c.en}) ${c.gaps}`)].filter(Boolean).join('\n\n'),
+});
 
 /**
  * A maker of choice questions. The quiz shows options in a shuffle keyed by

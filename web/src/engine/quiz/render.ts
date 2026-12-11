@@ -10,6 +10,7 @@ import { clear, h, icon } from '../../core/dom';
 import { bi, t, UI, type Bi } from '../../core/i18n';
 import { renderInline, renderMd } from '../../core/markdown';
 import { store } from '../../core/store';
+import { clearDraft, loadDraft, saveDraft } from '../trainers/storage';
 import type { Confidence, Mounted, QText, QuizGrade, QuizItem } from '../../core/types';
 import { fullLine, gradeBugfind, gradeFill, gradeLabel, gradeMatch, gradeMcq, gradeMulti, gradeOrder, gradePredict } from './grade';
 
@@ -46,6 +47,11 @@ export function mountQuiz(root: HTMLElement, item: QuizItem, ctx: QuizCtx): Moun
   // Confidence marks were removed from the interface; answers are recorded as "I think so".
   const confidence: Confidence = 2;
   let attempts = store.state.quiz[item.id]?.attempts ?? 0;
+  // A lesson question shows the chosen option again after a reload: the answer
+  // is already counted, so the page should not look unanswered (persona pass of
+  // 11.12.2026). The choice is kept next to the progress log, not in it.
+  const keepsChoice = ctx.context === 'lesson' && (item.kind === 'mcq' || item.kind === 'multi');
+  const choiceKey = `quiz.choice.${item.id}`;
   const feedback = h('div.q-feedback', { 'aria-live': 'polite' });
   const checkBtn = h('button.btn.primary', { type: 'button', disabled: true }, t(UI.check)) as HTMLButtonElement;
   let answer: () => unknown = () => null;
@@ -271,6 +277,8 @@ export function mountQuiz(root: HTMLElement, item: QuizItem, ctx: QuizCtx): Moun
     if (!g.correct || item.kind === 'predict-output') {
       const again = h('button.btn.ghost', { type: 'button' }, icon('repeat'), t(UI.retry));
       again.addEventListener('click', () => {
+        // A retry starts from a clean question, not from the kept choice.
+        if (keepsChoice) clearDraft(choiceKey);
         mountQuiz(root, item, ctx);
       });
       feedback.append(again);
@@ -318,6 +326,13 @@ export function mountQuiz(root: HTMLElement, item: QuizItem, ctx: QuizCtx): Moun
     const first = attempts === 0;
     attempts++;
     store.record({ kind: 'quiz.answer', item: item.id, correct: g.correct, score: g.score, confidence, first, concepts: item.concepts ?? [], context: ctx.context });
+    if (keepsChoice) saveDraft(choiceKey, a);
+    present(g, a, extra, actual);
+    ctx.onAnswered?.(g, first);
+  });
+
+  /** The graded state of an answer: marks, disabled controls and the feedback. */
+  function present(g: QuizGrade, a: unknown, extra?: Node, actual?: string) {
     if (showFeedback) {
       for (const lab of root.querySelectorAll<HTMLElement>('.q-option')) {
         const o = 'options' in item ? item.options?.find((x) => x.id === lab.dataset.id) : undefined;
@@ -334,8 +349,7 @@ export function mountQuiz(root: HTMLElement, item: QuizItem, ctx: QuizCtx): Moun
     }
     show(g, extra);
     if (showFeedback && ctx.context !== 'exam' && ctx.context !== 'placement') feedback.append(externalButton(answeredQuiz(item, a, g, actual)));
-    ctx.onAnswered?.(g, first);
-  });
+  }
 
   const actions: Record<QuizItem['kind'], Bi> = {
     mcq: bi('Выберите один ответ ниже.', 'Select one answer below.'),
@@ -353,6 +367,17 @@ export function mountQuiz(root: HTMLElement, item: QuizItem, ctx: QuizCtx): Moun
   const prompt = h('div.q-prompt', {}, md(item.prompt));
   clear(root);
   root.append(h('div.quiz-item', { 'data-kind': item.kind, 'data-id': item.id }, prompt, guide, body, h('div.q-actions', {}, checkBtn), feedback));
+  if (keepsChoice && attempts > 0 && (item.kind === 'mcq' || item.kind === 'multi')) {
+    const saved: string | string[] = item.kind === 'multi' ? loadDraft<string[]>(choiceKey, []) : loadDraft<string>(choiceKey, '');
+    const ids = Array.isArray(saved) ? saved : saved ? [saved] : [];
+    const inputs = [...body.querySelectorAll<HTMLInputElement>('.q-option input')];
+    if (ids.length && ids.every((id) => inputs.some((x) => x.value === id))) {
+      for (const x of inputs) if (ids.includes(x.value)) { x.checked = true; x.dispatchEvent(new Event('change')); }
+      const a = answer();
+      present(item.kind === 'mcq' ? gradeMcq(item, a as string) : gradeMulti(item, a as string[]), a);
+      checkBtn.disabled = true;
+    }
+  }
   return {
     dispose: () => clear(root),
     describe: () => `${t(item.prompt)} (${item.kind})`,

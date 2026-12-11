@@ -8,8 +8,10 @@
 //   point before the reference    → past perfect     (the owner had locked the door)
 //   stretch before the reference  → past perfect continuous (had been cleaning)
 //   a habit that is over now      → used to          (we used to think…)
-// "Break it" plays the Russian speaker's habit of telling an earlier event
-// in the past simple: the order of events, and the meaning, change.
+// "Break it" plays a common mistake, telling an earlier event in the past
+// simple: the order of events, and the meaning, change. The Russian interface
+// names where the habit comes from (Russian has one past tense); the English
+// interface is for learners of any first language, so it does not quote one.
 
 import { bi, t, type Bi } from '../../core/i18n';
 import type { ExplainerReg } from '../../core/types';
@@ -57,7 +59,7 @@ export function run(p: Params, broken: Set<string>): Frame<TState>[] {
   ];
   if (broken.has('no-perfect') && shape !== 'habit') {
     frames.push(
-      { id: 'b-event', focus: 'event', caption: bi('Хозяйка заперла дверь раньше, чем мы вернулись. По-русски для этого хватает обычного прошедшего времени: «хозяйка заперла дверь».', 'The owner locked the door before we got back. In Russian one past tense is enough: "хозяйка заперла дверь".'), state: st('event', { place: 'before', shape: 'point', tense: 'past perfect' }) },
+      { id: 'b-event', focus: 'event', caption: bi('Хозяйка заперла дверь раньше, чем мы вернулись. По-русски для этого хватает обычного прошедшего времени: «хозяйка заперла дверь».', 'The owner locked the door before we got back. Many languages tell this with their one ordinary past tense, so learners often reach for the past simple here too.'), state: st('event', { place: 'before', shape: 'point', tense: 'past perfect' }) },
       { id: 'b-moved', focus: 'event', caption: bi('Скажем то же по-английски в past simple: When we got back, the owner locked the door. Past simple ставит событие в точку отсчёта, и теперь хозяйка запирает дверь у нас на глазах, то есть смысл стал другим.', 'Say it in English in the past simple: "When we got back, the owner locked the door." The past simple puts the event at the reference point, and the door is locked in front of us: the meaning has changed.'), state: st('tense', { place: 'at', shape: 'point', tense: 'past simple', broken: true }), stop: { tool: 'When we got back, the owner locked the door.', note: bi('Чтобы сказать, что дверь к нашему приходу уже была заперта, нужен past perfect: had locked.', 'To say the door was already locked, English needs the past perfect: had locked.') } },
     );
     return frames;
@@ -112,7 +114,7 @@ export const timelineScene: Scene<TState> = {
   summary: bi('На линии времени отмечены момент «сейчас» и точка отсчёта рассказа. Событие можно поставить точкой или отрезком раньше точки отсчёта или в неё саму, и из его положения следует время глагола.', 'A line of time with "now" and the reference point of a story. An event is placed as a point or a stretch, before the reference point or at it, and the tense follows from its place.'),
   knobs,
   breaks: [{ id: 'no-perfect', label: bi('Рассказать о раннем событии в past simple', 'Describe the earlier event in the past simple') }],
-  breakTitle: bi('Привычка, перенесённая из русского языка', 'A habit from Russian'),
+  breakTitle: bi('Привычка, перенесённая из русского языка', 'A common mistake'),
   asks,
   cards,
   size: (narrow) => (narrow ? { w: 390, h: 330 } : { w: 800, h: 300 }),
