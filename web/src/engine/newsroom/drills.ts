@@ -165,7 +165,7 @@ const REPORTED = [
 /** Words that deny the claim: «сноса не будет», «не снесут», "will not be demolished". */
 const DENIED = [
   'не (?:\\p{L}+ )?(?:снес|снос|скрыв|скрыл|прятал|утаил|закрыва|закрыт\\p{L}* навсегда|будут|будет|планир|собира|идёт|идет)|нет решени|решени\\p{L}* (?:о снос\\p{L}* )?нет|сноса не|не навсегда|опроверг|ложн|неправд',
-  "not (?:be )?(?:\\p{L}+ )?(?:demolish|knock|pull|torn|close\\p{L}* for good|hid|hidden|conceal)|won't|will not|no plans?|no decision|not for good|did not|didn't|has not|hasn't|never hid|denied|denies|false|untrue",
+  "not (?:being )?planned|not (?:be )?(?:\\p{L}+ )?(?:demolish|knock|pull|torn|close\\p{L}* for good|hid|hidden|conceal)|won't|will not|no plans?|no decision|not for good|did not|didn't|has not|hasn't|never hid|denied|denies|false|untrue",
 ].join('|');
 
 /** A wrong fact counts as stated only in a sentence that asserts it: a sentence that reports it as someone's claim, a doubt or a denial does not. A wrong figure is wrong anywhere. */
@@ -377,7 +377,7 @@ export function checkStory(a: StoryAssignment, headline: string, text: string): 
   const byId = (id: string) => a.facts.find((f) => f.id === id)!;
   const ledeMissing = a.lede.filter((id) => !states(byId(id), first));
   // «Об этом сообщило управление» in the second sentence is a common way to attribute a lede.
-  const ledeAttributed = markRe(ATTRIBUTION).test(norm(first)) || (/^(?:об этом|о закрыт|о решени|такое решение|это решение|решение|this|the|it was)\b/iu.test(second.trim()) && markRe(ATTRIBUTION).test(norm(second)));
+  const ledeAttributed = markRe(ATTRIBUTION).test(norm(first)) || (/^(?:об этом|о закрыт|о решени|такое решение|это решение|решение|this|the|it was)(?![\p{L}])/iu.test(second.trim()) && markRe(ATTRIBUTION).test(norm(second)));
   const missing = a.facts.filter((f) => f.essential && !states(f, text)).map((f) => f.id);
   const wrong = a.facts.flatMap((f) => {
     if (!f.wrong) return [];

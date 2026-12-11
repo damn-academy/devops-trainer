@@ -191,7 +191,7 @@ describe('the English widget', () => {
     expect(el.textContent).not.toMatch(/Russian only|in Russian/);
     const click = (text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent === text)!.click();
     click('Start the shift');
-    [...el.querySelectorAll('button')].find((b) => b.textContent === 'Call')!.click();
+    [...el.querySelectorAll('button')].find((b) => b.textContent === 'Contact')!.click();
     const q = el.querySelector('textarea[aria-label="Your question"]') as HTMLTextAreaElement;
     q.value = 'What is on fire?';
     q.dispatchEvent(new Event('input'));
