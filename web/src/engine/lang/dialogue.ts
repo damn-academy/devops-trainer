@@ -136,7 +136,7 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
           : r.sinceLength ? t(fmt(S.sinceLength, { phrase: r.sinceLength }))
           : r.perfectDated ? t(fmt(S.perfectDated, { phrase: r.perfectDated }))
           : t(fmt(r.near ? S.nearUnits : S.missingUnits, { list: r.missing.map(label).join('; ') }));
-        const knownMistake = Boolean(r.bareVerb || r.presentFor || r.sinceLength || r.perfectDated);
+        const knownMistake = !r.ok && Boolean(r.bareVerb || r.presentFor || r.sinceLength || r.perfectDated);
         const mine = r.ok || knownMistake ? null : h('button.btn.ghost.small', { type: 'button', onclick: () => { out.className = 'lang-feedback lang-good'; out.replaceChildren(t(S.replyMine)); accept(true); } }, t(S.mineToo));
         out.replaceChildren(why, ' ', h('span.small.muted', {}, `${t(S.model)}: `), h('span.small', { lang: 'en' }, l.text), mine ? h('div', {}, mine) : '');
         ctx.record({ kind: 'x.lang.reply', clip: l.clip, round, ok: r.ok });
