@@ -6,6 +6,7 @@ import { mountFeedback } from '../engine/feedback/ui';
 import { clear, h, icon } from '../core/dom';
 import { bi, lang, onLangChange, setLang, t, UI } from '../core/i18n';
 import { blocksLoaded, itemLoaded, loadBlocks, loadItem, loadRegistry, registry } from '../core/registry';
+import { productById } from '../core/products';
 import { withRetry } from '../core/retry';
 import { mirrorHint } from '../core/chunk-load';
 import { helpParagraph } from './network-notice';
@@ -54,8 +55,10 @@ function manifestPage(r: Route): Page {
 }
 
 function topBar(current: Route): HTMLElement {
+  // The check of a course module belongs to Courses, not to Professions.
+  const courseExam = current.name === 'exam' && productById(registry.exams.get(current.id)?.block ?? '')?.kind === 'course';
   const nav = (r: Route, label: string, ic: Parameters<typeof icon>[0], also: Route['name'][] = []) =>
-    h('a.nav-link', { href: href(r), 'aria-current': current.name === r.name || also.includes(current.name) ? 'page' : undefined }, icon(ic), h('span', {}, label));
+    h('a.nav-link', { href: href(r), 'aria-current': (current.name === r.name || also.includes(current.name)) && !(courseExam && r.name === 'professions') || (courseExam && r.name === 'courses') ? 'page' : undefined }, icon(ic), h('span', {}, label));
   // My messages and Settings are icons among the tools; the full name is in the tooltip and for screen readers.
   const tool = (r: Route, label: string, ic: Parameters<typeof icon>[0], also: Route['name'][] = [], cls = '') =>
     h(`a.icon-btn.tool-link${cls ? '.' + cls : ''}`, { href: href(r), title: label, 'aria-label': label, 'aria-current': current.name === r.name || also.includes(current.name) ? 'page' : undefined }, icon(ic));

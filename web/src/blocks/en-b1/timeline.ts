@@ -33,7 +33,7 @@ export const EXAMPLE: Record<Tense, { sentence: string; form: string }> = {
   'past continuous': { sentence: 'When we got back to the café, the owner was cleaning the tables.', form: 'was / were + verb-ing' },
   'past perfect': { sentence: 'When we got back to the café, the owner had locked the door.', form: 'had + past participle' },
   'past perfect continuous': { sentence: 'When we got back to the café, the owner had been cleaning for an hour.', form: 'had been + verb-ing' },
-  'used to': { sentence: 'We used to think that holidays were about famous places.', form: 'used to + verb' },
+  'used to': { sentence: 'We used to go to the seaside every summer.', form: 'used to + verb' },
 };
 
 const WHY: Record<Tense, Bi> = {
@@ -140,7 +140,7 @@ export const timelineScene: Scene<TState> = {
         out.push({ key: 'habit-end', kind: 'text', x: X(600), y: y - 60, w: X(150), label: t(bi('больше нет', 'not any more')), state: 'err', props: { size: 'small' } });
       } else if (st.shape === 'point') {
         const x = st.place === 'before' ? 250 : 430;
-        out.push({ key: 'event', kind: 'chip', x: X(x) - 50, y: y - 48, w: 100, h: 34, label: st.broken ? 'locked' : st.place === 'before' ? 'had locked\nthe door' : 'opened\nthe door', state: st.broken ? 'err' : undefined, props: { fam }, card: 'event', drag });
+        out.push({ key: 'event', kind: 'chip', x: X(x) - 50, y: y - 48, w: 100, h: 34, label: st.broken ? 'locked' : st.stage !== 'tense' ? (st.place === 'before' ? 'lock\nthe door' : 'open\nthe door') : st.place === 'before' ? 'had locked\nthe door' : 'opened\nthe door', state: st.broken ? 'err' : undefined, props: { fam }, card: 'event', drag });
       } else {
         const [a, b] = st.place === 'before' ? [110, 410] : [330, 560];
         out.push({ key: 'event', kind: 'chip', x: X(a), y: y - 48, w: X(b - a), h: 34, label: 'cleaning the tables', props: { fam }, card: 'event', drag });

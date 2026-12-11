@@ -58,8 +58,8 @@ export interface MdOptions {
 function inline(src: string, o: MdOptions): Node[] {
   const out: Node[] = [];
   const l = o.lang ?? currentLang();
-  // tokens: `code`, [[concept]], [text](url), **bold**, *em*
-  const re = /(`[^`]+`)|(\[\[[a-z0-9][\w.-]*(?:\|[^\]]+)?\]\])|(\[[^\]]+\]\((?:https?:\/\/|#|media\/|templates\/)[^)\s]+\))|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)/g;
+  // tokens: `code`, [[concept]], [text](url), **bold**, *em* (which may hold **bold**: *the train **had** left*)
+  const re = /(`[^`]+`)|(\[\[[a-z0-9][\w.-]*(?:\|[^\]]+)?\]\])|(\[[^\]]+\]\((?:https?:\/\/|#|media\/|templates\/)[^)\s]+\))|(\*\*[^*]+\*\*)|(\*(?!\s)(?:[^*]|\*\*[^*]+\*\*)+?\*(?!\*))/g;
   let last = 0;
   for (const m of src.matchAll(re)) {
     if (m.index! > last) out.push(document.createTextNode(typeset(src.slice(last, m.index), l)));

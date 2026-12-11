@@ -8,18 +8,21 @@ import type { CourseModule } from '../core/types';
 import { blockCrumbs, chosenLevel, emptyState, setTitle, type Page } from './common';
 import { UI } from '../core/i18n';
 import { certificateSection } from './certificate';
-import { lessonStatus } from './status';
+import { creditedByModuleCheck, isQuizCheck, lessonStatus } from './status';
 import { PRESENTER_UI, presenterOn } from './presenter';
 
 /** The card of a module exam at the end of its module, with the last result if there is one. */
 function examCard(id: string): HTMLElement | null {
   const exam = registry.exams.get(id);
   if (!exam) return null;
-  const last = (store.state.exams[id] ?? []).at(-1);
-  return h('a.course-card.course-exam', { href: href({ name: 'exam', id }), class: last?.passed ? 'done' : '' },
+  const passed = (store.state.exams[id] ?? []).some((r) => r.mode === 'exam' && r.passed);
+  const check = isQuizCheck(exam);
+  return h('a.course-card.course-exam', { href: href({ name: 'exam', id }), class: passed ? 'done' : '' },
     h('h3', {}, t(exam.title)),
-    h('p', {}, t(bi('Экзамен модуля на настоящей машине: задачи без подсказок, справка открыта.', 'The module exam on a real machine: tasks without hints, the documentation open.'))),
-    h('p.small.muted', {}, exam.minutes ? t(bi(`≈${exam.minutes} мин`, `≈${exam.minutes} min`)) : '', last?.passed ? h('span.course-card-done', {}, ' · ✓ ', t(bi('сдан', 'passed'))) : null));
+    h('p', {}, t(check
+      ? bi('Проверка задаёт вопросы по всему модулю и не даёт подсказок. Если тема вам знакома, начните с проверки: сданная проверка засчитает уроки модуля.', 'Questions on the whole module, without hints. If you already know the topic, start with the check: passing it counts the lessons of the module as done.')
+      : bi('Экзамен модуля на настоящей машине: задачи без подсказок, справка открыта.', 'The module exam on a real machine: tasks without hints, the documentation open.'))),
+    h('p.small.muted', {}, exam.minutes ? t(bi(`≈${exam.minutes} мин`, `≈${exam.minutes} min`)) : '', passed ? h('span.course-card-done', {}, ' · ✓ ', t(check ? bi('сдана', 'passed') : bi('сдан', 'passed'))) : null));
 }
 
 export function coursePage(id: string): Page {
@@ -40,6 +43,8 @@ export function coursePage(id: string): Page {
       h('p.small.muted', {}, t(bi('Модуль готовится.', 'This module is in preparation.')))) : h('section.course-module', {},
       group.title ? h('h2', {}, t(group.title)) : null,
       group.title && presenterOn() ? h('p.small', {}, h('a', { href: href({ name: 'plan', id, n: gi + 1 }) }, t(PRESENTER_UI.plan))) : null,
+      // In a language course the module check can stand in for the lessons; say so above them, not only on the last card.
+      block.cefr && group.exam ? h('p.small', {}, t(bi('Если тема модуля вам знакома, начните с ', 'If you already know the topic of this module, start with ')), h('a', { href: href({ name: 'exam', id: group.exam }) }, t(bi('проверки модуля', 'the module check'))), t(bi(': сданная проверка засчитает его уроки.', ': passing it counts its lessons as done.'))) : null,
       h('div.course-cards', {}, ...group.lessons.map(id => {
         const lesson = registry.lessons.get(id)!;
         const st = lessonStatus(lesson);
@@ -47,7 +52,7 @@ export function coursePage(id: string): Page {
         return h('a.course-card', { href: href({ name: 'lesson', id }), class: done ? 'done' : '' },
           h(group.title ? 'h3' : 'h2', {}, t(lesson.title)),
           h('p', {}, t(lesson.summary ?? lesson.title)),
-          h('p.small.muted', {}, t(bi(`≈${lesson.minutes ?? 0} мин`, `≈${lesson.minutes ?? 0} min`)), done ? h('span.course-card-done', {}, ' · ✓ ', t(st === 'credited' ? bi('зачтён проверкой уровня', 'credited by the level check') : bi('пройден', 'done'))) : null));
+          h('p.small.muted', {}, t(bi(`≈${lesson.minutes ?? 0} мин`, `≈${lesson.minutes ?? 0} min`)), done ? h('span.course-card-done', {}, ' · ✓ ', t(st === 'credited' ? (creditedByModuleCheck(id) ? bi('засчитан проверкой модуля', 'credited by the module check') : bi('зачтён проверкой уровня', 'credited by the level check')) : bi('пройден', 'done'))) : null));
       }),
       group.exam ? examCard(group.exam) : null))),
     certificateSection(id, [id]),

@@ -35,7 +35,7 @@
 .ex2-points legend { font-family: var(--font-ui); font-size: 0.875rem; color: var(--muted); margin-bottom: 0.25rem; }
 .ex2-point { display: flex; gap: 0.5rem; align-items: baseline; margin: 0.25rem 0; }
 .ex2-score { font-variant-numeric: tabular-nums; }
-.ex2-results li.skip { color: var(--muted); }
+.ex2-results li.miss .st-icon { color: var(--c-err); }
 .ex2-trail, .ex2-gaps { margin: 1.5rem 0; }
 .ex2-trail h2, .ex2-gaps h2 { font-size: 1.125rem; }
 .ex2-proto { margin-top: 1.5rem; }

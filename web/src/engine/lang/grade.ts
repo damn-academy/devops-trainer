@@ -33,7 +33,16 @@ export function isTypo(typed: string, expected: string): boolean {
   const a = bare(typed), b = bare(expected);
   if (!a || a === b) return false;
   const limit = b.length <= 3 ? 0 : b.length <= 6 ? 1 : 2;
-  return editDistance(a, b) <= limit;
+  const d = editDistance(a, b);
+  if (d <= limit) return true;
+  // Spelled by ear: "bin" for been, "sins" for since, "Ive" for I've. The consonants are the same
+  // and only vowels or a silent letter differ, so it is a spelling slip, not another form.
+  return d <= 2 && a.length >= 3 && b.length >= 4 && sounds(a) === sounds(b);
+}
+
+/** The consonant outline of a word as it sounds: vowels, the apostrophe and a final silent e dropped, c before e/i as s. */
+function sounds(w: string): string {
+  return w.replace(/'/g, '').replace(/c(?=[eiy])/g, 's').replace(/ck/g, 'k').replace(/e$/, '').replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1');
 }
 
 // Irregular verb forms the dictation may meet; a wrong form is a form of the same verb.
@@ -78,6 +87,7 @@ export type DictationOp =
   | { kind: 'ok'; word: string }
   | { kind: 'spelling'; word: string; typed: string }
   | { kind: 'form'; word: string; typed: string }
+  | { kind: 'contraction'; word: string; typed: string }
   | { kind: 'wrong'; word: string; typed: string }
   | { kind: 'missing'; word: string }
   | { kind: 'extra'; typed: string }
@@ -86,7 +96,7 @@ export type DictationOp =
 export interface DictationResult {
   ops: DictationOp[];
   /** Counts of each kind of error. */
-  counts: Record<'spelling' | 'form' | 'wrong' | 'missing' | 'extra' | 'punctuation', number>;
+  counts: Record<'spelling' | 'form' | 'contraction' | 'wrong' | 'missing' | 'extra' | 'punctuation', number>;
   /** Share of reference words written correctly (punctuation ignored), 0…1. */
   accuracy: number;
   /** Passed: every word right, punctuation may differ. */
@@ -112,6 +122,8 @@ export function gradeDictation(reference: string, typed: string): DictationResul
     if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + subCost(ref[i - 1], got[j - 1])) {
       const r = ref[i - 1], g = got[j - 1];
       if (bare(r) === bare(g)) ops.push(punct(r) === punct(g) && caseOk(r, g, i === 1) ? { kind: 'ok', word: r } : { kind: 'punctuation', word: r, typed: g });
+      // "She" for "She's": the word is heard, its weak has or have is not; that is the point of the drill.
+      else if (bare(r).replace(/'(s|ve|d|ll|re|m)$/, '') === bare(g) && bare(r) !== bare(g)) ops.push({ kind: 'contraction', word: r, typed: g });
       else if (sameLemma(g, r)) ops.push({ kind: 'form', word: r, typed: g });
       else if (isTypo(g, r)) ops.push({ kind: 'spelling', word: r, typed: g });
       else ops.push({ kind: 'wrong', word: r, typed: g });
@@ -125,7 +137,7 @@ export function gradeDictation(reference: string, typed: string): DictationResul
     }
   }
   ops.reverse();
-  const counts = { spelling: 0, form: 0, wrong: 0, missing: 0, extra: 0, punctuation: 0 };
+  const counts = { spelling: 0, form: 0, contraction: 0, wrong: 0, missing: 0, extra: 0, punctuation: 0 };
   for (const o of ops) if (o.kind !== 'ok') counts[o.kind]++;
   const right = ops.filter((o) => o.kind === 'ok' || o.kind === 'punctuation').length;
   return { ops, counts, accuracy: n ? right / n : 0, passed: right === n && counts.extra === 0 };
@@ -171,7 +183,15 @@ export interface ReplyUnit {
 
 export type ReplyVerdict =
   | { ok: true; missing: ReplyUnit[]; near?: false }
-  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; near: boolean };
+  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; presentFor?: string; sinceLength?: string; perfectDated?: string; near: boolean };
+
+/**
+ * Which tense slip a dialogue watches for: `past` (a story about the past,
+ * the default) flags a bare present verb after a subject; `perfect` (life up
+ * to now) flags the present simple with for or since ("I live here for two
+ * years"), the commonest slip of Russian speakers with the present perfect.
+ */
+export type TenseWatch = 'past' | 'perfect' | 'none';
 
 /** Verbs a B1 story often needs in the past; after a subject their bare form is a tense slip. */
 const STORY_VERBS = ['start', 'miss', 'take', 'find', 'arrive', 'walk', 'sit', 'get', 'go', 'come', 'see', 'give', 'leave', 'stay', 'decide', 'realise', 'realize', 'happen', 'begin', 'catch', 'lose', 'forget', 'book', 'wait'];
@@ -179,7 +199,9 @@ const STORY_VERBS = ['start', 'miss', 'take', 'find', 'arrive', 'walk', 'sit', '
 /** The reply as plain lowercase words, contractions written out. */
 export function replyText(reply: string): string {
   const text = normalise(reply).replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ').trim();
-  return text.replace(/n't\b/g, ' not').replace(/\bcan not\b/g, 'cannot').replace(/'d\b/g, ' had').replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will').replace(/'ve\b/g, ' have').replace(/\s+/g, ' ');
+  // Contractions typed without the apostrophe on a phone (didnt, ive) are read as the contraction.
+  const fixed = text.replace(/\b(do|does|did|is|are|was|were|has|have|had|could|would|should)nt\b/g, "$1n't").replace(/\bcant\b/g, "can't").replace(/\bwont\b/g, "won't").replace(/\b(i|we|they|you)ve\b/g, "$1've");
+  return fixed.replace(/won't\b/g, 'will not').replace(/can't\b/g, 'cannot').replace(/n't\b/g, ' not').replace(/\bcan not\b/g, 'cannot').replace(/'d\b/g, ' had').replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will').replace(/'ve\b/g, ' have').replace(/\s+/g, ' ');
 }
 
 /** A bare present verb right after a subject or a linking word (it start, but start), not after "did not", a modal or "to". */
@@ -190,17 +212,48 @@ export function bareStoryVerb(reply: string): string | null {
   return m ? m[2] : null;
 }
 
-export function checkReply(reply: string, units: readonly ReplyUnit[]): ReplyVerdict {
+/** The present simple with for + a length or since ("I live here for two years"), or null. */
+export function presentWithFor(reply: string): string | null {
+  const text = ` ${replyText(reply)} `;
+  // "for a bank" is not a length: after a, an or about a unit of time must follow.
+  const length = String.raw`(for\s+((a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+|several|many|a few|a couple of|about|almost|nearly|over|the last|the past|half a)\s+(\w+\s+)?(day|week|month|year)s?|ages|years|months|weeks|days)|since)\b`;
+  const m = text.match(new RegExp(String.raw`\b(i'm|we're|they're|you're|i am|i|we are|we|they are|they|you are|you|he is|she is|it is|he|she)\s+(am\s+|are\s+|is\s+)?(live|lives|living|work|works|working|study|studies|studying|know|knows|learn|learns|learning|here|there|in \w+)\b(\s+\w+){0,4}?\s+${length}`));
+  return m ? m[0].trim() : null;
+}
+
+const NUMBER = String.raw`(a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+|several|a few|a couple of)`;
+const MONTH = String.raw`(january|february|march|april|may|june|july|august|september|october|november|december)`;
+
+/** Since with a length instead of a starting point ("since two months"), or null. */
+export function sinceWithLength(reply: string): string | null {
+  const m = ` ${replyText(reply)} `.match(new RegExp(String.raw`\bsince\s+${NUMBER}\s+(day|week|month|year)s?\b`));
+  return m ? m[0].trim() : null;
+}
+
+/** The present perfect with a finished time ("I have moved here in September"), or null. */
+export function perfectWithFinishedTime(reply: string): string | null {
+  const text = ` ${replyText(reply)} `;
+  const when = String.raw`(in\s+(19|20)\d\d|in\s+${MONTH}|last\s+(week|month|year|summer|spring|autumn|winter|night|${MONTH})|yesterday|${NUMBER}\s+(day|week|month|year)s?\s+ago)`;
+  // "have/has" + participle, then the time within a few words, with no "since" or "for" between them.
+  const m = text.match(new RegExp(String.raw`\b(have|has)\s+(\w+\s+)?(\w+(ed|en|t)|been|had|found|made|met|got|moved|came|come|done|seen|bought|taken)\b((?!\s(since|for)\b)\s+\w+){0,4}?\s+${when}\b`));
+  return m ? m[0].trim() : null;
+}
+
+export function checkReply(reply: string, units: readonly ReplyUnit[], watch: TenseWatch = 'past'): ReplyVerdict {
   const full = ` ${replyText(reply)} `;
   const raw = ` ${normalise(reply).replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ')} `;
   const has = (u: ReplyUnit) =>
     (u.re ?? []).some((r) => r.test(full)) ||
     (u.any ?? []).some((f) => { const x = replyText(f); return full.includes(` ${x} `) || raw.includes(` ${normalise(f)} `); });
   const missing = units.filter((u) => !has(u));
-  const bareVerb = bareStoryVerb(reply);
-  if (!missing.length && !bareVerb) return { ok: true, missing };
+  const bareVerb = watch === 'past' ? bareStoryVerb(reply) : null;
+  const presentFor = watch === 'perfect' ? presentWithFor(reply) : null;
+  const sinceLength = watch === 'perfect' ? sinceWithLength(reply) : null;
+  const perfectDated = watch === 'perfect' ? perfectWithFinishedTime(reply) : null;
+  if (!missing.length && !bareVerb && !presentFor && !sinceLength && !perfectDated) return { ok: true, missing };
   // Near: every unit but one is there and nothing is broken; the drill then shows the model gently.
-  return { ok: false, missing, bareVerb: bareVerb ?? undefined, near: !bareVerb && missing.length === 1 && units.length > 1 };
+  const broken = Boolean(bareVerb || presentFor || sinceLength || perfectDated);
+  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: presentFor ?? undefined, sinceLength: sinceLength ?? undefined, perfectDated: perfectDated ?? undefined, near: !broken && missing.length === 1 && units.length > 1 };
 }
 
 /** A typed answer with accepted variants: exact, a typo (counts, with a spelling note), or wrong. */

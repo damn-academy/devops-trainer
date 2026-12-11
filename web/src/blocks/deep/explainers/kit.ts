@@ -56,6 +56,8 @@ export interface Knob {
 export interface Brk {
   id: string;
   label: Bi;
+  /** Shown only when this holds, like a knob's `when`. */
+  when?: (p: Params) => boolean;
 }
 
 /** An action button: it changes the parameters and jumps to the frames it adds. */
@@ -515,8 +517,9 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     const acts = (scene.actions ?? []).filter((a) => !a.when || a.when(p));
     if (acts.length) panel.append(h('div.dx-group', {}, h('p.dx-group-title', {}, t(L.actions)),
       ...acts.map((a) => h('button.btn.small', { type: 'button', 'data-dx-key': `act-${a.id}`, onclick: () => act(a) }, t(a.label)))));
-    if (scene.breaks?.length) panel.append(h('div.dx-group.dx-breaks', {}, h('p.dx-group-title', {}, t(scene.breakTitle ?? L.breakIt)),
-      ...scene.breaks.map((b) => h('label.dx-knob.dx-toggle', {},
+    const brks = (scene.breaks ?? []).filter((b) => !b.when || b.when(p));
+    if (brks.length) panel.append(h('div.dx-group.dx-breaks', {}, h('p.dx-group-title', {}, t(scene.breakTitle ?? L.breakIt)),
+      ...brks.map((b) => h('label.dx-knob.dx-toggle', {},
         h('input', { type: 'checkbox', checked: broken.has(b.id), 'data-dx-key': `brk-${b.id}`, onchange: (e: Event) => api.change({ kind: 'break', id: b.id, on: (e.target as HTMLInputElement).checked }) }),
         h('span', {}, t(b.label))))));
     // On a phone the drawing comes first and the controls follow it.

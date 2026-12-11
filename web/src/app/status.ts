@@ -4,7 +4,7 @@
 import { t, UI } from '../core/i18n';
 import { registry } from '../core/registry';
 import { store } from '../core/store';
-import { LEVELS, type BlockId, type ConceptId, type Lesson, type Level } from '../core/types';
+import { LEVELS, type BlockId, type ConceptId, type Exam, type Lesson, type Level } from '../core/types';
 import type { PlacementRecord } from '../core/progress';
 
 export function chosenLevel(block: BlockId): Level | undefined {
@@ -23,7 +23,21 @@ export function lessonStatus(l: Pick<Lesson, 'id'>): LessonStatus {
   if (p?.status === 'done') return 'done';
   const lesson = registry.lessons.get(l.id);
   if (lesson && placementDisposition(lesson) === 'credited') return 'credited';
+  if (creditedByModuleCheck(l.id)) return 'credited';
   return p ? 'open' : 'new';
+}
+
+/**
+ * A lesson of a language course whose module check was passed in exam mode
+ * counts as done, as lessons below a passed level check do: a learner who
+ * already knows a module proves it once instead of doing every lesson.
+ */
+export function creditedByModuleCheck(id: string): boolean {
+  const lesson = registry.lessons.get(id);
+  const block = lesson ? registry.blocks.get(lesson.block) : undefined;
+  if (!block?.cefr) return false;
+  const mod = block.modules?.find((m) => m.exam && m.lessons.includes(id));
+  return !!mod?.exam && (store.state.exams[mod.exam] ?? []).some((r) => r.mode === 'exam' && r.passed);
 }
 
 export function lessonComplete(l: Pick<Lesson, 'id'>): boolean {
@@ -76,4 +90,13 @@ export function remainingShare(block: BlockId): number {
   const lessons = [...registry.lessons.values()].filter(l => l.block === block);
   const total = lessons.reduce((sum, l) => sum + (l.minutes ?? 1), 0);
   return total ? lessons.filter(l => !lessonComplete(l)).reduce((sum, l) => sum + (l.minutes ?? 1), 0) / total : 1;
+}
+
+/**
+ * A module check of a course without machines (a language level): only
+ * questions, no documentation, no system to check. It gets its own honesty
+ * note and result page, without the terminal-exam wording.
+ */
+export function isQuizCheck(exam: Exam): boolean {
+  return !exam.real && !exam.inTab && !exam.allowedDocs.length && exam.tasks.every((x) => x.kind === 'quiz');
 }

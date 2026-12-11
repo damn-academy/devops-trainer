@@ -35,6 +35,9 @@ export interface Player extends Mounted {
 
 const fmtTime = (x: number) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
 
+/** The speed the learner chose last; the next player starts at it (a slow listener keeps 0.5× across tries and drills). */
+let lastRate = 1;
+
 export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
   const audio = h('audio', { preload: 'metadata', src: clipUrl(o.course, o.clip, 'opus') }) as HTMLAudioElement;
   // preservesPitch is standard; the prefixed names cover older Safari and Firefox.
@@ -46,6 +49,8 @@ export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
   let side: Sidecar | null = null;
   let a: number | null = null, b: number | null = null, looping = false;
   let plays = 0;
+  audio.defaultPlaybackRate = lastRate;
+  audio.playbackRate = lastRate;
   // A listen is counted when playback starts from the beginning or after the end,
   // not when the learner resumes after a pause (dictation limits listens).
   let fresh = true;
@@ -55,7 +60,7 @@ export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
   const playBtn = h('button.btn.au-play', { type: 'button', 'aria-label': t(S.play) }, '▶') as HTMLButtonElement;
   const time = h('span.au-time', { 'aria-live': 'off' }, '0:00');
   const canvas = h('canvas.au-wave', { role: 'slider', tabindex: '-1', 'aria-label': t(S.waveform), title: t(S.synthetic), 'aria-valuemin': 0, 'aria-valuenow': 0 }) as HTMLCanvasElement;
-  const speed = h('select.au-speed', { 'aria-label': t(S.speed) }, ...SPEEDS.map((v) => h('option', { value: String(v), selected: v === 1 }, `${v}×`))) as HTMLSelectElement;
+  const speed = h('select.au-speed', { 'aria-label': t(S.speed) }, ...SPEEDS.map((v) => h('option', { value: String(v), selected: v === lastRate }, `${v}×`))) as HTMLSelectElement;
   const aBtn = h('button.btn.ghost.au-mark', { type: 'button', title: t(S.setA) }, 'A');
   const bBtn = h('button.btn.ghost.au-mark', { type: 'button', title: t(S.setB) }, 'B');
   const loopBtn = h('button.btn.ghost.au-loop', { type: 'button', 'aria-pressed': 'false', title: t(S.loop) }, '⟲ A–B');
@@ -206,7 +211,7 @@ export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
   audio.addEventListener('seeked', () => tick());
 
   const seekBy = (d: number) => { audio.currentTime = Math.max(0, Math.min((side?.duration ?? audio.duration) || 0, audio.currentTime + d)); tick(); };
-  const setRate = (v: number) => { audio.playbackRate = v; speed.value = String(v); };
+  const setRate = (v: number) => { audio.playbackRate = v; speed.value = String(v); lastRate = v; };
   const setLoop = (on: boolean) => { looping = on && a !== null && b !== null && b > a; loopBtn.setAttribute('aria-pressed', String(looping)); draw(); };
   const markA = () => { a = audio.currentTime; if (b !== null && b <= a) b = null; setLoop(looping); draw(); };
   const markB = () => { b = audio.currentTime; if (a === null) a = 0; if (b <= a) { b = null; } setLoop(b !== null); draw(); };
