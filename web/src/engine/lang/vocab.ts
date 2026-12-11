@@ -98,7 +98,7 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
         ' ',
         h('span.small.muted', {}, days > 0 ? t(fmt(S.nextIn, { when: inDays(days) })) : t(result === 'wrong' ? S.againToday : S.nextToday)),
         // After the answer, the Russian interface adds the translation, so a learner without a dictionary is not left with a definition alone.
-        lang() === 'ru' && it.ru ? h('p.lang-gloss', {}, h('span', { lang: 'en' }, it.word), ` — ${it.ru}. `, h('span', { lang: 'en' }, it.meaning)) : null,
+        ...(lang() === 'ru' && it.ru ? [h('p.lang-gloss', {}, h('span', { lang: 'en' }, it.word), ` — ${it.ru}. `, h('span', { lang: 'en' }, it.meaning))] : []),
       );
       next.hidden = false;
       next.focus();
