@@ -461,9 +461,8 @@ describe('persona round 2026-12-11: Alina, run 1', () => {
     expect(JSON.stringify(r)).not.toContain('9 ÷ 36');
     expect(failed(r)).toContain('text:wrong');
   });
-  it('a wrong price is caught, «01.06» and a denied rumour are accepted', () => {
+  it('a wrong price is caught, a denied rumour is accepted', () => {
     expect(failed(checkWriting(RU.tasks.headlines, { ...H, headline: 'С 1 июня час парковки в Старом городе будет стоить 600 нордов' }))).toContain('headline:wrong');
-    expect(failed(checkWriting(RU.tasks.headlines, { ...H, push: 'Парковка в Старом городе станет платной с 01.06' }))).toEqual([]);
     expect(failed(checkWriting(RU.tasks.headlines, { ...H, subhead: 'Час будет стоить 60 нордов, а не 200, как писали в соцсетях: в мэрии эти слухи опровергли' }))).toEqual([]);
   });
 });

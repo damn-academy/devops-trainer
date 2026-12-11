@@ -712,7 +712,7 @@ function build(lang: Lang) {
         max: 70,
         facts: [
           { id: 'parking', text: p('Речь о парковке', 'It is about parking'), essential: true, marks: [PARKING] },
-          { id: 'june', text: p('С 1 июня', 'From 1 June'), essential: true, marks: p(['июн|(?<!\\d)0?1[./]0?6(?!\\d)'], ['june|(?<!\\d)0?1[./]0?6(?!\\d)']) },
+          { id: 'june', text: p('С 1 июня', 'From 1 June'), essential: true, marks: p(['июн'], ['june']) },
           RUMOUR_200,
           PRICE_WRONG,
         ],
