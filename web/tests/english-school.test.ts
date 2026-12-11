@@ -336,6 +336,9 @@ describe('spelling by ear (persona pass of 11.12.2026)', () => {
     // A different form of a short verb stays a mistake of form.
     expect(checkGap('had', 'has')).toBe('wrong');
     expect(checkGap('sit', 'sat')).toBe('wrong');
+    // Persona pass of module 3: another form of the verb is a grammar slip, not a spelling one.
+    expect(checkGap('is pour in', 'is poured in')).toBe('wrong');
+    expect(checkGap('is pored in', 'is poured in')).toBe('typo');
   });
 
   it('names a missed weak form in the dictation (She for She’s)', () => {
