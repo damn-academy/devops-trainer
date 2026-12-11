@@ -7,14 +7,14 @@
 // game, and the draft of the story is saved as it is typed.
 
 import { downloadFile, h } from '../../core/dom';
-import { lang, t } from '../../core/i18n';
+import { lang, type Bi } from '../../core/i18n';
 import type { Level, Mounted, WidgetCtx, WidgetReg } from '../../core/types';
 import { randomSeed } from '../deptsim/model';
 import { ai } from '../ai/service';
 import { mappingPrompt, parseMapping, statement } from './claims';
 import { debrief, debriefMarkdown } from './debrief';
 import { exchange, type Exchange, type ExchangeAi } from './exchange';
-import { AXIS_TEXT, DISPUTED_TEXT, GOOD_TEXT, LEGAL_TEXT, MOVE_TEXT, NOTE_TEXT, OUTCOME_TEXT, REJECT_TEXT, STYLE_TEXT, TRUTH_TEXT, UNSUPPORTED_TEXT, describeEntry, explainCritical, fillN } from './explain';
+import { LEVEL_TEXT, AXIS_TEXT, DISPUTED_TEXT, GOOD_TEXT, LEGAL_TEXT, MOVE_TEXT, NOTE_TEXT, OUTCOME_TEXT, REJECT_TEXT, STYLE_TEXT, TRUTH_TEXT, UNSUPPORTED_TEXT, describeEntry, explainCritical, fillN } from './explain';
 import { apply, newGame, replay } from './game';
 import { newsScenarioFor } from './registry';
 import { S, nplural, tx } from './strings';
@@ -41,6 +41,15 @@ export const css = `
 .newsroom .nr-false { color:var(--bad,#b42318); }
 .newsroom .nr-good { color:var(--ok,#067647); }
 .newsroom .nr-msg { border-left:3px solid var(--warn,#b54708); padding:4px 10px; margin:0; }
+.newsroom .nr-table { overflow-x:auto; }
+.newsroom table, .newsroom th, .newsroom td { overflow-wrap:normal; word-break:normal; hyphens:auto; }
+.newsroom td.nr-num, .newsroom td.nr-time { white-space:nowrap; }
+@media (max-width: 600px) {
+  .newsroom .nr-bar { gap:2px; padding:3px 0; font-size:0.85rem; }
+  .newsroom .nr-jump { flex-wrap:nowrap; overflow-x:auto; }
+  .newsroom .nr-jump button { white-space:nowrap; padding:1px 6px; }
+  .newsroom table { font-size:13px; }
+}
 `;
 
 interface Saved {
@@ -168,6 +177,12 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     return pendingEx.ex.el;
   }
 
+  /** The last action was a free-text move, or the AI's reply to one. */
+  const afterFree = () => {
+    const last = state.log.at(-1)?.action.type;
+    return last === 'free' || (last === 'reply' && state.log.at(-2)?.action.type === 'free');
+  };
+
   /** What the last action means for the learner, when it needs saying. */
   function lastMessage(): HTMLElement | null {
     const last = state.log.at(-1);
@@ -231,7 +246,9 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     const ta = h('textarea', { rows: 2, 'aria-label': tx(S.free), 'data-focus': 'free' }) as HTMLTextAreaElement;
     ta.value = freeText;
     ta.oninput = () => { freeText = ta.value; };
-    return h('section', {}, h('h4', {}, tx(S.free)), ta, h('div.nr-row', {},
+    // The answer to a free-text move appears right under the field where it was typed.
+    const here = afterFree() ? lastMessage() : null;
+    return h('section', {}, h('h4', {}, tx(S.free)), ta, here, h('div.nr-row', {},
       btn(tx(S.freeGo), () => { if (freeText.trim()) { const text = freeText.trim(); freeText = ''; act({ type: 'free', text }); } }, state.over),
       ...[15, 30, 60].map((m) => btn(`${tx(S.wait)} ${m} ${tx(S.minutes)}`, () => act({ type: 'wait', minutes: m }), state.over))),
       pend && state.pending?.kind === 'classify' ? pend : null);
@@ -241,16 +258,27 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
   function notes(): HTMLElement {
     const via = { source: S.viaSource, doc: S.viaDoc, observed: S.viaObserved } as const;
     const posts = visibleFeed(sc, state.seed, state.difficulty, state.clock);
-    return h('section', { id: `${sc.id}-notes` }, h('h4', {}, tx(S.notes)), h('ul', {}, ...Object.entries(state.evidence).map(([fid, ev]) => {
+    const shownPosts = new Set<string>();
+    const whence = (e: { kind: string; ref: string }) => {
+      if (e.kind === 'source') return `${tx(via.source)}: ${prose(source(sc, e.ref).name)}`;
+      if (e.kind === 'doc') return `${tx(via.doc)}: ${prose(doc(sc, e.ref).title)}`;
+      const place = sc.places.find((p) => p.id === e.ref);
+      return place ? `${tx(via.observed)}: ${prose(place.name)}` : tx(via.observed);
+    };
+    const items = Object.entries(state.evidence).map(([fid, ev]) => {
       const solid = ev.filter((e) => e.kind !== 'feed' && e.origin !== 'feed');
       const retold = ev.filter((e) => e.kind === 'source' && e.origin === 'feed');
       if (!solid.length) {
         const post = posts.find((p) => p.asserts.includes(fid));
-        const who = retold.map((e) => `${prose(source(sc, e.ref).name)} ${tx(S.retells)}`);
+        // One post can carry two rumours; the notebook shows the post once.
+        if (post && shownPosts.has(post.id)) return null;
+        if (post) shownPosts.add(post.id);
+        const who = [...new Set(retold.map((e) => `${prose(source(sc, e.ref).name)} ${tx(S.retells)}`))];
         return h('li', {}, `${tx(S.rumourPost)}${post ? ` (${prose(post.author)}): «${prose(post.text)}»` : ''}`, who.length ? `; ${who.join('; ')}` : '');
       }
-      return h('li', {}, statement(sc, fid), ' — ', [...new Set(solid.map((e) => tx(via[e.kind as keyof typeof via])))].join(', '));
-    })));
+      return h('li', {}, statement(sc, fid), ' — ', [...new Set(solid.map(whence))].join('; '));
+    });
+    return h('section', { id: `${sc.id}-notes` }, h('h4', {}, tx(S.notes)), h('ul', {}, ...items));
   }
 
   function storyEditor(): HTMLElement {
@@ -266,7 +294,7 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
       mappingEx = { prompt, ex: exchange(prompt, (reply) => {
         const r = parseMapping(sc, reply, snapshot.headline, snapshot.body);
         tags = r.accepted;
-        tagNote = `${tx(S.tagsAccepted)}: ${r.accepted.length}; ${tx(S.tagsRejected)}: ${r.rejected.length}`;
+        tagNote = fillTags(r.accepted.length, r.rejected.length);
         mappingEx?.ex.dispose();
         mappingEx = null;
         saveDraft();
@@ -303,9 +331,16 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
       })));
     }
     if (d.good.length) out.append(h('h4', {}, tx(S.good)), h('ul', {}, ...d.good.map((g) => h('li.nr-good', {}, tx(GOOD_TEXT[g])))));
+    if (d.speedGap !== null) out.append(h('p', {}, speedLine(d.speedGap, d.competitor.items[0]?.at)));
     if (d.notes.length) out.append(h('h4', {}, tx(S.notesNote)), h('ul', {}, ...d.notes.map((n) => h('li', {}, tx(NOTE_TEXT[n])))));
-    out.append(h('table', {}, h('caption', {}, tx(S.axes)), h('tr', {}, h('th', {}, tx(S.axes)), h('th', {}, tx(S.colScore)), h('th', {}, tx(S.colMeaning))),
-      ...(Object.keys(AXIS_TEXT) as (keyof typeof AXIS_TEXT)[]).map((k) => h('tr', {}, h('td', {}, tx(AXIS_TEXT[k].label)), h('td', {}, String(d.scores[k])), h('td.small', {}, tx(AXIS_TEXT[k].explain))))));
+    out.append(h('div.nr-table', {}, h('table', {}, h('caption', {}, tx(S.axes)), h('tr', {}, h('th', {}, tx(S.axes)), h('th', {}, tx(S.colScore)), h('th', {}, tx(S.colMeaning))),
+      ...(Object.keys(AXIS_TEXT) as (keyof typeof AXIS_TEXT)[]).map((k) => h('tr', {}, h('td', {}, tx(AXIS_TEXT[k].label)), h('td.nr-num', {}, String(d.scores[k])), h('td.small', {}, tx(AXIS_TEXT[k].explain)))))));
+    const last = d.versions.at(-1);
+    if (last) {
+      const based = last.claims.filter((c) => c.truth === 'true' && c.facts.length);
+      if (based.length) out.append(h('h4', {}, tx(S.sourcingTitle)), h('ul', {}, ...based.map((c) => h('li', {}, `«${c.sentence}» — ${tx(LEVEL_TEXT[c.level])}`, c.level < 3 ? h('div.small', {}, tx(S.sourcingHint)) : null))));
+    }
+    if (d.forged.length) out.append(h('h4', {}, tx(S.forgedTitle)), h('ul', {}, ...d.forged.map((f) => h('li', {}, h('strong', {}, f.title), h('ul', {}, ...f.defects.map((x) => h('li', {}, x)))))));
     out.append(h('h4', {}, tx(S.falseClaims)), h('ul', {}, ...(d.falseClaims.length ? d.falseClaims.map((c) => h('li.nr-false', {}, `${clock(c.at)} «${c.sentence}»`, h('div.small', {}, c.facts.map((f) => prose(fact(sc, f).statement)).join(' ')))) : [h('li', {}, tx(S.none))])));
     if (d.unsupported.length) out.append(h('h4', {}, tx(S.unsupportedTitle)), h('ul', {}, ...d.unsupported.map((c) => {
       const claim = d.versions.flatMap((v) => v.claims).find((x) => x.sentence === c.sentence);
@@ -314,11 +349,11 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     if (d.disputed.length) out.append(h('h4', {}, tx(S.disputedTitle)), h('ul', {}, ...d.disputed.map((c) => h('li', {}, `«${c.sentence}»: ${prose(fact(sc, c.fact).statement)}`, h('div.small', {}, tx(DISPUTED_TEXT[c.why]))))));
     if (d.style.length) out.append(h('h4', {}, tx(S.styleTitle)), h('ul', {}, ...d.style.map((x) => h('li', {}, `«${x.sample}»: ${tx(STYLE_TEXT[x.kind])}`))));
     if (d.legal.length) out.append(h('h4', {}, tx(S.legalTitle)), h('ul', {}, ...d.legal.map((l) => h('li', {}, `«${l.sentence}»: ${tx(LEGAL_TEXT[l.exposure])}`))));
-    out.append(h('h4', {}, tx(S.missed)), h('ul', {}, ...(d.missed.length ? d.missed.map((m) => h('li', {}, statement(sc, m))) : [h('li', {}, tx(S.none))])));
-    out.append(h('h4', {}, tx(S.truthTable)), h('table', {}, h('tr', {}, h('th', {}, tx(S.colFact)), h('th', {}, tx(S.colTruth)), h('th', {}, tx(S.colFound))),
-      ...d.truth.map((r) => h('tr', {}, h('td', {}, r.statement), h('td', {}, tx(TRUTH_TEXT[r.truth])), h('td', {}, r.foundAt !== undefined ? clock(r.foundAt) : '—')))));
-    out.append(h('h4', {}, tx(S.timeline)), h('table', {}, h('tr', {}, h('th', {}, tx(S.colTime)), h('th', {}, tx(S.colAction)), h('th', {}, tx(S.colLearned))),
-      ...state.log.map((e) => h('tr', {}, h('td', {}, clock(e.at)), h('td', {}, describeEntry(sc, e)), h('td', {}, (e.learned ?? []).map((f) => statement(sc, f)).join(' '))))));
+    out.append(h('h4', {}, tx(S.missed)), h('ul', {}, ...(d.missed.length ? d.missed.map((m) => { const where = whereToFind(sc, m); return h('li', {}, statement(sc, m), where ? h('div.small', {}, `${tx(S.whereFind)} ${where}.`) : null); }) : [h('li', {}, tx(S.none))])));
+    out.append(h('h4', {}, tx(S.truthTable)), h('div.nr-table', {}, h('table', {}, h('tr', {}, h('th', {}, tx(S.colFact)), h('th', {}, tx(S.colTruth)), h('th', {}, tx(S.colFound))),
+      ...d.truth.map((r) => h('tr', {}, h('td', {}, r.statement), h('td', {}, tx(TRUTH_TEXT[r.truth])), h('td.nr-time', {}, r.foundAt !== undefined ? clock(r.foundAt) : '—'))))));
+    out.append(h('h4', {}, tx(S.timeline)), h('div.nr-table', {}, h('table', {}, h('tr', {}, h('th', {}, tx(S.colTime)), h('th', {}, tx(S.colAction)), h('th', {}, tx(S.colLearned))),
+      ...state.log.map((e) => h('tr', {}, h('td.nr-time', {}, clock(e.done ?? e.at)), h('td', {}, describeEntry(sc, e)), h('td', {}, (e.learned ?? []).map((f) => statement(sc, f)).join(' ')))))));
     out.append(btn(tx(S.export), () => downloadFile(`${sc.id}-${state.seed}.md`, md, 'text/markdown;charset=utf-8')));
     return out;
   }
@@ -335,7 +370,7 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     const caret = active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement ? active.selectionStart : null;
     root.replaceChildren();
     root.append(h('h3', {}, prose(sc.title)), h('p', {}, prose(sc.premise)));
-    if (mild) root.append(h('p.small.muted', {}, t(S.mild)));
+    if (mild) root.append(h('p.small.muted', {}, tx(S.mild)));
     if (!saved.started) {
       root.append(setup());
       return;
@@ -346,7 +381,7 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
         h('span', {}, `${tx(S.budget)}: ${state.budget}`),
         h('span', {}, tx(S[state.difficulty]))),
       jumps()));
-    const msg = lastMessage();
+    const msg = afterFree() ? null : lastMessage();
     if (msg) root.append(msg);
     if (state.over) root.append(debriefView());
     const pend = pendingBlock();
@@ -380,6 +415,25 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     },
     describe: () => `${prose(sc.title)}: ${clock(state.clock)}, ${state.versions.length} versions`,
   };
+}
+
+/** Where a missed fact could have been learnt: the people who know it, the documents that state it, the places where it can be seen. */
+export function whereToFind(sc: Scenario, factId: string): string {
+  const who = sc.sources.filter((x) => x.knows.some((k) => k.fact === factId && k.origin !== 'feed')).map((x) => prose(x.name));
+  const docs = sc.docs.filter((d) => d.authentic && d.asserts.includes(factId)).map((d) => `«${prose(d.title)}»`);
+  const places = sc.places.filter((p) => p.observe.some((o) => o.fact === factId)).map((p) => prose(p.name));
+  return [...who, ...docs, ...places].join(', ');
+}
+
+function speedLine(gap: number, compAt: number | undefined): string {
+  if (compAt === undefined) return '';
+  return fillMinutes(gap <= 0 ? S.speedAhead : S.speedBehind, Math.abs(gap));
+}
+function fillMinutes(b: Bi, n: number): string {
+  return tx(b).replace('{n}', nplural(n, S.minutesWord));
+}
+function fillTags(accepted: number, rejected: number): string {
+  return tx(S.tagsSummary).replace('{a}', String(accepted)).replace('{r}', String(rejected));
 }
 
 export const newsroomWidget: WidgetReg = { id: 'newsroom', mount: (el, props, ctx) => mountNewsroom(el, props, ctx) };

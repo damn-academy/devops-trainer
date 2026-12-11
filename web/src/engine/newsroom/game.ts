@@ -277,6 +277,7 @@ export function apply(scenario: Scenario, prev: GameState, action: Action): Game
       break;
     }
   }
+  entry.done = state.clock;
   return state;
 }
 

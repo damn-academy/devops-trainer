@@ -114,7 +114,15 @@ export const S = {
   moodOpen: bi('говорит открыто', 'speaks openly'),
   moodCautious: bi('говорит осторожно', 'speaks cautiously'),
   moodCold: bi('вам не доверяет', 'does not trust you'),
-  mild: bi('Вариант для новичков: в этой смене никто не погибает.', 'Beginner variant: nobody dies in this shift.'),
+  mild: bi('Вариант для новичков: в этой смене меньше тяжёлых подробностей.', 'Beginner variant: this shift has fewer grim details.'),
+  sourcingTitle: bi('На что опирались верные утверждения последней версии', 'What the true claims of your last version rested on'),
+  sourcingHint: bi('Оценку опоры поднимет второй независимый источник, документ или то, что вы увидите сами.', 'A second independent source, a document or seeing it yourself would raise the sourcing score.'),
+  forgedTitle: bi('Поддельные документы, которые вам передали, и их изъяны', 'Forged documents you were given, and their flaws'),
+  whereFind: bi('Где это можно было узнать:', 'Where you could have learnt it:'),
+  speedAhead: bi('Ваша первая публикация вышла на {n} раньше первой новости конкурента.', 'Your first story came out {n} before the competitor’s first story.'),
+  speedBehind: bi('Ваша первая публикация вышла на {n} позже первой новости конкурента.', 'Your first story came out {n} after the competitor’s first story.'),
+  minutesWord: bi('минуту|минуты|минут', 'minute|minutes'),
+  tagsSummary: bi('Нейросеть предложила привязки: принято {a}, отклонено {r}, потому что цитаты нет в тексте.', 'The AI proposed links: {a} accepted, {r} rejected because the quote is not in the text.'),
 };
 
 export const ACTIONS: Record<string, Bi> = {
