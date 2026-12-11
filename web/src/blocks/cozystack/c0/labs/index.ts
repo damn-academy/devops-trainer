@@ -17,8 +17,8 @@ const exam: CozyLab = {
   id: 'c0.exam',
   title: bi('Экзамен: платформа Cozystack', 'Exam: the Cozystack platform'),
   intro: bi(
-    'Платформа экзамена с тремя узлами, консолью и терминалом. Задачи экзамена проверяются по её состоянию.',
-    'The exam platform with three nodes, the console and the terminal. The exam tasks are checked against its state.',
+    'Экзамен идёт на платформе с тремя узлами, консолью и терминалом. Каждая задача экзамена проверяется по состоянию этой платформы.',
+    'This is the exam platform: three nodes, the console and a terminal. Each exam task is checked against its state.',
   ),
   identity: 'platform-admin',
   parts: [],

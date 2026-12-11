@@ -84,11 +84,13 @@ export async function collectFacts(tab: CozystackTab, rec: Recorder): Promise<Co
     const namespace = t.metadata.name === 'root' && parentNs === 'tenant-root' ? 'tenant-root' : tenantNamespace(t.metadata.name, parentNs);
     const nsObj = nsByName.get(namespace);
     const q = quotas.find((x) => x.metadata.namespace === namespace && x.metadata.name === 'tenant-quota');
+    const qa = quotas.find((x) => x.metadata.namespace === namespace && x.metadata.name === 'tenant-quota-allocated');
     return {
       name: t.metadata.name, parentNs, namespace, ready: cond(t, 'Ready')?.status === 'True',
       quotas: Object.fromEntries(Object.entries(t.spec?.resourceQuotas ?? {}).map(([a, b]) => [a, String(b)])),
       nsExists: !!nsObj && !nsObj.metadata.deletionTimestamp, nsLabels: nsObj?.metadata?.labels ?? {},
       quotaObject: q ? (q.status?.hard ?? q.spec?.hard ?? {}) : null,
+      allocatedQuota: qa ? (qa.status?.hard ?? qa.spec?.hard ?? {}) : null,
     };
   });
 

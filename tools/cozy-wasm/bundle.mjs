@@ -158,8 +158,47 @@ fs.rmSync(vmDir, { recursive: true, force: true });
 const kubevirt = docs(helm(['template', 'kubevirt-instancetypes', 'packages/system/kubevirt-instancetypes']))
   .filter((d) => /^VirtualMachineCluster(Instancetype|Preference)$/.test(kindOf(d) ?? ''));
 
+// The platform's PackageSources and Packages: packages/core/platform rendered
+// with the isp-full values, as on the recorded platform (transcript 01). The
+// chart's repository.yaml looks up the installer's OCIRepository, which only
+// exists in a cluster, so a copy of the chart without it is rendered. The
+// platform Package itself is created by the installer; it is the one of
+// goldens/1.8.0/yaml/live/platform-package.yaml with the tab's host.
+const platformDir = path.join(OUT, 'platform-chart');
+fs.cpSync(path.join(SRC, 'packages/core/platform'), platformDir, { recursive: true, dereference: true });
+fs.rmSync(path.join(platformDir, 'templates/repository.yaml'));
+const packages = docs(execFileSync(values.helm, ['template', 'cozystack-platform', platformDir, '-n', 'cozy-system', '-f', path.join(platformDir, 'values-isp-full.yaml')], { encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'] }))
+  .filter((d) => /^Package(Source)?$/.test(kindOf(d) ?? ''));
+fs.rmSync(platformDir, { recursive: true, force: true });
+packages.push(`apiVersion: cozystack.io/v1alpha1
+kind: Package
+metadata:
+  name: cozystack.cozystack-platform
+spec:
+  components:
+    platform:
+      values:
+        networking:
+          joinCIDR: 100.64.0.0/16
+          podCIDR: 10.244.0.0/16
+          podGateway: 10.244.0.1
+          serviceCIDR: 10.96.0.0/16
+        publishing:
+          apiServerEndpoint: https://api.example.org:443
+          exposedServices:
+          - dashboard
+          - api
+          host: example.org
+        scheduling:
+          globalAppTopologySpreadConstraints: |
+            topologySpreadConstraints:
+            - maxSkew: 1
+              topologyKey: kubernetes.io/hostname
+              whenUnsatisfiable: ScheduleAnyway
+  variant: isp-full`);
+
 const version = execFileSync('git', ['-C', SRC, 'describe', '--tags', '--match', 'v[0-9]*', '--abbrev=0'], { encoding: 'utf8' }).trim();
-const bundle = { format: 'dt.cozystack-bundle/v1', cozystack: version, tokens: TOKENS, crds: crds.join('\n---\n'), platform: basics.join('\n---\n'), definitions: definitions.join('\n---\n'), kubevirt: kubevirt.join('\n---\n'), charts };
+const bundle = { format: 'dt.cozystack-bundle/v1', cozystack: version, tokens: TOKENS, crds: crds.join('\n---\n'), platform: basics.join('\n---\n'), definitions: definitions.join('\n---\n'), kubevirt: kubevirt.join('\n---\n'), packages: packages.join('\n---\n'), charts };
 const file = path.join(OUT, 'cozystack-bundle.json');
 fs.writeFileSync(file, JSON.stringify(bundle));
-console.log(`${file}: ${crds.length} CRDs, ${definitions.length} ApplicationDefinitions, ${basics.length} platform objects, ${kubevirt.length} instance types and preferences, charts ${Object.keys(charts).join(', ')}; ${fs.statSync(file).size} bytes`);
+console.log(`${file}: ${crds.length} CRDs, ${definitions.length} ApplicationDefinitions, ${basics.length} platform objects, ${kubevirt.length} instance types and preferences, ${packages.length} packages and package sources, charts ${Object.keys(charts).join(', ')}; ${fs.statSync(file).size} bytes`);

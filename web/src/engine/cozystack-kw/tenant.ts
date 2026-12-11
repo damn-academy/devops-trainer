@@ -65,7 +65,7 @@ const COUNTS = /^(pods|services|services\.loadbalancers|services\.nodeports|serv
  * the v1.8.0 chart: {cpu: 8, memory: 16Gi, storage: 60Gi} gives
  * limits.cpu 8, limits.memory 16Gi, requests.cpu 0.8, requests.memory
  * 17179869184, requests.storage 60Gi (transcript 02 prints the same quota
- * after the API server normalised it: 800m).
+ * after the API server normalized it: 800m).
  */
 export function tenantQuota(rq: Record<string, unknown> | undefined): Record<string, string> {
   const hard: Record<string, string> = {};

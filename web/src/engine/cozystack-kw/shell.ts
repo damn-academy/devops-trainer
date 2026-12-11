@@ -15,6 +15,7 @@ import { cut, filter, splitPipes, type ShellIO } from '../cloudlab/shell';
 import type { CozystackTab, Identity } from './platform';
 import { psqlSession, type PsqlSession } from './psql';
 import { GuestConsole } from './guest';
+import { Editor } from '../cloudlab/gitops/editor';
 import { newRecorder, orderedByKubectl, remember, type Recorder } from './record';
 
 const DIM = '\x1b[2m';
@@ -32,6 +33,8 @@ const HELP: [string, string][] = [
   ['virtctl console -n <ns> <vmi>', 'the serial console of a virtual machine; Ctrl+] leaves it'],
   ['node fail|recover <srv1|srv2|srv3>', 'power a server off (no more heartbeats) or on again'],
   ['ls, cat <file>', 'the files in your home directory'],
+  ['nano <file>', 'edit a file (Ctrl+S saves, Ctrl+X leaves); vi and edit open the same editor'],
+  ['cp <from> <to>', 'copy a file in your home directory'],
   ['<cmd> | grep|head|tail|wc|sort', 'filter the output of a command'],
   ['history, clear, echo', 'the usual shell built-ins'],
 ];
@@ -54,6 +57,8 @@ export class CozyShell implements Machine {
   readonly history: string[] = [];
   readonly record: Recorder;
   private session: PsqlSession | null = null;
+  /** Set when the one-line Sandbox terminal drives the shell: no raw keys, so no full-screen editor. */
+  private oneLine = false;
 
   constructor(private tab: CozystackTab, private identity: () => Identity, private split: (line: string) => string[], private o: ShellOptions = {}) {
     this.record = o.record ?? newRecorder();
@@ -72,13 +77,14 @@ export class CozyShell implements Machine {
     const words = line.split(/\s+/);
     const word = words.at(-1) ?? '';
     const pool = words.length <= 1
-      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'ls', 'cat', 'history', 'echo']
+      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'ls', 'cat', 'nano', 'cp', 'history', 'echo']
       : ['get', 'describe', 'delete', 'apply', 'create', 'explain', 'api-resources', 'cordon', 'drain', 'uncordon', 'console', 'nodes', 'pods', 'pvc', 'tenants', 'postgreses', 'vmdisks', 'vminstances', 'applicationdefinitions', 'helmreleases', 'hr', 'resourcequota', 'namespaces', 'storageclasses', 'datavolumes', 'virtualmachines', 'virtualmachineinstances', 'vmi', 'tenant-root', 'tenant-academy', '-n', '-o', 'wide', 'yaml', '-A', '-w', '--ignore-daemonsets', '--delete-emptydir-data', 'srv1', 'srv2', 'srv3', 'fail', 'recover', ...Object.keys(this.files())];
     return [...new Set(pool)].filter((w) => w.startsWith(word) && word.length > 0);
   }
 
   /** Machine interface (the Sandbox terminal): runs a line, returns everything it printed. */
   async exec(line: string): Promise<ExecResult> {
+    this.oneLine = true;
     let out = '';
     let cleared = false;
     const io: ShellIO = {
@@ -156,6 +162,18 @@ export class CozyShell implements Machine {
         }
         return code;
       }
+      case 'cp': {
+        const [from, to] = args.filter((a) => !a.startsWith('-')).map((f) => f.replace(/^~\//, '').replace(/^\.\//, ''));
+        const t = from === undefined ? undefined : this.files()[from];
+        if (!from || !to) { io.err('usage: cp <from> <to>\n'); return 1; }
+        if (t === undefined) { io.err(`cp: cannot stat '${from}': No such file or directory\n`); return 1; }
+        this.files()[to] = t;
+        return 0;
+      }
+      case 'nano':
+      case 'vi':
+      case 'vim':
+      case 'edit': return this.edit(cmd, args, io);
       case 'watch': return this.watch(args, io);
       case 'node': return this.node(args, io);
       case 'psql': return this.psql(args, io);
@@ -346,6 +364,30 @@ export class CozyShell implements Machine {
   private open(cluster: string, user: string, db: string, host: string, io: ShellIO) {
     this.session = psqlSession(cluster, user, db, host);
     io.out('psql (18.1, server 18.1)\nType "help" for help.\n\n');
+  }
+
+  /** A nano-like full-screen editor on a home file (the gitops lab's editor); raw keys only, so not in the one-line Sandbox terminal. */
+  private async edit(cmd: string, args: string[], io: ShellIO): Promise<number> {
+    const f = args.find((a) => !a.startsWith('-'))?.replace(/^~\//, '').replace(/^\.\//, '');
+    if (!f) { io.err(`usage: ${cmd} <file>\n`); return 1; }
+    if (f.includes('/')) { io.err(`${cmd}: ${f}: only files of the home directory can be edited here\n`); return 1; }
+    const listen = io.keys ?? io.onKey;
+    if (!listen || this.oneLine) { io.err(`${cmd}: this terminal cannot run a full-screen editor\n`); return 1; }
+    const files = this.files();
+    const ed = new Editor(files[f] ?? '', f, io.cols, io.rows, files[f] === undefined);
+    io.out('\x1b[?1049h\x1b[2J');
+    io.out(ed.render());
+    return new Promise<number>((resolve) => {
+      const finish = () => { stop(); io.out('\x1b[2J\x1b[H\x1b[?1049l'); resolve(0); };
+      const stop = listen((data) => {
+        ed.cols = io.cols;
+        ed.rows = io.rows;
+        const r = ed.feed(data, (text) => { files[f] = text; });
+        if (r) finish();
+        else io.out(ed.render());
+      });
+      io.signal.addEventListener('abort', finish, { once: true });
+    });
   }
 
   /** virtctl console: RBAC of subresources.kubevirt.io, the VMI's phase, then the guest's serial line on raw keys. */

@@ -10,6 +10,9 @@ import { GuestConsole } from '../src/engine/cozystack-kw/guest';
 import type { AppFact, CozyFacts, CozyStepFacts, TypedFact } from '../src/engine/cozystack-kw/lab-types';
 import { orderedByConsole, orderedByKubectl } from '../src/engine/cozystack-kw/record';
 import { tenantNamespace, tenantObjects, tenantQuota } from '../src/engine/cozystack-kw/tenant';
+import { computePools, enforcedHard, formatLike, milliOf, ownedNamespace } from '../src/engine/cozystack-kw/quota';
+import { packageStatus, sourceStatus } from '../src/engine/cozystack-kw/packages';
+import { QUOTA_REFUSAL } from '../src/blocks/cozystack/c0/labs/tenant';
 
 const NODES = ['srv1', 'srv2', 'srv3'];
 const T = { status: 'True' as const };
@@ -43,6 +46,8 @@ const REACHED: Record<string, () => CozyFacts> = {
     typed: [
       typed('kubectl get storageclass', 'NAME PROVISIONER\nlocal (default) linstor\nreplicated linstor\n'),
       typed('kubectl get crd | grep cozystack.io', 'applicationdefinitions.cozystack.io 2026\n'),
+      typed('kubectl get packages.cozystack.io', 'NAME VARIANT READY STATUS\ncozystack.cozystack-platform                isp-full         True    reconciliation succeeded, generated 1 helmrelease(s)\n'),
+      typed('kubectl get packagesources.cozystack.io cozystack.postgres-application -o yaml', 'spec:\n  variants:\n  - dependsOn:\n    - cozystack.networking\n    - cozystack.postgres-operator\n'),
       typed('kubectl get hr -n tenant-root tenant-root', 'NAME AGE READY STATUS\ntenant-root   5m    True    Helm install succeeded\n'),
       typed('kubectl explain postgres.spec', 'FIELDS:\n  replicas <integer>\n  size <string>\n'),
     ],
@@ -51,13 +56,16 @@ const REACHED: Record<string, () => CozyFacts> = {
     const f = empty();
     f.tenants.push(
       { name: 'academy', parentNs: 'tenant-root', namespace: 'tenant-academy', ready: true, quotas: { cpu: '8', memory: '16Gi', storage: '60Gi' }, nsExists: true, nsLabels: { 'namespace.cozystack.io/ingress': 'tenant-root' }, quotaObject: { 'limits.cpu': '8', 'limits.memory': '16Gi', 'requests.storage': '60Gi' } },
-      { name: 'teama', parentNs: 'tenant-academy', namespace: 'tenant-academy-teama', ready: true, quotas: { cpu: '2', memory: '4Gi' }, nsExists: true, nsLabels: {}, quotaObject: {} },
+      { name: 'teama', parentNs: 'tenant-academy', namespace: 'tenant-academy-teama', ready: true, quotas: { cpu: '2', memory: '4Gi' }, nsExists: true, nsLabels: {}, quotaObject: {}, allocatedQuota: { 'requests.storage': '60Gi' } },
+      { name: 'teamb', parentNs: 'tenant-academy', namespace: 'tenant-academy-teamb', ready: true, quotas: { cpu: '1', memory: '2Gi' }, nsExists: true, nsLabels: {}, quotaObject: {} },
     );
     f.apps.push({ kind: 'Tenant', name: 'teama', ns: 'tenant-academy', ready: T, workloadsReady: null, spec: {}, managers: [], createdBy: 'dana@example.org', via: 'kubectl', deleting: false });
     f.typed.push(
       typed('kubectl get namespace tenant-academy --show-labels', 'tenant-academy Active 1m namespace.cozystack.io/ingress=tenant-root,x=y\n'),
       typed('kubectl get resourcequota -n tenant-academy', 'NAME REQUEST LIMIT\ntenant-quota requests.cpu: 0/800m\n'),
       typed('kubectl apply -f tenant-teama.yaml', 'Error from server (Forbidden): error when creating "STDIN": tenants.apps.cozystack.io "teama" is forbidden: User "erin@example.org" cannot create resource "tenants" in API group "apps.cozystack.io"\n', 'academy-admin', 1),
+      typed('kubectl get resourcequota -n tenant-academy-teama', 'NAME REQUEST LIMIT\ntenant-quota-allocated requests.storage: 0/60Gi\n', 'academy-super-admin'),
+      typed('kubectl apply -f tenant-toobig.yaml', `The Tenant "toobig" is invalid: \n* spec.resourceQuotas[cpu]: Forbidden: requested 20 exceeds the remaining "cpu" quota of 6; ${QUOTA_REFUSAL}\n`, 'academy-super-admin', 1),
     );
     return f;
   },
@@ -70,6 +78,7 @@ const REACHED: Record<string, () => CozyFacts> = {
   }),
   'c0.postgres-kubectl': () => ({
     ...empty(),
+    apps: [pgApp('audit', { via: 'kubectl', spec: { replicas: 2, size: '1Gi' } })],
     typed: [typed('kubectl get svc -n tenant-academy', 'NAME TYPE\npostgres-reports-r    ClusterIP\npostgres-reports-ro   ClusterIP\npostgres-reports-rw   ClusterIP\n')],
   }),
   'c0.vm': () => ({
@@ -77,10 +86,18 @@ const REACHED: Record<string, () => CozyFacts> = {
     apps: [
       { kind: 'VMDisk', name: 'cirros', ns: 'tenant-academy', ready: T, workloadsReady: T, spec: {}, managers: [], deleting: false },
       { kind: 'VMInstance', name: 'demo', ns: 'tenant-academy', ready: T, workloadsReady: T, spec: { instanceType: 'u1.small' }, managers: [], deleting: false },
+      { kind: 'VMDisk', name: 'cirros2', ns: 'tenant-academy', ready: T, workloadsReady: T, spec: { storage: '2Gi' }, managers: [], deleting: false },
+      { kind: 'VMInstance', name: 'demo2', ns: 'tenant-academy', ready: T, workloadsReady: T, spec: { instanceType: 'u1.small', disks: [{ name: 'cirros2' }] }, managers: [], deleting: false },
     ],
     dataVolumes: [{ name: 'vm-disk-cirros', ns: 'tenant-academy', phase: 'Succeeded', progress: '100.0%' }],
-    pvcs: [{ name: 'vm-disk-cirros', ns: 'tenant-academy', phase: 'Bound', storageClass: 'replicated', size: '1Gi', replicaNodes: ['srv1', 'srv2', 'srv3'] }],
-    vms: [{ name: 'demo', ns: 'tenant-academy', uid: 'u', phase: 'Running', ready: true, node: 'srv2', migrations: 0, nodesSeen: ['srv2'], interrupted: false }],
+    pvcs: [
+      { name: 'vm-disk-cirros', ns: 'tenant-academy', phase: 'Bound', storageClass: 'replicated', size: '1Gi', replicaNodes: ['srv1', 'srv2', 'srv3'] },
+      { name: 'vm-disk-cirros2', ns: 'tenant-academy', phase: 'Bound', storageClass: 'replicated', size: '2Gi', replicaNodes: ['srv1', 'srv2', 'srv3'] },
+    ],
+    vms: [
+      { name: 'demo', ns: 'tenant-academy', uid: 'u', phase: 'Running', ready: true, node: 'srv2', migrations: 0, nodesSeen: ['srv2'], interrupted: false },
+      { name: 'demo2', ns: 'tenant-academy', uid: 'v', phase: 'Running', ready: true, node: 'srv3', migrations: 0, nodesSeen: ['srv3'], interrupted: false },
+    ],
     vmConsole: { sessions: [{ ns: 'tenant-academy', vm: 'vm-instance-demo', loggedIn: true, user: 'cirros', at: 3 }] },
   }),
   'c0.node-maintenance': () => ({
@@ -94,7 +111,7 @@ const REACHED: Record<string, () => CozyFacts> = {
 /** Per-goal overrides for goals that hold only at a moment the final state no longer shows. */
 const MOMENT: Record<string, (f: CozyFacts) => CozyFacts> = {
   'c0.postgres-kubectl/created': (f) => ({ ...f, apps: [pgApp('reports', { via: 'kubectl', spec: { replicas: 1, size: '5Gi' } })] }),
-  'c0.postgres-kubectl/hr': (f) => ({ ...f, releases: [...f.releases, { name: 'postgres-reports', ns: 'tenant-academy', ready: T }] }),
+  'c0.postgres-kubectl/ready': (f) => ({ ...f, apps: [pgApp('reports', { via: 'kubectl', spec: { replicas: 1, size: '5Gi' } })] }),
   'c0.node-maintenance/drained': (f) => ({ ...f, nodes: f.nodes.map((n) => (n.name === 'srv1' ? { ...n, unschedulable: true } : n)), pods: [{ name: 'postgres-orders-1', ns: 'tenant-academy', node: '', phase: 'Pending', ready: false, labels: {}, deleting: false }] }),
   'c0.node-maintenance/failover': (f) => ({ ...f, nodes: f.nodes.map((n) => (n.name === 'srv1' ? { ...n, off: true, ready: false } : n)) }),
 };
@@ -195,5 +212,37 @@ describe('cozystack lab: C0 goals on hand-made facts', () => {
     f.vms[0] = { ...f.vms[0], interrupted: true };
     const g = C0_LABS['c0.node-maintenance'].parts[0].goals[1];
     expect(g.check(step(f))).toBe(false);
+  });
+});
+
+describe('cozystack lab: tenant quota controller and package status', () => {
+  it('splits the quota of academy as transcripts 02 and 08 show', () => {
+    const declared = new Map<string, Record<string, number>>([
+      ['tenant-academy', { 'limits.cpu': milliOf('8'), 'requests.cpu': milliOf('800m'), 'limits.memory': milliOf('16Gi'), 'requests.memory': milliOf('17179869184'), 'requests.storage': milliOf('60Gi') }],
+      ['tenant-academy-teama', { 'limits.cpu': milliOf('2'), 'requests.cpu': milliOf('200m'), 'limits.memory': milliOf('4Gi'), 'requests.memory': milliOf('4294967296') }],
+    ]);
+    const pools = computePools(['tenant-root', 'tenant-academy', 'tenant-academy-teama'], declared);
+    const academy = pools.get('tenant-academy')!;
+    expect(academy.members).toEqual(['tenant-academy', 'tenant-academy-teama']);
+    const own = enforcedHard(academy, 'tenant-academy', new Map());
+    expect(formatLike(own['requests.cpu'], '800m')).toBe('600m');
+    expect(formatLike(own['limits.cpu'], '8')).toBe('6');
+    expect(formatLike(own['limits.memory'], '16Gi')).toBe('12Gi');
+    expect(formatLike(own['requests.memory'], '17179869184')).toBe('12884901888');
+    expect(formatLike(own['requests.storage'], '60Gi')).toBe('60Gi');
+    const teama = enforcedHard(academy, 'tenant-academy-teama', new Map([['tenant-academy', { 'requests.storage': milliOf('8Gi') }]]));
+    expect(Object.keys(teama)).toEqual(['requests.storage']);
+    expect(formatLike(teama['requests.storage'], '60Gi')).toBe('52Gi');
+    expect(ownedNamespace('tenant-root', 'tenant-root')).toBe('tenant-root');
+    expect(ownedNamespace('tenant-academy', 'tenant-teama')).toBe('tenant-academy-teama');
+  });
+
+  it('writes the package status of transcript 01', () => {
+    const src = { metadata: { name: 'cozystack.capi-provider-bootstrap-kubeadm' }, spec: { variants: [{ name: 'default', components: [{ name: 'a', install: {} }] }, { name: 'kubevirt', components: [{ name: 'a', install: {} }] }] } };
+    expect(sourceStatus(src).variants).toBe('default,kubevirt');
+    expect(sourceStatus(src).conditions[0].message).toBe('reconciliation succeeded, generated 2 artifact(s)');
+    const bucket = { spec: { variants: [{ name: 'default', components: [{ name: 'a', install: {} }, { name: 'b' }, { name: 'c' }] }] } };
+    expect(packageStatus({ spec: { variant: 'default' } }, bucket).conditions[0].message).toBe('reconciliation succeeded, generated 1 helmrelease(s)');
+    expect(packageStatus({ spec: { variant: 'isp-full' } }, undefined).conditions[0].message).toBe('reconciliation succeeded, generated 1 helmrelease(s)');
   });
 });

@@ -88,10 +88,12 @@ application was ordered through the console or kubectl.
 | `tenant.ts` | The tenant namespace, labels, quota and limits of the tenant chart |
 | `cnpg.ts` | CloudNativePG emulator and the WorkloadMonitor status |
 | `kubevirt.ts` | CDI and KubeVirt emulators, live migration |
+| `quota.ts` | The tenant quota controller of cozystack-controller: pools of hierarchical quota and `tenant-quota-allocated` (the admission refusal itself comes from the real cozystack-api) |
+| `packages.ts` | The status of the platform's Packages and PackageSources, written once at boot as the package operator writes it |
 | `guest.ts` | The serial console of a CirrOS guest |
 | `psql.ts` | psql prompt on PGlite, table facts |
 | `console.ts` | The console frame and the fetch host the console shim calls |
-| `shell.ts` | The terminal: kubectl as the chosen identity, psql, virtctl console, node controls, home files, pipes, watch |
+| `shell.ts` | The terminal: kubectl as the chosen identity, psql, virtctl console, node controls, home files with `nano` and `cp`, pipes, watch |
 | `record.ts`, `facts.ts`, `prepare.ts` | What the stage saw, the lab facts, a lab's starting state |
 | `stage.ts`, `stage.css`, `lab.ts` | The lab stage and the widget `cozystack.lab` |
 | `lab-types.ts` | The contract between the stage and the labs |

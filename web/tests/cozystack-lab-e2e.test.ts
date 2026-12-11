@@ -7,7 +7,7 @@
 //
 //   COZYSTACK_KW=/w/kw npx vitest run tests/cozystack-lab-e2e.test.ts
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { C0_LABS } from '../src/blocks/cozystack/c0/labs';
@@ -35,7 +35,8 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
   const t0 = Date.now();
   afterAll(() => {
     tab?.stop();
-    console.log('LOG\n' + log.slice(-200).join('\n'));
+    // COZYSTACK_LAB_LOG=<file> keeps the whole trace (vitest drops console output of passing runs).
+    if (process.env.COZYSTACK_LAB_LOG) writeFileSync(process.env.COZYSTACK_LAB_LOG, log.join('\n'));
   });
 
   const until = async <T>(what: string, fn: () => Promise<T | undefined | false>, timeout = 240_000): Promise<T> => {
@@ -64,19 +65,40 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
     return { code, out };
   };
   const as = (id: IdentityId) => { home.identity = id; };
+  /** The learner's edit of a home file: every blank `"<field>: \"\"` gets its value. */
+  const fill = (file: string, values: Record<string, string>) => {
+    let t = home.files[file];
+    expect(t, file).toBeTruthy();
+    for (const [k, v] of Object.entries(values)) {
+      const re = new RegExp(`(${k}: )""`);
+      expect(re.test(t), `${file}: ${k}`).toBe(true);
+      t = t.replace(re, `$1${v}`);
+    }
+    home.files[file] = t;
+  };
+  const quotaLog = async (label: string) => { log.push(`QUOTA ${label}`); as('platform-admin'); await run('kubectl get resourcequota -n tenant-academy'); };
 
+  const reached = new Map<string, Map<string, number>>();
   /** Polls the facts until every goal of the lab holds, checking them as the workshop shell does (a reached goal stays reached). */
   const reach = async (lab: CozyLab, upTo?: string, timeout = 240_000) => {
     const goals = lab.parts.flatMap((p) => p.goals);
     const want = upTo ? goals.slice(0, goals.findIndex((g) => g.id === upTo) + 1) : goals;
-    const done = new Map<string, number>();
+    // One map per lab, as in the workshop shell: a reached goal stays reached.
+    const done = reached.get(lab.id) ?? new Map<string, number>();
+    reached.set(lab.id, done);
+    let last: CozyFacts | undefined;
     await until(`${lab.id} goals ${want.map((g) => g.id).join(',')}`, async () => {
-      const f: CozyStepFacts = { c: await collect(tab, record), done, now: record.clock() };
+      last = await collect(tab, record);
+      const f: CozyStepFacts = { c: last, done, now: record.clock() };
       for (const g of goals) if (!done.has(g.id) && g.check(f)) done.set(g.id, record.clock());
       const missing = want.filter((g) => !done.has(g.id)).map((g) => g.id);
       if (missing.length) log.push(`${Date.now() - t0} ${lab.id}: waiting for ${missing.join(', ')}`);
       return missing.length === 0;
-    }, timeout);
+    }, timeout).catch((e) => {
+      const c = last!;
+      log.push(`FACTS ${JSON.stringify({ nodes: c.nodes, apps: c.apps.map((a) => ({ ...a, spec: undefined })), releases: c.releases.filter((r) => r.ns !== 'cozy-system'), postgres: c.postgres, vms: c.vms, dataVolumes: c.dataVolumes, pvcs: c.pvcs, pods: c.pods.filter((p) => p.ns.startsWith('tenant-')) })}`);
+      throw e;
+    });
     return done;
   };
 
@@ -128,6 +150,11 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
     const lab = await start('c0.inspect');
     await run('kubectl get storageclass');
     await run('kubectl get crd | grep cozystack.io');
+    await until('package statuses', async () => /cozystack\.cozystack-platform\s+isp-full\s+True\s+reconciliation succeeded, generated 1 helmrelease\(s\)/.test((await run('kubectl get packages.cozystack.io')).out));
+    const src = await run('kubectl get packagesources.cozystack.io');
+    expect(src.out).toMatch(/cozystack\.capi-provider-bootstrap-kubeadm\s+default,kubevirt\s+True\s+reconciliation succeeded, generated 2 artifact\(s\)/);
+    expect((await run('kubectl get packages.cozystack.io')).out).toMatch(/cozystack\.cozystack-engine\s+default\s+True\s+reconciliation succeeded, generated 5 helmrelease\(s\)/);
+    await run('kubectl get packagesources.cozystack.io cozystack.postgres-application -o yaml');
     await until('tenant-root HR Ready', async () => / True /.test((await run('kubectl get hr -n tenant-root tenant-root')).out));
     const ex = await run('kubectl explain postgres.spec');
     expect(ex.code, ex.out).toBe(0);
@@ -137,6 +164,11 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
   it('c0.tenant', async () => {
     const lab = await start('c0.tenant');
     expect((await run('cat tenant-academy.yaml')).out).toContain('name: academy');
+    // The editor writes the home file: type a line, Ctrl+S saves, Ctrl+X leaves.
+    const ed = await run('nano notes.txt', ['h', 'i', '\x13', '\x18']);
+    expect(ed.code, ed.out).toBe(0);
+    expect(home.files['notes.txt']).toBe('hi\n');
+    fill('tenant-academy.yaml', { cpu: '"8"', memory: '16Gi', storage: '60Gi' });
     const a = await run('kubectl apply -f tenant-academy.yaml');
     expect(a.out).toContain('tenant.apps.cozystack.io/academy created');
     await reach(lab, 'academy');
@@ -147,13 +179,27 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
     expect(refused.code).not.toBe(0);
     expect(refused.out).toMatch(/forbidden/i);
     as('academy-super-admin');
+    fill('tenant-teama.yaml', { cpu: '"2"', memory: '4Gi' });
     const ok = await run('kubectl apply -f tenant-teama.yaml');
     expect(ok.code, ok.out).toBe(0);
+    await reach(lab, 'teama');
+    await until('tenant-quota-allocated', async () => /tenant-quota-allocated\s+requests\.storage: \S+\/60Gi/.test((await run('kubectl get resourcequota -n tenant-academy-teama')).out), 60_000);
+    const alloc = await run('kubectl get resourcequota -n tenant-academy');
+    expect(alloc.out).toMatch(/tenant-quota-allocated\s+requests\.cpu: \S+\/600m, requests\.memory: \S+\/12884901888, requests\.storage: \S+\/60Gi\s+limits\.cpu: \S+\/6, limits\.memory: \S+\/12Gi/);
+    const big = await run('kubectl apply -f tenant-toobig.yaml');
+    expect(big.code).not.toBe(0);
+    expect(big.out).toContain('a tenant may not be granted more quota than its nearest ancestor bounding a resource has left');
+    expect(big.out).toContain('spec.resourceQuotas[cpu]: Forbidden: requested 20 exceeds the remaining "cpu" quota of');
+    home.files['tenant-teamb.yaml'] = 'apiVersion: apps.cozystack.io/v1alpha1\nkind: Tenant\nmetadata:\n  name: teamb\n  namespace: tenant-academy\nspec:\n  resourceQuotas:\n    cpu: "1"\n    memory: 2Gi\n';
+    const b = await run('kubectl apply -f tenant-teamb.yaml');
+    expect(b.code, b.out).toBe(0);
     await reach(lab);
     const q = await run('kubectl get resourcequota -n tenant-academy');
     expect(q.out).toMatch(/requests\.cpu: \d+m?\/800m, requests\.memory: \S+\/17179869184, requests\.storage: \S+\/60Gi\s+limits\.cpu: \S+\/8, limits\.memory: \S+\/16Gi/);
+    as('platform-admin');
     const ns = await run('kubectl get namespace tenant-academy-teama -o jsonpath={.metadata.labels}');
     expect(ns.out).toContain('"tenant.cozystack.io/tenant-academy":""');
+    await quotaLog('after c0.tenant');
   }, 240_000);
 
   it('c0.postgres-console', async () => {
@@ -172,27 +218,45 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
     expect((await run("INSERT INTO items (name) VALUES ('first');")).out).toContain('INSERT 0 1');
     await run('\\q');
     await reach(lab);
+    await quotaLog('after c0.postgres-console');
   }, 400_000);
 
   it('c0.postgres-kubectl', async () => {
     const lab = await start('c0.postgres-kubectl');
+    // What a tenant administrator may read under an application (logged for the lab text).
+    expect(home.identity).toBe('academy-admin');
+    for (const r of ['hr', 'svc', 'pods', 'pvc', 'datavolumes.cdi.kubevirt.io', 'virtualmachineinstances.kubevirt.io', 'virtualmachines.kubevirt.io', 'clusters.postgresql.cnpg.io']) await run(`kubectl get ${r} -n tenant-academy`);
+    fill('postgres-reports.yaml', { replicas: '1', size: '5Gi' });
     const a = await run('kubectl apply -f postgres-reports.yaml');
     expect(a.out).toContain('postgres.apps.cozystack.io/reports created');
-    await reach(lab, 'hr', 300_000);
+    await reach(lab, 'ready', 300_000);
     await until('svc', async () => /postgres-reports-rw/.test((await run('kubectl get svc -n tenant-academy')).out));
     await reach(lab, 'svc');
     const d = await run('kubectl delete postgreses.apps.cozystack.io -n tenant-academy reports');
     expect(d.code, d.out).toBe(0);
-    await reach(lab, undefined, 240_000);
-  }, 600_000);
+    await reach(lab, 'deleted', 240_000);
+    expect((await run('cp postgres-reports.yaml postgres-audit.yaml')).code).toBe(0);
+    home.files['postgres-audit.yaml'] = home.files['postgres-audit.yaml'].replace('name: reports', 'name: audit').replace('replicas: 1', 'replicas: 2').replace('size: 5Gi', 'size: 1Gi');
+    const au = await run('kubectl apply -f postgres-audit.yaml');
+    expect(au.out).toContain('postgres.apps.cozystack.io/audit created');
+    await reach(lab, undefined, 300_000);
+    await quotaLog('after c0.postgres-kubectl');
+  }, 900_000);
 
   it('c0.vm', async () => {
     const lab = await start('c0.vm');
-    await run('kubectl apply -f vm-disk-cirros.yaml');
+    expect(home.identity).toBe('academy-admin');
+    fill('vm-disk-cirros.yaml', { storage: '1Gi', storageClass: 'replicated' });
+    fill('vm-instance-demo.yaml', { instanceType: 'u1.small', '- name': 'cirros' });
+    const disk = await run('kubectl apply -f vm-disk-cirros.yaml');
+    expect(disk.out, disk.out).toContain('vmdisk.apps.cozystack.io/cirros created');
+    await until('disk imported', async () => /cirros\s+True\s+True/.test((await run('kubectl get vmdisks.apps.cozystack.io -n tenant-academy')).out), 300_000);
+    expect((await run('kubectl get pvc -n tenant-academy vm-disk-cirros')).out).toMatch(/vm-disk-cirros\s+Bound/);
     await run('kubectl apply -f vm-instance-demo.yaml');
     await reach(lab, 'running', 400_000);
-    const vmi = await run('kubectl get virtualmachineinstances.kubevirt.io -n tenant-academy');
-    expect(vmi.out).toMatch(/vm-instance-demo\s+\S+\s+Running\s+\S+\s+srv[1-3]\s+True/);
+    const vms = await run('kubectl get virtualmachines.kubevirt.io -n tenant-academy');
+    expect(vms.out).toMatch(/vm-instance-demo\s+\S+\s+Running\s+True/);
+    expect((await run('kubectl get pods -n tenant-academy -l kubevirt.io=virt-launcher -o wide')).out).toMatch(/virt-launcher-vm-instance-demo-\S+\s+\S+\s+Running/);
     const c = await run('virtctl console -n tenant-academy vm-instance-demo', ['\r', 'cirros\r', 'gocubsgo\r', 'hostname\r', '\x1d']);
     expect(c.out).toContain('Successfully connected to vm-instance-demo console. Press Ctrl+] or Ctrl+5 to exit console.');
     expect(c.out).toContain('cirros login: ');
@@ -201,8 +265,17 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
     expect(denied.code).toBe(1);
     expect(denied.out).toContain('forbidden');
     as('academy-admin');
-    await reach(lab);
-  }, 600_000);
+    // The second machine through the console doors: the order forms post the applications as the chosen identity.
+    const host = consoleHost(tab, identity, record);
+    const post = async (plural: string, body: object) => {
+      const r = await host.fetch(`/apis/apps.cozystack.io/v1alpha1/namespaces/tenant-academy/${plural}`, { method: 'POST', headers: [['Content-Type', 'application/json']], body: JSON.stringify(body) });
+      expect(r.status, await r.clone().text()).toBe(201);
+    };
+    await post('vmdisks', { apiVersion: 'apps.cozystack.io/v1alpha1', kind: 'VMDisk', metadata: { name: 'cirros2', namespace: 'tenant-academy' }, spec: { source: { http: { url: 'https://download.cirros-cloud.net/0.6.3/cirros-0.6.3-x86_64-disk.img' } }, storage: '2Gi', storageClass: 'replicated' } });
+    await post('vminstances', { apiVersion: 'apps.cozystack.io/v1alpha1', kind: 'VMInstance', metadata: { name: 'demo2', namespace: 'tenant-academy' }, spec: { runStrategy: 'Always', instanceType: 'u1.small', instanceProfile: 'cirros', disks: [{ name: 'cirros2' }] } });
+    await reach(lab, undefined, 400_000);
+    await quotaLog('after c0.vm');
+  }, 900_000);
 
   it('c0.node-maintenance', async () => {
     const lab = await start('c0.node-maintenance');
@@ -224,6 +297,7 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
     const primaryNode = c.postgres.find((p) => p.name === 'orders' && p.ns === 'tenant-academy')!.primaryNode;
     await run(`node fail ${primaryNode}`);
     await reach(lab, 'failover', 300_000);
+    expect((await run('kubectl get clusters.postgresql.cnpg.io -n tenant-academy')).out).toMatch(/postgres-orders\s+\S+\s+2\s+1\s+/);
     await run(`node recover ${primaryNode}`);
     await reach(lab, undefined, 240_000);
   }, 1_200_000);

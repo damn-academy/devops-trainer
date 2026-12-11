@@ -43,6 +43,8 @@ export interface Bundle {
   definitions: string;
   /** The cluster instance types and preferences of KubeVirt (kubevirt-instancetypes). */
   kubevirt?: string;
+  /** The platform's PackageSources and Packages (packages/core/platform with the isp-full values) and the platform Package itself. */
+  packages?: string;
   charts: Record<string, BundleChart>;
 }
 

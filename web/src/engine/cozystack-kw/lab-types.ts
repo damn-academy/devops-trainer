@@ -55,6 +55,8 @@ export interface TenantFact {
   nsLabels: Record<string, string>;
   /** The ResourceQuota tenant-quota in the tenant's namespace: hard limits, or null. */
   quotaObject: Record<string, string> | null;
+  /** The ResourceQuota tenant-quota-allocated the tenant quota controller writes when the tenant shares a pool: hard limits, or null. */
+  allocatedQuota?: Record<string, string> | null;
 }
 
 export interface AppFact {
