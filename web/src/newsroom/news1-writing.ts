@@ -349,7 +349,7 @@ function build(lang: Lang) {
 
   const INSPECTION = p('октябр|акт\\p{L}* осмотр|акт(?:е|а|у|ом)?(?![\\p{L}])', 'october|inspection');
   const NO_ANSWER = p(
-    'не ответил|не ответила|без ответа|ответа нет|ответа не|получить комментари\\p{L}* не удалось|не удалось получить|не удалось связаться|не прокомментир|не получил\\p{L}* ответ|отказал\\p{L}* от комментар|не дала ответ|не дал ответ',
+    'не ответил|не ответила|без ответа|ответа нет|ответа не|получить комментари[^.]{0,40}не удалось|не удалось получить|не удалось связаться|не прокомментир|не получил\\p{L}* ответ|отказал\\p{L}* от комментар|не дала ответ|не дал ответ',
     "did not respond|could not be reached|could not be contacted|has not responded|hasn't responded|had not responded|had yet to respond|has yet to respond|did not immediately respond|no response|not respond|did not reply|has not replied|no reply|declined to comment|did not answer|has not answered|no answer|did not comment|has not commented",
   );
   const sourcing: WritingTask = {
