@@ -95,7 +95,8 @@ export const L = {
   nbsp: d('неразрывный пробел', 'non-breaking space'),
   houseStyle: d('Места, где программа набора и правила нашей редакции расходятся, не оценивались. Таких мест', 'Places not scored because the typesetting tool and our house rules disagree there'),
   loading: d('Загрузка…', 'Loading…'),
-  morphCredit: d('Формы слов определяет библиотека Az.js по словарю OpenCorpora (лицензия CC BY-SA), а эталон типографики строит библиотека typograf.', 'Morphology: Az.js with the OpenCorpora dictionary (CC BY-SA). Typography: typograf.'),
+  morphCredit: d('Ошибки в текст расставлены по словарю русского языка, и по нему же проверка смотрит, есть ли в языке слово, которое вы написали вместо исходного.', 'The errors in the text are planted with a dictionary of Russian, and the check uses the same dictionary to see whether a word you wrote in place of the original exists.'),
+  typoCredit: d('Образец, с которым проверка сравнивает ваш выбор, набран программой по правилам типографики: кавычки, тире, неразрывные пробелы.', 'The reference the check compares your choices with is set by a program that follows the rules of typography: quotes, dashes, non-breaking spaces.'),
   howtoLayout: d(
     'Перед вами корректурные оттиски вёрстки: заметка, свёрстанная в узкую колонку на трёх полосах, с уже расставленными переносами и концами строк. Нажмите на строку, в которой видите дефект вёрстки, и выберите, какой это дефект. Строки без дефектов не отмечайте: каждая лишняя отметка снижает оценку. После проверки нажмите на любую строку, чтобы прочитать, что с ней не так или почему она верна.',
     'This is a page proof: a story set in a narrow column over three pages, with the line breaks already in place. Tap a line with a layout defect and choose its type. Do not mark lines without defects: each extra mark lowers the score. After the check, tap any line to read what is wrong with it or why it is right.',
