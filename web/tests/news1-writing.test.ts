@@ -189,6 +189,40 @@ describe('writing tasks: typical errors are caught', () => {
   });
 });
 
+describe('review round 2026-12-11: good answers the rules used to reject', () => {
+  const G = GOOD;
+  it('a lede on the tariff is as good as a lede on the outage', () => {
+    const t = 'С 1 апреля тариф на холодную воду в Нордвике вырастет на 9 %, с 40 до 43,6 норда за кубометр, сообщил водоканал. Кроме того, с 3 по 5 марта в Заречье, где живут около 18 000 человек, не будет холодной воды: водоканал заменит трубу на Речной улице, а питьевую воду привезут в цистернах.';
+    expect(failed(checkWriting(RU.tasks.release, { text: t }))).toEqual([]);
+  });
+  it('the anonymous source needs a reason as soon as the October report appears', () => {
+    const t = G.ru['w.sourcing'].text.replace('Сотрудник мэрии, попросивший не называть его имени, потому что не уполномочен говорить с прессой, рассказал', 'Сотрудник мэрии рассказал');
+    expect(failed(checkWriting(RU.tasks.sourcing, { text: t }))).toContain('text:needs');
+  });
+  it('standard no-response formulas count', () => {
+    for (const x of ['did not immediately respond to a request for comment.', 'could not be reached for comment.', 'had yet to respond by noon.'])
+      expect(failed(checkWriting(EN.tasks.sourcing, { text: G.en['w.sourcing'].text.replace('did not respond to a request for comment.', x) }))).toEqual([]);
+    expect(failed(checkWriting(RU.tasks.sourcing, { text: G.ru['w.sourcing'].text.replace('Пресс-служба мэрии на запрос редакции не ответила.', 'Получить комментарий пресс-службы мэрии не удалось.') }))).toEqual([]);
+  });
+  it('comparing Riverside with the North district is not the North trap', () => {
+    expect(failed(checkWriting(EN.tasks.numbers, { text: G.en['w.numbers'].text.replace('Per head, Riverside has the most: 2.5 burglaries per 1,000 residents, compared with 1.3 in the North district and 1.0 in the Old Town.', 'Riverside has the highest rate, 2.5 burglaries per 1,000 residents, compared with 1.3 in the North district.') }))).toEqual([]);
+  });
+  it('both solve rates in one sentence count as the change', () => {
+    expect(failed(checkWriting(RU.tasks.numbers, { text: G.ru['w.numbers'].text.replace('Доля раскрытых краж снизилась с 30 до 24 %, то есть на 6 процентных пунктов.', 'Полиция раскрыла 24 % краж, годом раньше — 30 %.') }))).toEqual([]);
+  });
+  it('an honest paraphrase of uncertainty is not a promise', () => {
+    expect(failed(checkWriting(RU.tasks.quotes, { text: G.ru['w.quotes'].text.replace('и точную дату Ли пока назвать не может.', 'и Ли не может точно сказать, откроется ли линия в сентябре.') }))).toEqual([]);
+  });
+  it('English corrections and updates in house style count', () => {
+    const g = G.en['w.update'];
+    const r = failed(checkWriting(EN.tasks.update, { text: g.text.replace('Heating is back in 10 of the 14 homes', 'Ten of the 14 homes have heating on again').replace('Updated 4.30 pm', 'Update, 4.30 pm:'), note: 'This article was amended to correct the number of homes: it was 14, not 40.' }));
+    expect(r).toEqual([]);
+  });
+  it('a subhead may deny the rumour', () => {
+    expect(failed(checkWriting(RU.tasks.headlines, { ...G.ru['w.headlines'], subhead: 'Час будет стоить 60 нордов: слух о 200 нордах в мэрии опровергли, а жители получат бесплатные разрешения' }))).toEqual([]);
+  });
+});
+
 // ── The second stage of the test assignment ────────────────────────────────
 
 const PUBLISHED = [
