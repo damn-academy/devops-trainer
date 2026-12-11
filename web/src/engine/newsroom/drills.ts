@@ -283,7 +283,7 @@ export interface QuoteItem {
 
 /** Verbs that judge the speaker instead of reporting their words. */
 export const LOADED_VERBS = [
-  'признал|признае|вынужден\\p{L}* призна|проговорил|похвастал|хвастает|пожаловал|жаловал|жалуется|сетует|сетовал|посетовал|сокруша|негодует|негодовал|возмутил|возмущается|разоткровенничал|оправдыва|отмахнул|огрызнул|уверяет|уверял|обрушил|как всегда|как обычно|в очередной раз|опять|нагл|соизвол|справедливо|отмахнув|взвинти|возмущённ|возмущенн',
+  'признал|признае|вынужден\\p{L}* призна|проговорил|похвастал|хвастает|пожаловал|жаловал|жалуется|сетует|сетовал|посетовал|сокруша|негодует|негодовал|возмутил|возмущается|разоткровенничал|оправдыва|отмахнул|огрызнул|уверяет|уверял|обрушил\\p{L}* с (?:критик|обвинени|нападк)|как всегда|как обычно|в очередной раз|опять|нагл|соизвол|справедливо|отмахнув|взвинти|возмущённ|возмущенн',
   'admitted|admits|acknowledged|acknowledges|confessed|confesses|boasted|boasts|bragged|brags|complained|complains|moaned|moans|whined|whinged|blurted|let slip|conceded|concedes|insisted|insists|claimed|claims|grumbled|ranted|snapped|lamented|lashed out|as usual|as always|once again',
 ].join('|');
 
