@@ -5,7 +5,7 @@ import type { Mounted, WidgetCtx, WidgetReg } from '../../core/types';
 import { ai, type AiService } from '../ai/service';
 import type { ChatMessage } from '../ai/client';
 import { eventVisitor } from './events';
-import { trainers, datasets, systemPrompt, learnerData, copyPrompt, verdict, boundaryScore, breakEven, simulate, uniqueTargetAccounts, roiDefaults, type Verdict, type Choice, type RoiInput } from './model';
+import { trainersIn, datasetsIn, debriefCommand, isDebriefCommand, systemPrompt, learnerData, copyPrompt, verdict, boundaryScore, breakEven, simulate, uniqueTargetAccounts, roiDefaults, type Verdict, type Choice, type RoiInput } from './model';
 import { loadAttempts, saveAttempts, loadDraft, saveDraft, clearDraft } from './storage';
 import { strings as s } from './strings';
 import { mountScenario } from './scenario-widget';
@@ -26,7 +26,7 @@ function sharedGuide(file: string) {
 }
 
 export type TrainerAi = Pick<AiService, 'status' | 'ready' | 'onChange' | 'stream'>;
-import { governance, health, governanceRemedies, applicableChecks, governanceMarkdown, type Option } from './oss';
+import { governanceIn, healthIn, remediesIn, applicableChecks, governanceMarkdown, type Option } from './oss';
 let instance = 0;
 type Kind = 'governance' | 'health' | 'template' | 'rubric' | 'roleplay' | 'signal-feed' | 'boundary' | 'events.roi';
 const css = `
@@ -62,16 +62,15 @@ export function mountTrainer(kind: Kind, el: HTMLElement, props: unknown, ctx: W
   const button = (key: keyof typeof s, action: () => void) => h('button', { type: 'button', class: 'btn', onclick: action }, text(key));
   const actions = (...nodes: HTMLElement[]) => h('div', { class: 'tr-actions' }, ...nodes);
   const status = h('p', { role: 'status', 'aria-live': 'polite' });
-  const title = (value: string, russian = true) => {
+  const title = (value: string) => {
     root.append(h('h3', {}, ...renderInline(value)));
-    if (russian && lang() === 'en') root.append(h('p', {}, text('notice')));
     if (kind !== 'template') root.append(h('p', { class: 'tr-caveat' }, text('caveat')));
   };
   const id = props && typeof props === 'object' ? ('trainer' in props ? props.trainer : 'data' in props ? props.data : undefined) : undefined;
   if (kind === 'template') {
     const file = props && typeof props === 'object' && 'file' in props ? props.file : undefined;
     if (file === 'ru-intensifiers-lint') {
-      title(t(bi('Проверка усилителей скриптом', 'Checking intensifiers with a script')), false);
+      title(t(bi('Проверка усилителей скриптом', 'Checking intensifiers with a script')));
       root.append(h('p', {}, t(bi('Скачайте три файла в одну папку на своём компьютере. Установите Node.js по инструкции на nodejs.org и откройте терминал в этой папке. Выполните node ru-intensifiers-lint.mjs ru-intensifiers-sample.txt и сравните вывод с файлом ru-intensifiers-expected.txt. Каждое замечание проверьте вручную; в примере есть верное замечание и ложное срабатывание. Проверка завершается на вашем компьютере. После сверки нажмите «Завершить сверку вывода» ниже; результат задания урока записывается отдельно, в поле «Ваш текст».', 'Download all three files to one folder on your computer. Install Node.js using nodejs.org and open a terminal in that folder. Run node ru-intensifiers-lint.mjs ru-intensifiers-sample.txt and compare the output with ru-intensifiers-expected.en.txt. Review each candidate manually; the sample includes a true hit and a false alarm. This check finishes on your computer. After comparing, press “Finish comparing the output” below; the lesson task result goes separately into the “Your text” field.'))));
       // The expected output explains each hit in the lesson language.
       for (const name of ['ru-intensifiers-lint.mjs', 'ru-intensifiers-sample.txt', lang() === 'en' ? 'ru-intensifiers-expected.en.txt' : 'ru-intensifiers-expected.txt']) root.append(h('a', { class: 'btn', href: `${import.meta.env.BASE_URL}templates/${name}`, download: '' }, name));
@@ -80,7 +79,7 @@ export function mountTrainer(kind: Kind, el: HTMLElement, props: unknown, ctx: W
     }
     const titles = { 'metrics-cohorts': 'metricsCohorts', 'metrics-pipeline': 'metricsPipeline', 'metrics-forecast': 'metricsForecast', 'metrics-arr': 'metricsArr', 'metrics-arr-start': 'metricsArrStart', 'metrics-ab': 'metricsAb', 'infraseed-model': 'infraseedModel', 'cash-13w': 'cash13w', dream100: 'dream100', 'event-map': 'eventMap', 'llm-panel': 'llmPanel', 'signals-week': 'signalsWeek', 'pr-briefing': 'prBriefing', 'pr-news': 'prNews', 'pr-founder': 'prFounder' } as const;
     if (typeof file !== 'string' || !Object.hasOwn(titles, file)) { root.textContent = text('missing'); return mounted; }
-    title(text(titles[file as keyof typeof titles]), false);
+    title(text(titles[file as keyof typeof titles]));
     const csv = file.startsWith('metrics-');
     // A spreadsheet template is worked on in the file; its result goes into the
     // lesson's single task document. CSV cards of the metrics course keep their
@@ -116,8 +115,11 @@ export function mountTrainer(kind: Kind, el: HTMLElement, props: unknown, ctx: W
 
   } else if (kind === 'governance') {
     if (id !== 'oss.governance') { root.textContent = text('missing'); return mounted; }
+    const governance = governanceIn(), governanceRemedies = remediesIn();
     title(governance.title); root.append(h('p', {}, ...renderInline(governance.description)));
-    const choices = loadDraft<Record<string, Option>>(id, Object.fromEntries(governance.groups.map(g => [g.name, 'A'])));
+    // Choices are saved under group names; a draft saved in the other language is matched by group position.
+    const savedChoices = loadDraft<Record<string, Option>>(id, {}), otherGroups = governanceIn(lang() === 'ru' ? 'en' : 'ru').groups;
+    const choices: Record<string, Option> = Object.fromEntries(governance.groups.map((g, i) => [g.name, savedChoices[g.name] ?? savedChoices[otherGroups[i]?.name] ?? 'A']));
     const fixes = loadDraft<Record<string, boolean>>(`${id}.fixes`, {});
     const result = h('div', { class: 'tr-feedback', hidden: true, 'aria-live': 'polite' });
     const output = h('textarea', { readonly: true, 'aria-label': 'GOVERNANCE.md', rows: 16 });
@@ -151,6 +153,7 @@ export function mountTrainer(kind: Kind, el: HTMLElement, props: unknown, ctx: W
     })(); }), status);
   } else if (kind === 'health') {
     if (id !== 'oss.health') { root.textContent = text('missing'); return mounted; }
+    const health = healthIn();
     title(health.title); root.append(h('p', {}, ...renderInline(health.description)), h('ul', {}, ...health.metrics.map(m => h('li', {}, ...renderInline(m)))));
     let index = Math.max(0, Math.min(health.questions.length - 1, loadDraft(`${id}.index`, 0))); const card = h('article', { class: 'quiz-item' }); root.append(card);
     function draw() {
@@ -163,7 +166,7 @@ export function mountTrainer(kind: Kind, el: HTMLElement, props: unknown, ctx: W
     }
     draw();
   } else if (kind === 'rubric' || kind === 'roleplay') {
-    const trainer = trainers.find(v => v.id === id && (kind === 'roleplay' ? v.id === 'events.booth-visitor' : v.id !== 'events.booth-visitor'));
+    const trainer = trainersIn().find(v => v.id === id && (kind === 'roleplay' ? v.id === 'events.booth-visitor' : v.id !== 'events.booth-visitor'));
     if (!trainer) { root.textContent = text('missing'); return mounted; }
     // Values stay in English for the prompt; the learner sees localized category names.
     const label: Record<string, [string, string]> = { 'Vendor user conference': ['Конференция пользователей поставщика', 'Vendor user conference'], Other: ['Другое', 'Other'], Security: ['Безопасность', 'Security'], Networking: ['Сети', 'Networking'], 'Vendor users': ['Пользователи поставщика', 'Vendor users'] };
@@ -202,8 +205,8 @@ export function mountTrainer(kind: Kind, el: HTMLElement, props: unknown, ctx: W
       if (busy || !svc.status.configured || svc.status.locked || !value.trim()) return;
       busy = true; sync();
       const messages: ChatMessage[] = [{ role: 'system', content: systemPrompt(activeTrainer()) }];
-      if (kind === 'roleplay') for (const a of attempts) messages.push({ role: 'user', content: a.input === 'Разбор' ? a.input : learnerData(a.input) }, { role: 'assistant', content: a.answer });
-      messages.push({ role: 'user', content: kind === 'roleplay' && value === 'Разбор' ? value : learnerData(value) });
+      if (kind === 'roleplay') for (const a of attempts) messages.push({ role: 'user', content: isDebriefCommand(a.input) ? debriefCommand() : learnerData(a.input) }, { role: 'assistant', content: a.answer });
+      messages.push({ role: 'user', content: kind === 'roleplay' && isDebriefCommand(value) ? value : learnerData(value) });
       let failed = false;
       try {
         request = svc.stream({ messages, maxTokens: 2400, temperature: kind === 'roleplay' ? .7 : .3 }, () => {});
@@ -214,7 +217,7 @@ export function mountTrainer(kind: Kind, el: HTMLElement, props: unknown, ctx: W
       finally { busy = false; request = undefined; if (!disposed) { sync(); if (failed) status.textContent = text('error'); } }
     }
     const send = button(kind === 'rubric' ? 'check' : 'send', () => { void submit(input.value); });
-    const debrief = button('debrief', () => { void submit('Разбор'); });
+    const debrief = button('debrief', () => { void submit(debriefCommand()); });
     const currentPrompt = () => copyPrompt(activeTrainer(), kind === 'roleplay' ? attempts.map(a => `${text('user')}: ${a.input}\n${text('assistant')}: ${a.answer}`).join('\n\n') + '\n\n' + input.value : input.value);
     const copy = button('copy', () => { void (async () => {
       const prompt = !manual.hidden ? manual.value : currentPrompt();
@@ -243,7 +246,7 @@ export function mountTrainer(kind: Kind, el: HTMLElement, props: unknown, ctx: W
     root.append(...(kind === 'roleplay' ? [round] : []), finish, ...(kind === 'roleplay' ? [summaryField] : []), selfReview, selfReviewHint); cleanup.push(svc.onChange(sync), () => request?.abort());
     void svc.ready.then(sync).catch(() => { if (!disposed) status.textContent = text('error'); }); sync();
   } else if (kind === 'events.roi') {
-    title(text('roi'), false);
+    title(text('roi'));
     root.append(h('p', {}, t(bi('Выберите начало воронки: сканы бейджей или приглашённые целевые компании. Затем меняйте переходы компаний к контакту, встрече, возможности сделки и покупке; сравните вероятность окупаемости.', 'Choose the funnel starting point: badge scans or invited target companies. Then vary company transitions to contact, meeting, opportunity and purchase; compare the probability of breaking even.'))));
     const fields = h('div', { class: 'tr-fields' }), result = h('div', { 'aria-live': 'polite' });
     const accountCount = h('p', { 'aria-live': 'polite' });
@@ -275,7 +278,7 @@ export function mountTrainer(kind: Kind, el: HTMLElement, props: unknown, ctx: W
     mode.onchange = update;
     root.append(fields, h('details', {}, h('summary', {}, t(bi('Допущения модели', 'Model assumptions'))), assumptionText), result); update();
   } else {
-    const data = datasets.find(d => d.id === id && d.id === (kind === 'boundary' ? 'product.boundary' : 'sales.signal-feed'));
+    const data = datasetsIn().find(d => d.id === id && d.id === (kind === 'boundary' ? 'product.boundary' : 'sales.signal-feed'));
     if (!data) { root.textContent = text('missing'); return mounted; }
     title(data.title);
     if (kind === 'boundary') {

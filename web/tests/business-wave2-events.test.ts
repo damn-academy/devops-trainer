@@ -19,6 +19,10 @@ it('uses venue and segment roles and removes the fixed paid booth and CNCF entit
     const prompt = eventVisitor(trainer,venue,segment).role;
     expect(prompt).toContain(venue); expect(prompt).toContain(role); expect(prompt).not.toContain('на KubeCon');
   }
+  for (const [venue,segment,role] of [['PGConf','PostgreSQL','database administrator'],['Vendor user conference','Vendor users',"a vendor's user conference"],['Other','Other','same segment as the learner']]) {
+    const prompt = eventVisitor(trainer,venue,segment,'en').role;
+    expect(prompt).toContain(role); expect(prompt).not.toMatch(/[А-Яа-яЁё]/);
+  }
   const scenario = scenarios.find(s => s.id === 'events.kubecon')!;
   const opts = {seed:42,company:'stratova',companyMode:'custom' as const,companyConfig:{...defaultCompanyConfig(),code:'proprietary'},difficulty:'like-life' as const,turns:12};
   const prompt = buildPrompt(scenario,opts,'ru');
