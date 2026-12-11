@@ -39,7 +39,16 @@ const MAIN: RubricCriterion = {
 const rubric = (id: string, ru: string, en: string, criteria: RubricCriterion[]): Rubric => ({ id, title: { ru, en }, pass: 2, criteria });
 
 const RUBRICS = {
-  release: rubric('news.w.release', 'Рубрика новости из пресс-релиза', 'Press release item rubric', [MAIN, CLARITY]),
+  release: rubric('news.w.release', 'Рубрика новости из пресс-релиза', 'Press release item rubric', [MAIN, CLARITY, {
+    id: 'neutral',
+    title: { ru: 'Без оценок', en: 'No judgements' },
+    anchors: [
+      { ru: 'текст пересказывает рекламу или оценки водоканала', en: 'The text repeats the utility’s advertising or self-assessment' },
+      { ru: 'есть оценки автора или водоканала', en: 'There are judgements by the writer or the utility' },
+      { ru: 'оценок почти нет, но есть догадки автора', en: 'Hardly any judgements, but the writer guesses' },
+      { ru: 'только проверяемые сведения с источником', en: 'Only checkable information with its source' },
+    ],
+  }]),
   neutral: rubric('news.w.neutral', 'Рубрика заметки без оценок', 'Neutral rewrite rubric', [
     {
       id: 'neutral',
@@ -225,7 +234,7 @@ function build(lang: Lang) {
         lede: ['bridge'],
         ledeSource: true,
         sources: p(['собрани'], ['assembly|meeting|council|citizens']),
-        banned: [{ pattern: p('почтенн|славн|седьмом часу|собрались|речь|речи|речью|прени|одобрени', 'worthy|glorious|six in the evening|gathered|speech|debate|with approval'), explain: p('Кто собрался, кто выступал и как долго шли прения, читателю неважно. Из лида он хочет узнать, что решило собрание.', 'Who gathered, who spoke and how long the debate lasted is not what a lede reader needs: they want to know what was decided.') }],
+        banned: [{ pattern: p('почтенн|славн|седьмом часу|собрались|речь|речи|речью|прени|спор|одобрени|наконец|целых|долг\\p{L}* обсужд', 'worthy|glorious|six in the evening|gathered|speech|debate|argu|with approval|at last|finally|a whole|whopping|long discussion'), explain: p('Кто собрался, кто выступал и как долго шли прения, читателю неважно. Из лида он хочет узнать, что решило собрание.', 'Who gathered, who spoke and how long the debate lasted is not what a lede reader needs: they want to know what was decided.') }],
         bannedLabel: p('Без хронологии заседания', 'No chronicle of the meeting'),
       },
     ],
@@ -279,6 +288,7 @@ function build(lang: Lang) {
           { pattern: p('юбиле|90 лет|девяносто лет', 'anniversar|90 years|ninety years|turns 90'), explain: p('Юбилей водоканала ничего не меняет для читателей: это повод для поздравления, а не новость.', 'The utility’s anniversary changes nothing for readers; it calls for congratulations, not news.') },
           { pattern: p('фирменн|новый сайт|новом сайте|нового сайта|личн\\p{L}* кабинет|удобн', 'brand|new website|personal account|online account|handy'), explain: p('Новый сайт и фирменный стиль — реклама водоканала. Читателю важно, где найти график подвоза воды, а не каким стал сайт.', 'The new website and brand are the utility’s advertising. Readers need to know where to find the water delivery schedule, not what the site looks like.') },
           { pattern: p('одно из самых низких|одним из самых низких|самых низких|самое низкое|самых маленьких', 'one of the smallest|smallest increase|lowest'), explain: p('Сравнение со страной — оценка самого водоканала, и проверить её по пресс-релизу нельзя. Чтобы сравнить, нужны тарифы других городов.', 'The comparison with the country is the utility’s own assessment, and the press release gives no way to check it. A comparison needs other cities’ tariffs.') },
+          { pattern: p('непонятн|неясн|все равно|всё равно|раскошел', 'unclear|anyway|still have to pay|fork out'), explain: p('Это догадка или оценка автора. График подвоза водоканал обещает опубликовать на сайте, так и напишите, а о росте тарифа сообщите числами.', 'This is the writer’s guess or judgement. The utility promises to post the delivery schedule on its website: say that, and give the tariff rise in figures.') },
           { pattern: p('благодар|понимани', 'thank|understanding'), explain: p('Благодарность за понимание — слова водоканала, а не сведения для читателя.', 'Thanking residents for their understanding is the utility’s voice, not information for readers.') },
         ],
         bannedLabel: p('Без рекламы и самооценок водоканала', 'No advertising or self-praise from the utility'),
@@ -334,7 +344,7 @@ function build(lang: Lang) {
         opinions: ['little', 'bridge'],
         sources: p(['берг|нильсен|мэр'], ['berg|nilsen|mayor']),
         banned: [
-          { pattern: p('скандальн', 'controversial|scandal'), explain: p('Ярлык «скандальный» — оценка автора. В новости пишут, что депутат сделал.', 'The label “controversial” is the writer’s judgement. A news story says what the councillor did.') },
+          { pattern: p('скандальн|бурн|всего 120|целых 150|уверенно', 'controversial|scandal|heated|stormy|only 120|a mere|confidently'), explain: p('Ярлык «скандальный» — оценка автора. В новости пишут, что депутат сделал.', 'The label “controversial” is the writer’s judgement. A news story says what the councillor did.') },
           { pattern: p('опять|в очередной раз', 'once again|yet again|as usual'), explain: p('Слово «опять» обвиняет человека в привычке, которую текст не доказывает.', '“Once again” accuses a person of a habit the story does not prove.') },
           { pattern: p('со скрипом|всё-таки|все-таки|наконец|зато', 'grudging|at last|finally|did at least'), explain: p('Эти слова передают отношение автора к решению, а не само решение. Как голосовали, показывают числа: 21 голос из 25 после трёхчасового обсуждения.', 'These words convey the writer’s attitude to the decision, not the decision. The numbers show how the vote went: 21 to 4 after a three-hour debate.') },
           { pattern: p('перепалк|склок|ругань', 'squabbl|bicker|slanging'), explain: p('Трёхчасовое заседание можно описать как спор или обсуждение, а слово «перепалка» оценивает его участников.', 'Three hours of debate is a debate; “squabble” is a judgement.') },
@@ -382,12 +392,13 @@ function build(lang: Lang) {
           { id: 'rent', text: p('Торговцам вернут арендную плату', 'Stallholders will get their rent back'), essential: true, marks: p(['аренд'], ['rent|refund|reimburs']), explain: p('Вернуть торговцам арендную плату обещал директор рынка.', 'The market’s director promised the refund.') },
           { id: 'inspection', text: p('В октябре в акте осмотра было написано, что крышу нужно ремонтировать', 'An October inspection report said the roof needed repairs'), essential: true, marks: [INSPECTION], explain: p('Об акте рассказал сотрудник мэрии. Напишите, что это сотрудник мэрии, но не называйте ни имени, ни отдела.', 'A city hall employee told you about the report. Say he works at the city hall, but give neither his name nor his department.') },
           { id: 'identify', text: p('Подробности, по которым узнают источник', 'Details that identify the source'), wrong: true, figure: true, marks: p(['отдел\\p{L}* (?:городского )?имуществ|имущественн|двух сотрудник|два человека|двое сотрудник'], ['property department|department of (?:city )?property|property office|one of (?:the )?two|two people']), explain: p('По отделу, где рынок осматривают два человека, сотрудника легко узнать. Пишите «сотрудник мэрии».', 'A department where two people inspect the market gives the employee away. Write “a city hall employee”.') },
+          { id: 'cause', text: p('Причина обрушения', 'The cause of the collapse'), marks: p(['причин'], ['cause']), explain: p('Даже то, что причину пока не установили, кто-то сообщил. Скажите кто, например «полиция причину пока не называет».', 'Even “the cause is not yet known” comes from someone. Say who, as in “the police have not yet given a cause”.') },
           { id: 'snow', text: p('Крыша рухнула из-за снега', 'Snow brought the roof down'), wrong: true, marks: p(['снег|снега|снегу|снегом', 'из-за|причин|под тяжест|не убира|не чистил|не убрал'], ['snow', 'because|cause|weight|cleared|due to|led to']), explain: p('Причину обрушения пока никто не установил, а о снеге пишут только в чате. Если упоминаете эту версию, скажите, что она не подтверждена.', 'Nobody has established the cause yet; only the chat mentions snow. If you mention that version, say it is unconfirmed.') },
         ],
         lede: ['collapse'],
         ledeSource: true,
         sources: p(['полици|пресс-служб|директор|вик|сунд|продав'], ['police|press office|director|vik|sund|seller|stallholder']),
-        attributed: ['noinjured', 'closed', 'rent', 'inspection'],
+        attributed: ['noinjured', 'closed', 'rent', 'inspection', 'cause'],
         needs: [
           {
             id: 'anon',
@@ -485,6 +496,7 @@ function build(lang: Lang) {
         facts: [
           { id: 'buses', text: p('Будут ходить ночные автобусы', 'Night buses will run'), essential: true, marks: p(['ночн', 'автобус|маршрут'], ['night', 'bus|route']) },
           { id: 'may', text: p('С 1 мая', 'From 1 May'), essential: true, marks: p(['мая'], ['1 may|may 1|from may|in may']) },
+          { id: 'fourbuses', text: p('Четыре ночных автобуса', 'Four night buses'), wrong: true, figure: true, marks: p(['(?:четыре|4) ночн\\p{L}* автобус(?!н)'], ['(?:four|4) night buses']), explain: p('Комиссия решила пустить четыре ночных маршрута, а не четыре автобуса: на маршруте может работать и несколько машин.', 'The committee approved four night routes, not four buses: a route may have several buses on it.') },
         ],
         lede: ['buses'],
         ledeSource: true,
@@ -627,7 +639,7 @@ function build(lang: Lang) {
 
   const PARKING = p('парков|стоянк', 'parking|park');
   const RUMOUR_200: TextFact = { id: 'price200', text: p('Час парковки за 200 нордов', 'Parking at 200 nords an hour'), wrong: true, figure: true, marks: ['200'], explain: p('200 нордов — слух из соцсетей, мэрия его опровергла. Час будет стоить 60 нордов.', '200 nords is a social media rumour that the city hall denied. An hour will cost 60 nords.') };
-  const RUMOUR_200_SUB: TextFact = { ...RUMOUR_200, unless: p(['опроверг|слух|не будет стоить|не 200'], ['denied|deny|rumou?r|not 200']) };
+  const RUMOUR_200_SUB: TextFact = { ...RUMOUR_200, unless: p(['опроверг|не подтверд'], ['denied|deny|not confirmed']) };
   const headlines: WritingTask = {
     id: 'w.headlines',
     title: p('Заголовок, подзаголовок и уведомление', 'Headline, subhead and push notification'),
@@ -721,6 +733,7 @@ function build(lang: Lang) {
           { id: 'wrong40', text: p('40 домов', '40 homes'), wrong: true, figure: true, marks: p(['40 дом|сорок дом'], ['40 (?:homes|houses|buildings)|forty (?:homes|houses)']), explain: p('Без отопления осталось 14 домов, а не 40. Неверное число исправляют в тексте и объясняют поправкой.', 'It was 14 homes, not 40. The wrong number is fixed in the text and explained in a correction.') },
         ],
         lede: ['restored'],
+        ledeAny: ['remain'],
         ledeSource: true,
         sources: p(['теплосет'], ['nordwick heat|heating company|heat network|district heating']),
         needs: [{ id: 'marker', if: '', then: p('обновлено|обновлен|upd', 'updated?|upd'), label: p('Есть отметка об обновлении', 'There is an update line'), explain: p('Читатель, который видел утреннюю версию, должен понять, что текст изменился и когда.', 'A reader who saw the morning version must be able to tell that the story changed, and when.') }],
@@ -735,6 +748,7 @@ function build(lang: Lang) {
           { id: 'old', text: p('Какое число было в первой версии: 40', 'The number in the first version: 40'), essential: true, marks: p(['40|сорок'], ['40|forty']) },
           { id: 'new', text: p('Какое число верное: 14', 'The right number: 14'), essential: true, marks: p(['14|четырнадцат'], ['14|fourteen']) },
           { id: 'error', text: p('Слова о том, что в первой версии была ошибка', 'Words saying the first version had an error'), essential: true, marks: [ERROR_WORDS] },
+          { id: 'reversed', text: p('Числа перепутаны местами', 'The numbers are swapped'), wrong: true, figure: true, marks: p(['(?:на самом деле|в действительности|верно|правильно|правильное число|верное число)[^.]{0,50}(?<!\\d)40|(?:говорилось|написали|сообщалось|было указано)[^.]{0,50}(?<!\\d)14(?!\\d)'], ['(?:in fact|actually|correct (?:number|figure))[^.]{0,50}(?<!\\d)40|(?:said|stated|reported)[^.]{0,50}(?<!\\d)14(?!\\d)']), explain: p('Неверным было число 40, верное — 14. Поправка должна назвать неверное число неверным, а верное верным.', 'The wrong number was 40 and the right one is 14. The correction must call the wrong number wrong and the right one right.') },
         ],
       },
     ],
@@ -789,6 +803,7 @@ function build(lang: Lang) {
         { id: 'old', text: p('Неверное число из первой версии: 620', 'The wrong number of the first version: 620'), essential: true, marks: ['620'] },
         { id: 'new', text: p('Верное число: 640', 'The right number: 640'), essential: true, marks: ['640'] },
         { id: 'error', text: p('Слова о том, что в первой версии была ошибка', 'Words saying the first version had an error'), essential: true, marks: [ERROR_WORDS] },
+        { id: 'reversed', text: p('Числа перепутаны местами', 'The numbers are swapped'), wrong: true, figure: true, marks: p(['(?:на самом деле|в действительности|верно|правильно|правильное число|верное число)[^.]{0,50}620|(?:говорилось|написали|сообщалось|было указано)[^.]{0,50}640'], ['(?:in fact|actually|correct (?:number|figure))[^.]{0,50}620|(?:said|stated|reported)[^.]{0,50}640']), explain: p('Неверным было число 620, верное — 640.', 'The wrong number was 620 and the right one is 640.') },
       ],
       banned: [{ pattern: p('феврал', 'february'), explain: p('Перенос даты — новое событие, а не ошибка: о нём сообщают в отметке об обновлении, а не в поправке.', 'The new date is a new event, not an error: it belongs in the update line, not in the correction.') }],
       bannedLabel: p('Поправка говорит только об ошибке', 'The correction is about the error only'),

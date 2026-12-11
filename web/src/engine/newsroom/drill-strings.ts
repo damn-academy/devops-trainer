@@ -65,6 +65,7 @@ export const W = {
   length: bi('Длина в пределах', 'Length within'),
   lede: bi('Первая фраза сообщает главное', 'The first sentence gives the main news'),
   ledeSource: bi('В первой фразе назван источник', 'The first sentence names its source'),
+  ledeSourceHint: bi('Читатель должен с первой фразы знать, откуда сведения. Назовите в ней того, кто их сообщил, например «…, сообщила пресс-служба» или «…, решил городской совет». Если фраза получается длинной, источник можно назвать во второй фразе: «Об этом сообщила…».', 'Readers must know from the first sentence where the information comes from. Name whoever supplied it there, as in “…, the press office said” or “…, the city council decided”. If the sentence gets too long, the source can come in the second one: “The press office said so on Monday.”'),
   facts: bi('Всё, что нужно читателю, на месте', 'Everything readers need is there'),
   wrong: bi('Ни слух, ни неверное число не поданы как факт', 'No rumour or wrong figure is stated as fact'),
   attributed: bi('У каждого важного утверждения назван источник', 'Every important claim names its source'),

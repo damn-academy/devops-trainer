@@ -46,7 +46,7 @@ function partLines(part: WritingPart, c: PartCheck): HTMLElement[] {
     let notes = r.notes;
     let tail = '';
     if (r.rule === 'facts' || r.rule === 'lede' || r.rule === 'top' || r.rule === 'reply') {
-      tail = notes.length ? `: ${tx(D.missingWhat)} ${notes.map((n) => prose(n.text)).join('; ')}` : '';
+      tail = notes.length ? ` — ${tx(D.missingWhat)} ${notes.map((n) => prose(n.text.charAt(0).toLowerCase() + n.text.slice(1))).join('; ')}` : '';
       notes = [];
     }
     if (r.rule === 'last' && notes.length) {
@@ -65,7 +65,8 @@ function partLines(part: WritingPart, c: PartCheck): HTMLElement[] {
       tail = `: ${notes.map((n) => q(n.sample ?? '')).join(', ')}`;
       notes = [];
     }
-    return h('li', {}, mark(r.ok), label, tail, ...notes.map((n) => h('div.small', {}, noteText(n, r.rule))));
+    const hint = r.rule === 'ledeSource' && !r.ok ? [h('div.small', {}, tx(W.ledeSourceHint))] : [];
+    return h('li', { style: 'list-style: none' }, mark(r.ok), label, tail, ...notes.map((n) => h('div.small', {}, noteText(n, r.rule))), ...hint);
   });
 }
 

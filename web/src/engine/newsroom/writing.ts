@@ -205,7 +205,9 @@ export function checkPart(part: WritingPart, text: string, all: Readonly<Record<
       const f = factById(part, id)!;
       const idx = sentences.map((s, i) => (states(f, s) ? i : -1)).filter((i) => i >= 0);
       if (!idx.length) continue;
-      const ok = idx.some((i) => attributes(part, sentences[i]) || (followUp.test((sentences[i + 1] ?? '').trim()) && attributes(part, sentences[i + 1])));
+      // An attribution carries over to the next sentence of the same paragraph, as newspaper style allows.
+      const sameParagraph = (a: string, b: string) => paragraphsOf(text).some((p) => p.includes(a) && p.includes(b));
+      const ok = idx.some((i) => attributes(part, sentences[i]) || (followUp.test((sentences[i + 1] ?? '').trim()) && attributes(part, sentences[i + 1])) || (i > 0 && attributes(part, sentences[i - 1]) && sameParagraph(sentences[i - 1], sentences[i])));
       if (!ok) notes.push({ sample: sentences[idx[0]], text: f.explain ?? f.text });
     }
     add('attributed', !notes.length, notes);

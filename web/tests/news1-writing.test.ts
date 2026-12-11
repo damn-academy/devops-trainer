@@ -28,7 +28,7 @@ const GOOD: Record<'ru' | 'en', Record<string, Record<string, string>>> = {
       'Рынок закрыт минимум на две недели, пока инженеры не проверят остальную крышу, сказал директор рынка Ханс Вик. По его словам, торговцам вернут арендную плату за эти дни.',
       '«Я приехала к шести разгружать овощи, услышала треск и успела отбежать к машине», — рассказала продавщица овощей Ольга Сунд.',
       'Сотрудник мэрии, попросивший не называть его имени, потому что не уполномочен говорить с прессой, рассказал, что в октябре рынок осматривали и в акте было написано, что крышу нужно ремонтировать до зимы. Пресс-служба мэрии на запрос редакции не ответила.',
-      'Причину обрушения пока не установили.',
+      'Причину обрушения полиция пока не называет.',
     ].join('\n') },
     'w.quotes': { text: 'Новую трамвайную линию в Заречье могут запустить в сентябре, но только если подрядчик получит рельсы до конца мая, сказал на слушаниях в городском совете директор департамента транспорта Пол Ли. Рельсы застряли на таможне, и точную дату Ли пока назвать не может. «Я говорю, что сентябрь — это срок в лучшем случае, а не обещание», — подчеркнул он. По словам Ли, стоимость линии не изменилась и составляет 2,1 млрд нордов. Ли добавил, что понимает раздражение жителей Заречья, которые ждут трамвай восемь лет.' },
     'w.ledes': {
@@ -63,7 +63,7 @@ const GOOD: Record<'ru' | 'en', Record<string, Record<string, string>>> = {
       'The market will stay closed for at least two weeks while engineers check the rest of the roof, its director, Hans Vik, said. He said stallholders would get their rent back for those days.',
       '“I came at six to unload vegetables, heard a crack and got back to my van in time,” said Olga Sund, a vegetable seller.',
       'A city hall employee, who asked not to be named because he is not authorised to speak to the press, said the market was inspected in October and the report said the roof had to be repaired before the winter. The city hall press office did not respond to a request for comment.',
-      'The cause of the collapse has not been established.',
+      'The police have not yet given a cause for the collapse.',
     ].join('\n') },
     'w.quotes': { text: 'The new tram line to Riverside may open in September, but only if the contractor gets the rails by the end of May, Paul Lee, head of the transport department, told a city council hearing. The rails are held up at customs, and Lee said he could not give an exact date. “I am saying that September is the best case, not a promise,” he said. The cost of the line has not changed and is still 2.1 billion nords, Lee said. He added that he understood the frustration of Riverside residents, who have been waiting for the tram for eight years.' },
     'w.ledes': {
@@ -244,6 +244,33 @@ describe('review round 2026-12-11: bad answers the rules used to accept', () => 
   it('an empty field shows only its length', () => {
     const r = checkWriting(RU.tasks.ledes, { ...G.ru['w.ledes'], trees: '' });
     expect(r.parts.find((x) => x.part === 'trees')!.results.map((x) => x.rule)).toEqual(['length']);
+  });
+});
+
+describe('persona round 2026-12-11', () => {
+  const G = GOOD;
+  it('Svetlana: swapped numbers in a correction are caught', () => {
+    expect(failed(checkWriting(RU.tasks.update, { ...G.ru['w.update'], note: 'В первой версии новости говорилось, что без отопления остались 14 домов. На самом деле, по данным теплосети, их 40.' }))).toContain('note:wrong');
+  });
+  it('Svetlana: an attribution carries over to the next sentence of the paragraph', () => {
+    const t = G.ru['w.sourcing'].text.replace('Рынок закрыт минимум на две недели, пока инженеры не проверят остальную крышу, сказал директор рынка Ханс Вик. По его словам, торговцам вернут арендную плату за эти дни.', 'По словам директора рынка Ханса Вика, рынок закрыт минимум на две недели, пока инженеры не проверят остальную крышу. Торговцам вернут арендную плату за эти дни.');
+    expect(failed(checkWriting(RU.tasks.sourcing, { text: t }))).toEqual([]);
+  });
+  it('Svetlana: «причины выясняются» needs a source', () => {
+    expect(failed(checkWriting(RU.tasks.sourcing, { text: G.ru['w.sourcing'].text.replace('Причину обрушения полиция пока не называет.', 'Причины обрушения выясняются.') }))).toContain('text:attributed');
+  });
+  it('Svetlana: «бурного обсуждения» and «уверенно пообещал» are judgements', () => {
+    expect(failed(checkWriting(RU.tasks.neutral, { text: G.ru['w.neutral'].text.replace('Обсуждение шло три часа', 'После бурного обсуждения, которое шло три часа,').replace('Мэр Нильсен пообещал', 'Мэр Нильсен уверенно пообещал') }))).toContain('text:banned');
+  });
+  it('Timofey: four night buses are not four routes', () => {
+    expect(failed(checkWriting(RU.tasks.ledes, { ...G.ru['w.ledes'], night: 'С 1 мая по пятницам и субботам по Нордвику будут ходить четыре ночных автобуса, решила в четверг комиссия по транспорту городского совета.' }))).toContain('night:wrong');
+  });
+  it('Rustam: the update may open with the homes still cold', () => {
+    const t = 'Обновлено в 16:30\nВ четырёх домах в Заречье отопления не будет до утра среды, сообщила теплосеть Нордвика: на трубе нашли второй разрыв. В остальных 10 домах из 14 отопление вернули.';
+    expect(failed(checkWriting(RU.tasks.update, { ...G.ru['w.update'], text: t }))).toEqual([]);
+  });
+  it('Vera: «наконец-то» and «целых» are not a straight lede', () => {
+    expect(failed(checkWriting(RU.tasks.history, { lede: 'Городское собрание Нордвика после долгих споров наконец-то решило построить новый каменный мост и выделить на него целых 30 000 нордов.' }))).toContain('lede:banned');
   });
 });
 
