@@ -68,6 +68,8 @@ export function mountRecorderUi(el: HTMLElement, o: RecorderUiOptions): Recorder
     setIdle();
     if (samples.length < ANALYSIS_RATE * 0.2) return;
     showTake(samples);
+    // On a phone the take appears below the fold: bring it into view so the learner sees it was recorded.
+    queueMicrotask(() => back.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }));
     void saveTake({ id: `${o.key}@${Date.now()}`, key: o.key, at: new Date().toISOString(), rate: ANALYSIS_RATE, samples });
     o.onTake?.(samples);
   };

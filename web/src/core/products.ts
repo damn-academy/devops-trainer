@@ -106,8 +106,8 @@ export const PRODUCTS: Product[] = [
     hidden: true,
     title: bi('Корректор', 'Proofreader of Russian text'),
     summary: bi(
-      'Профессия для тех, кто хочет вычитывать тексты за деньги или для себя: нормы и справочники, орфография, пунктуация, грамматика, типографика и вычитка на экране и в вёрстке. Первым открыт модуль о пунктуации: теория с примерами и тренажёры, в которых у каждого ученика свой вариант ошибок. Остальные модули профессии выходят следом, а стилистическая и структурная правка и работа с автором войдут в следующую профессию — «Литературный редактор».',
-      'A profession for proofreaders of Russian text: norms and references, spelling, punctuation, grammar, typography and proofreading on screen and in layout. The punctuation module opens first, with theory, examples and trainers that give every learner their own set of errors. The other modules follow, and stylistic and structural editing and work with authors belong to the next profession, Literary editor.',
+      'Профессия для тех, кто хочет вычитывать тексты за деньги или для себя: книги, газеты, рассылки, документацию и тексты, которые написала нейросеть. В неё входят нормы и справочники, орфография, пунктуация, грамматика, типографика и вычитка на экране и в вёрстке. Открыты модули об орфографии, пунктуации и типографике: теория с примерами и тренажёры, в которых у каждого ученика свой вариант ошибок. Остальные модули выходят следом. Стилистическая и структурная правка и работа с автором войдут в следующую профессию — «Литературный редактор», а приметы текста нейросети уже разбирает урок «Редактура» курса «Нейросети в производстве контента».',
+      'A profession for anyone who wants to proofread Russian text, for pay or for themselves: books, newspapers, newsletters, documentation and AI-generated text. It covers norms and references, spelling, punctuation, grammar, typography and proofreading on screen and in layout. The spelling, punctuation and typography modules are open, with theory, examples and trainers that give every learner their own set of errors; the other modules are coming next. Stylistic and structural editing and work with authors belong to the next profession, Literary editor, and the telltale signs of AI-written text are covered in the Editing lesson of the course “AI in content production”.',
     ),
   },
   {
@@ -401,7 +401,7 @@ export const PRODUCTS: Product[] = [
     category: 'languages',
     title: bi('Английский B1: самостоятельный пользователь', 'English B1: independent user'),
     summary: bi('Курс уровня B1 в линейке общего английского.', 'The B1 level of General English.'),
-    subtitle: bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Подробнее». Сейчас открыт модуль 2, «Рассказы о прошлом».', 'Rules are in English, with a short Russian summary under “More detail”. Module 2, “Narratives”, is open.'),
+    subtitle: bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Подробнее». Сейчас открыты модули 1 и 2: «Что с вами уже случалось» и «Рассказы о прошлом».', 'Rules and explanations are in English. Modules 1 and 2, “Life so far” and “Narratives”, are open.'),
   },
   {
     kind: 'workshop',

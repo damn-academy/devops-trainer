@@ -20,13 +20,19 @@ export interface DictationProps {
 }
 
 const LABEL: Record<Exclude<DictationOp['kind'], 'ok'>, typeof S.errForm> = {
-  spelling: S.errSpelling, form: S.errForm, wrong: S.errWrong, missing: S.errMissing, extra: S.errExtra, punctuation: S.errPunctuation,
+  spelling: S.errSpelling, form: S.errForm, contraction: S.errContraction, wrong: S.errWrong, missing: S.errMissing, extra: S.errExtra, punctuation: S.errPunctuation,
 };
 
-export function renderOps(ops: DictationOp[]): HTMLElement {
+/**
+ * The learner's line with the mistakes marked. Before the reference is shown
+ * (`reveal` false) only the place of a mistake is marked, not the right word,
+ * so a second try is still a try.
+ */
+export function renderOps(ops: DictationOp[], reveal = true): HTMLElement {
   return h('p.lang-diff', { lang: 'en' }, ...ops.flatMap((o) => {
     if (o.kind === 'ok') return [h('span.lang-ok', {}, o.word), ' '];
     const label = t(LABEL[o.kind]);
+    if (!reveal && o.kind !== 'punctuation' && o.kind !== 'extra') return [h(`span.lang-err.lang-${o.kind}`, { title: label }, o.kind === 'missing' ? '…' : h('del', {}, o.typed), h('span.small.muted', {}, ` (${label})`)), ' '];
     if (o.kind === 'missing') return [h('ins.lang-err', { title: label }, o.word), ' '];
     if (o.kind === 'extra') return [h('del.lang-err', { title: label }, o.typed), ' '];
     // Punctuation or a capital: the word is shown once, and only the marks or the letter that differ are marked.
@@ -64,24 +70,32 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
       }
     };
     body.replaceChildren(h('p.small.muted', {}, `${index + 1} ${t(S.of)} ${p.items.length}`), playerHost, h('label.lang-label', {}, t(S.dictationField), field), h('div.tr-actions', {}, check, again, show, next), result);
-    player = mountPlayer(playerHost, { course: p.course, clip: item.clip, transcript: 'none', maxPlays: p.plays, compact: true });
-    again.addEventListener('click', () => { field.readOnly = false; check.disabled = false; again.hidden = true; show.hidden = true; result.replaceChildren(); field.focus(); });
+    const mountItemPlayer = () => { player?.dispose(); player = mountPlayer(playerHost, { course: p.course, clip: item.clip, transcript: 'none', maxPlays: p.plays, compact: true }); };
+    mountItemPlayer();
+    // The second try comes with fresh plays: the hint asks to listen again, so there must be something to listen with.
+    again.addEventListener('click', () => { mountItemPlayer(); field.readOnly = false; check.disabled = false; again.hidden = true; show.hidden = true; result.replaceChildren(); field.focus(); });
     show.addEventListener('click', finishItem);
     check.addEventListener('click', () => {
       tries++;
       const r = gradeDictation(item.text, field.value);
       const right = r.ops.filter((o) => o.kind === 'ok' || o.kind === 'punctuation').length;
       const total = item.text.split(/\s+/).length;
+      // Spelling slips are marked but do not fail the sentence: the dictation trains the ear, not spelling.
+      const heard = r.ops.every((o) => o.kind === 'ok' || o.kind === 'punctuation' || o.kind === 'spelling');
+      const spelled = r.ops.filter((o) => o.kind === 'spelling').length;
+      const done = r.passed || heard || tries >= 2;
       result.replaceChildren(
-        r.passed && !r.counts.punctuation ? h('p.lang-good', {}, t(S.dictationPerfect)) : h('p', {}, t(fmt(S.dictationSummary, { right, total }))),
-        renderOps(r.ops),
+        r.passed && !r.counts.punctuation ? h('p.lang-good', {}, t(S.dictationPerfect))
+          : heard && spelled ? h('p.lang-good', {}, t(S.dictationHeard))
+          : h('p', {}, t(fmt(S.dictationSummary, { right: right + spelled, total }))),
+        renderOps(r.ops, done),
       );
       check.disabled = true;
       field.readOnly = true;
       ctx.record({ kind: 'x.lang.dictation', clip: item.clip, accuracy: r.accuracy, counts: r.counts, tries });
       // A second try before the answer is shown; after it, or after a clean first try, the reference opens.
-      if (r.passed || tries >= 2) finishItem();
-      else { again.hidden = false; show.hidden = false; result.append(h('p.small', {}, t(S.tryAgainHint))); }
+      if (done) finishItem();
+      else { again.hidden = false; show.hidden = true; result.append(h('p.small', {}, t(S.tryAgainHint))); }
     });
     next.addEventListener('click', () => { index++; saveDraft(key, index); draw(); });
   };

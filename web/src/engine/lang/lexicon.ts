@@ -35,6 +35,8 @@ export interface LexItem {
   /** A clip of the course's audio manifest: the word, then the example. */
   audio?: string;
   ipa?: string;
+  /** A short Russian translation, shown in the Russian interface only after the answer and in the dictionary. */
+  ru?: string;
 }
 
 export interface LexAddEvent { kind: typeof LEX_ADD; item: string; source: string }

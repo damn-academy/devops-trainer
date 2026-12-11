@@ -1,0 +1,12 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "1990‸–2000", rule: punct.range }
+  - { at: "45‸–48", rule: punct.range }
+  - { at: "13:00‸–14:00", rule: punct.range }
+  - { at: "до ‸−25", rule: punct.sign }
+  - { at: "−25 ‸°C", rule: punct.sign }
+  - { at: "с 8‸:00", rule: punct.sign }
+  - { at: "до 20‸:00", rule: punct.sign }
+  - { at: "обед 13‸:00", rule: punct.sign }
+  - { at: "13:00–14‸:00", rule: punct.sign }
+  - { at: "20:00‸, обед", rule: punct.asyndetic-comma }

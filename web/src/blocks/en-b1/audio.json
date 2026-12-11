@@ -1,55 +1,846 @@
 {
   "course": "en-b1",
   "engine": "kokoro-82M",
-  "voices": { "emma": "bf_emma", "george": "bm_george" },
+  "voices": {
+    "emma": "bf_emma",
+    "george": "bm_george"
+  },
   "clips": [
     {
       "id": "story-porto",
       "lines": [
-        { "voice": "emma", "text": "Last summer my friend Dan and I went to Porto for a long weekend. We had booked a small flat near the river, and we were really looking forward to it." },
-        { "voice": "emma", "text": "On the first evening we were walking along the river when it started to rain. We didn't have an umbrella, so we ran into a little café to wait. While we were drinking hot chocolate, the owner told us about a festival in the old town." },
-        { "voice": "emma", "text": "By the time the rain stopped, the festival had already started. The streets were full of music, and people were dancing everywhere. Then Dan realised that he had left his phone in the café." },
-        { "voice": "emma", "text": "We ran back, but the café was closed. Luckily, the owner was still inside, cleaning the tables, and she opened the door for us." },
-        { "voice": "emma", "text": "We used to think that holidays were about seeing famous places. That night we learnt that the best moments are often the ones you don't plan." }
+        {
+          "voice": "emma",
+          "text": "Last summer my friend Dan and I went to Porto for a long weekend. We had booked a small flat near the river, and we were really looking forward to it."
+        },
+        {
+          "voice": "emma",
+          "text": "On the first evening we were walking along the river when it started to rain. We didn't have an umbrella, so we ran into a little café to wait. While we were drinking hot chocolate, the owner told us about a festival in the old town."
+        },
+        {
+          "voice": "emma",
+          "text": "By the time the rain stopped, the festival had already started. The streets were full of music, and people were dancing everywhere. Then Dan realised that he had left his phone in the café."
+        },
+        {
+          "voice": "emma",
+          "text": "We ran back, but the café was closed. Luckily, the owner was still inside, cleaning the tables, and she opened the door for us."
+        },
+        {
+          "voice": "emma",
+          "text": "We used to think that holidays were about seeing famous places. That night we learnt that the best moments are often the ones you don't plan."
+        }
       ]
     },
-    { "id": "dict-1", "lines": [{ "voice": "george", "text": "I was waiting on the platform when I heard the announcement." }] },
-    { "id": "dict-2", "lines": [{ "voice": "george", "text": "The train had already left, so I had to wait for the next one." }] },
-    { "id": "dict-3", "lines": [{ "voice": "george", "text": "While I was buying a coffee, my phone battery died." }] },
-    { "id": "dict-4", "lines": [{ "voice": "george", "text": "We used to travel by coach, but now we usually fly." }] },
-    { "id": "dict-5", "lines": [{ "voice": "george", "text": "By the time I got home, everyone had gone to bed." }] },
+    {
+      "id": "dict-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "I was waiting on the platform when I heard the announcement."
+        }
+      ]
+    },
+    {
+      "id": "dict-2",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "The train had already left, so I had to wait for the next one."
+        }
+      ]
+    },
+    {
+      "id": "dict-3",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "While I was buying a coffee, my phone battery died."
+        }
+      ]
+    },
+    {
+      "id": "dict-4",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "We used to travel by coach, but now we usually fly."
+        }
+      ]
+    },
+    {
+      "id": "dict-5",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "By the time I got home, everyone had gone to bed."
+        }
+      ]
+    },
     {
       "id": "gaps-station",
       "lines": [
-        { "voice": "emma", "text": "When I got to the station, the train had just left. I was really annoyed, because I had got up at six to catch it." },
-        { "voice": "emma", "text": "A man was standing next to me, and he said there was another train in half an hour. We started talking, and it turned out that we were going to the same conference." }
+        {
+          "voice": "emma",
+          "text": "When I got to the station, the train had just left. I was really annoyed, because I had got up at six to catch it."
+        },
+        {
+          "voice": "emma",
+          "text": "A man was standing next to me, and he said there was another train in half an hour. We started talking, and it turned out that we were going to the same conference."
+        }
       ]
     },
-    { "id": "shadow-1", "lines": [{ "voice": "emma", "speed": 0.88, "text": "We were walking along the river when it started to rain.", "chunks": ["We were walking along the river", "when it started to rain."] }] },
-    { "id": "shadow-2", "lines": [{ "voice": "emma", "speed": 0.88, "text": "By the time the rain stopped, the festival had already started.", "chunks": ["By the time the rain stopped,", "the festival had already started."] }] },
-    { "id": "shadow-3", "lines": [{ "voice": "emma", "speed": 0.88, "text": "Dan realised that he had left his phone in the café.", "chunks": ["Dan realised", "that he had left his phone in the café."] }] },
-    { "id": "shadow-4", "lines": [{ "voice": "emma", "speed": 0.88, "text": "Luckily, the owner opened the door for us.", "chunks": ["Luckily,", "the owner opened the door for us."] }] },
-    { "id": "dlg-01", "lines": [{ "voice": "emma", "speed": 0.9, "text": "Hi! You're back! How was Edinburgh?" }] },
-    { "id": "dlg-02", "lines": [{ "voice": "george", "speed": 0.9, "text": "It was great, thanks, although it didn't start very well." }] },
-    { "id": "dlg-03", "lines": [{ "voice": "emma", "speed": 0.9, "text": "Oh no, what happened?" }] },
-    { "id": "dlg-04", "lines": [{ "voice": "george", "speed": 0.9, "text": "Our flight was delayed by two hours, so we missed the last train into the city." }] },
-    { "id": "dlg-05", "lines": [{ "voice": "emma", "speed": 0.9, "text": "So how did you get to the hotel?" }] },
-    { "id": "dlg-06", "lines": [{ "voice": "george", "speed": 0.9, "text": "We took a taxi in the end. By the time we arrived, the hotel had given our room to someone else." }] },
-    { "id": "dlg-07", "lines": [{ "voice": "emma", "speed": 0.9, "text": "You're joking! What did you do?" }] },
-    { "id": "dlg-08", "lines": [{ "voice": "george", "speed": 0.9, "text": "The manager found us another room, and it was even better. It had a view of the castle." }] },
-    { "id": "dlg-09", "lines": [{ "voice": "emma", "speed": 0.9, "text": "That sounds amazing. What was the best part of the trip?" }] },
-    { "id": "dlg-10", "lines": [{ "voice": "george", "speed": 0.9, "text": "Probably the day we walked up Arthur's Seat. We were sitting at the top when the sun came out, and we could see the whole city." }] },
-    { "id": "dlg-11", "lines": [{ "voice": "emma", "speed": 0.9, "text": "I'd love to go there one day." }] },
-    { "id": "dlg-12", "lines": [{ "voice": "george", "speed": 0.9, "text": "You should! I'll send you some photos." }] },
-    { "id": "word-book", "lines": [{ "voice": "george", "text": "book. We had booked a small flat near the river." }] },
-    { "id": "word-look-forward-to", "lines": [{ "voice": "george", "text": "look forward to. We were really looking forward to it." }] },
-    { "id": "word-realise", "lines": [{ "voice": "george", "text": "realise. Dan realised that he had left his phone in the café." }] },
-    { "id": "word-owner", "lines": [{ "voice": "george", "text": "owner. The owner told us about a festival." }] },
-    { "id": "word-delay", "lines": [{ "voice": "george", "text": "delay. Our flight was delayed by two hours." }] },
-    { "id": "word-luggage", "lines": [{ "voice": "george", "text": "luggage. We left our luggage at the hotel and went for a walk." }] },
-    { "id": "word-miss", "lines": [{ "voice": "george", "text": "miss. We missed the last train into the city." }] },
-    { "id": "word-sightseeing", "lines": [{ "voice": "george", "text": "sightseeing. We spent the whole morning sightseeing." }] },
-    { "id": "word-unforgettable", "lines": [{ "voice": "george", "text": "unforgettable. The view from the top was unforgettable." }] },
-    { "id": "word-eventually", "lines": [{ "voice": "george", "text": "eventually. We eventually found the hotel at midnight." }] }
+    {
+      "id": "shadow-1",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "text": "We were walking along the river when it started to rain.",
+          "chunks": [
+            "We were walking along the river",
+            "when it started to rain."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-2",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "text": "By the time the rain stopped, the festival had already started.",
+          "chunks": [
+            "By the time the rain stopped,",
+            "the festival had already started."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-3",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "text": "Dan realised that he had left his phone in the café.",
+          "chunks": [
+            "Dan realised",
+            "that he had left his phone in the café."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-4",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "text": "Luckily, the owner opened the door for us.",
+          "chunks": [
+            "Luckily,",
+            "the owner opened the door for us."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg-01",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "Hi! You're back! How was Edinburgh?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-02",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "It was great, thanks, although it didn't start very well."
+        }
+      ]
+    },
+    {
+      "id": "dlg-03",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "Oh no, what happened?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-04",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "Our flight was delayed by two hours, so we missed the last train into the city."
+        }
+      ]
+    },
+    {
+      "id": "dlg-05",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "So how did you get to the hotel?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-06",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "We took a taxi in the end. By the time we arrived, the hotel had given our room to someone else."
+        }
+      ]
+    },
+    {
+      "id": "dlg-07",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "You're joking! What did you do?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-08",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "The manager found us another room, and it was even better. It had a view of the castle."
+        }
+      ]
+    },
+    {
+      "id": "dlg-09",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "That sounds amazing. What was the best part of the trip?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-10",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "Probably the day we walked up Arthur's Seat. We were sitting at the top when the sun came out, and we could see the whole city."
+        }
+      ]
+    },
+    {
+      "id": "dlg-11",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "I'd love to go there one day."
+        }
+      ]
+    },
+    {
+      "id": "dlg-12",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "You should! I'll send you some photos."
+        }
+      ]
+    },
+    {
+      "id": "word-book",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "book. We had booked a small flat near the river."
+        }
+      ]
+    },
+    {
+      "id": "word-look-forward-to",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "look forward to. We were really looking forward to it."
+        }
+      ]
+    },
+    {
+      "id": "word-realise",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "realise. Dan realised that he had left his phone in the café."
+        }
+      ]
+    },
+    {
+      "id": "word-owner",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "owner. The owner told us about a festival."
+        }
+      ]
+    },
+    {
+      "id": "word-delay",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "delay. Our flight was delayed by two hours."
+        }
+      ]
+    },
+    {
+      "id": "word-luggage",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "luggage. We left our luggage at the hotel and went for a walk."
+        }
+      ]
+    },
+    {
+      "id": "word-miss",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "miss. We missed the last train into the city."
+        }
+      ]
+    },
+    {
+      "id": "word-sightseeing",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "sightseeing. We spent the whole morning sightseeing."
+        }
+      ]
+    },
+    {
+      "id": "word-unforgettable",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "unforgettable. The view from the top was unforgettable."
+        }
+      ]
+    },
+    {
+      "id": "word-eventually",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "eventually. We eventually found the hotel at midnight."
+        }
+      ]
+    },
+    {
+      "id": "story-lisbon",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "I moved to Lisbon in March for a new job, so I've been living here for about eight months now. It's the first time I've lived abroad, and at the beginning I was really nervous."
+        },
+        {
+          "voice": "emma",
+          "text": "The first few weeks were hard. I didn't know anyone, and I got lost every time I left the flat. But a lot has changed since then. I've found a flat in a quiet neighbourhood near the river, and I've made friends with two of my colleagues."
+        },
+        {
+          "voice": "emma",
+          "text": "I've also taken up something new: I've been learning Portuguese since the summer. My Portuguese has improved a lot recently, but I still can't follow a fast conversation."
+        },
+        {
+          "voice": "emma",
+          "text": "My mum has visited me twice so far. She keeps asking when I'm coming back, but I haven't decided yet. All in all, it's been an amazing experience."
+        }
+      ]
+    },
+    {
+      "id": "dict-m1-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "I've been living here for almost a year."
+        }
+      ]
+    },
+    {
+      "id": "dict-m1-2",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "She's worked at the hospital since she left school."
+        }
+      ]
+    },
+    {
+      "id": "dict-m1-3",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Have you ever been to the north of Portugal?"
+        }
+      ]
+    },
+    {
+      "id": "dict-m1-4",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "We haven't seen each other for ages."
+        }
+      ]
+    },
+    {
+      "id": "dict-m1-5",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "How long have you been waiting for the bus?"
+        }
+      ]
+    },
+    {
+      "id": "gaps-neighbour",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "My new neighbour’s been really kind. She’s lived in this building for twenty years, and she’s shown me all the best places nearby."
+        },
+        {
+          "voice": "emma",
+          "text": "We’ve had coffee together every Sunday since I moved in, and I’ve never met anyone so friendly."
+        }
+      ]
+    },
+    {
+      "id": "shadow-m1-1",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "text": "I've been living in Lisbon since March.",
+          "chunks": [
+            "I've been living in Lisbon",
+            "since March."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m1-2",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "text": "We've known each other for about ten years.",
+          "chunks": [
+            "We've known each other",
+            "for about ten years."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m1-3",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "text": "She's been working here since she left university.",
+          "chunks": [
+            "She's been working here",
+            "since she left university."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m1-4",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "text": "We've been waiting for the bus for twenty minutes.",
+          "chunks": [
+            "We've been waiting for the bus",
+            "for twenty minutes."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg-m1-01",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "Hi, I don't think we've met. I'm Emma."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m1-02",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "Nice to meet you. I'm new here: I moved to Lisbon in September."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m1-03",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "Oh, welcome! How long have you been working with Sofia?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m1-04",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "I've been working with her for about two months. Before that, I worked in a bank in Manchester."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m1-05",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "And have you settled in?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m1-06",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "Slowly. I've found a flat, but I haven't made many friends yet."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m1-07",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "Have you ever lived abroad before?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m1-08",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "No, never. It's the first time I've lived outside the UK."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m1-09",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "And how's your Portuguese?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m1-10",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "It's getting better. I've been taking lessons since October, and I've picked up quite a lot at work."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m1-11",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "Well, if you need anything, just ask. I've lived here for years."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m1-12",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "Thanks, that's really kind. Let's have a coffee next week."
+        }
+      ]
+    },
+    {
+      "id": "word-abroad",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "abroad. It's the first time I've lived abroad."
+        }
+      ]
+    },
+    {
+      "id": "word-nervous",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "nervous. At the beginning I was really nervous."
+        }
+      ]
+    },
+    {
+      "id": "word-get-lost",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "get lost. I got lost every time I left the flat."
+        }
+      ]
+    },
+    {
+      "id": "word-neighbourhood",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "neighbourhood. I've found a flat in a quiet neighbourhood near the river."
+        }
+      ]
+    },
+    {
+      "id": "word-colleague",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "colleague. I've made friends with two of my colleagues."
+        }
+      ]
+    },
+    {
+      "id": "word-improve",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "improve. My Portuguese has improved a lot recently."
+        }
+      ]
+    },
+    {
+      "id": "word-recently",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "recently. My Portuguese has improved a lot recently."
+        }
+      ]
+    },
+    {
+      "id": "word-so-far",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "so far. My mum has visited me twice so far."
+        }
+      ]
+    },
+    {
+      "id": "word-decide",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "decide. I haven't decided yet."
+        }
+      ]
+    },
+    {
+      "id": "word-experience",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "experience. All in all, it's been an amazing experience."
+        }
+      ]
+    },
+    {
+      "id": "word-move-in",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "move in. We moved in on a rainy Saturday."
+        }
+      ]
+    },
+    {
+      "id": "word-settle-in",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "settle in. It took me a few weeks to settle in."
+        }
+      ]
+    },
+    {
+      "id": "word-move-away",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "move away. Most of my school friends have moved away."
+        }
+      ]
+    },
+    {
+      "id": "word-find-out",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "find out. Did you find out who lives upstairs?"
+        }
+      ]
+    },
+    {
+      "id": "word-take-up",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "take up. I've taken up running since I moved here."
+        }
+      ]
+    },
+    {
+      "id": "word-pick-up",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "pick up. She's picked up a lot of Portuguese at work."
+        }
+      ]
+    },
+    {
+      "id": "word-settle-down",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "settle down. He travelled for years, but now he's settled down."
+        }
+      ]
+    },
+    {
+      "id": "word-look-back-on",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "look back on. I look back on my first week here and laugh."
+        }
+      ]
+    },
+    {
+      "id": "shadow-m1-5",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "text": "She's been working from home since the spring.",
+          "chunks": [
+            "She's been working from home",
+            "since the spring."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m1-6",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "text": "How long have you been learning English?",
+          "chunks": [
+            "How long have you been",
+            "learning English?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m1-ph-1",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.88,
+          "text": "I moved in last spring, and I've settled in quite quickly.",
+          "chunks": [
+            "I moved in last spring,",
+            "and I've settled in quite quickly."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m1-ph-2",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.88,
+          "text": "I've taken up running since I moved here.",
+          "chunks": [
+            "I've taken up running",
+            "since I moved here."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m1-ph-3",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.88,
+          "text": "When I look back on my first week, I just laugh.",
+          "chunks": [
+            "When I look back on my first week,",
+            "I just laugh."
+          ]
+        }
+      ]
+    }
   ]
 }

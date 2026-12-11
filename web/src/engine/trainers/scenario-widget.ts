@@ -26,6 +26,8 @@ const S = {
   pasteBad: bi('В тексте не нашлось блока JSON с вашими репликами. Попросите нейросеть повторить его в конце разбора.', 'The text has no JSON block with your turns. Ask the AI to repeat it at the end of the feedback.'),
   input: bi('Ваша реплика по-английски', 'Your turn, in English'),
   busy: bi('Собеседник отвечает…', 'Your partner is answering…'),
+  sendNeedsAi: bi('Кнопка «Отправить» заработает, когда вы подключите нейросеть в настройках. Без неё скопируйте упражнение кнопкой выше.', '“Send” works once you connect an AI in the settings. Without one, copy the exercise with the button above.'),
+  copyFailed: bi('Браузер не дал скопировать текст. Выделите упражнение ниже и скопируйте его сами (Ctrl+C или ⌘C).', 'The browser did not allow copying. Select the exercise below and copy it yourself (Ctrl+C or ⌘C).'),
   noAi: bi('Чтобы разговаривать на странице, подключите нейросеть в настройках. Можно и без неё: скопируйте упражнение в любой чат с нейросетью.', 'To talk on this page, connect an AI in the settings. You can also copy the exercise into any AI chat.'),
   settings: bi('настройках', 'settings'),
   error: bi('Нейросеть не ответила. Попробуйте ещё раз.', 'The AI did not answer. Try again.'),
@@ -59,7 +61,7 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
   const restart = h('button.btn.ghost', { type: 'button' }, t(S.restart)) as HTMLButtonElement;
   const copy = h('button.btn.ghost', { type: 'button' }, t(S.copy)) as HTMLButtonElement;
   const self = h('button.btn.ghost', { type: 'button' }, t(S.selfReview)) as HTMLButtonElement;
-  const noAi = h('p.small.muted', {}, t(S.noAi));
+  const noAi = h('p.sc-noai', {}, t(S.noAi));
   const paste = h('textarea.sc-input', { rows: 4, 'aria-label': t(S.pasteLabel), lang: 'en', spellcheck: 'false' }) as HTMLTextAreaElement;
   const pasteBtn = h('button.btn', { type: 'button' }, t(S.pasteSave)) as HTMLButtonElement;
   const pasteBox = h('details.sc-paste', {}, h('summary', {}, t(S.pasteLabel)), paste, h('div.tr-actions', {}, pasteBtn));
@@ -67,12 +69,13 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
     h('h3', {}, t(s.title)),
     h('p', {}, t(s.task)),
     h('p.task-guide', {}, t(S.howto)),
+    // Without a connected AI the way to talk is the copy button: say so before the chat, not under it.
+    noAi,
+    h('div.tr-actions', {}, copy, self),
     log,
     h('label', {}, t(S.input), input),
     h('div.tr-actions', {}, send, debrief, restart),
     status,
-    noAi,
-    h('div.tr-actions', {}, copy, self),
     pasteBox,
     debriefBox,
   );
@@ -88,7 +91,8 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
     send.disabled = busy || !ready || !input.value.trim();
     debrief.disabled = busy || !ready || !turns.some((x) => x.who === 'learner');
     noAi.hidden = ready;
-    status.textContent = busy ? t(S.busy) : '';
+    // Next to the greyed Send, say why it is grey: the explanation above may be off screen on a phone.
+    status.textContent = busy ? t(S.busy) : ready ? '' : t(S.sendNeedsAi);
   };
   draw();
   sync();
@@ -145,7 +149,18 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
 
   copy.addEventListener('click', async () => {
     const ok = await copyText(copyScenarioPrompt(s, seed));
-    if (!disposed) status.textContent = ok ? t(S.copied) : '';
+    if (disposed) return;
+    status.textContent = ok ? t(S.copied) : t(S.copyFailed);
+    // When the browser refuses the clipboard, the text is given to copy by hand.
+    root.querySelector('.sc-copy-manual')?.remove();
+    if (!ok) {
+      const area = h('textarea.sc-input.sc-copy-manual', { rows: 8, readonly: true, 'aria-label': t(S.copyFailed) }, copyScenarioPrompt(s, seed)) as HTMLTextAreaElement;
+      status.after(area);
+      area.focus();
+      area.select();
+    }
+    // The confirmation on the button itself, where the learner is looking.
+    if (ok) { copy.textContent = `✓ ${t(bi("Скопировано", "Copied"))}`; window.setTimeout(() => { if (!disposed) copy.textContent = t(S.copy); }, 2500); }
   });
   self.addEventListener('click', () => ctx.complete());
   pasteBtn.addEventListener('click', () => {

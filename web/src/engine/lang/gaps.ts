@@ -9,6 +9,7 @@ import { h } from '../../core/dom';
 import { fmt, t } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import { mountPlayer, type Player } from '../audio/player';
+import { loadDraft, saveDraft } from '../trainers/storage';
 import { checkGap } from './grade';
 import { S } from './strings';
 import './lang.css';
@@ -21,7 +22,8 @@ export interface GapsProps {
   text: string;
 }
 
-export interface Gap { answer: string; variants: string[] }
+/** A gap; `why`, written as a last variant starting with ?, says why another answer is wrong. */
+export interface Gap { answer: string; variants: string[]; why?: string }
 
 /** Split the authored text into plain parts and gaps. */
 export function parseGaps(text: string): (string | Gap)[] {
@@ -29,8 +31,10 @@ export function parseGaps(text: string): (string | Gap)[] {
   let last = 0;
   for (const m of text.matchAll(/\[([^\]]+)\]/g)) {
     out.push(text.slice(last, m.index));
-    const [answer, ...variants] = m[1].split('|').map((x) => x.trim());
-    out.push({ answer, variants });
+    const parts = m[1].split('|').map((x) => x.trim());
+    const why = parts.find((x) => x.startsWith('?'))?.slice(1).trim();
+    const [answer, ...variants] = parts.filter((x) => !x.startsWith('?'));
+    out.push(why ? { answer, variants, why } : { answer, variants });
     last = m.index! + m[0].length;
   }
   out.push(text.slice(last));
@@ -43,7 +47,7 @@ export function mountGaps(el: HTMLElement, p: GapsProps, ctx: WidgetCtx): Mounte
   const notes: HTMLElement[] = [];
   const para = h('div.lang-gaps', { lang: 'en' }, ...p.text.split(/\n\s*\n/).map((block) => h('p', {}, ...parseGaps(block).map((x) => {
     if (typeof x === 'string') return x;
-    const input = h('input.lang-gap', { type: 'text', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', 'aria-label': t(fmt(S.gapLabel, { n: ++n })), size: Math.max(3, x.answer.length + 1) }) as HTMLInputElement;
+    const input = h('input.lang-gap', { type: 'text', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', 'aria-label': t(fmt(S.gapLabel, { n: ++n })), size: Math.max(3, x.answer.length + 1), oninput: (e: Event) => { const i = e.target as HTMLInputElement; i.size = Math.max(3, x.answer.length + 1, i.value.length + 1); } }) as HTMLInputElement;
     const note = h('span.lang-gap-note.small', { 'aria-live': 'polite' });
     inputs.push({ input, gap: x });
     notes.push(note);
@@ -55,7 +59,14 @@ export function mountGaps(el: HTMLElement, p: GapsProps, ctx: WidgetCtx): Mounte
   const reveal = h('button.btn.ghost', { type: 'button' }, t(S.showAnswers)) as HTMLButtonElement;
   const root = h('section.lang-trainer', {}, playerHost, para, h('div.tr-actions', {}, check, reveal), result);
   el.append(root);
-  const player: Player | null = p.clip && p.course ? mountPlayer(playerHost, { course: p.course, clip: p.clip, transcript: 'hidden' }) : null;
+  const player: Player | null = p.clip && p.course ? mountPlayer(playerHost, { course: p.course, clip: p.clip, transcript: 'none' }) : null;
+  // What the learner typed survives a reload, as the page promises for every action.
+  const key = `lang.gaps.${ctx.lessonId}.${ctx.sectionId}`;
+  const typed = loadDraft<string[]>(key, []);
+  inputs.forEach(({ input }, k) => {
+    if (typed[k]) { input.value = typed[k]; input.size = Math.max(input.size, typed[k].length + 1); }
+    input.addEventListener('input', () => saveDraft(key, inputs.map((x) => x.input.value)));
+  });
 
   check.addEventListener('click', () => {
     let right = 0;
@@ -64,7 +75,7 @@ export function mountGaps(el: HTMLElement, p: GapsProps, ctx: WidgetCtx): Mounte
       input.classList.toggle('lang-gap-ok', r === 'ok');
       input.classList.toggle('lang-gap-typo', r === 'typo');
       input.classList.toggle('lang-gap-err', r === 'wrong');
-      notes[k].textContent = r === 'typo' ? t(S.typo) : r === 'wrong' && input.value.trim() ? t(S.gapWrong) : r === 'wrong' ? t(S.gapEmpty) : '';
+      notes[k].textContent = r === 'typo' ? t(S.typo) : r === 'wrong' && input.value.trim() ? (gap.why ?? t(S.gapWrong)) : r === 'wrong' ? t(S.gapEmpty) : '';
       if (r === 'ok') right++;
     });
     ctx.record({ kind: 'x.lang.gaps', clip: p.clip ?? 'written', right, total: inputs.length });

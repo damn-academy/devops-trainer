@@ -22,7 +22,7 @@ import { emptyState, levelBadge, levelFor, setDescription, setTitle, sourcesBloc
 import { renderSection } from './sections';
 import { blockCrumbs } from './common';
 import { selfReviewedWidgets } from './task-guidance';
-import { lessonComplete, lessonStatus } from './status';
+import { creditedByModuleCheck, lessonComplete, lessonStatus } from './status';
 
 /** Experienced learners start with the challenge: the first practice section moves up after the hook. */
 export function orderSections(sections: Section[], level: Level): Section[] {
@@ -38,9 +38,23 @@ export function orderSections(sections: Section[], level: Level): Section[] {
 }
 
 /** What a section is called in the "what is left" note at the end of a lesson. */
+/** Names of the trainers by what the learner does in them, so «still to do» lists can tell two trainers apart. */
+const WIDGET_NAMES: Record<string, ReturnType<typeof bi>> = {
+  'lang.rule': bi('правило', 'the rule'),
+  'lang.vocab': bi('карточки слов', 'the word cards'),
+  'lang.gaps': bi('текст с пропусками', 'the gap fill'),
+  'lang.dictation': bi('диктант', 'the dictation'),
+  'lang.shadowing': bi('повтор за диктором', 'the repeat-after-the-speaker trainer'),
+  'lang.phrasal': bi('фразовые глаголы', 'the phrasal verbs'),
+  'lang.dialogue': bi('диалог', 'the dialogue'),
+  'audio.player': bi('прослушивание записи', 'the recording'),
+};
+
 export function sectionName(s: Section, n: number): string {
-  const [open, close] = lang() === 'ru' ? ['«', '»'] : ['“', '”'];
-  if ('title' in s && s.title) return `${open}${t(s.title)}${close}`;
+  const ru = lang() === 'ru';
+  // A title that already has quotes gets the inner kind: «Линия времени до „сейчас“».
+  const q = (x: string) => ru ? `«${x.replace(/«/g, '„').replace(/»/g, '“')}»` : `“${x.replace(/“/g, '‘').replace(/”/g, '’')}”`;
+  if ('title' in s && s.title) return q(t(s.title));
   switch (s.kind) {
     case 'terminal':
       return t(bi('задания в терминале', 'the terminal tasks'));
@@ -50,10 +64,13 @@ export function sectionName(s: Section, n: number): string {
       return t(bi('вопросы для самопроверки', 'the check questions'));
     case 'explainer': {
       const title = registry.explainers.get(s.explainer)?.title;
-      return title ? `${open}${t(title)}${close}` : t(bi('схема', 'the diagram'));
+      return title ? q(t(title)) : t(bi('схема', 'the diagram'));
     }
     case 'widget':
-      return t(bi('тренажёр', 'the trainer'));
+      return t(WIDGET_NAMES[s.widget] ?? bi('тренажёр', 'the trainer'));
+    case 'text':
+      // Sections are not numbered on the page, so "section 5" cannot be found; name the kind instead.
+      return t(s.step === 'try' ? bi('текст задания', 'the task text') : bi('текст урока', 'the lesson text'));
     default:
       return t(bi(`раздел ${n}`, `section ${n}`));
   }
@@ -64,6 +81,7 @@ export function lessonPage(id: string, focusSection?: string): Page {
   if (!lesson) return { el: emptyState(UI.notFound, undefined, { label: UI.backHome, href: href({ name: 'home' }) }) };
   const block = registry.blocks.get(lesson.block);
   const level = levelFor(lesson.block);
+  const cefr = registry.blocks.get(lesson.block)?.cefr;
   const index = block ? block.lessons.indexOf(lesson.id) : 0;
   const total = block ? block.lessons.length : 1;
   setTitle(t(lesson.title), block ? t(block.title) : '');
@@ -92,9 +110,11 @@ export function lessonPage(id: string, focusSection?: string): Page {
   const updateBanner = () => {
     const st = lessonStatus(lesson);
     doneBanner.hidden = st !== 'done' && st !== 'credited';
-    doneText.textContent = t(st === 'credited'
+    doneText.textContent = t(st === 'credited' && creditedByModuleCheck(lesson.id)
+      ? bi('Урок засчитан проверкой модуля. Его можно пройти, чтобы повторить тему: когда все разделы будут пройдены, он будет отмечен как пройденный.', 'This lesson is credited by the module check. You can take it as a refresher: once every section is done, it is marked as done.')
+      : st === 'credited'
       ? bi('Урок зачтён проверкой уровня. Его можно пройти, чтобы повторить тему: прогресс от этого не изменится.', 'This lesson is credited by the level check. You can take it as a refresher; your progress stays the same.')
-      : bi('Урок пройден. Понятия ушли в повторение.', 'Lesson done. Its concepts are now in your review queue.'));
+      : bi('Урок пройден. Его понятия добавлены в раздел «Повторение»: тренажёр напомнит о них через несколько дней.', 'Lesson done. Its concepts are now in Review, and the trainer will bring them back in a few days.'));
   };
   updateBanner();
   // A lesson counts once every section is done, and before, it says at the
@@ -103,7 +123,8 @@ export function lessonPage(id: string, focusSection?: string): Page {
   const leftList = h('span.lesson-left-list');
   const leftNote = h('p.lesson-left', { role: 'status', hidden: true }, t(bi('Урок засчитывается, когда пройдены все его разделы. Осталось пройти: ', 'A lesson counts once all its sections are done. Still to do: ')), leftList);
   const updateLeft = () => {
-    const left = lessonComplete(lesson) ? [] : sections.filter((s) => !doneSet.has(s.id));
+    // A lesson credited by a module check but taken again still lists what is left, so the learner can finish it.
+    const left = finished() || (lessonComplete(lesson) && !creditedByModuleCheck(lesson.id)) ? [] : sections.filter((s) => !doneSet.has(s.id));
     leftNote.hidden = !left.length || doneSet.size === 0;
     clear(leftList);
     left.forEach((s, i) => {
@@ -193,7 +214,8 @@ export function lessonPage(id: string, focusSection?: string): Page {
       h(
         'div.lesson-meta',
         {},
-        levelBadge(level),
+        // A language course shows its CEFR level; the presentation levels (beginner…) belong to the IT courses.
+        cefr ? h('span.badge', {}, cefr) : levelBadge(level),
         h('span.badge.tier', { class: `tier-${lesson.tier}` }, t(UI.tiers[lesson.tier])),
         lesson.minutes ? h('span.muted', {}, `${lesson.minutes} ${t(bi('мин', 'min'))}`) : null,
         h('span.muted', {}, `${t(bi('Урок', 'Lesson'))} ${index + 1} / ${total}`),
@@ -207,7 +229,8 @@ export function lessonPage(id: string, focusSection?: string): Page {
     body,
     leftNote,
     doneBanner,
-    sourcesBlock(lesson.sources),
+    // In the English interface a language lesson lists only its English sources: the Russian ones explain the rules in Russian.
+    sourcesBlock(cefr && lang() === 'en' ? { en: lesson.sources.en, ru: lesson.sources.en } : lesson.sources),
     lesson.verifiedVersion ? h('footer.small.muted', {}, t(bi(`Сверено с версией ${lesson.verifiedVersion}.`, `Verified with version ${lesson.verifiedVersion}.`))) : null,
     h(
       'nav.lesson-nav',
@@ -244,6 +267,13 @@ export function lessonPage(id: string, focusSection?: string): Page {
     const fold = folds.get(focusSection);
     if (fold && !fold.open) fold.open = true;
     requestAnimationFrame(() => el.querySelector(`#s-${CSS.escape(focusSection)}`)?.scrollIntoView({ block: 'start' }));
+  } else if (cefr && doneSet.size && !lessonComplete(lesson)) {
+    // A language lesson opened again in the middle returns to the first section not done yet,
+    // instead of wherever the browser restores the scroll while the trainers load.
+    const resume = sections.find((s) => !doneSet.has(s.id));
+    if (resume) {
+      window.setTimeout(() => el.querySelector(`#s-${CSS.escape(resume.id)}`)?.scrollIntoView({ block: 'start' }), 400);
+    }
   }
   const removeKeys = installSectionKeys(el, lesson.id);
   return { el, dispose: () => { removeKeys(); tableCleanups.forEach(clean => clean()); mounts.forEach(m => m.dispose()); } };
