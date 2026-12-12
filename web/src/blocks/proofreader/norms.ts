@@ -73,7 +73,7 @@ const BOOKS = topicLesson({
 
 На вопрос, как пишется слово (слитно, раздельно или через дефис, с одной или двумя «н», с прописной или строчной буквы), отвечает орфографический словарь. Самый полный и регулярно обновляемый — «Русский орфографический словарь» Института русского языка; его электронная версия, «Академос», доступна бесплатно на сайте orfo.ruslang.ru. Если слова в словаре нет, корректор ищет правило в «Полном академическом справочнике» под редакцией Лопатина: он устроен по параграфам, и в каждом есть примеры и исключения.
 
-На вопрос, где нужен знак препинания, тоже отвечает справочник Лопатина, но многие корректоры начинают со «Справочника по правописанию и литературной правке» Д. Э. Розенталя. Он написан для редакторов и издательских работников, в нём много примеров из газет и книг, а кроме правил правописания в нём есть большой раздел о литературной правке.
+На вопрос, где нужен знак препинания, тоже отвечает справочник Лопатина, но многие корректоры начинают со «Справочника по правописанию и стилистике» Д. Э. Розенталя. Он написан простым языком, в нём много примеров из газет и книг, а кроме правил правописания в нём есть раздел о стилистике. Его электронная версия есть на портале «Русский язык» (rusyaz.ru).
 
 На вопрос, как оформить текст в издании (сокращения, числа и единицы, списки, таблицы, сноски, библиографические ссылки, заголовки), отвечает «Справочник издателя и автора» А. Э. Мильчина и Л. К. Чельцовой. Это главная книга о том, что в первом модуле называлось правилами оформления: она посвящена не языку, а тому, как текст выглядит на странице.
 
@@ -88,7 +88,7 @@ const BOOKS = topicLesson({
 
 The spelling dictionary answers how a word is spelt: as one word, as two or with a hyphen, with one *н* or two, with a capital or a lowercase letter. The fullest one, updated regularly, is *Русский орфографический словарь* (“The Russian Spelling Dictionary”) of the Institute of the Russian Language; its electronic version, Academos (*Академос*), is free at orfo.ruslang.ru. If a word is not in the dictionary, the proofreader looks for the rule in Lopatin’s *Complete Academic Reference*: it is arranged in numbered sections, and each has examples and exceptions.
 
-Lopatin’s reference also says where a punctuation mark belongs, but many proofreaders start with D. E. Rosenthal’s *Справочник по правописанию и литературной правке* (“A Handbook of Spelling and Literary Editing”). It was written for editors and publishing staff, it has many examples from newspapers and books, and besides the spelling rules it has a large section on literary editing.
+Lopatin’s reference also says where a punctuation mark belongs, but many proofreaders start with D. E. Rosenthal’s *Справочник по правописанию и стилистике* (“A Handbook of Spelling and Style”). It is written in plain language, it has many examples from newspapers and books, and besides the spelling rules it has a section on style. Its electronic version is on the portal «Русский язык» (rusyaz.ru).
 
 How to format a text in a publication (abbreviations, numbers and units, lists, tables, footnotes, bibliographic references, headings) is the subject of *Справочник издателя и автора* (“The Publisher’s and Author’s Handbook”) by A. E. Milchin and L. K. Cheltsova. It is the main book on what the first module called the formatting rules: it is not about the language but about how a text looks on the page.
 
