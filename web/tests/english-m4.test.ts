@@ -17,6 +17,8 @@ import { runWorlds, worldsScene, worldSentence, wouldIf, SITUATIONS, type WorldS
 import { checkReply, conditionalSlip, gradeDictation, isTypo } from '../src/engine/lang/grade';
 import { checkWrite, parseFixes, writePrompt } from '../src/engine/lang/write';
 import { glossKey, lookup, type Glossary } from '../src/engine/lang/gloss';
+import { clipHash, type AudioManifest, type Sidecar } from '../src/engine/audio/clip';
+import sprites from '../src/blocks/en-b1/gloss-audio.json';
 
 afterEach(() => setLang('ru'));
 
@@ -81,7 +83,7 @@ describe('free writing', () => {
   });
 
   it('checks the describe-your-process task of module 3 for the passive and the order words', () => {
-    const text = 'I work in a small bakery. First, the flour, water and salt are mixed in a big machine. Then the dough is left to rest for an hour, and after that it is cut into pieces by hand. Once the pieces have risen, they are baked for forty minutes. Finally, the bread is taken out of the oven and left to cool before it is sold in the morning.';
+    const text = 'I work in a small family bakery in the old town. First, the flour, water and salt are mixed in a big machine. Then the dough is left to rest for an hour, and after that it is cut into pieces by hand. Once the pieces have risen, they are baked for forty minutes. Finally, the bread is taken out of the oven and left to cool before it is sold in the morning.';
     expect(checkWrite(WRITE_PROCESS, text).passed).toBe(true);
     expect(checkWrite(WRITE_PROCESS, text.replace(/are mixed|is left|is cut|are baked|is taken|is sold|it is cut/g, 'mix')).missing.length).toBeGreaterThan(0);
   });
@@ -141,5 +143,19 @@ describe('tap a word', () => {
     expect([...missing]).toEqual([]);
     for (const lemma of Object.values(g.forms)) expect(g.entries[lemma], lemma).toBeTruthy();
     expect(lookup(g, 'booked')?.lemma).toBe('book');
+  });
+
+  it('can say every word of the glossary from the rendered word sprites', async () => {
+    const g = JSON.parse(readFileSync(file, 'utf8')) as Glossary;
+    const manifest = sprites as AudioManifest;
+    const said = new Set(manifest.clips.flatMap((c) => c.lines.map((l) => glossKey(l.text))));
+    for (const k of [...Object.keys(g.entries), ...Object.keys(g.forms)]) expect(said.has(glossKey(k)), k).toBe(true);
+    for (const clip of manifest.clips) {
+      const media = join(process.cwd(), 'public/media/en-b1/audio', clip.id);
+      expect(existsSync(`${media}.opus`), clip.id).toBe(true);
+      const side = JSON.parse(readFileSync(`${media}.json`, 'utf8')) as Sidecar;
+      expect(side.hash, `${clip.id}: rerun web/scripts/tts/gloss_sprites.py and render.py`).toBe(await clipHash(manifest, clip));
+      expect(side.lines).toHaveLength(clip.lines.length);
+    }
   });
 });
