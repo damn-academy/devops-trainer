@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { checkCard, checkDrill, checkHeadline, checkQuote, checkStory, parseNumber, sentencesOf, validateDrill } from '../src/engine/newsroom/drills';
+import { checkCard, checkDrill, checkHeadline, checkQuote, checkStory, parseNumber, sentencesOf, STORY_RUBRIC, validateDrill } from '../src/engine/newsroom/drills';
 import { news1Data } from '../src/newsroom/news1-data';
 import { trainerData } from '../src/newsroom/trainer-data';
 import { checkLede, checkPyramid } from '../src/engine/newsroom/trainers';
@@ -197,6 +197,11 @@ describe('widgets', () => {
     mountStory(again, {}, ctx(), { status: { configured: false }, stream: () => { throw new Error('no'); } } as never);
     expect((again.querySelector('textarea') as HTMLTextAreaElement).value).toBe(GOOD_RU.text);
     ([...el.querySelectorAll('button')].find((b) => b.textContent === 'Сдать редактору') as HTMLButtonElement).click();
+    expect(c.done).toBe(0);
+    // The lesson counts once the learner's AI grades the story by the rubric, with quotes from it.
+    const paste = el.querySelector('.nr-paste') as HTMLTextAreaElement;
+    paste.value = JSON.stringify({ answers: [{ q: '1', criteria: STORY_RUBRIC.criteria.map((x) => ({ id: x.id, score: 3, evidence: GOOD_RU.text.slice(0, 40) })) }] });
+    ([...el.querySelectorAll('button')].find((b) => b.textContent === 'Принять ответ') as HTMLButtonElement).click();
     expect(c.done).toBe(1);
   });
 });

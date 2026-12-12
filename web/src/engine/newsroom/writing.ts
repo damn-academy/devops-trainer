@@ -109,8 +109,8 @@ export interface WritingPart {
   ledeMax?: number;
   /** The most words the first paragraph may have. */
   firstParaMax?: number;
-  /** A list of interview questions, one per line: at least `min` questions, none double or leading. */
-  questions?: { min: number };
+  /** A list of interview questions, one per line: `min` to `max` real questions, at most `closed` yes-or-no ones, none double or leading. */
+  questions?: { min: number; max?: number; closed?: number };
 }
 
 export interface WritingTask {
@@ -157,13 +157,27 @@ export function forLevel(task: WritingTask, level: string): WritingTask {
 
 /** A question that leads the person to the answer the reporter wants. */
 export const LEADING = [
-  'не кажется ли|не считаете ли|не думаете ли|не правда ли|не так ли|согласитесь|признайте|разве|неужели|ведь|правда же|наверное, вы|вы же',
-  "isn't it|aren't you|don't you (?:think|agree)|wouldn't you (?:say|agree)|surely|admit|you must|isn't that|wasn't it|you would agree|didn't (?:the|you)|weren't you|wasn't the|shouldn't you|isn't it (?:true|fair)|is it fair to say|come on|you knew",
+  'не кажется ли|не считаете ли|не думаете ли|не правда ли|не так ли|согласитесь|признайте|разве|неужели|ведь|правда же|наверное, вы|вы же|правда ли,? что|верно ли,? что|не потому ли|не для того ли|для вида|для галочки|правда ли,? что вы сами',
+  "is it true that|isn't it because|just for show|for appearances|isn't it|aren't you|don't you (?:think|agree)|wouldn't you (?:say|agree)|surely|admit|you must|isn't that|wasn't it|you would agree|didn't (?:the|you)|weren't you|wasn't the|shouldn't you|isn't it (?:true|fair)|is it fair to say|come on|you knew",
 ].join('|');
+/** A yes-or-no question: «Были ли инженеры на мосту?», «Is the bridge safe?». */
+export const CLOSED = [
+  '\\p{L}+ ли(?![\\p{L}])|\\p{L}+ \\p{L}+ ли(?![\\p{L}])',
+  '(?:is|are|was|were|do|does|did|can|could|will|would|have|has|had|should|shall)(?![\\p{L}])',
+].join('|');
+/** A line copied from the brief instead of a question: «Вопрос о документе?». */
+const COPIED = /^(?:вопрос|question)(?![\p{L}])/iu;
+/** Some verb-like word: a question made only of nouns («Документ акт копия скан?») is a list of keywords. */
+const VERB = new RegExp([
+  '[\\p{L}](?:ть|ти|чь|ться|тся|ет|ют|ут|ит|ят|ешь|ете|ите|ем|им|ал|ала|али|ало|ил|ила|или|ило|ел|ела|ели|ыл|ыла|ыли|ыло|лся|лась|лись|лось|ся|сь|ете|ите|йте|те)(?![\\p{L}])|(?:^|\\s)(?:ли|есть|нет|можно|нужно|надо|будет|был|была|было|были)(?![\\p{L}])',
+  '(?:^|\\s)(?:is|are|was|were|do|does|did|can|could|will|would|have|has|had|should|shall|may|might|must|need|know|get|go|send|show|tell|say|see)(?![\\p{L}])|\\p{L}(?:ed|ing|s)(?![\\p{L}])',
+].join('|'), 'u');
+/** A question word at the start: «Какой гарантийный срок у ремонта?» asks without a verb. */
+const ASKS = /^(?:как\p{L}*|когда|где|куда|откуда|почему|зачем|сколько|кто|кого|кому|кем|что|чем|чего|чей|чья|чьё|чьи|каков\p{L}*|(?:в|с|до|на|о|об|по|из-за) (?:как\p{L}*|ч[её]м|что|кого|чего|сколько)|what|when|where|why|how|who|whom|whose|which)(?![\p{L}])/iu;
 /** Two questions in one: «Сколько стоит ремонт и почему его отложили?». */
 export const DOUBLE = [
-  '(?: и|, а| а также) (?:почему|зачем|как|когда|сколько|кто|где|каким|какие|какой|что)(?![\\p{L}])',
-  '(?:,? and|,? as well as) (?:why|how|when|who|where|which|what|is|are|was|did|will|has|can|does)(?![\\p{L}])',
+  '(?: и|, а| а также) (?:почему|зачем|как|когда|сколько|кто|где|каким|какие|какой|что)(?![\\p{L}])|, \\p{L}+ ли(?![\\p{L}])|, а (?:обследовани|акт|ремонт|документ)|(?:акт|смет|документ|отч[её]т|протокол)\\p{L}*[^?]{0,30} и (?:смет|акт|документ|отч[её]т|протокол|план)',
+  '(?:,? and|,? as well as) (?:why|how|when|who|where|which|what|is|are|was|did|will|has|can|does)(?![\\p{L}])|, (?:is|are|was|were|did|do|does|will|can|has|have)(?![\\p{L}])|(?:report|estimate|document|minutes|plan)\\p{L}*[^?]{0,30} and (?:the )?(?:estimate|report|document|minutes|plan)',
 ].join('|');
 
 // ── Checks ──────────────────────────────────────────────────────────────────
@@ -171,7 +185,7 @@ export const DOUBLE = [
 export type RuleCode =
   | 'length' | 'lede' | 'ledeSource' | 'facts' | 'wrong' | 'attributed' | 'opinions' | 'quotes' | 'exact' | 'meaning'
   | 'reply' | 'loaded' | 'banned' | 'needs' | 'bait' | 'question' | 'style' | 'paragraphs' | 'top' | 'last' | 'repeat'
-  | 'ledeLength' | 'paraLength' | 'qcount' | 'qdouble' | 'qleading' | 'privacy';
+  | 'ledeLength' | 'paraLength' | 'qcount' | 'qdouble' | 'qleading' | 'qclosed' | 'privacy';
 
 /** One note under a rule: an explanation, optionally with the fragment of the learner's text it is about. */
 export interface Note {
@@ -245,11 +259,27 @@ export function checkPart(part: WritingPart, text: string, all: Readonly<Record<
   }
   if (part.questions) {
     const qs = paragraphsOf(text).map((l) => l.replace(/^\s*(?:\d+[.)]|[-–—•*])\s*/u, ''));
-    add('qcount', qs.filter((l) => /\?\s*$/.test(l)).length >= part.questions.min);
+    const asked = qs.filter((l) => /\?\s*$/.test(l));
+    // A real question has words, is not a heading copied from the brief («Вопрос о документе?»), has a verb,
+    // and is not a repeat of an earlier one; anything else on a question line is listed back to the learner.
+    const seen = new Set<string>();
+    const rejected: Note[] = [];
+    for (const l of asked) {
+      const n = norm(l).replace(/[?\s]+$/u, '');
+      const why = words(l).length < 2 ? 'short' : COPIED.test(n) ? 'copied' : !VERB.test(n) && !ASKS.test(n.trim()) ? 'noverb' : seen.has(n) ? 'repeat' : '';
+      seen.add(n);
+      if (why) rejected.push({ sample: l, text: why });
+    }
+    const real = asked.length - rejected.length;
+    add('qcount', real >= part.questions.min && (!part.questions.max || asked.length <= part.questions.max), rejected);
     const double = qs.filter((l) => (l.match(/\?/g) ?? []).length > 1 || new RegExp(DOUBLE, 'u').test(norm(l)));
     add('qdouble', !double.length, double.map((x) => ({ sample: x, text: '' })));
     const leading = qs.filter((l) => markRe(LEADING).test(norm(l)));
     add('qleading', !leading.length, leading.map((x) => ({ sample: x, text: '' })));
+    if (part.questions.closed !== undefined) {
+      const closed = asked.filter((l) => new RegExp(`^(?:${CLOSED})`, 'iu').test(norm(l).trim()));
+      add('qclosed', closed.length <= part.questions.closed, closed.length > part.questions.closed ? closed.map((x) => ({ sample: x, text: '' })) : []);
+    }
   }
   if (part.ledeSource) {
     const [first = '', second = ''] = bodySentences;

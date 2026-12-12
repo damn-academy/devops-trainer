@@ -34,7 +34,7 @@ const LABEL: Record<RuleResult['rule'], typeof W.lede> = {
   length: W.length, lede: W.lede, ledeSource: W.ledeSource, facts: W.facts, wrong: W.wrong, attributed: W.attributed, opinions: W.opinions,
   quotes: W.quotes, exact: W.exact, meaning: W.meaning, reply: W.reply, loaded: W.loaded, banned: W.banned, needs: W.banned,
   bait: W.bait, question: W.question, style: W.style, paragraphs: W.paragraphs, top: W.top, last: W.last, repeat: W.repeat,
-  ledeLength: W.ledeLength, paraLength: W.paraLength, qcount: W.qcount, qdouble: W.qdouble, qleading: W.qleading, privacy: W.privacy,
+  ledeLength: W.ledeLength, paraLength: W.paraLength, qcount: W.qcount, qdouble: W.qdouble, qleading: W.qleading, qclosed: W.qclosed, privacy: W.privacy,
 };
 
 /** The list of checks of one field. */
@@ -45,13 +45,18 @@ function partLines(part: WritingPart, c: PartCheck): HTMLElement[] {
     if (r.rule === 'paragraphs') label = `${tx(W.paragraphs)} ${part.paragraphs}`;
     if (r.rule === 'ledeLength') label = `${tx(W.ledeLength)} ${part.ledeMax}`;
     if (r.rule === 'paraLength') label = `${tx(W.paraLength)} ${part.firstParaMax}`;
-    if (r.rule === 'qcount') label = `${tx(W.qcount)} ${part.questions?.min}`;
+    if (r.rule === 'qcount') label = part.questions?.max ? `${tx(W.qcountRange)} ${part.questions.min}–${part.questions.max}` : `${tx(W.qcount)} ${part.questions?.min}`;
+    if (r.rule === 'qclosed') label = `${tx(W.qclosed)} ${part.questions?.closed}`;
     if (r.rule === 'top') label = `${tx(W.top)} ${r.label}`;
     let notes = r.notes;
     let tail = '';
-    if ((r.rule === 'qdouble' || r.rule === 'qleading' || r.rule === 'ledeLength') && notes.length) {
-      const why = tx(r.rule === 'qdouble' ? W.qdoubleWhy : r.rule === 'qleading' ? W.qleadingWhy : W.ledeLong);
+    if ((r.rule === 'qdouble' || r.rule === 'qleading' || r.rule === 'qclosed' || r.rule === 'ledeLength') && notes.length) {
+      const why = tx(r.rule === 'qdouble' ? W.qdoubleWhy : r.rule === 'qleading' ? W.qleadingWhy : r.rule === 'qclosed' ? W.qclosedWhy : W.ledeLong);
       notes = notes.map((n) => ({ sample: n.sample, text: why }));
+    }
+    if (r.rule === 'qcount' && notes.length) {
+      const why = { short: W.qShort, copied: W.qCopied, noverb: W.qNoVerb, repeat: W.qRepeat } as Record<string, typeof W.qShort>;
+      notes = notes.map((n) => ({ sample: n.sample, text: tx(why[n.text] ?? W.qShort) }));
     }
     if (r.rule === 'facts' || r.rule === 'lede' || r.rule === 'top' || r.rule === 'reply') {
       tail = notes.length ? ` — ${tx(D.missingWhat)} ${notes.map((n) => prose(n.text.charAt(0).toLowerCase() + n.text.slice(1))).join('; ')}` : '';
@@ -129,10 +134,10 @@ export function mountWrite(el: HTMLElement, props: unknown, ctx: WidgetCtx, serv
       });
       result.replaceChildren(...out);
       queueMicrotask(() => { result.scrollIntoView?.({ block: 'start' }); (result.firstElementChild as HTMLElement | null)?.focus?.(); });
-      if (r.passed && !completed) { completed = true; ctx.complete(); }
+      if (r.passed) result.append(h('p.small', {}, tx(W.gradeNext)));
       ex?.dispose();
       const text = writingText(task, texts);
-      ex = rubricBlock(task.rubric, rubricPrompt(task.rubric, task.what, ['MATERIALS THE STUDENT HAD:', ...task.materials.map((m) => `${m.title}: ${m.text}`), ...(task.parts.length > 1 ? ['THE STUDENT FILLED IN SEVERAL FIELDS; GRADE THEM TOGETHER.'] : [])], text, language()), text, service, result);
+      ex = rubricBlock(task.rubric, rubricPrompt(task.rubric, task.what, ['MATERIALS THE STUDENT HAD:', ...task.materials.map((m) => `${m.title}: ${m.text}`), ...(task.parts.length > 1 ? ['THE STUDENT FILLED IN SEVERAL FIELDS; GRADE THEM TOGETHER.'] : [])], text, language()), text, service, result, (ok) => { if (ok && r.passed && !completed) { completed = true; ctx.complete(); } });
       result.append(ex.el);
     }),
     result,
@@ -195,10 +200,10 @@ export function mountUpdate(el: HTMLElement, _props: unknown, ctx: WidgetCtx, se
         h('h4', {}, tx(W.note)), h('ul', {}, ...correction),
       );
       queueMicrotask(() => { result.scrollIntoView?.({ block: 'start' }); (result.firstElementChild as HTMLElement | null)?.focus?.(); });
-      if (r.passed && !completed) { completed = true; ctx.complete(); }
+      if (r.passed) result.append(h('p.small', {}, tx(W.gradeNext)));
       ex?.dispose();
       const text = `PUBLISHED VERSION:\n${published.headline}\n${published.text}\n\nUPDATED VERSION:\n${draft.line}\n${draft.headline}\n${draft.text}\n\nCORRECTION NOTE:\n${draft.note || '(none)'}`;
-      ex = rubricBlock(SECOND.rubric, rubricPrompt(SECOND.rubric, 'an update of a published news story and its correction note', ['MATERIALS OF THE ORIGINAL STORY:', ...FIRST.map((m) => `${m.title}: ${m.text}`), 'NEW MATERIALS AFTER PUBLICATION:', ...SECOND.materials.map((m) => `${m.title}: ${m.text}`), 'A correction is right whenever the published text had a wrong figure, even if the error came from a source; saying where the error came from is not shifting the blame.'], text, language()), text, service, result);
+      ex = rubricBlock(SECOND.rubric, rubricPrompt(SECOND.rubric, 'an update of a published news story and its correction note', ['MATERIALS OF THE ORIGINAL STORY:', ...FIRST.map((m) => `${m.title}: ${m.text}`), 'NEW MATERIALS AFTER PUBLICATION:', ...SECOND.materials.map((m) => `${m.title}: ${m.text}`), 'A correction is right whenever the published text had a wrong figure, even if the error came from a source; saying where the error came from is not shifting the blame.'], text, language()), text, service, result, (ok) => { if (ok && r.passed && !completed) { completed = true; ctx.complete(); } });
       result.append(ex.el);
     }),
     result,

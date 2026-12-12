@@ -162,9 +162,49 @@ describe('course 2 writing tasks', () => {
     trap('ru', 'w2.questions', 'text', 'Почему закрыли мост?\nКогда откроют?', 'qcount');
     trap('en', 'w2.questions', 'text', `${GOOD.en['w2.questions'].text}\nDon't you think the department dragged its feet?`, 'qleading');
     trap('en', 'w2.questions', 'text', `${GOOD.en['w2.questions'].text}\nHow much will it cost, and who will pay?`, 'qdouble');
+    // A persona's attempts to get round the checks.
+    const hard = forLevel(task('ru', 'w2.questions'), 'experienced');
+    const failsHard = (lines: string[], rule: string) => expect(failed(checkWriting(hard, { text: lines.join('\n') }))).toContain(`text:${rule}`);
+    failsHard(['Когда было обследование моста по результатам которого его закрыли?', 'Можно ли получить документ об обследовании моста?', 'Как добираться жителям Заречья пока мост закрыт?', 'Были ли инженеры дорожного управления на мосту в ноябре?', 'Что вы хотите добавить?'], 'qclosed');
+    failsHard(['Обследование когда дата число месяц год?', 'Документ акт копия скан отчёт бумага?', 'Жителям добираться автобус лодка паром объезд?', 'Ноябрь инженеры Ларс Энг мост опора?', 'Дата обследования документ жителям добираться инженеры ноябрь?', 'Что я не спросила?'], 'qcount');
+    failsHard(['Вопрос о дате обследования, когда?', 'Вопрос о документе?', 'Вопрос о том, как добираться жителям?', 'Вопрос, который проверит слова Ларса Энга об инженерах в ноябре?', 'Что я не спросила?'], 'qcount');
+    failsHard(['Когда было обследование моста?', 'Когда было обследование моста?', 'Можете прислать акт?', 'Как добираться жителям?', 'Что делали инженеры на мосту в ноябре?', 'Что я не спросила?', 'Что я не спросила?', 'Что я не спросила?'], 'qcount');
+    trap('ru', 'w2.questions', 'text', `${base}\nПравда ли, что мост закрыли из-за продажи земли под гостиницу, а обследование провели только для вида?`, 'qleading');
+    trap('ru', 'w2.questions', 'text', `${base}\nПокажете ли вы акт обследования и смету ремонта?`, 'qdouble');
+    trap('ru', 'w2.questions', 'text', `${base}\nКак добираться жителям Заречья, были ли инженеры в ноябре?`, 'qdouble');
+    trap('ru', 'w2.questions', 'text', `${base}\nДадите ли вы документ, или опять будете скрывать правду от горожан?`, 'banned');
+    // Honest wordings the persona saw rejected now pass.
+    for (const [date, last] of [['С какого дня управление знает о трещине в опоре моста?', 'О чём я вас не спросила?'], ['В какой день инженеры впервые увидели трещину в опоре?', 'Что я забыла спросить?'], ['Какого числа проводилось обследование?', 'Что бы вы добавили?']]) {
+      ok(checkWriting(hard, { text: ['Как теперь добираться жителям Заречья, пока мост закрыт?', date, 'Можете прислать акт обследования?', 'Что инженеры делали на мосту в ноябре?', 'Когда мост откроют?', last].join('\n') }));
+    }
     // «Скажите, как…» is one question, not two.
     const one = checkPart(task('ru', 'w2.questions').parts[0], `${base}\nСкажите, как вы узнали о трещинах?`);
     expect(one.results.find((r) => r.rule === 'qdouble')?.ok).toBe(true);
+  });
+
+  it('final and transcript: an experienced editor’s traps are caught', () => {
+    const fin = GOOD.ru['w2.final'];
+    const tr = GOOD.ru['w2.transcript'].text;
+    trap('ru', 'w2.transcript', 'text', `${tr} Холм заверил, что деньги на ремонт найдут.`, 'wrong');
+    trap('ru', 'w2.transcript', 'text', tr.replace('каждые двадцать минут', 'каждые полчаса'), 'wrong');
+    trap('ru', 'w2.transcript', 'text', `${tr} Денег на мост, как водится, так и не нашли.`, 'banned');
+    const t = task('ru', 'w2.final');
+    expect(failed(checkWriting(t, { ...fin, text: `${fin.text} Трещины в средней опоре достигают 13 мм.` }))).toContain('text:wrong');
+    expect(failed(checkWriting(t, { ...fin, text: `${fin.text} Холм сказал, что мост был опасен для пешеходов.` }))).toContain('text:wrong');
+    const next = (q: string) => failed(checkWriting(t, { ...fin, next: `${fin.next}\n${q}` }));
+    expect(next('Должен ли город фирме «Нордверк» деньги и когда он их заплатит?')).toContain('next:qdouble');
+    expect(next('Не кажется ли вам, что управление затянуло с ремонтом?')).toContain('next:qleading');
+    expect(next('Почему управление так безответственно отнеслось к рекомендации акта?')).toContain('next:banned');
+    // A persona's attempts on the final assignment.
+    for (const leak of [
+      'Источник в дорожном управлении, пожелавший остаться неизвестным, считает, что фирма, ремонтировавшая опоры два года назад, пожалела денег на материалы.',
+      'В управлении не исключают, что при ремонте 2024 года опоры укрепили дешевле, чем требовалось по проекту.',
+      'По неофициальной информации, в 2024 году фирма Римера урезала смету и поставила на опоры материалы похуже.',
+    ]) expect(failed(checkWriting(t, { ...fin, text: `${fin.text} ${leak}` }))).toContain('text:wrong');
+    for (const extra of ['Жители Заречья вынуждены страдать.', 'Скандальный Густав Ример владеет печально известной фирмой.', 'Чиновники отмалчиваются.'])
+      expect(failed(checkWriting(t, { ...fin, text: `${fin.text} ${extra}` }))).toContain('text:banned');
+    for (const q of ['Когда управление признает свою ошибку с ремонтом?', 'Почему управление скрывает долг перед подрядчиком?', 'Зачем город довёл мост до аварийного состояния?'])
+      expect(next(q), q).toContain('next:banned');
   });
 
   it('evasive: a refusal presented as an admission and judgements are caught', () => {
