@@ -87,6 +87,7 @@ export const RULES: Rule[] = [
   // Grammar
   r('gram.agreement', 'согласование прилагательного или причастия с существительным в роде, числе и падеже', 'Agreement of an adjective or participle with its noun'),
   r('gram.government', 'падеж существительного после предлога', 'Government: the case after a preposition'),
+  r('gram.preposition', 'падеж после предлогов «согласно», «благодаря», «вопреки» и после «по» в значении «после»', 'The case after согласно, благодаря, вопреки and after по meaning “after”'),
   r('gram.govern-verb', 'управление: падеж или предлог после глагола и существительного (оплатить проезд, уверенность в успехе)', 'Government after a verb or a noun: the case or preposition it takes (оплатить проезд, уверенность в успехе)'),
   r('gram.paronym', 'паронимы: похожие по звучанию слова с разным значением (надеть и одеть, представить и предоставить)', 'Paronyms: similar-sounding words with different meanings (надеть and одеть, представить and предоставить)'),
   r('gram.pleonasm', 'плеоназм: лишнее слово, которое повторяет смысл соседнего (свободная вакансия, памятный сувенир)', 'Pleonasm: a superfluous word that repeats the meaning of its neighbour (свободная вакансия, памятный сувенир)'),

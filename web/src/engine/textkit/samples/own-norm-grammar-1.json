@@ -149,10 +149,10 @@
     {"s":474,"e":478,"rule":"gram.numeral","wrong":["два"]},
     {"s":498,"e":508,"rule":"gram.govern-verb","wrong":["за качество"]},
     {"s":500,"e":508,"rule":"gram.government","wrong":["качеству","качеством"]},
-    {"s":539,"e":547,"rule":"gram.government","wrong":["правил"]},
+    {"s":539,"e":547,"rule":"gram.preposition","wrong":["правил"]},
     {"s":574,"e":583,"rule":"orth.derived-prep","wrong":["в течении"]},
     {"s":576,"e":583,"rule":"gram.government","wrong":["течению","течением"]},
-    {"s":595,"e":604,"rule":"gram.government","wrong":["окончанию"]},
+    {"s":595,"e":604,"rule":"gram.preposition","wrong":["окончанию"]},
     {"s":620,"e":626,"rule":"gram.agreement","wrong":["летнему","летним"]},
     {"s":633,"e":642,"rule":"orth.tsya","wrong":["снижаються"]}
   ],

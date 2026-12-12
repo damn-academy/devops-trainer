@@ -7,9 +7,11 @@ candidates:
   - { at: "‸трёхсот‸", rule: gram.numeral, wrong: ["трёхста"] }
   - { at: "свободных ‸мест‸", rule: gram.form, wrong: ["местов"] }
   - { at: "‸Обе‸", rule: gram.numeral, wrong: ["Оба"], force: true }
-  - { at: "‸расписанию‸", rule: gram.government, wrong: ["расписания"], force: true }
-  - { at: "‸приезде‸", rule: gram.government, wrong: ["приезду"], force: true }
+  - { at: "‸расписанию‸", rule: gram.preposition, wrong: ["расписания"], force: true }
+  - { at: "‸приезде‸", rule: gram.preposition, wrong: ["приезду"], force: true }
   - { at: "оплатите ‸занятия‸", rule: gram.govern-verb, wrong: ["за занятия"], force: true }
-  - { at: "‸уделяют‸", rule: gram.collocation, wrong: ["обращают"], force: true }
+  - { at: "‸уделяют особое внимание технике‸", rule: gram.collocation, wrong: ["обращают особое внимание технике"], accept: ["обращают особое внимание на технику"], force: true }
   - { at: "‸надевайте‸", rule: gram.paronym, wrong: ["одевайте"], force: true }
   - { at: "‸полутора‸", rule: gram.numeral, wrong: ["полуторах"] }
+skip:
+  - { at: "Перед ‸тем‸ как" }

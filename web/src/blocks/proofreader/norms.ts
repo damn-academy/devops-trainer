@@ -73,7 +73,7 @@ const BOOKS = topicLesson({
 
 На вопрос, как пишется слово (слитно, раздельно или через дефис, с одной или двумя «н», с прописной или строчной буквы), отвечает орфографический словарь. Самый полный и регулярно обновляемый — «Русский орфографический словарь» Института русского языка; его электронная версия, «Академос», доступна бесплатно на сайте orfo.ruslang.ru. Если слова в словаре нет, корректор ищет правило в «Полном академическом справочнике» под редакцией Лопатина: он устроен по параграфам, и в каждом есть примеры и исключения.
 
-На вопрос, где нужен знак препинания, тоже отвечает справочник Лопатина, но многие корректоры начинают со «Справочника по правописанию и стилистике» Д. Э. Розенталя. Он написан простым языком, в нём много примеров из газет и книг, а кроме правил правописания в нём есть раздел о стилистике. Его электронная версия есть на портале «Русский язык» (rusyaz.ru).
+На вопрос, где нужен знак препинания, тоже отвечает справочник Лопатина, но многие корректоры начинают со «Справочника по правописанию и стилистике» Д. Э. Розенталя. Он написан простым языком, в нём много примеров из газет и книг, а кроме правил правописания в нём есть раздел о стилистике. Его раздел о пунктуации опубликован на справочном портале «Грамота.ру» (gramota.ru).
 
 На вопрос, как оформить текст в издании (сокращения, числа и единицы, списки, таблицы, сноски, библиографические ссылки, заголовки), отвечает «Справочник издателя и автора» А. Э. Мильчина и Л. К. Чельцовой. Это главная книга о том, что в первом модуле называлось правилами оформления: она посвящена не языку, а тому, как текст выглядит на странице.
 
@@ -88,7 +88,7 @@ const BOOKS = topicLesson({
 
 The spelling dictionary answers how a word is spelt: as one word, as two or with a hyphen, with one *н* or two, with a capital or a lowercase letter. The fullest one, updated regularly, is *Русский орфографический словарь* (“The Russian Spelling Dictionary”) of the Institute of the Russian Language; its electronic version, Academos (*Академос*), is free at orfo.ruslang.ru. If a word is not in the dictionary, the proofreader looks for the rule in Lopatin’s *Complete Academic Reference*: it is arranged in numbered sections, and each has examples and exceptions.
 
-Lopatin’s reference also says where a punctuation mark belongs, but many proofreaders start with D. E. Rosenthal’s *Справочник по правописанию и стилистике* (“A Handbook of Spelling and Style”). It is written in plain language, it has many examples from newspapers and books, and besides the spelling rules it has a section on style. Its electronic version is on the portal «Русский язык» (rusyaz.ru).
+Lopatin’s reference also says where a punctuation mark belongs, but many proofreaders start with D. E. Rosenthal’s *Справочник по правописанию и стилистике* (“A Handbook of Spelling and Style”). It is written in plain language, it has many examples from newspapers and books, and besides the spelling rules it has a section on style. Its punctuation section is published on the reference portal Gramota.ru.
 
 How to format a text in a publication (abbreviations, numbers and units, lists, tables, footnotes, bibliographic references, headings) is the subject of *Справочник издателя и автора* (“The Publisher’s and Author’s Handbook”) by A. E. Milchin and L. K. Cheltsova. It is the main book on what the first module called the formatting rules: it is not about the language but about how a text looks on the page.
 
@@ -125,9 +125,9 @@ In the exercises, match the questions to the reference books that answer them, a
         [['пол кило', 'пол кило'], ['Между «пол» и словом нет определения, поэтому пишут слитно.', 'There is no modifier between пол and the noun, so it is written as one word.']],
       ], ['Перед согласной, кроме «л», «пол-» пишется слитно: «полкило», «полчаса».', 'Before a consonant other than л, пол- is written together: полкило, полчаса.']),
       mcq('norm.books.lunch', ['Как пишется название обеда со скидкой в будни, «бизнес» + «ланч»?', 'How is “business lunch” (бизнес + ланч) written?'], ['бизнес-ланч', 'бизнес-ланч'], [
-        [['бизнес ланч', 'бизнес ланч'], ['Первая часть «бизнес-» в сложных словах пишется через дефис.', 'The first part бизнес- in compound words takes a hyphen.']],
-        [['бизнесланч', 'бизнесланч'], ['Слитно «бизнес-» не пишется: словарь даёт дефис.', 'Бизнес- is not written together; the dictionary gives a hyphen.']],
-      ], ['«Бизнес-ланч», как «бизнес-план» и «бизнес-центр»: слово, которого нет в памяти, проверяют по словарю.', 'бизнес-ланч, like бизнес-план and бизнес-центр: a word you are unsure of is checked in the dictionary.']),
+        [['бизнес ланч', 'бизнес ланч'], ['Раздельно это сочетание не пишут: словарь даёт одно слово через дефис.', 'This is not written as two words: the dictionary gives one hyphenated word.']],
+        [['бизнесланч', 'бизнесланч'], ['Есть слова, где «бизнес» пишется слитно («бизнесмен»), но «бизнес-ланч» словарь даёт через дефис.', 'Some words write бизнес together (бизнесмен), but the dictionary gives бизнес-ланч with a hyphen.']],
+      ], ['«Бизнес-ланч», как «бизнес-план» и «бизнес-центр»: если не уверены в написании, проверьте слово по словарю.', 'бизнес-ланч, like бизнес-план and бизнес-центр: a word you are unsure of is checked in the dictionary.']),
     ]),
   ],
 });
@@ -215,7 +215,7 @@ A few questions on noun forms follow, and then the second part of the theory, on
 
 «Оба» употребляют со словами мужского и среднего рода, «обе» — со словами женского рода: «оба заказа» и «обоих заказов», но «обе раздевалки» и «обеих раздевалок».
 
-Со словами, у которых есть только множественное число, вместо «два», «три», «четыре» употребляют собирательные числительные: «двое суток», «трое ножниц», а не «два суток». Начиная с пяти, пишут как обычно: «пять суток».
+Со словами, у которых есть только множественное число, вместо «два», «три», «четыре» употребляют собирательные числительные: «двое суток», «трое ножниц», а не «два суток». Начиная с пяти, пишут как обычно: «пять суток». В косвенных падежах собирательные формы обычно заменяют формами количественных числительных: «более двух суток», «около трёх суток».
 
 Предлоги требуют определённого падежа. «Согласно», «благодаря», «вопреки» требуют дательного падежа: «согласно правилам», «благодаря помощи». Предлог «по» в значении «после» требует предложного падежа: «по окончании», «по приезде», «по прибытии». Глаголы и существительные тоже управляют падежом: «оплатить проезд», но «заплатить за проезд»; «уверенность в успехе»; «уделять внимание технике». Ошибка часто возникает, когда автор переносит управление с близкого по смыслу слова: «оплатить за проезд» пишут под влиянием «заплатить за проезд».
 
@@ -224,7 +224,7 @@ A few questions on noun forms follow, and then the second part of the theory, on
 
 *Оба* (“both”) goes with masculine and neuter nouns and *обе* with feminine ones: *оба заказа* and *обоих заказов* (“both orders”), but *обе раздевалки* and *обеих раздевалок* (“both changing rooms”).
 
-Nouns that exist only in the plural take collective numerals instead of *два*, *три*, *четыре*: *двое суток* (“two days”), *трое ножниц* (“three pairs of scissors”), not *два суток*. From five on, the ordinary numeral is used: *пять суток* (“five days”).
+Nouns that exist only in the plural take collective numerals instead of *два*, *три*, *четыре*: *двое суток* (“two days”), *трое ножниц* (“three pairs of scissors”), not *два суток*. From five on, the ordinary numeral is used: *пять суток* (“five days”). In the oblique cases the cardinal forms are usually used instead: *более двух суток* (“more than two days”), *около трёх суток* (“about three days”).
 
 Prepositions require a particular case. *Согласно* (“according to”), *благодаря* (“thanks to”) and *вопреки* (“despite”) take the dative: *согласно правилам* (“according to the rules”), *благодаря помощи* (“thanks to the help”). *По* in the sense of “after” takes the prepositional: *по окончании* (“on completion”), *по приезде* (“on arrival”), *по прибытии* (“upon arrival”). Verbs and nouns govern cases too: *оплатить проезд* (“to pay the fare”) but *заплатить за проезд* (“to pay for the fare”); *уверенность в успехе* (“confidence in success”); *уделять внимание технике* (“to give attention to technique”). The error often appears when an author carries over the government of a word close in meaning: *оплатить за проезд* is written under the influence of *заплатить за проезд*.
 
@@ -241,8 +241,8 @@ The trainer shows a shoe shop’s web page and a notice from a sports centre. Th
           [['Оплатите за занятия у администратора', 'Оплатите за занятия у администратора'], ['«Оплатить» управляет винительным падежом без предлога: «оплатить занятия».', 'Оплатить takes the accusative without a preposition: оплатить занятия.']],
         ], ['«По приезде покажите администратору абонемент». Предлоги и глаголы требуют определённого падежа; ошибка часто приходит от похожего слова.', '«По приезде покажите администратору абонемент» (“On arrival, show the administrator your pass”). Prepositions and verbs require a particular case; the error often comes from a similar word.']),
       ]),
-      trainer('trainer', 'proof.page', bi('Вычитка: грамматические ошибки', 'Proofreading: grammar errors'), { text: 'own-norm-grammar-1', count: 7, mix: { gram: 1 } }),
-      trainer('trainer-2', 'proof.page', bi('Вычитка по всем нормам модуля', 'Proofreading against all the norms of the module'), { text: 'own-norm-grammar-2', count: 7, mix: { gram: 1 } }),
+      trainer('trainer', 'proof.page', bi('Вычитка: грамматические ошибки', 'Proofreading: grammar errors'), { text: 'own-norm-grammar-1', count: 7, mix: { gram: 1 }, rules: ['gram.form', 'gram.numeral', 'gram.govern-verb', 'gram.preposition'] }),
+      trainer('trainer-2', 'proof.page', bi('Вычитка по всем нормам модуля', 'Proofreading against all the norms of the module'), { text: 'own-norm-grammar-2', count: 7, mix: { gram: 1 }, rules: ['gram.form', 'gram.numeral', 'gram.govern-verb', 'gram.preposition', 'gram.paronym', 'gram.collocation'] }),
     ],
   },
 });

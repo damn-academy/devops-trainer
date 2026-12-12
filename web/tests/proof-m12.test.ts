@@ -141,4 +141,13 @@ describe('persona review fixes of 12.12.2026', () => {
     const staff = textById('own-job-places-2')!.candidates.find((c) => c.wrong.includes('сотрутнику'))!;
     expect(staff.rule).toBe('orth.word');
   });
+
+  it('never turns «перед тем как» into a noun error and accepts both fixes of a blended collocation', () => {
+    const g2 = textById('own-norm-grammar-2')!;
+    expect(g2.candidates.some((c) => c.wrong.includes('тьма') || c.wrong.includes('тьмы'))).toBe(false);
+    for (const id of ['own-norm-lexical-1', 'own-norm-grammar-2']) {
+      const col = textById(id)!.candidates.find((c) => c.rule === 'gram.collocation' && c.accept?.length)!;
+      expect(col.accept![0]).toMatch(/внимание на /);
+    }
+  });
 });

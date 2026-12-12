@@ -147,7 +147,7 @@
     {"s":346,"e":356,"rule":"gram.paronym","wrong":["абоненту"]},
     {"s":373,"e":383,"rule":"orth.tsya","wrong":["занимаються"]},
     {"s":386,"e":396,"rule":"gram.agreement","wrong":["спортивный","спортивного"]},
-    {"s":407,"e":414,"rule":"gram.collocation","wrong":["обращаем"]},
+    {"s":407,"e":438,"rule":"gram.collocation","wrong":["обращаем особое внимание чистоте"],"accept":["обращаем особое внимание на чистоту"]},
     {"s":415,"e":421,"rule":"gram.agreement","wrong":["особому","особым"]},
     {"s":456,"e":461,"rule":"gram.collocation","wrong":["играют"]},
     {"s":470,"e":477,"rule":"gram.agreement","wrong":["большому","большим"]},

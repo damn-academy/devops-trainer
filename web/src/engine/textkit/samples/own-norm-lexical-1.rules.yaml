@@ -5,7 +5,7 @@ candidates:
   - { at: "‸командированных‸", rule: gram.paronym, wrong: ["командировочных"], force: true }
   - { at: "‸предоставляем‸", rule: gram.paronym, wrong: ["представляем"], force: true }
   - { at: "‸абонементу‸", rule: gram.paronym, wrong: ["абоненту"], force: true }
-  - { at: "‸уделяем‸", rule: gram.collocation, wrong: ["обращаем"], force: true }
+  - { at: "‸уделяем особое внимание чистоте‸", rule: gram.collocation, wrong: ["обращаем особое внимание чистоте"], accept: ["обращаем особое внимание на чистоту"], force: true }
   - { at: "‸имеют‸ для нас", rule: gram.collocation, wrong: ["играют"], force: true }
   - { at: "‸надеть‸", rule: gram.paronym, wrong: ["одеть"], force: true }
   - { at: "‸сувенир‸", rule: gram.pleonasm, wrong: ["памятный сувенир"], force: true }
