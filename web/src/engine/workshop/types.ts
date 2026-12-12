@@ -83,5 +83,7 @@ export interface WorkshopDef<F extends GoalFacts> {
   partKey: string;
   /** A global name for tests and the presenter's console: { done, facts, parts, type }. */
   debugGlobal?: string;
+  /** Start at once, without waiting for a click on the landing (the lab widget has its own Start). */
+  autostart?: boolean;
   describe: string;
 }

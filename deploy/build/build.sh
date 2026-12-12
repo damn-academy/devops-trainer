@@ -62,12 +62,16 @@ images)
   # and its layer goes in as it is, so an unchanged node is stored once.
   # The same for the node's image registry (tools/trainer-images,
   # deploy/kube-registry.ref): its own layer, stored once while unchanged.
+  # The in-tab Cozystack of the Cozystack courses (tools/cozy-wasm/pack.sh,
+  # deploy/cozystack-kw.ref) is optional in the same way: without the file
+  # the site has no /cozystack-kw/ and its labs say they are not published.
   layers=(-f "$stage/v86.tar")
-  for part in node registry; do
+  for part in node registry cozystack; do
     file=$src/deploy/kube-$part.ref
+    [[ $part == cozystack ]] && file=$src/deploy/cozystack-kw.ref
     [[ -s $file ]] || continue
     ref=$(tr -d '[:space:]' < "$file")
-    [[ $ref =~ ^sankofa/devops-trainer-$part@sha256:[0-9a-f]{64}$ ]] || { echo "bad deploy/kube-$part.ref: $ref" >&2; exit 1; }
+    [[ $ref =~ ^sankofa/devops-trainer-$part@sha256:[0-9a-f]{64}$ ]] || { echo "bad ${file#"$src"/}: $ref" >&2; exit 1; }
     blob=$(crane manifest "$first:5000/$ref" | node -e '
       const m = JSON.parse(require("fs").readFileSync(0, "utf8"));
       if (m.layers?.length !== 1) throw new Error("the image must have one layer");

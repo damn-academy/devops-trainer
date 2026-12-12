@@ -188,8 +188,13 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
     if (!/^(replicated|local)$/.test(sc)) return;
     const pvName = `pvc-${pvc.metadata.uid}`;
     const nodes = NODES.map((n) => n.name);
-    const first = volumes++ % nodes.length;
-    const replicas = sc === 'replicated' ? [nodes[first], nodes[(first + 1) % nodes.length]] : [nodes[first]];
+    // `local` binds when the first pod is scheduled (WaitForFirstConsumer): the
+    // scheduler names the node in this annotation and the volume lives there.
+    const selected: string | undefined = pvc.metadata.annotations?.['volume.kubernetes.io/selected-node'];
+    if (sc === 'local' && !selected) return;
+    const first = sc === 'local' ? nodes.indexOf(selected!) : volumes++ % nodes.length;
+    // replicated: autoPlace "3" of the v1.8 docs (getting-started/install-cozystack), one copy on each of the three nodes.
+    const replicas = sc === 'replicated' ? nodes.slice(0, 3) : [nodes[first]];
     await kube.ensure('/api/v1/persistentvolumes', {
       apiVersion: 'v1', kind: 'PersistentVolume',
       metadata: { name: pvName, annotations: { 'pv.kubernetes.io/provisioned-by': 'linstor.csi.linbit.com', 'dt.cozystack-kw/replicas': replicas.join(',') } },

@@ -23,6 +23,13 @@ the page decodes itself, immutable; `node.json` revalidated) and `/rv64/` the
 RV64 core it was captured on. They are not in git: `deploy/kube-node.ref`
 names a one-layer image in the stand registry and the build appends that
 layer to the site image; see "Publishing a node" in `tools/kube-wasm/README.md`.
+`/cozystack-kw/` serves the in-tab Cozystack of the Cozystack course labs
+(cozy.wasm, kube.wasm, the bundle and the console, with `.gz` copies). It is
+optional in the same way: when `deploy/cozystack-kw.ref` names a one-layer
+image `sankofa/devops-trainer-cozystack@sha256:…` (built by
+`tools/cozy-wasm/pack.sh`, see "Publishing on the site" in
+`tools/cozy-wasm/README.md`), the build appends that layer; without the file
+the labs say they are not published on this site yet.
 
 ## Requirements
 

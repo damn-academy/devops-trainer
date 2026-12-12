@@ -18,7 +18,7 @@ export class Kube {
   constructor(private f: KFetch) {}
 
   async req(method: string, path: string, body?: unknown, contentType = 'application/json'): Promise<Obj> {
-    // 429 comes while the apiserver's storage for a new CRD (re)initialises: retry with backoff, as client-go does.
+    // 429 comes while the apiserver's storage for a new CRD (re)initializes: retry with backoff, as client-go does.
     for (let attempt = 0; ; attempt++) {
       const r = await this.f(path, { method, headers: body === undefined ? { Accept: 'application/json' } : { 'Content-Type': contentType, Accept: 'application/json' }, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) });
       const text = await r.text();

@@ -1,0 +1,210 @@
+// The contract between the Cozystack lab stage (stage.ts, lab.ts) and the
+// labs of the Cozystack courses (web/src/blocks/cozystack/*/labs). A lab is a
+// list of workshop parts whose goals are checked against CozyFacts, the state
+// of the in-tab platform gathered by facts.ts. Content imports only types
+// from here, so a lesson page does not pull in the platform.
+
+import type { Bi } from '../../core/i18n';
+import type { GoalFacts, WorkshopPart } from '../workshop/types';
+
+/** Who the console and kubectl act as (platform.ts IDENTITIES). */
+export type IdentityId =
+  | 'platform-admin'
+  | 'root-super-admin'
+  | 'root-admin'
+  | 'root-view'
+  | 'academy-super-admin'
+  | 'academy-admin'
+  | 'academy-view';
+
+export interface NodeFact {
+  name: string;
+  ready: boolean;
+  /** Cordoned or drained: spec.unschedulable. */
+  unschedulable: boolean;
+  /** Powered off in the tab (`node fail`). */
+  off: boolean;
+  /** Allocatable CPU in millicores and memory in MiB. */
+  cpu: number;
+  memoryMi: number;
+  /** Sum of the requests of the pods on the node. */
+  cpuRequested: number;
+  memoryRequestedMi: number;
+  pods: number;
+  /** LINSTOR volume replicas placed on this node. */
+  volumes: number;
+}
+
+export interface Condition {
+  status: 'True' | 'False' | 'Unknown';
+  reason?: string;
+  message?: string;
+}
+
+export interface TenantFact {
+  name: string;
+  /** The tenant object's namespace (the parent's namespace). */
+  parentNs: string;
+  /** The namespace the tenant gets: tenant-<name> or <parent ns>-<name>. */
+  namespace: string;
+  ready: boolean;
+  /** spec.resourceQuotas as written: { cpu: '8', memory: '16Gi', storage: '60Gi' }. */
+  quotas: Record<string, string>;
+  /** Whether the namespace exists, and its labels. */
+  nsExists: boolean;
+  nsLabels: Record<string, string>;
+  /** The ResourceQuota tenant-quota in the tenant's namespace: hard limits, or null. */
+  quotaObject: Record<string, string> | null;
+  /** The ResourceQuota tenant-quota-allocated the tenant quota controller writes when the tenant shares a pool: hard limits, or null. */
+  allocatedQuota?: Record<string, string> | null;
+}
+
+export interface AppFact {
+  /** The kind in apps.cozystack.io: Postgres, VMDisk, VMInstance, Tenant… */
+  kind: string;
+  name: string;
+  ns: string;
+  ready: Condition | null;
+  workloadsReady: Condition | null;
+  spec: Record<string, unknown>;
+  /** managedFields[].manager of the create: 'kubectl-client-side-apply', 'kubectl-create', 'cozystack-console'… */
+  managers: string[];
+  /** The user who created it, when the stage saw the request (console or terminal). */
+  createdBy?: string;
+  /** How it was created, when the stage saw the request. */
+  via?: 'console' | 'kubectl';
+  deleting: boolean;
+}
+
+export interface ReleaseFact {
+  name: string;
+  ns: string;
+  ready: Condition | null;
+}
+
+export interface PodFact {
+  name: string;
+  ns: string;
+  node: string;
+  phase: string;
+  ready: boolean;
+  labels: Record<string, string>;
+  /** Kind/name of the controller owner. */
+  owner?: string;
+  deleting: boolean;
+}
+
+export interface PvcFact {
+  name: string;
+  ns: string;
+  phase: string;
+  storageClass: string;
+  size: string;
+  /** Nodes that hold a replica of the volume. */
+  replicaNodes: string[];
+}
+
+export interface PostgresFact {
+  /** The application name (the CNPG cluster is postgres-<name>). */
+  name: string;
+  ns: string;
+  instances: number;
+  readyInstances: number;
+  phase: string;
+  primary: string;
+  primaryNode: string;
+  /** Nodes of the running instances. */
+  nodes: string[];
+  /** How many times a replica was promoted because the primary's node failed. */
+  failovers: number;
+  /** Switchovers: the primary handed over to a replica because its node was cordoned. */
+  switchovers?: number;
+}
+
+export interface VmFact {
+  /** The application name (the VMI is vm-instance-<name>). */
+  name: string;
+  ns: string;
+  uid: string;
+  phase: string;
+  ready: boolean;
+  node: string;
+  /** Completed live migrations, and the nodes the VMI ran on in order. */
+  migrations: number;
+  nodesSeen: string[];
+  /** Whether the VMI stopped running at any time since it first ran. */
+  interrupted: boolean;
+}
+
+export interface DataVolumeFact {
+  name: string;
+  ns: string;
+  phase: string;
+  progress: string;
+}
+
+export interface TypedFact {
+  line: string;
+  /** Stage clock, ms. */
+  at: number;
+  exit: number;
+  out: string;
+  /** IdentityId the command ran as. */
+  who: string;
+}
+
+export interface ConsoleFact {
+  /** What the console asked the API for, as path and method, with the identity. */
+  requests: { method: string; path: string; who: string; at: number }[];
+}
+
+export interface VmConsoleFact {
+  /** Serial console sessions: which VM, and whether the guest login succeeded. */
+  sessions: { ns: string; vm: string; loggedIn: boolean; user?: string; at: number }[];
+}
+
+export interface CozyFacts {
+  nodes: NodeFact[];
+  tenants: TenantFact[];
+  apps: AppFact[];
+  releases: ReleaseFact[];
+  pods: PodFact[];
+  pvcs: PvcFact[];
+  postgres: PostgresFact[];
+  vms: VmFact[];
+  dataVolumes: DataVolumeFact[];
+  storageClasses: string[];
+  /** Tables and row counts of the PGlite databases, by "<namespace>/<release>". */
+  sql: Record<string, Record<string, number>>;
+  typed: TypedFact[];
+  console: ConsoleFact;
+  vmConsole: VmConsoleFact;
+}
+
+/** What a lab goal is checked against: the platform's facts plus the shell's bookkeeping. */
+export interface CozyStepFacts extends GoalFacts {
+  c: CozyFacts;
+}
+
+export type CozyPart = WorkshopPart<CozyStepFacts>;
+
+/**
+ * One lab. `prepare` brings the shared platform to the lab's starting state
+ * (idempotently: it creates what is missing and leaves what the learner made
+ * in earlier labs); `identity` is the identity the console and terminal start
+ * as; `parts` are shown in the steps panel.
+ */
+export interface CozyLab {
+  id: string;
+  title: Bi;
+  /** One paragraph on the lab's landing, before Start. */
+  intro: Bi;
+  identity: IdentityId;
+  /** Manifests (YAML) applied as the platform administrator before the lab starts, if their objects are missing. */
+  prepare?: string[];
+  /** Files in the learner's home directory: name → content. */
+  files?: Record<string, string>;
+  /** The lab's key command and what the real platform printed for it (goldens/1.8.0): shown instead of the lab on a phone. */
+  sample?: { command: string; output: string };
+  parts: CozyPart[];
+}

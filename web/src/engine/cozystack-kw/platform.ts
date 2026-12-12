@@ -20,6 +20,9 @@ import { Kube, type Obj } from './client';
 import { startNodes, type NodeSim } from './nodes';
 import { startHelmEmulator, type Bundle, type HelmEmulator } from './helm';
 import { startCnpg, type CnpgEmulator } from './cnpg';
+import { KUBEVIRT_CRDS, startKubevirt, type KubevirtEmulator } from './kubevirt';
+import { startQuotaController, type QuotaController } from './quota';
+import { packageStatuses } from './packages';
 
 export const API_IP = '10.96.100.100';
 const PKI = '/etc/cozy/pki';
@@ -39,6 +42,10 @@ export const IDENTITIES: Identity[] = [
   { id: 'root-super-admin', user: 'carol@example.org', groups: ['tenant-root-super-admin', 'system:authenticated'] },
   { id: 'root-admin', user: 'alice@example.org', groups: ['tenant-root-admin', 'system:authenticated'] },
   { id: 'root-view', user: 'bob@example.org', groups: ['tenant-root-view', 'system:authenticated'] },
+  // Tenant academy of the course labs: the groups its tenant chart binds (transcript 09).
+  { id: 'academy-super-admin', user: 'dana@example.org', groups: ['tenant-academy-super-admin', 'system:authenticated'] },
+  { id: 'academy-admin', user: 'erin@example.org', groups: ['tenant-academy-admin', 'system:authenticated'] },
+  { id: 'academy-view', user: 'frank@example.org', groups: ['tenant-academy-view', 'system:authenticated'] },
 ];
 
 export interface BootOptions {
@@ -58,6 +65,9 @@ export interface CozystackTab {
   bundle: Bundle;
   client: Kube;
   nodes: NodeSim;
+  kubevirt: KubevirtEmulator;
+  cnpg: CnpgEmulator;
+  quota: QuotaController;
   marks: Record<string, number>;
   /** A fetch into kube-apiserver as an identity (impersonation of the platform admin, like an OIDC token would carry). */
   fetch(path: string, init?: RequestInitLite, who?: Identity): Promise<Response>;
@@ -120,7 +130,7 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   };
 
   // CRDs first (create, not apply: the CloudNativePG CRD is larger than the last-applied annotation allows).
-  await must('CRDs', ['create', '-f', '-'], bundle.crds);
+  await must('CRDs', ['create', '-f', '-'], [bundle.crds, KUBEVIRT_CRDS].join('\n---\n'));
   await must('CRDs established', ['wait', '--for=condition=Established', 'crd', '--all', '--timeout=120s']);
   mark('CRDs established');
   await must('platform', ['create', '-f', '-'], [
@@ -130,6 +140,8 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
     bundle.platform,
   ].join('\n---\n'));
   await must('ApplicationDefinitions', ['create', '-f', '-'], bundle.definitions);
+  if (bundle.kubevirt) await must('instance types', ['create', '-f', '-'], bundle.kubevirt);
+  if (bundle.packages) await must('packages', ['create', '-f', '-'], bundle.packages);
   await must('cozystack-api wiring', ['create', '-f', '-'], apiWiring());
   mark('platform objects applied');
 
@@ -157,9 +169,13 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   const chartVersion = bundle.cozystack.replace(/^v/, '');
   const helm: HelmEmulator = startHelmEmulator(client, kubectl, bundle, chartVersion, log);
   const cnpg: CnpgEmulator = startCnpg(client, log, o.stepMs);
+  const kubevirt: KubevirtEmulator = startKubevirt(client, log, o.stepMs);
+  const quota: QuotaController = startQuotaController(client, log);
+  // The package operator's status (reconciliation succeeded), written once: nothing in the tab changes packages.
+  if (bundle.packages) void packageStatuses(client).then(() => mark('package statuses written'), (e) => log(`packages: ${(e as Error).message}`));
 
   return {
-    kube, cozy, bundle, client, nodes, marks,
+    kube, cozy, bundle, client, nodes, kubevirt, cnpg, quota, marks,
     loaded: { kube: kubeLoaded, cozy: cozyLoaded },
     fetch: fetchAs,
     kubectl,
@@ -167,6 +183,8 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
       nodes.stop();
       helm.stop();
       cnpg.stop();
+      kubevirt.stop();
+      quota.stop();
     },
   };
 }
@@ -192,10 +210,13 @@ metadata:
 provisioner: linstor.csi.linbit.com
 parameters:
   linstor.csi.linbit.com/storagePool: data
-  linstor.csi.linbit.com/autoPlace: "2"
+  linstor.csi.linbit.com/autoPlace: "3"
   linstor.csi.linbit.com/layerList: drbd storage
   linstor.csi.linbit.com/allowRemoteVolumeAccess: "true"
   property.linstor.csi.linbit.com/DrbdOptions/auto-quorum: suspend-io
+  property.linstor.csi.linbit.com/DrbdOptions/Resource/on-no-data-accessible: suspend-io
+  property.linstor.csi.linbit.com/DrbdOptions/Resource/on-suspended-primary-outdated: force-secondary
+  property.linstor.csi.linbit.com/DrbdOptions/Net/rr-conflict: retry-connect
 volumeBindingMode: Immediate
 allowVolumeExpansion: true`;
 
