@@ -459,8 +459,9 @@ describe('the story timeline of modules 1 to 3 (review of 11.12.2026)', () => {
     const line = runNow({ shape: 'span', verb: 'activity', ago: 6 }, new Set())[0];
     expect(line.caption.en).toMatch(/November/);
     expect(line.caption.ru).toMatch(/ноябрь/);
-    const broken = runNow({ shape: 'span', verb: 'activity', ago: 6 }, new Set(['present-for']));
-    expect(broken[1].caption.en).toMatch(/in March/);
+    // The broken example follows the slider: six months before November is May, eight is March.
+    expect(runNow({ shape: 'span', verb: 'activity', ago: 6 }, new Set(['present-for']))[1].caption.en).toMatch(/in May/);
+    expect(runNow({ shape: 'span', verb: 'activity', ago: 8 }, new Set(['present-for']))[1].caption.en).toMatch(/in March/);
     expect(clipText('story-lisbon')).toMatch(/in March.*eight months/);
   });
 });

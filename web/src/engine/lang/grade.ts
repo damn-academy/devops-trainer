@@ -40,7 +40,7 @@ export function isTypo(typed: string, expected: string): boolean {
   const a = bare(typed), b = bare(expected);
   if (!a || a === b) return false;
   // In a word of up to three letters one slip is a typo only when the typed form is no word itself (bi, ar, wil).
-  const limit = b.length <= 3 ? (a.length >= 2 && !SHORT_WORDS.has(a) ? 1 : 0) : b.length <= 6 ? 1 : 2;
+  const limit = b.length <= 3 ? (a.length === b.length && a.length >= 2 && !SHORT_WORDS.has(a) ? 1 : 0) : b.length <= 6 ? 1 : 2;
   const d = editDistance(a, b);
   if (d <= limit) return true;
   // Spelled by ear: "bin" for been, "sins" for since, "Ive" for I've. The consonants are the same

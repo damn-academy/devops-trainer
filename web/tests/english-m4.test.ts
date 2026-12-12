@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+// @vitest-environment jsdom
 // The school-wide mechanisms built with module 4 of English B1 (dictation
 // typos in short words, the second-conditional slips, free writing with a
 // rubric, the free answer of a module check, the tap-a-word glossary) and the
