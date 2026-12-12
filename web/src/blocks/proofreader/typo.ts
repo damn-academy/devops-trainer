@@ -12,7 +12,7 @@ import { topicLesson, trainer, SOURCES } from './common';
 const NB = ' ';
 
 /** The typography trainer on the lesson's sentence set and on a text of a working genre; «Другой текст» switches between them. */
-const typo = (texts: string[], rules?: string[]) => trainer('trainer', 'proof.typo', bi('набор символов', 'setting the characters'), rules ? { texts, rules } : { texts });
+const typo = (texts: string[], rules?: string[]) => trainer('trainer', 'proof.typo', bi('Набор символов', 'Setting the characters'), rules ? { texts, rules } : { texts });
 
 const QUOTES = topicLesson({
   id: 'proofreader.typo-quotes',
@@ -127,7 +127,7 @@ If the items are sentences of their own and the lead-in is a complete sentence e
 
 What a proofreader meets most often is a mix of the two: capitals after a colon, full stops inside a list of short items, numbers with a full stop before items that start with a lowercase letter. In the trainer the generator plants such errors: it swaps lowercase and capital letters, semicolons and full stops, and numbers with a bracket and with a full stop.`,
   ],
-  practice: [trainer('trainer', 'proof.page', bi('вычитка страницы', 'proofreading a page'), { text: 'own-lists-1', rules: ['orth.list', 'punct.list', 'punct.list-number'], count: 6, mix: { orth: 1, 'punct-remove': 1 } })],
+  practice: [trainer('trainer', 'proof.page', bi('Вычитка страницы', 'Proofreading a page'), { text: 'own-lists-1', rules: ['orth.list', 'punct.list', 'punct.list-number'], count: 6, mix: { orth: 1, 'punct-remove': 1 } })],
 });
 
 const LAYOUT = topicLesson({
@@ -155,7 +155,7 @@ A line must not break where typesetting needs a non-breaking space: between a nu
 
 The trainer shows a story laid out over three pages. Not every suspicious place is an error: some hyphenations are correct, and after the check the trainer explains every line.`,
   ],
-  practice: [trainer('trainer', 'proof.layout', bi('вычитка вёрстки', 'proofreading a layout'), { page: 'bridge' })],
+  practice: [trainer('trainer', 'proof.layout', bi('Вычитка вёрстки', 'Proofreading a layout'), { page: 'bridge' })],
   more: {
     body: [
       `Газетная заметка занимает колонку, а книжная полоса устроена сложнее. Над текстом стоит колонтитул, под текстом бывают сноски, а внизу или вверху полосы печатается её номер. Всё это верстальщик расставляет по шаблону, и поэтому ошибки здесь бывают не в словах, а в заполнении шаблона: на полосе оказывается чужой колонтитул, неверный номер или сноска не на своём месте.
@@ -185,7 +185,7 @@ The proofreader marks all these defects with proofreading marks. Their shapes ar
 
 The second trainer shows three pages of the book «Река и город» (“The River and the Town”) with running heads, folios and footnotes. Check every line, including the running head, the page number and the footnotes.`,
     ],
-    practice: [trainer('trainer-2', 'proof.layout', bi('вычитка книжных полос', 'proofreading book pages'), { page: 'book' })],
+    practice: [trainer('trainer-2', 'proof.layout', bi('Вычитка книжных полос', 'Proofreading book pages'), { page: 'book' })],
   },
 });
 
@@ -200,9 +200,9 @@ const practice: Lesson = {
   minutes: 35,
   sources: SOURCES,
   sections: [
-    trainer('typeset', 'proof.typo', bi('набор символов', 'setting the characters'), { text: 'own-typo-practice-1' }),
-    trainer('lists', 'proof.page', bi('вычитка перечня', 'proofreading a list'), { text: 'own-lists-2', rules: ['orth.list', 'punct.list', 'punct.list-number'], count: 8, mix: { orth: 1, 'punct-remove': 1 } }),
-    trainer('layout', 'proof.layout', bi('вычитка вёрстки', 'proofreading a layout'), { page: 'library' }, 'exit'),
+    trainer('typeset', 'proof.typo', bi('Набор символов', 'Setting the characters'), { text: 'own-typo-practice-1' }),
+    trainer('lists', 'proof.page', bi('Вычитка перечня', 'Proofreading a list'), { text: 'own-lists-2', rules: ['orth.list', 'punct.list', 'punct.list-number'], count: 8, mix: { orth: 1, 'punct-remove': 1 } }),
+    trainer('layout', 'proof.layout', bi('Вычитка вёрстки', 'Proofreading a layout'), { page: 'library' }, 'exit'),
   ],
 };
 

@@ -7,14 +7,14 @@ punct:
   - { at: "Оцените‸, пожалуйста", rule: punct.intro }
   - { at: "пожалуйста‸, качество", rule: punct.intro }
 candidates:
-  - { at: "пришлём ‸вам‸", rule: orth.capital, wrong: ["Вам"], force: true }
-  - { at: "Если ‸вы‸ не", rule: orth.capital, wrong: ["Вы"], force: true }
-  - { at: "важно ‸ваше‸", rule: orth.capital, wrong: ["Ваше"], force: true }
+  - { at: "пришлём ‸вам‸", rule: orth.address, wrong: ["Вам"], force: true }
+  - { at: "Если ‸вы‸ не", rule: orth.address, wrong: ["Вы"], force: true }
+  - { at: "важно ‸ваше‸", rule: orth.address, wrong: ["Ваше"], force: true }
   - { at: "‸отслеживания‸", rule: orth.suffix, wrong: ["отслежевания"] }
-  - { at: "‸позвонит‸", rule: orth.root, wrong: ["пазвонит"] }
+  - { at: "‸позвонит‸", rule: orth.word, wrong: ["пазвонит"] }
   - { at: "‸назначенный‸", rule: orth.nn, wrong: ["назначеный"] }
   - { at: "‸бесплатно‸", rule: orth.prefix, wrong: ["безплатно"] }
   - { at: "‸не позднее‸", rule: orth.ne-adj, wrong: ["непозднее"], force: true }
-  - { at: "‸сотруднику‸", rule: orth.root, wrong: ["сотрутнику"] }
-  - { at: "‸пожалуйста‸", rule: orth.root, wrong: ["пожалуста"] }
-  - { at: "‸качество‸", rule: orth.root, wrong: ["качиство"] }
+  - { at: "‸сотруднику‸", rule: orth.word, wrong: ["сотрутнику"] }
+  - { at: "‸пожалуйста‸", rule: orth.word, wrong: ["пожалуста"] }
+  - { at: "‸качество‸", rule: orth.word, wrong: ["качиство"] }

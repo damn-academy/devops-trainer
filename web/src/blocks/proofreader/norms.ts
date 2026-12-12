@@ -46,7 +46,7 @@ English works differently: there is no academy that codifies the norm, and dicti
 The lesson ends with a few questions about the norm and its variants. The next lesson shows which reference book answers which question.`,
   ],
   practice: [
-    quizSection('norm', bi('норма и варианты', 'the norm and its variants'), [
+    quizSection('norm', bi('Норма и варианты', 'The norm and its variants'), [
       mcq('norm.what.frequent', ['В интернете написание «в течении недели» встречается часто. Можно ли оставить его в тексте?', 'The spelling «в течении недели» is common on the internet. Can it stay in a text?'], ['Нет, норму определяет словарь', 'No: the dictionary decides the norm'], [
         [['Да: раз пишут многие, это уже норма', 'Yes: if many people write it, it is already the norm'], ['Частое написание может оказаться ошибкой, которую повторяют многие. Норму определяет кодификация.', 'A frequent spelling may be an error that many repeat. Codification decides the norm.']],
         [['Да, если автор настаивает', 'Yes, if the author insists'], ['Орфографическая ошибка не становится вариантом нормы от настойчивости автора.', 'A spelling error does not become a variant of the norm because the author insists.']],
@@ -101,7 +101,7 @@ In English, the dictionary the publication has chosen (often Merriam-Webster) an
 In the exercises, match the questions to the reference books that answer them, and then look up a few words in Academos: this is how you learn to check a spelling in a minute.`,
   ],
   practice: [
-    quizSection('books', bi('где искать', 'where to look'), [
+    quizSection('books', bi('Где искать', 'Where to look'), [
       match('norm.books.where', ['Где искать ответ на каждый вопрос?', 'Where do you look for the answer to each question?'], [
         [['Пишется ли «пол-листа» через дефис', 'Whether «пол-листа» (“half a sheet”) takes a hyphen'], ['Орфографический словарь («Академос»)', 'The spelling dictionary (Academos)'], ['Написание отдельного слова проверяют по орфографическому словарю.', 'The spelling of a single word is checked in the spelling dictionary.']],
         [['Как оформить сноски и список литературы в книге', 'How to set footnotes and the bibliography in a book'], ['Мильчин и Чельцова, «Справочник издателя и автора»', 'Milchin and Cheltsova, The Publisher’s and Author’s Handbook'], ['Оформление издания — предмет справочника Мильчина.', 'Formatting a publication is the subject of Milchin’s handbook.']],
@@ -115,7 +115,7 @@ In the exercises, match the questions to the reference books that answer them, a
       ], ['Решение по спорному случаю принимают один раз и записывают.', 'A disputed case is settled once and written down.']),
     ]),
     { id: 'academos-task', kind: 'text', step: 'try', body: bi('Откройте «Академос» на сайте orfo.ruslang.ru в соседней вкладке, введите каждое слово в строку поиска и выберите написание, которое даёт словарь.', 'Open Academos at orfo.ruslang.ru in another tab, type each word into the search box and choose the spelling the dictionary gives.') } as Section,
-    quizSection('academos', bi('поиск в «Академосе»', 'looking words up in Academos'), [
+    quizSection('academos', bi('Поиск в «Академосе»', 'Looking words up in Academos'), [
       mcq('norm.books.half-lemon', ['Как пишется «половина лимона» одним словом?', 'How is “half a lemon” written as one word?'], ['пол-лимона', 'пол-лимона'], [
         [['поллимона', 'поллимона'], ['Перед «л» часть «пол-» пишется через дефис.', 'Before л the part пол- takes a hyphen.']],
         [['пол лимона', 'пол лимона'], ['Раздельно «пол» пишется только тогда, когда между ним и словом стоит определение: «пол чайной ложки».', 'Пол is written separately only when a modifier stands between it and the noun: пол чайной ложки.']],
@@ -158,21 +158,21 @@ Collocation is the way words combine only with certain other words. Russian says
 The trainer shows a hotel page and an invitation to a conference. The generator plants lexical errors only: paronyms, pleonasms and wrong collocations. To correct a pleonasm, delete the superfluous word.`,
   ],
   practice: [
-    quizSection('lexical', bi('паронимы, плеоназмы, сочетаемость', 'paronyms, pleonasms, collocation'), [
+    quizSection('lexical', bi('Паронимы, плеоназмы, сочетаемость', 'Paronyms, pleonasms, collocation'), [
       mcq('norm.lex.paronym', ['Какое предложение написано без ошибки?', 'Which sentence has no error?'], ['Гостиница предоставляет скидку гостям', 'Гостиница предоставляет скидку гостям'], [
         [['Гостиница представляет скидку гостям', 'Гостиница представляет скидку гостям'], ['«Представить» значит показать или познакомить, а скидку предоставляют.', 'Представить means to present or introduce; a discount is given: предоставить скидку.']],
         [['Гостиница предоставляет скидку абонементам', 'Гостиница предоставляет скидку абонементам'], ['Скидку дают людям, то есть абонентам или гостям, а абонемент — это право пользоваться услугой.', 'A discount goes to people, абоненты or guests; an абонемент is the right to use a service.']],
-      ], ['«Гостиница предоставляет скидку гостям» (“The hotel gives its guests a discount”). Паронимы различаются значением, хотя звучат похоже.', '«Гостиница предоставляет скидку гостям» (“The hotel gives its guests a discount”). Paronyms differ in meaning although they sound alike.']),
+      ], ['«Гостиница предоставляет скидку гостям». Паронимы различаются значением, хотя звучат похоже.', '«Гостиница предоставляет скидку гостям» (“The hotel gives its guests a discount”). Paronyms differ in meaning although they sound alike.']),
       mcq('norm.lex.pleonasm', ['В каком сочетании нет плеоназма?', 'Which phrase has no pleonasm?'], ['вакансия курьера', 'вакансия курьера'], [
         [['свободная вакансия', 'свободная вакансия'], ['Вакансия — это и есть свободная должность.', 'A vacancy already is a free post.']],
         [['памятный сувенир', 'памятный сувенир'], ['Сувенир — это и есть подарок на память.', 'A souvenir already is a keepsake.']],
-      ], ['«Вакансия курьера» (“a vacancy for a courier”) — без плеоназма. Плеоназм повторяет смысл соседнего слова; лишнее слово удаляют.', '«Вакансия курьера» (“a vacancy for a courier”) has no pleonasm. A pleonasm repeats the meaning of a neighbouring word; the superfluous word goes.']),
+      ], ['«Вакансия курьера» — без плеоназма. Плеоназм повторяет смысл соседнего слова; лишнее слово удаляют.', '«Вакансия курьера» (“a vacancy for a courier”) has no pleonasm. A pleonasm repeats the meaning of a neighbouring word; the superfluous word goes.']),
       mcq('norm.lex.collocation', ['Как исправить фразу «Отзывы гостей играют для нас большое значение»?', 'How do you correct «Отзывы гостей играют для нас большое значение»?'], ['«имеют для нас большое значение»', '«имеют для нас большое значение»'], [
         [['«играют для нас большую значимость»', '«играют для нас большую значимость»'], ['«Играть» сочетается с «ролью», а не со «значением» или «значимостью».', 'Играть combines with роль (“role”), not with значение or значимость.']],
         [['Оставить как есть', 'Leave it as it is'], ['Это смешение двух сочетаний: «играть роль» и «иметь значение».', 'This blends two set phrases: играть роль and иметь значение.']],
-      ], ['«Отзывы гостей имеют для нас большое значение» (“Guests’ reviews are of great importance to us”). Ошибки сочетаемости часто рождаются из смешения двух устойчивых сочетаний.', '«Отзывы гостей имеют для нас большое значение» (“Guests’ reviews are of great importance to us”). Collocation errors often come from blending two set phrases.']),
+      ], ['«Отзывы гостей имеют для нас большое значение». Ошибки сочетаемости часто рождаются из смешения двух устойчивых сочетаний.', '«Отзывы гостей имеют для нас большое значение» (“Guests’ reviews are of great importance to us”). Collocation errors often come from blending two set phrases.']),
     ]),
-    trainer('trainer', 'proof.page', bi('вычитка: лексические ошибки', 'proofreading: lexical errors'), { texts: ['own-norm-lexical-1', 'own-norm-lexical-2'], count: 6, mix: { gram: 1 }, rules: ['gram.paronym', 'gram.pleonasm', 'gram.collocation'] }),
+    trainer('trainer', 'proof.page', bi('Вычитка: лексические ошибки', 'Proofreading: lexical errors'), { texts: ['own-norm-lexical-1', 'own-norm-lexical-2'], count: 6, mix: { gram: 1 }, rules: ['gram.paronym', 'gram.pleonasm', 'gram.collocation'] }),
   ],
 });
 
@@ -198,15 +198,15 @@ The genitive plural is the trickiest form. Some words take the ending *-ов* in
 A few questions on noun forms follow, and then the second part of the theory, on numerals and government.`,
   ],
   practice: [
-    quizSection('forms', bi('род и формы существительных', 'gender and noun forms'), [
+    quizSection('forms', bi('Род и формы существительных', 'Gender and noun forms'), [
       mcq('norm.gram.form', ['Какая форма правильная?', 'Which form is correct?'], ['пара чулок', 'пара чулок'], [
         [['пара чулков', 'пара чулков'], ['У слова «чулки» в родительном падеже множественного числа нулевое окончание.', 'Чулки takes a zero ending in the genitive plural.']],
         [['пара носок', 'пара носок'], ['В письменном тексте у слова «носки» окончание «-ов»: «пара носков»; форма «носок» встречается только в разговорной речи.', 'In writing, носки takes -ов: пара носков; носок belongs to colloquial speech only.']],
-      ], ['«Пара чулок» (“a pair of stockings”), но «пара носков». Форму родительного падежа множественного числа проверяют по словарю.', 'пара чулок (“a pair of stockings”), but пара носков. Check the genitive plural in a dictionary.']),
+      ], ['«Пара чулок», но «пара носков». Форму родительного падежа множественного числа проверяют по словарю.', 'пара чулок (“a pair of stockings”), but пара носков. Check the genitive plural in a dictionary.']),
       mcq('norm.gram.gender', ['Как правильно?', 'Which is correct?'], ['новый шампунь', 'новый шампунь'], [
         [['новая шампунь', 'новая шампунь'], ['«Шампунь» — слово мужского рода.', 'Шампунь is masculine.']],
         [['новое шампунь', 'новое шампунь'], ['Средний род здесь невозможен: «шампунь» мужского рода.', 'Neuter is impossible here: шампунь is masculine.']],
-      ], ['«Новый шампунь» (“new shampoo”): род проверяют по словарю, а не по окончанию.', 'новый шампунь (“new shampoo”): check the gender in a dictionary, not by the ending.']),
+      ], ['«Новый шампунь»: род проверяют по словарю, а не по окончанию.', 'новый шампунь (“new shampoo”): check the gender in a dictionary, not by the ending.']),
     ]),
   ],
   more: {
@@ -231,18 +231,18 @@ Prepositions require a particular case. *Согласно* (“according to”),
 The trainer shows a shoe shop’s web page and a notice from a sports centre. The generator plants errors in word forms, numerals and government, and in the second text it adds the lexical errors of the previous lesson too, so proofread it against all the norms of the module.`,
     ],
     practice: [
-      quizSection('numerals', bi('числительные и управление', 'numerals and government'), [
+      quizSection('numerals', bi('Числительные и управление', 'Numerals and government'), [
         mcq('norm.gram.numeral', ['Как правильно?', 'Which is correct?'], ['в полутора километрах от вокзала', 'в полутора километрах от вокзала'], [
           [['в полуторах километрах от вокзала', 'в полуторах километрах от вокзала'], ['Форма «полутора» одна для всех косвенных падежей.', 'Полутора is the single form for all the oblique cases.']],
           [['в полтора километрах от вокзала', 'в полтора километрах от вокзала'], ['«Полтора» — форма именительного и винительного падежа.', 'Полтора is the nominative and accusative form.']],
-        ], ['«В полутора километрах от вокзала» (“a kilometre and a half from the station”): у «полтора» и «полторы» в косвенных падежах одна форма.', 'в полутора километрах от вокзала (“a kilometre and a half from the station”): полтора and полторы have one oblique form.']),
+        ], ['«В полутора километрах от вокзала»: у «полтора» и «полторы» в косвенных падежах одна форма.', 'в полутора километрах от вокзала (“a kilometre and a half from the station”): полтора and полторы have one oblique form.']),
         mcq('norm.gram.govern', ['Какое предложение написано без ошибки?', 'Which sentence has no error?'], ['По приезде покажите администратору абонемент', 'По приезде покажите администратору абонемент'], [
           [['По приезду покажите администратору абонемент', 'По приезду покажите администратору абонемент'], ['«По» в значении «после» требует предложного падежа: «по приезде».', 'По meaning “after” takes the prepositional: по приезде.']],
           [['Оплатите за занятия у администратора', 'Оплатите за занятия у администратора'], ['«Оплатить» управляет винительным падежом без предлога: «оплатить занятия».', 'Оплатить takes the accusative without a preposition: оплатить занятия.']],
-        ], ['«По приезде покажите администратору абонемент» (“On arrival, show the administrator your pass”). Предлоги и глаголы требуют определённого падежа; ошибка часто приходит от похожего слова.', '«По приезде покажите администратору абонемент» (“On arrival, show the administrator your pass”). Prepositions and verbs require a particular case; the error often comes from a similar word.']),
+        ], ['«По приезде покажите администратору абонемент». Предлоги и глаголы требуют определённого падежа; ошибка часто приходит от похожего слова.', '«По приезде покажите администратору абонемент» (“On arrival, show the administrator your pass”). Prepositions and verbs require a particular case; the error often comes from a similar word.']),
       ]),
-      trainer('trainer', 'proof.page', bi('вычитка: грамматические ошибки', 'proofreading: grammar errors'), { text: 'own-norm-grammar-1', count: 7, mix: { gram: 1 } }),
-      trainer('trainer-2', 'proof.page', bi('вычитка по всем нормам модуля', 'proofreading against all the norms of the module'), { text: 'own-norm-grammar-2', count: 7, mix: { gram: 1 } }),
+      trainer('trainer', 'proof.page', bi('Вычитка: грамматические ошибки', 'Proofreading: grammar errors'), { text: 'own-norm-grammar-1', count: 7, mix: { gram: 1 } }),
+      trainer('trainer-2', 'proof.page', bi('Вычитка по всем нормам модуля', 'Proofreading against all the norms of the module'), { text: 'own-norm-grammar-2', count: 7, mix: { gram: 1 } }),
     ],
   },
 });
@@ -311,7 +311,7 @@ const CHECK_ALTERNATES: QuizItem[] = [
   mcq('norm.check.wear-b', ['Какое предложение написано без ошибки?', 'Which sentence has no error?'], ['Гостиница предоставляет гостям халаты', 'Гостиница предоставляет гостям халаты'], [
     [['Гостиница представляет гостям халаты', 'Гостиница представляет гостям халаты'], ['«Представить» значит показать или познакомить, а в пользование предоставляют.', 'Представить means to present or introduce; things given for use are предоставлены.']],
     [['Гостиница одевает гостям халаты', 'Гостиница одевает гостям халаты'], ['Одевают кого-то, а надевают что-то; да и гостиница халаты гостям не надевает.', 'One dresses (одеть) someone and puts on (надеть) something; and a hotel does not put robes on its guests anyway.']],
-  ], ['«Гостиница предоставляет гостям халаты» (“The hotel provides robes for its guests”): «предоставить» — дать в пользование.', '«Гостиница предоставляет гостям халаты» (“The hotel provides robes for its guests”): предоставить means to give for use.']),
+  ], ['«Гостиница предоставляет гостям халаты»: «предоставить» — дать в пользование.', '«Гостиница предоставляет гостям халаты» (“The hotel provides robes for its guests”): предоставить means to give for use.']),
   mcq('norm.check.pleonasm-b', ['Где плеоназм?', 'Where is the pleonasm?'], ['Мы ищем коллегу по работе в отдел продаж', 'Мы ищем коллегу по работе в отдел продаж'], [
     [['Мы ищем коллегу в отдел продаж', 'Мы ищем коллегу в отдел продаж'], ['Здесь лишнего слова нет.', 'There is no superfluous word here.']],
     [['Мы ищем нового коллегу в отдел продаж', 'Мы ищем нового коллегу в отдел продаж'], ['«Новый» добавляет смысл и ничего не повторяет.', 'Новый adds meaning and repeats nothing.']],

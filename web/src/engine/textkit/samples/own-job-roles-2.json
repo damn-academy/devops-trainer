@@ -123,7 +123,7 @@
     {"s":289,"e":294,"rule":"gram.government","wrong":["итога","итогу"]},
     {"s":330,"e":336,"rule":"gram.government","wrong":["лекция","лекцией"]},
     {"s":337,"e":351,"rule":"orth.tsya","wrong":["осуществляеться"]},
-    {"s":391,"e":399,"rule":"orth.root","wrong":["аформить"]},
+    {"s":391,"e":399,"rule":"orth.word","wrong":["аформить"]},
     {"s":403,"e":408,"rule":"gram.government","wrong":["месту","местом"]},
     {"s":413,"e":425,"rule":"orth.prefix","wrong":["предявлении","предьявлении"]},
     {"s":450,"e":460,"rule":"orth.ne-adj","wrong":["неимеющим"]},
@@ -132,7 +132,7 @@
     {"s":548,"e":557,"rule":"orth.nn","wrong":["стариные"]},
     {"s":558,"e":568,"rule":"orth.root","wrong":["фотогрофии"]},
     {"s":580,"e":586,"rule":"gram.government","wrong":["фонд","фонду"]},
-    {"s":599,"e":616,"rule":"orth.root","wrong":["Продолжитильность"]}
+    {"s":599,"e":616,"rule":"orth.word","wrong":["Продолжитильность"]}
   ],
   "inserts": [
     {"at":32,"mark":",","rule":"punct.extra.subject-predicate"},

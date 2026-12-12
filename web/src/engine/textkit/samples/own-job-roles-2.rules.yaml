@@ -5,9 +5,9 @@ candidates:
   - { at: "‸посвящена‸", rule: orth.root, wrong: ["посвещена"] }
   - { at: "‸состоится‸", rule: orth.tsya, wrong: ["состоиться"] }
   - { at: "‸читальном‸", rule: orth.root, wrong: ["чительном"] }
-  - { at: "‸оформить‸", rule: orth.root, wrong: ["аформить"] }
+  - { at: "‸оформить‸", rule: orth.word, wrong: ["аформить"] }
   - { at: "‸предъявлении‸", rule: orth.prefix, wrong: ["предявлении", "предьявлении"] }
   - { at: "‸не имеющим‸", rule: orth.ne-adj, wrong: ["неимеющим"] }
   - { at: "‸временный‸", rule: orth.suffix, wrong: ["временый"] }
-  - { at: "‸Продолжительность‸", rule: orth.root, wrong: ["Продолжитильность"] }
+  - { at: "‸Продолжительность‸", rule: orth.word, wrong: ["Продолжитильность"] }
   - { at: "‸фотографии‸", rule: orth.root, wrong: ["фотогрофии"] }

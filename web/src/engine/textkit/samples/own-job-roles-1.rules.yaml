@@ -5,11 +5,11 @@ punct:
 candidates:
   - { at: "‸приглашает‸", rule: orth.root, wrong: ["приглошает"] }
   - { at: "‸течение‸", rule: orth.derived-prep, wrong: ["течении"], force: true }
-  - { at: "‸Участники‸", rule: orth.root, wrong: ["Учасники"] }
-  - { at: "‸интервью‸", rule: orth.root, wrong: ["интервъю"] }
+  - { at: "‸Участники‸", rule: orth.word, wrong: ["Учасники"] }
+  - { at: "‸интервью‸", rule: orth.word, wrong: ["интервъю"] }
   - { at: "‸корреспондент‸", rule: orth.root, wrong: ["корреспандент"] }
   - { at: "‸бесплатным‸", rule: orth.prefix, wrong: ["безплатным"] }
   - { at: "‸ограничено‸", rule: orth.nn, wrong: ["ограниченно"], force: true }
   - { at: "‸опубликованы‸", rule: orth.nn, wrong: ["опубликованны"] }
-  - { at: "‸специальном‸", rule: orth.root, wrong: ["спецальном"] }
+  - { at: "‸специальном‸", rule: orth.word, wrong: ["спецальном"] }
   - { at: "‸электронной‸", rule: orth.suffix, wrong: ["электроной"] }

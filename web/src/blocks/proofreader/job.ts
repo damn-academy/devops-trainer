@@ -17,19 +17,19 @@ const mcq = mcqMaker();
  * commas before subordinate clauses and between homogeneous parts): the
  * spelling and punctuation rules themselves come in modules 3 and 4.
  */
-const SCHOOL_RULES = ['orth.root', 'orth.prefix', 'orth.tsya', 'orth.derived-prep', 'orth.hyphen', 'orth.together', 'orth.capital', 'punct.subordinate', 'punct.homogeneous', 'punct.compound'];
+const SCHOOL_RULES = ['orth.root', 'orth.word', 'orth.address', 'orth.prefix', 'orth.tsya', 'orth.derived-prep', 'orth.hyphen', 'orth.together', 'orth.capital', 'punct.subordinate', 'punct.homogeneous', 'punct.compound'];
 
 const ROLES = topicLesson({
   id: 'proofreader.job-roles',
   title: bi('Кто правит текст и что делает корректор', 'Who edits a text and what a proofreader does'),
-  summary: bi('Литературный, научный и выпускающий редакторы, фактчекер и корректор: чья это правка и почему корректор не переписывает автора', 'Copy editor, technical editor, managing editor, fact checker and proofreader: whose change it is and why a proofreader does not rewrite the author'),
+  summary: bi('Литературный, научный и выпускающий редакторы, фактчекер и корректор: чья это правка и почему корректор не переписывает автора', 'Copy editor, subject editor, managing editor, fact checker and proofreader: whose change it is and why a proofreader does not rewrite the author'),
   minutes: 15,
   body: [
     `Между автором и читателем текст проходит через руки нескольких людей, и у каждого из них своя задача. Если вы знаете, кто за что отвечает, вам ясно, какие правки ваши, а какие нужно передать другому. Этот модуль рассказывает о работе корректора: что он делает, через какие этапы проходит текст и где корректоры работают. Если вы уже работаете корректором, сдайте проверку в конце модуля: сданная проверка засчитает уроки модуля, и можно сразу перейти к следующему.
 
-Литературный редактор работает со смыслом и стилем. Он решает, понятно ли написан текст, нет ли в нём лишнего и верно ли выстроены его части, и предлагает автору изменения, вплоть до перестановки абзацев и сокращения на треть. Научный или технический редактор проверяет содержание по существу: верны ли термины, формулы, команды и выводы. Фактчекер сверяет имена, даты, числа и цитаты с источниками. Выпускающий редактор ведёт текст по графику и отвечает за то, чтобы номер журнала или книга вышли в срок. Верстальщик размещает текст на полосах, а дизайнер отвечает за то, как выглядит издание.
+Литературный редактор работает со смыслом и стилем. Он решает, понятно ли написан текст, нет ли в нём лишнего и верно ли выстроены его части, и предлагает автору изменения, вплоть до перестановки абзацев и сокращения на треть. Научный редактор проверяет содержание по существу: верны ли термины, формулы, команды и выводы. В компаниях, которые пишут документацию к программам, эту работу часто называют технической редактурой, а в издательстве технический редактор отвечает за другое: за то, как текст оформлен и свёрстан. Фактчекер сверяет имена, даты, числа и цитаты с источниками. Выпускающий редактор ведёт текст по графику и отвечает за то, чтобы номер журнала или книга вышли в срок. Верстальщик размещает текст на полосах, а дизайнер отвечает за то, как выглядит издание.
 
-Корректор последним из всех читает текст целиком. Он исправляет ошибки, которые нарушают нормы языка и правила оформления: орфографические, пунктуационные и грамматические, опечатки, ошибки набора и вёрстки. Кроме того, он следит за единообразием: одно и то же имя, термин, сокращение или число должно быть написано во всём тексте одинаково. Опорой ему служат словари и справочники, а в каждом издании ещё и список решений, о котором пойдёт речь в третьем уроке.
+Корректор вычитывает текст целиком после всех редакторов, уже в вёрстке. Он исправляет ошибки, которые нарушают нормы языка и правила оформления: орфографические, пунктуационные и грамматические, опечатки, ошибки набора и вёрстки. Кроме того, он следит за единообразием: одно и то же имя, термин, сокращение или число должно быть написано во всём тексте одинаково. Опорой ему служат словари и справочники, а в каждом издании ещё и список решений, о котором пойдёт речь в третьем уроке.
 
 Главное ограничение профессии в том, что корректор не переписывает автора. Если предложение тяжеловесно, но грамотно («Участие в школе является бесплатным»), корректор его не трогает: менять стиль — решение редактора. Если фраза двусмысленна или факт вызывает сомнение, корректор ничего не исправляет сам, а задаёт вопрос. На бумажном оттиске вопрос пишут на поле рядом со строкой, в электронном документе оставляют комментарий, а ответ дают редактор или автор. Чем меньше в тексте следов корректора, кроме исправленных ошибок, тем лучше он поработал.
 
@@ -38,9 +38,9 @@ const ROLES = topicLesson({
 В тренажёре перед вами анонс на сайте городской газеты. В нём есть ошибки, которые должен исправить корректор, и места, написанные тяжело, но грамотно. Исправьте только ошибки: правка верного места снижает долю верных правок так же, как пропущенная ошибка снижает долю найденных ошибок. Ошибки в тренажёрах этого модуля простые и знакомы по школе: опечатки в корнях и приставках, «-тся» и «-ться», запятые перед придаточными; подробно эти правила разбирают модули об орфографии и пунктуации.`,
     `Between the author and the reader a text passes through the hands of several people, and each of them has a job of their own. Once you know who is responsible for what, you know which changes are yours and which you pass on to someone else. This module is about the proofreader’s work: what a proofreader does, the stages a text goes through and where proofreaders work. If you already work as a proofreader, take the check at the end of the module: passing it counts the module’s lessons as done, and you can go straight on to the next module.
 
-The copy editor (in Russian, the literary editor, *литературный редактор*) works on meaning and style. They decide whether the text is clear, whether anything in it is superfluous and whether its parts are in the right order, and they suggest changes to the author, up to moving paragraphs and cutting the text by a third. A technical or scientific editor checks the substance: the terms, formulas, commands and conclusions. A fact checker checks names, dates, figures and quotations against the sources. The managing editor keeps the text on schedule and is responsible for getting the issue or the book out on time. The typesetter places the text on the pages, and the designer is responsible for how the publication looks.
+The copy editor (in Russian, the literary editor, *литературный редактор*) works on meaning and style. They decide whether the text is clear, whether anything in it is superfluous and whether its parts are in the right order, and they suggest changes to the author, up to moving paragraphs and cutting the text by a third. A subject editor (in Russian, the scientific editor, *научный редактор*) checks the substance: the terms, formulas, commands and conclusions. Software companies often call this work technical editing, while in a Russian publishing house the technical editor (*технический редактор*) is responsible for something else: how the text is formatted and laid out. A fact checker checks names, dates, figures and quotations against the sources. The managing editor keeps the text on schedule and is responsible for getting the issue or the book out on time. The typesetter places the text on the pages, and the designer is responsible for how the publication looks.
 
-The proofreader is the last person to read the whole text. They correct the errors that break the norms of the language and the formatting rules: spelling, punctuation and grammar errors, typos, setting and layout errors. They also keep the text consistent: the same name, term, abbreviation or number must be written the same way throughout. They rely on dictionaries and reference books and, in every publication, on a style sheet, the list of house decisions, which the third lesson covers.
+The proofreader reads the whole text after all the editors, when it is already laid out. They correct the errors that break the norms of the language and the formatting rules: spelling, punctuation and grammar errors, typos, setting and layout errors. They also keep the text consistent: the same name, term, abbreviation or number must be written the same way throughout. They rely on dictionaries and reference books and, in every publication, on a style sheet, the list of house decisions, which the third lesson covers.
 
 The main limit of the profession is that a proofreader does not rewrite the author. If a sentence is heavy but correct (*Участие в школе является бесплатным*, “participation in the school is free of charge”, in a stiff official register), the proofreader leaves it alone: changing the style is the editor’s decision. If a phrase is ambiguous or a fact looks doubtful, the proofreader does not fix anything but raises a query. On a paper proof the query is written in the margin next to the line; in an electronic document it is a comment; the editor or the author answers it. The fewer traces a proofreader leaves in the text apart from corrected errors, the better they have worked.
 
@@ -49,12 +49,12 @@ In small newsrooms, agencies and companies the roles are often combined, and one
 The trainer shows an announcement on the website of a town newspaper. It has errors a proofreader must correct and places that are heavy but correct. Correct only the errors: changing a correct place costs you as much as missing an error. The errors in this module’s trainers are simple ones familiar from school: typos in roots and prefixes, *-тся* and *-ться*, commas before subordinate clauses; the spelling and punctuation modules cover these rules in detail.`,
   ],
   practice: [
-    quizSection('roles', bi('чья это правка', 'whose change is it'), [
+    quizSection('roles', bi('Чья это правка', 'Whose change is it'), [
       match('job.roles.who', ['Кто исправит каждую из этих проблем?', 'Who fixes each of these problems?'], [
         [['В заметке написано «в течении недели»', 'The story says «в течении недели» (“during the week”)'], ['Корректор', 'The proofreader'], ['Это орфографическая ошибка в производном предлоге: её исправляет корректор.', 'This is a spelling error in a derived preposition, so the proofreader corrects it.']],
         [['Абзацы статьи стоят в нелогичном порядке', 'The paragraphs of an article are in an illogical order'], ['Литературный редактор', 'The copy editor'], ['Порядок частей — это структура текста, её правит редактор вместе с автором.', 'The order of the parts is the structure of the text, which the editor reworks with the author.']],
         [['В заметке неверно указан год постройки моста', 'The story gives the wrong year the bridge was built'], ['Фактчекер', 'The fact checker'], ['Дату сверяют с источниками, и это работа фактчекера.', 'A date is checked against the sources, which is the fact checker’s job.']],
-        [['В руководстве неверно описана команда установки программы', 'A user guide describes the install command wrongly'], ['Технический редактор', 'The technical editor'], ['Верна ли команда, может сказать только специалист в предмете.', 'Only a specialist in the subject can tell whether a command is right.']],
+        [['В руководстве неверно описана команда установки программы', 'A user guide describes the install command wrongly'], ['Научный редактор', 'The subject editor'], ['Верна ли команда, может сказать только специалист в предмете.', 'Only a specialist in the subject can tell whether a command is right.']],
         [['Номер журнала не успевает к сроку сдачи в типографию', 'The magazine issue will miss the printer’s deadline'], ['Выпускающий редактор', 'The managing editor'], ['График выпуска ведёт выпускающий редактор.', 'The managing editor runs the production schedule.']],
       ], ['За каждую проблему текста отвечает свой человек. Корректор исправляет нарушения норм и правил оформления, а содержание, структуру, факты и сроки передаёт тем, кто за них отвечает.', 'Every problem of a text has an owner. The proofreader corrects breaches of the norms and of the formatting rules and passes content, structure, facts and deadlines to those responsible for them.']),
       mcq('job.roles.heavy', ['В анонсе написано: «Участие в школе является бесплатным». Что делает корректор?', 'An announcement says *Участие в школе является бесплатным* (“participation in the school is free of charge”, grammatical but stiff). What does the proofreader do?'], ['Оставляет фразу как есть', 'Leaves the phrase as it is'], [
@@ -66,7 +66,7 @@ The trainer shows an announcement on the website of a town newspaper. It has err
         [['Ничего не делает: факты — не его дело', 'Does nothing: facts are not their business'], ['Исправлять факты корректор не должен, но заметить расхождение и задать вопрос — его прямая обязанность.', 'A proofreader must not correct facts, but noticing a mismatch and querying it is very much their job.']],
       ], ['Сомнение в факте корректор не решает сам: он отмечает место и задаёт вопрос тому, кто отвечает за содержание.', 'A proofreader does not settle a doubtful fact on their own: they mark the place and query whoever is responsible for the content.']),
     ]),
-    trainer('trainer', 'proof.page', bi('вычитка анонса', 'proofreading an announcement'), { texts: ['own-job-roles-1', 'own-job-roles-2'], count: 7, mix: { orth: 2, 'punct-remove': 1 }, rules: SCHOOL_RULES }),
+    trainer('trainer', 'proof.page', bi('Вычитка анонса', 'Proofreading an announcement'), { texts: ['own-job-roles-1', 'own-job-roles-2'], count: 7, mix: { orth: 2, 'punct-remove': 1 }, rules: SCHOOL_RULES }),
   ],
 });
 
@@ -104,7 +104,7 @@ Company texts, such as newsletters, product cards, documentation and interface t
 The trainer shows a news story on the website of the town newspaper with a correction note. Proofread it as you would in preview before publication.`,
   ],
   practice: [
-    quizSection('path', bi('этапы', 'the stages'), [
+    quizSection('path', bi('Этапы', 'The stages'), [
       order('job.path.book', ['Расставьте этапы подготовки книги по порядку.', 'Put the stages of preparing a book in order.'], [
         [['Редактор и автор работают над рукописью', 'The editor and the author work on the manuscript'], ['Сначала текст правят по смыслу и стилю: в рукописи это дешевле всего.', 'The text is edited for meaning and style first: in the manuscript this costs least.']],
         [['Верстальщик выпускает первую корректуру', 'The typesetter produces the first proof'], ['Первая корректура — первый оттиск вёрстки.', 'The first proof is the first print of the layout.']],
@@ -122,7 +122,7 @@ The trainer shows a news story on the website of the town newspaper with a corre
         [['Ничего не меняют, потому что новость уже вышла', 'Change nothing, because the story is already out'], ['На сайте исправить можно в любой момент, и оставлять неверный факт нельзя.', 'On a website a correction is possible at any moment, and a wrong fact must not stay.']],
       ], ['Опечатку исправляют без пометки, а исправление факта отмечают, чтобы читатель знал, что изменилось.', 'A typo is corrected silently; a correction of fact is marked so that readers know what changed.']),
     ]),
-    trainer('trainer', 'proof.page', bi('вычитка новости на сайте', 'proofreading a news story on a website'), { texts: ['own-job-path-1', 'own-job-path-2'], count: 8, mix: { orth: 2, 'punct-remove': 1 }, rules: SCHOOL_RULES }),
+    trainer('trainer', 'proof.page', bi('Вычитка новости на сайте', 'Proofreading a news story on a website'), { texts: ['own-job-path-1', 'own-job-path-2'], count: 8, mix: { orth: 2, 'punct-remove': 1 }, rules: SCHOOL_RULES }),
   ],
 });
 
@@ -152,7 +152,7 @@ The form of address *вы* (“you”) is a good example. In a letter to one per
 The trainer shows notifications from a fitness app and order emails from an online shop that the agency writes for its clients. Both clients’ style guides ask for a lowercase *вы*. Proofread the texts by this rule and by the norms of the language; the “Another variant” button opens the second text.`,
   ],
   practice: [
-    quizSection('places', bi('три места работы', 'three workplaces'), [
+    quizSection('places', bi('Три места работы', 'Three workplaces'), [
       match('job.places.where', ['Где это важнее всего?', 'Where does this matter most?'], [
         [['Вычитать заголовки первой полосы за час до сдачи', 'Proofread the front-page headlines an hour before the deadline'], ['Газета', 'A newspaper'], ['В газете этапы сжаты в часы, и заголовки читают первыми.', 'In a newspaper the stages are squeezed into hours, and headlines are read first.']],
         [['Прочитать вторую корректуру и сверку, отмечая ошибки корректурными знаками', 'Read the second proof and the revise with proofreading marks'], ['Издательство', 'A book publisher'], ['Две корректуры и сверку проходит каждая книга в издательстве.', 'Two proofs and a revise are the path of a book.']],
@@ -167,12 +167,12 @@ The trainer shows notifications from a fitness app and order emails from an onli
         [['Выбирает написание, которое больше нравится ему самому', 'Picks the spelling they personally like better'], ['Решение принимает издание, и его записывают в список, чтобы все следовали одному.', 'The publication makes the decision and records it in the list so that everyone follows it.']],
       ], ['Единообразие — часть работы корректора, а выбор варианта — решение издания.', 'Consistency is part of the proofreader’s job; choosing the variant is the publication’s decision.']),
     ]),
-    trainer('trainer', 'proof.page', bi('вычитка уведомлений приложения', 'proofreading app notifications'), { texts: ['own-job-places-1', 'own-job-places-2'], count: 7, mix: { orth: 2, 'punct-remove': 1 }, rules: SCHOOL_RULES }),
+    trainer('trainer', 'proof.page', bi('Вычитка уведомлений приложения', 'Proofreading app notifications'), { texts: ['own-job-places-1', 'own-job-places-2'], count: 7, mix: { orth: 2, 'punct-remove': 1 }, rules: SCHOOL_RULES }),
   ],
 });
 
 const CHECK_ITEMS: QuizItem[] = [
-  mcq('job.check.last', ['Кто последним из всех читает текст целиком перед печатью?', 'Who is the last person to read the whole text before print?'], ['Корректор', 'The proofreader'], [
+  mcq('job.check.last', ['Кто вычитывает текст целиком после всех редакторов, уже в вёрстке?', 'Who proofreads the whole text after all the editors, when it is already laid out?'], ['Корректор', 'The proofreader'], [
     [['Литературный редактор', 'The copy editor'], ['Редактор работает раньше, над рукописью.', 'The editor works earlier, on the manuscript.']],
     [['Верстальщик', 'The typesetter'], ['Верстальщик размещает текст и вносит исправления, но не вычитывает его.', 'The typesetter places the text and makes corrections but does not proofread it.']],
   ], ['Корректор читает текст последним и отвечает за нормы языка и оформления.', 'The proofreader reads the text last and answers for the norms of language and formatting.']),
@@ -216,7 +216,7 @@ const CHECK_ITEMS: QuizItem[] = [
 
 // The alternates: the same points in other situations, one per question above.
 const CHECK_ALTERNATES: QuizItem[] = [
-  mcq('job.check.last-b', ['Литературный редактор, фактчекер и корректор работают над одной книгой. Кто читает её текст целиком последним?', 'A copy editor, a fact checker and a proofreader work on one book. Who reads the whole text last?'], ['Корректор', 'The proofreader'], [
+  mcq('job.check.last-b', ['Литературный редактор, фактчекер и корректор работают над одной книгой. Кто из них вычитывает её текст целиком последним, уже в вёрстке?', 'A copy editor, a fact checker and a proofreader work on one book. Who reads the whole text last?'], ['Корректор', 'The proofreader'], [
     [['Фактчекер', 'The fact checker'], ['Фактчекер сверяет факты с источниками и обычно работает до вёрстки.', 'The fact checker checks facts against sources, usually before layout.']],
     [['Литературный редактор', 'The copy editor'], ['Редактор работает с рукописью, до корректуры.', 'The editor works on the manuscript, before the proofs.']],
   ], ['Корректор читает текст последним и отвечает за нормы языка и оформления.', 'The proofreader reads the text last and is responsible for the norms of language and formatting.']),

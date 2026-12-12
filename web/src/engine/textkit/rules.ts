@@ -62,7 +62,9 @@ export const RULES: Rule[] = [
   r('punct.extra.single-and', 'запятая перед одиночным союзом «и» между однородными членами не ставится', 'No comma before a single и between homogeneous parts'),
   // Spelling
   r('orth.root', 'безударные и чередующиеся гласные в корне', 'Unstressed and alternating vowels in the root'),
-  r('orth.prefix', 'приставки на З и С, буква Ы после приставки, разделительный Ъ', 'Prefixes ending in З or С, Ы after a prefix, the hard sign'),
+  r('orth.word', 'написание слова, которое проверяют по словарю: гласные в неизменяемых приставках, непроверяемые гласные и согласные, Ь и Й, ЖИ и ШИ', 'A spelling checked in the dictionary: vowels in fixed prefixes, unverifiable vowels and consonants, ь and й, жи and ши'),
+  r('orth.address', 'обращение «вы» со строчной буквы, как требует руководство по стилю клиента', 'Lowercase «вы», as the client’s style guide requires'),
+  r('orth.prefix','приставки на З и С, буква Ы после приставки, разделительный Ъ', 'Prefixes ending in З or С, Ы after a prefix, the hard sign'),
   r('orth.suffix', 'суффиксы существительных и глаголов: ик и ек, чик и щик, ова и ыва, гласная перед суффиксом л', 'Suffixes of nouns and verbs: ик and ек, чик and щик, ова and ыва, the vowel before л'),
   r('orth.suffix-participle', 'суффиксы действительных причастий настоящего времени: ущ/ющ у первого спряжения, ащ/ящ у второго', 'Suffixes of active present participles: ущ/ющ in the first conjugation, ащ/ящ in the second'),
   r('orth.ending', 'личные окончания глаголов и падежные окончания существительных', 'Verb endings and noun case endings'),

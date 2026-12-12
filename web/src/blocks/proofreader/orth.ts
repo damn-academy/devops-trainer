@@ -269,8 +269,8 @@ const practice: Lesson = {
   sources: SOURCES,
   sections: [
     // Two stories the lessons have not shown: the timed page must not repeat a text the learner has seen corrected.
-    trainer('proofread', 'proof.page', bi('вычитка заметки', 'proofreading a news story'), { text: 'own-orth-practice-1', rules: ORTH_RULES, count: 12, mix: { orth: 1 } }),
-    trainer('timed', 'proof.page', bi('страница на время', 'the timed page'), { timed: 300, text: 'own-orth-practice-2', rules: ORTH_RULES, count: 10, mix: { orth: 1 } }, 'exit'),
+    trainer('proofread', 'proof.page', bi('Вычитка заметки', 'Proofreading a news story'), { text: 'own-orth-practice-1', rules: ORTH_RULES, count: 12, mix: { orth: 1 } }),
+    trainer('timed', 'proof.page', bi('Страница на время', 'The timed page'), { timed: 300, text: 'own-orth-practice-2', rules: ORTH_RULES, count: 10, mix: { orth: 1 } }, 'exit'),
   ],
 };
 

@@ -98,7 +98,7 @@ const topicLesson = (topic: Topic): Lesson => ({
   sources: SOURCES,
   sections: [
     theorySection(topic),
-    trainer('trainer', 'proof.punct', bi('расстановка знаков', 'punctuation placement'), topic.trainer),
+    trainer('trainer', 'proof.punct', bi('Расстановка знаков', 'Punctuation placement'), topic.trainer),
   ],
 });
 
@@ -114,9 +114,9 @@ const practice: Lesson = {
   sources: SOURCES,
   sections: [
     // Three different passages: a placement shown above must not give away the proofreading below.
-    trainer('all-marks', 'proof.punct', bi('расстановка знаков', 'punctuation placement'), { text: 'chekhov-fat-thin-1' }),
-    trainer('proofread', 'proof.page', bi('вычитка страницы', 'proofreading a page'), { text: 'tolstoy-anna-1', mix: { 'punct-remove': 3, 'punct-insert': 1 } }),
-    trainer('timed', 'proof.page', bi('страница на время', 'the timed page'), { timed: 300, text: 'chekhov-lady-1', mix: { 'punct-remove': 3, 'punct-insert': 1 } }, 'exit'),
+    trainer('all-marks', 'proof.punct', bi('Расстановка знаков', 'Punctuation placement'), { text: 'chekhov-fat-thin-1' }),
+    trainer('proofread', 'proof.page', bi('Вычитка страницы', 'Proofreading a page'), { text: 'tolstoy-anna-1', mix: { 'punct-remove': 3, 'punct-insert': 1 } }),
+    trainer('timed', 'proof.page', bi('Страница на время', 'The timed page'), { timed: 300, text: 'chekhov-lady-1', mix: { 'punct-remove': 3, 'punct-insert': 1 } }, 'exit'),
   ],
 };
 

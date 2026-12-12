@@ -130,3 +130,15 @@ describe('another text', () => {
     m.dispose();
   });
 });
+
+describe('persona review fixes of 12.12.2026', () => {
+  it('labels a capital «Вы» by the client style guide and dictionary spellings by orth.word', () => {
+    for (const id of ['own-job-places-1', 'own-job-places-2']) {
+      const you = textById(id)!.candidates.filter((c) => c.wrong.some((w) => ['Вы', 'Вас', 'Ваше'].includes(w)));
+      expect(you.length).toBeGreaterThan(0);
+      for (const c of you) expect(c.rule).toBe('orth.address');
+    }
+    const staff = textById('own-job-places-2')!.candidates.find((c) => c.wrong.includes('сотрутнику'))!;
+    expect(staff.rule).toBe('orth.word');
+  });
+});
