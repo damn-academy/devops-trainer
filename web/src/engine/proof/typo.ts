@@ -100,7 +100,7 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
     checkBtn.disabled = true;
     head.replaceChildren(textHeader(texts, current, (id) => { current = texts.find((x) => x.id === id)!; void start(); }));
     text.replaceChildren(h('p.muted', {}, t(L.loading)));
-    credit.textContent = t(current.typography === 'own' ? L.ownReference : L.morphCredit);
+    credit.textContent = t(current.typography === 'own' ? L.ownReference : L.typoCredit);
     const paras = current.text.split(/\n{2,}/);
     const clean = paras.slice(0, props.paragraphs ?? paras.length).join('\n\n');
     const rawText = degrade(clean);

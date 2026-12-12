@@ -37,7 +37,7 @@ for (const [label, width, lang] of [['desktop', 1366, 'ru'], ['phone', 390, 'ru'
       await expect(page.locator('.track-level.coming')).toHaveCount(5);
       await shot(page, `${label}-02-track`);
       await page.locator('a.course-card[href="#/course/en-b1"]').click();
-      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(9);
+      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(25);
       await shot(page, `${label}-03-course-b1`);
     });
 
@@ -154,6 +154,30 @@ for (const [label, width, lang] of [['desktop', 1366, 'ru'], ['phone', 390, 'ru'
       await expect(sc.locator('.sc-turn').first()).toContainText('How was the trip?');
       await sc.scrollIntoViewIfNeeded();
       await sc.screenshot({ path: `${SHOTS}/${label}-13-roleplay.png` });
+    });
+
+    test('module 3: the passive model and a choice question kept over a reload', async ({ page }) => {
+      await page.goto('/#/lesson/en-b1.passive');
+      const ex = page.locator('section.dx').first();
+      await ex.scrollIntoViewIfNeeded();
+      const next = ex.getByRole('button', { name: 'Шаг вперёд' });
+      const ask = ex.locator('.dx-ask-opts button', { hasText: 'are станет were' });
+      for (let i = 0; i < 7; i++) {
+        if (await ask.count()) { await ask.click(); break; }
+        if (await next.isEnabled()) await next.click();
+        await page.waitForTimeout(400);
+      }
+      await expect(ex.locator('.dx-verdict')).toBeVisible();
+      await ex.screenshot({ path: `${SHOTS}/${label}-15-voice.png` });
+      const q = page.locator('.quiz-item').first();
+      await q.scrollIntoViewIfNeeded();
+      await q.locator('.q-option', { hasText: 'are made' }).click();
+      await q.getByRole('button', { name: 'Проверить' }).click();
+      await expect(q.locator('.q-result.ok')).toBeVisible();
+      await page.reload();
+      const again = page.locator('.quiz-item').first();
+      await expect(again.locator('.q-option', { hasText: 'are made' }).locator('input')).toBeChecked();
+      await expect(again.locator('.q-result.ok')).toBeVisible();
     });
   });
 }

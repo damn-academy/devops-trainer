@@ -160,6 +160,14 @@ function caseOk(r: string, g: string, first: boolean): boolean {
 export function checkGap(typed: string, answer: string, variants: readonly string[] = []): 'ok' | 'typo' | 'wrong' {
   const x = normalise(typed).replace(/[.,!?;:]+$/, '');
   for (const a of [answer, ...variants]) if (x === normalise(a)) return 'ok';
+  // Another form of the same verb ("is pour in" for "is poured in") is the grammar slip the task
+  // is about, not a spelling slip, even when only a letter or two differ.
+  const words = (w: string) => normalise(w).replace(/[.,!?;:]+$/, '').split(' ');
+  const otherForm = (a: string) => {
+    const wa = words(a), wx = x.split(' ');
+    return wa.length === wx.length && wa.some((w, i) => w !== wx[i] && sameLemma(wx[i], w));
+  };
+  if ([answer, ...variants].some(otherForm)) return 'wrong';
   return [answer, ...variants].some((a) => isTypo(x, a)) ? 'typo' : 'wrong';
 }
 
@@ -183,15 +191,17 @@ export interface ReplyUnit {
 
 export type ReplyVerdict =
   | { ok: true; missing: ReplyUnit[]; near?: false }
-  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; presentFor?: string; sinceLength?: string; perfectDated?: string; near: boolean };
+  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; presentFor?: string; sinceLength?: string; perfectDated?: string; missingBe?: string; near: boolean };
 
 /**
  * Which tense slip a dialogue watches for: `past` (a story about the past,
  * the default) flags a bare present verb after a subject; `perfect` (life up
  * to now) flags the present simple with for or since ("I live here for two
- * years"), the commonest slip of Russian speakers with the present perfect.
+ * years"), the commonest slip of Russian speakers with the present perfect;
+ * `passive` (how things are made) flags a passive without be ("they made by
+ * hand") or be with the bare verb ("it is make").
  */
-export type TenseWatch = 'past' | 'perfect' | 'none';
+export type TenseWatch = 'past' | 'perfect' | 'passive' | 'none';
 
 /** Verbs a B1 story often needs in the past; after a subject their bare form is a tense slip. */
 const STORY_VERBS = ['start', 'miss', 'take', 'find', 'arrive', 'walk', 'sit', 'get', 'go', 'come', 'see', 'give', 'leave', 'stay', 'decide', 'realise', 'realize', 'happen', 'begin', 'catch', 'lose', 'forget', 'book', 'wait'];
@@ -239,6 +249,30 @@ export function perfectWithFinishedTime(reply: string): string | null {
   return m ? m[0].trim() : null;
 }
 
+const MAKE_VERBS = ['make', 'design', 'paint', 'build', 'produce', 'send', 'check', 'test', 'fire', 'deliver', 'sell', 'pack', 'bake', 'repair', 'ship', 'print', 'assemble', 'press', 'shape', 'bend'];
+const MAKE_PP = ['made', 'designed', 'painted', 'built', 'produced', 'sent', 'checked', 'tested', 'fired', 'delivered', 'sold', 'packed', 'baked', 'repaired', 'sorted', 'shipped', 'printed', 'assembled', 'pressed', 'shaped', 'bent'];
+
+/**
+ * A passive without be ("they made by hand", "it sent last week") or be with
+ * the bare verb ("it is make"), or null. Only a pronoun counts as the subject
+ * of the first kind: after a noun the same words can be a shortened relative
+ * clause ("the lamps made here are expensive"), which is right; for the
+ * same reason "these" and "those" do not count, and neither do verbs whose
+ * past tense is their participle (cut, put) or that are also intransitive
+ * (sell: "most of them sold in a day"). An active verb with no object right
+ * before "by hand" ("they make by hand") is the other common slip.
+ */
+export function passiveWithoutBe(reply: string): string | null {
+  const text = ` ${replyText(reply)} `;
+  const noBe = text.match(new RegExp(String.raw`\b(it|they|everything|each one|all of them|most of them)\s+(${MAKE_PP.filter((w) => w !== 'sold').join('|')})\s+(by|in|from|at|here|there|on|to|for|last|yesterday)\b`));
+  if (noBe) return noBe[0].trim();
+  const noObject = text.match(new RegExp(String.raw`\b(it|they)\s+(make|build|produce|assemble|shape|press)(s|es)?\s+by hand\b`));
+  if (noObject) return noObject[0].trim();
+  // "All we do is make lamps": a clause with do before be takes the bare verb, and that is right.
+  const bareAfterBe = text.match(new RegExp(String.raw`(?<!\bdo(\s+\w+){0,2}\s)\b(is|are|was|were|be|been|being)\s+(${MAKE_VERBS.join('|')})\b`));
+  return bareAfterBe ? bareAfterBe[0].trim() : null;
+}
+
 export function checkReply(reply: string, units: readonly ReplyUnit[], watch: TenseWatch = 'past'): ReplyVerdict {
   const full = ` ${replyText(reply)} `;
   const raw = ` ${normalise(reply).replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ')} `;
@@ -250,10 +284,11 @@ export function checkReply(reply: string, units: readonly ReplyUnit[], watch: Te
   const presentFor = watch === 'perfect' ? presentWithFor(reply) : null;
   const sinceLength = watch === 'perfect' ? sinceWithLength(reply) : null;
   const perfectDated = watch === 'perfect' ? perfectWithFinishedTime(reply) : null;
-  if (!missing.length && !bareVerb && !presentFor && !sinceLength && !perfectDated) return { ok: true, missing };
+  const missingBe = watch === 'passive' ? passiveWithoutBe(reply) : null;
+  if (!missing.length && !bareVerb && !presentFor && !sinceLength && !perfectDated && !missingBe) return { ok: true, missing };
   // Near: every unit but one is there and nothing is broken; the drill then shows the model gently.
-  const broken = Boolean(bareVerb || presentFor || sinceLength || perfectDated);
-  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: presentFor ?? undefined, sinceLength: sinceLength ?? undefined, perfectDated: perfectDated ?? undefined, near: !broken && missing.length === 1 && units.length > 1 };
+  const broken = Boolean(bareVerb || presentFor || sinceLength || perfectDated || missingBe);
+  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: presentFor ?? undefined, sinceLength: sinceLength ?? undefined, perfectDated: perfectDated ?? undefined, missingBe: missingBe ?? undefined, near: !broken && missing.length === 1 && units.length > 1 };
 }
 
 /** A typed answer with accepted variants: exact, a typo (counts, with a spelling note), or wrong. */

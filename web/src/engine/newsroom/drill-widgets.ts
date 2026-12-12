@@ -20,7 +20,7 @@ import { words } from '../quiz/rubric';
 
 const countWords = (s: string): number => words(s).length;
 import {
-  HEADLINE_RUBRIC, STORY_RUBRIC, checkCard, checkDrill, checkHeadline, checkQuote, checkStory, optionsOf, rubricPrompt,
+  GRADER_TEXT, HEADLINE_RUBRIC, STORY_RUBRIC, checkCard, checkDrill, checkHeadline, checkQuote, checkStory, optionsOf, rubricPrompt,
   type DrillCard, type DrillSet, type HeadlineCheck, type HeadlineItem, type StoryAssignment, type StoryCheck, type TextFact,
 } from './drills';
 
@@ -236,7 +236,7 @@ export function mountHeadline(el: HTMLElement, _props: unknown, ctx: WidgetCtx, 
           result.replaceChildren(h('p', {}, h('strong', {}, tx(r.passed ? T.passed : T.notPassed))), h('ul', {}, ...headlineLines(item, r)));
           if (r.passed) result.append(h('p.small', {}, tx(W.gradeNext)));
           ex?.dispose();
-          ex = rubricBlock(HEADLINE_RUBRIC, rubricPrompt(HEADLINE_RUBRIC, 'a news headline', ['STORY THE HEADLINE IS FOR:', item.story], input.value, language()), input.value, service, result, (ok) => { if (ok && r.passed && !completed) { completed = true; ctx.complete(); } });
+          ex = rubricBlock(HEADLINE_RUBRIC, rubricPrompt(HEADLINE_RUBRIC, GRADER_TEXT[language()].headline, [GRADER_TEXT[language()].story, item.story], input.value, language()), input.value, service, result, (ok) => { if (ok && r.passed && !completed) { completed = true; ctx.complete(); } });
           result.append(ex.el);
         }),
         button(tx(D.otherStory), () => { index = (index + 1) % HEADLINES.length; draw(); })),
@@ -324,7 +324,7 @@ export function mountStory(el: HTMLElement, _props: unknown, ctx: WidgetCtx, ser
       if (r.passed) result.append(h('p.small', {}, tx(W.gradeNext)));
       ex?.dispose();
       const text = `${hl.value}\n\n${ta.value}`;
-      ex = rubricBlock(STORY_RUBRIC, rubricPrompt(STORY_RUBRIC, 'a news story with its headline', ['MATERIALS THE STUDENT HAD:', ...STORY.materials.map((m) => `${m.title}: ${m.text}`)], text, language()), text, service, result, (ok) => { if (ok && r.passed && !completed) { completed = true; ctx.complete(); } });
+      ex = rubricBlock(STORY_RUBRIC, rubricPrompt(STORY_RUBRIC, GRADER_TEXT[language()].storyWhat, [GRADER_TEXT[language()].materials, ...STORY.materials.map((m) => `${m.title}: ${m.text}`)], text, language()), text, service, result, (ok) => { if (ok && r.passed && !completed) { completed = true; ctx.complete(); } });
       result.append(ex.el);
     }),
     result,

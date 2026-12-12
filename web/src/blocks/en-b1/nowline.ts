@@ -10,9 +10,11 @@
 // For a stretch the learner moves its start (a knob or a drag): the pin at
 // the start is "since <month>", the brace along it is "for <n> months", so
 // since names a point and for names a length of the same stretch.
-// "Break it" plays the Russian speaker's habit of using the present for
-// something that started in the past ("Я в Лиссабоне восемь месяцев"):
-// "I'm in Lisbon for eight months" is heard as a plan, eight months from now.
+// "Break it" plays a common mistake, the present for something that started
+// in the past: "I'm in Lisbon for eight months" is heard as a plan, eight
+// months from now. The Russian interface names where the habit comes from
+// ("Я в Лиссабоне восемь месяцев"); the English interface is for learners of
+// any first language, so it explains the mistake without quoting one.
 
 import { bi, t, type Bi } from '../../core/i18n';
 import type { ExplainerReg } from '../../core/types';
@@ -25,18 +27,22 @@ export type NowVerb = 'activity' | 'state';
 export type NowTense = 'present perfect continuous' | 'present perfect' | 'past simple';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-/** "Now" in the model is September. */
-const NOW = 8;
-/** At twelve months the start is last September: the model names it so, not as this September. */
+/**
+ * "Now" in the model is November, the month of the whole module: Emma moved
+ * to Lisbon in March and has lived there for eight months, George came in
+ * September and has worked with Sofia for two months.
+ */
+const NOW = 10;
+/** At twelve months the start is last November: the model names it so, not as this November. */
 const monthRu = (ago: number): string => `${MONTHS_RU[(NOW - ago + 12) % 12]}${ago === 12 ? ' прошлого года' : ''}`;
 const MONTHS_RU = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'];
 const NUM = ['', 'a', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 
-/** The month a stretch started, `ago` months before September. */
+/** The month a stretch started, `ago` months before November. */
 export const startMonth = (ago: number): string => MONTHS[(NOW - ago + 12) % 12];
 /** The length of the stretch as English says it after for. */
 export const forPhrase = (ago: number): string => (ago === 1 ? 'for a month' : ago === 12 ? 'for a year' : `for ${NUM[ago]} months`);
-export const sincePhrase = (ago: number): string => (ago === 12 ? 'since last September' : `since ${startMonth(ago)}`);
+export const sincePhrase = (ago: number): string => (ago === 12 ? 'since last November' : `since ${startMonth(ago)}`);
 
 /** The tense the kind of past implies: the heart of the model, tested on its own. */
 export function nowTenseFor(shape: NowShape, verb: NowVerb = 'activity'): NowTense {
@@ -68,18 +74,18 @@ export function runNow(p: Params, broken: Set<string>): Frame<NState>[] {
   const tense = nowTenseFor(shape, verb);
   const st = (stage: NState['stage'], extra: Partial<NState> = {}): NState => ({ shape, verb, ago, tense, stage, ...extra });
   const frames: Frame<NState>[] = [
-    { id: 'line', focus: 'now', caption: bi('Перед вами линия времени. На ней отмечен момент «сейчас»: в этой модели сейчас сентябрь. Левее лежит прошлое, правее будущее.', 'This is a timeline with “now” marked on it: it is September. The past is to the left, the future to the right.'), state: st('line') },
+    { id: 'line', focus: 'now', caption: bi('Перед вами линия времени. На ней отмечен момент «сейчас»: в этой модели сейчас ноябрь. Левее лежит прошлое, правее будущее.', 'This is a timeline with “now” marked on it: it is November. The past is to the left, the future to the right.'), state: st('line') },
   ];
   if (broken.has('present-for') && shape === 'span') {
     frames.push(
-      { id: 'b-start', focus: 'span', caption: bi(`Вы приехали в Лиссабон в январе и живёте там до сих пор. По-русски хватает настоящего времени: «я в Лиссабоне восемь месяцев».`, 'You came to Lisbon in January and are still there. In Russian the present tense is enough: literally, “I am in Lisbon eight months”.'), state: st('span', { shape: 'span', ago: 8, lisbon: true }) },
+      { id: 'b-start', focus: 'span', caption: bi(`Вы приехали в Лиссабон в марте и живёте там до сих пор. По-русски хватает настоящего времени: «я в Лиссабоне восемь месяцев».`, 'You came to Lisbon in March and are still there. Many languages say this in the present tense, and learners often carry the habit into English.'), state: st('span', { shape: 'span', ago: 8, lisbon: true }) },
       { id: 'b-moved', focus: 'span', caption: bi('Скажем это по-английски в настоящем времени: I’m in Lisbon for eight months. Носитель услышит, сколько всего продлится ваше пребывание, как будто это план: восемь месяцев, и все они ещё впереди. Поэтому отрезок на схеме сдвигается в будущее.', 'Say it in English in the present: “I’m in Lisbon for eight months.” A native speaker hears the length of your whole stay, as if it were planned: eight months, still ahead of you. The stretch moves into the future.'), state: st('tense', { shape: 'span', ago: 8, broken: true }), stop: { tool: 'I’m in Lisbon for eight months.', note: bi('Чтобы сказать, что вы приехали восемь месяцев назад и всё ещё там, нужен present perfect: I’ve been in Lisbon for eight months.', 'To say that you came eight months ago and are still there, English needs the present perfect: I’ve been in Lisbon for eight months.') } },
     );
     return frames;
   }
   if (shape === 'span') {
     frames.push(
-      { id: 'start', focus: 'since', caption: bi(`В ${monthRu(ago)} вы ${verb === 'state' ? 'познакомились с Аной' : 'начали учить португальский'}. Этот момент называет since: ${sincePhrase(ago)}.`, `In ${ago === 12 ? 'September last year' : startMonth(ago)} you ${verb === 'state' ? 'met Ana' : 'began to learn Portuguese'}. “Since” names this point: ${sincePhrase(ago)}.`), state: st('start') },
+      { id: 'start', focus: 'since', caption: bi(`В ${monthRu(ago)} вы ${verb === 'state' ? 'познакомились с Аной' : 'начали учить португальский'}. Этот момент называет since: ${sincePhrase(ago)}.`, `In ${ago === 12 ? 'November last year' : startMonth(ago)} you ${verb === 'state' ? 'met Ana' : 'began to learn Portuguese'}. “Since” names this point: ${sincePhrase(ago)}.`), state: st('start') },
       { id: 'span', focus: 'for', caption: bi(`Отрезок тянется до самого «сейчас», потому что ${verb === 'state' ? 'вы знакомы с Аной' : 'вы учите португальский'} до сих пор. Его длину называет for: ${forPhrase(ago)}. Since и for описывают один и тот же отрезок: since называет его начало, for называет его длину.`, `The stretch goes all the way to now, because it is still going on. “For” names its length: ${forPhrase(ago)}. “Since” and “for” describe the same stretch: since names its start, and for names its length.`), state: st('span') },
       { id: 'tense', focus: 'stamp', caption: verb === 'state' ? WHY.state : WHY.span, state: st('tense') },
     );
@@ -141,9 +147,10 @@ export const nowlineScene: Scene<NState> = {
   title: bi('Линия времени до «сейчас»', 'A timeline up to now'),
   summary: bi('На линии времени отмечен момент «сейчас». Прошлое на ней может быть отрезком, который тянется до «сейчас», событием без даты или событием с датой, и от этого зависит время глагола. У отрезка видно, что называет since и что называет for.', 'A timeline with “now” marked on it. The past can be a stretch that reaches now, an event without a date or an event with a date, and the tense follows from that choice. For a stretch you can see what “since” names and what “for” names.'),
   knobs,
-  // The Russian habit is about a stretch up to now, so it is offered only for a stretch.
-  breaks: [{ id: 'present-for', label: bi('Сказать по-английски в настоящем времени, как по-русски', 'Say it in the present, as Russian does'), when: (p) => (p.shape ?? 'span') === 'span' }],
-  breakTitle: bi('Привычка, перенесённая из русского языка', 'A habit from Russian'),
+  // The mistake is about a stretch up to now, so it is offered only for a stretch.
+  breaks: [{ id: 'present-for', label: bi('Сказать по-английски в настоящем времени, как по-русски', 'Say it in the present tense'), when: (p) => (p.shape ?? 'span') === 'span' }],
+  breakTitle: bi('Привычка, перенесённая из русского языка', 'A common mistake'),
+  stopTitle: bi('Где здесь ошибка', 'What goes wrong'),
   asks,
   cards,
   size: (narrow) => (narrow ? { w: 390, h: 340 } : { w: 800, h: 300 }),
@@ -155,12 +162,12 @@ export const nowlineScene: Scene<NState> = {
     const X = (x: number) => Math.round(x * k);
     const y = v.narrow ? 150 : 140;
     const st = f.state;
-    // Months are 38 units apart; now (September) stands at 600, a year ago at 144.
+    // Months are 38 units apart; now (November) stands at 600, a year ago at 144.
     const NOWX = 600, STEP = 38;
     const at = (ago: number) => NOWX - ago * STEP;
     const out: Obj[] = [
       { key: 'axis', kind: 'line', state: 'axis', props: { pa: [X(30), y], pb: [X(770), y] } },
-      { key: 'now', kind: 'marker', x: X(NOWX), y: y - 90, h: 110, label: t(bi('сейчас (сентябрь)', 'now (September)')), card: 'now', props: { anchor: 'start' } },
+      { key: 'now', kind: 'marker', x: X(NOWX), y: y - 90, h: 110, label: t(bi('сейчас (ноябрь)', 'now (November)')), card: 'now', props: { anchor: 'start' } },
       { key: 'past-t', kind: 'text', x: X(40), y: y + 14, w: 120, label: t(bi('прошлое', 'the past')), state: 'muted', props: { size: 'small' } },
       { key: 'future-t', kind: 'text', x: X(650), y: y + 14, w: 120, label: t(bi('будущее', 'the future')), state: 'muted', props: { size: 'small' } },
     ];

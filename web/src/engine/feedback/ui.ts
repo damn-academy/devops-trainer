@@ -109,16 +109,37 @@ export function mountFeedback(): void {
   }
   window.addEventListener('feedback-contact', () => void open(undefined, undefined, 'contact'));
   const global = button(word('Сообщить о проблеме', 'Report a problem'), () => void open()); global.className = 'feedback-launch'; document.body.append(global);
-  onLangChange(() => { global.textContent = word('Сообщить о проблеме', 'Report a problem'); decorate(); });
+  onLangChange(() => { global.textContent = word('Сообщить о проблеме', 'Report a problem'); decorate(); placeLaunch(); });
+  // The button floats only in a margin wide enough for it; otherwise it
+  // stands at the end of the page, so it never covers lesson text or trainer
+  // controls (review round of 11.12.2026).
+  function placeLaunch() {
+    const main = document.getElementById('main');
+    if (!main) return;
+    const wide = innerWidth - 1;
+    let right = 0;
+    for (const el of main.querySelectorAll<HTMLElement>(':scope > *, :scope > * > *, :scope > * > * > *')) {
+      const r = el.getBoundingClientRect();
+      if (r.width && r.width < wide) right = Math.max(right, r.right);
+    }
+    global.classList.remove('feedback-launch-inline');
+    const room = innerWidth - right;
+    const need = innerWidth - global.getBoundingClientRect().left + 12;
+    global.classList.toggle('feedback-launch-inline', !right || room < need);
+  }
+  addEventListener('resize', () => placeLaunch());
   const select = button(word('Комментировать', 'Comment'), () => void open(selectionTarget, selected)); select.className = 'feedback-selection'; select.hidden = true; document.body.append(select);
   let selected: unknown, selectionTarget: Element | undefined;
   select.onpointerdown = e => e.preventDefault();
   document.addEventListener('selectionchange', () => {
     if (opened) return;
     const selection = getSelection(); selected = selectionContext(selection); selectionTarget = selection?.anchorNode?.parentElement ?? undefined;
-    select.hidden = !selected || !!selectionTarget?.closest('input,textarea,dialog');
-    if (!select.hidden && selection?.rangeCount) {
-      const rect = selection.getRangeAt(0).getBoundingClientRect();
+    // A trainer that selects the text of its own field (a word picked in the
+    // proofreading text) reports a selection with an empty box: the button
+    // then landed over the logo in the top left corner (review of 11.12.2026).
+    const rect = selection?.rangeCount ? selection.getRangeAt(0).getBoundingClientRect() : undefined;
+    select.hidden = !selected || !rect || (rect.width === 0 && rect.height === 0) || !!selectionTarget?.closest('input,textarea,dialog') || !!document.activeElement?.closest('input,textarea');
+    if (!select.hidden && rect) {
       select.style.left = `${Math.min(innerWidth - 160, Math.max(8, rect.left))}px`; select.style.top = `${Math.min(innerHeight - 45, Math.max(8, rect.bottom + 5))}px`;
       select.textContent = word('Комментировать', 'Comment');
     }
@@ -133,7 +154,7 @@ export function mountFeedback(): void {
   let scheduled = false;
   new MutationObserver(records => {
     if (!records.some(r => [...r.addedNodes].some(n => n instanceof Element && !n.matches('.feedback-comment')))) return;
-    if (!scheduled) { scheduled = true; requestAnimationFrame(() => { scheduled = false; decorate(); }); }
+    if (!scheduled) { scheduled = true; requestAnimationFrame(() => { scheduled = false; decorate(); placeLaunch(); }); }
   }).observe(document.getElementById('main')!, { childList: true, subtree: true });
   const updates = async () => {
     const entries = await follows();

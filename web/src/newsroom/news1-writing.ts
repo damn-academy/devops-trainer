@@ -198,7 +198,7 @@ function build(lang: Lang) {
   const history: WritingTask = {
     id: 'w.history',
     title: p('Прямой лид вместо хронологии', 'A straight lede instead of a chronicle'),
-    what: 'a straight news lede rewritten from a chronological 19th-century-style report',
+    what: p('прямой лид, переписанный из отчёта в манере XIX века, где события идут по порядку', 'a straight news lede rewritten from a chronological 19th-century-style report'),
     rubric: RUBRICS.ledes,
     brief: p(
       'Ниже начало депеши 1865 года и заметка, написанная по старинке, в порядке событий. Заметку сочинили для этого урока в манере газет того времени. Перепишите её в прямой лид от 12 до 40 слов, то есть в первую фразу, которая сразу сообщает главное: что решило собрание и сколько денег выделили на мост. Подробности заседания в лид не берите.',
@@ -246,7 +246,7 @@ function build(lang: Lang) {
   const release: WritingTask = {
     id: 'w.release',
     title: p('Новость из пресс-релиза', 'A news item from a press release'),
-    what: 'a short news item written from a utility’s press release',
+    what: p('короткая заметка по пресс-релизу водоканала', 'a short news item written from a utility’s press release'),
     rubric: RUBRICS.release,
     brief: p(
       'В редакцию пришёл пресс-релиз водоканала. Найдите в нём то, что меняет жизнь читателей, и напишите короткую новость для сайта, от 50 до 120 слов. Укажите, от кого исходят сведения, и оставьте за пределами текста всё, что нужно водоканалу, а не читателю.',
@@ -302,7 +302,7 @@ function build(lang: Lang) {
   const neutral: WritingTask = {
     id: 'w.neutral',
     title: p('Заметка без оценок', 'A story without judgements'),
-    what: 'a neutral news item rewritten from a biased draft, using the reporter’s notes',
+    what: p('заметка без оценок, переписанная из пристрастного черновика по записям репортёра', 'a neutral news item rewritten from a biased draft, using the reporter’s notes'),
     rubric: RUBRICS.neutral,
     brief: p(
       'Внештатный автор прислал заметку о бюджете, а репортёр, который был на заседании, — свои записи. Перепишите заметку в новость от 60 до 130 слов: оставьте факты, мнения и обещания припишите тем, кто их высказал, а ярлыки и оценки автора уберите. Сверяйте каждое утверждение с записями репортёра.',
@@ -366,7 +366,7 @@ function build(lang: Lang) {
   const sourcing: WritingTask = {
     id: 'w.sourcing',
     title: p('Новость из нескольких источников', 'A story from several sources'),
-    what: 'a news item written from several sources of different reliability',
+    what: p('заметка по нескольким источникам разной надёжности', 'a news item written from several sources of different reliability'),
     rubric: RUBRICS.sourcing,
     brief: p(
       'Утром на крытом рынке обрушилась часть крыши. У вас есть сообщение полиции, разговоры с директором рынка, продавщицей и сотрудником мэрии, ваш запрос в мэрию, на который пока нет ответа, и сообщение из городского чата. Напишите новость от 80 до 160 слов. У каждого важного утверждения должен быть назван источник; источник без имени допустим, если объяснить, почему имя не названо, и не выдать человека подробностями.',
@@ -428,7 +428,7 @@ function build(lang: Lang) {
   const quotes: WritingTask = {
     id: 'w.quotes',
     title: p('Новость по расшифровке выступления', 'A story from a transcript'),
-    what: 'a news item with direct and indirect speech written from a transcript',
+    what: p('заметка с прямой и косвенной речью по расшифровке разговора', 'a news item with direct and indirect speech written from a transcript'),
     rubric: RUBRICS.quotes,
     brief: p(
       'Директор департамента транспорта Пол Ли рассказал в городском совете о новой трамвайной линии. Напишите новость от 70 до 150 слов. В ней должна быть хотя бы одна прямая цитата в кавычках, слово в слово, а числа и сухие сведения передайте пересказом. Следите, чтобы ни цитата, ни пересказ не меняли смысла сказанного.',
@@ -475,7 +475,7 @@ function build(lang: Lang) {
   const ledes: WritingTask = {
     id: 'w.ledes',
     title: p('Три слабых лида', 'Three weak ledes'),
-    what: 'three news ledes rewritten from weak ones',
+    what: p('три лида, переписанные из слабых', 'three news ledes rewritten from weak ones'),
     rubric: RUBRICS.ledes,
     brief: p(
       'Перед вами три слабых лида и факты, из которых они написаны. Перепишите каждый в прямой лид от 12 до 40 слов: главное в начале, источник назван, без вопроса к читателю и без подробностей, которые ничего не меняют.',
@@ -552,7 +552,7 @@ function build(lang: Lang) {
   const structure: WritingTask = {
     id: 'w.structure',
     title: p('Новость, которую можно сократить', 'A story that can be cut'),
-    what: 'a news story of several paragraphs in inverted pyramid order',
+    what: p('новость из нескольких абзацев в порядке перевёрнутой пирамиды', 'a news story of several paragraphs in inverted pyramid order'),
     rubric: RUBRICS.structure,
     brief: p(
       'Совет запретил грузовикам въезд в Старый город днём. Напишите новость от 150 до 260 слов, не меньше чем из четырёх абзацев, и начинайте каждый абзац с новой строки. Дайте хотя бы одну прямую цитату из материалов, слово в слово. Расставьте сведения по убыванию важности: после проверки тренажёр будет сокращать текст снизу и покажет, что пропадает с каждым абзацем.',
@@ -606,7 +606,7 @@ function build(lang: Lang) {
   const numbers: WritingTask = {
     id: 'w.numbers',
     title: p('Новость с числами', 'A story with numbers'),
-    what: 'a news item written from a table of police figures',
+    what: p('заметка по таблице с цифрами полиции', 'a news item written from a table of police figures'),
     rubric: RUBRICS.numbers,
     brief: p(
       'Полиция прислала справку о кражах из квартир за первое полугодие 2025 и 2026 годов. Напишите новость от 70 до 150 слов. В ней должны быть три вещи: как изменилось число краж во всём городе, в каком районе больше всего краж в расчёте на 1000 жителей в первом полугодии 2026 года и как изменилась доля раскрытых краж. Посчитайте сами, калькулятор можно взять любой.',
@@ -658,7 +658,7 @@ function build(lang: Lang) {
   const headlines: WritingTask = {
     id: 'w.headlines',
     title: p('Заголовок, подзаголовок и уведомление', 'Headline, subhead and push notification'),
-    what: 'a news headline, a subhead and a push notification for one story',
+    what: p('заголовок, подзаголовок и пуш-уведомление для одной новости', 'a news headline, a subhead and a push notification for one story'),
     rubric: RUBRICS.headlines,
     brief: p(
       'Для новости о платной парковке нужны три строки: заголовок длиной от 30 до 80 знаков, подзаголовок от 60 до 180 знаков, который сообщает второе по важности и не повторяет заголовок, и уведомление на телефон от 20 до 70 знаков, в котором названы предмет новости и дата, с которой всё изменится.',
@@ -726,7 +726,7 @@ function build(lang: Lang) {
   const update: WritingTask = {
     id: 'w.update',
     title: p('Обновление и поправка', 'An update and a correction'),
-    what: 'an updated news item and a correction note',
+    what: p('обновлённая заметка и поправка к ней', 'an updated news item and a correction note'),
     rubric: RUBRICS.update,
     brief: p(
       'В 10:00 издание опубликовало новость об аварии на теплотрассе. К 16:00 случились две вещи: теплосеть сообщила новые сведения, а редактор заметил в новости неверное число домов. В сообщении теплосети было 14 домов, а репортёр написал 40. Напишите обновлённый текст новости и поправку к нему.',
