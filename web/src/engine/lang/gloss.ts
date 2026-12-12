@@ -170,7 +170,7 @@ export async function showGloss(span: HTMLElement, o: GlossOptions): Promise<voi
         lang() === 'ru' && entry.ru ? h('p.lg-ru', {}, entry.ru) : null,
       ]
     : [h('p.lg-head', {}, h('b', { lang: 'en' }, word)), h('p.small', {}, t(S.glossMissing))];
-  card.replaceChildren(x, ...body, h('div.lg-actions', {}, say, o.extra?.(span, closeGloss) ?? null));
+  card.replaceChildren(x, ...body, h('div.lg-actions', {}, say, ...[o.extra?.(span, closeGloss)].filter((x): x is HTMLElement => !!x)));
   place(card, span);
   say.focus();
 }

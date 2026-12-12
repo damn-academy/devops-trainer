@@ -1,0 +1,145 @@
+// @vitest-environment happy-dom
+// The school-wide mechanisms built with module 4 of English B1 (dictation
+// typos in short words, the second-conditional slips, free writing with a
+// rubric, the free answer of a module check, the tap-a-word glossary) and the
+// module itself: its dialogue, its explainer and its check.
+
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setLang } from '../src/core/i18n';
+import { isQuizCheck } from '../src/app/status';
+import { AUDIO } from '../src/blocks/en-b1/data';
+import { DIALOGUE_M4, WRITE_ANYWHERE, WRITE_CHECK_M4 } from '../src/blocks/en-b1/data-m4';
+import { WRITE_PROCESS } from '../src/blocks/en-b1/data-m3';
+import { LESSONS_M4, MODULE4_EXAM } from '../src/blocks/en-b1/lessons-m4';
+import { runWorlds, worldsScene, worldSentence, wouldIf, SITUATIONS, type WorldSituation } from '../src/blocks/en-b1/worlds';
+import { checkReply, conditionalSlip, gradeDictation, isTypo } from '../src/engine/lang/grade';
+import { checkWrite, parseFixes, writePrompt } from '../src/engine/lang/write';
+import { glossKey, lookup, type Glossary } from '../src/engine/lang/gloss';
+
+afterEach(() => setLang('ru'));
+
+describe('dictation: typos in short words', () => {
+  it('treats wil and bi as typos of will and be when nothing else fits', () => {
+    expect(isTypo('wil', 'will')).toBe(true);
+    expect(isTypo('bi', 'be')).toBe(true);
+    expect(gradeDictation('It will be ready.', 'It wil bi ready.').ops.filter((o) => o.kind === 'spelling')).toHaveLength(2);
+  });
+
+  it('does not call another real word a typo', () => {
+    expect(isTypo('in', 'on')).toBe(false);
+    expect(isTypo('he', 'be')).toBe(false);
+  });
+});
+
+describe('the second conditional', () => {
+  const line = (clip: string) => DIALOGUE_M4.find((l) => l.clip === clip)!.units!;
+
+  it('catches would after if and will after if, and lets would-like and if-I-had pass', () => {
+    expect(conditionalSlip('If I would live in London, I’d see my mum.')?.kind).toBe('wouldIf');
+    expect(conditionalSlip('If I will have time, I would travel.')?.kind).toBe('willIf');
+    expect(conditionalSlip('If I have more time, I would travel.')?.kind).toBe('presentWould');
+    for (const right of ['If I had more time, I’d travel.', 'If you would like to come, call me.', 'I’d go if I could.', 'If I were you, I’d say yes.', 'If she comes in May, we’ll show her the workshop.']) {
+      expect(conditionalSlip(right), right).toBeNull();
+    }
+  });
+
+  it('accepts natural replies in the coffee dialogue and refuses the slips', () => {
+    expect(checkReply('If I didn’t have to work, I’d travel round the world.', line('dlg-m4-02'), 'conditional').ok).toBe(true);
+    expect(checkReply('If I didnt have to work I would go to Japan.', line('dlg-m4-02'), 'conditional').ok).toBe(true);
+    expect(checkReply('If I would not work, I would travel.', line('dlg-m4-02'), 'conditional').ok).toBe(false);
+    expect(checkReply('Of course. If I lived somewhere else, I’d miss the food.', line('dlg-m4-04'), 'conditional').ok).toBe(true);
+    expect(checkReply('I wish I knew more Portuguese. If I spoke it better, I’d talk to people more.', line('dlg-m4-06'), 'conditional').ok).toBe(true);
+    expect(checkReply('If I were you, I’d ask her to come in spring.', line('dlg-m4-08'), 'conditional').ok).toBe(true);
+    expect(checkReply('If she comes in May, we will show her the castle.', line('dlg-m4-10'), 'conditional').ok).toBe(true);
+    expect(checkReply('I’d take her to the castle.', line('dlg-m4-12'), 'conditional').ok).toBe(true);
+  });
+});
+
+describe('free writing', () => {
+  const good = 'If I could live anywhere for a year, I would choose a small town in New Zealand. I would walk in the mountains every weekend and I would learn to surf, because the sea there is wild and beautiful. Of course, I would miss my friends and my family, and I would probably miss the food from home too. I wish I had more time for travel now, but my job keeps me busy. If I have time next month, I’ll visit my grandmother in the country.';
+
+  it('checks the length, the grammar the task needs and the known slip', () => {
+    const c = checkWrite(WRITE_ANYWHERE, good);
+    expect(c.lengthOk).toBe(true);
+    expect(c.missing).toEqual([]);
+    expect(c.passed).toBe(true);
+    const slip = checkWrite(WRITE_ANYWHERE, good.replace('If I could live', 'If I would live'));
+    expect(slip.passed).toBe(false);
+    expect(slip.slip).toBeTruthy();
+    expect(checkWrite(WRITE_ANYWHERE, 'If I lived in Rome, I’d eat pasta.').lengthOk).toBe(false);
+    expect(checkWrite(WRITE_ANYWHERE, good.replace('I wish I had more time for travel now', 'I want more time for travel now')).missing).toHaveLength(1);
+  });
+
+  it('asks the AI in the interface language and keeps only fixes that quote the text', () => {
+    expect(writePrompt(WRITE_ANYWHERE, good, 'ru')).toContain('по-русски');
+    expect(writePrompt(WRITE_ANYWHERE, good, 'en')).not.toMatch(/[а-яё]/i);
+    expect(writePrompt(WRITE_ANYWHERE, good, 'en')).toContain(good);
+    const answer = JSON.stringify({ answers: [], fixes: [{ quote: 'I would learn to surf', better: 'I’d learn to surf', why: 'shorter' }, { quote: 'I went to Paris', better: 'x', why: 'not in the text' }] });
+    expect(parseFixes(answer, good).map((f) => f.quote)).toEqual(['I would learn to surf']);
+  });
+
+  it('checks the describe-your-process task of module 3 for the passive and the order words', () => {
+    const text = 'I work in a small bakery. First, the flour, water and salt are mixed in a big machine. Then the dough is left to rest for an hour, and after that it is cut into pieces by hand. Once the pieces have risen, they are baked for forty minutes. Finally, the bread is taken out of the oven and left to cool before it is sold in the morning.';
+    expect(checkWrite(WRITE_PROCESS, text).passed).toBe(true);
+    expect(checkWrite(WRITE_PROCESS, text.replace(/are mixed|is left|is cut|are baked|is taken|is sold|it is cut/g, 'mix')).missing.length).toBeGreaterThan(0);
+  });
+});
+
+describe('module 4', () => {
+  it('has nine lessons, a lesson with free writing and a check with one free answer', () => {
+    expect(LESSONS_M4).toHaveLength(9);
+    expect(LESSONS_M4.some((l) => l.sections.some((s) => s.kind === 'widget' && s.widget === 'lang.write'))).toBe(true);
+    expect(MODULE4_EXAM.tasks.filter((x) => x.kind === 'write')).toHaveLength(1);
+    expect(MODULE4_EXAM.tasks.filter((x) => x.kind === 'quiz')).toHaveLength(10);
+    // A check of quiz questions and free answers is still a module check, not a machine exam.
+    expect(isQuizCheck(MODULE4_EXAM)).toBe(true);
+    expect(WRITE_CHECK_M4.minWords).toBeLessThan(WRITE_CHECK_M4.maxWords);
+  });
+
+  it('builds the sentence of each situation, real or imagined, and the mistake with would', () => {
+    expect(worldSentence('portuguese', 'imagined', 'if')).toBe('If I spoke better Portuguese, I’d feel at home here sooner.');
+    expect(worldSentence('mum', 'real', 'if')).toBe('If she comes in May, we’ll show her the tile workshop.');
+    expect(worldSentence('here', 'imagined', 'wish')).toBe('I wish my mum were here.');
+    expect(wouldIf('time')).toBe('If I would have more free time, I’d learn to sail.');
+    const broken = runWorlds({ situation: 'here', mode: 'if', likely: 'imagined' }, new Set(['would-if']));
+    expect(broken.at(-1)!.stop?.tool).toBe('If my mum would be here, she’d love the light.');
+    for (const sit of Object.keys(SITUATIONS) as WorldSituation[]) {
+      const sentence = worldSentence(sit, 'imagined', 'if');
+      expect(conditionalSlip(sentence), sentence).toBeNull();
+      expect(conditionalSlip(wouldIf(sit))?.kind, sit).toBe('wouldIf');
+    }
+  });
+
+  it('keeps every object of the worlds scene inside the canvas on a phone and a wide screen', () => {
+    for (const narrow of [false, true]) for (const situation of Object.keys(SITUATIONS)) for (const mode of ['if', 'wish']) for (const likely of ['imagined', 'real']) for (const br of [[], ['would-if']]) {
+      const p = { situation, mode, likely };
+      for (const f of runWorlds(p, new Set(br))) for (const o of worldsScene.objects!(f, { narrow, p, animate: false })) if (o.x !== undefined) {
+        expect(o.x, o.key).toBeGreaterThanOrEqual(0);
+        expect(o.x + (o.w ?? 0), `${o.key} ${situation} ${mode} ${likely} narrow=${narrow}`).toBeLessThanOrEqual(narrow ? 390 : 800);
+      }
+    }
+  });
+});
+
+describe('tap a word', () => {
+  const file = join(process.cwd(), 'public/media/en-b1/gloss.json');
+
+  it('keys words without punctuation and with a straight apostrophe', () => {
+    expect(glossKey('“I’d')).toBe("i'd");
+    expect(glossKey('Lisbon,')).toBe('lisbon');
+  });
+
+  it('has an entry for every word of the course recordings', () => {
+    expect(existsSync(file)).toBe(true);
+    const g = JSON.parse(readFileSync(file, 'utf8')) as Glossary;
+    const missing = new Set<string>();
+    for (const clip of AUDIO.clips) for (const l of clip.lines) for (const w of l.text.match(/[A-Za-z][A-Za-z’'-]*[A-Za-z]|[A-Za-z]/g) ?? []) {
+      if (!lookup(g, w)) missing.add(glossKey(w));
+    }
+    expect([...missing]).toEqual([]);
+    for (const lemma of Object.values(g.forms)) expect(g.entries[lemma], lemma).toBeTruthy();
+    expect(lookup(g, 'booked')?.lemma).toBe('book');
+  });
+});

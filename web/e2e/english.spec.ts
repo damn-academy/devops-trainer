@@ -37,7 +37,7 @@ for (const [label, width, lang] of [['desktop', 1366, 'ru'], ['phone', 390, 'ru'
       await expect(page.locator('.track-level.coming')).toHaveCount(5);
       await shot(page, `${label}-02-track`);
       await page.locator('a.course-card[href="#/course/en-b1"]').click();
-      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(25);
+      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(34);
       await shot(page, `${label}-03-course-b1`);
     });
 

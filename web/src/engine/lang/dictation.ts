@@ -134,7 +134,7 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
         r.passed && !r.counts.punctuation ? h('p.lang-good', {}, t(S.dictationPerfect))
           : heard && spelled ? h('p.lang-good', {}, t(S.dictationHeard))
           : h('p', {}, t(fmt(S.dictationSummary, { right: score, total }))),
-        compare,
+        ...(compare ? [compare] : []),
         done && !r.passed ? renderReview(r.ops) : renderOps(r.ops, done),
       );
       check.disabled = true;

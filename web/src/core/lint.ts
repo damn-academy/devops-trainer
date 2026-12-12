@@ -359,7 +359,8 @@ export function lintRegistry(reg: Registry): LintIssue[] {
     for (const t of ex.tasks) {
       if (t.kind === 'quiz') lintQuizItem(t.item, `exam ${ex.id}.${t.id}`, issues);
       else if (t.kind === 'task') lintTask(t.task, `exam ${ex.id}.${t.id}`, issues);
-      else lintRealTask(t.real, ex, `exam ${ex.id}.${t.id}`, issues);
+      else if (t.kind === 'real') lintRealTask(t.real, ex, `exam ${ex.id}.${t.id}`, issues);
+      else if (!t.write.brief.ru.trim() || !t.write.brief.en.trim()) issues.push({ level: 'error', where: `exam ${ex.id}.${t.id}`, msg: 'a free answer needs a brief in both languages' });
     }
   }
   return issues;

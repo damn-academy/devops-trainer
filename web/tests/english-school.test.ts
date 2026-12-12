@@ -11,6 +11,7 @@ import { AUDIO, clipText } from '../src/blocks/en-b1/data';
 import { LESSONS, MODULE2_EXAM } from '../src/blocks/en-b1/lessons';
 import { LESSONS_M1, MODULE1_EXAM } from '../src/blocks/en-b1/lessons-m1';
 import { LESSONS_M3, MODULE3_EXAM } from '../src/blocks/en-b1/lessons-m3';
+import { LESSONS_M4 } from '../src/blocks/en-b1/lessons-m4';
 import { DIALOGUE_M1, NEWCOMER_SCENARIO } from '../src/blocks/en-b1/data-m1';
 import { TOUR_SCENARIO } from '../src/blocks/en-b1/data-m3';
 import { forPhrase, nowSentence, nowTenseFor, runNow, nowlineScene, sincePhrase, startMonth } from '../src/blocks/en-b1/nowline';
@@ -54,15 +55,16 @@ describe('the languages shelf and the track kind', () => {
     expect(el.querySelector('a.course-card')?.getAttribute('href')).toBe('#/course/en-b1');
   });
 
-  it('renders the B1 course with modules 1 to 3 and the other modules coming', () => {
+  it('renders the B1 course with modules 1 to 4 and the other modules coming', () => {
     const el = coursePage('en-b1').el;
-    expect([...el.querySelectorAll('a.course-card')].filter((a) => a.getAttribute('href')?.includes('/lesson/'))).toHaveLength(LESSONS_M1.length + 9 + LESSONS_M3.length);
+    expect([...el.querySelectorAll('a.course-card')].filter((a) => a.getAttribute('href')?.includes('/lesson/'))).toHaveLength(LESSONS_M1.length + 9 + LESSONS_M3.length + LESSONS_M4.length);
     // Each module ends with its check, which counts towards the certificate.
     expect(el.querySelector('a[href*="en-b1.m1.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m2.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m3.check"]')).not.toBeNull();
+    expect(el.querySelector('a[href*="en-b1.m4.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m2.check"]')?.textContent).not.toMatch(/машин|machine/);
-    expect(el.querySelectorAll('.course-module.coming')).toHaveLength(7);
+    expect(el.querySelectorAll('.course-module.coming')).toHaveLength(6);
     expect(el.querySelector('nav.crumbs a')?.getAttribute('href')).toBe('#/track/english');
   });
 });
@@ -124,7 +126,7 @@ describe('rendered lesson audio', () => {
       if (typeof v === 'string' && (key === 'clip' || key === 'audio')) used.add(v);
       else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) visit(x, Array.isArray(v) ? key : k);
     };
-    visit([...LESSONS_M1, ...LESSONS, ...LESSONS_M3]);
+    visit([...LESSONS_M1, ...LESSONS, ...LESSONS_M3, ...LESSONS_M4]);
     expect(used.size).toBeGreaterThan(25);
     for (const id of used) expect(ids.has(id), id).toBe(true);
   });
