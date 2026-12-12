@@ -496,6 +496,8 @@ describe('choice questions keep the chosen option over a reload (persona pass of
     await new Promise((r) => setTimeout(r, 0));
     const b = document.createElement('div');
     mountQuiz(b, q as never, { context: 'lesson' });
+    // The restored answer is graded again in the next task.
+    await new Promise((r) => setTimeout(r, 0));
     expect(b.querySelector<HTMLInputElement>(`input[value="${right}"]`)!.checked).toBe(true);
     expect(b.querySelector('.q-result.ok')).not.toBeNull();
     const c = document.createElement('div');
