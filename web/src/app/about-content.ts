@@ -701,10 +701,10 @@ const CONTRIBUTE: AboutPageDef = {
       'license',
       bi('Лицензия', 'Licence'),
       p(
-        'Платформа распространяется по лицензии Apache-2.0, и всё, что вы присылаете, принимается под той же лицензией. Сторонние компоненты сохраняют свои лицензии: эмулятор v86 распространяется по лицензии BSD-2-Clause, пакеты Alpine и ядро Linux по своим лицензиям, которые скрипт сборки образа записывает в манифест рядом с каждым скачанным файлом.',
+        'Платформа распространяется по лицензии Apache-2.0, и всё, что вы присылаете, принимается под той же лицензией. Сторонние компоненты сохраняют свои лицензии: эмулятор v86 распространяется по лицензии BSD-2-Clause, пакеты Alpine и ядро Linux по своим лицензиям, которые скрипт сборки образа записывает в манифест рядом с каждым скачанным файлом. Тренажёры корректуры распознают формы слов с помощью библиотеки Az.js по словарю OpenCorpora, который распространяется по лицензии CC BY-SA, а образец типографики для сравнения строит библиотека typograf (лицензия MIT).',
       ),
       p(
-        'The platform is distributed under the Apache-2.0 licence, and everything you send is accepted under the same licence. Third-party components keep their licences: the v86 emulator is under BSD-2-Clause, and Alpine packages and the Linux kernel are under their own licences, which the image build script records in the manifest next to each downloaded file.',
+        'The platform is distributed under the Apache-2.0 licence, and everything you send is accepted under the same licence. Third-party components keep their licences: the v86 emulator is under BSD-2-Clause, and Alpine packages and the Linux kernel are under their own licences, which the image build script records in the manifest next to each downloaded file. The proofreading trainers recognise word forms with the Az.js library and the OpenCorpora dictionary, which is under CC BY-SA, and the typographic reference they compare with is built by the typograf library (MIT licence).',
       ),
     ),
   ],

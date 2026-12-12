@@ -1385,7 +1385,7 @@ export type NewEvent =
   | { kind: 'lesson.open'; lesson: LessonId }
   | { kind: 'section.done'; lesson: LessonId; section: string }
   | { kind: 'lesson.done'; lesson: LessonId; concepts: ConceptId[] }
-  | { kind: 'quiz.answer'; item: string; correct: boolean; score: number; confidence: Confidence; first: boolean; concepts: ConceptId[]; context: 'lesson' | 'review' | 'placement' | 'exam' }
+  | { kind: 'quiz.answer'; item: string; correct: boolean; score: number; confidence: Confidence; first: boolean; concepts: ConceptId[]; context: 'lesson' | 'review' | 'placement' | 'exam'; /** The answer itself, so a lesson can show it again after a reload. */ answer?: unknown }
   | { kind: 'task.pass'; task: string; lesson?: LessonId; hintLevel: number; docStep: DocStep; docOpened: boolean; concepts: ConceptId[]; source?: DocSource }
   | { kind: 'hint.open'; task: string; hint: HintLevel }
   | { kind: 'doc.open'; page: string; source: DocSource; anchor?: string; via: 'terminal' | 'docref' | 'search' | 'hint' | 'exam' | 'glossary' }

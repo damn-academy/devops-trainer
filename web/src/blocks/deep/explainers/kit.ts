@@ -120,6 +120,8 @@ export interface Scene<S> {
   knobs: Knob[];
   breaks?: Brk[];
   breakTitle?: Bi;
+  /** The heading over the stop of a break, where "Stopped" does not fit (a language slip, not a failing system). */
+  stopTitle?: Bi;
   actions?: Act[];
   asks?: Ask[];
   cards: Record<string, Card>;
@@ -591,7 +593,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     if (!stage) wrapEl.append(h('div.dx-stage', {}, svg));
     wrapEl.append(h('p.dx-hint', {}, t(L.hint)));
 
-    if (f.stop) wrapEl.append(h('div.dx-stop', { role: 'status' }, h('p.dx-ask-title', {}, t(L.stoppedAt)), h('pre.dx-tool', {}, f.stop.tool), h('p', {}, t(f.stop.note))));
+    if (f.stop) wrapEl.append(h('div.dx-stop', { role: 'status' }, h('p.dx-ask-title', {}, t(scene.stopTitle ?? L.stoppedAt)), h('pre.dx-tool', {}, f.stop.tool), h('p', {}, t(f.stop.note))));
 
     const below = scene.below?.(f, p, api, frames, index);
     if (below) wrapEl.append(below);

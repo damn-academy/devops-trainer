@@ -2,11 +2,13 @@
 // [answer|variant]. With a clip it is a listening task on the words that
 // carry the difficulty, usually weak forms (had, was, to, an); without a clip
 // it is a production task: the learner builds the form, with the base verb
-// given in brackets in the text, or completes an English sentence that
-// translates a Russian one. After checking, every wrong gap says why.
+// given in brackets in the text, or completes an English sentence from a cue:
+// a Russian sentence to translate in the Russian interface, a description of
+// the meaning in the English one, which serves learners of any first
+// language. After checking, every wrong gap says why.
 
 import { h } from '../../core/dom';
-import { fmt, t } from '../../core/i18n';
+import { fmt, t, type Bi } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import { mountPlayer, type Player } from '../audio/player';
 import { loadDraft, saveDraft } from '../trainers/storage';
@@ -18,8 +20,9 @@ export interface GapsProps {
   course?: string;
   /** The clip to listen to; without one the task is written, not heard. */
   clip?: string;
-  /** The text with gaps: "the train [had] just left". Lines are separated by blank lines. */
-  text: string;
+  /** The text with gaps: "the train [had] just left". Lines are separated by blank lines. A Bi
+   * carries cues of its own per interface; the gaps must be the same in both halves. */
+  text: string | Bi;
 }
 
 /** A gap; `why`, written as a last variant starting with ?, says why another answer is wrong. */
@@ -45,7 +48,7 @@ export function mountGaps(el: HTMLElement, p: GapsProps, ctx: WidgetCtx): Mounte
   const inputs: { input: HTMLInputElement; gap: Gap }[] = [];
   let n = 0;
   const notes: HTMLElement[] = [];
-  const para = h('div.lang-gaps', { lang: 'en' }, ...p.text.split(/\n\s*\n/).map((block) => h('p', {}, ...parseGaps(block).map((x) => {
+  const para = h('div.lang-gaps', { lang: 'en' }, ...(typeof p.text === 'string' ? p.text : t(p.text)).split(/\n\s*\n/).map((block) => h('p', {}, ...parseGaps(block).map((x) => {
     if (typeof x === 'string') return x;
     const input = h('input.lang-gap', { type: 'text', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', 'aria-label': t(fmt(S.gapLabel, { n: ++n })), size: Math.max(3, x.answer.length + 1), oninput: (e: Event) => { const i = e.target as HTMLInputElement; i.size = Math.max(3, x.answer.length + 1, i.value.length + 1); } }) as HTMLInputElement;
     const note = h('span.lang-gap-note.small', { 'aria-live': 'polite' });

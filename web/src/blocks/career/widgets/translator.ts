@@ -8,7 +8,7 @@ import { clear, h, icon, put } from '../../../core/dom';
 import { bi, fmt, lang, t } from '../../../core/i18n';
 import { store } from '../../../core/store';
 import type { Mounted, WidgetReg } from '../../../core/types';
-import { ANSWER_PARTS, commandShare, coveredPoints, INTERVIEW_RUBRIC, parseGrader, PART_TITLES, verifyScores, type CriterionScore } from '../../../engine/quiz/rubric';
+import { ANSWER_PARTS, commandShare, coveredPoints, INTERVIEW_RUBRIC, parseGrader, rubricLines, PART_TITLES, verifyScores, type CriterionScore } from '../../../engine/quiz/rubric';
 import { prose } from './ui';
 import { aiChat, aiReady } from '../ai';
 import { cardById, type InterviewCard } from '../data/questions';
@@ -37,16 +37,39 @@ const T = {
   progress: bi('Засчитано карточек: {n}', 'Cards counted: {n}'),
 };
 
+const GRADER = {
+  ru: {
+    intro: 'Оцените один ответ кандидата на позицию начинающего DevOps-инженера. Ответьте только JSON, без пояснений.',
+    question: 'Вопрос',
+    points: 'Ключевые пункты',
+    model: 'Образцовый ответ',
+    rubric: 'Рубрика (каждый критерий от 0 до 3):',
+    evidence: 'Для каждого балла выше 1 укажите "evidence": точную цитату из ответа кандидата. Пишите "note" и "summary" по-русски. Схема:',
+    answer: 'Ответ кандидата',
+  },
+  en: {
+    intro: 'You grade one answer of a junior DevOps candidate. Reply with JSON only, no prose.',
+    question: 'Question',
+    points: 'Key points',
+    model: 'Model answer',
+    rubric: 'Rubric (score 0-3 each):',
+    evidence: 'For every score above 1 give "evidence": an exact quote from the candidate answer. Write "note" and "summary" in English. Schema:',
+    answer: 'Candidate answer',
+  },
+} as const;
+
+/** The grading request in the interface language; JSON keys and criterion ids stay the same. */
 function graderPrompt(card: InterviewCard, answer: string): string {
-  const crit = INTERVIEW_RUBRIC.criteria.map((c) => `- ${c.id}: ${c.anchors.map((a, i) => `${i}=${a.en}`).join('; ')}`).join('\n');
+  const L = lang();
+  const G = GRADER[L];
   return [
-    'You grade one answer of a junior DevOps candidate. Reply with JSON only, no prose.',
-    `Question: ${card.question.en}`,
-    `Key points: ${card.points.map((p) => p.text.en).join('; ')}`,
-    `Model answer: ${ANSWER_PARTS.map((p) => card.model[p].en).join(' ')}`,
-    `Rubric (score 0-3 each):\n${crit}`,
-    'For every score above 1 give "evidence": an exact quote from the candidate answer. Schema: {"answers":[{"q":"<id>","criteria":[{"id":"correctness","score":2,"evidence":"…","note":"…"}]}],"summary":{"strong":["…"],"work_on":["…"]}}',
-    `Candidate answer (${lang()}):\n"""${answer}"""`,
+    G.intro,
+    `${G.question}: ${card.question[L]}`,
+    `${G.points}: ${card.points.map((p) => p.text[L]).join('; ')}`,
+    `${G.model}: ${ANSWER_PARTS.map((p) => card.model[p][L]).join(' ')}`,
+    `${G.rubric}\n${rubricLines(INTERVIEW_RUBRIC, L, '=').join('\n')}`,
+    `${G.evidence} {"answers":[{"q":"<id>","criteria":[{"id":"correctness","score":2,"evidence":"…","note":"…"}]}],"summary":{"strong":["…"],"work_on":["…"]}}`,
+    `${G.answer}:\n"""${answer}"""`,
   ].join('\n\n');
 }
 

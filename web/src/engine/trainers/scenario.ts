@@ -11,7 +11,7 @@
 // the fear of speaking), and mistakes are shown as the next step.
 
 import { matchQuote, verifyScores, clampScore, type CriterionScore } from '../quiz/rubric';
-import type { Bi } from '../../core/i18n';
+import { lang, type Bi } from '../../core/i18n';
 
 export interface ScenarioCriterion {
   id: string;
@@ -37,7 +37,11 @@ export interface Scenario {
   /** Lines the character may draw on, varied each time so the learner meets the pattern with other words. */
   variations?: string[];
   criteria: ScenarioCriterion[];
-  /** The language of the debrief notes: 'en' or 'ru' (a Russian gloss follows English). */
+  /**
+   * The language of the debrief notes: 'en', or 'en+ru' for a short Russian
+   * gloss after English, given only in the Russian interface: the English
+   * interface is for learners of any first language.
+   */
   debriefLanguage?: 'en' | 'en+ru';
   /** Turns after which the character wraps up. */
   maxTurns?: number;
@@ -84,7 +88,7 @@ export function debriefPrompt(s: Scenario, turns: readonly Turn[]): string {
     ...s.criteria.map((c) => `- ${c.id}: ${c.rubric}`),
     `For every score above 1, quote the learner's exact words as evidence (copy them from a LEARNER line). Without a quote, the score is at most 1.`,
     `Start with what went well. Then give at most three next steps, each with the learner's sentence and a corrected version.`,
-    s.debriefLanguage === 'en+ru' ? `Write the notes in simple English (B1), and after each next step add a short Russian gloss in brackets.` : `Write the notes in simple English.`,
+    s.debriefLanguage === 'en+ru' && lang() === 'ru' ? `Write the notes in simple English (B1), and after each next step add a short Russian gloss in brackets.` : `Write the notes in simple English.`,
     `Answer with JSON only, no prose around it:`,
     `{"scores":[{"id":"<criterion id>","score":0,"evidence":"<learner's words or null>","note":"<one sentence>"}],"well":["..."],"next":[{"said":"...","better":"...","why":"..."}]}`,
     '',
@@ -157,7 +161,7 @@ export function copyScenarioPrompt(s: Scenario, seed: number): string {
     `Start with what went well. Score each criterion from 0 to 3, and for every score above 1 quote my exact words as evidence:`,
     ...s.criteria.map((c) => `- ${c.id}: ${c.rubric}`),
     `Then give at most three next steps, each as "you said → better" with a short reason.`,
-    s.debriefLanguage === 'en+ru' ? `Write the feedback in simple English (B1), and after each next step add a short Russian gloss in brackets.` : `Write the feedback in simple English.`,
+    s.debriefLanguage === 'en+ru' && lang() === 'ru' ? `Write the feedback in simple English (B1), and after each next step add a short Russian gloss in brackets.` : `Write the feedback in simple English.`,
     `At the very end, add this JSON block so I can paste it into my course page, with my turns copied exactly:`,
     '```json',
     `{"learner":["<each of my turns, word for word>"],"scores":[{"id":"<criterion id>","score":0,"evidence":"<my words or null>","note":"<one sentence>"}],"well":["..."],"next":[{"said":"...","better":"...","why":"..."}]}`,

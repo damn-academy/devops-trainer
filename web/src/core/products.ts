@@ -140,8 +140,8 @@ export const PRODUCTS: Product[] = [
     hidden: true,
     title: bi('Новости', 'News'),
     summary: bi(
-      'Курс 1 профессии «Журналист»: как отобрать новость, отделить факт от мнения, назвать источник, процитировать человека, написать лид и заголовок, не ошибиться в числах и исправить ошибку. В конце — тестовое задание, как при приёме в редакцию.',
-      'Course 1 of the journalist profession: choosing news, separating fact from opinion, naming sources, quoting people, writing the lede and the headline, getting numbers right and correcting mistakes. It ends with a test assignment of the kind newsrooms give applicants.',
+      'Курс 1 профессии «Журналист»: как отобрать новость, отделить факт от мнения и слуха, назвать источник, процитировать человека, написать лид и заголовок, не ошибиться в числах и исправить ошибку. К каждой теме есть письменное задание, а в конце — тестовое задание, как при приёме в редакцию, и обновление новости после новых фактов.',
+      'Course 1 of the journalist profession: choosing news, separating fact from opinion and rumour, naming sources, quoting people, writing the lede and the headline, getting numbers right and correcting mistakes. Every topic has a writing task, and the course ends with a test assignment of the kind newsrooms give applicants and an update of the story after new facts.',
     ),
   },
   {
@@ -401,7 +401,7 @@ export const PRODUCTS: Product[] = [
     category: 'languages',
     title: bi('Английский B1: самостоятельный пользователь', 'English B1: independent user'),
     summary: bi('Курс уровня B1 в линейке общего английского.', 'The B1 level of General English.'),
-    subtitle: bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Подробнее». Сейчас открыты модули 1 и 2: «Что с вами уже случалось» и «Рассказы о прошлом».', 'Rules and explanations are in English. Modules 1 and 2, “Life so far” and “Narratives”, are open.'),
+    subtitle: bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Подробнее». Сейчас открыты модули с первого по третий: «Что с вами уже случалось», «Рассказы о прошлом» и «Как всё устроено и делается».', 'Rules and explanations are in English. Modules 1 to 3, “Life so far”, “Narratives” and “Processes”, are open.'),
   },
   {
     kind: 'workshop',

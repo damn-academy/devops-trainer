@@ -133,12 +133,23 @@ export function lessonPage(id: string, focusSection?: string): Page {
     });
     if (left.length) leftList.append('.');
   };
+  // Text and callouts count when they are seen. A learner who goes straight to
+  // a task (a click into its field scrolls the page past the text) has passed
+  // the reading above it, so finishing the task counts that reading too;
+  // otherwise the lesson stayed open with «Осталось пройти: текст урока»
+  // until a reload happened to show the text (review round of 11.12.2026).
+  const readByView = (s: Section) => s.kind === 'callout' || (s.kind === 'text' && !(standaloneCourse && s.step === 'practice'));
+  const record = (sid: string) => {
+    if (doneSet.has(sid)) return;
+    doneSet.add(sid);
+    store.record({ kind: 'section.done', lesson: lesson.id, section: sid });
+    body.querySelector(`#s-${CSS.escape(sid)}`)?.classList.add('seen');
+  };
   const markDone = (sid: string) => {
-    if (!doneSet.has(sid)) {
-      doneSet.add(sid);
-      store.record({ kind: 'section.done', lesson: lesson.id, section: sid });
-      updateBar();
-    }
+    const at = sections.findIndex((s) => s.id === sid);
+    if (at >= 0 && !readByView(sections[at])) sections.slice(0, at).filter(readByView).forEach((s) => record(s.id));
+    record(sid);
+    updateBar();
     updateLeft();
     if (!finished() && sections.every((s) => doneSet.has(s.id))) {
       store.record({ kind: 'lesson.done', lesson: lesson.id, concepts: lesson.introduces });
