@@ -8,6 +8,7 @@
 // and names stay the same.
 
 import type { DrillSet, HeadlineItem, QuoteItem, StoryAssignment } from '../engine/newsroom/drills';
+import { news2Data } from './news2-data';
 
 type Lang = 'ru' | 'en';
 
@@ -327,7 +328,7 @@ function build(lang: Lang) {
       facts: [
         { id: 'fare', text: p('Проезд в автобусах дорожает', 'Bus fares go up'), essential: true, marks: p(['проезд|билет|автобус', 'подорож|вырас|повыс|поднял|подним|увелич|дорож|рост|будет стоить|стоит|56'], ['fare|ticket|bus', 'rise|rising|rais|climb|higher|jump|up|increase|hike|cost more|dearer']) },
         { id: 'double', text: p('Проезд дорожает вдвое', 'Fares double'), wrong: true, figure: true, marks: p(['вдвое|в два раза|в 2 раза|в полтора раза|в 1[,.]5 раза|наполовину|(?<![\\d,.])(?!12\\s?%)\\d+(?:[,.]\\d+)?\\s?%'], ['double|twice|two-?fold|one and a half times|1\\.5 times|by half|(?<![\\d,.])(?!12\\s?%)\\d+(?:[,.]\\d+)?\\s?%']), explain: p('Проезд дорожает на 12 %; на 20 % дорожает только проездной на месяц.', 'Fares rise by 12%; only the monthly pass goes up by 20%.') },
-        { id: 'greedy', text: p('Оценка в заголовке', 'A judgement in the headline'), wrong: true, figure: true, marks: p(['жадн|грабител|грабёж|грабеж|обдир|наглый|наглые|ни с чем|на поводу|в карман|наплевал|игнорир'], ['greedy|rip-?off|daylight robbery|outrageous|ignor|fleec|gouge|in the pocket|snub']), explain: p('Оценка совета — мнение автора, а не новость.', 'Judging the council is the writer’s opinion, not news.') },
+        { id: 'greedy', text: p('Оценка в заголовке', 'A judgement in the headline'), wrong: true, figure: true, marks: p(['жадн|грабител|грабёж|грабеж|обдир|обира|обобрал|наглый|наглые|ни с чем|на поводу|в карман|наплевал|игнорир'], ['greedy|rip-?off|daylight robbery|outrageous|ignor|fleec|gouge|in the pocket|snub']), explain: p('Оценка совета — мнение автора, а не новость.', 'Judging the council is the writer’s opinion, not news.') },
         { id: 'nokids', text: p('Льготы отменят', 'Discounts are scrapped'), wrong: true, marks: p(['льгот', 'отмен|лишат|лишили|без льгот|не будет'], ['discount|concession', 'scrap|end|lose|cut|abolish|stripped']), unless: p(['сохран|не отмен|не лиш'], ['stay|keep|remain|retain|not (?:be )?(?:cut|scrapped|lost)']), explain: p('Льготы сохранятся.', 'The discounts stay.') },
       ],
     },
@@ -502,7 +503,7 @@ export function news1Data(language: Lang): News1Data {
   return language === 'en' ? EN : RU;
 }
 
-/** Every drill set in a language, by id. */
+/** Every drill set of the journalist courses in a language, by id. */
 export function drillSet(id: string, language: Lang): DrillSet | undefined {
-  return Object.values(news1Data(language).drills).find((d) => d.id === id);
+  return [...Object.values(news1Data(language).drills), ...Object.values(news2Data(language).drills)].find((d) => d.id === id);
 }

@@ -120,7 +120,7 @@ export const PRODUCTS: Product[] = [
       'Профессия целиком: от новостной заметки до расследования, от проверки фактов до работы главного редактора, с практикой в симуляторе редакции.',
       'The whole profession: from a news item to an investigation, from fact-checking to running a newsroom, with practice in a newsroom simulator.',
     ),
-    courses: ['journalist-0', 'journalist-1'],
+    courses: ['journalist-0', 'journalist-1', 'journalist-2'],
   },
   {
     kind: 'course',
@@ -142,6 +142,17 @@ export const PRODUCTS: Product[] = [
     summary: bi(
       'Курс 1 профессии «Журналист»: как отобрать новость, отделить факт от мнения и слуха, назвать источник, процитировать человека, написать лид и заголовок, не ошибиться в числах и исправить ошибку. К каждой теме есть письменное задание, а в конце — тестовое задание, как при приёме в редакцию, и обновление новости после новых фактов.',
       'Course 1 of the journalist profession: choosing news, separating fact from opinion and rumour, naming sources, quoting people, writing the lede and the headline, getting numbers right and correcting mistakes. Every topic has a writing task, and the course ends with a test assignment of the kind newsrooms give applicants and an update of the story after new facts.',
+    ),
+  },
+  {
+    kind: 'course',
+    id: 'journalist-2',
+    category: 'text-media',
+    hidden: true,
+    title: bi('Источники и интервью', 'Sources and interviews'),
+    summary: bi(
+      'Курс 2 профессии «Журналист»: у кого искать ответ и чем заинтересован каждый источник, как договориться об условиях разговора, как подготовить вопросы, разговорить уклончивого собеседника и выдержать враждебного, как говорить с детьми и пострадавшими и не исказить слова в расшифровке. В курсе два интервью, где вы сами выбираете вопросы, и письменное задание к каждой теме.',
+      'Course 2 of the journalist profession: whom to ask and what each source has at stake, how to agree the terms of a conversation, how to prepare questions, get an evasive person to answer and stay calm with a hostile one, how to talk to children and victims, and how not to distort words in a transcript. The course has two interviews in which you choose the questions, and a writing task for every topic.',
     ),
   },
   {

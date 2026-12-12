@@ -134,6 +134,10 @@ export interface TextFact {
   explain?: string;
   /** A wrong figure: wrong wherever it stands, even next to a word of doubt or a source. */
   figure?: boolean;
+  /** The wrong statement identifies a person who must stay anonymous: it is listed under its own check. */
+  privacy?: boolean;
+  /** Also read the sentence together with a follow-up one («Об этом рассказала Соль»): an attribution there counts too. */
+  pair?: boolean;
 }
 
 const prepared = (s: string) => maskNumbers(norm(s));
@@ -173,7 +177,10 @@ const DENIED = [
 
 /** A wrong fact counts as stated only in a sentence that asserts it: a sentence that reports it as someone's claim, a doubt or a denial does not. A wrong figure is wrong anywhere. */
 export function statesAsFact(f: TextFact, text: string, headline = false): string | null {
-  for (const s of sentencesOf(text)) {
+  const all = sentencesOf(text);
+  // A follow-up sentence («Об этом также рассказала Соль») belongs to the one before it.
+  const read = f.pair ? all.map((s, i) => (FOLLOW_UP.test((all[i + 1] ?? '').trim()) ? `${s} ${all[i + 1]}` : s)) : all;
+  for (const s of read) {
     if (!states(f, s)) continue;
     if (f.figure) return s;
     const n = norm(s);
@@ -187,6 +194,8 @@ export function statesAsFact(f: TextFact, text: string, headline = false): strin
   }
   return null;
 }
+
+const FOLLOW_UP = /^(?:об этом|это|так|такие|эти|она|он|this|that|these|she|he)(?![\p{L}])/iu;
 
 /** Words that turn a doubt into the writer's own conclusion. */
 const ASSERTS = ['действительно|похоже|видимо|судя по всему|очевидно|на самом деле', 'indeed|apparently|clearly|evidently|in fact|it seems|seemingly'].join('|');

@@ -338,9 +338,14 @@ describe('test assignment, part 2', () => {
   });
   it('the old date, the old count and the old bus time are caught', () => {
     const r = checkUpdate(S, PUBLISHED, LINE, HL, PUBLISHED, NOTE);
-    expect(r.story.wrong.map((w) => w.id)).toEqual(expect.arrayContaining(['old-date', 'old-count']));
+    // The outdated date and count are listed sentence by sentence under the outdated check, not once among wrong facts.
+    expect(r.story.wrong.map((w) => w.id)).not.toContain('old-date');
     expect(r.story.missing).toContain('when');
-    expect(r.stale.length).toBe(1);
+    const samples = r.stale.map((x) => x.sample).join(' | ');
+    expect(samples).toMatch(/1 февраля/);
+    expect(samples).toMatch(/620/);
+    expect(samples).toMatch(/12:30/);
+    expect(r.passed).toBe(false);
   });
   it('no correction is needed when the published story had no count, and a date change is not an error', () => {
     const noCount = PUBLISHED.replace('620 учеников', 'ученики');
@@ -379,6 +384,12 @@ const ctx = (): WidgetCtx & { done: number } => {
   return c as unknown as WidgetCtx & { done: number };
 };
 const noAi = { status: { configured: false }, stream: () => { throw new Error('no'); } } as never;
+/** Paste a grade from the learner's chat into the widget: every criterion gets `score`, with a quote from `text` as evidence. */
+const pasteGrade = (el: HTMLElement, ids: string[], text: string, score: number) => {
+  const paste = el.querySelector('.nr-paste') as HTMLTextAreaElement;
+  paste.value = JSON.stringify({ answers: [{ q: '1', criteria: ids.map((id) => ({ id, score, evidence: text.slice(0, 40) })) }] });
+  ([...el.querySelectorAll('button')].find((b) => b.textContent === 'Принять ответ' || b.textContent === 'Accept the answer') as HTMLButtonElement).click();
+};
 
 describe('writing widgets', () => {
   it('news.write keeps the draft, shows the cut test and completes on a passing text', () => {
@@ -394,9 +405,17 @@ describe('writing widgets', () => {
     mountWrite(again, { task: 'w.structure' }, ctx(), noAi);
     expect((again.querySelector('textarea') as HTMLTextAreaElement).value).toBe(GOOD.ru['w.structure'].text);
     ([...el.querySelectorAll('button')].find((b) => b.textContent === 'Проверить текст') as HTMLButtonElement).click();
-    expect(c.done).toBe(1);
     expect(el.textContent).toContain('Сокращение снизу');
     expect(el.textContent).toContain('Зачтено');
+    // The trainer's pass alone does not complete the lesson: the rubric grade must pass too.
+    expect(c.done).toBe(0);
+    const ids = news1Writing('ru').tasks.structure.rubric.criteria.map((x) => x.id);
+    pasteGrade(el, ids, GOOD.ru['w.structure'].text, 1);
+    expect(c.done).toBe(0);
+    expect(el.textContent).toMatch(/не меньше 2.из.3/u);
+    ([...el.querySelectorAll('button')].find((b) => b.textContent === 'Проверить текст') as HTMLButtonElement).click();
+    pasteGrade(el, ids, GOOD.ru['w.structure'].text, 3);
+    expect(c.done).toBe(1);
   });
   it('news.write with several fields checks each', () => {
     setLang('en');
@@ -409,6 +428,7 @@ describe('writing widgets', () => {
     const g = GOOD.en['w.headlines'];
     [g.headline, g.subhead, g.push].forEach((v, i) => { inputs[i].value = v; inputs[i].dispatchEvent(new Event('input')); });
     ([...el.querySelectorAll('button')].find((b) => b.textContent === 'Check the text') as HTMLButtonElement).click();
+    pasteGrade(el, news1Writing('en').tasks.headlines.rubric.criteria.map((x) => x.id), g.headline, 3);
     expect(c.done).toBe(1);
     setLang('ru');
   });
@@ -430,6 +450,7 @@ describe('writing widgets', () => {
     text.value = UPDATED; text.dispatchEvent(new Event('input'));
     note.value = NOTE; note.dispatchEvent(new Event('input'));
     ([...el2.querySelectorAll('button')].find((b) => b.textContent === 'Сдать обновление редактору') as HTMLButtonElement).click();
+    pasteGrade(el2, news1Writing('ru').SECOND.rubric.criteria.map((x) => x.id), UPDATED, 3);
     expect(c.done).toBe(1);
   });
 });
