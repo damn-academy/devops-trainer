@@ -1332,6 +1332,493 @@
           "text": "send back. Faulty lamps are sent back to the workshop."
         }
       ]
+    },
+    {
+      "id": "story-choices",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "My mum called again last Sunday. She asked, as always, when I'm coming home. I miss her a lot, of course, and after the call I tried to imagine my life in London again."
+        },
+        {
+          "voice": "emma",
+          "text": "If I lived in London again, I'd see my mum every weekend, and I'd be there for her birthday dinners. I'd have my old friends around me. But I wouldn't have the river, the light or the sea, and I'd probably go back to my old job, which I never really enjoyed."
+        },
+        {
+          "voice": "emma",
+          "text": "Sometimes I wish I spoke better Portuguese. If I understood fast conversations, I'd feel at home here much sooner. And I wish my mum lived closer. If she didn't have her garden and her two cats, she'd probably move here too. She says so herself."
+        },
+        {
+          "voice": "emma",
+          "text": "Yesterday George asked me what I'd do if I had to choose today. Honestly, I'm not sure. But if my company offered me a job in London tomorrow, I don't think I'd take it, at least not this year."
+        },
+        {
+          "voice": "emma",
+          "text": "So I've made a plan, and this one is real. If I'm still happy here in the spring, I'll invite my mum for a whole month. And if she likes it, who knows? Maybe one day she'll stay."
+        }
+      ]
+    },
+    {
+      "id": "dict-m4-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "If I had more time, I'd learn to play the guitar."
+        }
+      ]
+    },
+    {
+      "id": "dict-m4-2",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "She'd be much happier if she lived near the sea."
+        }
+      ]
+    },
+    {
+      "id": "dict-m4-3",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "I wish I could speak Portuguese like a local."
+        }
+      ]
+    },
+    {
+      "id": "dict-m4-4",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "What would you do if you lost your job?"
+        }
+      ]
+    },
+    {
+      "id": "dict-m4-5",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "If we didn't have a car, we'd have to take the bus."
+        }
+      ]
+    },
+    {
+      "id": "gaps-would",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "If I had a free year, I'd spend it by the sea. My brother would laugh at me. He wouldn't leave his job, even if he could. But if I were him, I'd go tomorrow."
+        }
+      ]
+    },
+    {
+      "id": "shadow-m4-1",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "chunks": [
+            "If I had more time,",
+            "I'd learn to sail."
+          ],
+          "text": "If I had more time, I'd learn to sail."
+        }
+      ]
+    },
+    {
+      "id": "shadow-m4-2",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.88,
+          "chunks": [
+            "I'd love to live",
+            "by the sea."
+          ],
+          "text": "I'd love to live by the sea."
+        }
+      ]
+    },
+    {
+      "id": "shadow-m4-3",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "chunks": [
+            "What would you do",
+            "if you won?"
+          ],
+          "text": "What would you do if you won?"
+        }
+      ]
+    },
+    {
+      "id": "shadow-m4-4",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.88,
+          "chunks": [
+            "If I were you,",
+            "I'd say yes."
+          ],
+          "text": "If I were you, I'd say yes."
+        }
+      ]
+    },
+    {
+      "id": "shadow-m4-5",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "chunks": [
+            "I wish",
+            "I knew the answer."
+          ],
+          "text": "I wish I knew the answer."
+        }
+      ]
+    },
+    {
+      "id": "shadow-m4-6",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.88,
+          "chunks": [
+            "She wouldn't move,",
+            "even if she could."
+          ],
+          "text": "She wouldn't move, even if she could."
+        }
+      ]
+    },
+    {
+      "id": "shadow-m4-ph-1",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.88,
+          "chunks": [
+            "If they offered me the job,",
+            "I wouldn't turn it down."
+          ],
+          "text": "If they offered me the job, I wouldn't turn it down."
+        }
+      ]
+    },
+    {
+      "id": "shadow-m4-ph-2",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "chunks": [
+            "If I were you,",
+            "I wouldn't give up."
+          ],
+          "text": "If I were you, I wouldn't give up."
+        }
+      ]
+    },
+    {
+      "id": "shadow-m4-ph-3",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.88,
+          "chunks": [
+            "We've put off the trip",
+            "until next year."
+          ],
+          "text": "We've put off the trip until next year."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m4-01",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "George, can I ask you something? What would you do if you didn't have to work?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m4-02",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "If I didn't have to work, I'd travel for a year. I'd start in South America."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m4-03",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "Really? Would you miss Lisbon?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m4-04",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "Of course I would. If I lived somewhere else, I'd miss the light and the food here."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m4-05",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "I know what you mean. Is there anything you'd change about your life here?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m4-06",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "I wish I spoke Portuguese as well as you do. If I knew more words, I'd talk to my neighbours more."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m4-07",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "Your Portuguese isn't bad! But my mum keeps asking when I'm coming home. What would you do if you were me?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m4-08",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "If I were you, I'd invite her to Lisbon for a few weeks in the spring."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m4-09",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "That's a good idea. And what if she doesn't like it?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m4-10",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "Honestly, I think she'll love it. If she comes in May, we'll show her the tile workshop."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m4-11",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "You're right. I'll call her tonight. What would you show her first?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m4-12",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "I'd take her up to the castle first. The view would make her want to stay."
+        }
+      ]
+    },
+    {
+      "id": "word-imagine",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "imagine. I tried to imagine my life in London again."
+        }
+      ]
+    },
+    {
+      "id": "word-miss-sad",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "miss. I miss her a lot, of course."
+        }
+      ]
+    },
+    {
+      "id": "word-close-near",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "close. I wish my mum lived closer."
+        }
+      ]
+    },
+    {
+      "id": "word-probably",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "probably. I'd probably go back to my old job."
+        }
+      ]
+    },
+    {
+      "id": "word-honestly",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "honestly. Honestly, I'm not sure."
+        }
+      ]
+    },
+    {
+      "id": "word-offer",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "offer. My company offered me a job in London."
+        }
+      ]
+    },
+    {
+      "id": "word-choose",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "choose. What would you do if you had to choose today?"
+        }
+      ]
+    },
+    {
+      "id": "word-invite",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "invite. I'll invite my mum for a whole month."
+        }
+      ]
+    },
+    {
+      "id": "word-at-least",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "at least. I don't think I'd take it, at least not this year."
+        }
+      ]
+    },
+    {
+      "id": "word-feel-at-home",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "feel at home. I'd feel at home here much sooner."
+        }
+      ]
+    },
+    {
+      "id": "word-turn-down",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "turn down. If they offered me the job, I wouldn't turn it down."
+        }
+      ]
+    },
+    {
+      "id": "word-give-up",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "give up. If I were you, I wouldn't give up."
+        }
+      ]
+    },
+    {
+      "id": "word-put-off",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "put off. We've put off the trip until next year."
+        }
+      ]
+    },
+    {
+      "id": "word-go-back",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "go back. If I lived abroad, I'd go back home every summer."
+        }
+      ]
+    },
+    {
+      "id": "word-move-back",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "move back. If I lost my job here, I'd move back to London."
+        }
+      ]
+    },
+    {
+      "id": "word-come-up-with",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "come up with. She came up with a great idea for the weekend."
+        }
+      ]
+    },
+    {
+      "id": "word-work-out",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "work out. I can't work out what to do."
+        }
+      ]
+    },
+    {
+      "id": "word-carry-on",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "carry on. If it started to rain, would you carry on walking?"
+        }
+      ]
     }
   ]
 }

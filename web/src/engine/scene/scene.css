@@ -163,3 +163,5 @@
 @media (prefers-reduced-motion: reduce) {
   .sc-svg * { animation: none !important; transition: none !important; }
 }
+/* An imagined world: the dashed border of en-b1.x.worlds. */
+.sc-svg .sc-dream rect { stroke-dasharray: 8 5; }

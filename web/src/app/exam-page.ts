@@ -97,11 +97,11 @@ function fmtDate(iso: string): string {
 }
 
 function taskTitle(x: ExamTask): string {
-  return t(x.kind === 'quiz' ? x.item.prompt : x.kind === 'task' ? x.task.prompt : x.real.prompt);
+  return t(x.kind === 'quiz' ? x.item.prompt : x.kind === 'task' ? x.task.prompt : x.kind === 'write' ? x.write.brief : x.real.prompt);
 }
 
 function taskConcepts(x: ExamTask): string[] {
-  return (x.kind === 'quiz' ? x.item.concepts : x.kind === 'task' ? x.task.concepts : x.real.concepts) ?? [];
+  return (x.kind === 'quiz' ? x.item.concepts : x.kind === 'task' ? x.task.concepts : x.kind === 'write' ? x.write.concepts : x.real.concepts) ?? [];
 }
 
 /** The in-tab lab of an exam (Exam.inTab): the widget reports facts of its machines, the real cards judge them. */
@@ -214,6 +214,19 @@ export function examPage(id: string): Page {
         // A quiz check explains how to answer once, above the first question, not under each of them.
         if (check && i > 0) host.querySelector<HTMLElement>('.task-guide')?.setAttribute('hidden', '');
       }
+      else if (task.kind === 'write') {
+        // A free answer: the engine checks it, the learner's AI (or the learner, on the rubric) grades it.
+        const write = task.write;
+        const slot = h('div');
+        host.append(slot);
+        let mounted: Mounted | null = null;
+        let gone = false;
+        void import('../engine/lang/write').then(({ mountWriting }) => {
+          if (gone) return;
+          mounted = mountWriting(slot, write as unknown as import('../engine/lang/write').WriteTask, { draftKey: `exam/${exam.id}/${seed}/${task.id}`, exam: mode === 'exam', onScore: (sc) => setResult(task.id, sc) });
+        });
+        mounts.push({ dispose: () => { gone = true; mounted?.dispose(); } });
+      }
       else if (task.kind === 'real') {
         const card = mountRealCard(task.real, { feedback: mode === 'training', onScore: (sc) => setResult(task.id, sc), where: exam.inTab ? 'tab' : 'own', machines: () => lab?.el ?? tabLab?.el ?? null, howAbove: true });
         realCards.push(card);
@@ -239,7 +252,7 @@ export function examPage(id: string): Page {
     const submit = (force = false) => {
       if (submitted) return;
       // A check finished with questions left unanswered: say so once before it is graded.
-      const open = check ? tasks.filter((x) => x.kind === 'quiz' && !results.has(x.id)).length : 0;
+      const open = check ? tasks.filter((x) => (x.kind === 'quiz' || x.kind === 'write') && !results.has(x.id)).length : 0;
       if (open && !warned && !force) {
         warned = true;
         submitBtn.before(h('p.small.ex2-open', { role: 'status' }, t(fmt(bi('Без ответа осталось вопросов: {n}. Они будут засчитаны как неверные. Чтобы всё равно завершить проверку, нажмите кнопку ещё раз.', 'Questions without an answer: {n}. They count as wrong. To finish the check anyway, press the button again.'), { n: open }))));

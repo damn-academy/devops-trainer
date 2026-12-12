@@ -98,5 +98,5 @@ export function remainingShare(block: BlockId): number {
  * note and result page, without the terminal-exam wording.
  */
 export function isQuizCheck(exam: Exam): boolean {
-  return !exam.real && !exam.inTab && !exam.allowedDocs.length && exam.tasks.every((x) => x.kind === 'quiz');
+  return !exam.real && !exam.inTab && !exam.allowedDocs.length && exam.tasks.every((x) => x.kind === 'quiz' || x.kind === 'write');
 }

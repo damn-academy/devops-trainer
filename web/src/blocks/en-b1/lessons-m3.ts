@@ -13,6 +13,7 @@
 
 import { bi } from '../../core/i18n';
 import type { Exam, Lesson, QuizItem } from '../../core/types';
+import { STORY_RU } from './stories-ru';
 import { clipText, COURSE } from './data';
 import { DIALOGUE_M3, PARTICLES_M3, PHRASAL_M3, PHRASAL_SENTENCES_M3, PHRASAL_WORDS_M3, SPEAKERS_M3, TOUR_SCENARIO, WORDS_M3 } from './data-m3';
 import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, src, text, widget } from './kit';
@@ -25,7 +26,7 @@ const PASSIVE_RU: [string, string] = ['Passive Voice — native-english.ru', `${
 export const LESSONS_M3: Lesson[] = [
   lesson('tiles', bi('Как делают лиссабонскую плитку', 'How Lisbon’s tiles are made'), bi('Вы послушаете рассказ Эммы о мастерской, где плитку до сих пор делают вручную, и запомните десять слов, чтобы рассказать, как что-то делается.', 'Listen to Emma talking about a workshop where tiles are still made by hand, and learn ten words for describing how something is made.'), 20, [
     text('hook', 'В этом модуле вы научитесь рассказывать, как что-то делается: на производстве, в мастерской, на кухне или в вашей работе. Для этого в английском есть пассив, то есть форма, в которой на первом месте стоит не тот, кто делает, а то, что делают. Модуль начинается с рассказа Эммы о мастерской в старом Лиссабоне, где синюю плитку делают так же, как семьдесят лет назад. Послушайте рассказ один раз без текста, потом откройте текст и послушайте ещё раз. После урока вы сможете понять на слух рассказ о том, как что-то делают, и назвать по-английски материалы, инструменты и шаги процесса.', 'In this module you will learn to describe how something is made: in a factory, in a workshop, in a kitchen or in your own job. English has a special form for this, the passive, which puts what is made first instead of the person who makes it. The module starts with Emma’s story about a workshop in the old town of Lisbon, where blue tiles are still made the way they were seventy years ago. Listen to it once without the text, then open the transcript and listen again. After this lesson you will be able to follow a description of how something is made and name the materials, tools and steps in English.'),
-    widget('listen', 'audio.player', { course: COURSE, clip: 'story-tiles', transcript: 'hidden' }, 'look'),
+    widget('listen', 'audio.player', { course: COURSE, clip: 'story-tiles', translation: STORY_RU['story-tiles'], transcript: 'hidden' }, 'look'),
     quiz('check', [
       mcq('tiles.opened', 'When was the workshop opened?', 'In 1952', [['Last Saturday', 'Last Saturday is when Emma visited it.'], ['Next year', 'Next year the tiles will be sold online.']], 'The story says: “The workshop was opened in 1952 by the owner’s grandfather.”'),
       mcq('tiles.first', 'What is done first?', 'The clay is pressed into a mould', [['The tiles are painted', 'They are painted after the first firing.'], ['The tiles are fired in a kiln', 'Before the firing, the clay is pressed into a mould and dries for two weeks.']], '“First, the clay is pressed into a wooden mould and left to dry for about two weeks.”'),

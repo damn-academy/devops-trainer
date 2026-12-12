@@ -1,0 +1,260 @@
+// en-b1.x.worlds — two worlds, a living model of the second conditional and
+// wish. On the left is the real world as it is now, with a fact card ("I
+// don't speak Portuguese well"); on the right, with a dashed border, an
+// imagined world that is also now. The learner chooses a situation and
+// whether it is imagined or could really happen:
+//   imagined → the fact card turns the other way round and crosses into the
+//     imagined world; its verb steps one form back (speak → spoke, is →
+//     were), because in English the past form marks distance from reality,
+//     not past time; the result takes would ('d) and the base verb;
+//   real → the card stays in the real world: if + present, the result with
+//     will (the first conditional);
+//   a wish → the wish stays with the speaker in the real world and points
+//     at the imagined one, with the same step back: I wish I spoke.
+// "Break it" plays a common mistake: would after if as well ("If I would
+// speak…"), which many languages do when they mark both halves of an
+// imagined sentence.
+
+import { bi, t, type Bi } from '../../core/i18n';
+import type { ExplainerReg } from '../../core/types';
+import { mountScene, type Ask, type Frame, type Knob, type Params, type Scene } from '../deep/explainers/kit';
+import type { Obj } from '../../engine/scene';
+import '../deep/explainers/explainers.css';
+
+export type WorldSituation = 'portuguese' | 'mum' | 'here' | 'time';
+export type WorldLikely = 'imagined' | 'real';
+export type WorldMode = 'if' | 'wish';
+
+interface Sit {
+  /** The fact as it is now. */
+  fact: string;
+  /** The verb now and its form one step back. */
+  now: string;
+  back: string;
+  /** The if part before and after the step back (the first still wrong). */
+  ifNow: string;
+  ifBack: string;
+  result: string;
+  wishNow: string;
+  wish: string;
+  /** The real possibility, the first conditional. */
+  realFact: string;
+  realIf: string;
+  realResult: string;
+  /** The parts of the if clause, for the mistake with would: If <who> would <base><rest> */
+  who: string;
+  base: string;
+  rest: string;
+  ru: { fact: string; realFact: string };
+}
+
+export const SITUATIONS: Record<WorldSituation, Sit> = {
+  portuguese: {
+    fact: 'I don’t speak Portuguese well.', now: 'speak', back: 'spoke',
+    ifNow: 'If I speak better Portuguese,', ifBack: 'If I spoke better Portuguese,', result: 'I’d feel at home here sooner.',
+    wishNow: 'I wish I speak better Portuguese.', wish: 'I wish I spoke better Portuguese.',
+    realFact: 'I may have time for a course in January.', realIf: 'If I have time in January,', realResult: 'I’ll take a Portuguese course.',
+    who: 'I', base: 'speak', rest: ' better Portuguese,',
+    ru: { fact: 'вы плохо говорите по-португальски', realFact: 'в январе у вас, возможно, будет время на курсы' },
+  },
+  mum: {
+    fact: 'My mum doesn’t live near me.', now: 'lives', back: 'lived',
+    ifNow: 'If my mum lives closer,', ifBack: 'If my mum lived closer,', result: 'she’d visit me every weekend.',
+    wishNow: 'I wish my mum lives closer.', wish: 'I wish my mum lived closer.',
+    realFact: 'My mum may come in May.', realIf: 'If she comes in May,', realResult: 'we’ll show her the tile workshop.',
+    who: 'my mum', base: 'live', rest: ' closer,',
+    ru: { fact: 'мама живёт далеко от вас', realFact: 'мама, возможно, приедет в мае' },
+  },
+  here: {
+    fact: 'My mum isn’t here.', now: 'is', back: 'were',
+    ifNow: 'If my mum is here,', ifBack: 'If my mum were here,', result: 'she’d love the light.',
+    wishNow: 'I wish my mum is here.', wish: 'I wish my mum were here.',
+    realFact: 'My mum may be here at Easter.', realIf: 'If she is here at Easter,', realResult: 'she’ll see the festival.',
+    who: 'my mum', base: 'be', rest: ' here,',
+    ru: { fact: 'мамы сейчас здесь нет', realFact: 'мама, возможно, будет здесь на Пасху' },
+  },
+  time: {
+    fact: 'I don’t have much free time.', now: 'have', back: 'had',
+    ifNow: 'If I have more free time,', ifBack: 'If I had more free time,', result: 'I’d learn to sail.',
+    wishNow: 'I wish I have more free time.', wish: 'I wish I had more free time.',
+    realFact: 'I may have a free weekend soon.', realIf: 'If I have a free weekend,', realResult: 'I’ll go to the sea.',
+    who: 'I', base: 'have', rest: ' more free time,',
+    ru: { fact: 'у вас мало свободного времени', realFact: 'скоро у вас, возможно, будут свободные выходные' },
+  },
+};
+
+/** The form the verb takes after if or wish: the heart of the model, tested on its own. */
+export function worldForm(likely: WorldLikely, mode: WorldMode): 'past' | 'present' {
+  return mode === 'wish' || likely === 'imagined' ? 'past' : 'present';
+}
+
+/** The whole sentence for the current choice. */
+export function worldSentence(sit: WorldSituation, likely: WorldLikely, mode: WorldMode): string {
+  const s = SITUATIONS[sit];
+  if (mode === 'wish') return s.wish;
+  return likely === 'real' ? `${s.realIf} ${s.realResult}` : `${s.ifBack} ${s.result}`;
+}
+
+/** The if part of the mistake: If I would speak better Portuguese, */
+export function wouldIfPart(sit: WorldSituation): string {
+  const s = SITUATIONS[sit];
+  return `If ${s.who} would ${s.base}${s.rest}`;
+}
+
+/** The mistake sentence: would after if as well. */
+export function wouldIf(sit: WorldSituation): string {
+  return `${wouldIfPart(sit)} ${SITUATIONS[sit].result}`;
+}
+
+export interface WState { sit: WorldSituation; likely: WorldLikely; mode: WorldMode; stage: 'real' | 'cross' | 'back' | 'result' | 'done'; broken?: boolean }
+
+export function runWorlds(p: Params, broken: Set<string>): Frame<WState>[] {
+  const sit = String(p.situation ?? 'portuguese') as WorldSituation;
+  const mode = String(p.mode ?? 'if') as WorldMode;
+  const likely = mode === 'wish' ? 'imagined' : (String(p.likely ?? 'imagined') as WorldLikely);
+  const s = SITUATIONS[sit];
+  const st = (stage: WState['stage'], extra: Partial<WState> = {}): WState => ({ sit, likely, mode, stage, ...extra });
+  if (likely === 'real') {
+    return [
+      { id: 'real', focus: 'real', caption: bi(`Слева настоящий мир. В нём есть возможность, которая может сбыться: ${s.ru.realFact}. Это реальная ситуация, поэтому она остаётся в этом мире.`, `On the left is the real world. Something in it could really happen: “${s.realFact}” It is a real possibility, so it stays in this world.`), state: st('real') },
+      { id: 'back', focus: 'if', caption: bi(`После if глагол остаётся в настоящем времени, хотя речь идёт о будущем: ${s.realIf} Will после if не ставят.`, `After if the verb stays in the present, even though this is about the future: “${s.realIf}” English does not put will after if.`), state: st('back') },
+      { id: 'result', focus: 'result', caption: bi(`То, что тогда случится, говорят с will: ${s.realResult}`, `What will happen then takes will: “${s.realResult}”`), state: st('result') },
+      { id: 'done', focus: 'stamp', caption: bi(`Получилось first conditional, условие реальной возможности: ${worldSentence(sit, likely, mode)}`, `This is the first conditional, for a real possibility: “${worldSentence(sit, likely, mode)}”`), state: st('done') },
+    ];
+  }
+  const frames: Frame<WState>[] = [
+    { id: 'real', focus: 'fact', caption: bi(`Слева настоящий мир, такой, какой он сейчас: ${s.ru.fact}. Глагол стоит в настоящем времени, потому что это факт.`, `On the left is the real world as it is now: “${s.fact}” The verb is in the present, because this is a fact.`), state: st('real') },
+    { id: 'cross', focus: mode === 'wish' ? 'wishcard' : 'if', caption: mode === 'wish'
+      ? bi('Вам хочется, чтобы было иначе. Желание остаётся с вами в настоящем мире, но говорит о воображаемом мире справа, где всё наоборот. Этот мир тоже относится к «сейчас», а не к прошлому.', 'You want it to be different. The wish stays with you in the real world, but it is about the imagined world on the right, where things are the other way round. That world is also now, not the past.')
+      : bi('Представим обратное. Факт переворачивается и переходит в воображаемый мир справа, обведённый пунктиром. Этот мир тоже относится к «сейчас», а не к прошлому, но на самом деле так нет.', 'Imagine it the other way round. The fact turns over and crosses into the imagined world on the right, the one with a dashed border. It is also now, not the past, but it is not real.'),
+      state: st('cross') },
+    { id: 'back', focus: 'verb', caption: bi(`В воображаемом мире глагол отступает на одну форму назад: ${s.now} → ${s.back}. Прошедшая форма здесь говорит не о прошлом, а о том, что на самом деле так нет.${s.back === 'were' ? ' Be в этой роли обычно принимает форму were для всех лиц: if my mum were, if I were.' : ''}`, `In the imagined world the verb steps one form back: ${s.now} → ${s.back}. Here the past form does not mean the past: it means “not real”.${s.back === 'were' ? ' Be usually takes were for every person here: if my mum were, if I were.' : ''}`), state: st('back') },
+  ];
+  if (mode === 'wish') {
+    frames.push({ id: 'done', focus: 'stamp', caption: bi(`После wish стоит та же прошедшая форма: ${s.wish} Так говорят о желании, которое сейчас не сбывается. О том, что может сбыться, говорят с hope: I hope she comes in May.`, `Wish takes the same past form: “${s.wish}” This is a wish about now that is not true. For something that may really happen, use hope: I hope she comes in May.`), state: st('done') });
+    return frames;
+  }
+  if (broken.has('would-if')) {
+    frames.push({ id: 'b-would', focus: 'if', caption: bi(`По-русски «бы» стоит в обеих частях: «если бы…, то бы…». Поставим would и после if: ${wouldIfPart(sit)} Носитель поймёт, но услышит ошибку: в английском would ставят только в ту часть, где сказано, что тогда было бы.`, `Many languages mark both halves of an imagined sentence. Put would after if too: “${wouldIfPart(sit)}” A listener understands, but hears a mistake: English puts would only into the part that says what would happen.`), state: st('back', { broken: true }), stop: { tool: wouldIf(sit), note: bi(`После if стоит прошедшая форма, а would только во второй части: ${s.ifBack} ${s.result}`, `After if comes the past form, and would only in the result: ${s.ifBack} ${s.result}`) } });
+    return frames;
+  }
+  frames.push(
+    { id: 'result', focus: 'result', caption: bi(`То, что было бы в воображаемом мире, говорят с would и начальной формой глагола: ${s.result} В речи would почти всегда сокращается до ’d.`, `What would happen in the imagined world takes would and the base verb: “${s.result}” In speech would is nearly always short: ’d.`), state: st('result') },
+    { id: 'done', focus: 'stamp', caption: bi(`Получилось second conditional, условие воображаемой ситуации: ${worldSentence(sit, likely, mode)}`, `This is the second conditional, for an imagined situation: “${worldSentence(sit, likely, mode)}”`), state: st('done') },
+  );
+  return frames;
+}
+
+const knobs: Knob[] = [
+  { id: 'situation', label: bi('Ситуация', 'Situation'), kind: 'choice', default: 'portuguese', options: [
+    { id: 'portuguese', label: bi('португальский: speak', 'Portuguese: speak') },
+    { id: 'mum', label: bi('мама далеко: live', 'Mum far away: live') },
+    { id: 'here', label: bi('мамы здесь нет: be', 'Mum not here: be') },
+    { id: 'time', label: bi('мало свободного времени: have', 'little free time: have') },
+  ] },
+  { id: 'mode', label: bi('Как сказать', 'How to say it'), kind: 'choice', default: 'if', options: [
+    { id: 'if', label: bi('с if: что было бы, если бы…', 'with if: what would happen if…') },
+    { id: 'wish', label: bi('с wish: жаль, что не так', 'with wish: I wish it were different') },
+  ] },
+  { id: 'likely', label: bi('Насколько это реально', 'How real is it?'), kind: 'choice', default: 'imagined', when: (p) => (p.mode ?? 'if') === 'if', options: [
+    { id: 'imagined', label: bi('воображаемое: сейчас не так или вряд ли будет', 'imagined: not true now, or unlikely') },
+    { id: 'real', label: bi('реальное: может случиться', 'real: it could happen') },
+  ] },
+];
+
+const asks: Ask[] = [{
+  id: 'after-if',
+  prompt: bi('Факт перешёл в воображаемый мир. Какая форма глагола будет стоять после if?', 'The fact has crossed into the imagined world. Which form of the verb goes after if?'),
+  options: [
+    { id: 'present', text: bi('настоящее время: If I speak', 'the present: If I speak') },
+    { id: 'past', text: bi('прошедшая форма: If I spoke', 'the past form: If I spoke') },
+    { id: 'would', text: bi('would + глагол: If I would speak', 'would + verb: If I would speak') },
+  ],
+  trigger: (c, p) => c.kind === 'frame' && c.id === 'back' && (p.mode ?? 'if') === 'if' && (p.likely ?? 'imagined') === 'imagined',
+  resolve: () => 'past',
+  why: bi('В воображаемом мире глагол отступает на шаг назад, в прошедшую форму, а would появляется только во второй части предложения.', 'In the imagined world the verb steps back into the past form; would appears only in the second half of the sentence.'),
+}];
+
+const cards: Scene<WState>['cards'] = {
+  real: { title: bi('Настоящий мир', 'The real world'), what: bi('Настоящий мир показывает, как всё есть на самом деле сейчас. О фактах и реальных возможностях говорят в настоящем времени.', 'The real world shows how things really are now. Facts and real possibilities are told in the present.'), who: bi('Ситуацию выбирает переключатель «Ситуация».', 'The switch “Situation”.') },
+  dream: { title: bi('Воображаемый мир', 'The imagined world'), what: bi('Воображаемый мир тоже относится к «сейчас», но на самом деле так нет. Глагол в нём стоит в прошедшей форме, а результат строят с would.', 'The imagined world is also now, but it is not real. Its verbs take the past form, and its results take would.'), who: bi('В него попадает то, что вы назвали воображаемым в переключателе «Насколько это реально».', 'What you call imagined in “How real is it?”.') },
+  fact: { title: bi('Факт', 'The fact'), what: bi('Факт показывает, как всё есть сейчас; глагол в нём стоит в настоящем времени.', 'How things are now, with the verb in the present.'), who: bi('Его задаёт переключатель «Ситуация».', 'The switch “Situation”.') },
+  if: { title: bi('Условие: if', 'The condition: if'), what: bi('После if в воображаемой ситуации стоит прошедшая форма (if I spoke), а в реальной настоящее время (if I have time). Will и would после if не ставят.', 'After if, an imagined situation takes the past form (if I spoke) and a real one the present (if I have time). Will and would do not go after if.'), who: bi('Форму задаёт переключатель «Насколько это реально».', 'The switch “How real is it?”.') },
+  wishcard: { title: bi('I wish', 'I wish'), what: bi('Wish говорит о желании, которое сейчас не сбывается. После него стоит прошедшая форма: I wish I spoke, I wish she were here.', 'A wish about now that is not true. It takes the past form: I wish I spoke, I wish she were here.'), who: bi('Его включает переключатель «Как сказать».', 'The switch “How to say it”.') },
+  verb: { title: bi('Шаг назад', 'One step back'), what: bi('В воображаемом мире глагол отступает на одну форму назад: speak → spoke, have → had, is → were. Прошедшая форма здесь означает «на самом деле так нет», а не прошлое.', 'In the imagined world the verb steps one form back: speak → spoke, have → had, is → were. The past form means “not real” here, not the past.'), who: bi('Так устроена английская грамматика.', 'The grammar of English.') },
+  result: { title: bi('Результат', 'The result'), what: bi('Результат воображаемой ситуации строят с would (’d) и начальной формой глагола, а результат реальной — с will (’ll).', 'The result of an imagined situation takes would (’d) and the base verb; the result of a real one takes will (’ll).'), who: bi('Его форма следует из того, реальна ли ситуация.', 'It follows from whether the situation is real.') },
+  stamp: { title: bi('Тип предложения', 'The kind of sentence'), what: bi('First conditional говорит о реальной возможности, second conditional о воображаемой ситуации, а wish о желании, которое сейчас не сбывается.', 'The first conditional is about a real possibility, the second about an imagined situation, and wish about a wish that is not true now.'), who: bi('Его выбирает говорящий, смотря по тому, насколько это реально.', 'The speaker, by how real it is.') },
+};
+
+/** The fact card's text at each stage. */
+function factLabel(st: WState): string {
+  const s = SITUATIONS[st.sit];
+  if (st.likely === 'real') return st.stage === 'real' ? s.realFact : s.realIf;
+  if (st.mode === 'wish') return st.stage === 'real' ? s.fact : st.stage === 'cross' ? s.wishNow : s.wish;
+  if (st.broken) return wouldIfPart(st.sit);
+  return st.stage === 'real' ? s.fact : st.stage === 'cross' ? s.ifNow : s.ifBack;
+}
+
+export const worldsScene: Scene<WState> = {
+  id: 'en-b1.x.worlds',
+  title: bi('Настоящий мир и воображаемый', 'The real world and an imagined one'),
+  summary: bi('Слева настоящий мир с фактом о том, как всё есть сейчас, справа, в пунктирной рамке, воображаемый мир, который тоже относится к «сейчас». Когда ситуация воображаемая, факт переходит направо, его глагол отступает на одну форму назад, а результат строится с would. Реальная возможность остаётся слева и строится с настоящим временем и will. Жёлтая карточка показывает форму, которую ещё нужно исправить, а красная отмечает ошибку.', 'On the left, the real world with a fact about how things are now; on the right, with a dashed border, an imagined world that is also now. When the situation is imagined, the fact crosses to the right, its verb steps one form back and the result takes would. A real possibility stays on the left, with the present and will. A yellow card shows a form still to be fixed, and a red one marks a mistake.'),
+  knobs,
+  breaks: [{ id: 'would-if', label: bi('Поставить would и после if, как «бы» в обеих частях', 'Put would after if as well'), when: (p) => (p.mode ?? 'if') === 'if' && (p.likely ?? 'imagined') === 'imagined' }],
+  breakTitle: bi('Привычка, перенесённая из русского языка', 'A common mistake'),
+  stopTitle: bi('Где здесь ошибка', 'What goes wrong'),
+  asks,
+  cards,
+  size: (narrow) => (narrow ? { w: 390, h: 420 } : { w: 800, h: 320 }),
+  run: runWorlds,
+  objects(f, v) {
+    const st = f.state;
+    const s = SITUATIONS[st.sit];
+    const out: Obj[] = [];
+    const W = v.narrow ? 390 : 800;
+    // Two worlds: side by side on a wide screen, one above the other on a phone.
+    const real = v.narrow ? { x: 10, y: 52, w: 370, h: 120 } : { x: 20, y: 56, w: 370, h: 150 };
+    const dream = v.narrow ? { x: 10, y: 186, w: 370, h: 120 } : { x: 410, y: 56, w: 370, h: 150 };
+    out.push({ key: 'real', kind: 'box', ...real, label: t(bi('настоящий мир: сейчас', 'the real world: now')), card: 'real', props: { fam: 'store' } });
+    out.push({ key: 'dream', kind: 'box', ...dream, label: t(bi('воображаемый мир: тоже сейчас', 'an imagined world: also now')), card: 'dream', cls: 'sc-dream', state: st.likely === 'real' ? 'off' : undefined, props: { fam: 'flow' } });
+    const inDream = st.likely === 'imagined' && st.stage !== 'real' && st.mode === 'if';
+    const box = inDream ? dream : real;
+    const warn = st.stage === 'cross' && st.likely === 'imagined';
+    out.push({ key: 'fact', kind: 'chip', x: box.x + 14, y: box.y + 40, w: box.w - 28, h: 34, label: factLabel(st), state: st.broken ? 'err' : warn ? 'warn' : undefined, card: st.stage === 'real' ? 'fact' : st.mode === 'wish' ? 'wishcard' : 'if', props: { fam: inDream ? 'flow' : 'store' } });
+    if (st.mode === 'wish' && st.stage !== 'real') {
+      out.push({ key: 'wish-link', kind: 'line', state: 'dash', props: { pa: v.narrow ? [195, real.y + real.h] : [real.x + real.w, real.y + 57], pb: v.narrow ? [195, dream.y] : [dream.x, dream.y + 57] } });
+      out.push({ key: 'wish-t', kind: 'text', x: dream.x + 14, y: dream.y + 50, w: dream.w - 28, label: t(bi('о чём желание: так сейчас нет', 'what the wish is about: not true now')), state: 'muted', card: 'wishcard', props: { size: 'small' } });
+    }
+    // The step back: the verb now and its past form.
+    if ((st.stage === 'back' || st.stage === 'result' || st.stage === 'done') && st.likely === 'imagined' && !st.broken) {
+      const vy = box.y + 86;
+      out.push({ key: 'verb-now', kind: 'chip', x: box.x + 14, y: vy, w: 90, h: 28, label: s.now, state: 'off', card: 'verb', props: { fam: 'neutral' } });
+      out.push({ key: 'verb-step', kind: 'text', x: box.x + 110, y: vy + 6, w: 24, label: '→', props: { size: 'small' } });
+      out.push({ key: 'verb-back', kind: 'chip', x: box.x + 140, y: vy, w: 90, h: 28, label: s.back, card: 'verb', props: { fam: 'flow' }, from: 'verb-now' });
+      out.push({ key: 'verb-t', kind: 'text', x: box.x + 238, y: vy + 2, w: box.w - 250, label: t(bi('шаг назад: так нет', 'one step back: not real')), state: 'muted', props: { size: 'small', wrap: 18 } });
+    }
+    const ry = v.narrow ? 318 : 222;
+    if ((st.stage === 'result' || st.stage === 'done') && st.mode === 'if') {
+      const res = st.likely === 'real' ? s.realResult : s.result;
+      out.push({ key: 'result', kind: 'chip', x: 20, y: ry, w: W - 40, h: 34, label: res, card: 'result', props: { fam: st.likely === 'real' ? 'store' : 'flow' } });
+      out.push({ key: 'result-t', kind: 'text', x: 20, y: ry + 40, w: W - 40, label: st.likely === 'real' ? t(bi('’ll = will: так и будет', '’ll = will: it will happen')) : t(bi('’d = would: так было бы', '’d = would: it would happen')), state: 'muted', props: { size: 'small', mono: true } });
+    }
+    if (st.stage === 'done' || st.broken) {
+      const name = st.broken ? t(bi('WOULD ДВАЖДЫ', 'WOULD TWICE')) : st.mode === 'wish' ? 'I WISH + PAST FORM' : st.likely === 'real' ? 'FIRST CONDITIONAL' : 'SECOND CONDITIONAL';
+      out.push({ key: 'stamp', kind: 'stamp', x: 20, y: 8, w: v.narrow ? 250 : 300, h: 34, label: name, state: st.broken ? 'err' : 'ok', card: 'stamp', from: 'fact' });
+      if (!st.broken) out.push({ key: 'form', kind: 'text', x: 20, y: v.narrow ? 390 : 290, w: W - 40, label: st.mode === 'wish' ? 'wish + past form (spoke, had, were)' : st.likely === 'real' ? 'if + present, will + verb' : 'if + past form, would (’d) + verb', state: 'muted', props: { size: 'small', mono: true, wrap: v.narrow ? 52 : 100 } });
+    }
+    return out;
+  },
+};
+
+export const worldsExplainer: ExplainerReg = {
+  id: worldsScene.id,
+  title: worldsScene.title,
+  block: 'en-b1',
+  summary: worldsScene.summary,
+  mount: (el, ctx) => mountScene(worldsScene, el, ctx),
+};
+
+/** For tests: the captions of a run in one language. */
+export const captions = (frames: Frame<WState>[], l: keyof Bi) => frames.map((f) => f.caption[l]);

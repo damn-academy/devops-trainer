@@ -1,7 +1,7 @@
 // English B1: the B1 level course of the General English track (products.ts,
 // track `english`). Module 2, "Narratives", was built first with every new
 // component of the school in its first working form; module 1, "Life so
-// far", and module 3, "Processes", follow it on the same engines. The other
+// far", module 3, "Processes", and module 4, "Imagined worlds", follow it on the same engines. The other
 // modules are listed and come later. Design:
 // ~/projects/damn-academy/english/PLAN.ru.md and RESEARCH.md.
 
@@ -11,18 +11,20 @@ import type { Block, CourseModule } from '../../core/types';
 import { LESSONS, MODULE2_EXAM } from './lessons';
 import { LESSONS_M1, MODULE1_EXAM } from './lessons-m1';
 import { LESSONS_M3, MODULE3_EXAM } from './lessons-m3';
+import { LESSONS_M4, MODULE4_EXAM } from './lessons-m4';
 import { nowlineExplainer } from './nowline';
 import { stressExplainer } from './stress';
 import { voiceExplainer } from './voice';
+import { worldsExplainer } from './worlds';
 import { workdayExplainer } from './workday';
 import { timelineExplainer } from './timeline';
 
-/** The ten modules of B1 (RESEARCH.md, section 4.3); modules 1 to 3 have lessons. */
+/** The ten modules of B1 (RESEARCH.md, section 4.3); modules 1 to 4 have lessons. */
 export const EN_B1_MODULES: CourseModule[] = [
   { title: bi('1. Что с вами уже случалось', '1. Life so far'), lessons: LESSONS_M1.map((l) => l.id), exam: MODULE1_EXAM.id },
   { title: bi('2. Рассказы о прошлом', '2. Narratives'), lessons: LESSONS.map((l) => l.id), exam: MODULE2_EXAM.id },
   { title: bi('3. Как всё устроено и делается', '3. Processes'), lessons: LESSONS_M3.map((l) => l.id), exam: MODULE3_EXAM.id },
-  { title: bi('4. Если бы всё было иначе', '4. Imagined worlds'), lessons: [] },
+  { title: bi('4. Если бы всё было иначе', '4. Imagined worlds'), lessons: LESSONS_M4.map((l) => l.id), exam: MODULE4_EXAM.id },
   { title: bi('5. Кто что сказал', '5. Who said what'), lessons: [] },
   { title: bi('6. Как объяснить, о чём речь', '6. Defining things'), lessons: [] },
   { title: bi('7. Догадки и предположения', '7. Guessing'), lessons: [] },
@@ -45,14 +47,14 @@ const block: Block = {
     experienced: bi('Вы повторяете B1 перед переходом на B2', 'You are revising B1 before B2'),
   },
   modules: EN_B1_MODULES,
-  lessons: [...LESSONS_M1, ...LESSONS, ...LESSONS_M3].map((l) => l.id),
+  lessons: [...LESSONS_M1, ...LESSONS, ...LESSONS_M3, ...LESSONS_M4].map((l) => l.id),
   sources: { en: [], ru: [] },
   placement: [],
 };
 
 export default defineModule({
   blocks: [block],
-  lessons: [...LESSONS_M1, ...LESSONS, ...LESSONS_M3],
-  exams: [MODULE1_EXAM, MODULE2_EXAM, MODULE3_EXAM],
-  explainers: [nowlineExplainer, workdayExplainer, timelineExplainer, voiceExplainer, stressExplainer],
+  lessons: [...LESSONS_M1, ...LESSONS, ...LESSONS_M3, ...LESSONS_M4],
+  exams: [MODULE1_EXAM, MODULE2_EXAM, MODULE3_EXAM, MODULE4_EXAM],
+  explainers: [nowlineExplainer, workdayExplainer, timelineExplainer, voiceExplainer, stressExplainer, worldsExplainer],
 });

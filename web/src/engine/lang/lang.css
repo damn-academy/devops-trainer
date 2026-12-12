@@ -117,3 +117,38 @@
 .lang-gap-wrap { display: inline-flex; flex-direction: column; vertical-align: top; }
 .lang-gap-note { color: var(--c-err); min-height: 0; }
 .lang-gap-typo + .lang-gap-note { color: var(--c-warn, #a15c00); }
+
+/* Dictation review: the learner's line and the recording one under the other. */
+.lang-review { margin: .4rem 0; }
+.lang-row { display: grid; grid-template-columns: 8.5rem 1fr; gap: .5rem; margin: .2rem 0; font: 1.05rem/1.8 var(--font-text); }
+.lang-row-l { padding-top: .2rem; }
+@media (max-width: 560px) { .lang-row { grid-template-columns: 1fr; gap: 0; } }
+.lang-bad { color: var(--c-err); text-decoration: line-through; }
+.lang-warn { background: var(--c-warn-bg); border-radius: 3px; padding: 0 2px; }
+.lang-fix { color: var(--c-ok); border-bottom: 2px solid var(--c-ok); }
+.lang-gap-mark { color: var(--c-err); font-weight: 600; }
+.lang-diffs { margin: .3rem 0 0; padding-left: 1.2rem; }
+
+/* Tap a word (gloss.ts) */
+.lg-w { cursor: pointer; border-radius: 2px; }
+.lg-w:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
+.lg-card { position: absolute; z-index: 60; width: min(340px, calc(100vw - 16px)); box-sizing: border-box; padding: .7rem .9rem .8rem; background: var(--bg, #fff); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.18); font: .95rem/1.45 var(--font-ui, sans-serif); }
+.lg-card p { margin: .2rem 0; }
+.lg-head b { font-size: 1.1rem; }
+.lg-meaning { font-family: var(--font-text); }
+.lg-ru { font-weight: 600; }
+.lg-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+.lg-close { position: absolute; top: .2rem; right: .3rem; min-width: 2rem; }
+@media (max-width: 560px) {
+  .lg-card { position: fixed; left: 8px !important; right: 8px; bottom: 8px; top: auto !important; width: auto; }
+}
+.au-translation { margin: .4rem 0 0; }
+.au-translation p { font: .98rem/1.6 var(--font-text); }
+
+/* Free writing (write.ts) */
+.lw-text { width: 100%; min-height: 12rem; font: 1rem/1.6 var(--font-text); }
+.lw-checks, .lw-crit, .lw-fixes { padding-left: 1.1rem; }
+.lw-checks li { list-style: none; margin-left: -1.1rem; }
+.lw-self { border: 1px solid var(--line); border-radius: 8px; margin: .5rem 0; padding: .4rem .7rem; }
+.lw-self label { display: block; margin: .15rem 0; }
+.lw-grade { border-top: 1px solid var(--line); margin-top: .8rem; padding-top: .4rem; }

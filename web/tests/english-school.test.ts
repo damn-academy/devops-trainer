@@ -245,7 +245,15 @@ describe('module 1: life so far', () => {
     const frames = runNow({ shape: 'span', verb: 'activity', ago: 4 }, new Set());
     expect(frames.map((f) => f.id)).toEqual(['line', 'start', 'span', 'tense']);
     const broken = runNow({ shape: 'span', verb: 'activity', ago: 4 }, new Set(['present-for']));
-    expect(broken.at(-1)!.stop?.tool).toBe('I’m in Lisbon for eight months.');
+    // The mistake follows the slider and the chosen verb (persona pass of module 3, Denis).
+    expect(broken.at(-1)!.stop?.tool).toBe('I’m learning Portuguese for four months.');
+    expect(broken.at(-1)!.stop?.note.en).toContain('I’ve been learning Portuguese for four months.');
+    expect(broken[1].caption.ru).toContain('в июле');
+    const state = runNow({ shape: 'span', verb: 'state', ago: 3 }, new Set(['present-for']));
+    expect(state.at(-1)!.stop?.tool).toBe('I’m in Lisbon for three months.');
+    expect(state.at(-1)!.caption.ru).toContain('три месяца');
+    const objs = nowlineScene.objects!(state.at(-1)!, { narrow: false, p: { shape: 'span', verb: 'state', ago: 3 }, animate: false });
+    expect(objs.find((o) => o.key === 'sentence')?.label).toBe('I’m in Lisbon for three months.');
     expect(nowlineScene.drop!('since', 'm3', {})).toBe('knob:ago=3');
     for (const narrow of [false, true]) {
       const objs = nowlineScene.objects!(frames.at(-1)!, { narrow, p: { shape: 'span', verb: 'activity', ago: 12 }, animate: false });

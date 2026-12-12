@@ -10,6 +10,7 @@
 
 import { bi } from '../../core/i18n';
 import type { Exam, Lesson, QuizItem } from '../../core/types';
+import { STORY_RU } from './stories-ru';
 import { clipText, COURSE } from './data';
 import { DIALOGUE_M1, NEWCOMER_SCENARIO, PARTICLES_M1, PHRASAL_M1, PHRASAL_SENTENCES_M1, PHRASAL_WORDS_M1, SPEAKERS_M1, WORDS_M1 } from './data-m1';
 import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, src, text, widget } from './kit';
@@ -20,7 +21,7 @@ const NATIVE = 'https://www.native-english.ru/grammar/';
 export const LESSONS_M1: Lesson[] = [
   lesson('lisbon', bi('Восемь месяцев в Лиссабоне', 'Eight months in Lisbon'), bi('Вы послушаете рассказ Эммы о том, как она переехала в Лиссабон, и запомните десять слов, чтобы рассказать о своей жизни.', 'Listen to Emma talking about her move to Lisbon and learn ten words for talking about your own life.'), 20, [
     text('hook', 'В этом модуле вы научитесь рассказывать о своей жизни до сегодняшнего дня: что вы уже успели сделать, чего ещё не успели и как давно что-то продолжается. Такой разговор случается при каждом знакомстве, на собеседовании и в светской беседе с коллегами. Модуль начинается с рассказа Эммы: послушайте его один раз без текста, а потом откройте текст и послушайте ещё раз. Если речь кажется быстрой, замедлите её переключателем «Скорость».', 'In this module you will learn to talk about your life up to now: what you have already done, what you have not done yet and how long something has been going on. This kind of conversation comes up whenever you meet someone new: at a job interview or in small talk with colleagues. The module starts with Emma’s story. Listen to it once without the text, then open the transcript and listen again. If it feels fast, slow it down with the Speed buttons.'),
-    widget('listen', 'audio.player', { course: COURSE, clip: 'story-lisbon', transcript: 'hidden' }, 'look'),
+    widget('listen', 'audio.player', { course: COURSE, clip: 'story-lisbon', translation: STORY_RU['story-lisbon'], transcript: 'hidden' }, 'look'),
     quiz('check', [
       mcq('lisbon.howlong', 'How long has Emma been living in Lisbon?', 'For about eight months', [['Since the summer', 'Since the summer she has been learning Portuguese; she moved to Lisbon in March.'], ['For two years', 'She moved in March, about eight months ago.']], 'The story says: “I’ve been living here for about eight months now.” “For” gives the length of time up to now.'),
       mcq('lisbon.since', 'What has Emma been doing since the summer?', 'Learning Portuguese', [['Looking for a flat', 'She has already found a flat near the river.'], ['Teaching English', 'The story does not say what her job is.']], '“I’ve been learning Portuguese since the summer”: since names the moment it started.'),
