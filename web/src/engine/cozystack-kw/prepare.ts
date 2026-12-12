@@ -3,6 +3,7 @@
 // identity. No DOM here, so the test runs it under Node.
 
 import type { CozyLab, IdentityId } from './lab-types';
+import { t } from '../../core/i18n';
 import type { CozystackTab } from './platform';
 
 export interface LabHome {
@@ -39,6 +40,6 @@ export async function prepareLab(p: LabHome, lab: CozyLab, say: (s: string) => v
       await new Promise((res) => setTimeout(res, 1000));
     }
   }
-  p.files = { ...p.files, ...(lab.files ?? {}) };
+  p.files = { ...p.files, ...Object.fromEntries(Object.entries(lab.files ?? {}).map(([k, v]) => [k, t(v)])) };
   p.identity = lab.identity;
 }

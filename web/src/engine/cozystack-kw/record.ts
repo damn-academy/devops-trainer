@@ -29,6 +29,8 @@ export interface Ordered {
 export interface Recorder {
   typed: TypedFact[];
   console: ConsoleRequest[];
+  /** Console pages opened (path under the console's base). */
+  pages: { path: string; who: string; at: number }[];
   vmSessions: VmConsoleFact['sessions'];
   ordered: Ordered[];
   /** The stage clock: ms since the page started the platform. */
@@ -38,7 +40,7 @@ export interface Recorder {
 const t0 = Date.now();
 
 export function newRecorder(): Recorder {
-  return { typed: [], console: [], vmSessions: [], ordered: [], clock: () => Date.now() - t0 };
+  return { typed: [], console: [], pages: [], vmSessions: [], ordered: [], clock: () => Date.now() - t0 };
 }
 
 const MAX = 400;

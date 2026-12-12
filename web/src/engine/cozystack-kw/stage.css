@@ -15,7 +15,7 @@ body.ckl-open { overflow: hidden; }
 .ckl-stage { display: flex; flex-direction: column; gap: .4rem; min-height: 0; min-width: 0; height: 100%; }
 .ckl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
 .ckl-who { display: flex; align-items: center; gap: .4rem; font-size: .9rem; }
-.ckl-who select { max-width: 26rem; }
+.ckl-who select { max-width: min(36rem, 70vw); }
 .ckl-toast { margin: 0; font-size: .85rem; color: var(--c-ok); }
 .ckl-tabs { display: none; gap: .2rem; }
 .ckl-tab { border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); padding: .25rem .8rem; border-radius: 6px; cursor: pointer; font: inherit; }
@@ -50,3 +50,8 @@ body.ckl-open { overflow: hidden; }
   .ckl-nodes { grid-template-columns: 1fr; }
   .ckl-work { min-height: 70vh; }
 }
+
+/* Long steps: the goals stay in sight at the bottom of the steps column while the text scrolls above them. */
+.ckl-body .cl-goals { position: sticky; bottom: 0; z-index: 1; background: var(--bg); padding-top: .3rem; max-height: 45%; overflow-y: auto; box-shadow: 0 -6px 8px -6px rgba(0, 0, 0, .25); }
+.ckl-wait { margin: auto; max-width: 28rem; text-align: center; color: var(--ink-2); font-size: .9rem; }
+.ckl-console .ckl-wait + iframe { flex: 0 0 0; border: 0; }

@@ -29,7 +29,7 @@ export const firstLook: CozyLab = {
           'The platform runs on three servers, `srv1`, `srv2` and `srv3`, and each of them is a Kubernetes node. Start where any cluster administrator starts: list the nodes with `kubectl get nodes -o wide` and make sure all three are Ready. You act as the platform administrator, so you see the whole cluster.',
         ),
         bi(
-          'Ёмкость узла показывает команда `kubectl describe node srv1`. В разделе Allocatable записано, сколько процессоров и памяти планировщик может раздать подам, а в разделе Allocated resources — сколько уже запрошено. Те же числа показывает панель серверов над консолью.',
+          'Ёмкость узла показывает команда `kubectl describe node srv1`. В разделе Allocatable записано, сколько процессоров и памяти скедулер может раздать подам, а в разделе Allocated resources — сколько уже запрошено. Те же числа показывает панель серверов над консолью.',
           'The command `kubectl describe node srv1` shows a node\'s capacity. The Allocatable section says how much CPU and memory the scheduler may hand out to pods, and the Allocated resources section says how much is already requested. The Servers panel above the console shows the same numbers.',
         ),
       ],
@@ -83,16 +83,17 @@ export const firstLook: CozyLab = {
       minutes: '20–30',
       body: [
         bi(
-          'Консоль Cozystack показывает тот же каталог, только плитками. Откройте вкладку «Консоль», если она скрыта, и перейдите в каталог приложений (Marketplace) в меню слева. Консоль запрашивает список приложений у того же API, от имени того, кто выбран в строке «Работать как», поэтому пользователи с разными правами видят разный набор приложений.',
-          'The Cozystack console shows the same catalog as tiles. Open the Console tab if it is hidden and go to the application catalog (Marketplace) in the menu on the left. The console asks the same API for the list of applications, on behalf of whoever is chosen in the Act as bar, so users with different rights see different sets of applications.',
+          'Консоль Cozystack показывает тот же каталог, только плитками. Откройте вкладку «Консоль», если она скрыта, и перейдите в каталог приложений (Marketplace) в верхнем меню. Консоль запрашивает список приложений у того же API, от имени того, кто выбран в строке «Работать как», поэтому пользователи с разными правами видят разный набор приложений.',
+          'The Cozystack console shows the same catalog as tiles. Open the Console tab if it is hidden and go to the application catalog (Marketplace) in the top menu. The console asks the same API for the list of applications, on behalf of whoever is chosen in the Act as bar, so users with different rights see different sets of applications.',
         ),
       ],
       goals: [
         {
           id: 'console-catalog',
           text: bi('Открыть каталог в консоли', 'Open the catalog in the console'),
-          hint: bi('В консоли откройте Marketplace в меню слева.', 'In the console, open Marketplace in the menu on the left.'),
-          check: (f) => f.c.console.requests.some((r) => r.method === 'GET' && /\/apis\/cozystack\.io\/v1alpha1\/applicationdefinitions/.test(r.path)),
+          hint: bi('В консоли откройте Marketplace в верхнем меню.', 'In the console, open Marketplace in the top menu.'),
+          // The page itself, not the list request: the console asks for application definitions on other pages too.
+          check: (f) => (f.c.console.pages ?? []).some((p) => /\/marketplace(\/|$)/.test(p.path)),
         },
       ],
     },

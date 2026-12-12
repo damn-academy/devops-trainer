@@ -156,6 +156,8 @@ export interface TypedFact {
 export interface ConsoleFact {
   /** What the console asked the API for, as path and method, with the identity. */
   requests: { method: string; path: string; who: string; at: number }[];
+  /** The console pages the learner opened, as paths under the console's base (/marketplace, /console/tenants/…). */
+  pages?: { path: string; who: string; at: number }[];
 }
 
 export interface VmConsoleFact {
@@ -202,8 +204,10 @@ export interface CozyLab {
   identity: IdentityId;
   /** Manifests (YAML) applied as the platform administrator before the lab starts, if their objects are missing. */
   prepare?: string[];
-  /** Files in the learner's home directory: name → content. */
-  files?: Record<string, string>;
+  /** Files in the learner's home directory: name → content (a Bi gives the comments of a draft in the page's language). */
+  files?: Record<string, string | Bi>;
+  /** The panel the stage opens on (console by default). */
+  panel?: 'console' | 'terminal';
   /** The lab's key command and what the real platform printed for it (goldens/1.8.0): shown instead of the lab on a phone. */
   sample?: { command: string; output: string };
   parts: CozyPart[];

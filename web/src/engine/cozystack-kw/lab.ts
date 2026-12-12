@@ -22,14 +22,14 @@ const L = {
   open: bi('Открыть лабораторную', 'Open the lab'),
   back: bi('Вернуться к уроку', 'Back to the lesson'),
   note: bi(
-    'При первом запуске страница скачивает около 70 МБ, а платформа занимает во вкладке около 2,5 ГБ памяти, поэтому лабораторной нужен компьютер, а не телефон. Платформа запускается один раз за визит и остаётся во вкладке, пока вы переходите между уроками.',
-    'The first start downloads about 70 MB, and the platform takes about 2.5 GB of memory in the tab, so the lab needs a computer, not a phone. The platform starts once per visit and stays in the tab while you move between lessons.',
+    'При первом запуске страница скачивает около 70 МБ, а платформа занимает во вкладке около 2,5 ГБ памяти, поэтому лабораторной нужен компьютер, а не телефон. Платформа запускается один раз за визит и остаётся во вкладке, пока вы переходите между уроками. Если перезагрузить страницу, платформа запустится заново, без ваших заказов и отмеченных целей.',
+    'The first start downloads about 70 MB, and the platform takes about 2.5 GB of memory in the tab, so the lab needs a computer, not a phone. The platform starts once per visit and stays in the tab while you move between lessons. Reloading the page starts it again, without your orders and the goals you reached.',
   ),
   narrow: bi(
     'Лабораторная работает на компьютере: платформе с тремя узлами нужен широкий экран и около 2,5 ГБ памяти. Ниже показано, что выводит настоящая платформа Cozystack на главную команду этой лабораторной.',
     'The lab runs on a computer: a platform with three nodes needs a wide screen and about 2.5 GB of memory. Below is what the real Cozystack platform prints for the key command of this lab.',
   ),
-  done: bi('Все цели лабораторной достигнуты, урок засчитан.', 'Every goal of the lab is reached, the lesson is complete.'),
+  done: bi('Все цели лабораторной достигнуты, раздел пройден.', 'Every goal of the lab is reached, the section is complete.'),
   goalsNote: bi('Цели отмечаются сами, когда платформа приходит в нужное состояние. Щёлкните по цели, чтобы увидеть подсказку.', 'Goals tick by themselves once the platform reaches the state they describe. Click a goal for a hint.'),
   typeLabel: bi('Набрать в терминале', 'Type it into the terminal'),
   unknown: bi('Такой лабораторной в курсе нет', 'This course has no such lab'),

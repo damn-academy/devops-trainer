@@ -39,7 +39,7 @@ const REACHED: Record<string, () => CozyFacts> = {
       typed('kubectl get applicationdefinitions', 'NAME AGE\npostgres     1m\nvm-instance  1m\n'),
       typed('kubectl api-resources --api-group=apps.cozystack.io', 'postgreses ...\ntenants ...\n'),
     ],
-    console: { requests: [{ method: 'GET', path: '/apis/cozystack.io/v1alpha1/applicationdefinitions', who: 'platform-admin', at: 2 }] },
+    console: { requests: [{ method: 'GET', path: '/apis/cozystack.io/v1alpha1/applicationdefinitions', who: 'platform-admin', at: 2 }], pages: [{ path: '/marketplace', who: 'platform-admin', at: 2 }] },
   }),
   'c0.inspect': () => ({
     ...empty(),
@@ -74,12 +74,21 @@ const REACHED: Record<string, () => CozyFacts> = {
     apps: [pgApp('orders', { via: 'console', createdBy: 'erin@example.org' })],
     postgres: [{ name: 'orders', ns: 'tenant-academy', instances: 2, readyInstances: 2, phase: 'Cluster in healthy state', primary: 'postgres-orders-1', primaryNode: 'srv1', nodes: ['srv1', 'srv2'], failovers: 0 }],
     sql: { 'tenant-academy/postgres-orders': { items: 1 } },
-    typed: [typed('kubectl get pods -n tenant-academy -o wide', 'postgres-orders-1 1/1 Running srv1\npostgres-orders-2 1/1 Running srv2\n')],
+    typed: [
+      typed('kubectl get pods -n tenant-academy -o wide', 'postgres-orders-1 1/1 Running srv1\npostgres-orders-2 1/1 Running srv2\n'),
+      // A watch stopped with Ctrl+C, which printed the row with both conditions True.
+      typed('kubectl get postgreses.apps.cozystack.io -n tenant-academy -w', 'NAME     READY     WORKLOADS   AGE   VERSION\norders   Unknown   True        11s   746fab0ad290\norders   True      True        40s   746fab0ad290\n', 'academy-admin', 130),
+    ],
   }),
   'c0.postgres-kubectl': () => ({
     ...empty(),
     apps: [pgApp('audit', { via: 'kubectl', spec: { replicas: 2, size: '1Gi' } })],
-    typed: [typed('kubectl get svc -n tenant-academy', 'NAME TYPE\npostgres-reports-r    ClusterIP\npostgres-reports-ro   ClusterIP\npostgres-reports-rw   ClusterIP\n')],
+    typed: [
+      typed('kubectl get svc -n tenant-academy', 'NAME TYPE\npostgres-reports-r    ClusterIP\npostgres-reports-ro   ClusterIP\npostgres-reports-rw   ClusterIP\n'),
+      typed('kubectl get credentials.core.cozystack.io -n tenant-academy', 'NAME                       APPLICATION        USER      ORIGIN      AGE\npostgres-reports.analyst   Postgres/reports   analyst   NotIssued   1m\n'),
+      typed('kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json', '{"kind":"CredentialRequest","status":{"username":"analyst","password":"x"}}\n'),
+      typed('psql -h postgres-reports-rw.tenant-academy -U analyst reports', 'psql (18.1, server 18.1)\n'),
+    ],
   }),
   'c0.vm': () => ({
     ...empty(),
@@ -111,7 +120,7 @@ const REACHED: Record<string, () => CozyFacts> = {
 /** Per-goal overrides for goals that hold only at a moment the final state no longer shows. */
 const MOMENT: Record<string, (f: CozyFacts) => CozyFacts> = {
   'c0.postgres-kubectl/created': (f) => ({ ...f, apps: [pgApp('reports', { via: 'kubectl', spec: { replicas: 1, size: '5Gi' } })] }),
-  'c0.postgres-kubectl/ready': (f) => ({ ...f, apps: [pgApp('reports', { via: 'kubectl', spec: { replicas: 1, size: '5Gi' } })] }),
+  'c0.postgres-kubectl/ready': (f) => ({ ...f, apps: [pgApp('reports', { via: 'kubectl', spec: { replicas: 1, size: '5Gi' } })], typed: [...f.typed, typed('kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -w', 'NAME      READY   WORKLOADS   AGE   VERSION\nreports   True    True        30s   746fab0ad290\n', 'academy-admin', -1)] }),
   'c0.node-maintenance/drained': (f) => ({ ...f, nodes: f.nodes.map((n) => (n.name === 'srv1' ? { ...n, unschedulable: true } : n)), pods: [{ name: 'postgres-orders-1', ns: 'tenant-academy', node: '', phase: 'Pending', ready: false, labels: {}, deleting: false }] }),
   'c0.node-maintenance/failover': (f) => ({ ...f, nodes: f.nodes.map((n) => (n.name === 'srv1' ? { ...n, off: true, ready: false } : n)) }),
 };
@@ -128,6 +137,34 @@ describe('cozystack lab: helpers', () => {
     expect(podRequests({ spec: { containers: [{ resources: { requests: { cpu: '100m', memory: '2294Mi' } } }, { resources: { requests: { cpu: '0.05' } } }] } })).toEqual({ cpu: 150, mem: 2294 });
     expect(pluralOf('Postgres')).toBe('postgreses');
     expect(pluralOf('VMInstance')).toBe('vminstances');
+  });
+
+  it('names counts on the Servers panel in the right form', async () => {
+    const [{ countOf }, { setLang, lang }] = await Promise.all([import('../src/engine/cozystack-kw/widget'), import('../src/core/i18n')]);
+    const was = lang();
+    const pods: [string, string, string] = ['под', 'пода', 'подов'];
+    const vols: [string, string, string] = ['том', 'тома', 'томов'];
+    setLang('ru');
+    expect([1, 2, 5, 11, 12, 21, 22, 25, 101, 111].map((n) => countOf(n, pods, ['pod', 'pods']))).toEqual(
+      ['1\u00a0под', '2\u00a0пода', '5\u00a0подов', '11\u00a0подов', '12\u00a0подов', '21\u00a0под', '22\u00a0пода', '25\u00a0подов', '101\u00a0под', '111\u00a0подов']);
+    expect(countOf(1, vols, ['volume', 'volumes'])).toBe('1\u00a0том');
+    expect(countOf(0, vols, ['volume', 'volumes'])).toBe('0\u00a0томов');
+    setLang('en');
+    expect(countOf(1, vols, ['volume', 'volumes'])).toBe('1\u00a0volume');
+    expect(countOf(3, vols, ['volume', 'volumes'])).toBe('3\u00a0volumes');
+    setLang(was);
+  });
+
+  it('puts kubectl drain output back in the order kubectl printed it', async () => {
+    const { drainOrder } = await import('../src/engine/cozystack-kw/shell');
+    const out = 'node/srv2 cordoned\nevicting pod ns/virt-launcher-a\nevicting pod ns/web-1\npod/web-1 evicted\npod/virt-launcher-a evicted\nnode/srv2 drained\n';
+    const err = 'Warning: ignoring DaemonSet-managed Pods: x/y\nerror when evicting pods/"virt-launcher-a" -n "ns" (will retry after 5s): Cannot evict pod as it would violate the pod\'s disruption budget.\nerror when evicting pods/"virt-launcher-a" -n "ns" (will retry after 5s): Cannot evict pod as it would violate the pod\'s disruption budget.\n';
+    const [merged, rest] = drainOrder(out, err);
+    expect(merged.trim().split('\n').map((l) => l.slice(0, 26))).toEqual([
+      'node/srv2 cordoned', 'Warning: ignoring DaemonSet-managed Pods: x/y', 'evicting pod ns/virt-launc', 'evicting pod ns/web-1', 'pod/web-1 evicted',
+      'error when evicting pods/"', 'error when evicting pods/"', 'pod/virt-launcher-a evicte', 'node/srv2 drained',
+    ].map((l) => l.slice(0, 26)));
+    expect(rest).toBe('');
   });
 
   it('tells console orders from kubectl orders', () => {

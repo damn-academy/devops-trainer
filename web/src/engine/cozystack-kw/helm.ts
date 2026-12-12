@@ -6,12 +6,17 @@
 // it works, Released=True after the install, Ready=True once every applied
 // object with a Ready condition reports it (helm-controller's kstatus wait).
 //
+// Post-install and post-upgrade hooks run as helm runs them: before-hook-creation
+// deletes the previous run, the release waits for hook Jobs, and hook-succeeded
+// deletes them afterwards.
+//
 // Not modelled: charts other than the bundled ones (their releases stay
 // Ready=False with a message saying so), upgrades that change values other
 // than the substituted ones, pre-delete hooks, release Secrets.
 
 import { apiPath, Kube, now, setCondition, type Obj } from './client';
 import { parseNamespaceValues, tenantNamespace, tenantObjects } from './tenant';
+import { accountName } from './credentials';
 
 /** A value of a chart the emulator substitutes: `token` in the manifest becomes the value at `path` of the release's values. */
 export interface ChartSubst {
@@ -53,6 +58,7 @@ type Kubectl = (args: string[], stdin?: string) => Promise<{ stdout: string; std
 const FINALIZER = 'finalizers.fluxcd.io';
 const docs = (t: string) => t.split(/^---\s*$/m).map((d) => d.trim()).filter((d) => /^kind:/m.test(d));
 const isHook = (d: string) => /^\s+helm\.sh\/hook:\s*(\S+)/m.exec(d)?.[1];
+const hookPolicy = (d: string) => /^\s+helm\.sh\/hook-delete-policy:\s*(.+)$/m.exec(d)?.[1] ?? '';
 
 /** Which bundled chart a HelmRelease installs. */
 export function chartFor(hr: Obj, bundle: Bundle): string | undefined {
@@ -82,13 +88,40 @@ export function renderRelease(hr: Obj, chart: BundleChart, tokens: Bundle['token
     m = m.replaceAll(s.token, s.template ? s.template.replace('{}', val) : val);
   }
   // The tenant chart was rendered in namespace tenant-<token>: its own namespace follows the chart's naming rule.
-  return m
+  return uniqueSubjects(m
     .replaceAll(`tenant-${tokens.namespace}-${tokens.name}`, tenantNamespace(name, ns))
     .replaceAll(`tenant-${tokens.namespace}`, ns)
     .replaceAll(tokens.namespace, ns)
     .replaceAll(tokens.name, name)
     .replaceAll(tokens.size, String(v.size ?? '10Gi'))
-    .replaceAll(tokens.replicas, String(v.replicas ?? 2));
+    .replaceAll(tokens.replicas, String(v.replicas ?? 2)));
+}
+
+/**
+ * The subjects of a RoleBinding, each once. The tenant chart was rendered
+ * for a tenant two levels below root, so its bindings name the parent, the
+ * tenant and root; for a tenant directly in root the parent becomes root,
+ * which cozy-lib (allParentTenantsAndThis) would have listed only once, at
+ * the end. A repeated subject keeps its last place, as in goldens 09.
+ */
+export function uniqueSubjects(manifest: string): string {
+  return manifest.split('\n---').map((doc) => {
+    if (!/^kind: (Cluster)?RoleBinding$/m.test(doc)) return doc;
+    const lines = doc.split('\n');
+    const at = lines.findIndex((l) => /^subjects:\s*$/.test(l));
+    if (at < 0) return doc;
+    let end = at + 1;
+    while (end < lines.length && (lines[end] === '' || /^\s/.test(lines[end]) || /^- /.test(lines[end]))) end++;
+    const items: string[][] = [];
+    for (const l of lines.slice(at + 1, end)) {
+      if (/^\s*- /.test(l)) items.push([l]);
+      else if (items.length && l.trim()) items[items.length - 1].push(l);
+    }
+    const key = (it: string[]) => it.map((l) => l.trim().replace(/^- /, '')).sort().join('|');
+    const keep = items.filter((it, i) => !items.slice(i + 1).some((later) => key(later) === key(it)));
+    if (keep.length === items.length) return doc;
+    return [...lines.slice(0, at + 1), ...keep.flat(), ...lines.slice(end)].join('\n');
+  }).join('\n---');
 }
 
 /**
@@ -125,6 +158,30 @@ export function metadataField(doc: string, field: string): string | undefined {
   return undefined;
 }
 
+/**
+ * templates/credentials.yaml of the postgres chart: one CredentialTemplate per
+ * user, named <release>.<account>. The bundle renders the chart without
+ * users, so these come from the release's values here; helm's release
+ * annotations are what cozystack-api finds the release by.
+ */
+export function credentialTemplates(hr: Obj): string[] {
+  const users = Object.keys(hr.spec?.values?.users ?? {});
+  return users.map((u) => `apiVersion: cozystack.io/v1alpha1
+kind: CredentialTemplate
+metadata:
+  name: ${JSON.stringify(`${hr.metadata.name}.${accountName(u)}`)}
+  annotations:
+    meta.helm.sh/release-name: ${JSON.stringify(hr.metadata.name)}
+    meta.helm.sh/release-namespace: ${JSON.stringify(hr.metadata.namespace)}
+spec:
+  username: ${JSON.stringify(u)}
+  format:
+    name: scram-sha-256
+  secret:
+    labels:
+      cnpg.io/reload: "true"`);
+}
+
 export interface HelmEmulator { stop(): void }
 
 export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, chartVersion: string, onLog: (s: string) => void = () => {}): HelmEmulator {
@@ -134,6 +191,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
   // valuesFrom hands it to the chart) and are written by tenant.ts.
   const releaseDocs = async (hr: Obj, chartName: string): Promise<string[]> => {
     const all = docs(renderRelease(hr, bundle.charts[chartName], bundle.tokens));
+    if (chartName === 'postgres') return [...all, ...credentialTemplates(hr)];
     if (chartName !== 'tenant') return all;
     const ns: string = hr.metadata.namespace;
     const own = tenantNamespace(String(hr.metadata.name).replace(/^tenant-/, ''), ns);
@@ -143,6 +201,26 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
     const mine = tenantObjects(hr, parseNamespaceValues(yaml), parentNs?.metadata?.uid);
     const replaced = all.filter((d) => !(/^kind:\s*Namespace\s*$/m.test(d) && metadataField(d, 'name') === own) && !(/^kind:\s*Secret\s*$/m.test(d) && metadataField(d, 'name') === 'cozystack-values'));
     return [...mine, ...replaced];
+  };
+  // A user taken out of the values loses its template (helm deletes what the new manifest no longer has).
+  const pruneTemplates = async (hr: Obj, applied: string[]) => {
+    const keep = new Set(applied.filter((d) => /^kind:\s*CredentialTemplate\s*$/m.test(d)).map((d) => metadataField(d, 'name')));
+    const list = ((await kube.get(apiPath('cozystack.io/v1alpha1', 'credentialtemplates', hr.metadata.namespace)).catch(() => ({ items: [] }))).items ?? []) as Obj[];
+    for (const t of list) {
+      if (t.metadata.annotations?.['meta.helm.sh/release-name'] === hr.metadata.name && !keep.has(t.metadata.name)) await kube.del(apiPath('cozystack.io/v1alpha1', 'credentialtemplates', t.metadata.namespace, t.metadata.name));
+    }
+  };
+  // helm waits for hook Jobs before it goes on.
+  const waitJobs = async (ns: string, set: string[]) => {
+    const jobs = set.filter((d) => /^kind:\s*Job\s*$/m.test(d)).map((d) => ({ ns: metadataField(d, 'namespace') ?? ns, name: metadataField(d, 'name') ?? '' }));
+    const deadline = Date.now() + 5 * 60_000;
+    for (const j of jobs) {
+      for (;;) {
+        const cur = await kube.getOr(apiPath('batch/v1', 'jobs', j.ns, j.name));
+        if (!cur || (cur.status?.succeeded ?? 0) >= 1 || (cur.status?.failed ?? 0) >= 1 || Date.now() > deadline) break;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+    }
   };
   const status = (hr: Obj, patch: Obj) => kube.merge(apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', hr.metadata.namespace, hr.metadata.name, 'status'), { status: patch });
 
@@ -207,8 +285,23 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
           }
         }
       };
+      const remove = async (set: string[]) => {
+        const groups = new Map<string, string[]>();
+        for (const d of set) {
+          const ns = metadataField(d, 'namespace') ?? hr.metadata.namespace;
+          groups.set(ns, [...(groups.get(ns) ?? []), d]);
+        }
+        for (const [ns, group] of groups) await kubectl(['delete', '--ignore-not-found', '--wait=false', '-n', ns, '-f', '-'], group.join('\n---\n'));
+      };
       await apply(main);
+      if (chartName === 'postgres') await pruneTemplates(hr, main);
+      // Post hooks, as helm runs them: the previous run's objects go first
+      // (before-hook-creation), the Jobs run to completion, and the objects
+      // whose policy says hook-succeeded are deleted, their pods with them.
+      await remove(post.filter((d) => /before-hook-creation/.test(hookPolicy(d))));
       await apply(post);
+      await waitJobs(hr.metadata.namespace, post);
+      await remove(post.filter((d) => /hook-succeeded/.test(hookPolicy(d))));
       if (skipped.length) onLog(`${key}: skipped ${skipped.length} objects whose kinds the tab does not serve`);
 
       const deployed = now();

@@ -1,7 +1,9 @@
 // Boots Cozystack in the tab: kube.wasm (the real Kubernetes control plane),
 // cozy.wasm (the real cozystack-api as an aggregated API server), the real
 // CRDs, ApplicationDefinitions and platform objects of the release, three
-// virtual nodes, and the emulated controllers (helm-controller, CloudNativePG).
+// virtual nodes with the platform's own workloads, and the emulated
+// controllers (helm-controller, CloudNativePG, KubeVirt and CDI, the tenant
+// quota and credential controllers of cozystack-controller).
 //
 // Wiring, as on a real cluster: kube-apiserver serves APIServices
 // v1alpha1.apps.cozystack.io and v1alpha1.core.cozystack.io from Service
@@ -23,6 +25,8 @@ import { startCnpg, type CnpgEmulator } from './cnpg';
 import { KUBEVIRT_CRDS, startKubevirt, type KubevirtEmulator } from './kubevirt';
 import { startQuotaController, type QuotaController } from './quota';
 import { packageStatuses } from './packages';
+import { startCredentials, type CredentialController } from './credentials';
+import { platformWorkloads } from './platform-pods';
 
 export const API_IP = '10.96.100.100';
 const PKI = '/etc/cozy/pki';
@@ -166,11 +170,15 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
 
   const nodes = await startNodes(client, log);
   mark('three nodes registered');
+  // The platform's agents and services, with their requests: the scheduler and the DaemonSet controller place them.
+  await must('platform workloads', ['apply', '-f', '-'], platformWorkloads());
+  mark('platform pods placed');
   const chartVersion = bundle.cozystack.replace(/^v/, '');
   const helm: HelmEmulator = startHelmEmulator(client, kubectl, bundle, chartVersion, log);
   const cnpg: CnpgEmulator = startCnpg(client, log, o.stepMs);
   const kubevirt: KubevirtEmulator = startKubevirt(client, log, o.stepMs);
   const quota: QuotaController = startQuotaController(client, log);
+  const credentials: CredentialController = startCredentials(client, log);
   // The package operator's status (reconciliation succeeded), written once: nothing in the tab changes packages.
   if (bundle.packages) void packageStatuses(client).then(() => mark('package statuses written'), (e) => log(`packages: ${(e as Error).message}`));
 
@@ -185,6 +193,7 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
       cnpg.stop();
       kubevirt.stop();
       quota.stop();
+      credentials.stop();
     },
   };
 }

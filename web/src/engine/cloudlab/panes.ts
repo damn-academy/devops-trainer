@@ -38,6 +38,7 @@ export class Pane {
   /** The command line running now, if any. */
   runningLine: string | null = null;
   private pending: string[] = [];
+  private notices: string[] = [];
   private ready: Promise<void>;
   onFocus: () => void = () => {};
   onPrefix: (key: string) => boolean = () => false;
@@ -50,6 +51,18 @@ export class Pane {
 
   private async open(box: HTMLElement) {
     const { Terminal, FitAddon } = await loadXterm();
+    // The terminal measures one cell of its font and draws every glyph in that
+    // cell. The Cyrillic part of IBM Plex Mono is a separate web font file that
+    // the browser fetches on first use, so a terminal opened before it arrived
+    // draws Cyrillic in a fallback font of another width, with gaps inside
+    // words. Load it first.
+    if (typeof document !== 'undefined' && document.fonts?.load) {
+      const px = `${this.o.fontSize ?? 13}px`;
+      await Promise.race([
+        Promise.all([document.fonts.load(`${px} "IBM Plex Mono"`, 'Aа'), document.fonts.load(`600 ${px} "IBM Plex Mono"`, 'Aа')]).catch(() => undefined),
+        new Promise((r) => setTimeout(r, 3000)),
+      ]);
+    }
     this.term = new Terminal({
       fontFamily: '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
       fontSize: this.o.fontSize,
@@ -112,6 +125,23 @@ export class Pane {
   /** Writes text into the pane (for the log pane). */
   write(s: string): void {
     void this.ready.then(() => this.term.write(s));
+  }
+
+  /**
+   * A line from outside the running command (a reached goal, a change of
+   * identity): printed above the prompt, which is drawn again with what was
+   * typed; while a command runs, it waits until the command has printed its
+   * output.
+   */
+  notice(text: string): void {
+    void this.ready.then(() => {
+      if (this.running) {
+        this.notices.push(text);
+        return;
+      }
+      this.term.write(`\r\x1b[K${text}\r\n`);
+      this.redraw();
+    });
   }
 
   /** Types a command into the prompt; with run, presses Enter. */
@@ -282,6 +312,7 @@ export class Pane {
       term.write('\x1b[0m');
       const buf = term.buffer.active;
       if (buf.cursorX !== 0) term.write('\r\n');
+      for (const n of this.notices.splice(0)) term.write(`${n}\r\n`);
       this.showPrompt();
       const next = this.pending.shift();
       if (next !== undefined) {

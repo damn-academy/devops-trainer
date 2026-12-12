@@ -89,6 +89,8 @@ application was ordered through the console or kubectl.
 | `cnpg.ts` | CloudNativePG emulator and the WorkloadMonitor status |
 | `kubevirt.ts` | CDI and KubeVirt emulators, live migration |
 | `quota.ts` | The tenant quota controller of cozystack-controller: pools of hierarchical quota and `tenant-quota-allocated` (the admission refusal itself comes from the real cozystack-api) |
+| `credentials.ts` | The credential controller of cozystack-controller: a seeded account Secret for every user of an application, its record mirrored into the CredentialTemplate status (mint and revoke themselves are served by the real cozystack-api); SCRAM-SHA-256 verifiers that the tab's `psql` checks a password against |
+| `platform-pods.ts` | The platform's own DaemonSets and Deployments with resource requests, so the nodes show what the platform takes before any order |
 | `packages.ts` | The status of the platform's Packages and PackageSources, written once at boot as the package operator writes it |
 | `guest.ts` | The serial console of a CirrOS guest |
 | `psql.ts` | psql prompt on PGlite, table facts |

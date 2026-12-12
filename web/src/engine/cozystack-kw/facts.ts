@@ -73,7 +73,7 @@ export async function collectFacts(tab: CozystackTab, rec: Recorder): Promise<Co
       name, ready: cond(n, 'Ready')?.status === 'True', unschedulable: !!n.spec?.unschedulable, off: failed.has(name),
       cpu: milli(n.status?.allocatable?.cpu), memoryMi: mebi(n.status?.allocatable?.memory),
       cpuRequested: req.cpu, memoryRequestedMi: req.mem, pods: on.length,
-      volumes: pvs.filter((pv) => replicasOf(pv).includes(name)).length,
+      volumes: pvs.filter((pv) => !pv.metadata.deletionTimestamp && replicasOf(pv).includes(name)).length,
     };
   });
 
@@ -157,7 +157,7 @@ export async function collectFacts(tab: CozystackTab, rec: Recorder): Promise<Co
     storageClasses: scs.map((s) => s.metadata.name),
     sql,
     typed: [...rec.typed],
-    console: { requests: rec.console.map(({ method, path, who, at }) => ({ method, path, who, at })) },
+    console: { requests: rec.console.map(({ method, path, who, at }) => ({ method, path, who, at })), pages: rec.pages.map((x) => ({ ...x })) },
     vmConsole: { sessions: rec.vmSessions.map((s) => ({ ...s })) },
   };
 }

@@ -200,7 +200,14 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     return { cores: Number(d.cpu?.cores ?? 1) * Number(d.cpu?.sockets ?? 1), memory: String(d.memory?.guest ?? d.resources?.requests?.memory ?? '1Gi') };
   };
 
+  // Kube-OVN keeps a VM's address across migrations and restarts: the address
+  // is bound to the VM's name, and every launcher pod of the VM asks for it
+  // with the ovn.kubernetes.io/ip_address annotation (nodes.ts honours it).
+  const addresses = new Map<string, string>();
+  const addressOf = (vmi: Obj): string | undefined => vmi.status?.interfaces?.[0]?.ipAddress ?? addresses.get(`${vmi.metadata.namespace}/${vmi.metadata.name}`);
+
   const launcherPod = (vmi: Obj, target?: { migration: string; avoid: string }): Obj => {
+    const ip = addressOf(vmi);
     const cores = Number(vmi.spec?.domain?.cpu?.cores ?? 1);
     const memMi = Math.ceil(parseMi(vmi.spec?.domain?.memory?.guest ?? '1Gi')) + MEMORY_OVERHEAD_MI;
     const res = { cpu: `${Math.round((cores * 1000) / CPU_ALLOCATION_RATIO)}m`, memory: `${memMi}Mi` };
@@ -210,7 +217,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
       metadata: {
         name: `virt-launcher-${vmi.metadata.name}-${rand()}`, namespace: vmi.metadata.namespace,
         labels: { ...(vmi.metadata.labels ?? {}), kubevirt: 'virt-launcher', 'kubevirt.io': 'virt-launcher', 'kubevirt.io/created-by': vmi.metadata.uid, 'vm.kubevirt.io/name': vmi.metadata.name, ...(target ? { 'kubevirt.io/migrationJobUID': target.migration } : {}) },
-        annotations: { 'kubevirt.io/domain': vmi.metadata.name, 'kubevirt.io/migrationTransportUnix': 'true', 'kubectl.kubernetes.io/default-container': 'compute' },
+        annotations: { 'kubevirt.io/domain': vmi.metadata.name, 'kubevirt.io/migrationTransportUnix': 'true', 'kubectl.kubernetes.io/default-container': 'compute', 'ovn.kubernetes.io/virtualmachine': vmi.metadata.name, ...(ip ? { 'ovn.kubernetes.io/ip_address': ip } : {}) },
         ownerReferences: [{ apiVersion: KV, kind: 'VirtualMachineInstance', name: vmi.metadata.name, uid: vmi.metadata.uid, controller: true, blockOwnerDeletion: true }],
       },
       spec: {
@@ -251,6 +258,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     const running = await waitPod(ns, pod.metadata.name, 600_000);
     if (!running) return;
     const node: string = running.spec.nodeName;
+    addresses.set(`${ns}/${vmi.metadata.name}`, running.status.podIP);
     await vmiStatus(vmi, { phase: 'Scheduled', nodeName: node });
     await sleep(stepMs);
     await unpause(running);
@@ -389,14 +397,21 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
       return;
     }
     const running = vmi?.status?.phase === 'Running';
-    const want = { printableStatus: running ? (vmi?.status?.migrationState && !vmi.status.migrationState.completed ? 'Migrating' : 'Running') : vmi ? 'Starting' : 'Stopped', ready: running, created: !!vmi };
+    const guestReady = running && ready(vmi!);
+    const want = { printableStatus: running ? (vmi?.status?.migrationState && !vmi.status.migrationState.completed ? 'Migrating' : 'Running') : vmi ? 'Starting' : 'Stopped', ready: guestReady, created: !!vmi };
     if (vm.status?.printableStatus !== want.printableStatus || vm.status?.ready !== want.ready) {
-      const conds = setCondition(vm.status?.conditions, running ? { type: 'Ready', status: 'True', reason: '', message: '' } : { type: 'Ready', status: 'False', reason: 'GuestNotRunning', message: 'Guest VM is not reported as running' });
+      const conds = setCondition(vm.status?.conditions, guestReady ? { type: 'Ready', status: 'True', reason: '', message: '' } : { type: 'Ready', status: 'False', reason: running ? 'NodeUnresponsive' : 'GuestNotRunning', message: running ? 'VMI is not ready: its node does not answer' : 'Guest VM is not reported as running' });
       await kube.merge(apiPath(KV, 'virtualmachines', ns, name, 'status'), { status: { ...want, conditions: conds, runStrategy: strategy, desiredGeneration: vm.metadata.generation, observedGeneration: vm.metadata.generation } });
     }
   };
 
-  /** Node checks: evacuate VMIs off unschedulable nodes, fail VMIs whose node stopped answering. */
+  /**
+   * Node checks: evacuate VMIs off unschedulable nodes; a VMI on a node that
+   * stopped answering stays where it is, not ready (virt-handler there is
+   * silent, and its launcher pod still exists, Terminating once the
+   * not-ready toleration of 300 s runs out); a VMI whose launcher pod is gone
+   * or ended fails, and the VM controller starts another one.
+   */
   const nodesTick = async () => {
     const nodes = ((await kube.get('/api/v1/nodes')).items ?? []) as Obj[];
     const byName = new Map(nodes.map((n) => [n.metadata.name, n]));
@@ -406,14 +421,31 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
       const key = `vmi ${vmi.metadata.namespace}/${vmi.metadata.name}`;
       const node = byName.get(vmi.status.nodeName);
       if (!node || !ready(node)) {
-        // virt-handler on the node no longer reports: the VMI is lost, and the VM controller starts another one.
-        await once(key, async () => {
-          await vmiStatus(vmi, { phase: 'Failed', reason: 'NodeUnresponsive', conditions: setCondition(vmi.status.conditions, { type: 'Ready', status: 'False', reason: 'NodeUnresponsive', message: `virt-handler on node ${vmi.status.nodeName} is not responsive` }) });
-          const h = histories.get(vmi.metadata.uid);
-          if (h) h.interrupted = true;
-          onLog(`${vmi.metadata.namespace}/${vmi.metadata.name}: node ${vmi.status.nodeName} stopped answering, the VMI failed`);
-        });
+        if (ready(vmi)) {
+          await once(key, async () => {
+            await vmiStatus(vmi, { conditions: setCondition(vmi.status.conditions, { type: 'Ready', status: 'False', reason: 'NodeUnresponsive', message: `virt-handler on node ${vmi.status.nodeName} is not responsive` }) });
+            const h = histories.get(vmi.metadata.uid);
+            if (h) h.interrupted = true;
+            onLog(`${vmi.metadata.namespace}/${vmi.metadata.name}: node ${vmi.status.nodeName} stopped answering, the VMI waits for it`);
+          });
+        }
         continue;
+      }
+      const migrating0 = vmi.status?.migrationState && !vmi.status.migrationState.completed;
+      if (!migrating0) {
+        const pods = ((await kube.get(`/api/v1/namespaces/${vmi.metadata.namespace}/pods?labelSelector=${encodeURIComponent(`kubevirt.io/created-by=${vmi.metadata.uid}`)}`)).items ?? []) as Obj[];
+        const alive = pods.some((p) => !p.metadata.deletionTimestamp && (p.status?.phase === 'Running' || p.status?.phase === 'Pending'));
+        if (!alive) {
+          await once(key, async () => {
+            await vmiStatus(vmi, { phase: 'Failed', reason: 'PodTerminating', conditions: setCondition(vmi.status.conditions, { type: 'Ready', status: 'False', reason: 'PodTerminating', message: 'virt-launcher pod has ended' }) });
+            const h = histories.get(vmi.metadata.uid);
+            if (h) h.interrupted = true;
+            onLog(`${vmi.metadata.namespace}/${vmi.metadata.name}: its launcher pod ended, the VMI failed`);
+          });
+          continue;
+        }
+        // The node answers again with the launcher still running (a throttled tab): the guest is ready again.
+        if (!ready(vmi)) await vmiStatus(vmi, { conditions: setCondition(vmi.status.conditions, { type: 'Ready', status: 'True', reason: '', message: '' }) });
       }
       const migrating = vmi.status?.migrationState && !vmi.status.migrationState.completed;
       if (node.spec?.unschedulable && !migrating && ready(vmi, 'LiveMigratable')) await once(key, () => migrate(vmi, 'evacuation'));

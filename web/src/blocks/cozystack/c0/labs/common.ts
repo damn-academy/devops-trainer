@@ -1,6 +1,7 @@
 // Helpers and manifests shared by the C0 labs. Manifests are those of
 // goldens/1.8.0/yaml; checks read CozyFacts (engine/cozystack-kw/lab-types.ts).
 
+import { bi } from '../../../../core/i18n';
 import type { AppFact, CozyFacts, TypedFact } from '../../../../engine/cozystack-kw/lab-types';
 
 export const NS = 'tenant-academy';
@@ -78,9 +79,20 @@ spec:
 // Manifests with blanks for the learner to fill in (lab files): the same
 // objects as above with the values left out. A blank is an empty string, so
 // a manifest sent unfilled is refused by the application schema instead of
-// creating something the lab did not ask for.
+// creating something the lab did not ask for. The comments are in the
+// language of the page.
 
-export const TENANT_ACADEMY_BLANK = `apiVersion: apps.cozystack.io/v1alpha1
+export const TENANT_ACADEMY_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
+kind: Tenant
+metadata:
+  name: academy
+  namespace: tenant-root
+spec:
+  resourceQuotas:
+    cpu: ""       # впишите: восемь процессоров
+    memory: ""    # впишите: 16 ГиБ памяти, записывается как 16Gi
+    storage: ""   # впишите: 60 ГиБ для томов
+`, `apiVersion: apps.cozystack.io/v1alpha1
 kind: Tenant
 metadata:
   name: academy
@@ -90,9 +102,18 @@ spec:
     cpu: ""       # fill in: eight CPUs
     memory: ""    # fill in: 16 GiB of memory, written as 16Gi
     storage: ""   # fill in: 60 GiB for volumes
-`;
+`);
 
-export const TENANT_TEAMA_BLANK = `apiVersion: apps.cozystack.io/v1alpha1
+export const TENANT_TEAMA_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
+kind: Tenant
+metadata:
+  name: teama
+  namespace: tenant-academy
+spec:
+  resourceQuotas:
+    cpu: ""       # впишите: два процессора
+    memory: ""    # впишите: 4 ГиБ памяти
+`, `apiVersion: apps.cozystack.io/v1alpha1
 kind: Tenant
 metadata:
   name: teama
@@ -101,7 +122,7 @@ spec:
   resourceQuotas:
     cpu: ""       # fill in: two CPUs
     memory: ""    # fill in: 4 GiB of memory
-`;
+`);
 
 /** goldens/1.8.0 transcript 08: a child tenant asking for more than academy has. */
 export const TENANT_TOOBIG = `apiVersion: apps.cozystack.io/v1alpha1
@@ -115,7 +136,22 @@ spec:
     memory: 64Gi
 `;
 
-export const POSTGRES_REPORTS_BLANK = `apiVersion: apps.cozystack.io/v1alpha1
+export const POSTGRES_REPORTS_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
+kind: Postgres
+metadata:
+  name: reports
+  namespace: tenant-academy
+spec:
+  replicas: ""    # впишите: один экземпляр, число без кавычек
+  size: ""        # впишите: том 5 ГиБ для каждого экземпляра
+  users:
+    analyst: {}
+  databases:
+    reports:
+      roles:
+        admin:
+        - analyst
+`, `apiVersion: apps.cozystack.io/v1alpha1
 kind: Postgres
 metadata:
   name: reports
@@ -123,9 +159,27 @@ metadata:
 spec:
   replicas: ""    # fill in: one instance, a number without quotes
   size: ""        # fill in: a 5 GiB volume for each instance
-`;
+  users:
+    analyst: {}
+  databases:
+    reports:
+      roles:
+        admin:
+        - analyst
+`);
 
-export const VM_DISK_CIRROS_BLANK = `apiVersion: apps.cozystack.io/v1alpha1
+export const VM_DISK_CIRROS_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
+kind: VMDisk
+metadata:
+  name: cirros
+  namespace: tenant-academy
+spec:
+  source:
+    http:
+      url: https://download.cirros-cloud.net/0.6.3/cirros-0.6.3-x86_64-disk.img
+  storage: ""         # впишите: 1 ГиБ
+  storageClass: ""    # впишите: класс, который держит копии тома на трёх узлах
+`, `apiVersion: apps.cozystack.io/v1alpha1
 kind: VMDisk
 metadata:
   name: cirros
@@ -136,9 +190,20 @@ spec:
       url: https://download.cirros-cloud.net/0.6.3/cirros-0.6.3-x86_64-disk.img
   storage: ""         # fill in: 1 GiB
   storageClass: ""    # fill in: the class that keeps copies of the volume on three nodes
-`;
+`);
 
-export const VM_INSTANCE_DEMO_BLANK = `apiVersion: apps.cozystack.io/v1alpha1
+export const VM_INSTANCE_DEMO_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
+kind: VMInstance
+metadata:
+  name: demo
+  namespace: tenant-academy
+spec:
+  runStrategy: Always
+  instanceType: ""    # впишите: u1.small, один vCPU и 2 ГиБ памяти
+  instanceProfile: cirros
+  disks:
+  - name: ""          # впишите: имя созданного вами VMDisk
+`, `apiVersion: apps.cozystack.io/v1alpha1
 kind: VMInstance
 metadata:
   name: demo
@@ -149,7 +214,7 @@ spec:
   instanceProfile: cirros
   disks:
   - name: ""          # fill in: the name of the VMDisk you created
-`;
+`);
 
 /** A command the learner typed that succeeded and matches `line`, whose output has every one of `out`. */
 export function typedOk(c: CozyFacts, line: RegExp, out: (string | RegExp)[] = [], who?: string): TypedFact | undefined {

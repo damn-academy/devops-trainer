@@ -31,6 +31,8 @@
 | `cnpg.ts` | эмулятор CloudNativePG и статус WorkloadMonitor |
 | `kubevirt.ts` | эмуляторы CDI и KubeVirt, живая миграция |
 | `quota.ts` | контроллер квот тенантов из cozystack-controller: пулы иерархической квоты и объекты `tenant-quota-allocated` (отказ при приёме заказа даёт настоящий cozystack-api) |
+| `credentials.ts` | контроллер учётных записей из cozystack-controller: Secret учётной записи для каждого пользователя приложения и его запись в статусе CredentialTemplate (сами mint и revoke обслуживает настоящий cozystack-api); проверка пароля в `psql` вкладки по SCRAM-SHA-256 |
+| `platform-pods.ts` | собственные DaemonSet и Deployment платформы с запросами ресурсов, чтобы узлы показывали, сколько платформа занимает до первого заказа |
 | `packages.ts` | статус пакетов Package и PackageSource платформы, который при загрузке записывается так, как его пишет оператор пакетов |
 | `guest.ts` | последовательная консоль гостевой системы CirrOS |
 | `psql.ts` | приглашение psql на PGlite и факты о таблицах |

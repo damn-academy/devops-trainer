@@ -3,17 +3,30 @@
 // the lesson page. Its fetch calls to /api and /apis come here through
 // tools/cozy-wasm/console-shim.js and go to kube-apiserver in the tab as the
 // chosen identity; /oauth2/userinfo answers with that identity instead of
-// Keycloak; /branding/config.json gives the stock title.
+// Keycloak; /branding/config.json gives the stock title. The serial console
+// of a VMInstance (the console's Console tab, a WebSocket to
+// subresources.kubevirt.io) is served by the same guest as `virtctl console`
+// in the terminal; the VNC tab gets a closed connection with a reason, since
+// the tab has no graphical console.
 
 import type { CozystackTab, Identity } from './platform';
 import { orderedByConsole, remember, type Recorder } from './record';
+import { GuestConsole } from './guest';
 
 export const CONSOLE_PATH = '/cozystack-kw/console/';
 
 interface ShimInit { method?: string; headers?: [string, string][]; body?: unknown; signal?: AbortSignal }
 
+/** A serial line to a guest: keys in, the guest's output back. */
+export interface SerialLine {
+  key(d: string): string;
+  readonly done: boolean;
+}
+
 export interface ConsoleHost {
   fetch(path: string, init?: ShimInit): Promise<Response>;
+  /** The serial console of a VMI for the console's WebSocket; a string is the reason the connection is refused. */
+  serial(ns: string, vmi: string): Promise<SerialLine | string>;
 }
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -38,6 +51,32 @@ export function consoleHost(tab: CozystackTab, identity: () => Identity, record?
       if (path.startsWith('/branding/')) return json(200, { titleText: 'Cozystack' });
       return forward(tab, path, init, who);
     },
+
+    async serial(ns, name) {
+      const who = identity();
+      if (!who.groups.includes('system:masters')) {
+        const r = await tab.client.create('/apis/authorization.k8s.io/v1/subjectaccessreviews', {
+          apiVersion: 'authorization.k8s.io/v1', kind: 'SubjectAccessReview',
+          spec: { user: who.user, groups: who.groups, resourceAttributes: { verb: 'get', group: 'subresources.kubevirt.io', resource: 'virtualmachineinstances', subresource: 'console', namespace: ns, name } },
+        });
+        if (!r.status?.allowed) return `virtualmachineinstances.subresources.kubevirt.io "${name}" is forbidden: User "${who.user}" cannot get resource "virtualmachineinstances/console" in API group "subresources.kubevirt.io" in the namespace "${ns}"`;
+      }
+      const vmi = await tab.client.getOr(`/apis/kubevirt.io/v1/namespaces/${ns}/virtualmachineinstances/${name}`);
+      if (!vmi) return `virtualmachineinstance.kubevirt.io "${name}" not found`;
+      if (vmi.status?.phase !== 'Running') return `Unable to connect to VM because phase is ${vmi.status?.phase ?? 'Pending'} instead of Running`;
+      const iface = vmi.status?.interfaces?.[0] ?? {};
+      const memGi = String(vmi.spec?.domain?.memory?.guest ?? '1Gi');
+      const memoryMi = /Gi$/.test(memGi) ? Number(memGi.slice(0, -2)) * 1024 : Number(memGi.replace(/Mi$/, '')) || 1024;
+      const session = record ? remember(record.vmSessions, { ns, vm: name, loggedIn: false, at: record.clock() }) : undefined;
+      return new GuestConsole({ vmi: name, ip: iface.ipAddress ?? '10.244.0.2', mac: iface.mac ?? '02:00:00:00:00:01', memoryMi, diskGi: 1 }, {
+        onLogin: (user) => {
+          if (session) {
+            session.loggedIn = true;
+            session.user = user;
+          }
+        },
+      });
+    },
   };
 }
 
@@ -58,12 +97,26 @@ export function mountConsole(el: HTMLElement, tab: CozystackTab, identity: () =>
   frame.title = 'Cozystack console';
   frame.src = `${base}index.html`;
   el.append(frame);
+  // The console is a single-page app: its page is the frame's path under the base, read here as the learner moves.
+  let last = '';
+  const pages = window.setInterval(() => {
+    let path = '';
+    try {
+      path = frame.contentWindow?.location.pathname ?? '';
+    } catch {
+      return;
+    }
+    if (!path.startsWith(base) || path === last) return;
+    last = path;
+    if (record) remember(record.pages, { path: `/${path.slice(base.length)}`.replace(/^\/+/, '/'), who: identity().id, at: record.clock() });
+  }, 400);
   return {
     frame,
     reload() {
       frame.src = `${base}index.html`;
     },
     dispose() {
+      clearInterval(pages);
       frame.src = 'about:blank';
       frame.remove();
       delete g.__cozystackKw;

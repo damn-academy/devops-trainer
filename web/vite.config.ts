@@ -22,6 +22,11 @@ export default defineConfig({
   plugins: [lessonMediaPlugin(), feedbackPlugin(), publicRawPlugin(), manifestPlugin(), pwaPlugin(), chunkRetryPlugin()],
   server: { headers: isolation, ...(process.env.RV64_MEASURE === '1' ? { hmr: false, watch: null } : {}) },
   preview: { headers: isolation },
+  // PGlite loads its WebAssembly and data files next to its own module
+  // (new URL('pglite.data', import.meta.url)); pre-bundled into
+  // node_modules/.vite/deps they are not there, and the dev server answers
+  // the data request with index.html. The production build is not affected.
+  optimizeDeps: { exclude: ['@electric-sql/pglite'] },
   build: {
     target: 'es2022',
     assetsInlineLimit: 0,

@@ -17,6 +17,8 @@ import { psqlSession, type PsqlSession } from './psql';
 import { GuestConsole } from './guest';
 import { Editor } from '../cloudlab/gitops/editor';
 import { newRecorder, orderedByKubectl, remember, type Recorder } from './record';
+import { storedVerifier, verify } from './credentials';
+import { bi, t } from '../../core/i18n';
 
 const DIM = '\x1b[2m';
 const BOLD = '\x1b[1m';
@@ -110,7 +112,13 @@ export class CozyShell implements Machine {
     if (!trimmed || trimmed.startsWith('#')) return 0;
     if (trimmed !== this.history.at(-1)) this.history.push(trimmed);
     let captured = '';
-    const tee: ShellIO = { ...io, out: (s) => { captured += s; io.out(s); }, err: (s) => { captured += s; io.err(s); } };
+    // The command is on record while it runs (exit -1), so a lab can see what a watch has printed so far.
+    const fact = this.track(trimmed, -1, '', false);
+    const seen = (s: string) => {
+      captured += s;
+      fact.out = clip(captured);
+    };
+    const tee: ShellIO = { ...io, out: (s) => { seen(s); io.out(s); }, err: (s) => { seen(s); io.err(s); } };
     const stages = splitPipes(trimmed);
     let code: number;
     if (stages.length === 1) code = await this.one(this.split(stages[0]), tee);
@@ -131,15 +139,24 @@ export class CozyShell implements Machine {
       }
       tee.out(buf);
     }
-    this.track(trimmed, code, captured, false);
+    fact.exit = code;
+    fact.out = clip(captured);
+    fact.at = this.record.clock();
     return code;
   }
 
   private track(line: string, exit: number, out: string, inPsql: boolean) {
-    remember(this.record.typed, { line: inPsql ? `psql> ${line}` : line, at: this.record.clock(), exit, out: out.length > 6000 ? out.slice(0, 6000) : out, who: this.identity().id });
+    return remember(this.record.typed, { line: inPsql ? `psql> ${line}` : line, at: this.record.clock(), exit, out: clip(out), who: this.identity().id });
   }
 
   private async one(argv: string[], io: ShellIO): Promise<number> {
+    // VAR=value before a command sets it for that command only (PGPASSWORD=… psql …).
+    const env: Record<string, string> = {};
+    while (argv.length > 1 && /^[A-Za-z_][A-Za-z0-9_]*=/.test(argv[0])) {
+      const [k, ...v] = argv[0].split('=');
+      env[k] = v.join('=');
+      argv = argv.slice(1);
+    }
     const [cmd, ...args] = argv;
     if (!cmd) return 0;
     switch (cmd) {
@@ -176,7 +193,7 @@ export class CozyShell implements Machine {
       case 'edit': return this.edit(cmd, args, io);
       case 'watch': return this.watch(args, io);
       case 'node': return this.node(args, io);
-      case 'psql': return this.psql(args, io);
+      case 'psql': return this.psql(args, io, env);
       case 'virtctl': return this.virtctl(args, io);
       case 'k':
       case 'kubectl': return this.kubectl(args, io);
@@ -211,7 +228,27 @@ export class CozyShell implements Machine {
     return def;
   }
 
+  /** The file a -f argument names, as the learner typed it. */
+  private fileArg(args: string[], fi: number): string | undefined {
+    const a = args[fi];
+    return a === '-f' || a === '--filename' ? args[fi + 1] : a.startsWith('--filename=') ? a.slice(11) : a.slice(2);
+  }
+
+  /**
+   * kubectl's output as the learner's command would print it: a file sent as
+   * stdin is named as the learner named it (kubectl in the tab reads it from a
+   * temporary file), and the deprecation warning about v1 Endpoints, which the
+   * tab's own controllers cause, shows only when the command asked for endpoints.
+   */
+  private tidy(text: string, args: string[], file?: string): string {
+    let out = text;
+    if (file) out = out.replace(/\/tmp\/kubectl-stdin\/[^\s"':]+|"STDIN"|STDIN/g, (m) => (m.startsWith('"') ? `"${file}"` : file));
+    if (!args.some((a) => /^(endpoints|ep|endpoints\.v1|endpoints\/)/.test(a) || /(^|,)(endpoints|ep)(,|$)/.test(a))) out = out.split('\n').filter((l) => !/^Warning: v1 Endpoints is deprecated/.test(l)).join('\n');
+    return out;
+  }
+
   private async kubectl(args: string[], io: ShellIO): Promise<number> {
+    const args0 = args;
     const w = args.findIndex((a) => a === '-w' || a === '--watch' || a === '--watch-only');
     if (w >= 0 && args[0] === 'get') return this.kubectlWatch(args.filter((_, i) => i !== w), args[w] === '--watch-only', io);
     const dash = args.indexOf('--');
@@ -242,8 +279,16 @@ export class CozyShell implements Machine {
       }
     }
     const r = await this.tab.kubectl([...args, ...this.asArgs()], stdin);
-    io.out(r.stdout);
-    if (r.stderr) io.err(r.stderr);
+    const file = fi >= 0 && stdin !== undefined ? this.fileArg(args0, fi) : undefined;
+    const err = this.tidy(r.stderr, args, file);
+    if (args[0] === 'drain') {
+      const [out, rest] = drainOrder(this.tidy(r.stdout, args, file), err);
+      io.out(out);
+      if (rest) io.err(rest);
+    } else {
+      io.out(this.tidy(r.stdout, args, file));
+      if (err) io.err(err);
+    }
     if (r.code === 0 && (args[0] === 'apply' || args[0] === 'create')) {
       const ns = stdin ? /^\s+namespace:\s*(\S+)/m.exec(stdin)?.[1] : undefined;
       for (const o of orderedByKubectl(r.stdout)) remember(this.record.ordered, { plural: o.kind.endsWith('s') ? `${o.kind}es` : `${o.kind}s`, name: o.name, ns: ns ?? this.nsOf(args, ''), via: 'kubectl', who: this.identity().user, at: this.record.clock() });
@@ -251,14 +296,22 @@ export class CozyShell implements Machine {
     return r.code;
   }
 
-  /** kubectl get -w: kubectl's own watch would hold the one in-process kubectl; print rows as they change instead. */
+  /**
+   * kubectl get -w: kubectl's own watch would hold the one in-process kubectl,
+   * so the table is read again every 1.5 s and a row is printed when its
+   * object changed, as kubectl prints a watch event. A row whose only change
+   * is the growing AGE is the same object, and is not printed again.
+   */
   private async kubectlWatch(args: string[], only: boolean, io: ShellIO): Promise<number> {
     const seen = new Map<string, string>();
     let first = true;
+    const wide = args.includes('-A') || args.includes('--all-namespaces');
+    // The AGE column's value, wherever it is: 5s, 2m30s, 3h, 12d...
+    const same = (row: string) => row.replace(/(^|\s)\d+(?:d\d+h|h\d+m|m\d+s|[smhd])(?=\s|$)/g, '$1~').replace(/\s+/g, ' ').trim();
     while (!io.signal.aborted) {
       const r = await this.tab.kubectl([...args, ...this.asArgs()]);
       if (r.code !== 0) {
-        io.err(r.stderr || r.stdout);
+        io.err(this.tidy(r.stderr || r.stdout, args));
         return r.code;
       }
       const lines = r.stdout.replace(/\n$/, '').split('\n');
@@ -266,9 +319,9 @@ export class CozyShell implements Machine {
       if (first && !only && head) io.out(`${head}\n`);
       const now = new Map<string, string>();
       for (const row of rows) {
-        const k = row.split(/\s+/).slice(0, args.includes('-A') || args.includes('--all-namespaces') ? 2 : 1).join(' ');
-        now.set(k, row);
-        if (seen.get(k) !== row && (!first || !only)) io.out(`${row}\n`);
+        const k = row.split(/\s+/).slice(0, wide ? 2 : 1).join(' ');
+        now.set(k, same(row));
+        if (seen.get(k) !== same(row) && (!first || !only)) io.out(`${row}\n`);
       }
       seen.clear();
       for (const [k, v] of now) seen.set(k, v);
@@ -331,14 +384,23 @@ export class CozyShell implements Machine {
     return 0;
   }
 
-  private async psql(args: string[], io: ShellIO): Promise<number> {
+  private async psql(args: string[], io: ShellIO, env: Record<string, string> = {}): Promise<number> {
     let host = '';
     let user = 'app';
     let db = '';
+    let password = env.PGPASSWORD;
     for (let i = 0; i < args.length; i++) {
-      if (args[i] === '-h' || args[i] === '--host') host = args[++i] ?? '';
+      const uri = /^postgres(?:ql)?:\/\/(?:([^:@/]+)(?::([^@/]*))?@)?([^:/?]+)(?::\d+)?(?:\/([^?]*))?/.exec(args[i]);
+      if (uri) {
+        if (uri[1]) user = decodeURIComponent(uri[1]);
+        if (uri[2] !== undefined) password = decodeURIComponent(uri[2]);
+        host = uri[3];
+        if (uri[4]) db = decodeURIComponent(uri[4]);
+      } else if (args[i] === '-h' || args[i] === '--host') host = args[++i] ?? '';
       else if (args[i] === '-U' || args[i] === '--username') user = args[++i] ?? user;
       else if (args[i] === '-d' || args[i] === '--dbname') db = args[++i] ?? db;
+      else if (args[i].startsWith('--username=')) user = args[i].slice(11);
+      else if (args[i].startsWith('--host=')) host = args[i].slice(7);
       else if (!args[i].startsWith('-')) db = args[i];
     }
     if (!host) {
@@ -353,12 +415,52 @@ export class CozyShell implements Machine {
       io.err(`psql: error: could not translate host name "${host}" to address: Name or service not known\n`);
       return 2;
     }
+    const ip = (await this.tab.kubectl(['get', 'svc', svc, '-n', ns, '-o', 'jsonpath={.spec.clusterIP}'])).stdout.trim() || '10.96.0.10';
     if (!Number(c.stdout)) {
-      io.err(`psql: error: connection to server at "${host}" (10.96.0.0), port 5432 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n`);
+      io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n`);
       return 2;
+    }
+    // A user of the application's `users` is a managed role whose password lives in its account
+    // (the credentials API); the owner `app` of a database without users connects as before.
+    const template = await this.tab.client.getOr(`/apis/cozystack.io/v1alpha1/namespaces/${ns}/credentialtemplates/${cluster}.${user.toLowerCase().replace(/[^a-z0-9-]/g, '-')}`);
+    if (template) {
+      if (password === undefined) {
+        if (this.oneLine || !(io.keys ?? io.onKey)) {
+          io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: fe_sendauth: no password supplied\n`);
+          return 2;
+        }
+        io.out(`Password for user ${user}: `);
+        const typed = await this.readSecret(io);
+        io.out('\n');
+        if (typed === null) return 130;
+        password = typed;
+      }
+      const stored = await storedVerifier(this.tab.client, ns, cluster, user);
+      if (!stored || !(await verify(password, stored))) {
+        io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: FATAL:  password authentication failed for user "${user}"\n`);
+        return 2;
+      }
     }
     this.open(`${ns}/${cluster}`, user, db || user, host, io);
     return 0;
+  }
+
+  /** A line typed without echo (a password prompt); null on Ctrl+C. */
+  private readSecret(io: ShellIO): Promise<string | null> {
+    const listen = (io.keys ?? io.onKey)!;
+    return new Promise((resolve) => {
+      let buf = '';
+      const stop = listen((d: string) => {
+        // A pasted password may come wrapped in the terminal's bracketed-paste marks.
+        for (const ch of d.replace(/\x1b\[20[01]~/g, '')) {
+          if (ch === '\r' || ch === '\n') { stop(); resolve(buf); return; }
+          if (ch === '\x03') { stop(); resolve(null); return; }
+          if (ch === '\x7f' || ch === '\b') buf = buf.slice(0, -1);
+          else if (ch >= ' ') buf += ch;
+        }
+      });
+      io.signal.addEventListener('abort', () => { stop(); resolve(null); }, { once: true });
+    });
   }
 
   private open(cluster: string, user: string, db: string, host: string, io: ShellIO) {
@@ -375,6 +477,8 @@ export class CozyShell implements Machine {
     if (!listen || this.oneLine) { io.err(`${cmd}: this terminal cannot run a full-screen editor\n`); return 1; }
     const files = this.files();
     const ed = new Editor(files[f] ?? '', f, io.cols, io.rows, files[f] === undefined);
+    // As nano by default: Enter starts the new line at the left edge.
+    ed.autoIndent = false;
     io.out('\x1b[?1049h\x1b[2J');
     io.out(ed.render());
     return new Promise<number>((resolve) => {
@@ -450,15 +554,15 @@ export class CozyShell implements Machine {
     const [action, name] = args;
     if (action === 'fail' && name && /^srv[1-3]$/.test(name)) {
       this.tab.nodes.fail(name);
-      io.out(`${name}: powered off, it no longer sends heartbeats. The node lifecycle controller marks it NotReady about 40 seconds after the last one.\n`);
+      io.out(`${t(bi(`${name}: сервер выключен и больше не сообщает, что работает. Kubernetes пометит узел NotReady меньше чем через минуту после последнего сигнала.`, `${name}: powered off, it no longer sends heartbeats. Kubernetes marks the node NotReady in less than a minute after the last one.`))}\n`);
       return 0;
     }
     if (action === 'recover' && name && /^srv[1-3]$/.test(name)) {
       await this.tab.nodes.recover(name);
-      io.out(`${name}: powered on, it answers again.\n`);
+      io.out(`${t(bi(`${name}: сервер включён и снова отвечает.`, `${name}: powered on, it answers again.`))}\n`);
       return 0;
     }
-    io.err('usage: node fail|recover <srv1|srv2|srv3>\n');
+    io.err(`${t(bi('как пользоваться: node fail|recover <srv1|srv2|srv3>', 'usage: node fail|recover <srv1|srv2|srv3>'))}\n`);
     return 2;
   }
 
@@ -473,4 +577,43 @@ export class CozyShell implements Machine {
     return () => {};
   }
   dispose(): void {}
+}
+
+/**
+ * kubectl drain writes to two streams, and the tab gets each one whole once
+ * the command ends. Its lines are put back in the order kubectl printed them:
+ * the warning about DaemonSet pods right after the node is cordoned, and each
+ * refused eviction ("will retry after 5s") before the line saying its pod
+ * was evicted. Returns the merged output and the stderr lines left over.
+ */
+export function drainOrder(stdout: string, stderr: string): [string, string] {
+  const out = stdout.replace(/\n$/, '').split('\n').filter((l, i, a) => l || i < a.length - 1);
+  const rest: string[] = [];
+  const warnings: string[] = [];
+  const retries = new Map<string, string[]>();
+  for (const l of stderr.replace(/\n$/, '').split('\n')) {
+    if (!l) continue;
+    const retry = /^error when evicting pods\/"([^"]+)"/.exec(l);
+    if (retry) retries.set(retry[1], [...(retries.get(retry[1]) ?? []), l]);
+    else if (/^Warning: (ignoring DaemonSet-managed Pods|deleting Pods that declare no controller)/.test(l)) warnings.push(l);
+    else rest.push(l);
+  }
+  const merged: string[] = [];
+  for (const l of out) {
+    const evicted = /^pod\/(\S+) evicted$/.exec(l);
+    if (evicted && retries.has(evicted[1])) {
+      merged.push(...retries.get(evicted[1])!);
+      retries.delete(evicted[1]);
+    }
+    merged.push(l);
+    if (/^node\/\S+ cordoned$/.test(l)) merged.push(...warnings.splice(0));
+  }
+  for (const r of retries.values()) merged.push(...r);
+  merged.unshift(...warnings);
+  return [merged.length ? `${merged.join('\n')}\n` : '', rest.length ? `${rest.join('\n')}\n` : ''];
+}
+
+/** A command's output as the lab keeps it: the start and the end of a long one. */
+function clip(out: string): string {
+  return out.length > 6000 ? `${out.slice(0, 3000)}\n…\n${out.slice(-3000)}` : out;
 }

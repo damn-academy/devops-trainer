@@ -19,7 +19,7 @@ import type { CozyFacts, CozyLab, CozyStepFacts, IdentityId } from './lab-types'
 import type { CozystackTab, Identity } from './platform';
 import type { Recorder } from './record';
 import { prepareLab } from './prepare';
-import { ASSETS, IDENTITY_LABELS, kubeSource } from './widget';
+import { ASSETS, IDENTITY_LABELS, countOf, kubeSource } from './widget';
 import './stage.css';
 
 const L = {
@@ -35,12 +35,28 @@ const L = {
   on: bi('Включить', 'Power on'),
   offTitle: bi('Выключить сервер: он перестанет отправлять сигналы, как при отключении питания', 'Power the server off: it stops sending heartbeats, as if it lost power'),
   cordoned: bi('закрыт для подов', 'cordoned'),
-  pods: bi('подов', 'pods'),
-  volumes: bi('томов', 'volumes'),
   cores: bi('ядер', 'cores'),
   gib: bi('ГиБ', 'GiB'),
   reached: bi('Цель достигнута', 'Goal reached'),
+  greeting: bi('Наберите \x1b[1mhelp\x1b[0m, чтобы увидеть команды этого терминала.', 'Type \x1b[1mhelp\x1b[0m for the commands of this terminal.'),
+  nowAs: bi('Теперь команды выполняются от имени', 'Commands now run as'),
+  consoleLoading: bi('Консоль загружается: страница консоли и её первые запросы к API занимают до минуты.', 'The console is loading: its page and its first API requests take up to a minute.'),
 };
+
+/** The platform's boot steps (platform.ts marks), as the status line shows them. */
+const MARKS: Record<string, ReturnType<typeof bi>> = {
+  'kube.wasm loaded': bi('kube.wasm загружен', 'kube.wasm loaded'),
+  'cozy.wasm loaded': bi('cozy.wasm загружен', 'cozy.wasm loaded'),
+  'kube-apiserver ready': bi('kube-apiserver готов', 'kube-apiserver ready'),
+  'CRDs established': bi('CRD зарегистрированы', 'CRDs established'),
+  'platform objects applied': bi('объекты платформы созданы', 'platform objects applied'),
+  'cozystack-api ready': bi('cozystack-api готов', 'cozystack-api ready'),
+  'apps.cozystack.io available': bi('группа apps.cozystack.io доступна', 'apps.cozystack.io available'),
+  'three nodes registered': bi('три узла зарегистрированы', 'three nodes registered'),
+  'platform pods placed': bi('поды платформы размещены на узлах', 'platform pods placed on the nodes'),
+  'package statuses written': bi('статусы пакетов записаны', 'package statuses written'),
+};
+
 
 interface Platform {
   tab: CozystackTab;
@@ -74,7 +90,7 @@ export function ensurePlatform(status: (s: string) => void = () => {}): Promise<
         kube: await kubeSource(),
         cozy: `${ASSETS}cozy.wasm`,
         bundle: `${ASSETS}cozystack-bundle.json`,
-        onMark: (m, ms) => say(`${m} ${(ms / 1000).toFixed(1)} s`),
+        onMark: (m, ms) => say(`${t(MARKS[m] ?? bi(m, m))} ${t(bi(`${(ms / 1000).toFixed(1).replace('.', ',')}\u00a0с`, `${(ms / 1000).toFixed(1)} s`))}`),
         onLog: (l) => console.info(`[cozystack-kw] ${l}`),
       });
       (globalThis as unknown as { __cozystackTab?: unknown }).__cozystackTab = tab;
@@ -130,7 +146,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
         h('div.ckl-node-head', {}, h('b', {}, n.name), h('span.ckl-node-state', {}, n.off ? (n.ready ? 'off · Ready' : 'off · NotReady') : n.ready ? 'Ready' : 'NotReady'), n.unschedulable ? h('span.ckl-badge', {}, 'SchedulingDisabled') : '', btn),
         h('div.ckl-node-row', { title: `CPU: ${n.cpuRequested}m / ${n.cpu}m` }, h('span', {}, 'CPU'), bar(n.cpuRequested, n.cpu), h('span', {}, `${(n.cpuRequested / 1000).toFixed(2)} / ${(n.cpu / 1000).toFixed(1)} ${t(L.cores)}`)),
         h('div.ckl-node-row', { title: `memory: ${n.memoryRequestedMi}Mi / ${n.memoryMi}Mi` }, h('span', {}, 'RAM'), bar(n.memoryRequestedMi, n.memoryMi), h('span', {}, `${(n.memoryRequestedMi / 1024).toFixed(1)} / ${(n.memoryMi / 1024).toFixed(0)} ${t(L.gib)}`)),
-        h('div.ckl-node-row.small', {}, `${n.pods} ${t(L.pods)} · ${n.volumes} ${t(L.volumes)} LINSTOR`)));
+        h('div.ckl-node-row.small', {}, `${countOf(n.pods, ['под', 'пода', 'подов'], ['pod', 'pods'])} · ${countOf(n.volumes, ['том', 'тома', 'томов'], ['volume', 'volumes'])} LINSTOR`)));
     }
   };
 
@@ -171,7 +187,10 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       for (const i of p!.identities) who.append(h('option', { value: i.id }, `${i.user} — ${t(IDENTITY_LABELS[i.id] ?? bi(i.id, i.id))}`));
       who.value = p!.identity;
       const tabs = h('div.ckl-tabs', { role: 'tablist' });
-      const work = h('div.ckl-work', { 'data-show': 'console' }, consoleBox, termBox);
+      const first = o.lab.panel ?? 'console';
+      const work = h('div.ckl-work', { 'data-show': first }, consoleBox, termBox);
+      const wait = h('p.ckl-wait', { role: 'status' }, t(L.consoleLoading));
+      consoleBox.append(wait);
       showPanel = (which) => {
         work.setAttribute('data-show', which);
         for (const b of tabs.querySelectorAll('button')) b.setAttribute('aria-selected', String(b.getAttribute('data-panel') === which));
@@ -181,17 +200,27 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
         }
       };
       for (const which of ['console', 'terminal'] as const) {
-        const b = h('button.ckl-tab', { type: 'button', role: 'tab', 'data-panel': which, 'aria-selected': String(which === 'console') }, t(which === 'console' ? L.console : L.terminal));
+        const b = h('button.ckl-tab', { type: 'button', role: 'tab', 'data-panel': which, 'aria-selected': String(which === first) }, t(which === 'console' ? L.console : L.terminal));
         b.addEventListener('click', () => showPanel(which));
         tabs.append(b);
       }
       void import('./console').then(({ mountConsole, CONSOLE_PATH }) => {
         consoleView = mountConsole(consoleBox, p!.tab, identity, CONSOLE_PATH, p!.record);
+        // The placeholder goes once the console has drawn its first page.
+        const frame = consoleBox.querySelector('iframe');
+        const ready = () => {
+          const doc = frame?.contentDocument;
+          if (!doc || (doc.body?.textContent ?? '').trim().length < 20) return false;
+          wait.remove();
+          return true;
+        };
+        const poll = window.setInterval(() => { if (ready()) clearInterval(poll); }, 500);
+        stops.push(() => clearInterval(poll));
       });
       who.addEventListener('change', () => {
         p!.identity = who.value as IdentityId;
         consoleView?.reload();
-        pane?.write(`\r\n\x1b[2m(${identity().user})\x1b[0m\r\n`);
+        pane?.notice(`\x1b[2m${t(L.nowAs)} ${identity().user}\x1b[0m`);
       });
       const sh = shell!;
       pane = new Pane!({ title: t(L.terminal), shell: sh, prompt: () => sh.prompt(), fontSize: window.innerWidth >= 1700 ? 15 : 13 });
@@ -206,8 +235,16 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       const onResize = () => pane?.refit();
       window.addEventListener('resize', onResize);
       stops.push(() => window.removeEventListener('resize', onResize));
+      // The platform lives in the page's memory: a reload starts it again without the learner's orders, so the browser asks first.
+      const onUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+      window.addEventListener('beforeunload', onUnload);
+      stops.push(() => window.removeEventListener('beforeunload', onUnload));
       requestAnimationFrame(onResize);
-      pane?.write('Type \x1b[1mhelp\x1b[0m for the commands of this terminal.\r\n');
+      pane?.notice(t(L.greeting));
+      if (o.lab.panel === 'terminal') {
+        pane?.refit();
+        pane?.focus();
+      }
       await refresh();
       const timer = setInterval(() => void refresh(), 3000);
       stops.push(() => clearInterval(timer));
@@ -225,7 +262,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
 
     clock: () => p?.record.clock() ?? 0,
 
-    isCommand: (code) => /^(kubectl|k|psql|virtctl|node|watch|cat|ls|help)\b|^(SELECT|INSERT|CREATE|\\dt|\\q)\b/i.test(code),
+    isCommand: (code) => /^(kubectl|k|psql|virtctl|node|watch|cat|ls|help|nano|vi|vim|cp|echo|PGPASSWORD=\S*)\b|^(SELECT|INSERT|CREATE|\\dt|\\q)\b/i.test(code),
 
     type(cmd, run) {
       if (!pane) return;
@@ -238,7 +275,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
 
     announce(goal) {
       toast.textContent = `${t(L.reached)}: ${goal}`;
-      pane?.write(`\r\n\x1b[32m✓ ${goal}\x1b[0m\r\n`);
+      pane?.notice(`\x1b[32m✓ ${goal}\x1b[0m`);
     },
 
     dispose() {
