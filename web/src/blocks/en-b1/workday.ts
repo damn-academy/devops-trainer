@@ -104,6 +104,7 @@ export const workdayScene: Scene<WState> = {
   knobs,
   breaks: [{ id: 'count-continuous', label: bi('Назвать число сделанного в длительной форме', 'Say a number of things done in the continuous form') }],
   breakTitle: bi('Смешать результат и занятие', 'Mixing up result and activity'),
+  stopTitle: bi('Где здесь ошибка', 'What goes wrong'),
   asks,
   cards,
   size: (narrow) => (narrow ? { w: 390, h: 340 } : { w: 800, h: 300 }),

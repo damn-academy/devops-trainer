@@ -1,0 +1,18 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "неудачным‸, и его", rule: punct.compound }
+  - { at: "не удачный‸, а провальный", rule: punct.homogeneous-adversative }
+  - { at: "ни правь этот текст‸, лучше", rule: punct.subordinate }
+  - { at: "Недоумевая‸, автор", rule: punct.adverbial }
+  - { at: "статью‸, журналист", rule: punct.adverbial }
+candidates:
+  - { at: "‸Ненавидеть‸", rule: orth.ne-verb, wrong: ["Не навидеть"] }
+  - { at: "‸не удачный‸", rule: orth.ne-adj, wrong: ["неудачный"], force: true }
+  - { at: "‸Нисколько‸", rule: orth.ni, wrong: ["Несколько"], force: true }
+  - { at: "Сколько ‸ни‸ правь", rule: orth.ni, wrong: ["не"], force: true }
+  - { at: "‸Не прочитанная‸", rule: orth.ne-adj, wrong: ["Непрочитанная"], force: true }
+  - { at: "‸Непрочитанные‸", rule: orth.ne-adj, wrong: ["Не прочитанные"] }
+  - { at: "‸Недоумевая‸", rule: orth.ne-verb, wrong: ["Не доумевая"] }
+  - { at: "‸не простая‸", rule: orth.ne-adj, wrong: ["непростая"], force: true }
+  - { at: "‸Ни один‸", rule: orth.ni, wrong: ["Не один"] }
+  - { at: "‸Никто‸", rule: orth.ni, wrong: ["Некто"], force: true }

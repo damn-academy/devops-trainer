@@ -1,0 +1,8 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "перечитал ‸„Войну", rule: punct.quotes }
+  - { at: "и мир‸“", rule: punct.quotes }
+  - { at: "из ‸„Капитанской", rule: punct.quotes }
+  - { at: "дочки‸“", rule: punct.quotes }
+  - { at: "написал ‸„Ревизора", rule: punct.quotes }
+  - { at: "Ревизора‸“", rule: punct.quotes }

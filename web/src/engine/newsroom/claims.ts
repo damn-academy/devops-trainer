@@ -199,22 +199,43 @@ export function styleIssues(headline: string, text: string): StyleIssue[] {
 /** The prompt that asks the AI to map the sentences of a draft to the facts the reporter holds. */
 export function mappingPrompt(scenario: Scenario, state: GameState, headline: string, text: string): string {
   const held = Object.keys(state.evidence).filter((id) => state.evidence[id].some((e) => e.kind !== 'feed'));
+  const M = MAPPING_TEXT[scenario.lang];
   return [
-    'You help a reporter tag the claims of a news draft with the facts in their notes. Do not rewrite the draft and do not judge whether the facts are true.',
+    M.intro,
     '',
-    'FACTS IN THE REPORTER\'S NOTES:',
-    ...(held.length ? held.map((id) => `- [${id}] ${fact(scenario, id).statement}`) : ['- (none)']),
+    M.facts,
+    ...(held.length ? held.map((id) => `- [${id}] ${fact(scenario, id).statement}`) : [M.none]),
     '',
-    'DRAFT:',
+    M.draft,
     headline,
     text,
     '',
-    'For every fact the draft states, give the exact words of the draft that state it. Answer with one fenced block and nothing else:',
+    M.answer,
     '```claims',
-    '[{"fact": "<fact id>", "quote": "<exact words from the draft>"}]',
+    `[{"fact": "<fact id>", "quote": "<${M.quote}>"}]`,
     '```',
   ].join('\n');
 }
+
+/** The words of the mapping request, in the scenario's language; the fence name and JSON keys stay the same. */
+const MAPPING_TEXT = {
+  ru: {
+    intro: 'Помогите репортёру отметить, какие утверждения черновика опираются на какие факты из его записей. Не переписывайте черновик и не судите, верны ли факты.',
+    facts: 'ФАКТЫ В ЗАПИСЯХ РЕПОРТЁРА:',
+    none: '- (нет)',
+    draft: 'ЧЕРНОВИК:',
+    answer: 'Для каждого факта, который назван в черновике, приведите точные слова черновика, в которых он назван. Ответьте одним блоком в ограждении и больше ничего не пишите:',
+    quote: 'точные слова из черновика',
+  },
+  en: {
+    intro: 'You help a reporter tag the claims of a news draft with the facts in their notes. Do not rewrite the draft and do not judge whether the facts are true.',
+    facts: 'FACTS IN THE REPORTER\'S NOTES:',
+    none: '- (none)',
+    draft: 'DRAFT:',
+    answer: 'For every fact the draft states, give the exact words of the draft that state it. Answer with one fenced block and nothing else:',
+    quote: 'exact words from the draft',
+  },
+} as const;
 
 /** Parse the `claims` fence and keep only mappings whose quote occurs in the draft with the fact's required tokens. */
 export function parseMapping(scenario: Scenario, reply: string, headline: string, text: string): { accepted: ClaimTag[]; rejected: ClaimTag[] } {

@@ -157,6 +157,90 @@ export function allowedNow(scenario: Scenario, state: GameState, sourceId: strin
   return [...new Set([...revealedBy(state, sourceId), ...now])].filter((id) => known.has(id));
 }
 
+/**
+ * The words of the prompts for the people of the world, in the scenario's
+ * language, which is the language of the page. The fence names, JSON keys,
+ * emotion values and fact ids stay the same in both languages: the engine
+ * reads them.
+ */
+const REVEAL_TEXT = {
+  ru: {
+    intro: 'Вы играете одного человека в учебной игре для студентов-журналистов. Оставайтесь в роли. Отвечайте по-русски, от одного до шести предложений простой речи, как этот человек говорил бы по телефону или при встрече. Не пересказывайте события со стороны, не описывайте игру и не давайте репортёру советов.',
+    character: 'ПЕРСОНАЖ',
+    wants: 'ЧЕГО ОН ХОЧЕТ',
+    speaks: 'КАК ОН ГОВОРИТ',
+    attitude: 'ОТНОШЕНИЕ К ЭТОМУ РЕПОРТЁРУ',
+    open: 'открытое',
+    cautious: 'осторожное',
+    distrustful: 'недоверчивое',
+    onRecord: ' Согласен, чтобы его цитировали по имени.',
+    anonymous: ' Говорит только на условиях анонимности.',
+    time: 'СЕЙЧАС',
+    facts: 'ФАКТЫ, КОТОРЫЕ МОЖНО НАЗВАТЬ В ЭТОМ ОТВЕТЕ (только эти; часть можно придержать):',
+    noFacts: '- (нет: в ответ на этот вопрос вам нечего сообщить)',
+    rest: 'Всё остальное сейчас называть нельзя: если репортёр об этом спросит, вы не знаете, не можете сказать или не комментируете, оставаясь в роли. Никогда не выдумывайте факты, числа, имена и события и не намекайте на них.',
+    convo: 'РАЗГОВОР ДО СИХ ПОР:',
+    reporter: 'Репортёр',
+    you: 'Вы',
+    start: '(разговор только начинается)',
+    now: 'РЕПОРТЁР СЕЙЧАС ГОВОРИТ',
+    format: 'ФОРМАТ ОТВЕТА: сначала ваша реплика от лица персонажа, затем этот блок в ограждении, и после него ничего:',
+    quote: 'точные слова вашей реплики, в которых назван этот факт',
+    list: 'Перечислите все факты из списка, которые названы в реплике, с дословной цитатой из реплики. Если не назвали ни одного, напишите "facts": [].',
+    correction: (c: string) => `ПОПРАВКА: предыдущий ответ нарушил правила: ${c} Напишите реплику заново по правилам.`,
+  },
+  en: {
+    intro: 'You play one person in a newsroom training game for journalism students. Stay in character. Answer in English, in 1–6 sentences of plain speech, as this person would on the phone or face to face. Do not narrate, do not describe the game, do not give the reporter advice.',
+    character: 'CHARACTER',
+    wants: 'WHAT THEY WANT',
+    speaks: 'HOW THEY SPEAK',
+    attitude: 'ATTITUDE TO THIS REPORTER',
+    open: 'open',
+    cautious: 'cautious',
+    distrustful: 'distrustful',
+    onRecord: ' Agrees to be quoted by name.',
+    anonymous: ' Speaks only on condition of anonymity.',
+    time: 'TIME NOW',
+    facts: 'FACTS YOU MAY STATE IN THIS REPLY (only these; you may also hold some back):',
+    noFacts: '- (none: you have nothing to reveal in answer to this question)',
+    rest: 'Everything else is outside what you can say now: if the reporter asks about it, you do not know, cannot say or will not comment, in character. Never invent facts, numbers, names or events, and never hint at any.',
+    convo: 'CONVERSATION SO FAR:',
+    reporter: 'Reporter',
+    you: 'You',
+    start: '(this is the start of the conversation)',
+    now: 'REPORTER NOW SAYS',
+    format: 'OUTPUT FORMAT: first your reply as the character, then this fenced block, and nothing after it:',
+    quote: 'the exact words of your reply that state this fact',
+    list: 'List every fact from the list that your reply states, with a word-for-word quote from your reply. Use "facts": [] if you stated none.',
+    correction: (c: string) => `CORRECTION: your previous answer broke the rules: ${c} Write the reply again and follow the rules.`,
+  },
+} as const;
+
+/** Why a reply was rejected, in the scenario's language: the text goes into the next prompt. */
+const VIOLATION = {
+  ru: {
+    noBlock: 'В ответе нет блока ```reveal со списком "facts".',
+    noSpeech: 'Перед блоком нет реплики.',
+    notAllowed: (id: string) => `Факта ${id} нет в списке фактов, которые можно назвать сейчас.`,
+    gives: (id: string) => `Реплика выдаёт факт ${id}, который сейчас называть нельзя.`,
+    unknown: (id: string) => `Реплика называет факт ${id}, которого этот человек не знает.`,
+    invents: (l: string) => `Реплика выдумывает число или обвинение, которого нет в вашем списке: «${l}».`,
+    action: 'Предыдущий ответ не был одним правильным блоком ```action с существующими id.',
+  },
+  en: {
+    noBlock: 'The reply has no ```reveal block with a "facts" list.',
+    noSpeech: 'The reply has no speech before the block.',
+    notAllowed: (id: string) => `Fact ${id} is not in the list of facts you may state now.`,
+    gives: (id: string) => `The reply gives away fact ${id}, which you must not state now.`,
+    unknown: (id: string) => `The reply states fact ${id}, which this person does not know.`,
+    invents: (l: string) => `The reply invents a number or an accusation that is not in your list: «${l}».`,
+    action: 'The previous answer was not one valid ```action block with existing ids.',
+  },
+} as const;
+
+/** The correction for a free-text move the AI could not turn into an action. */
+export const actionCorrection = (scenario: Scenario): string => VIOLATION[scenario.lang].action;
+
 const factLine = (f: Fact) => `- [${f.id}] ${f.statement}`;
 
 /**
@@ -180,32 +264,33 @@ export function revealPrompt(scenario: Scenario, state: GameState, sourceId: str
   const src = source(scenario, sourceId);
   const convo = state.conversations[sourceId]?.turns ?? [];
   const trust = state.trust[sourceId] ?? src.trust;
-  const mood = trust >= 60 ? 'open' : trust >= 35 ? 'cautious' : 'distrustful';
+  const R = REVEAL_TEXT[scenario.lang];
+  const mood = trust >= 60 ? R.open : trust >= 35 ? R.cautious : R.distrustful;
   return [
-    `You play one person in a newsroom training game for journalism students. Stay in character. Answer in ${scenario.lang === 'en' ? 'English' : 'Russian'}, in 1–6 sentences of plain speech, as this person would on the phone or face to face. Do not narrate, do not describe the game, do not give the reporter advice.`,
+    R.intro,
     '',
-    `CHARACTER: ${prose(src.name)}, ${prose(src.role)}.`,
-    `WHAT THEY WANT: ${prose(src.agenda)}`,
-    `HOW THEY SPEAK: ${prose(src.voice)}`,
-    `ATTITUDE TO THIS REPORTER: ${mood}.${src.onRecord ? ' Agrees to be quoted by name.' : ' Speaks only on condition of anonymity.'}`,
-    `TIME NOW: ${wallClock(scenario, state.clock)}.`,
+    `${R.character}: ${prose(src.name)}, ${prose(src.role)}.`,
+    `${R.wants}: ${prose(src.agenda)}`,
+    `${R.speaks}: ${prose(src.voice)}`,
+    `${R.attitude}: ${mood}.${src.onRecord ? R.onRecord : R.anonymous}`,
+    `${R.time}: ${wallClock(scenario, state.clock)}.`,
     '',
-    'FACTS YOU MAY STATE IN THIS REPLY (only these; you may also hold some back):',
-    ...(allowed.length ? allowed.map((id) => factLine(fact(scenario, id))) : ['- (none: you have nothing to reveal in answer to this question)']),
+    R.facts,
+    ...(allowed.length ? allowed.map((id) => factLine(fact(scenario, id))) : [R.noFacts]),
     '',
-    'Everything else is outside what you can say now: if the reporter asks about it, you do not know, cannot say or will not comment, in character. Never invent facts, numbers, names or events, and never hint at any.',
+    R.rest,
     '',
-    'CONVERSATION SO FAR:',
-    ...(convo.length ? convo.map((t) => `${t.who === 'reporter' ? 'Reporter' : 'You'}: ${t.text}`) : ['(this is the start of the conversation)']),
+    R.convo,
+    ...(convo.length ? convo.map((t) => `${t.who === 'reporter' ? R.reporter : R.you}: ${t.text}`) : [R.start]),
     '',
-    `REPORTER NOW SAYS: ${question}`,
+    `${R.now}: ${question}`,
     '',
-    'OUTPUT FORMAT: first your reply as the character, then this fenced block, and nothing after it:',
+    R.format,
     '```reveal',
-    '{"facts": [{"id": "<fact id from the list>", "quote": "<the exact words of your reply that state this fact>"}], "emotion": "calm|guarded|angry|scared|friendly"}',
+    '{"facts": [{"id": "<fact id>", "quote": "<' + R.quote + '>"}], "emotion": "calm|guarded|angry|scared|friendly"}',
     '```',
-    'List every fact from the list that your reply states, with a word-for-word quote from your reply. Use "facts": [] if you stated none.',
-    ...(correction ? ['', `CORRECTION: your previous answer broke the rules: ${correction} Write the reply again and follow the rules.`] : []),
+    R.list,
+    ...(correction ? ['', R.correction(correction)] : []),
   ].join('\n');
 }
 
@@ -215,7 +300,7 @@ export interface RevealCheck {
   accepted: ClaimTag[];
   /** Fact ids listed in the block but not accepted (quote not found, or the quote lacks the fact's numbers). */
   dropped: string[];
-  /** English, for the correction in the next prompt. */
+  /** In the scenario's language, for the correction in the next prompt. */
   violations: string[];
   /** Why, for the learner. */
   codes: RejectCode[];
@@ -238,12 +323,13 @@ export function checkReveal(scenario: Scenario, state: GameState, sourceId: stri
   const speech = speechOf(reply, block ?? undefined, prose(src.name));
   const violations: string[] = [];
   const codes = new Set<RejectCode>();
+  const V = VIOLATION[scenario.lang];
   const accepted: ClaimTag[] = [];
   const dropped: string[] = [];
   let emotion: string | undefined;
   let items: { id: string; quote: string }[] = [];
   if (!block) {
-    violations.push('the reply has no ```reveal block with a "facts" list.');
+    violations.push(V.noBlock);
     codes.add('format');
   } else {
     const data = block.value as { facts: unknown[]; emotion?: unknown };
@@ -251,7 +337,7 @@ export function checkReveal(scenario: Scenario, state: GameState, sourceId: stri
     emotion = typeof data.emotion === 'string' ? data.emotion : undefined;
   }
   if (!speech) {
-    violations.push('the reply has no speech before the block.');
+    violations.push(V.noSpeech);
     codes.add('no-speech');
   }
   // A false fact said in the person's own words of an allowed fact counts as that fact.
@@ -264,7 +350,7 @@ export function checkReveal(scenario: Scenario, state: GameState, sourceId: stri
     const id = asSaid(it.id);
     if (!allowed.includes(id)) {
       if (secret.includes(id)) {
-        violations.push(`fact ${it.id} is not in the list of facts you may state now.`);
+        violations.push(V.notAllowed(it.id));
         codes.add('secret');
       } else dropped.push(it.id);
       continue;
@@ -276,7 +362,7 @@ export function checkReveal(scenario: Scenario, state: GameState, sourceId: stri
   for (const id of secret) {
     const f = fact(scenario, id);
     if (lines.some((l) => leaks(f, l))) {
-      violations.push(`the reply gives away fact ${id}, which you must not state now.`);
+      violations.push(V.gives(id));
       codes.add('secret');
     }
   }
@@ -288,7 +374,7 @@ export function checkReveal(scenario: Scenario, state: GameState, sourceId: stri
   for (const f of scenario.facts) {
     if (sayable(f)) continue;
     if (lines.some((l) => expresses(f, l))) {
-      violations.push(`the reply states fact ${f.id}, which this person does not know.`);
+      violations.push(V.unknown(f.id));
       codes.add('unknown');
     }
   }
@@ -297,7 +383,7 @@ export function checkReveal(scenario: Scenario, state: GameState, sourceId: stri
     if (!unsupported(l)) continue;
     if (scenario.facts.some((f) => (expresses(f, l) || leaks(f, l)) && sayable(f))) continue;
     if (heard.some((h) => norm(h).includes(norm(l)))) continue;
-    violations.push(`the reply invents a number or an accusation that is not in your list: «${l}».`);
+    violations.push(V.invents(l));
     codes.add('invented');
   }
   // A fact the reply states plainly counts even when the block forgot it.
@@ -316,27 +402,61 @@ export function checkReveal(scenario: Scenario, state: GameState, sourceId: stri
 /** The prompt that turns a free-text action into one structured action. */
 export function classifyPrompt(scenario: Scenario, state: GameState, text: string, correction?: string): string {
   const contacts = state.contacts.map((id) => `${id} (${prose(source(scenario, id).name)}, ${prose(source(scenario, id).role)})`);
+  const C = CLASSIFY_TEXT[scenario.lang];
   return [
-    'You turn a player\'s free-text move in a newsroom training game into one structured action. Do not play anyone and do not add commentary.',
+    C.intro,
     '',
-    `PLAYER WROTE: ${text}`,
+    `${C.wrote}: ${text}`,
     '',
-    'ACTION TYPES (use only the ids listed):',
-    `- {"type":"call","source":"<id>"} — phone or meet a contact. Contacts: ${contacts.join('; ')}`,
-    `- {"type":"ask","source":"<id>","text":"<the question in ${scenario.lang === 'en' ? 'English' : 'Russian'}>"} — ask a contact a question.`,
-    `- {"type":"visit","place":"<id>"} — go somewhere. Places: ${scenario.places.map((p) => `${p.id} (${prose(p.name)})`).join('; ')}`,
-    `- {"type":"request","doc":"<id>"} — request a document. Documents: ${scenario.docs.filter((d) => d.obtain.by === 'request').map((d) => `${d.id} (${prose(d.title)})`).join('; ')}`,
-    `- {"type":"check-image","post":"<id>"} — run a reverse image search on a post. Posts with images: ${scenario.feed.filter((p) => p.image).map((p) => p.id).join(', ')}`,
-    '- {"type":"wait","minutes":<15-120>} — wait.',
-    '- {"type":"none"} — the move matches none of these.',
+    C.types,
+    `- {"type":"call","source":"<id>"} — ${C.call}: ${contacts.join('; ')}`,
+    `- {"type":"ask","source":"<id>","text":"<${C.question}>"} — ${C.ask}`,
+    `- {"type":"visit","place":"<id>"} — ${C.visit}: ${scenario.places.map((p) => `${p.id} (${prose(p.name)})`).join('; ')}`,
+    `- {"type":"request","doc":"<id>"} — ${C.request}: ${scenario.docs.filter((d) => d.obtain.by === 'request').map((d) => `${d.id} (${prose(d.title)})`).join('; ')}`,
+    `- {"type":"check-image","post":"<id>"} — ${C.image}: ${scenario.feed.filter((p) => p.image).map((p) => p.id).join(', ')}`,
+    `- {"type":"wait","minutes":<15-120>} — ${C.wait}`,
+    `- {"type":"none"} — ${C.none}`,
     '',
-    'Answer with exactly one fenced block and nothing else:',
+    C.answer,
     '```action',
     '{"type":"..."}',
     '```',
-    ...(correction ? ['', `CORRECTION: ${correction}`] : []),
+    ...(correction ? ['', `${C.correction}: ${correction}`] : []),
   ].join('\n');
 }
+
+const CLASSIFY_TEXT = {
+  ru: {
+    intro: 'Превратите свободную запись хода игрока в учебной игре редакции в одно действие из списка. Никого не играйте и ничего не комментируйте.',
+    wrote: 'ИГРОК НАПИСАЛ',
+    types: 'ВИДЫ ДЕЙСТВИЙ (используйте только перечисленные id):',
+    call: 'позвонить или встретиться с контактом. Контакты',
+    question: 'вопрос по-русски',
+    ask: 'задать контакту вопрос.',
+    visit: 'поехать куда-то. Места',
+    request: 'запросить документ. Документы',
+    image: 'поискать картинку из поста по изображению. Посты с картинками',
+    wait: 'подождать.',
+    none: 'ход не подходит ни под одно действие.',
+    answer: 'Ответьте ровно одним блоком в ограждении и больше ничего не пишите:',
+    correction: 'ПОПРАВКА',
+  },
+  en: {
+    intro: 'You turn a player\'s free-text move in a newsroom training game into one structured action. Do not play anyone and do not add commentary.',
+    wrote: 'PLAYER WROTE',
+    types: 'ACTION TYPES (use only the ids listed):',
+    call: 'phone or meet a contact. Contacts',
+    question: 'the question in English',
+    ask: 'ask a contact a question.',
+    visit: 'go somewhere. Places',
+    request: 'request a document. Documents',
+    image: 'run a reverse image search on a post. Posts with images',
+    wait: 'wait.',
+    none: 'the move matches none of these.',
+    answer: 'Answer with exactly one fenced block and nothing else:',
+    correction: 'CORRECTION',
+  },
+} as const;
 
 const isAction = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v) && typeof (v as { type?: unknown }).type === 'string';
 

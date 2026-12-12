@@ -46,7 +46,8 @@ try {
     if (!m) throw new Error(`${file}: no front matter`);
     const meta = YAML.parse(m[1]);
     const body = m[2].trim().normalize('NFC');
-    const text = body.split(/\n{2,}/).map((p) => houseDashes(typograf.execute(p))).join('\n\n');
+    // A text that teaches typography keeps its own: it is the reference of the trainer.
+    const text = meta.typography === 'own' ? body : body.split(/\n{2,}/).map((p) => houseDashes(typograf.execute(p))).join('\n\n');
     const changed = [];
     for (let i = 0, j = 0; i < body.length || j < text.length; i++, j++) {
       if (body[i] === text[j]) continue;
@@ -56,7 +57,7 @@ try {
     }
     const ovFile = file.replace(/\.md$/, '.rules.yaml');
     const ov = await readFile(ovFile, 'utf8').then((s) => YAML.parse(s) ?? {}, () => ({}));
-    const { ann, report } = annotate({ id: meta.id, title: meta.title, sample: meta.sample, source: meta.source, text }, ov, morph, { correct: (w) => spell.correct(w) });
+    const { ann, report } = annotate({ id: meta.id, title: meta.title, sample: meta.sample, typography: meta.typography, source: meta.source, text }, ov, morph, { correct: (w) => spell.correct(w) });
     const json = serialize(ann);
     const out = file.replace(/\.md$/, '.json');
     console.log(`\n# ${basename(file)}: ${ann.words.length} words, ${ann.punct.length} marks, ${ann.candidates.length} candidates, ${ann.inserts.length} insertion sites`);

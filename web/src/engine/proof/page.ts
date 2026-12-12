@@ -45,6 +45,8 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
   let timer: ReturnType<typeof setInterval> | null = null;
   let startedAt = 0;
   let nextId = 1;
+  /** The timed page has been started by the learner. */
+  let running = false;
 
   const box = h('div.pf');
   const head = h('div');
@@ -63,7 +65,7 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
   const start = () => {
     // The timed page gets its own seed: on one page the two exercises never show the same variant.
     const seed = exerciseSeed(learnerId(), `proof.page:${ctx.lessonId ?? 'lab'}:${props.timed ? 'timed:' : ''}${current.id}`, attempt);
-    variant = inject(current, { seed, count: props.count, density: props.density, mix: props.mix, rules: props.rules });
+    variant = inject(current, { seed, count: props.count, density: props.density, mix: props.mix, rules: props.rules, spread: (props.rules?.length ?? 0) > 1 });
     marks = [];
     sel = null;
     result = null;
@@ -73,6 +75,14 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
     if (timer) clearInterval(timer);
     timer = null;
     startedAt = Date.now();
+    if (props.timed && !running) {
+      // The countdown starts on the learner's command, not when the lesson opens: the page may sit below other exercises.
+      clock.textContent = t(L.timedReady).replace('{m}', String(Math.round(props.timed / 60)));
+      text.replaceChildren(h('button.btn', { type: 'button', onclick: () => { running = true; start(); } }, t(L.timedStart)));
+      tools.replaceChildren();
+      checkBtn.disabled = true;
+      return;
+    }
     if (props.timed) {
       const tick = () => {
         const left = Math.max(0, props.timed! - Math.floor((Date.now() - startedAt) / 1000));
@@ -140,6 +150,8 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
         existing.length ? h('button.btn.small.ghost', { type: 'button', onclick: () => { marks = marks.filter((m) => !existing.includes(m)); sel = null; draw(); } }, t(L.unmark)) : null,
         h('button.btn.small.ghost', { type: 'button', onclick: () => { sel = null; draw(); } }, t(L.close))),
     );
+    // With a keyboard or a mouse the field takes the focus at once; on a touch screen it waits for a tap, so the keyboard does not cover the text.
+    if (window.matchMedia?.('(pointer: fine)').matches) { input.focus({ preventScroll: true }); input.select(); }
   };
 
   const context = (span: [number, number]) => variant.text.slice(Math.max(0, span[0] - 30), Math.min(variant.text.length, span[1] + 30));
@@ -157,9 +169,12 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
     for (const r of errors) {
       const label = r.status === 'found' ? L.found : r.status === 'wrong' ? L.foundWrong : L.missed;
       const learner = r.learner ?? r.item.shown;
+      const around = r.item.shown.trim().length <= 2 ? context(r.item.span).replace(/\s+/g, ' ').trim() : '';
       rows.push(h(`li.pf-item.pf-${r.status}`, {},
         h('strong', {}, t(label)), ': ',
+        around ? h('span.pf-ctx', {}, `…${around}… `) : null,
         h('span.pf-shown', {}, `«${showSpaces(r.item.shown, true) || '⁁'}»`), ' → ', h('span.pf-accept', {}, r.item.accept[0] ? `«${showSpaces(r.item.accept[0], true)}»` : t(L.nothing)),
+        r.status === 'wrong' && r.learner !== undefined ? [' · ', `${t(L.yours)}: «${showSpaces(r.learner, true)}»`] : null,
         h('br'), h('span.small', {}, `${t(L.rule)}: ${ruleTitle(r.item.rule)}`),
         r.status !== 'found' ? disputeButton({ exercise: `proof.page:${current.id}`, textId: current.id, seed: variant.seed, itemId: r.item.id, rule: r.item.rule, shown: context(r.item.span), learner, expected: r.item.accept.join(' / ') }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.()) : null));
     }
@@ -169,6 +184,7 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
       dictNotes.set(i, note);
       rows.push(h('li.pf-item.pf-extra', {},
         h('strong', {}, t(x.trap ? L.trap : L.extra)), ': ',
+        x.original.trim().length <= 2 ? h('span.pf-ctx', {}, `…${context(x.window).replace(/\s+/g, ' ').trim()}… `) : null,
         h('span.pf-shown', {}, `«${showSpaces(x.original, true) || '⁁'}»`), ' → ', h('span', {}, x.learner ? `«${showSpaces(x.learner, true)}»` : t(L.nothing)), ' ', note,
         disputeButton({ exercise: `proof.page:${current.id}`, textId: current.id, seed: variant.seed, itemId: x.trap?.id, rule: x.trap?.rule, shown: context(x.window), learner: x.learner }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.())));
     });
@@ -180,6 +196,8 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
         `${t(L.precision)}: ${precisionText(result.precision, marks.length, t(L.noChanges))}`,
         props.timed ? ` · ${t(L.timeUsed)}: ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : ''),
       h('ul.pf-items', {}, ...rows),
+      h('p.small', {}, t(L.legendPage)),
+      h('p.small.muted', {}, t(L.scoreHow)),
       h('p', {}, t(result.score >= PASS_SCORE ? L.passed : L.notPassed)),
     );
     ctx.record({ kind: 'x.proof.check', text: current.id, seed: variant.seed, score: result.score, recall: result.recall, precision: result.precision, extra: result.extra.length, seconds, timed: !!props.timed });

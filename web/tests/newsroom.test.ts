@@ -103,7 +103,7 @@ describe('who knows what, when', () => {
     const s = atHospital([{ type: 'ask', source: 'nurse', text: 'Анонимно: сколько пострадавших у вас?' }]);
     expect(s.pending?.kind).toBe('reveal');
     const prompt = s.pending!.prompt;
-    expect(prompt).toMatch(/MAY STATE[\s\S]*\[F-hosp-5\]/);
+    expect(prompt).toMatch(/МОЖНО НАЗВАТЬ[\s\S]*\[F-hosp-5\]/);
     expect(prompt).not.toMatch(/MUST NOT STATE|DO NOT VOLUNTEER/);
     expect(prompt).toContain('```reveal');
     expect(prompt.length).toBeLessThan(6000);
@@ -138,7 +138,7 @@ describe('reveal protocol', () => {
     let s = apply(chemFire, cold, { type: 'reply', text: bad });
     expect(s.pending?.kind).toBe('reveal');
     expect(s.pending!.kind === 'reveal' && s.pending!.attempt).toBe(2);
-    expect(s.pending!.prompt).toContain('CORRECTION');
+    expect(s.pending!.prompt).toContain('ПОПРАВКА');
     expect(s.log.at(-1)?.reasons).toEqual(['secret']);
     expect(s.evidence['F-hosp-5']).toBeUndefined();
     expect(MAX_ATTEMPTS).toBe(3);

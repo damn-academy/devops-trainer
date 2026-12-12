@@ -23,6 +23,7 @@ export interface CleanSource {
   id: string;
   title: string;
   sample?: boolean;
+  typography?: 'own';
   source: TextSource;
   text: string;
 }
@@ -35,6 +36,14 @@ export interface Overrides {
   fragile?: { at: string; why: string; accept?: string[] }[];
   /** Words that must not become candidates or insertion sites (a proper name the dictionary lacks, an archaic form). */
   skip?: { at: string }[];
+  /**
+   * Hand-made spelling candidates for classes the heuristics do not cover
+   * (roots, suffixes, abbreviations, numbers, ё). Two carets mark the span.
+   * A one-word wrong form is still checked against the dictionaries unless
+   * `force` says the wrong form is a real word that this context forbids
+   * («все» for «всё», «кампания» for «компания»).
+   */
+  candidates?: { at: string; rule: string; wrong: string[]; force?: boolean; accept?: string[] }[];
 }
 
 export interface Report {
@@ -362,8 +371,23 @@ export function annotate(src: CleanSource, ov: Overrides, morph: Morph, speller:
   });
   // Derived prepositions written in one or two words.
   for (const [right, wrong] of Object.entries(DERIVED_PREP)) {
-    for (const m of text.matchAll(new RegExp(`(?<![\\p{L}])${right}(?![\\p{L}])`, 'giu'))) addCand(m.index!, m.index! + right.length, 'orth.derived-prep', [wrong]);
+    for (const m of text.matchAll(new RegExp(`(?<![\\p{L}])${right}(?![\\p{L}])`, 'giu'))) addCand(m.index!, m.index! + right.length, 'orth.derived-prep', [m[0][0] === m[0][0].toLowerCase() ? wrong : wrong[0].toUpperCase() + wrong.slice(1)]);
   }
+  // Hand-made candidates come first, so they win over a heuristic one on the same span.
+  const manual: Candidate[] = [];
+  for (const o of ov.candidates ?? []) {
+    const pos = resolveAnchor(text, o.at);
+    if (!pos || pos.length !== 2 || !ruleByCode(o.rule)) {
+      report.badAnchors.push(`candidate ${o.at} (${o.rule})`);
+      continue;
+    }
+    const [s, e] = pos;
+    const orig = text.slice(s, e);
+    const ok = [...new Set(o.wrong)].filter((x) => x !== orig && (o.force || x.includes(' ') || !known(x)));
+    if (ok.length !== new Set(o.wrong).size) report.badAnchors.push(`candidate ${o.at}: a wrong form is a dictionary word, add force: true if the context forbids it`);
+    if (ok.length) manual.push({ s, e, rule: o.rule, wrong: ok, ...(o.accept?.length ? { accept: o.accept } : {}) });
+  }
+  candidates.unshift(...manual);
   // One candidate per span: the first class wins.
   const seen = new Set<string>();
   const uniq = candidates.filter((c) => {
@@ -392,6 +416,7 @@ export function annotate(src: CleanSource, ov: Overrides, morph: Morph, speller:
     format: 'textkit/1',
     id: src.id,
     ...(src.sample ? { sample: true } : {}),
+    ...(src.typography === 'own' ? { typography: 'own' as const } : {}),
     title: src.title,
     lang: 'ru',
     source: src.source,

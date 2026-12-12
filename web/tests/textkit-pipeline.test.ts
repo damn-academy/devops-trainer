@@ -59,9 +59,9 @@ describe('pipeline', () => {
       const m = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(raw)!;
       const meta = YAML.parse(m[1]);
       const body = m[2].trim().normalize('NFC');
-      const text = body.split(/\n{2,}/).map((p) => houseDashes(typograf.execute(p))).join('\n\n');
+      const text = meta.typography === 'own' ? body : body.split(/\n{2,}/).map((p) => houseDashes(typograf.execute(p))).join('\n\n');
       const ov = YAML.parse(await readFile(join(SAMPLES, `${a.id}.rules.yaml`), 'utf8'));
-      const { ann, report } = annotate({ id: meta.id, title: meta.title, sample: meta.sample, source: meta.source, text }, ov, morph, speller);
+      const { ann, report } = annotate({ id: meta.id, title: meta.title, sample: meta.sample, typography: meta.typography, source: meta.source, text }, ov, morph, speller);
       expect(report.unclassified).toEqual([]);
       expect(report.badAnchors).toEqual([]);
       expect(ann).toEqual(a);

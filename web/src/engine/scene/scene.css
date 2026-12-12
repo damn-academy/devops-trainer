@@ -138,6 +138,8 @@
 .sc-svg .sc-stamp.sc-st-err :is(.sc-stamp-frame, .sc-stamp-frame2) { stroke: var(--c-err); }
 .sc-svg .sc-stamp.sc-st-warn :is(.sc-stamp-frame, .sc-stamp-frame2) { stroke: oklch(0.6 0.13 80); }
 .sc-svg .sc-stamp-t { font-weight: 750; font-size: 12.5px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* A stamp whose capitals carry meaning (the stressed syllable in pho·TO·gra·phy). */
+.sc-svg .sc-stamp-t.sc-stamp-keep { text-transform: none; letter-spacing: 0.02em; }
 .sc-svg .sc-stamp.sc-st-ok .sc-stamp-t { fill: var(--c-ok); }
 .sc-svg .sc-stamp.sc-st-err .sc-stamp-t { fill: var(--c-err); }
 

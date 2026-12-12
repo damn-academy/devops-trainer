@@ -1,0 +1,6 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "в ‸§", rule: punct.sign }
+  - { at: "форме ‸№", rule: punct.sign }
+  - { at: "газеты‸, журналы", rule: punct.homogeneous }
+  - { at: "журналы‸, книги", rule: punct.homogeneous }

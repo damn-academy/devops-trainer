@@ -124,11 +124,13 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
     put(info,
       h('p', {}, h('strong', {}, t(status)), g.optional ? ` · ${t(L.optionalMark)}` : ''),
       h('p', {}, `${t(L.expected)}: ${named(g.accept.filter(Boolean).join(' / ') ? g.accept : [''])} · ${t(L.yours)}: ${named([st.learner])}`),
-      g.rules.length ? h('p.small', {}, `${t(L.rule)}: ${g.rules.map(ruleTitle).join('; ')}`) : null,
+      g.rules.length ? h('p.small', {}, `${t(L.rule)}: ${g.rules.map(ruleTitle).join('; ')}`) : st.status === 'extra' ? h('p.small', {}, t(L.noRuleHere)) : null,
       st.status !== 'correct' && st.status !== 'empty'
         ? disputeButton({ exercise: `proof.punct:${current.id}`, textId: current.id, itemId: g.id, rule: g.rules[0], shown: neighbourhood(g.id), learner: st.learner, expected: g.accept.join(' / ') }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.())
         : null,
     );
+    // On a phone the explanation sits below the text: bring it into view, or the tap looks as if it did nothing.
+    info.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
   };
 
   const named = (list: string[]) => [...new Set(list)].map((m) => markName(m, t(L.markNames).split('|'), t(L.nothing))).join(' / ');

@@ -841,6 +841,497 @@
           ]
         }
       ]
+    },
+    {
+      "id": "story-tiles",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Last Saturday I visited a small tile workshop in the old part of Lisbon. You see these blue and white tiles everywhere here, on churches, shops and whole houses, so I wanted to find out how they're made."
+        },
+        {
+          "voice": "emma",
+          "text": "The workshop was opened in 1952 by the owner's grandfather, and the tiles are still made by hand. First, the clay is pressed into a wooden mould and left to dry for about two weeks. Then the tiles are fired in a kiln at nearly a thousand degrees."
+        },
+        {
+          "voice": "emma",
+          "text": "After that, each tile is covered with a white glaze and painted by hand. The patterns are copied from old designs, so no two tiles are exactly the same. Finally, the tiles are fired again, which makes the colours shine."
+        },
+        {
+          "voice": "emma",
+          "text": "The whole process takes about a month. Since the workshop opened, thousands of tiles have been produced here, and they've been sent to customers all over the world. At the moment, a bigger kiln is being built in the back room."
+        },
+        {
+          "voice": "emma",
+          "text": "Next year, the tiles will be sold online, so they can be delivered anywhere. I've already ordered six for my kitchen, and I was told they'll be ready by Christmas."
+        }
+      ]
+    },
+    {
+      "id": "dict-m3-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "The tiles are made by hand."
+        }
+      ]
+    },
+    {
+      "id": "dict-m3-2",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "The workshop was opened by the owner's grandfather."
+        }
+      ]
+    },
+    {
+      "id": "dict-m3-3",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "A new kiln is being built at the back."
+        }
+      ]
+    },
+    {
+      "id": "dict-m3-4",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Thousands of tiles have been sold abroad."
+        }
+      ]
+    },
+    {
+      "id": "dict-m3-5",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Your order will be delivered on Friday."
+        }
+      ]
+    },
+    {
+      "id": "gaps-lamps",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Our lamps are designed in Lisbon. Every lamp is tested for an hour before it's sent out."
+        },
+        {
+          "voice": "emma",
+          "text": "Last month two hundred lamps were sold, and only three were sent back. A new workshop is being built, and it will be finished in the spring."
+        }
+      ]
+    },
+    {
+      "id": "shadow-m3-1",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "text": "The production process takes about a month.",
+          "chunks": [
+            "The production process",
+            "takes about a month."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m3-2",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "text": "Electricity is produced by the wind.",
+          "chunks": [
+            "Electricity is produced",
+            "by the wind."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m3-3",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "text": "Photography isn't allowed in the workshop.",
+          "chunks": [
+            "Photography isn't allowed",
+            "in the workshop."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m3-4",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "text": "New designs are developed by our team.",
+          "chunks": [
+            "New designs are developed",
+            "by our team."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m3-5",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "text": "Our productivity has improved this year.",
+          "chunks": [
+            "Our productivity has improved",
+            "this year."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m3-6",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.88,
+          "text": "Each product is tested before delivery.",
+          "chunks": [
+            "Each product is tested",
+            "before delivery."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m3-ph-1",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.88,
+          "text": "The kiln takes six hours to heat up.",
+          "chunks": [
+            "The kiln takes six hours",
+            "to heat up."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m3-ph-2",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.88,
+          "text": "The tiles are taken out and left to cool down.",
+          "chunks": [
+            "The tiles are taken out",
+            "and left to cool down."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m3-ph-3",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.88,
+          "text": "Broken tiles are thrown away, and faulty lamps are sent back.",
+          "chunks": [
+            "Broken tiles are thrown away,",
+            "and faulty lamps are sent back."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg-m3-01",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "Hi, George! So this is where you work. What exactly is made here?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m3-02",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "Lamps. Everything is designed here in Lisbon, and most of the parts are made in our workshop."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m3-03",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "Really? I thought lamps were made in big factories."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m3-04",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "Most of them are. But ours are made by hand, in small numbers, and each lamp is checked before it's sent to a customer."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m3-05",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "So how is a lamp made? Where do you start?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m3-06",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "First, the shade is cut from a sheet of metal. Then it's bent into shape and painted."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m3-07",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "And what happens after that?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m3-08",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "After that, the wires are put in, and the lamp is tested for an hour."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m3-09",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "What's in that box over there?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m3-10",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "Those lamps were sent back by a customer last week. They were damaged on the way, so new ones are being made right now."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m3-11",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "What a shame. Can I buy one?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m3-12",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "Of course. It'll be delivered to your flat on Friday."
+        }
+      ]
+    },
+    {
+      "id": "word-workshop",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "workshop. Last Saturday I visited a small tile workshop."
+        }
+      ]
+    },
+    {
+      "id": "word-clay",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "clay. The clay is pressed into a wooden mould."
+        }
+      ]
+    },
+    {
+      "id": "word-mould",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "mould. Each tile is shaped in a wooden mould."
+        }
+      ]
+    },
+    {
+      "id": "word-kiln",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "kiln. The tiles are fired in a kiln."
+        }
+      ]
+    },
+    {
+      "id": "word-pattern",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "pattern. The patterns are copied from old designs."
+        }
+      ]
+    },
+    {
+      "id": "word-by-hand",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "by hand. The tiles are still made by hand."
+        }
+      ]
+    },
+    {
+      "id": "word-process",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "process. The whole process takes about a month."
+        }
+      ]
+    },
+    {
+      "id": "word-produce",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "produce. Thousands of tiles have been produced here."
+        }
+      ]
+    },
+    {
+      "id": "word-customer",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "customer. The tiles are sent to customers all over the world."
+        }
+      ]
+    },
+    {
+      "id": "word-deliver",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "deliver. Your order will be delivered on Friday."
+        }
+      ]
+    },
+    {
+      "id": "word-pour-in",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "pour in. The water is poured in slowly."
+        }
+      ]
+    },
+    {
+      "id": "word-mix-in",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "mix in. A little sand is mixed in to make the clay stronger."
+        }
+      ]
+    },
+    {
+      "id": "word-take-out",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "take out. The tiles are taken out of the kiln the next morning."
+        }
+      ]
+    },
+    {
+      "id": "word-heat-up",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "heat up. The kiln takes six hours to heat up."
+        }
+      ]
+    },
+    {
+      "id": "word-set-up",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "set up. The new machine was set up last week."
+        }
+      ]
+    },
+    {
+      "id": "word-cool-down",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "cool down. The tiles are left to cool down overnight."
+        }
+      ]
+    },
+    {
+      "id": "word-throw-away",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "throw away. Broken tiles are thrown away."
+        }
+      ]
+    },
+    {
+      "id": "word-send-back",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "send back. Faulty lamps are sent back to the workshop."
+        }
+      ]
     }
   ]
 }

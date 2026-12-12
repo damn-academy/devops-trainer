@@ -62,6 +62,8 @@ export interface Candidate {
   rule: string;
   /** Wrong forms of the text in [s, e): each is not a dictionary word, or is a form the context forbids. */
   wrong: string[];
+  /** Other right forms the norm accepts here («50» as well as «пятидесяти»). */
+  accept?: string[];
 }
 
 /** A place where a mark is wrong to insert: the injector may add one there. */
@@ -87,6 +89,8 @@ export interface AnnotatedText {
   id: string;
   /** Marked true for placeholder texts that will be replaced by the course's own. */
   sample?: boolean;
+  /** The text keeps its own typography (non-breaking spaces, dashes, quotes): the typography trainer takes it as the reference instead of typograf. */
+  typography?: 'own';
   title: string;
   lang: 'ru';
   source: TextSource;
@@ -140,6 +144,8 @@ export interface InjectOptions {
   mix?: Partial<Record<FaultGroup, number>>;
   /** Only rules with these codes or prefixes (`orth.`, `punct.participial`). */
   rules?: string[];
+  /** Plant one fault of every rule in `rules` first, then the rest at random. */
+  spread?: boolean;
   /** Number of correct spans marked as traps for over-correction (default 3). */
   traps?: number;
   /**

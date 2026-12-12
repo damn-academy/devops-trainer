@@ -130,3 +130,17 @@ export function markName(marks: string, names: string[], nothing: string): strin
   }
   return out.join(' + ');
 }
+
+/** Let the arrow keys move the focus between the buttons of an option row, as in a menu. */
+export function arrowKeys(row: HTMLElement): HTMLElement {
+  row.addEventListener('keydown', (ev) => {
+    const buttons = [...row.querySelectorAll<HTMLButtonElement>('button')];
+    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    if (at < 0) return;
+    const step = ev.key === 'ArrowRight' || ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    ev.preventDefault();
+    buttons[(at + step + buttons.length) % buttons.length].focus();
+  });
+  return row;
+}

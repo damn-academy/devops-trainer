@@ -447,7 +447,7 @@ const stamp: KindDef = {
     return [s('g', { class: `sc-stamp sc-st-${st}`, style: 'transform-box: fill-box; transform-origin: 50% 50%; transform: rotate(-7deg)' },
       rect(0, 0, o.w, o.h, 'sc-stamp-frame', 4),
       rect(3, 3, o.w - 6, o.h - 6, 'sc-stamp-frame2', 2),
-      txt(o.w / 2, o.h / 2 + 5, `${glyph(st)} ${o.label ?? ''}`.trim(), 'sc-t sc-stamp-t', 'middle'))];
+      txt(o.w / 2, o.h / 2 + 5, `${glyph(st)} ${o.label ?? ''}`.trim(), `sc-t sc-stamp-t${o.props?.keepCase ? ' sc-stamp-keep' : ''}`, 'middle'))];
   },
 };
 

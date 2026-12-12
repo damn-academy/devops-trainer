@@ -28,6 +28,10 @@ const SEVERITY: Record<FaultGroup, Severity> = { orth: 'critical', gram: 'critic
 /** Marks the injector may remove; sentence ends, quotes and brackets stay. */
 const REMOVABLE = new Set([',', ':', ';', '—']);
 /** Rules whose marks are never removed: dialogue dashes and the like change the layout of the text. */
+const LIST_SWAP: Record<string, Record<string, string>> = {
+  'punct.list': { ';': '.', '.': ';' },
+  'punct.list-number': { ')': '.', '.': ')' },
+};
 const KEEP_RULES = new Set(['punct.end', 'punct.speech-dash', 'punct.speech-quotes', 'punct.parenthesis']);
 
 /** Typography faults that can be planted anywhere the clean text has the right character. */
@@ -47,8 +51,14 @@ export function typographyFaults(text: string): Fault[] {
 /** Every fault the annotation allows, before the seed chooses. */
 export function faultPool(ann: AnnotatedText): Fault[] {
   const pool: Fault[] = [];
-  for (const c of ann.candidates) pool.push({ group: c.rule.startsWith('gram.') ? 'gram' : 'orth', rule: c.rule, s: c.s, e: c.e, repl: c.wrong });
+  for (const c of ann.candidates) pool.push({ group: c.rule.startsWith('gram.') ? 'gram' : 'orth', rule: c.rule, s: c.s, e: c.e, repl: c.wrong, ...(c.accept ? { alt: c.accept } : {}) });
   for (const p of ann.punct) {
+    // In a list the typical fault is the mark of the other pattern: a full stop for a semicolon, «1.» for «1)».
+    const swap = LIST_SWAP[p.rule]?.[p.mark];
+    if (swap && !p.optional) {
+      pool.push({ group: 'punct-remove', rule: p.rule, s: p.s, e: p.e, repl: [swap] });
+      continue;
+    }
     if (p.optional || KEEP_RULES.has(p.rule) || !REMOVABLE.has(p.mark)) continue;
     // A dash goes together with the space before it, so the text keeps one space.
     const s = p.mark === '—' && /[\s ]/u.test(ann.text[p.s - 1] ?? '') ? p.s - 1 : p.s;
@@ -74,6 +84,24 @@ export function inject(ann: AnnotatedText, opts: InjectOptions): Variant {
   const chosen: (Fault & { pick: string })[] = [];
   const left = new Map<FaultGroup, Fault[]>();
   for (const f of pool) left.set(f.group, [...(left.get(f.group) ?? []), f]);
+  // With `spread`, every rule of the filter gets one fault first, so a lesson on several rules exercises each of them.
+  if (opts.spread && opts.rules && opts.rules.length > 1) {
+    const order = [...opts.rules];
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    for (const r of order) {
+      if (chosen.length >= want) break;
+      const fits = [...left.values()].flat().filter((f) => ruleMatches(f.rule, [r]) && !chosen.some((c) => near(c, f, 3)));
+      if (!fits.length) continue;
+      const f = fits[Math.floor(rand() * fits.length)];
+      const list = left.get(f.group)!;
+      list.splice(list.indexOf(f), 1);
+      if (!list.length) left.delete(f.group);
+      chosen.push({ ...f, pick: f.repl[Math.floor(rand() * f.repl.length)] });
+    }
+  }
   while (chosen.length < want && left.size) {
     const groups = [...left.keys()].sort();
     const total = groups.reduce((s, g) => s + (mix[g] ?? 0), 0);

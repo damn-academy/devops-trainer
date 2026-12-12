@@ -7,7 +7,8 @@ punct:
   - { at: "гувернанткой‸, и объявила", rule: punct.subordinate }
   - { at: "между собой‸, чем они", rule: punct.comparative }
   - { at: "чем они‸, члены семьи", rule: punct.apposition }
-  - { at: "своих комнат‸, мужа", rule: punct.asyndetic-comma }
+  # Two long clauses listing events: a semicolon is allowed too.
+  - { at: "своих комнат‸, мужа", rule: punct.asyndetic-comma, alt: [";"] }
   # A comparative phrase next to the verb may read as the manner of action: the comma is the author's choice.
   - { at: "по всему дому‸, как потерянные", rule: punct.comparative, optional: true }
   # Setting off a clarifying circumstance with a preposition is optional.

@@ -12,7 +12,7 @@ import { registry } from '../../../core/registry';
 import { href } from '../../../core/router';
 import { store } from '../../../core/store';
 import type { ChatMessage, Mounted, WidgetReg } from '../../../core/types';
-import { INTERVIEW_RUBRIC, meanScore, parseGrader, rubricPassed, verifyScores, ANSWER_PARTS, PART_TITLES, type CriterionScore, type Score } from '../../../engine/quiz/rubric';
+import { INTERVIEW_RUBRIC, rubricLines, meanScore, parseGrader, rubricPassed, verifyScores, ANSWER_PARTS, PART_TITLES, type CriterionScore, type Score } from '../../../engine/quiz/rubric';
 import { rng } from '../../../engine/quiz/exam';
 import { prose } from './ui';
 import { aiChat, aiReady } from '../ai';
@@ -90,30 +90,65 @@ export function pickQuestions(seed: string, blocks: Set<string>, n = 5): Intervi
   return [...mine, ...rest].slice(0, n);
 }
 
+/** The words of the interviewer and grader prompts, in the interface language; JSON keys and criterion ids stay the same. */
+const MOCK_PROMPT = {
+  ru: {
+    role: 'Вы проводите собеседование на позицию начинающего DevOps-инженера, вы руководитель платформенной команды.',
+    speak: 'Говорите по-русски. Отвечайте коротко, как живой человек.',
+    never: 'Вы никогда не подсказываете, не ставите оценок вслух и не называете ответ.',
+    followup: 'Когда просят уточняющий вопрос, задайте ровно один короткий вопрос о том, что кандидат сейчас сказал: «почему», «а если…» или «откуда вы это знаете?». Если кандидат говорит, что не знает, спросите, как и где именно он стал бы это выяснять.',
+    topics: 'Не заводите разговор о темах вне этого списка:',
+    keyPoints: 'ключевые пункты',
+    grade: 'Оцените пробное собеседование начинающего DevOps-инженера. Температура 0. Ответьте только JSON.',
+    rubric: 'Рубрика, каждый критерий от 0 до 3:',
+    evidence: 'Для каждого балла выше 1 поместите в "evidence" точную цитату из этого ответа кандидата; баллы без цитаты, найденной в ответе, отбрасываются.',
+    schema: 'Схема:',
+    notes: 'Пишите "note" и "summary" по-русски.',
+    question: 'Вопрос',
+    points: 'Ключевые пункты',
+    followups: 'Уточняющие вопросы',
+    candidate: 'Кандидат',
+  },
+  en: {
+    role: 'You are an interviewer for a junior DevOps position, the lead of a platform team.',
+    speak: 'Speak English. Be brief, like a real person.',
+    never: 'You never hint, never grade aloud and never give the answer.',
+    followup: 'When asked for a follow-up, ask exactly one short question: "why", "what if…", or "how do you know?", about what the candidate just said. If the candidate says they do not know, ask how and where exactly they would find out.',
+    topics: 'Do not bring up topics outside this list:',
+    keyPoints: 'key points',
+    grade: 'Grade a junior DevOps mock interview. Temperature 0. Reply with JSON only.',
+    rubric: 'Rubric, every criterion 0–3:',
+    evidence: 'For every score above 1 put in "evidence" an exact quote from that answer of the candidate; scores without a quote found in the answer are discarded.',
+    schema: 'Schema:',
+    notes: 'Write "note" and "summary" in English.',
+    question: 'Question',
+    points: 'Key points',
+    followups: 'Follow-ups',
+    candidate: 'Candidate',
+  },
+} as const;
+
 function systemPrompt(turns: Turn[]): string {
-  const list = turns.filter((x) => x.card).map((x) => `- ${x.card!.question.en} (key points: ${x.card!.points.map((p) => p.text.en).join('; ')})`).join('\n');
-  return [
-    'You are an interviewer for a junior DevOps position, the lead of a platform team.',
-    `Speak ${lang() === 'ru' ? 'Russian' : 'English'}. Be brief, like a real person.`,
-    'You never hint, never grade aloud and never give the answer.',
-    'When asked for a follow-up, ask exactly one short question: "why", "what if…", or "how do you know?", about what the candidate just said. If the candidate says they do not know, ask how and where exactly they would find out.',
-    'Do not bring up topics outside this list:',
-    list,
-  ].join('\n');
+  const L = lang();
+  const P = MOCK_PROMPT[L];
+  const list = turns.filter((x) => x.card).map((x) => `- ${x.card!.question[L]} (${P.keyPoints}: ${x.card!.points.map((p) => p.text[L]).join('; ')})`).join('\n');
+  return [P.role, P.speak, P.never, P.followup, P.topics, list].join('\n');
 }
 
 function graderPrompt(turns: Turn[]): string {
-  const crit = INTERVIEW_RUBRIC.criteria.map((c) => `- ${c.id}: ${c.anchors.map((a, i) => `${i}=${a.en}`).join('; ')}`).join('\n');
+  const L = lang();
+  const P = MOCK_PROMPT[L];
+  const crit = rubricLines(INTERVIEW_RUBRIC, L, '=').join('\n');
   const qa = turns
     .filter((x) => x.kind !== 'yours')
-    .map((x) => `### ${x.id}\nQuestion: ${x.question}${x.card ? `\nKey points: ${x.card.points.map((p) => p.text.en).join('; ')}` : ''}\nFollow-ups: ${x.followups.join(' | ') || '—'}\nCandidate:\n"""${x.answers.join('\n---\n')}"""`)
+    .map((x) => `### ${x.id}\n${P.question}: ${x.question}${x.card ? `\n${P.points}: ${x.card.points.map((p) => p.text[L]).join('; ')}` : ''}\n${P.followups}: ${x.followups.join(' | ') || '—'}\n${P.candidate}:\n"""${x.answers.join('\n---\n')}"""`)
     .join('\n\n');
   return [
-    'Grade a junior DevOps mock interview. Temperature 0. Reply with JSON only.',
-    `Rubric, every criterion 0–3:\n${crit}`,
-    'For every score above 1 put in "evidence" an exact quote from that answer of the candidate; scores without a quote found in the answer are discarded.',
-    'Schema: {"answers":[{"q":"<id>","criteria":[{"id":"correctness","score":0,"evidence":"…","note":"…"}]}],"summary":{"strong":["…"],"work_on":["…"]}}',
-    `Write "note" and "summary" in ${lang() === 'ru' ? 'Russian' : 'English'}.`,
+    P.grade,
+    `${P.rubric}\n${crit}`,
+    P.evidence,
+    `${P.schema} {"answers":[{"q":"<id>","criteria":[{"id":"correctness","score":0,"evidence":"…","note":"…"}]}],"summary":{"strong":["…"],"work_on":["…"]}}`,
+    P.notes,
     qa,
   ].join('\n\n');
 }
