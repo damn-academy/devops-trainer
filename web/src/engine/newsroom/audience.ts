@@ -6,11 +6,21 @@
 // felt cheated. Like the traffic model of the simulator, it is a teaching
 // model: the shares show the direction of each effect (a vague or baited
 // headline buys clicks, leaves most readers uninformed and costs trust; a
-// headline with a false claim misleads everyone who does not open the story),
+// headline with a false claim misleads everyone who reads it without opening
+// the story; a verdict in the headline costs trust even when the news is there),
 // not measured rates. The model is deterministic, so the same two headlines
 // always give the same result.
 
 import { checkHeadline, type HeadlineCheck, type HeadlineItem } from './drills';
+import { OPINION } from './claims';
+import { markRe, norm } from './world';
+
+/** Charged words that turn a headline into a verdict: the opinion words of the style check plus the usual accusations. */
+export const CHARGED = [
+  OPINION,
+  'жадн|обира|обдира|граб|нажива|наглост|наглы|бессовестн|ворую|воры|душат|издевательств|беспредел|произвол|кидают|кинули',
+  'greed|fleec|rip(?:s|ping)? off|ripoff|robb|robs|gouge|gouging|shameless|crook|scam|swindl|loot|cash grab',
+].join('|');
 
 /** Who sees the headline: share of the thousand, and how likely each group opens a story. */
 export const GROUPS = {
@@ -21,6 +31,8 @@ export const GROUPS = {
   /** Careful readers: they open a clear headline and skip bait. */
   careful: { share: 0.1, clear: 0.2, vague: 0.08, bait: 0.02 },
 } as const;
+/** Share of each group that reads the headline to the end at all: people scrolling past mostly do not. */
+export const READ = { concerned: 1, scrolling: 0.5, careful: 1 } as const;
 export const SEEN = 1000;
 
 export interface AudienceResult {
@@ -29,6 +41,8 @@ export interface AudienceResult {
   clear: boolean;
   /** The headline baits: a bait word, a question or a vague promise without the news. */
   baited: boolean;
+  /** The charged word that turns the headline into a verdict, such as “greedy”, or null. */
+  judged: string | null;
   /** Readers who opened the story. */
   opened: number;
   /** Readers who know the main point afterwards: everyone who opened, plus those who read a clear headline and scrolled on. */
@@ -44,22 +58,27 @@ export interface AudienceResult {
 /** How a thousand people react to one headline of the story. */
 export function audience(item: HeadlineItem, headline: string): AudienceResult {
   const check = checkHeadline(item, headline);
+  const judged = markRe(CHARGED).exec(norm(headline))?.[0].trim() ?? null;
   const clear = !check.missing.length && !check.wrong.length && !check.bait.length && !check.question;
   const baited = check.bait.length > 0 || check.question || check.missing.length > 0;
   const kind = (g: (typeof GROUPS)[keyof typeof GROUPS]) => (check.bait.length || check.question ? g.bait : clear ? g.clear : g.vague);
   let opened = 0;
   let informed = 0;
   let misled = 0;
-  for (const g of Object.values(GROUPS)) {
+  for (const name of Object.keys(GROUPS) as (keyof typeof GROUPS)[]) {
+    const g = GROUPS[name];
     const seen = SEEN * g.share;
     const open = Math.round(seen * kind(g));
+    // Only people who read the headline to the end take anything from it without opening the story.
+    const readOnly = Math.max(0, Math.round(seen * READ[name]) - open);
     opened += open;
     informed += open;
-    if (clear) informed += Math.round(seen) - open;
-    if (check.wrong.length) misled += Math.round(seen) - open;
+    if (clear) informed += readOnly;
+    if (check.wrong.length) misled += readOnly;
   }
   const cheated = baited ? Math.round(opened * (check.bait.length || check.question ? 0.6 : 0.3)) : 0;
-  // Trust: every cheated reader costs a little, every misled reader more; a clear, true headline earns a little.
-  const trust = Math.round((clear && !baited ? 2 : 0) - cheated * 0.05 - misled * 0.03);
-  return { check, clear, baited, opened, informed, misled, cheated, trust };
+  // Trust: every cheated reader costs a little, every misled reader more, and a verdict in the
+  // headline puts off careful readers and everyone who disagrees; a clear, true, neutral headline earns a little.
+  const trust = Math.round((clear && !baited && !judged ? 2 : 0) - cheated * 0.05 - misled * 0.03 - (judged ? 12 : 0));
+  return { check, clear, baited, judged, opened, informed, misled, cheated, trust };
 }

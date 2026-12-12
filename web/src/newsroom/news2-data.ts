@@ -28,13 +28,13 @@ function build(lang: Lang) {
     cards: [
       {
         id: 'greeley', kind: 'choice', answer: 'said',
-        text: p('Хорас Грили напечатал вопросы, которые он задавал Бригаму Янгу, и ответы Янга. Что доказывает такая публикация?', 'Horace Greeley printed his questions to Brigham Young and Young’s answers. What does such a publication prove?'),
+        text: p('Хорас Грили записал свои вопросы Бригаму Янгу и ответы Янга. Допустим, запись точная. Что она доказывает?', 'Horace Greeley wrote down his questions to Brigham Young and Young’s answers. Suppose the record is accurate. What does it prove?'),
         options: [
           { id: 'said', text: p('Что Янг сказал именно это', 'That Young said exactly this') },
           { id: 'true', text: p('Что слова Янга — правда', 'That what Young said is true') },
           { id: 'agree', text: p('Что газета согласна с Янгом', 'That the paper agrees with Young') },
         ],
-        why: p('Точная запись разговора доказывает только одно: человек сказал эти слова. Правдивы ли они, проверяют другими источниками, а согласна ли газета, из публикации интервью не следует.', 'An accurate record of a conversation proves one thing: the person said these words. Whether they are true is checked against other sources, and an interview does not show whether the paper agrees.'),
+        why: p('Точная запись разговора доказывает только одно: человек сказал эти слова. Правдивы ли они, проверяют другими источниками, а согласна ли газета, из публикации интервью не следует. Сама публикация, без записи, не доказывает даже этого: об этом следующий вопрос о Беннетте.', 'An accurate record of a conversation proves one thing: the person said these words. Whether they are true is checked against other sources, and an interview does not show whether the paper agrees. A publication alone, without a record, does not prove even that, as the question about Bennett shows.'),
       },
       {
         id: 'bridge', kind: 'choice', answer: 'attribute',
@@ -49,17 +49,17 @@ function build(lang: Lang) {
       },
       {
         id: 'bennett', kind: 'choice', answer: 'proof',
-        text: p('Историки до сих пор спорят, говорил ли Беннет в 1836 году с хозяйкой дома или выдумал интервью. Что из этого следует для репортёра?', 'Historians still argue over whether Bennett really talked to the woman who kept the house in 1836 or made the interview up. What follows for a reporter?'),
+        text: p('Историки до сих пор спорят, говорил ли Беннетт в 1836 году с хозяйкой дома или выдумал интервью. Что из этого следует для репортёра?', 'Historians still argue over whether Bennett really talked to the woman who kept the house in 1836 or made the interview up. What follows for a reporter?'),
         options: [
-          { id: 'proof', text: p('Публикация не доказывает даже того, что разговор был: нужны запись и проверка', 'A published interview does not even prove the conversation took place: you need a recording and checks') },
+          { id: 'proof', text: p('Публикация не доказывает даже того, что разговор был: нужны записи разговора и проверка', 'A published interview does not even prove the conversation took place: you need a record of it and checks') },
           { id: 'old', text: p('Так поступали в XIX веке, сегодня это неважно', 'That was the 19th century; it does not matter today') },
           { id: 'trust', text: p('Известному издателю можно верить на слово', 'A well-known publisher can be taken at his word') },
         ],
-        why: p('Запись разговора и пометки о том, когда и где он шёл, защищают и собеседника, и редакцию. Без них слова «он сказал мне» держатся только на доверии к репортёру.', 'A recording of the conversation and notes of when and where it took place protect both the person and the newsroom. Without them, “he told me” rests only on trust in the reporter.'),
+        why: p('Запись разговора, на диктофон или в блокнот, с пометками о том, когда и где он шёл, защищает и собеседника, и редакцию. Без них слова «он сказал мне» держатся только на доверии к репортёру.', 'A record of the conversation, on a recorder or in a notebook, with notes of when and where it took place, protects both the person and the newsroom. Without them, “he told me” rests only on trust in the reporter.'),
       },
       {
         id: 'humbug', kind: 'choice', answer: 'stage',
-        text: p('В 1869 году американский журнал The Nation написал, что интервью в том виде, как его тогда вели, — совместное изделие двух обманщиков, продажного политика и газетного репортёра. Что критики ставили интервью в вину?', 'In 1869 the American weekly The Nation called the interview, “as at present managed”, “the joint production of some humbug of a hack politician and another humbug of a newspaper reporter”. What were the critics objecting to?'),
+        text: p('В 1869 году американский журнал The Nation написал, что интервью в том виде, как его тогда вели, — совместное изделие двух обманщиков, политикана и газетного репортёра. Что критики ставили интервью в вину?', 'In 1869 the American weekly The Nation called the interview, “as at present managed”, “the joint production of some humbug of a hack politician and another humbug of a newspaper reporter”. What were the critics objecting to?'),
         options: [
           { id: 'stage', text: p('Собеседник говорит что хочет, а газета печатает это без проверки', 'The interviewee says what he likes, and the paper prints it unchecked') },
           { id: 'long', text: p('Интервью слишком длинные для газеты', 'Interviews are too long for a paper') },
@@ -121,7 +121,7 @@ function build(lang: Lang) {
       {
         id: 'land', kind: 'choice', answer: 'doc',
         text: p('В городском чате пишут, что мост закрыли, чтобы продать землю под ним. Как это проверить?', 'Posts in a local group chat say the bridge was closed so that the land under it can be sold. How do you check?'),
-        why: p('Кому принадлежит земля и были ли сделки, показывает выписка из земельного реестра. После неё можно спросить мэрию, но начинать с документа надёжнее.', 'An extract from the land register shows who owns the land and whether it has changed hands. After that you can ask city hall, but the document is the safer place to start.'),
+        why: p('Выписка из земельного реестра показывает, кому принадлежит земля и были ли сделки с ней. Намерений она не покажет, но если земля никому не продавалась и не выставлялась, слух теряет опору, а если сделка была, с выпиской на руках можно спрашивать мэрию и покупателя. Начинать с документа надёжнее.', 'An extract from the land register shows who owns the land and whether it has changed hands. It cannot show intentions, but if the land has not been sold or offered, the rumour loses its footing, and if there was a deal, you can put the extract to city hall and the buyer. The document is the safer place to start.'),
       },
     ],
   };
@@ -154,7 +154,7 @@ function build(lang: Lang) {
       {
         id: 'late', kind: 'choice', answer: 'name',
         text: p('Чиновник час говорил с вами под запись, а в конце сказал: «Знаете, всё это не для печати». Заранее вы ни о чём не договаривались.', 'An official talked to you on the record for an hour and at the end said: “You know, all of this is off the record.” You agreed on nothing in advance.'),
-        why: p('Об условиях разговора договариваются до того, как сказаны слова, а не после. Задним числом объявить сказанное не для печати нельзя. Но обсудите просьбу с редактором: если публикация может навредить человеку, например поставить под угрозу его безопасность, редакция может решить иначе.', 'The terms of a conversation are agreed before the words are said, not after. An on-the-record conversation cannot be withdrawn afterwards. Still, discuss the request with your editor: if publishing could harm the person, for example put them at risk, the newsroom may decide otherwise.'),
+        why: p('Об условиях разговора договариваются до того, как сказаны слова, а не после. Чиновник знает, как работает пресса, и задним числом отменить сказанное под запись он не может. Но обсудите просьбу с редактором: если публикация может навредить человеку, например поставить под угрозу его безопасность, редакция может решить иначе, а с человеком без опыта общения с прессой поступают мягче.', 'The terms of a conversation are agreed before the words are said, not after. An official knows how the press works and cannot withdraw an on-the-record conversation afterwards. Still, discuss the request with your editor: if publishing could harm the person, for example put them at risk, the newsroom may decide otherwise, and someone with no experience of the press is treated more leniently.'),
         whyNot: { no: p('Собеседник не ставил условий, пока говорил, поэтому договорённости «не для печати» нет. Отказ задним числом редакция обсуждает, но не обязана принимать.', 'The person set no terms while talking, so there is no off-the-record agreement. The newsroom discusses a retroactive request but is not bound by it.') },
       },
       {
@@ -175,8 +175,8 @@ function build(lang: Lang) {
       },
       {
         id: 'few', kind: 'choice', answer: 'noname',
-        text: p('Источник говорит без имени, но о проекте знают только три человека в управлении, и даже должность выдаст этого человека.', 'A source speaks on condition of anonymity, but only three people in the department know about the project, and his job title alone would give him away.'),
-        why: p('Публиковать можно, но описание источника должно быть таким, чтобы его не вычислили: «сотрудник мэрии», а не «один из трёх инженеров проекта». Подумайте и о самих сведениях: если о подробности знает один человек, она тоже его выдаст.', 'You can publish, but describe the source so that he cannot be identified: “a city hall employee”, not “one of the three engineers on the project”. Think about the information too: a detail only one person knows will give him away as well.'),
+        text: p('Инженер управления говорит без имени о решении, о котором знает весь отдел, человек двадцать. Но в отделе он единственный главный инженер, и должность его выдаст.', 'A department engineer speaks on condition of anonymity about a decision the whole section knows about, some twenty people. But he is the section’s only chief engineer, and his job title would give him away.'),
+        why: p('Публиковать можно, потому что сведения знают двадцать человек, но описание источника должно быть таким, чтобы его не вычислили: «сотрудник управления», а не «главный инженер отдела». Подумайте и о самих сведениях: если подробность знают один-три человека, она выдаст источник не хуже должности, и тогда её не публикуют, пока не найдут другой источник.', 'You can publish, because twenty people know the information, but describe the source so that he cannot be identified: “a department employee”, not “the section’s chief engineer”. Think about the information too: a detail only one to three people know gives the source away as surely as a title, and then it is not published until you find another source.'),
       },
     ],
   };
@@ -316,7 +316,7 @@ function build(lang: Lang) {
         ],
       },
       {
-        id: 'repeat', kind: 'repeat', text: p('Я спрашивал о дате. Когда именно было обследование, которое нашло трещины?', 'I asked about the date. When exactly was the inspection that found the cracks?'), after: ['when'], until: ['known'],
+        id: 'repeat', kind: 'repeat', text: p('Мой вопрос был о дате. Когда именно было обследование, которое нашло трещины?', 'I asked about the date. When exactly was the inspection that found the cracks?'), after: ['when'], until: ['known'],
         outcomes: [{ say: p('В начале ноября, второго числа.', 'In early November, on the second.'), reveals: [{ fact: 'known', record: 'on' }], note: p('Спокойно повторить вопрос теми же словами — самый простой способ получить ответ от уклончивого собеседника: уйти от второго такого же вопроса труднее.', 'Repeating the question calmly in the same words is the simplest way to get an answer from an evasive person: dodging the same question twice is harder.') }],
       },
       {
@@ -386,8 +386,8 @@ function build(lang: Lang) {
     facts: [
       { id: 'contract', text: p('Ример: в 2024 году фирма по контракту с городом ремонтировала опоры моста', 'Rimer: in 2024 the firm repaired the bridge piers under a contract with the city') },
       { id: 'nowork', text: p('Ример: фирма не вышла на ремонт, потому что город не заплатил 3 млн нордов за прошлые работы', 'Rimer: the firm did not start the repair because the city has not paid 3 million nords for earlier work') },
-      { id: 'reply', text: p('Ответ Римера: опоры сдали без замечаний, акт приёмки подписал город', 'Rimer’s answer: the city signed off on the piers with no defects noted') },
-      { id: 'warranty', text: p('Ример: гарантия на ремонт 2024 года — пять лет', 'Rimer: the 2024 repair has a five-year warranty') },
+      { id: 'reply', text: p('Ответ Римера: опоры сдали без замечаний, акт приёмки подписал город, а за трещины через полтора года, по его словам, надо спрашивать с тех, кто содержал мост', 'Rimer’s answer: the city signed off on the piers with no defects noted, and cracks a year and a half later, he says, are a question for whoever maintained the bridge') },
+      { id: 'warranty', text: p('Ример: гарантия на ремонт 2024 года — пять лет, но, по его словам, она не покрывает того, что мост не чистили и посыпали солью', 'Rimer: the 2024 repair has a five-year warranty, which, he says, does not cover a bridge that was never cleaned and was salted') },
       { id: 'design', text: p('Сделаны ли опоры по проекту', 'Whether the piers were built to the design') },
       { id: 'threat', text: p('Ример пригрозил подать в суд на редакцию', 'Rimer threatened to sue the paper') },
       { id: 'title', text: p('Как подписать Римера: владелец фирмы «Нордверк»', 'How to describe Rimer: owner of Bridgeworks North') },
@@ -406,7 +406,7 @@ function build(lang: Lang) {
         outcomes: [{ say: p('А вы не имеете права меня оскорблять. Всё, разговор окончен.', 'And you have no right to insult me. That’s it, we’re done.'), patience: -3, end: true, mistake: true, note: p('Спор с собеседником ничего не даёт материалу. Угроза уже записана, и о ней можно написать, а позицию подрядчика вы так и не узнали.', 'Arguing gives the story nothing. The threat is already on record and can be reported, but you never got the contractor’s side.') }],
       },
       {
-        id: 'calm', kind: 'reply', text: p('Я ничего не утверждаю, поэтому и звоню вам. Что вы ответите на то, что в средней опоре нашли трещины?', 'I’m not accusing you of anything; that’s why I’m calling. How do you respond to the cracks found in the middle pier?'),
+        id: 'calm', kind: 'reply', text: p('В материале будет сказано, что в средней опоре нашли трещины. Что вы на это ответите?', 'The story will say that cracks were found in the middle pier. How do you respond?'),
         outcomes: [{ say: p('Опоры мы сдали без замечаний, акт приёмки подписал город. Если что-то треснуло через полтора года, спрашивайте, как мост содержали.', 'The city signed off on the piers with no defects noted. If something cracked a year and a half later, ask how the bridge was maintained.'), reveals: [{ fact: 'reply', record: 'on' }], trust: 10, note: p('Вы дали собеседнику право на ответ: назвали факт, который появится в материале, и спросили, что он скажет. Его ответ должен стоять рядом с фактом.', 'You gave the person the right of reply: you named the fact that will be in the story and asked for his answer. It belongs next to the fact.') }],
       },
       {
@@ -436,11 +436,11 @@ function build(lang: Lang) {
       },
       {
         id: 'cheap', kind: 'leading', text: p('Вы ведь сэкономили на материалах, правда?', 'You saved money on materials, didn’t you?'),
-        outcomes: [{ say: p('Я с вами больше разговаривать не буду.', 'I’m not talking to you any more.'), trust: -20, patience: -2, mistake: true, note: p('Наводящий вопрос с обвинением, которого вы не можете доказать. Проверить материалы помогут акт приёмки и независимый инженер, а не нажим.', 'A leading question with an accusation you cannot prove. The acceptance report and an independent engineer can check the materials; pressure cannot.') }],
+        outcomes: [{ say: p('Ещё один такой вопрос — и я кладу трубку.', 'One more question like that and I’m hanging up.'), trust: -20, patience: -2, mistake: true, note: p('Наводящий вопрос с обвинением, которого вы не можете доказать. Проверить материалы помогут акт приёмки и независимый инженер, а не нажим.', 'A leading question with an accusation you cannot prove. The acceptance report and an independent engineer can check the materials; pressure cannot.') }],
       },
       {
         id: 'design', kind: 'closed', text: p('Опоры сделаны по проекту?', 'Were the piers built to the design?'),
-        outcomes: [{ say: p('Без комментариев.', 'No comment.'), reveals: [{ fact: 'design', record: 'refused' }], note: p('Отказ от комментария тоже записывают: в материале можно написать, что Ример на этот вопрос не ответил. Не пишите, что он «отмолчался» или «увильнул»: это оценка.', 'A “no comment” is recorded too: the story can say Rimer did not answer this question. Do not write that he “dodged” it: that is a judgement.') }],
+        outcomes: [{ say: p('Без комментариев.', 'No comment.'), reveals: [{ fact: 'design', record: 'refused' }], note: p('Даже собеседник, который вам доверяет, может не ответить на вопрос, ответ на который обернётся против него, а на этот вопрос точнее ответит проектная документация. Отказ от комментария тоже записывают: в материале можно написать, что Ример на этот вопрос не ответил. Не пишите, что он «отмолчался» или «увильнул»: это оценка.', 'Even a person who trusts you may not answer a question whose answer could be used against him, and the design documents answer this one more precisely anyway. A “no comment” is recorded too: the story can say Rimer did not answer this question. Do not write that he “dodged” it: that is a judgement.') }],
       },
       {
         id: 'name', kind: 'check', text: p('Как вас подписать в материале: владелец фирмы «Нордверк»?', 'How should I describe you in the story: owner of Bridgeworks North?'), afterFacts: ['contract'],

@@ -29,13 +29,17 @@ export const A = {
   trust: bi('Доверие к изданию', 'Trust in the site'),
   of: bi('из', 'of'),
   model: bi(
-    'Модель условная: она показывает, в какую сторону действует каждый приём, а не настоящие доли. Из тысячи человек примерно 300 новость касается напрямую, 600 листают ленту и редко что-то открывают, а 100 читают внимательно и не любят приманок. Заголовок, который сообщает главное, многие не открывают, но новость узнают из него самого. Заголовок-приманка и заголовок-вопрос собирают больше щелчков у тех, кто листает, но читатель, который открыл новость ради обещанного, разочаровывается, и издание теряет доверие.',
-    'The model is stylised: it shows which way each technique pushes, not real rates. Of a thousand people, about 300 are directly affected by the news, 600 scroll the feed and rarely open anything, and 100 read carefully and dislike bait. Many people do not click on a headline that states the main point, but they learn the news from the headline itself. Bait and questions win more clicks from people who scroll, but a reader who opened the story for what was promised is let down, and the site loses trust.',
+    'Модель условная: она показывает, в какую сторону действует каждый приём, а не настоящие доли. Из тысячи человек примерно 300 новость касается напрямую, 600 листают ленту, редко что-то открывают и половина из них не дочитывает даже заголовок, а 100 читают внимательно и не любят приманок. Заголовок, который сообщает главное, многие не открывают, но новость узнают из него самого. Заголовок-приманка и заголовок-вопрос собирают больше щелчков у тех, кто листает, но читатель, который открыл новость ради обещанного, разочаровывается, и издание теряет доверие. Оценка в заголовке («обирают», «позор») отталкивает внимательных читателей и всех, кто с ней не согласен, даже если главное в заголовке есть.',
+    'The model is stylised: it shows which way each technique pushes, not real rates. Of a thousand people, about 300 are directly affected by the news, 600 scroll the feed, rarely open anything and half of them do not even finish the headline, and 100 read carefully and dislike bait. Many people do not click on a headline that states the main point, but they learn the news from the headline itself. Bait and questions win more clicks from people who scroll, but a reader who opened the story for what was promised is let down, and the site loses trust. A verdict in the headline (“fleece”, “disgrace”) puts off careful readers and everyone who disagrees, even when the main point is there.',
   ),
+  whyJudged: bi('В заголовке оценка вместо факта («{w}»): внимательные читатели и те, кто с ней не согласен, перестают доверять изданию.', 'The headline passes a verdict instead of stating a fact (“{w}”): careful readers and everyone who disagrees stop trusting the site.'),
+  lessTrust: bi('Больше доверия сохранил заголовок', 'More trust was kept by headline'),
+  lessMisled: bi('Меньше людей запомнили неправду благодаря заголовку', 'Fewer people took away a false claim with headline'),
+  chars: bi('знаков', 'characters'),
   whyClear: bi('Заголовок сообщает главное, поэтому новость узнают и те, кто не стал её открывать.', 'The headline states the main point, so even people who do not open the story learn the news.'),
   whyVague: bi('В заголовке нет главного, поэтому те, кто не открыл новость, так ничего и не узнали.', 'The headline lacks the main point, so people who do not open the story learn nothing.'),
   whyBait: bi('Приманка или вопрос заманивают тех, кто листает ленту, но больше половины тех, кто открыл новость, не находят обещанного.', 'Bait or a question lures people who scroll, but more than half of those who open the story do not find what was promised.'),
-  whyWrong: bi('В заголовке есть неправда, и каждый, кто не открыл новость, запомнил её как факт.', 'The headline contains a false claim, and everyone who does not open the story remembers it as fact.'),
+  whyWrong: bi('В заголовке есть неправда, и каждый, кто прочитал заголовок, но не открыл новость, запомнил её как факт.', 'The headline contains a false claim, and everyone who reads the headline without opening the story remembers it as fact.'),
   verdict: bi('Что показал опыт', 'What the test showed'),
   moreClicks: bi('Больше щелчков собрал заголовок', 'More clicks went to headline'),
   moreInformed: bi('Больше людей узнали новость благодаря заголовку', 'More people learned the news thanks to headline'),
@@ -49,7 +53,12 @@ export const A = {
 function column(label: string, headline: string, r: AudienceResult): HTMLElement {
   const bar = (n: number, cls: string) => h('div.ab-bar', {}, h('div', { class: `ab-fill ${cls}`, style: `width: ${Math.round((n / SEEN) * 100)}%` }));
   const row = (title: string, n: number, cls: string) => h('div.ab-row', {}, h('div.small', {}, `${title}: ${n} ${tx(A.of)} ${SEEN}`), bar(n, cls));
-  const why = [r.check.wrong.length ? A.whyWrong : null, r.check.bait.length || r.check.question ? A.whyBait : null, r.clear ? A.whyClear : A.whyVague].filter(Boolean).map((b) => h('li.small', {}, tx(b!)));
+  const why = [
+    r.check.wrong.length ? tx(A.whyWrong) : null,
+    r.check.bait.length || r.check.question ? tx(A.whyBait) : null,
+    r.clear ? tx(A.whyClear) : r.check.wrong.length ? null : tx(A.whyVague),
+    r.judged ? tx(A.whyJudged).replace('{w}', r.judged) : null,
+  ].filter((x): x is string => !!x).map((b) => h('li.small', {}, b));
   return h('div.ab-col', {},
     h('h4', {}, label), h('p', {}, h('strong', {}, prose(headline))),
     row(tx(A.opened), r.opened, 'ab-open'),
@@ -69,9 +78,14 @@ export function mountAbTest(el: HTMLElement, _props: unknown, ctx: WidgetCtx): M
   // The fare story: its main point is a number, so the headlines differ visibly.
   const item = HEADLINES.find((x) => x.id === 'hl.fare') ?? HEADLINES[0];
   const saved = load<{ a: string; b: string }>(`ab.${item.id}`) ?? { a: '', b: '' };
+  const counters: Record<'a' | 'b', HTMLElement> = { a: h('span.small'), b: h('span.small') };
+  const count = (key: 'a' | 'b') => { counters[key].textContent = `${[...saved[key]].length} ${tx(A.chars)}`; };
   const input = (label: string, key: 'a' | 'b') => {
-    const i = h('input', { type: 'text', 'aria-label': label, value: saved[key] }) as HTMLInputElement;
-    i.oninput = () => { saved[key] = i.value; save(`ab.${item.id}`, saved); };
+    // A two-line field, so a long headline stays visible on a phone.
+    const i = h('textarea', { rows: '2', 'aria-label': label }) as HTMLTextAreaElement;
+    i.value = saved[key];
+    i.oninput = () => { saved[key] = i.value.replace(/\n/g, ' '); save(`ab.${item.id}`, saved); count(key); };
+    count(key);
     return i;
   };
   const ia = input(tx(A.a), 'a');
@@ -82,8 +96,8 @@ export function mountAbTest(el: HTMLElement, _props: unknown, ctx: WidgetCtx): M
     h('h3', {}, tx(A.title)),
     h('p', {}, tx(A.task)),
     h('blockquote.dr-material', {}, h('p', {}, prose(item.story))),
-    h('label', {}, tx(A.a), ia),
-    h('label', {}, tx(A.b), ib),
+    h('label', {}, tx(A.a), ia, counters.a),
+    h('label', {}, tx(A.b), ib, counters.b),
     button(tx(A.compare), () => {
       const a = ia.value.trim();
       const b = ib.value.trim();
@@ -97,10 +111,18 @@ export function mountAbTest(el: HTMLElement, _props: unknown, ctx: WidgetCtx): M
       const letter = (s: string | null) => (s && language() === 'en' ? (s === 'А' ? 'A' : 'B') : s);
       const clicks = letter(which(ra.opened, rb.opened));
       const informed = letter(which(ra.informed, rb.informed));
+      const trust = letter(which(ra.trust, rb.trust));
+      const misled = letter(which(rb.misled, ra.misled));
+      const said = [
+        clicks ? `${tx(A.moreClicks)} ${clicks}.` : '',
+        informed ? `${tx(A.moreInformed)} ${informed}.` : '',
+        trust ? `${tx(A.lessTrust)} ${trust}.` : '',
+        misled ? `${tx(A.lessMisled)} ${misled}.` : '',
+      ].filter(Boolean);
       result.replaceChildren(
         h('div.ab-cols', {}, column(tx(A.a), a, ra), column(tx(A.b), b, rb)),
         h('h4', {}, tx(A.verdict)),
-        h('p', {}, clicks ? `${tx(A.moreClicks)} ${clicks}. ` : '', informed ? `${tx(A.moreInformed)} ${informed}. ` : '', !clicks && !informed ? tx(A.same) : '', tx(A.lesson)),
+        h('p', {}, [...(said.length ? said : [tx(A.same)]), tx(A.lesson)].join(' ')),
         h('details', {}, h('summary', {}, tx(D.howModel)), h('p.small', {}, tx(A.model))),
       );
       if (!completed) { completed = true; ctx.complete(); }

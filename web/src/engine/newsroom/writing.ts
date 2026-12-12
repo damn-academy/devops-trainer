@@ -171,7 +171,7 @@ export const DOUBLE = [
 export type RuleCode =
   | 'length' | 'lede' | 'ledeSource' | 'facts' | 'wrong' | 'attributed' | 'opinions' | 'quotes' | 'exact' | 'meaning'
   | 'reply' | 'loaded' | 'banned' | 'needs' | 'bait' | 'question' | 'style' | 'paragraphs' | 'top' | 'last' | 'repeat'
-  | 'ledeLength' | 'paraLength' | 'qcount' | 'qdouble' | 'qleading';
+  | 'ledeLength' | 'paraLength' | 'qcount' | 'qdouble' | 'qleading' | 'privacy';
 
 /** One note under a rule: an explanation, optionally with the fragment of the learner's text it is about. */
 export interface Note {
@@ -257,12 +257,16 @@ export function checkPart(part: WritingPart, text: string, all: Readonly<Record<
   }
   const essential = (part.facts ?? []).filter((f) => f.essential && !states(f, text));
   if ((part.facts ?? []).some((f) => f.essential)) add('facts', !essential.length, essential.map((f) => ({ text: f.text })));
-  const wrong = (part.facts ?? []).flatMap((f) => {
-    if (!f.wrong) return [];
+  const wrongOf = (privacy: boolean) => (part.facts ?? []).flatMap((f) => {
+    if (!f.wrong || !!f.privacy !== privacy) return [];
     const s = statesAsFact(f, text, part.headline);
     return s ? [{ sample: s, text: f.explain ?? f.text }] : [];
   });
-  if ((part.facts ?? []).some((f) => f.wrong)) add('wrong', !wrong.length, wrong);
+  const wrong = wrongOf(false);
+  if ((part.facts ?? []).some((f) => f.wrong && !f.privacy)) add('wrong', !wrong.length, wrong);
+  // Details that give away a person who must stay anonymous have a check of their own.
+  const exposed = wrongOf(true);
+  if ((part.facts ?? []).some((f) => f.wrong && f.privacy)) add('privacy', !exposed.length, exposed);
 
   if (part.attributed?.length) {
     const notes: Note[] = [];

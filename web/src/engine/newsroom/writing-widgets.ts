@@ -34,7 +34,7 @@ const LABEL: Record<RuleResult['rule'], typeof W.lede> = {
   length: W.length, lede: W.lede, ledeSource: W.ledeSource, facts: W.facts, wrong: W.wrong, attributed: W.attributed, opinions: W.opinions,
   quotes: W.quotes, exact: W.exact, meaning: W.meaning, reply: W.reply, loaded: W.loaded, banned: W.banned, needs: W.banned,
   bait: W.bait, question: W.question, style: W.style, paragraphs: W.paragraphs, top: W.top, last: W.last, repeat: W.repeat,
-  ledeLength: W.ledeLength, paraLength: W.paraLength, qcount: W.qcount, qdouble: W.qdouble, qleading: W.qleading,
+  ledeLength: W.ledeLength, paraLength: W.paraLength, qcount: W.qcount, qdouble: W.qdouble, qleading: W.qleading, privacy: W.privacy,
 };
 
 /** The list of checks of one field. */

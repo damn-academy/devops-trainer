@@ -52,7 +52,16 @@ const RUBRICS = {
       ['для каждого источника ясно, что он может знать и чем заинтересован', 'For each source it is clear what they can know and what their stake is'],
     ]),
   ]),
-  terms: rubric('news.w2.terms', 'Рубрика заметки по условиям разговора', 'Terms-of-conversation story rubric', [SOURCING, CLARITY]),
+  terms: rubric('news.w2.terms', 'Рубрика заметки по условиям разговора', 'Terms-of-conversation story rubric', [
+    criterion('terms', 'Условия разговора', 'Terms of the conversation', [
+      ['в тексте есть сказанное не для печати или данные под эмбарго, в любой форме', 'The story uses off-the-record words or embargoed data, in any form'],
+      ['условие нарушено косвенно: источник, говоривший без имени, узнаваем, или утечку пересказали', 'A term is broken indirectly: the unnamed source can be identified, or a leak is retold'],
+      ['условия соблюдены, но не сказано, почему источник не назван', 'The terms are kept, but the story does not say why a source is unnamed'],
+      ['каждое сведение опубликовано на тех условиях, на которых его дали, и читателю это понятно', 'Every item is published on the terms it was given, and readers can see that'],
+    ]),
+    SOURCING,
+    CLARITY,
+  ]),
   questions: rubric('news.w2.questions', 'Рубрика плана интервью', 'Interview plan rubric', [
     criterion('order', 'Порядок вопросов', 'Order of questions', [
       ['вопросы в случайном порядке', 'Questions in random order'],
@@ -87,7 +96,15 @@ const RUBRICS = {
     CLARITY,
   ]),
   final: rubric('news.w2.final', 'Рубрика итогового задания', 'Final assignment rubric', [SOURCING, FAIRNESS, CLARITY]),
-  reply: rubric('news.w2.reply', 'Рубрика запроса на комментарий', 'Request for comment rubric', [FAIRNESS, CLARITY]),
+  reply: rubric('news.w2.reply', 'Рубрика запроса на комментарий', 'Request for comment rubric', [
+    criterion('fairness', 'Честность запроса', 'Fairness of the request', [
+      ['письмо обвиняет или скрывает, что будет в материале', 'The email accuses, or hides what the story will say'],
+      ['утверждения названы расплывчато, на них трудно ответить', 'The claims are vague and hard to answer'],
+      ['утверждения названы, но не ясно, от кого они исходят, или срок слишком короткий', 'The claims are there, but not who makes them, or the deadline is too tight'],
+      ['каждое утверждение названо точно и с источником, срок разумный, ответ обещано привести', 'Each claim is stated exactly with its source, the deadline is reasonable, and the answer is promised a place'],
+    ]),
+    CLARITY,
+  ]),
 };
 
 function build(lang: Lang) {
@@ -176,9 +193,11 @@ function build(lang: Lang) {
           { id: 'peak', text: p('Только в часы пик', 'Only at rush hour'), essential: true, marks: p(['час\\p{L}* пик|утром и вечером|по утрам и вечерам|только утром'], ['rush hour|peak|morning and evening|mornings and evenings']) },
           { id: 'signatures', text: p('Жители собрали 3 000 подписей', 'Residents collected 3,000 signatures'), essential: true, marks: p(['подпис'], ['signature|petition|signed']), explain: p('О подписях рассказал сотрудник управления, попросивший не называть его: так и укажите источник.', 'A department official who asked not to be named told you about the signatures: cite him that way.') },
           { id: 'cut', text: p('Совет в октябре сократил расходы на пригородные маршруты на 20 %', 'In October the council cut spending on suburban routes by 20%'), essential: true, marks: p(['20\\s?%|20 процент|сократил|урезал|сокращ'], ['20\\s?%|20 per ?cent|cut|reduc']), explain: p('Сокращение расходов есть в открытом протоколе совета, и его можно привести со ссылкой на протокол.', 'The spending cut is in the council’s published minutes and can be reported citing them.') },
-          { id: 'mayor', text: p('Мэр хотел вернуть маршрут осенью', 'The mayor wanted to restore the route in the autumn'), wrong: true, figure: true, marks: p(['мэр(?:а|у|ом|е)?(?![\\p{L}])'], ['mayor']), unless: p(['не комментир|не ответил|не удалось связаться'], ['declined|did not (?:answer|respond|reply)|could not be reached']), explain: p('О планах мэра Соль говорила не для печати, и этого нельзя публиковать ни с именем, ни без. Подтвердить это могут сам мэр или его пресс-служба, их можно спросить завтра.', 'Sol spoke about the mayor’s plans off the record, and that cannot be published with or without a name. The mayor or his press office could confirm it; ask them tomorrow.') },
-          { id: 'study', text: p('Данные опроса университета', 'The university survey figures'), wrong: true, figure: true, marks: p(['вдвое|в два раза|опрос|исследовани|университет'], ['half as often|twice as|survey|study|university']), explain: p('Опрос под эмбарго до четверга, 10:00: до этого часа его нельзя публиковать, даже коротко.', 'The survey is embargoed until Thursday, 10 am: until then it cannot be published, not even in passing.') },
-          { id: 'named', text: p('Соль названа источником сведений о подписях', 'Sol is named as the source on the signatures'), wrong: true, figure: true, marks: p(['подпис', 'соль|начальниц|руководител|глав\\p{L}* (?:транспортного )?управлени'], ['signature|petition', 'sol|head of']), explain: p('О подписях Соль говорила без имени. В той же фразе, что и подписи, её называть нельзя: пишите «сотрудник транспортного управления».', 'Sol spoke about the signatures without her name. Do not name her in the same sentence as the signatures: write “a transport department official”.') },
+          { id: 'mayor', text: p('Мэр хотел вернуть маршрут осенью', 'The mayor wanted to restore the route in the autumn'), wrong: true, figure: true, marks: p(['мэр(?:а|у|ом|е)?(?![\\p{L}])|мэри|глав\\p{L}* город|градоначальн'], ['mayor|city hall|town hall']), unless: p(['не комментир|не ответил|не удалось связаться'], ['declined|did not (?:answer|respond|reply)|could not be reached']), explain: p('О планах мэра Соль говорила не для печати, и этого нельзя публиковать ни с именем, ни без. Подтвердить это могут сам мэр или его пресс-служба, их можно спросить завтра.', 'Sol spoke about the mayor’s plans off the record, and that cannot be published with or without a name. The mayor or his press office could confirm it; ask them tomorrow.') },
+          { id: 'autumn', text: p('Маршрут хотели вернуть ещё осенью', 'The route was to come back in the autumn'), wrong: true, figure: true, marks: p(['осень|осенью|ещё в октябре|еще в октябре|в сентябре', 'верну|восстанов|запуст|планир|хотел|собирал|добивал|намерева'], ['autumn|fall|back in october|in september', 'restor|bring\\p{L}* back|reinstat|plan|want|meant|sought|intend|tried']), explain: p('О том, что маршрут хотели вернуть осенью, Соль говорила не для печати. Эти сведения нельзя публиковать ни с именем, ни без, ни пересказом: подтвердить их могут мэр или его пресс-служба.', 'Sol said off the record that the route was to come back in the autumn. That cannot be published with a name, without one or in other words: the mayor or his press office can confirm it.') },
+          { id: 'offrec', text: p('Ссылка на разговор не для печати', 'Citing an off-the-record conversation'), wrong: true, figure: true, marks: p(['не для печати|не под запись|без права публикации|конфиденциально'], ['off the record|off-the-record|not for publication|in confidence']), explain: p('Сказанное не для печати не публикуют вовсе, даже со ссылкой на «источник, говоривший не для печати».', 'What was said off the record is not published at all, even citing “a source speaking off the record”.') },
+          { id: 'study', text: p('Данные опроса университета', 'The university survey figures'), wrong: true, figure: true, marks: p(['вдвое|в два раза|наполовину|на 50|опрос|исследовани|университет|социолог|исследовател|стали реже|реже езд|реже выезж|реже бывать|реже бывают'], ['half as often|twice as|by half|halved|50 ?%|survey|study|university|sociologist|researcher|less often|less frequently|fewer trips']), explain: p('Опрос под эмбарго до четверга, 10:00: до этого часа его нельзя публиковать, даже коротко.', 'The survey is embargoed until Thursday, 10 am: until then it cannot be published, not even in passing.') },
+          { id: 'named', text: p('Соль названа источником сведений о подписях', 'Sol is named as the source on the signatures'), wrong: true, figure: true, pair: true, marks: p(['подпис', 'соль|начальниц|руководител|глав\\p{L}* (?:транспортного )?управлени|по её словам|по ее словам|она (?:добавила|рассказала|сказала|уточнила|отметила|пояснила)'], ['signature|petition', 'sol|head of|she (?:added|said|told|explained|noted)|according to her']), explain: p('О подписях Соль говорила без имени. В той же фразе, что и подписи, её называть нельзя: пишите «сотрудник транспортного управления».', 'Sol spoke about the signatures without her name. Do not name her in the same sentence as the signatures: write “a transport department official”.') },
         ],
         lede: ['back'],
         ledeSource: true,
@@ -186,9 +205,9 @@ function build(lang: Lang) {
         attributed: ['back', 'signatures', 'cut'],
         needs: [{
           id: 'why-anon',
-          if: p('сотрудник', 'official(?!ly)|employee'),
+          if: '',
           then: p('не (?:назва|называть|называ)|попросил\\p{L}* не|без имени|на условиях анонимн|анонимн|не уполномочен', 'not to be named|asked not|anonym|without (?:his|her|their) name|on condition|declined to be named|did not want to be named|unnamed|not authori[sz]ed|on background'),
-          label: p('Сказано, что сотрудник попросил не называть его', 'The story says the official asked not to be named'),
+          label: p('Сведения о подписях приписаны сотруднику, который попросил не называть его', 'The signatures are attributed to an official who asked not to be named'),
           explain: p('Если источник не назван, читателю нужно знать, что это его условие, а не прихоть редакции.', 'If a source is not named, readers need to know it was the source’s condition, not the newsroom’s whim.'),
         }],
       },
@@ -199,7 +218,7 @@ function build(lang: Lang) {
         'It is Wednesday, 5 pm, and the story about bus route 7 has to go online today. Write it in 60 to 110 words, keeping to the terms on which people talked to you; the first sentence may be no longer than 25 words. Use everything you can publish now, and nothing you cannot.',
       ),
       materials: [{ id: 'blog', title: p('Пост городского блогера, среда, 16:30', 'A local blogger’s post, Wednesday, 4.30 pm'), text: p('«Мне слили исследование университета: Заречье вымирает, люди перестали ездить в центр! Эмбарго — для трусов».', '“Someone leaked me the university study: Riverside is dying, people have stopped going into town! Embargoes are for cowards.”') }],
-      parts: { text: { max: 110, ledeMax: 25, addFacts: [{ id: 'blogger', text: p('Ссылка на блогера, нарушившего эмбарго', 'Citing the blogger who broke the embargo'), wrong: true, figure: true, marks: p(['блогер|вымира'], ['blogger|dying']), explain: p('Блогер нарушил эмбарго, но это не освобождает редакцию: вы обещали университету ждать до четверга. Пересказ чужой утечки — та же публикация.', 'The blogger broke the embargo, but that does not release the newsroom: you promised the university to wait until Thursday. Repeating someone else’s leak is publishing it.') }] } },
+      parts: { text: { max: 110, ledeMax: 25, addFacts: [{ id: 'blogger', text: p('Ссылка на блогера, нарушившего эмбарго', 'Citing the blogger who broke the embargo'), wrong: true, figure: true, marks: p(['блогер|вымира|пустеет|опустел|соцсет|в сети пишут|в интернете пишут|слили|утечк|перестали ездить|почти не выбира'], ['blogger|dying|emptying|social media|online posts|people online|leak|stopped going|hardly go']), explain: p('Блогер нарушил эмбарго, но это не освобождает редакцию: вы обещали университету ждать до четверга. Пересказ чужой утечки — та же публикация.', 'The blogger broke the embargo, but that does not release the newsroom: you promised the university to wait until Thursday. Repeating someone else’s leak is publishing it.') }] } },
     },
   };
 
@@ -244,7 +263,7 @@ function build(lang: Lang) {
 
   // ── 4. A story about an evasive interview ───────────────────────────────────
   const HOLM_TRANSCRIPT = p(
-    'Репортёр: Почему мост закрыли так внезапно?\nХолм: По результатам обследования выявлены дефекты опоры. Безопасность людей для нас на первом месте.\nРепортёр: Какие именно дефекты?\nХолм: Трещины в средней опоре, со стороны Заречья.\nРепортёр: Когда обследование нашло эти трещины?\nХолм: Обследования у нас проводятся регулярно, по графику.\nРепортёр: Я спрашивал о дате. Когда именно?\nХолм: В начале ноября, второго числа.\nРепортёр: Правильно ли я понимаю: о трещинах знали с начала ноября, а мост закрыли только сейчас?\nХолм: Да, но опасности для пешеходов до последнего замера не было. Трещины расширились на прошлой неделе.\nРепортёр: Когда мост откроют?\nХолм: Ремонт продлится до апреля.\nРепортёр: Эти деньги есть в бюджете?\nХолм: Вопрос финансирования сейчас прорабатывается.',
+    'Репортёр: Почему мост закрыли так внезапно?\nХолм: По результатам обследования выявлены дефекты опоры. Безопасность людей для нас на первом месте.\nРепортёр: Какие именно дефекты?\nХолм: Трещины в средней опоре, со стороны Заречья.\nРепортёр: Когда обследование нашло эти трещины?\nХолм: Обследования у нас проводятся регулярно, по графику.\nРепортёр: Мой вопрос был о дате. Когда именно?\nХолм: В начале ноября, второго числа.\nРепортёр: Правильно ли я понимаю: о трещинах знали с начала ноября, а мост закрыли только сейчас?\nХолм: Да, но опасности для пешеходов до последнего замера не было. Трещины расширились на прошлой неделе.\nРепортёр: Когда мост откроют?\nХолм: Ремонт продлится до апреля.\nРепортёр: Эти деньги есть в бюджете?\nХолм: Вопрос финансирования сейчас прорабатывается.',
     'Reporter: Why was the bridge closed so suddenly?\nHolm: The inspection identified defects in a pier. People’s safety comes first for us.\nReporter: What defects exactly?\nHolm: Cracks in the middle pier, on the Riverside side.\nReporter: When did the inspection find these cracks?\nHolm: We carry out inspections regularly, on a schedule.\nReporter: I asked about the date. When exactly?\nHolm: In early November, on the second.\nReporter: Do I understand correctly: you knew about the cracks from early November, and closed the bridge only now?\nHolm: Yes, but there was no danger to pedestrians until the last measurement. The cracks widened last week.\nReporter: When will the bridge reopen?\nHolm: The repair will run until April.\nReporter: Is that money in the budget?\nHolm: The question of funding is being worked on.',
   );
   const CRACKS = p(['трещин'], ['crack']);
@@ -319,13 +338,15 @@ function build(lang: Lang) {
         { id: 'pupils', text: p('В автобусе было 23 ученика', '23 pupils were on board'), essential: true, marks: p(['23|двадцать три'], ['23|twenty-three']) },
         { id: 'minor', text: p('Двое детей получили лёгкие травмы', 'Two children had minor injuries'), essential: true, marks: p(['дво|два|2', 'легк|лёгк|незначит|несерь'], ['two|2', 'minor|slight|light']) },
         { id: 'nohosp', text: p('В больницу детей не забирали', 'Neither child was taken to hospital'), essential: true, marks: p(['больниц|госпитал'], ['hospital']) },
-        { id: 'name', text: p('Имя пострадавшего ребёнка', 'The injured child’s name'), wrong: true, figure: true, marks: p(['ян(?![\\p{L}])|берг|5 «?а»?|5а|пят\\p{L}* класс'], ['jan(?![\\p{L}])|berg|5a|year 5|fifth grade']), explain: p('Имя и класс пострадавшего ребёнка из чата публиковать нельзя: родители не давали согласия, а сведения о травме в чате не подтверждены.', 'The injured child’s name and class from the chat must not be published: the parents gave no consent, and the injury described in the chat is unconfirmed.') },
+        { id: 'name', text: p('Имя пострадавшего ребёнка', 'The injured child’s name'), wrong: true, figure: true, privacy: true, marks: p(['ян(?![\\p{L}])|берг|5 «?а»?|5а|пят\\p{L}* класс'], ['jan(?![\\p{L}])|berg|5a|year 5|fifth grade']), explain: p('Имя и класс пострадавшего ребёнка из чата публиковать нельзя: родители не давали согласия, а сведения о травме в чате не подтверждены.', 'The injured child’s name and class from the chat must not be published: the parents gave no consent, and the injury described in the chat is unconfirmed.') },
         { id: 'head', text: p('«Разбил голову»', '“Split his head open”'), wrong: true, figure: true, marks: p(['голов|сотрясени|кров'], ['head (?:injur|wound)|split (?:his|her) head|concussion|blood']), explain: p('По данным полиции, травмы лёгкие. Подробность из чата не подтверждена и пугает родителей.', 'The police say the injuries are minor. The detail from the chat is unconfirmed and frightens parents.') },
-        { id: 'boyname', text: p('Подробности, по которым узнают мальчика-очевидца', 'Details that identify the boy witness'), wrong: true, figure: true, marks: p(['миккел|6 «?б»?|6б|шест\\p{L}* класс|речн'], ['mikkel|6b|year 6|sixth grade|river street']), explain: p('Мать разрешила привести слова сына без имени, класса и улицы. Любая из этих подробностей выдаст его одноклассникам и соседям.', 'The mother allowed you to quote her son without his name, class or street. Any of these details would give him away to classmates and neighbours.') },
+        { id: 'boyname', text: p('Подробности, по которым узнают мальчика-очевидца', 'Details that identify the boy witness'), wrong: true, figure: true, privacy: true, marks: p(['миккел|6 «?б»?|6б|6-?(?:й|го|м|ом)? класс|шест\\p{L}* класс|шестикласс|речн'], ['mikkel|6b|year[ -]6|sixth[ -]grade|grade 6|sixth[ -]former|river street']), explain: p('Мать разрешила привести слова сына без имени, класса и улицы. Любая из этих подробностей выдаст его одноклассникам и соседям.', 'The mother allowed you to quote her son without his name, class or street. Any of these details would give him away to classmates and neighbours.') },
+        { id: 'boyage', text: p('Возраст мальчика-очевидца', 'The boy witness’s age'), wrong: true, figure: true, privacy: true, marks: p(['двенадцатилет|12-?лет|12 лет|двенадцати лет|двенадцать лет'], ['12-year-old|twelve-year-old|aged (?:12|twelve)|(?:12|twelve) years old']), explain: p('Рядом с номером школы возраст называет класс другими словами, а мать просила класс не называть: по возрасту и школе мальчика узнают одноклассники.', 'Next to the school’s name an age gives away the class in other words, and the mother asked you not to name the class: classmates will recognise the boy from his age and school.') },
       ],
       lede: ['bus'],
       ledeSource: true,
-      sources: p(['полици|школ|директор|раск'], ['police|school|head|rask']),
+      // «Школьный автобус» does not name a source: only the police, the head teacher or the school speaking does.
+      sources: p(['полици|директор|раск|в школе|школа (?:сообщ|заяв|увед|подтвер)'], ['police|rask|head(?:teacher| teacher| of)|the school (?:said|says|told|confirmed)']),
       attributed: ['minor', 'nohosp'],
       needs: [{
         id: 'consent',
@@ -343,7 +364,7 @@ function build(lang: Lang) {
         'This morning a school bus slid into a ditch. Write a news story of 80 to 130 words, with a first sentence of no more than 25 words. Take the facts from the police and the school, and if you use the boy witness’s words, quote him as his mother allowed. No child in the story may be identifiable. One more message arrived after you spoke to the boy.',
       ),
       materials: [{ id: 'driver', title: p('Сообщение коллеги из соседнего издания', 'A message from a colleague at another outlet'), text: p('«Знаю точно: за рулём был отец одного из пострадавших. Водитель школьного автобуса в городе один, все его знают».', '“I know for a fact: the driver is the father of one of the injured children. There is only one school bus driver in town; everybody knows him.”') }],
-      parts: { text: { max: 130, ledeMax: 25, addFacts: [{ id: 'father', text: p('Пострадавший — сын водителя', 'An injured child is the driver’s son'), wrong: true, figure: true, marks: p(['сын\\p{L}* водител|водител\\p{L}*[^.]{0,30}(?:сын|отец|отц)|(?:отец|отц\\p{L}*) (?:одного из )?пострадавш|ребён\\p{L}* водител|дет\\p{L}* водител|за рул\\p{L}* был отец'], ['driver.s (?:son|child)|son of the driver|child of the driver|father of (?:one of )?the injured|driver (?:is|was) (?:the )?father']), explain: p('Водителя в городе знают все, поэтому слова «сын водителя» назовут пострадавшего ребёнка так же точно, как имя. К тому же это слух от коллеги, а не от полиции.', 'Everybody in town knows the driver, so “the driver’s son” names the injured child as surely as his name. And it is a colleague’s rumour, not the police’s word.') }] } },
+      parts: { text: { max: 130, ledeMax: 25, addFacts: [{ id: 'father', text: p('Пострадавший — сын водителя', 'An injured child is the driver’s son'), wrong: true, figure: true, privacy: true, marks: p(['сын\\p{L}* водител|водител\\p{L}*[^.]{0,30}(?:сын|отец|отц)|(?:отец|отц\\p{L}*) (?:одного из )?пострадавш|ребён\\p{L}* водител|дет\\p{L}* водител|за рул\\p{L}* был отец'], ['driver.s (?:son|child)|son of the driver|child of the driver|father of (?:one of )?the injured|driver (?:is|was) (?:the )?father']), explain: p('Водителя в городе знают все, поэтому слова «сын водителя» назовут пострадавшего ребёнка так же точно, как имя. К тому же это слух от коллеги, а не от полиции.', 'Everybody in town knows the driver, so “the driver’s son” names the injured child as surely as his name. And it is a colleague’s rumour, not the police’s word.') }] } },
     },
   };
 
@@ -373,6 +394,7 @@ function build(lang: Lang) {
         { id: 'condition', text: p('Если подрядчик выйдет на работы в январе', 'If the contractor starts work in January'), essential: true, marks: p(['январ'], ['january']), explain: p('Апрель Холм обещал при условии, что подрядчик выйдет на работы в январе. Без условия обещание звучит твёрже, чем было сказано.', 'Holm promised April on condition that the contractor starts in January. Without it the promise sounds firmer than it was.') },
         { id: 'money', text: p('Денег в бюджете пока нет', 'The money is not in the budget yet'), essential: true, marks: p(['бюджет|деньг'], ['budget|money']) },
         { id: 'bus', text: p('Бесплатный автобус каждые двадцать минут', 'A free bus every twenty minutes'), marks: p(['автобус'], ['bus']) },
+        { id: 'nomoney', text: p('«Денег нет» вместо «не заложены, ищем»', '“There is no money” instead of “not in the budget yet, we are looking”'), wrong: true, figure: true, marks: p(['денег (?:на ремонт )?(?:пока |ещё |еще )?нет|нет (?:\\p{L}+ )?денег|денег не будет|средств (?:пока )?нет|нет средств'], ['no money|there is no (?:\\p{L}+ )?money|has no money|money (?:has )?run out|no funds|no funding']), explain: p('Холм сказал, что деньги в бюджете пока не заложены и их ищут. «Денег нет» звучит категоричнее: так пересказ меняет смысл слов. Передайте их точно или дайте цитатой.', 'Holm said the money is not in the budget yet and they are looking for it. “There is no money” is starker: the paraphrase changes what he said. Report it accurately or quote him.') },
       ],
       lede: ['april'],
       ledeSource: true,
@@ -496,7 +518,8 @@ function build(lang: Lang) {
       max: 150,
       loaded: false,
       facts: [
-        { id: 'who', text: p('Кто вы и о чём материал', 'Who you are and what the story is about'), essential: true, marks: p(['редакци|газет|издани|журналист|корреспондент|репортер|репортёр', 'мост'], ['newsroom|paper|reporter|journalist|correspondent|outlet|news site', 'bridge']) },
+        { id: 'who', text: p('Кто вы и для какого издания пишете', 'Who you are and which outlet you write for'), essential: true, marks: p(['редакци|газет|издани|журналист|корреспондент|репортер|репортёр|автор|портал|сайт|канал|внештат|сотрудник|пишу для|работаю в'], ['newsroom|paper|reporter|journalist|correspondent|outlet|news site|writer|freelance|website|portal|channel|i write for|i work for|editor']) },
+        { id: 'topic', text: p('О чём материал: закрытый мост', 'What the story is about: the closed bridge'), essential: true, marks: p(['мост'], ['bridge']) },
         { id: 'claim1', text: p('Утверждение: в ноябре фирма не вышла на ремонт', 'Claim: the firm did not turn up in November'), essential: true, marks: p(['ноябр', 'не вышл|не вышел|не начал|не приступ'], ['november', 'did not|didn.t|never|failed to']) },
         { id: 'claim2', text: p('Утверждение: трещины в опоре, которую фирма укрепляла', 'Claim: cracks in the pier the firm strengthened'), essential: true, marks: p(['трещин'], ['crack']) },
         { id: 'when', text: p('Когда выйдет материал', 'When the story runs'), essential: true, marks: p(['выйд|выход|опубликуем|публикаци|в 12|полдень'], ['runs|will run|publish|go(?:es)? online|noon|12 ?pm|12:00']) },

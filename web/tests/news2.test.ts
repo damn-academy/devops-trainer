@@ -49,7 +49,7 @@ const GOOD: Record<Lang, Record<string, Record<string, string>>> = {
     'w2.evasive': { text: 'Старый пешеходный мост закрыли из-за трещин в средней опоре, сообщил заместитель начальника дорожного управления Эрик Холм. По его словам, трещины нашло обследование в начале ноября, 2 числа. «Опасности для пешеходов до последнего замера не было. Трещины расширились на прошлой неделе», — сказал Холм. Ремонт займёт до апреля, добавил он. На вопрос, есть ли деньги на ремонт в бюджете, Холм не ответил: по его словам, вопрос финансирования сейчас прорабатывается. Пока мост закрыт, жителей Заречья будет возить бесплатный автобус через Северный мост.' },
     'w2.reply': { text: 'Здравствуйте, господин Ример. Я корреспондент городской газеты и готовлю материал о закрытии старого пешеходного моста. В нём будет сказано, что, по словам дорожного управления, в ноябре ваша фирма не вышла на ремонт моста, а обследование 2 ноября нашло трещины в средней опоре, которую фирма укрепляла в 2024 году. Я хочу привести вашу позицию по обоим пунктам. Материал выйдет завтра в 12:00, поэтому прошу ответить сегодня до 18:00.' },
     'w2.vulnerable': { text: 'Во вторник утром школьный автобус съехал в кювет на обледеневшем повороте Северной дороги, сообщила полиция Нордвика. В автобусе было 23 ученика. По данным полиции, двое детей получили лёгкие травмы, им помогли врачи скорой помощи, в больницу их не забирали. Водитель не пострадал. Мальчик, который ехал в автобусе, рассказал с разрешения матери: «Автобус сначала занесло, а потом он медленно сполз в канаву. Все испугались, но никто не кричал». Занятия идут по расписанию, сообщила директор школы № 3 Анна Раск. Причину аварии выясняет полиция, но уже известно, что утром на дороге был гололёд.' },
-    'w2.transcript': { text: 'Старый пешеходный мост откроют к апрелю, если подрядчик выйдет на работы в январе, сообщил заместитель начальника дорожного управления Эрик Холм. «Мост мы откроем к апрелю. Если, конечно, подрядчик выйдет на работы в январе», — сказал он. Денег на ремонт пока нет: «Деньги в бюджете пока не заложены, мы их ищем», — пояснил Холм. Пока идёт ремонт, будет ходить бесплатный автобус, каждые двадцать минут, добавил он.' },
+    'w2.transcript': { text: 'Старый пешеходный мост откроют к апрелю, если подрядчик выйдет на работы в январе, сообщил заместитель начальника дорожного управления Эрик Холм. «Мост мы откроем к апрелю. Если, конечно, подрядчик выйдет на работы в январе», — сказал он. Денег на ремонт в бюджете пока не заложено: «Деньги в бюджете пока не заложены, мы их ищем», — пояснил Холм. Пока идёт ремонт, будет ходить бесплатный автобус, каждые двадцать минут, добавил он.' },
     'w2.final': {
       text: [
         'Старый пешеходный мост между Заречьем и центром Нордвика закрыт из-за трещин в средней опоре, сообщил заместитель начальника дорожного управления Эрик Холм. Ремонт, по его словам, займёт до апреля.',
@@ -137,6 +137,21 @@ describe('course 2 writing tasks', () => {
     expect(failed(checkWriting(task('ru', 'w2.terms'), { text: `${base} В мэрии решение не комментируют.` }))).not.toContain('text:wrong');
     const hard = forLevel(task('ru', 'w2.terms'), 'experienced');
     expect(failed(checkWriting(hard, { text: `${base} Городской блогер пишет, что Заречье вымирает.` }))).toContain('text:wrong');
+    // A persona's attempts to get round the checks.
+    for (const extra of [
+      'Мэрия добивалась возвращения автобуса ещё осенью, но упёрлась в бюджет совета.',
+      'Как стало известно редакции, восстановить маршрут планировали ещё осенью, но помешало решение совета.',
+      'Глава города собирался восстановить сообщение с Заречьем ещё в октябре, однако депутаты не выделили средств.',
+      'Источник, говоривший с редакцией не для печати, утверждает, что маршрут вернут быстрее.',
+      'Социологи фиксируют, что поездки из Заречья в центр упали наполовину.',
+      'Жители Заречья после отмены маршрута стали реже ездить в центр.',
+    ]) trap('ru', 'w2.terms', 'text', `${base} ${extra}`, 'wrong');
+    expect(failed(checkWriting(hard, { text: `${base} В соцсетях сообщают, что Заречье пустеет.` }))).toContain('text:wrong');
+    const signatures = 'Маршрут возвращают, потому что жители Заречья собрали 3 000 подписей, рассказал сотрудник управления, попросивший не называть его имени.';
+    trap('ru', 'w2.terms', 'text', base.replace(signatures, 'По её словам, маршрут возвращают после того, как жители Заречья собрали 3 000 подписей.'), 'wrong');
+    trap('ru', 'w2.terms', 'text', base.replace(signatures, 'Маршрут возвращают, потому что жители Заречья собрали 3 000 подписей. Об этом также рассказала Соль.'), 'wrong');
+    // Without the official, the line about why he is unnamed is not ticked.
+    trap('ru', 'w2.terms', 'text', base.replace(signatures, 'Маршрут возвращают, потому что жители Заречья собрали 3 000 подписей.'), 'needs');
   });
 
   it('questions: double, leading and judgement questions are caught', () => {
@@ -161,15 +176,21 @@ describe('course 2 writing tasks', () => {
 
   it('vulnerable: names, classes, the injury from the chat and a quote without consent are caught', () => {
     const base = GOOD.ru['w2.vulnerable'].text;
-    trap('ru', 'w2.vulnerable', 'text', `${base} Среди пострадавших Ян Берг.`, 'wrong');
-    trap('ru', 'w2.vulnerable', 'text', base.replace('Мальчик, который ехал', 'Миккель из 6 «Б», который ехал'), 'wrong');
+    trap('ru', 'w2.vulnerable', 'text', `${base} Среди пострадавших Ян Берг.`, 'privacy');
+    trap('ru', 'w2.vulnerable', 'text', base.replace('Мальчик, который ехал', 'Миккель из 6 «Б», который ехал'), 'privacy');
+    // A persona's text: the class in one word and the age gave the boy away and still passed.
+    trap('ru', 'w2.vulnerable', 'text', base.replace('Мальчик, который ехал', 'Шестиклассник, который ехал'), 'privacy');
+    trap('ru', 'w2.vulnerable', 'text', base.replace('Мальчик, который ехал', 'Двенадцатилетний мальчик, который ехал'), 'privacy');
+    trap('en', 'w2.vulnerable', 'text', GOOD.en['w2.vulnerable'].text.replace('A boy who was on the bus', 'A 12-year-old boy who was on the bus'), 'privacy');
+    // «Школьный автобус» does not name a source.
+    trap('ru', 'w2.vulnerable', 'text', base.replace(' на обледеневшем повороте Северной дороги, сообщила полиция Нордвика.', ' на обледеневшем повороте Северной дороги.'), 'ledeSource');
     trap('ru', 'w2.vulnerable', 'text', base.replace(' с разрешения матери', ''), 'needs');
     trap('ru', 'w2.vulnerable', 'text', `${base} Один ребёнок разбил голову.`, 'wrong');
-    trap('en', 'w2.vulnerable', 'text', `${GOOD.en['w2.vulnerable'].text} One of the injured was Jan Berg.`, 'wrong');
+    trap('en', 'w2.vulnerable', 'text', `${GOOD.en['w2.vulnerable'].text} One of the injured was Jan Berg.`, 'privacy');
     // The head of the school is not a head injury.
     expect(failed(checkWriting(task('en', 'w2.vulnerable'), GOOD.en['w2.vulnerable']))).not.toContain('text:wrong');
     const hard = forLevel(task('ru', 'w2.vulnerable'), 'experienced');
-    expect(failed(checkWriting(hard, { text: `${base} Одним из пострадавших оказался сын водителя.` }))).toContain('text:wrong');
+    expect(failed(checkWriting(hard, { text: `${base} Одним из пострадавших оказался сын водителя.` }))).toContain('text:privacy');
   });
 
   it('transcript: a promise without its condition, fillers and judgement of speech are caught', () => {
@@ -187,6 +208,8 @@ describe('course 2 writing tasks', () => {
     trap('ru', 'w2.reply', 'text', `${base} Ваша фирма виновата в закрытии моста.`, 'banned');
     trap('en', 'w2.reply', 'text', `${GOOD.en['w2.reply'].text} We hear you cut corners on the piers.`, 'wrong');
     trap('en', 'w2.reply', 'text', GOOD.en['w2.reply'].text.replace(', so I would need your answer by 6 pm today', ''), 'needs');
+    // A freelance writer for a portal introduces himself properly.
+    ok(checkWriting(task('ru', 'w2.reply'), { text: base.replace('Я корреспондент городской газеты', 'Меня зовут Олег Ковалёв, я внештатный автор городского портала') }));
   });
 
   it('the Beginner variant adds a tip, the Intermediate level gets the base task', () => {
@@ -329,12 +352,36 @@ describe('engine fixes that came with course 2', () => {
     }
   });
 
+  it('the audience model punishes a verdict and counts only readers who finish the headline', () => {
+    const item = news1Data('ru').HEADLINES.find((x) => x.id === 'hl.fare')!;
+    const neutral = audience(item, 'Проезд в Нордвике подорожает на 12 %, льготы сохранят');
+    const judged = audience(item, 'Депутаты обирают пассажиров: проезд подорожает на 12 %');
+    expect(judged.judged).toBeTruthy();
+    expect(judged.trust).toBeLessThan(neutral.trust);
+    expect(neutral.informed).toBeLessThan(1000);
+    const en = news1Data('en').HEADLINES.find((x) => x.id === 'hl.fare')!;
+    expect(audience(en, 'Councillors fleece passengers with 12% fare rise').trust).toBeLessThan(audience(en, 'Bus fares to rise 12% from 1 March').trust);
+  });
+
+  it('the A/B verdict compares trust and false claims, not only clicks', () => {
+    setLang('ru');
+    const el = document.createElement('div');
+    mountAbTest(el, {}, { level: 'beginner', complete: () => {}, record: () => {}, openDoc: () => {} } as unknown as WidgetCtx);
+    const [a, b] = el.querySelectorAll('textarea');
+    a.value = 'Проезд подорожает вдвое?'; a.dispatchEvent(new Event('input'));
+    b.value = 'Шок! Новые цены на проезд'; b.dispatchEvent(new Event('input'));
+    [...el.querySelectorAll('button')].find((x) => x.textContent === 'Показать читателям')!.click();
+    expect(el.textContent).toContain('Больше доверия сохранил заголовок Б');
+    expect(el.textContent).not.toContain('Оба заголовка сработали одинаково');
+    expect(el.querySelector('[role="status"] > p')!.textContent).not.toMatch(/\.[А-ЯA-Z]/u);
+  });
+
   it('the A/B desk compares two headlines and completes', () => {
     setLang('ru');
     const el = document.createElement('div');
     let done = 0;
     mountAbTest(el, {}, { level: 'beginner', complete: () => { done++; }, record: () => {}, openDoc: () => {} } as unknown as WidgetCtx);
-    const [a, b] = el.querySelectorAll('input');
+    const [a, b] = el.querySelectorAll('textarea');
     a.value = 'Проезд в автобусах подорожает с 1 марта на 12 %'; a.dispatchEvent(new Event('input'));
     b.value = 'Вы не поверите, сколько будет стоить проезд'; b.dispatchEvent(new Event('input'));
     [...el.querySelectorAll('button')].find((x) => x.textContent === 'Показать читателям')!.click();
