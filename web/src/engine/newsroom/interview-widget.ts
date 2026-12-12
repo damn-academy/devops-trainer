@@ -44,9 +44,10 @@ export const I = {
 };
 
 /** How the interviewee feels: trust (what he is willing to tell) and patience (how close he is to ending the call). */
-function mood(s: InterviewState): string {
+/** The person's mood; patience is reported only once it has dropped below where the call started. */
+function mood(s: InterviewState, startPatience: number): string {
   const trust = tx(s.trust < 20 ? I.hostile : s.trust < 35 ? I.wary : s.trust < 50 ? I.open : I.trusts);
-  const patience = s.patience <= 1 ? tx(I.edge) : s.patience === 2 ? tx(I.tense) : '';
+  const patience = s.patience <= 1 && s.patience < startPatience ? tx(I.edge) : s.patience < startPatience ? tx(I.tense) : '';
   return patience ? `${trust}, ${patience}` : trust;
 }
 
@@ -62,6 +63,7 @@ export function mountInterview(el: HTMLElement, props: unknown, ctx: WidgetCtx):
   const key = `iv.${iv.id}${mode === 'experienced' ? '.hard' : mode === 'beginner' ? '.easy' : ''}`;
   let ids: string[] = load<string[]>(key) ?? [];
   let state = replayInterview(iv, ids, mode);
+  const startPatience = replayInterview(iv, [], mode).patience;
   let completed = false;
 
   const factText = (id: string) => prose(iv.facts.find((f) => f.id === id)?.text ?? id);
@@ -82,7 +84,7 @@ export function mountInterview(el: HTMLElement, props: unknown, ctx: WidgetCtx):
     ];
     if (!state.over) {
       parts.push(
-        h('p.small', { 'aria-live': 'polite' }, `${tx(I.turns)} ${nplural(state.turnsLeft, I.question)}. ${tx(I.mood)} ${mood(state)}.`),
+        h('p.small', { 'aria-live': 'polite' }, `${tx(I.turns)} ${nplural(state.turnsLeft, I.question)}. ${tx(I.mood)} ${mood(state, startPatience)}.`),
         h('h4', {}, tx(I.choose)),
         h('div.iv-options', {}, ...available(iv, state).map((q) => button(prose(q.text), () => {
           state = ask(iv, state, q.id);

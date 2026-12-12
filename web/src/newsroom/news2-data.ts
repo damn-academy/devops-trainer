@@ -273,7 +273,7 @@ function build(lang: Lang) {
     trust: 30,
     patience: 3,
     turns: 8,
-    hard: { trust: 15, patience: 2, turns: 7 },
+    hard: { trust: 20, patience: 2, turns: 7 },
     need: ['closed', 'known', 'until', 'shuttle'],
     facts: [
       { id: 'closed', text: p('Холм: мост закрыли из-за трещин в средней опоре', 'Holm: the bridge was closed because of cracks in the middle pier') },
@@ -311,13 +311,13 @@ function build(lang: Lang) {
       {
         id: 'when', kind: 'narrow', text: p('Когда обследование нашло эти трещины?', 'When did the inspection find these cracks?'),
         outcomes: [
-          { when: { trust: 35 }, say: p('Обследование было в начале ноября.', 'The inspection was in early November.'), reveals: [{ fact: 'known', record: 'on' }], note: p('Точный вопрос о дате дал главную новость: о трещинах знали больше месяца, а мост закрыли только сейчас.', 'A precise question about the date got the real news: the cracks were known about for over a month, and the bridge was closed only now.') },
-          { say: p('Обследования у нас проводятся регулярно, по графику.', 'We carry out inspections regularly, on a schedule.'), note: p('Собеседник ответил не на тот вопрос. Заметьте это и спросите ещё раз теми же словами.', 'The person answered a different question. Note it and ask again in the same words.') },
+          { when: { trust: 35 }, say: p('Трещины в средней опоре обследование нашло в начале ноября.', 'The inspection found the cracks in the middle pier in early November.'), reveals: [{ fact: 'known', record: 'on' }, { fact: 'closed', record: 'on' }], note: p('Точный вопрос о дате дал главную новость: о трещинах знали больше месяца, а мост закрыли только сейчас.', 'A precise question about the date got the real news: the cracks were known about for over a month, and the bridge was closed only now.') },
+          { say: p('Обследования у нас проводятся регулярно, по графику.', 'We carry out inspections regularly, on a schedule.'), note: p('Собеседник ответил не на тот вопрос. Заметьте это и задайте тот же вопрос ещё раз.', 'The person answered a different question. Note it and ask the same question again.') },
         ],
       },
       {
         id: 'repeat', kind: 'repeat', text: p('Мой вопрос был о дате. Когда именно было обследование, которое нашло трещины?', 'I asked about the date. When exactly was the inspection that found the cracks?'), after: ['when'], until: ['known'],
-        outcomes: [{ say: p('В начале ноября, второго числа.', 'In early November, on the second.'), reveals: [{ fact: 'known', record: 'on' }], note: p('Спокойно повторить вопрос теми же словами — самый простой способ получить ответ от уклончивого собеседника: уйти от второго такого же вопроса труднее.', 'Repeating the question calmly in the same words is the simplest way to get an answer from an evasive person: dodging the same question twice is harder.') }],
+        outcomes: [{ say: p('В начале ноября, второго числа. Тогда и нашли трещины в средней опоре.', 'In early November, on the second. That is when the cracks in the middle pier were found.'), reveals: [{ fact: 'known', record: 'on' }, { fact: 'closed', record: 'on' }], note: p('Спокойно повторить тот же вопрос — самый простой способ получить ответ от уклончивого собеседника: уйти от второго такого же вопроса труднее.', 'Calmly repeating the same question is the simplest way to get an answer from an evasive person: dodging the same question twice is harder.') }],
       },
       {
         id: 'report', kind: 'document', text: p('Можете прислать акт обследования?', 'Can you send me the inspection report?'),
@@ -343,6 +343,10 @@ function build(lang: Lang) {
         outcomes: [{ say: p('Вопрос финансирования сейчас прорабатывается.', 'The question of funding is being worked on.'), reveals: [{ fact: 'budget', record: 'refused' }], note: p('Ответа нет, но и это сведения: в материале можно написать, что Холм не ответил, есть ли деньги на ремонт.', 'No answer, but that is information too: the story can say Holm did not answer whether the money is there.') }],
       },
       {
+        id: 'silence2', kind: 'silence', text: p('[Промолчать после ответа о бюджете]', '[Say nothing after the budget answer]'), afterFacts: ['budget'],
+        outcomes: [{ say: p('Больше мне по этому вопросу добавить нечего.', 'I have nothing more to add on that.'), note: p('Пауза не сработала: опытный чиновник умеет выдерживать тишину. Это тоже результат: в материале так и пишут, что Холм не сказал, есть ли деньги на ремонт в бюджете.', 'The pause did not work: an experienced official can sit out a silence. That is a result too: the story says that Holm would not say whether the money is in the budget.') }],
+      },
+      {
         id: 'shuttle', kind: 'open', text: p('Как теперь добираться жителям Заречья?', 'How are Riverside residents supposed to get across now?'),
         outcomes: [{ say: p('С понедельника пустим бесплатный автобус через Северный мост, каждые двадцать минут.', 'From Monday we will run a free bus via the North Bridge, every twenty minutes.'), reveals: [{ fact: 'shuttle', record: 'on' }], trust: 10, note: p('Вы спросили о том, как управление помогает людям, и на такой вопрос собеседнику приятно отвечать: доверие выросло. Такие вопросы хорошо ставить в начало.', 'You asked how the department is helping people, a question the person is glad to answer, and trust grew. Such questions work well early on.') }],
       },
@@ -358,7 +362,7 @@ function build(lang: Lang) {
         outcomes: [{ say: p('Да, но опасности для пешеходов до последнего замера не было. Трещины расширились на прошлой неделе.', 'Yes, but there was no danger to pedestrians until the last measurement. The cracks widened last week.'), reveals: [{ fact: 'nodanger', record: 'on' }], trust: -5, note: p('Пересказ своими словами закрепил главное, а собеседник получил возможность ответить. Его объяснение должно стоять в материале рядом с фактом.', 'Summing up in your own words pinned down the main point, and the person got a chance to answer. His explanation belongs in the story next to the fact.') }],
       },
       {
-        id: 'close', kind: 'close', text: p('Что я не спросил, а это важно знать жителям?', 'What haven’t I asked that residents need to know?'),
+        id: 'close', kind: 'close', text: p('Что ещё важно знать жителям, о чём не было вопроса?', 'What else do residents need to know that I haven’t asked about?'),
         outcomes: [{ say: p('Напишите, что автобус бесплатный и ходит до конца ремонта. Всего доброго.', 'Do say the bus is free and runs until the repair is done. Goodbye.'), reveals: [{ fact: 'shuttle', record: 'on' }], note: p('Последний вопрос часто приносит то, о чём репортёр не догадался спросить. Им же вежливо заканчивают разговор.', 'The last question often brings out what the reporter did not think to ask. It is also a polite way to end the conversation.') }],
       },
     ],
@@ -421,10 +425,10 @@ function build(lang: Lang) {
         ],
       },
       {
-        id: 'november2', kind: 'repeat', text: p('Управление говорит, что в ноябре вы не вышли на ремонт. Мне важно привести вашу версию: почему так вышло?', 'The department says you didn’t turn up for the repair in November. I want to include your side. Why didn’t you?'), after: ['november'], until: ['nowork'],
+        id: 'november2', kind: 'reply', text: p('Управление говорит, что в ноябре вы не вышли на ремонт. Мне важно привести вашу версию: почему так вышло?', 'The department says you didn’t turn up for the repair in November. I want to include your side. Why didn’t you?'), until: ['nowork'],
         outcomes: [
           { when: { trust: 25 }, say: p('Моя версия простая: город не заплатил нам три миллиона за прошлые работы.', 'My version is simple: the city has not paid us three million for the earlier work.'), reveals: [{ fact: 'nowork', record: 'on' }], note: p('Второй заход сработал: вы объяснили, зачем вам его ответ, и назвали утверждение второй стороны, на которое он может ответить.', 'The second try worked: you explained why you need his answer and named the other side’s claim for him to answer.') },
-          { say: p('Я уже сказал: не ваше дело.', 'I told you: none of your business.'), patience: -1, note: p('Доверия всё ещё не хватает. Попробуйте сначала спросить о фактах, на которые ответить легко.', 'There is still not enough trust. Try asking first about facts that are easy to answer.') },
+          { say: p('Это не ваше дело.', 'That’s none of your business.'), patience: -1, note: p('Доверия всё ещё не хватает. Попробуйте сначала спросить о фактах, на которые ответить легко.', 'There is still not enough trust. Try asking first about facts that are easy to answer.') },
         ],
       },
       {

@@ -256,6 +256,9 @@ describe('scripted interviews', () => {
       expect(debriefInterview(holm, normal).passed).toBe(true);
       const hard = replayInterview(holm, ['shuttle', 'why', 'what', 'when', 'repeat', 'until', 'close'], true);
       expect(debriefInterview(holm, hard).passed).toBe(true);
+      // A persona's order: «defects», then the date, which confirms the cracks; no narrowing question needed.
+      const editor = replayInterview(holm, ['shuttle', 'why', 'money', 'budget', 'when', 'repeat', 'until'], true);
+      expect(editor.got.closed).toBeTruthy();
     });
 
     it(`${lang}: Holm closes up under pressure, and off the record is not publishable`, () => {
@@ -309,7 +312,7 @@ describe('scripted interviews', () => {
     click('What defects exactly');
     click('When did the inspection');
     click('When will the bridge');
-    click('What haven');
+    click('What else do residents');
     expect(done).toBe(1);
     expect(el.textContent).toContain('What you can publish');
     const again = document.createElement('div');
