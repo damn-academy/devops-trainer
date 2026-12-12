@@ -15,7 +15,7 @@ import { bi } from '../../core/i18n';
 import type { Exam, Lesson, QuizItem } from '../../core/types';
 import { STORY_RU } from './stories-ru';
 import { clipText, COURSE } from './data';
-import { DIALOGUE_M3, PARTICLES_M3, PHRASAL_M3, PHRASAL_SENTENCES_M3, PHRASAL_WORDS_M3, SPEAKERS_M3, TOUR_SCENARIO, WORDS_M3 } from './data-m3';
+import { DIALOGUE_M3, PARTICLES_M3, PHRASAL_M3, PHRASAL_SENTENCES_M3, PHRASAL_WORDS_M3, SPEAKERS_M3, TOUR_SCENARIO, WORDS_M3, WRITE_PROCESS } from './data-m3';
 import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, src, text, widget } from './kit';
 
 const mcq = mcqMaker();
@@ -89,6 +89,8 @@ export const LESSONS_M3: Lesson[] = [
     ]),
     ...forms('build', bi('Постройте описание сами. Ниже по шагам описано, как пекут хлеб. Впишите в пропуски слова-связки и поставьте глаголы из скобок в пассив в present simple.', 'Build the description yourself. This is how bread is made, step by step: write the linking words and put the verbs in brackets into the present simple passive.'),
       '[First|First of all|Firstly|?The process starts: first.], the flour, the salt and the yeast [are mixed|?Three things: are + past participle.] (mix) in a bowl. [Then|Next|After that|?The next step: then, next or after that.] the water [is poured in|’s poured in|\'s poured in|?Pour in → is poured in: be + past participle + particle.] (pour in) slowly. The dough [is left|’s left|\'s left|?Leave → left.] (leave) to rise for two hours. [Once|When|After|?The next step waits for the dough to rise: once or when. At first is not a step: it means “in the beginning, but later it changed”.] it has risen, it [is baked|’s baked|\'s baked|?Bake → is baked.] (bake) for forty minutes. [Finally|?The last step: finally.], the bread [is taken out|’s taken out|\'s taken out|?Take out → is taken out.] (take out) of the oven and left to cool down.'),
+    text('own', 'Теперь опишите процесс, который знаете сами: на работе, на кухне или в своём увлечении. Платформа проверит длину текста, пассив и слова-связки и отметит пассив без be. Затем текст можно отправить вашей нейросети: она оценит его по рубрике, пояснит оценки на языке интерфейса и перечислит ошибки, которые стоит исправить. Если нейросети нет, оцените текст сами по той же рубрике.', 'Now describe a process you know yourself: at work, in the kitchen or in a hobby. The platform checks the length, the passive and the linking words, and flags a passive without be. Then you can send the text to your AI: it grades the text on a rubric, explains the scores in the language of the interface and lists the mistakes worth fixing. Without an AI, grade the text yourself on the same rubric.', 'try'),
+    widget('write', 'lang.write', { task: WRITE_PROCESS }),
   ], src([['Cambridge Dictionary: first, firstly or at first', `${CAMBRIDGE}first-firstly-or-at-first`], ['Cambridge Dictionary: once', `${CAMBRIDGE}once`]], [PASSIVE_RU])),
 
   lesson('dictation-m3', bi('Диктант о мастерской', 'Dictation: in the workshop'), bi('Вы запишете на слух пять фраз в пассиве и заполните пропуски там, где is, are, was, were и been звучат в слабой форме.', 'Write down five passive sentences as you hear them and fill the gaps where is, are, was, were and been sound weak.'), 15, [
