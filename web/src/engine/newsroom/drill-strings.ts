@@ -68,6 +68,8 @@ export const W = {
   ledeSource: bi('В первой фразе назван источник', 'The first sentence names its source'),
   ledeSourceHint: bi('Читатель должен с первой фразы знать, откуда сведения. Назовите в ней того, кто их сообщил, например «…, сообщила пресс-служба» или «…, решил городской совет». Если фраза получается длинной, источник можно назвать во второй фразе: «Об этом сообщила…».', 'Readers must know from the first sentence where the information comes from. Name whoever supplied it there, as in “…, the press office said” or “…, the city council decided”. If the sentence gets too long, the source can come in the second one: “The press office said so on Monday.”'),
   facts: bi('Всё, что нужно читателю, на месте', 'Everything readers need is there'),
+  factsLetter: bi('Есть всё, что нужно адресату', 'Everything the addressee needs is there'),
+  wrongLetter: bi('Нет сведений, сказанных не для печати, и неверных утверждений', 'No off-the-record material and no false claims'),
   wrong: bi('В тексте нет слухов, неверных чисел, искажённых слов и того, что нельзя публиковать', 'No rumours, wrong figures, distorted words or material that cannot be published'),
   gradeNext: bi('Тренажёр зачёл текст. Урок засчитается, когда нейросеть оценит его по рубрике не ниже чем на 2 из 3 по каждому пункту.', 'The trainer has passed the text. The lesson counts once the AI grades it at least 2 out of 3 on every point of the rubric.'),
   gradePassed: bi('Оценка по рубрике зачтена.', 'The rubric grade passes.'),

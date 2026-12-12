@@ -58,7 +58,10 @@ export interface AudienceResult {
 /** How a thousand people react to one headline of the story. */
 export function audience(item: HeadlineItem, headline: string): AudienceResult {
   const check = checkHeadline(item, headline);
-  const judged = markRe(CHARGED).exec(norm(headline))?.[0].trim() ?? null;
+  // Report the whole charged word, not the stem the pattern matched.
+  const flat = norm(headline);
+  const hit = markRe(CHARGED).exec(flat);
+  const judged = hit ? (/^[\p{L}-]*/u.exec(flat.slice(hit.index + hit[0].search(/\S/)))?.[0] || hit[0].trim()) : null;
   const clear = !check.missing.length && !check.wrong.length && !check.bait.length && !check.question;
   const baited = check.bait.length > 0 || check.question || check.missing.length > 0;
   const kind = (g: (typeof GROUPS)[keyof typeof GROUPS]) => (check.bait.length || check.question ? g.bait : clear ? g.clear : g.vague);
@@ -76,7 +79,8 @@ export function audience(item: HeadlineItem, headline: string): AudienceResult {
     if (clear) informed += readOnly;
     if (check.wrong.length) misled += readOnly;
   }
-  const cheated = baited ? Math.round(opened * (check.bait.length || check.question ? 0.6 : 0.3)) : 0;
+  // Only a bait or a question headline promises something the story does not give; a vague one promises nothing.
+  const cheated = check.bait.length || check.question ? Math.round(opened * 0.6) : 0;
   // Trust: every cheated reader costs a little, every misled reader more, and a verdict in the
   // headline puts off careful readers and everyone who disagrees; a clear, true, neutral headline earns a little.
   const trust = Math.round((clear && !baited && !judged ? 2 : 0) - cheated * 0.05 - misled * 0.03 - (judged ? 12 : 0));

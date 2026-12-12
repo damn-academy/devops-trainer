@@ -37,10 +37,17 @@ const LABEL: Record<RuleResult['rule'], typeof W.lede> = {
   ledeLength: W.ledeLength, paraLength: W.paraLength, qcount: W.qcount, qdouble: W.qdouble, qleading: W.qleading, qclosed: W.qclosed, privacy: W.privacy,
 };
 
+/** Names in the course world keep their capital letter when a note continues a sentence. */
+const NAME = /^(?:Холм|Ример|Сунд|Энг|Заречь|Нордвик|Северн|Эрик|Густав|Ольг|Ларс|Беннетт|Грили|Holm|Rimer|Sund|Eng|Riverside|Nordwick|North|Erik|Gustav|Olga|Lars|Bennett|Greeley|I(?![\p{L}]))/u;
+const lowerFirst = (s: string) => (NAME.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
+
 /** The list of checks of one field. */
+
 function partLines(part: WritingPart, c: PartCheck): HTMLElement[] {
   return c.results.map((r) => {
     let label = r.label ?? tx(LABEL[r.rule]);
+    if (part.letter && r.rule === 'facts') label = tx(W.factsLetter);
+    if (part.letter && r.rule === 'wrong') label = tx(W.wrongLetter);
     if (r.rule === 'length') label = sizeText(part, c.size);
     if (r.rule === 'paragraphs') label = `${tx(W.paragraphs)} ${part.paragraphs}`;
     if (r.rule === 'ledeLength') label = `${tx(W.ledeLength)} ${part.ledeMax}`;
@@ -59,7 +66,7 @@ function partLines(part: WritingPart, c: PartCheck): HTMLElement[] {
       notes = notes.map((n) => ({ sample: n.sample, text: tx(why[n.text] ?? W.qShort) }));
     }
     if (r.rule === 'facts' || r.rule === 'lede' || r.rule === 'top' || r.rule === 'reply') {
-      tail = notes.length ? ` — ${tx(D.missingWhat)} ${notes.map((n) => prose(n.text.charAt(0).toLowerCase() + n.text.slice(1))).join('; ')}` : '';
+      tail = notes.length ? ` — ${tx(D.missingWhat)} ${notes.map((n) => prose(lowerFirst(n.text))).join('; ')}` : '';
       notes = [];
     }
     if (r.rule === 'last' && notes.length) {
@@ -85,7 +92,7 @@ function partLines(part: WritingPart, c: PartCheck): HTMLElement[] {
 
 function cutLines(c: PartCheck): HTMLElement | null {
   if (!c.cuts?.length) return null;
-  return h('div', {}, h('h4', {}, tx(W.cut)), h('p.small', {}, tx(W.cutHint)), h('ul', {}, ...c.cuts.map((x) => h('li', {}, `${tx(W.cutKeep)} ${nplural(x.keep, T.keep)}: `, x.lost.length ? `${tx(W.cutLost)} ${x.lost.map((s) => prose(s.charAt(0).toLowerCase() + s.slice(1))).join('; ')}` : tx(W.cutNothing)))));
+  return h('div', {}, h('h4', {}, tx(W.cut)), h('p.small', {}, tx(W.cutHint)), h('ul', {}, ...c.cuts.map((x) => h('li', {}, `${tx(W.cutKeep)} ${nplural(x.keep, T.keep)}: `, x.lost.length ? `${tx(W.cutLost)} ${x.lost.map((s) => prose(lowerFirst(s))).join('; ')}` : tx(W.cutNothing)))));
 }
 
 function field(part: WritingPart, value: string, onInput: (v: string) => void): { el: HTMLElement; input: HTMLInputElement | HTMLTextAreaElement } {

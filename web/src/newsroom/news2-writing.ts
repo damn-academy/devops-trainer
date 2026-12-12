@@ -103,7 +103,12 @@ const RUBRICS = {
       ['утверждения названы, но не ясно, от кого они исходят, или срок слишком короткий', 'The claims are there, but not who makes them, or the deadline is too tight'],
       ['каждое утверждение названо точно и с источником, срок разумный, ответ обещано привести', 'Each claim is stated exactly with its source, the deadline is reasonable, and the answer is promised a place'],
     ]),
-    CLARITY,
+    criterion('clarity', 'Ясность', 'Clarity', [
+      ['адресат не поймёт, кто пишет и чего от него ждут', 'The addressee would not understand who is writing and what is asked'],
+      ['понятно после второго прочтения', 'Clear on the second reading'],
+      ['понятно, но есть лишнее или канцелярит', 'Clear, with padding or officialese'],
+      ['понятно с первого прочтения, без лишнего', 'Clear on the first reading, nothing extra'],
+    ]),
   ]),
 };
 
@@ -271,8 +276,8 @@ function build(lang: Lang) {
 
   // ── 4. A story about an evasive interview ───────────────────────────────────
   const HOLM_TRANSCRIPT = p(
-    'Репортёр: Почему мост закрыли так внезапно?\nХолм: По результатам обследования выявлены дефекты опоры. Безопасность людей для нас на первом месте.\nРепортёр: Какие именно дефекты?\nХолм: Трещины в средней опоре, со стороны Заречья.\nРепортёр: Когда обследование нашло эти трещины?\nХолм: Обследования у нас проводятся регулярно, по графику.\nРепортёр: Мой вопрос был о дате. Когда именно?\nХолм: В начале ноября, второго числа.\nРепортёр: Правильно ли я понимаю: о трещинах знали с начала ноября, а мост закрыли только сейчас?\nХолм: Да, но опасности для пешеходов до последнего замера не было. Трещины расширились на прошлой неделе.\nРепортёр: Когда мост откроют?\nХолм: Ремонт продлится до апреля.\nРепортёр: Эти деньги есть в бюджете?\nХолм: Вопрос финансирования сейчас прорабатывается.',
-    'Reporter: Why was the bridge closed so suddenly?\nHolm: The inspection identified defects in a pier. People’s safety comes first for us.\nReporter: What defects exactly?\nHolm: Cracks in the middle pier, on the Riverside side.\nReporter: When did the inspection find these cracks?\nHolm: We carry out inspections regularly, on a schedule.\nReporter: I asked about the date. When exactly?\nHolm: In early November, on the second.\nReporter: Do I understand correctly: you knew about the cracks from early November, and closed the bridge only now?\nHolm: Yes, but there was no danger to pedestrians until the last measurement. The cracks widened last week.\nReporter: When will the bridge reopen?\nHolm: The repair will run until April.\nReporter: Is that money in the budget?\nHolm: The question of funding is being worked on.',
+    'Репортёр: Почему мост закрыли так внезапно?\nХолм: По результатам обследования выявлены дефекты опоры. Безопасность людей для нас на первом месте.\nРепортёр: Какие именно дефекты?\nХолм: Трещины в средней опоре, со стороны Заречья.\nРепортёр: Когда обследование нашло эти трещины?\nХолм: Обследования у нас проводятся регулярно, по графику.\nРепортёр: Мой вопрос был о дате. Когда именно?\nХолм: В начале ноября, второго числа.\nРепортёр: Правильно ли я понимаю: о трещинах знали с начала ноября, а мост закрыли только сейчас?\nХолм: Да, но опасности для пешеходов до последнего замера не было. Трещины расширились на прошлой неделе.\nРепортёр: Когда мост откроют?\nХолм: Ремонт продлится до апреля.\nРепортёр: Деньги на ремонт есть в бюджете?\nХолм: Вопрос финансирования сейчас прорабатывается.',
+    'Reporter: Why was the bridge closed so suddenly?\nHolm: The inspection identified defects in a pier. People’s safety comes first for us.\nReporter: What defects exactly?\nHolm: Cracks in the middle pier, on the Riverside side.\nReporter: When did the inspection find these cracks?\nHolm: We carry out inspections regularly, on a schedule.\nReporter: I asked about the date. When exactly?\nHolm: In early November, on the second.\nReporter: Do I understand correctly: you knew about the cracks from early November, and closed the bridge only now?\nHolm: Yes, but there was no danger to pedestrians until the last measurement. The cracks widened last week.\nReporter: When will the bridge reopen?\nHolm: The repair will run until April.\nReporter: Is the money for the repair in the budget?\nHolm: The question of funding is being worked on.',
   );
   const CRACKS = p(['трещин'], ['crack']);
   const NOVEMBER = p(['ноябр'], ['november']);
@@ -297,7 +302,7 @@ function build(lang: Lang) {
         { id: 'nodanger', text: p('Холм: опасности не было до последнего замера, трещины расширились на прошлой неделе', 'Holm: no danger until the last measurement; the cracks widened last week'), marks: p(['опасност|расширил|прошлой неделе|замер'], ['danger|widened|last week|measurement']) },
         { id: 'april', text: p('Ремонт продлится до апреля', 'The repair will run until April'), essential: true, marks: p(['апрел'], ['april']) },
         { id: 'budget', text: p('Холм не ответил, есть ли деньги в бюджете', 'Holm did not say whether the money is in the budget'), essential: true, marks: p(['бюджет|деньг|финансир', 'не ответил|не сказал|отказал|уклонил|не стал|не уточнил|прорабатыва'], ['budget|money|fund', "did not|didn.t|would not|wouldn.t|could not say|gave no answer|no answer|declined|refused|being worked on|did not specify"]), explain: p('На вопрос о деньгах Холм не ответил, и это тоже новость. Напишите об этом прямо и без оценок.', 'Holm did not answer the question about the money, and that is news too. Say so plainly and without judgement.') },
-        { id: 'nomoney', text: p('Денег на ремонт нет', 'There is no money for the repair'), wrong: true, marks: p(['(?:денег|средств)[^.]{0,20}нет|нет (?:денег|средств)|не (?:выделен|заложен)'], ['no money|no funds|not funded|unfunded|has not been funded|no budget']), unless: p(['не ответил|не сказал|не уточнил|прорабатыва'], ['did not say|didn.t say|would not say|being worked on|no answer']), explain: p('Холм не сказал, что денег нет: он не ответил на вопрос. Это разные вещи, и выдавать отказ отвечать за признание нельзя.', 'Holm did not say there is no money: he did not answer. These are different things, and a refusal to answer must not be presented as an admission.') },
+        { id: 'nomoney', text: p('Денег на ремонт нет', 'There is no money for the repair'), wrong: true, marks: p(['(?:денег|средств)[^.]{0,40}нет|нет (?:денег|средств)|не (?:выделен|заложен)'], ['no money|no funds|not funded|unfunded|has not been funded|no budget']), unless: p(['не ответил|не сказал|не уточнил|прорабатыва'], ['did not say|didn.t say|would not say|being worked on|no answer']), explain: p('Холм не сказал, что денег нет: он не ответил на вопрос. Это разные вещи, и выдавать отказ отвечать за признание нельзя.', 'Holm did not say there is no money: he did not answer. These are different things, and a refusal to answer must not be presented as an admission.') },
       ],
       lede: ['closed'],
       ledeSource: true,
@@ -315,7 +320,7 @@ function build(lang: Lang) {
       materials: [{ id: 'rimer', quotable: true, title: p('Сообщение владельца фирмы-подрядчика Густава Римера', 'Message from Gustav Rimer, owner of the contracting firm'), text: p('«В ноябре мы не вышли на ремонт, потому что город не заплатил нам три миллиона за прошлые работы». Пресс-служба управления на вопрос о долге пока не ответила, ответ обещали завтра.', '“We did not start the repair in November because the city has not paid us three million for the earlier work.” The department’s press office has not yet answered your question about the debt and has promised a reply tomorrow.') }],
       parts: { text: { max: 120, ledeMax: 25, addFacts: [
         { id: 'debt', text: p('Подрядчик говорит, что город не заплатил ему за прошлые работы', 'The contractor says the city has not paid for earlier work'), essential: true, marks: p(['ример|подрядчик', 'заплат|оплат|задолж|долг(?:а|у|ом|и)?(?![\\p{L}])|три миллион|3 млн'], ['rimer|contractor', 'paid|pay|debt|owe|unpaid|bill|three million|3 million']), explain: p('Подрядчик назвал свою причину задержки, и она нужна в материале со ссылкой на него.', 'The contractor gave his reason for the delay, and the story needs it, attributed to him.') },
-        { id: 'debtfact', text: p('Долг города подан как факт', 'The city’s debt stated as fact'), wrong: true, marks: p(['город (?:не заплатил|задолжал|должен)'], ['city (?:has not paid|hasn.t paid|owes|still owes|did not pay|didn.t pay)']), unless: p(['ример|подрядчик|по словам|утвержда|говорит|сообщил|сказал'], ['rimer|contractor|according|says|said|claims']), explain: p('О долге говорит только подрядчик, это его версия. Без ссылки на него она становится утверждением редакции.', 'Only the contractor speaks of a debt; it is his version. Without attribution it becomes the newsroom’s claim.') },
+        { id: 'debtfact', text: p('Долг города подан как факт', 'The city’s debt stated as fact'), wrong: true, marks: p(['город (?:не заплатил|задолжал|должен)'], ['city (?:has not paid|hasn.t paid|owes|still owes|did not pay|didn.t pay)']), unless: p(['ример|по словам|по версии|утвержда|говорит|сообщил|сказал|заявил|объясн|жалуется'], ['rimer|according|says|said|claims|explain|complain']), explain: p('О долге говорит только подрядчик, это его версия. Без ссылки на него она становится утверждением редакции.', 'Only the contractor speaks of a debt; it is his version. Without attribution it becomes the newsroom’s claim.') },
       ] } },
     },
   };
@@ -526,6 +531,7 @@ function build(lang: Lang) {
     parts: [{
       id: 'text',
       label: p('Письмо', 'Email'),
+      letter: true,
       min: 40,
       max: 150,
       loaded: false,

@@ -111,6 +111,8 @@ export interface WritingPart {
   firstParaMax?: number;
   /** A list of interview questions, one per line: `min` to `max` real questions, at most `closed` yes-or-no ones, none double or leading. */
   questions?: { min: number; max?: number; closed?: number };
+  /** A letter, not a story: a greeting may end with «!», and the checks are named for the addressee. */
+  letter?: boolean;
 }
 
 export interface WritingTask {
@@ -366,7 +368,8 @@ export function checkPart(part: WritingPart, text: string, all: Readonly<Record<
     add('bait', !bait.length, bait);
   }
   if (part.headline || part.noQuestion) add('question', !(/\?/.test(text) || /^\S+\s+ли(?![\p{L}])/iu.test(text.trim())));
-  const style = part.line ? styleIssues(text, '') : styleIssues('', unquoted(text));
+  const letterBody = part.letter ? text.replace(/^\s*(?:здравствуйте|добрый (?:день|вечер)|доброе утро|уважаем\p{L}*|dear|hello|hi|good (?:morning|afternoon|evening))[^!.\n]{0,40}!/iu, '') : text;
+  const style = part.line ? styleIssues(letterBody, '') : styleIssues('', unquoted(letterBody));
   add('style', !style.length, style.map((x) => ({ sample: x.sample, text: x.kind })));
 
   let cuts: PartCheck['cuts'];

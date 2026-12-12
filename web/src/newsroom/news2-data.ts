@@ -440,7 +440,7 @@ function build(lang: Lang) {
       },
       {
         id: 'cheap', kind: 'leading', text: p('Вы ведь сэкономили на материалах, правда?', 'You saved money on materials, didn’t you?'),
-        outcomes: [{ say: p('Ещё один такой вопрос — и я кладу трубку.', 'One more question like that and I’m hanging up.'), trust: -20, patience: -2, mistake: true, note: p('Наводящий вопрос с обвинением, которого вы не можете доказать. Проверить материалы помогут акт приёмки и независимый инженер, а не нажим.', 'A leading question with an accusation you cannot prove. The acceptance report and an independent engineer can check the materials; pressure cannot.') }],
+        outcomes: [{ say: p('Ещё один такой вопрос — и я кладу трубку.', 'One more question like that and I’m hanging up.'), trust: -20, patience: -1, mistake: true, note: p('Наводящий вопрос с обвинением, которого вы не можете доказать. Проверить материалы помогут акт приёмки и независимый инженер, а не нажим.', 'A leading question with an accusation you cannot prove. The acceptance report and an independent engineer can check the materials; pressure cannot.') }],
       },
       {
         id: 'design', kind: 'closed', text: p('Опоры сделаны по проекту?', 'Were the piers built to the design?'),

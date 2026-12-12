@@ -207,6 +207,13 @@ describe('course 2 writing tasks', () => {
       expect(next(q), q).toContain('next:banned');
   });
 
+  it('evasive, reply: the interactives check findings', () => {
+    const ev = GOOD.ru['w2.evasive'].text;
+    trap('ru', 'w2.evasive', 'text', `${ev} Денег на ремонт в бюджете нет.`, 'wrong');
+    trap('ru', 'w2.evasive', 'text', `${ev} Ремонт не начали в ноябре, потому что город задолжал подрядчику три миллиона нордов.`, 'wrong');
+    ok(checkWriting(task('ru', 'w2.reply'), { text: GOOD.ru['w2.reply'].text.replace('Здравствуйте, господин Ример.', 'Здравствуйте, Густав!') }));
+  });
+
   it('evasive: a refusal presented as an admission and judgements are caught', () => {
     const base = GOOD.ru['w2.evasive'].text;
     trap('ru', 'w2.evasive', 'text', base.replace('На вопрос, есть ли деньги на ремонт в бюджете, Холм не ответил: по его словам, вопрос финансирования сейчас прорабатывается.', 'Денег на ремонт нет. Холм юлил и не ответил на вопрос о бюджете.'), 'wrong');
@@ -399,7 +406,8 @@ describe('engine fixes that came with course 2', () => {
     const item = news1Data('ru').HEADLINES.find((x) => x.id === 'hl.fare')!;
     const neutral = audience(item, 'Проезд в Нордвике подорожает на 12 %, льготы сохранят');
     const judged = audience(item, 'Депутаты обирают пассажиров: проезд подорожает на 12 %');
-    expect(judged.judged).toBeTruthy();
+    expect(judged.judged).toBe('обирают');
+    expect(audience(item, 'Городской совет обсудил цены на проезд').cheated).toBe(0);
     expect(judged.trust).toBeLessThan(neutral.trust);
     expect(neutral.informed).toBeLessThan(1000);
     const en = news1Data('en').HEADLINES.find((x) => x.id === 'hl.fare')!;
