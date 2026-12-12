@@ -41,7 +41,7 @@ export function between(next: () => number, lo: number, hi: number): number {
 
 /** Normalise text for pattern matching: lower case, ё as е. */
 export function norm(s: string): string {
-  return s.toLowerCase().replace(/ё/g, 'е');
+  return s.toLowerCase().replace(/ё/g, 'е').replace(/[’‘ʼ]/g, "'");
 }
 
 const cache = new Map<string, RegExp>();
@@ -78,7 +78,7 @@ export function maskNumbers(s: string): string {
   return s
     .replace(/№\s*\d+/g, '№')
     .replace(/(?<![\p{L}])(?:no\.?|number)\s*\d+/gu, '№')
-    .replace(/(?<![\p{L}])((?:больниц|школ|дом|склад|корпус|улиц|отделени|палат|участ|район)\p{L}*)\s+(?:номер\s+)?\d+/gu, '$1')
+    .replace(/(?<![\p{L}])((?:больниц|школ|дом|склад|корпус|улиц|отделени|палат|участ|район)\p{L}*)\s+(?:номер\s+)?\d+(?![,.]?\d|[\s\u00a0\d]*(?:учени|школьник|дет|человек|сотрудник|жител|мест|квартир))/gu, '$1')
     .replace(/(?<![\p{L}])((?:hospital|school|house|warehouse|building|street|ward|room|district|precinct|block)s?)\s+\d+/gu, '$1')
     .replace(/(?<!\d)\d{1,2}[:.]\d{2}(?!\d)/g, ' ')
     .replace(/(?<!\d)\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?)(?![\p{L}])/gu, ' ');

@@ -1,0 +1,26 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "5 тыс‸.", rule: punct.abbr }
+  - { at: "экземпляров‸, т. е.", rule: punct.apposition }
+  - { at: "т‸. е. вдвое", rule: punct.abbr }
+  - { at: "т. е‸. вдвое", rule: punct.abbr }
+  - { at: "2026 г‸. в десять", rule: punct.abbr }
+  - { at: "журналы‸, книги", rule: punct.homogeneous }
+  - { at: "газеты‸, журналы", rule: punct.homogeneous }
+  - { at: "и т‸. д.", rule: punct.abbr }
+  - { at: "главный редактор‸, а затем", rule: punct.homogeneous-adversative }
+candidates:
+  - { at: "на ‸Садовую‸", rule: orth.capital, wrong: ["садовую"], force: true }
+  - { at: "Садовую ‸улицу‸", rule: orth.capital, wrong: ["Улицу"], force: true }
+  - { at: "‸Министерство‸", rule: orth.capital, wrong: ["министерство"], force: true }
+  - { at: "‸Война‸ и мир", rule: orth.capital, wrong: ["война"], force: true }
+  - { at: "‸День знаний‸", rule: orth.capital, wrong: ["день знаний", "День Знаний"] }
+  - { at: "‸сентября‸", rule: orth.capital, wrong: ["Сентября"], force: true }
+  - { at: "‸тыс.‸", rule: orth.abbr, wrong: ["тыс"], force: true }
+  - { at: "‸2026 г.‸", rule: orth.abbr, wrong: ["2026 г", "2026 год."] }
+  - { at: "‸вуз‸", rule: orth.abbr, wrong: ["ВУЗ"], force: true }
+  - { at: "‸СМИ‸", rule: orth.abbr, wrong: ["сми"], force: true }
+  - { at: "‸Северный Ледовитый океан‸", rule: orth.capital, wrong: ["Северный ледовитый океан", "Северный Ледовитый Океан"] }
+  - { at: "‸мэре‸", rule: orth.capital, wrong: ["Мэре"], force: true }
+skip:
+  - { at: "‸Верхнереченска‸" }

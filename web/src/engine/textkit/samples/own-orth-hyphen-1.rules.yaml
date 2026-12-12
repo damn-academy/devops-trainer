@@ -1,0 +1,22 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "По-моему‸, заголовок", rule: punct.intro }
+  - { at: "пол-листа‸, а фотография", rule: punct.compound }
+  # The dash stands in place of the omitted verb «заняла»; typograf puts a non-breaking space before it.
+  - { at: "фотография ‸— полстраницы", rule: punct.ellipsis-dash }
+  - { at: "так думаю‸, и мой", rule: punct.compound }
+  - { at: "к сроку‸, мы", rule: punct.subordinate }
+  - { at: "говорил так‸, как будто", rule: punct.subordinate }
+candidates:
+  - { at: "‸пол-листа‸", rule: orth.hyphen, wrong: ["пол листа", "поллиста"] }
+  - { at: "‸полстраницы‸", rule: orth.hyphen, wrong: ["пол-страницы", "пол страницы"] }
+  - { at: "‸Северо-западный‸", rule: orth.hyphen, wrong: ["Северозападный", "Северо западный"] }
+  - { at: "‸железнодорожного‸", rule: orth.together, wrong: ["железно-дорожного"] }
+  - { at: "‸тоже‸ так", rule: orth.together, wrong: ["то же"] }
+  - { at: "сказал ‸то же‸ самое", rule: orth.together, wrong: ["тоже"], force: true }
+  - { at: "‸Чтобы‸", rule: orth.together, wrong: ["Что бы"] }
+  - { at: "‸допоздна‸", rule: orth.together, wrong: ["до поздна", "до-поздна"] }
+  - { at: "‸как будто‸", rule: orth.together, wrong: ["какбудто", "как-будто"] }
+  - { at: "‸Ярко-красная‸", rule: orth.hyphen, wrong: ["Яркокрасная", "Ярко красная"], force: true }
+  - { at: "‸наполовину‸", rule: orth.together, wrong: ["на половину"], force: true }
+  - { at: "‸издалека‸", rule: orth.together, wrong: ["из далека"] }

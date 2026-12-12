@@ -11,3 +11,8 @@
 @media (max-width: 640px){.feedback-launch{right:calc(max(12px,env(safe-area-inset-right)) + 56px);bottom:max(18px,env(safe-area-inset-bottom));padding:8px 10px;font-size:0.74rem;opacity:.92}}
 
 @media (max-width:640px){.feedback-launch{position:static;margin:12px;display:inline-block}.feedback-launch[hidden]{display:none}}
+
+/* A margin too narrow for the floating button: it stands at the end of the page instead of covering content. */
+.feedback-launch.feedback-launch-inline{position:static;margin:12px;display:inline-block}.feedback-launch.feedback-launch-inline[hidden]{display:none}
+/* On a narrow screen the comment button takes its own line under the section instead of covering its last line. */
+@media (max-width:640px) and (pointer:fine){.feedback-comment{position:static;display:block;margin:4px 0 0 auto}}

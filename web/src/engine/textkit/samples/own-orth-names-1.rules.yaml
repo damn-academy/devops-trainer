@@ -1,0 +1,20 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "к печати‸, и все", rule: punct.compound }
+candidates:
+  - { at: "‸Хемингуэя‸", rule: orth.name, wrong: ["Хемингуея", "Хэмингуэя"] }
+  - { at: "‸Жан-Жака‸", rule: orth.name, wrong: ["Жан Жака", "Жана-Жака"] }
+  - { at: "Леонардо ‸да‸ Винчи", rule: orth.name, wrong: ["Да"], force: true }
+  - { at: "Людвига ‸ван‸ Бетховена", rule: orth.name, wrong: ["Ван"], force: true }
+  - { at: "‸1990-х‸", rule: orth.number, wrong: ["1990-ых", "1990х"] }
+  - { at: "‸2-й‸", rule: orth.number, wrong: ["2-ой", "2-ий"] }
+  - { at: "‸пяти‸ лет", rule: orth.number, wrong: ["5-ти"] }
+  - { at: "‸XIX‸", rule: orth.number, wrong: ["19-м"] }
+  - { at: "‸Всё‸ готово", rule: orth.yo, wrong: ["Все"], force: true }
+  - { at: "и ‸все‸ довольны", rule: orth.yo, wrong: ["всё"], force: true }
+  - { at: "‸узнаём‸", rule: orth.yo, wrong: ["узнаем"], force: true }
+  - { at: "‸совершённый‸", rule: orth.yo, wrong: ["совершенный"], force: true }
+  - { at: "‸пятидесяти‸", rule: orth.number, wrong: ["50-ти"], accept: ["50"] }
+skip:
+  - { at: "‸Винчи‸" }
+  - { at: "‸Руссо‸" }
