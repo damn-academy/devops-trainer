@@ -17,6 +17,7 @@ import { mountFeatureMap, sliceSentence } from '../src/blocks/time-machine/maps/
 import { ecosystemSentence, landscapeFeatures, mountLandscape } from '../src/blocks/time-machine/maps/landscape';
 import { CATEGORY_TITLES, LAYER_TITLES, TASK_TITLES } from '../src/blocks/time-machine/maps/labels';
 import { lintRuStyle } from '../scripts/lint-ru-style.mjs';
+import { href, parseRoute } from '../src/core/router';
 
 const f = (id: string) => featureById(id)!;
 
@@ -192,6 +193,15 @@ describe('links', () => {
     expect(landscapeHref({ project: 'rook', year: 2018 })).toBe('#/time-machine/landscape?project=rook&year=2018');
     expect(hashQuery('#/time-machine/map?feature=crd&v=v1.16')).toEqual({ feature: 'crd', v: 'v1.16' });
     expect(hashQuery('#/time-machine/map')).toEqual({});
+  });
+
+  it('routes the map addresses to the two pages, next to the version pages', () => {
+    expect(parseRoute('#/time-machine/map?feature=crd&v=v1.16')).toEqual({ name: 'time-machine', page: 'map' });
+    expect(parseRoute('#/time-machine/landscape?project=rook')).toEqual({ name: 'time-machine', page: 'landscape' });
+    expect(parseRoute('#/time-machine/v1.5')).toEqual({ name: 'time-machine', version: 'v1.5' });
+    expect(parseRoute('#/time-machine')).toEqual({ name: 'time-machine' });
+    expect(href({ name: 'time-machine', page: 'map' })).toBe(mapHref());
+    expect(href({ name: 'time-machine', page: 'landscape' })).toBe(landscapeHref());
   });
 });
 
