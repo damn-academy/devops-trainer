@@ -196,7 +196,7 @@ export function taskPage(id: string, version?: string): Page {
   const fb = stop.failsBefore;
   const beforeBlock = fb ? (() => {
     const out = h('div.tm-before-out');
-    const runBtn = h('button.btn', { type: 'button' }, t(L.runBefore(fb.version)));
+    const runBtn = h('button.btn', { type: 'button' }, t(L.runBefore(fb.version))) as HTMLButtonElement;
     runBtn.addEventListener('click', () => {
       runBtn.disabled = true;
       clear(out);
