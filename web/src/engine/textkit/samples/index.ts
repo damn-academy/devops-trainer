@@ -51,6 +51,19 @@ import ownNormLexical1 from './own-norm-lexical-1.json';
 import ownNormLexical2 from './own-norm-lexical-2.json';
 import ownNormGrammar1 from './own-norm-grammar-1.json';
 import ownNormGrammar2 from './own-norm-grammar-2.json';
+import ownGramPredicate1 from './own-gram-predicate-1.json';
+import ownGramPredicate2 from './own-gram-predicate-2.json';
+import ownGramAgreement1 from './own-gram-agreement-1.json';
+import ownGramAgreement2 from './own-gram-agreement-2.json';
+import ownGramGovern1 from './own-gram-govern-1.json';
+import ownGramGovern2 from './own-gram-govern-2.json';
+import ownGramParticiple1 from './own-gram-participle-1.json';
+import ownGramParticiple2 from './own-gram-participle-2.json';
+import ownGramOrder1 from './own-gram-order-1.json';
+import ownGramOrder2 from './own-gram-order-2.json';
+import ownGramPractice1 from './own-gram-practice-1.json';
+import ownGramPractice2 from './own-gram-practice-2.json';
+import ownGramCheck1 from './own-gram-check-1.json';
 import tolstoyAnna from './tolstoy-anna-1.json';
 
 /** The classic passages: the default set of the trainers on #/lab/proof and in the practice lesson. */
@@ -86,6 +99,19 @@ export const TOPIC_TEXTS: AnnotatedText[] = [
   ownNormLexical2,
   ownNormGrammar1,
   ownNormGrammar2,
+  ownGramPredicate1,
+  ownGramPredicate2,
+  ownGramAgreement1,
+  ownGramAgreement2,
+  ownGramGovern1,
+  ownGramGovern2,
+  ownGramParticiple1,
+  ownGramParticiple2,
+  ownGramOrder1,
+  ownGramOrder2,
+  ownGramPractice1,
+  ownGramPractice2,
+  ownGramCheck1,
 ] as unknown as AnnotatedText[];
 
 const ALL = [...SAMPLE_TEXTS, ...TOPIC_TEXTS];

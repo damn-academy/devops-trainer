@@ -1,0 +1,21 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "детектива‸, приходите", rule: punct.subordinate }
+  - { at: "абонемент ‸— до восьми", rule: punct.ellipsis-dash }
+  - { at: "вечера‸, а абонемент", rule: punct.compound }
+fragile:
+  - { at: "читателей уже ‸знает‸", why: "a variant norm: the plural is allowed with a noun naming people", accept: ["знают"] }
+  - { at: "в группе ‸осталось‸", why: "a variant norm: with три the plural is allowed", accept: ["остались"] }
+skip:
+  - { at: "‸Большинство читателей уже знает о новом расписании библиотеки, но напомним главное. С понедельника читальный зал работает до девяти вечера, а абонемент — до восьми. Новое расписание и правила записи висят у входа в читальный зал.‸" }
+  - { at: "‸Двадцать один читатель записался на курсы скорочтения, и в группе осталось три свободных места. Тот, кто хочет присоединиться, может оставить заявку у библиотекаря.‸" }
+  - { at: "‸Список книг, которые поступили в декабре, опубликован на сайте библиотеки. Всё, что вы заказали до праздников, будет ждать вас на полке выдачи.‸" }
+  - { at: "‸Если вы записаны в клуб любителей детектива, приходите в пятницу: встреча начнётся в семь часов вечера.‸" }
+candidates:
+  - { at: "правила записи ‸висят‸", rule: gram.predicate, wrong: ["висит"], force: true }
+  - { at: "‸записался‸", rule: gram.predicate, wrong: ["записались"], force: true }
+  - { at: "‸хочет‸", rule: gram.predicate, wrong: ["хотят"], force: true }
+  - { at: "‸может‸ оставить", rule: gram.predicate, wrong: ["могут"], force: true }
+  - { at: "‸опубликован‸", rule: gram.predicate, wrong: ["опубликованы"], force: true }
+  - { at: "‸будет‸ ждать", rule: gram.predicate, wrong: ["будут"], force: true }
+  - { at: "вы ‸записаны‸ в клуб", rule: gram.predicate, wrong: ["записан", "записана"], force: true }

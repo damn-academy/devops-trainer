@@ -1,0 +1,23 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "маршрута ‸№ 12", rule: punct.sign }
+  - { at: "‸«Свежая", rule: punct.quotes }
+  - { at: "пресса‸»", rule: punct.quotes }
+  - { at: "‸«Вечерний", rule: punct.quotes }
+  - { at: "город‸»", rule: punct.quotes }
+fragile:
+  - { at: "станции ‸Озёрная‸", why: "a station name after станция usually stays in the nominative, but the agreed form occurs", accept: ["Озёрной"] }
+skip:
+  - { at: "‸Городская транспортная компания (ГТК) сообщила об изменениях в расписании. С первого марта автобусы маршрута № 12 будут ходить через новый микрорайон, построенный на берегу реки.‸" }
+  - { at: "‸ГТК продлила работу ночных трамваев: последний вагон отправляется от вокзала в час ночи. Подробное расписание, утверждённое на прошлой неделе, висит на каждой остановке.‸" }
+  - { at: "‸Проездные билеты, купленные в феврале, действуют до конца марта. Их можно продлить в газетном киоске «Свежая пресса» или в кассе на вокзале.‸" }
+  - { at: "‸Пассажиров, следующих до станции Озёрная, просим пересесть на электричку. Новые правила перевозки багажа, принятые городским советом, опубликованы в газете «Вечерний город».‸" }
+candidates:
+  - { at: "‸ГТК продлила‸", rule: gram.abbr, wrong: ["ГТК продлил"], accept: ["ГТК продлило"], force: true }
+  - { at: "‸построенный‸", rule: gram.agreement, wrong: ["построенном", "построенным"], force: true }
+  - { at: "‸утверждённое‸", rule: gram.agreement, wrong: ["утверждённый"], force: true }
+  - { at: "‸купленные‸", rule: gram.agreement, wrong: ["купленных"], force: true }
+  - { at: "киоске ‸«Свежая пресса»‸", rule: gram.apposition, wrong: ["«Свежей прессе»"], force: true }
+  - { at: "‸следующих‸", rule: gram.agreement, wrong: ["следующие", "следующим"], force: true }
+  - { at: "‸принятые‸", rule: gram.agreement, wrong: ["принятое", "принятых"], force: true }
+  - { at: "газете ‸«Вечерний город»‸", rule: gram.apposition, wrong: ["«Вечернем городе»"], force: true }
