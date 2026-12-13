@@ -359,7 +359,8 @@ export function lintRegistry(reg: Registry): LintIssue[] {
     for (const t of ex.tasks) {
       if (t.kind === 'quiz') lintQuizItem(t.item, `exam ${ex.id}.${t.id}`, issues);
       else if (t.kind === 'task') lintTask(t.task, `exam ${ex.id}.${t.id}`, issues);
-      else lintRealTask(t.real, ex, `exam ${ex.id}.${t.id}`, issues);
+      else if (t.kind === 'real') lintRealTask(t.real, ex, `exam ${ex.id}.${t.id}`, issues);
+      else if (!reg.widgets.has(t.widget)) issues.push({ level: 'error', where: `exam ${ex.id}.${t.id}`, msg: `unknown widget ${t.widget}` });
     }
   }
   return issues;

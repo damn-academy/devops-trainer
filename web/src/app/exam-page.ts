@@ -219,6 +219,9 @@ export function examPage(id: string): Page {
         const card = mountRealCard(task.real, { feedback: mode === 'training', onScore: (sc) => setResult(task.id, sc), where: exam.inTab ? 'tab' : 'own', machines: () => lab?.el ?? tabLab?.el ?? null, howAbove: true });
         realCards.push(card);
         put(host, prose(task.real.prompt), card.el);
+      } else if (task.kind === 'widget') {
+        // Mounted by the widget-task runner (see mountWidgetTask); a placeholder until it lands.
+        put(host, prose(task.prompt));
       } else
         mounts.push(
           mountLab(host, {
