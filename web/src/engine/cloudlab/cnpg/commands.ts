@@ -45,7 +45,7 @@ export function psqlCommand(op: Operator): Command {
       else if (a === '-t' || a === '--tuples-only' || a === '-At' || a === '-tA') tuples = true;
       else if (a === '-A' || a === '-q' || a === '-X' || a === '-w' || a === '-W') continue;
       else if (a === '--help') {
-        io.out('psql is the PostgreSQL interactive terminal.\n\nUsage:\n  psql [OPTION]... [DBNAME [USERNAME]]\n\n  -c, --command=COMMAND    run only single command (SQL or internal) and exit\n  -d, --dbname=DBNAME      database name to connect to\n  -h, --host=HOSTNAME      database server host\n  -p, --port=PORT          database server port\n  -U, --username=USERNAME  database user name\n  -t, --tuples-only        print rows only\n\nConnection strings work too: psql postgresql://app:PASSWORD@pg-rw.default:5432/app\n');
+        io.out('psql is the PostgreSQL interactive terminal.\n\nUsage:\n  psql [OPTION]... [DBNAME [USERNAME]]\n\n  -c, --command=COMMAND    run only single command (SQL or internal) and exit\n  -d, --dbname=DBNAME      database name to connect to\n  -h, --host=HOSTNAME      database server host\n  -p, --port=PORT          database server port\n  -U, --username=USERNAME  database user name\n  -t, --tuples-only        print rows only\n\nConnection strings work too: psql postgresql://app:PASSWORD@orders-db-rw.duckeats:5432/app\n');
         return 0;
       } else if (a.startsWith('-')) {
         io.err(`psql: error: unknown option "${a}"\n`);

@@ -44,16 +44,19 @@ test.describe('the lab', () => {
     const mf = page.locator('.ws-manifest').first();
     await mf.locator('summary').click();
     await mf.locator('.ws-mf-line').nth(1).click();
-    await expect(mf.locator('.ws-mf-note')).toBeVisible();
+    await expect(mf.locator('.ws-mf-note:not([hidden])')).toHaveCount(1);
 
     // The terminal: cat opens the drawer, help shows both sections.
     const term = page.locator('.cl-pane').first();
     await term.click();
     await page.keyboard.type('cat hello.yaml\n');
     await expect(page.locator('.cl-drawer')).toContainText('hello.yaml, line by line');
-    await page.keyboard.type('help\n');
-    await expect(term).toContainText('Real tools');
-    await expect(term).toContainText('Lab commands');
+    // help is longer than the terminal, so check both section titles through grep.
+    await page.keyboard.type('help | grep "^(Real tools|Lab commands)"\n');
+    await expect(term.locator('.xterm-rows')).toContainText('Real tools');
+    await expect(term.locator('.xterm-rows')).toContainText('Lab commands');
+    await page.keyboard.type('help | grep "real life"\n');
+    await expect(term.locator('.xterm-rows')).toContainText('real life: kubectl delete namespace duckeats');
 
     // A second terminal and the watch hint.
     await page.locator('.cl-new-term').click();

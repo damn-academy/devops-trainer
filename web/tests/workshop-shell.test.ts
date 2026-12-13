@@ -100,6 +100,8 @@ describe('workshop shell', () => {
       explain: (cmd) => cmd.split(' ').map((w, i) => ({ text: w, role: i ? 'arg' : 'program', note: bi('ru', `${w} means ${w}`) })),
       files: { 'a.yaml': { title: bi('a', 'a.yaml, line by line'), widget: { widget: () => Object.assign(document.createElement('div'), { className: 'file-widget' }) } } },
     };
+    // jsdom has no layout, so scrolling the drawer into view is a no-op here.
+    Element.prototype.scrollIntoView ??= () => {};
     const root = document.createElement('div');
     document.body.append(root);
     const m = mountWorkshop(root, def);
@@ -115,7 +117,7 @@ describe('workshop shell', () => {
     expect(root.querySelector('.cl-part-title')?.textContent).toBe('1. One');
     expect(root.querySelector('.live-widget')).not.toBeNull();
     // Lab commands carry a badge; the popover lists each part of the command.
-    const cmds = [...root.querySelectorAll<HTMLButtonElement>('.cl-steps .cl-prose .cl-cmd')];
+    const cmds = [...root.querySelectorAll<HTMLButtonElement>('.cl-steps > .cl-prose .cl-cmd')];
     expect(cmds.map((b) => b.dataset.lab ?? '')).toEqual(['1', '1']);
     expect(cmds[0]!.querySelector('.cl-lab-badge')?.textContent).toBe('lab');
     cmds[0]!.dispatchEvent(new FocusEvent('focus'));
