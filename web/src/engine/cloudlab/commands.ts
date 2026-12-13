@@ -5,6 +5,7 @@
 
 import { NODES } from '../cozystack-kw/nodes';
 import { ApiError, type Obj } from '../cozystack-kw/client';
+import { DUCKEATS_FILES } from './gitops/seed';
 import type { LabTab } from './platform';
 import type { CmdIO } from './types';
 
@@ -12,6 +13,45 @@ import type { CmdIO } from './types';
 export const APP_NS = 'duckeats';
 /** The CloudNativePG cluster with the orders. */
 export const DB_CLUSTER = 'orders-db';
+
+/** Part 1: the Deployment hello as a file, to apply over the one created with kubectl create. */
+export const HELLO_YAML = `# The same Deployment as "kubectl create deployment hello --image=nginx",
+# written as a file. Change replicas and apply the file again.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello
+  namespace: default
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hello
+  template:
+    metadata:
+      labels:
+        app: hello
+    spec:
+      containers:
+        - name: nginx
+          image: nginx
+`;
+
+/** Part 3: DuckEats as its developer runs it, the same manifests that part 4 puts into git. */
+export const APP_YAML = `${DUCKEATS_FILES['deployment.yaml']}---
+${DUCKEATS_FILES['service.yaml']}`;
+
+/** The lab's own commands for help: what each simulates and its real-world equivalent. */
+export const LAB_ONLY_HELP: Record<string, string> = {
+  node: 'simulates a server losing power or coming back (real life: a pulled power cable, or stopping the machine in the cloud console)',
+  nuke: `deletes the ${APP_NS} namespace and narrates it (real life: kubectl delete namespace ${APP_NS})`,
+  load: 'controls the load that hey started (real life: Ctrl+C on the load generator; status is its report)',
+  dashboard: 'a live view of traffic, latency, CPU and replicas, q quits (real life: a Grafana dashboard)',
+  edit: 'a small full-screen editor, Ctrl-S saves, Ctrl-X exits (real life: nano or vim)',
+  nano: 'the same editor as edit',
+  vi: 'the same editor as edit',
+  vim: 'the same editor as edit',
+};
 
 export const DB_YAML = `# A PostgreSQL cluster managed by the CloudNativePG operator:
 # one primary and two replicas, each on its own node.
@@ -118,6 +158,8 @@ const DIM = '\x1b[2m';
 const OFF = '\x1b[0m';
 
 export function registerPlatformCommands(tab: LabTab): void {
+  tab.files.write('hello.yaml', HELLO_YAML);
+  tab.files.write('app.yaml', APP_YAML);
   tab.files.write('db.yaml', DB_YAML);
   tab.files.write('backup.yaml', BACKUP_YAML);
   tab.files.write('backup-now.yaml', BACKUP_NOW_YAML);
@@ -137,6 +179,7 @@ export function registerPlatformCommands(tab: LabTab): void {
       }
       tab.nodes.fail(name);
       tab.log(`${RED}node ${name} powered off${OFF}`);
+      io.out(`${DIM}[lab] This command simulates a server losing power; nothing like it exists in a real cluster.${OFF}\n`);
       io.out(`${BOLD}${name}: power off.${OFF} Its kubelet stops renewing the node Lease and its pods stop answering.\n`);
       io.out(`The node lifecycle controller marks ${name} NotReady about 20 seconds after the last heartbeat.\n`);
       io.out(`${DIM}watch it: kubectl get nodes -w${OFF}\n`);
@@ -150,9 +193,9 @@ export function registerPlatformCommands(tab: LabTab): void {
     tab.log(`node ${name} powered on`);
     io.out(`${name}: power on. The kubelet reports Ready again.\n`);
     return 0;
-  }, 'node off|on <srv1|srv2|srv3>   power a node off (it stops answering) or back on');
+  }, 'node off|on <srv1|srv2|srv3>   [lab] power a node off (it stops answering) or back on');
 
-  tab.command('nuke', async (args, io) => nuke(tab, args, io), `nuke                       delete the ${APP_NS} namespace and the ${DB_CLUSTER} database (the finale)`);
+  tab.command('nuke', async (args, io) => nuke(tab, args, io), `nuke                       [lab] delete the ${APP_NS} namespace and the ${DB_CLUSTER} database (the finale)`);
 
   tab.command('curl', async (args, io) => {
     let method = 'GET';
@@ -206,6 +249,7 @@ async function nuke(tab: LabTab, args: string[], io: CmdIO): Promise<number> {
     count(`/apis/apps/v1/namespaces/${ns}/deployments`), count(`/api/v1/namespaces/${ns}/pods`), count(`/api/v1/namespaces/${ns}/services`),
     count(`/api/v1/namespaces/${ns}/secrets`), count(`/api/v1/namespaces/${ns}/persistentvolumeclaims`),
   ]);
+  io.out(`${DIM}[lab] In a real cluster the same is: kubectl delete namespace ${ns}${OFF}\n`);
   io.out(`${RED}${BOLD}NUKE${OFF} ${RED}namespace ${ns}${OFF}\n`);
   io.out(`  about to delete: ${deploys} deployments, ${podsN} pods, ${svcs} services, ${secrets} secrets, ${pvcs} volumes`);
   io.out(clusters.length ? `, Postgres cluster${clusters.length > 1 ? 's' : ''} ${clusters.map((c) => c.metadata.name).join(', ')} with every row in ${clusters.length > 1 ? 'them' : 'it'}.\n` : '.\n');

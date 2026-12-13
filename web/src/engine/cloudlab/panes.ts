@@ -1,8 +1,10 @@
-// Terminal panes like tmux: each pane is an xterm with its own line editor
-// and history, running LabShell; one pane only shows the log (lab.log and
-// cluster events). Ctrl+B then an arrow or 1–3 (or Alt+1..3) moves between
-// panes; Ctrl+C stops the running command; Up/Down walk the history; Tab
-// completes; a pasted block runs line by line.
+// Terminals like tmux panes: each is an xterm with its own line editor and
+// history, running LabShell. The stage opens a second and a third terminal on
+// request, so a watch (kubectl get … -w) can run in one while the learner
+// acts in another. Ctrl+B then an arrow or 1–3 (or Alt+1..3) moves between
+// them; Ctrl+C stops the running command, and while a watch runs the header
+// says so; Up/Down walk the history; Tab completes; a pasted block runs line
+// by line.
 
 import { h } from '../../core/dom';
 import { bindClipboard, loadXterm, readTheme } from '../terminal/widget';
@@ -25,7 +27,15 @@ export interface PaneOptions {
   /** A command to start with, as if typed. */
   autorun?: string;
   fontSize: number;
+  /** Shown in the header while a watch runs, e.g. "Ctrl+C stops watching". */
+  watchHint?: string;
+  /** A close button in the header calls this. */
+  onClose?: () => void;
+  closeLabel?: string;
 }
+
+/** True for a command line that keeps running until Ctrl+C: kubectl get … -w, watch …. */
+export const isWatch = (line: string): boolean => /^watch\b/.test(line) || (/^(kubectl|k)\s+get\b/.test(line) && /(^|\s)(-w|--watch|--watch-only)(\s|$)/.test(line));
 
 export class Pane {
   readonly el: HTMLElement;
@@ -44,9 +54,14 @@ export class Pane {
   onFocus: () => void = () => {};
   onPrefix: (key: string) => boolean = () => false;
 
+  private hint: HTMLElement;
+
   constructor(private o: PaneOptions) {
     const box = h('div.cl-term');
-    this.el = h('section.cl-pane', { 'aria-label': o.title }, h('header.cl-pane-title', {}, o.title), box);
+    this.hint = h('span.cl-pane-hint', { hidden: true, role: 'status' }, o.watchHint ?? 'Ctrl+C');
+    const close = o.onClose ? h('button.cl-pane-close', { type: 'button', title: o.closeLabel ?? 'Close', 'aria-label': o.closeLabel ?? 'Close' }, '×') : null;
+    close?.addEventListener('click', () => o.onClose?.());
+    this.el = h('section.cl-pane', { 'aria-label': o.title }, h('header.cl-pane-title', {}, h('span', {}, o.title), this.hint, close), box);
     this.ready = this.open(box);
   }
 
@@ -284,6 +299,7 @@ export class Pane {
   private enter() {
     const line = this.line;
     this.runningLine = line.trim();
+    this.hint.hidden = !isWatch(this.runningLine);
     this.term.write('\r\n');
     const ctrl = new AbortController();
     this.running = ctrl;
@@ -307,6 +323,7 @@ export class Pane {
     void this.o.shell!.run(line, io).catch((e) => term.write(`\x1b[31m${String(e)}\x1b[0m\r\n`)).finally(() => {
       this.running = null;
       this.runningLine = null;
+      this.hint.hidden = true;
       this.keyListeners.clear();
       if (ctrl.signal.aborted) term.write('\r\n');
       // Keep the cursor at the start of a fresh line.

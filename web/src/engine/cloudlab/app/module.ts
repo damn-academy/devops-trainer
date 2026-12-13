@@ -362,6 +362,29 @@ export const startAppModule: LabModule = {
       return 2;
     }, 'load start <rps> | load stop | load status   simple background load on DuckEats orders');
 
+    // kubectl logs: the pods of this lab run no containers, but DuckEats keeps a log as its program would print it.
+    lab.command('kubectl-logs', async (args, io) => {
+      const pos = args.filter((a, i) => !a.startsWith('-') && !['-n', '--namespace', '--tail'].includes(args[i - 1] ?? ''));
+      const ni = args.findIndex((a) => a === '-n' || a === '--namespace');
+      const ns = ni >= 0 ? args[ni + 1] : 'default';
+      const ti = args.indexOf('--tail');
+      const tail = ti >= 0 ? Number(args[ti + 1]) : Infinity;
+      let name = pos[0] ?? '';
+      if (!name) { io.err('error: expected a pod name: kubectl logs <pod> -n <namespace>\n'); return 1; }
+      if (/^(deploy|deployment|deployments)\//.test(name) && name.endsWith(`/${APP}`)) name = [...app.runtime.pods.keys()][0] ?? '';
+      name = name.replace(/^pods?\//, '');
+      const lines = ns === NAMESPACE ? app.runtime.logs(name) : undefined;
+      if (!lines) {
+        io.err(ns === NAMESPACE || name.startsWith(APP)
+          ? `error: pods "${name}" not found in namespace "${ns}"\n`
+          : `${name}: the pods of this lab run no programs except DuckEats, so only the DuckEats pods have a log (kubectl logs <duckeats pod> -n duckeats)\n`);
+        return 1;
+      }
+      const shown = Number.isFinite(tail) ? lines.slice(-tail) : lines;
+      io.out(shown.length ? `${shown.join('\n')}\n` : '');
+      return 0;
+    }, 'kubectl logs <pod> -n <ns> [--tail N]   the log of a DuckEats pod');
+
     lab.command('dashboard', (_args, io) => runDashboard(app, io as KeyIO), 'dashboard   live view of traffic, latency, errors, autoscaling and the database (q to quit)');
 
     lab.facts('app', () => app.facts());

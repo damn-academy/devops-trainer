@@ -6,6 +6,7 @@
 // and provides the facts the goals are checked against.
 
 import type { Bi } from '../../core/i18n';
+import type { Token } from './anatomy';
 
 /** A learner-visible text: a { ru, en } pair, picked by the site's language. */
 export type Text = Bi;
@@ -23,17 +24,41 @@ export interface WorkshopGoal<F extends GoalFacts> {
   text: Text;
   /** Shown when the learner clicks the goal; `code` spans that are commands can be clicked. */
   hint: Text;
+  /**
+   * For a command the learner builds alone: the full command, shown only on a second request.
+   * The hint then names the parts of the command without giving it away.
+   */
+  answer?: Text;
   /** True once the goal is reached; a reached goal stays reached. */
   check(f: F): boolean;
 }
+
+/** What a widget in a part's text can do: type a command where the learner works. */
+export interface WidgetContext {
+  type(command: string): void;
+  /** The tooltip of a button that types a command. */
+  typeLabel: string;
+  /** Calls back with the stage's facts after every round of goal checks, until the part is drawn again. */
+  subscribe(fn: (facts: unknown) => void): void;
+}
+
+/** An interactive element inside a part's text, e.g. a command anatomy or an annotated file. */
+export interface WorkshopWidget {
+  widget(ctx: WidgetContext): HTMLElement;
+}
+
+/** A paragraph of a part's text or an interactive element between paragraphs. */
+export type Block = Text | WorkshopWidget;
+
+export const isWidget = (b: Block): b is WorkshopWidget => typeof (b as WorkshopWidget).widget === 'function';
 
 export interface WorkshopPart<F extends GoalFacts> {
   id: string;
   title: Text;
   /** The minutes of the session this part takes, e.g. "10–25". */
   minutes: string;
-  /** Paragraphs; `code` spans that the stage calls commands become buttons that type them. */
-  body: Text[];
+  /** Paragraphs and widgets; `code` spans that the stage calls commands become buttons that type them. */
+  body: Block[];
   /** No goals: the part shows the recap instead. */
   goals: WorkshopGoal<F>[];
 }
@@ -56,6 +81,8 @@ export interface Stage<F extends GoalFacts> {
   type(command: string, run?: boolean): void;
   /** Tells the learner a goal was reached (e.g. a line in the stage's log). */
   announce(goal: string): void;
+  /** Calls back with the name of a file the learner printed (e.g. with cat), so the shell can explain it. */
+  onFileShown?(cb: (name: string) => void): void;
   /** Stops everything the stage started; safe to call during or after boot. */
   dispose(): void;
 }
@@ -69,9 +96,17 @@ export interface Recap {
 }
 
 export interface WorkshopDef<F extends GoalFacts> {
-  /** The landing before Start. */
-  landing: { title: Text; intro: Text; note: Text; start: Text };
+  /** The landing before Start; `learn` lists what the session teaches, and the plan is drawn from the parts. */
+  landing: { title: Text; intro: Text; note: Text; start: Text; learn?: Text[]; learnTitle?: Text; planTitle?: Text };
+  /** A short section before the first part (tab 0): what the session teaches and how it goes. */
+  intro?: { title: Text; body: Block[] };
   parts: WorkshopPart<F>[];
+  /** Commands that are not real programs but simulate something in this lab: a badge and, by first word, what each simulates. */
+  labCommands?: { badge: Text; commands: Record<string, Text> };
+  /** The parts of a command with what each means: the popover of every command in the text. */
+  explain?: (command: string) => Token[] | null;
+  /** Files explained line by line, by name: the shell opens the widget when the stage reports the file was printed. */
+  files?: Record<string, { title: Text; widget: WorkshopWidget }>;
   /** A new stage for each start. */
   stage(): Stage<F>;
   /** The tooltip of a clickable command, e.g. "Type it into the terminal". */

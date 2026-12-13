@@ -12,7 +12,8 @@ import { setLang } from '../src/core/i18n';
 import { CATEGORIES, PRODUCTS, catalogGroups, productById, productRoute, visibleProducts } from '../src/core/products';
 import { href, parseRoute } from '../src/core/router';
 
-const ID = 'build-and-break-a-cloud';
+const ID = 'kubernetes-in-90-minutes';
+const TITLE_EN = 'Kubernetes in 90 minutes: namespaces, the reconcile loop, operators, autoscaling and GitOps';
 
 afterEach(() => {
   setLang('ru');
@@ -35,7 +36,8 @@ describe('the workshop kind', () => {
   it('registers the cloud workshop with its facts', () => {
     const w = productById(ID)!;
     expect(w).toMatchObject({ kind: 'workshop', category: 'infra' });
-    expect(w.title.en).toBe('Build and break a cloud in 90 minutes');
+    expect(w.title.en).toBe(TITLE_EN);
+    expect(w.title.ru).toBe('Kubernetes за 90 минут: namespaces, reconcile loop, операторы, автомасштабирование и GitOps');
     expect(w.workshop!.minutes).toBe(90);
     expect(w.workshop!.held[0]!.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(visibleProducts('workshop')).toContain(w);
@@ -59,6 +61,28 @@ describe('the workshop kind', () => {
     expect(movedHash(parseRoute('#/lab/cloud-90'), '#/lab/cloud-90')).toBe(`#/workshop/${ID}/run`);
     expect(movedHash(parseRoute('#/lab/cloud-90?autostart=1'), '#/lab/cloud-90?autostart=1')).toBe(`#/workshop/${ID}/run?autostart=1`);
     expect(movedHash(parseRoute('#/lab/multinode'), '#/lab/multinode')).toBeNull();
+  });
+
+  it('moves the former workshop id to the new one, keeping the part and the query', () => {
+    const old = 'build-and-break-a-cloud';
+    expect(movedHash(parseRoute(`#/workshop/${old}`), `#/workshop/${old}`)).toBe(`#/workshop/${ID}`);
+    expect(movedHash(parseRoute(`#/workshop/${old}/run?autostart=1`), `#/workshop/${old}/run?autostart=1`)).toBe(`#/workshop/${ID}/run?autostart=1`);
+    expect(movedHash(parseRoute(`#/workshop/${old}/host`), `#/workshop/${old}/host`)).toBe(`#/workshop/${ID}/host`);
+    expect(movedHash(parseRoute(`#/workshop/${ID}`), `#/workshop/${ID}`)).toBeNull();
+  });
+
+  it('keeps the plan on the product page equal to the parts of the lab', async () => {
+    const { PARTS } = await import('../src/engine/cloudlab/steps');
+    const plan = productById(ID)!.workshop!.plan!;
+    expect(plan.map((x) => x.minutes)).toEqual(PARTS.map((p) => p.minutes));
+    expect(plan.map((x) => x.title)).toEqual(PARTS.map((p) => p.title));
+  });
+
+  it('keeps the short links and the old ones in nginx', () => {
+    const conf = readFileSync(join(__dirname, '..', '..', 'deploy', 'nginx.conf'), 'utf8');
+    expect(conf).toContain('/#/workshop/kubernetes-in-90-minutes');
+    expect(conf).toMatch(/\^\/w\/build-and-break-a-cloud/);
+    expect(conf).not.toMatch(/#\/workshop\/build-and-break-a-cloud/);
   });
 });
 
@@ -94,12 +118,15 @@ describe('the workshop pages', () => {
   it('renders the landing with Start and Run it yourself', () => {
     setLang('en');
     const el = workshopPage(ID).el;
-    expect(el.querySelector('h1')?.textContent).toBe('Build and break a cloud in 90 minutes');
+    expect(el.querySelector('h1')?.textContent).toBe(TITLE_EN);
     const links = [...el.querySelectorAll('.workshop-actions a')].map((a) => a.getAttribute('href'));
     expect(links).toEqual([`#/workshop/${ID}/run`, `#/workshop/${ID}/host`]);
     expect(el.textContent).toContain('90 minutes');
     expect(el.textContent).toContain('Stevens Institute of Technology');
     expect(el.textContent).not.toMatch(/cloud-90/i);
+    expect(el.querySelectorAll('.workshop-learn li').length).toBeGreaterThanOrEqual(9);
+    expect(el.querySelectorAll('.workshop-plan li')).toHaveLength(8);
+    expect(el.textContent).toContain('namespace');
   });
 
   it('renders the presenter material from the Markdown file of each language', () => {

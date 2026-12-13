@@ -62,6 +62,8 @@ export function workshopPage(id: string): Page {
         fact(t(bi('Длительность', 'Duration')), count(w.minutes, ['минута', 'минуты', 'минут'], ['minute', 'minutes'])),
         fact(t(bi('Уровень', 'Level')), t(w.level)),
         fact(t(bi('Что вы построите', 'What you build')), t(w.builds)),
+        w.learn?.length ? fact(t(bi('Что вы узнаете', 'What you learn')), h('ul.workshop-learn', {}, ...w.learn.map((x) => h('li', {}, t(x))))) : null,
+        w.plan?.length ? fact(t(bi('Как устроены 90 минут', 'How the 90 minutes go').replace('90', String(w.minutes))), h('ol.workshop-plan', {}, ...w.plan.map((x, i) => h('li', {}, h('span.workshop-plan-min', {}, `${x.minutes}${lang() === 'ru' ? '\u00a0мин' : ' min'}`), ` ${i + 1}. ${t(x.title)}`)))) : null,
         w.prerequisites.length ? fact(t(bi('Что понадобится', 'What you need')), h('ul', {}, ...w.prerequisites.map((x) => h('li', {}, t(x))))) : null,
         w.held.length ? fact(t(bi('Где проводился', 'Where it was held')), h('ul.workshop-held', {}, ...w.held.map((r) => h('li', {}, `${t(r.place)}, `, h('time', { datetime: r.date }, heldDate(r.date)))))) : null)),
   };
