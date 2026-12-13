@@ -26,7 +26,7 @@ OUT=$WORK/out
 
 line=$(awk -v v="$VERSION" '$1 == v' "$HERE/versions.tsv")
 [ -n "$line" ] || { echo "build.sh: $VERSION is not in versions.tsv" >&2; exit 2; }
-read -r _ TAG GLUE TAGS <<<"$line"
+read -r _ TAG GLUE KUBECTL TAGS <<<"$line"
 [ "$TAGS" = - ] && TAGS=
 
 GOPATH_DIR=$WORK/$VERSION/gopath
@@ -51,6 +51,7 @@ fi
 
 # Trees that do not commit the generated OpenAPI definitions.
 "$HERE/gen-openapi.sh" "$SRC" "$GOPATH_DIR"
+"$HERE/gen-bindata.sh" "$SRC" "$GOPATH_DIR"
 
 # The runtime: shared code, memetcd and the glue of this release group.
 DST=$SRC/cmd/tm-runtime
@@ -59,6 +60,15 @@ mkdir -p "$DST/memetcd"
 cp "$HERE"/harness/common/*.go "$DST/"
 cp "$HERE"/harness/common/memetcd/*.go "$DST/memetcd/"
 cp "$HERE/harness/glue/$GLUE"/*.go "$DST/"
+cp "$HERE/harness/kubectl/$KUBECTL.go" "$DST/kubectl.go"
+# Logging: glog until v1.12, k8s.io/klog in v1.13 to v1.18, klog/v2 later.
+if [ -d "$SRC/vendor/k8s.io/klog/v2" ] || [ -d "$SRC/staging/src/k8s.io/klog/v2" ] || grep -q 'k8s.io/klog/v2 ' "$SRC/go.mod" 2>/dev/null; then
+	cp "$HERE/harness/log/klogv2.go" "$DST/log.go"
+elif [ -d "$SRC/vendor/k8s.io/klog" ]; then
+	cp "$HERE/harness/log/klog.go" "$DST/log.go"
+else
+	cp "$HERE/harness/log/glog.go" "$DST/log.go"
+fi
 # memetcd imports the etcd v3 API packages under the path this tree vendors.
 if [ -d "$SRC/vendor/go.etcd.io/etcd/api/v3/etcdserverpb" ]; then
 	ETCDPB=go.etcd.io/etcd/api/v3/etcdserverpb MVCCPB=go.etcd.io/etcd/api/v3/mvccpb

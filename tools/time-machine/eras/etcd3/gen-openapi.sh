@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Generates pkg/generated/openapi/zz_generated.openapi.go in a Kubernetes tree
-# that does not commit it (v1.15 to about v1.2x), as `make gen_openapi` does:
-# openapi-gen from the tree's vendor directory over every package tagged
-# +k8s:openapi-gen. Runs in GOPATH mode, with the tree at
+# that does not commit it (v1.7 to v1.23), as `make gen_openapi` does: the
+# tree's own openapi-gen over every package tagged +k8s:openapi-gen. Runs in GOPATH mode, with the tree at
 # $GOPATH/src/k8s.io/kubernetes (the layout build.sh uses).
 #
 # usage: gen-openapi.sh KUBERNETES_SRC GOPATH
@@ -22,7 +21,12 @@ for f in vendor/k8s.io/gengo/parser/parse.go vendor/k8s.io/gengo/v2/parser/parse
 	grep -q 'in = tc.Unalias(in)' "$f" || sed -i 's/^func (b \*Builder) walkType(u types.Universe, useName \*types.Name, in tc.Type) \*types.Type {$/&\n\tin = tc.Unalias(in)/' "$f"
 	grep -q 'in = tc.Unalias(in)' "$f" || { echo "gen-openapi.sh: cannot patch $f" >&2; exit 1; }
 done
-go build -o "$BIN" ./vendor/k8s.io/kube-openapi/cmd/openapi-gen
+# Where build/root/Makefile.generated_files of the tree takes openapi-gen from.
+for GEN in ./vendor/k8s.io/kube-openapi/cmd/openapi-gen ./vendor/k8s.io/code-generator/cmd/openapi-gen \
+	./cmd/libs/go2idl/openapi-gen; do
+	[ -d "$GEN" ] && break
+done
+go build -o "$BIN" "$GEN"
 # The Makefile's ALL_K8S_TAG_FILES / KUBE_OPENAPI_TAG_FILES.
 dirs=$({ find . -path ./_output -prune -o -path ./.git -prune -o -path ./vendor -prune -o -path ./staging -prune \
 		-o -path ./cmd/tm-runtime -prune -o -name '*.go' -print
@@ -32,6 +36,10 @@ dirs=$({ find . -path ./_output -prune -o -path ./.git -prune -o -path ./vendor 
 inputs=$(for d in $dirs; do printf 'k8s.io/kubernetes/%s,' "$d"; done)
 BOILER=vendor/k8s.io/code-generator/hack/boilerplate.go.txt
 [ -f "$BOILER" ] || BOILER=hack/boilerplate/boilerplate.generatego.txt
+[ -f "$BOILER" ] || BOILER=hack/boilerplate/boilerplate.go.txt
+# The API rule violation report (-r) exists from v1.12 on.
+report=()
+"$BIN" --help 2>&1 | grep -q -- '--report-filename' && report=(-r "$GOPATH/openapi-violations.report")
 "$BIN" --logtostderr -i "${inputs%,}" -p k8s.io/kubernetes/pkg/generated/openapi -O zz_generated.openapi \
-	-h "$BOILER" -r "$GOPATH/openapi-violations.report" >/dev/null
+	-h "$BOILER" "${report[@]}" >/dev/null
 ls -l "$OUT"

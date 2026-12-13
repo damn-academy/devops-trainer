@@ -1,0 +1,110 @@
+name: time-machine build
+
+# Builds the Kubernetes Time Machine runtime of every release
+# (tools/time-machine/build.sh <version>), runs the era's smoke test on it
+# (start, ready, kubectl get ns, a Node, a Deployment whose pod the release's
+# scheduler binds) and uploads tm-<version>.wasm with wasm_exec.js. Nothing is
+# published: the binaries are only workflow artifacts.
+#
+# Runs on a branch that changes the Time Machine (push), or by hand:
+#   gh workflow run time-machine.yml -R damn-academy/devops-trainer
+#   gh workflow run time-machine.yml -R damn-academy/devops-trainer -f versions='["v1.16"]'
+
+on:
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: JSON list of releases to build (empty for all)
+        required: false
+        default: ''
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/workflows/time-machine.yml
+      - tools/time-machine/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: time-machine-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: 1.27.5
+  # Outside the checkout; upload-artifact refuses paths with "..".
+  WORK: /home/runner/tm-work
+
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        env:
+          INPUT: ${{ github.event.inputs.versions }}
+        run: |
+          if [ -n "$INPUT" ]; then
+            echo "list=$INPUT" >> "$GITHUB_OUTPUT"
+          else
+            # Every release that a versions.tsv of an era lists.
+            list=$(cat tools/time-machine/eras/*/versions.tsv | awk '!/^#/ && NF { print $1 }' | jq -R . | jq -sc .)
+            echo "list=$list" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: versions
+    name: build (${{ matrix.version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        version: ${{ fromJSON(needs.versions.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: build
+        run: |
+          set -o pipefail
+          tools/time-machine/build.sh "${{ matrix.version }}" 2>&1 | tee "$RUNNER_TEMP/build.txt"
+      - name: smoke test
+        run: |
+          set -o pipefail
+          v="${{ matrix.version }}"
+          # The smoke test of the era that lists the release.
+          era=$(grep -l -P "^$v\t" tools/time-machine/eras/*/versions.tsv | head -1 | xargs dirname)
+          smoke=$era/smoke.mjs
+          [ -f "$smoke" ] || smoke=tools/time-machine/smoke.mjs
+          node "$smoke" --wasm "$WORK/out/tm-$v.wasm" --exec "$WORK/out/wasm_exec.js" --timeout 180 2>&1 | tee "$RUNNER_TEMP/smoke.txt"
+          {
+            echo "### ${{ matrix.version }}"
+            echo '```'
+            grep -E '^RESULT|wasm raw=' "$RUNNER_TEMP/build.txt" "$RUNNER_TEMP/smoke.txt" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tm-${{ matrix.version }}
+          path: |
+            ${{ env.WORK }}/out/tm-${{ matrix.version }}.wasm
+            ${{ env.WORK }}/out/wasm_exec.js
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tm-${{ matrix.version }}-logs
+          path: |
+            ${{ runner.temp }}/build.txt
+            ${{ runner.temp }}/smoke.txt
+          retention-days: 7
+          if-no-files-found: ignore
