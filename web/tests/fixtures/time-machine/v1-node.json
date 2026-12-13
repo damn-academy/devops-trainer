@@ -1,0 +1,76 @@
+{
+ "apiVersion": "v1",
+ "kind": "Node",
+ "metadata": {
+  "annotations": {
+   "node.alpha.kubernetes.io/ttl": "0"
+  },
+  "creationTimestamp": "2026-12-13T03:45:22Z",
+  "labels": {
+   "beta.kubernetes.io/arch": "amd64",
+   "beta.kubernetes.io/os": "linux",
+   "kubernetes.io/arch": "amd64",
+   "kubernetes.io/hostname": "node-1",
+   "kubernetes.io/os": "linux"
+  },
+  "name": "node-1",
+  "resourceVersion": "238",
+  "uid": "c795c57e-f21d-453d-bc41-f9846590d133"
+ },
+ "spec": {
+  "externalID": "node-1",
+  "podCIDR": "10.244.1.0/24",
+  "podCIDRs": [
+   "10.244.1.0/24"
+  ]
+ },
+ "status": {
+  "addresses": [
+   {
+    "address": "10.240.0.11",
+    "type": "InternalIP"
+   },
+   {
+    "address": "node-1",
+    "type": "Hostname"
+   }
+  ],
+  "allocatable": {
+   "cpu": "2",
+   "memory": "4Gi",
+   "pods": "20"
+  },
+  "capacity": {
+   "cpu": "2",
+   "memory": "4Gi",
+   "pods": "20"
+  },
+  "conditions": [
+   {
+    "lastHeartbeatTime": "2026-12-13T03:45:28Z",
+    "lastTransitionTime": "2026-12-13T03:45:22Z",
+    "message": "kubelet is posting ready status",
+    "reason": "KubeletReady",
+    "status": "True",
+    "type": "Ready"
+   }
+  ],
+  "daemonEndpoints": {
+   "kubeletEndpoint": {
+    "Port": 10250
+   }
+  },
+  "nodeInfo": {
+   "architecture": "amd64",
+   "bootID": "node-1-boot0000000000000000000000000",
+   "containerRuntimeVersion": "containerd://emulated",
+   "kernelVersion": "6.1.0",
+   "kubeProxyVersion": "v1.37.0",
+   "kubeletVersion": "v1.37.0",
+   "machineID": "node-100000000000000000000000000",
+   "operatingSystem": "linux",
+   "osImage": "damn.academy Time Machine node",
+   "systemUUID": "node-1-boot0000000000000000000000000"
+  }
+ }
+}
