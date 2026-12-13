@@ -203,7 +203,8 @@ describe('bilingual strings', () => {
     for (const { path, bi } of ALL_BI) {
       expect(bi.ru.trim(), `${path}.ru`).not.toBe('');
       expect(bi.en.trim(), `${path}.en`).not.toBe('');
-      expect(/[а-яё]/i.test(bi.ru), `${path}.ru is not Russian`).toBe(true);
+      // Proper names (ThirdPartyResource, CoreDNS) are the same in both languages.
+      if (bi.ru !== bi.en) expect(/[а-яё]/i.test(bi.ru), `${path}.ru is not Russian`).toBe(true);
       expect(/[а-яё]/i.test(bi.en), `${path}.en has Cyrillic`).toBe(false);
     }
   });
