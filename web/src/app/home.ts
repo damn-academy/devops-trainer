@@ -237,6 +237,7 @@ const TILE_TEXT: Record<Product['kind'], { kind: Bi; cta: Bi }> = {
   course: { kind: bi('Курс', 'Course'), cta: bi('Открыть курс', 'Open the course') },
   track: { kind: bi('Линейка уровней', 'Level track'), cta: bi('Открыть линейку', 'Open the track') },
   workshop: { kind: bi('Воркшоп', 'Workshop'), cta: bi('Открыть воркшоп', 'Open the workshop') },
+  tool: { kind: bi('Инструмент', 'Tool'), cta: bi('Открыть инструмент', 'Open the tool') },
 };
 
 // Home: the platform catalog. A short explanation of what the site is, then
