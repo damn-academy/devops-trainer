@@ -10,6 +10,7 @@ import type { CozystackTab } from './platform';
 import { sqlFacts } from './psql';
 import type { Recorder } from './record';
 import { tenantNamespace } from './tenant';
+import { collectExtensionFacts } from './ext';
 
 /** CPU quantity in millicores. */
 export function milli(q: unknown): number {
