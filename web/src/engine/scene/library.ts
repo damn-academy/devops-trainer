@@ -520,7 +520,7 @@ const chip: KindDef = {
     const ls = (o.label ?? '').split('\n');
     return [
       rect(0, 0, o.w, o.h, `sc-fill sc-fam-${fam}${st === 'err' ? ' sc-chip-err' : st === 'warn' ? ' sc-chip-warn' : ''}`, 5),
-      ...ls.map((l, i) => txt(o.w / 2, o.h / 2 + 4 - ((ls.length - 1) * 11) / 2 + i * 11, l, `sc-t sc-t-mono ${o.w < 50 ? 'sc-t-tiny' : 'sc-t-small'}`, 'middle')),
+      ...ls.map((l, i) => txt(o.w / 2, o.h / 2 + 4 - ((ls.length - 1) * 12) / 2 + i * 12, l, `sc-t sc-t-mono ${o.w < 50 ? 'sc-t-tiny' : 'sc-t-small'}`, 'middle')),
       st === 'err' ? txt(o.w - 2, -3, '⨯', 'sc-t sc-t-small sc-t-err', 'end') : null,
     ];
   },

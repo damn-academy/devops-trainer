@@ -901,10 +901,23 @@ export interface ExamExplain {
  */
 export type ExamTask = { id: string; weight: number; critical?: boolean; beyond?: boolean; pool?: string } & (
   | { kind: 'task'; setup: TerminalSetup; task: Task }
-  | { kind: 'quiz'; item: QuizItem }
+  | { kind: 'quiz'; item: QuizItem; listen?: ExamListen }
   | { kind: 'real'; real: RealTask }
   | { kind: 'write'; write: ExamWrite }
 );
+
+/**
+ * A listening question of a language check: the page plays a recording above
+ * the question, and the learner may start it only `plays` times. The count
+ * is kept with the attempt, so a reload does not give the plays back. The
+ * recording has no transcript: the question checks the ear.
+ */
+export interface ExamListen {
+  /** The course whose rendered audio holds the clip (web/public/media/<course>/audio). */
+  course: string;
+  clip: string;
+  plays: number;
+}
 
 /**
  * A free answer in a module check of a language course: the learner writes a

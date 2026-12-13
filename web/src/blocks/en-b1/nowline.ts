@@ -203,7 +203,13 @@ export const nowlineScene: Scene<NState> = {
     if (st.stage === 'line') return out;
     if (st.broken) {
       const b = brokenExample(st.verb, st.ago);
-      out.push({ key: 'span', kind: 'chip', x: X(NOWX), y: y - 48, w: X(770 - NOWX), h: 34, label: `${b.label.replace(/^be /, '')} →`, state: 'err', props: { fam: 'neutral' }, card: 'span' });
+      // The heard plan lasts as long as the slider says, so its stretch in the future grows with the months
+      // (the future side holds 170 units: a year fills it, a month is a short stub).
+      const len = Math.max(16, Math.round((170 * st.ago) / 12));
+      const planLabel = `${b.label.replace(/^be /, '')} →`;
+      const fits = len >= 120;
+      out.push({ key: 'span', kind: 'chip', x: X(NOWX), y: y - 48, w: X(len), h: 34, label: fits ? planLabel : '', state: 'err', props: { fam: 'neutral' }, card: 'span' });
+      if (!fits) out.push({ key: 'span-t', kind: 'text', x: X(NOWX), y: y - 56, w: X(200), label: planLabel, state: 'err', props: { size: 'small' } });
       out.push({ key: 'sentence', kind: 'text', x: X(40), y: y + 40, w: W - X(80), label: b.wrong, props: { wrap: v.narrow ? 52 : 100 } });
       out.push({ key: 'stamp', kind: 'stamp', x: v.narrow ? 20 : X(60), y: 18, w: v.narrow ? 170 : 200, h: 34, label: t(bi('ПЛАН НА БУДУЩЕЕ', 'A FUTURE PLAN')), state: 'err', card: 'stamp', from: 'span' });
       return out;

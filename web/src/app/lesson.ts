@@ -138,7 +138,7 @@ export function lessonPage(id: string, focusSection?: string): Page {
   // the reading above it, so finishing the task counts that reading too;
   // otherwise the lesson stayed open with «Осталось пройти: текст урока»
   // until a reload happened to show the text (review round of 11.12.2026).
-  const readByView = (s: Section) => s.kind === 'callout' || (s.kind === 'text' && !(standaloneCourse && s.step === 'practice'));
+  const readByView = (s: Section) => s.kind === 'callout' || (s.kind === 'widget' && s.widget === 'lang.rule') || (s.kind === 'text' && !(standaloneCourse && s.step === 'practice'));
   const record = (sid: string) => {
     if (doneSet.has(sid)) return;
     doneSet.add(sid);

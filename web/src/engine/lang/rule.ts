@@ -39,8 +39,12 @@ export function mountRule(el: HTMLElement, p: RuleProps, ctx: WidgetCtx): Mounte
     main,
     p.examples?.length ? h('ul.lang-examples', { lang: 'en' }, ...p.examples.map((x) => h('li', {}, renderMd(x)))) : null,
     extra,
+    // The end of the rule: the section counts once the learner has scrolled down to here.
+    h('span.lang-rule-end', { 'aria-hidden': 'true' }),
   );
   el.append(box);
-  const off = onVisible(box, () => ctx.complete());
+  // A rule is read, not opened: it counts like a text section, once its end has come into view
+  // (the lesson page also counts it when the learner finishes a task below it).
+  const off = onVisible(box.querySelector('.lang-rule-end')!, () => ctx.complete(), 1);
   return { dispose: () => { off(); box.remove(); }, describe: () => `Rule: ${p.title}` };
 }

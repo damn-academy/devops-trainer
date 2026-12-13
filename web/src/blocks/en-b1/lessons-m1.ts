@@ -13,7 +13,7 @@ import type { Exam, Lesson, QuizItem } from '../../core/types';
 import { STORY_RU } from './stories-ru';
 import { clipText, COURSE } from './data';
 import { DIALOGUE_M1, NEWCOMER_SCENARIO, PARTICLES_M1, PHRASAL_M1, PHRASAL_SENTENCES_M1, PHRASAL_WORDS_M1, SPEAKERS_M1, WORDS_M1 } from './data-m1';
-import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, src, text, widget } from './kit';
+import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, src, text, widget, listenTask } from './kit';
 
 const mcq = mcqMaker();
 const NATIVE = 'https://www.native-english.ru/grammar/';
@@ -131,13 +131,16 @@ const EXAM_ITEMS: QuizItem[] = [
   mcq('x1.10', 'A colleague asks: “How long have you been in Lisbon?” Which answer is natural?', 'Since March. I came for the new job.', [['I am in Lisbon for three months.', 'The present simple with for sounds like a plan for the next three months.'], ['From three months.', 'A length of time takes for: for three months.']], 'Since + the starting point, then the past simple for the finished event: I came for the new job.'),
 ];
 
+/** The listening question of the check: a short recording, at most two plays, no text on screen. */
+const LISTEN = listenTask(mcq('x1.l1', 'Listen to Tom. What has he just done?', 'He has moved into a flat near the station.', [['He has started a new job today.', 'Tom has been working there since June, so the job is not new today.'], ['He has met a lot of new people.', 'Tom says: “I haven’t met many people yet.”']], 'Tom says: “I’ve just moved into a flat near the station.” Just + present perfect: it happened a short time ago.'), 'lst-m1');
+
 export const MODULE1_EXAM: Exam = {
   id: `${BLOCK}.m1.check`,
   block: BLOCK,
   title: bi('Проверка модуля «Что с вами уже случалось»', 'Check: Life so far'),
-  intro: bi('Десять вопросов по всему модулю на новых фразах: present perfect и past simple, for и since, простая и длительная формы, фразовые глаголы и ответ на вопрос «как давно». Для зачёта нужно 70 % верных ответов, а пересдать проверку можно через сутки.', 'Ten new questions covering the whole module: the present perfect and the past simple, for and since, the simple and the continuous forms, phrasal verbs and answering “How long…?”. You need 70% to pass, and you can retake the check after 24 hours.'),
+  intro: bi('Десять вопросов по всему модулю на новых фразах: present perfect и past simple, for и since, простая и длительная формы, фразовые глаголы и ответ на вопрос «как давно». В конце есть вопрос на слух: вы слушаете короткую запись, текста которой нет на экране, и прослушать её можно не больше двух раз. Для зачёта нужно 70 % верных ответов, а пересдать проверку можно через сутки.', 'Ten new questions covering the whole module: the present perfect and the past simple, for and since, the simple and the continuous forms, phrasal verbs and answering “How long…?”. The last question is a listening question: you hear a short recording with no text on screen, and you can play it at most twice. You need 70% to pass, and you can retake the check after 24 hours.'),
   minutes: 15,
   pass: 0.7,
   allowedDocs: [],
-  tasks: EXAM_ITEMS.map((item) => ({ id: item.id.split('.').pop()!, weight: 1, kind: 'quiz' as const, item })),
+  tasks: [...EXAM_ITEMS.map((item) => ({ id: item.id.split('.').pop()!, weight: 1, kind: 'quiz' as const, item })), LISTEN],
 };
