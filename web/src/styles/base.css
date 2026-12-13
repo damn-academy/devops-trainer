@@ -211,4 +211,13 @@ input[type='range'] { accent-color: var(--ink); width: 100%; margin-inline: 0; b
   .md-table-scroll th:first-child, .md-table-scroll td:first-child { position: static; box-shadow: none; }
   .md-table-scroll th, .md-table-scroll td { min-width: 7rem; }
   .md-table-scroll.short-lead :is(th, td):first-child { position: sticky; min-width: 0; box-shadow: 2px 0 3px var(--line); }
+  /* A prose table opted into cards: each row becomes a card, each cell carries its column name. */
+  .md-table-scroll.cards { overflow-x: visible; }
+  .md-table-scroll.cards :is(table, tbody, tr, td) { display: block; width: auto; }
+  .md-table-scroll.cards thead { display: none; }
+  .md-table-scroll.cards tr { border: 1px solid var(--line); border-radius: var(--r, 6px); margin-block: .75em; }
+  .md-table-scroll.cards td, .md-table-scroll.cards td:first-child { position: static; min-width: 0; border: 0; box-shadow: none; padding: .35em .75em; text-align: left !important; }
+  .md-table-scroll.cards td:first-child { font-weight: 600; padding-top: .6em; }
+  .md-table-scroll.cards td:not(:first-child)::before { content: attr(data-label); display: block; font-size: .85em; color: var(--muted, inherit); }
+  .md-table-scroll.cards td:last-child { padding-bottom: .6em; }
 }

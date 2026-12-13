@@ -6,15 +6,34 @@
 // it works, Released=True after the install, Ready=True once every applied
 // object with a Ready condition reports it (helm-controller's kstatus wait).
 //
+// Post-install and post-upgrade hooks run as helm runs them: before-hook-creation
+// deletes the previous run, the release waits for hook Jobs, and hook-succeeded
+// deletes them afterwards.
+//
 // Not modelled: charts other than the bundled ones (their releases stay
 // Ready=False with a message saying so), upgrades that change values other
 // than the substituted ones, pre-delete hooks, release Secrets.
 
 import { apiPath, Kube, now, setCondition, type Obj } from './client';
+import { parseNamespaceValues, tenantNamespace, tenantObjects } from './tenant';
+import { accountName } from './credentials';
+
+/** A value of a chart the emulator substitutes: `token` in the manifest becomes the value at `path` of the release's values. */
+export interface ChartSubst {
+  token: string;
+  /** Dot path into the values, e.g. `disks.0.name`. */
+  path: string;
+  default: string;
+  /** How the value is written in place of the token, `{}` being the value (default: the value itself). */
+  template?: string;
+  /** The token is a rendered line, not a value helm was given. */
+  fixed?: boolean;
+}
 
 export interface BundleChart {
   prefix: string;
   manifest: string;
+  subst?: ChartSubst[];
   /** The chart's name, and its version as helm-controller reports it (0.0.0+<digest>). */
   chart?: string;
   version?: string;
@@ -27,6 +46,10 @@ export interface Bundle {
   crds: string;
   platform: string;
   definitions: string;
+  /** The cluster instance types and preferences of KubeVirt (kubevirt-instancetypes). */
+  kubevirt?: string;
+  /** The platform's PackageSources and Packages (packages/core/platform with the isp-full values) and the platform Package itself. */
+  packages?: string;
   charts: Record<string, BundleChart>;
 }
 
@@ -35,13 +58,22 @@ type Kubectl = (args: string[], stdin?: string) => Promise<{ stdout: string; std
 const FINALIZER = 'finalizers.fluxcd.io';
 const docs = (t: string) => t.split(/^---\s*$/m).map((d) => d.trim()).filter((d) => /^kind:/m.test(d));
 const isHook = (d: string) => /^\s+helm\.sh\/hook:\s*(\S+)/m.exec(d)?.[1];
+const hookPolicy = (d: string) => /^\s+helm\.sh\/hook-delete-policy:\s*(.+)$/m.exec(d)?.[1] ?? '';
 
 /** Which bundled chart a HelmRelease installs. */
 export function chartFor(hr: Obj, bundle: Bundle): string | undefined {
   if (hr.metadata.name === 'tenant-root' && hr.metadata.namespace === 'tenant-root') return 'tenant-root';
+  if (hr.metadata.name === 'info' && bundle.charts.info && /-info-application-/.test(hr.spec?.chartRef?.name ?? '')) return 'info';
   const ref: string = hr.spec?.chartRef?.name ?? '';
   const m = /^cozystack-([a-z0-9-]+?)-application-[a-z0-9]+-[a-z0-9-]+$/.exec(ref);
   return m && bundle.charts[m[1]] ? m[1] : undefined;
+}
+
+/** A value at a dot path (`disks.0.name`) of the release's values. */
+function valueAt(values: Obj, path: string): unknown {
+  let v: unknown = values;
+  for (const k of path.split('.')) v = v && typeof v === 'object' ? (v as Obj)[k] : undefined;
+  return v;
 }
 
 /** The chart's manifest for this release: tokens replaced by its name, namespace and values. */
@@ -49,13 +81,47 @@ export function renderRelease(hr: Obj, chart: BundleChart, tokens: Bundle['token
   const name = String(hr.metadata.name).slice(chart.prefix.length);
   const ns: string = hr.metadata.namespace;
   const v = hr.spec?.values ?? {};
-  // The tenant chart was rendered in namespace tenant-<token>.
-  return chart.manifest
+  let m = chart.manifest;
+  for (const s of chart.subst ?? []) {
+    const raw = valueAt(v, s.path);
+    const val = raw === undefined || raw === null ? s.default : String(raw);
+    m = m.replaceAll(s.token, s.template ? s.template.replace('{}', val) : val);
+  }
+  // The tenant chart was rendered in namespace tenant-<token>: its own namespace follows the chart's naming rule.
+  return uniqueSubjects(m
+    .replaceAll(`tenant-${tokens.namespace}-${tokens.name}`, tenantNamespace(name, ns))
     .replaceAll(`tenant-${tokens.namespace}`, ns)
     .replaceAll(tokens.namespace, ns)
     .replaceAll(tokens.name, name)
     .replaceAll(tokens.size, String(v.size ?? '10Gi'))
-    .replaceAll(tokens.replicas, String(v.replicas ?? 2));
+    .replaceAll(tokens.replicas, String(v.replicas ?? 2)));
+}
+
+/**
+ * The subjects of a RoleBinding, each once. The tenant chart was rendered
+ * for a tenant two levels below root, so its bindings name the parent, the
+ * tenant and root; for a tenant directly in root the parent becomes root,
+ * which cozy-lib (allParentTenantsAndThis) would have listed only once, at
+ * the end. A repeated subject keeps its last place, as in goldens 09.
+ */
+export function uniqueSubjects(manifest: string): string {
+  return manifest.split('\n---').map((doc) => {
+    if (!/^kind: (Cluster)?RoleBinding$/m.test(doc)) return doc;
+    const lines = doc.split('\n');
+    const at = lines.findIndex((l) => /^subjects:\s*$/.test(l));
+    if (at < 0) return doc;
+    let end = at + 1;
+    while (end < lines.length && (lines[end] === '' || /^\s/.test(lines[end]) || /^- /.test(lines[end]))) end++;
+    const items: string[][] = [];
+    for (const l of lines.slice(at + 1, end)) {
+      if (/^\s*- /.test(l)) items.push([l]);
+      else if (items.length && l.trim()) items[items.length - 1].push(l);
+    }
+    const key = (it: string[]) => it.map((l) => l.trim().replace(/^- /, '')).sort().join('|');
+    const keep = items.filter((it, i) => !items.slice(i + 1).some((later) => key(later) === key(it)));
+    if (keep.length === items.length) return doc;
+    return [...lines.slice(0, at + 1), ...keep.flat(), ...lines.slice(end)].join('\n');
+  }).join('\n---');
 }
 
 /**
@@ -92,10 +158,75 @@ export function metadataField(doc: string, field: string): string | undefined {
   return undefined;
 }
 
+/**
+ * templates/credentials.yaml of the postgres chart: one CredentialTemplate per
+ * user, named <release>.<account>. The bundle renders the chart without
+ * users, so these come from the release's values here; helm's release
+ * annotations are what cozystack-api finds the release by.
+ */
+export function credentialTemplates(hr: Obj): string[] {
+  const users = Object.keys(hr.spec?.values?.users ?? {});
+  return users.map((u) => `apiVersion: cozystack.io/v1alpha1
+kind: CredentialTemplate
+metadata:
+  name: ${JSON.stringify(`${hr.metadata.name}.${accountName(u)}`)}
+  annotations:
+    meta.helm.sh/release-name: ${JSON.stringify(hr.metadata.name)}
+    meta.helm.sh/release-namespace: ${JSON.stringify(hr.metadata.namespace)}
+spec:
+  username: ${JSON.stringify(u)}
+  format:
+    name: scram-sha-256
+  secret:
+    labels:
+      cnpg.io/reload: "true"`);
+}
+
 export interface HelmEmulator { stop(): void }
 
 export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, chartVersion: string, onLog: (s: string) => void = () => {}): HelmEmulator {
   const busy = new Set<string>();
+  // The release's documents. A tenant's namespace, values Secret and quota
+  // depend on the parent (its cozystack-values Secret, as the HelmRelease's
+  // valuesFrom hands it to the chart) and are written by tenant.ts.
+  const releaseDocs = async (hr: Obj, chartName: string): Promise<string[]> => {
+    const all = docs(renderRelease(hr, bundle.charts[chartName], bundle.tokens));
+    if (chartName === 'postgres') return [...all, ...credentialTemplates(hr)];
+    if (chartName !== 'tenant') return all;
+    const ns: string = hr.metadata.namespace;
+    const own = tenantNamespace(String(hr.metadata.name).replace(/^tenant-/, ''), ns);
+    const secret = await kube.getOr(`/api/v1/namespaces/${ns}/secrets/cozystack-values`);
+    const yaml = secret?.data?.['values.yaml'] ? atob(secret.data['values.yaml']) : '';
+    const parentNs = await kube.getOr(`/api/v1/namespaces/${ns}`);
+    const mine = tenantObjects(hr, parseNamespaceValues(yaml), parentNs?.metadata?.uid);
+    const replaced = all.filter((d) => !(/^kind:\s*Namespace\s*$/m.test(d) && metadataField(d, 'name') === own) && !(/^kind:\s*Secret\s*$/m.test(d) && metadataField(d, 'name') === 'cozystack-values'));
+    return [...mine, ...replaced];
+  };
+  // A user taken out of the values loses its template (helm deletes what the new manifest no longer has).
+  const pruneTemplates = async (hr: Obj, applied: string[]) => {
+    const keep = new Set(applied.filter((d) => /^kind:\s*CredentialTemplate\s*$/m.test(d)).map((d) => metadataField(d, 'name')));
+    const list = ((await kube.get(apiPath('cozystack.io/v1alpha1', 'credentialtemplates', hr.metadata.namespace)).catch(() => ({ items: [] }))).items ?? []) as Obj[];
+    for (const t of list) {
+      if (t.metadata.annotations?.['meta.helm.sh/release-name'] === hr.metadata.name && !keep.has(t.metadata.name)) await kube.del(apiPath('cozystack.io/v1alpha1', 'credentialtemplates', t.metadata.namespace, t.metadata.name));
+    }
+  };
+  // helm waits for each hook Job until its Complete or Failed condition; the first failure fails the hook phase.
+  const waitJobs = async (ns: string, set: string[], ms: number): Promise<string | undefined> => {
+    const jobs = set.filter((d) => /^kind:\s*Job\s*$/m.test(d)).map((d) => ({ ns: metadataField(d, 'namespace') ?? ns, name: metadataField(d, 'name') ?? '' }));
+    const deadline = Date.now() + ms;
+    for (const j of jobs) {
+      for (;;) {
+        const r = hookJobResult(await kube.getOr(apiPath('batch/v1', 'jobs', j.ns, j.name)), j.name);
+        if (r.done) {
+          if (r.error) return r.error;
+          break;
+        }
+        if (Date.now() > deadline) return 'timed out waiting for the condition';
+        await new Promise((r2) => setTimeout(r2, 1000));
+      }
+    }
+    return undefined;
+  };
   const status = (hr: Obj, patch: Obj) => kube.merge(apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', hr.metadata.namespace, hr.metadata.name, 'status'), { status: patch });
 
   const reconcile = async (hr: Obj) => {
@@ -138,7 +269,9 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
         'app.kubernetes.io/managed-by': 'Helm', 'helm.toolkit.fluxcd.io/name': hr.metadata.name, 'helm.toolkit.fluxcd.io/namespace': hr.metadata.namespace,
         ...Object.fromEntries(Object.entries(hrLabels).filter(([k]) => k.startsWith('apps.cozystack.io/application.'))),
       };
-      const rendered = docs(renderRelease(hr, chart, bundle.tokens)).map((d) => withLabels(d, labels));
+      // Namespaces get helm-controller's labels only (transcript 02), not the application's.
+      const nsLabels = Object.fromEntries(Object.entries(labels).filter(([k]) => !k.startsWith('apps.cozystack.io/')));
+      const rendered = (await releaseDocs(hr, chartName)).map((d) => withLabels(d, /^kind:\s*Namespace\s*$/m.test(d) ? nsLabels : labels));
       const main = rendered.filter((d) => !isHook(d));
       const post = rendered.filter((d) => /post-(install|upgrade)/.test(isHook(d) ?? ''));
       const skipped: string[] = [];
@@ -157,8 +290,33 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
           }
         }
       };
+      const remove = async (set: string[]) => {
+        const groups = new Map<string, string[]>();
+        for (const d of set) {
+          const ns = metadataField(d, 'namespace') ?? hr.metadata.namespace;
+          groups.set(ns, [...(groups.get(ns) ?? []), d]);
+        }
+        for (const [ns, group] of groups) await kubectl(['delete', '--ignore-not-found', '--wait=false', '-n', ns, '-f', '-'], group.join('\n---\n'));
+      };
       await apply(main);
+      if (chartName === 'postgres') await pruneTemplates(hr, main);
+      // Post hooks, as helm runs them: the previous run's objects go first
+      // (before-hook-creation), the Jobs run to completion, and the objects
+      // whose policy says hook-succeeded are deleted, their pods with them.
+      await remove(post.filter((d) => /before-hook-creation/.test(hookPolicy(d))));
       await apply(post);
+      const hookError = await waitJobs(hr.metadata.namespace, post, durationMs(timeout));
+      if (hookError) {
+        // The release fails as helm fails it: the hook objects stay for inspection, the history entry says failed.
+        const failed = failedRelease({ action, ns: hr.metadata.namespace, name: hr.metadata.name, chart: `${realChart}@${version}`, phase: `post-${action}`, error: hookError, gen, previous: hr.status?.history?.[0] });
+        conds = setCondition(conds, failed.released);
+        conds = setCondition(conds, failed.ready);
+        conds = conds.filter((c) => c.type !== 'Reconciling');
+        await status(hr, { conditions: conds, observedGeneration: gen, history: [failed.history, ...(hr.status?.history ?? [])].slice(0, 5), failures: (hr.status?.failures ?? 0) + 1, [action === 'install' ? 'installFailures' : 'upgradeFailures']: ((action === 'install' ? hr.status?.installFailures : hr.status?.upgradeFailures) ?? 0) + 1 });
+        onLog(`${key}: ${failed.ready.message}`);
+        return;
+      }
+      await remove(post.filter((d) => /hook-succeeded/.test(hookPolicy(d))));
       if (skipped.length) onLog(`${key}: skipped ${skipped.length} objects whose kinds the tab does not serve`);
 
       const deployed = now();
@@ -168,12 +326,14 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       await status(hr, { conditions: conds, history });
 
       // kstatus wait: every applied object that has a Ready condition must report True.
+      // Here: the CloudNativePG Cluster, the CDI DataVolume and the KubeVirt VirtualMachine, the kinds whose emulators write Ready.
+      const plural: Record<string, string> = { Cluster: 'clusters', DataVolume: 'datavolumes', VirtualMachine: 'virtualmachines' };
       const waitFor = main.map((d) => ({ apiVersion: /^apiVersion:\s*(\S+)/m.exec(d)?.[1] ?? '', kind: /^kind:\s*(\S+)/m.exec(d)?.[1] ?? '', name: metadataField(d, 'name') ?? '' }))
-        .filter((o) => o.kind === 'Cluster' && o.apiVersion.startsWith('postgresql.cnpg.io'));
+        .filter((o) => (o.kind === 'Cluster' && o.apiVersion.startsWith('postgresql.cnpg.io')) || (o.kind === 'DataVolume' && o.apiVersion.startsWith('cdi.kubevirt.io')) || (o.kind === 'VirtualMachine' && o.apiVersion.startsWith('kubevirt.io')));
       const deadline = Date.now() + 10 * 60_000;
       for (const o of waitFor) {
         for (;;) {
-          const cur = await kube.getOr(apiPath(o.apiVersion, 'clusters', hr.metadata.namespace, o.name));
+          const cur = await kube.getOr(apiPath(o.apiVersion, plural[o.kind], hr.metadata.namespace, o.name));
           if ((cur?.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True')) break;
           if (Date.now() > deadline) throw new Error(`timed out waiting for ${o.kind}/${o.name}`);
           await new Promise((r) => setTimeout(r, 1000));
@@ -198,8 +358,15 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
     try {
       const name = chartFor(hr, bundle);
       if (name) {
-        const objs = docs(renderRelease(hr, bundle.charts[name], bundle.tokens)).filter((d) => !isHook(d));
-        await kubectl(['delete', '--ignore-not-found', '--wait=false', '-n', hr.metadata.namespace, '-f', '-'], objs.join('\n---\n'));
+        const objs = (await releaseDocs(hr, name)).filter((d) => !isHook(d));
+        // A tenant goes with its namespace; other releases delete their objects namespace by namespace.
+        const own = /^tenant/.test(name) ? objs.filter((d) => /^kind:\s*Namespace\s*$/m.test(d)) : objs;
+        const groups = new Map<string, string[]>();
+        for (const d of own) {
+          const ns = metadataField(d, 'namespace') ?? hr.metadata.namespace;
+          groups.set(ns, [...(groups.get(ns) ?? []), d]);
+        }
+        for (const [ns, group] of groups) await kubectl(['delete', '--ignore-not-found', '--wait=false', '-n', ns, '-f', '-'], group.join('\n---\n'));
       }
       await kube.merge(apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', hr.metadata.namespace, hr.metadata.name), { metadata: { finalizers: (hr.metadata.finalizers ?? []).filter((f: string) => f !== FINALIZER) } });
       onLog(`${key}: uninstalled`);
@@ -215,3 +382,42 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
   });
   return { stop };
 }
+
+/** Where a hook Job stands, as helm's wait reads it: its Complete or Failed condition. */
+export function hookJobResult(job: Obj | undefined, name: string): { done: boolean; error?: string } {
+  // A Job deleted meanwhile (ttlSecondsAfterFinished) has finished; helm no longer sees it.
+  if (!job) return { done: true };
+  const conds: Obj[] = job.status?.conditions ?? [];
+  const failed = conds.find((c) => c.type === 'Failed' && c.status === 'True');
+  if (failed) return { done: true, error: `job ${name} failed: ${failed.reason ?? 'BackoffLimitExceeded'}` };
+  if (conds.some((c) => c.type === 'Complete' && c.status === 'True')) return { done: true };
+  return { done: false };
+}
+
+/** A Flux duration (10m0s, 5m, 300s) in ms. */
+export function durationMs(d: string): number {
+  let ms = 0;
+  for (const [, n, u] of d.matchAll(/(\d+(?:\.\d+)?)(h|ms|m|s)/g)) ms += Number(n) * ({ h: 3_600_000, m: 60_000, s: 1000, ms: 1 } as Record<string, number>)[u];
+  return ms || 600_000;
+}
+
+/**
+ * The conditions and history entry helm-controller v1.5 writes when a hook
+ * phase fails: Released=False and Ready=False with InstallFailed or
+ * UpgradeFailed, and the message "Helm <action> failed for release
+ * <ns>/<name> with chart <chart>@<version>: failed <phase>: <error>".
+ */
+export function failedRelease(o: { action: 'install' | 'upgrade'; ns: string; name: string; chart: string; phase: string; error: string; gen: number; previous?: Obj }): { released: HelmCondition; ready: HelmCondition; history: Obj } {
+  const reason = o.action === 'install' ? 'InstallFailed' : 'UpgradeFailed';
+  const message = `Helm ${o.action} failed for release ${o.ns}/${o.name} with chart ${o.chart}: failed ${o.phase}: 1 error occurred:\n\t* ${o.error}`;
+  const t = now();
+  const [chartName, chartVersion] = o.chart.split('@');
+  return {
+    released: { type: 'Released', status: 'False', reason, message, observedGeneration: o.gen },
+    ready: { type: 'Ready', status: 'False', reason, message, observedGeneration: o.gen },
+    history: { action: o.action, apiVersion: 'v2', chartName, chartVersion, firstDeployed: o.previous?.firstDeployed ?? t, lastDeployed: t, name: o.name, namespace: o.ns, status: 'failed', version: (o.previous?.version ?? 0) + 1 },
+  };
+}
+
+/** A condition as helm-controller writes it. */
+export interface HelmCondition { type: string; status: string; reason: string; message: string; observedGeneration?: number }

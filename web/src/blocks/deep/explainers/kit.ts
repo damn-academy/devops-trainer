@@ -152,6 +152,22 @@ export interface Scene<S> {
   /** One sentence: what changed and why. */
   delta?(prev: Frame<S>[], next: Frame<S>[], c: Change, p0: Params, p1: Params): Bi | null;
   /** Where to go after an action: default is the first frame that differs. */
+  /** Where to go after a knob or a break changes: the index of the frame that shows its effect (default: stay on the same frame). */
+  jump?(c: Change, frames: Frame<S>[], p: Params): number | undefined;
+  /** Breaks exclude each other: they are drawn as radio buttons, with this label for "none". */
+  exclusiveBreaks?: Bi;
+  /** Breaks stay locked until the learner has reached the frame with this id (the model is built). */
+  breaksAfter?: string;
+  /** The line under locked breaks. */
+  breaksLocked?: Bi;
+  /** The line shown when the walkthrough is complete: what to try next in this scene. */
+  done?: Bi;
+  /** The element card opens right under the drawing, above the outputs. */
+  cardUnderStage?: boolean;
+  /** On a phone: knobs fold into one line above the drawing, and only the step buttons stick to the top. */
+  compactPhone?: boolean;
+  /** On a phone: the drawing keeps its natural size and scrolls sideways (a drawn scene that does not fold). */
+  scrollOnPhone?: boolean;
 }
 
 export interface SceneApi {
@@ -184,6 +200,7 @@ export const L = {
   hint: bi('Нажмите на любой элемент схемы, и появится карточка с его объяснением.', 'Click any element of the diagram to open a card that explains it.'),
   done: bi('Просмотр завершён. Можно продолжить сравнивать параметры.', 'Walkthrough complete. You can continue comparing parameters.'),
   actions: bi('Действия', 'Actions'),
+  controls: bi('Ручки и переключатели', 'Knobs and switches'),
 };
 
 /** How long a caption stays on screen while playing: about 45 ms per character, 3–14 s. */
@@ -286,6 +303,8 @@ export function inline(str: string): (Node | string)[] {
 interface Pending {
   ask: Ask;
   apply(): void;
+  /** The change the prediction waits on: the controls show it as already made. */
+  change?: Change;
 }
 
 export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: ExplainerCtx): Mounted {
@@ -305,6 +324,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   const firstCount = frames.length;
   let complete = false;
   let narrow = false;
+  let breaksOpen = !scene.breaksAfter;
+  let foldOpen = false;
 
   const title = scene.titleFor?.(p) ?? scene.title;
   // The control a drag stands for: the same action or knob a keyboard user presses.
@@ -395,6 +416,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     const p0 = { ...p };
     if (patch) Object.assign(p, patch);
     if (c.kind === 'param') p[c.id] = c.value;
+    if (c.kind === 'break' && c.on && scene.exclusiveBreaks) broken.clear();
     if (c.kind === 'break') (c.on ? broken.add(c.id) : broken.delete(c.id));
     frames = scene.run(p, broken);
     deltaText = scene.delta?.(before, frames, c, p0, p) ?? null;
@@ -413,6 +435,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       index = same >= 0 ? same : Math.min(index, frames.length - 1);
       animate = false;
     }
+    const to = c.kind === 'param' || c.kind === 'break' ? scene.jump?.(c, frames, p) : undefined;
+    if (to !== undefined && to >= 0) index = Math.min(to, frames.length - 1);
     // A living scene moves its things into the new state: the stage compares what it shows with the new frame.
     if (stage) {
       animate = !calm();
@@ -429,7 +453,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       const ask = scene.asks?.find((a) => !asked.has(a.id) && a.trigger(c, { ...p, ...(patch ?? {}) }));
       if (ask) {
         asked.add(ask.id);
-        pending = { ask, apply: () => { applyChange(c, patch); render(); } };
+        pending = { ask, apply: () => { applyChange(c, patch); render(); }, change: c };
         render();
         return;
       }
@@ -467,13 +491,23 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   };
 
   // A story may move a knob's quantity itself (versions on the ladder): the control shows the value of the frame.
-  const shownParams = (): Params => ({ ...p, ...(scene.knobsFor?.(frames[index], p) ?? {}) });
+  const shownParams = (): Params => {
+    const c = pending?.change;
+    return { ...p, ...(scene.knobsFor?.(frames[index], p) ?? {}), ...(c?.kind === 'param' ? { [c.id]: c.value } : {}) };
+  };
+  /** Breaks as the controls show them: with the one a prediction waits on. */
+  const shownBroken = (): Set<string> => {
+    const c = pending?.change;
+    const out = new Set(c?.kind === 'break' && c.on && scene.exclusiveBreaks ? [] : broken);
+    if (c?.kind === 'break') (c.on ? out.add(c.id) : out.delete(c.id));
+    return out;
+  };
   const knobEl = (k: Knob): HTMLElement => {
     const p = shownParams();
     const id = `${scene.id}-${k.id}`;
     if (k.kind === 'toggle') {
       return h('label.dx-knob.dx-toggle', {},
-        h('input', { type: 'checkbox', id, checked: !!p[k.id], onchange: (e: Event) => api.change({ kind: 'param', id: k.id, value: (e.target as HTMLInputElement).checked }) }),
+        h('input', { type: 'checkbox', id, checked: !!p[k.id], disabled: !!pending, onchange: (e: Event) => api.change({ kind: 'param', id: k.id, value: (e.target as HTMLInputElement).checked }) }),
         h('span', {}, t(k.label)));
     }
     if (k.kind === 'choice') {
@@ -481,14 +515,14 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
         h('legend', {}, t(k.label)),
         h('div.segmented', { role: 'radiogroup' },
           ...(k.options ?? []).map((o) => h('label', {},
-            h('input', { type: 'radio', name: id, value: o.id, checked: p[k.id] === o.id, onchange: () => api.change({ kind: 'param', id: k.id, value: o.id }) }),
+            h('input', { type: 'radio', name: id, value: o.id, checked: p[k.id] === o.id, disabled: !!pending, onchange: () => api.change({ kind: 'param', id: k.id, value: o.id }) }),
             h('span', {}, t(o.label))))));
     }
     const show = (v: Val) => `${k.format ? k.format(Number(v)) : v}${k.unit ? ' ' + t(k.unit) : ''}`;
     const out = h('output.dx-knob-val', {}, show(p[k.id]));
     return h('label.dx-knob.dx-range', {},
       h('span.dx-knob-label', {}, t(k.label), ' ', out),
-      h('input', { type: 'range', id, min: k.min ?? 0, max: k.max ?? 100, step: k.step ?? 1, value: String(p[k.id]),
+      h('input', { type: 'range', id, disabled: !!pending, min: k.min ?? 0, max: k.max ?? 100, step: k.step ?? 1, value: String(p[k.id]),
         'aria-valuetext': show(p[k.id]),
         oninput: (e: Event) => { out.textContent = show((e.target as HTMLInputElement).value); },
         onchange: (e: Event) => api.change({ kind: 'param', id: k.id, value: Number((e.target as HTMLInputElement).value) }) }));
@@ -499,6 +533,18 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     ctx.record({ kind: 'x.explainer.card', explainer: scene.id, card: id });
     render();
     if (card) (wrapEl.querySelector('.dx-card') as HTMLElement | null)?.focus();
+  };
+
+  const cardEl = () => {
+    if (!card || !scene.cards[card]) return;
+    const c = scene.cards[card];
+    const extra = scene.cardExtra?.(card, frames[index], p, api);
+    wrapEl.append(h('div.dx-card', { tabindex: -1, role: 'region', 'aria-label': t(c.title) },
+      h('div.dx-card-head', {}, h('h4', {}, t(c.title)), h('button.btn.ghost.small', { type: 'button', 'aria-label': t(L.close), onclick: () => { card = null; render(); } }, '✕')),
+      h('p', {}, ...inline(t(c.what))),
+      h('p', {}, h('strong', {}, `${t(c.whoLabel ?? L.cardWho)}. `), ...inline(t(c.who))),
+      c.see ? h('p', {}, h('strong', {}, `${t(L.cardSee)}: `), h('code', {}, c.see)) : null,
+      extra));
   };
 
   const render = () => {
@@ -523,12 +569,34 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     if (acts.length) panel.append(h('div.dx-group', {}, h('p.dx-group-title', {}, t(L.actions)),
       ...acts.map((a) => h('button.btn.small', { type: 'button', 'data-dx-key': `act-${a.id}`, onclick: () => act(a) }, t(a.label)))));
     const brks = (scene.breaks ?? []).filter((b) => !b.when || b.when(p));
+    if (scene.breaksAfter && !breaksOpen) {
+      const at = frames.findIndex((x) => x.id === scene.breaksAfter);
+      if (at >= 0 && [...seen].some((i) => i >= at)) breaksOpen = true;
+    }
+    const shown = shownBroken();
+    const locked = !breaksOpen || !!pending;
+    const brkName = `${scene.id}-brk`;
     if (brks.length) panel.append(h('div.dx-group.dx-breaks', {}, h('p.dx-group-title', {}, t(scene.breakTitle ?? L.breakIt)),
+      scene.exclusiveBreaks
+        ? h('label.dx-knob.dx-toggle', {},
+          h('input', { type: 'radio', name: brkName, checked: !brks.some((b) => shown.has(b.id)), disabled: locked, 'data-dx-key': 'brk-none',
+            onchange: () => { const on = brks.find((b) => broken.has(b.id)); if (on) api.change({ kind: 'break', id: on.id, on: false }); } }),
+          h('span', {}, t(scene.exclusiveBreaks)))
+        : null,
       ...brks.map((b) => h('label.dx-knob.dx-toggle', {},
-        h('input', { type: 'checkbox', checked: broken.has(b.id), 'data-dx-key': `brk-${b.id}`, onchange: (e: Event) => api.change({ kind: 'break', id: b.id, on: (e.target as HTMLInputElement).checked }) }),
-        h('span', {}, t(b.label))))));
-    // On a phone the drawing comes first and the controls follow it.
+        scene.exclusiveBreaks
+          ? h('input', { type: 'radio', name: brkName, checked: shown.has(b.id), disabled: locked, 'data-dx-key': `brk-${b.id}`, onchange: () => api.change({ kind: 'break', id: b.id, on: true }) })
+          : h('input', { type: 'checkbox', checked: shown.has(b.id), disabled: locked, 'data-dx-key': `brk-${b.id}`, onchange: (e: Event) => api.change({ kind: 'break', id: b.id, on: (e.target as HTMLInputElement).checked }) }),
+        h('span', {}, t(b.label)))),
+      !breaksOpen && scene.breaksLocked ? h('p.dx-lock', {}, t(scene.breaksLocked)) : null));
+    // On a phone the drawing comes first and the controls follow it; a compact scene folds them into one line above the drawing.
+    const compact = narrow && !!scene.compactPhone;
     if (!narrow) wrapEl.append(panel);
+    else if (compact && panel.childElementCount) {
+      const fold = h('details.dx-fold', { open: foldOpen }, h('summary', {}, t(L.controls)), panel);
+      fold.addEventListener('toggle', () => { foldOpen = (fold as HTMLDetailsElement).open; });
+      wrapEl.append(fold);
+    }
 
     if (deltaText) wrapEl.append(h('p.dx-delta', { role: 'status' }, h('strong', {}, `${t(L.changed)}. `), ...inline(t(deltaText))));
 
@@ -554,7 +622,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     // Step bar: sticky above the drawing, with the caption of the frame.
     const btn = (label: Bi, icon: string, on: () => void, dis: boolean, key: string) =>
       h('button.btn.small', { type: 'button', 'aria-label': t(label), title: t(label), disabled: dis || !!pending, 'data-dx-key': key, onclick: on }, icon);
-    const bar = h('div.dx-bar', {},
+    const caption = h('p.dx-caption', { 'aria-live': 'polite' }, ...inline(t(f.caption)));
+    const bar = h(`div.dx-bar${compact ? '.dx-bar-compact' : ''}`, {},
       h('div.dx-bar-btns', {},
         btn(L.first, '⏮', () => { stopPlay(); go(0); }, index === 0, 'first'),
         btn(L.back, '◀', () => { stopPlay(); go(index - 1); }, index === 0, 'back'),
@@ -562,8 +631,10 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
         btn(L.fwd, '▶', () => { stopPlay(); go(index + 1, true); }, index >= frames.length - 1, 'fwd'),
         stage?.hasTime && scene.time ? (stage.relabel(), stage.controls) : null,
         h('span.dx-count', {}, `${t(L.step)} ${index + 1} ${t(L.of)} ${frames.length}`)),
-      h('p.dx-caption', { 'aria-live': 'polite' }, ...inline(t(f.caption))));
+      compact ? null : caption);
     wrapEl.append(bar);
+    // On a phone a long caption would cover the drawing if it stuck to the top with the buttons: it flows under them.
+    if (compact) wrapEl.append(caption);
 
     // The drawing.
     const size = scene.size(narrow);
@@ -593,29 +664,23 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       node.addEventListener('click', (e) => { e.stopPropagation(); openCard(id); });
       node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCard(id); } });
     }
-    if (!stage) wrapEl.append(h('div.dx-stage', {}, svg));
+    const scroll = narrow && !!scene.scrollOnPhone;
+    if (scroll) svg.setAttribute('style', `width:${size.w}px;max-width:none`);
+    if (!stage) wrapEl.append(h(`div.dx-stage${scroll ? '.dx-scroll' : ''}`, {}, svg));
     wrapEl.append(h('p.dx-hint', {}, t(L.hint)));
+    if (scene.cardUnderStage) cardEl();
 
     if (f.stop) wrapEl.append(h('div.dx-stop', { role: 'status' }, h('p.dx-ask-title', {}, t(scene.stopTitle ?? L.stoppedAt)), h('pre.dx-tool', {}, f.stop.tool), h('p', {}, t(f.stop.note))));
 
     const below = scene.below?.(f, p, api, frames, index);
     if (below) wrapEl.append(below);
 
-    if (card && scene.cards[card]) {
-      const c = scene.cards[card];
-      const extra = scene.cardExtra?.(card, f, p, api);
-      wrapEl.append(h('div.dx-card', { tabindex: -1, role: 'region', 'aria-label': t(c.title) },
-        h('div.dx-card-head', {}, h('h4', {}, t(c.title)), h('button.btn.ghost.small', { type: 'button', 'aria-label': t(L.close), onclick: () => { card = null; render(); } }, '✕')),
-        h('p', {}, ...inline(t(c.what))),
-        h('p', {}, h('strong', {}, `${t(c.whoLabel ?? L.cardWho)}. `), ...inline(t(c.who))),
-        c.see ? h('p', {}, h('strong', {}, `${t(L.cardSee)}: `), h('code', {}, c.see)) : null,
-        extra));
-    }
+    if (!scene.cardUnderStage) cardEl();
 
-    if (narrow) wrapEl.append(panel);
+    if (narrow && !compact) wrapEl.append(panel);
     if (scene.legend?.length) wrapEl.append(h('details.dx-legend', { open: true }, h('summary', {}, t(L.legend)),
       h('ul', {}, ...scene.legend.map((l) => h('li', {}, h(`span.dx-sw.${l.cls}`, { 'aria-hidden': 'true' }), t(l.text))))));
-    if (complete) wrapEl.append(h('p.task-completion.lab-ok', { role: 'status' }, t(L.done)));
+    if (complete) wrapEl.append(h('p.task-completion.lab-ok', { role: 'status' }, t(scene.done ?? L.done)));
 
     if (keep) (wrapEl.querySelector(`[data-dx-key="${keep}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
     wrapEl.style.minHeight = '';

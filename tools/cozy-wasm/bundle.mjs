@@ -88,9 +88,58 @@ const render = (chart, prefix, ns, extra = []) => helm(['template', `${prefix}${
 // Chart revisions as a real Cozystack v1.8.0 reports them (helm-controller's
 // chartVersion is 0.0.0+<first 12 hex of the chart artifact's OCI digest>),
 // recorded on 2026-12-09 (course plan goldens/1.8.0, transcripts 02 and 03).
-const REVISIONS = { postgres: '0.0.0+746fab0ad290', tenant: '0.0.0+9aa47a033229' };
+const REVISIONS = { postgres: '0.0.0+746fab0ad290', tenant: '0.0.0+9aa47a033229', 'vm-disk': '0.0.0+aea640fb39be', 'vm-instance': '0.0.0+7a8ac962c5cb', info: '0.0.0+9292d850349d' };
 const appVersion = (chart) => /^appVersion:\s*"?([^"\n]+)"?/m.exec(read(`packages/apps/${chart}/Chart.yaml`))?.[1] ?? '';
+
+// vm-instance looks up the instance type, the preference and the disk's
+// DataVolume in the cluster and refuses to render without them; offline
+// (helm template) there is no cluster, so a copy of the chart answers those
+// three lookups as a cluster with the objects would. Nothing else changes.
+const vmInstanceChart = () => {
+  const dir = fs.mkdtempSync(path.join(OUT, 'vm-instance-'));
+  fs.cpSync(path.join(SRC, 'packages/apps/vm-instance'), dir, { recursive: true, dereference: true });
+  const file = path.join(dir, 'templates/vm.yaml');
+  let t = fs.readFileSync(file, 'utf8');
+  const swaps = [
+    ['(not (lookup "instancetype.kubevirt.io/v1beta1" "VirtualMachineClusterInstancetype" "" $instanceType))', 'false'],
+    ['(not (lookup "instancetype.kubevirt.io/v1beta1" "VirtualMachineClusterPreference" "" .Values.instanceProfile))', 'false'],
+    ['lookup "cdi.kubevirt.io/v1beta1" "DataVolume" $.Release.Namespace (printf "vm-disk-%s" $disk.name)', 'dict "metadata" (dict "annotations" (dict "vm-disk.cozystack.io/optical" "false"))'],
+  ];
+  for (const [from, to] of swaps) {
+    if (!t.includes(from)) throw new Error(`vm-instance/templates/vm.yaml changed: ${from}`);
+    t = t.replace(from, to);
+  }
+  fs.writeFileSync(file, t);
+  return dir;
+};
+// Values of the VM charts the emulator substitutes, besides name and namespace.
+const VM_TOKENS = {
+  'vm-disk': [
+    { token: 'https://qqurlqq.invalid/disk.img', path: 'source.http.url', default: '' },
+    { token: '97533Mi', path: 'storage', default: '5Gi' },
+    { token: 'qqscqq', path: 'storageClass', default: 'replicated' },
+  ],
+  'vm-instance': [
+    { token: 'qqitqq', path: 'instanceType', default: 'u1.medium' },
+    { token: 'qqprofqq', path: 'instanceProfile', default: 'ubuntu' },
+    { token: 'qqdiskqq', path: 'disks.0.name', default: '' },
+    // The schema allows only the real strategies: the rendered line itself is the token.
+    { token: 'runStrategy: "Always"', path: 'runStrategy', default: 'Always', template: 'runStrategy: "{}"', fixed: true },
+  ],
+};
+const vmDir = vmInstanceChart();
+const setArgs = (list) => list.filter((s) => !s.fixed).flatMap((s) => ['--set-string', `${s.path.replace(/\.(\d+)\./, '[$1].')}=${s.token}`]);
 const charts = {
+  'vm-disk': {
+    prefix: 'vm-disk-', chart: 'vm-disk', version: REVISIONS['vm-disk'], appVersion: appVersion('vm-disk'), subst: VM_TOKENS['vm-disk'],
+    manifest: render('vm-disk', 'vm-disk-', TOKENS.namespace, setArgs(VM_TOKENS['vm-disk'])),
+  },
+  'vm-instance': {
+    prefix: 'vm-instance-', chart: 'vm-instance', version: REVISIONS['vm-instance'], appVersion: appVersion('vm-instance'), subst: VM_TOKENS['vm-instance'],
+    manifest: helm(['template', `vm-instance-${TOKENS.name}`, vmDir, '-n', TOKENS.namespace, '-f', values0, ...setArgs(VM_TOKENS['vm-instance'])]),
+  },
+  // The tenant's own info module (packages/extra/info), installed by the tenant chart's HelmRelease `info`.
+  info: { prefix: '', chart: 'info', version: REVISIONS.info, appVersion: '', manifest: helm(['template', 'info', 'packages/extra/info', '-n', TOKENS.namespace, '-f', values0]) },
   postgres: {
     prefix: 'postgres-', chart: 'postgres', version: REVISIONS.postgres, appVersion: appVersion('postgres'),
     manifest: render('postgres', 'postgres-', TOKENS.namespace, ['--set', `replicas=${TOKENS.replicas}`, '--set', `size=${TOKENS.size}`]),
@@ -102,9 +151,54 @@ const charts = {
 };
 fs.rmSync(clusterFile);
 fs.rmSync(values0);
+fs.rmSync(vmDir, { recursive: true, force: true });
+
+// The cluster-wide instance types and preferences VMInstance refers to
+// (u1.small, cirros…), as the kubevirt-instancetypes package installs them.
+const kubevirt = docs(helm(['template', 'kubevirt-instancetypes', 'packages/system/kubevirt-instancetypes']))
+  .filter((d) => /^VirtualMachineCluster(Instancetype|Preference)$/.test(kindOf(d) ?? ''));
+
+// The platform's PackageSources and Packages: packages/core/platform rendered
+// with the isp-full values, as on the recorded platform (transcript 01). The
+// chart's repository.yaml looks up the installer's OCIRepository, which only
+// exists in a cluster, so a copy of the chart without it is rendered. The
+// platform Package itself is created by the installer; it is the one of
+// goldens/1.8.0/yaml/live/platform-package.yaml with the tab's host.
+const platformDir = path.join(OUT, 'platform-chart');
+fs.cpSync(path.join(SRC, 'packages/core/platform'), platformDir, { recursive: true, dereference: true });
+fs.rmSync(path.join(platformDir, 'templates/repository.yaml'));
+const packages = docs(execFileSync(values.helm, ['template', 'cozystack-platform', platformDir, '-n', 'cozy-system', '-f', path.join(platformDir, 'values-isp-full.yaml')], { encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'] }))
+  .filter((d) => /^Package(Source)?$/.test(kindOf(d) ?? ''));
+fs.rmSync(platformDir, { recursive: true, force: true });
+packages.push(`apiVersion: cozystack.io/v1alpha1
+kind: Package
+metadata:
+  name: cozystack.cozystack-platform
+spec:
+  components:
+    platform:
+      values:
+        networking:
+          joinCIDR: 100.64.0.0/16
+          podCIDR: 10.244.0.0/16
+          podGateway: 10.244.0.1
+          serviceCIDR: 10.96.0.0/16
+        publishing:
+          apiServerEndpoint: https://api.example.org:443
+          exposedServices:
+          - dashboard
+          - api
+          host: example.org
+        scheduling:
+          globalAppTopologySpreadConstraints: |
+            topologySpreadConstraints:
+            - maxSkew: 1
+              topologyKey: kubernetes.io/hostname
+              whenUnsatisfiable: ScheduleAnyway
+  variant: isp-full`);
 
 const version = execFileSync('git', ['-C', SRC, 'describe', '--tags', '--match', 'v[0-9]*', '--abbrev=0'], { encoding: 'utf8' }).trim();
-const bundle = { format: 'dt.cozystack-bundle/v1', cozystack: version, tokens: TOKENS, crds: crds.join('\n---\n'), platform: basics.join('\n---\n'), definitions: definitions.join('\n---\n'), charts };
+const bundle = { format: 'dt.cozystack-bundle/v1', cozystack: version, tokens: TOKENS, crds: crds.join('\n---\n'), platform: basics.join('\n---\n'), definitions: definitions.join('\n---\n'), kubevirt: kubevirt.join('\n---\n'), packages: packages.join('\n---\n'), charts };
 const file = path.join(OUT, 'cozystack-bundle.json');
 fs.writeFileSync(file, JSON.stringify(bundle));
-console.log(`${file}: ${crds.length} CRDs, ${definitions.length} ApplicationDefinitions, ${basics.length} platform objects, charts ${Object.keys(charts).join(', ')}; ${fs.statSync(file).size} bytes`);
+console.log(`${file}: ${crds.length} CRDs, ${definitions.length} ApplicationDefinitions, ${basics.length} platform objects, ${kubevirt.length} instance types and preferences, ${packages.length} packages and package sources, charts ${Object.keys(charts).join(', ')}; ${fs.statSync(file).size} bytes`);

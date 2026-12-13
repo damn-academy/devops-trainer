@@ -21,6 +21,23 @@ export function databaseFor(cluster: string): Promise<PGlite> {
   return db;
 }
 
+/** Tables and their row counts in every database opened so far, by "<namespace>/<cluster>" (the lab facts). */
+export async function sqlFacts(): Promise<Record<string, Record<string, number>>> {
+  const out: Record<string, Record<string, number>> = {};
+  for (const [key, p] of dbs) {
+    const db = await p.catch(() => undefined);
+    if (!db) continue;
+    const tables = await db.query<{ s: string; t: string }>(`SELECT n.nspname AS s, c.relname AS t FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind = 'r' AND n.nspname NOT IN ('pg_catalog', 'information_schema')`).catch(() => ({ rows: [] as { s: string; t: string }[] }));
+    const counts: Record<string, number> = {};
+    for (const { s, t } of tables.rows) {
+      const r = await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM "${s.replace(/"/g, '""')}"."${t.replace(/"/g, '""')}"`).catch(() => ({ rows: [{ n: 0 }] }));
+      counts[s === 'public' ? t : `${s}.${t}`] = Number(r.rows[0]?.n ?? 0);
+    }
+    out[key] = counts;
+  }
+  return out;
+}
+
 /** int2, int4, int8, oid, float4, float8, numeric */
 const NUMERIC = new Set([21, 23, 20, 26, 700, 701, 1700]);
 

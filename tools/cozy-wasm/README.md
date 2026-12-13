@@ -18,7 +18,7 @@ and the go/no-go are in the course plan's `SPIKE.md`.
 | `src/main_js.go` | JavaScript API of cozy.wasm (`globalThis.cozyWasm`): start cozystack-api with flags, wait for `/readyz`, byte bridges |
 | `src/pki.go` | Front-proxy CA, front-proxy client and serving certificates, written into the tab's shared in-memory file system |
 | `build.sh` | Clones cozystack at the release tag, builds cozy.wasm, the bundle and the console |
-| `bundle.mjs` | Writes `cozystack-bundle.json`: CRDs, ApplicationDefinitions, platform objects, pre-rendered charts |
+| `bundle.mjs` | Writes `cozystack-bundle.json`: CRDs, ApplicationDefinitions, platform objects, Packages and PackageSources, pre-rendered charts |
 | `publish.mjs` | Lays out `/cozystack-kw/` for the site and prints the sizes |
 | `console-shim.js` | First script of the console page: sends its `/api` and `/apis` calls to the parent page |
 
@@ -95,6 +95,44 @@ seconds, the console 6 s. Then `npm run dev` in `web/` and open
 `/#/sandbox/cozystack`. The page takes kube.wasm from the published node
 (`/rv64/node/node.json`) when the site has one, and from `/cozystack-kw/`
 otherwise.
+
+The bundle carries the charts of `tenant`, `tenant-root`, `postgres`,
+`vm-disk`, `vm-instance` and `info`, rendered by real helm with tokens the
+helm-controller emulator replaces, and the instance types and preferences of
+`packages/system/kubevirt-instancetypes`. The copy of `vm-instance` that is
+rendered answers its three cluster lookups (instance type, preference,
+DataVolume) with fixed values, because `helm template` has no cluster;
+`bundle.mjs` stops if the template changed.
+
+It also carries the platform's PackageSources and Packages: the chart
+`packages/core/platform` rendered with `values-isp-full.yaml`, as on the
+recorded platform, without its `repository.yaml`, which looks up the
+installer's OCIRepository in a live cluster. The platform Package itself is
+the installer's object; the bundle carries the one of
+`goldens/1.8.0/yaml/live/platform-package.yaml` with the tab's host
+`example.org`. The tab writes their status once at boot (`packages.ts`).
+
+## Publishing on the site
+
+The files of `/cozystack-kw/` are not in git. `pack.sh` packs the directory
+`publish.mjs` wrote into one reproducible image layer
+(`usr/share/nginx/html/cozystack-kw/`, with `.gz` copies of the console's
+text files for `gzip_static`):
+
+```bash
+tools/cozy-wasm/pack.sh web/public/cozystack-kw /w/tmp/cozystack-kw.tar
+# LAYER <sha256> <bytes>
+crane append --platform linux/amd64 -f /w/tmp/cozystack-kw.tar \
+  -t <registry>:5000/sankofa/devops-trainer-cozystack:<version>
+crane digest <registry>:5000/sankofa/devops-trainer-cozystack:<version>
+```
+
+Write `sankofa/devops-trainer-cozystack@sha256:<digest>` into
+`deploy/cozystack-kw.ref`; `deploy/build/build.sh` appends the layer to the
+site image the way it appends the kube-wasm node. Without the file the site
+has no `/cozystack-kw/`, and the lab widget says the labs are not published
+on this site yet. `deploy/nginx.conf` serves the directory with the
+isolation headers, `application/wasm` and the `.gz` copies.
 
 ## Sizes (v1.8.0, Go 1.27.4, no method DCE overlay)
 
