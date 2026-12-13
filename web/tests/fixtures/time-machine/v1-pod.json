@@ -1,0 +1,165 @@
+{
+ "apiVersion": "v1",
+ "kind": "Pod",
+ "metadata": {
+  "creationTimestamp": "2026-12-13T03:45:28Z",
+  "generation": 1,
+  "labels": {
+   "app": "hello"
+  },
+  "name": "hello",
+  "namespace": "default",
+  "resourceVersion": "244",
+  "uid": "f901a772-bf38-4f22-891e-a3a6bbc8fd8e"
+ },
+ "spec": {
+  "containers": [
+   {
+    "image": "nginx",
+    "imagePullPolicy": "Always",
+    "name": "hello",
+    "ports": [
+     {
+      "containerPort": 80,
+      "protocol": "TCP"
+     }
+    ],
+    "resources": {},
+    "terminationMessagePath": "/dev/termination-log",
+    "terminationMessagePolicy": "File",
+    "volumeMounts": [
+     {
+      "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+      "name": "kube-api-access-hmbdz",
+      "readOnly": true
+     }
+    ]
+   }
+  ],
+  "dnsPolicy": "ClusterFirst",
+  "enableServiceLinks": true,
+  "nodeName": "node-1",
+  "preemptionPolicy": "PreemptLowerPriority",
+  "priority": 0,
+  "restartPolicy": "Always",
+  "schedulerName": "default-scheduler",
+  "securityContext": {},
+  "serviceAccount": "default",
+  "serviceAccountName": "default",
+  "terminationGracePeriodSeconds": 30,
+  "tolerations": [
+   {
+    "effect": "NoExecute",
+    "key": "node.kubernetes.io/not-ready",
+    "operator": "Exists",
+    "tolerationSeconds": 300
+   },
+   {
+    "effect": "NoExecute",
+    "key": "node.kubernetes.io/unreachable",
+    "operator": "Exists",
+    "tolerationSeconds": 300
+   }
+  ],
+  "volumes": [
+   {
+    "name": "kube-api-access-hmbdz",
+    "projected": {
+     "defaultMode": 420,
+     "sources": [
+      {
+       "serviceAccountToken": {
+        "expirationSeconds": 3607,
+        "path": "token"
+       }
+      },
+      {
+       "configMap": {
+        "items": [
+         {
+          "key": "ca.crt",
+          "path": "ca.crt"
+         }
+        ],
+        "name": "kube-root-ca.crt"
+       }
+      },
+      {
+       "downwardAPI": {
+        "items": [
+         {
+          "fieldRef": {
+           "apiVersion": "v1",
+           "fieldPath": "metadata.namespace"
+          },
+          "path": "namespace"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "status": {
+  "conditions": [
+   {
+    "lastProbeTime": null,
+    "lastTransitionTime": "2026-12-13T03:45:29Z",
+    "status": "True",
+    "type": "Initialized"
+   },
+   {
+    "lastProbeTime": null,
+    "lastTransitionTime": "2026-12-13T03:45:29Z",
+    "status": "True",
+    "type": "Ready"
+   },
+   {
+    "lastProbeTime": null,
+    "lastTransitionTime": "2026-12-13T03:45:29Z",
+    "status": "True",
+    "type": "ContainersReady"
+   },
+   {
+    "lastProbeTime": null,
+    "lastTransitionTime": "2026-12-13T03:45:29Z",
+    "status": "True",
+    "type": "PodScheduled"
+   }
+  ],
+  "containerStatuses": [
+   {
+    "containerID": "containerd://d0ea11e3d0ea11e3d0ea11e3d0ea11e3d0ea11e3d0ea11e3d0ea11e3d0ea11e3",
+    "image": "nginx",
+    "imageID": "docker-pullable://nginx",
+    "lastState": {},
+    "name": "hello",
+    "ready": true,
+    "restartCount": 0,
+    "started": true,
+    "state": {
+     "running": {
+      "startedAt": "2026-12-13T03:45:29Z"
+     }
+    }
+   }
+  ],
+  "hostIP": "10.240.0.11",
+  "hostIPs": [
+   {
+    "ip": "10.240.0.11"
+   }
+  ],
+  "phase": "Running",
+  "podIP": "10.244.1.2",
+  "podIPs": [
+   {
+    "ip": "10.244.1.2"
+   }
+  ],
+  "qosClass": "BestEffort",
+  "startTime": "2026-12-13T03:45:29Z"
+ }
+}
