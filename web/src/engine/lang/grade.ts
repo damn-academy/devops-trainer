@@ -281,8 +281,19 @@ const MAKE_PP = ['made', 'designed', 'painted', 'built', 'produced', 'sent', 'ch
  * (sell: "most of them sold in a day"). An active verb with no object right
  * before "by hand" ("they make by hand") is the other common slip.
  */
+/** Participles of work processes beyond making things, for the pair check below (built and pushed, tested and deployed). */
+const WORK_PP = [...MAKE_PP, 'pushed', 'deployed', 'merged', 'reviewed', 'released', 'installed', 'configured', 'updated', 'rolled out', 'cooked', 'mixed', 'cut', 'cleaned', 'written', 'signed', 'approved', 'stored', 'scanned', 'uploaded'];
+
 export function passiveWithoutBe(reply: string): string | null {
   const text = ` ${replyText(reply)} `;
+  // A noun followed by two participles joined with and, in a sentence with no be or have at all:
+  // "the container image built and pushed to the registry". A relative clause would need a main verb, which such a sentence lacks.
+  for (const sentence of reply.split(/[.!?;]+/)) {
+    const st = ` ${replyText(sentence)} `;
+    if (/\b(is|are|was|were|be|been|being|am|has|have|had|will|would|can|could|must|should|gets?|got)\b/.test(st)) continue;
+    const pair = st.match(new RegExp(String.raw`\b(the|a|an|our|my|their|this|that|each|every|then|first|after that|finally)\s+(\w+\s+){0,3}?(${WORK_PP.join('|')})\s+and\s+(${WORK_PP.join('|')})\b`));
+    if (pair) return pair[0].replace(/^(then|first|after that|finally)\s+/, '').trim();
+  }
   const noBe = text.match(new RegExp(String.raw`\b(it|they|everything|each one|all of them|most of them)\s+(${MAKE_PP.filter((w) => w !== 'sold').join('|')})\s+(by|in|from|at|here|there|on|to|for|last|yesterday)\b`));
   if (noBe) return noBe[0].trim();
   const noObject = text.match(new RegExp(String.raw`\b(it|they)\s+(make|build|produce|assemble|shape|press)(s|es)?\s+by hand\b`));

@@ -280,7 +280,11 @@ export function mountWrite(el: HTMLElement, p: WriteProps, ctx: WidgetCtx): Moun
   let done = false;
   return mountWriting(el, p.task, {
     draftKey: `lang.write.${ctx.lessonId}.${ctx.sectionId}`,
-    onPass: () => { if (!done) { done = true; ctx.complete(); } },
-    onScore: (score, how) => { if (how !== 'engine') ctx.record({ kind: 'x.lang.write', task: p.task.id, score, how }); },
+    // The lesson counts once the text passes the platform checks and has a rubric grade, from the AI or the learner's own.
+    onScore: (score, how) => {
+      if (how === 'engine' || score === null) return;
+      ctx.record({ kind: 'x.lang.write', task: p.task.id, score, how });
+      if (score > 0 && !done) { done = true; ctx.complete(); }
+    },
   });
 }

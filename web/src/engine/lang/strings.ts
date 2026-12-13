@@ -138,7 +138,7 @@ export const S = {
   writeCount: bi('Слов: {n}, нужно от {min} до {max}', 'Words: {n}; the task asks for {min} to {max}'),
   writeCheck: bi('Проверить текст', 'Check the text'),
   writeEngine: bi('Что проверила платформа', 'What the platform checked'),
-  writeEnginePass: bi('Длина и нужная грамматика на месте. Ниже можно получить оценку нейросети по рубрике и список ошибок, которые стоит исправить.', 'The length and the grammar the task needs are there. Below you can get an AI grade on the rubric and a list of mistakes worth fixing.'),
+  writeEnginePass: bi('Длина и нужная грамматика на месте. Остался последний шаг: оценка по рубрике. Ниже её можно получить у нейросети вместе со списком ошибок или поставить себе самим.', 'The length and the grammar the task needs are there. One step is left: the rubric grade. Below you can get it from your AI, with a list of mistakes worth fixing, or grade the text yourself.'),
   writeEngineMore: bi('Не всё на месте: исправьте отмеченное крестиком и проверьте ещё раз. Оценку нейросети можно получить и сейчас.', 'Something is missing: fix the points marked with a cross and check again. You can get the AI grade now as well.'),
   writeAiTitle: bi('Оценка по рубрике', 'The rubric grade'),
   writeAiHow: bi('Текст оценивает ваша нейросеть по критериям рубрики и пишет пояснения по-русски. Оценка выше единицы засчитывается, только если нейросеть привела дословную цитату из вашего текста.', 'Your AI grades the text on the criteria of the rubric and writes its notes in your interface language. A score above 1 counts only if the AI quotes your text word for word.'),

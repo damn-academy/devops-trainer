@@ -41,6 +41,12 @@ export const HONESTY = bi(
   'We do not watch you and do not check whether another tab is open. The exam checks the state of the system, not text: the service either answers or it does not. The built-in mentor is off here and only the official documentation is open — as at a real job and at the CKA. Choose the mode honestly. “Exam”: you work with the documentation only; this shows where you really are and closes the block. “Training”: any helpers you like; you get a full review, but the block does not close. If an AI does the task for you, you get a green tick and no skill, and at the interview you will be asked to do the same thing in front of people. Both modes are normal: training is never penalised.',
 );
 
+/** The free answer in a check: written without help, graded afterwards by the learner's AI or by the learner, at most half of it then. */
+export const CHECK_WRITE_NOTE = bi(
+  'Свободный ответ и в режиме «Экзамен» вы пишете сами. Готовый текст можно отдать своей нейросети: она не помогает писать, а только ставит оценку по рубрике и приносит полный балл за это задание. Если нейросети нет, оцените текст сами по той же рубрике; тогда задание приносит не больше половины своего балла, потому что собственные ошибки трудно заметить.',
+  'In “Exam” mode you still write the free answer on your own. You may then give the finished text to your AI: it does not help you write, it only grades the text on the rubric, and that grade can earn the full score of this task. Without an AI, grade the text yourself on the same rubric; the task then earns at most half its score, because your own mistakes are hard to see.',
+);
+
 export const CHECK_HONESTY = bi(
   'Мы не следим за вами и не проверяем, открыта ли у вас другая вкладка. Проверка показывает, что вы умеете без подсказок. Выберите режим честно. В режиме «Экзамен» вы отвечаете сами, без словаря, переводчика и нейросетей: так вы узнаете свой настоящий уровень, а сданная проверка засчитает уроки модуля. В режиме «Тренировка» можно пользоваться чем угодно, и после каждого ответа вы увидите разбор, но тренировочная попытка в курс не засчитывается. Оба режима нормальные, и за тренировку ничего не снимается.',
   'We do not watch you and do not check whether another tab is open. The check shows what you can do without help. Choose the mode honestly. In “Exam” mode you answer on your own, without a dictionary, a translator or AI: this shows your real level, and if you pass, the lessons of the module count as done. In “Training” mode you may use anything and see a review after each answer, but a training attempt does not count towards the course. Both modes are fine: training is never penalised.',
@@ -59,6 +65,7 @@ const E = {
   critical: bi('критическое: без него экзамен не сдан', 'critical: the exam fails without it'),
   beyond: bi('вне курса', 'beyond the course'),
   pts: bi('балл.', 'pts'),
+  earned: bi('{n} из {of}', '{n} of {of}'),
   gate: bi('Пересдача новым вариантом откроется {d}. Тренировка открыта всегда.', 'The retake with a new variant opens {d}. Training is always open.'),
   passedBefore: bi('Экзамен уже сдан. Можно пройти его ещё раз новым вариантом.', 'The exam is already passed. You can take it again with a new variant.'),
   submit: bi('Сдать практику', 'Submit the practice'),
@@ -148,6 +155,7 @@ export function examPage(id: string): Page {
         exam.allowedDocs.length ? h('li', {}, icon('doc'), ' ', `${t(E.allowed)}: `, exam.allowedDocs.join(', ')) : null,
       ),
       h('blockquote.ex2-honesty', {}, t(check ? CHECK_HONESTY : HONESTY)),
+      check && exam.tasks.some((x) => x.kind === 'write') ? h('p.ex2-honesty-write', {}, t(CHECK_WRITE_NOTE)) : null,
       gate.passed ? h('p.small', {}, t(E.passedBefore)) : null,
       !gate.allowed && gate.opensAt ? h('p.small.muted', {}, t(fmt(E.gate, { d: fmtDate(gate.opensAt) }))) : null,
       h(
@@ -346,8 +354,13 @@ export function examPage(id: string): Page {
         // Missed tasks come first, so a learner sees what to review without scrolling past the right ones.
         // The class is "miss", not "skip": .skip is the global skip link, which is moved off screen.
         ...[...tasks].sort((a, b) => Number((results.get(a.id) ?? 0) >= 1) - Number((results.get(b.id) ?? 0) >= 1)).map((x) => {
-          const ok = (results.get(x.id) ?? 0) >= 1;
-          return h('li', { class: ok ? 'ok' : x.critical ? 'err' : 'miss' }, h('span.st-icon', { 'aria-hidden': 'true' }, ok ? '✓' : '⨯'), h('div', {}, ...renderInline(taskTitle(x)), x.kind === 'quiz' ? referenceAnswer(x.item) : null), h('span.muted.small', {}, ` — ${count(x.weight, ['балл', 'балла', 'баллов'], ['point', 'points'])}${x.critical ? ', ' + t(E.critical) : ''}${x.beyond ? ', ' + t(E.beyond) : ''}`));
+          const r = results.get(x.id) ?? 0;
+          const ok = r >= 1;
+          // A task scored in part (a free answer graded on a rubric) says how much it earned, not just a cross.
+          const part = r > 0 && r < 1;
+          const earned = Math.round(r * x.weight * 10) / 10;
+          const worth = part ? t(fmt(E.earned, { n: String(earned).replace('.', lang() === 'ru' ? ',' : '.'), of: count(x.weight, ['балла', 'баллов', 'баллов'], ['point', 'points']) })) : count(x.weight, ['балл', 'балла', 'баллов'], ['point', 'points']);
+          return h('li', { class: ok ? 'ok' : part ? 'part' : x.critical ? 'err' : 'miss' }, h('span.st-icon', { 'aria-hidden': 'true' }, ok ? '✓' : part ? '◐' : '⨯'), h('div', {}, ...renderInline(taskTitle(x)), x.kind === 'quiz' ? referenceAnswer(x.item) : null), h('span.muted.small', {}, ` — ${worth}${x.critical ? ', ' + t(E.critical) : ''}${x.beyond ? ', ' + t(E.beyond) : ''}`));
         }),
       ),
       explain.length ? h('p', {}, t(proto.readinessMark ? E.ready : E.notReady)) : null,

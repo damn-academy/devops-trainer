@@ -228,3 +228,12 @@ describe('interactives review: the two worlds model', () => {
     expect(wish[wish.length - 1].caption.en).toContain('free weekend');
   });
 });
+
+describe('persona pass: findings kept as tests', () => {
+  it('flags a noun with two participles and no be in a process text', async () => {
+    const { passiveWithoutBe } = await import('../src/engine/lang/grade');
+    expect(passiveWithoutBe('First the code is reviewed. Then the container image built and pushed to the registry.')).toBe('the container image built and pushed');
+    expect(passiveWithoutBe('Then the container image is built and pushed to the registry.')).toBeNull();
+    expect(passiveWithoutBe('The lamps made here and sold abroad are expensive.')).toBeNull();
+  });
+});
