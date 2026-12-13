@@ -213,13 +213,13 @@ describe('interactives review: the two worlds model', () => {
   it('puts the result and the wish’s step back into the imagined world', () => {
     const view = { narrow: false } as never;
     const frames = runWorlds({ situation: 'portuguese', mode: 'if', likely: 'imagined' }, new Set());
-    const done = worldsScene.objects(frames[frames.length - 1], view);
+    const done = worldsScene.objects!(frames[frames.length - 1], view);
     const dream = done.find((o) => o.key === 'dream')!;
     const result = done.find((o) => o.key === 'result')!;
     expect(result.x!).toBeGreaterThanOrEqual(dream.x!);
     expect(result.y! + result.h!).toBeLessThanOrEqual(dream.y! + dream.h!);
     const wish = runWorlds({ situation: 'here', mode: 'wish' }, new Set());
-    const back = worldsScene.objects(wish[wish.length - 1], view).find((o) => o.key === 'verb-back')!;
+    const back = worldsScene.objects!(wish[wish.length - 1], view).find((o) => o.key === 'verb-back')!;
     expect(back.x!).toBeGreaterThanOrEqual(dream.x!);
   });
 
