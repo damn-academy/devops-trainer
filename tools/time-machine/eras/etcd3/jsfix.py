@@ -417,6 +417,8 @@ replace_in("vendor/github.com/ugorji/go/codec/gen.go",
 for rel in ("pkg/controller/node/nodecontroller.go", "pkg/controller/node/ipam/cidr_allocator.go",
             "pkg/controller/nodeipam/ipam/cidr_allocator.go"):
     replace_in(rel, "wait.Poll(10*time.Second, apiserverStartupGracePeriod", "wait.PollImmediate(10*time.Second, apiserverStartupGracePeriod")
+    # v1.21 to v1.32 name the interval nodePollInterval.
+    replace_in(rel, "wait.Poll(nodePollInterval, apiserverStartupGracePeriod", "wait.PollImmediate(nodePollInterval, apiserverStartupGracePeriod")
 
 # --- one process, several components -----------------------------------------
 # k8s.io/apiserver lets a process set up its signal handler once and panics on
@@ -493,6 +495,17 @@ for rel in ("staging/src/k8s.io/component-base/logs/api/v1/options.go",):
     # errors may have had no other use in the file.
     if exists(rel) and "tools/time-machine" in read(rel) and "var _ = errors.New" not in read(rel):
         write(rel, read(rel) + "\nvar _ = errors.New // tools/time-machine: keeps the import used\n")
+
+# kube-controller-manager v1.34 turns WatchListClient on by overriding the
+# feature gate's default, which fails once another component has added the
+# gates to its flags; then it panics. In one process the gate is set instead.
+replace_in("cmd/kube-controller-manager/app/options/options.go",
+           """		if err := utilfeature.DefaultMutableFeatureGate.OverrideDefaultAtVersion(featuregate.Feature(clientgofeaturegate.WatchListClient), true, ver); err != nil {
+			panic(""",
+           """		if err := utilfeature.DefaultMutableFeatureGate.OverrideDefaultAtVersion(featuregate.Feature(clientgofeaturegate.WatchListClient), true, ver); err != nil &&
+			// Several components in one process (tools/time-machine).
+			utilfeature.DefaultMutableFeatureGate.SetFromMap(map[string]bool{string(clientgofeaturegate.WatchListClient): true}) != nil {
+			panic(""")
 
 # v1.7 to ~v1.9 hostPath volume type checks: the linux/darwin variant reads
 # syscall.Stat_t, which GOOS=js has too.

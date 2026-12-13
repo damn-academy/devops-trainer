@@ -1,0 +1,75 @@
+diff --git a/staging/src/k8s.io/apiserver/pkg/server/openapi/openapi_handler.go b/staging/src/k8s.io/apiserver/pkg/server/openapi/openapi_handler.go
+index 1ed6e9a3..afca5d53 100644
+--- a/staging/src/k8s.io/apiserver/pkg/server/openapi/openapi_handler.go
++++ b/staging/src/k8s.io/apiserver/pkg/server/openapi/openapi_handler.go
+@@ -17,10 +17,13 @@ limitations under the License.
+ package openapi
+ 
+ import (
++	"sync"
++
+ 	"bytes"
+ 	"compress/gzip"
+ 	"encoding/json"
+ 	"fmt"
++	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
+ 	"mime"
+ 	"net/http"
+ 	"strings"
+@@ -41,6 +44,11 @@ type OpenAPIService struct {
+ 	specPbGz     []byte
+ 	lastModified time.Time
+ 	updateHooks  []func(*http.Request)
++
++	// The protobuf form is built when it is first asked for: the aggregator
++	// updates the spec for every APIService it registers, and building the
++	// protobuf each time takes most of the apiserver's start.
++	pbMu sync.Mutex
+ }
+ 
+ // RegisterOpenAPIService registers a handler to provides standard OpenAPI specification.
+@@ -98,13 +106,29 @@ func (o *OpenAPIService) getSwaggerBytes() []byte {
+ }
+ 
+ func (o *OpenAPIService) getSwaggerPbBytes() []byte {
++	o.buildPb()
+ 	return o.specPb
+ }
+ 
+ func (o *OpenAPIService) getSwaggerPbGzBytes() []byte {
++	o.buildPb()
+ 	return o.specPbGz
+ }
+ 
++func (o *OpenAPIService) buildPb() {
++	o.pbMu.Lock()
++	defer o.pbMu.Unlock()
++	if o.specPb != nil {
++		return
++	}
++	pb, err := toProtoBinary(o.specBytes)
++	if err != nil {
++		utilruntime.HandleError(fmt.Errorf("failed to convert the OpenAPI spec to protobuf: %v", err))
++		return
++	}
++	o.specPb, o.specPbGz = pb, toGzip(pb)
++}
++
+ func (o *OpenAPIService) GetSpec() *spec.Swagger {
+ 	return o.orgSpec
+ }
+@@ -115,11 +139,9 @@ func (o *OpenAPIService) UpdateSpec(openapiSpec *spec.Swagger) (err error) {
+ 	if err != nil {
+ 		return err
+ 	}
+-	o.specPb, err = toProtoBinary(o.specBytes)
+-	if err != nil {
+-		return err
+-	}
+-	o.specPbGz = toGzip(o.specPb)
++	o.pbMu.Lock()
++	o.specPb, o.specPbGz = nil, nil
++	o.pbMu.Unlock()
+ 	o.lastModified = time.Now()
+ 
+ 	return nil
