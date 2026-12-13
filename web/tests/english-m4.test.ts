@@ -244,7 +244,7 @@ describe('persona pass: findings kept as tests', () => {
 
   it('keeps the apostrophe of I’d in the first-letter prompt', async () => {
     const { fadePrompt } = await import('../src/engine/lang/grade');
-    expect(fadePrompt('I’d travel, I think.', [], 1)).toBe('I’… t… I… t…');
+    expect(fadePrompt('I’d travel, I think.', [], 1)).toBe('I’… t…, I… t….');
   });
 
   it('catches wouldn’t after if', () => {
