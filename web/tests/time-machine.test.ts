@@ -63,7 +63,7 @@ describe('time machine versions', () => {
     expect(by('v0.4').links.releaseNotes).toBe('https://github.com/kubernetes/kubernetes/releases/tag/v0.4');
     expect(by('v1.2').links.releaseNotes).toMatch(/CHANGELOG-1\.2\.md$/);
     expect(by('v1.3').links.docs).toBe('https://github.com/kubernetes/kubernetes/tree/v1.3.0/docs');
-    expect(by('v1.20').links.docs).toBe('https://github.com/kubernetes/website/tree/release-1.20');
+    expect(by('v1.20').links.docs).toBe('https://github.com/kubernetes/website/tree/release-1.20/content/en/docs');
     expect(by('v1.36').links.docs).toBe('https://v1-36.docs.kubernetes.io/docs/home/');
     for (const v of VERSIONS) {
       expect(v.links.docs).toMatch(/^https:\/\//);
