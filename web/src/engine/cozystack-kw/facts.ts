@@ -159,5 +159,6 @@ export async function collectFacts(tab: CozystackTab, rec: Recorder): Promise<Co
     typed: [...rec.typed],
     console: { requests: rec.console.map(({ method, path, who, at }) => ({ method, path, who, at })), pages: rec.pages.map((x) => ({ ...x })) },
     vmConsole: { sessions: rec.vmSessions.map((s) => ({ ...s })) },
+    ...(await collectExtensionFacts(tab, rec)),
   };
 }

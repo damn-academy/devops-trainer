@@ -19,6 +19,8 @@ import { Editor } from '../cloudlab/gitops/editor';
 import { newRecorder, orderedByKubectl, remember, type Recorder } from './record';
 import { accountName, storedVerifier, verify } from './credentials';
 import { bi, t } from '../../core/i18n';
+import { extensionCommand, extensionCommands, type CommandCtx } from './ext';
+import './extensions';
 
 const DIM = '\x1b[2m';
 const BOLD = '\x1b[1m';
@@ -79,7 +81,7 @@ export class CozyShell implements Machine {
     const words = line.split(/\s+/);
     const word = words.at(-1) ?? '';
     const pool = words.length <= 1
-      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'ls', 'cat', 'nano', 'cp', 'history', 'echo']
+      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'ls', 'cat', 'nano', 'cp', 'history', 'echo', ...extensionCommands().flatMap((x) => x.names)]
       : ['get', 'describe', 'delete', 'apply', 'create', 'explain', 'api-resources', 'cordon', 'drain', 'uncordon', 'console', 'nodes', 'pods', 'pvc', 'tenants', 'postgreses', 'vmdisks', 'vminstances', 'applicationdefinitions', 'helmreleases', 'hr', 'resourcequota', 'namespaces', 'storageclasses', 'datavolumes', 'virtualmachines', 'virtualmachineinstances', 'vmi', 'tenant-root', 'tenant-academy', '-n', '-o', 'wide', 'yaml', '-A', '-w', '--ignore-daemonsets', '--delete-emptydir-data', 'srv1', 'srv2', 'srv3', 'fail', 'recover', ...Object.keys(this.files())];
     return [...new Set(pool)].filter((w) => w.startsWith(word) && word.length > 0);
   }
@@ -162,7 +164,7 @@ export class CozyShell implements Machine {
     switch (cmd) {
       case 'help':
         io.out(`${BOLD}Commands${OFF}\n`);
-        for (const [c, d] of HELP) io.out(`  ${c.padEnd(40)} ${DIM}${d}${OFF}\n`);
+        for (const [c, d] of [...HELP, ...extensionCommands().flatMap((x) => x.help ?? [])]) io.out(`  ${c.padEnd(40)} ${DIM}${d}${OFF}\n`);
         return 0;
       case 'clear': io.clear(); return 0;
       case 'history': this.history.forEach((h, i) => io.out(`${String(i + 1).padStart(5)}  ${h}\n`)); return 0;
@@ -197,10 +199,21 @@ export class CozyShell implements Machine {
       case 'virtctl': return this.virtctl(args, io);
       case 'k':
       case 'kubectl': return this.kubectl(args, io);
-      default:
+      default: {
+        const ext = extensionCommand(cmd);
+        if (ext) return ext.run(this.commandCtx(), args, io, env);
         io.err(`${cmd}: command not found (type help)\n`);
         return 127;
+      }
     }
+  }
+
+  /** What a command registered through ext.ts gets. */
+  private commandCtx(): CommandCtx {
+    return {
+      tab: this.tab, identity: this.identity, files: () => this.files(), record: this.record,
+      allowed: (a) => this.allowed(a), kubectl: (args, io) => this.kubectl(args, io),
+    };
   }
 
   private asArgs(): string[] {

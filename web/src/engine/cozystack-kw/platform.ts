@@ -26,6 +26,8 @@ import { KUBEVIRT_CRDS, startKubevirt, type KubevirtEmulator } from './kubevirt'
 import { startQuotaController, type QuotaController } from './quota';
 import { packageStatuses } from './packages';
 import { startCredentials, type CredentialController } from './credentials';
+import { startExtensions } from './ext';
+import './extensions';
 import { platformWorkloads } from './platform-pods';
 
 export const API_IP = '10.96.100.100';
@@ -179,6 +181,7 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   const kubevirt: KubevirtEmulator = startKubevirt(client, log, o.stepMs);
   const quota: QuotaController = startQuotaController(client, log);
   const credentials: CredentialController = startCredentials(client, log);
+  const extensions = startExtensions({ client, kubectl, log, stepMs: o.stepMs });
   // The package operator's status (reconciliation succeeded), written once: nothing in the tab changes packages.
   if (bundle.packages) void packageStatuses(client).then(() => mark('package statuses written'), (e) => log(`packages: ${(e as Error).message}`));
 
@@ -194,6 +197,7 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
       kubevirt.stop();
       quota.stop();
       credentials.stop();
+      for (const e of extensions) e.stop();
     },
   };
 }
