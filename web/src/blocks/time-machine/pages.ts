@@ -115,7 +115,7 @@ export function versionPage(id: string): Page {
   const v = versionById(id);
   if (!v) return { el: emptyState(UI.notFound, undefined, { label: bi('Ко всем версиям', 'All versions'), href: href({ name: 'time-machine' }) }) };
   setTitle(`Kubernetes ${v.id}`, t(TOOL_TITLE));
-  setDescription(t(bi(`Kubernetes ${v.id}, ${fullDate(v.date)}: документация, заметки о выпуске и песочница с control plane этой версии.`, `Kubernetes ${v.id}, ${fullDate(v.date)}: docs, release notes and a sandbox with this version’s control plane.`)));
+  setDescription(t(bi(`Kubernetes ${v.id}, ${fullDate(v.date)}: документация, список изменений версии и песочница с control plane этой версии.`, `Kubernetes ${v.id}, ${fullDate(v.date)}: docs, release notes and a sandbox with this version’s control plane.`)));
   const era = ERAS.find((e) => e.id === v.era)!;
   const i = VERSIONS.indexOf(v);
   const prev = VERSIONS[i - 1];
@@ -138,7 +138,7 @@ export function versionPage(id: string): Page {
       fact(bi('Как узел получает поды', 'How a node gets its pods'), t(nodeWay(v))),
       fact(bi('Источники', 'Sources'),
         h('a', { href: v.links.docs, rel: 'noopener', target: '_blank' }, t(bi('документация', 'documentation'))), ', ',
-        h('a', { href: v.links.releaseNotes, rel: 'noopener', target: '_blank' }, t(bi('заметки о выпуске', 'release notes'))),
+        h('a', { href: v.links.releaseNotes, rel: 'noopener', target: '_blank' }, t(bi('список изменений версии', 'release notes'))),
         ...(v.links.blog ? [', ', h('a', { href: v.links.blog, rel: 'noopener', target: '_blank' }, t(bi('пост в блоге', 'blog post')))] : []))),
     v.highlights.length ? h('section.tm-highlights', {},
       h('h2', {}, t(bi('Что появилось в этой версии', 'What this version brought'))),
