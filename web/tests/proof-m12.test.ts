@@ -42,9 +42,12 @@ describe('modules 1 and 2', () => {
       const exam = registry.exams.get(mod.exam!)!;
       expect(exam, `module ${i + 1}`).toBeDefined();
       expect(isQuizCheck(exam)).toBe(true);
-      // Ten questions per attempt, each drawn from a pair on the same point, so a retake differs.
-      expect(exam.tasks).toHaveLength(20);
-      expect(pickTasks(exam, 'a')).toHaveLength(10);
+      // Ten questions per attempt, each drawn from three variants on the same point, so a retake differs;
+      // the module 2 check also has a proofreading page.
+      const quiz = exam.tasks.filter((t) => t.kind === 'quiz');
+      expect(quiz).toHaveLength(30);
+      expect(pickTasks(exam, 'a').filter((t) => t.kind === 'quiz')).toHaveLength(10);
+      expect(exam.tasks.filter((t) => t.kind === 'widget')).toHaveLength(i === 1 ? 1 : 0);
       const seeds = ['a', 'b', 'c', 'd'].map((x) => pickTasks(exam, x).map((t) => t.id).join());
       expect(new Set(seeds).size).toBeGreaterThan(1);
     }

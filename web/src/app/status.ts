@@ -99,10 +99,11 @@ export function remainingShare(block: BlockId): number {
 }
 
 /**
- * A module check of a course without machines (a language level): only
- * questions, no documentation, no system to check. It gets its own honesty
+ * A module check of a course without machines (a language level, a
+ * proofreader module): questions and trainer widgets such as a proofreading
+ * page, no documentation, no system to check. It gets its own honesty
  * note and result page, without the terminal-exam wording.
  */
 export function isQuizCheck(exam: Exam): boolean {
-  return !exam.real && !exam.inTab && !exam.allowedDocs.length && exam.tasks.every((x) => x.kind === 'quiz');
+  return !exam.real && !exam.inTab && !exam.allowedDocs.length && exam.tasks.every((x) => x.kind === 'quiz' || x.kind === 'widget');
 }

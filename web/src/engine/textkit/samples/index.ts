@@ -64,6 +64,7 @@ import ownGramOrder2 from './own-gram-order-2.json';
 import ownGramPractice1 from './own-gram-practice-1.json';
 import ownGramPractice2 from './own-gram-practice-2.json';
 import ownGramCheck1 from './own-gram-check-1.json';
+import ownNormCheck1 from './own-norm-check-1.json';
 import tolstoyAnna from './tolstoy-anna-1.json';
 
 /** The classic passages: the default set of the trainers on #/lab/proof and in the practice lesson. */
@@ -112,6 +113,7 @@ export const TOPIC_TEXTS: AnnotatedText[] = [
   ownGramPractice1,
   ownGramPractice2,
   ownGramCheck1,
+  ownNormCheck1,
 ] as unknown as AnnotatedText[];
 
 const ALL = [...SAMPLE_TEXTS, ...TOPIC_TEXTS];

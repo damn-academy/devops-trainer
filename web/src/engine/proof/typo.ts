@@ -9,6 +9,7 @@ import { t } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import { scoreSlots, type SlotScore } from '../refcompare/gaps';
 import { buildTypoExercise, degrade, SLOT_OPTIONS, slotAccept, slotRule, typografReference, type TypoExercise, type TypoPiece } from '../textkit/typography';
+import { attemptKey, loadAttempt, rescore, restoredMarks, saveAttempt, settle, textHash } from './attempts';
 import { arrowKeys, disputeButton, disputesFooter, PASS_SCORE, pct, pickTexts, precisionText, ruleTitle, textHeader, type TextProps } from './common';
 import { L } from './strings';
 import { ruleMatches } from '../textkit/rules';
@@ -68,8 +69,11 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
   // A text without quotes, dashes or ellipses has nothing to typeset: it would score 100 untouched.
   // A text with its own typography is its own reference and always has something to set.
   const texts = pickTexts(props, (x) => x.typography === 'own' || /[«»„“—…’]/.test(x.text));
-  let current = texts[0];
+  const key = attemptKey(ctx, 'proof.typo');
+  let saved = loadAttempt<Record<string, string>>(key);
+  let current = texts.find((x) => x.id === saved?.textId) ?? texts[0];
   let ex: TypoExercise | null = null;
+  let shown = '';
   let refocus: string | null = null;
   let answers: Record<string, string> = {};
   let active: string | null = null;
@@ -83,12 +87,13 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
   const text = h('div.pf-text.ty');
   const palette = h('div.pf-tools');
   const out = h('div.pf-result', { 'aria-live': 'polite' });
+  const notice = h('p.pf-notice', { role: 'status' });
   const checkBtn = h('button.btn', { type: 'button' }, t(L.check)) as HTMLButtonElement;
   const resetBtn = h('button.btn.ghost', { type: 'button' }, t(L.reset)) as HTMLButtonElement;
   const nextBtn = texts.length > 1 ? (h('button.btn.ghost', { type: 'button', onclick: () => { current = texts[(texts.indexOf(current) + 1) % texts.length]; void start(); } }, t(L.anotherText)) as HTMLButtonElement) : null;
   const footer = disputesFooter();
   const credit = h('p.small.muted.pf-credit');
-  box.append(head, h('p.pf-howto', {}, props.rules?.length ? `${t(L.howtoTypoScoped)} ${t(L.typoScope)}` : t(L.howtoTypo)), h('label.pf-toggle', {}, toggle, ' ', t(L.invisibles)), text, palette, h('div.pf-actions', {}, checkBtn, resetBtn, nextBtn), out, footer, credit);
+  box.append(head, h('p.pf-howto', {}, props.rules?.length ? `${t(L.howtoTypoScoped)} ${t(L.typoScope)}` : t(L.howtoTypo)), h('label.pf-toggle', {}, toggle, ' ', t(L.invisibles)), notice, text, palette, h('div.pf-actions', {}, checkBtn, resetBtn, nextBtn), out, footer, credit);
   root.append(box);
   toggle.onchange = () => { inv = toggle.checked; draw(); };
 
@@ -109,9 +114,23 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
     const reference = current.typography === 'own' ? clean : await typografReference(rawText);
     if (my !== gen) return;
     ex = buildTypoExercise(rawText, reference);
+    shown = rawText;
     checkBtn.disabled = false;
+    notice.replaceChildren();
+    // The saved work on this text comes back once, after a reload.
+    const back = restoredMarks(saved, current.id, 0, rawText);
+    const before = saved?.checked ? saved.score : undefined;
+    saved = undefined;
+    if (back && Object.keys(back).length) {
+      answers = { ...back };
+      notice.textContent = t(L.restored);
+    }
     draw();
+    if (back && before !== undefined) check(before);
+    else persist();
   };
+
+  const persist = () => { if (ex) saveAttempt(key, { textId: current.id, attempt: 0, hash: textHash(shown), marks: answers, checked: !!result, score: result?.score }); };
 
   const slot = (p: Extract<TypoPiece, { t: 'slot' }>) => answers[p.id] ?? p.raw;
 
@@ -165,7 +184,7 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
     if (piece && !result) {
       palette.append(
         h('p.pf-sel', {}, t(L.palette)),
-        arrowKeys(h('div.pf-quick', {}, ...SLOT_OPTIONS[piece.kind].map((o) => h(`button.btn.small.pf-q${slot(piece) === o ? '.on' : ''}`, { type: 'button', onclick: () => { answers[piece.id] = o; refocus = piece.id; active = null; draw(); } }, optionButton(o))))),
+        arrowKeys(h('div.pf-quick', {}, ...SLOT_OPTIONS[piece.kind].map((o) => h(`button.btn.small.pf-q${slot(piece) === o ? '.on' : ''}`, { type: 'button', onclick: () => { answers[piece.id] = o; refocus = piece.id; active = null; persist(); draw(); } }, optionButton(o))))),
         h('div.pf-row', {}, h('button.btn.small.ghost', { type: 'button', onclick: () => { active = null; draw(); } }, t(L.close))),
       );
     }
@@ -187,7 +206,8 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
     return h('span.pf-ctx', {}, `…${before.slice(-16)}`, h('mark', {}, visible(v.raw, true)), `${after.slice(0, 16)}…`);
   };
 
-  checkBtn.onclick = () => {
+  /** `before` is the score of a restored checked attempt: the check is then a re-score against today's reference. */
+  const check = (before?: number) => {
     if (!ex) return;
     const slots = ex.pieces.filter((p): p is Extract<TypoPiece, { t: 'slot' }> => p.t === 'slot' && inScope(p));
     // The school way of nesting quotes («…«…»…») is one finding, not two: once the opening inner quote is
@@ -207,6 +227,12 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
     active = null;
     checkBtn.disabled = true;
     draw();
+    persist();
+    const re = rescore(before, result.score, `proof.typo:${current.id}`, undefined, new Set(result.slots.filter((x) => x.status === 'missed' || x.status === 'wrong' || x.status === 'extra').map((x) => `slot:${x.id}`)));
+    if (re) {
+      settle(re);
+      notice.textContent = t(re.accepted.length ? L.disputeAccepted : L.rescored).replace('{before}', String(re.before)).replace('{after}', String(re.after));
+    }
     const wrong = result.slots.filter((s) => s.status === 'missed' || s.status === 'wrong' || s.status === 'extra');
     const need = slots.filter((p) => ex!.expected[p.id] !== p.raw).length;
     const got = result.slots.filter((s) => s.status === 'correct' && ex!.expected[s.id] !== slots.find((p) => p.id === s.id)!.raw).length;
@@ -220,7 +246,7 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
             return h('li.pf-item', { 'data-status': s.status }, contextOf(s.id), ` ${t(L.expected)}: ${optionLabel(ex!.expected[s.id])} · ${t(L.yours)}: ${optionLabel(s.learner)} `,
               h('br'), h('span.small', {}, `${t(L.rule)}: ${ruleTitle(ruleOf(p))}`),
               schoolOpen.has(s.id) ? [h('br'), h('span.small', {}, t(L.schoolQuotes))] : null,
-              disputeButton({ exercise: `proof.typo:${current.id}`, textId: current.id, itemId: s.id, shown: p.raw, learner: s.learner, expected: ex!.expected[s.id] }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.()));
+              disputeButton({ exercise: `proof.typo:${current.id}`, place: `slot:${s.id}`, textId: current.id, itemId: s.id, shown: p.raw, learner: s.learner, expected: ex!.expected[s.id] }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.()));
           }))
         : null,
       wrong.length > LIST_MAX ? h('p.small.muted', {}, t(L.moreErrors).replace('{n}', String(LIST_MAX))) : null,
@@ -228,9 +254,11 @@ export function mountTypo(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
       h('p.small.muted', {}, t(L.scoreHow)),
       h('p', {}, t(result.score >= PASS_SCORE ? L.passed : L.notPassed)),
     );
+    if (before !== undefined && !re) return;
     ctx.record({ kind: 'x.proof.typo', text: current.id, score: result.score, recall: result.recall, precision: result.precision, extra: result.extra });
     if (result.score >= PASS_SCORE) ctx.complete();
   };
+  checkBtn.onclick = () => check();
   resetBtn.onclick = () => void start();
   void start();
 

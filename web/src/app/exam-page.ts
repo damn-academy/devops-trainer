@@ -90,7 +90,8 @@ const E = {
   submitCheck: bi('Завершить проверку', 'Finish the check'),
   checkPassed: bi('Проверка сдана', 'Check passed'),
   checkFailed: bi('Проверка пока не сдана', 'Check not passed yet'),
-  credited: bi('Уроки этого модуля засчитаны: на странице курса у них стоит отметка «засчитан проверкой модуля».', 'The lessons of this module now count as done: the course page marks them as credited by the module check.'),
+  pageScore: bi('Оценка страницы: {n} из 100. Разбор каждой ошибки показывает режим «Тренировка».', 'Page score: {n} of 100. The “Training” mode shows a review of every error.'),
+  credited: bi('Уроки этого модуля засчитаны: на странице курса или профессии у них стоит отметка «засчитан проверкой модуля».', 'The lessons of this module now count as done: the course or profession page marks them as credited by the module check.'),
 };
 
 function fmtDate(iso: string): string {
@@ -164,14 +165,16 @@ export function examPage(id: string): Page {
     disposeAll();
     clear(root);
     const key = `exam/${exam.id}/${mode}`;
-    const draft = readDraft<{ seed: string; started: string; results: [string, number][]; elapsedMs?: number }>(key);
+    const draft = readDraft<{ seed: string; started: string; results: [string, number][]; elapsedMs?: number; checked?: string[] }>(key);
     const seed = draft?.seed ?? newSeed();
     const tasks = pickTasks(exam, seed);
     const started = draft ? new Date(draft.started) : new Date();
     const results = new Map<string, number>(draft?.results ?? tasks.map((x) => [x.id, 0]));
     const canPause = exam.id === 'final.exam.oncall';
     const activeTimer = new ActiveTimer(draft?.elapsedMs ?? (draft ? Date.now() - started.getTime() : 0));
-    const save = () => writeDraft(key, { seed, started: started.toISOString(), results: [...results], ...(canPause ? { elapsedMs: activeTimer.elapsed() } : {}) });
+    // Widget tasks (a proofreading page) the learner has checked: an unchecked one counts as unanswered.
+    const checked = new Set<string>(draft?.checked ?? []);
+    const save = () => writeDraft(key, { seed, started: started.toISOString(), results: [...results], checked: [...checked], ...(canPause ? { elapsedMs: activeTimer.elapsed() } : {}) });
     const setResult = (id: string, score: number) => { results.set(id, score); save(); };
     save();
     let submitted = false;
@@ -205,7 +208,7 @@ export function examPage(id: string): Page {
     const tabLab = mountTabLab(exam, (m) => realCards.forEach((c) => c.update(m)));
     if (tabLab) mounts.push(tabLab.mounted);
     // The terminal tasks share one explanation, above the first of them.
-    const firstLab = tasks.findIndex((x) => x.kind !== 'quiz' && x.kind !== 'real');
+    const firstLab = tasks.findIndex((x) => x.kind === 'task');
     tasks.forEach((task, i) => {
       const host = h('div');
       const tags = [count(task.weight, ['балл', 'балла', 'баллов'], ['point', 'points']), task.critical ? t(E.critical) : '', task.beyond ? t(E.beyond) : ''].filter(Boolean).join(' · ');
@@ -220,8 +223,20 @@ export function examPage(id: string): Page {
         realCards.push(card);
         put(host, prose(task.real.prompt), card.el);
       } else if (task.kind === 'widget') {
-        // Mounted by the widget-task runner (see mountWidgetTask); a placeholder until it lands.
-        put(host, prose(task.prompt));
+        // A trainer as a task: the attempt's seed gives the variant, the widget reports its score when the learner checks the work.
+        const w = registry.widgets.get(task.widget);
+        const el = h('div.widget-host');
+        put(host, prose(task.prompt), el);
+        if (w)
+          mounts.push(w.mount(el, task.props ?? {}, {
+            exam: mode === 'exam',
+            seed: `${seed}:${task.id}`,
+            level: 'experienced',
+            complete() {},
+            record: (e) => store.record(e),
+            openDoc: () => {},
+            reportScore: (sc: number) => { checked.add(task.id); setResult(task.id, sc); },
+          }));
       } else
         mounts.push(
           mountLab(host, {
@@ -243,7 +258,7 @@ export function examPage(id: string): Page {
     const submit = (force = false) => {
       if (submitted) return;
       // A check finished with questions left unanswered: say so once before it is graded.
-      const open = check ? tasks.filter((x) => x.kind === 'quiz' && !results.has(x.id)).length : 0;
+      const open = check ? tasks.filter((x) => (x.kind === 'quiz' && !results.has(x.id)) || (x.kind === 'widget' && !checked.has(x.id))).length : 0;
       if (open && !warned && !force) {
         warned = true;
         submitBtn.before(h('p.small.ex2-open', { role: 'status' }, t(fmt(bi('Без ответа осталось вопросов: {n}. Они будут засчитаны как неверные. Чтобы всё равно завершить проверку, нажмите кнопку ещё раз.', 'Questions without an answer: {n}. They count as wrong. To finish the check anyway, press the button again.'), { n: open }))));
@@ -337,12 +352,13 @@ export function examPage(id: string): Page {
         // Missed tasks come first, so a learner sees what to review without scrolling past the right ones.
         // The class is "miss", not "skip": .skip is the global skip link, which is moved off screen.
         ...[...tasks].sort((a, b) => Number((results.get(a.id) ?? 0) >= 1) - Number((results.get(b.id) ?? 0) >= 1)).map((x) => {
-          const ok = (results.get(x.id) ?? 0) >= 1;
-          return h('li', { class: ok ? 'ok' : x.critical ? 'err' : 'miss' }, h('span.st-icon', { 'aria-hidden': 'true' }, ok ? '✓' : '⨯'), h('div', {}, ...renderInline(taskTitle(x)), x.kind === 'quiz' ? referenceAnswer(x.item) : null), h('span.muted.small', {}, ` — ${count(x.weight, ['балл', 'балла', 'баллов'], ['point', 'points'])}${x.critical ? ', ' + t(E.critical) : ''}${x.beyond ? ', ' + t(E.beyond) : ''}`));
+          // A proofreading page is passed from the pass line of the lesson trainers (70 of 100), a question only when it is right.
+          const ok = (results.get(x.id) ?? 0) >= (x.kind === 'widget' ? 0.7 : 1);
+          return h('li', { class: ok ? 'ok' : x.critical ? 'err' : 'miss' }, h('span.st-icon', { 'aria-hidden': 'true' }, ok ? '✓' : '⨯'), h('div', {}, ...renderInline(taskTitle(x)), x.kind === 'quiz' ? referenceAnswer(x.item) : null, x.kind === 'widget' ? h('p.small', {}, t(fmt(E.pageScore, { n: Math.round((results.get(x.id) ?? 0) * 100) }))) : null), h('span.muted.small', {}, ` — ${count(x.weight, ['балл', 'балла', 'баллов'], ['point', 'points'])}${x.critical ? ', ' + t(E.critical) : ''}${x.beyond ? ', ' + t(E.beyond) : ''}`));
         }),
       ),
       explain.length ? h('p', {}, t(proto.readinessMark ? E.ready : E.notReady)) : null,
-      check && mode === 'exam' && s.passed && product?.kind === 'course' ? h('p', {}, t(E.credited)) : null,
+      check && mode === 'exam' && s.passed && (product?.kind === 'course' || product?.kind === 'profession') ? h('p', {}, t(E.credited)) : null,
       check ? null : h(
         'section.ex2-trail',
         {},

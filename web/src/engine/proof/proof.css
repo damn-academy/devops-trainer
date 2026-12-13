@@ -125,8 +125,8 @@
 .ly-active { outline: 2px solid var(--c-warn); }
 .ly-marked { background: var(--highlight); }
 .ly-tag { display: block; font: 600 0.72rem/1.2 var(--font-ui); color: var(--c-tls); text-align: left; text-align-last: left; white-space: normal; }
-.ly-found { box-shadow: inset 3px 0 0 var(--c-ok, #2e7d32); }
-.ly-wrong { box-shadow: inset 3px 0 0 var(--c-warn); }
+.ly-found { box-shadow: inset 3px 0 0 var(--c-ok, #2e7d32); background: var(--c-ok-bg); }
+.ly-wrong { box-shadow: inset 3px 0 0 var(--c-warn); background: var(--c-warn-bg); }
 .ly-missed { box-shadow: inset 3px 0 0 var(--c-err); background: color-mix(in srgb, var(--c-err) 10%, transparent); }
 .ly-extra { box-shadow: inset 3px 0 0 var(--c-err); text-decoration: line-through; text-decoration-color: var(--c-err); }
 .ly-kinds { flex-wrap: wrap; }
@@ -139,3 +139,7 @@
 .ly-r-folio, .ly-r-folio .ly-text { text-align: center; text-align-last: center; font-size: 0.85em; margin-top: 4px; }
 /* A space of another lesson, shown when invisible characters are on: not a slot. */
 .ty-fixed { color: var(--c-muted, #888); }
+.pf-notice:empty { display: none; }
+.pf-notice { margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--c-ok); background: var(--bg-2); font: 0.9rem/1.4 var(--font-ui); }
+.pf-dispute-hint:empty { display: none; }
+.pf-dispute-hint { color: var(--c-err); }
