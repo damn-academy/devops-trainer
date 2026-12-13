@@ -7,6 +7,7 @@ import { bi, lang, t, UI, type Bi } from '../../core/i18n';
 import { href } from '../../core/router';
 import { emptyState, setDescription, setTitle, type Page } from '../../app/common';
 import { compareVersions, servedApiVersions, versionById, VERSIONS, type Era, type TMVersion } from './data/versions';
+import { landscapeHref, mapHref } from './maps/links';
 import './time-machine.css';
 
 export const TOOL_TITLE = bi('Машина времени Kubernetes', 'Kubernetes Time Machine');
@@ -97,6 +98,14 @@ export function timeMachinePage(): Page {
       h('p', {}, t(bi(
         'Версии разложены по годам и по эпохам: эпоха меняется, когда меняются хранилище, командная строка или способ, которым узел узнаёт о своих подах. Щёлкните версию, чтобы открыть её страницу. Версии с зелёной точкой уже можно запустить в песочнице на этом сайте.',
         'Versions are laid out by year and by era; an era changes when the storage, the command-line tool or the way a node learns about its pods changes. Click a version to open its page. Versions with a green dot can already run in the sandbox on this site.')))),
+    h('section.tm-maps', {},
+      h('h2', {}, t(bi('Две карты всей истории', 'Two maps of the whole history'))),
+      h('p', {}, t(bi(
+        'Карта функциональности показывает на шкале всех версий, когда каждая возможность Kubernetes появилась, стала общедоступной, устарела и была удалена. Карта проектов cloud native показывает на той же шкале, когда появились проекты экосистемы и на какие возможности Kubernetes они опираются.',
+        'The functionality map shows on a timeline of all versions when each Kubernetes feature appeared, became generally available, was deprecated and removed. The cloud native landscape shows on the same timeline when the ecosystem projects appeared and which Kubernetes features they build on.'))),
+      h('p.tm-maps-links', {},
+        h('a', { href: mapHref() }, t(bi('Карта функциональности →', 'Functionality map →'))),
+        h('a', { href: landscapeHref() }, t(bi('Карта проектов cloud native →', 'Cloud native landscape →'))))),
     ...eras);
   void markPublished(el).catch(() => undefined);
   return { el };
@@ -148,6 +157,7 @@ export function versionPage(id: string): Page {
     h('nav.tm-prevnext', { 'aria-label': t(bi('Соседние версии', 'Neighbouring versions')) },
       prev ? h('a', { href: href({ name: 'time-machine', version: prev.id }) }, `← ${prev.id}`) : h('span'),
       h('a', { href: href({ name: 'time-machine' }) }, t(bi('Все версии', 'All versions'))),
+      h('a', { href: mapHref({ v: v.id }) }, t(bi('Эта версия на карте функциональности', 'This version on the functionality map'))),
       next ? h('a', { href: href({ name: 'time-machine', version: next.id }) }, `${next.id} →`) : h('span')),
     h('section.tm-sandbox-section', {},
       h('h2', {}, t(bi(`Песочница Kubernetes ${v.id}`, `Kubernetes ${v.id} sandbox`))),

@@ -23,6 +23,8 @@ import { professionPage } from './home';
 import { settingsPage } from './settings';
 import { sandboxEmulatorPage, sandboxPage } from './sandbox/page';
 import { timeMachinePage, versionPage } from '../blocks/time-machine/pages';
+import { featureMapPage } from '../blocks/time-machine/pages/map';
+import { landscapePage } from '../blocks/time-machine/pages/landscape';
 
 export { closeDoc } from '../engine/docs/viewer';
 
@@ -65,7 +67,7 @@ export function renderPage(r: Exclude<Route, { name: 'home' }>): Page {
     case 'local-lab':
       return localLabPage();
     case 'time-machine':
-      return r.version ? versionPage(r.version) : timeMachinePage();
+      return r.page === 'map' ? featureMapPage() : r.page === 'landscape' ? landscapePage() : r.version ? versionPage(r.version) : timeMachinePage();
     case 'sandbox':
       return r.id ? sandboxEmulatorPage(r.id) : sandboxPage();
     case 'about':

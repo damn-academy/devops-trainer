@@ -17,6 +17,8 @@
 //   #/sandbox              every emulator on its own (optionally #/sandbox/<id>: one emulator)
 //   #/time-machine         the Kubernetes Time Machine: every version on a timeline;
 //                          #/time-machine/<version> one version's page and sandbox
+//   #/time-machine/map     the Kubernetes Time Machine functionality map (?feature=<id>&v=<version>);
+//                          #/time-machine/landscape the cloud native landscape (?project=<id>&year=<YYYY>)
 //   #/local-lab            how to install the local lab dtlab on your own computer
 //   #/about                the «Справка» page: all the help on one page (optionally #/about/<part> and
 //                          #/about/<part>/<section>, which scroll to that part; #/help is the same route)
@@ -41,7 +43,7 @@ export type Route =
   | { name: 'lab'; id: string }
   | { name: 'workshop'; id: string; part?: 'run' | 'host' }
   | { name: 'local-lab' }
-  | { name: 'time-machine'; version?: string }
+  | { name: 'time-machine'; version?: string; page?: 'map' | 'landscape' }
   | { name: 'sandbox'; id?: string }
   | { name: 'about'; page?: string; section?: string }
   | { name: 'notfound'; path: string };
@@ -73,6 +75,11 @@ export function parseRoute(hash: string): Route {
     case 'lab':
       if (id && parts.length === 2) return { name: head, id };
       break;
+    case 'time-machine':
+      if (parts.length === 1) return { name: 'time-machine' };
+      if ((id === 'map' || id === 'landscape') && parts.length === 2) return { name: 'time-machine', page: id };
+      if (id && /^v\d+\.\d+$/.test(id) && parts.length === 2) return { name: 'time-machine', version: id };
+      break;
     case 'sandbox':
       if (parts.length === 1) return { name: 'sandbox' };
       if (id && parts.length === 2) return { name: 'sandbox', id };
@@ -95,10 +102,6 @@ export function parseRoute(hash: string): Route {
     case 'workshop':
       if (id && parts.length === 2) return { name: 'workshop', id };
       if (id && (extra === 'run' || extra === 'host') && parts.length === 3) return { name: 'workshop', id, part: extra };
-      break;
-    case 'time-machine':
-      if (parts.length === 1) return { name: 'time-machine' };
-      if (id && /^v\d+\.\d+$/.test(id) && parts.length === 2) return { name: 'time-machine', version: id };
       break;
     case 'plan':
       if (id && extra && /^\d+$/.test(extra) && parts.length === 3) return { name: 'plan', id, n: Number(extra) };
@@ -158,7 +161,7 @@ export function href(r: Route): string {
     case 'local-lab':
       return '#/local-lab';
     case 'time-machine':
-      return r.version ? `#/time-machine/${e(r.version)}` : '#/time-machine';
+      return r.page ? `#/time-machine/${r.page}` : r.version ? `#/time-machine/${e(r.version)}` : '#/time-machine';
     case 'sandbox':
       return r.id ? `#/sandbox/${e(r.id)}` : '#/sandbox';
     case 'about':
