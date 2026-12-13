@@ -142,6 +142,13 @@ describe('persona review fixes of 12.12.2026', () => {
     expect(staff.rule).toBe('orth.word');
   });
 
+  it('keeps a quoted word part such as «‑тся» from breaking after its hyphen', () => {
+    for (const id of block().lessons) {
+      const json = JSON.stringify(registry.lessons.get(id)!.sections);
+      expect(json, id).not.toMatch(/«-[а-яё]/);
+    }
+  });
+
   it('never turns «перед тем как» into a noun error and accepts both fixes of a blended collocation', () => {
     const g2 = textById('own-norm-grammar-2')!;
     expect(g2.candidates.some((c) => c.wrong.includes('тьма') || c.wrong.includes('тьмы'))).toBe(false);

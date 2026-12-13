@@ -116,11 +116,11 @@ In the exercises, match the questions to the reference books that answer them, a
     ]),
     { id: 'academos-task', kind: 'text', step: 'try', body: bi('Откройте «Академос» на сайте orfo.ruslang.ru в соседней вкладке, введите каждое слово в строку поиска и выберите написание, которое даёт словарь.', 'Open Academos at orfo.ruslang.ru in another tab, type each word into the search box and choose the spelling the dictionary gives.') } as Section,
     quizSection('academos', bi('Поиск в «Академосе»', 'Looking words up in Academos'), [
-      mcq('norm.books.half-lemon', ['Как пишется «половина лимона» одним словом?', 'How is “half a lemon” written as one word?'], ['пол-лимона', 'пол-лимона'], [
+      mcq('norm.books.half-lemon', ['Как написать «половина лимона» коротко, с частью «пол»?', 'How is “half a lemon” written in short, with пол?'], ['пол-лимона', 'пол-лимона'], [
         [['поллимона', 'поллимона'], ['Слитное написание здесь ошибочно: оно было бы верным перед согласной, кроме «л», как в «полкило».', 'Writing it as one word is wrong here: that is right before a consonant other than л, as in полкило.']],
         [['пол лимона', 'пол лимона'], ['Раздельно «пол» пишется только тогда, когда между ним и словом стоит определение: «пол чайной ложки».', 'Пол is written separately only when a modifier stands between it and the noun: пол чайной ложки.']],
       ], ['«Пол-» пишется через дефис перед гласной, перед «л» и перед прописной буквой: «пол-лимона», «пол-яблока», «пол-Европы».', 'Пол- takes a hyphen before a vowel, before л and before a capital letter: пол-лимона, пол-яблока, пол-Европы.']),
-      mcq('norm.books.half-kilo', ['Как пишется «половина килограмма» одним словом?', 'How is “half a kilo” written as one word?'], ['полкило', 'полкило'], [
+      mcq('norm.books.half-kilo', ['Как написать «половина килограмма» коротко, с частью «пол»?', 'How is “half a kilo” written in short, with пол?'], ['полкило', 'полкило'], [
         [['пол-кило', 'пол-кило'], ['Перед согласной, кроме «л», «пол-» пишется слитно.', 'Before a consonant other than л, пол- is written together.']],
         [['пол кило', 'пол кило'], ['Между «пол» и словом нет определения, поэтому пишут слитно.', 'There is no modifier between пол and the noun, so it is written as one word.']],
       ], ['Перед согласной, кроме «л», «пол-» пишется слитно: «полкило», «полчаса».', 'Before a consonant other than л, пол- is written together: полкило, полчаса.']),
@@ -186,7 +186,7 @@ const GRAMMAR = topicLesson({
 
 Род существительного определяет, как с ним согласуются прилагательные и глаголы. Слова «туфля», «тапка» и «бандероль» женского рода («левая туфля»), «шампунь», «тюль» и «рельс» мужского («новый шампунь»), а «кофе» в письменной речи остаётся словом мужского рода («горячий кофе»). Слова «сутки», «ножницы», «брюки» имеют только форму множественного числа.
 
-Родительный падеж множественного числа — самая коварная форма. Одни слова в нём имеют окончание «-ов» («носков», «помидоров», «апельсинов»), другие — нулевое окончание («чулок», «сапог», «мест», «полотенец»). У некоторых слов норма допускает обе формы: при счёте можно написать и «пятьсот граммов», и «пятьсот грамм». Проверить форму можно в грамматическом словаре Зализняка или в орфографическом словаре, где для трудных слов указан родительный падеж множественного числа.
+Родительный падеж множественного числа — самая коварная форма. Одни слова в нём имеют окончание «‑ов» («носков», «помидоров», «апельсинов»), другие — нулевое окончание («чулок», «сапог», «мест», «полотенец»). У некоторых слов норма допускает обе формы: при счёте можно написать и «пятьсот граммов», и «пятьсот грамм». Проверить форму можно в грамматическом словаре Зализняка или в орфографическом словаре, где для трудных слов указан родительный падеж множественного числа.
 
 Ниже несколько вопросов о формах существительных, а затем вторая часть теории — о числительных и управлении.`,
     `Readers notice errors in word forms at once: «пара носок» or «по приезду» in a shop’s newsletter looks as careless as a typo and undermines trust in the text. A grammatical norm decides how word forms are built and how words join one another. The lesson covers the forms people get wrong most often in newsletters, product cards and notices, in two parts: first the gender, number and genitive plural of nouns, then numerals and government. Agreement, adverbial participle phrases and word order are covered in detail in the module on grammar and usage errors.
@@ -201,7 +201,7 @@ A few questions on noun forms follow, and then the second part of the theory, on
     quizSection('forms', bi('Род и формы существительных', 'Gender and noun forms'), [
       mcq('norm.gram.form', ['Какая форма правильная?', 'Which form is correct?'], ['пара чулок', 'пара чулок'], [
         [['пара чулков', 'пара чулков'], ['У слова «чулки» в родительном падеже множественного числа нулевое окончание.', 'Чулки takes a zero ending in the genitive plural.']],
-        [['пара носок', 'пара носок'], ['В письменном тексте у слова «носки» окончание «-ов»: «пара носков»; форма «носок» встречается только в разговорной речи.', 'In writing, носки takes -ов: пара носков; носок belongs to colloquial speech only.']],
+        [['пара носок', 'пара носок'], ['В письменном тексте у слова «носки» окончание «‑ов»: «пара носков»; форма «носок» встречается только в разговорной речи.', 'In writing, носки takes -ов: пара носков; носок belongs to colloquial speech only.']],
       ], ['«Пара чулок», но «пара носков». Форму родительного падежа множественного числа проверяют по словарю.', 'пара чулок (“a pair of stockings”), but пара носков. Check the genitive plural in a dictionary.']),
       mcq('norm.gram.gender', ['Как правильно?', 'Which is correct?'], ['новый шампунь', 'новый шампунь'], [
         [['новая шампунь', 'новая шампунь'], ['«Шампунь» — слово мужского рода.', 'Шампунь is masculine.']],
@@ -219,7 +219,7 @@ A few questions on noun forms follow, and then the second part of the theory, on
 
 Предлоги требуют определённого падежа. «Согласно», «благодаря», «вопреки» требуют дательного падежа: «согласно правилам», «благодаря помощи». Предлог «по» в значении «после» требует предложного падежа: «по окончании», «по приезде», «по прибытии». Глаголы и существительные тоже управляют падежом: «оплатить проезд», но «заплатить за проезд»; «уверенность в успехе»; «уделять внимание технике». Ошибка часто возникает, когда автор переносит управление с близкого по смыслу слова: «оплатить за проезд» пишут под влиянием «заплатить за проезд».
 
-В тренажёре перед вами страница обувного магазина и объявление спортивного центра. Генератор вносит ошибки в формы слов, числительные и управление, а во втором тексте добавляет и лексические ошибки прошлого урока, поэтому вычитайте его по всем нормам модуля.`,
+В двух тренажёрах урока перед вами страница обувного магазина и объявление спортивного центра. Генератор вносит ошибки в формы слов, числительные и управление, а во втором тексте добавляет и лексические ошибки прошлого урока, поэтому вычитайте его по всем нормам модуля.`,
       `In numerals every part declines: *около пятисот* (“about five hundred”), *к трёмстам* (“to three hundred”), *более трёхсот* (“more than three hundred”). *Полтора* and *полторы* (“one and a half”) take the form *полутора* in every case except the nominative and accusative (*в полутора километрах*, “a kilometre and a half away”).
 
 *Оба* (“both”) goes with masculine and neuter nouns and *обе* with feminine ones: *оба заказа* and *обоих заказов* (“both orders”), but *обе раздевалки* and *обеих раздевалок* (“both changing rooms”).
@@ -228,7 +228,7 @@ Nouns that exist only in the plural take collective numerals instead of *два*
 
 Prepositions require a particular case. *Согласно* (“according to”), *благодаря* (“thanks to”) and *вопреки* (“despite”) take the dative: *согласно правилам* (“according to the rules”), *благодаря помощи* (“thanks to the help”). *По* in the sense of “after” takes the prepositional: *по окончании* (“on completion”), *по приезде* (“on arrival”), *по прибытии* (“upon arrival”). Verbs and nouns govern cases too: *оплатить проезд* (“to pay the fare”) but *заплатить за проезд* (“to pay for the fare”); *уверенность в успехе* (“confidence in success”); *уделять внимание технике* (“to give attention to technique”). The error often appears when an author carries over the government of a word close in meaning: *оплатить за проезд* is written under the influence of *заплатить за проезд*.
 
-The trainer shows a shoe shop’s web page and a notice from a sports centre. The generator plants errors in word forms, numerals and government, and in the second text it adds the lexical errors of the previous lesson too, so proofread it against all the norms of the module.`,
+The two trainers of the lesson show a shoe shop’s web page and a notice from a sports centre. The generator plants errors in word forms, numerals and government, and in the second text it adds the lexical errors of the previous lesson too, so proofread it against all the norms of the module.`,
     ],
     practice: [
       quizSection('numerals', bi('Числительные и управление', 'Numerals and government'), [
