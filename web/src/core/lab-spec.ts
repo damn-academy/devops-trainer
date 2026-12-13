@@ -48,6 +48,13 @@ export interface LabSpecMachine {
   nics?: LabNic[];
   /** Root shell lines run once when the machine is new. */
   setup?: string[];
+  /**
+   * Root shell lines run at every start, after setup, also on a machine a
+   * returning learner gets back from its saved state. Each must be harmless
+   * when repeated: state the kernel keeps only while the machine runs, such as
+   * a serial line flag, which a machine saved before the line existed lacks.
+   */
+  everyStart?: string[];
 }
 
 export interface LabSpecNetwork {

@@ -14,7 +14,7 @@ Each kind of practice describes machines in its own words. The `linux.lab` widge
 
 | Field | Meaning |
 |---|---|
-| `machines[]` | machines: `name`, `role`, `os` (a class: `alpine` is Alpine with OpenRC and the lesson packages, `ubuntu` is Ubuntu 24.04 with systemd, `installer` is a blank machine with installer media), `needs` (`kernel`: its own modules and boot, `disks`: extra disks with sizes, `nested`: virtualisation inside), `cpus`, `memoryMB`, `setup[]`: root commands |
+| `machines[]` | machines: `name`, `role`, `os` (a class: `alpine` is Alpine with OpenRC and the lesson packages, `ubuntu` is Ubuntu 24.04 with systemd, `installer` is a blank machine with installer media), `needs` (`kernel`: its own modules and boot, `disks`: extra disks with sizes, `nested`: virtualisation inside), `cpus`, `memoryMB`, `setup[]`: root commands run once on a new machine, `everyStart[]`: root commands run at every start, also on a machine restored from a saved state (each must be harmless when repeated) |
 | `networks[]` | networks with fixed addresses: `name`, `cidr`; a machine's `nics[]` with `network`, `address`, `mac` and a switch port: `access` with a VLAN or `trunk` with a native VLAN and tagged ones |
 | `cluster` | whether a Kubernetes cluster is needed: `nodes`, `flavour` (`kuberoot`: a ready cluster; `kubeadm`: nodes the learner turns into one) and the machine kubectl runs on |
 | `facts` | what checks read: `dt.facts/v1` scopes (`net`, `listen`, `svc`, `blk`, `lvm`, `fw`…), files, probes between machines, the exam collector (`trainer-check-host.sh` or `trainer-check.sh`) |

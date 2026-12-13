@@ -222,6 +222,8 @@
 .doc-map-why { font-size: 0.72rem; line-height: 1.3; color: var(--muted); }
 .doc-body { padding: 4px 14px; min-width: 0; }
 .doc-sec h4 { font: 700 0.82rem/1 var(--font-mono); letter-spacing: 0.04em; margin: 16px 0 6px; }
+.doc-sec h4:has(+ .doc-sec-why) { margin-bottom: 2px; }
+.doc-sec-why { margin: 0 0 6px; font-size: 0.75rem; line-height: 1.3; color: var(--muted); }
 .doc-sec pre { margin: 0; font-size: 0.82rem; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
 .doc-sec.dim { opacity: 0.38; }
 .doc-line.hl { background: var(--highlight); outline: 1.5px solid color-mix(in oklch, var(--c-warn) 70%, transparent); border-radius: 2px; }

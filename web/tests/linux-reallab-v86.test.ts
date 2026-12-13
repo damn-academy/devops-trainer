@@ -59,7 +59,7 @@ async function boot(props: RealLabProps): Promise<V86Lab> {
   const r0 = rss();
   const boots = await l.start();
   const tb = performance.now();
-  for (const m of props.machines) for (const cmd of m.setup ?? []) {
+  for (const m of props.machines) for (const cmd of [...(m.setup ?? []), ...(m.everyStart ?? [])]) {
     const r = await l.exec(m.name, cmd);
     if (r.exit) throw new Error(`setup on ${m.name} failed (${r.exit}): ${cmd}\n${r.out}`);
   }

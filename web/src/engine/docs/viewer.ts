@@ -7,12 +7,17 @@
 
 import { renderMd } from '../../core/markdown';
 import { clear, h, icon } from '../../core/dom';
-import { bi, lang, t, UI, type Bi } from '../../core/i18n';
+import { bi, t, UI, type Bi } from '../../core/i18n';
 import { store } from '../../core/store';
 import type { DocPage, DocRef, DocSource } from '../../core/types';
 import { corpus, refLabel, sourceOf } from './corpus';
 
-/** What each conventional section is for, shown in the margin (DL2 anatomy). */
+/**
+ * What each conventional section is for (DL2 anatomy), shown as a line under
+ * the section's own name. The names stay as the page has them (NAME, SYNOPSIS,
+ * OPTIONS): lessons name them so, and a real terminal shows them so (learner
+ * report, 12.12.2026).
+ */
 export const ANATOMY: Record<string, Bi> = {
   MEASURES: bi('Какие показатели измеряются', 'Measures'),
   ARTIFACTS: bi('Какие результаты работы сохраняются', 'Artifacts'),
@@ -26,7 +31,8 @@ export const ANATOMY: Record<string, Bi> = {
   FILES: bi('файлы, которые программа читает или пишет', 'files the program reads or writes'),
   EXAMPLES: bi('готовые примеры — часто быстрее всего начать отсюда', 'ready examples — often the fastest place to start'),
   'SEE ALSO': bi('соседние страницы: куда смотреть дальше', 'neighbouring pages: where to look next'),
-  USAGE: bi('как вызывать и что делает', 'how to call it and what it does'),
+  // A --help page puts only the call under USAGE, almost never a description (learner report, 12.12.2026).
+  USAGE: bi('как вызывать: имя команды и порядок аргументов', 'how to call it: the command name and the order of arguments'),
   FIELDS: bi('поля объекта и их типы', 'fields of the object and their types'),
 };
 
@@ -71,7 +77,7 @@ export function renderPage(
           body.querySelector(`[data-section="${CSS.escape(s.id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
         },
       },
-      h('span.doc-map-name', {}, lang() === 'ru' && ANATOMY[s.id] ? t(ANATOMY[s.id]) : s.title ?? s.id),
+      h('span.doc-map-name', {}, s.title ?? s.id),
       label && o.mode !== 'exam' ? h('span.doc-map-why', {}, t(label)) : null,
     );
     nav.append(navItem);
@@ -84,7 +90,8 @@ export function renderPage(
       h(
         'section.doc-sec',
         { 'data-section': s.id, class: dim ? 'dim' : isTarget ? 'target' : undefined },
-        h('h4', {}, lang() === 'ru' && ANATOMY[s.id] ? t(ANATOMY[s.id]) : s.title ?? s.id),
+        h('h4', {}, s.title ?? s.id),
+        label && o.mode !== 'exam' ? h('p.doc-sec-why', {}, t(label)) : null,
         h('pre', {}, ...lines.flat()),
       ),
     );
@@ -240,7 +247,7 @@ export function docFragment(ref: DocRef): HTMLElement | null {
   const mini = h(
     'div.frag-map',
     {},
-    ...page.sections.map((s) => h('span', { class: s.id === sec.id ? 'on' : undefined, title: ANATOMY[s.id] ? t(ANATOMY[s.id]) : undefined }, lang() === 'ru' && ANATOMY[s.id] ? t(ANATOMY[s.id]) : s.title ?? s.id)),
+    ...page.sections.map((s) => h('span', { class: s.id === sec.id ? 'on' : undefined, title: ANATOMY[s.id] ? t(ANATOMY[s.id]) : undefined }, s.title ?? s.id)),
   );
   const lines = sec.body.split('\n').map((ln) => [h('span.doc-line', { class: ref.line && ln.includes(ref.line) ? 'hl' : undefined }, ln), '\n']);
   return h(

@@ -35,6 +35,8 @@ export interface LabMachine {
   disks?: { sizeMB: number }[];
   /** Root commands run once after every machine of the lab is up (not on a resumed lab). */
   setup?: string[];
+  /** Root commands run at every start, also on a resumed lab; each must be harmless when repeated. */
+  everyStart?: string[];
 }
 
 export interface LabProbe {
@@ -173,6 +175,7 @@ export function labSpecOf(p: RealLabProps, id: string): LabSpec {
       memoryMB: m.memoryMB,
       nics: [{ network: 'lab', address: m.ip ?? defaultAddress(i), mac: defaultMac(i) }],
       setup: m.setup,
+      ...(m.everyStart?.length ? { everyStart: m.everyStart } : {}),
     })),
   };
 }

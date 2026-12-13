@@ -266,7 +266,7 @@ export const systemQuiz: QuizItem[] = [
     id: 'orient.q.path',
     kind: 'mcq',
     concepts: ['orient.file'],
-    prompt: bi('Файл `todo.txt` лежит в папке `notes`, папка `notes` — в папке `learner`, а `learner` — в папке `home`. Как записать путь к этому файлу?', 'The file `todo.txt` lies in the folder `notes`, which is in the folder `learner`, which lies in `home`. How is its path written?'),
+    prompt: bi('На машине с Linux файл `todo.txt` лежит в папке `notes`, папка `notes` — в папке `learner`, а `learner` — в папке `home`. Как записать путь к этому файлу?', 'On a Linux machine, the file `todo.txt` lies in the folder `notes`, which is in the folder `learner`, which lies in `home`. How is its path written?'),
     options: [
       { id: 'ok', text: '/home/learner/notes/todo.txt', correct: true },
       { id: 'rev', text: '/todo.txt/notes/learner/home', why: bi('Путь читают от самой внешней папки к файлу, как почтовый адрес читают от страны к квартире.', 'A path reads from the outermost folder to the file, like an address from the country to the flat.') },
@@ -693,7 +693,7 @@ export const netLesson: Lesson = {
           prompt: bi('Отправьте магазину три коротких сообщения и посмотрите, за сколько миллисекунд приходит ответ: `ping -c 3 shop.example`. Число после `time=` показывает время пути туда и обратно. В терминале появятся три строки ответа и итог: три пакета отправлено, три получено — задание засчитывается, когда этот итог напечатан.', 'Send the shop three short messages and see how many milliseconds the answer takes: `ping -c 3 shop.example`. The number after `time=` is the time there and back.'),
           check: { stdout: /3 packets transmitted, 3 received/ },
           chips: 'ping -c 3 shop.example',
-          docRef: { page: 'help/ping', anchor: 'OPTIONS', line: '-c' },
+          docRef: { page: 'man/ping.8', anchor: 'OPTIONS', line: '-c count' },
           concepts: ['orient.network', 'orient.internet'],
           hints: { H1: bi('Опция `-c 3` означает «три раза». Без неё `ping` будет посылать сообщения, пока его не остановят.', '`-c 3` means “three times”; without it `ping` keeps sending until it is stopped.') },
         },

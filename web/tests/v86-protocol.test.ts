@@ -45,6 +45,31 @@ describe('PromptTracker', () => {
     ]);
   });
 
+  it('does not take answers typed into gdisk for commands (learner report of 10 December)', () => {
+    // The journal named later commands after gdisk answers (o, y, n, +2M,
+    // EF02) and gave them the output of pvcreate, lvcreate and mkfs, while
+    // pvcreate, mount and setup-disk were missing from it.
+    const tr = new PromptTracker();
+    tr.output(`${mark(0, '/root')}root@new:~# `);
+    tr.input('gdisk /dev/sda\r');
+    tr.output('gdisk /dev/sda\r\nGPT fdisk (gdisk) version 1.0.9\r\n\r\nCommand (? for help): ');
+    for (const answer of ['o', 'y', 'n', '', '', '+2M', 'EF02', 'w', 'y']) {
+      tr.input(`${answer}\r`);
+      tr.output(`${answer}\r\nCommand (? for help): `);
+    }
+    tr.output(`The operation has completed successfully.\r\n${mark(0, '/root')}root@new:~# `);
+    tr.input('pvcreate /dev/sda3\r');
+    tr.output(`pvcreate /dev/sda3\r\n  Physical volume "/dev/sda3" successfully created.\r\n${mark(0, '/root')}root@new:~# `);
+    tr.input('mount /dev/vg0/root /mnt\r');
+    tr.output(`mount /dev/vg0/root /mnt\r\n${mark(0, '/root')}root@new:~# `);
+    tr.input('BOOTLOADER=grub setup-disk -m sys /mnt\r');
+    tr.output(`BOOTLOADER=grub setup-disk -m sys /mnt\r\nInstalling system on /dev/vg0/root:\r\n${mark(0, '/root')}root@new:~# `);
+    expect(tr.records.map((r) => r.line)).toEqual(['gdisk /dev/sda', 'pvcreate /dev/sda3', 'mount /dev/vg0/root /mnt', 'BOOTLOADER=grub setup-disk -m sys /mnt']);
+    expect(tr.records[0].out).toContain('The operation has completed successfully.');
+    expect(tr.records[1]).toEqual({ line: 'pvcreate /dev/sda3', exit: 0, out: '  Physical volume "/dev/sda3" successfully created.\n' });
+    expect(tr.records[3].out).toBe('Installing system on /dev/vg0/root:\n');
+  });
+
   it('handles a marker split across chunks', () => {
     const tr = new PromptTracker();
     tr.output(mark(0, '/'));

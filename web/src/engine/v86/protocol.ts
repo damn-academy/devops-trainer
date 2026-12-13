@@ -133,7 +133,13 @@ export class PromptTracker {
       this.typed = [];
       return;
     }
+    // The first line typed since the last prompt is the command the shell ran.
+    // Lines after it were read by that command, not by the shell: answers to
+    // an interactive program such as gdisk (`o`, `y`, `+2M`). Keeping them
+    // queued made every later command carry the name of an old answer and
+    // lost the real commands (learner report, 10.12.2026), so they go.
     const line = this.typed.shift();
+    this.typed = [];
     if (line === undefined) return;
     // The first line of the segment is the echo of the prompt and the command.
     const nl = seg.indexOf('\n');
