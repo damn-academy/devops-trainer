@@ -63,6 +63,7 @@ How to start the service on that port is shown in the [service README](../../../
 
 - `registerFeedbackSnapshot(el, snapshot)` from `data.ts` adds a live component's state to reports about that element and returns a function that releases it.
 - Dispatching `new Event('feedback-contact')` on `window` opens the **Contact the author** form.
+- Dispatching `new CustomEvent('feedback-report', { detail: { message, category, target } })` on `window` opens the **Report a problem** form with the message written in and the category chosen; the learner reads the preview and presses Send as usual. The proofreader trainers send a dispute of a score this way.
 - `exportWithFeedback(progress)` and `importFeedback(progress)` from `threads.ts` add the follow tokens to a progress export and read them back.
 
 ### In the Sandbox

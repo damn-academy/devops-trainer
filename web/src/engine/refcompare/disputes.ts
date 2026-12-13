@@ -22,6 +22,17 @@ export interface Dispute {
   expected?: string;
   /** The learner's argument: "я считаю, что верно…". */
   comment: string;
+  /**
+   * The place in the attempt the dispute is about, as the trainer names it in
+   * its list of misses (`item:e3`, `extra:120`, `gap:g12`, `slot:s4`,
+   * `line7`). With `seed` it ties the dispute to one saved attempt, so a
+   * later re-score can tell whether the key now accepts the learner's text.
+   */
+  place?: string;
+  /** 'accepted' once a re-score against a grown key found the place right. */
+  status?: 'open' | 'accepted';
+  /** When the dispute was accepted and how the score of the attempt changed. */
+  accepted?: { at: string; before: number; after: number };
 }
 
 const KEY = 'dt.disputes.v1';
@@ -52,6 +63,23 @@ export function addDispute(d: Omit<Dispute, 'id' | 'at'>, now = new Date()): Dis
   const entry: Dispute = { ...d, id: `d${now.getTime().toString(36)}${Math.floor(Math.random() * 1e4)}`, at: now.toISOString() };
   write([...read(), entry]);
   return entry;
+}
+
+/**
+ * The open disputes of one attempt whose places are no longer among the
+ * misses of a re-score: the key has grown and accepts the learner's text
+ * there. `seed` is the attempt's variant seed (absent for trainers without
+ * seeds); `failing` are the places the re-score still counts as wrong.
+ */
+export function acceptedBy(list: readonly Dispute[], exercise: string, seed: number | undefined, failing: ReadonlySet<string>): Dispute[] {
+  return list.filter((d) => d.status !== 'accepted' && d.exercise === exercise && d.seed === seed && d.place !== undefined && !failing.has(d.place));
+}
+
+/** Mark disputes accepted after a re-score raised the attempt from `before` to `after`. */
+export function markAccepted(ids: readonly string[], before: number, after: number, now = new Date()): void {
+  if (!ids.length) return;
+  const set = new Set(ids);
+  write(read().map((d) => (set.has(d.id) ? { ...d, status: 'accepted' as const, accepted: { at: now.toISOString(), before, after } } : d)));
 }
 
 export function removeDispute(id: string): void {

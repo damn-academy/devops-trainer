@@ -16,7 +16,7 @@ export function mountFeedback(): void {
   const flush = async () => { try { if ((await queue.flush()).length) toast(word('Сообщение отправлено.', 'Your report has been sent.')); } catch { /* IndexedDB may be unavailable in private mode. */ } };
   window.addEventListener('online', () => void flush()); setInterval(() => void flush(), 30000); void flush();
   let opened = false;
-  async function open(target?: Element, selected?: unknown, type: 'report' | 'contact' = 'report') {
+  async function open(target?: Element, selected?: unknown, type: 'report' | 'contact' = 'report', prefill?: { message?: string; category?: string }) {
     if (opened) return; opened = true;
     const focus = document.activeElement as HTMLElement | null;
     if (!target) {
@@ -40,6 +40,8 @@ export function mountFeedback(): void {
       const chip = button((lang() === 'ru' ? ru : en)[i], () => { category = v; for (const c of chips.children) c.setAttribute('aria-pressed', String(c === chip)); });
       chip.dataset.category = v; chip.setAttribute('aria-pressed', String(v === category)); chips.append(chip);
     });
+    // A trainer may open the form with a ready message (a dispute of a score): the learner reads it, can change it and sends it as usual.
+    if (prefill?.category && (categories as readonly string[]).includes(prefill.category)) { category = prefill.category; for (const c of chips.children) c.setAttribute('aria-pressed', String((c as HTMLElement).dataset.category === category)); }
     if (type === 'report') form.append(chips);
     if (type === 'report' && matchMedia('(pointer: coarse)').matches) {
       const places = [...document.querySelectorAll<HTMLElement>('.lsec')];
@@ -48,7 +50,7 @@ export function mountFeedback(): void {
       place.onchange = () => { target = place.value === '' ? undefined : places[Number(place.value)]; };
       field(word('О каком месте вы хотите сообщить?', 'Which part of the page is this about?'), place);
     }
-    const message = document.createElement('textarea'); message.name = 'message'; message.required = true; message.maxLength = 12000; message.rows = 4;
+    const message = document.createElement('textarea'); message.name = 'message'; message.required = true; message.maxLength = 12000; message.rows = 4; if (prefill?.message) { message.value = prefill.message.slice(0, 12000); message.rows = 6; }
     field(type === 'contact' ? word('Напишите автору.', 'Write to the author.') : word('Расскажите, что произошло.', 'Describe what happened.'), message);
     const contact = document.createElement('input'); contact.type = 'text'; contact.name = 'contact'; contact.maxLength = 254;
     if (type === 'contact') { field(word('Если хотите, оставьте почту или имя в Telegram, которое начинается с @.', 'Optionally leave your email or Telegram @username.'), contact);
@@ -108,6 +110,8 @@ export function mountFeedback(): void {
     };
   }
   window.addEventListener('feedback-contact', () => void open(undefined, undefined, 'contact'));
+  // A trainer sends a ready report (a dispute of a score) to the authors through the same form: detail {message, category?, target?}.
+  window.addEventListener('feedback-report', (e) => { const d = (e as CustomEvent<{ message?: string; category?: string; target?: Element }>).detail ?? {}; void open(d.target, undefined, 'report', d); });
   const global = button(word('Сообщить о проблеме', 'Report a problem'), () => void open()); global.className = 'feedback-launch'; document.body.append(global);
   onLangChange(() => { global.textContent = word('Сообщить о проблеме', 'Report a problem'); decorate(); placeLaunch(); });
   // The button floats only in a margin wide enough for it; otherwise it
