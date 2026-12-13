@@ -80,8 +80,26 @@ export function maskNumbers(s: string): string {
     .replace(/(?<![\p{L}])(?:no\.?|number)\s*\d+/gu, '№')
     .replace(/(?<![\p{L}])((?:больниц|школ|дом|склад|корпус|улиц|отделени|палат|участ|район)\p{L}*)\s+(?:номер\s+)?\d+(?![,.]?\d|[\s\u00a0\d]*(?:учени|школьник|дет|человек|сотрудник|жител|мест|квартир))/gu, '$1')
     .replace(/(?<![\p{L}])((?:hospital|school|house|warehouse|building|street|ward|room|district|precinct|block)s?)\s+\d+/gu, '$1')
-    .replace(/(?<!\d)\d{1,2}[:.]\d{2}(?!\d)/g, ' ')
+    .replace(/(?<!\d)(\d{1,2})[.](\d{2})(?:[.](\d{2,4}))?(?![\d:])/g, (m, d: string, mo: string, year: string | undefined, at: number, all: string) => dateOrTime(m, +d, +mo, !!year, all.slice(Math.max(0, at - 12), at), all.slice(at + m.length, at + m.length + 8)))
+    .replace(/(?<!\d)\d{1,2}:\d{2}(?!\d)/g, ' ')
     .replace(/(?<!\d)\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?)(?![\p{L}])/gu, ' ');
+}
+
+const MONTHS_RU = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const MONTHS_EN = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+
+/**
+ * «01.06» is either a date (1 June) or a clock time (1.06). A number with a
+ * year, or a day and month that make a date and are not introduced as a time
+ * («в 10.05», "at 10.05", «10.05 утра»), is a date: it is written out in words
+ * in both languages («1 июня 1 june 1»), so a fact pattern such as «1 июн» or
+ * "june 1" finds it. Anything else (12.30, 20.00) is a clock time and hidden.
+ */
+function dateOrTime(m: string, day: number, month: number, year: boolean, before: string, after: string): string {
+  const date = day >= 1 && day <= 31 && month >= 1 && month <= 12;
+  const timeCue = /(?:^|[^\p{L}])(?:в|к|около|at|around|by)\s*$/u.test(before) || /^\s*(?:утра|вечера|ночи|дня|ч(?![\p{L}])|час|a\.?m|p\.?m|hrs|h(?![\p{L}]))/u.test(after);
+  if (!date || (!year && timeCue)) return year ? m : ' ';
+  return ` ${day} ${MONTHS_RU[month - 1]} ${day} ${MONTHS_EN[month - 1]} ${day} `;
 }
 
 /**
