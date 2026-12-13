@@ -339,7 +339,7 @@ export function conditionalSlip(reply: string): ConditionalSlip | null {
   // Kept contractions (I'd) for would; the expansion would read 'd as had.
   const raw = ` ${normalise(reply).replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ')} `;
   // "If you'd like", "if you would mind" are polite formulas, not a conditional slip; "if I'd known" is had.
-  const would = raw.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ}(?:\s+would|'d)\s+(?!like\b|prefer\b|mind\b|rather\b|better\b|been\b|had\b|known\b|\w+ed\b|seen\b|done\b|gone\b|taken\b|told\b|met\b|got\b|left\b|won\b|lost\b|made\b|thought\b|come\b|heard\b|found\b|given\b|eaten\b|written\b|spoken\b|known\b|become\b|begun\b|bought\b|brought\b|felt\b|kept\b|paid\b|read\b|said\b|sent\b|spent\b|stood\b|understood\b)\w+`));
+  const would = raw.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ}(?:\s+(?:would|wouldn't)|'d)\s+(?!like\b|prefer\b|mind\b|rather\b|better\b|been\b|had\b|known\b|\w+ed\b|seen\b|done\b|gone\b|taken\b|told\b|met\b|got\b|left\b|won\b|lost\b|made\b|thought\b|come\b|heard\b|found\b|given\b|eaten\b|written\b|spoken\b|known\b|become\b|begun\b|bought\b|brought\b|felt\b|kept\b|paid\b|read\b|said\b|sent\b|spent\b|stood\b|understood\b)\w+`));
   if (would) return { kind: 'wouldIf', phrase: would[0].trim() };
   const full = ` ${replyText(reply)} `;
   const will = full.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ}\s+will\s+\w+`));

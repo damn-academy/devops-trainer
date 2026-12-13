@@ -230,6 +230,19 @@ describe('interactives review: the two worlds model', () => {
 });
 
 describe('persona pass: findings kept as tests', () => {
+  it('refuses a reply about something else and accepts the model lines of every dialogue', async () => {
+    const { onTopic } = await import('../src/engine/lang/dialogue');
+    const keys = DIALOGUE_M4.find((l) => l.clip === 'dlg-m4-04')!.keys!;
+    expect(onTopic('If I didn’t have to work, I’d travel for a year.', keys)).toBe(false);
+    expect(onTopic('Yes, I would miss the sea and the people.', keys)).toBe(true);
+    const all = Object.values(await import('../src/blocks/en-b1/data')).concat(Object.values(await import('../src/blocks/en-b1/data-m1')), Object.values(await import('../src/blocks/en-b1/data-m3')), Object.values(await import('../src/blocks/en-b1/data-m4')));
+    for (const v of all) if (Array.isArray(v)) for (const l of v as { text?: string; keys?: string[] }[]) if (l && l.keys && l.text) expect(onTopic(l.text, l.keys), l.text).toBe(true);
+  });
+
+  it('catches wouldn’t after if', () => {
+    expect(conditionalSlip('If I wouldn’t have to work, I’d travel for a year.')?.kind).toBe('wouldIf');
+  });
+
   it('calls a lost ending and another form of the verb by their names', () => {
     const r = gradeDictation('We’d already eaten when they called.', 'We already ate when they call.');
     expect(r.ops.find((o) => 'word' in o && o.word === 'eaten')?.kind).toBe('form');

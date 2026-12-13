@@ -48,6 +48,19 @@ export interface DialogueProps {
   watch?: TenseWatch;
 }
 
+/**
+ * Whether a reply answers this line: at least one content word of the line's
+ * keys (by its first letters, so miss and missed both count). Lines without
+ * keys accept any reply.
+ */
+export function onTopic(reply: string, keys: readonly string[]): boolean {
+  const stop = new Set(['the', 'and', 'that', 'this', 'with', 'from', 'have', 'would', 'could', 'were', 'what', 'your', 'about', 'there', 'their', 'course', 'really']);
+  const words = keys.flatMap((k) => k.toLowerCase().replace(/[’']/g, "'").split(/[^a-z']+/)).filter((w) => w.length > 3 && !stop.has(w) && !w.includes("'"));
+  if (!words.length) return true;
+  const said = reply.toLowerCase().split(/[^a-z']+/).filter((w) => w.length > 2);
+  return words.some((w) => said.some((x) => x.slice(0, 4) === w.slice(0, 4)));
+}
+
 export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx): Mounted {
   const key = `lang.dialogue.${ctx.lessonId}.${ctx.sectionId}`;
   const state = loadDraft<{ step: number; round: number; solved: number[]; rounds?: number }>(key, { step: 1, round: 0, solved: [], rounds: 0 });
@@ -129,10 +142,14 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
         }
       };
       check.addEventListener('click', () => {
-        const r = checkReply(input.value, l.units ?? [], p.watch ?? 'past');
+        const r0 = checkReply(input.value, l.units ?? [], p.watch ?? 'past');
+        // The grammar is right but the reply is about something else: none of the line's content words is there.
+        const offTopic = r0.ok && !onTopic(input.value, l.keys ?? []);
+        const r = offTopic ? { ...r0, ok: false as const, missing: [], near: false } : r0;
         const label = (u: ReplyUnit) => (typeof u.label === 'string' ? u.label : t(u.label));
         out.className = `lang-feedback ${r.ok ? 'lang-good' : r.near ? 'lang-near' : 'lang-bad'}`;
         const why = r.ok ? t(S.replyOk)
+          : offTopic ? t(S.offTopic)
           : r.bareVerb ? t(fmt(S.bareVerb, { verb: r.bareVerb }))
           : r.presentFor ? t(fmt(S.presentFor, { phrase: r.presentFor }))
           : r.sinceLength ? t(fmt(S.sinceLength, { phrase: r.sinceLength }))
