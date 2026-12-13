@@ -5,9 +5,16 @@
 // nodes" command and creates a pod from the example manifest, and the pod
 // must appear Running on a node of the live model. Screenshots of the
 // timeline and of each version page (desktop and 390x844) go to SHOTS.
+// Then the sample task "replicas" (tasks/replicas.ts) is solved on every
+// available version of TASK_VERSIONS: the command chips put the stop's
+// commands on the prompt, Enter runs them, and every goal must tick by the
+// facts of that version's cluster; where the stop records an error of an
+// earlier version that is available, the "run it in vX" button must
+// reproduce it; the compare page must start both sandboxes.
 // Prints JSON lines; exits 1 when a check fails.
 //
-//   SHOTS=/w/shots [TM_PUBLISHED=/w/tm-pub] [TM_DEV=/w/tm-dist] [VERSIONS=v1.37,v0.4] node scripts/time-machine-e2e.mjs
+//   SHOTS=/w/shots [TM_PUBLISHED=/w/tm-pub] [TM_DEV=/w/tm-dist] [VERSIONS=v1.37,v0.4]
+//   [ONLY=versions|tasks] [TASK_VERSIONS=v1.6,v1.19,v1.37] node scripts/time-machine-e2e.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -58,6 +65,79 @@ async function recorder(page, ...items) {
   log({ recorded: Object.keys(rec) });
 }
 
+/** Solves a task at a version on its task page; every goal must tick. */
+async function solveTask(browser, devQuery, task, v, available) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  page.on('pageerror', (e) => log({ task, version: v, pageerror: e.message }));
+  const ts = Date.now();
+  await page.goto(`${base}${devQuery}#/time-machine/task/${task}/${v}`);
+  await page.waitForSelector('.tm-task-page .tm-slider-input');
+  const stop = await page.locator('.tm-task-page').getAttribute('data-stop');
+  const stops = await page.locator('.tm-stop').evaluateAll((els) => els.map((e) => e.dataset.stop));
+  const note = await page.locator('.tm-task-note').count() ? await page.locator('.tm-task-note').innerText() : '';
+  expect(stops.length >= 2 && stops.includes(stop) && (stop === v) === !note, `task ${task} at ${v}: slider shows the stops, the page uses stop ${stop}`, { stops, note: note.slice(0, 120) });
+  await page.waitForSelector('.tm-startbar button:not([disabled])', { timeout: 60_000 });
+  await page.click('.tm-startbar button');
+  const ready = await page.waitForSelector('.tm-sandbox[data-ready="1"]', { timeout: 600_000 }).then(() => true, () => false);
+  expect(ready, `task ${task} at ${v}: sandbox ready`, { ms: Date.now() - ts });
+  if (!ready) { await page.screenshot({ path: path.join(shots, `task-${task}-${v}-failed.png`) }); await page.close(); return; }
+  await page.waitForFunction(() => document.querySelectorAll('.tm-ready[data-ready="True"]').length === 3, null, { timeout: 120_000 }).catch(() => undefined);
+  const term = page.locator('.tm-panes .cl-pane').first();
+  const chip = async (re) => {
+    const cmd = (await page.locator('.tm-task-main .tm-cmd').evaluateAll((els) => els.map((e) => e.dataset.cmd))).find((c) => re.test(c));
+    await page.locator(`.tm-task-main .tm-cmd[data-cmd="${cmd}"]`).click();
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Enter');
+    log({ task, version: v, ran: cmd });
+    return cmd;
+  };
+  const goal = (id, ms = 120_000) => page.waitForSelector(`.tm-goal[data-goal="${id}"][data-met="1"]`, { timeout: ms }).then(() => true, () => false);
+  await chip(/^kubectl create /);
+  for (const id of ['exists', 'three', 'spread']) {
+    const ok = await goal(id);
+    expect(ok, `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
+  }
+  await chip(/^kubectl scale /);
+  expect(await goal('scaled', 60_000), `task ${task} at ${v}: goal scaled ticked`, { seen: await page.locator('.tm-goal[data-goal="scaled"]').innerText() });
+  expect(await page.locator('.tm-goals[data-done="1"]').count() === 1, `task ${task} at ${v}: all goals met`, { ms: Date.now() - ts });
+  log({ task, version: v, terminal: (await term.locator('.xterm-rows').innerText()).split('\n').filter(Boolean).slice(-8) });
+  await page.screenshot({ path: path.join(shots, `task-${task}-${v}-desktop.png`), fullPage: true });
+  // The error recorded for an earlier version, reproduced by that version in an iframe.
+  const before = await page.locator('.tm-before').count() ? await page.locator('.tm-before').getAttribute('data-before') : null;
+  if (before && available.has(before)) {
+    await page.click('.tm-before button');
+    const res = await page.waitForSelector('.tm-before-result', { timeout: 600_000 }).then(() => true, () => false);
+    const reproduced = res && (await page.locator('.tm-before-result').getAttribute('data-reproduced')) === '1';
+    expect(reproduced, `task ${task} at ${v}: ${before} reproduces the recorded error`, { out: res ? (await page.locator('.tm-before-result pre').innerText()).slice(0, 300) : null });
+    await page.locator('.tm-before').screenshot({ path: path.join(shots, `task-${task}-${v}-before.png`) });
+  } else log({ task, version: v, before, skipped: before ? 'no build of that version' : 'the stop records no earlier error' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(800);
+  const [mainBox, sideBox] = [await page.locator('.tm-task-main').boundingBox(), await page.locator('.tm-task-side').boundingBox()];
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(sideBox.y >= mainBox.y + mainBox.height - 1 && overflow <= 0, `task ${task} at ${v}: phone 390x844 stacks the columns without horizontal scroll`, { overflow });
+  await page.screenshot({ path: path.join(shots, `task-${task}-${v}-phone.png`), fullPage: true });
+  await page.close();
+}
+
+/** The compare page: two sandboxes in two iframes, both must start and show their stop's commands. */
+async function comparePage(browser, devQuery, task, a, b) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  page.on('pageerror', (e) => log({ compare: true, pageerror: e.message }));
+  const ts = Date.now();
+  await page.goto(`${base}${devQuery}#/time-machine/compare/${task}/${a}/${b}`);
+  await page.waitForSelector('.tm-compare-frame');
+  expect(await page.locator('.tm-compare-frame').count() === 2, `compare ${a}/${b}: two iframes`);
+  for (const [i, v] of [a, b].entries()) {
+    const frame = page.frameLocator('.tm-compare-frame').nth(i);
+    const ok = await frame.locator('.tm-sandbox[data-ready="1"]').waitFor({ timeout: 600_000 }).then(() => true, () => false);
+    const cmds = ok ? await frame.locator('.tm-cmd').evaluateAll((els) => els.map((e) => e.dataset.cmd)) : [];
+    expect(ok && cmds.length > 0, `compare ${a}/${b}: the ${v} sandbox started in its iframe`, { ms: Date.now() - ts, first: cmds[0] });
+  }
+  await page.screenshot({ path: path.join(shots, `task-${task}-compare-${a}-${b}.png`), fullPage: false });
+  await page.close();
+}
+
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME || undefined });
 try {
   for (const [label, viewport] of [['desktop', { width: 1440, height: 1000 }], ['phone', { width: 390, height: 844 }]]) {
@@ -74,7 +154,7 @@ try {
   }
 
   const devQuery = process.env.TM_DEV ? '?tm-dev=/tm-dev/' : '';
-  for (const v of versionsAvailable()) {
+  for (const v of process.env.ONLY === 'tasks' ? [] : versionsAvailable()) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     page.on('pageerror', (e) => log({ version: v, pageerror: e.message }));
     page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) log({ version: v, console: m.text().slice(0, 300) }); });
@@ -114,6 +194,13 @@ try {
     await page.waitForTimeout(800);
     await page.screenshot({ path: path.join(shots, `version-${v}-phone.png`), fullPage: true });
     await page.close();
+  }
+
+  if (process.env.ONLY !== 'versions') {
+    const available = new Set(versionsAvailable());
+    const wanted = (process.env.TASK_VERSIONS ?? 'v1.6,v1.19,v1.37').split(',').filter((v) => available.has(v));
+    for (const v of wanted) await solveTask(browser, devQuery, 'replicas', v, available);
+    if (wanted.length >= 2) await comparePage(browser, devQuery, 'replicas', wanted[0], wanted.at(-1));
   }
 } finally {
   await browser.close();
