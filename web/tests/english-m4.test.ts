@@ -232,8 +232,8 @@ describe('interactives review: the two worlds model', () => {
 describe('persona pass: findings kept as tests', () => {
   it('calls a lost ending and another form of the verb by their names', () => {
     const r = gradeDictation('We’d already eaten when they called.', 'We already ate when they call.');
-    expect(r.ops.find((o) => o.word === 'eaten')?.kind).toBe('form');
-    expect(gradeDictation('If my sister lived nearer, she’d help me.', 'If my sister lived neer, she’d help me.').ops.find((o) => o.word.startsWith('nearer'))?.kind).not.toBe('spelling');
+    expect(r.ops.find((o) => 'word' in o && o.word === 'eaten')?.kind).toBe('form');
+    expect(gradeDictation('If my sister lived nearer, she’d help me.', 'If my sister lived neer, she’d help me.').ops.find((o) => 'word' in o && o.word.startsWith('nearer'))?.kind).not.toBe('spelling');
   });
 
   it('flags a noun with two participles and no be in a process text', async () => {
