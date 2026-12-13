@@ -133,7 +133,7 @@ describe('orient.rent', () => {
 it('12. the namespace definition is the kernel mechanism one, in all four places', () => {
   const start = 'Пространство имён — это механизм ядра, который даёт группе процессов собственный экземпляр общего ресурса системы';
   const l = registry.lessons.get('deep.ns') as Lesson;
-  expect(l.summary.ru.startsWith(start)).toBe(true);
+  expect(l.summary?.ru.startsWith(start)).toBe(true);
   expect(JSON.stringify(l.sections)).toContain(start);
   const concept = DEEP_CONCEPTS.find((c) => c.id === 'deep.namespace')!;
   const startN = 'Пространство имён (namespace) — это механизм ядра, который даёт группе процессов собственный экземпляр общего ресурса системы';
