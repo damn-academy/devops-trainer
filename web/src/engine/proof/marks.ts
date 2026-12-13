@@ -187,7 +187,7 @@ export function mountMarks(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
   const againBtn = h('button.btn.ghost', { type: 'button' }, t(L.again)) as HTMLButtonElement;
   const resetBtn = h('button.btn.ghost', { type: 'button' }, t(M.reset)) as HTMLButtonElement;
   const footer = disputesFooter();
-  box.append(head, howto, notice, legend, clock, text, tools, h('div.pf-actions', {}, checkBtn, resetBtn, seeded ? null : againBtn), out, seeded ? null : footer);
+  box.append(head, howto, notice, legend, clock, text, tools, h('div.pf-actions', {}, checkBtn, resetBtn, seeded ? null : againBtn), out, ...(seeded ? [] : [footer]));
   root.append(box);
 
   const start = () => {

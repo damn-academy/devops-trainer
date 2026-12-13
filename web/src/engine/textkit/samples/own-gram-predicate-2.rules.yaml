@@ -1,0 +1,21 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "спрашивает‸, можно ли", rule: punct.subordinate }
+  - { at: "по выходным‸, поэтому", rule: punct.subordinate }
+  - { at: "не хватает‸, сообщите", rule: punct.subordinate }
+fragile:
+  - { at: "покупателей ‸спрашивает‸", why: "a variant norm: the plural is allowed with a noun naming people", accept: ["спрашивают"] }
+  - { at: "курьеров ‸работают‸", why: "a variant norm: the singular is allowed with пять", accept: ["работает"] }
+skip:
+  - { at: "‸Ряд покупателей спрашивает, можно ли изменить заказ после оплаты. Можно, пока заказ не передан в службу доставки: напишите в чат, и оператор поправит адрес или состав заказа.‸" }
+  - { at: "‸Если вы уже получили посылку, а в ней чего-то не хватает, сообщите нам в течение двух дней. Каждый, кто обратился в поддержку, получает ответ в течение часа.‸" }
+  - { at: "‸Пять курьеров работают в вашем районе по выходным, поэтому субботняя доставка возможна. Стоимость доставки и сроки указаны на странице оформления заказа.‸" }
+  - { at: "‸Вы зарегистрированы в программе лояльности? Тогда баллы, которые начислены за покупку, появятся в личном кабинете через сутки.‸" }
+candidates:
+  - { at: "вы уже ‸получили‸", rule: gram.predicate, wrong: ["получил"], force: true }
+  - { at: "‸обратился‸", rule: gram.predicate, wrong: ["обратились"], force: true }
+  - { at: "‸получает‸ ответ", rule: gram.predicate, wrong: ["получают"], force: true }
+  - { at: "‸указаны‸", rule: gram.predicate, wrong: ["указана", "указано"], force: true }
+  - { at: "Вы ‸зарегистрированы‸", rule: gram.predicate, wrong: ["зарегистрирован", "зарегистрирована"], force: true }
+  - { at: "которые ‸начислены‸", rule: gram.predicate, wrong: ["начислен"], force: true }
+  - { at: "‸появятся‸", rule: gram.predicate, wrong: ["появится"], force: true }

@@ -61,6 +61,19 @@ import ownProcReading2 from './own-proc-reading-2.json';
 import ownProcRounds1 from './own-proc-rounds-1.json';
 import ownProcSpeed1 from './own-proc-speed-1.json';
 import ownProcSpeed2 from './own-proc-speed-2.json';
+import ownGramPredicate1 from './own-gram-predicate-1.json';
+import ownGramPredicate2 from './own-gram-predicate-2.json';
+import ownGramAgreement1 from './own-gram-agreement-1.json';
+import ownGramAgreement2 from './own-gram-agreement-2.json';
+import ownGramGovern1 from './own-gram-govern-1.json';
+import ownGramGovern2 from './own-gram-govern-2.json';
+import ownGramParticiple1 from './own-gram-participle-1.json';
+import ownGramParticiple2 from './own-gram-participle-2.json';
+import ownGramOrder1 from './own-gram-order-1.json';
+import ownGramOrder2 from './own-gram-order-2.json';
+import ownGramPractice1 from './own-gram-practice-1.json';
+import ownGramPractice2 from './own-gram-practice-2.json';
+import ownGramCheck1 from './own-gram-check-1.json';
 import ownNormCheck1 from './own-norm-check-1.json';
 import tolstoyAnna from './tolstoy-anna-1.json';
 
@@ -108,6 +121,19 @@ export const TOPIC_TEXTS: AnnotatedText[] = [
   ownProcRounds1,
   ownProcSpeed1,
   ownProcSpeed2,
+  ownGramPredicate1,
+  ownGramPredicate2,
+  ownGramAgreement1,
+  ownGramAgreement2,
+  ownGramGovern1,
+  ownGramGovern2,
+  ownGramParticiple1,
+  ownGramParticiple2,
+  ownGramOrder1,
+  ownGramOrder2,
+  ownGramPractice1,
+  ownGramPractice2,
+  ownGramCheck1,
   ownNormCheck1,
 ] as unknown as AnnotatedText[];
 
