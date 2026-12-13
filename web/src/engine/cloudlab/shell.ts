@@ -240,6 +240,9 @@ export class LabShell {
     // kubectl plugins: kubectl <name> runs the command kubectl-<name>, as kubectl does with binaries on PATH.
     const plugin = args[0] && !args[0].startsWith('-') ? this.tab.commands.get(`kubectl-${args[0]}`) : undefined;
     if (plugin) return plugin.fn(args.slice(1), io, this.tab);
+    // kube.wasm runs one kubectl at a time: a delete that waited for the pod to go would
+    // hold a watch in another terminal, which then never shows the pod as Terminating.
+    if (args[0] === 'delete' && !args.some((a) => a.startsWith('--wait'))) args = [...args, '--wait=false'];
     if (args[0] === 'edit') {
       io.err('kubectl edit needs an editor; here, change the file and kubectl apply -f it, or use kubectl patch / kubectl scale\n');
       return 1;
