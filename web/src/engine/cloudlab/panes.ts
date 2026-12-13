@@ -12,7 +12,8 @@ type XTerm = import('@xterm/xterm').Terminal;
 
 export interface PaneOptions {
   title: string;
-  shell?: LabShell;
+  /** LabShell, or any interpreter with the same surface (the Time Machine's TMShell). */
+  shell?: Pick<LabShell, 'run' | 'history' | 'complete'>;
   prompt?: () => string;
   /** A command to start with, as if typed. */
   autorun?: string;

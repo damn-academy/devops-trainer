@@ -66,9 +66,10 @@ export interface Product {
    * profession: a route of blocks that leads to a new job; course: one block;
    * track: a route of level courses (General English A1–C2) taken in order,
    * without the promise of a career change; workshop: a hands-on session of
-   * an hour or two, run live with a presenter or alone (see `workshop`).
+   * an hour or two, run live with a presenter or alone (see `workshop`);
+   * tool: an interactive instrument with its own pages (the Kubernetes Time Machine).
    */
-  kind: 'profession' | 'course' | 'track' | 'workshop';
+  kind: 'profession' | 'course' | 'track' | 'workshop' | 'tool';
   id: string;
   title: Bi;
   summary: Bi;
@@ -439,6 +440,18 @@ export const PRODUCTS: Product[] = [
       formerLabIds: ['cloud-90'],
     },
   },
+  {
+    kind: 'tool',
+    id: 'time-machine',
+    category: 'infra',
+    hidden: true,
+    title: bi('Машина времени Kubernetes', 'Kubernetes Time Machine'),
+    card: bi('Все версии Kubernetes с 2014 года, и у каждой своя песочница с настоящим control plane той версии.', 'Every Kubernetes version since 2014, each with a sandbox running that version’s real control plane.'),
+    summary: bi(
+      'Все минорные версии Kubernetes от v0.2 (2014 год) до v1.37 (2026 год) на одной шкале. На странице каждой версии есть ссылки на её документацию и заметки о выпуске, а в песочнице работает настоящий kube-apiserver той версии с её скедулером, контроллерами и командной строкой той эпохи.',
+      'Every minor version of Kubernetes from v0.2 (2014) to v1.37 (2026) on one timeline. Each version’s page links its documentation and release notes, and its sandbox runs that version’s real kube-apiserver with its scheduler, controllers and the command-line tool of its time.',
+    ),
+  },
 ];
 
 export const visibleProducts = (kind: Product['kind']): Product[] => PRODUCTS.filter((p) => p.kind === kind && !p.hidden);
@@ -447,6 +460,8 @@ export function productRoute(p: Product): Route {
   if (p.kind === 'profession') return { name: 'profession', id: p.id };
   if (p.kind === 'track') return { name: 'track', id: p.id };
   if (p.kind === 'workshop') return { name: 'workshop', id: p.id };
+  // The only tool so far; a second one gets its own route here.
+  if (p.kind === 'tool') return { name: 'time-machine' };
   return { name: 'course', id: p.id };
 }
 

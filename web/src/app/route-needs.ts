@@ -51,6 +51,7 @@ export function routeNeeds(r: Route, lookup: NeedLookup): Need {
     case 'about':
     case 'messages':
     case 'notfound':
+    case 'time-machine':
       return { kind: 'pages' };
     case 'plan':
       if (!r.n) {
