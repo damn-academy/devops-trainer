@@ -104,3 +104,31 @@ func schedulerArgs(o *Options) []string {
 func parseFlags(component string, fs *pflag.FlagSet, args []string) error {
 	return fs.Parse(knownArgs(component, fs, args))
 }
+
+// withoutFlags drops the flags named in names from args.
+func withoutFlags(args []string, names ...string) []string {
+	drop := make(map[string]bool, len(names))
+	for _, n := range names {
+		drop[n] = true
+	}
+	out := make([]string, 0, len(args))
+	for _, a := range args {
+		name := strings.TrimLeft(a, "-")
+		if i := strings.IndexByte(name, '='); i >= 0 {
+			name = name[:i]
+		}
+		if !drop[name] {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// tokenRequestFlags configure the TokenRequest API. Before v1.12 it is an
+// alpha feature, off by default, and kube-apiserver refuses to start when
+// they are given without it, so those releases start without them, as their
+// clusters did.
+var tokenRequestFlags = []string{
+	"service-account-signing-key-file", "service-account-issuer",
+	"service-account-api-audiences", "api-audiences",
+}

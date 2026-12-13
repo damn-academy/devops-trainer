@@ -285,8 +285,15 @@ def noop_funcs(rel, js_rel):
 for rel in ("staging/src/k8s.io/apiserver/pkg/server/options/serving_unix.go",
             "vendor/go.etcd.io/etcd/client/pkg/v3/transport/sockopt_unix.go",
             "vendor/go.etcd.io/etcd/pkg/transport/sockopt_unix.go"):
-    if exists(rel) and "tmjs" not in rel:
-        noop_funcs(rel, rel.replace("_unix.go", "_tmjs_js.go"))
+    js_rel = rel.replace("_unix.go", "_tmjs_js.go")
+    if exists(rel.replace("_unix.go", "_wasm.go")):
+        # etcd 3.6 has its own wasm variant (v1.34 on).
+        if exists(js_rel):
+            os.remove(p(js_rel))
+            changed.append(js_rel + " (removed)")
+        continue
+    if exists(rel):
+        noop_funcs(rel, js_rel)
 
 # v1.7: the apiextensions-apiserver packages carry a misspelt import comment
 # ("k8s.io/apiextension-server"), which GOPATH mode enforces.
@@ -322,7 +329,7 @@ def funcs_of(rel):
 # mount-utils (v1.2x on): there are no mounts in a browser tab.
 for d in ("staging/src/k8s.io/mount-utils", "vendor/k8s.io/utils/mount"):
     rel = d + "/mount_helper_unix.go"
-    if exists(rel) and "x/sys/unix" in read(rel):
+    if exists(rel) and ("x/sys/unix" in read(rel) or "syscall." in read(rel)):
         fs = funcs_of(rel)
         body = ""
         imports = []
@@ -352,6 +359,14 @@ if exists(rel) and "ProbeDialer" in read(rel) and ("syscall." in read(rel) or "x
     exclude_js(rel)
     js_file("pkg/probe/dialer_tmjs_js.go", "probe", ["net"],
             "// ProbeDialer returns a plain dialer: no socket options under GOOS=js.\nfunc ProbeDialer() *net.Dialer { return &net.Dialer{} }")
+
+# prometheus/procfs (v1.28 on): isRealProc reads the file system type with
+# syscall.Statfs, which GOOS=js lacks; the variant of the platforms without
+# it answers true.
+for d in vendor_dirs("github.com/prometheus/procfs"):
+    if exists(d + "/fs_statfs_type.go") and exists(d + "/fs_statfs_notype.go"):
+        exclude_js(d + "/fs_statfs_type.go")
+        include_js(d + "/fs_statfs_notype.go")
 
 # pkg/securitycontext (v1.3x): the CPUs a container may use.
 if exists("pkg/securitycontext/util_linux.go") and "func possibleCPUs" in read("pkg/securitycontext/util_linux.go") \
@@ -468,6 +483,16 @@ for rel in ("pkg/util/configz/configz.go", "staging/src/k8s.io/component-base/co
 		// Several components in one process (tools/time-machine).
 		return &Config{}, nil
 	}""")
+
+# component-base logs (v1.2x on): each component's command applies the
+# logging configuration, and a second application in one process fails with
+# "already applied earlier". The first component's configuration stays.
+for rel in ("staging/src/k8s.io/component-base/logs/api/v1/options.go",):
+    replace_in(rel, 'return errors.New("logging configuration was already applied earlier, changing it is not allowed")',
+               'return nil // several components in one process (tools/time-machine)')
+    # errors may have had no other use in the file.
+    if exists(rel) and "tools/time-machine" in read(rel) and "var _ = errors.New" not in read(rel):
+        write(rel, read(rel) + "\nvar _ = errors.New // tools/time-machine: keeps the import used\n")
 
 # v1.7 to ~v1.9 hostPath volume type checks: the linux/darwin variant reads
 # syscall.Stat_t, which GOOS=js has too.
