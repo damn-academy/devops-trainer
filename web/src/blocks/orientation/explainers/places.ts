@@ -96,7 +96,7 @@ export const placesModel = defineModel<P>({
       near: 'test',
       options: [
         { id: 'close', label: bi('Debian 13, то есть та же разновидность и версия Linux, что в рабочем окружении', 'Debian 13, that is, the same kind and version of Linux as in production') },
-        { id: 'far', label: bi('Debian 12, то есть та же разновидность Linux, но на версию старше, чем в рабочем окружении', 'Debian 12, that is, the same kind of Linux, but one version older than in production') },
+        { id: 'far', label: bi('Debian 12, то есть та же разновидность Linux, но предыдущая версия: в рабочем окружении стоит Debian 13', 'Debian 12, that is, the same kind of Linux, but the previous version: production runs Debian 13') },
       ],
       predict: {
         prompt: bi('Вы изменили систему на тестовом стенде, а в рабочем окружении по-прежнему Debian 13. Сборка прошла все проверки на стенде. Как она поведёт себя у покупателей?', 'You changed the stand’s system; production still runs Debian 13. The build passed every check on the stand. How will it behave for the customers?'),

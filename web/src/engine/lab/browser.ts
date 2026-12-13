@@ -93,6 +93,9 @@ export const browserProvider: LabProvider = {
             await lab.exec(m.name, cmd);
           }
         }
+        // A machine restored from a learner's saved state skipped setup, and
+        // what the kernel keeps only while running is not in old saves.
+        if (vm.bootFrom === 'image') for (const cmd of m.everyStart ?? []) await lab.exec(m.name, cmd);
         if (vm.bootFrom === 'image') snaps.set(m.name, await vm.snapshot());
       }
     } catch (e) {

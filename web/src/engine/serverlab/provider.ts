@@ -70,6 +70,11 @@ export function serverProvider(kind: 'kubernetes' | 'byo', signIn: () => Promise
         }
         await sm.exec(`mkdir -p /etc/dt && touch ${SETUP_DONE}`);
       }
+      for (const m of spec.machines) {
+        const sm = machines.get(m.name);
+        if (!sm || !m.everyStart?.length || sm.bootFrom === 'disk') continue;
+        for (const cmd of m.everyStart) await sm.exec(cmd);
+      }
       progress({ phase: 'ready' });
       const session: LabSession = {
         provider: kind,

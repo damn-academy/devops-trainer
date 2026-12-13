@@ -20,7 +20,8 @@ export interface TerminalOptions {
 }
 
 export interface TerminalHandle {
-  focus(): void;
+  /** `preventScroll`: take the keyboard without moving the page to the terminal. */
+  focus(o?: { preventScroll?: boolean }): void;
   /** Put text on the input line (from a command chip); Enter stays with the learner. */
   type(text: string): void;
   /** Run a line as if typed. */
@@ -479,7 +480,10 @@ export async function mountTerminal(el: HTMLElement, o: TerminalOptions): Promis
   prompt();
 
   return {
-    focus: () => term.focus(),
+    focus: (f) => {
+      if (f?.preventScroll && term.textarea) term.textarea.focus({ preventScroll: true });
+      else term.focus();
+    },
     type(text: string) {
       if (pager || busy) return;
       buf = text;

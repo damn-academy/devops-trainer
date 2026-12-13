@@ -335,10 +335,12 @@ export const INSTALLER_GETTY = "sed -i 's#^ttyS0::.*#ttyS0::respawn:/sbin/getty 
  * emulated serial port never raises one, so setup-disk stopped right after
  * "Using /dev/sda as bootloader target disk" and never finished (learner
  * report, 10.12.2026). BusyBox `stty -F` opens the port without waiting.
+ * The flag lives only in the running kernel, so it is set at every start: a
+ * machine saved before this fix comes back without it.
  */
 export const INSTALLER_CLOCAL = '[ -c /dev/ttyS0 ] && stty -F /dev/ttyS0 clocal 2>/dev/null; true';
 
-const INSTALL_MACHINE: LabMachine = { name: 'new', role: bi('пустая машина с установочным носителем', 'a blank machine with installer media'), profile: 'lab-installer', disks: [{ sizeMB: 2048 }], setup: [INSTALLER_GETTY, INSTALLER_CLOCAL] };
+const INSTALL_MACHINE: LabMachine = { name: 'new', role: bi('пустая машина с установочным носителем', 'a blank machine with installer media'), profile: 'lab-installer', disks: [{ sizeMB: 2048 }], setup: [INSTALLER_GETTY], everyStart: [INSTALLER_CLOCAL] };
 
 type Blk = { name: string; type: string; size: number; fstype?: string; uuid?: string; parttype?: string };
 const blk = (f: Facts) => (f.blk ?? []) as Blk[];

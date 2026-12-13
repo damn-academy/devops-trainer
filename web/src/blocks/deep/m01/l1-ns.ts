@@ -80,8 +80,8 @@ export const ns: Lesson = {
   block: 'deep',
   title: bi('Пространства имён: что процесс видит', 'Namespaces: what a process sees'),
   summary: bi(
-    'Пространство имён — это отдельный экземпляр одного из общих списков ядра, и процессы в нём видят только его содержимое. Типов восемь, каждый процесс состоит в одном пространстве каждого типа, и дети наследуют пространства родителя.',
-    'A namespace is a separate instance of one of the kernel’s shared lists, and the processes in it see only its contents. There are eight types, every process belongs to one namespace of each type, and children inherit their parent’s namespaces.',
+    'Пространство имён — это механизм ядра, который даёт группе процессов собственный экземпляр общего ресурса системы: списка процессов с их номерами, сетевых интерфейсов, точек монтирования или имени машины. Процессы внутри видят только свой экземпляр. Типов восемь, каждый процесс состоит в одном пространстве каждого типа, и дети наследуют пространства родителя.',
+    'A namespace is a kernel mechanism that gives a group of processes their own instance of a shared system resource: the list of processes with their PIDs, the network interfaces, the mount points or the hostname. The processes inside see only their own instance. There are eight types, every process belongs to one namespace of each type, and children inherit their parent’s namespaces.',
   ),
   introduces: ['deep.pod'],
   uses: ['deep.namespace', 'deep.cgroup'],
@@ -181,8 +181,8 @@ export const ns: Lesson = {
       tone: 'note',
       step: 'review',
       body: bi(
-        'Пространство имён — это отдельный экземпляр одного из общих списков ядра: процессов, сетевых интерфейсов, точек монтирования, имени машины. Процессы в нём видят только его содержимое. Типов восемь, каждый процесс состоит в одном пространстве каждого типа, и дети наследуют пространства родителя. Посмотреть их можно в `/proc/<номер>/ns` и командой `lsns`, создать командой `unshare`, войти в них командой `nsenter`. В поде Kubernetes сеть, имя машины и IPC общие для всех контейнеров, а процессы и файловые системы у каждого свои.',
-        'A namespace is a separate instance of one of the kernel’s shared lists: processes, network interfaces, mount points, the hostname. The processes in it see only its contents. There are eight types, every process belongs to one namespace of each type, and children inherit their parent’s namespaces. You can see them in `/proc/<pid>/ns` and with `lsns`, create them with `unshare` and enter them with `nsenter`. In a Kubernetes pod the network, the hostname and IPC are shared by all containers, while processes and filesystems are each container’s own.',
+        'Пространство имён — это механизм ядра, который даёт группе процессов собственный экземпляр общего ресурса системы: списка процессов с их номерами, сетевых интерфейсов, точек монтирования или имени машины. Процессы внутри видят только свой экземпляр. Типов восемь, каждый процесс состоит в одном пространстве каждого типа, и дети наследуют пространства родителя. Посмотреть их можно в `/proc/<номер>/ns` и командой `lsns`, создать командой `unshare`, войти в них командой `nsenter`. В поде Kubernetes сеть, имя машины и IPC общие для всех контейнеров, а процессы и файловые системы у каждого свои.',
+        'A namespace is a kernel mechanism that gives a group of processes their own instance of a shared system resource: the list of processes with their PIDs, the network interfaces, the mount points or the hostname. The processes inside see only their own instance. There are eight types, every process belongs to one namespace of each type, and children inherit their parent’s namespaces. You can see them in `/proc/<pid>/ns` and with `lsns`, create them with `unshare` and enter them with `nsenter`. In a Kubernetes pod the network, the hostname and IPC are shared by all containers, while processes and filesystems are each container’s own.',
       ),
     },
     ...more(

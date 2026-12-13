@@ -55,6 +55,12 @@ export interface LabOptions {
   freeReal?: boolean;
 }
 
+/** True when some of the element is inside the viewport. */
+function onScreen(el: HTMLElement): boolean {
+  const r = el.getBoundingClientRect();
+  return r.bottom > 0 && r.top < (window.innerHeight || document.documentElement.clientHeight) && r.height > 0;
+}
+
 const TL = {
   sim: bi('в симуляторе', 'in the simulator'),
   passed: bi('Готово', 'Done'),
@@ -385,7 +391,11 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     });
     // A blinking cursor in the box that just appeared answers "where do I type?" before it is asked.
     // Keep hands off when the learner has deliberately focused something else on the page.
-    if (!document.activeElement || document.activeElement === document.body) term.focus();
+    // The page must not jump to the terminal: the jump carried the learner past
+    // the lesson text above it, which then never counted as read (learner
+    // report, 10.12.2026). A terminal off the screen does not take the keyboard
+    // at all, so keys do not go into a box the learner cannot see.
+    if ((!document.activeElement || document.activeElement === document.body) && onScreen(termBox)) term.focus({ preventScroll: true });
     if (stepDone()) o.onAllDone?.();
     void check();
   };
