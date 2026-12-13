@@ -239,12 +239,11 @@ export function taskPage(id: string, version?: string): Page {
         commandList(stop, prev, type),
         fileList(stop, prev),
         goals.el,
-        beforeBlock,
         h('div.tm-task-block', {}, h('h3', {}, t(L.docs)),
           h('ul', {}, ...stop.docs.map((d) => h('li', {}, h('a', { href: d.url, rel: 'noopener', target: '_blank' }, t(d.label)))))),
         others.length ? h('nav.tm-task-block.tm-compare-links', {}, h('h3', {}, t(L.compare)),
           h('ul', {}, ...others.map((o) => h('li', {}, h('a', { href: href({ name: 'time-machine', view: 'compare', task: task.id, version: v.id, b: o.version }) }, t(L.compareWith(o.version))))))) : null),
-      h('div.tm-task-side', {}, h('h2', {}, t(L.sandbox(v.id))), box)));
+      h('div.tm-task-side', {}, h('h2', {}, t(L.sandbox(v.id))), box, beforeBlock)));
 
   if (focusSlider) {
     focusSlider = false;

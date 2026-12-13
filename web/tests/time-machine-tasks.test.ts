@@ -211,4 +211,17 @@ describe('time machine fact reading', () => {
     const rc = await evaluate({ type: 'field', kind: 'ReplicationController', name: 'web', path: 'desiredState.replicas', equals: 3 }, facts);
     expect(rc.met).toBe(true);
   });
+  it('v1beta3: reads the lower-case paths of the 2015 apiserver', async () => {
+    const http = table({
+      '/api/v1beta3/pods': { kind: 'PodList', items: [fixture('v1beta3-pod.json')] },
+      '/api/v1beta3/replicationcontrollers': { kind: 'ReplicationControllerList', items: [{ kind: 'ReplicationController', metadata: { name: 'web', namespace: 'default', labels: { app: 'web' } }, spec: { replicas: 3 } }] },
+      '/api/v1beta3/nodes': { kind: 'NodeList', items: [{ kind: 'Node', metadata: { name: 'node-1' } }] },
+    });
+    const facts = apiFacts(http, 'v1beta3', async () => ({ code: 0, out: '' }));
+    expect((await facts.list('Pod'))[0]).toMatchObject({ name: 'hello', namespace: 'default', node: 'node-1', phase: 'Pending', labels: { app: 'hello' } });
+    expect((await facts.list('Node'))[0].name).toBe('node-1');
+    expect((await evaluate({ type: 'field', kind: 'ReplicationController', name: 'web', path: 'spec.replicas', equals: 3 }, facts)).met).toBe(true);
+    expect((await evaluate({ type: 'running', labels: { app: 'hello' }, count: 1 }, facts)).met).toBe(false);
+    expect(http.asked).not.toContain('/api/v1beta3/replicationControllers');
+  });
 });
