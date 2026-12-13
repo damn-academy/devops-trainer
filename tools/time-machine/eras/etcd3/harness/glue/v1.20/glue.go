@@ -16,7 +16,7 @@ limitations under the License.
 
 package main
 
-// Glue for v1.20 to v1.22: the components are built from their options as their
+// Glue for v1.20 and v1.21: the components are built from their options as their
 // cobra commands do (Complete/Validate/Run, Config/Run), without the
 // commands' signal handlers, which may be set up only once per process. The
 // apiserver has no insecure port any more: proxy.go serves plainAddr.
