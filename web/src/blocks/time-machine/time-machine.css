@@ -20,3 +20,7 @@
 .tm-theory { font-family: var(--font-text); max-width: var(--measure); color: var(--ink-2); }
 .tm-highlights { max-width: 820px; }
 .tm-src { font-size: .85em; }
+
+.tm-maps { max-width: 820px; margin: 24px 0; }
+.tm-maps-links { display: flex; flex-wrap: wrap; gap: 12px 24px; font: 600 0.95rem var(--font-ui); }
+.tm-prevnext { flex-wrap: wrap; }
