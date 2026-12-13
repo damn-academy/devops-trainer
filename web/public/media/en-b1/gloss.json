@@ -474,7 +474,7 @@
     "soon": {"pos": "adverb", "meaning": "in a short time", "ru": "скоро"},
     "sorry": {"pos": "adjective", "meaning": "used to say that you feel bad about something", "ru": "извините, жаль"},
     "sound": {"pos": "verb", "meaning": "to seem from what you hear or read", "ru": "звучать"},
-    "south": {"pos": "noun", "meaning": "the direction towards the bottom of a map", "ru": "юг"},
+    "south": {"pos": "noun, adjective", "meaning": "the direction towards the bottom of a map; in the south (South America, South Africa)", "ru": "юг; южный"},
     "space": {"pos": "noun", "meaning": "an empty area", "ru": "место, пространство"},
     "speak": {"pos": "verb", "meaning": "to say words; to talk", "ru": "говорить"},
     "spend": {"pos": "verb", "meaning": "to use money or time", "ru": "тратить, проводить"},

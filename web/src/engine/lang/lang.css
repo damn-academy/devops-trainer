@@ -157,3 +157,4 @@
 .lang-note { margin: .4rem 0 0; padding: .4rem .6rem; border-left: 3px solid var(--accent, #4a7); background: var(--soft, transparent); }
 .lang-first { margin-bottom: .5rem; }
 .lang-first > summary { cursor: pointer; font-size: .85rem; color: var(--muted, inherit); }
+.lang-write .nr-prompt, .lang-write .nr-live { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }

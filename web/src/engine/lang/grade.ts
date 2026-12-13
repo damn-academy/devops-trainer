@@ -141,7 +141,7 @@ const tokens = (s: string) => s.replace(/[“”"]/g, '').split(/\s+/).filter(Bo
  */
 export function gradeDictation(reference: string, typed: string): DictationResult {
   const ref = tokens(reference), got = tokens(typed);
-  const subCost = (r: string, g: string) => (bare(r) === bare(g) ? 0 : isTypo(g, r) || sameLemma(g, r) ? 0.6 : 1);
+  const subCost = (r: string, g: string) => (bare(r) === bare(g) ? 0 : bare(r).replace(/'/g, '') === bare(g).replace(/'/g, '') || isTypo(g, r) || sameLemma(g, r) ? 0.6 : 1);
   const n = ref.length, m = got.length;
   const d = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
   for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + subCost(ref[i - 1], got[j - 1]));
@@ -152,6 +152,8 @@ export function gradeDictation(reference: string, typed: string): DictationResul
       const r = ref[i - 1], g = got[j - 1];
       if (bare(r) === bare(g)) ops.push(punct(r) === punct(g) && caseOk(r, g, i === 1) ? { kind: 'ok', word: r } : { kind: 'punctuation', word: r, typed: g });
       // "She" for "She's": the word is heard, its weak has or have is not; that is the point of the drill.
+      // "Id" for "I'd": the short form is heard, only the apostrophe is missing; that is spelling.
+      else if (bare(r).replace(/'/g, '') === bare(g).replace(/'/g, '')) ops.push({ kind: 'spelling', word: r, typed: g });
       else if (bare(r).replace(/'(s|ve|d|ll|re|m)$/, '') === bare(g) && bare(r) !== bare(g)) ops.push({ kind: 'contraction', word: r, typed: g });
       else if (sameLemma(g, r)) ops.push({ kind: 'form', word: r, typed: g });
       else if (isTypo(g, r)) ops.push({ kind: 'spelling', word: r, typed: g });
@@ -307,6 +309,9 @@ export function passiveWithoutBe(reply: string): string | null {
     if (/\b(is|are|was|were|be|been|being|am|has|have|had|will|would|can|could|must|should|gets?|got)\b/.test(st)) continue;
     const pair = st.match(new RegExp(String.raw`\b(the|a|an|our|my|their|this|that|each|every|then|first|after that|finally)\s+(\w+\s+){0,3}?(${WORK_PP.join('|')})\s+and\s+(${WORK_PP.join('|')})\b`));
     if (pair) return pair[0].replace(/^(then|first|after that|finally)\s+/, '').trim();
+    // "The dough left for an hour", "the carrots cut into small pieces": a thing, then a participle and how it is treated.
+    const single = st.match(new RegExp(String.raw`\b(the|a|an|our|my|their|this|each|every)\s+(dough|bread|cake|carrots|potatoes|onions|meat|vegetables|water|mixture|flour|sauce|soup|code|image|container|build|release|tiles|clay|lamps|parts|order|request|ticket|form|report|data|file|files|package|box|letter|car|bike|machine)(\s+and\s+\w+)?\s+(left|cut|mixed|baked|boiled|fried|cooked|poured|added|put|kept|stored|sent|checked|tested|built|pushed|deployed|signed|approved|packed|painted|cleaned|washed|dried|fired|pressed|shaped)\s+(for|into|in|on|at|until|with|to|by)\b`));
+    if (single) return single[0].replace(/\s+(for|into|in|on|at|until|with|to|by)$/, '').trim();
   }
   const noBe = text.match(new RegExp(String.raw`\b(it|they|everything|each one|all of them|most of them)\s+(${MAKE_PP.filter((w) => w !== 'sold').join('|')})\s+(by|in|from|at|here|there|on|to|for|last|yesterday)\b`));
   if (noBe) return noBe[0].trim();

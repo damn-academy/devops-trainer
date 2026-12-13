@@ -170,7 +170,8 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
 
   const showGrade = (scores: CriterionScore[], how: 'ai' | 'self', fixes: Fix[] = [], summary?: { strong?: string[]; work_on?: string[] }) => {
     result.querySelector('.lw-grade')?.remove();
-    const passed = rubricPassed(task.rubric, scores);
+    // A text passes when every criterion reaches the pass level: a good average cannot hide one weak criterion.
+    const passed = rubricPassed(task.rubric, scores) && scores.every((x) => x.score >= task.rubric.pass);
     const mean = meanScore(scores);
     // In a module check a self-grade earns at most half the task: the learner cannot see their own mistakes, and nothing checks the grade.
     const capped = o.exam && how === 'self';
