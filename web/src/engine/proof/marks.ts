@@ -18,6 +18,7 @@ import { putMark, toggleCase, type Mark } from '../textmark/model';
 import { renderMarker, showSpaces, widen, type Decoration, type Selection } from '../textmark/view';
 import { hash32 } from '../flowlab/rng';
 import { disputeButton, disputesFooter, learnerId, PASS_SCORE, pct, pickTexts, precisionText, ruleTitle, textHeader, type TextProps } from './common';
+import { attemptKey, loadAttempt, rescore, restoredMarks, saveAttempt, settle, textHash } from './attempts';
 import { L } from './strings';
 import { M } from './marks-strings';
 import './proof.css';
@@ -159,8 +160,10 @@ export function mountMarks(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
   }
   const exam = !!ctx.exam;
   const seeded = ctx.seed !== undefined;
-  let current = texts[seeded ? hash32(ctx.seed!) % texts.length : 0];
-  let attempt = 0;
+  const key = attemptKey(ctx, 'proof.marks');
+  let saved = loadAttempt<SignedMark[]>(key);
+  let current = seeded ? texts[hash32(ctx.seed!) % texts.length] : texts.find((x) => x.id === saved?.textId) ?? texts[0];
+  let attempt = saved && current.id === saved.textId ? saved.attempt : 0;
   let variant: Variant;
   let marks: SignedMark[] = [];
   let sel: Selection | null = null;
@@ -173,7 +176,8 @@ export function mountMarks(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
 
   const box = h('div.pf.mk');
   const head = h('div');
-  const howto = h('p.pf-howto', {}, t(M.howto));
+  const howto = h('p.pf-howto', {}, t(M.howto), seeded ? [' ', t(L.examHowto)] : null);
+  const notice = h('p.pf-notice', { role: 'status' });
   const legend = h('details.mk-legend', {}, h('summary', {}, t(M.legendTitle)), h('ul', {}, ...SIGNS.map((s) => h('li', {}, signGlyph(s), h('span', {}, h('strong', {}, t(signName(s))), ' — ', t(M.explain[s]))))));
   const clock = h('p.pf-clock', { 'aria-live': 'polite' });
   const text = h('div.pf-text.mk-text');
@@ -183,7 +187,7 @@ export function mountMarks(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
   const againBtn = h('button.btn.ghost', { type: 'button' }, t(L.again)) as HTMLButtonElement;
   const resetBtn = h('button.btn.ghost', { type: 'button' }, t(M.reset)) as HTMLButtonElement;
   const footer = disputesFooter();
-  box.append(head, howto, legend, clock, text, tools, h('div.pf-actions', {}, checkBtn, resetBtn, seeded ? null : againBtn), out, exam ? null : footer);
+  box.append(head, howto, notice, legend, clock, text, tools, h('div.pf-actions', {}, checkBtn, resetBtn, seeded ? null : againBtn), out, seeded ? null : footer);
   root.append(box);
 
   const start = () => {
@@ -194,11 +198,28 @@ export function mountMarks(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
     pending = null;
     result = null;
     out.replaceChildren();
+    notice.replaceChildren();
+    // The saved work of this very variant comes back once, on the first start after a reload.
+    const back = restoredMarks(saved, current.id, attempt, variant.text);
+    const before = saved?.checked ? saved.score : undefined;
+    saved = undefined;
+    if (back?.length) {
+      marks = back;
+      nextId = 1 + Math.max(0, ...marks.map((m) => Number(m.id.slice(1)) || 0));
+      notice.textContent = t(L.restored);
+    }
     head.replaceChildren(textHeader(seeded ? [current] : texts, current, (id) => { current = texts.find((x) => x.id === id)!; start(); }));
     checkBtn.disabled = false;
+    resetBtn.disabled = false;
     if (timer) clearInterval(timer);
     timer = null;
     startedAt = Date.now();
+    if (back && before !== undefined) {
+      draw();
+      check(before);
+      return;
+    }
+    persist();
     if (props.timed && !running) {
       clock.textContent = t(L.timedReady).replace('{m}', String(Math.round(props.timed / 60)));
       text.replaceChildren(h('button.btn', { type: 'button', onclick: () => { running = true; start(); } }, t(L.timedStart)));
@@ -217,6 +238,8 @@ export function mountMarks(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
     }
     draw();
   };
+
+  const persist = () => saveAttempt(key, { textId: current.id, attempt, hash: textHash(variant.text), marks, checked: !!result, score: result?.score });
 
   const decorations = (): Decoration[] => {
     if (!result || exam) return [];
@@ -263,6 +286,7 @@ export function mountMarks(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
     marks = putMark(marks, placed) as SignedMark[];
     sel = null;
     pending = null;
+    persist();
     draw();
   };
 
@@ -335,7 +359,7 @@ export function mountMarks(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
       h('div.pf-row', {},
         s.kind === 'span' ? h('button.btn.small.ghost', { type: 'button', 'aria-label': t(L.widenLeft), title: t(L.widenLeft), onclick: () => { sel = widen(variant.text, s, -1); draw(); } }, '←+') : null,
         s.kind === 'span' ? h('button.btn.small.ghost', { type: 'button', 'aria-label': t(L.widenRight), title: t(L.widenRight), onclick: () => { sel = widen(variant.text, s, 1); draw(); } }, '+→') : null,
-        existing.length ? h('button.btn.small.ghost', { type: 'button', onclick: () => { marks = marks.filter((m) => !existing.includes(m)); sel = null; draw(); } }, t(M.unmark)) : null,
+        existing.length ? h('button.btn.small.ghost', { type: 'button', onclick: () => { marks = marks.filter((m) => !existing.includes(m)); sel = null; persist(); draw(); } }, t(M.unmark)) : null,
         h('button.btn.small.ghost', { type: 'button', onclick: () => { sel = null; draw(); } }, t(L.close))),
     );
   };
@@ -343,7 +367,8 @@ export function mountMarks(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
   const context = (span: [number, number]) => variant.text.slice(Math.max(0, span[0] - 30), Math.min(variant.text.length, span[1] + 30)).replace(/\s+/g, ' ').trim();
   const shownText = (s: string) => (s.includes('\n') ? t(M.paraBreak) : `«${showSpaces(s, true) || '⁁'}»`);
 
-  const check = () => {
+  /** `before` is the score a restored attempt had when it was checked: the check then is a re-score. */
+  const check = (before?: number) => {
     if (timer) clearInterval(timer);
     timer = null;
     result = scoreSigns(variant.text, variant.key, marks);
@@ -351,13 +376,22 @@ export function mountMarks(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
     pending = null;
     checkBtn.disabled = true;
     draw();
+    persist();
     const seconds = Math.round((Date.now() - startedAt) / 1000);
-    ctx.record({ kind: 'x.proof.marks', text: current.id, seed: variant.seed, score: result.score, recall: result.recall, precision: result.precision, extra: result.extra.length, seconds, timed: !!props.timed });
     ctx.reportScore?.(result.score / 100);
     if (exam) {
       // In an exam the work is locked and the result comes with the result of the whole check.
+      ctx.record({ kind: 'x.proof.marks', text: current.id, seed: variant.seed, score: result.score, recall: result.recall, precision: result.precision, extra: result.extra.length, seconds, timed: !!props.timed });
       out.replaceChildren(h('p', { role: 'status' }, t(M.examSaved)));
+      resetBtn.disabled = true;
       return;
+    }
+    const exercise = `proof.marks:${current.id}`;
+    const failing = new Set([...result.items.filter((r) => r.status !== 'found').map((r) => `item:${r.item.id}`), ...result.extra.map((x) => `extra:${x.window[0]}`)]);
+    const re = rescore(before, result.score, exercise, variant.seed, failing);
+    if (re) {
+      settle(re);
+      notice.textContent = t(re.accepted.length ? L.disputeAccepted : L.rescored).replace('{before}', String(re.before)).replace('{after}', String(re.after));
     }
     const rows: HTMLElement[] = result.items.map((r) => {
       const label = r.status === 'found' ? M.found : r.status === 'sign' ? M.signWrong : r.status === 'wrong' ? L.foundWrong : L.missed;
@@ -368,12 +402,12 @@ export function mountMarks(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
         h('br'),
         h('span.small', {}, `${t(M.wantMark)}: `, signGlyph(r.want[0]), ` ${t(signName(r.want[0]))}`, r.want.length > 1 ? ` (${t(M.alsoMark)}: ${r.want.slice(1).map((x) => t(signName(x))).join(', ')})` : '', r.sign && r.status === 'sign' ? ` · ${t(M.yourMark)}: ${t(signName(r.sign))}` : ''),
         h('br'), h('span.small', {}, `${t(L.rule)}: ${ruleTitle(r.item.rule)}`),
-        r.status !== 'found' && !seeded ? disputeButton({ exercise: `proof.marks:${current.id}`, textId: current.id, seed: variant.seed, itemId: r.item.id, rule: r.item.rule, shown: context(r.item.span), learner: `${r.learner ?? r.item.shown}${r.sign ? ` [${r.sign}]` : ''}`, expected: `${r.item.accept.join(' / ')} [${r.want.join(' / ')}]` }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.()) : null);
+        r.status !== 'found' && !seeded ? disputeButton({ exercise, place: `item:${r.item.id}`, textId: current.id, seed: variant.seed, itemId: r.item.id, rule: r.item.rule, shown: context(r.item.span), learner: `${r.learner ?? r.item.shown}${r.sign ? ` [${r.sign}]` : ''}`, expected: `${r.item.accept.join(' / ')} [${r.want.join(' / ')}]` }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.()) : null);
     });
     for (const x of result.extra) rows.push(h('li.pf-item.pf-extra', {},
       h('strong', {}, t(L.extra)), ': ', h('span.pf-ctx', {}, `…${context(x.window)}… `),
       h('span.pf-shown', {}, shownText(x.original)), ' → ', h('span', {}, x.learner ? shownText(x.learner.replace(/ ¶/g, '\n\n')) : t(L.nothing)),
-      seeded ? null : disputeButton({ exercise: `proof.marks:${current.id}`, textId: current.id, seed: variant.seed, shown: context(x.window), learner: x.learner }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.())));
+      seeded ? null : disputeButton({ exercise, place: `extra:${x.window[0]}`, textId: current.id, seed: variant.seed, shown: context(x.window), learner: x.learner }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.())));
     const found = result.items.filter((r) => r.status === 'found').length;
     out.replaceChildren(
       h('p.pf-score', {},
@@ -386,11 +420,15 @@ export function mountMarks(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
       h('p.small.muted', {}, t(L.scoreHow)),
       h('p', {}, t(result.score >= PASS_SCORE ? L.passed : M.notPassed)),
     );
-    if (result.score >= PASS_SCORE) ctx.complete();
+    // A restored attempt whose score did not change is not a new check.
+    if (before === undefined || re) {
+      ctx.record({ kind: 'x.proof.marks', text: current.id, seed: variant.seed, score: result.score, recall: result.recall, precision: result.precision, extra: result.extra.length, seconds, timed: !!props.timed });
+      if (result.score >= PASS_SCORE && !seeded) ctx.complete();
+    }
   };
 
-  checkBtn.onclick = check;
-  resetBtn.onclick = () => { marks = []; sel = null; pending = null; result = null; out.replaceChildren(); checkBtn.disabled = false; draw(); };
+  checkBtn.onclick = () => check();
+  resetBtn.onclick = () => { marks = []; sel = null; pending = null; result = null; out.replaceChildren(); notice.replaceChildren(); checkBtn.disabled = false; persist(); draw(); };
   againBtn.onclick = () => { attempt++; if (texts.length > 1) current = texts[(texts.indexOf(current) + 1) % texts.length]; start(); };
   start();
 
