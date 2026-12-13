@@ -1,0 +1,14 @@
+{
+ "kind": "Pod", "apiVersion": "v1beta1", "id": "hello", "uid": "4b1d6f0e-5a3c-11e4-9c1b-0800279696e1",
+ "creationTimestamp": "2014-10-20T12:00:00Z", "selfLink": "/api/v1beta1/pods/hello?namespace=default",
+ "resourceVersion": 12, "namespace": "default", "labels": { "app": "hello" },
+ "desiredState": {
+  "manifest": { "version": "v1beta1", "id": "hello", "uuid": "4b1d6f0e-5a3c-11e4-9c1b-0800279696e1",
+   "volumes": null, "containers": [ { "name": "hello", "image": "nginx", "ports": [ { "containerPort": 80, "protocol": "TCP" } ], "imagePullPolicy": "PullIfNotPresent" } ],
+   "restartPolicy": { "always": {} } },
+  "host": "node-2"
+ },
+ "currentState": { "manifest": { "version": "", "id": "", "volumes": null, "containers": null, "restartPolicy": {} },
+  "status": "Running", "host": "node-2", "hostIP": "10.240.0.12", "podIP": "10.244.2.2",
+  "info": { "net": { "state": { "running": { "startedAt": "2014-10-20T12:00:03Z" } }, "restartCount": 0, "podIP": "10.244.2.2", "image": "kubernetes/pause:latest" } } }
+}
