@@ -1,6 +1,32 @@
-# version	tag	glue	tags
-# One line per minor release of era D. tag: the Kubernetes tag that is
-# built (the first one of the minor release unless noted in README.md);
-# glue: the directory under harness/glue/; tags: extra Go build tags.
-v1.6	v1.6.0	v1.6	-
-v1.16	v1.16.0	v1.16	-
+# version	tag	glue	kubectl	build-tags
+v1.6	v1.6.0	v1.6	factory	-
+v1.7	v1.7.0	v1.7	factory	-
+v1.8	v1.8.0	v1.7	factory	-
+v1.9	v1.9.0	v1.9	factory	-
+v1.10	v1.10.0	v1.10	factory	-
+v1.11	v1.11.0	v1.11	streams	-
+v1.12	v1.12.0	v1.12	streams	-
+v1.13	v1.13.0	v1.13	streams	-
+v1.14	v1.14.0	v1.13	streams	-
+v1.15	v1.15.0	v1.13	streams	-
+v1.16	v1.16.0	v1.13	streams-staging-util	providerless
+v1.17	v1.17.0	v1.17	streams-staging-util	providerless
+v1.18	v1.18.0	v1.17	streams-staging-util	providerless
+v1.19	v1.19.0	v1.19	streams-staging-util	providerless
+v1.20	v1.20.0	v1.20	staging	providerless
+v1.21	v1.21.0	v1.20	staging	providerless
+v1.22	v1.22.0	v1.20	staging	providerless
+v1.23	v1.23.0	v1.23	options	providerless
+v1.24	v1.24.0	v1.23	options	providerless
+v1.25	v1.25.0	v1.23	options	providerless
+v1.26	v1.26.0	v1.23	options	providerless
+v1.27	v1.27.0	v1.27	options	providerless
+v1.28	v1.28.0	v1.28	options	providerless
+v1.29	v1.29.0	v1.28	options	providerless
+v1.30	v1.30.0	v1.28	options	providerless
+v1.31	v1.31.0	v1.28	options	providerless
+v1.32	v1.32.0	v1.28	options	providerless
+v1.33	v1.33.0	v1.28	options	providerless
+v1.34	v1.34.0	v1.28	options	providerless
+v1.35	v1.35.0	v1.28	options	providerless
+v1.36	v1.36.0	v1.28	options	providerless

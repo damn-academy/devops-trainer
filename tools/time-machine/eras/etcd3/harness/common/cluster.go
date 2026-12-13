@@ -243,7 +243,23 @@ func waitHealthy(ctx context.Context) error {
 		select {
 		case <-ctx.Done():
 			return fmt.Errorf("apiserver not ready: %s", last)
+		case err := <-apiserverExited:
+			return fmt.Errorf("kube-apiserver exited before it was ready: %v", err)
 		case <-time.After(100 * time.Millisecond):
+		}
+	}
+}
+
+// apiserverExited receives the error of a kube-apiserver that returned.
+var apiserverExited = make(chan error, 1)
+
+// componentExited is called by the glue when a component's Run returns.
+func componentExited(name string, err error) {
+	logf("%s exited: %v", name, err)
+	if name == "kube-apiserver" {
+		select {
+		case apiserverExited <- err:
+		default:
 		}
 	}
 }
