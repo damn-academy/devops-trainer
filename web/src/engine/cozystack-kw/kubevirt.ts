@@ -25,6 +25,7 @@
 
 import { apiPath, ApiError, Kube, now, setCondition, type Obj } from './client';
 import { registerState } from './ext';
+import { withStateMutation } from './state/barrier';
 
 const KV = 'kubevirt.io/v1';
 const CDI = 'cdi.kubevirt.io/v1beta1';
@@ -109,6 +110,14 @@ function parseMi(q: string): number {
 
 // E3: keep migration history keyed by the original VMI UID after reload.
 const histories = new Map<string, VmHistory>();
+const addresses = new Map<string, string>();
+registerState('kubevirt-addresses', {
+  async save() { return [...addresses]; },
+  async load(data) {
+    addresses.clear();
+    for (const [key, value] of (data ?? []) as [string, string][]) addresses.set(key, value);
+  },
+});
 registerState('kubevirt', {
   async save() { return [...histories]; },
   async load(data) {
@@ -213,7 +222,6 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
   // Kube-OVN keeps a VM's address across migrations and restarts: the address
   // is bound to the VM's name, and every launcher pod of the VM asks for it
   // with the ovn.kubernetes.io/ip_address annotation (nodes.ts honours it).
-  const addresses = new Map<string, string>();
   const addressOf = (vmi: Obj): string | undefined => vmi.status?.interfaces?.[0]?.ipAddress ?? addresses.get(`${vmi.metadata.namespace}/${vmi.metadata.name}`);
 
   const launcherPod = (vmi: Obj, target?: { migration: string; avoid: string }): Obj => {
@@ -350,29 +358,31 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     await vmiStatus(vmi, { migrationState: { migrationUid: vmim.metadata.uid, sourceNode: source, targetNode, targetPod: target.metadata.name, startTimestamp: start, mode: 'PreCopy' } });
     await phase('Running');
     await sleep(stepMs);
-    await unpause(running);
-    await kube.merge(apiPath(KV, 'virtualmachineinstances', ns, vmi.metadata.name), { metadata: { labels: { 'kubevirt.io/nodeName': targetNode } } });
-    const iface = { ...(vmi.status.interfaces?.[0] ?? {}), ipAddress: running.status.podIP, ipAddresses: [running.status.podIP] };
-    await vmiStatus(vmi, {
-      nodeName: targetNode, evacuationNodeName: null, interfaces: [iface], activePods: { [running.metadata.uid]: targetNode },
-      migrationState: { migrationUid: vmim.metadata.uid, sourceNode: source, targetNode, targetPod: target.metadata.name, startTimestamp: start, endTimestamp: now(), completed: true, mode: 'PreCopy', targetNodeDomainDetected: true, targetNodeDomainReadyTimestamp: now() },
+    await withStateMutation(async () => {
+      await unpause(running);
+      await kube.merge(apiPath(KV, 'virtualmachineinstances', ns, vmi.metadata.name), { metadata: { labels: { 'kubevirt.io/nodeName': targetNode } } });
+      const iface = { ...(vmi.status.interfaces?.[0] ?? {}), ipAddress: running.status.podIP, ipAddresses: [running.status.podIP] };
+      await vmiStatus(vmi, {
+        nodeName: targetNode, evacuationNodeName: null, interfaces: [iface], activePods: { [running.metadata.uid]: targetNode },
+        migrationState: { migrationUid: vmim.metadata.uid, sourceNode: source, targetNode, targetPod: target.metadata.name, startTimestamp: start, endTimestamp: now(), completed: true, mode: 'PreCopy', targetNodeDomainDetected: true, targetNodeDomainReadyTimestamp: now() },
+      });
+      await phase('Succeeded');
+      // The source launcher exits once the domain left it: the pod completes, so a drain can evict it.
+      if (sourcePod) {
+        const t = now();
+        await kube.merge(apiPath('v1', 'pods', ns, sourcePod.metadata.name, 'status'), {
+          status: {
+            phase: 'Succeeded',
+            conditions: [{ type: 'Ready', status: 'False', reason: 'PodCompleted', lastTransitionTime: t }, { type: 'ContainersReady', status: 'False', reason: 'PodCompleted', lastTransitionTime: t }, { type: 'Initialized', status: 'True', lastTransitionTime: t }, { type: 'PodScheduled', status: 'True', lastTransitionTime: t }],
+            containerStatuses: (sourcePod.status?.containerStatuses ?? []).map((c: Obj) => ({ ...c, ready: false, started: false, state: { terminated: { exitCode: 0, reason: 'Completed', finishedAt: t } } })),
+          },
+        }).catch(() => {});
+      }
+      if (pdb) await kube.merge(apiPath('policy/v1', 'poddisruptionbudgets', ns, pdb.metadata.name), { spec: { minAvailable: 1 } }).catch(() => {});
+      const h = histories.get(vmi.metadata.uid) ?? { nodes: [source], migrations: 0, interrupted: false };
+      if (h.nodes.at(-1) !== targetNode) { h.migrations++; h.nodes.push(targetNode); }
+      histories.set(vmi.metadata.uid, h);
     });
-    await phase('Succeeded');
-    // The source launcher exits once the domain left it: the pod completes, so a drain can evict it.
-    if (sourcePod) {
-      const t = now();
-      await kube.merge(apiPath('v1', 'pods', ns, sourcePod.metadata.name, 'status'), {
-        status: {
-          phase: 'Succeeded',
-          conditions: [{ type: 'Ready', status: 'False', reason: 'PodCompleted', lastTransitionTime: t }, { type: 'ContainersReady', status: 'False', reason: 'PodCompleted', lastTransitionTime: t }, { type: 'Initialized', status: 'True', lastTransitionTime: t }, { type: 'PodScheduled', status: 'True', lastTransitionTime: t }],
-          containerStatuses: (sourcePod.status?.containerStatuses ?? []).map((c: Obj) => ({ ...c, ready: false, started: false, state: { terminated: { exitCode: 0, reason: 'Completed', finishedAt: t } } })),
-        },
-      }).catch(() => {});
-    }
-    if (pdb) await kube.merge(apiPath('policy/v1', 'poddisruptionbudgets', ns, pdb.metadata.name), { spec: { minAvailable: 1 } }).catch(() => {});
-    const h = histories.get(vmi.metadata.uid) ?? { nodes: [source], migrations: 0, interrupted: false };
-    if (h.nodes.at(-1) !== targetNode) { h.migrations++; h.nodes.push(targetNode); }
-    histories.set(vmi.metadata.uid, h);
     onLog(`${ns}/${vmi.metadata.name}: live-migrated from ${source} to ${targetNode}`);
   };
 

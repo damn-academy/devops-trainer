@@ -1,0 +1,85 @@
+diff --git a/pkg/registry/core/tap/rest.go b/pkg/registry/core/tap/rest.go
+--- a/pkg/registry/core/tap/rest.go
++++ b/pkg/registry/core/tap/rest.go
+@@ -29,6 +29,7 @@
+ 	"github.com/cozystack/cozystack/internal/marketplace/collision"
+ 	"github.com/cozystack/cozystack/internal/marketplace/tapconst"
+ 	corev1alpha1 "github.com/cozystack/cozystack/pkg/apis/core/v1alpha1"
++	"github.com/cozystack/cozystack/pkg/registry"
+ )
+ 
+ const singularName = "tap"
+@@ -517,10 +518,28 @@
+ 					return
+ 				}
+ 			}
++			// WatchList reflectors cannot mark this computed resource synced
++			// until the initial-events-end bookmark follows the initial list.
++			if registry.InitialEventsEndBookmarkRequested(opts) {
++				bookmark := &corev1alpha1.Tap{
++					TypeMeta: metav1.TypeMeta{APIVersion: corev1alpha1.SchemeGroupVersion.String(), Kind: "Tap"},
++					ObjectMeta: metav1.ObjectMeta{ResourceVersion: list.ResourceVersion, Annotations: map[string]string{metav1.InitialEventsAnnotationKey: "true"}},
++				}
++				select {
++				case events <- watch.Event{Type: watch.Bookmark, Object: bookmark}:
++				case <-ctx.Done():
++					return
++				case <-pw.StopChan():
++					return
++				}
++			}
+ 		} else {
+ 			klog.V(2).InfoS("tap watch: initial list failed", "err", err)
+ 		}
+-		<-ctx.Done()
++		select {
++		case <-ctx.Done():
++		case <-pw.StopChan():
++		}
+ 	}()
+ 
+ 	return pw, nil
+diff --git a/pkg/registry/core/tap/rest_watch_initial_test.go b/pkg/registry/core/tap/rest_watch_initial_test.go
+new file mode 100644
+--- /dev/null
++++ b/pkg/registry/core/tap/rest_watch_initial_test.go
+@@ -0,0 +1,39 @@
++// SPDX-License-Identifier: Apache-2.0
++package tap
++
++import (
++ "context"
++ "testing"
++ "time"
++ metainternal "k8s.io/apimachinery/pkg/apis/meta/internalversion"
++ metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
++ "k8s.io/apimachinery/pkg/watch"
++ corev1alpha1 "github.com/cozystack/cozystack/pkg/apis/core/v1alpha1"
++)
++
++func TestWatchInitialEventsEnd(t *testing.T) {
++ for _, enabled := range []bool{false, true} {
++  t.Run(map[bool]string{false:"plain", true:"watchlist"}[enabled], func(t *testing.T) {
++   ctx, cancel := context.WithCancel(context.Background())
++   defer cancel()
++   initial := true
++   r := fakeREST(psObj("cozystack.postgres", "cozystack-source"))
++   w, err := r.Watch(ctx, &metainternal.ListOptions{SendInitialEvents: &initial, AllowWatchBookmarks: enabled, ResourceVersion: "0", ResourceVersionMatch: metav1.ResourceVersionMatchNotOlderThan})
++   if err != nil { t.Fatal(err) }
++   defer w.Stop()
++   select {
++   case ev := <-w.ResultChan():
++    if ev.Type != watch.Added { t.Fatalf("initial event = %s", ev.Type) }
++   case <-time.After(time.Second): t.Fatal("missing initial event")
++   }
++   select {
++   case ev := <-w.ResultChan():
++    if !enabled { t.Fatal("plain watch emitted a bookmark") }
++    obj := ev.Object.(*corev1alpha1.Tap)
++    if ev.Type != watch.Bookmark || obj.Annotations[metav1.InitialEventsAnnotationKey] != "true" || obj.ResourceVersion != "0" { t.Fatalf("invalid bookmark: %#v", ev) }
++   case <-time.After(20 * time.Millisecond):
++    if enabled { t.Fatal("missing initial-events-end bookmark") }
++   }
++  })
++ }
++}
