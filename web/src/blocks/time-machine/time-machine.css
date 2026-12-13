@@ -1,0 +1,22 @@
+/* The Time Machine pages: the era timeline and a version page. */
+.tm-era { margin: 28px 0; max-width: 980px; }
+.tm-era h2 { margin: 0 0 6px; }
+.tm-era-text { font-family: var(--font-text); color: var(--ink-2); max-width: var(--measure); margin: 0 0 10px; }
+.tm-years { border-left: 3px solid var(--line-2); padding-left: 12px; }
+.tm-era[data-era="A"] .tm-years { border-color: var(--c-l1, var(--line-2)); }
+.tm-era[data-era="B"] .tm-years { border-color: var(--c-l2, var(--line-2)); }
+.tm-era[data-era="C"] .tm-years { border-color: var(--c-l3, var(--line-2)); }
+.tm-era[data-era="D"] .tm-years { border-color: var(--c-l4, var(--line-2)); }
+.tm-year { display: grid; grid-template-columns: 3.4rem 1fr; gap: 8px; align-items: start; margin: 0 0 8px; }
+.tm-year-label { font: 650 .95rem/2 var(--font-ui); color: var(--muted); }
+.tm-vers { display: flex; flex-wrap: wrap; gap: 6px; }
+.tm-ver { position: relative; display: inline-flex; flex-direction: column; min-width: 4.6rem; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); text-decoration: none; font-family: var(--font-ui); line-height: 1.25; }
+.tm-ver:hover, .tm-ver:focus-visible { border-color: var(--focus); }
+.tm-ver b { font-family: var(--font-mono); font-size: .92rem; }
+.tm-ver span { font-size: .75rem; color: var(--muted); }
+.tm-ver.tm-live::after { content: ''; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--c-ok); }
+.tm-facts { max-width: 820px; }
+.tm-prevnext { display: flex; justify-content: space-between; gap: 12px; max-width: 820px; margin: 16px 0; font-family: var(--font-ui); }
+.tm-theory { font-family: var(--font-text); max-width: var(--measure); color: var(--ink-2); }
+.tm-highlights { max-width: 820px; }
+.tm-src { font-size: .85em; }

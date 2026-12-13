@@ -1,0 +1,6 @@
+{
+ "kind": "ContainerManifestList", "apiVersion": "v1beta1", "resourceVersion": 7,
+ "items": [ { "version": "v1beta1", "id": "hello", "uuid": "b6f1-hello", "volumes": null,
+  "containers": [ { "name": "hello", "image": "nginx", "ports": [ { "containerPort": 80, "protocol": "TCP" } ] } ],
+  "restartPolicy": { "always": {} } } ]
+}
