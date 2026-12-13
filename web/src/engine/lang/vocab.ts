@@ -39,6 +39,7 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
 
   let queue: LexCard[] = [];
   let pos = 0;
+  const retried = new Set<string>();
   let player: Player | null = null;
   const head = h('p.small.muted');
   const card = h('div.lang-card.lang-vocab-card', { 'aria-live': 'polite' });
@@ -55,10 +56,11 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
     const when = (it: LexItem) => {
       const dues = (['recognition', 'production', 'listening'] as const).map((d) => all.get(cardKey(it.id, d))).filter((c): c is LexCard => !!c && c.card.due.getTime() < 8e15);
       const next = Math.min(...dues.map((c) => c.card.due.getTime()));
-      return Number.isFinite(next) ? (next <= now.getTime() ? t(S.today) : new Date(next).toLocaleDateString(lang())) : t(S.never);
+      return Number.isFinite(next) ? dayLabel(new Date(next), now) : t(S.never);
     };
     list.replaceChildren(h('summary', {}, t(S.dictionary)), h('table.lang-dict-table', {},
-      h('tbody', {}, ...p.items.map((it) => h('tr', {}, h('td', { lang: 'en' }, h('b', {}, it.word), ' ', h('span.small.muted', {}, it.pos)), h('td', {}, h('span', { lang: 'en' }, it.meaning), lang() === 'ru' && it.ru ? h('span.lang-gloss', {}, it.ru) : null), h('td.small', {}, when(it)))))));
+      h('thead', {}, h('tr', {}, h('th', {}, t(S.dictWord)), h('th', {}, t(S.dictMeaning)), h('th', {}, t(S.dictNext)))),
+      h('tbody', {}, ...p.items.map((it) => h('tr', {}, h('td', { lang: 'en' }, h('b', {}, it.word), ' ', h('span.small.muted', {}, it.pos)), h('td', {}, h('span', { lang: 'en' }, it.meaning), lang() === 'ru' && it.ru ? h('span.lang-gloss', {}, it.ru) : null), h('td.small.lang-dict-when', {}, when(it)))))));
   };
 
   const start = () => {
@@ -75,7 +77,7 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
       const all = [...cards().values()].filter((c) => byId.has(c.item) && c.card.due.getTime() < 8e15);
       const next = Math.min(...all.map((c) => c.card.due.getTime()));
       head.textContent = '';
-      card.replaceChildren(h('p', {}, queue.length ? t(S.vocabDoneSession) : t(fmt(S.vocabNone, { when: Number.isFinite(next) ? new Date(next).toLocaleDateString(lang()) : '—' }))));
+      card.replaceChildren(h('p', {}, queue.length ? t(S.vocabDoneSession) : t(fmt(S.vocabNone, { when: Number.isFinite(next) ? dayLabel(new Date(next), new Date()) : '—' }))));
       // Nothing due today also completes the section: the words were reviewed elsewhere (the Review page).
       if (queue.length || all.length) ctx.complete();
       return;
@@ -100,6 +102,8 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
         // After the answer, the Russian interface adds the translation, so a learner without a dictionary is not left with a definition alone.
         ...(lang() === 'ru' && it.ru ? [h('p.lang-gloss', {}, h('span', { lang: 'en' }, it.word), ` — ${it.ru}. `, h('span', { lang: 'en' }, it.meaning))] : []),
       );
+      // A word missed now comes back once at the end of this session, as the feedback promises.
+      if (result === 'wrong' && !retried.has(cardKey(c.item, c.dir))) { retried.add(cardKey(c.item, c.dir)); queue.push(after ?? c); }
       next.hidden = false;
       next.focus();
     };
@@ -137,4 +141,13 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
   };
   start();
   return { dispose: () => { player?.dispose(); root.remove(); }, describe: () => `Vocabulary review: ${words().join(', ')}` };
+}
+
+/** When a card is due, in words a learner reads at a glance: today, tomorrow or a short date. */
+function dayLabel(due: Date, now: Date): string {
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diff = Math.round((day(due) - day(now)) / 86_400_000);
+  if (diff <= 0) return t(S.today);
+  if (diff === 1) return t(S.tomorrow);
+  return due.toLocaleDateString(lang(), { day: 'numeric', month: 'short' });
 }

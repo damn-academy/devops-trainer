@@ -53,6 +53,8 @@
 .lang-dict summary { cursor: pointer; font: .9rem/1.4 var(--font-ui); }
 .lang-dict-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .lang-dict-table td { padding: 6px; border-top: 1px solid var(--line); vertical-align: top; }
+.lang-dict-table th { padding: 6px; text-align: left; font-weight: 600; font-size: .8rem; color: var(--muted, inherit); }
+.lang-dict-table .lang-dict-when { white-space: nowrap; }
 
 /* Phrasal verbs */
 .ph-tray { display: flex; flex-wrap: wrap; gap: 6px; min-height: 40px; }
