@@ -15,11 +15,12 @@ export class TMShell {
   readonly history: string[] = [];
   readonly files: Example[];
   /** Every line typed, newest last, with its exit code (the page and the tests read it). */
-  readonly typed: { line: string; exit?: number }[] = [];
+  readonly typed: { line: string; exit?: number; out?: string }[] = [];
   onCommand: (line: string, code: number) => void = () => {};
 
-  constructor(private rt: TimeMachineRuntime) {
-    this.files = examples(rt.version);
+  /** files replace the version's example manifests (a task stop writes its own). */
+  constructor(private rt: TimeMachineRuntime, files?: Example[]) {
+    this.files = files ?? examples(rt.version);
     for (const f of this.files) rt.memfs.writeFile(`${HOME}/${f.name}`, f.text);
   }
 
@@ -66,8 +67,24 @@ export class TMShell {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) return 0;
     if (trimmed !== this.history.at(-1)) this.history.push(trimmed);
-    const rec: { line: string; exit?: number } = { line: trimmed };
+    const rec: { line: string; exit?: number; out?: string } = { line: trimmed, out: '' };
     this.typed.push(rec);
+    // The output is kept too: a task page compares it with the error a version gave.
+    const code = await this.pipeline(trimmed, { ...io, out: (x) => { rec.out += x; io.out(x); }, err: (x) => { rec.out += x; io.err(x); } });
+    rec.exit = code;
+    this.onCommand(trimmed, code);
+    return code;
+  }
+
+  /** Runs a line without recording it in the history: the task page's command checks. */
+  async exec(line: string): Promise<{ code: number; out: string; err: string }> {
+    let out = '';
+    let err = '';
+    const code = await this.pipeline(line.trim(), { out: (s) => { out += s; }, err: (s) => { err += s; }, clear: () => {}, signal: new AbortController().signal, cols: 200, rows: 50 });
+    return { code, out, err };
+  }
+
+  private async pipeline(trimmed: string, io: ShellIO): Promise<number> {
     const stages = splitPipes(trimmed);
     let code: number;
     if (stages.length === 1) code = await this.one(stages[0], io);
@@ -85,8 +102,6 @@ export class TMShell {
       }
       io.out(buf);
     }
-    rec.exit = code;
-    this.onCommand(trimmed, code);
     return code;
   }
 

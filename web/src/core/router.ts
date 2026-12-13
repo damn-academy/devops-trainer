@@ -16,7 +16,12 @@
 //                          part and #/workshop/<id>/host the material for running it yourself
 //   #/sandbox              every emulator on its own (optionally #/sandbox/<id>: one emulator)
 //   #/time-machine         the Kubernetes Time Machine: every version on a timeline;
-//                          #/time-machine/<version> one version's page and sandbox
+//                          #/time-machine/<version> one version's page and sandbox;
+//                          #/time-machine/task/<task>[/<version>] a task solved at that version;
+//                          #/time-machine/compare/<task>/<a>/<b> the task in two versions side by side;
+//                          #/time-machine/frame/<task>/<version>[/before] only the sandbox of a task
+//                          stop (an iframe of the compare page; "before" runs the stop's command
+//                          on the earlier version where it fails)
 //   #/time-machine/map     the Kubernetes Time Machine functionality map (?feature=<id>&v=<version>);
 //                          #/time-machine/landscape the cloud native landscape (?project=<id>&year=<YYYY>);
 //                          #/time-machine/compare any versions side by side (?v=v0.2,v1.36&diff=1&feature=<id>)
@@ -44,10 +49,12 @@ export type Route =
   | { name: 'lab'; id: string }
   | { name: 'workshop'; id: string; part?: 'run' | 'host' }
   | { name: 'local-lab' }
-  | { name: 'time-machine'; version?: string; page?: 'map' | 'landscape' | 'compare' }
+  | { name: 'time-machine'; version?: string; page?: 'map' | 'landscape' | 'compare'; view?: 'task' | 'compare' | 'frame' | 'before'; task?: string; b?: string }
   | { name: 'sandbox'; id?: string }
   | { name: 'about'; page?: string; section?: string }
   | { name: 'notfound'; path: string };
+
+const TM_VERSION = /^v\d+\.\d+$/;
 
 export function parseRoute(hash: string): Route {
   const path = hash.split('?')[0].replace(/^#/, '').replace(/^\/+/, '').replace(/\/+$/, '');
@@ -80,6 +87,12 @@ export function parseRoute(hash: string): Route {
       if (parts.length === 1) return { name: 'time-machine' };
       if ((id === 'map' || id === 'landscape' || id === 'compare') && parts.length === 2) return { name: 'time-machine', page: id };
       if (id && /^v\d+\.\d+$/.test(id) && parts.length === 2) return { name: 'time-machine', version: id };
+      if (id === 'task' && extra && parts.length === 3) return { name: 'time-machine', view: 'task', task: extra };
+      if (id === 'task' && extra && TM_VERSION.test(parts[3] ?? '') && parts.length === 4) return { name: 'time-machine', view: 'task', task: extra, version: parts[3] };
+      if (id === 'compare' && extra && TM_VERSION.test(parts[3] ?? '') && TM_VERSION.test(parts[4] ?? '') && parts.length === 5)
+        return { name: 'time-machine', view: 'compare', task: extra, version: parts[3], b: parts[4] };
+      if (id === 'frame' && extra && TM_VERSION.test(parts[3] ?? '') && (parts.length === 4 || (parts.length === 5 && parts[4] === 'before')))
+        return { name: 'time-machine', view: parts.length === 5 ? 'before' : 'frame', task: extra, version: parts[3] };
       break;
     case 'sandbox':
       if (parts.length === 1) return { name: 'sandbox' };
@@ -162,6 +175,9 @@ export function href(r: Route): string {
     case 'local-lab':
       return '#/local-lab';
     case 'time-machine':
+      if (r.view === 'task') return `#/time-machine/task/${e(r.task ?? '')}${r.version ? `/${e(r.version)}` : ''}`;
+      if (r.view === 'compare') return `#/time-machine/compare/${e(r.task ?? '')}/${e(r.version ?? '')}/${e(r.b ?? '')}`;
+      if (r.view === 'frame' || r.view === 'before') return `#/time-machine/frame/${e(r.task ?? '')}/${e(r.version ?? '')}${r.view === 'before' ? '/before' : ''}`;
       return r.page ? `#/time-machine/${r.page}` : r.version ? `#/time-machine/${e(r.version)}` : '#/time-machine';
     case 'sandbox':
       return r.id ? `#/sandbox/${e(r.id)}` : '#/sandbox';
