@@ -27,6 +27,7 @@ export const S = {
   inRecording: bi('В записи', 'The recording'),
   attempts: bi('Первая попытка: {a} из {total}, вторая: {b} из {total}.', 'First try: {a} of {total}; second try: {b} of {total}.'),
   fixedWords: bi('Со второй попытки вы услышали: {list}.', 'On the second try you heard: {list}.'),
+  firstTry: bi('Первая попытка: что было отмечено', 'First try: what was marked'),
   stillMissed: bi('Пока не услышано: {list}. Включите запись ниже и следите за текстом: так легче заметить, где прячется короткое слово.', 'Still not heard: {list}. Play the recording below and follow the text: it is easier to notice where a short word hides.'),
   listenWithText: bi('Послушайте фразу ещё раз, следя за текстом. Теперь слушать можно сколько угодно раз.', 'Listen to the sentence again and follow the text. You can now play it as many times as you like.'),
   dictationTally: bi('Итог диктанта. Чаще всего вы ошибались так: {list}. Правило ниже объясняет, как слышать такие места.', 'Dictation summary. Your most common mistakes: {list}. The rule below explains how to hear these places.'),

@@ -45,7 +45,8 @@ export function isTypo(typed: string, expected: string): boolean {
   if (d <= limit) return true;
   // Spelled by ear: "bin" for been, "sins" for since, "Ive" for I've. The consonants are the same
   // and only vowels or a silent letter differ, so it is a spelling slip, not another form.
-  return d <= 2 && a.length >= 3 && b.length >= 4 && sounds(a) === sounds(b);
+  // A missing syllable is not a spelling slip: "neer" for nearer lost the ending the ear has to catch.
+  return d <= 2 && a.length >= 3 && b.length >= 4 && Math.abs(a.length - b.length) <= 1 && sounds(a) === sounds(b);
 }
 
 /** The consonant outline of a word as it sounds: vowels, the apostrophe and a final silent e dropped, c before e/i as s. */
@@ -75,6 +76,19 @@ const IRREGULAR: string[][] = [
   ['sit', 'sits', 'sat'],
   ['learn', 'learns', 'learnt', 'learned'],
   ['use', 'uses', 'used', 'using'],
+  ['eat', 'eats', 'ate', 'eaten', 'eating'],
+  ['give', 'gives', 'gave', 'given'],
+  ['speak', 'speaks', 'spoke', 'spoken'],
+  ['write', 'writes', 'wrote', 'written'],
+  ['know', 'knows', 'knew', 'known'],
+  ['make', 'makes', 'made'],
+  ['lose', 'loses', 'lost'],
+  ['win', 'wins', 'won'],
+  ['think', 'thinks', 'thought'],
+  ['can', 'could'],
+  ['will', 'would'],
+  ['near', 'nearer', 'nearest'],
+  ['close', 'closer', 'closest'],
 ];
 
 /** A crude stem: enough to tell `walk`/`walked`/`walking` apart from another word. */

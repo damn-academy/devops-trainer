@@ -4,7 +4,7 @@
 // another word, a missing or an extra word, punctuation.
 
 import { h } from '../../core/dom';
-import { fmt, t } from '../../core/i18n';
+import { fmt, t, type Bi } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import { mountPlayer, type Player } from '../audio/player';
 import { loadDraft, saveDraft } from '../trainers/storage';
@@ -17,7 +17,8 @@ export interface DictationProps {
   course: string;
   /** Plays allowed per sentence (B1: 3). */
   plays: number;
-  items: { clip: string; text: string }[];
+  /** A sentence, and optionally why its hard part has the form it has, with a translation, shown once the text is open. */
+  items: { clip: string; text: string; note?: Bi }[];
 }
 
 const LABEL: Record<Exclude<DictationOp['kind'], 'ok'>, typeof S.errForm> = {
@@ -71,6 +72,9 @@ export function renderReview(ops: DictationOp[]): HTMLElement {
   );
 }
 
+/** A word of the reference without the punctuation around it, for lists inside a sentence. */
+const clean = (w: string) => w.replace(/^[^\p{L}\p{N}’']+|[^\p{L}\p{N}’']+$/gu, '');
+
 /** What to do about each kind of mistake, in one sentence under the review. */
 const NOTE: Partial<Record<DictationOp['kind'], typeof S.errForm>> = {
   form: S.noteForm, missing: S.noteMissing, contraction: S.noteContraction, spelling: S.noteSpelling,
@@ -101,6 +105,7 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
     const finishItem = () => {
       again.hidden = true; show.hidden = true;
       result.append(h('p.small.muted', {}, `${t(S.reference)}: `, h('span', { lang: 'en' }, ...glossWords(item.text))));
+      if (item.note) result.append(h('p.lang-note', {}, t(item.note)));
       // With the answer open, the play limit goes: listening while following the text is how the ear learns where a word hides.
       player?.dispose();
       playerHost.replaceChildren(h('p.small', {}, t(S.listenWithText)));
@@ -117,7 +122,13 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
     const mountItemPlayer = () => { player?.dispose(); player = mountPlayer(playerHost, { course: p.course, clip: item.clip, transcript: 'none', maxPlays: p.plays, compact: true }); };
     mountItemPlayer();
     // The second try comes with fresh plays: the hint asks to listen again, so there must be something to listen with.
-    again.addEventListener('click', () => { mountItemPlayer(); field.readOnly = false; check.disabled = false; again.hidden = true; show.hidden = true; result.replaceChildren(); field.focus(); });
+    // The second try keeps the marks of the first one in view, folded, so the learner fixes the marked places without relying on memory.
+    again.addEventListener('click', () => {
+      mountItemPlayer(); field.readOnly = false; check.disabled = false; again.hidden = true; show.hidden = true;
+      const marks = [...result.children].filter((c) => !c.matches('p.small:last-child'));
+      result.replaceChildren(h('details.lang-first', { open: true }, h('summary', {}, t(S.firstTry)), ...marks));
+      field.focus();
+    });
     show.addEventListener('click', finishItem);
     let first: { right: number; ops: DictationOp[] } | null = null;
     check.addEventListener('click', () => {
@@ -134,15 +145,16 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
       const compare = tries === 2 && first ? h('p.small', {}, t(fmt(S.attempts, { a: first.right, b: score, total })),
         (() => {
           const fixed = first.ops.filter((o) => o.kind !== 'ok' && o.kind !== 'punctuation' && o.kind !== 'spelling' && o.kind !== 'extra')
-            .map((o) => o.word).filter((w) => r.ops.some((x) => (x.kind === 'ok' || x.kind === 'spelling' || x.kind === 'punctuation') && x.word === w));
-          const still = r.ops.filter((o) => o.kind === 'missing' || o.kind === 'form' || o.kind === 'contraction' || o.kind === 'wrong').map((o) => o.word);
+.map((o) => clean(o.word)).filter((w) => r.ops.some((x) => (x.kind === 'ok' || x.kind === 'spelling' || x.kind === 'punctuation') && clean(x.word) === w));
+          const still = r.ops.filter((o) => o.kind === 'missing' || o.kind === 'form' || o.kind === 'contraction' || o.kind === 'wrong').map((o) => clean(o.word));
           return [
             ...(fixed.length ? [' ', t(fmt(S.fixedWords, { list: [...new Set(fixed)].join(', ') }))] : []),
             ...(still.length ? [' ', t(fmt(S.stillMissed, { list: [...new Set(still)].join(', ') }))] : []),
           ];
         })()) : null;
       if (tries === 1) first = { right: score, ops: r.ops };
-      if (done) for (const o of r.ops) if (o.kind !== 'ok' && o.kind !== 'punctuation') tally[o.kind] = (tally[o.kind] ?? 0) + 1;
+      // The summary counts every try: the first one shows best what the ear misses.
+      for (const o of r.ops) if (o.kind !== 'ok' && o.kind !== 'punctuation') tally[o.kind] = (tally[o.kind] ?? 0) + 1;
       result.replaceChildren(
         r.passed && !r.counts.punctuation ? h('p.lang-good', {}, t(S.dictationPerfect))
           : heard && spelled ? h('p.lang-good', {}, t(S.dictationHeard))
