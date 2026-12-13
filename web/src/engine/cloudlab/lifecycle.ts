@@ -36,19 +36,19 @@ export const LIFECYCLE: Stage[] = [
   {
     id: 'object',
     title: bi("Вы отправили объект Cluster", 'You sent the Cluster object'),
-    now: bi("API-сервер сохранил ваш объект Cluster, и оператор, который следит за объектами этого вида, получил его первым.", 'The API server stored your Cluster object, and the operator, which watches objects of this kind, got it first.'),
+    now: bi("API-сервер сохранил ваш объект Cluster, и оператор, который следит за объектами этого вида, сразу его получил.", 'The API server stored your Cluster object, and the operator, which watches objects of this kind, picked it up at once.'),
     state: (f) => (db(f) ? 'done' : 'now'),
   },
   {
     id: 'access',
     title: bi("Оператор создал Secret и сервисы", 'The operator created the Secret and the Services'),
-    now: bi("Оператор придумал пароль и положил его в объект Secret orders-db-app, а затем создал сервисы orders-db-rw и orders-db-ro, через которые к базе будут подключаться.", 'The operator made up a password and put it into the Secret orders-db-app, then created the Services orders-db-rw and orders-db-ro that clients will connect through.'),
+    now: bi("Оператор создал случайный пароль и положил его в объект Secret orders-db-app, а затем создал сервисы orders-db-rw и orders-db-ro, через которые к базе будут подключаться приложения.", 'The operator generated a random password and put it into the orders-db-app Secret, then created the orders-db-rw and orders-db-ro Services that apps will connect through.'),
     state: (f) => (!db(f) ? 'wait' : (C(f).appSecrets ?? []).includes(`${DB_CLUSTER}-app`) && (C(f).appServices ?? []).includes(`${DB_CLUSTER}-rw`) ? 'done' : 'now'),
   },
   {
     id: 'primary',
     title: bi("Задание initdb создаёт основной экземпляр", 'An initdb job creates the primary'),
-    now: bi("Оператор запустил разовое задание initdb: оно создаёт пустую базу на диске первого экземпляра, и после него оператор запускает под orders-db-1, основной экземпляр.", 'The operator started a one-off initdb job: it creates an empty database on the first instance’s disk, and then the operator starts the pod orders-db-1, the primary.'),
+    now: bi("Оператор запустил разовое задание initdb: оно создаёт пустую базу на диске первого экземпляра, и после него оператор запускает под orders-db-1, основной экземпляр.", 'The operator started a one-off initdb job: it creates an empty database on the first instance’s disk, and then the operator starts the orders-db-1 pod, the primary.'),
     state: (f) => {
       if (!db(f)) return 'wait';
       if (instances(f).some((p) => p.phase === 'Running')) return 'done';
@@ -58,7 +58,7 @@ export const LIFECYCLE: Stage[] = [
   {
     id: 'replicas',
     title: bi("Задания join клонируют реплики", 'join jobs clone the replicas'),
-    now: bi("Для каждой реплики оператор запускает задание join, которое копирует данные основного экземпляра, а потом запускает под реплики. Скедулер ставит реплики на другие узлы.", 'For each replica the operator starts a join job that copies the primary’s data, then starts the replica’s pod. The scheduler puts replicas on other nodes.'),
+    now: bi("Для каждой реплики оператор запускает задание join, которое копирует данные основного экземпляра, а когда копирование закончится, запускает под самой реплики. Скедулер ставит реплики на другие узлы.", 'For each replica the operator starts a join job that copies the primary’s data, and once the copy is done, it starts the replica’s own pod. The scheduler puts replicas on other nodes.'),
     state: (f) => {
       const c = db(f);
       if (!c || !instances(f).some((p) => p.phase === 'Running')) return 'wait';
@@ -67,7 +67,7 @@ export const LIFECYCLE: Stage[] = [
   },
   {
     id: 'healthy',
-    title: bi("Кластер здоров", 'The cluster is healthy'),
+    title: bi("Кластер базы работает исправно", 'The database cluster is healthy'),
     now: bi("Все три экземпляра готовы: основной принимает запись, реплики непрерывно копируют его изменения, а оператор продолжает следить за каждым из них.", 'All three instances are ready: the primary takes writes, the replicas keep copying its changes, and the operator keeps watching each of them.'),
     state: (f) => {
       const c = db(f);
@@ -79,7 +79,7 @@ export const LIFECYCLE: Stage[] = [
   {
     id: 'failover',
     title: bi("Переключение на реплику (часть 6)", 'Failover to a replica (part 6)'),
-    now: bi("Основной экземпляр перестал отвечать, и оператор повышает одну из реплик до основного, переводит на неё сервис orders-db-rw и записывает нового основного в status.currentPrimary.", 'The primary stopped answering, so the operator promotes a replica, points orders-db-rw at it and records the new primary in status.currentPrimary.'),
+    now: bi("Основной экземпляр перестал отвечать, и оператор повышает одну из реплик до основного, переводит на неё сервис orders-db-rw и записывает имя нового основного экземпляра в поле status.currentPrimary.", 'The primary stopped answering, so the operator promotes a replica, points orders-db-rw at it and records the new primary’s name in the status.currentPrimary field.'),
     state: (f) => (f.done.has('failover') ? 'done' : db(f)?.phase === 'Failing over' ? 'now' : 'wait'),
   },
   {
@@ -91,7 +91,7 @@ export const LIFECYCLE: Stage[] = [
   {
     id: 'restore',
     title: bi("Восстановление из копии (часть 7)", 'Restore from a backup (part 7)'),
-    now: bi("Оператор создаёт базу не пустой, а из полной копии и проигрывает журнал изменений до момента targetTime.", 'The operator creates the database from the full copy instead of empty and replays the change log up to targetTime.'),
+    now: bi("Оператор создаёт базу не пустой, а из полной копии и проигрывает журнал изменений до момента targetTime.", 'The operator builds the database from the full copy instead of starting it empty and replays the change log up to targetTime.'),
     state: (f) => (f.done.has('restored') ? 'done' : db(f)?.recovery ? 'now' : 'wait'),
   },
 ];

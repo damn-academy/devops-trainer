@@ -91,7 +91,8 @@ export async function bootLab(o: BootLabOptions): Promise<LabTab> {
   const kubectl = (args: string[], stdin?: string) => kw.kubectl(args, stdin);
 
   await kube.ensure('/apis/storage.k8s.io/v1/storageclasses', { apiVersion: 'storage.k8s.io/v1', kind: 'StorageClass', metadata: { name: 'local', annotations: { 'storageclass.kubernetes.io/is-default-class': 'true' } }, provisioner: 'local.csi.lab', volumeBindingMode: 'WaitForFirstConsumer', allowVolumeExpansion: true });
-  const rawNodes = await startNodes(kube, log);
+  // Pods stay Pending and Terminating for a moment, so a learner's watch shows both states.
+  const rawNodes = await startNodes(kube, log, { startMs: 1500, graceMs: 2000 });
   const cap = o.nodeCapacity ?? { cpu: '2', memory: '4Gi', pods: '110' };
   const size = async (name: string) => {
     const r = { cpu: cap.cpu, memory: cap.memory, pods: cap.pods ?? '110' };

@@ -48,7 +48,7 @@ export const ROLE_LABEL: Record<Role, Text> = {
 
 const UI = {
   howto: bi("Как пользоваться", 'How to use it'),
-  defaultHowto: bi("Наведите указатель на часть команды или нажмите на неё, и под командой появится объяснение. Кнопки над командой переключают примеры, а кнопка «Набрать в терминале» вводит пример в окно 1.", 'Point at a part of the command or tap it, and its explanation appears below the command. The buttons above switch between examples, and “Type it into the terminal” types the example into pane 1.'),
+  defaultHowto: bi("Наведите указатель на часть команды или нажмите на неё, и под командой появится объяснение. Кнопки над командой переключают примеры, а кнопка «Набрать в терминале» вводит пример в терминал 1.", 'Hover over a part of the command or tap it, and its explanation appears below the command. The buttons above switch between examples, and “Type it into the terminal” types the example into terminal 1.'),
   typeIt: bi("Набрать в терминале", 'Type it into the terminal'),
   pattern: bi("Общая форма", 'The general form'),
   examples: bi("Примеры", 'Examples'),

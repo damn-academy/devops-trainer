@@ -354,7 +354,7 @@ describe('cloudlab app: curl and hey', () => {
   });
 
   it('hey parses the lab command and the load generator reports a summary', async () => {
-    const spec = parseHey(['-z', '3m', '-q', '100', 'http://duckeats.duckeats.svc/orders', '-m', 'POST']);
+    const spec = parseHey(['-z', '3m', '-q', '100', '-c', '1', 'http://duckeats.duckeats.svc/orders', '-m', 'POST']);
     expect(spec).toMatchObject({ rate: 100, durationMs: 180_000, method: 'POST', url: 'http://duckeats.duckeats.svc/orders' });
     expect(typeof parseHey(['-q', '1000', 'x'])).toBe('string');
     const net = network();

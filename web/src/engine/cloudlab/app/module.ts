@@ -335,7 +335,7 @@ export const startAppModule: LabModule = {
       const until = spec.durationMs ? `for ${Math.round(spec.durationMs / 1000)} s` : spec.count ? `until ${spec.count} requests are sent` : 'until "load stop"';
       io.out(`Sending ${spec.rate} requests per second (${spec.method} ${spec.url}) in the background ${until}.\nWatch it with "dashboard"; the summary goes to the log when the load ends, and "load status" shows it here.\n`);
       return 0;
-    }, 'hey -z 3m -q 100 -m POST http://duckeats.duckeats.svc/orders   background HTTP load (see hey -h)');
+    }, 'hey -z 3m -q 25 -c 4 -m POST http://duckeats.duckeats.svc/orders   background HTTP load, a real tool (see hey -h)');
 
     lab.command('load', async (args, io) => {
       const [sub, a1, a2] = args;
