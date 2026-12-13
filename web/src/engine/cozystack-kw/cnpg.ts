@@ -13,6 +13,7 @@
 // yaml/live/cnpg-cluster-postgres-orders.yaml, recorded 2026-12-09).
 
 import { apiPath, ApiError, Kube, setCondition, type Obj } from './client';
+import { registerState } from './ext';
 
 const CNPG = 'postgresql.cnpg.io/v1';
 export const PHASE = {
@@ -38,9 +39,18 @@ export interface CnpgEmulator {
   history(key: string): { failovers: number; switchovers: number };
 }
 
+// E3: counters are facts and must not restart on reload.
+const hist = new Map<string, { failovers: number; switchovers: number }>();
+registerState('cnpg', {
+  async save() { return [...hist]; },
+  async load(data) {
+    hist.clear();
+    for (const [key, value] of (data ?? []) as [string, { failovers: number; switchovers: number }][]) hist.set(key, value);
+  },
+});
+
 export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, stepMs = 1500): CnpgEmulator {
   const busy = new Set<string>();
-  const hist = new Map<string, { failovers: number; switchovers: number }>();
   const bump = (c: Obj, k: 'failovers' | 'switchovers') => {
     const key = `${c.metadata.namespace}/${c.metadata.name}`;
     const h = hist.get(key) ?? { failovers: 0, switchovers: 0 };
@@ -148,8 +158,11 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
     await ensure(`/api/v1/namespaces/${ns}/services`, service(c, 'r', { 'cnpg.io/cluster': c.metadata.name, 'cnpg.io/podRole': 'instance' }));
     for (let i = 1; i <= n; i++) {
       await ensure(`/api/v1/namespaces/${ns}/persistentvolumeclaims`, claim(c, i));
-      await ensure(`/apis/batch/v1/namespaces/${ns}/jobs`, job(c, i, i === 1 ? 'initdb' : 'join'));
-      await waitJob(c, `${c.metadata.name}-${i}-${i === 1 ? 'initdb' : 'join'}`);
+      // A restored instance already completed bootstrap; do not recreate its hook job.
+      if (!await kube.getOr(`/api/v1/namespaces/${ns}/pods/${c.metadata.name}-${i}`)) {
+        await ensure(`/apis/batch/v1/namespaces/${ns}/jobs`, job(c, i, i === 1 ? 'initdb' : 'join'));
+        await waitJob(c, `${c.metadata.name}-${i}-${i === 1 ? 'initdb' : 'join'}`);
+      }
       await ensure(`/api/v1/namespaces/${ns}/pods`, instancePod(c, i, i === 1 ? 'primary' : 'replica'));
       await waitRunning(c, `${c.metadata.name}-${i}`);
       await sleep(stepMs);
@@ -250,7 +263,20 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
     if (busy.has(key) || c.metadata.deletionTimestamp) return;
     busy.add(key);
     try {
-      if (!c.status?.phase) await provision(c);
+      if (!c.status?.phase || c.status.phase === PHASE.primary || c.status.phase === PHASE.replica) await provision(c);
+      else if (c.status.phase === PHASE.failover || c.status.phase === 'Switchover in progress') {
+        // Resume the recorded promotion, including a snapshot between the two role patches.
+        const target = c.status.targetPrimary;
+        const pods = await podsOf(c);
+        if (target && pods.some((p) => p.metadata.name === target)) {
+          for (const pod of pods) {
+            const role = pod.metadata.name === target ? 'primary' : 'replica';
+            await kube.merge(`/api/v1/namespaces/${c.metadata.namespace}/pods/${pod.metadata.name}`, { metadata: { labels: { 'cnpg.io/instanceRole': role, role } } });
+          }
+          await setStatus(c, { currentPrimary: target, phase: PHASE.waiting });
+          bump(c, c.status.phase === PHASE.failover ? 'failovers' : 'switchovers');
+        } else await setStatus(c, { phase: PHASE.waiting });
+      }
       else if (c.status.phase === PHASE.healthy || c.status.phase === PHASE.waiting) {
         const before = c.status.currentPrimary;
         await failover(c);

@@ -186,6 +186,20 @@ export interface HelmEmulator { stop(): void }
 
 export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, chartVersion: string, onLog: (s: string) => void = () => {}): HelmEmulator {
   const busy = new Set<string>();
+  // Like controller-runtime's workqueue, retain changes received while a key
+  // is in flight. Dropping a deletion here leaves Helm's finalizer and all
+  // children alive until the next informer relist.
+  const pending = new Map<string, Obj>();
+  let stopped = false;
+  const cancelled = (hr: Obj) => stopped || !!pending.get(`${hr.metadata.namespace}/${hr.metadata.name}`)?.metadata.deletionTimestamp;
+  const release = (hr: Obj) => {
+    const key = `${hr.metadata.namespace}/${hr.metadata.name}`;
+    busy.delete(key);
+    if (!pending.delete(key) || stopped) return;
+    void kube.getOr(apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', hr.metadata.namespace, hr.metadata.name))
+      .then((fresh) => { if (fresh && !stopped) return reconcile(fresh); })
+      .catch((error) => onLog(`${key}: requeue: ${String(error)}`));
+  };
   // The release's documents. A tenant's namespace, values Secret and quota
   // depend on the parent (its cozystack-values Secret, as the HelmRelease's
   // valuesFrom hands it to the chart) and are written by tenant.ts.
@@ -211,11 +225,12 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
     }
   };
   // helm waits for each hook Job until its Complete or Failed condition; the first failure fails the hook phase.
-  const waitJobs = async (ns: string, set: string[], ms: number): Promise<string | undefined> => {
+  const waitJobs = async (hr: Obj, ns: string, set: string[], ms: number): Promise<string | undefined> => {
     const jobs = set.filter((d) => /^kind:\s*Job\s*$/m.test(d)).map((d) => ({ ns: metadataField(d, 'namespace') ?? ns, name: metadataField(d, 'name') ?? '' }));
     const deadline = Date.now() + ms;
     for (const j of jobs) {
       for (;;) {
+        if (cancelled(hr)) throw new Error('release reconciliation cancelled');
         const r = hookJobResult(await kube.getOr(apiPath('batch/v1', 'jobs', j.ns, j.name)), j.name);
         if (r.done) {
           if (r.error) return r.error;
@@ -232,7 +247,8 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
   const reconcile = async (hr: Obj) => {
     const key = `${hr.metadata.namespace}/${hr.metadata.name}`;
     const gen: number = hr.metadata.generation ?? 1;
-    if (busy.has(key)) return;
+    if (stopped) return;
+    if (busy.has(key)) { pending.set(key, hr); return; }
     if (hr.metadata.deletionTimestamp) {
       await uninstall(hr);
       return;
@@ -305,7 +321,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       // whose policy says hook-succeeded are deleted, their pods with them.
       await remove(post.filter((d) => /before-hook-creation/.test(hookPolicy(d))));
       await apply(post);
-      const hookError = await waitJobs(hr.metadata.namespace, post, durationMs(timeout));
+      const hookError = await waitJobs(hr, hr.metadata.namespace, post, durationMs(timeout));
       if (hookError) {
         // The release fails as helm fails it: the hook objects stay for inspection, the history entry says failed.
         const failed = failedRelease({ action, ns: hr.metadata.namespace, name: hr.metadata.name, chart: `${realChart}@${version}`, phase: `post-${action}`, error: hookError, gen, previous: hr.status?.history?.[0] });
@@ -333,6 +349,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       const deadline = Date.now() + 10 * 60_000;
       for (const o of waitFor) {
         for (;;) {
+          if (cancelled(hr)) throw new Error('release reconciliation cancelled');
           const cur = await kube.getOr(apiPath(o.apiVersion, plural[o.kind], hr.metadata.namespace, o.name));
           if ((cur?.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True')) break;
           if (Date.now() > deadline) throw new Error(`timed out waiting for ${o.kind}/${o.name}`);
@@ -346,7 +363,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
     } catch (e) {
       onLog(`${key}: ${String(e)}`);
     } finally {
-      busy.delete(key);
+      release(hr);
     }
   };
 
@@ -373,14 +390,14 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
     } catch (e) {
       onLog(`${key}: uninstall: ${String(e)}`);
     } finally {
-      busy.delete(key);
+      release(hr);
     }
   };
 
   const stop = kube.informer('/apis/helm.toolkit.fluxcd.io/v2/helmreleases', (type, hr) => {
     if (type !== 'DELETED') void reconcile(hr);
   });
-  return { stop };
+  return { stop() { stopped = true; pending.clear(); stop(); } };
 }
 
 /** Where a hook Job stands, as helm's wait reads it: its Complete or Failed condition. */

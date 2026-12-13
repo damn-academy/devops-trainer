@@ -10,6 +10,7 @@
 // kubectl as on a real cluster.
 
 import { apiPath, Kube, now, type Obj } from './client';
+import { registerState } from './ext';
 
 export interface NodeSpec {
   name: string;
@@ -81,12 +82,28 @@ export interface NodeSim {
   stop(): void;
 }
 
+// E3: restore before startNodes so a powered-off server never renews a lease.
+const down = new Set<string>();
+const ipNext = new Map(NODES.map((n) => [n.name, 10]));
+let volumes = 0;
+registerState('nodes', {
+  async save() { return { down: [...down], ipNext: [...ipNext], volumes }; },
+  async load(data) {
+    const saved = data as { down?: string[]; ipNext?: [string, number][]; volumes?: number };
+    down.clear();
+    for (const name of saved?.down ?? []) down.add(name);
+    ipNext.clear();
+    for (const [name, ip] of saved?.ipNext ?? NODES.map((n): [string, number] => [n.name, 10])) ipNext.set(name, ip);
+    volumes = saved?.volumes ?? 0;
+  },
+});
+
 export async function startNodes(kube: Kube, onLog: (s: string) => void = () => {}): Promise<NodeSim> {
-  const down = new Set<string>();
   const byName = new Map(NODES.map((n) => [n.name, n]));
   for (const n of NODES) {
-    await kube.ensure('/api/v1/nodes', nodeObject(n));
-    await kube.merge(`/api/v1/nodes/${n.name}/status`, { status: nodeStatus(n) });
+    const created = await kube.ensure('/api/v1/nodes', nodeObject(n));
+    // Preserve restored capacity, boot ID, taints and conditions.
+    if (created) await kube.merge(`/api/v1/nodes/${n.name}/status`, { status: nodeStatus(n) });
   }
   const renew = async (n: NodeSpec) => {
     const path = `/apis/coordination.k8s.io/v1/namespaces/kube-node-lease/leases/${n.name}`;
@@ -137,7 +154,6 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
 
   // Pods bound to our nodes: Running (Job pods: Succeeded after a moment); deleted ones confirmed.
-  const ipNext = new Map(NODES.map((n) => [n.name, 10]));
   const stopPods = kube.informer('/api/v1/pods', async (type, pod) => {
     if (type === 'DELETED') return;
     const node = byName.get(pod.spec?.nodeName ?? '');
@@ -183,7 +199,6 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
   });
 
   // Storage: LINSTOR provisions a volume for every claim of its classes; two replicas on two nodes.
-  let volumes = 0;
   const stopPvc = kube.informer('/api/v1/persistentvolumeclaims', async (type, pvc) => {
     // The claim is gone: its volume's reclaim policy is Delete, so the CSI provisioner deletes the volume and LINSTOR frees its replicas.
     if (type === 'DELETED') {
