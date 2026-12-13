@@ -108,7 +108,7 @@ const NAMES: Record<LayerId, Bi> = {
 const SUBS: Record<LayerId, Bi> = {
   servers: bi('srv1, srv2, srv3: процессоры, память, диски, сеть', 'srv1, srv2, srv3: CPU, memory, disks, network'),
   talos: bi('система узлов без оболочки и SSH, управляется через API', 'the nodes’ system with no shell or SSH, managed through an API'),
-  k8s: bi('API-сервер, etcd, планировщик, kubelet на каждом узле', 'API server, etcd, scheduler, a kubelet on every node'),
+  k8s: bi('API-сервер, etcd, скедулер, kubelet на каждом узле', 'API server, etcd, scheduler, a kubelet on every node'),
   services: bi('', ''),
   cozy: bi('', ''),
   apps: bi('', ''),

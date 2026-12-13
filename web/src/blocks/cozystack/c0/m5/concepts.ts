@@ -53,7 +53,7 @@ export const M5_CONCEPTS: Concept[] = [
     id: 'cozy.virt-launcher',
     term: bi('virt-launcher', 'virt-launcher'),
     short: bi(
-      'virt-launcher — под, внутри которого KubeVirt запускает процесс виртуальной машины. Планировщик Kubernetes ставит его на узел так же, как любой другой под, и машина работает там, где работает этот под.',
+      'virt-launcher — под, внутри которого KubeVirt запускает процесс виртуальной машины. Скедулер Kubernetes ставит его на узел так же, как любой другой под, и машина работает там, где работает этот под.',
       'virt-launcher is the pod in which KubeVirt runs the virtual machine process. The Kubernetes scheduler places it on a node like any other pod, and the machine runs where this pod runs.',
     ),
     introducedIn: VM,

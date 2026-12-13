@@ -14,7 +14,7 @@ export const M5_FINAL_QUIZ: QuizItem[] = [
       { id: 'vmdisk', text: bi('В тенанте создаётся VMDisk с источником `http`.', 'A VMDisk with an `http` source is created in the tenant.') },
       { id: 'dv', text: bi('CDI скачивает образ, и DataVolume доходит до фазы `Succeeded`.', 'CDI downloads the image, and the DataVolume reaches phase `Succeeded`.') },
       { id: 'vmi', text: bi('Из VMInstance платформа создаёт объект VirtualMachine системы KubeVirt.', 'From the VMInstance the platform creates a KubeVirt VirtualMachine object.') },
-      { id: 'pod', text: bi('Планировщик ставит под virt-launcher на узел, и машина загружается.', 'The scheduler places the virt-launcher pod on a node, and the machine boots.') },
+      { id: 'pod', text: bi('Скедулер ставит под virt-launcher на узел, и машина загружается.', 'The scheduler places the virt-launcher pod on a node, and the machine boots.') },
     ],
     explain: bi(
       'Диск и машина — два приложения, и машина запускается только с готовым диском: пока CDI не наполнил том, KubeVirt её не стартует. Сама машина появляется на узле тогда же, когда туда попадает её под virt-launcher.',
@@ -110,7 +110,7 @@ export const m5Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле вы увидели, что виртуальная машина в Cozystack складывается из двух приложений каталога. VMDisk хранит данные в томе, который наполняет CDI, а VMInstance задаёт размер и профиль машины, процесс которой KubeVirt запускает в поде virt-launcher. Поскольку машина для Kubernetes под, её размещает планировщик, учитывает квота тенанта, а при выводе узла на обслуживание она уезжает живой миграцией, если её диск лежит в классе `replicated`. Кластер тенанта собран из тех же деталей: его control plane работает подами благодаря Kamaji, а рабочими узлами служат виртуальные машины Talos, которые создаёт Cluster API. Тест ниже состоит из шести заданий, которые смешивают все уроки модуля.',
+      'В этом модуле вы увидели, что виртуальная машина в Cozystack складывается из двух приложений каталога. VMDisk хранит данные в томе, который наполняет CDI, а VMInstance задаёт размер и профиль машины, процесс которой KubeVirt запускает в поде virt-launcher. Поскольку машина для Kubernetes под, её размещает скедулер, учитывает квота тенанта, а при выводе узла на обслуживание она уезжает живой миграцией, если её диск лежит в классе `replicated`. Кластер тенанта собран из тех же деталей: его control plane работает подами благодаря Kamaji, а рабочими узлами служат виртуальные машины Talos, которые создаёт Cluster API. Тест ниже состоит из шести заданий, которые смешивают все уроки модуля.',
       'In this module you saw that a virtual machine in Cozystack is made of two catalog applications. VMDisk keeps the data in a volume that CDI fills, and VMInstance sets the size and profile of the machine whose process KubeVirt runs in a virt-launcher pod. Because to Kubernetes the machine is a pod, the scheduler places it, the tenant’s quota counts it, and when its node is drained it leaves by live migration if its disk is in the `replicated` class. A tenant cluster is built of the same parts: its control plane runs as pods thanks to Kamaji, and its worker nodes are Talos virtual machines that Cluster API creates. The quiz below has six items that mix all the lessons of the module.',
       'review',
     ),

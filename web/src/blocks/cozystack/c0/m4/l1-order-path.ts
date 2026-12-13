@@ -20,7 +20,7 @@ export const ORDER_QUIZ: QuizItem[] = [
       [bi('Оператор CloudNativePG по объекту Cluster', 'The CloudNativePG operator, from the Cluster object'), bi('Чарт создаёт только заявку оператору, объект Cluster, а экземпляры, тома и Service создаёт оператор.', 'The chart creates only the request to the operator, the Cluster object, and the operator creates the instances, volumes and Services.')],
       [bi('Контроллер Helm из Flux, когда устанавливает чарт', 'Flux’s Helm controller, while installing the chart'), bi('Контроллер Helm создаёт объекты из чарта: Cluster, WorkloadMonitor, записи учётных данных. Подов среди них нет.', 'The Helm controller creates the chart’s objects: the Cluster, the WorkloadMonitor, the credential records. There are no pods among them.')],
       [bi('`cozystack-api`, когда принимает заказ', '`cozystack-api`, when it accepts the order'), bi('`cozystack-api` проверяет заказ и хранит его как HelmRelease, а до подов дело доходит двумя шагами позже.', '`cozystack-api` checks the order and keeps it as a HelmRelease; the pods come two steps later.')],
-      [bi('Планировщик Kubernetes', 'The Kubernetes scheduler'), bi('Планировщик выбирает узел для уже созданного пода, но сам поды не создаёт.', 'The scheduler picks a node for a pod that already exists, but creates no pods itself.')],
+      [bi('Скедулер Kubernetes', 'The Kubernetes scheduler'), bi('Скедулер выбирает узел для уже созданного пода, но сам поды не создаёт.', 'The scheduler picks a node for a pod that already exists, but creates no pods itself.')],
     ),
     ['cozy.cloudnative-pg'],
   ),
