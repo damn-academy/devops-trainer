@@ -164,7 +164,7 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
         if (r.ok) accept(false);
       });
       return h('div.lang-dl-turn', {},
-        before ? h('div.lang-dl-line.lang-dl-them', {}, h('span.lang-dl-who', {}, t(p.speakers[before.speaker] ?? before.speaker)), host, round < 2 ? h('p.lang-dl-text', { lang: 'en' }, before.text) : null) : null,
+        before ? h('div.lang-dl-line.lang-dl-them', {}, h('span.lang-dl-who', {}, t(p.speakers[before.speaker] ?? before.speaker)), host, round < 2 ? h('p.lang-dl-text', { lang: 'en' }, before.text) : h('details.lang-dl-hidden', {}, h('summary.small.muted', {}, t(S.showLine)), h('p.lang-dl-text', { lang: 'en' }, before.text))) : null,
         h('div.lang-dl-line.lang-dl-me', {}, h('span.lang-dl-who', {}, t(p.speakers[p.learner])),
           prompt ? h('p.lang-dl-prompt', { lang: 'en' }, prompt) : null, input, check, out));
     });

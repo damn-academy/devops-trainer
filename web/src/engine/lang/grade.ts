@@ -425,6 +425,6 @@ export function checkTyped(typed: string, accepted: readonly string[]): 'ok' | '
  */
 export function fadePrompt(model: string, keys: readonly string[], round: number): string {
   if (round <= 0) return keys.join(' · ');
-  if (round === 1) return model.split(/\s+/).map((w) => w.replace(/^([^\p{L}]*\p{L})[\p{L}'’-]*/u, '$1…')).join(' ');
+  if (round === 1) return model.split(/\s+/).map((w) => w.replace(/^([^\p{L}]*\p{L})([’'](?=\p{L}))?[\p{L}'’-]*/u, (_m, a: string, ap?: string) => `${a}${ap ?? ''}…`)).join(' ');
   return '';
 }

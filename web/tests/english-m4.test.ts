@@ -242,6 +242,11 @@ describe('persona pass: findings kept as tests', () => {
     for (const v of all) if (Array.isArray(v)) for (const l of v as { text?: string; keys?: string[] }[]) if (l && l.keys && l.text) expect(onTopic(l.text, l.keys), l.text).toBe(true);
   });
 
+  it('keeps the apostrophe of I’d in the first-letter prompt', async () => {
+    const { fadePrompt } = await import('../src/engine/lang/grade');
+    expect(fadePrompt('I’d travel, I think.', [], 1)).toBe('I’… t… I… t…');
+  });
+
   it('catches wouldn’t after if', () => {
     expect(conditionalSlip('If I wouldn’t have to work, I’d travel for a year.')?.kind).toBe('wouldIf');
   });
