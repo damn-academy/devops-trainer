@@ -67,4 +67,31 @@ test.describe('the lab', () => {
     await page.keyboard.press('Control+C');
     await expect(second.locator('.cl-pane-hint')).toBeHidden();
   });
+
+  test('a watch in terminal 2 shows Pending, Running and Terminating once each, not every second', async ({ page }) => {
+    await page.goto(`./?lang=en#/workshop/${ID}/run`);
+    await page.locator('.cl-start').click();
+    await expect(page.locator('.cl-part-title')).toHaveText(/^Introduction/, { timeout: 120_000 });
+    const one = page.locator('.cl-pane').first();
+    await one.click();
+    await page.keyboard.type('kubectl create deployment hello --image=nginx\n');
+    await expect(one.locator('.xterm-rows')).toContainText('deployment.apps/hello created');
+    await page.locator('.cl-new-term').click();
+    const two = page.locator('.cl-pane').nth(1);
+    await page.keyboard.type('kubectl get pods -o wide -w\n');
+    const rows = async () => (await two.locator('.xterm-rows > div').allTextContents()).filter((l) => /^hello-/.test(l.trim()));
+    await expect.poll(async () => (await rows()).some((l) => /Running/.test(l)), { timeout: 15_000 }).toBe(true);
+    const before = (await rows()).length;
+    await page.waitForTimeout(4000);
+    // Only the age changed in these seconds, so no new lines.
+    expect((await rows()).length).toBe(before);
+    await one.click();
+    await page.keyboard.type('kubectl scale deployment hello --replicas=3\n');
+    await expect.poll(async () => (await rows()).filter((l) => /Pending/.test(l)).length, { timeout: 15_000 }).toBeGreaterThan(0);
+    await expect.poll(async () => (await rows()).filter((l) => /Running/.test(l)).length, { timeout: 15_000 }).toBeGreaterThanOrEqual(3);
+    const name = (await rows())[0]!.trim().split(/\s+/)[0]!;
+    await one.click();
+    await page.keyboard.type(`kubectl delete pod ${name}\n`);
+    await expect.poll(async () => (await rows()).filter((l) => l.includes(name) && /Terminating/.test(l)).length, { timeout: 15_000 }).toBeGreaterThan(0);
+  });
 });

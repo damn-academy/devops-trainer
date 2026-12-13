@@ -65,22 +65,28 @@ export function anatomy(spec: AnatomySpec): WorkshopWidget {
 
 function renderAnatomy(spec: AnatomySpec, ctx: WidgetContext): HTMLElement {
   let ex = 0;
+  const box = h('figure.ws-anatomy', { 'data-anatomy': spec.id },
+    h('figcaption.ws-an-title', {}, t(spec.title)),
+    h('div.howto.ws-howto', {}, h('p.howto-tag', {}, t(UI.howto)), h('p', {}, t(spec.howto ?? UI.defaultHowto))));
   const note = h('p.ws-an-note', { 'aria-live': 'polite' });
   const line = h('div.ws-an-line', { role: 'group' });
   const tabs = h('div.ws-an-tabs', { role: 'tablist', 'aria-label': t(UI.examples) });
   const typeBtn = h('button.btn.small.ws-an-type', { type: 'button' }, t(UI.typeIt)) as HTMLButtonElement;
   typeBtn.addEventListener('click', () => ctx.type(commandOf(spec.examples[ex])));
 
+  // A click pins a part's note; hovering shows another for as long as the pointer rests on it.
+  let pinned: { role: Role | null; text: Text; el?: HTMLElement } | null = null;
   const show = (role: Role | null, text: Text, el?: HTMLElement) => {
-    for (const b of line.querySelectorAll('[aria-pressed]')) b.setAttribute('aria-pressed', String(b === el));
+    for (const b of box.querySelectorAll('.ws-an-tok[aria-pressed]')) b.setAttribute('aria-pressed', String(b === el));
     clear(note);
     if (role) note.append(h('b.ws-an-role', { 'data-role': role }, t(ROLE_LABEL[role])), ' ');
     note.append(t(text));
   };
   const part = (tk: { text: string; role: Role; note: Text }) => {
     const b = h('button.ws-an-tok', { type: 'button', 'data-role': tk.role, 'aria-pressed': 'false', title: t(ROLE_LABEL[tk.role]) }, tk.text) as HTMLButtonElement;
-    const pick = () => show(tk.role, tk.note, b);
-    b.addEventListener('mouseenter', pick);
+    const pick = () => { pinned = { role: tk.role, text: tk.note, el: b }; show(tk.role, tk.note, b); };
+    b.addEventListener('mouseenter', () => show(tk.role, tk.note, b));
+    b.addEventListener('mouseleave', () => { if (pinned) show(pinned.role, pinned.text, pinned.el); });
     b.addEventListener('focus', pick);
     b.addEventListener('click', pick);
     return b;
@@ -93,6 +99,7 @@ function renderAnatomy(spec: AnatomySpec, ctx: WidgetContext): HTMLElement {
       line.append(part(tk));
     });
     for (const [i, b] of [...tabs.children].entries()) b.setAttribute('aria-selected', String(i === ex));
+    pinned = { role: null, text: e.summary };
     show(null, e.summary);
   };
   spec.examples.forEach((e, i) => {
@@ -101,9 +108,6 @@ function renderAnatomy(spec: AnatomySpec, ctx: WidgetContext): HTMLElement {
     tabs.append(b);
   });
 
-  const box = h('figure.ws-anatomy', { 'data-anatomy': spec.id },
-    h('figcaption.ws-an-title', {}, t(spec.title)),
-    h('div.howto.ws-howto', {}, h('p.howto-tag', {}, t(UI.howto)), h('p', {}, t(spec.howto ?? UI.defaultHowto))));
   if (spec.pattern) {
     const pat = h('div.ws-an-line.ws-an-pattern', { 'aria-label': t(UI.pattern) });
     spec.pattern.forEach((p, i) => {
