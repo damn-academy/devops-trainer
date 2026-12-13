@@ -9,7 +9,7 @@ import { trainersIn, datasetsIn, debriefCommand, isDebriefCommand, systemPrompt,
 import { loadAttempts, saveAttempts, loadDraft, saveDraft, clearDraft } from './storage';
 import { strings as s } from './strings';
 import { mountScenario } from './scenario-widget';
-import type { Scenario } from './scenario';
+import { MIN_REPLIES, type Scenario } from './scenario';
 /** How a template is used depends on the file: a model's formulas read the example cells, a sample only shows a filled-in row. */
 function sharedGuide(file: string) {
   const open = bi('Скачайте шаблон и откройте его в Excel или Google Sheets на своём компьютере. ', 'Download the template and open it in Excel or Google Sheets on your computer. ');
@@ -212,7 +212,7 @@ export function mountTrainer(kind: Kind, el: HTMLElement, props: unknown, ctx: W
         request = svc.stream({ messages, maxTokens: 2400, temperature: kind === 'roleplay' ? .7 : .3 }, () => {});
         const answer = await request.done;
         if (disposed) return;
-        attempts.push({ input: value, answer }); saveAttempts(trainer!.id, attempts); showHistory(); syncSelfReview(); ctx.complete();
+        attempts.push({ input: value, answer }); saveAttempts(trainer!.id, attempts); showHistory(); syncSelfReview(); if (kind !== 'roleplay' || sentReplies() >= MIN_REPLIES) ctx.complete();
       } catch { failed = true; }
       finally { busy = false; request = undefined; if (!disposed) { sync(); if (failed) status.textContent = text('error'); } }
     }
@@ -235,10 +235,13 @@ export function mountTrainer(kind: Kind, el: HTMLElement, props: unknown, ctx: W
     // A roleplay is reviewed by sent replies or, when it was played in a separate chat, by a written summary; an unsent reply does not count.
     const summary = h('textarea') as HTMLTextAreaElement;
     if (kind === 'roleplay') { summary.value = loadDraft(`${trainer.id}.summary`, ''); summary.oninput = () => { saveDraft(`${trainer.id}.summary`, summary.value); syncSelfReview(); }; }
-    const empty = () => kind === 'roleplay' ? !attempts.length && !conversations.length && !summary.value.trim() : !input.value.trim() && !attempts.length && !conversations.length;
+    // A role-play counts after MIN_REPLIES sent replies (the debrief command is not a reply), or after a summary of a chat played elsewhere.
+    const sentReplies = () => [...conversations.flat(), ...attempts].filter((a) => !isDebriefCommand(a.input)).length;
+    const summaryWords = () => (summary.value.match(/\S+/g) ?? []).length;
+    const empty = () => kind === 'roleplay' ? sentReplies() < MIN_REPLIES && summaryWords() < 20 : !input.value.trim() && !attempts.length && !conversations.length;
     const selfReview = button(kind === 'roleplay' ? 'finishRoleplay' : 'finishRubric', () => { if (empty()) return; ctx.complete(); status.textContent = text('selfReviewDone'); }) as HTMLButtonElement;
     const selfReviewHint = h('p', { class: 'small muted' }, t(kind === 'roleplay'
-      ? bi('Кнопка станет доступна после первой отправленной реплики или когда в поле «Итог разговоров» появится текст.', 'The button becomes available after the first sent reply or once there is text in the “Conversation summary” field.')
+      ? bi(`Кнопка станет доступна после ${MIN_REPLIES} отправленных реплик или когда в поле «Итог разговоров» появится рассказ о разговоре хотя бы из 20 слов.`, `The button becomes available after ${MIN_REPLIES} sent replies, or once the “Conversation summary” field tells about the conversation in at least 20 words.`)
       : bi('Кнопка станет доступна, когда в поле появится ваш текст.', 'The button becomes available once your text is in the field.')));
     function syncSelfReview() { const none = empty(); selfReview.disabled = none; selfReviewHint.hidden = !none; }
     input.addEventListener('input', syncSelfReview); finish.addEventListener('click', syncSelfReview); finish.addEventListener('click', syncPrompt); syncSelfReview();

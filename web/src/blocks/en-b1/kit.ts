@@ -4,7 +4,7 @@
 // same text in both halves (`same`).
 
 import { bi, type Bi } from '../../core/i18n';
-import type { Lesson, QuizItem, Section, Sources } from '../../core/types';
+import type { ExamTask, Lesson, QuizItem, Section, Sources } from '../../core/types';
 import { shuffle } from '../../engine/quiz/shuffle';
 
 export const BLOCK = 'en-b1';
@@ -63,3 +63,6 @@ export const src = (en: [string, string][], ru: [string, string][]): Sources => 
 export const KOKORO: [string, string] = ['Kokoro-82M: the speech model that voices the lessons', 'https://huggingface.co/hexgrad/Kokoro-82M'];
 
 export const lesson = (id: string, title: Bi, summary: Bi, minutes: number, sections: Section[], sources: Sources): Lesson => ({ id: `${BLOCK}.${id}`, block: BLOCK, title, summary, minutes, introduces: [], uses: [], tier: 'core', sections, sources });
+
+/** A listening question of a module check: the recording plays at most `plays` times, with no text on screen. */
+export const listenTask = (item: QuizItem, clip: string, plays = 2): ExamTask => ({ id: item.id.split('.').pop()!, weight: 1, kind: 'quiz', item, listen: { course: BLOCK, clip, plays } });

@@ -610,7 +610,7 @@ describe('module 3: processes', () => {
   });
 
   it('has a module check of ten questions that credits the module lessons', () => {
-    expect(MODULE3_EXAM.tasks).toHaveLength(10);
+    expect(MODULE3_EXAM.tasks.filter((x) => x.kind !== 'quiz' || !x.listen)).toHaveLength(10);
     store.record({ kind: 'exam.result', exam: MODULE3_EXAM.id, mode: 'exam', score: 1, passed: true });
     expect(creditedByModuleCheck(LESSONS_M3[0].id)).toBe(true);
   });

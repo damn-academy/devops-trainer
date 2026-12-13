@@ -20,6 +20,10 @@
 .sc-svg .sc-t-big { font-size: 15px; font-weight: 650; }
 .sc-svg .sc-t-small { font-size: 11px; }
 .sc-svg .sc-t-tiny { font-size: 10px; }
+/* On a phone the narrow drawing is scaled down to the screen, and 10–11 px labels end up at 8–9 px:
+   the small sizes grow there so that they stay readable after the scaling. */
+.dx-narrow .sc-svg .sc-t-small { font-size: 12.5px; }
+.dx-narrow .sc-svg .sc-t-tiny { font-size: 11.5px; }
 .sc-svg .sc-t-mono { font-family: var(--font-mono); }
 .sc-svg .sc-t-muted { fill: var(--muted); }
 .sc-svg .sc-t-err { fill: var(--c-err); font-weight: 650; }

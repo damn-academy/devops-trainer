@@ -59,6 +59,7 @@ export function slipMessage(r: ReplyVerdict): string | null {
   if (r.perfectDated) return t(fmt(S.perfectDated, { phrase: r.perfectDated }));
   if (r.missingBe) return t(fmt(S.missingBe, { phrase: r.missingBe }));
   if (r.conditional) return t(fmt(S[r.conditional.kind], { phrase: r.conditional.phrase }));
+  if (r.reported) return t(fmt(S[r.reported.kind], { phrase: r.reported.phrase }));
   return null;
 }
 

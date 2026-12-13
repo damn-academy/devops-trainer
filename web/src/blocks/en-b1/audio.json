@@ -3,7 +3,8 @@
   "engine": "kokoro-82M",
   "voices": {
     "emma": "bf_emma",
-    "george": "bm_george"
+    "george": "bm_george",
+    "marta": "bf_isabella"
   },
   "clips": [
     {
@@ -1817,6 +1818,547 @@
         {
           "voice": "george",
           "text": "carry on. If it started to rain, would you carry on walking?"
+        }
+      ]
+    },
+    {
+      "id": "story-messages",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Last Monday my manager, Rita, was off sick, so I had to answer her phone all day. It turned into a very long Monday."
+        },
+        {
+          "voice": "emma",
+          "text": "In the morning a client called. He complained that his order hadn't arrived, and he asked if we could send it by Friday. I promised I would check with the warehouse. An hour later the warehouse told me they couldn't send anything until Wednesday, so I called the client back and explained the problem. He wasn't happy, but he thanked me for being honest."
+        },
+        {
+          "voice": "emma",
+          "text": "Then the supplier rang. He told me the price of paper would go up in January, and he wanted to know whether we were going to order more this year. I said I didn't know, and that Rita would get back to him."
+        },
+        {
+          "voice": "emma",
+          "text": "When Rita called in the afternoon, I passed on all the messages. She asked me to send her a short email with everything, and she told me not to worry about the client."
+        },
+        {
+          "voice": "emma",
+          "text": "In the evening my neighbour knocked on my door. She said she was going away for a week, and she asked me to water her plants. Then she mentioned that my mum had called her, because I hadn't answered my own phone all day. So I called my mum back too. She asked if I was all right, and I told her it had just been a very long Monday."
+        }
+      ]
+    },
+    {
+      "id": "dict-m5-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "She said she would call me back after lunch."
+        }
+      ]
+    },
+    {
+      "id": "dict-m5-2",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "He asked me where I had put the invoice."
+        }
+      ]
+    },
+    {
+      "id": "dict-m5-3",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "They told us not to park in front of the gate."
+        }
+      ]
+    },
+    {
+      "id": "dict-m5-4",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "My neighbour asked if I could water her plants."
+        }
+      ]
+    },
+    {
+      "id": "dict-m5-5",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "The doctor said I should drink more water."
+        }
+      ]
+    },
+    {
+      "id": "gaps-messages",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Marta, while you were out, Paolo called. He said the shades were ready, but he couldn't deliver them until Thursday. He asked if we wanted them in one box or two. And Nina told me to send her the new prices."
+        }
+      ]
+    },
+    {
+      "id": "shadow-m5-1",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "She said that she'd call me back.",
+          "speed": 0.88,
+          "chunks": [
+            "She said that",
+            "she'd call me back."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m5-2",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "He told me that the order was ready.",
+          "speed": 0.88,
+          "chunks": [
+            "He told me that",
+            "the order was ready."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m5-3",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "They asked if we could wait a little.",
+          "speed": 0.88,
+          "chunks": [
+            "They asked if",
+            "we could wait a little."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m5-4",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "I asked her where she lived.",
+          "speed": 0.88,
+          "chunks": [
+            "I asked her",
+            "where she lived."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m5-5",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "She told us not to worry.",
+          "speed": 0.88,
+          "chunks": [
+            "She told us",
+            "not to worry."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m5-6",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "He wanted to know when it would arrive.",
+          "speed": 0.88,
+          "chunks": [
+            "He wanted to know",
+            "when it would arrive."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m5-ph-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Could you pass on the message to Rita?",
+          "speed": 0.88,
+          "chunks": [
+            "Could you pass on",
+            "the message to Rita?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m5-ph-2",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "I'll get back to you this afternoon.",
+          "speed": 0.88,
+          "chunks": [
+            "I'll get back to you",
+            "this afternoon."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m5-ph-3",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Hold on a second, I'll put you through.",
+          "speed": 0.88,
+          "chunks": [
+            "Hold on a second,",
+            "I'll put you through."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg-m5-01",
+      "lines": [
+        {
+          "voice": "marta",
+          "speed": 0.9,
+          "text": "Hi George, I'm back. Did anyone call while I was at the meeting?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m5-02",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "Yes, Paolo from the glass supplier called. He said the new shades were ready."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m5-03",
+      "lines": [
+        {
+          "voice": "marta",
+          "speed": 0.9,
+          "text": "Great. Did he say when he could deliver them?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m5-04",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "He said he couldn't deliver them until Thursday, because his van was broken."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m5-05",
+      "lines": [
+        {
+          "voice": "marta",
+          "speed": 0.9,
+          "text": "Thursday is fine. Did he ask anything?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m5-06",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "He asked if we wanted the shades in one box or in two."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m5-07",
+      "lines": [
+        {
+          "voice": "marta",
+          "speed": 0.9,
+          "text": "Two, please. They break easily. Did the client in Porto write back?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m5-08",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "Yes, Nina asked when the new lamps would arrive."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m5-09",
+      "lines": [
+        {
+          "voice": "marta",
+          "speed": 0.9,
+          "text": "And what did you tell her?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m5-10",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "I told her that you would get back to her this afternoon."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m5-11",
+      "lines": [
+        {
+          "voice": "marta",
+          "speed": 0.9,
+          "text": "Perfect. Could you ask Paolo to call me tomorrow morning?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m5-12",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "Sure. I'll ask him to call you before ten."
+        }
+      ]
+    },
+    {
+      "id": "word-message",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "message. When Rita called, I passed on all the messages."
+        }
+      ]
+    },
+    {
+      "id": "word-mention",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "mention. She mentioned that my mum had called her."
+        }
+      ]
+    },
+    {
+      "id": "word-explain",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "explain. I called the client back and explained the problem."
+        }
+      ]
+    },
+    {
+      "id": "word-promise",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "promise. I promised I would check with the warehouse."
+        }
+      ]
+    },
+    {
+      "id": "word-remind",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "remind. Can you remind me to call the bank tomorrow?"
+        }
+      ]
+    },
+    {
+      "id": "word-complain",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "complain. He complained that his order had not arrived."
+        }
+      ]
+    },
+    {
+      "id": "word-confirm",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "confirm. Could you call me back to confirm the address?"
+        }
+      ]
+    },
+    {
+      "id": "word-appointment",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "appointment. The receptionist asked if I could move my appointment to Monday."
+        }
+      ]
+    },
+    {
+      "id": "word-warehouse",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "warehouse. The warehouse told me they couldn't send anything until Wednesday."
+        }
+      ]
+    },
+    {
+      "id": "word-off-sick",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "off sick. My manager was off sick, so I answered her phone."
+        }
+      ]
+    },
+    {
+      "id": "word-pass-on",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "pass on. Could you pass on the message to Rita?"
+        }
+      ]
+    },
+    {
+      "id": "word-get-back-to",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "get back to. I said Rita would get back to him."
+        }
+      ]
+    },
+    {
+      "id": "word-call-back",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "call back. I called the client back after lunch."
+        }
+      ]
+    },
+    {
+      "id": "word-hold-on",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "hold on. Hold on a second, I'll find a pen."
+        }
+      ]
+    },
+    {
+      "id": "word-put-through",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "put through. Can you put me through to the manager, please?"
+        }
+      ]
+    },
+    {
+      "id": "word-get-through",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "get through. I tried to call the bank, but I couldn't get through."
+        }
+      ]
+    },
+    {
+      "id": "word-hang-up",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "hang up. He hung up before I could ask his name."
+        }
+      ]
+    },
+    {
+      "id": "word-fill-in",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "fill in. When Rita came back, I filled her in on the calls."
+        }
+      ]
+    },
+    {
+      "id": "lst-m1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Hi, I'm Tom. I've been working here since June, and I've just moved into a flat near the station. I haven't met many people yet."
+        }
+      ]
+    },
+    {
+      "id": "lst-m2",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "When I got to the station, the train had already left. I'd forgotten that the timetable had changed, so I took a taxi instead."
+        }
+      ]
+    },
+    {
+      "id": "lst-m3",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Our lamps are designed in Lisbon, but the glass shades are made by a small company in the north. Every lamp is checked by hand before it's sent to the customer."
+        }
+      ]
+    },
+    {
+      "id": "lst-m4",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "If I had a bigger kitchen, I'd cook for my friends every weekend. But my flat is tiny, so we usually meet in a café."
+        }
+      ]
+    },
+    {
+      "id": "lst-m5-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Hi, this is Paolo from Brightglass. Your shades are ready, but I'm afraid I can't bring them before Thursday. Could you call me back and confirm the address? Thanks."
+        }
+      ]
+    },
+    {
+      "id": "lst-m5-2",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Hello, it's Sara from flat four. I'm going to my sister's for the weekend. Could you take in a parcel for me on Saturday? The driver will leave it at your door if nobody answers. Thanks a lot!"
         }
       ]
     }

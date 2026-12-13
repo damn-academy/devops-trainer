@@ -29,6 +29,7 @@
 .lang-rule { border-left: 4px solid var(--c-cp); padding: 10px 16px; background: var(--surface); border-radius: 0 var(--r) var(--r) 0; display: grid; gap: 8px; margin-block: 8px; }
 .lang-rule h3 { margin: 0; font-size: 1.1rem; }
 .lang-rule-kicker { margin: 0; font: 600 .75rem/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.lang-rule-end { display: block; height: 1px; margin-top: -8px; }
 .lang-rule-body p { margin: 0 0 6px; }
 .lang-examples { margin: 0; padding-left: 1.2em; font-style: italic; }
 .lang-rule-more summary { cursor: pointer; font: .9rem/1.4 var(--font-ui); color: var(--link); }

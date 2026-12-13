@@ -13,7 +13,7 @@ import { bi } from '../../core/i18n';
 import type { Exam, Lesson, QuizItem } from '../../core/types';
 import { STORY_RU } from './stories-ru';
 import { clipText, COURSE, DIALOGUE, PARTICLES, PHRASAL, PHRASAL_SENTENCES, SPEAKERS, TRIP_SCENARIO, WORDS } from './data';
-import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, same, src, text, widget } from './kit';
+import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, same, src, text, widget, listenTask } from './kit';
 
 const mcq = mcqMaker();
 
@@ -135,13 +135,16 @@ const EXAM_ITEMS: QuizItem[] = [
   mcq('x.8', 'When I arrived at the party, most people ___ home.', 'had gone', [['went', 'The past simple would mean they left when you arrived, as the next event.'], ['were going', 'The past continuous would mean they were just on their way out.']], 'They left before you arrived and were not there: the past perfect.'),
 ];
 
+/** The listening question of the check: a short recording, at most two plays, no text on screen. */
+const LISTEN = listenTask(mcq('x.l1', 'Listen. Why did the speaker miss the train?', 'She had forgotten that the timetable had changed.', [['Her taxi was late.', 'She took a taxi because she had missed the train; the taxi did not make her late.'], ['The train left later than usual.', 'The train had already left when she arrived.']], 'She says: “I’d forgotten that the timetable had changed.” I’d here is I had: the past perfect, one thing before another.'), 'lst-m2');
+
 export const MODULE2_EXAM: Exam = {
   id: `${BLOCK}.m2.check`,
   block: BLOCK,
   title: bi('Проверка модуля «Рассказы о прошлом»', 'Check: Narratives'),
-  intro: bi('Восемь вопросов по всему модулю на новых фразах: времена рассказа, used to и would, связки. Для зачёта нужно 70% верных ответов, а пересдать проверку можно через сутки.', 'Eight questions on the whole module, on new sentences: narrative tenses, used to and would, linking words. You need 70% to pass, and you can retake the check after a day.'),
+  intro: bi('Восемь вопросов по всему модулю на новых фразах: времена рассказа, used to и would, связки. В конце есть вопрос на слух: вы слушаете короткую запись, текста которой нет на экране, и прослушать её можно не больше двух раз. Для зачёта нужно 70% верных ответов, а пересдать проверку можно через сутки.', 'Eight questions on the whole module, on new sentences: narrative tenses, used to and would, linking words. The last question is a listening question: you hear a short recording with no text on screen, and you can play it at most twice. You need 70% to pass, and you can retake the check after a day.'),
   minutes: 15,
   pass: 0.7,
   allowedDocs: [],
-  tasks: EXAM_ITEMS.map((item) => ({ id: item.id.split('.').pop()!, weight: 1, kind: 'quiz' as const, item })),
+  tasks: [...EXAM_ITEMS.map((item) => ({ id: item.id.split('.').pop()!, weight: 1, kind: 'quiz' as const, item })), LISTEN],
 };

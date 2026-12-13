@@ -224,7 +224,7 @@ export interface ReplyUnit {
 
 export type ReplyVerdict =
   | { ok: true; missing: ReplyUnit[]; near?: false }
-  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; presentFor?: string; sinceLength?: string; perfectDated?: string; missingBe?: string; conditional?: ConditionalSlip; near: boolean };
+  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; presentFor?: string; sinceLength?: string; perfectDated?: string; missingBe?: string; conditional?: ConditionalSlip; reported?: ReportedSlip; near: boolean };
 
 /**
  * Which tense slip a dialogue watches for: `past` (a story about the past,
@@ -234,9 +234,13 @@ export type ReplyVerdict =
  * `passive` (how things are made) flags a passive without be ("they made by
  * hand") or be with the bare verb ("it is make"); `conditional` (imagined
  * situations) flags would or will right after if ("if I would have") and the
- * present after if with would in the result ("if I have time, I would go").
+ * present after if with would in the result ("if I have time, I would go");
+ * `reported` (passing on what people said) flags said + a person without to
+ * ("she said me"), told without a person ("he told that"), the question order
+ * kept after asked ("she asked where is the office", "he asked do you") and
+ * a request without to ("she asked me send it", "he told us don't wait").
  */
-export type TenseWatch = 'past' | 'perfect' | 'passive' | 'conditional' | 'none';
+export type TenseWatch = 'past' | 'perfect' | 'passive' | 'conditional' | 'reported' | 'none';
 
 /** Verbs a B1 story often needs in the past; after a subject their bare form is a tense slip. */
 const STORY_VERBS = ['start', 'miss', 'take', 'find', 'arrive', 'walk', 'sit', 'get', 'go', 'come', 'see', 'give', 'leave', 'stay', 'decide', 'realise', 'realize', 'happen', 'begin', 'catch', 'lose', 'forget', 'book', 'wait'];
@@ -362,6 +366,38 @@ export function conditionalSlip(reply: string): ConditionalSlip | null {
   return null;
 }
 
+/** A slip in passing on what someone said. */
+export interface ReportedSlip { kind: 'saidMe' | 'toldThat' | 'askedOrder' | 'askedNoTo'; phrase: string }
+
+const OBJ = String.raw`(me|him|her|us|them|you)`;
+const REP_SUBJ = String.raw`(i|you|we|they|he|she|it|the \w+|my \w+|our \w+|your \w+|his \w+|her \w+|their \w+)`;
+const AUX = String.raw`(do|does|did|is|are|was|were|will|would|can|could|have|has|had|should)`;
+/** Verbs a request is often passed on with; after asked me or told us they need to. */
+const REQUEST_VERBS = ['send', 'call', 'ring', 'phone', 'bring', 'feed', 'come', 'wait', 'check', 'give', 'help', 'pay', 'book', 'keep', 'be', 'go', 'fix', 'meet', 'email', 'write', 'reply', 'answer', 'confirm', 'update', 'finish', 'stop', 'buy', 'take', 'leave', 'put', 'move', 'pick', 'fill', 'sign', 'order', 'cancel', 'change', 'remind', 'water', 'lock', 'turn', 'use'];
+
+export function reportedSlip(reply: string): ReportedSlip | null {
+  const full = ` ${replyText(reply)} `;
+  // "She said me…": say takes the person only with to (said to me); "said it", "said so" are fine.
+  // "Said you were late" and "said her order was late" are right, so only me, him, us and them count (and her before that).
+  const saidMe = full.match(/\b(said|say|says|saying)\s+((me|him|us|them)\b(?!\s+(to|and)\b)|her\s+that\b)/);
+  if (saidMe) return { kind: 'saidMe', phrase: saidMe[0].trim() };
+  // "He told that…", "she told the order was late": tell needs the person it is told to.
+  const toldThat = full.match(/\b(told|tell|tells)\s+(that|the \w+ (was|were|is|are|had|would|could)\b)/);
+  if (toldThat) return { kind: 'toldThat', phrase: toldThat[0].trim() };
+  // The question order kept after asked: "asked where is the office", "asked me do you", "asked if can I".
+  // Who and what can be the subject (asked who was coming, what was wrong), so with them only do/does/did counts.
+  const asker = String.raw`\b(asked|asks|ask|wondered|wanted to know)\s+(${OBJ}\s+)?`;
+  const whOrder = full.match(new RegExp(String.raw`${asker}(where|when|why|how(\s+much|\s+many|\s+long|\s+often)?|if|whether)\s+${AUX}\s+${REP_SUBJ}\b`));
+  const whatDo = full.match(new RegExp(String.raw`${asker}(what|who|which \w+)\s+(do|does|did)\s+${REP_SUBJ}\b`));
+  const yesNo = full.match(new RegExp(String.raw`${asker}${AUX}\s+${REP_SUBJ}\s+[a-z]+`));
+  const order = whOrder ?? whatDo ?? yesNo;
+  // "asked me can I…" is caught; "asked me to…" never reaches here because to is not an auxiliary.
+  if (order) return { kind: 'askedOrder', phrase: order[0].trim() };
+  const noTo = full.match(new RegExp(String.raw`\b(asked|told|ask|tell|asks|tells)\s+${OBJ}\s+((do not|not)\s+)?(${REQUEST_VERBS.join('|')})\b`));
+  if (noTo) return { kind: 'askedNoTo', phrase: noTo[0].trim() };
+  return null;
+}
+
 /**
  * The words of the learner's own reply that a slip phrase was found in. The
  * detectors read a normalised copy (lower case, contractions written out), so
@@ -399,11 +435,12 @@ export function checkReply(reply: string, units: readonly ReplyUnit[], watch: Te
   const perfectDated = watch === 'perfect' ? perfectWithFinishedTime(reply) : null;
   const missingBe = watch === 'passive' ? passiveWithoutBe(reply) : null;
   const conditional = watch === 'conditional' ? conditionalSlip(reply) : null;
-  if (!missing.length && !bareVerb && !presentFor && !sinceLength && !perfectDated && !missingBe && !conditional) return { ok: true, missing };
+  const reported = watch === 'reported' ? reportedSlip(reply) : null;
+  if (!missing.length && !bareVerb && !presentFor && !sinceLength && !perfectDated && !missingBe && !conditional && !reported) return { ok: true, missing };
   // Near: every unit but one is there and nothing is broken; the drill then shows the model gently.
-  const broken = Boolean(bareVerb || presentFor || sinceLength || perfectDated || missingBe || conditional);
+  const broken = Boolean(bareVerb || presentFor || sinceLength || perfectDated || missingBe || conditional || reported);
   const q = (x: string | null) => (x ? quoteFromReply(reply, x) : undefined);
-  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: q(presentFor), sinceLength: q(sinceLength), perfectDated: q(perfectDated), missingBe: q(missingBe), conditional: conditional ? { ...conditional, phrase: conditional.phrase.split(' … ').map((part) => quoteFromReply(reply, part)).join(' … ') } : undefined, near: !broken && missing.length === 1 && units.length > 1 };
+  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: q(presentFor), sinceLength: q(sinceLength), perfectDated: q(perfectDated), missingBe: q(missingBe), conditional: conditional ? { ...conditional, phrase: conditional.phrase.split(' … ').map((part) => quoteFromReply(reply, part)).join(' … ') } : undefined, reported: reported ? { ...reported, phrase: quoteFromReply(reply, reported.phrase) } : undefined, near: !broken && missing.length === 1 && units.length > 1 };
 }
 
 /** A typed answer with accepted variants: exact, a typo (counts, with a spelling note), or wrong. */

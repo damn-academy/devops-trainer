@@ -95,6 +95,7 @@ const E = {
   backCourse: bi('К курсу', 'Back to the course'),
   backProfession: bi('К профессии', 'Back to the profession'),
   submitCheck: bi('Завершить проверку', 'Finish the check'),
+  listenHow: bi('Это вопрос на слух. Нажмите ▶ и послушайте запись, а потом ответьте на вопрос под ней. Текста записи на экране нет, а прослушать её можно не больше {n}, поэтому слушайте внимательно с первого раза; паузу можно ставить сколько угодно.', 'This is a listening question. Press ▶ and listen, then answer the question below. The recording has no text on screen, and you can play it at most {n}, so listen carefully the first time; you can pause as often as you like.'),
   checkPassed: bi('Проверка сдана', 'Check passed'),
   checkFailed: bi('Проверка пока не сдана', 'Check not passed yet'),
   credited: bi('Уроки этого модуля засчитаны: на странице курса у них стоит отметка «засчитан проверкой модуля».', 'The lessons of this module now count as done: the course page marks them as credited by the module check.'),
@@ -172,14 +173,16 @@ export function examPage(id: string): Page {
     disposeAll();
     clear(root);
     const key = `exam/${exam.id}/${mode}`;
-    const draft = readDraft<{ seed: string; started: string; results: [string, number][]; elapsedMs?: number }>(key);
+    const draft = readDraft<{ seed: string; started: string; results: [string, number][]; elapsedMs?: number; plays?: [string, number][] }>(key);
     const seed = draft?.seed ?? newSeed();
     const tasks = pickTasks(exam, seed);
     const started = draft ? new Date(draft.started) : new Date();
     const results = new Map<string, number>(draft?.results ?? tasks.map((x) => [x.id, 0]));
     const canPause = exam.id === 'final.exam.oncall';
     const activeTimer = new ActiveTimer(draft?.elapsedMs ?? (draft ? Date.now() - started.getTime() : 0));
-    const save = () => writeDraft(key, { seed, started: started.toISOString(), results: [...results], ...(canPause ? { elapsedMs: activeTimer.elapsed() } : {}) });
+    // Listens used by the listening questions: kept with the attempt, so a reload does not give them back.
+    const plays = new Map<string, number>(draft?.plays ?? []);
+    const save = () => writeDraft(key, { seed, started: started.toISOString(), results: [...results], ...(canPause ? { elapsedMs: activeTimer.elapsed() } : {}), ...(plays.size ? { plays: [...plays] } : {}) });
     const setResult = (id: string, score: number) => { results.set(id, score); save(); };
     save();
     let submitted = false;
@@ -212,6 +215,18 @@ export function examPage(id: string): Page {
     if (lab) mounts.push(lab);
     const tabLab = mountTabLab(exam, (m) => realCards.forEach((c) => c.update(m)));
     if (tabLab) mounts.push(tabLab.mounted);
+    // A listening question: a recording without a transcript above the question, with a limited number of plays.
+    const mountListen = (host: HTMLElement, id: string, l: import('../core/types').ExamListen) => {
+      const slot = h('div.ex2-listen');
+      host.append(h('p.task-guide.ex2-listen-how', {}, t(fmt(E.listenHow, { n: count(l.plays, ['раза', 'раз', 'раз'], ['time', 'times']) }))), slot);
+      let player: Mounted | null = null;
+      let gone = false;
+      void import('../engine/audio/player').then(({ mountPlayer }) => {
+        if (gone) return;
+        player = mountPlayer(slot, { course: l.course, clip: l.clip, transcript: 'none', compact: true, maxPlays: l.plays, usedPlays: plays.get(id) ?? 0, onCount: (n) => { plays.set(id, n); save(); } });
+      });
+      mounts.push({ dispose: () => { gone = true; player?.dispose(); } });
+    };
     // The terminal tasks share one explanation, above the first of them.
     const firstLab = tasks.findIndex((x) => x.kind !== 'quiz' && x.kind !== 'real');
     tasks.forEach((task, i) => {
@@ -219,6 +234,7 @@ export function examPage(id: string): Page {
       const tags = [count(task.weight, ['балл', 'балла', 'баллов'], ['point', 'points']), task.critical ? t(E.critical) : '', task.beyond ? t(E.beyond) : ''].filter(Boolean).join(' · ');
       list.append(h('li.ex2-card', { 'data-feedback-id': task.id, 'data-critical': task.critical ? 'true' : undefined }, h('p.ex2-card-head', {}, h('span', {}, `${t(E.task)}\u00a0${i + 1}`), h('span.muted', {}, tags)), host));
       if (task.kind === 'quiz') {
+        if (task.listen) mountListen(host, task.id, task.listen);
         mounts.push(mountQuiz(host, task.item, { context: 'exam', feedback: mode === 'training', md: (b) => prose(b), onAnswered: (g) => setResult(task.id, g.correct ? 1 : g.score) }));
         // A quiz check explains how to answer once, above the first question, not under each of them.
         if (check && i > 0) host.querySelector<HTMLElement>('.task-guide')?.setAttribute('hidden', '');
