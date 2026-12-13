@@ -1,0 +1,15 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "брать интервью‸, проверять", rule: punct.homogeneous }
+  - { at: "Чтобы записаться‸, заполните", rule: punct.subordinate }
+candidates:
+  - { at: "‸приглашает‸", rule: orth.root, wrong: ["приглошает"] }
+  - { at: "‸течение‸", rule: orth.derived-prep, wrong: ["течении"], force: true }
+  - { at: "‸Участники‸", rule: orth.word, wrong: ["Учасники"] }
+  - { at: "‸интервью‸", rule: orth.word, wrong: ["интервъю"] }
+  - { at: "‸корреспондент‸", rule: orth.root, wrong: ["корреспандент"] }
+  - { at: "‸бесплатным‸", rule: orth.prefix, wrong: ["безплатным"] }
+  - { at: "‸ограничено‸", rule: orth.nn, wrong: ["ограниченно"], force: true }
+  - { at: "‸опубликованы‸", rule: orth.nn, wrong: ["опубликованны"] }
+  - { at: "‸специальном‸", rule: orth.word, wrong: ["спецальном"] }
+  - { at: "‸электронной‸", rule: orth.suffix, wrong: ["электроной"] }

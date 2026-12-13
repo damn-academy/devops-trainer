@@ -1,0 +1,32 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "Напоминаем‸, что", rule: punct.subordinate }
+  - { at: "павильоне ‸№", rule: punct.sign }
+  - { at: "выставка ‸«Книжная", rule: punct.quotes }
+  - { at: "весна‸» откроется", rule: punct.quotes }
+  - { at: "2027 г‸.", rule: punct.abbr }
+  - { at: "директор издательства‸, а затем", rule: punct.homogeneous-adversative }
+  - { at: "20 процентов‸, т. е.", rule: punct.apposition }
+  - { at: "т‸. е. на", rule: punct.abbr }
+  - { at: "т. е‸. на", rule: punct.abbr }
+  - { at: "на пять больше‸, чем", rule: punct.subordinate }
+  - { at: "вузов‸, библиотек", rule: punct.homogeneous }
+  - { at: "библиотек‸, СМИ", rule: punct.homogeneous }
+  - { at: "новинок ‸— 3", rule: punct.subject-dash }
+  - { at: "3 тыс‸. экз", rule: punct.abbr }
+  - { at: "тыс. экз‸.", rule: punct.abbr }
+  - { at: "разделе ‸«Партнёрам", rule: punct.quotes }
+  - { at: "Партнёрам‸»", rule: punct.quotes }
+  - { at: "Партнёрам»‸, а вопросы", rule: punct.homogeneous-adversative }
+candidates:
+  - { at: "‸Книжная весна‸", rule: orth.capital, wrong: ["Книжная Весна", "книжная весна"] }
+  - { at: "‸апреля‸", rule: orth.capital, wrong: ["Апреля"], force: true }
+  - { at: "‸северного‸", rule: orth.capital, wrong: ["Северного"], force: true }
+  - { at: "‸2027 г.‸", rule: orth.abbr, wrong: ["2027 г", "2027 год."] }
+  - { at: "‸директор‸", rule: orth.capital, wrong: ["Директор"], force: true }
+  - { at: "‸Министерства культуры‸", rule: orth.capital, wrong: ["министерства культуры", "Министерства Культуры"] }
+  - { at: "‸вузов‸", rule: orth.abbr, wrong: ["ВУЗов", "ВУЗ-ов"], force: true }
+  - { at: "‸СМИ‸", rule: orth.abbr, wrong: ["сми", "С.М.И."], force: true }
+  - { at: "‸тыс.‸", rule: orth.abbr, wrong: ["тыс"], force: true }
+  - { at: "‸экз.‸", rule: orth.abbr, wrong: ["экз"], force: true }
+  - { at: "‸отдел продаж‸", rule: orth.capital, wrong: ["Отдел продаж"] }

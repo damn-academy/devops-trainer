@@ -77,7 +77,14 @@ export function scoreMarks(shown: string, key: readonly KeyItem[], marks: readon
   const parent = Array.from({ length: n + marks.length }, (_, i) => i);
   const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x])));
   const join = (a: number, b: number) => { parent[find(a)] = find(b); };
-  key.forEach((it, i) => marks.forEach((m, j) => { if (touches(it.span, m)) join(i, n + j); }));
+  // A mark inserted into the gap may also be typed into the next word («однако»
+  // → «, однако»), which is easier on a phone than hitting the space: such a
+  // mark joins the gap item across the blank between them.
+  const blank = (a: number, b: number) => a <= b && /^\s*$/.test(shown.slice(a, b));
+  const punctInto = (it: KeyItem, m: Mark) => it.span[0] === it.span[1] && (
+    (m.start > it.span[1] && blank(it.span[1], m.start) && /^[,;:—–-]/.test(m.text.trimStart())) ||
+    (m.end < it.span[0] && blank(m.end, it.span[0]) && /[,;:—–-]$/.test(m.text.trimEnd())));
+  key.forEach((it, i) => marks.forEach((m, j) => { if (touches(it.span, m) || punctInto(it, m)) join(i, n + j); }));
   const comps = new Map<number, { items: KeyItem[]; marks: Mark[] }>();
   for (let i = 0; i < n + marks.length; i++) {
     const r = find(i);

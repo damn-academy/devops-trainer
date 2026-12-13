@@ -1,0 +1,11 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+candidates:
+  - { at: "‸пешеходный‸ мост через", rule: orth.word, wrong: ["пешиходный"] }
+  - { at: "‸соединил‸", rule: orth.word, wrong: ["саединил"] }
+  - { at: "соединил ‸набережную‸", rule: orth.root, wrong: ["набирежную"] }
+  - { at: "‸Строительство‸", rule: orth.word, wrong: ["Стройтельство"] }
+  - { at: "‸поблагодарил‸", rule: orth.root, wrong: ["поблагадарил"] }
+  - { at: "‸терпеливо‸", rule: orth.root, wrong: ["терпиливо"] }
+  - { at: "‸разноцветные‸", rule: orth.hyphen, wrong: ["разно-цветные"] }
+  - { at: "‸Исправлено‸", rule: orth.nn, wrong: ["Исправленно"], force: true }
+  - { at: "‸неверно‸", rule: orth.ne-adj, wrong: ["не верно"], force: true }

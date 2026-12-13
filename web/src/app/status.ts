@@ -28,16 +28,22 @@ export function lessonStatus(l: Pick<Lesson, 'id'>): LessonStatus {
 }
 
 /**
- * A lesson of a language course whose module check was passed in exam mode
- * counts as done, as lessons below a passed level check do: a learner who
- * already knows a module proves it once instead of doing every lesson.
+ * A lesson whose module check was passed in exam mode counts as done, as
+ * lessons below a passed level check do: a learner who already knows a module
+ * proves it once instead of doing every lesson. This holds for every module of
+ * a language course and for any module whose check is made of questions only
+ * (the first modules of the proofreader profession, which an experienced
+ * proofreader tests out of).
  */
 export function creditedByModuleCheck(id: string): boolean {
   const lesson = registry.lessons.get(id);
   const block = lesson ? registry.blocks.get(lesson.block) : undefined;
-  if (!block?.cefr) return false;
+  if (!block) return false;
   const mod = block.modules?.find((m) => m.exam && m.lessons.includes(id));
-  return !!mod?.exam && (store.state.exams[mod.exam] ?? []).some((r) => r.mode === 'exam' && r.passed);
+  if (!mod?.exam) return false;
+  const exam = registry.exams.get(mod.exam);
+  if (!block.cefr && !(exam && isQuizCheck(exam))) return false;
+  return (store.state.exams[mod.exam] ?? []).some((r) => r.mode === 'exam' && r.passed);
 }
 
 export function lessonComplete(l: Pick<Lesson, 'id'>): boolean {

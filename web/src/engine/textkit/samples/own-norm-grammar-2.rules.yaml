@@ -1,0 +1,17 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "внимание технике‸, поэтому", rule: punct.subordinate }
+  - { at: "войти в бассейн‸, надевайте", rule: punct.subordinate }
+  - { at: "от вокзала‸, рядом", rule: punct.circumstance }
+candidates:
+  - { at: "‸трёхсот‸", rule: gram.numeral, wrong: ["трёхста"] }
+  - { at: "свободных ‸мест‸", rule: gram.form, wrong: ["местов"] }
+  - { at: "‸Обе‸", rule: gram.numeral, wrong: ["Оба"], force: true }
+  - { at: "‸расписанию‸", rule: gram.preposition, wrong: ["расписания"], force: true }
+  - { at: "‸приезде‸", rule: gram.preposition, wrong: ["приезду"], force: true }
+  - { at: "оплатите ‸занятия‸", rule: gram.govern-verb, wrong: ["за занятия"], force: true }
+  - { at: "‸уделяют особое внимание технике‸", rule: gram.collocation, wrong: ["обращают особое внимание технике"], accept: ["обращают особое внимание на технику"], force: true }
+  - { at: "‸надевайте‸", rule: gram.paronym, wrong: ["одевайте"], force: true }
+  - { at: "‸полутора‸", rule: gram.numeral, wrong: ["полуторах"] }
+skip:
+  - { at: "Перед ‸тем‸ как" }

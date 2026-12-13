@@ -1,0 +1,28 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "‸«Классика", rule: punct.quotes }
+  - { at: "Классика‸»", rule: punct.quotes }
+  - { at: "XIX века‸, и каждая", rule: punct.compound }
+  - { at: "ошибку‸, из-за которой", rule: punct.subordinate }
+  - { at: "книги‸, изданные", rule: punct.participial }
+  - { at: "‸«История", rule: punct.quotes }
+  - { at: "История‸»", rule: punct.quotes }
+  - { at: "не работает‸, напишите", rule: punct.subordinate }
+  - { at: "напишите нам‸:", rule: punct.asyndetic-colon }
+  - { at: "Всё‸, что вы", rule: punct.subordinate }
+  - { at: "старой версии‸, перенесётся", rule: punct.subordinate }
+candidates:
+  - { at: "‸Конан Дойла‸", rule: orth.name, wrong: ["Конана Дойла", "Конан-Дойла"] }
+  - { at: "Ги ‸де‸ Мопассана", rule: orth.name, wrong: ["Де"], force: true }
+  - { at: "‸Жан-Поля‸", rule: orth.name, wrong: ["Жан Поля", "Жана-Поля"] }
+  - { at: "‸XIX‸", rule: orth.number, wrong: ["19-го"] }
+  - { at: "‸10-я‸", rule: orth.number, wrong: ["10-ая", "10-тая"] }
+  - { at: "‸1990-х‸", rule: orth.number, wrong: ["1990-ых", "1990х"] }
+  - { at: "‸трёх‸", rule: orth.number, wrong: ["3-х"] }
+  - { at: "‸совершённые‸", rule: orth.yo, wrong: ["совершенные"], force: true }
+  - { at: "‸узнаём‸", rule: orth.yo, wrong: ["узнаем"], force: true }
+  - { at: "‸Всё‸, что", rule: orth.yo, wrong: ["Все"], force: true }
+skip:
+  - { at: "‸Мопассана‸" }
+  - { at: "‸Сартра‸" }
+  - { at: "‸Дойла‸" }

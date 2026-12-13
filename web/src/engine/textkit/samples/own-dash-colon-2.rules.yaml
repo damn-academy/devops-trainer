@@ -1,0 +1,19 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "изменилось многое‸:", rule: punct.generalizing-colon }
+  - { at: "поиск‸, экспорт, настройки печати.", rule: punct.homogeneous }
+  - { at: "поиск, экспорт‸, настройки печати.", rule: punct.homogeneous }
+  - { at: "Поиск‸, экспорт", rule: punct.homogeneous }
+  - { at: "Поиск, экспорт‸, настройки", rule: punct.homogeneous }
+  - { at: "настройки печати ‸— всё", rule: punct.generalizing-dash }
+  - { at: "новинка ‸— тёмная", rule: punct.subject-dash }
+  - { at: "лишний шаг‸:", rule: punct.asyndetic-colon }
+  - { at: "Откройте файл ‸— программа", rule: punct.asyndetic-dash }
+  - { at: "занимала минуту‸, теперь", rule: punct.asyndetic-comma }
+  - { at: "теперь ‸— несколько", rule: punct.ellipsis-dash }
+  - { at: "одна вещь ‸— стабильное", rule: punct.apposition-dash, alt: [":"] }
+  - { at: "Обновление ‸— не", rule: punct.subject-dash }
+  - { at: "процедура‸, а рекомендация", rule: punct.homogeneous-adversative }
+  - { at: "Смотрите‸:", rule: punct.asyndetic-colon }
+  - { at: "в марте‸, для телефонов", rule: punct.asyndetic-comma }
+  - { at: "для телефонов ‸— в апреле", rule: punct.ellipsis-dash }

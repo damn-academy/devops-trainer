@@ -1,0 +1,15 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "быстро закипает‸, тихо", rule: punct.homogeneous }
+  - { at: "из стекла‸, стали", rule: punct.homogeneous }
+  - { at: "для воды‸, но и", rule: punct.homogeneous-adversative }
+  - { at: "кастрюлю‸, сковороду", rule: punct.homogeneous }
+  - { at: "сковороду‸, ковш", rule: punct.homogeneous }
+  - { at: "лёгкая‸, зато", rule: punct.homogeneous-adversative }
+  - { at: "и взрослым‸, и детям", rule: punct.homogeneous }
+  - { at: "и детям‸, и людям", rule: punct.homogeneous }
+  - { at: "впитывает запахи‸, не сбивается", rule: punct.homogeneous }
+  - { at: "мягкий‸, но не", rule: punct.homogeneous-adversative }
+  - { at: "Ни пыль‸, ни шерсть", rule: punct.homogeneous }
+  - { at: "дождь‸, снег", rule: punct.homogeneous }
+  - { at: "не копии‸, а оригинальные", rule: punct.homogeneous-adversative }

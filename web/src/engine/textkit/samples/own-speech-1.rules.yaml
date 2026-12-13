@@ -1,0 +1,33 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "Котова сказала‸:", rule: punct.speech-colon }
+  - { at: "сказала: ‸«Мы", rule: punct.speech-quotes }
+  - { at: "течение часа‸»", rule: punct.speech-quotes }
+  - { at: "‸«Раньше", rule: punct.speech-quotes }
+  - { at: "целый день‸»", rule: punct.speech-quotes }
+  - { at: "целый день»‸,", rule: punct.speech-comma }
+  - { at: "день», ‸— вспоминает", rule: punct.speech-dash }
+  - { at: "‸«Что изменилось", rule: punct.speech-quotes }
+  - { at: "Что изменилось? ‸— переспрашивает", rule: punct.speech-dash }
+  - { at: "переспрашивает Анна. ‸— Мы", rule: punct.speech-dash }
+  - { at: "между отделами‸»", rule: punct.speech-quotes }
+  - { at: "‸«Клиенты", rule: punct.speech-quotes }
+  - { at: "это заметили‸, —", rule: punct.speech-comma }
+  - { at: "заметили, ‸— добавляет", rule: punct.speech-dash }
+  - { at: "добавляет она‸, —", rule: punct.speech-comma }
+  - { at: "она, ‸— и жалоб", rule: punct.speech-dash }
+  - { at: "вдвое меньше‸»", rule: punct.speech-quotes }
+  - { at: "коллега считает‸, что", rule: punct.subordinate }
+  - { at: "что ‸«скорость", rule: punct.quotes }
+  - { at: "его длины‸»", rule: punct.quotes }
+  - { at: "у стажёра‸, как прошла", rule: punct.subordinate }
+  - { at: "‸— Страшно", rule: punct.speech-dash }
+  - { at: "в первый день‸, —", rule: punct.speech-comma }
+  - { at: "день, ‸— признался", rule: punct.speech-dash }
+  - { at: "‸— А потом?", rule: punct.speech-dash }
+  - { at: "‸— А потом я", rule: punct.speech-dash }
+  - { at: "я понял‸, что", rule: punct.subordinate }
+  - { at: "он подумал‸:", rule: punct.speech-colon }
+  - { at: "подумал: ‸«Значит", rule: punct.speech-quotes }
+  - { at: "Значит‸, справлюсь", rule: punct.intro }
+  - { at: "справлюсь‸»", rule: punct.speech-quotes }
