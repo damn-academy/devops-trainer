@@ -292,12 +292,15 @@ export function passiveWithoutBe(reply: string): string | null {
   return bareAfterBe ? bareAfterBe[0].trim() : null;
 }
 
-/** A slip with if in an imagined situation: would or will after if, or the present after if with would in the result. */
-export interface ConditionalSlip { kind: 'wouldIf' | 'willIf' | 'presentWould'; phrase: string }
+/** A slip with if in an imagined situation: would or will after if, the present after if with would in the result, or a past form after if with will in the result. */
+export interface ConditionalSlip { kind: 'wouldIf' | 'willIf' | 'presentWould' | 'pastWill'; phrase: string }
 
 const SUBJ = String.raw`(i|you|we|they|he|she|it|my \w+|our \w+|the \w+|people|everyone)`;
 /** Verbs a B1 learner puts after if in the present where the imagined world needs the past. */
 const PRESENT_AFTER_IF = ['am', 'is', 'are', 'have', 'has', 'can', 'do not', 'does not', 'live', 'lives', 'know', 'knows', 'speak', 'speaks', 'win', 'wins', 'get', 'gets', 'find', 'finds', 'want', 'wants', 'need', 'needs', 'go', 'goes', 'work', 'works', 'move', 'moves', 'lose', 'loses', 'own', 'owns'];
+
+/** Past forms after if that make a sentence imagined; with will in the result they are a mixed-up conditional. */
+const PAST_AFTER_IF = ['were', 'was', 'had', 'did not', 'lived', 'knew', 'spoke', 'won', 'got', 'found', 'wanted', 'needed', 'went', 'worked', 'moved', 'lost', 'owned', 'could'];
 
 export function conditionalSlip(reply: string): ConditionalSlip | null {
   // Kept contractions (I'd) for would; the expansion would read 'd as had.
@@ -314,8 +317,37 @@ export function conditionalSlip(reply: string): ConditionalSlip | null {
     const rawS = ` ${normalise(sentence).replace(/[^\p{L}\p{N}' ]+/gu, ' ')} `;
     const present = st.match(new RegExp(String.raw`\bif\s+${SUBJ}\s+(${PRESENT_AFTER_IF.join('|')})\b`));
     if (present && /\b(would|wouldn't|'d)\s+(not\s+)?[a-z]/.test(rawS) && !/\b'd\s+(been|had|\w+ed)\b/.test(rawS)) return { kind: 'presentWould', phrase: present[0].trim() };
+    // The past after if and will in the result: "If I won the lottery, I will buy a house". Had-perfects and reported speech are left alone.
+    const past = st.match(new RegExp(String.raw`\bif\s+${SUBJ}\s+(${PAST_AFTER_IF.join('|')})\b`));
+    if (past && !/\bif\s+\S+(\s+\S+)?\s+had\s+\w+(ed|en|ne|wn)\b/.test(st)) {
+      const will = st.slice(st.indexOf(past[0]) + past[0].length).match(/\b(will|won't)\s+(not\s+)?[a-z]+/);
+      if (will) return { kind: 'pastWill', phrase: `${past[0].trim()} … ${will[0].trim()}` };
+    }
   }
   return null;
+}
+
+/**
+ * The words of the learner's own reply that a slip phrase was found in. The
+ * detectors read a normalised copy (lower case, contractions written out), so
+ * their phrase is mapped back to the reply as typed: "if I'll see", not
+ * "if i will see". Falls back to the phrase when no span matches.
+ */
+export function quoteFromReply(reply: string, phrase: string): string {
+  const want = phrase.toLowerCase().split(/\s+/).filter(Boolean);
+  const tokens = [...reply.matchAll(/[\p{L}\p{N}’'-]+/gu)].map((m) => ({ s: m.index!, e: m.index! + m[0].length, words: replyText(m[0]).split(/\s+/).filter(Boolean) }));
+  for (let i = 0; i < tokens.length; i++) {
+    let k = 0;
+    for (let j = i; j < tokens.length && k < want.length; j++) {
+      const ws = tokens[j].words;
+      if (!ws.length) continue;
+      const ok = ws.every((w, n) => k + n >= want.length || w === want[k + n]);
+      if (!ok) break;
+      k += ws.length;
+      if (k >= want.length) return reply.slice(tokens[i].s, tokens[j].e);
+    }
+  }
+  return phrase.replace(/\bi\b/g, 'I');
 }
 
 export function checkReply(reply: string, units: readonly ReplyUnit[], watch: TenseWatch = 'past'): ReplyVerdict {
@@ -335,7 +367,8 @@ export function checkReply(reply: string, units: readonly ReplyUnit[], watch: Te
   if (!missing.length && !bareVerb && !presentFor && !sinceLength && !perfectDated && !missingBe && !conditional) return { ok: true, missing };
   // Near: every unit but one is there and nothing is broken; the drill then shows the model gently.
   const broken = Boolean(bareVerb || presentFor || sinceLength || perfectDated || missingBe || conditional);
-  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: presentFor ?? undefined, sinceLength: sinceLength ?? undefined, perfectDated: perfectDated ?? undefined, missingBe: missingBe ?? undefined, conditional: conditional ?? undefined, near: !broken && missing.length === 1 && units.length > 1 };
+  const q = (x: string | null) => (x ? quoteFromReply(reply, x) : undefined);
+  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: q(presentFor), sinceLength: q(sinceLength), perfectDated: q(perfectDated), missingBe: q(missingBe), conditional: conditional ? { ...conditional, phrase: conditional.phrase.split(' … ').map((part) => quoteFromReply(reply, part)).join(' … ') } : undefined, near: !broken && missing.length === 1 && units.length > 1 };
 }
 
 /** A typed answer with accepted variants: exact, a typo (counts, with a spelling note), or wrong. */

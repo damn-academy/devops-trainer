@@ -70,13 +70,13 @@ export function checkWrite(task: WriteTask, text: string): WriteCheck {
   return { words: n, lengthOk, missing, slip, passed: lengthOk && !missing.length && !slip };
 }
 
-const GRADER: Record<'ru' | 'en', { intro: (what: string, cefr: string) => string; task: string; rubric: string; text: string; notes: string; json: string }> = {
+const GRADER: Record<'ru' | 'en', { intro: (what: string, cefr: string) => string; task: string; rubric: string; text: string; notes: (cefr: string) => string; json: string }> = {
   ru: {
-    intro: (what, cefr) => `Ты преподаватель английского языка. Оцени письменную работу ученика уровня ${cefr} по шкале CEFR. Это ${what}.`,
+    intro: (what, cefr) => `Ты преподаватель английского языка. Оцени письменную работу ученика, который учит английский на уровне ${cefr} по шкале CEFR. Описание работы (по-английски): ${what}.`,
     task: 'Задание, которое получил ученик:',
     rubric: 'Рубрика (каждый критерий от 0 до 3):',
     text: 'Текст ученика:',
-    notes: 'Пояснения (note, why, strong, work_on) пиши по-русски, коротко и доброжелательно: сначала что получилось, потом что исправить. Для каждого критерия в evidence приведи дословную цитату из текста ученика, на английском, как она написана. Затем выпиши до пяти ошибок, которые стоит исправить: quote — дословно слова ученика, better — исправленный вариант на английском, why — объяснение по-русски. Оценивай понятность и уровень B1, а не сходство с речью носителя.',
+    notes: (cefr) => `Пояснения (note, why, strong, work_on) пиши по-русски, коротко и доброжелательно: сначала что получилось, потом что исправить. Для каждого критерия в evidence приведи дословную цитату из текста ученика, на английском, как она написана. Затем выпиши до пяти ошибок, которые стоит исправить: quote — дословно слова ученика, better — исправленный вариант на английском, why — объяснение по-русски. Оценивай понятность и уровень ${cefr}, а не сходство с речью носителя.`,
     json: 'Ответь только JSON такого вида:',
   },
   en: {
@@ -84,7 +84,7 @@ const GRADER: Record<'ru' | 'en', { intro: (what: string, cefr: string) => strin
     task: 'The task the learner was given:',
     rubric: 'Rubric (score each criterion from 0 to 3):',
     text: 'The learner’s text:',
-    notes: 'Write the notes (note, why, strong, work_on) in plain English that a B1 learner understands, briefly and kindly: first what works, then what to fix. For each criterion, give as evidence an exact quote from the learner’s text. Then list up to five mistakes worth fixing: quote is the learner’s exact words, better is a corrected version, why is a short reason. Grade clarity and the B1 level, not how close the text is to a native speaker.',
+    notes: (cefr) => `Write note, strong and work_on, and the why of each fix, in plain English that a ${cefr} learner understands, briefly and kindly: first what works, then what to fix. For each criterion, give as evidence an exact quote from the learner’s text. Then list up to five mistakes worth fixing: quote is the learner’s exact words, better is a corrected version, why is a short reason. Grade for clarity and for the ${cefr} level, not for how close the text is to a native speaker.`,
     json: 'Answer only with JSON of this form:',
   },
 };
@@ -107,7 +107,7 @@ export function writePrompt(task: WriteTask, text: string, language: 'ru' | 'en'
     text,
     '"""',
     '',
-    G.notes,
+    G.notes(task.cefr),
     G.json,
     `{"answers":[{"q":"text","criteria":[${task.rubric.criteria.map((c) => `{"id":"${c.id}","score":0,"evidence":"…","note":"${note}"}`).join(',')}]}],"fixes":[{"quote":"…","better":"…","why":"…"}],"summary":{"strong":["…"],"work_on":["…"]}}`,
   ].join('\n');
@@ -137,7 +137,8 @@ export interface WritingOptions {
   /** In a module check in exam mode the engine's own list of checks is still shown: it is the task, not a hint. */
   exam?: boolean;
   /** The score of the text, 0…1: 0 while the engine's checks fail, then the rubric mean from the AI or the self-grade. */
-  onScore?(score: number, how: 'engine' | 'ai' | 'self'): void;
+  /** The score of the task from 0 to 1, or null when it has no rubric grade (yet, or any more after the text changed). */
+  onScore?(score: number | null, how: 'engine' | 'ai' | 'self'): void;
   /** The text passed the engine's checks (the lesson section is done). */
   onPass?(): void;
   service?: ExchangeAi;
@@ -165,7 +166,9 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
     result.querySelector('.lw-grade')?.remove();
     const passed = rubricPassed(task.rubric, scores);
     const mean = meanScore(scores);
-    o.onScore?.(lastCheck?.passed ? mean / 3 : 0, how);
+    // In a module check a self-grade earns at most half the task: the learner cannot see their own mistakes, and nothing checks the grade.
+    const capped = o.exam && how === 'self';
+    o.onScore?.(lastCheck?.passed ? (capped ? Math.min(mean / 3, 0.5) : mean / 3) : 0, how);
     result.append(h('section.lw-grade', {},
       h('h4', {}, t(how === 'ai' ? S.writeAiGrade : S.writeSelfGrade)),
       h('ul.lw-crit', {}, ...task.rubric.criteria.map((c) => {
@@ -173,7 +176,9 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
         const n = sc?.score ?? 0;
         return h('li', {}, h('b', {}, `${t(c.title)}: ${n}/3`), ` — ${t(c.anchors[n])}`, sc?.lowered ? h('span.small.muted', {}, ` (${t(S.writeQuoteMissing)})`) : null, sc?.note ? h('div.small', {}, sc.note) : null);
       })),
-      h('p', {}, h('strong', {}, t(passed ? S.writeRubricPass : S.writeRubricMore))),
+      h('p', {}, h('strong', {}, t(passed ? S.writeRubricPass : how === 'self' ? S.writeRubricMoreSelf : S.writeRubricMore))),
+      o.exam && how === 'self' ? h('p.small', {}, t(S.writeSelfCap)) : null,
+      o.exam && !lastCheck?.passed ? h('p.small', {}, t(S.writeExamZero)) : null,
       fixes.length ? h('div', {}, h('h4', {}, t(S.writeFixes)), h('ul.lw-fixes', {}, ...fixes.map((f) => h('li', {}, h('s', { lang: 'en' }, f.quote), ' → ', h('b', { lang: 'en' }, f.better), f.why ? h('div.small', {}, f.why) : null)))) : null,
       summary?.strong?.length ? h('p.small', {}, `${t(S.writeStrong)}: ${summary.strong.join('; ')}`) : null,
       summary?.work_on?.length ? h('p.small', {}, `${t(S.writeWorkOn)}: ${summary.work_on.join('; ')}`) : null,
@@ -208,9 +213,11 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
   checkBtn.addEventListener('click', () => {
     const text = area.value.trim();
     const c = checkWrite(task, text);
+    const regraded = lastCheck !== null && result.querySelector('.lw-grade') !== null;
     lastCheck = c;
     ex?.dispose();
-    o.onScore?.(0, 'engine');
+    // A new check drops the old grade: it was given to another text.
+    o.onScore?.(null, 'engine');
     result.replaceChildren(
       h('h4', {}, t(S.writeEngine)),
       h('ul.lw-checks', {},
@@ -218,7 +225,8 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
         ...task.needs.map((u) => h('li', {}, mark(!c.missing.includes(u)), label(u))),
         c.slip ? h('li', {}, mark(false), c.slip) : null,
       ),
-      h('p', {}, h('strong', {}, t(c.passed ? S.writeEnginePass : S.writeEngineMore))),
+      h('p', {}, h('strong', {}, t(c.passed ? S.writeEnginePass : o.exam ? S.writeEngineMoreExam : S.writeEngineMore))),
+      regraded ? h('p.small', {}, t(S.writeRegrade)) : null,
     );
     if (c.passed) o.onPass?.();
     if (!text) return;

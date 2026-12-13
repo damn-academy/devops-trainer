@@ -84,6 +84,8 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
   const root = h('section.lang-trainer', {}, body);
   el.append(root);
   const detachGloss = attachGloss(root, { course: p.course });
+  /** Mistakes by kind over the whole dictation, for the summary at the end (kept for this visit only). */
+  const tally: Partial<Record<keyof typeof LABEL, number>> = {};
 
   const draw = () => {
     player?.dispose();
@@ -99,8 +101,14 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
     const finishItem = () => {
       again.hidden = true; show.hidden = true;
       result.append(h('p.small.muted', {}, `${t(S.reference)}: `, h('span', { lang: 'en' }, ...glossWords(item.text))));
+      // With the answer open, the play limit goes: listening while following the text is how the ear learns where a word hides.
+      player?.dispose();
+      playerHost.replaceChildren(h('p.small', {}, t(S.listenWithText)));
+      player = mountPlayer(playerHost, { course: p.course, clip: item.clip, transcript: 'shown' });
       if (index < p.items.length - 1) next.hidden = false;
       else {
+        const top = (Object.entries(tally) as [keyof typeof LABEL, number][]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        if (top.length) result.append(h('p.small', {}, t(fmt(S.dictationTally, { list: top.map(([k, n]) => `${t(LABEL[k]).toLowerCase()} (${n})`).join(', ') }))));
         result.append(h('p.lang-good', {}, t(S.dictationAll)));
         ctx.complete();
       }
@@ -127,9 +135,14 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
         (() => {
           const fixed = first.ops.filter((o) => o.kind !== 'ok' && o.kind !== 'punctuation' && o.kind !== 'spelling' && o.kind !== 'extra')
             .map((o) => o.word).filter((w) => r.ops.some((x) => (x.kind === 'ok' || x.kind === 'spelling' || x.kind === 'punctuation') && x.word === w));
-          return fixed.length ? [' ', t(fmt(S.fixedWords, { list: [...new Set(fixed)].join(', ') }))] : [];
+          const still = r.ops.filter((o) => o.kind === 'missing' || o.kind === 'form' || o.kind === 'contraction' || o.kind === 'wrong').map((o) => o.word);
+          return [
+            ...(fixed.length ? [' ', t(fmt(S.fixedWords, { list: [...new Set(fixed)].join(', ') }))] : []),
+            ...(still.length ? [' ', t(fmt(S.stillMissed, { list: [...new Set(still)].join(', ') }))] : []),
+          ];
         })()) : null;
       if (tries === 1) first = { right: score, ops: r.ops };
+      if (done) for (const o of r.ops) if (o.kind !== 'ok' && o.kind !== 'punctuation') tally[o.kind] = (tally[o.kind] ?? 0) + 1;
       result.replaceChildren(
         r.passed && !r.counts.punctuation ? h('p.lang-good', {}, t(S.dictationPerfect))
           : heard && spelled ? h('p.lang-good', {}, t(S.dictationHeard))

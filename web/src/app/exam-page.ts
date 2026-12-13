@@ -223,7 +223,7 @@ export function examPage(id: string): Page {
         let gone = false;
         void import('../engine/lang/write').then(({ mountWriting }) => {
           if (gone) return;
-          mounted = mountWriting(slot, write as unknown as import('../engine/lang/write').WriteTask, { draftKey: `exam/${exam.id}/${seed}/${task.id}`, exam: mode === 'exam', onScore: (sc) => setResult(task.id, sc) });
+          mounted = mountWriting(slot, write as unknown as import('../engine/lang/write').WriteTask, { draftKey: `exam/${exam.id}/${seed}/${task.id}`, exam: mode === 'exam', onScore: (sc) => { if (sc === null) { results.delete(task.id); save(); } else setResult(task.id, sc); } });
         });
         mounts.push({ dispose: () => { gone = true; mounted?.dispose(); } });
       }

@@ -1372,7 +1372,7 @@
       "lines": [
         {
           "voice": "emma",
-          "text": "She'd be much happier if she lived near the sea."
+          "text": "If my sister lived nearer, she'd help me with the kids."
         }
       ]
     },
@@ -1390,7 +1390,7 @@
       "lines": [
         {
           "voice": "emma",
-          "text": "What would you do if you lost your job?"
+          "text": "We'd already eaten when they called."
         }
       ]
     },
@@ -1399,7 +1399,7 @@
       "lines": [
         {
           "voice": "george",
-          "text": "If we didn't have a car, we'd have to take the bus."
+          "text": "Would you go back? I think I would."
         }
       ]
     },
@@ -1624,7 +1624,7 @@
         {
           "voice": "emma",
           "speed": 0.9,
-          "text": "That's a good idea. And what if she doesn't like it?"
+          "text": "That's what I was thinking too. But what if she doesn't like it?"
         }
       ]
     },
@@ -1681,7 +1681,7 @@
       "lines": [
         {
           "voice": "george",
-          "text": "close. I wish my mum lived closer."
+          "text": "close, near. I wish my mum lived closer."
         }
       ]
     },
