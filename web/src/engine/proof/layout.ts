@@ -8,7 +8,7 @@ import { h } from '../../core/dom';
 import { t } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import { arrowKeys, disputeButton, disputesFooter, PASS_SCORE, pct, precisionText } from './common';
-import { DEFECT_KINDS, layoutById, LAYOUTS, type DefectKind, type LayoutLine } from './layouts';
+import { DEFECT_KINDS, layoutById, LAYOUTS, STORY_KINDS, type DefectKind, type LayoutLine } from './layouts';
 import { L } from './strings';
 import './proof.css';
 
@@ -42,7 +42,14 @@ export function scoreLayout(lines: readonly LayoutLine[], marks: ReadonlyMap<num
     used.add(k);
     defects.push({ line: i, status: marks.get(k) === ln.defect ? 'found' : 'wrong', marked: k, kind: marks.get(k) });
   });
-  const extra = [...marks.keys()].filter((k) => !used.has(k)).sort((a, b) => a - b);
+  // A defect that spans several lines (a river, a split) may be marked on each of them: the other marks of the same kind are not extra.
+  const absorbed = new Set<number>();
+  for (const d of defects) {
+    if (d.status === 'missed') continue;
+    const ln = lines[d.line];
+    for (const k of [d.line, ...(ln.also ?? [])]) if (!used.has(k) && marks.get(k) === ln.defect && !lines[k].defect) absorbed.add(k);
+  }
+  const extra = [...marks.keys()].filter((k) => !used.has(k) && !absorbed.has(k)).sort((a, b) => a - b);
   const got = defects.reduce((s, d) => s + (d.status === 'found' ? 1 : d.status === 'wrong' ? 0.5 : 0), 0);
   const recall = defects.length ? got / defects.length : 1;
   const judged = used.size + extra.length;
@@ -74,10 +81,12 @@ export function mountLayout(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mo
   const draw = () => {
     let n = 0;
     pagesEl.replaceChildren(...layout.pages.map((page, pi) => h('div.ly-page', {},
-      h('p.ly-folio', {}, `${t(L.pageWord)} ${pi + 1}`),
+      // A page with its own printed folio needs no label of the proof sheet, which would read as a second number.
+      page.some((ln) => ln.role === 'folio') ? null : h('p.ly-folio', {}, `${t(L.pageWord)} ${pi + 1}`),
       ...page.map((ln) => {
         const i = n++;
         const cls = ['ly-line'];
+        if (ln.role) cls.push(`ly-r-${ln.role}`);
         if (ln.indent) cls.push('ly-indent');
         if (ln.end) cls.push('ly-end');
         if (active === i) cls.push('ly-active');
@@ -120,7 +129,7 @@ export function mountLayout(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mo
     }
     palette.append(
       h('p.pf-sel', {}, `${t(L.lineSelected)}: «${ln.t}»`),
-      arrowKeys(h('div.pf-quick.ly-kinds', {}, ...DEFECT_KINDS.map((k) => h(`button.btn.small.pf-q${marks.get(i) === k.id ? '.on' : ''}`, { type: 'button', onclick: () => { marks.set(i, k.id); active = null; back = i; draw(); } }, t(k.title))))),
+      arrowKeys(h('div.pf-quick.ly-kinds', {}, ...DEFECT_KINDS.filter((k) => (layout.kinds ?? STORY_KINDS).includes(k.id)).map((k) => h(`button.btn.small.pf-q${marks.get(i) === k.id ? '.on' : ''}`, { type: 'button', onclick: () => { marks.set(i, k.id); active = null; back = i; draw(); } }, t(k.title))))),
       h('div.pf-row', {},
         marks.has(i) ? h('button.btn.small.ghost', { type: 'button', onclick: () => { marks.delete(i); active = null; back = i; draw(); } }, t(L.unmark)) : null,
         h('button.btn.small.ghost', { type: 'button', onclick: () => { active = null; back = i; draw(); } }, t(L.close))),

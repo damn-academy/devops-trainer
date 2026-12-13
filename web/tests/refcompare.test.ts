@@ -78,6 +78,21 @@ describe('scoring marks', () => {
     }
   });
 
+  it('accepts a comma typed into the next word, not only into the gap', () => {
+    const s = 'Вход бесплатный однако места нужно занять.';
+    const g = at(s, ' однако');
+    const k: KeyItem[] = [{ id: 'c1', kind: 'error', span: [g, g], rule: 'punct.compound', shown: '', accept: [','], severity: 'normal' }];
+    const w = at(s, 'однако');
+    const r = scoreMarks(s, k, [m(w, w + 'однако'.length, ', однако')]);
+    expect(r.items[0].status).toBe('found');
+    expect(r.extra).toEqual([]);
+    expect(r.score).toBe(100);
+    // A spelling fix of the next word alone does not join the comma item.
+    const r2 = scoreMarks(s, k, [m(w, w + 'однако'.length, 'аднако')]);
+    expect(r2.items[0].status).toBe('missed');
+    expect(r2.extra).toHaveLength(1);
+  });
+
   it('gives half credit for a found error with a wrong correction and counts misses', () => {
     const r = scoreMarks(shown, key, [m(errSpan[0], errSpan[1], 'теченье')]);
     expect(r.items.find((i) => i.item.id === 'e1')!.status).toBe('wrong');

@@ -1,0 +1,25 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "установить программу‸, скачайте", rule: punct.subordinate }
+  - { at: "пойдёт не так‸, перезапустите", rule: punct.subordinate }
+  - { at: "автоматически‸, так что", rule: punct.subordinate }
+  - { at: "‸«Сохранить", rule: punct.quotes }
+  - { at: "Сохранить‸»", rule: punct.quotes }
+  - { at: "меню ‸«Вид", rule: punct.quotes }
+  - { at: "Вид‸»", rule: punct.quotes }
+  - { at: "«Вид»‸, и там", rule: punct.compound }
+  - { at: "пол-экрана‸, но её", rule: punct.compound }
+candidates:
+  - { at: "‸Чтобы‸", rule: orth.together, wrong: ["Что бы"] }
+  - { at: "‸В течение‸ нескольких", rule: orth.derived-prep, wrong: ["В течении"] }
+  - { at: "‸что-нибудь‸", rule: orth.hyphen, wrong: ["что нибудь", "чтонибудь"] }
+  - { at: "‸Вследствие‸", rule: orth.derived-prep, wrong: ["Вследствии", "В следствие"] }
+  - { at: "‸По-прежнему‸", rule: orth.hyphen, wrong: ["По прежнему", "Попрежнему"] }
+  - { at: "‸Северо-восточная‸", rule: orth.hyphen, wrong: ["Северовосточная", "Северо восточная"], force: true }
+  - { at: "‸Тёмно-синяя‸", rule: orth.hyphen, wrong: ["Тёмносиняя", "Тёмно синяя"], force: true }
+  - { at: "‸пол-экрана‸", rule: orth.hyphen, wrong: ["полэкрана", "пол экрана"] }
+  - { at: "‸Также‸", rule: orth.together, wrong: ["Так же"], force: true }
+  - { at: "‸видеоинструкция‸", rule: orth.together, wrong: ["видео-инструкция", "видео инструкция"] }
+  - { at: "‸Ввиду‸", rule: orth.derived-prep, wrong: ["В виду"], force: true }
+  - { at: "‸тоже‸", rule: orth.together, wrong: ["то же"], force: true }
+  - { at: "‸Насчёт‸", rule: orth.derived-prep, wrong: ["На счёт"], force: true }

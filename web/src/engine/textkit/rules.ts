@@ -62,7 +62,9 @@ export const RULES: Rule[] = [
   r('punct.extra.single-and', 'запятая перед одиночным союзом «и» между однородными членами не ставится', 'No comma before a single и between homogeneous parts'),
   // Spelling
   r('orth.root', 'безударные и чередующиеся гласные в корне', 'Unstressed and alternating vowels in the root'),
-  r('orth.prefix', 'приставки на З и С, буква Ы после приставки, разделительный Ъ', 'Prefixes ending in З or С, Ы after a prefix, the hard sign'),
+  r('orth.word', 'написание слова, которое проверяют по словарю: гласные в неизменяемых приставках, непроверяемые гласные и согласные, Ь и Й, ЖИ и ШИ', 'A spelling checked in the dictionary: vowels in fixed prefixes, unverifiable vowels and consonants, ь and й, жи and ши'),
+  r('orth.address', 'обращение «вы» со строчной буквы, как требует руководство по стилю клиента', 'Lowercase «вы», as the client’s style guide requires'),
+  r('orth.prefix','приставки на З и С, буква Ы после приставки, разделительный Ъ', 'Prefixes ending in З or С, Ы after a prefix, the hard sign'),
   r('orth.suffix', 'суффиксы существительных и глаголов: ик и ек, чик и щик, ова и ыва, гласная перед суффиксом л', 'Suffixes of nouns and verbs: ик and ек, чик and щик, ова and ыва, the vowel before л'),
   r('orth.suffix-participle', 'суффиксы действительных причастий настоящего времени: ущ/ющ у первого спряжения, ащ/ящ у второго', 'Suffixes of active present participles: ущ/ющ in the first conjugation, ащ/ящ in the second'),
   r('orth.ending', 'личные окончания глаголов и падежные окончания существительных', 'Verb endings and noun case endings'),
@@ -85,6 +87,13 @@ export const RULES: Rule[] = [
   // Grammar
   r('gram.agreement', 'согласование прилагательного или причастия с существительным в роде, числе и падеже', 'Agreement of an adjective or participle with its noun'),
   r('gram.government', 'падеж существительного после предлога', 'Government: the case after a preposition'),
+  r('gram.preposition', 'падеж после предлогов «согласно», «благодаря», «вопреки» и после «по» в значении «после»', 'The case after согласно, благодаря, вопреки and after по meaning “after”'),
+  r('gram.govern-verb', 'управление: падеж или предлог после глагола и существительного (оплатить проезд, уверенность в успехе)', 'Government after a verb or a noun: the case or preposition it takes (оплатить проезд, уверенность в успехе)'),
+  r('gram.paronym', 'паронимы: похожие по звучанию слова с разным значением (надеть и одеть, представить и предоставить)', 'Paronyms: similar-sounding words with different meanings (надеть and одеть, представить and предоставить)'),
+  r('gram.pleonasm', 'плеоназм: лишнее слово, которое повторяет смысл соседнего (свободная вакансия, памятный сувенир)', 'Pleonasm: a superfluous word that repeats the meaning of its neighbour (свободная вакансия, памятный сувенир)'),
+  r('gram.collocation', 'лексическая сочетаемость: слова, которые в языке не сочетаются (играть значение вместо иметь значение)', 'Collocation: words the language does not combine (играть значение for иметь значение)'),
+  r('gram.form', 'формы слов: род, число и родительный падеж множественного числа (туфля, пара носков, нет мест)', 'Word forms: gender, number and the genitive plural (туфля, пара носков, нет мест)'),
+  r('gram.numeral', 'склонение и употребление числительных (около пятисот, оба и обе, двое суток)', 'Declension and use of numerals (около пятисот, оба and обе, двое суток)'),
   // Typography
   r('typo.quotes', 'кавычки «ёлочки» вместо прямых машинописных кавычек', 'Guillemets instead of typewriter quotes'),
   r('typo.dash', 'тире, а не дефис, между словами', 'A dash, not a hyphen, between words'),

@@ -1,0 +1,13 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "тридцать докладов‸, мастер-классы", rule: punct.homogeneous }
+candidates:
+  - { at: "‸октябре‸", rule: gram.pleonasm, wrong: ["октябре месяце"], force: true }
+  - { at: "‸сути‸", rule: gram.pleonasm, wrong: ["главной сути"], force: true }
+  - { at: "‸эффективные‸", rule: gram.paronym, wrong: ["эффектные"], force: true }
+  - { at: "‸оказали‸", rule: gram.collocation, wrong: ["произвели"], force: true }
+  - { at: "‸расширить‸", rule: gram.collocation, wrong: ["повысить"], force: true }
+  - { at: "‸предоставят‸", rule: gram.paronym, wrong: ["представят"], force: true }
+  - { at: "‸командированных‸", rule: gram.paronym, wrong: ["командировочных"], force: true }
+  - { at: "‸надеть‸", rule: gram.paronym, wrong: ["одеть"], force: true }
+  - { at: "‸коллегами‸", rule: gram.pleonasm, wrong: ["коллегами по работе"], force: true }

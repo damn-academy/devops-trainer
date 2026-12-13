@@ -1,0 +1,23 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "Проверьте‸, не переименовали", rule: punct.subordinate }
+  - { at: "не сохранены‸, потому что", rule: punct.subordinate }
+  - { at: "нажали кнопку‸, платёж", rule: punct.subordinate }
+  - { at: "закрывая окно‸, дождитесь", rule: punct.adverbial }
+  - { at: "открыть ссылку‸:", rule: punct.asyndetic-colon }
+  - { at: "не ошибка‸, а предупреждение", rule: punct.homogeneous-adversative }
+candidates:
+  - { at: "Файл ‸не найден‸.", rule: orth.ne-adj, wrong: ["ненайден"] }
+  - { at: "‸не переименовали‸", rule: orth.ne-verb, wrong: ["непереименовали"] }
+  - { at: "‸Ничего‸", rule: orth.ni, wrong: ["Нечего"], force: true }
+  - { at: "‸Неверный‸", rule: orth.ne-adj, wrong: ["Не верный"] }
+  - { at: "‸не сохранены‸", rule: orth.ne-adj, wrong: ["несохранены"] }
+  - { at: "‸никем‸", rule: orth.ni, wrong: ["некем"], force: true }
+  - { at: "‸не просмотрен‸", rule: orth.ne-adj, wrong: ["непросмотрен"] }
+  - { at: "‸Непрочитанные‸", rule: orth.ne-adj, wrong: ["Не прочитанные"] }
+  - { at: "‸Ни одна‸", rule: orth.ni, wrong: ["Не одна"] }
+  - { at: "вы ‸ни‸ нажали", rule: orth.ni, wrong: ["не"], force: true }
+  - { at: "‸недоступна‸", rule: orth.ne-adj, wrong: ["не доступна"] }
+  - { at: "‸Не закрывая‸", rule: orth.ne-verb, wrong: ["Незакрывая"] }
+  - { at: "‸Невозможно‸", rule: orth.ne-adj, wrong: ["Не возможно"] }
+  - { at: "‸не ошибка‸", rule: orth.ne-adj, wrong: ["неошибка"] }

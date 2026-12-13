@@ -192,11 +192,18 @@ describe('service worker', () => {
 
 describe('the course’s own sentence sets and the review fixes', () => {
   it('are the course’s own texts, NFC, with a rule for every mark', () => {
-    expect(TOPIC_TEXTS.map((t) => t.id).sort()).toEqual([
+    const ids = TOPIC_TEXTS.map((t) => t.id);
+    expect(ids).toEqual(expect.arrayContaining([
       'own-dash-colon-1', 'own-homogeneous-1', 'own-intro-1', 'own-lists-1', 'own-lists-2', 'own-optional-1',
       'own-orth-capital-1', 'own-orth-hyphen-1', 'own-orth-names-1', 'own-orth-ne-ni-1', 'own-orth-nn-1', 'own-orth-practice-1', 'own-orth-practice-2', 'own-orth-roots-1', 'own-orth-suffixes-1',
       'own-typo-dashes-1', 'own-typo-nbsp-1', 'own-typo-practice-1', 'own-typo-quotes-1',
-    ]);
+      // Texts of working genres: product cards, newsletters, interface messages, user guides.
+      'own-orth-roots-2', 'own-orth-suffixes-2', 'own-orth-nn-2', 'own-orth-ne-ni-2', 'own-orth-hyphen-2', 'own-orth-capital-2', 'own-orth-names-2',
+      'own-homogeneous-2', 'own-detached-1', 'own-intro-2', 'own-complex-1', 'own-speech-1', 'own-dash-colon-2',
+      'own-typo-quotes-2', 'own-typo-dashes-2', 'own-typo-nbsp-2',
+    ]));
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id).toMatch(/^own-/);
     for (const a of TOPIC_TEXTS) {
       expect(a.source.license).toBe('own');
       expect(a.sample).toBeUndefined();

@@ -82,9 +82,12 @@ const DERIVED_PREP: Record<string, string> = { 'в течение': 'в тече
 
 /** Resolve an anchor: the text without carets must occur once; returns the caret offsets. */
 export function resolveAnchor(text: string, at: string): number[] | null {
-  const plain = at.replace(/‸/g, '');
-  const first = text.indexOf(plain);
-  if (first < 0 || text.indexOf(plain, first + 1) >= 0) return null;
+  // A non-breaking space that typograf or the author put in the text matches an ordinary space of the anchor.
+  const flat = (s: string) => s.replace(/\u00A0/g, ' ');
+  const plain = flat(at.replace(/‸/g, ''));
+  const hay = flat(text);
+  const first = hay.indexOf(plain);
+  if (first < 0 || hay.indexOf(plain, first + 1) >= 0) return null;
   const out: number[] = [];
   let shift = 0;
   for (let i = 0; i < at.length; i++) if (at[i] === '‸') out.push(first + i - shift++);

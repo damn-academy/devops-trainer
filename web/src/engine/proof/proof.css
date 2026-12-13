@@ -130,5 +130,12 @@
 .ly-missed { box-shadow: inset 3px 0 0 var(--c-err); background: color-mix(in srgb, var(--c-err) 10%, transparent); }
 .ly-extra { box-shadow: inset 3px 0 0 var(--c-err); text-decoration: line-through; text-decoration-color: var(--c-err); }
 .ly-kinds { flex-wrap: wrap; }
+/* A book page: the running head over a rule, footnotes under a short rule, the folio centred at the foot. */
+.ly-r-head, .ly-r-head .ly-text { text-align: center; text-align-last: center; font-style: italic; font-size: 0.85em; }
+.ly-r-head { border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.ly-r-note, .ly-r-note .ly-text { text-align: left; text-align-last: left; white-space: normal; font-size: 0.8em; line-height: 1.35; }
+.ly-r-note { margin-top: 6px; border-top: 1px solid var(--line); }
+.ly-r-note .ly-text { padding-top: 3px; }
+.ly-r-folio, .ly-r-folio .ly-text { text-align: center; text-align-last: center; font-size: 0.85em; margin-top: 4px; }
 /* A space of another lesson, shown when invisible characters are on: not a slot. */
 .ty-fixed { color: var(--c-muted, #888); }

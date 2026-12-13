@@ -1,0 +1,13 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "неверно указано‸, до какого", rule: punct.subordinate }
+candidates:
+  - { at: "‸понедельника‸", rule: orth.word, wrong: ["панедельника"] }
+  - { at: "‸жаловались‸", rule: orth.root, wrong: ["жалавались"] }
+  - { at: "‸позаниматься‸", rule: orth.tsya, wrong: ["позаниматся"] }
+  - { at: "‸учёбы‸", rule: orth.word, wrong: ["учобы"] }
+  - { at: "‸рассказала‸", rule: orth.prefix, wrong: ["разсказала", "расказала"] }
+  - { at: "‸опроса‸", rule: orth.word, wrong: ["апроса"] }
+  - { at: "‸дежурить‸", rule: orth.root, wrong: ["дижурить"] }
+  - { at: "‸по-прежнему‸", rule: orth.hyphen, wrong: ["по прежнему", "попрежнему"] }
+  - { at: "‸остаётся‸", rule: orth.tsya, wrong: ["остаёться"] }

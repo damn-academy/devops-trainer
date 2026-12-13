@@ -1,0 +1,16 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "два заказа‸, доставка", rule: punct.subordinate }
+  - { at: "каждой пары‸, поэтому", rule: punct.subordinate }
+candidates:
+  - { at: "‸пятисот‸", rule: gram.numeral, wrong: ["пятиста", "пятьсот"], force: true }
+  - { at: "‸левая туфля‸", rule: gram.form, wrong: ["левый туфель"], force: true }
+  - { at: "‸носков‸", rule: gram.form, wrong: ["носок"], force: true }
+  - { at: "‸чулок‸", rule: gram.form, wrong: ["чулков"], force: true }
+  - { at: "‸полотенец‸", rule: gram.form, wrong: ["полотенцев"], force: true }
+  - { at: "‸покупку‸", rule: gram.govern-verb, wrong: ["за покупку"], force: true }
+  - { at: "‸обоих‸", rule: gram.numeral, wrong: ["обеих"], force: true }
+  - { at: "‸двое‸", rule: gram.numeral, wrong: ["два"], force: true }
+  - { at: "уверены ‸в качестве‸", rule: gram.govern-verb, wrong: ["за качество"], force: true }
+  - { at: "‸правилам‸", rule: gram.preposition, wrong: ["правил"], force: true }
+  - { at: "‸окончании‸", rule: gram.preposition, wrong: ["окончанию"], force: true }

@@ -1,0 +1,21 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "1300 г‸, а его", rule: punct.compound }
+  - { at: "толщина ‸— 15", rule: punct.subject-dash }
+  - { at: "12 ч‸.", rule: punct.abbr }
+  - { at: "Объём памяти ‸— 16", rule: punct.subject-dash }
+  - { at: "16 ГБ‸, диска", rule: punct.asyndetic-comma }
+  - { at: "диска ‸— 512", rule: punct.ellipsis-dash }
+  - { at: "2 года‸, т. е.", rule: punct.apposition }
+  - { at: "т‸. е. до", rule: punct.abbr }
+  - { at: "т. е‸. до", rule: punct.abbr }
+  - { at: "2028 г‸.", rule: punct.abbr }
+  - { at: "В‸. А.", rule: punct.abbr }
+  - { at: "В. А‸. Соколов", rule: punct.abbr }
+  - { at: "в ‸§", rule: punct.sign }
+  - { at: "на ул‸. Речной", rule: punct.abbr }
+  - { at: "Речной‸, д.", rule: punct.homogeneous }
+  - { at: "д‸. 7", rule: punct.abbr }
+  - { at: "Заказ ‸№", rule: punct.sign }
+skip:
+  - { at: "‸ГБ‸, диска" }

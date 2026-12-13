@@ -1,0 +1,24 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "плотная‸:", rule: punct.asyndetic-colon }
+  - { at: "‸— заряд", rule: punct.subject-dash }
+  - { at: "заряд‸, которого", rule: punct.subordinate }
+  - { at: "пронумерован‸, и записи", rule: punct.compound }
+  - { at: "пять минут‸, а партия", rule: punct.compound }
+candidates:
+  - { at: "‸искусственной‸", rule: orth.root, wrong: ["искуственной"] }
+  - { at: "‸просвечивают‸", rule: orth.root, wrong: ["просвичивают"] }
+  - { at: "‸растекаются‸", rule: orth.root, wrong: ["растикаются"] }
+  - { at: "‸разъёму‸", rule: orth.prefix, wrong: ["разьёму", "разёму"] }
+  - { at: "‸слепит‸", rule: orth.root, wrong: ["слипит"] }
+  - { at: "‸освещает‸", rule: orth.root, wrong: ["освящает"], force: true }
+  - { at: "‸непромокаемым‸", rule: orth.root, wrong: ["непромакаемым"] }
+  - { at: "‸бесшумная‸", rule: orth.prefix, wrong: ["безшумная"] }
+  - { at: "‸прилегает‸", rule: orth.pre-pri, wrong: ["прелегает"] }
+  - { at: "‸Беспроводная‸", rule: orth.prefix, wrong: ["Безпроводная"] }
+  - { at: "‸преимущество‸", rule: orth.pre-pri, wrong: ["приимущество"] }
+  - { at: "‸расположить‸", rule: orth.root, wrong: ["распаложить"] }
+  - { at: "‸прекрасный‸", rule: orth.pre-pri, wrong: ["прикрасный"] }
+  - { at: "‸объясняются‸", rule: orth.prefix, wrong: ["обьясняются", "обясняются"] }
+skip:
+  - { at: "‸USB‸" }
