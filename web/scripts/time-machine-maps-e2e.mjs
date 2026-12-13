@@ -138,6 +138,17 @@ async function run(browser, { name, viewport, lang }) {
   const csiTitle = await page.locator('.tmm-fmap .tmm-card-title').textContent();
   expect(csiTitle.includes('CSI'), `${tag}: the feature link opens the map with the CSI card`, { csiTitle });
 
+  // ── entry points: the section page and a version page link to the maps ──
+  await page.goto(`${base}?lang=${lang}#/time-machine`);
+  await page.waitForSelector('.tm-maps-links a', { timeout: 30_000 });
+  const entry = await page.locator('.tm-maps-links a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  expect(entry.includes('#/time-machine/map') && entry.includes('#/time-machine/landscape'), `${tag}: the section page links both maps`, { entry });
+  await page.goto(`${base}?lang=${lang}#/time-machine/v1.5`);
+  await page.locator('.tm-prevnext a[href="#/time-machine/map?v=v1.5"]').click();
+  await page.waitForSelector('.tmm-fmap .tmm-ver-out', { timeout: 60_000 });
+  const vout = await page.locator('.tmm-fmap .tmm-ver-out').textContent();
+  expect(vout.startsWith('v1.5 '), `${tag}: a version page opens the map at that version`, { vout });
+
   expect(errors.length === 0, `${tag}: no console errors`, { errors: errors.slice(0, 5) });
   await ctx.close();
 }
