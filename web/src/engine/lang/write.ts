@@ -37,6 +37,8 @@ export interface WriteTask {
   /** The slips of the module to watch for (grade.ts). */
   watch?: TenseWatch;
   rubric: Rubric;
+  /** The words and phrasal verbs of the module that count in the vocabulary criterion: shown to the learner and sent to the grader. */
+  words?: string[];
 }
 
 export interface WriteCheck {
@@ -101,6 +103,7 @@ export function writePrompt(task: WriteTask, text: string, language: 'ru' | 'en'
     '',
     G.rubric,
     ...rubricLines(task.rubric, language),
+    ...(task.words?.length ? ['', `${language === 'ru' ? 'Слова модуля для критерия о словаре' : 'The words of the module for the vocabulary criterion'}: ${task.words.join(', ')}.`] : []),
     '',
     G.text,
     '"""',
@@ -159,6 +162,9 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
   let ex: Exchange | undefined;
   let lastCheck: WriteCheck | null = null;
   area.addEventListener('input', () => { saveDraft(o.draftKey, area.value); count(); });
+  /** Whether the text was checked and the learner's own grade, so a reload shows them again. */
+  const stateKey = `${o.draftKey}.state`;
+  const saved = loadDraft<{ checked?: boolean; self?: number[] }>(stateKey, {});
   const checkBtn = h('button.btn.primary', { type: 'button' }, t(S.writeCheck)) as HTMLButtonElement;
   const label = (u: ReplyUnit) => (typeof u.label === 'string' ? u.label : t(u.label));
 
@@ -176,6 +182,12 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
         const n = sc?.score ?? 0;
         return h('li', {}, h('b', {}, `${t(c.title)}: ${n}/3`), ` — ${t(c.anchors[n])}`, sc?.lowered ? h('span.small.muted', {}, ` (${t(S.writeQuoteMissing)})`) : null, sc?.note ? h('div.small', {}, sc.note) : null);
       })),
+      h('p', {}, t(fmt(S.writeTotal, { n: scores.reduce((a, x) => a + x.score, 0), max: task.rubric.criteria.length * 3 }))),
+      ...(() => {
+        // The weakest criterion and what its next score asks for: the one thing to add to lift the text.
+        const weak = task.rubric.criteria.map((c) => ({ c, n: scores.find((x) => x.id === c.id)?.score ?? 0 })).filter((x) => x.n < 3).sort((a, b) => a.n - b.n)[0];
+        return weak ? [h('p.small', {}, t(fmt(S.writeNextStep, { title: t(weak.c.title), next: t(weak.c.anchors[(weak.n + 1) as Score]) })))] : [];
+      })(),
       h('p', {}, h('strong', {}, t(passed ? S.writeRubricPass : how === 'self' ? S.writeRubricMoreSelf : S.writeRubricMore))),
       o.exam && how === 'self' ? h('p.small', {}, t(S.writeSelfCap)) : null,
       o.exam && !lastCheck?.passed ? h('p.small', {}, t(S.writeExamZero)) : null,
@@ -206,7 +218,11 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
       input.addEventListener('change', () => { picks.set(c.id, i as Score); done.disabled = picks.size < task.rubric.criteria.length; });
       return h('label', {}, input, ` ${i} — ${t(a)}`);
     })));
-    done.addEventListener('click', () => showGrade(task.rubric.criteria.map((c) => ({ id: c.id, score: picks.get(c.id) ?? 0, evidence: null })), 'self'));
+    done.addEventListener('click', () => {
+      const scores = task.rubric.criteria.map((c) => ({ id: c.id, score: picks.get(c.id) ?? 0, evidence: null }));
+      saveDraft(stateKey, { checked: true, self: scores.map((x) => x.score) });
+      showGrade(scores, 'self');
+    });
     return h('details.lw-selfbox', {}, h('summary', {}, t(S.writeSelf)), h('p.small', {}, t(S.writeSelfHow)), ...groups, done);
   };
 
@@ -214,6 +230,7 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
     const text = area.value.trim();
     const c = checkWrite(task, text);
     const regraded = lastCheck !== null && result.querySelector('.lw-grade') !== null;
+    saveDraft(stateKey, { checked: true });
     lastCheck = c;
     ex?.dispose();
     // A new check drops the old grade: it was given to another text.
@@ -237,12 +254,22 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
   const root = h('section.lang-trainer.lang-write', {},
     h('h3', {}, t(task.title)),
     h('p', {}, t(task.brief)),
+    task.words?.length ? h('p.small.muted', {}, t(fmt(S.writeWords, { list: task.words.join(', ') }))) : null,
     h('label.lang-label', {}, t(S.writeField), area),
     counter,
     h('div.tr-actions', {}, checkBtn),
     result,
   );
   host.append(root);
+  // After a reload: run the check again on the saved text and bring back the learner's own grade.
+  if (saved.checked && area.value.trim()) {
+    checkBtn.click();
+    if (saved.self?.length === task.rubric.criteria.length) {
+      showGrade(task.rubric.criteria.map((c, i) => ({ id: c.id, score: (saved.self![i] ?? 0) as Score, evidence: null })), 'self');
+      saveDraft(stateKey, saved);
+      task.rubric.criteria.forEach((c, i) => { const r = root.querySelector<HTMLInputElement>(`input[name="${task.id}-${c.id}"][value="${saved.self![i]}"]`); if (r) r.checked = true; });
+    }
+  }
   return { dispose: () => { ex?.dispose(); root.remove(); }, describe: () => `Writing: ${task.id}, ${words(area.value).length} words` };
 }
 

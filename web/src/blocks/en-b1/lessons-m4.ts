@@ -12,7 +12,7 @@
 
 import { bi } from '../../core/i18n';
 import type { Exam, Lesson, QuizItem } from '../../core/types';
-import { clipText, COURSE } from './data';
+import { AUDIO, clipText, COURSE } from './data';
 import { DIALOGUE_M4, PARTICLES_M4, PHRASAL_M4, PHRASAL_SENTENCES_M4, PHRASAL_WORDS_M4, SPEAKERS_M4, WHATIF_SCENARIO, WORDS_M4, WRITE_ANYWHERE, WRITE_CHECK_M4 } from './data-m4';
 import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, src, text, widget } from './kit';
 import { STORY_RU } from './stories-ru';
@@ -22,6 +22,9 @@ const NATIVE = 'https://www.native-english.ru/grammar/';
 const COND_SRC: [string, string] = ['Cambridge Dictionary: conditionals', `${CAMBRIDGE}conditionals-if`];
 const COND_RU: [string, string] = ['Conditional Sentences — native-english.ru', `${NATIVE}conditional-sentences`];
 const WISH_SRC: [string, string] = ['Cambridge Dictionary: wish', `${CAMBRIDGE}wish`];
+
+/** The last three paragraphs of Emma’s story, the model for the writing task: read here, with no need to play the recording again. */
+const EMMA_PLAN = AUDIO.clips.find((c) => c.id === 'story-choices')!.lines.slice(-3).map((l) => `*${l.text.replace(/'/g, '’')}*`).join('\n\n');
 
 export const LESSONS_M4: Lesson[] = [
   lesson('choices', bi('Если бы я жила в Лондоне', 'If I lived in London'), bi('Вы послушаете, как Эмма представляет себе другую жизнь, в которой она вернулась домой, и запомните десять слов, чтобы говорить о выборе и мечтах.', 'Listen to Emma imagining a different life back home, and learn ten words for talking about choices and dreams.'), 15, [
@@ -122,7 +125,7 @@ export const LESSONS_M4: Lesson[] = [
   lesson('writing-m4', bi('Свой текст: где бы вы прожили год', 'Writing: a year anywhere'), bi('Вы напишете небольшой текст о том, где прожили бы год, если бы могли выбрать любое место. Платформа проверит длину и грамматику, а ваша нейросеть оценит текст по рубрике.', 'Write a short text about where you would live for a year if you could choose any place. The platform checks the length and the grammar, and your AI grades the text on a rubric.'), 30, [
     text('hook', 'До сих пор вы строили формы в предложениях, которые мы давали, а теперь напишете свой текст. Платформа сразу проверит, хватает ли слов и есть ли в тексте воображаемое условие, would и wish, и отметит типичную ошибку would после if. Затем текст можно отправить вашей нейросети: она оценит его по рубрике, то есть по четырём критериям с описанием каждого балла, пояснит оценки по-русски и перечислит ошибки, которые стоит исправить. Если нейросети нет, оцените текст сами по тем же критериям. Такой текст пригодится в письме другу, в посте или в разговоре о том, где бы вам хотелось жить.', 'So far you have built the forms in sentences we gave you; now you will write a text of your own. The platform checks at once that the text is long enough, has an imagined condition, would and wish, and flags the common mistake of would after if. Then you can send the text to your AI: it grades the text on a rubric, a list of four criteria with a description for each score, explains the scores in your interface language and lists the mistakes worth fixing. Without an AI, grade the text yourself on the same criteria.'),
     text('plan', 'Перечитайте последние три абзаца рассказа Эммы: в них есть всё, что нужно в вашем тексте. Эмма называет место, говорит, что было бы там и чего бы ей не хватало, о чём она жалеет (I wish…) и какой у неё настоящий план. Набросайте пять коротких заметок, по одной на каждый пункт задания, а потом соберите из них текст.', 'Read the last three paragraphs of Emma’s story again: they have everything your text needs. Emma names the place, says what life would be like there and what she would miss, what she wishes were different (I wish…) and what her real plan is. Jot down five short notes, one for each point of the task, then build the text from them.', 'look'),
-    widget('story', 'audio.player', { course: COURSE, clip: 'story-choices', translation: STORY_RU['story-choices'], transcript: 'shown' }, 'look'),
+    text('story', EMMA_PLAN, EMMA_PLAN, 'look'),
     widget('write', 'lang.write', { task: WRITE_ANYWHERE }),
   ], src([COND_SRC, WISH_SRC], [COND_RU])),
 

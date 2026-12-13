@@ -163,6 +163,7 @@ export const WRITE_ANYWHERE: WriteTask = {
   what: 'a short text by a B1 learner of English about where they would live for a year if they could choose any place, what they would do and miss there, a wish about their life now, and one real plan',
   minWords: 80,
   maxWords: 150,
+  words: [...WORDS_M4, ...PHRASAL_WORDS_M4].map((w) => w.word),
   watch: 'conditional',
   needs: [
     u('воображаемое условие: if + прошедшая форма (If I could live anywhere…)', 'an imagined condition: if + past form (If I could live anywhere…)', [IF_PAST]),
