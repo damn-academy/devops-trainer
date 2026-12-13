@@ -159,3 +159,45 @@ describe('tap a word', () => {
     }
   });
 });
+
+describe('first review pass: findings kept as tests', () => {
+  const line = (clip: string) => DIALOGUE_M4.find((l) => l.clip === clip)!.units!;
+  it('catches would after if with the contraction typed together', () => {
+    expect(conditionalSlip('If I’d have more time, I’d travel.')?.kind).toBe('wouldIf');
+    expect(conditionalSlip('If I’d met him earlier, I’d know.')).toBeNull();
+  });
+
+  it('leaves if meaning whether alone', () => {
+    for (const s of ['I don’t know if she will come.', 'I’m not sure if I’ll go next month.', 'I wonder if he would agree.', 'I asked if they would help.']) expect(conditionalSlip(s), s).toBeNull();
+    expect(conditionalSlip('If I would have time, I’d go.')?.kind).toBe('wouldIf');
+  });
+
+  it('accepts polite would with if + present', () => {
+    for (const s of ['If I have time next month, I’d like to start a course.', 'If you need anything, I’d be happy to help.', 'If you have a minute, would you help me?']) expect(conditionalSlip(s), s).toBeNull();
+    expect(conditionalSlip('If I have time, I would go.')?.kind).toBe('presentWould');
+  });
+
+  it('catches a past form after if with will in the result', () => {
+    expect(conditionalSlip('If I won the lottery, I will buy a house.')?.kind).toBe('pastWill');
+    expect(conditionalSlip('If I won, I’d buy a house.')).toBeNull();
+  });
+
+  it('quotes the slip as the learner typed it', () => {
+    const r = checkReply('If I’ll see her, I tell you.', line('dlg-m4-10'), 'conditional');
+    expect(r.conditional?.phrase).toBe('If I’ll see');
+  });
+
+  it('accepts a natural free answer that starts with the result', () => {
+    const text = 'I’d go to Japan for the whole month because I love the food and the old temples. I would walk a lot and take photos every day. I wish I had more holidays in my normal life, because one month is not enough for me.';
+    expect(checkWrite(WRITE_CHECK_M4, text).passed).toBe(true);
+  });
+
+  it('does not count could in the if part as the result', () => {
+    expect(checkWrite(WRITE_CHECK_M4, 'If I could live anywhere, I will move to Japan because I love the food and the people there. I wish I spoke Japanese better, because now I only know ten words and a few phrases from films.').passed).toBe(false);
+  });
+
+  it('accepts go back where it fits too', async () => {
+    const { PHRASAL_SENTENCES_M4 } = await import('../src/blocks/en-b1/data-m4');
+    expect(PHRASAL_SENTENCES_M4.find((s) => s.text.includes('lost my job'))?.answers).toContain('go back');
+  });
+});

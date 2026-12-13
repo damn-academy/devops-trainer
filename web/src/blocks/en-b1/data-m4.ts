@@ -79,13 +79,13 @@ export const PHRASAL_SENTENCES_M4: { text: string; answers: string[] }[] = [
 // patterns over the reply as typed (`raw`), where I'd stays I'd.
 const u = (ru: string, en: string, re: RegExp[], raw: RegExp[] = []) => ({ label: { ru, en }, re, raw });
 /** Past forms a B1 learner puts after if or wish: the step back from reality. */
-const PAST = String.raw`(did not|didn't|was|were|had|could|knew|spoke|lived|went|got|won|took|made|found|came|saw|lost|left|spent|bought|sold|met|said|told|became|began|chose|drove|felt|gave|grew|heard|kept|paid|put|read|sat|slept|stood|swam|taught|thought|understood|wore|wrote|ran|\w+ed)`;
+const PAST = String.raw`(did not|didn't|was|were|had|could|knew|spoke|lived|went|got|won|took|made|found|came|saw|lost|left|spent|bought|sold|met|said|told|became|began|chose|drove|felt|gave|grew|heard|kept|paid|put|read|sat|slept|stood|swam|taught|thought|understood|wore|wrote|ran|(?!need\b|feed\b|speed\b|bleed\b)\w+ed)`;
 /** An if clause with a past form: if I had, if she didn't have, if my company offered. */
-export const IF_PAST = new RegExp(String.raw`\bif\s+(\w+\s+){1,2}?${PAST}\b`);
+export const IF_PAST = new RegExp(String.raw`\bif\s+(\w+\s+){1,4}?${PAST}\b`);
 /** Would (or 'd, might, could) with a verb: the result in the imagined world. Could right after if and its subject is the condition (if I could live…), not the result. */
-export const WOULD = /(?<!\bif\s+(\S+\s+){0,2})(?<![\w'’])(would|wouldn't|wouldn’t|'d|’d|might|could|couldn't|couldn’t)\s+(not\s+)?(\w+ly\s+)?[a-z]+/;
+export const WOULD = /(?<!\bif\s+(\S+\s+){0,2})(\b(would|wouldn't|wouldn’t|might|could|couldn't|couldn’t)|'d|’d)\s+(not\s+)?(\w+ly\s+)?[a-z]+/;
 /** Wish with a past form: I wish I spoke, I wish she lived. */
-export const WISH_PAST = new RegExp(String.raw`\bwish(es)?\s+(\w+\s+){1,2}?${PAST}\b`);
+export const WISH_PAST = new RegExp(String.raw`\bwish(es)?\s+(\w+\s+){1,4}?${PAST}\b`);
 
 export const DIALOGUE_M4: DialogueLine[] = [
   { clip: 'dlg-m4-01', speaker: 'emma', text: 'George, can I ask you something? What would you do if you didn’t have to work?' },
@@ -106,13 +106,13 @@ export const DIALOGUE_M4: DialogueLine[] = [
   ] },
   { clip: 'dlg-m4-07', speaker: 'emma', text: 'Your Portuguese isn’t bad! But my mum keeps asking when I’m coming home. What would you do if you were me?' },
   { clip: 'dlg-m4-08', speaker: 'george', text: 'If I were you, I’d invite her to Lisbon for a few weeks in the spring.', keys: ['if I were you', 'invite her', 'a few weeks', 'spring'], units: [
-    u('совет: if I were you', 'advice: if I were you', [/\bif i (were|was) you\b/, /\bif i were in your (place|shoes)\b/]),
+    u('совет: if I were you', 'advice: if I were you', [/\bif i (were|was) you\b/, /\bif i were in your (place|shoes)\b/, /\bin your (place|position|shoes)\b/]),
     u('что сделал бы я: I’d + глагол (I’d invite)', 'what I would do: I’d + verb (I’d invite)', [], [WOULD]),
   ] },
   { clip: 'dlg-m4-09', speaker: 'emma', text: 'That’s what I was thinking too. But what if she doesn’t like it?' },
   { clip: 'dlg-m4-10', speaker: 'george', text: 'Honestly, I think she’ll love it. If she comes in May, we’ll show her the tile workshop.', keys: ['honestly', 'she’ll love it', 'comes in May', 'we’ll show her'], units: [
-    u('реальный план: if + настоящее время (if she comes)', 'a real plan: if + present (if she comes)', [/\bif\s+(\w+\s+){1,2}?(comes|come|visits|visit|is|are|has|have|likes|like|stays|stay|gets|get|arrives|arrive|wants|want|\w+s)\b/]),
-    u('что будет: will + глагол (we’ll show her)', 'the result: will + verb (we’ll show her)', [/\b(will|is going to|are going to|am going to|can)\s+(\w+\s+)?[a-z]+/]),
+    u('реальный план: if + настоящее время (if she comes)', 'a real plan: if + present (if she comes)', [/\b(if|when)\s+(\w+\s+){1,2}?(comes|come|visits|visit|is|are|has|have|likes|like|stays|stay|gets|get|arrives|arrive|wants|want|(?!was\b)\w+s)\b/]),
+    u('что будет: will + глагол (we’ll show her)', 'the result: will + verb (we’ll show her)', [/\b(will|is going to|are going to|am going to|can)\s+(?!to\b)(\w+\s+)?[a-z]+/]),
   ] },
   { clip: 'dlg-m4-11', speaker: 'emma', text: 'You’re right. I’ll call her tonight. What would you show her first?' },
   { clip: 'dlg-m4-12', speaker: 'george', text: 'I’d take her up to the castle first. The view would make her want to stay.', keys: ['take her', 'castle', 'first', 'view', 'want to stay'], units: [

@@ -226,7 +226,7 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
         c.slip ? h('li', {}, mark(false), c.slip) : null,
       ),
       h('p', {}, h('strong', {}, t(c.passed ? S.writeEnginePass : o.exam ? S.writeEngineMoreExam : S.writeEngineMore))),
-      regraded ? h('p.small', {}, t(S.writeRegrade)) : null,
+      ...(regraded ? [h('p.small', {}, t(S.writeRegrade))] : []),
     );
     if (c.passed) o.onPass?.();
     if (!text) return;

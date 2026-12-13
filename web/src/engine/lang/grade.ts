@@ -302,23 +302,28 @@ const PRESENT_AFTER_IF = ['am', 'is', 'are', 'have', 'has', 'can', 'do not', 'do
 /** Past forms after if that make a sentence imagined; with will in the result they are a mixed-up conditional. */
 const PAST_AFTER_IF = ['were', 'was', 'had', 'did not', 'lived', 'knew', 'spoke', 'won', 'got', 'found', 'wanted', 'needed', 'went', 'worked', 'moved', 'lost', 'owned', 'could'];
 
+/** If meaning whether, after a verb of asking or knowing ("I don't know if she will come"): an indirect question, where will and would are right. */
+const NOT_WHETHER = String.raw`(?<!\b(know|knows|knew|sure|wonder|wonders|wondering|wondered|ask|asks|asked|asking|see|check|checked|find out|tell me|decide|idea|doubt)\s)`;
+
 export function conditionalSlip(reply: string): ConditionalSlip | null {
   // Kept contractions (I'd) for would; the expansion would read 'd as had.
   const raw = ` ${normalise(reply).replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ')} `;
   // "If you'd like", "if you would mind" are polite formulas, not a conditional slip; "if I'd known" is had.
-  const would = raw.match(new RegExp(String.raw`\bif\s+${SUBJ}\s+(would|'d)\s+(?!like\b|prefer\b|mind\b|rather\b|better\b|been\b|had\b|known\b|\w+ed\b|seen\b|done\b|gone\b|taken\b|told\b)\w+`));
+  const would = raw.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ}(?:\s+would|'d)\s+(?!like\b|prefer\b|mind\b|rather\b|better\b|been\b|had\b|known\b|\w+ed\b|seen\b|done\b|gone\b|taken\b|told\b|met\b|got\b|left\b|won\b|lost\b|made\b|thought\b|come\b|heard\b|found\b|given\b|eaten\b|written\b|spoken\b|known\b|become\b|begun\b|bought\b|brought\b|felt\b|kept\b|paid\b|read\b|said\b|sent\b|spent\b|stood\b|understood\b)\w+`));
   if (would) return { kind: 'wouldIf', phrase: would[0].trim() };
   const full = ` ${replyText(reply)} `;
-  const will = full.match(new RegExp(String.raw`\bif\s+${SUBJ}\s+will\s+\w+`));
+  const will = full.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ}\s+will\s+\w+`));
   if (will) return { kind: 'willIf', phrase: will[0].trim() };
   // The present after if, and would (or 'd before a bare verb) in the same sentence.
   for (const sentence of reply.split(/[.!?;]+/)) {
     const st = ` ${replyText(sentence)} `;
     const rawS = ` ${normalise(sentence).replace(/[^\p{L}\p{N}' ]+/gu, ' ')} `;
-    const present = st.match(new RegExp(String.raw`\bif\s+${SUBJ}\s+(${PRESENT_AFTER_IF.join('|')})\b`));
-    if (present && /\b(would|wouldn't|'d)\s+(not\s+)?[a-z]/.test(rawS) && !/\b'd\s+(been|had|\w+ed)\b/.test(rawS)) return { kind: 'presentWould', phrase: present[0].trim() };
+    const present = st.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ}\s+(${PRESENT_AFTER_IF.join('|')})\b`));
+    // Would like, would be happy, would you…: polite phrases that go with if + present (If you need anything, I'd be happy to help).
+    const polite = /\b(would|'d)\s+(like|love|prefer|be happy|be glad|be grateful)\b/.test(rawS) || /(^|\s)(would|could) you\b/.test(rawS);
+    if (present && !polite && /\b(would|wouldn't|'d)\s+(not\s+)?[a-z]/.test(rawS) && !/\b'd\s+(been|had|\w+ed)\b/.test(rawS)) return { kind: 'presentWould', phrase: present[0].trim() };
     // The past after if and will in the result: "If I won the lottery, I will buy a house". Had-perfects and reported speech are left alone.
-    const past = st.match(new RegExp(String.raw`\bif\s+${SUBJ}\s+(${PAST_AFTER_IF.join('|')})\b`));
+    const past = st.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ}\s+(${PAST_AFTER_IF.join('|')})\b`));
     if (past && !/\bif\s+\S+(\s+\S+)?\s+had\s+\w+(ed|en|ne|wn)\b/.test(st)) {
       const will = st.slice(st.indexOf(past[0]) + past[0].length).match(/\b(will|won't)\s+(not\s+)?[a-z]+/);
       if (will) return { kind: 'pastWill', phrase: `${past[0].trim()} … ${will[0].trim()}` };
