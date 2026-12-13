@@ -11,6 +11,7 @@
 
 import { bi } from '../../core/i18n';
 import type { Exam, Lesson, QuizItem } from '../../core/types';
+import { STORY_RU } from './stories-ru';
 import { clipText, COURSE, DIALOGUE, PARTICLES, PHRASAL, PHRASAL_SENTENCES, SPEAKERS, TRIP_SCENARIO, WORDS } from './data';
 import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, same, src, text, widget } from './kit';
 
@@ -19,7 +20,7 @@ const mcq = mcqMaker();
 export const LESSONS: Lesson[] = [
   lesson('porto', bi('Выходные в Порту', 'A weekend in Porto'), bi('Вы послушаете рассказ о выходных в Порту и запомните десять слов, которые пригодятся в ваших собственных историях.', 'Listen to a story about a weekend in Porto and learn ten words for telling your own.'), 15, [
     text('hook', 'В этом модуле вы научитесь рассказывать о прошлом так, чтобы слушатель не терял нить: что случилось, что происходило вокруг и что было до этого. Модуль начинается с рассказа. Послушайте его один раз без текста, а потом откройте текст и послушайте ещё раз.', 'In this module you learn to tell a story about the past so that the listener can follow it: what happened, what was going on around it and what had happened before. It starts with a story. Listen to it once without the text, then open the transcript and listen again.'),
-    widget('listen', 'audio.player', { course: COURSE, clip: 'story-porto', transcript: 'hidden' }, 'look'),
+    widget('listen', 'audio.player', { course: COURSE, clip: 'story-porto', translation: STORY_RU['story-porto'], transcript: 'hidden' }, 'look'),
     quiz('check', [
       mcq('porto.rain', 'What were they doing when it started to rain?', 'Walking along the river', [['Drinking hot chocolate', 'They drank hot chocolate later, in the café, after the rain had started.'], ['Dancing in the old town', 'The dancing was at the festival, after the rain stopped.']], 'The story says: “we were walking along the river when it started to rain”. The past continuous gives the background; the past simple gives the event that interrupted it.'),
       mcq('porto.festival', 'What had happened by the time the rain stopped?', 'The festival had started', [['The café had closed', 'The café was closed later, when they ran back for the phone.'], ['Dan had found his phone', 'Dan realised he had left his phone only after the festival began.']], '“By the time the rain stopped, the festival had already started”: the past perfect shows the earlier of two past events.'),

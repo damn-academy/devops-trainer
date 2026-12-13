@@ -22,7 +22,9 @@ export function txt(x: number, y: number, str: string, cls = '', anchor: 'start'
 /** Text wrapped at `max` characters per line, `lh` px apart. */
 export function lines(x: number, y: number, str: string, max: number, cls = '', lh = 13, anchor: 'start' | 'middle' | 'end' = 'start'): SVGElement {
   const node = s('text', { x, y, class: cls, 'text-anchor': anchor });
-  wrapText(str, max).forEach((l, i) => node.append(s('tspan', { x, dy: i === 0 ? 0 : lh }, l)));
+  // A space at the end of every line but the last keeps the words apart in the text a screen reader reads.
+  const all = wrapText(str, max);
+  all.forEach((l, i) => node.append(s('tspan', { x, dy: i === 0 ? 0 : lh }, i < all.length - 1 ? `${l} ` : l)));
   return node;
 }
 

@@ -1,0 +1,3469 @@
+{
+  "course": "en-b1",
+  "engine": "kokoro-82M",
+  "voices": {
+    "george": "bm_george"
+  },
+  "clips": [
+    {
+      "id": "gloss-a",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "a"
+        },
+        {
+          "voice": "george",
+          "text": "about"
+        },
+        {
+          "voice": "george",
+          "text": "abroad"
+        },
+        {
+          "voice": "george",
+          "text": "across"
+        },
+        {
+          "voice": "george",
+          "text": "after"
+        },
+        {
+          "voice": "george",
+          "text": "again"
+        },
+        {
+          "voice": "george",
+          "text": "ages"
+        },
+        {
+          "voice": "george",
+          "text": "airport"
+        },
+        {
+          "voice": "george",
+          "text": "all"
+        },
+        {
+          "voice": "george",
+          "text": "allow"
+        },
+        {
+          "voice": "george",
+          "text": "allowed"
+        },
+        {
+          "voice": "george",
+          "text": "almost"
+        },
+        {
+          "voice": "george",
+          "text": "along"
+        },
+        {
+          "voice": "george",
+          "text": "already"
+        },
+        {
+          "voice": "george",
+          "text": "also"
+        },
+        {
+          "voice": "george",
+          "text": "although"
+        },
+        {
+          "voice": "george",
+          "text": "always"
+        },
+        {
+          "voice": "george",
+          "text": "amazing"
+        },
+        {
+          "voice": "george",
+          "text": "America"
+        },
+        {
+          "voice": "george",
+          "text": "an"
+        },
+        {
+          "voice": "george",
+          "text": "Ana"
+        },
+        {
+          "voice": "george",
+          "text": "and"
+        },
+        {
+          "voice": "george",
+          "text": "Anna"
+        },
+        {
+          "voice": "george",
+          "text": "Anna's"
+        },
+        {
+          "voice": "george",
+          "text": "announcement"
+        },
+        {
+          "voice": "george",
+          "text": "annoyed"
+        },
+        {
+          "voice": "george",
+          "text": "another"
+        },
+        {
+          "voice": "george",
+          "text": "answer"
+        },
+        {
+          "voice": "george",
+          "text": "answered"
+        },
+        {
+          "voice": "george",
+          "text": "answering"
+        },
+        {
+          "voice": "george",
+          "text": "anyone"
+        },
+        {
+          "voice": "george",
+          "text": "anything"
+        },
+        {
+          "voice": "george",
+          "text": "anywhere"
+        },
+        {
+          "voice": "george",
+          "text": "are"
+        },
+        {
+          "voice": "george",
+          "text": "around"
+        },
+        {
+          "voice": "george",
+          "text": "arrive"
+        },
+        {
+          "voice": "george",
+          "text": "arrived"
+        },
+        {
+          "voice": "george",
+          "text": "Arthur"
+        },
+        {
+          "voice": "george",
+          "text": "Arthur's"
+        },
+        {
+          "voice": "george",
+          "text": "as"
+        },
+        {
+          "voice": "george",
+          "text": "ask"
+        },
+        {
+          "voice": "george",
+          "text": "asked"
+        },
+        {
+          "voice": "george",
+          "text": "asking"
+        },
+        {
+          "voice": "george",
+          "text": "at"
+        },
+        {
+          "voice": "george",
+          "text": "ate"
+        },
+        {
+          "voice": "george",
+          "text": "audio"
+        },
+        {
+          "voice": "george",
+          "text": "away"
+        }
+      ]
+    },
+    {
+      "id": "gloss-b",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "back"
+        },
+        {
+          "voice": "george",
+          "text": "bad"
+        },
+        {
+          "voice": "george",
+          "text": "bake"
+        },
+        {
+          "voice": "george",
+          "text": "baked"
+        },
+        {
+          "voice": "george",
+          "text": "bakery"
+        },
+        {
+          "voice": "george",
+          "text": "bank"
+        },
+        {
+          "voice": "george",
+          "text": "battery"
+        },
+        {
+          "voice": "george",
+          "text": "be"
+        },
+        {
+          "voice": "george",
+          "text": "beach"
+        },
+        {
+          "voice": "george",
+          "text": "because"
+        },
+        {
+          "voice": "george",
+          "text": "bed"
+        },
+        {
+          "voice": "george",
+          "text": "been"
+        },
+        {
+          "voice": "george",
+          "text": "before"
+        },
+        {
+          "voice": "george",
+          "text": "beginning"
+        },
+        {
+          "voice": "george",
+          "text": "being"
+        },
+        {
+          "voice": "george",
+          "text": "bend"
+        },
+        {
+          "voice": "george",
+          "text": "bent"
+        },
+        {
+          "voice": "george",
+          "text": "best"
+        },
+        {
+          "voice": "george",
+          "text": "better"
+        },
+        {
+          "voice": "george",
+          "text": "big"
+        },
+        {
+          "voice": "george",
+          "text": "bigger"
+        },
+        {
+          "voice": "george",
+          "text": "birthday"
+        },
+        {
+          "voice": "george",
+          "text": "block"
+        },
+        {
+          "voice": "george",
+          "text": "blue"
+        },
+        {
+          "voice": "george",
+          "text": "book"
+        },
+        {
+          "voice": "george",
+          "text": "booked"
+        },
+        {
+          "voice": "george",
+          "text": "booking"
+        },
+        {
+          "voice": "george",
+          "text": "bought"
+        },
+        {
+          "voice": "george",
+          "text": "bowl"
+        },
+        {
+          "voice": "george",
+          "text": "box"
+        },
+        {
+          "voice": "george",
+          "text": "bread"
+        },
+        {
+          "voice": "george",
+          "text": "break"
+        },
+        {
+          "voice": "george",
+          "text": "bridge"
+        },
+        {
+          "voice": "george",
+          "text": "broke"
+        },
+        {
+          "voice": "george",
+          "text": "broken"
+        },
+        {
+          "voice": "george",
+          "text": "brother"
+        },
+        {
+          "voice": "george",
+          "text": "build"
+        },
+        {
+          "voice": "george",
+          "text": "building"
+        },
+        {
+          "voice": "george",
+          "text": "built"
+        },
+        {
+          "voice": "george",
+          "text": "bus"
+        },
+        {
+          "voice": "george",
+          "text": "but"
+        },
+        {
+          "voice": "george",
+          "text": "buy"
+        },
+        {
+          "voice": "george",
+          "text": "buying"
+        },
+        {
+          "voice": "george",
+          "text": "by"
+        }
+      ]
+    },
+    {
+      "id": "gloss-c",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "caf"
+        },
+        {
+          "voice": "george",
+          "text": "café"
+        },
+        {
+          "voice": "george",
+          "text": "call"
+        },
+        {
+          "voice": "george",
+          "text": "called"
+        },
+        {
+          "voice": "george",
+          "text": "calls"
+        },
+        {
+          "voice": "george",
+          "text": "Cambridge"
+        },
+        {
+          "voice": "george",
+          "text": "came"
+        },
+        {
+          "voice": "george",
+          "text": "can"
+        },
+        {
+          "voice": "george",
+          "text": "can't"
+        },
+        {
+          "voice": "george",
+          "text": "candlelight"
+        },
+        {
+          "voice": "george",
+          "text": "car"
+        },
+        {
+          "voice": "george",
+          "text": "carry"
+        },
+        {
+          "voice": "george",
+          "text": "castle"
+        },
+        {
+          "voice": "george",
+          "text": "cat"
+        },
+        {
+          "voice": "george",
+          "text": "catch"
+        },
+        {
+          "voice": "george",
+          "text": "cats"
+        },
+        {
+          "voice": "george",
+          "text": "certificate"
+        },
+        {
+          "voice": "george",
+          "text": "change"
+        },
+        {
+          "voice": "george",
+          "text": "changed"
+        },
+        {
+          "voice": "george",
+          "text": "check"
+        },
+        {
+          "voice": "george",
+          "text": "checked"
+        },
+        {
+          "voice": "george",
+          "text": "checks"
+        },
+        {
+          "voice": "george",
+          "text": "chestnut"
+        },
+        {
+          "voice": "george",
+          "text": "chestnuts"
+        },
+        {
+          "voice": "george",
+          "text": "child"
+        },
+        {
+          "voice": "george",
+          "text": "children"
+        },
+        {
+          "voice": "george",
+          "text": "chocolate"
+        },
+        {
+          "voice": "george",
+          "text": "choose"
+        },
+        {
+          "voice": "george",
+          "text": "Christmas"
+        },
+        {
+          "voice": "george",
+          "text": "church"
+        },
+        {
+          "voice": "george",
+          "text": "churches"
+        },
+        {
+          "voice": "george",
+          "text": "city"
+        },
+        {
+          "voice": "george",
+          "text": "clay"
+        },
+        {
+          "voice": "george",
+          "text": "cleaning"
+        },
+        {
+          "voice": "george",
+          "text": "clip"
+        },
+        {
+          "voice": "george",
+          "text": "close"
+        },
+        {
+          "voice": "george",
+          "text": "closed"
+        },
+        {
+          "voice": "george",
+          "text": "closer"
+        },
+        {
+          "voice": "george",
+          "text": "coach"
+        },
+        {
+          "voice": "george",
+          "text": "coffee"
+        },
+        {
+          "voice": "george",
+          "text": "cold"
+        },
+        {
+          "voice": "george",
+          "text": "colleague"
+        },
+        {
+          "voice": "george",
+          "text": "colleagues"
+        },
+        {
+          "voice": "george",
+          "text": "colour"
+        },
+        {
+          "voice": "george",
+          "text": "colours"
+        },
+        {
+          "voice": "george",
+          "text": "come"
+        },
+        {
+          "voice": "george",
+          "text": "comes"
+        },
+        {
+          "voice": "george",
+          "text": "coming"
+        },
+        {
+          "voice": "george",
+          "text": "company"
+        },
+        {
+          "voice": "george",
+          "text": "conference"
+        },
+        {
+          "voice": "george",
+          "text": "contraction"
+        },
+        {
+          "voice": "george",
+          "text": "contractions"
+        },
+        {
+          "voice": "george",
+          "text": "conversation"
+        },
+        {
+          "voice": "george",
+          "text": "conversations"
+        },
+        {
+          "voice": "george",
+          "text": "cool"
+        },
+        {
+          "voice": "george",
+          "text": "copied"
+        },
+        {
+          "voice": "george",
+          "text": "copy"
+        },
+        {
+          "voice": "george",
+          "text": "corner"
+        },
+        {
+          "voice": "george",
+          "text": "could"
+        },
+        {
+          "voice": "george",
+          "text": "count"
+        },
+        {
+          "voice": "george",
+          "text": "counts"
+        },
+        {
+          "voice": "george",
+          "text": "course"
+        },
+        {
+          "voice": "george",
+          "text": "cover"
+        },
+        {
+          "voice": "george",
+          "text": "covered"
+        },
+        {
+          "voice": "george",
+          "text": "credits"
+        },
+        {
+          "voice": "george",
+          "text": "customer"
+        },
+        {
+          "voice": "george",
+          "text": "customers"
+        },
+        {
+          "voice": "george",
+          "text": "cut"
+        }
+      ]
+    },
+    {
+      "id": "gloss-d",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "damaged"
+        },
+        {
+          "voice": "george",
+          "text": "Dan"
+        },
+        {
+          "voice": "george",
+          "text": "dancing"
+        },
+        {
+          "voice": "george",
+          "text": "dark"
+        },
+        {
+          "voice": "george",
+          "text": "day"
+        },
+        {
+          "voice": "george",
+          "text": "decide"
+        },
+        {
+          "voice": "george",
+          "text": "decided"
+        },
+        {
+          "voice": "george",
+          "text": "decision"
+        },
+        {
+          "voice": "george",
+          "text": "degree"
+        },
+        {
+          "voice": "george",
+          "text": "degrees"
+        },
+        {
+          "voice": "george",
+          "text": "delay"
+        },
+        {
+          "voice": "george",
+          "text": "delayed"
+        },
+        {
+          "voice": "george",
+          "text": "deliver"
+        },
+        {
+          "voice": "george",
+          "text": "delivered"
+        },
+        {
+          "voice": "george",
+          "text": "delivery"
+        },
+        {
+          "voice": "george",
+          "text": "design"
+        },
+        {
+          "voice": "george",
+          "text": "designed"
+        },
+        {
+          "voice": "george",
+          "text": "designs"
+        },
+        {
+          "voice": "george",
+          "text": "develop"
+        },
+        {
+          "voice": "george",
+          "text": "developed"
+        },
+        {
+          "voice": "george",
+          "text": "development"
+        },
+        {
+          "voice": "george",
+          "text": "did"
+        },
+        {
+          "voice": "george",
+          "text": "didn't"
+        },
+        {
+          "voice": "george",
+          "text": "die"
+        },
+        {
+          "voice": "george",
+          "text": "died"
+        },
+        {
+          "voice": "george",
+          "text": "dinner"
+        },
+        {
+          "voice": "george",
+          "text": "dinners"
+        },
+        {
+          "voice": "george",
+          "text": "do"
+        },
+        {
+          "voice": "george",
+          "text": "doesn't"
+        },
+        {
+          "voice": "george",
+          "text": "doing"
+        },
+        {
+          "voice": "george",
+          "text": "don't"
+        },
+        {
+          "voice": "george",
+          "text": "door"
+        },
+        {
+          "voice": "george",
+          "text": "dough"
+        },
+        {
+          "voice": "george",
+          "text": "down"
+        },
+        {
+          "voice": "george",
+          "text": "drink"
+        },
+        {
+          "voice": "george",
+          "text": "drinking"
+        },
+        {
+          "voice": "george",
+          "text": "drive"
+        },
+        {
+          "voice": "george",
+          "text": "driving"
+        },
+        {
+          "voice": "george",
+          "text": "dry"
+        }
+      ]
+    },
+    {
+      "id": "gloss-e",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "e-lec-tri-ci-ty"
+        },
+        {
+          "voice": "george",
+          "text": "each"
+        },
+        {
+          "voice": "george",
+          "text": "early"
+        },
+        {
+          "voice": "george",
+          "text": "eat"
+        },
+        {
+          "voice": "george",
+          "text": "eaten"
+        },
+        {
+          "voice": "george",
+          "text": "economic"
+        },
+        {
+          "voice": "george",
+          "text": "Edinburgh"
+        },
+        {
+          "voice": "george",
+          "text": "eight"
+        },
+        {
+          "voice": "george",
+          "text": "electricity"
+        },
+        {
+          "voice": "george",
+          "text": "else"
+        },
+        {
+          "voice": "george",
+          "text": "email"
+        },
+        {
+          "voice": "george",
+          "text": "emails"
+        },
+        {
+          "voice": "george",
+          "text": "Emma"
+        },
+        {
+          "voice": "george",
+          "text": "end"
+        },
+        {
+          "voice": "george",
+          "text": "english"
+        },
+        {
+          "voice": "george",
+          "text": "enjoy"
+        },
+        {
+          "voice": "george",
+          "text": "enjoyed"
+        },
+        {
+          "voice": "george",
+          "text": "even"
+        },
+        {
+          "voice": "george",
+          "text": "evening"
+        },
+        {
+          "voice": "george",
+          "text": "eventually"
+        },
+        {
+          "voice": "george",
+          "text": "ever"
+        },
+        {
+          "voice": "george",
+          "text": "every"
+        },
+        {
+          "voice": "george",
+          "text": "everyone"
+        },
+        {
+          "voice": "george",
+          "text": "everything"
+        },
+        {
+          "voice": "george",
+          "text": "everywhere"
+        },
+        {
+          "voice": "george",
+          "text": "exactly"
+        },
+        {
+          "voice": "george",
+          "text": "exam"
+        },
+        {
+          "voice": "george",
+          "text": "experience"
+        },
+        {
+          "voice": "george",
+          "text": "export"
+        }
+      ]
+    },
+    {
+      "id": "gloss-f",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "factories"
+        },
+        {
+          "voice": "george",
+          "text": "factory"
+        },
+        {
+          "voice": "george",
+          "text": "famous"
+        },
+        {
+          "voice": "george",
+          "text": "far"
+        },
+        {
+          "voice": "george",
+          "text": "fast"
+        },
+        {
+          "voice": "george",
+          "text": "faulty"
+        },
+        {
+          "voice": "george",
+          "text": "feel"
+        },
+        {
+          "voice": "george",
+          "text": "festival"
+        },
+        {
+          "voice": "george",
+          "text": "few"
+        },
+        {
+          "voice": "george",
+          "text": "finally"
+        },
+        {
+          "voice": "george",
+          "text": "find"
+        },
+        {
+          "voice": "george",
+          "text": "finish"
+        },
+        {
+          "voice": "george",
+          "text": "finished"
+        },
+        {
+          "voice": "george",
+          "text": "fire"
+        },
+        {
+          "voice": "george",
+          "text": "fired"
+        },
+        {
+          "voice": "george",
+          "text": "first"
+        },
+        {
+          "voice": "george",
+          "text": "fishing"
+        },
+        {
+          "voice": "george",
+          "text": "five"
+        },
+        {
+          "voice": "george",
+          "text": "flat"
+        },
+        {
+          "voice": "george",
+          "text": "flight"
+        },
+        {
+          "voice": "george",
+          "text": "flour"
+        },
+        {
+          "voice": "george",
+          "text": "fly"
+        },
+        {
+          "voice": "george",
+          "text": "follow"
+        },
+        {
+          "voice": "george",
+          "text": "food"
+        },
+        {
+          "voice": "george",
+          "text": "for"
+        },
+        {
+          "voice": "george",
+          "text": "forty"
+        },
+        {
+          "voice": "george",
+          "text": "forward"
+        },
+        {
+          "voice": "george",
+          "text": "found"
+        },
+        {
+          "voice": "george",
+          "text": "free"
+        },
+        {
+          "voice": "george",
+          "text": "Friday"
+        },
+        {
+          "voice": "george",
+          "text": "friend"
+        },
+        {
+          "voice": "george",
+          "text": "friendly"
+        },
+        {
+          "voice": "george",
+          "text": "friends"
+        },
+        {
+          "voice": "george",
+          "text": "from"
+        },
+        {
+          "voice": "george",
+          "text": "full"
+        }
+      ]
+    },
+    {
+      "id": "gloss-g",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "garden"
+        },
+        {
+          "voice": "george",
+          "text": "George"
+        },
+        {
+          "voice": "george",
+          "text": "get"
+        },
+        {
+          "voice": "george",
+          "text": "getting"
+        },
+        {
+          "voice": "george",
+          "text": "give"
+        },
+        {
+          "voice": "george",
+          "text": "given"
+        },
+        {
+          "voice": "george",
+          "text": "glaze"
+        },
+        {
+          "voice": "george",
+          "text": "go"
+        },
+        {
+          "voice": "george",
+          "text": "going"
+        },
+        {
+          "voice": "george",
+          "text": "gone"
+        },
+        {
+          "voice": "george",
+          "text": "good"
+        },
+        {
+          "voice": "george",
+          "text": "got"
+        },
+        {
+          "voice": "george",
+          "text": "grade"
+        },
+        {
+          "voice": "george",
+          "text": "graded"
+        },
+        {
+          "voice": "george",
+          "text": "grandfather"
+        },
+        {
+          "voice": "george",
+          "text": "great"
+        },
+        {
+          "voice": "george",
+          "text": "guitar"
+        }
+      ]
+    },
+    {
+      "id": "gloss-h",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "had"
+        },
+        {
+          "voice": "george",
+          "text": "half"
+        },
+        {
+          "voice": "george",
+          "text": "hand"
+        },
+        {
+          "voice": "george",
+          "text": "hands"
+        },
+        {
+          "voice": "george",
+          "text": "happen"
+        },
+        {
+          "voice": "george",
+          "text": "happened"
+        },
+        {
+          "voice": "george",
+          "text": "happens"
+        },
+        {
+          "voice": "george",
+          "text": "happier"
+        },
+        {
+          "voice": "george",
+          "text": "happy"
+        },
+        {
+          "voice": "george",
+          "text": "hard"
+        },
+        {
+          "voice": "george",
+          "text": "has"
+        },
+        {
+          "voice": "george",
+          "text": "have"
+        },
+        {
+          "voice": "george",
+          "text": "haven't"
+        },
+        {
+          "voice": "george",
+          "text": "he"
+        },
+        {
+          "voice": "george",
+          "text": "he's"
+        },
+        {
+          "voice": "george",
+          "text": "hear"
+        },
+        {
+          "voice": "george",
+          "text": "heard"
+        },
+        {
+          "voice": "george",
+          "text": "heat"
+        },
+        {
+          "voice": "george",
+          "text": "help"
+        },
+        {
+          "voice": "george",
+          "text": "helped"
+        },
+        {
+          "voice": "george",
+          "text": "helping"
+        },
+        {
+          "voice": "george",
+          "text": "helps"
+        },
+        {
+          "voice": "george",
+          "text": "her"
+        },
+        {
+          "voice": "george",
+          "text": "here"
+        },
+        {
+          "voice": "george",
+          "text": "herself"
+        },
+        {
+          "voice": "george",
+          "text": "hi"
+        },
+        {
+          "voice": "george",
+          "text": "hill"
+        },
+        {
+          "voice": "george",
+          "text": "hills"
+        },
+        {
+          "voice": "george",
+          "text": "him"
+        },
+        {
+          "voice": "george",
+          "text": "his"
+        },
+        {
+          "voice": "george",
+          "text": "holiday"
+        },
+        {
+          "voice": "george",
+          "text": "holidays"
+        },
+        {
+          "voice": "george",
+          "text": "home"
+        },
+        {
+          "voice": "george",
+          "text": "honestly"
+        },
+        {
+          "voice": "george",
+          "text": "hope"
+        },
+        {
+          "voice": "george",
+          "text": "hospital"
+        },
+        {
+          "voice": "george",
+          "text": "hot"
+        },
+        {
+          "voice": "george",
+          "text": "hotel"
+        },
+        {
+          "voice": "george",
+          "text": "hour"
+        },
+        {
+          "voice": "george",
+          "text": "hours"
+        },
+        {
+          "voice": "george",
+          "text": "house"
+        },
+        {
+          "voice": "george",
+          "text": "houses"
+        },
+        {
+          "voice": "george",
+          "text": "how"
+        },
+        {
+          "voice": "george",
+          "text": "how's"
+        },
+        {
+          "voice": "george",
+          "text": "hundred"
+        },
+        {
+          "voice": "george",
+          "text": "hurry"
+        },
+        {
+          "voice": "george",
+          "text": "hurrying"
+        }
+      ]
+    },
+    {
+      "id": "gloss-i",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "I"
+        },
+        {
+          "voice": "george",
+          "text": "I'd"
+        },
+        {
+          "voice": "george",
+          "text": "I'll"
+        },
+        {
+          "voice": "george",
+          "text": "I'm"
+        },
+        {
+          "voice": "george",
+          "text": "I've"
+        },
+        {
+          "voice": "george",
+          "text": "idea"
+        },
+        {
+          "voice": "george",
+          "text": "if"
+        },
+        {
+          "voice": "george",
+          "text": "imagine"
+        },
+        {
+          "voice": "george",
+          "text": "improve"
+        },
+        {
+          "voice": "george",
+          "text": "improved"
+        },
+        {
+          "voice": "george",
+          "text": "in"
+        },
+        {
+          "voice": "george",
+          "text": "increase"
+        },
+        {
+          "voice": "george",
+          "text": "inside"
+        },
+        {
+          "voice": "george",
+          "text": "into"
+        },
+        {
+          "voice": "george",
+          "text": "intonation"
+        },
+        {
+          "voice": "george",
+          "text": "invite"
+        },
+        {
+          "voice": "george",
+          "text": "is"
+        },
+        {
+          "voice": "george",
+          "text": "isn't"
+        },
+        {
+          "voice": "george",
+          "text": "it"
+        },
+        {
+          "voice": "george",
+          "text": "it'll"
+        },
+        {
+          "voice": "george",
+          "text": "it's"
+        },
+        {
+          "voice": "george",
+          "text": "item"
+        },
+        {
+          "voice": "george",
+          "text": "items"
+        }
+      ]
+    },
+    {
+      "id": "gloss-j",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "job"
+        },
+        {
+          "voice": "george",
+          "text": "joke"
+        },
+        {
+          "voice": "george",
+          "text": "joking"
+        },
+        {
+          "voice": "george",
+          "text": "just"
+        }
+      ]
+    },
+    {
+      "id": "gloss-k",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "keep"
+        },
+        {
+          "voice": "george",
+          "text": "keeps"
+        },
+        {
+          "voice": "george",
+          "text": "kid"
+        },
+        {
+          "voice": "george",
+          "text": "kids"
+        },
+        {
+          "voice": "george",
+          "text": "kiln"
+        },
+        {
+          "voice": "george",
+          "text": "kind"
+        },
+        {
+          "voice": "george",
+          "text": "kitchen"
+        },
+        {
+          "voice": "george",
+          "text": "knew"
+        },
+        {
+          "voice": "george",
+          "text": "know"
+        },
+        {
+          "voice": "george",
+          "text": "known"
+        },
+        {
+          "voice": "george",
+          "text": "knows"
+        }
+      ]
+    },
+    {
+      "id": "gloss-l",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "lamp"
+        },
+        {
+          "voice": "george",
+          "text": "lamps"
+        },
+        {
+          "voice": "george",
+          "text": "last"
+        },
+        {
+          "voice": "george",
+          "text": "late"
+        },
+        {
+          "voice": "george",
+          "text": "lately"
+        },
+        {
+          "voice": "george",
+          "text": "laugh"
+        },
+        {
+          "voice": "george",
+          "text": "laughed"
+        },
+        {
+          "voice": "george",
+          "text": "learn"
+        },
+        {
+          "voice": "george",
+          "text": "learning"
+        },
+        {
+          "voice": "george",
+          "text": "learnt"
+        },
+        {
+          "voice": "george",
+          "text": "least"
+        },
+        {
+          "voice": "george",
+          "text": "leave"
+        },
+        {
+          "voice": "george",
+          "text": "left"
+        },
+        {
+          "voice": "george",
+          "text": "lesson"
+        },
+        {
+          "voice": "george",
+          "text": "lessons"
+        },
+        {
+          "voice": "george",
+          "text": "let's"
+        },
+        {
+          "voice": "george",
+          "text": "life"
+        },
+        {
+          "voice": "george",
+          "text": "light"
+        },
+        {
+          "voice": "george",
+          "text": "lights"
+        },
+        {
+          "voice": "george",
+          "text": "like"
+        },
+        {
+          "voice": "george",
+          "text": "likes"
+        },
+        {
+          "voice": "george",
+          "text": "Lisbon"
+        },
+        {
+          "voice": "george",
+          "text": "little"
+        },
+        {
+          "voice": "george",
+          "text": "live"
+        },
+        {
+          "voice": "george",
+          "text": "lived"
+        },
+        {
+          "voice": "george",
+          "text": "lives"
+        },
+        {
+          "voice": "george",
+          "text": "living"
+        },
+        {
+          "voice": "george",
+          "text": "ll"
+        },
+        {
+          "voice": "george",
+          "text": "local"
+        },
+        {
+          "voice": "george",
+          "text": "London"
+        },
+        {
+          "voice": "george",
+          "text": "long"
+        },
+        {
+          "voice": "george",
+          "text": "look"
+        },
+        {
+          "voice": "george",
+          "text": "looking"
+        },
+        {
+          "voice": "george",
+          "text": "lose"
+        },
+        {
+          "voice": "george",
+          "text": "lost"
+        },
+        {
+          "voice": "george",
+          "text": "lot"
+        },
+        {
+          "voice": "george",
+          "text": "love"
+        },
+        {
+          "voice": "george",
+          "text": "luckily"
+        },
+        {
+          "voice": "george",
+          "text": "luggage"
+        }
+      ]
+    },
+    {
+      "id": "gloss-m",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "machine"
+        },
+        {
+          "voice": "george",
+          "text": "made"
+        },
+        {
+          "voice": "george",
+          "text": "make"
+        },
+        {
+          "voice": "george",
+          "text": "makes"
+        },
+        {
+          "voice": "george",
+          "text": "making"
+        },
+        {
+          "voice": "george",
+          "text": "man"
+        },
+        {
+          "voice": "george",
+          "text": "manager"
+        },
+        {
+          "voice": "george",
+          "text": "Manchester"
+        },
+        {
+          "voice": "george",
+          "text": "many"
+        },
+        {
+          "voice": "george",
+          "text": "map"
+        },
+        {
+          "voice": "george",
+          "text": "March"
+        },
+        {
+          "voice": "george",
+          "text": "Marta"
+        },
+        {
+          "voice": "george",
+          "text": "may"
+        },
+        {
+          "voice": "george",
+          "text": "maybe"
+        },
+        {
+          "voice": "george",
+          "text": "me"
+        },
+        {
+          "voice": "george",
+          "text": "mean"
+        },
+        {
+          "voice": "george",
+          "text": "meaning"
+        },
+        {
+          "voice": "george",
+          "text": "meanings"
+        },
+        {
+          "voice": "george",
+          "text": "mechanic"
+        },
+        {
+          "voice": "george",
+          "text": "meet"
+        },
+        {
+          "voice": "george",
+          "text": "met"
+        },
+        {
+          "voice": "george",
+          "text": "metal"
+        },
+        {
+          "voice": "george",
+          "text": "midnight"
+        },
+        {
+          "voice": "george",
+          "text": "might"
+        },
+        {
+          "voice": "george",
+          "text": "minute"
+        },
+        {
+          "voice": "george",
+          "text": "minutes"
+        },
+        {
+          "voice": "george",
+          "text": "miss"
+        },
+        {
+          "voice": "george",
+          "text": "missed"
+        },
+        {
+          "voice": "george",
+          "text": "mix"
+        },
+        {
+          "voice": "george",
+          "text": "mixed"
+        },
+        {
+          "voice": "george",
+          "text": "module"
+        },
+        {
+          "voice": "george",
+          "text": "modules"
+        },
+        {
+          "voice": "george",
+          "text": "moment"
+        },
+        {
+          "voice": "george",
+          "text": "moments"
+        },
+        {
+          "voice": "george",
+          "text": "Monday"
+        },
+        {
+          "voice": "george",
+          "text": "money"
+        },
+        {
+          "voice": "george",
+          "text": "month"
+        },
+        {
+          "voice": "george",
+          "text": "months"
+        },
+        {
+          "voice": "george",
+          "text": "more"
+        },
+        {
+          "voice": "george",
+          "text": "morning"
+        },
+        {
+          "voice": "george",
+          "text": "most"
+        },
+        {
+          "voice": "george",
+          "text": "mould"
+        },
+        {
+          "voice": "george",
+          "text": "move"
+        },
+        {
+          "voice": "george",
+          "text": "moved"
+        },
+        {
+          "voice": "george",
+          "text": "much"
+        },
+        {
+          "voice": "george",
+          "text": "mum"
+        },
+        {
+          "voice": "george",
+          "text": "music"
+        },
+        {
+          "voice": "george",
+          "text": "must"
+        },
+        {
+          "voice": "george",
+          "text": "my"
+        }
+      ]
+    },
+    {
+      "id": "gloss-n",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "native"
+        },
+        {
+          "voice": "george",
+          "text": "near"
+        },
+        {
+          "voice": "george",
+          "text": "nearby"
+        },
+        {
+          "voice": "george",
+          "text": "nearer"
+        },
+        {
+          "voice": "george",
+          "text": "nearly"
+        },
+        {
+          "voice": "george",
+          "text": "need"
+        },
+        {
+          "voice": "george",
+          "text": "neighbour"
+        },
+        {
+          "voice": "george",
+          "text": "neighbour's"
+        },
+        {
+          "voice": "george",
+          "text": "neighbourhood"
+        },
+        {
+          "voice": "george",
+          "text": "neighbours"
+        },
+        {
+          "voice": "george",
+          "text": "nervous"
+        },
+        {
+          "voice": "george",
+          "text": "never"
+        },
+        {
+          "voice": "george",
+          "text": "new"
+        },
+        {
+          "voice": "george",
+          "text": "next"
+        },
+        {
+          "voice": "george",
+          "text": "nice"
+        },
+        {
+          "voice": "george",
+          "text": "night"
+        },
+        {
+          "voice": "george",
+          "text": "nine"
+        },
+        {
+          "voice": "george",
+          "text": "no"
+        },
+        {
+          "voice": "george",
+          "text": "north"
+        },
+        {
+          "voice": "george",
+          "text": "not"
+        },
+        {
+          "voice": "george",
+          "text": "now"
+        },
+        {
+          "voice": "george",
+          "text": "number"
+        },
+        {
+          "voice": "george",
+          "text": "numbers"
+        }
+      ]
+    },
+    {
+      "id": "gloss-o",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "October"
+        },
+        {
+          "voice": "george",
+          "text": "of"
+        },
+        {
+          "voice": "george",
+          "text": "off"
+        },
+        {
+          "voice": "george",
+          "text": "offer"
+        },
+        {
+          "voice": "george",
+          "text": "offered"
+        },
+        {
+          "voice": "george",
+          "text": "often"
+        },
+        {
+          "voice": "george",
+          "text": "oh"
+        },
+        {
+          "voice": "george",
+          "text": "old"
+        },
+        {
+          "voice": "george",
+          "text": "on"
+        },
+        {
+          "voice": "george",
+          "text": "once"
+        },
+        {
+          "voice": "george",
+          "text": "one"
+        },
+        {
+          "voice": "george",
+          "text": "ones"
+        },
+        {
+          "voice": "george",
+          "text": "online"
+        },
+        {
+          "voice": "george",
+          "text": "only"
+        },
+        {
+          "voice": "george",
+          "text": "open"
+        },
+        {
+          "voice": "george",
+          "text": "opened"
+        },
+        {
+          "voice": "george",
+          "text": "or"
+        },
+        {
+          "voice": "george",
+          "text": "order"
+        },
+        {
+          "voice": "george",
+          "text": "ordered"
+        },
+        {
+          "voice": "george",
+          "text": "other"
+        },
+        {
+          "voice": "george",
+          "text": "our"
+        },
+        {
+          "voice": "george",
+          "text": "ours"
+        },
+        {
+          "voice": "george",
+          "text": "out"
+        },
+        {
+          "voice": "george",
+          "text": "outside"
+        },
+        {
+          "voice": "george",
+          "text": "over"
+        },
+        {
+          "voice": "george",
+          "text": "overnight"
+        },
+        {
+          "voice": "george",
+          "text": "owner"
+        },
+        {
+          "voice": "george",
+          "text": "owner's"
+        }
+      ]
+    },
+    {
+      "id": "gloss-p",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "paint"
+        },
+        {
+          "voice": "george",
+          "text": "painted"
+        },
+        {
+          "voice": "george",
+          "text": "parking"
+        },
+        {
+          "voice": "george",
+          "text": "part"
+        },
+        {
+          "voice": "george",
+          "text": "particle"
+        },
+        {
+          "voice": "george",
+          "text": "particles"
+        },
+        {
+          "voice": "george",
+          "text": "parts"
+        },
+        {
+          "voice": "george",
+          "text": "pass"
+        },
+        {
+          "voice": "george",
+          "text": "passing"
+        },
+        {
+          "voice": "george",
+          "text": "passive"
+        },
+        {
+          "voice": "george",
+          "text": "pattern"
+        },
+        {
+          "voice": "george",
+          "text": "patterns"
+        },
+        {
+          "voice": "george",
+          "text": "people"
+        },
+        {
+          "voice": "george",
+          "text": "perfect"
+        },
+        {
+          "voice": "george",
+          "text": "pho-to-gra-phy"
+        },
+        {
+          "voice": "george",
+          "text": "phone"
+        },
+        {
+          "voice": "george",
+          "text": "photo"
+        },
+        {
+          "voice": "george",
+          "text": "photography"
+        },
+        {
+          "voice": "george",
+          "text": "photos"
+        },
+        {
+          "voice": "george",
+          "text": "phrasal"
+        },
+        {
+          "voice": "george",
+          "text": "pick"
+        },
+        {
+          "voice": "george",
+          "text": "picked"
+        },
+        {
+          "voice": "george",
+          "text": "place"
+        },
+        {
+          "voice": "george",
+          "text": "places"
+        },
+        {
+          "voice": "george",
+          "text": "plan"
+        },
+        {
+          "voice": "george",
+          "text": "plane"
+        },
+        {
+          "voice": "george",
+          "text": "platform"
+        },
+        {
+          "voice": "george",
+          "text": "play"
+        },
+        {
+          "voice": "george",
+          "text": "plays"
+        },
+        {
+          "voice": "george",
+          "text": "Porto"
+        },
+        {
+          "voice": "george",
+          "text": "Portugal"
+        },
+        {
+          "voice": "george",
+          "text": "portuguese"
+        },
+        {
+          "voice": "george",
+          "text": "pour"
+        },
+        {
+          "voice": "george",
+          "text": "poured"
+        },
+        {
+          "voice": "george",
+          "text": "Prague"
+        },
+        {
+          "voice": "george",
+          "text": "present"
+        },
+        {
+          "voice": "george",
+          "text": "press"
+        },
+        {
+          "voice": "george",
+          "text": "pressed"
+        },
+        {
+          "voice": "george",
+          "text": "pressure"
+        },
+        {
+          "voice": "george",
+          "text": "pro-duc-tion"
+        },
+        {
+          "voice": "george",
+          "text": "probably"
+        },
+        {
+          "voice": "george",
+          "text": "problem"
+        },
+        {
+          "voice": "george",
+          "text": "process"
+        },
+        {
+          "voice": "george",
+          "text": "produce"
+        },
+        {
+          "voice": "george",
+          "text": "produced"
+        },
+        {
+          "voice": "george",
+          "text": "producer"
+        },
+        {
+          "voice": "george",
+          "text": "product"
+        },
+        {
+          "voice": "george",
+          "text": "production"
+        },
+        {
+          "voice": "george",
+          "text": "productivity"
+        },
+        {
+          "voice": "george",
+          "text": "put"
+        }
+      ]
+    },
+    {
+      "id": "gloss-q",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "question"
+        },
+        {
+          "voice": "george",
+          "text": "questions"
+        },
+        {
+          "voice": "george",
+          "text": "quickly"
+        },
+        {
+          "voice": "george",
+          "text": "quiet"
+        },
+        {
+          "voice": "george",
+          "text": "quite"
+        }
+      ]
+    },
+    {
+      "id": "gloss-r",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "rain"
+        },
+        {
+          "voice": "george",
+          "text": "rainy"
+        },
+        {
+          "voice": "george",
+          "text": "ran"
+        },
+        {
+          "voice": "george",
+          "text": "rang"
+        },
+        {
+          "voice": "george",
+          "text": "ready"
+        },
+        {
+          "voice": "george",
+          "text": "real"
+        },
+        {
+          "voice": "george",
+          "text": "realise"
+        },
+        {
+          "voice": "george",
+          "text": "realised"
+        },
+        {
+          "voice": "george",
+          "text": "really"
+        },
+        {
+          "voice": "george",
+          "text": "recently"
+        },
+        {
+          "voice": "george",
+          "text": "record"
+        },
+        {
+          "voice": "george",
+          "text": "report"
+        },
+        {
+          "voice": "george",
+          "text": "right"
+        },
+        {
+          "voice": "george",
+          "text": "ring"
+        },
+        {
+          "voice": "george",
+          "text": "rise"
+        },
+        {
+          "voice": "george",
+          "text": "risen"
+        },
+        {
+          "voice": "george",
+          "text": "river"
+        },
+        {
+          "voice": "george",
+          "text": "room"
+        },
+        {
+          "voice": "george",
+          "text": "rubric"
+        },
+        {
+          "voice": "george",
+          "text": "rule"
+        },
+        {
+          "voice": "george",
+          "text": "run"
+        },
+        {
+          "voice": "george",
+          "text": "running"
+        }
+      ]
+    },
+    {
+      "id": "gloss-s",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "said"
+        },
+        {
+          "voice": "george",
+          "text": "sail"
+        },
+        {
+          "voice": "george",
+          "text": "salt"
+        },
+        {
+          "voice": "george",
+          "text": "same"
+        },
+        {
+          "voice": "george",
+          "text": "sand"
+        },
+        {
+          "voice": "george",
+          "text": "sat"
+        },
+        {
+          "voice": "george",
+          "text": "Saturday"
+        },
+        {
+          "voice": "george",
+          "text": "say"
+        },
+        {
+          "voice": "george",
+          "text": "says"
+        },
+        {
+          "voice": "george",
+          "text": "school"
+        },
+        {
+          "voice": "george",
+          "text": "science"
+        },
+        {
+          "voice": "george",
+          "text": "scientist"
+        },
+        {
+          "voice": "george",
+          "text": "sea"
+        },
+        {
+          "voice": "george",
+          "text": "seat"
+        },
+        {
+          "voice": "george",
+          "text": "see"
+        },
+        {
+          "voice": "george",
+          "text": "seeing"
+        },
+        {
+          "voice": "george",
+          "text": "seen"
+        },
+        {
+          "voice": "george",
+          "text": "sell"
+        },
+        {
+          "voice": "george",
+          "text": "selling"
+        },
+        {
+          "voice": "george",
+          "text": "send"
+        },
+        {
+          "voice": "george",
+          "text": "sent"
+        },
+        {
+          "voice": "george",
+          "text": "sentence"
+        },
+        {
+          "voice": "george",
+          "text": "sentences"
+        },
+        {
+          "voice": "george",
+          "text": "September"
+        },
+        {
+          "voice": "george",
+          "text": "set"
+        },
+        {
+          "voice": "george",
+          "text": "settle"
+        },
+        {
+          "voice": "george",
+          "text": "settled"
+        },
+        {
+          "voice": "george",
+          "text": "shade"
+        },
+        {
+          "voice": "george",
+          "text": "shame"
+        },
+        {
+          "voice": "george",
+          "text": "shape"
+        },
+        {
+          "voice": "george",
+          "text": "shaped"
+        },
+        {
+          "voice": "george",
+          "text": "she"
+        },
+        {
+          "voice": "george",
+          "text": "she'd"
+        },
+        {
+          "voice": "george",
+          "text": "she'll"
+        },
+        {
+          "voice": "george",
+          "text": "she's"
+        },
+        {
+          "voice": "george",
+          "text": "sheet"
+        },
+        {
+          "voice": "george",
+          "text": "shine"
+        },
+        {
+          "voice": "george",
+          "text": "shop"
+        },
+        {
+          "voice": "george",
+          "text": "shops"
+        },
+        {
+          "voice": "george",
+          "text": "should"
+        },
+        {
+          "voice": "george",
+          "text": "show"
+        },
+        {
+          "voice": "george",
+          "text": "shown"
+        },
+        {
+          "voice": "george",
+          "text": "sightseeing"
+        },
+        {
+          "voice": "george",
+          "text": "since"
+        },
+        {
+          "voice": "george",
+          "text": "sister"
+        },
+        {
+          "voice": "george",
+          "text": "sisters"
+        },
+        {
+          "voice": "george",
+          "text": "sit"
+        },
+        {
+          "voice": "george",
+          "text": "sitting"
+        },
+        {
+          "voice": "george",
+          "text": "six"
+        },
+        {
+          "voice": "george",
+          "text": "slowly"
+        },
+        {
+          "voice": "george",
+          "text": "small"
+        },
+        {
+          "voice": "george",
+          "text": "snow"
+        },
+        {
+          "voice": "george",
+          "text": "so"
+        },
+        {
+          "voice": "george",
+          "text": "Sofia"
+        },
+        {
+          "voice": "george",
+          "text": "sold"
+        },
+        {
+          "voice": "george",
+          "text": "some"
+        },
+        {
+          "voice": "george",
+          "text": "someone"
+        },
+        {
+          "voice": "george",
+          "text": "something"
+        },
+        {
+          "voice": "george",
+          "text": "sometimes"
+        },
+        {
+          "voice": "george",
+          "text": "somewhere"
+        },
+        {
+          "voice": "george",
+          "text": "soon"
+        },
+        {
+          "voice": "george",
+          "text": "sooner"
+        },
+        {
+          "voice": "george",
+          "text": "sorry"
+        },
+        {
+          "voice": "george",
+          "text": "sound"
+        },
+        {
+          "voice": "george",
+          "text": "sounds"
+        },
+        {
+          "voice": "george",
+          "text": "south"
+        },
+        {
+          "voice": "george",
+          "text": "space"
+        },
+        {
+          "voice": "george",
+          "text": "speak"
+        },
+        {
+          "voice": "george",
+          "text": "spend"
+        },
+        {
+          "voice": "george",
+          "text": "spent"
+        },
+        {
+          "voice": "george",
+          "text": "split"
+        },
+        {
+          "voice": "george",
+          "text": "spoke"
+        },
+        {
+          "voice": "george",
+          "text": "spring"
+        },
+        {
+          "voice": "george",
+          "text": "stand"
+        },
+        {
+          "voice": "george",
+          "text": "standing"
+        },
+        {
+          "voice": "george",
+          "text": "start"
+        },
+        {
+          "voice": "george",
+          "text": "started"
+        },
+        {
+          "voice": "george",
+          "text": "station"
+        },
+        {
+          "voice": "george",
+          "text": "stay"
+        },
+        {
+          "voice": "george",
+          "text": "step"
+        },
+        {
+          "voice": "george",
+          "text": "steps"
+        },
+        {
+          "voice": "george",
+          "text": "still"
+        },
+        {
+          "voice": "george",
+          "text": "stop"
+        },
+        {
+          "voice": "george",
+          "text": "stopped"
+        },
+        {
+          "voice": "george",
+          "text": "story"
+        },
+        {
+          "voice": "george",
+          "text": "street"
+        },
+        {
+          "voice": "george",
+          "text": "streets"
+        },
+        {
+          "voice": "george",
+          "text": "string"
+        },
+        {
+          "voice": "george",
+          "text": "strong"
+        },
+        {
+          "voice": "george",
+          "text": "stronger"
+        },
+        {
+          "voice": "george",
+          "text": "summer"
+        },
+        {
+          "voice": "george",
+          "text": "summers"
+        },
+        {
+          "voice": "george",
+          "text": "sun"
+        },
+        {
+          "voice": "george",
+          "text": "Sunday"
+        },
+        {
+          "voice": "george",
+          "text": "sure"
+        },
+        {
+          "voice": "george",
+          "text": "swam"
+        },
+        {
+          "voice": "george",
+          "text": "swim"
+        }
+      ]
+    },
+    {
+      "id": "gloss-t",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "t"
+        },
+        {
+          "voice": "george",
+          "text": "table"
+        },
+        {
+          "voice": "george",
+          "text": "tables"
+        },
+        {
+          "voice": "george",
+          "text": "take"
+        },
+        {
+          "voice": "george",
+          "text": "taken"
+        },
+        {
+          "voice": "george",
+          "text": "takes"
+        },
+        {
+          "voice": "george",
+          "text": "taking"
+        },
+        {
+          "voice": "george",
+          "text": "talk"
+        },
+        {
+          "voice": "george",
+          "text": "talking"
+        },
+        {
+          "voice": "george",
+          "text": "task"
+        },
+        {
+          "voice": "george",
+          "text": "tasks"
+        },
+        {
+          "voice": "george",
+          "text": "taxi"
+        },
+        {
+          "voice": "george",
+          "text": "team"
+        },
+        {
+          "voice": "george",
+          "text": "technology"
+        },
+        {
+          "voice": "george",
+          "text": "tell"
+        },
+        {
+          "voice": "george",
+          "text": "ten"
+        },
+        {
+          "voice": "george",
+          "text": "test"
+        },
+        {
+          "voice": "george",
+          "text": "tested"
+        },
+        {
+          "voice": "george",
+          "text": "text"
+        },
+        {
+          "voice": "george",
+          "text": "thanks"
+        },
+        {
+          "voice": "george",
+          "text": "that"
+        },
+        {
+          "voice": "george",
+          "text": "that's"
+        },
+        {
+          "voice": "george",
+          "text": "the"
+        },
+        {
+          "voice": "george",
+          "text": "them"
+        },
+        {
+          "voice": "george",
+          "text": "then"
+        },
+        {
+          "voice": "george",
+          "text": "there"
+        },
+        {
+          "voice": "george",
+          "text": "these"
+        },
+        {
+          "voice": "george",
+          "text": "they"
+        },
+        {
+          "voice": "george",
+          "text": "they'll"
+        },
+        {
+          "voice": "george",
+          "text": "they're"
+        },
+        {
+          "voice": "george",
+          "text": "they've"
+        },
+        {
+          "voice": "george",
+          "text": "think"
+        },
+        {
+          "voice": "george",
+          "text": "thinking"
+        },
+        {
+          "voice": "george",
+          "text": "this"
+        },
+        {
+          "voice": "george",
+          "text": "those"
+        },
+        {
+          "voice": "george",
+          "text": "thought"
+        },
+        {
+          "voice": "george",
+          "text": "thousand"
+        },
+        {
+          "voice": "george",
+          "text": "thousands"
+        },
+        {
+          "voice": "george",
+          "text": "three"
+        },
+        {
+          "voice": "george",
+          "text": "through"
+        },
+        {
+          "voice": "george",
+          "text": "throw"
+        },
+        {
+          "voice": "george",
+          "text": "thrown"
+        },
+        {
+          "voice": "george",
+          "text": "tile"
+        },
+        {
+          "voice": "george",
+          "text": "tiles"
+        },
+        {
+          "voice": "george",
+          "text": "time"
+        },
+        {
+          "voice": "george",
+          "text": "timer"
+        },
+        {
+          "voice": "george",
+          "text": "tiny"
+        },
+        {
+          "voice": "george",
+          "text": "tired"
+        },
+        {
+          "voice": "george",
+          "text": "to"
+        },
+        {
+          "voice": "george",
+          "text": "today"
+        },
+        {
+          "voice": "george",
+          "text": "together"
+        },
+        {
+          "voice": "george",
+          "text": "told"
+        },
+        {
+          "voice": "george",
+          "text": "tomorrow"
+        },
+        {
+          "voice": "george",
+          "text": "tonight"
+        },
+        {
+          "voice": "george",
+          "text": "too"
+        },
+        {
+          "voice": "george",
+          "text": "took"
+        },
+        {
+          "voice": "george",
+          "text": "top"
+        },
+        {
+          "voice": "george",
+          "text": "towards"
+        },
+        {
+          "voice": "george",
+          "text": "town"
+        },
+        {
+          "voice": "george",
+          "text": "train"
+        },
+        {
+          "voice": "george",
+          "text": "translation"
+        },
+        {
+          "voice": "george",
+          "text": "travel"
+        },
+        {
+          "voice": "george",
+          "text": "travelled"
+        },
+        {
+          "voice": "george",
+          "text": "tried"
+        },
+        {
+          "voice": "george",
+          "text": "trip"
+        },
+        {
+          "voice": "george",
+          "text": "try"
+        },
+        {
+          "voice": "george",
+          "text": "turn"
+        },
+        {
+          "voice": "george",
+          "text": "turned"
+        },
+        {
+          "voice": "george",
+          "text": "twenty"
+        },
+        {
+          "voice": "george",
+          "text": "twice"
+        },
+        {
+          "voice": "george",
+          "text": "two"
+        }
+      ]
+    },
+    {
+      "id": "gloss-u",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Uk"
+        },
+        {
+          "voice": "george",
+          "text": "umbrella"
+        },
+        {
+          "voice": "george",
+          "text": "understand"
+        },
+        {
+          "voice": "george",
+          "text": "understood"
+        },
+        {
+          "voice": "george",
+          "text": "unforgettable"
+        },
+        {
+          "voice": "george",
+          "text": "university"
+        },
+        {
+          "voice": "george",
+          "text": "until"
+        },
+        {
+          "voice": "george",
+          "text": "up"
+        },
+        {
+          "voice": "george",
+          "text": "upstairs"
+        },
+        {
+          "voice": "george",
+          "text": "us"
+        },
+        {
+          "voice": "george",
+          "text": "use"
+        },
+        {
+          "voice": "george",
+          "text": "used"
+        },
+        {
+          "voice": "george",
+          "text": "usually"
+        }
+      ]
+    },
+    {
+      "id": "gloss-v",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "ve"
+        },
+        {
+          "voice": "george",
+          "text": "verb"
+        },
+        {
+          "voice": "george",
+          "text": "verbs"
+        },
+        {
+          "voice": "george",
+          "text": "very"
+        },
+        {
+          "voice": "george",
+          "text": "view"
+        },
+        {
+          "voice": "george",
+          "text": "village"
+        },
+        {
+          "voice": "george",
+          "text": "visit"
+        },
+        {
+          "voice": "george",
+          "text": "visited"
+        }
+      ]
+    },
+    {
+      "id": "gloss-w",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "wait"
+        },
+        {
+          "voice": "george",
+          "text": "waited"
+        },
+        {
+          "voice": "george",
+          "text": "waiting"
+        },
+        {
+          "voice": "george",
+          "text": "walk"
+        },
+        {
+          "voice": "george",
+          "text": "walked"
+        },
+        {
+          "voice": "george",
+          "text": "walking"
+        },
+        {
+          "voice": "george",
+          "text": "want"
+        },
+        {
+          "voice": "george",
+          "text": "wanted"
+        },
+        {
+          "voice": "george",
+          "text": "was"
+        },
+        {
+          "voice": "george",
+          "text": "wasn't"
+        },
+        {
+          "voice": "george",
+          "text": "water"
+        },
+        {
+          "voice": "george",
+          "text": "way"
+        },
+        {
+          "voice": "george",
+          "text": "we"
+        },
+        {
+          "voice": "george",
+          "text": "we'd"
+        },
+        {
+          "voice": "george",
+          "text": "we'll"
+        },
+        {
+          "voice": "george",
+          "text": "we've"
+        },
+        {
+          "voice": "george",
+          "text": "weather"
+        },
+        {
+          "voice": "george",
+          "text": "week"
+        },
+        {
+          "voice": "george",
+          "text": "weekend"
+        },
+        {
+          "voice": "george",
+          "text": "weekly"
+        },
+        {
+          "voice": "george",
+          "text": "weeks"
+        },
+        {
+          "voice": "george",
+          "text": "welcome"
+        },
+        {
+          "voice": "george",
+          "text": "well"
+        },
+        {
+          "voice": "george",
+          "text": "went"
+        },
+        {
+          "voice": "george",
+          "text": "were"
+        },
+        {
+          "voice": "george",
+          "text": "weren"
+        },
+        {
+          "voice": "george",
+          "text": "weren't"
+        },
+        {
+          "voice": "george",
+          "text": "what"
+        },
+        {
+          "voice": "george",
+          "text": "what's"
+        },
+        {
+          "voice": "george",
+          "text": "when"
+        },
+        {
+          "voice": "george",
+          "text": "where"
+        },
+        {
+          "voice": "george",
+          "text": "which"
+        },
+        {
+          "voice": "george",
+          "text": "while"
+        },
+        {
+          "voice": "george",
+          "text": "white"
+        },
+        {
+          "voice": "george",
+          "text": "who"
+        },
+        {
+          "voice": "george",
+          "text": "whole"
+        },
+        {
+          "voice": "george",
+          "text": "will"
+        },
+        {
+          "voice": "george",
+          "text": "win"
+        },
+        {
+          "voice": "george",
+          "text": "wind"
+        },
+        {
+          "voice": "george",
+          "text": "wire"
+        },
+        {
+          "voice": "george",
+          "text": "wires"
+        },
+        {
+          "voice": "george",
+          "text": "wish"
+        },
+        {
+          "voice": "george",
+          "text": "with"
+        },
+        {
+          "voice": "george",
+          "text": "won"
+        },
+        {
+          "voice": "george",
+          "text": "wooden"
+        },
+        {
+          "voice": "george",
+          "text": "word"
+        },
+        {
+          "voice": "george",
+          "text": "words"
+        },
+        {
+          "voice": "george",
+          "text": "work"
+        },
+        {
+          "voice": "george",
+          "text": "worked"
+        },
+        {
+          "voice": "george",
+          "text": "working"
+        },
+        {
+          "voice": "george",
+          "text": "workshop"
+        },
+        {
+          "voice": "george",
+          "text": "world"
+        },
+        {
+          "voice": "george",
+          "text": "would"
+        },
+        {
+          "voice": "george",
+          "text": "wouldn't"
+        },
+        {
+          "voice": "george",
+          "text": "write"
+        },
+        {
+          "voice": "george",
+          "text": "written"
+        }
+      ]
+    },
+    {
+      "id": "gloss-y",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "year"
+        },
+        {
+          "voice": "george",
+          "text": "years"
+        },
+        {
+          "voice": "george",
+          "text": "yeast"
+        },
+        {
+          "voice": "george",
+          "text": "yes"
+        },
+        {
+          "voice": "george",
+          "text": "yesterday"
+        },
+        {
+          "voice": "george",
+          "text": "yet"
+        },
+        {
+          "voice": "george",
+          "text": "you"
+        },
+        {
+          "voice": "george",
+          "text": "you'd"
+        },
+        {
+          "voice": "george",
+          "text": "you're"
+        },
+        {
+          "voice": "george",
+          "text": "your"
+        }
+      ]
+    }
+  ]
+}

@@ -5,10 +5,12 @@
 // the browser streams and decodes the Opus file itself.
 
 import { h } from '../../core/dom';
-import { fmt, t } from '../../core/i18n';
+import { fmt, lang, t } from '../../core/i18n';
 import type { Mounted } from '../../core/types';
 import { clipUrl, lastWordBefore, loadSidecar, loopJump, SPEEDS, stepSpeed, type Sidecar } from './clip';
 import { S } from './strings';
+import { S as L } from '../lang/strings';
+import { closeGloss, showGloss } from '../lang/gloss';
 import './audio.css';
 
 export interface PlayerOptions {
@@ -20,6 +22,13 @@ export interface PlayerOptions {
   speakers?: Record<string, string>;
   /** Limit on how many times playback may start (dictation); unlimited when absent. */
   maxPlays?: number;
+  /**
+   * Tap a word of the transcript to see its meaning and hear it (lang/gloss.ts);
+   * on by default. Off: a tap jumps to the word and plays from there.
+   */
+  gloss?: boolean;
+  /** A translation of the whole clip into Russian, folded under the transcript in the Russian interface only. */
+  translation?: string;
   /** A smaller player: no waveform, no loop controls (a word card, a dialogue line). */
   compact?: boolean;
   onPlay?(): void;
@@ -67,6 +76,10 @@ export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
   const textBtn = h('button.btn.ghost.au-text-btn', { type: 'button', 'aria-expanded': String(o.transcript === 'shown') }, t(o.transcript === 'shown' ? S.hideText : S.showText));
   const playsLine = h('span.au-plays.small.muted');
   const transcript = h('div.au-transcript', { hidden: o.transcript !== 'shown' });
+  const glossOn = o.gloss !== false;
+  if (glossOn) transcript.append(h('p.small.muted.au-gloss-hint', {}, t(L.glossHint)));
+  // The translation is for the Russian interface: the English one has no other language to offer.
+  if (o.translation && lang() === 'ru') transcript.append(h('details.au-translation', {}, h('summary', {}, t(L.translation)), ...o.translation.split(/\n\s*\n/).map((x) => h('p', {}, x))));
   const status = h('p.au-status.small', { role: 'status' });
   const spans: HTMLElement[] = [];
 
@@ -151,15 +164,24 @@ export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
     canvas.setAttribute('aria-valuemax', String(Math.round(sc.duration)));
     let line = -1;
     let p: HTMLElement | null = null;
+    const after = transcript.querySelector('.au-translation');
     sc.words.forEach((w) => {
       if (w.line !== line) {
         line = w.line;
         const who = sc.lines[line]?.speaker;
         p = h('p.au-line', {}, o.speakers && who ? h('span.au-speaker', {}, `${o.speakers[who] ?? who}: `) : null);
-        transcript.append(p);
+        transcript.insertBefore(p, after);
       }
-      const span = h('span.au-word', { 'data-s': w.s }, w.w);
-      span.addEventListener('click', () => { audio.currentTime = w.s; void doPlay(); });
+      const span = h(`span.au-word${glossOn ? '.lg-w' : ''}`, { 'data-s': w.s }, w.w);
+      const playHere = () => { audio.currentTime = w.s; void doPlay(); };
+      span.addEventListener('click', () => {
+        if (!glossOn) return playHere();
+        void showGloss(span, {
+          course: o.course,
+          soundOf: () => ({ clip: o.clip, s: w.s, e: w.e }),
+          extra: (_sp, close) => { const b = h('button.btn.ghost', { type: 'button' }, t(L.playFromHere)); b.addEventListener('click', () => { close(); playHere(); }); return b; },
+        });
+      });
       spans.push(span);
       p!.append(span, ' ');
     });
@@ -288,6 +310,7 @@ export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
     pause,
     dispose() {
       disposed = true;
+      closeGloss();
       cancelAnimationFrame(raf);
       ro?.disconnect();
       audio.pause();

@@ -23,7 +23,7 @@ export const quiz = (id: string, items: QuizItem[]): Section => ({ id, kind: 'qu
  */
 export const forms = (id: string, task: Bi, textWithGaps: string, cued: Cued[] = []): Section[] => [
   { id: `${id}-task`, kind: 'text', step: 'try', body: task },
-  { id, kind: 'widget', step: 'practice', widget: 'lang.gaps', props: { text: cued.length ? withCues(textWithGaps, cued) : textWithGaps } },
+  { id, kind: 'widget', step: 'practice', widget: 'lang.gaps', props: { course: BLOCK, text: cued.length ? withCues(textWithGaps, cued) : textWithGaps } },
 ];
 
 /**
