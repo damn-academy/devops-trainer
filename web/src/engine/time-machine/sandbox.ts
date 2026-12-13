@@ -36,6 +36,7 @@ const L = {
   } as Record<string, Bi>)[part] ?? bi('Загружаем…', 'Loading…'),
   starting: bi('Запускаются apiserver, controller-manager и скедулер…', 'Starting the apiserver, controller-manager and scheduler…'),
   nodes: bi('Control plane отвечает. Подключаем три узла…', 'The control plane answers. Connecting three nodes…'),
+  account: bi('Узлы подключены. Ждём, пока controller-manager создаст служебную учётную запись default: без неё API-сервер не примет ни одного пода…', 'The nodes are connected. Waiting for the controller-manager to create the default service account: the apiserver admits no pod without it…'),
   ready: (v: string, s: number) => bi(`Kubernetes ${v} работает в этой вкладке, запуск занял ${s} с. Наберите первую команду в терминале.`, `Kubernetes ${v} runs in this tab; it started in ${s} s. Type the first command in the terminal.`),
   failed: bi('Control plane не запустился', 'The control plane did not start'),
   terminal: bi('Терминал', 'Terminal'),
@@ -152,6 +153,16 @@ export function mountSandbox(root: HTMLElement, version: string, o: SandboxOptio
       const nodes = await session.nodes;
       const http = httpOver(dialer(rt, rt.info().apiserver));
       const apiVersion = nodes.core.apiVersion;
+      // The ServiceAccount admission plugin rejects pods until the controller-manager has created
+      // the namespace's default account, a few seconds after start; wait for it, at most 60 s.
+      if (apiVersion === 'v1') {
+        status.textContent = t(L.account);
+        for (const end = performance.now() + 60_000; performance.now() < end && !disposed;) {
+          const r = await http('GET', '/api/v1/namespaces/default/serviceaccounts/default').catch(() => ({ status: 0 }));
+          if (r.status === 200) break;
+          await new Promise((res) => setTimeout(res, 500));
+        }
+      }
       const seenEvents = new Set<string>();
       let reading = false;
       const tick = async () => {
