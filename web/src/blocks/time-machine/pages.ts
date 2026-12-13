@@ -10,6 +10,8 @@ import { compareVersions, servedApiVersions, versionById, VERSIONS, type Era, ty
 import { landscapeHref, mapHref } from './maps/links';
 import { compareHref } from './maps/compare';
 import { fullDate as fullDateLabel } from './maps/labels';
+import { TASKS } from './tasks';
+import type { Task } from './tasks/types';
 import './time-machine.css';
 
 export const TOOL_TITLE = bi('Машина времени Kubernetes', 'Kubernetes Time Machine');
@@ -53,7 +55,7 @@ function shortDate(iso: string): string {
   return new Intl.DateTimeFormat(lang() === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d);
 }
 
-const crumbs = (here?: string) => h('nav.crumbs', {},
+export const crumbs = (here?: string) => h('nav.crumbs', {},
   h('a', { href: href({ name: 'home' }) }, t(bi('Начало', 'Start'))), ' › ',
   here ? h('a', { href: href({ name: 'time-machine' }) }, t(TOOL_TITLE)) : t(TOOL_TITLE),
   ...(here ? [' › ', here] : []));
@@ -107,6 +109,7 @@ export function timeMachinePage(): Page {
         h('a', { href: mapHref() }, t(bi('Карта функциональности →', 'Functionality map →'))),
         h('a', { href: compareHref({ versions: ['v0.2', 'v1.36'] }) }, t(bi('Сравнить любые версии →', 'Compare any versions →'))),
         h('a', { href: landscapeHref() }, t(bi('Карта проектов cloud native →', 'Cloud native landscape →'))))),
+    TASKS.length ? taskList(TASKS) : null,
     ...eras);
   void markPublished(el).catch(() => undefined);
   return { el };
@@ -121,6 +124,19 @@ function compareWith(id: string): HTMLElement {
     ...VERSIONS.filter((x) => x.id !== id).map((x) => h('option', { value: x.id, ...(x.id === other ? { selected: true } : {}) }, x.id))) as HTMLSelectElement;
   sel.addEventListener('change', () => link.setAttribute('href', compareHref({ versions: [id, sel.value] })));
   return h('span.tm-compare', {}, h('label', {}, t(fmt(bi('Сравнить {v} с', 'Compare {v} with'), { v: id })), ' ', sel), ' ', link);
+}
+
+/** The tasks that exist: each is one goal solved at every version where the way to solve it changed. */
+function taskList(tasks: Task[]): HTMLElement {
+  return h('section.tm-task-list', {},
+    h('h2', {}, t(bi('Задачи', 'Tasks'))),
+    h('p.tm-era-text', {}, t(bi(
+      'Каждая задача — одна практическая цель, которую можно решить в любой версии. На странице задачи ползунок проводит по версиям, а на остановках, где способ решения менялся, показано, что стало проще и что ломалось раньше.',
+      'Each task is one practical goal that can be reached in any version. On the task page a slider walks through the versions, and the stops where the way to solve it changed show what became easier and what used to break.'))),
+    h('ul.tm-task-items', {}, ...tasks.map((task) => h('li', {},
+      h('a', { href: href({ name: 'time-machine', view: 'task', task: task.id }), 'data-task': task.id }, t(task.title)),
+      h('p', {}, t(task.situation)),
+      h('p.tm-task-stops', {}, task.stops.map((s) => s.version).join(' → '))))));
 }
 
 function nodeWay(v: TMVersion): Bi {

@@ -8,7 +8,7 @@ import { clear, h } from '../../core/dom';
 import { bi, t, type Bi } from '../../core/i18n';
 import type { Mounted } from '../../core/types';
 import { versionById } from '../../blocks/time-machine/data/versions';
-import { firstCommands, examples } from './examples';
+import { firstCommands, examples, type Example } from './examples';
 import { devOverrides, publishedVersions, resolveSource } from './manifest';
 import { nodeProfile } from './nodes/profile';
 import { eventsPath, normalizeEvent } from './nodes/shapes';
@@ -66,19 +66,46 @@ function howto(version: string, type: (line: string) => void): HTMLElement {
 export interface SandboxOptions {
   /** Start without waiting for the button (the e2e test, a reload after switching versions). */
   autostart?: boolean;
+  /** Files for ~ in place of the version's example manifests (a task stop's manifests). */
+  files?: Example[];
+  /** Replaces the "how to use" panel; null leaves it out (the task page explains the commands itself). */
+  howto?: HTMLElement | null;
+  /** Called once the control plane, the nodes and the terminal are up. */
+  onReady?: (s: SandboxSession) => void;
 }
 
-export function mountSandbox(root: HTMLElement, version: string, o: SandboxOptions = {}): Mounted {
+/** What a page built around the sandbox gets once it is ready. */
+export interface SandboxSession {
+  rt: TimeMachineRuntime;
+  http: Http;
+  apiVersion: string;
+  shell: TMShellT;
+  /** Puts a line on the prompt; with run, presses Enter too. */
+  type(line: string, run?: boolean): void;
+  /** Called after every command the learner (or type with run) ran. */
+  onCommand(cb: (line: string, code: number) => void): void;
+}
+
+export interface SandboxHandle extends Mounted {
+  type(line: string, run?: boolean): void;
+}
+
+type TMShellT = import('./shell').TMShell;
+type Http = import('./nodes/kubelet').Http;
+type TimeMachineRuntime = import('./types').TimeMachineRuntime;
+
+export function mountSandbox(root: HTMLElement, version: string, o: SandboxOptions = {}): SandboxHandle {
   clear(root);
   let disposed = false;
   let stopAll = () => {};
-  let typeLine: (line: string) => void = () => {};
-  const pendingTyped: string[] = [];
+  let typeLine: (line: string, run?: boolean) => void = () => {};
+  const pendingTyped: [string, boolean][] = [];
+  const commandListeners: ((line: string, code: number) => void)[] = [];
   const status = h('p.tm-status', { role: 'status', 'aria-live': 'polite' }, t(L.checking));
   const btn = h('button.btn.primary', { type: 'button', disabled: true }, t(L.start(version))) as HTMLButtonElement;
   const stage = h('div.tm-stage', { hidden: true });
   root.append(h('div.tm-sandbox', { 'data-version': version },
-    howto(version, (line) => { typeLine(line); pendingTyped.push(line); }),
+    o.howto === undefined ? howto(version, (line) => queueType(line, false)) : o.howto,
     h('div.tm-startbar', {}, btn, status),
     stage));
 
@@ -97,6 +124,12 @@ export function mountSandbox(root: HTMLElement, version: string, o: SandboxOptio
   });
 
   btn.addEventListener('click', () => void start());
+
+  function queueType(line: string, run: boolean) {
+    if (started) typeLine(line, run);
+    else pendingTyped.push([line, run]);
+  }
+  let started = false;
 
   async function start() {
     btn.disabled = true;
@@ -135,7 +168,7 @@ export function mountSandbox(root: HTMLElement, version: string, o: SandboxOptio
       stage.hidden = false;
       const profile = nodeProfile(version);
       const panel = mountPanel(version, profile, DEFAULT_NODES);
-      const shell = new TMShell(rt);
+      const shell = new TMShell(rt, o.files);
       const fontSize = window.innerWidth < 600 ? 12 : 14;
       const term = new Pane({ title: `${t(L.terminal)} · ${rt.info().clis.join(', ')} ${version}`, shell, prompt: () => shell.prompt(), fontSize });
       const log = new Pane({ title: t(L.log), fontSize: fontSize - 1 });
@@ -185,9 +218,14 @@ export function mountSandbox(root: HTMLElement, version: string, o: SandboxOptio
       };
       await tick();
       const timer = setInterval(() => void tick(), 1000);
-      typeLine = (line) => { term.type(line); term.focus(); };
-      for (const l of pendingTyped.splice(0)) term.type(l);
-      shell.onCommand = () => void tick();
+      typeLine = (line, run = false) => { term.type(line, run); term.focus(); };
+      shell.onCommand = (line, code) => {
+        void tick();
+        for (const cb of commandListeners) cb(line, code);
+      };
+      o.onReady?.({ rt, http, apiVersion, shell, type: (line, run) => typeLine(line, run), onCommand: (cb) => commandListeners.push(cb) });
+      started = true;
+      for (const [l, run] of pendingTyped.splice(0)) term.type(l, run);
       const secs = Math.round((performance.now() - t0) / 100) / 10;
       status.textContent = t(L.ready(version, secs));
       root.querySelector('.tm-sandbox')?.setAttribute('data-ready', '1');
@@ -215,5 +253,6 @@ export function mountSandbox(root: HTMLElement, version: string, o: SandboxOptio
       stopAll();
     },
     describe: () => status.textContent ?? '',
+    type: (line, run = false) => queueType(line, run),
   };
 }
