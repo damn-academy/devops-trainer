@@ -7,15 +7,22 @@
 .cl-node[data-state="ready"] b { color: var(--c-ok); }
 .cl-node[data-state="notready"] b, .cl-node[data-state="off"] b { color: var(--c-err); }
 .cl-node[data-state="off"] { background: var(--c-err-bg); }
-.cl-panes { flex: 1; min-height: 0; display: grid; grid-template-rows: 3fr 2fr; gap: .4rem; }
-.cl-main, .cl-side { min-height: 0; min-width: 0; display: grid; gap: .4rem; }
-.cl-side { grid-template-columns: 1fr 1fr; }
+.cl-msg { color: var(--ink-2); max-width: 28rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* One terminal fills the area; two stack; three put terminal 1 on top and 2 and 3 side by side below it. */
+.cl-panes { flex: 1; min-height: 0; display: grid; gap: .4rem; grid-template: 1fr / 1fr; }
+.cl-panes[data-count="2"] { grid-template: 1fr 1fr / 1fr; }
+.cl-panes[data-count="3"] { grid-template: 1fr 1fr / 1fr 1fr; }
+.cl-panes[data-count="3"] > .cl-pane:first-child { grid-column: 1 / -1; }
 .cl-pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; border: 2px solid transparent; border-radius: 6px; background: var(--term-bg, #1f2228); overflow: hidden; }
 .cl-pane.focused { border-color: var(--focus); }
-.cl-pane-title { font: 600 .75rem var(--mono, monospace); color: #aab; padding: .2rem .5rem; background: rgba(255, 255, 255, .05); }
+.cl-pane-title { display: flex; align-items: center; gap: .5rem; font: 600 .75rem var(--mono, monospace); color: #aab; padding: .2rem .5rem; background: rgba(255, 255, 255, .05); }
+.cl-pane-hint { margin-left: auto; color: #ffd479; font-weight: 600; }
+.cl-pane-close { margin-left: auto; background: none; border: 0; color: #aab; cursor: pointer; font: inherit; font-size: .95rem; line-height: 1; padding: 0 .2rem; }
+.cl-pane-hint:not([hidden]) + .cl-pane-close { margin-left: .4rem; }
+.cl-pane-close:hover, .cl-pane-close:focus-visible { color: #fff; }
 .cl-term { flex: 1; min-height: 0; padding: .2rem .3rem; }
 .cl-term .xterm { height: 100%; }
 
 @media (max-width: 1100px) {
-  .cl-panes { grid-template-columns: 1fr; height: 80vh; }
+  .cl-panes { height: 80vh; }
 }

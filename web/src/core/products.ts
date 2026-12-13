@@ -57,8 +57,14 @@ export interface WorkshopInfo {
   prerequisites: Bi[];
   /** Where and when the workshop was held, newest first. */
   held: WorkshopRun[];
+  /** What the participants learn, one concept or group of concepts each. */
+  learn?: Bi[];
+  /** How the session is laid out: the minutes and the title of each part, in order. */
+  plan?: { minutes: string; title: Bi }[];
   /** Old #/lab/<id> addresses (printed QR codes) that now open the workshop's interactive part. */
   formerLabIds?: string[];
+  /** Old ids of the workshop: #/workshop/<old id>[/run|/host] moves to the same page under the current id. */
+  formerIds?: string[];
 }
 
 export interface Product {
@@ -434,27 +440,50 @@ export const PRODUCTS: Product[] = [
   },
   {
     kind: 'workshop',
-    id: 'build-and-break-a-cloud',
+    id: 'kubernetes-in-90-minutes',
     category: 'infra',
-    title: bi("Построить и сломать облако за 90 минут", 'Build and break a cloud in 90 minutes'),
-    card: bi("Настоящий кластер Kubernetes во вкладке браузера. Вы построите маленькое облако с управляемой базой данных, GitOps и автомасштабированием, а потом выключите узел и восстановите всё, что сломалось.",
-      'A real Kubernetes cluster in your browser tab: build a small cloud with a managed database, GitOps and autoscaling, then pull the plug on a node and bring everything back.',
+    title: bi("Kubernetes за 90 минут: namespaces, reconcile loop, операторы, автомасштабирование и GitOps", 'Kubernetes in 90 minutes: namespaces, the reconcile loop, operators, autoscaling and GitOps'),
+    card: bi("Воркшоп на живом кластере Kubernetes во вкладке браузера. Вы запустите базу данных через оператор и своё приложение, переведёте его на GitOps и автомасштабирование, а потом выключите узел, удалите всё и восстановите обратно.",
+      'A workshop on a live Kubernetes cluster in your browser tab. You run a database through an operator and your own app, move the app to GitOps and autoscaling, then power off a node, delete everything and bring it back.',
     ),
-    summary: bi("В этой вкладке браузера работает настоящий кластер Kubernetes с тремя узлами, оператором баз данных, GitOps и автомасштабированием. Вы построите маленькое облако для приложения DuckEats, нагрузите его, выключите один из узлов, удалите всё и восстановите обратно. Вся работа идёт в терминале.",
-      'You get a real Kubernetes cluster in this browser tab, with three nodes, a database operator, GitOps and autoscaling. You will build a small cloud for the DuckEats app, load it, pull the plug on a node, delete everything, and bring it back. Everything happens in the terminal.',
+    summary: bi("Воркшоп идёт на живом кластере Kubernetes, который работает в этой вкладке браузера: три узла, оператор баз данных, GitOps и автомасштабирование. Вы построите маленькое облако для приложения доставки еды DuckEats, нагрузите его, выключите один из узлов, удалите всё и восстановите обратно. Опыт с Kubernetes не нужен: каждое понятие, каждая команда и каждая строка файлов YAML объясняются по ходу работы.",
+      'The workshop runs on a live Kubernetes cluster inside this browser tab, with three nodes, a database operator, GitOps and autoscaling. You build a small cloud for the DuckEats food delivery app, load it, power off one of its nodes, delete everything and bring it back. You need no Kubernetes experience: every concept, every command and every line of YAML is explained as you go.',
     ),
     workshop: {
       minutes: 90,
       level: bi("Опыт работы с Kubernetes не нужен", 'No Kubernetes experience needed'),
-      builds: bi("Маленькое облако для приложения доставки еды. В нём есть кластер PostgreSQL под управлением оператора, приложение, которое Flux разворачивает из git, автомасштабирование, резервные копии в объектном хранилище и восстановление базы на момент времени.",
-        'A small cloud for a food delivery app: a PostgreSQL cluster run by an operator, the app deployed from git by Flux, an autoscaler, backups to object storage and a restore to a point in time.',
+      builds: bi("Маленькое облако для приложения доставки еды. В нём есть кластер PostgreSQL под управлением оператора, приложение, которое вы запускаете сами, а потом Flux разворачивает из git, автомасштабирование, резервные копии в объектном хранилище и восстановление базы на момент времени.",
+        'A small cloud for a food delivery app: a PostgreSQL cluster run by an operator, an app you run yourself and then let Flux deploy from git, an autoscaler, backups to object storage and a restore to a point in time.',
       ),
+      learn: [
+        bi("Что такое кластер, узел и под и как Deployment и ReplicaSet держат нужное число копий программы", 'What a cluster, a node and a pod are, and how a Deployment and a ReplicaSet keep the right number of copies of a program running'),
+        bi("Как устроен reconcile loop: контроллер сравнивает желаемое состояние с настоящим и устраняет разницу, откуда бы это состояние ни пришло, из команды или из файла", 'How the reconcile loop works: a controller compares the desired state with the real one and removes the difference, whether that state came from a command or a file'),
+        bi("Как устроена команда kubectl, как следить за кластером командами с флагом -w и что делает каждая строка файла YAML", 'How a kubectl command is built, how to watch the cluster with -w, and what each line of a YAML file does'),
+        bi("Что такое пространство имён (namespace) и зачем приложение, Flux и резервные копии лежат в разных пространствах", 'What a namespace is and why the app, Flux and the backups live in different ones'),
+        bi("Чем оператор отличается от обычного контроллера и как он превращает одно описание в базу данных из трёх экземпляров вместе с Secret и Service", 'How an operator differs from an ordinary controller and turns one description into a database of three instances with its Secret and Services'),
+        bi("Как запустить своё приложение: образ, пароль из Secret, запросы ресурсов, проверки здоровья, журнал и Service", 'How to run your own app: the image, a password from a Secret, resource requests, health checks, the log and a Service'),
+        bi("Как GitOps и Flux берут приложение под управление из git и отменяют ручные правки", 'How GitOps and Flux take the app over from git and undo changes made by hand'),
+        bi("Как метрики и HorizontalPodAutoscaler меняют число копий под нагрузкой", 'How metrics and the HorizontalPodAutoscaler change the number of copies under load'),
+        bi("Что происходит, когда сервер выключается: переключение базы на реплику", 'What happens when a server powers off: the database fails over to a replica'),
+        bi("Как резервные копии и журнал изменений базы возвращают данные на нужный момент времени", 'How backups and the database\'s change log bring the data back to a chosen moment'),
+      ],
+      plan: [
+        { minutes: '0–14', title: bi("Настоящий кластер и reconcile loop", 'A real cluster and the reconcile loop') },
+        { minutes: '14–28', title: bi("Пространства имён и оператор базы данных", 'Namespaces and a database operator') },
+        { minutes: '28–38', title: bi("Своё приложение в кластере", 'Your own app in the cluster') },
+        { minutes: '38–48', title: bi("Приложение приходит из git", 'The app comes from git') },
+        { minutes: '48–60', title: bi("Автомасштабирование — это цикл с обратной связью", 'Autoscaling is a feedback loop') },
+        { minutes: '60–68', title: bi("Выдернуть вилку из розетки", 'Pull the plug') },
+        { minutes: '68–86', title: bi("Где хранится состояние", 'Where state lives') },
+        { minutes: '86–90', title: bi("Что вы увидели", 'What you saw') },
+      ],
       prerequisites: [
-        bi("Ноутбук с браузером и около 1,5 ГБ свободной памяти", 'A laptop with a desktop browser and about 1.5 GB of free memory'),
-        bi("Умение набирать команды в терминале", 'Basic comfort with typing commands in a terminal'),
+        bi("Ноутбук с браузером и около 1,5\u00a0ГБ свободной памяти", 'A laptop with a desktop browser and about 1.5 GB of free memory'),
+        bi("Умение набирать команды в терминале: всё остальное объясняется по ходу", 'Basic comfort with typing commands in a terminal; everything else is explained as you go'),
       ],
       held: [{ place: bi("Технологический институт Стивенса", 'Stevens Institute of Technology'), date: '2026-12-10' }],
       formerLabIds: ['cloud-90'],
+      formerIds: ['build-and-break-a-cloud'],
     },
   },
   {

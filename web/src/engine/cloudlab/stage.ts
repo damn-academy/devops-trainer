@@ -1,6 +1,7 @@
-// The Kubernetes stage of the cloud workshop: boots kube.wasm and the lab
-// modules in this tab, and shows the nodes bar and three terminal panes (main
-// shell, a watch pane, the events pane) on the right of the workshop shell.
+// The Kubernetes stage of the workshop: boots kube.wasm and the lab modules in
+// this tab, and shows the nodes bar and the terminals on the right of the
+// workshop shell. One terminal at the start; the learner opens a second and a
+// third one (button or Ctrl+B c) to keep a watch running next to the work.
 // Goal facts are the lab's fact providers plus the commands typed. Heavy parts
 // (kube.wasm, xterm) load only when the shell calls boot().
 
@@ -23,12 +24,10 @@ async function kubeSource(): Promise<{ wasmUrl: string; wasmExecUrl: string; was
 }
 
 const FONT_KEY = 'cloud90.font';
-/** Narrow columns so the watch pane does not wrap at 1280×800. */
-const COLS = '-o custom-columns=NAME:.metadata.name,STATUS:.status.phase,NODE:.spec.nodeName';
-const WATCH_ALL = `watch kubectl get pods -A ${COLS.replace('=NAME:', '=NS:.metadata.namespace,NAME:')}`;
-const WATCH_APP = `watch kubectl get pods -n duckeats ${COLS}`;
 /** `code` spans in the parts' text that start like this are commands the learner can click. */
-const COMMAND = /^(kubectl|k|psql|git|flux|curl|hey|top|dashboard|node|nuke|cat|ls|cd|sed|mc|load|date|edit|watch|help)\b/;
+const COMMAND = /^(kubectl|k|psql|git|flux|curl|hey|dashboard|node|nuke|cat|ls|cd|sed|mc|load|date|edit|watch|help)\b/;
+/** At most this many terminals side by side. */
+const MAX_TERMINALS = 3;
 
 /** The interface labels of the stage, in the site's language (terminal output stays English). */
 export interface CloudStageText {
@@ -37,21 +36,33 @@ export interface CloudStageText {
   smaller: string;
   bigger: string;
   biggerTitle: string;
+  /** The button that opens another terminal, and its tooltip. */
+  newTerminal: string;
+  newTerminalTitle: string;
+  /** The title of terminal n: "{n}" is replaced. */
+  terminal: string;
+  closeTerminal: string;
+  /** Shown in a terminal's header while a watch runs. */
+  watchHint: string;
+  /** The label before the latest lab message in the bar. */
+  lastMessage: string;
 }
 
 type LabTab = import('./platform').LabTab;
 type PaneT = import('./panes').Pane;
 
+const plain = (s: string) => s.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').split('\n')[0];
+
 export function cloudStage(text: CloudStageText): Stage<StepFacts> {
   let stopped = false;
   let tab: LabTab | null = null;
   let typed: TypedLine[] = [];
-  let mods: { LabShell: typeof import('./shell').LabShell; Pane: typeof import('./panes').Pane; splitArgs: typeof import('../kube-wasm/loader').splitArgs } | null = null;
+  let mods: { LabShell: typeof import('./shell').LabShell; Pane: typeof import('./panes').Pane; splitArgs: typeof import('../kube-wasm/loader').splitArgs; shown: typeof import('./shell').shown } | null = null;
   const early: string[] = [];
-  let main: PaneT | null = null;
-  let watch: PaneT | null = null;
   let panes: PaneT[] = [];
+  let active: PaneT | null = null;
   let renderNodes = async () => {};
+  let say: (line: string) => void = (l) => { early.push(l); };
   const stops: (() => void)[] = [];
 
   return {
@@ -60,7 +71,7 @@ export function cloudStage(text: CloudStageText): Stage<StepFacts> {
       const [{ bootLab }, shellMod, { Pane }, { splitArgs }] = await Promise.all([
         import('./platform'), import('./shell'), import('./panes'), import('../kube-wasm/loader'),
       ]);
-      mods = { LabShell: shellMod.LabShell, Pane, splitArgs };
+      mods = { LabShell: shellMod.LabShell, Pane, splitArgs, shown: shellMod.shown };
       typed = shellMod.typed;
       const marks: string[] = [];
       tab = await bootLab({
@@ -69,7 +80,7 @@ export function cloudStage(text: CloudStageText): Stage<StepFacts> {
           marks.push(`${m} ${(ms / 1000).toFixed(1)} s`);
           status(marks.join(' · '));
         },
-        onLog: (l) => early.push(l),
+        onLog: (l) => say(l),
       });
       (globalThis as unknown as { __cloud90?: unknown }).__cloud90 = tab;
     },
@@ -79,12 +90,62 @@ export function cloudStage(text: CloudStageText): Stage<StepFacts> {
       const { LabShell, Pane, splitArgs } = mods!;
       let font = Number(localStorage.getItem(FONT_KEY)) || (window.innerWidth >= 1700 ? 16 : 12);
       const prompt = () => `\x1b[32mstudent@cloud\x1b[0m:\x1b[34m${lab.homeFs?.cwd() ?? '~'}\x1b[0m$ `;
-      main = new Pane({ title: '1 · shell', shell: new LabShell(lab, splitArgs), prompt, fontSize: font });
-      watch = new Pane({ title: '2 · watch', shell: new LabShell(lab, splitArgs), prompt, autorun: WATCH_ALL, fontSize: font });
-      const events = new Pane({ title: '3 · events', fontSize: font });
-      panes = [main, watch, events];
+      const area = h('div.cl-panes', { 'data-count': '1' });
+      const newBtn = h('button.btn.small.cl-new-term', { type: 'button', title: text.newTerminalTitle }, text.newTerminal) as HTMLButtonElement;
+
+      const focusPane = (i: number) => panes[Math.max(0, Math.min(panes.length - 1, i))]?.focus();
+      const layout = () => {
+        area.dataset.count = String(panes.length);
+        panes.forEach((p, i) => {
+          p.el.dataset.n = String(i + 1);
+          p.onPrefix = (key) => {
+            if (/^[1-3]$/.test(key)) { focusPane(Number(key) - 1); return true; }
+            if (key === 'c' || key === '%' || key === '"') { openTerminal(); return true; }
+            if (key === 'x' && i > 0) { closeTerminal(p); return true; }
+            if (key === 'ArrowRight' || key === 'ArrowDown' || key === 'o') { focusPane((i + 1) % panes.length); return true; }
+            if (key === 'ArrowLeft' || key === 'ArrowUp') { focusPane((i + panes.length - 1) % panes.length); return true; }
+            return false;
+          };
+        });
+        newBtn.disabled = panes.length >= MAX_TERMINALS;
+        requestAnimationFrame(() => panes.forEach((p) => p.refit()));
+      };
+      const makePane = (n: number, closable: boolean): PaneT => {
+        const p: PaneT = new Pane({
+          title: text.terminal.replace('{n}', String(n)), shell: new LabShell(lab, splitArgs), prompt, fontSize: font, watchHint: text.watchHint,
+          ...(closable ? { onClose: () => closeTerminal(p), closeLabel: text.closeTerminal } : {}),
+        });
+        p.onFocus = () => { active = p; };
+        return p;
+      };
+      function openTerminal() {
+        if (panes.length >= MAX_TERMINALS) return;
+        const p = makePane(panes.length + 1, true);
+        panes.push(p);
+        area.append(p.el);
+        layout();
+        p.focus();
+      }
+      function closeTerminal(p: PaneT) {
+        const i = panes.indexOf(p);
+        if (i <= 0) return;
+        panes.splice(i, 1);
+        p.dispose();
+        p.el.remove();
+        if (active === p) active = panes[0];
+        layout();
+        panes[0].focus();
+      }
+      newBtn.addEventListener('click', openTerminal);
+
+      const main = makePane(1, false);
+      panes = [main];
+      active = main;
+      area.append(main.el);
+      layout();
+
       const nodesBar = h('div.cl-nodes', { 'aria-label': text.nodes });
-      const mem = h('span.small.muted.cl-mem');
+      const msg = h('span.small.cl-msg', { role: 'status', 'aria-live': 'polite' });
       const smaller = h('button.btn.small.ghost', { type: 'button', title: text.smaller, 'aria-label': text.smaller }, 'A−');
       const bigger = h('button.btn.small.ghost', { type: 'button', title: text.biggerTitle, 'aria-label': text.bigger }, 'A+');
       const setFont = (px: number) => {
@@ -95,19 +156,17 @@ export function cloudStage(text: CloudStageText): Stage<StepFacts> {
       smaller.addEventListener('click', () => setFont(font - 1));
       bigger.addEventListener('click', () => setFont(font + 1));
 
-      const focusPane = (i: number) => panes[Math.max(0, Math.min(panes.length - 1, i))].focus();
-      panes.forEach((p, i) => {
-        p.onPrefix = (key) => {
-          if (/^[1-3]$/.test(key)) { focusPane(Number(key) - 1); return true; }
-          if (key === 'ArrowRight' || key === 'ArrowDown' || key === 'o') { focusPane((i + 1) % panes.length); return true; }
-          if (key === 'ArrowLeft' || key === 'ArrowUp') { focusPane((i + panes.length - 1) % panes.length); return true; }
-          return false;
-        };
-      });
-      for (const l of early) events.write(`${l}\r\n`);
-      const unLog = lab.onLog((l) => events.write(`${stamp(lab.clock())} ${l}\r\n`));
-      stops.push(unLog);
-      events.write(`\x1b[2mCluster events and lab messages appear here.\x1b[0m\r\n`);
+      // Lab messages (a goal reached, a node powered off, the summary of hey): the latest one in the bar, the last few in its tooltip.
+      const recent: string[] = [];
+      say = (l: string) => {
+        const line = plain(l);
+        if (!line.trim()) return;
+        recent.push(line);
+        if (recent.length > 8) recent.shift();
+        msg.textContent = `${text.lastMessage} ${line}`;
+        msg.title = recent.join('\n');
+      };
+      for (const l of early.splice(0)) say(l);
       main.write('\x1b[1mWelcome.\x1b[0m This is a real Kubernetes cluster in your browser tab. Type \x1b[1mhelp\x1b[0m for the commands.\r\n\r\n');
       lab.facts('shell', async () => ({ typed: typed.map((x) => x.line) }));
 
@@ -120,38 +179,22 @@ export function cloudStage(text: CloudStageText): Stage<StepFacts> {
           const off = lab.nodes.failed().includes(n.metadata.name);
           nodesBar.append(h('span.cl-node', { 'data-state': off ? 'off' : ready ? 'ready' : 'notready' }, h('b', {}, n.metadata.name), ` ${off ? (ready ? 'off · Ready' : 'off · NotReady') : ready ? 'Ready' : 'NotReady'}`));
         }
-        const m = lab.memory();
-        mem.textContent = `Go heap ${m.goHeapMB} MB · wasm ${m.wasmMB} MB${m.jsHeapMB ? ` · JS ${m.jsHeapMB} MB` : ''}`;
       };
 
       return h('div.cl-work', {},
-        h('div.cl-bar', {}, nodesBar, h('span.cl-spacer'), mem, smaller, bigger),
-        h('div.cl-panes', {}, h('div.cl-main', {}, main.el), h('div.cl-side', {}, watch.el, events.el)));
+        h('div.cl-bar', {}, nodesBar, msg, h('span.cl-spacer'), newBtn, smaller, bigger),
+        area);
     },
 
     async attached() {
-      const lab = tab!;
-      const w = watch!;
       const onResize = () => panes.forEach((p) => p.refit());
       window.addEventListener('resize', onResize);
       stops.push(() => window.removeEventListener('resize', onResize));
       requestAnimationFrame(onResize);
-      main!.focus();
+      panes[0]?.focus();
       await renderNodes();
       const nodesTimer = setInterval(() => void renderNodes(), 3000);
       stops.push(() => clearInterval(nodesTimer));
-      // Once the duckeats namespace exists, the watch pane follows it, unless the learner runs their own command there.
-      let followed = false;
-      const followApp = setInterval(() => {
-        if (followed || w.runningLine !== WATCH_ALL) return;
-        void lab.kube.getOr('/api/v1/namespaces/duckeats').then((ns) => {
-          if (!ns || followed || w.runningLine !== WATCH_ALL) return;
-          followed = true;
-          w.interrupt();
-          setTimeout(() => w.type(WATCH_APP, true), 300);
-        });
-      }, 3000);
-      stops.push(() => clearInterval(followApp));
     },
 
     async facts(done) {
@@ -163,18 +206,24 @@ export function cloudStage(text: CloudStageText): Stage<StepFacts> {
     isCommand: (code) => COMMAND.test(code),
 
     type(cmd, run) {
-      if (!main) return;
+      const p = active ?? panes[0];
+      if (!p) return;
       if (run === undefined) {
-        main.type(cmd);
-        main.focus();
-      } else main.type(cmd, run);
+        p.type(cmd);
+        p.focus();
+      } else p.type(cmd, run);
     },
 
     announce(goal) {
-      tab?.log(`\x1b[32m✓ ${goal}\x1b[0m`);
+      say(`✓ ${goal}`);
+    },
+
+    onFileShown(cb) {
+      if (mods) mods.shown.listener = cb;
     },
 
     dispose() {
+      if (mods) mods.shown.listener = undefined;
       for (const s of stops.splice(0)) s();
       for (const p of panes) p.dispose();
       panes = [];
@@ -186,6 +235,3 @@ export function cloudStage(text: CloudStageText): Stage<StepFacts> {
   };
 }
 
-function stamp(ms: number): string {
-  return `\x1b[2m${new Date(ms).toTimeString().slice(0, 8)}\x1b[0m`;
-}

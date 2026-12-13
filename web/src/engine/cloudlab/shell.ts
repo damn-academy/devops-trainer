@@ -3,6 +3,8 @@
 // grep/head/tail/wc, and dispatch to the commands that modules register.
 // Output streams through CmdIO; Ctrl+C aborts the running command.
 
+import { ANNOTATED } from './annotations';
+import { LAB_ONLY_HELP } from './commands';
 import type { LabTab } from './platform';
 import type { CmdIO } from './types';
 
@@ -38,6 +40,9 @@ export function cut(line: string, n: number): string {
 
 /** Every command line typed in any pane, newest last; the steps read it. */
 export const typed: { line: string; at: number; exit?: number }[] = [];
+
+/** Told the name of a file the learner printed with cat, when the workshop explains it line by line. */
+export const shown: { listener?: (name: string) => void } = {};
 
 /** Splits a line at unquoted pipes. */
 export function splitPipes(line: string): string[] {
@@ -118,7 +123,9 @@ export class LabShell {
     const stages = splitPipes(trimmed);
     let code: number;
     if (stages.length === 1) {
-      code = await this.one(this.split(stages[0]), io);
+      const argv = this.split(stages[0]);
+      code = await this.one(argv, io);
+      if (argv[0] === 'cat' && code === 0) this.explainFiles(argv.slice(1), io);
     } else {
       let buf = '';
       const cap: ShellIO = { ...io, out: (s) => { buf += s; }, err: (s) => io.err(s), clear: () => {} };
@@ -180,21 +187,40 @@ export class LabShell {
     }
   }
 
+  /** After cat of a file the workshop explains, say where its line-by-line explanation is and open it. */
+  private explainFiles(args: string[], io: ShellIO): void {
+    for (const a of args) {
+      const name = a.split('/').pop() ?? a;
+      if (!ANNOTATED[name]) continue;
+      io.out(`${DIM}Every line of ${name} is explained in the panel on the left ("${name}, line by line"); tap a line there to read what it means.${OFF}\n`);
+      shown.listener?.(name);
+    }
+  }
+
   private help(io: ShellIO): number {
     const rows: [string, string][] = [
       ['kubectl <args>', 'the real kubectl, against the cluster in this tab (k is short for it)'],
+      ['kubectl get ... -w', 'keep watching and print a line on every change; Ctrl+C stops'],
       ['watch [-n SEC] <command>', 'run a command every 2 seconds, full screen; Ctrl+C stops it'],
       ['ls, cat <file>', 'the files in your home directory'],
       ['history, clear, echo, sleep, date', 'the usual shell built-ins'],
       ['<cmd> | grep|head|tail|wc|sort', 'filter the output of a command'],
     ];
-    io.out(`${BOLD}Commands${OFF}\n`);
+    io.out(`${BOLD}Real tools${OFF} ${DIM}(they work as on any Linux machine with access to a cluster)${OFF}\n`);
     for (const [c, d] of rows) io.out(`  ${c.padEnd(34)} ${DIM}${d}${OFF}\n`);
-    for (const [, e] of [...this.tab.commands].sort(([a], [b]) => a.localeCompare(b))) {
+    const entries = [...this.tab.commands].sort(([a], [b]) => a.localeCompare(b));
+    for (const [name, e] of entries) {
+      if (LAB_ONLY_HELP[name] || name === 'kubectl-logs') continue;
       const [c, ...d] = e.help.split(/\s{2,}/);
       io.out(`  ${c.padEnd(34)} ${DIM}${d.join(' ')}${OFF}\n`);
     }
-    io.out(`\n${DIM}Panes: Ctrl+B then an arrow key or 1–3 switches panes (Alt+1..3 also works). Up and Down walk the history.${OFF}\n`);
+    io.out(`\n${BOLD}Lab commands${OFF} ${DIM}(not real programs: each simulates something; the real-world equivalent is in brackets)${OFF}\n`);
+    for (const [name, e] of entries) {
+      if (!LAB_ONLY_HELP[name]) continue;
+      const [c] = e.help.split(/\s{2,}/);
+      io.out(`  ${c.padEnd(34)} ${DIM}${LAB_ONLY_HELP[name]}${OFF}\n`);
+    }
+    io.out(`\n${DIM}Terminals: the "+ Terminal" button or Ctrl+B then c opens another one; Ctrl+B then 1–3 switches. Ctrl+C stops a running command. Up and Down walk the history.${OFF}\n`);
     return 0;
   }
 
@@ -240,6 +266,7 @@ export class LabShell {
   private async kubectlWatch(args: string[], only: boolean, io: ShellIO): Promise<number> {
     const seen = new Map<string, string>();
     let first = true;
+    io.out(`${DIM}Watching: a new line appears whenever an object changes. Ctrl+C stops watching; the cluster and the app keep running.${OFF}\n`);
     while (!io.signal.aborted) {
       const r = await this.tab.kubectl(args);
       if (r.code !== 0) {
