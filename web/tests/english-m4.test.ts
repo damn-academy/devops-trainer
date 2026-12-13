@@ -235,7 +235,10 @@ describe('persona pass: findings kept as tests', () => {
     const keys = DIALOGUE_M4.find((l) => l.clip === 'dlg-m4-04')!.keys!;
     expect(onTopic('If I didn’t have to work, I’d travel for a year.', keys)).toBe(false);
     expect(onTopic('Yes, I would miss the sea and the people.', keys)).toBe(true);
-    const all = Object.values(await import('../src/blocks/en-b1/data')).concat(Object.values(await import('../src/blocks/en-b1/data-m1')), Object.values(await import('../src/blocks/en-b1/data-m3')), Object.values(await import('../src/blocks/en-b1/data-m4')));
+    const { DIALOGUE } = await import('../src/blocks/en-b1/data');
+    const { DIALOGUE_M1 } = await import('../src/blocks/en-b1/data-m1');
+    const { DIALOGUE_M3 } = await import('../src/blocks/en-b1/data-m3');
+    const all: unknown[] = [DIALOGUE, DIALOGUE_M1, DIALOGUE_M3, DIALOGUE_M4];
     for (const v of all) if (Array.isArray(v)) for (const l of v as { text?: string; keys?: string[] }[]) if (l && l.keys && l.text) expect(onTopic(l.text, l.keys), l.text).toBe(true);
   });
 
