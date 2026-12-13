@@ -43,6 +43,21 @@ function commands(v) {
   return { nodes, create: `kubectl create -f ${file}`, pods: 'kubectl get pods' };
 }
 
+/** Saves answers of the real v1.37 control plane: the fixtures of tests/time-machine.test.ts. */
+async function recorder(page, ...items) {
+  const rec = await page.evaluate(async (items) => {
+    const out = {};
+    for (const [file, args] of items) {
+      const r = await globalThis.__tm.cli(args);
+      try { out[file] = JSON.parse(r.stdout); } catch { out[file] = { error: r.stderr, args }; }
+    }
+    return out;
+  }, items);
+  fs.mkdirSync(process.env.RECORD, { recursive: true });
+  for (const [f, o] of Object.entries(rec)) fs.writeFileSync(path.join(process.env.RECORD, f), JSON.stringify(o, null, 1) + '\n');
+  log({ recorded: Object.keys(rec) });
+}
+
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME || undefined });
 try {
   for (const [label, viewport] of [['desktop', { width: 1440, height: 1000 }], ['phone', { width: 390, height: 844 }]]) {
@@ -83,26 +98,14 @@ try {
     await run(c.nodes, 4000);
     const rows = await term.locator('.xterm-rows').innerText();
     expect(/node-1/.test(rows) && /node-2/.test(rows) && /node-3/.test(rows), `${v}: "${c.nodes}" lists node-1..3`, { tail: rows.split('\n').filter(Boolean).slice(-6) });
+    const record = process.env.RECORD && v === 'v1.37' ? recorder : null;
+    // The pod as the apiserver accepts it, before any node touched it (a server-side dry run).
+    if (record) await record(page, ['v1-pod-pending.json', ['create', '-f', '/root/pod.yaml', '--dry-run=server', '-o', 'json']], ['v1-api.json', ['get', '--raw', '/api']]);
     await run(c.create, 3000);
     const landed = await page.waitForSelector('.tm-node [data-pod="hello"][data-phase="Running"]', { timeout: 120_000 }).then(() => true, () => false);
     const node = landed ? await page.locator('.tm-node:has([data-pod="hello"])').getAttribute('data-node') : null;
     expect(landed, `${v}: pod hello Running on a node in the model`, { node });
-    if (process.env.RECORD && v === 'v1.37') {
-      // Recorded answers of the real v1.37 control plane, the fixtures of tests/time-machine.test.ts.
-      const rec = await page.evaluate(async () => {
-        const rt = globalThis.__tm;
-        const j = async (args) => { const r = await rt.cli(args); try { return JSON.parse(r.stdout); } catch { return { error: r.stderr, stdout: r.stdout, args }; } };
-        return {
-          'v1-pod.json': await j(['get', 'pod', 'hello', '-o', 'json']),
-          'v1-node.json': await j(['get', 'node', 'node-1', '-o', 'json']),
-          'v1-pod-pending.json': await j(['create', '-f', '/root/pod.yaml', '--dry-run=server', '-o', 'json']),
-          'v1-api.json': await j(['get', '--raw', '/api']),
-        };
-      });
-      fs.mkdirSync(process.env.RECORD, { recursive: true });
-      for (const [f, o] of Object.entries(rec)) fs.writeFileSync(path.join(process.env.RECORD, f), JSON.stringify(o, null, 1) + '\n');
-      log({ recorded: Object.keys(rec) });
-    }
+    if (record) await record(page, ['v1-pod.json', ['get', 'pod', 'hello', '-o', 'json']], ['v1-node.json', ['get', 'node', 'node-1', '-o', 'json']]);
     await run(c.pods, 4000);
     log({ version: v, pods: (await term.locator('.xterm-rows').innerText()).split('\n').filter(Boolean).slice(-5) });
     await page.locator('.tm-sandbox-section').screenshot({ path: path.join(shots, `version-${v}-sandbox.png`) });
