@@ -47,7 +47,7 @@ export const LAB_ONLY_HELP: Record<string, string> = {
   nuke: `deletes the ${APP_NS} namespace and narrates it (real life: kubectl delete namespace ${APP_NS})`,
   load: 'controls the load that hey started (real life: Ctrl+C on the load generator; status is its report)',
   dashboard: 'a live view of traffic, latency, CPU and replicas, q quits (real life: a Grafana dashboard)',
-  edit: 'a small full-screen editor, Ctrl-S saves, Ctrl-X exits (real life: nano or vim)',
+  edit: 'a small full-screen editor, Ctrl+S saves, Ctrl+X exits (real life: nano or vim)',
   nano: 'the same editor as edit',
   vi: 'the same editor as edit',
   vim: 'the same editor as edit',
@@ -179,9 +179,9 @@ export function registerPlatformCommands(tab: LabTab): void {
       }
       tab.nodes.fail(name);
       tab.log(`${RED}node ${name} powered off${OFF}`);
-      io.out(`${DIM}[lab] This command simulates a server losing power; nothing like it exists in a real cluster.${OFF}\n`);
+      io.out(`${DIM}[lab] This command simulates a server losing power; kubectl has no such command, and in real life the power fails or someone pulls the cable.${OFF}\n`);
       io.out(`${BOLD}${name}: power off.${OFF} Its kubelet stops renewing the node Lease and its pods stop answering.\n`);
-      io.out(`The node lifecycle controller marks ${name} NotReady about 20 seconds after the last heartbeat.\n`);
+      io.out(`The node lifecycle controller marks ${name} NotReady about 20 seconds after the last heartbeat (the lab shortens this; Kubernetes waits 40-50 seconds by default).\n`);
       io.out(`${DIM}watch it: kubectl get nodes -w${OFF}\n`);
       return 0;
     }
@@ -243,6 +243,7 @@ async function nuke(tab: LabTab, args: string[], io: CmdIO): Promise<number> {
     io.out(`There is no namespace ${ns}: nothing to delete.\n`);
     return 1;
   }
+  const many = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const count = async (path: string) => ((await k.getOr(path))?.items ?? []).length as number;
   const clusters: Obj[] = ((await k.getOr(`/apis/postgresql.cnpg.io/v1/namespaces/${ns}/clusters`).catch(() => undefined))?.items ?? []);
   const [deploys, podsN, svcs, secrets, pvcs] = await Promise.all([
@@ -251,7 +252,7 @@ async function nuke(tab: LabTab, args: string[], io: CmdIO): Promise<number> {
   ]);
   io.out(`${DIM}[lab] In a real cluster the same is: kubectl delete namespace ${ns}${OFF}\n`);
   io.out(`${RED}${BOLD}NUKE${OFF} ${RED}namespace ${ns}${OFF}\n`);
-  io.out(`  about to delete: ${deploys} deployments, ${podsN} pods, ${svcs} services, ${secrets} secrets, ${pvcs} volumes`);
+  io.out(`  about to delete: ${many(deploys, 'deployment')}, ${many(podsN, 'pod')}, ${many(svcs, 'service')}, ${many(secrets, 'secret')}, ${many(pvcs, 'volume')}`);
   io.out(clusters.length ? `, Postgres cluster${clusters.length > 1 ? 's' : ''} ${clusters.map((c) => c.metadata.name).join(', ')} with every row in ${clusters.length > 1 ? 'them' : 'it'}.\n` : '.\n');
   for (let i = 3; i > 0; i--) {
     io.out(`  ${i}…\r`);

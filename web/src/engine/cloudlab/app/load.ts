@@ -120,7 +120,7 @@ export const HEY_USAGE = `usage: hey [options] <url>
   -z  duration of the test, e.g. 30s, 3m (default: until "load stop")
   -n  number of requests to send (default 0: no limit)
   -q  rate limit in requests per second, per worker (default 10)
-  -c  number of workers (default 1)
+  -c  number of workers (default 50, as in the real hey)
   -m  HTTP method: GET, POST (default GET)
   -d  request body
   -H  custom header, e.g. -H "Content-Type: application/json"
@@ -133,7 +133,8 @@ export function parseHey(args: string[]): LoadSpec | string {
   let duration = 0;
   let count = 0;
   let q = 10;
-  let c = 1;
+  // As in the real hey, 50 workers unless -c says otherwise.
+  let c = 50;
   let method = 'GET';
   let body: string | undefined;
   const headers: [string, string][] = [];

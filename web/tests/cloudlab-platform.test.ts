@@ -155,8 +155,8 @@ describe('cloudlab: steps', () => {
       now: 2,
     };
     const part = PARTS[0]!;
-    expect(part.goals.map((g) => g.id)).toEqual(['nodes', 'deploy', 'yaml', 'watch', 'scale', 'heal', 'apply', 'apply4']);
-    expect(part.goals.map((g) => g.check(f))).toEqual([true, true, true, true, true, true, false, false]);
+    expect(part.goals.map((g) => g.id)).toEqual(['nodes', 'deploy', 'yaml', 'watch', 'scale', 'heal', 'apply', 'apply4', 'hand-scale']);
+    expect(part.goals.map((g) => g.check(f))).toEqual([true, true, true, true, true, true, false, false, false]);
     f.typed.push({ line: 'kubectl apply -f hello.yaml', at: 3, exit: 0 });
     (f.p.cluster as { deployments: { replicas: number }[] }).deployments[0]!.replicas = 2;
     expect(part.goals[6]!.check(f)).toBe(true);
@@ -164,6 +164,14 @@ describe('cloudlab: steps', () => {
     f.typed.push({ line: 'kubectl apply -f hello.yaml', at: 4, exit: 0 });
     (f.p.cluster as { deployments: { replicas: number }[] }).deployments[0]!.replicas = 4;
     expect(part.goals[7]!.check(f)).toBe(true);
+    // The manual scale ticks only once ten seconds have passed with one copy left.
+    f.done.set('apply4', 4);
+    f.typed.push({ line: 'kubectl scale deployment hello --replicas=1', at: 5, exit: 0 });
+    (f.p.cluster as { deployments: { replicas: number }[] }).deployments[0]!.replicas = 1;
+    f.now = 5000;
+    expect(part.goals[8]!.check(f)).toBe(false);
+    f.now = 10_005;
+    expect(part.goals[8]!.check(f)).toBe(true);
     f.typed = [];
     expect(part.goals[0]!.check(f)).toBe(false);
   });

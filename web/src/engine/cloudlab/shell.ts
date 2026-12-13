@@ -96,6 +96,16 @@ export function filter(argv: string[], text: string): string | null {
   }
 }
 
+/** Blanks the age columns (AGE, LAST SEEN, FIRST SEEN) of a kubectl table row, found by the header's column positions. */
+export function watchAges(head: string): (row: string) => string {
+  const cols = [...head.matchAll(/\S+(?: \S+)*/g)].map((m) => ({ name: m[0], start: m.index! }));
+  const spans = cols.map((c, i) => ({ ...c, end: cols[i + 1]?.start ?? Infinity })).filter((c) => /^(AGE|LAST SEEN|FIRST SEEN)$/.test(c.name));
+  return (row) => spans.reduce((r, c) => r.slice(0, c.start) + ' '.repeat(Math.max(0, Math.min(r.length, c.end) - c.start)) + r.slice(Math.min(r.length, c.end)), row);
+}
+
+/** Whether a kubectl get lists events, which have no name column to key a watch on. */
+export const isEventsGet = (args: string[]): boolean => args.some((a) => /^(events?|ev)(\.events\.k8s\.io)?$/.test(a));
+
 const BUILTINS = ['help', 'clear', 'history', 'echo', 'ls', 'cat', 'sleep', 'watch', 'kubectl', 'k', 'date'];
 
 export class LabShell {
@@ -192,7 +202,7 @@ export class LabShell {
     for (const a of args) {
       const name = a.split('/').pop() ?? a;
       if (!ANNOTATED[name]) continue;
-      io.out(`${DIM}Every line of ${name} is explained in the panel on the left ("${name}, line by line"); tap a line there to read what it means.${OFF}\n`);
+      io.out(`${DIM}Every line of ${name} is explained in the panel on the left ("${name}, line by line"); click a line there to read what it means.${OFF}\n`);
       shown.listener?.(name);
     }
   }
@@ -202,7 +212,7 @@ export class LabShell {
       ['kubectl <args>', 'the real kubectl, against the cluster in this tab (k is short for it)'],
       ['kubectl get ... -w', 'keep watching and print a line on every change; Ctrl+C stops'],
       ['watch [-n SEC] <command>', 'run a command every 2 seconds, full screen; Ctrl+C stops it'],
-      ['ls, cat <file>', 'the files in your home directory'],
+      ['ls, cat <file>', 'the files in your home folder'],
       ['history, clear, echo, sleep, date', 'the usual shell built-ins'],
       ['<cmd> | grep|head|tail|wc|sort', 'filter the output of a command'],
     ];
@@ -214,13 +224,13 @@ export class LabShell {
       const [c, ...d] = e.help.split(/\s{2,}/);
       io.out(`  ${c.padEnd(34)} ${DIM}${d.join(' ')}${OFF}\n`);
     }
-    io.out(`\n${BOLD}Lab commands${OFF} ${DIM}(not real programs: each simulates something; the real-world equivalent is in brackets)${OFF}\n`);
+    io.out(`\n${BOLD}Lab commands${OFF} ${DIM}(not real programs: each simulates something; the real-world equivalent is in parentheses)${OFF}\n`);
     for (const [name, e] of entries) {
       if (!LAB_ONLY_HELP[name]) continue;
       const [c] = e.help.split(/\s{2,}/);
       io.out(`  ${c.padEnd(34)} ${DIM}${LAB_ONLY_HELP[name]}${OFF}\n`);
     }
-    io.out(`\n${DIM}Terminals: the "+ Terminal" button or Ctrl+B then c opens another one; Ctrl+B then 1–3 switches. Ctrl+C stops a running command. Up and Down walk the history.${OFF}\n`);
+    io.out(`\n${DIM}Terminals: the "+ Terminal" button or Ctrl+B then c opens another one; Ctrl+B and a digit switch terminals. Ctrl+C stops a running command. The Up and Down arrows step through the history.${OFF}\n`);
     return 0;
   }
 
@@ -276,14 +286,19 @@ export class LabShell {
       const lines = r.stdout.replace(/\n$/, '').split('\n');
       const [head, ...rows] = lines;
       if (first && !only) io.out(`${head}\n`);
+      const ages = watchAges(head);
+      const plain = (row: string) => ages(row).replace(/\s+/g, ' ').trim();
+      const events = isEventsGet(args);
       const now = new Map<string, string>();
       for (const row of rows) {
-        const k = row.split(/\s+/).slice(0, args.includes('-A') || args.includes('--all-namespaces') ? 2 : 1).join(' ');
+        // An age column changes every second, so it is left out of the comparison;
+        // events have no name, so the whole line without its ages is the key.
+        const k = events ? plain(row) : row.split(/\s+/).slice(0, args.includes('-A') || args.includes('--all-namespaces') ? 2 : 1).join(' ');
         now.set(k, row);
         const before = seen.get(k);
-        if (before !== row && (!first || !only)) io.out(`${row}\n`);
+        if ((before === undefined || plain(before) !== plain(row)) && (!first || !only)) io.out(`${row}\n`);
       }
-      for (const [k, row] of seen) if (!now.has(k)) io.out(`${row.replace(/\s+\S+$/, '')}  ${DIM}(deleted)${OFF}\n`);
+      if (!events) for (const [k, row] of seen) if (!now.has(k)) io.out(`${row.replace(/\s+\S+$/, '')}  ${DIM}(deleted)${OFF}\n`);
       seen.clear();
       for (const [k, v] of now) seen.set(k, v);
       first = false;
