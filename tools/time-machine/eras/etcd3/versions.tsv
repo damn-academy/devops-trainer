@@ -1,0 +1,6 @@
+# version	tag	glue	tags
+# One line per minor release of era D. tag: the Kubernetes tag that is
+# built (the first one of the minor release unless noted in README.md);
+# glue: the directory under harness/glue/; tags: extra Go build tags.
+v1.6	v1.6.0	v1.6	-
+v1.16	v1.16.0	v1.16	-
