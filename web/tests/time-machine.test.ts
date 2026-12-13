@@ -57,9 +57,9 @@ describe('time machine versions', () => {
   it('puts every version in its era with its CLI and links', () => {
     expect(['v0.2', 'v0.4', 'v0.5', 'v0.9', 'v0.10', 'v1.5', 'v1.6'].map(eraOf)).toEqual(['A', 'A', 'B', 'B', 'C', 'C', 'D']);
     const by = (id: string) => VERSIONS.find((v) => v.id === id)!;
-    expect(by('v0.4').cli).toEqual(['kubecfg']);
-    expect(by('v0.10').cli).toEqual(['kubectl', 'kubecfg']);
-    expect(by('v0.11').cli).toEqual(['kubectl']);
+    expect(by('v0.4').clis).toEqual(['kubecfg']);
+    expect(by('v0.10').clis).toEqual(['kubectl', 'kubecfg']);
+    expect(by('v0.11').clis).toEqual(['kubectl']);
     expect(by('v0.4').links.releaseNotes).toBe('https://github.com/kubernetes/kubernetes/releases/tag/v0.4');
     expect(by('v1.2').links.releaseNotes).toMatch(/CHANGELOG-1\.2\.md$/);
     expect(by('v1.3').links.docs).toBe('https://github.com/kubernetes/kubernetes/tree/v1.3.0/docs');
