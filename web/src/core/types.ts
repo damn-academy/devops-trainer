@@ -903,6 +903,13 @@ export type ExamTask = { id: string; weight: number; critical?: boolean; beyond?
   | { kind: 'task'; setup: TerminalSetup; task: Task }
   | { kind: 'quiz'; item: QuizItem }
   | { kind: 'real'; real: RealTask }
+  /**
+   * A trainer widget as a task of a check without machines (a proofreading
+   * page in a module check). The page mounts the widget with `WidgetCtx.exam`
+   * and the attempt's seed; the widget reports its result through
+   * `WidgetCtx.reportScore` (0..1), and that is the task's score.
+   */
+  | { kind: 'widget'; widget: string; props?: unknown; prompt: Bi; concepts?: ConceptId[] }
 );
 
 /**
@@ -1260,6 +1267,10 @@ export interface ExplainerCtx {
   openDoc(ref: DocRef): void;
   /** Set by exam pages with `Exam.inTab`: a lab widget reports the facts of its machines by id. */
   reportFacts?(machines: Record<string, Facts>): void;
+  /** Set by exam pages for a task of kind 'widget': the widget reports its score, 0..1, when the learner checks the work. */
+  reportScore?(score: number): void;
+  /** Set by exam pages for a task of kind 'widget': the attempt's seed, so that every attempt gets another variant. */
+  seed?: string;
 }
 
 /**

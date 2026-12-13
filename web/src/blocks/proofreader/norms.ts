@@ -337,6 +337,6 @@ const CHECK_ALTERNATES: QuizItem[] = [
 export const NORMS_CHECK = moduleCheck('proofreader.m2.check', bi('Проверка модуля «Нормы и справочники»', 'Check: norms and reference books'), bi(
   'Десять вопросов по всему модулю: что такое норма, какой справочник отвечает на какой вопрос, лексические и грамматические нормы. Если вы уже работаете корректором, начните с этой проверки: при 80 процентах верных ответов уроки модуля засчитываются, и можно сразу перейти к модулю об орфографии.',
   'Ten questions covering the whole module: what the norm is, which reference book answers which question, lexical and grammatical norms. If you already work as a proofreader, start with this check: if at least 80 per cent of your answers are correct the module’s lessons count as done, and you can go straight on to the spelling module.',
-), CHECK_ITEMS, CHECK_ALTERNATES);
+), CHECK_ITEMS.map((item, i) => [item, CHECK_ALTERNATES[i]]));
 
 export const NORMS_LESSONS = [WHAT, BOOKS, LEXICAL, GRAMMAR];

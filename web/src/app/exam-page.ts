@@ -98,11 +98,11 @@ function fmtDate(iso: string): string {
 }
 
 function taskTitle(x: ExamTask): string {
-  return t(x.kind === 'quiz' ? x.item.prompt : x.kind === 'task' ? x.task.prompt : x.real.prompt);
+  return t(x.kind === 'quiz' ? x.item.prompt : x.kind === 'task' ? x.task.prompt : x.kind === 'real' ? x.real.prompt : x.prompt);
 }
 
 function taskConcepts(x: ExamTask): string[] {
-  return (x.kind === 'quiz' ? x.item.concepts : x.kind === 'task' ? x.task.concepts : x.real.concepts) ?? [];
+  return (x.kind === 'quiz' ? x.item.concepts : x.kind === 'task' ? x.task.concepts : x.kind === 'real' ? x.real.concepts : x.concepts) ?? [];
 }
 
 /** The in-tab lab of an exam (Exam.inTab): the widget reports facts of its machines, the real cards judge them. */

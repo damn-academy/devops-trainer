@@ -261,6 +261,6 @@ const CHECK_ALTERNATES: QuizItem[] = [
 export const JOB_CHECK = moduleCheck('proofreader.m1.check', bi('Проверка модуля «Работа корректора»', 'Check: the proofreader’s job'), bi(
   'Десять вопросов по всему модулю: роли в редакции, путь текста от рукописи до читателя и правила разных мест работы. Если вы уже работаете корректором, начните с этой проверки: при 80 процентах верных ответов уроки модуля засчитываются, и можно сразу перейти к модулю о нормах и справочниках.',
   'Ten questions covering the whole module: the roles in a newsroom, the path of a text from the manuscript to the reader and the rules of different workplaces. If you already work as a proofreader, start with this check: if at least 80 per cent of your answers are correct the module’s lessons count as done, and you can go straight on to the module on norms and reference books.',
-), CHECK_ITEMS, CHECK_ALTERNATES);
+), CHECK_ITEMS.map((item, i) => [item, CHECK_ALTERNATES[i]]));
 
 export const JOB_LESSONS = [ROLES, PATH, PLACES];

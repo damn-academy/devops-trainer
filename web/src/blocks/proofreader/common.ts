@@ -2,7 +2,7 @@
 // of a topic lesson (theory in the course's own words, then trainers).
 
 import { bi, type Bi } from '../../core/i18n';
-import type { Exam, Lesson, QuizItem, Section } from '../../core/types';
+import type { Exam, ExamTask, Lesson, QuizItem, Section } from '../../core/types';
 import { shuffle } from '../../engine/quiz/shuffle';
 
 const NB = '\u00A0';
@@ -105,19 +105,33 @@ export const order = (id: string, prompt: Pair, steps: [Pair, Pair][], explain: 
 export const quizSection = (id: string, title: Bi, items: QuizItem[]): Section => ({ id, kind: 'quiz', step: 'practice', title, items }) as Section;
 
 /**
- * A module check made of questions only: an experienced proofreader passes it
- * instead of the module's lessons, and the lessons count as done
- * (app/status.ts, creditedByModuleCheck).
+ * A module check without machines: questions and, optionally, proofreading
+ * tasks. An experienced proofreader passes it instead of the module's lessons,
+ * and the lessons count as done (app/status.ts, creditedByModuleCheck).
+ *
+ * `slots` are the questions: every slot lists at least three variants of one
+ * question on the same point in different situations, and the attempt's seed
+ * picks one of them (a pool), so a retake does not repeat the first attempt.
+ * `practice` are widget tasks (see `proofTask`); they weigh more than a
+ * question because a page holds several errors.
  */
-export const moduleCheck = (id: string, title: Bi, intro: Bi, items: QuizItem[], alternates: QuizItem[] = []): Exam => ({
+export const moduleCheck = (id: string, title: Bi, intro: Bi, slots: QuizItem[][], practice: ExamTask[] = []): Exam => ({
   id,
   block: 'proofreader',
   title,
   intro,
-  minutes: 20,
+  minutes: practice.length ? 30 : 20,
   pass: 0.8,
   allowedDocs: [],
-  // Every question has an alternate on the same point in another situation: the attempt's seed
-  // picks one of the two (a pool), so a second attempt does not repeat the first word for word.
-  tasks: items.flatMap((item, i) => [item, ...(alternates[i] ? [alternates[i]] : [])].map((x) => ({ id: x.id.split('.').pop()!, weight: 1, kind: 'quiz' as const, item: x, ...(alternates[i] ? { pool: `slot-${i + 1}` } : {}) }))),
+  tasks: [
+    ...slots.flatMap((variants, i) => variants.map((x) => ({ id: x.id.split('.').pop()!, weight: 1, kind: 'quiz' as const, item: x, ...(variants.length > 1 ? { pool: `slot-${i + 1}` } : {}) }))),
+    ...practice,
+  ],
 });
+
+/**
+ * A proofreading page as a task of a module check: the widget gets the
+ * attempt's seed, so every attempt plants other errors, and its score (0..1)
+ * is the task's score. `weight` is in question points.
+ */
+export const proofTask = (id: string, prompt: Bi, props: Record<string, unknown>, widget = 'proof.page', weight = 3): ExamTask => ({ id, weight, kind: 'widget', widget, props, prompt });
