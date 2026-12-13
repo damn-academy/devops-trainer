@@ -155,6 +155,31 @@ describe('cozystack lab: helpers', () => {
     setLang(was);
   });
 
+  it('fails a release whose hook Job failed, as helm-controller does', async () => {
+    const { hookJobResult, failedRelease, durationMs } = await import('../src/engine/cozystack-kw/helm');
+    expect(hookJobResult(undefined, 'j')).toEqual({ done: true });
+    expect(hookJobResult({ status: { active: 1, failed: 1 } }, 'j')).toEqual({ done: false });
+    expect(hookJobResult({ status: { succeeded: 1, conditions: [{ type: 'SuccessCriteriaMet', status: 'True' }, { type: 'Complete', status: 'True' }] } }, 'j')).toEqual({ done: true });
+    expect(hookJobResult({ status: { failed: 7, conditions: [{ type: 'Failed', status: 'True', reason: 'BackoffLimitExceeded' }] } }, 'postgres-orders-init-job'))
+      .toEqual({ done: true, error: 'job postgres-orders-init-job failed: BackoffLimitExceeded' });
+    const f = failedRelease({ action: 'install', ns: 'tenant-academy', name: 'postgres-orders', chart: 'postgres@0.0.0+abc', phase: 'post-install', error: 'job postgres-orders-init-job failed: BackoffLimitExceeded', gen: 1 });
+    expect(f.ready).toMatchObject({ type: 'Ready', status: 'False', reason: 'InstallFailed' });
+    expect(f.released).toMatchObject({ type: 'Released', status: 'False', reason: 'InstallFailed' });
+    expect(f.ready.message).toBe('Helm install failed for release tenant-academy/postgres-orders with chart postgres@0.0.0+abc: failed post-install: 1 error occurred:\n\t* job postgres-orders-init-job failed: BackoffLimitExceeded');
+    expect(f.history).toMatchObject({ action: 'install', status: 'failed', version: 1, chartName: 'postgres', chartVersion: '0.0.0+abc' });
+    expect(failedRelease({ action: 'upgrade', ns: 'n', name: 'r', chart: 'c@1', phase: 'post-upgrade', error: 'timed out waiting for the condition', gen: 2, previous: { version: 3, firstDeployed: 'x' } }).history).toMatchObject({ status: 'failed', version: 4, firstDeployed: 'x' });
+    expect([durationMs('10m0s'), durationMs('5m'), durationMs('300s'), durationMs('1h30m'), durationMs('')]).toEqual([600_000, 300_000, 300_000, 5_400_000, 600_000]);
+  });
+
+  it('lists each subject of a tenant RoleBinding once, keeping its last place', async () => {
+    const { uniqueSubjects } = await import('../src/engine/cozystack-kw/helm');
+    const doc = 'kind: RoleBinding\nmetadata:\n  name: cozy:tenant:admin\nsubjects:\n\n  - kind: ServiceAccount\n    name: tenant-root\n    namespace: tenant-root\n  - kind: Group\n    name: tenant-root-admin\n    apiGroup: rbac.authorization.k8s.io\n  - kind: ServiceAccount\n    name: tenant-academy\n    namespace: tenant-academy\n  - kind: ServiceAccount\n    name: tenant-root\n    namespace: tenant-root\n  - kind: Group\n    name: tenant-root-admin\n    apiGroup: rbac.authorization.k8s.io\nroleRef:\n  kind: Role\n  name: cozy:tenant:admin';
+    const out = uniqueSubjects(`${doc}\n---\nkind: ConfigMap\nmetadata:\n  name: x`);
+    expect([...out.matchAll(/name: (tenant-\S+)/g)].map((m) => m[1])).toEqual(['tenant-academy', 'tenant-root', 'tenant-root-admin']);
+    expect(out).toContain('roleRef:\n  kind: Role');
+    expect(out).toContain('---\nkind: ConfigMap');
+  });
+
   it('puts kubectl drain output back in the order kubectl printed it', async () => {
     const { drainOrder } = await import('../src/engine/cozystack-kw/shell');
     const out = 'node/srv2 cordoned\nevicting pod ns/virt-launcher-a\nevicting pod ns/web-1\npod/web-1 evicted\npod/virt-launcher-a evicted\nnode/srv2 drained\n';

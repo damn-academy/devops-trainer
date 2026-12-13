@@ -17,7 +17,7 @@ import { psqlSession, type PsqlSession } from './psql';
 import { GuestConsole } from './guest';
 import { Editor } from '../cloudlab/gitops/editor';
 import { newRecorder, orderedByKubectl, remember, type Recorder } from './record';
-import { storedVerifier, verify } from './credentials';
+import { accountName, storedVerifier, verify } from './credentials';
 import { bi, t } from '../../core/i18n';
 
 const DIM = '\x1b[2m';
@@ -421,9 +421,13 @@ export class CozyShell implements Machine {
       return 2;
     }
     // A user of the application's `users` is a managed role whose password lives in its account
-    // (the credentials API); the owner `app` of a database without users connects as before.
-    const template = await this.tab.client.getOr(`/apis/cozystack.io/v1alpha1/namespaces/${ns}/credentialtemplates/${cluster}.${user.toLowerCase().replace(/[^a-z0-9-]/g, '-')}`);
-    if (template) {
+    // (the credentials API). Every other name is refused as PostgreSQL refuses it under
+    // scram-sha-256: the password is asked first, and an unknown role fails the same way as a
+    // wrong password, so the answer does not tell which roles exist. The one exception is the
+    // database owner `app`, which the tab lets in without a password (the lab text says so).
+    if (user !== 'app') {
+      const template = await this.tab.client.getOr(`/apis/cozystack.io/v1alpha1/namespaces/${ns}/credentialtemplates/${cluster}.${accountName(user)}`);
+      const role = template && (template.spec?.username ?? '') === user ? user : undefined;
       if (password === undefined) {
         if (this.oneLine || !(io.keys ?? io.onKey)) {
           io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: fe_sendauth: no password supplied\n`);
@@ -435,8 +439,8 @@ export class CozyShell implements Machine {
         if (typed === null) return 130;
         password = typed;
       }
-      const stored = await storedVerifier(this.tab.client, ns, cluster, user);
-      if (!stored || !(await verify(password, stored))) {
+      const stored = role ? await storedVerifier(this.tab.client, ns, cluster, role) : undefined;
+      if (!stored || !password || !(await verify(password, stored))) {
         io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: FATAL:  password authentication failed for user "${user}"\n`);
         return 2;
       }

@@ -254,11 +254,22 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
     expect((await run('kubectl get secrets -n tenant-academy')).out).toMatch(/forbidden/i);
     const noPass = await run('psql -h postgres-reports-rw.tenant-academy -U analyst reports', ['wrong\r']);
     expect(noPass.out).toContain('password authentication failed for user "analyst"');
+    // A role that does not exist fails the same way after the password prompt, as under scram-sha-256.
+    for (const u of ['nobody', 'Analyst']) {
+      const r = await run(`psql -h postgres-reports-rw.tenant-academy -U ${u} reports`, ['anything\r']);
+      expect(r.code, r.out).toBe(2);
+      expect(r.out).toContain(`Password for user ${u}: `);
+      expect(r.out).toContain(`FATAL:  password authentication failed for user "${u}"`);
+      expect(r.out).not.toContain('psql (18');
+    }
+    expect((await run('psql postgresql://nobody:x@postgres-reports-rw.tenant-academy/reports')).out).toContain('password authentication failed for user "nobody"');
     const mint = await run('kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json');
     expect(mint.code, mint.out).toBe(0);
     const password = (JSON.parse(mint.out) as { status: { username: string; password: string } }).status;
     expect(password.username).toBe('analyst');
     expect(password.password.length).toBeGreaterThan(8);
+    expect((await run('psql -h postgres-reports-rw.tenant-academy -U analyst reports', ['not-the-minted-one\r'])).out).toContain('password authentication failed for user "analyst"');
+    expect((await run('psql -h postgres-reports-rw.tenant-academy -U analyst reports', ['\r'])).out).toContain('password authentication failed for user "analyst"');
     const ok = await run('psql -h postgres-reports-rw.tenant-academy -U analyst reports', [`${password.password}\r`]);
     expect(ok.out).toContain('Password for user analyst: ');
     expect(ok.out).toContain('psql (18');

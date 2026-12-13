@@ -210,17 +210,22 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       if (t.metadata.annotations?.['meta.helm.sh/release-name'] === hr.metadata.name && !keep.has(t.metadata.name)) await kube.del(apiPath('cozystack.io/v1alpha1', 'credentialtemplates', t.metadata.namespace, t.metadata.name));
     }
   };
-  // helm waits for hook Jobs before it goes on.
-  const waitJobs = async (ns: string, set: string[]) => {
+  // helm waits for each hook Job until its Complete or Failed condition; the first failure fails the hook phase.
+  const waitJobs = async (ns: string, set: string[], ms: number): Promise<string | undefined> => {
     const jobs = set.filter((d) => /^kind:\s*Job\s*$/m.test(d)).map((d) => ({ ns: metadataField(d, 'namespace') ?? ns, name: metadataField(d, 'name') ?? '' }));
-    const deadline = Date.now() + 5 * 60_000;
+    const deadline = Date.now() + ms;
     for (const j of jobs) {
       for (;;) {
-        const cur = await kube.getOr(apiPath('batch/v1', 'jobs', j.ns, j.name));
-        if (!cur || (cur.status?.succeeded ?? 0) >= 1 || (cur.status?.failed ?? 0) >= 1 || Date.now() > deadline) break;
-        await new Promise((r) => setTimeout(r, 1000));
+        const r = hookJobResult(await kube.getOr(apiPath('batch/v1', 'jobs', j.ns, j.name)), j.name);
+        if (r.done) {
+          if (r.error) return r.error;
+          break;
+        }
+        if (Date.now() > deadline) return 'timed out waiting for the condition';
+        await new Promise((r2) => setTimeout(r2, 1000));
       }
     }
+    return undefined;
   };
   const status = (hr: Obj, patch: Obj) => kube.merge(apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', hr.metadata.namespace, hr.metadata.name, 'status'), { status: patch });
 
@@ -300,7 +305,17 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       // whose policy says hook-succeeded are deleted, their pods with them.
       await remove(post.filter((d) => /before-hook-creation/.test(hookPolicy(d))));
       await apply(post);
-      await waitJobs(hr.metadata.namespace, post);
+      const hookError = await waitJobs(hr.metadata.namespace, post, durationMs(timeout));
+      if (hookError) {
+        // The release fails as helm fails it: the hook objects stay for inspection, the history entry says failed.
+        const failed = failedRelease({ action, ns: hr.metadata.namespace, name: hr.metadata.name, chart: `${realChart}@${version}`, phase: `post-${action}`, error: hookError, gen, previous: hr.status?.history?.[0] });
+        conds = setCondition(conds, failed.released);
+        conds = setCondition(conds, failed.ready);
+        conds = conds.filter((c) => c.type !== 'Reconciling');
+        await status(hr, { conditions: conds, observedGeneration: gen, history: [failed.history, ...(hr.status?.history ?? [])].slice(0, 5), failures: (hr.status?.failures ?? 0) + 1, [action === 'install' ? 'installFailures' : 'upgradeFailures']: ((action === 'install' ? hr.status?.installFailures : hr.status?.upgradeFailures) ?? 0) + 1 });
+        onLog(`${key}: ${failed.ready.message}`);
+        return;
+      }
       await remove(post.filter((d) => /hook-succeeded/.test(hookPolicy(d))));
       if (skipped.length) onLog(`${key}: skipped ${skipped.length} objects whose kinds the tab does not serve`);
 
@@ -367,3 +382,42 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
   });
   return { stop };
 }
+
+/** Where a hook Job stands, as helm's wait reads it: its Complete or Failed condition. */
+export function hookJobResult(job: Obj | undefined, name: string): { done: boolean; error?: string } {
+  // A Job deleted meanwhile (ttlSecondsAfterFinished) has finished; helm no longer sees it.
+  if (!job) return { done: true };
+  const conds: Obj[] = job.status?.conditions ?? [];
+  const failed = conds.find((c) => c.type === 'Failed' && c.status === 'True');
+  if (failed) return { done: true, error: `job ${name} failed: ${failed.reason ?? 'BackoffLimitExceeded'}` };
+  if (conds.some((c) => c.type === 'Complete' && c.status === 'True')) return { done: true };
+  return { done: false };
+}
+
+/** A Flux duration (10m0s, 5m, 300s) in ms. */
+export function durationMs(d: string): number {
+  let ms = 0;
+  for (const [, n, u] of d.matchAll(/(\d+(?:\.\d+)?)(h|ms|m|s)/g)) ms += Number(n) * ({ h: 3_600_000, m: 60_000, s: 1000, ms: 1 } as Record<string, number>)[u];
+  return ms || 600_000;
+}
+
+/**
+ * The conditions and history entry helm-controller v1.5 writes when a hook
+ * phase fails: Released=False and Ready=False with InstallFailed or
+ * UpgradeFailed, and the message "Helm <action> failed for release
+ * <ns>/<name> with chart <chart>@<version>: failed <phase>: <error>".
+ */
+export function failedRelease(o: { action: 'install' | 'upgrade'; ns: string; name: string; chart: string; phase: string; error: string; gen: number; previous?: Obj }): { released: HelmCondition; ready: HelmCondition; history: Obj } {
+  const reason = o.action === 'install' ? 'InstallFailed' : 'UpgradeFailed';
+  const message = `Helm ${o.action} failed for release ${o.ns}/${o.name} with chart ${o.chart}: failed ${o.phase}: 1 error occurred:\n\t* ${o.error}`;
+  const t = now();
+  const [chartName, chartVersion] = o.chart.split('@');
+  return {
+    released: { type: 'Released', status: 'False', reason, message, observedGeneration: o.gen },
+    ready: { type: 'Ready', status: 'False', reason, message, observedGeneration: o.gen },
+    history: { action: o.action, apiVersion: 'v2', chartName, chartVersion, firstDeployed: o.previous?.firstDeployed ?? t, lastDeployed: t, name: o.name, namespace: o.ns, status: 'failed', version: (o.previous?.version ?? 0) + 1 },
+  };
+}
+
+/** A condition as helm-controller writes it. */
+export interface HelmCondition { type: string; status: string; reason: string; message: string; observedGeneration?: number }
