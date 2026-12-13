@@ -46,8 +46,10 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
   const out = h('div.pf-result', { 'aria-live': 'polite' });
   const checkBtn = h('button.btn', { type: 'button' }, t(L.check)) as HTMLButtonElement;
   const resetBtn = h('button.btn.ghost', { type: 'button' }, t(L.reset)) as HTMLButtonElement;
+  // With several texts the learner can move on to a text with other sentences.
+  const nextBtn = texts.length > 1 ? (h('button.btn.ghost', { type: 'button', onclick: () => { current = texts[(texts.indexOf(current) + 1) % texts.length]; start(); } }, t(L.anotherText)) as HTMLButtonElement) : null;
   const footer = disputesFooter();
-  box.append(head, h('p.pf-howto', {}, t(L.howtoPunct)), text, palette, info, h('div.pf-actions', {}, checkBtn, resetBtn), out, footer);
+  box.append(head, h('p.pf-howto', {}, t(L.howtoPunct)), text, palette, info, h('div.pf-actions', {}, checkBtn, resetBtn, nextBtn), out, footer);
   root.append(box);
 
   const start = () => {

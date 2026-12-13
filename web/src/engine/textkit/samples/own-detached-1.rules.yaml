@@ -1,0 +1,24 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "Сохранив документ‸, закройте", rule: punct.adverbial }
+  - { at: "Файлы‸, загруженные", rule: punct.participial }
+  - { at: "в облако‸, доступны", rule: punct.participial }
+  - { at: "‸«Отправить", rule: punct.quotes }
+  - { at: "Отправить‸»", rule: punct.quotes }
+  - { at: "«Отправить»‸, расположенную", rule: punct.participial }
+  - { at: "Панель настроек‸, удобная", rule: punct.detached }
+  - { at: "для новичков‸, открывается", rule: punct.detached }
+  - { at: "Наш помощник‸, бот", rule: punct.apposition }
+  - { at: "бот поддержки‸, отвечает", rule: punct.apposition }
+  - { at: "программа зависла‸, подождите", rule: punct.subordinate }
+  - { at: "подождите минуту‸, не нажимая", rule: punct.adverbial }
+  - { at: "Мы‸, разработчики", rule: punct.apposition }
+  - { at: "приложения‸, читаем", rule: punct.apposition }
+  - { at: "мигает‸, как маячок", rule: punct.comparative, optional: true }
+  - { at: "как маячок‸, пока", rule: punct.subordinate }
+  - { at: "одном формате ‸— PDF", rule: punct.apposition-dash, alt: [":"] }
+  - { at: "Значок корзины‸, похожий", rule: punct.detached }
+  - { at: "мусорное ведро‸, удаляет", rule: punct.detached }
+  - { at: "эту инструкцию‸, вы", rule: punct.adverbial }
+skip:
+  - { at: "‸PDF‸" }

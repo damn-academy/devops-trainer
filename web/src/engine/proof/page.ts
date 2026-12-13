@@ -219,7 +219,8 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
 
   checkBtn.onclick = check;
   resetBtn.onclick = () => { marks = []; sel = null; result = null; out.replaceChildren(); checkBtn.disabled = false; draw(); };
-  againBtn.onclick = () => { attempt++; start(); };
+  // With several texts another variant is also another text, so the learner does not see the same sentences again.
+  againBtn.onclick = () => { attempt++; if (texts.length > 1) current = texts[(texts.indexOf(current) + 1) % texts.length]; start(); };
   start();
 
   return {

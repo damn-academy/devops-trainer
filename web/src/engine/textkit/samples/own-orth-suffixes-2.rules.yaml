@@ -1,0 +1,27 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "все книги‸, которые", rule: punct.subordinate }
+  - { at: "Покупатели‸, оформляющие", rule: punct.participial }
+  - { at: "до пятницы‸, получат", rule: punct.participial }
+  - { at: "читателей‸, ищущих", rule: punct.participial }
+  - { at: "подарок‸, мы собрали", rule: punct.participial }
+  - { at: "не понравится‸, её", rule: punct.subordinate }
+  - { at: "в продаже»‸:", rule: punct.asyndetic-colon }
+  - { at: "появляются книги‸, которые", rule: punct.subordinate }
+  - { at: "‸«Скоро", rule: punct.quotes }
+  - { at: "в продаже‸»", rule: punct.quotes }
+  - { at: "команда ‸«Книжного", rule: punct.quotes }
+  - { at: "дворика‸»", rule: punct.quotes }
+candidates:
+  - { at: "‸начинается‸", rule: orth.tsya, wrong: ["начинаеться"] }
+  - { at: "‸оформляющие‸", rule: orth.suffix-participle, wrong: ["оформлящие"] }
+  - { at: "‸блокнотик‸", rule: orth.suffix, wrong: ["блокнотек"] }
+  - { at: "‸упаковщик‸", rule: orth.suffix, wrong: ["упаковчик"] }
+  - { at: "‸советуют‸", rule: orth.suffix, wrong: ["советывают"] }
+  - { at: "‸ищущих‸", rule: orth.suffix-participle, wrong: ["ищащих"] }
+  - { at: "‸увидите‸", rule: orth.ending, wrong: ["увидете"] }
+  - { at: "‸приложении‸", rule: orth.ending, wrong: ["приложение"], force: true }
+  - { at: "‸хранят‸", rule: orth.ending, wrong: ["хранют"] }
+  - { at: "‸понравится‸", rule: orth.tsya, wrong: ["понравиться"], force: true }
+  - { at: "‸печатаются‸", rule: orth.tsya, wrong: ["печатаються"] }
+  - { at: "‸галерее‸", rule: orth.ending, wrong: ["галереи"], force: true }

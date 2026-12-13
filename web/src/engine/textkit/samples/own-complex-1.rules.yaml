@@ -1,0 +1,15 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "ваше обращение‸, и специалист", rule: punct.compound }
+  - { at: "не подходит‸, воспользуйтесь", rule: punct.subordinate }
+  - { at: "через минуту‸, но иногда", rule: punct.compound }
+  - { at: "Проверьте‸, правильно", rule: punct.subordinate }
+  - { at: "пять минут‸:", rule: punct.asyndetic-colon }
+  - { at: "Оплата прошла ‸— заказ", rule: punct.asyndetic-dash }
+  - { at: "до приезда‸, а доставка", rule: punct.compound }
+  - { at: "круглосуточно‸, операторы", rule: punct.asyndetic-comma, alt: [";"] }
+  - { at: "Приложение обновилось‸;", rule: punct.asyndetic-semicolon, alt: [":"] }
+  - { at: "начальным значениям‸, и их", rule: punct.compound }
+  - { at: "не знаем‸, но сообщение", rule: punct.compound }
+  - { at: "Ответ не пришёл ‸— напишите", rule: punct.asyndetic-dash }
+  - { at: "Нам важно‸, чтобы", rule: punct.subordinate }

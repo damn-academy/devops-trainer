@@ -13,25 +13,12 @@
 
 import { defineModule } from '../../core/define';
 import { bi } from '../../core/i18n';
-import type { Block, Lesson, Sources } from '../../core/types';
+import type { Block, Lesson } from '../../core/types';
+import { SOURCES1, sources1 } from './sources';
 
-const sources: Sources = {
-  en: [
-    { title: 'AP Stylebook — Associated Press', url: 'https://www.apstylebook.com/' },
-    { title: 'Inverted pyramid (journalism) — Wikipedia', url: 'https://en.wikipedia.org/wiki/Inverted_pyramid_(journalism)' },
-    { title: 'Corrections and clarifications — the Guardian’s editorial code', url: 'https://www.theguardian.com/info/2015/aug/05/the-guardians-editorial-code' },
-    { title: 'Reporting numbers — BBC Editorial Guidelines', url: 'https://www.bbc.co.uk/editorialguidelines/guidelines/accuracy/' },
-  ],
-  ru: [
-    { title: 'AP Stylebook — справочник агентства Associated Press (на английском)', url: 'https://www.apstylebook.com/' },
-    { title: 'Перевёрнутая пирамида — Википедия (статья на английском)', url: 'https://en.wikipedia.org/wiki/Inverted_pyramid_(journalism)' },
-    { title: 'Поправки и уточнения — редакционный кодекс газеты The Guardian (на английском)', url: 'https://www.theguardian.com/info/2015/aug/05/the-guardians-editorial-code' },
-    { title: 'Точность и числа — редакционные правила Би-би-си (на английском)', url: 'https://www.bbc.co.uk/editorialguidelines/guidelines/accuracy/' },
-  ],
-};
 
 function lesson(l: Omit<Lesson, 'block' | 'tier' | 'introduces' | 'uses' | 'sources'>): Lesson {
-  return { block: 'journalist-1', tier: 'core', introduces: [], uses: [], sources, ...l };
+  return { block: 'journalist-1', tier: 'core', introduces: [], uses: [], sources: sources1(l.id), ...l };
 }
 
 const write = (task: string) => ({ id: 'write', kind: 'widget' as const, step: 'practice' as const, widget: 'news.write', props: { task } });
@@ -250,8 +237,8 @@ export const JOURNALIST1_LESSONS: Lesson[] = [
   lesson({
     id: 'journalist-1.headlines',
     title: bi('Как написать заголовок новости', 'Headlines'),
-    summary: bi('Каким должен быть заголовок новости, что добавляет подзаголовок, чем вредит кликбейт и почему заголовок-вопрос почти всегда обман.', 'What a news headline must do, what the subhead adds, how clickbait does harm, and why a question headline is nearly always a trick.'),
-    minutes: 35,
+    summary: bi('Каким должен быть заголовок новости, что добавляет подзаголовок, чем вредит кликбейт, почему заголовок-вопрос почти всегда обман и как редакции сравнивают два заголовка.', 'What a news headline must do, what the subhead adds, how clickbait does harm, why a question headline is nearly always a trick, and how newsrooms compare two headlines.'),
+    minutes: 45,
     sections: [
       { id: 'why', kind: 'text', step: 'hook', body: bi(
         'Большинство людей видят только заголовок: в ленте соцсети, в поиске, в уведомлении на телефоне. Для них заголовок и есть вся новость. Поэтому заголовок должен быть точным сам по себе, без текста под ним, и не обещать больше, чем в тексте есть.',
@@ -264,6 +251,10 @@ export const JOURNALIST1_LESSONS: Lesson[] = [
         'Below the headline there is usually a subhead (British papers call it a standfirst): a line or two giving the second most important point, such as whom the decision affects or what stays the same. A subhead does not repeat the headline in other words, or readers spend time and learn nothing new. A push notification cuts the story down even further: it keeps what the story is about and the day the change takes effect, and readers get the details when they open the story.\n\nFirst you judge headlines for one story, then write your own, and the AI grades its accuracy and clarity, backing each score with a quote.') },
       drill('news1.headline-errors'),
       { id: 'desk', kind: 'widget', step: 'practice', widget: 'news.headline' },
+      { id: 'ab', kind: 'text', step: 'explain', body: bi(
+        'Многие редакции проверяют заголовки на читателях: показывают одной половине аудитории один вариант, другой — второй, и смотрят, какой открывают чаще. Такая проверка называется A/B-тестом. Опасность в том, что по одним щелчкам почти всегда побеждает приманка. Поэтому редакция смотрит ещё и на то, сколько людей узнали новость из заголовка, не открывая её, и сколько открыли и разочаровались. Ниже вы сравните два своих заголовка на модели читателей и увидите, как это выглядит.',
+        'Many newsrooms test headlines on readers: they show one variant to half the audience and another to the other half, and see which gets opened more. This is called an A/B test. The danger is that on clicks alone bait nearly always wins. So a newsroom also looks at how many people learned the news from the headline without opening the story, and how many opened it and were let down. Below you compare two headlines of your own on a reader model and see what that looks like.') },
+      { id: 'abtest', kind: 'widget', step: 'practice', widget: 'news.abtest' },
     ],
   }),
   lesson({
@@ -312,8 +303,8 @@ export const JOURNALIST1_LESSONS: Lesson[] = [
     minutes: 60,
     sections: [
       { id: 'intro', kind: 'text', step: 'hook', body: bi(
-        'Городские издания часто дают соискателю тестовое задание: пакет материалов и час на новость. Редактор смотрит не на красоту слога, а на то, чему был посвящён этот курс. Есть ли главное в первой фразе и назван ли источник? Не подан ли слух как факт? Верно ли посчитаны числа? Дословны ли цитаты и не оценивает ли автор людей глаголами? Получила ли слово сторона, которую обвиняют? Нет ли в тексте оценок, восклицаний и обращений к читателю?\n\nВ этом задании вы пишете новость о закрытии школы на ремонт по четырём материалам. Тренажёр проверит всё, что можно проверить точно, и покажет, какое правило нарушено и в какой фразе. Затем нейросеть оценит порядок абзацев, ясность и беспристрастность по отношению к сторонам, подкрепив каждую оценку цитатой из вашего текста. Черновик сохраняется, пока вы пишете, так что задание можно отложить и вернуться к нему. Урок засчитывается, когда новость проходит все проверки тренажёра. После этого откройте вторую часть задания: через два дня после публикации придут новые факты, и новость придётся обновить.',
-        'City news sites often give applicants a test: a set of materials and an hour to write a story. The editor looks not at fine writing but at what this course was about. Is the news in the first sentence, with its source? Is any rumour stated as fact? Are the numbers right? Are quotes word for word, and does the writer avoid judging people with verbs? Does the accused side get its say? Is the text free of judgements, exclamations and appeals to readers?\n\nIn this assignment you write a story about a school closing for repairs from four materials. The engine checks everything that can be checked exactly and shows which rule was broken and in which sentence. Then the AI grades the order of paragraphs, clarity and fairness, backing each score with a quote from your text. Your draft is saved as you type, so you can put the assignment aside and come back to it. The lesson counts as done when the story passes all the engine’s checks. Then open part 2 of the assignment: two days after publication new facts arrive, and the story has to be updated.') },
+        'Городские издания часто дают соискателю тестовое задание: пакет материалов и час на новость. Редактор смотрит не на красоту слога, а на то, чему был посвящён этот курс. Есть ли главное в первой фразе и назван ли источник? Не подан ли слух как факт? Верно ли посчитаны числа? Дословны ли цитаты и не оценивает ли автор людей глаголами? Получила ли слово сторона, которую обвиняют? Нет ли в тексте оценок, восклицаний и обращений к читателю?\n\nВ этом задании вы пишете новость о закрытии школы на ремонт по четырём материалам. Тренажёр проверит всё, что можно проверить точно, и покажет, какое правило нарушено и в какой фразе. Затем нейросеть оценит порядок абзацев, ясность и беспристрастность по отношению к сторонам, подкрепив каждую оценку цитатой из вашего текста. Черновик сохраняется, пока вы пишете, так что задание можно отложить и вернуться к нему. Урок засчитывается, когда новость проходит все проверки тренажёра и нейросеть оценивает её по рубрике не ниже чем на 2 из 3 по каждому пункту. После этого откройте вторую часть задания: через два дня после публикации придут новые факты, и новость придётся обновить.',
+        'City news sites often give applicants a test: a set of materials and an hour to write a story. The editor looks not at fine writing but at what this course was about. Is the news in the first sentence, with its source? Is any rumour stated as fact? Are the numbers right? Are quotes word for word, and does the writer avoid judging people with verbs? Does the accused side get its say? Is the text free of judgements, exclamations and appeals to readers?\n\nIn this assignment you write a story about a school closing for repairs from four materials. The engine checks everything that can be checked exactly and shows which rule was broken and in which sentence. Then the AI grades the order of paragraphs, clarity and fairness, backing each score with a quote from your text. Your draft is saved as you type, so you can put the assignment aside and come back to it. The lesson counts as done when the story passes all the engine’s checks and the AI grades it at least 2 out of 3 on every point of the rubric. Then open part 2 of the assignment: two days after publication new facts arrive, and the story has to be updated.') },
       { id: 'desk', kind: 'widget', step: 'practice', widget: 'news.story' },
     ],
   }),
@@ -348,7 +339,7 @@ const block: Block = {
   },
   modules: [{ title: bi('Курс 1. Новости', 'Course 1. News'), lessons: JOURNALIST1_LESSONS.map((l) => l.id) }],
   lessons: JOURNALIST1_LESSONS.map((l) => l.id),
-  sources,
+  sources: SOURCES1.attribution,
   placement: [],
 };
 

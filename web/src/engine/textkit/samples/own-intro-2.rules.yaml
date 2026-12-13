@@ -1,0 +1,16 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "Дорогие читатели‸, мы", rule: punct.address }
+  - { at: "Кстати‸, первый", rule: punct.intro }
+  - { at: "главного редактора‸, рубрика", rule: punct.intro }
+  - { at: "Во-первых‸, мы", rule: punct.intro }
+  - { at: "Во-вторых‸, ответим", rule: punct.intro }
+  - { at: "письма мы‸, конечно", rule: punct.intro }
+  - { at: "конечно‸, читаем", rule: punct.intro }
+  - { at: "Мария‸, спасибо", rule: punct.address }
+  - { at: "Да‸, мы", rule: punct.interjection }
+  - { at: "сто писем‸, и мы", rule: punct.compound }
+  - { at: "Увы‸, конкурс", rule: punct.interjection }
+  - { at: "Пишите нам‸, друзья", rule: punct.address }
+  - { at: "друзья‸, и делитесь", rule: punct.address }
+  - { at: "К сожалению‸, бумажная", rule: punct.intro }

@@ -93,6 +93,7 @@ const E = {
   story: bi('Ситуация', 'The situation'),
   back: bi('К блоку', 'Back to the block'),
   backCourse: bi('К курсу', 'Back to the course'),
+  backProfession: bi('К профессии', 'Back to the profession'),
   submitCheck: bi('Завершить проверку', 'Finish the check'),
   checkPassed: bi('Проверка сдана', 'Check passed'),
   checkFailed: bi('Проверка пока не сдана', 'Check not passed yet'),
@@ -134,7 +135,7 @@ export function examPage(id: string): Page {
   const product = productById(exam.block);
   const check = isQuizCheck(exam);
   const crumbs = () => product ? blockCrumbs(exam.block) : h('nav.crumbs', {}, crumbProfession(), block ? [' › ', h('a', { href: href({ name: 'block', id: block.id }) }, t(block.title))] : null);
-  const backHref = product?.kind === 'course' ? href({ name: 'course', id: exam.block }) : block ? href({ name: 'block', id: block.id }) : null;
+  const backHref = product?.kind === 'course' ? href({ name: 'course', id: exam.block }) : product?.kind === 'profession' ? href({ name: 'profession', id: exam.block }) : block ? href({ name: 'block', id: block.id }) : null;
 
   const intro = () => {
     disposeAll();
@@ -379,7 +380,7 @@ export function examPage(id: string): Page {
         {},
         h('button.btn', { type: 'button', onclick: () => downloadFile(`protocol-${exam.id}-${proto.finished.slice(0, 10)}.json`, JSON.stringify(proto, null, 2)) }, icon('download'), t(E.protocol)),
         h('button.btn.ghost', { type: 'button', onclick: () => window.print() }, t(E.print)),
-        backHref ? h('a.btn.ghost', { href: backHref }, t(product?.kind === 'course' ? E.backCourse : E.back)) : null,
+        backHref ? h('a.btn.ghost', { href: backHref }, t(product?.kind === 'course' ? E.backCourse : product?.kind === 'profession' ? E.backProfession : E.back)) : null,
       ),
       check ? null : h('p.small.muted', {}, t(E.notCert)),
     );

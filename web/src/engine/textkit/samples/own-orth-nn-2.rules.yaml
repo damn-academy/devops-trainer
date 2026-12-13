@@ -1,0 +1,27 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "скатерть‸, выстиранная", rule: punct.participial }
+  - { at: "перед продажей‸, не садится", rule: punct.participial }
+  - { at: "краски‸, проверенные", rule: punct.participial }
+  - { at: "художниками‸, продаются", rule: punct.participial }
+  - { at: "этому зонту‸:", rule: punct.asyndetic-colon }
+  - { at: "гнутся‸, но не", rule: punct.homogeneous-adversative }
+candidates:
+  - { at: "‸Деревянная‸", rule: orth.nn, wrong: ["Деревяная"] }
+  - { at: "‸Кожаный‸", rule: orth.nn, wrong: ["Кожанный"] }
+  - { at: "‸латунной‸", rule: orth.nn, wrong: ["латуной"] }
+  - { at: "‸Стеклянная‸", rule: orth.nn, wrong: ["Стекляная"] }
+  - { at: "‸упакована‸", rule: orth.nn, wrong: ["упакованна"] }
+  - { at: "‸Шерстяной‸", rule: orth.nn, wrong: ["Шерстянной"] }
+  - { at: "‸Льняная‸", rule: orth.nn, wrong: ["Льнянная"] }
+  - { at: "‸выстиранная‸", rule: orth.nn, wrong: ["выстираная"] }
+  - { at: "‸Кованая‸", rule: orth.nn, wrong: ["Кованная"], force: true }
+  - { at: "‸Варёная‸", rule: orth.nn, wrong: ["Варённая"], force: true }
+  - { at: "‸жестяной‸", rule: orth.nn, wrong: ["жестянной"] }
+  - { at: "‸Масляные‸", rule: orth.nn, wrong: ["Маслянные"] }
+  - { at: "‸проверенные‸", rule: orth.nn, wrong: ["провереные"] }
+  - { at: "‸Плетёная‸", rule: orth.nn, wrong: ["Плетённая"], force: true }
+  - { at: "‸собрана‸", rule: orth.nn, wrong: ["собранна"], force: true }
+  - { at: "‸Серебряное‸", rule: orth.nn, wrong: ["Серебрянное"] }
+  - { at: "‸изготовлено‸", rule: orth.nn, wrong: ["изготовленно"] }
+  - { at: "‸Ветреная‸", rule: orth.nn, wrong: ["Ветренная"] }

@@ -11,7 +11,8 @@ import { topicLesson, trainer, SOURCES } from './common';
 
 const NB = ' ';
 
-const typo = (text: string, rules?: string[]) => trainer('trainer', 'proof.typo', bi('набор символов', 'setting the characters'), rules ? { text, rules } : { text });
+/** The typography trainer on the lesson's sentence set and on a text of a working genre; «Другой текст» switches between them. */
+const typo = (texts: string[], rules?: string[]) => trainer('trainer', 'proof.typo', bi('Набор символов', 'Setting the characters'), rules ? { texts, rules } : { texts });
 
 const QUOTES = topicLesson({
   id: 'proofreader.typo-quotes',
@@ -38,7 +39,7 @@ The apostrophe in foreign names is the typographic ’, shaped like a raised com
 
 In this lesson’s trainer the characters that later lessons cover are already set.`,
   ],
-  practice: [typo('own-typo-quotes-1', ['typo.quotes', 'typo.quotes-inner', 'typo.apostrophe', 'typo.ellipsis'])],
+  practice: [typo(['own-typo-quotes-1', 'own-typo-quotes-2'], ['typo.quotes', 'typo.quotes-inner', 'typo.apostrophe', 'typo.ellipsis'])],
 });
 
 const DASHES = topicLesson({
@@ -74,7 +75,7 @@ In documentation and interfaces the same rule holds for prose but not for code. 
 
 In this lesson’s trainer the characters that other lessons cover are already set.`,
   ],
-  practice: [typo('own-typo-dashes-1', ['typo.dash', 'typo.en-dash', 'typo.minus', 'typo.hyphen'])],
+  practice: [typo(['own-typo-dashes-1', 'own-typo-dashes-2'], ['typo.dash', 'typo.en-dash', 'typo.minus', 'typo.hyphen'])],
 });
 
 const NBSP = topicLesson({
@@ -102,7 +103,7 @@ Initials are never parted from each other or from the surname: *А.${NB}С.${NB}
 
 In this lesson’s trainer the quotes and dashes are already set, and you choose the spaces.`,
   ],
-  practice: [typo('own-typo-nbsp-1', ['typo.nbsp', 'typo.space'])],
+  practice: [typo(['own-typo-nbsp-1', 'own-typo-nbsp-2'], ['typo.nbsp', 'typo.space'])],
 });
 
 const LISTS = topicLesson({
@@ -126,14 +127,14 @@ If the items are sentences of their own and the lead-in is a complete sentence e
 
 What a proofreader meets most often is a mix of the two: capitals after a colon, full stops inside a list of short items, numbers with a full stop before items that start with a lowercase letter. In the trainer the generator plants such errors: it swaps lowercase and capital letters, semicolons and full stops, and numbers with a bracket and with a full stop.`,
   ],
-  practice: [trainer('trainer', 'proof.page', bi('вычитка страницы', 'proofreading a page'), { text: 'own-lists-1', rules: ['orth.list', 'punct.list', 'punct.list-number'], count: 6, mix: { orth: 1, 'punct-remove': 1 } })],
+  practice: [trainer('trainer', 'proof.page', bi('Вычитка страницы', 'Proofreading a page'), { text: 'own-lists-1', rules: ['orth.list', 'punct.list', 'punct.list-number'], count: 6, mix: { orth: 1, 'punct-remove': 1 } })],
 });
 
 const LAYOUT = topicLesson({
   id: 'proofreader.typo-layout',
   title: bi('Вычитка вёрстки', 'Proofreading a layout'),
-  summary: bi('Висячие строки, неправильные переносы, разорванные сочетания, тире и короткие слова на краю строки, коридоры', 'Widows and orphans, bad hyphenation, words split that must stay together, dashes and short words at the edge of a line, rivers'),
-  minutes: 25,
+  summary: bi('Висячие строки, переносы, разорванные сочетания, тире и короткие слова на краю строки, коридоры, колонтитулы, колонцифры, сноски и корректурные знаки', 'Widows and orphans, hyphenation, words that must stay together but are split, dashes and short words at the edge of a line, rivers, running heads, folios, footnotes and proofreading marks'),
+  minutes: 45,
   body: [
     `Когда текст свёрстан, у корректора появляется вторая работа: он читает не только слова, но и строки и полосы. Ошибки вёрстки не нарушают правил языка, но мешают читать, и исправляет их верстальщик по пометкам корректора.
 
@@ -142,8 +143,6 @@ const LAYOUT = topicLesson({
 Перенос делит слово по слогам. Нельзя оставлять на строке или переносить на следующую одну букву («о-поры»), отделять «й», «ь» и «ъ» от предыдущей буквы («бол-ьшой») и разбивать аббревиатуры. Сочетания согласных правила разрешают делить по-разному: «биб-лиотеку» и «би-блиотеку» одинаково верны. Подряд допускается не больше четырёх строк, которые кончаются переносом. Переносить слово с нечётной полосы на следующую, чётную, нельзя: читателю пришлось бы переворачивать страницу посреди слова, а внутри разворота такой перенос допустим.
 
 Строку нельзя разрывать там, где в наборе должен стоять неразрывный пробел: между числом и единицей («240${NB}м»), между инициалами и фамилией, после однобуквенного предлога. Тире внутри предложения не должно начинать строку, а однобуквенный предлог не должен её заканчивать.
-
-Коридором называют светлую полосу из пробелов, которые в соседних строках выровненного текста оказались друг под другом. Коридоры видны, если посмотреть на полосу издалека или прищурившись; корректор отмечает их, и верстальщик перебирает строки. Коридор зависит от шрифта и ширины колонки, поэтому тренажёр его не показывает: его ищут на настоящих оттисках.
 
 В тренажёре перед вами свёрстанная заметка на трёх полосах. Не каждое подозрительное место окажется ошибкой: некоторые переносы верны, и после проверки тренажёр объяснит каждую строку.`,
     `Once a text is laid out, the proofreader has a second job: reading not only words but lines and pages. Layout defects break no rule of the language, but they hinder reading; the typesetter fixes them from the proofreader’s marks.
@@ -154,11 +153,40 @@ Hyphenation splits a word by syllables. A single letter must not stay on a line 
 
 A line must not break where typesetting needs a non-breaking space: between a number and its unit (*240${NB}м*), between initials and a surname, after a one-letter preposition. A dash inside a sentence must not open a line, and a one-letter preposition must not end it.
 
-A river, *коридор* in Russian, is a white streak of spaces that line up in neighbouring lines of justified text. Rivers show when you look at the page from a distance or with half-closed eyes; the proofreader marks them, and the typesetter resets the lines. A river depends on the typeface and the column width, so the trainer does not show one: you look for rivers on real proofs.
-
 The trainer shows a story laid out over three pages. Not every suspicious place is an error: some hyphenations are correct, and after the check the trainer explains every line.`,
   ],
-  practice: [trainer('trainer', 'proof.layout', bi('вычитка вёрстки', 'proofreading a layout'), { page: 'bridge' })],
+  practice: [trainer('trainer', 'proof.layout', bi('Вычитка вёрстки', 'Proofreading a layout'), { page: 'bridge' })],
+  more: {
+    body: [
+      `Газетная заметка занимает колонку, а книжная полоса устроена сложнее. Над текстом стоит колонтитул, под текстом бывают сноски, а внизу или вверху полосы печатается её номер. Всё это верстальщик расставляет по шаблону, и поэтому ошибки здесь бывают не в словах, а в заполнении шаблона: на полосе оказывается чужой колонтитул, неверный номер или сноска не на своём месте.
+
+Колонтитулом называют строку над текстом полосы (реже под ним), которая напоминает читателю, где он находится. Чаще всего в нём стоит заголовок главы или раздела, и такой колонтитул называют переменным: он меняется вместе с главой. В справочниках и словарях колонтитул показывает первое или последнее слово полосы. На начальной полосе главы колонтитул не ставят, потому что заголовок главы стоит на ней самой. Корректор сверяет колонтитул с текстом полосы: самая частая ошибка — заголовок прошлой главы, который остался на первых полосах новой, потому что верстальщик скопировал полосу целиком.
+
+Колонцифрой называют номер страницы, напечатанный на полосе. Разворотом называют две страницы, которые видны в раскрытой книге одновременно. Нечётные номера стоят на правых страницах разворота, а чётные — на левых. На титуле, на начальных полосах глав и на полосах, которые целиком заняты иллюстрацией, колонцифру часто не печатают, но страница всё равно входит в счёт, и следующая получит свой номер так, будто предыдущий был напечатан. Корректор проверяет, что номера идут подряд без пропусков и повторов: оглавление, указатели и ссылки «см. с. 38» опираются на эти номера, и одна ошибка сбивает их все.
+
+Сноска — это примечание внизу полосы. В тексте её отмечает знак сноски: цифра или звёздочка над строкой. Знак ставят сразу после слова или предложения, к которому относится примечание, перед точкой или запятой («на деньги купца Сафонова¹.»). Если же предложение кончается вопросительным или восклицательным знаком или многоточием, знак сноски ставят после них. Сама сноска начинается с того же знака и стоит на той же полосе, что и знак в тексте, под короткой линейкой. На следующую полосу разрешено перенести только окончание длинной сноски, которая не поместилась. Нумеровать сноски можно на каждой полосе заново или подряд в пределах главы или всей книги, и корректор проверяет, что в книге выбран один способ, а номер знака совпадает с номером сноски.
+
+Коридором называют светлую полосу из пробелов, которые в соседних строках выровненного текста оказались друг под другом. Коридор появляется, когда в нескольких строках подряд мало слов и они длинные: при выключке по формату, то есть когда все строки выровнены по обоим краям колонки, пробелы между такими словами растягиваются. Его видно, если посмотреть на полосу издалека или прищурившись. Корректор отмечает коридор, а верстальщик перебирает абзац: меняет переносы или немного сжимает соседние строки, чтобы пробелы разошлись.
+
+Все эти дефекты корректор отмечает корректурными знаками. Их начертания установлены в ГОСТ 7.62–2008, и с ними работают и на бумажном оттиске, и в PDF. Каждый знак ставят в строке на месте ошибки и повторяют на ближайшем поле, а рядом со знаком на поле пишут, как нужно исправить. Соседние ошибки в одной строке отмечают разными знаками, чтобы верстальщик не перепутал исправления. Знаками отмечают замену и вставку букв и слов, их удаление, перестановку, лишний или недостающий пробел, новый абзац и отмену абзаца. Ставить сами знаки вы будете в модуле о процессе корректуры, а здесь тренажёр просит только назвать дефект.
+
+Во втором тренажёре перед вами три полосы книги «Река и город» с колонтитулами, колонцифрами и сносками. Проверьте каждую строку, включая колонтитул, номер страницы и сноски.`,
+      `A newspaper story fills a column, but a book page has more parts. Above the text stands the running head, below the text there may be footnotes, and the page number is printed at the foot or the top of the page. The typesetter places all of these from a template, so the errors here are not in the words but in how the template is filled: a running head from another chapter, a wrong number or a footnote on the wrong page.
+
+A running head (*колонтитул*) is the line above the text of a page, less often below it, that tells the reader where they are. Most often it carries the title of the chapter or section; such a head is called a variable running head, because it changes with the chapter. In reference books and dictionaries it shows the first or last word on the page. The opening page of a chapter has no running head, because the chapter title stands on that page itself. The proofreader checks the running head against the text of the page; the most common error is the title of the previous chapter left on the first pages of a new one, because the typesetter copied a whole page.
+
+A folio (*колонцифра*) is the page number printed on the page. A spread is the two pages you see at once in an open book. Odd numbers are on the right-hand pages of a spread and even numbers on the left-hand ones. The title page, the opening pages of chapters and pages filled by an illustration often carry no printed folio (a blind folio), but they still count, and the next page is numbered as if the number had been printed. The proofreader checks that the numbers run on without gaps or repeats: the table of contents, the indexes and references such as “see p. 38” rely on them, and one error throws them all off.
+
+A footnote (*сноска*) is a note at the foot of the page. In the text it is marked by a reference mark: a superscript figure or an asterisk. The mark goes right after the word or sentence the note belongs to, before a full stop or comma (*на деньги купца Сафонова¹.*), but after a question mark, an exclamation mark or an ellipsis. The note itself opens with the same mark and stands on the same page as the mark in the text, under a short rule. Only the end of a long footnote that does not fit may run over to the next page. Footnotes may be numbered afresh on every page or straight through a chapter or the whole book; the proofreader checks that the book keeps to one way and that every mark matches its note.
+
+A river (*коридор*) is a white streak of spaces that line up in neighbouring lines of justified text. It appears when several lines in a row hold only a few long words: with justification, that is, when every line is aligned to both edges of the column, the spaces between such words are stretched. You see it when you look at the page from a distance or with half-closed eyes. The proofreader marks the river, and the typesetter resets the paragraph, changing the breaks or tightening the neighbouring lines so that the spaces no longer line up.
+
+The proofreader marks all these defects with proofreading marks. Their shapes are set by the interstate standard GOST 7.62–2008, and they are used both on a paper proof and in a PDF. Every mark is placed in the line at the error and repeated in the nearest margin, and the correction is written next to the mark in the margin. Neighbouring errors in one line take different marks, so that the typesetter does not mix the corrections up. The marks cover replacing and inserting letters and words, deleting them, transposing, a missing or extra space, a new paragraph and running two paragraphs together. You will place the marks yourself in the module on the proofreading process; here the trainer only asks you to name the defect.
+
+The second trainer shows three pages of the book «Река и город» (“The River and the Town”) with running heads, folios and footnotes. Check every line, including the running head, the page number and the footnotes.`,
+    ],
+    practice: [trainer('trainer-2', 'proof.layout', bi('Вычитка книжных полос', 'Proofreading book pages'), { page: 'book' })],
+  },
 });
 
 const practice: Lesson = {
@@ -172,9 +200,9 @@ const practice: Lesson = {
   minutes: 35,
   sources: SOURCES,
   sections: [
-    trainer('typeset', 'proof.typo', bi('набор символов', 'setting the characters'), { text: 'own-typo-practice-1' }),
-    trainer('lists', 'proof.page', bi('вычитка перечня', 'proofreading a list'), { text: 'own-lists-2', rules: ['orth.list', 'punct.list', 'punct.list-number'], count: 8, mix: { orth: 1, 'punct-remove': 1 } }),
-    trainer('layout', 'proof.layout', bi('вычитка вёрстки', 'proofreading a layout'), { page: 'library' }, 'exit'),
+    trainer('typeset', 'proof.typo', bi('Набор символов', 'Setting the characters'), { text: 'own-typo-practice-1' }),
+    trainer('lists', 'proof.page', bi('Вычитка перечня', 'Proofreading a list'), { text: 'own-lists-2', rules: ['orth.list', 'punct.list', 'punct.list-number'], count: 8, mix: { orth: 1, 'punct-remove': 1 } }),
+    trainer('layout', 'proof.layout', bi('Вычитка вёрстки', 'Proofreading a layout'), { page: 'library' }, 'exit'),
   ],
 };
 

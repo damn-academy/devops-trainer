@@ -1,0 +1,10 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "Купила ‸„Северное", rule: punct.quotes }
+  - { at: "сияние‸“ в", rule: punct.quotes }
+  - { at: "раздел ‸„Скидки", rule: punct.quotes }
+  - { at: "недели‸“", rule: punct.quotes }
+  - { at: "в подарок‸, и подруга", rule: punct.compound }
+  - { at: "закончились‸, но скоро", rule: punct.homogeneous-adversative }
+skip:
+  - { at: "‸O’Brien‸" }

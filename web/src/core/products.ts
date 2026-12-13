@@ -106,8 +106,8 @@ export const PRODUCTS: Product[] = [
     hidden: true,
     title: bi('Корректор', 'Proofreader of Russian text'),
     summary: bi(
-      'Профессия для тех, кто хочет вычитывать тексты за деньги или для себя: книги, газеты, рассылки, документацию и тексты, которые написала нейросеть. В неё входят нормы и справочники, орфография, пунктуация, грамматика, типографика и вычитка на экране и в вёрстке. Открыты модули об орфографии, пунктуации и типографике: теория с примерами и тренажёры, в которых у каждого ученика свой вариант ошибок. Остальные модули выходят следом. Стилистическая и структурная правка и работа с автором войдут в следующую профессию — «Литературный редактор», а приметы текста нейросети уже разбирает урок «Редактура» курса «Нейросети в производстве контента».',
-      'A profession for anyone who wants to proofread Russian text, for pay or for themselves: books, newspapers, newsletters, documentation and AI-generated text. It covers norms and references, spelling, punctuation, grammar, typography and proofreading on screen and in layout. The spelling, punctuation and typography modules are open, with theory, examples and trainers that give every learner their own set of errors; the other modules are coming next. Stylistic and structural editing and work with authors belong to the next profession, Literary editor, and the telltale signs of AI-written text are covered in the Editing lesson of the course “AI in content production”.',
+      'Профессия для тех, кто хочет вычитывать тексты за деньги или для себя: книги, газеты, рассылки, документацию и тексты, которые написала нейросеть. В неё входят нормы и справочники, орфография, пунктуация, грамматика, типографика и вычитка на экране и в вёрстке. Открыты модули о работе корректора, о нормах и справочниках, об орфографии, пунктуации и типографике: теория с примерами и тренажёры, в которых у каждого ученика свой вариант ошибок. Опытный корректор может начать с проверки первых двух модулей и не проходить их уроки. Модули о грамматических ошибках и о процессе корректуры выходят следом. Стилистическая и структурная правка и работа с автором войдут в следующую профессию — «Литературный редактор», а приметы текста нейросети уже разбирает урок «Редактура» курса «Нейросети в производстве контента».',
+      'A profession for anyone who wants to proofread Russian text, for pay or for themselves: books, newspapers, newsletters, documentation and AI-generated text. It covers norms and reference books, spelling, punctuation, grammar, typography and proofreading on screen and in layout. The modules on the proofreader’s job, norms and reference books, spelling, punctuation and typography are open, with theory, examples and trainers that give every learner their own set of errors. An experienced proofreader can start with the checks of the first two modules and skip their lessons. The modules on grammar and usage errors and on the proofreading process are coming next. Stylistic and structural editing and work with authors belong to the next profession, Literary editor, and the telltale signs of AI-written text are covered in the Editing lesson of the course “AI in content production”.',
     ),
   },
   {
@@ -120,7 +120,7 @@ export const PRODUCTS: Product[] = [
       'Профессия целиком: от новостной заметки до расследования, от проверки фактов до работы главного редактора, с практикой в симуляторе редакции.',
       'The whole profession: from a news item to an investigation, from fact-checking to running a newsroom, with practice in a newsroom simulator.',
     ),
-    courses: ['journalist-0', 'journalist-1'],
+    courses: ['journalist-0', 'journalist-1', 'journalist-2'],
   },
   {
     kind: 'course',
@@ -142,6 +142,17 @@ export const PRODUCTS: Product[] = [
     summary: bi(
       'Курс 1 профессии «Журналист»: как отобрать новость, отделить факт от мнения и слуха, назвать источник, процитировать человека, написать лид и заголовок, не ошибиться в числах и исправить ошибку. К каждой теме есть письменное задание, а в конце — тестовое задание, как при приёме в редакцию, и обновление новости после новых фактов.',
       'Course 1 of the journalist profession: choosing news, separating fact from opinion and rumour, naming sources, quoting people, writing the lede and the headline, getting numbers right and correcting mistakes. Every topic has a writing task, and the course ends with a test assignment of the kind newsrooms give applicants and an update of the story after new facts.',
+    ),
+  },
+  {
+    kind: 'course',
+    id: 'journalist-2',
+    category: 'text-media',
+    hidden: true,
+    title: bi('Источники и интервью', 'Sources and interviews'),
+    summary: bi(
+      'Курс 2 профессии «Журналист»: у кого искать ответ и чем заинтересован каждый источник, как договориться об условиях разговора, как подготовить вопросы, разговорить уклончивого собеседника и выдержать враждебного, как говорить с детьми и пострадавшими и не исказить слова в расшифровке. В курсе два интервью, где вы сами выбираете вопросы, и письменное задание к каждой теме.',
+      'Course 2 of the journalist profession: whom to ask and what each source has at stake, how to agree the terms of a conversation, how to prepare questions, get an evasive person to answer and stay calm with a hostile one, how to talk to children and victims, and how not to distort words in a transcript. The course has two interviews in which you choose the questions, and a writing task for every topic.',
     ),
   },
   {
