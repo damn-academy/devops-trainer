@@ -6,7 +6,7 @@ import { clear, h } from '../../core/dom';
 import { bi, lang, t, UI, type Bi } from '../../core/i18n';
 import { href } from '../../core/router';
 import { emptyState, setDescription, setTitle, type Page } from '../../app/common';
-import { compareVersions, versionById, VERSIONS, type Era, type TMVersion } from './data/versions';
+import { compareVersions, servedApiVersions, versionById, VERSIONS, type Era, type TMVersion } from './data/versions';
 import './time-machine.css';
 
 export const TOOL_TITLE = bi('Машина времени Kubernetes', 'Kubernetes Time Machine');
@@ -132,10 +132,12 @@ export function versionPage(id: string): Page {
       h('h1', {}, `Kubernetes ${v.id}`),
       h('p.lede', {}, t(bi(`Тег ${v.tag} появился ${fullDate(v.date)}. ${era.text.ru}`, `Tag ${v.tag} was cut on ${fullDate(v.date)}. ${era.text.en}`)))),
     h('dl.workshop-facts.tm-facts', {},
-      fact(bi('Командная строка', 'Command line'), v.cli.join(', ')),
-      fact(bi('Версии API', 'API versions'), v.apiVersions.join(', ')),
+      fact(bi('Командная строка', 'Command line'), v.clis.join(', ')),
+      fact(bi('Версии API', 'API versions'), servedApiVersions(v.id).join(', ')),
       fact(bi('Хранилище', 'Storage'), v.era === 'D' ? 'etcd v3' : 'etcd v2'),
       fact(bi('Как узел получает поды', 'How a node gets its pods'), t(nodeWay(v))),
+      ...(v.tagNote ? [fact(bi('Почему этот тег', 'Why this tag'), t(v.tagNote))] : []),
+      ...(v.eraNote ? [fact(bi('Граница эпох', 'Era boundary'), t(v.eraNote))] : []),
       fact(bi('Источники', 'Sources'),
         h('a', { href: v.links.docs, rel: 'noopener', target: '_blank' }, t(bi('документация', 'documentation'))), ', ',
         h('a', { href: v.links.releaseNotes, rel: 'noopener', target: '_blank' }, t(bi('список изменений версии', 'release notes'))),
@@ -150,8 +152,8 @@ export function versionPage(id: string): Page {
     h('section.tm-sandbox-section', {},
       h('h2', {}, t(bi(`Песочница Kubernetes ${v.id}`, `Kubernetes ${v.id} sandbox`))),
       h('p.tm-theory', {}, t(bi(
-        `В песочнице работает настоящий kube-apiserver версии ${v.id} вместе с controller-manager и скедулером той же версии, а команды вы набираете в ${v.cli.join(' или ')} той эпохи. Всё это выполняется в этой вкладке браузера как WebAssembly. Три узла эмулированы: программа на JavaScript говорит с control plane так, как говорил kubelet этой версии, но контейнеров не запускает, поэтому под переходит в состояние Running, а под задания — в Succeeded.`,
-        `The sandbox runs the real kube-apiserver of ${v.id} together with the controller-manager and scheduler of the same version, and you type commands into the ${v.cli.join(' or ')} of that time. It all runs in this browser tab as WebAssembly. The three nodes are emulated: a JavaScript program talks to the control plane the way this version’s kubelet did, without running containers, so a pod becomes Running and a job pod Succeeded.`)), ' ', t(runtimeNote)),
+        `В песочнице работает настоящий kube-apiserver версии ${v.id} вместе с controller-manager и скедулером той же версии, а команды вы набираете в ${v.clis.join(' или ')} той эпохи. Всё это выполняется в этой вкладке браузера как WebAssembly. Три узла эмулированы: программа на JavaScript говорит с control plane так, как говорил kubelet этой версии, но контейнеров не запускает, поэтому под переходит в состояние Running, а под задания — в Succeeded.`,
+        `The sandbox runs the real kube-apiserver of ${v.id} together with the controller-manager and scheduler of the same version, and you type commands into the ${v.clis.join(' or ')} of that time. It all runs in this browser tab as WebAssembly. The three nodes are emulated: a JavaScript program talks to the control plane the way this version’s kubelet did, without running containers, so a pod becomes Running and a job pod Succeeded.`)), ' ', t(runtimeNote)),
       box));
   let mounted: { dispose(): void } | undefined;
   let disposed = false;

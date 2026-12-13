@@ -47,7 +47,7 @@ function howto(version: string, type: (line: string) => void): HTMLElement {
   const cmds = firstCommands(version);
   const files = examples(version);
   const v = versionById(version);
-  const cli = v?.cli ?? ['kubectl'];
+  const cli = v?.clis ?? ['kubectl'];
   return h('div.howto.tm-howto', { role: 'note' },
     h('p.howto-tag', {}, t(L.howtoTag)),
     h('ol', {},
