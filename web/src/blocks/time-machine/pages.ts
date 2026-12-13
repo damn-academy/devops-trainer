@@ -7,6 +7,8 @@ import { bi, lang, t, UI, type Bi } from '../../core/i18n';
 import { href } from '../../core/router';
 import { emptyState, setDescription, setTitle, type Page } from '../../app/common';
 import { compareVersions, servedApiVersions, versionById, VERSIONS, type Era, type TMVersion } from './data/versions';
+import { TASKS } from './tasks';
+import type { Task } from './tasks/types';
 import './time-machine.css';
 
 export const TOOL_TITLE = bi('Машина времени Kubernetes', 'Kubernetes Time Machine');
@@ -52,7 +54,7 @@ function shortDate(iso: string): string {
   return new Intl.DateTimeFormat(lang() === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d);
 }
 
-const crumbs = (here?: string) => h('nav.crumbs', {},
+export const crumbs = (here?: string) => h('nav.crumbs', {},
   h('a', { href: href({ name: 'home' }) }, t(bi('Начало', 'Start'))), ' › ',
   here ? h('a', { href: href({ name: 'time-machine' }) }, t(TOOL_TITLE)) : t(TOOL_TITLE),
   ...(here ? [' › ', here] : []));
@@ -97,9 +99,23 @@ export function timeMachinePage(): Page {
       h('p', {}, t(bi(
         'Версии разложены по годам и по эпохам: эпоха меняется, когда меняются хранилище, командная строка или способ, которым узел узнаёт о своих подах. Щёлкните версию, чтобы открыть её страницу. Версии с зелёной точкой уже можно запустить в песочнице на этом сайте.',
         'Versions are laid out by year and by era; an era changes when the storage, the command-line tool or the way a node learns about its pods changes. Click a version to open its page. Versions with a green dot can already run in the sandbox on this site.')))),
+    TASKS.length ? taskList(TASKS) : null,
     ...eras);
   void markPublished(el).catch(() => undefined);
   return { el };
+}
+
+/** The tasks that exist: each is one goal solved at every version where the way to solve it changed. */
+function taskList(tasks: Task[]): HTMLElement {
+  return h('section.tm-task-list', {},
+    h('h2', {}, t(bi('Задачи', 'Tasks'))),
+    h('p.tm-era-text', {}, t(bi(
+      'Каждая задача — одна практическая цель, которую можно решить в любой версии. На странице задачи ползунок проводит по версиям, а на остановках, где способ решения менялся, показано, что стало проще и что ломалось раньше.',
+      'Each task is one practical goal that can be reached in any version. On the task page a slider walks through the versions, and the stops where the way to solve it changed show what became easier and what used to break.'))),
+    h('ul.tm-task-items', {}, ...tasks.map((task) => h('li', {},
+      h('a', { href: href({ name: 'time-machine', view: 'task', task: task.id }), 'data-task': task.id }, t(task.title)),
+      h('p', {}, t(task.situation)),
+      h('p.tm-task-stops', {}, task.stops.map((s) => s.version).join(' → '))))));
 }
 
 function nodeWay(v: TMVersion): Bi {

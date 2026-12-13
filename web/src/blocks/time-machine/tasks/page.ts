@@ -1,0 +1,348 @@
+// Task pages of the Kubernetes Time Machine:
+//   #/time-machine/task/<task>[/<version>]  the task at a version: a slider over
+//       2014–2026 that snaps to the stops, the stop's explanation, commands and
+//       manifests (lines changed since the previous stop marked), the goals
+//       ticking by the facts of the sandbox of that version, and what the same
+//       command did on the version before the stop;
+//   #/time-machine/compare/<task>/<a>/<b>  the task in two versions, two
+//       sandboxes side by side, each in its own iframe (a page holds one Go
+//       runtime);
+//   #/time-machine/frame/<task>/<version>[/before]  only the sandbox of a stop,
+//       for those iframes; "before" runs the stop's failing command on the
+//       earlier version and reports the output to the parent page.
+
+import { clear, h } from '../../../core/dom';
+import { bi, t, UI } from '../../../core/i18n';
+import { href, type Route } from '../../../core/router';
+import { emptyState, setDescription, setTitle, type Page } from '../../../app/common';
+import type { SandboxHandle, SandboxSession } from '../../../engine/time-machine/sandbox';
+import { versionById, VERSIONS } from '../data/versions';
+import { crumbs, TOOL_TITLE } from '../pages';
+import { lineDiff } from './diff';
+import { apiFacts } from './facts';
+import { evaluateGoals, type GoalResult } from './goals';
+import { axisIndex, previousStop, snapIndex, stopAt, taskById } from './index';
+import type { Goal, Task, TaskFile, TaskStop } from './types';
+import './tasks.css';
+
+const taskRoute = (task: string, version?: string): Route => ({ name: 'time-machine', view: 'task', task, version });
+const frameSrc = (task: string, version: string, before = false) =>
+  `${location.pathname}${location.search}${href({ name: 'time-machine', view: before ? 'before' : 'frame', task, version })}`;
+
+const L = {
+  version: bi('Версия Kubernetes', 'Kubernetes version'),
+  stops: bi('Остановки — версии, где способ решения менялся', 'Stops: the versions where the way to solve it changed'),
+  sameAs: (v: string, stop: string, next?: string) => bi(
+    `В ${v} задача решается так же, как в ${stop}${next ? `: следующий способ появился только в ${next}` : ''}. Ниже описан способ ${stop}, а песочница справа запускает ${v}.`,
+    `In ${v} the task is solved the same way as in ${stop}${next ? `; the next way appeared only in ${next}` : ''}. Below is the ${stop} way, and the sandbox on the right runs ${v}.`),
+  early: (v: string, first: string) => bi(
+    `В ${v} эту задачу так ещё не решить: первый способ из этой задачи появился в ${first}. Ниже описан он, но в песочнице ${v} проверки не выполнятся.`,
+    `In ${v} the task cannot be solved this way yet: the first way of this task appeared in ${first}. It is described below, but the goals cannot be met in the ${v} sandbox.`),
+  commands: bi('Команды', 'Commands'),
+  commandsHint: bi('Нажмите на команду, чтобы она появилась в терминале песочницы; Enter её запускает.', 'Click a command to put it on the sandbox prompt; Enter runs it.'),
+  isNew: bi('новое', 'new'),
+  files: bi('Манифесты в каталоге ~', 'Manifests in ~'),
+  noFiles: bi('На этой остановке манифест не нужен: всё делает одна команда.', 'This stop needs no manifest: one command does it all.'),
+  diffNote: (prev: string) => bi(`Строки, изменившиеся с ${prev}, выделены.`, `Lines changed since ${prev} are highlighted.`),
+  goals: bi('Цели', 'Goals'),
+  goalsIdle: bi('Цели отмечаются по фактам из кластера, когда песочница запущена.', 'Goals are ticked by the cluster’s facts once the sandbox runs.'),
+  goalsDone: bi('Все цели выполнены: кластер этой версии держит задачу сам.', 'All goals are met: this version’s cluster keeps the task going by itself.'),
+  easier: bi('Что стало проще', 'What became easier'),
+  before: (v: string) => bi(`Что было до ${v}`, `What happened before ${v}`),
+  runBefore: (v: string) => bi(`Запустить эту команду в ${v}`, `Run this command in ${v}`),
+  ranBefore: (v: string) => bi(`Ответ настоящего ${v}:`, `What the real ${v} answered:`),
+  reproduced: bi('Ошибка совпала с записанной.', 'The error matches the recorded one.'),
+  notReproduced: bi('Ответ отличается от записанной ошибки.', 'The answer differs from the recorded error.'),
+  docs: bi('Документация', 'Documentation'),
+  compare: bi('Сравнить с другой версией', 'Compare with another version'),
+  compareWith: (v: string) => bi(`Сравнить с ${v}`, `Compare with ${v}`),
+  sandbox: (v: string) => bi(`Песочница Kubernetes ${v}`, `Kubernetes ${v} sandbox`),
+  tasks: bi('Задачи', 'Tasks'),
+  frameTitle: (v: string) => bi(`Песочница задачи в Kubernetes ${v}`, `The task’s sandbox in Kubernetes ${v}`),
+};
+
+function notFound(): Page {
+  return { el: emptyState(UI.notFound, undefined, { label: bi('К машине времени', 'To the time machine'), href: href({ name: 'time-machine' }) }) };
+}
+
+const asExamples = (files: TaskFile[]) => files.map((f) => ({ name: f.name, text: f.body, what: bi('манифест задачи', 'the task’s manifest') }));
+
+/** Command chips; commands the previous stop did not have are marked new. */
+function commandList(stop: TaskStop, prev: TaskStop | undefined, type: (cmd: string) => void): HTMLElement {
+  const old = new Set(prev?.commands.map((c) => c.cmd) ?? []);
+  return h('div.tm-task-block', {},
+    h('h3', {}, t(L.commands)),
+    h('p.tm-task-hint', {}, t(L.commandsHint)),
+    h('ul.tm-cmds', {}, ...stop.commands.map((c) => h('li', {},
+      h('button.tm-cmd', { type: 'button', 'data-cmd': c.cmd, onclick: () => type(c.cmd) }, h('code', {}, c.cmd)),
+      prev && !old.has(c.cmd) ? h('span.tm-new', {}, t(L.isNew)) : null,
+      c.note ? ` ${t(c.note)}` : null))));
+}
+
+/** The stop's manifests, each diffed against the previous stop's file of the same name. */
+function fileList(stop: TaskStop, prev: TaskStop | undefined): HTMLElement {
+  if (!stop.files.length) return h('div.tm-task-block', {}, h('h3', {}, t(L.files)), h('p', {}, t(L.noFiles)));
+  return h('div.tm-task-block', {},
+    h('h3', {}, t(L.files)),
+    prev ? h('p.tm-task-hint', {}, t(L.diffNote(prev.version))) : null,
+    ...stop.files.map((f) => {
+      const before = prev?.files.find((p) => p.name === f.name)?.body ?? (prev ? '' : f.body);
+      const lines = lineDiff(before, f.body).filter((l) => l.op !== 'del');
+      return h('figure.tm-file', {},
+        h('figcaption', {}, `~/${f.name}`),
+        h('pre.tm-diff', {}, ...lines.map((l) => h(`span.tm-line${l.op === 'add' && prev ? '.tm-add' : ''}`, { 'data-op': prev ? l.op : 'same' }, `${l.text}\n`))));
+    }));
+}
+
+/** The goals with their state; update() takes one evaluation round. */
+function goalList(goals: Goal[]): { el: HTMLElement; update(r: Map<string, GoalResult>): void } {
+  const items = new Map(goals.map((g) => [g.id, h('li.tm-goal', { 'data-goal': g.id, 'data-met': '0' }, h('span.tm-goal-mark', { 'aria-hidden': 'true' }), h('span', {}, t(g.text)), h('span.tm-goal-seen'))]));
+  const note = h('p.tm-task-hint', { role: 'status', 'aria-live': 'polite' }, t(L.goalsIdle));
+  const list = h('ul.tm-goals', { 'data-done': '0' }, ...items.values());
+  return {
+    el: h('div.tm-task-block', {}, h('h3', {}, t(L.goals)), list, note),
+    update(r) {
+      let all = true;
+      for (const g of goals) {
+        const res = r.get(g.id);
+        const li = items.get(g.id)!;
+        li.dataset.met = res?.met ? '1' : '0';
+        li.querySelector('.tm-goal-seen')!.textContent = res?.seen ? ` (${t(res.seen)})` : '';
+        all &&= !!res?.met;
+      }
+      list.dataset.done = all ? '1' : '0';
+      note.textContent = t(all ? L.goalsDone : L.goalsIdle);
+    },
+  };
+}
+
+/** Ticks the goals by the facts of a ready sandbox: objects every 2 s, commands after each command. */
+function watchGoals(s: SandboxSession, goals: Goal[], update: (r: Map<string, GoalResult>) => void): () => void {
+  const facts = apiFacts(s.http, s.apiVersion, async (line) => {
+    const r = await s.shell.exec(line);
+    return { code: r.code, out: r.out + r.err };
+  });
+  let last: Map<string, GoalResult> | undefined;
+  let busy = false;
+  let stopped = false;
+  const round = async (commands: boolean) => {
+    if (busy || stopped) return;
+    busy = true;
+    try {
+      last = await evaluateGoals(goals, facts, { commands }, last);
+      if (!stopped) update(last);
+    } finally {
+      busy = false;
+    }
+  };
+  void round(true);
+  const timer = setInterval(() => void round(false), 2000);
+  s.onCommand(() => { setTimeout(() => void round(true), 300); });
+  return () => { stopped = true; clearInterval(timer); };
+}
+
+/** The slider over every version, 2014 to 2026, with the stops marked; release by pointer snaps to a near stop. */
+function slider(task: Task, version: string, go: (v: string) => void): HTMLElement {
+  const n = VERSIONS.length;
+  const stopIdx = task.stops.map((s) => axisIndex(s.version));
+  const pos = (i: number) => `${(i / (n - 1)) * 100}%`;
+  const current = h('output.tm-slider-value', {}, version);
+  const input = h('input.tm-slider-input', { type: 'range', min: '0', max: String(n - 1), step: '1', value: String(axisIndex(version)), 'aria-label': t(L.version) }) as HTMLInputElement;
+  let byPointer = false;
+  input.addEventListener('pointerdown', () => { byPointer = true; });
+  input.addEventListener('keydown', () => { byPointer = false; });
+  input.addEventListener('input', () => {
+    const v = VERSIONS[Number(input.value)];
+    const at = stopAt(task, v.id);
+    current.textContent = `${v.id} · ${v.date.slice(0, 4)} · ${at.early ? '—' : at.stop.version}`;
+  });
+  input.addEventListener('change', () => {
+    let i = Number(input.value);
+    if (byPointer) i = snapIndex(i, stopIdx);
+    byPointer = false;
+    go(VERSIONS[i].id);
+  });
+  const years = [...new Set(VERSIONS.map((v) => v.date.slice(0, 4)))];
+  return h('section.tm-slider', {},
+    h('div.tm-slider-head', {}, h('span', {}, t(L.version)), current),
+    input,
+    h('div.tm-axis', { 'aria-hidden': 'true' }, ...years.map((y) => h('span.tm-axis-year', { style: `left:${pos(VERSIONS.findIndex((v) => v.date.startsWith(y)))}` }, y))),
+    h('nav.tm-stops', { 'aria-label': t(L.stops) },
+      h('span.tm-stops-label', {}, t(L.stops)),
+      ...task.stops.map((s, i) => h(`a.tm-stop${stopAt(task, version).stop === s ? '.tm-stop-on' : ''}`, { href: href(taskRoute(task.id, s.version)), 'data-stop': s.version, style: `left:${pos(stopIdx[i])}` }, s.version))));
+}
+
+let focusSlider = false;
+
+export function taskPage(id: string, version?: string): Page {
+  const task = taskById(id);
+  if (!task) return notFound();
+  const v = versionById(version ?? task.stops[0].version);
+  if (!v) return notFound();
+  const at = stopAt(task, v.id);
+  const stop = at.stop;
+  const prev = previousStop(task, stop);
+  const next = task.stops[at.index + 1];
+  setTitle(`${t(task.title)} · ${v.id}`, t(TOOL_TITLE));
+  setDescription(t(task.situation));
+
+  let handle: SandboxHandle | undefined;
+  const pending: string[] = [];
+  const type = (cmd: string) => (handle ? handle.type(cmd) : pending.push(cmd));
+  const goals = goalList(stop.goals);
+  const box = h('div.tm-sandbox-box');
+  const others = task.stops.filter((s) => s !== stop);
+
+  const fb = stop.failsBefore;
+  const beforeBlock = fb ? (() => {
+    const out = h('div.tm-before-out');
+    const runBtn = h('button.btn', { type: 'button' }, t(L.runBefore(fb.version)));
+    runBtn.addEventListener('click', () => {
+      runBtn.disabled = true;
+      clear(out);
+      out.append(h('iframe.tm-before-frame', { src: frameSrc(task.id, stop.version, true), title: t(L.frameTitle(fb.version)) }));
+    });
+    return h('section.tm-task-block.tm-before', { 'data-before': fb.version },
+      h('h3', {}, t(L.before(stop.version))),
+      h('p', {}, t(fb.explain)),
+      h('pre.tm-before-cmd', {}, h('code', {}, `$ ${fb.cmd}`)),
+      runBtn, out);
+  })() : null;
+
+  const onMessage = (e: MessageEvent) => {
+    const d = e.data as { source?: string; kind?: string; task?: string; stop?: string; ran?: string; out?: string; matches?: boolean } | null;
+    if (e.origin !== location.origin || d?.source !== 'tm-frame' || d.kind !== 'before' || d.task !== task.id || d.stop !== stop.version || !beforeBlock) return;
+    const out = beforeBlock.querySelector('.tm-before-out')!;
+    out.prepend(h('div.tm-before-result', { 'data-reproduced': d.matches ? '1' : '0' },
+      h('p', {}, t(L.ranBefore(d.ran ?? ''))),
+      h('pre', {}, d.out ?? ''),
+      h('p.tm-task-hint', {}, t(d.matches ? L.reproduced : L.notReproduced))));
+  };
+  window.addEventListener('message', onMessage);
+
+  const el = h('div.tm-page.tm-task-page', { 'data-task': task.id, 'data-stop': stop.version },
+    crumbs(t(task.title)),
+    h('section.hero', {},
+      h('p.kicker', {}, `${t(TOOL_TITLE)} · ${t(L.tasks)}`),
+      h('h1', {}, t(task.title)),
+      h('p.lede', {}, t(task.situation))),
+    slider(task, v.id, (nv) => {
+      focusSlider = true;
+      location.hash = href(taskRoute(task.id, nv));
+    }),
+    h('div.tm-task-grid', {},
+      h('div.tm-task-main', {},
+        h('h2', {}, `${stop.version}: ${t(stop.title)}`),
+        at.early ? h('p.tm-task-note', {}, t(L.early(v.id, stop.version))) : !at.exact ? h('p.tm-task-note', {}, t(L.sameAs(v.id, stop.version, next?.version))) : null,
+        h('p.tm-theory', {}, t(stop.explain)),
+        prev ? h('div.tm-task-block', {}, h('h3', {}, t(L.easier)), h('p', {}, t(stop.easier))) : h('p', {}, t(stop.easier)),
+        commandList(stop, prev, type),
+        fileList(stop, prev),
+        goals.el,
+        beforeBlock,
+        h('div.tm-task-block', {}, h('h3', {}, t(L.docs)),
+          h('ul', {}, ...stop.docs.map((d) => h('li', {}, h('a', { href: d.url, rel: 'noopener', target: '_blank' }, t(d.label)))))),
+        others.length ? h('nav.tm-task-block.tm-compare-links', {}, h('h3', {}, t(L.compare)),
+          h('ul', {}, ...others.map((o) => h('li', {}, h('a', { href: href({ name: 'time-machine', view: 'compare', task: task.id, version: v.id, b: o.version }) }, t(L.compareWith(o.version))))))) : null),
+      h('div.tm-task-side', {}, h('h2', {}, t(L.sandbox(v.id))), box)));
+
+  if (focusSlider) {
+    focusSlider = false;
+    requestAnimationFrame(() => el.querySelector<HTMLInputElement>('.tm-slider-input')?.focus());
+  }
+
+  let disposed = false;
+  let stopGoals = () => {};
+  void import('../../../engine/time-machine/sandbox').then(({ mountSandbox }) => {
+    if (disposed) return;
+    clear(box);
+    handle = mountSandbox(box, v.id, {
+      files: asExamples(stop.files),
+      howto: null,
+      onReady: (s) => { stopGoals = watchGoals(s, stop.goals, goals.update); },
+    });
+    for (const c of pending.splice(0)) handle.type(c);
+  });
+  return {
+    el,
+    dispose: () => {
+      disposed = true;
+      stopGoals();
+      handle?.dispose();
+      window.removeEventListener('message', onMessage);
+    },
+  };
+}
+
+export function comparePage(id: string, a: string, b: string): Page {
+  const task = taskById(id);
+  const va = versionById(a);
+  const vb = versionById(b);
+  if (!task || !va || !vb) return notFound();
+  setTitle(`${t(task.title)} · ${a} / ${b}`, t(TOOL_TITLE));
+  const column = (v: string) => {
+    const at = stopAt(task, v);
+    return h('section.tm-compare-col', { 'data-version': v },
+      h('h2', {}, `${v}: ${t(at.stop.title)}`),
+      h('p', {}, t(at.stop.explain)),
+      h('iframe.tm-compare-frame', { src: frameSrc(task.id, v), title: t(L.frameTitle(v)), loading: 'lazy' }));
+  };
+  const el = h('div.tm-page.tm-compare-page', {},
+    crumbs(t(task.title)),
+    h('section.hero', {},
+      h('p.kicker', {}, `${t(TOOL_TITLE)} · ${t(L.tasks)}`),
+      h('h1', {}, t(bi(`${task.title.ru}: ${a} и ${b}`, `${task.title.en}: ${a} and ${b}`))),
+      h('p.lede', {}, t(task.situation)),
+      h('p', {}, h('a', { href: href(taskRoute(task.id, a)) }, `← ${t(task.title)}, ${a}`))),
+    h('div.tm-compare-grid', {}, column(a), column(b)));
+  return { el };
+}
+
+export function framePage(id: string, version: string, before: boolean): Page {
+  const task = taskById(id);
+  if (!task || !versionById(version)) return notFound();
+  const stop = stopAt(task, version).stop;
+  const fb = before ? stop.failsBefore : undefined;
+  if (before && !fb) return notFound();
+  const runVersion = fb ? fb.version : version;
+  const files = fb ? fb.files ?? stop.files : stop.files;
+  document.documentElement.classList.add('tm-frame');
+  setTitle(t(L.frameTitle(runVersion)), t(TOOL_TITLE));
+  let handle: SandboxHandle | undefined;
+  const goals = fb ? null : goalList(stop.goals);
+  const box = h('div.tm-sandbox-box');
+  const el = h('div.tm-frame-page', { 'data-version': runVersion },
+    fb ? null : commandList(stop, undefined, (cmd) => handle?.type(cmd)),
+    box,
+    goals?.el ?? null);
+  let disposed = false;
+  let stopGoals = () => {};
+  void import('../../../engine/time-machine/sandbox').then(({ mountSandbox }) => {
+    if (disposed) return;
+    clear(box);
+    handle = mountSandbox(box, runVersion, {
+      autostart: true,
+      files: asExamples(files),
+      howto: null,
+      onReady: (s) => {
+        if (goals) stopGoals = watchGoals(s, stop.goals, goals.update);
+        if (!fb) return;
+        s.onCommand((line, code) => {
+          if (line !== fb.cmd) return;
+          const out = s.shell.typed.at(-1)?.out ?? '';
+          window.parent.postMessage({ source: 'tm-frame', kind: 'before', task: task.id, stop: stop.version, ran: runVersion, code, out, matches: new RegExp(fb.expect).test(out) }, location.origin);
+        });
+        s.type(fb.cmd, true);
+      },
+    });
+  });
+  return {
+    el,
+    dispose: () => {
+      disposed = true;
+      stopGoals();
+      handle?.dispose();
+      document.documentElement.classList.remove('tm-frame');
+    },
+  };
+}
