@@ -150,8 +150,10 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
     const phase = pod.status?.phase ?? 'Pending';
     const isJob = (pod.metadata.ownerReferences ?? []).some((o: Obj) => o.kind === 'Job');
     if (phase === 'Pending' && !pod.status?.podIP) {
-      const ip = `${node.podCIDR.split('.').slice(0, 3).join('.')}.${ipNext.get(node.name)!}`;
-      ipNext.set(node.name, ipNext.get(node.name)! + 1);
+      // Kube-OVN gives the address a pod asks for (a VM keeps its own across nodes); otherwise the next one of the node's range.
+      const asked: string | undefined = pod.metadata.annotations?.['ovn.kubernetes.io/ip_address'];
+      const ip = asked ?? `${node.podCIDR.split('.').slice(0, 3).join('.')}.${ipNext.get(node.name)!}`;
+      if (!asked) ipNext.set(node.name, ipNext.get(node.name)! + 1);
       const t = now();
       const running = (pod.spec.containers ?? []).map((c: Obj) => ({
         name: c.name, image: c.image, imageID: `${c.image}@sha256:${'0'.repeat(64)}`, containerID: `containerd://${crypto.randomUUID().replace(/-/g, '')}`,
@@ -183,13 +185,24 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
   // Storage: LINSTOR provisions a volume for every claim of its classes; two replicas on two nodes.
   let volumes = 0;
   const stopPvc = kube.informer('/api/v1/persistentvolumeclaims', async (type, pvc) => {
-    if (type === 'DELETED' || pvc.spec?.volumeName) return;
+    // The claim is gone: its volume's reclaim policy is Delete, so the CSI provisioner deletes the volume and LINSTOR frees its replicas.
+    if (type === 'DELETED') {
+      const pv = await kube.getOr(`/api/v1/persistentvolumes/pvc-${pvc.metadata.uid}`);
+      if (pv && pv.spec?.persistentVolumeReclaimPolicy === 'Delete') await kube.del(`/api/v1/persistentvolumes/${pv.metadata.name}`).catch((e) => onLog(`pv ${pv.metadata.name}: ${String(e)}`));
+      return;
+    }
+    if (pvc.spec?.volumeName) return;
     const sc = pvc.spec?.storageClassName ?? 'local';
     if (!/^(replicated|local)$/.test(sc)) return;
     const pvName = `pvc-${pvc.metadata.uid}`;
     const nodes = NODES.map((n) => n.name);
-    const first = volumes++ % nodes.length;
-    const replicas = sc === 'replicated' ? [nodes[first], nodes[(first + 1) % nodes.length]] : [nodes[first]];
+    // `local` binds when the first pod is scheduled (WaitForFirstConsumer): the
+    // scheduler names the node in this annotation and the volume lives there.
+    const selected: string | undefined = pvc.metadata.annotations?.['volume.kubernetes.io/selected-node'];
+    if (sc === 'local' && !selected) return;
+    const first = sc === 'local' ? nodes.indexOf(selected!) : volumes++ % nodes.length;
+    // replicated: autoPlace "3" of the v1.8 docs (getting-started/install-cozystack), one copy on each of the three nodes.
+    const replicas = sc === 'replicated' ? nodes.slice(0, 3) : [nodes[first]];
     await kube.ensure('/api/v1/persistentvolumes', {
       apiVersion: 'v1', kind: 'PersistentVolume',
       metadata: { name: pvName, annotations: { 'pv.kubernetes.io/provisioned-by': 'linstor.csi.linbit.com', 'dt.cozystack-kw/replicas': replicas.join(',') } },
@@ -214,6 +227,25 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
       down.delete(name);
       await renew(n);
       await kube.merge(`/api/v1/nodes/${n.name}/status`, { status: nodeStatus(n) });
+      // The kubelet starts again after the power loss: pods deleted meanwhile are confirmed,
+      // a virt-launcher (restartPolicy Never, its guest lost with the power) ends as Failed,
+      // other containers are started again.
+      const pods = await kube.get(`/api/v1/pods?fieldSelector=${encodeURIComponent(`spec.nodeName=${n.name}`)}`).catch(() => ({ items: [] as Obj[] }));
+      const t = now();
+      for (const p of (pods.items ?? []) as Obj[]) {
+        const path = apiPath('v1', 'pods', p.metadata.namespace, p.metadata.name);
+        if (p.metadata.deletionTimestamp) {
+          await kube.del(path, { apiVersion: 'v1', kind: 'DeleteOptions', gracePeriodSeconds: 0 }).catch(() => {});
+          continue;
+        }
+        if (p.status?.phase !== 'Running') continue;
+        if (p.metadata.labels?.['kubevirt.io'] === 'virt-launcher') {
+          await kube.merge(`${path}/status`, { status: { phase: 'Failed', reason: 'NodeRestart', conditions: [{ type: 'Ready', status: 'False', reason: 'PodFailed', lastTransitionTime: t }], containerStatuses: (p.status?.containerStatuses ?? []).map((c: Obj) => ({ ...c, ready: false, started: false, state: { terminated: { exitCode: 137, reason: 'Error', finishedAt: t } } })) } }).catch(() => {});
+          continue;
+        }
+        const cs = (p.status?.containerStatuses ?? []).map((c: Obj) => ({ ...c, restartCount: (c.restartCount ?? 0) + 1, lastState: { terminated: { exitCode: 255, reason: 'Unknown', finishedAt: t } }, state: { running: { startedAt: t } } }));
+        await kube.merge(`${path}/status`, { status: { containerStatuses: cs } }).catch(() => {});
+      }
       await readyPods(n);
     },
     failed: () => [...down],

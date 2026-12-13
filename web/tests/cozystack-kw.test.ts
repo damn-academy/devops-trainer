@@ -69,7 +69,8 @@ describe('cozystack-kw: helm-controller emulator', () => {
     expect(pg).toContain('instances: 3');
     expect(pg).toContain('size: "5Gi"');
     const tenant = renderRelease({ metadata: { name: 'tenant-dev', namespace: 'tenant-root' }, spec: {} }, bundle.charts.tenant, bundle.tokens);
-    expect(tenant).toContain('name: tenant-root-dev');
+    // A child of tenant-root is named tenant-<name> (goldens/1.8.0 transcript 02: tenant-academy).
+    expect(tenant).toContain('name: tenant-dev');
   });
 
   it('reads metadata fields of large documents in linear time', () => {
@@ -199,12 +200,12 @@ describe.skipIf(!enabled)('cozystack-kw: Cozystack in kube.wasm, end to end', ()
       const t = await (await tab.fetch('/apis/apps.cozystack.io/v1alpha1/namespaces/tenant-root/tenants/dev', {}, alice)).json();
       return (t.status?.conditions ?? []).some((c: { type: string; status: string }) => c.type === 'Ready' && c.status === 'True');
     }, 60_000);
-    const ns = await tab.kubectl(['get', 'ns', 'tenant-root-dev', '-o', 'jsonpath={.metadata.name}']);
-    expect(ns.stdout).toBe('tenant-root-dev');
+    const ns = await tab.kubectl(['get', 'ns', 'tenant-dev', '-o', 'jsonpath={.metadata.name}']);
+    expect(ns.stdout).toBe('tenant-dev');
     const tn = await (await tab.fetch('/apis/core.cozystack.io/v1alpha1/tenantnamespaces', {}, alice)).text();
-    expect(tn).toContain('tenant-root-dev');
-    const rb = await tab.kubectl(['get', 'rolebinding', 'cozy:tenant:admin', '-n', 'tenant-root-dev', '-o', 'jsonpath={.subjects[*].name}']);
-    expect(rb.stdout).toContain('tenant-root-dev-admin');
+    expect(tn).toContain('tenant-dev');
+    const rb = await tab.kubectl(['get', 'rolebinding', 'cozy:tenant:admin', '-n', 'tenant-dev', '-o', 'jsonpath={.subjects[*].name}']);
+    expect(rb.stdout).toContain('tenant-dev-admin');
   }, 120_000);
 
   it('runs SQL through psql on PGlite in the terminal', async () => {

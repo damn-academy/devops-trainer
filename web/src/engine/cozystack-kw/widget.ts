@@ -24,14 +24,17 @@ const L = {
   recover: bi('Включить сервер', 'Power on'),
 };
 
-const IDENTITY_LABELS: Record<string, ReturnType<typeof bi>> = {
+export const IDENTITY_LABELS: Record<string, ReturnType<typeof bi>> = {
   'platform-admin': bi('администратор платформы', 'platform administrator'),
-  'root-super-admin': bi('суперадминистратор тенанта root (carol)', 'super-administrator of tenant root (carol)'),
-  'root-admin': bi('администратор тенанта root (alice)', 'administrator of tenant root (alice)'),
-  'root-view': bi('наблюдатель тенанта root (bob)', 'viewer of tenant root (bob)'),
+  'root-super-admin': bi('суперадминистратор тенанта root', 'super-administrator of tenant root'),
+  'root-admin': bi('администратор тенанта root', 'administrator of tenant root'),
+  'root-view': bi('наблюдатель тенанта root', 'viewer of tenant root'),
+  'academy-super-admin': bi('суперадминистратор тенанта academy', 'super-administrator of tenant academy'),
+  'academy-admin': bi('администратор тенанта academy', 'administrator of tenant academy'),
+  'academy-view': bi('наблюдатель тенанта academy', 'viewer of tenant academy'),
 };
 
-async function kubeSource(): Promise<{ wasmUrl: string; wasmExecUrl: string; wasmObject?: { base: string; sha256: string; bytes: number; encoding?: 'gzip' | 'zstd' } }> {
+export async function kubeSource(): Promise<{ wasmUrl: string; wasmExecUrl: string; wasmObject?: { base: string; sha256: string; bytes: number; encoding?: 'gzip' | 'zstd' } }> {
   // The published node carries kube.wasm as a checksummed object; reuse it when the site has one.
   const r = await fetch(NODE_JSON).catch(() => undefined);
   if (r?.ok && /json/.test(r.headers.get('content-type') ?? '')) {
@@ -120,3 +123,11 @@ export function mountCozystack(root: HTMLElement): Mounted {
 }
 
 export const cozystackWidget: WidgetReg = { id: 'cozystack.kw', mount: (el) => mountCozystack(el) };
+
+/** A count with its noun in the right form: 1 под, 2 пода, 5 подов; 1 pod, 2 pods. */
+export function countOf(n: number, ru: [string, string, string], en: [string, string]): string {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  const form = m10 === 1 && m100 !== 11 ? 0 : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 1 : 2;
+  return `${n}\u00a0${t(bi(ru[form], n === 1 ? en[0] : en[1]))}`;
+}

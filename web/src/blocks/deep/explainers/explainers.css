@@ -149,3 +149,14 @@
 .dx-sw.sw-pale { background: var(--surface); opacity: 0.35; }
 .dx-sw.sw-ok { background: var(--c-ok-bg); border-color: var(--c-ok); }
 .dx-sw.sw-err { background: var(--c-err-bg); border-color: var(--c-err); }
+
+/* Locked breaks, folded knobs and a sideways-scrolling drawing on a phone (kit options breaksAfter, compactPhone, scrollOnPhone). */
+.dx-lock { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+.dx-knob input:disabled + span { color: var(--muted); }
+.dx-fold { margin: 0 0 8px; background: var(--bg-2); border-radius: var(--r-lg); }
+.dx-fold > summary { cursor: pointer; padding: 10px 12px; min-height: 44px; box-sizing: border-box; font: 650 0.8rem/1.6 var(--font-ui); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); }
+.dx-fold > .dx-knobs { margin: 0; padding-top: 0; }
+.dx-bar-compact { padding: 6px 8px; }
+.dx-bar-compact + .dx-caption { margin: 0 0 8px; }
+.dx-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.dx-term.dx-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -39,7 +39,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
       start.disabled = false;
     });
   });
-  if (/[?&]autostart=1/.test(location.hash)) start.click();
+  if (def.autostart || /[?&]autostart=1/.test(location.hash)) start.click();
 
   async function boot() {
     const status = h('p.small.cl-status', { role: 'status', 'aria-live': 'polite' });

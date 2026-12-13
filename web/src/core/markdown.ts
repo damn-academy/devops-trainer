@@ -107,6 +107,8 @@ export function renderMd(md: string, o: MdOptions = {}): DocumentFragment {
   const lines = md.replace(/\r\n/g, '\n').split('\n');
   let i = 0;
   let para: string[] = [];
+  // `<!-- table: cards -->` right before a table opts it into one card per row on a phone.
+  let cards = false;
   const flush = () => {
     if (para.length) frag.append(h('p', {}, ...inline(para.join(' '), o)));
     para = [];
@@ -122,6 +124,12 @@ export function renderMd(md: string, o: MdOptions = {}): DocumentFragment {
       i++;
       const code = body.join('\n');
       frag.append(o.code ? o.code(code, fence[1]) : h('pre', { class: `code lang-${fence[1] || 'text'}` }, h('code', {}, code)));
+      continue;
+    }
+    if (/^<!--\s*table:\s*cards\s*-->$/.test(line.trim())) {
+      flush();
+      cards = true;
+      i++;
       continue;
     }
     const image = markdownImage(line);
@@ -142,14 +150,16 @@ export function renderMd(md: string, o: MdOptions = {}): DocumentFragment {
     if (line.includes('|') && headers.length === separators.length && separators.every(c => /^:?-{3,}:?$/.test(c))) {
       flush();
       const align = separators.map(c => c.startsWith(':') && c.endsWith(':') ? 'center' : c.endsWith(':') ? 'right' : 'left');
+      const asCards = cards; cards = false;
+      const label = (col: number) => plainText(headers[col] ?? '').replace(/\s+/g, ' ').trim();
       const row = (cells: string[], header = false) => h('tr', {}, ...headers.map((_, col) =>
-        h(header ? 'th' : 'td', { ...(header ? { scope: 'col' } : {}), style: `text-align:${align[col]}` }, ...inline(cells[col] ?? '', o))));
+        h(header ? 'th' : 'td', { ...(header ? { scope: 'col' } : asCards ? { 'data-label': label(col) } : {}), style: `text-align:${align[col]}` }, ...inline(cells[col] ?? '', o))));
       const body = h('tbody'); i += 2;
       const leads: string[] = [];
       while (i < lines.length && lines[i].trim() && lines[i].includes('|')) { const cells = tableCells(lines[i++]); leads.push(cells[0] ?? ''); body.append(row(cells)); }
       // Short row labels (a weekly cash table) stay pinned even on a phone; long ones would cover the screen.
       const shortLead = headers.length > 3 && [headers[0] ?? '', ...leads].every(c => c.length <= 16);
-      frag.append(h(shortLead ? 'div.md-table-scroll.short-lead' : 'div.md-table-scroll', { tabindex: 0, role: 'region', 'aria-label': (o.lang ?? currentLang()) === 'ru' ? 'Таблица: прокрутка по горизонтали' : 'Table: scroll horizontally' },
+      frag.append(h(asCards ? 'div.md-table-scroll.cards' : shortLead ? 'div.md-table-scroll.short-lead' : 'div.md-table-scroll', { tabindex: 0, role: 'region', 'aria-label': (o.lang ?? currentLang()) === 'ru' ? 'Таблица: прокрутка по горизонтали' : 'Table: scroll horizontally' },
         h('table', {}, h('thead', {}, row(headers, true)), body)));
       continue;
     }

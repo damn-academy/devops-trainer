@@ -24,6 +24,8 @@ export class Editor {
   private asking = false;
   private cut: string[] = [];
   private lastWasCut = false;
+  /** Carry the indentation to a new line on Enter (nano does not by default; the gitops lab's editor does). */
+  autoIndent = true;
 
   constructor(text: string, readonly name: string, public cols = 80, public rows = 24, readonly isNew = false) {
     this.lines = text.replace(/\n$/, '').split('\n');
@@ -114,7 +116,7 @@ export class Editor {
       this.modified = true;
     } else if (k === '\r' || k === '\n') {
       const indent = /^\s*/.exec(line)![0];
-      const keepIndent = this.col >= indent.length ? indent : '';
+      const keepIndent = this.autoIndent && this.col >= indent.length ? indent : '';
       this.lines.splice(this.row, 1, line.slice(0, this.col), keepIndent + line.slice(this.col));
       this.row++;
       this.col = keepIndent.length;
