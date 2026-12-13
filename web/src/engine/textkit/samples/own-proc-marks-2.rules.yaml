@@ -1,1 +1,2 @@
-# Overrides for the annotation pipeline (README "The annotation pipeline").
+# Overrides for the annotation pipeline (README "The annotation pipeline"): the heuristics classify every mark of this text.
+punct: []
