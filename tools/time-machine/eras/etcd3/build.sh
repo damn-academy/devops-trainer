@@ -87,6 +87,39 @@ if ! grep -qs 'type EnforcementPolicy' "$SRC"/vendor/google.golang.org/grpc/keep
 	cp "$HERE/harness/common/memetcd/keepalive_none.go.txt" "$DST/memetcd/keepalive_none.go"
 fi
 
+# In vendor mode the main module may import only packages of modules it
+# requires explicitly. Some trees (v1.22) reach the etcd API module only
+# through staging modules; memetcd imports it directly, so it becomes an
+# explicit requirement here, with the version vendor/modules.txt names.
+if [ -f "$SRC/go.mod" ] && [ -f "$SRC/vendor/modules.txt" ]; then
+	for pkg in "$ETCDPB" google.golang.org/grpc; do
+		python3 - "$SRC" "$pkg" <<'PY'
+import re, sys
+src, pkg = sys.argv[1], sys.argv[2]
+mt = open(src + "/vendor/modules.txt").read().split("\n")
+# The module that provides pkg: the longest module path that prefixes it.
+best = None
+for i, l in enumerate(mt):
+    m = re.match(r"^# (\S+) (v\S+)", l)
+    if m and (pkg == m.group(1) or pkg.startswith(m.group(1) + "/")):
+        if best is None or len(m.group(1)) > len(best[1].group(1)):
+            best = (i, m)
+if best:
+    i, m = best
+    mod = m.group(1)
+    if i + 1 < len(mt) and mt[i + 1].startswith("## explicit"):
+        sys.exit(0)
+    mt.insert(i + 1, "## explicit")
+    open(src + "/vendor/modules.txt", "w").write("\n".join(mt))
+    gm = open(src + "/go.mod").read()
+    gm += "\nrequire %s %s // tools/time-machine: memetcd imports it\n" % (mod, m.group(2))
+    open(src + "/go.mod", "w").write(gm)
+    print("build.sh: %s %s made an explicit requirement" % (mod, m.group(2)))
+    sys.exit(0)
+PY
+	done
+fi
+
 export GOCACHE=$WORK/gocache GOTMPDIR=$WORK/tmp TMPDIR=$WORK/tmp GOTOOLCHAIN=local
 export GOMAXPROCS=${GOMAXPROCS:-6}
 export GOGC=${GOGC:-50} GOMEMLIMIT=${GOMEMLIMIT:-6000MiB}

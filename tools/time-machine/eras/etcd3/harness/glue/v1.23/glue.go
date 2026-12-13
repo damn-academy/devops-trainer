@@ -92,7 +92,7 @@ func startControllerManager(ctx context.Context, o *Options) error {
 func startScheduler(ctx context.Context, o *Options) error {
 	opts := schedoptions.NewOptions()
 	fs := pflag.NewFlagSet("kube-scheduler", pflag.ContinueOnError)
-	for _, f := range opts.Flags().FlagSets {
+	for _, f := range opts.Flags.FlagSets {
 		fs.AddFlagSet(f)
 	}
 	if err := parseFlags("kube-scheduler", fs, append(schedulerArgs(o), o.SchedulerArgs...)); err != nil {
