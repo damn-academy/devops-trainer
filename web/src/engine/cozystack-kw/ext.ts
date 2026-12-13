@@ -82,3 +82,24 @@ export async function collectExtensionFacts(tab: CozystackTab, rec: Recorder): P
   const parts = await Promise.all(collectors.map((c) => c.collect(tab, rec).catch(() => ({}))));
   return Object.assign({}, ...parts);
 }
+
+/**
+ * State that lives outside the Kubernetes API (PGlite databases, objects in
+ * buckets, messages in queues, Git repositories, emulator bookkeeping) and
+ * must survive a page reload with the rest of the lab. save() returns
+ * something structured-cloneable; load() gets it back after a restore.
+ */
+export interface StatePart {
+  save(): Promise<unknown>;
+  load(data: unknown): Promise<void>;
+}
+
+const states = new Map<string, StatePart>();
+
+export function registerState(name: string, part: StatePart): void {
+  states.set(name, part);
+}
+
+export function stateParts(): Map<string, StatePart> {
+  return states;
+}
