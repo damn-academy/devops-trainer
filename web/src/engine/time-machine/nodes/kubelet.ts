@@ -19,6 +19,7 @@ import { httpRequest, type Dial } from '../../cozystack-kw/http';
 import { guarded } from '../../cozystack-kw/gowasm';
 import { httpServer } from '../../cloudlab/httpserve';
 import type { TimeMachineRuntime } from '../types';
+import { versionById } from '../../../blocks/time-machine/data/versions';
 import { Etcd2 } from './etcd2';
 import { nodeProfile, type NodeProfile } from './profile';
 import {
@@ -58,8 +59,12 @@ export class NodeCore {
   private posted = new Map<string, string>();
   private bootIDs = new Map<string, string>();
 
+  /** What the nodes report as their kubelet version: the tag ('v1.5.0'). */
+  readonly kubeletVersion: string;
+
   constructor(readonly version: string, readonly specs: NodeSpec[], private http: Http, private emit: (e: NodeEvent) => void = () => {}, private clock: Clock = systemClock) {
     this.profile = nodeProfile(version);
+    this.kubeletVersion = versionById(version)?.tag ?? version;
     this.apiVersion = this.profile.apiPreference[0];
     for (const n of specs) {
       this.local.set(n.name, new Map());
@@ -143,7 +148,7 @@ export class NodeCore {
   async register(): Promise<void> {
     if (!this.profile.registers) return;
     for (const n of this.specs) {
-      const r = await this.http('POST', nodesPath(this.apiVersion), nodeObject(n, this.apiVersion, this.version, this.clock, this.bootIDs.get(n.name)));
+      const r = await this.http('POST', nodesPath(this.apiVersion), nodeObject(n, this.apiVersion, this.kubeletVersion, this.clock, this.bootIDs.get(n.name)));
       if (r.status === 201 || r.status === 200) this.emit({ node: n.name, kind: 'node', text: bi(
         `Узел ${n.name} зарегистрировал себя в API: создал объект Node с ${n.cpu} ядрами и ${n.memoryMi / 1024} ГиБ памяти.`,
         `Node ${n.name} registered itself with the API: it created a Node object with ${n.cpu} cores and ${n.memoryMi / 1024} GiB of memory.`) });
@@ -164,12 +169,12 @@ export class NodeCore {
     let cur = await this.http('GET', nodePath(v, n.name));
     if (cur.status === 404) {
       // The node is not in the API yet (no -machines entry): create it as a later kubelet would.
-      await this.http('POST', nodesPath(v), nodeObject(n, v, this.version, this.clock, this.bootIDs.get(n.name)));
+      await this.http('POST', nodesPath(v), nodeObject(n, v, this.kubeletVersion, this.clock, this.bootIDs.get(n.name)));
       cur = await this.http('GET', nodePath(v, n.name));
     }
     if (cur.status !== 200 || !cur.body) return;
     const wasReady = JSON.stringify(cur.body).includes('kubelet is posting ready status');
-    const next = withNodeStatus(cur.body, n, v, this.version, this.profile.conditionTrue, this.clock, this.bootIDs.get(n.name));
+    const next = withNodeStatus(cur.body, n, v, this.kubeletVersion, this.profile.conditionTrue, this.clock, this.bootIDs.get(n.name));
     const path = this.profile.nodeStatus === 'status' ? nodePath(v, n.name, 'status') : nodePath(v, n.name);
     const r = await this.http('PUT', path, next);
     if (r.status === 200 && !wasReady) this.emit({ node: n.name, kind: 'node', text: bi(
@@ -230,7 +235,7 @@ export class NodeCore {
   private async postPod(n: NodeSpec, raw: Obj, view: PodView, phase: 'Running' | 'Succeeded'): Promise<void> {
     const v = this.apiVersion;
     const key = `${view.namespace}/${view.name}`;
-    const next = withPodStatus(raw, v, this.version, n, this.podIP(n, key), phase, this.clock);
+    const next = withPodStatus(raw, v, this.kubeletVersion, n, this.podIP(n, key), phase, this.clock);
     const r = await this.http('PUT', podPath(v, view.namespace, view.name, 'status'), next);
     if (r.status !== 200) return; // a conflict: the next pass reads the pod again
     this.posted.set(view.uid, phase);

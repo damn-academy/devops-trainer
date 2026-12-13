@@ -91,7 +91,7 @@ try {
       // Recorded answers of the real v1.37 control plane, the fixtures of tests/time-machine.test.ts.
       const rec = await page.evaluate(async () => {
         const rt = globalThis.__tm;
-        const j = async (args) => JSON.parse((await rt.cli(args)).stdout);
+        const j = async (args) => { const r = await rt.cli(args); try { return JSON.parse(r.stdout); } catch { return { error: r.stderr, stdout: r.stdout, args }; } };
         return {
           'v1-pod.json': await j(['get', 'pod', 'hello', '-o', 'json']),
           'v1-node.json': await j(['get', 'node', 'node-1', '-o', 'json']),
