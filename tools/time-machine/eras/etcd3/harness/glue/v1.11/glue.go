@@ -41,7 +41,7 @@ func startAPIServer(ctx context.Context, o *Options) error {
 	s := apiserveroptions.NewServerRunOptions()
 	fs := pflag.NewFlagSet("kube-apiserver", pflag.ContinueOnError)
 	s.AddFlags(fs)
-	args := append(apiserverArgs(o, true), "--authorization-mode=Node,RBAC", "--enable-bootstrap-token-auth=true")
+	args := append(withoutFlags(apiserverArgs(o, true), tokenRequestFlags...), "--authorization-mode=Node,RBAC", "--enable-bootstrap-token-auth=true")
 	if err := parseFlags("kube-apiserver", fs, append(args, o.APIServerArgs...)); err != nil {
 		return err
 	}
