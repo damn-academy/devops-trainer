@@ -406,6 +406,21 @@ export const PRODUCTS: Product[] = [
     subtitle: bi('Для инженеров, архитекторов и всех, кто выбирает платформу или начинает с ней работать. Пригодятся основы Linux и Kubernetes из профессии DevOps, а лабораторные запускают Cozystack во вкладке браузера на компьютере, без своих серверов. Руководителю, который выбирает платформу, хватит урока «Почему облако строят на Kubernetes» со сравнением Cozystack с OpenStack, Proxmox и VMware и итогового урока «Курс в одной картине и экзамен». Разработчик, которому нужно только заказать базу данных для своего сервиса, может начать сразу с модуля 4.', 'For engineers, architects and anyone choosing the platform or starting with it. The basics of Linux and Kubernetes from the DevOps profession help, and the labs run Cozystack in a browser tab on a computer, with no servers of your own. A manager choosing a platform needs only the lesson “Why clouds are built on Kubernetes”, which compares Cozystack with OpenStack, Proxmox and VMware, and the closing lesson “The course in one picture and the exam”. A developer who only needs to order a database for a service can start right at module 4.'),
   },
   {
+    kind: 'course',
+    id: 'cozystack-app-teams',
+    category: 'infra',
+    hidden: true,
+    title: bi('Cozystack для команд приложений', 'Cozystack for Application Teams'),
+    card: bi(
+      'Как команде запустить свой сервис на Cozystack с правами одного тенанта: базы, кэш, очереди, бакеты, пароли, резервные копии, машина, свой кластер Kubernetes, публикация, GitOps и поиск неисправностей.',
+      'How a team runs its service on Cozystack with the rights of one tenant: databases, cache, queues, buckets, passwords, backups, a machine, its own Kubernetes cluster, exposure, GitOps and troubleshooting.',
+    ),
+    summary: bi(
+      'Курс для команды, которая запускает свой сервис на Cozystack с правами одного тенанта: базы данных, кэш, очереди и бакеты, пароли и резервные копии, виртуальная машина и свой кластер Kubernetes, публикация наружу, GitOps, метрики, журналы и поиск неисправностей. Платформа с тремя узлами работает во вкладке браузера.',
+      'A course for a team that runs its service on Cozystack with the rights of one tenant: databases, a cache, queues and buckets, passwords and backups, a virtual machine and a Kubernetes cluster of its own, exposing services, GitOps, metrics, logs and troubleshooting. A platform with three nodes runs in your browser tab.',
+    ),
+  },
+  {
     kind: 'track',
     id: 'english',
     category: 'languages',

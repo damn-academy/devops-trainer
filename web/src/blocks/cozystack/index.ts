@@ -18,6 +18,7 @@ import { M5_CONCEPTS, M5_EXPLAINERS, M5_LESSONS, M5_MODULE, M5_QUIZ } from './c0
 import { M6_CONCEPTS, M6_EXPLAINERS, M6_LESSONS, M6_MODULE, M6_QUIZ } from './c0/m6';
 import { FINAL_LESSONS, FINAL_QUIZ } from './c0/final';
 import { C0_EXAMS } from './c0/exam';
+import { C1_BLOCK, C1_CONCEPTS, C1_EXAMS, C1_EXPLAINERS, C1_LESSONS, C1_QUIZ } from './c1';
 
 export const C0_ID = 'cozystack-fundamentals';
 
@@ -64,16 +65,16 @@ const block: Block = {
 };
 
 export default defineModule({
-  blocks: [block],
-  lessons: C0_LESSONS,
-  concepts: C0_CONCEPTS,
-  quiz: [...M1_QUIZ, ...M2_QUIZ, ...M3_QUIZ, ...M4_QUIZ, ...M5_QUIZ, ...M6_QUIZ, ...FINAL_QUIZ],
-  exams: C0_EXAMS,
-  explainers: [...M1_EXPLAINERS, ...M2_EXPLAINERS, ...M3_EXPLAINERS, ...M4_EXPLAINERS, ...M5_EXPLAINERS, ...M6_EXPLAINERS],
+  blocks: [block, C1_BLOCK],
+  lessons: [...C0_LESSONS, ...C1_LESSONS],
+  concepts: [...C0_CONCEPTS, ...C1_CONCEPTS],
+  quiz: [...M1_QUIZ, ...M2_QUIZ, ...M3_QUIZ, ...M4_QUIZ, ...M5_QUIZ, ...M6_QUIZ, ...FINAL_QUIZ, ...C1_QUIZ],
+  exams: [...C0_EXAMS, ...C1_EXAMS],
+  explainers: [...M1_EXPLAINERS, ...M2_EXPLAINERS, ...M3_EXPLAINERS, ...M4_EXPLAINERS, ...M5_EXPLAINERS, ...M6_EXPLAINERS, ...C1_EXPLAINERS],
   widgets: [
     lazyWidget('cozystack.lab', async () => {
-      const [{ mountCozyLab }, { C0_LABS }] = await Promise.all([import('../../engine/cozystack-kw/lab'), import('./c0/labs')]);
-      return (el, props, ctx) => mountCozyLab(el, props as { lab: string; mode?: 'lesson' | 'exam' }, ctx, C0_LABS);
+      const [{ mountCozyLab }, { C0_LABS }, { C1_LABS }] = await Promise.all([import('../../engine/cozystack-kw/lab'), import('./c0/labs'), import('./c1/labs')]);
+      return (el, props, ctx) => mountCozyLab(el, props as { lab: string; mode?: 'lesson' | 'exam' }, ctx, { ...C0_LABS, ...C1_LABS });
     }),
   ],
 });
