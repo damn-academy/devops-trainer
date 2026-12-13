@@ -13,6 +13,8 @@
 #   GO, NODE  toolchain binaries (from PATH)
 #   BROTLI=0  skip the brotli measurement
 #   GOFLAGS_P parallel package builds (default 4)
+#   STRIP     linker flags that strip the binary (default "-s -w"; empty keeps
+#             the function names, for example for node --cpu-prof)
 set -euo pipefail
 
 VERSION=${1:?usage: build.sh vMAJOR.MINOR [wasm|native]}
@@ -155,7 +157,7 @@ if [ "$MODE" = native ]; then
 fi
 
 start=$(date +%s)
-GOOS=js GOARCH=wasm "$GO" build -p "$P" -trimpath -overlay="$OVERLAY" -ldflags="-s -w $LDFLAGS" \
+GOOS=js GOARCH=wasm "$GO" build -p "$P" -trimpath -overlay="$OVERLAY" -ldflags="${STRIP--s -w} $LDFLAGS" \
 	${TAGS:+-tags "$TAGS"} -o "$OUT/tm-$VERSION.wasm" ./cmd/tm-runtime
 echo "go build: $(($(date +%s) - start))s"
 cp "$("$GO" env GOROOT)/lib/wasm/wasm_exec.js" "$OUT/wasm_exec.js"
