@@ -201,3 +201,30 @@ describe('first review pass: findings kept as tests', () => {
     expect(PHRASAL_SENTENCES_M4.find((s) => s.text.includes('lost my job'))?.answers).toContain('go back');
   });
 });
+
+describe('interactives review: the two worlds model', () => {
+  it('asks about the forms of the chosen situation', () => {
+    const ask = worldsScene.asks!.find((a) => a.id === 'after-if-here')!;
+    expect(ask.options.map((o) => o.text.en).join(' | ')).toContain('If my mum were here');
+    expect(ask.trigger({ kind: 'frame', id: 'back' } as never, { situation: 'here', mode: 'if', likely: 'imagined' })).toBe(true);
+    expect(ask.trigger({ kind: 'frame', id: 'back' } as never, { situation: 'portuguese', mode: 'if', likely: 'imagined' })).toBe(false);
+  });
+
+  it('puts the result and the wish’s step back into the imagined world', () => {
+    const view = { narrow: false } as never;
+    const frames = runWorlds({ situation: 'portuguese', mode: 'if', likely: 'imagined' }, new Set());
+    const done = worldsScene.objects(frames[frames.length - 1], view);
+    const dream = done.find((o) => o.key === 'dream')!;
+    const result = done.find((o) => o.key === 'result')!;
+    expect(result.x!).toBeGreaterThanOrEqual(dream.x!);
+    expect(result.y! + result.h!).toBeLessThanOrEqual(dream.y! + dream.h!);
+    const wish = runWorlds({ situation: 'here', mode: 'wish' }, new Set());
+    const back = worldsScene.objects(wish[wish.length - 1], view).find((o) => o.key === 'verb-back')!;
+    expect(back.x!).toBeGreaterThanOrEqual(dream.x!);
+  });
+
+  it('names a hope that fits each situation', () => {
+    const wish = runWorlds({ situation: 'time', mode: 'wish' }, new Set());
+    expect(wish[wish.length - 1].caption.en).toContain('free weekend');
+  });
+});

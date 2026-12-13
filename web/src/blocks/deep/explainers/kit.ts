@@ -503,6 +503,9 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
 
   const render = () => {
     const keep = (document.activeElement as HTMLElement | null)?.dataset?.dxKey;
+    // The redraw empties the explainer for a moment; holding its height and the page scroll keeps the canvas where the learner is looking.
+    const scrollY = window.scrollY;
+    if (wrapEl.offsetHeight) wrapEl.style.minHeight = `${wrapEl.offsetHeight}px`;
     clear(wrapEl);
     wrapEl.classList.toggle('dx-narrow', narrow);
     const f = frames[index];
@@ -615,6 +618,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     if (complete) wrapEl.append(h('p.task-completion.lab-ok', { role: 'status' }, t(L.done)));
 
     if (keep) (wrapEl.querySelector(`[data-dx-key="${keep}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
+    wrapEl.style.minHeight = '';
+    if (Math.abs(window.scrollY - scrollY) > 1) window.scrollTo({ top: scrollY });
   };
 
   // Presenter keys: arrows and space step, Home goes to step 1. Inputs keep their own keys.
