@@ -87,8 +87,11 @@ describe('time machine task slider', () => {
     const i = axisIndex('v1.16');
     expect(snapIndex(i + 1, stops)).toBe(i);
     expect(snapIndex(i - 1, stops)).toBe(i);
-    expect(snapIndex(i + 2, stops)).toBe(i + 2);
+    // v1.18 sits next to the v1.19 stop; v1.10 is far from every stop.
+    expect(snapIndex(i + 2, stops)).toBe(axisIndex('v1.19'));
     expect(snapIndex(i + 2, stops, 0)).toBe(i + 2);
+    const mid = axisIndex('v1.10');
+    expect(snapIndex(mid, stops)).toBe(mid);
   });
 });
 
@@ -163,7 +166,7 @@ describe('time machine goal checks', () => {
 /** An Http answering GETs from a table. */
 function table(t: Record<string, unknown>): Http & { asked: string[] } {
   const asked: string[] = [];
-  const http = (async (method: string, p: string) => {
+  const http = (async (_method: string, p: string) => {
     asked.push(p);
     return p in t ? { status: 200, body: t[p] } : { status: 404, body: { kind: 'Status', code: 404 } };
   }) as Http & { asked: string[] };
