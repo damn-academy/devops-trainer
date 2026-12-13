@@ -28,16 +28,25 @@ export function editDistance(a: string, b: string): number {
   return d[m][n];
 }
 
+/**
+ * Short English words, so a one-letter slip in a short word counts as a typo
+ * only when it is unambiguous: "wil" and "bi" are no words, so they can only
+ * be will and be misspelt, but "by" for be or "it" for is is another word.
+ */
+const SHORT_WORDS = new Set(('a an the be by bye buy me my we he she it its is as at am are art or our oar ore of off on one own no not now new nor so do does did done go goes got get gets to too two who why how hi his him her here hear has had have hat hit hot hut if in inn into up us use used was were wear where war way who whom whose will well wall till tell tall fill fell feel fall all ill old odd add aid and end any ant ask asked bad bed bid bud bag big bit but bus cat cut can cap car far for fur fit fat few fun for got gun had hay hey her hen key kid let lot law lay led leg lie lip low man men may mad mat met mix mud net nut oil out owe owl pay pen pet put ran ray red rid rod row run sad sat saw say sea see set sew sin sit six sky son sun tap tax tea ten tie tin tip toe ton top toy try van war was way web wet win won yes yet you yeah ago aim air arm art bar bat bin bow box boy cab cow cry cup day die dig dog dot dry due ear eat egg eye fan fee fix fly fog fox gap gas god gum guy hat hug ice ink jam jar job joy kit lab lap leg lid map mom mop nod oak odd ore pad pan pie pin pit pot pub rag rat raw rib rob rot rub rug saw sew shy sip sir sob sum tag tan toe tub vet wax wig wit wok yard than then them they that this what when with were very much such some same save fine five four nine send sent sold told made make take took came come gone went wish wise worse wood would could wool hold held shed wed').split(' ').filter(Boolean));
+
 /** A typo, not another word: one edit in words of up to six letters, two in longer ones. */
 export function isTypo(typed: string, expected: string): boolean {
   const a = bare(typed), b = bare(expected);
   if (!a || a === b) return false;
-  const limit = b.length <= 3 ? 0 : b.length <= 6 ? 1 : 2;
+  // In a word of up to three letters one slip is a typo only when the typed form is no word itself (bi, ar, wil).
+  const limit = b.length <= 3 ? (a.length === b.length && a.length >= 2 && !SHORT_WORDS.has(a) ? 1 : 0) : b.length <= 6 ? 1 : 2;
   const d = editDistance(a, b);
   if (d <= limit) return true;
   // Spelled by ear: "bin" for been, "sins" for since, "Ive" for I've. The consonants are the same
   // and only vowels or a silent letter differ, so it is a spelling slip, not another form.
-  return d <= 2 && a.length >= 3 && b.length >= 4 && sounds(a) === sounds(b);
+  // A missing syllable is not a spelling slip: "neer" for nearer lost the ending the ear has to catch.
+  return d <= 2 && a.length >= 3 && b.length >= 4 && Math.abs(a.length - b.length) <= 1 && sounds(a) === sounds(b);
 }
 
 /** The consonant outline of a word as it sounds: vowels, the apostrophe and a final silent e dropped, c before e/i as s. */
@@ -67,6 +76,19 @@ const IRREGULAR: string[][] = [
   ['sit', 'sits', 'sat'],
   ['learn', 'learns', 'learnt', 'learned'],
   ['use', 'uses', 'used', 'using'],
+  ['eat', 'eats', 'ate', 'eaten', 'eating'],
+  ['give', 'gives', 'gave', 'given'],
+  ['speak', 'speaks', 'spoke', 'spoken'],
+  ['write', 'writes', 'wrote', 'written'],
+  ['know', 'knows', 'knew', 'known'],
+  ['make', 'makes', 'made'],
+  ['lose', 'loses', 'lost'],
+  ['win', 'wins', 'won'],
+  ['think', 'thinks', 'thought'],
+  ['can', 'could'],
+  ['will', 'would'],
+  ['near', 'nearer', 'nearest'],
+  ['close', 'closer', 'closest'],
 ];
 
 /** A crude stem: enough to tell `walk`/`walked`/`walking` apart from another word. */
@@ -74,13 +96,20 @@ function stem(w: string): string {
   return w.replace(/(ing|ed|es|s)$/, '').replace(/(.)\1$/, '$1').replace(/e$/, '');
 }
 
-/** Two different forms of one word: walk/walked, wait/waiting, go/went. */
+/** The inflectional ending a word carries, if any. */
+const ending = (w: string) => /(ing|ed|es|s)$/.exec(w)?.[1] ?? '';
+
+/**
+ * Two different forms of one word: walk/walked, wait/waiting, go/went. The
+ * endings must differ: "wil" and "will" share a stem and an empty ending, so
+ * they are the same form with a spelling slip, not another form.
+ */
 export function sameLemma(a: string, b: string): boolean {
   const x = bare(a), y = bare(b);
   if (!x || !y || x === y) return false;
   if (IRREGULAR.some((set) => set.includes(x) && set.includes(y))) return true;
   const sx = stem(x), sy = stem(y);
-  return sx.length >= 3 && sx === sy;
+  return sx.length >= 3 && sx === sy && ending(x) !== ending(y);
 }
 
 export type DictationOp =
@@ -112,7 +141,7 @@ const tokens = (s: string) => s.replace(/[“”"]/g, '').split(/\s+/).filter(Bo
  */
 export function gradeDictation(reference: string, typed: string): DictationResult {
   const ref = tokens(reference), got = tokens(typed);
-  const subCost = (r: string, g: string) => (bare(r) === bare(g) ? 0 : isTypo(g, r) || sameLemma(g, r) ? 0.6 : 1);
+  const subCost = (r: string, g: string) => (bare(r) === bare(g) ? 0 : bare(r).replace(/'/g, '') === bare(g).replace(/'/g, '') || isTypo(g, r) || sameLemma(g, r) ? 0.6 : 1);
   const n = ref.length, m = got.length;
   const d = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
   for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + subCost(ref[i - 1], got[j - 1]));
@@ -123,6 +152,8 @@ export function gradeDictation(reference: string, typed: string): DictationResul
       const r = ref[i - 1], g = got[j - 1];
       if (bare(r) === bare(g)) ops.push(punct(r) === punct(g) && caseOk(r, g, i === 1) ? { kind: 'ok', word: r } : { kind: 'punctuation', word: r, typed: g });
       // "She" for "She's": the word is heard, its weak has or have is not; that is the point of the drill.
+      // "Id" for "I'd": the short form is heard, only the apostrophe is missing; that is spelling.
+      else if (bare(r).replace(/'/g, '') === bare(g).replace(/'/g, '')) ops.push({ kind: 'spelling', word: r, typed: g });
       else if (bare(r).replace(/'(s|ve|d|ll|re|m)$/, '') === bare(g) && bare(r) !== bare(g)) ops.push({ kind: 'contraction', word: r, typed: g });
       else if (sameLemma(g, r)) ops.push({ kind: 'form', word: r, typed: g });
       else if (isTypo(g, r)) ops.push({ kind: 'spelling', word: r, typed: g });
@@ -185,13 +216,15 @@ export interface ReplyUnit {
   any?: string[];
   /** Accepted patterns over the normalised reply (contractions expanded: we'd → we had). */
   re?: RegExp[];
+  /** Accepted patterns over the reply with its contractions kept (I'd stays I'd), for would, whose 'd the expansion reads as had. */
+  raw?: RegExp[];
   /** What the unit is for, shown when it is missing. */
   label: string | { ru: string; en: string };
 }
 
 export type ReplyVerdict =
   | { ok: true; missing: ReplyUnit[]; near?: false }
-  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; presentFor?: string; sinceLength?: string; perfectDated?: string; missingBe?: string; near: boolean };
+  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; presentFor?: string; sinceLength?: string; perfectDated?: string; missingBe?: string; conditional?: ConditionalSlip; near: boolean };
 
 /**
  * Which tense slip a dialogue watches for: `past` (a story about the past,
@@ -199,9 +232,11 @@ export type ReplyVerdict =
  * to now) flags the present simple with for or since ("I live here for two
  * years"), the commonest slip of Russian speakers with the present perfect;
  * `passive` (how things are made) flags a passive without be ("they made by
- * hand") or be with the bare verb ("it is make").
+ * hand") or be with the bare verb ("it is make"); `conditional` (imagined
+ * situations) flags would or will right after if ("if I would have") and the
+ * present after if with would in the result ("if I have time, I would go").
  */
-export type TenseWatch = 'past' | 'perfect' | 'passive' | 'none';
+export type TenseWatch = 'past' | 'perfect' | 'passive' | 'conditional' | 'none';
 
 /** Verbs a B1 story often needs in the past; after a subject their bare form is a tense slip. */
 const STORY_VERBS = ['start', 'miss', 'take', 'find', 'arrive', 'walk', 'sit', 'get', 'go', 'come', 'see', 'give', 'leave', 'stay', 'decide', 'realise', 'realize', 'happen', 'begin', 'catch', 'lose', 'forget', 'book', 'wait'];
@@ -262,8 +297,22 @@ const MAKE_PP = ['made', 'designed', 'painted', 'built', 'produced', 'sent', 'ch
  * (sell: "most of them sold in a day"). An active verb with no object right
  * before "by hand" ("they make by hand") is the other common slip.
  */
+/** Participles of work processes beyond making things, for the pair check below (built and pushed, tested and deployed). */
+const WORK_PP = [...MAKE_PP, 'pushed', 'deployed', 'merged', 'reviewed', 'released', 'installed', 'configured', 'updated', 'rolled out', 'cooked', 'mixed', 'cut', 'cleaned', 'written', 'signed', 'approved', 'stored', 'scanned', 'uploaded'];
+
 export function passiveWithoutBe(reply: string): string | null {
   const text = ` ${replyText(reply)} `;
+  // A noun followed by two participles joined with and, in a sentence with no be or have at all:
+  // "the container image built and pushed to the registry". A relative clause would need a main verb, which such a sentence lacks.
+  for (const sentence of reply.split(/[.!?;]+/)) {
+    const st = ` ${replyText(sentence)} `;
+    if (/\b(is|are|was|were|be|been|being|am|has|have|had|will|would|can|could|must|should|gets?|got)\b/.test(st)) continue;
+    const pair = st.match(new RegExp(String.raw`\b(the|a|an|our|my|their|this|that|each|every|then|first|after that|finally)\s+(\w+\s+){0,3}?(${WORK_PP.join('|')})\s+and\s+(${WORK_PP.join('|')})\b`));
+    if (pair) return pair[0].replace(/^(then|first|after that|finally)\s+/, '').trim();
+    // "The dough left for an hour", "the carrots cut into small pieces": a thing, then a participle and how it is treated.
+    const single = st.match(new RegExp(String.raw`\b(the|a|an|our|my|their|this|each|every)\s+(dough|bread|cake|carrots|potatoes|onions|meat|vegetables|water|mixture|flour|sauce|soup|code|image|container|build|release|tiles|clay|lamps|parts|order|request|ticket|form|report|data|file|files|package|box|letter|car|bike|machine)(\s+and\s+\w+)?\s+(left|cut|mixed|baked|boiled|fried|cooked|poured|added|put|kept|stored|sent|checked|tested|built|pushed|deployed|signed|approved|packed|painted|cleaned|washed|dried|fired|pressed|shaped)\s+(for|into|in|on|at|until|with|to|by)\b`));
+    if (single) return single[0].replace(/\s+(for|into|in|on|at|until|with|to|by)$/, '').trim();
+  }
   const noBe = text.match(new RegExp(String.raw`\b(it|they|everything|each one|all of them|most of them)\s+(${MAKE_PP.filter((w) => w !== 'sold').join('|')})\s+(by|in|from|at|here|there|on|to|for|last|yesterday)\b`));
   if (noBe) return noBe[0].trim();
   const noObject = text.match(new RegExp(String.raw`\b(it|they)\s+(make|build|produce|assemble|shape|press)(s|es)?\s+by hand\b`));
@@ -273,10 +322,74 @@ export function passiveWithoutBe(reply: string): string | null {
   return bareAfterBe ? bareAfterBe[0].trim() : null;
 }
 
+/** A slip with if in an imagined situation: would or will after if, the present after if with would in the result, or a past form after if with will in the result. */
+export interface ConditionalSlip { kind: 'wouldIf' | 'willIf' | 'presentWould' | 'pastWill'; phrase: string }
+
+const SUBJ = String.raw`(i|you|we|they|he|she|it|my \w+|our \w+|the \w+|people|everyone)`;
+/** Verbs a B1 learner puts after if in the present where the imagined world needs the past. */
+const PRESENT_AFTER_IF = ['am', 'is', 'are', 'have', 'has', 'can', 'do not', 'does not', 'live', 'lives', 'know', 'knows', 'speak', 'speaks', 'win', 'wins', 'get', 'gets', 'find', 'finds', 'want', 'wants', 'need', 'needs', 'go', 'goes', 'work', 'works', 'move', 'moves', 'lose', 'loses', 'own', 'owns'];
+
+/** Past forms after if that make a sentence imagined; with will in the result they are a mixed-up conditional. */
+const PAST_AFTER_IF = ['were', 'was', 'had', 'did not', 'lived', 'knew', 'spoke', 'won', 'got', 'found', 'wanted', 'needed', 'went', 'worked', 'moved', 'lost', 'owned', 'could'];
+
+/** If meaning whether, after a verb of asking or knowing ("I don't know if she will come"): an indirect question, where will and would are right. */
+const NOT_WHETHER = String.raw`(?<!\b(know|knows|knew|sure|wonder|wonders|wondering|wondered|ask|asks|asked|asking|see|check|checked|find out|tell me|decide|idea|doubt)\s)`;
+
+export function conditionalSlip(reply: string): ConditionalSlip | null {
+  // Kept contractions (I'd) for would; the expansion would read 'd as had.
+  const raw = ` ${normalise(reply).replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ')} `;
+  // "If you'd like", "if you would mind" are polite formulas, not a conditional slip; "if I'd known" is had.
+  const would = raw.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ}(?:\s+(?:would|wouldn't)|'d)\s+(?!like\b|prefer\b|mind\b|rather\b|better\b|been\b|had\b|known\b|\w+ed\b|seen\b|done\b|gone\b|taken\b|told\b|met\b|got\b|left\b|won\b|lost\b|made\b|thought\b|come\b|heard\b|found\b|given\b|eaten\b|written\b|spoken\b|known\b|become\b|begun\b|bought\b|brought\b|felt\b|kept\b|paid\b|read\b|said\b|sent\b|spent\b|stood\b|understood\b)\w+`));
+  if (would) return { kind: 'wouldIf', phrase: would[0].trim() };
+  const full = ` ${replyText(reply)} `;
+  const will = full.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ}\s+will\s+\w+`));
+  if (will) return { kind: 'willIf', phrase: will[0].trim() };
+  // The present after if, and would (or 'd before a bare verb) in the same sentence.
+  for (const sentence of reply.split(/[.!?;]+/)) {
+    const st = ` ${replyText(sentence)} `;
+    const rawS = ` ${normalise(sentence).replace(/[^\p{L}\p{N}' ]+/gu, ' ')} `;
+    const present = st.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ}\s+(${PRESENT_AFTER_IF.join('|')})\b`));
+    // Would like, would be happy, would you…: polite phrases that go with if + present (If you need anything, I'd be happy to help).
+    const polite = /\b(would|'d)\s+(like|love|prefer|be happy|be glad|be grateful)\b/.test(rawS) || /(^|\s)(would|could) you\b/.test(rawS);
+    if (present && !polite && /\b(would|wouldn't|'d)\s+(not\s+)?[a-z]/.test(rawS) && !/\b'd\s+(been|had|\w+ed)\b/.test(rawS)) return { kind: 'presentWould', phrase: present[0].trim() };
+    // The past after if and will in the result: "If I won the lottery, I will buy a house". Had-perfects and reported speech are left alone.
+    const past = st.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ}\s+(${PAST_AFTER_IF.join('|')})\b`));
+    if (past && !/\bif\s+\S+(\s+\S+)?\s+had\s+\w+(ed|en|ne|wn)\b/.test(st)) {
+      const will = st.slice(st.indexOf(past[0]) + past[0].length).match(/\b(will|won't)\s+(not\s+)?[a-z]+/);
+      if (will) return { kind: 'pastWill', phrase: `${past[0].trim()} … ${will[0].trim()}` };
+    }
+  }
+  return null;
+}
+
+/**
+ * The words of the learner's own reply that a slip phrase was found in. The
+ * detectors read a normalised copy (lower case, contractions written out), so
+ * their phrase is mapped back to the reply as typed: "if I'll see", not
+ * "if i will see". Falls back to the phrase when no span matches.
+ */
+export function quoteFromReply(reply: string, phrase: string): string {
+  const want = phrase.toLowerCase().split(/\s+/).filter(Boolean);
+  const tokens = [...reply.matchAll(/[\p{L}\p{N}’'-]+/gu)].map((m) => ({ s: m.index!, e: m.index! + m[0].length, words: replyText(m[0]).split(/\s+/).filter(Boolean) }));
+  for (let i = 0; i < tokens.length; i++) {
+    let k = 0;
+    for (let j = i; j < tokens.length && k < want.length; j++) {
+      const ws = tokens[j].words;
+      if (!ws.length) continue;
+      const ok = ws.every((w, n) => k + n >= want.length || w === want[k + n]);
+      if (!ok) break;
+      k += ws.length;
+      if (k >= want.length) return reply.slice(tokens[i].s, tokens[j].e);
+    }
+  }
+  return phrase.replace(/\bi\b/g, 'I');
+}
+
 export function checkReply(reply: string, units: readonly ReplyUnit[], watch: TenseWatch = 'past'): ReplyVerdict {
   const full = ` ${replyText(reply)} `;
   const raw = ` ${normalise(reply).replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ')} `;
   const has = (u: ReplyUnit) =>
+    (u.raw ?? []).some((r) => r.test(raw)) ||
     (u.re ?? []).some((r) => r.test(full)) ||
     (u.any ?? []).some((f) => { const x = replyText(f); return full.includes(` ${x} `) || raw.includes(` ${normalise(f)} `); });
   const missing = units.filter((u) => !has(u));
@@ -285,10 +398,12 @@ export function checkReply(reply: string, units: readonly ReplyUnit[], watch: Te
   const sinceLength = watch === 'perfect' ? sinceWithLength(reply) : null;
   const perfectDated = watch === 'perfect' ? perfectWithFinishedTime(reply) : null;
   const missingBe = watch === 'passive' ? passiveWithoutBe(reply) : null;
-  if (!missing.length && !bareVerb && !presentFor && !sinceLength && !perfectDated && !missingBe) return { ok: true, missing };
+  const conditional = watch === 'conditional' ? conditionalSlip(reply) : null;
+  if (!missing.length && !bareVerb && !presentFor && !sinceLength && !perfectDated && !missingBe && !conditional) return { ok: true, missing };
   // Near: every unit but one is there and nothing is broken; the drill then shows the model gently.
-  const broken = Boolean(bareVerb || presentFor || sinceLength || perfectDated || missingBe);
-  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: presentFor ?? undefined, sinceLength: sinceLength ?? undefined, perfectDated: perfectDated ?? undefined, missingBe: missingBe ?? undefined, near: !broken && missing.length === 1 && units.length > 1 };
+  const broken = Boolean(bareVerb || presentFor || sinceLength || perfectDated || missingBe || conditional);
+  const q = (x: string | null) => (x ? quoteFromReply(reply, x) : undefined);
+  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: q(presentFor), sinceLength: q(sinceLength), perfectDated: q(perfectDated), missingBe: q(missingBe), conditional: conditional ? { ...conditional, phrase: conditional.phrase.split(' … ').map((part) => quoteFromReply(reply, part)).join(' … ') } : undefined, near: !broken && missing.length === 1 && units.length > 1 };
 }
 
 /** A typed answer with accepted variants: exact, a typo (counts, with a spelling note), or wrong. */
@@ -310,6 +425,6 @@ export function checkTyped(typed: string, accepted: readonly string[]): 'ok' | '
  */
 export function fadePrompt(model: string, keys: readonly string[], round: number): string {
   if (round <= 0) return keys.join(' · ');
-  if (round === 1) return model.split(/\s+/).map((w) => w.replace(/^([^\p{L}]*\p{L})[\p{L}'’-]*/u, '$1…')).join(' ');
+  if (round === 1) return model.split(/\s+/).map((w) => w.replace(/^([^\p{L}]*\p{L})([’'](?=\p{L}))?[\p{L}'’-]*/u, (_m, a: string, ap?: string) => `${a}${ap ?? ''}…`)).join(' ');
   return '';
 }

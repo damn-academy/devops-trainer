@@ -4,19 +4,21 @@
 // another word, a missing or an extra word, punctuation.
 
 import { h } from '../../core/dom';
-import { fmt, t } from '../../core/i18n';
+import { fmt, t, type Bi } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import { mountPlayer, type Player } from '../audio/player';
 import { loadDraft, saveDraft } from '../trainers/storage';
 import { gradeDictation, type DictationOp } from './grade';
 import { S } from './strings';
+import { attachGloss, closeGloss, glossWords } from './gloss';
 import './lang.css';
 
 export interface DictationProps {
   course: string;
   /** Plays allowed per sentence (B1: 3). */
   plays: number;
-  items: { clip: string; text: string }[];
+  /** A sentence, and optionally why its hard part has the form it has, with a translation, shown once the text is open. */
+  items: { clip: string; text: string; note?: Bi }[];
 }
 
 const LABEL: Record<Exclude<DictationOp['kind'], 'ok'>, typeof S.errForm> = {
@@ -41,6 +43,43 @@ export function renderOps(ops: DictationOp[], reveal = true): HTMLElement {
   }));
 }
 
+/**
+ * The review once the reference is open: the learner's line and the line of
+ * the recording one under the other, each word in its own place, and under
+ * them every difference named in words. Mixing both lines into one (a
+ * crossed-out word next to the right one) is unreadable when most words
+ * differ, which is exactly when the learner needs the review most.
+ */
+export function renderReview(ops: DictationOp[]): HTMLElement {
+  const mine = ops.flatMap((o) => {
+    if (o.kind === 'missing') return [h('span.lang-gap-mark', { title: t(LABEL.missing) }, '…'), ' '];
+    if (o.kind === 'ok') return [h('span.lang-ok', {}, o.word), ' '];
+    const cls = o.kind === 'spelling' || o.kind === 'punctuation' ? 'lang-warn' : 'lang-bad';
+    return [h(`span.${cls}`, { title: t(LABEL[o.kind]) }, o.typed), ' '];
+  });
+  const ref = ops.flatMap((o) => {
+    if (o.kind === 'extra') return [];
+    if (o.kind === 'ok') return [h('span.lang-ok', {}, o.word), ' '];
+    return [h(`span.${o.kind === 'spelling' || o.kind === 'punctuation' ? 'lang-warn' : 'lang-fix'}`, {}, o.word), ' '];
+  });
+  const diffs = ops.filter((o) => o.kind !== 'ok');
+  return h('div.lang-review', {},
+    h('p.lang-row', {}, h('span.lang-row-l.small.muted', {}, t(S.youWrote)), h('span', { lang: 'en' }, ...mine)),
+    h('p.lang-row', {}, h('span.lang-row-l.small.muted', {}, t(S.inRecording)), h('span', { lang: 'en' }, ...ref)),
+    diffs.length ? h('ul.lang-diffs.small', {}, ...diffs.slice(0, 8).map((o) => h('li', {},
+      o.kind === 'missing' ? h('b', { lang: 'en' }, o.word) : o.kind === 'extra' ? h('s', { lang: 'en' }, o.typed) : [h('span', { lang: 'en' }, o.typed), ' → ', h('b', { lang: 'en' }, o.word)],
+      ` — ${t(LABEL[o.kind])}`, NOTE[o.kind] ? `. ${t(NOTE[o.kind]!)}` : ''))) : null,
+  );
+}
+
+/** A word of the reference without the punctuation around it, for lists inside a sentence. */
+const clean = (w: string) => w.replace(/^[^\p{L}\p{N}’']+|[^\p{L}\p{N}’']+$/gu, '');
+
+/** What to do about each kind of mistake, in one sentence under the review. */
+const NOTE: Partial<Record<DictationOp['kind'], typeof S.errForm>> = {
+  form: S.noteForm, missing: S.noteMissing, contraction: S.noteContraction, spelling: S.noteSpelling,
+};
+
 export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCtx): Mounted {
   const key = `lang.dictation.${ctx.lessonId}.${ctx.sectionId}`;
   let index = Math.min(loadDraft(key, 0), p.items.length - 1);
@@ -48,6 +87,9 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
   const body = h('div.lang-card');
   const root = h('section.lang-trainer', {}, body);
   el.append(root);
+  const detachGloss = attachGloss(root, { course: p.course });
+  /** Mistakes by kind over the whole dictation, for the summary at the end (kept for this visit only). */
+  const tally: Partial<Record<keyof typeof LABEL, number>> = {};
 
   const draw = () => {
     player?.dispose();
@@ -62,9 +104,16 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
     const show = h('button.btn.ghost', { type: 'button', hidden: true }, t(S.showReference)) as HTMLButtonElement;
     const finishItem = () => {
       again.hidden = true; show.hidden = true;
-      result.append(h('p.small.muted', {}, `${t(S.reference)}: `, h('span', { lang: 'en' }, item.text)));
+      result.append(h('p.small.muted', {}, `${t(S.reference)}: `, h('span', { lang: 'en' }, ...glossWords(item.text))));
+      if (item.note) result.append(h('p.lang-note', {}, t(item.note)));
+      // With the answer open, the play limit goes: listening while following the text is how the ear learns where a word hides.
+      player?.dispose();
+      playerHost.replaceChildren(h('p.small', {}, t(S.listenWithText)));
+      player = mountPlayer(playerHost, { course: p.course, clip: item.clip, transcript: 'shown' });
       if (index < p.items.length - 1) next.hidden = false;
       else {
+        const top = (Object.entries(tally) as [keyof typeof LABEL, number][]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        if (top.length) result.append(h('p.small', {}, t(fmt(S.dictationTally, { list: top.map(([k, n]) => `${t(LABEL[k]).toLowerCase()} (${n})`).join(', ') }))));
         result.append(h('p.lang-good', {}, t(S.dictationAll)));
         ctx.complete();
       }
@@ -73,8 +122,15 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
     const mountItemPlayer = () => { player?.dispose(); player = mountPlayer(playerHost, { course: p.course, clip: item.clip, transcript: 'none', maxPlays: p.plays, compact: true }); };
     mountItemPlayer();
     // The second try comes with fresh plays: the hint asks to listen again, so there must be something to listen with.
-    again.addEventListener('click', () => { mountItemPlayer(); field.readOnly = false; check.disabled = false; again.hidden = true; show.hidden = true; result.replaceChildren(); field.focus(); });
+    // The second try keeps the marks of the first one in view, folded, so the learner fixes the marked places without relying on memory.
+    again.addEventListener('click', () => {
+      mountItemPlayer(); field.readOnly = false; check.disabled = false; again.hidden = true; show.hidden = true;
+      const marks = [...result.children].filter((c) => !c.matches('p.small:last-child'));
+      result.replaceChildren(h('details.lang-first', { open: true }, h('summary', {}, t(S.firstTry)), ...marks));
+      field.focus();
+    });
     show.addEventListener('click', finishItem);
+    let first: { right: number; ops: DictationOp[] } | null = null;
     check.addEventListener('click', () => {
       tries++;
       const r = gradeDictation(item.text, field.value);
@@ -84,11 +140,27 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
       const heard = r.ops.every((o) => o.kind === 'ok' || o.kind === 'punctuation' || o.kind === 'spelling');
       const spelled = r.ops.filter((o) => o.kind === 'spelling').length;
       const done = r.passed || heard || tries >= 2;
+      const score = right + spelled;
+      // The second try is reviewed against the first: what got better, and what is still to hear.
+      const compare = tries === 2 && first ? h('p.small', {}, t(fmt(S.attempts, { a: first.right, b: score, total })),
+        (() => {
+          const fixed = first.ops.filter((o) => o.kind !== 'ok' && o.kind !== 'punctuation' && o.kind !== 'spelling' && o.kind !== 'extra')
+.map((o) => clean(o.word)).filter((w) => r.ops.some((x) => (x.kind === 'ok' || x.kind === 'spelling' || x.kind === 'punctuation') && clean(x.word) === w));
+          const still = r.ops.filter((o) => o.kind === 'missing' || o.kind === 'form' || o.kind === 'contraction' || o.kind === 'wrong').map((o) => clean(o.word));
+          return [
+            ...(fixed.length ? [' ', t(fmt(S.fixedWords, { list: [...new Set(fixed)].join(', ') }))] : []),
+            ...(still.length ? [' ', t(fmt(S.stillMissed, { list: [...new Set(still)].join(', ') }))] : []),
+          ];
+        })()) : null;
+      if (tries === 1) first = { right: score, ops: r.ops };
+      // The summary counts every try: the first one shows best what the ear misses.
+      for (const o of r.ops) if (o.kind !== 'ok' && o.kind !== 'punctuation') tally[o.kind] = (tally[o.kind] ?? 0) + 1;
       result.replaceChildren(
         r.passed && !r.counts.punctuation ? h('p.lang-good', {}, t(S.dictationPerfect))
           : heard && spelled ? h('p.lang-good', {}, t(S.dictationHeard))
-          : h('p', {}, t(fmt(S.dictationSummary, { right: right + spelled, total }))),
-        renderOps(r.ops, done),
+          : h('p', {}, t(fmt(S.dictationSummary, { right: score, total }))),
+        ...(compare ? [compare] : []),
+        done && !r.passed ? renderReview(r.ops) : renderOps(r.ops, done),
       );
       check.disabled = true;
       field.readOnly = true;
@@ -100,5 +172,5 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
     next.addEventListener('click', () => { index++; saveDraft(key, index); draw(); });
   };
   draw();
-  return { dispose: () => { player?.dispose(); root.remove(); }, describe: () => `Dictation ${index + 1}/${p.items.length}` };
+  return { dispose: () => { detachGloss(); closeGloss(); player?.dispose(); root.remove(); }, describe: () => `Dictation ${index + 1}/${p.items.length}` };
 }

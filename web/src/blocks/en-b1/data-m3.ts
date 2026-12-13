@@ -9,11 +9,12 @@
 // works at Lumen, a small company that designs and makes lamps, shows her
 // round his workshop.
 
-import { bi } from '../../core/i18n';
+import { bi, type Bi } from '../../core/i18n';
 import type { DialogueLine } from '../../engine/lang/dialogue';
 import type { LexItem } from '../../engine/lang/lexicon';
 import type { ParticleMeaning, PhrasalVerb } from '../../engine/lang/phrasal';
 import type { Scenario } from '../../engine/trainers/scenario';
+import type { WriteTask } from '../../engine/lang/write';
 
 export const WORDS_M3: LexItem[] = [
   { id: 'workshop#room', word: 'workshop', pos: 'noun', forms: ['workshops'], meaning: 'a room or building where things are made or repaired by hand or with tools', example: 'Last Saturday I visited a small tile workshop.', audio: 'word-workshop', ru: 'мастерская' },
@@ -139,4 +140,39 @@ export const TOUR_SCENARIO: Scenario = {
   ],
   debriefLanguage: 'en+ru',
   maxTurns: 8,
+};
+
+// ── Writing: describe a process you know, graded by the learner's own AI ──────
+
+const crit = (id: string, ru: string, en: string, anchors: [string, string][]) => ({ id, title: bi(ru, en), anchors: anchors.map(([r, e]) => bi(r, e)) as [Bi, Bi, Bi, Bi] });
+/** Any passive: a form of be (or 's) + past participle. */
+const ANY_PASSIVE = new RegExp(String.raw`\b(is|are|was|were|be|been|being|\w+'s)\s+(\w+\s+)?${PP}\b`);
+
+export const WRITE_PROCESS: WriteTask = {
+  id: 'en-b1.write.process',
+  cefr: 'B1',
+  title: bi('Процесс, который вы хорошо знаете', 'A process you know well'),
+  brief: bi(
+    'Опишите по-английски, от 70 до 130 слов, процесс, который вы хорошо знаете: как делают что-то на вашей работе, как готовят ваше любимое блюдо, как у вас на работе обрабатывают заказ или заявку или как разбирают и собирают вещь, которую вы чините сами. Расскажите о шагах по порядку и свяжите их словами first, then, after that, once и finally. Там, где важно само действие, а не тот, кто его выполняет, пишите в пассиве: The dough is left for an hour.',
+    'Describe in English, 70 to 130 words, a process you know well: how something is made at your work, how your favourite dish is cooked, how an order or a request is handled at your work, or how something you repair yourself is put together. Give the steps in order and link them with first, then, after that, once and finally. When the action matters more than the person who does it, use the passive: The dough is left for an hour.',
+  ),
+  what: 'a short description by a B1 learner of English of a process they know well (at work, at home or in a hobby), step by step, with the passive and linking words',
+  minWords: 70,
+  maxWords: 130,
+  watch: 'passive',
+  needs: [
+    { label: bi('пассив: be + третья форма (is made, are mixed, was built)', 'the passive: be + past participle (is made, are mixed, was built)'), re: [ANY_PASSIVE] },
+    { label: bi('порядок шагов: first, then, after that, once или finally (хотя бы два таких слова)', 'the order of the steps: first, then, after that, once or finally (at least two of them)'), re: [/\b(first|firstly|then|next|after that|afterwards|once|when|finally)\b[\s\S]*\b(then|next|after that|afterwards|once|finally|at the end)\b/] },
+  ],
+  rubric: {
+    id: 'write-process',
+    title: bi('Рубрика описания процесса', 'Process description rubric'),
+    pass: 2,
+    criteria: [
+      crit('task', 'Процесс описан по шагам', 'The process is described step by step', [['Это не описание процесса', 'This is not a description of a process'], ['Шаги есть, но порядок трудно понять', 'There are steps, but their order is hard to follow'], ['Шаги идут по порядку, но читателю пришлось бы задать вопрос, чтобы повторить процесс', 'The steps are in order, but a reader would need to ask one question to repeat the process'], ['Читатель смог бы повторить процесс по одному тексту', 'A reader could repeat the process from the text alone']]),
+      crit('passive', 'Пассив построен верно и к месту', 'The passive is correct and fits', [['Пассива нет, или в нём пропущен be', 'No passive, or the passive has no be'], ['Одна форма пассива верна, в остальных ошибки', 'One passive is right; the others have mistakes'], ['Несколько верных форм, одна-две ошибки', 'Several correct forms, one or two slips'], ['Пассив верен и стоит там, где важно действие, а не исполнитель', 'The passive is right and is used where the action matters more than the doer']]),
+      crit('linking', 'Шаги связаны', 'The steps are linked', [['Связок нет', 'No linking words'], ['Всё время повторяется одна и та же связка', 'The same linking word again and again'], ['Есть first, then, after that или finally', 'The text uses first, then, after that or finally'], ['Связки разнообразны, а перед шагом, который нужно закончить, прежде чем начнётся следующий, стоит once или when', 'Varied linking words, with once or when before a step that must finish first']]),
+      crit('accuracy', 'Понятность и точность', 'Clarity and accuracy', [['Смысл трудно понять', 'The meaning is hard to follow'], ['Смысл понятен, но ошибок много', 'Clear, but with many mistakes'], ['Смысл понятен, ошибки не мешают', 'Clear; mistakes do not get in the way'], ['Ошибок почти нет', 'Almost no mistakes']]),
+    ],
+  },
 };

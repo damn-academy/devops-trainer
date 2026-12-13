@@ -37,7 +37,7 @@ for (const [label, width, lang] of [['desktop', 1366, 'ru'], ['phone', 390, 'ru'
       await expect(page.locator('.track-level.coming')).toHaveCount(5);
       await shot(page, `${label}-02-track`);
       await page.locator('a.course-card[href="#/course/en-b1"]').click();
-      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(25);
+      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(35);
       await shot(page, `${label}-03-course-b1`);
     });
 
@@ -187,4 +187,35 @@ test('the speech benchmark page opens without loading models', async ({ page }) 
   await expect(page.locator('.bench h1')).toBeVisible();
   await expect(page.locator('.bench button')).toHaveCount(6);
   await page.screenshot({ path: `${SHOTS}/desktop-14-bench.png`, fullPage: true });
+});
+
+// Module 4 findings of the review round of 13.12.2026, kept as browser checks.
+test.describe('module 4 review findings', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('dt.lang', 'ru'));
+    await page.setViewportSize({ width: 1366, height: 900 });
+  });
+
+  test('a tapped word opens its card in the story transcript', async ({ page }) => {
+    await page.goto('/#/lesson/en-b1.choices');
+    const player = page.locator('.au-player').first();
+    await player.getByRole('button', { name: 'Показать текст' }).click();
+    await player.locator('.au-word', { hasText: /^London/ }).first().click();
+    await expect(page.locator('.lg-head').first()).toContainText('London');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.lg-head')).toHaveCount(0);
+  });
+
+  test('the writing lesson flags would after if and counts only after a rubric grade', async ({ page }) => {
+    await page.goto('/#/lesson/en-b1.writing-m4');
+    const write = page.locator('.lang-write');
+    await write.locator('textarea.lw-text').fill('If I would live anywhere, I would live in Japan for a year because I love the food, the old temples and the quiet gardens there. I would walk a lot, learn some Japanese and take photos every day. I would miss my friends and my family very much, and I wish I had more holidays in my normal life. If I have time next month, I will start a Japanese course online.');
+    await write.getByRole('button', { name: 'Проверить текст' }).click();
+    await expect(write.locator('.lw-checks')).toContainText('would стоит сразу после if');
+  });
+
+  test('the check explains how the free answer is graded before the start', async ({ page }) => {
+    await page.goto('/#/exam/en-b1.m4.check');
+    await expect(page.locator('.ex2-honesty-write')).toContainText('не больше половины');
+  });
 });

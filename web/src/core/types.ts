@@ -903,7 +903,21 @@ export type ExamTask = { id: string; weight: number; critical?: boolean; beyond?
   | { kind: 'task'; setup: TerminalSetup; task: Task }
   | { kind: 'quiz'; item: QuizItem }
   | { kind: 'real'; real: RealTask }
+  | { kind: 'write'; write: ExamWrite }
 );
+
+/**
+ * A free answer in a module check of a language course: the learner writes a
+ * short text, the engine checks its length and grammar, and the learner's own
+ * AI grades it on a rubric (engine/lang/write.ts, whose WriteTask this is).
+ * The score is the rubric mean, 0 while the engine's checks fail.
+ */
+export interface ExamWrite {
+  id: string;
+  title: Bi;
+  brief: Bi;
+  concepts?: ConceptId[];
+}
 
 /**
  * Extension (real-machine exams, 00 §6.6, tier C): the learner's own VMs.

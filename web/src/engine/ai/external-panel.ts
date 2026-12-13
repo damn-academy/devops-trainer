@@ -54,6 +54,7 @@ export function externalContext(o: ExternalOptions = {}): ExternalContext {
     : task ? t(task.prompt) : undefined;
   return {
     lang: lang(), level: o.level ?? ((block && store.state.levels[block]) || 'beginner'),
+    cefr: block && /^en-[abc][12]$/.test(block) ? block.slice(3).toUpperCase() : undefined,
     course: block ? t(productById(block)?.title ?? registry.blocks.get(block)?.title ?? bi(block, block)) : undefined,
     block: block ? t(registry.blocks.get(block)?.title ?? bi(block, block)) : undefined,
     lesson: lesson ? t(lesson.title) : undefined, introduced: vocabulary(lesson),
@@ -125,6 +126,8 @@ export function openExternalPanel(o: ExternalOptions = {}): void {
 }
 
 /** Standalone courses (the business track) do not prepare for a job interview. */
+/** Language courses teach speaking, not interviews: the follow-up asks how the form is used in real speech. */
+const languageLesson = (id?: string) => { const block = id ? registry.lessons.get(id)?.block : undefined; return !!block && /^en-[abc][12]$/.test(block); };
 const businessLesson = (id?: string) => { const block = id ? registry.lessons.get(id)?.block : undefined; return !!block && PRODUCTS.some(p => p.kind === 'course' && p.id === block); };
 
 /** Called only after grading; no quiz object is serialized into an external prompt. */
@@ -177,7 +180,9 @@ export function answeredQuiz(item: QuizItem, answer: unknown, grade: QuizGrade, 
   }
   const task = [t(item.prompt), item.kind === 'bugfind' ? item.code : item.kind === 'predict-output' ? item.command : item.kind === 'fill-command' ? item.template : ''].filter(Boolean).join('\n');
   const want = right
-    ? t(businessLesson(item.refs?.lesson)
+    ? t(languageLesson(item.refs?.lesson)
+      ? bi('Мой ответ верный, но я хочу разобраться глубже: почему здесь именно эта форма, как её говорят в живой речи и в каких ещё фразах она мне пригодится.', 'I answered correctly but want to go deeper: why this form is used here, how people say it in real speech and in which other sentences I can use it.')
+      : businessLesson(item.refs?.lesson)
       ? bi('Мой ответ верный, но я хочу разобраться глубже: почему это так, где это встречается на практике и как это проверить в своей работе.', 'I answered correctly but want to go deeper: why it is so, where it shows up in practice and how to check it in my own work.')
       : bi('Мой ответ верный, но я хочу разобраться глубже: почему это так, где это встречается на практике и что спросят об этом на собеседовании.', 'I answered correctly but want to go deeper: why it is so, where it shows up in practice and what an interviewer might ask about it.'))
     : undefined;

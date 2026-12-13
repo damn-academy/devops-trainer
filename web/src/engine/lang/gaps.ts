@@ -14,6 +14,7 @@ import { mountPlayer, type Player } from '../audio/player';
 import { loadDraft, saveDraft } from '../trainers/storage';
 import { checkGap } from './grade';
 import { S } from './strings';
+import { attachGloss, closeGloss, glossWords } from './gloss';
 import './lang.css';
 
 export interface GapsProps {
@@ -48,13 +49,13 @@ export function mountGaps(el: HTMLElement, p: GapsProps, ctx: WidgetCtx): Mounte
   const inputs: { input: HTMLInputElement; gap: Gap }[] = [];
   let n = 0;
   const notes: HTMLElement[] = [];
-  const para = h('div.lang-gaps', { lang: 'en' }, ...(typeof p.text === 'string' ? p.text : t(p.text)).split(/\n\s*\n/).map((block) => h('p', {}, ...parseGaps(block).map((x) => {
-    if (typeof x === 'string') return x;
+  const para = h('div.lang-gaps', { lang: 'en' }, ...(typeof p.text === 'string' ? p.text : t(p.text)).split(/\n\s*\n/).map((block) => h('p', {}, ...parseGaps(block).flatMap((x) => {
+    if (typeof x === 'string') return p.course ? glossWords(x) : [x];
     const input = h('input.lang-gap', { type: 'text', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', 'aria-label': t(fmt(S.gapLabel, { n: ++n })), size: Math.max(3, x.answer.length + 1), oninput: (e: Event) => { const i = e.target as HTMLInputElement; i.size = Math.max(3, x.answer.length + 1, i.value.length + 1); } }) as HTMLInputElement;
     const note = h('span.lang-gap-note.small', { 'aria-live': 'polite' });
     inputs.push({ input, gap: x });
     notes.push(note);
-    return h('span.lang-gap-wrap', {}, input, note);
+    return [h('span.lang-gap-wrap', {}, input, note)];
   }))));
   const playerHost = h('div');
   const result = h('p', { 'aria-live': 'polite' });
@@ -62,6 +63,7 @@ export function mountGaps(el: HTMLElement, p: GapsProps, ctx: WidgetCtx): Mounte
   const reveal = h('button.btn.ghost', { type: 'button' }, t(S.showAnswers)) as HTMLButtonElement;
   const root = h('section.lang-trainer', {}, playerHost, para, h('div.tr-actions', {}, check, reveal), result);
   el.append(root);
+  const detachGloss = p.course ? attachGloss(para, { course: p.course }) : () => undefined;
   const player: Player | null = p.clip && p.course ? mountPlayer(playerHost, { course: p.course, clip: p.clip, transcript: 'none' }) : null;
   // What the learner typed survives a reload, as the page promises for every action.
   const key = `lang.gaps.${ctx.lessonId}.${ctx.sectionId}`;
@@ -89,5 +91,5 @@ export function mountGaps(el: HTMLElement, p: GapsProps, ctx: WidgetCtx): Mounte
     inputs.forEach(({ input, gap }, k) => { input.value = gap.answer; notes[k].textContent = ''; input.classList.remove('lang-gap-err', 'lang-gap-typo'); input.classList.add('lang-gap-shown'); });
     ctx.complete();
   });
-  return { dispose: () => { player?.dispose(); root.remove(); }, describe: () => `${p.clip ? 'Listening gaps' : 'Written gaps'}: ${inputs.length}` };
+  return { dispose: () => { detachGloss(); closeGloss(); player?.dispose(); root.remove(); }, describe: () => `${p.clip ? 'Listening gaps' : 'Written gaps'}: ${inputs.length}` };
 }

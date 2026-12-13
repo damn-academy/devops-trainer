@@ -2,7 +2,8 @@
 // `lang.rule` (a rule box under the level's instruction policy),
 // `lang.dictation`, `lang.gaps`, `lang.shadowing`, `lang.vocab` (lexical
 // SRS), `lang.phrasal` (phrasal verbs by particle), `lang.dialogue` (a
-// situational drill ending in an AI role-play) and the hidden page
+// situational drill ending in an AI role-play), `lang.write` (free writing
+// graded by the learner's AI on a rubric) and the hidden page
 // `#/lab/speech-bench`. Every widget's code loads on first mount.
 
 import { defineModule } from '../../core/define';
@@ -21,6 +22,7 @@ export default defineModule({
     lazyWidget('lang.vocab', async () => as((await import('./vocab')).mountVocab)),
     lazyWidget('lang.phrasal', async () => as((await import('./phrasal')).mountPhrasal)),
     lazyWidget('lang.dialogue', async () => as((await import('./dialogue')).mountDialogue)),
+    lazyWidget('lang.write', async () => as((await import('./write')).mountWrite)),
     lazyWidget('lab:speech-bench', async () => (await import('./bench')).mountBench),
   ],
 });

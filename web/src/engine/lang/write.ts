@@ -1,0 +1,291 @@
+// Free writing in a language lesson (`lang.write`), and the same writing as a
+// free-answer task of a module check (ExamTask kind 'write'). The learner
+// writes a short text of their own; the engine checks at once what it can
+// check without a model (the length, the grammar the task needs as meaning
+// units, the known slips of the module); the learner's own AI then grades
+// the text on a rubric of four criteria and lists the mistakes worth fixing.
+// The request and the notes are in the interface language: Russian notes in
+// the Russian interface, plain English in the English one, which serves
+// learners of any first language. As in the newsroom writing desks, the AI
+// answer arrives by the learner's own key or is pasted back from any chat
+// (relay mode), and a score above 1 counts only with a quote from the text.
+// Without any AI the learner can grade the text on the same rubric honestly.
+
+import { h } from '../../core/dom';
+import { fmt, lang, t, type Bi } from '../../core/i18n';
+import type { Cefr, Mounted, WidgetCtx } from '../../core/types';
+import { ai } from '../ai/service';
+import { exchange, type Exchange, type ExchangeAi } from '../newsroom/exchange';
+import { matchQuote, meanScore, parseGrader, rubricLines, rubricPassed, verifyScores, words, type CriterionScore, type Rubric, type Score } from '../quiz/rubric';
+import { loadDraft, saveDraft } from '../trainers/storage';
+import { checkReply, type ReplyUnit, type ReplyVerdict, type TenseWatch } from './grade';
+import { S } from './strings';
+import './lang.css';
+
+export interface WriteTask {
+  id: string;
+  cefr: Cefr;
+  title: Bi;
+  /** What to write, in the interface language. */
+  brief: Bi;
+  /** What the text is, in English, for the grader: "a short text by a B1 learner about…". */
+  what: string;
+  minWords: number;
+  maxWords: number;
+  /** The grammar the text must show, as meaning units (grade.ts). */
+  needs: ReplyUnit[];
+  /** The slips of the module to watch for (grade.ts). */
+  watch?: TenseWatch;
+  rubric: Rubric;
+  /** The words and phrasal verbs of the module that count in the vocabulary criterion: shown to the learner and sent to the grader. */
+  words?: string[];
+}
+
+export interface WriteCheck {
+  words: number;
+  lengthOk: boolean;
+  missing: ReplyUnit[];
+  /** The known slip found in the text, as a sentence for the learner. */
+  slip: string | null;
+  passed: boolean;
+}
+
+/** The message of a known slip, the same the dialogue drill gives. */
+export function slipMessage(r: ReplyVerdict): string | null {
+  if (r.ok) return null;
+  if (r.bareVerb) return t(fmt(S.bareVerb, { verb: r.bareVerb }));
+  if (r.presentFor) return t(fmt(S.presentFor, { phrase: r.presentFor }));
+  if (r.sinceLength) return t(fmt(S.sinceLength, { phrase: r.sinceLength }));
+  if (r.perfectDated) return t(fmt(S.perfectDated, { phrase: r.perfectDated }));
+  if (r.missingBe) return t(fmt(S.missingBe, { phrase: r.missingBe }));
+  if (r.conditional) return t(fmt(S[r.conditional.kind], { phrase: r.conditional.phrase }));
+  return null;
+}
+
+/** What the engine checks itself: length, the grammar the task needs, the known slips. */
+export function checkWrite(task: WriteTask, text: string): WriteCheck {
+  const n = words(text).length;
+  const lengthOk = n >= task.minWords && n <= task.maxWords;
+  const r = checkReply(text, task.needs, task.watch ?? 'none');
+  const slip = slipMessage(r);
+  const missing = r.missing;
+  return { words: n, lengthOk, missing, slip, passed: lengthOk && !missing.length && !slip };
+}
+
+const GRADER: Record<'ru' | 'en', { intro: (what: string, cefr: string) => string; task: string; rubric: string; text: string; notes: (cefr: string) => string; json: string }> = {
+  ru: {
+    intro: (what, cefr) => `Ты преподаватель английского языка. Оцени письменную работу ученика, который учит английский на уровне ${cefr} по шкале CEFR. Описание работы (по-английски): ${what}.`,
+    task: 'Задание, которое получил ученик:',
+    rubric: 'Рубрика (каждый критерий от 0 до 3):',
+    text: 'Текст ученика:',
+    notes: (cefr) => `Пояснения (note, why, strong, work_on) пиши по-русски, коротко и доброжелательно: сначала что получилось, потом что исправить. Для каждого критерия в evidence приведи дословную цитату из текста ученика, на английском, как она написана. Затем выпиши до пяти ошибок, которые стоит исправить: quote — дословно слова ученика, better — исправленный вариант на английском, why — объяснение по-русски. Оценивай понятность и уровень ${cefr}, а не сходство с речью носителя.`,
+    json: 'Ответь только JSON такого вида:',
+  },
+  en: {
+    intro: (what, cefr) => `You are a teacher of English. Grade a piece of writing by a learner at CEFR level ${cefr}. It is ${what}.`,
+    task: 'The task the learner was given:',
+    rubric: 'Rubric (score each criterion from 0 to 3):',
+    text: 'The learner’s text:',
+    notes: (cefr) => `Write note, strong and work_on, and the why of each fix, in plain English that a ${cefr} learner understands, briefly and kindly: first what works, then what to fix. For each criterion, give as evidence an exact quote from the learner’s text. Then list up to five mistakes worth fixing: quote is the learner’s exact words, better is a corrected version, why is a short reason. Grade for clarity and for the ${cefr} level, not for how close the text is to a native speaker.`,
+    json: 'Answer only with JSON of this form:',
+  },
+};
+
+/** The grading request to the learner's AI, in the interface language. */
+export function writePrompt(task: WriteTask, text: string, language: 'ru' | 'en'): string {
+  const G = GRADER[language];
+  const note = language === 'ru' ? 'пояснение' : 'note';
+  return [
+    G.intro(task.what, task.cefr),
+    '',
+    G.task,
+    task.brief[language],
+    '',
+    G.rubric,
+    ...rubricLines(task.rubric, language),
+    ...(task.words?.length ? ['', `${language === 'ru' ? 'Слова модуля для критерия о словаре' : 'The words of the module for the vocabulary criterion'}: ${task.words.join(', ')}.`] : []),
+    '',
+    G.text,
+    '"""',
+    text,
+    '"""',
+    '',
+    G.notes(task.cefr),
+    G.json,
+    `{"answers":[{"q":"text","criteria":[${task.rubric.criteria.map((c) => `{"id":"${c.id}","score":0,"evidence":"…","note":"${note}"}`).join(',')}]}],"fixes":[{"quote":"…","better":"…","why":"…"}],"summary":{"strong":["…"],"work_on":["…"]}}`,
+  ].join('\n');
+}
+
+export interface Fix { quote: string; better: string; why: string }
+
+/** The mistakes the AI lists, kept only when the quote is really in the text. */
+export function parseFixes(answer: string, text: string): Fix[] {
+  const start = answer.indexOf('{'), end = answer.lastIndexOf('}');
+  if (start < 0 || end <= start) return [];
+  try {
+    const d = JSON.parse(answer.slice(start, end + 1)) as { fixes?: unknown };
+    if (!Array.isArray(d.fixes)) return [];
+    return (d.fixes as Record<string, unknown>[])
+      .filter((f) => f && typeof f.quote === 'string' && typeof f.better === 'string' && f.quote.trim() && matchQuote(f.quote as string, text, 0.2).ok)
+      .slice(0, 5)
+      .map((f) => ({ quote: f.quote as string, better: f.better as string, why: typeof f.why === 'string' ? f.why : '' }));
+  } catch {
+    return [];
+  }
+}
+
+export interface WritingOptions {
+  /** Where the draft is kept across reloads. */
+  draftKey: string;
+  /** In a module check in exam mode the engine's own list of checks is still shown: it is the task, not a hint. */
+  exam?: boolean;
+  /** The score of the text, 0…1: 0 while the engine's checks fail, then the rubric mean from the AI or the self-grade. */
+  /** The score of the task from 0 to 1, or null when it has no rubric grade (yet, or any more after the text changed). */
+  onScore?(score: number | null, how: 'engine' | 'ai' | 'self'): void;
+  /** The text passed the engine's checks (the lesson section is done). */
+  onPass?(): void;
+  service?: ExchangeAi;
+}
+
+const mark = (ok: boolean) => h('span.lw-mark', { 'aria-hidden': 'true' }, ok ? '✓ ' : '⨯ ');
+
+/** The writing field, the engine's checks, the AI grade and the self-grade. */
+export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptions): Mounted {
+  const service = o.service ?? ai();
+  const language = lang() === 'ru' ? 'ru' : 'en';
+  const area = h('textarea.lang-input.lw-text', { rows: 9, lang: 'en', spellcheck: 'true', 'aria-label': t(S.writeField) }) as HTMLTextAreaElement;
+  area.value = loadDraft<string>(o.draftKey, '');
+  const counter = h('span.small.muted', { 'aria-live': 'polite' });
+  const count = () => { counter.textContent = t(fmt(S.writeCount, { n: words(area.value).length, min: task.minWords, max: task.maxWords })); };
+  count();
+  const result = h('div.lw-result', { role: 'status' });
+  let ex: Exchange | undefined;
+  let lastCheck: WriteCheck | null = null;
+  area.addEventListener('input', () => { saveDraft(o.draftKey, area.value); count(); });
+  /** Whether the text was checked and the learner's own grade, so a reload shows them again. */
+  const stateKey = `${o.draftKey}.state`;
+  const saved = loadDraft<{ checked?: boolean; self?: number[] }>(stateKey, {});
+  const checkBtn = h('button.btn.primary', { type: 'button' }, t(S.writeCheck)) as HTMLButtonElement;
+  const label = (u: ReplyUnit) => (typeof u.label === 'string' ? u.label : t(u.label));
+
+  const showGrade = (scores: CriterionScore[], how: 'ai' | 'self', fixes: Fix[] = [], summary?: { strong?: string[]; work_on?: string[] }) => {
+    result.querySelector('.lw-grade')?.remove();
+    // A text passes when every criterion reaches the pass level: a good average cannot hide one weak criterion.
+    const passed = rubricPassed(task.rubric, scores) && scores.every((x) => x.score >= task.rubric.pass);
+    const mean = meanScore(scores);
+    // In a module check a self-grade earns at most half the task: the learner cannot see their own mistakes, and nothing checks the grade.
+    const capped = o.exam && how === 'self';
+    o.onScore?.(lastCheck?.passed ? (capped ? Math.min(mean / 3, 0.5) : mean / 3) : 0, how);
+    result.append(h('section.lw-grade', {},
+      h('h4', {}, t(how === 'ai' ? S.writeAiGrade : S.writeSelfGrade)),
+      h('ul.lw-crit', {}, ...task.rubric.criteria.map((c) => {
+        const sc = scores.find((x) => x.id === c.id);
+        const n = sc?.score ?? 0;
+        return h('li', {}, h('b', {}, `${t(c.title)}: ${n}/3`), ` — ${t(c.anchors[n])}`, sc?.lowered ? h('span.small.muted', {}, ` (${t(S.writeQuoteMissing)})`) : null, sc?.note ? h('div.small', {}, sc.note) : null);
+      })),
+      h('p', {}, t(fmt(S.writeTotal, { n: scores.reduce((a, x) => a + x.score, 0), max: task.rubric.criteria.length * 3 }))),
+      ...(() => {
+        // The weakest criterion and what its next score asks for: the one thing to add to lift the text.
+        const weak = task.rubric.criteria.map((c) => ({ c, n: scores.find((x) => x.id === c.id)?.score ?? 0 })).filter((x) => x.n < 3).sort((a, b) => a.n - b.n)[0];
+        return weak ? [h('p.small', {}, t(fmt(S.writeNextStep, { title: t(weak.c.title), next: t(weak.c.anchors[(weak.n + 1) as Score]) })))] : [];
+      })(),
+      h('p', {}, h('strong', {}, t(passed ? S.writeRubricPass : how === 'self' ? S.writeRubricMoreSelf : S.writeRubricMore))),
+      o.exam && how === 'self' ? h('p.small', {}, t(S.writeSelfCap)) : null,
+      o.exam && !lastCheck?.passed ? h('p.small', {}, t(S.writeExamZero)) : null,
+      fixes.length ? h('div', {}, h('h4', {}, t(S.writeFixes)), h('ul.lw-fixes', {}, ...fixes.map((f) => h('li', {}, h('s', { lang: 'en' }, f.quote), ' → ', h('b', { lang: 'en' }, f.better), f.why ? h('div.small', {}, f.why) : null)))) : null,
+      summary?.strong?.length ? h('p.small', {}, `${t(S.writeStrong)}: ${summary.strong.join('; ')}`) : null,
+      summary?.work_on?.length ? h('p.small', {}, `${t(S.writeWorkOn)}: ${summary.work_on.join('; ')}`) : null,
+    ));
+  };
+
+  const graded = (text: string) => (answer: string) => {
+    const g = parseGrader(answer);
+    result.querySelector('.lw-failed')?.remove();
+    if (!g?.answers[0]?.criteria.some((c) => task.rubric.criteria.some((r) => r.id === c.id))) {
+      result.append(h('p.lw-failed', { role: 'status' }, t(S.writeGraderFailed)));
+      return;
+    }
+    const scores = verifyScores(g.answers[0].criteria.filter((c) => task.rubric.criteria.some((r) => r.id === c.id)), text);
+    ex?.dispose();
+    showGrade(scores, 'ai', parseFixes(answer, text), g.summary);
+  };
+
+  /** The rubric as radio buttons: the learner grades the text honestly when no AI is at hand. */
+  const selfGrade = () => {
+    const picks = new Map<string, Score>();
+    const done = h('button.btn', { type: 'button', disabled: true }, t(S.writeSelfDone)) as HTMLButtonElement;
+    const groups = task.rubric.criteria.map((c) => h('fieldset.lw-self', {}, h('legend', {}, t(c.title)), ...c.anchors.map((a, i) => {
+      const input = h('input', { type: 'radio', name: `${task.id}-${c.id}`, value: String(i) }) as HTMLInputElement;
+      input.addEventListener('change', () => { picks.set(c.id, i as Score); done.disabled = picks.size < task.rubric.criteria.length; });
+      return h('label', {}, input, ` ${i} — ${t(a)}`);
+    })));
+    done.addEventListener('click', () => {
+      const scores = task.rubric.criteria.map((c) => ({ id: c.id, score: picks.get(c.id) ?? 0, evidence: null }));
+      saveDraft(stateKey, { checked: true, self: scores.map((x) => x.score) });
+      showGrade(scores, 'self');
+    });
+    return h('details.lw-selfbox', {}, h('summary', {}, t(S.writeSelf)), h('p.small', {}, t(S.writeSelfHow)), ...groups, done);
+  };
+
+  checkBtn.addEventListener('click', () => {
+    const text = area.value.trim();
+    const c = checkWrite(task, text);
+    const regraded = lastCheck !== null && result.querySelector('.lw-grade') !== null;
+    saveDraft(stateKey, { checked: true });
+    lastCheck = c;
+    ex?.dispose();
+    // A new check drops the old grade: it was given to another text.
+    o.onScore?.(null, 'engine');
+    result.replaceChildren(
+      h('h4', {}, t(S.writeEngine)),
+      h('ul.lw-checks', {},
+        h('li', {}, mark(c.lengthOk), t(fmt(S.writeCount, { n: c.words, min: task.minWords, max: task.maxWords }))),
+        ...task.needs.map((u) => h('li', {}, mark(!c.missing.includes(u)), label(u))),
+        c.slip ? h('li', {}, mark(false), c.slip) : null,
+      ),
+      h('p', {}, h('strong', {}, t(c.passed ? S.writeEnginePass : o.exam ? S.writeEngineMoreExam : S.writeEngineMore))),
+      ...(regraded ? [h('p.small', {}, t(S.writeRegrade))] : []),
+    );
+    if (c.passed) o.onPass?.();
+    if (!text) return;
+    ex = exchange(writePrompt(task, text, language), graded(text), service, 1400);
+    result.append(h('h4', {}, t(S.writeAiTitle)), h('p.small', {}, t(S.writeAiHow)), ex.el, selfGrade());
+  });
+
+  const root = h('section.lang-trainer.lang-write', {},
+    h('h3', {}, t(task.title)),
+    h('p', {}, t(task.brief)),
+    task.words?.length ? h('p.small.muted', {}, t(fmt(S.writeWords, { list: task.words.join(', ') }))) : null,
+    h('label.lang-label', {}, t(S.writeField), area),
+    counter,
+    h('div.tr-actions', {}, checkBtn),
+    result,
+  );
+  host.append(root);
+  // After a reload: run the check again on the saved text and bring back the learner's own grade.
+  if (saved.checked && area.value.trim()) {
+    checkBtn.click();
+    if (saved.self?.length === task.rubric.criteria.length) {
+      showGrade(task.rubric.criteria.map((c, i) => ({ id: c.id, score: (saved.self![i] ?? 0) as Score, evidence: null })), 'self');
+      saveDraft(stateKey, saved);
+      task.rubric.criteria.forEach((c, i) => { const r = root.querySelector<HTMLInputElement>(`input[name="${task.id}-${c.id}"][value="${saved.self![i]}"]`); if (r) r.checked = true; });
+    }
+  }
+  return { dispose: () => { ex?.dispose(); root.remove(); }, describe: () => `Writing: ${task.id}, ${words(area.value).length} words` };
+}
+
+export interface WriteProps { task: WriteTask }
+
+/** The lesson widget: the section is done once the text passes the engine's checks; the AI grade is advice. */
+export function mountWrite(el: HTMLElement, p: WriteProps, ctx: WidgetCtx): Mounted {
+  let done = false;
+  return mountWriting(el, p.task, {
+    draftKey: `lang.write.${ctx.lessonId}.${ctx.sectionId}`,
+    // The lesson counts once the text passes the platform checks and has a rubric grade, from the AI or the learner's own.
+    onScore: (score, how) => {
+      if (how === 'engine' || score === null) return;
+      ctx.record({ kind: 'x.lang.write', task: p.task.id, score, how });
+      if (score > 0 && !done) { done = true; ctx.complete(); }
+    },
+  });
+}

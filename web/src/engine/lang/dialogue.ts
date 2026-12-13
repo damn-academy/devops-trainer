@@ -23,6 +23,7 @@ import { mountScenario } from '../trainers/scenario-widget';
 import { loadDraft, saveDraft } from '../trainers/storage';
 import { checkReply, fadePrompt, type ReplyUnit, type TenseWatch } from './grade';
 import { S } from './strings';
+import { attachGloss, closeGloss, glossWords } from './gloss';
 import './lang.css';
 
 export interface DialogueLine {
@@ -47,6 +48,19 @@ export interface DialogueProps {
   watch?: TenseWatch;
 }
 
+/**
+ * Whether a reply answers this line: at least one content word of the line's
+ * keys (by its first letters, so miss and missed both count). Lines without
+ * keys accept any reply.
+ */
+export function onTopic(reply: string, keys: readonly string[]): boolean {
+  const stop = new Set(['the', 'and', 'that', 'this', 'with', 'from', 'have', 'would', 'could', 'were', 'what', 'your', 'about', 'there', 'their', 'course', 'really']);
+  const words = keys.flatMap((k) => k.toLowerCase().replace(/[’']/g, "'").split(/[^a-z']+/)).filter((w) => w.length > 3 && !stop.has(w) && !w.includes("'"));
+  if (!words.length) return true;
+  const said = reply.toLowerCase().split(/[^a-z']+/).filter((w) => w.length > 2);
+  return words.some((w) => said.some((x) => x.slice(0, 4) === w.slice(0, 4)));
+}
+
 export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx): Mounted {
   const key = `lang.dialogue.${ctx.lessonId}.${ctx.sectionId}`;
   const state = loadDraft<{ step: number; round: number; solved: number[]; rounds?: number }>(key, { step: 1, round: 0, solved: [], rounds: 0 });
@@ -55,6 +69,7 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
   const step1 = h('section.lang-step'), step2 = h('section.lang-step'), step3 = h('section.lang-step');
   const root = h('section.lang-trainer.lang-dialogue', {}, step1, step2, step3);
   el.append(root);
+  const detachGloss = attachGloss(root, { course: p.course });
   const learnerLines = p.lines.map((l, i) => ({ l, i })).filter((x) => x.l.speaker === p.learner);
 
   const drawStep1 = () => {
@@ -62,7 +77,7 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
       const host = h('div.lang-dl-player');
       const recHost = h('div.lang-dl-rec');
       const row = h(`div.lang-dl-line.lang-dl-${l.speaker === p.learner ? 'me' : 'them'}`, {},
-        h('span.lang-dl-who', {}, t(p.speakers[l.speaker] ?? l.speaker)), host, h('p.lang-dl-text', { lang: 'en' }, l.text), recHost);
+        h('span.lang-dl-who', {}, t(p.speakers[l.speaker] ?? l.speaker)), host, h('p.lang-dl-text', { lang: 'en' }, ...glossWords(l.text)), recHost);
       mounts.push(mountPlayer(host, { course: p.course, clip: l.clip, transcript: 'none', compact: true }));
       if (l.speaker === p.learner) mounts.push(mountRecorderUi(recHost, { key: `${ctx.lessonId}/${ctx.sectionId}/${l.clip}`, maxSeconds: 12 }));
       return row;
@@ -87,7 +102,7 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
     mounts.push({ dispose: () => { chain?.pause(); chain = null; }, describe: () => 'listen all' });
     const doneBtn = h('button.btn.primary', { type: 'button', disabled: state.step > 1 }, t(S.listenDone)) as HTMLButtonElement;
     doneBtn.addEventListener('click', () => { state.step = Math.max(state.step, 2); save(); doneBtn.disabled = true; drawStep2(); step2.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-    step1.replaceChildren(h('h4', {}, t(S.stepListen)), h('p.task-guide', {}, t(S.listenHow)), h('div.tr-actions', {}, allBtn), ...rows, doneBtn);
+    step1.replaceChildren(h('h4', {}, t(S.stepListen)), h('p.task-guide', {}, t(S.listenHow), ' ', t(S.glossHint)), h('div.tr-actions', {}, allBtn), ...rows, doneBtn);
   };
 
   let step2Players: (Player | RecorderUi)[] = [];
@@ -127,24 +142,29 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
         }
       };
       check.addEventListener('click', () => {
-        const r = checkReply(input.value, l.units ?? [], p.watch ?? 'past');
+        const r0 = checkReply(input.value, l.units ?? [], p.watch ?? 'past');
+        // The grammar is right but the reply is about something else: none of the line's content words is there.
+        const offTopic = r0.ok && !onTopic(input.value, l.keys ?? []);
+        const r = offTopic ? { ...r0, ok: false as const, missing: [], near: false } : r0;
         const label = (u: ReplyUnit) => (typeof u.label === 'string' ? u.label : t(u.label));
         out.className = `lang-feedback ${r.ok ? 'lang-good' : r.near ? 'lang-near' : 'lang-bad'}`;
         const why = r.ok ? t(S.replyOk)
+          : offTopic ? t(S.offTopic)
           : r.bareVerb ? t(fmt(S.bareVerb, { verb: r.bareVerb }))
           : r.presentFor ? t(fmt(S.presentFor, { phrase: r.presentFor }))
           : r.sinceLength ? t(fmt(S.sinceLength, { phrase: r.sinceLength }))
           : r.perfectDated ? t(fmt(S.perfectDated, { phrase: r.perfectDated }))
           : r.missingBe ? t(fmt(S.missingBe, { phrase: r.missingBe }))
+          : r.conditional ? t(fmt(S[r.conditional.kind], { phrase: r.conditional.phrase }))
           : t(fmt(r.near ? S.nearUnits : S.missingUnits, { list: r.missing.map(label).join('; ') }));
-        const knownMistake = !r.ok && Boolean(r.bareVerb || r.presentFor || r.sinceLength || r.perfectDated || r.missingBe);
+        const knownMistake = !r.ok && Boolean(r.bareVerb || r.presentFor || r.sinceLength || r.perfectDated || r.missingBe || r.conditional);
         const mine = r.ok || knownMistake ? null : h('button.btn.ghost.small', { type: 'button', onclick: () => { out.className = 'lang-feedback lang-good'; out.replaceChildren(t(S.replyMine)); accept(true); } }, t(S.mineToo));
         out.replaceChildren(why, ' ', h('span.small.muted', {}, `${t(S.model)}: `), h('span.small', { lang: 'en' }, l.text), mine ? h('div', {}, mine) : '');
         ctx.record({ kind: 'x.lang.reply', clip: l.clip, round, ok: r.ok });
         if (r.ok) accept(false);
       });
       return h('div.lang-dl-turn', {},
-        before ? h('div.lang-dl-line.lang-dl-them', {}, h('span.lang-dl-who', {}, t(p.speakers[before.speaker] ?? before.speaker)), host, round < 2 ? h('p.lang-dl-text', { lang: 'en' }, before.text) : null) : null,
+        before ? h('div.lang-dl-line.lang-dl-them', {}, h('span.lang-dl-who', {}, t(p.speakers[before.speaker] ?? before.speaker)), host, round < 2 ? h('p.lang-dl-text', { lang: 'en' }, before.text) : h('details.lang-dl-hidden', {}, h('summary.small.muted', {}, t(S.showLine)), h('p.lang-dl-text', { lang: 'en' }, before.text))) : null,
         h('div.lang-dl-line.lang-dl-me', {}, h('span.lang-dl-who', {}, t(p.speakers[p.learner])),
           prompt ? h('p.lang-dl-prompt', { lang: 'en' }, prompt) : null, input, check, out));
     });
@@ -185,7 +205,7 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
     (state.step >= 3 ? step3 : step2).scrollIntoView({ block: 'start' });
   }, 700) : 0;
   return {
-    dispose: () => { window.clearTimeout(resume); mounts.forEach((m) => m.dispose()); step2Players.forEach((m) => m.dispose()); scenarioMount?.dispose(); root.remove(); },
+    dispose: () => { detachGloss(); closeGloss(); window.clearTimeout(resume); mounts.forEach((m) => m.dispose()); step2Players.forEach((m) => m.dispose()); scenarioMount?.dispose(); root.remove(); },
     describe: () => `Dialogue drill: step ${state.step}, round ${state.round + 1}`,
   };
 }
