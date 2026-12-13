@@ -1044,3 +1044,21 @@ export function versionById(id: string): KubeVersion | undefined {
 export function versionIndex(id: string): number {
   return VERSIONS.findIndex((v) => v.id === id);
 }
+
+/** The shape the version picker and the sandbox use. */
+export type TMVersion = KubeVersion;
+
+/** [major, minor] of 'v1.5'. */
+export function versionNumber(id: string): [number, number] {
+  const m = /^v(\d+)\.(\d+)/.exec(id);
+  return m ? [Number(m[1]), Number(m[2])] : [0, 0];
+}
+
+/** The era of a version, also for an id outside the list (by its number). */
+export function eraOf(id: string): Era {
+  const known = versionById(id);
+  if (known) return known.era;
+  const [maj, min] = versionNumber(id);
+  if (maj >= 1) return min >= 6 ? 'D' : 'C';
+  return min <= 4 ? 'A' : min <= 9 ? 'B' : 'C';
+}

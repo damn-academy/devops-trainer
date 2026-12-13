@@ -7,7 +7,7 @@
 
 import { createMemFs, type MemFs } from '../kube-wasm/memfs';
 import { fetchObject } from '../rv64/objects';
-import { eraOf, versionById } from '../../blocks/time-machine/data/versions';
+import { eraOf, servedApiVersions, versionById } from '../../blocks/time-machine/data/versions';
 import type { KubeWasm } from '../kube-wasm/loader';
 import type { KubeTMGlobal, RuntimeInfo, StartOptions, TimeMachineRuntime } from './types';
 import type { WasmSource } from './manifest';
@@ -60,12 +60,12 @@ export function loadedVersion(): string | undefined {
 export function defaultInfo(version: string): RuntimeInfo {
   const v = versionById(version);
   const era = v?.era ?? eraOf(version);
-  const clis = v?.cli ?? (era === 'A' ? ['kubecfg'] : ['kubectl']);
+  const clis = v?.clis ?? (era === 'A' ? ['kubecfg'] : ['kubectl']);
   return {
     cli: clis[0],
     clis,
     storage: era === 'D' ? 'etcd3' : 'etcd2',
-    apiVersions: v?.apiVersions ?? [],
+    apiVersions: v ? servedApiVersions(v.id) : [],
     era,
     apiserver: '127.0.0.1:8080',
     etcd: era === 'D' ? undefined : '127.0.0.1:4001',
