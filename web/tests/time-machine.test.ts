@@ -291,7 +291,7 @@ describe('time machine node emulator', () => {
     await core.register();
     expect(sent.find((s) => s.method === 'POST' && s.path === '/api/v1/nodes')!.body).toMatchObject({ kind: 'Node', apiVersion: 'v1', metadata: { name: 'node-1' } });
     await core.beat();
-    expect(sent.find((s) => s.path.includes('/leases'))!.body).toMatchObject({ kind: 'Lease', spec: { holderIdentity: 'node-1', leaseDurationSeconds: 40 } });
+    expect(sent.find((s) => s.method === 'POST' && s.path.includes('/leases'))!.body).toMatchObject({ kind: 'Lease', spec: { holderIdentity: 'node-1', leaseDurationSeconds: 40 } });
     await core.syncPods();
     expect(sent.find((s) => s.path === '/api/v1/namespaces/default/pods/hello/status')!.body!.status).toMatchObject({ phase: 'Running', hostIP: '10.240.0.11' });
     expect(sent.find((s) => s.method === 'DELETE')!.body).toMatchObject({ gracePeriodSeconds: 0 });
