@@ -1,6 +1,6 @@
 # Overrides for the annotation pipeline (README "The annotation pipeline").
 candidates:
-  - { at: "‸пешеходный‸ мост через", rule: orth.root, wrong: ["пешиходный"] }
+  - { at: "‸пешеходный‸ мост через", rule: orth.word, wrong: ["пешиходный"] }
   - { at: "‸соединил‸", rule: orth.word, wrong: ["саединил"] }
   - { at: "соединил ‸набережную‸", rule: orth.root, wrong: ["набирежную"] }
   - { at: "‸Строительство‸", rule: orth.word, wrong: ["Стройтельство"] }

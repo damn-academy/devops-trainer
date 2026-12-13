@@ -105,7 +105,7 @@
   "candidates": [
     {"s":25,"e":35,"rule":"gram.agreement","wrong":["пешеходному","пешеходным"]},
     {"s":44,"e":51,"rule":"gram.government","wrong":["суббота","субботой"]},
-    {"s":77,"e":87,"rule":"orth.root","wrong":["пешиходный"]},
+    {"s":77,"e":87,"rule":"orth.word","wrong":["пешиходный"]},
     {"s":99,"e":103,"rule":"gram.government","wrong":["река","реке"]},
     {"s":136,"e":144,"rule":"orth.word","wrong":["саединил"]},
     {"s":145,"e":155,"rule":"orth.root","wrong":["набирежную"]},
