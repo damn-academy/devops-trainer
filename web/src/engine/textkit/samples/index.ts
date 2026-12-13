@@ -61,6 +61,7 @@ import ownProcReading2 from './own-proc-reading-2.json';
 import ownProcRounds1 from './own-proc-rounds-1.json';
 import ownProcSpeed1 from './own-proc-speed-1.json';
 import ownProcSpeed2 from './own-proc-speed-2.json';
+import ownNormCheck1 from './own-norm-check-1.json';
 import tolstoyAnna from './tolstoy-anna-1.json';
 
 /** The classic passages: the default set of the trainers on #/lab/proof and in the practice lesson. */
@@ -107,6 +108,7 @@ export const TOPIC_TEXTS: AnnotatedText[] = [
   ownProcRounds1,
   ownProcSpeed1,
   ownProcSpeed2,
+  ownNormCheck1,
 ] as unknown as AnnotatedText[];
 
 const ALL = [...SAMPLE_TEXTS, ...TOPIC_TEXTS];

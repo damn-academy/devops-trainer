@@ -7,6 +7,7 @@
 import { h } from '../../core/dom';
 import { t } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
+import { attemptKey, loadAttempt, rescore, restoredMarks, saveAttempt, settle, textHash } from './attempts';
 import { arrowKeys, disputeButton, disputesFooter, PASS_SCORE, pct, precisionText } from './common';
 import { DEFECT_KINDS, layoutById, LAYOUTS, STORY_KINDS, type DefectKind, type LayoutLine } from './layouts';
 import { L } from './strings';
@@ -61,7 +62,14 @@ export function mountLayout(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mo
   const props = (raw ?? {}) as LayoutProps;
   const layout = layoutById(props.page ?? '') ?? LAYOUTS[0];
   const lines = layout.pages.flat();
-  const marks = new Map<number, DefectKind>();
+  const key = attemptKey(ctx, 'proof.layout');
+  // The marks come back onto the same lines; a change of the defects only (a grown key) keeps them and re-scores them.
+  const shape = textHash(lines.map((ln) => ln.t).join('\n'));
+  const saved = loadAttempt<[number, DefectKind][]>(key);
+  const back = restoredMarks(saved, layout.id, 0, lines.map((ln) => ln.t).join('\n'));
+  const marks = new Map<number, DefectKind>(back ?? []);
+  const persist = () => saveAttempt(key, { textId: layout.id, attempt: 0, hash: shape, marks: [...marks], checked: !!result, score: result?.score });
+  const notice = h('p.pf-notice', { role: 'status' }, back?.length ? t(L.restored) : '');
   let active: number | null = null;
   let result: LayoutScore | null = null;
 
@@ -72,12 +80,12 @@ export function mountLayout(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mo
   const checkBtn = h('button.btn', { type: 'button' }, t(L.check)) as HTMLButtonElement;
   const resetBtn = h('button.btn.ghost', { type: 'button' }, t(L.layoutReset)) as HTMLButtonElement;
   const footer = disputesFooter();
-  box.append(h('p.pf-title', {}, t(layout.title)), h('p.pf-howto', {}, t(L.howtoLayout)), pagesEl, palette, h('div.pf-actions', {}, checkBtn, resetBtn), out, footer);
+  box.append(h('p.pf-title', {}, t(layout.title)), h('p.pf-howto', {}, t(L.howtoLayout)), notice, pagesEl, palette, h('div.pf-actions', {}, checkBtn, resetBtn), out, footer);
   root.append(box);
 
   const kindTitle = (k: DefectKind) => t(DEFECT_KINDS.find((d) => d.id === k)!.title);
 
-  let back: number | null = null;
+  let focusBack: number | null = null;
   const draw = () => {
     let n = 0;
     pagesEl.replaceChildren(...layout.pages.map((page, pi) => h('div.ly-page', {},
@@ -90,7 +98,8 @@ export function mountLayout(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mo
         if (ln.indent) cls.push('ly-indent');
         if (ln.end) cls.push('ly-end');
         if (active === i) cls.push('ly-active');
-        if (marks.has(i)) cls.push('ly-marked');
+        // After the check the colour of the result replaces the colour of the mark, as the legend says.
+        if (marks.has(i) && !result) cls.push('ly-marked');
         if (result) {
           const d = result.defects.find((x) => x.line === i || x.marked === i);
           if (d) cls.push(`ly-${d.status}`);
@@ -111,7 +120,7 @@ export function mountLayout(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mo
         return el;
       }))));
     drawPalette();
-    if (back !== null) { (pagesEl.querySelector(`[data-line="${back}"]`) as HTMLElement | null)?.focus({ preventScroll: true }); back = null; }
+    if (focusBack !== null) { (pagesEl.querySelector(`[data-line="${focusBack}"]`) as HTMLElement | null)?.focus({ preventScroll: true }); focusBack = null; }
   };
 
   const drawPalette = () => {
@@ -129,18 +138,25 @@ export function mountLayout(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mo
     }
     palette.append(
       h('p.pf-sel', {}, `${t(L.lineSelected)}: «${ln.t}»`),
-      arrowKeys(h('div.pf-quick.ly-kinds', {}, ...DEFECT_KINDS.filter((k) => (layout.kinds ?? STORY_KINDS).includes(k.id)).map((k) => h(`button.btn.small.pf-q${marks.get(i) === k.id ? '.on' : ''}`, { type: 'button', onclick: () => { marks.set(i, k.id); active = null; back = i; draw(); } }, t(k.title))))),
+      arrowKeys(h('div.pf-quick.ly-kinds', {}, ...DEFECT_KINDS.filter((k) => (layout.kinds ?? STORY_KINDS).includes(k.id)).map((k) => h(`button.btn.small.pf-q${marks.get(i) === k.id ? '.on' : ''}`, { type: 'button', onclick: () => { marks.set(i, k.id); active = null; focusBack = i; persist(); draw(); } }, t(k.title))))),
       h('div.pf-row', {},
-        marks.has(i) ? h('button.btn.small.ghost', { type: 'button', onclick: () => { marks.delete(i); active = null; back = i; draw(); } }, t(L.unmark)) : null,
-        h('button.btn.small.ghost', { type: 'button', onclick: () => { active = null; back = i; draw(); } }, t(L.close))),
+        marks.has(i) ? h('button.btn.small.ghost', { type: 'button', onclick: () => { marks.delete(i); active = null; focusBack = i; persist(); draw(); } }, t(L.unmark)) : null,
+        h('button.btn.small.ghost', { type: 'button', onclick: () => { active = null; focusBack = i; draw(); } }, t(L.close))),
     );
   };
 
-  checkBtn.onclick = () => {
+  /** `before` is the score of a restored checked attempt: the check is then a re-score against today's defects. */
+  const check = (before?: number) => {
     result = scoreLayout(lines, marks);
     active = null;
     checkBtn.disabled = true;
     draw();
+    persist();
+    const re = rescore(before, result.score, `proof.layout:${layout.id}`, undefined, new Set([...result.defects.filter((d) => d.status !== 'found').map((d) => `line${d.line}`), ...result.extra.map((i) => `line${i}`)]));
+    if (re) {
+      settle(re);
+      notice.textContent = t(re.accepted.length ? L.disputeAccepted : L.rescored).replace('{before}', String(re.before)).replace('{after}', String(re.after));
+    }
     const rows = [
       ...result.defects.map((d) => {
         const ln = lines[d.line];
@@ -148,13 +164,14 @@ export function mountLayout(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mo
         return h(`li.pf-item.pf-${d.status}`, {},
           h('strong', {}, t(label)), `: «${ln.t}» · ${kindTitle(ln.defect!)}`,
           d.status === 'wrong' ? ` (${t(L.yours)}: ${kindTitle(d.kind!)})` : '',
+          d.marked !== undefined && d.marked !== d.line ? ` (${t(L.layoutAlso).replace('{line}', lines[d.marked].t)})` : '',
           h('br'), h('span.small', {}, t(ln.why!)),
-          d.status !== 'found' ? disputeButton({ exercise: `proof.layout:${layout.id}`, textId: layout.id, itemId: `line${d.line}`, shown: ln.t, learner: d.kind ?? '', expected: ln.defect! }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.()) : null);
+          d.status !== 'found' ? disputeButton({ exercise: `proof.layout:${layout.id}`, place: `line${d.line}`, textId: layout.id, itemId: `line${d.line}`, shown: ln.t, learner: d.kind ?? '', expected: ln.defect! }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.()) : null);
       }),
       ...result.extra.map((i) => h('li.pf-item.pf-extra', {},
         h('strong', {}, t(L.layoutNoDefect)), `: «${lines[i].t}»`,
         h('br'), h('span.small', {}, lines[i].why ? t(lines[i].why!) : t(L.lineOk)),
-        disputeButton({ exercise: `proof.layout:${layout.id}`, textId: layout.id, itemId: `line${i}`, shown: lines[i].t, learner: marks.get(i)!, expected: '' }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.()))),
+        disputeButton({ exercise: `proof.layout:${layout.id}`, place: `line${i}`, textId: layout.id, itemId: `line${i}`, shown: lines[i].t, learner: marks.get(i)!, expected: '' }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.()))),
     ];
     out.replaceChildren(
       h('p.pf-score', {}, h('strong', {}, `${t(L.score)}: ${result.score}`), ' · ', `${t(L.recall)}: ${String(Math.round(result.recall * result.defects.length * 10) / 10).replace('.', t(L.decimalSep))} / ${result.defects.length} (${pct(result.recall)})`, ' · ', `${t(L.precision)}: ${precisionText(result.precision, marks.size, t(L.noChanges))}`),
@@ -163,11 +180,14 @@ export function mountLayout(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mo
       h('p.small.muted', {}, t(L.scoreHow)),
       h('p', {}, t(result.score >= PASS_SCORE ? L.passed : L.notPassedLayout)),
     );
+    if (before !== undefined && !re) return;
     ctx.record({ kind: 'x.proof.layout', text: layout.id, score: result.score, recall: result.recall, precision: result.precision, extra: result.extra.length });
     if (result.score >= PASS_SCORE) ctx.complete();
   };
-  resetBtn.onclick = () => { marks.clear(); active = null; result = null; out.replaceChildren(); checkBtn.disabled = false; draw(); };
+  checkBtn.onclick = () => check();
+  resetBtn.onclick = () => { marks.clear(); active = null; result = null; out.replaceChildren(); notice.replaceChildren(); checkBtn.disabled = false; persist(); draw(); };
   draw();
+  if (back && saved?.checked) check(saved.score);
 
   return {
     dispose() {},

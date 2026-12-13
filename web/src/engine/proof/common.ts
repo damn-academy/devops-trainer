@@ -74,20 +74,36 @@ export function textHeader(texts: AnnotatedText[], current: AnnotatedText, onPic
   );
 }
 
-/** "Dispute" button that opens a small form and saves an entry to the log. */
-export function disputeButton(entry: Omit<Dispute, 'id' | 'at' | 'comment'>, onSaved?: () => void): HTMLElement {
+/**
+ * "Dispute" button. It opens a small form; saving keeps the entry in the
+ * local log and opens the site's feedback form with the dispute written out,
+ * so the learner sends it to the authors the usual way and reads the reply
+ * under "My messages". An empty argument shows a hint instead of saving.
+ */
+export function disputeButton(entry: Omit<Dispute, 'id' | 'at' | 'comment'>, onSaved?: (d: Dispute) => void): HTMLElement {
   const box = h('div.pf-dispute');
   const open = h('button.btn.small.ghost', { type: 'button' }, t(L.dispute)) as HTMLButtonElement;
   open.onclick = () => {
     const area = h('textarea', { rows: 2, placeholder: t(L.disputePlaceholder) }) as HTMLTextAreaElement;
+    const hint = h('p.small.pf-dispute-hint', { role: 'status' });
     const save = h('button.btn.small', { type: 'button' }, t(L.disputeSave)) as HTMLButtonElement;
     save.onclick = () => {
-      if (!area.value.trim()) return area.focus();
-      addDispute({ ...entry, comment: area.value.trim() });
+      if (!area.value.trim()) {
+        hint.textContent = t(L.disputeEmpty);
+        return area.focus();
+      }
+      const saved = addDispute({ ...entry, comment: area.value.trim() });
       box.replaceChildren(h('p.small.muted', {}, t(L.disputeSaved)));
-      onSaved?.();
+      const message = t(L.disputeMessage)
+        .replace('{ex}', entry.exercise)
+        .replace('{shown}', entry.shown.replace(/\s+/g, ' ').trim())
+        .replace('{learner}', entry.learner || t(L.nothing))
+        .replace('{expected}', entry.expected || t(L.nothing))
+        .replace('{comment}', saved.comment);
+      window.dispatchEvent(new CustomEvent('feedback-report', { detail: { message, category: 'text', target: box } }));
+      onSaved?.(saved);
     };
-    box.replaceChildren(area, save);
+    box.replaceChildren(area, hint, save);
     area.focus();
   };
   box.append(open);

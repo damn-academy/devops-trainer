@@ -1267,10 +1267,6 @@ export interface ExplainerCtx {
   openDoc(ref: DocRef): void;
   /** Set by exam pages with `Exam.inTab`: a lab widget reports the facts of its machines by id. */
   reportFacts?(machines: Record<string, Facts>): void;
-  /** Set by exam pages for a task of kind 'widget': the widget reports its score, 0..1, when the learner checks the work. */
-  reportScore?(score: number): void;
-  /** Set by exam pages for a task of kind 'widget': the attempt's seed, so that every attempt gets another variant. */
-  seed?: string;
 }
 
 /**
@@ -1302,6 +1298,10 @@ export interface WidgetCtx {
   openDoc(ref: DocRef): void;
   /** Set by exam pages with `Exam.inTab`: a lab widget reports the facts of its machines by id. */
   reportFacts?(machines: Record<string, Facts>): void;
+  /** Set by exam pages for a task of kind 'widget': the widget reports its score, 0..1, when the learner checks the work. */
+  reportScore?(score: number): void;
+  /** Set by exam pages for a task of kind 'widget': the attempt's seed, so that every attempt gets another variant. */
+  seed?: string;
 }
 
 /** An engine-specific section kind (`{ kind: 'widget', widget: id }`). */

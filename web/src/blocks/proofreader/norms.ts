@@ -8,7 +8,7 @@
 
 import { bi } from '../../core/i18n';
 import type { QuizItem, Section } from '../../core/types';
-import { match, mcqMaker, moduleCheck, quizSection, topicLesson, trainer } from './common';
+import { match, mcqMaker, moduleCheck, proofTask, quizSection, topicLesson, trainer } from './common';
 
 const mcq = mcqMaker();
 
@@ -334,9 +334,55 @@ const CHECK_ALTERNATES: QuizItem[] = [
   ], ['«Согласно», «благодаря», «вопреки» — с дательным падежом.', 'Согласно, благодаря and вопреки take the dative.']),
 ];
 
+// The third variants: the same points once more, so that two retakes do not repeat each other.
+const CHECK_THIRD: QuizItem[] = [
+  mcq('norm.check.codification-c', ['Автор спорит с правкой и говорит, что «так все говорят». Что для корректора весомее?', 'An author disputes a correction and says “everyone says it that way”. What carries more weight for the proofreader?'], ['Помета в словаре', 'The label in a dictionary'], [
+    [['Число результатов в поисковике', 'The number of search results'], ['Поисковик показывает частоту употребления, а не норму.', 'A search engine shows how often a form is used, not the norm.']],
+    [['Мнение большинства коллег в редакции', 'What most colleagues in the office think'], ['Мнение коллег не закрепляет норму: её закрепляют словари и своды правил.', 'Colleagues’ opinion does not record the norm; dictionaries and rulebooks do.']],
+  ], ['Корректор опирается на кодифицированную норму: словари, грамматики и своды правил.', 'A proofreader relies on the codified norm: dictionaries, grammars and rulebooks.']),
+  mcq('norm.check.lopatin-c', ['Корректору встретился случай пунктуации, которого нет в правилах 1956 года. Где искать подробное описание современной практики?', 'A proofreader meets a punctuation case the 1956 rules do not cover. Where is current practice described in detail?'], ['В полном академическом справочнике под редакцией Лопатина', 'In the Complete Academic Reference edited by Lopatin'], [
+    [['В справочнике Мильчина и Чельцовой', 'In Milchin and Cheltsova’s handbook'], ['Мильчин пишет об оформлении изданий, а не о правилах пунктуации.', 'Milchin covers how publications are formatted, not the rules of punctuation.']],
+    [['В толковом словаре', 'In an explanatory dictionary'], ['Толковый словарь объясняет значения слов и правил пунктуации не излагает.', 'An explanatory dictionary explains the meanings of words and does not set out punctuation rules.']],
+  ], ['Правила 1956 года официальные, но короткие; подробнее всего современную практику описывает справочник Лопатина.', 'The 1956 rules are official but short; Lopatin’s reference describes current practice in the most detail.']),
+  mcq('norm.check.milchin-c', ['Где проверить, как набирать даты, номера телефонов и знак «№» с числом?', 'Where do you check how to set dates, phone numbers and the sign «№» with a number?'], ['В «Справочнике издателя и автора» Мильчина и Чельцовой', 'In Milchin and Cheltsova’s Publisher’s and Author’s Handbook'], [
+    [['В грамматическом словаре Зализняка', 'In Zaliznyak’s grammatical dictionary'], ['Зализняк описывает формы слов, а не набор чисел и знаков.', 'Zaliznyak covers word forms, not how numbers and signs are set.']],
+    [['В словаре паронимов', 'In a dictionary of paronyms'], ['Словарь паронимов объясняет различия похожих слов.', 'A dictionary of paronyms explains the differences between similar words.']],
+  ], ['Оформление издания — предмет справочника Мильчина.', 'Formatting a publication is the subject of Milchin’s handbook.']),
+  mcq('norm.check.zaliznyak-c', ['Нужно проверить родительный падеж множественного числа слова «джинсы»: «нет джинсов» или «нет джинс». Где искать?', 'You need the genitive plural of джинсы (“jeans”): нет джинсов or нет джинс. Where do you look?'], ['В грамматическом словаре Зализняка', 'In Zaliznyak’s grammatical dictionary'], [
+    [['В справочнике Мильчина и Чельцовой', 'In Milchin and Cheltsova’s handbook'], ['Мильчин пишет об оформлении изданий, а не о формах слов.', 'Milchin covers the formatting of publications, not word forms.']],
+    [['В справочнике Розенталя по пунктуации', 'In Rosenthal’s punctuation handbook'], ['Пунктуация здесь ни при чём.', 'Punctuation has nothing to do with it.']],
+  ], ['Формы слов — в грамматическом словаре; верно «нет джинсов».', 'Word forms are in the grammatical dictionary; the right form is нет джинсов.']),
+  mcq('norm.check.wear-c', ['Какое предложение написано без ошибки?', 'Which sentence has no error?'], ['Продавец поможет одеть ребёнка по погоде', 'Продавец поможет одеть ребёнка по погоде'], [
+    [['Продавец поможет надеть ребёнка по погоде', 'Продавец поможет надеть ребёнка по погоде'], ['Надевают что-то, а не кого-то: ребёнка одевают.', 'One puts on (надеть) something, not someone: a child is dressed (одеть).']],
+    [['Продавец поможет одеть куртку на ребёнка', 'Продавец поможет одеть куртку на ребёнка'], ['Куртку надевают: «надеть куртку на ребёнка».', 'A jacket is put on (надеть): надеть куртку на ребёнка.']],
+  ], ['«Надеть» — что-то на себя или на кого-то, «одеть» — кого-то.', 'Надеть is to put something on oneself or someone; одеть is to dress someone.']),
+  mcq('norm.check.pleonasm-c', ['Где плеоназм?', 'Where is the pleonasm?'], ['Компания впервые дебютирует на выставке', 'Компания впервые дебютирует на выставке'], [
+    [['Компания впервые участвует в выставке', 'Компания впервые участвует в выставке'], ['«Впервые участвует» ничего не повторяет.', 'Впервые участвует (“takes part for the first time”) repeats nothing.']],
+    [['Компания дебютирует на выставке', 'Компания дебютирует на выставке'], ['Здесь лишнего слова нет.', 'There is no superfluous word here.']],
+  ], ['Дебют и есть первое выступление, поэтому «впервые» лишнее.', 'A debut is a first appearance already, so впервые (“for the first time”) is superfluous.']),
+  mcq('norm.check.influence-c', ['Как исправить «Эта акция имеет большую роль в работе магазина»?', 'How do you correct «Эта акция имеет большую роль в работе магазина»?'], ['«Эта акция играет большую роль в работе магазина»', '«Эта акция играет большую роль в работе магазина»'], [
+    [['«Эта акция несёт большую роль в работе магазина»', '«Эта акция несёт большую роль в работе магазина»'], ['Роль не несут, а играют.', 'A role is played (играть), not carried (нести).']],
+    [['Оставить как есть', 'Leave it'], ['Это смешение «играть роль» и «иметь значение».', 'This blends играть роль and иметь значение.']],
+  ], ['Роль играют, значение имеют.', 'A role is played (играть роль); significance is had (иметь значение).']),
+  mcq('norm.check.both-c', ['Как правильно?', 'Which is correct?'], ['на обеих сторонах улицы', 'на обеих сторонах улицы'], [
+    [['на обоих сторонах улицы', 'на обоих сторонах улицы'], ['«Сторона» — слово женского рода, поэтому нужно «обеих».', 'Сторона is feminine, so обеих is needed.']],
+    [['на оба стороны улицы', 'на оба стороны улицы'], ['Здесь «на» означает место, и нужен предложный падеж: «на обеих сторонах».', 'Here на means location and takes the prepositional: на обеих сторонах.']],
+  ], ['«Обе» и «обеих» — со словами женского рода, «оба» и «обоих» — с мужским и средним.', 'Обе and обеих go with feminine nouns; оба and обоих with masculine and neuter.']),
+  mcq('norm.check.days-c', ['Как правильно?', 'Which is correct?'], ['в наборе трое ножниц', 'в наборе трое ножниц'], [
+    [['в наборе три ножницы', 'в наборе три ножницы'], ['У слова «ножницы» нет единственного числа, поэтому нужно собирательное числительное.', 'Ножницы has no singular, so a collective numeral is needed.']],
+    [['в наборе трёх ножниц', 'в наборе трёх ножниц'], ['Числительное здесь подлежащее и стоит в именительном падеже: «трое».', 'The numeral is the subject here and stands in the nominative: трое.']],
+  ], ['Со словами, у которых есть только множественное число, вместо «два», «три», «четыре» употребляют «двое», «трое», «четверо».', 'Plural-only nouns take двое, трое, четверо instead of два, три, четыре.']),
+  mcq('norm.check.according-c', ['Как правильно?', 'Which is correct?'], ['вопреки прогнозу синоптиков', 'вопреки прогнозу синоптиков'], [
+    [['вопреки прогноза синоптиков', 'вопреки прогноза синоптиков'], ['«Вопреки» требует дательного падежа: «прогнозу».', 'Вопреки takes the dative: прогнозу.']],
+    [['вопреки прогнозом синоптиков', 'вопреки прогнозом синоптиков'], ['Творительный падеж здесь невозможен: нужен дательный.', 'The instrumental is impossible here; the dative is needed.']],
+  ], ['«Согласно», «благодаря», «вопреки» — с дательным падежом.', 'Согласно, благодаря and вопреки take the dative.']),
+];
+
 export const NORMS_CHECK = moduleCheck('proofreader.m2.check', bi('Проверка модуля «Нормы и справочники»', 'Check: norms and reference books'), bi(
-  'Десять вопросов по всему модулю: что такое норма, какой справочник отвечает на какой вопрос, лексические и грамматические нормы. Если вы уже работаете корректором, начните с этой проверки: при 80 процентах верных ответов уроки модуля засчитываются, и можно сразу перейти к модулю об орфографии.',
-  'Ten questions covering the whole module: what the norm is, which reference book answers which question, lexical and grammatical norms. If you already work as a proofreader, start with this check: if at least 80 per cent of your answers are correct the module’s lessons count as done, and you can go straight on to the spelling module.',
-), CHECK_ITEMS.map((item, i) => [item, CHECK_ALTERNATES[i]]));
+  'Десять вопросов по всему модулю (что такое норма, какой справочник отвечает на какой вопрос, лексические и грамматические нормы) и вычитка короткой памятки, в которой спрятаны ошибки этих норм. Вопрос стоит один балл, а вычитка — три, и за неё засчитывается доля, равная оценке страницы. Если вы уже работаете корректором, начните с этой проверки: когда вы наберёте 80 процентов баллов, уроки модуля засчитаются, и можно сразу перейти к модулю об орфографии.',
+  'Ten questions covering the whole module (what the norm is, which reference book answers which question, lexical and grammatical norms) and the proofreading of a short leaflet that hides errors against these norms. A question is worth one point and the proofreading three, of which you get the share given by the page score. If you already work as a proofreader, start with this check: once you score 80 per cent of the points, the module’s lessons count as done, and you can go straight on to the spelling module.',
+), CHECK_ITEMS.map((item, i) => [item, CHECK_ALTERNATES[i], CHECK_THIRD[i]]), [
+  proofTask('page', bi('Вычитайте памятку участнику забега: в ней спрятаны ошибки в паронимах, плеоназмах, сочетаемости, формах слов, числительных и управлении. Исправьте их и нажмите «Проверить».', 'Proofread the runners’ leaflet: it hides errors in paronyms, pleonasms, collocation, word forms, numerals and government. Correct them and press “Check”.'), { text: 'own-norm-check-1', count: 7, mix: { gram: 1 }, rules: ['gram.'] }),
+]);
 
 export const NORMS_LESSONS = [WHAT, BOOKS, LEXICAL, GRAMMAR];

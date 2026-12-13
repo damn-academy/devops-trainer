@@ -9,6 +9,7 @@ import type { Mounted, WidgetCtx } from '../../core/types';
 import { scoreSlots, type SlotScore } from '../refcompare/gaps';
 import { buildGapExercise, normalizeMarks } from '../textkit/gaps';
 import type { GapExercise } from '../textkit/types';
+import { attemptKey, loadAttempt, rescore, restoredMarks, saveAttempt, settle, textHash } from './attempts';
 import { disputeButton, disputesFooter, markName, PASS_SCORE, pct, pickTexts, precisionText, ruleShort, ruleTitle, textHeader, type TextProps } from './common';
 import { L } from './strings';
 import './proof.css';
@@ -29,7 +30,9 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
     root.append(h('p.err', {}, 'proof.punct: no text has marks of these rules'));
     return { dispose() {} };
   }
-  let current = texts[0];
+  const key = attemptKey(ctx, 'proof.punct');
+  let saved = loadAttempt<Record<string, string>>(key);
+  let current = texts.find((x) => x.id === saved?.textId) ?? texts[0];
   let ex: GapExercise;
   let answers: Record<string, string> = {};
   let active: string | null = null;
@@ -43,13 +46,14 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
   const text = h('div.pf-text.gp');
   const palette = h('div.pf-tools');
   const info = h('div.pf-detail', { 'aria-live': 'polite' });
+  const notice = h('p.pf-notice', { role: 'status' });
   const out = h('div.pf-result', { 'aria-live': 'polite' });
   const checkBtn = h('button.btn', { type: 'button' }, t(L.check)) as HTMLButtonElement;
   const resetBtn = h('button.btn.ghost', { type: 'button' }, t(L.reset)) as HTMLButtonElement;
   // With several texts the learner can move on to a text with other sentences.
   const nextBtn = texts.length > 1 ? (h('button.btn.ghost', { type: 'button', onclick: () => { current = texts[(texts.indexOf(current) + 1) % texts.length]; start(); } }, t(L.anotherText)) as HTMLButtonElement) : null;
   const footer = disputesFooter();
-  box.append(head, h('p.pf-howto', {}, t(L.howtoPunct)), text, palette, info, h('div.pf-actions', {}, checkBtn, resetBtn, nextBtn), out, footer);
+  box.append(head, h('p.pf-howto', {}, t(L.howtoPunct)), notice, text, palette, info, h('div.pf-actions', {}, checkBtn, resetBtn, nextBtn), out, footer);
   root.append(box);
 
   const start = () => {
@@ -61,9 +65,24 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
     out.replaceChildren();
     info.replaceChildren();
     checkBtn.disabled = false;
+    notice.replaceChildren();
     head.replaceChildren(textHeader(texts, current, (id) => { current = texts.find((x) => x.id === id)!; start(); }));
+    // The saved work on this text comes back once, after a reload.
+    const back = restoredMarks(saved, current.id, 0, shape());
+    const before = saved?.checked ? saved.score : undefined;
+    saved = undefined;
+    if (back && Object.keys(back).length) {
+      answers = { ...back };
+      notice.textContent = t(L.restored);
+    }
     draw();
+    if (back && before !== undefined) check(before);
+    else persist();
   };
+
+  /** The text of the exercise without the marks: saved answers return only onto the same gaps. */
+  const shape = () => ex.pieces.map((p) => (p.t === 'text' ? p.text : p.t === 'gap' ? `[${p.id}]` : '\n')).join('');
+  const persist = () => saveAttempt(key, { textId: current.id, attempt: 0, hash: textHash(shape()), marks: answers, checked: !!result, score: result?.score });
 
   const gapById = (id: string) => ex.gaps.find((g) => g.id === id)!;
 
@@ -105,7 +124,7 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
     palette.replaceChildren();
     if (active && !result) {
       const id = active;
-      const set = (v: string) => { answers[id] = v; draw(); };
+      const set = (v: string) => { answers[id] = v; persist(); draw(); };
       palette.append(
         h('p.pf-sel', {}, t(L.palette)),
         h('div.pf-quick', {}, ...PALETTE.map((m) => h('button.btn.small.pf-q', { type: 'button', onclick: () => set((answers[id] ?? '') + m) }, m))),
@@ -128,7 +147,7 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
       h('p', {}, `${t(L.expected)}: ${named(g.accept.filter(Boolean).join(' / ') ? g.accept : [''])} · ${t(L.yours)}: ${named([st.learner])}`),
       g.rules.length ? h('p.small', {}, `${t(L.rule)}: ${g.rules.map(ruleTitle).join('; ')}`) : st.status === 'extra' ? h('p.small', {}, t(L.noRuleHere)) : null,
       st.status !== 'correct' && st.status !== 'empty'
-        ? disputeButton({ exercise: `proof.punct:${current.id}`, textId: current.id, itemId: g.id, rule: g.rules[0], shown: neighbourhood(g.id), learner: st.learner, expected: g.accept.join(' / ') }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.())
+        ? disputeButton({ exercise: `proof.punct:${current.id}`, place: `gap:${g.id}`, textId: current.id, itemId: g.id, rule: g.rules[0], shown: neighbourhood(g.id), learner: st.learner, expected: g.accept.join(' / ') }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.())
         : null,
     );
     // On a phone the explanation sits below the text: bring it into view, or the tap looks as if it did nothing.
@@ -166,15 +185,23 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
     else if (PALETTE.includes(e.key) || e.key === '"') answers[id] = (answers[id] ?? '') + (e.key === '"' ? (answers[id] ? '»' : '«') : e.key);
     else return;
     e.preventDefault();
+    persist();
     draw();
   };
   document.addEventListener('keydown', onKey);
 
-  checkBtn.onclick = () => {
+  /** `before` is the score of a restored checked attempt: the check is then a re-score against today's key. */
+  const check = (before?: number) => {
     active = null;
     result = scoreSlots(ex.gaps.map((g) => ({ id: g.id, expected: g.expected, accept: g.accept, original: '', pair: g.pair, variants: g.variants })), answers, normalizeMarks);
     checkBtn.disabled = true;
     draw();
+    persist();
+    const re = rescore(before, result.score, `proof.punct:${current.id}`, undefined, new Set(result.slots.filter((x) => x.status !== 'correct' && x.status !== 'empty').map((x) => `gap:${x.id}`)));
+    if (re) {
+      settle(re);
+      notice.textContent = t(re.accepted.length ? L.disputeAccepted : L.rescored).replace('{before}', String(re.before)).replace('{after}', String(re.after));
+    }
     const need = ex.gaps.filter((g) => g.expected && !g.accept.includes('')).length;
     const got = result.slots.filter((s) => s.status === 'correct' && gapById(s.id).expected && !gapById(s.id).accept.includes('')).length;
     out.replaceChildren(h('p.pf-score', {},
@@ -183,10 +210,12 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
       `${t(L.precision)}: ${precisionText(result.precision, result.put, t(L.noChanges))}`),
       h('p.small', {}, t(L.legend)),
       h('p', {}, t(result.score >= PASS_SCORE ? L.passed : L.notPassed)));
+    if (before !== undefined && !re) return;
     ctx.record({ kind: 'x.proof.punct', text: current.id, score: result.score, recall: result.recall, precision: result.precision, extra: result.extra });
     // A lesson counts only from the pass line: an empty check is not a passed lesson.
     if (result.score >= PASS_SCORE) ctx.complete();
   };
+  checkBtn.onclick = () => check();
   resetBtn.onclick = start;
   start();
 
