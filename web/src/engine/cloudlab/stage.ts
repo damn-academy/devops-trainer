@@ -25,7 +25,7 @@ async function kubeSource(): Promise<{ wasmUrl: string; wasmExecUrl: string; was
 
 const FONT_KEY = 'cloud90.font';
 /** `code` spans in the parts' text that start like this are commands the learner can click. */
-const COMMAND = /^(kubectl|k|psql|git|flux|curl|hey|dashboard|node|nuke|cat|ls|cd|sed|mc|load|date|edit|watch|help)\b/;
+const COMMAND = /^(kubectl|k|psql|git|flux|curl|hey|dashboard|node|nuke|cat|ls|cd|sed|mc|load|date|edit|watch|help)(?=\s|$)/;
 /** At most this many terminals side by side. */
 const MAX_TERMINALS = 3;
 

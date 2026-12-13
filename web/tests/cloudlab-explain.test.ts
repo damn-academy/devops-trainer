@@ -11,7 +11,7 @@ import { INTRO, PARTS } from '../src/engine/cloudlab/steps';
 import { isWidget, type Block, type Text } from '../src/engine/workshop/types';
 
 // The same test the stage uses to turn a `code` span into a clickable command.
-const COMMAND = /^(kubectl|k|psql|git|flux|curl|hey|dashboard|node|nuke|cat|ls|cd|sed|mc|load|date|edit|watch|help)\b/;
+const COMMAND = /^(kubectl|k|psql|git|flux|curl|hey|dashboard|node|nuke|cat|ls|cd|sed|mc|load|date|edit|watch|help)(?=\s|$)/;
 
 const texts = (): Text[] => {
   const prose = (b: Block[]) => b.filter((x) => !isWidget(x)) as Text[];

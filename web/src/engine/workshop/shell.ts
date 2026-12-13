@@ -80,7 +80,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
     let listeners: ((f: unknown) => void)[] = [];
     const ctx = { type: typeCmd, typeLabel: t(def.typeLabel), subscribe: (fn: (f: unknown) => void) => { listeners.push(fn); if (last) fn(last); } };
     const pop = commandPopover(def, typeCmd);
-    const text = (s: string) => prose(s, stage, t(def.typeLabel), typeCmd, def.labCommands, pop);
+    const text = (s: string) => prose(s, stage, t(def.typeLabel), def.labCommands, pop);
     const block = (b: Block): HTMLElement => (isWidget(b) ? b.widget(ctx) : text(t(b)));
     // A file the learner printed opens here, above the part, until closed.
     let drawerFile: string | null = null;
@@ -210,7 +210,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
  * become buttons that type the command. Lines that start with "- " become a
  * list, so each command can get its own explanation.
  */
-function prose<F extends GoalFacts>(text: string, stage: Stage<F>, typeLabel: string, typeCmd: (c: string) => void, lab: WorkshopDef<F>['labCommands'], pop: Popover): HTMLElement {
+function prose<F extends GoalFacts>(text: string, stage: Stage<F>, typeLabel: string, lab: WorkshopDef<F>['labCommands'], pop: Popover): HTMLElement {
   const inline = (line: string, into: HTMLElement): HTMLElement => {
     line.split(/(`[^`]+`)/).forEach((part) => {
       if (part.startsWith('`') && part.endsWith('`')) {

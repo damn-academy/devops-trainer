@@ -44,7 +44,9 @@ export function yamlLines(text: string): YamlLine[] {
     let indent = text.length - text.trimStart().length;
     let rest = trimmed;
     if (rest.startsWith('- ')) {
-      stack = stack.filter((s) => s.indent < indent);
+      // A list may sit at the same indent as its key ("externalClusters:\n- name: …"),
+      // so a key at this indent stays the parent; an earlier item does not.
+      stack = stack.filter((s) => s.indent < indent || (s.indent === indent && s.key !== '[]'));
       stack.push({ indent, key: '[]' });
       rest = rest.slice(2);
       indent += 2;

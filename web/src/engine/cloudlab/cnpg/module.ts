@@ -146,7 +146,7 @@ export function cnpgModule(o: OperatorOptions = {}): LabModule {
       };
       op.start();
       const psql = psqlCommand(op);
-      lab.command('psql', psql, 'psql - run SQL on a CloudNativePG cluster: psql postgresql://app:PASSWORD@pg-rw.default:5432/app -c "SELECT 1"');
+      lab.command('psql', psql, 'psql -h HOST -c SQL  run SQL on a CloudNativePG cluster, e.g. psql -h orders-db-rw.duckeats -c "select 1"');
       const cnpg = cnpgCommand(op, psql);
       lab.command('cnpg', cnpg, 'cnpg status|promote|backup|psql CLUSTER - the CloudNativePG kubectl plugin');
       lab.command('kubectl-cnpg', cnpg, 'kubectl cnpg status|promote|backup|psql CLUSTER');
