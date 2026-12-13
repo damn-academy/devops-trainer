@@ -1,0 +1,5 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "почти два месяца‸, ночевали", rule: punct.homogeneous }
+  - { at: "старинных утюгов‸, в другом", rule: punct.asyndetic-comma }
+  - { at: "любимый маршрут‸, напишите", rule: punct.subordinate }

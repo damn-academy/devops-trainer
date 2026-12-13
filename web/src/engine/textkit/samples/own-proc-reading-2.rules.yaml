@@ -1,0 +1,4 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "длиной 25 метров‸, сорока", rule: punct.homogeneous }
+  - { at: "пошёл дождь‸, достаточно", rule: punct.subordinate }

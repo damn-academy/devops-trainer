@@ -1,0 +1,5 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "товар не подошёл‸, его", rule: punct.subordinate }
+  - { at: "оформить возврат‸, откройте", rule: punct.subordinate }
+  - { at: "«Мои заказы»‸, выберите", rule: punct.homogeneous }

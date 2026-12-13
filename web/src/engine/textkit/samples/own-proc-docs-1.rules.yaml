@@ -1,0 +1,6 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "перестал включаться‸, данные", rule: punct.subordinate }
+  - { at: "восстановить заметки‸, откройте", rule: punct.subordinate }
+  - { at: "откройте настройки‸, выберите", rule: punct.homogeneous }
+  - { at: "создали новые записи‸, сначала", rule: punct.subordinate }

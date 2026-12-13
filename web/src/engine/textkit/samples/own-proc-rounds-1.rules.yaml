@@ -1,0 +1,4 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "модели пароходов‸, судовые", rule: punct.homogeneous }
+  - { at: "судовые колокола‸, навигационные", rule: punct.homogeneous }

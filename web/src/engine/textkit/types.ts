@@ -133,7 +133,8 @@ export interface Variant {
   key: KeyItem[];
 }
 
-export type FaultGroup = 'orth' | 'punct-remove' | 'punct-insert' | 'gram' | 'typo';
+/** `proc`: faults of typesetting that proofreading marks fix (transposed letters, run-together words, a split word, a doubled word, a missing letter, a wrong case, a merged or split paragraph). */
+export type FaultGroup = 'orth' | 'punct-remove' | 'punct-insert' | 'gram' | 'typo' | 'proc';
 
 export interface InjectOptions {
   seed: number;

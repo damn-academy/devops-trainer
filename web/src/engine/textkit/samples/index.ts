@@ -51,6 +51,16 @@ import ownNormLexical1 from './own-norm-lexical-1.json';
 import ownNormLexical2 from './own-norm-lexical-2.json';
 import ownNormGrammar1 from './own-norm-grammar-1.json';
 import ownNormGrammar2 from './own-norm-grammar-2.json';
+import ownProcCheck1 from './own-proc-check-1.json';
+import ownProcDocs1 from './own-proc-docs-1.json';
+import ownProcMarks1 from './own-proc-marks-1.json';
+import ownProcMarks2 from './own-proc-marks-2.json';
+import ownProcPractice1 from './own-proc-practice-1.json';
+import ownProcReading1 from './own-proc-reading-1.json';
+import ownProcReading2 from './own-proc-reading-2.json';
+import ownProcRounds1 from './own-proc-rounds-1.json';
+import ownProcSpeed1 from './own-proc-speed-1.json';
+import ownProcSpeed2 from './own-proc-speed-2.json';
 import tolstoyAnna from './tolstoy-anna-1.json';
 
 /** The classic passages: the default set of the trainers on #/lab/proof and in the practice lesson. */
@@ -86,6 +96,17 @@ export const TOPIC_TEXTS: AnnotatedText[] = [
   ownNormLexical2,
   ownNormGrammar1,
   ownNormGrammar2,
+  // Module 7, the proofreading process (proof.marks and the timed pages)
+  ownProcCheck1,
+  ownProcDocs1,
+  ownProcMarks1,
+  ownProcMarks2,
+  ownProcPractice1,
+  ownProcReading1,
+  ownProcReading2,
+  ownProcRounds1,
+  ownProcSpeed1,
+  ownProcSpeed2,
 ] as unknown as AnnotatedText[];
 
 const ALL = [...SAMPLE_TEXTS, ...TOPIC_TEXTS];

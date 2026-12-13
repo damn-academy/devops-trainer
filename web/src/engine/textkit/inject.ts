@@ -21,9 +21,9 @@ interface Fault {
   alt?: string[];
 }
 
-export const DEFAULT_MIX: Record<FaultGroup, number> = { orth: 3, 'punct-remove': 3, 'punct-insert': 1, gram: 2, typo: 1 };
+export const DEFAULT_MIX: Record<FaultGroup, number> = { orth: 3, 'punct-remove': 3, 'punct-insert': 1, gram: 2, typo: 1, proc: 0 };
 
-const SEVERITY: Record<FaultGroup, Severity> = { orth: 'critical', gram: 'critical', 'punct-remove': 'normal', 'punct-insert': 'normal', typo: 'minor' };
+const SEVERITY: Record<FaultGroup, Severity> = { orth: 'critical', gram: 'critical', 'punct-remove': 'normal', 'punct-insert': 'normal', typo: 'minor', proc: 'normal' };
 
 /** Marks the injector may remove; sentence ends, quotes and brackets stay. */
 const REMOVABLE = new Set([',', ':', ';', '—']);
@@ -48,6 +48,48 @@ export function typographyFaults(text: string): Fault[] {
   return out;
 }
 
+/**
+ * Typesetting faults that proofreading marks fix, found in the clean text
+ * without a dictionary. Only long lowercase words are touched, so a fault never
+ * turns into another real word: two neighbouring letters swapped, a letter
+ * left out, a word split by a space, two words run together, a doubled word,
+ * a sentence opening with a lowercase letter, two paragraphs run together and
+ * a paragraph broken after a sentence.
+ */
+export function processFaults(text: string): Fault[] {
+  const out: Fault[] = [];
+  const words = [...text.matchAll(/[а-яё]+/giu)].map((m) => ({ s: m.index!, w: m[0] }));
+  const lower = (w: string) => w === w.toLowerCase();
+  for (const [k, { s, w }] of words.entries()) {
+    const e = s + w.length;
+    // A word glued to a hyphen, an apostrophe or a digit is not a plain word.
+    if (/[-‑’'0-9]/.test(text[s - 1] ?? '') || /[-‑’'0-9]/.test(text[e] ?? '')) continue;
+    if (lower(w) && w.length >= 7) {
+      const swaps: string[] = [];
+      const drops: string[] = [];
+      for (let i = 2; i <= w.length - 4; i++) if (w[i] !== w[i + 1]) swaps.push(w.slice(0, i) + w[i + 1] + w[i] + w.slice(i + 2));
+      for (let i = 2; i <= w.length - 3; i++) if (w[i] !== w[i - 1] && w[i] !== w[i + 1] && !'ъь'.includes(w[i])) drops.push(w.slice(0, i) + w.slice(i + 1));
+      if (swaps.length) out.push({ group: 'proc', rule: 'proof.transpose', s, e, repl: swaps });
+      if (drops.length) out.push({ group: 'proc', rule: 'proof.letter', s, e, repl: drops });
+    }
+    if (lower(w) && w.length >= 8) {
+      const splits: string[] = [];
+      for (let i = 3; i <= w.length - 3; i++) splits.push(w.slice(0, i) + ' ' + w.slice(i));
+      out.push({ group: 'proc', rule: 'proof.split', s, e, repl: splits });
+    }
+    const next = words[k + 1];
+    if (next && next.s === e + 1 && text[e] === ' ' && w.length >= 4 && next.w.length >= 4 && lower(w) && lower(next.w)) out.push({ group: 'proc', rule: 'proof.join', s, e: next.s + next.w.length, repl: [w + next.w] });
+    if (lower(w) && w.length >= 4 && text[s - 1] === ' ' && text[e] === ' ') out.push({ group: 'proc', rule: 'proof.double', s, e, repl: [`${w} ${w}`] });
+    const before = text.slice(Math.max(0, s - 2), s);
+    const opens = s === 0 || before === '\n\n' || /[.!?] $/.test(before);
+    if (opens && w.length >= 3 && w[0] !== w[0].toLowerCase() && lower(w.slice(1))) out.push({ group: 'proc', rule: 'proof.case', s, e, repl: [w[0].toLowerCase() + w.slice(1)] });
+  }
+  for (const m of text.matchAll(/\n\n/g)) out.push({ group: 'proc', rule: 'proof.para', s: m.index!, e: m.index! + 2, repl: [' '] });
+  // A sentence inside a paragraph, followed by another one: the space between them may become a wrong paragraph break.
+  for (const m of text.matchAll(/(?<=[а-яё»)][.!?]) (?=[А-ЯЁ«])/gu)) out.push({ group: 'proc', rule: 'proof.runon', s: m.index!, e: m.index! + 1, repl: ['\n\n'] });
+  return out;
+}
+
 /** Every fault the annotation allows, before the seed chooses. */
 export function faultPool(ann: AnnotatedText): Fault[] {
   const pool: Fault[] = [];
@@ -66,6 +108,7 @@ export function faultPool(ann: AnnotatedText): Fault[] {
   }
   for (const site of ann.inserts) pool.push({ group: 'punct-insert', rule: site.rule, s: site.at, e: site.at, repl: [site.mark] });
   pool.push(...typographyFaults(ann.text));
+  pool.push(...processFaults(ann.text));
   return pool;
 }
 

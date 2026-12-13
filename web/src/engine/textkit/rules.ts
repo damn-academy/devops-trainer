@@ -2,11 +2,11 @@
 // every spelling and grammar candidate and every typography fault carries one
 // of these codes; the trainers show the title after a check, and courses link
 // a code to the lesson that teaches it. A code is a dotted path: the first
-// part is the area (punct, orth, gram, typo), so a prefix selects a family.
+// part is the area (punct, orth, gram, typo, proof), so a prefix selects a family.
 
 import { bi, type Bi } from '../../core/i18n';
 
-export type RuleArea = 'punct' | 'orth' | 'gram' | 'typo';
+export type RuleArea = 'punct' | 'orth' | 'gram' | 'typo' | 'proof';
 
 export interface Rule {
   code: string;
@@ -105,6 +105,15 @@ export const RULES: Rule[] = [
   r('typo.minus', 'знак минуса, а не дефис, перед отрицательным числом', 'The minus sign before a negative number'),
   r('typo.hyphen', 'дефис внутри слова, а не тире', 'A hyphen inside a word, not a dash'),
   r('typo.space', 'обычный пробел там, где строку можно разорвать', 'An ordinary space where a line may break'),
+  // Typesetting faults that proofreading marks fix (module 7, the proof.marks trainer)
+  r('proof.transpose', 'переставлены соседние буквы: знак перестановки', 'Two neighbouring letters transposed: the transposition mark'),
+  r('proof.letter', 'пропущена буква: знак замены соседней буквы или знак вставки', 'A letter left out: the replacement mark on the neighbouring letter or the insertion mark'),
+  r('proof.split', 'слово разбито пробелом: знак сводки, то есть «убрать пробел»', 'A word split by a space: the close-up mark'),
+  r('proof.join', 'два слова набраны слитно: знак «вставить пробел»', 'Two words run together: the mark that inserts a space'),
+  r('proof.double', 'слово набрано дважды: знак выкидки', 'A word set twice: the deletion mark'),
+  r('proof.case', 'предложение начато со строчной буквы: знак замены строчной буквы прописной', 'A sentence opening with a lowercase letter: the capital-letter mark'),
+  r('proof.para', 'пропущен абзац: знак абзаца перед первым словом нового абзаца', 'A paragraph break missing: the new-paragraph mark before the first word'),
+  r('proof.runon', 'лишний абзац: знак «в подбор» от конца одного абзаца к началу следующего', 'A wrong paragraph break: the run-on mark from the end of one paragraph to the start of the next'),
 ];
 
 
@@ -149,6 +158,14 @@ const SHORT: Record<string, string> = {
   'punct.sign': 'знак при числе',
   'punct.list': 'конец пункта перечня',
   'punct.list-number': 'номер пункта',
+  'proof.transpose': 'перестановка',
+  'proof.letter': 'пропущена буква',
+  'proof.split': 'убрать пробел',
+  'proof.join': 'вставить пробел',
+  'proof.double': 'выкидка',
+  'proof.case': 'прописная буква',
+  'proof.para': 'абзац',
+  'proof.runon': 'в подбор',
 };
 for (const rule of RULES) if (SHORT[rule.code]) rule.short = bi(SHORT[rule.code], rule.title.en);
 

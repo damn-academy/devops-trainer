@@ -1,0 +1,3 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "растут пальмы‸, древовидные", rule: punct.homogeneous }

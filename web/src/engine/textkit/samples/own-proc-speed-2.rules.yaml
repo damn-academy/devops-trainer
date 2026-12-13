@@ -1,0 +1,5 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "тариф дешевле‸, разница", rule: punct.subordinate }
+  - { at: "не уверены‸, какой", rule: punct.subordinate }
+  - { at: "тариф выбрать‸, позвоните", rule: punct.subordinate }
