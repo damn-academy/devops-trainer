@@ -114,7 +114,7 @@ export const S = {
   round: bi('Круг {n} из 3', 'Round {n} of 3'),
   roundHints: [bi('Подсказка: ключевые слова', 'Prompt: the key words'), bi('Подсказка: первые буквы', 'Prompt: first letters'), bi('Без подсказки', 'No prompt')],
   yourReply: bi('Ваш ответ', 'Your reply'),
-  missingUnits: bi('В ответе не хватает: {list}.', 'Missing: {list}.'),
+  missingUnits: bi('Чего ещё нет в ответе — {list}.', 'Not in your reply yet — {list}.'),
   replyOk: bi('Ответ подходит.', 'That works.'),
   model: bi('Как сказал герой', 'What the character said'),
   roundDone: bi('Круг пройден.', 'Round complete.'),

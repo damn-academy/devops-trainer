@@ -91,18 +91,18 @@ export const DIALOGUE_M4: DialogueLine[] = [
   { clip: 'dlg-m4-01', speaker: 'emma', text: 'George, can I ask you something? What would you do if you didn’t have to work?' },
   { clip: 'dlg-m4-02', speaker: 'george', text: 'If I didn’t have to work, I’d travel for a year. I’d start in South America.', keys: ['didn’t have to work', 'travel', 'a year', 'start'], units: [
     u('воображаемое условие: if + прошедшая форма (if I didn’t have to work)', 'the imagined condition: if + past form (if I didn’t have to work)', [IF_PAST]),
-    u('результата воображаемой ситуации: I’d или would + глагол (I’d travel)', 'the result: I’d or would + verb (I’d travel)', [], [WOULD]),
+    u('результат воображаемой ситуации: I’d или would + глагол (I’d travel)', 'the result: I’d or would + verb (I’d travel)', [], [WOULD]),
   ] },
   { clip: 'dlg-m4-03', speaker: 'emma', text: 'Really? Would you miss Lisbon?' },
   { clip: 'dlg-m4-04', speaker: 'george', text: 'Of course I would. If I lived somewhere else, I’d miss the light and the food here.', keys: ['of course', 'lived somewhere else', 'miss', 'light', 'food'], units: [
     u('воображаемое условие: if + прошедшая форма (if I lived)', 'the imagined condition: if + past form (if I lived)', [IF_PAST]),
-    u('результата воображаемой ситуации: I’d miss', 'the result: I’d miss', [], [WOULD]),
+    u('результат воображаемой ситуации: I’d miss', 'the result: I’d miss', [], [WOULD]),
   ] },
   { clip: 'dlg-m4-05', speaker: 'emma', text: 'I know what you mean. Is there anything you’d change about your life here?' },
   { clip: 'dlg-m4-06', speaker: 'george', text: 'I wish I spoke Portuguese as well as you do. If I knew more words, I’d talk to my neighbours more.', keys: ['wish', 'spoke Portuguese', 'knew more words', 'talk to my neighbours'], units: [
-    u('сожаления о настоящем: wish + прошедшая форма (I wish I spoke)', 'a wish about now: wish + past form (I wish I spoke)', [WISH_PAST]),
+    u('сожаление о настоящем: wish + прошедшая форма (I wish I spoke)', 'a wish about now: wish + past form (I wish I spoke)', [WISH_PAST]),
     u('воображаемое условие: if + прошедшая форма (if I knew more words)', 'the imagined condition: if + past form (if I knew more words)', [IF_PAST]),
-    u('результата воображаемой ситуации: I’d + глагол (I’d talk)', 'the result: I’d + verb (I’d talk)', [], [WOULD]),
+    u('результат воображаемой ситуации: I’d + глагол (I’d talk)', 'the result: I’d + verb (I’d talk)', [], [WOULD]),
   ] },
   { clip: 'dlg-m4-07', speaker: 'emma', text: 'Your Portuguese isn’t bad! But my mum keeps asking when I’m coming home. What would you do if you were me?' },
   { clip: 'dlg-m4-08', speaker: 'george', text: 'If I were you, I’d invite her to Lisbon for a few weeks in the spring.', keys: ['if I were you', 'invite her', 'a few weeks', 'spring'], units: [
@@ -166,8 +166,8 @@ export const WRITE_ANYWHERE: WriteTask = {
   watch: 'conditional',
   needs: [
     u('воображаемое условие: if + прошедшая форма (If I could live anywhere…)', 'an imagined condition: if + past form (If I could live anywhere…)', [IF_PAST]),
-    u('результата воображаемой ситуации: I’d или would + глагол', 'the result: I’d or would + verb', [], [WOULD]),
-    u('сожаления о настоящем: I wish + прошедшая форма', 'a wish about now: I wish + past form', [WISH_PAST]),
+    u('результат воображаемой ситуации: I’d или would + глагол', 'the result: I’d or would + verb', [], [WOULD]),
+    u('сожаление о настоящем: I wish + прошедшая форма', 'a wish about now: I wish + past form', [WISH_PAST]),
   ],
   rubric: {
     id: 'write-anywhere',
@@ -197,8 +197,8 @@ export const WRITE_CHECK_M4: WriteTask = {
   watch: 'conditional',
   // The question already has the if part, so a natural answer starts with the result: I'd go to Japan because…
   needs: [
-    u('результата воображаемой ситуации: I’d или would + глагол (I’d go…)', 'the result: I’d or would + verb (I’d go…)', [], [WOULD]),
-    u('сожаления о настоящем: I wish + прошедшая форма', 'a wish about now: I wish + past form', [WISH_PAST]),
+    u('результат воображаемой ситуации: I’d или would + глагол (I’d go…)', 'the result: I’d or would + verb (I’d go…)', [], [WOULD]),
+    u('сожаление о настоящем: I wish + прошедшая форма', 'a wish about now: I wish + past form', [WISH_PAST]),
   ],
   rubric: {
     id: 'write-check-m4',
