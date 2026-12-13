@@ -184,7 +184,7 @@ describe('first review pass: findings kept as tests', () => {
 
   it('quotes the slip as the learner typed it', () => {
     const r = checkReply('If I’ll see her, I tell you.', line('dlg-m4-10'), 'conditional');
-    expect(r.conditional?.phrase).toBe('If I’ll see');
+    expect(!r.ok && r.conditional?.phrase).toBe('If I’ll see');
   });
 
   it('accepts a natural free answer that starts with the result', () => {
