@@ -14,7 +14,7 @@ import { exchange, type Exchange, type ExchangeAi } from './exchange';
 import { css } from './widget';
 import { STYLE_TEXT } from './explain';
 import { T, nplural, tx } from './strings';
-import { D, q } from './drill-strings';
+import { D, W, q } from './drill-strings';
 import { prose } from './world';
 import { words } from '../quiz/rubric';
 
@@ -170,7 +170,8 @@ export function mountDrill(el: HTMLElement, props: unknown, ctx: WidgetCtx): Mou
 
 // ── Shared: a rubric grade from the learner's AI ─────────────────────────────
 
-export function rubricBlock(rubric: Rubric, prompt: string, text: string, service: ExchangeAi, into: HTMLElement): Exchange {
+/** The AI's grade by the rubric; `onGraded` learns whether every criterion reached the rubric's pass mark. */
+export function rubricBlock(rubric: Rubric, prompt: string, text: string, service: ExchangeAi, into: HTMLElement, onGraded?: (passed: boolean) => void): Exchange {
   let ex: Exchange | undefined;
   const graded = (answer: string) => {
     const g = parseGrader(answer);
@@ -186,6 +187,9 @@ export function rubricBlock(rubric: Rubric, prompt: string, text: string, servic
       const sc = scores.find((x) => x.id === c.id);
       return h('li', {}, `${tx(c.title)}: ${sc ? sc.score : 0}/3`, sc?.lowered ? ` (${tx(D.quoteNotFound)})` : '', sc?.note ? ` — ${sc.note}` : '');
     })));
+    const passed = rubric.criteria.every((c) => (scores.find((x) => x.id === c.id)?.score ?? 0) >= rubric.pass);
+    into.append(h('p', {}, h('strong', {}, tx(passed ? W.gradePassed : W.gradeLow))));
+    onGraded?.(passed);
   };
   ex = exchange(prompt, graded, service, 1200);
   return ex;
@@ -230,9 +234,9 @@ export function mountHeadline(el: HTMLElement, _props: unknown, ctx: WidgetCtx, 
         button(tx(D.hlCheck), () => {
           const r = checkHeadline(item, input.value);
           result.replaceChildren(h('p', {}, h('strong', {}, tx(r.passed ? T.passed : T.notPassed))), h('ul', {}, ...headlineLines(item, r)));
-          if (r.passed && !completed) { completed = true; ctx.complete(); }
+          if (r.passed) result.append(h('p.small', {}, tx(W.gradeNext)));
           ex?.dispose();
-          ex = rubricBlock(HEADLINE_RUBRIC, rubricPrompt(HEADLINE_RUBRIC, GRADER_TEXT[language()].headline, [GRADER_TEXT[language()].story, item.story], input.value, language()), input.value, service, result);
+          ex = rubricBlock(HEADLINE_RUBRIC, rubricPrompt(HEADLINE_RUBRIC, GRADER_TEXT[language()].headline, [GRADER_TEXT[language()].story, item.story], input.value, language()), input.value, service, result, (ok) => { if (ok && r.passed && !completed) { completed = true; ctx.complete(); } });
           result.append(ex.el);
         }),
         button(tx(D.otherStory), () => { index = (index + 1) % HEADLINES.length; draw(); })),
@@ -317,10 +321,10 @@ export function mountStory(el: HTMLElement, _props: unknown, ctx: WidgetCtx, ser
       );
       // The second stage of the assignment updates the version that passed, kept apart from the draft.
       if (r.passed) save(`story.${STORY.id}.published`, { headline: hl.value, text: ta.value });
-      if (r.passed && !completed) { completed = true; ctx.complete(); }
+      if (r.passed) result.append(h('p.small', {}, tx(W.gradeNext)));
       ex?.dispose();
       const text = `${hl.value}\n\n${ta.value}`;
-      ex = rubricBlock(STORY_RUBRIC, rubricPrompt(STORY_RUBRIC, GRADER_TEXT[language()].storyWhat, [GRADER_TEXT[language()].materials, ...STORY.materials.map((m) => `${m.title}: ${m.text}`)], text, language()), text, service, result);
+      ex = rubricBlock(STORY_RUBRIC, rubricPrompt(STORY_RUBRIC, GRADER_TEXT[language()].storyWhat, [GRADER_TEXT[language()].materials, ...STORY.materials.map((m) => `${m.title}: ${m.text}`)], text, language()), text, service, result, (ok) => { if (ok && r.passed && !completed) { completed = true; ctx.complete(); } });
       result.append(ex.el);
     }),
     result,
