@@ -233,24 +233,24 @@ describe('typography trainer', () => {
 });
 
 describe('platform wiring', () => {
-  it('registers the trainers lazily and the hidden profession with modules 1 to 6', () => {
-    for (const id of ['proof.page', 'proof.punct', 'proof.typo', 'proof.layout', 'lab:proof']) expect(registry.widgets.has(id)).toBe(true);
+  it('registers the trainers lazily and the hidden profession with all seven modules', () => {
+    for (const id of ['proof.page', 'proof.punct', 'proof.typo', 'proof.layout', 'proof.marks', 'lab:proof']) expect(registry.widgets.has(id)).toBe(true);
     expect(productById('proofreader')).toMatchObject({ kind: 'profession', hidden: true });
     // The id `editor` stays free for the next profession, «Литературный редактор».
     expect(productById('editor')).toBeUndefined();
     const block = registry.blocks.get('proofreader')!;
     expect(block.hidden).toBe(true);
-    expect(block.modules!.map((m) => m.lessons.length)).toEqual([3, 4, 8, 8, 6, 6, 0]);
+    expect(block.modules!.map((m) => m.lessons.length)).toEqual([3, 4, 8, 8, 6, 6, 6]);
     expect(block.modules![2].lessons).toContain('proofreader.orth-practice');
     expect(block.modules![5].lessons).toContain('proofreader.typo-layout');
     expect(block.modules![3].lessons).toContain('proofreader.punct-practice');
     const page = professionPage('proofreader').el;
     expect([...page.querySelectorAll('.course-module h2')].map((x) => x.textContent).join(' ')).toContain('Пунктуация');
-    expect(page.querySelectorAll('.course-module.coming')).toHaveLength(1);
-    // Modules 1, 2 and 5 offer their check to an experienced proofreader before the lessons.
-    expect(page.querySelectorAll('.course-module p.small a[href^="#/exam/proofreader.m"]').length).toBe(3);
+    expect(page.querySelectorAll('.course-module.coming')).toHaveLength(0);
+    // Modules 1, 2, 5 and 7 offer their check to an experienced proofreader before the lessons.
+    expect(page.querySelectorAll('.course-module p.small a[href^="#/exam/proofreader.m"]').length).toBe(4);
     expect(page.querySelectorAll('.course-card:not(.course-exam)').length).toBe(block.lessons.length);
-    expect(page.querySelectorAll('.course-card.course-exam')).toHaveLength(3);
+    expect(page.querySelectorAll('.course-card.course-exam')).toHaveLength(4);
     expect(page.querySelector('.crumbs a')!.getAttribute('href')).toBe('#/professions');
   });
   it('gives every punctuation lesson a sample text that has marks of its rules', () => {
