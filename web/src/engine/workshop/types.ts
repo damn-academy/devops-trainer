@@ -79,6 +79,8 @@ export interface Stage<F extends GoalFacts> {
   isCommand(code: string): boolean;
   /** Types a command where the learner works (without running it) and focuses there. */
   type(command: string, run?: boolean): void;
+  /** Puts the keyboard focus back where the learner works (e.g. after closing a panel). */
+  focus?(): void;
   /** Tells the learner a goal was reached (e.g. a line in the stage's log). */
   announce(goal: string): void;
   /** Calls back with the name of a file the learner printed (e.g. with cat), so the shell can explain it. */

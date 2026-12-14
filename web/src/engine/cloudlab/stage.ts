@@ -112,7 +112,8 @@ export function cloudStage(text: CloudStageText): Stage<StepFacts> {
       };
       const makePane = (n: number, closable: boolean): PaneT => {
         const p: PaneT = new Pane({
-          title: text.terminal.replace('{n}', String(n)), shell: new LabShell(lab, splitArgs), prompt, fontSize: font, watchHint: text.watchHint,
+          title: text.terminal.replace('{n}', String(n)), shell: new LabShell(lab, splitArgs, n), prompt, fontSize: font, watchHint: text.watchHint,
+          ...(n === 1 ? { greeting: '\x1b[1mWelcome.\x1b[0m This is a real Kubernetes cluster in your browser tab. Type \x1b[1mhelp\x1b[0m for the commands.\r\n\r\n' } : {}),
           ...(closable ? { onClose: () => closeTerminal(p), closeLabel: text.closeTerminal } : {}),
         });
         p.onFocus = () => { active = p; };
@@ -160,14 +161,14 @@ export function cloudStage(text: CloudStageText): Stage<StepFacts> {
       const recent: string[] = [];
       say = (l: string) => {
         const line = plain(l);
-        if (!line.trim()) return;
+        // Raw cluster events ("Scheduled pod/orders-db-1 …") mean nothing in the bar; kubectl get events shows them.
+        if (!line.trim() || /^[A-Z][A-Za-z]+ [a-z]+\/\S+/.test(line)) return;
         recent.push(line);
         if (recent.length > 8) recent.shift();
         msg.textContent = `${text.lastMessage} ${line}`;
         msg.title = recent.join('\n');
       };
       for (const l of early.splice(0)) say(l);
-      main.write('\x1b[1mWelcome.\x1b[0m This is a real Kubernetes cluster in your browser tab. Type \x1b[1mhelp\x1b[0m for the commands.\r\n\r\n');
       lab.facts('shell', async () => ({ typed: typed.map((x) => x.line) }));
 
       // ── Nodes bar ──
@@ -212,6 +213,10 @@ export function cloudStage(text: CloudStageText): Stage<StepFacts> {
         p.type(cmd);
         p.focus();
       } else p.type(cmd, run);
+    },
+
+    focus() {
+      (active ?? panes[0])?.focus();
     },
 
     announce(goal) {

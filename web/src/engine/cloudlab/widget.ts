@@ -8,7 +8,6 @@
 // command names stay English in both languages.
 
 import { bi, t } from '../../core/i18n';
-import { productById } from '../../core/products';
 import type { Mounted } from '../../core/types';
 import { manifest } from '../workshop/manifest';
 import { mountWorkshop, secondsBetween } from '../workshop/shell';
@@ -38,7 +37,6 @@ function recap(done: Map<string, number>): Recap {
   };
 }
 
-const product = productById('kubernetes-in-90-minutes');
 
 /** Each annotated file opens in the drawer when the learner prints it with cat. */
 const FILES: Record<string, { title: ReturnType<typeof bi>; widget: WorkshopWidget }> = Object.fromEntries(Object.keys(ANNOTATED).map((name) => [name, {
@@ -50,8 +48,7 @@ export const CLOUD_WORKSHOP: WorkshopDef<StepFacts> = {
   landing: {
     title: bi("Kubernetes за 90 минут: namespaces, reconcile loop, операторы, автомасштабирование и GitOps", 'Kubernetes in 90 minutes: namespaces, the reconcile loop, operators, autoscaling and GitOps'),
     intro: bi("Воркшоп идёт на живом кластере Kubernetes, который работает в этой вкладке браузера: три узла, оператор баз данных, GitOps и автомасштабирование. Вы построите маленькое облако для приложения DuckEats, нагрузите его, выключите один из узлов, удалите всё и восстановите. Работать вы будете в терминале, и к каждой команде и каждой строке YAML есть объяснение.", 'The workshop runs on a live Kubernetes cluster inside this browser tab, with three nodes, a database operator, GitOps and autoscaling. You build a small cloud for the DuckEats app, load it, power off a node, delete everything and bring it back. Everything happens in the terminal, and every command and every line of YAML comes with an explanation.'),
-    learn: product?.workshop?.learn,
-    learnTitle: bi("Что вы узнаете", 'What you will learn'),
+    // The product page (Start leads here from it) already lists what the session teaches.
     planTitle: bi("Как устроены 90 минут", 'How the 90 minutes go'),
     note: bi("При первом запуске лаборатория загружает около 25 МБ и занимает около 1,5 ГБ памяти, поэтому закройте другие тяжёлые вкладки. После этого она работает и без интернета. Удобнее всего проходить её в браузере на ноутбуке.", 'The first start downloads about 25 MB and needs about 1.5 GB of memory, so close other heavy tabs. After that the lab also works offline. A desktop browser on a laptop works best.'),
     start: bi("Запустить лабораторию", 'Start the lab'),

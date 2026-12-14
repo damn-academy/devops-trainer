@@ -1,13 +1,15 @@
 /* The Kubernetes stage of the cloud workshop: the nodes bar and the terminal panes on the right of the workshop shell (engine/workshop). */
 .cl-work { display: flex; flex-direction: column; min-width: 0; min-height: 0; gap: .4rem; }
-.cl-bar { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
-.cl-spacer { flex: 1; }
-.cl-nodes { display: flex; gap: .4rem; }
+/* One row of fixed height: the message takes what is left and is cut, so the terminals never move. */
+.cl-bar { display: flex; align-items: center; gap: .5rem; flex-wrap: nowrap; min-height: 2rem; }
+.cl-bar > .btn { flex: none; }
+.cl-spacer { flex: none; }
+.cl-nodes { display: flex; gap: .4rem; flex: none; }
 .cl-node { font-family: var(--mono, monospace); font-size: .82rem; padding: .15rem .5rem; border-radius: 5px; border: 1px solid var(--line); }
 .cl-node[data-state="ready"] b { color: var(--c-ok); }
 .cl-node[data-state="notready"] b, .cl-node[data-state="off"] b { color: var(--c-err); }
 .cl-node[data-state="off"] { background: var(--c-err-bg); }
-.cl-msg { color: var(--ink-2); max-width: 28rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-msg { color: var(--ink-2); flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* One terminal fills the area; two stack; three put terminal 1 on top and 2 and 3 side by side below it. */
 .cl-panes { flex: 1; min-height: 0; display: grid; gap: .4rem; grid-template: 1fr / 1fr; }
 .cl-panes[data-count="2"] { grid-template: 1fr 1fr / 1fr; }

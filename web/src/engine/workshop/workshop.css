@@ -1,13 +1,13 @@
 /* The workshop shell: the landing, then the parts on the left and the stage on the right. Fits 1280×800 and scales up on a projector.
    The class names keep the cl- prefix of the first workshop so its stage and tests stay unchanged. */
 .cl-landing { max-width: 44rem; margin: 2rem auto; display: flex; flex-direction: column; gap: 1rem; }
-.cl-landing h1 { margin: 0; }
+.cl-landing h1 { margin: 0; overflow-wrap: anywhere; hyphens: auto; }
 .cl-start { align-self: flex-start; font-size: 1.1rem; padding: .7rem 1.4rem; }
 .cl-status { font-family: var(--mono, monospace); }
 
 .cl-ws { display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; gap: .6rem; height: calc(100dvh - 5.5rem); min-height: 540px; }
 .cl-steps { overflow-y: auto; padding: .2rem .8rem .8rem 0; border-right: 1px solid var(--line); font-size: .92rem; line-height: 1.45; }
-.cl-parts { display: flex; gap: .3rem; position: sticky; top: 0; background: var(--bg); padding: .3rem 0; z-index: 1; }
+.cl-parts { display: flex; flex-wrap: wrap; gap: .3rem; position: sticky; top: 0; background: var(--bg, #fff); padding: .5rem 0 .3rem; margin-top: -.2rem; z-index: 3; box-shadow: 0 1px 0 var(--line); }
 .cl-part-tab { width: 2rem; height: 2rem; border-radius: 50%; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 600; }
 .cl-part-tab[aria-current="step"] { background: var(--focus); color: #fff; border-color: var(--focus); }
 .cl-part-tab[data-done="1"]:not([aria-current]) { background: var(--c-ok-bg); border-color: var(--c-ok); }
@@ -16,7 +16,9 @@
 .cl-prose > p { margin: 0 0 .35rem; }
 .cl-list { margin: .25rem 0 .5rem; padding-left: 1.1rem; }
 .cl-list li { margin: .3rem 0; }
-.cl-cmd { font-family: var(--mono, monospace); font-size: .85em; padding: .05rem .35rem; margin: 0 .1rem; border: 1px solid var(--line-2); border-radius: 4px; background: var(--bg-2); color: var(--ink); cursor: pointer; text-align: left; }
+/* Short code never breaks at its hyphens; a long command button sits as one block next to its list marker. */
+.cl-prose code, .cl-hint code, .ws-an-note code, .ws-pop code { white-space: nowrap; }
+.cl-cmd { white-space: normal; overflow-wrap: anywhere; vertical-align: top; font-family: var(--mono, monospace); font-size: .85em; padding: .05rem .35rem; margin: 0 .1rem; border: 1px solid var(--line-2); border-radius: 4px; background: var(--bg-2); color: var(--ink); cursor: pointer; text-align: left; }
 .cl-cmd:hover, .cl-cmd:focus-visible { border-color: var(--focus); }
 .cl-goals { list-style: none; padding: 0; margin: .4rem 0 1rem; display: flex; flex-direction: column; gap: .3rem; }
 .cl-goal { display: flex; align-items: center; gap: .5rem; width: 100%; text-align: left; background: none; border: 1px solid var(--line); border-radius: 6px; padding: .4rem .5rem; color: var(--ink); cursor: pointer; font: inherit; }
@@ -41,8 +43,10 @@
 .cl-answer { margin-top: .3rem; padding: .3rem .5rem; border-left: 3px solid var(--focus); background: var(--bg-2); }
 
 /* The drawer that shows a file line by line after the learner prints it with cat. */
-.cl-drawer { position: sticky; bottom: 0; margin: .6rem 0; padding: .4rem .5rem .5rem; background: var(--surface, var(--bg)); border: 1px solid var(--focus); border-radius: 8px; box-shadow: 0 -4px 12px rgba(0, 0, 0, .08); max-height: 55vh; overflow-y: auto; z-index: 2; }
-.cl-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .3rem; }
+.cl-drawer { position: sticky; top: 2.6rem; bottom: 0; margin: .6rem 0; padding: .4rem .5rem .5rem; background: var(--surface, var(--bg)); border: 1px solid var(--focus); border-radius: 8px; box-shadow: 0 -4px 12px rgba(0, 0, 0, .08); max-height: 55vh; overflow-y: auto; z-index: 2; }
+.cl-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: -.4rem -.5rem .3rem; padding: .4rem .5rem .2rem; position: sticky; top: -.4rem; background: var(--surface, var(--bg)); z-index: 1; }
+/* Long manifest lines wrap inside the drawer instead of being cut at its edge. */
+.cl-drawer .ws-mf-line { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* The command popover: one role and one note per part of the command. */
 .ws-pop { position: fixed; z-index: 50; max-width: 26rem; padding: .5rem .7rem; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface, var(--bg)); color: var(--ink); box-shadow: 0 6px 24px rgba(0, 0, 0, .18); font: .85rem/1.4 var(--font-ui, sans-serif); }
@@ -88,9 +92,19 @@
 .ws-lifecycle { margin: .6rem 0; padding: .5rem; border: 1px solid var(--line); border-radius: 8px; }
 .ws-lc-objects { display: flex; flex-wrap: wrap; gap: .35rem; margin: .3rem 0; }
 .ws-lc-obj, .ws-lc-db { display: inline-flex; flex-direction: column; align-items: flex-start; gap: .05rem; padding: .25rem .45rem; border: 1px solid var(--line-2); border-radius: 6px; font-size: .8rem; transition: opacity .3s, border-color .3s; }
+.ws-lc-obj, .ws-lc-db { background: var(--surface, var(--bg)); color: var(--ink); font-family: inherit; text-align: left; cursor: pointer; }
+.ws-lc-obj:hover, .ws-lc-db:hover, .ws-lc-obj:focus-visible, .ws-lc-db:focus-visible, .ws-lc-obj[aria-pressed="true"], .ws-lc-db[aria-pressed="true"] { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
 .ws-lc-obj[data-on="0"] { opacity: .35; border-style: dashed; }
+.ws-lc-repl[data-on="1"] { color: var(--focus) !important; font-weight: 600; }
+.ws-lc-repl[data-on="0"] { text-decoration: line-through; }
+.ws-lc-step { display: flex; gap: .4rem; align-items: center; background: none; border: 0; padding: .05rem 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.ws-lc-step:hover, .ws-lc-step:focus-visible, .ws-lc-step[aria-pressed="true"] { text-decoration: underline; }
+.ws-lc-card { position: relative; margin: .4rem 0 0; padding: .45rem 2rem .5rem .6rem; border-left: 3px solid var(--focus); background: var(--bg-2); font-size: .85rem; }
+.ws-lc-card p { margin: 0 0 .35rem; }
+.ws-lc-close { position: absolute; top: .2rem; right: .2rem; }
+.ws-lc-type code { white-space: nowrap; }
 .ws-lc-obj small, .ws-lc-db small { color: var(--ink-2); font-size: .72rem; }
-.ws-lc-db { font-family: var(--mono, monospace); }
+.ws-lc-db { font-family: var(--mono, monospace) !important; }
 .ws-lc-db[data-primary="1"] { border-color: var(--c-ok); background: var(--c-ok-bg); }
 .ws-lc-db[data-off="1"] { opacity: .45; background: var(--c-err-bg); border-color: var(--c-err); }
 .ws-lc-icon { font-size: 1rem; line-height: 1; }

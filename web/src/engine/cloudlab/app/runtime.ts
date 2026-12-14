@@ -97,12 +97,15 @@ export class DuckEatsRuntime {
     let s = this.pods.get(name);
     if (!s) {
       s = { name, node: '', phase: '', ready: false, serving: false, requestMilli: 0, limitMilli: 0, counter: new RateCounter(this.deps.now), pod, log: [] };
-      this.logLine(s, `duckeats 1.0 starting on node ${pod.spec?.nodeName ?? '?'}`);
-      this.logLine(s, 'reading DATABASE_URL from the environment (secret orders-db-app, key uri)');
       this.pods.set(name, s);
     }
     s.pod = pod;
     s.node = pod.spec?.nodeName ?? '';
+    // The program starts once the scheduler has put the pod on a node, so the log names it.
+    if (!s.log.length && s.node) {
+      this.logLine(s, `duckeats 1.0 starting on node ${s.node}`);
+      this.logLine(s, 'reading DATABASE_URL from the environment (secret orders-db-app, key uri)');
+    }
     s.phase = pod.metadata.deletionTimestamp ? 'Terminating' : pod.status?.phase ?? 'Pending';
     s.requestMilli = sumCpu(pod, 'requests');
     s.limitMilli = sumCpu(pod, 'limits');
