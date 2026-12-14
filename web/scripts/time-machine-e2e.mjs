@@ -83,22 +83,22 @@ async function solveTask(browser, devQuery, task, v, available) {
   if (!ready) { await page.screenshot({ path: path.join(shots, `task-${task}-${v}-failed.png`) }); await page.close(); return; }
   await page.waitForFunction(() => document.querySelectorAll('.tm-ready[data-ready="True"]').length === 3, null, { timeout: 120_000 }).catch(() => undefined);
   const term = page.locator('.tm-panes .cl-pane').first();
-  const chip = async (re) => {
-    const cmd = (await page.locator('.tm-task-main .tm-cmd').evaluateAll((els) => els.map((e) => e.dataset.cmd))).find((c) => re.test(c));
-    await page.locator(`.tm-task-main .tm-cmd[data-cmd="${cmd}"]`).click();
-    await page.waitForTimeout(300);
-    await page.keyboard.press('Enter');
-    log({ task, version: v, ran: cmd });
-    return cmd;
-  };
-  const goal = (id, ms = 120_000) => page.waitForSelector(`.tm-goal[data-goal="${id}"][data-met="1"]`, { timeout: ms }).then(() => true, () => false);
-  await chip(/^kubectl create /);
-  for (const id of ['exists', 'three', 'spread']) {
+  const goal = (id, ms = 180_000) => page.waitForSelector(`.tm-goal[data-goal="${id}"][data-met="1"]`, { timeout: ms }).then(() => true, () => false);
+  // The goals in their order; a chip marked with a goal's id (TaskCommand.goal) brings it about.
+  const ids = await page.locator('.tm-task-main .tm-goal').evaluateAll((els) => els.map((e) => e.dataset.goal));
+  for (const id of ids) {
+    const chips = page.locator(`.tm-task-main .tm-cmd[data-goal="${id}"]`);
+    for (let i = 0; i < await chips.count(); i++) {
+      const cmd = await chips.nth(i).getAttribute('data-cmd');
+      await chips.nth(i).click();
+      await page.waitForTimeout(800);
+      await page.keyboard.press('Enter');
+      log({ task, version: v, ran: cmd });
+      await page.waitForTimeout(1500);
+    }
     const ok = await goal(id);
     expect(ok, `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
   }
-  await chip(/^kubectl scale /);
-  expect(await goal('scaled', 60_000), `task ${task} at ${v}: goal scaled ticked`, { seen: await page.locator('.tm-goal[data-goal="scaled"]').innerText() });
   expect(await page.locator('.tm-goals[data-done="1"]').count() === 1, `task ${task} at ${v}: all goals met`, { ms: Date.now() - ts });
   log({ task, version: v, terminal: (await term.locator('.xterm-rows').innerText()).split('\n').filter(Boolean).slice(-8) });
   await page.screenshot({ path: path.join(shots, `task-${task}-${v}-desktop.png`), fullPage: true });
@@ -199,8 +199,10 @@ try {
   if (process.env.ONLY !== 'versions') {
     const available = new Set(versionsAvailable());
     const wanted = (process.env.TASK_VERSIONS ?? 'v1.6,v1.19,v1.37').split(',').filter((v) => available.has(v));
-    for (const v of wanted) await solveTask(browser, devQuery, 'replicas', v, available);
-    if (wanted.length >= 2) await comparePage(browser, devQuery, 'replicas', wanted[0], wanted.at(-1));
+    for (const task of (process.env.TASKS ?? 'replicas').split(',')) {
+      for (const v of wanted) await solveTask(browser, devQuery, task, v, available);
+      if (wanted.length >= 2 && task === 'replicas') await comparePage(browser, devQuery, task, wanted[0], wanted.at(-1));
+    }
   }
 } finally {
   await browser.close();

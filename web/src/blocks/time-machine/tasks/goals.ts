@@ -9,6 +9,10 @@ import type { Goal, GoalCheck, Labels } from './types';
 export interface GoalResult {
   met: boolean;
   seen?: Bi;
+  /** The goal was met in this or an earlier round. */
+  ever?: boolean;
+  /** What a stateful check (recovers) remembers between rounds. */
+  memo?: { names: string[]; lost: boolean };
 }
 
 export function matchesLabels(view: ObjectView, labels?: Labels): boolean {
@@ -40,7 +44,30 @@ function cached(facts: Facts): Facts {
   };
 }
 
-export async function evaluate(check: GoalCheck, facts: Facts): Promise<GoalResult> {
+const terminating = (v: ObjectView) => !!(v.raw as { metadata?: { deletionTimestamp?: string } }).metadata?.deletionTimestamp;
+
+/** Parses the labels of a {pod:key=value,...} placeholder. */
+function parseLabels(s: string): Labels {
+  return Object.fromEntries(s.split(',').filter(Boolean).map((p) => p.split('=') as [string, string]));
+}
+
+/**
+ * Puts the names of running pods into the {pod:key=value,...} placeholders
+ * of a command line; a placeholder with no matching pod stays as it is.
+ */
+export async function fillPods(cmd: string, facts: Facts): Promise<string> {
+  const holes = [...cmd.matchAll(/\{pod:([^}]*)\}/g)];
+  if (!holes.length) return cmd;
+  const pods = (await facts.list('Pod')).filter((p) => p.phase === 'Running' && !terminating(p)).sort((a, b) => a.name.localeCompare(b.name));
+  let out = cmd;
+  for (const [hole, sel] of holes) {
+    const pod = pods.find((p) => matchesLabels(p, parseLabels(sel)));
+    if (pod) out = out.replace(hole, pod.name);
+  }
+  return out;
+}
+
+export async function evaluate(check: GoalCheck, facts: Facts, prev?: GoalResult): Promise<GoalResult> {
   const inNs = (v: ObjectView, ns?: string) => !ns || (v.namespace ?? 'default') === ns;
   switch (check.type) {
     case 'exists': {
@@ -73,6 +100,21 @@ export async function evaluate(check: GoalCheck, facts: Facts): Promise<GoalResu
       const r = await facts.run(check.cmd);
       return { met: r.code === check.code, seen: bi(`код выхода ${r.code}`, `exit code ${r.code}`) };
     }
+    case 'recovers': {
+      const live = (await facts.list('Pod')).filter((v) => inNs(v, check.namespace) && matchesLabels(v, check.labels) && !terminating(v));
+      const names = live.map((v) => v.name);
+      const before = prev?.memo ?? { names: [], lost: false };
+      const lost = before.lost || before.names.some((n) => !names.includes(n));
+      const memo = { names: [...new Set([...before.names, ...names])], lost };
+      const running = live.filter((v) => v.phase === 'Running').length;
+      if (prev?.met) return { ...prev, memo };
+      if (!lost) return { met: false, memo, seen: bi('ни одна копия пока не удалена', 'no copy has been deleted yet') };
+      return {
+        met: running >= check.count,
+        memo,
+        seen: running >= check.count ? bi(`после удаления снова работает ${running}`, `${running} running again after the deletion`) : bi(`после удаления работает ${running} из ${check.count}`, `${running} of ${check.count} running after the deletion`),
+      };
+    }
   }
 }
 
@@ -89,11 +131,20 @@ export async function evaluateGoals(goals: Goal[], facts: Facts, o: { commands: 
       out.set(g.id, previous?.get(g.id) ?? { met: false });
       continue;
     }
+    const prev = previous?.get(g.id);
+    let r: GoalResult;
     try {
-      out.set(g.id, await evaluate(g.check, f));
+      r = await evaluate(g.check, f, prev);
     } catch (e) {
-      out.set(g.id, { met: false, seen: bi(`не удалось проверить: ${String(e)}`, `could not check: ${String(e)}`) });
+      r = { met: false, seen: bi(`не удалось проверить: ${String(e)}`, `could not check: ${String(e)}`) };
     }
+    if (g.after) {
+      // Stays met once met; counts only after the other goal was met.
+      if (prev?.met) r = { ...r, met: true, seen: prev.seen };
+      else if (!(out.get(g.after)?.ever || previous?.get(g.after)?.ever)) r = { ...r, met: false, seen: bi('сначала нужна предыдущая цель', 'the goal before it comes first') };
+    }
+    r.ever = r.met || !!prev?.ever;
+    out.set(g.id, r);
   }
   return out;
 }

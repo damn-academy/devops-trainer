@@ -13,7 +13,7 @@ import { compareVersions, versionById, VERSIONS } from '../src/blocks/time-machi
 import { axisIndex, previousStop, snapIndex, stopAt, taskById, TASKS } from '../src/blocks/time-machine/tasks';
 import { lineDiff } from '../src/blocks/time-machine/tasks/diff';
 import { apiFacts, type Facts, type ObjectView } from '../src/blocks/time-machine/tasks/facts';
-import { evaluate, evaluateGoals, getPath } from '../src/blocks/time-machine/tasks/goals';
+import { evaluate, evaluateGoals, fillPods, getPath } from '../src/blocks/time-machine/tasks/goals';
 import type { Http } from '../src/engine/time-machine/nodes/kubelet';
 
 const FIX = path.join(__dirname, 'fixtures/time-machine');
@@ -68,17 +68,36 @@ describe('time machine task data', () => {
     // tm-v1.6-native "create -f deploy-apps-v1.yaml"; tm-v1.16-native "create deployment web --image=nginx --replicas=3"
     expect(new RegExp(v116.expect).test('Error from server (BadRequest): error when creating "/root/web.yaml": Deployment in version "v1" cannot be handled as a Deployment: no kind "Deployment" is registered for version "apps/v1"')).toBe(true);
     expect(new RegExp(v119.expect).test('Error: unknown flag: --replicas\n')).toBe(true);
+    // The v0.4 sandbox shell (engine/time-machine/shell.ts) answers for a CLI the version does not ship.
+    const v10 = replicas.stops.find((s) => s.version === 'v1.0')!.failsBefore!;
+    expect(new RegExp(v10.expect).test('kubectl: command not found. Kubernetes v0.4 ships kubecfg.\n')).toBe(true);
+    // tm-v1.6-native "create -f web.yaml" (apps/v1) for the rollout task.
+    const r19 = taskById('rollout')!.stops.find((s) => s.version === 'v1.9')!.failsBefore!;
+    expect(new RegExp(r19.expect).test('Error from server (BadRequest): error when creating "/root/web.yaml": Deployment in version "v1" cannot be handled as a Deployment: no kind "Deployment" is registered for version "apps/v1"')).toBe(true);
+    // tm-v1.7-native "create -f /tmp/tsc-web.yaml" (apps/v1beta1 with topologySpreadConstraints).
+    const s19 = taskById('scheduling')!.stops.find((s) => s.version === 'v1.19')!.failsBefore!;
+    expect(new RegExp(s19.expect).test('error: error validating "/tmp/tsc-web.yaml": error validating data: found invalid field topologySpreadConstraints for v1.PodSpec; if you choose to ignore these errors, turn validation off with --validate=false')).toBe(true);
+  });
+  it('every goal a chip names exists, and goals with after name an earlier goal', () => {
+    for (const task of TASKS) for (const stop of task.stops) {
+      const ids = stop.goals.map((g) => g.id);
+      for (const c of stop.commands) if (c.goal) expect(ids, `${task.id} ${stop.version} ${c.cmd}`).toContain(c.goal);
+      stop.goals.forEach((g, i) => { if (g.after) expect(ids.slice(0, i), `${task.id} ${stop.version} ${g.id}`).toContain(g.after); });
+      // Every goal that needs an action has a chip, so the browser test can solve the stop.
+      expect(stop.commands.some((c) => c.goal === ids[0]), `${task.id} ${stop.version} first goal chip`).toBe(true);
+    }
   });
 });
 
 describe('time machine task slider', () => {
   const task = taskById('replicas')!;
   it('maps a version to the nearest earlier stop', () => {
-    expect(stopAt(task, 'v1.4')).toMatchObject({ exact: true, early: false, index: 0 });
-    expect(stopAt(task, 'v1.6')).toMatchObject({ exact: false, early: false, index: 0 });
+    expect(stopAt(task, 'v1.4')).toMatchObject({ exact: true, early: false, index: 2 });
+    expect(stopAt(task, 'v1.6')).toMatchObject({ exact: false, early: false, index: 2 });
     expect(stopAt(task, 'v1.18').stop.version).toBe('v1.16');
-    expect(stopAt(task, 'v1.37')).toMatchObject({ exact: false, index: 2 });
-    expect(stopAt(task, 'v0.4')).toMatchObject({ early: true, index: 0 });
+    expect(stopAt(task, 'v1.37')).toMatchObject({ exact: false, index: 4 });
+    expect(stopAt(task, 'v0.4')).toMatchObject({ exact: false, early: false, index: 0 });
+    expect(stopAt({ ...task, stops: task.stops.slice(2) }, 'v0.4')).toMatchObject({ early: true, index: 0 });
   });
   it('snaps a pointer release to a near stop and keeps every version reachable', () => {
     const stops = task.stops.map((s) => axisIndex(s.version));
@@ -146,7 +165,7 @@ describe('time machine goal checks', () => {
     expect((await evaluate({ type: 'output', cmd: 'kubectl get deployment web', matches: 'web\\s+3/3' }, facts)).met).toBe(true);
     expect((await evaluate({ type: 'exit', cmd: 'kubectl get deployment web', code: 0 }, facts)).met).toBe(true);
     expect((await evaluate({ type: 'exit', cmd: 'kubectl get deployment db', code: 0 }, facts)).met).toBe(false);
-    const goals = taskById('replicas')!.stops[1].goals;
+    const goals = taskById('replicas')!.stops.find((s) => s.version === 'v1.4')!.goals;
     const all = [...goals, { id: 'cmd', text: { ru: '', en: '' }, check: { type: 'exit' as const, cmd: 'kubectl get deployment web', code: 0 } }];
     const f = fakeFacts((facts as unknown as { list: never }) && {
       Deployment: [{ kind: 'Deployment', name: 'web', namespace: 'default', labels: {}, raw: { spec: { replicas: 5 } } }],
@@ -154,12 +173,51 @@ describe('time machine goal checks', () => {
     }, { 'kubectl get deployment web': { code: 0, out: '' } });
     const quiet = await evaluateGoals(all, f, { commands: false });
     expect(f.runs).toEqual([]);
-    expect([...quiet.values()].map((r) => r.met)).toEqual([true, true, true, true, false]);
+    expect([...quiet.values()].map((r) => r.met)).toEqual([true, true, true, false, true, false]);
     // Each kind is listed once per round.
     expect(f.lists.filter((k) => k === 'Pod')).toHaveLength(1);
     const loud = await evaluateGoals(all, f, { commands: true }, quiet);
     expect(loud.get('cmd')!.met).toBe(true);
     expect(f.runs).toEqual(['kubectl get deployment web']);
+  });
+});
+
+describe('time machine stateful goals and pod placeholders', () => {
+  const withPods = (...pods: ObjectView[]) => fakeFacts({ Pod: pods, Deployment: [] });
+  it('recovers: met once a seen pod is gone and the count runs again, then stays met', async () => {
+    const check = { type: 'recovers' as const, labels: { app: 'web' }, count: 3 };
+    const g = [{ id: 'r', text: { ru: '', en: '' }, check }];
+    let r = await evaluateGoals(g, withPods(pod('a', 'node-1', 'Running'), pod('b', 'node-2', 'Running'), pod('c', 'node-3', 'Running')), { commands: false });
+    expect(r.get('r')!.met).toBe(false);
+    const gone = { ...pod('a', 'node-1', 'Running'), raw: { metadata: { deletionTimestamp: '2026-01-01T00:00:00Z' } } };
+    r = await evaluateGoals(g, withPods(gone, pod('b', 'node-2', 'Running'), pod('c', 'node-3', 'Running')), { commands: false }, r);
+    expect(r.get('r')).toMatchObject({ met: false, seen: { en: '2 of 3 running after the deletion' } });
+    r = await evaluateGoals(g, withPods(pod('b', 'node-2', 'Running'), pod('c', 'node-3', 'Running'), pod('d', 'node-1', 'Running')), { commands: false }, r);
+    expect(r.get('r')!.met).toBe(true);
+    r = await evaluateGoals(g, withPods(), { commands: false }, r);
+    expect(r.get('r')!.met).toBe(true);
+  });
+  it('after: counts only once the earlier goal was met and stays met', async () => {
+    const dep = (image: string) => fakeFacts({ Deployment: [{ kind: 'Deployment', name: 'web', namespace: 'default', labels: {}, raw: { spec: { template: { spec: { containers: [{ image }] } } } } }] });
+    const path = 'spec.template.spec.containers.0.image';
+    const g = [
+      { id: 'updated', text: { ru: '', en: '' }, check: { type: 'field' as const, kind: 'Deployment', name: 'web', path, equals: 'nginx:1.9' } },
+      { id: 'back', text: { ru: '', en: '' }, after: 'updated', check: { type: 'field' as const, kind: 'Deployment', name: 'web', path, equals: 'nginx' } },
+    ];
+    let r = await evaluateGoals(g, dep('nginx'), { commands: false });
+    expect([r.get('updated')!.met, r.get('back')!.met]).toEqual([false, false]);
+    r = await evaluateGoals(g, dep('nginx:1.9'), { commands: false }, r);
+    expect([r.get('updated')!.met, r.get('back')!.met]).toEqual([true, false]);
+    r = await evaluateGoals(g, dep('nginx'), { commands: false }, r);
+    expect([r.get('updated')!.met, r.get('back')!.met]).toEqual([false, true]);
+    r = await evaluateGoals(g, dep('nginx:1.9'), { commands: false }, r);
+    expect(r.get('back')!.met).toBe(true);
+  });
+  it('fills {pod:...} with a running pod of the labels and leaves it when there is none', async () => {
+    const f = withPods(pod('web-b', 'node-2', 'Running'), pod('web-a', 'node-1', 'Pending'), pod('db', 'node-3', 'Running', { app: 'db' } as never));
+    expect(await fillPods('kubectl delete pod {pod:app=web}', f)).toBe('kubectl delete pod web-b');
+    expect(await fillPods('kubecfg delete pods/{pod:app=none}', f)).toBe('kubecfg delete pods/{pod:app=none}');
+    expect(await fillPods('kubectl get pods', f)).toBe('kubectl get pods');
   });
 });
 

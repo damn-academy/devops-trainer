@@ -28,12 +28,24 @@ export type GoalCheck =
   /** The command's output (stdout and stderr) matches the regular expression (its source). */
   | { type: 'output'; cmd: string; matches: string }
   /** The command ends with this exit code. */
-  | { type: 'exit'; cmd: string; code: number };
+  | { type: 'exit'; cmd: string; code: number }
+  /**
+   * A pod with these labels that the check saw earlier is gone (deleted, or
+   * marked for deletion), and count pods with these labels run again: the
+   * controller replaced the lost copy. Once met, it stays met.
+   */
+  | { type: 'recovers'; labels: Labels; count: number; namespace?: string };
 
 export interface Goal {
   id: string;
   text: Bi;
   check: GoalCheck;
+  /**
+   * The id of a goal of the same stop that must have been met first, in this
+   * or an earlier round. A goal with after stays met once met, so a rollback
+   * can be checked as "the old image again, after the new one was out".
+   */
+  after?: string;
 }
 
 export interface TaskFile {
@@ -44,8 +56,15 @@ export interface TaskFile {
 }
 
 export interface TaskCommand {
+  /**
+   * The command line. {pod:key=value,...} stands for the name of a running
+   * pod with these labels: the page puts the name in when the chip is
+   * clicked, so a chip can delete "one of the copies" in any era.
+   */
   cmd: string;
   note?: Bi;
+  /** The id of the goal this command brings about; the browser test runs the chips in goal order. */
+  goal?: string;
 }
 
 /** The same command run on an earlier version, where it fails for real. */
