@@ -57,22 +57,8 @@ globalThis.fs = createMemFs((fd, text) => {
 globalThis.path = path;
 vm.runInThisContext(fs.readFileSync(values.exec, 'utf8'));
 
-const go = new globalThis.Go();
-go.argv = ['tm-runtime'];
-go.env = { HOME: '/root', TMPDIR: '/tmp', USER: 'root' };
-let exited = false;
-const loaded = new Promise((resolve) => { globalThis.__kubeTMLoaded = resolve; });
-const tc = performance.now();
-const module = await WebAssembly.compile(bytes);
-result.compileMs = Math.round(performance.now() - tc);
-const instance = await WebAssembly.instantiate(module, go.importObject);
-go.run(instance).then(() => { exited = true; }, () => { exited = true; });
-await loaded;
-result.initMs = Math.round(performance.now() - tc) - result.compileMs;
-const tm = globalThis.kubeTM;
-result.version = tm.version;
-result.tag = tm.tag;
-
+// The deadline also covers loading: a release whose package init hangs fails
+// here instead of running forever.
 function fail(msg) {
   result.error = msg;
   log('FAIL', msg);
@@ -91,6 +77,22 @@ setInterval(() => {
   if (exited) fail('the Go program exited');
   if (performance.now() > deadline) fail(`timeout after ${values.timeout} s`);
 }, 200);
+
+const go = new globalThis.Go();
+go.argv = ['tm-runtime'];
+go.env = { HOME: '/root', TMPDIR: '/tmp', USER: 'root' };
+let exited = false;
+const loaded = new Promise((resolve) => { globalThis.__kubeTMLoaded = resolve; });
+const tc = performance.now();
+const module = await WebAssembly.compile(bytes);
+result.compileMs = Math.round(performance.now() - tc);
+const instance = await WebAssembly.instantiate(module, go.importObject);
+go.run(instance).then(() => { exited = true; }, () => { exited = true; });
+await loaded;
+result.initMs = Math.round(performance.now() - tc) - result.compileMs;
+const tm = globalThis.kubeTM;
+result.version = tm.version;
+result.tag = tm.tag;
 
 const sleep = (n) => new Promise((r) => setTimeout(r, n));
 const enc = new TextEncoder();

@@ -21,6 +21,8 @@ package main
 
 import (
 	"net"
+	"strconv"
+	"strings"
 	"sync"
 	"syscall/js"
 )
@@ -63,6 +65,39 @@ func newBridge(addr string, onData, onClose js.Value) js.Value {
 // listenBridge serves addr inside the process and hands every accepted
 // connection to onConn.
 func listenBridge(addr string, onConn js.Value) error {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return err
+	}
+	// listen() runs inside a JavaScript call, so it must not wait for the
+	// event loop. Resolving a name does (Go reads /etc/hosts and
+	// /etc/resolv.conf through the page's asynchronous file system), and
+	// the tab would hang. The names the page listens on are fixed:
+	// localhost and node-N, which /etc/hosts maps the same way (writeHosts).
+	if net.ParseIP(host) == nil {
+		switch {
+		case host == "localhost":
+			host = "127.0.0.1"
+		case strings.HasPrefix(host, "node-"):
+			k, err := strconv.Atoi(strings.TrimPrefix(host, "node-"))
+			if err != nil || k <= 0 {
+				return &net.AddrError{Err: "unknown node name", Addr: addr}
+			}
+			host = nodeIP(k)
+		default:
+			// Any other name: listen once the resolver has answered.
+			go func() {
+				if err := listenAddr(addr, onConn); err != nil {
+					logf("listen %s: %v", addr, err)
+				}
+			}()
+			return nil
+		}
+	}
+	return listenAddr(net.JoinHostPort(host, port), onConn)
+}
+
+func listenAddr(addr string, onConn js.Value) error {
 	lis, err := net.Listen("tcp", addr)
 	if err != nil {
 		return err
