@@ -91,7 +91,7 @@ describe('time machine task data', () => {
     const fb = (task: string, version: string) => new RegExp(taskById(task)!.stops.find((s) => s.version === version)!.failsBefore!.expect);
     // tm-v0.4-native "kubecfg -c svc.json create services" (createExternalLoadBalancer: true)
     expect(fb('expose', 'v0.18').test('F1214 15:10:03.643639 66619 kubecfg.go:403] Got request error: requested an external service, but no cloud provider supplied.')).toBe(true);
-    // tm-v1.16-native "create -f ing.yaml"; "get endpointslices"
+    // tm-v1.16-native "create -f ing.yaml"; tm-v1.20-native "get endpointslices.v1.discovery.k8s.io"
     expect(fb('expose', 'v1.19').test('error: unable to recognize "/root/ingress.yaml": no matches for kind "IngressClass" in version "networking.k8s.io/v1"')).toBe(true);
     expect(fb('expose', 'v1.21').test('error: the server doesn\'t have a resource type "endpointslices"')).toBe(true);
     // tm-v0.4-native "kubecfg -c secret.json create secrets"
