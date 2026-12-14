@@ -106,7 +106,8 @@ application was ordered through the console or kubectl.
 The root tenant, child tenants, Postgres, VMDisk, VMInstance and Info
 install; the other applications get a HelmRelease that stays `Ready=False`
 with a message that their chart is not part of the in-tab platform. Pods run
-no containers, so `kubectl logs` and `exec` answer that, except
+no containers. Platform-admin `kubectl logs` reads the simulated log buffers;
+tenant identities receive the real API refusal. `exec` is unsupported except
 `kubectl exec <instance> -- psql`. VMDisk takes an HTTP source and
 VMInstance its first disk. The KubeVirt and CDI CRDs are written by hand
 with the real printer columns, and a migration starts when the VMI's node is
@@ -125,3 +126,108 @@ tests always; the end-to-end parts with `COZYSTACK_KW=<dir>`),
 under Node), `web/scripts/cozystack-lab-check.mjs` (a lab lesson in headless
 Chromium, served by `scripts/cozystack-lab.vite.config.ts`) and
 `web/scripts/cozystack-kw-measure.mjs` (timings and memory).
+
+## C1 E2: credentials, networking and observability
+
+The 1.8.0 `postgres/templates/credentials.yaml` chart emits CredentialTemplates.
+The MariaDB, ClickHouse, RabbitMQ, Redis, Bucket and MongoDB charts still use
+Secrets; they must not get invented Credential objects. The real console has
+`CredentialsTab.tsx`: list, mint and revoke use the real API unchanged. The
+`state/tenantsecrets.ts` controller applies the owning ApplicationDefinition's
+`spec.secrets` include/exclude selectors to the real TenantSecret projection,
+including `kubernetes-<name>-admin-kubeconfig` and Bucket user keys. It does not
+manufacture secret contents; the application/tenant-cluster emulator owns them.
+
+Clients should call `checkPassword(kube, { ns, app, kind, user, password, error })`
+from `credentials.ts`, with the unprefixed application name and the native
+server refusal text. It checks the current account/legacy Secret, records the
+attempt and emits a PostgreSQL authentication failure log for Postgres. Other
+clients can emit their native failure format through `obs/logs.ts`. An optional
+`secret: { name, key, format?, usernameKey? }` supports an operator-specific
+reference. `recordConnection({ ns, app, kind, user, result })` records other
+connection outcomes. Neither API stores the supplied password. The legacy C0
+unmanaged bootstrap role `app` remains passwordless only when no template
+exists and the role has never been managed; declaring `spec.users.app` enables normal credential authentication.
+
+`credentials` facts contain `{ns, app, kind, user, state, mints, revokes,
+connections}` for real Credential objects. `credentialConnections` also includes
+attempts for Secret-based applications. Counters observe account updates and
+survive the API's ten-entry history limit; account/connection bookkeeping is
+registered with `registerState('credentials', ...)`. The account Secret is
+removed when its template disappears, even before Kubernetes GC catches up.
+
+Examples for lessons (namespace `tenant-academy`, Postgres `orders`, user `web`):
+
+```sh
+kubectl get credentials.core.cozystack.io -n tenant-academy
+kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/mint -f credential-request.json
+kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/revoke -f credential-request.json
+kubectl get tenantsecrets.core.cozystack.io -n tenant-academy
+PGPASSWORD=<issued-password> psql -h postgres-orders-rw.tenant-academy -U web orders
+```
+
+`credential-request.json` contains
+`{"apiVersion":"core.cozystack.io/v1alpha1","kind":"CredentialRequest"}`.
+Origins are `NotIssued`, `Minted`, `Revoked`; a revoke returns no password and
+an old password receives PostgreSQL's `password authentication failed for user`.
+Wait for the new origin before the next mutation: the real API rejects stale
+resource-version preconditions while the controller mirrors the account.
+
+The network model is described in [net/README.md](net/README.md). It allocates
+LoadBalancer addresses from `192.168.100.100–192.168.100.250`, resolves declared
+Ingress hosts (including `web.academy.example.org`), serves known web images
+and ConfigMap-mounted nginx pages, and connects psql to Postgres LoadBalancers.
+Keep `example.org` as the platform host: changing it would change existing
+chart values and C0 expectations. Explicit dotted/dashed `sslip.io` addresses
+also resolve within the tab. No HTTP request leaves the simulated network.
+
+```sh
+curl -v https://web.academy.example.org
+curl -kI -H 'Host: web.academy.example.org' https://192.168.100.100
+curl -s -o /dev/null -w '%{http_code}' https://web.academy.example.org
+curl --resolve web.academy.example.org:443:192.168.100.100 https://web.academy.example.org
+psql -h <loadbalancer-address> -p 5432 -U web orders
+load postgres orders --for 60s
+load http https://web.academy.example.org --for 60s
+```
+
+`obs/logs.ts` exports `appendLog(ns, pod, container, line, at?)` and bounded,
+persisted per-pod buffers. The real console's VictoriaLogs proxy requests are
+answered by `obs/proxy.ts`, scoped by the same SubjectAccessReview attributes
+as Cozystack 1.8. Tenant `kubectl logs` remains forbidden; platform-admin reads
+the buffer (`-c`, `--tail`, `--timestamps`, and `-f` are supported).
+The console supports text/quoted filters, AND/OR, `level:error`,
+`error_severity:FATAL`, app scoping, pod/container pickers and live tail.
+LogsQL pipelines are outside this model and return HTTP 400.
+`emitActivity(ns, pod, container, kind, details)` produces source-format activity
+records for other application clients; `appendLog` accepts their own lines.
+`logs` facts record `{ns, app?, query, who, at}`. The source console
+contains no Grafana link; use the stage's Monitoring tab for the tenant charts.
+The panel uses the selected identity's metrics permission, with SVG charts per
+application/pod and CPUHigh/PVCNearlyFull alert states.
+
+`metrics` facts use `{ns, app, peakCPU, peakMemory, peakDisk}`: cores, bytes,
+and fraction of disk capacity. CPU/memory sum simultaneous pod samples; disk
+is the fullest pod volume ratio. Peaks remain after pod deletion. `alerts` use
+`{rule, ns, app, pod, state, since, firedAt?, resolvedAt?}`, with `pending`,
+`firing` and `resolved` states. `firedAt` keeps evidence that a rule fired after
+the load stops. The load command writes real PGlite `load_requests` rows or HTTP
+requests through the same routing registry, until its duration or Ctrl+C.
+SQL batches pause while the primary is unavailable and resume on its replacement.
+The resource series are a bounded simulation, not measurements of containers
+running inside the tab. `net` contains `services`, `ingresses` and `requests`;
+`services` and `ingress` are also top-level facts for course goal checks.
+
+Run E2 tests in the work pod with `COZYSTACK_KW` set (otherwise WASM tests skip):
+
+```sh
+cd /w/e2/web
+COZYSTACK_KW=/w/e2/web/public/cozystack-kw nice -n 10 npx vitest run tests/cozystack-credentials.test.ts tests/cozystack-tenantsecrets.test.ts tests/cozystack-network.test.ts tests/cozystack-obs.test.ts tests/cozystack-e2.test.ts --maxWorkers=1
+nice -n 10 npx tsc --noEmit
+nice -n 10 npx vite --config scripts/cozystack-lab.vite.config.ts --host 127.0.0.1 --port 5182
+# In another pod shell:
+nice -n 10 node scripts/cozystack-e2-check.mjs --url http://127.0.0.1:5182/ --shots /w/e2/browser-e2
+```
+
+E2 changes only TypeScript and the browser acceptance script. No WASM, bundle,
+or console rebuild is required; the existing 1.8.0 published platform is used.
