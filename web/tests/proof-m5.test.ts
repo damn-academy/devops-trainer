@@ -72,12 +72,12 @@ describe('module 5', () => {
     const quiz = exam.tasks.filter((t) => t.kind === 'quiz');
     const pools = new Map<string, number>();
     for (const t of quiz) pools.set(t.pool!, (pools.get(t.pool!) ?? 0) + 1);
-    expect(pools.size).toBe(10);
+    expect(pools.size).toBe(12);
     for (const n of pools.values()) expect(n).toBeGreaterThanOrEqual(3);
     const page = exam.tasks.find((t) => t.kind === 'widget')!;
     expect(page.kind === 'widget' && page.widget).toBe('proof.page');
     expect(textById((page as unknown as { props: { text: string } }).props.text)).toBeDefined();
-    expect(pickTasks(exam, 'a')).toHaveLength(11);
+    expect(pickTasks(exam, 'a')).toHaveLength(13);
     const seeds = ['a', 'b', 'c', 'd'].map((x) => pickTasks(exam, x).map((t) => t.id).join());
     expect(new Set(seeds).size).toBeGreaterThan(1);
   });

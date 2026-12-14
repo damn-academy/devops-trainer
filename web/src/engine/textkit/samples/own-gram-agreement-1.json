@@ -126,7 +126,7 @@
   ],
   "candidates": [
     {"s":151,"e":162,"rule":"gram.agreement","wrong":["построенном","построенным"]},
-    {"s":180,"e":192,"rule":"gram.abbr","wrong":["ГТК продлил"],"accept":["ГТК продлило"]},
+    {"s":180,"e":192,"rule":"gram.abbr","wrong":["ГТК продлил","ГТК продлило"]},
     {"s":291,"e":303,"rule":"gram.agreement","wrong":["утверждённый"]},
     {"s":369,"e":378,"rule":"gram.agreement","wrong":["купленных"]},
     {"s":452,"e":467,"rule":"gram.apposition","wrong":["«Свежей прессе»"]},
@@ -136,6 +136,6 @@
   ],
   "inserts": [],
   "fragile": [
-    {"s":526,"e":533,"why":"a station name after станция usually stays in the nominative, but the agreed form occurs","accept":["Озёрной"]}
+    {"s":526,"e":533,"why":"a station name after станция stays in the nominative; the agreed form belongs to fiction"}
   ]
 }
