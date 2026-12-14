@@ -87,6 +87,20 @@ describe('time machine task data', () => {
       expect(stop.commands.some((c) => c.goal === ids[0]), `${task.id} ${stop.version} first goal chip`).toBe(true);
     }
   });
+  it('the recorded errors of expose, config and stateful match what the builds printed', () => {
+    const fb = (task: string, version: string) => new RegExp(taskById(task)!.stops.find((s) => s.version === version)!.failsBefore!.expect);
+    // tm-v0.4-native "kubecfg -c svc.json create services" (createExternalLoadBalancer: true)
+    expect(fb('expose', 'v0.18').test('F1214 15:10:03.643639 66619 kubecfg.go:403] Got request error: requested an external service, but no cloud provider supplied.')).toBe(true);
+    // tm-v1.16-native "create -f ing.yaml"; "get endpointslices"
+    expect(fb('expose', 'v1.19').test('error: unable to recognize "/root/ingress.yaml": no matches for kind "IngressClass" in version "networking.k8s.io/v1"')).toBe(true);
+    expect(fb('expose', 'v1.21').test('error: the server doesn\'t have a resource type "endpointslices"')).toBe(true);
+    // tm-v0.4-native "kubecfg -c secret.json create secrets"
+    expect(fb('config', 'v0.12').test('F1214 15:08:38.216126 66363 kubecfg.go:346] usage: kubecfg [OPTIONS] create <minions|pods|replicationControllers|services>')).toBe(true);
+    // tm-v1.16-native "create -f cm.yaml"
+    expect(fb('config', 'v1.21').test('error: error validating "/root/config.yaml": error validating data: ValidationError(ConfigMap): unknown field "immutable" in io.k8s.api.core.v1.ConfigMap; if you choose to ignore these errors, turn validation off with --validate=false')).toBe(true);
+    // tm-v1.6-native "create -n default -f db.yaml" (StatefulSet in apps/v1)
+    expect(fb('stateful', 'v1.9').test('Error from server (NotFound): error when creating "/root/db.yaml": the server could not find the requested resource')).toBe(true);
+  });
 });
 
 describe('time machine task slider', () => {
