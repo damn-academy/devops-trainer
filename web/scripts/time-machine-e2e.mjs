@@ -14,7 +14,7 @@
 // Prints JSON lines; exits 1 when a check fails.
 //
 //   SHOTS=/w/shots [TM_PUBLISHED=/w/tm-pub] [TM_DEV=/w/tm-dist] [VERSIONS=v1.37,v0.4]
-//   [ONLY=versions|tasks] [TASK_VERSIONS=v1.6,v1.19,v1.37] node scripts/time-machine-e2e.mjs
+//   [ONLY=versions|tasks] [TASKS=replicas,expose] [TASK_VERSIONS=v1.6,v1.19,v1.37] node scripts/time-machine-e2e.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -84,21 +84,35 @@ async function solveTask(browser, devQuery, task, v, available) {
   await page.waitForFunction(() => document.querySelectorAll('.tm-ready[data-ready="True"]').length === 3, null, { timeout: 120_000 }).catch(() => undefined);
   const term = page.locator('.tm-panes .cl-pane').first();
   const chip = async (re) => {
-    const cmd = (await page.locator('.tm-task-main .tm-cmd').evaluateAll((els) => els.map((e) => e.dataset.cmd))).find((c) => re.test(c));
-    await page.locator(`.tm-task-main .tm-cmd[data-cmd="${cmd}"]`).click();
+    const all = await page.locator('.tm-task-main .tm-cmd').evaluateAll((els) => els.map((e) => e.dataset.cmd));
+    const i = all.findIndex((c) => re.test(c));
+    const cmd = all[i];
+    await page.locator('.tm-task-main .tm-cmd').nth(i).click();
     await page.waitForTimeout(300);
     await page.keyboard.press('Enter');
     log({ task, version: v, ran: cmd });
     return cmd;
   };
   const goal = (id, ms = 120_000) => page.waitForSelector(`.tm-goal[data-goal="${id}"][data-met="1"]`, { timeout: ms }).then(() => true, () => false);
-  await chip(/^kubectl create /);
-  for (const id of ['exists', 'three', 'spread']) {
-    const ok = await goal(id);
-    expect(ok, `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
+  if (task === 'replicas') {
+    await chip(/^kubectl create /);
+    for (const id of ['exists', 'three', 'spread']) {
+      const ok = await goal(id);
+      expect(ok, `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
+    }
+    await chip(/^kubectl scale /);
+    expect(await goal('scaled', 60_000), `task ${task} at ${v}: goal scaled ticked`, { seen: await page.locator('.tm-goal[data-goal="scaled"]').innerText() });
+  } else {
+    // Any other task: run every command chip that changes the cluster, in
+    // order, then wait for every goal of the stop.
+    const cmds = await page.locator('.tm-task-main .tm-cmd').evaluateAll((els) => els.map((e) => e.dataset.cmd));
+    for (const c of cmds.filter((c) => !/^(kubectl (get|describe)|kubecfg (list|get)) /.test(c))) {
+      await chip({ test: (x) => x === c });
+      await page.waitForTimeout(4000);
+    }
+    const ids = await page.locator('.tm-goal').evaluateAll((els) => els.map((e) => e.dataset.goal));
+    for (const id of ids) expect(await goal(id, 180_000), `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
   }
-  await chip(/^kubectl scale /);
-  expect(await goal('scaled', 60_000), `task ${task} at ${v}: goal scaled ticked`, { seen: await page.locator('.tm-goal[data-goal="scaled"]').innerText() });
   expect(await page.locator('.tm-goals[data-done="1"]').count() === 1, `task ${task} at ${v}: all goals met`, { ms: Date.now() - ts });
   log({ task, version: v, terminal: (await term.locator('.xterm-rows').innerText()).split('\n').filter(Boolean).slice(-8) });
   await page.screenshot({ path: path.join(shots, `task-${task}-${v}-desktop.png`), fullPage: true });
@@ -199,8 +213,10 @@ try {
   if (process.env.ONLY !== 'versions') {
     const available = new Set(versionsAvailable());
     const wanted = (process.env.TASK_VERSIONS ?? 'v1.6,v1.19,v1.37').split(',').filter((v) => available.has(v));
-    for (const v of wanted) await solveTask(browser, devQuery, 'replicas', v, available);
-    if (wanted.length >= 2) await comparePage(browser, devQuery, 'replicas', wanted[0], wanted.at(-1));
+    for (const task of (process.env.TASKS ?? 'replicas').split(',')) {
+      for (const v of wanted) await solveTask(browser, devQuery, task, v, available);
+      if (wanted.length >= 2) await comparePage(browser, devQuery, task, wanted[0], wanted.at(-1));
+    }
   }
 } finally {
   await browser.close();
