@@ -53,8 +53,9 @@ export function typographyFaults(text: string): Fault[] {
  * without a dictionary. Only long lowercase words are touched, so a fault never
  * turns into another real word: two neighbouring letters swapped, a letter
  * left out, a word split by a space, two words run together, a doubled word,
- * a sentence opening with a lowercase letter, two paragraphs run together and
- * a paragraph broken after a sentence.
+ * a sentence opening with a lowercase letter, two paragraphs run together, a
+ * paragraph broken after a sentence and two neighbouring digits of a number
+ * swapped.
  */
 export function processFaults(text: string): Fault[] {
   const out: Fault[] = [];
@@ -83,6 +84,13 @@ export function processFaults(text: string): Fault[] {
     const before = text.slice(Math.max(0, s - 2), s);
     const opens = s === 0 || before === '\n\n' || /[.!?] $/.test(before);
     if (opens && w.length >= 3 && w[0] !== w[0].toLowerCase() && lower(w.slice(1))) out.push({ group: 'proc', rule: 'proof.case', s, e, repl: [w[0].toLowerCase() + w.slice(1)] });
+  }
+  // A number of three or more digits with two different neighbouring digits swapped: the sense of the phrase does not betray it.
+  for (const m of text.matchAll(/(?<![\d.,])\d{3,}(?![\d.,]\d)/g)) {
+    const n = m[0];
+    const swaps: string[] = [];
+    for (let i = 0; i < n.length - 1; i++) if (n[i] !== n[i + 1] && !(i === 0 && n[1] === '0')) swaps.push(n.slice(0, i) + n[i + 1] + n[i] + n.slice(i + 2));
+    if (swaps.length) out.push({ group: 'proc', rule: 'proof.digits', s: m.index!, e: m.index! + n.length, repl: swaps });
   }
   for (const m of text.matchAll(/\n\n/g)) out.push({ group: 'proc', rule: 'proof.para', s: m.index!, e: m.index! + 2, repl: [' '] });
   // A sentence inside a paragraph, followed by another one: the space between them may become a wrong paragraph break.

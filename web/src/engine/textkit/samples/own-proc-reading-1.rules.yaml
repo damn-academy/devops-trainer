@@ -3,3 +3,5 @@ punct:
   - { at: "товар не подошёл‸, его", rule: punct.subordinate }
   - { at: "оформить возврат‸, откройте", rule: punct.subordinate }
   - { at: "«Мои заказы»‸, выберите", rule: punct.homogeneous }
+  - { at: "пункт приёма‸, например", rule: punct.detached }
+  - { at: "на Садовой улице‸, и сформирует", rule: punct.detached }

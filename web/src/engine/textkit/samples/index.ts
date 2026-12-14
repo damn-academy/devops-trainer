@@ -56,6 +56,7 @@ import ownProcDocs1 from './own-proc-docs-1.json';
 import ownProcMarks1 from './own-proc-marks-1.json';
 import ownProcMarks2 from './own-proc-marks-2.json';
 import ownProcPractice1 from './own-proc-practice-1.json';
+import ownProcPractice2 from './own-proc-practice-2.json';
 import ownProcReading1 from './own-proc-reading-1.json';
 import ownProcReading2 from './own-proc-reading-2.json';
 import ownProcRounds1 from './own-proc-rounds-1.json';
@@ -116,6 +117,7 @@ export const TOPIC_TEXTS: AnnotatedText[] = [
   ownProcMarks1,
   ownProcMarks2,
   ownProcPractice1,
+  ownProcPractice2,
   ownProcReading1,
   ownProcReading2,
   ownProcRounds1,

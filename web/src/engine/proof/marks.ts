@@ -37,6 +37,10 @@ export interface MarksProps extends TextProps {
   rules?: string[];
   /** Seconds for a timed page. */
   timed?: number;
+  /** The marks of the palette, for a lesson that has taught only some of them; all by default. */
+  signs?: Sign[];
+  /** The revise: the margin of the previous proof is shown, and some of its corrections were not made in this one. */
+  revise?: boolean;
 }
 
 // ── Pure part: which mark a fault needs and how the marks are scored ───────
@@ -57,7 +61,8 @@ export function signsFor(shown: string, right: string): Sign[] {
   if (/\n\n/.test(shown) && !/\n\n/.test(right)) return ['runon'];
   if (!shown) return ['insert'];
   if (!right) return ['delete'];
-  if (shown !== right && shown.toLowerCase() === right.toLowerCase()) return ['case'];
+  // The case of a letter: the replacement mark with the case lines; the plain replacement with the right letter is understood too.
+  if (shown !== right && shown.toLowerCase() === right.toLowerCase()) return ['case', 'replace'];
   if (letters(shown) === letters(right) && shown !== right) return right.length > shown.length ? ['space'] : ['join'];
   // A word set twice: the second copy goes.
   if (shown === `${right} ${right}`) return ['delete'];
@@ -66,11 +71,40 @@ export function signsFor(shown: string, right: string): Sign[] {
     if (diff.length === 2 && diff[1] === diff[0] + 1 && shown[diff[0]] === right[diff[1]] && shown[diff[1]] === right[diff[0]]) return ['transpose'];
     return ['replace'];
   }
-  // One letter missing inside a word: the standard crosses out the neighbouring letter and writes both on the margin; the insertion mark is also understood.
+  // One letter missing inside a word: GOST 7.62 strikes through the neighbouring letter with the replacement mark and writes the missing letter in the margin; the insertion mark is also understood.
   if (right.length === shown.length + 1 && [...right].some((_, i) => right.slice(0, i) + right.slice(i + 1) === shown)) return ['replace', 'insert'];
   // One letter too many: the deletion mark, or the replacement of the letters around it.
   if (shown.length === right.length + 1 && [...shown].some((_, i) => shown.slice(0, i) + shown.slice(i + 1) === right)) return ['delete', 'replace'];
   return ['replace'];
+}
+
+/** A correction of the previous proof for the revise: where it stands and what the margin asked for. */
+export interface PrevCorrection {
+  /** Offset in the shown text. */
+  at: number;
+  /** What the margin of the previous proof asked to put there. */
+  want: string;
+  /** False when the typesetter did not make it: the error is still in the text. */
+  made: boolean;
+}
+
+/**
+ * The margin of the previous proof for the revise. Every other planted error
+ * of letters and words is a correction the typesetter did not make; as many
+ * correct words elsewhere are corrections that were made. The rest of the
+ * planted errors are new ones, made while correcting.
+ */
+export function previousCorrections(text: string, key: readonly KeyItem[]): PrevCorrection[] {
+  // A doubled word reads badly as «write X in the margin»: its correction is a deletion, so it stays a new error.
+  const errs = key.filter((k) => k.kind === 'error' && k.accept[0] && k.shown !== `${k.accept[0]} ${k.accept[0]}` && !/\n/.test(k.shown + k.accept[0]) && /[а-яё]/i.test(k.accept[0]));
+  const notMade = errs.filter((_, i) => i % 2 === 0);
+  const free = [...text.matchAll(/[а-яё]{6,}/giu)].filter((m) => !key.some((k) => k.kind === 'error' && k.span[0] < m.index! + m[0].length + 25 && m.index! < k.span[1] + 25));
+  const step = free.length / (notMade.length + 1);
+  const made = notMade.map((_, i) => free[Math.floor(step * (i + 1))]).filter(Boolean);
+  return [
+    ...notMade.map((k) => ({ at: k.span[0], want: k.accept[0], made: false })),
+    ...made.map((m) => ({ at: m.index!, want: m[0], made: true })),
+  ].sort((a, b) => a.at - b.at);
 }
 
 export type SignStatus = 'found' | 'sign' | 'wrong' | 'missed';
@@ -178,7 +212,9 @@ export function mountMarks(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
   const head = h('div');
   const howto = h('p.pf-howto', {}, t(M.howto), seeded ? [' ', t(L.examHowto)] : null);
   const notice = h('p.pf-notice', { role: 'status' });
-  const legend = h('details.mk-legend', {}, h('summary', {}, t(M.legendTitle)), h('ul', {}, ...SIGNS.map((s) => h('li', {}, signGlyph(s), h('span', {}, h('strong', {}, t(signName(s))), ' — ', t(M.explain[s]))))));
+  const palette = props.signs?.length ? SIGNS.filter((s) => props.signs!.includes(s)) : SIGNS;
+  const revise = h('div.mk-revise');
+  const legend = h('details.mk-legend', {}, h('summary', {}, t(M.legendTitle)), h('ul', {}, ...palette.map((s) => h('li', {}, signGlyph(s), h('span', {}, h('strong', {}, t(signName(s))), ' — ', t(M.explain[s]))))));
   const clock = h('p.pf-clock', { 'aria-live': 'polite' });
   const text = h('div.pf-text.mk-text');
   const tools = h('div.pf-tools');
@@ -187,7 +223,7 @@ export function mountMarks(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
   const againBtn = h('button.btn.ghost', { type: 'button' }, t(L.again)) as HTMLButtonElement;
   const resetBtn = h('button.btn.ghost', { type: 'button' }, t(M.reset)) as HTMLButtonElement;
   const footer = disputesFooter();
-  box.append(head, howto, notice, legend, clock, text, tools, h('div.pf-actions', {}, checkBtn, resetBtn, seeded ? null : againBtn), out, ...(seeded ? [] : [footer]));
+  box.append(head, howto, notice, legend, revise, clock, text, tools, h('div.pf-actions', {}, checkBtn, resetBtn, seeded ? null : againBtn), out, ...(seeded ? [] : [footer]));
   root.append(box);
 
   const start = () => {
@@ -208,6 +244,7 @@ export function mountMarks(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
       nextId = 1 + Math.max(0, ...marks.map((m) => Number(m.id.slice(1)) || 0));
       notice.textContent = t(L.restored);
     }
+    drawRevise();
     head.replaceChildren(textHeader(seeded ? [current] : texts, current, (id) => { current = texts.find((x) => x.id === id)!; start(); }));
     checkBtn.disabled = false;
     resetBtn.disabled = false;
@@ -237,6 +274,18 @@ export function mountMarks(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
       timer = setInterval(tick, 1000);
     }
     draw();
+  };
+
+  /** The margin of the previous proof, for the revise. */
+  const drawRevise = () => {
+    if (!props.revise) return revise.replaceChildren();
+    const prev = previousCorrections(variant.text, variant.key);
+    const line = (at: number) => variant.text.slice(Math.max(0, at - 25), Math.min(variant.text.length, at + 25)).replace(/\s+/g, ' ').trim();
+    revise.replaceChildren(
+      h('p', {}, h('strong', {}, t(M.reviseTitle))),
+      h('p.small', {}, t(M.reviseHowto)),
+      h('ol.small', {}, ...prev.map((c) => h('li', {}, `…${line(c.at)}… — ${t(M.reviseWant)} «${c.want}»`))),
+    );
   };
 
   const persist = () => saveAttempt(key, { textId: current.id, attempt, hash: textHash(variant.text), marks, checked: !!result, score: result?.score });
@@ -352,7 +401,7 @@ export function mountMarks(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
       if (window.matchMedia?.('(pointer: fine)').matches) { input.focus({ preventScroll: true }); input.select(); }
       return;
     }
-    const offered = s.kind === 'gap' ? (['insert', 'para', 'runon'] as Sign[]) : SIGNS.filter((x) => x !== 'insert');
+    const offered = s.kind === 'gap' ? (['insert', 'para', 'runon'] as Sign[]).filter((x) => palette.includes(x)) : palette.filter((x) => x !== 'insert');
     tools.append(
       h('p.small', {}, t(M.choose)),
       h('div.pf-quick.mk-palette', {}, ...offered.map((sign) => h('button.btn.small.mk-sign', { type: 'button', title: t(M.explain[sign]), onclick: () => choose(sign) }, signGlyph(sign), h('span', {}, t(signName(sign)))))),

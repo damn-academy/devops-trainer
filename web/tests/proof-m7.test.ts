@@ -10,7 +10,9 @@ import { registry } from '../src/core/registry';
 import { MemoryBackend, store } from '../src/core/store';
 import { setLang } from '../src/core/i18n';
 import type { WidgetCtx } from '../src/core/types';
-import { mountMarks, scoreSigns, signsFor, type SignedMark } from '../src/engine/proof/marks';
+import { mountMarks, previousCorrections, scoreSigns, signsFor, type SignedMark } from '../src/engine/proof/marks';
+import { fits, mountLayout, scoreLayout } from '../src/engine/proof/layout';
+import { layoutById } from '../src/engine/proof/layouts';
 import { pickTasks } from '../src/engine/quiz/exam';
 import { inject, processFaults, restore } from '../src/engine/textkit/inject';
 import { ruleByCode, ruleMatches } from '../src/engine/textkit/rules';
@@ -63,7 +65,8 @@ describe('proof.marks scoring', () => {
     expect(signsFor('читальныйзал', 'читальный зал')).toEqual(['space']);
     expect(signsFor('библио тека', 'библиотека')).toEqual(['join']);
     expect(signsFor('по по', 'по')).toEqual(['delete']);
-    expect(signsFor('вход', 'Вход')).toEqual(['case']);
+    expect(signsFor('вход', 'Вход')).toEqual(['case', 'replace']);
+    expect(signsFor('1689', '1869')).toEqual(['transpose']);
     expect(signsFor(' ', '\n\n')).toEqual(['para']);
     expect(signsFor('\n\n', ' ')).toEqual(['runon']);
     expect(signsFor('', ',')).toEqual(['insert']);
@@ -102,6 +105,92 @@ describe('proof.marks scoring', () => {
   });
 });
 
+describe('the case of a letter', () => {
+  it('takes the replacement mark the lesson teaches as well as the case button', () => {
+    const t = 'Тут. вход свободный.';
+    const k: KeyItem[] = [{ id: 'e1', kind: 'error', span: [5, 9], rule: 'proof.case', shown: 'вход', accept: ['Вход'], severity: 'normal' }];
+    for (const sign of ['case', 'replace'] as const) {
+      const s = scoreSigns(t, k, [{ id: 'm1', kind: sign === 'case' ? 'case' : 'replace', start: 5, end: 9, text: 'Вход', sign }]);
+      expect(s.items[0].status, sign).toBe('found');
+    }
+  });
+});
+
+describe('transposed digits (proof.digits)', () => {
+  it('swap two different neighbouring digits of a number and restore cleanly', () => {
+    const text = textById('own-proc-reading-2')!;
+    const faults = processFaults(text.text).filter((f) => f.rule === 'proof.digits');
+    expect(faults.length).toBeGreaterThan(0);
+    for (const f of faults) {
+      const n = text.text.slice(f.s, f.e);
+      expect(n).toMatch(/^\d{3,}$/);
+      for (const r of f.repl) {
+        expect(r).not.toBe(n);
+        expect([...r].sort().join('')).toBe([...n].sort().join(''));
+        expect(r[0]).not.toBe('0');
+      }
+    }
+  });
+
+  it('are planted in the reading trainer, whose texts mention the number twice', () => {
+    for (const id of ['own-proc-reading-1', 'own-proc-reading-2']) {
+      const text = textById(id)!;
+      const nums = [...text.text.matchAll(/\d{3,}/g)].map((m) => m[0]);
+      expect(nums.some((n) => nums.filter((x) => x === n).length > 1), id).toBe(true);
+    }
+    const w = widgets('proofreader.proc-reading').find((x) => x.widget === 'proof.page')!;
+    expect(w.props.rules).toContain('proof.digits');
+  });
+});
+
+describe('the revise (proof.marks with the previous margin)', () => {
+  it('lists corrections not made at planted errors and made ones at correct words', () => {
+    const text = textById('own-proc-rounds-1')!;
+    const v = inject(text, { seed: 7, count: 8, mix: { proc: 3, orth: 1, 'punct-remove': 1 }, rules: ['orth.', 'punct.', 'proof.transpose', 'proof.letter', 'proof.split', 'proof.join', 'proof.double', 'proof.case'], traps: 0 });
+    const prev = previousCorrections(v.text, v.key);
+    const notMade = prev.filter((c) => !c.made);
+    expect(notMade.length).toBeGreaterThan(0);
+    for (const c of notMade) expect(v.key.some((k) => k.span[0] === c.at && k.accept[0] === c.want)).toBe(true);
+    for (const c of prev.filter((x) => x.made)) expect(v.text.slice(c.at, c.at + c.want.length)).toBe(c.want);
+  });
+
+  it('shows the margin of the previous proof in the rounds lesson', () => {
+    const el = document.createElement('div');
+    document.body.append(el);
+    mountMarks(el, { text: 'own-proc-rounds-1', count: 8, revise: true, mix: { proc: 3, orth: 1, 'punct-remove': 1 } }, { ...ctx, lessonId: 'proofreader.proc-rounds', sectionId: 'trainer' });
+    expect(el.querySelector('.mk-revise li')).toBeTruthy();
+  });
+});
+
+describe('layout marks (proof.layout in the marks mode)', () => {
+  it('accepts the mark that fixes a defect and gives half for another mark', () => {
+    expect(fits('dash', 'mk-prev')).toBe(true);
+    expect(fits('split', 'mk-next')).toBe(true);
+    expect(fits('split', 'mk-prev')).toBe(true);
+    expect(fits('widow', 'mk-river')).toBe(false);
+    const lines = layoutById('tram')!.pages.flat();
+    const right = new Map(lines.flatMap((ln, i) => (ln.defect ? [[i, ({ hyphen: 'mk-hyphen', split: 'mk-next', 'short-word': 'mk-next', dash: 'mk-prev', widow: 'mk-page', river: 'mk-river', runhead: 'mk-replace', folio: 'mk-replace', footnote: 'mk-page' } as const)[ln.defect]] as const] : [])));
+    expect(scoreLayout(lines, right).score).toBe(100);
+    const dash = lines.findIndex((ln) => ln.defect === 'dash');
+    const half = new Map(right);
+    half.set(dash, 'mk-next');
+    const s = scoreLayout(lines, half);
+    expect(s.defects.find((d) => d.line === dash)!.status).toBe('wrong');
+  });
+
+  it('offers marks, not defect names, in the rounds lesson', () => {
+    const w = widgets('proofreader.proc-rounds').find((x) => x.widget === 'proof.layout')!;
+    expect(w.props).toMatchObject({ page: 'tram', marks: true });
+    const el = document.createElement('div');
+    document.body.append(el);
+    mountLayout(el, w.props, { ...ctx, lessonId: 'proofreader.proc-rounds', sectionId: 'trainer-layout' });
+    el.querySelector<HTMLButtonElement>('.ly-line')!.click();
+    const choices = [...el.querySelectorAll('.ly-kinds button')].map((b) => b.textContent);
+    expect(choices).toContain('Устранить коридор');
+    expect(choices).not.toContain('Коридор');
+  });
+});
+
 describe('proof.marks in a module check', () => {
   it('builds the variant from the seed, hides other variants and disputes and reports the score', () => {
     const el = document.createElement('div');
@@ -136,8 +225,8 @@ describe('module 7', () => {
     for (const id of mod7().lessons) expect(registry.lessons.get(id), id).toBeDefined();
     const exam = registry.exams.get(mod7().exam!)!;
     expect(isQuizCheck(exam)).toBe(true);
-    expect(exam.tasks.filter((t) => t.kind === 'quiz')).toHaveLength(30);
-    expect(pickTasks(exam, 'a').filter((t) => t.kind === 'quiz')).toHaveLength(10);
+    expect(exam.tasks.filter((t) => t.kind === 'quiz')).toHaveLength(33);
+    expect(pickTasks(exam, 'a').filter((t) => t.kind === 'quiz')).toHaveLength(11);
     const page = exam.tasks.filter((t) => t.kind === 'widget');
     expect(page).toHaveLength(1);
     expect(page[0].kind === 'widget' && page[0].widget).toBe('proof.marks');
@@ -146,7 +235,7 @@ describe('module 7', () => {
   it('plants the asked number of errors of the asked kinds in every trainer', () => {
     for (const id of mod7().lessons) {
       for (const w of widgets(id).filter((x) => x.widget === 'proof.page' || x.widget === 'proof.marks')) {
-        const p = w.props as { text?: string; texts?: string[]; rules?: string[]; count: number; mix?: Record<string, number> };
+        const p = w.props as { text?: string; texts?: string[]; rules?: string[]; count: number; mix?: Record<string, number>; signs?: string[] };
         const mix = p.mix ?? { proc: 3, orth: 1, 'punct-remove': 1 };
         for (const textId of p.text ? [p.text] : p.texts!) {
           const text = textById(textId);
@@ -158,6 +247,8 @@ describe('module 7', () => {
             if (p.rules) for (const k of errors) expect(ruleMatches(k.rule, p.rules), `${id} ${k.rule}`).toBe(true);
             // A page trainer edits the text in place, where a paragraph break cannot be typed.
             if (w.widget === 'proof.page') for (const k of errors) expect(['proof.para', 'proof.runon']).not.toContain(k.rule);
+            // A palette limited to the marks taught so far must hold the mark of every planted error.
+            if (p.signs) for (const k of errors) expect(signsFor(k.shown, k.accept[0]).some((s) => p.signs!.includes(s)), `${id} ${k.rule}`).toBe(true);
           }
         }
       }

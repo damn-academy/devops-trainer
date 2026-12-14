@@ -1,0 +1,8 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "по набережной‸, через", rule: punct.homogeneous }
+  - { at: "давление в шинах‸, а сиденье", rule: punct.compound }
+  - { at: "Возьмите с собой воду‸, лёгкую", rule: punct.homogeneous }
+  - { at: "вдоль озера‸, а заканчивается", rule: punct.homogeneous-adversative }
+  - { at: "всех участников‸, даже", rule: punct.detached }
+  - { at: "выбирает темп‸, другой", rule: punct.asyndetic-comma }

@@ -20,6 +20,31 @@ export const DEFECT_KINDS: { id: DefectKind; title: Bi }[] = [
   { id: 'footnote', title: bi('Ошибка в сноске', 'A misplaced or wrong footnote') },
 ];
 
+/** The proofreading marks for layout defects (GOST 7.62–2008), for the marks mode of the trainer. */
+export type LayoutMark = 'mk-hyphen' | 'mk-next' | 'mk-prev' | 'mk-page' | 'mk-river' | 'mk-replace';
+
+export const LAYOUT_MARKS: { id: LayoutMark; title: Bi; how: Bi }[] = [
+  { id: 'mk-hyphen', title: bi('Исправить перенос', 'Correct the word break'), how: bi('букву или слог на месте переноса обводят, а стрелкой показывают, на какую строку их перенести', 'the letter or syllable at the break is circled, and an arrow shows which line it goes to') },
+  { id: 'mk-next', title: bi('Перенести на следующую строку', 'Take over to the next line'), how: bi('слово в конце строки охватывают знаком, который показывает, что его нужно перенести вниз, и повторяют знак на поле', 'a mark takes in the word at the end of the line and shows that it moves down; the mark is repeated in the margin') },
+  { id: 'mk-prev', title: bi('Перенести на предыдущую строку', 'Take back to the previous line'), how: bi('знак охватывает начало строки и показывает, что этот знак или слово нужно поднять в конец предыдущей строки', 'the mark takes in the start of the line and shows that the mark or word goes up to the end of the previous line') },
+  { id: 'mk-page', title: bi('Перенести строку на другую полосу', 'Move the line to another page'), how: bi('строку охватывают знаком переноса и на поле пишут, на какую полосу её перенести; верстальщик решает задачу вгонкой или выгонкой', 'the line is taken in by the move mark, and the margin says which page it goes to; the typesetter solves it by tightening or loosening the lines') },
+  { id: 'mk-river', title: bi('Устранить коридор', 'Remove the river'), how: bi('знак ставят в коридоре, линией вдоль светлой полосы, и повторяют на поле перечёркнутым косой чертой', 'the mark is drawn along the white streak and repeated in the margin, crossed with a slash') },
+  { id: 'mk-replace', title: bi('Замена', 'Substitute'), how: bi('неверный колонтитул или номер перечёркивают знаком замены, а на поле пишут верный', 'a wrong running head or number is struck through with the replacement mark, and the right one is written in the margin') },
+];
+
+/** The marks that fix each kind of defect; a split may go either way, so both line marks fit it. */
+export const MARK_FOR: Record<DefectKind, LayoutMark[]> = {
+  hyphen: ['mk-hyphen'],
+  split: ['mk-next', 'mk-prev'],
+  'short-word': ['mk-next'],
+  dash: ['mk-prev'],
+  widow: ['mk-page'],
+  river: ['mk-river'],
+  runhead: ['mk-replace'],
+  folio: ['mk-replace'],
+  footnote: ['mk-page'],
+};
+
 /** The defects a page of the first kind can have: a story in a newspaper column, without running heads, folios and notes. */
 export const STORY_KINDS: DefectKind[] = ['widow', 'hyphen', 'split', 'dash', 'short-word'];
 
@@ -164,6 +189,49 @@ export const LAYOUTS: LayoutPage[] = [
     ],
   },
 ];
+
+/** A page for the marks mode (module 7): a magazine story with the defects that layout marks fix. */
+LAYOUTS.push({
+  id: 'tram',
+  title: bi('Заметка «Трамвай возвращается», полосы 12–14', 'The story “The tram comes back”, pages 12–14'),
+  kinds: ['widow', 'hyphen', 'split', 'dash', 'short-word', 'river', 'folio'],
+  pages: [
+    [
+      { t: 'Летом по Заречной улице снова', indent: true },
+      { t: 'пойдёт трамвай. Линию закрыли' },
+      { t: 'двадцать лет назад, и всё это вре-', why: W.hyphenOk },
+      { t: 'мя рельсы лежали под асфальтом.', end: true },
+      { t: 'Ремонт обошёлся городу в 310', indent: true, defect: 'split', also: [5], why: bi('Число 310 осталось в конце строки, а сокращение «млн руб.» ушло на следующую. Число и сокращение соединяют неразрывным пробелом. Корректор отмечает, что число нужно перенести на следующую строку (или сокращение поднять на эту), и верстальщик ставит неразрывный пробел.', 'The figure 310 ends the line while «млн руб.» (“million roubles”) starts the next one. A figure and its abbreviation are joined by a non-breaking space. The proofreader marks the figure to be taken over to the next line (or the abbreviation to be taken back), and the typesetter puts a non-breaking space between them.') },
+      { t: 'млн руб., а новые вагоны купили' },
+      { t: 'на заводе в соседней области. Ва-', why: W.hyphenOk },
+      { t: 'гоны низкопольные, и в них легко' },
+      { t: 'въехать с коляской или велосипедом.', end: true },
+      { t: 'Первый рейс назначен на 1 июня, и', indent: true, defect: 'short-word', why: bi('Союз «и» остался в конце строки. Однобуквенный союз переносят на следующую строку вместе со словом, которое за ним идёт, поэтому корректор ставит знак «перенести на следующую строку».', 'The conjunction «и» (“and”) ends the line. A one-letter conjunction goes to the next line with the word after it, so the proofreader marks it to be taken over to the next line.') },
+      { t: 'в этот день проезд будет бес-', why: bi('Перенос «бес-платным» верен: приставку можно отделить от корня.', 'The break «бес-платным» is right: a prefix may be split from the root.') },
+      { t: '12', role: 'folio', why: bi('Колонцифра верна: заметка начинается на полосе 12.', 'The folio is right: the story starts on page 12.') },
+    ],
+    [
+      { t: 'платным.', end: true, defect: 'widow', why: bi('Последняя строка абзаца открывает новую полосу, и это висячая строка. Корректор отмечает, что строку нужно перенести на предыдущую полосу, а верстальщик делает это вгонкой, немного сжимая пробелы в абзаце.', 'The last line of a paragraph opens a new page: a widow. The proofreader marks the line to be moved to the previous page, and the typesetter does it by tightening the paragraph a little.') },
+      { t: 'Строительство заняло два года: стро-', indent: true, defect: 'hyphen', also: [14], why: bi('Буква «й» оторвана от гласной, за которой она стоит. Букву «й» нельзя отделять переносом от предыдущей буквы, поэтому слово переносят как «строй-ку». Корректор обводит «й» и стрелкой показывает, что она переходит на верхнюю строку.', 'The letter «й» is parted from the vowel it follows. «й» must not be separated from the letter before it, so the word breaks as «строй-ку». The proofreader circles «й» and shows with an arrow that it goes up to the line above.') },
+      { t: 'йку вели по ночам, чтобы днём по' },
+      { t: 'улице ходили машины. Жители' },
+      { t: 'терпеливо переносили', defect: 'river', also: [17], why: bi('В этой и следующей строке всего по два длинных слова, и выключка по формату растянула пробелы так, что они встали друг под другом и сложились в светлую полосу — коридор. Корректор ставит знак «устранить коридор», а верстальщик перебирает абзац.', 'This line and the next hold two long words each, and justification has stretched the spaces until they stand one under another and form a white streak: a river. The proofreader marks the river, and the typesetter resets the paragraph.') },
+      { t: 'круглосуточный строительный' },
+      { t: 'шум, а мэрия обещала, что после' },
+      { t: 'открытия линии на Заречной улице' },
+      { t: 'посадят новые деревья.', end: true },
+      { t: '13', role: 'folio', why: bi('Колонцифра верна: полоса 13 идёт сразу после 12.', 'The folio is right: page 13 comes straight after 12.') },
+    ],
+    [
+      { t: 'Первую неделю трамваи будут хо-', indent: true, why: W.hyphenOk },
+      { t: 'дить по сокращённому расписанию' },
+      { t: '— с семи утра до девяти вечера.', end: true, defect: 'dash', why: bi('Тире внутри предложения открывает строку. Корректор отмечает, что тире нужно поднять в конец предыдущей строки, а верстальщик ставит перед ним неразрывный пробел.', 'A dash inside a sentence opens the line. The proofreader marks the dash to be taken back to the end of the previous line, and the typesetter puts a non-breaking space before it.') },
+      { t: 'Потом вагоны будут выходить на', indent: true },
+      { t: 'линию с пяти утра до полуночи.', end: true },
+      { t: '15', role: 'folio', defect: 'folio', why: bi('После полосы 13 идёт полоса 14, а здесь стоит 15. Неверный номер перечёркивают знаком замены и на поле пишут верный.', 'Page 13 is followed by page 14, but this one says 15. The wrong number is struck through with the replacement mark, and the right one is written in the margin.') },
+    ],
+  ],
+});
 
 export function layoutById(id: string): LayoutPage | undefined {
   return LAYOUTS.find((l) => l.id === id);

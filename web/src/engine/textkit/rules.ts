@@ -116,12 +116,13 @@ export const RULES: Rule[] = [
   // Typesetting faults that proofreading marks fix (module 7, the proof.marks trainer)
   r('proof.transpose', 'переставлены соседние буквы: знак перестановки', 'Two neighbouring letters transposed: the transposition mark'),
   r('proof.letter', 'пропущена буква: знак замены соседней буквы или знак вставки', 'A letter left out: the replacement mark on the neighbouring letter or the insertion mark'),
-  r('proof.split', 'слово разбито пробелом: знак сводки, то есть «убрать пробел»', 'A word split by a space: the close-up mark'),
+  r('proof.split', 'слово разбито пробелом: знак сводки (слить в одно слово)', 'A word split by a space: the close-up mark'),
   r('proof.join', 'два слова набраны слитно: знак «вставить пробел»', 'Two words run together: the mark that inserts a space'),
   r('proof.double', 'слово набрано дважды: знак выкидки', 'A word set twice: the deletion mark'),
-  r('proof.case', 'предложение начато со строчной буквы: знак замены строчной буквы прописной', 'A sentence opening with a lowercase letter: the capital-letter mark'),
+  r('proof.case', 'предложение начато со строчной буквы: знак замены с двумя чертами под буквой', 'A sentence opening with a lowercase letter: the replacement mark with the capital lines'),
   r('proof.para', 'пропущен абзац: знак абзаца перед первым словом нового абзаца', 'A paragraph break missing: the new-paragraph mark before the first word'),
   r('proof.runon', 'лишний абзац: знак «в подбор» от конца одного абзаца к началу следующего', 'A wrong paragraph break: the run-on mark from the end of one paragraph to the start of the next'),
+  r('proof.digits', 'переставлены цифры числа: число сверяют с другим его упоминанием или с источником', 'Two digits of a number transposed: the number is checked against its other mention or the source'),
 ];
 
 
@@ -168,12 +169,13 @@ const SHORT: Record<string, string> = {
   'punct.list-number': 'номер пункта',
   'proof.transpose': 'перестановка',
   'proof.letter': 'пропущена буква',
-  'proof.split': 'убрать пробел',
+  'proof.split': 'сводка',
   'proof.join': 'вставить пробел',
   'proof.double': 'выкидка',
   'proof.case': 'прописная буква',
   'proof.para': 'абзац',
   'proof.runon': 'в подбор',
+  'proof.digits': 'переставлены цифры',
 };
 for (const rule of RULES) if (SHORT[rule.code]) rule.short = bi(SHORT[rule.code], rule.title.en);
 
