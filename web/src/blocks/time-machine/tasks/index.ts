@@ -4,9 +4,11 @@
 
 import { compareVersions, VERSIONS } from '../data/versions';
 import { REPLICAS } from './replicas';
+import { ROLLOUT } from './rollout';
+import { SCHEDULING } from './scheduling';
 import type { Task, TaskStop } from './types';
 
-export const TASKS: Task[] = [REPLICAS];
+export const TASKS: Task[] = [REPLICAS, ROLLOUT, SCHEDULING];
 
 export function taskById(id: string): Task | undefined {
   return TASKS.find((t) => t.id === id);
