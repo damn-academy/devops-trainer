@@ -39,7 +39,7 @@ export function cut(line: string, n: number): string {
 }
 
 /** Every command line typed in any pane, newest last; the steps read it. */
-export const typed: { line: string; at: number; exit?: number }[] = [];
+export const typed: { line: string; at: number; exit?: number; term?: number }[] = [];
 
 /** Told the name of a file the learner printed with cat, when the workshop explains it line by line. */
 export const shown: { listener?: (name: string) => void } = {};
@@ -111,7 +111,8 @@ const BUILTINS = ['help', 'clear', 'history', 'echo', 'ls', 'cat', 'sleep', 'wat
 export class LabShell {
   readonly history: string[] = [];
 
-  constructor(private tab: LabTab, private split: (line: string) => string[]) {}
+  /** term: the number of the terminal this shell runs in, recorded with every line typed. */
+  constructor(private tab: LabTab, private split: (line: string) => string[], private term = 1) {}
 
   complete(line: string): string[] {
     const words = line.split(/\s+/);
@@ -128,7 +129,7 @@ export class LabShell {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) return 0;
     if (trimmed !== this.history.at(-1)) this.history.push(trimmed);
-    const rec: { line: string; at: number; exit?: number } = { line: trimmed, at: Date.now() };
+    const rec: { line: string; at: number; exit?: number; term?: number } = { line: trimmed, at: Date.now(), term: this.term };
     typed.push(rec);
     const stages = splitPipes(trimmed);
     let code: number;
@@ -202,7 +203,7 @@ export class LabShell {
     for (const a of args) {
       const name = a.split('/').pop() ?? a;
       if (!ANNOTATED[name]) continue;
-      io.out(`${DIM}Every line of ${name} is explained in the panel on the left ("${name}, line by line"); click a line there to read what it means.${OFF}\n`);
+      io.out(`${DIM}Every line of ${name} is explained in the panel that opened on the left; click a line there to read what it means.${OFF}\n`);
       shown.listener?.(name);
     }
   }
@@ -230,7 +231,7 @@ export class LabShell {
       const [c] = e.help.split(/\s{2,}/);
       io.out(`  ${c.padEnd(34)} ${DIM}${LAB_ONLY_HELP[name]}${OFF}\n`);
     }
-    io.out(`\n${DIM}Terminals: the "+ Terminal" button or Ctrl+B then c opens another one; Ctrl+B and a digit switch terminals. Ctrl+C stops a running command. The Up and Down arrows step through the history.${OFF}\n`);
+    io.out(`\n${DIM}Terminals: the button with a plus above the terminals, or Ctrl+B then c, opens another one; Ctrl+B and a digit switch terminals. Ctrl+C stops a running command. The Up and Down arrows step through the history.${OFF}\n`);
     return 0;
   }
 
@@ -271,14 +272,20 @@ export class LabShell {
     }
     const r = await this.tab.kubectl(args, stdin);
     io.out(r.stdout);
-    if (r.stderr) io.err(r.stderr);
+    // The lab's own service controller writes v1 Endpoints, so the API server warns about them on
+    // commands that never mention Endpoints; the warning would only puzzle the learner.
+    const err = r.stderr.replace(/^Warning: v1 Endpoints is deprecated[^\n]*\n?/gm, '');
+    if (err) io.err(err);
     return r.code;
   }
 
   /** kubectl get -w: kubectl's own watch would hold the in-process kubectl; print rows as they change instead. */
   private async kubectlWatch(args: string[], only: boolean, io: ShellIO): Promise<number> {
-    const seen = new Map<string, string>();
+    // Rows are compared in their "plain" form, computed with the header of the poll that
+    // printed them: a column widens when an age goes from 99s to 100s, so the positions differ.
+    const seen = new Map<string, { row: string; plain: string }>();
     let first = true;
+    let headed = false;
     io.out(`${DIM}Watching: a new line appears whenever an object changes. Ctrl+C stops watching; the cluster and the app keep running.${OFF}\n`);
     while (!io.signal.aborted) {
       const r = await this.tab.kubectl(args);
@@ -286,22 +293,28 @@ export class LabShell {
         io.err(r.stderr || r.stdout);
         return r.code;
       }
-      const lines = r.stdout.replace(/\n$/, '').split('\n');
-      const [head, ...rows] = lines;
-      if (first && !only) io.out(`${head}\n`);
+      const out = r.stdout.replace(/\n$/, '');
+      // Nothing yet ("No resources found"): kubectl -w prints the header with the first row, so wait.
+      const lines = out ? out.split('\n') : [];
+      const [head = '', ...rows] = lines;
+      if (rows.length && !headed && (!first || !only)) {
+        io.out(`${head}\n`);
+        headed = true;
+      }
       const ages = watchAges(head);
       const plain = (row: string) => ages(row).replace(/\s+/g, ' ').trim();
       const events = isEventsGet(args);
-      const now = new Map<string, string>();
+      const now = new Map<string, { row: string; plain: string }>();
       for (const row of rows) {
         // An age column changes every second, so it is left out of the comparison;
         // events have no name, so the whole line without its ages is the key.
-        const k = events ? plain(row) : row.split(/\s+/).slice(0, args.includes('-A') || args.includes('--all-namespaces') ? 2 : 1).join(' ');
-        now.set(k, row);
+        const p = plain(row);
+        const k = events ? p : row.split(/\s+/).slice(0, args.includes('-A') || args.includes('--all-namespaces') ? 2 : 1).join(' ');
+        now.set(k, { row, plain: p });
         const before = seen.get(k);
-        if ((before === undefined || plain(before) !== plain(row)) && (!first || !only)) io.out(`${row}\n`);
+        if ((before === undefined || before.plain !== p) && (!first || !only)) io.out(`${row}\n`);
       }
-      if (!events) for (const [k, row] of seen) if (!now.has(k)) io.out(`${row.replace(/\s+\S+$/, '')}  ${DIM}(deleted)${OFF}\n`);
+      if (!events) for (const [k, v] of seen) if (!now.has(k)) io.out(`${v.row.replace(/\s+\S+$/, '')}  ${DIM}(deleted)${OFF}\n`);
       seen.clear();
       for (const [k, v] of now) seen.set(k, v);
       first = false;

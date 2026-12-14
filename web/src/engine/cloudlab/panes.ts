@@ -26,6 +26,8 @@ export interface PaneOptions {
   prompt?: () => string;
   /** A command to start with, as if typed. */
   autorun?: string;
+  /** Text printed once before the first prompt. */
+  greeting?: string;
   fontSize: number;
   /** Shown in the header while a watch runs, e.g. "Ctrl+C stops watching". */
   watchHint?: string;
@@ -106,17 +108,27 @@ export class Pane {
       }
       if (prefix && !['Control', 'Shift'].includes(e.key)) {
         prefix = false;
-        return !this.onPrefix(e.key);
+        return this.prefixKey(e);
       }
-      if (e.altKey && /^[1-9]$/.test(e.key)) return !this.onPrefix(e.key);
+      if (e.altKey && /^[1-9]$/.test(e.key)) return this.prefixKey(e);
       return true;
     });
     if (this.o.shell) this.term.onData((d) => this.input(d));
     this.refit();
+    if (this.o.greeting) this.term.write(this.o.greeting);
     if (this.o.shell) {
       this.showPrompt();
       if (this.o.autorun) this.type(this.o.autorun, true);
     }
+  }
+
+  /** The key after Ctrl+B: when the stage handles it, the browser must not turn it into
+   *  a keypress, or the letter lands in this terminal or in the one the stage focuses. */
+  private prefixKey(e: KeyboardEvent): boolean {
+    if (!this.onPrefix(e.key)) return true;
+    e.preventDefault();
+    e.stopPropagation();
+    return false;
   }
 
   refit(): void {

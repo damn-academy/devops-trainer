@@ -88,7 +88,9 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
       if (!def.files?.[name]) return;
       drawerFile = name;
       render();
-      steps.querySelector('.cl-drawer')?.scrollIntoView({ block: 'start' });
+      // Scroll only the parts column: scrollIntoView would move the page and hide the drawer's header.
+      const d = steps.querySelector('.cl-drawer');
+      if (d) steps.scrollTop += d.getBoundingClientRect().top - steps.getBoundingClientRect().top - 48;
     });
     const open = (i: number) => {
       current = i;
@@ -109,7 +111,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
       const file = drawerFile && def.files?.[drawerFile];
       if (file) {
         const close = h('button.btn.small.ghost.cl-drawer-close', { type: 'button', 'aria-label': t(UI.close), title: t(UI.close) }, '×') as HTMLButtonElement;
-        close.addEventListener('click', () => { drawerFile = null; render(); });
+        close.addEventListener('click', () => { drawerFile = null; render(); stage.focus?.(); });
         steps.append(h('section.cl-drawer', { 'aria-label': t(file.title) }, h('div.cl-drawer-head', {}, h('b', {}, t(file.title)), close), file.widget.widget(ctx)));
       }
       const p = pages[current];
@@ -297,18 +299,26 @@ function commandPopover<F extends GoalFacts>(def: WorkshopDef<F>, typeCmd: (c: s
   return {
     attach(b, cmd) {
       const tokens = def.explain?.(clean(cmd)) ?? null;
+      // On a touch screen the first tap opens the popover (its button types the command);
+      // the focus that the tap gives the button must not count as "already open".
       let touch = false;
-      b.addEventListener('pointerdown', (e) => { touch = e.pointerType === 'touch'; });
+      let openBefore = false;
+      // After a click types the command, the popover stays away until the pointer leaves,
+      // so it does not cover the terminal's buttons.
+      let quiet = false;
+      b.addEventListener('pointerdown', (e) => { touch = e.pointerType === 'touch'; openBefore = owner === b && !box.hidden; });
       b.addEventListener('click', () => {
-        if (touch && tokens && owner !== b) { show(b, cmd, tokens); return; }
+        if (touch && tokens && !openBefore) { show(b, cmd, tokens); return; }
+        quiet = true;
+        hide();
         typeCmd(clean(cmd));
       });
       if (!tokens) return;
       // The popover says more than a tooltip would, so the native one would only get in the way.
       b.removeAttribute('title');
-      b.addEventListener('mouseenter', () => { timer = window.setTimeout(() => show(b, cmd, tokens), 350); });
-      b.addEventListener('mouseleave', later);
-      b.addEventListener('focus', () => show(b, cmd, tokens));
+      b.addEventListener('mouseenter', () => { if (!quiet) timer = window.setTimeout(() => show(b, cmd, tokens), 350); });
+      b.addEventListener('mouseleave', () => { quiet = false; later(); });
+      b.addEventListener('focus', () => { if (!quiet && !touch) show(b, cmd, tokens); });
       b.addEventListener('blur', (e) => { if (!box.contains((e as FocusEvent).relatedTarget as Node)) later(); });
       b.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Escape') hide(); });
     },
