@@ -14,7 +14,7 @@
 // Prints JSON lines; exits 1 when a check fails.
 //
 //   SHOTS=/w/shots [TM_PUBLISHED=/w/tm-pub] [TM_DEV=/w/tm-dist] [VERSIONS=v1.37,v0.4]
-//   [ONLY=versions|tasks] [TASK_VERSIONS=v1.6,v1.19,v1.37] node scripts/time-machine-e2e.mjs
+//   [ONLY=versions|tasks] [TASKS=replicas,expose] [TASK_VERSIONS=v1.6,v1.19,v1.37] node scripts/time-machine-e2e.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -84,20 +84,33 @@ async function solveTask(browser, devQuery, task, v, available) {
   await page.waitForFunction(() => document.querySelectorAll('.tm-ready[data-ready="True"]').length === 3, null, { timeout: 120_000 }).catch(() => undefined);
   const term = page.locator('.tm-panes .cl-pane').first();
   const goal = (id, ms = 180_000) => page.waitForSelector(`.tm-goal[data-goal="${id}"][data-met="1"]`, { timeout: ms }).then(() => true, () => false);
-  // The goals in their order; a chip marked with a goal's id (TaskCommand.goal) brings it about.
+  const run = async (loc) => {
+    const cmd = await loc.getAttribute('data-cmd');
+    await loc.click();
+    await page.waitForTimeout(800);
+    await page.keyboard.press('Enter');
+    log({ task, version: v, ran: cmd });
+    await page.waitForTimeout(1500);
+  };
+  const chips = page.locator('.tm-task-main .tm-cmd');
   const ids = await page.locator('.tm-task-main .tm-goal').evaluateAll((els) => els.map((e) => e.dataset.goal));
-  for (const id of ids) {
-    const chips = page.locator(`.tm-task-main .tm-cmd[data-goal="${id}"]`);
-    for (let i = 0; i < await chips.count(); i++) {
-      const cmd = await chips.nth(i).getAttribute('data-cmd');
-      await chips.nth(i).click();
-      await page.waitForTimeout(800);
-      await page.keyboard.press('Enter');
-      log({ task, version: v, ran: cmd });
-      await page.waitForTimeout(1500);
+  if (await page.locator('.tm-task-main .tm-cmd[data-goal]').count()) {
+    // The goals in their order; a chip marked with a goal's id (TaskCommand.goal) brings it about.
+    for (const id of ids) {
+      const marked = page.locator(`.tm-task-main .tm-cmd[data-goal="${id}"]`);
+      for (let i = 0; i < await marked.count(); i++) await run(marked.nth(i));
+      expect(await goal(id), `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
     }
-    const ok = await goal(id);
-    expect(ok, `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
+  } else {
+    // No chip names its goal: run every command that changes the cluster, in
+    // order, then wait for every goal of the stop.
+    const cmds = await chips.evaluateAll((els) => els.map((e) => e.dataset.cmd));
+    for (let i = 0; i < cmds.length; i++) {
+      if (/^(kubectl (get|describe)|kubecfg (list|get)) /.test(cmds[i])) continue;
+      await run(chips.nth(i));
+      await page.waitForTimeout(2500);
+    }
+    for (const id of ids) expect(await goal(id), `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
   }
   expect(await page.locator('.tm-goals[data-done="1"]').count() === 1, `task ${task} at ${v}: all goals met`, { ms: Date.now() - ts });
   log({ task, version: v, terminal: (await term.locator('.xterm-rows').innerText()).split('\n').filter(Boolean).slice(-8) });
@@ -201,7 +214,7 @@ try {
     const wanted = (process.env.TASK_VERSIONS ?? 'v1.6,v1.19,v1.37').split(',').filter((v) => available.has(v));
     for (const task of (process.env.TASKS ?? 'replicas').split(',')) {
       for (const v of wanted) await solveTask(browser, devQuery, task, v, available);
-      if (wanted.length >= 2 && task === 'replicas') await comparePage(browser, devQuery, task, wanted[0], wanted.at(-1));
+      if (wanted.length >= 2) await comparePage(browser, devQuery, task, wanted[0], wanted.at(-1));
     }
   }
 } finally {
