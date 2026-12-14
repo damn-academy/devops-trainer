@@ -14,7 +14,7 @@ import type { ExecResult, Facts, Machine } from '../../core/types';
 import { cut, filter, splitPipes, type ShellIO } from '../cloudlab/shell';
 import type { CozystackTab, Identity } from './platform';
 import { psqlSession, type PsqlSession } from './psql';
-import { GuestConsole } from './guest';
+import { openVmConsole } from './vm/runtime';
 import { Editor } from '../cloudlab/gitops/editor';
 import { newRecorder, orderedByKubectl, remember, type Recorder } from './record';
 import { accountName, storedVerifier, verify } from './credentials';
@@ -541,29 +541,33 @@ export class CozyShell implements Machine {
       io.err(`Can't access VMI ${name}: Internal error occurred: Unable to connect to VM because phase is ${vmi.status?.phase ?? 'Pending'} instead of Running\n`);
       return 1;
     }
-    const iface = vmi.status?.interfaces?.[0] ?? {};
-    const memGi = String(vmi.spec?.domain?.memory?.guest ?? '1Gi');
-    const memoryMi = /Gi$/.test(memGi) ? Number(memGi.slice(0, -2)) * 1024 : Number(memGi.replace(/Mi$/, '')) || 1024;
     const session = remember(this.record.vmSessions, { ns, vm: name, loggedIn: false, at: this.record.clock() });
-    const g = new GuestConsole({ vmi: name, ip: iface.ipAddress ?? '10.244.0.2', mac: iface.mac ?? '02:00:00:00:00:01', memoryMi, diskGi: 1 }, {
-      onLogin: (user) => {
-        session.loggedIn = true;
-        session.user = user;
-      },
+    const g = await openVmConsole(this.tab, vmi, (user) => {
+      session.loggedIn = true;
+      session.user = user;
     });
+    const outputStop = g.onOutput(text => io.out(text));
     io.out(g.start());
     await new Promise<void>((resolve) => {
       const listen = io.keys ?? io.onKey ?? (() => () => {});
-      const stop = listen((d) => {
+      let stop = () => {};
+      let stopClosed = () => {};
+      const finish = () => {
+        stop(); stopClosed();
+        io.signal.removeEventListener('abort', finish);
+        resolve();
+      };
+      stop = listen((d) => {
         const out = g.key(d);
         if (out) io.out(out);
-        if (g.done) {
-          stop();
-          resolve();
-        }
+        if (g.done) finish();
       });
-      io.signal.addEventListener('abort', () => { stop(); resolve(); }, { once: true });
+      stopClosed = g.onClose(finish);
+      io.signal.addEventListener('abort', finish, { once: true });
+      if (io.signal.aborted || g.done) finish();
     });
+    outputStop();
+    g.close();
     return 0;
   }
 

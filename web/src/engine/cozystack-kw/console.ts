@@ -11,7 +11,7 @@
 
 import type { CozystackTab, Identity } from './platform';
 import { orderedByConsole, remember, type Recorder } from './record';
-import { GuestConsole } from './guest';
+import { openVmConsole } from './vm/runtime';
 
 export const CONSOLE_PATH = '/cozystack-kw/console/';
 
@@ -21,6 +21,10 @@ interface ShimInit { method?: string; headers?: [string, string][]; body?: unkno
 export interface SerialLine {
   key(d: string): string;
   readonly done: boolean;
+  start?(): string;
+  onOutput?(fn: (text: string) => void): () => void;
+  onClose?(fn: () => void): () => void;
+  close?(): void;
 }
 
 export interface ConsoleHost {
@@ -64,17 +68,9 @@ export function consoleHost(tab: CozystackTab, identity: () => Identity, record?
       const vmi = await tab.client.getOr(`/apis/kubevirt.io/v1/namespaces/${ns}/virtualmachineinstances/${name}`);
       if (!vmi) return `virtualmachineinstance.kubevirt.io "${name}" not found`;
       if (vmi.status?.phase !== 'Running') return `Unable to connect to VM because phase is ${vmi.status?.phase ?? 'Pending'} instead of Running`;
-      const iface = vmi.status?.interfaces?.[0] ?? {};
-      const memGi = String(vmi.spec?.domain?.memory?.guest ?? '1Gi');
-      const memoryMi = /Gi$/.test(memGi) ? Number(memGi.slice(0, -2)) * 1024 : Number(memGi.replace(/Mi$/, '')) || 1024;
       const session = record ? remember(record.vmSessions, { ns, vm: name, loggedIn: false, at: record.clock() }) : undefined;
-      return new GuestConsole({ vmi: name, ip: iface.ipAddress ?? '10.244.0.2', mac: iface.mac ?? '02:00:00:00:00:01', memoryMi, diskGi: 1 }, {
-        onLogin: (user) => {
-          if (session) {
-            session.loggedIn = true;
-            session.user = user;
-          }
-        },
+      return openVmConsole(tab, vmi, (user) => {
+        if (session) { session.loggedIn = true; session.user = user; }
       });
     },
   };

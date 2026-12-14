@@ -60,6 +60,9 @@
         self._line = line;
         self.readyState = 1;
         self._emit('open', {});
+        if (line.onOutput) self._stopOutput = line.onOutput(self._data);
+        if (line.onClose) self._stopClose = line.onClose(function () { self._finish(1000, ''); });
+        if (line.start) self._data(line.start());
       }, function (e) { self._finish(1011, String(e && e.message || e)); });
     }, 0);
   }
@@ -73,6 +76,9 @@
   GuestSocket.prototype._finish = function (code, reason) {
     if (this.readyState === 3) return;
     this.readyState = 3;
+    if (this._stopOutput) this._stopOutput();
+    if (this._stopClose) this._stopClose();
+    if (this._line && this._line.close) this._line.close();
     this._emit('close', { code: code, reason: reason, wasClean: code === 1000 });
   };
   GuestSocket.prototype.addEventListener = function (type, f) { (this._listeners[type] = this._listeners[type] || []).push(f); };
