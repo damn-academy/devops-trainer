@@ -58,8 +58,11 @@ export const minReplies = (s: Pick<Scenario, 'minTurns'>): number => s.minTurns 
  * line counts when it has at least two words in Latin letters, so an empty
  * line or a stray word is not a reply.
  */
-export function countPastedReplies(text: string): number {
-  return text.split(/\n+/).filter((line) => (line.match(/[A-Za-z][A-Za-z'’-]*/g) ?? []).length >= 2).length;
+export function countPastedReplies(text: string, partner = ''): number {
+  // Lines of the other side of the chat ("Sam: …", "ChatGPT: …") are not the learner's replies.
+  const names = ['ai', 'assistant', 'chatgpt', 'claude', 'gemini', 'bot', partner.trim().toLowerCase()].filter(Boolean);
+  const theirs = (line: string) => names.includes((line.match(/^\s*([A-Za-z][\w .-]{0,30}?)\s*:/)?.[1] ?? '').toLowerCase());
+  return text.split(/\n+/).filter((line) => !theirs(line) && (line.match(/[A-Za-z][A-Za-z'’-]*/g) ?? []).length >= 2).length;
 }
 
 export interface Turn {
