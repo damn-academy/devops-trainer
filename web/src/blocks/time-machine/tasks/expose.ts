@@ -2,7 +2,7 @@
 // route outside traffic to it, from the v1beta1 Service of 2014 to the
 // Gateway API. Stops and sources: data/tasks-stops.ts. Errors recorded on
 // builds: v0.4 (createExternalLoadBalancer without a cloud provider) and
-// v1.16 (Ingress in networking.k8s.io/v1, EndpointSlice); see the test
+// v1.16 (Ingress in networking.k8s.io/v1) and v1.20 (EndpointSlice in v1); see the test
 // "the recorded errors match what the builds printed".
 
 import { bi } from '../../../core/i18n';
@@ -153,7 +153,7 @@ spec:
   group: gateway.networking.k8s.io
   scope: ${scope}
   names:
-    kind: ${kind}
+    kind: '${kind}'
     plural: ${plural}
     singular: ${kind.toLowerCase()}
     listKind: ${kind}List
@@ -410,7 +410,7 @@ export const EXPOSE: Task = {
       files: [deploymentYaml('apps/v1', true), ingressV1],
       commands: [
         ...v1Deploy,
-        { cmd: 'kubectl get endpointslices -l kubernetes.io/service-name=web', note: bi('показывает части списка адресов сервиса web', 'shows the slices of the web service’s address list') },
+        { cmd: 'kubectl get endpointslices.v1.discovery.k8s.io -l kubernetes.io/service-name=web', note: bi('показывает части списка адресов сервиса web в стабильной версии API', 'shows the slices of the web service’s address list in the stable API version') },
         { cmd: 'kubectl create -f ~/ingress.yaml', note: bi('создаёт класс nginx и правило Ingress', 'creates the nginx class and the Ingress rule') },
       ],
       goals: [
@@ -418,13 +418,13 @@ export const EXPOSE: Task = {
         { id: 'slice', text: bi('Контроллер создал EndpointSlice для сервиса web.', 'The controller created an EndpointSlice for the web service.'), check: { type: 'exists', kind: 'EndpointSlice', labels: { 'kubernetes.io/service-name': 'web' } } },
       ],
       failsBefore: {
-        version: 'v1.16',
-        cmd: 'kubectl get endpointslices',
+        version: 'v1.20',
+        cmd: 'kubectl get endpointslices.v1.discovery.k8s.io',
         files: [],
         expect: 'the server doesn\'t have a resource type "endpointslices"',
         explain: bi(
-          'В v1.16 EndpointSlice ещё в альфа-версии и по умолчанию выключен, поэтому API-сервер не знает такого типа ресурсов, а адреса сервиса лежат только в объекте Endpoints.',
-          'In v1.16 EndpointSlice is still alpha and off by default, so the API server does not know this resource type, and the service’s addresses live only in the Endpoints object.',
+          'В v1.20 EndpointSlice ещё в бета-версии и обслуживается только в группе discovery.k8s.io/v1beta1. Когда kubectl просит его в стабильной версии v1, API-сервер отвечает, что такого типа ресурсов не знает.',
+          'In v1.20 EndpointSlice is still beta and is served only from the discovery.k8s.io/v1beta1 group. When kubectl asks for it in the stable v1 version, the API server answers that it does not know this resource type.',
         ),
       },
       easier: bi(
