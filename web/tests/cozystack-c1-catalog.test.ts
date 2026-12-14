@@ -1,0 +1,102 @@
+// E1 integration: real chart loader, API schemas, scheduler and client commands.
+import { existsSync, readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { apiPath, type Obj } from '../src/engine/cozystack-kw/client';
+import { IDENTITIES, type CozystackTab } from '../src/engine/cozystack-kw/platform';
+import { extensionCommand, type CommandCtx } from '../src/engine/cozystack-kw/ext';
+import { newRecorder } from '../src/engine/cozystack-kw/record';
+
+const DIR = process.env.COZYSTACK_KW ?? '';
+describe.skipIf(!DIR || !existsSync(`${DIR}/cozy.wasm`))('C1 catalog against real platform', () => {
+  let tab: CozystackTab, ctx: CommandCtx;
+  const logs: string[] = [], ns = 'tenant-c1';
+  const until = async (read: () => Promise<boolean>, what: string, ms = 100_000) => {
+    const end = Date.now() + ms;
+    while (!await read()) { if (Date.now() > end) { console.log('PODS', (await tab.kubectl(['get', 'pods', '-n', ns, '-o', 'wide'])).stdout); console.log('EVENTS', (await tab.kubectl(['get', 'events', '-n', ns])).stdout); throw new Error(`Timed out: ${what}\n${logs.slice(-25).join('\n')}`); } await new Promise((r) => setTimeout(r, 500)); }
+  };
+  const app = async (kind: string, name: string, spec: Obj) => {
+    const result = await tab.kubectl(['apply', '-f', '-'], JSON.stringify({ apiVersion: 'apps.cozystack.io/v1alpha1', kind, metadata: { name, namespace: ns }, spec }));
+    expect(result.code, result.stderr).toBe(0);
+  };
+  const command = async (name: string, args: string[], stdin?: string) => {
+    let output = '';
+    const code = await extensionCommand(name)!.run(ctx, args, { out: (s) => output += s, err: (s) => output += s, clear() {}, cols: 100, rows: 30, signal: new AbortController().signal, stdin }, {});
+    return { code, output };
+  };
+  const secret = async (name: string, key: string) => atob((await tab.client.get(apiPath('v1', 'secrets', ns, name))).data[key]);
+  const readyPods = async (instance: string, count: number) => until(async () => {
+    const hr = await tab.client.getOr(apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', ns, instance));
+    const failed = hr?.status?.conditions?.find((c: Obj) => c.type === 'Ready' && c.status === 'False');
+    if (failed) throw new Error(failed.message);
+    const pods = (await tab.client.get(apiPath('v1', 'pods', ns))).items as Obj[];
+    return pods.filter((p) => p.metadata.labels?.['app.kubernetes.io/instance'] === instance && !p.metadata.deletionTimestamp && p.status?.phase === 'Running').length >= count;
+  }, `${instance} pods`);
+  beforeAll(async () => {
+    vm.runInThisContext(readFileSync(`${DIR}/wasm_exec.js`, 'utf8'));
+    const [kube, cozy] = await Promise.all(['kube', 'cozy'].map((name) => WebAssembly.compile(readFileSync(`${DIR}/${name}.wasm`))));
+    const { bootCozystack } = await import('../src/engine/cozystack-kw/platform');
+    tab = await bootCozystack({ kube: { wasmUrl: '', wasmExecUrl: '', wasmModule: kube }, cozy, bundle: JSON.parse(readFileSync(`${DIR}/cozystack-bundle.json`, 'utf8')), stepMs: 200, onLog: (s) => { logs.push(s); if (/Error|failed|succeeded/.test(s)) console.log(s); }, onMark: (name) => console.log('BOOT', name) });
+    const files: Record<string, string> = {};
+    ctx = { tab, identity: () => IDENTITIES[0], files: () => files, record: newRecorder(), allowed: async () => true, kubectl: async () => 0 };
+    const result = await tab.kubectl(['apply', '-f', '-'], JSON.stringify({ apiVersion: 'apps.cozystack.io/v1alpha1', kind: 'Tenant', metadata: { name: 'c1', namespace: 'tenant-root' }, spec: { host: 'c1.example.org' } }));
+    expect(result.code, result.stderr).toBe(0);
+    await until(async () => !!await tab.client.getOr(`/api/v1/namespaces/${ns}`), 'tenant');
+  }, 180_000);
+  afterAll(() => { tab?.stop(); console.log('C1 LOG', logs.slice(-50).join('\n')); });
+  it('MariaDB users, database and client', async () => {
+    await app('MariaDB', 'orders', { replicas: 1, size: '1Gi', resourcesPreset: 't1.nano', users: { writer: { maxUserConnections: 100 } }, databases: { orders: { roles: { admin: ['writer'] } } } });
+    await readyPods('mariadb-orders', 1);
+    const result = await command('mysql', ['-h', `mariadb-orders.${ns}`, '-u', 'writer', `-p${await secret('mariadb-orders-credentials', 'writer')}`, '-D', 'orders', '-e', 'CREATE TABLE orders (id INT); INSERT INTO orders VALUES (1); SELECT count(*) FROM orders;']);
+    expect(result.code, result.output).toBe(0); expect(result.output).toContain('1');
+  }, 130_000);
+  it('ClickHouse hosts, user and client', async () => {
+    await app('ClickHouse', 'reports', { replicas: 1, shards: 1, size: '1Gi', resourcesPreset: 't1.nano', users: { analyst: {} }, clickhouseKeeper: { enabled: false } });
+    await readyPods('clickhouse-reports', 1);
+    const result = await command('clickhouse-client', ['--host', `chendpoint-clickhouse-reports.${ns}`, '--user', 'analyst', '--password', await secret('clickhouse-reports-credentials', 'analyst'), '--query', 'CREATE TABLE reports (id UInt32) ENGINE=MergeTree ORDER BY id; INSERT INTO reports VALUES (1); SELECT count() FROM reports;']);
+    expect(result.code, result.output).toBe(0);
+  }, 130_000);
+  it('Redis golden data and Sentinel pods, authentication and commands', async () => {
+    await app('Redis', 'cache', { replicas: 2, size: '1Gi', resourcesPreset: 't1.nano' }); await readyPods('redis-cache', 5);
+    const password = await secret('redis-cache-auth', 'password');
+    const result = await command('redis-cli', ['-h', `rfrm-redis-cache.${ns}`, '-a', password, 'SET', 'order:1', 'paid']); expect(result.output).toBe('OK\n');
+    expect((await command('redis-cli', ['-h', `rfrm-redis-cache.${ns}`, '-a', password, 'GET', 'order:1'])).output).toBe('"paid"\n');
+    const master = (await tab.client.get(apiPath('v1', 'pods', ns))).items.find((p: Obj) => p.metadata.labels?.['app.kubernetes.io/name'] === 'redis-cache' && p.metadata.labels?.['redisfailovers-role'] === 'master');
+    await tab.client.del(apiPath('v1', 'pods', ns, master.metadata.name), { gracePeriodSeconds: 0 });
+    await until(async () => (await tab.client.get(apiPath('v1', 'pods', ns))).items.some((p: Obj) => p.metadata.name !== master.metadata.name && p.metadata.labels?.['app.kubernetes.io/name'] === 'redis-cache' && p.metadata.labels?.['redisfailovers-role'] === 'master'), 'Redis promotion');
+  }, 130_000);
+  it('Kafka hooks, KRaft pools, topics and producer/consumer', async () => {
+    await app('Kafka', 'events', { kafka: { replicas: 1, size: '1Gi', resourcesPreset: 't1.nano' }, topics: [{ name: 'orders', partitions: 2, replicas: 1 }] }); await readyPods('kafka-events', 2);
+    const result = await command('kafka-console-producer.sh', ['--bootstrap-server', `kafka-events-kafka-bootstrap.${ns}:9092`, '--topic', 'orders'], 'order-created\n'); expect(result.code, result.output).toBe(0);
+    expect((await command('kafka-console-consumer.sh', ['--bootstrap-server', `kafka-events-kafka-bootstrap.${ns}:9092`, '--topic', 'orders', '--from-beginning'])).output).toContain('order-created');
+    await app('Kafka', 'events', { kafka: { replicas: 1, size: '1Gi', resourcesPreset: 't1.nano' }, topics: [{ name: 'orders', partitions: 2, replicas: 1 }, { name: 'audit', partitions: 1, replicas: 1 }] });
+    await until(async () => !!await tab.client.getOr(apiPath('kafka.strimzi.io/v1', 'kafkatopics', ns, 'kafka-events-audit')), 'new Kafka topic');
+  }, 130_000);
+  it('RabbitMQ topology and queue client', async () => {
+    await app('RabbitMQ', 'jobs', { replicas: 1, size: '1Gi', resourcesPreset: 't1.nano', users: { worker: {} }, vhosts: { orders: { roles: { admin: ['worker'] } } } });
+    await until(async () => ((await tab.client.get(apiPath('rabbitmq.com/v1beta1', 'rabbitmqclusters', ns))).items ?? []).some((o: Obj) => o.status?.conditions?.some((c: Obj) => c.type === 'ClusterAvailable' && c.status === 'True')), 'rabbitmq');
+    const options = ['-H', `rabbitmq-jobs.${ns}`, '-u', 'worker', '-p', await secret('rabbitmq-jobs-worker-credentials', 'password'), '-V', 'orders'];
+    expect((await command('rabbitmqadmin', [...options, 'declare', 'queue', 'name=orders'])).code).toBe(0);
+    expect((await command('rabbitmqadmin', [...options, 'publish', 'routing_key=orders', 'payload=job'])).output).toContain('Message published');
+    expect((await command('rabbitmqadmin', [...options, 'get', 'queue=orders', 'ackmode=ack_requeue_false'])).output).toContain('job');
+  }, 130_000);
+  it('MongoDB minimal replica set', async () => { await app('MongoDB', 'docs', { replicas: 1, size: '1Gi', resourcesPreset: 't1.nano' }); await readyPods('mongodb-docs', 1); }, 130_000);
+  it('Bucket missing SeaweedFS reproduces golden 06', async () => {
+    await app('Bucket', 'artifacts', { users: { writer: {} } });
+    await until(async () => (await tab.client.get(apiPath('v1', 'events', ns))).items.some((e: Obj) => e.reason === 'FailedCreateBucket' && e.message === 'bucketclasses.objectstorage.k8s.io "tenant-root" not found'), 'missing BucketClass event');
+    const claim = await tab.client.get(apiPath('objectstorage.k8s.io/v1alpha1', 'bucketclaims', ns, 'bucket-artifacts')); expect(claim.status?.bucketReady).not.toBe(true);
+  }, 130_000);
+  it('tenant SeaweedFS provisions inherited bucket credentials usable by aws s3', async () => {
+    const changed = await tab.kubectl(['patch', 'tenants.apps.cozystack.io', 'root', '-n', 'tenant-root', '--type=merge', '-p', '{"spec":{"seaweedfs":true}}']);
+    expect(changed.code, changed.stderr).toBe(0);
+    await until(async () => !!await tab.client.getOr(apiPath('v1', 'secrets', ns, 'bucket-artifacts-writer')), 'BucketInfo credentials', 150_000);
+    const info = JSON.parse(await secret('bucket-artifacts-writer', 'BucketInfo'));
+    const creds = info.spec.secretS3;
+    ctx.files()['.aws/credentials'] = `[default]\naws_access_key_id=${creds.accessKeyID}\naws_secret_access_key=${creds.accessSecretKey}\n`;
+    ctx.files()['hello.txt'] = 'stored in SeaweedFS';
+    const flags = ['--endpoint-url', creds.endpoint, 's3'];
+    const uploaded = await command('aws', [...flags, 'cp', 'hello.txt', `s3://${info.spec.bucketName}/hello.txt`]);
+    expect(uploaded.code, uploaded.output).toBe(0);
+    expect((await command('aws', [...flags, 'ls', `s3://${info.spec.bucketName}/`])).output).toContain('hello.txt');
+  }, 180_000);
+});

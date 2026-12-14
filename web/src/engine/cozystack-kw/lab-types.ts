@@ -166,6 +166,8 @@ export interface VmConsoleFact {
 }
 
 export interface CozyFacts {
+  // E1: populated by the clients extension.
+  clients?: ClientsFact;
   nodes: NodeFact[];
   tenants: TenantFact[];
   apps: AppFact[];
@@ -211,4 +213,15 @@ export interface CozyLab {
   /** The lab's key command and what the real platform printed for it (goldens/1.8.0): shown instead of the lab on a phone. */
   sample?: { command: string; output: string };
   parts: CozyPart[];
+}
+
+// E1: application client state, keyed by namespace/release/resource.
+export interface ClientsFact {
+  /** Keys: mariadb|clickhouse/namespace/release/database; value: table -> row count. */
+  sql: Record<string, Record<string, number>>;
+  redis: Record<string, Record<string, string>>;
+  kafka: Record<string, { partition: number; offset: number; value: string }[]>;
+  rabbitmq: Record<string, string[]>;
+  buckets: Record<string, { key: string; size: number }[]>;
+  connections: { at: number; namespace: string; app: string; user: string; result: string }[];
 }

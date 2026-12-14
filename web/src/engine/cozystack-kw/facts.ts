@@ -51,7 +51,8 @@ export function pluralOf(kind: string): string {
   return k.endsWith('s') ? `${k}es` : `${k}s`;
 }
 
-const APP_PLURALS = ['tenants', 'postgreses', 'vmdisks', 'vminstances'];
+// E1: keep the first four entries stable for the C0 fact collectors.
+export const APP_PLURALS = ['tenants', 'postgreses', 'vmdisks', 'vminstances', 'mariadbs', 'clickhouses', 'mongodbs', 'redises', 'kafkas', 'rabbitmqs', 'buckets', 'kuberneteses', 'kubernetesnodeses', 'infos'];
 
 export async function collectFacts(tab: CozystackTab, rec: Recorder): Promise<CozyFacts> {
   const k = tab.client;
@@ -107,6 +108,7 @@ export async function collectFacts(tab: CozystackTab, rec: Recorder): Promise<Co
   const appFacts: AppFact[] = [
     ...tenants.map((a) => appFact('Tenant', a)), ...postgreses.map((a) => appFact('Postgres', a)),
     ...vmdisks.map((a) => appFact('VMDisk', a)), ...vminstances.map((a) => appFact('VMInstance', a)),
+    ...apps.slice(4).flatMap((items) => items.map((a) => appFact(a.kind, a))),
   ];
   // Applications of other kinds, from their HelmReleases.
   for (const hr of hrs) {

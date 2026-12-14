@@ -13,7 +13,8 @@
 import type { ExecResult, Facts, Machine } from '../../core/types';
 import { cut, filter, splitPipes, type ShellIO } from '../cloudlab/shell';
 import type { CozystackTab, Identity } from './platform';
-import { psqlSession, type PsqlSession } from './psql';
+import { configurePostgres, psqlSession, type PsqlSession } from './psql';
+import { recordConnection } from './clients/common';
 import { GuestConsole } from './guest';
 import { Editor } from '../cloudlab/gitops/editor';
 import { newRecorder, orderedByKubectl, remember, type Recorder } from './record';
@@ -454,11 +455,21 @@ export class CozyShell implements Machine {
       }
       const stored = role ? await storedVerifier(this.tab.client, ns, cluster, role) : undefined;
       if (!stored || !password || !(await verify(password, stored))) {
+        recordConnection(ns, cluster, user, `password authentication failed for user "${user}"`);
         io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: FATAL:  password authentication failed for user "${user}"\n`);
         return 2;
       }
     }
-    this.open(`${ns}/${cluster}`, user, db || user, host, io);
+    const database = db || user;
+    if (user !== 'app') {
+      const hr = await this.tab.client.get(`/apis/helm.toolkit.fluxcd.io/v2/namespaces/${ns}/helmreleases/${cluster}`);
+      const spec = hr.spec?.values ?? {}, roles = spec.databases?.[database]?.roles;
+      if (!spec.databases?.[database]) { io.err(`FATAL:  database "${database}" does not exist\n`); return 2; }
+      if (!(roles?.admin ?? []).includes(user) && !(roles?.readonly ?? []).includes(user)) { io.err(`FATAL:  permission denied for database "${database}"\n`); return 2; }
+      await configurePostgres(`${ns}/${cluster}`, spec);
+    }
+    recordConnection(ns, cluster, user, 'ok');
+    this.open(`${ns}/${cluster}`, user, database, host, io, user !== 'app');
     return 0;
   }
 
@@ -480,8 +491,8 @@ export class CozyShell implements Machine {
     });
   }
 
-  private open(cluster: string, user: string, db: string, host: string, io: ShellIO) {
-    this.session = psqlSession(cluster, user, db, host);
+  private open(cluster: string, user: string, db: string, host: string, io: ShellIO, managed = false) {
+    this.session = psqlSession(cluster, user, db, host, managed);
     io.out('psql (18.1, server 18.1)\nType "help" for help.\n\n');
   }
 

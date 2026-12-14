@@ -13,6 +13,7 @@
 // yaml/live/cnpg-cluster-postgres-orders.yaml, recorded 2026-12-09).
 
 import { apiPath, ApiError, Kube, setCondition, type Obj } from './client';
+import { quantityBytes } from './tenant';
 
 const CNPG = 'postgresql.cnpg.io/v1';
 export const PHASE = {
@@ -21,6 +22,8 @@ export const PHASE = {
   waiting: 'Waiting for the instances to become active',
   healthy: 'Cluster in healthy state',
   failover: 'Failing over',
+  upgrading: 'Upgrading cluster',
+  restartingPrimary: 'Primary instance is being restarted without a switchover',
 } as const;
 
 const b64 = (s: string) => btoa(s);
@@ -211,8 +214,30 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
     const cordoned = new Set(nodes.filter((x) => x.spec?.unschedulable).map((x) => x.metadata.name));
     const podReady = (p: Obj) => p.status?.phase === 'Running' && readyNodes.has(p.spec?.nodeName) && (p.status?.conditions ?? []).some((y: Obj) => y.type === 'Ready' && y.status === 'True');
     const primaryName: string = c.status?.currentPrimary ?? `${c.metadata.name}-1`;
+    // CNPG rolling updates replace ready replicas before the primary. Never
+    // restart a second instance while a replacement is still becoming ready.
+    if (pods.length === n && pods.every(podReady)) {
+      const stale = [...pods].sort((a, b) => Number(a.metadata.name === primaryName) - Number(b.metadata.name === primaryName)).find((p) => {
+        const container = p.spec.containers.find((x: Obj) => x.name === 'postgres');
+        return container?.image !== c.spec.imageName || JSON.stringify(container?.resources ?? {}) !== JSON.stringify(c.spec.resources ?? {});
+      });
+      if (stale) {
+        // CNPG 1.30.0 cluster_upgrade.go and specs/podspec_diff.go.
+        const image = stale.spec.containers.find((x: Obj) => x.name === 'postgres')?.image;
+        const reason = image !== c.spec.imageName ? `the instance is using a different image: ${image} -> ${c.spec.imageName}` : 'original and target PodSpec differ in containers: container postgres differs in resources';
+        await setStatus(c, { phase: stale.metadata.name === primaryName ? PHASE.restartingPrimary : PHASE.upgrading, phaseReason: `Restarting instance ${stale.metadata.name}, because: ${reason}`, conditions: conditionsFor(c, false, 'ClusterIsNotReady', 'Cluster Is Not Ready') });
+        await kube.del(apiPath('v1', 'pods', ns, stale.metadata.name), { gracePeriodSeconds: 0 });
+        return;
+      }
+    }
     for (let i = 1; i <= n; i++) {
       const name = `${c.metadata.name}-${i}`;
+      const volumePath = apiPath('v1', 'persistentvolumeclaims', ns, name);
+      const volume = await kube.getOr(volumePath);
+      if (!volume) await ensure(apiPath('v1', 'persistentvolumeclaims', ns), claim(c, i));
+      else if (quantityBytes(c.spec.storage.size) > quantityBytes(volume.spec.resources.requests.storage)) {
+        await kube.merge(volumePath, { spec: { resources: { requests: { storage: c.spec.storage.size } } } });
+      }
       if (pods.some((p) => p.metadata.name === name)) continue;
       if ((await kube.getOr(`/api/v1/namespaces/${ns}/pods/${name}`))?.metadata?.deletionTimestamp) continue;
       await ensure(`/api/v1/namespaces/${ns}/pods`, instancePod(c, i, name === primaryName ? 'primary' : 'replica'));
@@ -239,6 +264,7 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
       await setStatus(c, {
         phase: want, phaseReason: all ? '' : `Instance ${pods.find((p) => !podReady(p))?.metadata.name ?? `${c.metadata.name}-${n}`} is not ready`,
         readyInstances: readyPods.length, instancesStatus: { healthy: readyPods, ...(all ? {} : { failed: pods.filter((p) => !podReady(p)).map((p) => p.metadata.name) }) },
+        ...(all ? { image: c.spec.imageName } : {}),
         conditions: all ? setCondition(c.status?.conditions, { type: 'Ready', status: 'True', reason: 'ClusterIsReady', message: 'Cluster is Ready' }) : conditionsFor(c, false, 'ClusterIsNotReady', 'Cluster Is Not Ready'),
       });
     }
@@ -251,7 +277,7 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
     busy.add(key);
     try {
       if (!c.status?.phase) await provision(c);
-      else if (c.status.phase === PHASE.healthy || c.status.phase === PHASE.waiting) {
+      else if ([PHASE.healthy, PHASE.waiting, PHASE.upgrading, PHASE.restartingPrimary].includes(c.status.phase)) {
         const before = c.status.currentPrimary;
         await failover(c);
         const cur = await kube.getOr(apiPath(CNPG, 'clusters', c.metadata.namespace, c.metadata.name));
@@ -278,7 +304,9 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
       const available = live.filter((p) => (p.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True')).length;
       // A DataVolume the monitor selects must have finished its import (dataVolumesMessage in the controller).
       const dvs = ((await kube.get(`/apis/cdi.kubevirt.io/v1beta1/namespaces/${m.metadata.namespace}/datavolumes?labelSelector=${encodeURIComponent(sel)}`).catch(() => ({ items: [] }))).items ?? []) as Obj[];
-      const operational = available >= (m.spec?.minReplicas ?? 1) && dvs.every((d) => d.status?.phase === 'Succeeded');
+      // Golden 06: a bucket's zero-replica monitor also checks BucketClaim readiness.
+      const claim = m.spec?.kind === 'bucket' ? await kube.getOr(apiPath('objectstorage.k8s.io/v1alpha1', 'bucketclaims', m.metadata.namespace, m.metadata.name)) : undefined;
+      const operational = available >= (m.spec?.minReplicas ?? 1) && dvs.every((d) => d.status?.phase === 'Succeeded') && (m.spec?.kind !== 'bucket' || claim?.status?.bucketReady === true);
       if (m.status?.operational === operational && m.status?.availableReplicas === available && m.status?.observedReplicas === observed) continue;
       await kube.merge(apiPath('cozystack.io/v1alpha1', 'workloadmonitors', m.metadata.namespace, m.metadata.name, 'status'), { status: { operational, observedReplicas: observed, availableReplicas: available } }).catch(() => {});
     }

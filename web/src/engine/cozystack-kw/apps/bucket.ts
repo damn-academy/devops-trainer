@@ -1,0 +1,45 @@
+// Golden 06-bucket.txt and COSI driver v0.5.0 pkg/driver/provisioner.go.
+import { apiPath, now } from '../client';
+import { registerEmulator } from '../ext';
+import { ownedMeta, watchOperator, writeStatus } from './operator';
+import { s3store } from './s3store';
+
+const version = 'objectstorage.k8s.io/v1alpha1';
+registerEmulator('bucket', (env) => {
+  const claims = watchOperator(env, 'bucket', version, 'bucketclaims', async (o) => {
+    const cls = await env.client.getOr(apiPath(version, 'bucketclasses', undefined, o.spec.bucketClassName));
+    if (!cls) {
+      // Golden 06: claim accepted, Helm Ready=True, WorkloadsReady=False.
+      await env.client.ensure(apiPath('v1', 'events', o.metadata.namespace), { apiVersion: 'v1', kind: 'Event', metadata: { name: `${o.metadata.name}.failed-create-bucket`, namespace: o.metadata.namespace }, involvedObject: { apiVersion: version, kind: o.kind, name: o.metadata.name, namespace: o.metadata.namespace, uid: o.metadata.uid }, type: 'Warning', reason: 'FailedCreateBucket', message: `bucketclasses.objectstorage.k8s.io "${o.spec.bucketClassName}" not found`, source: { component: 'cosi-controller-manager' }, firstTimestamp: now(), lastTimestamp: now(), count: 1 });
+      return;
+    }
+    // COSI names the backing bucket from the claim UID, rather than its display name.
+    const bucketName = o.status?.bucketName ?? `bc-${o.metadata.uid}`;
+    s3store.ensureBucket(bucketName);
+    await writeStatus(env, o, 'bucketclaims', { bucketName, bucketReady: true });
+  });
+  const accesses = watchOperator(env, 'bucket-access', version, 'bucketaccesses', async (o) => {
+    const claim = await env.client.getOr(apiPath(version, 'bucketclaims', o.metadata.namespace, o.spec.bucketClaimName));
+    const cls = await env.client.getOr(apiPath(version, 'bucketaccessclasses', undefined, o.spec.bucketAccessClassName));
+    if (!claim?.status?.bucketReady || !cls) return;
+    const ns = cls.driverName.replace('.seaweedfs.objectstorage.k8s.io', '');
+    const path = apiPath('v1', 'secrets', o.metadata.namespace, o.spec.credentialsSecretName);
+    if (!await env.client.getOr(path)) {
+      const random = () => Array.from(crypto.getRandomValues(new Uint8Array(20)), (v) => v.toString(16).padStart(2, '0')).join('');
+      const info = { metadata: { name: claim.status.bucketName, creationTimestamp: null }, spec: { bucketName: claim.status.bucketName, authenticationType: 'KEY', secretS3: { endpoint: `http://seaweedfs-s3.${ns}.svc.cozy.local:8333`, region: '', accessKeyID: random(), accessSecretKey: random() }, secretAzure: null, protocols: ['s3'] } };
+      await env.client.ensure(apiPath('v1', 'secrets', o.metadata.namespace), { apiVersion: 'v1', kind: 'Secret', metadata: ownedMeta(o, o.spec.credentialsSecretName), type: 'Opaque', data: { BucketInfo: btoa(JSON.stringify(info)) } });
+      // system/bucket/templates/user-credentials.yaml reads this Secret with lookup and is
+      // skipped until the <bucket>-system release is re-rendered. In 1.8.0 the
+      // backupstrategy-controller's DefaultObjectsGate forces that release with
+      // reconcile.fluxcd.io/forceAt (for the platform bucket); the tab applies the same
+      // repair to every bucket so that <bucket>-<user>-credentials appears for the learner.
+      const hr = apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', o.metadata.namespace, `${o.spec.bucketClaimName}-system`);
+      if (await env.client.getOr(hr)) {
+        const at = new Date().toISOString();
+        await env.client.merge(hr, { metadata: { annotations: { 'reconcile.fluxcd.io/requestedAt': at, 'reconcile.fluxcd.io/forceAt': at } } });
+      }
+    }
+    await writeStatus(env, o, 'bucketaccesses', { accessGranted: true });
+  });
+  return { name: 'bucket', stop() { claims.stop(); accesses.stop(); } };
+});
