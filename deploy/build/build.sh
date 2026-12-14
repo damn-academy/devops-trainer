@@ -82,7 +82,9 @@ images)
   done
   layers+=(-f "$stage/site.tar")
   web="$first:5000/sankofa/devops-trainer-web"
-  crane append --platform linux/amd64 -b nginxinc/nginx-unprivileged:1.29-alpine \
+  # mirror.gcr.io caches Docker Hub: the cluster pulls anonymously from a shared
+  # address, and Docker Hub refuses such pulls (UNAUTHORIZED) when its limit is hit.
+  crane append --platform linux/amd64 -b mirror.gcr.io/nginxinc/nginx-unprivileged:1.29-alpine \
     "${layers[@]}" -t "$web:dev" >/dev/null
   fb="$first:5000/sankofa/devops-trainer-feedback"
   crane append --platform linux/amd64 -b gcr.io/distroless/static-debian12:nonroot \
