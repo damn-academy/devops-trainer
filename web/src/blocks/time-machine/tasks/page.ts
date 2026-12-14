@@ -19,8 +19,8 @@ import type { SandboxHandle, SandboxSession } from '../../../engine/time-machine
 import { versionById, VERSIONS } from '../data/versions';
 import { crumbs, TOOL_TITLE } from '../pages';
 import { lineDiff } from './diff';
-import { apiFacts } from './facts';
-import { evaluateGoals, type GoalResult } from './goals';
+import { apiFacts, type Facts } from './facts';
+import { evaluateGoals, fillPods, type GoalResult } from './goals';
 import { axisIndex, previousStop, snapIndex, stopAt, taskById } from './index';
 import type { Goal, Task, TaskFile, TaskStop } from './types';
 import './tasks.css';
@@ -74,7 +74,7 @@ function commandList(stop: TaskStop, prev: TaskStop | undefined, type: (cmd: str
     h('h3', {}, t(L.commands)),
     h('p.tm-task-hint', {}, t(L.commandsHint)),
     h('ul.tm-cmds', {}, ...stop.commands.map((c) => h('li', {},
-      h('button.tm-cmd', { type: 'button', 'data-cmd': c.cmd, onclick: () => type(c.cmd) }, h('code', {}, c.cmd)),
+      h('button.tm-cmd', { type: 'button', 'data-cmd': c.cmd, 'data-goal': c.goal ?? null, onclick: () => type(c.cmd) }, h('code', {}, c.cmd)),
       prev && !old.has(c.cmd) ? h('span.tm-new', {}, t(L.isNew)) : null,
       c.note ? ` ${t(c.note)}` : null))));
 }
@@ -116,12 +116,22 @@ function goalList(goals: Goal[]): { el: HTMLElement; update(r: Map<string, GoalR
   };
 }
 
-/** Ticks the goals by the facts of a ready sandbox: objects every 2 s, commands after each command. */
-function watchGoals(s: SandboxSession, goals: Goal[], update: (r: Map<string, GoalResult>) => void): () => void {
-  const facts = apiFacts(s.http, s.apiVersion, async (line) => {
+/** The facts of a ready sandbox: its API and its shell. */
+function sessionFacts(s: SandboxSession): Facts {
+  return apiFacts(s.http, s.apiVersion, async (line) => {
     const r = await s.shell.exec(line);
     return { code: r.code, out: r.out + r.err };
   });
+}
+
+/** Types a chip's command, with the {pod:...} placeholders filled from the cluster once it runs. */
+function typeChip(handle: SandboxHandle, facts: Facts | undefined, cmd: string): void {
+  if (!facts || !cmd.includes('{pod:')) { handle.type(cmd); return; }
+  void fillPods(cmd, facts).then((line) => handle.type(line), () => handle.type(cmd));
+}
+
+/** Ticks the goals by the facts of a ready sandbox: objects every 2 s, commands after each command. */
+function watchGoals(s: SandboxSession, facts: Facts, goals: Goal[], update: (r: Map<string, GoalResult>) => void): () => void {
   let last: Map<string, GoalResult> | undefined;
   let busy = false;
   let stopped = false;
@@ -188,7 +198,8 @@ export function taskPage(id: string, version?: string): Page {
 
   let handle: SandboxHandle | undefined;
   const pending: string[] = [];
-  const type = (cmd: string) => (handle ? handle.type(cmd) : pending.push(cmd));
+  let facts: Facts | undefined;
+  const type = (cmd: string) => (handle ? typeChip(handle, facts, cmd) : pending.push(cmd));
   const goals = goalList(stop.goals);
   const box = h('div.tm-sandbox-box');
   const others = task.stops.filter((s) => s !== stop);
@@ -258,7 +269,7 @@ export function taskPage(id: string, version?: string): Page {
     handle = mountSandbox(box, v.id, {
       files: asExamples(stop.files),
       howto: null,
-      onReady: (s) => { stopGoals = watchGoals(s, stop.goals, goals.update); },
+      onReady: (s) => { facts = sessionFacts(s); stopGoals = watchGoals(s, facts, stop.goals, goals.update); },
     });
     for (const c of pending.splice(0)) handle.type(c);
   });
@@ -308,10 +319,11 @@ export function framePage(id: string, version: string, before: boolean): Page {
   document.documentElement.classList.add('tm-frame');
   setTitle(t(L.frameTitle(runVersion)), t(TOOL_TITLE));
   let handle: SandboxHandle | undefined;
+  let facts: Facts | undefined;
   const goals = fb ? null : goalList(stop.goals);
   const box = h('div.tm-sandbox-box');
   const el = h('div.tm-frame-page', { 'data-version': runVersion },
-    fb ? null : commandList(stop, undefined, (cmd) => handle?.type(cmd)),
+    fb ? null : commandList(stop, undefined, (cmd) => { if (handle) typeChip(handle, facts, cmd); }),
     box,
     goals?.el ?? null);
   let disposed = false;
@@ -324,7 +336,8 @@ export function framePage(id: string, version: string, before: boolean): Page {
       files: asExamples(files),
       howto: null,
       onReady: (s) => {
-        if (goals) stopGoals = watchGoals(s, stop.goals, goals.update);
+        facts = sessionFacts(s);
+        if (goals) stopGoals = watchGoals(s, facts, stop.goals, goals.update);
         if (!fb) return;
         s.onCommand((line, code) => {
           if (line !== fb.cmd) return;

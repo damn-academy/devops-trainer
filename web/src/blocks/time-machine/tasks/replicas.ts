@@ -1,6 +1,9 @@
-// Task "replicas": keep three copies of a web server running. The sample
-// task of the engine, with three of the stops of data/tasks-stops.ts; the
-// recorded errors come from the v1.6 and v1.16 builds (AUTHORING.md).
+// Task "replicas": keep three copies of a web server running and get a new
+// copy when one is lost. The sample task of the engine. Stops: kubecfg run of
+// 2014 (v0.2), the v1 ReplicationController with kubectl run (v1.0), the
+// Deployment (v1.4, v1.16) and the one-line kubectl create deployment (v1.19).
+// Recorded errors: v0.4 sandbox shell (no kubectl), v1.6 and v1.16 builds
+// (AUTHORING.md). The v1.0 stop is not yet run on a v1.0 build (verified: false).
 
 import { bi } from '../../../core/i18n';
 import type { Task, TaskFile } from './types';
@@ -29,17 +32,44 @@ ${selector ? `  selector:
 `,
 });
 
+/** Deletes one copy: the page puts the name of a running pod in place of {pod:...}. */
+const deleteOne = (cmd: string) => ({ cmd, goal: 'recovers', note: bi('удаляет одну из копий: имя работающего пода подставится само, а контроллер сразу создаст замену', 'deletes one of the copies: the name of a running pod is filled in, and the controller creates a replacement at once') });
+
+const recovers = (labels: Record<string, string>) => ({ id: 'recovers', text: bi('После удаления одного пода снова работают три копии.', 'After one pod is deleted, three copies run again.'), check: { type: 'recovers' as const, labels, count: 3 } });
+
 const goals = [
   { id: 'exists', text: bi('В кластере есть Deployment с именем web.', 'The cluster has a Deployment named web.'), check: { type: 'exists' as const, kind: 'Deployment', name: 'web' } },
   { id: 'three', text: bi('Работают не меньше трёх подов с меткой app=web.', 'At least three pods labelled app=web are running.'), check: { type: 'running' as const, labels: { app: 'web' }, count: 3, atLeast: true } },
   { id: 'spread', text: bi('Скедулер разложил копии хотя бы по двум узлам.', 'The scheduler placed the copies on at least two nodes.'), check: { type: 'spread' as const, labels: { app: 'web' }, nodes: 2 } },
+  recovers({ app: 'web' }),
   { id: 'scaled', text: bi('Число копий в Deployment увеличено до пяти.', 'The Deployment’s number of copies is raised to five.'), check: { type: 'field' as const, kind: 'Deployment', name: 'web', namespace: 'default', path: 'spec.replicas', equals: 5 } },
 ];
 
 const commonCommands = [
   { cmd: 'kubectl get deployments', note: bi('показывает Deployment и сколько копий готово', 'shows the Deployment and how many copies are ready') },
   { cmd: 'kubectl get pods -o wide', note: bi('показывает поды и узлы, на которые их поставил скедулер', 'shows the pods and the nodes the scheduler put them on') },
-  { cmd: 'kubectl scale deployment web --replicas=5', note: bi('меняет число копий, не трогая манифест', 'changes the number of copies without touching the manifest') },
+  deleteOne('kubectl delete pod {pod:app=web}'),
+  { cmd: 'kubectl scale deployment web --replicas=5', goal: 'scaled', note: bi('меняет число копий, не трогая манифест', 'changes the number of copies without touching the manifest') },
+];
+
+/** The 2014 stop: kubecfg run labels the pods replicationController=<name> (pkg/kubecfg/kubecfg.go, v0.2 and v0.4). */
+const rcLabels = { replicationController: 'web' };
+const goals2014 = [
+  { id: 'exists', text: bi('В кластере есть контроллер репликации web.', 'The cluster has a replication controller named web.'), check: { type: 'exists' as const, kind: 'ReplicationController', name: 'web' } },
+  { id: 'three', text: bi('Работают не меньше трёх подов контроллера web.', 'At least three pods of the web controller are running.'), check: { type: 'running' as const, labels: rcLabels, count: 3, atLeast: true } },
+  { id: 'spread', text: bi('Скедулер разложил копии хотя бы по двум узлам.', 'The scheduler placed the copies on at least two nodes.'), check: { type: 'spread' as const, labels: rcLabels, nodes: 2 } },
+  recovers(rcLabels),
+  { id: 'scaled', text: bi('Число копий в контроллере увеличено до пяти.', 'The controller’s number of copies is raised to five.'), check: { type: 'field' as const, kind: 'ReplicationController', name: 'web', path: 'desiredState.replicas', equals: 5 } },
+];
+
+/** kubectl run of v1.0 labels the pods run=<name> (the run/v1 generator, pkg/kubectl/run.go of v1.0.0). */
+const runLabels = { run: 'web' };
+const goals2015 = [
+  { id: 'exists', text: bi('В кластере есть ReplicationController с именем web.', 'The cluster has a ReplicationController named web.'), check: { type: 'exists' as const, kind: 'ReplicationController', name: 'web' } },
+  { id: 'three', text: bi('Работают не меньше трёх подов с меткой run=web.', 'At least three pods labelled run=web are running.'), check: { type: 'running' as const, labels: runLabels, count: 3, atLeast: true } },
+  { id: 'spread', text: bi('Скедулер разложил копии хотя бы по двум узлам.', 'The scheduler placed the copies on at least two nodes.'), check: { type: 'spread' as const, labels: runLabels, nodes: 2 } },
+  recovers(runLabels),
+  { id: 'scaled', text: bi('Число копий в ReplicationController увеличено до пяти.', 'The ReplicationController’s number of copies is raised to five.'), check: { type: 'field' as const, kind: 'ReplicationController', name: 'web', namespace: 'default', path: 'spec.replicas', equals: 5 } },
 ];
 
 export const REPLICAS: Task = {
@@ -49,8 +79,70 @@ export const REPLICAS: Task = {
     'Сайт команды работает на одном экземпляре nginx, и когда узел с ним выходит из строя, сайт недоступен, пока кто-нибудь не запустит его заново. Нужно, чтобы кластер сам держал три копии сервера на разных узлах и поднимал новую, если одна пропала.',
     'The team’s site runs on a single nginx instance, and when its node fails the site is down until someone starts it again. The cluster should keep three copies of the server on different nodes itself and start a new one when a copy disappears.',
   ),
-  features: ['deployment', 'replicaset', 'kubectl-run-generators'],
+  features: ['replication-controller', 'kubecfg', 'deployment', 'replicaset', 'kubectl-run-generators'],
   stops: [
+    {
+      version: 'v0.2',
+      title: bi('Контроллер репликации от kubecfg run', 'A replication controller from kubecfg run'),
+      explain: bi(
+        'В 2014 году копии пода держит контроллер репликации, объект replicationControllers в API v1beta1. Контроллер сравнивает число подов с его метками с заданным числом и создаёт недостающие. Утилита kubecfg создаёт такой контроллер одной командой kubecfg run: ей передают образ, число копий и имя, а метку replicationController=web подам она ставит сама. Число копий потом меняет команда kubecfg resize.',
+        'In 2014 a replication controller, the replicationControllers object of the v1beta1 API, keeps the copies of a pod. The controller compares the number of pods carrying its labels with the requested number and creates the missing ones. The kubecfg tool creates such a controller with one command, kubecfg run, which takes the image, the number of copies and the name, and labels the pods replicationController=web itself. kubecfg resize changes the number of copies later.',
+      ),
+      files: [],
+      commands: [
+        { cmd: 'kubecfg run nginx 3 web', goal: 'exists', note: bi('создаёт контроллер репликации web с тремя копиями образа nginx', 'creates the replication controller web with three copies of the nginx image') },
+        { cmd: 'kubecfg list replicationControllers', note: bi('показывает контроллеры, их селекторы и число копий', 'shows the controllers, their selectors and the number of copies') },
+        { cmd: 'kubecfg list pods', note: bi('показывает поды и машины (Host), на которые их поставил скедулер', 'shows the pods and the machines (Host) the scheduler put them on') },
+        deleteOne('kubecfg delete pods/{pod:replicationController=web}'),
+        { cmd: 'kubecfg resize web 5', goal: 'scaled', note: bi('меняет число копий в контроллере', 'changes the number of copies in the controller') },
+      ],
+      goals: goals2014,
+      easier: bi(
+        'До Kubernetes копии службы запускали по одной на каждой машине и перезапускали вручную или скриптом. Контроллер репликации делает это сам: он замечает пропавший под и создаёт новый, а на какую машину его поставить, решает скедулер.',
+        'Before Kubernetes the copies of a service were started one per machine and restarted by hand or by a script. A replication controller does it itself: it notices a missing pod and creates a new one, and the scheduler decides which machine gets it.',
+      ),
+      docs: [
+        { label: bi('Команды kubecfg в v0.2', 'The kubecfg commands in v0.2'), url: 'https://github.com/kubernetes/kubernetes/blob/v0.2/cmd/kubecfg/kubecfg.go' },
+        { label: bi('Как kubecfg run создаёт контроллер (v0.2)', 'How kubecfg run creates the controller (v0.2)'), url: 'https://github.com/kubernetes/kubernetes/blob/v0.2/pkg/kubecfg/kubecfg.go' },
+        { label: bi('Поды и метки в документации v0.2', 'Pods and labels in the v0.2 docs'), url: 'https://github.com/kubernetes/kubernetes/blob/v0.2/docs/labels.md' },
+      ],
+    },
+    {
+      // verified: false — no v1.0 build yet; the coordinator runs this stop on v1.0 once build-legacy has it.
+      version: 'v1.0',
+      title: bi('ReplicationController в API v1 и kubectl run', 'A v1 ReplicationController and kubectl run'),
+      explain: bi(
+        'К v1.0 kubecfg заменила утилита kubectl, а контроллер репликации стал объектом ReplicationController стабильного API v1, где число копий лежит в spec.replicas. Команда kubectl run создаёт ReplicationController одной строкой: имя, образ и число копий передаются флагами, а метку run=web подам ставит генератор run/v1. Число копий меняет команда kubectl scale.',
+        'By v1.0 kubectl had replaced kubecfg, and the replication controller had become the ReplicationController object of the stable v1 API, which keeps the number of copies in spec.replicas. kubectl run creates a ReplicationController in one line: the name, the image and the number of copies are flags, and the run/v1 generator labels the pods run=web. kubectl scale changes the number of copies.',
+      ),
+      files: [],
+      commands: [
+        { cmd: 'kubectl run web --image=nginx --replicas=3', goal: 'exists', note: bi('создаёт ReplicationController web с тремя копиями', 'creates the ReplicationController web with three copies') },
+        { cmd: 'kubectl get rc', note: bi('показывает ReplicationController и его селектор run=web', 'shows the ReplicationController and its selector run=web') },
+        { cmd: 'kubectl get pods -o wide', note: bi('показывает поды и узлы, на которые их поставил скедулер', 'shows the pods and the nodes the scheduler put them on') },
+        deleteOne('kubectl delete pod {pod:run=web}'),
+        { cmd: 'kubectl scale rc web --replicas=5', goal: 'scaled', note: bi('меняет число копий, не трогая манифест', 'changes the number of copies without touching the manifest') },
+      ],
+      goals: goals2015,
+      failsBefore: {
+        version: 'v0.4',
+        cmd: 'kubectl run web --image=nginx --replicas=3',
+        expect: 'kubectl: command not found\\. Kubernetes v0\\.4 ships kubecfg',
+        explain: bi(
+          'В v0.4 утилиты kubectl ещё нет: она появилась в v0.5, а до того с кластером работали через kubecfg. Песочница v0.4 отвечает, что такой команды нет.',
+          'v0.4 has no kubectl yet: it appeared in v0.5, and until then the cluster was managed with kubecfg. The v0.4 sandbox answers that there is no such command.',
+        ),
+      },
+      easier: bi(
+        'Объект и команда больше не меняются от версии к версии: API v1 обещает совместимость, и манифест ReplicationController из v1.0 принимают и нынешние версии.',
+        'The object and the command stop changing from release to release: the v1 API promises compatibility, and today’s versions still accept a ReplicationController manifest from v1.0.',
+      ),
+      docs: [
+        { label: bi('ReplicationController в документации v1.0', 'ReplicationController in the v1.0 docs'), url: 'https://github.com/kubernetes/kubernetes/blob/v1.0.0/docs/replication-controller.md' },
+        { label: bi('Команда kubectl run в v1.0', 'The kubectl run command in v1.0'), url: 'https://github.com/kubernetes/kubernetes/blob/v1.0.0/docs/kubectl_run.md' },
+        { label: bi('Команда kubectl scale в v1.0', 'The kubectl scale command in v1.0'), url: 'https://github.com/kubernetes/kubernetes/blob/v1.0.0/docs/kubectl_scale.md' },
+      ],
+    },
     {
       version: 'v1.4',
       title: bi('Deployment в группе extensions/v1beta1', 'A Deployment in extensions/v1beta1'),
@@ -60,7 +152,7 @@ export const REPLICAS: Task = {
       ),
       files: [deployment('extensions/v1beta1', false)],
       commands: [
-        { cmd: 'kubectl create -f ~/web.yaml', note: bi('создаёт Deployment из манифеста', 'creates the Deployment from the manifest') },
+        { cmd: 'kubectl create -f ~/web.yaml', goal: 'exists', note: bi('создаёт Deployment из манифеста', 'creates the Deployment from the manifest') },
         ...commonCommands,
       ],
       goals,
@@ -82,7 +174,7 @@ export const REPLICAS: Task = {
       ),
       files: [deployment('apps/v1', true)],
       commands: [
-        { cmd: 'kubectl create -f ~/web.yaml', note: bi('создаёт Deployment из манифеста', 'creates the Deployment from the manifest') },
+        { cmd: 'kubectl create -f ~/web.yaml', goal: 'exists', note: bi('создаёт Deployment из манифеста', 'creates the Deployment from the manifest') },
         ...commonCommands,
       ],
       goals,
@@ -113,7 +205,7 @@ export const REPLICAS: Task = {
       ),
       files: [],
       commands: [
-        { cmd: 'kubectl create deployment web --image=nginx --replicas=3', note: bi('создаёт Deployment с тремя копиями', 'creates a Deployment with three copies') },
+        { cmd: 'kubectl create deployment web --image=nginx --replicas=3', goal: 'exists', note: bi('создаёт Deployment с тремя копиями', 'creates a Deployment with three copies') },
         ...commonCommands,
       ],
       goals,

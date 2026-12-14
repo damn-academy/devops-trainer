@@ -47,6 +47,12 @@ to record the real error that an earlier version prints.
    - `commands`: the commands the learner runs, each with an optional
      `note`. A click on a command puts it on the prompt, and Enter runs it.
      The page marks the commands that the previous stop did not have.
+     `{pod:key=value,...}` in a command stands for the name of a running
+     pod with these labels; the page fills it in when the chip is clicked,
+     so a chip such as `kubectl delete pod {pod:app=web}` or
+     `kubecfg delete pods/{pod:replicationController=web}` deletes one of
+     the copies in any era. `goal` names the goal the command brings about;
+     the browser test clicks the chips in the order of the goals.
    - `goals`: what must be true in the cluster when the task is solved
      (see the vocabulary below). Goal ids must be unique within a stop.
      When several stops share the same goals, the learner sees that the
@@ -77,6 +83,17 @@ ticks a goal as soon as its check holds.
 | `field` | `kind`, `name`, optional `namespace`, `path`, `equals` | The field at the dotted `path` of the object equals the value. Numbers in the path index arrays, as in `spec.template.spec.containers.0.image`. |
 | `output` | `cmd`, `matches` | The output of the command, stdout and stderr together, matches the regular expression `matches`. |
 | `exit` | `cmd`, `code` | The command exits with this code. |
+| `recovers` | `labels`, `count`, optional `namespace` | A pod with these labels that an earlier round saw is gone or marked for deletion, and at least `count` pods with these labels run again. Once met, it stays met. |
+
+A goal may also name another goal of the stop in `after`. Such a goal holds
+only once the named goal has been met, in this round or an earlier one, and
+stays met afterwards. This is how a rollback is checked: "the image is
+nginx again" counts only after "the image is nginx:1.9" was seen, so the
+starting state does not tick it.
+
+`recovers` remembers the pod names it has seen between rounds, so it works
+in every era without a command: the learner deletes a copy, the controller
+of the era creates a replacement, and the goal ticks when the count is back.
 
 Prefer object checks to command checks. An object check reads the API of the
 version directly, so the same check works in every era that has the object.
@@ -164,7 +181,9 @@ SHOTS=/w/shots TM_DEV=/w/tm-dist ONLY=tasks TASK_VERSIONS=v1.6,v1.19,v1.37 \
   node scripts/time-machine-e2e.mjs
 ```
 
-The test clicks the stop's `kubectl create` command, presses Enter and waits
-for the goals `exists`, `three` and `spread`; then it runs the
-`kubectl scale` command and waits for `scaled`. When you add a task with
-other goals, add a solver for it next to `solveTask` in the script.
+For each goal of the stop, in order, the test clicks every command chip
+whose `goal` names that goal, presses Enter, and waits until the goal is
+ticked; a goal without a chip is only waited for. A new task therefore needs
+no solver of its own: mark the commands with `goal`. `TASKS=replicas,rollout`
+chooses the tasks (default `replicas`); the unit test checks that the first
+goal of every stop has a chip.
