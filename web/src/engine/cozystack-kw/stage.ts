@@ -31,6 +31,7 @@ const L = {
   nodes: bi('Серверы', 'Servers'),
   console: bi('Консоль', 'Console'),
   terminal: bi('Терминал', 'Terminal'),
+  monitoring: bi('Мониторинг', 'Monitoring'), // ru-review
   off: bi('Выключить', 'Power off'),
   on: bi('Включить', 'Power on'),
   offTitle: bi('Выключить сервер: он перестанет отправлять сигналы, как при отключении питания', 'Power the server off: it stops sending heartbeats, as if it lost power'),
@@ -126,7 +127,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
   let last: CozyFacts | null = null;
   const nodesBar = h('div.ckl-nodes', { role: 'group' });
   const toast = h('p.ckl-toast', { role: 'status', 'aria-live': 'polite' });
-  let showPanel: (which: 'console' | 'terminal') => void = () => {};
+  let showPanel: (which: 'console' | 'terminal' | 'monitoring') => void = () => {};
 
   const identity = (): Identity => p!.identities.find((i) => i.id === p!.identity) ?? p!.identities[0];
 
@@ -183,12 +184,14 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
     mount() {
       const consoleBox = h('div.ckl-panel.ckl-console', { 'data-panel': 'console' });
       const termBox = h('div.ckl-panel.ckl-term', { 'data-panel': 'terminal' });
+      const monitoringBox = h('div.ckl-panel.ckl-monitoring', { 'data-panel': 'monitoring' });
+      void import('./obs/panel').then(({ mountMonitoring }) => stops.push(mountMonitoring(monitoringBox, p!.tab, identity)));
       const who = h('select', { id: `ckl-who-${o.lab.id}` }) as HTMLSelectElement;
       for (const i of p!.identities) who.append(h('option', { value: i.id }, `${i.user} — ${t(IDENTITY_LABELS[i.id] ?? bi(i.id, i.id))}`));
       who.value = p!.identity;
       const tabs = h('div.ckl-tabs', { role: 'tablist' });
       const first = o.lab.panel ?? 'console';
-      const work = h('div.ckl-work', { 'data-show': first }, consoleBox, termBox);
+      const work = h('div.ckl-work', { 'data-show': first }, consoleBox, termBox, monitoringBox);
       const wait = h('p.ckl-wait', { role: 'status' }, t(L.consoleLoading));
       consoleBox.append(wait);
       showPanel = (which) => {
@@ -199,8 +202,8 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
           pane?.focus();
         }
       };
-      for (const which of ['console', 'terminal'] as const) {
-        const b = h('button.ckl-tab', { type: 'button', role: 'tab', 'data-panel': which, 'aria-selected': String(which === first) }, t(which === 'console' ? L.console : L.terminal));
+      for (const which of ['console', 'terminal', 'monitoring'] as const) {
+        const b = h('button.ckl-tab', { type: 'button', role: 'tab', 'data-panel': which, 'aria-selected': String(which === first) }, t(which === 'console' ? L.console : which === 'monitoring' ? L.monitoring : L.terminal));
         b.addEventListener('click', () => showPanel(which));
         tabs.append(b);
       }
@@ -219,6 +222,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       });
       who.addEventListener('change', () => {
         p!.identity = who.value as IdentityId;
+        window.dispatchEvent(new Event('cozystack-identity'));
         consoleView?.reload();
         pane?.notice(`\x1b[2m${t(L.nowAs)} ${identity().user}\x1b[0m`);
       });
@@ -262,7 +266,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
 
     clock: () => p?.record.clock() ?? 0,
 
-    isCommand: (code) => /^(kubectl|k|psql|virtctl|node|watch|cat|ls|help|nano|vi|vim|cp|echo|PGPASSWORD=\S*)\b|^(SELECT|INSERT|CREATE|\\dt|\\q)\b/i.test(code),
+    isCommand: (code) => /^(kubectl|k|psql|virtctl|node|curl|load|watch|cat|ls|help|nano|vi|vim|cp|echo|PGPASSWORD=\S*)\b|^(SELECT|INSERT|CREATE|\\dt|\\q)\b/i.test(code),
 
     type(cmd, run) {
       if (!pane) return;

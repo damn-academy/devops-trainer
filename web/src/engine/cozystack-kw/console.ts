@@ -12,6 +12,7 @@
 import type { CozystackTab, Identity } from './platform';
 import { orderedByConsole, remember, type Recorder } from './record';
 import { openVmConsole } from './vm/runtime';
+import { observabilityResponse } from './obs/proxy';
 
 export const CONSOLE_PATH = '/cozystack-kw/console/';
 
@@ -39,6 +40,8 @@ export function consoleHost(tab: CozystackTab, identity: () => Identity, record?
   return {
     async fetch(path, init = {}) {
       const who = identity();
+      const observed = await observabilityResponse(tab, who, path, init.signal);
+      if (observed) return observed;
       if (record && /^\/apis?(\/|$)/.test(path)) {
         const req = remember(record.console, { method: (init.method ?? 'GET').toUpperCase(), path, who: who.id, at: record.clock() });
         const order = orderedByConsole(req.method, path.split('?')[0]);
