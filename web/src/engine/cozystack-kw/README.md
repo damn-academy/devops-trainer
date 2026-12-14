@@ -231,3 +231,92 @@ nice -n 10 node scripts/cozystack-e2-check.mjs --url http://127.0.0.1:5182/ --sh
 
 E2 changes only TypeScript and the browser acceptance script. No WASM, bundle,
 or console rebuild is required; the existing 1.8.0 published platform is used.
+
+## C1 E4: the tenant's own Kubernetes cluster and GitOps
+
+`tenantk8s/controller.ts` reconciles the objects the 1.8.0 `kubernetes` and
+`kubernetes-nodes` charts render (KamajiControlPlane, Cluster,
+KubevirtMachineTemplate, MachineDeployment named `<cluster>-<pool>`,
+EtcdCluster `<release>-etcd`). It does what Kamaji, CAP Kamaji, Cluster API,
+capk and the etcd-operator do: a control plane Deployment with the
+kube-apiserver, controller-manager, scheduler and konnectivity containers and
+the chart's requests (so the tenant ResourceQuota admits or refuses its pods),
+the TenantControlPlane, EtcdMembers with `data-<member>` PVCs and pods,
+Machines/KubevirtMachines/VirtualMachines per pool replica (rolling with
+maxSurge 1, maxUnavailable 0), and phases on all of them. A control plane whose
+pods the quota refuses stays `Provisioning` until the quota is raised.
+
+When the control plane and its datastore are ready, the controller starts a
+second kube.wasm in a dedicated Worker (`tenantk8s/runtime.ts`): a real,
+separate kube-apiserver with its own etcd, controller-manager and scheduler.
+The compiled WebAssembly module is shared with the management instance; the
+Go globals, filesystem and fake network are per Worker (`tools/kube-wasm`
+keeps registries process-global, so a second `start()` in one instance is not
+possible). Worker VMs become Nodes through `tenantk8s/kubelet.ts`, Ready once
+their VMI is Ready; pods the tenant scheduler places get IPs and run. The
+Secret `kubernetes-<name>-admin-kubeconfig` (keys `admin.conf`,
+`super-admin.conf`, `admin.svc`, `super-admin.svc`) and `kubernetes-<name>-kubeconfig`
+(key `value`) hold a kubeconfig whose token is a capability for that API;
+tenantsecrets projects the admin one.
+
+The shell follows client-go: `--kubeconfig`, `--context`, `KUBECONFIG=` (per
+command or with `export`), `kubectl config get-contexts|current-context|use-context|view`.
+`| base64 -d`, `> file` and `>> file` work. `kubectl logs` (`-c`, `--tail`,
+`--timestamps`) and `kubectl exec <pod> -- cat /usr/share/nginx/html/index.html`
+or `-- echo` work inside a tenant cluster; logs come from `obs/logs.ts` under
+the namespace key `<tenant-ns>/<release>/<ns>`. The stage bar shows the
+current context.
+
+The ingress-nginx addon (`addons.ingressNginx.enabled`) creates the
+`ingress-nginx-controller` DaemonSet and Service in `cozy-ingress-nginx` of the
+tenant cluster. With `exposeMethod: Proxied` the listed `hosts` route through
+the tenant's management ingress address; with `LoadBalancer` the Service is
+mirrored into the management namespace like cloud-provider-kubevirt and gets
+an E2 MetalLB address. Matching Ingress rules serve the pod's page; no ready
+pod gives nginx's `503 Service Temporarily Unavailable` from
+`ingress-nginx <tenant-ns>/<release>`.
+
+GitOps reuses `cloudlab/gitops`: the in-tab server `http://git.lab/team.git`
+(seeded with README.md), `git clone/add/rm/commit/push/pull/log/status`,
+`cd`, `pwd`, `mkdir`, `rm` on home files, saved with registerState. In a tenant
+cluster `flux install [--components=source-controller,kustomize-controller]`
+installs the 1.8.0 Flux CRDs and controllers; GitRepository and Kustomization
+are reconciled (server-side apply, prune, drift correction on the interval,
+`lastAppliedRevision`, Ready conditions); `flux get sources git`,
+`flux get kustomizations`, `flux reconcile kustomization <name> --with-source`.
+A Kustomization with `spec.kubeConfig.secretRef` applies into the API the
+kubeconfig names. The lab gives the tenant-admin kubeconfig of tenant academy
+as `tab.managementKubeconfig` (server `https://management.tenant-academy.tab.invalid`);
+requests through it are impersonated as the academy admin, so cozystack-api
+and RBAC decide.
+
+```sh
+kubectl get tenantsecret kubernetes-front-admin-kubeconfig -o jsonpath='{.data.super-admin\.conf}' | base64 -d > front.kubeconfig
+export KUBECONFIG=front.kubeconfig
+kubectl get nodes
+kubectl create deployment web --image=nginx:1.27 --replicas=2
+kubectl rollout status deployment/web
+flux install --components=source-controller,kustomize-controller
+git clone http://git.lab/team.git
+flux create source git team --url=http://git.lab/team.git --branch=main --interval=1m
+flux create kustomization team --source=GitRepository/team --path=./apps --prune --interval=1m
+```
+
+Facts: `clusters` = `[{name, ns, controlPlane: 'Ready'|'Pending', nodes:
+[{name, ready}], inside: {namespaces, deployments: [{name, ns, replicas,
+ready}], pods: [{name, ns, phase, ready}], services: [{name, ns, type,
+clusterIP}], ingresses: [{name, ns, hosts}], flux: [{name, ns, kind, ready,
+revision}]}}]`; `git` = `{commits: [{repo, sha, message, files}], applied:
+[{cluster, ns, name, revision, ready}]}`.
+
+Until E1's runtime helm rendering merges, the charts are rendered for tests by
+`node tools/cozy-wasm/tenant-fixture.mjs /w/cozy-wasm/cozystack <dir>`;
+`tools/cozy-wasm/tenant-bundle.mjs` adds the CAPI (v1beta1 only: the v1beta2
+conversion webhook does not run in the tab), CAP Kamaji, capk, Kamaji and
+etcd-operator CRDs to the bundle. Checks:
+
+```sh
+cd /w/e4/web
+npx vitest run tests/cozystack-e4.test.ts
+E4_FIXTURES=/w/e4/fixtures flock /w/heavy.lock node scripts/cozystack-e4-check.mjs   # vite on :5184
+```
