@@ -147,7 +147,7 @@ describe('role-plays count after enough replies', () => {
   it('needs three replies by default and counts pasted replies by their English lines', () => {
     expect(MIN_REPLIES).toBe(3);
     expect(minReplies(MESSAGES_SCENARIO)).toBe(3);
-    expect(countPastedReplies('Sam: Did anyone call?\nMe: Yes, Paolo called.\nMe: He said the order would be late.\nok\nMe: Nina asked if you could send her the list.')).toBe(3);
+    expect(countPastedReplies('Sam: Did anyone call?\nMe: Yes, Paolo called.\nMe: He said the order would be late.\nok\nChatGPT: Anything else?\nMe: Nina asked if you could send her the list.', 'Sam')).toBe(3);
     expect(countPastedReplies('hi\nok\nyes')).toBe(0);
   });
 
@@ -162,7 +162,7 @@ describe('role-plays count after enough replies', () => {
     expect(finish).toBeTruthy();
     finish!.click();
     expect(complete).not.toHaveBeenCalled();
-    const area = [...host.querySelectorAll('textarea')].at(-1)!;
+    const area = host.querySelector<HTMLTextAreaElement>('.sc-self textarea')!;
     area.value = 'Me: Paolo said the order would be two days late.\nMe: Nina asked if you could send her the price list.\nMe: IT support asked you not to turn off your computer.';
     area.dispatchEvent(new Event('input'));
     [...host.querySelectorAll('button')].find((b) => /my replies/i.test(b.textContent ?? ''))!.click();
@@ -174,11 +174,14 @@ describe('role-plays count after enough replies', () => {
 describe('the rule box counts once it is read', () => {
   it('does not complete on open', async () => {
     const { mountRule } = await import('../src/engine/lang/rule');
+    // A browser reports what is on screen; this observer never does, as for a rule scrolled past unseen.
+    vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} unobserve() {} });
     const complete = vi.fn();
     const host = document.createElement('div'); document.body.append(host);
-    mountRule(host, { cefr: 'B1', title: 'T', rule: 'Use had + past participle.', ru: 'Русское пояснение.' }, { level: 'base', complete, record: () => {}, openDoc: () => {} } as WidgetCtx);
+    mountRule(host, { cefr: 'B1', title: 'T', rule: 'Use had + past participle.', ru: 'Русское пояснение.' }, { level: 'intermediate', complete, record: () => {}, openDoc: () => {} } as WidgetCtx);
     expect(complete).not.toHaveBeenCalled();
     expect(host.querySelector('.lang-rule-end')).not.toBeNull();
+    vi.unstubAllGlobals();
   });
 });
 

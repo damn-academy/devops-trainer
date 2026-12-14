@@ -3,8 +3,7 @@
   "engine": "kokoro-82M",
   "voices": {
     "emma": "bf_emma",
-    "george": "bm_george",
-    "marta": "bf_isabella"
+    "george": "bm_george"
   },
   "clips": [
     {
@@ -2030,7 +2029,7 @@
       "id": "dlg-m5-01",
       "lines": [
         {
-          "voice": "marta",
+          "voice": "emma",
           "speed": 0.9,
           "text": "Hi George, I'm back. Did anyone call while I was at the meeting?"
         }
@@ -2050,7 +2049,7 @@
       "id": "dlg-m5-03",
       "lines": [
         {
-          "voice": "marta",
+          "voice": "emma",
           "speed": 0.9,
           "text": "Great. Did he say when he could deliver them?"
         }
@@ -2070,7 +2069,7 @@
       "id": "dlg-m5-05",
       "lines": [
         {
-          "voice": "marta",
+          "voice": "emma",
           "speed": 0.9,
           "text": "Thursday is fine. Did he ask anything?"
         }
@@ -2090,7 +2089,7 @@
       "id": "dlg-m5-07",
       "lines": [
         {
-          "voice": "marta",
+          "voice": "emma",
           "speed": 0.9,
           "text": "Two, please. They break easily. Did the client in Porto write back?"
         }
@@ -2110,7 +2109,7 @@
       "id": "dlg-m5-09",
       "lines": [
         {
-          "voice": "marta",
+          "voice": "emma",
           "speed": 0.9,
           "text": "And what did you tell her?"
         }
@@ -2130,7 +2129,7 @@
       "id": "dlg-m5-11",
       "lines": [
         {
-          "voice": "marta",
+          "voice": "emma",
           "speed": 0.9,
           "text": "Perfect. Could you ask Paolo to call me tomorrow morning?"
         }

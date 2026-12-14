@@ -187,7 +187,7 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
   });
   selfPaste.addEventListener('input', () => saveDraft(`${key}.replies`, selfPaste.value));
   selfPasteBtn.addEventListener('click', () => {
-    const have = countPastedReplies(selfPaste.value);
+    const have = countPastedReplies(selfPaste.value, s.character.split(/[,.]/)[0]);
     if (have < need) { status.textContent = t(fmt(S.selfShort, { have: replies(have), need: replies(need) })); return; }
     ctx.record({ kind: 'x.scenario.self', scenario: s.id, replies: have });
     status.textContent = t(S.selfDone);
