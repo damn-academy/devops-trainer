@@ -66,6 +66,16 @@ test.describe('the lab', () => {
     await expect(second.locator('.cl-pane-hint')).toBeVisible();
     await page.keyboard.press('Control+C');
     await expect(second.locator('.cl-pane-hint')).toBeHidden();
+
+    // Ctrl+B then c opens terminal 3, and the c does not land in any terminal.
+    await page.keyboard.press('Control+b');
+    await page.keyboard.press('c');
+    await expect(page.locator('.cl-panes')).toHaveAttribute('data-count', '3');
+    const third = page.locator('.cl-pane').nth(2);
+    await page.keyboard.type('echo third\n');
+    await expect(third.locator('.xterm-rows')).toContainText('third');
+    await expect(third.locator('.xterm-rows')).not.toContainText('cecho');
+    await expect(second.locator('.xterm-rows')).not.toContainText('$ c');
   });
 
   test('a watch in terminal 2 shows Pending, Running and Terminating once each, not every second', async ({ page }) => {
