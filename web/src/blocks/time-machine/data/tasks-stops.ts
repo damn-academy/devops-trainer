@@ -553,6 +553,16 @@ export const TASK_STOPS: TaskFacts[] = [
         source: BLOB('v0.2', 'pkg/api/v1beta1/types.go'),
       },
       {
+        version: 'v0.3',
+        change: bi(
+          'Политика перезапуска переехала из desiredState в manifest рядом с контейнерами и записывается объектом {"never": {}} вместо поля type со значением RestartNever.',
+          'The restart policy moved from desiredState into the manifest next to the containers and is written as the object {"never": {}} instead of a type field set to RestartNever.',
+        ),
+        api: { kind: 'Pod', apiVersion: 'v1beta1' },
+        features: ['pod'],
+        source: BLOB('v0.3', 'pkg/api/v1beta1/types.go'),
+      },
+      {
         version: 'v1.1',
         change: bi(
           'Объект Job в бета-версии запускает поды, пока заданное число из них не завершится успешно.',
@@ -680,8 +690,8 @@ export const TASK_STOPS: TaskFacts[] = [
       {
         version: 'v1.0',
         change: bi(
-          'Флаги получили имена через дефис, а изменение политики ABAC по-прежнему требует перезапуска API-сервера.',
-          'The flags got hyphenated names, and changing the ABAC policy still requires restarting the API server.',
+          'Строка политики ABAC называет вид объекта полем resource вместо kind и может разрешать действия группе пользователей (поле group); флаги через дефис действуют с v0.17, а изменение политики по-прежнему требует перезапуска API-сервера.',
+          'An ABAC policy line names the object type in a resource field instead of kind and can grant actions to a group of users (the group field); the hyphenated flags have been in place since v0.17, and changing the policy still requires restarting the API server.',
         ),
         command: 'kube-apiserver --authorization-mode=ABAC --authorization-policy-file=policy.jsonl',
         features: ['abac'],

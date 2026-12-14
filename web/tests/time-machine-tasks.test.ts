@@ -46,8 +46,10 @@ describe('time machine task data', () => {
         // The object of the verified stop is the one the manifest declares.
         const api = facts.stops.find((s) => s.version === stop.version)!.api;
         for (const f of stop.files) {
-          if (compareVersions(stop.version, 'v0.19') < 0) expect(() => JSON.parse(f.body)).not.toThrow();
-          else expect(f.body).toMatch(/^apiVersion: /);
+          // Manifests only: a stop may also carry a token file or a policy file.
+          if (f.name.endsWith('.json')) expect(() => JSON.parse(f.body)).not.toThrow();
+          else if (f.name.endsWith('.yaml')) expect(f.body).toMatch(/^apiVersion: /);
+          if (compareVersions(stop.version, 'v0.19') < 0) expect(f.name.endsWith('.yaml'), f.name).toBe(false);
           if (api && f.body.includes(`kind: ${api.kind}`)) expect(f.body).toContain(`apiVersion: ${api.apiVersion}`);
         }
         const fb = stop.failsBefore;
