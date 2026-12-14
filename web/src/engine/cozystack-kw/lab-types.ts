@@ -165,7 +165,23 @@ export interface VmConsoleFact {
   sessions: { ns: string; vm: string; loggedIn: boolean; user?: string; at: number }[];
 }
 
+// E4: tenant Kubernetes and repository facts, optional for older C0 fixtures.
+export interface TenantClusterFact {
+  name: string; ns: string; controlPlane: string;
+  nodes: { name: string; ready: boolean }[];
+  inside: {
+    namespaces: string[];
+    deployments: { name: string; ns: string; replicas: number; ready: number }[];
+    pods: { name: string; ns: string; phase: string; ready: boolean }[];
+    services: { name: string; ns: string; type: string; clusterIP: string }[];
+    ingresses: { name: string; ns: string; hosts: string[] }[];
+    flux: { name: string; ns: string; kind: string; ready: boolean; revision: string }[];
+  };
+}
 export interface CozyFacts {
+  // E4
+  clusters?: TenantClusterFact[];
+  git?: { applied: { cluster: string; ns: string; name: string; revision: string; ready: boolean }[]; commits: { repo: string; sha: string; message: string; files: Record<string, string> }[] };
   nodes: NodeFact[];
   tenants: TenantFact[];
   apps: AppFact[];

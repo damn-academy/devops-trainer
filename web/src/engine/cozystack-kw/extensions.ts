@@ -4,3 +4,7 @@
 
 import './apps/s3store';
 import './ext';
+import './gitops/flux';
+import './gitops/repository';
+import './tenantk8s/controller';
+import './tenantk8s/facts';
