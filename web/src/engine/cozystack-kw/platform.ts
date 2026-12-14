@@ -26,8 +26,10 @@ import { KUBEVIRT_CRDS, startKubevirt, type KubevirtEmulator } from './kubevirt'
 import { startQuotaController, type QuotaController } from './quota';
 import { packageStatuses } from './packages';
 import { startCredentials, type CredentialController } from './credentials';
-import { startExtensions } from './ext';
+import { startExtensions, registerState } from './ext';
 import './extensions';
+import { clusterConfig, endpoints } from './tenantk8s/contexts';
+import { configureTenantRuntime, workerRuntime } from './tenantk8s/runtime';
 import { platformWorkloads } from './platform-pods';
 
 export const API_IP = '10.96.100.100';
@@ -75,6 +77,8 @@ export interface CozystackTab {
   cnpg: CnpgEmulator;
   quota: QuotaController;
   marks: Record<string, number>;
+  /** E4: lab-provided tenant-admin kubeconfig for remote Flux reconciliation. */
+  managementKubeconfig?: string;
   /** A fetch into kube-apiserver as an identity (impersonation of the platform admin, like an OIDC token would carry). */
   fetch(path: string, init?: RequestInitLite, who?: Identity): Promise<Response>;
   kubectl(args: string[], stdin?: string): Promise<{ stdout: string; stderr: string; code: number }>;
@@ -181,16 +185,30 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   const kubevirt: KubevirtEmulator = startKubevirt(client, log, o.stepMs);
   const quota: QuotaController = startQuotaController(client, log);
   const credentials: CredentialController = startCredentials(client, log);
+  configureTenantRuntime((state) => workerRuntime({ ...o.kube, wasmModule: kubeLoaded.module, env: { ...o.kube.env, GOGC: '50', GOMEMLIMIT: '256MiB' } }, state));
+  // E4: the lab may give this kubeconfig to Flux; every request keeps tenant RBAC.
+  const managementServer = 'https://management.tenant-academy.tab.invalid';
+  const managementToken = crypto.randomUUID();
+  const academyAdmin = IDENTITIES.find((i) => i.id === 'academy-admin')!;
+  const managementClient = new Kube((path, init) => fetchAs(path, init, academyAdmin));
+  endpoints.set(managementServer, { server: managementServer, token: managementToken, client: managementClient,
+    kubectl: (args, stdin) => args.some((a) => /^(--as(?:-group|-uid)?|--server|--token|--username|--password|--client-certificate|--client-key)(=|$)/.test(a) || a === '-s')
+      ? Promise.resolve({ code: 1, stdout: '', stderr: 'error: credential and server overrides are not supported for an in-tab kubeconfig\n' })
+      : kubectl([...args, `--as=${academyAdmin.user}`, ...academyAdmin.groups.map((g) => `--as-group=${g}`)], stdin),
+  });
+  registerState('e4-management', { async save() { return endpoints.get(managementServer)?.token; }, async load(data) { if (typeof data !== 'string') throw new Error('invalid management credential state'); const endpoint = endpoints.get(managementServer); if (endpoint) endpoint.token = data; } });
   const extensions = startExtensions({ client, kubectl, log, stepMs: o.stepMs });
   // The package operator's status (reconciliation succeeded), written once: nothing in the tab changes packages.
   if (bundle.packages) void packageStatuses(client).then(() => mark('package statuses written'), (e) => log(`packages: ${(e as Error).message}`));
 
   return {
     kube, cozy, bundle, client, nodes, kubevirt, cnpg, quota, marks,
+    get managementKubeconfig() { return clusterConfig('academy', managementServer, endpoints.get(managementServer)?.token ?? managementToken); },
     loaded: { kube: kubeLoaded, cozy: cozyLoaded },
     fetch: fetchAs,
     kubectl,
     stop() {
+      endpoints.delete(managementServer);
       nodes.stop();
       helm.stop();
       cnpg.stop();

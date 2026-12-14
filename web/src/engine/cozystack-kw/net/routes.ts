@@ -27,6 +27,8 @@ export interface HttpResponse {
 export interface Route {
   /** Stable id, so a route can be replaced or removed. */
   id: string;
+  /** A delegated tenant-cluster route takes precedence over its management proxy. */
+  priority?: number;
   /** Matches when set: the host name (exact, or a '*.' suffix), the address, the port. */
   host?: string;
   ip?: string;
@@ -57,5 +59,5 @@ export function findRoute(host: string, ip: string, port: number): Route | undef
   const hostMatch = (r: Route) => !r.host || r.host === host || (r.host.startsWith('*.') && host.endsWith(r.host.slice(1)));
   const cands = allRoutes().filter((r) => (!r.ip || r.ip === ip) && (!r.port || r.port === port) && hostMatch(r));
   // The most specific route wins: host and address before address only.
-  return cands.sort((a, b) => Number(!!b.host) + Number(!!b.ip) - Number(!!a.host) - Number(!!a.ip))[0];
+  return cands.sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || Number(!!b.host) + Number(!!b.ip) - Number(!!a.host) - Number(!!a.ip))[0];
 }

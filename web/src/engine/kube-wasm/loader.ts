@@ -76,6 +76,8 @@ export interface LoadOptions {
 }
 
 export interface Loaded {
+  /** Share compiled code with isolated tenant workers; each instance still owns its memory. */
+  module: WebAssembly.Module;
   api: KubeWasm;
   /** The in-memory file system the Go program sees (PKI, kubeconfigs, files for kubectl -f). */
   memfs: MemFs;
@@ -144,6 +146,7 @@ export async function loadKubeWasm(o: LoadOptions): Promise<Loaded> {
   const t2 = performance.now();
   const mem = instance.exports.mem as WebAssembly.Memory;
   return {
+    module,
     api: g.kubeWasm!,
     memfs,
     wasmMemoryBytes: () => mem.buffer.byteLength,
