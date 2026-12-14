@@ -18,7 +18,7 @@ and the go/no-go are in the course plan's `SPIKE.md`.
 | `src/main_js.go` | JavaScript API of cozy.wasm (`globalThis.cozyWasm`): start cozystack-api with flags, wait for `/readyz`, byte bridges |
 | `src/pki.go` | Front-proxy CA, front-proxy client and serving certificates, written into the tab's shared in-memory file system |
 | `build.sh` | Clones cozystack at the release tag, builds cozy.wasm, the bundle and the console |
-| `bundle.mjs` | Writes `cozystack-bundle.json`: CRDs, ApplicationDefinitions, platform objects, Packages and PackageSources, pre-rendered charts |
+| `bundle.mjs` | Writes `cozystack-bundle.json`: CRDs, ApplicationDefinitions, platform objects, Packages and PackageSources, raw charts and dependencies |
 | `publish.mjs` | Lays out `/cozystack-kw/` for the site and prints the sizes |
 | `console-shim.js` | First script of the console page: sends its `/api` and `/apis` calls to the parent page |
 
@@ -65,10 +65,14 @@ the CRDs of `cozystack.io`, `backups.cozystack.io`, Flux (HelmRelease,
 ExternalArtifact and the sources) and CloudNativePG; every `*-rd` chart
 rendered with helm (31 ApplicationDefinitions); `cozystack-basics` (the root
 tenant, its `cozystack-values` Secret, the `cozy:tenant:*` roles) and the
-access rules of the `cozystack-api` and `dashboard` charts. The charts the
-helm-controller emulator installs (`postgres`, `tenant`, the root tenant) are
-rendered with helm once, with tokens in place of the release name,
-namespace, `replicas` and `size`.
+access rules of the `cozystack-api` and `dashboard` charts. The runtime charts and cozy-lib dependencies are carried as base64 files.
+`globalThis.cozyWasm.renderChart(JSON.stringify({files, values, name, namespace,
+revision, upgrade, capabilities?}))` loads them with Helm 3.20.1 and returns
+rendered YAML. This is the Helm version installed in the platform build pod;
+Cozystack's release workflow selects Helm 3 without pinning a patch release.
+`lookup` reaches the tab's real API at port 6080. Kubernetes version and API
+groups are discovered from that API unless capabilities are supplied.
+No VM or Secret lookup is replaced with a fixed answer.
 
 **The console.** `build.sh` builds `packages/system/dashboard/images/console`
 with `--base /cozystack-kw/console/` and gives its `BrowserRouter` the same
@@ -96,13 +100,12 @@ seconds, the console 6 s. Then `npm run dev` in `web/` and open
 (`/rv64/node/node.json`) when the site has one, and from `/cozystack-kw/`
 otherwise.
 
-The bundle carries the charts of `tenant`, `tenant-root`, `postgres`,
-`vm-disk`, `vm-instance` and `info`, rendered by real helm with tokens the
-helm-controller emulator replaces, and the instance types and preferences of
-`packages/system/kubevirt-instancetypes`. The copy of `vm-instance` that is
-rendered answers its three cluster lookups (instance type, preference,
-DataVolume) with fixed values, because `helm template` has no cluster;
-`bundle.mjs` stops if the template changed.
+The bundle carries postgres, mariadb, clickhouse, mongodb, redis, kafka,
+rabbitmq, bucket, tenant, vm-disk, vm-instance, kubernetes, kubernetes-nodes,
+info, and the SeaweedFS application/system/database charts. It also includes
+the operator CRDs with their upstream schemas and printer columns. Runtime
+charts are not pre-rendered; the only pre-rendered objects are the platform's
+bootstrap resources, definitions and packages.
 
 It also carries the platform's PackageSources and Packages: the chart
 `packages/core/platform` rendered with `values-isp-full.yaml`, as on the
@@ -158,3 +161,24 @@ renderer's memory.
 ## License
 
 Apache 2.0, like cozystack and Kubernetes.
+
+
+## E1 isolated rebuild and verification
+
+```bash
+# Run in the work pod, never on the editing Mac.
+mkdir -p /w/e1/cozy-wasm
+cp -a /w/cozy-wasm/cozystack /w/cozy-wasm/gopath /w/cozy-wasm/gocache /w/e1/cozy-wasm/
+WORK=/w/e1/cozy-wasm COZYSTACK_VERSION=v1.8.0 CONSOLE=0 nice -n 10 tools/cozy-wasm/build.sh
+# Publish into a real E1 directory; do not copy over the shared symlink.
+cp /w/e1/cozy-wasm/out/{cozy.wasm,cozystack-bundle.json} /w/e1/web/public/cozystack-kw/
+cd /w/e1/web
+COZYSTACK_KW=/w/e1/web/public/cozystack-kw nice -n 10 npx vitest run tests/cozystack-c1-catalog.test.ts --maxWorkers=1
+```
+
+Helm release inventory is registered as `helm-inventories` with the state API.
+Kafka's migration hook applies the two rendered KafkaNodePool manifests from
+its environment. CNPG storage decreases fail with its 1.30.0 admission error;
+PVC expansion and primary-last rolling updates are emulated. Network policies
+and observability resources whose CRDs are not served retain the existing C0
+skip-and-log behavior; API errors for served resources fail the release.

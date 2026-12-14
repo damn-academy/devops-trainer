@@ -102,9 +102,11 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   const goOut = (fd: number, text: string) => { if (fd === 2 && /^[EF]\d{4}|^Error|panic|fatal|exited/.test(text) && !/fsnotify|manifest file is empty/.test(text)) log(text); };
 
   const bundleP = typeof o.bundle === 'string' ? fetch(o.bundle).then((r) => { if (!r.ok) throw new Error(`${o.bundle}: HTTP ${r.status}`); return r.json() as Promise<Bundle>; }) : Promise.resolve(o.bundle);
-  const kubeLoaded = await loadKubeWasm({ ...o.kube, onOutput: goOut });
+  // E1: upstream catalog schemas raise transient allocation during discovery.
+  // Bound Go's heap growth before wasm memory grows (wasm cannot shrink later).
+  const kubeLoaded = await loadKubeWasm({ ...o.kube, env: { GOGC: '30', GOMEMLIMIT: '950MiB', ...o.kube.env }, onOutput: goOut });
   mark('kube.wasm loaded');
-  const cozyLoaded = await loadCozyWasm(o.cozy, { onOutput: goOut, env: o.kube.env });
+  const cozyLoaded = await loadCozyWasm(o.cozy, { onOutput: goOut, env: { GOGC: '40', GOMEMLIMIT: '200MiB', ...o.kube.env } });
   mark('cozy.wasm loaded');
   const kube = kubeLoaded.api;
   const cozy = cozyLoaded.api;

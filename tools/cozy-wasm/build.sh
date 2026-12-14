@@ -34,6 +34,15 @@ node "$HERE/bundle.mjs" --cozystack "$SRC" --helm "$HELM" --out "$OUT"
 
 # Vendor the modules, then give three of them the js variants kube.wasm uses
 # (tools/kube-wasm/patches/0001, retargeted from the Kubernetes tree to vendor/).
+mkdir -p cmd/cozy-wasm
+cp "$HERE"/src/*.go cmd/cozy-wasm/
+cp "$HERE/../kube-wasm/src/bridge_js.go" cmd/cozy-wasm/
+# The release workflow installs Helm 3; pin the version of the recorded build.
+if [ ! -d vendor/helm.sh/helm/v3/pkg/engine ]; then
+	GOFLAGS=-mod=mod "$GO" get helm.sh/helm/v3@v3.20.1
+	GOFLAGS=-mod=mod "$GO" mod tidy
+	"$GO" mod vendor
+fi
 [ -d vendor ] || "$GO" mod vendor
 python3 - "$HERE/../kube-wasm/patches/0001-build-for-js-wasm.patch" "$WORK/js.patch" <<'EOF'
 import re, sys
