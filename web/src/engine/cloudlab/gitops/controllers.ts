@@ -78,14 +78,14 @@ export class FluxControllers {
   readonly artifacts = new Map<string, Artifact>();
   readonly stats: GitopsStats = { driftCorrections: 0, applies: 0, prunes: 0 };
   private nextRun = new Map<string, number>();
-  private resources = new Map<string, Resource | null>();
+  private resources = new WeakMap<Kube, Map<string, Resource | null>>();
   private busy = false;
   private timer: ReturnType<typeof setInterval> | undefined;
 
-  constructor(private kube: Kube, private git: GitServer, private clock: () => number, private log: (s: string) => void = () => {}) {}
+  constructor(private kube: Kube, private git: GitServer, private clock: () => number, private log: (s: string) => void = () => {}, private target?: (kustomization: Obj) => Promise<Kube>) {}
 
   start(periodMs = 1000): void {
-    this.timer = setInterval(() => void this.tick(), periodMs);
+    this.timer = setInterval(() => void this.tick().catch((e) => this.log(`Flux: ${String(e)}`)), periodMs);
   }
 
   stop(): void {
@@ -190,14 +190,16 @@ export class FluxControllers {
     if (prev !== revision) await this.event(r, 'source-controller', 'Normal', 'NewArtifact', `stored artifact for commit '${head.message.split('\n')[0]}'`);
   }
 
-  private async resource(apiVersion: string, kind: string): Promise<Resource | null> {
+  private async resource(apiVersion: string, kind: string, kube = this.kube): Promise<Resource | null> {
     const id = `${apiVersion}/${kind}`;
-    if (this.resources.get(id)) return this.resources.get(id)!;
+    let cache = this.resources.get(kube);
+    if (!cache) { cache = new Map(); this.resources.set(kube, cache); }
+    if (cache.get(id)) return cache.get(id)!;
     const path = apiVersion.includes('/') ? `/apis/${apiVersion}` : `/api/${apiVersion}`;
-    const list = await this.kube.getOr(path);
+    const list = await kube.getOr(path);
     const r = (list?.resources ?? []).find((x: Obj) => x.kind === kind && !String(x.name).includes('/'));
     const res = r ? { plural: r.name, namespaced: !!r.namespaced, apiVersion } : null;
-    this.resources.set(id, res);
+    cache.set(id, res);
     return res;
   }
 
@@ -239,12 +241,15 @@ export class FluxControllers {
     }
     objs.sort((a, b) => rank(a.kind) - rank(b.kind));
 
+    let target: Kube;
+    try { target = this.target ? await this.target(k) : this.kube; }
+    catch (e) { return failed('ReconciliationFailed', String(e)); }
     const changes: string[] = [];
     const entries: Obj[] = [];
     const sameRevision = k.status?.lastAppliedRevision === revision;
     let drift = 0;
     for (const o of objs) {
-      const res = await this.resource(o.apiVersion, o.kind);
+      const res = await this.resource(o.apiVersion, o.kind, target);
       const ref = objectRef(o);
       if (!res) return failed('ReconciliationFailed', `${ref} dry-run failed: no matches for kind "${o.kind}" in version "${o.apiVersion}"`);
       if (res.namespaced && !o.metadata.namespace) o.metadata.namespace = 'default';
@@ -252,10 +257,10 @@ export class FluxControllers {
       const path = apiPath(o.apiVersion, res.plural, res.namespaced ? o.metadata.namespace : undefined, o.metadata.name);
       const qs = `?fieldManager=${MANAGER}&force=true`;
       try {
-        const live = await this.kube.getOr(path);
-        const dry = await this.kube.req('PATCH', `${path}${qs}&dryRun=All`, o, 'application/apply-patch+yaml');
+        const live = await target.getOr(path);
+        const dry = await target.req('PATCH', `${path}${qs}&dryRun=All`, o, 'application/apply-patch+yaml');
         if (!live || comparable(live) !== comparable(dry)) {
-          await this.kube.req('PATCH', path + qs, o, 'application/apply-patch+yaml');
+          await target.req('PATCH', path + qs, o, 'application/apply-patch+yaml');
           this.stats.applies++;
           changes.push(`${objectRef(o)} ${live ? 'configured' : 'created'}`);
           if (sameRevision) drift++;
@@ -275,15 +280,15 @@ export class FluxControllers {
       for (const e of old) {
         const [ons, oname, group, kind] = String(e.id).split('_');
         const apiVersion = group ? `${group}/${e.v}` : e.v;
-        const res = await this.resource(apiVersion, kind);
+        const res = await this.resource(apiVersion, kind, target);
         if (!res) continue;
         const path = apiPath(apiVersion, res.plural, ons || undefined, oname);
-        const live = await this.kube.getOr(path);
+        const live = await target.getOr(path);
         if (!live || live.metadata.deletionTimestamp) continue;
         const l = live.metadata.labels ?? {};
         if (l['kustomize.toolkit.fluxcd.io/name'] !== name || l['kustomize.toolkit.fluxcd.io/namespace'] !== ns) continue;
         if (live.metadata.annotations?.['kustomize.toolkit.fluxcd.io/prune'] === 'disabled') continue;
-        await this.kube.del(path, { propagationPolicy: 'Background' });
+        await target.del(path, { propagationPolicy: 'Background' });
         this.stats.prunes++;
         changes.push(`${ons ? `${kind}/${ons}/${oname}` : `${kind}/${oname}`} deleted`);
       }
