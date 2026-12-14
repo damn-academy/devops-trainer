@@ -17,6 +17,7 @@
 import { apiPath, Kube, now, setCondition, type Obj } from './client';
 import { parseNamespaceValues, tenantNamespace, tenantObjects } from './tenant';
 import { accountName } from './credentials';
+import { vmChartDocuments } from './vm/chart';
 
 /** A value of a chart the emulator substitutes: `token` in the manifest becomes the value at `path` of the release's values. */
 export interface ChartSubst {
@@ -192,6 +193,8 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
   const releaseDocs = async (hr: Obj, chartName: string): Promise<string[]> => {
     const all = docs(renderRelease(hr, bundle.charts[chartName], bundle.tokens));
     if (chartName === 'postgres') return [...all, ...credentialTemplates(hr)];
+    // E5: preserve the real chart while expanding its variable VM sections.
+    if (chartName === 'vm-disk' || chartName === 'vm-instance') return vmChartDocuments(kube, hr, chartName, all);
     if (chartName !== 'tenant') return all;
     const ns: string = hr.metadata.namespace;
     const own = tenantNamespace(String(hr.metadata.name).replace(/^tenant-/, ''), ns);
@@ -334,6 +337,8 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       for (const o of waitFor) {
         for (;;) {
           const cur = await kube.getOr(apiPath(o.apiVersion, plural[o.kind], hr.metadata.namespace, o.name));
+          // A deliberately halted VM has no ready VMI; its Helm action is complete.
+          if (o.kind === 'VirtualMachine' && ['Halted', 'Manual'].includes(cur?.spec?.runStrategy)) break;
           if ((cur?.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True')) break;
           if (Date.now() > deadline) throw new Error(`timed out waiting for ${o.kind}/${o.name}`);
           await new Promise((r) => setTimeout(r, 1000));
@@ -344,9 +349,20 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       await status(hr, { conditions: conds, observedGeneration: gen, history, lastAppliedRevision: version });
       onLog(`${key}: ${done}`);
     } catch (e) {
-      onLog(`${key}: ${String(e)}`);
+      // E5: surface chart validation failures to apps.cozystack.io instead of
+      // leaving the release indefinitely Progressing. Flux helm-controller
+      // reports a failed Helm action through Released and Ready conditions.
+      const message = e instanceof Error ? e.message : String(e);
+      const action = (hr.status?.history ?? []).length ? 'UpgradeFailed' : 'InstallFailed';
+      let conditions = setCondition(hr.status?.conditions, { type: 'Released', status: 'False', reason: action, message, observedGeneration: gen });
+      conditions = setCondition(conditions, { type: 'Ready', status: 'False', reason: action, message, observedGeneration: gen });
+      await status(hr, { conditions: conditions.filter(c => c.type !== 'Reconciling'), observedGeneration: gen, lastAttemptedGeneration: gen }).catch(() => {});
+      onLog(`${key}: ${message}`);
     } finally {
       busy.delete(key);
+      // Preserve an update received while a prior Helm action was waiting.
+      const latest = await kube.getOr(apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', hr.metadata.namespace, hr.metadata.name)).catch(() => undefined);
+      if (latest && latest.metadata.generation > gen) void reconcile(latest);
     }
   };
 
