@@ -82,7 +82,10 @@ export function startTenantClusters(env: EmulatorEnv) {
       tenantClusters.set(key, cluster); endpoints.set(server, endpoint); restored.delete(key);
       startFlux(endpoint, env.log);
       // Kamaji admin kubeconfig contract; CAP Kamaji additionally copies it to <cluster>-kubeconfig.
-      for (const suffix of ['admin-kubeconfig', 'kubeconfig']) await apply({ apiVersion: 'v1', kind: 'Secret', metadata: { name: `${name}-${suffix}`, namespace: ns, ownerReferences: owner(kcp), labels: { 'apps.cozystack.io/application.group': 'apps.cozystack.io', 'apps.cozystack.io/application.kind': 'Kubernetes', 'apps.cozystack.io/application.name': name.replace(/^kubernetes-/, '') } }, type: 'Opaque', data: { [suffix === 'admin-kubeconfig' ? 'admin.conf' : 'value']: btoa(clusterConfig(name.replace(/^kubernetes-/, ''), server, token)) } });
+      for (const suffix of ['admin-kubeconfig', 'kubeconfig']) await apply({ apiVersion: 'v1', kind: 'Secret', metadata: { name: `${name}-${suffix}`, namespace: ns, ownerReferences: owner(kcp), labels: { 'apps.cozystack.io/application.group': 'apps.cozystack.io', 'apps.cozystack.io/application.kind': 'Kubernetes', 'apps.cozystack.io/application.name': name.replace(/^kubernetes-/, '') } }, type: 'Opaque', data: suffix === 'admin-kubeconfig'
+        // Kamaji admin-kubeconfig keys (admin.conf, super-admin.conf and their .svc variants); Cozystack docs read super-admin.conf.
+        ? Object.fromEntries(['admin.conf', 'admin.svc', 'super-admin.conf', 'super-admin.svc'].map((k) => [k, btoa(clusterConfig(name.replace(/^kubernetes-/, ''), server, token))]))
+        : { value: btoa(clusterConfig(name.replace(/^kubernetes-/, ''), server, token)) } });
     }
     cluster.phase = 'Ready';
     const mds = await env.client.getOr(apiPath(CAPI, 'machinedeployments', ns));

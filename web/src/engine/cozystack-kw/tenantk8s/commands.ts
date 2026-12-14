@@ -1,12 +1,12 @@
 import type { TenantRuntime } from './runtime';
-import { readLogs } from './logs';
+import { readLogs } from '../obs/logs';
 import { nginxPage } from './ingress';
 import type { Obj } from '../client';
 import type { KubectlResult } from '../../kube-wasm/loader';
-/** Container calls use the local logs adapter until E2 obs/logs is merged. */
+/** logs and exec of tenant-cluster pods read the per-pod buffers of obs/logs (E2), keyed by cluster/namespace. */
 export async function tenantKubectl(runtime: TenantRuntime, cluster: string, args: string[], stdin?: string): Promise<KubectlResult> {
   if (!['logs', 'exec'].includes(args[0])) return runtime.kubectl(args, stdin);
-  let ns = 'default', container: string | undefined, pod: string | undefined;
+  let ns = 'default', container: string | undefined, pod: string | undefined, tail = -1;
   const dash = args.indexOf('--');
   const before = dash < 0 ? args.length : dash;
   for (let i = 1; i < before; i++) {
@@ -14,6 +14,8 @@ export async function tenantKubectl(runtime: TenantRuntime, cluster: string, arg
     if (a === '-n' || a === '--namespace') ns = args[++i];
     else if (a.startsWith('--namespace=')) ns = a.slice(12);
     else if (a === '-c' || a === '--container') container = args[++i];
+    else if (a === '--tail') tail = Number(args[++i]);
+    else if (a.startsWith('--tail=')) tail = Number(a.slice(7));
     else if (!a.startsWith('-') && !pod) pod = a.replace(/^pods?\//, '');
   }
   const error = (stderr: string): KubectlResult => ({ code: 1, stdout: '', stderr: `${stderr}\n` });
@@ -23,7 +25,8 @@ export async function tenantKubectl(runtime: TenantRuntime, cluster: string, arg
   const c = container ? object.spec.containers.find((c: Obj) => c.name === container) : object.spec.containers[0];
   if (!c) return error(`error: container ${container} is not valid for pod ${pod}`);
   if (args[0] === 'logs') {
-    const rows = readLogs(`${cluster}/${ns}`, pod, c.name);
+    const all = readLogs(`${cluster}/${ns}`, pod, c.name);
+    const rows = tail >= 0 ? all.slice(all.length - Math.min(tail, all.length)) : all;
     return { code: 0, stderr: '', stdout: rows.map((r) => `${args.includes('--timestamps') ? r.at + ' ' : ''}${r.line}\n`).join('') };
   }
   if (dash < 0) return error('error: you must specify at least one command for the container');

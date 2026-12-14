@@ -17,7 +17,8 @@ import { psqlSession, type PsqlSession } from './psql';
 import { GuestConsole } from './guest';
 import { Editor } from '../cloudlab/gitops/editor';
 import { newRecorder, orderedByKubectl, remember, type Recorder } from './record';
-import { accountName, storedVerifier, verify } from './credentials';
+import { accountName, checkPassword, recordConnection, wasManagedAccount } from './credentials';
+import { findRoute, resolveName } from './net/routes';
 import { bi, t } from '../../core/i18n';
 import { extensionCommand, extensionCommands, type CommandCtx } from './ext';
 import './extensions';
@@ -317,7 +318,31 @@ export class CozyShell implements Machine {
       io.err('kubectl edit needs an editor; here, write the change in a file and kubectl apply -f it, or use kubectl patch\n');
       return 1;
     }
-    if (!target && ['exec', 'attach', 'port-forward', 'proxy', 'logs', 'cp'].includes(args[0])) {
+    if (!target && args[0] === 'logs') {
+      const ns = this.nsOf(args);
+      const positional = args.slice(1).filter((a, i) => !a.startsWith('-') && !['-n', '--namespace', '-c', '--container', '--tail', '--since'].includes(args[i]));
+      const pod = positional[0]?.replace(/^pods?\//, '') ?? '';
+      // Golden 09-access-levels: tenant roles cannot read pods/log.
+      if (!(await this.allowed({ verb: 'get', resource: 'pods', subresource: 'log', namespace: ns, name: pod }))) {
+        io.err(`Error from server (Forbidden): pods "${pod}" is forbidden: User "${this.identity().user}" cannot get resource "pods/log" in API group "" in the namespace "${ns}"\n`);
+        return 1;
+      }
+      const obj = await this.tab.client.getOr(`/api/v1/namespaces/${ns}/pods/${pod}`);
+      if (!obj) { io.err(`Error from server (NotFound): pods "${pod}" not found\n`); return 1; }
+      const { readLogs, subscribeLogs } = await import('./obs/logs');
+      const ci = args.findIndex((a) => a === '-c' || a === '--container'), container = ci >= 0 ? args[ci + 1] : args.find((a) => a.startsWith('--container='))?.slice(12);
+      const ti = args.indexOf('--tail'), tail = Number(ti >= 0 ? args[ti + 1] : args.find((a) => a.startsWith('--tail='))?.slice(7) ?? -1);
+      const allLines = readLogs(ns, pod, container), lines = tail >= 0 ? allLines.slice(-tail || allLines.length) : allLines;
+      io.out(lines.map((l) => args.includes('--timestamps') ? `${l.at} ${l.line}` : l.line).join('\n') + (lines.length ? '\n' : ''));
+      if ((args.includes('-f') || args.includes('--follow')) && !io.signal.aborted) {
+        await new Promise<void>((resolve) => {
+          const stop = subscribeLogs((l) => { if (l.ns === ns && l.pod === pod && (!container || l.container === container)) io.out(`${args.includes('--timestamps') ? `${l.at} ` : ''}${l.line}\n`); });
+          io.signal.addEventListener('abort', () => { stop(); resolve(); }, { once: true });
+        });
+      }
+      return 0;
+    }
+    if (!target && ['exec', 'attach', 'port-forward', 'proxy', 'cp'].includes(args[0])) {
       io.err(`kubectl ${args[0]}: the pods of this platform run no containers; read the state with get and describe (type help)\n`);
       return 1;
     }
@@ -446,6 +471,7 @@ export class CozyShell implements Machine {
 
   private async psql(args: string[], io: ShellIO, env: Record<string, string> = {}): Promise<number> {
     let host = '';
+    let port = 5432;
     let user = 'app';
     let db = '';
     let password = env.PGPASSWORD;
@@ -455,8 +481,11 @@ export class CozyShell implements Machine {
         if (uri[1]) user = decodeURIComponent(uri[1]);
         if (uri[2] !== undefined) password = decodeURIComponent(uri[2]);
         host = uri[3];
+        port = Number(new URL(args[i]).port || 5432);
         if (uri[4]) db = decodeURIComponent(uri[4]);
       } else if (args[i] === '-h' || args[i] === '--host') host = args[++i] ?? '';
+      else if (args[i] === '-p' || args[i] === '--port') port = Number(args[++i]);
+      else if (args[i].startsWith('--port=')) port = Number(args[i].slice(7));
       else if (args[i] === '-U' || args[i] === '--username') user = args[++i] ?? user;
       else if (args[i] === '-d' || args[i] === '--dbname') db = args[++i] ?? db;
       else if (args[i].startsWith('--username=')) user = args[i].slice(11);
@@ -467,15 +496,27 @@ export class CozyShell implements Machine {
       io.err('psql: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: No such file or directory\n\tIs the server running locally and accepting connections on that socket?\n(give the service of a cluster with -h, e.g. psql -h postgres-orders-rw.tenant-academy app)\n');
       return 2;
     }
-    const [svc, nsPart] = host.split('.');
-    const cluster = svc.replace(/-(rw|ro|r)$/, '');
-    const ns = nsPart ?? 'tenant-root';
+    const external = resolveName(host);
+    const tcp = external ? findRoute(host, external, port)?.tcp : undefined;
+    if ((external && tcp?.protocol !== 'postgres') || port !== 5432) {
+      io.err(`psql: error: connection to server at "${host}" (${external ?? host}), port ${port} failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n`);
+      return 2;
+    }
+    const [svcPart, nsPart] = host.split('.');
+    const svc = tcp?.service ?? svcPart;
+    const ns = tcp?.ns ?? nsPart ?? 'tenant-root';
+    const service = await this.tab.client.getOr(`/api/v1/namespaces/${ns}/services/${svc}`);
+    if (tcp && (service?.metadata?.deletionTimestamp || service?.spec?.type !== 'LoadBalancer' || !service?.status?.loadBalancer?.ingress?.some((entry: { ip?: string }) => entry.ip === external))) {
+      io.err(`psql: error: connection to server at "${host}" (${external}), port ${port} failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n`);
+      return 2;
+    }
+    const cluster = service?.spec?.selector?.['cnpg.io/cluster'] ?? svc.replace(/-(rw|ro|r|external-write)$/, '');
     const c = await this.tab.kubectl(['get', 'clusters.postgresql.cnpg.io', cluster, '-n', ns, '-o', 'jsonpath={.status.readyInstances}']);
     if (c.code !== 0) {
       io.err(`psql: error: could not translate host name "${host}" to address: Name or service not known\n`);
       return 2;
     }
-    const ip = (await this.tab.kubectl(['get', 'svc', svc, '-n', ns, '-o', 'jsonpath={.spec.clusterIP}'])).stdout.trim() || '10.96.0.10';
+    const ip = external || (await this.tab.kubectl(['get', 'svc', svc, '-n', ns, '-o', 'jsonpath={.spec.clusterIP}'])).stdout.trim() || '10.96.0.10';
     if (!Number(c.stdout)) {
       io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n`);
       return 2;
@@ -485,11 +526,13 @@ export class CozyShell implements Machine {
     // scram-sha-256: the password is asked first, and an unknown role fails the same way as a
     // wrong password, so the answer does not tell which roles exist. The one exception is the
     // database owner `app`, which the tab lets in without a password (the lab text says so).
-    if (user !== 'app') {
-      const template = await this.tab.client.getOr(`/apis/cozystack.io/v1alpha1/namespaces/${ns}/credentialtemplates/${cluster}.${accountName(user)}`);
-      const role = template && (template.spec?.username ?? '') === user ? user : undefined;
+    const template = await this.tab.client.getOr(`/apis/cozystack.io/v1alpha1/namespaces/${ns}/credentialtemplates/${cluster}.${accountName(user)}`);
+    // C0's unmanaged bootstrap role remains available; a declared app user must authenticate.
+    const managed = !!template || wasManagedAccount(ns, cluster, user);
+    if (user !== 'app' || managed) {
       if (password === undefined) {
         if (this.oneLine || !(io.keys ?? io.onKey)) {
+          recordConnection({ ns, app: cluster.replace(/^postgres-/, ''), kind: 'Postgres', user, result: 'fe_sendauth: no password supplied' });
           io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: fe_sendauth: no password supplied\n`);
           return 2;
         }
@@ -499,12 +542,13 @@ export class CozyShell implements Machine {
         if (typed === null) return 130;
         password = typed;
       }
-      const stored = role ? await storedVerifier(this.tab.client, ns, cluster, role) : undefined;
-      if (!stored || !password || !(await verify(password, stored))) {
+      const error = `FATAL:  password authentication failed for user "${user}"`;
+      if (!(await checkPassword(this.tab.client, { ns, app: cluster.replace(/^postgres-/, ''), kind: 'Postgres', user, password: password ?? '', error }))) {
         io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: FATAL:  password authentication failed for user "${user}"\n`);
         return 2;
       }
     }
+    if (user === 'app' && !managed) recordConnection({ ns, app: cluster.replace(/^postgres-/, ''), kind: 'Postgres', user, result: 'ok' });
     this.open(`${ns}/${cluster}`, user, db || user, host, io);
     return 0;
   }

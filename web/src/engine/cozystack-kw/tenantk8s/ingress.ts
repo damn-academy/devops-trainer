@@ -1,6 +1,6 @@
 import { type Kube, type Obj } from '../client';
 import { setRoute, removeRoute, setName, type HttpRequest, type HttpResponse } from '../net/routes';
-import { appendLog } from './logs';
+import { appendLog } from '../obs/logs';
 const registered = new Map<string, Set<string>>();
 export const nginxPage = '<!DOCTYPE html>\n<html>\n<head><title>Welcome to nginx!</title></head>\n<body><h1>Welcome to nginx!</h1></body>\n</html>\n';
 export async function serveIngress(kube: Kube, cluster: string, request: HttpRequest): Promise<HttpResponse> {

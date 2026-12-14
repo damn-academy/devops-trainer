@@ -1,4 +1,4 @@
-import { appendLog } from './logs';
+import { appendLog } from '../obs/logs';
 import { apiPath, now, type Kube, type Obj } from '../client';
 
 /** Virtual kubelet for worker VMs; scheduling and workload controllers are real. */

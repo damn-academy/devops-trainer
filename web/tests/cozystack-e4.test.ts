@@ -95,7 +95,7 @@ describe('E4 chart-derived operator inputs', () => {
 describe('E4 tenant ingress and container access', () => {
   it('routes the correct host and path to a ready service pod, then returns controller 503 at zero replicas', async () => {
     const { serveIngress } = await import('../src/engine/cozystack-kw/tenantk8s/ingress');
-    const { readLogs } = await import('../src/engine/cozystack-kw/tenantk8s/logs');
+    const { readLogs } = await import('../src/engine/cozystack-kw/obs/logs');
     let ready = true;
     const kube = new Kube(async (path) => Response.json(path.includes('ingresses') ? { items: [{ metadata: { namespace: 'default' }, spec: { rules: [{ host: 'front.example.org', http: { paths: [{ path: '/shop', pathType: 'Prefix', backend: { service: { name: 'web', port: { number: 80 } } } }] } }] } }] } : path.includes('services') ? { spec: { selector: { app: 'web' }, ports: [{ port: 80 }] } } : { items: ready ? [{ metadata: { name: 'web-abc', labels: { app: 'web' } }, spec: { containers: [{ name: 'nginx' }] }, status: { conditions: [{ type: 'Ready', status: 'True' }] } }] : [] }));
     const request = { method: 'GET', scheme: 'https' as const, host: 'front.example.org', ip: '192.0.2.1', port: 443, path: '/shop/cart', headers: {} };

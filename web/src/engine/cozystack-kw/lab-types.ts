@@ -165,6 +165,17 @@ export interface VmConsoleFact {
   sessions: { ns: string; vm: string; loggedIn: boolean; user?: string; at: number }[];
 }
 
+// E2: credentials, network and observability facts. Arrays are bounded by their collectors.
+export interface NetworkServiceFact { ns: string; name: string; type: string; addresses: string[] }
+export interface NetworkIngressFact { ns: string; name: string; hosts: string[]; class: string }
+export interface CredentialFact {
+  ns: string; app: string; kind: string; user: string;
+  state: 'NotIssued' | 'Minted' | 'Revoked' | 'Migrated';
+  mints: number; revokes: number;
+  connections: import('./credentials').ConnectionAttempt[];
+}
+
+
 // E4: tenant Kubernetes and repository facts, optional for older C0 fixtures.
 export interface TenantClusterFact {
   name: string; ns: string; controlPlane: string;
@@ -179,6 +190,15 @@ export interface TenantClusterFact {
   };
 }
 export interface CozyFacts {
+  // E2 extension facts are optional for older saved labs and fixtures.
+  credentials?: CredentialFact[];
+  net?: { services: NetworkServiceFact[]; ingresses: NetworkIngressFact[]; requests: import('./net/curl').NetworkRequestFact[] };
+  services?: NetworkServiceFact[];
+  ingress?: NetworkIngressFact[];
+  credentialConnections?: import('./credentials').ConnectionAttempt[];
+  logs?: { ns: string; app?: string; query: string; who: string; at: number }[];
+  metrics?: { ns: string; app: string; peakCPU: number; peakMemory: number; peakDisk: number }[];
+  alerts?: import('./obs/metrics').Alert[];
   // E4
   clusters?: TenantClusterFact[];
   git?: { applied: { cluster: string; ns: string; name: string; revision: string; ready: boolean }[]; commits: { repo: string; sha: string; message: string; files: Record<string, string> }[] };
@@ -223,7 +243,7 @@ export interface CozyLab {
   /** Files in the learner's home directory: name → content (a Bi gives the comments of a draft in the page's language). */
   files?: Record<string, string | Bi>;
   /** The panel the stage opens on (console by default). */
-  panel?: 'console' | 'terminal';
+  panel?: 'console' | 'terminal' | 'monitoring';
   /** The lab's key command and what the real platform printed for it (goldens/1.8.0): shown instead of the lab on a phone. */
   sample?: { command: string; output: string };
   parts: CozyPart[];
