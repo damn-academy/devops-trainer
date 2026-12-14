@@ -4,3 +4,7 @@
 
 import './apps/s3store';
 import './ext';
+import './vm/curl';
+import './vm/facts';
+import './vm/images';
+import './vm/runtime';
