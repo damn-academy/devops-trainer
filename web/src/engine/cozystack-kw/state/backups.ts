@@ -120,7 +120,9 @@ export function startBackups(env: EmulatorEnv) {
     if (JSON.stringify(current.spec) !== JSON.stringify(object.spec)) return kube.merge(path, { spec: object.spec });
     return current;
   };
-  const status = (version: string, plural: string, object: Obj, patch: Obj) => kube.merge(apiPath(version, plural, object.metadata.namespace, object.metadata.name, 'status'), { status: patch });
+  // Velero 1.18 crds/backups.yaml and restores.yaml declare no status
+  // subresource: the Velero server patches status on the object itself.
+  const status = (version: string, plural: string, object: Obj, patch: Obj) => kube.merge(apiPath(version, plural, object.metadata.namespace, object.metadata.name, version === 'velero.io/v1' ? undefined : 'status'), { status: patch });
   const condition = (object: Obj, success: boolean, reason: string, message: string) => setCondition(object.status?.conditions, { type: 'Ready', status: success ? 'True' : 'False', reason, message });
   const credentials = async (ns: string, config: Obj): Promise<[string, string]> => {
     const c = config.s3Credentials ?? {};

@@ -61,6 +61,12 @@ export const GO_MEMORY = {
   cozy: { GOMEMLIMIT: '96MiB' },
 };
 
+/** kube-apiserver and kube-controller-manager flags that cut memory (tools/cozy-wasm/README.md, E3 memory). */
+export const KUBE_MEMORY_ARGS: { apiserver: string[]; controllerManager: string[] } = {
+  apiserver: [],
+  controllerManager: [],
+};
+
 export interface BootOptions {
   restore?: Checkpoint;
   kube: Omit<LoadOptions, 'onOutput'>;
@@ -114,14 +120,19 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   // stays for the tab's life. A soft memory limit makes the collector run
   // before the heap grows past it (tools/cozy-wasm/README.md, E3 memory).
   const goEnv = (globalThis as { __cozystackGoEnv?: { kube?: Record<string, string>; cozy?: Record<string, string> } }).__cozystackGoEnv;
+  // Compile cozy.wasm while kube.wasm downloads, compiles and starts its runtime.
+  const cozyModule = typeof o.cozy === 'string' ? WebAssembly.compileStreaming(fetch(o.cozy)) : Promise.resolve(o.cozy);
+  void cozyModule.catch(() => {});
   const kubeLoaded = await loadKubeWasm({ ...o.kube, env: { ...GO_MEMORY.kube, ...o.kube.env, ...goEnv?.kube }, onOutput: goOut });
   mark('kube.wasm loaded');
-  const cozyLoaded = await loadCozyWasm(o.cozy, { onOutput: goOut, env: { ...GO_MEMORY.cozy, ...o.kube.env, ...goEnv?.cozy } });
+  const cozyLoaded = await loadCozyWasm(await cozyModule, { onOutput: goOut, env: { ...GO_MEMORY.cozy, ...o.kube.env, ...goEnv?.cozy } });
   mark('cozy.wasm loaded');
   const kube = kubeLoaded.api;
   const cozy = cozyLoaded.api;
   const bundle = await bundleP;
 
+  // Experiments (scripts/cozystack-kw-measure.mjs --kubeargs) append flags.
+  const kubeArgs = (globalThis as { __cozystackKubeArgs?: { apiserver?: string[]; controllerManager?: string[] } }).__cozystackKubeArgs;
   await cozy.writePKI(PKI);
   await kube.start({
     restore: o.restore?.kube,
@@ -133,7 +144,9 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
       '--requestheader-extra-headers-prefix=X-Remote-Extra-',
       `--proxy-client-cert-file=${PKI}/front-proxy-client.crt`,
       `--proxy-client-key-file=${PKI}/front-proxy-client.key`,
+      ...KUBE_MEMORY_ARGS.apiserver, ...(kubeArgs?.apiserver ?? []),
     ],
+    controllerManagerArgs: [...KUBE_MEMORY_ARGS.controllerManager, ...(kubeArgs?.controllerManager ?? [])],
   });
   // On restore the API objects already exist. Start the stateless API while
   // kube-apiserver finishes its readiness hooks instead of waiting twice.

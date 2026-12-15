@@ -13,7 +13,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 const { chromium } = await import('@playwright/test').catch(() => import('playwright'));
 
-const { values } = parseArgs({ options: { url: { type: 'string', default: 'http://127.0.0.1:5173/' }, cpu: { type: 'string', default: '1' }, shots: { type: 'string', default: '' }, label: { type: 'string', default: 'run' }, goenv: { type: 'string', default: '' } } });
+const { values } = parseArgs({ options: { url: { type: 'string', default: 'http://127.0.0.1:5173/' }, cpu: { type: 'string', default: '1' }, shots: { type: 'string', default: '' }, label: { type: 'string', default: 'run' }, goenv: { type: 'string', default: '' }, kubeargs: { type: 'string', default: '' } } });
 const shots = values.shots;
 if (shots) fs.mkdirSync(shots, { recursive: true });
 const shot = async (page, name) => { if (shots) await page.screenshot({ path: path.join(shots, `${values.label}-${name}.png`) }); };
@@ -22,6 +22,8 @@ const browser = await chromium.launch({ headless: true, args: ['--js-flags=--max
 const context = await browser.newContext({ viewport: { width: 1440, height: 1600 } });
 // --goenv '{"kube":{"GOGC":"50"},"cozy":{...}}' overrides the Go runtime settings for an experiment.
 if (values.goenv) await context.addInitScript((env) => { globalThis.__cozystackGoEnv = JSON.parse(env); }, values.goenv);
+// --kubeargs '{"apiserver":["--watch-cache=false"]}' appends kube-apiserver/controller-manager flags.
+if (values.kubeargs) await context.addInitScript((args) => { globalThis.__cozystackKubeArgs = JSON.parse(args); }, values.kubeargs);
 const page = await context.newPage();
 const logs = [];
 page.on('console', (m) => { if (m.text().includes('cozystack-kw')) console.log('PROGRESS', m.text()); if (/Unhandled Error|remote_available|\] "|err=</.test(m.text())) return; if (/cozystack-kw|error|fail/i.test(m.text()) || m.type() === 'error') logs.push(`${m.type()}: ${m.text().slice(0, 300)}`); });
