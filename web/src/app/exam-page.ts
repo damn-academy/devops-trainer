@@ -95,7 +95,7 @@ const E = {
   backCourse: bi('К курсу', 'Back to the course'),
   backProfession: bi('К профессии', 'Back to the profession'),
   submitCheck: bi('Завершить проверку', 'Finish the check'),
-  listenHow: bi('Это вопрос на слух. Нажмите ▶ и послушайте запись, а потом ответьте на вопрос под ней. Текста записи на экране нет, а прослушать её можно не больше {n}, поэтому слушайте внимательно с первого раза; паузу можно ставить сколько угодно.', 'This is a listening question. Press ▶ and listen, then answer the question below. The recording has no text on screen, and you can play it at most {n}, so listen carefully the first time; you can pause as often as you like.'),
+  listenHow: bi('Это вопрос на слух. Нажмите ▶ и послушайте запись, а потом ответьте на вопрос под ней. Текста записи на экране нет, а прослушать её можно всего {n}, поэтому слушайте внимательно с первого раза; ставить запись на паузу можно сколько угодно.', 'This is a listening question. Press ▶ and listen, then answer the question below. The recording has no text on screen, and you can play it {n} at most, so listen carefully the first time; you can pause as often as you like.'),
   checkPassed: bi('Проверка сдана', 'Check passed'),
   checkFailed: bi('Проверка пока не сдана', 'Check not passed yet'),
   credited: bi('Уроки этого модуля засчитаны: на странице курса у них стоит отметка «засчитан проверкой модуля».', 'The lessons of this module now count as done: the course page marks them as credited by the module check.'),
@@ -235,9 +235,12 @@ export function examPage(id: string): Page {
       list.append(h('li.ex2-card', { 'data-feedback-id': task.id, 'data-critical': task.critical ? 'true' : undefined }, h('p.ex2-card-head', {}, h('span', {}, `${t(E.task)}\u00a0${i + 1}`), h('span.muted', {}, tags)), host));
       if (task.kind === 'quiz') {
         if (task.listen) mountListen(host, task.id, task.listen);
-        mounts.push(mountQuiz(host, task.item, { context: 'exam', feedback: mode === 'training', md: (b) => prose(b), onAnswered: (g) => setResult(task.id, g.correct ? 1 : g.score) }));
+        // The quiz clears its own root, so it gets one under the recording.
+        const quizHost = h('div');
+        host.append(quizHost);
+        mounts.push(mountQuiz(quizHost, task.item, { context: 'exam', feedback: mode === 'training', md: (b) => prose(b), onAnswered: (g) => setResult(task.id, g.correct ? 1 : g.score) }));
         // A quiz check explains how to answer once, above the first question, not under each of them.
-        if (check && i > 0) host.querySelector<HTMLElement>('.task-guide')?.setAttribute('hidden', '');
+        if (check && i > 0) quizHost.querySelector<HTMLElement>('.task-guide')?.setAttribute('hidden', '');
       }
       else if (task.kind === 'write') {
         // A free answer: the engine checks it, the learner's AI (or the learner, on the rubric) grades it.

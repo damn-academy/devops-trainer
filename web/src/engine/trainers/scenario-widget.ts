@@ -23,7 +23,7 @@ const S = {
   selfReview: bi('Закончить без разбора', 'Finish without feedback'),
   pasteLabel: bi('Разбор из другого чата: вставьте его сюда целиком', 'Feedback from another chat: paste all of it here'),
   pasteSave: bi('Показать разбор на странице', 'Show the feedback on this page'),
-  pasteBad: bi('В тексте не нашлось блока JSON с вашими репликами. Попросите нейросеть повторить его в конце разбора.', 'The text has no JSON block with your turns. Ask the AI to repeat it at the end of the feedback.'),
+  pasteBad: bi('В тексте не нашлось блока JSON с вашими репликами. Попросите нейросеть повторить его в конце разбора.', 'The text has no JSON block with your replies. Ask the AI to repeat it at the end of the feedback.'),
   input: bi('Ваша реплика по-английски', 'Your turn, in English'),
   busy: bi('Собеседник отвечает…', 'Your partner is answering…'),
   sendNeedsAi: bi('Кнопка «Отправить» заработает, когда вы подключите нейросеть в настройках. Без неё скопируйте упражнение кнопкой выше.', '“Send” works once you connect an AI in the settings. Without one, copy the exercise with the button above.'),
@@ -35,17 +35,17 @@ const S = {
   well: bi('Что получилось', 'What went well'),
   next: bi('Следующий шаг', 'Next steps'),
   scores: bi('Оценка по критериям', 'Scores'),
-  lowered: bi('этой цитаты нет в ваших репликах, поэтому оценка снижена до 1', 'the quote is not in your turns, so the score was lowered to 1'),
+  lowered: bi('этой цитаты нет в ваших репликах, поэтому оценка снижена до 1', 'the quote is not in your replies, so the score was lowered to 1'),
   said: bi('Вы сказали', 'You said'),
   better: bi('Лучше', 'Better'),
-  needReplies: bi('Разбор откроется, когда вы дадите собеседнику {need}; осталось {left}.', 'Debrief opens once you have given {need}; {left} to go.'),
-  repliesHow: bi('Ролевая игра засчитывается, когда вы сами ответили собеседнику хотя бы {need}: на этой странице или в другом чате.', 'The role-play counts once you have answered your partner at least {need}: on this page or in another chat.'),
-  selfPasteLabel: bi('Вы разговаривали в другом чате? Вставьте сюда свои реплики из него, каждую с новой строки, и страница засчитает игру.', 'Did you talk in another chat? Paste your own replies from it here, one per line, and the page counts the role-play.'),
+  needReplies: bi('Разбор откроется, когда вы напишете собеседнику {need}; осталось написать ещё {left}.', 'The Debrief button works once you have sent {need}; {left} to go.'),
+  repliesHow: bi('Ролевая игра засчитывается, когда вы сами напишете собеседнику хотя бы {need}, на этой странице или в другом чате.', 'The role-play counts once you have sent your partner at least {need}, on this page or in another chat.'),
+  selfPasteLabel: bi('Вы разговаривали в другом чате? Вставьте сюда свои реплики из него, каждую с новой строки, и страница засчитает игру.', 'Did you talk in another chat? Paste your own replies from it here, one per line, and the page will count the role-play.'),
   selfPasteSave: bi('Засчитать по моим репликам', 'Count my replies'),
-  selfShort: bi('Здесь {have}, а нужно хотя бы {need}. Поговорите ещё и вставьте все свои реплики.', 'There are {have} here; you need at least {need}. Talk a little more and paste all your replies.'),
-  pasteShort: bi('Разбор показан ниже, но в нём {have}, а игра засчитывается после {need}. Поговорите ещё и попросите разбор заново.', 'The feedback is shown below, but it has {have}; the role-play counts after {need}. Talk a little more and ask for the feedback again.'),
+  selfShort: bi('Вы вставили {have}, а нужно хотя бы {need}. Поговорите ещё и вставьте все свои реплики.', 'You have pasted {have}; you need at least {need}. Talk a little more and paste all your replies.'),
+  pasteShort: bi('Разбор показан ниже, но, судя по нему, вы написали собеседнику только {have}, а игра засчитывается после {need}. Поговорите ещё и попросите разбор заново.', 'The feedback is shown below, but the conversation in it has only {have} from you; the role-play counts after {need}. Talk a little more and ask for the feedback again.'),
   selfDone: bi('Ролевая игра засчитана. Разбор можно получить позже: подключите нейросеть или вставьте разбор из другого чата.', 'The role-play counts. You can still get feedback later: connect an AI or paste the feedback from another chat.'),
-  howto: bi('Пишите реплики по-английски и нажимайте «Отправить». Когда разговор закончится, нажмите «Разбор разговора»: разбор начнётся с того, что у вас получилось, а потом покажет, что улучшить.', 'Write your turns in English and press Send. When the conversation ends, press Debrief: the feedback starts with what went well and then shows what to improve.'),
+  howto: bi('Пишите реплики по-английски и нажимайте «Отправить». Когда разговор закончится, нажмите «Разбор разговора»: разбор начнётся с того, что у вас получилось, а потом покажет, что улучшить.', 'Write your replies in English and press Send. When the conversation ends, press Debrief: the feedback starts with what went well and then shows what to improve.'),
 };
 
 export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, service?: Pick<AiService, 'status' | 'ready' | 'onChange' | 'stream'>): Mounted {
@@ -110,7 +110,7 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
     debrief.disabled = busy || !ready || said < need;
     noAi.hidden = ready;
     // Next to the greyed Send, say why it is grey: the explanation above may be off screen on a phone.
-    status.textContent = busy ? t(S.busy) : !ready ? t(S.sendNeedsAi) : said > 0 && said < need ? t(fmt(S.needReplies, { need: replies(need), left: count(need - said, ['реплика', 'реплики', 'реплик'], ['reply', 'replies']) })) : '';
+    status.textContent = busy ? t(S.busy) : !ready ? t(S.sendNeedsAi) : said > 0 && said < need ? t(fmt(S.needReplies, { need: replies(need), left: replies(need - said) })) : '';
   };
   draw();
   sync();

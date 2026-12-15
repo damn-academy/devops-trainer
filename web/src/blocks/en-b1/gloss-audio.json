@@ -363,6 +363,14 @@
         },
         {
           "voice": "george",
+          "text": "brochure"
+        },
+        {
+          "voice": "george",
+          "text": "brochures"
+        },
+        {
+          "voice": "george",
           "text": "broke"
         },
         {
@@ -1733,6 +1741,10 @@
         },
         {
           "voice": "george",
+          "text": "Leo"
+        },
+        {
+          "voice": "george",
           "text": "lesson"
         },
         {
@@ -2494,6 +2506,10 @@
         {
           "voice": "george",
           "text": "prices"
+        },
+        {
+          "voice": "george",
+          "text": "print"
         },
         {
           "voice": "george",
