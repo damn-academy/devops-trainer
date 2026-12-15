@@ -210,7 +210,7 @@ export const CONFIG: Task = {
       goals: [
         cmGoal, secretGoal, runningGoal,
         { id: 'immutable', text: bi('ConfigMap web-config помечен неизменяемым.', 'The web-config ConfigMap is marked immutable.'), check: { type: 'field', kind: 'ConfigMap', name: 'web-config', namespace: 'default', path: 'immutable', equals: true } },
-        { id: 'refused', text: bi('API-сервер отказывается менять web-config.', 'The API server refuses to change web-config.'), check: { type: 'output', cmd: 'kubectl patch configmap web-config -p {"data":{"mode":"debug"}}', matches: 'field is immutable when `immutable` is set' } },
+        { id: 'refused', text: bi('API-сервер отказывается менять web-config.', 'The API server refuses to change web-config.'), check: { type: 'output', cmd: 'kubectl patch configmap web-config -p \'{"data":{"mode":"debug"}}\'', matches: 'field is immutable when `immutable` is set' } },
       ],
       failsBefore: {
         version: 'v1.16',
