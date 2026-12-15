@@ -117,7 +117,8 @@ describe('time machine task slider', () => {
 describe('time machine manifest diff', () => {
   it('marks lines added and removed since the previous stop', () => {
     const task = taskById('replicas')!;
-    const [a, b] = [task.stops[0].files[0].body, task.stops[1].files[0].body];
+    const file = (v: string) => task.stops.find((s) => s.version === v)!.files[0].body;
+    const [a, b] = [file('v1.4'), file('v1.16')];
     const d = lineDiff(a, b);
     expect(d.filter((l) => l.op === 'add').map((l) => l.text)).toEqual(['apiVersion: apps/v1', '  selector:', '    matchLabels:', '      app: web']);
     expect(d.filter((l) => l.op === 'del').map((l) => l.text)).toEqual(['apiVersion: extensions/v1beta1']);

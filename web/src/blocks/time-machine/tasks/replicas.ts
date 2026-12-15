@@ -169,8 +169,8 @@ export const REPLICAS: Task = {
       version: 'v1.16',
       title: bi('Только apps/v1', 'apps/v1 only'),
       explain: bi(
-        'В v1.9 Deployment стал стабильным в группе apps/v1, где поле selector обязательно, а в v1.16 API-сервер перестал обслуживать Deployment в группах extensions/v1beta1, apps/v1beta1 и apps/v1beta2. Манифест прошлой остановки теперь отклоняется с ошибкой «the server could not find the requested resource», поэтому в манифесте стоит apiVersion: apps/v1 и явный selector, совпадающий с метками шаблона пода.',
-        'In v1.9 Deployment became stable in the apps/v1 group, where the selector field is required, and in v1.16 the API server stopped serving Deployment from extensions/v1beta1, apps/v1beta1 and apps/v1beta2. The previous stop’s manifest is now rejected with “the server could not find the requested resource”, so the manifest says apiVersion: apps/v1 and has an explicit selector that matches the pod template’s labels.',
+        'В v1.9 Deployment стал стабильным в группе apps/v1, где поле selector обязательно, а в v1.16 API-сервер перестал обслуживать Deployment в группах extensions/v1beta1, apps/v1beta1 и apps/v1beta2. Теперь kubectl отклоняет манифест прошлой остановки с ошибкой «no matches for kind "Deployment" in version "extensions/v1beta1"», поэтому в манифесте стоит apiVersion: apps/v1 и явный selector, совпадающий с метками шаблона пода.',
+        'In v1.9 Deployment became stable in the apps/v1 group, where the selector field is required, and in v1.16 the API server stopped serving Deployment from extensions/v1beta1, apps/v1beta1 and apps/v1beta2. Now kubectl rejects the previous stop’s manifest with “no matches for kind "Deployment" in version "extensions/v1beta1"”, so the manifest says apiVersion: apps/v1 and has an explicit selector that matches the pod template’s labels.',
       ),
       files: [deployment('apps/v1', true)],
       commands: [
