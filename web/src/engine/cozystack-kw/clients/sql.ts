@@ -2,7 +2,7 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { registerState, type CommandCtx } from '../ext';
 import type { ShellIO } from '../../cloudlab/shell';
-import { application, authenticate, lines, option, recordConnection, target } from './common';
+import { application, authenticate, lines, option, target } from './common';
 
 type Dialect = 'mariadb' | 'clickhouse';
 let engine: Promise<PGlite> | undefined;
@@ -107,8 +107,7 @@ export async function sqlClient(dialect: Dialect, ctx: CommandCtx, args: string[
   let t; try { t = await target(ctx, host); } catch (e) { io.err(`${(e as Error).message}\n`); return 1; }
   // MariaDB ER_ACCESS_DENIED_ERROR; ClickHouse ErrorCodes::AUTHENTICATION_FAILED.
   const authError = dialect === 'mariadb' ? `ERROR 1045 (28000): Access denied for user '${user}'@'localhost' (using password: ${password ? 'YES' : 'NO'})` : `Code: 516. DB::Exception: ${user}: Authentication failed: password is incorrect, or there is no user with such name. (AUTHENTICATION_FAILED)`;
-  const ok = await authenticate(ctx, t, user, password, [{ name: `${t.app}-credentials`, key: user }]);
-  recordConnection(t.ns, t.app, user, ok ? 'ok' : authError);
+  const ok = await authenticate(ctx, t, user, password, authError, { name: `${t.app}-credentials`, key: user });
   if (!ok) { io.err(`${authError}\n`); return 1; }
   const app = await application(ctx, t), values = app.spec?.values ?? {};
   const roles = values.databases?.[database]?.roles;

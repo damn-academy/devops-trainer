@@ -1,7 +1,7 @@
 // rabbitmqadmin v1 management API operations; topology permissions from the CRs.
 import { apiPath, type Obj } from '../client';
 import { registerCommand, registerState } from '../ext';
-import { authenticate, option, recordConnection, target } from './common';
+import { authenticate, option, target } from './common';
 
 export const rabbitQueues = new Map<string, string[]>();
 registerState('rabbitmq-data', { async save() { return [...rabbitQueues]; }, async load(data) { rabbitQueues.clear(); for (const [k, v] of data as [string, string[]][]) rabbitQueues.set(k, v); } });
@@ -14,13 +14,13 @@ registerCommand({ names: ['rabbitmqadmin'], async run(ctx, args, io) {
     const secret = await ctx.tab.client.getOr(apiPath('v1', 'secrets', t.ns, resource.spec.importCredentialsSecret?.name));
     if (secret?.data?.username && atob(secret.data.username) === user) { u = resource; break; }
   }
-  const ok = await authenticate(ctx, t, user, password, u ? [{ name: u.spec.importCredentialsSecret.name, key: 'password' }] : []);
   // RabbitMQ management HTTP response bodies (401/403).
-  if (!ok) { const error = '*** Access refused: /api/whoami'; recordConnection(t.ns, t.app, user, error); io.err(`${error}\n`); return 1; }
+  const refused = '*** Access refused: /api/whoami';
+  const ok = await authenticate(ctx, t, user, password, refused, u ? { name: u.spec.importCredentialsSecret.name, key: 'password', usernameKey: 'username' } : undefined);
+  if (!ok) { io.err(`${refused}\n`); return 1; }
   const permissions: Obj[] = (await ctx.tab.client.get(apiPath('rabbitmq.com/v1beta1', 'permissions', t.ns))).items ?? [];
   const permission = permissions.find((p) => p.spec.rabbitmqClusterReference?.name === t.app && p.spec.user === user && p.spec.vhost === vhost);
-  if (!permission) { const error = `*** Access refused: /api/queues/${encodeURIComponent(vhost)}`; recordConnection(t.ns, t.app, user, error); io.err(`${error}\n`); return 1; }
-  recordConnection(t.ns, t.app, user, 'ok');
+  if (!permission) { io.err(`*** Access refused: /api/queues/${encodeURIComponent(vhost)}\n`); return 1; }
   const action = args.find((a) => ['publish', 'get', 'list', 'declare', 'delete'].includes(a));
   const at = args.indexOf(action ?? ''), subject = args[at + 1];
   const fields = Object.fromEntries(args.filter((a) => a.includes('=') && !a.startsWith('-')).map((a) => { const n = a.indexOf('='); return [a.slice(0, n), a.slice(n + 1)]; }));

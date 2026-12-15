@@ -1,7 +1,7 @@
-// Redis 6.2 command replies: src/{networking,server,t_string,db,expire}.c.
+// Redis 8 (chart version v8) command replies: src/{networking,server,t_string,db,expire}.c.
 import { apiPath, type Obj } from '../client';
 import { registerCommand, registerState } from '../ext';
-import { authenticate, lines, option, recordConnection, target } from './common';
+import { authenticate, lines, option, recordAttempt, target } from './common';
 
 interface Entry { value: string; expires?: number }
 export const redisData = new Map<string, Map<string, Entry>>();
@@ -62,18 +62,19 @@ registerCommand({ names: ['redis-cli'], complete: ['-h', '-p', '-a', 'PING', 'SE
   let authenticated = !secret;
   const password = option(args, ['-a', '--pass'], env.REDISCLI_AUTH);
   const login = async (pw: string) => {
-    authenticated = await authenticate(ctx, t, 'default', pw, [{ name: `${t.app}-auth`, key: 'password' }]);
-    recordConnection(t.ns, t.app, 'default', authenticated ? 'ok' : 'WRONGPASS invalid username-password pair');
+    authenticated = await authenticate(ctx, t, 'default', pw, 'WRONGPASS invalid username-password pair or user is disabled.');
     return authenticated;
   };
-  if (password) { if (!await login(password)) io.err('AUTH failed: WRONGPASS invalid username-password pair\n'); }
+  // redis-cli.c prints this warning to stderr whenever -a is used (REDISCLI_AUTH avoids it).
+  if (option(args, ['-a', '--pass'])) io.err('Warning: Using a password with \'-a\' or \'-u\' option on the command line interface may not be safe.\n');
+  if (password) { if (!await login(password)) io.err('AUTH failed: WRONGPASS invalid username-password pair or user is disabled.\n'); }
   let i = 0;
   while (i < args.length && args[i].startsWith('-')) { if (['-h', '-p', '-a', '--pass'].includes(args[i])) i += 2; else i++; }
   const run = async (words: string[]) => {
     const command = words[0]?.toUpperCase();
     if (command === 'QUIT' || command === 'EXIT') return false;
-    if (command === 'AUTH') { io.out(await login(words.at(-1) ?? '') ? 'OK\n' : '(error) WRONGPASS invalid username-password pair\n'); return true; }
-    if (!authenticated) { recordConnection(t.ns, t.app, 'default', 'NOAUTH Authentication required.'); io.out('(error) NOAUTH Authentication required.\n'); return true; }
+    if (command === 'AUTH') { io.out(await login(words.at(-1) ?? '') ? 'OK\n' : '(error) WRONGPASS invalid username-password pair or user is disabled.\n'); return true; }
+    if (!authenticated) { recordAttempt(t.ns, t.app, 'default', 'NOAUTH Authentication required.'); io.out('(error) NOAUTH Authentication required.\n'); return true; }
     if (command === 'INFO' || command === 'SENTINEL') {
       const pods: Obj[] = (await ctx.tab.client.get(apiPath('v1', 'pods', t.ns))).items ?? [];
       const data = pods.filter((p) => p.metadata.labels?.['app.kubernetes.io/name'] === t.app && p.metadata.labels?.['app.kubernetes.io/component'] === 'redis' && !p.metadata.deletionTimestamp);

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Kube, type Obj } from '../src/engine/cozystack-kw/client';
 import { extensionCommand, type CommandCtx } from '../src/engine/cozystack-kw/ext';
-import { accountSecret, scramVerifier } from '../src/engine/cozystack-kw/credentials';
-import { connectionAttempts } from '../src/engine/cozystack-kw/clients/common';
+import { collectExtensionFacts } from '../src/engine/cozystack-kw/ext';
+import '../src/engine/cozystack-kw/credentials';
 import { s3store } from '../src/engine/cozystack-kw/apps/s3store';
 import '../src/engine/cozystack-kw/clients/aws';
 import '../src/engine/cozystack-kw/clients/redis';
@@ -22,22 +22,23 @@ async function run(name: string, args: string[], env: Record<string, string> = {
   return { code, output };
 }
 beforeEach(() => {
-  objects = {}; files = {}; connectionAttempts.length = 0;
-  const client = new Kube(async (path) => new Response(JSON.stringify(objects[path] ?? {}), { status: path in objects ? 200 : 404 }));
+  objects = {}; files = {};
+  const client = new Kube(async (path) => /credentialtemplates$/.test(path) && !(path in objects) ? new Response('{"items":[]}') : new Response(JSON.stringify(objects[path] ?? {}), { status: path in objects ? 200 : 404 }));
   ctx = { tab: { client }, identity: () => ({ id: 'academy-admin' }), files: () => files } as unknown as CommandCtx;
 });
 describe('C1 clients use current credentials and permissions', () => {
-  it('Redis checks a rotated account instead of accepting its legacy chart password', async () => {
+  it('Redis checks the chart Secret as it is at each connection and records the refusal', async () => {
     service('redis-cache', 'rfrm-redis-cache');
-    put(`/api/v1/namespaces/${ns}/secrets/redis-cache-auth`, { data: { password: btoa('legacy') } });
-    const path = `/api/v1/namespaces/${ns}/secrets/${accountSecret('redis-cache', 'default')}`;
-    put(path, { data: { password: btoa(await scramVerifier('first')) } });
-    expect((await run('redis-cli', ['-h', 'rfrm-redis-cache', '-a', 'first', 'PING'])).output).toBe('PONG\n');
-    put(path, { data: { password: btoa(await scramVerifier('rotated')) } });
-    expect((await run('redis-cli', ['-h', 'rfrm-redis-cache', '-a', 'first', 'PING'])).output).toContain('WRONGPASS');
-    expect((await run('redis-cli', ['-h', 'rfrm-redis-cache', '-a', 'legacy', 'PING'])).output).toContain('NOAUTH');
-    expect((await run('redis-cli', ['-h', 'rfrm-redis-cache', '-a', 'rotated', 'PING'])).output).toBe('PONG\n');
-    expect(connectionAttempts.some((c) => c.result.includes('WRONGPASS'))).toBe(true);
+    const path = `/api/v1/namespaces/${ns}/secrets/redis-cache-auth`;
+    put(path, { data: { password: btoa('first') } });
+    expect((await run('redis-cli', ['-h', 'rfrm-redis-cache', 'PING'], { REDISCLI_AUTH: 'first' })).output).toBe('PONG\n');
+    put(path, { data: { password: btoa('rotated') } });
+    const old = await run('redis-cli', ['-h', 'rfrm-redis-cache', '-a', 'first', 'PING']);
+    expect(old.output).toContain('AUTH failed: WRONGPASS invalid username-password pair or user is disabled.');
+    expect(old.output).toContain('(error) NOAUTH Authentication required.');
+    expect((await run('redis-cli', ['-h', 'rfrm-redis-cache', '-a', 'rotated', 'PING'])).output).toMatch(/PONG\n$/);
+    const facts = await collectExtensionFacts(ctx.tab, undefined as never) as { credentialConnections: { app: string; kind: string; user: string; result: string }[] };
+    expect(facts.credentialConnections).toContainEqual(expect.objectContaining({ app: 'cache', kind: 'Redis', user: 'default', result: 'WRONGPASS invalid username-password pair or user is disabled.' }));
   });
   it('Kafka persists topic partitions and consumer group offsets', async () => {
     service('kafka-events', 'kafka-events-kafka-bootstrap');

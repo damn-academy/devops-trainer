@@ -2,7 +2,7 @@
 // Kafka 4.x console output: kafka.tools.{ConsoleConsumer,TopicCommand}.
 import { apiPath, type Obj } from '../client';
 import { registerCommand, registerState } from '../ext';
-import { lines, option, recordConnection, target } from './common';
+import { lines, option, recordAttempt, target } from './common';
 
 export interface KafkaMessage { partition: number; offset: number; value: string }
 export const kafkaMessages = new Map<string, KafkaMessage[]>();
@@ -14,7 +14,7 @@ for (const command of ['kafka-console-producer.sh', 'kafka-console-consumer.sh',
   let t; try { t = await target(ctx, host); } catch (e) { io.err(`${(e as Error).message}\n`); return 1; }
   const topics: Obj[] = ((await ctx.tab.client.get(apiPath('kafka.strimzi.io/v1', 'kafkatopics', t.ns))).items ?? []).filter((o: Obj) => o.metadata.labels?.['strimzi.io/cluster'] === t.app);
   const topic = option(args, ['--topic']), resource = topics.find((o) => (o.spec.topicName ?? o.metadata.name) === topic);
-  recordConnection(t.ns, t.app, 'anonymous', 'ok');
+  recordAttempt(t.ns, t.app, 'ANONYMOUS', 'ok');
   if (command === 'kafka-topics.sh') {
     const selected = topic ? topics.filter((o) => (o.spec.topicName ?? o.metadata.name) === topic) : topics;
     for (const o of selected) {

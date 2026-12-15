@@ -2,8 +2,7 @@
 import { apiPath, type Obj } from '../client';
 import { registerCommand } from '../ext';
 import { s3store } from '../apps/s3store';
-import { option, recordConnection } from './common';
-import { storedVerifier, verify } from '../credentials';
+import { option, recordAttempt } from './common';
 
 export function awsProfile(text: string, profile = 'default'): Record<string, string> {
   let current = ''; const values: Record<string, string> = {};
@@ -13,6 +12,8 @@ export function awsProfile(text: string, profile = 'default'): Record<string, st
   }
   return values;
 }
+// The chart names BucketAccess <bucket release>-<user> (apps/bucket/templates/bucketclaim.yaml).
+const bucketUser = (o: Obj) => o.metadata.name.slice(o.spec.bucketClaimName.length + 1);
 registerCommand({ names: ['aws'], complete: ['s3', 'ls', 'cp', 'rm', '--endpoint-url'], async run(ctx, args, io, env) {
   if (!args.includes('s3')) { io.err('aws: error: argument command: Invalid choice\n'); return 2; }
   const profile = awsProfile(ctx.files()['.aws/credentials'] ?? '', option(args, ['--profile'], env.AWS_PROFILE ?? 'default'));
@@ -24,26 +25,35 @@ registerCommand({ names: ['aws'], complete: ['s3', 'ls', 'cp', 'rm', '--endpoint
   const uri = (value: string | undefined) => /^s3:\/\/([^/]+)\/?(.*)$/.exec(value ?? '');
   const s3 = uri(source) ?? uri(dest), bucket = s3?.[1], key = s3?.[2] ?? '';
   const accesses: Obj[] = (await ctx.tab.client.get(apiPath('objectstorage.k8s.io/v1alpha1', 'bucketaccesses'))).items ?? [];
-  let account: { o: Obj; info: Obj } | undefined;
+  const host = (url: string) => url.replace(/^\w+:\/\//, '').replace(/\/.*$/, '');
+  const granted: { o: Obj; info: Obj }[] = [];
   for (const o of accesses) {
     if (!o.status?.accessGranted) continue;
     const secret = await ctx.tab.client.getOr(apiPath('v1', 'secrets', o.metadata.namespace, o.spec.credentialsSecretName));
     if (!secret?.data?.BucketInfo) continue;
-    if (secret.metadata?.annotations?.['credentials.cozystack.io/origin'] === 'Revoked') continue;
-    const info = JSON.parse(atob(secret.data.BucketInfo));
-    const user = o.metadata.name.slice(o.spec.bucketClaimName.length + 1);
-    const accountVerifier = await storedVerifier(ctx.tab.client, o.metadata.namespace, o.spec.bucketClaimName, user);
-    if (accountVerifier !== undefined && !await verify(secretKey, accountVerifier)) continue;
-    if (info.spec.secretS3.accessKeyID === accessKey && info.spec.secretS3.accessSecretKey === secretKey && (!bucket || info.spec.bucketName === bucket) && (!endpoint || info.spec.secretS3.endpoint.replace(/\/$/, '') === endpoint.replace(/\/$/, ''))) { account = { o, info }; break; }
+    granted.push({ o, info: JSON.parse(atob(secret.data.BucketInfo)) });
   }
   const operation = action === 'cp' ? uri(source) ? 'GetObject' : 'PutObject' : action === 'rm' ? 'DeleteObject' : action === 'mb' ? 'CreateBucket' : 'ListObjectsV2';
-  const denied = `An error occurred (AccessDenied) when calling the ${operation} operation: Access Denied`;
-  if (!account) { recordConnection('', bucket ?? '', accessKey, denied); io.err(`${denied}\n`); return 1; }
+  const fail = (code: string, message: string) => `An error occurred (${code}) when calling the ${operation} operation: ${message}`;
+  const denied = fail('AccessDenied', 'Access Denied');
+  // botocore EndpointConnectionError: the S3 endpoints of the tab are the SeaweedFS
+  // COSI driver endpoints; without --endpoint-url the CLI goes to AWS itself.
+  if (!endpoint || !granted.some((g) => host(g.info.spec.secretS3.endpoint) === host(endpoint))) {
+    io.err(`\nCould not connect to the endpoint URL: "${endpoint ? endpoint.replace(/\/$/, '') : 'https://s3.amazonaws.com'}/${bucket ?? ''}"\n`);
+    return 255;
+  }
+  // SeaweedFS S3 API errors (weed/s3api/s3err): unknown key, wrong secret, no access to the bucket.
+  const keyed = granted.filter((g) => host(g.info.spec.secretS3.endpoint) === host(endpoint) && g.info.spec.secretS3.accessKeyID === accessKey);
+  const refuse = (text: string) => { recordAttempt(keyed[0]?.o.metadata.namespace ?? '', keyed[0]?.o.spec.bucketClaimName ?? bucket ?? '', keyed[0] ? bucketUser(keyed[0].o) : accessKey ?? '', text); io.err(`${text}\n`); return 1; };
+  if (!keyed.length) return refuse(fail('InvalidAccessKeyId', 'The AWS Access Key Id you provided does not exist in our records.'));
+  if (!keyed.some((g) => g.info.spec.secretS3.accessSecretKey === secretKey)) return refuse(fail('SignatureDoesNotMatch', 'The request signature we calculated does not match the signature you provided. Check your key and signing method.'));
+  const account = keyed.find((g) => g.info.spec.secretS3.accessSecretKey === secretKey && (!bucket || g.info.spec.bucketName === bucket));
+  if (!account) return refuse(denied);
   const cls = await ctx.tab.client.getOr(apiPath('objectstorage.k8s.io/v1alpha1', 'bucketaccessclasses', undefined, account.o.spec.bucketAccessClassName));
   if (!cls) { io.err(`${denied}\n`); return 1; }
   const readonly = cls?.parameters?.accessPolicy === 'readonly';
-  if (action === 'mb' || (readonly && (action === 'rm' || (action === 'cp' && !uri(source))))) { recordConnection(account.o.metadata.namespace, account.o.spec.bucketClaimName, accessKey, denied); io.err(`${denied}\n`); return 1; }
-  recordConnection(account.o.metadata.namespace, account.o.spec.bucketClaimName, accessKey, 'ok');
+  if (action === 'mb' || (readonly && (action === 'rm' || (action === 'cp' && !uri(source))))) { recordAttempt(account.o.metadata.namespace, account.o.spec.bucketClaimName, bucketUser(account.o), denied); io.err(`${denied}\n`); return 1; }
+  recordAttempt(account.o.metadata.namespace, account.o.spec.bucketClaimName, bucketUser(account.o), 'ok');
   const physical = bucket ?? account.info.spec.bucketName;
   if (action === 'ls') {
     if (!bucket) io.out(`1970-01-01 00:00:00 ${physical}\n`);

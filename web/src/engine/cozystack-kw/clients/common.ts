@@ -1,14 +1,19 @@
 import { apiPath, type Obj } from '../client';
-import { storedVerifier, verify } from '../credentials';
-import { registerState, type CommandCtx } from '../ext';
+import { checkPassword, recordConnection, type PasswordCheck } from '../credentials';
+import type { CommandCtx } from '../ext';
 import type { ShellIO } from '../../cloudlab/shell';
 
-export interface ConnectionAttempt { at: number; namespace: string; app: string; user: string; result: 'ok' | string }
-export const connectionAttempts: ConnectionAttempt[] = [];
-export function recordConnection(namespace: string, app: string, user: string, result: string): void {
-  connectionAttempts.push({ at: Date.now(), namespace, app, user, result });
+// Application kinds by chart prefix (ApplicationDefinition spec.release.prefix).
+const KINDS: Record<string, string> = { mariadb: 'MariaDB', clickhouse: 'ClickHouse', redis: 'Redis', rabbitmq: 'RabbitMQ', kafka: 'Kafka', mongodb: 'MongoDB', bucket: 'Bucket' };
+/** Kind and unprefixed application name of a release (`mariadb-orders` -> MariaDB, orders). */
+export function appOf(release: string): { kind: string; app: string } {
+  const prefix = Object.keys(KINDS).find((k) => release.startsWith(`${k}-`));
+  return prefix ? { kind: KINDS[prefix], app: release.slice(prefix.length + 1) } : { kind: '', app: release };
 }
-registerState('client-connections', { async save() { return connectionAttempts; }, async load(data) { connectionAttempts.splice(0, connectionAttempts.length, ...data as ConnectionAttempt[]); } });
+/** A connection outcome for stream E2's credentialConnections facts. */
+export function recordAttempt(ns: string, release: string, user: string, result: string): void {
+  recordConnection({ ns, ...appOf(release), user, result });
+}
 
 export function option(args: string[], names: string[], fallback = ''): string {
   for (let i = 0; i < args.length; i++) for (const name of names) {
@@ -34,17 +39,9 @@ export async function target(ctx: CommandCtx, host: string): Promise<Target> {
   return { ns: svc.metadata.namespace, app, service: svc };
 }
 
-/** Read current account on every connection. An existing account always wins over legacy chart Secrets. */
-export async function authenticate(ctx: CommandCtx, t: Target, user: string, password: string | undefined, legacy: { name: string; key: string }[]): Promise<boolean> {
-  const stored = await storedVerifier(ctx.tab.client, t.ns, t.app, user);
-  if (stored !== undefined) return password !== undefined && await verify(password, stored);
-  for (const ref of legacy) {
-    const secret = await ctx.tab.client.getOr(apiPath('v1', 'secrets', t.ns, ref.name));
-    if (secret?.metadata?.annotations?.['credentials.cozystack.io/origin'] === 'Revoked') return false;
-    const raw = secret?.data?.[ref.key];
-    if (raw !== undefined) return password !== undefined && atob(raw) === password;
-  }
-  return false;
+/** Checks the password against the chart's Secret as it is now (E2 checkPassword records the attempt). */
+export async function authenticate(ctx: CommandCtx, t: Target, user: string, password: string | undefined, error: string, secret?: PasswordCheck['secret']): Promise<boolean> {
+  return checkPassword(ctx.tab.client, { ns: t.ns, ...appOf(t.app), user, password: password ?? '', error, ...(secret ? { secret } : {}) });
 }
 
 export async function application(ctx: CommandCtx, t: Target): Promise<Obj> {
