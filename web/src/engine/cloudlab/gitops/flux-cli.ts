@@ -189,7 +189,9 @@ Examples:
       const [srcNs, srcName] = sn.includes('.') ? [sn.split('.')[1], sn.split('.')[0]] : [undefined, sn];
       kind = 'Kustomization'; apiVersion = KUSTOMIZE;
       const p = f.path ?? './';
-      obj = { apiVersion, kind, metadata: { name, namespace: ns }, spec: { interval: f.interval ?? '1m0s', path: p.startsWith('./') || p === '.' ? p : `./${p}`, prune: f.prune === 'true', sourceRef: { kind: sk, name: srcName, ...(srcNs ? { namespace: srcNs } : {}) }, ...(f['target-namespace'] ? { targetNamespace: f['target-namespace'] } : {}), ...(f.wait === 'true' ? { wait: true } : {}) } };
+      obj = { apiVersion, kind, metadata: { name, namespace: ns }, spec: { interval: f.interval ?? '1m0s', path: p.startsWith('./') || p === '.' ? p : `./${p}`, prune: f.prune === 'true', sourceRef: { kind: sk, name: srcName, ...(srcNs ? { namespace: srcNs } : {}) }, ...(f['target-namespace'] ? { targetNamespace: f['target-namespace'] } : {}), ...(f.wait === 'true' ? { wait: true } : {}),
+        // flux v2 create kustomization --kubeconfig-secret-ref: Secret in the Kustomization namespace, key 'value'.
+        ...(f['kubeconfig-secret-ref'] ? { kubeConfig: { secretRef: { name: f['kubeconfig-secret-ref'] } } } : {}) } };
       path = apiPath(KUSTOMIZE, 'kustomizations', ns);
     } else {
       io.err(`${FAIL} usage: flux create source git <name> --url=<url> --branch=main --interval=30s\n       flux create kustomization <name> --source=GitRepository/<name> --path=./ --prune=true --interval=30s\n`);

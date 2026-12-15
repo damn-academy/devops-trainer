@@ -6,6 +6,8 @@ import { controlPlaneDeployment, poolSize } from '../src/engine/cozystack-kw/ten
 import { CozyShell } from '../src/engine/cozystack-kw/shell';
 import { splitArgs } from '../src/engine/kube-wasm/loader';
 import { Kube } from '../src/engine/cozystack-kw/client';
+import { FluxCli } from '../src/engine/cloudlab/gitops/flux-cli';
+import type { FluxControllers } from '../src/engine/cloudlab/gitops/controllers';
 import type { CozystackTab } from '../src/engine/cozystack-kw/platform';
 const ok = (stdout = '') => ({ stdout, stderr: '', code: 0 });
 const endpoint = () => ({ server: 'https://front.tab.invalid', token: 'capability', client: new Kube(async () => new Response('{}')), kubectl: vi.fn(async () => ok('tenant\n')) });
@@ -140,5 +142,13 @@ describe('E4 shared API boundaries', () => {
     const fresh: Record<string, string> = {};
     restored.bindFiles(() => fresh);
     expect(fresh['file.yaml']).toBe('after');
+  });
+  it('writes spec.kubeConfig.secretRef for flux create kustomization --kubeconfig-secret-ref', async () => {
+    let out = '';
+    const cli = new FluxCli(new Kube(async () => new Response('{}')), {} as FluxControllers);
+    const code = await cli.run(['create', 'kustomization', 'academy', '--source=GitRepository/team', '--path=./platform', '--kubeconfig-secret-ref=academy-kubeconfig', '--export'], { out: (s: string) => { out += s; }, err: (s: string) => { out += s; } } as never);
+    expect(code).toBe(0);
+    expect(out).toContain('kubeConfig:');
+    expect(out).toMatch(/secretRef:\n\s+name: academy-kubeconfig/);
   });
 });
