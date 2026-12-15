@@ -1,5 +1,5 @@
 // Golden 06-bucket.txt and COSI driver v0.5.0 pkg/driver/provisioner.go.
-import { apiPath, now } from '../client';
+import { apiPath, now, type Obj } from '../client';
 import { registerEmulator } from '../ext';
 import { ownedMeta, watchOperator, writeStatus } from './operator';
 import { s3store } from './s3store';
@@ -26,7 +26,12 @@ registerEmulator('bucket', (env) => {
     const path = apiPath('v1', 'secrets', o.metadata.namespace, o.spec.credentialsSecretName);
     if (!await env.client.getOr(path)) {
       const random = () => Array.from(crypto.getRandomValues(new Uint8Array(20)), (v) => v.toString(16).padStart(2, '0')).join('');
-      const info = { metadata: { name: claim.status.bucketName, creationTimestamp: null }, spec: { bucketName: claim.status.bucketName, authenticationType: 'KEY', secretS3: { endpoint: `http://seaweedfs-s3.${ns}.svc.cozy.local:8333`, region: '', accessKeyID: random(), accessSecretKey: random() }, secretAzure: null, protocols: ['s3'] } };
+      // The driver's ENDPOINT env (seaweedfs chart templates/cosi/cosi-deployment.yaml) is what
+      // it writes into BucketInfo; read it from the Deployment the tenant's SeaweedFS rendered.
+      const deployments: Obj[] = (await env.client.get(apiPath('apps/v1', 'deployments', ns)).catch(() => ({ items: [] }))).items ?? [];
+      const driver = deployments.flatMap((d) => d.spec?.template?.spec?.containers ?? []).find((c: Obj) => c.name === 'seaweedfs-cosi-driver');
+      const endpoint = driver?.env?.find((e: Obj) => e.name === 'ENDPOINT')?.value ?? `https://seaweedfs-s3.${ns}.svc:8333`;
+      const info = { metadata: { name: claim.status.bucketName, creationTimestamp: null }, spec: { bucketName: claim.status.bucketName, authenticationType: 'KEY', secretS3: { endpoint, region: '', accessKeyID: random(), accessSecretKey: random() }, secretAzure: null, protocols: ['s3'] } };
       await env.client.ensure(apiPath('v1', 'secrets', o.metadata.namespace), { apiVersion: 'v1', kind: 'Secret', metadata: ownedMeta(o, o.spec.credentialsSecretName), type: 'Opaque', data: { BucketInfo: btoa(JSON.stringify(info)) } });
       // system/bucket/templates/user-credentials.yaml reads this Secret with lookup and is
       // skipped until the <bucket>-system release is re-rendered. In 1.8.0 the

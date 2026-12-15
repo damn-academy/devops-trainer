@@ -71,6 +71,6 @@ export async function validateStorage(kube: Kube, documents: string[], namespace
     if (obj.apiVersion !== 'postgresql.cnpg.io/v1' || obj.kind !== 'Cluster') continue;
     const current = await kube.getOr(apiPath(obj.apiVersion, 'clusters', obj.metadata.namespace ?? namespace, obj.metadata.name));
     const old = current?.spec?.storage?.size, next = obj.spec?.storage?.size;
-    if (old && next && quantityBytes(next) < quantityBytes(old)) throw new Error(`admission webhook "vcluster.cnpg.io" denied the request: Cluster.cluster.cnpg.io "${obj.metadata.name}" is invalid: spec.storage: Invalid value: "${next}": can't shrink existing storage from ${old} to ${next}`);
+    if (old && next && quantityBytes(next) < quantityBytes(old)) throw new Error(`cannot patch "${obj.metadata.name}" with kind Cluster: admission webhook "vcluster.cnpg.io" denied the request: Cluster.cluster.cnpg.io "${obj.metadata.name}" is invalid: spec.storage: Invalid value: "${next}": can't shrink existing storage from ${old} to ${next}`);
   }
 }

@@ -249,6 +249,8 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
     if (!force && Date.now() - (attempted.get(key) ?? 0) < 10_000) return;
     busy.add(key);
     attempted.set(key, Date.now());
+    // helm-controller v2 reconcile/atomic_release.go: "Helm <action> failed for release ...: <helm error>".
+    let failedAs = '';
     try {
       const chartName = chartFor(hr, bundle);
       if (!(hr.metadata.finalizers ?? []).includes(FINALIZER)) {
@@ -269,6 +271,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       const realChart = chart.chart ?? chartName;
       const version = chart.version ?? chartVersion;
       const action = (hr.status?.history ?? []).length ? 'upgrade' : 'install';
+      failedAs = `Helm ${action} failed for release ${hr.metadata.namespace}/${hr.metadata.name} with chart ${realChart}@${version}: `;
       const timeout = action === 'install' ? hr.spec?.install?.timeout ?? '10m0s' : hr.spec?.upgrade?.timeout ?? '10m0s';
       conds = setCondition(conds, { type: 'Ready', status: 'Unknown', reason: 'Progressing', message: `Running '${action}' action with timeout of ${timeout}`, observedGeneration: gen });
       conds = setCondition(conds, { type: 'Reconciling', status: 'True', reason: 'Progressing', message: `Running '${action}' action with timeout of ${timeout}`, observedGeneration: gen });
@@ -281,7 +284,12 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       };
       // Namespaces get helm-controller's labels only (transcript 02), not the application's.
       const nsLabels = Object.fromEntries(Object.entries(labels).filter(([k]) => !k.startsWith('apps.cozystack.io/')));
-      const rendered = (await releaseDocs(hr, chartName)).map((d) => withLabels(d, /^kind:\s*Namespace\s*$/m.test(d) ? nsLabels : labels));
+      // A HelmRelease the chart renders (bucket's <name>-system, the tenant's parts) keeps the
+      // chart's own labels: the lineage webhook does not label HelmReleases
+      // (lineage-controller-webhook mutatingwebhookconfiguration.yaml rules), and
+      // applicationdefinition_helmreconciler.go repoints every HelmRelease labelled
+      // application.kind to that kind's chart.
+      const rendered = (await releaseDocs(hr, chartName)).map((d) => /^kind:\s*HelmRelease\s*$/m.test(d) ? withLabels(d, nsLabels) : withLabels(d, /^kind:\s*Namespace\s*$/m.test(d) ? nsLabels : labels));
       const main = rendered.filter((d) => !isHook(d));
       await validateStorage(kube, main, hr.metadata.namespace);
       const pre = rendered.filter((d) => new RegExp(`pre-${action}`).test(isHook(d) ?? ''));
@@ -383,7 +391,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       const current = await kube.getOr(apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', hr.metadata.namespace, hr.metadata.name));
       if (current && !current.metadata.deletionTimestamp) {
         const reason = hr.status?.history?.length ? 'UpgradeFailed' : 'InstallFailed';
-        const conditions = setCondition(current.status?.conditions, { type: 'Ready', status: 'False', reason, message: String(e), observedGeneration: gen }).filter((c) => c.type !== 'Reconciling');
+        const conditions = setCondition(current.status?.conditions, { type: 'Ready', status: 'False', reason, message: `${failedAs}${e instanceof Error ? e.message : String(e)}`, observedGeneration: gen }).filter((c) => c.type !== 'Reconciling');
         await status(hr, { conditions, observedGeneration: gen });
       }
     } finally {

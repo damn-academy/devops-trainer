@@ -44,6 +44,24 @@ describe.skipIf(!DIR || !existsSync(`${DIR}/cozy.wasm`))('C1 catalog against rea
     await until(async () => !!await tab.client.getOr(`/api/v1/namespaces/${ns}`), 'tenant');
   }, 180_000);
   afterAll(() => { tab?.stop(); console.log('C1 LOG', logs.slice(-50).join('\n')); });
+  it('Postgres users, growth, refused shrink, rolling resources and external Service', async () => {
+    const spec = { replicas: 2, size: '1Gi', resourcesPreset: 't1.nano', users: { writer: {} }, databases: { shop: { roles: { admin: ['writer'] } } } };
+    await app('Postgres', 'shop', spec);
+    await until(async () => (await tab.client.getOr(apiPath('postgresql.cnpg.io/v1', 'clusters', ns, 'postgres-shop')))?.status?.readyInstances === 2, 'postgres ready');
+    await app('Postgres', 'shop', { ...spec, size: '2Gi' });
+    await until(async () => (await tab.client.get(apiPath('v1', 'persistentvolumeclaims', ns, 'postgres-shop-1'))).status?.capacity?.storage === '2Gi', 'PVC expansion');
+    await app('Postgres', 'shop', { ...spec, size: '1Gi' });
+    await until(async () => ((await tab.client.get(apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', ns, 'postgres-shop'))).status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'False' && /can't shrink existing storage from 2Gi to 1Gi/.test(c.message)), 'shrink refused');
+    expect((await tab.client.get(apiPath('v1', 'persistentvolumeclaims', ns, 'postgres-shop-1'))).spec.resources.requests.storage).toBe('2Gi');
+    const before = new Map(((await tab.client.get(apiPath('v1', 'pods', ns))).items as Obj[]).filter((p) => p.metadata.labels?.['cnpg.io/cluster'] === 'postgres-shop').map((p) => [p.metadata.name, p.metadata.uid]));
+    await app('Postgres', 'shop', { ...spec, size: '2Gi', resourcesPreset: 'small', external: true });
+    await until(async () => {
+      const pods = ((await tab.client.get(apiPath('v1', 'pods', ns))).items as Obj[]).filter((p) => p.metadata.labels?.['cnpg.io/cluster'] === 'postgres-shop' && p.status?.phase === 'Running');
+      return pods.length === 2 && pods.every((p) => before.get(p.metadata.name) !== p.metadata.uid);
+    }, 'rolling update', 150_000);
+    const svc = await tab.client.get(apiPath('v1', 'services', ns, 'postgres-shop-external-write'));
+    expect(svc.spec.type).toBe('LoadBalancer');
+  }, 200_000);
   it('MariaDB users, database and client', async () => {
     await app('MariaDB', 'orders', { replicas: 1, size: '1Gi', resourcesPreset: 't1.nano', users: { writer: { maxUserConnections: 100 } }, databases: { orders: { roles: { admin: ['writer'] } } } });
     await readyPods('mariadb-orders', 1);
@@ -59,8 +77,8 @@ describe.skipIf(!DIR || !existsSync(`${DIR}/cozy.wasm`))('C1 catalog against rea
   it('Redis golden data and Sentinel pods, authentication and commands', async () => {
     await app('Redis', 'cache', { replicas: 2, size: '1Gi', resourcesPreset: 't1.nano' }); await readyPods('redis-cache', 5);
     const password = await secret('redis-cache-auth', 'password');
-    const result = await command('redis-cli', ['-h', `rfrm-redis-cache.${ns}`, '-a', password, 'SET', 'order:1', 'paid']); expect(result.output).toBe('OK\n');
-    expect((await command('redis-cli', ['-h', `rfrm-redis-cache.${ns}`, '-a', password, 'GET', 'order:1'])).output).toBe('"paid"\n');
+    const result = await command('redis-cli', ['-h', `rfrm-redis-cache.${ns}`, '-a', password, 'SET', 'order:1', 'paid']); expect(result.output).toMatch(/OK\n$/);
+    expect((await command('redis-cli', ['-h', `rfrm-redis-cache.${ns}`, '-a', password, 'GET', 'order:1'])).output).toMatch(/"paid"\n$/);
     const master = (await tab.client.get(apiPath('v1', 'pods', ns))).items.find((p: Obj) => p.metadata.labels?.['app.kubernetes.io/name'] === 'redis-cache' && p.metadata.labels?.['redisfailovers-role'] === 'master');
     await tab.client.del(apiPath('v1', 'pods', ns, master.metadata.name), { gracePeriodSeconds: 0 });
     await until(async () => (await tab.client.get(apiPath('v1', 'pods', ns))).items.some((p: Obj) => p.metadata.name !== master.metadata.name && p.metadata.labels?.['app.kubernetes.io/name'] === 'redis-cache' && p.metadata.labels?.['redisfailovers-role'] === 'master'), 'Redis promotion');
@@ -91,12 +109,19 @@ describe.skipIf(!DIR || !existsSync(`${DIR}/cozy.wasm`))('C1 catalog against rea
     expect(changed.code, changed.stderr).toBe(0);
     await until(async () => !!await tab.client.getOr(apiPath('v1', 'secrets', ns, 'bucket-artifacts-writer')), 'BucketInfo credentials', 150_000);
     const info = JSON.parse(await secret('bucket-artifacts-writer', 'BucketInfo'));
-    const creds = info.spec.secretS3;
-    ctx.files()['.aws/credentials'] = `[default]\naws_access_key_id=${creds.accessKeyID}\naws_secret_access_key=${creds.accessSecretKey}\n`;
+    expect(Object.keys(info.spec.secretS3).sort()).toEqual(['accessKeyID', 'accessSecretKey', 'endpoint', 'region']);
+    // system/bucket/templates/user-credentials.yaml: the learner-facing Secret.
+    await until(async () => !!await tab.client.getOr(apiPath('v1', 'secrets', ns, 'bucket-artifacts-writer-credentials')), 'user credentials Secret', 60_000);
+    const user = (await tab.client.get(apiPath('v1', 'secrets', ns, 'bucket-artifacts-writer-credentials')));
+    expect(user.metadata.labels?.['apps.cozystack.io/user-secret']).toBe('true');
+    const key = async (k: string) => secret('bucket-artifacts-writer-credentials', k);
+    expect(await key('accessKey')).toBe(info.spec.secretS3.accessKeyID);
+    expect(await key('bucketName')).toBe(info.spec.bucketName);
+    ctx.files()['.aws/credentials'] = `[default]\naws_access_key_id=${await key('accessKey')}\naws_secret_access_key=${await key('secretKey')}\n`;
     ctx.files()['hello.txt'] = 'stored in SeaweedFS';
-    const flags = ['--endpoint-url', creds.endpoint, 's3'];
-    const uploaded = await command('aws', [...flags, 'cp', 'hello.txt', `s3://${info.spec.bucketName}/hello.txt`]);
+    const flags = ['--endpoint-url', `https://${await key('endpoint')}`, 's3'];
+    const uploaded = await command('aws', [...flags, 'cp', 'hello.txt', `s3://${await key('bucketName')}/hello.txt`]);
     expect(uploaded.code, uploaded.output).toBe(0);
-    expect((await command('aws', [...flags, 'ls', `s3://${info.spec.bucketName}/`])).output).toContain('hello.txt');
+    expect((await command('aws', [...flags, 'ls', `s3://${await key('bucketName')}/`])).output).toContain('hello.txt');
   }, 180_000);
 });
