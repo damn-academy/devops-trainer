@@ -145,10 +145,17 @@ spec:
 // Gateway API v1.0 ships its CRDs as standard-install.yaml of the release.
 // The sandbox has no internet access, so this file declares the same three
 // kinds with an open schema; the real file adds the full validation schema.
+// Groups ending in k8s.io are protected: the API server rejects a CRD in such
+// a group without the api-approved.kubernetes.io annotation, so the file
+// carries the same annotations as standard-install.yaml of v1.0.0.
 const crd = (kind: string, plural: string, scope: 'Namespaced' | 'Cluster') => `apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   name: ${plural}.gateway.networking.k8s.io
+  annotations:
+    api-approved.kubernetes.io: https://github.com/kubernetes-sigs/gateway-api/pull/2466
+    gateway.networking.k8s.io/bundle-version: v1.0.0
+    gateway.networking.k8s.io/channel: standard
 spec:
   group: gateway.networking.k8s.io
   scope: ${scope}
