@@ -1,0 +1,18 @@
+// Concepts of module 2 «Заказ и изменение приложений» of course C1: the size
+// preset of an application instance and the upgrade jobs of the Postgres
+// chart. Checked on Cozystack 1.8.0 (cozy-lib _resourcepresets.tpl and
+// _resources.tpl, the postgres chart's hooks, goldens transcript 10).
+
+import type { Concept } from '../../../../core/types';
+import { concept as c } from '../m1/shared';
+
+export const M2_CONCEPTS: Concept[] = [
+  c('cozy.resources-preset', 'presets-resources', ['пресет ресурсов', 'resource preset'], [
+    'Пресет ресурсов — готовый размер экземпляра приложения, который задают полем `resourcesPreset` в виде `<серия>.<размер>`, например `t1.small`. Серия задаёт, сколько памяти приходится на процессор (t1, c1, s1, u1, m1 дают 0,5, 1, 2, 4 и 8 ГиБ), размер задаёт число процессоров (от nano, 250m, до 4xlarge, 32). Значения становятся лимитами контейнера, запрос процессора равен десятой части лимита, запрос памяти равен лимиту. Явное поле `resources` заменяет пресет.',
+    'A resource preset is a ready size of an application instance, set in the field `resourcesPreset` as `<series>.<size>`, for example `t1.small`. The series sets the memory per CPU (t1, c1, s1, u1, m1 give 0.5, 1, 2, 4 and 8 GiB), the size sets the number of CPUs (from nano, 250m, to 4xlarge, 32). The values become the container’s limits, the CPU request is a tenth of the limit, and the memory request equals the limit. An explicit `resources` field replaces the preset.',
+  ], { ru: ['пресета ресурсов', 'пресет', 'пресета', 'пресетом', 'пресеты'], en: ['resource presets', 'preset', 'presets'] }),
+  c('cozy.upgrade-hooks', 'presets-resources', ['задания обновления', 'upgrade jobs'], [
+    'Задания обновления — задания Kubernetes, которые чарт Postgres запускает как хуки Helm при каждом обновлении приложения: preflight перед обновлением и проверку сортировки строк (collation repair) после него. Каждому нужен целый процессор лимитов сверх экземпляров базы, и если квота его не пропускает, обновление останавливается, а HelmRelease повторяет его сам, пока место не появится.',
+    'Upgrade jobs are the Kubernetes jobs the Postgres chart runs as Helm hooks on every upgrade of the application: preflight before the upgrade and collation repair after it. Each needs a whole CPU of limits on top of the database instances, and if the quota does not let it in, the upgrade stops, and the HelmRelease retries it on its own until there is room.',
+  ], { ru: ['заданий обновления', 'заданиям обновления', 'задание обновления'], en: ['upgrade job'] }),
+];
