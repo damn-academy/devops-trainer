@@ -11,18 +11,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium } from '@playwright/test';
+const { chromium } = await import('@playwright/test').catch(() => import('playwright'));
 
-const { values } = parseArgs({ options: { url: { type: 'string', default: 'http://127.0.0.1:5173/' }, cpu: { type: 'string', default: '1' }, shots: { type: 'string', default: '' }, label: { type: 'string', default: 'run' } } });
+const { values } = parseArgs({ options: { url: { type: 'string', default: 'http://127.0.0.1:5173/' }, cpu: { type: 'string', default: '1' }, shots: { type: 'string', default: '' }, label: { type: 'string', default: 'run' }, goenv: { type: 'string', default: '' } } });
 const shots = values.shots;
 if (shots) fs.mkdirSync(shots, { recursive: true });
 const shot = async (page, name) => { if (shots) await page.screenshot({ path: path.join(shots, `${values.label}-${name}.png`) }); };
 
 const browser = await chromium.launch({ headless: true, args: ['--js-flags=--max-old-space-size=4096'] });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1600 } });
+// --goenv '{"kube":{"GOGC":"50"},"cozy":{...}}' overrides the Go runtime settings for an experiment.
+if (values.goenv) await context.addInitScript((env) => { globalThis.__cozystackGoEnv = JSON.parse(env); }, values.goenv);
 const page = await context.newPage();
 const logs = [];
-page.on('console', (m) => { if (/Unhandled Error|remote_available|\] "|err=</.test(m.text())) return; if (/cozystack-kw|error|fail/i.test(m.text()) || m.type() === 'error') logs.push(`${m.type()}: ${m.text().slice(0, 300)}`); });
+page.on('console', (m) => { if (m.text().includes('cozystack-kw')) console.log('PROGRESS', m.text()); if (/Unhandled Error|remote_available|\] "|err=</.test(m.text())) return; if (/cozystack-kw|error|fail/i.test(m.text()) || m.type() === 'error') logs.push(`${m.type()}: ${m.text().slice(0, 300)}`); });
 page.on('pageerror', (e) => logs.push(`pageerror: ${String(e).slice(0, 300)}`));
 const fail = async (e) => {
   console.log('FAILED', String(e).split('\n')[0], JSON.stringify(result));
@@ -53,13 +55,16 @@ page.on('response', async (r) => {
 });
 
 const result = { cpuSlowdown: Number(values.cpu) };
+const sample = setInterval(() => void page.evaluate(() => ({ status: document.querySelector('.ckw-status')?.textContent, go: globalThis.__cozystackTab ? { kube: globalThis.__cozystackTab.kube.memStats?.(), cozy: globalThis.__cozystackTab.cozy.memStats?.() } : null })).then((value) => console.log('SAMPLE', JSON.stringify(value))).catch(() => {}), 30000);
+sample.unref();
 const t0 = Date.now();
 await page.goto(new URL('#/sandbox/cozystack', values.url).href);
 await page.locator('.sb-controls button.btn.primary').click();
 const tStart = Date.now();
-await page.waitForFunction(() => !!globalThis.__cozystackTab || /did not start|not published/.test(document.querySelector(".ckw-status")?.textContent ?? ""), null, { timeout: 150_000, polling: 250 });
+await page.waitForFunction(() => !!globalThis.__cozystackTab || /did not start|not published/.test(document.querySelector(".ckw-status")?.textContent ?? ""), null, { timeout: 300_000, polling: 250 });
 if (!(await page.evaluate(() => !!globalThis.__cozystackTab))) await fail(new Error("the platform did not start"));
 result.apiReadyMs = Date.now() - tStart;
+console.log('PROGRESS api-ready', result.apiReadyMs);
 result.marks = await page.evaluate(() => globalThis.__cozystackTab.marks);
 await page.waitForSelector('iframe.ckw-console');
 const frame = page.frameLocator('iframe.ckw-console');
@@ -130,6 +135,28 @@ await run('kubectl get postgreses -n tenant-root', 'WORKLOADS');
 await page.locator('.ckw-term').scrollIntoViewIfNeeded();
 await shot(page, '4-terminal');
 
+// Include a virtual machine, as the C1 memory acceptance scenario requires.
+await page.evaluate(async () => {
+  const tab = globalThis.__cozystackTab;
+  for (const [plural, kind, name, spec] of [
+    ['vmdisks', 'VMDisk', 'memory-disk', { source: { http: { url: 'https://download.cirros-cloud.net/0.6.3/cirros-0.6.3-x86_64-disk.img' } }, storage: '2Gi', storageClass: 'replicated' }],
+    ['vminstances', 'VMInstance', 'memory-vm', { runStrategy: 'Always', instanceType: 'u1.small', instanceProfile: 'cirros', disks: [{ name: 'memory-disk' }] }],
+  ]) {
+    const response = await tab.fetch(`/apis/apps.cozystack.io/v1alpha1/namespaces/tenant-root/${plural}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ apiVersion: 'apps.cozystack.io/v1alpha1', kind, metadata: { name }, spec }) });
+    if (!response.ok) throw new Error(await response.text());
+  }
+});
+for (let attempt = 0; ; attempt++) {
+  const running = await page.evaluate(async () => {
+    const response = await globalThis.__cozystackTab.fetch('/apis/kubevirt.io/v1/namespaces/tenant-root/virtualmachineinstances/vm-instance-memory-vm');
+    return response.ok && (await response.json()).status?.phase === 'Running';
+  });
+  if (running) break;
+  if (attempt >= 360) throw new Error('The measurement VM did not become Running');
+  await page.waitForTimeout(500);
+}
+result.vmRunning = true;
+
 // Memory of the renderer.
 const info = await browser.newBrowserCDPSession().then((s) => s.send('SystemInfo.getProcessInfo'));
 const renderers = info.processInfo.filter((p) => p.type === 'renderer');
@@ -140,13 +167,30 @@ for (const p of renderers) {
     const rss = Number(/VmRSS:\s+(\d+)/.exec(status)?.[1] ?? 0) * 1024;
     const roll = fs.readFileSync(`/proc/${p.id}/smaps_rollup`, 'utf8');
     const pss = Number(/Pss:\s+(\d+)/.exec(roll)?.[1] ?? 0) * 1024;
-    mem.push({ pid: p.id, rssMB: Math.round(rss / 1e6), pssMB: Math.round(pss / 1e6) });
+    // Where the resident memory sits: V8 reserves 8+ GB of address space per
+    // wasm32 memory (bounds-check guard regions), wasm and JIT code lives in
+    // executable anonymous mappings, the rest is the JS heap, Blink and malloc.
+    const groups = {};
+    let cur = null;
+    for (const line of fs.readFileSync(`/proc/${p.id}/smaps`, 'utf8').split('\n')) {
+      const h = /^([0-9a-f]+)-([0-9a-f]+) (\S+) \S+ \S+ \S+\s*(.*)$/.exec(line);
+      if (h) {
+        const size = (parseInt(h[2], 16) - parseInt(h[1], 16)) / 2 ** 30;
+        const file = h[4] ? path.basename(h[4]) : '';
+        cur = file ? `file:${file.replace(/\(deleted\)/, '').trim()}` : size >= 4 ? 'anon:wasm-memory-reservation' : h[3].includes('x') ? 'anon:executable-code' : 'anon:data';
+        continue;
+      }
+      const r = /^Rss:\s+(\d+)/.exec(line);
+      if (r && cur) groups[cur] = (groups[cur] ?? 0) + Number(r[1]) * 1024;
+    }
+    const breakdownMB = Object.fromEntries(Object.entries(groups).filter(([, v]) => v > 5e6).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, Math.round(v / 1e6)]));
+    mem.push({ pid: p.id, rssMB: Math.round(rss / 1e6), pssMB: Math.round(pss / 1e6), breakdownMB });
   } catch { /* not ours */ }
 }
 result.renderers = mem;
 result.goMemory = await page.evaluate(() => {
   const t = globalThis.__cozystackTab;
-  return { kubeWasmMB: Math.round(t.loaded.kube.wasmMemoryBytes() / 1e6), cozyWasmMB: Math.round(t.loaded.cozy.wasmMemoryBytes() / 1e6), jsHeapMB: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1e6) };
+  return { kubeHeap: t.kube.memStats?.(), cozyHeap: t.cozy.memStats?.(), kubeWasmMB: Math.round(t.loaded.kube.wasmMemoryBytes() / 1e6), cozyWasmMB: Math.round(t.loaded.cozy.wasmMemoryBytes() / 1e6), jsHeapMB: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1e6) };
 });
 result.transferredMB = Math.round(bytes / 1e5) / 10;
 console.log('RESULT', JSON.stringify(result));
