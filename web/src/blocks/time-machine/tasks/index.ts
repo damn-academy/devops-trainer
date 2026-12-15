@@ -3,15 +3,19 @@
 // since the previous stop.
 
 import { compareVersions, VERSIONS } from '../data/versions';
+import { ACCESS } from './access';
+import { ADMISSION } from './admission';
 import { CONFIG } from './config';
 import { EXPOSE } from './expose';
+import { EXTEND } from './extend';
+import { JOBS } from './jobs';
 import { REPLICAS } from './replicas';
 import { ROLLOUT } from './rollout';
 import { SCHEDULING } from './scheduling';
 import { STATEFUL } from './stateful';
 import type { Task, TaskStop } from './types';
 
-export const TASKS: Task[] = [REPLICAS, ROLLOUT, EXPOSE, CONFIG, STATEFUL, SCHEDULING];
+export const TASKS: Task[] = [REPLICAS, ROLLOUT, EXPOSE, CONFIG, STATEFUL, JOBS, ACCESS, EXTEND, ADMISSION, SCHEDULING];
 
 export function taskById(id: string): Task | undefined {
   return TASKS.find((t) => t.id === id);
