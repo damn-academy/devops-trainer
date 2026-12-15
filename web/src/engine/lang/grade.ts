@@ -376,13 +376,15 @@ const AUX = String.raw`(do|does|did|is|are|was|were|will|would|can|could|have|ha
 const REQUEST_VERBS = ['send', 'call', 'ring', 'phone', 'bring', 'feed', 'come', 'wait', 'check', 'give', 'help', 'pay', 'book', 'keep', 'be', 'go', 'fix', 'meet', 'email', 'write', 'reply', 'answer', 'confirm', 'update', 'finish', 'stop', 'buy', 'take', 'leave', 'put', 'move', 'pick', 'fill', 'sign', 'order', 'cancel', 'change', 'remind', 'water', 'lock', 'turn', 'use'];
 
 export function reportedSlip(reply: string): ReportedSlip | null {
-  const full = ` ${replyText(reply)} `;
+  // Direct speech in quotes keeps its own order and words: only the report around it is checked.
+  const full = ` ${replyText(reply.replace(/["“«][^"”»]*["”»]/g, ' '))} `;
   // "She said me…": say takes the person only with to (said to me); "said it", "said so" are fine.
   // "Said you were late" and "said her order was late" are right, so only me, him, us and them count (and her before that).
   const saidMe = full.match(/\b(said|say|says|saying)\s+((me|him|us|them)\b(?!\s+(to|and)\b)|her\s+that\b)/);
   if (saidMe) return { kind: 'saidMe', phrase: saidMe[0].trim() };
   // "He told that…", "she told the order was late": tell needs the person it is told to.
-  const toldThat = full.match(/\b(told|tell|tells)\s+(that|the \w+ (was|were|is|are|had|would|could)\b)/);
+  // "I was told that…" is a passive and right.
+  const toldThat = full.match(/(?<!\b(was|were|been|be|being|is|are|am|get|got)\s)\b(told|tell|tells)\s+(that|the \w+ (was|were|is|are|had|would|could)\b)/);
   if (toldThat) return { kind: 'toldThat', phrase: toldThat[0].trim() };
   // The question order kept after asked: "asked where is the office", "asked me do you", "asked if can I".
   // Who and what can be the subject (asked who was coming, what was wrong), so with them only do/does/did counts.
@@ -393,7 +395,7 @@ export function reportedSlip(reply: string): ReportedSlip | null {
   const order = whOrder ?? whatDo ?? yesNo;
   // "asked me can I…" is caught; "asked me to…" never reaches here because to is not an auxiliary.
   if (order) return { kind: 'askedOrder', phrase: order[0].trim() };
-  const noTo = full.match(new RegExp(String.raw`\b(asked|told|ask|tell|asks|tells)\s+${OBJ}\s+((do not|not)\s+)?(${REQUEST_VERBS.join('|')})\b`));
+  const noTo = full.match(new RegExp(String.raw`\b(asked|told|ask|tell|asks|tells)\s+${OBJ}\s+((do not|not)\s+)?(${REQUEST_VERBS.join('|')})\b(?!\s+(was|is|were|are|has|had|closes|opens|starts)\b)`));
   if (noTo) return { kind: 'askedNoTo', phrase: noTo[0].trim() };
   return null;
 }

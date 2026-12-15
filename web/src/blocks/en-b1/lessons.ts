@@ -142,7 +142,7 @@ export const MODULE2_EXAM: Exam = {
   id: `${BLOCK}.m2.check`,
   block: BLOCK,
   title: bi('Проверка модуля «Рассказы о прошлом»', 'Check: Narratives'),
-  intro: bi('Восемь вопросов по всему модулю на новых фразах: времена рассказа, used to и would, связки. В конце есть вопрос на слух: вы слушаете короткую запись, текста которой нет на экране, и прослушать её можно не больше двух раз. Для зачёта нужно 70% верных ответов, а пересдать проверку можно через сутки.', 'Eight questions on the whole module, on new sentences: narrative tenses, used to and would, linking words. The last question is a listening question: you hear a short recording with no text on screen, and you can play it at most twice. You need 70% to pass, and you can retake the check after a day.'),
+  intro: bi('Восемь вопросов по всему модулю на новых фразах: времена рассказа, used to и would, связки. В конце есть вопрос на слух: вы слушаете короткую запись, текста которой нет на экране, и прослушать её можно не больше двух раз. Для зачёта нужно 70\u00a0% верных ответов, а пересдать проверку можно через сутки.', 'Eight questions on the whole module, on new sentences: narrative tenses, used to and would, linking words. The last question is a listening question: you hear a short recording with no text on screen, and you can play it at most twice. You need 70% to pass, and you can retake the check after a day.'),
   minutes: 15,
   pass: 0.7,
   allowedDocs: [],

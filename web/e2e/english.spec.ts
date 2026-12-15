@@ -37,7 +37,7 @@ for (const [label, width, lang] of [['desktop', 1366, 'ru'], ['phone', 390, 'ru'
       await expect(page.locator('.track-level.coming')).toHaveCount(5);
       await shot(page, `${label}-02-track`);
       await page.locator('a.course-card[href="#/course/en-b1"]').click();
-      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(35);
+      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(44);
       await shot(page, `${label}-03-course-b1`);
     });
 
@@ -217,5 +217,32 @@ test.describe('module 4 review findings', () => {
   test('the check explains how the free answer is graded before the start', async ({ page }) => {
     await page.goto('/#/exam/en-b1.m4.check');
     await expect(page.locator('.ex2-honesty-write')).toContainText('не больше половины');
+  });
+});
+
+// Module 5 and the platform items of the round of 14.12.2026, kept as browser checks.
+test.describe('module 5 and platform items', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('dt.lang', 'ru'));
+    await page.setViewportSize({ width: 1366, height: 900 });
+  });
+
+  test('a module check ends with a listening question that has no transcript and a play limit', async ({ page }) => {
+    await page.goto('/#/exam/en-b1.m5.check');
+    await page.getByRole('button', { name: 'Экзамен', exact: true }).click();
+    const how = page.locator('.ex2-listen-how');
+    await expect(how).toHaveCount(2);
+    await expect(how.first()).toContainText('всего 2 раза');
+    const player = page.locator('.au-player').first();
+    await expect(player.locator('.au-plays')).toBeVisible();
+    await expect(player.getByRole('button', { name: 'Показать текст' })).toHaveCount(0);
+  });
+
+  test('the player labels the loop buttons with what they do', async ({ page }) => {
+    await page.goto('/#/lesson/en-b1.messages');
+    const player = page.locator('.au-player').first();
+    await expect(player.getByRole('button', { name: /A: начало отрезка/ })).toBeVisible();
+    await expect(player.getByRole('button', { name: /B: конец отрезка/ })).toBeVisible();
+    await expect(player.getByRole('button', { name: /Повторять отрезок/ })).toBeVisible();
   });
 });

@@ -131,6 +131,20 @@ describe('listening questions in module checks', () => {
     }
   });
 
+  it('puts the recording above its question on the check page', async () => {
+    const { examPage } = await import('../src/app/exam-page');
+    const page = examPage(MODULE5_EXAM.id);
+    document.body.append(page.el);
+    page.el.querySelector<HTMLButtonElement>('.row .btn.primary')!.click();
+    expect(page.el.querySelectorAll('.ex2-listen-how')).toHaveLength(2);
+    expect([...page.el.querySelectorAll<HTMLElement>('.ex2-listen-how')].every((g) => !g.hidden)).toBe(true);
+    expect(page.el.querySelectorAll('.quiz-item')).toHaveLength(14);
+    const card = page.el.querySelector('.ex2-listen-how')!.parentElement!;
+    expect(card.querySelector('.ex2-listen')!.compareDocumentPosition(card.querySelector('.quiz-item')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    page.dispose?.();
+    page.el.remove();
+  });
+
   it('plays a recording no more than the allowed number of times, across a reload', async () => {
     const { mountPlayer } = await import('../src/engine/audio/player');
     const onCount = vi.fn();
@@ -186,13 +200,42 @@ describe('the rule box counts once it is read', () => {
 });
 
 describe('module 5', () => {
-  it('has nine lessons, work and home situations, free writing and a check with two listening questions and a free answer', () => {
+  it('has nine lessons, work and home situations and two role-plays, free writing and a check with two listening questions and a free answer', () => {
     expect(LESSONS_M5).toHaveLength(9);
     expect(LESSONS_M5.some((l) => l.sections.some((s) => s.kind === 'widget' && s.widget === 'lang.write'))).toBe(true);
     expect(MODULE5_EXAM.tasks.filter((x) => x.kind === 'write')).toHaveLength(1);
-    expect(MODULE5_EXAM.tasks.filter((x) => x.kind === 'quiz' && !x.listen)).toHaveLength(10);
+    expect(MODULE5_EXAM.tasks.filter((x) => x.kind === 'quiz' && !x.listen)).toHaveLength(12);
     const sits = Object.values(RELAY).map((s) => s.who);
     expect(sits).toContain('Paolo');
     expect(sits).toContain('Ana');
+  });
+});
+
+describe('first review pass: findings kept as tests', () => {
+  it('accepts a passive told and direct speech in quotes', () => {
+    expect(reportedSlip('I was told that the van was broken.')).toBeNull();
+    expect(reportedSlip('He asked: “Where is the office?”')).toBeNull();
+    expect(reportedSlip('They told us help was on the way.')).toBeNull();
+    expect(reportedSlip('He told that he was busy.')?.kind).toBe('toldThat');
+  });
+
+  it('counts a free answer passed on in the present as a report', () => {
+    expect(checkWrite(WRITE_CHECK_M5, 'Dan called this morning. He says he is stuck in traffic and he will be about half an hour late. He asks if you can start the meeting without him.').passed).toBe(true);
+  });
+
+  it('accepts a true report without the step back in the dialogue', () => {
+    const line = (clip: string) => DIALOGUE_M5.find((l) => l.clip === clip)!.units!;
+    expect(checkReply('He said the new shades are ready.', line('dlg-m5-02'), 'reported').ok).toBe(true);
+  });
+
+  it('keeps the time words of the relay right for the day the words are passed on', () => {
+    expect(relaySentence('neighbour', 'statement', 'later')).toBe('Ana said she’d be away this week.');
+    expect(RELAY.doctor.now.en).toContain('next day');
+  });
+
+  it('gives the home role-play the same minimum of replies', async () => {
+    const { HOME_SCENARIO } = await import('../src/blocks/en-b1/data-m5');
+    expect(minReplies(HOME_SCENARIO)).toBe(3);
+    expect(LESSONS_M5.find((l) => l.id === 'en-b1.talk-m5')!.sections.some((x) => x.kind === 'widget' && x.widget === 'roleplay')).toBe(true);
   });
 });

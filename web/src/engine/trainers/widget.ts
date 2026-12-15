@@ -241,7 +241,7 @@ export function mountTrainer(kind: Kind, el: HTMLElement, props: unknown, ctx: W
     const empty = () => kind === 'roleplay' ? sentReplies() < MIN_REPLIES && summaryWords() < 20 : !input.value.trim() && !attempts.length && !conversations.length;
     const selfReview = button(kind === 'roleplay' ? 'finishRoleplay' : 'finishRubric', () => { if (empty()) return; ctx.complete(); status.textContent = text('selfReviewDone'); }) as HTMLButtonElement;
     const selfReviewHint = h('p', { class: 'small muted' }, t(kind === 'roleplay'
-      ? bi(`Кнопка станет доступна после ${MIN_REPLIES} отправленных реплик или когда в поле «Итог разговоров» появится рассказ о разговоре хотя бы из 20 слов.`, `The button becomes available after ${MIN_REPLIES} sent replies, or once the “Conversation summary” field tells about the conversation in at least 20 words.`)
+      ? bi(`Кнопка станет доступна после ${MIN_REPLIES} отправленных реплик или когда в поле «Итог разговоров» появится рассказ о разговоре хотя бы из 20 слов.`, `The button becomes available after ${MIN_REPLIES} sent replies, or once you have described the conversation in at least 20 words in the “Conversation summary” field.`)
       : bi('Кнопка станет доступна, когда в поле появится ваш текст.', 'The button becomes available once your text is in the field.')));
     function syncSelfReview() { const none = empty(); selfReview.disabled = none; selfReviewHint.hidden = !none; }
     input.addEventListener('input', syncSelfReview); finish.addEventListener('click', syncSelfReview); finish.addEventListener('click', syncPrompt); syncSelfReview();
