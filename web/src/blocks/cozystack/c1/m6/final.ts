@@ -1,0 +1,133 @@
+// Module 6, the final lesson: a recap and the module test (whose store serves
+// a bucket, COSI objects, the keys Secret and its bucketName, read-only users,
+// object lock, what the tenant sees when a bucket is not created). The item on
+// real output quotes the WorkloadMonitor line of golden 06-bucket.txt; the
+// tenant's visibility follows packages/system/cozystack-basics/templates/
+// clusterroles.yaml and golden 09-access-levels.txt.
+
+import { bi } from '../../../../core/i18n';
+import type { Lesson, QuizItem } from '../../../../core/types';
+import { BLOCK, VERIFIED, finalTitle, mcq, moduleQuiz, options, S, src, text } from '../m4/shared';
+
+const MONITOR = `$ kubectl get workloadmonitors -n tenant-academy | grep -E 'NAME|bucket'
+NAME                   KIND              TYPE              VERSION              REPLICAS   MINREPLICAS   AVAILABLE   OBSERVED   OPERATIONAL
+bucket-artifacts       bucket            s3                0.0.0+05f500024cc2   0          0             0           0          false`;
+
+export const M6_FINAL_QUIZ: QuizItem[] = [
+  mcq(
+    'cozy.q.c1-m6f-monitor',
+    bi(`На настоящей платформе у бакета \`artifacts\` в тенанте academy был такой объект наблюдения за нагрузкой:
+
+\`\`\`
+${MONITOR}
+\`\`\`
+
+Консоль при этом показывала бакет готовым. Что говорит эта строка?`, `On a real platform the bucket \`artifacts\` in tenant academy had this workload monitor:
+
+\`\`\`
+${MONITOR}
+\`\`\`
+
+The console showed the bucket as ready at the same time. What does this line say?`),
+    options(
+      [bi('бакет не работает: `OPERATIONAL` равно `false`, и условие WorkloadsReady у приложения тоже равно False', 'the bucket is not working: `OPERATIONAL` is `false`, and the application’s WorkloadsReady condition is False too'), bi('У бакета нет своих подов, поэтому `REPLICAS` и `MINREPLICAS` равны нулю, а о готовности говорит столбец `OPERATIONAL`.', 'A bucket has no pods of its own, so `REPLICAS` and `MINREPLICAS` are zero, and readiness is shown by the `OPERATIONAL` column.')],
+      [bi('у бакета не запустились поды, и их нужно перезапустить', 'the bucket’s pods did not start and must be restarted'), bi('Подов у бакета нет вовсе: `MINREPLICAS` равно нулю. Бакет создаёт хранилище SeaweedFS.', 'A bucket has no pods at all: `MINREPLICAS` is zero. The bucket is created by the SeaweedFS store.')],
+      [bi('всё в порядке: бакет без файлов и должен показывать нули', 'all is well: a bucket without files should show zeros'), bi('Нули в счётчиках подов нормальны для бакета, но `OPERATIONAL` равно `false`, а это значит, что бакет не готов.', 'Zero pod counts are normal for a bucket, but `OPERATIONAL` is `false`, which means the bucket is not ready.')],
+    ),
+    ['cozy.workload-monitor', 'cozy.bucket'],
+  ),
+  {
+    id: 'cozy.q.c1-m6f-bug',
+    kind: 'bugfind',
+    prompt: bi('Задание ночной выгрузки пишет файлы в бакет `exports` с ключами пользователя `uploader` и каждую ночь получает отказ AccessDenied, а аудитор читает бакет без ошибок. Найдите строку, из-за которой так выходит.', 'The nightly export job writes files to the bucket `exports` with the keys of the user `uploader` and is refused with AccessDenied every night, while the auditor reads the bucket without errors. Find the line that causes it.'),
+    lang: 'yaml',
+    code: `apiVersion: apps.cozystack.io/v1alpha1
+kind: Bucket
+metadata:
+  name: exports
+  namespace: tenant-academy
+spec:
+  users:
+    uploader:
+      readonly: true
+    auditor:
+      readonly: true`,
+    bug: [9],
+    why: {
+      9: bi('С `readonly: true` ключи `uploader` выдаются по классу доступа `-readonly`, и хранилище отказывает им в загрузке. Пишущему пользователю нужно `uploader: {}`.', 'With `readonly: true` the keys of `uploader` are issued with the `-readonly` access class, and the store refuses them on upload. A writing user needs `uploader: {}`.'),
+      11: bi('Аудитор только читает, поэтому `readonly: true` у него на месте.', 'The auditor only reads, so `readonly: true` is right for it.'),
+      4: bi('Имя приложения `exports` верно. Настоящее имя бакета в хранилище другое, но его задание берёт из секрета ключей.', 'The application name `exports` is right. The bucket’s real name in the store differs, but the job takes it from the keys secret.'),
+    },
+    concepts: ['cozy.bucket', 'cozy.cosi'],
+  },
+  {
+    id: 'cozy.q.c1-m6f-name',
+    kind: 'fill-command',
+    prompt: bi('Задание выгрузки должно знать настоящее имя бакета в хранилище. Допишите ключ секрета, в котором оно лежит.', 'The export job must know the bucket’s real name in the store. Complete the key of the secret that holds it.'),
+    template: "kubectl get tenantsecret -n tenant-academy bucket-exports-uploader-credentials -o jsonpath='{.data.___}'",
+    answers: ['bucketName'],
+    misconceptions: [
+      { match: '^\\s*endpoint', why: bi('В `endpoint` лежит адрес хранилища, а имя бакета хранится отдельно, в `bucketName`.', '`endpoint` holds the store’s address, while the bucket name is kept separately, in `bucketName`.') },
+      { match: '^\\s*(name|bucket)\\s*$', why: bi('Такого ключа в секрете нет. Ключей четыре: `accessKey`, `secretKey`, `endpoint` и `bucketName`.', 'The secret has no such key. It has four: `accessKey`, `secretKey`, `endpoint` and `bucketName`.') },
+    ],
+    explain: bi('Имя бакета назначает драйвер COSI, и оно не совпадает с именем приложения `exports`, поэтому программы берут его из секрета.', 'The COSI driver assigns the bucket name, and it differs from the application name `exports`, so programs take it from the secret.'),
+    concepts: ['cozy.bucket-keys'],
+  },
+  {
+    id: 'cozy.q.c1-m6f-objects',
+    kind: 'match',
+    prompt: bi('Сопоставьте объект с тем, что он делает для бакета `exports`.', 'Match each object with what it does for the bucket `exports`.'),
+    pairs: [
+      { id: 'claim', left: 'BucketClaim bucket-exports', right: bi('заявка на сам бакет в хранилище', 'the claim for the bucket itself in the store') },
+      { id: 'access', left: 'BucketAccess bucket-exports-auditor', right: bi('заявка на ключи одного пользователя', 'the claim for one user’s keys') },
+      { id: 'class', left: 'BucketClass tenant-academy', right: bi('указывает, какое хранилище выполняет заявки', 'says which store fulfils the claims') },
+      { id: 'keys', left: 'bucket-exports-uploader-credentials', right: bi('ключи пользователя, которые тенант читает через `tenantsecrets`', 'a user’s keys, which the tenant reads through `tenantsecrets`') },
+    ],
+    explain: bi('Первые три объекта относятся к COSI и тенанту не видны, а секрет ключей платформа делает видимым через `tenantsecrets`.', 'The first three objects belong to COSI and are not visible to the tenant, while the platform makes the keys secret visible through `tenantsecrets`.'),
+    concepts: ['cozy.cosi', 'cozy.bucket-keys'],
+  },
+  {
+    id: 'cozy.q.c1-m6f-sees',
+    kind: 'multi',
+    prompt: bi('Бакет `exports` не создаётся. Что администратор тенанта academy может посмотреть сам, без платформенной команды? Выберите все верные ответы.', 'The bucket `exports` is not being created. What can the administrator of tenant academy look at without the platform team? Select all that apply.'),
+    options: [
+      { id: 'cond', text: bi('условия приложения Bucket с причиной BucketClaimNotReady', 'the Bucket application’s conditions with reason BucketClaimNotReady'), correct: true, why: bi('Объекты приложений тенанта видны любому его уровню доступа.', 'The tenant’s application objects are visible to every access level of it.') },
+      { id: 'events', text: bi('событие FailedCreateBucket в пространстве имён `tenant-academy`', 'the FailedCreateBucket event in the namespace `tenant-academy`'), correct: true, why: bi('События своего пространства имён тенант читает, и в событии назван недостающий класс.', 'The tenant reads the events of its namespace, and the event names the missing class.') },
+      { id: 'claim', text: bi('объект BucketClaim `bucket-exports` командой `kubectl describe`', 'the BucketClaim `bucket-exports` with `kubectl describe`'), why: bi('Ни один уровень доступа тенанта не даёт прав на объекты COSI.', 'No tenant access level gives rights on COSI objects.') },
+      { id: 'root', text: bi('поле `seaweedfs` в объекте Tenant корневого тенанта', 'the `seaweedfs` field of the root tenant’s Tenant object'), why: bi('Объекты в `tenant-root` тенанту academy не видны: это проверяет платформенная команда.', 'Objects in `tenant-root` are not visible to tenant academy: the platform team checks them.') },
+    ],
+    concepts: ['cozy.cosi', 'cozy.access-level'],
+  },
+  mcq(
+    'cozy.q.c1-m6f-after',
+    bi('Бакет `exports` заказали, когда хранилища не было. Потом платформенная команда включила SeaweedFS, но секрета `bucket-exports-uploader-credentials` в `tenantsecrets` так и нет. Что делать команде?', 'The bucket `exports` was ordered when there was no store. Then the platform team turned on SeaweedFS, but the secret `bucket-exports-uploader-credentials` is still missing from `tenantsecrets`. What should the team do?'),
+    options(
+      [bi('удалить бакет и заказать его заново', 'delete the bucket and order it again'), bi('Секрет ключей платформа создаёт при установке бакета, а при первой установке ключей не было. Бакет так и не был создан, поэтому файлов команда не теряет.', 'The platform creates the keys secret when it installs the bucket, and there were no keys at the first install. The bucket was never created, so the team loses no files.')],
+      [bi('подождать: секрет появится при следующей проверке HelmRelease', 'wait: the secret appears at the next HelmRelease check'), bi('Если заказ не менялся, контроллер Helm чарт заново не отрисовывает, и секрет сам не появится.', 'If the order has not changed, the Helm controller does not render the chart again, and the secret does not appear by itself.')],
+      [bi('прочитать ключи из секрета `bucket-exports-uploader` драйвера COSI', 'read the keys from the COSI driver’s secret `bucket-exports-uploader`'), bi('Секрет драйвера тенанту не виден: через `tenantsecrets` видны только секреты с суффиксом `-credentials`.', 'The driver’s secret is not visible to the tenant: only the secrets with the suffix `-credentials` are visible through `tenantsecrets`.')],
+    ),
+    ['cozy.bucket-keys'],
+  ),
+];
+
+export const m6Final: Lesson = {
+  id: 'cozystack-app-teams.m6-final',
+  block: BLOCK,
+  title: finalTitle(6),
+  summary: bi('Тест модуля проверяет, чьё хранилище обслуживает бакет, что создаёт заказ Bucket, где взять ключи и настоящее имя бакета, как работают только читающие пользователи и как найти причину, когда бакет не создаётся.', 'The module quiz checks whose store serves a bucket, what a Bucket order creates, where to get the keys and the bucket’s real name, how read-only users work and how to find the cause when a bucket is not created.'),
+  introduces: [],
+  uses: ['cozy.bucket', 'cozy.cosi', 'cozy.bucket-keys', 'cozy.object-lock', 'cozy.seaweedfs', 'cozy.workload-monitor', 'cozy.access-level'],
+  tier: 'core',
+  minutes: 15,
+  verifiedVersion: VERIFIED,
+  sources: src([S.bucket, S.bucketChart, S.bucketSystemChart, S.objectStorage]),
+  sections: [
+    text(
+      'recap',
+      'В этом модуле команда «Заказы» завела бакет для ночных выгрузок. Файлы бакетов хранит SeaweedFS, наследуемый сервис, и тенант без своего хранилища пользуется хранилищем предка. По заказу Bucket чарт создаёт заявки COSI на бакет и на ключи каждого пользователя, драйвер хранилища выполняет их, а ключи вместе с адресом хранилища и настоящим именем бакета оказываются в секрете `bucket-<имя>-<пользователь>-credentials`, который тенант читает через `tenantsecrets`. Пользователь с `readonly: true` только читает, а бакет с `locking: true` не даёт удалить файлы год. Когда хранилища нет, консоль всё равно показывает Ready, а правду говорят WorkloadsReady и события пространства имён. Хранилище включает платформенная команда, а бакет, заказанный до этого, заказывают заново. Тест ниже проверяет всё это вместе. В следующем модуле команда будет сохранять в бакет резервные копии базы заказов.',
+      'In this module the Orders team set up a bucket for the nightly exports. Bucket files are kept by SeaweedFS, an inherited service, and a tenant without its own store uses an ancestor’s store. For a Bucket order the chart creates COSI claims for the bucket and for each user’s keys, the store’s driver fulfils them, and the keys, together with the store address and the bucket’s real name, end up in the secret `bucket-<name>-<user>-credentials`, which the tenant reads through `tenantsecrets`. A user with `readonly: true` only reads, and a bucket with `locking: true` keeps files from being deleted for a year. When there is no store, the console still shows Ready, while WorkloadsReady and the namespace events tell the truth. The platform team turns the store on, and a bucket ordered before that is ordered again. The quiz below checks all of this together. In the next module the team will save backups of the orders database to a bucket.',
+      'review',
+    ),
+    moduleQuiz(6, M6_FINAL_QUIZ.map((q) => q.id)),
+  ],
+};
