@@ -1,0 +1,105 @@
+// Module 7, the lab lessons «Копия базы заказов» (lab c1.backup-orders) and
+// «Восстановление после ошибки» (lab c1.restore-orders). The labs themselves
+// are drafted in ../labs/backup-orders.draft.md and restore-orders.draft.md
+// and are built in phase 2 on the engine's backup facts (stream E3).
+// Facts: examples/backups/postgres (BackupJob, RestoreJob to a copy, PITR),
+// api/backups/v1alpha1 (phases), the CNPG strategy driver (Backup named after
+// the BackupJob, bootstrap purge and re-bootstrap), barman-cloud's layout of
+// base backups and WAL segments in a bucket.
+
+import { bi } from '../../../../core/i18n';
+import type { Lesson } from '../../../../core/types';
+import { BLOCK, S, VERIFIED, after, figure, lab, src, text } from './shared';
+
+const JOB_DONE = `$ kubectl get backupjobs -n tenant-academy
+NAME           PHASE
+orders-adhoc   Succeeded`;
+
+export const labBackupOrders: Lesson = {
+  id: 'cozystack-app-teams.lab-backup-orders',
+  block: BLOCK,
+  title: bi('Лабораторная: копия базы заказов', 'Lab: a backup of the orders database'),
+  summary: bi(
+    'От имени администратора тенанта `academy` вы находите класс резервного копирования, включаете у Postgres `orders` архив журнала, заказываете разовую копию объектом BackupJob, следите за её фазами и находите файлы копии в бакете, а затем сами заводите ежедневное расписание копий.',
+    'As the administrator of tenant `academy` you find the backup class, turn on the WAL archive of Postgres `orders`, order a one-off backup with a BackupJob, follow its phases and find the backup’s files in the bucket, and then set up a daily backup schedule on your own.',
+  ),
+  introduces: [],
+  uses: ['cozy.backup-class', 'cozy.backup-job', 'cozy.backup-plan', 'cozy.wal-archive', 'cozy.bucket', 'cozy.cloudnative-pg', 'cozy.tenant', 'cozy.access-level'],
+  tier: 'core',
+  minutes: 35,
+  verifiedVersion: VERIFIED,
+  sources: src([S.postgresBackups, S.backupExamples, S.backupApi, S.cnpgBackup]),
+  sections: [
+    text(
+      'why',
+      'Завтра команда «Заказы» выкладывает новую версию сервиса, которая меняет таблицу `orders`. Перед таким изменением нужна свежая копия базы, а после него копии должны делаться каждую ночь без участия людей. В этой лабораторной вы сделаете первую копию базы `orders` и убедитесь, что она лежит в бакете, а не только числится в API.',
+      'Tomorrow the Orders team ships a new version of its service that changes the table `orders`. Before such a change the team needs a fresh backup of the database, and after it backups must be taken every night with no one involved. In this lab you will take the first backup of the database `orders` and make sure it is in the bucket, not only listed in the API.',
+      'hook',
+    ),
+    text(
+      'what',
+      'Лабораторная работает от имени администратора тенанта `academy`. Сначала вы найдёте класс резервного копирования, который администратор платформы настроил для тенанта, и стратегию, которую он назначает Postgres. Потом впишете в заготовку манифеста базы `orders` значения `backup`, добавите в таблицу `orders` несколько строк, закажете разовую копию объектом BackupJob и проследите её фазы до `Succeeded`. Готовая копия описана объектом Backup, и в нём вы найдёте адрес копии и её размер, который контроллер измерил по файлам в бакете. В последней части вы без подсказки заведёте Plan, который будет копировать базу каждую ночь в два часа. Шаги и цели ждут вас в панели лабораторной слева.',
+      'The lab acts as the administrator of tenant `academy`. First you will find the backup class the platform administrator set up for the tenant and the strategy it assigns to Postgres. Then you will add the `backup` values to the draft manifest of the database `orders`, insert a few rows into the table `orders`, order a one-off backup with a BackupJob and follow its phases to `Succeeded`. The finished backup is described by a Backup object, and there you will find the backup’s address and its size, which the controller measured from the files in the bucket. In the last part you will set up, with no hint, a Plan that backs up the database every night at two o’clock. The steps and the goals wait for you in the lab panel on the left.',
+    ),
+    lab('c1.backup-orders'),
+    ...after(
+      text(
+        'saw',
+        'Копия прошла через те же фазы, что у любого BackupJob, а когда она завершилась, контроллер создал объект Backup с тем же именем `orders-adhoc`. На него сошлётся восстановление в следующей лабораторной:',
+        'The backup went through the same phases as any BackupJob, and when it finished, the controller created a Backup object of the same name, `orders-adhoc`. The restore in the next lab will refer to it:',
+        'review',
+      ),
+      figure('saw-job', JOB_DONE),
+      text(
+        'saw-files',
+        'Объект Backup в фазе `Ready` ещё не доказывает, что файлы на месте, поэтому вы смотрели и на размер копии. Контроллер измеряет его, перечисляя в бакете файлы базовой копии: они лежат под префиксом с именем сервера архива, в папке `base`, а сегменты журнала лежат рядом, в папке `wals`. Сегменты продолжают появляться и после копии, пока база работает, поэтому строки, которые вы добавите позже, тоже окажутся в архиве. Plan, который вы завели в конце, каждую ночь создаёт новый BackupJob, а старые копии стратегия удаляет по сроку хранения.',
+        'A Backup in phase `Ready` does not yet prove the files are in place, so you also looked at the backup’s size. The controller measures it by listing the base backup’s files in the bucket: they sit under a prefix named after the archive’s server name, in the folder `base`, while the log segments sit next to them, in the folder `wals`. Segments keep arriving after the backup as long as the database runs, so the rows you add later also end up in the archive. The Plan you set up at the end creates a new BackupJob every night, and the strategy deletes old backups by the retention period.',
+        'review',
+      ),
+    ),
+  ],
+};
+
+export const labRestoreOrders: Lesson = {
+  id: 'cozystack-app-teams.lab-restore-orders',
+  block: BLOCK,
+  title: bi('Лабораторная: восстановление после ошибки', 'Lab: restoring after a mistake'),
+  summary: bi(
+    'Сервис с ошибкой удаляет строки из таблицы `orders`. От имени администратора тенанта `academy` вы заказываете пустой Postgres `orders-restored`, восстанавливаете в него копию базы на момент до ошибки объектом RestoreJob и находите в нём удалённые строки, а затем сравниваете с восстановлением на последний момент архива.',
+    'A buggy service deletes rows from the table `orders`. As the administrator of tenant `academy` you order an empty Postgres `orders-restored`, restore the database backup into it as of a moment before the mistake with a RestoreJob and find the deleted rows there, and then compare it with a restore to the latest moment of the archive.',
+  ),
+  introduces: [],
+  uses: ['cozy.restore-job', 'cozy.pitr', 'cozy.wal-archive', 'cozy.backup-job', 'cozy.cloudnative-pg', 'cozy.tenant'],
+  tier: 'core',
+  minutes: 35,
+  verifiedVersion: VERIFIED,
+  sources: src([S.postgresBackups, S.backupExamples, S.backupApi, S.cnpgRecovery]),
+  sections: [
+    text(
+      'why',
+      'Новая версия сервиса заказов вышла с ошибкой и удалила из таблицы `orders` часть строк. Откатить сервис легко, а вернуть строки можно только из копии. Восстанавливать копию поверх рабочей базы опасно: в ней уже есть заказы, пришедшие после ошибки, и они пропадут. Поэтому команда восстанавливает копию в отдельную базу, находит там удалённые строки и только потом решает, как вернуть их в рабочую.',
+      'A new version of the order service shipped with a bug and deleted part of the rows in the table `orders`. Rolling the service back is easy, but the rows can only come back from a backup. Restoring the backup over the working database is risky: it already holds orders that arrived after the mistake, and they would be lost. So the team restores the backup into a separate database, finds the deleted rows there, and only then decides how to return them to the working one.',
+      'hook',
+    ),
+    text(
+      'what',
+      'Лабораторная работает от имени администратора тенанта `academy` и продолжает предыдущую: у базы `orders` есть копия `orders-adhoc`, а если вы открыли лабораторную по прямой ссылке, вкладка сделает такую копию сама. Сначала вы добавите в таблицу ещё одну строку, запишете точное время командой `date -u` и выполните запрос, который повторяет ошибку сервиса и удаляет строки. Потом закажете по заготовке пустой Postgres `orders-restored`, допишете заготовку RestoreJob со ссылкой на копию, на эту базу и на записанное время и проследите фазы восстановления. Когда восстановление завершится, вы подключитесь к `orders-restored` и найдёте в ней и строки из копии, и строку, добавленную после неё. В последней части вы без подсказки восстановите ту же копию ещё раз, уже без времени, и объясните себе, почему строк стало меньше. Шаги и цели ждут вас в панели лабораторной слева.',
+      'The lab acts as the administrator of tenant `academy` and continues the previous one: the database `orders` has the backup `orders-adhoc`, and if you opened the lab by a direct link, the tab takes such a backup itself. First you will add one more row to the table, note the exact time with `date -u`, and run a query that repeats the service’s mistake and deletes rows. Then you will order an empty Postgres `orders-restored` from a draft, finish the draft RestoreJob with references to the backup, to this database and to the noted time, and follow the restore’s phases. When the restore is done, you will connect to `orders-restored` and find there both the rows from the backup and the row added after it. In the last part you will restore the same backup once more, with no hint and without a time, and work out why there are fewer rows now. The steps and the goals wait for you in the lab panel on the left.',
+    ),
+    lab('c1.restore-orders'),
+    ...after(
+      text(
+        'saw',
+        'Пока RestoreJob был в фазе `Running`, база `orders-restored` пропала и появилась снова. Так работает восстановление Postgres: контроллер вписывает в значения приложения раздел `bootstrap`, удаляет пустую базу вместе с томами, и CloudNativePG создаёт её заново, загружая базовую копию и проигрывая журнал до заданного времени. Поэтому восстанавливать стоит в новое приложение, а не в рабочее: рабочая база `orders` всё это время принимала заказы.',
+        'While the RestoreJob was `Running`, the database `orders-restored` disappeared and came back. That is how a Postgres restore works: the controller writes a `bootstrap` section into the application’s values, deletes the empty database with its volumes, and CloudNativePG creates it again, loading the base backup and replaying the log up to the given time. That is why you restore into a new application rather than the working one: the working database `orders` kept taking orders all the while.',
+        'review',
+      ),
+      text(
+        'saw-pitr',
+        'Строка, которую вы добавили после копии, нашлась в восстановленной базе, хотя в базовой копии её не было: её принёс архив журнала. Второе восстановление без времени дошло до конца архива, а конец архива наступил уже после удаления, поэтому удалённых строк там снова нет. Восстановление на последний момент годится, когда пропал сервер или приложение, а при ошибке в данных нужно время до ошибки.',
+        'The row you added after the backup was there in the restored database, although the base backup did not have it: the WAL archive brought it. The second restore, without a time, went to the end of the archive, and the end of the archive came after the deletion, so the deleted rows are gone there again. A restore to the latest moment suits a lost server or application, while a mistake in the data needs a time before the mistake.',
+        'review',
+      ),
+    ),
+  ],
+};
