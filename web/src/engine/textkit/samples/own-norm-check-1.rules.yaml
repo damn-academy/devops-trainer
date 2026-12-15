@@ -4,7 +4,7 @@ punct:
   - { at: "вместе с другом‸, оба", rule: punct.subordinate }
 candidates:
   - { at: "‸двое‸ суток", rule: gram.numeral, wrong: ["два"], force: true }
-  - { at: "Оплатить ‸взнос‸", rule: gram.govern-verb, wrong: ["за взнос"], force: true }
+  - { at: "‸Оплатить взнос‸", rule: gram.govern-verb, wrong: ["Оплатить за взнос"], accept: ["Заплатить за взнос", "Заплатить взнос"], force: true }
   - { at: "‸надеть‸", rule: gram.paronym, wrong: ["одеть"], force: true }
   - { at: "‸предоставляют‸", rule: gram.paronym, wrong: ["представляют"], force: true }
   - { at: "‸носков‸", rule: gram.form, wrong: ["носок"], force: true }
