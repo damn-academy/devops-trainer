@@ -4,7 +4,8 @@
 // Text condensed from systemd.unit(5), systemd.service(5),
 // systemd.resource-control(5) and systemd.exec(5) of systemd 257
 // (LGPL-2.1-or-later); `man systemd.unit` and the others open them on the
-// simulated machine.
+// simulated machine. Also crontab(5), hier(7), passwd(5) and group(5), which
+// the lessons linux.manual and linux.users name.
 
 import type { DocPage } from '../../core/types';
 
@@ -169,6 +170,110 @@ export const LINUX_DOCS: DocPage[] = [
         ].join('\n'),
       },
       { id: 'SEE ALSO', body: 'systemd(1), systemctl(1), systemd.service(5), systemd.resource-control(5), capabilities(7), proc(5)' },
+    ],
+  },
+  // Pages of volumes 5 and 7 that linux.manual and linux.users name: before
+  // 15.12.2026 `man 5 crontab` and `man 7 hier` answered "No entry" (learner report).
+  {
+    id: 'man/crontab.5',
+    source: 'man',
+    title: 'crontab(5)',
+    url: 'https://man7.org/linux/man-pages/man5/crontab.5.html',
+    license: 'condensed from the cronie manual pages (GPL-2.0-or-later)',
+    version: 'cronie 1.7',
+    sections: [
+      { id: 'NAME', body: 'crontab - files used to schedule the execution of programs' },
+      {
+        id: 'DESCRIPTION',
+        body: 'A crontab file contains instructions for the cron daemon in the following simplified manner: "run this command at this time on this date". Each user can have their own crontab; the commands in any given crontab are executed as the user who owns the crontab. A user edits their table with "crontab -e" and lists it with "crontab -l".\n\nBlank lines, leading spaces and tabs are ignored. Lines whose first non-space character is a hash sign (#) are comments.\n\nAn active line in a crontab is either an environment setting or a cron command.',
+      },
+      {
+        id: 'ENVIRONMENT',
+        body: 'An environment setting is of the form\n    name = value\nSeveral variables are set up automatically: SHELL is set to /bin/sh, and HOME and LOGNAME are set from the /etc/passwd line of the crontab\'s owner. PATH is set to "/usr/bin:/bin". If MAILTO is defined and not empty, the output of the commands is mailed to that user.',
+      },
+      {
+        id: 'FIELDS',
+        body: 'The format of a cron command is five time and date fields, followed by the command:\n\n    field          allowed values\n    minute         0-59\n    hour           0-23\n    day of month   1-31\n    month          1-12 (or names)\n    day of week    0-7 (0 or 7 is Sunday, or names)\n\nA field may contain an asterisk (*), which always stands for "first-last". Ranges of numbers are allowed: 8-11 for an hour entry means hours 8, 9, 10 and 11. Lists are allowed: 1,2,5,9. Step values can be used with ranges: 0-23/2 in the hour field means every other hour, and */2 does the same.\n\nThe command is executed by /bin/sh when the minute, hour and month fields match the current time, and when at least one of the two day fields (day of month or day of week) matches.',
+      },
+      {
+        id: 'EXAMPLES',
+        body: '# run five minutes after midnight, every day\n5 0 * * *       $HOME/bin/daily.job >> $HOME/tmp/out 2>&1\n# run at 2:15pm on the first of every month\n15 14 1 * *     $HOME/bin/monthly\n# run at 2:30am every day\n30 2 * * *      /home/learner/bin/backup.sh',
+      },
+      { id: 'SEE ALSO', body: 'crontab(1), cron(8)' },
+    ],
+  },
+  {
+    id: 'man/hier.7',
+    source: 'man',
+    title: 'hier(7)',
+    url: 'https://man7.org/linux/man-pages/man7/hier.7.html',
+    license: 'condensed from the Linux man-pages project',
+    version: 'man-pages 6.9',
+    sections: [
+      { id: 'NAME', body: 'hier - description of the filesystem hierarchy' },
+      {
+        id: 'DESCRIPTION',
+        body: [
+          'A typical Linux system has, among others, the following directories:',
+          '/       This is the root directory. This is where the whole tree starts.',
+          '/bin    This directory contains executable programs which are needed in single user mode and to bring the system up or repair it. On most systems it is a link to /usr/bin.',
+          '/boot   Contains static files for the boot loader and the kernel.',
+          '/dev    Special or device files, which refer to physical devices.',
+          '/etc    Contains configuration files which are local to the machine.',
+          '/home   On machines with home directories for users, these are usually beneath this directory.',
+          '/lib    Should hold those shared libraries that are necessary to boot the system and to run the commands in the root filesystem.',
+          '/media  This directory contains mount points for removable media such as CD and DVD disks or USB sticks.',
+          '/mnt    This directory is a mount point for a temporarily mounted filesystem.',
+          '/opt    This directory should contain add-on packages that contain static files.',
+          '/proc   This is a mount point for the proc filesystem, which provides information about running processes and the kernel.',
+          '/root   This directory is usually the home directory for the root user.',
+          '/run    This directory contains information which describes the system since it was booted.',
+          '/sbin   Like /bin, this directory holds commands needed to boot the system, but which are usually not executed by normal users.',
+          '/srv    This directory contains site-specific data that is served by this system.',
+          '/sys    This is a mount point for the sysfs filesystem, which provides information about the kernel like /proc, but better structured.',
+          '/tmp    This directory contains temporary files which may be deleted with no notice.',
+          '/usr    This directory is usually mounted from a separate partition. It should hold only shareable, read-only data. /usr/bin holds the programs for users, /usr/sbin the programs for the system administrator.',
+          '/var    This directory contains files which may change in size, such as spool and log files.',
+          '/var/lib  Variable state information for programs.',
+          '/var/log  Miscellaneous log files.',
+          '/var/tmp  Like /tmp, this directory holds temporary files stored for an unspecified duration.',
+        ].join('\n'),
+      },
+      { id: 'SEE ALSO', body: 'find(1), ls(1), mount(8), path_resolution(7)' },
+    ],
+  },
+  {
+    id: 'man/passwd.5',
+    source: 'man',
+    title: 'passwd(5)',
+    url: 'https://man7.org/linux/man-pages/man5/passwd.5.html',
+    license: 'condensed from the Linux man-pages project',
+    version: 'man-pages 6.9',
+    sections: [
+      { id: 'NAME', body: 'passwd - password file' },
+      {
+        id: 'DESCRIPTION',
+        body: 'The /etc/passwd file is a text file that describes user login accounts for the system. It should have read permission allowed for all users (many utilities, like ls(1), use it to map user IDs to usernames), but write access only for the superuser.\n\nEach line of the file describes a single user, and contains seven colon-separated fields:\n\n    name:password:UID:GID:GECOS:directory:shell\n\nname       This is the user\'s login name.\npassword   This is either the encrypted user password or an "x". If it is "x", the hash of the password is stored in /etc/shadow.\nUID        The privileged root login account (superuser) has the user ID 0.\nGID        This is the numeric primary group ID for this user.\nGECOS      This field is optional and is used for informational purposes, usually the user\'s full name.\ndirectory  This is the user\'s home directory: the initial directory where the user is placed after logging in.\nshell      This is the program to run at login.',
+      },
+      { id: 'FILES', body: '/etc/passwd' },
+      { id: 'SEE ALSO', body: 'passwd(1), login(1), group(5), shadow(5)' },
+    ],
+  },
+  {
+    id: 'man/group.5',
+    source: 'man',
+    title: 'group(5)',
+    url: 'https://man7.org/linux/man-pages/man5/group.5.html',
+    license: 'condensed from the Linux man-pages project',
+    version: 'man-pages 6.9',
+    sections: [
+      { id: 'NAME', body: 'group - user group file' },
+      {
+        id: 'DESCRIPTION',
+        body: 'The /etc/group file is a text file that defines the groups on the system. There is one entry per line, with the following format:\n\n    group_name:password:GID:user_list\n\ngroup_name  the name of the group.\npassword    the (encrypted) group password. If this field is empty, no password is needed.\nGID         the numeric group ID.\nuser_list   a list of the usernames that are members of this group, separated by commas.',
+      },
+      { id: 'FILES', body: '/etc/group' },
+      { id: 'SEE ALSO', body: 'chgrp(1), groups(1), id(1), passwd(5)' },
     ],
   },
 ];

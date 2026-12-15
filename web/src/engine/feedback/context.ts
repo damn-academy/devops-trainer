@@ -3,6 +3,7 @@ import { parseRoute } from '../../core/router';
 import { registry } from '../../core/registry';
 import { store } from '../../core/store';
 import { sanitize } from './data';
+import { recentAnswer } from '../quiz/recent';
 const errors: unknown[] = [];
 const terminal: string[] = [];
 export function listenFeedback(): void {
@@ -27,6 +28,7 @@ export function collectContext(target?: Element, selected?: unknown): Record<str
     build: import.meta.env.VITE_BUILD_COMMIT ?? 'development', route: location.hash.split('?')[0],
     block, lesson: lesson?.id, section: closest('.lsec')?.id.replace(/^s-/, ''),
     task: closest('[data-task]')?.dataset.task, quiz: closest('.quiz-item')?.dataset.id,
+    answer: sanitize(recentAnswer(closest('.quiz-item')?.dataset.id)),
     examCard: closest('.ex2-card')?.dataset.feedbackId,
     explainer: closest('[data-model]')?.dataset.model, step: closest('[data-model]')?.dataset.feedbackStep,
     selection: selected, language: lang(), level: block ? store.state.levels[block] ?? 'beginner' : undefined,

@@ -48,6 +48,20 @@ export function mountFeedback(): void {
       place.onchange = () => { target = place.value === '' ? undefined : places[Number(place.value)]; };
       field(word('О каком месте вы хотите сообщить?', 'Which part of the page is this about?'), place);
     }
+    // A report about a quiz section or about a review card names the question
+    // (learner reports of 13–14.12.2026 came without it and could not be checked).
+    if (type === 'report' && !target?.closest('.quiz-item')) {
+      const section = target;
+      const scope = section ? section.closest('.lsec') ?? section : document.getElementById('main');
+      const items = scope ? [...scope.querySelectorAll<HTMLElement>('.quiz-item')] : [];
+      if (items.length === 1) target = items[0];
+      else if (items.length > 1) {
+        const which = document.createElement('select'); which.add(new Option(word('Обо всём разделе.', 'About the whole section.'), ''));
+        items.forEach((el, i) => { const text = (el.querySelector('.q-prompt')?.textContent ?? '').trim(); which.add(new Option(`${i + 1}. ${text.length > 90 ? text.slice(0, 89) + '…' : text}`, String(i))); });
+        which.onchange = () => { target = which.value === '' ? section : items[Number(which.value)]; };
+        field(word('О каком вопросе вы пишете?', 'Which question is this about?'), which);
+      }
+    }
     const message = document.createElement('textarea'); message.name = 'message'; message.required = true; message.maxLength = 12000; message.rows = 4;
     field(type === 'contact' ? word('Напишите автору.', 'Write to the author.') : word('Расскажите, что произошло.', 'Describe what happened.'), message);
     const contact = document.createElement('input'); contact.type = 'text'; contact.name = 'contact'; contact.maxLength = 254;

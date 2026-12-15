@@ -4,6 +4,7 @@
 // what goes into progress.
 
 import { answeredQuiz, externalButton } from '../ai/external-panel';
+import { rememberAnswer } from './recent';
 import { shuffle } from './shuffle';
 export { shuffle };
 import { clear, h, icon } from '../../core/dom';
@@ -354,6 +355,7 @@ export function mountQuiz(root: HTMLElement, item: QuizItem, ctx: QuizCtx, fresh
     if (!confidence || !hasAnswer()) return;
     checkBtn.disabled = true;
     const a = answer();
+    rememberAnswer(item.id, a);
     const pending = grade(a);
     const r = pending instanceof Promise ? await pending : pending;
     const first = attempts === 0;

@@ -747,6 +747,12 @@ interface QuizBase {
 export interface McqItem extends QuizBase {
   kind: 'mcq';
   options: QuizOption[];
+  /**
+   * A calculation card: on the review page the card is shown with fresh numbers
+   * drawn by `vary` (a random source in [0, 1)), so it is solved again and not
+   * recognised by its first words. Lessons and checks show the fixed text.
+   */
+  vary?: (random: () => number) => Pick<McqItem, 'prompt' | 'options' | 'explain'>;
 }
 
 export interface MultiItem extends QuizBase {

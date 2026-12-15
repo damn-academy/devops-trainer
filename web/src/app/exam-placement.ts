@@ -40,7 +40,7 @@ const P = {
   key: bi('обязательное для подтверждения уровня', 'required to confirm the level'),
   practice: bi('практика в песочнице', 'sandbox practice'),
   next: bi('Дальше', 'Next'),
-  skip: bi('Пропустить', 'Skip'),
+  skip: bi('Пропустить: не знаю', 'Skip: I don’t know'),
   finish: bi('Завершить проверку', 'Finish the check'),
   passed: bi('Уровень подтверждён', 'Level confirmed'),
   passedGaps: bi('Зачтено, кроме нескольких тем', 'Confirmed, except a few topics'),
@@ -194,7 +194,7 @@ export function placementPage(id: string): Page {
         ),
         h('div.pl-tags', {}, p.key ? h('span.badge.key', {}, t(P.key)) : null, p.kind === 'task' && !p.realEvidence ? h('span.badge', {}, icon('term'), ' ', t(P.practice)) : null),
         host,
-        h('p.task-guide', {}, t(bi('После ответа или выполнения цели нажмите «Дальше», а на последнем задании — «Завершить проверку». Кнопка «Пропустить» оставляет задание без зачёта. Итоги появятся после последнего задания.', 'After answering or completing the goal, press “Next”; on the last task, press “Finish the check”. “Skip” leaves a task uncredited. Results appear after the final task.'))),
+        h('p.task-guide', {}, t(bi('После ответа или выполнения цели нажмите «Дальше», а на последнем задании — «Завершить проверку». Если ответа вы не знаете, нажмите «Пропустить: не знаю»: так задание останется без зачёта, и угадывать не придётся. Итоги появятся после последнего задания.', 'After answering or completing the goal, press “Next”; on the last task, press “Finish the check”. If you do not know the answer, press “Skip: I don’t know”: the task stays uncredited, and there is no need to guess. Results appear after the final task.'))),
         h('div.pl-actions', {}, skipBtn, nextBtn),
       );
     };

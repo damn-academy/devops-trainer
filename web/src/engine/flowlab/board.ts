@@ -9,7 +9,7 @@
 import { calm, clear, h, icon, put } from '../../core/dom';
 import { bi, fmt, lang, onLangChange, t, type Bi } from '../../core/i18n';
 import { store } from '../../core/store';
-import type { Mounted, WidgetCtx } from '../../core/types';
+import type { Facts, Mounted, WidgetCtx } from '../../core/types';
 import { budgetGauge, cfdChart, scatterChart, throughputChart } from './charts';
 import { mountDebrief } from './debrief';
 import { little, metrics } from './metrics';
@@ -85,7 +85,24 @@ export function mountBoard(root: HTMLElement, props: unknown, ctx: WidgetCtx): M
   const say = (msg: string) => {
     live.textContent = msg;
   };
-  const save = () => store.saveSnapshot(key, run);
+  /** What the board looks like now, for a learner's report about it (feedback snapshot). */
+  const report = () =>
+    ctx.reportFacts?.({
+      board: {
+        scenario: sc.id,
+        seed: s.seed,
+        day: s.day,
+        finished: s.finished,
+        pending: s.pending ?? null,
+        wip: s.policies.wip,
+        cards: s.cards.map((c) => ({ id: c.id, stage: c.stage, sub: c.sub, work: c.work, done: c.done })),
+        history: s.history,
+      } as unknown as Facts,
+    });
+  const save = () => {
+    store.saveSnapshot(key, run);
+    report();
+  };
 
   // ── actions ──
   const doAct = (a: Action, announce?: (ok: boolean) => string): boolean => {
@@ -729,11 +746,13 @@ export function mountBoard(root: HTMLElement, props: unknown, ctx: WidgetCtx): M
       run = saved;
       s = replayLog(sc, run);
       if (s.finished) view = 'debrief';
+      report();
       render();
     } catch {
       /* a run from an older version of the scenario: start fresh */
     }
   });
+  report();
   render();
 
   return {

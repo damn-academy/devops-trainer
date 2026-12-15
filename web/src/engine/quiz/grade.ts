@@ -116,8 +116,18 @@ export function normalizeCommand(s: string): string {
     .replace(/(["'])([\w./:=-]+)\1/g, '$2');
 }
 
+/**
+ * The line a learner typed, as the shell would get it: non-breaking spaces from
+ * copied text become plain ones, and a prompt sign copied or typed before the
+ * command (`$ echo …`) is dropped, since the field already stands after `$`.
+ */
+export function cleanAnswer(answer: string): string {
+  return answer.replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/^\s*[$#]\s+/, '');
+}
+
 export function fullLine(item: FillCommandItem, answer: string): string {
-  return item.template ? item.template.replace(/_{3,}/, answer.trim()) : answer;
+  const a = cleanAnswer(answer);
+  return item.template ? item.template.replace(/_{3,}/, a.trim()) : a;
 }
 
 export async function gradeFill(item: FillCommandItem, answer: string): Promise<QuizGrade> {

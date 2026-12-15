@@ -213,8 +213,10 @@ export function reviewPage(): Page {
 
     if (src.kind === 'quiz') {
       let answered = false;
+      // A calculation card comes with fresh numbers each time, so it is solved, not recognised.
+      const item = src.item.kind === 'mcq' && src.item.vary ? { ...src.item, ...src.item.vary(Math.random) } : src.item;
       mounts.push(
-        mountQuiz(host, src.item, {
+        mountQuiz(host, item, {
           context: 'review',
           md: (b) => prose(b),
           onAnswered: (g) => {

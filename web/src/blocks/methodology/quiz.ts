@@ -2,8 +2,38 @@
 // explanation: each distractor is a recorded misconception. Items check
 // calculation, ordering and decisions in a situation, not memorised wording.
 
-import { bi } from '../../core/i18n';
-import type { QuizItem } from '../../core/types';
+import { bi, pluralRu } from '../../core/i18n';
+import type { McqItem, QuizItem } from '../../core/types';
+
+const DAYS_RU: [string, string, string] = ['день', 'дня', 'дней'];
+/** A number of days for an option: exact when whole, otherwise "about" with two decimals. */
+function days(x: number): { ru: string; en: string } {
+  const r = Math.round(x * 100) / 100;
+  const exact = Math.abs(r - x) < 1e-9;
+  const ru = `${exact ? '' : 'около '}${String(r).replace('.', ',')}\u00a0${Number.isInteger(r) ? pluralRu(r, DAYS_RU) : 'дня'}`;
+  const en = `${exact ? '' : 'about '}${r} ${r === 1 ? 'day' : 'days'}`;
+  return { ru, en };
+}
+
+/** Little's law with fresh numbers for the review page (learner report of 14.12.2026). */
+function littleCalc(random: () => number): Pick<McqItem, 'prompt' | 'options' | 'explain'> {
+  const pick = (xs: number[]) => xs[Math.floor(random() * xs.length)];
+  const th = pick([2, 3, 4, 5, 6]);
+  const time = pick([2, 3, 4, 5, 6, 7, 8]);
+  const wip = th * time;
+  const right = days(time);
+  const mul = days(wip * th);
+  const inv = days(th / wip);
+  return {
+    prompt: bi(`У команды в работе в среднем ${wip} ${pluralRu(wip, ['карточка', 'карточки', 'карточек'])}, а заканчивает она в среднем ${th} ${pluralRu(th, ['карточку', 'карточки', 'карточек'])} в день. Каково среднее время цикла?`, `The team has ${wip} cards in progress on average and finishes ${th} a day on average. What is the average cycle time?`),
+    options: [
+      { id: 'right', text: bi(right.ru, right.en), correct: true },
+      { id: 'mul', text: bi(mul.ru, mul.en), why: bi('Здесь незавершённую работу умножили на пропускную способность. По закону Литтла незавершённая работа равна пропускной способности, умноженной на время, значит, время равно незавершённой работе, делённой на пропускную способность.', 'Here the work in progress was multiplied by the throughput. By Little’s law WIP = throughput × time, so time = WIP / throughput.') },
+      { id: 'inv', text: bi(inv.ru, inv.en), why: bi(`Здесь разделили в обратную сторону, ${th} / ${wip}. Проверьте единицы измерения, и вы увидите, что карточки, делённые на карточки в день, дают дни.`, `The division went the wrong way round, ${th} / ${wip}. Check the units: cards / (cards per day) = days.`) },
+    ],
+    explain: bi(`${wip} / ${th} = ${right.ru}. Если начатой работы вдвое больше при той же пропускной способности, каждая карточка идёт вдвое дольше.`, `${wip} / ${th} = ${right.en}. Twice as much started work at the same throughput means twice as long.`),
+  };
+}
 
 export const quiz: QuizItem[] = [
   // ── methodology.business ──
@@ -157,6 +187,7 @@ export const quiz: QuizItem[] = [
     kind: 'mcq',
     concepts: ['method.little'],
     key: true,
+    vary: littleCalc,
     prompt: bi('У команды в работе в среднем 12 карточек, а заканчивает она в среднем 3 карточки в день. Каково среднее время цикла?', 'The team has 12 cards in progress on average and finishes 3 a day on average. What is the average cycle time?'),
     options: [
       { id: '4', text: bi('4 дня', '4 days'), correct: true },
