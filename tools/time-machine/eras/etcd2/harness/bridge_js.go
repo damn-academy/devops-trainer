@@ -97,9 +97,19 @@ func listenBridge(addr string, onConn js.Value) error {
 	return listenAddr(net.JoinHostPort(host, port), onConn)
 }
 
+// listening holds the addresses listen() serves. A second listen on one of
+// them is answered here: net.Listen on GOOS=js closes its half-made socket
+// when the address is taken, and that close waits for the event loop, which
+// a JavaScript call must not do.
+var listening sync.Map
+
 func listenAddr(addr string, onConn js.Value) error {
+	if _, dup := listening.LoadOrStore(addr, true); dup {
+		return &net.OpError{Op: "listen", Net: "tcp", Err: &net.AddrError{Err: "address already in use", Addr: addr}}
+	}
 	lis, err := net.Listen("tcp", addr)
 	if err != nil {
+		listening.Delete(addr)
 		return err
 	}
 	go func() {

@@ -31,6 +31,7 @@ const { values } = parseArgs({
     json: { type: 'string' },
     logs: { type: 'boolean', default: false },
     cli: { type: 'string' },
+    stacks: { type: 'string' },
   },
 });
 if (!values.wasm || !values.exec) {
@@ -81,6 +82,7 @@ setInterval(() => {
 const go = new globalThis.Go();
 go.argv = ['tm-runtime'];
 go.env = { HOME: '/root', TMPDIR: '/tmp', USER: 'root' };
+if (values.stacks) go.env.TM_STACKS = values.stacks;
 let exited = false;
 const loaded = new Promise((resolve) => { globalThis.__kubeTMLoaded = resolve; });
 const tc = performance.now();
@@ -93,6 +95,7 @@ result.initMs = Math.round(performance.now() - tc) - result.compileMs;
 const tm = globalThis.kubeTM;
 result.version = tm.version;
 result.tag = tm.tag;
+log(`loaded ${tm.version} (compile ${result.compileMs} ms, init ${result.initMs} ms)`);
 
 const sleep = (n) => new Promise((r) => setTimeout(r, n));
 const enc = new TextEncoder();
@@ -189,8 +192,10 @@ try {
       if (err && !/in use/.test(err)) log(`listen ${a}: ${err}`);
     }
   }
+  log('nodes listening');
   const ts = performance.now();
   await tm.start({ nodes: NODES });
+  log('started');
   result.phases = await tm.ready();
   result.readyMs = Math.round(performance.now() - ts);
   const info = tm.info();

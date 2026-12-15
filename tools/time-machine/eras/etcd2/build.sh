@@ -82,7 +82,7 @@ if [ "$MODE" = native ]; then
 fi
 
 start=$(date +%s)
-GOOS=js GOARCH=wasm nice "$GO" build -p "$P" -trimpath -overlay="$OVERLAY" -ldflags="-s -w $LDFLAGS" \
+GOOS=js GOARCH=wasm nice "$GO" build -p "$P" -trimpath -overlay="$OVERLAY" -ldflags="${STRIP--s -w} $LDFLAGS" \
 	-o "$OUT/tm-$VERSION.wasm" ./cmd/time-machine
 echo "go build: $(($(date +%s) - start))s"
 cp "$("$GO" env GOROOT)/lib/wasm/wasm_exec.js" "$OUT/wasm_exec.js"
