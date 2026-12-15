@@ -25,7 +25,7 @@ describe('course manifest', () => {
     // from 125 000 when the Kubernetes Deep Dive course and its trainer arrived (26 lessons, ~5 KB),
     // from 130 000 when its modules 2 to 8 arrived (82 lessons and seven exams),
     // from 150 000 when the proofreader profession's punctuation module arrived (8 lessons),
-    // and from 170 000 when module 5 of English B1 arrived (9 lessons and a check).
+    // and later with each content wave, as listed next to MANIFEST_BUDGET above.
     expect(json.length).toBeLessThan(MANIFEST_BUDGET);
     expect(new TextEncoder().encode(json).byteLength).toBeLessThan(MANIFEST_BUDGET);
   });
