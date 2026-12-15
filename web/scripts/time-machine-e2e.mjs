@@ -14,7 +14,7 @@
 // Prints JSON lines; exits 1 when a check fails.
 //
 //   SHOTS=/w/shots [TM_PUBLISHED=/w/tm-pub] [TM_DEV=/w/tm-dist] [VERSIONS=v1.37,v0.4]
-//   [ONLY=versions|tasks] [TASK_VERSIONS=v1.6,v1.19,v1.37] node scripts/time-machine-e2e.mjs
+//   [ONLY=versions|tasks] [TASKS=replicas,jobs] [TASK_VERSIONS=v1.6,v1.19,v1.37] node scripts/time-machine-e2e.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -92,13 +92,30 @@ async function solveTask(browser, devQuery, task, v, available) {
     return cmd;
   };
   const goal = (id, ms = 120_000) => page.waitForSelector(`.tm-goal[data-goal="${id}"][data-met="1"]`, { timeout: ms }).then(() => true, () => false);
-  await chip(/^kubectl create /);
-  for (const id of ['exists', 'three', 'spread']) {
-    const ok = await goal(id);
-    expect(ok, `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
+  if (task === 'replicas') {
+    await chip(/^kubectl create /);
+    for (const id of ['exists', 'three', 'spread']) {
+      const ok = await goal(id);
+      expect(ok, `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
+    }
+    await chip(/^kubectl scale /);
+    expect(await goal('scaled', 60_000), `task ${task} at ${v}: goal scaled ticked`, { seen: await page.locator('.tm-goal[data-goal="scaled"]').innerText() });
+  } else {
+    // Any other task: run the stop's commands in their order, then every goal must tick.
+    const cmds = await page.locator('.tm-task-main .tm-cmd').evaluateAll((els) => els.map((e) => e.dataset.cmd));
+    for (const [i, c] of cmds.entries()) {
+      await page.locator('.tm-task-main .tm-cmd').nth(i).click();
+      await page.waitForTimeout(300);
+      await page.keyboard.press('Enter');
+      log({ task, version: v, ran: c });
+      await page.waitForTimeout(5000);
+    }
+    const ids = await page.locator('.tm-goal').evaluateAll((els) => els.map((e) => e.dataset.goal));
+    for (const id of ids) {
+      const ok = await goal(id, 240_000);
+      expect(ok, `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
+    }
   }
-  await chip(/^kubectl scale /);
-  expect(await goal('scaled', 60_000), `task ${task} at ${v}: goal scaled ticked`, { seen: await page.locator('.tm-goal[data-goal="scaled"]').innerText() });
   expect(await page.locator('.tm-goals[data-done="1"]').count() === 1, `task ${task} at ${v}: all goals met`, { ms: Date.now() - ts });
   log({ task, version: v, terminal: (await term.locator('.xterm-rows').innerText()).split('\n').filter(Boolean).slice(-8) });
   await page.screenshot({ path: path.join(shots, `task-${task}-${v}-desktop.png`), fullPage: true });
@@ -199,8 +216,10 @@ try {
   if (process.env.ONLY !== 'versions') {
     const available = new Set(versionsAvailable());
     const wanted = (process.env.TASK_VERSIONS ?? 'v1.6,v1.19,v1.37').split(',').filter((v) => available.has(v));
-    for (const v of wanted) await solveTask(browser, devQuery, 'replicas', v, available);
-    if (wanted.length >= 2) await comparePage(browser, devQuery, 'replicas', wanted[0], wanted.at(-1));
+    for (const task of (process.env.TASKS ?? 'replicas').split(',')) {
+      for (const v of wanted) await solveTask(browser, devQuery, task, v, available);
+      if (task === 'replicas' && wanted.length >= 2) await comparePage(browser, devQuery, task, wanted[0], wanted.at(-1));
+    }
   }
 } finally {
   await browser.close();
