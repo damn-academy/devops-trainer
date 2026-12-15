@@ -3,10 +3,14 @@
 // since the previous stop.
 
 import { compareVersions, VERSIONS } from '../data/versions';
+import { ACCESS } from './access';
+import { ADMISSION } from './admission';
+import { EXTEND } from './extend';
+import { JOBS } from './jobs';
 import { REPLICAS } from './replicas';
 import type { Task, TaskStop } from './types';
 
-export const TASKS: Task[] = [REPLICAS];
+export const TASKS: Task[] = [REPLICAS, JOBS, ACCESS, EXTEND, ADMISSION];
 
 export function taskById(id: string): Task | undefined {
   return TASKS.find((t) => t.id === id);
