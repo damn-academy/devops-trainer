@@ -140,6 +140,14 @@ files[malloc_go] = replace(malloc_go,
     "\tc.nextSample = nextSample()\n\tmProf_Malloc(mp, x, size)\n",
     "\tc.nextSample = nextSample()\n\tif goarch.IsWasm == 1 && getg() == mp.g0 {\n\t\treturn\n\t}\n\tmProf_Malloc(mp, x, size)\n")
 
+# TCP options on the in-process network (GOOS=js) are no-ops that succeed.
+# Clients of the time treat an error from them as a failed dial: go-etcd
+# sets keepalive on every connection and gave up on etcd with "All the given
+# peers are not reachable".
+for name in ("src/net/sockopt_fake.go", "src/net/tcpsockopt_stub.go"):
+    f = os.path.join(goroot, name)
+    files[f] = open(f).read().replace("return syscall.ENOPROTOOPT", "return nil") + "\nvar _ = syscall.ENOPROTOOPT\n"
+
 replace_map = {}
 for target, content in files.items():
     dst = os.path.join(out, os.path.relpath(target, goroot).replace("/", "_"))
