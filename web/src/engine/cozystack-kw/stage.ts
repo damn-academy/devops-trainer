@@ -21,8 +21,16 @@ import type { Recorder } from './record';
 import { prepareLab } from './prepare';
 import { ASSETS, IDENTITY_LABELS, countOf, kubeSource } from './widget';
 import './stage.css';
+import { checkpoints, checkpointKey, indexedDBStore, readCheckpoint } from './state/checkpoint';
+import { session } from './state/session';
 
 const L = {
+  reset: bi('Начать с чистой платформы', 'Start from a clean platform'), // ru-review
+  confirmReset: bi('Удалить заказы и данные платформы?', 'Delete the platform orders and data?'), // ru-review
+  discarded: bi('Версия платформы изменилась. Сохранённое состояние удалено.', 'The platform version changed. The saved state was discarded.'), // ru-review
+  invalid: bi('Сохранённое состояние повреждено. Платформа запустится заново.', 'The saved state is damaged. The platform will start fresh.'), // ru-review
+  saveFailed: bi('Не удалось сохранить платформу.', 'Could not save the platform.'), // ru-review
+  saved: bi('Платформа сохранена', 'Platform saved'), // ru-review
   checking: bi('Проверяем файлы платформы', 'Checking the platform files'),
   starting: bi('Платформа запускается', 'The platform is starting'),
   preparing: bi('Готовим лабораторную', 'Preparing the lab'),
@@ -45,6 +53,7 @@ const L = {
 
 /** The platform's boot steps (platform.ts marks), as the status line shows them. */
 const MARKS: Record<string, ReturnType<typeof bi>> = {
+  'saved state restored': bi('сохранённое состояние восстановлено', 'saved state restored'), // ru-review
   'kube.wasm loaded': bi('kube.wasm загружен', 'kube.wasm loaded'),
   'cozy.wasm loaded': bi('cozy.wasm загружен', 'cozy.wasm loaded'),
   'kube-apiserver ready': bi('kube-apiserver готов', 'kube-apiserver ready'),
@@ -64,9 +73,19 @@ interface Platform {
   files: Record<string, string>;
   identity: IdentityId;
   identities: Identity[];
+  checkpoint: ReturnType<typeof checkpoints>;
+  saveError?: string;
 }
 
 let platformP: Promise<Platform> | null = null;
+let activePlatform: Platform | undefined;
+
+/** Also callable from the lab card when a damaged snapshot prevented boot. */
+export async function resetPlatform(): Promise<void> {
+  if (activePlatform) await activePlatform.checkpoint.reset();
+  else await indexedDBStore().clear();
+  location.reload();
+}
 const progress: string[] = [];
 let listeners: ((s: string) => void)[] = [];
 
@@ -85,16 +104,40 @@ export function ensurePlatform(status: (s: string) => void = () => {}): Promise<
       for (const l of listeners) l(t(L.checking));
       const head = await fetch(`${ASSETS}cozystack-bundle.json`, { method: 'HEAD' }).catch(() => undefined);
       if (!head?.ok || !/json/.test(head.headers.get('content-type') ?? '')) throw new AssetsMissing(t(L.missing));
-      const [{ bootCozystack, IDENTITIES }, { newRecorder }] = await Promise.all([import('./platform'), import('./record')]);
+      const { bootCozystack, IDENTITIES } = await import('./platform');
+      const response = await fetch(`${ASSETS}cozystack-bundle.json`);
+      if (!response.ok) throw new Error(`Bundle: HTTP ${response.status}`);
+      const bundleText = await response.text();
+      const bundle = JSON.parse(bundleText);
+      const key = await checkpointKey(bundle.cozystack, bundleText);
+      const store = indexedDBStore();
+      const restore = await readCheckpoint(store, key, (reason) => say(t(reason === 'version' ? L.discarded : L.invalid))).catch((e) => {
+        say(`${t(L.saveFailed)} ${String(e)}`);
+        return undefined;
+      });
       const tab = await bootCozystack({
         kube: await kubeSource(),
         cozy: `${ASSETS}cozy.wasm`,
-        bundle: `${ASSETS}cozystack-bundle.json`,
+        bundle,
+        restore,
         onMark: (m, ms) => say(`${t(MARKS[m] ?? bi(m, m))} ${t(bi(`${(ms / 1000).toFixed(1).replace('.', ',')}\u00a0с`, `${(ms / 1000).toFixed(1)} s`))}`),
         onLog: (l) => console.info(`[cozystack-kw] ${l}`),
       });
       (globalThis as unknown as { __cozystackTab?: unknown }).__cozystackTab = tab;
-      return { tab, record: newRecorder(), files: {}, identity: 'platform-admin' as IdentityId, identities: IDENTITIES };
+      const checkpoint = checkpoints(tab, key, store);
+      const p: Platform = {
+        tab, record: session.record, identities: IDENTITIES, checkpoint,
+        get files() { return session.files; }, set files(v) { session.files = v; },
+        get identity() { return session.identity; }, set identity(v) { session.identity = v; },
+      };
+      const save = () => { void checkpoint.save().then(() => { p.saveError = undefined; }, (e) => { p.saveError = `${t(L.saveFailed)} ${String(e)}`; }); };
+      // pagehide is best effort: browsers may kill a page before async work finishes.
+      // The periodic and visibility checkpoints keep the last committed snapshot.
+      window.addEventListener('pagehide', save);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+      setInterval(save, 60_000);
+      activePlatform = p;
+      return p;
     })();
     platformP.catch(() => { platformP = null; progress.length = 0; });
   }
@@ -125,6 +168,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
   let completed = false;
   let last: CozyFacts | null = null;
   const nodesBar = h('div.ckl-nodes', { role: 'group' });
+  const saveStatus = h('span.small', { role: 'status' });
   const toast = h('p.ckl-toast', { role: 'status', 'aria-live': 'polite' });
   let showPanel: (which: 'console' | 'terminal') => void = () => {};
 
@@ -162,6 +206,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
     refreshing = true;
     try {
       renderNodes(await facts());
+      saveStatus.textContent = p.saveError ?? '';
     } catch (e) {
       console.warn(`[cozystack-kw] facts: ${String(e)}`);
     } finally {
@@ -222,11 +267,20 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
         consoleView?.reload();
         pane?.notice(`\x1b[2m${t(L.nowAs)} ${identity().user}\x1b[0m`);
       });
+      const reset = h('button.btn.small.ckl-reset', { type: 'button' }, t(L.reset)) as HTMLButtonElement;
+      reset.addEventListener('click', () => {
+        if (!window.confirm(t(L.confirmReset))) return;
+        reset.disabled = true;
+        void resetPlatform().catch((e) => {
+          reset.disabled = false;
+          toast.textContent = `${t(L.saveFailed)} ${String(e)}`;
+        });
+      });
       const sh = shell!;
       pane = new Pane!({ title: t(L.terminal), shell: sh, prompt: () => sh.prompt(), fontSize: window.innerWidth >= 1700 ? 15 : 13 });
       termBox.append(pane.el);
       return h('div.ckl-stage', { 'data-exam': o.exam ? '1' : undefined },
-        h('div.ckl-bar', {}, h('label.ckl-who', { for: who.id }, h('span', {}, t(L.who)), who), tabs, toast),
+        h('div.ckl-bar', {}, h('label.ckl-who', { for: who.id }, h('span', {}, t(L.who)), who), tabs, reset, saveStatus, toast),
         nodesBar,
         work);
     },
@@ -235,10 +289,6 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       const onResize = () => pane?.refit();
       window.addEventListener('resize', onResize);
       stops.push(() => window.removeEventListener('resize', onResize));
-      // The platform lives in the page's memory: a reload starts it again without the learner's orders, so the browser asks first.
-      const onUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
-      window.addEventListener('beforeunload', onUnload);
-      stops.push(() => window.removeEventListener('beforeunload', onUnload));
       requestAnimationFrame(onResize);
       pane?.notice(t(L.greeting));
       if (o.lab.panel === 'terminal') {
@@ -251,9 +301,14 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
     },
 
     async facts(done) {
+      for (const [id, at] of session.goals[o.lab.id] ?? []) if (!done.has(id)) done.set(id, at);
+      session.goals[o.lab.id] = [...done];
       if (!completed && goalIds.length && goalIds.every((id) => done.has(id))) {
         completed = true;
         o.onComplete?.();
+        void p!.checkpoint.save().then(() => { toast.textContent = t(L.saved); }, (e) => {
+          toast.textContent = `${t(L.saveFailed)} ${String(e)}`;
+        });
       }
       const c = last && Date.now() - lastAt < 1500 ? last : await facts();
       lastAt = Date.now();

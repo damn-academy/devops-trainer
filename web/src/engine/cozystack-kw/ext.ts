@@ -103,3 +103,23 @@ export function registerState(name: string, part: StatePart): void {
 export function stateParts(): Map<string, StatePart> {
   return states;
 }
+
+/** Capture every extension, failing the entire checkpoint if one part fails. */
+export async function saveStateParts(): Promise<Record<string, unknown>> {
+  const result: Record<string, unknown> = {};
+  // Physical database dumps await I/O. Capture the synchronous archive/S3 maps
+  // together afterwards, while the checkpoint holds the shared mutation gate.
+  const database = states.get('pglite');
+  if (database) result.pglite = structuredClone(await database.save());
+  const rest = [...states].filter(([name]) => name !== 'pglite');
+  const values = await Promise.all(rest.map(([, part]) => part.save()));
+  rest.forEach(([name], i) => { result[name] = structuredClone(values[i]); });
+  return result;
+}
+
+/** Called before starting controllers, so no history is replayed on reload. */
+export async function restoreStateParts(data: Record<string, unknown>): Promise<void> {
+  for (const [name, part] of states) {
+    if (Object.hasOwn(data, name)) await part.load(data[name]);
+  }
+}

@@ -18,16 +18,19 @@ import type { CozyLab } from './lab-types';
 import './stage.css';
 
 const L = {
+  reset: bi('Начать с чистой платформы', 'Start from a clean platform'), // ru-review
+  confirmReset: bi('Удалить заказы и данные платформы?', 'Delete the platform orders and data?'), // ru-review
+  resetFailed: bi('Не удалось очистить платформу.', 'Could not clear the platform.'), // ru-review
   start: bi('Запустить лабораторную', 'Start the lab'),
   open: bi('Открыть лабораторную', 'Open the lab'),
   back: bi('Вернуться к уроку', 'Back to the lesson'),
   note: bi(
-    'При первом запуске страница скачивает около 70 МБ, а платформа занимает во вкладке около 2,5 ГБ памяти, поэтому лабораторной нужен компьютер, а не телефон. Платформа запускается один раз за визит и остаётся во вкладке, пока вы переходите между уроками. Если перезагрузить страницу, платформа запустится заново, без ваших заказов и отмеченных целей.',
-    'The first start downloads about 70 MB, and the platform takes about 2.5 GB of memory in the tab, so the lab needs a computer, not a phone. The platform starts once per visit and stays in the tab while you move between lessons. Reloading the page starts it again, without your orders and the goals you reached.',
+    'Платформа сохраняется в браузере каждую минуту и после лабораторной. После перезагрузки откроется последнее сохранённое состояние. Для работы нужен компьютер.', // ru-review
+    'The platform is saved in your browser every minute and after each lab. Reloading opens the last saved state. Use a computer for the lab.',
   ),
   narrow: bi(
-    'Лабораторная работает на компьютере: платформе с тремя узлами нужен широкий экран и около 2,5 ГБ памяти. Ниже показано, что выводит настоящая платформа Cozystack на главную команду этой лабораторной.',
-    'The lab runs on a computer: a platform with three nodes needs a wide screen and about 2.5 GB of memory. Below is what the real Cozystack platform prints for the key command of this lab.',
+    'Лабораторной нужен компьютер с широким экраном. Ниже показан вывод настоящей платформы Cozystack.', // ru-review
+    'The lab needs a computer with a wide screen. The output below comes from the real Cozystack platform.',
   ),
   done: bi('Все цели лабораторной достигнуты, раздел пройден.', 'Every goal of the lab is reached, the section is complete.'),
   goalsNote: bi('Цели отмечаются сами, когда платформа приходит в нужное состояние. Щёлкните по цели, чтобы увидеть подсказку.', 'Goals tick by themselves once the platform reaches the state they describe. Click a goal for a hint.'),
@@ -69,7 +72,17 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
     } else {
       const btn = h('button.btn.primary', { type: 'button' }, t(overlay ? L.open : L.start)) as HTMLButtonElement;
       btn.addEventListener('click', open);
-      card.append(btn, h('p.small.muted', {}, t(L.note)));
+      const reset = h('button.btn.small', { type: 'button' }, t(L.reset)) as HTMLButtonElement;
+      reset.addEventListener('click', () => {
+        if (!window.confirm(t(L.confirmReset))) return;
+        reset.disabled = true;
+        // Available even when a corrupt checkpoint prevented WASM from booting.
+        void import('./stage').then(({ resetPlatform }) => resetPlatform()).catch((e) => {
+          reset.disabled = false;
+          card.append(h('p.err', { role: 'alert' }, `${t(L.resetFailed)} ${String(e)}`));
+        });
+      });
+      card.append(btn, reset, h('p.small.muted', {}, t(L.note)));
     }
     card.append(doneLine);
   };

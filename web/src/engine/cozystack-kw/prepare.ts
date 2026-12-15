@@ -40,6 +40,6 @@ export async function prepareLab(p: LabHome, lab: CozyLab, say: (s: string) => v
       await new Promise((res) => setTimeout(res, 1000));
     }
   }
-  p.files = { ...p.files, ...Object.fromEntries(Object.entries(lab.files ?? {}).map(([k, v]) => [k, t(v)])) };
+  p.files = { ...Object.fromEntries(Object.entries(lab.files ?? {}).map(([k, v]) => [k, t(v)])), ...p.files };
   p.identity = lab.identity;
 }

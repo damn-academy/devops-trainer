@@ -113,8 +113,7 @@ with the real printer columns, and a migration starts when the VMI's node is
 cordoned rather than from the eviction webhook. kubectl runs one command at
 a time in the tab, so a `kubectl drain` without its own `--timeout` gets
 `--timeout=240s`, and `kubectl get -w` is a poll every 1.5 s. The CirrOS shell
-knows a few commands (`help` lists them). The state is lost on reload, and a
-tab can hold one kube.wasm, so the labs and the real-cluster lesson
+knows a few commands (`help` lists them). A tab can hold one kube.wasm, so the labs and the real-cluster lesson
 terminals cannot run in the same tab.
 
 ## Tests
@@ -125,3 +124,52 @@ tests always; the end-to-end parts with `COZYSTACK_KW=<dir>`),
 under Node), `web/scripts/cozystack-lab-check.mjs` (a lab lesson in headless
 Chromium, served by `scripts/cozystack-lab.vite.config.ts`) and
 `web/scripts/cozystack-kw-measure.mjs` (timings and memory).
+
+
+## Saved lab state (E3)
+
+The lab stage stores one checkpoint in IndexedDB (`damn-academy-cozystack`,
+object store `checkpoints`), under a key containing schema version 1,
+Cozystack version and SHA-256 of the complete bundle bytes. A different
+version or bundle discards the old checkpoint with a notice. The checkpoint
+contains `kube.saveState()` (the actual memetcd live keys/revision and PKI),
+plus every `registerState` part. No API objects are recreated from YAML.
+`bootCozystack({ restore })` passes the native store to `kube.start` and skips
+fresh CRD/platform installation. Extension states load before controllers
+start. PGlite archives load lazily on first use; saved table counts remain
+available to lab checks without starting every database.
+
+Saving runs after all lab goals, every minute, on document hiding, and on
+`pagehide`. Closing a browser can interrupt asynchronous work: only a
+committed IndexedDB transaction is durable, so pagehide is best effort.
+The last periodic/goal checkpoint remains intact if a later write fails.
+The stage displays save failures. The clean-platform button asks for
+confirmation, waits for an active save, deletes the checkpoint and reloads.
+It is also available on the lab card if a broken snapshot prevents boot.
+Lab preparation still creates missing objects and files; existing home
+files are preserved. Reached goals and recorder history resume together.
+
+State extensions must register on import through `extensions.ts`. Their
+`save()` values must be structured-cloneable. Async database and backup
+transactions share `state/barrier.ts` with checkpoint capture; do not
+recursively acquire this gate. PGlite is dumped first, then synchronous
+S3/archive/bookkeeping parts are captured together. Native Kubernetes
+controllers continue reconciling; transitional emulator operations must
+therefore resume idempotently from their saved API status.
+
+No kube.wasm patch or rebuild is needed for persistence: the existing
+`tools/kube-wasm/src/state.go` and `memetcd/store.go` implement save/restore.
+The native snapshot intentionally omits historical MVCC revisions, watchers
+and etcd TTL leases; restored watchers relist at the saved revision. Node
+Lease objects and the emulator's powered-off node set are retained.
+
+Run the browser reload/reset check in the work pod with the platform files
+published and Vite on port 5183:
+
+```sh
+cd /w/e3/web
+nice -n 10 node scripts/cozystack-state-check.mjs
+```
+
+It uses Chromium with CPU throttling 2x and checks native pod UIDs, SQL rows,
+S3 objects, home files, command history and a powered-off node across reload.
