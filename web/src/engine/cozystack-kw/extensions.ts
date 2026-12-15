@@ -4,3 +4,5 @@
 
 import './apps/s3store';
 import './ext';
+import './psql';
+import './state/backups';

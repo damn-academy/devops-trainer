@@ -166,6 +166,10 @@ export interface VmConsoleFact {
 }
 
 export interface CozyFacts {
+  // E3: backup objects and verified restore provenance.
+  backups?: { kind: string; namespace: string; name: string; app: string; phase: string; bucket: string; prefix: string }[];
+  restores?: { source: string; target: string; dataMatched: boolean; at?: number }[];
+
   nodes: NodeFact[];
   tenants: TenantFact[];
   apps: AppFact[];

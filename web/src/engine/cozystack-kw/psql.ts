@@ -4,16 +4,105 @@
 // follows psql's aligned format.
 
 import type { PGlite } from '@electric-sql/pglite';
+import { registerState } from './ext';
+import { withStateMutation } from './state/barrier';
 
 const dbs = new Map<string, Promise<PGlite>>();
+const saved = new Map<string, Blob>();
+const savedCounts = new Map<string, Record<string, number>>();
+const rawExec = new Map<string, PGlite['exec']>();
+const rawQuery = new Map<string, PGlite['query']>();
+const txOpen = new Map<string, () => Promise<boolean>>();
+const closeObservers = new Set<(cluster: string) => void>();
+export function observeDatabaseClose(fn: (cluster: string) => void): void { closeObservers.add(fn); }
+const observers = new Set<(cluster: string, at: number) => Promise<void>>();
+export function observeDatabaseWrites(fn: (cluster: string, at: number) => Promise<void>): () => void {
+  observers.add(fn);
+  return () => observers.delete(fn);
+}
 
-/** The database of a cluster (created on first use, kept for the tab's life). */
+/** A physical PGlite data-directory archive, independent of subsequent writes. */
+export async function dumpDatabase(cluster: string): Promise<Blob> {
+  if (!dbs.has(cluster) && saved.has(cluster)) return saved.get(cluster)!;
+  return (await databaseFor(cluster)).dumpDataDir('gzip');
+}
+
+/** Load lazily so restoring a tab does not instantiate every database at boot. */
+export async function restoreDatabase(cluster: string, archive: Blob): Promise<void> {
+  const existing = dbs.get(cluster);
+  dbs.delete(cluster);
+  rawExec.delete(cluster); rawQuery.delete(cluster); txOpen.delete(cluster);
+  if (existing) await (await existing).close();
+  for (const closed of closeObservers) closed(cluster);
+  saved.set(cluster, archive);
+}
+
+registerState('pglite', {
+  async save() {
+    const all = new Map(saved);
+    for (const key of dbs.keys()) all.set(key, await dumpDatabase(key));
+    const facts = await sqlFacts();
+    // A reload loses the SQL session and rolls back its transaction. Do not
+    // persist that session's uncommitted counts as lazily available lab facts.
+    for (const key of dbs.keys()) if (await databaseTransactionOpen(key)) delete facts[key];
+    return { archives: [...all], facts };
+  },
+  async load(data) {
+    for (const db of dbs.values()) await (await db).close();
+    dbs.clear();
+    rawExec.clear(); rawQuery.clear(); txOpen.clear();
+    saved.clear();
+    savedCounts.clear();
+    const state = data as { archives: [string, Blob][]; facts: Record<string, Record<string, number>> };
+    for (const [key, archive] of state.archives) saved.set(key, archive);
+    for (const [key, counts] of Object.entries(state.facts)) savedCounts.set(key, counts);
+  },
+});
+
+/** The database of a cluster, created or restored lazily on first use. */
 export function databaseFor(cluster: string): Promise<PGlite> {
   let db = dbs.get(cluster);
   if (!db) {
     db = import('@electric-sql/pglite').then(async ({ PGlite }) => {
-      const pg = await PGlite.create();
+      const archive = saved.get(cluster);
+      const pg = await PGlite.create(archive ? { loadDataDir: archive } : {});
+      saved.delete(cluster);
       await pg.exec(`CREATE ROLE app LOGIN; CREATE DATABASE app OWNER app;`).catch(() => {});
+      // PGlite tracks the backend's BEGIN/COMMIT/ROLLBACK command tags through
+      // isInTransaction() (including START TRANSACTION and statement batches). WAL position detects writes even in SELECT functions
+      // and EXPLAIN ANALYZE; SQL text cannot reliably classify those operations.
+      const exec = pg.exec.bind(pg);
+      const query = pg.query.bind(pg);
+      rawExec.set(cluster, exec);
+      rawQuery.set(cluster, query);
+      // PGlite's isInTransaction() only follows the BEGIN/COMMIT/ROLLBACK
+      // command tags, so START TRANSACTION escapes it. A probe run outside a
+      // block gets its own transaction without an xid; inside an open block
+      // that wrote anything, pg_current_xact_id_if_assigned() is set
+      // (PostgreSQL docs 9.28). A block that only read has nothing to hide
+      // from a backup. An aborted block rejects the probe: it is open.
+      const inTransaction = async () => {
+        if (pg.isInTransaction()) return true;
+        try {
+          return (await query<{ open: boolean }>('SELECT pg_current_xact_id_if_assigned() IS NOT NULL AS open')).rows[0].open;
+        } catch { return true; }
+      };
+      txOpen.set(cluster, inTransaction);
+      const walPosition = async () => (await query<{ lsn: string }>('SELECT pg_current_wal_insert_lsn()::text AS lsn')).rows[0].lsn;
+      let archivedLSN = await walPosition();
+      const changed = async () => {
+        if (await inTransaction()) return;
+        const lsn = await walPosition();
+        if (lsn === archivedLSN) return;
+        archivedLSN = lsn;
+        for (const observe of observers) await observe(cluster, Date.now());
+      };
+      pg.exec = (sql, options) => withStateMutation(async () => {
+        const result = await exec(sql, options); await changed(); return result;
+      });
+      pg.query = ((...args: Parameters<PGlite['query']>) => withStateMutation(async () => {
+        const result = await query(...args); await changed(); return result;
+      })) as PGlite['query'];
       return pg;
     });
     dbs.set(cluster, db);
@@ -21,16 +110,56 @@ export function databaseFor(cluster: string): Promise<PGlite> {
   return db;
 }
 
+export async function databaseTransactionOpen(cluster: string): Promise<boolean> {
+  const db = dbs.get(cluster);
+  if (!db) return false;
+  await db;
+  return txOpen.get(cluster)!();
+}
+
+/** Internal read-only inspection while the caller holds the state barrier. */
+export async function inspectDatabase<T>(cluster: string, sql: string) {
+  await databaseFor(cluster);
+  return rawQuery.get(cluster)!<T>(sql);
+}
+
+/** Close an unused database after rollback, retaining its compressed data and facts. */
+export function parkDatabase(cluster: string): Promise<void> {
+  return withStateMutation(async () => {
+    const promise = dbs.get(cluster);
+    if (!promise) return;
+    const pg = await promise;
+    // The raw method avoids recursively acquiring the mutation barrier.
+    await rawExec.get(cluster)!('ROLLBACK;');
+    savedCounts.set(cluster, (await sqlFacts())[cluster] ?? {});
+    saved.set(cluster, await pg.dumpDataDir('gzip'));
+    dbs.delete(cluster);
+    rawExec.delete(cluster); rawQuery.delete(cluster); txOpen.delete(cluster);
+    await pg.close();
+    for (const closed of closeObservers) closed(cluster);
+  });
+}
+
+/** Application deletion releases the instance; independent backup blobs remain. */
+export function dropDatabase(cluster: string): Promise<void> {
+  return withStateMutation(async () => {
+    const promise = dbs.get(cluster);
+    dbs.delete(cluster); rawExec.delete(cluster); rawQuery.delete(cluster); txOpen.delete(cluster); saved.delete(cluster); savedCounts.delete(cluster);
+    if (promise) await (await promise).close();
+    for (const closed of closeObservers) closed(cluster);
+  });
+}
+
 /** Tables and their row counts in every database opened so far, by "<namespace>/<cluster>" (the lab facts). */
 export async function sqlFacts(): Promise<Record<string, Record<string, number>>> {
-  const out: Record<string, Record<string, number>> = {};
+  const out: Record<string, Record<string, number>> = Object.fromEntries(savedCounts);
   for (const [key, p] of dbs) {
     const db = await p.catch(() => undefined);
     if (!db) continue;
-    const tables = await db.query<{ s: string; t: string }>(`SELECT n.nspname AS s, c.relname AS t FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind = 'r' AND n.nspname NOT IN ('pg_catalog', 'information_schema')`).catch(() => ({ rows: [] as { s: string; t: string }[] }));
+    const tables = await rawQuery.get(key)!<{ s: string; t: string }>(`SELECT n.nspname AS s, c.relname AS t FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind = 'r' AND n.nspname NOT IN ('pg_catalog', 'information_schema')`).catch(() => ({ rows: [] as { s: string; t: string }[] }));
     const counts: Record<string, number> = {};
     for (const { s, t } of tables.rows) {
-      const r = await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM "${s.replace(/"/g, '""')}"."${t.replace(/"/g, '""')}"`).catch(() => ({ rows: [{ n: 0 }] }));
+      const r = await rawQuery.get(key)!<{ n: number }>(`SELECT count(*)::int AS n FROM "${s.replace(/"/g, '""')}"."${t.replace(/"/g, '""')}"`).catch(() => ({ rows: [{ n: 0 }] }));
       counts[s === 'public' ? t : `${s}.${t}`] = Number(r.rows[0]?.n ?? 0);
     }
     out[key] = counts;
@@ -93,7 +222,7 @@ export function psqlSession(cluster: string, user: string, dbname: string, host:
       const t = input.trim();
       if (!buffer && t.startsWith('\\')) {
         const [cmd] = t.split(/\s+/);
-        if (cmd === '\\q') return { out: '', quit: true };
+        if (cmd === '\\q') { await parkDatabase(cluster); return { out: '', quit: true }; }
         if (cmd === '\\conninfo') return { out: `You are connected to database "${dbname}" as user "${user}" on host "${host}" at port "5432".\n`, quit: false };
         if (cmd === '\\?') return { out: 'General\n  \\q                     quit psql\n  \\conninfo              information about the current connection\nInformational\n  \\dt                    list tables\n  \\l                     list databases\n  \\du                    list roles\n', quit: false };
         const sql = META[cmd];
