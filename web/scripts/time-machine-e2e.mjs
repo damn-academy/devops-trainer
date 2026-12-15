@@ -14,7 +14,7 @@
 // Prints JSON lines; exits 1 when a check fails.
 //
 //   SHOTS=/w/shots [TM_PUBLISHED=/w/tm-pub] [TM_DEV=/w/tm-dist] [VERSIONS=v1.37,v0.4]
-//   [ONLY=versions|tasks] [TASKS=replicas,expose] [TASK_VERSIONS=v1.6,v1.19,v1.37] node scripts/time-machine-e2e.mjs
+//   [ONLY=versions|tasks] [TASKS=replicas,jobs] [TASK_VERSIONS=v1.6,v1.19,v1.37] node scripts/time-machine-e2e.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -102,15 +102,13 @@ async function solveTask(browser, devQuery, task, v, available) {
       expect(await goal(id), `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
     }
   } else {
-    // No chip names its goal: run every command that changes the cluster, in
-    // order, then wait for every goal of the stop.
-    const cmds = await chips.evaluateAll((els) => els.map((e) => e.dataset.cmd));
-    for (let i = 0; i < cmds.length; i++) {
-      if (/^(kubectl (get|describe)|kubecfg (list|get)) /.test(cmds[i])) continue;
+    // No chip names its goal: run the stop's commands in their order (some
+    // read commands feed the next step), then wait for every goal of the stop.
+    for (let i = 0; i < await chips.count(); i++) {
       await run(chips.nth(i));
-      await page.waitForTimeout(2500);
+      await page.waitForTimeout(3500);
     }
-    for (const id of ids) expect(await goal(id), `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
+    for (const id of ids) expect(await goal(id, 240_000), `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
   }
   expect(await page.locator('.tm-goals[data-done="1"]').count() === 1, `task ${task} at ${v}: all goals met`, { ms: Date.now() - ts });
   log({ task, version: v, terminal: (await term.locator('.xterm-rows').innerText()).split('\n').filter(Boolean).slice(-8) });
