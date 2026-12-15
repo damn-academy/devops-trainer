@@ -1,12 +1,18 @@
 // Module 4 «Другие базы данных» of the course «Cozystack для команд приложений»
-// (design: ~/projects/damn-academy/cozystack/C1-DESIGN.ru.md).
+// (design: ~/projects/damn-academy/cozystack/C1-DESIGN.ru.md): choosing a
+// database, the labs c1.mariadb-billing and c1.clickhouse-analytics, and the
+// module test. The module has no live diagram in the design.
 
 import { bi } from '../../../../core/i18n';
-import type { Concept, CourseModule, ExplainerReg, Lesson, QuizItem } from '../../../../core/types';
+import type { CourseModule, ExplainerReg, Lesson, QuizItem } from '../../../../core/types';
+import { WHICH_DB_QUIZ, whichDatabase } from './l1-which-database';
+import { labClickhouse, labMariadb } from './labs';
+import { M4_FINAL_QUIZ, m4Final } from './final';
 
-export const M4_LESSONS: Lesson[] = [];
-export const M4_QUIZ: QuizItem[] = [];
-export const M4_CONCEPTS: Concept[] = [];
+export { M4_CONCEPTS } from './concepts';
+
+export const M4_LESSONS: Lesson[] = [whichDatabase, labMariadb, labClickhouse, m4Final];
+export const M4_QUIZ: QuizItem[] = [...WHICH_DB_QUIZ, ...M4_FINAL_QUIZ];
 export const M4_EXPLAINERS: ExplainerReg[] = [];
 export const M4_MODULE: CourseModule = {
   title: bi('Модуль 4. Другие базы данных', 'Module 4. Other databases'),
