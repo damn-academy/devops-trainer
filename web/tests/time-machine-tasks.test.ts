@@ -103,6 +103,22 @@ describe('time machine task data', () => {
     // tm-v1.6-native "create -n default -f db.yaml" (StatefulSet in apps/v1)
     expect(fb('stateful', 'v1.9').test('Error from server (NotFound): error when creating "/root/db.yaml": the server could not find the requested resource')).toBe(true);
   });
+  it('the recorded errors of jobs, access, extend and admission match what the builds printed', () => {
+    const fb = (task: string, v: string) => new RegExp(taskById(task)!.stops.find((s) => s.version === v)!.failsBefore!.expect);
+    // Lines printed by tools/time-machine native drivers (tm-<version>-native "create -f ...") on 2026-12-14.
+    const printed: [string, string, string][] = [
+      ['jobs', 'v1.8', 'error: unable to recognize "/tmp/tc/cron-b1.yaml": no matches for batch/, Kind=CronJob'], // v1.7
+      ['jobs', 'v1.21', 'error: unable to recognize "/tmp/tc/cron-v1.yaml": no matches for kind "CronJob" in version "batch/v1"'], // v1.20
+      ['jobs', 'v1.31', 'error: error validating "/tmp/tc/job-pfp.yaml": error validating data: ValidationError(Job.spec): unknown field "podFailurePolicy" in io.k8s.api.batch.v1.JobSpec; if you choose to ignore these errors, turn validation off with --validate=false'], // v1.24
+      ['access', 'v1.8', 'Error from server (BadRequest): error when creating "/tmp/tc/rbac-v1.yaml": RoleBinding in version "v1" cannot be handled as a RoleBinding: no kind "RoleBinding" is registered for version "rbac.authorization.k8s.io/v1"'], // v1.7
+      ['access', 'v1.24', 'Error: must specify one of -f and -k\n\nerror: unknown command "token dev"\nSee \'kubectl create -h\' for help and examples'], // v1.16
+      ['extend', 'v1.7', 'Error from server (NotFound): error when creating "/tmp/tc/crd-b1.yaml": the server could not find the requested resource'], // v1.6
+      ['extend', 'v1.16', 'Error from server (BadRequest): error when creating "/tmp/tc/crd-v1.yaml": CustomResourceDefinition in version "v1" cannot be handled as a CustomResourceDefinition: no kind "CustomResourceDefinition" is registered for version "apiextensions.k8s.io/v1"'], // v1.7
+      ['extend', 'v1.29', 'error: error validating "/tmp/tc/crd-cel.yaml": error validating data: ValidationError(CustomResourceDefinition.spec.versions[0].schema.openAPIV3Schema.properties.spec): unknown field "x-kubernetes-validations" in io.k8s.apiextensions-apiserver.pkg.apis.apiextensions.v1.JSONSchemaProps; if you choose to ignore these errors, turn validation off with --validate=false'], // v1.20
+      ['admission', 'v1.30', 'resource mapping not found for name: "no-privileged" namespace: "" from "/tmp/tc/vap.yaml": no matches for kind "ValidatingAdmissionPolicy" in version "admissionregistration.k8s.io/v1"'], // v1.25
+    ];
+    for (const [task, v, line] of printed) expect(fb(task, v).test(line), `${task} ${v}`).toBe(true);
+  });
 });
 
 describe('time machine task slider', () => {
