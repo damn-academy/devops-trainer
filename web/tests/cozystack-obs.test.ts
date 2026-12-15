@@ -1,0 +1,158 @@
+import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { appendLog, readLogs, applicationLog, emitActivity } from '../src/engine/cozystack-kw/obs/logs';
+import { samplePods, raiseLoad, metricSeries, alertFacts, metricFacts } from '../src/engine/cozystack-kw/obs/metrics';
+import { observabilityResponse } from '../src/engine/cozystack-kw/obs/proxy';
+import { extensionCommand, stateParts } from '../src/engine/cozystack-kw/ext';
+import { postgresLoadBatch } from '../src/engine/cozystack-kw/obs/load';
+import { setRoute, removeRoute } from '../src/engine/cozystack-kw/net/routes';
+import '../src/engine/cozystack-kw/obs/access';
+import { networkRequests, requestHttp } from '../src/engine/cozystack-kw/net/curl';
+import { Kube } from '../src/engine/cozystack-kw/client';
+import type { CozystackTab } from '../src/engine/cozystack-kw/platform';
+const pod = { metadata: { name: 'postgres-orders-1', namespace: 'tenant-academy', labels: { 'cnpg.io/cluster': 'postgres-orders' } }, spec: { containers: [{ resources: { limits: { cpu: '500m', memory: '256Mi' } } }] }, status: { phase: 'Running' } };
+const admin = { id: 'platform-admin', user: 'admin', groups: ['system:masters'] };
+const tab = { client: new Kube(async () => Response.json({ items: [pod], status: { allowed: false } })) } as unknown as CozystackTab;
+beforeEach(async () => { await stateParts().get('logs')!.load({ buffers: [], opened: [] }); await stateParts().get('metrics')!.load({ series: [], alerts: [], loads: [] }); });
+describe('E2 bounded logs and console proxy contract (Cozystack 1.8 proxy.ts)', () => {
+  it('keeps PostgreSQL severity separate from the native message in CNPG records', () => {
+    const line = JSON.parse(applicationLog('postgres', 'postgres-orders-1', 'FATAL: password authentication failed for user "web"'));
+    expect(line.record.error_severity).toBe('FATAL');
+    expect(line.record.message).toBe('password authentication failed for user "web"');
+  });
+  it('keeps a per-pod ring and restores structured state', async () => {
+    for (let i = 0; i < 300; i++) appendLog('tenant-academy', 'postgres-orders-1', 'postgres', `line ${i}`);
+    expect(readLogs('tenant-academy')).toHaveLength(256);
+    expect(readLogs('tenant-academy')[0].line).toBe('line 44');
+    const state = await stateParts().get('logs')!.save();
+    await stateParts().get('logs')!.load(state);
+    expect(readLogs('tenant-academy').at(-1)?.line).toBe('line 299');
+    expect(readLogs('tenant-other')).toEqual([]);
+  });
+  it('returns NDJSON to the real namespace and application log views', async () => {
+    const line = applicationLog('postgres', 'postgres-orders-1', 'database system is ready to accept connections');
+    appendLog('tenant-academy', 'postgres-orders-1', 'postgres', line);
+    appendLog('tenant-academy', 'redis-cache-0', 'redis', 'Ready to accept connections');
+    const ns = await observabilityResponse(tab, admin, '/apis/cozystack.io/v1alpha1/namespaces/tenant-academy/logs/select/logsql/query?query=*');
+    expect((await ns!.text()).trim().split('\n')).toHaveLength(2);
+    const app = await observabilityResponse(tab, admin, '/apis/apps.cozystack.io/v1alpha1/namespaces/tenant-academy/postgreses/orders/log/select/logsql/query?query=*');
+    const rows = (await app!.text()).trim().split('\n').map((s) => JSON.parse(s));
+    expect(rows).toHaveLength(1); expect(rows[0]._msg).toBe(line);
+    expect(JSON.parse(line).record.message).toBe('database system is ready to accept connections');
+  });
+  it('uses the pinned program timestamp formats and console stream filters', async () => {
+    const at = new Date('2026-12-09T21:50:45.263Z');
+    expect(applicationLog('sentinel', 'sentinel-0', 'Sentinel new configuration saved on disk', at)).toBe('1:X 09 Dec 2026 21:50:45.263 * Sentinel new configuration saved on disk');
+    expect(applicationLog('clickhouse', 'chi-0', 'Ready for connections.', at)).toBe('2026.12.09 21:50:45.263000 [ 1 ] {} <Information> Application: Ready for connections.');
+    appendLog('tenant-academy', 'postgres-orders-1', 'postgres', 'checkpoint starting: time');
+    appendLog('tenant-academy', 'redis-cache-0', 'redis', 'Ready');
+    const query = encodeURIComponent('{kubernetes_pod_name="postgres-orders-1",kubernetes_container_name="postgres"} (checkpoint)');
+    const r = await observabilityResponse(tab, admin, `/apis/cozystack.io/v1alpha1/namespaces/tenant-academy/logs/select/logsql/query?query=${query}`);
+    expect((await r!.text()).trim().split('\n')).toHaveLength(1);
+  });
+  it('generates source-shaped activity for each C1 server and filters severity', async () => {
+    for (const kind of ['postgres', 'redis', 'sentinel', 'kafka', 'rabbitmq', 'mariadb', 'clickhouse', 'seaweedfs']) emitActivity('tenant-academy', `${kind}-app-0`, kind, kind);
+    expect(readLogs('tenant-academy')).toHaveLength(8);
+    expect(readLogs('tenant-academy', 'kafka-app-0')[0].line).toContain('DEBUG [kafka-scheduler-0] UnifiedLog:2262 - Flushing log up to offset');
+    expect(readLogs('tenant-academy', 'clickhouse-app-0')[0].line).toContain('<Debug> executeQuery: (internal) SELECT 1');
+    appendLog('tenant-academy', 'postgres-orders-1', 'postgres', applicationLog('postgres', 'postgres-orders-1', 'FATAL: password authentication failed for user "app"'));
+    for (const query of ['level:error', 'error_severity:FATAL']) {
+      const r = await observabilityResponse(tab, admin, `/apis/cozystack.io/v1alpha1/namespaces/tenant-academy/logs/select/logsql/query?query=${encodeURIComponent(query)}`);
+      const lines = (await r!.text()).trim().split('\n');
+      expect(lines).toHaveLength(1); expect(lines[0]).toContain('password authentication failed');
+    }
+  });
+  it('denies a tenant without the source-defined logs authorization', async () => {
+    const r = await observabilityResponse(tab, { id: 'other', user: 'other', groups: [] }, '/apis/cozystack.io/v1alpha1/namespaces/tenant-academy/logs/select/logsql/query');
+    expect(r!.status).toBe(403);
+  });
+  it('writes ingress access lines for successful curl requests', async () => {
+    setRoute({ id: 'access-test', ip: '10.0.0.11', port: 80, http: async () => ({ status: 200, body: 'ok', from: 'pod tenant-academy/web-0', ingress: { ns: 'tenant-academy', pod: 'academy-ingress-controller-0' } }) });
+    try {
+      await requestHttp('http://10.0.0.11/hello');
+      const line = readLogs('tenant-academy', 'academy-ingress-controller-0')[0].line;
+      expect(line).toContain('"GET /hello HTTP/1.1" 200 2');
+      expect(line).toMatch(/\[\d{2}\/[A-Z][a-z]{2}\/\d{4}:/);
+    } finally { removeRoute('access-test'); }
+  });
+  it('streams newly appended lines and cleans up on cancellation', async () => {
+    const abort = new AbortController();
+    const response = await observabilityResponse(tab, admin, '/apis/cozystack.io/v1alpha1/namespaces/tenant-academy/logs/select/logsql/tail?query=*', abort.signal);
+    const reader = response!.body!.getReader();
+    appendLog('tenant-academy', 'postgres-orders-1', 'postgres', 'next');
+    expect(new TextDecoder().decode((await reader.read()).value)).toContain('next');
+    await reader.cancel();
+    expect(() => abort.abort()).not.toThrow();
+    appendLog('tenant-academy', 'postgres-orders-1', 'postgres', 'after cancel');
+  });
+});
+describe('E2 load and alerts', () => {
+  it('aggregates simultaneous pod CPU and memory into application peaks', () => {
+    const replica = structuredClone(pod);
+    replica.metadata.name = 'postgres-orders-2';
+    raiseLoad('tenant-academy', 'postgres-orders', 60000, 1000);
+    samplePods([pod, replica], 1000);
+    expect(metricFacts()[0].peakCPU).toBe(.95);
+    expect(metricFacts()[0].peakMemory).toBe(metricSeries()[0].points[0].memory * 2);
+    samplePods([replica], 70000);
+    expect(metricFacts()[0].peakCPU).toBe(.95);
+  });
+  it('raises CPU, waits one minute before firing, then resolves after recovery', () => {
+    samplePods([pod], 1000);
+    const idle = metricSeries()[0].points[0];
+    raiseLoad('tenant-academy', 'postgres-orders', 65000, 1000);
+    samplePods([pod], 1000); expect(alertFacts()[0].state).toBe('pending');
+    samplePods([pod], 61000); expect(alertFacts()[0].state).toBe('firing');
+    expect(metricSeries()[0].points.at(-1)!.cpu).toBeGreaterThan(idle.cpu);
+    samplePods([pod], 71000); expect(alertFacts()[0].state).toBe('resolved');
+    expect(metricSeries()[0].peak.cpu).toBe(.475);
+    samplePods([], 72000);
+    expect(metricFacts()[0].peakCPU).toBe(.475);
+  });
+  it('fires after a 60s load even when the sampler wakes slightly after its deadline', () => {
+    raiseLoad('tenant-academy', 'postgres-orders', 60000, 1000);
+    samplePods([pod], 1000);
+    samplePods([pod], 56000);
+    samplePods([pod], 61020);
+    expect(alertFacts().find((a) => a.rule === 'CPUHigh')?.state).toBe('firing');
+    samplePods([pod], 61000);
+    expect(metricSeries()[0].points.at(-1)?.at).toBe(61020);
+    samplePods([pod], 71000);
+    expect(alertFacts()[0].state).toBe('resolved');
+    expect(alertFacts()[0].firedAt).toBe(61020);
+  });
+  it('returns Prometheus matrices with CPU in cores, scoped to application pods', async () => {
+    samplePods([pod], 1000);
+    const r = await observabilityResponse(tab, admin, '/apis/apps.cozystack.io/v1alpha1/namespaces/tenant-academy/postgreses/orders/metrics/api/v1/query_range?query=container_cpu_usage_seconds_total&start=0&end=2');
+    const data = await r!.json();
+    expect(data.data.resultType).toBe('matrix');
+    expect(data.data.result[0].values).toEqual([[1, '.015'.replace(/^\./, '0.')]]);
+  });
+  it('does not acknowledge SQL while the primary is unavailable and resumes after promotion', async () => {
+    let ready = false, primary = 'postgres-orders-1';
+    const client = new Kube(async (path) => Response.json(path.includes('/clusters/') ? { status: { currentPrimary: primary } } : { metadata: { name: primary }, status: { conditions: [{ type: 'Ready', status: ready ? 'True' : 'False' }] } }));
+    const write = vi.fn(async () => {});
+    expect(await postgresLoadBatch(client, 'tenant-academy', 'postgres-orders', write)).toBe(false);
+    expect(write).not.toHaveBeenCalled();
+    ready = true; primary = 'postgres-orders-2';
+    expect(await postgresLoadBatch(client, 'tenant-academy', 'postgres-orders', write)).toBe(true);
+    expect(write).toHaveBeenCalledOnce();
+    expect(readLogs('tenant-academy', primary)[0].line).toContain('INSERT INTO load_requests');
+  });
+  it('runs HTTP load for its duration and records each real request', async () => {
+    vi.useFakeTimers();
+    setRoute({ id: 'load-test', ip: '10.0.0.10', port: 80, http: async () => ({ status: 200, body: 'ok', from: 'pod tenant-academy/web-abc-def' }) });
+    const start = networkRequests.length;
+    try {
+      const result = extensionCommand('load')!.run({ tab, identity: () => admin } as never, ['http', 'http://10.0.0.10', '--for', '2s'], { out() {}, err() {}, signal: new AbortController().signal } as never, {});
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(await result).toBe(0);
+      expect(networkRequests.length - start).toBeGreaterThanOrEqual(3);
+    } finally { removeRoute('load-test'); vi.useRealTimers(); }
+  });
+  it('registers load and rejects invalid durations without mutation', async () => {
+    let error = '';
+    const command = extensionCommand('load')!;
+    const code = await command.run({} as never, ['postgres', 'orders', '--for', 'forever'], { err: (s: string) => { error += s; } } as never, {});
+    expect(code).toBe(2); expect(error).toMatch(/Usage|Использование/); expect(metricSeries()).toEqual([]);
+  });
+});

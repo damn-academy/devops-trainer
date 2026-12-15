@@ -17,6 +17,8 @@ export interface HttpRequest {
 }
 
 export interface HttpResponse {
+  /** Actual ingress controller pod, when a request passed through ingress-nginx. */
+  ingress?: { ns: string; pod: string };
   status: number;
   headers?: Record<string, string>;
   body: string;
@@ -32,6 +34,8 @@ export interface Route {
   ip?: string;
   port?: number;
   /** TCP-only services (a database on an external address) answer through tcp instead of http. */
+  /** Simulated certificate validation; omitted for routes that manage TLS themselves. */
+  tls?: { trusted: boolean; hosts?: string[] };
   http?: (req: HttpRequest) => Promise<HttpResponse>;
   tcp?: { protocol: string; ns: string; service: string };
 }
@@ -45,17 +49,22 @@ export function allRoutes(): Route[] { return [...routes.values()]; }
 
 /** DNS of the tab: a name to an address (sslip.io names resolve by themselves). */
 export function setName(host: string, ip: string): void { names.set(host.toLowerCase(), ip); }
+export function removeName(host: string): void { names.delete(host.toLowerCase()); }
 export function resolveName(host: string): string | undefined {
   const h = host.toLowerCase();
   if (/^\d+\.\d+\.\d+\.\d+$/.test(h)) return h;
   const sslip = h.match(/(\d+)[.-](\d+)[.-](\d+)[.-](\d+)\.sslip\.io$/);
   if (sslip) return sslip.slice(1, 5).join('.');
-  return names.get(h);
+  const exact = names.get(h);
+  if (exact) return exact;
+  const wildcard = [...names.keys()].filter((n) => n.startsWith('*.') && h.endsWith(n.slice(1))).sort((a, b) => b.length - a.length)[0];
+  return wildcard ? names.get(wildcard) : undefined;
 }
 
 export function findRoute(host: string, ip: string, port: number): Route | undefined {
   const hostMatch = (r: Route) => !r.host || r.host === host || (r.host.startsWith('*.') && host.endsWith(r.host.slice(1)));
   const cands = allRoutes().filter((r) => (!r.ip || r.ip === ip) && (!r.port || r.port === port) && hostMatch(r));
   // The most specific route wins: host and address before address only.
-  return cands.sort((a, b) => Number(!!b.host) + Number(!!b.ip) - Number(!!a.host) - Number(!!a.ip))[0];
+  const specificity = (r: Route) => (r.host ? (r.host.startsWith('*.') ? 2 : 4) : 0) + Number(!!r.ip);
+  return cands.sort((a, b) => specificity(b) - specificity(a))[0];
 }

@@ -165,9 +165,28 @@ export interface VmConsoleFact {
   sessions: { ns: string; vm: string; loggedIn: boolean; user?: string; at: number }[];
 }
 
+// E2: credentials, network and observability facts. Arrays are bounded by their collectors.
+export interface NetworkServiceFact { ns: string; name: string; type: string; addresses: string[] }
+export interface NetworkIngressFact { ns: string; name: string; hosts: string[]; class: string }
+export interface CredentialFact {
+  ns: string; app: string; kind: string; user: string;
+  state: 'NotIssued' | 'Minted' | 'Revoked' | 'Migrated';
+  mints: number; revokes: number;
+  connections: import('./credentials').ConnectionAttempt[];
+}
+
 export interface CozyFacts {
   // E1: populated by the clients extension.
   clients?: ClientsFact;
+  // E2 extension facts are optional for older saved labs and fixtures.
+  credentials?: CredentialFact[];
+  net?: { services: NetworkServiceFact[]; ingresses: NetworkIngressFact[]; requests: import('./net/curl').NetworkRequestFact[] };
+  services?: NetworkServiceFact[];
+  ingress?: NetworkIngressFact[];
+  credentialConnections?: import('./credentials').ConnectionAttempt[];
+  logs?: { ns: string; app?: string; query: string; who: string; at: number }[];
+  metrics?: { ns: string; app: string; peakCPU: number; peakMemory: number; peakDisk: number }[];
+  alerts?: import('./obs/metrics').Alert[];
   nodes: NodeFact[];
   tenants: TenantFact[];
   apps: AppFact[];
@@ -209,7 +228,7 @@ export interface CozyLab {
   /** Files in the learner's home directory: name → content (a Bi gives the comments of a draft in the page's language). */
   files?: Record<string, string | Bi>;
   /** The panel the stage opens on (console by default). */
-  panel?: 'console' | 'terminal';
+  panel?: 'console' | 'terminal' | 'monitoring';
   /** The lab's key command and what the real platform printed for it (goldens/1.8.0): shown instead of the lab on a phone. */
   sample?: { command: string; output: string };
   parts: CozyPart[];
@@ -223,5 +242,4 @@ export interface ClientsFact {
   kafka: Record<string, { partition: number; offset: number; value: string }[]>;
   rabbitmq: Record<string, string[]>;
   buckets: Record<string, { key: string; size: number }[]>;
-  connections: { at: number; namespace: string; app: string; user: string; result: string }[];
 }

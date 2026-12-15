@@ -55,3 +55,16 @@ body.ckl-open { overflow: hidden; }
 .ckl-body .cl-goals { position: sticky; bottom: 0; z-index: 1; background: var(--bg); padding-top: .3rem; max-height: 45%; overflow-y: auto; box-shadow: 0 -6px 8px -6px rgba(0, 0, 0, .25); }
 .ckl-wait { margin: auto; max-width: 28rem; text-align: center; color: var(--ink-2); font-size: .9rem; }
 .ckl-console .ckl-wait + iframe { flex: 0 0 0; border: 0; }
+
+/* E2 monitoring panel: full-width charts remain readable on laptop screens. */
+.ckl-tabs { display: flex; }
+.ckl-monitoring { display: none; overflow: auto; padding: .8rem; background: #181b1f; color: #d8d9da; }
+.ckl-work[data-show="monitoring"] { grid-template-columns: 1fr; }
+.ckl-work[data-show="monitoring"] .ckl-console, .ckl-work[data-show="monitoring"] .ckl-term { display: none; }
+.ckl-work[data-show="monitoring"] .ckl-monitoring { display: block; }
+.ckl-metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: .7rem; margin-top: .7rem; }
+.ckl-metric-card { background: #22252b; border: 1px solid #41454c; padding: .7rem; border-radius: 4px; overflow-wrap: anywhere; }
+.ckl-metric-card h3 { font-size: .95rem; margin: 0; }
+.ckl-metric-card p { font-size: .8rem; margin: .5rem 0 .2rem; }
+.ckl-metric-card svg { width: 100%; height: 64px; background: #181b1f; }
+.ckl-metric-card [data-state="firing"] { color: #ff7383; }
