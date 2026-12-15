@@ -447,6 +447,7 @@ export const EXPOSE: Task = {
       commands: [
         ...v1Deploy,
         { cmd: 'kubectl apply -f ~/gateway-api-crds.yaml', note: bi('регистрирует типы GatewayClass, Gateway и HTTPRoute', 'registers the GatewayClass, Gateway and HTTPRoute kinds') },
+        { cmd: 'kubectl wait --for=condition=Established crd/gatewayclasses.gateway.networking.k8s.io crd/gateways.gateway.networking.k8s.io crd/httproutes.gateway.networking.k8s.io', note: bi('ждёт, пока API-сервер начнёт обслуживать новые типы; без этого следующая команда может не найти их', 'waits until the API server serves the new kinds; without it the next command may not find them') },
         { cmd: 'kubectl create -f ~/gateway.yaml', note: bi('создаёт класс, вход и маршрут на сервис web', 'creates the class, the entry point and a route to the web service') },
         { cmd: 'kubectl get httproutes', note: bi('показывает маршруты и их хосты', 'shows the routes and their hosts') },
       ],
