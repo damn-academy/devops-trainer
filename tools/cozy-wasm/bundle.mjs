@@ -111,7 +111,11 @@ const chartFiles = (dir, prefix = '') => Object.fromEntries(fs.readdirSync(dir).
   const relative = prefix + name;
   const file = path.join(dir, name);
   if (fs.statSync(file).isDirectory()) {
-    if (['tests', 'ci', '.git', 'images'].includes(name)) return [];
+    if (['tests', 'ci', '.git'].includes(name)) return [];
+    // images/ holds the build contexts of the chart's images (not needed) and
+    // the <image>.tag files templates read with .Files.Get (needed: the bucket
+    // chart's s3manager Deployment takes its image from images/s3manager.tag).
+    if (name === 'images') return fs.readdirSync(file).filter((f) => f.endsWith('.tag')).sort().map((f) => [`${relative}/${f}`, fs.readFileSync(path.join(file, f)).toString('base64')]);
     return Object.entries(chartFiles(file, `${relative}/`));
   }
   if (/^(README|LICENSE|Makefile)|\.md$/.test(name)) return [];
