@@ -123,6 +123,7 @@ export const EXTEND: Task = {
       files: [tpr, nightly],
       commands: commands('kubectl get thirdpartyresources'),
       goals: tprGoals,
+      needsFlag: '--runtime-config=extensions/v1beta1/thirdpartyresources=true',
       easier: bi(
         'Новый тип объекта больше не требует своей сборки API-сервера: его регистрирует обычный объект в API.',
         'A new type of object no longer needs your own build of the API server: an ordinary API object registers it.',

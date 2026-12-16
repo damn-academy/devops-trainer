@@ -92,11 +92,12 @@ const pfp = `  backoffLimit: 3
       - type: DisruptionTarget
 `;
 
-const podGoals = (policy: string): Goal[] => [
+const podGoals = (policy: string, finishes = true): Goal[] => [
   { id: 'exists', text: bi('В кластере есть под backup с меткой app=backup.', 'The cluster has a pod named backup, labelled app=backup.'), check: { type: 'exists', kind: 'Pod', labels: { app: 'backup' } } },
   { id: 'once', text: bi('Политика перезапуска пода не даёт запускать его контейнер повторно.', 'The pod’s restart policy keeps its container from being started again.'), check: { type: 'output', cmd: 'kubecfg -json get pods/backup', matches: policy } },
-  // verified: false — no v0.2/v0.3 build yet; the 2014 kubelet reports a finished container as Terminated, read as Succeeded.
-  { id: 'finished', text: bi('Копирование завершилось: под backup закончил работу и не запущен заново.', 'The backup finished: the backup pod has completed and was not started again.'), check: { type: 'running', labels: { app: 'backup' }, count: 1, phase: 'Succeeded' } },
+  // v0.3: the kubelet honours restartPolicy never (pkg/kubelet/kubelet.go), the
+  // apiserver reports a pod whose containers stopped as Terminated, read as Succeeded.
+  ...finishes ? [{ id: 'finished', text: bi('Копирование завершилось: под backup закончил работу и не запущен заново.', 'The backup finished: the backup pod has completed and was not started again.'), check: { type: 'running', labels: { app: 'backup' }, count: 1, phase: 'Succeeded' } } satisfies Goal] : [],
 ];
 
 const jobGoals: Goal[] = [
@@ -139,12 +140,12 @@ export const JOBS: Task = {
       version: 'v0.2',
       title: bi('Под, который не перезапускают', 'A pod that is not restarted'),
       explain: bi(
-        'В 2014 году в Kubernetes нет объекта для разовой работы, поэтому копирование запускают обычным подом. Чтобы узел не запускал контейнер заново после того, как скрипт завершился, у пода в разделе desiredState задают политику перезапуска restartpolicy с типом RestartNever. Сколько раз копирование выполнилось и чем оно кончилось, кластер не запоминает: за подом следит человек.',
-        'In 2014 Kubernetes has no object for one-off work, so the backup runs as an ordinary pod. To keep the node from starting the container again after the script ends, the pod’s desiredState sets the restart policy restartpolicy to type RestartNever. The cluster does not record how many times the backup ran or how it ended: a person watches the pod.',
+        'В 2014 году в Kubernetes нет объекта для разовой работы, поэтому копирование запускают обычным подом. Чтобы контейнер не запускался заново после того, как скрипт завершился, у пода в разделе desiredState задают политику перезапуска restartpolicy с типом RestartNever. В v0.2 API-сервер сохраняет эту политику, но узлу передаёт только manifest со списком контейнеров, и kubelet запускает завершившийся контейнер снова. Сколько раз копирование выполнилось и чем оно кончилось, кластер не запоминает: за подом следит человек.',
+        'In 2014 Kubernetes has no object for one-off work, so the backup runs as an ordinary pod. To keep the container from starting again after the script ends, the pod’s desiredState sets the restart policy restartpolicy to type RestartNever. In v0.2 the API server stores this policy but hands the node only the manifest with the list of containers, so the kubelet starts the finished container again. The cluster does not record how many times the backup ran or how it ended: a person watches the pod.',
       ),
       files: [pod(true)],
       commands: kubecfgCommands,
-      goals: podGoals('"restartpolicy":\\{"type":"RestartNever"\\}'),
+      goals: podGoals('"restartpolicy":\\{"type":"RestartNever"\\}', false),
       easier: bi(
         'По сравнению со скриптом на отдельной машине кластер сам выбирает узел для копирования и запускает на нём контейнер.',
         'Compared with a script on a separate machine, the cluster picks a node for the backup and starts the container there itself.',
@@ -158,8 +159,8 @@ export const JOBS: Task = {
       version: 'v0.3',
       title: bi('Политика перезапуска в манифесте контейнеров', 'The restart policy in the container manifest'),
       explain: bi(
-        'В v0.3 политика перезапуска переехала в manifest, рядом со списком контейнеров, и стала объектом с одним из полей always, onFailure или never. Поэтому разовый под теперь описывают как restartPolicy: {"never": {}}, а старое поле restartpolicy в desiredState API-сервер больше не читает.',
-        'In v0.3 the restart policy moved into manifest, next to the list of containers, and became an object with one of the fields always, onFailure or never. A one-off pod is therefore written as restartPolicy: {"never": {}}, and the API server no longer reads the old restartpolicy field of desiredState.',
+        'В v0.3 политика перезапуска переехала в manifest, рядом со списком контейнеров, и стала объектом с одним из полей always, onFailure или never. Поэтому разовый под теперь описывают как restartPolicy: {"never": {}}, а старое поле restartpolicy в desiredState API-сервер больше не читает. Manifest доходит до узла, и kubelet теперь сам не запускает завершившийся контейнер снова, а под получает статус Terminated.',
+        'In v0.3 the restart policy moved into manifest, next to the list of containers, and became an object with one of the fields always, onFailure or never. A one-off pod is therefore written as restartPolicy: {"never": {}}, and the API server no longer reads the old restartpolicy field of desiredState. The manifest reaches the node, so the kubelet itself no longer starts a finished container again, and the pod gets the status Terminated.',
       ),
       files: [pod(false)],
       commands: kubecfgCommands,

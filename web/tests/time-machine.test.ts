@@ -181,9 +181,12 @@ describe('time machine wire shapes', () => {
   });
   it('parses the etcd value a kubelet of 2014 read', () => {
     const list = fixture('v1beta1-containermanifestlist.json');
-    expect(parseBoundPods('etcd-hosts', JSON.stringify(list))).toEqual([{ namespace: 'default', name: 'hello', uid: 'b6f1-hello', containers: [{ name: 'hello', image: 'nginx' }] }]);
+    expect(parseBoundPods('etcd-hosts', JSON.stringify(list))).toEqual([{ namespace: 'default', name: 'hello', uid: 'b6f1-hello', containers: [{ name: 'hello', image: 'nginx' }], once: false }]);
+    // v0.3: restartPolicy never in the manifest makes a pod that runs once.
+    const once = { items: [{ ...list.items[0], restartPolicy: { never: {} } }] };
+    expect(parseBoundPods('etcd-hosts', JSON.stringify(once))[0].once).toBe(true);
     const bound = fixture('v1beta1-boundpods.json');
-    expect(parseBoundPods('etcd-boundpods', JSON.stringify(bound))).toEqual([{ namespace: 'default', name: 'web-x1z9a', uid: '7d0c', containers: [{ name: 'web', image: 'nginx' }] }]);
+    expect(parseBoundPods('etcd-boundpods', JSON.stringify(bound))).toEqual([{ namespace: 'default', name: 'web-x1z9a', uid: '7d0c', containers: [{ name: 'web', image: 'nginx' }], once: false }]);
     expect(parseBoundPods('etcd-hosts', undefined)).toEqual([]);
   });
   it('answers /podInfo in the shape each apiserver decoded', () => {
@@ -194,6 +197,9 @@ describe('time machine wire shapes', () => {
     expect(podInfoBody('dockerMap', pod, node, '10.244.1.2', clock.now())).toMatchObject({ net: { NetworkSettings: { IPAddress: '10.244.1.2' } }, hello: { State: { Running: true } } });
     expect(podInfoBody('containerInfo', pod, node, '10.244.1.2', clock.now())).toMatchObject({ kind: 'PodContainerInfo', apiVersion: 'v1beta1', containerInfo: { hello: { podIP: '10.244.1.2' } } });
     expect(podInfoBody('statusResult', pod, node, '10.244.1.2', clock.now())).toMatchObject({ kind: 'PodStatusResult', apiVersion: 'v1beta1', state: { status: 'Running', host: 'node-1', podIP: '10.244.1.2' } });
+    // A pod that ran once: its containers have exited with code 0.
+    expect(podInfoBody('dockerMap', pod, node, '10.244.1.2', clock.now(), clock.now())).toMatchObject({ hello: { State: { Running: false, ExitCode: 0 } } });
+    expect(podInfoBody('map', pod, node, '10.244.1.2', clock.now(), clock.now())).toMatchObject({ hello: { state: { termination: { exitCode: 0 } } } });
   });
   it('writes pod status as the kubelet of each version did', () => {
     const b1 = withPodStatus(fixture('v1beta1-pod.json'), 'v1beta1', 'v0.14', node, '10.244.1.5', 'Running', clock);
