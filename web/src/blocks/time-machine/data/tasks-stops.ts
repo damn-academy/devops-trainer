@@ -162,14 +162,14 @@ export const TASK_STOPS: TaskFacts[] = [
         source: BLOB('v0.9.0', 'pkg/kubectl/cmd/rollingupdate.go'),
       },
       {
-        version: 'v0.16',
+        version: 'v0.17',
         change: bi(
-          'Команда называется kubectl rolling-update (переименована в v0.15) и с v0.16 умеет заменить только образ флагом --image; флаг --rollback добавлен в v0.17.',
-          'The command is called kubectl rolling-update (renamed in v0.15) and from v0.16 can replace just the image with --image; the --rollback flag was added in v0.17.',
+          'Команда называется kubectl rolling-update (переименована в v0.15). Флаг --image, которым заменяют только образ, появился в v0.16, но выкатка с ним завершалась ошибкой конфликта; с v0.17 он работает, и добавлен флаг --rollback.',
+          'The command is called kubectl rolling-update (renamed in v0.15). The --image flag, which replaces just the image, appeared in v0.16, but a rollout with it failed with a conflict error; from v0.17 it works, and the --rollback flag was added.',
         ),
         command: 'kubectl rolling-update web --image=nginx:1.9',
         features: ['kubectl-rolling-update'],
-        source: BLOB('v0.16.0', 'pkg/kubectl/cmd/rollingupdate.go'),
+        source: BLOB('v0.17.0', 'pkg/kubectl/cmd/rollingupdate.go'),
       },
       {
         version: 'v1.2',

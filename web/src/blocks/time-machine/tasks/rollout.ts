@@ -1,11 +1,14 @@
 // Task "rollout": put out a new image of a web server and roll it back.
 // Stops: kubecfg rollingupdate (v0.2), kubectl rollingupdate with a second
-// controller (v0.9), kubectl rolling-update --image (v0.16), the Deployment
+// controller (v0.9), kubectl rolling-update --image (v0.17), the Deployment
 // rolled out by the server and kubectl rollout undo (v1.2), kubectl set image
 // and rollout status (v1.3), apps/v1 (v1.9, unchanged to this day).
-// verified: false for the v0.9, v0.16 and v1.3 stops: no build of those
-// versions yet; the commands and flags come from the v0.9.0, v0.16.0 and
-// v1.3.0 trees. The v1.9 error is recorded on the v1.6 build.
+// The commands and flags come from the v0.9.0, v0.17.0 and v1.3.0 trees and
+// were run on those builds. --image first appeared in v0.16, but there
+// addDeploymentKeyToReplicationController in pkg/kubectl/cmd/rollingupdate.go
+// updated the old controller twice from the same stale copy, so the second
+// update always failed with a conflict; v0.17 retries with a fresh copy.
+// The v1.9 error is recorded on the v1.6 build.
 
 import { bi } from '../../../core/i18n';
 import type { Goal, Task, TaskFile } from './types';
@@ -143,12 +146,12 @@ export const ROLLOUT: Task = {
       ],
     },
     {
-      // verified: false — no v0.16 build yet; --image, run-container and its run-container label are read from the v0.16.0 tree.
-      version: 'v0.16',
+      // --image, run-container and its run-container label: the v0.17.0 tree.
+      version: 'v0.17',
       title: bi('kubectl rolling-update --image', 'kubectl rolling-update --image'),
       explain: bi(
-        'В v0.15 команду переименовали в kubectl rolling-update, а в v0.16 она научилась менять только образ, без второго манифеста (флаг --image). Второй контроллер kubectl создаёт сам: копирует шаблон старого, ставит новый образ и добавляет метку deployment со значением хеша шаблона, чтобы селекторы не пересекались. В конце kubectl удаляет старый контроллер и даёт новому прежнее имя web. Выкатку по-прежнему ведёт клиент, а прерванную выкатку откатывают той же командой с флагом --rollback.',
-        'In v0.15 the command was renamed kubectl rolling-update, and in v0.16 it learned to change just the image, without a second manifest (the --image flag). kubectl creates the second controller itself: it copies the old one’s template, sets the new image and adds a deployment label holding a hash of the template, so that the selectors do not overlap. At the end kubectl deletes the old controller and gives the new one the old name web. The client still drives the rollout, and the --rollback flag reverts an interrupted one.',
+        'В v0.15 команду переименовали в kubectl rolling-update. Флаг --image, с которым она меняет только образ без второго манифеста, появился в v0.16, но там выкатка завершалась ошибкой «the resource was updated»: kubectl дважды обновлял старый контроллер из одной и той же устаревшей копии. В v0.17 это исправили. Второй контроллер kubectl создаёт сам: копирует шаблон старого, ставит новый образ и добавляет метку deployment со значением хеша шаблона, чтобы селекторы не пересекались. В конце kubectl удаляет старый контроллер и даёт новому прежнее имя web. Выкатку по-прежнему ведёт клиент, а прерванную выкатку с v0.17 откатывают той же командой с флагом --rollback.',
+        'In v0.15 the command was renamed kubectl rolling-update. The --image flag, which changes just the image without a second manifest, appeared in v0.16, but there the rollout failed with "the resource was updated": kubectl updated the old controller twice from the same stale copy. v0.17 fixed this. kubectl creates the second controller itself: it copies the old one’s template, sets the new image and adds a deployment label holding a hash of the template, so that the selectors do not overlap. At the end kubectl deletes the old controller and gives the new one the old name web. The client still drives the rollout, and from v0.17 the --rollback flag of the same command reverts an interrupted one.',
       ),
       files: [],
       commands: [
@@ -163,8 +166,8 @@ export const ROLLOUT: Task = {
         'Changing the image no longer needs a second manifest with a hand-made version label: kubectl builds the new controller itself and gives it back the old name, so scripts that refer to the controller web keep working.',
       ),
       docs: [
-        { label: bi('Команда kubectl rolling-update в v0.16', 'The kubectl rolling-update command in v0.16'), url: 'https://github.com/kubernetes/kubernetes/blob/v0.16.0/docs/kubectl_rolling-update.md' },
-        { label: bi('Как kubectl ведёт выкатку (v0.16)', 'How kubectl drives the rollout (v0.16)'), url: 'https://github.com/kubernetes/kubernetes/blob/v0.16.0/pkg/kubectl/rolling_updater.go' },
+        { label: bi('Команда kubectl rolling-update в v0.17', 'The kubectl rolling-update command in v0.17'), url: 'https://github.com/kubernetes/kubernetes/blob/v0.17.0/docs/kubectl_rolling-update.md' },
+        { label: bi('Как kubectl ведёт выкатку (v0.17)', 'How kubectl drives the rollout (v0.17)'), url: 'https://github.com/kubernetes/kubernetes/blob/v0.17.0/pkg/kubectl/rolling_updater.go' },
       ],
     },
     {
