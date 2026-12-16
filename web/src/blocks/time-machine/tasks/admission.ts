@@ -199,6 +199,7 @@ export const ADMISSION: Task = {
       files: [psp('extensions/v1beta1')],
       commands: pspCommands,
       goals: pspGoals,
+      needsFlag: '--runtime-config=extensions/v1beta1/podsecuritypolicy=true',
       easier: bi(
         'Правила хранятся объектом в API и меняются без перезапуска API-сервера, а системным компонентам можно выдать отдельную, более мягкую политику.',
         'The rules are stored as an API object and change without restarting the API server, and system components can be given a separate, looser policy.',
