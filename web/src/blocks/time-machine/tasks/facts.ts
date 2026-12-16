@@ -48,6 +48,9 @@ const LEGACY: Record<string, { v1beta1: string; v1beta3: string }> = {
 interface ResourceList { resources?: { name: string; kind?: string }[] }
 interface GroupList { groups?: { name: string; preferredVersion?: { groupVersion: string }; versions?: { groupVersion: string }[] }[] }
 
+/** The kinds of the core v1 group in v1.0. */
+const CORE_V1 = new Set(['Pod', 'ReplicationController', 'Service', 'Endpoints', 'Node', 'Namespace', 'Event', 'Secret', 'ServiceAccount', 'PersistentVolume', 'PersistentVolumeClaim', 'ResourceQuota', 'LimitRange', 'PodTemplate', 'ComponentStatus']);
+
 /** The resource name of a kind, as the API of v1.0 and v1.1 names it. */
 export function pluralOf(kind: string): string {
   const k = kind.toLowerCase();
@@ -78,6 +81,8 @@ export class Discovery {
 
   private async search(prefix: string, kind: string): Promise<string | null> {
     const r = await this.http('GET', prefix);
+    // v1.0 serves no resource list at /api/v1: the core kinds have fixed paths there.
+    if (r.status === 404 && prefix === '/api/v1') return CORE_V1.has(kind) ? `${prefix}/${pluralOf(kind)}` : null;
     if (r.status !== 200) return null;
     // Before v1.2 the resource list carries no kind field: match the plural name.
     const res = (r.body as ResourceList)?.resources?.find((x) => !x.name.includes('/') && (x.kind ? x.kind === kind : x.name === pluralOf(kind)));
