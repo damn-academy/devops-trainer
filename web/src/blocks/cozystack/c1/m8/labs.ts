@@ -13,7 +13,7 @@ import { BLOCK, S, VERIFIED, after, lab, src, text } from '../m7/shared';
 export const labBillingVm: Lesson = {
   id: 'cozystack-app-teams.lab-billing-vm',
   block: BLOCK,
-  title: bi('Лабораторная: машина с программой расчёта счетов', 'Lab: a machine with the invoicing program'),
+  title: bi('Лабораторная работа «Машина с программой расчёта счетов»', 'Lab: a machine with the invoicing program'),
   summary: bi(
     'От имени администратора тенанта `academy` вы заказываете системный диск из коллекции образов и пустой диск данных, собираете из них машину `billing` с описанием cloud-init, входите в гостевую систему через последовательную консоль, находите оба диска и запускаете веб-сервис программы на порту 8080.',
     'As the administrator of tenant `academy` you order a system disk from the image collection and an empty data disk, build the machine `billing` from them with a cloud-init description, log in to the guest through the serial console, find both disks and start the program’s web service on port 8080.',
@@ -33,7 +33,7 @@ export const labBillingVm: Lesson = {
     ),
     text(
       'what',
-      'Лабораторная работает от имени администратора тенанта `academy`. Сначала вы заполните заготовки двух дисков: системного `system` из образа `ubuntu-24.04` и пустого `data` на 3 ГиБ, и проследите, как CDI наполняет системный диск. Потом допишете заготовку машины `billing`: тип `u1.small`, оба диска и описание cloud-init, которое создаёт пользователя `learner`, кладёт страницу и файл настроек веб-сервера. Когда машина заработает, вы откроете её последовательную консоль командой `virtctl console`, войдёте как `learner`, найдёте отметку cloud-init и оба диска в выводе `lsblk`. В последней части вы без подсказки запустите в гостевой системе веб-сервер на порту 8080 и проверите его ответ изнутри машины. В гостевой системе вкладки работает небольшой Linux на основе Alpine, какой бы образ ни был указан у диска, поэтому команды в консоли — команды Alpine. Шаги и цели ждут вас в панели лабораторной слева.',
+      'Лабораторная работает от имени администратора тенанта `academy`. Сначала вы заполните заготовки двух дисков: системного `system` из образа `ubuntu-24.04` и пустого `data` на 3 ГиБ, и проследите, как CDI наполняет системный диск. Потом допишете заготовку машины `billing`: тип `u1.small`, оба диска и описание cloud-init, которое создаёт пользователя `learner`, кладёт страницу и файл настроек веб-сервера. Когда машина заработает, вы откроете её последовательную консоль командой `virtctl console`, войдёте как `learner`, найдёте отметку cloud-init и оба диска в выводе `lsblk`. В последней части вы без подсказки запустите в гостевой системе веб-сервер на порту 8080 и проверите его ответ изнутри машины. В гостевой системе вкладки работает небольшой Linux на основе Alpine, какой бы образ ни был указан у диска, поэтому команды в консоли — команды Alpine. Шаги и цели ждут вас в панели лабораторной слева.',
       'The lab acts as the administrator of tenant `academy`. First you will fill in the drafts of two disks, the system disk `system` from the image `ubuntu-24.04` and an empty `data` of 3 GiB, and watch CDI fill the system disk. Then you will complete the draft of the machine `billing`: the type `u1.small`, both disks and a cloud-init description that creates the user `learner` and puts a page and a web server config file in place. Once the machine is running, you will open its serial console with `virtctl console`, log in as `learner`, and find the cloud-init mark and both disks in the output of `lsblk`. In the last part you will start, with no hint, a web server on port 8080 in the guest and check its answer from inside the machine. The guest in the tab runs a small Alpine-based Linux whatever image the disk names, so the console commands are Alpine commands. The steps and the goals wait for you in the lab panel on the left.',
     ),
     lab('c1.billing-vm'),
@@ -57,7 +57,7 @@ export const labBillingVm: Lesson = {
 export const labBillingExternal: Lesson = {
   id: 'cozystack-app-teams.lab-billing-external',
   block: BLOCK,
-  title: bi('Лабораторная: машина отвечает снаружи', 'Lab: the machine answers from outside'),
+  title: bi('Лабораторная работа «Машина отвечает снаружи»', 'Lab: the machine answers from outside'),
   summary: bi(
     'От имени администратора тенанта `academy` вы открываете машине `billing` внешний адрес с портом 8080, получаете ответ веб-сервиса по этому адресу командой `curl`, а затем добавляете машине памяти сменой типа экземпляра и убеждаетесь, что изменение дошло до работающей машины без перезапуска.',
     'As the administrator of tenant `academy` you give the machine `billing` an external address with port 8080, get the web service’s answer at that address with `curl`, and then add memory to the machine by changing its instance type and make sure the change reached the running machine without a restart.',
@@ -84,13 +84,13 @@ export const labBillingExternal: Lesson = {
     ...after(
       text(
         'saw',
-        'Service `vm-instance-billing` сменил тип с ClusterIP на LoadBalancer и получил адрес из пула MetalLB, а `curl` по этому адресу вернул страницу, которую положил cloud-init. Порт 22 после этого снаружи закрыт: ваш список `[8080]` заменил список по умолчанию. Если команде нужен и SSH, она перечисляет оба порта.',
+        'Service `vm-instance-billing` сменил тип с ClusterIP на LoadBalancer и получил адрес из пула MetalLB, а `curl` по этому адресу вернул страницу, которую положил cloud-init. Порт 22 после этого снаружи закрыт, потому что ваш список `[8080]` заменил список по умолчанию. Если команде нужен и SSH, она перечисляет оба порта.',
         'The Service `vm-instance-billing` changed its type from ClusterIP to LoadBalancer and got an address from the MetalLB pool, and `curl` at that address returned the page cloud-init had put in place. Port 22 is closed from outside after that: your list `[8080]` replaced the default one. If the team needs SSH as well, it lists both ports.',
         'review',
       ),
       text(
         'saw-grow',
-        'Когда вы сменили тип на `u1.medium`, VMI сохранил имя, но получил 4 ГиБ памяти, а машина переехала на новый под `virt-launcher`: так режим LiveUpdate доносит рост памяти через живую миграцию. Веб-сервер в гостевой системе при этом продолжал отвечать, и условия RestartRequired не появилось. Если бы вы сменили тип обратно на `u1.small`, условие появилось бы, и память уменьшилась бы только после перезапуска.',
+        'Когда вы сменили тип на `u1.medium`, VMI сохранил имя, но получил 4 ГиБ памяти, а машина переехала на новый под `virt-launcher`: так режим LiveUpdate доносит рост памяти через живую миграцию. Веб-сервер в гостевой системе при этом продолжал отвечать, и условия RestartRequired не появилось. Если бы вы сменили тип обратно на `u1.small`, условие появилось бы, и память уменьшилась бы только после перезапуска.',
         'When you changed the type to `u1.medium`, the VMI kept its name but got 4 GiB of memory, and the machine moved to a new `virt-launcher` pod: that is how LiveUpdate mode carries growing memory through a live migration. The web server in the guest kept answering all the while, and no RestartRequired condition appeared. Had you changed the type back to `u1.small`, the condition would have appeared, and the memory would shrink only after a restart.',
         'review',
       ),

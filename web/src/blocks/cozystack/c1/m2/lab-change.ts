@@ -19,7 +19,7 @@ export const LAB_CHANGE_QUIZ: QuizItem[] = [
     options(
       [bi('Ready=False с ошибкой обновления, в которой webhook CloudNativePG пишет `can\'t shrink existing storage from 4Gi to 2Gi`', 'Ready=False with an upgrade error in which the CloudNativePG webhook says `can\'t shrink existing storage from 4Gi to 2Gi`'), bi('cozystack-api размер тома не сверяет, поэтому заказ принят. Отказ приходит позже, когда Helm пытается обновить объект Cluster, а база продолжает работать на томах прежнего размера.', 'cozystack-api does not check the volume size, so the order is accepted. The refusal comes later, when Helm tries to update the Cluster object, and the database keeps working on volumes of the old size.')],
       [bi('Ready=True: тома уменьшились', 'Ready=True: the volumes shrank'), bi('Том PersistentVolumeClaim в Kubernetes нельзя уменьшить, и CloudNativePG запрещает это заранее.', 'A PersistentVolumeClaim in Kubernetes cannot shrink, and CloudNativePG forbids it in advance.')],
-      [bi('Ничего: kubectl сразу отказал, и объект не изменился', 'Nothing: kubectl refused at once, and the object did not change'), bi('Объект приложения принят без ошибки: проверки размера на этом шаге нет.', 'The application object was accepted with no error: there is no size check at that step.')],
+      [bi('Ничего: kubectl сразу отказал, и объект не изменился', 'Nothing: kubectl refused at once, and the object did not change'), bi('Объект приложения принят без ошибки, потому что проверки размера на этом шаге нет.', 'The application object was accepted with no error: there is no size check at that step.')],
     ),
     ['cozy.cloudnative-pg', 'k8s.helm-release'],
   ),
@@ -31,7 +31,7 @@ Helm upgrade failed for release tenant-academy/postgres-orders with chart postgr
 export const labChangeApp: Lesson = {
   id: `${BLOCK}.lab-change-app`,
   block: BLOCK,
-  title: bi('Лабораторная: изменить работающее приложение', 'Lab: change a running application'),
+  title: bi('Лабораторная работа «Изменить работающее приложение»', 'Lab: change a running application'),
   summary: bi(
     'Вы увеличиваете размер экземпляра и тома у работающей базы `orders`, следите, как CloudNativePG по одному заменяет экземпляры и расширяет тома, проверяете, что база отвечала всё это время, а потом пробуете уменьшить том и находите, где и почему это отклонено.',
     'You raise the instance size and the volume of the running database `orders`, watch CloudNativePG replace the instances one at a time and grow the volumes, check that the database answered all along, and then try to shrink the volume and find where and why that is refused.',
@@ -51,7 +51,7 @@ export const labChangeApp: Lesson = {
     ),
     text(
       'what',
-      'Лабораторная работает от имени администратора тенанта academy. В тенанте работает база `orders` из двух экземпляров `t1.micro` с томами по 2 ГиБ, и в ней уже есть таблица с заказами. Вы запустите в терминале проверку, которая раз в секунду пишет в базу строку и печатает ответ, и оставите её работать. Потом допишете в заготовку манифеста больший размер экземпляра и том в 4 ГиБ, примените правку и будете следить за подами, HelmRelease и томами, пока база снова не станет Ready. Затем проверите по числу строк, сколько записей база приняла за время обновления. В конце без готовой команды попробуете уменьшить том до 2 ГиБ и найдёте, кто и с каким сообщением отклонил эту правку.',
+      'Лабораторная работает от имени администратора тенанта academy. В тенанте работает база `orders` из двух экземпляров `t1.micro` с томами по 2 ГиБ, и в ней уже есть таблица с заказами. Вы запустите в терминале проверку, которая раз в секунду пишет в базу строку и печатает ответ, и оставите её работать. Потом допишете в заготовку манифеста больший размер экземпляра и том в 4 ГиБ, примените правку и будете следить за подами, HelmRelease и томами, пока база снова не станет Ready. Затем проверите по числу строк, сколько записей база приняла за время обновления. В конце без готовой команды попробуете уменьшить том до 2 ГиБ и найдёте, кто и с каким сообщением отклонил эту правку.',
       'The lab acts as the administrator of tenant academy. The tenant runs the database `orders` with two `t1.micro` instances and 2 GiB volumes, and it already holds a table with orders. You will start a check in the terminal that writes a row to the database every second and prints the answer, and leave it running. Then you will fill a larger instance size and a 4 GiB volume into a draft manifest, apply the change and watch the pods, the HelmRelease and the volumes until the database is Ready again. After that you will count the rows to see how many writes the database took during the upgrade. Finally, with no ready command, you will try to shrink the volume to 2 GiB and find who refused that change and with what message.',
     ),
     lab('c1.change-app'),
@@ -64,7 +64,7 @@ export const labChangeApp: Lesson = {
       ),
       text(
         'saw-volume',
-        'Том вырос без пересоздания подов: класс хранения платформы разрешает расширять тома, и CloudNativePG увеличил заявки PersistentVolumeClaim на месте. Уменьшить том нельзя, и тут важно, где именно приходит отказ. Сервер cozystack-api размер тома не сверяет, поэтому `kubectl apply` ответил без ошибки. Отказ пришёл позже, когда контроллер Helm попытался обновить объект Cluster, а проверяющий webhook CloudNativePG его отклонил:',
+        'Том вырос без пересоздания подов: класс хранения платформы разрешает расширять тома, и CloudNativePG увеличил заявки PersistentVolumeClaim на месте. Уменьшить том нельзя, и тут важно, в каком месте приходит отказ. Сервер cozystack-api размер тома не сверяет, поэтому `kubectl apply` ответил без ошибки. Отказ пришёл позже, когда контроллер Helm попытался обновить объект Cluster, а проверяющий webhook CloudNativePG его отклонил:',
         'The volume grew without recreating the pods: the platform’s storage class allows volume expansion, and CloudNativePG enlarged the PersistentVolumeClaims in place. A volume cannot shrink, and what matters is where exactly the refusal comes. cozystack-api does not check the volume size, so `kubectl apply` answered without an error. The refusal came later, when the Helm controller tried to update the Cluster object and the CloudNativePG validating webhook refused it:',
         'review',
       ),

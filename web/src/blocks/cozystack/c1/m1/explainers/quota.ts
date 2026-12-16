@@ -34,11 +34,12 @@ export function cpuQ(x: number): string {
 }
 /** Memory in MiB as a quantity: 512Mi, 4Gi. */
 export function memQ(mi: number): string {
+  if (mi === 0) return '0';
   return mi % 1024 === 0 ? `${mi / 1024}Gi` : `${mi}Mi`;
 }
 const cpuRu = (x: number) => num(x, 2).ru;
 const cpuEn = (x: number) => num(x, 2).en;
-/** «1 процессор», «2 процессора», «5 процессоров», «0,75 процессора». */
+/** «1 процессор», «2 процессора», «5 процессоров», «0,75 процессора». */
 function procRu(x: number): string {
   const n = cpuRu(x);
   if (!Number.isInteger(x)) return `${n} процессора`;
@@ -162,8 +163,8 @@ export function quotaRun(p: Params, broken: Set<string>): Frame<QuotaState>[] {
     if (want > left) {
       const msg = `The Tenant "sandbox" is invalid:\n* spec.resourceQuotas[cpu]: Forbidden: requested ${cpuQ(want)} exceeds the remaining "cpu" quota of ${cpuQ(left)} of the tenant owning namespace tenant-academy (it allows ${cpuQ(a.cpu)}, ${cpuQ(a.given.cpu)} already allocated to other sub-tenants, ${cpuQ(a.used.cpu)} currently in use by its pool); a tenant may not be granted more quota than its nearest ancestor bounding a resource has left`;
       push('refused', cap(
-        `Сервер cozystack-api проверяет квоту дочернего тенанта сразу, при создании объекта. Остаток academy равен ${procRu(a.cpu)} квоты без ${procRu(a.given.cpu)}, выданных teama, и без ${procRu(a.used.cpu)}, занятых своими приложениями, то есть ${procRu(left)}. Запрошено больше, поэтому объект отклонён, а сообщение называет остаток.`,
-        `The server cozystack-api checks a child tenant’s quota at once, when the object is created. What academy has left is ${procEn(a.cpu)} of quota minus the ${procEn(a.given.cpu)} given to teama and the ${procEn(a.used.cpu)} its own applications use, that is ${procEn(left)}. More was asked for, so the object is refused, and the message names what is left.`,
+        `Сервер cozystack-api проверяет квоту дочернего тенанта при создании объекта. Остаток academy равен ${procRu(a.cpu)} квоты без ${procRu(a.given.cpu)}, выданных teama, и без ${procRu(a.used.cpu)}, занятых подами academy, то есть ${procRu(left)}. Запрошено больше, и объект отклонён, а сообщение называет остаток.`,
+        `The server cozystack-api checks a child tenant’s quota when the object is created. Academy has ${procEn(a.cpu)} of quota minus the ${procEn(a.given.cpu)} given to teama and the ${procEn(a.used.cpu)} its pods use, that is ${procEn(left)} left. More was asked for, so the object is refused, and the message names the remainder.`,
       ), 'api', { order: 'refused', at: 'api', from: 'admin', card: ['Tenant sandbox', 'Forbidden'], out: ['$ kubectl apply -f tenant-sandbox.yaml', msg, '[exit code 1]'] }, {
         tool: `$ kubectl apply -f tenant-sandbox.yaml\n${msg}`,
         note: cap('Дочерний тенант отклонён при создании: объекта нет, HelmRelease не появился.', 'The child tenant was refused at creation: there is no object and no HelmRelease.'),
@@ -215,19 +216,19 @@ export function quotaRun(p: Params, broken: Set<string>): Frame<QuotaState>[] {
       const evLine = `Warning   FailedCreate   job/${job}   ${ev}`;
       push(`refused-${i}`, i === 1
         ? cap(
-          `Оператор создаёт задание ${job}, чтобы подготовить первый экземпляр, но его под просит ${procRu(preset.cpu)}, а в ${where} свободно только ${procRu(Math.max(0, avail.cpu))}. ResourceQuota ${quota} не пропускает под, оператор повторяет попытку, а Cluster остаётся в состоянии «Setting up primary» без единого пода.`,
-          `The operator creates the job ${job} to prepare the first instance, but its pod asks for ${procEn(preset.cpu)}, while ${where} has only ${procEn(Math.max(0, avail.cpu))} free. The ResourceQuota ${quota} does not let the pod in, the operator retries, and the Cluster stays in “Setting up primary” without a single pod.`,
+          `Оператор создаёт задание ${job} для первого экземпляра, но его под просит ${procRu(preset.cpu)}, а в ${where} свободно только ${procRu(Math.max(0, avail.cpu))}. ResourceQuota ${quota} не пропускает под, и Cluster остаётся в состоянии «Setting up primary» без единого пода.`,
+          `The operator creates the job ${job} for the first instance, but its pod asks for ${procEn(preset.cpu)}, while ${where} has only ${procEn(Math.max(0, avail.cpu))} free. The ResourceQuota ${quota} does not let the pod in, and the Cluster stays in “Setting up primary” without a single pod.`,
         )
         : cap(
-          `Для экземпляра номер ${i} оператор создаёт задание ${job}, но свободно уже только ${procRu(Math.max(0, avail.cpu))}, а под просит ${procRu(preset.cpu)}. Квота ${quota} отказывает этому поду, хотя ${i === 2 ? 'первый экземпляр' : 'предыдущие экземпляры'} уже работает: квота проверяет каждый под отдельно, в момент его создания.`,
+          `Для экземпляра номер ${i} оператор создаёт задание ${job}, но свободно уже только ${procRu(Math.max(0, avail.cpu))}, а под просит ${procRu(preset.cpu)}. Квота ${quota} отказывает этому поду, хотя ${i === 2 ? 'первый экземпляр уже работает' : 'предыдущие экземпляры уже работают'}: квота проверяет каждый под отдельно, в момент его создания.`,
           `For instance number ${i} the operator creates the job ${job}, but only ${procEn(Math.max(0, avail.cpu))} is free by now, while the pod asks for ${procEn(preset.cpu)}. The quota ${quota} refuses this pod, although ${i === 2 ? 'the first instance' : 'the earlier instances'} already ${i === 2 ? 'runs' : 'run'}: the quota checks every pod on its own, when it is created.`,
         ), where, { pods: [...pods], at: where, from: 'cnpg', card: [`pod ${job}`, 'exceeded quota'], out: [`$ kubectl get events -n ${ns} | grep -i quota`, evLine] });
       const fail = `Helm install failed for release ${ns}/postgres-reports with chart ${CHART}: timeout waiting for: [Cluster/${ns}/postgres-reports status: 'InProgress']`;
       const wl = pods.some((x) => x.ok) ? 'WorkloadsReady=True WorkloadMonitorCheck: All workloads are operational' : 'WorkloadsReady=False WorkloadMonitorCheck: One or more workloads are not operational';
       push('timeout', pods.some((x) => x.ok)
         ? cap(
-          'Через 10 минут контроллер Helm перестаёт ждать, пока Cluster соберёт все экземпляры, и установка завершается ошибкой: Ready и Released становятся False. При этом WorkloadsReady равно True, потому что WorkloadMonitor базы требует хотя бы одного работающего экземпляра. Приложение работает без реплики, а причину показывают только события.',
-          'After 10 minutes the Helm controller stops waiting for the Cluster to gather all its instances, and the install fails: Ready and Released become False. WorkloadsReady is True all the same, because the database’s WorkloadMonitor needs at least one working instance. The application works without a replica, and only the events show the cause.',
+          'Через 10 минут контроллер Helm перестаёт ждать, пока Cluster соберёт все экземпляры, и установка завершается ошибкой: Ready и Released становятся False. WorkloadsReady остаётся True, потому что базе хватает одного работающего экземпляра, и причину видно только в событиях.',
+          'After 10 minutes the Helm controller stops waiting for the Cluster to gather all its instances, and the install fails: Ready and Released become False. WorkloadsReady stays True, because one working instance is enough for the database, and only the events show the cause.',
         )
         : cap(
           'Через 10 минут контроллер Helm перестаёт ждать, и установка завершается ошибкой: Ready и Released становятся False с причиной InstallFailed, а WorkloadsReady остаётся False. В сообщении нет ни слова о квоте, поэтому искать причину нужно в событиях пространства имён.',
@@ -244,8 +245,8 @@ export function quotaRun(p: Params, broken: Set<string>): Frame<QuotaState>[] {
     pods.push({ name: `postgres-reports-${i}`, tenant: where, cpu: preset.cpu, mem: preset.mem, ok: true });
     const after = where === 'academy' ? free(bar).cpu : bar.cpu - bar.used.cpu;
     push(`pod-${i}`, cap(
-      `${i === 1 ? 'Под задания initdb готовит первый экземпляр, и затем оператор запускает' : 'Оператор запускает реплику'} postgres-reports-${i}. Квота пропускает под: ему нужно ${procRu(preset.cpu)}, а свободно было ${procRu(avail.cpu)}. Теперь в ${where} свободно ${procRu(after)}, а том 2 ГиБ добавился к хранилищу.`,
-      `${i === 1 ? 'The initdb job’s pod prepares the first instance, and then the operator starts' : 'The operator starts the replica'} postgres-reports-${i}. The quota lets the pod in: it needs ${procEn(preset.cpu)}, and ${procEn(avail.cpu)} was free. Now ${where} has ${procEn(after)} free, and a 2 GiB volume was added to the storage.`,
+      `${i === 1 ? 'Под задания initdb готовит первый экземпляр, и затем оператор запускает' : 'Оператор запускает реплику'} postgres-reports-${i}. Квота пропускает под, потому что ему нужно ${procRu(preset.cpu)}, а свободно было ${procRu(avail.cpu)}. Теперь в ${where} свободно ${procRu(after)}, а том 2 ГиБ добавился к хранилищу.`,
+      `${i === 1 ? 'The initdb job’s pod prepares the first instance, and then the operator starts' : 'The operator starts the replica'} postgres-reports-${i}. The quota lets the pod in, because it needs ${procEn(preset.cpu)} and ${procEn(avail.cpu)} was free. Now ${where} has ${procEn(after)} free, and a 2 GiB volume was added to the storage.`,
     ), where, { [where]: bar, pods: [...pods], at: where, from: 'cnpg', card: [`postgres-reports-${i}`, `${cpuQ(preset.cpu)} CPU, ${memQ(preset.mem)}`], out: quotaOut({ ...out[out.length - 1].state, [where]: bar } as QuotaState, where) } as Partial<QuotaState>);
   }
   const ok = `Helm install succeeded for release ${ns}/postgres-reports.v1 with chart ${CHART}`;
@@ -384,15 +385,15 @@ export const quotaScene: Scene<QuotaState> = {
     { id: 'childCpu', label: bi('Квота процессора дочернего тенанта sandbox', 'CPU quota of the child tenant sandbox'), kind: 'range', default: 6, min: 1, max: 8, step: 1, group: bi('Заказ', 'The order'), when: (p) => p.order === 'tenant' },
   ],
   breaks: [
-    { id: 'child-grew', label: bi('Суперадминистратор поднял квоту дочернего тенанта teama с 2 до 6 процессоров', 'A super-admin raised the quota of the child tenant teama from 2 to 6 CPUs') },
-    { id: 'own-full', label: bi('Кэш Redis cache и машина billing уже заняли в academy ещё 4,25 процессора', 'The Redis cache and the machine billing already use another 4.25 CPUs in academy') },
+    { id: 'child-grew', label: bi('Суперадминистратор поднял квоту дочернего тенанта teama с 2 до 6 процессоров', 'A super-admin raised the quota of the child tenant teama from 2 to 6 CPUs') },
+    { id: 'own-full', label: bi('Кэш Redis cache и машина billing уже заняли в academy ещё 4,25 процессора', 'The Redis cache and the machine billing already use another 4.25 CPUs in academy') },
   ],
   exclusiveBreaks: bi('ничего не сломано', 'nothing broken'),
   asks: [
     {
       id: 'child-grew',
       prompt: bi(
-        'Квоту дочернего тенанта teama подняли с 2 до 6 процессоров. У academy квота 8 процессоров, и база orders уже занимает 1 процессор. Администратор заказывает в academy Postgres reports из двух экземпляров t1.small, по 1 процессору на экземпляр. Что произойдёт?',
+        'Квоту дочернего тенанта teama подняли с 2 до 6 процессоров. У academy квота 8 процессоров, и база orders уже занимает 1 процессор. Администратор заказывает в academy Postgres reports из двух экземпляров t1.small, по 1 процессору на экземпляр. Что произойдёт?',
         'The quota of the child tenant teama was raised from 2 to 6 CPUs. Academy has a quota of 8 CPUs, and the database orders already uses 1 CPU. The administrator orders Postgres reports of two t1.small instances, 1 CPU each, in academy. What happens?',
       ),
       options: [
@@ -408,12 +409,12 @@ export const quotaScene: Scene<QuotaState> = {
         const ok = s.pods.filter((x) => x.ok).length;
         return s.pods.every((x) => x.ok) ? 'none' : ok === 0 ? 'first' : 'second';
       },
-      why: bi('Собственным приложениям academy остаётся квота без выданного детям: 8 − 6 = 2 процессора, и orders занимает из них 1. Первый под в оставшийся процессор помещается, второму места нет. Квота проверяет каждый под в момент его создания, поэтому заказ может остановиться на середине.', 'Academy’s own applications keep the quota minus what the children got: 8 − 6 = 2 CPUs, and orders uses 1 of them. The first pod fits into the remaining CPU, and there is no room for the second. The quota checks every pod when it is created, so an order can stop halfway.'),
+      why: bi('Собственным приложениям academy остаётся квота без выданного детям: 8 − 6 = 2 процессора, и orders занимает из них 1. Первый под в оставшийся процессор помещается, второму места нет. Квота проверяет каждый под в момент его создания, поэтому заказ может остановиться на середине.', 'Academy’s own applications keep the quota minus what the children got: 8 − 6 = 2 CPUs, and orders uses 1 of them. The first pod fits into the remaining CPU, and there is no room for the second. The quota checks every pod when it is created, so an order can stop halfway.'),
     },
     {
       id: 'tenant',
       prompt: bi(
-        'Суперадминистратор academy создаёт дочерний тенант sandbox и просит для него 6 из 8 процессоров academy, хотя 2 процессора уже выданы teama, а база orders занимает ещё 1. Что ответит платформа?',
+        'Суперадминистратор academy создаёт дочерний тенант sandbox и просит для него 6 из 8 процессоров academy, хотя 2 процессора уже выданы teama, а база orders занимает ещё 1. Что ответит платформа?',
         'A super-admin of academy creates the child tenant sandbox and asks for 6 of academy’s 8 CPUs for it, although 2 CPUs are already given to teama and the database orders uses 1 more. What will the platform answer?',
       ),
       options: [

@@ -39,7 +39,7 @@ export const M7_CONCEPTS: Concept[] = [
     'A Plan is a backup schedule for one application: the same application reference and BackupClass as a BackupJob, plus a cron expression in `schedule.cron`. When the scheduled time comes, the controller creates a new BackupJob itself.',
   ], { ru: ['Plan', 'расписание копий'], en: ['backup plan'] }),
   c('cozy.restore-job', 'backup-what-where', ['RestoreJob', 'RestoreJob'], [
-    'RestoreJob — заказ восстановления из объекта Backup. Без `targetApplicationRef` данные возвращаются в то же приложение и заменяют текущие, а с ним попадают в другое приложение того же вида в том же тенанте. Для Postgres в `options.recoveryTime` можно задать момент, на который нужно восстановить базу.',
+    'RestoreJob заказывает восстановление из объекта Backup. Без `targetApplicationRef` данные возвращаются в то же приложение и заменяют текущие, а с ним попадают в другое приложение того же вида в том же тенанте. Для Postgres в `options.recoveryTime` можно задать момент, на который нужно восстановить базу.',
     'A RestoreJob is an order to restore from a Backup object. Without `targetApplicationRef` the data goes back into the same application and replaces what is there; with it, the data goes into another application of the same kind in the same tenant. For Postgres, `options.recoveryTime` sets the moment to restore the database to.',
   ], { en: ['RestoreJobs'] }),
   c('cozy.velero', 'backup-what-where', ['Velero', 'Velero'], [

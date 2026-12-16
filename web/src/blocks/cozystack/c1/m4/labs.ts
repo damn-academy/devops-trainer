@@ -14,7 +14,7 @@ import { BLOCK, VERIFIED, after, lab, S, src, text } from './shared';
 export const labMariadb: Lesson = {
   id: 'cozystack-app-teams.lab-mariadb',
   block: BLOCK,
-  title: bi('Лабораторная: MariaDB для старой программы', 'Lab: MariaDB for the old program'),
+  title: bi('Лабораторная работа «MariaDB для старой программы»', 'Lab: MariaDB for the old program'),
   summary: bi(
     'От имени администратора тенанта academy вы дописываете заказ MariaDB `billing` с пользователем `app` и базой `invoices`, находите основной экземпляр и Service, через который пишут, достаёте пароль через `tenantsecrets`, подключаетесь клиентом `mysql` и создаёте таблицу счетов со строкой.',
     'As the administrator of tenant academy you finish the order of MariaDB `billing` with the user `app` and the database `invoices`, find the primary and the Service used for writes, get the password through `tenantsecrets`, connect with the `mysql` client and create an invoices table with a row.',
@@ -58,7 +58,7 @@ export const labMariadb: Lesson = {
 export const labClickhouse: Lesson = {
   id: 'cozystack-app-teams.lab-clickhouse',
   block: BLOCK,
-  title: bi('Лабораторная: ClickHouse для аналитики', 'Lab: ClickHouse for analytics'),
+  title: bi('Лабораторная работа «ClickHouse для аналитики»', 'Lab: ClickHouse for analytics'),
   summary: bi(
     'От имени администратора тенанта academy вы заказываете ClickHouse `analytics` с одним шардом в двух копиях и двумя пользователями, создаёте реплицируемую таблицу событий заказов, вставляете строки, считаете их запросом `count()` и добавляете третью реплику.',
     'As the administrator of tenant academy you order ClickHouse `analytics` with one shard in two copies and two users, create a replicated table of order events, insert rows, count them with a `count()` query and add a third replica.',

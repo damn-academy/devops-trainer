@@ -17,7 +17,7 @@ export const M8_FINAL_QUIZ: QuizItem[] = [
       { id: 'clone', left: bi('копия уже настроенного диска `system`', 'a copy of the already set-up disk `system`'), right: '`source.disk.name: system`' },
       { id: 'http', left: bi('образ поставщика по ссылке', 'a vendor image from a link'), right: '`source.http.url`' },
     ],
-    explain: bi('Источник диска задаёт, чем CDI наполнит том при создании; дальше диск живёт сам по себе.', 'A disk’s source sets what CDI fills the volume with on creation; after that the disk is on its own.'),
+    explain: bi('Источник диска задаёт, чем CDI наполнит том при создании, а дальше диск с источником больше не связан.', 'A disk’s source sets what CDI fills the volume with on creation, and after that the disk is no longer tied to its source.'),
     concepts: ['cozy.vmdisk', 'cozy.vm-image-collection'],
   },
   {
@@ -28,10 +28,10 @@ export const M8_FINAL_QUIZ: QuizItem[] = [
       'In the reference recording, for the machine `demo` with type `u1.small`, the command\n\n```\nkubectl get virtualmachineinstances.kubevirt.io -n tenant-academy vm-instance-demo -o jsonpath=\'{.status.phase} {.status.interfaces[0].ipAddress} {.spec.domain.cpu.cores} cores {.spec.domain.memory.guest}{"\\n"}\'\n```\n\nprinted `Running 10.244.0.140 1 cores 2Gi`. The team changed the type to `u1.medium`, and no RestartRequired condition appeared. What does the same command print a minute later?',
     ),
     options: [
-      { id: 'a', text: '`Running 10.244.0.140 1 cores 4Gi`', correct: true, why: bi('VMI сохраняет имя и адрес, а память растёт до 4 ГиБ через живую миграцию. Процессор у обоих типов один.', 'The VMI keeps its name and address, and memory grows to 4 GiB through live migration. Both types have one CPU.') },
-      { id: 'b', text: '`Running 10.244.0.140 2 cores 4Gi`', why: bi('У `u1.medium` тоже один процессор: тип отличается только памятью.', '`u1.medium` also has one CPU: the type differs only in memory.') },
+      { id: 'a', text: '`Running 10.244.0.140 1 cores 4Gi`', correct: true, why: bi('VMI сохраняет имя и адрес, а память растёт до 4 ГиБ через живую миграцию. Процессор у обоих типов один.', 'The VMI keeps its name and address, and memory grows to 4 GiB through live migration. Both types have one CPU.') },
+      { id: 'b', text: '`Running 10.244.0.140 2 cores 4Gi`', why: bi('У `u1.medium` тоже один процессор, и от `u1.small` этот тип отличается только памятью.', '`u1.medium` also has one CPU, and it differs from `u1.small` only in memory.') },
       { id: 'c', text: '`Running 10.244.0.140 1 cores 2Gi`', why: bi('Так было бы без режима LiveUpdate или при уменьшении памяти, но рост доходит до работающей машины.', 'That would be the case without LiveUpdate mode or for a memory reduction, but growth reaches the running machine.') },
-      { id: 'd', text: bi('`Error from server (NotFound)`: старая VMI удалена', '`Error from server (NotFound)`: the old VMI was deleted'), why: bi('При живой миграции меняется под `virt-launcher`, а объект VMI остаётся с прежним именем.', 'Live migration changes the `virt-launcher` pod, while the VMI object keeps its name.') },
+      { id: 'd', text: bi('`Error from server (NotFound)`, потому что старая VMI удалена', '`Error from server (NotFound)`, because the old VMI was deleted'), why: bi('При живой миграции меняется под `virt-launcher`, а объект VMI остаётся с прежним именем.', 'Live migration changes the `virt-launcher` pod, while the VMI object keeps its name.') },
     ],
     concepts: ['cozy.live-update', 'cozy.instance-type'],
   },
@@ -66,7 +66,7 @@ export const M8_FINAL_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('Поставить `runStrategy: Halted`, дождаться, пока VMI пропадёт, и вернуть `Always`', 'Set `runStrategy: Halted`, wait for the VMI to disappear, and set `Always` back'), bi('Перезапуск применяет все изменения, которые ждали загрузки.', 'The restart applies all the changes that waited for a boot.')],
-      [bi('Удалить и заново создать приложение VMInstance', 'Delete and recreate the VMInstance application'), bi('Так тоже сработает, но это лишний риск: перезапуска полем `runStrategy` достаточно.', 'That works too, but it is an extra risk: a restart through `runStrategy` is enough.')],
+      [bi('Удалить и заново создать приложение VMInstance', 'Delete and recreate the VMInstance application'), bi('Так тоже сработает, но риск здесь лишний, потому что перезапуска полем `runStrategy` достаточно.', 'That works too, but it is an extra risk: a restart through `runStrategy` is enough.')],
       [bi('Ничего: KubeVirt применит изменение живой миграцией', 'Nothing: KubeVirt applies the change through live migration'), bi('Живая миграция переносит машину как есть; список дисков гостевая система читает только при загрузке.', 'Live migration moves the machine as it is; the guest reads the disk list only at boot.')],
     ),
     ['cozy.restart-required'],

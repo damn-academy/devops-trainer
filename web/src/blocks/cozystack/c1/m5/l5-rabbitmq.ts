@@ -44,7 +44,7 @@ export const RABBIT_QUIZ: QuizItem[] = [
     options(
       [bi('в секрете `rabbitmq-jobs-billing-credentials` через `tenantsecrets`', 'in the secret `rabbitmq-jobs-billing-credentials` through `tenantsecrets`'), bi('Чарт генерирует пароль и кладёт его вместе с именем пользователя в этот секрет, а секрет помечен как доступный тенанту.', 'The chart generates the password and puts it into this secret together with the user name, and the secret is marked as available to the tenant.')],
       [bi('выпустит запросом `mint` к Credentials API', 'it mints one with a `mint` request to the Credentials API'), bi('Credentials API в 1.8.0 есть только у Postgres.', 'In 1.8.0 only Postgres has the Credentials API.')],
-      [bi('никак: без пароля в заказе пользователь не создаётся', 'nowhere: without a password in the order the user is not created'), bi('Пользователь создаётся, а пароль для него генерирует чарт.', 'The user is created, and the chart generates a password for it.')],
+      [bi('никак, потому что без пароля в заказе пользователь не создаётся', 'nowhere, because without a password in the order the user is not created'), bi('Пользователь создаётся, а пароль для него генерирует чарт.', 'The user is created, and the chart generates a password for it.')],
     ),
     ['cozy.rabbitmq', 'cozy.app-credentials-secret'],
   ),

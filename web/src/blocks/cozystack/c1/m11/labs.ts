@@ -12,7 +12,7 @@ import { S, after, lab, lesson, src, text } from '../m10/shared';
 
 export const labFrontGit = lesson({
   slug: 'lab-front-git',
-  title: bi('Лабораторная: фронтенд из Git', 'Lab: the frontend from Git'),
+  title: bi('Лабораторная работа «Фронтенд из Git»', 'Lab: the frontend from Git'),
   summary: bi(
     'Вы ставите Flux в кластер front, направляете его на репозиторий команды, меняете число подов фронтенда коммитом и видите, как Flux возвращает число, которое поменяли в кластере руками.',
     'You install Flux in cluster front, point it at the team’s repository, change the number of frontend pods with a commit and watch Flux restore a number that was changed in the cluster by hand.',
@@ -53,7 +53,7 @@ export const labFrontGit = lesson({
 
 export const labDbGit = lesson({
   slug: 'lab-db-git',
-  title: bi('Лабораторная: база из Git', 'Lab: a database from Git'),
+  title: bi('Лабораторная работа «База из Git»', 'Lab: a database from Git'),
   summary: bi(
     'Вы кладёте манифест Postgres `audit` в репозиторий команды, и Flux из кластера front заказывает базу в тенанте academy с правами его администратора; затем вы удаляете файл и видите, что вместе с ним удалилось приложение.',
     'You put the manifest of Postgres `audit` into the team’s repository, and Flux in cluster front orders the database in tenant academy with its administrator’s rights; then you delete the file and see that the application went with it.',

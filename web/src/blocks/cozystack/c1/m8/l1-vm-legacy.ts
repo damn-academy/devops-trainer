@@ -47,8 +47,8 @@ spec:
   storageClass: replicated`,
     bug: [10],
     why: {
-      10: bi('Образы коллекции занимают 20 ГиБ, а копия не может быть меньше оригинала. Диску нужно `storage: 20Gi` или больше.', 'Collection images take 20 GiB, and a copy cannot be smaller than the original. The disk needs `storage: 20Gi` or more.'),
-      9: bi('Имя верное: `ubuntu-24.04` есть в коллекции образов 1.8.0.', 'The name is right: `ubuntu-24.04` is in the 1.8.0 image collection.'),
+      10: bi('Образы коллекции занимают 20 ГиБ, а копия не может быть меньше оригинала. Диску нужно `storage: 20Gi` или больше.', 'Collection images take 20 GiB, and a copy cannot be smaller than the original. The disk needs `storage: 20Gi` or more.'),
+      9: bi('Имя верное, потому что `ubuntu-24.04` есть в коллекции образов 1.8.0.', 'The name is right, because `ubuntu-24.04` is in the 1.8.0 image collection.'),
       11: bi('`replicated` — обычный класс хранения для дисков машин, с ним всё в порядке.', '`replicated` is the usual storage class for machine disks, and it is fine.'),
     },
     concepts: ['cozy.vm-image-collection'],
@@ -147,13 +147,13 @@ export const vmLegacy: Lesson = {
   sections: [
     text(
       'hook',
-      'Счета клиентам «Веллум» выставляет старой программой расчёта счетов. Её поставщик выпускает только пакет для Linux, программа хранит данные в своих файлах и отдаёт отчёты по HTTP на порту 8080, и переписывать её под контейнеры никто не будет. Команда «Заказы» переносит её в свой тенант на виртуальной машине `billing`. Урок объясняет, из каких дисков собрать такую машину и как настроить её гостевую систему при первом запуске без ручной работы в консоли.',
+      'Счета клиентам «Веллум» выставляет старой программой расчёта счетов. Её поставщик собирает только пакет для Linux, программа хранит данные в своих файлах и отдаёт отчёты по HTTP на порту 8080, и переписывать её под контейнеры никто не будет. Команда «Заказы» переносит её в свой тенант на виртуальной машине `billing`. Урок объясняет, из каких дисков собрать такую машину и как настроить её гостевую систему при первом запуске без ручной работы в консоли.',
       'Vellum bills its customers with an old invoicing program. Its vendor ships only a Linux package, the program keeps its data in its own files and serves reports over HTTP on port 8080, and nobody is going to rewrite it for containers. The Orders team moves it into its tenant on a virtual machine `billing`. This lesson explains which disks make up such a machine and how to set up its guest system on the first boot without manual work in the console.',
       'hook',
     ),
     text(
       'remind',
-      'Напомним курс [«Основы Cozystack»](#/lesson/cozystack-fundamentals.vm-disk): виртуальная машина в Cozystack складывается из дисков [[cozy.vmdisk|VMDisk]], которые наполняет CDI, и самой машины [[cozy.vminstance|VMInstance]], которая для Kubernetes работает подом `virt-launcher`. Там диск качали по ссылке из интернета. Команде удобнее брать системный диск из [[cozy.vm-image-collection|коллекции образов]]: администратор платформы один раз загружает в пространство имён `cozy-public` готовые образы Ubuntu, Debian, Rocky Linux, AlmaLinux, CentOS Stream и openSUSE, и диск из коллекции получает копию образа за секунды. Образы коллекции занимают 20 ГиБ, поэтому диск из неё не может быть меньше.',
+      'Напомним курс [«Основы Cozystack»](#/lesson/cozystack-fundamentals.vm-disk): виртуальная машина в Cozystack складывается из дисков [[cozy.vmdisk|VMDisk]], которые наполняет CDI, и самой машины [[cozy.vminstance|VMInstance]], которая для Kubernetes работает подом `virt-launcher`. Там диск качали по ссылке из интернета. Команде удобнее брать системный диск из [[cozy.vm-image-collection|коллекции образов]]: администратор платформы один раз загружает в пространство имён `cozy-public` готовые образы Ubuntu, Debian, Rocky Linux, AlmaLinux, CentOS Stream и openSUSE, и диск из коллекции получает копию образа за секунды. Образы коллекции занимают 20 ГиБ, поэтому диск из неё не может быть меньше.',
       'Recall the course [Cozystack fundamentals](#/lesson/cozystack-fundamentals.vm-disk): a virtual machine in Cozystack is made of [[cozy.vmdisk|VMDisk]] disks, which CDI fills, and the machine itself, a [[cozy.vminstance|VMInstance]], which runs as a `virt-launcher` pod to Kubernetes. There the disk was downloaded from a link on the internet. It is handier for a team to take the system disk from the [[cozy.vm-image-collection|image collection]]: the platform administrator loads ready images of Ubuntu, Debian, Rocky Linux, AlmaLinux, CentOS Stream and openSUSE once into the namespace `cozy-public`, and a disk from the collection gets a copy of the image within seconds. Collection images take 20 GiB, so a disk from it cannot be smaller.',
     ),
     text(
@@ -170,7 +170,7 @@ export const vmLegacy: Lesson = {
     ),
     text(
       'cloud-init',
-      'Гостевую систему нужно настроить: завести пользователя, положить файлы, выполнить первые команды. Делать это руками в консоли каждой новой машины долго, и шаги легко забыть. Образы коллекции содержат [[cozy.cloud-init|cloud-init]], программу, которая при первом запуске системы читает описание в формате `#cloud-config` и выполняет его. В Cozystack описание передают полем `cloudInit` машины, а ключи SSH — отдельным полем `sshKeys`. Вот машина `billing` с обоими дисками и описанием, которое создаёт пользователя `learner`, кладёт страницу для веб-сервиса и оставляет отметку о том, что настройка прошла:',
+      'Гостевую систему нужно настроить, то есть завести пользователя, положить файлы и выполнить первые команды. Делать это руками в консоли каждой новой машины долго, и шаги легко забыть. Образы коллекции содержат [[cozy.cloud-init|cloud-init]], программу, которая при первом запуске системы читает описание в формате `#cloud-config` и выполняет его. В Cozystack описание передают полем `cloudInit` машины, а ключи SSH — отдельным полем `sshKeys`. Вот машина `billing` с обоими дисками и описанием, которое создаёт пользователя `learner`, кладёт страницу для веб-сервиса и оставляет отметку о том, что настройка прошла:',
       'The guest system needs setting up: a user, some files, the first commands. Doing this by hand in the console of every new machine is slow, and steps are easy to forget. The collection images include [[cozy.cloud-init|cloud-init]], a program that reads a `#cloud-config` description on the system’s first boot and carries it out. In Cozystack the description is passed in the machine’s `cloudInit` field, and SSH keys in the separate `sshKeys` field. Here is the machine `billing` with both disks and a description that creates the user `learner`, puts a page in place for the web service and leaves a mark that the setup ran:',
     ),
     figure('vm', VM),
@@ -183,7 +183,7 @@ export const vmLegacy: Lesson = {
     quiz('check-seed', 'cozy.q.c1-m8-seed'),
     text(
       'size',
-      'Размер машины задаёт [[cozy.instance-type|тип экземпляра]]. По умолчанию это `u1.medium`, один процессор и 4 ГиБ памяти; программе расчёта счетов хватит `u1.small`, одного процессора и 2 ГиБ памяти. Ресурсы машины учитываются в квоте тенанта так же, как ресурсы подов. Если ни один тип не подходит, вместо `instanceType` можно задать раздел `resources` с целым числом процессоров и объёмом памяти, но типы удобнее: по имени понятно, сколько машина занимает, и их легко сравнивать.',
+      'Размер машины задаёт [[cozy.instance-type|тип экземпляра]]. По умолчанию это `u1.medium`, один процессор и 4 ГиБ памяти; программе расчёта счетов хватит `u1.small`, одного процессора и 2 ГиБ памяти. Ресурсы машины учитываются в квоте тенанта так же, как ресурсы подов. Если ни один тип не подходит, вместо `instanceType` можно задать раздел `resources` с целым числом процессоров и объёмом памяти, но типы удобнее: по имени понятно, сколько машина занимает, и их легко сравнивать.',
       'The machine’s size is set by an [[cozy.instance-type|instance type]]. The default is `u1.medium`, one CPU and 4 GiB of memory; `u1.small`, one CPU and 2 GiB of memory, is enough for the invoicing program. The machine’s resources count against the tenant’s quota just as pod resources do. If no type fits, a `resources` section with a whole number of CPUs and an amount of memory can replace `instanceType`, but types are handier: the name tells how much the machine takes, and they are easy to compare.',
     ),
     ...more(
@@ -194,7 +194,7 @@ export const vmLegacy: Lesson = {
       ),
     ),
     summary(
-      'Машину под старую программу собирают из нескольких дисков: системный берут из коллекции образов полем `source.image.name` (не меньше 20 ГиБ), а диск данных заказывают пустым, без `source`, чтобы систему можно было пересоздать отдельно от данных. Порядок в `disks` задаёт порядок загрузки, а `bus` — устройство, которым диск видит гостевая система. Гостевую систему при первом запуске настраивает cloud-init по описанию из поля `cloudInit`; чтобы применить изменённое описание заново, меняют `cloudInitSeed`. Размер машины задаёт тип экземпляра, по умолчанию `u1.medium`.',
+      'Машину под старую программу собирают из нескольких дисков: системный берут из коллекции образов полем `source.image.name` (не меньше 20 ГиБ), а диск данных заказывают пустым, без `source`, чтобы систему можно было пересоздать отдельно от данных. Порядок в `disks` задаёт порядок загрузки, а `bus` — устройство, которым диск видит гостевая система. Гостевую систему при первом запуске настраивает cloud-init по описанию из поля `cloudInit`; чтобы применить изменённое описание заново, меняют `cloudInitSeed`. Размер машины задаёт тип экземпляра, по умолчанию `u1.medium`.',
       'A machine for an old program is built from several disks: the system disk comes from the image collection through `source.image.name` (no less than 20 GiB), and the data disk is ordered empty, without `source`, so that the system can be recreated separately from the data. The order in `disks` sets the boot order, and `bus` sets the device the guest sees the disk as. On the first boot cloud-init sets up the guest from the description in the `cloudInit` field; to apply a changed description again, change `cloudInitSeed`. The machine’s size is set by an instance type, `u1.medium` by default.',
     ),
   ],

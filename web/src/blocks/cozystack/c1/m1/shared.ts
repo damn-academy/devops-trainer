@@ -29,7 +29,6 @@ export const concept = (id: string, introducedIn: string, term: [string, string]
   ...(forms ? { forms } : {}),
 });
 
-const docs = (title: string, path: string): SourceLink => ({ title: `${title} — Cozystack documentation v1.8`, url: `https://cozystack.io/docs/v1.8/${path}` });
 const gh = (title: string, path: string): SourceLink => ({ title: `${title} — Cozystack v1.8.0 source`, url: `https://github.com/cozystack/cozystack/tree/v1.8.0/${path}` });
 const ext = (title: string, url: string): SourceLink => ({ title, url });
 
