@@ -324,9 +324,15 @@ export interface ShareShot {
   key: string;
 }
 
+/**
+ * Bump to take every picture again on the next deploy, after a change to the
+ * look of the site that the titles and descriptions do not show.
+ */
+export const SHARE_PICTURE_STYLE = 1;
+
 export function shareShots(entries: ShareEntry[]): ShareShot[] {
   return entries.flatMap((e) =>
-    SHARE_LANGS.map((l) => ({ route: e.route, lang: l, image: `${sharePath(e.route, l).slice(1)}og.jpg`, key: hash(`${e.route}\n${l}\n${e.title[l]}\n${e.description[l]}`) })),
+    SHARE_LANGS.map((l) => ({ route: e.route, lang: l, image: `${sharePath(e.route, l).slice(1)}og.jpg`, key: hash(`${SHARE_PICTURE_STYLE}\n${e.route}\n${l}\n${e.title[l]}\n${e.description[l]}`) })),
   );
 }
 

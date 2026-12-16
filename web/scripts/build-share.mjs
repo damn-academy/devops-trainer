@@ -17,7 +17,8 @@
 // Env: SHARE_BASE (the served build, default http://localhost:4173),
 // SHARE_PREVIOUS (the running site to reuse pictures from), SHARE_WORKERS
 // (pages photographed at once, default 3), SHARE_ONLY (a substring of the
-// routes to photograph, for a quick local check).
+// routes to photograph, for a quick local check), SHARE_DEBUG (print each
+// route as it starts).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
@@ -55,12 +56,21 @@ if (PREVIOUS) {
 console.log(`share pictures: ${shots.length}, reused ${reused}, to take ${todo.length}`);
 
 const { chromium } = await import('@playwright/test');
-const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {});
+const launch = () => chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {});
+let browser = await launch();
+// A page that brings the whole browser down must not fail every page after it.
+let relaunching = null;
+const liveBrowser = async () => {
+  if (browser.isConnected()) return browser;
+  if (!relaunching) console.log('  the browser closed; starting it again');
+  relaunching ??= launch().then((b) => { browser = b; relaunching = null; return b; });
+  return relaunching;
+};
 const failed = [];
 let taken = 0;
 
-const STYLE = '*{animation:none!important;transition:none!important}.feedback-fab,[data-feedback],.toast{display:none!important}';
-const READY = 'main h1, main h2, main .lab-page, main .explainer';
+const STYLE = '*{animation:none!important;transition:none!important}.feedback-launch,.feedback-selection,.feedback-comment,.tutor-launch,.toast{display:none!important}';
+const READY = 'main h1, main h2, main .lab-page, main .ex-host > *';
 
 // Each worker keeps one tab per language and moves between pages by the hash,
 // as a reader does, so the app starts once per tab instead of once per page;
@@ -68,8 +78,8 @@ const READY = 'main h1, main h2, main .lab-page, main .explainer';
 async function worker() {
   const tabs = {};
   const open = async (lang) => {
-    if (tabs[lang]) await tabs[lang].page.context().close();
-    const ctx = await browser.newContext({ viewport: { width: 1600, height: 840 }, deviceScaleFactor: 0.75 });
+    if (tabs[lang]) await tabs[lang].page.context().close().catch(() => {});
+    const ctx = await (await liveBrowser()).newContext({ viewport: { width: 1600, height: 840 }, deviceScaleFactor: 0.75 });
     // Pictures are shot in the platform's dark theme, its usual face, with the interface in the page's language.
     await ctx.addInitScript((l) => { try { localStorage.setItem('dt.lang', l); localStorage.setItem('dt.theme', 'dark'); } catch {} }, lang);
     const page = await ctx.newPage();
@@ -101,15 +111,26 @@ async function worker() {
     mkdirSync(dirname(join(DIST, s.image)), { recursive: true });
     await page.screenshot({ path: join(DIST, s.image), type: 'jpeg', quality: 80 });
   };
+  // A page whose script keeps the tab busy would hold the worker for ever: each try has a limit.
+  const limited = (s, fresh) => {
+    let timer;
+    return Promise.race([
+      shoot(s, fresh),
+      new Promise((_, reject) => { timer = setTimeout(() => { tabs[s.lang]?.page.context().close().catch(() => {}); delete tabs[s.lang]; reject(new Error('no picture in 45 s')); }, 45000); }),
+    ]).finally(() => clearTimeout(timer));
+  };
   for (let s = todo.shift(); s; s = todo.shift()) {
     try {
-      await shoot(s, false).catch(() => shoot(s, true));
+      if (process.env.SHARE_DEBUG) console.log(`  start ${s.lang} ${s.route}`);
+      const t = Date.now();
+      await limited(s, false).catch(() => limited(s, true));
+      if (Date.now() - t > 10000) console.log(`  slow: ${s.lang} ${s.route} ${Math.round((Date.now() - t) / 1000)} s`);
       if (++taken % 100 === 0) console.log(`  ${taken} taken`);
     } catch (e) {
       failed.push(`${s.lang} ${s.route}: ${String(e).split('\n')[0]}`);
     }
   }
-  for (const t of Object.values(tabs)) await t.page.context().close();
+  for (const t of Object.values(tabs)) await t.page.context().close().catch(() => {});
 }
 
 await Promise.all(Array.from({ length: Math.max(1, WORKERS) }, worker));
