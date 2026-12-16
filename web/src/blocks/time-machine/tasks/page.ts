@@ -183,7 +183,11 @@ function slider(task: Task, version: string, go: (v: string) => void): HTMLEleme
     h('div.tm-axis', { 'aria-hidden': 'true' }, ...years.map((y) => h('span.tm-axis-year', { style: `left:${pos(VERSIONS.findIndex((v) => v.date.startsWith(y)))}` }, y))),
     h('nav.tm-stops', { 'aria-label': t(L.stops) },
       h('span.tm-stops-label', {}, t(L.stops)),
-      ...task.stops.map((s, i) => h(`a.tm-stop${stopAt(task, version).stop === s ? '.tm-stop-on' : ''}`, { href: href(taskRoute(task.id, s.version)), 'data-stop': s.version, style: `left:${pos(stopIdx[i])}` }, s.version))));
+      ...task.stops.map((s, i) => h(`a.tm-stop${stopAt(task, version).stop === s ? '.tm-stop-on' : ''}`, { href: href(taskRoute(task.id, s.version)), 'data-stop': s.version, style: `left:${pos(stopIdx[i])}` }, s.version))),
+    // On a phone the stops sit too close on the axis to tap; there they are a wrapped row instead.
+    h('nav.tm-stops-row', { 'aria-label': t(L.stops) },
+      h('span.tm-stops-row-label', {}, t(L.stops)),
+      ...task.stops.map((s) => h(`a.tm-stop-chip${stopAt(task, version).stop === s ? '.tm-stop-on' : ''}`, { href: href(taskRoute(task.id, s.version)) }, s.version))));
 }
 
 let focusSlider = false;
