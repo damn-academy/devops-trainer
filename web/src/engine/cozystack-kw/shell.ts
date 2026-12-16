@@ -22,6 +22,9 @@ import { findRoute, resolveName } from './net/routes';
 import { bi, t } from '../../core/i18n';
 import { extensionCommand, extensionCommands, type CommandCtx } from './ext';
 import './extensions';
+import { Contexts, type ClusterEndpoint } from './tenantk8s/contexts';
+import { outputRedirect, base64Filter } from './tenantk8s/pipes';
+import { workspace } from './gitops/repository';
 
 const DIM = '\x1b[2m';
 const BOLD = '\x1b[1m';
@@ -54,6 +57,7 @@ export interface ShellOptions {
   /** Files of the learner's home directory: name → content. */
   files?: () => Record<string, string>;
   record?: Recorder;
+  onContext?: (context: string) => void;
 }
 
 export class CozyShell implements Machine {
@@ -64,9 +68,13 @@ export class CozyShell implements Machine {
   private session: PsqlSession | null = null;
   /** Set when the one-line Sandbox terminal drives the shell: no raw keys, so no full-screen editor. */
   private oneLine = false;
+  readonly contexts: Contexts;
+  private env: Record<string, string> = {};
 
   constructor(private tab: CozystackTab, private identity: () => Identity, private split: (line: string) => string[], private o: ShellOptions = {}) {
     this.record = o.record ?? newRecorder();
+    workspace.bindFiles(() => this.files());
+    this.contexts = new Contexts(o.onContext, (path) => workspace.path(path));
   }
 
   prompt(): string {
@@ -122,25 +130,36 @@ export class CozyShell implements Machine {
       fact.out = clip(captured);
     };
     const tee: ShellIO = { ...io, out: (s) => { seen(s); io.out(s); }, err: (s) => { seen(s); io.err(s); } };
-    const stages = splitPipes(trimmed);
+    const redirect = outputRedirect(trimmed);
+    const targets = redirect.target === undefined ? [] : this.split(redirect.target);
+    if (redirect.target !== undefined && targets.length !== 1) { tee.err('error: expected one output file\n'); fact.exit = 2; return 2; }
+    let redirected = '';
+    const output: ShellIO = targets.length ? { ...tee, out: (s) => { redirected += s; } } : tee;
+    const stages = splitPipes(redirect.line);
     let code: number;
-    if (stages.length === 1) code = await this.one(this.split(stages[0]), tee);
+    if (stages.length === 1) code = await this.one(this.split(stages[0]), output);
     else {
       let buf = '';
       const cap: ShellIO = { ...io, out: (s) => { buf += s; }, err: (s) => tee.err(s), clear: () => {} };
       code = await this.one(this.split(stages[0]), cap);
       for (const st of stages.slice(1)) {
         const argv = this.split(st);
-        const r = filter(argv, buf);
+        let r: string | null;
+        try { r = base64Filter(argv, buf) ?? filter(argv, buf); }
+        catch (e) { tee.err(`${(e as Error).message}\n`); code = 1; buf = ''; break; }
         if (r === null) {
-          tee.err(`${argv[0]}: only grep, head, tail, wc and sort work after a pipe here\n`);
+          tee.err(`${argv[0]}: only base64, grep, head, tail, wc and sort work after a pipe here\n`);
           code = 127;
           buf = '';
           break;
         }
         buf = r;
       }
-      tee.out(buf);
+      output.out(buf);
+    }
+    if (targets.length && code === 0) {
+      const path = workspace.path(targets[0]);
+      this.files()[path] = (redirect.append ? this.files()[path] ?? '' : '') + redirected;
     }
     fact.exit = code;
     fact.out = clip(captured);
@@ -154,7 +173,7 @@ export class CozyShell implements Machine {
 
   private async one(argv: string[], io: ShellIO): Promise<number> {
     // VAR=value before a command sets it for that command only (PGPASSWORD=… psql …).
-    const env: Record<string, string> = {};
+    const env: Record<string, string> = { ...this.env };
     while (argv.length > 1 && /^[A-Za-z_][A-Za-z0-9_]*=/.test(argv[0])) {
       const [k, ...v] = argv[0].split('=');
       env[k] = v.join('=');
@@ -169,12 +188,15 @@ export class CozyShell implements Machine {
         return 0;
       case 'clear': io.clear(); return 0;
       case 'history': this.history.forEach((h, i) => io.out(`${String(i + 1).padStart(5)}  ${h}\n`)); return 0;
+      case 'export':
+        for (const a of args) { const m = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/.exec(a); if (!m) { io.err('export: expected NAME=value\n'); return 2; } this.env[m[1]] = m[2]; }
+        return 0;
       case 'echo': io.out(`${args.join(' ')}\n`); return 0;
-      case 'ls': io.out(Object.keys(this.files()).sort().join('  ') + (Object.keys(this.files()).length ? '\n' : '')); return 0;
+      case 'ls': { workspace.pullFiles(this.files()); const names = workspace.fs.list(workspace.fs.resolve(args[0] ?? '.')); io.out(names.join('  ') + (names.length ? '\n' : '')); return 0; }
       case 'cat': {
         let code = 0;
         for (const f of args) {
-          const t = this.files()[f.replace(/^~\//, '').replace(/^\.\//, '')];
+          const t = this.files()[workspace.path(f)];
           if (t === undefined) {
             io.err(`cat: ${f}: No such file or directory\n`);
             code = 1;
@@ -183,7 +205,7 @@ export class CozyShell implements Machine {
         return code;
       }
       case 'cp': {
-        const [from, to] = args.filter((a) => !a.startsWith('-')).map((f) => f.replace(/^~\//, '').replace(/^\.\//, ''));
+        const [from, to] = args.filter((a) => !a.startsWith('-')).map((f) => workspace.path(f));
         const t = from === undefined ? undefined : this.files()[from];
         if (!from || !to) { io.err('usage: cp <from> <to>\n'); return 1; }
         if (t === undefined) { io.err(`cp: cannot stat '${from}': No such file or directory\n`); return 1; }
@@ -199,7 +221,7 @@ export class CozyShell implements Machine {
       case 'psql': return this.psql(args, io, env);
       case 'virtctl': return this.virtctl(args, io);
       case 'k':
-      case 'kubectl': return this.kubectl(args, io);
+      case 'kubectl': return this.kubectl(args, io, env);
       default: {
         const ext = extensionCommand(cmd);
         if (ext) return ext.run(this.commandCtx(), args, io, env);
@@ -261,17 +283,42 @@ export class CozyShell implements Machine {
     return out;
   }
 
-  private async kubectl(args: string[], io: ShellIO): Promise<number> {
+  private async kubectl(args: string[], io: ShellIO, env: Record<string, string> = this.env): Promise<number> {
+    let selected: ReturnType<Contexts['select']>;
+    try {
+      selected = this.contexts.select(args, env, this.files());
+      args = selected.args;
+      if (args[0] === 'config') {
+        const r = this.contexts.config(args, selected.config, selected.path, this.files());
+        io.out(r.stdout); return r.code;
+      }
+    } catch (e) { io.err(`${(e as Error).message}\n`); return 1; }
+    const target = selected.endpoint;
+    if (selected.namespace && !args.some((a) => a === '-n' || a.startsWith('--namespace'))) args = [...args, '-n', selected.namespace];
+    // Text home files become literal values for native kubectl create secret/configmap.
+    // This preserves the real API's validation and encoding without exposing the host filesystem.
+    for (let i = 0; i < args.length; i++) {
+      if (args[i] !== '--from-file' && !args[i].startsWith('--from-file=')) continue;
+      const separate = args[i] === '--from-file';
+      const value = separate ? args[i + 1] : args[i].slice(12);
+      if (!value) { io.err('error: --from-file requires a path\n'); return 1; }
+      const eq = value.indexOf('=');
+      const path = eq < 0 ? value : value.slice(eq + 1);
+      const key = eq < 0 ? path.split('/').at(-1)! : value.slice(0, eq);
+      const content = this.files()[workspace.path(path)];
+      if (content === undefined) { io.err(`error: the path "${path}" does not exist\n`); return 1; }
+      args.splice(i, separate ? 2 : 1, `--from-literal=${key}=${content}`);
+    }
     const args0 = args;
     const w = args.findIndex((a) => a === '-w' || a === '--watch' || a === '--watch-only');
-    if (w >= 0 && args[0] === 'get') return this.kubectlWatch(args.filter((_, i) => i !== w), args[w] === '--watch-only', io);
+    if (w >= 0 && args[0] === 'get') return this.kubectlWatch(args.filter((_, i) => i !== w), args[w] === '--watch-only', io, target);
     const dash = args.indexOf('--');
-    if (args[0] === 'exec' && dash > 0) return this.kubectlExec(args, dash, io);
+    if (!target && args[0] === 'exec' && dash > 0) return this.kubectlExec(args, dash, io);
     if (args[0] === 'edit') {
       io.err('kubectl edit needs an editor; here, write the change in a file and kubectl apply -f it, or use kubectl patch\n');
       return 1;
     }
-    if (args[0] === 'logs') {
+    if (!target && args[0] === 'logs') {
       const ns = this.nsOf(args);
       const positional = args.slice(1).filter((a, i) => !a.startsWith('-') && !['-n', '--namespace', '-c', '--container', '--tail', '--since'].includes(args[i]));
       const pod = positional[0]?.replace(/^pods?\//, '') ?? '';
@@ -295,7 +342,7 @@ export class CozyShell implements Machine {
       }
       return 0;
     }
-    if (['exec', 'attach', 'port-forward', 'proxy', 'cp'].includes(args[0])) {
+    if (!target && ['exec', 'attach', 'port-forward', 'proxy', 'cp'].includes(args[0])) {
       io.err(`kubectl ${args[0]}: the pods of this platform run no containers; read the state with get and describe (type help)\n`);
       return 1;
     }
@@ -307,7 +354,7 @@ export class CozyShell implements Machine {
       const a = args[fi];
       const path = a === '-f' || a === '--filename' ? args[fi + 1] : a.startsWith('--filename=') ? a.slice(11) : a.slice(2);
       if (path && path !== '-' && !/^https?:/.test(path)) {
-        const text = this.files()[path.replace(/^~\//, '').replace(/^\.\//, '')];
+        const text = this.files()[workspace.path(path)];
         if (text === undefined) {
           io.err(`error: the path "${path}" does not exist\n`);
           return 1;
@@ -316,7 +363,7 @@ export class CozyShell implements Machine {
         args = a === '-f' || a === '--filename' ? [...args.slice(0, fi), '-f', '-', ...args.slice(fi + 2)] : [...args.slice(0, fi), '-f', '-', ...args.slice(fi + 1)];
       }
     }
-    const r = await this.tab.kubectl([...args, ...this.asArgs()], stdin);
+    const r = target ? await target.kubectl(args, stdin) : await this.tab.kubectl([...args, ...this.asArgs()], stdin);
     const file = fi >= 0 && stdin !== undefined ? this.fileArg(args0, fi) : undefined;
     const err = this.tidy(r.stderr, args, file);
     if (args[0] === 'drain') {
@@ -340,14 +387,14 @@ export class CozyShell implements Machine {
    * object changed, as kubectl prints a watch event. A row whose only change
    * is the growing AGE is the same object, and is not printed again.
    */
-  private async kubectlWatch(args: string[], only: boolean, io: ShellIO): Promise<number> {
+  private async kubectlWatch(args: string[], only: boolean, io: ShellIO, target?: ClusterEndpoint): Promise<number> {
     const seen = new Map<string, string>();
     let first = true;
     const wide = args.includes('-A') || args.includes('--all-namespaces');
     // The AGE column's value, wherever it is: 5s, 2m30s, 3h, 12d...
     const same = (row: string) => row.replace(/(^|\s)\d+(?:d\d+h|h\d+m|m\d+s|[smhd])(?=\s|$)/g, '$1~').replace(/\s+/g, ' ').trim();
     while (!io.signal.aborted) {
-      const r = await this.tab.kubectl([...args, ...this.asArgs()]);
+      const r = target ? await target.kubectl(args) : await this.tab.kubectl([...args, ...this.asArgs()]);
       if (r.code !== 0) {
         io.err(this.tidy(r.stderr || r.stdout, args));
         return r.code;
@@ -543,9 +590,9 @@ export class CozyShell implements Machine {
 
   /** A nano-like full-screen editor on a home file (the gitops lab's editor); raw keys only, so not in the one-line Sandbox terminal. */
   private async edit(cmd: string, args: string[], io: ShellIO): Promise<number> {
-    const f = args.find((a) => !a.startsWith('-'))?.replace(/^~\//, '').replace(/^\.\//, '');
+    const arg = args.find((a) => !a.startsWith('-'));
+    const f = arg ? workspace.path(arg) : undefined;
     if (!f) { io.err(`usage: ${cmd} <file>\n`); return 1; }
-    if (f.includes('/')) { io.err(`${cmd}: ${f}: only files of the home directory can be edited here\n`); return 1; }
     const listen = io.keys ?? io.onKey;
     if (!listen || this.oneLine) { io.err(`${cmd}: this terminal cannot run a full-screen editor\n`); return 1; }
     const files = this.files();

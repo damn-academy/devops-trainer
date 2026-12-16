@@ -12,6 +12,7 @@
 // lose their descriptions (see stripDescriptions); only helm templates are
 // rendered. See tools/cozy-wasm/README.md.
 import fs from 'node:fs';
+import { tenantCRDs } from './tenant-bundle.mjs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
@@ -52,6 +53,7 @@ const crds = [
 crds.push(...docs(read('packages/core/flux-aio/manifests/fluxcd.yaml')).filter((d) => kindOf(d) === 'CustomResourceDefinition' && FLUX_CRDS.has(nameOf(d))));
 // cloudnative-pg wraps its CRDs in `{{- if .Values.crds.create }}`.
 const cnpg = read('packages/system/postgres-operator/charts/cloudnative-pg/templates/crds/crds.yaml').split('\n').filter((l) => !l.startsWith('{{')).join('\n');
+crds.push(...docs(tenantCRDs(SRC)));
 crds.push(...docs(cnpg).filter((d) => kindOf(d) === 'CustomResourceDefinition' && /name: clusters\.postgresql\.cnpg\.io|name: databases\.postgresql\.cnpg\.io|name: poolers\.postgresql\.cnpg\.io|name: backups\.postgresql\.cnpg\.io|name: scheduledbackups\.postgresql\.cnpg\.io/.test(d)));
 
 // E3: plugin-barman-cloud ObjectStore, as shipped by Cozystack 1.8.0.

@@ -161,6 +161,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
   let p: Platform | null = null;
   let pane: PaneT | null = null;
   let consoleView: { reload(): void; dispose(): void } | null = null;
+  let contextLabel: HTMLElement | null = null;
   let shell: import('./shell').CozyShell | null = null;
   let Pane: typeof import('../cloudlab/panes').Pane | null = null;
   let collect: typeof import('./facts').collectFacts | null = null;
@@ -223,7 +224,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       await prepareLab(p, o.lab, (x) => status(`${t(L.preparing)}: ${x}`));
       Pane = panes.Pane;
       collect = factsMod.collectFacts;
-      shell = new shellMod.CozyShell(p.tab, identity, splitArgs, { files: () => p!.files, record: p.record });
+      shell = new shellMod.CozyShell(p.tab, identity, splitArgs, { files: () => p!.files, record: p.record, onContext: (name) => { if (contextLabel) contextLabel.textContent = name; } });
     },
 
     mount() {
@@ -234,6 +235,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       const who = h('select', { id: `ckl-who-${o.lab.id}` }) as HTMLSelectElement;
       for (const i of p!.identities) who.append(h('option', { value: i.id }, `${i.user} — ${t(IDENTITY_LABELS[i.id] ?? bi(i.id, i.id))}`));
       who.value = p!.identity;
+      contextLabel = h('span.ckl-context', { 'aria-label': t(bi('Контекст Kubernetes', 'Kubernetes context')) }, shell?.contexts.current ?? 'management'); // ru-review
       const tabs = h('div.ckl-tabs', { role: 'tablist' });
       const first = o.lab.panel ?? 'console';
       const work = h('div.ckl-work', { 'data-show': first }, consoleBox, termBox, monitoringBox);
@@ -284,7 +286,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       pane = new Pane!({ title: t(L.terminal), shell: sh, prompt: () => sh.prompt(), fontSize: window.innerWidth >= 1700 ? 15 : 13 });
       termBox.append(pane.el);
       return h('div.ckl-stage', { 'data-exam': o.exam ? '1' : undefined },
-        h('div.ckl-bar', {}, h('label.ckl-who', { for: who.id }, h('span', {}, t(L.who)), who), tabs, reset, saveStatus, toast),
+        h('div.ckl-bar', {}, h('label.ckl-who', { for: who.id }, h('span', {}, t(L.who)), who), contextLabel, tabs, reset, saveStatus, toast),
         nodesBar,
         work);
     },
