@@ -100,7 +100,7 @@ export const bucketNotCreated: Lesson = {
     figure('tenant-view', TENANT_VIEW),
     text(
       'events',
-      'Саму заявку BucketClaim тенант прочитать не может: ни один его уровень доступа не даёт прав на объекты COSI. Зато события своего пространства имён видны любому уровню, и команда `kubectl get events -n tenant-academy` покажет предупреждение FailedCreateBucket от `cosi-controller-manager` с текстом `bucketclasses.objectstorage.k8s.io "tenant-root" not found`. Этого достаточно, чтобы понять, что бакет ждёт хранилища, которого на платформе нет, и написать платформенной команде точный запрос.',
+      'Саму заявку BucketClaim тенант прочитать не может: ни один его уровень доступа не даёт прав на объекты COSI. Зато события своего пространства имён видны любому уровню доступа тенанта, и команда `kubectl get events -n tenant-academy` покажет предупреждение FailedCreateBucket от `cosi-controller-manager` с текстом `bucketclasses.objectstorage.k8s.io "tenant-root" not found`. Этого достаточно, чтобы понять, что бакет ждёт хранилища, которого на платформе нет, и написать платформенной команде точный запрос.',
       'The tenant cannot read the BucketClaim itself: none of its access levels gives rights on COSI objects. But the events of its namespace are visible to every level, and `kubectl get events -n tenant-academy` shows the FailedCreateBucket warning from `cosi-controller-manager` with the text `bucketclasses.objectstorage.k8s.io "tenant-root" not found`. That is enough to understand that the bucket is waiting for a store the platform does not have, and to send the platform team a precise request.',
     ),
     quiz('check-cond', 'cozy.q.c1-m6-read-cond'),
