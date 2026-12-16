@@ -154,33 +154,35 @@ try {
     const ip = vmi.status.interfaces[0].ipAddress;
     let out = '';
     const io = { out: (s) => { out += s; }, err: (s) => { out += s; }, clear() {}, signal: new AbortController().signal, cols: 120, rows: 30 };
-    const code = await e5.shell.run(`curl -fsS http://${ip}:8080/`, io);
+    const code = await e5.shell.run(`curl -sS http://${ip}:8080/`, io);
     return { code, body: out };
   });
   const first = await fetchGuest();
   assert.equal(first.code, 0, first.body);
   assert.match(first.body, /hello-from-billing/);
   step('HTTP reached the guest through its network adapter');
-  // E2 owns allocation. Supply only its future status result inside this tab.
-  await page.evaluate(async () => {
-    await e5.tab.client.merge('/api/v1/namespaces/tenant-academy/services/vm-instance-billing/status', { status: { loadBalancer: { ingress: [{ ip: '192.0.2.185' }] } } });
-  });
+  // E2's MetalLB model (net/controller.ts) assigns the address from the
+  // cozystack pool; vm/runtime.ts routes it to the guest's port.
   await wait(async () => {
+    const svc = await e5.tab.client.get('/api/v1/namespaces/tenant-academy/services/vm-instance-billing');
+    const ip = svc.status?.loadBalancer?.ingress?.[0]?.ip;
+    if (!ip) return false;
     const { findRoute } = await import('/src/engine/cozystack-kw/net/routes.ts');
-    return !!findRoute('192.0.2.185', '192.0.2.185', 8080)?.http;
+    e5.lb = ip;
+    return !!findRoute(ip, ip, 8080)?.http;
   }, 'external VM route');
   const external = await page.evaluate(async () => {
     const run = async (port) => {
       let out = '';
       const io = { out: (s) => { out += s; }, err: (s) => { out += s; }, clear() {}, signal: new AbortController().signal, cols: 120, rows: 30 };
-      return { code: await e5.shell.run(`curl -fsS http://192.0.2.185:${port}/`, io), out };
+      return { code: await e5.shell.run(`curl -sS http://${e5.lb}:${port}/`, io), out };
     };
     return { allowed: await run(8080), closed: await run(8081) };
   });
   assert.equal(external.allowed.code, 0, external.allowed.out);
   assert.match(external.allowed.out, /hello-from-billing/);
   assert.equal(external.closed.code, 7);
-  step('external port 8080 reaches the guest; unpublished port 8081 fails');
+  step(`external port 8080 at ${await page.evaluate(() => e5.lb)} reaches the guest; unpublished port 8081 fails`);
   // Open the real Console tab and type through its xterm, not just its host API.
   await consoleFrame.evaluate(() => localStorage.setItem('cozystack-ui:selected-tenant', 'academy'));
   await consoleFrame.goto(new URL('/cozystack-kw/console/index.html', values.url).href);
@@ -255,6 +257,20 @@ try {
     return guestFacts('tenant-academy', 'vm-instance-billing').listeningPorts.includes(8080);
   }, 'HTTP listener after restart');
   const afterRestart = await fetchGuest();
+  if (afterRestart.code !== 0) {
+    const diag = await page.evaluate(async () => {
+      const vmi = await e5.tab.client.get('/apis/kubevirt.io/v1/namespaces/tenant-academy/virtualmachineinstances/vm-instance-billing');
+      const { allRoutes } = await import('/src/engine/cozystack-kw/net/routes.ts');
+      let out = '';
+      const io = { out: (s) => { out += s; }, err: (s) => { out += s; }, clear() {}, signal: new AbortController().signal, cols: 120, rows: 30 };
+      const code = await e5.shell.run(`curl -v http://${vmi.status.interfaces[0].ipAddress}:8080/`, io);
+      e5.output = '';
+      e5.line.key('ip -4 addr show eth0; ip link show eth0; ip route\r');
+      await new Promise((r) => setTimeout(r, 3000));
+      return { vmiInterfaces: vmi.status.interfaces, routes: allRoutes().filter((r) => r.id.startsWith('vm:')).map((r) => r.id), curl: { code, out }, guest: e5.output };
+    });
+    console.error('RESTART DIAG ' + JSON.stringify(diag, null, 1));
+  }
   assert.equal(afterRestart.code, 0, afterRestart.body);
   assert.match(afterRestart.body, /hello-from-billing/);
   step('HTTP reaches the restarted guest at its current VMI address');

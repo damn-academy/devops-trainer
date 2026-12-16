@@ -85,11 +85,15 @@ nginx -p /tmp/ -c /home/learner/nginx.conf
 ```
 
 Ctrl+] detaches the console. The guest keeps running. From the lab terminal,
-`curl -fsS http://<VMI-IP>:8080/` reaches the actual guest HTTP server through
+`curl -sS http://<VMI-IP>:8080/` reaches the actual guest HTTP server through
 v86's Ethernet adapter and the in-page TCP stack. `external: true` creates
-`Service/vm-instance-billing` of type LoadBalancer. E5 never allocates an
-external address; when E2 assigns `status.loadBalancer.ingress[].ip`, the
-same HTTP bridge registers the permitted external ports. The fallback curl
+`Service/vm-instance-billing` of type LoadBalancer. E2's MetalLB model
+(`net/controller.ts`) assigns `status.loadBalancer.ingress[0].ip` from the
+`cozystack` pool (`192.168.100.100`-`192.168.100.250`) and leaves the route
+of a `vm-instance` Service to E5: the same HTTP bridge registers the
+permitted external ports, so `curl -sS http://<external IP>:8080/` reaches
+the guest and an unpublished port fails with curl exit code 7. E2's curl
+has no `-f`; use `-sS`. The fallback curl
 registers only when no other extension has already registered `curl`.
 The published Alpine image includes nginx; its BusyBox has no `httpd` applet.
 
