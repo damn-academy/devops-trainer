@@ -117,7 +117,7 @@ export function timeMachinePage(): Page {
 function compareWith(id: string): HTMLElement {
   const latest = VERSIONS[VERSIONS.length - 1].id;
   const other = id === latest ? VERSIONS[0].id : latest;
-  const link = h('a.tm-compare-go', { href: compareHref({ versions: [id, other] }) }, t(bi('Сравнить →', 'Compare →')));
+  const link = h('a.tm-compare-go', { href: compareHref({ versions: [id, other] }) }, t(bi('Открыть сравнение →', 'Open the comparison →')));
   const sel = h('select.tm-compare-sel', { 'aria-label': t(fmt(bi('Версия, с которой сравнить {v}', 'Version to compare {v} with'), { v: id })) },
     ...VERSIONS.filter((x) => x.id !== id).map((x) => h('option', { value: x.id, ...(x.id === other ? { selected: true } : {}) }, x.id))) as HTMLSelectElement;
   sel.addEventListener('change', () => link.setAttribute('href', compareHref({ versions: [id, sel.value] })));
@@ -171,8 +171,8 @@ export function versionPage(id: string): Page {
       prev ? h('a', { href: href({ name: 'time-machine', version: prev.id }) }, `← ${prev.id}`) : h('span'),
       h('a', { href: href({ name: 'time-machine' }) }, t(bi('Все версии', 'All versions'))),
       h('a', { href: mapHref({ v: v.id }) }, t(bi('Эта версия на карте функциональности', 'This version on the functionality map'))),
-      compareWith(v.id),
       next ? h('a', { href: href({ name: 'time-machine', version: next.id }) }, `${next.id} →`) : h('span')),
+    h('p.tm-compare-row', {}, compareWith(v.id)),
     h('section.tm-sandbox-section', {},
       h('h2', {}, t(bi(`Песочница Kubernetes ${v.id}`, `Kubernetes ${v.id} sandbox`))),
       h('p.tm-theory', {}, t(bi(
