@@ -118,7 +118,7 @@ const pspGoals: Goal[] = [
 ];
 
 const pspCommands = [
-  { cmd: 'kubectl create -f ~/policy.yaml', note: bi('создаёт политику безопасности подов', 'creates the pod security policy') },
+  { cmd: 'kubectl create -f ~/policy.yaml', goal: 'policy', note: bi('создаёт политику безопасности подов', 'creates the pod security policy') },
   { cmd: 'kubectl get podsecuritypolicies', note: bi('показывает политики и что они разрешают', 'lists the policies and what they allow') },
 ];
 
@@ -144,7 +144,7 @@ export const ADMISSION: Task = {
       ),
       files: [podV1beta1],
       commands: [
-        { cmd: 'kubecfg -c ~/pod.json create pods', note: bi('создаёт привилегированный под', 'creates the privileged pod') },
+        { cmd: 'kubecfg -c ~/pod.json create pods', goal: 'created', note: bi('создаёт привилегированный под', 'creates the privileged pod') },
         { cmd: 'kubecfg list pods', note: bi('показывает поды', 'lists the pods') },
       ],
       goals: [
@@ -168,7 +168,7 @@ export const ADMISSION: Task = {
       ),
       files: [podV1beta3],
       commands: [
-        { cmd: 'kubectl create -f ~/pod.json', note: bi('создаёт под, который запускается от root', 'creates a pod that runs as root') },
+        { cmd: 'kubectl create -f ~/pod.json', goal: 'denied', note: bi('создаёт под, который запускается от root', 'creates a pod that runs as root') },
         { cmd: 'kubectl get pods', note: bi('показывает поды', 'lists the pods') },
       ],
       goals: [
@@ -230,9 +230,9 @@ export const ADMISSION: Task = {
       ),
       files: [podV1],
       commands: [
-        nsCmd,
-        { cmd: 'kubectl label namespace dev pod-security.kubernetes.io/enforce=baseline', note: bi('включает в dev уровень baseline', 'turns on the baseline level in dev') },
-        dryRunCmd,
+        { ...nsCmd, goal: 'label' },
+        { cmd: 'kubectl label namespace dev pod-security.kubernetes.io/enforce=baseline', goal: 'label', note: bi('включает в dev уровень baseline', 'turns on the baseline level in dev') },
+        { ...dryRunCmd, goal: 'denied' },
       ],
       goals: [
         { id: 'label', text: bi('У пространства имён dev стоит уровень baseline.', 'Namespace dev has the baseline level.'), check: { type: 'output', cmd: 'kubectl get namespace dev --show-labels', matches: 'pod-security\\.kubernetes\\.io/enforce=baseline' } },
@@ -256,9 +256,9 @@ export const ADMISSION: Task = {
       ),
       files: [vap, podV1],
       commands: [
-        nsCmd,
-        { cmd: 'kubectl create -f ~/policy.yaml', note: bi('создаёт правило и его привязку к пространству имён dev', 'creates the rule and its binding to namespace dev') },
-        dryRunCmd,
+        { ...nsCmd, goal: 'policy' },
+        { cmd: 'kubectl create -f ~/policy.yaml', goal: 'policy', note: bi('создаёт правило и его привязку к пространству имён dev', 'creates the rule and its binding to namespace dev') },
+        { ...dryRunCmd, goal: 'denied' },
       ],
       goals: [
         { id: 'policy', text: bi('В кластере есть ValidatingAdmissionPolicy no-privileged.', 'The cluster has a ValidatingAdmissionPolicy no-privileged.'), check: { type: 'exists', kind: 'ValidatingAdmissionPolicy', name: 'no-privileged' } },

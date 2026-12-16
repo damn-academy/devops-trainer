@@ -96,9 +96,9 @@ const crdGoals: Goal[] = [
 ];
 
 const commands = (list: string) => [
-  { cmd: 'kubectl create -f ~/type.yaml', note: bi('регистрирует новый тип объекта', 'registers the new type of object') },
+  { cmd: 'kubectl create -f ~/type.yaml', goal: 'type', note: bi('регистрирует новый тип объекта', 'registers the new type of object') },
   { cmd: list, note: bi('показывает зарегистрированные типы', 'lists the registered types') },
-  { cmd: 'kubectl create -f ~/nightly.yaml', note: bi('создаёт расписание nightly нового типа', 'creates the schedule nightly of the new type') },
+  { cmd: 'kubectl create -f ~/nightly.yaml', goal: 'object', note: bi('создаёт расписание nightly нового типа', 'creates the schedule nightly of the new type') },
   { cmd: 'kubectl get backupschedules', note: bi('kubectl работает с новым типом, как со встроенным', 'kubectl handles the new type like a built-in one') },
 ];
 
@@ -218,7 +218,7 @@ export const EXTEND: Task = {
       files: [crdV1(true), nightly, forever],
       commands: [
         ...commands('kubectl get customresourcedefinitions'),
-        { cmd: 'kubectl create -f ~/forever.yaml', note: bi('пытается создать расписание с хранением копий 90 дней', 'tries to create a schedule that keeps copies for 90 days') },
+        { cmd: 'kubectl create -f ~/forever.yaml', goal: 'rule', note: bi('пытается создать расписание с хранением копий 90 дней', 'tries to create a schedule that keeps copies for 90 days') },
       ],
       goals: [
         ...crdGoals,

@@ -108,19 +108,19 @@ const cronGoals = (kind: string): Goal[] => [
 ];
 
 const kubecfgCommands = [
-  { cmd: 'kubecfg -c ~/backup.json create pods', note: bi('создаёт под из файла', 'creates the pod from the file') },
+  { cmd: 'kubecfg -c ~/backup.json create pods', goal: 'exists', note: bi('создаёт под из файла', 'creates the pod from the file') },
   { cmd: 'kubecfg list pods', note: bi('показывает поды и их состояние', 'lists the pods and their state') },
   { cmd: 'kubecfg -json get pods/backup', note: bi('показывает под целиком в JSON, вместе с политикой перезапуска', 'prints the whole pod as JSON, the restart policy included') },
 ];
 
 const jobCommands = [
-  { cmd: 'kubectl create -f ~/backup.yaml', note: bi('создаёт Job из манифеста', 'creates the Job from the manifest') },
+  { cmd: 'kubectl create -f ~/backup.yaml', goal: 'exists', note: bi('создаёт Job из манифеста', 'creates the Job from the manifest') },
   { cmd: 'kubectl get jobs', note: bi('показывает Job и сколько его подов завершилось успешно', 'shows the Job and how many of its pods succeeded') },
   { cmd: 'kubectl get pods -a', note: bi('показывает поды вместе с завершёнными: без флага -a kubectl тех лет их скрывал', 'lists the pods, finished ones included: without -a the kubectl of that time hid them') },
 ];
 
 const cronCommands = [
-  { cmd: 'kubectl create -f ~/schedule.yaml', note: bi('создаёт расписание из манифеста', 'creates the schedule from the manifest') },
+  { cmd: 'kubectl create -f ~/schedule.yaml', goal: 'schedule', note: bi('создаёт расписание из манифеста', 'creates the schedule from the manifest') },
   { cmd: 'kubectl get jobs', note: bi('показывает Job, созданные по расписанию; первый появляется в начале следующей минуты', 'shows the Jobs the schedule created; the first appears at the start of the next minute') },
 ];
 
@@ -285,7 +285,7 @@ export const JOBS: Task = {
       files: [job('batch/v1'), cron('batch/v1', 'CronJob', true)],
       commands: [
         ...cronCommands,
-        { cmd: 'kubectl create job backup-now --from=cronjob/backup', note: bi('сразу запускает Job по шаблону расписания', 'starts a Job from the schedule’s template at once') },
+        { cmd: 'kubectl create job backup-now --from=cronjob/backup', goal: 'now', note: bi('сразу запускает Job по шаблону расписания', 'starts a Job from the schedule’s template at once') },
       ],
       goals: [
         ...cronGoals('CronJob'),

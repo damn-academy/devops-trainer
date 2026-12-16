@@ -106,7 +106,7 @@ export const CONFIG: Task = {
       ),
       files: [podV1beta1(false)],
       commands: [
-        { cmd: 'kubecfg -c ~/pod.json create pods', note: bi('создаёт под с переменными MODE и DB_PASSWORD', 'creates the pod with the MODE and DB_PASSWORD variables') },
+        { cmd: 'kubecfg -c ~/pod.json create pods', goal: 'running', note: bi('создаёт под с переменными MODE и DB_PASSWORD', 'creates the pod with the MODE and DB_PASSWORD variables') },
         { cmd: 'kubecfg list pods', note: bi('показывает поды и их состояние', 'shows the pods and their state') },
         { cmd: 'kubecfg get pods/web', note: bi('показывает под целиком, вместе с паролем в env', 'shows the whole pod, the password in env included') },
       ],
@@ -128,8 +128,8 @@ export const CONFIG: Task = {
       ),
       files: [secretV1beta1, podV1beta1(true)],
       commands: [
-        { cmd: 'kubectl create -f ~/secret.json', note: bi('создаёт Secret с паролем', 'creates the Secret with the password') },
-        { cmd: 'kubectl create -f ~/pod.json', note: bi('создаёт под, который подключает Secret томом', 'creates the pod that mounts the Secret as a volume') },
+        { cmd: 'kubectl create -f ~/secret.json', goal: 'secret', note: bi('создаёт Secret с паролем', 'creates the Secret with the password') },
+        { cmd: 'kubectl create -f ~/pod.json', goal: 'running', note: bi('создаёт под, который подключает Secret томом', 'creates the pod that mounts the Secret as a volume') },
         { cmd: 'kubectl get secrets', note: bi('показывает секреты и число значений в каждом', 'shows the secrets and the number of values in each') },
       ],
       // verified: false. No v0.12 build yet; the volume source comes from
@@ -166,9 +166,9 @@ export const CONFIG: Task = {
       ),
       files: [podV1],
       commands: [
-        { cmd: 'kubectl create configmap web-config --from-literal=mode=production', note: bi('создаёт ConfigMap с ключом mode', 'creates a ConfigMap with the mode key') },
-        { cmd: 'kubectl create secret generic db-password --from-literal=password=s3cr3t', note: bi('создаёт Secret и сам кодирует значение в base64', 'creates a Secret and encodes the value in base64 itself') },
-        { cmd: 'kubectl create -f ~/web.yaml', note: bi('создаёт под, который берёт переменные из ConfigMap и Secret', 'creates the pod that takes its variables from the ConfigMap and the Secret') },
+        { cmd: 'kubectl create configmap web-config --from-literal=mode=production', goal: 'configmap', note: bi('создаёт ConfigMap с ключом mode', 'creates a ConfigMap with the mode key') },
+        { cmd: 'kubectl create secret generic db-password --from-literal=password=s3cr3t', goal: 'secret', note: bi('создаёт Secret и сам кодирует значение в base64', 'creates a Secret and encodes the value in base64 itself') },
+        { cmd: 'kubectl create -f ~/web.yaml', goal: 'running', note: bi('создаёт под, который берёт переменные из ConfigMap и Secret', 'creates the pod that takes its variables from the ConfigMap and the Secret') },
         { cmd: 'kubectl get configmaps,secrets', note: bi('показывает настройки и секреты', 'shows the settings and the secrets') },
       ],
       goals: [cmGoal, secretGoal, runningGoal],
@@ -203,9 +203,9 @@ export const CONFIG: Task = {
       ),
       files: [configImmutable, podV1],
       commands: [
-        { cmd: 'kubectl create -f ~/config.yaml', note: bi('создаёт неизменяемые ConfigMap и Secret', 'creates the immutable ConfigMap and Secret') },
-        { cmd: 'kubectl create -f ~/web.yaml', note: bi('создаёт под, который берёт из них переменные', 'creates the pod that takes its variables from them') },
-        { cmd: 'kubectl patch configmap web-config -p \'{"data":{"mode":"debug"}}\'', note: bi('пробует поменять настройку; API-сервер отказывает', 'tries to change the setting; the API server refuses') },
+        { cmd: 'kubectl create -f ~/config.yaml', goal: 'configmap', note: bi('создаёт неизменяемые ConfigMap и Secret', 'creates the immutable ConfigMap and Secret') },
+        { cmd: 'kubectl create -f ~/web.yaml', goal: 'running', note: bi('создаёт под, который берёт из них переменные', 'creates the pod that takes its variables from them') },
+        { cmd: 'kubectl patch configmap web-config -p \'{"data":{"mode":"debug"}}\'', goal: 'refused', note: bi('пробует поменять настройку; API-сервер отказывает', 'tries to change the setting; the API server refuses') },
       ],
       goals: [
         cmGoal, secretGoal, runningGoal,

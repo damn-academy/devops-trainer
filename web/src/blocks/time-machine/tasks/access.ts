@@ -83,8 +83,8 @@ const canIGoals: Goal[] = [
 
 const nsCmd = { cmd: 'kubectl create namespace dev', note: bi('создаёт пространство имён dev', 'creates namespace dev') };
 const canICmds = [
-  { cmd: 'kubectl auth can-i create deployments --namespace=dev --as=dev', note: bi('спрашивает API-сервер, разрешено ли это действие пользователю dev', 'asks the API server whether user dev may do this') },
-  { cmd: 'kubectl auth can-i create deployments --namespace=default --as=dev', note: bi('то же действие в чужом пространстве имён', 'the same action in another namespace') },
+  { cmd: 'kubectl auth can-i create deployments --namespace=dev --as=dev', goal: 'allowed', note: bi('спрашивает API-сервер, разрешено ли это действие пользователю dev', 'asks the API server whether user dev may do this') },
+  { cmd: 'kubectl auth can-i create deployments --namespace=default --as=dev', goal: 'denied', note: bi('то же действие в чужом пространстве имён', 'the same action in another namespace') },
 ];
 
 export const ACCESS: Task = {
@@ -106,7 +106,7 @@ export const ACCESS: Task = {
       files: [tokens],
       commands: [
         { cmd: 'cat ~/tokens.csv', note: bi('показывает файл токенов: токен, имя пользователя, номер', 'shows the token file: token, user name, id') },
-        { cmd: 'kubecfg list pods', note: bi('читает список подов без всяких прав', 'reads the list of pods without any permissions') },
+        { cmd: 'kubecfg list pods', goal: 'open', note: bi('читает список подов без всяких прав', 'reads the list of pods without any permissions') },
       ],
       goals: [
         { id: 'open', text: bi('Список подов читается без проверки прав.', 'The list of pods is read without a permission check.'), check: { type: 'exit', cmd: 'kubecfg list pods', code: 0 } },
@@ -128,7 +128,7 @@ export const ACCESS: Task = {
       ),
       files: [tokens, policy(false)],
       commands: [
-        { cmd: 'cat ~/policy.jsonl', note: bi('показывает файл политики, по строке на правило', 'shows the policy file, one rule per line') },
+        { cmd: 'cat ~/policy.jsonl', goal: 'policy', note: bi('показывает файл политики, по строке на правило', 'shows the policy file, one rule per line') },
         { cmd: 'cat ~/tokens.csv', note: bi('показывает, по каким токенам сервер узнаёт пользователей', 'shows the tokens by which the server recognises users') },
       ],
       goals: policyGoals('kind'),
@@ -150,7 +150,7 @@ export const ACCESS: Task = {
       ),
       files: [tokens, policy(true)],
       commands: [
-        { cmd: 'cat ~/policy.jsonl', note: bi('показывает политику в формате v1.0', 'shows the policy in the v1.0 format') },
+        { cmd: 'cat ~/policy.jsonl', goal: 'policy', note: bi('показывает политику в формате v1.0', 'shows the policy in the v1.0 format') },
       ],
       goals: policyGoals('resource'),
       easier: bi(
@@ -171,8 +171,8 @@ export const ACCESS: Task = {
       ),
       files: [rbacAlpha],
       commands: [
-        nsCmd,
-        { cmd: 'kubectl create -f ~/rbac.yaml', note: bi('создаёт роль и привязку', 'creates the role and the binding') },
+        { ...nsCmd, goal: 'role' },
+        { cmd: 'kubectl create -f ~/rbac.yaml', goal: 'role', note: bi('создаёт роль и привязку', 'creates the role and the binding') },
         { cmd: 'kubectl get roles,rolebindings --namespace=dev', note: bi('показывает роли и привязки пространства имён', 'lists the namespace’s roles and bindings') },
       ],
       goals: [
@@ -197,8 +197,8 @@ export const ACCESS: Task = {
       ),
       files: [binding('rbac.authorization.k8s.io/v1beta1')],
       commands: [
-        nsCmd,
-        { cmd: 'kubectl create rolebinding dev-edit --clusterrole=edit --user=dev --namespace=dev', note: bi('выдаёт встроенную роль edit пользователю dev в dev', 'grants the built-in role edit to user dev in dev') },
+        { ...nsCmd, goal: 'binding' },
+        { cmd: 'kubectl create rolebinding dev-edit --clusterrole=edit --user=dev --namespace=dev', goal: 'binding', note: bi('выдаёт встроенную роль edit пользователю dev в dev', 'grants the built-in role edit to user dev in dev') },
         { cmd: 'kubectl get rolebindings --namespace=dev', note: bi('показывает привязки пространства имён', 'lists the namespace’s bindings') },
       ],
       goals: bindingGoals,
@@ -220,8 +220,8 @@ export const ACCESS: Task = {
       ),
       files: [binding('rbac.authorization.k8s.io/v1')],
       commands: [
-        nsCmd,
-        { cmd: 'kubectl create -f ~/rbac.yaml', note: bi('создаёт привязку из манифеста', 'creates the binding from the manifest') },
+        { ...nsCmd, goal: 'binding' },
+        { cmd: 'kubectl create -f ~/rbac.yaml', goal: 'binding', note: bi('создаёт привязку из манифеста', 'creates the binding from the manifest') },
         ...canICmds,
       ],
       goals: [...bindingGoals, ...canIGoals],
@@ -252,11 +252,11 @@ export const ACCESS: Task = {
       ),
       files: [],
       commands: [
-        nsCmd,
-        { cmd: 'kubectl create serviceaccount dev --namespace=dev', note: bi('создаёт сервисную учётную запись dev', 'creates the service account dev') },
-        { cmd: 'kubectl create rolebinding dev-edit --clusterrole=edit --serviceaccount=dev:dev --namespace=dev', note: bi('выдаёт ей роль edit в пространстве имён dev', 'grants it the role edit in namespace dev') },
-        { cmd: 'kubectl create token dev --namespace=dev', note: bi('выдаёт временный токен этой учётной записи', 'issues a short-lived token for the account') },
-        { cmd: 'kubectl get secrets --namespace=dev', note: bi('показывает, что Secret с вечным токеном не появился', 'shows that no Secret with a permanent token appeared') },
+        { ...nsCmd, goal: 'account' },
+        { cmd: 'kubectl create serviceaccount dev --namespace=dev', goal: 'account', note: bi('создаёт сервисную учётную запись dev', 'creates the service account dev') },
+        { cmd: 'kubectl create rolebinding dev-edit --clusterrole=edit --serviceaccount=dev:dev --namespace=dev', goal: 'binding', note: bi('выдаёт ей роль edit в пространстве имён dev', 'grants it the role edit in namespace dev') },
+        { cmd: 'kubectl create token dev --namespace=dev', goal: 'token', note: bi('выдаёт временный токен этой учётной записи', 'issues a short-lived token for the account') },
+        { cmd: 'kubectl get secrets --namespace=dev', goal: 'nosecret', note: bi('показывает, что Secret с вечным токеном не появился', 'shows that no Secret with a permanent token appeared') },
       ],
       goals: [
         { id: 'account', text: bi('В пространстве имён dev есть ServiceAccount dev.', 'Namespace dev has a ServiceAccount dev.'), check: { type: 'exists', kind: 'ServiceAccount', name: 'dev', namespace: 'dev' } },
