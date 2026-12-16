@@ -405,7 +405,7 @@ export const twoScene: Scene<TwoState> = {
         { id: 'lost', text: bi('Они пропадут, пока команда не создаст их заново', 'They are gone until the team creates them again') },
       ],
       trigger: (c, p) => c.kind === 'break' && c.id === 'worker' && c.on && Number(p.workers) > 1,
-      resolve: (frames) => (frames.find((f) => f.id === 'evict')?.state.pods.every((n) => n >= 0) ? 'moved' : 'lost'),
+      resolve: (frames) => (frames.find((f) => f.id === 'evict')?.state.pods.every((n: number) => n >= 0) ? 'moved' : 'lost'),
       why: bi('Выключенную машину нельзя перенести живой миграцией. Поды заменяет Deployment кластера front, а машину заменяет Cluster API по MachineHealthCheck, и это две независимые петли.', 'A machine that went down cannot be moved by live migration. The pods are replaced by the Deployment of cluster front, and the machine by Cluster API through the MachineHealthCheck, and these are two independent loops.'),
     },
     {
@@ -417,7 +417,7 @@ export const twoScene: Scene<TwoState> = {
         { id: 'never', text: bi('Только после того, как команда закажет группу узлов заново', 'Only after the team orders the node pool again') },
       ],
       trigger: (c, p) => c.kind === 'break' && c.id === 'worker' && c.on && Number(p.workers) <= 1,
-      resolve: (frames) => (frames.find((f) => f.id === 'evict')?.state.pods.some((n) => n < 0) ? 'new-node' : 'soon'),
+      resolve: (frames) => (frames.find((f) => f.id === 'evict')?.state.pods.some((n: number) => n < 0) ? 'new-node' : 'soon'),
       why: bi('Новым подам некуда встать, пока в кластере нет готового узла. Поэтому для сервиса, который должен переживать отказ машины, в группе держат хотя бы две машины.', 'The new pods have nowhere to go while the cluster has no ready node. That is why a pool behind a service that must survive a machine failure keeps at least two machines.'),
     },
   ],
