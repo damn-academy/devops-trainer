@@ -31,7 +31,10 @@ go build -o "$BIN" "$GEN"
 dirs=$({ find . -path ./_output -prune -o -path ./.git -prune -o -path ./vendor -prune -o -path ./staging -prune \
 		-o -path ./cmd/tm-runtime -prune -o -name '*.go' -print
 	find -L vendor/k8s.io -path vendor/k8s.io/code-generator -prune -o -path vendor/k8s.io/sample-apiserver -prune \
-		-o -name '*.go' -print; } | tr '\n' '\0' | xargs -0 grep -l --color=never '^// *+k8s:openapi-gen=' |
+		-o -name '*.go' -print; } | tr '\n' '\0' |
+	# grep exits 1 for a batch of files without a tag, which xargs reports
+	# as 123 and pipefail would take for a failure.
+	xargs -0 sh -c 'grep -l --color=never "^// *+k8s:openapi-gen=" "$@" || [ $? = 1 ]' grep |
 	xargs -n1 dirname | sed 's#^\./##' | LC_ALL=C sort -u)
 inputs=$(for d in $dirs; do printf 'k8s.io/kubernetes/%s,' "$d"; done)
 BOILER=vendor/k8s.io/code-generator/hack/boilerplate.go.txt
