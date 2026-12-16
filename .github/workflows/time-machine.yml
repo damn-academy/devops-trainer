@@ -22,6 +22,8 @@ on:
     paths:
       - .github/workflows/time-machine.yml
       - tools/time-machine/**
+      # The standalone image has its own workflow (k8s-time-machine-image.yml).
+      - '!tools/time-machine/standalone/**'
 
 permissions:
   contents: read

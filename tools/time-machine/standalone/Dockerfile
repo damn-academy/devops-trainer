@@ -11,9 +11,11 @@
 #   TM_VERSIONS  space-separated versions to include (default: every version)
 #
 # The two first stages run on the build machine's platform: the result is the
-# same static files for every target platform.
+# same static files for every target platform. Base images come through
+# mirror.gcr.io, Google's cache of Docker Hub images: Docker Hub refuses
+# anonymous pulls from shared CI runners when they hit its rate limit.
 
-FROM --platform=$BUILDPLATFORM alpine:3.22 AS builds
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/alpine:3.22 AS builds
 RUN apk add --no-cache bash curl jq zstd coreutils findutils
 ARG TM_SITE=https://damn.academy
 ARG TM_VERSIONS=
@@ -22,7 +24,7 @@ RUN TM_SITE=$TM_SITE fetch-builds.sh /out $TM_VERSIONS \
  && find /out -type d -exec chmod 755 {} + && find /out -type f -exec chmod 644 {} + \
  && find /out/rv64 -name '*.json' -exec gzip -9 -n -k {} +
 
-FROM --platform=$BUILDPLATFORM node:24-alpine AS web
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:24-alpine AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund --ignore-scripts
@@ -31,7 +33,7 @@ COPY web/src ./src
 RUN npx vite build -c vite.time-machine.config.ts \
  && find dist-time-machine -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.svg' \) -size +1k -exec gzip -9 -n -k {} +
 
-FROM nginxinc/nginx-unprivileged:1.29-alpine
+FROM mirror.gcr.io/nginxinc/nginx-unprivileged:1.29-alpine
 ARG VERSION=dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="Kubernetes Time Machine" \
