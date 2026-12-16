@@ -16,7 +16,7 @@ const NB = ' ';
 
 export const labOrderCluster = lesson({
   slug: 'lab-order-cluster',
-  title: bi('Лабораторная «Заказать кластер»', 'Lab: order a cluster'),
+  title: bi('Лабораторная работа «Заказать кластер»', 'Lab: order a cluster'),
   summary: bi(
     'От имени администратора тенанта academy вы заказываете кластер Kubernetes `front` и группу узлов `front-workers` из двух машин, следите, как в пространстве имён тенанта появляются поды control plane, etcd и виртуальные машины, а затем читаете kubeconfig кластера через `tenantsecrets` и выводите узлы своего кластера.',
     'As the administrator of tenant academy you order the Kubernetes cluster `front` and the node pool `front-workers` with two machines, watch the control plane pods, etcd and the virtual machines appear in the tenant’s namespace, and then read the cluster’s kubeconfig through `tenantsecrets` and list the nodes of your own cluster.',
@@ -57,7 +57,7 @@ export const labOrderCluster = lesson({
 
 export const labFrontCluster = lesson({
   slug: 'lab-front-cluster',
-  title: bi('Лабораторная «Фронтенд в своём кластере»', 'Lab: the frontend in your own cluster'),
+  title: bi('Лабораторная работа «Фронтенд в своём кластере»', 'Lab: the frontend in your own cluster'),
   summary: bi(
     'В кластере `front` вы запускаете Deployment `web` с двумя подами и Service `web`, увеличиваете Deployment до трёх подов и проверяете, что квота тенанта при этом не изменилась, читаете журнал пода командой `kubectl logs`, которая в кластере платформы получает отказ, и возвращаете два пода.',
     'In cluster `front` you run Deployment `web` with two pods and Service `web`, scale the Deployment to three pods and check that the tenant quota did not change, read a pod’s log with `kubectl logs`, which is refused in the platform cluster, and bring back two pods.',
