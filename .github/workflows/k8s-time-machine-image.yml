@@ -56,6 +56,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
+        with:
+          # Docker Hub limits anonymous pulls from shared runners.
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
       - name: check a small image
         # Two versions are enough to check the pages, the manifest and the
         # objects; the full set is built only for the pushed image.
