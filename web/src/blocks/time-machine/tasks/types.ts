@@ -17,8 +17,8 @@ export type Labels = Record<string, string>;
  * check works on every era that has the objects it names.
  */
 export type GoalCheck =
-  /** An object of this kind exists; name, namespace and labels narrow it down. */
-  | { type: 'exists'; kind: string; name?: string; namespace?: string; labels?: Labels }
+  /** An object of this kind exists; name, a name pattern (regular expression source), namespace and labels narrow it down. */
+  | { type: 'exists'; kind: string; name?: string; namePattern?: string; namespace?: string; labels?: Labels }
   /**
    * Pods with these labels are in the phase (Running by default): exactly
    * count, or at least count with atLeast. where narrows the pods to those
