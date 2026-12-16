@@ -95,6 +95,8 @@ const pfp = `  backoffLimit: 3
 const podGoals = (policy: string): Goal[] => [
   { id: 'exists', text: bi('В кластере есть под backup с меткой app=backup.', 'The cluster has a pod named backup, labelled app=backup.'), check: { type: 'exists', kind: 'Pod', labels: { app: 'backup' } } },
   { id: 'once', text: bi('Политика перезапуска пода не даёт запускать его контейнер повторно.', 'The pod’s restart policy keeps its container from being started again.'), check: { type: 'output', cmd: 'kubecfg -json get pods/backup', matches: policy } },
+  // verified: false — no v0.2/v0.3 build yet; the 2014 kubelet reports a finished container as Terminated, read as Succeeded.
+  { id: 'finished', text: bi('Копирование завершилось: под backup закончил работу и не запущен заново.', 'The backup finished: the backup pod has completed and was not started again.'), check: { type: 'running', labels: { app: 'backup' }, count: 1, phase: 'Succeeded' } },
 ];
 
 const jobGoals: Goal[] = [

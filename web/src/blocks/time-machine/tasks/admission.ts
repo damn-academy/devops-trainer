@@ -112,6 +112,12 @@ spec:
 `,
 };
 
+/** The same privileged pod in kube-system: the system components keep their privileges. */
+const sysPod: TaskFile = { name: 'system-pod.yaml', body: podV1.body.replace('namespace: dev', 'namespace: kube-system') };
+const sysDryRun = 'kubectl create -f ~/system-pod.yaml --dry-run=server';
+const sysCmd = { cmd: sysDryRun, goal: 'system', note: bi('проверяет тот же под в пространстве имён kube-system, ничего не создавая', 'checks the same pod in the kube-system namespace without creating anything') };
+const sysGoal: Goal = { id: 'system', text: bi('Тот же привилегированный под в kube-system API-сервер принимает: системным компонентам правило не мешает.', 'The API server accepts the same privileged pod in kube-system: the rule does not get in the way of system components.'), check: { type: 'output', cmd: sysDryRun, matches: 'created \\(server dry run\\)' } };
+
 const pspGoals: Goal[] = [
   { id: 'policy', text: bi('В кластере есть PodSecurityPolicy restricted.', 'The cluster has a PodSecurityPolicy named restricted.'), check: { type: 'exists', kind: 'PodSecurityPolicy', name: 'restricted' } },
   { id: 'noprivileged', text: bi('Политика restricted запрещает привилегированные контейнеры.', 'The restricted policy forbids privileged containers.'), check: { type: 'field', kind: 'PodSecurityPolicy', name: 'restricted', path: 'spec.privileged', equals: false } },
@@ -228,16 +234,18 @@ export const ADMISSION: Task = {
         'В v1.25 PodSecurityPolicy удалили, а встроенный модуль Pod Security Admission стал стабильным и включён по умолчанию. Вместо своих политик он предлагает три заранее заданных уровня: privileged, baseline и restricted. Уровень задают меткой пространства имён pod-security.kubernetes.io/enforce, и уже уровень baseline запрещает привилегированные контейнеры. Проверить под, ничего не создавая, позволяет флаг --dry-run=server.',
         'In v1.25 PodSecurityPolicy was removed, and the built-in Pod Security Admission plugin became stable and is on by default. Instead of your own policies it offers three predefined levels: privileged, baseline and restricted. The level is set with the namespace label pod-security.kubernetes.io/enforce, and the baseline level already forbids privileged containers. The --dry-run=server flag checks a pod without creating anything.',
       ),
-      files: [podV1],
+      files: [podV1, sysPod],
       commands: [
         { ...nsCmd, goal: 'label' },
         { cmd: 'kubectl label namespace dev pod-security.kubernetes.io/enforce=baseline', goal: 'label', note: bi('включает в пространстве имён dev уровень baseline', 'turns on the baseline level in the dev namespace') },
         { cmd: 'kubectl get namespace dev --show-labels', goal: 'label', note: bi('показывает метки пространства имён dev, среди них уровень Pod Security', 'shows the labels of the dev namespace, the Pod Security level among them') },
         { ...dryRunCmd, goal: 'denied' },
+        sysCmd,
       ],
       goals: [
         { id: 'label', text: bi('У пространства имён dev стоит уровень baseline.', 'The dev namespace enforces the baseline level.'), check: { type: 'output', cmd: 'kubectl get namespace dev --show-labels', matches: 'pod-security\\.kubernetes\\.io/enforce=baseline' } },
         { id: 'denied', text: bi('Привилегированный под в пространстве имён dev отклонён по уровню baseline.', 'The privileged pod in the dev namespace is rejected by the baseline level.'), check: { type: 'output', cmd: dryRun, matches: 'violates PodSecurity "baseline' } },
+        sysGoal,
       ],
       easier: bi(
         'Защита пространства имён включается одной меткой, без своих политик и без прав на их использование.',
@@ -255,16 +263,18 @@ export const ADMISSION: Task = {
         'Заранее заданные уровни Pod Security Admission не покрывают правил вашей команды. В v1.30 стала стабильной ValidatingAdmissionPolicy: правило на языке выражений CEL проверяется в самом API-сервере, а объект ValidatingAdmissionPolicyBinding указывает, к каким пространствам имён правило применяется. Раньше для такого правила писали отдельный сервис проверки (admission webhook) и держали его в кластере.',
         'The predefined Pod Security Admission levels do not cover your team’s own rules. In v1.30 ValidatingAdmissionPolicy became stable: a rule in the CEL expression language is checked in the API server itself, and a ValidatingAdmissionPolicyBinding object names the namespaces the rule applies to. Such a rule used to need a separate validating service (an admission webhook) running in the cluster.',
       ),
-      files: [vap, podV1],
+      files: [vap, podV1, sysPod],
       commands: [
         { ...nsCmd, goal: 'policy' },
         { cmd: 'kubectl create -f ~/policy.yaml', goal: 'policy', note: bi('создаёт правило и его привязку к пространству имён dev', 'creates the rule and its binding to the dev namespace') },
         { ...dryRunCmd, goal: 'denied' },
+        sysCmd,
       ],
       goals: [
         { id: 'policy', text: bi('В кластере есть ValidatingAdmissionPolicy no-privileged.', 'The cluster has a ValidatingAdmissionPolicy named no-privileged.'), check: { type: 'exists', kind: 'ValidatingAdmissionPolicy', name: 'no-privileged' } },
         { id: 'binding', text: bi('Привязка no-privileged-dev применяет правило к пространству имён dev.', 'The no-privileged-dev binding applies the rule to the dev namespace.'), check: { type: 'exists', kind: 'ValidatingAdmissionPolicyBinding', name: 'no-privileged-dev' } },
         { id: 'denied', text: bi('Привилегированный под в пространстве имён dev отклонён правилом.', 'The privileged pod in the dev namespace is rejected by the rule.'), check: { type: 'output', cmd: dryRun, matches: 'privileged containers are not allowed' } },
+        sysGoal,
       ],
       failsBefore: {
         version: 'v1.25',

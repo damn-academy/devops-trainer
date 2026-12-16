@@ -220,7 +220,9 @@ spec:
 };
 
 const svcGoal: Goal = { id: 'service', text: bi('В кластере есть сервис web.', 'The cluster has a service named web.'), check: { type: 'exists', kind: 'Service', name: 'web' } };
-const podsGoal: Goal = { id: 'pods', text: bi('Работают не меньше двух подов с меткой app=web, к которым сервис ведёт трафик.', 'At least two pods labelled app=web are running, and the service sends traffic to them.'), check: { type: 'running', labels: web, count: 2, atLeast: true } };
+const podsGoal: Goal = { id: 'pods', text: bi('Работают не меньше двух подов с меткой app=web.', 'At least two pods labelled app=web are running.'), check: { type: 'running', labels: web, count: 2, atLeast: true } };
+/** The endpoints controller found the copies: the service has their addresses (API v1). */
+const endpointsGoal: Goal = { id: 'endpoints', text: bi('Сервис web нашёл копии: в его объекте Endpoints не меньше двух адресов подов.', 'The web service found the copies: its Endpoints object holds at least two pod addresses.'), check: { type: 'length', kind: 'Endpoints', name: 'web', namespace: 'default', path: 'subsets.0.addresses', atLeast: 2 } };
 const nodePortGoal: Goal = { id: 'nodeport', text: bi('У сервиса web тип NodePort, и он открыт на порту каждого узла.', 'The web service is of type NodePort and open on a port of every node.'), check: { type: 'field', kind: 'Service', name: 'web', namespace: 'default', path: 'spec.type', equals: 'NodePort' } };
 
 const v1Deploy: TaskCommand[] = [
@@ -337,7 +339,7 @@ export const EXPOSE: Task = {
         { cmd: 'kubectl expose rc web --port=80 --type=NodePort', goal: 'service', note: bi('создаёт сервис web с селектором контроллера', 'creates the web service with the controller’s selector') },
         getSvc,
       ],
-      goals: [svcGoal, podsGoal, nodePortGoal],
+      goals: [svcGoal, podsGoal, endpointsGoal, nodePortGoal],
       easier: bi(
         'Селектор больше не переписывают руками из контроллера в сервис: kubectl expose копирует его сам, и сервис не может разойтись с подами из-за опечатки.',
         'The selector is no longer copied from the controller to the service by hand: kubectl expose copies it itself, so a typo cannot separate the service from its pods.',
@@ -361,7 +363,7 @@ export const EXPOSE: Task = {
         { cmd: 'kubectl create -f ~/ingress.yaml', goal: 'ingress', note: bi('создаёт правило: web.example.com ведёт на сервис web', 'creates the rule: web.example.com leads to the web service') },
         { cmd: 'kubectl get ingress', note: bi('показывает правила Ingress и их хосты', 'shows the Ingress rules and their hosts') },
       ],
-      goals: [svcGoal, podsGoal, { id: 'ingress', text: bi('В кластере есть Ingress web.', 'The cluster has an Ingress named web.'), check: { type: 'exists', kind: 'Ingress', name: 'web' } }],
+      goals: [svcGoal, podsGoal, endpointsGoal, { id: 'ingress', text: bi('В кластере есть Ingress web.', 'The cluster has an Ingress named web.'), check: { type: 'exists', kind: 'Ingress', name: 'web' } }],
       easier: bi(
         'Теперь многие сайты делят один вход и один адрес: правила маршрутизации по имени хоста и пути лежат в API рядом с сервисами, а не в конфигурации внешнего балансировщика.',
         'Many sites now share one entry point and one address: the routing rules by host name and path live in the API next to the services, not in an external load balancer’s configuration.',
@@ -385,7 +387,7 @@ export const EXPOSE: Task = {
         { cmd: 'kubectl get ingress', note: bi('показывает правила, их класс и хосты', 'shows the rules with their class and hosts') },
       ],
       goals: [
-        svcGoal, podsGoal, nodePortGoal,
+        svcGoal, podsGoal, endpointsGoal, nodePortGoal,
         { id: 'class', text: bi('В кластере есть IngressClass nginx.', 'The cluster has an IngressClass named nginx.'), check: { type: 'exists', kind: 'IngressClass', name: 'nginx' } },
         { id: 'ingress', text: bi('Ingress web выбирает класс nginx полем ingressClassName.', 'The web Ingress chooses the nginx class with the ingressClassName field.'), check: { type: 'field', kind: 'Ingress', name: 'web', namespace: 'default', path: 'spec.ingressClassName', equals: 'nginx' } },
       ],
@@ -421,7 +423,7 @@ export const EXPOSE: Task = {
         { cmd: 'kubectl create -f ~/ingress.yaml', note: bi('создаёт класс nginx и правило Ingress', 'creates the nginx class and the Ingress rule') },
       ],
       goals: [
-        svcGoal, podsGoal, nodePortGoal,
+        svcGoal, podsGoal, endpointsGoal, nodePortGoal,
         { id: 'slice', text: bi('Контроллер создал EndpointSlice для сервиса web.', 'The controller created an EndpointSlice for the web service.'), check: { type: 'exists', kind: 'EndpointSlice', labels: { 'kubernetes.io/service-name': 'web' } } },
       ],
       failsBefore: {
@@ -459,7 +461,7 @@ export const EXPOSE: Task = {
         { cmd: 'kubectl get httproutes', note: bi('показывает маршруты и их хосты', 'shows the routes and their hosts') },
       ],
       goals: [
-        svcGoal, podsGoal, nodePortGoal,
+        svcGoal, podsGoal, endpointsGoal, nodePortGoal,
         { id: 'gateway', text: bi('В кластере есть Gateway web.', 'The cluster has a Gateway named web.'), check: { type: 'exists', kind: 'Gateway', name: 'web' } },
         { id: 'route', text: bi('HTTPRoute web подключён к Gateway web.', 'The web HTTPRoute is attached to the web Gateway.'), check: { type: 'field', kind: 'HTTPRoute', name: 'web', namespace: 'default', path: 'spec.parentRefs.0.name', equals: 'web' } },
       ],

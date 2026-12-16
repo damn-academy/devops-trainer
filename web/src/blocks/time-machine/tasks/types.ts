@@ -19,12 +19,26 @@ export type Labels = Record<string, string>;
 export type GoalCheck =
   /** An object of this kind exists; name, namespace and labels narrow it down. */
   | { type: 'exists'; kind: string; name?: string; namespace?: string; labels?: Labels }
-  /** Pods with these labels are Running: exactly count, or at least count with atLeast. */
-  | { type: 'running'; labels: Labels; count: number; atLeast?: boolean; namespace?: string }
-  /** Running pods with these labels sit on at least this many distinct nodes. */
-  | { type: 'spread'; labels: Labels; nodes: number; namespace?: string }
-  /** A field of one object equals the value; path is dotted, numbers index arrays (spec.template.spec.containers.0.image). */
+  /**
+   * Pods with these labels are in the phase (Running by default): exactly
+   * count, or at least count with atLeast. where narrows the pods to those
+   * whose field equals the value (the image of the first container).
+   */
+  | { type: 'running'; labels: Labels; count: number; atLeast?: boolean; namespace?: string; phase?: string; where?: { path: string; equals: string | number | boolean } }
+  /**
+   * Running pods with these labels sit on at least this many distinct nodes;
+   * with maxPerNode no node holds more than that many, with count exactly
+   * that many pods run.
+   */
+  | { type: 'spread'; labels: Labels; nodes: number; namespace?: string; maxPerNode?: number; count?: number }
+  /**
+   * A field of one object equals the value; path is dotted, numbers index
+   * arrays (spec.template.spec.containers.0.image), and * matches any element
+   * (spec.volumes.*.persistentVolumeClaim.claimName).
+   */
   | { type: 'field'; kind: string; name: string; namespace?: string; path: string; equals: string | number | boolean }
+  /** The array at path in one object has at least this many elements (the addresses of an Endpoints object). */
+  | { type: 'length'; kind: string; name: string; namespace?: string; path: string; atLeast: number }
   /** The command's output (stdout and stderr) matches the regular expression (its source). */
   | { type: 'output'; cmd: string; matches: string }
   /** The command ends with this exit code. */

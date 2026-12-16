@@ -13,7 +13,7 @@ import { compareVersions, versionById, VERSIONS } from '../src/blocks/time-machi
 import { axisIndex, previousStop, snapIndex, stopAt, taskById, TASKS } from '../src/blocks/time-machine/tasks';
 import { lineDiff } from '../src/blocks/time-machine/tasks/diff';
 import { apiFacts, Discovery, type Facts, type ObjectView } from '../src/blocks/time-machine/tasks/facts';
-import { evaluate, evaluateGoals, fillPods, getPath } from '../src/blocks/time-machine/tasks/goals';
+import { evaluate, evaluateGoals, fillPods, getPath, getPaths } from '../src/blocks/time-machine/tasks/goals';
 import type { Http } from '../src/engine/time-machine/nodes/kubelet';
 
 const FIX = path.join(__dirname, 'fixtures/time-machine');
@@ -204,6 +204,25 @@ describe('time machine goal checks', () => {
     expect((await evaluate({ type: 'field', kind: 'Deployment', name: 'nope', path: 'spec.replicas', equals: 5 }, facts)).met).toBe(false);
     expect(getPath({ a: [{ b: 1 }] }, 'a.0.b')).toBe(1);
     expect(getPath({}, 'a.b.c')).toBeUndefined();
+  });
+  it('checks pod images and phases, copies per node and array lengths', async () => {
+    const img = (name: string, node: string, image: string, phase = 'Running'): ObjectView => ({ ...pod(name, node, phase), raw: { spec: { containers: [{ image }], volumes: [{ name: 'token' }, { persistentVolumeClaim: { claimName: 'data-db-0' } }] } } });
+    const f = fakeFacts({
+      Pod: [img('a', 'n1', 'nginx:1.9'), img('b', 'n2', 'nginx:1.9'), img('c', 'n3', 'nginx'), img('d', 'n1', 'nginx'), img('e', 'n2', 'nginx', 'Succeeded')],
+      Endpoints: [{ kind: 'Endpoints', name: 'web', namespace: 'default', labels: {}, raw: { subsets: [{ addresses: [{ ip: '10.0.0.1' }, { ip: '10.0.0.2' }] }] } }],
+    });
+    const where = { path: 'spec.containers.0.image', equals: 'nginx:1.9' };
+    expect(await evaluate({ type: 'running', labels: { app: 'web' }, count: 2, where }, f)).toMatchObject({ met: true, seen: { en: '2 of 5 with nginx:1.9' } });
+    expect((await evaluate({ type: 'running', labels: { app: 'web' }, count: 3, where }, f)).met).toBe(false);
+    expect((await evaluate({ type: 'running', labels: { app: 'web' }, count: 1, phase: 'Succeeded' }, f)).met).toBe(true);
+    expect(await evaluate({ type: 'spread', labels: { app: 'web' }, nodes: 3, maxPerNode: 2, count: 4 }, f)).toMatchObject({ met: true, seen: { en: 'per node: 2/1/1' } });
+    expect((await evaluate({ type: 'spread', labels: { app: 'web' }, nodes: 3, maxPerNode: 1 }, f)).met).toBe(false);
+    expect((await evaluate({ type: 'spread', labels: { app: 'web' }, nodes: 3, count: 6 }, f)).met).toBe(false);
+    expect((await evaluate({ type: 'length', kind: 'Endpoints', name: 'web', path: 'subsets.0.addresses', atLeast: 2 }, f)).met).toBe(true);
+    expect((await evaluate({ type: 'length', kind: 'Endpoints', name: 'web', path: 'subsets.0.addresses', atLeast: 3 }, f)).met).toBe(false);
+    expect((await evaluate({ type: 'field', kind: 'Pod', name: 'a', path: 'spec.volumes.*.persistentVolumeClaim.claimName', equals: 'data-db-0' }, f)).met).toBe(true);
+    expect(getPaths({ a: [{ b: 1 }, { b: 2 }, {}] }, 'a.*.b')).toEqual([1, 2, undefined]);
+    expect(getPaths({ a: 1 }, 'a.*.b')).toEqual([]);
   });
   it('checks commands by output and exit code, only when asked to', async () => {
     expect((await evaluate({ type: 'output', cmd: 'kubectl get deployment web', matches: 'web\\s+3/3' }, facts)).met).toBe(true);

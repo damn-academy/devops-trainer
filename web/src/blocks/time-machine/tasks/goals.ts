@@ -30,6 +30,17 @@ export function getPath(obj: unknown, path: string): unknown {
   return cur;
 }
 
+/** Every value at a path where * stands for any element of an array. */
+export function getPaths(obj: unknown, path: string): unknown[] {
+  const i = path.indexOf('*');
+  if (i < 0) return [getPath(obj, path)];
+  const head = path.slice(0, Math.max(0, i - 1));
+  const rest = path.slice(i + 2);
+  const arr = head ? getPath(obj, head) : obj;
+  if (!Array.isArray(arr)) return [];
+  return arr.flatMap((el) => (rest ? getPaths(el, rest) : [el]));
+}
+
 export const isCommandCheck = (c: GoalCheck): boolean => c.type === 'output' || c.type === 'exit';
 
 /** A command line as the learner typed it, with runs of spaces collapsed. */
@@ -78,22 +89,39 @@ export async function evaluate(check: GoalCheck, facts: Facts, prev?: GoalResult
       return { met: found.length > 0, seen: found.length ? bi(`найдено: ${found.map((v) => v.name).join(', ')}`, `found: ${found.map((v) => v.name).join(', ')}`) : bi('пока нет', 'not yet') };
     }
     case 'running': {
-      const pods = (await facts.list('Pod')).filter((v) => inNs(v, check.namespace) && matchesLabels(v, check.labels));
-      const running = pods.filter((p) => p.phase === 'Running').length;
-      return {
-        met: check.atLeast ? running >= check.count : running === check.count,
-        seen: bi(`работает ${running} из ${pods.length}`, `${running} of ${pods.length} running`),
-      };
+      const phase = check.phase ?? 'Running';
+      const where = check.where;
+      const pods = (await facts.list('Pod')).filter((v) => inNs(v, check.namespace) && matchesLabels(v, check.labels) && !terminating(v));
+      const running = pods.filter((p) => p.phase === phase && (!where || getPath(p.raw, where.path) === where.equals)).length;
+      const met = check.atLeast ? running >= check.count : running === check.count;
+      if (phase !== 'Running') return { met, seen: bi(`в фазе ${phase}: ${running} из ${pods.length}`, `${running} of ${pods.length} in phase ${phase}`) };
+      if (where) return { met, seen: bi(`с ${where.equals}: ${running} из ${pods.length}`, `${running} of ${pods.length} with ${where.equals}`) };
+      return { met, seen: bi(`работает ${running} из ${pods.length}`, `${running} of ${pods.length} running`) };
     }
     case 'spread': {
-      const nodes = new Set((await facts.list('Pod')).filter((v) => inNs(v, check.namespace) && matchesLabels(v, check.labels) && v.phase === 'Running' && v.node).map((v) => v.node));
-      return { met: nodes.size >= check.nodes, seen: bi(`узлов: ${nodes.size}`, `nodes: ${nodes.size}`) };
+      const per = new Map<string, number>();
+      for (const v of await facts.list('Pod'))
+        if (inNs(v, check.namespace) && matchesLabels(v, check.labels) && v.phase === 'Running' && v.node && !terminating(v)) per.set(v.node, (per.get(v.node) ?? 0) + 1);
+      const most = Math.max(0, ...per.values());
+      const total = [...per.values()].reduce((a, b) => a + b, 0);
+      const met = per.size >= check.nodes && (check.maxPerNode === undefined || most <= check.maxPerNode) && (check.count === undefined || total === check.count);
+      if (check.maxPerNode === undefined) return { met, seen: bi(`узлов: ${per.size}`, `nodes: ${per.size}`) };
+      const counts = [...per.values()].join('/') || '0';
+      return { met, seen: bi(`по узлам: ${counts}`, `per node: ${counts}`) };
     }
     case 'field': {
       const obj = (await facts.list(check.kind)).find((v) => v.name === check.name && inNs(v, check.namespace));
       if (!obj) return { met: false, seen: bi('объекта пока нет', 'no such object yet') };
-      const value = getPath(obj.raw, check.path);
-      return { met: value === check.equals, seen: bi(`${check.path} = ${JSON.stringify(value)}`, `${check.path} = ${JSON.stringify(value)}`) };
+      const values = getPaths(obj.raw, check.path);
+      const value = values.length === 1 ? values[0] : values;
+      return { met: values.includes(check.equals), seen: bi(`${check.path} = ${JSON.stringify(value)}`, `${check.path} = ${JSON.stringify(value)}`) };
+    }
+    case 'length': {
+      const obj = (await facts.list(check.kind)).find((v) => v.name === check.name && inNs(v, check.namespace));
+      if (!obj) return { met: false, seen: bi('объекта пока нет', 'no such object yet') };
+      const arr = getPath(obj.raw, check.path);
+      const n = Array.isArray(arr) ? arr.length : 0;
+      return { met: n >= check.atLeast, seen: bi(`элементов: ${n}`, `items: ${n}`) };
     }
     case 'output': {
       const r = await facts.run(check.cmd);

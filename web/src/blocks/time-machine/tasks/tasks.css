@@ -21,7 +21,8 @@
 
 .tm-task-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: start; }
 .tm-task-main h2 { margin-top: 0; }
-.tm-task-side { position: sticky; top: calc(var(--top-h, 56px) + 8px); }
+.tm-task-side { position: sticky; top: calc(var(--top-h, 56px) + 8px); max-height: calc(100vh - var(--top-h, 56px) - 16px); overflow-y: auto; }
+.tm-task-side > .tm-task-block { margin: 12px 0 0; }
 .tm-task-side h2 { margin: 0 0 8px; }
 .tm-task-side .tm-grid { grid-template-columns: 1fr; }
 .tm-task-note { font-family: var(--font-ui); background: var(--surface); border-left: 3px solid var(--focus); padding: 8px 12px; border-radius: 0 8px 8px 0; }
@@ -46,11 +47,18 @@
 .tm-before-cmd { font: .85rem var(--font-mono); background: var(--surface); padding: 6px 10px; border-radius: 6px; overflow-x: auto; }
 .tm-before-frame { width: 100%; height: 480px; border: 1px solid var(--line); border-radius: 8px; margin-top: 8px; }
 .tm-before-result pre { font: .82rem/1.4 var(--font-mono); white-space: pre-wrap; background: var(--surface); padding: 6px 10px; border-radius: 6px; }
-.tm-before-result[data-reproduced="0"] .tm-task-hint { color: var(--c-err); }
 
 .tm-compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .tm-compare-col p { font-family: var(--font-text); color: var(--ink-2); }
 .tm-compare-frame { width: 100%; height: 1100px; border: 1px solid var(--line); border-radius: 8px; }
+.tm-compare-summary { max-width: 1180px; }
+.tm-compare-stops { padding-left: 1.4rem; }
+.tm-compare-stops li { margin: 0 0 8px; }
+.tm-compare-stops p { margin: 2px 0 0; font-family: var(--font-text); color: var(--ink-2); }
+.tm-compare-steps { width: 100%; border-collapse: collapse; font-family: var(--font-ui); font-size: .9rem; }
+.tm-compare-steps th, .tm-compare-steps td { border-top: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+.tm-compare-steps td code { display: block; font: .8rem/1.4 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 4px; }
+.tm-compare-steps tbody th { font-weight: 500; width: 34%; }
 
 html.tm-frame .top, html.tm-frame .foot, html.tm-frame .skip, html.tm-frame .feedback-launch, html.tm-frame .tm-startbar .btn { display: none; }
 html.tm-frame main.page { padding: 8px; max-width: none; }

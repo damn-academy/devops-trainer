@@ -58,16 +58,17 @@ const text = {
 };
 
 /** Goals on an object field: the image of the pod template. */
-function imageGoals(kind: string, path: string, labels: Record<string, string>, exists: Goal['text']): Goal[] {
+function imageGoals(kind: string, podImage: string, labels: Record<string, string>, exists: Goal['text']): Goal[] {
   return [
     { id: 'exists', text: exists, check: { type: 'exists', kind, name: 'web' } },
     { id: 'three', text: text.three, check: { type: 'running', labels, count: 3, atLeast: true } },
-    { id: 'updated', text: text.updated, check: { type: 'field', kind, name: 'web', path, equals: 'nginx:1.9' } },
-    { id: 'rolledBack', text: text.rolledBack, after: 'updated', check: { type: 'field', kind, name: 'web', path, equals: 'nginx' } },
+    // The running pods, not the template: the goal ticks once the copies are replaced.
+    { id: 'updated', text: text.updated, check: { type: 'running', labels, count: 3, where: { path: podImage, equals: 'nginx:1.9' } } },
+    { id: 'rolledBack', text: text.rolledBack, after: 'updated', check: { type: 'running', labels, count: 3, where: { path: podImage, equals: 'nginx' } } },
   ];
 }
 
-const deploymentGoals = imageGoals('Deployment', 'spec.template.spec.containers.0.image', { app: 'web' }, bi('В кластере есть Deployment с именем web.', 'The cluster has a Deployment named web.'));
+const deploymentGoals = imageGoals('Deployment', 'spec.containers.0.image', { app: 'web' }, bi('В кластере есть Deployment с именем web.', 'The cluster has a Deployment named web.'));
 
 export const ROLLOUT: Task = {
   id: 'rollout',
@@ -92,7 +93,7 @@ export const ROLLOUT: Task = {
         { cmd: 'kubecfg list pods', note: bi('показывает поды и их образы: новые поды уже с nginx:1.9', 'shows the pods and their images: the new pods already run nginx:1.9') },
         { cmd: 'kubecfg -u 5s -image nginx rollingupdate web', goal: 'rolledBack', note: bi('откатывает: та же замена подов, только с прежним образом', 'rolls back: the same replacement of the pods, with the previous image') },
       ],
-      goals: imageGoals('ReplicationController', 'desiredState.podTemplate.desiredState.manifest.containers.0.image', { replicationController: 'web' }, bi('В кластере есть контроллер репликации web.', 'The cluster has a replication controller named web.')),
+      goals: imageGoals('ReplicationController', 'desiredState.manifest.containers.0.image', { replicationController: 'web' }, bi('В кластере есть контроллер репликации web.', 'The cluster has a replication controller named web.')),
       easier: bi(
         'Раньше новую версию службы выкладывали на машины скриптом. Здесь клиенту достаточно поменять шаблон и удалять поды, а новые поды создаёт контроллер, и скедулер сам выбирает для них узлы.',
         'Before, a new version of a service was pushed to the machines by a script. Here the client only changes the template and deletes pods, the controller creates the new pods, and the scheduler picks their nodes.',
@@ -156,7 +157,7 @@ export const ROLLOUT: Task = {
         { cmd: 'kubectl get rc', note: bi('показывает, что после выкатки снова один контроллер web', 'shows that after the rollout there is one controller web again') },
         { cmd: 'kubectl rolling-update web --image=nginx --update-period=5s', goal: 'rolledBack', note: bi('откатывает: такая же замена с прежним образом', 'rolls back: the same replacement with the previous image') },
       ],
-      goals: imageGoals('ReplicationController', 'spec.template.spec.containers.0.image', { run: 'web' }, bi('В кластере есть ReplicationController с именем web.', 'The cluster has a ReplicationController named web.')),
+      goals: imageGoals('ReplicationController', 'spec.containers.0.image', { run: 'web' }, bi('В кластере есть ReplicationController с именем web.', 'The cluster has a ReplicationController named web.')),
       easier: bi(
         'Для смены образа больше не нужен второй манифест с ручной меткой version: kubectl строит новый контроллер сам и возвращает ему прежнее имя, поэтому скрипты, которые обращаются к контроллеру web, продолжают работать.',
         'Changing the image no longer needs a second manifest with a hand-made version label: kubectl builds the new controller itself and gives it back the old name, so scripts that refer to the controller web keep working.',
