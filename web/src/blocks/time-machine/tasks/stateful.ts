@@ -126,7 +126,7 @@ export const STATEFUL: Task = {
       ),
       files: [podV1beta1],
       commands: [
-        { cmd: 'kubecfg -c ~/pod.json create pods', note: bi('создаёт под базы с каталогом узла', 'creates the database pod with a node directory') },
+        { cmd: 'kubecfg -c ~/pod.json create pods', goal: 'running', note: bi('создаёт под базы с каталогом узла', 'creates the database pod with a node directory') },
         { cmd: 'kubecfg list pods', note: bi('показывает поды и узел, на котором работает база', 'shows the pods and the node the database runs on') },
       ],
       goals: [runningGoal(1)],
@@ -148,7 +148,7 @@ export const STATEFUL: Task = {
       ),
       files: [volumesV1beta3],
       commands: [
-        { cmd: 'kubectl create -f ~/volumes.json', note: bi('создаёт том pv-0 и заявку data', 'creates the pv-0 volume and the data claim') },
+        { cmd: 'kubectl create -f ~/volumes.json', goal: 'volume', note: bi('создаёт том pv-0 и заявку data', 'creates the pv-0 volume and the data claim') },
         { cmd: 'kubectl get pv', note: bi('показывает тома кластера', 'shows the cluster’s volumes') },
         { cmd: 'kubectl get pvc', note: bi('показывает заявки и их состояние', 'shows the claims and their state') },
       ],
@@ -181,7 +181,7 @@ export const STATEFUL: Task = {
       // default in pkg/master/master.go of v1.3.0.
       files: [dbYaml([pvs(null), headless, set('PetSet', 'apps/v1alpha1', null)])],
       commands: [
-        { cmd: 'kubectl create -f ~/db.yaml', note: bi('создаёт тома, сервис db и PetSet с двумя копиями', 'creates the volumes, the db service and a PetSet with two copies') },
+        { cmd: 'kubectl create -f ~/db.yaml', goal: 'running', note: bi('создаёт тома, сервис db и PetSet с двумя копиями', 'creates the volumes, the db service and a PetSet with two copies') },
         { cmd: 'kubectl get pods', note: bi('показывает копии db-0 и db-1', 'shows the db-0 and db-1 copies') },
         { cmd: 'kubectl get pvc', note: bi('показывает заявку каждой копии и том, к которому она привязана', 'shows each copy’s claim and the volume it is bound to') },
       ],
@@ -205,7 +205,7 @@ export const STATEFUL: Task = {
       // verified: false. No v1.5 build yet.
       files: [dbYaml([pvs(null), headless, set('StatefulSet', 'apps/v1beta1', null)])],
       commands: [
-        { cmd: 'kubectl create -f ~/db.yaml', note: bi('создаёт тома, сервис db и StatefulSet с двумя копиями', 'creates the volumes, the db service and a StatefulSet with two copies') },
+        { cmd: 'kubectl create -f ~/db.yaml', goal: 'running', note: bi('создаёт тома, сервис db и StatefulSet с двумя копиями', 'creates the volumes, the db service and a StatefulSet with two copies') },
         { cmd: 'kubectl get statefulsets', note: bi('показывает StatefulSet и число готовых копий', 'shows the StatefulSet and the number of ready copies') },
         { cmd: 'kubectl get pvc', note: bi('показывает заявки копий', 'shows the copies’ claims') },
       ],
@@ -228,7 +228,7 @@ export const STATEFUL: Task = {
       ),
       files: [dbYaml([storageClass(false), pvs('local'), headless, set('StatefulSet', 'apps/v1', 'local')])],
       commands: [
-        { cmd: 'kubectl create -f ~/db.yaml', note: bi('создаёт класс local, тома, сервис db и StatefulSet', 'creates the local class, the volumes, the db service and the StatefulSet') },
+        { cmd: 'kubectl create -f ~/db.yaml', goal: 'running', note: bi('создаёт класс local, тома, сервис db и StatefulSet', 'creates the local class, the volumes, the db service and the StatefulSet') },
         { cmd: 'kubectl get statefulsets', note: bi('показывает StatefulSet и число готовых копий', 'shows the StatefulSet and the number of ready copies') },
         { cmd: 'kubectl get pvc', note: bi('показывает заявки, их класс и привязанные тома', 'shows the claims, their class and the bound volumes') },
       ],
@@ -260,9 +260,9 @@ export const STATEFUL: Task = {
       ),
       files: [dbYaml([storageClass(true), pvs('local'), headless, set('StatefulSet', 'apps/v1', 'local')])],
       commands: [
-        { cmd: 'kubectl create -f ~/db.yaml', note: bi('создаёт класс local с разрешённым расширением, тома, сервис и StatefulSet', 'creates the local class with expansion allowed, the volumes, the service and the StatefulSet') },
+        { cmd: 'kubectl create -f ~/db.yaml', goal: 'running', note: bi('создаёт класс local с разрешённым расширением, тома, сервис и StatefulSet', 'creates the local class with expansion allowed, the volumes, the service and the StatefulSet') },
         { cmd: 'kubectl get pvc', note: bi('показывает, что заявки привязаны', 'shows that the claims are bound') },
-        { cmd: 'kubectl patch pvc data-db-0 -p \'{"spec":{"resources":{"requests":{"storage":"2Gi"}}}}\'', note: bi('просит для копии db-0 диск в 2Gi', 'asks for a 2Gi disk for the db-0 copy') },
+        { cmd: 'kubectl patch pvc data-db-0 -p \'{"spec":{"resources":{"requests":{"storage":"2Gi"}}}}\'', goal: 'resized', note: bi('просит для копии db-0 диск в 2Gi', 'asks for a 2Gi disk for the db-0 copy') },
         { cmd: 'kubectl describe pvc data-db-0', note: bi('показывает новый запрос и событие контроллера расширения', 'shows the new request and the expansion controller’s event') },
       ],
       goals: [

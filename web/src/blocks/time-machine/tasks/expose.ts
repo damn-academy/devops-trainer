@@ -224,8 +224,8 @@ const podsGoal: Goal = { id: 'pods', text: bi('Работают не меньш�
 const nodePortGoal: Goal = { id: 'nodeport', text: bi('Сервис web имеет тип NodePort и открыт на порту каждого узла.', 'The web service is of type NodePort and open on a port of every node.'), check: { type: 'field', kind: 'Service', name: 'web', namespace: 'default', path: 'spec.type', equals: 'NodePort' } };
 
 const v1Deploy: TaskCommand[] = [
-  { cmd: 'kubectl create -f ~/web.yaml', note: bi('создаёт две копии веб-сервера', 'creates two copies of the web server') },
-  { cmd: 'kubectl expose deployment web --port=80 --type=NodePort', note: bi('создаёт сервис web с адресом внутри кластера и портом на каждом узле', 'creates the web service with an address inside the cluster and a port on every node') },
+  { cmd: 'kubectl create -f ~/web.yaml', goal: 'pods', note: bi('создаёт две копии веб-сервера', 'creates two copies of the web server') },
+  { cmd: 'kubectl expose deployment web --port=80 --type=NodePort', goal: 'service', note: bi('создаёт сервис web с адресом внутри кластера и портом на каждом узле', 'creates the web service with an address inside the cluster and a port on every node') },
 ];
 const getSvc: TaskCommand = { cmd: 'kubectl get services', note: bi('показывает сервисы, их адреса и порты', 'shows the services with their addresses and ports') };
 
@@ -247,8 +247,8 @@ export const EXPOSE: Task = {
       ),
       files: [rcV1beta1, serviceV1beta1({})],
       commands: [
-        { cmd: 'kubecfg -c ~/rc.json create replicationControllers', note: bi('создаёт контроллер, который держит две копии веб-сервера', 'creates a controller that keeps two copies of the web server') },
-        { cmd: 'kubecfg -c ~/service.json create services', note: bi('создаёт сервис web на порту 8080', 'creates the web service on port 8080') },
+        { cmd: 'kubecfg -c ~/rc.json create replicationControllers', goal: 'pods', note: bi('создаёт контроллер, который держит две копии веб-сервера', 'creates a controller that keeps two copies of the web server') },
+        { cmd: 'kubecfg -c ~/service.json create services', goal: 'service', note: bi('создаёт сервис web на порту 8080', 'creates the web service on port 8080') },
         { cmd: 'kubecfg list services', note: bi('показывает сервисы, их селекторы и порты', 'shows the services with their selectors and ports') },
         { cmd: 'kubecfg list pods', note: bi('показывает поды и узлы, на которых они работают', 'shows the pods and the nodes they run on') },
       ],
@@ -271,9 +271,9 @@ export const EXPOSE: Task = {
       ),
       files: [rcV1beta1, serviceV1beta1({})],
       commands: [
-        { cmd: 'kubectl create -f ~/rc.json', note: bi('создаёт контроллер с двумя копиями', 'creates the controller with two copies') },
-        { cmd: 'kubectl create -f ~/service.json', note: bi('создаёт сервис web; адрес ему выдаёт API-сервер', 'creates the web service; the API server assigns its address') },
-        { cmd: 'kubectl get services', note: bi('показывает сервисы и их виртуальные адреса в столбце IP', 'shows the services and their virtual addresses in the IP column') },
+        { cmd: 'kubectl create -f ~/rc.json', goal: 'pods', note: bi('создаёт контроллер с двумя копиями', 'creates the controller with two copies') },
+        { cmd: 'kubectl create -f ~/service.json', goal: 'service', note: bi('создаёт сервис web; адрес ему выдаёт API-сервер', 'creates the web service; the API server assigns its address') },
+        { cmd: 'kubectl get services', goal: 'portal', note: bi('показывает сервисы и их виртуальные адреса в столбце IP', 'shows the services and their virtual addresses in the IP column') },
       ],
       // verified: false. The v0.5 build is not available yet; the IP column
       // comes from the tag's pkg/kubectl/resource_printer.go.
@@ -296,8 +296,8 @@ export const EXPOSE: Task = {
       ),
       files: [rcV1beta3, serviceV1beta3],
       commands: [
-        { cmd: 'kubectl create -f ~/rc.json', note: bi('создаёт контроллер с двумя копиями', 'creates the controller with two copies') },
-        { cmd: 'kubectl create -f ~/service.json', note: bi('создаёт сервис web типа NodePort', 'creates the web service of type NodePort') },
+        { cmd: 'kubectl create -f ~/rc.json', goal: 'pods', note: bi('создаёт контроллер с двумя копиями', 'creates the controller with two copies') },
+        { cmd: 'kubectl create -f ~/service.json', goal: 'service', note: bi('создаёт сервис web типа NodePort', 'creates the web service of type NodePort') },
         getSvc,
       ],
       // verified: false. No v0.18 build yet; the field names come from the
@@ -333,8 +333,8 @@ export const EXPOSE: Task = {
       ),
       files: [rcYaml],
       commands: [
-        { cmd: 'kubectl create -f ~/web.yaml', note: bi('создаёт контроллер репликации с двумя копиями', 'creates a replication controller with two copies') },
-        { cmd: 'kubectl expose rc web --port=80 --type=NodePort', note: bi('создаёт сервис web с селектором контроллера', 'creates the web service with the controller’s selector') },
+        { cmd: 'kubectl create -f ~/web.yaml', goal: 'pods', note: bi('создаёт контроллер репликации с двумя копиями', 'creates a replication controller with two copies') },
+        { cmd: 'kubectl expose rc web --port=80 --type=NodePort', goal: 'service', note: bi('создаёт сервис web с селектором контроллера', 'creates the web service with the controller’s selector') },
         getSvc,
       ],
       goals: [svcGoal, podsGoal, nodePortGoal],
@@ -356,9 +356,9 @@ export const EXPOSE: Task = {
       ),
       files: [rcYaml, ingressV1beta1],
       commands: [
-        { cmd: 'kubectl create -f ~/web.yaml', note: bi('создаёт контроллер репликации с двумя копиями', 'creates a replication controller with two copies') },
-        { cmd: 'kubectl expose rc web --port=80', note: bi('создаёт сервис web с адресом внутри кластера', 'creates the web service with an address inside the cluster') },
-        { cmd: 'kubectl create -f ~/ingress.yaml', note: bi('создаёт правило: web.example.com ведёт на сервис web', 'creates the rule: web.example.com leads to the web service') },
+        { cmd: 'kubectl create -f ~/web.yaml', goal: 'pods', note: bi('создаёт контроллер репликации с двумя копиями', 'creates a replication controller with two copies') },
+        { cmd: 'kubectl expose rc web --port=80', goal: 'service', note: bi('создаёт сервис web с адресом внутри кластера', 'creates the web service with an address inside the cluster') },
+        { cmd: 'kubectl create -f ~/ingress.yaml', goal: 'ingress', note: bi('создаёт правило: web.example.com ведёт на сервис web', 'creates the rule: web.example.com leads to the web service') },
         { cmd: 'kubectl get ingress', note: bi('показывает правила Ingress и их хосты', 'shows the Ingress rules and their hosts') },
       ],
       goals: [svcGoal, podsGoal, { id: 'ingress', text: bi('В кластере есть Ingress web.', 'The cluster has an Ingress named web.'), check: { type: 'exists', kind: 'Ingress', name: 'web' } }],
@@ -381,7 +381,7 @@ export const EXPOSE: Task = {
       files: [deploymentYaml('apps/v1', true), ingressV1],
       commands: [
         ...v1Deploy,
-        { cmd: 'kubectl create -f ~/ingress.yaml', note: bi('создаёт класс nginx и правило Ingress, которое на него ссылается', 'creates the nginx class and an Ingress rule that refers to it') },
+        { cmd: 'kubectl create -f ~/ingress.yaml', goal: 'class', note: bi('создаёт класс nginx и правило Ingress, которое на него ссылается', 'creates the nginx class and an Ingress rule that refers to it') },
         { cmd: 'kubectl get ingress', note: bi('показывает правила, их класс и хосты', 'shows the rules with their class and hosts') },
       ],
       goals: [
@@ -417,7 +417,7 @@ export const EXPOSE: Task = {
       files: [deploymentYaml('apps/v1', true), ingressV1],
       commands: [
         ...v1Deploy,
-        { cmd: 'kubectl get endpointslices.v1.discovery.k8s.io -l kubernetes.io/service-name=web', note: bi('показывает части списка адресов сервиса web в стабильной версии API', 'shows the slices of the web service’s address list in the stable API version') },
+        { cmd: 'kubectl get endpointslices.v1.discovery.k8s.io -l kubernetes.io/service-name=web', goal: 'slice', note: bi('показывает части списка адресов сервиса web в стабильной версии API', 'shows the slices of the web service’s address list in the stable API version') },
         { cmd: 'kubectl create -f ~/ingress.yaml', note: bi('создаёт класс nginx и правило Ingress', 'creates the nginx class and the Ingress rule') },
       ],
       goals: [
@@ -453,9 +453,9 @@ export const EXPOSE: Task = {
       files: [deploymentYaml('apps/v1', true), gatewayCrds, gatewayRoute],
       commands: [
         ...v1Deploy,
-        { cmd: 'kubectl apply -f ~/gateway-api-crds.yaml', note: bi('регистрирует типы GatewayClass, Gateway и HTTPRoute', 'registers the GatewayClass, Gateway and HTTPRoute kinds') },
-        { cmd: 'kubectl wait --for=condition=Established crd/gatewayclasses.gateway.networking.k8s.io crd/gateways.gateway.networking.k8s.io crd/httproutes.gateway.networking.k8s.io', note: bi('ждёт, пока API-сервер начнёт обслуживать новые типы; без этого следующая команда может не найти их', 'waits until the API server serves the new kinds; without it the next command may not find them') },
-        { cmd: 'kubectl create -f ~/gateway.yaml', note: bi('создаёт класс, вход и маршрут на сервис web', 'creates the class, the entry point and a route to the web service') },
+        { cmd: 'kubectl apply -f ~/gateway-api-crds.yaml', goal: 'gateway', note: bi('регистрирует типы GatewayClass, Gateway и HTTPRoute', 'registers the GatewayClass, Gateway and HTTPRoute kinds') },
+        { cmd: 'kubectl wait --for=condition=Established crd/gatewayclasses.gateway.networking.k8s.io crd/gateways.gateway.networking.k8s.io crd/httproutes.gateway.networking.k8s.io', goal: 'gateway', note: bi('ждёт, пока API-сервер начнёт обслуживать новые типы; без этого следующая команда может не найти их', 'waits until the API server serves the new kinds; without it the next command may not find them') },
+        { cmd: 'kubectl create -f ~/gateway.yaml', goal: 'gateway', note: bi('создаёт класс, вход и маршрут на сервис web', 'creates the class, the entry point and a route to the web service') },
         { cmd: 'kubectl get httproutes', note: bi('показывает маршруты и их хосты', 'shows the routes and their hosts') },
       ],
       goals: [
