@@ -313,8 +313,8 @@ export const EXPOSE: Task = {
         files: [serviceV1beta1({ createExternalLoadBalancer: true })],
         expect: 'requested an external service, but no cloud provider supplied',
         explain: bi(
-          'В v0.5 снаружи к сервису можно было попасть только через облачный балансировщик, и API-сервер без облачного провайдера отклонял такой сервис. С v0.6 адреса узлов можно было перечислить в поле publicIPs, но их приходилось вписывать в каждый сервис руками; тип NodePort открыл порт на всех узлах сам. Сообщение записано на сборке v0.4, где сервис создаёт kubecfg; в v0.5 его выдаёт тот же код реестра сервисов.',
-          'In v0.5 a service could be reached from outside only through a cloud load balancer, and an API server without a cloud provider rejected such a service. From v0.6 the nodes’ addresses could be listed in the publicIPs field, but they had to be written into every service by hand; the NodePort type opened the port on every node by itself. The message was recorded on the v0.4 build, where kubecfg creates the service; in v0.5 the same code of the service registry returns it.',
+          'В v0.5 снаружи к сервису можно было попасть только через облачный балансировщик, и API-сервер без облачного провайдера отклонял такой сервис. С v0.6 адреса узлов можно было перечислить в поле publicIPs, но их приходилось вписывать в каждый сервис руками; тип NodePort открыл порт на всех узлах сам.',
+          'In v0.5 a service could be reached from outside only through a cloud load balancer, and an API server without a cloud provider rejected such a service. From v0.6 the nodes’ addresses could be listed in the publicIPs field, but they had to be written into every service by hand; the NodePort type opened the port on every node by itself.',
         ),
       },
       easier: bi(
@@ -330,8 +330,8 @@ export const EXPOSE: Task = {
       version: 'v1.0',
       title: bi('kubectl expose и стабильный API v1', 'kubectl expose and the stable v1 API'),
       explain: bi(
-        'В v1.0 сервис входит в стабильный API v1, и манифест для него писать не обязательно: команда kubectl expose берёт селектор у существующего контроллера репликации и создаёт сервис с тем же селектором. Флаг --type задаёт тип сервиса, а флаг --port задаёт порт, на котором сервис принимает соединения.',
-        'In v1.0 a service is part of the stable v1 API, and it no longer needs a manifest: the kubectl expose command takes the selector from an existing replication controller and creates a service with the same selector. The --type flag sets the service type, and the --port flag sets the port the service accepts connections on.',
+        'В v1.0 сервис входит в стабильный API v1: поле portalIP в нём называется clusterIP, а publicIPs переименовано в deprecatedPublicIPs и объявлено устаревшим. Манифест для сервиса писать не обязательно: команда kubectl expose (она есть с v0.11, флаг --type у неё с v0.18) берёт селектор у существующего контроллера репликации и создаёт сервис с тем же селектором. Флаг --type задаёт тип сервиса, а флаг --port задаёт порт, на котором сервис принимает соединения.',
+        'In v1.0 a service is part of the stable v1 API: its portalIP field is called clusterIP, and publicIPs is renamed deprecatedPublicIPs and deprecated. A service does not need a manifest: the kubectl expose command (present since v0.11, with the --type flag since v0.18) takes the selector from an existing replication controller and creates a service with the same selector. The --type flag sets the service type, and the --port flag sets the port the service accepts connections on.',
       ),
       files: [rcYaml],
       commands: [
