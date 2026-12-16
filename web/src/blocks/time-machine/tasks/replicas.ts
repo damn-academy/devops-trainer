@@ -42,7 +42,7 @@ const goals = [
   { id: 'three', text: bi('Работают не меньше трёх подов с меткой app=web.', 'At least three pods labelled app=web are running.'), check: { type: 'running' as const, labels: { app: 'web' }, count: 3, atLeast: true } },
   { id: 'spread', text: bi('Скедулер разложил копии хотя бы по двум узлам.', 'The scheduler placed the copies on at least two nodes.'), check: { type: 'spread' as const, labels: { app: 'web' }, nodes: 2 } },
   recovers({ app: 'web' }),
-  { id: 'scaled', text: bi('Число копий в Deployment увеличено до пяти.', 'The Deployment’s number of copies is raised to five.'), check: { type: 'field' as const, kind: 'Deployment', name: 'web', namespace: 'default', path: 'spec.replicas', equals: 5 } },
+  { id: 'scaled', text: bi('Число копий в Deployment увеличено до пяти.', 'The Deployment is scaled to five copies.'), check: { type: 'field' as const, kind: 'Deployment', name: 'web', namespace: 'default', path: 'spec.replicas', equals: 5 } },
 ];
 
 const commonCommands = [
@@ -59,7 +59,7 @@ const goals2014 = [
   { id: 'three', text: bi('Работают не меньше трёх подов контроллера web.', 'At least three pods of the web controller are running.'), check: { type: 'running' as const, labels: rcLabels, count: 3, atLeast: true } },
   { id: 'spread', text: bi('Скедулер разложил копии хотя бы по двум узлам.', 'The scheduler placed the copies on at least two nodes.'), check: { type: 'spread' as const, labels: rcLabels, nodes: 2 } },
   recovers(rcLabels),
-  { id: 'scaled', text: bi('Число копий в контроллере увеличено до пяти.', 'The controller’s number of copies is raised to five.'), check: { type: 'field' as const, kind: 'ReplicationController', name: 'web', path: 'desiredState.replicas', equals: 5 } },
+  { id: 'scaled', text: bi('Число копий в контроллере увеличено до пяти.', 'The controller is scaled to five copies.'), check: { type: 'field' as const, kind: 'ReplicationController', name: 'web', path: 'desiredState.replicas', equals: 5 } },
 ];
 
 /** kubectl run of v1.0 labels the pods run=<name> (the run/v1 generator, pkg/kubectl/run.go of v1.0.0). */
@@ -69,15 +69,15 @@ const goals2015 = [
   { id: 'three', text: bi('Работают не меньше трёх подов с меткой run=web.', 'At least three pods labelled run=web are running.'), check: { type: 'running' as const, labels: runLabels, count: 3, atLeast: true } },
   { id: 'spread', text: bi('Скедулер разложил копии хотя бы по двум узлам.', 'The scheduler placed the copies on at least two nodes.'), check: { type: 'spread' as const, labels: runLabels, nodes: 2 } },
   recovers(runLabels),
-  { id: 'scaled', text: bi('Число копий в ReplicationController увеличено до пяти.', 'The ReplicationController’s number of copies is raised to five.'), check: { type: 'field' as const, kind: 'ReplicationController', name: 'web', namespace: 'default', path: 'spec.replicas', equals: 5 } },
+  { id: 'scaled', text: bi('Число копий в ReplicationController увеличено до пяти.', 'The ReplicationController is scaled to five copies.'), check: { type: 'field' as const, kind: 'ReplicationController', name: 'web', namespace: 'default', path: 'spec.replicas', equals: 5 } },
 ];
 
 export const REPLICAS: Task = {
   id: 'replicas',
   title: bi('Держать три копии веб-сервера', 'Keep three copies of a web server'),
   situation: bi(
-    'Сайт команды работает на одном экземпляре nginx, и когда узел с ним выходит из строя, сайт недоступен, пока кто-нибудь не запустит его заново. Нужно, чтобы кластер сам держал три копии сервера на разных узлах и поднимал новую, если одна пропала.',
-    'The team’s site runs on a single nginx instance, and when its node fails the site is down until someone starts it again. The cluster should keep three copies of the server on different nodes itself and start a new one when a copy disappears.',
+    'Сайт команды работает на одном экземпляре nginx, и когда узел с ним выходит из строя, сайт недоступен, пока кто-нибудь не запустит его заново. Нужно, чтобы кластер сам держал три копии сервера на разных узлах и запускал новую копию, если одна пропала.',
+    'The team’s site runs on a single nginx instance, and when its node fails the site is down until someone starts it again. The cluster itself should keep three copies of the server on different nodes and start a new one when a copy disappears.',
   ),
   features: ['replication-controller', 'kubecfg', 'deployment', 'replicaset', 'kubectl-run-generators'],
   stops: [
@@ -85,7 +85,7 @@ export const REPLICAS: Task = {
       version: 'v0.2',
       title: bi('Контроллер репликации от kubecfg run', 'A replication controller from kubecfg run'),
       explain: bi(
-        'В 2014 году копии пода держит контроллер репликации, объект replicationControllers в API v1beta1. Контроллер сравнивает число подов с его метками с заданным числом и создаёт недостающие. Утилита kubecfg создаёт такой контроллер одной командой kubecfg run: ей передают образ, число копий и имя, а метку replicationController=web подам она ставит сама. Число копий потом меняет команда kubecfg resize.',
+        'В 2014 году копии пода держит контроллер репликации, объект replicationControllers в API v1beta1. Контроллер считает поды, у которых есть его метки, сравнивает их число с заданным и создаёт недостающие. Утилита kubecfg создаёт такой контроллер одной командой kubecfg run: ей передают образ, число копий и имя, а метку replicationController=web подам она ставит сама. Число копий потом меняет команда kubecfg resize.',
         'In 2014 a replication controller, the replicationControllers object of the v1beta1 API, keeps the copies of a pod. The controller compares the number of pods carrying its labels with the requested number and creates the missing ones. The kubecfg tool creates such a controller with one command, kubecfg run, which takes the image, the number of copies and the name, and labels the pods replicationController=web itself. kubecfg resize changes the number of copies later.',
       ),
       files: [],
@@ -112,7 +112,7 @@ export const REPLICAS: Task = {
       version: 'v1.0',
       title: bi('ReplicationController в API v1 и kubectl run', 'A v1 ReplicationController and kubectl run'),
       explain: bi(
-        'К v1.0 kubecfg заменила утилита kubectl, а контроллер репликации стал объектом ReplicationController стабильного API v1, где число копий лежит в spec.replicas. Команда kubectl run создаёт ReplicationController одной строкой: имя, образ и число копий передаются флагами, а метку run=web подам ставит генератор run/v1. Число копий меняет команда kubectl scale.',
+        'К v1.0 на смену kubecfg пришла утилита kubectl, а контроллер репликации стал объектом ReplicationController стабильного API v1, где число копий лежит в spec.replicas. Команда kubectl run создаёт ReplicationController одной строкой: имя, образ и число копий передаются флагами, а метку run=web подам ставит генератор run/v1. Число копий меняет команда kubectl scale.',
         'By v1.0 kubectl had replaced kubecfg, and the replication controller had become the ReplicationController object of the stable v1 API, which keeps the number of copies in spec.replicas. kubectl run creates a ReplicationController in one line: the name, the image and the number of copies are flags, and the run/v1 generator labels the pods run=web. kubectl scale changes the number of copies.',
       ),
       files: [],
@@ -167,7 +167,7 @@ export const REPLICAS: Task = {
     },
     {
       version: 'v1.16',
-      title: bi('Только apps/v1', 'apps/v1 only'),
+      title: bi('Deployment остался только в группе apps/v1', 'Deployment only in apps/v1'),
       explain: bi(
         'В v1.9 Deployment стал стабильным в группе apps/v1, где поле selector обязательно, а в v1.16 API-сервер перестал обслуживать Deployment в группах extensions/v1beta1, apps/v1beta1 и apps/v1beta2. Теперь kubectl отклоняет манифест прошлой остановки с ошибкой «no matches for kind "Deployment" in version "extensions/v1beta1"», поэтому в манифесте стоит apiVersion: apps/v1 и явный selector, совпадающий с метками шаблона пода.',
         'In v1.9 Deployment became stable in the apps/v1 group, where the selector field is required, and in v1.16 the API server stopped serving Deployment from extensions/v1beta1, apps/v1beta1 and apps/v1beta2. Now kubectl rejects the previous stop’s manifest with “no matches for kind "Deployment" in version "extensions/v1beta1"”, so the manifest says apiVersion: apps/v1 and has an explicit selector that matches the pod template’s labels.',
@@ -214,8 +214,8 @@ export const REPLICAS: Task = {
         cmd: 'kubectl create deployment web --image=nginx --replicas=3',
         expect: 'unknown flag: --replicas',
         explain: bi(
-          'В v1.16 у команды kubectl create deployment нет флага --replicas, и kubectl отказывается её выполнять. Тогда Deployment создавали из манифеста или меняли число копий потом командой kubectl scale.',
-          'In v1.16 kubectl create deployment has no --replicas flag, and kubectl refuses to run it. A Deployment was then created from a manifest, or its number of copies was changed afterwards with kubectl scale.',
+          'В v1.16 у команды kubectl create deployment нет флага --replicas, и kubectl отказывается её выполнять. Поэтому Deployment с тремя копиями создавали из манифеста или создавали командой с одной копией, а потом увеличивали число копий командой kubectl scale.',
+          'In v1.16 kubectl create deployment has no --replicas flag, and kubectl refuses to run it. So a Deployment with three copies was created from a manifest, or created with one copy and then scaled with kubectl scale.',
         ),
       },
       easier: bi(

@@ -112,8 +112,8 @@ export const CONFIG: Task = {
       ],
       goals: [runningGoal],
       easier: bi(
-        'По сравнению с настройками, зашитыми в образ, один образ запускается с разными значениями: их меняют в манифесте, а образ не пересобирают.',
-        'Compared with settings baked into an image, one image runs with different values: they change in the manifest, and the image is not rebuilt.',
+        'В отличие от настроек, зашитых в образ, эти значения лежат в манифесте, поэтому один образ запускается с разными настройками и его не пересобирают.',
+        'Unlike settings baked into the image, these values live in the manifest, so one image runs with different settings and is never rebuilt.',
       ),
       docs: [
         { label: bi('Поле env контейнера в API v1beta1 (v0.4)', 'The container env field in the v1beta1 API (v0.4)'), url: `${K}/blob/v0.4/pkg/api/v1beta1/types.go` },
@@ -130,7 +130,7 @@ export const CONFIG: Task = {
       commands: [
         { cmd: 'kubectl create -f ~/secret.json', goal: 'secret', note: bi('создаёт Secret с паролем', 'creates the Secret with the password') },
         { cmd: 'kubectl create -f ~/pod.json', goal: 'running', note: bi('создаёт под, который подключает Secret томом', 'creates the pod that mounts the Secret as a volume') },
-        { cmd: 'kubectl get secrets', note: bi('показывает секреты и число значений в каждом', 'shows the secrets and the number of values in each') },
+        { cmd: 'kubectl get secrets', goal: 'secret', note: bi('показывает секреты и число значений в каждом', 'shows the secrets and the number of values in each') },
       ],
       // verified: false. No v0.12 build yet; the volume source comes from
       // the tag's SecretVolumeSource (target, an ObjectReference) and the
@@ -161,8 +161,8 @@ export const CONFIG: Task = {
       version: 'v1.2',
       title: bi('ConfigMap и команды kubectl create configmap и secret', 'ConfigMap and the kubectl create configmap and secret commands'),
       explain: bi(
-        'В v1.2 появился ConfigMap, отдельный объект для настроек, которые не нужно прятать, а kubectl научился собирать ConfigMap и Secret из литералов и файлов одной командой, без манифеста и без ручного кодирования в base64. Контейнер берёт отдельные значения в переменные окружения через valueFrom: configMapKeyRef для настроек и secretKeyRef для пароля.',
-        'v1.2 added ConfigMap, a separate object for settings that need no hiding, and kubectl learned to build a ConfigMap or a Secret from literals and files in one command, without a manifest and without encoding values in base64 by hand. The container takes single values into environment variables through valueFrom: configMapKeyRef for the settings and secretKeyRef for the password.',
+        'В v1.2 появился ConfigMap, отдельный объект для настроек, которые не нужно прятать, а kubectl научился собирать ConfigMap и Secret из литералов и файлов одной командой, без манифеста и без ручного кодирования в base64. Контейнер получает отдельные значения как переменные окружения через поле valueFrom: configMapKeyRef для настроек и secretKeyRef для пароля.',
+        'v1.2 added ConfigMap, a separate object for settings that need no hiding, and kubectl gained a way to build a ConfigMap or a Secret from literals and files in one command, without a manifest and without encoding values in base64 by hand. The container gets single values as environment variables through the valueFrom field: configMapKeyRef for the settings and secretKeyRef for the password.',
       ),
       files: [podV1],
       commands: [
@@ -181,8 +181,8 @@ export const CONFIG: Task = {
         files: [],
         expect: 'unknown flag: --from-literal',
         explain: bi(
-          'В v1.1 у команды kubectl create ещё нет подкоманд configmap и secret, она принимает только файл, поэтому kubectl отказывается выполнять незнакомый флаг. Объекта ConfigMap в этой версии тоже нет.',
-          'In v1.1 kubectl create has no configmap or secret subcommands yet and accepts only a file, so kubectl refuses the unknown flag. This version has no ConfigMap object either.',
+          'В v1.1 у команды kubectl create ещё нет подкоманд configmap и secret, она принимает только файл, поэтому на флаг --from-literal kubectl отвечает, что не знает такого флага. Объекта ConfigMap в этой версии тоже нет.',
+          'In v1.1 kubectl create has no configmap or secret subcommands yet and accepts only a file, so kubectl answers that it does not know the --from-literal flag. This version has no ConfigMap object either.',
         ),
       },
       easier: bi(
@@ -190,7 +190,7 @@ export const CONFIG: Task = {
         'The settings are separated from the passwords and also moved out of the manifest, and their objects are created in one line: no JSON to write and no values to encode by hand.',
       ),
       docs: [
-        { label: bi('ConfigMap в документации v1.2', 'ConfigMap in the v1.2 docs'), url: `${W}/release-1.2/docs/user-guide/configmap/index.md` },
+        { label: bi('ConfigMap в документации v1.2', 'ConfigMap in the v1.2 docs'), url: `${K}/blob/v1.2.0/docs/user-guide/configmap.md` },
         { label: bi('Команда kubectl create configmap в v1.2', 'The kubectl create configmap command in v1.2'), url: `${K}/blob/v1.2.0/pkg/kubectl/cmd/create_configmap.go` },
       ],
     },
@@ -199,7 +199,7 @@ export const CONFIG: Task = {
       title: bi('Неизменяемые ConfigMap и Secret', 'Immutable ConfigMaps and Secrets'),
       explain: bi(
         'В v1.21 стало стабильным поле immutable у ConfigMap и Secret. Объект с immutable: true нельзя изменить, его можно только удалить и создать заново под новым именем, поэтому случайная правка не доберётся до работающих подов. Kubelet перестаёт следить за такими объектами, и при тысячах подов это заметно разгружает API-сервер.',
-        'In v1.21 the immutable field of ConfigMap and Secret became stable. An object with immutable: true cannot be changed, only deleted and created again under a new name, so an accidental edit cannot reach running pods. The kubelet stops watching such objects, which noticeably relieves the API server when there are thousands of pods.',
+        'In v1.21 the immutable field of ConfigMap and Secret became stable. An object with immutable: true cannot be changed, only deleted and created again under a new name, so an accidental edit cannot reach running pods. The kubelet stops watching such objects, which noticeably reduces the load on the API server when there are thousands of pods.',
       ),
       files: [configImmutable, podV1],
       commands: [
@@ -222,8 +222,8 @@ export const CONFIG: Task = {
         ),
       },
       easier: bi(
-        'Защиту от случайной правки даёт сам API-сервер, а не договорённость в команде, и kubelet больше не держит наблюдение за каждым таким объектом.',
-        'The API server itself protects against an accidental edit, not an agreement within the team, and the kubelet no longer keeps a watch on every such object.',
+        'Защиту от случайной правки даёт сам API-сервер, а не договорённость в команде, и kubelet больше не следит за каждым таким объектом.',
+        'The API server itself protects against an accidental edit, not an agreement within the team, and the kubelet no longer watches every such object.',
       ),
       docs: [
         { label: bi('Неизменяемые ConfigMap в документации v1.21', 'Immutable ConfigMaps in the v1.21 docs'), url: `${W}/release-1.21/content/en/docs/concepts/configuration/configmap.md` },

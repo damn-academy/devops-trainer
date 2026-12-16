@@ -220,8 +220,8 @@ spec:
 };
 
 const svcGoal: Goal = { id: 'service', text: bi('В кластере есть сервис web.', 'The cluster has a service named web.'), check: { type: 'exists', kind: 'Service', name: 'web' } };
-const podsGoal: Goal = { id: 'pods', text: bi('Работают не меньше двух подов с меткой app=web, к которым сервис ведёт трафик.', 'At least two pods labelled app=web, which the service sends traffic to, are running.'), check: { type: 'running', labels: web, count: 2, atLeast: true } };
-const nodePortGoal: Goal = { id: 'nodeport', text: bi('Сервис web имеет тип NodePort и открыт на порту каждого узла.', 'The web service is of type NodePort and open on a port of every node.'), check: { type: 'field', kind: 'Service', name: 'web', namespace: 'default', path: 'spec.type', equals: 'NodePort' } };
+const podsGoal: Goal = { id: 'pods', text: bi('Работают не меньше двух подов с меткой app=web, к которым сервис ведёт трафик.', 'At least two pods labelled app=web are running, and the service sends traffic to them.'), check: { type: 'running', labels: web, count: 2, atLeast: true } };
+const nodePortGoal: Goal = { id: 'nodeport', text: bi('У сервиса web тип NodePort, и он открыт на порту каждого узла.', 'The web service is of type NodePort and open on a port of every node.'), check: { type: 'field', kind: 'Service', name: 'web', namespace: 'default', path: 'spec.type', equals: 'NodePort' } };
 
 const v1Deploy: TaskCommand[] = [
   { cmd: 'kubectl create -f ~/web.yaml', goal: 'pods', note: bi('создаёт две копии веб-сервера', 'creates two copies of the web server') },
@@ -242,7 +242,7 @@ export const EXPOSE: Task = {
       version: 'v0.2',
       title: bi('Service в v1beta1 с портом и селектором', 'A v1beta1 Service with a port and a selector'),
       explain: bi(
-        'Сервис в API v1beta1 описывается плоским объектом: id, порт port, на котором его слушает прокси на каждом узле, порт контейнера containerPort и селектор меток, по которому он находит поды. Собственного IP-адреса у сервиса ещё нет: приложения обращаются к прокси своего узла по номеру порта, а прокси пересылает запрос одному из подов. Внешний балансировщик включается флагом createExternalLoadBalancer, но API-сервер выполняет такой запрос только тогда, когда кластер запущен в облаке и знает своего облачного провайдера.',
+        'Сервис в API v1beta1 описывается плоским объектом: id, порт port, на котором его слушает прокси на каждом узле, порт контейнера containerPort и селектор меток, по которому сервис находит поды. Собственного IP-адреса у сервиса ещё нет: приложения обращаются к прокси своего узла по номеру порта, а прокси пересылает запрос одному из подов. Внешний балансировщик включается флагом createExternalLoadBalancer, но API-сервер выполняет такой запрос только тогда, когда кластер запущен в облаке и знает своего облачного провайдера.',
         'A service in the v1beta1 API is a flat object: an id, the port that the proxy on every node listens on, the containerPort and a label selector that finds the pods. The service has no IP address of its own yet: applications reach the proxy of their node by the port number, and the proxy forwards the request to one of the pods. An external load balancer is turned on with the createExternalLoadBalancer flag, but the API server carries out such a request only when the cluster runs in a cloud and knows its cloud provider.',
       ),
       files: [rcV1beta1, serviceV1beta1({})],
@@ -259,7 +259,7 @@ export const EXPOSE: Task = {
       ),
       docs: [
         { label: bi('Поля Service в API v1beta1 (v0.4)', 'Service fields in the v1beta1 API (v0.4)'), url: `${K}/blob/v0.4/pkg/api/v1beta1/types.go` },
-        { label: bi('Сервисы в документации v0.4', 'Services in the v0.4 docs'), url: `${K}/blob/v0.4/docs/services.md` },
+        { label: bi('Сервисы в документации v0.4', 'Services in the v0.4 docs'), url: `${K}/blob/v0.5/docs/services.md` },
       ],
     },
     {
@@ -277,14 +277,14 @@ export const EXPOSE: Task = {
       ],
       // verified: false. The v0.5 build is not available yet; the IP column
       // comes from the tag's pkg/kubectl/resource_printer.go.
-      goals: [svcGoal, podsGoal, { id: 'portal', text: bi('У сервиса web есть виртуальный IP-адрес.', 'The web service has a virtual IP address.'), check: { type: 'output', cmd: 'kubectl get services web', matches: 'web\\s.*\\d+\\.\\d+\\.\\d+\\.\\d+' } }],
+      goals: [svcGoal, podsGoal, { id: 'portal', text: bi('У сервиса web есть виртуальный IP-адрес.', 'The web service has a virtual IP address.'), check: { type: 'output', cmd: 'kubectl get services', matches: 'web\\s.*\\d+\\.\\d+\\.\\d+\\.\\d+' } }],
       easier: bi(
         'Приложению достаточно одного адреса сервиса: его не нужно сочетать с портом узла, и он не меняется, пока сервис существует.',
         'An application needs only the service’s address: it is not combined with a node port, and it stays the same as long as the service exists.',
       ),
       docs: [
         { label: bi('Поле portalIP в API v1beta1 (v0.5)', 'The portalIP field in the v1beta1 API (v0.5)'), url: `${K}/blob/v0.5/pkg/api/v1beta1/types.go` },
-        { label: bi('Выпуск v0.5', 'The v0.5 release'), url: `${K}/releases/tag/v0.5` },
+        { label: bi('Список изменений v0.5', 'The v0.5 release notes'), url: `${K}/releases/tag/v0.5` },
       ],
     },
     {
@@ -311,8 +311,8 @@ export const EXPOSE: Task = {
         files: [serviceV1beta1({ createExternalLoadBalancer: true })],
         expect: 'requested an external service, but no cloud provider supplied',
         explain: bi(
-          'До поля type снаружи к сервису можно было попасть только через облачный балансировщик. API-сервер без облачного провайдера отклоняет такой сервис, поэтому на своём железе внешнего входа не было вовсе. Сообщение записано на сборке v0.4, где сервис создаёт kubecfg; в v0.5 его выдаёт тот же код реестра сервисов.',
-          'Before the type field a service could be reached from outside only through a cloud load balancer. An API server without a cloud provider rejects such a service, so a cluster on its own hardware had no way in from outside at all. The message was recorded on the v0.4 build, where kubecfg creates the service; in v0.5 the same code of the service registry returns it.',
+          'В v0.5 снаружи к сервису можно было попасть только через облачный балансировщик, и API-сервер без облачного провайдера отклонял такой сервис. С v0.6 адреса узлов можно было перечислить в поле publicIPs, но их приходилось вписывать в каждый сервис руками; тип NodePort открыл порт на всех узлах сам. Сообщение записано на сборке v0.4, где сервис создаёт kubecfg; в v0.5 его выдаёт тот же код реестра сервисов.',
+          'In v0.5 a service could be reached from outside only through a cloud load balancer, and an API server without a cloud provider rejected such a service. From v0.6 the nodes’ addresses could be listed in the publicIPs field, but they had to be written into every service by hand; the NodePort type opened the port on every node by itself. The message was recorded on the v0.4 build, where kubecfg creates the service; in v0.5 the same code of the service registry returns it.',
         ),
       },
       easier: bi(
@@ -344,7 +344,7 @@ export const EXPOSE: Task = {
       ),
       docs: [
         { label: bi('Команда kubectl expose в v1.0', 'The kubectl expose command in v1.0'), url: `${K}/blob/v1.0.0/pkg/kubectl/cmd/expose.go` },
-        { label: bi('Сервисы в документации v1.0', 'Services in the v1.0 docs'), url: `${K}/blob/v1.0.0/docs/user-guide/services.md` },
+        { label: bi('Сервисы в документации v1.0', 'Services in the v1.0 docs'), url: `${K}/blob/v1.0.0/docs/services.md` },
       ],
     },
     {
@@ -363,19 +363,19 @@ export const EXPOSE: Task = {
       ],
       goals: [svcGoal, podsGoal, { id: 'ingress', text: bi('В кластере есть Ingress web.', 'The cluster has an Ingress named web.'), check: { type: 'exists', kind: 'Ingress', name: 'web' } }],
       easier: bi(
-        'Много сайтов теперь делят один вход и один адрес: правила маршрутизации по имени хоста и пути лежат в API рядом с сервисами, а не в конфигурации внешнего балансировщика.',
+        'Теперь многие сайты делят один вход и один адрес: правила маршрутизации по имени хоста и пути лежат в API рядом с сервисами, а не в конфигурации внешнего балансировщика.',
         'Many sites now share one entry point and one address: the routing rules by host name and path live in the API next to the services, not in an external load balancer’s configuration.',
       ),
       docs: [
         { label: bi('Ingress в документации v1.1', 'Ingress in the v1.1 docs'), url: `${K}/blob/v1.1.1/docs/user-guide/ingress.md` },
-        { label: bi('Выпуск v1.1', 'The v1.1 release'), url: `${K}/releases/tag/v1.1.1` },
+        { label: bi('Список изменений v1.1', 'The v1.1 release notes'), url: `${K}/releases/tag/v1.1.1` },
       ],
     },
     {
       version: 'v1.19',
       title: bi('Ingress и IngressClass в networking.k8s.io/v1', 'Ingress and IngressClass in networking.k8s.io/v1'),
       explain: bi(
-        'В v1.19 Ingress стал стабильным в группе networking.k8s.io/v1. Серверная часть маршрута теперь задаётся вложенным полем backend.service с именем и портом, у каждого пути обязателен pathType, а контроллер, который исполняет правила, выбирается полем ingressClassName, указывающим на объект IngressClass, вместо прежней аннотации kubernetes.io/ingress.class. Приложение здесь держит Deployment, и сервис для него создаёт та же команда kubectl expose.',
+        'В v1.19 Ingress стал стабильным в группе networking.k8s.io/v1. Серверная часть маршрута теперь задаётся вложенным полем backend.service с именем и портом, у каждого пути обязателен pathType, а контроллер, который исполняет правила, выбирается полем ingressClassName, указывающим на объект IngressClass, вместо прежней аннотации kubernetes.io/ingress.class. Копии приложения на этой остановке держит Deployment, а сервис для него создаёт та же команда kubectl expose.',
         'In v1.19 Ingress became stable in the networking.k8s.io/v1 group. A route’s backend is now set with the nested backend.service field holding a name and a port, every path needs a pathType, and the controller that carries out the rules is chosen with the ingressClassName field, which points to an IngressClass object, in place of the old kubernetes.io/ingress.class annotation. A Deployment keeps the application here, and the same kubectl expose command creates its service.',
       ),
       files: [deploymentYaml('apps/v1', true), ingressV1],
@@ -399,8 +399,8 @@ export const EXPOSE: Task = {
         ),
       },
       easier: bi(
-        'В одном кластере могут работать несколько контроллеров Ingress, и класс в спецификации однозначно говорит, какой из них исполняет правило; формат Ingress больше не меняется до сегодняшних версий.',
-        'One cluster can run several Ingress controllers, and the class in the spec states unambiguously which of them carries out a rule; the Ingress format has not changed since, up to the current versions.',
+        'В одном кластере могут работать несколько контроллеров Ingress, и класс в спецификации однозначно говорит, какой из них исполняет правило; с тех пор формат Ingress не менялся.',
+        'One cluster can run several Ingress controllers, and the class in the spec states unambiguously which of them carries out a rule; the Ingress format has stayed the same in every version since.',
       ),
       docs: [
         { label: bi('Ingress в документации v1.19', 'Ingress in the v1.19 docs'), url: `${W}/release-1.19/content/en/docs/concepts/services-networking/ingress.md` },
@@ -436,7 +436,7 @@ export const EXPOSE: Task = {
       },
       easier: bi(
         'Большой сервис перестал нагружать control plane: при смене одного пода узлы получают только изменившуюся часть списка адресов.',
-        'A large service no longer loads the control plane: when one pod changes, the nodes receive only the slice of the address list that changed.',
+        'A large service no longer puts a heavy load on the control plane: when one pod changes, the nodes receive only the slice of the address list that changed.',
       ),
       docs: [
         { label: bi('EndpointSlice в документации v1.21', 'EndpointSlice in the v1.21 docs'), url: `${W}/release-1.21/content/en/docs/concepts/services-networking/endpoint-slices.md` },
@@ -447,8 +447,8 @@ export const EXPOSE: Task = {
       version: 'v1.28',
       title: bi('Gateway API: Gateway и HTTPRoute из CRD', 'Gateway API: Gateway and HTTPRoute from CRDs'),
       explain: bi(
-        'Gateway API не входит в сам Kubernetes: это отдельный проект SIG Network, который ставят в кластер набором CRD, и версия 1.0 со стабильными Gateway и HTTPRoute вышла 31 октября 2023 года, когда актуальной была Kubernetes v1.28. Роли в нём разделены: администратор кластера описывает класс и Gateway, то есть сам вход со слушателями, а команда приложения описывает HTTPRoute, который подключается к Gateway и ведёт запросы на сервис. В настоящем кластере CRD ставят командой kubectl apply -f с файлом standard-install.yaml из выпуска v1.0.0; у песочницы нет доступа в интернет, поэтому файл gateway-api-crds.yaml объявляет те же три типа с открытой схемой, без полной проверки полей.',
-        'Gateway API is not part of Kubernetes itself: it is a separate SIG Network project installed in a cluster as a set of CRDs, and version 1.0, with Gateway and HTTPRoute stable, was released on 31 October 2023, while Kubernetes v1.28 was current. It separates roles: the cluster administrator describes the class and the Gateway, the entry point with its listeners, and the application team describes an HTTPRoute that attaches to the Gateway and sends requests to the service. In a real cluster the CRDs are installed with kubectl apply -f and the standard-install.yaml file of the v1.0.0 release; the sandbox has no internet access, so gateway-api-crds.yaml declares the same three kinds with an open schema, without full field validation.',
+        'Gateway API не входит в сам Kubernetes. Это отдельный проект SIG Network, который ставят в кластер набором CRD. Версия 1.0 со стабильными Gateway и HTTPRoute вышла 31 октября 2023 года, когда новейшей была версия Kubernetes v1.28. Роли в нём разделены: администратор кластера описывает класс и Gateway, то есть сам вход со слушателями, а команда приложения описывает HTTPRoute, который подключается к Gateway и ведёт запросы на сервис. В настоящем кластере CRD ставят командой kubectl apply -f с файлом standard-install.yaml из версии v1.0.0. У песочницы нет доступа в интернет, поэтому файл gateway-api-crds.yaml объявляет три нужных здесь типа из четырёх (без ReferenceGrant) со схемой, которая принимает любые поля, без полной проверки.',
+        'Gateway API is not part of Kubernetes itself: it is a separate SIG Network project installed in a cluster as a set of CRDs, and version 1.0, with Gateway and HTTPRoute stable, was released on 31 October 2023, while Kubernetes v1.28 was current. It separates roles: the cluster administrator describes the class and the Gateway, the entry point with its listeners, and the application team describes an HTTPRoute that attaches to the Gateway and sends requests to the service. In a real cluster the CRDs are installed with kubectl apply -f and the standard-install.yaml file of the v1.0.0 release; the sandbox has no internet access, so gateway-api-crds.yaml declares the three of its four kinds needed here (without ReferenceGrant) with a schema that accepts any fields (x-kubernetes-preserve-unknown-fields), without full validation.',
       ),
       files: [deploymentYaml('apps/v1', true), gatewayCrds, gatewayRoute],
       commands: [
@@ -464,12 +464,12 @@ export const EXPOSE: Task = {
         { id: 'route', text: bi('HTTPRoute web подключён к Gateway web.', 'The web HTTPRoute is attached to the web Gateway.'), check: { type: 'field', kind: 'HTTPRoute', name: 'web', namespace: 'default', path: 'spec.parentRefs.0.name', equals: 'web' } },
       ],
       easier: bi(
-        'Правила маршрута больше не держатся на аннотациях конкретного контроллера: веса, заголовки и разделение трафика описаны в самом API, и вход кластера администратор и команды приложений настраивают каждый своим объектом.',
-        'Route rules no longer depend on one controller’s annotations: weights, headers and traffic splitting are part of the API itself, and the administrator and the application teams configure the cluster’s entry point each with an object of their own.',
+        'Правила маршрута больше не держатся на аннотациях конкретного контроллера: веса, заголовки и разделение трафика описаны в самом API, а вход в кластер администратор настраивает объектом Gateway, и команды приложений подключают к нему свои HTTPRoute.',
+        'Route rules no longer depend on one controller’s annotations: weights, headers and traffic splitting are part of the API itself, and the administrator configures the cluster’s entry point with a Gateway, while application teams attach their own HTTPRoutes to it.',
       ),
       docs: [
         { label: bi('Gateway API 1.0 в блоге Kubernetes', 'Gateway API 1.0 on the Kubernetes blog'), url: 'https://kubernetes.io/blog/2023/10/31/gateway-api-ga/' },
-        { label: bi('Выпуск Gateway API v1.0.0', 'The Gateway API v1.0.0 release'), url: 'https://github.com/kubernetes-sigs/gateway-api/releases/tag/v1.0.0' },
+        { label: bi('Gateway API v1.0.0 на GitHub', 'Gateway API v1.0.0 on GitHub'), url: 'https://github.com/kubernetes-sigs/gateway-api/releases/tag/v1.0.0' },
       ],
     },
   ],

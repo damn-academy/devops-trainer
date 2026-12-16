@@ -12,7 +12,7 @@ import { featureById } from '../src/blocks/time-machine/data/features';
 import { compareVersions, versionById, VERSIONS } from '../src/blocks/time-machine/data/versions';
 import { axisIndex, previousStop, snapIndex, stopAt, taskById, TASKS } from '../src/blocks/time-machine/tasks';
 import { lineDiff } from '../src/blocks/time-machine/tasks/diff';
-import { apiFacts, type Facts, type ObjectView } from '../src/blocks/time-machine/tasks/facts';
+import { apiFacts, Discovery, type Facts, type ObjectView } from '../src/blocks/time-machine/tasks/facts';
 import { evaluate, evaluateGoals, fillPods, getPath } from '../src/blocks/time-machine/tasks/goals';
 import type { Http } from '../src/engine/time-machine/nodes/kubelet';
 
@@ -80,6 +80,16 @@ describe('time machine task data', () => {
     const s19 = taskById('scheduling')!.stops.find((s) => s.version === 'v1.19')!.failsBefore!;
     expect(new RegExp(s19.expect).test('error: error validating "/tmp/tsc-web.yaml": error validating data: found invalid field topologySpreadConstraints for v1.PodSpec; if you choose to ignore these errors, turn validation off with --validate=false')).toBe(true);
   });
+  it('every command check has a chip with the same command that names its goal', () => {
+    for (const task of TASKS) for (const stop of task.stops) for (const g of stop.goals) {
+      if (g.check.type !== 'output' && g.check.type !== 'exit') continue;
+      const cmd = g.check.cmd;
+      const chip = stop.commands.find((c) => c.cmd === cmd);
+      // Goals that read the same command may share one chip.
+      const same = stop.goals.filter((o) => 'cmd' in o.check && o.check.cmd === cmd).map((o) => o.id);
+      expect(same, `${task.id} ${stop.version} ${g.id}: ${cmd}`).toContain(chip?.goal);
+    }
+  });
   it('every goal a chip names exists, and goals with after name an earlier goal', () => {
     for (const task of TASKS) for (const stop of task.stops) {
       const ids = stop.goals.map((g) => g.id);
@@ -101,7 +111,8 @@ describe('time machine task data', () => {
     // tm-v1.16-native "create -f cm.yaml"
     expect(fb('config', 'v1.21').test('error: error validating "/root/config.yaml": error validating data: ValidationError(ConfigMap): unknown field "immutable" in io.k8s.api.core.v1.ConfigMap; if you choose to ignore these errors, turn validation off with --validate=false')).toBe(true);
     // tm-v1.6-native "create -n default -f db.yaml" (StatefulSet in apps/v1)
-    expect(fb('stateful', 'v1.9').test('Error from server (NotFound): error when creating "/root/db.yaml": the server could not find the requested resource')).toBe(true);
+    // The "Run this command in v1.6" button of the page, on the v1.6 build (2026-12-16).
+    expect(fb('stateful', 'v1.9').test('Error from server (BadRequest): error when creating "/root/db.yaml": StatefulSet in version "v1" cannot be handled as a StatefulSet: no kind "StatefulSet" is registered for version "apps/v1"')).toBe(true);
   });
   it('the recorded errors of jobs, access, extend and admission match what the builds printed', () => {
     const fb = (task: string, v: string) => new RegExp(taskById(task)!.stops.find((s) => s.version === v)!.failsBefore!.expect);
@@ -112,7 +123,7 @@ describe('time machine task data', () => {
       ['jobs', 'v1.31', 'error: error validating "/tmp/tc/job-pfp.yaml": error validating data: ValidationError(Job.spec): unknown field "podFailurePolicy" in io.k8s.api.batch.v1.JobSpec; if you choose to ignore these errors, turn validation off with --validate=false'], // v1.24
       ['access', 'v1.8', 'Error from server (BadRequest): error when creating "/tmp/tc/rbac-v1.yaml": RoleBinding in version "v1" cannot be handled as a RoleBinding: no kind "RoleBinding" is registered for version "rbac.authorization.k8s.io/v1"'], // v1.7
       ['access', 'v1.24', 'Error: must specify one of -f and -k\n\nerror: unknown command "token dev"\nSee \'kubectl create -h\' for help and examples'], // v1.16
-      ['extend', 'v1.7', 'Error from server (NotFound): error when creating "/tmp/tc/crd-b1.yaml": the server could not find the requested resource'], // v1.6
+      ['extend', 'v1.7', 'error: unable to recognize "/root/type.yaml": no matches for apiextensions.k8s.io/, Kind=CustomResourceDefinition'], // v1.6, the page's button, 2026-12-16
       ['extend', 'v1.16', 'Error from server (BadRequest): error when creating "/tmp/tc/crd-v1.yaml": CustomResourceDefinition in version "v1" cannot be handled as a CustomResourceDefinition: no kind "CustomResourceDefinition" is registered for version "apiextensions.k8s.io/v1"'], // v1.7
       ['extend', 'v1.29', 'error: error validating "/tmp/tc/crd-cel.yaml": error validating data: ValidationError(CustomResourceDefinition.spec.versions[0].schema.openAPIV3Schema.properties.spec): unknown field "x-kubernetes-validations" in io.k8s.apiextensions-apiserver.pkg.apis.apiextensions.v1.JSONSchemaProps; if you choose to ignore these errors, turn validation off with --validate=false'], // v1.20
       ['admission', 'v1.30', 'resource mapping not found for name: "no-privileged" namespace: "" from "/tmp/tc/vap.yaml": no matches for kind "ValidatingAdmissionPolicy" in version "admissionregistration.k8s.io/v1"'], // v1.25
@@ -230,7 +241,7 @@ describe('time machine stateful goals and pod placeholders', () => {
     r = await evaluateGoals(g, withPods(), { commands: false }, r);
     expect(r.get('r')!.met).toBe(true);
   });
-  it('after: counts only once the earlier goal was met and stays met', async () => {
+  it('after: counts only once the earlier goal was met, and both stay met', async () => {
     const dep = (image: string) => fakeFacts({ Deployment: [{ kind: 'Deployment', name: 'web', namespace: 'default', labels: {}, raw: { spec: { template: { spec: { containers: [{ image }] } } } } }] });
     const path = 'spec.template.spec.containers.0.image';
     const g = [
@@ -241,8 +252,9 @@ describe('time machine stateful goals and pod placeholders', () => {
     expect([r.get('updated')!.met, r.get('back')!.met]).toEqual([false, false]);
     r = await evaluateGoals(g, dep('nginx:1.9'), { commands: false }, r);
     expect([r.get('updated')!.met, r.get('back')!.met]).toEqual([true, false]);
+    // The rollback does not untick the update: it is a step the goal after it waits for.
     r = await evaluateGoals(g, dep('nginx'), { commands: false }, r);
-    expect([r.get('updated')!.met, r.get('back')!.met]).toEqual([false, true]);
+    expect([r.get('updated')!.met, r.get('back')!.met]).toEqual([true, true]);
     r = await evaluateGoals(g, dep('nginx:1.9'), { commands: false }, r);
     expect(r.get('back')!.met).toBe(true);
   });
@@ -286,6 +298,19 @@ describe('time machine fact reading', () => {
     const before = http.asked.length;
     await facts.list('Deployment');
     expect(http.asked.slice(before)).toEqual(['/apis/extensions/v1beta1/deployments']);
+  });
+  it('discovery finds a kind a CRD registers after the first miss', async () => {
+    const t: Record<string, unknown> = { '/api/v1': { resources: [] }, '/apis': { groups: [] } };
+    let clock = 0;
+    const d = new Discovery(table(t), () => clock, 10_000);
+    expect(await d.pathOf('Gateway')).toBeNull();
+    // The Gateway API CRDs are applied: a new group appears.
+    t['/apis'] = { groups: [{ preferredVersion: { groupVersion: 'gateway.networking.k8s.io/v1' } }] };
+    t['/apis/gateway.networking.k8s.io/v1'] = { resources: [{ name: 'gateways', kind: 'Gateway' }] };
+    clock = 5_000;
+    expect(await d.pathOf('Gateway')).toBeNull(); // a miss is remembered for a while
+    clock = 11_000;
+    expect(await d.pathOf('Gateway')).toBe('/apis/gateway.networking.k8s.io/v1/gateways');
   });
   it('v1beta1: reads the fixed paths of the 2014 apiserver', async () => {
     const http = table({

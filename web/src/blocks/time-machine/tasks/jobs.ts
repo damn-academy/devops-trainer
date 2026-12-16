@@ -93,7 +93,7 @@ const pfp = `  backoffLimit: 3
 `;
 
 const podGoals = (policy: string): Goal[] => [
-  { id: 'exists', text: bi('В кластере есть под backup с меткой app=backup.', 'The cluster has a pod backup labelled app=backup.'), check: { type: 'exists', kind: 'Pod', labels: { app: 'backup' } } },
+  { id: 'exists', text: bi('В кластере есть под backup с меткой app=backup.', 'The cluster has a pod named backup, labelled app=backup.'), check: { type: 'exists', kind: 'Pod', labels: { app: 'backup' } } },
   { id: 'once', text: bi('Политика перезапуска пода не даёт запускать его контейнер повторно.', 'The pod’s restart policy keeps its container from being started again.'), check: { type: 'output', cmd: 'kubecfg -json get pods/backup', matches: policy } },
 ];
 
@@ -110,7 +110,7 @@ const cronGoals = (kind: string): Goal[] => [
 const kubecfgCommands = [
   { cmd: 'kubecfg -c ~/backup.json create pods', goal: 'exists', note: bi('создаёт под из файла', 'creates the pod from the file') },
   { cmd: 'kubecfg list pods', note: bi('показывает поды и их состояние', 'lists the pods and their state') },
-  { cmd: 'kubecfg -json get pods/backup', note: bi('показывает под целиком в JSON, вместе с политикой перезапуска', 'prints the whole pod as JSON, the restart policy included') },
+  { cmd: 'kubecfg -json get pods/backup', goal: 'once', note: bi('показывает под целиком в JSON, вместе с политикой перезапуска', 'prints the whole pod as JSON, the restart policy included') },
 ];
 
 const jobCommands = [
@@ -129,7 +129,7 @@ export const JOBS: Task = {
   title: bi('Запустить резервное копирование один раз и по расписанию', 'Run a backup once and on a schedule'),
   situation: bi(
     'Каждую ночь базу данных нужно копировать в хранилище, и сейчас это делает скрипт на отдельной машине, о котором все забывают, пока он не перестанет работать. Перенесите задачу в кластер: сначала запустите копирование один раз и убедитесь, что оно завершилось, а потом поставьте его на расписание.',
-    'Every night the database has to be copied to storage, and today a script on a separate machine does it, forgotten by everyone until it stops working. Move the work into the cluster: first run the backup once and make sure it finished, then put it on a schedule.',
+    'Every night the database has to be copied to storage, and today a script on a separate machine does it, and everyone forgets about the script until it stops working. Move the work into the cluster: first run the backup once and make sure it has finished, then put it on a schedule.',
   ),
   features: ['pod', 'job', 'scheduledjob', 'cronjob', 'ttl-after-finished', 'pod-failure-policy'],
   stops: [
@@ -149,7 +149,7 @@ export const JOBS: Task = {
       ),
       docs: [
         { label: bi('Поды в документации v0.2', 'Pods in the v0.2 docs'), url: KB('v0.2', 'docs/pods.md') },
-        { label: bi('Типы API v1beta1 в v0.2: RestartPolicy', 'The v0.2 v1beta1 API types: RestartPolicy'), url: KB('v0.2', 'pkg/api/v1beta1/types.go') },
+        { label: bi('Типы API v1beta1 в v0.2: RestartPolicy', 'v1beta1 API types in v0.2: RestartPolicy'), url: KB('v0.2', 'pkg/api/v1beta1/types.go') },
       ],
     },
     {
@@ -167,7 +167,7 @@ export const JOBS: Task = {
         'The restart policy sits in the same manifest as the containers, so it shows in a replication controller’s pod template and in what the node reports.',
       ),
       docs: [
-        { label: bi('Типы API v1beta1 в v0.3: ContainerManifest', 'The v0.3 v1beta1 API types: ContainerManifest'), url: KB('v0.3', 'pkg/api/v1beta1/types.go') },
+        { label: bi('Типы API v1beta1 в v0.3: ContainerManifest', 'v1beta1 API types in v0.3: ContainerManifest'), url: KB('v0.3', 'pkg/api/v1beta1/types.go') },
         { label: bi('Поды в документации v0.3', 'Pods in the v0.3 docs'), url: KB('v0.3', 'docs/pods.md') },
       ],
     },
@@ -187,7 +187,7 @@ export const JOBS: Task = {
       ),
       docs: [
         { label: bi('Jobs в документации v1.1', 'Jobs in the v1.1 docs'), url: KB('v1.1.1', 'docs/user-guide/jobs.md') },
-        { label: bi('Типы extensions/v1beta1 в v1.1: JobSpec', 'The v1.1 extensions/v1beta1 types: JobSpec'), url: KB('v1.1.1', 'pkg/apis/extensions/v1beta1/types.go') },
+        { label: bi('Типы extensions/v1beta1 в v1.1: JobSpec', 'extensions/v1beta1 types in v1.1: JobSpec'), url: KB('v1.1.1', 'pkg/apis/extensions/v1beta1/types.go') },
       ],
     },
     {
@@ -213,7 +213,7 @@ export const JOBS: Task = {
       version: 'v1.4',
       title: bi('ScheduledJob: Job по расписанию, альфа-версия', 'ScheduledJob: a Job on a schedule, in alpha'),
       explain: bi(
-        'В v1.4 появился объект ScheduledJob в группе batch/v2alpha1: он хранит расписание в формате cron и шаблон Job, а контроллер создаёт по шаблону новый Job в назначенное время. Группа batch/v2alpha1 по умолчанию выключена, и включает её флаг API-сервера --runtime-config=batch/v2alpha1=true. Песочница запускает API-сервер без этого флага, поэтому манифест здесь показан для сравнения, а цели в песочнице не выполняются.',
+        'В v1.4 появился объект ScheduledJob в группе batch/v2alpha1: он хранит расписание в формате cron и шаблон Job, а контроллер создаёт по шаблону новый Job в назначенное время. Группа batch/v2alpha1 по умолчанию выключена, и включает её флаг API-сервера --runtime-config=batch/v2alpha1=true. Песочница запускает API-сервер без этого флага, поэтому манифест здесь показан для сравнения, а цели этой остановки в песочнице не отметятся.',
         'v1.4 added the ScheduledJob object in the batch/v2alpha1 group: it holds a cron schedule and a Job template, and its controller creates a new Job from the template at the scheduled time. The batch/v2alpha1 group is off by default and is turned on by the API server flag --runtime-config=batch/v2alpha1=true. The sandbox starts the API server without this flag, so the manifest is shown for comparison and the goals cannot be met in the sandbox.',
       ),
       files: [job('batch/v1'), cron('batch/v2alpha1', 'ScheduledJob', false)],
@@ -224,7 +224,7 @@ export const JOBS: Task = {
         'The schedule is stored in the cluster next to the work itself, and a separate machine with a crontab is no longer needed.',
       ),
       docs: [
-        { label: bi('Scheduled Jobs в документации v1.4', 'Scheduled Jobs in the v1.4 docs'), url: W('release-1.4', 'docs/user-guide/scheduled-jobs.md') },
+        { label: bi('Scheduled Jobs в документации v1.4', 'Scheduled Jobs in the v1.4 docs'), url: W('release-1.4', 'docs/user-guide/cron-jobs.md') },
         { label: bi('Список изменений v1.4', 'The v1.4 changelog'), url: CL(4) },
       ],
     },
@@ -240,7 +240,7 @@ export const JOBS: Task = {
       goals: cronGoals('CronJob'),
       easier: bi(
         'Имя объекта совпадает с привычным словом cron, и с этой версии оно больше не меняется.',
-        'The object’s name matches the familiar word cron, and from this version on it does not change again.',
+        'The object’s name matches the familiar word cron, and it has not changed since.',
       ),
       docs: [
         { label: bi('Cron Jobs в документации v1.5', 'Cron Jobs in the v1.5 docs'), url: W('release-1.5', 'docs/user-guide/cron-jobs.md') },
@@ -251,7 +251,7 @@ export const JOBS: Task = {
       version: 'v1.8',
       title: bi('CronJob в бета-версии, включён по умолчанию', 'CronJob in beta, on by default'),
       explain: bi(
-        'В v1.8 CronJob перешёл в группу batch/v1beta1, которая включена по умолчанию, и расписание работает в любом кластере без флагов API-сервера. Первый Job контроллер создаёт в начале следующей минуты, потому что расписание "*/1 * * * *" означает «каждую минуту».',
+        'В v1.8 CronJob перешёл в группу batch/v1beta1, которая включена по умолчанию, и расписание работает в любом кластере без флагов API-сервера. Первый Job контроллер создаёт в начале следующей минуты, потому что расписание */1 * * * * означает «каждую минуту».',
         'In v1.8 CronJob moved to the batch/v1beta1 group, which is on by default, so a schedule works in any cluster without API server flags. The controller creates the first Job at the start of the next minute, because the schedule "*/1 * * * *" means “every minute”.',
       ),
       files: [job('batch/v1'), cron('batch/v1beta1', 'CronJob', false)],
@@ -289,7 +289,7 @@ export const JOBS: Task = {
       ],
       goals: [
         ...cronGoals('CronJob'),
-        { id: 'ttl', text: bi('Завершённые Job расписания удаляются через 600 секунд.', 'The schedule’s finished Jobs are removed after 600 seconds.'), check: { type: 'field', kind: 'CronJob', name: 'backup', namespace: 'default', path: 'spec.jobTemplate.spec.ttlSecondsAfterFinished', equals: 600 } },
+        { id: 'ttl', text: bi('Завершённые Job расписания удаляются через 600 секунд, то есть через десять минут.', 'The schedule’s finished Jobs are removed after 600 seconds, that is ten minutes.'), check: { type: 'field', kind: 'CronJob', name: 'backup', namespace: 'default', path: 'spec.jobTemplate.spec.ttlSecondsAfterFinished', equals: 600 } },
         { id: 'now', text: bi('Job backup-now, запущенный вручную, завершился успешно.', 'The Job backup-now, started by hand, has succeeded.'), check: { type: 'field', kind: 'Job', name: 'backup-now', namespace: 'default', path: 'status.succeeded', equals: 1 } },
       ],
       failsBefore: {
@@ -314,11 +314,11 @@ export const JOBS: Task = {
       version: 'v1.31',
       title: bi('Правила для сбоев: podFailurePolicy', 'Rules for failures: podFailurePolicy'),
       explain: bi(
-        'До v1.31 Job повторял любой сбой пода, пока не исчерпает backoffLimit, даже если повтор бесполезен. В v1.31 поле podFailurePolicy стало стабильным: правило с действием FailJob останавливает весь Job, если контейнер backup завершился с кодом 42, который скрипт возвращает при испорченной копии, а правило Ignore не засчитывает попытку, когда под выселили с узла (условие DisruptionTarget). Для таких правил у пода должна быть политика перезапуска Never.',
-        'Before v1.31 a Job retried every pod failure until backoffLimit ran out, even when a retry was pointless. In v1.31 the podFailurePolicy field became stable: a rule with action FailJob stops the whole Job when the backup container exits with code 42, which the script returns for a corrupt copy, and an Ignore rule does not count the attempt when the pod was evicted from its node (the DisruptionTarget condition). These rules need the pod’s restart policy to be Never.',
+        'До v1.26 Job повторял любой сбой пода, пока не исчерпает число попыток, заданное полем backoffLimit, даже если повтор бесполезен. В v1.26 поле podFailurePolicy включили по умолчанию в бета-версии, а в v1.31 оно стало стабильным: правило с действием FailJob останавливает весь Job, если контейнер backup завершился с кодом 42, который скрипт возвращает при испорченной копии, а правило Ignore не засчитывает попытку, когда под выселили с узла (условие DisruptionTarget). Для таких правил у пода должна быть политика перезапуска Never.',
+        'Before v1.26 a Job retried every pod failure until backoffLimit ran out, even when a retry was pointless. In v1.26 the podFailurePolicy field was turned on by default in beta, and in v1.31 it became stable: a rule with action FailJob stops the whole Job when the backup container exits with code 42, which the script returns for a corrupt copy, and an Ignore rule does not count the attempt when the pod was evicted from its node (the DisruptionTarget condition). These rules need the pod’s restart policy to be Never.',
       ),
       files: [job('batch/v1', pfp)],
-      commands: jobCommands.map((c) => c.cmd === 'kubectl get pods -a' ? { cmd: 'kubectl get pods', note: bi('показывает поды, завершённые тоже', 'lists the pods, finished ones too') } : c),
+      commands: jobCommands.map((c) => c.cmd === 'kubectl get pods -a' ? { cmd: 'kubectl get pods', note: bi('показывает все поды, включая завершённые', 'lists all pods, finished ones included') } : c),
       goals: [
         ...jobGoals,
         { id: 'policy', text: bi('Первое правило podFailurePolicy останавливает Job при коде 42.', 'The first podFailurePolicy rule fails the Job on exit code 42.'), check: { type: 'field', kind: 'Job', name: 'backup', namespace: 'default', path: 'spec.podFailurePolicy.rules.0.action', equals: 'FailJob' } },

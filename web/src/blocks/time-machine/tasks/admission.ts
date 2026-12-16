@@ -113,8 +113,8 @@ spec:
 };
 
 const pspGoals: Goal[] = [
-  { id: 'policy', text: bi('В кластере есть PodSecurityPolicy restricted.', 'The cluster has a PodSecurityPolicy restricted.'), check: { type: 'exists', kind: 'PodSecurityPolicy', name: 'restricted' } },
-  { id: 'noprivileged', text: bi('Политика restricted запрещает привилегированные контейнеры.', 'The policy restricted forbids privileged containers.'), check: { type: 'field', kind: 'PodSecurityPolicy', name: 'restricted', path: 'spec.privileged', equals: false } },
+  { id: 'policy', text: bi('В кластере есть PodSecurityPolicy restricted.', 'The cluster has a PodSecurityPolicy named restricted.'), check: { type: 'exists', kind: 'PodSecurityPolicy', name: 'restricted' } },
+  { id: 'noprivileged', text: bi('Политика restricted запрещает привилегированные контейнеры.', 'The restricted policy forbids privileged containers.'), check: { type: 'field', kind: 'PodSecurityPolicy', name: 'restricted', path: 'spec.privileged', equals: false } },
 ];
 
 const pspCommands = [
@@ -122,7 +122,7 @@ const pspCommands = [
   { cmd: 'kubectl get podsecuritypolicies', note: bi('показывает политики и что они разрешают', 'lists the policies and what they allow') },
 ];
 
-const nsCmd = { cmd: 'kubectl create namespace dev', note: bi('создаёт пространство имён dev', 'creates namespace dev') };
+const nsCmd = { cmd: 'kubectl create namespace dev', note: bi('создаёт пространство имён dev', 'creates the dev namespace') };
 const dryRun = 'kubectl create -f ~/pod.yaml --dry-run=server';
 const dryRunCmd = { cmd: dryRun, note: bi('проверяет привилегированный под в API-сервере, ничего не создавая', 'checks the privileged pod in the API server without creating anything') };
 
@@ -131,7 +131,7 @@ export const ADMISSION: Task = {
   title: bi('Не пустить привилегированные контейнеры', 'Keep privileged containers out'),
   situation: bi(
     'Привилегированный контейнер получает почти полный доступ к узлу, и ошибка или взлом в таком контейнере затрагивает все приложения на этом узле. Разработчики работают в пространстве имён dev, и API-сервер должен отклонять их поды с привилегированными контейнерами, не мешая системным компонентам кластера.',
-    'A privileged container gets almost full access to its node, so a bug or a break-in inside it affects every application on that node. Developers work in namespace dev, and the API server must reject their pods with privileged containers without getting in the way of the cluster’s system components.',
+    'A privileged container gets almost full access to its node, so a bug or a break-in inside it affects every application on that node. Developers work in the dev namespace, and the API server must reject their pods with privileged containers without getting in the way of the cluster’s system components.',
   ),
   features: ['kubelet-allow-privileged', 'security-context', 'security-context-deny', 'pod-security-policy', 'pod-security-admission', 'validating-admission-policy'],
   stops: [
@@ -156,27 +156,27 @@ export const ADMISSION: Task = {
       ),
       docs: [
         { label: bi('Флаги kubelet v0.3: allow_privileged', 'The v0.3 kubelet flags: allow_privileged'), url: KB('v0.3', 'cmd/kubelet/kubelet.go') },
-        { label: bi('Типы API v1beta1 в v0.3: Container.Privileged', 'The v0.3 v1beta1 API types: Container.Privileged'), url: KB('v0.3', 'pkg/api/v1beta1/types.go') },
+        { label: bi('Типы API v1beta1 в v0.3: Container.Privileged', 'v1beta1 API types in v0.3: Container.Privileged'), url: KB('v0.3', 'pkg/api/v1beta1/types.go') },
       ],
     },
     {
       version: 'v0.17',
       title: bi('Модуль допуска SecurityContextDeny', 'The SecurityContextDeny admission plugin'),
       explain: bi(
-        'В v0.17 у контейнера появилось поле securityContext, а API-сервер научился пропускать запросы через модули допуска (admission plugins), которые включает флаг --admission-control. Модуль SecurityContextDeny отклоняет под, если тот задаёт в securityContext пользователя (runAsUser) или метки SELinux. Песочница запускает API-сервер без этого модуля, поэтому под с runAsUser: 0 в ней создаётся, а в кластере с модулем API-сервер ответил бы ошибкой «SecurityContext.RunAsUser is forbidden».',
-        'In v0.17 containers got the securityContext field, and the API server learned to pass requests through admission plugins turned on by the --admission-control flag. The SecurityContextDeny plugin rejects a pod that sets a user (runAsUser) or SELinux labels in securityContext. The sandbox starts the API server without this plugin, so a pod with runAsUser: 0 is created there, while in a cluster with the plugin the API server would answer “SecurityContext.RunAsUser is forbidden”.',
+        'В v0.17 у контейнера появилось поле securityContext и модуль допуска SecurityContextDeny. Модули допуска (admission plugins) API-сервер выполнял и раньше, с v0.9, а в v0.17 их список задаёт флаг --admission-control. Модуль SecurityContextDeny отклоняет под, если тот задаёт в securityContext пользователя (runAsUser) или метки SELinux. Песочница запускает API-сервер без этого модуля, поэтому под с runAsUser: 0 в ней создаётся, а в кластере с модулем API-сервер ответил бы ошибкой «SecurityContext.RunAsUser is forbidden».',
+        'In v0.17 containers got the securityContext field and the SecurityContextDeny admission plugin. The API server had run admission plugins since v0.9; in v0.17 the --admission-control flag lists them. The SecurityContextDeny plugin rejects a pod that sets a user (runAsUser) or SELinux labels in securityContext. The sandbox starts the API server without this plugin, so a pod with runAsUser: 0 is created there, while in a cluster with the plugin the API server would answer “SecurityContext.RunAsUser is forbidden”.',
       ),
       files: [podV1beta3],
       commands: [
-        { cmd: 'kubectl create -f ~/pod.json', goal: 'denied', note: bi('создаёт под, который запускается от root', 'creates a pod that runs as root') },
-        { cmd: 'kubectl get pods', note: bi('показывает поды', 'lists the pods') },
+        { cmd: 'kubectl create -f ~/pod.json', goal: 'accepted', note: bi('создаёт под, который запускается от root', 'creates a pod that runs as root') },
+        { cmd: 'kubectl get pod root -o json', goal: 'accepted', note: bi('показывает под root целиком, вместе с полем runAsUser', 'prints the whole pod root, the runAsUser field included') },
       ],
       goals: [
-        { id: 'denied', text: bi('Модуль SecurityContextDeny отклоняет под с runAsUser.', 'The SecurityContextDeny plugin rejects the pod with runAsUser.'), check: { type: 'output', cmd: 'kubectl create -f ~/pod.json', matches: 'SecurityContext\\.RunAsUser is forbidden' } },
+        { id: 'accepted', text: bi('API-сервер без модуля SecurityContextDeny принял под root с полем securityContext.runAsUser: 0.', 'Without the SecurityContextDeny plugin the API server accepted the pod root with securityContext.runAsUser: 0.'), check: { type: 'output', cmd: 'kubectl get pod root -o json', matches: '"runAsUser": 0' } },
       ],
       easier: bi(
         'Опасные настройки проверяет API-сервер при создании пода, а не узел при запуске контейнера.',
-        'The API server checks dangerous settings when a pod is created, rather than the node when it starts the container.',
+        'Dangerous settings are checked by the API server when the pod is created, not by the node when it starts the container.',
       ),
       docs: [
         { label: bi('Модуль SecurityContextDeny в v0.17', 'The SecurityContextDeny plugin in v0.17'), url: KB('v0.17.0', 'plugin/pkg/admission/securitycontext/scdeny/admission.go') },
@@ -187,8 +187,8 @@ export const ADMISSION: Task = {
       version: 'v1.3',
       title: bi('PodSecurityPolicy: политика как объект', 'PodSecurityPolicy: a policy as an object'),
       explain: bi(
-        'В v1.3 появился объект PodSecurityPolicy в группе extensions/v1beta1: он перечисляет, что разрешено подам, например привилегии, пользователь и виды томов. Разным пользователям можно разрешить разные политики через права доступа. Политики применяет модуль допуска PodSecurityPolicy, который включают во флаге --admission-control; в песочнице этот модуль выключен, поэтому политика создаётся и читается, но поды не проверяет.',
-        'v1.3 added the PodSecurityPolicy object in the extensions/v1beta1 group: it lists what pods are allowed to do, such as privileges, the user and the kinds of volumes. Different users can be allowed different policies through permissions. The policies are enforced by the PodSecurityPolicy admission plugin, listed in the --admission-control flag; the sandbox runs without this plugin, so the policy is created and read but checks no pods.',
+        'В v1.3 появился объект PodSecurityPolicy в группе extensions/v1beta1: он перечисляет, что разрешено подам, например привилегии, пользователь и виды томов. Разным пользователям можно разрешить разные политики через права доступа. Сам объект в v1.3–v1.5 выключен и включается флагом --runtime-config=extensions/v1beta1/podsecuritypolicy=true, а с v1.6 включён по умолчанию. Политики применяет модуль допуска PodSecurityPolicy, который перечисляют во флаге --admission-control; в песочнице этот модуль выключен, поэтому политика создаётся и читается, но поды не проверяет.',
+        'v1.3 added the PodSecurityPolicy object in the extensions/v1beta1 group: it lists what pods are allowed to do, such as privileges, the user and the kinds of volumes. Different users can be allowed different policies through permissions. In v1.3–v1.5 the object itself is off and is turned on by --runtime-config=extensions/v1beta1/podsecuritypolicy=true; from v1.6 it is on by default. The policies are enforced by the PodSecurityPolicy admission plugin, listed in the --admission-control flag; the sandbox runs without this plugin, so the policy is created and read but checks no pods.',
       ),
       files: [psp('extensions/v1beta1')],
       commands: pspCommands,
@@ -225,18 +225,19 @@ export const ADMISSION: Task = {
       version: 'v1.25',
       title: bi('Pod Security Admission: уровень в метке пространства имён', 'Pod Security Admission: a level in a namespace label'),
       explain: bi(
-        'В v1.25 PodSecurityPolicy удалили, а встроенный модуль Pod Security Admission стал стабильным и включён по умолчанию. Вместо своих политик он предлагает три готовых уровня: privileged, baseline и restricted. Уровень задают меткой пространства имён pod-security.kubernetes.io/enforce, и уже уровень baseline запрещает привилегированные контейнеры. Проверить под, ничего не создавая, позволяет флаг --dry-run=server.',
-        'In v1.25 PodSecurityPolicy was removed, and the built-in Pod Security Admission plugin became stable and is on by default. Instead of your own policies it offers three ready levels: privileged, baseline and restricted. The level is set with the namespace label pod-security.kubernetes.io/enforce, and the baseline level already forbids privileged containers. The --dry-run=server flag checks a pod without creating anything.',
+        'В v1.25 PodSecurityPolicy удалили, а встроенный модуль Pod Security Admission стал стабильным и включён по умолчанию. Вместо своих политик он предлагает три заранее заданных уровня: privileged, baseline и restricted. Уровень задают меткой пространства имён pod-security.kubernetes.io/enforce, и уже уровень baseline запрещает привилегированные контейнеры. Проверить под, ничего не создавая, позволяет флаг --dry-run=server.',
+        'In v1.25 PodSecurityPolicy was removed, and the built-in Pod Security Admission plugin became stable and is on by default. Instead of your own policies it offers three predefined levels: privileged, baseline and restricted. The level is set with the namespace label pod-security.kubernetes.io/enforce, and the baseline level already forbids privileged containers. The --dry-run=server flag checks a pod without creating anything.',
       ),
       files: [podV1],
       commands: [
         { ...nsCmd, goal: 'label' },
-        { cmd: 'kubectl label namespace dev pod-security.kubernetes.io/enforce=baseline', goal: 'label', note: bi('включает в dev уровень baseline', 'turns on the baseline level in dev') },
+        { cmd: 'kubectl label namespace dev pod-security.kubernetes.io/enforce=baseline', goal: 'label', note: bi('включает в пространстве имён dev уровень baseline', 'turns on the baseline level in the dev namespace') },
+        { cmd: 'kubectl get namespace dev --show-labels', goal: 'label', note: bi('показывает метки пространства имён dev, среди них уровень Pod Security', 'shows the labels of the dev namespace, the Pod Security level among them') },
         { ...dryRunCmd, goal: 'denied' },
       ],
       goals: [
-        { id: 'label', text: bi('У пространства имён dev стоит уровень baseline.', 'Namespace dev has the baseline level.'), check: { type: 'output', cmd: 'kubectl get namespace dev --show-labels', matches: 'pod-security\\.kubernetes\\.io/enforce=baseline' } },
-        { id: 'denied', text: bi('Привилегированный под в dev отклонён по уровню baseline.', 'The privileged pod in dev is rejected by the baseline level.'), check: { type: 'output', cmd: dryRun, matches: 'violates PodSecurity "baseline' } },
+        { id: 'label', text: bi('У пространства имён dev стоит уровень baseline.', 'The dev namespace enforces the baseline level.'), check: { type: 'output', cmd: 'kubectl get namespace dev --show-labels', matches: 'pod-security\\.kubernetes\\.io/enforce=baseline' } },
+        { id: 'denied', text: bi('Привилегированный под в пространстве имён dev отклонён по уровню baseline.', 'The privileged pod in the dev namespace is rejected by the baseline level.'), check: { type: 'output', cmd: dryRun, matches: 'violates PodSecurity "baseline' } },
       ],
       easier: bi(
         'Защита пространства имён включается одной меткой, без своих политик и без прав на их использование.',
@@ -251,19 +252,19 @@ export const ADMISSION: Task = {
       version: 'v1.30',
       title: bi('ValidatingAdmissionPolicy: своё правило на CEL', 'ValidatingAdmissionPolicy: a rule of your own in CEL'),
       explain: bi(
-        'Готовые уровни Pod Security Admission не покрывают правил вашей команды. В v1.30 стала стабильной ValidatingAdmissionPolicy: правило на языке выражений CEL проверяется в самом API-сервере, а объект ValidatingAdmissionPolicyBinding указывает, к каким пространствам имён правило применяется. Раньше для такого правила писали отдельный сервис проверки (admission webhook) и держали его в кластере.',
-        'The ready levels of Pod Security Admission do not cover your team’s own rules. In v1.30 ValidatingAdmissionPolicy became stable: a rule in the CEL expression language is checked in the API server itself, and a ValidatingAdmissionPolicyBinding object names the namespaces the rule applies to. Such a rule used to need a separate validating service (an admission webhook) running in the cluster.',
+        'Заранее заданные уровни Pod Security Admission не покрывают правил вашей команды. В v1.30 стала стабильной ValidatingAdmissionPolicy: правило на языке выражений CEL проверяется в самом API-сервере, а объект ValidatingAdmissionPolicyBinding указывает, к каким пространствам имён правило применяется. Раньше для такого правила писали отдельный сервис проверки (admission webhook) и держали его в кластере.',
+        'The predefined Pod Security Admission levels do not cover your team’s own rules. In v1.30 ValidatingAdmissionPolicy became stable: a rule in the CEL expression language is checked in the API server itself, and a ValidatingAdmissionPolicyBinding object names the namespaces the rule applies to. Such a rule used to need a separate validating service (an admission webhook) running in the cluster.',
       ),
       files: [vap, podV1],
       commands: [
         { ...nsCmd, goal: 'policy' },
-        { cmd: 'kubectl create -f ~/policy.yaml', goal: 'policy', note: bi('создаёт правило и его привязку к пространству имён dev', 'creates the rule and its binding to namespace dev') },
+        { cmd: 'kubectl create -f ~/policy.yaml', goal: 'policy', note: bi('создаёт правило и его привязку к пространству имён dev', 'creates the rule and its binding to the dev namespace') },
         { ...dryRunCmd, goal: 'denied' },
       ],
       goals: [
-        { id: 'policy', text: bi('В кластере есть ValidatingAdmissionPolicy no-privileged.', 'The cluster has a ValidatingAdmissionPolicy no-privileged.'), check: { type: 'exists', kind: 'ValidatingAdmissionPolicy', name: 'no-privileged' } },
-        { id: 'binding', text: bi('Привязка no-privileged-dev применяет правило к dev.', 'The binding no-privileged-dev applies the rule to dev.'), check: { type: 'exists', kind: 'ValidatingAdmissionPolicyBinding', name: 'no-privileged-dev' } },
-        { id: 'denied', text: bi('Привилегированный под в dev отклонён правилом.', 'The privileged pod in dev is rejected by the rule.'), check: { type: 'output', cmd: dryRun, matches: 'privileged containers are not allowed' } },
+        { id: 'policy', text: bi('В кластере есть ValidatingAdmissionPolicy no-privileged.', 'The cluster has a ValidatingAdmissionPolicy named no-privileged.'), check: { type: 'exists', kind: 'ValidatingAdmissionPolicy', name: 'no-privileged' } },
+        { id: 'binding', text: bi('Привязка no-privileged-dev применяет правило к пространству имён dev.', 'The no-privileged-dev binding applies the rule to the dev namespace.'), check: { type: 'exists', kind: 'ValidatingAdmissionPolicyBinding', name: 'no-privileged-dev' } },
+        { id: 'denied', text: bi('Привилегированный под в пространстве имён dev отклонён правилом.', 'The privileged pod in the dev namespace is rejected by the rule.'), check: { type: 'output', cmd: dryRun, matches: 'privileged containers are not allowed' } },
       ],
       failsBefore: {
         version: 'v1.25',

@@ -122,7 +122,7 @@ export const STATEFUL: Task = {
       title: bi('Каталог узла hostDir', 'A node directory with hostDir'),
       explain: bi(
         'В 2014 году данные переживают перезапуск контейнера, только если лежат в каталоге самого узла. Том hostDir в манифесте пода формата v1beta1 подключает каталог /var/lib/db узла в контейнер базы. Данные остаются на этом узле, поэтому под привязан к нему: если скедулер поставит новый под на другой узел, база начнёт с пустого каталога.',
-        'In 2014 data survives a container restart only when it lies in a directory of the node itself. The hostDir volume in a v1beta1 pod manifest mounts the node’s /var/lib/db directory into the database container. The data stays on that node, so the pod is tied to it: if the scheduler puts a new pod on another node, the database starts from an empty directory.',
+        'In 2014 data survives a container restart only when it is stored in a directory on the node itself. The hostDir volume in a v1beta1 pod manifest mounts the node’s /var/lib/db directory into the database container. The data stays on that node, so the pod is tied to it: if the scheduler puts a new pod on another node, the database starts from an empty directory.',
       ),
       files: [podV1beta1],
       commands: [
@@ -143,14 +143,14 @@ export const STATEFUL: Task = {
       version: 'v0.15',
       title: bi('PersistentVolume и PersistentVolumeClaim в v1beta3', 'PersistentVolume and PersistentVolumeClaim in v1beta3'),
       explain: bi(
-        'В v0.15 API-сервер обслуживает два новых объекта. PersistentVolume описывает конкретный диск, который администратор заранее подготовил в кластере, а PersistentVolumeClaim, заявка, говорит, сколько места и какой доступ нужны приложению, не называя диска. В v1beta3 том каталога узла называется уже hostPath. Связывает заявку с подходящим томом контроллер, который появился в v0.16 и включается флагом --enable-alpha-pvclaimbinder менеджера контроллеров; в v0.15 его ещё нет, поэтому заявка остаётся в состоянии Pending.',
+        'В v0.15 API-сервер обслуживает два новых объекта. PersistentVolume описывает конкретный диск, который администратор заранее подготовил в кластере, а PersistentVolumeClaim, то есть заявка на место, говорит, сколько места и какой доступ нужны приложению, не называя диска. В v1beta3 том каталога узла называется уже hostPath. Связывает заявку с подходящим томом контроллер, который появился в v0.16 и включается флагом --enable-alpha-pvclaimbinder менеджера контроллеров; в v0.15 его ещё нет, поэтому заявка остаётся в состоянии Pending.',
         'In v0.15 the API server serves two new objects. A PersistentVolume describes a specific disk that the administrator prepared in the cluster in advance, and a PersistentVolumeClaim says how much space and what access an application needs without naming a disk. In v1beta3 the node-directory volume is already called hostPath. A controller that binds a claim to a matching volume appeared in v0.16 and is turned on with the controller manager’s --enable-alpha-pvclaimbinder flag; v0.15 does not have it yet, so the claim stays Pending.',
       ),
       files: [volumesV1beta3],
       commands: [
         { cmd: 'kubectl create -f ~/volumes.json', goal: 'volume', note: bi('создаёт том pv-0 и заявку data', 'creates the pv-0 volume and the data claim') },
-        { cmd: 'kubectl get pv', note: bi('показывает тома кластера', 'shows the cluster’s volumes') },
-        { cmd: 'kubectl get pvc', note: bi('показывает заявки и их состояние', 'shows the claims and their state') },
+        { cmd: 'kubectl get pv', goal: 'volume', note: bi('показывает тома кластера', 'shows the cluster’s volumes') },
+        { cmd: 'kubectl get pvc', goal: 'claim', note: bi('показывает заявки и их состояние', 'shows the claims and their state') },
       ],
       // verified: false. No v0.15 build yet; the kinds come from the tag's
       // pkg/master/master.go, the pv and pvc short names from
@@ -174,7 +174,7 @@ export const STATEFUL: Task = {
       title: bi('PetSet в apps/v1alpha1', 'PetSet in apps/v1alpha1'),
       explain: bi(
         'Контроллер репликации создаёт одинаковые поды со случайными именами, а базе данных нужны копии, которые различаются. PetSet из группы apps/v1alpha1 даёт копиям постоянные имена db-0 и db-1, запускает их по порядку и по шаблону volumeClaimTemplates создаёт каждой свою заявку, data-db-0 и data-db-1. Заявка переживает под, поэтому пересозданный db-0 получает тот же диск. Сервис db без адреса (clusterIP: None) даёт каждой копии собственное имя в DNS кластера. Выделять диски автоматически узлы песочницы не умеют, поэтому тома pv-0 и pv-1 созданы заранее.',
-        'A replication controller creates identical pods with random names, while a database needs copies that differ. PetSet from the apps/v1alpha1 group gives the copies the stable names db-0 and db-1, starts them in order and, from the volumeClaimTemplates template, creates a claim for each of them, data-db-0 and data-db-1. A claim outlives its pod, so a recreated db-0 gets the same disk. The db service without an address (clusterIP: None) gives every copy a name of its own in the cluster DNS. The sandbox nodes cannot provision disks automatically, so the pv-0 and pv-1 volumes are created in advance.',
+        'A replication controller creates identical pods with random names, while a database needs copies that differ. PetSet from the apps/v1alpha1 group gives the copies the stable names db-0 and db-1, starts them in order and, from the volumeClaimTemplates template, creates a claim for each of them, data-db-0 and data-db-1. A claim outlives its pod, so a recreated db-0 gets the same disk. The headless db service (clusterIP: None) gives every copy a name of its own in the cluster DNS. The sandbox nodes cannot provision disks automatically, so the pv-0 and pv-1 volumes are created in advance.',
       ),
       // verified: false. No v1.3 build yet; the fields come from the tag's
       // pkg/apis/apps/v1alpha1/types.go, and apps/v1alpha1 is enabled by
@@ -191,7 +191,7 @@ export const STATEFUL: Task = {
         'Database copies no longer have to be set up as separate pods with separate claims: one object creates them in order, and every copy always comes back to its own disk.',
       ),
       docs: [
-        { label: bi('PetSet в документации v1.3', 'PetSet in the v1.3 docs'), url: `${W}/release-1.3/docs/user-guide/petset.md` },
+        { label: bi('PetSet в документации v1.3', 'PetSet in the v1.3 docs'), url: `${W}/release-1.4/docs/user-guide/petset.md` },
         { label: bi('Список изменений v1.3', 'The v1.3 changelog'), url: `${K}/blob/master/CHANGELOG/CHANGELOG-1.3.md` },
       ],
     },
@@ -215,7 +215,7 @@ export const STATEFUL: Task = {
         'The object moved to beta, and the StatefulSet manifest in apps/v1beta1 is accepted by several following versions, not by one only.',
       ),
       docs: [
-        { label: bi('StatefulSet в документации v1.5', 'StatefulSet in the v1.5 docs'), url: `${W}/release-1.5/docs/concepts/abstractions/controllers/statefulsets.md` },
+        { label: bi('StatefulSet в документации v1.5', 'StatefulSet in the v1.5 docs'), url: `${W}/release-1.5/docs/concepts/workloads/controllers/statefulset.md` },
         { label: bi('Список изменений v1.5', 'The v1.5 changelog'), url: `${K}/blob/master/CHANGELOG/CHANGELOG-1.5.md` },
       ],
     },
@@ -236,10 +236,10 @@ export const STATEFUL: Task = {
       failsBefore: {
         version: 'v1.6',
         cmd: 'kubectl create -f ~/db.yaml',
-        expect: 'the server could not find the requested resource',
+        expect: 'no kind "StatefulSet" is registered for version "apps/v1"',
         explain: bi(
-          'В v1.6 StatefulSet есть только в бета-группе apps/v1beta1. Класс, тома и сервис из файла создаются, а на StatefulSet в версии apps/v1 API-сервер отвечает, что не нашёл такого ресурса.',
-          'In v1.6 StatefulSet exists only in the apps/v1beta1 beta group. The class, the volumes and the service from the file are created, while for the StatefulSet in version apps/v1 the API server answers that it could not find such a resource.',
+          'В v1.6 StatefulSet есть только в бета-группе apps/v1beta1. Класс, тома и сервис из файла создаются, а StatefulSet в версии apps/v1 API-сервер отклоняет: он не знает такого объекта в этой версии.',
+          'In v1.6 StatefulSet exists only in the apps/v1beta1 beta group. The class, the volumes and the service from the file are created, while the API server rejects the StatefulSet in version apps/v1: it does not know that object in this version.',
         ),
       },
       easier: bi(
@@ -253,10 +253,10 @@ export const STATEFUL: Task = {
     },
     {
       version: 'v1.24',
-      title: bi('Увеличение диска через заявку', 'Enlarging a disk through the claim'),
+      title: bi('Расширение тома через заявку', 'Expanding a volume through its claim'),
       explain: bi(
-        'Когда базе становится тесно, размер увеличивают в самой заявке, если класс дисков разрешает это полем allowVolumeExpansion: true. Расширение томов появилось в бета-версии в v1.11 и стало стабильным в v1.24. API-сервер v1.24 принимает новый размер, а сам диск увеличивает драйвер хранилища; у тома hostPath в песочнице такого драйвера нет, поэтому заявка запоминает запрошенные 2Gi, контроллер расширения пишет в события, что ждёт внешний контроллер, а ёмкость тома остаётся 1Gi. В v1.11 тот же запрос для тома hostPath API-сервер отклонял сообщением «volume plugin does not support resize».',
-        'When the database runs out of room, the size is raised in the claim itself, provided the storage class allows it with allowVolumeExpansion: true. Volume expansion arrived in beta in v1.11 and became stable in v1.24. The v1.24 API server accepts the new size, and the storage driver enlarges the disk itself; the hostPath volume in the sandbox has no such driver, so the claim records the requested 2Gi, the expansion controller writes in the events that it is waiting for an external controller, and the volume’s capacity stays 1Gi. In v1.11 the API server rejected the same request for a hostPath volume with “volume plugin does not support resize”.',
+        'Когда базе становится тесно, размер увеличивают в самой заявке, если класс дисков разрешает это полем allowVolumeExpansion: true. Расширение томов появилось в v1.8 в альфа-версии, в v1.11 перешло в бета-версию, а в v1.24 стало стабильным. API-сервер v1.24 принимает новый размер, а сам диск увеличивает драйвер хранилища. У тома hostPath в песочнице такого драйвера нет. Поэтому заявка запоминает запрошенные 2Gi, контроллер расширения пишет в события, что ждёт внешний контроллер, а ёмкость тома остаётся 1Gi. В v1.11 тот же запрос для тома hostPath API-сервер отклонял сообщением «volume plugin does not support resize».',
+        'When the database runs out of room, the size is raised in the claim itself, provided the storage class allows it with allowVolumeExpansion: true. Volume expansion appeared as alpha in v1.8, went to beta in v1.11 and became stable in v1.24. The v1.24 API server accepts the new size, and the storage driver enlarges the disk itself; the hostPath volume in the sandbox has no such driver, so the claim records the requested 2Gi, the expansion controller writes in the events that it is waiting for an external controller, and the volume’s capacity stays 1Gi. In v1.11 the API server rejected the same request for a hostPath volume with “volume plugin does not support resize”.',
       ),
       files: [dbYaml([storageClass(true), pvs('local'), headless, set('StatefulSet', 'apps/v1', 'local')])],
       commands: [
@@ -270,12 +270,12 @@ export const STATEFUL: Task = {
         { id: 'resized', text: bi('Заявка data-db-0 просит 2Gi.', 'The data-db-0 claim requests 2Gi.'), check: { type: 'field', kind: 'PersistentVolumeClaim', name: 'data-db-0', namespace: 'default', path: 'spec.resources.requests.storage', equals: '2Gi' } },
       ],
       easier: bi(
-        'Диск базы увеличивают одной правкой заявки, без переноса данных на новый том, а решение о том, умеет ли хранилище расширяться, принимает его драйвер, а не список, зашитый в API-сервер.',
+        'Диск базы увеличивают одной правкой заявки, без переноса данных на новый том. Умеет ли хранилище расширяться, решает его драйвер, а не список, зашитый в API-сервер.',
         'A database disk is enlarged with one edit of the claim, without moving the data to a new volume, and the storage driver, not a list built into the API server, decides whether the storage can grow.',
       ),
       docs: [
         { label: bi('Расширение томов в документации v1.24', 'Volume expansion in the v1.24 docs'), url: `${W}/release-1.24/content/en/docs/concepts/storage/persistent-volumes.md` },
-        { label: bi('Выпуск v1.24 в блоге Kubernetes', 'The v1.24 release on the Kubernetes blog'), url: 'https://kubernetes.io/blog/2022/05/03/kubernetes-1-24-release-announcement/' },
+        { label: bi('Анонс версии v1.24 в блоге Kubernetes', 'The v1.24 release announcement on the Kubernetes blog'), url: 'https://kubernetes.io/blog/2022/05/03/kubernetes-1-24-release-announcement/' },
       ],
     },
   ],
