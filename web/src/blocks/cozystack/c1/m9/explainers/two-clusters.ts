@@ -416,7 +416,7 @@ export const twoScene: Scene<TwoState> = {
         { id: 'lost', text: bi('Они пропадут, пока команда не создаст их заново', 'They are gone until the team creates them again') },
       ],
       trigger: (c, p) => c.kind === 'break' && c.id === 'worker' && c.on && Number(p.workers) > 1,
-      resolve: (frames) => (frames.find((f) => f.id === 'evict')?.state.pods.every((n) => n >= 0) ? 'moved' : 'lost'),
+      resolve: (frames) => (frames.find((f) => f.id === 'evict')?.state.pods.every((n: number) => n >= 0) ? 'moved' : 'lost'),
       why: bi('Выключенную машину нельзя перенести живой миграцией. Поды заменяет Deployment кластера front, а машину заменяет Cluster API по MachineHealthCheck, и это две независимые петли.', 'A machine that went down cannot be moved by live migration. The pods are replaced by the Deployment of cluster front, and the machine by Cluster API through the MachineHealthCheck, and these are two independent loops.'),
     },
     {
@@ -428,7 +428,7 @@ export const twoScene: Scene<TwoState> = {
         { id: 'soon', text: bi('Через несколько секунд: Deployment сразу создаст поды заново', 'In a few seconds: the Deployment recreates the pods at once') },
       ],
       trigger: (c, p) => c.kind === 'break' && c.id === 'worker' && c.on && Number(p.workers) <= 1,
-      resolve: (frames) => (frames.find((f) => f.id === 'evict')?.state.pods.some((n) => n < 0) ? (frames.find((f) => f.id === 'mhc')?.state.nodes[0] === 'new' ? 'new-node' : 'restart') : 'soon'),
+      resolve: (frames) => (frames.find((f) => f.id === 'evict')?.state.pods.some((n: number) => n < 0) ? (frames.find((f) => f.id === 'mhc')?.state.nodes[0] === 'new' ? 'new-node' : 'restart') : 'soon'),
       why: bi('Новым подам некуда встать, пока в кластере нет готового узла, а MachineHealthCheck в группе из одной машины не срабатывает: 50% от одной машины округляется до нуля. Поэтому для сервиса, который должен переживать отказ машины, в группе держат хотя бы две машины.', 'The new pods have nowhere to go while the cluster has no ready node, and the MachineHealthCheck does not act in a pool of one machine: 50% of one machine rounds down to zero. That is why a pool behind a service that must survive a machine failure keeps at least two machines.'),
     },
   ],
