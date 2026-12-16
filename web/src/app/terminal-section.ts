@@ -74,6 +74,8 @@ const TL = {
   sample: bi('Вывод настоящего кластера на эти команды:', 'What a real cluster printed for these commands:'),
   readOnly: bi('Симулятор не может проверить ни одну цель этого шага, поэтому под целями записан вывод настоящего кластера на те же команды. Прочитайте его, а сами команды выполните на настоящем кластере, когда он будет под рукой.', 'The simulator cannot check any goal of this step, so the goals show what a real cluster printed for the same commands. Read it, and run the commands yourself on a real cluster when you have one at hand.'),
   readNext: bi('Прочитал, дальше', 'Read it, next'),
+  redo: bi('Как выполнить это задание ещё раз', 'How to do this task again'),
+  resetKept: bi('Машина вернулась к началу этого упражнения. Задания с галочкой остаются засчитанными, но всё, что вы сделали для них на машине, отменено. Если следующее задание опирается на их результат, выполните их снова: под каждым таким заданием открыт блок «Как выполнить это задание ещё раз».', 'The machine is back at the start of this exercise. Tasks with a tick stay counted, but everything you did for them on the machine is undone. If the next task builds on their result, do them again: under each such task the block “How to do this task again” is open.'),
 };
 
 /** The sign-in box of the terminal that last asked for the cluster on the company's server. */
@@ -116,6 +118,9 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
   const termBox = h('div.lab-term-box');
   const status = h('div.lab-status', { 'aria-live': 'polite' });
   const readBox = h('div.lab-read', { hidden: true });
+  // After "Reset machine" the ticks of done tasks stay, but their effect on the machine is gone.
+  const resetNote = h('p.small.lab-reset-note', { hidden: true });
+  let afterReset = false;
   let readAck = false;
   const expandBtn = h('button.btn.ghost.small', { type: 'button', 'aria-pressed': 'false' }, t(bi('Расширить терминал', 'Expand terminal')));
   const resetBtn = h('button.btn.ghost.small', { type: 'button' }, icon('repeat'), t(UI.reset));
@@ -149,7 +154,7 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     { 'data-exam': o.exam ? 'true' : undefined },
     h('div.lab-left', {}, o.intro ? prose(o.intro) : null, o.guide === false ? null : prose(sourceKey ? bi('Выполняйте цели в связанном терминале этого урока. Проверка получает состояние той машины после каждой команды и отмечает выполненные цели.', 'Complete the goals in the linked terminal in this lesson. Its machine state is checked after each command, and completed goals are marked.') : o.exam
       ? bi('Выполняйте цели в терминале этой задачи: наберите команду и нажмите Enter. После каждой команды тренажёр проверяет состояние машины и отмечает выполненные цели.', 'Complete the goals in this task’s terminal: type a command and press Enter. After every command the trainer checks the machine state and marks completed goals.')
-      : bi('Выполняйте цели в терминале этого упражнения. Наберите команду и нажмите Enter. После каждой команды тренажёр проверяет состояние машины и отмечает выполненные цели. Когда все цели выполнены, появится «Все цели выполнены».', 'Complete the goals in this exercise’s terminal. Type a command and press Enter. After every command the trainer checks the machine state and marks completed goals. When all goals pass, “All goals are done” appears.'), 'task-guide'), o.tasks.length ? h('h4.lab-h', {}, t(UI.goals)) : null, o.tasks.length ? progress : null, goals, readBox, status),
+      : bi('Выполняйте цели в терминале этого упражнения. Наберите команду и нажмите Enter. После каждой команды тренажёр проверяет состояние машины и отмечает выполненные цели. Когда все цели выполнены, появится «Все цели выполнены».', 'Complete the goals in this exercise’s terminal. Type a command and press Enter. After every command the trainer checks the machine state and marks completed goals. When all goals pass, “All goals are done” appears.'), 'task-guide'), o.tasks.length ? h('h4.lab-h', {}, t(UI.goals)) : null, o.tasks.length ? progress : null, resetNote, goals, readBox, status),
     h('div.lab-right', {}, h('div.lab-bar', {}, engineSlot, expandBtn, resetBtn), goalsMini, nodeLine, termBox),
   );
   engineSlot.append(engineBar());
@@ -230,6 +235,13 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
       const body = li.querySelector('.goal-body')!;
       if (done) {
         body.append(h('span.sr-only', {}, t(TL.passed)));
+        // A done task keeps its way to redo it: after a reset of the machine the next task may need its result again.
+        const how = o.exam ? undefined : (task.hints?.H4 ?? task.hints?.H3 ?? task.hints?.H2 ?? task.hints?.H1);
+        if (how || (task.chips && !o.exam)) {
+          const chips = task.chips && !o.exam ? (onReal() ? withRealNodeNames(task.chips) : task.chips) : undefined;
+          body.append(h('details.goal-redo.small', { open: afterReset }, h('summary', {}, t(TL.redo)), how ? prose(how) : null,
+            chips ? h('div.chips', { 'aria-label': t(TL.chips) }, h('button.chip.cmd', { type: 'button', onclick: () => term?.type(chips) }, chips)) : null));
+        }
         goals.append(li);
         continue;
       }
@@ -514,6 +526,10 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     await machine.restore(startSnap);
     store.saveSnapshot(o.key, startSnap, 0);
     term?.reset();
+    afterReset = passed.size > 0;
+    resetNote.textContent = t(TL.resetKept);
+    resetNote.hidden = !afterReset;
+    renderGoals();
     void check();
     if (o.lessonId) lessonGoalSources.changed(o.lessonId, o.key);
     toast(t(TL.resetDone));
