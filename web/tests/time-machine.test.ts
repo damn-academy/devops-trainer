@@ -37,9 +37,10 @@ describe('time machine routes', () => {
     expect(parseRoute('#/time-machine/v1.5/x').name).toBe('notfound');
     expect(routeNeeds({ name: 'time-machine', version: 'v1.5' }, { lessonBlock: () => undefined })).toEqual({ kind: 'pages' });
   });
-  it('is a hidden tool in the infra category', () => {
+  it('is a visible tool in the infra category', () => {
     const p = productById('time-machine')!;
-    expect(p).toMatchObject({ kind: 'tool', category: 'infra', hidden: true });
+    expect(p).toMatchObject({ kind: 'tool', category: 'infra' });
+    expect(p.hidden).toBeFalsy();
     expect(productRoute(p)).toEqual({ name: 'time-machine' });
   });
 });

@@ -9,6 +9,9 @@ export const COURSES_LEDE = bi('Курс учит отдельному навы�
 /** The opening line of the professions page. */
 export const PROFESSIONS_LEDE = bi('Профессия — долгий путь к новой работе: теория, практика, проверки уровня и экзамены.', 'A profession is a long road to a new job: theory, practice, level checks and exams.');
 
+/** The opening line of the projects page and of the Projects section on home. */
+export const PROJECTS_LEDE = bi('Открытые проекты академии — это не курсы, а инструменты, с которыми можно работать самостоятельно: их код открыт, а сами они работают прямо в браузере.', 'The academy’s open projects are not courses but tools you can work with on your own: their code is open, and they run right in your browser.');
+
 /** The opening of the local lab page (#/local-lab). */
 export const LOCAL_LAB_INTRO = bi(
   'Начинать курс без лаборатории можно. Уроки и экзамены до блока «Kubernetes, этап 2: настоящие машины» идут прямо в браузере, а у экзаменов по Linux и сетям, которые сдают на своих машинах, есть варианты во вкладке: в них настоящий Linux работает в браузере, и ничего ставить не нужно.\n\nЛаборатория впервые понадобится на этапе 2 блока Kubernetes, где кластер собирают своими руками через kubeadm, а потом в блоках о выкладке, GitOps и мониторинге, которым нужен работающий кластер. Такие машины можно арендовать в облаке, но там за каждую машину платят каждый час, пока она не удалена. Программа dtlab даёт другой путь: она бесплатно запускает те же машины на вашем компьютере, а когда они больше не нужны, одной командой убирает их за собой. На ней же можно сдать и экзамены по Linux и сетям на настоящих машинах.',

@@ -25,7 +25,7 @@
 
 import { ABOUT_PAGES, ABOUT_TITLE } from '../app/about-content';
 import { LOCAL_LAB_LINK } from '../app/help';
-import { ABOUT_LEDE, COURSES_LEDE, LOCAL_LAB_INTRO, PROFESSIONS_LEDE } from '../app/page-texts';
+import { ABOUT_LEDE, COURSES_LEDE, LOCAL_LAB_INTRO, PROFESSIONS_LEDE, PROJECTS_LEDE } from '../app/page-texts';
 import { EMULATORS, HIDDEN_EMULATORS } from '../app/sandbox/registry';
 import { L as SANDBOX_TEXT, titleOf as emulatorTitle } from '../app/sandbox/texts';
 import { hostMarkdown } from '../app/workshop-host';
@@ -161,6 +161,7 @@ export function shareEntries(r: Registry): ShareEntry[] {
   add({ name: 'home' }, HOME.title, HOME.description);
   add({ name: 'professions' }, bi('Профессии', 'Professions'), PROFESSIONS_LEDE);
   add({ name: 'courses' }, bi('Курсы', 'Courses'), COURSES_LEDE);
+  add({ name: 'projects' }, bi('Проекты', 'Projects'), PROJECTS_LEDE);
   add({ name: 'local-lab' }, LOCAL_LAB_LINK, LOCAL_LAB_INTRO);
   add({ name: 'about' }, ABOUT_TITLE, ABOUT_LEDE);
   for (const pg of ABOUT_PAGES) add({ name: 'about', page: pg.id }, join(pg.title, ' · ', ABOUT_TITLE), pg.lede);

@@ -53,6 +53,7 @@ export function routeNeeds(r: Route, lookup: NeedLookup): Need {
       return r.id === 'devops' || productById(r.id)?.courses ? { kind: 'manifest' } : { kind: 'blocks', blocks: [r.id] };
     case 'home':
     case 'professions':
+    case 'projects':
     case 'track':
     case 'courses':
       return { kind: 'manifest' };

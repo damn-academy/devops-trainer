@@ -3,8 +3,10 @@
 // can lead to changing careers; a course is a smaller standalone unit that
 // does not imply entering a profession. A workshop is a hands-on session of
 // an hour or two, run live by a presenter or alone. Every product belongs to
-// one category, by which the catalog filters and groups. Hidden products stay
-// reachable by direct link but do not appear on the catalog page.
+// one category, by which the catalog filters and groups. A tool is an open
+// project of the academy rather than a course (the Kubernetes Time Machine);
+// tools make the Projects section of home and the #/projects page. Hidden
+// products stay reachable by direct link but do not appear on the catalog page.
 
 import { bi, type Bi } from './i18n';
 import type { Route } from './router';
@@ -490,9 +492,11 @@ export const PRODUCTS: Product[] = [
     kind: 'tool',
     id: 'time-machine',
     category: 'infra',
-    hidden: true,
     title: bi('Машина времени Kubernetes', 'Kubernetes Time Machine'),
-    card: bi('Все версии Kubernetes с 2014 года, и у каждой своя песочница с настоящим control plane той версии.', 'Every Kubernetes version since 2014, each with a sandbox running that version’s real control plane.'),
+    card: bi(
+      'Все версии Kubernetes от v0.2 (2014 год) до v1.37 запускаются прямо в браузере, и у каждой версии есть песочница с её настоящим control plane. Десять задач проводят вас по версиям и показывают, как одну и ту же работу делали в разные годы, а карта возможностей и сравнение версий показывают, когда каждая возможность появилась, стала стабильной и была удалена.',
+      'Every Kubernetes version from v0.2 (2014) to v1.37 runs right in your browser, each with a sandbox holding its real control plane. Ten tasks take you through the versions and show how the same job was done in different years, while the feature map and the version comparison show when each feature appeared, became stable and was removed.',
+    ),
     summary: bi(
       'Все минорные версии Kubernetes от v0.2 (2014 год) до v1.37 (2026 год) на одной шкале. На странице каждой версии есть ссылки на её документацию и заметки о выпуске, а в песочнице работает настоящий kube-apiserver той версии с её скедулером, контроллерами и командной строкой той эпохи.',
       'Every minor version of Kubernetes from v0.2 (2014) to v1.37 (2026) on one timeline. Each version’s page links its documentation and release notes, and its sandbox runs that version’s real kube-apiserver with its scheduler, controllers and the command-line tool of its time.',
