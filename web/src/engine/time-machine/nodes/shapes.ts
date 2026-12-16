@@ -219,10 +219,10 @@ function containerID(version: string, seed: string): string {
 }
 
 /** A PodInfo map: the status of every container, plus "net", the network container the apiserver read the pod IP from. */
-export function podInfoMap(containers: { name: string; image: string }[], podIP: string, startedAt: string): Obj {
-  const st = (image: string) => ({ state: { running: { startedAt } }, restartCount: 0, podIP, image });
+export function podInfoMap(containers: { name: string; image: string }[], podIP: string, startedAt: string, exitedAt?: string): Obj {
+  const st = (image: string, done?: string) => ({ state: done ? { termination: { exitCode: 0, startedAt, finishedAt: done } } : { running: { startedAt } }, restartCount: 0, podIP, image });
   const out: Obj = { net: st('kubernetes/pause:latest') };
-  for (const c of containers) out[c.name] = st(c.image);
+  for (const c of containers) out[c.name] = st(c.image, exitedAt);
   return out;
 }
 
@@ -231,23 +231,23 @@ export function podInfoMap(containers: { name: string; image: string }[], podIP:
  * go-dockerclient. The apiserver counts a container as running by
  * State.Running and takes the pod IP from the "net" container.
  */
-export function dockerPodInfoMap(containers: { name: string; image: string }[], podIP: string, startedAt: string): Obj {
-  const c = (name: string, image: string) => ({
+export function dockerPodInfoMap(containers: { name: string; image: string }[], podIP: string, startedAt: string, exitedAt?: string): Obj {
+  const c = (name: string, image: string, done?: string) => ({
     ID: `${name}-emulated`, Name: name, Image: image, Config: { Image: image },
-    State: { Running: true, StartedAt: startedAt }, NetworkSettings: { IPAddress: podIP },
+    State: done ? { Running: false, ExitCode: 0, StartedAt: startedAt, FinishedAt: done } : { Running: true, StartedAt: startedAt }, NetworkSettings: { IPAddress: podIP },
   });
   const out: Obj = { net: c('net', 'kubernetes/pause:latest') };
-  for (const x of containers) out[x.name] = c(x.name, x.image);
+  for (const x of containers) out[x.name] = c(x.name, x.image, exitedAt);
   return out;
 }
 
 /** The body of a /podInfo answer in the shape the version's apiserver decodes. */
-export function podInfoBody(shape: 'dockerMap' | 'map' | 'containerInfo' | 'statusResult', pod: { name: string; namespace: string; containers: { name: string; image: string }[] }, node: NodeSpec, podIP: string, startedAt: string): Obj {
-  if (shape === 'dockerMap') return dockerPodInfoMap(pod.containers, podIP, startedAt);
-  const info = podInfoMap(pod.containers, podIP, startedAt);
+export function podInfoBody(shape: 'dockerMap' | 'map' | 'containerInfo' | 'statusResult', pod: { name: string; namespace: string; containers: { name: string; image: string }[] }, node: NodeSpec, podIP: string, startedAt: string, exitedAt?: string): Obj {
+  if (shape === 'dockerMap') return dockerPodInfoMap(pod.containers, podIP, startedAt, exitedAt);
+  const info = podInfoMap(pod.containers, podIP, startedAt, exitedAt);
   if (shape === 'map') return info;
   if (shape === 'containerInfo') return { kind: 'PodContainerInfo', apiVersion: 'v1beta1', containerInfo: info };
-  return { kind: 'PodStatusResult', apiVersion: 'v1beta1', id: pod.name, namespace: pod.namespace, state: { status: 'Running', host: node.name, hostIP: node.ip, podIP, info } };
+  return { kind: 'PodStatusResult', apiVersion: 'v1beta1', id: pod.name, namespace: pod.namespace, state: { status: exitedAt ? 'Terminated' : 'Running', host: node.name, hostIP: node.ip, podIP, info } };
 }
 
 export interface BoundPodLite {
@@ -255,6 +255,8 @@ export interface BoundPodLite {
   name: string;
   uid: string;
   containers: { name: string; image: string }[];
+  /** restartPolicy never (v0.3+): the node runs the containers once, and they exit with code 0. */
+  once?: boolean;
 }
 
 /** The pods of a node from its etcd key: a ContainerManifestList (v0.2–v0.4) or BoundPods (v0.5–v0.12). */
@@ -265,11 +267,13 @@ export function parseBoundPods(source: 'etcd-hosts' | 'etcd-boundpods', value: s
     return (o.items ?? []).map((m: Obj, i: number) => ({
       namespace: 'default', name: m.id || String(i + 1), uid: m.uuid ?? m.id,
       containers: (m.containers ?? []).map((c: Obj) => ({ name: c.name, image: c.image })),
+      once: m.restartPolicy?.never !== undefined,
     }));
   }
   return (o.items ?? []).map((b: Obj) => ({
     namespace: b.namespace || b.metadata?.namespace || 'default', name: b.id ?? b.metadata?.name, uid: b.uid ?? b.metadata?.uid ?? b.id,
     containers: (b.spec?.containers ?? b.desiredState?.manifest?.containers ?? []).map((c: Obj) => ({ name: c.name, image: c.image })),
+    once: (b.spec?.restartPolicy ?? b.desiredState?.manifest?.restartPolicy)?.never !== undefined,
   }));
 }
 

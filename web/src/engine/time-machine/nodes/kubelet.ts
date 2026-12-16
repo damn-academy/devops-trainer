@@ -137,10 +137,15 @@ export class NodeCore {
       // /podInfo answers a PodInfo map; the versioned path answers the v1beta1 object of the time.
       const shape = url.pathname === '/podInfo' ? (this.profile.podInfo === 'dockerMap' ? 'dockerMap' : 'map')
         : this.profile.podInfo === 'map' || this.profile.podInfo === 'dockerMap' ? 'containerInfo' : this.profile.podInfo;
-      this.emit({ node, kind: 'poll', pod: id, text: bi(
+      // A pod with restartPolicy never: its containers run once and exit with code 0 a few seconds after the start.
+      const now = this.clock.now();
+      const exitedAt = hit.pod.once && Date.parse(now) - Date.parse(hit.startedAt) >= 3000 ? now : undefined;
+      this.emit({ node, kind: 'poll', pod: id, text: exitedAt ? bi(
+        `Apiserver спросил узел ${node}, как дела у пода ${id} (${url.pathname}), и узел ответил, что контейнеры завершились с кодом 0 и по политике перезапуска не запускаются снова.`,
+        `The apiserver asked node ${node} about pod ${id} (${url.pathname}); the node answered that its containers exited with code 0 and, by the restart policy, are not started again.`) : bi(
         `Apiserver спросил узел ${node}, как дела у пода ${id} (${url.pathname}), и узел ответил, что контейнеры работают.`,
         `The apiserver asked node ${node} about pod ${id} (${url.pathname}); the node answered that its containers are running.`) });
-      return { status: 200, body: JSON.stringify(podInfoBody(shape, hit.pod, n, hit.ip, hit.startedAt)), type: 'application/json' };
+      return { status: 200, body: JSON.stringify(podInfoBody(shape, hit.pod, n, hit.ip, hit.startedAt, exitedAt)), type: 'application/json' };
     }
     return { status: 404, body: '404 page not found', type: 'text/plain' };
   }
@@ -236,7 +241,9 @@ export class NodeCore {
   private async postPod(n: NodeSpec, raw: Obj, view: PodView, phase: 'Running' | 'Succeeded'): Promise<void> {
     const v = this.apiVersion;
     const key = `${view.namespace}/${view.name}`;
-    const next = withPodStatus(raw, v, this.kubeletVersion, n, this.podIP(n, key), phase, this.clock);
+    // The items of a list carry no kind: the v1beta1 decoder of v0.14–v0.18 then loses the pod's id
+    // and answers "the name of the object () does not match the name on the URL".
+    const next = withPodStatus({ kind: 'Pod', apiVersion: v, ...raw }, v, this.kubeletVersion, n, this.podIP(n, key), phase, this.clock);
     const r = await this.http('PUT', podPath(v, view.namespace, view.name, 'status'), next);
     if (r.status !== 200) return; // a conflict: the next pass reads the pod again
     this.posted.set(view.uid, phase);
