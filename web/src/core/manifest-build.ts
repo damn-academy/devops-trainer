@@ -6,17 +6,16 @@
 import { loadPlan } from './load-plan';
 import { toManifest, type Manifest } from './manifest';
 import { loadRegistry } from './registry';
-import { shareEntries, shareFiles, shareProblems, shareShots, type ShareFile, type ShareShot } from './share';
+import { shareEntries, shareFiles, shareProblems, type ShareFile } from './share';
 
 const r = await loadRegistry();
 if (r.errors.length) throw new Error(`registry errors:\n${r.errors.join('\n')}`);
 
 export const manifest: Manifest = { ...toManifest(r), load: loadPlan(r) };
 
-// The share pages of every page of the site (core/share.ts): their HTML and
-// the list of pictures scripts/build-share.mjs takes. A page without its own
+// The share pages of every page of the site (core/share.ts). A page without its own
 // title and description in both languages stops the build.
 const entries = shareEntries(r);
 const problems = shareProblems(entries);
 if (problems.length) throw new Error(`share pages:\n${problems.join('\n')}`);
-export const share: { files: ShareFile[]; shots: ShareShot[] } = { files: shareFiles(entries), shots: shareShots(entries) };
+export const share: { files: ShareFile[] } = { files: shareFiles(entries) };

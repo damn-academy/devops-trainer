@@ -7,8 +7,11 @@
 //   /s/<slug>/      Russian: og:locale ru_RU, the page's Russian title and text
 //   /en/s/<slug>/   English: og:locale en_US, the page's English title and text
 //
-// whose picture /s/<slug>/og.jpg (/en/s/<slug>/og.jpg) is a screenshot of that
-// page in that language (scripts/build-share.mjs). The page sets the language
+// whose picture is the cover of the catalog item or section the page belongs
+// to, in that language: /covers/<item>.<lang>.jpg, a screenshot of the item's
+// main page (scripts/build-covers.mjs, committed under public/covers). A lesson
+// of Kubernetes Deep Dive shows the course's cover with its own title and
+// text; every Time Machine page shows the Time Machine's. The page sets the language
 // and forwards the reader to the route. Short aliases (/deep, /en/deep,
 // /time-machine, /en/time-machine) are the same pages under a shorter
 // address, and /en/ is the English front page.
@@ -31,10 +34,10 @@ import { VERSIONS } from '../blocks/time-machine/data/versions';
 import { COMPARE_DESCRIPTION, COMPARE_TITLE, HUB_DESCRIPTION, LANDSCAPE_DESCRIPTION, LANDSCAPE_TITLE, MAP_DESCRIPTION, MAP_TITLE, TOOL_TITLE, versionDescription } from '../blocks/time-machine/pages/texts';
 import { TASKS } from '../blocks/time-machine/tasks';
 import { bi, lang as getLang, setLang, t, type Bi, type Lang } from './i18n';
-import { PRODUCTS, productRoute } from './products';
+import { PRODUCTS, productRoute, type Product } from './products';
 import type { Registry } from './registry';
 import type { Lesson } from './types';
-import { href, type Route } from './router';
+import { href, parseRoute, type Route } from './router';
 
 export const SITE = 'https://damn.academy';
 export const SHARE_LANGS = ['ru', 'en'] as const satisfies readonly Lang[];
@@ -44,6 +47,8 @@ export interface ShareEntry {
   route: string;
   title: Bi;
   description: Bi;
+  /** The cover the preview shows: a catalog item's or a section's (SHARE_COVERS). */
+  cover: string;
 }
 
 /**
@@ -150,7 +155,7 @@ export function shareEntries(r: Registry): ShareEntry[] {
   const add = (route: Route | string, title: Bi, description: Bi) => {
     const key = typeof route === 'string' ? route : href(route);
     if (out.has(key)) return;
-    out.set(key, { route: key, title: mapBi(title, (s) => plainText(s)), description: mapBi(description, (s) => clip(s)) });
+    out.set(key, { route: key, title: mapBi(title, (s) => plainText(s)), description: mapBi(description, (s) => clip(s)), cover: coverOf(key, r) });
   };
 
   add({ name: 'home' }, HOME.title, HOME.description);
@@ -251,6 +256,73 @@ function lessonOpening(l: Lesson): Bi {
   return body ? mapBi(body, firstParagraph) : l.title;
 }
 
+/** The sections that have a cover of their own besides the catalog items. */
+export const SECTION_COVERS: { id: string; route: string }[] = [
+  { id: 'home', route: '#/' },
+  { id: 'about', route: '#/about' },
+  { id: 'sandbox', route: '#/sandbox' },
+  { id: 'labs', route: '#/local-lab' },
+];
+
+/** Every cover: one per catalog item (named by its share slug, hidden items too) and one per section. */
+export function shareCovers(): { id: string; route: string }[] {
+  return [...SECTION_COVERS, ...PRODUCTS.map((p) => ({ id: shareSlug(href(productRoute(p))), route: href(productRoute(p)) }))];
+}
+
+/** The public path of a cover in a language: /covers/course-deep.en.jpg. */
+export const coverPath = (id: string, lang: Lang): string => `/covers/${id}.${lang}.jpg`;
+
+const productCover = (id: string, kinds: Product['kind'][]): string | undefined => {
+  const p = PRODUCTS.find((x) => x.id === id && kinds.includes(x.kind));
+  return p && shareSlug(href(productRoute(p)));
+};
+
+/** The cover of a block: its course, the profession or track it belongs to, else the DevOps profession. */
+function blockCover(id: string, r: Registry): string {
+  const own = productCover(id, ['course', 'profession']);
+  if (own) return own;
+  const owner = PRODUCTS.find((p) => p.courses?.includes(id) || p.levels?.some((l) => l.block === id));
+  if (owner) return shareSlug(href(productRoute(owner)));
+  return r.blocks.get(id)?.hidden ? 'home' : 'profession-devops';
+}
+
+/** The cover a page's preview shows: the catalog item or section the page belongs to. */
+export function coverOf(route: string, r: Registry): string {
+  const x = parseRoute(route);
+  switch (x.name) {
+    case 'profession':
+    case 'course':
+    case 'track':
+    case 'workshop':
+      return productCover(x.id, ['profession', 'course', 'track', 'workshop']) ?? 'home';
+    case 'block':
+      return blockCover(x.id, r);
+    case 'lesson': {
+      const b = r.lessons.get(x.id)?.block;
+      return b ? blockCover(b, r) : 'home';
+    }
+    case 'explainer': {
+      const b = r.explainers.get(x.id)?.block;
+      return b ? blockCover(b, r) : 'home';
+    }
+    case 'exam': {
+      const b = r.exams.get(x.id)?.block;
+      return b ? blockCover(b, r) : 'home';
+    }
+    case 'time-machine':
+      return 'time-machine';
+    case 'about':
+      return 'about';
+    case 'sandbox':
+      return 'sandbox';
+    case 'local-lab':
+    case 'lab':
+      return 'labs';
+    default:
+      return 'home';
+  }
+}
+
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /**
@@ -263,7 +335,7 @@ export function sharePage(e: ShareEntry, lang: Lang, path = sharePath(e.route, l
   if (!/^#\/[\w.\-/]*$/.test(e.route)) throw new Error(`bad route ${e.route}`);
   const title = e.title[lang];
   const desc = e.description[lang];
-  const img = `${SITE}${sharePath(e.route, lang)}og.jpg`;
+  const img = `${SITE}${coverPath(e.cover, lang)}`;
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -312,35 +384,6 @@ export function shareFiles(entries: ShareEntry[]): ShareFile[] {
   }
   put(byRoute.get('#/')!, 'en', '/en/');
   return files;
-}
-
-/** What scripts/build-share.mjs photographs: each share page's route, language and picture. */
-export interface ShareShot {
-  route: string;
-  lang: Lang;
-  /** The picture's path under the build folder: s/<slug>/og.jpg. */
-  image: string;
-  /** Changes when the title or the description changes, so an older picture can be reused. */
-  key: string;
-}
-
-/**
- * Bump to take every picture again on the next deploy, after a change to the
- * look of the site that the titles and descriptions do not show.
- */
-export const SHARE_PICTURE_STYLE = 1;
-
-export function shareShots(entries: ShareEntry[]): ShareShot[] {
-  return entries.flatMap((e) =>
-    SHARE_LANGS.map((l) => ({ route: e.route, lang: l, image: `${sharePath(e.route, l).slice(1)}og.jpg`, key: hash(`${SHARE_PICTURE_STYLE}\n${e.route}\n${l}\n${e.title[l]}\n${e.description[l]}`) })),
-  );
-}
-
-/** FNV-1a, 32 bits, as hex: enough to tell a changed text from the same one. */
-function hash(s: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
-  return h.toString(16).padStart(8, '0');
 }
 
 /** Share of Cyrillic among the letters of a text. */
