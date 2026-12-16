@@ -9,7 +9,7 @@
 import { clear, h, s, type Child } from '../../../core/dom';
 import { bi, count, fmt, lang, t, type Bi } from '../../../core/i18n';
 import { VERSIONS, type Era } from '../data/versions';
-import { FEATURES, LAYERS, featureById, type Feature, type Layer } from '../data/features';
+import { FEATURES, LAYERS, featureById, type Feature, type Layer, type Stage } from '../data/features';
 import { projectById } from '../data/landscape';
 import { makeAxis, type Axis } from './axis';
 import { cardSection, ext, makeCard, nextFrame } from './card';
@@ -70,8 +70,8 @@ export function countsLine(c: StageCounts): string {
   if (c.ga) parts.push(`GA ${c.ga}`);
   if (c.beta) parts.push(`${t(bi('бета', 'beta'))} ${c.beta}`);
   if (c.alpha) parts.push(`${t(bi('альфа', 'alpha'))} ${c.alpha}`);
-  if (c.deprecated) parts.push(`${t(bi('устарели', 'deprecated'))} ${c.deprecated}`);
-  return parts.length ? parts.join(' · ') : t(bi('пока ничего', 'nothing yet'));
+  if (c.deprecated) parts.push(`${t(bi('устаревание', 'deprecated'))} ${c.deprecated}`);
+  return parts.length ? parts.join(' · ') : t(bi('ещё ни одной', 'none yet'));
 }
 
 /** The sentence over the map that describes the slice at the cursor. */
@@ -80,12 +80,22 @@ export function sliceSentence(version: string): string {
   const c = sliceAt(version).total;
   const n = c.alpha + c.beta + c.ga + c.deprecated;
   if (lang() === 'ru') {
-    const parts = [`${c.ga} общедоступных (GA)`, `${c.beta} в бете`, `${c.alpha} в альфе`];
-    const dep = c.deprecated ? `, а ${c.deprecated} ${c.deprecated === 1 ? 'объявлена устаревшей, но ещё работает' : 'объявлены устаревшими, но ещё работают'}` : '';
-    return `Kubernetes ${v.id} вышел ${fullDate(v.date)}. В этой версии работают ${count(n, ['возможность', 'возможности', 'возможностей'], ['feature', 'features'])} из карты: ${parts.join(', ')}${dep}.`;
+    const one = (x: number) => x % 10 === 1 && x % 100 !== 11;
+    const parts: string[] = [];
+    if (c.ga) parts.push(`${c.ga} ${one(c.ga) ? 'общедоступна' : 'общедоступны'} (GA)`);
+    if (c.beta) parts.push(`${c.beta} ${one(c.beta) ? 'находится' : 'находятся'} в бете`);
+    if (c.alpha) parts.push(`${c.alpha} ${one(c.alpha) ? 'находится' : 'находятся'} в альфе`);
+    if (c.deprecated) parts.push(`ещё ${c.deprecated} ${one(c.deprecated) ? 'объявлена устаревшей, но пока работает' : 'объявлены устаревшими, но пока работают'}`);
+    const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')}, а ${parts[parts.length - 1]}` : parts[0];
+    return `Kubernetes ${v.id} вышел ${fullDate(v.date)}. В этой версии есть ${count(n, ['возможность', 'возможности', 'возможностей'], ['', ''])} карты.${list ? ` Из них ${list}.` : ''}`;
   }
-  const dep = c.deprecated ? `, and ${c.deprecated} deprecated but still working` : '';
-  return `Kubernetes ${v.id} came out on ${fullDate(v.date)}. This version has ${count(n, ['', '', ''], ['feature', 'features'])} of the map: ${c.ga} generally available (GA), ${c.beta} in beta, ${c.alpha} in alpha${dep}.`;
+  const parts: string[] = [];
+  if (c.ga) parts.push(`${c.ga} generally available (GA)`);
+  if (c.beta) parts.push(`${c.beta} in beta`);
+  if (c.alpha) parts.push(`${c.alpha} in alpha`);
+  if (c.deprecated) parts.push(`${c.deprecated} deprecated but still working`);
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+  return `Kubernetes ${v.id} came out on ${fullDate(v.date)}. ${n} of the features on this map ${n === 1 ? 'works' : 'work'} in it${list ? `: ${list}` : ''}.`;
 }
 
 export function mountFeatureMap(host: HTMLElement, opts: FeatureMapOptions = {}): FeatureMapHandle {
@@ -136,13 +146,13 @@ export function mountFeatureMap(host: HTMLElement, opts: FeatureMapOptions = {})
   const legendDefs = s('svg', { width: 0, height: 0, class: 'tmm-defs-holder', 'aria-hidden': 'true' }, defs.el);
   const legend = h('div.tmm-legend', {},
     h('span.tmm-legend-title', {}, t(bi('Легенда', 'Legend'))),
-    legendItem(sample('alpha'), bi('альфа-версия, которую включают флагом', 'alpha, switched on by a flag')),
+    legendItem(sample('alpha'), bi('альфа-версия, её включают флагом', 'alpha, switched on by a flag')),
     legendItem(sample('beta'), bi('бета', 'beta')),
-    legendItem(sample('ga'), bi('GA, общедоступна', 'GA, generally available')),
+    legendItem(sample('ga'), bi('GA, общедоступная возможность', 'GA, generally available')),
     legendItem(sample('deprecated'), bi('объявлена устаревшей', 'deprecated')),
     legendItem(cutGlyph, bi('удалена', 'removed')),
-    legendItem(arcGlyph, bi('заменила собой', 'replaced')),
-    legendItem(curGlyph, bi('выбранная версия; бледные полосы в ней не существуют', 'chosen version; faded bars do not exist in it')),
+    legendItem(arcGlyph, bi('дуга от старой возможности к той, что пришла ей на смену', 'replacement: from the old feature to the new one')),
+    legendItem(curGlyph, bi('выбранная версия; бледные полосы показывают возможности, которых в ней нет', 'chosen version; faded bars are features it does not have')),
     legendDefs);
 
   const sliceEl = h('p.tmm-slice', { 'aria-live': 'polite' });
@@ -251,7 +261,7 @@ export function mountFeatureMap(host: HTMLElement, opts: FeatureMapOptions = {})
       g.append(s('rect.tmm-histo-ga', { x, y: laneH - 5 - hg, width: w, height: hg, 'data-ver': i }));
       g.append(s('rect.tmm-histo-pre', { x, y: laneH - 5 - hg - hr, width: w, height: hr }));
     });
-    g.append(s('title', {}, t(fmt(bi('Слой «{l}» свёрнут: высота столбика показывает, сколько возможностей работало в каждой версии; тёмная часть — общедоступные.', 'The “{l}” layer is collapsed: each column shows how many features worked in that version; the dark part is generally available ones.'), { l: t(LAYER_TITLES[layer]) }))));
+    g.append(s('title', {}, t(fmt(bi('Слой «{l}» свёрнут: высота столбика показывает, сколько возможностей работало в каждой версии, а тёмная часть столбика показывает, сколько из них были общедоступны (GA).', 'The “{l}” layer is collapsed: each column shows how many of its features worked in that version, and the dark part shows the generally available ones.'), { l: t(LAYER_TITLES[layer]) }))));
   }
 
   function barAria(f: Feature): string {
@@ -301,7 +311,7 @@ export function mountFeatureMap(host: HTMLElement, opts: FeatureMapOptions = {})
     clear(changesEl);
     changesEl.append(h('h3', {}, t(fmt(bi('Что изменилось в {v}', 'What changed in {v}'), { v: v.id }))));
     if (!list.length) {
-      changesEl.append(h('p', {}, t(bi('В этой версии ни одна возможность карты не сменила стадию. Передвиньте бегунок к соседней версии.', 'In this version no feature of the map changed its stage. Move the slider to a neighbouring version.'))));
+      changesEl.append(h('p', {}, t(bi('В этой версии ни одна возможность карты не сменила стадию. Передвиньте бегунок к соседней версии.', 'No feature on the map changed stage in this version. Move the slider to a neighbouring version.'))));
     }
     for (const kind of CHANGE_ORDER) {
       const items = list.filter((c) => c.kind === kind);
@@ -313,7 +323,7 @@ export function mountFeatureMap(host: HTMLElement, opts: FeatureMapOptions = {})
           ' ', h(`span.tmm-chip.st-${c.stage}`, {}, t(STAGE_TITLES[c.stage])),
           ' ', h('span.tmm-muted', {}, t(LAYER_TITLES[c.feature.layer])))))));
     }
-    changesEl.append(h('p.tmm-version-link', {}, h('a', { href: versionHref(v.id) }, t(fmt(bi('Страница версии {v}: что нового, документация и песочница', 'The {v} page: what is new, documentation and sandbox'), { v: v.id })))));
+    changesEl.append(h('p.tmm-version-link', {}, h('a', { href: versionHref(v.id) }, t(fmt(bi('Страница версии {v}: что нового, документация и песочница', 'The {v} page: what’s new, documentation and a sandbox'), { v: v.id })))));
   }
 
   function setCursor(i: number, scrollIntoView = true): void {
@@ -372,9 +382,14 @@ export function mountFeatureMap(host: HTMLElement, opts: FeatureMapOptions = {})
   function featureCard(f: Feature): Child[] {
     const v = VERSIONS[cursor].id;
     const st = stageAtVersion(f, v);
-    const nowLine = st
-      ? fmt(bi('В выбранной версии {v} эта возможность: {s}.', 'In the chosen version {v} this feature is: {s}.'), { v, s: t(STAGE_TITLES[st]) })
-      : fmt(bi('В выбранной версии {v} этой возможности ещё нет.', 'In the chosen version {v} this feature does not exist yet.'), { v });
+    const NOW: Record<Stage, Bi> = {
+      alpha: bi('В выбранной версии {v} эта возможность находится в альфе, и её включают флагом.', 'In the chosen version, {v}, this feature is in alpha and is switched on by a flag.'),
+      beta: bi('В выбранной версии {v} эта возможность находится в бете.', 'In the chosen version, {v}, this feature is in beta.'),
+      ga: bi('В выбранной версии {v} эта возможность общедоступна (GA).', 'In the chosen version, {v}, this feature is generally available (GA).'),
+      deprecated: bi('В выбранной версии {v} эта возможность объявлена устаревшей, но ещё работает.', 'In the chosen version, {v}, this feature is deprecated but still works.'),
+      removed: bi('В выбранной версии {v} этой возможности уже нет: её удалили раньше.', 'In the chosen version, {v}, this feature is gone: it was removed earlier.'),
+    };
+    const nowLine = fmt(st ? NOW[st] : bi('В выбранной версии {v} этой возможности ещё нет.', 'This feature does not exist yet in the chosen version, {v}.'), { v });
     return featureCardBody(f, { now: [h('p.tmm-card-now', {}, t(nowLine))], onFeature: (id) => openFeature(id, true), taskLinks });
   }
 
@@ -489,10 +504,10 @@ export function featureCardBody(f: Feature, ctx: FeatureCardContext): Child[] {
     ...ctx.now,
     cardSection(t(bi('Стадии', 'Stages')), stages),
     f.kep ? h('p', {}, ext(f.kep, t(bi('Предложение об улучшении (KEP) в kubernetes/enhancements', 'Enhancement proposal (KEP) in kubernetes/enhancements')))) : null,
-    replaced.length ? cardSection(t(bi('Заменила собой', 'Replaced')), h('p', {}, ...join(replaced.map(featBtn)))) : null,
+    replaced.length ? cardSection(t(bi('Какие возможности она заменила', 'Replaces')), h('p', {}, ...join(replaced.map(featBtn)))) : null,
     by.length ? cardSection(t(bi('На смену ей пришла', 'Replaced by')), h('p', {}, ...join(by.map(featBtn)))) : null,
     tasks.length ? cardSection(t(bi('Задачи, в которых она нужна', 'Tasks that need it')), h('ul', {}, ...tasks.map((id) => h('li', {}, ctx.taskLinks ? h('a', { href: taskHref(id) }, t(TASK_TITLES[id])) : t(TASK_TITLES[id]))))) : null,
-    projects.length ? cardSection(t(bi('Проекты cloud native вокруг неё', 'Cloud native projects around it')), h('p', {}, ...join(projects.map((p) => h('a', { href: landscapeHref({ project: p!.id }) }, p!.title))))) : null,
+    projects.length ? cardSection(t(bi('Проекты cloud native вокруг неё', 'Cloud native projects built on it')), h('p', {}, ...join(projects.map((p) => h('a', { href: landscapeHref({ project: p!.id }) }, p!.title))))) : null,
     ...(ctx.more ?? []),
   ];
 }
@@ -502,7 +517,7 @@ export function eraCardBody(era: Era, axis: Axis): Child[] {
   const e = axis.eras.find((x) => x.era === era)!;
   return [
     h('p.tmm-card-summary', {}, t(ERA_TEXT[era])),
-    h('p', {}, t(fmt(bi('Версии этой эпохи: от {a} до {b}. Эпоха меняется, когда меняются хранилище, командная строка или способ, которым узел узнаёт о своих подах.', 'Versions of this era: {a} to {b}. An era changes when the storage, the command-line tool or the way a node learns about its pods changes.'), { a: e.from, b: e.to }))),
+    h('p', {}, t(fmt(bi('Эпоха охватывает версии от {a} до {b}. Новая эпоха начинается, когда меняются хранилище, командная строка или способ, которым узел узнаёт о своих подах.', 'The era spans versions {a} to {b}. A new era starts when the storage, the command-line tool or the way a node learns about its pods changes.'), { a: e.from, b: e.to }))),
     h('p', {}, h('a', { href: versionHref(e.from) }, t(fmt(bi('Открыть страницу {v}', 'Open the {v} page'), { v: e.from })))),
   ];
 }

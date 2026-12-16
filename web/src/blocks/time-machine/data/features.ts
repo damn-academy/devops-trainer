@@ -151,6 +151,41 @@ export const FEATURES: Feature[] = [
     tasks: ['replicas', 'expose', 'config', 'stateful', 'jobs', 'access', 'scheduling'],
   },
   {
+    id: 'api-extensions-v1beta1',
+    layer: 'api',
+    title: bi(
+      'Группа API extensions/v1beta1',
+      'The extensions/v1beta1 API group',
+    ),
+    summary: bi(
+      'Группа, в которой появились Job, Ingress, HorizontalPodAutoscaler, затем Deployment, DaemonSet и ReplicaSet. Манифесты 2016–2018 годов почти все начинаются с apiVersion: extensions/v1beta1, и после её удаления они перестали применяться.',
+      'The group where Job, Ingress and HorizontalPodAutoscaler appeared, followed by Deployment, DaemonSet and ReplicaSet. Almost every manifest from 2016–2018 starts with apiVersion: extensions/v1beta1, and once the group was removed those manifests stopped applying.',
+    ),
+    stages: [
+      { stage: 'beta', version: 'v1.1', source: 'https://github.com/kubernetes/kubernetes/tree/v1.1.1/pkg/apis/extensions/v1beta1' },
+      { stage: 'removed', version: 'v1.16', source: 'https://kubernetes.io/docs/reference/using-api/deprecation-guide/#v1-16', note: bi(
+          'В версии 1.16 API-сервер перестал обслуживать DaemonSet, Deployment, ReplicaSet и NetworkPolicy из этой группы; Ingress в ней продержался до 1.22.',
+          'v1.16 stopped serving DaemonSet, Deployment, ReplicaSet and NetworkPolicy from this group; Ingress stayed in it until 1.22.',
+        ) },
+    ],
+  },
+  {
+    id: 'api-apps-v1',
+    layer: 'api',
+    title: bi(
+      'Группа API apps/v1',
+      'The apps/v1 API group',
+    ),
+    summary: bi(
+      'Стабильная группа для Deployment, DaemonSet, ReplicaSet и StatefulSet. На неё переехали нагрузки из extensions/v1beta1, apps/v1beta1 и apps/v1beta2.',
+      'The stable group for Deployment, DaemonSet, ReplicaSet and StatefulSet. Workloads moved to it from extensions/v1beta1, apps/v1beta1 and apps/v1beta2.',
+    ),
+    stages: [
+      { stage: 'ga', version: 'v1.9', source: 'https://kubernetes.io/blog/2017/12/kubernetes-19-workloads-expanded-ecosystem/' },
+    ],
+    replaces: ['api-extensions-v1beta1'],
+  },
+  {
     id: 'namespaces',
     layer: 'api',
     title: bi(
@@ -274,7 +309,6 @@ export const FEATURES: Feature[] = [
       { stage: 'ga', version: 'v1.22', source: 'https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.22.md' },
     ],
     kep: 'https://github.com/kubernetes/enhancements/tree/master/keps/sig-api-machinery/555-server-side-apply',
-    replaces: ['kubectl-apply'],
     tasks: ['rollout', 'config'],
     projects: ['flux', 'argo'],
   },
@@ -1501,7 +1535,6 @@ export const FEATURES: Feature[] = [
         ) },
     ],
     kep: 'https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/2829-gateway-api-to-k8s-io',
-    replaces: ['ingress'],
     tasks: ['expose'],
     projects: ['gateway-api', 'envoy', 'istio', 'cilium'],
   },
@@ -1691,9 +1724,9 @@ export const FEATURES: Feature[] = [
           'В версии 1.17 устаревшими объявлены драйверы GCE PD и AWS EBS, остальные — в следующих версиях.',
           'v1.17 deprecated the GCE PD and AWS EBS plugins; the others followed in later releases.',
         ) },
-      { stage: 'removed', version: 'v1.26', source: 'https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.26.md', note: bi(
-          'Первыми в версии 1.26 удалены Cinder и GlusterFS; AWS EBS и Azure Disk удалены в 1.27, Azure File и GCE PD — в 1.28, vSphere — в 1.30, CephFS — в 1.31.',
-          'Cinder and GlusterFS went first in v1.26; AWS EBS and Azure Disk were removed in 1.27, Azure File and GCE PD in 1.28, vSphere in 1.30 and CephFS in 1.31.',
+      { stage: 'removed', version: 'v1.30', source: 'https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.30.md', note: bi(
+          'Последним из облачных драйверов в версии 1.30 удалён vSphere. Удаление шло по одному драйверу: Cinder и GlusterFS ушли в 1.26, AWS EBS и Azure Disk — в 1.27, Azure File и GCE PD — в 1.28, а необлачный CephFS — в 1.31.',
+          'vSphere was the last cloud driver to go, in v1.30. The removal went driver by driver: Cinder and GlusterFS went in 1.26, AWS EBS and Azure Disk in 1.27, Azure File and GCE PD in 1.28, and the non-cloud CephFS in 1.31.',
         ) },
     ],
     tasks: ['stateful'],
@@ -2075,9 +2108,9 @@ export const FEATURES: Feature[] = [
           'Before v1.0 the whole Kubernetes API was a beta (v1beta1 to v1beta3), so the feature is marked beta.',
         ) },
       { stage: 'ga', version: 'v1.0', source: 'https://github.com/kubernetes/kubernetes/releases/tag/v1.0.0' },
-      { stage: 'deprecated', version: 'v1.11', source: 'https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.11.md', note: bi(
-          'В версии 1.11 флаг стал по умолчанию разрешать привилегированные контейнеры, чтобы ограничения переехали в PodSecurityPolicy.',
-          'In v1.11 the flag started to allow privileged containers by default, so that restrictions could move to PodSecurityPolicy.',
+      { stage: 'deprecated', version: 'v1.10', source: 'https://github.com/kubernetes/kubernetes/blob/v1.10.0/cmd/kubelet/app/options/options.go', note: bi(
+          'В версии 1.10 флаг объявлен устаревшим, а в 1.11 он стал по умолчанию разрешать привилегированные контейнеры, чтобы ограничения переехали в PodSecurityPolicy.',
+          'v1.10 deprecated the flag, and in v1.11 it started to allow privileged containers by default, so that restrictions could move to PodSecurityPolicy.',
         ) },
       { stage: 'removed', version: 'v1.15', source: 'https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.15.md' },
     ],
@@ -2122,7 +2155,7 @@ export const FEATURES: Feature[] = [
           'До версии 1.0 весь API Kubernetes был бета-версией (v1beta1–v1beta3), поэтому возможность отмечена как beta.',
           'Before v1.0 the whole Kubernetes API was a beta (v1beta1 to v1beta3), so the feature is marked beta.',
         ) },
-      { stage: 'ga', version: 'v1.0', source: 'https://github.com/kubernetes/kubernetes/releases/tag/v1.0.0' },
+      { stage: 'ga', version: 'v1.0', source: 'https://github.com/kubernetes/kubernetes/tree/v1.0.0/plugin/pkg/admission/securitycontext/scdeny' },
       { stage: 'deprecated', version: 'v1.27', source: 'https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.27.md' },
       { stage: 'removed', version: 'v1.30', source: 'https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.30.md' },
     ],
@@ -2164,7 +2197,7 @@ export const FEATURES: Feature[] = [
       { stage: 'ga', version: 'v1.25', source: 'https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.25.md' },
     ],
     kep: 'https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/2579-psp-replacement',
-    replaces: ['pod-security-policy'],
+    replaces: ['pod-security-policy', 'security-context-deny'],
     tasks: ['admission'],
     projects: ['kyverno', 'opa-gatekeeper'],
   },
@@ -2651,7 +2684,6 @@ export const FEATURES: Feature[] = [
       { stage: 'ga', version: 'v1.34', source: 'https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.34.md' },
     ],
     kep: 'https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/4381-dra-structured-parameters',
-    replaces: ['device-plugins'],
     tasks: ['scheduling'],
   },
   {

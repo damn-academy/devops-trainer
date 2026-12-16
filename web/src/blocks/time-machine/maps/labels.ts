@@ -30,8 +30,8 @@ export const STAGE_TITLES: Record<Stage, Bi> = {
 /** What the first stage of a feature means: it appeared at once in that stage. */
 export const FIRST_STAGE_EVENTS: Record<'alpha' | 'beta' | 'ga', Bi> = {
   alpha: bi('появилась в альфа-версии, которую включают флагом', 'appeared in alpha, switched on by a flag'),
-  beta: bi('появилась сразу в бете', 'appeared in beta'),
-  ga: bi('появилась сразу общедоступной (GA)', 'appeared generally available (GA)'),
+  beta: bi('появилась сразу в бете', 'appeared already in beta'),
+  ga: bi('появилась сразу общедоступной (GA)', 'appeared already generally available (GA)'),
 };
 
 /** What reaching a stage means, as a sentence about the feature. */

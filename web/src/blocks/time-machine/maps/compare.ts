@@ -12,12 +12,13 @@ import { replacements, stageAtVersion, vIndex } from './slice';
 export type Cell = Stage | 'absent';
 
 /** What happened to a feature between two neighbouring picked versions. */
-export type Transition = 'appeared' | 'matured' | 'deprecated' | 'removed' | 'restored';
+export type Transition = 'appeared' | 'matured' | 'deprecated' | 'removed' | 'restored' | 'passed';
 
-export const TRANSITIONS: readonly Transition[] = ['appeared', 'matured', 'deprecated', 'removed', 'restored'];
+/** 'passed': the feature appeared and was removed between two picked versions (absent → removed). */
+export const TRANSITIONS: readonly Transition[] = ['appeared', 'matured', 'deprecated', 'removed', 'restored', 'passed'];
 
 /** The kinds counted per layer: appeared, matured (to beta or GA), deprecated, removed. */
-export type CountKind = Exclude<Transition, 'restored'>;
+export type CountKind = Exclude<Transition, 'restored' | 'passed'>;
 export const COUNT_KINDS: readonly CountKind[] = ['appeared', 'matured', 'deprecated', 'removed'];
 
 export const FIRST = VERSIONS[0].id;
@@ -40,7 +41,8 @@ export function transition(a: Cell, b: Cell): Transition | undefined {
   if (a === b) return undefined;
   if (!isLive(a) && isLive(b)) return a === 'removed' ? 'restored' : 'appeared';
   if (isLive(a) && !isLive(b)) return 'removed';
-  if (!isLive(a) && !isLive(b)) return undefined; // absent → removed: it came and went between the two
+  if (a === 'absent' && b === 'removed') return 'passed'; // it came and went between the two
+  if (!isLive(a) && !isLive(b)) return undefined;
   if (b === 'deprecated') return 'deprecated';
   if (a === 'deprecated') return 'restored'; // a deprecation withdrawn
   return RANK[b] > RANK[a] ? 'matured' : undefined;
@@ -119,6 +121,8 @@ export function compareRow(f: Feature, versions: readonly string[]): Row {
   const cells = versions.map((v) => cellAt(f, v));
   const transitions = cells.slice(1).map((c, i) => transition(cells[i], c));
   const kinds = new Set(transitions.filter((x): x is Transition => !!x));
+  // A feature that came and went between two picked versions both appeared and was removed.
+  if (kinds.has('passed')) { kinds.add('appeared'); kinds.add('removed'); }
   // absent → removed (the feature came and went between two picked versions) differs too.
   const differs = cells.some((c) => c !== cells[0]);
   return { feature: f, cells, transitions, differs, kinds };
@@ -183,24 +187,24 @@ export interface ReplacementSwap {
 }
 
 /**
- * Replacements that happened between the picked versions: the old feature
- * works in an earlier picked version, the new one works in a later picked
- * version, and in between the old one is gone or the new one was not there
- * yet. With v1.4 and v1.30: PetSet → StatefulSet, ThirdPartyResource →
- * CustomResourceDefinition, PodSecurityPolicy → Pod Security Admission.
+ * Replacements that happened between the picked versions: in a later picked
+ * version the new feature works while the old one is deprecated or removed,
+ * and the old one was in another state in an earlier picked version (working,
+ * or not there yet because it came and went in between). With v1.4 and
+ * v1.30: PetSet → StatefulSet, ThirdPartyResource → CustomResourceDefinition,
+ * PodSecurityPolicy → Pod Security Admission; with v0.2 and v1.36 the same
+ * pairs, although PetSet lived and died between the two.
  */
 export function replacementsBetween(versions: readonly string[], features: readonly Feature[] = FEATURES): ReplacementSwap[] {
   const vs = sortVersions(versions);
   const out: ReplacementSwap[] = [];
   for (const { from, to } of replacements([...features])) {
     let found: ReplacementSwap | undefined;
-    for (let i = 0; i < vs.length && !found; i++) {
-      for (let j = i + 1; j < vs.length; j++) {
-        const fi = cellAt(from, vs[i]);
-        const ti = cellAt(to, vs[i]);
-        const fj = cellAt(from, vs[j]);
-        const tj = cellAt(to, vs[j]);
-        if (isLive(fi) && isLive(tj) && (!isLive(fj) || !isLive(ti))) {
+    for (let j = 1; j < vs.length && !found; j++) {
+      const fj = cellAt(from, vs[j]);
+      if (!isLive(cellAt(to, vs[j])) || (fj !== 'removed' && fj !== 'deprecated')) continue;
+      for (let i = j - 1; i >= 0; i--) {
+        if (cellAt(from, vs[i]) !== fj) {
           found = { from, to, before: vs[i], after: vs[j] };
           break;
         }
