@@ -1,0 +1,100 @@
+// Module 4, the lab lessons: «MariaDB для старой программы» (lab
+// c1.mariadb-billing) and «ClickHouse для аналитики» (lab
+// c1.clickhouse-analytics), both as the administrator of tenant academy. The
+// labs themselves are drafted in ../labs/mariadb-billing.draft.md and
+// ../labs/clickhouse-analytics.draft.md and become code in phase 2. Names of
+// objects come from the charts (packages/apps/{mariadb,clickhouse}) and their
+// ApplicationDefinitions; there is no golden transcript for these apps, so
+// the «what you saw» blocks describe the result in words.
+
+import { bi } from '../../../../core/i18n';
+import type { Lesson } from '../../../../core/types';
+import { BLOCK, VERIFIED, after, lab, S, src, text } from './shared';
+
+export const labMariadb: Lesson = {
+  id: 'cozystack-app-teams.lab-mariadb',
+  block: BLOCK,
+  title: bi('Лабораторная: MariaDB для старой программы', 'Lab: MariaDB for the old program'),
+  summary: bi(
+    'От имени администратора тенанта academy вы дописываете заказ MariaDB `billing` с пользователем `app` и базой `invoices`, находите основной экземпляр и Service, через который пишут, достаёте пароль через `tenantsecrets`, подключаетесь клиентом `mysql` и создаёте таблицу счетов со строкой.',
+    'As the administrator of tenant academy you finish the order of MariaDB `billing` with the user `app` and the database `invoices`, find the primary and the Service used for writes, get the password through `tenantsecrets`, connect with the `mysql` client and create an invoices table with a row.',
+  ),
+  introduces: [],
+  uses: ['cozy.mariadb', 'cozy.app-credentials-secret', 'cozy.application', 'cozy.app-conditions', 'cozy.access-level', 'k8s.service', 'k8s.pod'],
+  tier: 'core',
+  minutes: 30,
+  verifiedVersion: VERIFIED,
+  sources: src([S.mariadb, S.mariadbChart, S.mariadbOperator]),
+  sections: [
+    text(
+      'why',
+      'Программу расчёта счетов команда «Заказы» получила вместе с её базой на MySQL, и переписывать программу под Postgres никто не будет. Платформа даёт MariaDB, с которой такие программы работают без изменений, поэтому задача команды сводится к тому, чтобы заказать базу и передать программе три вещи: адрес, имя пользователя и пароль. В этой лабораторной вы сделаете всё это сами и проверите, что запись попадает на основной экземпляр.',
+      'The Orders team got the invoicing program together with its MySQL database, and no one is going to rewrite the program for Postgres. The platform offers MariaDB, which such programs work with unchanged, so the team’s job comes down to ordering the database and giving the program three things: the address, the user name and the password. In this lab you will do all of this yourself and check that writes reach the primary.',
+      'hook',
+    ),
+    text(
+      'what',
+      'Лабораторная работает от имени `erin@example.org`, администратора тенанта academy. В домашней папке лежит заготовка заказа MariaDB `billing`: вы впишете в неё два экземпляра, том, пользователя `app` с ограничением подключений и базу `invoices`, где `app` получает права администратора, и отправите заказ командой `kubectl apply`. Когда приложение станет готово, вы найдёте его поды на разных узлах и три Service, достанете пароль `app` из секрета `mariadb-billing-credentials` через `tenantsecrets` и подключитесь клиентом `mysql` к тому Service, который ведёт к основному экземпляру. Запрос `SELECT @@hostname` покажет, какой экземпляр сейчас основной. В последней части вы без подсказки создадите таблицу счетов и добавите в неё строку. Шаги и цели, которые отмечаются сами, ждут вас в панели лабораторной слева.',
+      'The lab acts as `erin@example.org`, the administrator of tenant academy. Your home folder has a draft order of MariaDB `billing`: you will fill in two instances, a volume, the user `app` with a connection limit and the database `invoices`, where `app` gets administrator rights, and send the order with `kubectl apply`. Once the application is ready, you will find its pods on different nodes and its three Services, get the password of `app` from the secret `mariadb-billing-credentials` through `tenantsecrets`, and connect with the `mysql` client to the Service that leads to the primary. The query `SELECT @@hostname` will show which instance is the primary now. In the last part you will create an invoices table and add a row to it with no hint. The steps and the goals, which tick themselves, wait for you in the lab panel on the left.',
+    ),
+    lab('c1.mariadb-billing'),
+    ...after(
+      text(
+        'saw',
+        'Заказ MariaDB прошёл тот же путь, что заказ Postgres: объект приложения, HelmRelease `mariadb-billing`, объект MariaDB оператора и экземпляры `mariadb-billing-0` и `mariadb-billing-1`. Оператор поставил их на разные узлы, потому что чарт запрещает двум экземплярам одной базы стоять на одном узле. Поэтому базе из трёх экземпляров нужны три узла, а на кластере из двух узлов третий экземпляр так и останется в состоянии Pending.',
+        'The MariaDB order took the same path as the Postgres order: the application object, the HelmRelease `mariadb-billing`, the operator’s MariaDB object and the instances `mariadb-billing-0` and `mariadb-billing-1`. The operator placed them on different nodes, because the chart forbids two instances of one database to run on the same node. So a database with three instances needs three nodes, and on a two-node cluster the third instance stays Pending.',
+        'review',
+      ),
+      text(
+        'saw-primary',
+        'Запрос `SELECT @@hostname` через `mariadb-billing-primary` ответил именем основного экземпляра, и в статусе объекта MariaDB оператор называет тот же экземпляр. Сам объект оператора тенант не видит, поэтому команде удобнее спрашивать саму базу. Пароль `app` вы взяли из `tenantsecrets`, а не из Credentials API: в 1.8.0 этот API есть только у Postgres. Если пользователя удалить из `spec.users`, его ключ пропадёт из секрета при следующем обновлении приложения.',
+        'The query `SELECT @@hostname` through `mariadb-billing-primary` answered with the primary’s name, and the operator names the same instance in the status of the MariaDB object. The tenant does not see the operator’s object itself, so it is easier for the team to ask the database. You took the password of `app` from `tenantsecrets`, not from the Credentials API: in 1.8.0 only Postgres has that API. If a user is removed from `spec.users`, their key disappears from the secret on the next update of the application.',
+        'review',
+      ),
+    ),
+  ],
+};
+
+export const labClickhouse: Lesson = {
+  id: 'cozystack-app-teams.lab-clickhouse',
+  block: BLOCK,
+  title: bi('Лабораторная: ClickHouse для аналитики', 'Lab: ClickHouse for analytics'),
+  summary: bi(
+    'От имени администратора тенанта academy вы заказываете ClickHouse `analytics` с одним шардом в двух копиях и двумя пользователями, создаёте реплицируемую таблицу событий заказов, вставляете строки, считаете их запросом `count()` и добавляете третью реплику.',
+    'As the administrator of tenant academy you order ClickHouse `analytics` with one shard in two copies and two users, create a replicated table of order events, insert rows, count them with a `count()` query and add a third replica.',
+  ),
+  introduces: [],
+  uses: ['cozy.clickhouse', 'cozy.app-credentials-secret', 'cozy.application', 'cozy.app-conditions', 'k8s.service', 'k8s.pod'],
+  tier: 'core',
+  minutes: 35,
+  verifiedVersion: VERIFIED,
+  sources: src([S.clickhouse, S.clickhouseChart, S.altinity, S.replicatedMergeTree]),
+  sections: [
+    text(
+      'why',
+      'Отделу аналитики нужны отчёты по событиям заказов, и запускать их на базе `orders` команда больше не хочет: каждый такой отчёт замедлял приём заказов. Отдельная база ClickHouse считает события быстро и не мешает Postgres, а две копии данных позволяют пережить потерю одного экземпляра. В этой лабораторной вы закажете такую базу, загрузите в неё события и увидите, как добавленная копия получает уже записанные данные.',
+      'The analytics department needs reports over order events, and the team no longer wants to run them on the database `orders`: every such report slowed down the taking of orders. A separate ClickHouse database counts events quickly and does not get in Postgres’s way, and two copies of the data let it survive the loss of one instance. In this lab you will order such a database, load events into it and see how an added copy receives the data already written.',
+      'hook',
+    ),
+    text(
+      'what',
+      'Лабораторная работает от имени `erin@example.org`, администратора тенанта academy. В домашней папке лежит заготовка заказа ClickHouse `analytics`: вы впишете в неё один шард, две реплики, пользователя `loader`, который записывает события, и пользователя `analyst`, который только читает, и отправите заказ. Пока база разворачивается, вы найдёте два экземпляра ClickHouse и три экземпляра ClickHouse Keeper. Потом вы достанете пароль `loader` из секрета `clickhouse-analytics-credentials`, подключитесь клиентом `clickhouse-client` к Service `chendpoint-clickhouse-analytics`, создадите таблицу событий с `ON CLUSTER` и движком ReplicatedMergeTree, вставите строки и посчитаете их. В последней части вы без подсказки увеличите число реплик до трёх и проверите, что новая копия отвечает тем же числом строк. Шаги и цели ждут вас в панели лабораторной слева.',
+      'The lab acts as `erin@example.org`, the administrator of tenant academy. Your home folder has a draft order of ClickHouse `analytics`: you will fill in one shard, two replicas, the user `loader`, who writes the events, and the user `analyst`, who only reads, and send the order. While the database is deployed, you will find two ClickHouse instances and three ClickHouse Keeper instances. Then you will get the password of `loader` from the secret `clickhouse-analytics-credentials`, connect with the `clickhouse-client` client to the Service `chendpoint-clickhouse-analytics`, create an events table with `ON CLUSTER` and the ReplicatedMergeTree engine, insert rows and count them. In the last part you will raise the number of replicas to three with no hint and check that the new copy answers with the same number of rows. The steps and the goals wait for you in the lab panel on the left.',
+    ),
+    lab('c1.clickhouse-analytics'),
+    ...after(
+      text(
+        'saw',
+        'Чарт превратил два числа заказа в объект ClickHouseInstallation с одним шардом и двумя репликами, а оператор Altinity создал по поду на каждую копию шарда и отдельно три пода Keeper. Таблица, созданная с `ON CLUSTER clickhouse`, появилась на обеих репликах сразу, и строки, вставленные через одну из них, Keeper помог скопировать на другую. Поэтому `count()` давал одно и то же число, на какую бы реплику ни попал запрос.',
+        'The chart turned the two numbers of the order into a ClickHouseInstallation object with one shard and two replicas, and the Altinity operator created one pod for each copy of the shard and, separately, three Keeper pods. The table created with `ON CLUSTER clickhouse` appeared on both replicas at once, and Keeper helped copy the rows inserted through one replica to the other. That is why `count()` gave the same number whichever replica the query reached.',
+        'review',
+      ),
+      text(
+        'saw-scale',
+        'Когда вы изменили `replicas` в заказе, платформа обновила HelmRelease, чарт записал новое число реплик в ClickHouseInstallation, а оператор добавил третий под и создал на нём реплицируемые таблицы. Новая копия скачала уже записанные данные с соседей, поэтому ответила тем же числом строк. Уменьшать число реплик можно так же, а вот число шардов на работающей базе меняют осторожно: данные старых шардов сами не перераспределяются.',
+        'When you changed `replicas` in the order, the platform updated the HelmRelease, the chart wrote the new number of replicas into the ClickHouseInstallation, and the operator added a third pod and created the replicated tables on it. The new copy downloaded the data already written from its neighbors, so it answered with the same number of rows. You can lower the number of replicas the same way, but the number of shards on a running database is changed with care: the data of the old shards is not redistributed by itself.',
+        'review',
+      ),
+    ),
+  ],
+};
