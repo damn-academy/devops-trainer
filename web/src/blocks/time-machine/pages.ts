@@ -80,27 +80,25 @@ export function timeMachinePage(): Page {
     const vs = VERSIONS.filter((v) => v.era === era.id);
     const years = [...new Set(vs.map((v) => v.date.slice(0, 4)))];
     return h('section.tm-era', { 'data-era': era.id },
-      h('h2', {}, t(era.title)),
-      h('p.tm-era-text', {}, t(era.text)),
+      h('h3', {}, t(era.title)),
       h('div.tm-years', {}, ...years.map((y) => h('div.tm-year', {},
         h('span.tm-year-label', {}, y),
         h('div.tm-vers', {}, ...vs.filter((v) => v.date.startsWith(y)).map((v) =>
           h('a.tm-ver', { href: href({ name: 'time-machine', version: v.id }), 'data-version': v.id },
-            h('b', {}, v.id), h('span', {}, shortDate(v.date)))))))));
+            h('b', {}, v.id), h('span', {}, shortDate(v.date)))))))),
+      h('details.tm-era-more', {},
+        h('summary', {}, t(bi('Что отличает эту эпоху', 'What sets this era apart'))),
+        h('p.tm-era-text', {}, t(era.text))));
   });
   const el = h('div.tm-page', {},
     crumbs(),
-    h('section.hero', {},
-      h('p.kicker', {}, t(bi('Инструмент', 'Tool'))),
+    h('section.hero.tm-hero-short', {},
       h('h1', {}, t(TOOL_TITLE)),
       h('p.lede', {}, t(bi(
-        'Инженер, который пришёл в Kubernetes недавно, видит готовые Deployment, Ingress и RBAC и не знает, какую боль снял каждый из этих объектов. Здесь собраны все минорные версии Kubernetes от v0.2 (сентябрь 2014 года) до v1.37 (август 2026 года), и у каждой есть страница с песочницей, где работает настоящий control plane той версии с командной строкой той эпохи.',
-        'An engineer who came to Kubernetes recently sees Deployments, Ingress and RBAC ready-made and does not know what pain each of them took away. Here is every minor version of Kubernetes from v0.2 (September 2014) to v1.37 (August 2026), each with a page and a sandbox that runs that version’s real control plane with the command-line tool of its time.')))),
-    h('div.howto', { role: 'note' },
-      h('p.howto-tag', {}, t(bi('Как пользоваться шкалой', 'How to use the timeline'))),
-      h('p', {}, t(bi(
-        'Версии разложены по годам и по эпохам: эпоха меняется, когда меняются хранилище, командная строка или способ, которым узел узнаёт о своих подах. Щёлкните версию, чтобы открыть её страницу. Версии с зелёной точкой уже можно запустить в песочнице на этом сайте.',
-        'Versions are laid out by year and by era; an era changes when the storage, the command-line tool or the way a node learns about its pods changes. Click a version to open its page. Versions with a green dot can already run in the sandbox on this site.')))),
+        'Все минорные версии Kubernetes от v0.2 (сентябрь 2014 года) до v1.37 (август 2026 года). Щёлкните версию, и откроется песочница, где работает настоящий control plane этой версии с командной строкой той эпохи. Версии с зелёной точкой запускаются на этом сайте.',
+        'Every minor version of Kubernetes from v0.2 (September 2014) to v1.37 (August 2026). Click a version to open a sandbox that runs that version’s real control plane with the command-line tool of its time. Versions with a green dot run on this site.')))),
+    h('section.tm-versions', { 'aria-label': t(bi('Версии', 'Versions')) }, ...eras),
+    TASKS.length ? taskList(TASKS) : null,
     h('section.tm-maps', {},
       h('h2', {}, t(bi('Карты возможностей и проектов за всю историю Kubernetes', 'Maps of features and projects across the whole history of Kubernetes'))),
       h('p', {}, t(bi(
@@ -109,9 +107,7 @@ export function timeMachinePage(): Page {
       h('p.tm-maps-links', {},
         h('a', { href: mapHref() }, t(bi('Карта функциональности →', 'Functionality map →'))),
         h('a', { href: compareHref({ versions: ['v0.2', 'v1.36'] }) }, t(bi('Сравнить любые версии →', 'Compare any versions →'))),
-        h('a', { href: landscapeHref() }, t(bi('Карта проектов cloud native →', 'Cloud native landscape →'))))),
-    TASKS.length ? taskList(TASKS) : null,
-    ...eras);
+        h('a', { href: landscapeHref() }, t(bi('Карта проектов cloud native →', 'Cloud native landscape →'))))));
   void markPublished(el).catch(() => undefined);
   return { el };
 }
@@ -166,11 +162,28 @@ export function versionPage(id: string): Page {
     : bi(`Control plane собран из исходников тега ${v.tag} современным компилятором Go.`, `The control plane is built from the sources of tag ${v.tag} with a current Go compiler.`);
   const el = h('div.tm-page.tm-version-page', {},
     crumbs(v.id),
-    h('section.hero', {},
-      h('p.kicker', {}, `${t(TOOL_TITLE)} · ${v.date.slice(0, 4)}`),
+    h('section.hero.tm-hero-short', {},
       h('h1', {}, `Kubernetes ${v.id}`),
-      h('p.lede', {}, t(bi(`Тег ${v.tag} появился ${fullDate(v.date)}. ${era.text.ru}`, `Tag ${v.tag} was cut on ${fullDate(v.date)}. ${era.text.en}`)))),
-    h('dl.workshop-facts.tm-facts', {},
+      h('p.lede', {}, t(bi(`Тег ${v.tag} появился ${fullDate(v.date)}. Нажмите кнопку запуска, и в этой вкладке заработает control plane этой версии.`, `Tag ${v.tag} was cut on ${fullDate(v.date)}. Press start, and this version’s control plane runs in this tab.`)))),
+    h('nav.tm-prevnext', { 'aria-label': t(bi('Соседние версии', 'Neighbouring versions')) },
+      prev ? h('a', { href: href({ name: 'time-machine', version: prev.id }) }, `← ${prev.id}`) : h('span'),
+      h('a', { href: href({ name: 'time-machine' }) }, t(bi('Все версии', 'All versions'))),
+      h('a', { href: mapHref({ v: v.id }) }, t(bi('Эта версия на карте функциональности', 'This version on the functionality map'))),
+      next ? h('a', { href: href({ name: 'time-machine', version: next.id }) }, `${next.id} →`) : h('span')),
+    h('section.tm-sandbox-section', {},
+      h('h2', {}, t(bi(`Песочница Kubernetes ${v.id}`, `Kubernetes ${v.id} sandbox`))),
+      box,
+      h('p.tm-theory', {}, t(bi(
+        `В песочнице работает настоящий kube-apiserver версии ${v.id} вместе с controller-manager и скедулером той же версии, а команды вы набираете в ${v.clis.join(' или ')} той эпохи. Всё это выполняется в этой вкладке браузера как WebAssembly. Три узла эмулированы: программа на JavaScript говорит с control plane так, как говорил kubelet этой версии, но контейнеров не запускает, поэтому под переходит в состояние Running, а под задания — в Succeeded.`,
+        `The sandbox runs the real kube-apiserver of ${v.id} together with the controller-manager and scheduler of the same version, and you type commands into the ${v.clis.join(' or ')} of that time. It all runs in this browser tab as WebAssembly. The three nodes are emulated: a JavaScript program talks to the control plane the way this version’s kubelet did, without running containers, so a pod becomes Running and a job pod Succeeded.`)), ' ', t(runtimeNote)),
+    ),
+    v.highlights.length ? h('section.tm-highlights', {},
+      h('h2', {}, t(bi('Что появилось в этой версии', 'What this version brought'))),
+      h('ul', {}, ...v.highlights.map((x) => h('li', {}, t(x.text), ' ', h('a.tm-src', { href: x.source, rel: 'noopener', target: '_blank' }, t(bi('источник', 'source'))))))) : null,
+    h('section.tm-about-version', {},
+      h('h2', {}, t(bi('Об этой версии', 'About this version'))),
+      h('p.tm-era-text', {}, t(era.text)),
+      h('dl.workshop-facts.tm-facts', {},
       fact(bi('Командная строка', 'Command line'), v.clis.join(', ')),
       fact(bi('Версии API', 'API versions'), servedApiVersions(v.id).join(', ')),
       fact(bi('Хранилище', 'Storage'), v.era === 'D' ? 'etcd v3' : 'etcd v2'),
@@ -180,22 +193,8 @@ export function versionPage(id: string): Page {
       fact(bi('Источники', 'Sources'),
         h('a', { href: v.links.docs, rel: 'noopener', target: '_blank' }, t(bi('документация', 'documentation'))), ', ',
         h('a', { href: v.links.releaseNotes, rel: 'noopener', target: '_blank' }, t(bi('список изменений версии', 'release notes'))),
-        ...(v.links.blog ? [', ', h('a', { href: v.links.blog, rel: 'noopener', target: '_blank' }, t(bi('пост в блоге', 'blog post')))] : []))),
-    v.highlights.length ? h('section.tm-highlights', {},
-      h('h2', {}, t(bi('Что появилось в этой версии', 'What this version brought'))),
-      h('ul', {}, ...v.highlights.map((x) => h('li', {}, t(x.text), ' ', h('a.tm-src', { href: x.source, rel: 'noopener', target: '_blank' }, t(bi('источник', 'source'))))))) : null,
-    h('nav.tm-prevnext', { 'aria-label': t(bi('Соседние версии', 'Neighbouring versions')) },
-      prev ? h('a', { href: href({ name: 'time-machine', version: prev.id }) }, `← ${prev.id}`) : h('span'),
-      h('a', { href: href({ name: 'time-machine' }) }, t(bi('Все версии', 'All versions'))),
-      h('a', { href: mapHref({ v: v.id }) }, t(bi('Эта версия на карте функциональности', 'This version on the functionality map'))),
-      next ? h('a', { href: href({ name: 'time-machine', version: next.id }) }, `${next.id} →`) : h('span')),
-    h('p.tm-compare-row', {}, compareWith(v.id)),
-    h('section.tm-sandbox-section', {},
-      h('h2', {}, t(bi(`Песочница Kubernetes ${v.id}`, `Kubernetes ${v.id} sandbox`))),
-      h('p.tm-theory', {}, t(bi(
-        `В песочнице работает настоящий kube-apiserver версии ${v.id} вместе с controller-manager и скедулером той же версии, а команды вы набираете в ${v.clis.join(' или ')} той эпохи. Всё это выполняется в этой вкладке браузера как WebAssembly. Три узла эмулированы: программа на JavaScript говорит с control plane так, как говорил kubelet этой версии, но контейнеров не запускает, поэтому под переходит в состояние Running, а под задания — в Succeeded.`,
-        `The sandbox runs the real kube-apiserver of ${v.id} together with the controller-manager and scheduler of the same version, and you type commands into the ${v.clis.join(' or ')} of that time. It all runs in this browser tab as WebAssembly. The three nodes are emulated: a JavaScript program talks to the control plane the way this version’s kubelet did, without running containers, so a pod becomes Running and a job pod Succeeded.`)), ' ', t(runtimeNote)),
-      box));
+        ...(v.links.blog ? [', ', h('a', { href: v.links.blog, rel: 'noopener', target: '_blank' }, t(bi('пост в блоге', 'blog post')))] : [])))),
+    h('p.tm-compare-row', {}, compareWith(v.id)));
   let mounted: { dispose(): void } | undefined;
   let disposed = false;
   void import('../../engine/time-machine/sandbox').then(({ mountSandbox }) => {
