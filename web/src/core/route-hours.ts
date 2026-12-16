@@ -146,8 +146,38 @@ export const ROUTE_HOURS: Record<string, Record<import('./types').Level, number>
     "experienced": 4.666666666666667
   },
   "deep": {
-    "beginner": 63.05,
-    "intermediate": 63.05,
-    "experienced": 63.05
+    "beginner": 68.85,
+    "intermediate": 68.85,
+    "experienced": 68.85
+  },
+  "proofreader": {
+    "beginner": 12.366666666666667,
+    "intermediate": 12.366666666666667,
+    "experienced": 12.366666666666667
+  },
+  "cozystack-fundamentals": {
+    "beginner": 10.25,
+    "intermediate": 10.25,
+    "experienced": 10.25
+  },
+  "journalist-0": {
+    "beginner": 2.8333333333333335,
+    "intermediate": 2.8333333333333335,
+    "experienced": 2.8333333333333335
+  },
+  "journalist-1": {
+    "beginner": 13.833333333333334,
+    "intermediate": 13.833333333333334,
+    "experienced": 13.833333333333334
+  },
+  "journalist-2": {
+    "beginner": 9.25,
+    "intermediate": 9.25,
+    "experienced": 9.25
+  },
+  "en-b1": {
+    "beginner": 17.65,
+    "intermediate": 17.65,
+    "experienced": 17.65
   }
 };

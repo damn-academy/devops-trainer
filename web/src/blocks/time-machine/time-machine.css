@@ -24,3 +24,4 @@
 .tm-maps { max-width: 820px; margin: 24px 0; }
 .tm-maps-links { display: flex; flex-wrap: wrap; gap: 12px 24px; font: 600 0.95rem var(--font-ui); }
 .tm-prevnext { flex-wrap: wrap; }
+.tm-compare-row { max-width: 820px; margin: 0 0 16px; font: 600 0.95rem var(--font-ui); }
