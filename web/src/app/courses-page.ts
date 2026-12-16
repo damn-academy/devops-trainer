@@ -4,7 +4,7 @@ import { PRODUCTS } from '../core/products';
 import { setTitle, type Page } from './common';
 import { categoryFilter, courseCatalog, inCategory, savedCategory } from './course-catalog';
 import { productTile } from './home';
-import { COURSES_LEDE, PROFESSIONS_LEDE } from './page-texts';
+import { COURSES_LEDE, PROFESSIONS_LEDE, PROJECTS_LEDE } from './page-texts';
 
 export function coursesPage(): Page {
   setTitle(t(bi('Курсы', 'Courses')));
@@ -26,4 +26,13 @@ export function professionsPage(): Page {
     h('h1', {}, t(bi('Профессии', 'Professions'))),
     h('p.lede', {}, t(PROFESSIONS_LEDE)),
     h('ul.catalog-grid.bento', {}, ...PRODUCTS.filter(p => p.kind === 'profession' && !p.hidden).map(p => productTile(p, 'hero')))) };
+}
+
+export function projectsPage(): Page {
+  setTitle(t(bi('Проекты', 'Projects')));
+  return { el: h('div.courses-page.projects-page', {},
+    h('nav.crumbs', {}, h('a', { href: '#/' }, t(bi('Начало', 'Start'))), ' › ', t(bi('Проекты', 'Projects'))),
+    h('h1', {}, t(bi('Проекты', 'Projects'))),
+    h('p.lede', {}, t(PROJECTS_LEDE)),
+    h('ul.catalog-grid.bento', {}, ...PRODUCTS.filter(p => p.kind === 'tool' && !p.hidden).map(p => productTile(p, 'w')))) };
 }

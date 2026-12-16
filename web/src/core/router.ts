@@ -43,6 +43,7 @@ export type Route =
   | { name: 'review' }
   | { name: 'courses' }
   | { name: 'professions' }
+  | { name: 'projects' }
   | { name: 'course'; id: string }
   | { name: 'track'; id: string }
   | { name: 'plan'; id: string; n?: number }
@@ -126,6 +127,7 @@ export function parseRoute(hash: string): Route {
     case 'review':
     case 'courses':
     case 'professions':
+    case 'projects':
     case 'local-lab':
       if (parts.length === 1) return { name: head };
       break;
@@ -162,6 +164,8 @@ export function href(r: Route): string {
       return '#/courses';
     case 'professions':
       return '#/professions';
+    case 'projects':
+      return '#/projects';
     case 'course':
       return `#/course/${e(r.id)}`;
     case 'track':

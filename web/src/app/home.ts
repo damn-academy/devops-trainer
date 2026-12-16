@@ -16,6 +16,7 @@ import { LEVELS, type Block, type Level } from '../core/types';
 import type { Page } from './common';
 import { certificateSection } from './certificate';
 import { infoTip } from './common';
+import { PROJECTS_LEDE } from './page-texts';
 import { chosenLevel, lessonComplete, lessonStatus, remainingShare, setDescription, setTitle } from './status';
 
 // Level tiles double as the level picker: choosing here is the same record as
@@ -244,7 +245,7 @@ const TILE_TEXT: Record<Product['kind'], { kind: Bi; cta: Bi }> = {
 // professions and courses as tiles — each opens its own page.
 export function homePage(): Page {
   setTitle();
-  const all = { professions: visibleProducts('profession'), courses: visibleProducts('course'), tracks: visibleProducts('track'), workshops: visibleProducts('workshop') };
+  const all = { professions: visibleProducts('profession'), courses: visibleProducts('course'), tracks: visibleProducts('track'), workshops: visibleProducts('workshop'), projects: visibleProducts('tool') };
   const sections = h('div.catalog-sections', {}, ...catalogSections(all, savedCategory()));
   const filter = categoryFilter(Object.values(all).flat(), savedCategory(), (c) => sections.replaceChildren(...catalogSections(all, c)));
   return {
@@ -280,11 +281,12 @@ export function homePage(): Page {
 }
 
 /** The catalog sections of home, kept to one category or to all of them. */
-function catalogSections(all: { professions: Product[]; courses: Product[]; tracks: Product[]; workshops: Product[] }, category: CategoryId | null): HTMLElement[] {
+function catalogSections(all: { professions: Product[]; courses: Product[]; tracks: Product[]; workshops: Product[]; projects: Product[] }, category: CategoryId | null): HTMLElement[] {
   const professions = inCategory(all.professions, category);
   const courses = inCategory(all.courses, category);
   const tracks = inCategory(all.tracks, category);
   const workshops = inCategory(all.workshops, category);
+  const projects = inCategory(all.projects, category);
   const languages = categoryById('languages')!;
   return [
     professions.length ? h(
@@ -307,6 +309,13 @@ function catalogSections(all: { professions: Product[]; courses: Product[]; trac
       h('h2', {}, t(bi('Воркшопы', 'Workshops'))),
       h('p.small.muted', {}, t(bi('Практическое занятие на полтора-два часа: его проводят вживую с ведущим или проходят самостоятельно.', 'A hands-on session of an hour or two, run live with a presenter or taken on your own.'))),
       h('ul.catalog-grid.bento', {}, ...workshops.map(p => productTile(p, 'w'))),
+    ) : null,
+    projects.length ? h(
+      'section.catalog-section.catalog-projects',
+      {},
+      h('h2', {}, t(bi('Проекты', 'Projects'))),
+      h('p.small.muted', {}, t(PROJECTS_LEDE)),
+      h('ul.catalog-grid.bento', {}, ...projects.map(p => productTile(p, 'w'))),
     ) : null,
     tracks.length ? h(
       'section.catalog-section.catalog-languages',

@@ -39,6 +39,9 @@ ART['en-b1'] = ART.english;
 // A cloud with a lightning bolt: the cloud you build and then break.
 ART['kubernetes-in-90-minutes'] = { hue: 200, paths: ['M7 18.5a4 4 0 0 1-.6-7.95 5.5 5.5 0 0 1 10.6-1.3A4.25 4.25 0 0 1 17.5 18.5', 'M12.5 12.5 10.5 16h3l-2 3.5'] };
 
+// A clock whose hand turns back: the Kubernetes Time Machine.
+ART['time-machine'] = { hue: 262, paths: ['M4.5 12a7.5 7.5 0 1 0 2.2-5.3', 'M4 4v3.5h3.5', 'M12 8v4l2.8 1.8'] };
+
 const FALLBACK: Art = { hue: 238, paths: ['M5 5h14v14H5z'] };
 
 const NS = 'http://www.w3.org/2000/svg';
