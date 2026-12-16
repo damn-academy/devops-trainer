@@ -254,7 +254,10 @@ try {
     for (const task of (process.env.TASKS ?? 'replicas').split(',')) {
       const wanted = process.env.TASK_VERSIONS === 'stops' ? await stopVersions(browser, task, available) : fixed;
       log({ task, versions: wanted });
-      for (const v of wanted) await solveTask(browser, devQuery, task, v, available);
+      for (const v of wanted) {
+        // A crashed tab (an engine fault) fails this version and the run goes on.
+        await solveTask(browser, devQuery, task, v, available).catch((e) => expect(false, `task ${task} at ${v}: the page kept running`, { error: String(e).slice(0, 300) }));
+      }
       if (wanted.length >= 2) await comparePage(browser, devQuery, task, wanted[0], wanted.at(-1));
     }
   }
