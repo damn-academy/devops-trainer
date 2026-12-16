@@ -30,6 +30,14 @@ image `sankofa/devops-trainer-cozystack@sha256:…` (built by
 `tools/cozy-wasm/pack.sh`, see "Publishing on the site" in
 `tools/cozy-wasm/README.md`), the build appends that layer; without the file
 the labs say they are not published on this site yet.
+`/rv64/time-machine/` serves the Kubernetes Time Machine builds: one
+control plane per minor version as content-addressed objects and the
+manifest `time-machine.json`. They are optional in the same way: when
+`deploy/time-machine.ref` names a one-layer image
+`sankofa/devops-trainer-time-machine@sha256:…` (`tools/time-machine/publish.mjs`
+writes the directory, `tools/time-machine/pack.sh` packs it), the build
+appends that layer; without the file the sandboxes say the version is not
+published on this site yet.
 
 ## Requirements
 
