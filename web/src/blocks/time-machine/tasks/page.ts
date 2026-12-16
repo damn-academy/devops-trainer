@@ -52,6 +52,7 @@ const L = {
     ? bi(`${v}, ${year} — способ из ${stop}`, `${v}, ${year}, the ${stop} way`)
     : bi(`${v}, ${year} — способа ещё нет`, `${v}, ${year}, no way yet`),
   goalsSolvedBefore: bi('Эту остановку вы уже решили в этом браузере. Песочница каждый раз начинается с пустого кластера, поэтому цели отметятся заново, если пройти её ещё раз.', 'You have already solved this stop in this browser. The sandbox starts from an empty cluster every time, so the goals tick again if you go through it once more.'),
+  goalsNeedFlag: (f: string) => bi(`Цели этой остановки в песочнице не отметятся: API-сервер песочницы запущен без флага ${f}. Команды всё равно можно выполнить и увидеть ответ этой версии.`, `The goals of this stop cannot tick in the sandbox: its API server runs without the flag ${f}. You can still run the commands and see how this version answers.`),
   goalsIdle: bi('Цели отмечаются по фактам из кластера, когда песочница запущена.', 'Goals are checked off automatically from what the running cluster reports.'),
   goalsDone: (stop: string) => bi(`Все цели выполнены: задача решена способом ${stop}.`, `All goals are met: the task is solved the ${stop} way.`),
   easier: bi('Что стало проще', 'What became easier'),
@@ -107,11 +108,11 @@ function fileList(stop: TaskStop, prev: TaskStop | undefined): HTMLElement {
 }
 
 /** The goals with their state; update() takes one evaluation round. */
-function goalList(goals: Goal[], stop: string, task?: string): { el: HTMLElement; update(r: Map<string, GoalResult>): void } {
+function goalList(goals: Goal[], stop: string, task?: string, flag?: string): { el: HTMLElement; update(r: Map<string, GoalResult>): void } {
   const items = new Map(goals.map((g) => [g.id, h('li.tm-goal', { 'data-goal': g.id, 'data-met': '0' }, h('span.tm-goal-mark', { 'aria-hidden': 'true' }), h('span.sr-only.tm-goal-state', {}, t(L.goalOpen)), h('span', {}, t(g.text)), h('span.tm-goal-seen'))]));
-  const idle = () => t(task && solvedStops(task).includes(stop) ? L.goalsSolvedBefore : L.goalsIdle);
+  const idle = () => t(flag ? L.goalsNeedFlag(flag) : task && solvedStops(task).includes(stop) ? L.goalsSolvedBefore : L.goalsIdle);
   const note = h('p.tm-task-hint', { role: 'status', 'aria-live': 'polite' }, idle());
-  const list = h('ul.tm-goals', { 'data-done': '0' }, ...items.values());
+  const list = h('ul.tm-goals', { 'data-done': '0', ...(flag ? { 'data-needs-flag': flag } : {}) }, ...items.values());
   return {
     el: h('div.tm-task-block', {}, h('h3', {}, t(L.goals)), list, note),
     update(r) {
@@ -243,7 +244,7 @@ export function taskPage(id: string, version?: string): Page {
   const pending: string[] = [];
   let facts: Facts | undefined;
   const type = (cmd: string) => (handle ? typeChip(handle, facts, cmd, box) : pending.push(cmd));
-  const goals = goalList(stop.goals, stop.version, at.early ? undefined : task.id);
+  const goals = goalList(stop.goals, stop.version, at.early ? undefined : task.id, stop.needsFlag);
   const box = h('div.tm-sandbox-box');
   const others = task.stops.filter((s) => s !== stop);
 
@@ -397,7 +398,7 @@ export function framePage(id: string, version: string, before: boolean): Page {
   setTitle(t(L.frameTitle(runVersion)), t(TOOL_TITLE));
   let handle: SandboxHandle | undefined;
   let facts: Facts | undefined;
-  const goals = fb ? null : goalList(stop.goals, stop.version);
+  const goals = fb ? null : goalList(stop.goals, stop.version, undefined, stop.needsFlag);
   const box = h('div.tm-sandbox-box');
   const el = h('div.tm-frame-page', { 'data-version': runVersion },
     fb ? null : commandList(stop, undefined, (cmd) => { if (handle) typeChip(handle, facts, cmd, box); }),

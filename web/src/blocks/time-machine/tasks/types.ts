@@ -101,6 +101,8 @@ export interface TaskStop {
   files: TaskFile[];
   commands: TaskCommand[];
   goals: Goal[];
+  /** The API server flag this stop's feature needs and the sandbox does not set: its goals cannot tick there. */
+  needsFlag?: string;
   failsBefore?: FailsBefore;
   /** What became easier at this stop compared with the previous one. */
   easier: Bi;

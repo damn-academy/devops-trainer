@@ -76,7 +76,8 @@ export class Discovery {
 
   private async searchGroups(kind: string): Promise<string | null> {
     this.groups ??= this.http('GET', '/apis').then((r) =>
-      r.status === 200 ? ((r.body as GroupList)?.groups ?? []).map((g) => g.preferredVersion?.groupVersion ?? g.versions?.[0]?.groupVersion ?? '').filter(Boolean) : []);
+      // Every served version, the preferred one first: in v1.8 batch prefers v1, but CronJob lives in batch/v1beta1.
+      r.status === 200 ? ((r.body as GroupList)?.groups ?? []).flatMap((g) => [...new Set([g.preferredVersion?.groupVersion, ...(g.versions ?? []).map((x) => x.groupVersion)])].filter((x): x is string => !!x)) : []);
     for (const gv of await this.groups) {
       const p = await this.search(`/apis/${gv}`, kind);
       if (p) return p;
