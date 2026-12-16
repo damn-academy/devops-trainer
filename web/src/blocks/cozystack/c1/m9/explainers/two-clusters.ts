@@ -305,7 +305,7 @@ function draw(g: SVGGElement, f: Frame<TwoState>, v: { animate: boolean; p: Para
     if (lo.lane !== undefined) add(path(`M${cp0.x} ${cp0.y + cp0.h / 2} H${lo.lane} V${a.y + a.h / 2} H${a.x}`, cls));
     // On a wide screen the line leaves the top of the first control plane pod and runs between the namespace label and the etcd box, so it crosses neither.
     else add(path(`M${cp0.x + cp0.w - 24} ${cp0.y} V${py + 78} H${a.x - 16} V${a.y + a.h / 2} H${a.x}`, cls));
-    add(text(v.narrow ? lo.lane! + 4 : px + 236, v.narrow ? a.y + a.h + 14 : py + 40, t(bi('тот же kube-apiserver', 'the same kube-apiserver')), 'dx-small dx-muted'));
+    add(text(v.narrow ? lo.lane! + 4 : px + 236, v.narrow ? a.y + a.h + 14 : py + 74, t(bi('тот же kube-apiserver', 'the same kube-apiserver')), 'dx-small dx-muted'));
   }
   s.nodes.forEach((st, i) => {
     if (st === null) return;
