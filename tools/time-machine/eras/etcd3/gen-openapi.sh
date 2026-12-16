@@ -37,9 +37,15 @@ inputs=$(for d in $dirs; do printf 'k8s.io/kubernetes/%s,' "$d"; done)
 BOILER=vendor/k8s.io/code-generator/hack/boilerplate.go.txt
 [ -f "$BOILER" ] || BOILER=hack/boilerplate/boilerplate.generatego.txt
 [ -f "$BOILER" ] || BOILER=hack/boilerplate/boilerplate.go.txt
-# The API rule violation report (-r) exists from v1.12 on.
+# The API rule violation report (-r) exists from v1.12 on. Without it the
+# linter prints the violations to stdout and fails the generation; with a file
+# it only records them (the Makefile compares the file with
+# api/api-rules/violation_exceptions.list, which is not our concern). The help
+# is read into a variable first: --help exits with status 2, and under
+# pipefail a pipe into grep would then never see the flag.
 report=()
-"$BIN" --help 2>&1 | grep -q -- '--report-filename' && report=(-r "$GOPATH/openapi-violations.report")
+help=$("$BIN" --help 2>&1 || true)
+case $help in *--report-filename*) report=(-r "$GOPATH/openapi-violations.report") ;; esac
 "$BIN" --logtostderr -i "${inputs%,}" -p k8s.io/kubernetes/pkg/generated/openapi -O zz_generated.openapi \
 	-h "$BOILER" "${report[@]}" >/dev/null
 ls -l "$OUT"
