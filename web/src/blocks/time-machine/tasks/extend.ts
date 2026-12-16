@@ -98,7 +98,7 @@ const crdGoals: Goal[] = [
 const commands = (list: string) => [
   { cmd: 'kubectl create -f ~/type.yaml', goal: 'type', note: bi('регистрирует новый тип объекта', 'registers the new type of object') },
   { cmd: list, note: bi('показывает зарегистрированные типы', 'lists the registered types') },
-  { cmd: 'kubectl create -f ~/nightly.yaml', goal: 'object', note: bi('создаёт расписание nightly нового типа', 'creates the nightly schedule of the new type') },
+  { cmd: 'kubectl create -f ~/nightly.yaml', goal: 'object', note: bi('создаёт расписание nightly нового типа; если kubectl ответит «no matches», подождите несколько секунд: API-сервер включает новую группу не сразу', 'creates the nightly schedule of the new type; if kubectl answers “no matches”, wait a few seconds: the API server turns the new group on with a short delay') },
   { cmd: 'kubectl get backupschedules', note: bi('kubectl работает с новым типом, как со встроенным', 'kubectl handles the new type like a built-in one') },
 ];
 

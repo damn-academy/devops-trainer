@@ -102,7 +102,12 @@ async function solveTask(browser, devQuery, task, v, available) {
     for (const [i, id] of marks.entries()) {
       if (!id) continue;
       await run(chips.nth(i));
-      if (marks.indexOf(id, i + 1) < 0) expect(await goal(id), `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
+      if (marks.indexOf(id, i + 1) >= 0) continue;
+      // As a learner would: if the goal has not ticked within a minute (a new
+      // API group registers a few seconds late), run the chip once more.
+      let met = await goal(id, 60_000);
+      if (!met) { log({ task, version: v, retry: id }); await run(chips.nth(i)); met = await goal(id); }
+      expect(met, `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
     }
     for (const id of ids.filter((x) => !marks.includes(x))) expect(await goal(id), `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
   } else {
