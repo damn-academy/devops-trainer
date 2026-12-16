@@ -26,9 +26,9 @@ postgres-orders.web      Postgres/orders   web      Minted      41m`;
 export const labTeamPasswords: Lesson = {
   id: `${BLOCK}.lab-team-passwords`,
   block: BLOCK,
-  title: bi('Лабораторная: пароли команды', 'Lab: the team’s passwords'),
+  title: bi('Лабораторная «Пароли команды»', 'Lab: the team’s passwords'),
   summary: bi(
-    'Вы выпускаете пароль пользователю `web` и входите с ним в базу `orders`, убеждаетесь, что `report` не может писать, отзываете пароль `web` и видите отказ при входе со старым паролем, выпускаете новый и входите снова, а потом добавляете в манифест пользователя `batch` и убираете его, следя за его объектом Credential.',
+    'Вы выдаёте пароль пользователю `web` и входите с ним в базу `orders`, убеждаетесь, что `report` не может писать, отзываете пароль `web` и видите отказ при входе со старым паролем, выдаёте новый и входите снова, а потом добавляете в манифест пользователя `batch` и убираете его, следя за его объектом Credential.',
     'You mint a password for the user `web` and sign in to the database `orders` with it, make sure that `report` cannot write, revoke the password of `web` and see the old password refused, mint a new one and sign in again, and then add the user `batch` to the manifest and remove it, watching its Credential object.',
   ),
   introduces: [],
@@ -40,7 +40,7 @@ export const labTeamPasswords: Lesson = {
   sections: [
     text(
       'why',
-      'Скоро сервис заказов начнёт работать по-настоящему, и к этому дню у команды должны быть готовы пароли: для сервиса, для отчётов и для разовых заданий. Важнее всего научиться действовать быстро, когда пароль утёк, например попал в журнал сборки или в общий чат: отозвать его, выдать новый и убедиться, что старый больше не подходит. Эта лабораторная проводит вас по всему этому пути на базе `orders`.',
+      'Скоро сервис заказов начнёт принимать заказы покупателей, и к этому дню у команды должны быть готовы пароли: для сервиса, для отчётов и для разовых заданий. Важнее всего научиться действовать быстро, когда пароль утёк, например попал в журнал сборки или в общий чат: отозвать его, выдать новый и убедиться, что старый больше не подходит. Эта лабораторная проводит вас по всему этому пути на базе `orders`.',
       'Soon the order service will start working for real, and by that day the team needs its passwords ready: for the service, for reports and for one-off jobs. Most important is learning to act fast when a password leaks, for example into a build log or a shared chat: revoke it, issue a new one and make sure the old one no longer works. This lab takes you along that whole path on the database `orders`.',
       'hook',
     ),
@@ -60,7 +60,7 @@ export const labTeamPasswords: Lesson = {
       figure('saw-refusals', REFUSALS),
       text(
         'saw-history',
-        'Каждый ваш выпуск и отзыв записан дважды: в поле `status.history` объекта `postgres-orders.web` и в событиях приложения `orders` с причинами `CredentialIssued` и `CredentialRevoked`. Если пароль утечёт по-настоящему, именно эти записи покажут, кто и когда выдавал пароли этому пользователю.',
+        'Каждая выдача пароля и каждый отзыв записаны дважды: в поле `status.history` объекта `postgres-orders.web` и в событиях приложения `orders` с причинами `CredentialIssued` и `CredentialRevoked`. Если пароль когда-нибудь утечёт, эти записи покажут, кто и когда выдавал пароли этому пользователю.',
         'Each of your mints and revokes is recorded twice: in the field `status.history` of the object `postgres-orders.web` and in the events of the application `orders` with the reasons `CredentialIssued` and `CredentialRevoked`. If a password leaks for real, these records show who issued passwords to this user and when.',
         'review',
       ),

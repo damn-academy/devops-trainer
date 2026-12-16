@@ -230,7 +230,7 @@ const narrow = (): Layout => {
       db: { x, y: 418, w, h: 120 },
       api: { x, y: 558, w, h: 192 },
     },
-    envW: 160,
+    envW: 150,
   };
 };
 
@@ -314,7 +314,7 @@ function draw(g: SVGGElement, f: Frame<PwState>, v: { narrow?: boolean; p: Param
 
   // the moving envelope: a password or a login
   if (s.env) {
-    const at = (x: Place): Pt => (x === 'admin' ? [v.narrow ? 250 : 300, B.admin.y + B.admin.h / 2] : [cx(B[x]), v.narrow ? B[x].y + 30 : cy(B[x]) + 70]);
+    const at = (x: Place): Pt => (x === 'admin' ? [v.narrow ? 270 : 470, B.admin.y + B.admin.h / 2] : [v.narrow ? 285 : cx(B[x]), v.narrow ? B[x].y + 30 : cy(B[x]) + 70]);
     const lines = s.env.bad ? [...s.env.lines.slice(0, -1), `✕ ${s.env.lines.at(-1)}`] : s.env.lines;
     g.append(mover(s.env.from ? at(s.env.from) : undefined, at(s.env.to), { narrow: !!v.narrow, p: v.p, animate: v.animate }, envelope(lines, s.env.bad ? 'kill' : '', Lo.envW)));
   }
@@ -340,7 +340,7 @@ export const passwordScene: Scene<PwState> = {
     { id: 'seq', label: bi('Порядок шагов', 'The order of the steps'), kind: 'choice', default: SAFE, hidden: true },
   ],
   actions: [
-    { id: 'reset', label: bi('Начать с начала: сервис снова под web с паролем pw-1', 'Start over: the service runs as web with pw-1 again'), apply: (p) => ({ ...p, seq: '-' }) },
+    { id: 'reset', label: bi('Начать с начала, когда сервис снова работает под web с паролем pw-1', 'Start over: the service runs as web with pw-1 again'), apply: (p) => ({ ...p, seq: '-' }) },
     { id: 'mint-web2', label: bi('Выпустить пароль для web2 (mint)', 'Mint a password for web2'), apply: (p) => ({ ...p, seq: addStep(p.seq, 'mint-web2') }), when: (p) => parseSeq(p.seq).length < MAX_STEPS },
     { id: 'mint-web', label: bi('Выпустить новый пароль для web (mint)', 'Mint a new password for web'), apply: (p) => ({ ...p, seq: addStep(p.seq, 'mint-web') }), when: (p) => parseSeq(p.seq).length < MAX_STEPS },
     { id: 'secret', label: bi('Записать выданный пароль в Secret сервиса', 'Write the minted password into the service’s Secret'), apply: (p) => ({ ...p, seq: addStep(p.seq, 'secret') }), when: (p) => parseSeq(p.seq).length < MAX_STEPS },
@@ -355,18 +355,18 @@ export const passwordScene: Scene<PwState> = {
       options: [
         { id: 'new-fail', text: bi('Открытые соединения останутся, а новые подключения сервиса получат отказ', 'The open connections stay, while the service’s new connections are refused') },
         { id: 'all-drop', text: bi('Все соединения сервиса оборвутся в тот же момент', 'All of the service’s connections break at that moment') },
-        { id: 'nothing', text: bi('Ничего: сервис уже вошёл в базу, и пароль ему больше не нужен', 'Nothing: the service has already signed in, and it needs the password no more') },
+        { id: 'nothing', text: bi('Ничего не случится, потому что сервис уже вошёл в базу и пароль ему больше не нужен', 'Nothing: the service has already signed in, and it needs the password no more') },
       ],
       trigger: (c, p) => c.kind === 'action' && c.id === 'revoke-web' && usesWorkingWeb(p),
       resolve: (frames) => {
-        const last = frames.at(-1)!.state;
+        const last = frames.at(-1)!.state as PwState;
         return last.attempt && !last.attempt.ok && last.pods.some((x) => x.conns > 0) ? 'new-fail' : last.pods.every((x) => x.conns === 0) ? 'all-drop' : 'nothing';
       },
       why: bi('Отзыв записывает в базу случайный пароль, а PostgreSQL проверяет пароль только при входе. Поэтому уже открытые соединения работают дальше, а первое же новое подключение сервиса со старым паролем получает отказ.', 'A revoke writes a random password into the database, and PostgreSQL checks the password only at login. So the connections that are already open keep working, and the service’s very next new connection with the old password is refused.'),
     },
     {
       id: 'remint-in-use',
-      prompt: bi('Поды сервиса работают под web с паролем из Secret, и база этот пароль принимает. Вы выпускаете для web новый пароль, а сервис не трогаете. Что станет с паролем, который лежит в Secret?', 'The service’s pods run as web with the password from the Secret, and the database accepts it. You mint a new password for web and leave the service alone. What becomes of the password in the Secret?'),
+      prompt: bi('Поды сервиса работают под web с паролем из Secret, и база этот пароль принимает. Вы выдаёте web новый пароль, а сервис не трогаете. Что станет с паролем, который лежит в Secret?', 'The service’s pods run as web with the password from the Secret, and the database accepts it. You mint a new password for web and leave the service alone. What becomes of the password in the Secret?'),
       options: [
         { id: 'dead', text: bi('Через несколько секунд он перестанет подходить для новых подключений', 'Within a few seconds it stops working for new connections') },
         { id: 'both', text: bi('Он будет работать вместе с новым, пока его не отзовут', 'It keeps working alongside the new one until someone revokes it') },

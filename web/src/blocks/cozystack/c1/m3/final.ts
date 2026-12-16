@@ -58,7 +58,7 @@ spec:
       16: bi('`report` стоит в списке `admin`, поэтому входит в роль `orders_admin` со всеми правами на базу. Его место в списке `readonly`.', '`report` is in the `admin` list, so it is a member of the role `orders_admin` with every right on the database. It belongs in the `readonly` list.'),
       10: bi('Строка `report: {}` только создаёт пользователя. Права на базу ему дают роли в `databases`.', 'The line `report: {}` only creates the user. The roles in `databases` give it rights on the database.'),
       17: bi('Пустой список `readonly` ничего не даёт и не отнимает. Право на запись пришло из другой строки.', 'An empty `readonly` list gives and takes nothing. The right to write came from another line.'),
-      15: bi('`web` и должен писать: сервис заказов работает под ним.', '`web` is meant to write: the order service runs as it.'),
+      15: bi('`web` и должен писать, потому что сервис заказов работает под ним.', '`web` is meant to write: the order service runs as it.'),
     },
     concepts: ['cozy.pg-users'],
   },
@@ -66,7 +66,7 @@ spec:
     'cozy.q.c1-m3f-revoked',
     bi(`Утром сервис заказов перестал открывать новые соединения с базой, хотя старые соединения работают. Дежурный выполнил две команды. Что произошло?\n\n\`\`\`\n${REVOKED}\n\`\`\``, `In the morning the order service stopped opening new connections to the database, although the old ones keep working. The on-call engineer ran two commands. What happened?\n\n\`\`\`\n${REVOKED}\n\`\`\``),
     options(
-      [bi('Пароль `web` отозвали, а сервис всё ещё работает под `web`: его нужно перевести на `web2`, у которого есть выданный пароль', 'The password of `web` was revoked while the service still runs as `web`: it has to be moved to `web2`, which has a minted password'), bi('Состояние `Revoked` значит, что в базе у `web` случайный пароль, которого никто не знает. Открытые соединения проверку пароля уже прошли, а каждое новое получает отказ.', 'The state `Revoked` means that `web` has a random password in the database that nobody knows. Open connections have already passed the password check, while every new one is refused.')],
+      [bi('Сервис всё ещё входит под `web`, а пароль `web` отозван', 'The service still signs in as `web`, whose password was revoked'), bi('Состояние `Revoked` значит, что в базе у `web` случайный пароль, которого никто не знает. Открытые соединения проверку пароля уже прошли, а каждое новое получает отказ, поэтому сервис нужно перевести на `web2`, у которого есть выданный пароль.', 'The state `Revoked` means that `web` has a random password in the database that nobody knows. Open connections have already passed the password check, while every new one is refused, so the service has to move to `web2`, which has a minted password.')],
       [bi('База потеряла основной экземпляр, и сервис ждёт переключения', 'The database lost its primary, and the service waits for the failover'), bi('При отказе основного экземпляра ошибка была бы о соединении с сервером. Здесь сервер ответил и отказал в пароле.', 'With a lost primary the error would be about the connection to the server. Here the server answered and refused the password.')],
       [bi('Пользователя `web` удалили из `spec.users`', 'The user `web` was removed from `spec.users`'), bi('Тогда исчез бы и Credential `postgres-orders.web`, а он есть в списке.', 'Then the Credential `postgres-orders.web` would be gone too, and it is in the list.')],
     ),
@@ -77,9 +77,9 @@ spec:
     kind: 'match',
     prompt: bi('Сопоставьте состояние Credential с тем, кто может войти в базу под этим пользователем.', 'Match each Credential state with who can sign in to the database as this user.'),
     pairs: [
-      { id: 'notissued', left: 'NotIssued', right: bi('никто: пароль случайный и никому не показан', 'nobody: the password is random and shown to nobody') },
+      { id: 'notissued', left: 'NotIssued', right: bi('никто, потому что пароль случайный и никому не показан', 'nobody: the password is random and shown to nobody') },
       { id: 'minted', left: 'Minted', right: bi('тот, кто получил пароль в ответе на последний `mint`', 'whoever got the password in the reply to the last `mint`') },
-      { id: 'revoked', left: 'Revoked', right: bi('никто из новых: прежний пароль отозван, но открытые сессии работают', 'no new login: the previous password is revoked, but open sessions keep working') },
+      { id: 'revoked', left: 'Revoked', right: bi('новых входов нет, потому что прежний пароль отозван, но открытые сессии работают', 'no new login: the previous password is revoked, but open sessions keep working') },
     ],
     explain: bi('Во всех трёх состояниях пароль хранится только как проверочное значение. Различаются они тем, получил ли кто-нибудь сам пароль и не был ли он отозван.', 'In all three states the password is stored only as a verifier. They differ in whether anyone received the password itself and whether it was revoked.'),
     concepts: ['cozy.credential'],
@@ -91,9 +91,9 @@ spec:
     template: 'kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/___ -f credential-request.json',
     answers: ['postgres-orders.web/revoke'],
     misconceptions: [
-      { match: 'web2/', why: bi('Под `web2` сейчас работает сервис: отзыв этого пароля оставит его без новых соединений.', 'The service runs as `web2` now: revoking this password leaves it without new connections.') },
+      { match: 'web2/', why: bi('Под `web2` сейчас работает сервис, и отзыв этого пароля оставит его без новых соединений.', 'The service runs as `web2` now: revoking this password leaves it without new connections.') },
       { match: 'web/mint', why: bi('`mint` выдаст `web` новый пароль. Чтобы пароль не достался никому, нужен `revoke`.', '`mint` issues a new password for `web`. To leave the password with nobody, you need `revoke`.') },
-      { match: '^\\s*web/', why: bi('Credential называется по релизу базы: имя начинается с `postgres-orders.`.', 'A Credential is named after the database’s release: its name starts with `postgres-orders.`.') },
+      { match: '^\\s*web/', why: bi('Credential называется по релизу базы, поэтому его имя начинается с `postgres-orders.`.', 'A Credential is named after the database’s release: its name starts with `postgres-orders.`.') },
     ],
     explain: bi('После `revoke` в базе у `web` случайный пароль, которого платформа никому не показывает, а Credential переходит в состояние `Revoked`. Ответ на этот запрос пароля не содержит.', 'After `revoke` the user `web` has a random password in the database that the platform shows to nobody, and the Credential moves to the state `Revoked`. The reply to this request holds no password.'),
     concepts: ['cozy.credential'],
@@ -137,7 +137,7 @@ export const m3Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле команда «Заказы» настроила доступ к своей базе. Пользователей она перечисляет в `spec.users`, а права на базу даёт ролями `admin` и `readonly` в `spec.databases`. Пароль каждого пользователя выдаёт Credentials API: запрос `mint` показывает новый пароль один раз и заменяет прежний, `revoke` оставляет пользователя со случайным паролем, а состояние Credential говорит, кто вообще может войти. PostgreSQL проверяет пароль только при входе, поэтому пароль меняют через второго пользователя: выпускают ему пароль, записывают в Secret сервиса, перезапускают поды и только потом отзывают старый. При отказе основного экземпляра сервис около минуты не может открыть новые соединения через `-rw`, а потом попадает на новый основной экземпляр по тому же адресу, и команда знает, сколько записей стоил такой отказ. Тест ниже проверяет всё это вместе, а следующий модуль знакомит с другими базами данных каталога.',
+      'В этом модуле команда «Заказы» настроила доступ к своей базе. Пользователей она перечисляет в `spec.users`, а права на базу даёт ролями `admin` и `readonly` в `spec.databases`. Пароль каждого пользователя выдаёт Credentials API: запрос `mint` показывает новый пароль один раз и заменяет прежний, `revoke` оставляет пользователя со случайным паролем, а состояние Credential говорит, кто вообще может войти. PostgreSQL проверяет пароль только при входе, поэтому пароль меняют через второго пользователя: выдают ему пароль, записывают в Secret сервиса, перезапускают поды и только потом отзывают старый. При отказе основного экземпляра сервис около минуты не может открыть новые соединения через `-rw`, а потом попадает на новый основной экземпляр по тому же адресу, и команда знает, сколько записей стоил такой отказ. Тест ниже проверяет всё это вместе, а следующий модуль знакомит с другими базами данных каталога.',
       'In this module the Orders team set up access to its database. It lists users in `spec.users` and grants rights on the database with the `admin` and `readonly` roles in `spec.databases`. The Credentials API issues every user’s password: a `mint` request shows the new password once and replaces the previous one, `revoke` leaves the user with a random password, and the Credential’s state tells who can sign in at all. PostgreSQL checks the password only at login, so the password is changed through a second user: a password is minted for it and written into the service’s Secret, the pods restart, and only then is the old one revoked. When the primary fails, the service cannot open new connections through `-rw` for about a minute and then reaches the new primary at the same address, and the team knows how many writes such a failure cost. The quiz below checks all of this together, and the next module introduces the other databases of the catalog.',
       'review',
     ),
