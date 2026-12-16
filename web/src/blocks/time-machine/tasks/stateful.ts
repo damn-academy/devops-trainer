@@ -82,7 +82,9 @@ ${apiVersion === 'apps/v1' ? `  selector:
       app: db
 ` : ''}  template:
     metadata:
-      labels:
+${kind === 'PetSet' ? `      annotations:
+        pod.alpha.kubernetes.io/initialized: "true"
+` : ''}      labels:
         app: db
     spec:
       containers:
@@ -179,12 +181,12 @@ export const STATEFUL: Task = {
       version: 'v1.3',
       title: bi('PetSet в apps/v1alpha1', 'PetSet in apps/v1alpha1'),
       explain: bi(
-        'Контроллер репликации создаёт одинаковые поды со случайными именами, а базе данных нужны копии, которые различаются. PetSet из группы apps/v1alpha1 даёт копиям постоянные имена db-0 и db-1, запускает их по порядку и по шаблону volumeClaimTemplates создаёт каждой свою заявку, data-db-0 и data-db-1. Заявка переживает под, поэтому пересозданный db-0 получает тот же диск. Сервис db без адреса (clusterIP: None) даёт каждой копии собственное имя в DNS кластера. Выделять диски автоматически узлы песочницы не умеют, поэтому тома pv-0 и pv-1 созданы заранее.',
-        'A replication controller creates identical pods with random names, while a database needs copies that differ. PetSet from the apps/v1alpha1 group gives the copies the stable names db-0 and db-1, starts them in order and, from the volumeClaimTemplates template, creates a claim for each of them, data-db-0 and data-db-1. A claim outlives its pod, so a recreated db-0 gets the same disk. The headless db service (clusterIP: None) gives every copy a name of its own in the cluster DNS. The sandbox nodes cannot provision disks automatically, so the pv-0 and pv-1 volumes are created in advance.',
+        'Контроллер репликации создаёт одинаковые поды со случайными именами, а базе данных нужны копии, которые различаются. PetSet из группы apps/v1alpha1 даёт копиям постоянные имена db-0 и db-1, запускает их по порядку и по шаблону volumeClaimTemplates создаёт каждой свою заявку, data-db-0 и data-db-1. Заявка переживает под, поэтому пересозданный db-0 получает тот же диск. Сервис db без адреса (clusterIP: None) даёт каждой копии собственное имя в DNS кластера. Следующую копию PetSet запускает, только когда у готовой предыдущей стоит аннотация pod.alpha.kubernetes.io/initialized: "true", поэтому она записана в шаблон пода. Выделять диски автоматически узлы песочницы не умеют, поэтому тома pv-0 и pv-1 созданы заранее.',
+        'A replication controller creates identical pods with random names, while a database needs copies that differ. PetSet from the apps/v1alpha1 group gives the copies the stable names db-0 and db-1, starts them in order and, from the volumeClaimTemplates template, creates a claim for each of them, data-db-0 and data-db-1. A claim outlives its pod, so a recreated db-0 gets the same disk. The headless db service (clusterIP: None) gives every copy a name of its own in the cluster DNS. PetSet starts the next copy only once the previous one is ready and carries the annotation pod.alpha.kubernetes.io/initialized: "true", so the annotation is written into the pod template. The sandbox nodes cannot provision disks automatically, so the pv-0 and pv-1 volumes are created in advance.',
       ),
-      // verified: false. No v1.3 build yet; the fields come from the tag's
-      // pkg/apis/apps/v1alpha1/types.go, and apps/v1alpha1 is enabled by
-      // default in pkg/master/master.go of v1.3.0.
+      // The fields come from the tag's pkg/apis/apps/v1alpha1/types.go; the
+      // annotation is required by isHealthy in pkg/controller/petset/pet.go of
+      // v1.3.0 and v1.4.0 (v1.5 only honours it when set to false).
       files: [dbYaml([pvs(null), headless, set('PetSet', 'apps/v1alpha1', null)])],
       commands: [
         { cmd: 'kubectl create -f ~/db.yaml', goal: 'running', note: bi('создаёт тома, сервис db и PetSet с двумя копиями', 'creates the volumes, the db service and a PetSet with two copies') },
