@@ -13,7 +13,7 @@
 // type control-plane has minReplicas 1, so WorkloadsReady turns False), and a
 // worker machine goes down (the node turns NotReady, the cluster front moves
 // the pods, and the MachineHealthCheck replaces the machine after 5 minutes of
-// Ready=Unknown). Facts: packages/apps/kubernetes (README, values.yaml:
+// Ready=Unknown; in a pool of one the check never acts, maxUnhealthy 50% rounds down to zero, and KubeVirt restarts the VM, runStrategy Always). Facts: packages/apps/kubernetes (README, values.yaml:
 // controlPlane.replicas 2, etcd.replicas 3, templates/cluster.yaml: the
 // WorkloadMonitor with replicas 2 and minReplicas 1), packages/apps/
 // kubernetes-nodes (values: readyUnknownTimeout 5m, readyFalseTimeout 10m,
@@ -161,15 +161,26 @@ export function twoRun(p: Params, broken: Set<string>): Frame<TwoState>[] {
         'Через несколько минут контроллеры кластера front считают узел потерянным, и Deployment `web` создаёт замену подам, но других узлов в группе нет. Новые поды остаются в состоянии Pending, и сайт не отвечает, пока не появится новый узел.',
         'A few minutes later the controllers of cluster front treat the node as lost, and the Deployment `web` creates replacement pods, but the pool has no other nodes. The new pods stay Pending, and the site does not answer until a new node appears.',
       ), others > 0 ? 'pod' : 'pending', { pods: moved });
-    const nodesNew: (NodeState | null)[] = nodes0.map((s, i) => (i === 0 ? 'new' : s));
-    push('mhc', cap(
-      'Узел пять минут не отвечает, и MachineHealthCheck группы удаляет его машину. Cluster API создаёт новую виртуальную машину, она загружает Talos и регистрируется в кластере front новым узлом.',
-      'The node has not answered for five minutes, so the pool’s MachineHealthCheck deletes its machine. Cluster API creates a new virtual machine, which boots Talos and registers in cluster front as a new node.',
-    ), 'capi', { vms: nodes0.map(() => true), nodes: nodesNew });
-    push('rejoin', others > 0
-      ? cap('Поды `web` остаются там, куда их переложил скедулер кластера front, а на новый узел попадут поды, которые команда создаст потом.', 'The pods of `web` stay where the scheduler of cluster front moved them, and the pods the team creates later will land on the new node.')
-      : cap('Скедулер кластера front ставит на новый узел поды, которые ждали в Pending, и сайт снова отвечает.', 'The scheduler of cluster front puts the pods that waited in Pending on the new node, and the site answers again.'),
-      'pod', { pods: others > 0 ? moved : spread(web, nodesNew.map((x) => (x ? 'ready' : null))) });
+    // MachineHealthCheck remediates only while the unhealthy count is at or
+    // below maxUnhealthy scaled to the pool and rounded down: "50%" of one
+    // machine is zero, so a pool of one is never remediated (kubernetes-nodes
+    // values.yaml, maxUnhealthy). The worker VM has runStrategy Always
+    // (templates/nodegroup.yaml), so KubeVirt starts it again and the same
+    // node comes back.
+    if (others > 0) {
+      const nodesNew: (NodeState | null)[] = nodes0.map((s, i) => (i === 0 ? 'new' : s));
+      push('mhc', cap(
+        'Узел пять минут не отвечает, и MachineHealthCheck группы удаляет его машину. Cluster API создаёт новую виртуальную машину, она загружает Talos и регистрируется в кластере front новым узлом.',
+        'The node has not answered for five minutes, so the pool’s MachineHealthCheck deletes its machine. Cluster API creates a new virtual machine, which boots Talos and registers in cluster front as a new node.',
+      ), 'capi', { vms: nodes0.map(() => true), nodes: nodesNew });
+      push('rejoin', cap('Поды `web` остаются там, куда их переложил скедулер кластера front, а на новый узел попадут поды, которые команда создаст потом.', 'The pods of `web` stay where the scheduler of cluster front moved them, and the pods the team creates later will land on the new node.'), 'pod', { pods: moved });
+    } else {
+      push('mhc', cap(
+        'MachineHealthCheck в группе из одной машины замену не запускает: порог `maxUnhealthy` в 50% от одной машины округляется до нуля. Машину возвращает KubeVirt, потому что у неё стоит `runStrategy: Always`: он запускает её снова, она загружает Talos и возвращается в кластер front тем же узлом.',
+        'The MachineHealthCheck does not replace anything in a pool of one machine: the `maxUnhealthy` threshold of 50% of one machine rounds down to zero. KubeVirt brings the machine back, because it has `runStrategy: Always`: KubeVirt starts it again, it boots Talos and returns to cluster front as the same node.',
+      ), 'capi', { vms: nodes0.map(() => true), nodes: nodes0 });
+      push('rejoin', cap('Скедулер кластера front ставит на вернувшийся узел поды, которые ждали в Pending, и сайт снова отвечает.', 'The scheduler of cluster front puts the pods that waited in Pending on the returned node, and the site answers again.'), 'pod', { pods: spread(web, nodes0) });
+    }
   }
   return out;
 }
@@ -410,15 +421,15 @@ export const twoScene: Scene<TwoState> = {
     },
     {
       id: 'worker-one',
-      prompt: bi('В группе front-workers одна машина, и она выключилась. Control plane кластера front работает. Когда сайт снова ответит?', 'The pool front-workers has one machine, and it went down. The control plane of cluster front works. When will the site answer again?'),
+      prompt: bi('В группе front-workers одна машина, и она выключилась. Control plane кластера front работает, а `maxUnhealthy` у группы по умолчанию равен 50%. Когда сайт снова ответит?', 'The pool front-workers has one machine, and it went down. The control plane of cluster front works, and the pool’s `maxUnhealthy` is the default 50%. When will the site answer again?'),
       options: [
-        { id: 'new-node', text: bi('Когда MachineHealthCheck заменит машину и новый узел примет поды', 'When the MachineHealthCheck replaces the machine and the new node takes the pods') },
+        { id: 'restart', text: bi('Когда KubeVirt снова запустит машину и её узел вернётся в кластер', 'When KubeVirt starts the machine again and its node returns to the cluster') },
+        { id: 'new-node', text: bi('Когда MachineHealthCheck заменит машину новой', 'When the MachineHealthCheck replaces the machine with a new one') },
         { id: 'soon', text: bi('Через несколько секунд: Deployment сразу создаст поды заново', 'In a few seconds: the Deployment recreates the pods at once') },
-        { id: 'never', text: bi('Только после того, как команда закажет группу узлов заново', 'Only after the team orders the node pool again') },
       ],
       trigger: (c, p) => c.kind === 'break' && c.id === 'worker' && c.on && Number(p.workers) <= 1,
-      resolve: (frames) => (frames.find((f) => f.id === 'evict')?.state.pods.some((n) => n < 0) ? 'new-node' : 'soon'),
-      why: bi('Новым подам некуда встать, пока в кластере нет готового узла. Поэтому для сервиса, который должен переживать отказ машины, в группе держат хотя бы две машины.', 'The new pods have nowhere to go while the cluster has no ready node. That is why a pool behind a service that must survive a machine failure keeps at least two machines.'),
+      resolve: (frames) => (frames.find((f) => f.id === 'evict')?.state.pods.some((n) => n < 0) ? (frames.find((f) => f.id === 'mhc')?.state.nodes[0] === 'new' ? 'new-node' : 'restart') : 'soon'),
+      why: bi('Новым подам некуда встать, пока в кластере нет готового узла, а MachineHealthCheck в группе из одной машины не срабатывает: 50% от одной машины округляется до нуля. Поэтому для сервиса, который должен переживать отказ машины, в группе держат хотя бы две машины.', 'The new pods have nowhere to go while the cluster has no ready node, and the MachineHealthCheck does not act in a pool of one machine: 50% of one machine rounds down to zero. That is why a pool behind a service that must survive a machine failure keeps at least two machines.'),
     },
   ],
   cards: {

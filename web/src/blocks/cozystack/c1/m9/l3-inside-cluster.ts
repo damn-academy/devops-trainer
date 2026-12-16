@@ -1,0 +1,140 @@
+// Module 9, lesson 3 «Внутри своего кластера». The kubeconfig of cluster
+// front from tenantsecrets (NOTES.txt of the kubernetes chart: secret
+// `<release>-admin-kubeconfig`, key `super-admin.conf`; the four keys of the
+// Kamaji admin kubeconfig), choosing the cluster with --kubeconfig, KUBECONFIG
+// and contexts, administrator rights inside the cluster against the rights of
+// a tenant (golden 09-access-levels.txt), and the cluster addons: always on
+// (cilium, coredns, metrics-server, and the CSI driver on LINSTOR storage)
+// and turned on with `enabled: true` (ingress-nginx, cert-manager, Gateway
+// API, monitoring agents, Velero, GPU Operator). Facts:
+// packages/apps/kubernetes (NOTES.txt, values.yaml addons,
+// templates/helmreleases/*.yaml: conditions and target namespaces).
+
+// Node names in the printed `get nodes` are illustrative: Cluster API
+// generates the suffixes from the MachineDeployment kubernetes-front-workers.
+
+import { bi } from '../../../../core/i18n';
+import type { QuizItem } from '../../../../core/types';
+import { S, figure, lesson, mcq, more, options, quiz, src, summary, text } from './shared';
+
+export const INSIDE_CLUSTER_QUIZ: QuizItem[] = [
+  {
+    id: 'cozy.q.c1-m9-kubeconfig',
+    kind: 'fill-command',
+    prompt: bi('Допишите команду, которая сохраняет kubeconfig кластера front тенанта academy в файл `front.kubeconfig`.', 'Complete the command that saves the kubeconfig of cluster front of tenant academy to the file `front.kubeconfig`.'),
+    template: "kubectl get tenantsecret -n tenant-academy ___ -o jsonpath='{.data.super-admin\\.conf}' | base64 -d > front.kubeconfig",
+    answers: ['kubernetes-front-admin-kubeconfig'],
+    misconceptions: [
+      { match: '^front-admin-kubeconfig$', why: bi('Имя секрета начинается с имени релиза приложения, а релиз кластера front называется `kubernetes-front`.', 'The secret’s name starts with the name of the application’s release, and the release of cluster front is called `kubernetes-front`.') },
+      { match: 'kubeconfig-tenant-academy', why: bi('Этот секрет даёт доступ к кластеру платформы от имени тенанта, а не к кластеру front.', 'This secret gives access to the platform cluster on behalf of the tenant, not to cluster front.') },
+      { match: '^kubernetes-front$', why: bi('Так называется релиз кластера, а секрет с kubeconfig получает к этому имени окончание `-admin-kubeconfig`.', 'That is the name of the cluster’s release, and the secret with the kubeconfig adds the ending `-admin-kubeconfig` to it.') },
+    ],
+    concepts: ['cozy.cluster-kubeconfig', 'cozy.tenantsecrets'],
+  } as QuizItem,
+  {
+    id: 'cozy.q.c1-m9-rights',
+    kind: 'multi',
+    prompt: bi('Разработчик команды «Заказы» работает с kubeconfig кластера front из `super-admin.conf`. Что он может сделать этим файлом? Отметьте все верные варианты.', 'A developer of the Orders team works with the kubeconfig of cluster front from `super-admin.conf`. What can they do with this file? Select all that apply.'),
+    options: [
+      { id: 'logs', text: bi('прочитать журнал пода `web` командой `kubectl logs`', 'read the log of a pod of `web` with `kubectl logs`'), correct: true, why: bi('В своём кластере команда — администратор, и журналы подов ей доступны.', 'The team is an administrator in its own cluster, and pod logs are open to it.') },
+      { id: 'crd', text: bi('поставить оператор со своими CRD', 'install an operator with its own CRDs'), correct: true, why: bi('Создавать CRD, пространства имён и роли может администратор кластера.', 'A cluster administrator may create CRDs, namespaces and roles.') },
+      { id: 'exec', text: bi('выполнить команду в поде `web` через `kubectl exec`', 'run a command in a pod of `web` with `kubectl exec`'), correct: true, why: bi('В пространстве имён тенанта в кластере платформы exec запрещён всем уровням доступа, а в своём кластере команде он разрешён.', 'In the tenant’s namespace of the platform cluster exec is forbidden to every access level, while in its own cluster the team may use it.') },
+      { id: 'cp', text: bi('добавить флаг процессу kube-apiserver, отредактировав его под', 'add a flag to the kube-apiserver process by editing its pod'), why: bi('Под kube-apiserver работает в кластере платформы, и в кластере front его не видно. Флаги задают через значения приложения, например `controlPlane.apiServer.extraArgs`.', 'The kube-apiserver pod runs in the platform cluster and is not visible in cluster front. Flags are set through the application’s values, such as `controlPlane.apiServer.extraArgs`.') },
+      { id: 'quota', text: bi('увеличить квоту тенанта academy', 'raise the quota of tenant academy'), why: bi('Квота тенанта хранится в кластере платформы, и менять её может только администратор платформы, как вы видели в модуле 1.', 'The tenant quota is in the platform cluster, and only the platform administrator can change it, as you saw in module 1.') },
+    ],
+    concepts: ['cozy.cluster-kubeconfig', 'cozy.tenant-kubernetes'],
+  } as QuizItem,
+  mcq(
+    'cozy.q.c1-m9-addon',
+    bi('Команде нужен cert-manager в кластере front. Она может поставить его своим чартом или включить в приложении `front` поле `addons.certManager.enabled: true`. Чем второй путь отличается от первого?', 'The team needs cert-manager in cluster front. It can install it with a chart of its own or turn on the field `addons.certManager.enabled: true` in application `front`. How does the second way differ from the first?'),
+    options(
+      [bi('Дополнение ставит и обновляет платформа вместе с кластером, а свой чарт команда обновляет сама', 'The platform installs and upgrades the addon together with the cluster, while the team upgrades its own chart itself'), bi('Дополнение — HelmRelease в кластере платформы, которым управляет Cozystack, поэтому его версия следует за версией платформы.', 'An addon is a HelmRelease in the platform cluster that Cozystack manages, so its version follows the platform’s version.')],
+      [bi('Дополнение работает в кластере платформы, а не в кластере front', 'The addon runs in the platform cluster, not in cluster front'), bi('Программы дополнения работают внутри кластера front, в пространстве имён вроде `cozy-cert-manager`; в кластере платформы находится только HelmRelease, который их ставит.', 'The addon’s programs run inside cluster front, in a namespace such as `cozy-cert-manager`; only the HelmRelease that installs them is in the platform cluster.')],
+      [bi('Своим чартом cert-manager в кластер front поставить нельзя', 'cert-manager cannot be installed into cluster front with a chart of your own'), bi('В своём кластере команда — администратор и может поставить любой чарт, но обновлять его тогда будет сама.', 'The team is an administrator in its own cluster and may install any chart, but then it upgrades the chart itself.')],
+    ),
+    ['cozy.cluster-addons'],
+  ),
+];
+
+const GET_KUBECONFIG = `$ kubectl get tenantsecrets -n tenant-academy | grep front
+kubernetes-front-admin-kubeconfig   Opaque   12m
+$ kubectl get tenantsecret -n tenant-academy kubernetes-front-admin-kubeconfig \\
+    -o jsonpath='{.data.super-admin\\.conf}' | base64 -d > front.kubeconfig
+$ kubectl --kubeconfig front.kubeconfig get nodes
+NAME                                        STATUS   ROLES    AGE   VERSION
+kubernetes-front-workers-7b9f6-k2x4q        Ready    <none>   9m    v1.35.6
+kubernetes-front-workers-7b9f6-p8m3z        Ready    <none>   9m    v1.35.6`;
+
+const ADDONS = `spec:
+  addons:
+    ingressNginx:
+      enabled: false
+      exposeMethod: Proxied
+      hosts: []
+    certManager:
+      enabled: false
+    gatewayAPI:
+      enabled: false
+    monitoringAgents:
+      enabled: false
+    velero:
+      enabled: false
+    gpuOperator:
+      enabled: false`;
+
+export const insideCluster = lesson({
+  slug: 'inside-cluster',
+  title: bi('Внутри своего кластера', 'Inside your own cluster'),
+  summary: bi(
+    'Урок показывает, как команда попадает в свой кластер: читает kubeconfig из `tenantsecrets`, выбирает кластер для kubectl файлом, переменной KUBECONFIG или контекстом и работает в нём с правами администратора. Отдельно он объясняет, какие программы платформа ставит в кластер сама, а какие команда включает дополнениями.',
+    'The lesson shows how a team gets into its own cluster: it reads the kubeconfig from `tenantsecrets`, picks the cluster for kubectl with a file, the KUBECONFIG variable or a context, and works in it with administrator rights. It also explains which programs the platform installs into the cluster itself and which ones the team turns on as addons.',
+  ),
+  introduces: ['cozy.cluster-addons'],
+  uses: ['cozy.cluster-kubeconfig', 'cozy.tenantsecrets', 'cozy.tenant-kubeconfig', 'cozy.tenant-kubernetes', 'cozy.tenant-quota', 'cozy.application', 'k8s.kubeconfig', 'k8s.rbac', 'k8s.namespace', 'k8s.addon', 'k8s.node', 'k8s.pod'],
+  minutes: 20,
+  sources: src([S.kubernetesApp, S.kubernetesReadme, S.kubernetesValues, S.kubernetesAddons, S.kubeconfig, S.kubectlLogs]),
+  sections: [
+    text(
+      'hook',
+      'Кластер `front` готов, но kubectl на ноутбуке разработчика по-прежнему смотрит в кластер платформы и видит там только приложения тенанта academy. Чтобы команда начала работать в своём кластере, ей нужен файл доступа к нему и привычка всегда понимать, в какой из двух кластеров уходит команда: `kubectl delete`, отправленный не туда, обойдётся дорого. Урок показывает, где взять этот файл, как переключаться между кластерами и что команде можно в своём кластере.',
+      'Cluster `front` is ready, but kubectl on a developer’s laptop still looks at the platform cluster and sees only the applications of tenant academy there. For the team to start working in its own cluster, it needs the cluster’s access file and the habit of always knowing which of the two clusters a command goes to: a `kubectl delete` sent to the wrong one costs a lot. The lesson shows where to get this file, how to switch between the clusters, and what the team may do in its own cluster.',
+      'hook',
+    ),
+    text(
+      'secret',
+      'Платформа хранит [[cozy.cluster-kubeconfig|kubeconfig кластера]] в секрете `kubernetes-front-admin-kubeconfig`: к имени кластера она добавляет приставку `kubernetes-`, как у всех объектов приложения, и окончание `-admin-kubeconfig`. Читать обычные секреты тенанта не может никто из команды, поэтому этот секрет отдаёт [[cozy.tenantsecrets|tenantsecrets]], с уровня доступа `use` и выше. В секрете четыре файла. Файлы с окончанием `.conf` ведут к API-серверу по внешнему адресу, а файлы с окончанием `.svc` — по внутреннему адресу в кластере платформы, и команде на ноутбуке они не подойдут. Подсказка, которую чарт приложения печатает после установки, предлагает `super-admin.conf`, и курс берёт его же.',
+      'The platform keeps the [[cozy.cluster-kubeconfig|cluster kubeconfig]] in the secret `kubernetes-front-admin-kubeconfig`: it adds the prefix `kubernetes-` to the cluster’s name, as with every object of the application, and the ending `-admin-kubeconfig`. Nobody on the team can read the tenant’s ordinary secrets, so this secret comes through [[cozy.tenantsecrets|tenantsecrets]], from the access level `use` upwards. The secret holds four files. The files ending in `.conf` lead to the API server at its external address, while those ending in `.svc` use an internal address in the platform cluster and will not work on a team member’s laptop. The note the application’s chart prints after installation suggests `super-admin.conf`, and the course uses it too.',
+    ),
+    figure('get-kubeconfig', GET_KUBECONFIG),
+    quiz('check-kubeconfig', 'cozy.q.c1-m9-kubeconfig'),
+    text(
+      'contexts',
+      'С двумя кластерами каждая команда kubectl должна знать, куда она идёт. Флаг `--kubeconfig front.kubeconfig` выбирает файл для одной команды. Переменная `KUBECONFIG=front.kubeconfig` выбирает его для всех команд в этом окне терминала, пока вы её не сбросите. Внутри файла kubectl берёт контекст, то есть пару из кластера и пользователя, который назван в поле `current-context`; посмотреть его можно командой `kubectl config current-context`, а флаг `--context` выбирает другой контекст того же файла. В лабораторных курса строка над консолью показывает, какой контекст сейчас выбран, а на рабочем ноутбуке ту же роль играет приглашение оболочки с именем контекста.',
+      'With two clusters, every kubectl command has to know where it goes. The flag `--kubeconfig front.kubeconfig` picks the file for one command. The variable `KUBECONFIG=front.kubeconfig` picks it for every command in that terminal window until you unset it. Inside the file kubectl takes the context, that is, the pair of a cluster and a user, named in the field `current-context`; `kubectl config current-context` shows it, and the flag `--context` picks another context of the same file. In the course labs the bar above the console shows which context is selected, and on a work laptop a shell prompt with the context’s name does the same job.',
+    ),
+    text(
+      'rights',
+      'В кластере front команда — администратор, и это меняет почти всё, что вы знали о правах из модуля 1. Команда создаёт пространства имён и роли, ставит CRD и операторы, читает журналы подов командой `kubectl logs` и выполняет в подах команды через `kubectl exec`. Граница проходит по control plane: поды kube-apiserver, controller-manager и скедулера работают в кластере платформы и в кластере front не видны. Их настройки команда меняет через значения приложения `front`, например `controlPlane.apiServer.extraArgs`, а квоту тенанта по-прежнему поднимает только администратор платформы.',
+      'In cluster front the team is an administrator, and that changes almost everything you learned about rights in module 1. The team creates namespaces and roles, installs CRDs and operators, reads pod logs with `kubectl logs` and runs commands in pods with `kubectl exec`. The boundary runs along the control plane: the pods of the kube-apiserver, controller manager and scheduler run in the platform cluster and are not visible in cluster front. The team changes their settings through the values of application `front`, such as `controlPlane.apiServer.extraArgs`, and the tenant quota is still raised only by the platform administrator.',
+    ),
+    quiz('check-rights', 'cozy.q.c1-m9-rights'),
+    text(
+      'addons',
+      'Пустой кластер не так уж пуст. Платформа всегда ставит в него Cilium, который связывает поды сетью, CoreDNS, который отвечает на имена сервисов, и metrics-server, по данным которого работают `kubectl top` и автомасштабирование подов. На хранилище LINSTOR платформа ставит ещё драйвер CSI, через который PVC кластера получают тома из хранилища платформы. Остальное — [[cozy.cluster-addons|дополнения кластера]], которые команда включает в поле `addons` приложения `front`: ingress-nginx, cert-manager, Gateway API, агенты мониторинга, Velero для резервных копий и GPU Operator. Каждое дополнение платформа ставит в своё пространство имён кластера, например cert-manager в `cozy-cert-manager`, и обновляет его вместе с кластером.',
+      'An empty cluster is not quite empty. The platform always installs Cilium, which connects the pods over the network, CoreDNS, which answers service names, and metrics-server, whose data drives `kubectl top` and pod autoscaling. On LINSTOR storage the platform also installs a CSI driver, through which the cluster’s PVCs get volumes from the platform’s storage. Everything else is a [[cozy.cluster-addons|cluster addon]] that the team turns on in the field `addons` of application `front`: ingress-nginx, cert-manager, Gateway API, monitoring agents, Velero for backups and the GPU Operator. The platform installs each addon into a namespace of its own in the cluster, such as `cozy-cert-manager` for cert-manager, and upgrades it together with the cluster.',
+    ),
+    figure('addons', ADDONS),
+    quiz('check-addon', 'cozy.q.c1-m9-addon'),
+    ...more(
+      text(
+        'addon-values',
+        'У большинства дополнений есть поле `valuesOverride`: в него команда кладёт значения Helm, которые платформа передаст чарту дополнения поверх своих. Так меняют, например, число реплик контроллера ingress-nginx или ресурсы агентов мониторинга. Дополнение ingress-nginx вы включите в модуле 10, когда будете публиковать фронтенд наружу.',
+        'Most addons have the field `valuesOverride`: the team puts Helm values into it, and the platform passes them to the addon’s chart on top of its own. This is how you change, for example, the number of ingress-nginx controller replicas or the resources of the monitoring agents. You will turn on the ingress-nginx addon in module 10, when you publish the frontend.',
+      ),
+    ),
+    summary(
+      'kubeconfig своего кластера команда читает через `tenantsecrets` из секрета `kubernetes-<кластер>-admin-kubeconfig`, ключ `super-admin.conf`. Кластер для kubectl выбирают флагом `--kubeconfig`, переменной KUBECONFIG или контекстом, и лучше всегда видеть, какой выбран сейчас. В своём кластере команда — администратор, а control plane и квота остаются за платформой. Cilium, CoreDNS и metrics-server работают в кластере всегда, а ingress-nginx, cert-manager и другие дополнения команда включает полем `enabled: true`, и платформа обновляет их вместе с кластером.',
+      'A team reads its cluster’s kubeconfig through `tenantsecrets` from the secret `kubernetes-<cluster>-admin-kubeconfig`, key `super-admin.conf`. The cluster for kubectl is picked with the flag `--kubeconfig`, the KUBECONFIG variable or a context, and it is best to always see which one is selected. In its own cluster the team is an administrator, while the control plane and the quota stay with the platform. Cilium, CoreDNS and metrics-server always run in the cluster, while the team turns on ingress-nginx, cert-manager and other addons with `enabled: true`, and the platform upgrades them together with the cluster.',
+    ),
+  ],
+});
