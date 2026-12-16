@@ -3,7 +3,7 @@
 // 2014 (v0.2), the v1 ReplicationController with kubectl run (v1.0), the
 // Deployment (v1.4, v1.16) and the one-line kubectl create deployment (v1.19).
 // Recorded errors: v0.4 sandbox shell (no kubectl), v1.6 and v1.16 builds
-// (AUTHORING.md). The v1.0 stop is not yet run on a v1.0 build (verified: false).
+// (AUTHORING.md). Every stop is solved on its build by the e2e run of 2026-12-16.
 
 import { bi } from '../../../core/i18n';
 import type { Task, TaskFile } from './types';
@@ -108,7 +108,6 @@ export const REPLICAS: Task = {
       ],
     },
     {
-      // verified: false — no v1.0 build yet; the coordinator runs this stop on v1.0 once build-legacy has it.
       version: 'v1.0',
       title: bi('ReplicationController в API v1 и kubectl run', 'A v1 ReplicationController and kubectl run'),
       explain: bi(

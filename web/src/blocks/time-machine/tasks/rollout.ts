@@ -107,7 +107,6 @@ export const ROLLOUT: Task = {
       ],
     },
     {
-      // verified: false — no v0.9 build yet.
       version: 'v0.9',
       title: bi('kubectl rollingupdate переносит копии на второй контроллер', 'kubectl rollingupdate moves the copies to a second controller'),
       explain: bi(
@@ -197,7 +196,7 @@ export const ROLLOUT: Task = {
       ],
     },
     {
-      // verified: false — no v1.3 build yet; set image and rollout status are read from the v1.3.0 tree.
+      // set image and rollout status: the v1.3.0 tree, and solved on the v1.3 build.
       version: 'v1.3',
       title: bi('kubectl set image и kubectl rollout status', 'kubectl set image and kubectl rollout status'),
       explain: bi(
