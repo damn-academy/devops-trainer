@@ -166,6 +166,40 @@ export function startBackups(env: EmulatorEnv) {
     const cluster = await kube.getOr(apiPath(CNPG, 'clusters', ns, name));
     if (!cluster) return;
     const clusterKey = `${ns}/${name}`;
+    // With E1's real Helm rendering the chart itself writes the Secret, the
+    // ObjectStores, the ScheduledBackup and the Cluster's plugins, bootstrap
+    // and externalClusters (postgres/templates/db.yaml, backup.yaml,
+    // backup-secret.yaml). Writing them here too would leave fields Helm can
+    // no longer prune when backup is switched off. The emulator then only does
+    // what CNPG and the barman-cloud plugin do with the live objects.
+    if (cluster.metadata.annotations?.['meta.helm.sh/release-name'] === name) {
+      const plugin = (cluster.spec?.plugins ?? []).find((p: Obj) => p.name === PLUGIN);
+      const store = plugin && await kube.getOr(apiPath(BARMAN, 'objectstores', ns, plugin.parameters?.barmanObjectName));
+      const recovery = cluster.spec?.bootstrap?.recovery;
+      const external = recovery && (cluster.spec?.externalClusters ?? []).find((e: Obj) => e.name === recovery.source);
+      const recoveryStore = external?.plugin && await kube.getOr(apiPath(BARMAN, 'objectstores', ns, external.plugin.parameters?.barmanObjectName));
+      const live = JSON.stringify([revision, cluster.metadata.generation, store?.metadata?.generation ?? 0, recoveryStore?.metadata?.generation ?? 0]);
+      if (configured.get(hr.metadata.uid) === live) return;
+      const config = store?.spec?.configuration;
+      if (config?.destinationPath) {
+        const location = archiveLocation(config.destinationPath, plugin.parameters?.serverName || name);
+        try { await validate(ns, config, location); archiveDatabase(clusterKey, location); }
+        catch { stopArchiving(clusterKey); }
+        expireDatabaseBackups(clusterKey, Number.parseFloat(store.spec.retentionPolicy || '30d'));
+      } else if (!b.useSystemBucket) stopArchiving(clusterKey);
+      const restoreKey = `${cluster.metadata.uid}/${boot.oldName}/${boot.backupID ?? ''}/${boot.recoveryTime ?? ''}`;
+      if (boot.enabled && !restored.has(restoreKey)) {
+        // The chart has not applied the recovery objects yet: try again on the next pass.
+        if (!recoveryStore?.spec?.configuration) return;
+        const location = archiveLocation(recoveryStore.spec.configuration.destinationPath, external.plugin.parameters?.serverName || boot.oldName);
+        await validate(ns, recoveryStore.spec.configuration, location);
+        await recoverDatabase(`${ns}/${boot.oldName}`, clusterKey, { backupID: boot.backupID, targetTime: boot.recoveryTime, location });
+        recoveryErrors.delete(clusterKey);
+        restored.add(restoreKey);
+      }
+      configured.set(hr.metadata.uid, live);
+      return;
+    }
     const meta = (resourceName: string) => ({ name: resourceName, namespace: ns, ownerReferences: owner(hr) });
     const secretName = b.s3CredentialsSecret?.name || `${name}-s3-creds`;
     const accessKey = b.s3CredentialsSecret?.accessKeyIDKey || 'AWS_ACCESS_KEY_ID';
