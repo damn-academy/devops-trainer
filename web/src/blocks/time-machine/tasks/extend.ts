@@ -98,16 +98,16 @@ const crdGoals: Goal[] = [
 const commands = (list: string) => [
   { cmd: 'kubectl create -f ~/type.yaml', goal: 'type', note: bi('регистрирует новый тип объекта', 'registers the new type of object') },
   { cmd: list, note: bi('показывает зарегистрированные типы', 'lists the registered types') },
-  { cmd: 'kubectl create -f ~/nightly.yaml', goal: 'object', note: bi('создаёт расписание nightly нового типа', 'creates the schedule nightly of the new type') },
+  { cmd: 'kubectl create -f ~/nightly.yaml', goal: 'object', note: bi('создаёт расписание nightly нового типа', 'creates the nightly schedule of the new type') },
   { cmd: 'kubectl get backupschedules', note: bi('kubectl работает с новым типом, как со встроенным', 'kubectl handles the new type like a built-in one') },
 ];
 
 export const EXTEND: Task = {
   id: 'extend',
-  title: bi('Добавить в кластер свой тип объекта', 'Add a type of object of your own to the cluster'),
+  title: bi('Добавить в кластер свой тип объекта', 'Add your own object type to the cluster'),
   situation: bi(
-    'Команда базы данных хочет описывать расписания резервного копирования так же, как Deployment: манифестом, который хранится в кластере и читается командой kubectl get. Нужно научить API-сервер новому типу объекта BackupSchedule и не дать сохранить расписание, которое хранит копии дольше тридцати дней.',
-    'The database team wants to describe backup schedules the way it describes Deployments: as a manifest stored in the cluster and read with kubectl get. The API server has to learn a new type of object, BackupSchedule, and must refuse a schedule that keeps copies longer than thirty days.',
+    'Команда базы данных хочет описывать расписания резервного копирования так же, как Deployment: манифестом, который хранится в кластере и читается командой kubectl get. Нужно научить API-сервер новому типу объекта BackupSchedule и запретить сохранять расписание, по которому копии хранятся дольше тридцати дней.',
+    'The database team wants to describe backup schedules the way it describes Deployments: as a manifest stored in the cluster and read with kubectl get. The API server has to accept a new object type, BackupSchedule, and must refuse a schedule that keeps copies longer than thirty days.',
   ),
   features: ['thirdpartyresource', 'crd', 'crd-validation-openapi', 'crd-validation-cel'],
   stops: [
@@ -115,15 +115,15 @@ export const EXTEND: Task = {
       version: 'v1.2',
       title: bi('ThirdPartyResource, включаемый флагом', 'ThirdPartyResource, turned on by a flag'),
       explain: bi(
-        'До v1.2 новый тип объекта появлялся в API только вместе с изменённым кодом API-сервера, то есть с его собственной сборкой. В v1.2 появился объект ThirdPartyResource: его имя backup-schedule.example.com превращается в ресурс backupschedules группы example.com, и API-сервер хранит такие объекты без всякой схемы. Ресурс по умолчанию выключен, и включает его флаг --runtime-config=extensions/v1beta1/thirdpartyresources=true; сборки v1.2 с этим флагом в песочнице нет.',
-        'Before v1.2 a new type of object reached the API only with modified API server code, that is, a build of your own. v1.2 added the ThirdPartyResource object: its name backup-schedule.example.com becomes the resource backupschedules of the example.com group, and the API server stores such objects without any schema. The resource is off by default and is turned on by the flag --runtime-config=extensions/v1beta1/thirdpartyresources=true; the sandbox has no v1.2 build started with that flag.',
+        'До v1.1 новый тип объекта появлялся в API только вместе с изменённым кодом API-сервера, то есть с его собственной сборкой. Объект ThirdPartyResource появился в v1.1, а в v1.2 его описали в документации: его имя backup-schedule.example.com превращается в ресурс backupschedules группы example.com, и API-сервер хранит такие объекты без всякой схемы. И в v1.1, и в v1.2 ресурс по умолчанию выключен, и включает его флаг --runtime-config=extensions/v1beta1/thirdpartyresources=true; сборки v1.2 с этим флагом в песочнице нет.',
+        'Before v1.1 a new type of object reached the API only with modified API server code, that is, a build of your own. The ThirdPartyResource object appeared in v1.1, and v1.2 documented it: its name backup-schedule.example.com becomes the resource backupschedules of the example.com group, and the API server stores such objects without any schema. In both v1.1 and v1.2 the resource is off by default and is turned on by the flag --runtime-config=extensions/v1beta1/thirdpartyresources=true; the sandbox has no v1.2 build started with that flag.',
       ),
       files: [tpr, nightly],
       commands: commands('kubectl get thirdpartyresources'),
       goals: tprGoals,
       easier: bi(
         'Новый тип объекта больше не требует своей сборки API-сервера: его регистрирует обычный объект в API.',
-        'A new type of object no longer needs a build of the API server of your own: an ordinary API object registers it.',
+        'A new type of object no longer needs your own build of the API server: an ordinary API object registers it.',
       ),
       docs: [
         { label: bi('Расширение API в документации v1.2', 'Extending the API in the v1.2 docs'), url: KB('v1.2.0', 'docs/design/extending-api.md') },
@@ -153,7 +153,7 @@ export const EXTEND: Task = {
       version: 'v1.7',
       title: bi('CustomResourceDefinition в бета-версии', 'CustomResourceDefinition in beta'),
       explain: bi(
-        'В v1.7 ThirdPartyResource заменил объект CustomResourceDefinition (CRD) в группе apiextensions.k8s.io/v1beta1, а в v1.8 ThirdPartyResource удалили. В CRD имя типа, его группа, версия и область действия заданы отдельными полями, а не выводятся из имени объекта, поэтому имя CRD равно имени ресурса во множественном числе с группой: backupschedules.example.com.',
+        'В v1.7 на смену ThirdPartyResource пришёл объект CustomResourceDefinition (CRD) в группе apiextensions.k8s.io/v1beta1, а в v1.8 ThirdPartyResource удалили. В CRD имя типа, его группа, версия и область действия заданы отдельными полями, а не выводятся из имени объекта, поэтому имя CRD равно имени ресурса во множественном числе с группой: backupschedules.example.com.',
         'In v1.7 the CustomResourceDefinition (CRD) object in the apiextensions.k8s.io/v1beta1 group replaced ThirdPartyResource, which was removed in v1.8. A CRD sets the type’s name, group, version and scope in separate fields instead of deriving them from the object’s name, so the CRD is named after the plural resource and its group: backupschedules.example.com.',
       ),
       files: [crdBeta, nightly],
@@ -162,10 +162,10 @@ export const EXTEND: Task = {
       failsBefore: {
         version: 'v1.6',
         cmd: 'kubectl create -f ~/type.yaml',
-        expect: 'the server could not find the requested resource',
+        expect: 'no matches for apiextensions\\.k8s\\.io/, Kind=CustomResourceDefinition',
         explain: bi(
-          'В v1.6 группы apiextensions.k8s.io ещё нет, поэтому API-сервер отвечает, что не нашёл ресурс customresourcedefinitions, и тип не регистрируется.',
-          'v1.6 has no apiextensions.k8s.io group yet, so the API server answers that it could not find the customresourcedefinitions resource, and the type is not registered.',
+          'В v1.6 группы apiextensions.k8s.io ещё нет. kubectl не находит её среди групп, которые обслуживает API-сервер, и не отправляет запрос, так что тип не регистрируется.',
+          'v1.6 has no apiextensions.k8s.io group yet. kubectl does not find it among the groups the API server serves and does not send the request, so the type is not registered.',
         ),
       },
       easier: bi(
@@ -218,7 +218,7 @@ export const EXTEND: Task = {
       files: [crdV1(true), nightly, forever],
       commands: [
         ...commands('kubectl get customresourcedefinitions'),
-        { cmd: 'kubectl create -f ~/forever.yaml', goal: 'rule', note: bi('пытается создать расписание с хранением копий 90 дней', 'tries to create a schedule that keeps copies for 90 days') },
+        { cmd: 'kubectl create -f ~/forever.yaml', goal: 'rule', note: bi('пытается создать расписание со сроком хранения копий 90 дней', 'tries to create a schedule that keeps copies for 90 days') },
       ],
       goals: [
         ...crdGoals,
@@ -238,7 +238,7 @@ export const EXTEND: Task = {
         'Value checks no longer need a service of their own running in the cluster: a one-line rule is stored in the CRD itself.',
       ),
       docs: [
-        { label: bi('CRD в документации v1.29: validation rules', 'CRDs in the v1.29 docs: validation rules'), url: W('release-1.29', 'content/en/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions.md') },
+        { label: bi('Правила проверки CRD в документации v1.29', 'CRDs in the v1.29 docs: validation rules'), url: W('release-1.29', 'content/en/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions.md') },
         { label: bi('Список изменений v1.29', 'The v1.29 changelog'), url: CL(29) },
       ],
     },

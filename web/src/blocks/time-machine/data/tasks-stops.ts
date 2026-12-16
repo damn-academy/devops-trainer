@@ -195,8 +195,8 @@ export const TASK_STOPS: TaskFacts[] = [
       {
         version: 'v1.9',
         change: bi(
-          'В apps/v1 нет поля rollbackTo (оно объявлено устаревшим в v1.8), поэтому kubectl rollout undo откатывает Deployment на стороне клиента.',
-          'apps/v1 has no rollbackTo field (it was deprecated in v1.8), so kubectl rollout undo rolls a Deployment back on the client side.',
+          'В apps/v1 нет поля rollbackTo (оно объявлено устаревшим в v1.8), но kubectl v1.9–v1.12 откатывает Deployment через подресурс rollback группы extensions/v1beta1 на сервере; на стороне клиента откат выполняется с v1.13.',
+          'apps/v1 has no rollbackTo field (it was deprecated in v1.8), but kubectl v1.9–v1.12 rolls a Deployment back through the rollback subresource of extensions/v1beta1 on the server; the rollback runs on the client side from v1.13.',
         ),
         api: { kind: 'Deployment', apiVersion: 'apps/v1' },
         command: 'kubectl rollout undo deployment/web',
@@ -224,8 +224,8 @@ export const TASK_STOPS: TaskFacts[] = [
       {
         version: 'v1.22',
         change: bi(
-          'Флаг --record объявлен устаревшим, потому что причину изменения kubectl теперь передаёт заголовками запроса, а не аннотацией.',
-          'The --record flag is deprecated: kubectl passes the reason for a change in request headers rather than in an annotation.',
+          'Флаг --record объявлен устаревшим; kubectl сообщает API-серверу в заголовках запроса, какой командой сделано изменение, но в историю выкатки это не попадает.',
+          'The --record flag is deprecated; kubectl tells the API server in request headers which command made a change, but that does not reach the rollout history.',
         ),
         command: 'kubectl set image deployment/web nginx=nginx:1.9',
         features: ['deployment'],
@@ -690,8 +690,8 @@ export const TASK_STOPS: TaskFacts[] = [
       {
         version: 'v1.0',
         change: bi(
-          'Строка политики ABAC называет вид объекта полем resource вместо kind и может разрешать действия группе пользователей (поле group); флаги через дефис действуют с v0.17, а изменение политики по-прежнему требует перезапуска API-сервера.',
-          'An ABAC policy line names the object type in a resource field instead of kind and can grant actions to a group of users (the group field); the hyphenated flags have been in place since v0.17, and changing the policy still requires restarting the API server.',
+          'Строка политики ABAC называет вид объекта полем resource вместо kind и может разрешать действия группе пользователей (поле group); поле resource заменило kind в v0.11, поле group есть с v0.8, флаги через дефис действуют с v0.16, а изменение политики по-прежнему требует перезапуска API-сервера.',
+          'An ABAC policy line names the object type in a resource field instead of kind and can grant actions to a group of users (the group field); resource replaced kind in v0.11, group exists since v0.8, the hyphenated flags have been in place since v0.16, and changing the policy still requires restarting the API server.',
         ),
         command: 'kube-apiserver --authorization-mode=ABAC --authorization-policy-file=policy.jsonl',
         features: ['abac'],
@@ -755,8 +755,8 @@ export const TASK_STOPS: TaskFacts[] = [
       {
         version: 'v1.2',
         change: bi(
-          'ThirdPartyResource регистрирует новый тип объекта, но группа включается только флагом --runtime-config.',
-          'ThirdPartyResource registers a new object type, but the group is enabled only with the --runtime-config flag.',
+          'ThirdPartyResource (он есть с v1.1) регистрирует новый тип объекта, но ресурс включается только флагом --runtime-config.',
+          'ThirdPartyResource (present since v1.1) registers a new object type, but the resource is enabled only with the --runtime-config flag.',
         ),
         api: { kind: 'ThirdPartyResource', apiVersion: 'extensions/v1beta1' },
         features: ['thirdpartyresource'],
@@ -913,12 +913,13 @@ export const TASK_STOPS: TaskFacts[] = [
       {
         version: 'v0.2',
         change: bi(
-          'Под можно только назначить на конкретную машину полем desiredState.host, иначе узел выбирает скедулер.',
-          'A pod can only be pinned to a specific machine with the desiredState.host field; otherwise the scheduler picks the node.',
+          'Машину выбирает только скедулер RandomFit: поле desiredState.host API-сервер при создании пода очищает, а развести копии по машинам можно портом узла (hostPort), который две копии не могут занять на одной машине.',
+          'Only the RandomFit scheduler picks the machine: the API server clears desiredState.host when a pod is created, and copies can be spread over machines with a host port (hostPort) that two copies cannot take on one machine.',
         ),
-        api: { kind: 'Pod', apiVersion: 'v1beta1' },
+        api: { kind: 'ReplicationController', apiVersion: 'v1beta1' },
+        command: 'kubecfg -p 8080:80 run nginx 3 web',
         features: ['node-name-host'],
-        source: BLOB('v0.2', 'pkg/api/v1beta1/types.go'),
+        source: BLOB('v0.2', 'pkg/scheduler/randomfit.go'),
       },
       {
         version: 'v0.5',

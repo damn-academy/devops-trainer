@@ -54,7 +54,7 @@ ${selector ? `  selector:
 const text = {
   three: bi('Работают три копии веб-сервера.', 'Three copies of the web server are running.'),
   updated: bi('Все копии заменены на образ nginx:1.9.', 'Every copy is replaced with the nginx:1.9 image.'),
-  rolledBack: bi('После выкатки копии снова работают на прежнем образе nginx.', 'After the rollout the copies run the previous nginx image again.'),
+  rolledBack: bi('После отката копии снова работают на прежнем образе nginx.', 'After the rollback the copies run the previous nginx image again.'),
 };
 
 /** Goals on an object field: the image of the pod template. */
@@ -74,7 +74,7 @@ export const ROLLOUT: Task = {
   title: bi('Выкатить новый образ и откатить его', 'Roll out a new image and roll it back'),
   situation: bi(
     'Веб-сервер работает в трёх копиях на образе nginx, и команда хочет перевести его на nginx:1.9 так, чтобы сайт всё время отвечал. Если с новым образом что-то пойдёт не так, копии нужно быстро вернуть на прежний образ.',
-    'The web server runs three copies of the nginx image, and the team wants to move it to nginx:1.9 while the site keeps answering. If something goes wrong with the new image, the copies must quickly go back to the previous one.',
+    'The web server runs three copies of the nginx image, and the team wants to move it to nginx:1.9 while the site keeps serving requests. If something goes wrong with the new image, the copies must quickly go back to the previous one.',
   ),
   features: ['replication-controller', 'kubecfg', 'kubectl-rolling-update', 'deployment', 'deployment-rollback', 'rollout-status'],
   stops: [
@@ -82,7 +82,7 @@ export const ROLLOUT: Task = {
       version: 'v0.2',
       title: bi('kubecfg rollingupdate удаляет поды по одному', 'kubecfg rollingupdate deletes the pods one by one'),
       explain: bi(
-        'В 2014 году выкатку ведёт клиент. Команда kubecfg rollingupdate меняет образ в шаблоне пода контроллера репликации, а потом сама удаляет его поды по одному и после каждого ждёт столько, сколько задано флагом -u. Контроллер видит, что пода не хватает, и создаёт новый уже из изменённого шаблона. Откат делается той же командой с прежним образом.',
+        'В 2014 году выкатку ведёт клиент. Команда kubecfg rollingupdate меняет образ в шаблоне пода контроллера репликации, а потом сама удаляет поды контроллера по одному и после каждого ждёт столько, сколько задано флагом -u. Контроллер видит, что пода не хватает, и создаёт новый уже из изменённого шаблона. Откат делается той же командой с прежним образом.',
         'In 2014 the client drives the rollout. kubecfg rollingupdate changes the image in the replication controller’s pod template, then deletes the controller’s pods one by one and waits for the time given by the -u flag after each. The controller sees that a pod is missing and creates a new one from the changed template. A rollback is the same command with the previous image.',
       ),
       files: [],
@@ -94,7 +94,7 @@ export const ROLLOUT: Task = {
       ],
       goals: imageGoals('ReplicationController', 'desiredState.podTemplate.desiredState.manifest.containers.0.image', { replicationController: 'web' }, bi('В кластере есть контроллер репликации web.', 'The cluster has a replication controller named web.')),
       easier: bi(
-        'Раньше новую версию службы раскатывали скриптом по машинам. Здесь клиенту достаточно поменять шаблон и удалять поды, а новые поды создаёт контроллер, и скедулер сам выбирает для них узлы.',
+        'Раньше новую версию службы выкладывали на машины скриптом. Здесь клиенту достаточно поменять шаблон и удалять поды, а новые поды создаёт контроллер, и скедулер сам выбирает для них узлы.',
         'Before, a new version of a service was pushed to the machines by a script. Here the client only changes the template and deletes pods, the controller creates the new pods, and the scheduler picks their nodes.',
       ),
       docs: [
@@ -107,8 +107,8 @@ export const ROLLOUT: Task = {
       version: 'v0.9',
       title: bi('kubectl rollingupdate переносит копии на второй контроллер', 'kubectl rollingupdate moves the copies to a second controller'),
       explain: bi(
-        'В v0.9 выкатка переехала в kubectl и стала аккуратнее. Новая версия описывается вторым контроллером репликации с другим именем и другим значением метки version в селекторе. Команда kubectl rollingupdate создаёт этот контроллер, по одной увеличивает его копии и уменьшает копии старого, а в конце удаляет старый контроллер. Всё это по-прежнему делает клиент: если прервать команду, в кластере останутся оба контроллера. Откат делается той же командой в обратную сторону.',
-        'In v0.9 the rollout moved into kubectl and became more careful. The new version is described by a second replication controller with another name and another value of the version label in its selector. kubectl rollingupdate creates that controller, adds its copies one at a time while removing copies of the old one, and deletes the old controller at the end. The client still does all of this: if the command is interrupted, both controllers stay in the cluster. A rollback is the same command in the opposite direction.',
+        'В v0.9 выкатка переехала в kubectl и стала безопаснее. Новая версия описывается вторым контроллером репликации с другим именем и другим значением метки version в селекторе. Команда kubectl rollingupdate создаёт этот контроллер, по одной увеличивает его копии и уменьшает копии старого, а в конце удаляет старый контроллер. Всё это по-прежнему делает клиент: если прервать команду, в кластере останутся оба контроллера. Откат делается той же командой в обратную сторону.',
+        'In v0.9 the rollout moved into kubectl and became safer. The new version is described by a second replication controller with another name and another value of the version label in its selector. kubectl rollingupdate creates that controller, adds its copies one at a time while removing copies of the old one, and deletes the old controller at the end. The client still does all of this: if the command is interrupted, both controllers stay in the cluster. A rollback is the same command in the opposite direction.',
       ),
       files: [rc1beta1('web', 'v1', 'nginx'), rc1beta1('web-v2', 'v2', 'nginx:1.9')],
       commands: [
@@ -121,7 +121,7 @@ export const ROLLOUT: Task = {
         { id: 'exists', text: bi('В кластере есть контроллер репликации web.', 'The cluster has a replication controller named web.'), check: { type: 'exists', kind: 'ReplicationController', name: 'web' } },
         { id: 'three', text: text.three, check: { type: 'running', labels: { app: 'web' }, count: 3, atLeast: true } },
         { id: 'updated', text: bi('Все три копии работают от контроллера web-v2 с меткой version=v2.', 'All three copies run under the controller web-v2 with the label version=v2.'), check: { type: 'running', labels: { app: 'web', version: 'v2' }, count: 3 } },
-        { id: 'rolledBack', text: bi('После выкатки все три копии снова работают от контроллера web с меткой version=v1.', 'After the rollout all three copies run under the controller web with the label version=v1 again.'), after: 'updated', check: { type: 'running', labels: { app: 'web', version: 'v1' }, count: 3 } },
+        { id: 'rolledBack', text: bi('После отката все три копии снова работают от контроллера web с меткой version=v1.', 'After the rollback all three copies run under the controller web with the label version=v1 again.'), after: 'updated', check: { type: 'running', labels: { app: 'web', version: 'v1' }, count: 3 } },
       ],
       failsBefore: {
         version: 'v0.4',
@@ -146,7 +146,7 @@ export const ROLLOUT: Task = {
       version: 'v1.0',
       title: bi('kubectl rolling-update --image', 'kubectl rolling-update --image'),
       explain: bi(
-        'В v0.15 команду переименовали в kubectl rolling-update, и к v1.0 она научилась менять только образ, без второго манифеста. Второй контроллер kubectl создаёт сам: копирует шаблон старого, ставит новый образ и добавляет метку deployment со значением хеша шаблона, чтобы селекторы не пересекались. В конце kubectl удаляет старый контроллер и даёт новому прежнее имя web. Выкатку по-прежнему ведёт клиент, а прерванную выкатку откатывает флаг --rollback.',
+        'В v0.15 команду переименовали в kubectl rolling-update, и к v1.0 она научилась менять только образ, без второго манифеста. Второй контроллер kubectl создаёт сам: копирует шаблон старого, ставит новый образ и добавляет метку deployment со значением хеша шаблона, чтобы селекторы не пересекались. В конце kubectl удаляет старый контроллер и даёт новому прежнее имя web. Выкатку по-прежнему ведёт клиент, а прерванную выкатку откатывают той же командой с флагом --rollback.',
         'In v0.15 the command was renamed kubectl rolling-update, and by v1.0 it could change just the image, without a second manifest. kubectl creates the second controller itself: it copies the old one’s template, sets the new image and adds a deployment label holding a hash of the template, so that the selectors do not overlap. At the end kubectl deletes the old controller and gives the new one the old name web. The client still drives the rollout, and the --rollback flag reverts an interrupted one.',
       ),
       files: [],
@@ -170,8 +170,8 @@ export const ROLLOUT: Task = {
       version: 'v1.2',
       title: bi('Выкатку ведёт Deployment, откат — kubectl rollout undo', 'A Deployment drives the rollout, kubectl rollout undo rolls back'),
       explain: bi(
-        'В v1.2 появился Deployment в группе extensions/v1beta1, и выкатка переехала на сервер. Достаточно заменить шаблон пода в Deployment, например командой kubectl replace с новым манифестом: контроллер Deployment создаст новый ReplicaSet и перенесёт на него копии, даже если клиент сразу отключится. Каждый шаблон Deployment помнит как ревизию, поэтому откат делается одной командой kubectl rollout undo.',
-        'v1.2 introduced the Deployment in the extensions/v1beta1 group, and the rollout moved to the server. It is enough to replace the Deployment’s pod template, for example with kubectl replace and a new manifest: the Deployment controller creates a new ReplicaSet and moves the copies onto it even if the client disconnects at once. The Deployment remembers every template as a revision, so a rollback is one command, kubectl rollout undo.',
+        'В v1.2 появился Deployment в группе extensions/v1beta1, и выкатка переехала на сервер. Достаточно заменить шаблон пода в Deployment, например командой kubectl replace с новым манифестом: контроллер Deployment создаст новый ReplicaSet и перенесёт на него копии, даже если клиент сразу отключится. Каждый прежний шаблон Deployment сохраняет как ревизию, поэтому откат делается одной командой kubectl rollout undo: она записывает номер ревизии в поле rollbackTo, и откат выполняет сервер.',
+        'v1.2 introduced the Deployment in the extensions/v1beta1 group, and the rollout moved to the server. All you have to do is replace the Deployment’s pod template, for example with kubectl replace and a new manifest: the Deployment controller creates a new ReplicaSet and moves the copies onto it even if the client disconnects at once. The Deployment remembers every template as a revision, so a rollback is one command, kubectl rollout undo: it writes the revision number into the rollbackTo field, and the server performs the rollback.',
       ),
       files: [deployment('extensions/v1beta1', false), deployment('extensions/v1beta1', false, 'nginx:1.9', 'web-v2.yaml')],
       commands: [
@@ -195,8 +195,8 @@ export const ROLLOUT: Task = {
       version: 'v1.9',
       title: bi('apps/v1, kubectl set image и rollout status', 'apps/v1, kubectl set image and rollout status'),
       explain: bi(
-        'В v1.9 Deployment стал стабильным в группе apps/v1, где selector обязателен, и этот способ не меняется до сих пор. Образ меняют командой kubectl set image (она появилась в v1.3) без второго манифеста, а kubectl rollout status ждёт, пока выкатка закончится. В apps/v1 нет поля rollbackTo, поэтому kubectl rollout undo сам берёт шаблон предыдущей ревизии из её ReplicaSet и записывает его в Deployment.',
-        'In v1.9 Deployment became stable in the apps/v1 group, where selector is required, and this way has not changed since. The image is changed with kubectl set image (added in v1.3) without a second manifest, and kubectl rollout status waits for the rollout to finish. apps/v1 has no rollbackTo field, so kubectl rollout undo takes the previous revision’s template from its ReplicaSet and writes it into the Deployment itself.',
+        'В v1.9 Deployment стал стабильным в группе apps/v1, где selector обязателен, и этот способ не меняется до сих пор. Образ меняют командой kubectl set image (она появилась в v1.3) без второго манифеста, а kubectl rollout status ждёт, пока выкатка закончится. В apps/v1 нет поля rollbackTo, но kubectl v1.9 по-прежнему откатывает Deployment через подресурс rollback группы extensions/v1beta1, то есть на сервере. Брать шаблон из ReplicaSet нужной ревизии и записывать его в Deployment сам kubectl начал в v1.13.',
+        'In v1.9 Deployment became stable in the apps/v1 group, where selector is required, and this approach has not changed since. The image is changed with kubectl set image (added in v1.3) without a second manifest, and kubectl rollout status waits for the rollout to finish. apps/v1 has no rollbackTo field, but kubectl v1.9 still rolls a Deployment back through the rollback subresource of extensions/v1beta1, that is, on the server. kubectl itself started taking the template from the revision’s ReplicaSet and writing it into the Deployment in v1.13.',
       ),
       files: [deployment('apps/v1', true)],
       commands: [
@@ -217,8 +217,8 @@ export const ROLLOUT: Task = {
         ),
       },
       easier: bi(
-        'Образ меняется одной командой без манифеста, ход выкатки виден в kubectl rollout status, а манифест в apps/v1 принимают все версии начиная с v1.9. Флаг --record, которым раньше записывали причину изменения, с v1.22 объявлен устаревшим: kubectl передаёт её в заголовках запроса.',
-        'The image changes with one command and no manifest, kubectl rollout status shows how the rollout goes, and every version from v1.9 on accepts the apps/v1 manifest. The --record flag that used to store the reason for a change is deprecated since v1.22: kubectl sends the reason in request headers.',
+        'Образ меняется одной командой без манифеста, ход выкатки виден в kubectl rollout status, а манифест в apps/v1 принимают все версии начиная с v1.9. Флаг --record, которым раньше записывали причину изменения, с v1.22 объявлен устаревшим. Вместо этого kubectl сообщает API-серверу в заголовках запроса, какой командой сделано изменение, но в историю выкатки это не попадает.',
+        'The image changes with one command and no manifest, kubectl rollout status shows how the rollout goes, and every version from v1.9 on accepts the apps/v1 manifest. The --record flag that used to store the reason for a change has been deprecated since v1.22. Instead kubectl tells the API server in request headers which command made the change, but that does not reach the rollout history.',
       ),
       docs: [
         { label: bi('Deployments в документации v1.9', 'Deployments in the v1.9 docs'), url: 'https://github.com/kubernetes/website/blob/release-1.9/docs/concepts/workloads/controllers/deployment.md' },
