@@ -226,6 +226,8 @@ export interface TerminalSection extends SectionBase {
   setup: TerminalSetup;
   tasks: Task[];
   intro?: Bi;
+  /** Every task of this section stands alone on its start machine, so each can be a review card. */
+  reviewEach?: boolean;
 }
 
 /** Quiz items inline, or ids of items from the bank (BlockModule.quiz). */
@@ -352,6 +354,13 @@ export type HintLevel = 'H1' | 'H2' | 'H3' | 'H4' | 'H5';
 export interface Task {
   id: string;
   prompt: Bi;
+  /**
+   * The prompt on a review card, where the task runs alone on the section's
+   * start machine. A task other than the first of its section becomes a review
+   * card only with it (or with `reviewEach` on the section), because its
+   * prompt and its machine usually build on the tasks before it.
+   */
+  reviewPrompt?: Bi;
   check: Check;
   /**
    * The hint ladder H1–H5 (01 §16.2). The doc ladder reshapes it: at DL2 the

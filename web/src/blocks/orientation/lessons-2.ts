@@ -455,6 +455,7 @@ export const placesLesson: Lesson = {
         {
           id: 'prod',
           prompt: bi('Теперь запустите ту же программу так, как она работает в рабочем окружении, то есть с файлом `config/prod.conf`. Код не менялся. Что изменилось в ответе?', 'The same program in production: start it with `config/prod.conf`. The code did not change; what changed in the answer?'),
+          reviewPrompt: bi('Запустите программу магазина `app.sh` так, как она работает в рабочем окружении, то есть с файлом настроек `config/prod.conf`. Программа берёт путь к файлу настроек из последнего слова команды.', 'Start the shop program `app.sh` as it works in production, that is, with the settings file `config/prod.conf`. The program takes the path to its settings file from the last word of the command.'),
           check: { stdout: /Welcome to the tea shop/ },
           chips: 'bash app.sh config/prod.conf',
           concepts: ['orient.environments', 'orient.config'],
@@ -463,6 +464,7 @@ export const placesLesson: Lesson = {
         {
           id: 'green',
           prompt: bi('Отдел маркетинга просит сделать страницу в рабочем окружении зелёной. Не трогая `app.sh`, поменяйте цвет в `config/prod.conf` на `green` и снова запустите программу с prod.conf. Учтите, что знак `>>` дописывает строку в конец файла, а программа берёт последнюю строку, которая начинается с `color=`.', 'Marketing asks for the production page to be green. Without touching `app.sh`, change the colour in `config/prod.conf` to `green` and start the program with prod.conf again. A hint: `>>` appends a line to the end of a file, and the program takes the last line with `color=`.'),
+          reviewPrompt: bi('Отдел маркетинга просит сделать страницу магазина в рабочем окружении зелёной. Не трогая программу `app.sh`, поменяйте цвет в файле настроек `config/prod.conf` на `green` и запустите программу с этим файлом командой `bash app.sh config/prod.conf`. Знак `>>` дописывает строку в конец файла, а программа берёт последнюю строку, которая начинается с `color=`.', 'Marketing asks for the shop page in production to be green. Without touching the program `app.sh`, change the colour in the settings file `config/prod.conf` to `green` and start the program with that file: `bash app.sh config/prod.conf`. `>>` appends a line to the end of a file, and the program takes the last line that starts with `color=`.'),
           check: {
             when: prodGreen,
             fail: [
