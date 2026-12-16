@@ -11,6 +11,7 @@ import { landscapeHref, mapHref } from './maps/links';
 import { compareHref } from './maps/compare';
 import { fullDate as fullDateLabel } from './maps/labels';
 import { TASKS } from './tasks';
+import { solvedStops } from './tasks/solved';
 import type { Task } from './tasks/types';
 import './time-machine.css';
 
@@ -136,7 +137,8 @@ function taskList(tasks: Task[]): HTMLElement {
     h('ul.tm-task-items', {}, ...tasks.map((task) => h('li', {},
       h('a', { href: href({ name: 'time-machine', view: 'task', task: task.id }), 'data-task': task.id }, t(task.title)),
       h('p', {}, t(task.situation)),
-      h('p.tm-task-stops', {}, task.stops.map((s) => s.version).join(' → '))))));
+      h('p.tm-task-stops', {}, task.stops.map((s) => s.version).join(' → ')),
+      solvedStops(task.id).length ? h('p.tm-task-solved', {}, t(bi(`Решено в этом браузере: ${solvedStops(task.id).join(', ')}`, `Solved in this browser: ${solvedStops(task.id).join(', ')}`))) : null))));
 }
 
 function nodeWay(v: TMVersion): Bi {
