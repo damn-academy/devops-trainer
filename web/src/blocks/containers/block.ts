@@ -12,7 +12,7 @@ import { interviewQuiz } from './lessons/interview';
 import { securityQuiz } from './lessons/security';
 import { storageQuiz } from './lessons/storage-net';
 import { whyQuiz } from './lessons/why';
-import { dockerHost, RU, SRC } from './shared';
+import { dockerHost, logRotationCheck, RU, SRC } from './shared';
 
 const route = ROUTE.find((r) => r.id === 'containers')!;
 const pick = <T extends { id: string }>(list: T[], id: string, as: string): T => ({ ...list.find((x) => x.id === id)!, id: as });
@@ -265,8 +265,8 @@ const exam: Exam = {
       setup: dockerHost({}, { pull: ['nginx:1.30-alpine'] }),
       task: {
         id: 'e-logs',
-        prompt: bi('«Журнал контейнера занял весь диск». Запустите nginx с именем `front` так, чтобы его журнал занимал не больше трёх файлов по 10 МБ.', '“A container log ate the disk”: run an nginx `front` whose log takes at most 3 files of 10 MB.'),
-        check: { when: "containers[name=front].hostConfig.logConfig.config['max-size']=10m && containers[name=front].hostConfig.logConfig.config['max-file']=3" },
+        prompt: bi('«Журнал контейнера занял весь диск». Запустите контейнер `front` из образа `nginx:1.30-alpine` так, чтобы его журнал занимал не больше трёх файлов по 10 МБ.', '“A container log ate the disk”: run a container `front` from the image `nginx:1.30-alpine` whose log takes at most three files of 10 MB.'),
+        check: logRotationCheck('front', 'nginx:1.30-alpine'),
         docStep: 5,
         solutionTokens: ['--log-opt', 'max-size', 'max-file'],
       },

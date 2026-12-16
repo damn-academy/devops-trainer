@@ -3,7 +3,7 @@
 import { bi, type Bi } from '../../../core/i18n';
 import type { Facts, Lesson, QuizItem } from '../../../core/types';
 import { SIDE_NAMES } from '../explainers/boundaries';
-import { dockerHost, SRC, web } from '../shared';
+import { dockerHost, logRotationCheck, SRC, web } from '../shared';
 
 type C = { name: string; image: string; state: string; exitCode: number | null; logs: string; program: { comm: string } | null };
 const cs = (f: Facts) => (f.containers as C[] | undefined) ?? [];
@@ -95,6 +95,7 @@ export const boundariesLesson: Lesson = {
       kind: 'terminal',
       step: 'practice',
       machine: 'sim',
+      reviewEach: true,
       setup: dockerHost(
         { user: 'root', files: [{ path: '/srv/data', type: 'd', owner: 'root', mode: '0755' }] },
         {
@@ -157,14 +158,14 @@ export const boundariesLesson: Lesson = {
       step: 'practice',
       levels: ['intermediate', 'experienced'],
       mode: 'find',
-      prompt: bi('Журнал контейнера `chatty` за неделю занял несколько гигабайт. Запустите контейнер заново так, чтобы журнал занимал не больше трёх файлов по 10 МБ. Как это сделать, урок не рассказывал, поэтому ответ ищите в справке.', 'The log of the `chatty` container took several gigabytes in a week. Start it again so that the log takes at most three files of 10 MB. The lesson did not show how, so look for the answer in the help.'),
+      prompt: bi('На машине работает контейнер `chatty`: это nginx из образа `nginx:1.30-alpine`, его порт 80 опубликован на порту 8080 хоста. Журнал этого контейнера за неделю занял несколько гигабайт, потому что по умолчанию Docker пишет журнал контейнера в один файл и не ограничивает его размер. Пересоздайте контейнер с тем же именем и из того же образа так, чтобы журнал хранился не больше чем в трёх файлах по 10 МБ, а самый старый файл удалялся, когда заполнится последний. Как это сделать, урок не рассказывал, поэтому ответ ищите в справке.', 'The machine runs the container `chatty`: nginx from the image `nginx:1.30-alpine`, with its port 80 published on port 8080 of the host. In a week its log grew to several gigabytes, because by default Docker writes a container log into one file and does not limit its size. Re-create the container with the same name and image so that the log is kept in at most three files of 10 MB, and the oldest file is deleted when the last one fills up. The lesson did not show how, so look for the answer in the help.'),
       ref: { page: 'help/docker-run' },
       terminal: {
-        setup: dockerHost({}, { pull: ['nginx:1.30-alpine'] }),
+        setup: dockerHost({}, { pull: ['nginx:1.30-alpine'], run: ['docker run -d --name chatty -p 8080:80 nginx:1.30-alpine', ...Array.from({ length: 12 }, () => 'curl -s localhost:8080 > /dev/null')] }),
         task: {
           id: 'log-rotation',
-          prompt: bi('Запустите контейнер `chatty` с ротацией журнала, при которой журнал занимает не больше трёх файлов по 10 МБ.', 'Run a `chatty` container with log rotation that keeps the log within three files of 10 MB.'),
-          check: { when: "containers[name=chatty].hostConfig.logConfig.config['max-size']=10m && containers[name=chatty].hostConfig.logConfig.config['max-file']=3" },
+          prompt: bi('Пересоздайте контейнер `chatty` из образа `nginx:1.30-alpine` так, чтобы его журнал занимал не больше трёх файлов по 10 МБ.', 'Re-create the `chatty` container from the image `nginx:1.30-alpine` so that its log takes at most three files of 10 MB.'),
+          check: logRotationCheck('chatty', 'nginx:1.30-alpine'),
           docStep: 4,
           beyond: true,
           solutionTokens: ['--log-opt', 'max-size', 'max-file'],

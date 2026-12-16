@@ -34,7 +34,7 @@ type Sel =
 type Step = { kind: 'field'; name: string; sels: Sel[]; count: boolean } | { kind: 'count' };
 
 type Lit =
-  | { kind: 'num'; v: number }
+  | { kind: 'num'; v: number; raw?: string }
   | { kind: 'str'; v: string; bare: boolean }
   | { kind: 'list'; v: Lit[] }
   | { kind: 'macro'; name: 'pid' | 'start' | 'now'; arg?: string; path?: Step[] };
@@ -226,8 +226,9 @@ class Parser {
       const n = Number(num[1]);
       const u = num[2];
       if (!u) return { kind: 'num', v: n };
-      if (u in SIZE) return { kind: 'num', v: n * SIZE[u] };
-      return { kind: 'num', v: n * DUR[u] };
+      // `raw` keeps the written form: a fact that is the string "10m" equals the literal 10m.
+      if (u in SIZE) return { kind: 'num', v: n * SIZE[u], raw: word };
+      return { kind: 'num', v: n * DUR[u], raw: word };
     }
     return { kind: 'str', v: word, bare: true };
   }
@@ -325,12 +326,12 @@ function present(v: unknown): boolean {
   return true;
 }
 
-type Resolved = { set: false; v: unknown } | { set: true; v: unknown[] };
+type Resolved = { set: false; v: unknown; raw?: string } | { set: true; v: unknown[] };
 
 function resolveLit(l: Lit, env: Env): Resolved {
   switch (l.kind) {
     case 'num':
-      return { set: false, v: l.v };
+      return { set: false, v: l.v, raw: l.raw };
     case 'str':
       if (l.bare && (l.v === 'true' || l.v === 'false')) return { set: false, v: l.v === 'true' };
       return { set: false, v: l.v };
@@ -366,11 +367,12 @@ function compare(lhs: unknown, op: Op, rhs: Resolved): boolean {
     return op === '!=' ? !inside : inside;
   }
   const r = rhs.v;
+  const sameText = !rhs.set && typeof lhs === 'string' && rhs.raw !== undefined && lhs === rhs.raw;
   switch (op) {
     case '=':
-      return eq(lhs, r);
+      return eq(lhs, r) || sameText;
     case '!=':
-      return lhs !== undefined && !eq(lhs, r);
+      return lhs !== undefined && !eq(lhs, r) && !sameText;
     case '~':
       return typeof lhs === 'string' && typeof r === 'string' && lhs.includes(r);
     case '=~':

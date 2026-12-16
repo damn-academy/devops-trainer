@@ -268,6 +268,8 @@ async function createOpts(ctx: CmdContext, p: Parsed, image: string, cmd: string
   if (str(p, 'stop-signal')) o.stopSignal = str(p, 'stop-signal')!;
   if (str(p, 'log-driver')) o.logDriver = str(p, 'log-driver')!;
   o.logOpts = Object.fromEntries((p.multi['log-opt'] ?? []).map((l) => [l.split('=')[0], l.slice(l.indexOf('=') + 1)]));
+  const logErr = validateLogOpts(o.logDriver, o.logOpts);
+  if (logErr) return logErr;
   const r = str(p, 'restart');
   if (r) {
     const [name, count] = r.split(':');
@@ -1468,3 +1470,23 @@ export const docker: ShellCommand = {
 };
 
 export type { ImageRec };
+
+/** Options each logging driver accepts, as the daemon validates them (daemon/logger/*: ValidateLogOpt). */
+const LOG_OPTS: Record<string, string[]> = {
+  'json-file': ['max-file', 'max-size', 'compress', 'labels', 'labels-regex', 'env', 'env-regex', 'tag'],
+  local: ['max-file', 'max-size', 'compress'],
+  journald: ['tag', 'labels', 'labels-regex', 'env', 'env-regex'],
+};
+
+/** The daemon's answer to `--log-driver`/`--log-opt` it would refuse, or null. */
+export function validateLogOpts(driver: string, opts: Record<string, string>): string | null {
+  const allowed = LOG_OPTS[driver];
+  if (!allowed) return null;
+  for (const [k, v] of Object.entries(opts)) {
+    if (!allowed.includes(k)) return `Error response from daemon: unknown log opt '${k}' for ${driver} log driver`;
+    if (k === 'max-size' && !Number.isFinite(parseBytes(v))) return `Error response from daemon: invalid size: '${v}'`;
+    if (k === 'max-file' && !/^\d+$/.test(v)) return `Error response from daemon: strconv.Atoi: parsing "${v}": invalid syntax`;
+    if (k === 'max-file' && Number(v) < 1) return 'Error response from daemon: max-file cannot be less than 1';
+  }
+  return null;
+}
