@@ -216,11 +216,11 @@ export function quotaRun(p: Params, broken: Set<string>): Frame<QuotaState>[] {
       const evLine = `Warning   FailedCreate   job/${job}   ${ev}`;
       push(`refused-${i}`, i === 1
         ? cap(
-          `Оператор создаёт задание ${job}, чтобы подготовить первый экземпляр, но его под просит ${procRu(preset.cpu)}, а в ${where} свободно только ${procRu(Math.max(0, avail.cpu))}. ResourceQuota ${quota} не пропускает под, оператор повторяет попытку, а Cluster остаётся в состоянии «Setting up primary» без единого пода.`,
-          `The operator creates the job ${job} to prepare the first instance, but its pod asks for ${procEn(preset.cpu)}, while ${where} has only ${procEn(Math.max(0, avail.cpu))} free. The ResourceQuota ${quota} does not let the pod in, the operator retries, and the Cluster stays in “Setting up primary” without a single pod.`,
+          `Оператор создаёт задание ${job} для первого экземпляра, но его под просит ${procRu(preset.cpu)}, а в ${where} свободно только ${procRu(Math.max(0, avail.cpu))}. ResourceQuota ${quota} не пропускает под, и Cluster остаётся в состоянии «Setting up primary» без единого пода.`,
+          `The operator creates the job ${job} for the first instance, but its pod asks for ${procEn(preset.cpu)}, while ${where} has only ${procEn(Math.max(0, avail.cpu))} free. The ResourceQuota ${quota} does not let the pod in, and the Cluster stays in “Setting up primary” without a single pod.`,
         )
         : cap(
-          `Для экземпляра номер ${i} оператор создаёт задание ${job}, но свободно уже только ${procRu(Math.max(0, avail.cpu))}, а под просит ${procRu(preset.cpu)}. Квота ${quota} отказывает этому поду, хотя ${i === 2 ? 'первый экземпляр' : 'предыдущие экземпляры'} уже работает: квота проверяет каждый под отдельно, в момент его создания.`,
+          `Для экземпляра номер ${i} оператор создаёт задание ${job}, но свободно уже только ${procRu(Math.max(0, avail.cpu))}, а под просит ${procRu(preset.cpu)}. Квота ${quota} отказывает этому поду, хотя ${i === 2 ? 'первый экземпляр уже работает' : 'предыдущие экземпляры уже работают'}: квота проверяет каждый под отдельно, в момент его создания.`,
           `For instance number ${i} the operator creates the job ${job}, but only ${procEn(Math.max(0, avail.cpu))} is free by now, while the pod asks for ${procEn(preset.cpu)}. The quota ${quota} refuses this pod, although ${i === 2 ? 'the first instance' : 'the earlier instances'} already ${i === 2 ? 'runs' : 'run'}: the quota checks every pod on its own, when it is created.`,
         ), where, { pods: [...pods], at: where, from: 'cnpg', card: [`pod ${job}`, 'exceeded quota'], out: [`$ kubectl get events -n ${ns} | grep -i quota`, evLine] });
       const fail = `Helm install failed for release ${ns}/postgres-reports with chart ${CHART}: timeout waiting for: [Cluster/${ns}/postgres-reports status: 'InProgress']`;

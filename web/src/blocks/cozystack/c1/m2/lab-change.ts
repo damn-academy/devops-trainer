@@ -19,7 +19,7 @@ export const LAB_CHANGE_QUIZ: QuizItem[] = [
     options(
       [bi('Ready=False с ошибкой обновления, в которой webhook CloudNativePG пишет `can\'t shrink existing storage from 4Gi to 2Gi`', 'Ready=False with an upgrade error in which the CloudNativePG webhook says `can\'t shrink existing storage from 4Gi to 2Gi`'), bi('cozystack-api размер тома не сверяет, поэтому заказ принят. Отказ приходит позже, когда Helm пытается обновить объект Cluster, а база продолжает работать на томах прежнего размера.', 'cozystack-api does not check the volume size, so the order is accepted. The refusal comes later, when Helm tries to update the Cluster object, and the database keeps working on volumes of the old size.')],
       [bi('Ready=True: тома уменьшились', 'Ready=True: the volumes shrank'), bi('Том PersistentVolumeClaim в Kubernetes нельзя уменьшить, и CloudNativePG запрещает это заранее.', 'A PersistentVolumeClaim in Kubernetes cannot shrink, and CloudNativePG forbids it in advance.')],
-      [bi('Ничего: kubectl сразу отказал, и объект не изменился', 'Nothing: kubectl refused at once, and the object did not change'), bi('Объект приложения принят без ошибки: проверки размера на этом шаге нет.', 'The application object was accepted with no error: there is no size check at that step.')],
+      [bi('Ничего: kubectl сразу отказал, и объект не изменился', 'Nothing: kubectl refused at once, and the object did not change'), bi('Объект приложения принят без ошибки, потому что проверки размера на этом шаге нет.', 'The application object was accepted with no error: there is no size check at that step.')],
     ),
     ['cozy.cloudnative-pg', 'k8s.helm-release'],
   ),
@@ -64,7 +64,7 @@ export const labChangeApp: Lesson = {
       ),
       text(
         'saw-volume',
-        'Том вырос без пересоздания подов: класс хранения платформы разрешает расширять тома, и CloudNativePG увеличил заявки PersistentVolumeClaim на месте. Уменьшить том нельзя, и тут важно, где именно приходит отказ. Сервер cozystack-api размер тома не сверяет, поэтому `kubectl apply` ответил без ошибки. Отказ пришёл позже, когда контроллер Helm попытался обновить объект Cluster, а проверяющий webhook CloudNativePG его отклонил:',
+        'Том вырос без пересоздания подов: класс хранения платформы разрешает расширять тома, и CloudNativePG увеличил заявки PersistentVolumeClaim на месте. Уменьшить том нельзя, и тут важно, в каком месте приходит отказ. Сервер cozystack-api размер тома не сверяет, поэтому `kubectl apply` ответил без ошибки. Отказ пришёл позже, когда контроллер Helm попытался обновить объект Cluster, а проверяющий webhook CloudNativePG его отклонил:',
         'The volume grew without recreating the pods: the platform’s storage class allows volume expansion, and CloudNativePG enlarged the PersistentVolumeClaims in place. A volume cannot shrink, and what matters is where exactly the refusal comes. cozystack-api does not check the volume size, so `kubectl apply` answered without an error. The refusal came later, when the Helm controller tried to update the Cluster object and the CloudNativePG validating webhook refused it:',
         'review',
       ),

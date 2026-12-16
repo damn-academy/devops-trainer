@@ -66,7 +66,7 @@ spec:
     kind: 'multi',
     prompt: bi('Администратор меняет пресет двух экземпляров базы `orders` с `t1.micro` на `t1.small`. Что из этого займёт лимиты процессора в квоте тенанта во время обновления? Отметьте все подходящие варианты.', 'The administrator changes the preset of the two instances of the database `orders` from `t1.micro` to `t1.small`. Which of these take CPU limits in the tenant’s quota during the upgrade? Select all that apply.'),
     options: [
-      { id: 'inst', text: bi('экземпляры базы, по 1 процессору каждый после замены', 'the database instances, 1 CPU each after the replacement'), correct: true, why: bi('Лимит `t1.small` — один процессор на экземпляр.', 'The `t1.small` limit is one CPU per instance.') },
+      { id: 'inst', text: bi('экземпляры базы, по 1 процессору каждый после замены', 'the database instances, 1 CPU each after the replacement'), correct: true, why: bi('Пресет `t1.small` даёт каждому экземпляру лимит в один процессор.', 'The `t1.small` limit is one CPU per instance.') },
       { id: 'pre', text: bi('задание preflight', 'the preflight job'), correct: true, why: bi('Ему нужен целый процессор лимитов.', 'It needs a whole CPU of limits.') },
       { id: 'post', text: bi('задание проверки сортировки строк', 'the collation repair job'), correct: true, why: bi('Оно запускается после обновления и тоже просит процессор.', 'It runs after the upgrade and asks for a CPU too.') },
       { id: 'cred', text: bi('объекты Credential пользователей', 'the users’ Credential objects'), why: bi('Credential — объект API, а не под, и квоту процессора он не занимает.', 'A Credential is an API object, not a pod, and takes no CPU quota.') },
@@ -84,7 +84,7 @@ spec:
       { id: 'u1', left: 'resourcesPreset: u1.small', right: bi('1 процессор, 4 ГиБ', '1 CPU, 4 GiB') },
       { id: 't1m', left: 'resourcesPreset: t1.medium', right: bi('2 процессора, 1 ГиБ', '2 CPUs, 1 GiB') },
     ],
-    explain: bi('Серия задаёт память на процессор: t1 — половина гибибайта, s1 — два, u1 — четыре. Размер задаёт процессоры: small — один, medium — два. У машин `instanceType: u1.small` означает другое, один процессор и 2 ГиБ, потому что это таблица KubeVirt.', 'The series sets the memory per CPU: t1 half a gibibyte, s1 two, u1 four. The size sets the CPUs: small is one, medium two. For machines `instanceType: u1.small` means something else, one CPU and 2 GiB, because that is the KubeVirt table.'),
+    explain: bi('Серия задаёт память на процессор: t1 — половина гибибайта, s1 — два, u1 — четыре. Размер в имени пресета задаёт число процессоров, и small даёт один процессор, а medium два. У машин `instanceType: u1.small` означает другое, один процессор и 2 ГиБ, потому что это таблица KubeVirt.', 'The series sets the memory per CPU: t1 half a gibibyte, s1 two, u1 four. The size sets the CPUs: small is one, medium two. For machines `instanceType: u1.small` means something else, one CPU and 2 GiB, because that is the KubeVirt table.'),
     concepts: ['cozy.resources-preset'],
   },
   {
@@ -95,7 +95,7 @@ spec:
     answers: ['postgres-orders-preflight'],
     misconceptions: [
       { match: '^\\s*postgres-orders\\s*$', why: bi('Так называется HelmRelease и объект Cluster. События отказа пишутся у задания.', 'That is the name of the HelmRelease and the Cluster object. The refusal events are written on the job.') },
-      { match: 'preflight-[a-z0-9]{5}', why: bi('Это имя пода, которого нет: квота не дала его создать. События лежат у задания.', 'That is the name of a pod that does not exist: the quota did not let it be created. The events are on the job.') },
+      { match: 'preflight-[a-z0-9]{5}', why: bi('Это имя пода, которого нет, потому что квота не дала его создать. События лежат у задания.', 'That is the name of a pod that does not exist: the quota did not let it be created. The events are on the job.') },
     ],
     explain: bi('Под, которому квота отказала, так и не появился, поэтому отказ записан в событиях его владельца, задания, с причиной FailedCreate и текстом exceeded quota.', 'The pod the quota refused never appeared, so the refusal is written in the events of its owner, the job, with reason FailedCreate and the text exceeded quota.'),
     concepts: ['cozy.upgrade-hooks', 'cozy.pod-quota-refusal'],
