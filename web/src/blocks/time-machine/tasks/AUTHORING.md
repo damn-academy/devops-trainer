@@ -17,7 +17,7 @@ to record the real error that an earlier version prints.
 | `../data/tasks-stops.ts` | The verified stops of every task: version, object (`kind`, `apiVersion`), command and a primary source. A task may use only the stops listed here. |
 | `types.ts` | The task model: `Task`, `TaskStop`, `Goal`, `GoalCheck`, `FailsBefore`. |
 | `replicas.ts` | The sample task. Copy it as a starting point. |
-| `index.ts` | `TASKS`, the list of published tasks, and the version arithmetic (`stopAt`, `snapIndex`). |
+| `index.ts` | `TASKS`, the list of published tasks, and the version arithmetic (`stopAt`, `nearestStop`, `stepStop`). |
 | `facts.ts` | How the checks read the cluster of each era. |
 | `goals.ts` | How the checks are evaluated. |
 | `page.ts` | The task, compare and frame pages. |
