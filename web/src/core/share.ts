@@ -85,7 +85,7 @@ export const SHARE_ALIASES: { alias: string; route: string }[] = [
 ];
 
 /** Top-level paths the site already uses: an alias never shadows them. */
-export const RESERVED = ['en', 's', 'w', 'go', 'learn', 'assets', 'v86', 'rv64', 'registry', 'media', 'templates', 'check', 'healthz', 'index.html', 'sw.js', 'stevens', 'cozystack-kw'];
+export const RESERVED = ['en', 's', 'w', 'go', 'learn', 'assets', 'v86', 'rv64', 'registry', 'media', 'templates', 'check', 'healthz', 'index.html', 'sw.js', 'cozystack-kw'];
 
 /** The front page: its Russian text is the one in index.html, which stays as it is. */
 export const HOME: { title: Bi; description: Bi } = {
