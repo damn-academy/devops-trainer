@@ -13,7 +13,7 @@ import { bi, count, fmt, lang, t, type Bi } from '../../../core/i18n';
 import { VERSIONS, versionById } from '../data/versions';
 import { LAYERS, featureById, type Feature, type Layer } from '../data/features';
 import { makeAxis } from './axis';
-import { makeCard, nextFrame } from './card';
+import { makeCard } from './card';
 import {
   COUNT_KINDS, buildComparison, compareRow, quickPicks, replacementsBetween, sortVersions,
   type Cell, type CompareState, type CountKind, type KindCounts, type QuickPick, type ReplacementSwap, type Row, type Transition,
@@ -93,7 +93,7 @@ export function differLine(d: number, n: number): string {
 }
 
 /** The sentence over the comparison: which versions, and what happened between them. Zero counts are left out. */
-export function compareSentence(versions: readonly string[], c: KindCounts, differing: number, shown: number): string {
+export function compareSentence(versions: readonly string[], c: KindCounts, differing: number, shown: number, passed = 0): string {
   const vs = versions.map((id) => `${id} (${monthYear(versionById(id)!.date)})`);
   const list = vs.length > 1 ? `${vs.slice(0, -1).join(', ')} ${t(bi('и', 'and'))} ${vs[vs.length - 1]}` : vs[0];
   const join = (p: string[], and: string) => (p.length > 1 ? `${p.slice(0, -1).join(', ')} ${and} ${p[p.length - 1]}` : p[0]);
@@ -103,7 +103,7 @@ export function compareSentence(versions: readonly string[], c: KindCounts, diff
     if (c.appeared) parts.push(`${ruVerb(c.appeared, 'появилась', 'появились')} ${n(c.appeared)} карты`);
     if (c.matured) parts.push(`${n(c.matured)} ${ruVerb(c.matured, 'перешла в бету или стала общедоступной (GA)', 'перешли в бету или стали общедоступными (GA)')}`);
     if (c.deprecated) parts.push(`${n(c.deprecated)} ${ruVerb(c.deprecated, 'объявлена устаревшей', 'объявлены устаревшими')}`);
-    if (c.removed) parts.push(`${n(c.removed)} ${ruVerb(c.removed, 'удалена', 'удалены')}`);
+    if (c.removed) parts.push(`${n(c.removed)} ${ruVerb(c.removed, 'удалена', 'удалены')}${passed ? ` (из них ${passed} ${ruVerb(passed, 'появилась и исчезла', 'появились и исчезли')} между выбранными версиями)` : ''}`);
     const what = parts.length ? `Между ними ${join(parts, 'и')}.` : 'Между ними ни одна возможность карты не сменила стадию.';
     const diff = !differing ? '' : differing === shown
       ? `Стадии различаются у всех ${shown} ${ruOne(shown) ? 'возможности' : 'возможностей'}, которые есть хотя бы в одной из версий.`
@@ -114,7 +114,7 @@ export function compareSentence(versions: readonly string[], c: KindCounts, diff
   if (c.appeared) parts.push(`${count(c.appeared, ['', '', ''], ['feature', 'features'])} on the map appeared`);
   if (c.matured) parts.push(`${c.matured} moved to beta or GA`);
   if (c.deprecated) parts.push(`${c.deprecated} ${c.deprecated === 1 ? 'was' : 'were'} deprecated`);
-  if (c.removed) parts.push(`${c.removed} ${c.removed === 1 ? 'was' : 'were'} removed`);
+  if (c.removed) parts.push(`${c.removed} ${c.removed === 1 ? 'was' : 'were'} removed${passed ? ` (${passed} of them came and went between the selected versions)` : ''}`);
   const what = parts.length ? `Between these versions, ${join(parts, 'and')}.` : 'No feature on the map changed stage between these versions.';
   const diff = !differing ? '' : differing === shown
     ? `All ${shown} features found in at least one of these versions differ between them.`
@@ -199,7 +199,7 @@ export function mountCompare(host: HTMLElement, opts: CompareOptions = {}): Comp
   const summaryEl = h('p.tmm-slice.tmc-summary', { 'aria-live': 'polite' });
   const swapsEl = h('section.tmc-swaps');
   const controls = h('div.tmm-toolbar.tmc-controls', {}, diffLabel, foldBtn);
-  const scroll = h('div.tmc-scroll', { tabindex: 0, 'aria-label': t(bi('Сравнение версий, прокручивается по горизонтали', 'Version comparison, scrolls horizontally')) });
+  const scroll = h('div.tmc-scroll', { tabindex: 0, 'aria-label': t(bi('Сравнение версий; столбцы прокручиваются по горизонтали', 'Version comparison; the columns scroll sideways')) });
   const root = h(`div.tmm.tmc${phone ? '.tmm-phone' : ''}`, {}, picker, controls, summaryEl, swapsEl, legend, scroll, card.el);
   clear(host);
   host.append(root);
@@ -209,17 +209,21 @@ export function mountCompare(host: HTMLElement, opts: CompareOptions = {}): Comp
 
   function render(): void {
     for (const [id, box] of boxes) box.checked = picked.includes(id);
-    // Two versions are the least a comparison needs: their boxes cannot be unticked.
-    for (const id of picked) boxes.get(id)!.disabled = picked.length <= 2;
+    // One version can be unticked to swap it for another; the last one stays.
+    for (const id of picked) boxes.get(id)!.disabled = picked.length === 1;
     diffBox.checked = diffOnly;
     clear(chipsEl);
     chipsEl.append(...picked.map((id) => h('span.tmc-chip', { 'data-version': id }, h('b', {}, id), ' ', h('span.tmm-muted', {}, monthYear(versionById(id)!.date)),
-      picked.length > 2 ? h('button.tmc-chip-x', { type: 'button', 'aria-label': t(fmt(bi('Убрать {v} из сравнения', 'Remove {v} from the comparison'), { v: id })), onclick: () => toggleVersion(id, false) }, '×') : null)));
-    pickNote.textContent = picked.length <= 2
-      ? t(bi('Отметьте ещё версии, и сравнение покажет, что менялось на каждом отрезке между ними. Снять галочку можно, когда выбрано больше двух версий.', 'Tick more versions to follow each feature through them. You can untick a box once more than two versions are selected.'))
-      : '';
+      picked.length > 1 ? h('button.tmc-chip-x', { type: 'button', 'aria-label': t(fmt(bi('Убрать {v} из сравнения', 'Remove {v} from the comparison'), { v: id })), onclick: () => toggleVersion(id, false) }, '×') : null)));
+    pickNote.textContent = picked.length === 1
+      ? t(fmt(bi('Отметьте ещё одну версию, и таблица покажет, чем она отличается от {v}.', 'Tick one more version, and the table will show how it differs from {v}.'), { v: picked[0] }))
+      : picked.length === 2
+        ? t(bi('Чтобы заменить версию, снимите её галочку и отметьте другую. Отметьте больше двух версий, и сравнение покажет, что менялось на каждом отрезке между ними.', 'To swap a version, untick it and tick another. Tick more than two versions to see what changed on each step between them.'))
+        : '';
+    for (const el of [controls, summaryEl, swapsEl, legend, scroll]) el.hidden = picked.length < 2;
+    if (picked.length < 2) return;
     const cmp = buildComparison(picked);
-    summaryEl.textContent = compareSentence(picked, cmp.counts, cmp.differing, cmp.shown);
+    summaryEl.textContent = compareSentence(picked, cmp.counts, cmp.differing, cmp.shown, cmp.passed);
     swaps = replacementsBetween(picked);
     renderSwaps();
     renderTable(cmp);
@@ -230,7 +234,7 @@ export function mountCompare(host: HTMLElement, opts: CompareOptions = {}): Comp
     if (!swaps.length) return;
     swapsEl.append(h('h3', {}, t(bi('Замены между выбранными версиями', 'Replacements between the selected versions'))),
       h('ul', {}, ...swaps.map((r) => h('li', { 'data-from': r.from.id, 'data-to': r.to.id },
-        featBtn(r.from), ` (${r.before}: ${t(CELL_TITLES[cellOf(r.from, r.before)])})`, h('span.tmc-arrow', { 'aria-hidden': 'true' }, ' → '),
+        featBtn(r.from), ` (${cellOf(r.from, r.before) === 'absent' ? t(fmt(bi('появление и удаление между {a} и {b}', 'came and went between {a} and {b}'), { a: r.before, b: r.after })) : `${r.before}: ${t(CELL_TITLES[cellOf(r.from, r.before)])}`})`, h('span.tmc-arrow', { 'aria-hidden': 'true' }, ' → '),
         h('span.sr-only', {}, t(bi(' — на смену пришла возможность ', ' — replaced by '))),
         featBtn(r.to), ` (${r.after}: ${t(CELL_TITLES[cellOf(r.to, r.after)])})`))));
   }
@@ -263,11 +267,14 @@ export function mountCompare(host: HTMLElement, opts: CompareOptions = {}): Comp
         else collapsed.add(lc.layer);
         renderTable();
       } }, h('span.tmm-caret', { 'aria-hidden': 'true' }, isCollapsed ? '▸' : '▾'), t(LAYER_TITLES[lc.layer]));
+      // The layer heading repeats the version names, since the table scrolls with the page and its head goes out of view.
       const headRow = h('tr.tmc-layer', { 'data-layer': lc.layer },
-        h('th', { scope: 'rowgroup', colspan: picked.length + 2 },
+        h('th.tmc-layer-name', { scope: 'rowgroup' },
           h('div.tmc-layer-in', {}, toggle,
             h('span.tmc-layer-counts', { 'data-layer-counts': lc.layer }, kindCountsLine(lc.counts)),
-            h('span.tmm-muted', {}, differLine(lc.differing, lc.rows.length)))));
+            h('span.tmm-muted', {}, differLine(lc.differing, lc.rows.length)))),
+        ...picked.map((id) => h('td.tmc-layer-ver', { 'aria-hidden': 'true' }, id)),
+        h('td.tmc-mini'));
       const body = h('tbody', { 'data-layer': lc.layer }, headRow);
       if (isCollapsed) return body;
       if (!shownRows.length) {
@@ -285,8 +292,6 @@ export function mountCompare(host: HTMLElement, opts: CompareOptions = {}): Comp
     scroll.append(table);
     scroll.scrollTop = top;
     scroll.scrollLeft = left;
-    // Layer headings stick under the version headings, whose height depends on the font.
-    nextFrame(() => scroll.style.setProperty('--tmc-head', `${table.tHead?.offsetHeight ?? 64}px`));
     foldBtn.textContent = collapsed.size ? t(bi('Развернуть все слои', 'Expand all layers')) : t(bi('Свернуть все слои', 'Collapse all layers'));
     markSelected();
   }
@@ -378,7 +383,14 @@ export function mountCompare(host: HTMLElement, opts: CompareOptions = {}): Comp
 
   function toggleVersion(id: string, on: boolean): void {
     const next = on ? sortVersions([...picked, id]) : picked.filter((x) => x !== id);
-    if (next.length < 2) { render(); return; }
+    if (!next.length) { render(); return; }
+    if (next.length === 1) {
+      // Half of a swap: wait for the next tick, keep the address as it was.
+      picked = next;
+      card.close();
+      render();
+      return;
+    }
     setVersions(next);
   }
 

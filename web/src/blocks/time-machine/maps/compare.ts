@@ -145,6 +145,8 @@ export interface Comparison {
   layers: LayerCompare[];
   counts: KindCounts;
   differing: number;
+  /** Features that appeared and were removed between two neighbouring picked versions. */
+  passed: number;
   /** Features present (in any state but absent) in at least one picked version. */
   shown: number;
 }
@@ -159,6 +161,7 @@ export function buildComparison(versions: readonly string[], features: readonly 
   const total = zero();
   let differing = 0;
   let shown = 0;
+  let passed = 0;
   const layers = LAYERS.map((layer) => {
     const rows = features
       .filter((f) => f.layer === layer)
@@ -172,9 +175,10 @@ export function buildComparison(versions: readonly string[], features: readonly 
     const d = rows.filter((r) => r.differs).length;
     differing += d;
     shown += rows.length;
+    passed += rows.filter((r) => r.kinds.has('passed')).length;
     return { layer, rows, counts, differing: d };
   });
-  return { versions: vs, layers, counts: total, differing, shown };
+  return { versions: vs, layers, counts: total, differing, shown, passed };
 }
 
 export interface ReplacementSwap {

@@ -78,7 +78,7 @@ export const CATEGORY_ORDER: ProjectCategory[] = [
 export const ERA_TITLES: Record<Era, Bi> = {
   A: bi('Эпоха A: kubecfg, узлы читают etcd', 'Era A: kubecfg, nodes read etcd'),
   B: bi('Эпоха B: появился kubectl', 'Era B: kubectl arrives'),
-  C: bi('Эпоха C: kubelet говорит с API-сервером', 'Era C: the kubelet talks to the API server'),
+  C: bi('Эпоха C: путь к v1.0, kubelet переходит на API-сервер', 'Era C: the road to v1.0, the kubelet moves to the API server'),
   D: bi('Эпоха D: etcd третьей версии', 'Era D: etcd v3'),
 };
 

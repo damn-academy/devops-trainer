@@ -501,9 +501,13 @@ export function featureCardBody(f: Feature, ctx: FeatureCardContext): Child[] {
   const featBtn = (x: Feature) => h('button.tmm-link', { type: 'button', 'data-feature': x.id, onclick: () => ctx.onFeature(x.id) }, t(x.title));
   const tasks = (f.tasks ?? []).filter((id) => TASK_TITLES[id]);
   const projects = (f.projects ?? []).map((id) => projectById(id)).filter((p) => !!p);
+  // A feature whose last stage is an old alpha or beta: the sources announce nothing after it.
+  const last = f.stages[f.stages.length - 1];
+  const stale = (last.stage === 'alpha' || last.stage === 'beta') && VERSIONS.findIndex((x) => x.id === last.version) <= VERSIONS.length - 9;
   return [
     h('p.tmm-card-summary', {}, t(f.summary)),
     ...ctx.now,
+    stale ? h('p.tmm-muted.tmm-stale', {}, t(fmt(bi('Источники не объявляют для неё следующей стадии, поэтому карта оставляет последнюю объявленную: «{s}» с {v}.', 'The sources announce no later stage for it, so the map keeps the last one announced: {s} since {v}.'), { s: t(STAGE_TITLES[last.stage]), v: last.version }))) : null,
     cardSection(t(bi('Стадии', 'Stages')), stages),
     f.kep ? h('p', {}, ext(f.kep, t(bi('Предложение об улучшении (KEP) в kubernetes/enhancements', 'Enhancement proposal (KEP) in kubernetes/enhancements')))) : null,
     replaced.length ? cardSection(t(bi('Какие возможности она заменила', 'Replaces')), h('p', {}, ...join(replaced.map(featBtn)))) : null,
