@@ -148,6 +148,18 @@ for name in ("src/net/sockopt_fake.go", "src/net/tcpsockopt_stub.go"):
     f = os.path.join(goroot, name)
     files[f] = open(f).read().replace("return syscall.ENOPROTOOPT", "return nil") + "\nvar _ = syscall.ENOPROTOOPT\n"
 
+# The clients of 2014 and 2015 build their own http.Transport without a
+# dialer (kubecfg's client, go-etcd), and on GOOS=js such a transport sends
+# its requests through the browser's fetch API, which cannot reach the
+# in-process network. Under Node.js the standard library already uses its
+# own stack; the overlay makes the browser do the same.
+rt_go = os.path.join(goroot, "src/net/http/roundtrip_js.go")
+files[rt_go] = re.sub(r"var jsFetchDisabled = [^\n]*(\n\t[^\n]*)*", "var jsFetchDisabled = true", open(rt_go).read(), count=1)
+if '"strings"' in files[rt_go] and "strings." not in files[rt_go]:
+    files[rt_go] += "\nvar _ = strings.HasPrefix\n"
+if "var jsFetchDisabled = true" not in files[rt_go]:
+    sys.exit("overlay.py: cannot disable the fetch transport in net/http")
+
 replace_map = {}
 for target, content in files.items():
     dst = os.path.join(out, os.path.relpath(target, goroot).replace("/", "_"))

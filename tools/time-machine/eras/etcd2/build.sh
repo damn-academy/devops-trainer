@@ -57,7 +57,7 @@ done
 GLUE=$(python3 "$HERE/gen.py" "$SRC" "$IMPORT" "$HERE/harness" "$TM/memetcd2")
 echo "glue: $GLUE"
 
-export GOCACHE=$WORK/gocache GOTMPDIR=$WORK/tmp TMPDIR=$WORK/tmp GOTOOLCHAIN=local
+export GOCACHE=${GOCACHE:-$WORK/gocache} GOTMPDIR=$WORK/tmp TMPDIR=$WORK/tmp GOTOOLCHAIN=local
 export GOMAXPROCS=${GOMAXPROCS:-6} GOGC=${GOGC:-50} GOMEMLIMIT=${GOMEMLIMIT:-6000MiB}
 export GO111MODULE=off GOFLAGS=
 GOPATH=$GOPATH_DIR
