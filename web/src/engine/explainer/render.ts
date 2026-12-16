@@ -52,6 +52,9 @@ const L = {
 const txt = (q: QText) => (typeof q === 'string' ? q : t(q));
 
 /** Build an ExplainerReg from a model: what block modules put in `explainers`. */
+/** The pause between pressing Play and the first step it opens, long enough to see the button change to Pause. */
+export const PLAY_START_MS = 400;
+
 export function fromModel<P extends Record<string, unknown>>(model: ProcessModel<P>): ExplainerReg {
   return {
     id: model.id,
@@ -956,7 +959,10 @@ export function mountModel(root: HTMLElement, model: ProcessModel<Record<string,
       go(idx + 1);
       playing = window.setTimeout(tick, readingTime(idx));
     };
-    playing = window.setTimeout(tick, readingTime(idx));
+    // The learner has already been looking at the current step: Play moves on at once,
+    // and only the steps it opens wait for their reading time. Waiting the reading time
+    // of the step already on screen left the diagram still for up to 22 s after a press.
+    playing = window.setTimeout(tick, PLAY_START_MS);
   }
 
   // ── knobs, breaks, predictions ──
