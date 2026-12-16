@@ -349,6 +349,12 @@ describe('time machine fact reading', () => {
     clock = 11_000;
     expect(await d.pathOf('Gateway')).toBe('/apis/gateway.networking.k8s.io/v1/gateways');
   });
+  it('discovery matches the plural name when the resource list has no kinds (v1.0, v1.1)', async () => {
+    const d = new Discovery(table({ '/api/v1': { resources: [{ name: 'pods' }, { name: 'pods/status' }, { name: 'replicationcontrollers' }, { name: 'endpoints' }] }, '/apis': { groups: [] } }));
+    expect(await d.pathOf('ReplicationController')).toBe('/api/v1/replicationcontrollers');
+    expect(await d.pathOf('Endpoints')).toBe('/api/v1/endpoints');
+    expect(await d.pathOf('Pod')).toBe('/api/v1/pods');
+  });
   it('v1beta1: reads the fixed paths of the 2014 apiserver', async () => {
     const http = table({
       '/api/v1beta1/pods': { kind: 'PodList', items: [fixture('v1beta1-pod.json')] },
