@@ -1,13 +1,19 @@
 // Module 10 «Публикация наружу» of the course «Cozystack для команд приложений»
-// (design: ~/projects/damn-academy/cozystack/C1-DESIGN.ru.md).
+// (design: ~/projects/damn-academy/cozystack/C1-DESIGN.ru.md): the request
+// path with the living model «Путь запроса», the labs c1.front-https and
+// c1.db-external, and the module test.
 
 import { bi } from '../../../../core/i18n';
-import type { Concept, CourseModule, ExplainerReg, Lesson, QuizItem } from '../../../../core/types';
+import type { CourseModule, Lesson, QuizItem } from '../../../../core/types';
+import { REQUEST_QUIZ, requestPath } from './l1-request-path';
+import { labDbExternal, labFrontHttps } from './labs';
+import { M10_FINAL_QUIZ, m10Final } from './final';
 
-export const M10_LESSONS: Lesson[] = [];
-export const M10_QUIZ: QuizItem[] = [];
-export const M10_CONCEPTS: Concept[] = [];
-export const M10_EXPLAINERS: ExplainerReg[] = [];
+export { M10_CONCEPTS } from './concepts';
+export { M10_EXPLAINERS } from './explainers';
+
+export const M10_LESSONS: Lesson[] = [requestPath, labFrontHttps, labDbExternal, m10Final];
+export const M10_QUIZ: QuizItem[] = [...REQUEST_QUIZ, ...M10_FINAL_QUIZ];
 export const M10_MODULE: CourseModule = {
   title: bi('Модуль 10. Публикация наружу', 'Module 10. Exposing services'),
   lessons: M10_LESSONS.map((l) => l.id),
