@@ -69,26 +69,38 @@ export class Kube {
       while (!ctrl.signal.aborted) {
         try {
           const list = await this.get(path);
-          for (const o of list.items ?? []) await onEvent('ADDED', o);
+          if (ctrl.signal.aborted) return;
+          for (const o of list.items ?? []) {
+            if (ctrl.signal.aborted) return;
+            await onEvent('ADDED', o);
+          }
+          if (ctrl.signal.aborted) return;
           const sep = path.includes('?') ? '&' : '?';
           const r = await this.f(`${path}${sep}watch=1&allowWatchBookmarks=true&resourceVersion=${list.metadata.resourceVersion}`, { signal: ctrl.signal });
           if (!r.ok || !r.body) throw new ApiError(r.status, await r.text());
           const reader = r.body.getReader();
           const dec = new TextDecoder();
           let buf = '';
-          for (;;) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            buf += dec.decode(value, { stream: true });
-            let nl: number;
-            while ((nl = buf.indexOf('\n')) >= 0) {
-              const line = buf.slice(0, nl).trim();
-              buf = buf.slice(nl + 1);
-              if (!line) continue;
-              const ev = JSON.parse(line) as { type: string; object: Obj };
-              if (ev.type === 'ERROR') throw new Error(JSON.stringify(ev.object));
-              if (ev.type === 'ADDED' || ev.type === 'MODIFIED' || ev.type === 'DELETED') await onEvent(ev.type, ev.object);
+          try {
+            for (;;) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              buf += dec.decode(value, { stream: true });
+              let nl: number;
+              while ((nl = buf.indexOf('\n')) >= 0) {
+                const line = buf.slice(0, nl).trim();
+                buf = buf.slice(nl + 1);
+                if (!line) continue;
+                const ev = JSON.parse(line) as { type: string; object: Obj };
+                if (ev.type === 'ERROR') throw new Error(JSON.stringify(ev.object));
+                if (ev.type === 'ADDED' || ev.type === 'MODIFIED' || ev.type === 'DELETED') await onEvent(ev.type, ev.object);
+              }
             }
+          } finally {
+            // A 410 ERROR event or a failed callback must close the old watch
+            // before relisting; otherwise its Go stream and informer stay live.
+            await reader.cancel().catch(() => {});
+            reader.releaseLock();
           }
         } catch (e) {
           if (ctrl.signal.aborted) return;

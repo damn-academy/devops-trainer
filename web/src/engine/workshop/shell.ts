@@ -55,7 +55,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
     await stage.attached();
     if (disposed) return stage.dispose();
 
-    // Goals start empty on every start: a reload starts the stage anew.
+    // A persistent stage can hydrate previously reached goals in facts().
     const done = new Map<string, number>();
     const parts = def.parts;
     let current = 0;
@@ -99,9 +99,10 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
     render();
 
     const check = async () => {
+      const previousCount = done.size;
       const f = await stage.facts(done);
       last = f;
-      let changed = false;
+      let changed = done.size !== previousCount;
       for (const part of parts) for (const g of part.goals) {
         if (done.has(g.id)) continue;
         let ok = false;

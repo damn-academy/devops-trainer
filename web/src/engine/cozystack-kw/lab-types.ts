@@ -187,6 +187,10 @@ export interface CozyFacts {
   logs?: { ns: string; app?: string; query: string; who: string; at: number }[];
   metrics?: { ns: string; app: string; peakCPU: number; peakMemory: number; peakDisk: number }[];
   alerts?: import('./obs/metrics').Alert[];
+  // E3: backup objects and verified restore provenance.
+  backups?: { kind: string; namespace: string; name: string; app: string; phase: string; bucket: string; prefix: string }[];
+  restores?: { source: string; target: string; dataMatched: boolean; at?: number }[];
+
   nodes: NodeFact[];
   tenants: TenantFact[];
   apps: AppFact[];

@@ -26,7 +26,8 @@ import { KUBEVIRT_CRDS, startKubevirt, type KubevirtEmulator } from './kubevirt'
 import { startQuotaController, type QuotaController } from './quota';
 import { packageStatuses } from './packages';
 import { startCredentials, type CredentialController } from './credentials';
-import { startExtensions } from './ext';
+import { startExtensions, restoreStateParts } from './ext';
+import type { Checkpoint } from './state/checkpoint';
 import './extensions';
 import { platformWorkloads } from './platform-pods';
 
@@ -54,7 +55,20 @@ export const IDENTITIES: Identity[] = [
   { id: 'academy-view', user: 'frank@example.org', groups: ['tenant-academy-view', 'system:authenticated'] },
 ];
 
+/** Go runtime settings of the two programs (measured in tools/cozy-wasm/README.md). */
+export const GO_MEMORY = {
+  kube: { GOMEMLIMIT: '400MiB' },
+  cozy: { GOMEMLIMIT: '96MiB' },
+};
+
+/** kube-apiserver and kube-controller-manager flags that cut memory (tools/cozy-wasm/README.md, E3 memory). */
+export const KUBE_MEMORY_ARGS: { apiserver: string[]; controllerManager: string[] } = {
+  apiserver: [],
+  controllerManager: [],
+};
+
 export interface BootOptions {
+  restore?: Checkpoint;
   kube: Omit<LoadOptions, 'onOutput'>;
   cozy: WebAssembly.Module | string;
   bundle: Bundle | string;
@@ -102,18 +116,26 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   const goOut = (fd: number, text: string) => { if (fd === 2 && /^[EF]\d{4}|^Error|panic|fatal|exited/.test(text) && !/fsnotify|manifest file is empty/.test(text)) log(text); };
 
   const bundleP = typeof o.bundle === 'string' ? fetch(o.bundle).then((r) => { if (!r.ok) throw new Error(`${o.bundle}: HTTP ${r.status}`); return r.json() as Promise<Bundle>; }) : Promise.resolve(o.bundle);
-  // E1: upstream catalog schemas raise transient allocation during discovery.
-  // Bound Go's heap growth before wasm memory grows (wasm cannot shrink later).
-  const kubeLoaded = await loadKubeWasm({ ...o.kube, env: { GOGC: '30', GOMEMLIMIT: '950MiB', ...o.kube.env }, onOutput: goOut });
+  // Go's wasm memory never shrinks, so the heap's peak during the start
+  // stays for the tab's life. A soft memory limit makes the collector run
+  // before the heap grows past it (tools/cozy-wasm/README.md, E3 memory).
+  const goEnv = (globalThis as { __cozystackGoEnv?: { kube?: Record<string, string>; cozy?: Record<string, string> } }).__cozystackGoEnv;
+  // Compile cozy.wasm while kube.wasm downloads, compiles and starts its runtime.
+  const cozyModule = typeof o.cozy === 'string' ? WebAssembly.compileStreaming(fetch(o.cozy)) : Promise.resolve(o.cozy);
+  void cozyModule.catch(() => {});
+  const kubeLoaded = await loadKubeWasm({ ...o.kube, env: { ...GO_MEMORY.kube, ...o.kube.env, ...goEnv?.kube }, onOutput: goOut });
   mark('kube.wasm loaded');
-  const cozyLoaded = await loadCozyWasm(o.cozy, { onOutput: goOut, env: { GOGC: '40', GOMEMLIMIT: '200MiB', ...o.kube.env } });
+  const cozyLoaded = await loadCozyWasm(await cozyModule, { onOutput: goOut, env: { ...GO_MEMORY.cozy, ...o.kube.env, ...goEnv?.cozy } });
   mark('cozy.wasm loaded');
   const kube = kubeLoaded.api;
   const cozy = cozyLoaded.api;
   const bundle = await bundleP;
 
+  // Experiments (scripts/cozystack-kw-measure.mjs --kubeargs) append flags.
+  const kubeArgs = (globalThis as { __cozystackKubeArgs?: { apiserver?: string[]; controllerManager?: string[] } }).__cozystackKubeArgs;
   await cozy.writePKI(PKI);
   await kube.start({
+    restore: o.restore?.kube,
     apiserverArgs: [
       `--requestheader-client-ca-file=${PKI}/front-proxy-ca.crt`,
       '--requestheader-allowed-names=front-proxy-client',
@@ -122,8 +144,33 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
       '--requestheader-extra-headers-prefix=X-Remote-Extra-',
       `--proxy-client-cert-file=${PKI}/front-proxy-client.crt`,
       `--proxy-client-key-file=${PKI}/front-proxy-client.key`,
+      ...KUBE_MEMORY_ARGS.apiserver, ...(kubeArgs?.apiserver ?? []),
     ],
+    controllerManagerArgs: [...KUBE_MEMORY_ARGS.controllerManager, ...(kubeArgs?.controllerManager ?? [])],
   });
+  // On restore the API objects already exist. Start the stateless API while
+  // kube-apiserver finishes its readiness hooks instead of waiting twice.
+  const startCozy = async () => {
+    pipeListener((a, cb) => kube.listen(a, cb), `${API_IP}:443`, (a, d, c) => cozy.connect(a, d, c), '127.0.0.1:443');
+    pipeListener((a, cb) => cozy.listen(a, cb), KUBE_LINK, (a, d, c) => kube.connect(a, d, c), '127.0.0.1:8080');
+    kubeLoaded.memfs.writeFile(KUBECONFIG, `apiVersion: v1\nkind: Config\nclusters:\n- name: default\n  cluster:\n    server: http://${KUBE_LINK}\nusers:\n- name: default\n  user: {}\ncontexts:\n- name: default\n  context:\n    cluster: default\n    user: default\ncurrent-context: default\n`);
+    await cozy.start([
+      '--secure-port=443', '--bind-address=127.0.0.1',
+      `--tls-cert-file=${PKI}/cozystack-api.crt`, `--tls-private-key-file=${PKI}/cozystack-api.key`,
+      // k8s.io/apiserver DelegatingAuthenticationOptions: an explicit front
+      // proxy CA avoids initially loading the old CA from a restored ConfigMap.
+      `--requestheader-client-ca-file=${PKI}/front-proxy-ca.crt`,
+      '--requestheader-allowed-names=front-proxy-client',
+      '--requestheader-username-headers=X-Remote-User',
+      '--requestheader-group-headers=X-Remote-Group',
+      '--requestheader-extra-headers-prefix=X-Remote-Extra-',
+      `--kubeconfig=${KUBECONFIG}`, `--authentication-kubeconfig=${KUBECONFIG}`, `--authorization-kubeconfig=${KUBECONFIG}`,
+      '--serve-sdn=false', '--enable-priority-and-fairness=false', '--profiling=false',
+    ]);
+  };
+  const startingCozy = o.restore ? startCozy() : undefined;
+  // The await below observes the error after the native API readiness check.
+  void startingCozy?.catch(() => {});
   await kube.ready();
   mark('kube-apiserver ready');
 
@@ -137,31 +184,25 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
     return r.stdout;
   };
 
-  // CRDs first (create, not apply: the CloudNativePG CRD is larger than the last-applied annotation allows).
-  await must('CRDs', ['create', '-f', '-'], [bundle.crds, KUBEVIRT_CRDS].join('\n---\n'));
-  await must('CRDs established', ['wait', '--for=condition=Established', 'crd', '--all', '--timeout=120s']);
-  mark('CRDs established');
-  await must('platform', ['create', '-f', '-'], [
-    'apiVersion: v1\nkind: Namespace\nmetadata:\n  name: cozy-system',
-    'apiVersion: v1\nkind: Namespace\nmetadata:\n  name: cozy-monitoring',
-    STORAGE_CLASSES,
-    bundle.platform,
-  ].join('\n---\n'));
-  await must('ApplicationDefinitions', ['create', '-f', '-'], bundle.definitions);
-  if (bundle.kubevirt) await must('instance types', ['create', '-f', '-'], bundle.kubevirt);
-  if (bundle.packages) await must('packages', ['create', '-f', '-'], bundle.packages);
-  await must('cozystack-api wiring', ['create', '-f', '-'], apiWiring());
-  mark('platform objects applied');
+  if (!o.restore) {
+    // CRDs first (create, not apply: the CloudNativePG CRD is larger than the last-applied annotation allows).
+    await must('CRDs', ['create', '-f', '-'], [bundle.crds, KUBEVIRT_CRDS].join('\n---\n'));
+    await must('CRDs established', ['wait', '--for=condition=Established', 'crd', '--all', '--timeout=120s']);
+    mark('CRDs established');
+    await must('platform', ['create', '-f', '-'], [
+      'apiVersion: v1\nkind: Namespace\nmetadata:\n  name: cozy-system',
+      'apiVersion: v1\nkind: Namespace\nmetadata:\n  name: cozy-monitoring',
+      STORAGE_CLASSES,
+      bundle.platform,
+    ].join('\n---\n'));
+    await must('ApplicationDefinitions', ['create', '-f', '-'], bundle.definitions);
+    if (bundle.kubevirt) await must('instance types', ['create', '-f', '-'], bundle.kubevirt);
+    if (bundle.packages) await must('packages', ['create', '-f', '-'], bundle.packages);
+    await must('cozystack-api wiring', ['create', '-f', '-'], apiWiring());
+    mark('platform objects applied');
+  }
 
-  pipeListener((a, cb) => kube.listen(a, cb), `${API_IP}:443`, (a, d, c) => cozy.connect(a, d, c), '127.0.0.1:443');
-  pipeListener((a, cb) => cozy.listen(a, cb), KUBE_LINK, (a, d, c) => kube.connect(a, d, c), '127.0.0.1:8080');
-  kubeLoaded.memfs.writeFile(KUBECONFIG, `apiVersion: v1\nkind: Config\nclusters:\n- name: default\n  cluster:\n    server: http://${KUBE_LINK}\nusers:\n- name: default\n  user: {}\ncontexts:\n- name: default\n  context:\n    cluster: default\n    user: default\ncurrent-context: default\n`);
-  await cozy.start([
-    '--secure-port=443', '--bind-address=127.0.0.1',
-    `--tls-cert-file=${PKI}/cozystack-api.crt`, `--tls-private-key-file=${PKI}/cozystack-api.key`,
-    `--kubeconfig=${KUBECONFIG}`, `--authentication-kubeconfig=${KUBECONFIG}`, `--authorization-kubeconfig=${KUBECONFIG}`,
-    '--serve-sdn=false', '--enable-priority-and-fairness=false', '--profiling=false',
-  ]);
+  await (startingCozy ?? startCozy());
   await cozy.ready();
   mark('cozystack-api ready');
   for (let i = 0; ; i++) {
@@ -172,10 +213,11 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   }
   mark('apps.cozystack.io available');
 
+  if (o.restore) await restoreStateParts(o.restore.parts);
   const nodes = await startNodes(client, log);
   mark('three nodes registered');
   // The platform's agents and services, with their requests: the scheduler and the DaemonSet controller place them.
-  await must('platform workloads', ['apply', '-f', '-'], platformWorkloads());
+  if (!o.restore) await must('platform workloads', ['apply', '-f', '-'], platformWorkloads());
   mark('platform pods placed');
   const chartVersion = bundle.cozystack.replace(/^v/, '');
   const helm: HelmEmulator = startHelmEmulator(client, kubectl, bundle, chartVersion, log);
@@ -185,7 +227,8 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   const credentials: CredentialController = startCredentials(client, log);
   const extensions = startExtensions({ client, kubectl, log, stepMs: o.stepMs });
   // The package operator's status (reconciliation succeeded), written once: nothing in the tab changes packages.
-  if (bundle.packages) void packageStatuses(client).then(() => mark('package statuses written'), (e) => log(`packages: ${(e as Error).message}`));
+  if (bundle.packages && !o.restore) void packageStatuses(client).then(() => mark('package statuses written'), (e) => log(`packages: ${(e as Error).message}`));
+  if (o.restore) mark('saved state restored');
 
   return {
     kube, cozy, bundle, client, nodes, kubevirt, cnpg, quota, marks,

@@ -190,7 +190,22 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
   const busy = new Set<string>();
   const releases = new Map<string, Obj>();
   const attempted = new Map<string, number>();
-  const dirty = new Set<string>();
+  // Like controller-runtime's workqueue, retain changes received while a key
+  // is in flight. Dropping a deletion here leaves Helm's finalizer and all
+  // children alive until the next informer relist; dropping a forced
+  // reconcile loses a `flux reconcile --force` or a valuesFrom change.
+  const pending = new Map<string, { hr: Obj; force: boolean }>();
+  let stopped = false;
+  const cancelled = (hr: Obj) => stopped || !!pending.get(`${hr.metadata.namespace}/${hr.metadata.name}`)?.hr.metadata.deletionTimestamp;
+  const release = (hr: Obj) => {
+    const key = `${hr.metadata.namespace}/${hr.metadata.name}`;
+    busy.delete(key);
+    const next = pending.get(key);
+    if (!pending.delete(key) || stopped) return;
+    void kube.getOr(apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', hr.metadata.namespace, hr.metadata.name))
+      .then((fresh) => { if (fresh && !stopped) return reconcile(fresh, next!.force); })
+      .catch((error) => onLog(`${key}: requeue: ${String(error)}`));
+  };
   // The release's documents. A tenant's namespace, values Secret and quota
   // depend on the parent (its cozystack-values Secret, as the HelmRelease's
   // valuesFrom hands it to the chart) and are written by tenant.ts.
@@ -219,11 +234,12 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
     }
   };
   // helm waits for each hook Job until its Complete or Failed condition; the first failure fails the hook phase.
-  const waitJobs = async (ns: string, set: string[], ms: number): Promise<string | undefined> => {
+  const waitJobs = async (hr: Obj, ns: string, set: string[], ms: number): Promise<string | undefined> => {
     const jobs = set.filter((d) => /^kind:\s*Job\s*$/m.test(d)).map((d) => ({ ns: metadataField(d, 'namespace') ?? ns, name: metadataField(d, 'name') ?? '' }));
     const deadline = Date.now() + ms;
     for (const j of jobs) {
       for (;;) {
+        if (cancelled(hr)) throw new Error('release reconciliation cancelled');
         const r = hookJobResult(await kube.getOr(apiPath('batch/v1', 'jobs', j.ns, j.name)), j.name);
         if (r.done) {
           if (r.error) return r.error;
@@ -240,7 +256,8 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
   const reconcile = async (hr: Obj, force = false) => {
     const key = `${hr.metadata.namespace}/${hr.metadata.name}`;
     const gen: number = hr.metadata.generation ?? 1;
-    if (busy.has(key)) { if (force) dirty.add(key); return; }
+    if (stopped) return;
+    if (busy.has(key)) { pending.set(key, { hr, force: force || !!pending.get(key)?.force }); return; }
     if (hr.metadata.deletionTimestamp) {
       await uninstall(hr);
       return;
@@ -347,7 +364,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       // whose policy says hook-succeeded are deleted, their pods with them.
       await remove(post.filter((d) => /before-hook-creation/.test(hookPolicy(d))));
       await apply(post);
-      const hookError = await waitJobs(hr.metadata.namespace, post, durationMs(timeout));
+      const hookError = await waitJobs(hr, hr.metadata.namespace, post, durationMs(timeout));
       if (hookError) {
         // The release fails as helm fails it: the hook objects stay for inspection, the history entry says failed.
         const failed = failedRelease({ action, ns: hr.metadata.namespace, name: hr.metadata.name, chart: `${realChart}@${version}`, phase: `post-${action}`, error: hookError, gen, previous: hr.status?.history?.[0] });
@@ -375,6 +392,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       const deadline = Date.now() + 10 * 60_000;
       for (const o of waitFor) {
         for (;;) {
+          if (cancelled(hr)) throw new Error('release reconciliation cancelled');
           const cur = await kube.getOr(apiPath(o.apiVersion, plural[o.kind], hr.metadata.namespace, o.name));
           if ((cur?.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True')) break;
           if (Date.now() > deadline) throw new Error(`timed out waiting for ${o.kind}/${o.name}`);
@@ -395,8 +413,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
         await status(hr, { conditions, observedGeneration: gen });
       }
     } finally {
-      busy.delete(key);
-      if (dirty.delete(key)) { const current = releases.get(key); if (current) void reconcile(current, true); }
+      release(hr);
     }
   };
 
@@ -427,13 +444,13 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
     } catch (e) {
       onLog(`${key}: uninstall: ${String(e)}`);
     } finally {
-      busy.delete(key);
+      release(hr);
     }
   };
 
   const stop = kube.informer('/apis/helm.toolkit.fluxcd.io/v2/helmreleases', (type, hr) => {
     const key = `${hr.metadata.namespace}/${hr.metadata.name}`;
-    if (type === 'DELETED') { releases.delete(key); attempted.delete(key); dirty.delete(key); }
+    if (type === 'DELETED') { releases.delete(key); attempted.delete(key); }
     else {
       releases.set(key, hr);
       // Flux 2.x: forceAt equal to requestedAt forces a Helm upgrade (re-render) once.
@@ -453,7 +470,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
   });
   const stopSecrets = watchValues('Secret', 'secrets'), stopConfigMaps = watchValues('ConfigMap', 'configmaps');
   const retry = setInterval(() => { for (const hr of releases.values()) void reconcile(hr); }, 5000);
-  return { stop() { stop(); stopSecrets(); stopConfigMaps(); clearInterval(retry); } };
+  return { stop() { stopped = true; pending.clear(); stop(); stopSecrets(); stopConfigMaps(); clearInterval(retry); } };
 }
 
 /** Where a hook Job stands, as helm's wait reads it: its Complete or Failed condition. */

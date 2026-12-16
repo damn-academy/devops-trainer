@@ -8,7 +8,8 @@
 //   node tools/cozy-wasm/bundle.mjs --cozystack <checkout of cozystack/cozystack> \
 //     --helm <helm binary> --out <dir>      # -> <dir>/cozystack-bundle.json
 //
-// Every manifest comes from the checkout unchanged; only helm templates are
+// Every manifest comes from the checkout unchanged, except that CRD schemas
+// lose their descriptions (see stripDescriptions); only helm templates are
 // rendered. See tools/cozy-wasm/README.md.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -43,12 +44,19 @@ const crds = [
   ...ls('internal/crdinstall/manifests'),
   ...ls('packages/system/cozystack-controller/definitions'),
   ...ls('packages/system/backup-controller/definitions'),
+  // E3: the CNPG and Velero strategies the tab runs, and the Velero objects they create.
+  ...ls('packages/system/backupstrategy-controller/definitions').filter((f) => /_(cnpgs|veleroes)\.yaml$/.test(f)),
+  ...ls('packages/system/velero/charts/velero/crds').filter((f) => /\/(backups|restores|backupstoragelocations)\.yaml$/.test(f)),
   ...ls('packages/system/cozystack-scheduler/charts/cozystack-scheduler/crds'),
 ].flatMap((f) => docs(read(f)));
 crds.push(...docs(read('packages/core/flux-aio/manifests/fluxcd.yaml')).filter((d) => kindOf(d) === 'CustomResourceDefinition' && FLUX_CRDS.has(nameOf(d))));
 // cloudnative-pg wraps its CRDs in `{{- if .Values.crds.create }}`.
 const cnpg = read('packages/system/postgres-operator/charts/cloudnative-pg/templates/crds/crds.yaml').split('\n').filter((l) => !l.startsWith('{{')).join('\n');
-crds.push(...docs(cnpg).filter((d) => kindOf(d) === 'CustomResourceDefinition' && /name: clusters\.postgresql\.cnpg\.io|name: databases\.postgresql\.cnpg\.io|name: poolers\.postgresql\.cnpg\.io/.test(d)));
+crds.push(...docs(cnpg).filter((d) => kindOf(d) === 'CustomResourceDefinition' && /name: clusters\.postgresql\.cnpg\.io|name: databases\.postgresql\.cnpg\.io|name: poolers\.postgresql\.cnpg\.io|name: backups\.postgresql\.cnpg\.io|name: scheduledbackups\.postgresql\.cnpg\.io/.test(d)));
+
+// E3: plugin-barman-cloud ObjectStore, as shipped by Cozystack 1.8.0.
+const barman = read('packages/system/postgres-operator/charts/plugin-barman-cloud/templates/crds/crds.yaml').split('\n').filter((l) => !l.startsWith('{{')).join('\n');
+crds.push(...docs(barman).filter((d) => kindOf(d) === 'CustomResourceDefinition'));
 // E1: preserve upstream schemas and printer columns for the catalog operators.
 const C1_CRDS = new Set(['mariadbs.k8s.mariadb.com', 'users.k8s.mariadb.com', 'databases.k8s.mariadb.com', 'grants.k8s.mariadb.com',
   'redisfailovers.databases.spotahome.com', 'clickhouseinstallations.clickhouse.altinity.com', 'clickhousekeeperinstallations.clickhouse-keeper.altinity.com',
@@ -167,7 +175,29 @@ spec:
   variant: isp-full`);
 
 const version = execFileSync('git', ['-C', SRC, 'describe', '--tags', '--match', 'v[0-9]*', '--abbrev=0'], { encoding: 'utf8' }).trim();
-const bundle = { format: 'dt.cozystack-bundle/v1', cozystack: version, tokens: TOKENS, defaultValues, crds: crds.join('\n---\n'), platform: basics.join('\n---\n'), definitions: definitions.join('\n---\n'), kubevirt: kubevirt.join('\n---\n'), packages: packages.join('\n---\n'), charts };
+// E3 memory: kube-apiserver keeps every CRD schema several times (structural
+// schema, validators, OpenAPI v2 and v3), and the descriptions are most of
+// their text. The tab never shows CRD descriptions (`kubectl explain
+// postgres.spec` reads the ApplicationDefinitions, which keep theirs), so
+// they are dropped: a `description:` key with a value, and the more-indented
+// lines of that value. A schema property named `description` has no value on
+// its own line and stays.
+const stripDescriptions = (doc) => {
+  const out = [];
+  let skip = -1;
+  for (const line of doc.split('\n')) {
+    const indent = line.search(/\S/);
+    if (skip >= 0) {
+      if (indent < 0 || indent > skip) continue;
+      skip = -1;
+    }
+    const m = /^(\s*)description:[ \t]*(\S.*)?$/.exec(line);
+    if (m && m[2] !== undefined) { skip = m[1].length; continue; }
+    out.push(line);
+  }
+  return out.join('\n');
+};
+const bundle = { format: 'dt.cozystack-bundle/v1', cozystack: version, tokens: TOKENS, defaultValues, crds: crds.map(stripDescriptions).join('\n---\n'), platform: basics.join('\n---\n'), definitions: definitions.join('\n---\n'), kubevirt: kubevirt.join('\n---\n'), packages: packages.join('\n---\n'), charts };
 const file = path.join(OUT, 'cozystack-bundle.json');
 fs.writeFileSync(file, JSON.stringify(bundle));
 console.log(`${file}: ${crds.length} CRDs, ${definitions.length} ApplicationDefinitions, ${basics.length} platform objects, ${kubevirt.length} instance types and preferences, ${packages.length} packages and package sources, charts ${Object.keys(charts).join(', ')}; ${fs.statSync(file).size} bytes`);
