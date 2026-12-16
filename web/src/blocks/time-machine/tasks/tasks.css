@@ -46,7 +46,8 @@
 .tm-goal { display: flex; gap: 8px; align-items: baseline; margin: 0 0 4px; }
 .tm-goal-mark { flex: none; width: 1rem; height: 1rem; border: 2px solid var(--line-2); border-radius: 4px; transform: translateY(2px); }
 .tm-goal[data-met="1"] .tm-goal-mark { background: var(--c-ok); border-color: var(--c-ok); }
-.tm-goal-seen { color: var(--muted); font-size: .85rem; }
+.tm-goal-seen { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+.tm-goal > span:not(.tm-goal-mark) { min-width: 0; overflow-wrap: anywhere; }
 .tm-task-side .tm-before { margin-top: 16px; }
 .tm-before { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
 .tm-before-cmd { font: .85rem var(--font-mono); background: var(--surface); padding: 6px 10px; border-radius: 6px; overflow-x: auto; }

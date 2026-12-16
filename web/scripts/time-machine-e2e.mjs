@@ -166,7 +166,8 @@ async function comparePage(browser, devQuery, task, a, b) {
   expect(await page.locator('.tm-compare-steps tbody tr').count() > 0, `compare ${a}/${b}: the steps table has rows`);
   // The sandboxes start on demand: two control planes in one tab only when asked.
   expect(await page.locator('.tm-compare-frame').count() === 0, `compare ${a}/${b}: no sandbox before the buttons`);
-  for (const btn of await page.locator('.tm-compare-col button').all()) await btn.click();
+  // Each button removes itself when clicked, so always click the first one left.
+  for (let i = 0; i < 2; i++) await page.locator('.tm-compare-col button').first().click();
   expect(await page.locator('.tm-compare-frame').count() === 2, `compare ${a}/${b}: two iframes`);
   for (const [i, v] of [a, b].entries()) {
     const frame = page.frameLocator('.tm-compare-frame').nth(i);
