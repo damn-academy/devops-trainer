@@ -206,12 +206,20 @@ describe('the comparison view', () => {
     m.dispose();
   });
 
-  it('ticks and unticks versions with the boxes, keeping at least two', () => {
+  it('ticks and unticks versions with the boxes, keeping at least one', () => {
     const states: CompareState[] = [];
     const m = mountCompare(host, { versions: ['v0.2', 'v1.36'], onState: (s) => states.push(s) });
     const box = (v: string) => host.querySelector<HTMLInputElement>(`input[data-version="${v}"]`)!;
     expect(box('v0.2').checked).toBe(true);
+    // Swapping a version: untick one of two (the table waits), tick another.
+    box('v1.36').checked = false;
+    box('v1.36').dispatchEvent(new Event('change'));
+    expect(states.length).toBe(1);
     expect(box('v0.2').disabled).toBe(true);
+    expect((host.querySelector('.tmc-scroll') as HTMLElement).hidden).toBe(true);
+    box('v1.36').checked = true;
+    box('v1.36').dispatchEvent(new Event('change'));
+    expect(states.at(-1)!.versions).toEqual(['v0.2', 'v1.36']);
     box('v1.0').checked = true;
     box('v1.0').dispatchEvent(new Event('change'));
     expect(states.at(-1)!.versions).toEqual(['v0.2', 'v1.0', 'v1.36']);

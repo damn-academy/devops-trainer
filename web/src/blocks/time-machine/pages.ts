@@ -9,6 +9,7 @@ import { emptyState, setDescription, setTitle, type Page } from '../../app/commo
 import { compareVersions, servedApiVersions, versionById, VERSIONS, type Era, type TMVersion } from './data/versions';
 import { landscapeHref, mapHref } from './maps/links';
 import { compareHref } from './maps/compare';
+import { fullDate as fullDateLabel } from './maps/labels';
 import './time-machine.css';
 
 export const TOOL_TITLE = bi('Машина времени Kubernetes', 'Kubernetes Time Machine');
@@ -44,10 +45,8 @@ export const ERAS: { id: Era; range: string; title: Bi; text: Bi }[] = [
   },
 ];
 
-function fullDate(iso: string): string {
-  const d = new Date(`${iso}T12:00:00Z`);
-  return new Intl.DateTimeFormat(lang() === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d);
-}
+// '8 сентября 2014 года' / '8 September 2014': no trailing «г.» that a sentence's full stop would double.
+const fullDate = fullDateLabel;
 
 function shortDate(iso: string): string {
   const d = new Date(`${iso}T12:00:00Z`);
@@ -106,7 +105,7 @@ export function timeMachinePage(): Page {
         'The functionality map shows on a timeline of all versions when each Kubernetes feature appeared, became generally available, was deprecated and removed. On the comparison page you can tick any versions, such as v0.2 and v1.36, and see side by side which features each of them had and which it lacked. The cloud native landscape shows on the same timeline when the ecosystem projects appeared and which Kubernetes features they build on.'))),
       h('p.tm-maps-links', {},
         h('a', { href: mapHref() }, t(bi('Карта функциональности →', 'Functionality map →'))),
-        h('a', { href: compareHref({ versions: ['v0.2', VERSIONS[VERSIONS.length - 1].id] }) }, t(bi('Сравнить любые версии →', 'Compare any versions →'))),
+        h('a', { href: compareHref({ versions: ['v0.2', 'v1.36'] }) }, t(bi('Сравнить любые версии →', 'Compare any versions →'))),
         h('a', { href: landscapeHref() }, t(bi('Карта проектов cloud native →', 'Cloud native landscape →'))))),
     ...eras);
   void markPublished(el).catch(() => undefined);

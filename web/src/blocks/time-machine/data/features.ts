@@ -2699,6 +2699,10 @@ export const FEATURES: Feature[] = [
     ),
     stages: [
       { stage: 'alpha', version: 'v1.6', source: 'https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.6.md' },
+      { stage: 'beta', version: 'v1.11', source: 'https://kubernetes.io/docs/concepts/architecture/cloud-controller/', note: bi(
+          'Документация Kubernetes указывает для cloud-controller-manager стадию «бета с v1.11».',
+          'The Kubernetes documentation gives cloud-controller-manager the state “beta since v1.11”.',
+        ) },
     ],
     replaces: ['in-tree-cloud-providers'],
   },
@@ -2714,6 +2718,11 @@ export const FEATURES: Feature[] = [
       'Code for AWS, GCE, Azure, OpenStack and vSphere once lived inside kube-apiserver, kube-controller-manager and the kubelet. External cloud controller managers have replaced it.',
     ),
     stages: [
+      { stage: 'beta', version: 'v0.2', source: 'https://github.com/kubernetes/kubernetes/tree/v0.2/pkg/cloudprovider', note: bi(
+          'В v0.2 в дереве уже был пакет pkg/cloudprovider с провайдером GCE. До версии 1.0 весь API Kubernetes был бета-версией, поэтому возможность отмечена как beta.',
+          'v0.2 already had the pkg/cloudprovider package with the GCE provider. Before v1.0 the whole Kubernetes API was a beta, so the feature is marked beta.',
+        ) },
+      { stage: 'ga', version: 'v1.0', source: 'https://github.com/kubernetes/kubernetes/tree/v1.0.0/pkg/cloudprovider' },
       { stage: 'deprecated', version: 'v1.29', source: 'https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.29.md', note: bi(
           'С v1.29 встроенные провайдеры выключены по умолчанию, и включить их можно только переключателями функций (feature gates).',
           'From v1.29 in-tree providers are off by default and can be turned back on only with feature gates.',

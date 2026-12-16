@@ -22,13 +22,17 @@ for (const [label, width, height, lang] of [['desktop', 1440, 900, 'ru'], ['phon
       const errors = watchErrors(page);
       await open(page, '#/time-machine');
       await page.locator('.tm-maps-links a[href^="#/time-machine/compare"]').click();
-      await expect(page).toHaveURL(/#\/time-machine\/compare\?v=v0\.2,v1\.37/);
+      await expect(page).toHaveURL(/#\/time-machine\/compare\?v=v0\.2,v1\.36/);
       const heads = page.locator('thead .tmc-vhead');
       await expect(heads).toHaveCount(2);
 
-      // Tick v1.36, untick v1.37: the columns and the address follow.
+      // Swap v1.36 for v1.37 and back: untick one, tick another; the columns and the address follow.
       const all = page.locator('details.tmc-all');
       if (!(await all.evaluate((d) => (d as HTMLDetailsElement).open))) await all.locator('summary').click();
+      await page.locator('label.tmc-vbox', { hasText: /^v1\.36$/ }).click();
+      await expect(page.locator('.tmc-scroll')).toBeHidden();
+      await page.locator('label.tmc-vbox', { hasText: /^v1\.37$/ }).click();
+      await expect(page).toHaveURL(/compare\?v=v0\.2,v1\.37$/);
       await page.locator('label.tmc-vbox', { hasText: /^v1\.36$/ }).click();
       await expect(heads).toHaveCount(3);
       await page.locator('label.tmc-vbox', { hasText: /^v1\.37$/ }).click();
