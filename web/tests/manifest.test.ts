@@ -12,7 +12,8 @@ const json = JSON.stringify(manifest);
 // Raised with each content wave; the English school and the journalism course brought it past 155 kB,
 // the journalism course on sources and interviews (16 lessons) past 165 kB,
 // and the Cozystack Fundamentals course (31 lessons and an exam) past 170 kB.
-const MANIFEST_BUDGET = 180_000;
+// Cozystack for Application Teams (about 60 lessons) took it past 190 kB.
+const MANIFEST_BUDGET = 200_000;
 
 describe('course manifest', () => {
   it('is plain data that survives JSON', () => {
