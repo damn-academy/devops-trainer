@@ -139,7 +139,8 @@ export async function evaluate(check: GoalCheck, facts: Facts, prev?: GoalResult
     }
     case 'recovers': {
       const live = (await facts.list('Pod')).filter((v) => inNs(v, check.namespace) && matchesLabels(v, check.labels) && !terminating(v));
-      const names = live.map((v) => v.name);
+      // By uid, not name: a StatefulSet brings db-0 back under the same name.
+      const names = live.map((v) => String((v.raw as { metadata?: { uid?: string }; uid?: string }).metadata?.uid ?? (v.raw as { uid?: string }).uid ?? v.name));
       const before = prev?.memo ?? { names: [], lost: false };
       const lost = before.lost || before.names.some((n) => !names.includes(n));
       const memo = { names: [...new Set([...before.names, ...names])], lost };

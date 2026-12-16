@@ -260,6 +260,15 @@ describe('time machine stateful goals and pod placeholders', () => {
     r = await evaluateGoals(g, withPods(), { commands: false }, r);
     expect(r.get('r')!.met).toBe(true);
   });
+  it('recovers: a pod recreated under the same name (StatefulSet) counts as replaced', async () => {
+    const check = { type: 'recovers' as const, labels: { app: 'db' }, count: 2 };
+    const g = [{ id: 'r', text: { ru: '', en: '' }, check }];
+    const db = (name: string, uid: string): ObjectView => ({ ...pod(name, 'node-1', 'Running', { app: 'db' } as never), raw: { metadata: { uid } } });
+    let r = await evaluateGoals(g, withPods(db('db-0', 'u1'), db('db-1', 'u2')), { commands: false });
+    expect(r.get('r')!.met).toBe(false);
+    r = await evaluateGoals(g, withPods(db('db-0', 'u3'), db('db-1', 'u2')), { commands: false }, r);
+    expect(r.get('r')!.met).toBe(true);
+  });
   it('after: counts only once the earlier goal was met, and both stay met', async () => {
     const dep = (image: string) => fakeFacts({ Deployment: [{ kind: 'Deployment', name: 'web', namespace: 'default', labels: {}, raw: { spec: { template: { spec: { containers: [{ image }] } } } } }] });
     const path = 'spec.template.spec.containers.0.image';
