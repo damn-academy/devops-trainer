@@ -45,6 +45,11 @@ const L = {
   noFiles: bi('На этой остановке манифест не нужен: всё делает одна команда.', 'This stop needs no manifest: one command does it all.'),
   diffNote: (prev: string) => bi(`Строки, изменившиеся с ${prev}, выделены.`, `Lines changed since ${prev} are highlighted.`),
   goals: bi('Цели', 'Goals'),
+  goalMet: bi('Выполнено: ', 'Done: '),
+  goalOpen: bi('Не выполнено: ', 'Not done: '),
+  sliderValue: (v: string, year: string, stop?: string) => stop
+    ? bi(`${v}, ${year} — способ из ${stop}`, `${v}, ${year}, the ${stop} way`)
+    : bi(`${v}, ${year} — способа ещё нет`, `${v}, ${year}, no way yet`),
   goalsIdle: bi('Цели отмечаются по фактам из кластера, когда песочница запущена.', 'Goals are checked off automatically from what the running cluster reports.'),
   goalsDone: (stop: string) => bi(`Все цели выполнены: задача решена способом ${stop}.`, `All goals are met: the task is solved the ${stop} way.`),
   easier: bi('Что стало проще', 'What became easier'),
@@ -99,7 +104,7 @@ function fileList(stop: TaskStop, prev: TaskStop | undefined): HTMLElement {
 
 /** The goals with their state; update() takes one evaluation round. */
 function goalList(goals: Goal[], stop: string): { el: HTMLElement; update(r: Map<string, GoalResult>): void } {
-  const items = new Map(goals.map((g) => [g.id, h('li.tm-goal', { 'data-goal': g.id, 'data-met': '0' }, h('span.tm-goal-mark', { 'aria-hidden': 'true' }), h('span', {}, t(g.text)), h('span.tm-goal-seen'))]));
+  const items = new Map(goals.map((g) => [g.id, h('li.tm-goal', { 'data-goal': g.id, 'data-met': '0' }, h('span.tm-goal-mark', { 'aria-hidden': 'true' }), h('span.sr-only.tm-goal-state', {}, t(L.goalOpen)), h('span', {}, t(g.text)), h('span.tm-goal-seen'))]));
   const note = h('p.tm-task-hint', { role: 'status', 'aria-live': 'polite' }, t(L.goalsIdle));
   const list = h('ul.tm-goals', { 'data-done': '0' }, ...items.values());
   return {
@@ -110,6 +115,7 @@ function goalList(goals: Goal[], stop: string): { el: HTMLElement; update(r: Map
         const res = r.get(g.id);
         const li = items.get(g.id)!;
         li.dataset.met = res?.met ? '1' : '0';
+        li.querySelector('.tm-goal-state')!.textContent = t(res?.met ? L.goalMet : L.goalOpen);
         li.querySelector('.tm-goal-seen')!.textContent = res?.seen ? ` (${t(res.seen)})` : '';
         all &&= !!res?.met;
       }
@@ -128,9 +134,16 @@ function sessionFacts(s: SandboxSession): Facts {
 }
 
 /** Types a chip's command, with the {pod:...} placeholders filled from the cluster once it runs. */
-function typeChip(handle: SandboxHandle, facts: Facts | undefined, cmd: string): void {
-  if (!facts || !cmd.includes('{pod:')) { handle.type(cmd); return; }
-  void fillPods(cmd, facts).then((line) => handle.type(line), () => handle.type(cmd));
+function typeChip(handle: SandboxHandle, facts: Facts | undefined, cmd: string, box?: HTMLElement): void {
+  // The terminal may be screens away (a phone, a long stop): bring it into view with the command in it.
+  const show = () => {
+    const term = box?.querySelector<HTMLElement>('.xterm') ?? box;
+    if (!term) return;
+    const r = term.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight) term.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
+  if (!facts || !cmd.includes('{pod:')) { handle.type(cmd); show(); return; }
+  void fillPods(cmd, facts).then((line) => handle.type(line), () => handle.type(cmd)).then(show);
 }
 
 /** Ticks the goals by the facts of a ready sandbox: objects every 2 s, commands after each command. */
@@ -165,25 +178,41 @@ function slider(task: Task, version: string, go: (v: string) => void): HTMLEleme
   let byPointer = false;
   input.addEventListener('pointerdown', () => { byPointer = true; });
   input.addEventListener('keydown', () => { byPointer = false; });
-  input.addEventListener('input', () => {
-    const v = VERSIONS[Number(input.value)];
+  const label = (i: number) => {
+    const v = VERSIONS[i];
     const at = stopAt(task, v.id);
-    current.textContent = `${v.id} · ${v.date.slice(0, 4)} · ${at.early ? '—' : at.stop.version}`;
+    return t(L.sliderValue(v.id, v.date.slice(0, 4), at.early ? undefined : at.stop.version));
+  };
+  input.setAttribute('aria-valuetext', label(Number(input.value)));
+  input.addEventListener('input', () => {
+    current.textContent = label(Number(input.value));
+    input.setAttribute('aria-valuetext', current.textContent);
   });
+  // Arrow keys move one version per press; go there once the keys rest, so passing
+  // through versions does not tear down a running sandbox at every step.
+  let timer = 0;
   input.addEventListener('change', () => {
     let i = Number(input.value);
-    if (byPointer) i = snapIndex(i, stopIdx);
-    byPointer = false;
-    go(VERSIONS[i].id);
+    clearTimeout(timer);
+    if (byPointer) { i = snapIndex(i, stopIdx); byPointer = false; go(VERSIONS[i].id); return; }
+    timer = window.setTimeout(() => go(VERSIONS[i].id), 700);
   });
   const years = [...new Set(VERSIONS.map((v) => v.date.slice(0, 4)))];
+  // A stop closer than about a label's width to the previous one on the upper row goes to the lower row.
+  const low: boolean[] = [];
+  let lastTop = -Infinity;
+  stopIdx.forEach((x, i) => {
+    const p = (x / (n - 1)) * 100;
+    low[i] = p - lastTop < 4.5;
+    if (!low[i]) lastTop = p;
+  });
   return h('section.tm-slider', {},
     h('div.tm-slider-head', {}, h('span', {}, t(L.version)), current),
     input,
     h('div.tm-axis', { 'aria-hidden': 'true' }, ...years.map((y) => h('span.tm-axis-year', { style: `left:${pos(VERSIONS.findIndex((v) => v.date.startsWith(y)))}` }, y))),
     h('nav.tm-stops', { 'aria-label': t(L.stops) },
       h('span.tm-stops-label', {}, t(L.stops)),
-      ...task.stops.map((s, i) => h(`a.tm-stop${stopAt(task, version).stop === s ? '.tm-stop-on' : ''}`, { href: href(taskRoute(task.id, s.version)), 'data-stop': s.version, style: `left:${pos(stopIdx[i])}` }, s.version))),
+      ...task.stops.map((s, i) => h(`a.tm-stop${stopAt(task, version).stop === s ? '.tm-stop-on' : ''}${low[i] ? '.tm-stop-low' : ''}`, { href: href(taskRoute(task.id, s.version)), 'data-stop': s.version, style: `left:${pos(stopIdx[i])}` }, s.version))),
     // On a phone the stops sit too close on the axis to tap; there they are a wrapped row instead.
     h('nav.tm-stops-row', { 'aria-label': t(L.stops) },
       h('span.tm-stops-row-label', {}, t(L.stops)),
@@ -207,7 +236,7 @@ export function taskPage(id: string, version?: string): Page {
   let handle: SandboxHandle | undefined;
   const pending: string[] = [];
   let facts: Facts | undefined;
-  const type = (cmd: string) => (handle ? typeChip(handle, facts, cmd) : pending.push(cmd));
+  const type = (cmd: string) => (handle ? typeChip(handle, facts, cmd, box) : pending.push(cmd));
   const goals = goalList(stop.goals, stop.version);
   const box = h('div.tm-sandbox-box');
   const others = task.stops.filter((s) => s !== stop);
@@ -300,11 +329,11 @@ function stepRows(a: TaskStop, b: TaskStop): { text: Goal['text']; a: string[]; 
   })).filter((r) => r.a.length || r.b.length);
 }
 
-export function comparePage(id: string, a: string, b: string): Page {
+export function comparePage(id: string, x: string, y: string): Page {
   const task = taskById(id);
-  const va = versionById(a);
-  const vb = versionById(b);
-  if (!task || !va || !vb) return notFound();
+  if (!task || !versionById(x) || !versionById(y)) return notFound();
+  // The older version always on the left, as on the axis.
+  const [a, b] = compareVersions(x, y) <= 0 ? [x, y] : [y, x];
   setTitle(`${t(task.title)} · ${a} / ${b}`, t(TOOL_TITLE));
   const sa = stopAt(task, a).stop;
   const sb = stopAt(task, b).stop;
@@ -365,7 +394,7 @@ export function framePage(id: string, version: string, before: boolean): Page {
   const goals = fb ? null : goalList(stop.goals, stop.version);
   const box = h('div.tm-sandbox-box');
   const el = h('div.tm-frame-page', { 'data-version': runVersion },
-    fb ? null : commandList(stop, undefined, (cmd) => { if (handle) typeChip(handle, facts, cmd); }),
+    fb ? null : commandList(stop, undefined, (cmd) => { if (handle) typeChip(handle, facts, cmd, box); }),
     box,
     goals?.el ?? null);
   let disposed = false;

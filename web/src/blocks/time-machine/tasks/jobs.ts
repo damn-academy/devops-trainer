@@ -106,7 +106,7 @@ const jobGoals: Goal[] = [
 
 const cronGoals = (kind: string): Goal[] => [
   { id: 'schedule', text: bi(`В кластере есть ${kind} с именем backup.`, `The cluster has a ${kind} named backup.`), check: { type: 'exists', kind, name: 'backup' } },
-  { id: 'run', text: bi('По расписанию создан Job с меткой app=backup.', 'The schedule has created a Job labelled app=backup.'), check: { type: 'exists', kind: 'Job', labels: { app: 'backup' } } },
+  { id: 'run', text: bi('По расписанию создан Job с меткой app=backup.', 'The schedule has created a Job labelled app=backup.'), check: { type: 'exists', kind: 'Job', labels: { app: 'backup' }, namePattern: '^backup-\\d+$' } },
 ];
 
 const kubecfgCommands = [

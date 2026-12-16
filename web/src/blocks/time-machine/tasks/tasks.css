@@ -12,11 +12,13 @@
 .tm-slider-input { width: 100%; margin: 8px 0 0; accent-color: var(--focus); }
 .tm-axis, .tm-stops { position: relative; height: 1.6rem; margin: 0 8px; }
 .tm-axis-year { position: absolute; transform: translateX(-50%); font-size: .72rem; color: var(--muted); }
-.tm-stops { height: 2.2rem; }
+.tm-stops { height: 3.6rem; }
 .tm-stops-label { position: absolute; left: 0; bottom: -1.3rem; font-size: .75rem; color: var(--muted); }
 .tm-stop { position: absolute; top: 0; transform: translateX(-50%); padding: 1px 6px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--bg); font: .78rem/1.5 var(--font-mono); color: var(--ink); text-decoration: none; white-space: nowrap; }
 .tm-stop::before { content: ''; position: absolute; left: 50%; top: -6px; height: 6px; border-left: 2px solid var(--line-2); }
 .tm-stop-on { border-color: var(--focus); background: var(--focus); color: var(--bg); }
+.tm-stop.tm-stop-low { top: 1.5rem; }
+.tm-stop.tm-stop-low::before { top: -1.9rem; height: 1.9rem; }
 .tm-slider nav.tm-stops { margin-bottom: 1.2rem; }
 .tm-stops-row { display: none; }
 .tm-stop-chip { padding: 4px 8px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--bg); font: .85rem/1.4 var(--font-mono); color: var(--ink); text-decoration: none; }
@@ -24,7 +26,7 @@
 
 .tm-task-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: start; }
 .tm-task-main h2 { margin-top: 0; }
-.tm-task-side { position: sticky; top: calc(var(--top-h, 56px) + 8px); max-height: calc(100vh - var(--top-h, 56px) - 16px); overflow-y: auto; }
+.tm-task-side { min-width: 0; }
 .tm-task-side > .tm-task-block { margin: 12px 0 0; }
 .tm-task-side h2 { margin: 0 0 8px; }
 .tm-task-side .tm-grid { grid-template-columns: 1fr; }
@@ -68,7 +70,6 @@ html.tm-frame main.page { padding: 8px; max-width: none; }
 
 @media (max-width: 1100px) {
   .tm-task-grid, .tm-compare-grid { grid-template-columns: minmax(0, 1fr); }
-  .tm-task-side { position: static; }
 }
 @media (max-width: 600px) {
   .tm-axis-year:nth-child(odd) { display: none; }

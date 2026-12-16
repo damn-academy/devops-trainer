@@ -85,7 +85,7 @@ export async function evaluate(check: GoalCheck, facts: Facts, prev?: GoalResult
   const inNs = (v: ObjectView, ns?: string) => !ns || (v.namespace ?? 'default') === ns;
   switch (check.type) {
     case 'exists': {
-      const found = (await facts.list(check.kind)).filter((v) => (!check.name || v.name === check.name) && inNs(v, check.namespace) && matchesLabels(v, check.labels));
+      const found = (await facts.list(check.kind)).filter((v) => (!check.name || v.name === check.name) && (!check.namePattern || new RegExp(check.namePattern).test(v.name)) && inNs(v, check.namespace) && matchesLabels(v, check.labels));
       return { met: found.length > 0, seen: found.length ? bi(`найдено: ${found.map((v) => v.name).join(', ')}`, `found: ${found.map((v) => v.name).join(', ')}`) : bi('пока нет', 'not yet') };
     }
     case 'running': {
