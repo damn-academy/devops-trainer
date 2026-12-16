@@ -49,6 +49,21 @@ for rel in TEMPLATE_SOURCES:
             text = open(os.path.join(root, f), encoding="utf-8").read()
             for action in re.findall(r"\{\{.*?\}\}", text, re.S):
                 names.update(re.findall(r"\.([A-Z][A-Za-z0-9_]*)", action))
+# cozy.wasm also renders Helm charts (tools/cozy-wasm/src/helm_js.go): their
+# templates call methods of Helm's objects (.Files.Get, .Capabilities.
+# APIVersions.Has). OVERLAY_TEMPLATE_DIRS lists chart trees to scan, and
+# Helm's documented built-in methods are kept whatever the charts use.
+extra = [d for d in os.environ.get("OVERLAY_TEMPLATE_DIRS", "").split(":") if d]
+for top in extra:
+    for root, _, files in os.walk(top):
+        for f in files:
+            if not f.endswith((".yaml", ".yml", ".tpl", ".txt", ".json")):
+                continue
+            text = open(os.path.join(root, f), encoding="utf-8", errors="replace").read()
+            for action in re.findall(r"\{\{.*?\}\}", text, re.S):
+                names.update(re.findall(r"\.([A-Z][A-Za-z0-9_]*)", action))
+if extra:
+    names.update(["Get", "GetBytes", "Glob", "Lines", "AsConfig", "AsSecrets", "Has", "String", "Version"])
 if len(names) < 20:
     sys.exit(f"overlay.py: only {len(names)} template identifiers found; template sources moved?")
 

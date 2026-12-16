@@ -65,7 +65,8 @@ build_overlay=()
 if [ "${METHOD_DCE:-1}" = 1 ]; then
   patch="$HERE/../kube-wasm/patches/0002-go-cmp-no-reflect-method.patch"
   if ! git apply --reverse --check "$patch" 2>/dev/null; then git apply "$patch"; fi
-  overlay=$(python3 "$HERE/../kube-wasm/overlay.py" "$("$GO" env GOROOT)" "$SRC" "$WORK/overlay")
+  # Keep the template methods the release's charts call through Helm.
+  overlay=$(OVERLAY_TEMPLATE_DIRS="$SRC/packages" python3 "$HERE/../kube-wasm/overlay.py" "$("$GO" env GOROOT)" "$SRC" "$WORK/overlay")
   build_overlay=(-overlay "$overlay")
 fi
 mkdir -p cmd/cozy-wasm
