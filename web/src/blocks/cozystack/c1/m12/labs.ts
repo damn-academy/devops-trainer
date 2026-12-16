@@ -20,7 +20,7 @@ import { S, after, lab, lesson, src, text } from '../m10/shared';
 
 export const labLoadAlert = lesson({
   slug: 'lab-load-alert',
-  title: bi('Лабораторная: нагрузка и оповещение', 'Lab: load and an alert'),
+  title: bi('Лабораторная работа «Нагрузка и оповещение»', 'Lab: load and an alert'),
   summary: bi(
     'Вы нагружаете базу `orders` записью, находите рост процессора на вкладке «Мониторинг», дожидаетесь, пока сработает правило оповещения, и находите в журналах консоли строки, которые оставила нагрузка.',
     'You load the database `orders` with writes, find the CPU rise on the Monitoring tab, wait for an alert rule to fire and find the lines the load left in the console’s logs.',
@@ -38,7 +38,7 @@ export const labLoadAlert = lesson({
     ),
     text(
       'what',
-      'Над консолью лабораторной есть три вкладки: «Консоль», «Терминал» и «Мониторинг». Вкладка «Мониторинг» заменяет здесь Grafana: она показывает графики процессора, памяти и заполнения тома для каждого пода приложений тенанта и список оповещений. Чтобы оповещение успело сработать за время лабораторной, на её платформе работает учебное правило CPUHigh: оно срабатывает, когда под тратит больше 80 % своего лимита процессора дольше минуты, тогда как правило платформы о нехватке процессора ждёт 15 минут. В значениях Postgres `orders` команда включила `log_statement: mod`, и PostgreSQL пишет в журнал каждый запрос, который меняет данные.\n\nСначала вы посмотрите на графики базы в спокойном состоянии. Затем запустите в терминале команду `load postgres orders --for 90s`, которая полторы минуты записывает в таблицу `load_requests` по сто строк в секунду, и проследите на вкладке «Мониторинг», как растёт процессор основного экземпляра и как правило CPUHigh переходит из состояния pending в firing. В конце вы без подсказки найдёте на странице Logs консоли строки, которые оставила нагрузка. Команды и цели ждут вас в панели лабораторной слева.',
+      'Над консолью лабораторной расположены три вкладки «Консоль», «Терминал» и «Мониторинг». Вкладка «Мониторинг» заменяет здесь Grafana: она показывает графики процессора, памяти и заполнения тома для каждого пода приложений тенанта и список оповещений. Чтобы оповещение успело сработать за время лабораторной, на её платформе работает учебное правило CPUHigh: оно срабатывает, когда под тратит больше 80 % своего лимита процессора дольше минуты, тогда как правило платформы о нехватке процессора ждёт 15 минут. В значениях Postgres `orders` команда включила `log_statement: mod`, и PostgreSQL пишет в журнал каждый запрос, который меняет данные.\n\nСначала вы посмотрите на графики базы в спокойном состоянии. Затем запустите в терминале команду `load postgres orders --for 90s`, которая полторы минуты записывает в таблицу `load_requests` по сто строк в секунду, и проследите на вкладке «Мониторинг», как растёт процессор основного экземпляра и как правило CPUHigh переходит из состояния pending в firing. В конце вы без подсказки найдёте на странице Logs консоли строки, которые оставила нагрузка. Команды и цели ждут вас в панели лабораторной слева.',
       'Above the lab’s console there are three tabs: Console, Terminal and Monitoring. The Monitoring tab stands in for Grafana here: it shows CPU, memory and volume charts for every pod of the tenant’s applications and the list of alerts. So that an alert has time to fire during the lab, its platform runs a training rule CPUHigh: it fires when a pod uses more than 80% of its CPU limit for longer than a minute, whereas the platform’s rule about CPU shortage waits 15 minutes. In the values of Postgres `orders` the team turned on `log_statement: mod`, so PostgreSQL logs every query that changes data.\n\nFirst you will look at the database’s charts at rest. Then you will run `load postgres orders --for 90s` in the terminal, which writes a hundred rows a second into the table `load_requests` for a minute and a half, and follow on the Monitoring tab how the primary’s CPU grows and how the rule CPUHigh goes from pending to firing. At the end you will find, with no hint, the lines the load left on the console’s Logs page. The commands and the goals wait for you in the lab panel on the left.',
     ),
     lab('c1.load-alert'),
@@ -51,7 +51,7 @@ export const labLoadAlert = lesson({
       ),
       text(
         'saw-logs',
-        'На странице Logs строки нагрузки нашлись по слову `load_requests` или по фразе `"INSERT INTO load_requests"`, и все они пришли от основного экземпляра, потому что запись принимает только он. Время этих строк совпало с подъёмом графика, и именно так связывают график с причиной: по графику видно, когда началось, а по журналу видно, что база в это время делала. Попытка `kubectl logs` от имени администратора тенанта, если вы её сделали, получила отказ, потому что журналы тенанту открыты только в консоли.',
+        'На странице Logs строки нагрузки нашлись по слову `load_requests` или по фразе `"INSERT INTO load_requests"`, и все они пришли от основного экземпляра, потому что запись принимает только он. Время этих строк совпало с подъёмом графика, и так связывают график с причиной: по графику видно, когда началось, а по журналу видно, что база в это время делала. Попытка `kubectl logs` от имени администратора тенанта, если вы её сделали, получила отказ, потому что журналы тенанту открыты только в консоли.',
         'On the Logs page the lines of the load turned up by the word `load_requests` or the phrase `"INSERT INTO load_requests"`, and all of them came from the primary, because only the primary accepts writes. Their times matched the rise of the chart, and that is how a chart is tied to a cause: the chart shows when it began, and the log shows what the database was doing at the time. An attempt at `kubectl logs` as the tenant administrator, if you made one, was refused, because logs are open to a tenant only in the console.',
         'review',
       ),
@@ -61,7 +61,7 @@ export const labLoadAlert = lesson({
 
 export const labThreeBroken = lesson({
   slug: 'lab-three-broken',
-  title: bi('Лабораторная: три сломанных приложения', 'Lab: three broken applications'),
+  title: bi('Лабораторная работа «Три сломанных приложения»', 'Lab: three broken applications'),
   summary: bi(
     'В тенанте academy сломаны три вещи: новый Redis не запускается, база отчётов перестала принимать запись, а фронтенд не может подключиться к базе заказов. Вы находите причину каждого сбоя по её следу и чините его.',
     'Three things are broken in tenant academy: a new Redis does not start, the reports database stopped accepting writes, and the frontend cannot connect to the orders database. You find the cause of each failure by its trace and fix it.',
