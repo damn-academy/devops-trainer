@@ -355,6 +355,11 @@ describe('time machine fact reading', () => {
     expect(await d.pathOf('Endpoints')).toBe('/api/v1/endpoints');
     expect(await d.pathOf('Pod')).toBe('/api/v1/pods');
   });
+  it('discovery uses the fixed core paths when /api/v1 has no resource list (v1.0)', async () => {
+    const d = new Discovery(table({ '/apis': { groups: [] } }));
+    expect(await d.pathOf('ReplicationController')).toBe('/api/v1/replicationcontrollers');
+    expect(await d.pathOf('Deployment')).toBeNull();
+  });
   it('v1beta1: reads the fixed paths of the 2014 apiserver', async () => {
     const http = table({
       '/api/v1beta1/pods': { kind: 'PodList', items: [fixture('v1beta1-pod.json')] },
