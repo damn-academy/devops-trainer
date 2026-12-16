@@ -7,6 +7,8 @@
 import type { BridgeConn } from '../kube-wasm/loader';
 
 export interface CozyWasm {
+  /** Helm loader/chartutil/engine; lookup reads the tab's API through port 6080. */
+  renderChart(request: string): Promise<string>;
   /** Writes the front-proxy CA and client and the cozystack-api serving certificate into dir. */
   writePKI(dir: string): Promise<void>;
   /** Starts cozystack-api with these flags (in the background). */

@@ -127,6 +127,39 @@ under Node), `web/scripts/cozystack-lab-check.mjs` (a lab lesson in headless
 Chromium, served by `scripts/cozystack-lab.vite.config.ts`) and
 `web/scripts/cozystack-kw-measure.mjs` (timings and memory).
 
+## C1 E1: Helm rendering, catalog emulators and clients
+
+The helm-controller emulator (`helm.ts`, `helm-render.ts`) renders every
+HelmRelease with the real chart files from the bundle through
+`cozyWasm.renderChart` (Helm 3.20.1 in cozy.wasm), merges `valuesFrom`,
+applies with server-side apply as `helm-controller`, runs pre/post hooks,
+prunes what the previous manifest had and the new one lacks, and keeps the
+inventory in the saved state (`helm-inventories`). `lookup` reads the tab's
+API. HelmReleases rendered by a chart (bucket's `<name>-system`, the tenant's
+parts) do not get the application labels, as on the real platform.
+
+Operators, one file each in `apps/`: MariaDB (`mariadb.ts`), ClickHouse
+(`clickhouse.ts`), Redis failover (`redis.ts`), Strimzi Kafka (`kafka.ts`,
+`kafka-hooks.ts`), RabbitMQ with the topology operator (`rabbitmq.ts`),
+Percona MongoDB (`mongodb.ts`) and COSI buckets on the tenant's SeaweedFS
+(`bucket.ts`, objects in `s3store.ts`). CloudNativePG (`cnpg.ts`) also
+expands PVCs, recreates pods one by one with the primary last, and the
+release fails on a smaller `size` with the CNPG admission error.
+
+Clients, in `clients/`, connect by Service name (`<svc>.<namespace>`) and
+check passwords through `checkPassword` of `credentials.ts`: `mysql`,
+`clickhouse-client` (PGlite with a small dialect layer), `redis-cli`,
+`kafka-console-producer.sh`, `kafka-console-consumer.sh`, `kafka-topics.sh`,
+`rabbitmqadmin` and `aws s3`. Every attempt goes to `credentialConnections`;
+the data goes to the `clients` facts (`ClientsFact` in `lab-types.ts`) and the
+saved state.
+
+```bash
+# In the work pod, with the published platform of the branch:
+COZYSTACK_KW=/w/e1/web/public/cozystack-kw nice -n 10 npx vitest run tests/cozystack-c1-catalog.test.ts --maxWorkers=1
+node scripts/cozystack-c1-check.mjs http://127.0.0.1:5181/   # Chromium, one order per kind
+```
+
 ## C1 E2: credentials, networking and observability
 
 The 1.8.0 `postgres/templates/credentials.yaml` chart emits CredentialTemplates.

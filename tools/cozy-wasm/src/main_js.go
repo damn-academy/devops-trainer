@@ -58,6 +58,7 @@ const securePort = "127.0.0.1:443"
 //	memStats(): {heapAlloc, heapSys, sys, numGC, goroutines}
 func main() {
 	api := js.Global().Get("Object").New()
+	installHelm(api)
 	var (
 		mu      sync.Mutex
 		t0      time.Time

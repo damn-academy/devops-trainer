@@ -4,8 +4,34 @@
 // follows psql's aligned format.
 
 import type { PGlite } from '@electric-sql/pglite';
+import type { Obj } from './client';
 
 const dbs = new Map<string, Promise<PGlite>>();
+const identifier = (name: string) => `"${name.replace(/"/g, '""')}"`;
+
+/** Cozystack postgres/templates/init-script.yaml: database owner/admin/readonly roles. */
+export async function configurePostgres(cluster: string, values: Obj): Promise<void> {
+  const pg = await databaseFor(cluster);
+  const role = async (name: string, login = false) => {
+    if (!(await pg.query('SELECT 1 FROM pg_roles WHERE rolname=$1', [name])).rows.length) await pg.exec(`CREATE ROLE ${identifier(name)} ${login ? 'LOGIN' : 'NOLOGIN'}`);
+  };
+  for (const [name, settings] of Object.entries(values.users ?? {}) as [string, Obj][]) {
+    await role(name, true);
+    await pg.exec(`ALTER ROLE ${identifier(name)} ${settings.replication ? 'REPLICATION' : 'NOREPLICATION'} ${settings.bypassRls ? 'BYPASSRLS' : 'NOBYPASSRLS'}`);
+  }
+  for (const [name, settings] of Object.entries(values.databases ?? {}) as [string, Obj][]) {
+    const admin = `${name}_admin`, reader = `${name}_readonly`, schema = `db_${name}`;
+    await role(admin); await role(reader);
+    if (!(await pg.query('SELECT 1 FROM pg_database WHERE datname=$1', [name])).rows.length) await pg.exec(`CREATE DATABASE ${identifier(name)} OWNER ${identifier(admin)}`);
+    await pg.exec(`CREATE SCHEMA IF NOT EXISTS ${identifier(schema)} AUTHORIZATION ${identifier(admin)}; GRANT USAGE ON SCHEMA ${identifier(schema)} TO ${identifier(reader)}; GRANT SELECT ON ALL TABLES IN SCHEMA ${identifier(schema)} TO ${identifier(reader)}`);
+    for (const user of Object.keys(values.users ?? {})) {
+      await pg.exec(`REVOKE ${identifier(admin)}, ${identifier(reader)} FROM ${identifier(user)}`);
+      if ((settings.roles?.admin ?? []).includes(user)) {
+        await pg.exec(`GRANT ${identifier(admin)} TO ${identifier(user)}; ALTER DEFAULT PRIVILEGES FOR ROLE ${identifier(user)} IN SCHEMA ${identifier(schema)} GRANT SELECT ON TABLES TO ${identifier(reader)}`);
+      } else if ((settings.roles?.readonly ?? []).includes(user)) await pg.exec(`GRANT ${identifier(reader)} TO ${identifier(user)}`);
+    }
+  }
+}
 
 /** The database of a cluster (created on first use, kept for the tab's life). */
 export function databaseFor(cluster: string): Promise<PGlite> {
@@ -85,7 +111,7 @@ export interface PsqlSession {
   line(input: string): Promise<{ out: string; quit: boolean }>;
 }
 
-export function psqlSession(cluster: string, user: string, dbname: string, host: string): PsqlSession {
+export function psqlSession(cluster: string, user: string, dbname: string, host: string, managed = false): PsqlSession {
   let buffer = '';
   return {
     prompt: () => `${dbname}${buffer ? '-' : '='}> `,
@@ -109,7 +135,10 @@ export function psqlSession(cluster: string, user: string, dbname: string, host:
       buffer = '';
       const db = await databaseFor(cluster);
       try {
-        const results = await db.exec(sql);
+        const results = managed ? await db.transaction(async (tx) => {
+          await tx.exec(`SET LOCAL search_path TO ${identifier(`db_${dbname}`)}; SET LOCAL ROLE ${identifier(user)}`);
+          return tx.exec(sql);
+        }) : await db.exec(sql);
         return { out: results.map((r) => formatResult(r.fields, r.rows as Record<string, unknown>[], commandOf(sql, r.fields.length), r.affectedRows)).join(''), quit: false };
       } catch (e) {
         return { out: `ERROR:  ${(e as Error).message}\n`, quit: false };

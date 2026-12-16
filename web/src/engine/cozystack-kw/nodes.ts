@@ -10,6 +10,7 @@
 // kubectl as on a real cluster.
 
 import { apiPath, Kube, now, type Obj } from './client';
+import { quantityBytes } from './tenant';
 
 export interface NodeSpec {
   name: string;
@@ -137,9 +138,10 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
 
   // Pods bound to our nodes: Running (Job pods: Succeeded after a moment); deleted ones confirmed.
-  const ipNext = new Map(NODES.map((n) => [n.name, 10]));
+  const podAddresses = new Map<string, string>();
   const stopPods = kube.informer('/api/v1/pods', async (type, pod) => {
-    if (type === 'DELETED') return;
+    if (type === 'DELETED') { podAddresses.delete(pod.metadata.uid); return; }
+    if (pod.status?.podIP) podAddresses.set(pod.metadata.uid, pod.status.podIP);
     const node = byName.get(pod.spec?.nodeName ?? '');
     if (!node || down.has(node.name)) return;
     const path = apiPath('v1', 'pods', pod.metadata.namespace, pod.metadata.name);
@@ -152,8 +154,11 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
     if (phase === 'Pending' && !pod.status?.podIP) {
       // Kube-OVN gives the address a pod asks for (a VM keeps its own across nodes); otherwise the next one of the node's range.
       const asked: string | undefined = pod.metadata.annotations?.['ovn.kubernetes.io/ip_address'];
-      const ip = asked ?? `${node.podCIDR.split('.').slice(0, 3).join('.')}.${ipNext.get(node.name)!}`;
-      if (!asked) ipNext.set(node.name, ipNext.get(node.name)! + 1);
+      const prefix = node.podCIDR.split('.').slice(0, 3).join('.');
+      const used = new Set(podAddresses.values());
+      const ip = asked ?? podAddresses.get(pod.metadata.uid) ?? Array.from({ length: 245 }, (_, i) => `${prefix}.${i + 10}`).find((candidate) => !used.has(candidate));
+      if (!ip) { onLog(`pod ${pod.metadata.name}: pod CIDR ${node.podCIDR} exhausted`); return; }
+      podAddresses.set(pod.metadata.uid, ip);
       const t = now();
       const running = (pod.spec.containers ?? []).map((c: Obj) => ({
         name: c.name, image: c.image, imageID: `${c.image}@sha256:${'0'.repeat(64)}`, containerID: `containerd://${crypto.randomUUID().replace(/-/g, '')}`,
@@ -191,7 +196,16 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
       if (pv && pv.spec?.persistentVolumeReclaimPolicy === 'Delete') await kube.del(`/api/v1/persistentvolumes/${pv.metadata.name}`).catch((e) => onLog(`pv ${pv.metadata.name}: ${String(e)}`));
       return;
     }
-    if (pvc.spec?.volumeName) return;
+    if (pvc.spec?.volumeName) {
+      // CSI expansion grows the existing volume; Kubernetes never shrinks PVCs.
+      const storage = pvc.spec.resources?.requests?.storage;
+      const volume = await kube.getOr(apiPath('v1', 'persistentvolumes', undefined, pvc.spec.volumeName));
+      if (volume && storage && quantityBytes(storage) > quantityBytes(volume.spec?.capacity?.storage ?? '0')) {
+        await kube.merge(apiPath('v1', 'persistentvolumes', undefined, pvc.spec.volumeName), { spec: { capacity: { storage } } });
+        await kube.merge(apiPath('v1', 'persistentvolumeclaims', pvc.metadata.namespace, pvc.metadata.name, 'status'), { status: { capacity: { storage } } });
+      }
+      return;
+    }
     const sc = pvc.spec?.storageClassName ?? 'local';
     if (!/^(replicated|local)$/.test(sc)) return;
     const pvName = `pvc-${pvc.metadata.uid}`;
