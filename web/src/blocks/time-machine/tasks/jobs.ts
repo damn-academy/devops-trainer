@@ -221,6 +221,7 @@ export const JOBS: Task = {
       files: [job('batch/v1'), cron('batch/v2alpha1', 'ScheduledJob', false)],
       commands: cronCommands,
       goals: cronGoals('ScheduledJob'),
+      needsFlag: '--runtime-config=batch/v2alpha1=true',
       easier: bi(
         'Расписание хранится в кластере рядом с самой задачей, и отдельная машина с crontab больше не нужна.',
         'The schedule is stored in the cluster next to the work itself, and a separate machine with a crontab is no longer needed.',
@@ -240,6 +241,7 @@ export const JOBS: Task = {
       files: [job('batch/v1'), cron('batch/v2alpha1', 'CronJob', false)],
       commands: cronCommands,
       goals: cronGoals('CronJob'),
+      needsFlag: '--runtime-config=batch/v2alpha1=true',
       easier: bi(
         'Имя объекта совпадает с привычным словом cron, и с этой версии оно больше не меняется.',
         'The object’s name matches the familiar word cron, and it has not changed since.',

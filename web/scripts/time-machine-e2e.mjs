@@ -94,7 +94,13 @@ async function solveTask(browser, devQuery, task, v, available) {
   };
   const chips = page.locator('.tm-task-main .tm-cmd');
   const ids = await page.locator('.tm-task-page .tm-goal').evaluateAll((els) => els.map((e) => e.dataset.goal));
-  if (await page.locator('.tm-task-main .tm-cmd[data-goal]').count()) {
+  const flag = await page.locator('.tm-task-page .tm-goals').getAttribute('data-needs-flag');
+  if (flag) {
+    // The stop's feature needs an API server flag the sandbox does not set:
+    // run the chips to see this version's answer, the goals stay open.
+    for (let i = 0; i < await chips.count(); i++) await run(chips.nth(i));
+    expect(await page.locator('.tm-task-page .tm-goals + .tm-task-hint').innerText().then((x) => x.includes(flag)), `task ${task} at ${v}: the goals say they need ${flag}`);
+  } else if (await page.locator('.tm-task-main .tm-cmd[data-goal]').count()) {
     // The chips in the order the learner reads them; a chip marked with a
     // goal's id (TaskCommand.goal) brings it about, so after the last chip of
     // a goal that goal must tick. Unmarked chips only read the cluster.
@@ -119,7 +125,7 @@ async function solveTask(browser, devQuery, task, v, available) {
     }
     for (const id of ids) expect(await goal(id, 240_000), `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
   }
-  expect(await page.locator('.tm-goals[data-done="1"]').count() === 1, `task ${task} at ${v}: all goals met`, { ms: Date.now() - ts });
+  if (!flag) expect(await page.locator('.tm-goals[data-done="1"]').count() === 1, `task ${task} at ${v}: all goals met`, { ms: Date.now() - ts });
   log({ task, version: v, terminal: (await term.locator('.xterm-rows').innerText()).split('\n').filter(Boolean).slice(-8) });
   await page.screenshot({ path: path.join(shots, `task-${task}-${v}-desktop.png`), fullPage: true });
   // The error recorded for an earlier version, reproduced by that version in an iframe.
