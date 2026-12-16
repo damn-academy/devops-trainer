@@ -162,14 +162,14 @@ export const TASK_STOPS: TaskFacts[] = [
         source: BLOB('v0.9.0', 'pkg/kubectl/cmd/rollingupdate.go'),
       },
       {
-        version: 'v1.0',
+        version: 'v0.16',
         change: bi(
-          'Команда называется kubectl rolling-update (переименована в v0.15) и умеет заменить только образ.',
-          'The command is called kubectl rolling-update (renamed in v0.15) and can replace just the image.',
+          'Команда называется kubectl rolling-update (переименована в v0.15) и с v0.16 умеет заменить только образ флагом --image; флаг --rollback добавлен в v0.17.',
+          'The command is called kubectl rolling-update (renamed in v0.15) and from v0.16 can replace just the image with --image; the --rollback flag was added in v0.17.',
         ),
         command: 'kubectl rolling-update web --image=nginx:1.9',
         features: ['kubectl-rolling-update'],
-        source: REL('v1.0.0'),
+        source: BLOB('v0.16.0', 'pkg/kubectl/cmd/rollingupdate.go'),
       },
       {
         version: 'v1.2',
@@ -185,9 +185,10 @@ export const TASK_STOPS: TaskFacts[] = [
       {
         version: 'v1.3',
         change: bi(
-          'Команда kubectl rollout status ждёт, пока выкатка закончится, и сообщает о её ходе.',
-          'kubectl rollout status waits for a rollout to finish and reports its progress.',
+          'Команда kubectl set image меняет образ без второго манифеста, а kubectl rollout status ждёт, пока выкатка закончится, и сообщает о её ходе.',
+          'kubectl set image changes the image without a second manifest, and kubectl rollout status waits for a rollout to finish and reports its progress.',
         ),
+        api: { kind: 'Deployment', apiVersion: 'extensions/v1beta1' },
         command: 'kubectl rollout status deployment/web',
         features: ['rollout-status'],
         source: CL(3),

@@ -63,6 +63,7 @@ const L = {
   compareWith: (v: string) => bi(`Сравнить с ${v}`, `Compare with ${v}`),
   sandbox: (v: string) => bi(`Песочница Kubernetes ${v}`, `Kubernetes ${v} sandbox`),
   tasks: bi('Задачи', 'Tasks'),
+  sameWay: (v: string, stop: string) => bi(`В ${v} задача решается так же, как в ${stop}; ниже описан способ ${stop}, а песочница запускает ${v}.`, `In ${v} the task is solved the same way as in ${stop}; below is the ${stop} way, and the sandbox runs ${v}.`),
   startSandbox: (v: string) => bi(`Запустить песочницу ${v}`, `Start the ${v} sandbox`),
   changes: (a: string, b: string) => bi(`Что менялось после ${a} до ${b} включительно`, `What changed after ${a}, up to and including ${b}`),
   steps: bi('Одни и те же цели, разные команды', 'The same goals, different commands'),
@@ -355,7 +356,7 @@ export function comparePage(id: string, x: string, y: string): Page {
     slot.append(start);
     return h('section.tm-compare-col', { 'data-version': v },
       h('h2', {}, `${v}: ${t(at.stop.title)}`),
-      at.exact ? null : h('p.tm-task-note', {}, t(at.early ? L.early(v, at.stop.version) : L.sameAs(v, at.stop.version))),
+      at.exact ? null : h('p.tm-task-note', {}, t(at.early ? L.early(v, at.stop.version) : L.sameWay(v, at.stop.version))),
       h('p', {}, t(at.stop.explain)),
       slot);
   };
