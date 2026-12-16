@@ -229,6 +229,9 @@ describe('time machine goal checks', () => {
     expect((await evaluate({ type: 'field', kind: 'Pod', name: 'a', path: 'spec.volumes.*.persistentVolumeClaim.claimName', equals: 'data-db-0' }, f)).met).toBe(true);
     expect(getPaths({ a: [{ b: 1 }, { b: 2 }, {}] }, 'a.*.b')).toEqual([1, 2, undefined]);
     expect(getPaths({ a: 1 }, 'a.*.b')).toEqual([]);
+    // A false boolean is omitted by the API.
+    expect((await evaluate({ type: 'field', kind: 'Endpoints', name: 'web', path: 'spec.privileged', equals: false }, f)).met).toBe(true);
+    expect((await evaluate({ type: 'field', kind: 'Endpoints', name: 'web', path: 'spec.privileged', equals: true }, f)).met).toBe(false);
   });
   it('checks commands by output and exit code, only when asked to', async () => {
     expect((await evaluate({ type: 'output', cmd: 'kubectl get deployment web', matches: 'web\\s+3/3' }, facts)).met).toBe(true);
