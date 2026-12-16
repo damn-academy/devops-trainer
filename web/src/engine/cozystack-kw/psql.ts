@@ -83,6 +83,7 @@ export async function configurePostgres(cluster: string, values: Obj): Promise<v
       } else if ((settings.roles?.readonly ?? []).includes(user)) await pg.exec(`GRANT ${identifier(reader)} TO ${identifier(user)}`);
     }
   }
+}
 
 /** The database of a cluster, created or restored lazily on first use. */
 export function databaseFor(cluster: string): Promise<PGlite> {
