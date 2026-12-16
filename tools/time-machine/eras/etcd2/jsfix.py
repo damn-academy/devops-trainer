@@ -418,6 +418,25 @@ for d in vendor_dirs("github.com/ugorji/go/codec"):
                '"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789__"',
                '"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_."')
 
+# glog writes to files in /tmp unless -logtostderr is set, and exits when it
+# cannot create them. Packages of v0.2 and v0.3 log in their init functions,
+# before the runtime sets the flag: log to stderr from the start.
+for d in vendor_dirs("github.com/golang/glog"):
+    replace_in(d + "/glog.go", 'flag.BoolVar(&logging.toStderr, "logtostderr", false,',
+               'flag.BoolVar(&logging.toStderr, "logtostderr", true,')
+
+# Docker of early 2015 (v0.8 to v0.11) vendors code.google.com/p/go's
+# archive/tar under github.com/docker/docker/vendor/src and imports it by
+# that path. Go now reads any directory named vendor as a vendor root and
+# wants the import relative to it.
+for d in vendor_dirs("github.com/docker/docker"):
+    for root, _, names in os.walk(p(d)):
+        for n in names:
+            if not n.endswith(".go"):
+                continue
+            rel = os.path.relpath(os.path.join(root, n), p(""))
+            replace_in(rel, '"github.com/docker/docker/vendor/src/', '"src/')
+
 # --- start-up delays ---------------------------------------------------------
 # Before the controller-manager allocates node CIDRs it lists the nodes with
 # wait.Poll(10*time.Second, ...), which waits 10 s before the first try; the

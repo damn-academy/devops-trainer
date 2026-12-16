@@ -113,6 +113,10 @@ func (c *tmCluster) TimingsMillis() map[string]interface{} {
 }
 
 // nodeIP is the address the page gives node i (1-based): web/src/engine/time-machine/nodes.
+// tmMasterIP is the apiserver's public address (the kubernetes service's
+// endpoint).
+const tmMasterIP = "10.240.0.1"
+
 func nodeIP(i int) string { return fmt.Sprintf("10.240.0.%d", 10+i) }
 
 // writeHosts lets Go's resolver find localhost and the nodes by name: the
@@ -132,6 +136,23 @@ func writeHosts(nodes []string) {
 	os.MkdirAll("/etc", 0755)
 	if err := ioutil.WriteFile("/etc/hosts", []byte(b.String()), 0644); err != nil {
 		logf("cannot write /etc/hosts: %v", err)
+	}
+}
+
+// writeNamespaceInfo writes ~/.kubernetes_ns, the namespace context of the
+// kubectl of v0.5 to v0.7, which fails without it.
+func writeNamespaceInfo() {
+	home := os.Getenv("HOME")
+	if home == "" {
+		home = "/root"
+	}
+	os.MkdirAll(home, 0755)
+	path := home + "/.kubernetes_ns"
+	if _, err := os.Stat(path); err == nil {
+		return
+	}
+	if err := ioutil.WriteFile(path, []byte(`{"Namespace":"default"}`), 0644); err != nil {
+		logf("cannot write %s: %v", path, err)
 	}
 }
 
@@ -156,6 +177,9 @@ func (c *tmCluster) componentArgs(name string, o tmOptions) []string {
 		a = append(a, pick(comp, "8080", "insecure-port", "port")...)
 		// No TLS: certificates would be generated at every start.
 		a = append(a, pick(comp, "0", "secure-port", "secure_port")...)
+		// The apiserver looks for its public address among the network
+		// interfaces, of which GOOS=js has none, and retries every 5 s.
+		a = append(a, pick(comp, tmMasterIP, "advertise-address", "public-address-override", "public_address_override")...)
 		a = append(a, pick(comp, "10.0.0.0/24", "service-cluster-ip-range", "portal-net", "portal_net")...)
 		if len(o.Nodes) > 0 {
 			a = append(a, pick(comp, strings.Join(o.Nodes, ","), "machines")...)
@@ -210,6 +234,7 @@ func (c *tmCluster) Start(o tmOptions) error {
 	c.mu.Unlock()
 
 	writeHosts(o.Nodes)
+	writeNamespaceInfo()
 	os.Setenv("KUBERNETES_MASTER", "http://"+tmAPIServer)
 	setGlobalFlag("logtostderr", "true")
 	setGlobalFlag("v", strconv.Itoa(o.Verbosity))
