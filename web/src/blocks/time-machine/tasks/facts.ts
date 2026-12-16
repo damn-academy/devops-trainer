@@ -45,8 +45,17 @@ const LEGACY: Record<string, { v1beta1: string; v1beta3: string }> = {
   Event: { v1beta1: 'events', v1beta3: 'events' },
 };
 
-interface ResourceList { resources?: { name: string; kind: string }[] }
+interface ResourceList { resources?: { name: string; kind?: string }[] }
 interface GroupList { groups?: { name: string; preferredVersion?: { groupVersion: string }; versions?: { groupVersion: string }[] }[] }
+
+/** The resource name of a kind, as the API of v1.0 and v1.1 names it. */
+export function pluralOf(kind: string): string {
+  const k = kind.toLowerCase();
+  if (k.endsWith('endpoints')) return k;
+  if (k.endsWith('s')) return `${k}es`;
+  if (k.endsWith('y')) return `${k.slice(0, -1)}ies`;
+  return `${k}s`;
+}
 
 /** Finds the list path of a kind through the v1 discovery documents. */
 export class Discovery {
@@ -70,7 +79,8 @@ export class Discovery {
   private async search(prefix: string, kind: string): Promise<string | null> {
     const r = await this.http('GET', prefix);
     if (r.status !== 200) return null;
-    const res = (r.body as ResourceList)?.resources?.find((x) => x.kind === kind && !x.name.includes('/'));
+    // Before v1.2 the resource list carries no kind field: match the plural name.
+    const res = (r.body as ResourceList)?.resources?.find((x) => !x.name.includes('/') && (x.kind ? x.kind === kind : x.name === pluralOf(kind)));
     return res ? `${prefix}/${res.name}` : null;
   }
 
