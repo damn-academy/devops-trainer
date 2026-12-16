@@ -132,7 +132,7 @@ export const CONFIG: Task = {
         { cmd: 'kubectl create -f ~/pod.json', goal: 'running', note: bi('создаёт под, который подключает Secret томом', 'creates the pod that mounts the Secret as a volume') },
         { cmd: 'kubectl get secrets', goal: 'secret', note: bi('показывает секреты и число значений в каждом', 'shows the secrets and the number of values in each') },
       ],
-      // verified: false. No v0.12 build yet; the volume source comes from
+      // Solved on its build by the e2e run of 2026-12-16. The volume source comes from
       // the tag's SecretVolumeSource (target, an ObjectReference) and the
       // secrets printer columns from pkg/kubectl/resource_printer.go.
       goals: [
@@ -172,7 +172,7 @@ export const CONFIG: Task = {
         { cmd: 'kubectl get configmaps,secrets', note: bi('показывает настройки и секреты', 'shows the settings and the secrets') },
       ],
       goals: [cmGoal, secretGoal, runningGoal],
-      // verified: false. No v1.1 build yet; v1.1 kubectl create has no
+      // Reproduced on the v1.1 build (e2e, 2026-12-16): v1.1 kubectl create has no
       // subcommands (pkg/kubectl/cmd/create.go at v1.1.0), so cobra rejects
       // the flag before anything runs.
       failsBefore: {

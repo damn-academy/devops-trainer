@@ -277,7 +277,7 @@ export const EXPOSE: Task = {
         { cmd: 'kubectl create -f ~/service.json', goal: 'service', note: bi('создаёт сервис web; адрес ему выдаёт API-сервер', 'creates the web service; the API server assigns its address') },
         { cmd: 'kubectl get services', goal: 'portal', note: bi('показывает сервисы и их виртуальные адреса в столбце IP', 'shows the services and their virtual addresses in the IP column') },
       ],
-      // verified: false. The v0.5 build is not available yet; the IP column
+      // Solved on its build by the e2e run of 2026-12-16. The IP column
       // comes from the tag's pkg/kubectl/resource_printer.go.
       goals: [svcGoal, podsGoal, { id: 'portal', text: bi('У сервиса web есть виртуальный IP-адрес.', 'The web service has a virtual IP address.'), check: { type: 'output', cmd: 'kubectl get services', matches: 'web\\s.*\\d+\\.\\d+\\.\\d+\\.\\d+' } }],
       easier: bi(
@@ -302,11 +302,11 @@ export const EXPOSE: Task = {
         { cmd: 'kubectl create -f ~/service.json', goal: 'service', note: bi('создаёт сервис web типа NodePort', 'creates the web service of type NodePort') },
         getSvc,
       ],
-      // verified: false. No v0.18 build yet; the field names come from the
+      // Solved on its build by the e2e run of 2026-12-16. The field names come from the
       // tag's pkg/api/v1beta3/types.go (ServiceSpec.Type, ServicePort.NodePort).
       goals: [svcGoal, podsGoal],
       // Recorded on tm-v0.4-native (kubecfg create services); v0.5 has the same
-      // message in pkg/registry/service/rest.go. Re-record on v0.5: verified: false.
+      // message in pkg/registry/service/rest.go, and the v0.5 build reproduces it.
       failsBefore: {
         version: 'v0.5',
         cmd: 'kubectl create -f ~/service.json',

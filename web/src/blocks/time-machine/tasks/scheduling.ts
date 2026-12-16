@@ -3,9 +3,8 @@
 // pinned to a host (v0.2), nodeSelector with one controller per node (v1.0),
 // pod anti-affinity in an alpha annotation (v1.4), affinity as a pod spec
 // field with taints and tolerations (v1.6), topologySpreadConstraints (v1.19).
-// verified: false for the v1.0 and v1.4 stops and for the v1.5 error of the
-// v1.6 stop: no builds of v1.0–v1.5 yet; the v1.5 message follows the format
-// the v1.7 build printed for the same validation. The v1.19 error is recorded
+// Every stop is solved on its build by the e2e run of 2026-12-16; the v1.5
+// error of the v1.6 stop is reproduced on the v1.5 build and the v1.19 error
 // on the v1.7 build.
 
 import { bi } from '../../../core/i18n';
@@ -124,7 +123,7 @@ export const SCHEDULING: Task = {
   features: ['node-name-host', 'node-selector', 'node-affinity', 'pod-affinity', 'taints-tolerations', 'topology-spread-constraints'],
   stops: [
     {
-      // verified: false — no v0.2 build yet; RandomFit, the cleared host and kubecfg -p are read from the v0.2 tree.
+      // RandomFit, the cleared host and kubecfg -p: the v0.2 tree, and solved on the v0.2 build.
       version: 'v0.2',
       title: bi('Порт узла, который не могут занять две копии', 'A host port that two copies cannot share'),
       explain: bi(
@@ -149,7 +148,6 @@ export const SCHEDULING: Task = {
       ],
     },
     {
-      // verified: false — no v1.0 build yet.
       version: 'v1.0',
       title: bi('nodeSelector и контроллер на каждый узел', 'nodeSelector and a controller per node'),
       explain: bi(
@@ -174,7 +172,6 @@ export const SCHEDULING: Task = {
       ],
     },
     {
-      // verified: false — no v1.4 build yet.
       version: 'v1.4',
       title: bi('Pod anti-affinity в альфа-аннотации', 'Pod anti-affinity in an alpha annotation'),
       explain: bi(
@@ -214,7 +211,6 @@ export const SCHEDULING: Task = {
       ],
       goals,
       failsBefore: {
-        // verified: false — derived from the v1.7 build's message for the same client-side validation.
         version: 'v1.5',
         cmd: 'kubectl create -f ~/web.yaml',
         expect: 'found invalid field affinity for v1\\.PodSpec',

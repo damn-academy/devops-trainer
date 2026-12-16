@@ -160,7 +160,7 @@ export const STATEFUL: Task = {
         { cmd: 'kubectl get pv', goal: 'volume', note: bi('показывает тома кластера', 'shows the cluster’s volumes') },
         { cmd: 'kubectl get pvc', goal: 'claim', note: bi('показывает заявки и их состояние', 'shows the claims and their state') },
       ],
-      // verified: false. No v0.15 build yet; the kinds come from the tag's
+      // Solved on its build by the e2e run of 2026-12-16. The kinds come from the tag's
       // pkg/master/master.go, the pv and pvc short names from
       // pkg/kubectl/kubectl.go. v1beta3 kinds outside the fixed table of
       // facts.ts are read through kubectl, hence the output checks.
@@ -211,7 +211,6 @@ export const STATEFUL: Task = {
         'В v1.5 PetSet переименовали в StatefulSet и перевели в бета-версию группы apps/v1beta1. Поля остались прежними, поэтому в манифесте меняются только kind и apiVersion. Объектов PetSet API-сервер v1.5 больше не обслуживает.',
         'In v1.5 PetSet was renamed to StatefulSet and moved to beta in the apps/v1beta1 group. The fields stayed the same, so only kind and apiVersion change in the manifest. The v1.5 API server no longer serves PetSet objects.',
       ),
-      // verified: false. No v1.5 build yet.
       files: [dbYaml([pvs(null), headless, set('StatefulSet', 'apps/v1beta1', null)])],
       commands: [
         { cmd: 'kubectl create -f ~/db.yaml', goal: 'running', note: bi('создаёт тома, сервис db и StatefulSet с двумя копиями', 'creates the volumes, the db service and a StatefulSet with two copies') },
