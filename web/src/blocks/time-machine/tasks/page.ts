@@ -20,7 +20,7 @@ import { versionById, VERSIONS } from '../data/versions';
 import { crumbs, TOOL_TITLE } from '../pages';
 import { lineDiff } from './diff';
 import { apiFacts, type Facts } from './facts';
-import { evaluateGoals, fillPods, type GoalResult } from './goals';
+import { evaluateGoals, fillPods, normalizeLine, type GoalResult } from './goals';
 import { axisIndex, previousStop, snapIndex, stopAt, taskById } from './index';
 import type { Goal, Task, TaskFile, TaskStop } from './types';
 import './tasks.css';
@@ -33,24 +33,24 @@ const L = {
   version: bi('Версия Kubernetes', 'Kubernetes version'),
   stops: bi('Остановки — версии, где способ решения менялся', 'Stops: the versions where the way to solve it changed'),
   sameAs: (v: string, stop: string, next?: string) => bi(
-    `В ${v} задача решается так же, как в ${stop}${next ? `: следующий способ появился только в ${next}` : ''}. Ниже описан способ ${stop}, а песочница справа запускает ${v}.`,
-    `In ${v} the task is solved the same way as in ${stop}${next ? `; the next way appeared only in ${next}` : ''}. Below is the ${stop} way, and the sandbox on the right runs ${v}.`),
+    `В ${v} задача решается так же, как в ${stop}${next ? `: следующее изменение способа случилось в ${next}` : ''}. Ниже описан способ ${stop}, а песочница справа запускает ${v}.`,
+    `In ${v} the task is solved the same way as in ${stop}${next ? `; the way changed next in ${next}` : ''}. Below is the ${stop} way, and the sandbox on the right runs ${v}.`),
   early: (v: string, first: string) => bi(
-    `В ${v} эту задачу так ещё не решить: первый способ из этой задачи появился в ${first}. Ниже описан он, но в песочнице ${v} проверки не выполнятся.`,
-    `In ${v} the task cannot be solved this way yet: the first way of this task appeared in ${first}. It is described below, but the goals cannot be met in the ${v} sandbox.`),
+    `В ${v} эту задачу так ещё не решить: первый способ её решения появился в ${first}. Ниже описан этот способ, но в песочнице ${v} его цели не отметятся.`,
+    `In ${v} the task cannot be solved this way yet: the earliest way to solve it appeared in ${first}. It is described below, but the goals cannot be met in the ${v} sandbox.`),
   commands: bi('Команды', 'Commands'),
-  commandsHint: bi('Нажмите на команду, чтобы она появилась в терминале песочницы; Enter её запускает.', 'Click a command to put it on the sandbox prompt; Enter runs it.'),
+  commandsHint: bi('Нажмите на команду, чтобы она появилась в терминале песочницы; Enter её запускает.', 'Click a command to paste it into the sandbox terminal; Enter runs it.'),
   isNew: bi('новое', 'new'),
   files: bi('Манифесты в каталоге ~', 'Manifests in ~'),
   noFiles: bi('На этой остановке манифест не нужен: всё делает одна команда.', 'This stop needs no manifest: one command does it all.'),
   diffNote: (prev: string) => bi(`Строки, изменившиеся с ${prev}, выделены.`, `Lines changed since ${prev} are highlighted.`),
   goals: bi('Цели', 'Goals'),
-  goalsIdle: bi('Цели отмечаются по фактам из кластера, когда песочница запущена.', 'Goals are ticked by the cluster’s facts once the sandbox runs.'),
-  goalsDone: bi('Все цели выполнены: кластер этой версии держит задачу сам.', 'All goals are met: this version’s cluster keeps the task going by itself.'),
+  goalsIdle: bi('Цели отмечаются по фактам из кластера, когда песочница запущена.', 'Goals are checked off automatically from what the running cluster reports.'),
+  goalsDone: bi('Все цели выполнены: кластер этой версии решает задачу сам.', 'All goals are met: this version’s cluster now handles the task on its own.'),
   easier: bi('Что стало проще', 'What became easier'),
   before: (v: string) => bi(`Что было до ${v}`, `What happened before ${v}`),
   runBefore: (v: string) => bi(`Запустить эту команду в ${v}`, `Run this command in ${v}`),
-  ranBefore: (v: string) => bi(`Ответ настоящего ${v}:`, `What the real ${v} answered:`),
+  ranBefore: (v: string) => bi(`Ответ настоящего Kubernetes ${v}:`, `What the real Kubernetes ${v} answered:`),
   reproduced: bi('Ошибка совпала с записанной.', 'The error matches the recorded one.'),
   notReproduced: bi('Ответ отличается от записанной ошибки.', 'The answer differs from the recorded error.'),
   docs: bi('Документация', 'Documentation'),
@@ -62,7 +62,7 @@ const L = {
 };
 
 function notFound(): Page {
-  return { el: emptyState(UI.notFound, undefined, { label: bi('К машине времени', 'To the time machine'), href: href({ name: 'time-machine' }) }) };
+  return { el: emptyState(UI.notFound, undefined, { label: bi('К машине времени', 'Back to the Time Machine'), href: href({ name: 'time-machine' }) }) };
 }
 
 const asExamples = (files: TaskFile[]) => files.map((f) => ({ name: f.name, text: f.body, what: bi('манифест задачи', 'the task’s manifest') }));
@@ -74,7 +74,7 @@ function commandList(stop: TaskStop, prev: TaskStop | undefined, type: (cmd: str
     h('h3', {}, t(L.commands)),
     h('p.tm-task-hint', {}, t(L.commandsHint)),
     h('ul.tm-cmds', {}, ...stop.commands.map((c) => h('li', {},
-      h('button.tm-cmd', { type: 'button', 'data-cmd': c.cmd, 'data-goal': c.goal ?? null, onclick: () => type(c.cmd) }, h('code', {}, c.cmd)),
+      h('button.tm-cmd', { type: 'button', 'data-cmd': c.cmd, 'data-goal': c.goal ?? null, onclick: () => type(c.cmd) }, h('code', {}, c.cmd.replace(/\{pod:([^}]*)\}/g, '<pod $1>'))),
       prev && !old.has(c.cmd) ? h('span.tm-new', {}, t(L.isNew)) : null,
       c.note ? ` ${t(c.note)}` : null))));
 }
@@ -133,13 +133,14 @@ function typeChip(handle: SandboxHandle, facts: Facts | undefined, cmd: string):
 /** Ticks the goals by the facts of a ready sandbox: objects every 2 s, commands after each command. */
 function watchGoals(s: SandboxSession, facts: Facts, goals: Goal[], update: (r: Map<string, GoalResult>) => void): () => void {
   let last: Map<string, GoalResult> | undefined;
+  const ran = new Set<string>();
   let busy = false;
   let stopped = false;
   const round = async (commands: boolean) => {
     if (busy || stopped) return;
     busy = true;
     try {
-      last = await evaluateGoals(goals, facts, { commands }, last);
+      last = await evaluateGoals(goals, facts, { commands, ran }, last);
       if (!stopped) update(last);
     } finally {
       busy = false;
@@ -147,7 +148,7 @@ function watchGoals(s: SandboxSession, facts: Facts, goals: Goal[], update: (r: 
   };
   void round(true);
   const timer = setInterval(() => void round(false), 2000);
-  s.onCommand(() => { setTimeout(() => void round(true), 300); });
+  s.onCommand((line) => { ran.add(normalizeLine(line)); setTimeout(() => void round(true), 300); });
   return () => { stopped = true; clearInterval(timer); };
 }
 

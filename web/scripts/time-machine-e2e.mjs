@@ -14,7 +14,7 @@
 // Prints JSON lines; exits 1 when a check fails.
 //
 //   SHOTS=/w/shots [TM_PUBLISHED=/w/tm-pub] [TM_DEV=/w/tm-dist] [VERSIONS=v1.37,v0.4]
-//   [ONLY=versions|tasks] [TASKS=replicas,jobs] [TASK_VERSIONS=v1.6,v1.19,v1.37] node scripts/time-machine-e2e.mjs
+//   [ONLY=versions|tasks] [TASKS=replicas,jobs] [TASK_VERSIONS=v1.6,v1.19,v1.37|stops] node scripts/time-machine-e2e.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -95,12 +95,16 @@ async function solveTask(browser, devQuery, task, v, available) {
   const chips = page.locator('.tm-task-main .tm-cmd');
   const ids = await page.locator('.tm-task-main .tm-goal').evaluateAll((els) => els.map((e) => e.dataset.goal));
   if (await page.locator('.tm-task-main .tm-cmd[data-goal]').count()) {
-    // The goals in their order; a chip marked with a goal's id (TaskCommand.goal) brings it about.
-    for (const id of ids) {
-      const marked = page.locator(`.tm-task-main .tm-cmd[data-goal="${id}"]`);
-      for (let i = 0; i < await marked.count(); i++) await run(marked.nth(i));
-      expect(await goal(id), `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
+    // The chips in the order the learner reads them; a chip marked with a
+    // goal's id (TaskCommand.goal) brings it about, so after the last chip of
+    // a goal that goal must tick. Unmarked chips only read the cluster.
+    const marks = await chips.evaluateAll((els) => els.map((e) => e.dataset.goal ?? ''));
+    for (const [i, id] of marks.entries()) {
+      if (!id) continue;
+      await run(chips.nth(i));
+      if (marks.indexOf(id, i + 1) < 0) expect(await goal(id), `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
     }
+    for (const id of ids.filter((x) => !marks.includes(x))) expect(await goal(id), `task ${task} at ${v}: goal ${id} ticked`, { seen: await page.locator(`.tm-goal[data-goal="${id}"]`).innerText() });
   } else {
     // No chip names its goal: run the stop's commands in their order (some
     // read commands feed the next step), then wait for every goal of the stop.
@@ -129,6 +133,25 @@ async function solveTask(browser, devQuery, task, v, available) {
   expect(sideBox.y >= mainBox.y + mainBox.height - 1 && overflow <= 0, `task ${task} at ${v}: phone 390x844 stacks the columns without horizontal scroll`, { overflow });
   await page.screenshot({ path: path.join(shots, `task-${task}-${v}-phone.png`), fullPage: true });
   await page.close();
+}
+
+/**
+ * TASK_VERSIONS=stops: every stop of the task that has a build, the oldest
+ * build when earlier stops have none (it runs the method of the nearest
+ * earlier stop), and v1.37.
+ */
+async function stopVersions(browser, task, available) {
+  const page = await browser.newPage();
+  await page.goto(`${base}#/time-machine/task/${task}`);
+  await page.waitForSelector('.tm-stop');
+  const stops = await page.locator('.tm-stop').evaluateAll((els) => els.map((e) => e.dataset.stop));
+  await page.close();
+  const builds = [...available].sort(older);
+  const out = new Set(stops.filter((v) => available.has(v)));
+  const earliest = builds[0];
+  if (earliest && stops.some((v) => older(v, earliest) < 0)) out.add(earliest);
+  out.add('v1.37');
+  return [...out].sort(older);
 }
 
 /** The compare page: two sandboxes in two iframes, both must start and show their stop's commands. */
@@ -209,8 +232,10 @@ try {
 
   if (process.env.ONLY !== 'versions') {
     const available = new Set(versionsAvailable());
-    const wanted = (process.env.TASK_VERSIONS ?? 'v1.6,v1.19,v1.37').split(',').filter((v) => available.has(v));
+    const fixed = (process.env.TASK_VERSIONS ?? 'v1.6,v1.19,v1.37').split(',').filter((v) => available.has(v));
     for (const task of (process.env.TASKS ?? 'replicas').split(',')) {
+      const wanted = process.env.TASK_VERSIONS === 'stops' ? await stopVersions(browser, task, available) : fixed;
+      log({ task, versions: wanted });
       for (const v of wanted) await solveTask(browser, devQuery, task, v, available);
       if (wanted.length >= 2) await comparePage(browser, devQuery, task, wanted[0], wanted.at(-1));
     }

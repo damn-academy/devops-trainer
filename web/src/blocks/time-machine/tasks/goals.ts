@@ -32,6 +32,9 @@ export function getPath(obj: unknown, path: string): unknown {
 
 export const isCommandCheck = (c: GoalCheck): boolean => c.type === 'output' || c.type === 'exit';
 
+/** A command line as the learner typed it, with runs of spaces collapsed. */
+export const normalizeLine = (line: string): string => line.trim().replace(/\s+/g, ' ');
+
 /** Lists each kind once per evaluation round, however many goals name it. */
 function cached(facts: Facts): Facts {
   const lists = new Map<string, Promise<ObjectView[]>>();
@@ -94,7 +97,13 @@ export async function evaluate(check: GoalCheck, facts: Facts, prev?: GoalResult
     }
     case 'output': {
       const r = await facts.run(check.cmd);
-      return { met: new RegExp(check.matches, 'm').test(r.out), seen: bi(`код выхода ${r.code}`, `exit code ${r.code}`) };
+      const m = new RegExp(check.matches, 'm').exec(r.out);
+      if (m) {
+        const line = r.out.split('\n').find((l) => new RegExp(check.matches).test(l))?.trim() ?? m[0];
+        const shown = line.length > 60 ? `${line.slice(0, 57)}…` : line;
+        return { met: true, seen: bi(`вывод: ${shown}`, `output: ${shown}`) };
+      }
+      return { met: false, seen: bi(`код выхода ${r.code}`, `exit code ${r.code}`) };
     }
     case 'exit': {
       const r = await facts.run(check.cmd);
@@ -123,12 +132,23 @@ export async function evaluate(check: GoalCheck, facts: Facts, prev?: GoalResult
  * plane, so the page runs them only after the learner's own commands
  * (commands: true); object checks are cheap and run on a timer.
  */
-export async function evaluateGoals(goals: Goal[], facts: Facts, o: { commands: boolean }, previous?: Map<string, GoalResult>): Promise<Map<string, GoalResult>> {
+export async function evaluateGoals(goals: Goal[], facts: Facts, o: { commands: boolean; ran?: ReadonlySet<string> }, previous?: Map<string, GoalResult>): Promise<Map<string, GoalResult>> {
   const f = cached(facts);
   const out = new Map<string, GoalResult>();
+  // A goal that a later goal waits for (after) is a step of a sequence, such
+  // as "the new image is out" before "rolled back": once met it stays met, so
+  // the rollback does not untick it.
+  const steps = new Set(goals.map((g) => g.after).filter((id): id is string => !!id));
   for (const g of goals) {
     if (isCommandCheck(g.check) && !o.commands) {
       out.set(g.id, previous?.get(g.id) ?? { met: false });
+      continue;
+    }
+    // A command check counts once the learner has run that command: the page
+    // repeats it to read the answer, but the goal is the learner's own step.
+    const cmd = (g.check as { cmd?: string }).cmd;
+    if (o.ran && cmd && !o.ran.has(normalizeLine(cmd)) && !previous?.get(g.id)?.met) {
+      out.set(g.id, { met: false, seen: bi('выполните эту команду в терминале', 'run this command in the terminal') });
       continue;
     }
     const prev = previous?.get(g.id);
@@ -138,10 +158,11 @@ export async function evaluateGoals(goals: Goal[], facts: Facts, o: { commands: 
     } catch (e) {
       r = { met: false, seen: bi(`не удалось проверить: ${String(e)}`, `could not check: ${String(e)}`) };
     }
+    if (steps.has(g.id) && prev?.met) r = { ...r, met: true, seen: prev.seen };
     if (g.after) {
       // Stays met once met; counts only after the other goal was met.
       if (prev?.met) r = { ...r, met: true, seen: prev.seen };
-      else if (!(out.get(g.after)?.ever || previous?.get(g.after)?.ever)) r = { ...r, met: false, seen: bi('сначала нужна предыдущая цель', 'the goal before it comes first') };
+      else if (!(out.get(g.after)?.ever || previous?.get(g.after)?.ever)) r = { ...r, met: false, seen: bi('сначала нужна предыдущая цель', 'complete the previous goal first') };
     }
     r.ever = r.met || !!prev?.ever;
     out.set(g.id, r);

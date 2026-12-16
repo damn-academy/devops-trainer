@@ -50,14 +50,20 @@ interface GroupList { groups?: { name: string; preferredVersion?: { groupVersion
 
 /** Finds the list path of a kind through the v1 discovery documents. */
 export class Discovery {
-  private paths = new Map<string, string | null>();
+  private paths = new Map<string, string>();
+  /** When a kind was last not found: a CRD may register it later, so a miss is retried after missTtl ms. */
+  private misses = new Map<string, number>();
   private groups?: Promise<string[]>;
-  constructor(private http: Http) {}
+  constructor(private http: Http, private now: () => number = Date.now, private missTtl = 10_000) {}
 
   async pathOf(kind: string): Promise<string | null> {
-    if (this.paths.has(kind)) return this.paths.get(kind)!;
+    const hit = this.paths.get(kind);
+    if (hit) return hit;
+    const missed = this.misses.get(kind);
+    if (missed !== undefined && this.now() - missed < this.missTtl) return null;
+    if (missed !== undefined) this.groups = undefined; // the API groups may have changed since
     const found = (await this.search('/api/v1', kind)) ?? (await this.searchGroups(kind));
-    this.paths.set(kind, found);
+    if (found) { this.paths.set(kind, found); this.misses.delete(kind); } else this.misses.set(kind, this.now());
     return found;
   }
 
